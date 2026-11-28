@@ -2467,7 +2467,7 @@ suite "Hooks":
       wraps = ["", "`", "*", "**", "***", "_", "__"]
         #  Marks that word may stand inside: none, code, italic, bold, and both.
       ends = [",", ".", ":"]
-        ## Marks after word that match drops, once, outside or inside marks.
+        #  Marks after word that match drops, once, outside or inside marks.
       labels = ["**Subagent:**", "**subagent:**", "**SUBAGENT:**", "**Subagent**:",
         "**sUbAgEnT**:"]
         ## Forms of label: cases of letters, with colon inside or outside bold.
@@ -3126,7 +3126,7 @@ suite "Hooks":
       ends = ["", ".", ". Resolution criterion: z.", ", as the 10th z."]
         #  Ends of bullet after its words: none, full stop, and each mark.
       layouts = 24
-        ## Bullets of law: three counts of percentages, two tails, and each end.
+        #  Bullets of law: three counts of percentages, two tails, and each end.
     var laid = 0
     for count in 1 .. 3:
       for tail in ["", " y"]:
@@ -3467,7 +3467,7 @@ suite "Hooks":
       openings = ["a1", "1a", "-a", "'a", ".a", "_a", "`a`", "(a)", "#a", "R b", "R1 b"]
         #  Runs that open with no capital, or hold space.
       laws = 120
-        ## Bullets of law: each tail and each opening, plain and in four forms of bold.
+        #  Bullets of law: each tail and each opening, plain and in four forms of bold.
     var laid = 0
     for (runs, is_label) in [(tails.mapIt("R" & it), true), (openings.toSeq, false)]:
       for run in runs:
@@ -3587,7 +3587,7 @@ suite "Hooks":
       openers = [("- a b\n", "a b"), ("- a b\n  d\n", "a b d")]
         #  Claims above each line: on one line, and wrapped once.
       lines = 364
-        ## Cases of law: each form and each text at each indent, under each claim.
+        #  Cases of law: each form and each text at each indent, under each claim.
     var laid = 0
     for (opener, claim) in openers:
       for indent in indents:
