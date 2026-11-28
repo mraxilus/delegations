@@ -317,6 +317,27 @@ suite "Claims":
     check "# Count of items\nlet x = 1\n".fixed == "# Count of items.\nlet x = 1\n"
 
 
+  test "doc Nim reads not takes form of claim, trailing too, and holds no commented code":
+    # Ruling D1 b of #1020: `#` and two spaces mark doc Nim reads not, so it is no label and no
+    #   commented code; its claim opens with capital and closes with period, as doc's does.
+    #   Domain: doc trailing keyword line, own-line doc of one line in lowercase, doc text that
+    #   reads as code, and placeholder.
+    let trailing = "const  #  sizes of walk\n  N* = 3\n"
+    check trailing.found == @[
+      (1, "claim of comment opens with capital; got `sizes`"),
+      (1, "claim of comment closes with period; got `walk`"),
+    ]
+    check trailing.fixed == "const  #  Sizes of walk.\n  N* = 3\n"
+    check "#  count of items\nconst B* = block:\n  2\n".fixed ==
+      "#  Count of items.\nconst B* = block:\n  2\n"
+    check "#  result = count\nconst B* = block:\n  2\n".found == @[
+      (1, "claim of comment opens with capital; got `result`"),
+      (1, "claim of comment closes with period; got `count`"),
+    ]  # text that reads as code is prose of doc
+    for kept in ["const  #  TODO: Document.\n  N* = 3\n", "#  Sizes.\nconst\n  N* = 3\n"]:
+      check kept.isSettled
+
+
   test "name is identifier file declares, in shape no English word takes":
     let declared = "let count_items = 1  ## Count of items.\n" &
       "# Read count_items once, as WebGL and RGB do, and sqrt, Basis and to stay words.\n"
@@ -369,7 +390,7 @@ suite "Claims":
       "# func <=(a, b: Order): bool {.borrow.}\n",  # space that tool leaves, operator named
       "# func `<=`(a, b: Order): bool {.borrow.}\n",
       "# proc toggle*(flag: var bool): bool\n",  # name that its `*` exports
-      "#  let count_items = seq[int]\n#     y\n",
+      "#    let count_items = seq[int]\n#       y\n",  # step two marks doc (D1 b of #1020)
       "## Do.\n##   ```nim\n##   let x = seq[int]\n##   ```\n",
       COMMENTED,
       "# TODO: Fit.\n#   let x = seq[int]\n",  # line of code under prose

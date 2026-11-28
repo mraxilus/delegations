@@ -91,6 +91,20 @@ suite "Article VI":
       @[1]  # prose above code still reports
 
 
+  test "VI.5 doc Nim reads not holds prose, so its article reports, as D1 b of #1020 marks it":
+    # `#` and two spaces mark doc Nim reads not, at even step, which is no commented code.
+    #   Domain: own-line doc, its outline, doc trailing keyword line, and text that reads as code.
+    for (source, lines) in [
+      ("#  Read the row.\nconst B* = block:\n  2\n", @[1]),
+      ("#  Read row,\n#    of the table.\nconst B* = block:\n  2\n", @[2]),
+      ("const  #  Sizes of the walk.\n  N* = 3\n", @[1]),
+      ("#  result = a vector\nconst B* = block:\n  2\n", @[1]),
+    ]:
+      checkpoint source
+      check checkArticles("a.nim", source).mapIt(it.line) == lines
+      check fixArticles("a.nim", source).fixed.mapIt(it.line) == lines
+
+
 
 suite "Article VI fixes":
   test "VI.5 article naming value, capital, glued punctuation, code and quote stay":

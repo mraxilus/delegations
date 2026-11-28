@@ -104,6 +104,23 @@ suite "Stages":
     check "proc p() =\n  let a = 1\n  let b = a\n  let c = b\n\n  # Echo.\n  echo c\n".isSettled
 
 
+  test "doc Nim reads not that opens paragraph is no stage comment, as `##` doc is none":
+    # Ruling D1 b of #1020: `#` and two spaces mark doc of declaration inside body, which names
+    #   declaration and not stage, so its paragraph takes stage comment above it.
+    #   Domain: doc of value opening `block`, of section above its keyword, and `##` doc.
+    for (doc, opener) in [
+      ("#  Doc.", "let b = block:\n    a"),
+      ("#  Doc,\n  #    of two lines.", "let\n    b = a"),
+      ("## Doc.", "let b = block:\n    a"),
+    ]:
+      let source = "proc p() =\n  ## Do.\n  # Read.\n  let a = 1\n\n  " & doc & "\n  " & opener &
+        "\n  let c = b\n  echo c\n"
+      checkpoint source
+      check checkStages("a.nim", source).mapIt(it.line) == @[6]
+      check source.fixed ==
+        source.replace("\n\n  " & doc, "\n\n  " & PLACEHOLDER & "\n  " & doc)
+
+
   test "paragraph at any depth counts, and trailing comment on its first line is none":
     let source = "proc p() =\n  ## Do.\n  # Walk.\n  for i in 0..2:\n    let a = i\n\n" &
       "    let b = a  # Why.\n    let c = b\n    echo c\n"
