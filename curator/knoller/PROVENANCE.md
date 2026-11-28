@@ -1627,8 +1627,9 @@ the other passes.
   above, the module, a routine or another declaration holds it, as the lexer joins it.
   `heads` gives the doc of a routine named in backticks, which no declaration reads.
 - Inside a body, a `##` that opens the body of a routine stays its own, as of a foreign routine
-  that `heads` leaves out. So does one that opens the body of a block that a call opens, as
-  `suite`, which is the doc of that block. A keyword opens no such block, as `if` does.
+  that `heads` leaves out. A doc that opens the block of a call, as of `suite`, is the doc of that
+  call after either mark (Marks of docs). So it is no stage comment, and the doc below it takes a
+  blank line above it.
 - `blocks` reads the lines that declare in a `const`, `let` or `var` section (`sections`), and
   each placement that opens `block`. The reading of declarations passes over each name below a
   section nested in a block, so it alone would miss such a value. Verified by hand with a probe of
@@ -1690,11 +1691,14 @@ read that.
   the keyword line or moves above it, as at global reach.
 - A comment above the keyword of a local section stays where it stands, and doc position joins
   none to the keyword line. Inside a routine, a stage comment stands there (VI.4). The doc of a
-  block, as of `suite`, stands there too. So a `##` right below a local keyword is the doc of the
+  call, as of `suite`, stands there too. So a `##` right below a local keyword is the doc of the
   section, even under such a comment. Only a doc after the mark counts there, or a `##` that
-  takes it. So missing doc reports a local `type` section under a stage comment.
-- A local section whose keyword line holds a plain comment takes its placeholder above the
-  keyword. That comment is no doc, and the line holds no second one.
+  takes it, but not the doc of a call. So missing doc reports a local `type` section under a stage
+  comment or under the doc of a call.
+- A doc that moves above a local keyword below the doc of a call takes a blank line above it
+  (Marks of docs).
+- A plain comment that trails the keyword is the doc of the section at every reach, in the old
+  form (Marks of docs). So missing doc writes no placeholder beside it.
 - Cost: a call of a template whose body is `untyped` opens no scope at global reach. But `reach`
   reads each block opener but `when` as a scope. So a section in such a body takes no doc, though
   its names can be global.
@@ -1707,16 +1711,17 @@ read that.
 - A keyword line that holds one declaration, as `const N = 3`, opens no section here. Its doc
   trails the declaration as `##`, since `nim doc` reads it there.
 - A comment that trails the keyword counts as the doc of the section, and so does a comment right
-  above the keyword, at its indent. Inside a body, a plain comment counts as neither. A `##` doc
-  right below the keyword counts too, since doc position moves it to the keyword line or above
-  the keyword.
+  above the keyword, at its indent. Inside a body, a plain comment above the keyword does not
+  count. A `##` doc right below the keyword counts too, since doc position moves it to the keyword
+  line or above the keyword.
 - A `#` comment right below the keyword is no doc of the section, because it can head the first
   group of names. A `##` doc there above a value that opens `block` is the doc of that value.
 - Missing doc writes `#  TODO: Document.` joined to the keyword line, since `nim doc` reads no
   doc there. A doc of the module right above the keyword stays the doc of the module (#980). So
   the placeholder goes on the keyword line below it.
 - Doc position gives the mark to a `##` on the keyword line or above the keyword, at any reach.
-  At global reach it gives it to a plain `#` there too. A doc that the lexer joins over lines
+  It gives it to a plain `#` on the keyword line at any reach too, and to one above the keyword at
+  global reach. A doc that the lexer joins over lines
   below the keyword line moves above the keyword. A one-line doc right below the keyword, or above
   a global one, joins the keyword line where it fits. A doc right below the keyword that does not
   fit, or that runs over lines, moves above the keyword.
@@ -1766,11 +1771,18 @@ place.
   Inside a routine, a block that opens a scope, a macro or `static:`, it reads no doc of a
   declaration either. It reads the doc of a routine, nested or not. It also reads the doc of a
   declaration in the entry block. It reads one in the body of a template too, where the template
-  expands at top level. Verified by `suites/test_declarations.nim`, suite "Article VI.9", with
-  `nim jsondoc` of the compiler that builds it.
+  expands at top level.
+- Nim reads a `##` that opens the block of a call as the doc of no call. In `suite` and `test`,
+  and where a template wraps its body in `block`, it reads it nowhere. Where a template expands
+  its body at top level, it adds it to the doc of the module.
+- Verified by `suites/test_declarations.nim`, suite "Article VI.9", with `nim jsondoc` of the
+  compiler that builds it. It runs with `--docInternal`, so a private name gives an entry, and a
+  private `type` at top level is its control. Without the flag, a case of a private name passes
+  whatever Nim reads there.
 - `linesBodied` of `declared.nim` marks each line inside such a body, in the walk that reads each
   name. Its reach differs from the reach of a binding. A template body, the entry block and a type
-  body open no such body. Verified by `suites/test_declared.nim`.
+  body open no such body. The block of a call opens one, as `reach` reads it as a scope. Verified
+  by `suites/test_declared.nim`.
 - Inside a body, the doc of a binding, a type, a field or an enum member takes the mark in the
   position of its shape. Doc position gives the mark to a `##` doc there, with each line that the
   lexer joins to it. Each move of such a doc writes the mark. Missing doc counts a doc after
@@ -1780,48 +1792,84 @@ place.
 - A `##` right below the doc of a routine joins that doc, and `nim doc` reads it there. So it stays
   the doc of the routine, and the hand splits it where it means another doc. Rejected: a move of
   it, which would change the page of the routine.
-- At global reach, #1070 and #1092 wrote the doc of a section or of a value that opens `block` as
-  a plain comment. That place is the line of a bare keyword, or the run right above a bare
-  keyword or such a value. Missing doc counts it, so that no placeholder
-  lands beside it, and doc position gives it the mark.
-- Inside a body, a plain comment stays a plain comment, since a stage comment stands there (VI.4).
-  So knoller never reads one as a doc there. Rejected: the old form read as a doc inside a body.
-  It would give the mark to each stage comment above a local keyword or value.
-- `marked` writes each line of a doc after the mark. The first line stands two spaces past `#`.
-  Each line below it stands as many spaces deeper as it stood, so the outline keeps its steps
-  (VI.2).
-- The rules of comments read a `#` comment whose first line opens with the mark as a doc, of the
-  kind `Unread` of `outlines.nim`. Outline and summary read it as a doc, so it is no commented
-  code at an even step. Comment form reads its claims, and a trailing one is no label. The article
-  check reads its prose. The stage rule reads it as a doc and not as a stage comment. Verified by
+
+**The doc that opens the block of a call takes the mark where it stands, and stays the doc of that
+call.** `movesCall` gives the mark to a `##` right below the line of such a call, with each line
+that the lexer joins to it. The line opens a statement outside brackets and declares in no
+section (`linesCalling`). It opens with a name, and not a keyword, and it ends on `:`, as
+`suite "…":` does.
+
+- The doc after either mark stays the doc of that call (`linesCallDoc`). So a comment above a
+  local keyword or value holds none of it, and missing doc writes the placeholder of a local type
+  below it. A doc that moves above such a keyword or value takes a blank line above it, so the two
+  docs stay apart.
+- The `##` that opens the body of a routine, a foreign one among them, stays its own. So does one
+  that opens the block of a keyword, as `if`. `quote do:` opens generated code, whose docs Nim
+  reads where the macro expands, so it opens no such block.
+- Rejected: the `##` of a call kept as the doc of that block. Nim reads it as the doc of no call,
+  so it held the mark of a doc that Nim reads. Where the template expands its body at top level,
+  the page of the module showed it.
+- Verified by `suites/test_declarations.nim`. Its case is the doc of the suite "Internal:
+  Simulation against Reference" of `tests/suites/test_asks.nim` of `dance_ontology`. Its domain
+  holds `suite`, `test`, a template, a call with brackets and `do:`, and the docs below it.
+- Cost: a `##` that trails the line of the call, or opens its block below a blank line, stays.
+- Cost: the block of each call reads as a body. So the doc of a name there takes the mark, though
+  Nim reads it where the template expands its body at top level. Verified by hand with a probe of
+  `template group(name: string, body: untyped) = body`, 2026-11-28. No top-level call of such a
+  template stands in the tree, by a scan of each top-level line that opens a block, 2026-11-28.
+
+**#1070 and #1092 wrote the doc of a section or of a value that opens `block` as a plain comment.**
+Knoller reads that old form as a doc where no stage comment can stand, and doc position gives it
+the mark.
+
+- A plain comment that trails a bare keyword is the doc of its section at every reach. A stage
+  comment stands on its own line (VI.4), so none trails a keyword. Doc position marks it where it
+  stands, and missing doc counts it, so no placeholder lands beside it. Verified by
+  `suites/test_declarations.nim`, whose case is the `let` at line 467 of
+  `design/reference_page.nim` of `dance_ontology`.
+- At global reach, the run right above a bare keyword or such a value is its doc too.
+- Inside a body, a plain comment on its own line stays a plain comment, since a stage comment
+  stands there. So knoller never reads one there as a doc. Rejected: the old form on its own line
+  read as a doc inside a body. It would give the mark to each stage comment above a local keyword
+  or value.
+- Cost: a lowercase label that trails a bare keyword reads as the doc of its section.
+- Cost: the old form on its own line above a local keyword or value stays a plain comment, so its
+  mark waits for hand.
+
+**The rules of comments read a `#` comment whose first line opens with the mark as a doc, unless
+its text reads as code.** The comment takes the kind `Unread` of `outlines.nim`, which
+`isDocUnread` decides. Text that reads as code (`isCode`) is commented code, as in a `#` comment.
+
+- Outline and summary read such a doc as a doc, so it is no commented code at an even step.
+  Comment form reads its claims, and a trailing one is no label. The article check reads its
+  prose. The stage rule reads it as a doc and not as a stage comment. Verified by
   `suites/test_outlines.nim`, `suites/test_claims.nim`, `suites/test_articles.nim` and
   `suites/test_stages.nim`.
+- A comment after the mark whose text reads as code is commented code at an even step. So the
+  outline, claims and articles read no prose there, and the stage rule reads a stage comment.
+  `isCode` and `quotes` stand in `outlines.nim`, and `claims.nim` reads them, so each rule reads
+  code in one place. Verified by the same suites and `suites/test_chain.nim`.
+- Rejected: the mark read from its sign alone. The chain then wrote `result = 1  #  result = 2` as
+  `#  Result = 2.`, and `#  let x = 1` as `#  Let x = 1.`.
+- Cost: code that `isCode` reads as no code, as `#  echo x`, reads as prose, as `# echo x` does.
+- Cost: doc position and missing doc read the sign alone. So such code in the place of a doc counts
+  as that doc there.
+- A run of `#` lines keeps the kind of its first line. So a line at two spaces below code that the
+  hand comments, as `#proc f() =`, stays a line of that code.
 - Comment above lifts such a doc from a bare section keyword alone, where STYLE.md §5 puts a doc
   that is too long for its line. Elsewhere doc position places it. Trailing comment reads the gap
   before the marker alone, so the mark changes nothing there. Verified by `suites/test_form.nim`.
-- A run of `#` lines keeps the kind of its first line. So a line at two spaces below code that the
-  hand comments, as `#proc f() =`, stays a line of that code.
 - The checks of comments in `curator/audit/src` need no change. `prose.nim` passes Nim source to
   the article check of knoller, and `comments.nim` strips each marker with its spaces for the
   other kinds.
-- Curator code holds the mark, written by a driver that applies the moves of doc position that
-  give a doc its mark, and nothing else. No token of code changed, and a second run wrote nothing.
-  Verified by hand with knoller at `25f3685c`, 2026-11-28.
-- Verified by hand, 2026-11-28, with the driver of `## Section docs` over each file that
-  `git ls-files '*.nim' '*.nims' '*.nimble'` lists. Knoller at `f95468fe` gives 75 reports of doc
-  position and 632 of missing doc on its own tree. Knoller at `25f3685c` gives 184 and 632 on the
-  tree at `1fa53ee8`, which holds its marks in curator code. Curator code holds the same 29 reports
-  at both, none of them a mark.
-- Of the later reports, 110 stand at a new path, line and rule, each in a contributor project. One
-  goes, a `##` that opens the body of `suite` above `let recorded` of
-  `tests/suites/test_asks.nim` of `dance_ontology`, which is the doc of that suite.
-- The moves of the mark over the tree at `f95468fe` give the mark to 367 docs. Of them, 137 held
-  `##`, and 107 of those stood as the doc of a declaration or section inside a body. Of the 230
-  that held a plain `#`, 199 are placeholders on keyword lines. Verified by hand with a driver that
-  counts those moves alone, 2026-11-28.
-- Cost: the old form that #1070 and #1092 wrote inside a body stays a plain comment, so its mark
-  waits for hand. One keyword line of the tree holds it, at line 467 of
-  `design/reference_page.nim` of `dance_ontology`.
+
+**`marked` writes each line of a doc after the mark.** The first line stands two spaces past `#`.
+Each line below it stands as many spaces deeper as it stood, so the outline keeps its steps (VI.2).
+
+- Curator code holds the mark. A driver applies the moves of doc position that give a doc its mark,
+  and nothing else. It leaves a doc of the `Join` shape, whose move joins two lines, so the hand
+  marks such a doc where it stands. No token of code changed, and a second run writes nothing.
+  Verified by hand with knoller at `a129cfda`, 2026-11-28.
 - Cost: a `##` above a local binding stays, where no doc of a binding stands. So does a doc after
   the mark on the line below a local declaration, though the joined line fits.
 - Cost: a doc after the mark where `nim doc` reads a doc counts as no doc there, so missing doc
@@ -1848,7 +1896,8 @@ It writes only where the line fits `LINE_MAX`, and otherwise the report stays fo
 - A stage comment is a `#` comment on its own line, first in the paragraph. Any comment counts, a
   TODO among them, since text cannot tell whether it names the purpose. A trailing comment on the
   first line counts as none, and so does a fence marker. A doc after `#` and two spaces counts as
-  none either, since it names its declaration, as a `##` doc does (Marks of docs).
+  none either, since it names its declaration, as a `##` doc does (Marks of docs). Code after that
+  mark counts as a stage comment, as any other `#` comment does.
 - The first stage opens after the doc of the routine, so a comment right below the doc opens it.
 - A line of code is a line whose view of code holds code, so a comment line counts as none.
 - The floor of three lines is the Architect's. The routines of the PGA library that comment a stage
@@ -2488,9 +2537,10 @@ spaces deeper.
 - The step of a line is the count of spaces between its marker and its text. The parent of a line
   is the nearest line above it in its comment at a smaller step.
 - A table row (`|`), a diagram and code between fences of three backticks hold no step. So does a
-  blank line. A `#` comment whose first line stands at an even step other than two is commented
-  code, as `#func` is, so it holds no outline. One at two spaces is a doc that Nim does not read,
-  whose outline and summary read as those of a doc (Marks of docs).
+  blank line. A `#` comment whose first line stands at an even step is commented code, as `#func`
+  is, so it holds no outline. One at two spaces is so only where its text reads as code (`isCode`).
+  Else it is a doc that Nim does not read, whose outline and summary read as those of a doc (Marks
+  of docs).
 - A diagram holds one item, a name or a bracket group, each side of each arrow `->` outside
   backticks. A bracket group alone above an arrow is a line of it too. So an arrow that prose
   quotes in backticks, or writes between measures, marks no diagram (`isDiagram`). Verified by
@@ -2545,12 +2595,13 @@ with no closing mark before a capitalised line takes no report. A citation of th
 bare. The rule reads no string that a generator passes as a doc.
 
 - The comments are those that `comments` of `outlines.nim` gives, so both rules read one grouping.
-- Commented code holds no prose. It is a `#` comment whose first line stands at an even step
-  other than two, or reads as code (`isCode`). Code there is a call or index glued to a name, to
-  an operator name or export marker, or to a name in backticks. So `# func <=(a, b: Order)` reads
-  as code. So does an assignment or comparison after a name. It is also a line that ends in `=`, a
-  keyword line that ends in `:`, or a nested marker.
-- A doc after `#` and two spaces holds prose, as a `##` doc does (Marks of docs).
+- Commented code holds no prose. It is a `#` comment whose first line stands at an even step but
+  two, or reads as code at any step (`isCode` of `outlines.nim`). Code there is a call or index
+  glued to a name, to an operator name or export marker, or to a name in backticks. So
+  `# func <=(a, b: Order)` reads as code. So does an assignment or comparison after a name. It is
+  also a line that ends in `=`, a keyword line that ends in `:`, or a nested marker.
+- A doc after `#` and two spaces holds prose, as a `##` doc does, unless its text reads as code
+  (Marks of docs).
 - The hand comments code with no space after the marker, and a tool leaves one. So both read as
   code, as the Architect ruled on
   [D3 a of #980](https://github.com/mraxilus/delegations/pull/980#issuecomment-7062317070).
