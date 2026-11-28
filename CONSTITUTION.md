@@ -350,8 +350,8 @@ CAYLEYS_WEDGE  # module constant
 
    A doc that Nim does not read takes `#` and then two spaces, as `#  Doc.` (VI.9). The doc of a
    section and the doc of a value that opens `block` are such docs. So is the doc of a
-   declaration inside a body, except a routine. So is the doc that opens the block of a call, as
-   of `suite`. Such a doc that waits for text is `#  TODO: Document.`.
+   declaration inside a body, except a routine. So is the doc that opens the block of a call,
+   such as `suite`. Such a doc that waits for text is `#  TODO: Document.`.
 2. Elaboration is a hanging outline. Each deeper nuance is indented two more spaces under its
    parent, with one claim to a line. Docs render as a tree of claims, and not as a paragraph.
    The two spaces count from where the text of the parent starts, a tag such as `TODO:`
@@ -387,9 +387,8 @@ CAYLEYS_WEDGE  # module constant
 
    Nim reads no doc of a declaration inside a routine, a block that opens a scope, a macro or
    `static:` either. It reads the doc of a routine, nested or not. It also reads a doc in the
-   entry block, and in the body of a template where the template expands at top level. Nor does
-   it read a doc that opens the block of a call, as `suite` or `test` opens one, as the doc of
-   that call.
+   entry block, and in the body of a template where the template expands at top level. But it
+   reads a doc that opens the block of a call, such as `suite` or `test`, as the doc of no call.
 
    So each doc that Nim does not read takes `#` and two spaces, in the position of its shape. A
    plain comment keeps `#` and one space, and a doc that Nim reads keeps `##`. A reader then tells
