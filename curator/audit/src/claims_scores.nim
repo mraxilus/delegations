@@ -104,6 +104,9 @@ const  #  TODO: Document.
   SEPARATOR_KEY* = " / "  ## Mark between values of key of group.
   KEY_ALL = "all"  ## Key that line of figures gives group of all claims.
   KIND_NONE = "call of no kind"  ## Name that base rate gives kind of call that names none.
+  INDENT_CURVE = "  "  ## Opening of line of curve, under its base rate.
+  WORD_UNDER = "under"  ## Mark of level whose credible band lies above level stated (#1119).
+  WORD_OVER = "over"  ## Mark of level whose credible band lies below level stated (#1119).
   DELEGATE_PRIOR* = "prior"  ## Delegate of each tally of prior, which keeps no session.
   LINE_NO_ROW = "No log of claims in tree holds row."
     ## Line of verb `figures` where no log holds row, or tally of prior.
@@ -549,10 +552,27 @@ func linesFigures*(groups: openArray[Group]): seq[string] =
           band.share_high.formatFloat(ffDecimal, 2)
 
 
+func lineCurve(bands: openArray[Band]): string =
+  ## Line of curve of kind under its base rate (#1119): each band as its mean confidence stated,
+  ##   its hits of its count, and share held, as tally by probability stated that Tversky and
+  ##   Kahneman (1974) name; `under` or `over` where credible band leaves mean stated, so band of
+  ##   few claims takes no mark.
+  var parts: seq[string]
+  for band in bands:
+    var part = "stated " & $int(round(band.confidence * PERCENT)) & "%: held " & $band.hits &
+      " of " & $band.count & ", " & $int(round(band.share * PERCENT)) & "%"
+    if band.share_low > band.confidence: part.add ", " & WORD_UNDER
+    elif band.share_high < band.confidence: part.add ", " & WORD_OVER
+    parts.add part
+  INDENT_CURVE & parts.join("; ")
+
+
 func linesBase*(claims: openArray[Claim], tallies: openArray[Tally] = []): seq[string] =
   ## Line of base rate of each kind whose claims take score, as start hook prints it (GUIDE.md),
   ##   from marks of delegate: rows `stop` writes, one for each claim, and tallies of prior of
-  ##   such rows. Call whose input names no `subagent_type` gives kind of none.
+  ##   such rows. Call whose input names no `subagent_type` gives kind of none. Line of its curve
+  ##   follows each kind whose claims take score, as calibration feeds back by kind and transfers
+  ##   little to other tasks (Lichtenstein and Fischhoff 1980, Kelly and Mandel 2024; #1119).
   let
     delegate = claims.filterIt(it.marker != Marker.Resolver)
     prior = tallies.filterIt(it.marker != Marker.Resolver)
@@ -561,6 +581,7 @@ func linesBase*(claims: openArray[Claim], tallies: openArray[Tally] = []): seq[s
     if figures.count + figures.count_number == 0: continue
     let name = (if group.key.len > 0: "`" & group.key & "`" else: KIND_NONE)
     result.add lineFigures("Base rate of " & name, figures)
+    if figures.bands.len > 0: result.add figures.bands.lineCurve
 
 
 proc readLogs(root: string): tuple[claims: seq[Claim], tallies: seq[Tally]] =
