@@ -3806,9 +3806,9 @@ ni'o **le ctuca cu glico gi'e pilno lo smuni pe le liste ge'u va'o lo nu le list
   .i se ki'u bo le papri cu cliva lo valsi pe `SE` .a `NAhE` .a `BAhE` .a `JAI` ge'u ku .e lo namcu
       Verified by `suites/test_layers.nim`.
   .i ro klesi pe `Basis.Own` cu pilno lo glico selci'a pe le papri
-      Verified by `suites/test_meanings.nim`.
-  .i le smuni cu selzba fi `gismu.txt` .e `cmavo.txt` .e `lujvo.txt` pe `1.5+dfsg.1-4` pe
-      `lojban-common`
+  .i ji'a zo zifre cu pilno lo glico selci'a pe le papri ki'u lo nu le smuni pe le liste cu skicu
+      no linji to `D1 a` pe `#1101` toi Verified by `suites/test_meanings.nim`.
+  .i le smuni cu selzba fi `gismu.txt` .e `cmavo.txt` .e `lujvo.txt` pe `lojban-common`
   .i le stosni pe `lists.nim` cu stodi le ci datnyvei
   .i ro gismu .e ro cmavo pe le liste pe le genturfa'i cu ponse lo smuni
       Verified by `suites/test_meanings.nim`.
