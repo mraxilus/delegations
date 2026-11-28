@@ -70,7 +70,7 @@ import ../../tools/examples
 from ../../tools/examples {.all.} import DIRECTORY_EXAMPLES
 
 
-type
+type  # Define run of `suggester`, its binary, random sample, and sink that hears it.
   Exited = object  ## Define what one run of `suggester` prints and exits with.
     output: string  ## Standard output.
     report: string  ## Standard error.
@@ -101,7 +101,7 @@ type
     label: string  ## Label exchange holds, of `LABELS`.
 
 
-const
+const  # Fix build, environment, sample counts and fixtures of suite.
   PREFIX_DIRECTORY = "rictadni_suite_suggester_"  ## Opening of temporary directory name.
   NIM = getCurrentCompilerExe()  ## Compiler building suite, which builds `suggester` too.
   PATH_APP = currentSourcePath().parentDir.parentDir.parentDir / "app" / "suggester.nim"
@@ -123,9 +123,10 @@ const
     ## Variables binary reads credential from, under any service.
   NAMES_PROXY = ["HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy"]
     ## Proxy variables, in both cases curl and host set.
+
+  # Variables each run blanks where test gives no value: each binary reads, old name of each
+  #   too, and every proxy.
   NAMES_BLANK = block:
-    ## Variables each run blanks where test gives no value: each binary reads, old name of each
-    ##   too, and every proxy.
     let names = @[KEY_EFFORT, KEY_ENDPOINT, KEY_MODEL, KEY_SERVICE, KEY_WORKSPACE] &
         NAMES_CREDENTIAL & @NAMES_PROXY
     names & names.filterIt(it.startsWith(OPENING_KEY)).mapIt(it.replace(OPENING_KEY,
@@ -226,8 +227,9 @@ const
   BODY_CODED = "\x1F\x8B\x08"  ## Opening bytes of gzip, which error of gateway may come coded in.
   LABEL_FOUND = "evil \e[31mred\e[0m \u202Eabc"
     ## Label suite review found printed raw: escape sequences, then right-to-left override.
+
+  # Label holding each code point below U+00A0 report escapes: C0 but line feed, `DEL`, C1.
   LABEL_CONTROLS = block:
-    ## Label holding each code point below U+00A0 report escapes: C0 but line feed, `DEL`, C1.
     var label = "controls "
     for code in 0x00..0x9F:
       if code in 0x20..0x7E or code == 0x0A: continue

@@ -22,7 +22,7 @@ import ../../src/rictadni/[english, entries, tags]
 import ../../src/rictadni/lists/[gismu, lujvo]
 
 
-const
+const  # Fix sample counts, floors and fixtures of laws of English.
   SAMPLES = 500  ## Random meanings phrase law draws from, seeded.
   FLOOR_PHRASE = 150
     ## Least of those holding two distinct tokens or more, that phrase law reads: 230 read at

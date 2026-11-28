@@ -24,13 +24,13 @@ import std/[os, strutils]
 import ../src/rictadni
 
 
-type
+type  # Define where index is read and written.
   Paths = object  ## Define where index is read from, and where change to it is written.
     read: string  ## Path index is read from.
     written: string  ## Path change is written to.
 
 
-const
+const  # Name environment and folders that locate index.
   KEYS_INDEX = ["RICTADNI_INDEX", "LOJBAN_TAGGER_INDEX"]
     ## Environment names overriding where index is read, first nonempty winning; second is name
     ##   before rename (#946).

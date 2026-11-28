@@ -32,7 +32,7 @@ import ../src/rictadni/suggestions
 import ./[drive, examples]
 
 
-const
+const  # Fix paths, tokens and names of page build and drive.
   USAGE = "Usage: nim r tools/page.nim <page|drive>\n"  ## Text printed on usage error.
   ROOT_BUILT = "build"  ## Root of each file page build and drive write; git ignores it.
   PATH_SHELL = "pages" / "tagger.html"  ## Source of page, with tokens build fills.

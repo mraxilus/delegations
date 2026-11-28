@@ -19,9 +19,8 @@
 import std/[asyncjs, jsffi, sets, strutils, unicode]
 
 
-const
-  SILENT = "script, style, title, desc, metadata, noscript"
-    ## Elements whose text is never drawn.
+const  # Fix elements, pseudos and paths that collector reads and posts to.
+  SILENT = "script, style, title, desc, metadata, noscript"  ## Elements whose text is never drawn.
   TYPES_BUTTON = ["button", "reset", "submit"]  ## Types of input whose value is drawn.
   PSEUDOS = ["::before", "::after", "::marker"]  ## Pseudos whose content is drawn.
   SHOW_TEXT = 4  ## Filter of tree walker for text nodes, i.e. `NodeFilter.SHOW_TEXT`.
@@ -31,7 +30,7 @@ const
   PATH_DONE = "/done"  ## Path collector posts its end to.
 
 
-let
+let  # Name globals of browser collector reaches.
   DOCUMENT {.nodecl, importc: "document".}: JsObject  ## `document` of page.
   SELF {.nodecl, importc: "self".}: JsObject  ## Global scope of page.
 

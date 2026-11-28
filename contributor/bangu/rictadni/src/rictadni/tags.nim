@@ -48,7 +48,7 @@ import std/[options, sequtils, strutils]
 import ricysoho
 
 
-type
+type  # Define tag, and outcome of reading text as one.
   Tag* = object  ## Define tag: words of its tanru, gismu and cmavo, in order, last one gismu.
     words*: seq[Word]  ## Words of tanru; one gismu alone for gismu tag.
 

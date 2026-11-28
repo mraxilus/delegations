@@ -16,7 +16,7 @@ import std/[os, osproc, random, sequtils, strutils, unittest]
 from ../../tools/build {.all.} import SYSTEM
 
 
-const
+const  # Locate project, and fix files, packages and names of laws of build.
   DIRECTORY_PROJECT = currentSourcePath().parentDir.parentDir.parentDir
     ## Folder of this project, two above `tests/suites/`.
   PATHS_COPIED = ["app", "src", "tools", "atlas.config", "atlas.lock", "nim.cfg"]

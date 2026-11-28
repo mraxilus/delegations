@@ -130,7 +130,7 @@ import ./[commands, tags]
 import ./lists/gismu
 
 
-type
+type  # Define service, effort, settings, passage, reply and verdict on each tag.
   Service* {.pure.} = enum  ## Define service by wire format, which fixes request and reply.
     Claude = "claude"  ## Messages API of Anthropic.
     OpenRouter = "openrouter"  ## Chat Completions with routing and cache fields of OpenRouter.
@@ -232,7 +232,7 @@ type
     model*: string  ## Model reply names, made printable; empty where no answer was read.
 
 
-const
+const  # Fix caps, defaults of each service, and tables that read pages and replies.
   COUNT_TAGS_MAX* = 32
     ## Most tags of answer tool reads, which prompt states as cap, never target: model decides
     ##   how many, most likely search first, and Architect chose 32. Elements past it are counted
@@ -404,7 +404,7 @@ func constructPattern(): string {.compileTime.} =
   result.add "]{5}$"
 
 
-const
+const  # Derive system text, pattern of gismu and shape of answer once.
   PROMPT_SYSTEM* = constructPrompt()  ## System text: same bytes on every request, so it caches.
   PATTERN_GISMU = constructPattern()  ## Pattern of gismu of each tag, from `LETTERS` (II.1).
   SHAPE_ANSWER_WORDS = "Reply with only the JSON object, and no other text: " &

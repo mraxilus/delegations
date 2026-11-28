@@ -29,7 +29,7 @@ import ../src/rictadni/suggestions
 import ./shown
 
 
-let
+let  # Name globals of browser page reaches.
   WINDOW {.nodecl, importc: "window".}: JsObject  ## Window of page.
   DOCUMENT {.nodecl, importc: "document".}: JsObject  ## Document of page.
 

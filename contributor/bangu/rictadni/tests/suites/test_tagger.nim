@@ -20,14 +20,14 @@ import std/[os, osproc, sequtils, strutils, unittest]
 import ../../src/rictadni/[commands, index, tags]
 
 
-type
+type  # Define one run of `tagger`.
   Answer = object  ## Define what one run of `tagger` prints and exits with.
     output: string  ## Standard output.
     report: string  ## Standard error.
     code: int  ## Exit code.
 
 
-const
+const  # Fix environment names, build and fixtures of suite.
   PREFIX_DIRECTORY = "rictadni_suite_tagger_"  ## Opening of temporary directory name.
   KEY_INDEX = "RICTADNI_INDEX"  ## Environment name `app/tagger.nim` reads index path from.
   KEY_INDEX_OLD = "LOJBAN_TAGGER_INDEX"

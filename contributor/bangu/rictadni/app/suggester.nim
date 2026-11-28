@@ -131,7 +131,7 @@ import ../src/rictadni/suggestions
 import ./exchanges
 
 
-type
+type  # Define mode, command line, and outcome of settings, fetch and exchange.
   Mode {.pure.} = enum  ## Define how run reaches each exchange.
     Live  ## Send every exchange; write nothing.
     Record
@@ -189,7 +189,7 @@ type
     value: string  ## Value read; empty where neither name holds one.
 
 
-const
+const  # Fix usage, flags, marks of page, environment names and bounds of run.
   USAGE = "Usage: suggester [--record:<directory>|--replay:<directory>] [--] <text>...|<url>|-\n" &
       "       suggester [--record:<directory>|--replay:<directory>] --serve[:<port>]\n"
     ## Text printed on usage error.
@@ -738,6 +738,7 @@ proc serve(command: Command): int =
     return 2
   stderr.writeLine "Serving tag page at http://127.0.0.1:" & $port & "/ until stopped."
   proc answer(request: Request) {.async.} = await request.answerPage(page, port, command)
+    ## Answer one request of page, as `answerPage` does.
   while true: waitFor server.acceptRequest(answer)
 
 

@@ -45,7 +45,7 @@ import ../app/exchanges
 import ../src/rictadni/suggestions
 
 
-type
+type  # Define one worked example.
   Example* = object  ## Define one worked example: what `suggester` reads, pages, answer.
     name* {.requiresInit.}: string  ## Short name of example.
     argument* {.requiresInit.}: string  ## Text or URL `suggester` reads.
@@ -55,7 +55,7 @@ type
       ##   values illustrative; `suggester` prints each gismu, one to line.
 
 
-const
+const  # Fix labels, texts and worked examples that verb writes.
   LABEL_MESSAGES* = "documented shape of Message object, " &
       "`https://platform.claude.com/docs/en/api/messages`; values illustrative, never captured"
     ## Origin of each reply of `claude` here.

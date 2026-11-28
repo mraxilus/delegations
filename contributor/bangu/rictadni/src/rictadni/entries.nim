@@ -38,7 +38,7 @@
 {.experimental: "strictFuncs".}
 
 
-type
+type  # Define one entry of each word list, and how lujvo list writes its tanru.
   EntryGismuEnglish* = object
     ## Define English of one line of gismu list: gismu, or cmavo carrying rafsi.
     word* {.requiresInit.}: string  ## Word itself; five letters for gismu, fewer for cmavo.

@@ -27,7 +27,7 @@ import ../../src/rictadni/lists/[gismu, lujvo]
 import ../../tools/lists
 
 
-const
+const  # Fix seed, sample count, width and fixture lines of laws of lists.
   SEED = 1997  ## Seed of every random draw, year of CLL first edition.
   SAMPLES = 200  ## Random entries, and random orders of lines, each law is checked over.
   WIDTH = 100  ## Column limit of Article X.1, which rendered lines keep.
