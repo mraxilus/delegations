@@ -1659,10 +1659,6 @@ the other passes.
   `FACINGS` of `dance_ontology` and `LUT_INITIAL_BY_PAIR` of `ricysoho`, each with its domain. The
   review of #1070 found three more cases, and each is held with its domain. They are a statement
   in the body of such a value, a lambda whose body opens `block`, and a doc on `###`.
-- Verified by hand, 2026-11-28, with the driver of `## Section docs`. Knoller at `3fd4d739` and
-  at `91afb878` give the same 42 reports of doc position on a value that opens `block`. Each one
-  stands in a contributor project, at the same place for both. Two of them open "Value opening",
-  at `words.nim:44` and `test_marks.nim:24` of `dance_ontology`, so a search for them ignores case.
 - `knoller --check`, built at `91afb878`, finds `mesh.nim` of `pga_visualiser` and `walk.nim` of
   `dance_ontology` unsettled after its rounds. So it leaves each file as written, and the report
   of a value that opens `block` in each stays. Verified by hand, 2026-11-28.
@@ -1743,19 +1739,11 @@ read that.
   The case of a local section is the `const` at line 739 of `tests/test_rigid.nim` of
   `dance_ontology`. Its doc of several lines stands right below its keyword, under the doc of its
   suite. The domain of reach is each block that opens a scope, and the entry block.
-- Verified by hand, 2026-11-28, with a driver that runs `checkDocs` and `checkDocsMissing` alone on
-  each file that `git ls-files '*.nim' '*.nims' '*.nimble'` lists. Knoller at `3fd4d739` gives 78
-  reports of doc position and 1,086 of missing doc on its own tree. Knoller at `91afb878` gives 87
-  and 607 on its own tree.
-- Of the later reports, 442 read a section with no doc, and 9 the doc of a section out of its
-  position. All of them stand in contributor projects, since each section of curator code holds
-  its placeholder. Of the earlier reports, 921 go, each of a field, an enum member or a name
-  inside a section.
 - No bare `type` section of the tree stands off global reach, so the doc of such a section adds no
-  report. Verified by hand, 2026-11-28, with a driver that runs `sectionsBare` over the same files
-  at `91afb878`.
-  It reads 90 `const`, 2,835 `let` and 716 `var` sections off global reach, and no `type`.
-- Over the tree at `91afb878`, `fixDocs` and then `fixDocsMissing` keep each token of code in each
+  report. Verified by hand, 2026-11-28, with a scan of each indented `type` line that
+  `git ls-files '*.nim' '*.nims'` lists at `51d8e1aa`. Its one hit is the fixture of
+  `suites/test_declared.nim`.
+- Over the tree at `51d8e1aa`, `fixDocs` and then `fixDocsMissing` keep each token of code in each
   file that they write. A second run writes nothing. Verified by hand with a driver, 2026-11-28.
 
 ## Marks of docs
@@ -1779,7 +1767,7 @@ place.
   compiler that builds it. It runs with `--docInternal`, so a private name gives an entry, and a
   private `type` at top level is its control. Without the flag, a case of a private name passes
   whatever Nim reads there.
-- `linesBodied` of `declared.nim` marks each line inside such a body, in the walk that reads each
+- `linesBodied` of `declared.nim` flags each line inside such a body, in the walk that reads each
   name. Its reach differs from the reach of a binding. A template body, the entry block and a type
   body open no such body. The block of a call opens one, as `reach` reads it as a scope. Verified
   by `suites/test_declared.nim`.
@@ -1803,12 +1791,15 @@ section (`linesCalling`). It opens with a name, and not a keyword, and it ends o
   local keyword or value holds none of it, and missing doc writes the placeholder of a local type
   below it. A doc that moves above such a keyword or value takes a blank line above it, so the two
   docs stay apart.
-- The `##` that opens the body of a routine, a foreign one among them, stays its own. So does one
-  that opens the block of a keyword, as `if`. `quote do:` opens generated code, whose docs Nim
-  reads where the macro expands, so it opens no such block.
-- Rejected: the `##` of a call kept as the doc of that block. Nim reads it as the doc of no call,
-  so it held the mark of a doc that Nim reads. Where the template expands its body at top level,
-  the page of the module showed it.
+- The `##` that opens the body of a routine, a foreign one among them, stays its own. `quote do:`
+  opens generated code, whose docs Nim reads where the macro expands, so it opens no such block.
+- A `##` that opens the block of a keyword, as `if`, stays too. It documents no declaration, so
+  VI.1 asks for no doc there. Cost: Nim reads it nowhere, though its `##` claims that Nim reads it.
+  No such `##` stands in the tree, by a scan of each line below a keyword that opens a block at
+  `51d8e1aa`, 2026-11-28.
+- Rejected: the `##` of a call kept as `##`. Nim reads no such doc as the doc of the call, so `##`
+  there claims a doc that it does not read. Where the template expands its body at top level, the
+  page of the module shows it.
 - Verified by `suites/test_declarations.nim`. Its case is the doc of the suite "Internal:
   Simulation against Reference" of `tests/suites/test_asks.nim` of `dance_ontology`. Its domain
   holds `suite`, `test`, a template, a call with brackets and `do:`, and the docs below it.
@@ -1818,13 +1809,13 @@ section (`linesCalling`). It opens with a name, and not a keyword, and it ends o
   `template group(name: string, body: untyped) = body`, 2026-11-28. No top-level call of such a
   template stands in the tree, by a scan of each top-level line that opens a block, 2026-11-28.
 
-**#1070 and #1092 wrote the doc of a section or of a value that opens `block` as a plain comment.**
-Knoller reads that old form as a doc where no stage comment can stand, and doc position gives it
-the mark.
+**The old form of the doc of a section, or of a value that opens `block`, is a plain comment, as
+#1070 and #1092 give it.** Knoller reads that form as a doc where no stage comment can stand, and
+doc position gives it the mark.
 
 - A plain comment that trails a bare keyword is the doc of its section at every reach. A stage
-  comment stands on its own line (VI.4), so none trails a keyword. Doc position marks it where it
-  stands, and missing doc counts it, so no placeholder lands beside it. Verified by
+  comment stands on its own line (VI.4), so none trails a keyword. Doc position gives it the mark
+  where it stands, and missing doc counts it, so no placeholder lands beside it. Verified by
   `suites/test_declarations.nim`, whose case is the `let` at line 467 of
   `design/reference_page.nim` of `dance_ontology`.
 - At global reach, the run right above a bare keyword or such a value is its doc too.
@@ -1849,10 +1840,10 @@ its text reads as code.** The comment takes the kind `Unread` of `outlines.nim`,
   outline, claims and articles read no prose there, and the stage rule reads a stage comment.
   `isCode` and `quotes` stand in `outlines.nim`, and `claims.nim` reads them, so each rule reads
   code in one place. Verified by the same suites and `suites/test_chain.nim`.
-- Rejected: the mark read from its sign alone. The chain then wrote `result = 1  #  result = 2` as
-  `#  Result = 2.`, and `#  let x = 1` as `#  Let x = 1.`.
+- Rejected: a doc read from its mark alone. The chain would then write `result = 1  #  result = 2`
+  as `#  Result = 2.`, and `#  let x = 1` as `#  Let x = 1.`.
 - Cost: code that `isCode` reads as no code, as `#  echo x`, reads as prose, as `# echo x` does.
-- Cost: doc position and missing doc read the sign alone. So such code in the place of a doc counts
+- Cost: doc position and missing doc read the mark alone. So such code in the place of a doc counts
   as that doc there.
 - A run of `#` lines keeps the kind of its first line. So a line at two spaces below code that the
   hand comments, as `#proc f() =`, stays a line of that code.
@@ -1868,8 +1859,8 @@ Each line below it stands as many spaces deeper as it stood, so the outline keep
 
 - Curator code holds the mark. A driver applies the moves of doc position that give a doc its mark,
   and nothing else. It leaves a doc of the `Join` shape, whose move joins two lines, so the hand
-  marks such a doc where it stands. No token of code changed, and a second run writes nothing.
-  Verified by hand with knoller at `a129cfda`, 2026-11-28.
+  gives such a doc the mark where it stands. Verified by hand with knoller at `51d8e1aa`,
+  2026-11-28: the driver finds no move left in curator code or `koch.nim`.
 - Cost: a `##` above a local binding stays, where no doc of a binding stands. So does a doc after
   the mark on the line below a local declaration, though the joined line fits.
 - Cost: a doc after the mark where `nim doc` reads a doc counts as no doc there, so missing doc
