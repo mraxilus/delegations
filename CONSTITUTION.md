@@ -119,7 +119,7 @@ is mandatory. Where it does not hold, to use the mechanism is cargo cult.
    comment of the file, and keep every derived value behind an export.
 
 ```nim
-type  # Define one representation of basis for each job.
+type  #  Define one representation of basis for each job.
   BasisDigits = distinct string  # Readable ordered factors.
   BasisFlags = distinct uint  # Bitwise membership and parity.
   Basis = enum  # Dense runtime index.

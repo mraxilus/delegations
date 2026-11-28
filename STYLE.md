@@ -178,7 +178,7 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
   entry that lacks it:
 
   ```nim
-  type  # Define entry person keeps for each claim.
+  type  #  Define entry person keeps for each claim.
     Claim* = object  ## Define one claim that evaluation checks.
       kind*: KindClaim
       path* {.requiresInit.}: string  ## Program that claim runs, relative to its proposal.
