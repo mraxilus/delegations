@@ -53,7 +53,8 @@
 ##   - Run of single bindings becomes keyword alone, then each binding indented two spaces;
 ##     lines continuing last binding (open bracket, deeper indent, doc under it) move too.
 ##   - Missing `strictFuncs` goes where X.6 puts directives: before first code line that is
-##     neither directive nor testament header, i.e. after header docs and design notes. One
+##     neither directive nor testament header, i.e. after header docs and design notes, and
+##     above doc in `#` form of that line, which run of `#` lines under blank line holds. One
 ##     standing after first import moves there; blank lines above it go with it where blank
 ##     lines stand below it, so code after it keeps blank lines it had.
 ##   - `return result` ending routine that holds `result`, at its body's own indent, goes, with
@@ -812,6 +813,7 @@ func fixBindings(path, source: string): Fix =
 func fixStrictFuncs(path, source: string): Fix =
   ## Insert missing `strictFuncs` where X.6 puts directives, one blank line on each side; move
   ##   one standing after first import there, as check reads it.
+  ##   Doc in `#` form of first code line stays right above it, so directive goes above doc.
   ##   Line moved takes blank lines above it along where blank lines stand below it too, so
   ##     code after it keeps blank lines it had.
   result.source = source
@@ -840,6 +842,12 @@ func fixStrictFuncs(path, source: string): Fix =
 
   # Cut before that line; module without code takes directive after its last line of text.
   var cut = at
+  # Run of `#` lines right above that line, under blank line or file start, is its doc (VI.9).
+  if at > 0:
+    var first = at
+    while first > 0 and lines[first - 1].startsWith('#') and not lines[first - 1].startsWith("##"):
+      dec first
+    if first < at and (first == 0 or lines[first - 1].len == 0): cut = first
   if at < 0:
     cut = lines.len
     while cut > 0 and lines[cut - 1].len == 0: dec cut
