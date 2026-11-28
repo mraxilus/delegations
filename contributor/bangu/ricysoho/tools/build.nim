@@ -76,14 +76,15 @@ import std/[algorithm, options, os, sequtils, tables]
 import ./[browser, cll, lists, page, tatoeba, translations, wikipedia]
 
 
-const
+const  # lo stodi pe lo minde
   USAGE = "Usage: nim r tools/build.nim <lists|head|javascript|page|drive|system|translations>\n" &
       "       nim r tools/build.nim cll <directory>\n" &
       "       nim r tools/build.nim tatoeba <export>\n" &
       "       nim r tools/build.nim wikipedia <directory>\n"
     ## le selci'a poi selsku va'o lo nu lo nu pilno cu srera
   SYSTEM = [
-    ("lojban-common", "word lists of Logical Language Group, read by `lists`, `head` and suites"),
+    ("lojban-common",
+      "word lists of Logical Language Group, read by `lists`, `head`, `page`, `drive` and suites"),
     ("coreutils",
       "`sha256sum`, which `lists`, `head` and four verbs of texts check digest with, and " &
       "`sleep`, which fake of Chromium of `test_drive.nim` blocks in"),

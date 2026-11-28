@@ -155,7 +155,7 @@ import std/[algorithm, options, sequtils, strutils]
 import ./[grammar, nif, prose, selmaho, stream, tanru]
 
 
-type
+type  # lo klesi pe le tcidu be lo mivyselci'a
   ChangeNif* = object
     ## lo cenba poi pa spisa be lo mivyselci'a cu rinka ke'a ne'i `NIF`
     at*: int
@@ -521,6 +521,8 @@ func readFrom(reader: var ReaderLive, start: int, is_final: bool): ReadingParts 
   reader.count_read += last - start
   for occurrence in result.reading.occurrences.mitems:
     (occurrence.start, occurrence.finish) = (occurrence.start + start, occurrence.finish + start)
+    if occurrence.sign.isSome:
+      occurrence.sign = some(occurrence.sign.get.a + start .. occurrence.sign.get.b + start)
   result.reading.size = ending
   for zoi in result.zois.mitems: zoi.start += start
   for lohu in result.lohus.mitems: lohu += start

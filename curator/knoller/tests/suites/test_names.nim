@@ -10,7 +10,7 @@ import ../../src/knoller/[declared, entry, names, reports, rules]
 import ./sources
 
 
-const  # TODO: Document.
+const  #  TODO: Document.
   BLOCKS = """
 const TOP = 1
 when defined(js):
@@ -298,7 +298,7 @@ suite "Names":
     # Found in PGA library at `3d9696e`: `pga/multivectors.nim` nests `constructLutKvector` (39)
     #   and `constructVectorParity` (44) in `macro defineMultivectors`, with no pragma of own.
     const
-      routine = "func constructLut(): set[int] = discard\n"  ## Routine read under each opener.
+      routine = "func constructLut(): set[int] = discard\n"  #  Routine read under each opener.
       sources = [
         ("macro defineKinds(): untyped =\n  " & routine, true),
         ("static:\n  " & routine, true),

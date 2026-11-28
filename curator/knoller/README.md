@@ -278,7 +278,7 @@ each rule where the sentence ends, as in
 | `test-blank-lines` | The blank lines beside a suite or a test follow its tier. |
 | `helper-blank-lines` | A nested helper takes one blank line each side; one-line routines stack. |
 | `definition-blank-lines` | Blank lines before a definition follow its kind and the kind above. |
-| `doc-position` | A doc stands where the shape of its declaration or its section puts it. |
+| `doc-position` | A doc stands where its shape puts it, and its mark says whether Nim reads it. |
 | `literal-default` | A parameter with a literal default states no type. |
 | `expression-spacing` | A space stands only where the expression rule puts it. |
 | `parameter-separators` | Commas stand between parameters, and semicolons between groups. |

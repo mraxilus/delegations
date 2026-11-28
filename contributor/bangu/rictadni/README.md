@@ -2,6 +2,9 @@
 
 The name `rictadni` is a lujvo of the tanru `tricu tadni`, tree and study. It means a
 dendrologist, a person who studies trees. `tagger read rictadni` reads it as the tag `tricu+tadni`.
+Each project of `bangu` takes the name of a role that tends trees, as
+[the README of the domain](../README.md) says. This project is the dendrologist: it studies the
+tree that `ricyso'o` builds for each tag.
 
 A system that tags anything with lojban words and finds it again. A tag is a gismu or a lujvo.
 The project `ricyso'o` reads each tag, and this project reduces it to the words of its tanru.

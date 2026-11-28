@@ -13,7 +13,7 @@ import ../../src/[findings, fixes, form, glossary, kinds, symbols, tree]
 import ./fixtures
 
 
-const  # TODO: Document.
+const  #  TODO: Document.
   BRANCH_CURATOR = "curator/rules"  ## Curator root branch: every path but contributor code.
   BRANCH_CONTRIBUTOR = "contributor/ronri/alpha/work"
     ## Contributor branch confined to `DIRECTORY_ALPHA`.
@@ -447,6 +447,7 @@ suite "Fixes":
     #   `pga_visualiser`, which knoller leaves for hand, since more calls take dot (rule 15 of #443,
     #   STYLE.md §5). Domain: call of form fewer calls take, call of form more take, index whose
     #   aliases are several (V.8), index inside fence, which its warning counts, and no names.
+    #   Fixture holds doc of section in form D1 b of #1020 gives, after `#` and two spaces.
     let
       head = "## Do.\n\n" & STRICT_FUNCS & "\n\n"
       declaring = entry(
@@ -458,7 +459,7 @@ suite "Fixes":
       )
       calling = entry(
         DIRECTORY_AUDIT & "/src/b.nim",
-        head & "let  # Points.\n  NORTH* = X.initPoint  ## North.\n" &
+        head & "let  #  Points.\n  NORTH* = X.initPoint  ## North.\n" &
         "  SOUTH* = Y.initPoint  ## South.\n" &
         "  WEST* = initPoint(Z)  ## West.\n  FIRST* = Grade(1)  ## First.\n\n" & FENCE_OFF &
         "\nlet SECOND* = Grade(2)  ## Second.\n" & FENCE_ON & "\n",

@@ -10,7 +10,7 @@ import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[reports, stages]
 
 
-const  # TODO: Document.
+const  #  TODO: Document.
   PLACEHOLDER = "# TODO: Describe stage's purpose."  ## Text VI.4 gives stage comment waiting.
   OPERATOR =
     "macro defineOperator(\n  symbols, docs: static[string];\n  cayley: static[Cayley1D];\n" &
@@ -102,6 +102,28 @@ suite "Stages":
       "  let c = b\n  echo c\n"
     check checkStages("a.nim", source).mapIt(it.line) == @[6]
     check "proc p() =\n  let a = 1\n  let b = a\n  let c = b\n\n  # Echo.\n  echo c\n".isSettled
+
+
+  test "doc Nim reads not that opens paragraph is no stage comment, as `##` doc is none":
+    # Ruling D1 b of #1020: `#` and two spaces mark doc of declaration inside body, which names
+    #   declaration and not stage, so its paragraph takes stage comment above it.
+    #   Domain: doc of value opening `block`, of section above its keyword, and `##` doc.
+    for (doc, opener) in [
+      ("#  Doc.", "let b = block:\n    a"),
+      ("#  Doc,\n  #    of two lines.", "let\n    b = a"),
+      ("## Doc.", "let b = block:\n    a"),
+    ]:
+      let source = "proc p() =\n  ## Do.\n  # Read.\n  let a = 1\n\n  " & doc & "\n  " & opener &
+        "\n  let c = b\n  echo c\n"
+      checkpoint source
+      check checkStages("a.nim", source).mapIt(it.line) == @[6]
+      check source.fixed ==
+        source.replace("\n\n  " & doc, "\n\n  " & PLACEHOLDER & "\n  " & doc)
+    let code = "proc p() =\n  ## Do.\n  # Read.\n  let a = 1\n\n  #  let b = a\n  let c = a\n" &
+      "  let d = c\n  echo d\n"
+    check code.isSettled
+      # text after mark that reads as code (`isCode`) is commented code, and so stage comment, as
+      #   `#` comment is, by mend of D1 b of #1020
 
 
   test "paragraph at any depth counts, and trailing comment on its first line is none":
