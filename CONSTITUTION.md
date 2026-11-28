@@ -387,13 +387,17 @@ CAYLEYS_WEDGE  # module constant
 
    Nim reads no doc of a declaration inside a routine, a block that opens a scope, a macro or
    `static:` either. It reads the doc of a routine, nested or not. It also reads a doc in the
-   entry block, and in the body of a template where the template expands at top level. But it
-   reads a doc that opens the block of a call, such as `suite` or `test`, as the doc of no call.
+   entry block, and in the body of a template where the template expands at top level. It reads
+   no doc that opens the block of a call, such as `suite` or `test`, as the doc of that call.
 
    So each doc that Nim does not read takes `#` and two spaces, in the position of its shape. A
    plain comment keeps `#` and one space, and a doc that Nim reads keeps `##`. A reader then tells
    each kind of comment from the others. Where a later Nim reads such a doc, the doc takes `##`
    again.
+
+   A call can expand its block at top level. Then Nim reads the doc of a name there, and adds the
+   doc that opens the block to the doc of the module. Each such doc still takes the mark, since
+   the block of a call counts as one that opens a scope (VI.1).
 
    Inside a routine, a block that opens a scope or the entry block, a comment above the keyword
    of a section stays as it stands. A stage comment can stand there (VI.4), so a comment with `#`
