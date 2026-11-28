@@ -16,7 +16,7 @@ import ../../src/knoller/[chain {.all.}, fences, idioms, reports, tokens]
 import ./stubs
 
 
-const  # TODO: Document.
+const  #  TODO: Document.
   LAYOUT =
     "## Do.\n\n" & STRICT_FUNCS & "\n\nimport std/os\nimport std/strutils\n\n\n" &
     "#[ Section ]#\n\n" &
@@ -195,8 +195,8 @@ suite "Chain":
       check Rule.PushForeign in rules  # no fixer reaches it
       check (Rule.StrictFuncs in rules) == (dialect == Dialect.Module)  # STYLE.md §2: module
       check formatted("a" & EXTENSIONS[dialect], breach, dialect).source.contains(
-        "let  # TODO: Document.\n  A = 1  ## One.\n  B = 2  ## Two.\n",
-      )  # bindings share keyword in every dialect, and section they open takes its doc
+        "let  #  TODO: Document.\n  A = 1  ## One.\n  B = 2  ## Two.\n",
+      )  # bindings share keyword in every dialect, and section they open takes its doc (D1 b)
     let
       script = checkSource("tests/a.nims", "echo x\n", Dialect.Script, nimble = "a.nimble")
       stub = checkSource("tests/test_a.nims", "echo \"x\"\n", Dialect.Script, nimble = "a.nimble")
@@ -281,6 +281,21 @@ suite "Chain":
     check table.isSettled  # glyph row, padded as hand's font shows it (I.4)
 
 
+  test "commented code after `#` and two spaces keeps its form through chain":
+    # Case held: probe of chain at `05730d88`, which wrote `result = 1  #  result = 2` as
+    #   `#  Result = 2.` and `#  let x = 1` as `#  Let x = 1.`; text after mark that reads as code
+    #   (`isCode`) is commented code, as in `#` comment (mend of D1 b of #1020). Domain: trailing
+    #   and own-line in body, and own-line at top level.
+    let head = "## Module.\n\n" & STRICT_FUNCS & "\n\n"
+    for kept in [
+      head & "proc f*(): int =\n  ## Do.\n  result = 1  #  result = 2\n",
+      head & "proc f*(): int =\n  ## Do.\n  #  result = g(1)\n  result = 1\n",
+      head & "#  let x = 1\nlet y* = 2  ## Doc of y.\n",
+    ]:
+      checkpoint kept
+      check kept.isSettled
+
+
   test "nimble file whose copy lock holds is named, beside its lock":
     let files = @[
       ("p/alpha/atlas.lock", LOCK),
@@ -353,11 +368,11 @@ suite "Repair that widens its line":
 
   test "doc gap past `LINE_MAX` moves doc to next line, one round after gap widens":
     check (STRICT_FUNCS & "\n\n" & VERDICTS).fixed == STRICT_FUNCS &
-        "\n\nvar  # TODO: Document.\n" &
+        "\n\nvar  #  TODO: Document.\n" &
         "  READINGS_KEPT*: Readings  ## Readings report renders from.\n" &
         "  SWEEPS_WANTED: seq[SweepAsk]\n    ## Sweeps render asked for and `READINGS_KEPT` " &
         "lacks, in order asked.\n  RUNGS_WANTED: seq[RungAsk]\n"
-      # section takes its doc, and name inside it none (D1 c of #1020)
+      # section takes its doc, and name inside it none (D1 c of #1020), marked as D1 b asks
     check (STRICT_FUNCS & "\n\n" & VERDICTS).fixed.isSettled
 
 
@@ -414,8 +429,8 @@ suite "Repair that widens its line":
 
   test "value after `=` with line no wrap fits keeps its indent whole, with its findings":
     let source = STRICT_FUNCS & "\n\n" & RANGES
-    check source.fixed == source.replace("const\n", "const  # TODO: Document.\n")
-      # section takes its doc (D1 c of #1020)
+    check source.fixed == source.replace("const\n", "const  #  TODO: Document.\n")
+      # section takes its doc (D1 c of #1020), marked as D1 b asks
     check checkFormatting("a.nim", source, Dialect.Module).mapIt(it.line) == @[5, 6, 7, 3]
 
 

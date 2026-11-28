@@ -227,6 +227,21 @@ suite "Fixes":
       check checkCommentsAbove("a.nim", kept).len == 0
 
 
+  test "X.1 doc Nim reads not that widens its line takes own line above keyword of section alone":
+    # Ruling D1 b of #1020: `#` and two spaces mark doc Nim reads not. Above keyword it stands
+    #   where STYLE.md §5 puts doc of section too long for its line; trailing other declaration,
+    #   it stands where doc position puts it, as `##` doc does.
+    let
+      doc = "#  Count " & "x".repeat(40) & " " & "y".repeat(44) & "."  # 95 runes
+      keyword = "proc f*() =\n  ## Do.\n  const  " & doc & "\n    n = 1\n  discard n\n"
+      binding = "proc f*() =\n  ## Do.\n  let n = 1  " & doc & "\n  discard n\n"
+    check checkCommentsAbove("a.nim", keyword).mapIt(it.line) == @[3]
+    check fixCommentsAbove("a.nim", keyword).source ==
+      keyword.replace("  const  " & doc, "  " & doc & "\n  const")
+    check checkCommentsAbove("a.nim", binding).len == 0
+    check fixCommentsAbove("a.nim", binding).source == binding
+
+
   test "clean source passes through unchanged":
     let clean = "## Do.\n\nlet a = \"x # y\"  # Two.\n# Whole line.\n"
     check fixed(clean).source == clean and fixed(clean).fixed.len == 0  # nothing rewritten
