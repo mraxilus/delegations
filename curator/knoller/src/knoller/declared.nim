@@ -23,6 +23,12 @@
 ##   Same walk reads each section bare keyword opens, i.e. `const`, `let`, `var` or `type` alone on
 ##     its line, with reach binding there takes (`sectionsBare`), so doc of section reads where
 ##     its names reach (`declarations.nim`).
+##   Same walk marks each line of code inside body where `nim doc` reads no doc of declaration
+##     (`linesBodied`; D1 b of #1020): under routine, block opening scope, macro or `static:`.
+##     Body of `when`, entry block among them, of bare section and of type opens none, nor does
+##     body of template, whose docs `nim doc` reads where it expands (suite "Article VI.9" of
+##     `test_declarations.nim`); so this reach differs from binding's, which reads template as
+##     routine and entry block as its own.
 ##
 ##   Cost: text scanner, never parser. Comments and strings are blanked first; multi-line
 ##     signature is joined to its closing parenthesis; object variant branch is read as fields
@@ -113,6 +119,9 @@ type  # TODO: Document.
     indent: int
     head: string  ## First word of opening line.
     is_scope_free: bool  ## Block opens no scope: `when` chain, or bare section keyword.
+    is_body: bool
+      ## Block opens body where `nim doc` reads no doc of declaration: scope, but type's body and
+      ##   template's, which reads where it expands.
     is_entry: bool  ## Top-level `when isMainModule:`, where module runs as program.
     substituted: seq[string]  ## Parameters of template, which its body names in place of argument.
     is_compile_time: bool
@@ -324,10 +333,12 @@ func reach(openers: openArray[Opener], is_scoped = false): Reach =
 
 func scanned(
   source: string
-): tuple[names: seq[Declared], heads: seq[Head], sections: seq[SectionBare]] =
+): tuple[names: seq[Declared], heads: seq[Head], sections: seq[SectionBare], bodied: seq[bool]] =
   ## Read every declared name of Nim source with its line, kind and reach, head of each routine,
-  ##   and each section bare keyword opens, in one walk, so each reads one nesting.
+  ##   each section bare keyword opens, and each line inside body where `nim doc` reads no doc, in
+  ##   one walk, so each reads one nesting.
   let lines = source.codeOnly.splitLines
+  result.bodied = newSeq[bool](lines.len)
   var
     openers: seq[Opener]
     indent_section = -1
@@ -359,6 +370,7 @@ func scanned(
     if indent_type >= 0 and indent <= indent_type: indent_type = -1
     if indent_object >= 0 and indent <= indent_object: indent_object = -1
     if indent_enum >= 0 and indent <= indent_enum: indent_enum = -1
+    result.bodied[i] = openers.anyIt(it.is_body)
     let
       word = s.identifierAt(0)
       rest = s[word.len .. ^1]
@@ -565,6 +577,8 @@ func scanned(
       var held = opener
       held.substituted = substituted
       held.is_compile_time = is_compile_time_body
+      held.is_body = not held.is_scope_free and word != "template" and word != "type" and
+        indent_type < 0 and indent_object < 0 and indent_enum < 0
       openers.add held
     i = next
 
@@ -582,3 +596,9 @@ func heads*(source: string): seq[Head] =
 func sectionsBare*(source: string): seq[SectionBare] =
   ## Read each section bare keyword of Nim source opens, with its reach, in order of its lines.
   source.scanned.sections
+
+
+func linesBodied*(source: string): seq[bool] =
+  ## Mark each zero-based line of code of Nim source inside body where `nim doc` reads no doc of
+  ##   declaration; blank line, comment, and line signature continues, hold none.
+  source.scanned.bodied
