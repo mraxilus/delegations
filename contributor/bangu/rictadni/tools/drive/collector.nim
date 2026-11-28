@@ -6,7 +6,7 @@
 ##   Siblings: `ricysoho/tools/drive/collector.nim`, whose logic this file takes, and
 ##     `ronri/pga_benchmark/tools/drive/text.ts`, which collects same in TypeScript under
 ##     Playwright (II.9). Each project drives its own pages, as D1 on #1058 ruled; copy takes fix
-##     of original when project moves its pin of `ricysoho`.
+##     of original when pin of `ricysoho` moves.
 ##
 ##   Reads every text node outside script, style and their kin, with its computed family, weight
 ##     and transform; reads placeholder, value of button input, and content of each pseudo.

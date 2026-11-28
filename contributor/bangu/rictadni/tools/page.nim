@@ -15,7 +15,7 @@
 ##   Runs as own program, so driver `tools/build.nim` imports no package (its header says why).
 ##   Siblings: `ricysoho/tools/page.nim` and `ricysoho/tools/browser.nim`, whose steps of build
 ##     and collection this file takes (II.9). Each project drives its own pages, as D1 on #1058
-##     ruled; copy takes fix of original when project moves its pin of `ricysoho`.
+##     ruled; copy takes fix of original when pin of `ricysoho` moves.
 ##   Page ships each font face whole, as `data:` source, since store serves them and page loads
 ##     nothing else (Article X.8, CONTRIBUTOR.md, Pages and assets).
 ##     Cost: page holds about 3 MiB, nearly all font faces; ceiling of Artifact page is 16 MiB.

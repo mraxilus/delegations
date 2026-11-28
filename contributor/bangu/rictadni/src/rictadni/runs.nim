@@ -20,7 +20,7 @@
 ##     KE opens group, KEhE closes it, NA and NAhE deny. Fold makes no other cmavo deny, so test
 ##     is exact, and runs name no word of fold, whose words parser keeps private.
 ##   `ending` walks tanru units as `ending` of parser walks parts before fold, which parser keeps
-##     private (II.9); copy takes fix of parser when project moves its pin of `ricysoho`.
+##     private (II.9); copy takes fix of parser when pin of `ricysoho` moves.
 
 {.experimental: "strictFuncs".}
 
