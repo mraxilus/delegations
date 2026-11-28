@@ -13,6 +13,7 @@
 import std/[options, os, sequtils, strutils, tables, unittest]
 
 import ../../src/browser/lessons
+import ../../src/ricysoho/layers
 import ../../src/ricysoho/lists/[cmavo, gismu]
 import ../../tools/[lists, meanings]
 
@@ -33,6 +34,12 @@ const  # lo klani .e lo mupli smuni
     ## lo klani be lo valsi be le jvoste poi selpu'i ku'o poi se gunma lo lojbo lerfu po'o
   COUNT_GLOSSLESS = 14
     ## lo klani be lo valsi be le jvoste poi selpu'i ku'o poi ponse no glico valsi
+  TEXT_FREE = "Stands outside the bridi. It calls someone, or adds a remark, an aside or a number."
+    ## le glico selci'a pe lo linji pe `free` to `D1 a` pe `#1101` toi
+  KINDS_OWN_RULED = ["zifre"]
+    ## lo jbocme poi le liste cu vasru ke'a
+    ##   .i ku'i le klesi cu pilno lo selci'a pe le papri to `D1 a` pe `#1101` toi
+    ##   .i ki'u bo le smuni pe le liste cu skicu le valsi .enai lo linji
   LINES_LUJVO = [
     ("ba'armo'a:barna+morna:pattern of marks:$morna1 $morna2 $=barna1 $morna3 $barna2",
         "ba'armo'a", Meaning(gloss: "pattern of marks", parts: "barna+morna")),
@@ -170,7 +177,7 @@ suite "Internal: Meanings of the wordlists":
         check found.getOrDefault(entry.word).definition.len > 0
 
 
-  test "each kind named from lists takes name they hold, and each kind of own text name they lack":
+  test "kind named from lists takes name they hold, and own text one they lack or one ruled":
     if not (isInstalled("gismu.txt", DIGEST_GISMU) and isInstalled("cmavo.txt", DIGEST_CMAVO)):
       # `lojban-common` na zvati gi'a na ponse lo liste poi mapti le stosni
       skip()
@@ -181,7 +188,9 @@ suite "Internal: Meanings of the wordlists":
         case lesson.basis
         of Basis.Name: check lesson.lojban in found  # le liste cu vasru le cmene
         of Basis.Own:
-          check lesson.lojban notin found  # le liste cu vasru no cmene
+          # le liste cu vasru no cmene
+          #   .ija `Architect` jdice lo nu le klesi cu pilno le selci'a pe le papri
+          check lesson.lojban notin found or lesson.lojban in KINDS_OWN_RULED
           check lesson.english.len > 0 and lesson.text.len > 0
         of Basis.Marker: check lesson.english.len > 0
 
@@ -212,3 +221,9 @@ suite "Internal: Meanings of the wordlists":
       check found["prulamdei"] == Meaning(
           gloss: "yesterday, the immediately preceding day, the previous day",
           parts: "purci+lamji+djedi")
+
+
+  test "free bar keeps text of page in place of definition of zifre, as D1 a of #1101 rules":
+    # le smuni be zo zifre pe le liste cu skicu le valsi gi'e skicu no linji
+    check LESSON_KIND[Category.Free] ==
+        Lesson(lojban: "zifre", english: "free", basis: Basis.Own, text: TEXT_FREE)
