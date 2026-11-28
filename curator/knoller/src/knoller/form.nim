@@ -47,7 +47,7 @@ import std/[algorithm, options, sequtils, strutils, unicode]
 import ./[reports, tokens, views]
 
 
-const  # TODO: Document.
+const  #  TODO: Document.
   LINE_MAX* = 100  ## Widest line allowed, in runes (Article X.1).
   TOKEN_MAX* = 400
     ## Longest unbreakable token exemption covers, in runes.
@@ -67,7 +67,7 @@ const  # TODO: Document.
     ## Keywords that, alone on line, open section, whose doc too long for that line stands above.
 
 
-type  # TODO: Document.
+type  #  TODO: Document.
   Gap = object
     ## Define space before one trailing comment: line, marker index, spaces before marker.
     line: int  ## Zero-based line in source split on newline.

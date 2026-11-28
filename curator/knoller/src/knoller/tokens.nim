@@ -26,7 +26,7 @@ import std/strutils
 import ./views
 
 
-type  # TODO: Document.
+type  #  TODO: Document.
   KindToken* {.pure.} = enum  ## Define what one token is, as layout rules tell tokens apart.
     Word  ## Identifier or keyword, e.g. `proc`, `x`.
     Quoted  ## Name in backticks, e.g. `` `+` ``.
@@ -47,7 +47,7 @@ type  # TODO: Document.
     line*: int  ## Zero-based line token opens on.
 
 
-const  # TODO: Document.
+const  #  TODO: Document.
   CHARS_OPERATOR = {
     '!', '$', '%', '&', '*', '+', '-', '.', '/', ':', '<', '=', '>', '?', '@', '\\', '^', '|', '~',
   }

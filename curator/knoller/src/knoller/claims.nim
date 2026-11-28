@@ -57,7 +57,7 @@ import std/[algorithm, sequtils, strutils, unicode]
 import ./[declared, form, outlines, reports, tokens]
 
 
-type  # TODO: Document.
+type  #  TODO: Document.
   KindSpan {.pure.} = enum  ## Define what bare span is, which its message names.
     Path, Literal, Name
 
@@ -95,7 +95,7 @@ type  # TODO: Document.
     spelling: string
 
 
-const  # TODO: Document.
+const  #  TODO: Document.
   EXTENSIONS_FILE = [
     "c", "cfg", "cpp", "css", "csv", "h", "html", "js", "json", "lock", "md", "mjs", "nim",
     "nimble", "nims", "png", "py", "sh", "svg", "toml", "ts", "txt", "wasm", "yaml", "yml",

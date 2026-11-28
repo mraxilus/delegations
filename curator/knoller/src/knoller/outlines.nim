@@ -42,7 +42,7 @@ import std/[sequtils, strutils]
 import ./[form, reports, tokens]
 
 
-type  # TODO: Document.
+type  #  TODO: Document.
   KindComment* {.pure.} = enum  ## Define kind of comment, which decides how its outline reads.
     Doc  ## `##` doc, as lexer joins it.
     Unread  ## Doc Nim reads not: `#` comment whose first line opens `#` and two spaces (VI.9).
@@ -66,7 +66,7 @@ type  # TODO: Document.
     steps: seq[int]  ## Step each line of comment takes once fixed.
 
 
-const  # TODO: Document.
+const  #  TODO: Document.
   MARKS_CLOSING* = {'.', '?', '!'}  ## Characters closing sentence (VIII.2 asks question as one).
   STEP_NUANCE = 2  ## Spaces nuance stands past where text of its parent starts (VI.2).
   STEP_WRAP_GENERATED = 2  ## Spaces wrap of generated summary stands past it.
