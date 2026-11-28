@@ -1138,17 +1138,17 @@ suite "Log of claims":
       claims = transcript().claimsRead
       none = (0, "No row waits in `" & waiting & "`.")
     # Domain: each kind of branch but root of curator, by no file, header alone, and rows.
-    const BRANCHES = [
+    const branches = [
       "contributor/bangu/rictadni/section-docs", "curator/audit/rule-names", "claude/fix-x", "HEAD",
     ]
-    for branch in BRANCHES:
+    for branch in branches:
       check claimsMoved(root, branch, waiting) == none
     createDir(waiting.parentDir)
     writeFile(waiting, HEADER_LOG)
-    for branch in BRANCHES:
+    for branch in branches:
       check claimsMoved(root, branch, waiting) == none
     check appendClaims(root, "HEAD", waiting, claims) == claims.len
-    for branch in BRANCHES:
+    for branch in branches:
       check claimsMoved(root, branch, waiting) == (1, $claims.len & " row(s) wait in `" & waiting &
         "`, with project `curator`; run `nim r koch claims` on root branch of curator to move " &
         "them; got `" & branch & "`.")
