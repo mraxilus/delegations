@@ -131,7 +131,7 @@ import ../src/rictadni/suggestions
 import ./exchanges
 
 
-type  #  Define mode, command line, and outcome of settings, fetch and exchange.
+type  #  Define mode, command line, variable, and outcome of settings, fetch and exchange.
   Mode {.pure.} = enum  ## Define how run reaches each exchange.
     Live  ## Send every exchange; write nothing.
     Record

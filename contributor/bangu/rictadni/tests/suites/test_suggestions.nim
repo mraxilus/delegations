@@ -32,7 +32,7 @@ import ../../src/rictadni/lists/gismu
 import ../../tools/examples
 
 
-type  #  Define parts and nodes of random markup tree.
+type  #  Define parts and nodes of random markup tree, and states of comment tokenizer.
   Part {.pure.} = enum  ## Define kind of node random markup tree holds.
     Text  ## Text, escaped where written.
     Reference  ## Character reference, decoded or kept as written.

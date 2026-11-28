@@ -27,7 +27,7 @@ type  #  Define one run of `tagger`.
     code: int  ## Exit code.
 
 
-const  #  Fix environment names, build and fixtures of suite.
+const  #  Fix temporary prefix, environment names and build of suite.
   PREFIX_DIRECTORY = "rictadni_suite_tagger_"  ## Opening of temporary directory name.
   KEY_INDEX = "RICTADNI_INDEX"  ## Environment name `app/tagger.nim` reads index path from.
   KEY_INDEX_OLD = "LOJBAN_TAGGER_INDEX"

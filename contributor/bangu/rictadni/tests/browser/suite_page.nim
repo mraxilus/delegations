@@ -23,7 +23,7 @@ import ../../app/shown
 import ./report
 
 
-const  #  Fix modes of run, and text and answer of stub.
+const  #  Fix modes of run, stub of mode `runtime`, and outcome of mode `served`.
   MODE_RUNTIME = "runtime"  ## Mode with stub of runtime.
   MODE_SERVED = "served"  ## Mode with run of child of server.
   TEXT_ASKED = "The garden by the fence is big."  ## Text suite submits in mode `runtime`.

@@ -194,7 +194,7 @@ import ../src/rictadni/suggestions
 from ./exchanges_schema import nil
 
 
-type  #  Define credential, exchange file and outcome of each step that reads them.
+type  #  Define credential, exchange file, and outcome of each send and read.
   Credential* = distinct string  ## Define secret key service checks; renders nowhere.
 
   Credentialed* = object  ## Define outcome of reading credential from environment value.

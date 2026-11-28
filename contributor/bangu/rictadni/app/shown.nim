@@ -33,7 +33,7 @@ type  #  Define what page shows for answer or run.
     is_fail*: bool  ## Status reports failure: no gismu, or run refused.
 
 
-const  #  Name command, models, effort and each status that page shows.
+const  #  Name command, models, tier, effort and each status that page shows.
   COMMAND_TAG = "tagger tag notes/text.md"  ## Command of `tagger` that tags note, before gismu.
   MODEL_UNNAMED* = "the tier that answered"  ## Model report names where `sample` names none.
   MODEL_PAGE* = "claude-opus-5-5"  ## Model page asks; `sample` takes no schema, so not that of CLI.

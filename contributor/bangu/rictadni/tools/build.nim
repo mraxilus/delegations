@@ -45,7 +45,7 @@ when compileOption("profiler"):
 import std/[os, osproc]
 
 
-const  #  Fix usage, system packages and paths of each verb.
+const  #  Fix usage, system packages, and binaries of `tagger` and `suggester`.
   USAGE = "Usage: nim r tools/build.nim <lists|head|tagger|suggester|examples|page|drive|" &
       "system>\n"
     ## Text printed on usage error.

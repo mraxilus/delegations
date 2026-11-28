@@ -130,7 +130,7 @@ import ./[commands, tags]
 import ./lists/gismu
 
 
-type  #  Define service, effort, settings, passage, reply and verdict on each tag.
+type  #  Define service, settings, reference, passage, reply, and verdict and answer of each ask.
   Service* {.pure.} = enum  ## Define service by wire format, which fixes request and reply.
     Claude = "claude"  ## Messages API of Anthropic.
     OpenRouter = "openrouter"  ## Chat Completions with routing and cache fields of OpenRouter.

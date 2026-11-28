@@ -19,7 +19,7 @@
 import std/[asyncjs, jsffi, sets, strutils, unicode]
 
 
-const  #  Fix elements, pseudos and paths that collector reads and posts to.
+const  #  Fix elements, pseudos, DOM codes, reveal rule and paths of collector.
   SILENT = "script, style, title, desc, metadata, noscript"  ## Elements whose text is never drawn.
   TYPES_BUTTON = ["button", "reset", "submit"]  ## Types of input whose value is drawn.
   PSEUDOS = ["::before", "::after", "::marker"]  ## Pseudos whose content is drawn.
