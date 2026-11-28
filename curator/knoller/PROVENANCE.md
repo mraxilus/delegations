@@ -1202,6 +1202,13 @@ banner fixer sets each run beside a banner to the count that `checkBanners` read
 `strictFuncs` moves to the place where a missing one goes. The blank lines above it go with it
 where blank lines stand below it too.
 
+- A missing `strictFuncs` goes above the doc of the first line of code. That doc is a run of `#`
+  lines right above the line, under a blank line or the start of the file. So missing doc reads
+  it as the doc of that line, and writes no placeholder. A `##` run there stays the doc of the
+  module. Verified by `suites/test_idioms.nim`.
+- Cost: a design note in `#` form right above the first line of code, under a blank line, reads
+  as its doc. So the directive goes above that note.
+
 **A suite takes three blank lines before it, and a test two (X.2).** A first child follows its
 opener at once, such as a test that opens a suite, or a suite that opens a `when` body. A suite
 or a test after a banner takes the one blank line of the banner. The rule reads files under
