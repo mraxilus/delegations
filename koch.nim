@@ -613,17 +613,12 @@ proc run(options: Options): int =
     found.add checkBodyPull(getEnv("ROLE_BODY"))
   of "claims":
     # Rows of checkout outside grammar wait outside tree, as root curator's do, since hook
-    #   never writes in detached checkout; branch inside grammar takes them into its log.
+    #   never writes in detached checkout; root branch of curator takes them into its log, and
+    #   other branch refuses only where rows wait (`claimsMoved`, #1117).
     if not options.isReadAll({Root}): return options.refused
-    let
-      branch = options.root.branch
-      (moved, path) = moveClaims(options.root, branch, pathWaiting())
-    if path.len == 0:
-      stderr.writeLine "Rows outside tree are of root curator, so root branch alone takes them; " &
-        "got `" & branch & "`."
-      return 1
-    echo $moved & " row(s) moved to `" & path & "`."
-    return 0
+    let (code, line) = claimsMoved(options.root, options.root.branch, pathWaiting())
+    if code == 0: echo line else: stderr.writeLine line
+    return code
   of "figures":
     # Logs of each project join, as #964 asks; argument names fields of groups, as `kind,effort`.
     if not options.isReadAll({Root}, has_project = true): return options.refused
