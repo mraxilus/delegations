@@ -146,8 +146,8 @@ static:
 
 #[ Derivation Macros ]#
 
+#  Construct LUT for complement of each name in function body.
 const LUT_COMPLEMENT_BY_NAME = block:
-  ## Construct LUT for complement of each name in function body.
   var lut: Table[string, string]
   for (name, name_complement) in [
     ("scalar", "scalarAnti"),  # Bases.
@@ -602,7 +602,7 @@ func abs(m: Multivector): Multivector =
   test "Equation 4.45":
     when IS_RIGID: skip()
     when IS_CONFORMAL:
-      const samples_floor = SAMPLES div 8  # Fewest samples of each sign, so guard by sign fails.
+      const samples_floor = SAMPLES div 8  #  Fewest samples of each sign, so guard by sign fails.
       var (real, imaginary) = (0, 0)
       for 𝐦, _, _ in sampleMultivectors():
         let
