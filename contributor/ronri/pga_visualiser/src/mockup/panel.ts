@@ -28,7 +28,8 @@
   interface Scenario { name: string; steps: string[]; watch: string; measure: Measure; }
 
   // Outcome of `nimMockupSetUp`: pixels to aim at and drag from each, or error alone.
-  type SetUp = { targets: Pixel[]; drags: Pixel[]; home: number } | { error: string };
+  //   Empty error counts as none, so run goes on with no target; repository issue 1116.
+  interface SetUp { error?: string; targets: Pixel[]; drags: Pixel[]; home: number; }
 
   // What `nimMockupReadout` reports; focus is empty where it stands on no pixel.
   //   Distance from set-up is round trip's alone, so comparison without one omits it.
@@ -52,7 +53,7 @@
     home: number;
     drag_from: Pixel | null;
     drag: Pixel | null;
-    focus_from: Pixel | null;
+    focus_from: [] | Pixel | null;
   }
 
   // Verdict of one run, kept in table once it is more than waiting.
@@ -118,7 +119,9 @@
       const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
       const travel = Math.hypot(dx, dy);
       if (travel < 20) return { verdict: 'waiting' };
-      const [fx, fy] = [read.focus[0] - focus_from[0], read.focus[1] - focus_from[1]];
+      // Focus on no pixel as drag began reads NaN, so verdict is `short`; repository issue 1116.
+      const [focus_x, focus_y] = focus_from.length === 2 ? focus_from : [NaN, NaN];
+      const [fx, fy] = [read.focus[0] - focus_x, read.focus[1] - focus_y];
       const got = (fx * dx + fy * dy) / (travel * travel);
       return {
         verdict: verdictPan(got),
@@ -128,8 +131,8 @@
       };
     }
     if (scenario.measure === 'trip') {
-      if (read.from_set_up === undefined) return { verdict: 'waiting' };
-      const off = read.from_set_up / active.home;
+      // Absent distance reads NaN, so verdict is `off`; repository issue 1116.
+      const off = (read.from_set_up ?? NaN) / active.home;
       return {
         verdict: off < 0.01 ? 'returned' : 'off',
         figure: figure(off) + ' home distances',
@@ -158,8 +161,7 @@
     elementById('mockup-read').textContent = parts.join(DOT);
     const active = state.active, spec = state.spec;
     if (!active || !spec) return;
-    const scenario = spec.scenarios[active.scenario];
-    if (!scenario) return;
+    const scenario = scenarioAt(active.scenario);
     const found = result(read, active, scenario, spec);
     const said = found.verdict === 'waiting' ? 'set up. Do the steps.'
       : found.live + DOT + VERDICTS[found.verdict];
@@ -245,6 +247,13 @@
     });
   }
 
+  // Read scenario `index` of comparison, failing loudly where it holds none.
+  function scenarioAt(index: number): Scenario {
+    const scenario = state.spec?.scenarios[index];
+    if (!scenario) throw new Error('Comparison holds no scenario `' + index + '`.');
+    return scenario;
+  }
+
   function stop(message: string) {
     state.active = null;
     rings(null);
@@ -262,10 +271,10 @@
       button.setAttribute('aria-pressed', String(is_on));
     }
     const option = spec.options.find((o) => o.key === state.option);
-    const scenario = spec.scenarios[state.scenario];
-    if (!option || !scenario) return;
+    if (!option) throw new Error('Comparison holds no option `' + state.option + '`.');
     elementById('mockup-option-name').textContent = option.name + '.';
     elementById('mockup-option-text').textContent = option.text;
+    const scenario = scenarioAt(state.scenario);
     elementById('mockup-scenario-name').textContent =
       DOT + (state.scenario + 1) + '. ' + scenario.name;
     elementById('mockup-steps').innerHTML = scenario.steps.map((s) => '<li>' + s + '</li>')
@@ -298,21 +307,19 @@
   // Each scenario builds scene of its own; page adopts it as it adopts demo it loads.
   function setUp() {
     requestAnimationFrame(() => {
-      const spec = state.spec;
-      const scenario = spec?.scenarios[state.scenario];
-      if (!scenario) return;
       const out = JSON.parse(nimMockupSetUp(state.scenario, canvas.clientWidth,
         canvas.clientHeight)) as SetUp;
       adoptConstructionSelection();
       const live = elementById('mockup-live');
-      live.classList.toggle('mockup-error', 'error' in out);
-      if ('error' in out) { stop(out.error); return; }
+      live.classList.toggle('mockup-error', Boolean(out.error));
+      if (out.error) { stop(out.error); return; }
       rings(out.targets, out.drags);
       const read = JSON.parse(nimMockupReadout()) as Readout;
       state.active = { scenario: state.scenario, option: state.option, sol: read.sol,
         notches: 0, gap_from: 0, gap: 0, home: out.home, drag_from: null, drag: null,
         focus_from: null };
-      live.textContent = state.option + DOT + scenario.name + DOT + 'set up. Do the steps.';
+      live.textContent = state.option + DOT + scenarioAt(state.scenario).name + DOT +
+        'set up. Do the steps.';
       if (window.innerWidth < 720) collapse(true);
       focusView();
     });
@@ -357,8 +364,7 @@
       if (e.target instanceof Element && e.target.closest('#mockup')) return;
       state.active.drag_from = state.active.drag = [e.clientX, e.clientY];
       try {
-        const focus = (JSON.parse(nimMockupReadout()) as Readout).focus;
-        state.active.focus_from = focus.length === 2 ? focus : null;
+        state.active.focus_from = (JSON.parse(nimMockupReadout()) as Readout).focus;
       } catch (x) {}
     }, quiet);
     window.addEventListener('pointermove', (e) => {
@@ -388,8 +394,7 @@
     listen();
     state.results = load<Record<string, Measured>>('results', {});
     const keys = spec.options.map((o) => o.key);
-    const first = keys[0];
-    if (first === undefined) { stop('Comparison holds no option.'); return; }
+    const first = keys[0] ?? '';
     const option = load('option', first);
     state.option = keys.includes(option) ? option : first;
     const scenario = load('scenario', 0);
