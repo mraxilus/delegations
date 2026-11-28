@@ -4,7 +4,7 @@
 ##   Error page throws, or promise it rejects and no routine handles, fails run at once.
 ##   Sibling: `ricysoho/tests/browser/report.nim`, whose logic this file takes, less formatter of
 ##     `unittest`, since no suite here runs `unittest`; each project drives its own pages, as D1 on
-##     #1058 ruled (II.9). Fix to one is finished only when other is checked.
+##     #1058 ruled (II.9). Copy takes fix of original when project moves its pin of `ricysoho`.
 
 {.experimental: "strictFuncs".}
 

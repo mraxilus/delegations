@@ -25,7 +25,7 @@
 ##   Sibling: `lists` and `head` of `ricysoho/tools/build.nim` take same steps over lists of
 ##     parser, and read same sources by same pins (`tools/lists.nim`). Each driver renders and
 ##     watches lists of its own project, and no driver exports verb, so steps stand in both,
-##     here in `tools/lists.nim` (II.9); fix to one is finished only when other is checked.
+##     here in `tools/lists.nim` (II.9); copy takes fix of original when pin of `ricysoho` moves.
 ##   Rejected: reading lists at compile time from package directory, which would make every
 ##     build need package; list changes seldom, so committed copy serves every build and `head`
 ##     watches upstream.

@@ -5,7 +5,7 @@
 ##     code, and `POST` to any other path keeps body under that path. So no shape of data stands
 ##     between page and Nim beyond text (CONTRIBUTOR.md, Data).
 ##   Sibling: `ricysoho/tools/drive.nim`, whose logic this file takes; each project drives its own
-##     pages, as D1 on #1058 ruled (II.9). Fix to one is finished only when other is checked.
+##     pages, as D1 on #1058 ruled (II.9). Copy takes fix of original when pin of `ricysoho` moves.
 ##
 ##   Chromium runs in process group of its own, so end of run kills every process of group, then
 ##     waits for each, then deletes profile directory.

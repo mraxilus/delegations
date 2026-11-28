@@ -5,8 +5,8 @@
 ##   Compiled to JavaScript, as rest of page is, so no step of drive runs in Node (D1 on #859).
 ##   Siblings: `ricysoho/tools/drive/collector.nim`, whose logic this file takes, and
 ##     `ronri/pga_benchmark/tools/drive/text.ts`, which collects same in TypeScript under
-##     Playwright (II.9). Each project drives its own pages, as D1 on #1058 ruled; fix to one is
-##     finished only when each is checked.
+##     Playwright (II.9). Each project drives its own pages, as D1 on #1058 ruled; copy takes fix
+##     of original when project moves its pin of `ricysoho`.
 ##
 ##   Reads every text node outside script, style and their kin, with its computed family, weight
 ##     and transform; reads placeholder, value of button input, and content of each pseudo.
