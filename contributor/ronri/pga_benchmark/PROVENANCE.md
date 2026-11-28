@@ -251,16 +251,11 @@ moves only the traffic of the operation itself. Every result is folded into one 
 the timing, so nothing is dead. The share of results that carry NaN is counted. The radius norm
 of the library returns NaN where 𝐦 ∘ 𝐦 is negative, and that is measured rather than stated.
 
-**An optional result folds its value, and none folds nothing.** None marks a value that the
-operation lacks, so the share of NaN counts no none. So a change whose operation returns an
-`Option` builds and times in the bench. P10 makes the radius norm such an operation. Rejected:
-none counted as NaN, which would report absence as a fault of floats.
-
-The fold of an object takes a branch for `Option`, and no overload. Each new overload renumbers
-the symbols of the module. The bench of pin would then emit C other than the C its baselines were
-timed on. With the branch, it emits the same C. `fold` and `isAnyNan` are verified by
-`test_rga4d.nim` and the other stubs, suite `Internal: Measurements`. The build and the timing
-are verified by the evaluation of P10 on 2026-11-28, at cga4d and cga5d.
+**A new routine in a module of the bench changes the C of pin.** The compiler numbers the symbols
+of a module in order, so each routine renumbers the symbols after it, as `fold_u4` became
+`fold_u5`. The bench of pin then emits other C than its baselines were timed on, and `restamp`
+names each runtime baseline. Verified by hand on 2026-11-28: `nim c --compileOnly` of the bench at
+rga3d, before and after one new overload of `fold`.
 
 **Each timed loop has a procedure of its own**, one for each measurand of each implementation,
 as the function of a caller would call it. In one function that holds every loop, Nim puts an
