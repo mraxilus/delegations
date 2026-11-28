@@ -612,4 +612,3 @@ func abs(m: Multivector): Multivector =
           check (radius ⟑ radius) =~ toMultivectorScalars(𝐦 ∙ 𝐦)  # 4.45, imaginary
           check radius =~ initMultivectorScalars(sqrt(-square), 0)  # 4.45, imaginary
 ```
-
