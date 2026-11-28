@@ -428,9 +428,9 @@ var
     ##   Overlay call landing between frames reads that frame's figure.
 
 
-# Comparison mockup, in page built with `-d:mockup` alone; see `mockup.nim`.
+# Comparison mockup, in page built with `-d:mockup` alone; see `exports_mockup.nim`.
 #   Here, after last global it reads and before first hook that calls it.
-when defined(mockup): include mockup
+when defined(mockup): include exports_mockup
 
 
 proc flattenRibbonsInto(ribbons: RibbonMesh, destination: var FlatFloats) =
