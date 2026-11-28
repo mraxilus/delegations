@@ -80,8 +80,9 @@
 ##     above, and plain `#` above at global reach, and adds blank line above. Doc inside or after
 ##     `block:` with comment above it too, and `block` opening below `=` of value, never of
 ##     routine's head, as lambda's, whose body needs dedent, wait for hand. `##` above that
-##     routine, module or other declaration holds, that opens body of block call opens, as
-##     `suite`, or lexer joins to doc trailing code above, stays its owner's (`movesBlock`).
+##     routine, module or other declaration holds, that opens body of routine, foreign one among
+##     them, or of block call opens, as `suite`, or lexer joins to doc trailing code above, stays
+##     its owner's (`movesBlock`).
 ##   Routine's doc opens line after its signature, at indent of its body: doc on signature line,
 ##     after blank line or off that indent moves there.
 ##   Doc of section at any reach stands on keyword line, after `#` and two spaces, else on own
@@ -718,8 +719,8 @@ func commentAbove(
   ##   none, and whether it holds `##` doc. Walk stops at `##` doc that code above, module (line
   ##   `heading`), routine or declaration (`owned`) holds, as lexer joins it. Off global reach,
   ##   `#` comment counts where `#` and two spaces mark it, or it stands deeper below such line,
-  ##   since stage comment stands there (VI.4; D1 b of #1020); and `##` doc opening body of block
-  ##   that call opens, as `suite`, is that block's.
+  ##   since stage comment stands there (VI.4; D1 b of #1020); and `##` doc opening body of
+  ##   routine, foreign one among them, or of block that call opens, as `suite`, is that one's.
   let indent = lines[line].indentWidth
 
   func isLineDoc(k: int): bool =
@@ -749,9 +750,13 @@ func commentAbove(
     if start == heading or owned[start] or
         toSeq(start..k).anyIt(not it.isLineDoc or lines[it].indentWidth != indent):
       break
-    let is_opening = start > 0 and code[start - 1].strip.len > 0 and
-      lines[start - 1].indentWidth < indent and not code[start - 1].wordFirst.isKeyword
-      # Doc opens body of block that call opens, as `suite`, so it is that block's.
+    let
+      opener = if start > 0: code[start - 1].wordFirst else: ""
+      is_opening = start > 0 and code[start - 1].strip.len > 0 and
+        lines[start - 1].indentWidth < indent and
+        (not opener.isKeyword or opener in KEYWORDS_ROUTINE)
+        # Doc opens body of routine, foreign one among them, or of block call opens, as
+        #   `suite`, so it is that one's.
     if not is_global and is_opening: break
     result.is_hashed = true
     result.top = start
