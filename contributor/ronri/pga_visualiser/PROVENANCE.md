@@ -4916,20 +4916,20 @@ scene of its own gives each run the same case.
 
 **The panel is TypeScript, which `tsc` checks while no comparison is open.** Its four calls are
 exports of `src/browser/exports_mockup.nim`, each a forward to a routine of the open comparison.
-`declare` derives them into `build/bridge_mockup.d.ts`, and only `tsconfig.mockup.json` reads that
-file. So no script of the page that readers run can call them. Rejected: declarations written by
-hand in the panel, which a renamed export passes until the browser fails. The cost is four routines
-in each comparison in place of four exports, and a third run of `tsc`, which read 0.66 to 0.70 s in
-3 runs on 2026-11-28.
+`declare` derives them into `build/bridge_mockup.d.ts`, which only `tsconfig.mockup.json` reads, so
+no script of the page that readers run can call them. Rejected: declarations written by hand in the
+panel, which a renamed export passes until the browser fails. The cost is four routines in each
+comparison in place of four exports. A third run of `tsc` also costs 0.66 to 0.70 s, in 3 runs on
+2026-11-28.
 
 `tsc` checks no field of the JSON that each export returns, which the panel declares by hand. The
 wording sweep of the page that readers run skips the panel, outside `src/browser/`.
 
 **The panel gives the same readouts as the JavaScript panel of `eed66123f`.** Verified by hand in
 the Chromium of Playwright, 2026-11-28, on the last closed comparison, of `044c5accf`, built on each
-panel. The same right drag gave the same readouts, and screenshots with animations stopped matched
-pixel for pixel. Issue 1116 holds three readings kept from that panel: NaN for a run with no
-distance or no focus, and an empty error read as none.
+panel. The same right drag gave the same readouts, and the screenshot after it matched pixel for
+pixel. Issue 1116 holds three readings kept from that panel: NaN for no distance or no focus, and an
+empty error read as none.
 
 **A diamond of chevrons marks each pixel to aim at, and growing chevrons mark a drag.** It turns
 so a corner faces the drag, and the drag runs on from that corner. A still frame shows what to do,
