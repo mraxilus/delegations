@@ -5,7 +5,7 @@
 ##     code, and `POST` to any other path keeps body under that path. So no shape of data stands
 ##     between page and Nim beyond text (CONTRIBUTOR.md, Data).
 ##   Sibling: `ricysoho/tools/drive.nim`, whose logic this file takes; each project drives its own
-##     pages, as D1 on #1058 ruled (II.9). Fix to one is finished only when other is checked.
+##     pages, as D1 on #1058 ruled (II.9). Copy takes fix of original when pin of `ricysoho` moves.
 ##
 ##   Chromium runs in process group of its own, so end of run kills every process of group, then
 ##     waits for each, then deletes profile directory.
@@ -27,7 +27,7 @@ import std/[asyncdispatch, asynchttpserver, os, osproc, strutils, tables, times]
 from std/posix import EINTR, Pid, SIGKILL, errno, kill, waitpid
 
 
-type
+type  #  Define what page posted during one run.
   RunPage* = object  ## Define what page posted during one run.
     lines*: seq[string]  ## Each line page logged, in order.
     posted*: Table[string, string]  ## Body page posted, by path.
@@ -35,7 +35,7 @@ type
     is_done*: bool  ## Page posted its end.
 
 
-const
+const  #  Fix bounds, address, flags of Chromium and media types of drive.
   TIMEOUT_PAGE = initDuration(seconds = 300)
     ## Longest run of one page: far above page that loads, far below run that hangs for good.
   ADDRESS_LOOPBACK = "127.0.0.1"  ## Address server binds; no other machine reaches it.

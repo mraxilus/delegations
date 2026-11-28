@@ -37,7 +37,7 @@ import ../src/rictadni/entries
 export DIGEST_GISMU, DIGEST_LUJVO, DIRECTORY_LISTS, KEY_LISTS, readSource, Source
 
 
-const
+const  #  Fix paths, width, letters and notice of lists rendered.
   PATH_GISMU* = "src/rictadni/lists/gismu.nim"  ## Module gismu list renders to.
   PATH_LUJVO* = "src/rictadni/lists/lujvo.nim"  ## Module lujvo list renders to.
   WIDTH = 100  ## Column limit of Article X.1, which rendered lines keep.

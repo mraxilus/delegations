@@ -25,7 +25,7 @@ import std/[algorithm, options, sequtils, strutils]
 import ./tags
 
 
-type
+type  #  Define tagged thing, index, and outcome of reading index.
   Entity* = object  ## Define one tagged thing: name, and its tags.
     name*: string  ## Name of thing, i.e. path, URL or title.
     tags*: seq[Tag]  ## Tags in order added, none twice.
@@ -42,7 +42,7 @@ type
       problem*: string  ## What is wrong, ending in offending text.
 
 
-const
+const  #  Fix format line of index file, and characters that no name holds.
   HEADER_INDEX* = "rictadni index 1"
     ## First line of every index file written, naming format and version.
   HEADERS_INDEX_READ* = [HEADER_INDEX, "lojban_tagger index 1"]
