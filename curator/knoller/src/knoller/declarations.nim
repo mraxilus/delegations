@@ -16,11 +16,11 @@
 ##     it holds doc (`D3 a` of #1020): `type` at every reach, as each type does; `const`, `let` or
 ##     `var` at global reach alone, since binding inside routine or block opening scope is local,
 ##     and V.10 moves binding of entry block, which reaches whole module, into routine.
-##     Comment trailing keyword counts, so does comment right above keyword at its indent, and so
-##     does `##` doc right below it, which doc position moves (`sectionsDoc`); inside body, plain
-##     `#` comment counts not, since stage comment stands there (VI.4). Fixer writes
-##     `#  TODO: Document.` joined to keyword line, `#` and two spaces since `nim doc` reads none
-##     there (D1 b of #1020), or above keyword where that line holds plain comment.
+##     Comment trailing keyword counts at every reach, since stage comment stands on own line
+##     (VI.4); so do comment right above keyword at its indent, and `##` doc right below it, which
+##     doc position moves (`sectionsDoc`), but plain `#` comment above keyword inside body, since
+##     stage comment stands there. Fixer writes `#  TODO: Document.` joined to keyword line, `#`
+##     and two spaces since `nim doc` reads none there (D1 b of #1020).
 ##   Fixer writes `## TODO: Document.` where doc position puts doc and `nim doc` reads it:
 ##     joined to declaration's one line where joined line fits and holds no comment, else on
 ##     next line, one level in; routine's as first line of its body. Inside body, where `nim doc`
@@ -65,9 +65,10 @@
 ##     which `nim doc` reads where it expands, and in entry block, which it reads too. `##` right
 ##     below doc of routine joins it, and `nim doc` reads it there, so it stays routine's.
 ##   Doc Nim reads not takes `#` and two spaces (`marked`; VI.9, D1 b of #1020): doc of section
-##     and of value opening `block`, at any reach. `#` and one space in such place at global
-##     reach is form #1070 and #1092 wrote, so it counts as doc, and doc position gives it its
-##     mark; inside body it stays plain comment, since stage comment stands there (VI.4).
+##     and of value opening `block`, at any reach. `#` and one space in such place is form #1070
+##     and #1092 wrote, so it counts as doc, and doc position gives it its mark: trailing keyword
+##     of section at every reach, and on own line above keyword or value at global reach; there
+##     inside body it stays plain comment, since stage comment stands there (VI.4).
 ##   Value of binding opening `block`, at any reach (D1 c of #1020): `block:` stays on its `=`
 ##     line, so body takes one indent, and doc stands on own lines above declaration, after `#`
 ##     and two spaces, since `nim doc` reads none there and `##` above top-level declaration joins
@@ -96,9 +97,10 @@
 ##     lines above keyword where joined line is too long, or doc runs over lines (D1 b and D1 c
 ##     of #1020): `nim doc` reads none there, and `##` above keyword joins module's (suite
 ##     "Article VI.9"). So `##` on keyword line or above it takes that mark, and so does plain
-##     `#` there at global reach; doc lexer joins over lines below keyword line moves above it;
-##     one-line doc above global keyword or right below any joins keyword line where it fits; doc
-##     right below it else moves above it (`movesSection`). `#` comment below keyword stays,
+##     `#` on keyword line at any reach, and above it at global reach; doc lexer joins over lines
+##     below keyword line moves above it; one-line doc above global keyword or right below any
+##     joins keyword line where it fits; doc right below it else moves above it
+##     (`movesSection`). `#` comment below keyword stays,
 ##     since it may head first group of names; and so does `##` there where section holds doc on
 ##     keyword line or above it, or name below it opens `block`, which owns it.
 ##   Comment above keyword of section inside routine, block or entry block stays where it
@@ -137,8 +139,9 @@
 ##     though it may remark on line above it, so doc position marks it; so does comment right
 ##     above global keyword of section, and doc position joins one-line such comment to keyword
 ##     line.
-##   Cost: `#` and one space that #1070 and #1092 wrote inside body for doc of section or value
-##     opening `block` reads as plain comment, so its mark waits for hand.
+##   Cost: `#` and one space that #1070 and #1092 wrote inside body, on own line above keyword of
+##     section or value opening `block`, reads as plain comment, so its mark waits for hand.
+##   Cost: lowercase label trailing keyword of section reads as its doc, at every reach.
 ##   Cost: `##` above local binding stays, where no doc of binding stands; `#` and two spaces on
 ##     line below local declaration stay, though joined line fits; and `#` and two spaces where
 ##     `nim doc` reads doc count as no doc there.
@@ -167,7 +170,6 @@ type  #  TODO: Document.
     Forward  ## Forward declaration with no doc, whose routine follows: move stays for hand.
     Above  ## Value opens `block`: doc takes own line above declaration, after `#` and two spaces.
     Keyword  ## Section takes doc joined to its keyword line, after `#` and two spaces.
-    KeywordAbove  ## Section whose keyword line holds plain comment takes doc above keyword.
 
   WriteDoc = object
     ## Define one doc to write: declaration with none in its place, or with note as its doc.
@@ -271,8 +273,7 @@ type  #  TODO: Document.
     line: int  ## Zero-based line of keyword.
     keyword: string  ## Keyword opening section, e.g. `const`.
     reach: Reach  ## Reach binding takes on keyword's line, which every name of section shares.
-    offset: int  ## Byte offset of comment trailing keyword; `-1` for none.
-    is_plain: bool  ## Comment trailing keyword is plain `#` comment inside body, so no doc (VI.4).
+    offset: int  ## Byte offset of comment trailing keyword, its doc at every reach; `-1` for none.
     joined: int  ## Zero-based last line lexer joins to `##` doc trailing keyword; else `line`.
     above: int
       ## Zero-based first line of comment right above keyword, at its indent; `line` for none.
@@ -982,10 +983,7 @@ func sectionsDoc(source: string; found: seq[Placement]; declaring: seq[string]):
       ends: -1,
     )
     let at = kept[i].find('#', code[i].strip(leading = false).len)
-    if at >= 0:
-      let text = kept[i][at .. ^1]
-      s.offset = at
-      s.is_plain = s.reach != Reach.Global and not text.startsWith("##") and not text.isUnread
+    s.offset = at
     if at >= 0 and kept[i][at .. ^1].startsWith("##"):
       while isLineDoc(s.joined + 1): inc s.joined
     (s.above, s.is_hashed) = commentAbove(
@@ -1032,17 +1030,15 @@ func writesDoc(source: string): seq[WriteDoc] =
     valued = source.blocks(found, declaring)
 
   # Section takes doc on its keyword line wherever its names took one: `type` at every reach,
-  #   binding at global reach alone (VI.1). Comment there, above keyword, or `##` doc right below
-  #   it that doc position moves there, counts, but plain comment inside body (VI.4); keyword
-  #   line holding one takes doc above it.
+  #   binding at global reach alone (VI.1). Comment there counts at every reach, since stage
+  #   comment stands on own line (VI.4); so do comment above keyword, but plain one inside body,
+  #   and `##` doc right below it that doc position moves there.
   for s in source.sectionsDoc(found, declaring):
     let is_required = s.keyword == "type" or s.reach == Reach.Global
-    if not is_required or (s.offset >= 0 and not s.is_plain) or s.above < s.line or
-        s.below >= 0:
-      continue
+    if not is_required or s.offset >= 0 or s.above < s.line or s.below >= 0: continue
     result.add WriteDoc(
       line: s.line,
-      shape: if s.is_plain: ShapeWrite.KeywordAbove else: ShapeWrite.Keyword,
+      shape: ShapeWrite.Keyword,
       at: s.line,
       offset: -1,
       indent: lines[s.line].indentWidth,
@@ -1114,9 +1110,6 @@ func checkDocsMissing*(path, source: string): seq[Report] =
       of ShapeWrite.Keyword:
         "Section takes doc on its keyword line, after `#` and two spaces; got bare `" & write.got &
             "`."
-      of ShapeWrite.KeywordAbove:
-        "Section takes doc after `#` and two spaces; got plain `#` comment on keyword line of `" &
-            write.got & "`."
       of ShapeWrite.Note, ShapeWrite.Hand:
         "Doc holds `TODO: Document.` and nothing else; got `" & write.got & "`."
       of ShapeWrite.Forward:
@@ -1154,9 +1147,6 @@ func fixDocsMissing*(path, source: string): Fix =
     of ShapeWrite.Keyword:
       lines[write.at] = lines[write.at].strip(leading = false) & ' '.repeat(GAP_COMMENT) &
           COMMENT_EMPTY
-    of ShapeWrite.KeywordAbove:
-      lines.insert(' '.repeat(write.indent) & COMMENT_EMPTY, write.at)
-      origin.insert(0, write.at)
     of ShapeWrite.Hand, ShapeWrite.Forward: discard
   result.source = lines.join("\n")
   for write in writes: result.fixed.add initReport(path, write.line + 1, Rule.DocMissing)
@@ -1507,9 +1497,10 @@ func movesBlock(source: string, valued: seq[ValueBlock]): seq[MoveDoc] =
 func movesSection(source: string, sections: seq[Section]): seq[MoveDoc] =
   ## Find each doc of section of `sections` out of its position, on keyword line after `#` and
   ##   two spaces, else on own lines above keyword where that line is too long (D1 b and D1 c of
-  ##   #1020): `##` there takes that mark, and so does plain `#` doc at global reach, form #1092
-  ##   wrote; doc lexer joins over lines below keyword line moves above it, one-line doc above or
-  ##   right below keyword joins keyword line where it fits, and doc below else moves above it.
+  ##   #1020): `##` there takes that mark, and so does plain `#` doc, form #1092 wrote, on keyword
+  ##   line at any reach and above it at global reach; doc lexer joins over lines below keyword
+  ##   line moves above it, one-line doc above or right below keyword joins keyword line where it
+  ##   fits, and doc below else moves above it.
   ##   Comment above keyword joins keyword line at global reach alone, since stage comment (VI.4)
   ##   or doc of block holding local section stands there too. Doc moving above keyword right
   ##   below doc opening body of call takes blank line above it, so two docs stay apart.
@@ -1530,8 +1521,8 @@ func movesSection(source: string, sections: seq[Section]): seq[MoveDoc] =
       parted: seq[string]  # Blank line above doc moving above keyword, right below call's doc.
     if s.is_called: parted.add ""
     if s.offset >= 0:
-      # Doc on keyword line: `##`, or plain `#` at global reach, takes mark, and outline lexer
-      #   joins below moves above keyword.
+      # Doc on keyword line: `##`, or plain `#` of old form at any reach, takes mark, and outline
+      #   lexer joins below moves above keyword.
       let text = lines[s.line][s.offset .. ^1].strip
       if text.startsWith("##") and s.joined > s.line:
         (move.shape, move.last) = (Shape.SectionOutline, s.joined)
@@ -1545,7 +1536,7 @@ func movesSection(source: string, sections: seq[Section]): seq[MoveDoc] =
       elif text.startsWith("##"):
         (move.shape, move.lines, move.origins) =
           (Shape.SectionHash, @[[text].marked[0].joined], @[s.line])
-      elif text.isUnread or s.reach != Reach.Global: continue
+      elif text.isUnread: continue
       else:
         (move.shape, move.lines, move.origins) =
           (Shape.SectionMark, @[[text].marked[0].joined], @[s.line])
