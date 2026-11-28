@@ -470,10 +470,27 @@ suite "lines of figures":
     check found.linesBase == @[
       "Base rate of `reviewer`: 1 of 1 claims held, mean baseline score 58.5; 1 numbers, " &
       "mean score 77.7",
+      "  stated 75%: held 1 of 1, 100%",  # band 0.22 to 0.97 holds 0.75, so no mark
     ]
     check @[resolver].linesBase.len == 0
     check @[initNumber(TEXT_TOKENS, 1e6, 3e6, 7e6, 1101421)].linesBase ==
         @["Base rate of call of no kind: 0 of 0 claims held; 1 numbers, mean score 77.7"]
+
+
+  test "base rate of each kind lays out its curve, and marks each level its band leaves (#1119)":
+    # Case as found: on 2026-11-28 reviewers stated 87% and held 53 of 53, and start printed one
+    #   share of each kind, so no delegate saw at which level it erred. Beta(13, 1) puts 5th
+    #   percentile at 0.79, above 0.6; Beta(1, 13) puts 95th at 0.21, below 0.9.
+    var found: seq[Claim]
+    for _ in 1 .. 12: found.add initClaim(0.6, State.Hit)
+    for _ in 1 .. 12: found.add initClaim(0.9, State.Miss)
+    found.add initClaim(0.75, State.Hit)
+    let lines = found.linesBase
+    check lines.len == 2
+    check lines[1] == "  stated 60%: held 12 of 12, 100%, under; stated 75%: held 1 of 1, " &
+        "100%; stated 90%: held 0 of 12, 0%, over"
+    let turned = initClaim(0.4, State.Miss)  # under half, so its other side: 60%, held
+    check @[turned].linesBase[1] == "  stated 60%: held 1 of 1, 100%"
 
 
 
@@ -504,7 +521,7 @@ suite "figures of tree":
     check linesTree(root, "Kind") == marks & marks.mapIt(
       if it.startsWith(" "): it else: "reviewer / " & it)
     check ratesTree(root) == @["Base rate of `reviewer`: 1 of 1 claims held, mean baseline " &
-      "score 58.5"]  # marks of delegate alone
+      "score 58.5", "  stated 75%: held 1 of 1, 100%"]  # marks of delegate alone, then curve
     expect ValueError: discard linesTree(root, "colour")
     writeFile(log, HEADER_LOG & "claims { text: \"open }\n")
     expect ValueError: discard linesTree(root, "")
