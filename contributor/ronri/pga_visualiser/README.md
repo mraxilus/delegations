@@ -126,7 +126,7 @@ TypeScript, which the `types` verb checks on each run, also while no comparison 
 
 | Part | What it holds |
 | --- | --- |
-| `src/browser/mockup.nim` | The open comparison: question, options, scenes, and hooks. |
+| `src/browser/mockup.nim` | The open comparison: question, options, scenes, hooks and routines. |
 | `src/browser/exports_mockup.nim` | The four calls of the panel, which the comparison serves. |
 | `src/browser/bridge.nim` | One line under `when defined(mockup)` where options part. |
 | `src/mockup/panel.ts` | The panel: it builds a scenario, marks targets, and measures each run. |
@@ -136,14 +136,14 @@ TypeScript, which the `types` verb checks on each run, also while no comparison 
 No comparison is open now, so the `mockup` verb says so and stops. Each closed comparison stands
 in the history of `src/browser/mockup.nim`, and shows each part. A comparison defines four
 routines, and `exports_mockup.nim` gives each one to the panel as an export. A comparison closed
-before that file existed exports the four calls itself. To build it again, give each export the
-name and the types of its routine.
+before that file existed exports the four calls itself. To build it again, rename each export to
+its routine, take `string` and `int` in place of `cstring` and `cint`, and remove `{.exportc.}`.
 
 | Routine | Export | What it does |
 | --- | --- | --- |
-| `describeMockup()` | `nimMockupSpec()` | Returns the comparison as JSON: options, scenarios. |
+| `describeMockup()` | `nimMockupSpec()` | Returns the comparison as JSON, title to steps. |
 | `pickOptionMockup(key)` | `nimMockupSetOption(key)` | Picks the option that has that key. |
-| `setUpMockup(index, width, height)` | `nimMockupSetUp` | Builds a scenario, and returns targets. |
+| `setUpMockup(i, w, h)` | `nimMockupSetUp(i, w, h)` | Builds a scenario, and returns targets. |
 | `readMockup()` | `nimMockupReadout()` | Returns what the panel measures, as JSON. |
 
 To build the mockup for a new decision:

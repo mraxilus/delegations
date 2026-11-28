@@ -5,6 +5,8 @@
 ##   Each export forwards to routine of same job that open comparison's `mockup.nim` defines;
 ##   comparison lacking one fails to compile, naming it.
 ##     Cost: comparison writes four plain routines rather than four exports.
+##   JSON each export returns is declared by hand in panel, so `tsc` checks no field of it;
+##     comparison renaming field fails in browser alone.
 ##   Rejected: declarations written by hand in panel, which renamed export passes and browser
 ##     alone then fails.
 ##   Included by `bridge.nim`, so comparison reads page's own camera, scene and overlay.

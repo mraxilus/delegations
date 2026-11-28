@@ -6,7 +6,7 @@
 //   Checked and emitted by `tsc` under `tsconfig.mockup.json` alone, and filled at `@SCRIPT@` of
 //   `pages/mockup.html` by `tools/build.nim mockup`; page reader runs never carries it.
 //   Outside `src/browser/`, so wording sweep of page reader runs does not read it: its text
-//     is comparison's own, as in `pages/mockup.html` before, and catalogue holds none of it.
+//     is comparison's own, and catalogue holds none of it.
 //   Function scope around all of it: page's scripts share one global scope, and panel's names
 //   would otherwise meet theirs.
 
@@ -16,6 +16,7 @@
   type Verdict = 'waiting' | 'asked' | 'short' | 'over' | 'flung' | 'returned' | 'off' | 'still';
 
   // Comparison as `nimMockupSpec` describes it.
+  //   Each shape of JSON below is declared by hand, so `tsc` checks no field against comparison.
   interface Comparison {
     title: string;
     question: string;
