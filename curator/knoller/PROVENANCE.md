@@ -1627,7 +1627,7 @@ the other passes.
   above, the module, a routine or another declaration holds it, as the lexer joins it.
   `heads` gives the doc of a routine named in backticks, which no declaration reads.
 - Inside a body, a `##` that opens the body of a routine stays its own, as of a foreign routine
-  that `heads` leaves out. A doc that opens the block of a call, as of `suite`, is the doc of that
+  that `heads` leaves out. A doc that opens the block of a call, such as `suite`, is the doc of that
   call after either mark (Marks of docs). So it is no stage comment, and the doc below it takes a
   blank line above it.
 - `blocks` reads the lines that declare in a `const`, `let` or `var` section (`sections`), and
@@ -1691,7 +1691,7 @@ read that.
   the keyword line or moves above it, as at global reach.
 - A comment above the keyword of a local section stays where it stands, and doc position joins
   none to the keyword line. Inside a routine, a stage comment stands there (VI.4). The doc of a
-  call, as of `suite`, stands there too. So a `##` right below a local keyword is the doc of the
+  call, such as `suite`, stands there too. So a `##` right below a local keyword is the doc of the
   section, even under such a comment. Only a doc after the mark counts there, or a `##` that
   takes it, but not the doc of a call. So missing doc reports a local `type` section under a stage
   comment or under the doc of a call.
