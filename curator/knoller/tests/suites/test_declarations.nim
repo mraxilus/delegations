@@ -36,13 +36,14 @@ func isDocumented(source: string): bool =
 
 proc docsRead(source: string): tuple[module: string, docs: seq[(string, string)]] =
   ## Read doc of module and of each entry, as `nim jsondoc` of compiler building suite reads
-  ##   source under one-line doc of module.
+  ##   source under one-line doc of module; `--docInternal` lists private name too, so doc of
+  ##   name no `*` exports reads where Nim reads it.
   let directory = createTempDir("docs", "")
   defer: removeDir(directory)
   writeFile(directory / "a.nim", "## Module.\n\n" & source)
   let (output, code) = execCmdEx(getCurrentCompilerExe().quoteShell &
-    " jsondoc --hints:off --warnings:off -o:" & quoteShell(directory / "a.json") & " " &
-    quoteShell(directory / "a.nim"))
+    " jsondoc --docInternal --hints:off --warnings:off -o:" & quoteShell(directory / "a.json") &
+    " " & quoteShell(directory / "a.nim"))
   doAssert code == 0, "Compiler refused source; got `" & output & "`."
   let page = parseFile(directory / "a.json")
   result.module = page{"moduleDescription"}.getStr
@@ -1508,6 +1509,8 @@ suite "Article VI.9":
     #   reads doc of one more place. Domain: binding, type, field and enum member of routine, of
     #   macro, of `static:` and of `block:`, trailing and on next line; and type, constant and
     #   routine in body of template that expands at top level, and in entry block, which it reads.
+    #   Private type at top level gives entry, so case of private name below can fail: `nim
+    #   jsondoc` without `--docInternal` listed none, which passed whatever Nim read there.
     for source in [
       "proc f*() =\n  ## Do.\n  let x = 1  ## Doc.\n  discard x\n",
       "proc f*() =\n  ## Do.\n  let x = 1\n    ## Doc.\n  discard x\n",  # next line
@@ -1519,6 +1522,7 @@ suite "Article VI.9":
     ]:
       checkpoint source
       check source.docsRead.docs == @[("f", "Do.")]
+    check "type TopT = int  ## Doc.\n".docsRead.docs == @[("TopT", "Doc.")]  # control, private
     for source in [
       "static:\n  type S = int  ## Doc.\n  discard S(1)\n",
       "block:\n  type B = int  ## Doc.\n  discard B(1)\n",
