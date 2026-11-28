@@ -4911,7 +4911,8 @@ under each option, and rules on feel and figures together. The project then buil
 once. README, Comparison mockups, says how to build the next one.
 
 **The define keeps the comparison out of the page that readers run.** Only `-d:mockup` includes
-`src/browser/mockup.nim` and the hooks in `bridge.nim`, and the `mockup` verb writes its page to
+`src/browser/exports_mockup.nim`, which includes `src/browser/mockup.nim`. The same define holds
+the hooks in `bridge.nim`, and the `mockup` verb writes its page to
 `build/pga_visualiser_mockup.html`. Verified on 2026-11-14: the page from `web` differs from that of
 `c2e80da3` in two line numbers alone. Rejected: a switch read at run time, which ships every option
 to every reader.
@@ -4925,6 +4926,19 @@ do. `mockup.nim` holds each option once, so the comparison reads whole there. Re
 system, what the steps aim at, and a star where an option misreads the scale. Verified by the probe
 of #846, on the largest demo: a pointer aimed at random misses a far star at 54 of 117 spots. A
 scene of its own gives each run the same case.
+
+**The panel is TypeScript, which `tsc` checks while no comparison is open.** Its four calls are
+exports of `src/browser/exports_mockup.nim`, and each forwards to a routine of the open comparison.
+So `declare` derives their declarations into `build/bridge_mockup.d.ts`, and
+`tsconfig.mockup.json` checks `src/mockup/panel.ts` at each run of `types`. Only that configuration
+reads the file, so no script of the page that readers run can call those exports. Rejected:
+declarations written by hand in the panel, which a renamed export passes until the browser fails.
+The cost is four routines in each comparison in place of four exports, and a third run of `tsc`.
+
+The panel stands outside `src/browser/`, so the wording sweep of the page that readers run skips
+its text. Verified by hand in the Chromium of Playwright, 2026-11-28. The last closed comparison, of
+`044c5accf`, was built on this panel and on the JavaScript panel of `main`. The same right drag
+gave the same readouts on both, and screenshots with animations stopped matched pixel for pixel.
 
 **A diamond of chevrons marks each pixel to aim at, and growing chevrons mark a drag.** It turns
 so a corner faces the drag, and the drag runs on from that corner. A still frame shows what to do,
