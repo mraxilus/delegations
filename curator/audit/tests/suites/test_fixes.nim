@@ -447,6 +447,7 @@ suite "Fixes":
     #   `pga_visualiser`, which knoller leaves for hand, since more calls take dot (rule 15 of #443,
     #   STYLE.md §5). Domain: call of form fewer calls take, call of form more take, index whose
     #   aliases are several (V.8), index inside fence, which its warning counts, and no names.
+    #   Fixture holds doc of section in form D1 b of #1020 gives, after `#` and two spaces.
     let
       head = "## Do.\n\n" & STRICT_FUNCS & "\n\n"
       declaring = entry(
