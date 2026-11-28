@@ -456,7 +456,7 @@ export algebra, cayleys, multivectors, operators, scalars
 ```
 
 The alias `normRadius` of P04 keeps its one line, which forwards to `|⊘`. A line of its doc says
-what the root gives.
+how a caller reads the radius from it.
 
 ## Edit `pga.nim`
 
@@ -468,7 +468,7 @@ what the root gives.
 ```nim
   func normRadius*[A: static Bases](m: MultivectorOf[A]): auto {.inline.} = |⊘m
     ## Get radius norm of multivector.
-    ##   Real on 𝟙, or imaginary on 𝟏, as i; divide by weight norm for radius itself.
+    ##   Divide by weight norm for radius of round object, i.e. r = ‖𝐦‖⊘ / ‖𝐦‖∘.
 ```
 
 The constructor of the pair builds a value of a type of `pga/multivectors.nim`, so it stands
