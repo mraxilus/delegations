@@ -370,8 +370,9 @@ when IS_CONFORMAL:
     ## Take radius of round object from its squared radius norm, i.e. 𝐦∘𝐦 = square 𝟙.
     ##   Real object, square ≥ 0, takes ⟇√(𝐦∘𝐦), on 𝟙.
     ##   Imaginary object takes ⟑√(𝐦∙𝐦), on 𝟏, as 𝐦∙𝐦 = -𝐦∘𝐦.
-    ##   Neither root is none for any square, so `get` never fails.
-    ##     Test of sign selects form, since no type holds sign of square.
+    ##   Test of sign selects form, since no type holds sign of square.
+    ##   Neither root is none for any square, NaN and ±∞ included, so `get` never fails.
+    ##     Expected from domain of each root, as no test of library samples NaN or ±∞.
     let root =
       if square >= 0: sqrtAnti(initMultivectorScalars(s = 0, t = square))
       else: sqrt(initMultivectorScalars(s = -square, t = 0))
@@ -388,9 +389,9 @@ when IS_CONFORMAL:
     rootRadius(coefficientOr(`|⊘²`m, Basis.scalarAnti))
 ```
 
-`pga/scalars.nim` imports `pga/operators.nim` for the products of pairs, so the radius norm moves
-there from `pga/operators.nim`, in both forms. `coefficientOr` stays private, and its doc names the
-sibling that reaches it.
+`pga/scalars.nim` imports `pga/operators.nim` for the products of pairs. So the radius norm moves
+from `pga/operators.nim` to `pga/scalars.nim`, in both its forms. `coefficientOr` stays private,
+and its doc names the sibling that reaches it.
 
 ## Edit `pga/operators.nim`
 
