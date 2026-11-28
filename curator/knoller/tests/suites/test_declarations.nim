@@ -362,8 +362,9 @@ suite "Declarations":
         # stage comment below routine's doc, which is no doc of `c`
       "proc f*() =\n  ## Do.\n\n  # Doc,\n  #   of two lines.\n  const c = block:\n    3\n" &
         "  discard c\n",  # local plain comment stays
-      "test \"t\":\n  ## Doc of test.\n  let x = block:\n    1\n  check x == 1\n",
-        # `##` opening body that call opens is that block's doc, as above local keyword
+      "test \"t\":\n  #  Doc of test.\n  let x = block:\n    1\n  check x == 1\n",
+        # doc opening body that call opens is that call's, as above local keyword; mend of D1 b
+        #   of #1020 marks it, so `##` there moves to test of call doc
     ]:
       checkpoint kept
       check kept.isSettled
@@ -549,6 +550,100 @@ suite "Declarations":
           checkpoint kept
           check checkDocs("a.nim", kept).len == 0
           check kept.fixed == kept
+
+
+  test "doc opening body of call takes `#` and two spaces, and stays doc of that call":
+    # Case held: `##` opening body of suite "Internal: Simulation against Reference" of
+    #   `tests/suites/test_asks.nim` of `dance_ontology`, line 539, above `let recorded`, which
+    #   knoller at `05730d88` keeps, though `nim doc` reads it nowhere (suite "Article VI.9");
+    #   mend of D1 b of #1020 marks it `#` and two spaces where it stands, and keeps it doc of
+    #   suite, never of declaration below it.
+    #   Domain: `suite`, `test`, template taking body, call with brackets and `do:`, at top level
+    #   and inside routine; doc of one line, and of several lexer joins; local section and value
+    #   opening `block` below it, whose doc takes blank line above it; and `##` opening body of
+    #   routine, keyword, `quote do:` or after blank line, which stays.
+    let found = "suite \"Internal: Simulation against Reference\":\n" &
+      "  ## Laws read each still as page shows it, so twin card is read as still it mirrors\n" &
+      "  ##   (`design/twins`).\n  let recorded = block:\n    stillsShown()\n" &
+      "  check recorded.len > 0\n"
+        # lines 538 to 541 of `test_asks.nim`, body of block cut to one line
+    check checkDocs("a.nim", found).mapIt((it.line, it.brief)) == @[
+      (1, "doc opening body of call takes `#` and two spaces, since `nim doc` reads it as doc " &
+        "of no call; got `##` below `suite`"),
+    ]
+    check found.fixed == found.replace("  ## ", "  #  ")
+    check found.fixed.isSettled
+    check found.fixed.spellingsCode == found.spellingsCode
+    for (breach, settled) in [
+      (
+        "test \"t\":\n  ## Doc of test.\n  let x = block:\n    1\n  check x == 1\n",
+        "test \"t\":\n  #  Doc of test.\n  let x = block:\n    1\n  check x == 1\n",
+      ),  # kept at `05730d88` as doc of block call opens; mend marks it
+      (
+        "group \"g\":\n  ## Doc of group.\n  type\n    T = int\n  discard T(1)\n",
+        "group \"g\":\n  #  Doc of group.\n  type\n    T = int\n  discard T(1)\n",
+      ),  # template taking body
+      (
+        "proc f*() =\n  ## Do.\n  withLock l:\n    ## Doc of lock.\n    discard 1\n",
+        "proc f*() =\n  ## Do.\n  withLock l:\n    #  Doc of lock.\n    discard 1\n",
+      ),  # inside routine
+      (
+        "group(\"g\", 1):\n  ## Doc.\n  discard 1\n",
+        "group(\"g\", 1):\n  #  Doc.\n  discard 1\n",
+      ),
+      ("run() do:\n  ## Doc.\n  discard 1\n", "run() do:\n  #  Doc.\n  discard 1\n"),
+      (
+        "suite \"s\":\n  ## Doc,\n  ##   of two lines.\n  discard 1\n",
+        "suite \"s\":\n  #  Doc,\n  #    of two lines.\n  discard 1\n",
+      ),  # lexer joins outline, which keeps its step past mark
+    ]:
+      checkpoint breach
+      check checkDocs("a.nim", breach).mapIt(it.brief.startsWith("doc opening body of call")) ==
+        @[true]
+      check breach.fixed == settled
+      check settled.isSettled
+      check settled.spellingsCode == breach.spellingsCode
+
+    # Doc of call stays its own: section below takes its own placeholder, and doc of section or
+    #   value opening `block` moving above takes blank line between two docs.
+    let typed = "test \"t\":\n  #  Doc of test.\n  type\n    T = int\n  check T(1) == T(1)\n"
+    check checkDocsMissing("a.nim", typed).mapIt(it.line) == @[3]
+    check typed.documented == typed.replace("  type\n", "  type  #  TODO: Document.\n")
+    for (breach, settled) in [
+      (
+        "test \"t\":\n  ## Doc of test.\n  let x = block:\n    ## Doc of x.\n    1\n" &
+          "  check x == 1\n",
+        "test \"t\":\n  #  Doc of test.\n\n  #  Doc of x.\n  let x = block:\n    1\n" &
+          "  check x == 1\n",
+      ),
+      (
+        "test \"t\":\n  #  Doc of test.\n  let x = block:\n    ## Doc of x.\n    1\n" &
+          "  check x == 1\n",
+        "test \"t\":\n  #  Doc of test.\n\n  #  Doc of x.\n  let x = block:\n    1\n" &
+          "  check x == 1\n",
+      ),
+      (
+        "suite \"s\":\n  #  Doc of suite.\n  const\n    ## Doc,\n    ##   of section.\n" &
+          "    a = 1\n  check a == 1\n",
+        "suite \"s\":\n  #  Doc of suite.\n\n  #  Doc,\n  #    of section.\n  const\n" &
+          "    a = 1\n  check a == 1\n",
+      ),
+    ]:
+      checkpoint breach
+      check breach.fixed == settled
+      check settled.isSettled
+      check settled.spellingsCode == breach.spellingsCode
+    for kept in [
+      "proc f*() =\n  ## Do.\n  let x = block:\n    1\n  discard x\n",
+      "if true:\n  ## Doc.\n  discard 1\n",  # keyword opens no call
+      "block:\n  ## Doc.\n  discard 1\n",
+      "suite \"s\":\n\n  ## Doc.\n  test \"t\":\n    discard 1\n",  # under blank line
+      "macro m*(): untyped =\n  ## Emit.\n  quote do:\n    ## Doc.\n    discard 1\n",
+        # generated code, which `nim doc` reads where macro expands
+    ]:
+      checkpoint kept
+      check checkDocs("a.nim", kept).len == 0
+      check kept.fixed == kept
 
 
   test "value whose `block` opens below its `=` reports, and stays for hand to dedent":
@@ -910,7 +1005,8 @@ suite "Declarations":
     #   `const` of suite "Internal: Couple stand for sweep" of `tests/test_rigid.nim` of
     #   `dance_ontology` at `3fd4d739`, line 739, whose doc of several lines stands right below
     #   keyword, under doc of suite; and `const  ## Doc.` inside routine, which knoller at
-    #   `e56d0fec` passes.
+    #   `e56d0fec` passes. Mend of D1 b of #1020 marks doc of suite too, so blank line parts it
+    #   from doc of section moved above keyword, and expectation of `##` there moves with it.
     #   Domain: routine, template, `test`, `block`, `for` and entry block; each keyword; `##` on
     #   keyword line, alone and with lines lexer joins to it; `##` right below keyword, of one
     #   line, of several, too wide to join, and under stage comment; `##` above keyword, under
@@ -924,11 +1020,13 @@ suite "Declarations":
             # lines 734 to 744 of `test_rigid.nim`, docs cut to one and two lines, names to one
       wide = "x".repeat(92)
     check checkDocs("a.nim", rigid).mapIt((it.line, it.brief)) == @[
+      (1, "doc opening body of call takes `#` and two spaces, since `nim doc` reads it as doc " &
+        "of no call; got `##` below `suite`"),
       (3, "doc of section stands on its keyword line, or above it where that line is too long; " &
           "got it below `const`"),
     ]
     check rigid.fixed == "suite \"Internal: Couple stand for sweep\":\n" &
-        "  ## Where couple stand for sweep is chosen from every distance walked.\n" &
+        "  #  Where couple stand for sweep is chosen from every distance walked.\n\n" &
         "  #  Same-name single hold at torso, walked 0.8 of turn.\n" &
         "  #  L-l turning follow's positive way and R-r follow's negative are one hold.\n" &
         "  const\n    left_to_left_positive: seq[Carry] = @[(0.44, 0.72, 0.125)]\n"
@@ -1537,3 +1635,25 @@ suite "Article VI.9":
       # where template expands at top level, `nim doc` reads doc of each of its declarations
     check ("when isMainModule:\n  type E* = int  ## Doc.\n  const EC* = 1  ## Doc.\n" &
       "  echo E(1), EC\n").docsRead.docs == @[("E", "Doc."), ("EC", "Doc.")]  # entry block
+
+
+  test "doc opening body of call is doc of no call, and joins module's where call expands there":
+    # Case held: `##` opening body of suite "Internal: Simulation against Reference" of
+    #   `tests/suites/test_asks.nim` of `dance_ontology`, line 539, which `nim doc` reads nowhere,
+    #   so it takes `#` and two spaces (D1 b of #1020); this test fails once compiler building
+    #   suite reads such doc as doc of call. Domain: `suite` and `test` of `std/unittest`,
+    #   template wrapping body in `block`, and template expanding body at top level, where `nim
+    #   doc` adds `##` to doc of module, and `#` and two spaces keep it out.
+    check ("import std/unittest\nsuite \"Group\":\n  ## Doc of suite.\n  test \"case\":\n" &
+      "    ## Doc of test.\n    check true\n").docsRead == ("Module.", @[])
+    let
+      wrapped = "template group(name: string, body: untyped) =\n  ## Run body in block.\n" &
+        "  block:\n    body\n\n"
+      expanded = "template group(name: string, body: untyped) = body\n  ## Expand body.\n\n"
+    check (wrapped & "group \"Blocked\":\n  ## Doc of group.\n  type B = int  ## Doc of B.\n" &
+      "  discard B(1)\n").docsRead == ("Module.", @[("group", "Run body in block.")])
+    for (doc, module) in [("## ", "Module.Doc of group."), ("#  ", "Module.")]:
+      check (expanded & "group \"Plain\":\n  " & doc & "Doc of group.\n" &
+        "  type GroupT* = int  ## Doc of GroupT.\n").docsRead ==
+          (module, @[("group", "Expand body."), ("GroupT", "Doc of GroupT.")])
+        # doc of name inside such body is read, as of template's own body
