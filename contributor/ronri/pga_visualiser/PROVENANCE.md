@@ -573,11 +573,13 @@ point, then the plane, and counts one still frame after each pick settles. That 
 of the lattice pin no named fault, so each says that it pins the work that a change adds.
 
 **A move of the library pin is counted at both pins, and each count that grows is traced to its
-cause.** The baselines are counted at the pin, so a count that grows on a move fails the drive.
-The copies of the generic `+` of the library are its own, and the pin keeps them (Dependencies and
-vendoring). At `7ef9f4d`, no count grew, and the calls of the lattice fell 27%, since a read of the
-whole multivector indexes its basis at once. Verified by a break on purpose, 2026-11-26: with that
-read undone in the library, each count returned to its reading at the pin before.
+cause.** The baselines are counted at the pin, so a count that grows on a move fails the drive. At
+`3d9696e`, the copies grew for one cause, the generic `+` of the library, whose fix belongs there
+(Dependencies and vendoring, II.8). Verified by `counted.ts` in a scratch copy of the library,
+2026-10-22: a `+` that adds the packed slots in order copies nothing more. At `7ef9f4d`, no count
+grew, and the calls of the lattice fell 27%, since a read of the whole multivector indexes its basis
+at once. Verified by a break on purpose, 2026-11-26: with that read undone in the library, each
+count returned to its reading at `3d9696e`.
 
 *Checked.* Verified by driven check: `counted.ts` reads each count at or under its baseline, on the
 build that the baseline names. Verified by runs on 2026-10-22: each stand-in read over its repair,
@@ -4814,11 +4816,12 @@ does, record which and why, and move forward when it works again. Every pull req
 commit of pga it builds against, and whether that is head. The pin stands at
 `7ef9f4dbfaaad9c229feee3787e16f25b612ab63`, which was the head of the library on 2026-11-24.
 
-**The pin does not wait on a fix of the library, and two fixes that it lacks stand here.** At the
-pin, the generic `+` copies its constant set of bases at each call on the JS backend. So the lattice
-adds 356,725 copies to 9 moving frames, against 340,767 at `295bafc` (V8, optimiser off, 2026-10-22,
-and at `7ef9f4d` on 2026-11-26). A product takes only the full multivector, so the project reads a
-plane whole where three bases serve. Issue 734 waits on the library for typed products.
+**The pin does not wait on a fix of the library, and two faults of the library stand at the pin.**
+At the pin, the generic `+` copies its constant set of bases at each call on the JS backend. So the
+lattice adds 356,725 copies to 9 moving frames, against 340,767 at `295bafc` (V8, optimiser off,
+2026-10-22, and at `7ef9f4d` on 2026-11-26). The counted drive holds those copies to their baseline
+(Counts of the machine). A product takes only the full multivector, so the project reads a plane
+whole where three bases serve. Issue 734 waits on the library for typed products.
 
 **The `head` verb holds the pin to the head, and only a daily run reads it.** `nim r tools/build.nim
 head` compares the directory of the library at the pin with the same directory at the head of
@@ -4842,8 +4845,7 @@ operator characters, `⟑ ⟇ ⩓ ⩔ ■ □ ☆`, which Nim gained in pull req
 published beside it (`GUIDE.md`, Toolchain).
 
 Rejected: a pin by commit on `devel`. Each machine and each runner then clones and builds the
-compiler, in minutes where a tarball takes seconds. `CONTRIBUTOR.md`, Toolchain, asks for a release
-whenever one will do. Rejected: a `devel` label, a moving pin that records nothing verified.
+compiler, in minutes where a tarball takes seconds.
 
 **The release reaches the own source of this project twice.** The lexer reads `-☆(m)` as the single
 operator `-☆`, so it is spelled `-(☆m)`. The compile-time evaluator refuses a `cstring` constant
@@ -4880,13 +4882,12 @@ it exits 1 and names the pin.
 
 Verified: the pinned compiler reports `Nim Compiler Version 2.4.0`, which `compilers.isServedBy` of
 knoller compares with the pin. Its `git hash:` is `14991af742d0833503741fd9a0918133d1bcf8a4`, tag
-`v2.4.0`, which holds commit `27763495b` of pull request 26074, 269 commits back. Tag `v2.2.14`, the
-latest release of 2.2, does not hold that commit. Verified by a run: 2.4.0 reads `☆m` and `-☆(m)` as
-operators, and 2.2.14 refuses `☆m` as an undeclared identifier. Verified by a run on 2.4.0, through
-`koch test`: every suite passes on C, on JS and at reduced capacities.
+`v2.4.0`, which holds commit `27763495b` of pull request 26074. Tag `v2.2.14`, the latest release of
+2.2, does not hold that commit. Verified by a run: 2.4.0 reads `☆m` and `-☆(m)` as operators, and
+2.2.14 refuses `☆m` as an undeclared identifier.
 
 Verified on a project copy: `atlas pin` writes `"items": {}`, and changes nothing else in the lock,
-`nimVersion` included. It warns `broken nimble file: nim` for a commit pin, and nothing for 2.4.0.
+`nimVersion` included.
 
 ## Comparison mockups
 
@@ -4914,30 +4915,29 @@ of #846, on the largest demo: a pointer aimed at random misses a far star at 54 
 scene of its own gives each run the same case.
 
 **The panel is TypeScript, which `tsc` checks while no comparison is open.** Its four calls are
-exports of `src/browser/exports_mockup.nim`, and each forwards to a routine of the open comparison.
-So `declare` derives their declarations into `build/bridge_mockup.d.ts`, and
-`tsconfig.mockup.json` checks `src/mockup/panel.ts` at each run of `types`. Only that configuration
-reads the file, so no script of the page that readers run can call those exports. Rejected:
-declarations written by hand in the panel, which a renamed export passes until the browser fails.
-The cost is four routines in each comparison in place of four exports, and a third run of `tsc`.
+exports of `src/browser/exports_mockup.nim`, each a forward to a routine of the open comparison.
+`declare` derives them into `build/bridge_mockup.d.ts`, and only `tsconfig.mockup.json` reads that
+file. So no script of the page that readers run can call them. Rejected: declarations written by
+hand in the panel, which a renamed export passes until the browser fails. The cost is four routines
+in each comparison in place of four exports, and a third run of `tsc`, which read 0.66 to 0.70 s in
+3 runs on 2026-11-28.
 
-The panel stands outside `src/browser/`, so the wording sweep of the page that readers run skips
-its text. Verified by hand in the Chromium of Playwright, 2026-11-28. The last closed comparison, of
-`044c5accf`, was built on this panel and on the JavaScript panel of `main`. The same right drag
-gave the same readouts on both, and screenshots with animations stopped matched pixel for pixel.
+`tsc` checks no field of the JSON that each export returns, which the panel declares by hand. The
+wording sweep of the page that readers run skips the panel, outside `src/browser/`.
+
+**The panel gives the same readouts as the JavaScript panel of `eed66123f`.** Verified by hand in
+the Chromium of Playwright, 2026-11-28, on the last closed comparison, of `044c5accf`, built on each
+panel. The same right drag gave the same readouts, and screenshots with animations stopped matched
+pixel for pixel. Issue 1116 holds three readings kept from that panel: NaN for a run with no
+distance or no focus, and an empty error read as none.
 
 **A diamond of chevrons marks each pixel to aim at, and growing chevrons mark a drag.** It turns
 so a corner faces the drag, and the drag runs on from that corner. A still frame shows what to do,
 and the pixel stays clear. Rejected: a ring with a cross, which covered that pixel.
 
-**The panel measures each run against what its steps ask.** A notch out asks the eye's distance to
-Sol to scale by 1.12. A pinch asks it to scale by the ratio of the gaps of the fingers. The verdict
-reads the share of that scale on a log scale. It is `as asked` from 0.75 to 1.33 of it, `short`
-under 0.75, `over` from 1.33 to 3, and `flung` over 3.
-
-A pan asks the focus to move with the pointer. The verdict reads that share along the drag, with
-the same bounds, and `still` under 0.02. A round trip is `returned` where the eye ends within a
-hundredth of a home distance of its start, and `off` further out. The figure says how far it moved.
+**The panel measures each run against what its steps ask.** Its verdicts and their bounds stand in
+`src/mockup/panel.ts`, and README, Comparison mockups, gives them. A zoom reads its share of the
+scale asked on a log scale, so a notch in and a notch out weigh alike.
 
 No comparison is open. Each closed comparison stands in the history of `src/browser/mockup.nim`.
 
