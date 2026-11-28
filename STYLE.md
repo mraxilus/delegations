@@ -265,12 +265,14 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
 
   Inside a routine, a block that opens a scope or the entry block, a comment above the keyword
   stays as it stands. A doc after `#` and two spaces there is the doc of the section. A comment
-  with `#` and one space is not, since a stage comment can stand there (VI.9).
+  with `#` and one space is not, since a stage comment can stand there (VI.9). Nor is the doc
+  that opens the block of a call, so a blank line parts it from a doc of the section below it.
 
 - Inside a routine, a block that opens a scope, a macro or `static:`, Nim reads no doc of a
-  declaration. So each doc there takes `#` and two spaces, in the position of its shape. The doc
-  of a routine keeps `##`, nested or not. A doc in the entry block keeps `##`. So does a doc in
-  the body of a template, since Nim reads it where the template expands:
+  declaration. So each doc there takes `#` and two spaces, in the position of its shape. So does
+  the doc that opens the block of a call, as of `suite`, where it stands. The doc of a routine
+  keeps `##`, nested or not. A doc in the entry block keeps `##`. So does a doc in the body of a
+  template, since Nim reads it where the template expands:
 
   ```nim
   func turnsWalk*(steps: int): int =

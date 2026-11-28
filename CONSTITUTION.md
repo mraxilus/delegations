@@ -340,8 +340,9 @@ CAYLEYS_WEDGE  # module constant
    one doc in place of the docs of its names, at each reach where a declaration of its kind gets
    one. So a `type` section gets one at every reach, and a `const`, `let` or `var` section at
    global reach alone. A binding inside a routine, or inside another block that opens a scope, is
-   a local. A binding of the entry block can reach the whole module, but V.10 puts it in a
-   routine, so its section gets none either.
+   a local. The block of a call counts as one that opens a scope, as the block of `suite` does. A
+   binding of the entry block can reach the whole module, but V.10 puts it in a routine, so its
+   section gets none either.
 
    No name below the keyword of a section needs a doc. In the grammar of Nim, a field or a member
    stands inside its type, in the form `type X = object` too, so neither needs a doc anywhere. A
@@ -349,8 +350,8 @@ CAYLEYS_WEDGE  # module constant
 
    A doc that Nim does not read takes `#` and then two spaces, as `#  Doc.` (VI.9). The doc of a
    section and the doc of a value that opens `block` are such docs. So is the doc of a
-   declaration inside a body, except a routine. Such a doc that waits for text is
-   `#  TODO: Document.`.
+   declaration inside a body, except a routine. So is the doc that opens the block of a call, as
+   of `suite`. Such a doc that waits for text is `#  TODO: Document.`.
 2. Elaboration is a hanging outline. Each deeper nuance is indented two more spaces under its
    parent, with one claim to a line. Docs render as a tree of claims, and not as a paragraph.
    The two spaces count from where the text of the parent starts, a tag such as `TODO:`
@@ -386,7 +387,9 @@ CAYLEYS_WEDGE  # module constant
 
    Nim reads no doc of a declaration inside a routine, a block that opens a scope, a macro or
    `static:` either. It reads the doc of a routine, nested or not. It also reads a doc in the
-   entry block, and in the body of a template where the template expands at top level.
+   entry block, and in the body of a template where the template expands at top level. Nor does
+   it read a doc that opens the block of a call, as `suite` or `test` opens one, as the doc of
+   that call.
 
    So each doc that Nim does not read takes `#` and two spaces, in the position of its shape. A
    plain comment keeps `#` and one space, and a doc that Nim reads keeps `##`. A reader then tells
@@ -396,7 +399,7 @@ CAYLEYS_WEDGE  # module constant
    Inside a routine, a block that opens a scope or the entry block, a comment above the keyword
    of a section stays as it stands. A stage comment can stand there (VI.4), so a comment with `#`
    and one space there is no doc of the section. A doc after `#` and two spaces there is its
-   doc.
+   doc, unless it opens the block of a call. Then it is the doc of that call.
 10. A comment opens with a capital letter and closes with a period. A citation, a bare name and
     a table cell carry neither. `i.e.` and `e.g.` stay in a comment, lowercase inline and
     capitalised where they open a sentence. An identifier, a literal or a path inside a
