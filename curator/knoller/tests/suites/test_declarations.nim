@@ -525,6 +525,31 @@ suite "Declarations":
       check kept.fixed == kept
 
 
+  test "doc of foreign routine stays its own, above local section and value opening `block`":
+    # Case held: `parseLojban` of `src/javascript/bridge.nim` of `ricysoho`, line 151, whose doc
+    #   right below its signature knoller at `acf3b160` read as doc of `let` section below it and
+    #   marked it `#` and two spaces, since routine `{.exportc.}` marks has no head; doc of value
+    #   opening `block` read so too since #1070.
+    #   Domain: section and value opening `block`, under signature of one line and of several,
+    #   of each foreign mark, and of routine of each kind.
+    let found = "proc parseLojban*(text: cstring): JsObject {.exportc.} =\n" &
+      "  ## tcidu le selci'a ta'i lo prosa\n  let\n    source = $text\n  source.read\n"
+        # lines 150, 151 and 162 to 164 of `bridge.nim`, doc cut to one line
+    check checkDocs("a.nim", found).len == 0
+    check found.fixed == found
+    for mark in ["exportc", "importc", "importjs"]:
+      for keyword in ["proc", "func", "iterator", "converter"]:
+        let pragma = "{." & mark & ".} =\n"
+        for (head, body) in [
+          (keyword & " f*(a: int): int " & pragma, "  let\n    n = a\n  n\n"),
+          (keyword & " f*(\n  a: int\n): int " & pragma, "  let n = block:\n    a\n  n\n"),
+        ]:
+          let kept = head & "  ## Doc.\n" & body
+          checkpoint kept
+          check checkDocs("a.nim", kept).len == 0
+          check kept.fixed == kept
+
+
   test "value whose `block` opens below its `=` reports, and stays for hand to dedent":
     # Case held: `FACINGS` of `simulation/words.nim` of `dance_ontology`, whose doc stands below
     #   body; ruling D1 c of #1020 keeps `block:` on `=` line, so fix would dedent body.
