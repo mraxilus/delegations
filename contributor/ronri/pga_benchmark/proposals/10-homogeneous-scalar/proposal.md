@@ -6,13 +6,13 @@ Lengyel's `DualNum` under each product, each written once in ε², the square of
 
 **What it is for.** A caller divides, roots, raises and takes the sine of a norm as one value, and
 keeps a distance with its weight. A function without a value for some pair returns an `Option`, so
-no NaN marks a missing value. At cga4d and cga5d the radius norm of an imaginary object is an
-imaginary radius, where pin gives NaN.
+no NaN marks a missing value. In each conformal algebra the radius norm of an imaginary object is
+an imaginary radius, where pin gives NaN.
 
-**What it costs.** The root and the radius norm return an `Option` in every algebra, so a caller
-at cga4d and cga5d unwraps a root that always exists. The radius norm `|⊘` moves to
-`pga/scalars.nim` in both its forms, since `pga/operators.nim` cannot import the root. The change
-builds on P04, whose basis-set forms give the products of pairs.
+**What it costs.** The root returns an `Option` in every algebra, so a caller at cga4d and cga5d
+unwraps a root that always exists. The radius norm `|⊘` tests the sign of 𝐦 ∘ 𝐦 to choose its
+product, and moves to `pga/scalars.nim` in both its forms. The change builds on P04, whose
+basis-set forms give the products of pairs.
 
 ## Problem
 
@@ -64,10 +64,19 @@ negative for about half of all multivectors, and there the float root of `|⊘` 
   geometric product. Its weight norm equals the root of 𝐦 ∘ 𝐦 under the antiproduct, as the wiki
   takes both. So they stay as at pin. A division by the weight norm unitizes a multivector. It
   turns a geometric norm into d𝟏 + 𝟙, where d is the distance, as the wiki unitizes the pair.
-- **Radius norm.** Under the conformal metric, `|⊘` becomes the root of 𝐦 ∘ 𝐦 under the
-  antiproduct, the radius norm of the book. Its whole form and its typed form of P04 both take the
-  root of the squared radius norm `|⊘²`. The alias `normRadius` forwards to it in one line, as the
-  Architect ruled on 2026-11-17. An alias only forwards, and never changes what its operator does.
+- **Radius norm.** Under the conformal metric, `|⊘` becomes a root of the pair, the radius norm of
+  the book. A real object, where 𝐦 ∘ 𝐦 is zero or more, takes the root of 𝐦 ∘ 𝐦 under ⟇, on 𝟙. An
+  imaginary object takes the root of 𝐦 ∙ 𝐦 under ⟑, on 𝟏, as the Architect ruled on 2026-11-28.
+  So every round object has a radius, and `|⊘` returns the plain pair, as at pin (IV.5). Its whole
+  form and its typed form of P04 both read the squared radius norm `|⊘²`. The alias `normRadius`
+  forwards to it in one line, as the Architect ruled on 2026-11-17.
+- **Two products.** The radius norm is the radius of a round object times its weight, so a division
+  by the weight norm gives the radius. An imaginary object has a negative square of its radius.
+  The antimetric is det 𝖌 times the inverse metric, which is −𝖌 under the conformal metric. So
+  𝐦 ∙ 𝐦 = −𝐦 ∘ 𝐦 exactly. Under ⟇ the square of p𝟏 + q𝟙 is 2pq𝟏 + (q² + ε²p²)𝟙, and under ⟑ it is
+  (p² + ε²q²)𝟏 + 2pq𝟙. Where ε² = −1, the root under ⟇ reaches each sign of 𝐦 ∘ 𝐦, and gives the
+  same radius as the root under ⟑. Where ε² = +1, each product reaches one sign alone, so the two
+  roots together reach both.
 - **Place of the radius norm.** `pga/scalars.nim` imports `pga/operators.nim`, which holds the
   products of pairs. So `pga/operators.nim` cannot import the root, and both forms of `|⊘` move to
   `pga/scalars.nim`, after `sqrtAnti`. The typed form reads `coefficientOr` of `pga/operators.nim`
@@ -75,13 +84,15 @@ negative for about half of all multivectors, and there the float root of `|⊘` 
 - **Suites.** At pin the suites of the library hold a stand-in root and antiroot, under a TODO
   that waits for this module, and they skip the test of (4.45). The tests of (2.87) to (2.90) call
   the root and the antiroot of this module in their place, and check that each exists. The test of
-  (4.45) holds `|⊘` under the conformal metric, and fixes which root it gives. The TODO keeps `abs`
-  and `div`. P04's test of typed norms checks first that both forms of `|⊘` have a value or have
-  none together, then compares the value.
+  (4.45) holds `|⊘` under the conformal metric, and fixes which root it gives for each sign. The
+  TODO keeps `abs` and `div`. P04's test of typed norms stays as it is, since `|⊘` still returns
+  the pair.
 
 The sign of 𝟙 ⟑ 𝟙 is the determinant of the metric on vectors, times (−1)^(n(n − 1)/2) for the
 reverse of n vectors. The rigid metric is degenerate, so there the square is 0. The conformal
-metric has two null vectors whose dot is −1, so its determinant is −1.
+metric has two null vectors whose dot is −1, so its determinant is −1. The sign of the reverse
+repeats every four dimensions, so cga3d and cga6d share ε² = +1, and cga4d and cga5d share
+ε² = −1. Lengyel's algebra for 3D space is cga5d.
 
 | Algebra        | det 𝖌 | rev(n) | ε² | Pair          |
 |----------------|-------|--------|----|---------------|
@@ -103,6 +114,7 @@ metric has two null vectors whose dot is −1, so its determinant is −1.
 | Each form under ⟇ by a complement at run time | Two swaps in each call, and none by macro |
 | `unitize` by the weight norm | Spends a whole ⟇, and has no value where the weight norm is zero |
 | `sqrtAnti` in a conformal `unitize` | Is 0 at zero radius, and lies on 𝟏 where 𝐮 ∘ 𝐮 is negative |
+| Root under ⟇ alone, as an `Option` | None for each imaginary object at cga3d and cga6d |
 | Root in `normRadius`, float root in `\|⊘` | An alias only forwards, as the Architect ruled |
 | `operators.nim` includes `scalars.nim` | It makes one module of two concepts |
 | `\|⊘` as template that finds `sqrtAnti` | It reads a module that it does not import |
@@ -142,22 +154,23 @@ doc of the type there names the pair the homogeneous scalar, and no longer dual 
 ## Costs
 
 - **One norm outside its module.** `|⊘` stands in `pga/scalars.nim`, and each other norm in
-  `pga/operators.nim`. Under the conformal metric it returns `Option[MultivectorScalars]`, in both
-  forms. `normRadius` returns `auto`, as each alias of P04 does, so `pga.nim` imports no
-  `std/options`.
+  `pga/operators.nim`. Under the conformal metric it returns `MultivectorScalars` in both forms, as
+  at pin. `normRadius` returns `auto`, as each alias of P04 does.
 - **A private function reached.** The typed `|⊘` reads `coefficientOr` through `{.all.}`, as an
   internal of a sibling (I.6). The function stays private, and its doc names `pga/scalars.nim`.
 - **Callers of `|⊘`.** No function of the library calls it. Two tests do: the test of (4.45), and
-  P04's test of typed norms. The catalogue of this project measures `|⊘`, and the bench folds the
-  value of an `Option` where it has one.
+  P04's test of typed norms. The catalogue of this project measures `|⊘`. Its type stays the pair,
+  so no caller changes.
 - **Time of the radius norm.** In the evaluation, `|⊘` takes 12.95 ns at cga4d against 3.90 ns at
   pin, so ×3.4, and 18.90 ns at cga5d against 8.48 ns, so ×2.2. The root of the pair spends 3
   divides and 3 tests on its two parts, where pin takes one float root. In return its share of NaN
   falls from 0.53 to 0 at cga4d, and from 0.50 to 0 at cga5d.
 - **An unwrap where a root always exists.** At cga4d and cga5d the root is never none, yet the
   caller unwraps it, since each function has one type in every algebra.
-- **Split-complex root.** At cga3d and cga6d a negative square has no root. So there the radius
-  norm of an imaginary object is none.
+- **A test of sign.** `|⊘` tests the sign of 𝐦 ∘ 𝐦 at run time to choose its product, since no
+  type holds that sign (IV.8). The time of the radius norm includes that test.
+- **A square under one product.** At cga3d and cga6d an imaginary radius squares back to 𝐦 ∙ 𝐦
+  under ⟑ alone. Its square under ⟇ is +r²𝟙 there, so under ⟇ a real radius alone squares back.
 - **Derivation by name.** `defineAnti` swaps names in the code of each body. So a body names each
   part as s or t. It calls a float function that shares its name with a function of the pair
   through its operand, as `s.exp`, or by module.
@@ -184,14 +197,15 @@ doc of the type there names the pair the homogeneous scalar, and no longer dual 
   At cga4d `tan` of 800𝟙 is some pair of NaN.
 - **Radius zero.** The root compares its domain exactly, as no scale is in hand there. 𝐦 ∘ 𝐦 of a
   point of radius zero rounds to either side of zero. Of 4 096 such points with a weight of 0.5 to
-  2, 163 have no radius norm at cga3d. At cga4d 204 have an imaginary one, and at cga5d 187 do. Pin
-  gives NaN for the same points. A caller compares 𝐦 ∘ 𝐦 at the scale of 𝐦 first.
+  2, an imaginary radius norm stands for 163 at cga3d, 204 at cga4d, 187 at cga5d and 198 at cga6d.
+  Pin gives NaN for the same points. A caller compares 𝐦 ∘ 𝐦 at the scale of 𝐦 first.
 - **Suites.** The suites of the library call `sqrt`, `sqrtAnti` and `|⊘` of `pga/scalars.nim`, and
   no other of its functions. The laws of the others run from this project alone.
 
 ## Open decisions
 
-None. The Architect ruled on 2026-11-17 that `|⊘` holds the root and its alias forwards.
+None. The Architect ruled on 2026-11-17 that `|⊘` holds the root and its alias forwards. On
+2026-11-28 the Architect ruled that an imaginary object takes the root under ⟑.
 
 ## Landing
 
@@ -219,8 +233,8 @@ None. The Architect ruled on 2026-11-17 that `|⊘` holds the root and its alias
 - **Change `conformal-norms`.** It edits the doc of the whole `|⊘` in `pga/operators.nim`, and adds
   the center norm `|⊙` after it. It also adds a test of Table 4.13 that reads `|⊘𝐮` as a
   multivector. If that change lands first, this proposal quotes its doc of `|⊘`, and keeps `|⊙`
-  after `|□`. Its test then reads the value of the `Option`. If this proposal lands first, that
-  change adds `|⊙` after `|□`, and its test reads that value.
+  after `|□`. If this proposal lands first, that change adds `|⊙` after `|□`. Either way its test
+  reads `|⊘𝐮` as it stands, since `|⊘` still returns the pair.
 
 ## Evidence
 
@@ -250,11 +264,13 @@ The laws:
 - Under the rigid metric, the root of 𝐦 ∙ 𝐦 under ⟑ equals the bulk norm of the library, and the
   root of 𝐦 ∘ 𝐦 under ⟇ equals its weight norm. A multivector divided by its weight norm equals
   `^` of the library.
-- Under the conformal metric, the radius norm squared under ⟇ gives 𝐦 ∘ 𝐦 back. It has a value
-  exactly where the pair has a root. Round points of radius r take 2aʷaᵘ − |a|² = ±r², as Table
-  4.13 gives, and the radius norm of each is r𝟙, r𝟏 or none.
-- The typed `|⊘`, the whole `|⊘` and `normRadius` give one value, exactly, or none together. A
-  typed vector holds it against its widened copy, on seeded vectors and on round points.
+- Under the conformal metric, 𝐦 ∙ 𝐦 = −𝐦 ∘ 𝐦 exactly. A real radius norm squared under ⟇ gives
+  𝐦 ∘ 𝐦 back, and an imaginary one squared under ⟑ gives 𝐦 ∙ 𝐦 back. The root of 𝐦 ∘ 𝐦 under ⟇
+  gives the same imaginary radius where ε² = −1, and is none where ε² = +1.
+- Round points of radius r take 2aʷaᵘ − |a|² = ±r², as Table 4.13 gives. The radius norm of each
+  is r𝟙 or r𝟏.
+- The typed `|⊘`, the whole `|⊘` and `normRadius` give one value, exactly. A typed vector holds
+  it against its widened copy, on seeded vectors and on round points.
 
 A copy whose root takes the smaller part by its own root fails the law of the small part at cga3d
 and cga4d. Its root of 1𝟏 + 10⁻¹⁰𝟙 misses the weight by 10⁻¹⁰, and the law stops it. So the laws
@@ -263,16 +279,16 @@ see the cancellation.
 The laws hold at each of the nine algebras in the evaluation of 2026-11-28. The table comes from a
 run of `laws.nim` on `linux amd64, 4 cores`, a Xeon of family 6 model 207, on 2026-11-28, at
 library commit `7ef9f4d`. It counts the pairs with a root, of 4 114. It also counts the radius
-norms `|⊘` that are none, beside the float roots that pin takes that are NaN, on the same 4 096
-multivectors.
+norms `|⊘` that are imaginary, beside the float roots that pin takes that are NaN, on the same
+4 096 multivectors. Each imaginary radius stands where the float root of pin is NaN.
 
-| Algebra        | ε² | Pairs with a root | Float root NaN | `\|⊘` none |
-|----------------|----|-------------------|----------------|------------|
-| rga2d to rga6d | 0  | 2 113             |                |            |
-| cga3d          | +1 | 1 090             | 2 066          | 2 066      |
-| cga4d          | −1 | 4 114             | 2 053          | 0          |
-| cga5d          | −1 | 4 114             | 2 098          | 0          |
-| cga6d          | +1 | 1 090             | 2 041          | 2 041      |
+| Algebra        | ε² | Pairs with a root | Float root NaN | `\|⊘` imaginary |
+|----------------|----|-------------------|----------------|-----------------|
+| rga2d to rga6d | 0  | 2 113             |                |                 |
+| cga3d          | +1 | 1 090             | 2 066          | 2 066           |
+| cga4d          | −1 | 4 114             | 2 053          | 2 053           |
+| cga5d          | −1 | 4 114             | 2 098          | 2 098           |
+| cga6d          | +1 | 1 090             | 2 041          | 2 041           |
 
 The bench times one function of this proposal, `|⊘`, as `norm_radius` at cga4d and cga5d. Each
 other function on a homogeneous scalar spends a few operations on two coefficients, and no record
