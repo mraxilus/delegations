@@ -104,6 +104,7 @@ const
     ## Harness's own type-checker configuration, targeting node not browser.
   PATH_TSCONFIG_MOCKUP = "tsconfig.mockup.json"
     ## Comparison panel's type-checker configuration: page's scripts and panel, as one program.
+    ##   Emits under `build/panel/`, so its run never writes scripts reader's page carries.
   DRIVES = [
     "keys", "sky", "undo", "select", "drag", "search", "menu", "font-faces", "edit", "wheel",
     "escape", "chords", "bulk", "fields", "hover",
@@ -164,7 +165,7 @@ const
   PATH_PAGE_MOCKUP = BUILD / "pga_visualiser_mockup.html"  ## Assembled comparison mockup.
   PATH_PANEL_MOCKUP = "pages" / "mockup.html"
     ## Comparison panel, appended to mockup's page; reads comparison from bridge at load.
-  PATH_PANEL_JS_MOCKUP = BUILD / "mockup" / "panel.js"
+  PATH_PANEL_JS_MOCKUP = BUILD / "panel" / "mockup" / "panel.js"
     ## Panel's script, which `tsc` emits and `mockup` fills at `@SCRIPT@` of `PATH_PANEL_MOCKUP`.
   TOKEN_SCRIPT = "@SCRIPT@"
     ## Token every script replaces, so committed shell stays whole document.
@@ -457,7 +458,9 @@ proc types() =
   ##   lacks, so it checks with page's scripts in program of its own.
   ##     Panel checks whether comparison is open or not, since its exports' signatures have
   ##     one home; see `exports_mockup.nim`.
-  ##     Cost: third run of `tsc`, which checks page's scripts again; unmeasured.
+  ##     Cost: third run of `tsc`, which checks page's scripts again. Measured 0.66 to 0.70 s in
+  ##       3 runs, against 0.70 to 0.72 s for page's own, on 4 cores of Xeon at 2.10 GHz,
+  ##       2026-11-28.
   ##   `web` and `drive` both call this, so no step is written twice.
   declare()
   checkWording()
