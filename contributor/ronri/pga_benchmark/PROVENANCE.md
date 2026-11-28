@@ -249,13 +249,13 @@ catalogue on each measurand, typed and not.
 implementation. Operands are template aliases into pool elements, and never copies, so the loop
 moves only the traffic of the operation itself. Every result is folded into one sink after
 the timing, so nothing is dead. The share of results that carry NaN is counted. The radius norm
-of the library returns NaN where 𝐦 ∘ 𝐦 is negative, and that is measured rather than stated.
+at pin returns NaN where 𝐦 ∘ 𝐦 is negative, and that is measured rather than stated.
 
 **A new routine in a module of the bench changes the C of pin.** The compiler numbers the symbols
-of a module in order, so each routine renumbers the symbols after it, as `fold_u4` became
-`fold_u5`. The bench of pin then emits other C than its baselines were timed on, and `restamp`
-names each runtime baseline. Verified by hand on 2026-11-28: `nim c --compileOnly` of the bench at
-rga3d, before and after one new overload of `fold`.
+of a module in order, so each routine renumbers the symbols after it. The bench of pin then emits
+other C than the C that `bench` timed, and `restamp` finds the digest of each runtime baseline
+changed. Verified by hand on 2026-11-28: `nim c --compileOnly` of the bench at rga3d, before and
+after one new overload of `fold`.
 
 **Each timed loop has a procedure of its own**, one for each measurand of each implementation,
 as the function of a caller would call it. In one function that holds every loop, Nim puts an
