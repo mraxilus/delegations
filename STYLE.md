@@ -220,14 +220,16 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
   position for each shape of declaration (VI.9). A type, a field, a binding and an enum member
   take it after them on the same line, where the joined line fits. Otherwise the doc takes the
   next line, indented one level. Names that one line declares share one doc, which describes
-  each. A section, and a binding whose value opens `block`, take a `#` comment instead (below).
+  each.
+- Where Nim reads no doc, the doc takes `#` and two spaces instead, as `#  Doc.` (below). A
+  plain comment keeps `#` and one space.
 - A one-line routine takes its doc on the next line, indented to the body. A longer routine
   takes it as the first line of the body.
 - A `const`, `let` or `var` whose value opens `block` keeps `block:` on its `=` line, so its
   body takes one indent. This holds at top level and inside a routine. Nim then reads no doc of
-  the declaration, wherever the doc stands. So its doc is a `#` comment on its own lines above
-  the declaration, and a long doc wraps there as an outline (VI.2). In a section, its doc is
-  optional, and stands above the name. A doc that waits for text is `# TODO: Document.` (VI.9).
+  the declaration, wherever the doc stands. So its doc takes `#` and two spaces, on its own lines
+  above the declaration, and a long doc wraps there as an outline (VI.2). In a section, its doc
+  is optional, and stands above the name. A doc that waits for text is `#  TODO: Document.`.
 
   A blank line stands above the doc. None stands where the doc opens the file, or where the line
   above opens the body that holds it, as `if` does. The keyword of a section opens a body too:
@@ -235,8 +237,8 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
   ```nim
   const STEPS_MAX* = 3  ## Count steps of walk at most.
 
-  # Construct LUT for grade of basis element.
-  #   Count set bits of each basis, once at compile time.
+  #  Construct LUT for grade of basis element.
+  #    Count set bits of each basis, once at compile time.
   const LUT_GRADE_BY_BASIS = block:
     var lut: array[Basis, Grade]
     for b in Basis: lut[b] = Grade(b.toFlags.countSetBits)
@@ -245,16 +247,16 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
 
 - A `const`, `let`, `var` or `type` keyword alone on its line opens a section, and VI.1 gives
   each reach where it takes a doc. At any reach, its doc stands on its keyword line, two spaces
-  after the keyword. The doc is a `#` comment, since Nim reads no doc there. A doc that does not
-  fit there, or an outline of several lines, stands on its own lines above the keyword. A name
-  inside the section needs no doc, and a doc that it holds takes the position of its shape. A doc
-  that waits for text is `# TODO: Document.`, on the keyword line:
+  after the keyword. The doc takes `#` and two spaces, since Nim reads no doc there. A doc that
+  does not fit there, or an outline of several lines, stands on its own lines above the keyword.
+  A name inside the section needs no doc, and a doc that it holds takes the position of its
+  shape. A doc that waits for text is `#  TODO: Document.`, on the keyword line:
 
   ```nim
-  const  # Bound each walk, and grade each basis.
+  const  #  Bound each walk, and grade each basis.
     STEPS_MAX* = 3
 
-    # Construct LUT for grade of basis element.
+    #  Construct LUT for grade of basis element.
     LUT_GRADE_BY_BASIS = block:
       var lut: array[Basis, Grade]
       for b in Basis: lut[b] = Grade(b.toFlags.countSetBits)
@@ -262,7 +264,20 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
   ```
 
   Inside a routine, a block that opens a scope or the entry block, a comment above the keyword
-  stays as it stands. It counts as the doc of the section (VI.9).
+  stays as it stands. A doc after `#` and two spaces there is the doc of the section. A comment
+  with `#` and one space is not, since a stage comment can stand there (VI.9).
+
+- Inside a routine, a block that opens a scope, a macro or `static:`, Nim reads no doc of a
+  declaration. So each doc there takes `#` and two spaces, in the position of its shape. The doc
+  of a routine keeps `##`, nested or not. A doc in the entry block keeps `##`. So does a doc in
+  the body of a template, since Nim reads it where the template expands:
+
+  ```nim
+  func turnsWalk*(steps: int): int =
+    ## Count turns of walk, one at each second step.
+    const steps_turn = 2  #  Count steps that one turn takes.
+    steps div steps_turn
+  ```
 
 - Group related bindings under one `const`, `let` or `var` section (X.5).
 - Write bracket imports, grouped and consolidated, each group alphabetised:
@@ -334,7 +349,7 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
     )
   )
 
-  const  # Name glyphs of math font, and step of twist.
+  const  #  Name glyphs of math font, and step of twist.
     RANGES_NOTO_SANS_MATH =
         "20-7e a0 a7 33a 33f " &
         "346 34d 391-3a1 2016 " &
