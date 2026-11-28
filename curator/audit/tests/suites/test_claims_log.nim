@@ -1131,6 +1131,25 @@ suite "Log of claims":
     removeDir(root)
 
 
+  test "claims on other branch says whether rows wait, and refuses only where some do (#1117)":
+    let
+      root = createTempDir("claims_", "_said")
+      waiting = root / "outside" / FILE_WAITING
+      claims = transcript().claimsRead
+      branch = "contributor/bangu/rictadni/section-docs"
+    check claimsMoved(root, branch, waiting) == (0, "No row waits outside tree; stop writes " &
+      "rows of `" & branch & "` into `contributor/bangu/rictadni/claims.txtpb` itself.")
+    check claimsMoved(root, "claude/fix-x", waiting) == (0, "No row waits outside tree.")
+    check appendClaims(root, "HEAD", waiting, claims) == claims.len
+    let (code, line) = claimsMoved(root, branch, waiting)
+    check code == 1
+    check line.startsWith($claims.len & " row(s) wait outside tree, with project `curator`")
+    check fileExists(waiting)  # rows stay for root branch of curator
+    check claimsMoved(root, "curator/claims-log", waiting) ==
+      (0, $claims.len & " row(s) moved to `" & PATH_LOG_CURATOR & "`.")
+    removeDir(root)
+
+
   test "effort of each template reads by its kind, and template naming none adds none":
     let root = createTempDir("claims_", "_templates")
     createDir(root / DIRECTORY_AGENTS)
