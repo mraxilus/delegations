@@ -158,13 +158,14 @@ doc of the type there names the pair the homogeneous scalar, and no longer dual 
   at pin. `normRadius` returns `auto`, as each alias of P04 does.
 - **A private function reached.** The typed `|⊘` reads `coefficientOr` through `{.all.}`, as an
   internal of a sibling (I.6). The function stays private, and its doc names `pga/scalars.nim`.
-- **Callers of `|⊘`.** No function of the library calls it. Two tests do: the test of (4.45), and
-  P04's test of typed norms. The catalogue of this project measures `|⊘`. Its type stays the pair,
-  so no caller changes.
+- **Callers of `|⊘`.** No function of the library calls it, except its alias `normRadius`. Two
+  tests do: the test of (4.45), and P04's test of typed norms. The catalogue of this project
+  measures `|⊘`. Its type stays the pair, so no caller changes.
 - **Time of the radius norm.** In the evaluation, `|⊘` takes 24.02 ns at cga4d against 4.18 ns at
-  pin, so ×5.7, and 25.51 ns at cga5d against 8.98 ns, so ×2.8. It holds both roots of the pair, 6
-  divides, and tests the sign of 𝐦 ∘ 𝐦, where pin takes one float root. In return its share of NaN
-  falls from 0.53 to 0 at cga4d, and from 0.50 to 0 at cga5d.
+  pin, and 25.51 ns at cga5d against 8.98 ns. The median of the paired ratios is ×5.7 at cga4d and
+  ×2.7 at cga5d. It holds both roots of the pair, 6 divides, and tests the sign of 𝐦 ∘ 𝐦, where pin
+  takes one float root. In return its share of NaN falls from 0.53 to 0 at cga4d, and from 0.50 to
+  0 at cga5d.
 - **An unwrap where a root always exists.** At cga4d and cga5d the root is never none, yet the
   caller unwraps it, since each function has one type in every algebra.
 - **A test of sign.** `|⊘` tests the sign of 𝐦 ∘ 𝐦 at run time to choose its product, since no
@@ -264,11 +265,14 @@ The laws:
 - Under the rigid metric, the root of 𝐦 ∙ 𝐦 under ⟑ equals the bulk norm of the library, and the
   root of 𝐦 ∘ 𝐦 under ⟇ equals its weight norm. A multivector divided by its weight norm equals
   `^` of the library.
-- Under the conformal metric, 𝐦 ∙ 𝐦 = −𝐦 ∘ 𝐦 exactly. A real radius norm squared under ⟇ gives
+- Under the conformal metric, 𝐦 ∙ 𝐦 = −𝐦 ∘ 𝐦. A real radius norm squared under ⟇ gives
   𝐦 ∘ 𝐦 back, and an imaginary one squared under ⟑ gives 𝐦 ∙ 𝐦 back. The root of 𝐦 ∘ 𝐦 under ⟇
   gives the same imaginary radius where ε² = −1, and is none where ε² = +1.
-- Round points of radius r take 2aʷaᵘ − |a|² = ±r², as Table 4.13 gives. The radius norm of each
-  is r𝟙 or r𝟏.
+- Each radius norm equals the float root of 𝐦 ∘ 𝐦 on 𝟙, or of −𝐦 ∘ 𝐦 on 𝟏, a reference that reads no
+  root of a pair. Each real and each imaginary branch passes a floor of samples.
+- The radius norm has a value at a square of zero, of NaN, and of +∞ and −∞.
+- Round points of radius r and weight w take w²(2aʷaᵘ − |a|²) = ±w²r², as Table 4.13 gives. The
+  radius norm of each is |w|r𝟙 or |w|r𝟏, and its division by the weight norm is r𝟙 or r𝟏.
 - The typed `|⊘`, the whole `|⊘` and `normRadius` give one value, exactly. A typed vector holds
   it against its widened copy, on seeded vectors and on round points.
 
@@ -279,16 +283,16 @@ see the cancellation.
 The laws hold at each of the nine algebras in the evaluation of 2026-11-28. The table comes from a
 run of `laws.nim` on `linux amd64, 4 cores`, a Xeon of family 6 model 207, on 2026-11-28, at
 library commit `7ef9f4d`. It counts the pairs with a root, of 4 114. It also counts the radius
-norms `|⊘` that are imaginary, beside the float roots that pin takes that are NaN, on the same
-4 096 multivectors. Each imaginary radius stands where the float root of pin is NaN.
+norms `|⊘` that are imaginary, on the same 4 096 multivectors. At each of them, the float root that
+pin takes is NaN.
 
-| Algebra        | ε² | Pairs with a root | Float root NaN | `\|⊘` imaginary |
-|----------------|----|-------------------|----------------|-----------------|
-| rga2d to rga6d | 0  | 2 113             |                |                 |
-| cga3d          | +1 | 1 090             | 2 066          | 2 066           |
-| cga4d          | −1 | 4 114             | 2 053          | 2 053           |
-| cga5d          | −1 | 4 114             | 2 098          | 2 098           |
-| cga6d          | +1 | 1 090             | 2 041          | 2 041           |
+| Algebra        | ε² | Pairs with a root | `\|⊘` imaginary |
+|----------------|----|-------------------|-----------------|
+| rga2d to rga6d | 0  | 2 113             |                 |
+| cga3d          | +1 | 1 090             | 2 066           |
+| cga4d          | −1 | 4 114             | 2 053           |
+| cga5d          | −1 | 4 114             | 2 098           |
+| cga6d          | +1 | 1 090             | 2 041           |
 
 The bench times one function of this proposal, `|⊘`, as `norm_radius` at cga4d and cga5d. Each
 other function on a homogeneous scalar spends a few operations on two coefficients, and no record
