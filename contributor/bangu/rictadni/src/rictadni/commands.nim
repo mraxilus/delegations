@@ -35,7 +35,7 @@ import ricysoho
 import ./[english, index, search, tags]
 
 
-type  # Define outcome of each verb.
+type  #  Define outcome of each verb.
   Outcome* = object  ## Define what verb answers: exit code, output, report, and index after it.
     code*: int  ## Exit code: 0 done, 1 refused or found nothing, 2 usage error.
     output*: string  ## Text for standard output.
@@ -44,7 +44,7 @@ type  # Define outcome of each verb.
     index*: Index  ## Index after verb.
 
 
-const  # Fix usage, and count of meanings that each line shows.
+const  #  Fix usage, and count of meanings that each line shows.
   USAGE* = "Usage: tagger [--index:<path>] " &
       "<tag <name> <word>...|untag <name> <word>...|find <term>...|show [<name>]|read <word>...>\n"
     ## Text printed on usage error.

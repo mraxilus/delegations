@@ -55,7 +55,7 @@ import ricysoho
 import ./[english, index, runs, tags]
 
 
-type  # Define one term of query, as read.
+type  #  Define one term of query, as read.
   Term* = object  ## Define one term of query, as read.
     reading*: ReadingTag  ## Term read as lojban tag, refused or not.
     meanings*: seq[Meaning]  ## Meanings term leads to as English; empty where lojban read.

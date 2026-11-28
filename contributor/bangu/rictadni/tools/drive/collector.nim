@@ -19,7 +19,7 @@
 import std/[asyncjs, jsffi, sets, strutils, unicode]
 
 
-const  # Fix elements, pseudos and paths that collector reads and posts to.
+const  #  Fix elements, pseudos and paths that collector reads and posts to.
   SILENT = "script, style, title, desc, metadata, noscript"  ## Elements whose text is never drawn.
   TYPES_BUTTON = ["button", "reset", "submit"]  ## Types of input whose value is drawn.
   PSEUDOS = ["::before", "::after", "::marker"]  ## Pseudos whose content is drawn.
@@ -30,7 +30,7 @@ const  # Fix elements, pseudos and paths that collector reads and posts to.
   PATH_DONE = "/done"  ## Path collector posts its end to.
 
 
-let  # Name globals of browser collector reaches.
+let  #  Name globals of browser collector reaches.
   DOCUMENT {.nodecl, importc: "document".}: JsObject  ## `document` of page.
   SELF {.nodecl, importc: "self".}: JsObject  ## Global scope of page.
 

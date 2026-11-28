@@ -23,7 +23,7 @@ import ricysoho
 import ../src/rictadni/[suggestions, tags]
 
 
-type  # Define what page shows for answer or run.
+type  #  Define what page shows for answer or run.
   Pair* = tuple[gismu, gloss: string]  ## Gismu kept, with gloss model gave; empty gloss where none.
 
   Shown* = object  ## Define what page shows for one answer or run.
@@ -33,7 +33,7 @@ type  # Define what page shows for answer or run.
     is_fail*: bool  ## Status reports failure: no gismu, or run refused.
 
 
-const  # Name command, models, effort and each status that page shows.
+const  #  Name command, models, effort and each status that page shows.
   COMMAND_TAG = "tagger tag notes/text.md"  ## Command of `tagger` that tags note, before gismu.
   MODEL_UNNAMED* = "the tier that answered"  ## Model report names where `sample` names none.
   MODEL_PAGE* = "claude-opus-5-5"  ## Model page asks; `sample` takes no schema, so not that of CLI.

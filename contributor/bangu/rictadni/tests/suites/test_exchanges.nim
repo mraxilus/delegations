@@ -99,7 +99,7 @@ import ../../src/rictadni/suggestions
 import ../../tools/examples
 
 
-type  # Define part of exchange file, and fixtures of servers and authorities.
+type  #  Define part of exchange file, and fixtures of servers and authorities.
   Part {.pure.} = enum  ## Define part of exchange file, in order file holds them.
     LineFormat  ## Format line: format and version, then line break.
     Length  ## Length of message, four bytes, least significant first.
@@ -149,7 +149,7 @@ type  # Define part of exchange file, and fixtures of servers and authorities.
     connect: seq[string]  ## Head proxy read where tunnel carried request; else none.
 
 
-const  # Fix sample counts, seeds and fixtures of laws of exchanges.
+const  #  Fix sample counts, seeds and fixtures of laws of exchanges.
   SAMPLES_STAMPS = 500  ## Random requests each stamp law is checked over.
   SAMPLES_EXCHANGES = 300  ## Random exchanges round trip is checked over.
   SAMPLES_CREDENTIALS = 400  ## Random values credential law is checked over, under each service.

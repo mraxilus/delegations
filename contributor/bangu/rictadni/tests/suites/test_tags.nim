@@ -32,7 +32,7 @@ import ../../src/rictadni/[commands, tags]
 import ../../src/rictadni/lists/gismu
 
 
-const  # Fix sample counts, floors and fixtures of laws of tags.
+const  #  Fix sample counts, floors and fixtures of laws of tags.
   SAMPLES = 1000  ## Random tags laws draw, seeded.
   FLOOR_ROUND = 950
     ## Least samples free of `brodi`, `brodo` and `brodu` before last gismu: 997 read at seed
@@ -75,14 +75,14 @@ const  # Fix sample counts, floors and fixtures of laws of tags.
     ## Every chapter 4 spelling suite quotes that reader refuses: hyphens 4.6 forbids, or rafsi
     ## of cmavo, which brief forbids.
 
-  # Every gismu of list, by index; cmavo carrying rafsi left out.
+  #  Every gismu of list, by index; cmavo carrying rafsi left out.
   WORDS_GISMU = block:
     var words: seq[Word]
     for i, entry in LIST_GISMU:
       if entry.word.isGismu: words.add Word(i)
     words
 
-  # Every cmavo of list carrying rafsi, by index.
+  #  Every cmavo of list carrying rafsi, by index.
   WORDS_CMAVO = block:
     var words: seq[Word]
     for i, entry in LIST_GISMU:

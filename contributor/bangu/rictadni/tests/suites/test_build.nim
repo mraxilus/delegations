@@ -16,7 +16,7 @@ import std/[os, osproc, random, sequtils, strutils, unittest]
 from ../../tools/build {.all.} import SYSTEM
 
 
-const  # Locate project, and fix files, packages and names of laws of build.
+const  #  Locate project, and fix files, packages and names of laws of build.
   DIRECTORY_PROJECT = currentSourcePath().parentDir.parentDir.parentDir
     ## Folder of this project, two above `tests/suites/`.
   PATHS_COPIED = ["app", "src", "tools", "atlas.config", "atlas.lock", "nim.cfg"]
@@ -74,10 +74,10 @@ suite "Driver before restore of packages":
 
 
   test "Copy holds nimble file of project under each folder name, as move gives":
-    ## Regression of #939, as found on 2026-11-15: on branch that moves this folder to
-    ##   `contributor/bangu/rictadni`, copy stopped with
-    ##   `OSError: No such file or directory: …/rictadni/lojban_tagger.nimble`.
-    ##   Domain: old name, new name, and seeded names of form `[a-z][a-z0-9_]*`.
+    #  Regression of #939, as found on 2026-11-15: on branch that moves this folder to
+    #    `contributor/bangu/rictadni`, copy stopped with
+    #    `OSError: No such file or directory: …/rictadni/lojban_tagger.nimble`.
+    #    Domain: old name, new name, and seeded names of form `[a-z][a-z0-9_]*`.
     var
       rng = initRand(SEED_NAMES)
       names = @["lojban_tagger", "rictadni"]

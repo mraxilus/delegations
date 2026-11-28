@@ -31,7 +31,7 @@ import ../../src/rictadni/[index, tags]
 import ../../src/rictadni/lists/gismu
 
 
-type  # Define one random case of index, and walks that change it.
+type  #  Define one random case of index, and walks that change it.
   Sample = object  ## Define one random case: index, name and tags to change it by, bad line.
     index: Index  ## Index built through `addTags`.
     name: string  ## Name to change.
@@ -59,7 +59,7 @@ type  # Define one random case of index, and walks that change it.
     steps: seq[Step]  ## Changes, in order.
 
 
-const  # Fix seed, sample counts, floors and fixtures of laws of index.
+const  #  Fix seed, sample counts, floors and fixtures of laws of index.
   SEED = 1997  ## Seed of every random draw, year of CLL first edition.
   SAMPLES = 400  ## Random cases each law is checked over.
   FLOOR_FRESH = 300  ## Fewest cases whose name index lacks; 380 read at `SEED`.
@@ -78,7 +78,7 @@ const  # Fix seed, sample counts, floors and fixtures of laws of index.
   ]
     ## Canonical texts written by hand: empty index, one entity, names of space, path and `é`.
 
-  # Every gismu of list, cmavo left out, since random tags draw gismu alone.
+  #  Every gismu of list, cmavo left out, since random tags draw gismu alone.
   WORDS_GISMU = block:
     var words: seq[Word]
     for i in 0..<LIST_GISMU.len:

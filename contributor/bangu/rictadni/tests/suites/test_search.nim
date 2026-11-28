@@ -39,7 +39,7 @@ import ricysoho
 import ../../src/rictadni/[english, index, runs, search, tags]
 
 
-type  # Define one random case of search.
+type  #  Define one random case of search.
   Sample = object  ## Define one random case: index, query, and changes to make.
     index: Index  ## Index built through `addTags`.
     terms: seq[Term]  ## Query, one to three terms, or four where `poolRanked` adds one.
@@ -49,7 +49,7 @@ type  # Define one random case of search.
     pick: int  ## Natural number choosing entity, and tag of it removed.
 
 
-const  # Fix seed, sample counts, floors and pool of laws of search.
+const  #  Fix seed, sample counts, floors and pool of laws of search.
   SEED = 1997  ## Seed of every random draw, year of CLL first edition.
   SAMPLES = 400  ## Random cases each law is checked over.
   FLOOR_GAINED = 85  ## Fewest cases where tag added changes what query shows; 167 read at `SEED`.
@@ -79,7 +79,7 @@ const  # Fix seed, sample counts, floors and pool of laws of search.
     ## Gismu random tags draw from, chosen so English of lists ties several together.
   UNKNOWN = "qwzx"  ## Text reading as neither tag nor English of lists.
 
-  # Words of `POOL`, as list holds them.
+  #  Words of `POOL`, as list holds them.
   WORDS_POOL = block:
     var words: seq[Word]
     for text in POOL: words.add text.word.get

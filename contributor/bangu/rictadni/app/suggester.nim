@@ -131,7 +131,7 @@ import ../src/rictadni/suggestions
 import ./exchanges
 
 
-type  # Define mode, command line, and outcome of settings, fetch and exchange.
+type  #  Define mode, command line, and outcome of settings, fetch and exchange.
   Mode {.pure.} = enum  ## Define how run reaches each exchange.
     Live  ## Send every exchange; write nothing.
     Record
@@ -189,7 +189,7 @@ type  # Define mode, command line, and outcome of settings, fetch and exchange.
     value: string  ## Value read; empty where neither name holds one.
 
 
-const  # Fix usage, flags, marks of page, environment names and bounds of run.
+const  #  Fix usage, flags, marks of page, environment names and bounds of run.
   USAGE = "Usage: suggester [--record:<directory>|--replay:<directory>] [--] <text>...|<url>|-\n" &
       "       suggester [--record:<directory>|--replay:<directory>] --serve[:<port>]\n"
     ## Text printed on usage error.

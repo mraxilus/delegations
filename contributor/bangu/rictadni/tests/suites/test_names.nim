@@ -21,7 +21,7 @@ when compileOption("profiler"):
 import std/[os, sequtils, strutils, tables, unittest]
 
 
-const  # Locate project and parser, and fix floors of names that suite reads.
+const  #  Locate project and parser, and fix floors of names that suite reads.
   DIRECTORY_PROJECT = currentSourcePath().parentDir.parentDir.parentDir
     ## Folder of this project, two above `tests/suites/`.
   DIRECTORIES_PROJECT =
