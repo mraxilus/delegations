@@ -1001,7 +1001,8 @@ suite "Declarations":
     #   global section's (VI.9): `#` and two spaces on keyword line, else above keyword (D1 b of
     #   #1020, so expectation of `#` and one space moves with D1 b). Comment above local keyword
     #   stays where it stands, since stage comment (VI.4) or doc of block holding section stands
-    #   there too; `#` and one space there, and on keyword line, stays plain comment. Case held:
+    #   there too; `#` and one space there stays plain comment (on keyword line, test below). Case
+    #   held:
     #   `const` of suite "Internal: Couple stand for sweep" of `tests/test_rigid.nim` of
     #   `dance_ontology` at `3fd4d739`, line 739, whose doc of several lines stands right below
     #   keyword, under doc of suite; and `const  ## Doc.` inside routine, which knoller at
@@ -1096,7 +1097,6 @@ suite "Declarations":
       check settled.isSettled
       check settled.spellingsCode == breach.spellingsCode
     for kept in [
-      "proc f*() =\n  ## Do.\n  const  # Sizes.\n    N = 3\n  discard N\n",  # plain comment
       "proc f*() =\n  ## Do.\n  const  #  Sizes.\n    N = 3\n  discard N\n",
       "proc f*() =\n  ## Do.\n  discard 1\n  # Sizes.\n  const\n    N = 3\n  discard N\n",
         # one line above local keyword stays above, as stage comment may
@@ -1109,6 +1109,48 @@ suite "Declarations":
     ]:
       checkpoint kept
       check kept.isSettled
+
+
+  test "`#` and one space trailing keyword of section is its doc at any reach, and takes mark":
+    # Case held: `let  # Paired hold is this section's hold.` inside routine, at line 467 of
+    #   `design/reference_page.nim` of `dance_ontology`, which form #1070 and #1092 wrote for doc
+    #   of section, and which knoller at `05730d88` reads as plain comment inside body. Stage
+    #   comment stands on own line (VI.4), so comment trailing keyword is doc of section in old
+    #   form, at every reach, as at global reach; mend of D1 b of #1020 marks it where it stands,
+    #   and missing doc counts it, so expectation of `const  # Sizes.` kept and of placeholder
+    #   above `type  # Pair.` moves with mend. `#` and one space on own line above local keyword
+    #   stays stage comment.
+    #   Domain: routine, template, `test`, `block`, `for` and entry block; each keyword; under
+    #   stage comment; and global reach, which marks it already.
+    let found = "proc page*(): string =\n  ## Write page.\n" &
+      "  let  # Paired hold is this section's hold.\n    paired_rest = facingRest(PAIRED).name\n" &
+      "  paired_rest\n"
+        # lines 466 to 468 of `reference_page.nim`, section cut to one name
+    check checkDocs("a.nim", found).mapIt((it.line, it.brief)) == @[
+      (3, "doc on keyword line of section takes `#` and two spaces, since `nim doc` reads none " &
+        "there; got plain `#` comment on `let`"),
+    ]
+    check found.fixed == found.replace("let  # Paired", "let  #  Paired")
+    check found.fixed.isSettled
+    check found.fixed.spellingsCode == found.spellingsCode
+    for opener in [
+      "proc f*() =\n  ## Do.\n", "template t*() =\n  ## Do.\n", "test \"t\":\n", "block:\n",
+      "for i in 0..1:\n", "when isMainModule:\n", "proc f*() =\n  ## Do.\n\n  # Read.\n", "",
+    ]:
+      let margin = if opener.len == 0: "" else: "  "
+      for keyword in ["const", "let", "var", "type"]:
+        let
+          breach = opener & margin & keyword & "  # Sizes.\n" & margin & "  A = int\n"
+          settled = breach.replace(keyword & "  # Sizes.", keyword & "  #  Sizes.")
+        checkpoint breach
+        check checkDocs("a.nim", breach).mapIt(it.brief) == @[
+          "doc on keyword line of section takes `#` and two spaces, since `nim doc` reads none " &
+            "there; got plain `#` comment on `" & keyword & "`",
+        ]
+        check breach.fixed == settled
+        check settled.isSettled
+        check breach.isDocumented  # missing doc counts it, so no placeholder lands beside it
+        check settled.isDocumented
 
 
   test "parameter drops type its literal default gives exactly":
@@ -1226,10 +1268,10 @@ suite "Declarations":
     #   `type` inside `proc f` and inside `when isMainModule:`, which knoller at `e56d0fec` passes,
     #   though knoller at `3fd4d739` reports name inside each. D1 b marks placeholder `#` and two
     #   spaces, so expectation of `#` and one space moves with D1 b; plain comment above local
-    #   keyword, or on it, is no doc, since stage comment stands there (VI.4).
+    #   keyword is no doc, since stage comment stands there (VI.4), but one on it is, in old form.
     #   Domain: routine, template, `test`, `block`, `if`, `static` and entry block; each keyword,
-    #   bare and on one line; doc above keyword, which counts, and plain comment above it or on
-    #   it, which does not; generated code, which passes.
+    #   bare and on one line; doc above keyword, which counts, plain comment above it, which does
+    #   not, and plain comment on it, which does; generated code, which passes.
     const openers = [
       "proc f*() =\n  ## Do.\n",
       "template t*() =\n  ## Do.\n",
@@ -1270,11 +1312,6 @@ suite "Declarations":
           "  discard T(1)\n",
       ),  # stage comment above stays, and is no doc
       (
-        "proc f*() =\n  ## Do.\n  type  # Pair.\n    T = int\n  discard T(1)\n",
-        "proc f*() =\n  ## Do.\n  #  TODO: Document.\n  type  # Pair.\n    T = int\n" &
-          "  discard T(1)\n",
-      ),  # keyword line holds plain comment, so doc stands above keyword
-      (
         "proc f*() =\n  ## Do.\n\n  #  Pair.\n  # Read.\n  type\n    T = int\n  discard T(1)\n",
         "proc f*() =\n  ## Do.\n\n  #  Pair.\n  # Read.\n  type  #  TODO: Document.\n" &
           "    T = int\n  discard T(1)\n",
@@ -1287,6 +1324,9 @@ suite "Declarations":
       check written.isSettled
     for kept in [
       "proc f*() =\n  ## Do.\n  type  #  Pair.\n    T = int\n  discard T(1)\n",
+      "proc f*() =\n  ## Do.\n  type  # Pair.\n    T = int\n  discard T(1)\n",
+        # old form on keyword line counts, at every reach, and doc position marks it; mend of D1
+        #   b of #1020 drops placeholder above keyword that knoller at `05730d88` writes there
       "proc f*() =\n  ## Do.\n  type\n    ## Pair.\n    T = int\n  discard T(1)\n",
         # right below counts: doc position moves it
       "proc f*() =\n  ## Do.\n\n  #  Read.\n  type\n    T = int\n  discard T(1)\n",
