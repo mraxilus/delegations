@@ -198,8 +198,9 @@ suite "Declarations":
     ]
     check breach.fixed == "const\n  Cayley1D* =  ## Define map.\n" &
       "    array[Basis, seq[BasisSigned]]\n  TABLE = [\n    1,\n  ]  ## Table.\n" &
-      "proc f() =\n  ## Do.\n  let pairs = @[\n    (1, 2),\n  ]  ## Pairs.\n  echo pairs\n"
-        # where `nim doc` reads it, as `Cayley1D* =  ## …` of `pga/cayleys.nim` writes it
+      "proc f() =\n  ## Do.\n  let pairs = @[\n    (1, 2),\n  ]  #  Pairs.\n  echo pairs\n"
+        # where `nim doc` reads it, as `Cayley1D* =  ## …` of `pga/cayleys.nim` writes it; local
+        #   doc after `#` and two spaces, since `nim doc` reads none (D1 b of #1020)
     check breach.fixed.isSettled
 
 
@@ -218,11 +219,16 @@ suite "Declarations":
       "const T* = [  ## Table,\n  ##   of one.\n  1,\n]\n",
       "const C* = max(  ## Call,\n  ##   of two.\n  1, 2)\n",
       "const\n  Y* =  ## Doc,\n    ##   wraps.\n    2\n",  # in section
-      "proc f*() =\n  ## Do.\n  let y =  ## Doc,\n    ##   wraps.\n    2\n  discard y\n",  # local
     ]:
       checkpoint kept
       check kept.isSettled
       check kept.fixed.docsRead == kept.docsRead
+    let local = "proc f*() =\n  ## Do.\n  let y =  ## Doc,\n    ##   wraps.\n    2\n  discard y\n"
+    check local.fixed ==
+      local.multiReplace(("##   wraps", "#    wraps"), ("=  ## Doc", "=  #  Doc"))
+      # local doc takes `#` and two spaces whole, line lexer joins among it (D1 b of #1020)
+    check local.fixed.isSettled
+    check local.fixed.docsRead == local.docsRead
     let noted = "const N* = 3  ## TODO: Later.\n## Since it grows.\n"
     check noted.docsRead.docs == @[("N", "TODO: Later. Since it grows.")]
     check checkDocsMissing("a.nim", noted).len == 1
@@ -558,6 +564,140 @@ suite "Declarations":
         check source.isSettled
       check global.documented == global.replace(" =\n", " =  ## TODO: Document.\n")
       check local.isDocumented
+
+
+  test "doc inside body takes `#` and two spaces, but routine's, template's and entry block's":
+    # Ruling D1 b of #1020: each `##` inside body that Nim reads not takes `#` and two spaces,
+    #   since `nim doc` reads no doc of declaration of routine, block opening scope, macro or
+    #   `static:` (suite "Article VI.9"). Doc of routine keeps `##`, and so does doc in body of
+    #   template, which `nim doc` reads where it expands, and in entry block. Case held:
+    #   `read_other` of test "Results logged read value row holds" in
+    #   `tests/suites/test_hooks.nim` of `audit`, line 4298, whose `##` stands in body of test.
+    #   Domain: binding trailing, on next line, of several lines, lexer joins, too wide, and name
+    #   of section; type, its field and enum member; body of routine, `test`, `block` and
+    #   `static`; and each doc that stays.
+    let hooks = "    const\n      read_same = 148  ## Results that read value row logged.\n" &
+      "      read_other = 17  ## Results that read value of four places, where row logged cents.\n"
+        # lines 4296 to 4298 of `test_hooks.nim`, in body of its test
+    let found = "test \"t\":\n" & hooks & "    check read_same > read_other\n"
+    check checkDocs("a.nim", found).mapIt((it.line, it.brief)) == @[
+      (3, "doc inside body takes `#` and two spaces, since `nim doc` reads none there; got `##` " &
+        "of `const read_same`"),
+      (4, "doc inside body takes `#` and two spaces, since `nim doc` reads none there; got `##` " &
+        "of `const read_other`"),
+    ]
+    check found.fixed == found.replace("  ## Results", "  #  Results")
+    check found.fixed.isSettled
+    check found.fixed.spellingsCode == found.spellingsCode
+    let wide = "w".repeat(90) & "."  # 91 runes
+    for (breach, settled, briefs) in [
+      (
+        "proc f*() =\n  ## Do.\n  let x = 1  ## Count.\n  discard x\n",
+        "proc f*() =\n  ## Do.\n  let x = 1  #  Count.\n  discard x\n",
+        @["doc inside body takes `#` and two spaces, since `nim doc` reads none there; got `##` " &
+          "of `let x`"],
+      ),
+      (
+        "proc f*() =\n  ## Do.\n  let x = 1\n    ## Count.\n  discard x\n",
+        "proc f*() =\n  ## Do.\n  let x = 1  #  Count.\n  discard x\n",
+        @["one-line doc stands on its declaration's line where it fits; got `it on next line`"],
+      ),  # joins its line, marked
+      (
+        "proc f*() =\n  ## Do.\n  let x = 1\n    ## " & wide & "\n  discard x\n",
+        "proc f*() =\n  ## Do.\n  let x = 1\n    #  " & wide & "\n  discard x\n",
+        @["doc inside body takes `#` and two spaces, since `nim doc` reads none there; got `##` " &
+          "of `let x`"],
+      ),  # too wide to join, so on next line in place
+      (
+        "proc f*() =\n  ## Do.\n  let x = 1\n    ## Count,\n    ##   of items.\n  discard x\n",
+        "proc f*() =\n  ## Do.\n  let x = 1\n    #  Count,\n    #    of items.\n  discard x\n",
+        @["doc inside body takes `#` and two spaces, since `nim doc` reads none there; got `##` " &
+          "of `let x`"],
+      ),
+      (
+        "proc f*() =\n  ## Do.\n  let y = 2  ## Doc,\n            ##   wraps.\n  discard y\n",
+        "proc f*() =\n  ## Do.\n  let y = 2  #  Doc,\n            #    wraps.\n  discard y\n",
+        @["doc inside body takes `#` and two spaces, since `nim doc` reads none there; got `##` " &
+          "of `let y`"],
+      ),  # lexer joins line below, so it takes mark too
+      (
+        "proc f*() =\n  ## Do.\n  let x = 1  ## " & wide & "\n  discard x\n",
+        "proc f*() =\n  ## Do.\n  let x = 1\n    #  " & wide & "\n  discard x\n",
+        @["doc widening its line past `100` takes next line; got `it on declaration's line`"],
+      ),  # too wide, so next line, marked
+      (
+        "proc f*() =\n  ## Do.\n  type T = object  ## Pair.\n    x: int  ## X.\n  discard T()\n",
+        "proc f*() =\n  ## Do.\n  type T = object  #  Pair.\n    x: int  #  X.\n  discard T()\n",
+        @[
+          "doc inside body takes `#` and two spaces, since `nim doc` reads none there; got `##` " &
+            "of `type T`",
+          "doc inside body takes `#` and two spaces, since `nim doc` reads none there; got `##` " &
+            "of `type x`",
+        ],
+      ),  # type and its field
+      (
+        "block:\n  type K = enum\n    A  ## First.\n  discard A\n",
+        "block:\n  type K = enum\n    A  #  First.\n  discard A\n",
+        @["doc inside body takes `#` and two spaces, since `nim doc` reads none there; got `##` " &
+          "of `type A`"],
+      ),  # enum member, in `block`
+      (
+        "static:\n  let s = 1  ## Doc.\n  discard s\n",
+        "static:\n  let s = 1  #  Doc.\n  discard s\n",
+        @["doc inside body takes `#` and two spaces, since `nim doc` reads none there; got `##` " &
+          "of `let s`"],
+      ),
+    ]:
+      checkpoint breach
+      check checkDocs("a.nim", breach).mapIt(it.brief) == briefs
+      check breach.fixed == settled
+      check settled.isSettled
+      check settled.spellingsCode == breach.spellingsCode
+      check settled.docsRead == breach.docsRead  # `nim doc` reads neither
+    for kept in [
+      "proc f*() =\n  ## Do.\n  let x = 1  #  Count.\n  discard x\n",
+      "proc f*() =\n  ## Do.\n  let x = 1\n    #  Count,\n    #    of items.\n  discard x\n",
+      "proc f*() =\n  ## Do.\n  proc g() =\n    ## Do too.\n    discard\n  g()\n",
+        # doc of nested routine keeps `##` (D1 b of #1020)
+      "template t*() =\n  ## Tem.\n  let x* = 1  ## Doc.\n  type T* = int  ## Doc.\n",
+        # `nim doc` reads it where template expands
+      "when isMainModule:\n  let x = 1  ## Doc.\n  echo x\n",  # entry block, which `nim doc` reads
+      "when true:\n  const N* = 1  ## Doc.\n",
+      "type\n  T* = object  ## Doc.\n    x*: int  ## X.\n",
+      "proc f() =\n  ## Do.\n  echo 1\n\n  ## Note.\n  let x = 1\n  echo x\n",
+        # above local binding, where no doc of it stands
+    ]:
+      checkpoint kept
+      check kept.isSettled
+
+
+  test "type inside body with no doc takes `#  TODO: Document.`, and doc there counts as its own":
+    # Ruling D1 b of #1020: placeholder of doc Nim reads not is `#  TODO: Document.`, and doc of
+    #   type inside routine is one. Domain: one-line type, design note in its doc, `#` and two
+    #   spaces trailing it and on next line, which count, and template, which `nim doc` reads.
+    let local = "proc f*() =\n  ## Do.\n  type T = int\n  discard T(1)\n"
+    check checkDocsMissing("a.nim", local).mapIt(it.line) == @[3]
+    check local.documented == local.replace("T = int\n", "T = int  #  TODO: Document.\n")
+    check local.documented.isDocumented
+    check local.documented.isSettled
+    let noted = "proc f*() =\n  ## Do.\n  type T = int  ## TODO: Later.\n  discard T(1)\n"
+    check checkDocsMissing("a.nim", noted).mapIt(it.brief) == @[
+      "doc holds `TODO: Document.` and nothing else; got `## TODO: Later.`",
+    ]
+    check noted.documented == "proc f*() =\n  ## Do.\n  # TODO: Later.\n" &
+      "  type T = int  #  TODO: Document.\n  discard T(1)\n"
+    check noted.documented.isDocumented
+    check checkDocsMissing("a.nim", noted.replace("## TODO", "#  TODO")).mapIt(it.brief) == @[
+      "doc holds `TODO: Document.` and nothing else; got `#  TODO: Later.`",
+    ]  # note after mark of doc Nim reads not holds note too
+    for kept in [
+      "proc f*() =\n  ## Do.\n  type T = int  #  Pair.\n  discard T(1)\n",
+      "proc f*() =\n  ## Do.\n  type T = int\n    #  Pair.\n  discard T(1)\n",
+      "proc f*() =\n  ## Do.\n  type T = int  #  TODO: Document.\n  discard T(1)\n",
+      "template t*() =\n  ## Tem.\n  type T* = int  ## Pair.\n",
+    ]:
+      checkpoint kept
+      check kept.isDocumented
 
 
   test "next-line doc of several lines, or under line holding comment, stands one level in":
@@ -990,6 +1130,13 @@ suite "Declarations":
       check checkDocsMissing("a.nim", single).mapIt((it.line, it.brief)) == @[
         (line, "declaration takes doc comment; got `type T`"),
       ]  # one line, as before
+      let mark =
+        if opener.startsWith("template") or opener.startsWith("when"): "## "  # read where it runs
+        else: "#  "  # `nim doc` reads none inside body (D1 b of #1020)
+      check single.documented ==
+        single.replace("T = int\n", "T = int  " & mark & "TODO: Document.\n")
+      check single.documented.isDocumented
+      check single.documented.isSettled
       for keyword in ["const", "let", "var"]:
         check (opener & "  " & keyword & "\n    a = 1\n  discard a\n").isDocumented
     for (source, written) in [
@@ -1323,3 +1470,36 @@ suite "Article VI.9":
       "proc f*() =\n  ## Do.\n  const\n    ## Doc.\n    a = 1\n  discard a\n",  # below keyword
     ]:
       check source.docsRead.docs == @[("f", "Do.")]  # no doc of local section
+
+
+  test "doc of declaration inside body is read nowhere, but in template's body and entry block":
+    # Case held: ruling D1 b of #1020 marks each doc inside body that Nim reads not with `#` and
+    #   two spaces, and doc of routine keeps `##`; so this test fails once compiler building suite
+    #   reads doc of one more place. Domain: binding, type, field and enum member of routine, of
+    #   macro, of `static:` and of `block:`, trailing and on next line; and type, constant and
+    #   routine in body of template that expands at top level, and in entry block, which it reads.
+    for source in [
+      "proc f*() =\n  ## Do.\n  let x = 1  ## Doc.\n  discard x\n",
+      "proc f*() =\n  ## Do.\n  let x = 1\n    ## Doc.\n  discard x\n",  # next line
+      "proc f*() =\n  ## Do.\n  const\n    a = 1  ## Doc.\n  discard a\n",  # name of section
+      "proc f*() =\n  ## Do.\n  type T = object  ## Doc.\n    x: int  ## Doc.\n  discard T()\n",
+      "proc f*() =\n  ## Do.\n  type K = enum\n    A  ## Doc.\n  discard A\n",
+      "proc f*() =\n  ## Do.\n  proc g() =\n    ## Doc.\n    discard\n  g()\n",  # nested routine
+      "proc f*() =\n  ## Do.\n  block:\n    type B = int  ## Doc.\n    discard B(1)\n",
+    ]:
+      checkpoint source
+      check source.docsRead.docs == @[("f", "Do.")]
+    for source in [
+      "static:\n  type S = int  ## Doc.\n  discard S(1)\n",
+      "block:\n  type B = int  ## Doc.\n  discard B(1)\n",
+    ]:
+      checkpoint source
+      check source.docsRead.docs.len == 0
+    check ("import std/macros\nmacro m*(): untyped =\n  ## Emit.\n  type M = int  ## Doc.\n" &
+      "  discard M(1)\n  result = newEmptyNode()\n").docsRead.docs == @[("m", "Emit.")]
+    let expanded = "template t*() =\n  ## Tem.\n  type T* = int  ## Doc of T.\n" &
+      "  const C* = 1  ## Doc of C.\n  proc p*() =\n    ## Doc of p.\n    discard\n\nt()\n"
+    check expanded.docsRead.docs.mapIt(it[1]) == @["Tem.", "Doc of T.", "Doc of C.", "Doc of p."]
+      # where template expands at top level, `nim doc` reads doc of each of its declarations
+    check ("when isMainModule:\n  type E* = int  ## Doc.\n  const EC* = 1  ## Doc.\n" &
+      "  echo E(1), EC\n").docsRead.docs == @[("E", "Doc."), ("EC", "Doc.")]  # entry block
