@@ -29,6 +29,8 @@
 ##     indent of its line, where it fits there (`fixCommentsAbove`); lexer drops `#` comment, so
 ##     tree stays, and wrapping reads line left behind in next round. Doc `##` and block comment
 ##     stay, as does line inside token spanning lines, where line above lies inside that token.
+##     Doc Nim reads not, after `#` and two spaces, moves from bare section keyword alone, where
+##     STYLE.md §5 puts it above keyword; elsewhere doc position places it (D1 b of #1020).
 ##   Tab inside one-line string that is neither raw nor long is written `\t`: escape reads as
 ##     same byte, so string is unchanged.
 ##   No fixer: other tab, since its width is guess, and raw or long string reads `\t` as two
@@ -61,6 +63,8 @@ const  # TODO: Document.
     ## Blank lines banner of each tier takes before it (X.2).
   BLANKS_AFTER_BANNER = 1  ## Blank lines either banner takes after it (X.2).
   QUOTE_LONG = "\"\"\""  ## Delimiter of long string, which reads backslash as itself.
+  KEYWORDS_SECTION = ["const", "let", "type", "var"]
+    ## Keywords that, alone on line, open section, whose doc too long for that line stands above.
 
 
 type  # TODO: Document.
@@ -170,6 +174,8 @@ func checkComments*(path, source: string): seq[Report] =
 func commentsLifted(source: string): seq[Gap] =
   ## Find each plain `#` trailing comment of wide line whose comment fits own line above, at
   ##   indent of its line; line inside or closing token spanning lines has no line above to take.
+  ##   Doc Nim reads not moves from bare section keyword alone, since doc position places it
+  ##   elsewhere.
   let lines = source.split('\n')
   var spanned = newSeq[bool](lines.len)
   for t in source.tokens:
@@ -181,6 +187,7 @@ func commentsLifted(source: string): seq[Gap] =
     if not line.isWide or spanned[gap.line] or comment.startsWith("##") or
         comment.startsWith("#["):
       continue
+    if comment.isUnread and line[0 ..< gap.at].strip notin KEYWORDS_SECTION: continue
     if (' '.repeat(line.indentWidth) & comment).isWide: continue
     result.add gap
 

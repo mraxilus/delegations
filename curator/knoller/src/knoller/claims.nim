@@ -5,7 +5,9 @@
 ##   Commented code holds no prose: `#` comment whose first line stands at even step, or reads as
 ##     code (`isCode`), and `#` line that reads as code (`linesCode`). Hand comments code with no
 ##     space after marker, and tool with one, so both read as code (#980, `D3 a` on commented
-##     code); article check reads same lines (`articles.nim`). Nor does line without step
+##     code); article check reads same lines (`articles.nim`). Doc Nim reads not, whose `#` and
+##     two spaces mark it (`KindComment.Unread`, D1 b of #1020), is doc: it holds prose, and no
+##     label, as `##` doc does. Nor does line without step
 ##     (`isStepless`), aligned column or deeper line that continues it hold prose. Two spaces
 ##     after closing mark, comma or
 ##     semicolon space prose, and align no column. Generated doc stands in string, so rule reads

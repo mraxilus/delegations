@@ -14,6 +14,8 @@
 ##     holds `LINES_CODE_MIN` lines of code or more. Stage comment is own-line `#` comment, TODO
 ##     among them, since text cannot read whether it names purpose; trailing comment is none, and
 ##     so is fence marker. First stage opens after routine's doc, so comment below doc opens it.
+##     Doc Nim reads not, after `#` and two spaces, names its declaration, as `##` doc does, so
+##     it is no stage comment either (D1 b of #1020).
 ##   Fixer writes `PLACEHOLDER` above paragraph, at its indent, where line fits; check and fixer
 ##     share one reading (`stages`), so rule is written once (Article II.1).
 ##
@@ -84,15 +86,29 @@ func stages(source: string): seq[Stage] =
     ## Decide whether line is blank, and not inside string or comment spanning lines.
     not isText(k) and not inside[k]
 
+  func isUnreadLine(k: int): bool =
+    ## Decide whether line holds doc Nim reads not alone: `#` and two spaces, or `#` line deeper
+    ##   than them below it, at its column (D1 b of #1020).
+    var j = k
+    while j >= 0 and code[j].strip.len == 0 and not inside[j] and
+        lines[j].indentWidth == lines[k].indentWidth:
+      let text = kept[j].strip
+      if text.isUnread: return true
+      if not text.startsWith("#") or text.startsWith("##"): return false
+      let rest = text[1 .. ^1]
+      if rest.len - rest.strip(trailing = false).len <= STEP_UNREAD: return false
+      dec j
+    false
+
   func isComment(k: int): bool =
     ## Decide whether line holds `#` comment alone, fence marker and doc aside.
     let text = kept[k].strip
     code[k].strip.len == 0 and not inside[k] and text.startsWith("#") and
-      not text.startsWith("##") and not text.startsWith("#!")
+      not text.startsWith("##") and not text.startsWith("#!") and not isUnreadLine(k)
 
   func isDoc(k: int): bool =
-    ## Decide whether line holds `##` doc alone.
-    code[k].strip.len == 0 and not inside[k] and kept[k].strip.startsWith("##")
+    ## Decide whether line holds doc alone: `##`, or doc Nim reads not.
+    code[k].strip.len == 0 and not inside[k] and (kept[k].strip.startsWith("##") or isUnreadLine(k))
 
   func opener(k: int): int =
     ## Read zero-based line `=` or `:` opening body of routine or test whose head token is `k`,

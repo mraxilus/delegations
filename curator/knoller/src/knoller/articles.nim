@@ -15,7 +15,8 @@
 ##   Commented code holds no prose (VI.10), so check and fixer skip each line comment form
 ##     reads as code (`linesCode` of `claims.nim`): hand comments it with no space after
 ##     marker, and tool with one, as Architect ruled (#980, `D3 a` on commented code). So
-##     `#func <=(a, b)` names value `a`, never article.
+##     `#func <=(a, b)` names value `a`, never article. Doc Nim reads not, after `#` and two
+##     spaces, holds prose, so its articles report (D1 b of #1020).
 ##
 ##   Cost: variable named `a` before noun stays article to fixer, as in `scale a vector`; fix
 ##     deletes it, and reading holds that case, which VI.10 asks in backticks anyway.
