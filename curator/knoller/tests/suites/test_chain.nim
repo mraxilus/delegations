@@ -281,6 +281,14 @@ suite "Chain":
     check table.isSettled  # glyph row, padded as hand's font shows it (I.4)
 
 
+  test "missing strictFuncs goes above doc of first line of code, so chain writes no second doc":
+    let
+      doc = "#  Construct table of probe,\n#    once at compile time.\n"
+      value = "const TABLE = block:\n  var t = 1\n  t\n"
+    check fixed("## Probe.\n\n" & doc & value) ==
+      "## Probe.\n\n" & STRICT_FUNCS & "\n\n" & doc & value  # case of #1109
+
+
   test "commented code after `#` and two spaces keeps its form through chain":
     # Case held: probe of chain at `05730d88`, which wrote `result = 1  #  result = 2` as
     #   `#  Result = 2.` and `#  let x = 1` as `#  Let x = 1.`; text after mark that reads as code
