@@ -115,6 +115,7 @@ repeats every four dimensions, so cga3d and cga6d share ε² = +1, and cga4d and
 | `unitize` by the weight norm | Spends a whole ⟇, and has no value where the weight norm is zero |
 | `sqrtAnti` in a conformal `unitize` | Is 0 at zero radius, and lies on 𝟏 where 𝐮 ∘ 𝐮 is negative |
 | Root under ⟇ alone, as an `Option` | None for each imaginary object at cga3d and cga6d |
+| ⟇ alone where ε² = −1, by `when` | No gain beyond the spread of unchanged functions |
 | Root in `normRadius`, float root in `\|⊘` | An alias only forwards, as the Architect ruled |
 | `operators.nim` includes `scalars.nim` | It makes one module of two concepts |
 | `\|⊘` as template that finds `sqrtAnti` | It reads a module that it does not import |
@@ -169,7 +170,10 @@ doc of the type there names the pair the homogeneous scalar, and no longer dual 
 - **An unwrap where a root always exists.** At cga4d and cga5d the root is never none, yet the
   caller unwraps it, since each function has one type in every algebra.
 - **A test of sign.** `|⊘` tests the sign of 𝐦 ∘ 𝐦 at run time to choose its product, since no
-  type holds that sign (IV.8). The time of the radius norm includes that test.
+  type holds that sign (IV.8). Where ε² = −1, a form that takes ⟇ alone holds 3 divides in place
+  of 6. Its paired ratio is ×5.6 at cga4d and ×2.8 at cga5d, against ×5.7 and ×2.7 with the test.
+  Unchanged functions spread from ×0.95 to ×1.08 in the same runs, so the test costs no measured
+  time. Measured by `evaluate --thorough` on 2026-11-28, on the machine of the evaluation.
 - **A square under one product.** At cga3d and cga6d an imaginary radius squares back to 𝐦 ∙ 𝐦
   under ⟑ alone. Its square under ⟇ is +r²𝟙 there, so under ⟇ a real radius alone squares back.
 - **Derivation by name.** `defineAnti` swaps names in the code of each body. So a body names each
