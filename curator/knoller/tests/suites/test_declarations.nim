@@ -1175,6 +1175,11 @@ suite "Declarations":
         "proc f*() =\n  ## Do.\n  #  TODO: Document.\n  type  # Pair.\n    T = int\n" &
           "  discard T(1)\n",
       ),  # keyword line holds plain comment, so doc stands above keyword
+      (
+        "proc f*() =\n  ## Do.\n\n  #  Pair.\n  # Read.\n  type\n    T = int\n  discard T(1)\n",
+        "proc f*() =\n  ## Do.\n\n  #  Pair.\n  # Read.\n  type  #  TODO: Document.\n" &
+          "    T = int\n  discard T(1)\n",
+      ),  # stage comment right above keyword parts it from doc above that comment
     ]:
       checkpoint source
       check checkDocsMissing("a.nim", source).len == 1
