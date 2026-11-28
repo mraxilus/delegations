@@ -510,7 +510,7 @@ of (2.87) to (2.90) call the root and the antiroot of the module in their place,
 each exists. The test of (4.45) holds the radius norm `|⊘` under the conformal metric. A real
 radius squares back to 𝐦 ∘ 𝐦 under ⟇, and equals the float root on 𝟙. An imaginary radius squares
 back to 𝐦 ∙ 𝐦 under ⟑, and equals the float root of −𝐦 ∘ 𝐦 on 𝟏. So the test fixes which root
-`|⊘` gives for each sign.
+`|⊘` gives for each sign. A floor on each sign stops a guard that passes too few samples.
 
 ## Edit `tests/suites.nim`
 
@@ -601,14 +601,19 @@ func abs(m: Multivector): Multivector =
   test "Equation 4.45":
     when IS_RIGID: skip()
     when IS_CONFORMAL:
+      const samples_floor = SAMPLES div 8  # Fewest samples of each sign, so guard by sign fails.
+      var (real, imaginary) = (0, 0)
       for 𝐦, _, _ in sampleMultivectors():
         let
           square = (𝐦 ∘ 𝐦)[Basis.scalarAnti]
           radius = |⊘𝐦
         if square >= 0:
+          inc real
           check (radius ⟇ radius) =~ toMultivectorScalars(𝐦 ∘ 𝐦)  # 4.45, real
           check radius =~ initMultivectorScalars(0, sqrt(square))  # 4.45, real
         else:
+          inc imaginary
           check (radius ⟑ radius) =~ toMultivectorScalars(𝐦 ∙ 𝐦)  # 4.45, imaginary
           check radius =~ initMultivectorScalars(sqrt(-square), 0)  # 4.45, imaginary
+      check real >= samples_floor and imaginary >= samples_floor  # 4.45, each sign
 ```
