@@ -614,7 +614,7 @@ proc run(options: Options): int =
   of "claims":
     # Rows of checkout outside grammar wait outside tree, as root curator's do, since hook
     #   never writes in detached checkout; root branch of curator takes them into its log, and
-    #   other branch refuses only where rows wait (`claimsMoved`, #1117).
+    #   on other branch verb exits 1 only where rows wait (`claimsMoved`, #1117).
     if not options.isReadAll({Root}): return options.refused
     let (code, line) = claimsMoved(options.root, options.root.branch, pathWaiting())
     if code == 0: echo line else: stderr.writeLine line

@@ -30,7 +30,7 @@
 ##   Log is `claims.txtpb` of scope branch writes (`pathLog`), with project its role names; other
 ##     checkout writes file outside tree, with project `curator`, since root curator alone keeps
 ##     checkout outside grammar. `moveClaims` empties that file into log of root branch alone;
-##     on other branch, `claimsMoved` counts rows that wait, and refuses only where some do.
+##     on other branch, `claimsMoved` counts rows that wait, and gives code 1 only where some do.
 ##   `stop` then commits log of branch alone, by its path, so next push carries rows with no turn
 ##     spent; detached checkout, branch outside grammar, merge, rebase, cherry-pick and revert
 ##     commit nothing (`commitClaims`, `D1 a` of #1059).
@@ -716,18 +716,16 @@ proc moveClaims*(root, branch, waiting: string): tuple[moved: int, path: string]
 
 proc claimsMoved*(root, branch, waiting: string): tuple[code: int, line: string] =
   ## Move rows waiting outside tree into log of root branch of curator (`moveClaims`), and say
-  ##   what moved; other branch takes none, so its line counts rows that wait, and refuses only
-  ##   where some do, since stop writes rows of branch inside grammar into its own log (#1117).
+  ##   what moved; other branch takes none, so its line counts rows that wait in `waiting`, and
+  ##   code is 1 only where some do (#1117).
+  ##   Line names file that `claims` reads alone: stop writes with branch of root checkout,
+  ##     which can differ from checkout that runs `claims`.
   let (moved, path) = moveClaims(root, branch, waiting)
   if path.len > 0: return (0, $moved & " row(s) moved to `" & path & "`.")
   let rows = (if fileExists(waiting): readFile(waiting).rowsLog else: 0)
-  if rows > 0:
-    return (1, $rows & " row(s) wait outside tree, with project `curator`, so root branch of " &
-      "curator alone takes them; got `" & branch & "`.")
-  let relative = branch.pathLog
-  if relative.len == 0: return (0, "No row waits outside tree.")
-  (0, "No row waits outside tree; stop writes rows of `" & branch & "` into `" & relative &
-    "` itself.")
+  if rows == 0: return (0, "No row waits in `" & waiting & "`.")
+  (1, $rows & " row(s) wait in `" & waiting & "`, with project `curator`; run `nim r koch " &
+    "claims` on root branch of curator to move them; got `" & branch & "`.")
 
 
 proc logStop*(root, branch, waiting: string; subagents: Subagents): int =
