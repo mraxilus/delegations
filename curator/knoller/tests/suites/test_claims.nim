@@ -12,7 +12,7 @@ import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[chain, claims, reports, tokens]
 
 
-const  # TODO: Document.
+const  #  TODO: Document.
   BORROWS =
     "# Borrow necessary functions for using distinct types (i.e. for added type safety).\n" &
     "#   Ideally Nim would have feature to auto borrow everything, but prevent interop.\n" &
@@ -315,6 +315,34 @@ suite "Claims":
       check kept.isSettled
     check "let x = 1  # count of seq\n".fixed == "let x = 1  # count of `seq`\n"
     check "# Count of items\nlet x = 1\n".fixed == "# Count of items.\nlet x = 1\n"
+
+
+  test "doc Nim reads not takes form of claim, trailing too, but text reading as code stays":
+    # Ruling D1 b of #1020: `#` and two spaces mark doc Nim reads not, so it is no label and no
+    #   commented code; its claim opens with capital and closes with period, as doc's does.
+    #   Text after mark that reads as code (`isCode`) is commented code, as in `#` comment, so
+    #   expectation of prose there moves with mend of D1 b, which probe of chain at `05730d88`
+    #   asked: it wrote `result = 1  #  result = 2` as `#  Result = 2.`.
+    #   Domain: doc trailing keyword line, own-line doc of one line in lowercase, doc text that
+    #   reads as code, own-line and trailing, at top level and in body, and placeholder.
+    let trailing = "const  #  sizes of walk\n  N* = 3\n"
+    check trailing.found == @[
+      (1, "claim of comment opens with capital; got `sizes`"),
+      (1, "claim of comment closes with period; got `walk`"),
+    ]
+    check trailing.fixed == "const  #  Sizes of walk.\n  N* = 3\n"
+    check "#  count of items\nconst B* = block:\n  2\n".fixed ==
+      "#  Count of items.\nconst B* = block:\n  2\n"
+    for kept in [
+      "const  #  TODO: Document.\n  N* = 3\n",
+      "#  Sizes.\nconst\n  N* = 3\n",
+      "#  result = count\nconst B* = block:\n  2\n",  # text reads as code, so no prose
+      "proc f*(): int =\n  ## Do.\n  result = 1  #  result = 2\n",
+      "#  let x = 1\nlet y* = 2  ## Doc of y.\n",
+      "proc f*(): int =\n  ## Do.\n  #  result = g(x)\n  result = 1\n",
+    ]:
+      checkpoint kept
+      check kept.isSettled
 
 
   test "name is identifier file declares, in shape no English word takes":

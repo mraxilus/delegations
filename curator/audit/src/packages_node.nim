@@ -76,7 +76,7 @@ from ./kinds import Kind
 from ./releases import isBelow
 
 
-const  # TODO: Document.
+const  #  TODO: Document.
   PACKAGES_ALLOWED* = [
     ("@playwright/test", "drives browser through real events for `drive`"),
     ("typescript", "type-checks scripts for `types`"),
@@ -122,7 +122,7 @@ const  # TODO: Document.
     ##   60 bytes; body can run to hundreds of lines.
 
 
-type  # TODO: Document.
+type  #  TODO: Document.
   Advisory* = object  ## Define one package that npm names vulnerable in lock.
     name*: string  ## Package, as lock keys it.
     severity*: string  ## Severity npm gives, as `high`.

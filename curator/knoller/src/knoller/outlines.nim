@@ -4,6 +4,11 @@
 ##     any column (`scanComment` of `compiler/lexer.nim`); run of own-line `#` lines at one
 ##     column; or trailing `#` comment alone. Block comment, fence marker and shebang (`#!`) are
 ##     none.
+##   `#` comment whose first line opens `#` and two spaces is doc Nim reads not (`Unread`; VI.9,
+##     D1 b of #1020): its outline and summary read as doc's, and it is no commented code; run
+##     of `#` lines keeps kind of its first line, so line at step two below `#func` stays code.
+##     Text after that mark that reads as code (`isCode`) is commented code, as in other `#`
+##     comment, so it keeps its form (`isDocUnread`); `claims.nim` and `stages.nim` read it so.
 ##   Step of line: spaces between its marker and its text. Text of line starts past its step,
 ##     leading tag as `TODO:`, `Cost:` or `Rejected:` included, as Architect ruled on #1020.
 ##   Parent of line: nearest line above it in its comment at smaller step. Nuance stands two spaces
@@ -12,8 +17,8 @@
 ##     two spaces deeper.
 ##   Line holds no step where it is table row (`|`), diagram, or code between fences of three
 ##     backticks; blank line holds none. Diagram stands one item each side of each arrow `->`,
-##     outside backticks (`isDiagram`), so arrow that prose quotes or writes marks none. `#`
-##     comment whose first line stands at even step is commented code, as `#func` is, so it
+##     outside backticks (`isDiagram`), so arrow that prose quotes or writes marks none. Other
+##     `#` comment whose first line stands at even step is commented code, as `#func` is, so it
 ##     holds no outline.
 ##   Doc holds one summary line (VI.1): in first paragraph, line at summary step after line that
 ##     closes sentence is second summary, which moves two spaces past summary's sentence; after
@@ -39,9 +44,12 @@ import std/[sequtils, strutils]
 import ./[form, reports, tokens]
 
 
-type  # TODO: Document.
+type  #  TODO: Document.
   KindComment* {.pure.} = enum  ## Define kind of comment, which decides how its outline reads.
     Doc  ## `##` doc, as lexer joins it.
+    Unread
+      ## Doc Nim reads not: `#` comment whose first line opens `#` and two spaces (VI.9), and
+      ##   text that reads as no code (`isDocUnread`).
     Plain  ## `#` comment: run of own-line lines at one column, or trailing comment alone.
 
   LineComment* = object  ## Define one line of comment, as outline reads it.
@@ -62,16 +70,67 @@ type  # TODO: Document.
     steps: seq[int]  ## Step each line of comment takes once fixed.
 
 
-const  # TODO: Document.
+const  #  TODO: Document.
   MARKS_CLOSING* = {'.', '?', '!'}  ## Characters closing sentence (VIII.2 asks question as one).
   STEP_NUANCE = 2  ## Spaces nuance stands past where text of its parent starts (VI.2).
   STEP_WRAP_GENERATED = 2  ## Spaces wrap of generated summary stands past it.
+  OPERATORS_CODE = [" != ", " &= ", " *= ", " += ", " -= ", " /= ", " = ", " == ", " =~ "]
+    ## Operators between spaces that make `#` line code, where name or bracket stands before.
+  CHARS_NAMING = {
+    '!', '$', '%', '&', '*', '+', '-', '/', '<', '=', '>', '?', '@', '\\', '^', '|', '~'
+  }
+    ## Characters of operator name or export marker, so `(` or `[` glued after one opens call or
+    ##   signature, as `<=(` and `toggle*(` do.
 
 
 func isClosing(text: string): bool =
   ## Decide whether text closes sentence.
   let stripped = text.strip(leading = false)
   stripped.len > 0 and stripped[^1] in MARKS_CLOSING
+
+
+func quotes*(text: string): seq[Slice[int]] =
+  ## Read byte span of each backtick span and double-quoted text of text, marks included; one
+  ##   left open runs to end of text.
+  var k = 0
+  while k < text.len:
+    if text[k] notin {'"', '`'}:
+      inc k
+      continue
+    var close = text.find(text[k], k + 1)
+    if close < 0: close = text.high
+    result.add k .. close
+    k = close + 1
+
+
+func isCode*(text: string): bool =
+  ## Decide whether text of `#` comment reads as code, outside backticks and quotes (`quotes`):
+  ##   nested marker, call or index glued to name, operator name, export marker or name in
+  ##   backticks, assignment or comparison after name, line ending in `=`, or keyword opening line
+  ##   that ends in `:`.
+  if text.startsWith("#"): return true
+  var plain = text
+  for span in text.quotes:
+    for k in span: plain[k] = ' '
+  plain = plain.strip(leading = false)
+  if plain.len == 0: return false
+  for k in 1 ..< plain.len:
+    let is_glued = plain[k - 1] in IdentChars + CHARS_NAMING or text[k - 1] == '`'
+    if plain[k] in {'(', '['} and is_glued: return true
+  for operator in OPERATORS_CODE:
+    var k = plain.find(operator)
+    while k > 0:
+      if plain[k - 1] in IdentChars + {')', ']'}: return true
+      k = plain.find(operator, k + 1)
+  var after = 0  # Byte offset past first word.
+  while after < plain.len and plain[after] notin Whitespace: inc after
+  plain.endsWith(" =") or (plain[0 ..< after].isKeyword and plain.endsWith(":"))
+
+
+func isDocUnread*(comment: string): bool =
+  ## Decide whether comment is doc Nim reads not: mark of such doc (`isUnread`), then text that
+  ##   reads as no code (`isCode`), so commented code keeps its form (D1 b of #1020).
+  comment.isUnread and not comment[MARK_UNREAD.len .. ^1].strip(leading = false).isCode
 
 
 func comments*(source: string): seq[Comment] =
@@ -88,7 +147,10 @@ func comments*(source: string): seq[Comment] =
     if text.startsWith("#[") or text.startsWith("##[") or text.startsWith("#!"): continue
     let
       width = if text.startsWith("##"): 2 else: 1
-      kind = if width == 2: KindComment.Doc else: KindComment.Plain
+      kind =
+        if width == 2: KindComment.Doc
+        elif text.isDocUnread: KindComment.Unread
+        else: KindComment.Plain
       rest = text[width .. ^1]
       step = rest.len - rest.strip(trailing = false, chars = {' '}).len
       line = LineComment(
@@ -100,13 +162,14 @@ func comments*(source: string): seq[Comment] =
         is_trailing: ended == t.line,
       )
 
-    # Own-line line right below joins comment: any doc, or `#` line at its column.
+    # Own-line line right below joins comment: any doc, or `#` line at its column, whichever
+    #   step; comment keeps kind of its first line.
     if result.len > 0 and not line.is_trailing:
       let
         previous = result[^1]
         last = previous.lines[^1]
-      if last.line + 1 == t.line and previous.kind == kind and
-          (kind == KindComment.Doc or (not last.is_trailing and last.marker == line.marker)):
+      if last.line + 1 == t.line and last.width == width and
+          (width == 2 or (not last.is_trailing and last.marker == line.marker)):
         result[^1].lines.add line
         continue
     result.add Comment(kind: kind, lines: @[line])
@@ -178,8 +241,9 @@ func outline(c: Comment): Outline =
         )
         result.fixable.add true
 
-    # Line at summary step in first paragraph of doc: second summary, or summary run on.
-    elif c.kind == KindComment.Doc and i > summary and is_first_paragraph:
+    # Line at summary step in first paragraph of doc, read or not: second summary, or summary
+    #   run on.
+    elif c.kind != KindComment.Plain and i > summary and is_first_paragraph:
       if c.lines[previous].text.isClosing:
         result.steps[i] = result.steps[summary] + STEP_NUANCE
         result.found.add initReport(
