@@ -6,11 +6,11 @@
 ##   compiler's virtual machine; extending koch, since verbs of one project belong to that
 ##   project.
 ##
-##   |----------|-----------------------------------------------------------------------|
-##   | Command  | Effect                                                                |
-##   |----------|-----------------------------------------------------------------------|
-##   | declare  | derive `bridge.d.ts` from bridge's own `exportc` signatures            |
-##   | types    | declare, then type-check page's scripts and harness against it         |
+##   |----------|------------------------------------------------------------------------|
+##   | Command  | Effect                                                                 |
+##   |----------|------------------------------------------------------------------------|
+##   | declare  | derive `bridge.d.ts` and `bridge_mockup.d.ts` from `exportc` lines     |
+##   | types    | declare, then type-check page's scripts, comparison panel and harness  |
 ##   | web      | declare, compile bridge through JS backend, type-check and emit        |
 ##   |          | TypeScript, inline font faces, fold everything into one self-contained |
 ##   |          | page                                                                   |
@@ -23,7 +23,7 @@
 ##   | head     | hold library's pin to head of its repository; finding where head moved |
 ##   | system   | print system packages build needs, one per line, for caller to install |
 ##   | clean    | remove `build`, `binaries` and `nimcache`                              |
-##   |----------|-----------------------------------------------------------------------|
+##   |----------|------------------------------------------------------------------------|
 ##   Everything lands under `build/`, which root `.gitignore` covers at any depth.
 ##   Exit: 0 done, 1 command failed, 2 usage error.
 ##
@@ -90,12 +90,21 @@ const
     ## Bridge compiled under `-d:mockup`, which includes comparison of `PATH_MOCKUP_NIM`.
   PATH_MOCKUP_NIM = "src" / "browser" / "mockup.nim"
     ## Comparison mockup carries: options, scenarios, and title `TITLE_MOCKUP` names.
+  PATH_EXPORTS_MOCKUP = "src" / "browser" / "exports_mockup.nim"
+    ## Four exports comparison panel calls, read for `PATH_DECLARATIONS_MOCKUP`.
   PATH_DECLARATIONS = BUILD / "bridge.d.ts"
     ## Derived declarations of bridge's exports, read by type-checker alone.
     ##   Outside `outDir`, which TypeScript excludes from its own inputs by default.
+  PATH_DECLARATIONS_MOCKUP = BUILD / "bridge_mockup.d.ts"
+    ## Derived declarations of exports only page built with `-d:mockup` carries.
+    ##   Apart from `PATH_DECLARATIONS`, so page's own scripts cannot call export reader's page
+    ##   lacks: only `PATH_TSCONFIG_MOCKUP` reads it.
   PATH_TSCONFIG = "tsconfig.json"  ## Page's own type-checker configuration, targeting browser.
   PATH_TSCONFIG_DRIVE = "tsconfig.drive.json"
     ## Harness's own type-checker configuration, targeting node not browser.
+  PATH_TSCONFIG_MOCKUP = "tsconfig.mockup.json"
+    ## Comparison panel's type-checker configuration: page's scripts and panel, as one program.
+    ##   Emits under `build/panel/`, so its run never writes scripts reader's page carries.
   DRIVES = [
     "keys", "sky", "undo", "select", "drag", "search", "menu", "font-faces", "edit", "wheel",
     "escape", "chords", "bulk", "fields", "hover",
@@ -156,6 +165,8 @@ const
   PATH_PAGE_MOCKUP = BUILD / "pga_visualiser_mockup.html"  ## Assembled comparison mockup.
   PATH_PANEL_MOCKUP = "pages" / "mockup.html"
     ## Comparison panel, appended to mockup's page; reads comparison from bridge at load.
+  PATH_PANEL_JS_MOCKUP = BUILD / "panel" / "mockup" / "panel.js"
+    ## Panel's script, which `tsc` emits and `mockup` fills at `@SCRIPT@` of `PATH_PANEL_MOCKUP`.
   TOKEN_SCRIPT = "@SCRIPT@"
     ## Token every script replaces, so committed shell stays whole document.
   TOKEN_EMBED = "@EMBED:"  ## Opening of token one font face replaces.
@@ -262,12 +273,11 @@ proc declare() =
   ## Write derived declarations of every bridge export type-checker needs.
   ##   Read from bridge itself rather than kept beside it, so signature has one home and
   ##   stale copy cannot pass check (Article I.4).
-  let lines = readFile(PATH_BRIDGE_NIM).splitLines
-  var declarations: seq[string]
-  for i, line in lines:
-    if "{.exportc" notin line: continue
-    let rendered = lines.signatureAt(i).renderDeclaration
-    if rendered.len > 0: declarations.add rendered
+  ##   Exports of comparison panel land in file of their own, which page's scripts never read.
+  let
+    lines = readFile(PATH_BRIDGE_NIM).splitLines
+    declarations = lines.renderDeclarations
+    declarations_mockup = readFile(PATH_EXPORTS_MOCKUP).splitLines.renderDeclarations
 
   # Page names shown text by key, and key is Nim enum, as is what Escape sheds. Emitted
   #   here rather than written twice: renaming member and not re-deriving then fails type
@@ -299,8 +309,15 @@ proc declare() =
     "//   Regenerate with `nim r tools/build.nim declare`; never edit by hand.\n\n" &
     enums & "\n" & records.join("\n") & "\n" & declarations.join("\n") & "\n",
   )
+  writeFile(
+    PATH_DECLARATIONS_MOCKUP,
+    MARKER_GATE &
+    "//   Regenerate with `nim r tools/build.nim declare`; never edit by hand.\n\n" &
+    declarations_mockup.join("\n") & "\n",
+  )
   echo "Wrote ", PATH_DECLARATIONS, " (", declarations.len, " declarations, ",
-    keys.len, " wording keys)."
+    keys.len, " wording keys) and ", PATH_DECLARATIONS_MOCKUP, " (",
+    declarations_mockup.len, " declarations)."
 
 
 
@@ -436,13 +453,20 @@ proc types() =
   ##   Whole of what checker reaches without browser: `declare` is Nim alone, and both
   ##   configurations check against derived `build/bridge.d.ts`, so export renamed without
   ##   re-deriving fails here rather than at run time (repository issue 47).
-  ##   Two configurations rather than one: page's scripts target browser and harness targets
-  ##   node, and neither's lib set admits other's.
+  ##   Three configurations rather than one: page's scripts target browser and harness targets
+  ##   node, and neither's lib set admits other's. Comparison panel calls exports reader's page
+  ##   lacks, so it checks with page's scripts in program of its own.
+  ##     Panel checks whether comparison is open or not, since its exports' signatures have
+  ##     one home; see `exports_mockup.nim`.
+  ##     Cost: third run of `tsc`, which checks page's scripts again. Measured 0.66 to 0.70 s in
+  ##       3 runs, against 0.70 to 0.72 s for page's own, on 4 cores of Xeon at 2.10 GHz,
+  ##       2026-11-28.
   ##   `web` and `drive` both call this, so no step is written twice.
   declare()
   checkWording()
   run("npx", ["tsc", "--project", PATH_TSCONFIG])
   run("npx", ["tsc", "--project", PATH_TSCONFIG_DRIVE])
+  run("npx", ["tsc", "--project", PATH_TSCONFIG_MOCKUP])
 
 
 proc system() =
@@ -688,13 +712,24 @@ proc mockup() =
   ## Assemble comparison mockup: page, bridge under `-d:mockup`, and comparison panel.
   ##   Its own file, so page reader runs is never built with comparison in it.
   ##   Title names comparison, so each mockup published stands apart from page.
+  ##   Panel's script is TypeScript, which `types` checks and emits, filled at panel's own
+  ##   `@SCRIPT@` as shell's scripts are at shell's.
   let title = titleMockup()
   var page = assemble(["-d:mockup"], PATH_BRIDGE_JS_MOCKUP)
   let (opening, closing) = (page.find("<title>"), page.find("</title>"))
   if opening < 0 or closing < opening:
     raise newException(OSError, "Shell carries no `<title>`; mockup cannot name itself.")
   page = page[0 ..< opening + "<title>".len] & title & " Mockup" & page[closing .. ^1]
-  page = page.strip(leading = false) & "\n" & readFile(PATH_PANEL_MOCKUP)
+
+  # Fill panel's script, failing where panel or emitted script is missing.
+  let panel = readFile(PATH_PANEL_MOCKUP)
+  if TOKEN_SCRIPT notin panel:
+    raise newException(OSError, "Panel carries no `" & TOKEN_SCRIPT & "`; nothing to fill.")
+  if not fileExists(PATH_PANEL_JS_MOCKUP):
+    raise newException(OSError, "Missing script `" & PATH_PANEL_JS_MOCKUP &
+      "`; type-check emitted none.")
+  page = page.strip(leading = false) & "\n" &
+    panel.replace(TOKEN_SCRIPT, "\n" & readFile(PATH_PANEL_JS_MOCKUP) & "\n")
   createDir BUILD
   writeFile(PATH_PAGE_MOCKUP, page)
   echo "Wrote ", PATH_PAGE_MOCKUP, " (", page.len, " bytes)."
