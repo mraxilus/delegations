@@ -174,14 +174,19 @@ suite "Outlines":
     check prose.fixed == "## Neck round 0.39 -> 0.37,\n##   so torso takes it.\n"
 
 
-  test "comment whose first line stands at even step but two is commented code, so no outline":
-    # Ruling D1 b of #1020 gives step two to doc Nim reads not (below), so commented code there
-    #   moves to step four; line at step two below code commented by hand stays its line.
+  test "comment whose first line stands at even step is commented code, so no outline":
+    # Ruling D1 b of #1020 gives step two to doc Nim reads not (below), so step two is code where
+    #   its text reads as code (`isCode`), as probe of knoller at `05730d88` found it rewritten;
+    #   line at step two below code commented by hand stays its line. Domain: step four, step
+    #   two under assignment, keyword opening block, and line deeper by more than nuance.
     for kept in [
       "#func `<=`(a, b: Order): bool {.borrow.}\n#   x\n",
+      "#  let x = 1\n#     y\n",
       "#    let x = 1\n#       y\n",
       "#proc f() =\n#  echo 1\n",
+      "proc f*() =\n  ## Do.\n  #  if done:\n  #      echo x\n  discard\n",
     ]:
+      checkpoint kept
       check kept.isSettled
 
 

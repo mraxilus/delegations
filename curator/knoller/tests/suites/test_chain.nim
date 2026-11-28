@@ -281,6 +281,21 @@ suite "Chain":
     check table.isSettled  # glyph row, padded as hand's font shows it (I.4)
 
 
+  test "commented code after `#` and two spaces keeps its form through chain":
+    # Case held: probe of chain at `05730d88`, which wrote `result = 1  #  result = 2` as
+    #   `#  Result = 2.` and `#  let x = 1` as `#  Let x = 1.`; text after mark that reads as code
+    #   (`isCode`) is commented code, as in `#` comment (mend of D1 b of #1020). Domain: trailing
+    #   and own-line in body, and own-line at top level.
+    let head = "## Module.\n\n" & STRICT_FUNCS & "\n\n"
+    for kept in [
+      head & "proc f*(): int =\n  ## Do.\n  result = 1  #  result = 2\n",
+      head & "proc f*(): int =\n  ## Do.\n  #  result = g(1)\n  result = 1\n",
+      head & "#  let x = 1\nlet y* = 2  ## Doc of y.\n",
+    ]:
+      checkpoint kept
+      check kept.isSettled
+
+
   test "nimble file whose copy lock holds is named, beside its lock":
     let files = @[
       ("p/alpha/atlas.lock", LOCK),
