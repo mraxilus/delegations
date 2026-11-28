@@ -49,7 +49,7 @@ import std/[options, sequtils, strutils, unicode]
 import ./[commits, domains, english, findings, markdown]
 
 
-type  # TODO: Document.
+type  #  TODO: Document.
   Shape = tuple[opening, closing: string]
     ## Define shape of one line harness writes above role line, known by its two ends alone.
 
@@ -58,7 +58,7 @@ type  # TODO: Document.
     shapes {.requiresInit.}: seq[Shape]  ## Shape of each line of block, in order.
 
 
-const  # TODO: Document.
+const  #  TODO: Document.
   KEY_ROLE* = "**Role:**"  ## Opening of role line, bold as every prompt and template writes it.
   COMMENT_OPEN = "<!--"  ## Opening of HTML comment, which unfilled template carries after key.
   COMMENT_CLOSE = "-->"  ## Closing of HTML comment.
@@ -74,9 +74,9 @@ const  # TODO: Document.
     ## Runes echoed back from opening line: it is whatever somebody typed, and body opening
     ## with whole paragraph would otherwise print that paragraph as finding.
 
-  # Lines above role line finding quotes at most: twice block of longest listed harness, so
-  #   block of new harness shows whole, and body whose role line stands low prints no whole
-  #   opening.
+  #  Lines above role line finding quotes at most: twice block of longest listed harness, so
+  #    block of new harness shows whole, and body whose role line stands low prints no whole
+  #    opening.
   LINES_QUOTED* = block:
     var longest = 0
     for harness in HARNESSES: longest = max(longest, harness.shapes.len)

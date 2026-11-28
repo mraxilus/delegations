@@ -8,7 +8,7 @@ import ../../src/[findings, scope, sections_kept]
 import ./fixtures
 
 
-type  # Define where replay writes each record, and what record holds there.
+type  #  Define where replay writes each record, and what record holds there.
   Revision {.pure.} = enum  ## Define commit of replay at which record is written.
     Base  ## Merge base, on `main`.
     Branch  ## First parent, tip of branch.
@@ -21,7 +21,7 @@ type  # Define where replay writes each record, and what record holds there.
     Headed  ## File holding heading law follows.
 
 
-const  # Name records and branch of case as found, and heading law follows.
+const  #  Name records and branch of case as found, and heading law follows.
   PATH_TAGGER = DIRECTORY_TAGGER & "/PROVENANCE.md"  ## Record of `rictadni`, which `5ffcb104` cut.
   PATH_AUDIT = DIRECTORY_AUDIT & "/PROVENANCE.md"  ## Record of audit, which `5ffcb104` cut too.
   HEADING = "## Heading"  ## Heading whose fate law enumerates.

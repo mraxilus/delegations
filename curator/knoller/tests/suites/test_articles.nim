@@ -7,7 +7,7 @@ import std/[random, sequtils, strutils, unittest]
 import ../../src/knoller/[articles, reports]
 
 
-const  # TODO: Document.
+const  #  TODO: Document.
   TELEGRAPHIC = ["Order", "files", "for", "reader", "learning", "subject,", "not", "compiler."]
     ## Word pool without articles.
   SAMPLES = 300  ## Random comments drawn per property.
@@ -89,6 +89,23 @@ suite "Article VI":
       check fixArticles("a.nim", code).source == code  # fixer reads code as check does
     check checkArticles("a.nim", "# Read the row.\n#   let x = a value\n").mapIt(it.line) ==
       @[1]  # prose above code still reports
+
+
+  test "VI.5 doc Nim reads not holds prose, so its article reports, as D1 b of #1020 marks it":
+    # `#` and two spaces mark doc Nim reads not, at even step, which is no commented code; text
+    #   after mark that reads as code (`isCode`) is code, as in `#` comment, so expectation of its
+    #   article moves with mend of D1 b. Domain: own-line doc, its outline, doc trailing keyword
+    #   line, and text that reads as code, own-line and trailing.
+    for (source, lines) in [
+      ("#  Read the row.\nconst B* = block:\n  2\n", @[1]),
+      ("#  Read row,\n#    of the table.\nconst B* = block:\n  2\n", @[2]),
+      ("const  #  Sizes of the walk.\n  N* = 3\n", @[1]),
+      ("#  result = a vector\nconst B* = block:\n  2\n", newSeq[int]()),
+      ("let x = 1  #  x = a + b\n", newSeq[int]()),
+    ]:
+      checkpoint source
+      check checkArticles("a.nim", source).mapIt(it.line) == lines
+      check fixArticles("a.nim", source).fixed.mapIt(it.line) == lines
 
 
 

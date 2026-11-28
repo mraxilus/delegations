@@ -7,7 +7,7 @@ import ../../src/[findings, hooks, lags, markdown, tree]
 import ./[fixtures, fixtures_claims]
 
 
-const  # TODO: Document.
+const  #  TODO: Document.
   BRANCH = "contributor/ronri/pga_benchmark/gap-list"
   ROLE = "**Role:** contributor/ronri/pga_benchmark"
   SIGNOFF = """
@@ -2225,8 +2225,8 @@ suite "Hooks":
     const
       header = "| State | Confidence | Predicted | Result |\n| --- | --- | --- | --- |\n"
       layouts = 48
-        ## Cases of law of nearest turn: each layout of one or two blocks to turn, over two or
-        ##   three turns, with each count of calls up to count of blocks.
+        #  Cases of law of nearest turn: each layout of one or two blocks to turn, over two or
+        #    three turns, with each count of calls up to count of blocks.
     func predictedProbe(kind, claim: string): string =
       ## Write block of probe for subagent of kind, holding one claim, with its working line.
       "## Prediction\n\n**Subagent:** " & kind & " of the fix, fresh context.\n**Basis:** what " &
@@ -2465,15 +2465,15 @@ suite "Hooks":
     #   label in each case, with colon inside or outside bold (7022770415, 7027197745).
     const
       wraps = ["", "`", "*", "**", "***", "_", "__"]
-        ## Marks that word may stand inside: none, code, italic, bold, and both.
+        #  Marks that word may stand inside: none, code, italic, bold, and both.
       ends = [",", ".", ":"]
-        ## Marks after word that match drops, once, outside or inside marks.
+        #  Marks after word that match drops, once, outside or inside marks.
       labels = ["**Subagent:**", "**subagent:**", "**SUBAGENT:**", "**Subagent**:",
         "**sUbAgEnT**:"]
         ## Forms of label: cases of letters, with colon inside or outside bold.
       forms = 816
-        ## Cases of law: kinds of `KINDS` in four cases, each in 46 forms of marks after first
-        ##   label, and plain after each of five labels.
+        #  Cases of law: kinds of `KINDS` in four cases, each in 46 forms of marks after first
+        #    label, and plain after each of five labels.
     var lenient = 0
     for kind in KINDS:
       for word in [kind, kind.capitalizeAscii, kind.toUpperAscii,
@@ -2876,7 +2876,7 @@ suite "Hooks":
       ]
         ## Label and claim of each bullet of `predicted`, as rulings cut them.
       fragments = 111
-        ## Runs of words of `claims` that are neither claim nor claim without its label.
+        #  Runs of words of `claims` that are neither claim nor claim without its label.
     let
       asked = lineUser("Review the diff.", "human")
       wake = lineUser("<task-notification>timer</task-notification>", "task-notification")
@@ -3124,9 +3124,9 @@ suite "Hooks":
     #   to them and keeps each percentage (7023048202), so each cut before them is refused.
     const
       ends = ["", ".", ". Resolution criterion: z.", ", as the 10th z."]
-        ## Ends of bullet after its words: none, full stop, and each mark.
+        #  Ends of bullet after its words: none, full stop, and each mark.
       layouts = 24
-        ## Bullets of law: three counts of percentages, two tails, and each end.
+        #  Bullets of law: three counts of percentages, two tails, and each end.
     var laid = 0
     for count in 1 .. 3:
       for tail in ["", " y"]:
@@ -3285,8 +3285,8 @@ suite "Hooks":
         ("_**", "**_"), ("**_", "_**"), ("*__", "__*"), ("__*", "*__"), ("___", "___")]
         ## Opening and closing of each form of italics, bold, and both.
       marks = 210
-        ## Bullets of law: each case, plain and in twenty forms of marks, with confidence before
-        ##   or none.
+        #  Bullets of law: each case, plain and in twenty forms of marks, with confidence before
+        #    or none.
     var laid = 0
     for words in cases:
       var forms = @[words & ":"]
@@ -3387,9 +3387,9 @@ suite "Hooks":
     # Cell that differs from claim only in case of one letter is refused, with label or without.
     const
       claimed = "- Judgement: the Race leads (70%)."
-        ## Bullet whose claim holds letters of each case, in its label and after it.
+        #  Bullet whose claim holds letters of each case, in its label and after it.
       letters = 33
-        ## Letters of `Judgement: the Race leads` and of `the Race leads`, each flipped once.
+        #  Letters of `Judgement: the Race leads` and of `the Race leads`, each flipped once.
     var flipped = 0
     for claim in ["Judgement: the Race leads", "the Race leads"]:
       check quoted(claimed, claim).len == 0
@@ -3413,7 +3413,7 @@ suite "Hooks":
     #   it and without it; part after first `: ` of rest, label with no bold or no colon, and
     #   claim that drops label but keeps its marks are refused.
     const forms = [("**", ":**"), ("**", "**:"), ("__", ":__"), ("***", ":***")]
-      ## Opening and closing of each form of bold label, with colon inside or outside bold.
+      #  Opening and closing of each form of bold label, with colon inside or outside bold.
     for (opening, closing) in forms:
       for label in ["Judgement", "Work", "Result", "Cost", "A", "NOTE", "WorK", "Q1", "Follow-up"]:
         let
@@ -3463,11 +3463,11 @@ suite "Hooks":
     #   (7027197745); run that opens with other character, or holds space, is none.
     const
       tails = ["", "1", "bc", "-up", "'s", ".", "_b", "/b", "(b)", "#2", "`b`", "*b", ":"]
-        ## Rest of run after its capital: none, digit, letters, and each mark.
+        #  Rest of run after its capital: none, digit, letters, and each mark.
       openings = ["a1", "1a", "-a", "'a", ".a", "_a", "`a`", "(a)", "#a", "R b", "R1 b"]
-        ## Runs that open with no capital, or hold space.
+        #  Runs that open with no capital, or hold space.
       laws = 120
-        ## Bullets of law: each tail and each opening, plain and in four forms of bold.
+        #  Bullets of law: each tail and each opening, plain and in four forms of bold.
     var laid = 0
     for (runs, is_label) in [(tails.mapIt("R" & it), true), (openings.toSeq, false)]:
       for run in runs:
@@ -3489,7 +3489,7 @@ suite "Hooks":
     const
       header = "| State | Confidence | Predicted | Result |\n| --- | --- | --- | --- |\n"
       missing = "| ⬜ | - | No prediction | it never ran |\n"
-        ## Row of missing prediction, which passes wherever its reflection stands.
+        #  Row of missing prediction, which passes wherever its reflection stands.
     let
       asked = lineUser("Build the check.", "human")
       wake = lineUser("<task-notification>timer</task-notification>", "task-notification")
@@ -3529,7 +3529,7 @@ suite "Hooks":
 
     # Law: each count of pipes up to three, each one bare or escaped in block, quotes as cell that
     #   escapes each one, and refuses cell that escapes any one twice.
-    const pipes = 14  ## Bullets of law: two forms of each of one, two and three pipes.
+    const pipes = 14  #  Bullets of law: two forms of each of one, two and three pipes.
     var laid = 0
     for count in 1 .. 3:
       for mask in 0 ..< (1 shl count):  # Pipe `n` is escaped in block where bit `n` is set.
@@ -3575,7 +3575,7 @@ suite "Hooks":
     #   its breaks X9 and X2, which no test caught: wrapped claim, and colon after number.
     const
       indents = ["", " ", "  ", "   ", "    ", "\t", "     "]
-        ## Indents of zero to five columns, tab as four.
+        #  Indents of zero to five columns, tab as four.
       forms = [("1. c", true), ("1) c", true), ("1.\tc", true), ("-\tc", true), ("*\tc", true),
         ("+\tc", true), ("- c", true), ("* c", true), ("01. c", true), ("001) c", true),
         ("2. c", false), ("10) c", false), ("123456789. c", false), ("2.\tc", false),
@@ -3583,11 +3583,11 @@ suite "Hooks":
         ("+", false), ("1. ", false)]
         ## Lines that open item below two columns, and whether they open one from two columns.
       texts = ["1234567890. c", "1.c", "1: c", "c", "c (70%)"]
-        ## Lines that open no item: ten digits, no space after mark, colon, and text.
+        #  Lines that open no item: ten digits, no space after mark, colon, and text.
       openers = [("- a b\n", "a b"), ("- a b\n  d\n", "a b d")]
-        ## Claims above each line: on one line, and wrapped once.
+        #  Claims above each line: on one line, and wrapped once.
       lines = 364
-        ## Cases of law: each form and each text at each indent, under each claim.
+        #  Cases of law: each form and each text at each indent, under each claim.
     var laid = 0
     for (opener, claim) in openers:
       for indent in indents:
@@ -4317,9 +4317,9 @@ suite "Hooks":
     #   places of cost whose row of #963 logged cents, and hook refuses these, as label, marker
     #   or word before value, or no value, as `r01: $0.16`, `✅ $0.35` or `⬜`.
     const
-      read_same = 148  ## Results that read value row logged.
-      read_other = 17  ## Results that read value of four places, where row logged cents.
-      refused_logged = 186  ## Results that hook refuses, as they read no value.
+      read_same = 148  #  Results that read value row logged.
+      read_other = 17  #  Results that read value of four places, where row logged cents.
+      refused_logged = 186  #  Results that hook refuses, as they read no value.
     var same, other, refused = 0
     for (text, cell, logged) in RESULTS_LOGGED:
       let
@@ -4685,7 +4685,7 @@ suite "Hooks":
     #   in bold, as line of critic; line that runs on past bold that is no label, not into bullet.
     const
       guide = staticRead("../../../../GUIDE.md")
-      spaces = 17  ## Places where sample line wraps, one at each space.
+      spaces = 17  #  Places where sample line wraps, one at each space.
     let
       start = guide.find("```md\n" & HEADING_PREDICTION & "\n")
       prediction = guide[start + "```md\n".len ..< guide.find("\n```", start)] & "\n"

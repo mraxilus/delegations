@@ -9,7 +9,7 @@ import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[outlines, reports, tokens]
 
 
-const  # TODO: Document.
+const  #  TODO: Document.
   PRIMITIVES =
     "## Define fundamental geometric types of PGA.\n\n" &
     "# TODO: Represent multivector primitives using more compact data types.\n" &
@@ -175,8 +175,46 @@ suite "Outlines":
 
 
   test "comment whose first line stands at even step is commented code, so no outline":
-    for kept in ["#func `<=`(a, b: Order): bool {.borrow.}\n#   x\n", "#  let x = 1\n#     y\n"]:
+    # Ruling D1 b of #1020 gives step two to doc Nim reads not (below), so step two is code where
+    #   its text reads as code (`isCode`), as probe of knoller at `05730d88` found it rewritten;
+    #   line at step two below code commented by hand stays its line. Domain: step four, step
+    #   two under assignment, keyword opening block, and line deeper by more than nuance.
+    for kept in [
+      "#func `<=`(a, b: Order): bool {.borrow.}\n#   x\n",
+      "#  let x = 1\n#     y\n",
+      "#    let x = 1\n#       y\n",
+      "#proc f() =\n#  echo 1\n",
+      "proc f*() =\n  ## Do.\n  #  if done:\n  #      echo x\n  discard\n",
+    ]:
+      checkpoint kept
       check kept.isSettled
+
+
+  test "doc Nim reads not opens with `#` and two spaces, and holds outline and one summary line":
+    # Ruling D1 b of #1020: doc Nim reads not takes `#` and two spaces, so it reads as doc, and
+    #   never as commented code; nuance stands two spaces past where its text starts (VI.2).
+    #   Domain: doc above value opening `block`, inside routine, and on keyword line; nuance off
+    #   its step, second summary, and summary run on.
+    for kept in [
+      "#  Doc,\n#    of two lines.\nconst B* = block:\n  2\n",
+      "proc f*() =\n  ## Do.\n  #  Doc,\n  #    of two lines.\n  let b = block:\n    2\n" &
+        "  discard b\n",
+      "const  #  Sizes.\n  N* = 3\n",
+    ]:
+      check kept.isSettled
+    let off = "#  Doc,\n#   of two lines.\nconst B* = block:\n  2\n"
+    check checkOutlines("a.nim", off).mapIt((it.line, it.rule, it.brief)) == @[
+      (2, Rule.OutlineDoc, "nuance indents two spaces past where its parent's text starts; " &
+        "got `3` spaces after `#`, parent's text at `2`"),
+    ]
+    check off.fixed == "#  Doc,\n#    of two lines.\nconst B* = block:\n  2\n"
+    check off.fixed.isSettled
+    let second = "#  Doc.\n#  Other doc.\nconst B* = block:\n  2\n"
+    check checkOutlines("a.nim", second).mapIt((it.line, it.rule)) == @[(2, Rule.SummaryDoc)]
+    check second.fixed == "#  Doc.\n#    Other doc.\nconst B* = block:\n  2\n"
+    let runs = "#  Doc of one thing and\n#  other thing.\nconst B* = block:\n  2\n"
+    check checkOutlines("a.nim", runs).mapIt((it.line, it.rule)) == @[(1, Rule.SummaryDoc)]
+    check runs.fixed == runs  # hand alone knows where summary ends
 
 
   test "summary of generated doc ends in period, or wraps two spaces deeper to one that does":

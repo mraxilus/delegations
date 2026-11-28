@@ -33,7 +33,7 @@ from ../../knoller/src/knoller/command import runGit
 import ./[commits, findings, markdown, tree]
 
 
-type  # Define each merge of branch as check reads it, with each record at each side.
+type  #  Define each merge of branch as check reads it, with each record at each side.
   RecordSides* = object  ## Define record as merge, each parent and each merge base hold it.
     path*: string  ## Path of record from root.
     merge*: Option[string]  ## Text merge holds; none where merge lacks record.

@@ -43,7 +43,9 @@ const  # ro glico selci'a .e ro javni pe le ctuca
     Lesson(lojban: "tcita sumti", english: "tagged argument", basis: Basis.Marker),
     Lesson(lojban: "tcita", english: "tag", basis: Basis.Marker),
     Lesson(lojban: "namcu", basis: Basis.Name),
-    Lesson(lojban: "zifre", basis: Basis.Name),
+    Lesson(lojban: "zifre", english: "free", basis: Basis.Own,
+        text: "Stands outside the bridi. It calls someone, or adds a remark, an aside or a " &
+          "number."),
   ]
     ## le ctuca be ro klesi be lo linji
   TAGS* = {Selmaho.Bai, Selmaho.Caha, Selmaho.Cuhe, Selmaho.Faha, Selmaho.Fehe, Selmaho.Fiho,
