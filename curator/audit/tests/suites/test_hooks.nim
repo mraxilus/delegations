@@ -3854,6 +3854,19 @@ suite "Hooks":
     check heldBlock(PREDICTION).len == 0
 
 
+  test "judgement stands on side its delegate believes, from 51% to 98% (#1117)":
+    # Case as found: claim at 40% passed block check on #1117, against rule of forecasting
+    #   (GUIDE.md, Prediction, critic and reflection). Domain: each bound, each side past it.
+    const side = "judgement stands on side that its delegate believes, from 51% to 98%"
+    for cell in ["0%", "40%", "50%", "50.5%", "98.5%", "99%", "100%"]:
+      check heldBlock(PREDICTION_TABLES.replace("| 1 | 80% |", "| 1 | " & cell & " |")) ==
+        @[side & " (GUIDE.md, Prediction, critic and reflection); got `" & cell &
+          "` for claim `1`"]
+    for cell in ["51%", "62.5%", "98%"]:
+      check heldBlock(PREDICTION_TABLES.replace("| 1 | 80% |", "| 1 | " & cell & " |")).len == 0
+    check heldBlock(PREDICTION).len == 0  # block of bullets takes none, as of confidence cell
+
+
   test "each table of claims of block holds its form whole, and each criterion names claim (#1028)":
     # Case as found: header one character off its form read as no table and gave no finding at
     #   stop of its own turn, so reflection was refused later, where no mend serves call. Domain:
