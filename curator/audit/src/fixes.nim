@@ -47,7 +47,9 @@
 ##     them to `initContext`, as it passes answers of semantic pass.
 ##   Finding of rule resting on context that fix leaves stays for hand, as knoller's command line
 ##     leaves it: marker and `func` no edit writes, index whose alias no edit writes, and call
-##     of constructor, which no fix writes (STYLE.md §5). Fenced line of rule reading names
+##     of constructor, which no fix writes (STYLE.md §5). Rename refused stays as finding of its
+##     rule, reason as its help, new name as value expected and none where it clashes, as
+##     knoller gives them (`helpRefused`, `expectedRefused`). Fenced line of rule reading names
 ##     counts in warning of its fence, which reads names too; file whose uses or pures compiler
 ##     resolved none warns, with reason.
 ##   Knoller reads fixed waits where its caller says file is drive code, and koch says so of
@@ -587,10 +589,11 @@ func fixEntry(e: Entry; locked: openArray[string]; context: Context): Fixed =
       e.path,
       plan.rename.line,
       ($plan.rename.rule).capitalizeAscii & " (" & CITATIONS[plan.rename.rule] &
-        ") stays for hand, since rename to `" &
-        plan.rename.renamed & "` is refused: " & plan.refusal & "; got `" & plan.rename.name &
-        "`.",
+        ") stays for hand, since fix refuses rename to `" & plan.rename.renamed & "`; got `" &
+        plan.rename.name & "`.",
       rule = plan.rename.rule.id,
+      expected = plan.expectedRefused,
+      help = plan.helpRefused,
     )
   let entry = e.content.blockEntry
   if entry.refusal.len > 0 and Rule.BlockEntry in RULES_LIBRARY:
