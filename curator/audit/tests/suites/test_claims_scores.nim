@@ -27,6 +27,9 @@ const  #  TODO: Document.
   TEXT_TIME = "Time: time to its report, in minutes: 5, 12 and 30"
     ## Text of number of time, as sample of `GUIDE.md` gives it.
   COUNT_STEPS = 200  ## Steps of curve, one for each inner bucket of Metaculus.
+  LEGEND_BASE = "Share of claims held at each level stated, of how many. ↑: state higher " &
+    "there, as its 90% band lies above it. ↓: state lower."
+    ## First line of table of base rates, as start prints it (#1119).
 
 
 func isNear(value, expected: float): bool =
@@ -468,29 +471,39 @@ suite "lines of figures":
     let found = @[initClaim(0.75, State.Hit), resolver, initClaim(0.7, State.Annulled, "critic"),
       number]
     check found.linesBase == @[
-      "Base rate of `reviewer`: 1 of 1 claims held, mean baseline score 58.5; 1 numbers, " &
-      "mean score 77.7",
-      "  stated 75%: held 1 of 1, 100%",  # band 0.22 to 0.97 holds 0.75, so no mark
+      LEGEND_BASE,
+      "kind      51-60%  61-70%  71-80%     81-90%  91-98%  held    claim score  numbers  " &
+        "number score",
+      # Band 0.22 to 0.97 holds 0.75, so no mark; critic annulled takes no score, so no row.
+      "reviewer  -       -       100% of 1  -       -       1 of 1  58.5         1        77.7",
     ]
     check @[resolver].linesBase.len == 0
-    check @[initNumber(TEXT_TOKENS, 1e6, 3e6, 7e6, 1101421)].linesBase ==
-        @["Base rate of call of no kind: 0 of 0 claims held; 1 numbers, mean score 77.7"]
+    check @[initNumber(TEXT_TOKENS, 1e6, 3e6, 7e6, 1101421)].linesBase == @[
+      LEGEND_BASE,
+      "kind       51-60%  61-70%  71-80%  81-90%  91-98%  held  claim score  numbers  number score",
+      "(no kind)  -       -       -       -       -       -     -            1        77.7",
+    ]
 
 
-  test "base rate of each kind lays out its curve, and marks each level its band leaves (#1119)":
+  test "table of base rates gives share held by level, and marks level its band leaves (#1119)":
     # Case as found: on 2026-11-28 reviewers stated 87% and held 53 of 53, and start printed one
-    #   share of each kind, so no delegate saw at which level it erred. Beta(13, 1) puts 5th
-    #   percentile at 0.79, above 0.6; Beta(1, 13) puts 95th at 0.21, below 0.9.
+    #   share of each kind, so no delegate saw at which level it erred; Architect then found line
+    #   of levels hard to read, so each kind is row of one table, aligned by runes.
+    #   Beta(13, 1) puts 5th percentile at 0.79, above 0.6; Beta(1, 13) puts 95th at 0.21.
     var found: seq[Claim]
     for _ in 1 .. 12: found.add initClaim(0.6, State.Hit)
     for _ in 1 .. 12: found.add initClaim(0.9, State.Miss)
     found.add initClaim(0.75, State.Hit)
-    let lines = found.linesBase
-    check lines.len == 2
-    check lines[1] == "  stated 60%: held 12 of 12, 100%, under; stated 75%: held 1 of 1, " &
-        "100%; stated 90%: held 0 of 12, 0%, over"
-    let turned = initClaim(0.4, State.Miss)  # under half, so its other side: 60%, held
-    check @[turned].linesBase[1] == "  stated 60%: held 1 of 1, 100%"
+    check found.linesBase == @[
+      LEGEND_BASE,
+      "kind      51-60%        61-70%  71-80%     81-90%      91-98%  held      claim score  " &
+        "numbers  number score",
+      "reviewer  100% of 12 ↑  -       100% of 1  0% of 12 ↓  -       13 of 25  -96.5        " &
+        "-        -",
+    ]
+    # Under half, so its other side: 60%, held; column held counts claims held as written.
+    check @[initClaim(0.4, State.Miss)].linesBase[2] ==
+      "reviewer  100% of 1  -       -       -       -       0 of 1  26.3         -        -"
 
 
 
@@ -520,8 +533,10 @@ suite "figures of tree":
     check linesTree(root, "") == marks
     check linesTree(root, "Kind") == marks & marks.mapIt(
       if it.startsWith(" "): it else: "reviewer / " & it)
-    check ratesTree(root) == @["Base rate of `reviewer`: 1 of 1 claims held, mean baseline " &
-      "score 58.5", "  stated 75%: held 1 of 1, 100%"]  # marks of delegate alone, then curve
+    check ratesTree(root) == @[LEGEND_BASE,  # marks of delegate alone, one row of table
+      "kind      51-60%  61-70%  71-80%     81-90%  91-98%  held    claim score  numbers  " &
+        "number score",
+      "reviewer  -       -       100% of 1  -       -       1 of 1  58.5         -        -"]
     expect ValueError: discard linesTree(root, "colour")
     writeFile(log, HEADER_LOG & "claims { text: \"open }\n")
     expect ValueError: discard linesTree(root, "")
