@@ -2911,6 +2911,8 @@ notice, which the renderer cuts into summary and actual (Renderer, in the record
 - Each hook prints each finding in the line form, help last (`toLine`), as ruling 7197275206 on
   #1002 asks. So a refusal, the stop reason and the start context keep its remedy.
 - A finding that asks no fix prints with the mark `note` after its rule, in both forms (#1127).
+- Each tool prints a refused rename once, with its reason as help (`helpRefused` of knoller).
+  Verified by `suites/test_fixes.nim`.
 - Verified by `suites/test_findings.nim`, `suites/test_merge.nim` and `suites/test_hooks.nim`.
 
 **A check gives its remedy as help, and its expected value apart from its sentence.** The article
@@ -3358,8 +3360,6 @@ tree matched each report of the two outputs by rule, path and line.
 
 - The run read the code before `4998481a`, `ea179bdf` and #1127. Each note of rule 11 is of a
   whole file that the compiler proves nothing of, and each tool prints it once.
-- Each tool prints a refused rename once, with its reason as help (`helpRefused` of knoller).
-  Verified by `suites/test_fixes.nim`.
 - Cost: over the files of `curator/knoller` at `2d496af8`, `koch fix --dry-run --branch:main` takes
   65.4 s built there, and 34.9 s built at `8a7b2f61`. That build fixes each entry on the pool, and
   reads the names and the renames once (the profile on #1001). Each figure is the median of three
