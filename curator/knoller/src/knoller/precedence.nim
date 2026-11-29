@@ -274,11 +274,17 @@ func checkMixtures*(path, source: string): seq[Report] =
   ##   Named by its suite and `fixes.nim` alone until static pass calls it (`fixes.nim`).
   let tokens = source.tokens
   for mixture in source.mixtures:
+    let
+      (first, last) = mixture.runs[0]
+      (column, span) = source.placedIn(tokens[first].first, tokens[last].after)
     result.add initReport(
       path,
-      tokens[mixture.runs[0][0]].line + 1,
+      tokens[first].line + 1,
       Rule.AndWithOr,
       "Condition mixing `and` with `or` parenthesises each `and`; got `" & mixture.got & "`.",
+      help = "put each run of `and` in parentheses",
+      column = column,
+      span = span,
     )
 
 
@@ -340,4 +346,5 @@ func checkNegations*(path, source: string): seq[Report] =
       Rule.NotOverBinary,
       "`not` over binary expression takes parentheses, since Nim reads `not a == b` as " &
         "`(not a) == b`; got `" & negation.got & "`.",
+      help = "put the expression that `not` reads in parentheses, as `not (a == b)`",
     )

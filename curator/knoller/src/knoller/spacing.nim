@@ -105,6 +105,24 @@ type  #  TODO: Document.
 
 
 const  #  TODO: Document.
+  LUT_HELP_BY_PLACEMENT: array[Placement, string] = [
+    "put one space on each side of the operator",
+    "put one space before the operator",
+    "remove each space around the range operator",
+    "put one space on each side of the range operator",
+    "remove each space around the power operator",
+    "remove each space around the power operator, and put the exponent in parentheses",
+    "remove each space around the operator",
+    "put one space on each side of the operator",
+    "glue the prefix operator to its operand",
+    "put one space between the prefix operator and its operand",
+    "put one space on each side of `=`",
+    "remove the space before the comma, and put one space after it",
+    "remove the space before the semicolon, and put one space after it",
+    "remove the space before the colon, and put one space after it",
+    "remove each space inside the bracket",
+  ]
+    ## What reader does about gap of each placement.
   OPERATORS_KEYWORD = [
     "and", "div", "in", "is", "isnot", "mod", "notin", "of", "or", "shl", "shr", "xor",
   ]
@@ -474,11 +492,17 @@ func checkSpacing*(path, source: string): seq[Report] =
       of Placement.Semicolon: "Semicolon takes no space before it and one after"
       of Placement.Colon: "Colon takes no space before it and one after"
       of Placement.Inner: "Bracket holds no space inside it"
+    let (column, span) = source.placedIn(
+      spacing.edits.mapIt(it.first).min, spacing.edits.mapIt(it.after).max
+    )
     result.add initReport(
       path,
       spacing.line + 1,
       Rule.SpacingExpression,
       message & "; got `" & spacing.got & "`.",
+      help = LUT_HELP_BY_PLACEMENT[spacing.placement],
+      column = column,
+      span = span,
     )
 
 

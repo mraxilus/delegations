@@ -17,7 +17,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, sequtils, strutils]
+import std/[algorithm, options, sequtils, strutils]
 import ./[conversions {.all.}, reports, rules, targets {.all.}, tokens]
 
 
@@ -86,12 +86,17 @@ func prefixes(source: string): seq[Prefix] =
 func checkPrefixes*(path, source: string): seq[Report] =
   ## Report each `to<Target>` call written by dot after compound argument (STYLE.md §5).
   for prefix in source.prefixes:
+    let (column, span) = source.placedIn(prefix.first, prefix.after)
     result.add initReport(
       path,
       prefix.line + 1,
       Rule.PrefixConversion,
       "Conversion of compound argument is prefix call, as `toMultivector(a + b)`; got `" &
         prefix.got & "`.",
+      expected = if prefix.shaped.len > 0: some(prefix.shaped) else: none(string),
+      help = "write the conversion as a prefix call",
+      column = column,
+      span = span,
     )
 
 
