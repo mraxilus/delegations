@@ -331,8 +331,8 @@ type  #  Define words of drag, key and button, and state interaction holds betwe
     is_enabled*: bool  ## Whether picking and overlay run at all; off during storyboard capture.
     cursor*: ScreenPosition  ## Last known cursor position, in window pixels.
     index_hover*: Option[int]  ## Object nearest cursor this frame, regardless of dragging.
-    is_hover_backdrop*: bool  ## Whether hovered object is backdrop: horizon plane, or
-      ##   finite plane whose disc fills view; see `picking.isBackdropUnder`.
+    is_hover_backdrop*: bool  ## Whether hovered object is backdrop: horizon plane,
+      ##   finite plane whose disc fills view, or point filling it; see `picking.isBackdropUnder`.
       ##   Horizon plane is whole sky, which every ray meets, so true wherever nothing else is
       ##     under cursor and sky is in scene.
       ##   Recorded at `updateHover`, where scene is in hand, so `beginDrag` and `endDrag`

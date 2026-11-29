@@ -147,7 +147,8 @@ type  #  Define pick's position, rank, report and walk, frame's placements, and 
     handle*: Option[int]  ## Nearest object of winning rank; none where nothing is in reach.
     count_rivals*: int  ## How many objects of winner's rank or better stood within reach,
       ##   winner included; zero where nothing was picked.
-      ##   Reach is `RADIUS_CROWD_TOUCH`.
+      ##   Reach is `RADIUS_CROWD_TOUCH`, or wider for point whose pick radius is wider.
+      ##     Finite plane counts where ray meets its disc, and sky counts always.
       ##   One where pick is unambiguous.
       ##     Touch has no hover ring to say which of several finger is over, so its drag refuses
       ##       to start above one; see `interaction.beginDrag`.
@@ -578,7 +579,7 @@ proc pickWalk(
   ##   `is_points_only` skips every other kind, for second pass whose winner is already
   ##   known to be point.
   ##   `rank` says which object within reach wins; see `Rank`. `reach_eye` is how far, in
-  ##   pixels, `Rank.Eye` reaches from cursor; rivals are counted at `RADIUS_CROWD_TOUCH`.
+  ##   pixels, `Rank.Eye` reaches from cursor; rivals count as `PickReport.count_rivals` says.
   ##     Past `RADIUS_CROWD_TOUCH` it takes only object within `FACTOR_ANCHOR_DEPTH` of
   ##     distance to pivot: star there is none of what reader means, and held it carried
   ##     pinch in out about it.
@@ -617,6 +618,7 @@ proc pickWalk(
 
   template consider(priority: int; distance, depth: float; is_under: bool) =
     ## Weigh `handle` as candidate at `priority`, by rule of `rank`, against best pick so far.
+    ##   Under `Rank.Eye` off every disc, keep nearest of each priority instead, settled after walk.
     if rank == Rank.Eye and not is_under:
       if depth < depths_nearest[priority]:
         depths_nearest[priority] = depth

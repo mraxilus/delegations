@@ -320,7 +320,7 @@ var  #  Hold page's scene and camera, frame's meshes and placements, and state b
     ##     Page passes every input: Nim default never reaches JS call, and `undefined` matches
     ##       no stored value.
     ##     Derived declarations make each parameter required.
-    ##       See `tools/build.nim`'s `renderDeclaration`.
+    ##       See `tools/declarations.nim`'s `renderDeclaration`.
   INTERACTION_PAGE = Interaction(is_enabled: true)  ## Picking and drag, always live here.
     ##   No storyboard-capture mode to switch them off for.
   POINTER_PICK: Option[PointerPick]  ## Pick made by pointer since camera was last offered.
@@ -2327,6 +2327,7 @@ proc nimSelectionMarker(
   template marker: Marker = BOX_MARKER[]
     ## Read box every shaping fills, in place.
 
+  # Keep this shaping beside what it read, so later call in same frame reads it again.
   MARKER_SHAPED = some(
     (
       int(handle), int(width), int(height), float(progress), is_touch, float(swell),
@@ -2410,6 +2411,7 @@ proc nimSelectionLabelAt(handle, width, height: cint): FlatBuffer {.exportc.} =
   template marker: Marker = held[]
     ## Read marker held for this handle, in place.
 
+  # Report nothing where marker carries no label.
   if not marker.has_label:
     return FLAT_LABEL.fill6(0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32)
   FLAT_LABEL.fill6(

@@ -77,7 +77,7 @@ const  #  Fix panel's widths, inks, rows, margins and chips, and cells of object
     ## Set width item row's selectable label spans, leaving three buttons room on line.
   ALPHA_OBJECT_HIDDEN = 0.45'f32
     ## Dim hidden item's row to this fraction, matching browser's `.item-row.hidden-item`.
-  WIDTH_LABEL_FIELD = 96.0'f32
+  WIDTH_LABEL_FIELD = 96.0'f32  ## Reserve column left of each field for its name; see `fieldLabel`.
   ROWS_OBJECTS_BELOW = 2
     ## Rows bounded list leaves below itself, for what has to stay reachable.
     ##   `view` header, plus one so list's own edge is not flush against it.

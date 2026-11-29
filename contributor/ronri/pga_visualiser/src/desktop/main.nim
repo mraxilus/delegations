@@ -253,7 +253,7 @@ static:
     &"Each frame arena must hold placement for each handle and draw scratch; got " &
     &"`{CAPACITY_ARENA_FRAME}` for `visualiser.capacity_arena_frame`."
 
-var  #  Hold vertex storage at module scope, far too large for stack frame.
+var  #  Hold state at module scope that outlives each frame: meshes, marks, pulse, history.
   MESHES_SCENE: Meshes  ## Every scene object, excluding world furniture below.
   MARKS_PICKED: array[OBJECTS_MAX, bool]  ## Mark each picked handle while meshes assemble.
     ##   Set and cleared around loops of `assembleMeshes`; see `selection.markOnto`.
@@ -289,8 +289,9 @@ const
   WIDTH_GIF_MAX = PIXELS_WIDTH div STRIDE_GIF
   HEIGHT_GIF_MAX = PIXELS_HEIGHT div STRIDE_GIF
   COUNT_GIF_FRAMES_MAX = (len(STEPS) + 1) * (FRAMES_GIF_GROW + FRAMES_GIF_HOLD)
-var GIF_FRAMES =  ## Carve every GIF frame storyboard run collects, once, from program arena.
+var GIF_FRAMES =
   push[uint8](ARENA_PROGRAM, COUNT_GIF_FRAMES_MAX * WIDTH_GIF_MAX * HEIGHT_GIF_MAX * 3)
+  ## Carve every GIF frame storyboard run collects, once, from program arena.
 
 #  Carve export's scratch once from program arena; each export overwrites it from start.
 #    At most one export runs in frame, and each finishes inside its own call.
@@ -311,12 +312,14 @@ var
 # Hold timing buffer at module scope as `MESHES_SCENE` is.
 #   Too large for stack, touched only by `--timings` run.
 var TIMINGS_FRAME_MILLISECONDS: array[FRAMES_TIMING_MAX, float32]  ## Hold each frame's time.
-#  Hold placing side for every live handle, placed by every frame as browser places it.
-#    See `framing.placeEvery`.
-#    Read by every walk of that frame: reach, local scale, cull, emission, hover pick.
-#    Carved first from frame arena at each turn, so frame before stays readable.
-#      See `turnFrame`.
-#    Frame arenas' capacity counts it.
+
+#  Hold placements of this frame and last, with revision and reaches they stand for.
+#    Placing side for every live handle, placed by every frame as browser places it.
+#      See `framing.placeEvery`.
+#      Read by every walk of that frame: reach, local scale, cull, emission, hover pick.
+#      Carved first from frame arena at each turn, so frame before stays readable.
+#        See `turnFrame`.
+#      Frame arenas' capacity counts it.
 var
   PLACEMENTS = ARENAS_FRAME.current.push[:PlacementsWhole](1)
     ## Hold this frame's placements, by handle, in frame arena this frame carves.
