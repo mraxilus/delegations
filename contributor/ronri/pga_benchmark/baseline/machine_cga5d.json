@@ -1249,252 +1249,252 @@
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "bulk_flat_point": {
+    "bulk_point_flat": {
       "instructions": 38,
       "bytes_read": 72,
       "bytes_written": 256,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "weight_flat_point": {
+    "weight_point_flat": {
       "instructions": 41,
       "bytes_read": 72,
       "bytes_written": 256,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "bulk_flat_flat_point": {
+    "bulk_flat_point_flat": {
       "instructions": 41,
       "bytes_read": 72,
       "bytes_written": 256,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "weight_flat_flat_point": {
+    "weight_flat_point_flat": {
       "instructions": 36,
       "bytes_read": 72,
       "bytes_written": 256,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "norm_bulk_flat_point": {
+    "norm_bulk_point_flat": {
       "instructions": 43,
       "bytes_read": 113,
       "bytes_written": 32,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "norm_weight_flat_point": {
+    "norm_weight_point_flat": {
       "instructions": 43,
       "bytes_read": 113,
       "bytes_written": 32,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "norm_bulk_flat_flat_point": {
+    "norm_bulk_flat_point_flat": {
       "instructions": 43,
       "bytes_read": 113,
       "bytes_written": 32,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "norm_weight_flat_flat_point": {
+    "norm_weight_flat_point_flat": {
       "instructions": 43,
       "bytes_read": 113,
       "bytes_written": 32,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "norm_bulk_squared_flat_point": {
+    "norm_bulk_squared_point_flat": {
       "instructions": 57,
       "bytes_read": 72,
       "bytes_written": 256,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "norm_weight_squared_flat_point": {
+    "norm_weight_squared_point_flat": {
       "instructions": 43,
       "bytes_read": 72,
       "bytes_written": 256,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "norm_bulk_flat_squared_flat_point": {
+    "norm_bulk_flat_squared_point_flat": {
       "instructions": 57,
       "bytes_read": 72,
       "bytes_written": 256,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "norm_weight_flat_squared_flat_point": {
+    "norm_weight_flat_squared_point_flat": {
       "instructions": 43,
       "bytes_read": 72,
       "bytes_written": 256,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "bulk_line": {
+    "bulk_line_flat": {
       "instructions": 38,
       "bytes_read": 72,
       "bytes_written": 256,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "weight_line": {
+    "weight_line_flat": {
       "instructions": 41,
       "bytes_read": 72,
       "bytes_written": 256,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "bulk_flat_line": {
+    "bulk_flat_line_flat": {
       "instructions": 41,
       "bytes_read": 72,
       "bytes_written": 256,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "weight_flat_line": {
+    "weight_flat_line_flat": {
       "instructions": 36,
       "bytes_read": 72,
       "bytes_written": 256,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "norm_bulk_line": {
+    "norm_bulk_line_flat": {
       "instructions": 43,
       "bytes_read": 113,
       "bytes_written": 32,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "norm_weight_line": {
+    "norm_weight_line_flat": {
       "instructions": 43,
       "bytes_read": 113,
       "bytes_written": 32,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "norm_bulk_flat_line": {
+    "norm_bulk_flat_line_flat": {
       "instructions": 43,
       "bytes_read": 113,
       "bytes_written": 32,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "norm_weight_flat_line": {
+    "norm_weight_flat_line_flat": {
       "instructions": 43,
       "bytes_read": 113,
       "bytes_written": 32,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "norm_bulk_squared_line": {
+    "norm_bulk_squared_line_flat": {
       "instructions": 57,
       "bytes_read": 72,
       "bytes_written": 256,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "norm_weight_squared_line": {
+    "norm_weight_squared_line_flat": {
       "instructions": 43,
       "bytes_read": 72,
       "bytes_written": 256,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "norm_bulk_flat_squared_line": {
+    "norm_bulk_flat_squared_line_flat": {
       "instructions": 57,
       "bytes_read": 72,
       "bytes_written": 256,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "norm_weight_flat_squared_line": {
+    "norm_weight_flat_squared_line_flat": {
       "instructions": 43,
       "bytes_read": 72,
       "bytes_written": 256,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "bulk_plane": {
+    "bulk_plane_flat": {
       "instructions": 38,
       "bytes_read": 72,
       "bytes_written": 256,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "weight_plane": {
+    "weight_plane_flat": {
       "instructions": 41,
       "bytes_read": 72,
       "bytes_written": 256,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "bulk_flat_plane": {
+    "bulk_flat_plane_flat": {
       "instructions": 41,
       "bytes_read": 72,
       "bytes_written": 256,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "weight_flat_plane": {
+    "weight_flat_plane_flat": {
       "instructions": 36,
       "bytes_read": 72,
       "bytes_written": 256,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "norm_bulk_plane": {
+    "norm_bulk_plane_flat": {
       "instructions": 43,
       "bytes_read": 113,
       "bytes_written": 32,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "norm_weight_plane": {
+    "norm_weight_plane_flat": {
       "instructions": 43,
       "bytes_read": 113,
       "bytes_written": 32,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "norm_bulk_flat_plane": {
+    "norm_bulk_flat_plane_flat": {
       "instructions": 43,
       "bytes_read": 113,
       "bytes_written": 32,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "norm_weight_flat_plane": {
+    "norm_weight_flat_plane_flat": {
       "instructions": 43,
       "bytes_read": 113,
       "bytes_written": 32,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "norm_bulk_squared_plane": {
+    "norm_bulk_squared_plane_flat": {
       "instructions": 57,
       "bytes_read": 72,
       "bytes_written": 256,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "norm_weight_squared_plane": {
+    "norm_weight_squared_plane_flat": {
       "instructions": 43,
       "bytes_read": 72,
       "bytes_written": 256,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "norm_bulk_flat_squared_plane": {
+    "norm_bulk_flat_squared_plane_flat": {
       "instructions": 57,
       "bytes_read": 72,
       "bytes_written": 256,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
-    "norm_weight_flat_squared_plane": {
+    "norm_weight_flat_squared_plane_flat": {
       "instructions": 43,
       "bytes_read": 72,
       "bytes_written": 256,

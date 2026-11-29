@@ -13230,7 +13230,7 @@
         "bytes_moved": 256
       }
     },
-    "bulk_flat_point": {
+    "bulk_point_flat": {
       "symbol": "∙",
       "alias": "bulkRound",
       "arity": 1,
@@ -13250,7 +13250,7 @@
         "bytes_moved": 256
       }
     },
-    "weight_flat_point": {
+    "weight_point_flat": {
       "symbol": "∘",
       "alias": "weightRound",
       "arity": 1,
@@ -13270,7 +13270,7 @@
         "bytes_moved": 256
       }
     },
-    "bulk_flat_flat_point": {
+    "bulk_flat_point_flat": {
       "symbol": "■",
       "alias": "bulkFlat",
       "arity": 1,
@@ -13290,7 +13290,7 @@
         "bytes_moved": 256
       }
     },
-    "weight_flat_flat_point": {
+    "weight_flat_point_flat": {
       "symbol": "□",
       "alias": "weightFlat",
       "arity": 1,
@@ -13310,7 +13310,7 @@
         "bytes_moved": 256
       }
     },
-    "norm_bulk_flat_point": {
+    "norm_bulk_point_flat": {
       "symbol": "|∙",
       "alias": "normBulkRound",
       "arity": 1,
@@ -13330,7 +13330,7 @@
         "bytes_moved": 136
       }
     },
-    "norm_weight_flat_point": {
+    "norm_weight_point_flat": {
       "symbol": "|∘",
       "alias": "normWeightRound",
       "arity": 1,
@@ -13350,7 +13350,7 @@
         "bytes_moved": 136
       }
     },
-    "norm_bulk_flat_flat_point": {
+    "norm_bulk_flat_point_flat": {
       "symbol": "|■",
       "alias": "normBulkFlat",
       "arity": 1,
@@ -13370,7 +13370,7 @@
         "bytes_moved": 136
       }
     },
-    "norm_weight_flat_flat_point": {
+    "norm_weight_flat_point_flat": {
       "symbol": "|□",
       "alias": "normWeightFlat",
       "arity": 1,
@@ -13390,7 +13390,7 @@
         "bytes_moved": 136
       }
     },
-    "norm_bulk_squared_flat_point": {
+    "norm_bulk_squared_point_flat": {
       "symbol": "|∙²",
       "alias": "",
       "arity": 1,
@@ -13410,7 +13410,7 @@
         "bytes_moved": 136
       }
     },
-    "norm_weight_squared_flat_point": {
+    "norm_weight_squared_point_flat": {
       "symbol": "|∘²",
       "alias": "",
       "arity": 1,
@@ -13430,7 +13430,7 @@
         "bytes_moved": 136
       }
     },
-    "norm_bulk_flat_squared_flat_point": {
+    "norm_bulk_flat_squared_point_flat": {
       "symbol": "|■²",
       "alias": "",
       "arity": 1,
@@ -13450,7 +13450,7 @@
         "bytes_moved": 136
       }
     },
-    "norm_weight_flat_squared_flat_point": {
+    "norm_weight_flat_squared_point_flat": {
       "symbol": "|□²",
       "alias": "",
       "arity": 1,
@@ -13470,7 +13470,7 @@
         "bytes_moved": 136
       }
     },
-    "bulk_line": {
+    "bulk_line_flat": {
       "symbol": "∙",
       "alias": "bulkRound",
       "arity": 1,
@@ -13490,7 +13490,7 @@
         "bytes_moved": 256
       }
     },
-    "weight_line": {
+    "weight_line_flat": {
       "symbol": "∘",
       "alias": "weightRound",
       "arity": 1,
@@ -13510,7 +13510,7 @@
         "bytes_moved": 256
       }
     },
-    "bulk_flat_line": {
+    "bulk_flat_line_flat": {
       "symbol": "■",
       "alias": "bulkFlat",
       "arity": 1,
@@ -13530,7 +13530,7 @@
         "bytes_moved": 256
       }
     },
-    "weight_flat_line": {
+    "weight_flat_line_flat": {
       "symbol": "□",
       "alias": "weightFlat",
       "arity": 1,
@@ -13550,7 +13550,7 @@
         "bytes_moved": 256
       }
     },
-    "norm_bulk_line": {
+    "norm_bulk_line_flat": {
       "symbol": "|∙",
       "alias": "normBulkRound",
       "arity": 1,
@@ -13570,7 +13570,7 @@
         "bytes_moved": 136
       }
     },
-    "norm_weight_line": {
+    "norm_weight_line_flat": {
       "symbol": "|∘",
       "alias": "normWeightRound",
       "arity": 1,
@@ -13590,7 +13590,7 @@
         "bytes_moved": 136
       }
     },
-    "norm_bulk_flat_line": {
+    "norm_bulk_flat_line_flat": {
       "symbol": "|■",
       "alias": "normBulkFlat",
       "arity": 1,
@@ -13610,7 +13610,7 @@
         "bytes_moved": 136
       }
     },
-    "norm_weight_flat_line": {
+    "norm_weight_flat_line_flat": {
       "symbol": "|□",
       "alias": "normWeightFlat",
       "arity": 1,
@@ -13630,7 +13630,7 @@
         "bytes_moved": 136
       }
     },
-    "norm_bulk_squared_line": {
+    "norm_bulk_squared_line_flat": {
       "symbol": "|∙²",
       "alias": "",
       "arity": 1,
@@ -13650,7 +13650,7 @@
         "bytes_moved": 136
       }
     },
-    "norm_weight_squared_line": {
+    "norm_weight_squared_line_flat": {
       "symbol": "|∘²",
       "alias": "",
       "arity": 1,
@@ -13670,7 +13670,7 @@
         "bytes_moved": 136
       }
     },
-    "norm_bulk_flat_squared_line": {
+    "norm_bulk_flat_squared_line_flat": {
       "symbol": "|■²",
       "alias": "",
       "arity": 1,
@@ -13690,7 +13690,7 @@
         "bytes_moved": 136
       }
     },
-    "norm_weight_flat_squared_line": {
+    "norm_weight_flat_squared_line_flat": {
       "symbol": "|□²",
       "alias": "",
       "arity": 1,
