@@ -540,9 +540,9 @@ const CATALOGUE* = block:
     #   parts and norms of flat object are zero, and flat object has no center or radius.
     catalogue.addUnary(
       kinds = [
-        (Kind.PointFlat, "flat_point"),
-        (Kind.LineFlat, "line"),
-        (Kind.PlaneFlat, "plane"),
+        (Kind.PointFlat, "point_flat"),
+        (Kind.LineFlat, "line_flat"),
+        (Kind.PlaneFlat, "plane_flat"),
       ],
       rows = [
         ("bulk", "∙", "bulkRound", "(∙ m)", "bulk(m)", "2.68"),
@@ -815,8 +815,8 @@ const CATALOGUE* = block:
     #   parts and norms of flat object are zero, and flat object has no center or radius.
     catalogue.addUnary(
       kinds = [
-        (Kind.PointFlat, "flat_point"),
-        (Kind.LineFlat, "line"),
+        (Kind.PointFlat, "point_flat"),
+        (Kind.LineFlat, "line_flat"),
       ],
       rows = [
         ("bulk", "∙", "bulkRound", "(∙ m)", "bulk(m)", "2.68"),
