@@ -528,6 +528,14 @@ suiteInProc "Internal: Measurements":
     when declared(POOL_SPHERE):
       heldToLine(POOL_SPHERE)
       heldToLine(POOL_SPHERE_WIDENED)
+    when declared(POOL_POINTFLAT):
+      heldToLine(POOL_POINTFLAT)
+      heldToLine(POOL_LINEFLAT)
+      heldToLine(POOL_POINTFLAT_WIDENED)
+      heldToLine(POOL_LINEFLAT_WIDENED)
+    when declared(POOL_PLANEFLAT):
+      heldToLine(POOL_PLANEFLAT)
+      heldToLine(POOL_PLANEFLAT_WIDENED)
 
 
   test "summarise reads median and minimum per object":

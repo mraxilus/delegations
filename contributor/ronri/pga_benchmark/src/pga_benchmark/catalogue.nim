@@ -535,6 +535,42 @@ const CATALOGUE* = block:
         ("partner", "⊛", "partner", "(⊛ m)", "partner(m)", "wiki:Partner"),
       ],
     )
+
+    # Parts and their norms every flat object carries, by Tables 4.11 and 4.12 of book; round
+    #   parts and norms of flat object are zero, and flat object has no center or radius.
+    catalogue.addUnary(
+      kinds = [
+        (Kind.PointFlat, "point_flat"),
+        (Kind.LineFlat, "line_flat"),
+        (Kind.PlaneFlat, "plane_flat"),
+      ],
+      rows = [
+        ("bulk", "∙", "bulkRound", "(∙ m)", "bulk(m)", "2.68"),
+        ("weight", "∘", "weightRound", "(∘ m)", "weight(m)", "2.68"),
+        ("bulk_flat", "■", "bulkFlat", "(■ m)", "bulkFlat(m)", "wiki:Flat_bulk"),
+        ("weight_flat", "□", "weightFlat", "(□ m)", "weightFlat(m)", "wiki:Flat_weight"),
+        ("norm_bulk", "|∙", "normBulkRound", "(|∙ m)", "normBulk(m)", "2.87"),
+        ("norm_weight", "|∘", "normWeightRound", "(|∘ m)", "normWeight(m)", "2.88"),
+        ("norm_bulk_flat", "|■", "normBulkFlat", "(|■ m)", "normBulkFlat(m)", "wiki:Flat_bulk"),
+        (
+          "norm_weight_flat", "|□", "normWeightFlat", "(|□ m)", "normWeightFlat(m)",
+          "wiki:Flat_weight",
+        ),
+        ("norm_bulk_squared", "|∙²", "", "(`|∙²`(m))", "normBulkSquared(m)", "2.87"),
+        (
+          "norm_weight_squared", "|∘²", "", "(`|∘²`(m))",
+          "Antiscalar(normWeightSquared(m))", "2.88",
+        ),
+        (
+          "norm_bulk_flat_squared", "|■²", "", "(`|■²`(m))",
+          "normBulkFlatSquared(m)", "wiki:Flat_bulk",
+        ),
+        (
+          "norm_weight_flat_squared", "|□²", "", "(`|□²`(m))",
+          "Antiscalar(normWeightFlatSquared(m))", "wiki:Flat_weight",
+        ),
+      ],
+    )
   when IS_RIGID and DIMENSIONS == 3:
     catalogue.addTyped [
       (
@@ -772,6 +808,41 @@ const CATALOGUE* = block:
         ("center", "⊙", "center", "(⊙ m)", "center(m)", "wiki:Center"),
         ("container", "⊡", "container", "(⊡ m)", "container(m)", "wiki:Container"),
         ("partner", "⊛", "partner", "(⊛ m)", "partner(m)", "wiki:Partner"),
+      ],
+    )
+
+    # Parts and their norms every flat object carries, by Tables 4.27 and 4.28 of book; round
+    #   parts and norms of flat object are zero, and flat object has no center or radius.
+    catalogue.addUnary(
+      kinds = [
+        (Kind.PointFlat, "point_flat"),
+        (Kind.LineFlat, "line_flat"),
+      ],
+      rows = [
+        ("bulk", "∙", "bulkRound", "(∙ m)", "bulk(m)", "2.68"),
+        ("weight", "∘", "weightRound", "(∘ m)", "weight(m)", "2.68"),
+        ("bulk_flat", "■", "bulkFlat", "(■ m)", "bulkFlat(m)", "wiki:Flat_bulk"),
+        ("weight_flat", "□", "weightFlat", "(□ m)", "weightFlat(m)", "wiki:Flat_weight"),
+        ("norm_bulk", "|∙", "normBulkRound", "(|∙ m)", "normBulk(m)", "2.87"),
+        ("norm_weight", "|∘", "normWeightRound", "(|∘ m)", "normWeight(m)", "2.88"),
+        ("norm_bulk_flat", "|■", "normBulkFlat", "(|■ m)", "normBulkFlat(m)", "wiki:Flat_bulk"),
+        (
+          "norm_weight_flat", "|□", "normWeightFlat", "(|□ m)", "normWeightFlat(m)",
+          "wiki:Flat_weight",
+        ),
+        ("norm_bulk_squared", "|∙²", "", "(`|∙²`(m))", "normBulkSquared(m)", "2.87"),
+        (
+          "norm_weight_squared", "|∘²", "", "(`|∘²`(m))",
+          "Antiscalar(normWeightSquared(m))", "2.88",
+        ),
+        (
+          "norm_bulk_flat_squared", "|■²", "", "(`|■²`(m))",
+          "normBulkFlatSquared(m)", "wiki:Flat_bulk",
+        ),
+        (
+          "norm_weight_flat_squared", "|□²", "", "(`|□²`(m))",
+          "Antiscalar(normWeightFlatSquared(m))", "wiki:Flat_weight",
+        ),
       ],
     )
   catalogue
