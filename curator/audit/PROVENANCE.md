@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 65e21d363d59c206 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 106aced7ffe59752f8940101327350166bbf5a47 |
+| Pruned  | 2ce568375092308b4ed6cc21560a115004210878 |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -2837,9 +2837,9 @@ needs no lock. The record of knoller holds the design of those fixers and checks
 - Knoller also reads the pin of a nimble file and serves the compiler of each pin. Audit imports
   both, and keeps the policy of duty 8 (`## Toolchain`).
 - The static pass, each hook and `koch fix` take every rule of knoller but an experimental one
-  (`RULES_LIBRARY`, ruling 7258512260 on #1130). Verified by `suites/test_findings.nim`.
-- Rejected: knoller copied first and audit switched later. The code would stand twice, and the
-  paragraphs of the records copied word for word would trip the check of copies.
+  (`RULES_LIBRARY`, ruling 7258512260 on #1130). Verified by `suites/test_findings.nim`. Each gate
+  of `koch fix` reads the rules that its caller passes, and `Context` carries them past
+  `initContext`. So `suites/test_fixes.nim` passes every rule but one to each gate.
 
 **Koch gives knoller the facts of each file that its text does not hold.** They are the mode of
 its articles (`## Prose in its own language`), the nimble file of its project, whether it is drive
@@ -2973,8 +2973,7 @@ reads as one that holds a comment, and stays as written.
 **A nimble file whose copy sits in `atlas.lock` stays as written.** A rewrite would leave the
 copy in the lock stale, and Atlas reads that as a change of package. `koch fix` prints each such
 file with its reason, and no layout check reads it. The lock names its copy in
-`nimbleFile.filename`. The nimble files of `pga_benchmark` and `pga_visualiser` were locked so
-when this rule was written. Verified by `suites/test_fixes.nim`.
+`nimbleFile.filename`. Verified by `suites/test_fixes.nim`.
 
 **`koch fix` writes Nim files alone.** A fixer applies a style guide, and STYLE.md is the guide
 of Nim alone. So `fixSource` runs only on a kind that carries `has_guide`: Nim, NimScript and
@@ -3357,9 +3356,10 @@ rules where `knoller --check <project>` reports it, with the same counts. Both r
 again on `curator/audit` and `curator/knoller`, whose files differ there. A script outside the
 tree matched each report of the two outputs by rule, path and line.
 
-- The run read the code before `4998481a`, `ea179bdf` and #1127, which change no count. Each tool
-  prints a refused rename once, as a finding whose help gives the reason. Each note of rule 11 is
-  of a whole file that the compiler proves nothing of, and each tool prints it once.
+- The run read the code before `4998481a`, `ea179bdf` and #1127. Each note of rule 11 is of a
+  whole file that the compiler proves nothing of, and each tool prints it once.
+- Each tool prints a refused rename once, with its reason as help (`helpRefused` of knoller).
+  Verified by `suites/test_fixes.nim`.
 - Cost: over the files of `curator/knoller` at `2d496af8`, `koch fix --dry-run --branch:main` takes
   65.4 s built there, and 34.9 s built at `8a7b2f61`. That build fixes each entry on the pool, and
   reads the names and the renames once (the profile on #1001). Each figure is the median of three
