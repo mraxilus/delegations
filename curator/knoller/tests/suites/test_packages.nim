@@ -67,9 +67,9 @@ suite "Names of package":
       files = [("p/src/algebra.nim", ALGEBRA), ("p/src/kept.nim", kept)]
       nimbles = {"p/src/algebra.nim": "p/p.nimble", "p/src/kept.nim": "p/p.nimble"}.toTable
       lines = outcome(files, [], is_check = true, nimbles = nimbles).lines
-    check "p/src/kept.nim:3:91: landmark-alias: actual=\"Grade(1)\" expect=\"Grade.vector\" " &
+    check "p/src/kept.nim:3: landmark-alias: actual=\"Grade(1)\" expect=\"Grade.vector\" " &
       "message=\"landmark index stands as its alias, `Grade.vector`\" help=\"write the landmark " &
-      "index by the alias of its type\"" in lines
+      "index by the alias of its type\"" in lines  # fix joins `let`, so line keeps no column
     check "p/src/kept.nim:4: conversion-prefix: actual=\"(a + b).toX\" message=\"conversion " &
       "of compound argument is prefix call, as `toMultivector(a + b)`\"" in lines
     check lines.anyIt(it.startsWith("p/src/kept.nim:5: fence-held note:") and
@@ -140,7 +140,7 @@ suite "Names of package":
     for name in ["left_name", "rightName", "𝐦_grade", "scalar_anti"]: check name notin written
     check "p/src/a.nim:11: name-cut fixed" in outcome.lines  # each use of `𝐦_grade`
     check "p/src/a.nim:9: name-case fixed" in outcome.lines
-    check "p/src/a.nim:12:5: name-cut: actual=\"antiscalar\" expect=\"scalar_anti\" " &
+    check "p/src/a.nim:12: name-cut: actual=\"antiscalar\" expect=\"scalar_anti\" " &
       "message=\"name puts `anti` after word it qualifies, as `scalarAnti`\" help=\"rename by " &
       "hand, since `scalar_anti` already stands in `src/a.nim`\"" in outcome.lines
     check outcome.lines.countIt(it.startsWith("p/src/a.nim:12:")) == 1  # refusal folds in

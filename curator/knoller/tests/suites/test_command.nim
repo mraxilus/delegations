@@ -204,6 +204,27 @@ suite "Command line":
     check outcome.code == 1
 
 
+  test "finding left keeps its column only where fix keeps its line up to its span":
+    # Case: `h` of `p/src/kept.nim:4` in `test_packages.nim` printed column 3 of `  h = …`, which
+    #   fix wrote, under `let h = …` as given, so marker stood off its rune. Domain: line fix
+    #   rewrites before span, and line fix extends after it.
+    const help = " help=\"rename it to the case of its kind\""
+    check outcome([("a.nims", "let g = 1\nlet h = 2\n")], [], is_check = true).lines.filterIt(
+      "name-case" in it
+    ) == @[
+      "a.nims:1: name-case: actual=\"g\" expect=\"G\" message=\"global is " &
+        "`SCREAMING_SNAKE_CASE`\"" & help,
+      "a.nims:2: name-case: actual=\"h\" expect=\"H\" message=\"global is " &
+        "`SCREAMING_SNAKE_CASE`\"" & help,
+    ]  # joined under one `let`, so no column
+    check outcome([("a.nims", "const g = 1\n")], [], is_check = true).lines.filterIt(
+      "name-case" in it
+    ) == @[
+      "a.nims:1:7: name-case: actual=\"g\" expect=\"G\" message=\"global is " &
+        "`SCREAMING_SNAKE_CASE`\"" & help,
+    ]  # doc written after `g` keeps line up to it
+
+
   test "file fixers do not settle prints by path alone with no rule, before findings, and exits 1":
     # Domain: unsettled file alone, and beside file that settles, under fix and `--check`. No
     #   source of suite leaves chain unsettled, so part stands for what `part` gives.
