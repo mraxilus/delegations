@@ -65,8 +65,8 @@ negative value.
 ##     or by module.
 ## Products of pairs are forms of `operators.nim`, so module writes none of them.
 ## Radius norm `|⊘` stands here, in both forms, as root of 𝐦∘𝐦 under antiproduct.
-##   Calculation keeps one product throughout, as Lengyel's tangent keeps its division (3.35).
-##     Root of 𝐦∙𝐦 = -𝐦∘𝐦 under ⟑ for imaginary object would mix algebras of both products.
+##   Calculation keeps one product throughout, as tangent of Section 3.2 keeps its division.
+##     Root of 𝐦∙𝐦 under ⟑ for imaginary object would mix algebras of both products.
 ##       At cga3d and cga6d, real and imaginary radius would then square alike under each one.
 ##   `operators.nim` holds products of pairs that root takes, so it cannot import root.
 ##   Cost: one norm stands outside `operators.nim`, beside root it returns.
@@ -497,9 +497,10 @@ func initMultivectorScalars*(s, t: Coefficient): MultivectorScalars {.noinit.} =
 The suites of the library hold a stand-in root and antiroot, which wait for this module. The tests
 of (2.87) to (2.90) call the root and the antiroot of the module in their place, and check that
 each exists. The test of (4.45) holds the radius norm `|⊘` under the conformal metric. It has a
-value exactly where 𝐦 ∘ 𝐦 has a root, and it squares back to 𝐦 ∘ 𝐦 under ⟇. It equals the float
-root of 𝐦 ∘ 𝐦 on 𝟙, or of −𝐦 ∘ 𝐦 on 𝟏, so the test also fixes which root `|⊘` gives. A floor on
-each sign stops a guard that passes too few samples.
+value exactly where 𝐦 ∘ 𝐦 has a root, and it squares back to 𝐦 ∘ 𝐦 under ⟇. The test compares
+each value with a float root, which fixes which root `|⊘` gives. That root is of 𝐦 ∘ 𝐦 on 𝟙 where
+𝐦 ∘ 𝐦 ≥ 0, and of −𝐦 ∘ 𝐦 on 𝟏 elsewhere. A floor on each sign stops a guard that passes too few
+samples.
 
 ## Edit `tests/suites.nim`
 
@@ -590,7 +591,7 @@ func abs(m: Multivector): Multivector =
   test "Equation 4.45":
     when IS_RIGID: skip()
     when IS_CONFORMAL:
-      const samples_floor = SAMPLES div 8  #  Fewest samples of each sign, so guard by sign fails.
+      const samples_floor = SAMPLES div 8  #  Fewest of each sign, so guard that skips a sign fails.
       var (real, imaginary) = (0, 0)
       for 𝐦, _, _ in sampleMultivectors():
         let

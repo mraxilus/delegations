@@ -165,9 +165,9 @@ doc of the type there names the pair the homogeneous scalar, and no longer dual 
   measures `|⊘`, and the bench folds the value of an `Option` where it has one.
 - **Time of the radius norm.** In the evaluation, `|⊘` takes 11.05 ns at cga4d against 3.23 ns at
   pin, and 15.52 ns at cga5d against 6.88 ns. The median of the paired ratios is ×3.4 at cga4d and
-  ×2.3 at cga5d. The root of the pair spends 3 divides and 3 tests on its two parts, where pin takes
-  one float root. In return its share of NaN falls from 0.53 to 0 at cga4d, and from 0.50 to 0 at
-  cga5d.
+  ×2.3 at cga5d. There the root of the pair takes a `hypot`, a float root, a divide and 2 tests on
+  each path. Pin takes one float root. In return its share of NaN falls from 0.53 to 0 at cga4d,
+  and from 0.50 to 0 at cga5d.
 - **An unwrap where a root always exists.** At cga4d and cga5d the root is never none, yet the
   caller unwraps it, since each function has one type in every algebra.
 - **Split-complex root.** At cga3d and cga6d no pair squares to a negative value under ⟇. So there
@@ -272,6 +272,10 @@ The laws:
   ε² = +1.
 - Each value equals the float root of 𝐦 ∘ 𝐦 on 𝟙, or of −𝐦 ∘ 𝐦 on 𝟏, a reference that reads no
   root of a pair. The samples of each sign pass a floor.
+- The radius norm of zero is 0, and a square of +∞ gives ∞𝟙. A square of −∞ gives ∞𝟏 where
+  ε² = −1, and none where ε² = +1. A square of NaN gives NaN on both parts, as the float root does.
+- On null points, whose 𝐦 ∘ 𝐦 rounds to either side of zero, the radius norm has a value exactly
+  where the pair has a root.
 - Round points of radius r and weight w take w²(2aʷaᵘ − |a|²) = ±w²r², as Table 4.13 gives. The
   radius norm of each is |w|r𝟙, |w|r𝟏 or none, and its division by the weight norm is r𝟙 or r𝟏.
 - The typed `|⊘`, the whole `|⊘` and `normRadius` give one value, exactly, or none together. A
@@ -279,21 +283,22 @@ The laws:
 
 A copy whose root takes the smaller part by its own root fails the law of the small part at cga3d
 and cga4d. Its root of 1𝟏 + 10⁻¹⁰𝟙 misses the weight by 10⁻¹⁰, and the law stops it. So the laws
-see the cancellation.
+see the cancellation. A copy whose `|⊘` gives 0 where 𝐦 ∘ 𝐦 is within 10⁻⁹ of zero fails the law of
+null points at cga3d. A copy whose `|⊘` gives none for NaN fails the law of NaN there.
 
-The laws hold at each of the nine algebras in the evaluation of 2026-11-28. The table comes from a
-run of `laws.nim` on `linux amd64, 4 cores`, a Xeon of family 6 model 207, on 2026-11-28, at
-library commit `7ef9f4d`. It counts the pairs with a root, of 4 114. It also counts the radius
-norms `|⊘` that are imaginary, where the float root of pin is NaN, and those that are none, on the
-same 4 096 multivectors.
+The laws hold at each of the nine algebras in the evaluation of 2026-11-29. The table comes from a
+run of `laws.nim` at library commit `7ef9f4d`, on 2026-11-29. It ran on `linux amd64, 4 cores`, a
+Xeon of family 6 model 173. It counts the pairs with a root, of 4 114. It also counts the
+multivectors whose 𝐦 ∘ 𝐦 is negative, of 4 096, where the float root of pin is NaN. For each of
+them `|⊘` is imaginary where ε² = −1, and none where ε² = +1. The law of existence fixes which.
 
-| Algebra        | ε² | Pairs with a root | `\|⊘` imaginary | `\|⊘` none |
-|----------------|----|-------------------|-----------------|------------|
-| rga2d to rga6d | 0  | 2 113             |                 |            |
-| cga3d          | +1 | 1 090             | 2 066           | 2 066      |
-| cga4d          | −1 | 4 114             | 2 053           | 0          |
-| cga5d          | −1 | 4 114             | 2 098           | 0          |
-| cga6d          | +1 | 1 090             | 2 041           | 2 041      |
+| Algebra        | ε² | Pairs with a root | 𝐦 ∘ 𝐦 negative, pin NaN | `\|⊘` of those |
+|----------------|----|-------------------|-------------------------|----------------|
+| rga2d to rga6d | 0  | 2 113             |                         |                |
+| cga3d          | +1 | 1 090             | 2 066                   | none           |
+| cga4d          | −1 | 4 114             | 2 053                   | imaginary      |
+| cga5d          | −1 | 4 114             | 2 098                   | imaginary      |
+| cga6d          | +1 | 1 090             | 2 041                   | none           |
 
 The bench times one function of this proposal, `|⊘`, as `norm_radius` at cga4d and cga5d. Each
 other function on a homogeneous scalar spends a few operations on two coefficients, and no record
