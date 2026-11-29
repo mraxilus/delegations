@@ -252,12 +252,12 @@ Each check of knoller that the static pass of `curator/audit` reads counts too, 
 
 ## Command line
 
-**`knoller [--check] [--nim:path] [--full] [--rules:id,...] [--skip:id,...] path...` fixes each
-Nim file that the paths name.** A directory stands for the Nim files that `git ls-files` lists
-under it. A run writes only the files that change, and `--check` writes none. Each finding names a
-path, a line and a rule id, an unsettled file names its path alone, and the count comes last. A
-clean run exits 0, and a usage error exits 2. A run exits 1 where a finding is left, where a file
-is unsettled, or where a change is due under `--check`.
+**`knoller [--check] [--nim:path] [--form:terminal|line] [--full] [--rules:id,...]
+[--skip:id,...] path...` fixes each Nim file that the paths name.** A directory stands for the Nim
+files that `git ls-files` lists under it. A run writes only the files that change, and `--check`
+writes none. Each finding names a path, a line and a rule id, an unsettled file names its path
+alone, and the count comes last. A clean run exits 0, and a usage error exits 2. A run exits 1
+where a finding is left, where a file is unsettled, or where a change is due under `--check`.
 
 - No option sets a style. The rules are constants, and a fence is the only way to keep a layout.
 - `--nim` names the compiler whose parser proves each group of needless parentheses
@@ -322,7 +322,7 @@ rule takes one class in `LUT_CLASS_BY_RULE` of `rules.nim`: fast, expensive or e
 times of each pass decide the class (`## Classes of rules`). The ruling 7253963358 of #1017 sets
 two limits on the PGA library. The standard run takes under 1 s there, and a full run under 60 s,
 with an aim of 10 s. The classes bind this command line alone, and `koch fix` takes every rule
-(ruling of the Architect, 2026-11-29).
+(ruling 7255124620 of #1017).
 
 - `--full` takes every rule but an experimental one. `--rules:id,...` takes each rule that it
   names, alone or beside `--full`, and `--skip:id,...` takes none that it names. An experimental
@@ -330,21 +330,24 @@ with an aim of 10 s. The classes bind this command line alone, and `koch fix` ta
 - An id that names no rule is a usage error, and its line names the id (`idsUnknown`). A rule that
   the run names and skips is a usage error too, and its line names the rule
   (`idsNamedAndSkipped`).
-- The flag takes the name of the ruling, which calls a run of every rule a full run. `--all` of
-  koch names every project, so `--all` here would mean two things.
+- The flag takes the name of the ruling, which calls a run of every rule a full run. In koch,
+  `--all` names every project, so a flag `--all` of knoller would read as that.
 - The pass of a rule that the run skips never runs (`main`). So a run asks no compiler for
   `marker-used`, `func-pure` or `name-cut` by default. A case rename joins no cut where the cut
   is skipped (`composed`), and the prover step runs only where `needless-parentheses` runs.
-- A step of the chain whose rewrite reports a skipped rule is skipped for that round, as a step
-  that moves a fenced line is. The checks report every rule, and `part` drops each report of a
+- The chain skips a step for that round where its rewrite reports a skipped rule, as it skips a
+  step that moves a fenced line. The checks report every rule, and `part` drops each report of a
   skipped rule. The fence warning counts only the rules that the run takes.
-- Each library caller takes every rule (`RULES_EVERY`). So no class leaves a rule out of the
-  static pass of `curator/audit`, the hook on each edit, `koch check` or `koch fix`.
+- Each function of the library takes every rule by default (`RULES_EVERY`), and no caller in the
+  tree passes a choice of rules. So no class leaves a rule out of the static pass of
+  `curator/audit`, the hook on each edit, `koch check` or `koch fix`. Read from the code at
+  `c811943b`, since no test drives these callers.
 - Rejected: a set of rules written beside each step of the chain, which holds each rule twice.
 - Cost: a step can settle a skipped rule in passing. Signature wrapping writes commas between
   parameters, so `--skip:parameter-separators` still clears a `;` there.
 - Cost: a case rename spells out each coined abbreviation of its name, so `--skip:abbreviation`
-  keeps that part of it. Unverified by a test.
+  keeps that part of it. Verified by hand at `c811943b`, 2026-11-29: under `--skip:abbreviation`,
+  `Buf_size` becomes `bufferSize`.
 - The compiler holds one class for each rule, by the case over every rule that builds the table.
   So a new rule compiles only with a class.
   Verified by `suites/test_rules.nim`, for the rules of each class. It holds each choice of rules
@@ -408,12 +411,13 @@ procedure.
 
 ## Classes of rules
 
-**The classes read the time of each pass on the PGA library.** A driver outside the tree calls
-the passes in the order of `main` and reads `getMonoTime` around each. Each figure is the median
-of 5 runs, 2026-11-29. The input is `knoller --check pga.nim pga tests` from
-`lengyel/projective_geometric_algebra_illuminated` at `7ef9f4db`, which `pga_benchmark` pins, in
-a copy of the clone. The machine is this container, 4 cores of an Intel Xeon at 2.10 GHz. The
-build is knoller at `bd77447e`, by `nim c -d:release` with Nim 2.4.2.
+**The classes read the time of each pass on the PGA library.** A driver outside the tree imports
+the passes of `command.nim`, calls each in the order of `main`, and reads `getMonoTime` around
+each. Each figure is the median of 5 runs, 2026-11-29, and the load was not recorded. The input is
+`knoller --check pga.nim pga tests` from `lengyel/projective_geometric_algebra_illuminated` at
+`7ef9f4db`, which `pga_benchmark` pins, in a copy of the clone. The machine is this container, 4
+cores of an Intel Xeon at 2.10 GHz. The build is knoller at `bd77447e`, by `nim c -d:release` with
+Nim 2.4.2.
 
 | Pass | Rules | Median | Runs |
 |------|-------|--------|------|
@@ -424,13 +428,14 @@ build is knoller at `bd77447e`, by `nim c -d:release` with Nim 2.4.2.
 | `planRenames` | renames of case, abbreviation and cut | 4.68 s | 4.74, 4.29, 5.02, 4.24, 4.68 s |
 | `outcomeProven` | every other rule: chain, checks, prover | 539 ms | 539, 517, 664, 550, 436 ms |
 
-- Each pass of rule 7 or rule 11 takes seconds alone, so `marker-used` and `func-pure` are
+- The driver calls `planRenames` with no nimble file and no lock file, where `main` gives them.
+- The passes of `marker-used` and `func-pure` each take seconds alone, so both rules are
   expensive.
 - The renames serve `name-case`, `member-case`, `abbreviation` and `name-cut`. On the library
   they are the cut renames of `antiscalar`, each refused after the semantic pass, and no rename of
   case or abbreviation. So `name-cut` is expensive.
 - The library holds no conversion candidate and no needless group, so neither pass asks a
-  compiler there. The chain alone takes 468 ms where the prover answers nothing.
+  compiler there.
 - So the fast class is every other rule. Its run takes about 0.6 s, and no expensive pass fits in
   what is left of 1 s. No rule is experimental.
 
@@ -442,13 +447,15 @@ load of one minute after each run is 1.39 to 2.21.
 - The standard run takes 0.685 s, in runs of 0.828, 0.685, 0.657, 0.795 and 0.595 s. It prints
   each line of `bd77447e` but the lines of `name-cut`.
 - `--full` takes 17.00 s, in runs of 18.28, 17.00, 15.67, 15.26 and 17.00 s. It prints the same
-  lines as `bd77447e`, which takes 15.41 s, in runs of 17.61, 16.19, 15.41, 15.39 and 15.29 s.
-  So it meets 60 s, and not the aim of 10 s. Rule 7, rule 11 and the cut renames take most of it.
-- The debug build that `nim c` makes takes 3.20 s for the standard run and 22.10 s for the full
-  run, by the same method. The load was 1.58 to 1.89. So the limit of 1 s holds for the release
-  build alone, and the README builds it so.
+  lines as `bd77447e`, which takes 15.41 s, in runs of 17.61, 16.19, 15.41, 15.39 and 15.29 s. So
+  it meets 60 s, and not the aim of 10 s. The passes of `marker-used`, `func-pure` and the cut
+  renames take most of it.
+- The debug build that `nim c` makes takes 3.20 s for the standard run, in runs of 3.44, 3.20,
+  3.05, 3.33 and 3.10 s. It takes 22.10 s for the full run, in runs of 22.54, 20.88, 22.34, 22.10
+  and 19.84 s. The method is the same, and the load was 1.58 to 1.89. So the limit of 1 s holds
+  for the release build alone, and the README builds it so.
 
-**The fast class holds 1 s on the library as pinned, and not on each input.** Five fast rules ask
+**The fast class holds 1 s on the library as pinned, and not on each input.** Some fast rules ask
 the compiler where a file asks: `type-conversion`, `name-case`, `member-case`, `abbreviation` and
 `needless-parentheses`. Each copy of the clone below adds one candidate of one rule at the end of
 `pga/algebra.nim`, with a doc. The standard run then reports that rule there, and calls the
@@ -474,21 +481,19 @@ copy goes in turn, after one run of each to warm up. The load of one minute is 1
   refuses a rename of a member whose `$` reads its name before the semantic pass.
 - `abbreviation`: `func scaled*(buf: int): int = buf * 2`.
 - `needless-parentheses`: `func scaled*(factor: int): int = (factor) * 2`.
-- Rejected: those five rules as expensive, which holds 1 s on each input, and takes five rules out
-  of each default run.
 
-**`koch fix` takes every rule, and no option of rule choice (ruling of the Architect,
-2026-11-29).** So it applies each fix that a check names (`STYLE.md` §5). Its fix verb passes no
-rules to `fixes.nim` of `curator/audit`, whose calls of knoller take `RULES_EVERY`.
+**`koch fix` takes every rule, and no option of rule choice (ruling 7255124620 of #1017).** So it
+applies each fix that a check names (`STYLE.md` §5). Its fix verb passes no choice of rules to
+`fixes.nim` of `curator/audit`. That file calls the passes of knoller with no choice of rules, and
+`formatted` with `RULES_EVERY`.
 
 - Rejected: the fast rules alone as the default of `koch fix`, with `--full` for every rule. A fix
   then left each finding of an expensive rule as written.
-- Cost: `koch fix --dry-run curator/knoller` takes 58.7 s, where the fast rules alone took 22.3 s.
-  The output of the fast rules differed only by the changes of `name-cut`. Measured by hand,
-  2026-11-29, with the debug build of koch on this container, against a scratch build of the fast
-  default. Each figure is the median of three alternating runs, at a load of one minute of 1.27
-  to 4.28, since other work ran beside them.
-- Verified by hand at `40b017fe`, 2026-11-29: `koch fix --dry-run curator/knoller` prints the
+- Cost: `koch fix --dry-run curator/knoller` takes 56.7 s at `c811943b`, in runs of 52.1, 56.7 and
+  62.4 s. Each run is real time with the debug build of koch on this container, after one run to
+  warm up. The load of one minute was 2.52 to 2.96. The passes of the expensive rules take most of
+  it (`## Classes of rules`).
+- Verified by hand at `c811943b`, 2026-11-29: `koch fix --dry-run curator/knoller` prints the
   changes of `name-cut`, an expensive rule that a plain run of the command line skips.
 
 ## Compilers
@@ -3556,8 +3561,9 @@ there is unverified.
 - Nimble 0.26.2, which 2.4.0 ships, is not verified with the `?subdir=curator/knoller` form of a
   git URL. Its check needs the package list of nimble, which the proxy of the machine of a
   delegate refuses with status 405. Atlas reads the form through an override (`## Package`).
-- How does the full run on the PGA library reach the aim of 10 s? It takes more than 10 s, and
-  rule 7, rule 11 and the cut renames take most of it, one pass after another
-  (`## Classes of rules`).
-- Should the five fast rules that ask the compiler where a file asks be expensive? One such file
-  takes the standard run of the library past 1 s (`## Classes of rules`).
+- How does the full run on the PGA library reach the aim of 10 s? It takes more than 10 s. The
+  passes of `marker-used`, `func-pure` and the cut renames take most of it, one pass after another
+  (`## Classes of rules`, #1128).
+- Should the fast rules that ask the compiler where a file asks be expensive? That holds 1 s on
+  each input, and takes these rules out of each default run. One such file takes the standard run
+  of the library past 1 s (`## Classes of rules`).

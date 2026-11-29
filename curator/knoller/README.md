@@ -16,13 +16,13 @@ knoller [--check] [--nim:path] [--form:terminal|line] [--full] [--rules:id,...] 
   path...
 ```
 
-- Each rule is fast, expensive or experimental. A run with no option of rules takes the fast
-  rules alone. The expensive rules are `marker-used`, `func-pure` and `name-cut`, since each asks
-  the compiler for seconds. No rule is experimental.
+- Each rule is fast, expensive or experimental. A run with no option of rules takes the fast rules
+  alone. The expensive rules are `marker-used`, `func-pure` and `name-cut`, since each asks the
+  compiler for seconds on the PGA library. No rule is experimental.
 - `--full` takes every rule but an experimental one. `--rules:name-case,tab` takes those rules
   alone, or adds them to `--full`. `--skip:missing-doc` takes every rule of the run but that one.
   An experimental rule runs only where `--rules` names it. Each option takes the ids of the table
-  under Rules, separated by commas, and each can repeat.
+  under Rules, with a comma between ids, and each can repeat.
 - An id that names no rule is a usage error, and its line names the id. A rule that a run both
   takes by name and skips is a usage error too, and its line names the rule.
 - The classes bind this command line alone. `koch fix`, `koch check` and the static pass call
