@@ -16,5 +16,5 @@
     "removeComments": true,
     "newLine": "lf"
   },
-  "include": ["tools/drive/**/*.ts", "build/bridge.d.ts"]
+  "include": ["tools/drive/**/*.ts", "build/bridge.d.ts", "build/panel/mockup/measure.d.ts"]
 }

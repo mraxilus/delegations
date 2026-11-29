@@ -514,6 +514,14 @@ Every later delegate:
    and prune what the change replaced.
 5. Before you merge several states or paths into one, list every behaviour that the old design
    carried for each state (`CONSTITUTION.md`, IV.7). Read the old code to do it.
+6. Raise the version in the nimble file of the project in each pull request that changes its
+   code. The version reads `X.Y.Z`, as the Architect numbers each release:
+   - `Z` rises for a feature or a patch that keeps compatibility.
+   - `Y` rises for a change that breaks compatibility: of a command line, of output that a tool
+     reads, or of a public API. `Z` then goes back to 0.
+   - `X` rises only where the Architect tags a new version by hand. `Y` and `Z` then go back to 0.
+
+   A change to records, tests or the charter alone keeps the version.
 
 ## How to drive a page on a simulated clock
 
