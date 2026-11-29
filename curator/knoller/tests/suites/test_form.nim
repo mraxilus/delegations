@@ -7,9 +7,13 @@ import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[form, reports]
 
 
-const WIDTH = "; expect `at most 100`; help: break line by hand, or fence block of fixed " &
-  "shape between `#!fix off` and `#!fix on`"
-  ## Value and help that each finding of line width gives after its actual.
+const  #  TODO: Document.
+  WIDTH = "; expect `at most 100`; help: break the line by hand, or put a block of fixed " &
+    "shape between `#!fix off` and `#!fix on`"
+    ## Value and help that each finding of line width gives after its actual.
+  TAB = "line holds tab; help: write spaces in place of the tab"  ## Short text of tab.
+  WHITESPACE = "line ends with whitespace; help: remove the whitespace at the end of the line"
+    ## Short text of trailing whitespace.
 
 
 func fixed(source: string): Fix =
@@ -20,7 +24,8 @@ func fixed(source: string): Fix =
 
 func messageGap(spaces: int): string =
   ## Render X.9 finding message for gap of given spaces.
-  "trailing comment takes two spaces before its marker; got `" & $spaces & "`; expect `2`"
+  "trailing comment takes two spaces before its marker; got `" & $spaces & "`; expect `2`; " &
+    "help: put two spaces before the `#` of the comment"
 
 
 func messagesGap(source: string): seq[string] =
@@ -58,9 +63,9 @@ suite "Article X":
 
 
   test "X.1 tab is finding in any text, string and comment among it":
-    check findings("\tx\n") == @[(Rule.Tab, "line holds tab")]  # indent
-    check findings("hints:off\t# x\n") == @[(Rule.Tab, "line holds tab")]  # text of any kind
-    check findings("let s = \"a\tb\"\n") == @[(Rule.Tab, "line holds tab")]  # fixer's own case
+    check findings("\tx\n") == @[(Rule.Tab, TAB)]  # indent
+    check findings("hints:off\t# x\n") == @[(Rule.Tab, TAB)]  # text of any kind
+    check findings("let s = \"a\tb\"\n") == @[(Rule.Tab, TAB)]  # fixer's own case
     check checkForm("a.txt", "x\n\ty\n")[0].line == 2  # line numbers one-based
 
 
@@ -87,11 +92,14 @@ suite "Article X":
     let exact = "x = 1\n\n\n\n#[ Parent ]#\n\n\n#[[ Child ]]#\n\ny = 2\n\n\n#[[ Sibling ]]#\n\nz\n"
     check checkBanners("a.nim", exact).len == 0
     check checkBanners("a.nim", "x = 1\n\n\n#[ Section ]#\n\ny = 2\n").mapIt(it.brief) ==
-      @["first-tier banner takes three blank lines before it; got `2`"]
+      @["first-tier banner takes three blank lines before it; got `2`; expect `3`; help: put " &
+        "three blank lines before the banner"]
     check checkBanners("a.nim", "x = 1\n\n\n\n#[[ Child ]]#\n\ny = 2\n")[0].brief ==
-      "second-tier banner takes two blank lines before it; got `3`"  # exactly two
+      "second-tier banner takes two blank lines before it; got `3`; expect `2`; help: put two " &
+      "blank lines before the banner"  # exactly two
     check checkBanners("a.nim", "x = 1\n\n\n\n#[ Section ]#\ny = 2\n")[0].brief ==
-      "banner takes one blank line after it; got `0`"
+      "banner takes one blank line after it; got `0`; expect `1`; help: put one blank line " &
+      "after the banner"
     check checkBanners("a.nim", "#[ Opening ]#\n\nx\n").len == 0  # nothing above: no count
     check checkBanners("a.nim", "x\n\n\n\n#[ A ]#\n\n\n\n#[ B ]#\n\ny\n").len == 0  # no count
 
@@ -99,16 +107,20 @@ suite "Article X":
 
 suite "Article VIII":
   test "VIII.5 whitespace, line ending and file ending":
-    check findings("x = 1 \n") == @[(Rule.WhitespaceTrailing, "line ends with whitespace")]
+    check findings("x = 1 \n") == @[(Rule.WhitespaceTrailing, WHITESPACE)]
     check findings("x = 1\r\n") == @[
-      (Rule.LineEnding, "line ends with CR; got `CRLF`"),
-      (Rule.WhitespaceTrailing, "line ends with whitespace"),
+      (Rule.LineEnding, "line ends with CR; got `CRLF`; expect `LF`; help: end the line with LF " &
+        "alone"),
+      (Rule.WhitespaceTrailing, WHITESPACE),
     ]  # CRLF: CR read, and CR is whitespace
     check findings("x = 1\ty\t\n") ==
-      @[(Rule.Tab, "line holds tab"), (Rule.WhitespaceTrailing, "line ends with whitespace")]
-    check findings("x = 1") == @[(Rule.FileEnding, "file lacks final newline")]
-    check findings("x = 1\n\n") == @[(Rule.FileEnding, "file ends with blank line")]
-    check findings("") == @[(Rule.FileEnding, "file is empty")]  # no fix reaches it
+      @[(Rule.Tab, TAB), (Rule.WhitespaceTrailing, WHITESPACE)]
+    check findings("x = 1") ==
+      @[(Rule.FileEnding, "file lacks final newline; help: end the file with one newline")]
+    check findings("x = 1\n\n") == @[(Rule.FileEnding, "file ends with blank line; help: " &
+      "remove each blank line at the end of the file")]
+    check findings("") == @[(Rule.FileEnding, "file is empty; help: give the file its text, or " &
+      "remove the file")]  # no fix reaches it
     check checkForm("a.txt", "x\ny \n")[0].line == 2  # line numbers one-based
     check checkForm("a.txt", "x")[0].line == 0  # whole file
     check findings("x\n").len == 0 and findings("## Do.\n\nlet a = 1  # Two.\n").len == 0

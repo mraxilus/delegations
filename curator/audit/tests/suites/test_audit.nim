@@ -209,8 +209,10 @@ suite "Audit":
     let messy =
       treeGood() & @[entry(DIRECTORY_ALPHA & "/src/x.nim", "# the trap \n\n" & STRICT_FUNCS & "\n")]
     check messy.auditTree.mapIt(it.brief) == @[
-      "line ends with whitespace (VIII.5)",
-      "comment holds article (VI.5); got `the`",
+      "line ends with whitespace (VIII.5); help: remove the whitespace at the end of " &
+        "the line",
+      "comment holds article (VI.5); got `the`; help: drop each article from the " &
+        "comment",
     ]  # both checks ran
 
 
@@ -244,10 +246,13 @@ suite "Audit":
     let source = "# la .alis. a la .bob. cu klama \n\n" & STRICT_FUNCS & "\n"
     check (treeGood() & @[entry(DIRECTORY_PARSER & "/src/a.nim", source)]).auditTree.mapIt(
       it.brief,
-    ) == @["line ends with whitespace (VIII.5)"]  # form still reads it
+    ) == @["line ends with whitespace (VIII.5); help: remove the whitespace at the end of " &
+        "the line"]  # form still reads it
     check (treeGood() & @[entry(DIRECTORY_ALPHA & "/src/a.nim", source)]).auditTree.mapIt(
       it.brief,
-    ) == @["line ends with whitespace (VIII.5)", "comment holds article (VI.5); got `a`"]
+    ) == @["line ends with whitespace (VIII.5); help: remove the whitespace at the end of " &
+        "the line", "comment holds article (VI.5); got `a`; help: drop each article from the " &
+        "comment"]
 
 
   test "entry of list of own prose whose project tree lacks is finding of umbrella, at list":

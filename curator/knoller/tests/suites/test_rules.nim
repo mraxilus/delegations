@@ -72,7 +72,8 @@ suite "Rules":
           checkFenceHeld("a.nims", fenced, Dialect.Script)
     check found.mapIt(it.rule) == @[Rule.LinesBlankTest, Rule.DefaultLiteral, Rule.FenceHeld]
     check found.mapIt(it.brief) == @[
-      "suite takes three blank lines before it; got `0`",  # `blanks.nim:237`
+      "suite takes three blank lines before it; got `0`; expect `3`; help: put three blank " &
+        "lines before the suite",  # `blanks.nim:237`
       # `declarations.nim:278`
       "parameter states its type only where default does not fix it; got `n: int = 1`",
       "fence keeps its lines as written, and inside them definition-blank-lines breaks once at " &

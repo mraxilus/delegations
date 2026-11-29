@@ -122,7 +122,8 @@ suite "Fixes":
   test "layout checks wait outside static pass, and fix clears every one in one run":
     let path = "curator/audit/src/a.nim"
     check checkForm(path, LAYOUT, Kind.Nim.rule).mapIt(it.brief) ==
-      @["first-tier banner takes three blank lines before it (X.2); got `2`"]  # X.2 alone wired
+      @["first-tier banner takes three blank lines before it (X.2); got `2`; expect `3`; " &
+        "help: put three blank lines before the banner"]  # X.2 alone wired
     check checkIdioms(path, LAYOUT).len == 0
     let found = checkFormatting(path, LAYOUT, Kind.Nim).toFindings
     for rule in ["(X.2)", "(X.9)", "(STYLE.md §5)", "signature stays on one line",
