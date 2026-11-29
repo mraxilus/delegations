@@ -5,6 +5,8 @@
 ##   translation composed with rotation), beside their dense images.
 ##   Conformal flats are carriers of round objects, drawn after every round one, so that
 ##     round pools hold same objects with flats as without.
+##     Order of draws in `fillPools` holds it, and no test; measured by share of NaN of
+##     each round radius row, same before and after flats.
 ##   Pools are module globals sized by `OBJECTS`, filled by one proc, walked by `lent`;
 ##   nothing on timed path allocates or reseeds.
 ##   Each pool starts on cache line, so dense and typed objects read same layout in every
