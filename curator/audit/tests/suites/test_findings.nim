@@ -142,6 +142,16 @@ suite "Findings":
     check reports.toFindings.mapIt(it.path) == @["a.nim", "b.nim"]  # order kept
 
 
+  test "each caller takes report of rule library takes alone (ruling 7258512260 of #1130)":
+    # Case: static pass, each hook and `koch fix` read every report of knoller, experimental too,
+    #   so experimental rule would gate push. Domain: each rule, left out of set caller takes.
+    let reports = toSeq(Rule.items).mapIt(initReport("a.nim", 1, it, "Broke; got `x`."))
+    for rule in Rule:
+      check reports.toFindings(RULES_EVERY - {rule}).mapIt(it.rule) ==
+        reports.filterIt(it.rule != rule).mapIt(it.rule.id)  # rule left out renders none
+    check reports.toFindings.len == RULES_LIBRARY.card  # library rules by default
+
+
   test "report of knoller renders as finding under id of its rule, with value, help and place":
     let width = initReport(
       "a.nim", 7, Rule.LineWidth, "Line exceeds 100 characters; got `120`.",
