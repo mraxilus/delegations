@@ -684,19 +684,21 @@ suite "Regressions":
       outcome = outcome([("pga/a.nim", CUTS)], [], is_check = true,
         nimbles = {"pga/a.nim": "pga.nimble"}.toTable)
       left = outcome.lines.filterIt("name-cut: " in it or "conversion-prefix: " in it)
+    const cut = " help=\"rename it to put its words in the order of the cut\""
     check left == @[
-      "pga/a.nim:8: name-cut: actual=\"left_basis\" message=\"name opens with head, axis value " &
-        "`left` last\"",
-      "pga/a.nim:8: name-cut: actual=\"left_name\" message=\"name opens with head, axis value " &
-        "`left` last\"",
-      "pga/a.nim:8: name-cut: actual=\"right_basis\" message=\"name opens with head, axis " &
-        "value `right` last\"",
-      "pga/a.nim:8: name-cut: actual=\"right_name\" message=\"name opens with head, axis value " &
-        "`right` last\"",
-      "pga/a.nim:26: name-cut: actual=\"m_norm_bulk\" message=\"property leads name, value it " &
-        "belongs to last\"",
-      "pga/a.nim:28: conversion-prefix: actual=\"initElement(Basis.origin)\" message=\"routine " &
-        "takes one call form on plain first argument across package, where `2` calls take dot\"",
-      "pga/a.nim:34: name-cut: actual=\"𝐦_grade\" message=\"property leads name, value it " &
-        "belongs to last\"",
+      "pga/a.nim:8: name-cut: actual=\"left_basis\" expect=\"basis_left\" message=\"name opens " &
+        "with head, axis value `left` last\"" & cut,
+      "pga/a.nim:8: name-cut: actual=\"left_name\" expect=\"name_left\" message=\"name opens " &
+        "with head, axis value `left` last\"" & cut,
+      "pga/a.nim:8: name-cut: actual=\"right_basis\" expect=\"basis_right\" message=\"name " &
+        "opens with head, axis value `right` last\"" & cut,
+      "pga/a.nim:8: name-cut: actual=\"right_name\" expect=\"name_right\" message=\"name opens " &
+        "with head, axis value `right` last\"" & cut,  # parameters below line 8, so no column
+      "pga/a.nim:26:5: name-cut: actual=\"m_norm_bulk\" expect=\"norm_bulk_m\" message=\"" &
+        "property leads name, value it belongs to last\"" & cut,
+      "pga/a.nim:28:14: conversion-prefix: actual=\"initElement(Basis.origin)\" message=\"" &
+        "routine takes one call form on plain first argument across package, where `2` calls " &
+        "take dot\" help=\"write the call by dot on its first argument, as the package does\"",
+      "pga/a.nim:34:7: name-cut: actual=\"𝐦_grade\" expect=\"grade_𝐦\" message=\"property " &
+        "leads name, value it belongs to last\"" & cut,
     ]  # rule 8 renames through semantic pass (`test_packages.nim`); rule 15 writes no form

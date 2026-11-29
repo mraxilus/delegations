@@ -470,9 +470,10 @@ suite "Fixes":
     check plan.written.len == 0  # no fix writes either
     check plan.left.mapIt((it.line, it.brief)) == @[
       (8, "routine takes one call form on plain first argument across package, where `2` calls " &
-        "take dot (STYLE.md §5); got `initPoint(Z)`"),
+        "take dot (STYLE.md §5); got `initPoint(Z)`; help: write the call by dot on its first " &
+        "argument, as the package does"),
       (9, "landmark index stands as one of its aliases, `Grade.one` or `Grade.first` (V.8); got " &
-        "`Grade(1)`"),
+        "`Grade(1)`; help: write the landmark index by the alias of its type"),
     ]  # dotted calls take form more calls take, so report none
     check plan.warned.mapIt(it.brief) == @[
       "fence keeps its lines as written, and inside them landmark-alias breaks once at line 12 " &
@@ -523,7 +524,8 @@ suite "Fixes":
         plan = fixEntries(BRANCH_CURATOR, [calling], context = initContext(@[declaring, calling]))
       check plan.written.mapIt(it.content) == @[given.replace("Grade(1)", "Grade.vector")]
       check plan.left.mapIt((it.line, it.brief)) == @[(5, "landmark index stands as one of " &
-        "its aliases, `Grade.two` or `Grade.pair` (V.8); got `Grade(2)`")]
+        "its aliases, `Grade.two` or `Grade.pair` (V.8); got `Grade(2)`; help: write the " &
+        "landmark index by the alias of its type")]
 
 
   test "join of interpolated string stays split in project whose file declares `formatValue`":
@@ -606,7 +608,8 @@ suite "Fixes":
     ]
     check plan.left.mapIt((it.path, it.line, it.brief)) == @[
       (module.path, 7, "private symbol sibling `b.nim` reaches carries `{.used.}` and comment " &
-        "naming sibling (STYLE.md §5); got `func other`"),
+        "naming sibling (STYLE.md §5); got `func other`; help: mark the symbol `{.used.}`, and " &
+        "name `b.nim` in a comment beside it"),
     ]  # plain comment holds line
     check plan.warned.mapIt((it.path, it.line, it.brief)) == @[
       (unresolved.path, 0, "semantic pass resolved no use, so each private symbol and `{.all.}` " &
@@ -648,7 +651,7 @@ suite "Fixes":
     ]
     check plan.left.mapIt((it.path, it.line, it.brief)) == @[
       (proven.path, 9, "routine with no effect beyond its parameters is `func` (STYLE.md §1); " &
-        "got `proc thrice`"),
+        "got `proc thrice`; expect `func thrice`; help: declare the routine `func`"),
     ]  # fence keeps `proc`, X.1
     check plan.warned.filterIt(it.path == unproven.path).mapIt(it.brief) == @[
       "compiler proved no routine pure, so each `proc` stays as written (STYLE.md §1); got " &

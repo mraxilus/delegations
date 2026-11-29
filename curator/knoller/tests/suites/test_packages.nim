@@ -43,8 +43,9 @@ suite "Names of package":
     check "Grade.vector" in written["p/src/uses.nim"]  # alias of package
     check "q/src/uses.nim" notin written  # other package declares no alias
     check "p/src/uses.nim:3: landmark-alias fixed" in outcome.lines
-    check "p/src/uses.nim:3: name-cut: actual=\"LEFT_NAME\" message=\"name opens with head, " &
-      "axis value `left` last\"" in outcome.lines  # rename needs semantic pass, which no plan gave
+    check "p/src/uses.nim:3:5: name-cut: actual=\"LEFT_NAME\" expect=\"NAME_LEFT\" message=\"" &
+      "name opens with head, axis value `left` last\" help=\"rename it to put its words in the " &
+      "order of the cut\"" in outcome.lines  # rename needs semantic pass, which no plan gave
     check not outcome.lines.anyIt(it.startsWith("q/src/uses.nim:3: name-cut"))  # no wrapper
     let names = namesPackage([ALGEBRA, USES])
     check names.axes == @["left", "right"]
@@ -66,8 +67,9 @@ suite "Names of package":
       files = [("p/src/algebra.nim", ALGEBRA), ("p/src/kept.nim", kept)]
       nimbles = {"p/src/algebra.nim": "p/p.nimble", "p/src/kept.nim": "p/p.nimble"}.toTable
       lines = outcome(files, [], is_check = true, nimbles = nimbles).lines
-    check "p/src/kept.nim:3: landmark-alias: actual=\"Grade(1)\" message=\"landmark index " &
-      "stands as its alias, `Grade.vector`\"" in lines
+    check "p/src/kept.nim:3:91: landmark-alias: actual=\"Grade(1)\" expect=\"Grade.vector\" " &
+      "message=\"landmark index stands as its alias, `Grade.vector`\" help=\"write the landmark " &
+      "index by the alias of its type\"" in lines
     check "p/src/kept.nim:4: conversion-prefix: actual=\"(a + b).toX\" message=\"conversion " &
       "of compound argument is prefix call, as `toMultivector(a + b)`\"" in lines
     check lines.anyIt(it.startsWith("p/src/kept.nim:5: fence-held note:") and
@@ -138,10 +140,10 @@ suite "Names of package":
     for name in ["left_name", "rightName", "𝐦_grade", "scalar_anti"]: check name notin written
     check "p/src/a.nim:11: name-cut fixed" in outcome.lines  # each use of `𝐦_grade`
     check "p/src/a.nim:9: name-case fixed" in outcome.lines
-    check "p/src/a.nim:12: name-cut: actual=\"antiscalar\" expect=\"scalar_anti\" " &
+    check "p/src/a.nim:12:5: name-cut: actual=\"antiscalar\" expect=\"scalar_anti\" " &
       "message=\"name puts `anti` after word it qualifies, as `scalarAnti`\" help=\"rename by " &
       "hand, since `scalar_anti` already stands in `src/a.nim`\"" in outcome.lines
-    check outcome.lines.countIt(it.startsWith("p/src/a.nim:12: ")) == 1  # refusal folds in
+    check outcome.lines.countIt(it.startsWith("p/src/a.nim:12:")) == 1  # refusal folds in
 
 
   test "planner that refuses composed rename writes neither its case part nor its cut":
@@ -172,11 +174,11 @@ suite "Names of package":
     for written in outcome.written:
       for name in ["right_name", "name_right"]: check name notin written[1]
     const help = "help=\"rename by hand, since `name_right` already stands in `src/a.nim`\""
-    check "p/src/a.nim:10: name-case: actual=\"rightName\" expect=\"name_right\" " &
-      "message=\"parameter is `snake_case`\" " & help in outcome.lines
-    check "p/src/a.nim:10: name-cut: actual=\"rightName\" message=\"name opens with head, " &
-      "axis value `right` last\" " & help in outcome.lines  # composed rename settles both
-    check outcome.lines.countIt(it.startsWith("p/src/a.nim:10: ")) == 2  # no note beside them
+    check "p/src/a.nim:10:9: name-case: actual=\"rightName\" expect=\"right_name\" " &
+      "message=\"parameter is `snake_case`\" " & help in outcome.lines  # case alone, as check
+    check "p/src/a.nim:10:9: name-cut: actual=\"rightName\" expect=\"name_right\" message=\"" &
+      "name opens with head, axis value `right` last\" " & help in outcome.lines  # both settle
+    check outcome.lines.countIt(it.startsWith("p/src/a.nim:10:")) == 2  # no note beside them
 
 
   test "rename refused before semantic pass folds at path run names, from root or inside":
@@ -205,10 +207,10 @@ suite "Names of package":
       check plans.mapIt((it.rename.path, it.rename.renamed, it.refusal.len > 0)) ==
         @[(path, "ClockwiseAnti", true), (path, "NAME_LEFT", true)]
       let outcome = outcome(files, [], false, directory, plans = plans, nimbles = nimbles)
-      check outcome.lines.anyIt(it.startsWith(path & ":3: name-cut: " &
+      check outcome.lines.anyIt(it.startsWith(path & ":3:16: name-cut: " &
         "actual=\"Anticlockwise\" expect=\"ClockwiseAnti\" ") and
         it.endsWith("help=\"rename by hand, since `$` of member reads its name\""))
-      check outcome.lines.anyIt(it.startsWith(path & ":8: name-cut: " &
+      check outcome.lines.anyIt(it.startsWith(path & ":8:7: name-cut: " &
         "actual=\"LEFT_NAME\" expect=\"NAME_LEFT\" ") and
         it.endsWith("help=\"rename by hand, since `strdefine` gives `LEFT_NAME`, which caller " &
           "passes\""))

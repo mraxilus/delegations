@@ -988,7 +988,7 @@ suite "Command line":
     check fixed.written == @[("a.nim", source.replace("Count", "count"))]
     check fixed.lines == @["a.nim:3: name-case fixed", "a.nim:3: name-case fixed", "2 fixed."]
     check refused.lines == @[
-      "a.nim:3: name-case: actual=\"Count\" expect=\"count\" message=\"parameter is " &
+      "a.nim:3:12: name-case: actual=\"Count\" expect=\"count\" message=\"parameter is " &
         "`snake_case`\" help=\"rename by hand, since declaring file does not compile on its pin\"",
       "0 to fix.",
     ]  # reason of refusal is help of finding of check, so problem prints once (#1127)

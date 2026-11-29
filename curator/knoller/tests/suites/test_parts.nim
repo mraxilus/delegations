@@ -7,11 +7,13 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, sequtils, strutils, unittest]
+import std/[options, sequtils, strutils, tables, unittest]
 import ../../src/knoller/[
-  articles, blanks, chain, claims, commands, configurations, entry, fences, form, generations,
-  idioms, reports, skips, stages, staging, waits,
+  articles, blanks, chain, claims, commands, configurations, constructors, conversions, cuts,
+  entry, fences, form, generations, idioms, landmarks, markers, names, purity, reports, skips,
+  stages, staging, symbols, waits,
 ]
+import ./sources
 
 
 type Parts = tuple[column, span: int, expected: Option[string], help: string]
@@ -35,6 +37,12 @@ const  #  TODO: Document.
     ## Configuration constants of PGA library, as `test_configurations.nim` holds them.
   HELP_STRICT = "put `" & STRICT_FUNCS & "` before the imports of the module"
     ## Help of module whose `strictFuncs` stands late or nowhere.
+  DECLARING = "func initElement*(b: Basis, scalar = 1.0): Multivector = discard\n"
+    ## Module declaring constructor of package, as `test_constructors.nim` holds it.
+  CALLING = "let a = b.initElement\nlet c = d.initElement\nlet e = initElement(f)\n"
+    ## Calls of that constructor: two by dot, one prefix.
+  MARKED = "import ./[algebra {.all.}]\n\nfunc twice(n: int): int = n * 2\n"
+    ## Module whose `{.all.}` reaches nothing, and whose private routine sibling reaches.
 
 
 func parts(report: Report): Parts =
@@ -128,6 +136,45 @@ func found(rule: Rule): seq[Report] =
     of Rule.CommentStage:
       checkStages("a.nim", "proc p() =\n  ## Do.\n  # Walk.\n  for i in 0..2:\n" &
         "    let a = i\n\n    let b = a  # Why.\n    let c = b\n    echo c\n")
+    of Rule.Abbreviation: checkNames("x.nim", "proc f(buf: int) = discard\n", [])
+    of Rule.VerbAction:
+      checkNames("x.nim", "proc getGrade() = discard\n", []) &
+        checkNames("x.nim", "template defineKind(name: untyped) = discard\n", [])
+    of Rule.SuffixRoutine: checkNames("x.nim", "func gradeOf(m: int): int = m\n", [])
+    of Rule.SuffixGeneric:
+      checkNames("x.nim", "type ProverOf* = proc (pin: string): int {.closure.}\n", [])
+    of Rule.NameCollection:
+      checkNames("x.nim", "type\n  Mesh* = object\n  MeshSet* = object\n", [])
+    of Rule.TableLookup: checkNames("x.nim", "const LUT_GRADE = 1\n", [])
+    of Rule.HeadRepresentation:
+      checkNames("x.nim", "proc f(b: int) =\n  let string_b = $b\n", [])
+    of Rule.NameBoolean:
+      checkNames("x.nim", "func mixed(m: int): bool = true\n", []) &
+        checkNames("x.nim", "proc run() =\n  let gated = true\n", [])
+    of Rule.Notation: checkNames("x.nim", "var 𝐧 = 1\n", [])
+    of Rule.CaseName: checkNames("x.nim", "proc f(Count: int) = discard\n", [])
+    of Rule.CaseMember: checkNames("x.nim", "type Space = enum\n  base, Anti\n", [])
+    of Rule.LetterPlaceholder: checkNames("x.nim", "proc f[Key](x: Key) = discard\n", [])
+    of Rule.WordGlobal: checkNames("x.nim", "type Algebra = int\nconst ALGEBRA = 1\n", [])
+    of Rule.CutName:
+      checkCuts("a.nim", "proc p() =\n  let antiscalar = 1\n", [], ["scalar"])
+    of Rule.AliasLandmark:
+      checkLandmarks("a.nim", "if b.grade == Grade(1): discard\n", landmarksDeclared([ALIASES]))
+    of Rule.PrefixConversion:
+      checkConstructors("a.nim", CALLING, callsConstructor([DECLARING, CALLING]))
+    of Rule.Conversion:
+      var answer = Answer(path: "a.nim")
+      answer.symbols[(1, 10)] = Symbol(kind: "skType")
+      answer.symbols[(1, 8)] = Symbol(kind: "skLet")
+      checkConversions("a.nim", "let y = x.float\n", answer)
+    of Rule.UsedMarker:
+      var uses = Uses()
+      uses.privates[(3, 5)] = UsePrivate(siblings: @["cayleys.nim"])
+      uses.imports[(1, 10)] = false
+      checkMarkers("a.nim", MARKED, uses)
+    of Rule.PureFunc:
+      checkPure("a.nim", "proc f(x: int): int = x\nfunc g(r: ref int): int = r[]\n",
+        Pures(sites: @[(1, 0)], pointing: @[(2, 0)]))
     else: @[]
   reports.filterIt(it.rule == rule)
 
@@ -267,3 +314,55 @@ suite "Parts":
       (0, 0, some("when X"), "write `when` in place of `if`, since the build fixes the condition")]
     check Rule.CommentStage.found.mapIt(it.parts) == @[
       (5, 9, NONE, "open the paragraph with a comment that names the purpose of its stage")]
+
+
+  test "names give place of name on its line, help, and name rule asks where it gives one":
+    check Rule.Abbreviation.found.mapIt(it.parts) ==
+      @[(8, 3, some("buffer"), "spell each word of the name in full")]
+    check Rule.VerbAction.found.mapIt(it.parts) == @[
+      (6, 8, NONE, "name the action by an imperative verb, and the property by a bare noun"),
+      (10, 10, NONE, "name the routine by the verb of its kind"),
+    ]
+    check Rule.SuffixRoutine.found.mapIt(it.parts) ==
+      @[(6, 7, NONE, "drop `Of` from the name of the routine")]
+    check Rule.SuffixGeneric.found.mapIt(it.parts) == @[(6, 8, NONE,
+      "drop `Of` from the name of the type, or give its bare name to the alias of its instance")]
+    check Rule.NameCollection.found.mapIt(it.parts) ==
+      @[(3, 7, NONE, "name the collection by the plural of its member")]
+    check Rule.TableLookup.found.mapIt(it.parts) ==
+      @[(7, 9, NONE, "name the table `lut_<value>_by_<key>`")]
+    check Rule.HeadRepresentation.found.mapIt(it.parts) ==
+      @[(7, 8, NONE, "lead the name with the value that it holds")]
+    check Rule.NameBoolean.found.mapIt(it.parts) == @[
+      (6, 5, NONE, "name the predicate `is…` in camel case"),
+      (7, 5, NONE, "open the name with `is_`, `as_`, `should_`, `found_` or `has_`"),
+    ]
+    check Rule.Notation.found.mapIt(it.parts) ==
+      @[(5, 1, NONE, "give the global the case of its kind, or make it immutable")]  # in runes
+    check Rule.CaseName.found.mapIt(it.parts) ==
+      @[(8, 5, some("count"), "rename it to the case of its kind")]
+    check Rule.CaseMember.found.mapIt(it.parts) ==
+      @[(3, 4, some("Base"), "rename it to the case of its kind")]
+    check Rule.LetterPlaceholder.found.mapIt(it.parts) ==
+      @[(8, 3, NONE, "name the placeholder by one capital letter")]  # letter is choice
+    check Rule.WordGlobal.found.mapIt(it.parts) ==
+      @[(7, 7, NONE, "give the global a word that no type takes")]
+    check Rule.CutName.found.mapIt(it.parts) ==
+      @[(7, 10, some("scalar_anti"), "rename it to put its words in the order of the cut")]
+
+
+  test "landmarks, calls, conversions, markers and pure routines give place, value and help":
+    check Rule.AliasLandmark.found.mapIt(it.parts) ==
+      @[(15, 8, some("Grade.vector"), "write the landmark index by the alias of its type")]
+    check Rule.PrefixConversion.found.mapIt(it.parts) ==
+      @[(9, 14, NONE, "write the call by dot on its first argument, as the package does")]
+    check Rule.Conversion.found.mapIt(it.parts) ==
+      @[(9, 7, some("float(x)"), "write the conversion as a prefix call")]
+    check Rule.UsedMarker.found.mapIt(it.parts) == @[
+      (6, 5, NONE, "mark the symbol `{.used.}`, and name `cayleys.nim` in a comment beside it"),
+      (11, 7, some("algebra"), "drop `{.all.}` from the import"),
+    ]
+    check Rule.PureFunc.found.mapIt(it.parts) == @[
+      (1, 4, some("func f"), "declare the routine `func`"),
+      (1, 4, some("proc g"), "declare the routine `proc`, since a parameter of it points"),
+    ]

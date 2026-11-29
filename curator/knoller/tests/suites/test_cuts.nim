@@ -27,6 +27,7 @@ const  #  TODO: Document.
     "  Spatial*[T] = object\n" &
     "    base*, anti*: T\n"
     ## Wrappers of `pga/cayleys.nim` at `3d9696e`, lines 33 to 44 (V.7).
+  HELP = "; help: rename it to put its words in the order of the cut"  ## Help of each cut.
   AXES = ["left", "right", "flat", "round", "bulk", "weight", "base", "anti"]
     ## Axis values `WRAPPERS` declares.
   WORDS = ["basis", "scalar", "name"]  ## Words names of package take alone.
@@ -63,18 +64,21 @@ suite "Article V.2":
 
 
   test "property after its one-letter value, `anti` glued first and axis value first report":
-    for (name, message) in [
-      ("m_norm_bulk", "property leads name, value it belongs to last; got `m_norm_bulk`"),
-      ("m_order", "property leads name, value it belongs to last; got `m_order`"),
-      ("𝐦_grade", "property leads name, value it belongs to last; got `𝐦_grade`"),
-      ("c_parity", "property leads name, value it belongs to last; got `c_parity`"),
-      ("p_centroid", "property leads name, value it belongs to last; got `p_centroid`"),
-      ("antibasis", ANTI & "; got `antibasis`"),
-      ("antiscalar", ANTI & "; got `antiscalar`"),
-      ("left_name", "name opens with head, axis value `left` last; got `left_name`"),
-      ("weight_norm", "name opens with head, axis value `weight` last; got `weight_norm`"),
+    for (name, message, ordered) in [
+      ("m_norm_bulk", "property leads name, value it belongs to last; got `m_norm_bulk`",
+        "norm_bulk_m"),
+      ("m_order", "property leads name, value it belongs to last; got `m_order`", "order_m"),
+      ("𝐦_grade", "property leads name, value it belongs to last; got `𝐦_grade`", "grade_𝐦"),
+      ("c_parity", "property leads name, value it belongs to last; got `c_parity`", "parity_c"),
+      ("p_centroid", "property leads name, value it belongs to last; got `p_centroid`",
+        "centroid_p"),
+      ("antibasis", ANTI & "; got `antibasis`", "basis_anti"),
+      ("antiscalar", ANTI & "; got `antiscalar`", "scalar_anti"),
+      ("left_name", "name opens with head, axis value `left` last; got `left_name`", "name_left"),
+      ("weight_norm", "name opens with head, axis value `weight` last; got `weight_norm`",
+        "norm_weight"),
     ]:
-      check name.stated == message
+      check name.stated == message & "; expect `" & ordered & "`" & HELP  # name in order of cut
     let
       signature = "func emitTerm*(\n  left_name: string,\n): int = 1\n"
       found = checkCuts("a.nim", signature, AXES, WORDS)
@@ -98,7 +102,8 @@ suite "Article V.2":
 
   test "word glued after `anti` holds three letters or more, so shorter one reads as no shape":
     # Case of review of record: `antic` passes by its word alone, so floor held no case.
-    check "antiabc".stated(words = ["abc"]) == ANTI & "; got `antiabc`"
+    check "antiabc".stated(words = ["abc"]) ==
+      ANTI & "; got `antiabc`; expect `abc_anti`" & HELP
     check "antiab".stated(words = ["ab"]) == ""
 
 
