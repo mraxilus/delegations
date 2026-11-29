@@ -232,16 +232,25 @@ return it confirmed.
 
 Each claim follows these rules for forecasting:
 
-- **Each claim stands on the side that you believe, from 51% to 98%.**
+- **Each claim stands on the side that you believe, from 51% to 98%.** Write any whole percent,
+  as `73%`. A step of five drops part of what you know (#1119).
+- **Start each confidence from the rate at which claims like it held, then adjust it for this
+  case.** The start hook gives that rate in a row for your kind, at each level stated (#1119).
+  `↑` marks a level whose claims held more often than stated, so state higher, and `↓` the reverse.
+- **Make claims across your doubt.** State a claim that you are almost sure of at its rate, up
+  to 98%, and add one that you doubt. A claim that always holds shows little of what you know.
 - **Each claim has a resolution criterion.** A reader can resolve it from the report, the critic
   and the tree alone.
 - **A number is three percentiles: the 5th, the 50th and the 95th.** Its confidence is 90%, the
   mass between its 5th and 95th percentiles, as the header `Estimate @ 90%` says. Its state is ✅
   where the result falls between them, and a result on either percentile counts as inside.
+- **Set the 5th and the 95th percentile each on its own.** For each, name what would put the
+  result past it. A range set out from the 50th alone runs narrow (#1119).
 - **The cell under `Result` of a number opens with its value in the unit of its cells**, as
   `170k, inside` or `15 min, inside`. The log of claims reads that value.
 - **Once the log of claims exists, the start hook prints the past figures of each kind**, as a
-  base rate (issue #964).
+  base rate (#964). It lays them out as a Markdown table, a row for each kind and a column for
+  each level stated (#1119).
 - **The log scores each claim by the baseline score of Metaculus, from the log score.** A number
   scores by the log score of the distribution of its percentiles, with a floor, as Metaculus
   scores it. The track record is a calibration curve with its 90% credible band.
@@ -294,13 +303,13 @@ Then the subagent runs, and these steps follow:
 - **The `stop` hook holds these steps at the end of each turn.** It refuses a call of a kind
   other than `critic` and `resolver` that no block serves. It refuses a report of a critic with
   no reflection after it. A reply to a refusal passes unread, so the hook holds no step there.
-- **The hook refuses a block of its turn where a claim lacks its number, its text, its
-  confidence or its criterion.** It also refuses an estimate whose cells do not rise in one
-  unit. It refuses a table of claims whose header lacks a column of its form, and a bullet beside
-  the tables. A bullet with an indent, or a numbered item, holds no claim, so the hook passes it,
-  as under `**Basis:**`. It refuses a criterion whose `#` holds no number, or names no claim or a
-  claim of an earlier criterion. Write the block again, whole and mended, in your reply, a later
-  turn whose block serves the call.
+- **The hook refuses a block of its turn where a claim lacks its number, its text, its confidence or
+  its criterion.** It also refuses a judgement below 51% or above 98%, and an estimate whose cells
+  do not rise in one unit. It refuses a table of claims whose header lacks a column of its form, and
+  a bullet beside the tables. A bullet with an indent, or a numbered item, holds no claim, so the
+  hook passes it, as under `**Basis:**`. It refuses a criterion whose `#` holds no number, or names
+  no claim or a claim of an earlier criterion. Write the block again, whole and mended, in your
+  reply, a later turn whose block serves the call.
 - **The hook refuses a row of a reflection that quotes no whole claim of a block that a call
   took.** A row that holds `No prediction` passes. It also refuses a table of claims whose header
   lacks a column of its form. It refuses a hit or missed estimate whose cell under `Result` opens
@@ -335,15 +344,17 @@ Then the subagent runs, and these steps follow:
 ## Prediction
 
 **Subagent:** reviewer of the diff of `curator/asset-fetch`, fresh context.
-**Basis:** what this delegate knows, with no new read.
+**Basis:** the curve of `reviewer` in the start context, then what this delegate knows of the
+diff, with no new read.
 
-**Judgements.** Three claims of yes or no about the findings, at a confidence of 60% to 85%.
+**Judgements.** Three claims of yes or no about the findings, each set from the curve of
+`reviewer`.
 
 | # | % | Judgement |
 | --- | :---: | --- |
-| 1 | 70% | The race to save one shared key leads the findings. |
-| 2 | 85% | The diff weakens no test. |
-| 3 | 60% | The report names the lock of the store as a second risk. |
+| 1 | 74% | The race to save one shared key leads the findings. |
+| 2 | 93% | The report finds that each failed fetch names its cause. |
+| 3 | 58% | The report names the lock of the store as a second risk. |
 
 **Estimates.** The size of the review, about 160k tokens, $0.90 and 12 minutes.
 
@@ -358,7 +369,7 @@ Then the subagent runs, and these steps follow:
 | # | Resolution criterion |
 | --- | --- |
 | 1 | The race is the first finding of the report. |
-| 2 | The diff removes or loosens no assertion. |
+| 2 | No finding of the report says that a failed fetch hides its cause. |
 | 3 | A finding of the report names the lock. |
 | 4 | The tokens on the line `**Subagent:**` of the reflection. |
 | 5 | The cost on the line `**Subagent:**` of the reflection. |
@@ -377,9 +388,9 @@ price, 57 calls, 15 min.
 
 | # | State | % | Judgement | Result |
 | --- | :---: | :---: | --- | --- |
-| 1 | ✅ | 70% | The race to save one shared key leads the findings. | It leads, as high. |
-| 2 | ✅ | 85% | The diff weakens no test. | Each assertion of the diff stands. |
-| 3 | ⬜ | 60% | The report names the lock of the store as a second risk. | It names no lock. |
+| 1 | ✅ | 74% | The race to save one shared key leads the findings. | It leads, as high. |
+| 2 | ✅ | 93% | The report finds that each failed fetch names its cause. | It names no such fault. |
+| 3 | ⬜ | 58% | The report names the lock of the store as a second risk. | It names no lock. |
 
 **Estimates.** Each result fell inside its 90% range: 170k tokens, $1.10 and 15 minutes.
 
