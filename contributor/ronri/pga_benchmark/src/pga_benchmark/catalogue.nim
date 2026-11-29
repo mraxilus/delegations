@@ -500,8 +500,8 @@ const CATALOGUE* = block:
         ("weight", "∘", "weightRound", "(∘ m)", "weight(m)", "2.68"),
         ("bulk_flat", "■", "bulkFlat", "(■ m)", "bulkFlat(m)", "wiki:Flat_bulk"),
         ("weight_flat", "□", "weightFlat", "(□ m)", "weightFlat(m)", "wiki:Flat_weight"),
-        # Norms of each part and radius norm, by Tables 4.12 and 4.13 or 4.28 and 4.29 of book.
-        #   One on antiscalar wears `Antiscalar` in reference, as rigid weight norm does.
+        # Norms of each part and radius norm, by Tables 4.12 and 4.13 of book.
+        #   Norm on antiscalar wears `Antiscalar` in reference, as rigid weight norm does.
         ("norm_bulk", "|∙", "normBulkRound", "(|∙ m)", "normBulk(m)", "2.87"),
         ("norm_weight", "|∘", "normWeightRound", "(|∘ m)", "normWeight(m)", "2.88"),
         ("norm_bulk_flat", "|■", "normBulkFlat", "(|■ m)", "normBulkFlat(m)", "wiki:Flat_bulk"),
@@ -739,8 +739,8 @@ const CATALOGUE* = block:
         ("weight", "∘", "weightRound", "(∘ m)", "weight(m)", "2.68"),
         ("bulk_flat", "■", "bulkFlat", "(■ m)", "bulkFlat(m)", "wiki:Flat_bulk"),
         ("weight_flat", "□", "weightFlat", "(□ m)", "weightFlat(m)", "wiki:Flat_weight"),
-        # Norms of each part and radius norm, by Tables 4.12 and 4.13 or 4.28 and 4.29 of book.
-        #   One on antiscalar wears `Antiscalar` in reference, as rigid weight norm does.
+        # Norms of each part and radius norm, by Tables 4.28 and 4.29 of book.
+        #   Norm on antiscalar wears `Antiscalar` in reference, as rigid weight norm does.
         ("norm_bulk", "|∙", "normBulkRound", "(|∙ m)", "normBulk(m)", "2.87"),
         ("norm_weight", "|∘", "normWeightRound", "(|∘ m)", "normWeight(m)", "2.88"),
         ("norm_bulk_flat", "|■", "normBulkFlat", "(|■ m)", "normBulkFlat(m)", "wiki:Flat_bulk"),
