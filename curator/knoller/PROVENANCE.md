@@ -192,7 +192,8 @@ groups and their words on 2026-11-29, after mocks of each form on the PGA librar
   each problem prints once and counts once. A refusal that no finding answers stands as a finding
   of its own, with the help `rename by hand, since <reason>`.
 - Another name of that rule on that line keeps its own help, or the reason of its own refusal.
-  Rejected: a fold by path, line and rule alone, which gave one reason to each name of the line.
+  Rejected: a fold by path, line and rule alone, since it gives one reason to each name of the
+  line.
 - A new name that stands in the file, or shadows a global, clashes (`Plan.is_clash`). The fix
   refuses that very name, so the help reads `rename by hand to another name, since <reason>`. No
   finding then expects that name, and the reason names the spelling that the file holds, as
@@ -221,7 +222,7 @@ and one sentence (#1127).** `renderRows` and `renderTally` render them, and `joi
   `auto` comes first, most first, then those of `manual`, then of `note`. A tie takes the order
   of the id. An empty cell is a dim `·`, the head and each rule are dim, and the total row
   is bold, a total of zero dim.
-- The sentence reads `38 findings in 6 files: 33 auto, 5 manual.` It counts each finding of each
+- The sentence reads `37 findings in 6 files: 33 auto, 4 manual.` It counts each finding of each
   group, and each file that holds one. It leaves out each group that holds none. A run of no
   finding prints `0 findings.` alone, with no table.
 - Each file that the fixers do not settle counts last, as `0 findings; 1 file unsettled.`. Such a
@@ -236,14 +237,17 @@ and one sentence (#1127).** `renderRows` and `renderTally` render them, and `joi
   files. `suites/test_command.nim` holds the order of a terminal run, and the line form beside it.
 - Verified by hand with the built command line on the PGA library at `7ef9f4db`, 2026-11-29.
   `knoller --check pga.nim pga tests` ran at a terminal of 110 columns. It printed 11 rows of
-  `auto`, then 2 blocks of `manual`, each with its marker. The table and
-  `35 findings in 6 files: 33 auto, 2 manual.` came last. The capture comes from `script -q -c "stty
+  `auto`, then 1 block of `manual`, with its marker. The table and
+  `34 findings in 6 files: 33 auto, 1 manual.` came last. The capture comes from `script -q -c "stty
   cols 110; knoller --check pga.nim pga tests" /dev/null`. With `--form:line`, the run printed 33
-  rows `to fix`, the 2 findings and `33 to fix.`
+  rows `to fix`, the 1 finding and `33 to fix.`
 - With `--full`, the same run printed 3 more blocks of `manual`, of `name-cut` on `antiscalar`.
   The help of each asks for another name, and names `scalarAnti`, the spelling that stands in its
   file. No block expects `scalar_anti`, and each prints once. The run ended in
-  `38 findings in 6 files: 33 auto, 5 manual.`, as the mock of #1127 reads.
+  `37 findings in 6 files: 33 auto, 4 manual.`
+- The mock of #1127 reads 38 findings and 5 of `manual`. It also holds a finding of `doc-summary`
+  on line 226 of `pga/operators.nim`. The check reads that doc as Nim joins it, so it gives none
+  there (Outlines).
 - Cost: the summary of a block is bold too, so the location and the summary differ by their place
   alone.
 - Cost: the table names its column `auto` after a run that fixes, where the rows and the sentence
@@ -2832,16 +2836,19 @@ cites an article of its own (D1 c of #563).
 - A paragraph after a blank `##` line can hold lines at the summary step. The header of a module
   in the example of Article I holds them so.
 - A generated doc is the string that a call passes as the argument `docs`, by name. The check
-  reads the first literal of that argument alone (`docsGenerated`). The first line of that literal
-  is the summary. It ends in a period, or wraps two spaces deeper to a line of the same literal
-  that does. Else it stays for hand, since a fix of its string changes its value.
-- So no later literal of an `&` chain clears a summary, at any indent. The help names both fixes:
-  end the first literal with a period, or wrap the summary two spaces deeper inside one string of
-  `"""`.
-- The generated doc of line 226 of `pga/operators.nim` at `7ef9f4db` stays for hand so. Its first
-  literal ends in a comma, and the check never reads the second literal of its chain. At
-  `3d9696e`, the doc of line 222 stays for hand too, since its string runs on to a line four spaces
-  deeper. Verified by `suites/test_outlines.nim`, for both.
+  reads the value that Nim builds from it (`docsGenerated`), by the ruling of the Architect on
+  #443. It joins each plain literal of an `&` chain, and resolves the escapes `\n`, `\t`, `\\`,
+  `\"` and `\'`. The first line of that value is the summary. It ends in a period, or wraps two
+  spaces deeper to a line that does. Else it stays for hand, since a fix of its string changes its
+  value.
+- A chain that joins any other operand, as a name or a call, gives no finding. Its text is known
+  only when the program runs.
+- The help names both fixes: end the summary line with a period, or wrap it two spaces deeper
+  inside one string of `"""`.
+- The generated doc of line 226 of `pga/operators.nim` at `7ef9f4db` is a chain of two literals.
+  Their joined summary ends in a period, so it gives no finding. At `3d9696e`, the doc of line 222
+  stays for hand, since its string runs on to a line four spaces deeper. Verified by
+  `suites/test_outlines.nim`, for both.
 - Cost: a generated doc passed by place, and not by name, is unread, and so is its outline past
   the summary.
 

@@ -152,9 +152,11 @@ knoller [--check] [--nim:path] [--form:terminal|line] [--full] [--rules:id,...] 
 
 Each finding takes one of three groups. A finding is `auto` where a run of knoller fixes it. It
 is `manual` where a person fixes it, since its rule has no fix or its fix is refused there. A `note`
-asks for no fix: a fence, debug output, or a pass that could not run. Where knoller refuses a fix,
-its reason is the help of the finding, so each problem prints once. Where the new name of a rename
-clashes with a name that stands, the help asks for another name, and the finding expects none.
+asks for no fix: a fence, debug output, or a pass that could not run.
+
+Where knoller refuses a fix, its reason is the help of the finding, so each problem prints once.
+Where the new name of a rename clashes with a name that stands, the help asks for another name. No
+finding then expects the name that knoller refused.
 
 At a terminal, a run prints the findings of `auto` as rows first. Each row gives the path once for
 each file, then the lines, the rule and the count. A list of lines wraps under its column. An
