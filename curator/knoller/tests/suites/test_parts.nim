@@ -10,8 +10,9 @@
 import std/[options, sequtils, strutils, tables, unittest]
 import ../../src/knoller/[
   articles, blanks, chain, claims, commands, configurations, constructors, conversions, cuts,
-  entry, fences, form, generations, idioms, landmarks, markers, messages, names, parentheses,
-  precedence, prefixes, purity, reports, skips, spacing, stages, staging, symbols, targets, waits,
+  declarations, entry, fences, form, generations, idioms, landmarks, markers, messages, names,
+  outlines, parentheses, precedence, prefixes, purity, reports, skips, spacing, stages, staging,
+  symbols, targets, waits, wrapping,
 ]
 import ./sources
 
@@ -43,6 +44,17 @@ const  #  TODO: Document.
     ## Calls of that constructor: two by dot, one prefix.
   MARKED = "import ./[algebra {.all.}]\n\nfunc twice(n: int): int = n * 2\n"
     ## Module whose `{.all.}` reaches nothing, and whose private routine sibling reaches.
+  GENERATED =
+    "when IS_CONFORMAL:\n  defineOperator(\n    symbols = \"|∘²\",\n" &
+    "    docs = \"\"\"Get round weight squared norm of multivector,\n" &
+    "    as squared size of round weight components.\"\"\",\n" &
+    "    cayley = CAYLEYS_NORM_SQUARED.weight.round,\n    as_unary = true,\n  )\n"
+    ## Generated doc whose summary runs on, as `test_outlines.nim` holds `pga/operators.nim`.
+  SUM = "  let depth = offset_x * bounds.forward.x + offset_y * bounds.forward.y + " &
+    "offset_z * bounds.forward.z\n"
+    ## Line of 101 runes that no call split fits, as `test_wrapping.nim` holds it.
+  RULES_WITHOUT_FINDING = {Rule.TabInString}
+    ## Rule whose fixer writes what finding of other rule names: tab in string is `tab`.
 
 
 func parts(report: Report): Parts =
@@ -189,7 +201,26 @@ func found(rule: Rule): seq[Report] =
     of Rule.ParenthesesNeedless:
       const grouped = "let c = (m) * n\n"
       checkParentheses("a.nim", grouped, Proofs(answers: {grouped: @[8]}.toTable))
-    else: @[]
+    of Rule.DocMissing: checkDocsMissing("a.nim", "proc f() = discard\n")
+    of Rule.PositionDoc:
+      checkDocs("a.nim", "import std/math\n\n## Define order.\ntype Order = int\n")
+    of Rule.DefaultLiteral: checkDefaults("a.nim", "proc f(n: int = 1) = discard\n")
+    of Rule.OutlineDoc: checkOutlines("a.nim", "# TODO: Fit.\n#       Child.\n")
+    of Rule.SummaryDoc:
+      checkOutlines("a.nim", "proc f() =\n  ## Do one thing.\n  ## Do other thing.\n" &
+        "  discard\n") &
+        checkOutlines("a.nim", "proc f() =\n  ## Do one thing and\n  ## other thing.\n" &
+          "  discard\n") & checkOutlines("a.nim", GENERATED)
+    of Rule.SeparatorsParameter: checkSeparators("a.nim", "proc f(a: int; b: string) = discard\n")
+    of Rule.SeparatorsTuple: checkSeparators("a.nim", "type T = tuple[a: int; b: string]\n")
+    of Rule.WrappingSignature:
+      checkSignatures("a.nim", "func f(\n    a: int, b: int\n): int =\n  a\n")
+    of Rule.WrappingCall: checkCalls("a.nim", "foo(\n  a,\n  b\n)\n")
+    of Rule.WrappingOperator: checkCalls("a.nim", SUM)
+    of Rule.IndentContinuation:
+      checkContinuations("a.nim", "let x = a +\n  b\n") &
+        checkContinuations("a.nim", "let x = (\n  a xor\n      b\n)\n")
+    of Rule.TabInString: @[]
   reports.filterIt(it.rule == rule)
 
 
@@ -405,3 +436,47 @@ suite "Parts":
       (9, 18, some("eye.toMultivector"), "write the subject first, then `.` and the call")]
     check Rule.ParenthesesNeedless.found.mapIt(it.parts) ==
       @[(9, 3, some("m"), "remove the parentheses")]
+
+
+  test "docs, separators and wraps give help, with place and value where their check knows it":
+    check Rule.DocMissing.found.mapIt(it.parts) ==
+      @[(0, 0, NONE, "write a doc that says what the declaration is or does")]
+    check Rule.PositionDoc.found.mapIt(it.parts) ==
+      @[(0, 0, NONE, "move the doc to the place that the message names")]
+    check Rule.DefaultLiteral.found.mapIt(it.parts) ==
+      @[(9, 6, some("n = 1"), "drop the type of the parameter, since its default fixes it")]
+    check Rule.OutlineDoc.found.mapIt(it.parts) ==
+      @[(0, 0, some("3"), "indent the nuance two spaces past where the text of its parent starts")]
+    check Rule.SummaryDoc.found.mapIt(it.parts) == @[
+      (0, 0, NONE, "indent the next claim two spaces deeper than the summary line"),
+      (0, 0, NONE, "end the sentence of the summary line, or wrap it two spaces deeper"),
+      (0, 0, NONE, "end the first literal of `docs` with `.`, or wrap the summary two spaces " &
+        "deeper inside one `\"\"\"` string"),
+    ]  # second summary, summary run on, and summary of generated doc
+    check Rule.SeparatorsParameter.found.mapIt(it.parts) == @[(14, 1, some(","), "write `,` there")]
+    check Rule.SeparatorsTuple.found.mapIt(it.parts) ==
+      @[(22, 1, some(","), "write `,` between the fields of the tuple")]
+    check Rule.WrappingSignature.found.mapIt(it.parts) == @[(0, 0, some("1"),
+      "keep the signature on one line where it fits, else put its parameters on one line of " &
+        "their own, else one group on each line")]
+    check Rule.WrappingCall.found.mapIt(it.parts) == @[(0, 0, some("1"),
+      "keep the call on its line where it fits, else put one argument on each line")]
+    check Rule.WrappingOperator.found.mapIt(it.parts) ==
+      @[(0, 0, NONE, "break the line after its operator of lowest precedence")]
+    check Rule.IndentContinuation.found.mapIt(it.parts) == @[
+      (0, 0, some("4"), "indent the line 4 spaces more than its statement line"),
+      (0, 0, some("0"), "indent the line no deeper than the line where its first piece opens"),
+    ]
+
+
+  test "each rule gives each part its check knows, so no part drops unseen (#1127)":
+    # Domain: every rule. Case over every rule builds `found`, so rule added without source that
+    #   breaks it fails to compile, and each rule but one whose finding other rule names gives
+    #   finding there, each with help; part check does not know stays empty, never in range.
+    for rule in Rule:
+      let found = rule.found
+      check (found.len > 0) == (rule notin RULES_WITHOUT_FINDING)
+      for report in found:
+        check report.help.len > 0 or rule in {Rule.FenceHeld, Rule.OutputDebug}  # note asks none
+        check (report.column == 0) == (report.span == 0)  # place holds both, or neither
+        check report.expected.isNone or report.expected.get.len > 0

@@ -12,6 +12,21 @@ import std/[json, os, osproc, sequtils, strutils, tempfiles, unittest]
 import ../../src/knoller/[declarations, reports, tokens]
 
 
+const  #  TODO: Document.
+  HELP_POSITION = "; help: move the doc to the place that the message names"
+    ## Help of doc off its place.
+  HELP_DOC = "; help: write a doc that says what the declaration is or does"
+    ## Help of declaration with no doc.
+  HELP_KEYWORD = "; help: write the doc of the section on its keyword line, after `#` and two " &
+    "spaces"
+    ## Help of section with bare keyword.
+  HELP_NOTE = "; help: move the design note out of the doc, and write the doc in place of " &
+    "`TODO: Document.`"
+    ## Help of doc holding design note.
+  HELP_FORWARD = "; help: move the doc of the routine to its forward declaration"
+    ## Help of forward declaration with no doc.
+
+
 func fixed(source: string): string =
   ## Fix docs, then defaults, of source, as `koch fix` does.
   let docs = fixDocs("a.nim", source).source
@@ -101,7 +116,8 @@ suite "Declarations":
     let order = "import std/math\n\n## Define type definition for transwedge order.\n" &
       "type Order = distinct range[0..DIMENSIONS]\n#func `<=`(a, b: Order): bool {.borrow.}\n"
     check checkDocs("a.nim", order).mapIt((it.line, it.brief)) == @[
-      (4, "doc stands after its declaration, never above it; got it above `type Order`"),
+      (4, "doc stands after its declaration, never above it; got it above `type Order`" &
+        HELP_POSITION),
     ]
     check order.fixed == "import std/math\n\ntype Order = distinct range[0..DIMENSIONS]  ## " &
       "Define type definition for transwedge order.\n#func `<=`(a, b: Order): bool {.borrow.}\n"
@@ -193,9 +209,11 @@ suite "Declarations":
       "proc f() =\n  ## Do.\n  let pairs = @[\n    ## Pairs.\n    (1, 2),\n  ]\n  echo pairs\n"
     check checkDocs("a.nim", breach).mapIt((it.line, it.brief)) == @[
       (2, "doc of value over lines stands after `=` ending its first line; got it below " &
-        "`const Cayley1D`"),
-      (5, "doc of value over brackets stands after its close; got it below `const TABLE`"),
-      (11, "doc of value over brackets stands after its close; got it below `let pairs`"),
+        "`const Cayley1D`" & HELP_POSITION),
+      (5, "doc of value over brackets stands after its close; got it below `const TABLE`" &
+        HELP_POSITION),
+      (11, "doc of value over brackets stands after its close; got it below `let pairs`" &
+        HELP_POSITION),
     ]
     check breach.fixed == "const\n  Cayley1D* =  ## Define map.\n" &
       "    array[Basis, seq[BasisSigned]]\n  TABLE = [\n    1,\n  ]  ## Table.\n" &
@@ -252,7 +270,7 @@ suite "Declarations":
       "  lut_grade_by_basis[b]\n"
     check checkDocs("a.nim", grade).mapIt((it.line, it.brief)) == @[
       (4, "doc of value opening `block` stands above its declaration, after `#` and two " &
-        "spaces; got it inside block of `const lut_grade_by_basis`"),
+        "spaces; got it inside block of `const lut_grade_by_basis`" & HELP_POSITION),
     ]
     check grade.fixed == grade.replace(
       "basis.\n  const lut_grade_by_basis = block:\n    ## Construct LUT for grade of basis " &
@@ -298,7 +316,7 @@ suite "Declarations":
     let found = "const X* = block:  ## Doc of X.\n  1\n"
     check checkDocs("a.nim", found).mapIt((it.line, it.brief)) == @[
       (1, "doc of value opening `block` stands above its declaration, after `#` and two " &
-        "spaces; got it after `block:` of `const X`"),
+        "spaces; got it after `block:` of `const X`" & HELP_POSITION),
     ]
     check found.fixed == "#  Doc of X.\nconst X* = block:\n  1\n"
     check found.fixed.isSettled
@@ -323,7 +341,7 @@ suite "Declarations":
       checkpoint breach
       check checkDocs("a.nim", breach).mapIt(it.brief) == @[
         "doc of value opening `block` stands above its declaration, after `#` and two spaces; " &
-          "got it after `block:` of `" & name & "`",
+          "got it after `block:` of `" & name & "`" & HELP_POSITION,
       ]
       check breach.fixed == settled
       check settled.isSettled
@@ -336,7 +354,7 @@ suite "Declarations":
       checkpoint twice
       check checkDocs("a.nim", twice).mapIt(it.brief) == @[
         "doc of value opening `block` stands above its declaration, as one doc; got comment " &
-          "above `const E` and other doc of it, which hand joins",
+          "above `const E` and other doc of it, which hand joins" & HELP_POSITION,
       ]
       check twice.fixed == twice
       check twice.isDocumented
@@ -414,7 +432,7 @@ suite "Declarations":
       ),  # in section, both at once
     ]:
       checkpoint breach
-      check checkDocs("a.nim", breach).mapIt(it.brief) == @[brief]
+      check checkDocs("a.nim", breach).mapIt(it.brief) == @[brief & HELP_POSITION]
       check breach.fixed == settled
       check settled.isSettled
       check settled.spellingsCode == breach.spellingsCode
@@ -569,7 +587,7 @@ suite "Declarations":
         # lines 538 to 541 of `test_asks.nim`, body of block cut to one line
     check checkDocs("a.nim", found).mapIt((it.line, it.brief)) == @[
       (1, "doc opening body of call takes `#` and two spaces, since `nim doc` reads it as doc " &
-        "of no call; got `##` below `suite`"),
+        "of no call; got `##` below `suite`" & HELP_POSITION),
     ]
     check found.fixed == found.replace("  ## ", "  #  ")
     check found.fixed.isSettled
@@ -662,7 +680,7 @@ suite "Declarations":
       checkpoint source
       check checkDocs("a.nim", source).mapIt((it.line, it.brief)) == @[
         (line, "value opening `block` keeps `block:` on its `=` line, so body takes one indent; " &
-          "got `block` below `=` of `" & name & "`, whose body hand dedents"),
+          "got `block` below `=` of `" & name & "`, whose body hand dedents" & HELP_POSITION),
       ]
       check source.fixed == source
 
@@ -703,9 +721,9 @@ suite "Declarations":
     let found = "test \"t\":\n" & hooks & "    check read_same > read_other\n"
     check checkDocs("a.nim", found).mapIt((it.line, it.brief)) == @[
       (3, "doc inside body takes `#` and two spaces, since `nim doc` reads none there; got `##` " &
-        "of `const read_same`"),
+        "of `const read_same`" & HELP_POSITION),
       (4, "doc inside body takes `#` and two spaces, since `nim doc` reads none there; got `##` " &
-        "of `const read_other`"),
+        "of `const read_other`" & HELP_POSITION),
     ]
     check found.fixed == found.replace("  ## Results", "  #  Results")
     check found.fixed.isSettled
@@ -770,7 +788,7 @@ suite "Declarations":
       ),
     ]:
       checkpoint breach
-      check checkDocs("a.nim", breach).mapIt(it.brief) == briefs
+      check checkDocs("a.nim", breach).mapIt(it.brief) == briefs.mapIt(it & HELP_POSITION)
       check breach.fixed == settled
       check settled.isSettled
       check settled.spellingsCode == breach.spellingsCode
@@ -803,13 +821,13 @@ suite "Declarations":
     check local.documented.isSettled
     let noted = "proc f*() =\n  ## Do.\n  type T = int  ## TODO: Later.\n  discard T(1)\n"
     check checkDocsMissing("a.nim", noted).mapIt(it.brief) == @[
-      "doc holds `TODO: Document.` and nothing else; got `## TODO: Later.`",
+      "doc holds `TODO: Document.` and nothing else; got `## TODO: Later.`" & HELP_NOTE,
     ]
     check noted.documented == "proc f*() =\n  ## Do.\n  # TODO: Later.\n" &
       "  type T = int  #  TODO: Document.\n  discard T(1)\n"
     check noted.documented.isDocumented
     check checkDocsMissing("a.nim", noted.replace("## TODO", "#  TODO")).mapIt(it.brief) == @[
-      "doc holds `TODO: Document.` and nothing else; got `#  TODO: Later.`",
+      "doc holds `TODO: Document.` and nothing else; got `#  TODO: Later.`" & HELP_NOTE,
     ]  # note after mark of doc Nim reads not holds note too
     for kept in [
       "proc f*() =\n  ## Do.\n  type T = int  #  Pair.\n  discard T(1)\n",
@@ -825,8 +843,8 @@ suite "Declarations":
     let breach = "const\n  N = 3\n      ## Size,\n      ##   in units.\n" &
       "  WHY = 1  # Reason.\n      ## Why.\n"
     check checkDocs("a.nim", breach).mapIt((it.line, it.brief)) == @[
-      (2, "doc on next line stands one level in; got indent `6`"),
-      (5, "doc on next line stands one level in; got indent `6`"),
+      (2, "doc on next line stands one level in; got indent `6`" & HELP_POSITION),
+      (5, "doc on next line stands one level in; got indent `6`" & HELP_POSITION),
     ]
     check breach.fixed == "const\n  N = 3\n    ## Size,\n    ##   in units.\n" &
       "  WHY = 1  # Reason.\n    ## Why.\n"
@@ -839,13 +857,15 @@ suite "Declarations":
       "func m(): int = 2\n    ## Two.\n"
     check checkDocs("a.nim", breach).mapIt((it.line, it.brief)) == @[
       (1, "doc of routine stands on line after its signature; got it on signature line of " &
-        "`proc f`"),
+        "`proc f`" & HELP_POSITION),
       (3, "doc of routine stands on line after its signature; got it on signature line of " &
-        "`func g`"),
+        "`func g`" & HELP_POSITION),
       (4, "doc of routine stands on line right after its signature; got blank line above it " &
-        "in `proc h`"),
-      (8, "doc of routine stands at indent of its body; got indent `6` in `proc k`"),
-      (11, "doc of routine stands at indent of its body; got indent `4` in `func m`"),
+        "in `proc h`" & HELP_POSITION),
+      (8, "doc of routine stands at indent of its body; got indent `6` in `proc k`" &
+        HELP_POSITION),
+      (11, "doc of routine stands at indent of its body; got indent `4` in `func m`" &
+        HELP_POSITION),
     ]
     check breach.fixed == "proc f() =\n  ## Do.\n  discard\nfunc g(): int = 1\n  ## One.\n" &
       "proc h() =\n  ## Do.\n  discard\nproc k() =\n  ## Do.\n  discard\n" &
@@ -872,7 +892,7 @@ suite "Declarations":
       code = "const A* = 1  ## A.\n\n"
     check checkDocs("a.nim", camera).mapIt((it.line, it.brief)) == @[
       (1, "doc of section stands on its keyword line, or above it where that line is too long; " &
-        "got it below `const`"),
+        "got it below `const`" & HELP_POSITION),
     ]
     check camera.fixed == "#  Fix rates held key moves camera at, per second of holding.\n" &
         "#    Shared by both front-ends, unlike drags.\nconst\n" &
@@ -978,7 +998,7 @@ suite "Declarations":
       ),  # `##` right below keyword, above value opening `block`, is that value's
     ]:
       checkpoint breach
-      check checkDocs("a.nim", breach).mapIt(it.brief) == @[brief]
+      check checkDocs("a.nim", breach).mapIt(it.brief) == @[brief & HELP_POSITION]
       check breach.fixed == settled
       check settled.isSettled
       check settled.spellingsCode == breach.spellingsCode
@@ -1022,9 +1042,9 @@ suite "Declarations":
       wide = "x".repeat(92)
     check checkDocs("a.nim", rigid).mapIt((it.line, it.brief)) == @[
       (1, "doc opening body of call takes `#` and two spaces, since `nim doc` reads it as doc " &
-        "of no call; got `##` below `suite`"),
+        "of no call; got `##` below `suite`" & HELP_POSITION),
       (3, "doc of section stands on its keyword line, or above it where that line is too long; " &
-          "got it below `const`"),
+          "got it below `const`" & HELP_POSITION),
     ]
     check rigid.fixed == "suite \"Internal: Couple stand for sweep\":\n" &
         "  #  Where couple stand for sweep is chosen from every distance walked.\n\n" &
@@ -1092,7 +1112,7 @@ suite "Declarations":
       ),  # under blank line, which no doc of routine joins; stays above, as local comment does
     ]:
       checkpoint breach
-      check checkDocs("a.nim", breach).mapIt(it.brief) == @[brief]
+      check checkDocs("a.nim", breach).mapIt(it.brief) == @[brief & HELP_POSITION]
       check breach.fixed == settled
       check settled.isSettled
       check settled.spellingsCode == breach.spellingsCode
@@ -1128,7 +1148,7 @@ suite "Declarations":
         # lines 466 to 468 of `reference_page.nim`, section cut to one name
     check checkDocs("a.nim", found).mapIt((it.line, it.brief)) == @[
       (3, "doc on keyword line of section takes `#` and two spaces, since `nim doc` reads none " &
-        "there; got plain `#` comment on `let`"),
+        "there; got plain `#` comment on `let`" & HELP_POSITION),
     ]
     check found.fixed == found.replace("let  # Paired", "let  #  Paired")
     check found.fixed.isSettled
@@ -1145,7 +1165,7 @@ suite "Declarations":
         checkpoint breach
         check checkDocs("a.nim", breach).mapIt(it.brief) == @[
           "doc on keyword line of section takes `#` and two spaces, since `nim doc` reads none " &
-            "there; got plain `#` comment on `" & keyword & "`",
+            "there; got plain `#` comment on `" & keyword & "`" & HELP_POSITION,
         ]
         check breach.fixed == settled
         check settled.isSettled
@@ -1184,12 +1204,12 @@ suite "Declarations":
     let found = checkDocsMissing("a.nim", breach)
     check found.mapIt(it.line) == @[1, 2, 4, 6, 8, 12, 13]
     check found.mapIt(it.brief)[0 .. 1] == @[
-      "declaration takes doc comment; got `const N`",
-      "declaration takes doc comment; got `type Shape`",
+      "declaration takes doc comment; got `const N`" & HELP_DOC,
+      "declaration takes doc comment; got `type Shape`" & HELP_DOC,
     ]
     check found.mapIt(it.brief)[3..4] == @[
-      "declaration takes doc comment; got `proc area`",
-      "declaration takes doc comment; got `func scale`",
+      "declaration takes doc comment; got `proc area`" & HELP_DOC,
+      "declaration takes doc comment; got `func scale`" & HELP_DOC,
     ]
     check breach.documented == "const N* = 3  ## TODO: Document.\n" &
         "type Shape {.pure.} = enum  ## TODO: Document.\n  Round\n" &
@@ -1214,10 +1234,14 @@ suite "Declarations":
     let breach = "type\n  Box* = object  ## Box.\n    width*: int\n  Kind = enum  ## Kind.\n" &
         "    A, B\nconst\n  N* = 3  ## Size.\n  T = block:\n    1\nlet\n  m* = 1.0\nvar\n  v* = 0\n"
     check checkDocsMissing("a.nim", breach).mapIt((it.line, it.brief)) == @[
-      (1, "section takes doc on its keyword line, after `#` and two spaces; got bare `type`"),
-      (6, "section takes doc on its keyword line, after `#` and two spaces; got bare `const`"),
-      (10, "section takes doc on its keyword line, after `#` and two spaces; got bare `let`"),
-      (12, "section takes doc on its keyword line, after `#` and two spaces; got bare `var`"),
+      (1, "section takes doc on its keyword line, after `#` and two spaces; got bare `type`" &
+        HELP_KEYWORD),
+      (6, "section takes doc on its keyword line, after `#` and two spaces; got bare `const`" &
+        HELP_KEYWORD),
+      (10, "section takes doc on its keyword line, after `#` and two spaces; got bare `let`" &
+        HELP_KEYWORD),
+      (12, "section takes doc on its keyword line, after `#` and two spaces; got bare `var`" &
+        HELP_KEYWORD),
     ]
     let documented = breach.multiReplace(
       ("type\n", "type  #  TODO: Document.\n"),
@@ -1288,13 +1312,14 @@ suite "Declarations":
         single = opener & "  type T = int\n  discard T(1)\n"
       checkpoint breach
       check checkDocsMissing("a.nim", breach).mapIt((it.line, it.brief)) == @[
-        (line, "section takes doc on its keyword line, after `#` and two spaces; got bare `type`"),
+        (line, "section takes doc on its keyword line, after `#` and two spaces; got bare `type`" &
+          HELP_KEYWORD),
       ]
       check breach.documented == breach.replace("  type\n", "  type  #  TODO: Document.\n")
       check breach.documented.isDocumented  # second run writes nothing
       check breach.documented.isSettled  # doc position passes what missing doc writes
       check checkDocsMissing("a.nim", single).mapIt((it.line, it.brief)) == @[
-        (line, "declaration takes doc comment; got `type T`"),
+        (line, "declaration takes doc comment; got `type T`" & HELP_DOC),
       ]  # one line, as before
       let mark =
         if opener.startsWith("template") or opener.startsWith("when"): "## "  # read where it runs
@@ -1361,8 +1386,8 @@ suite "Declarations":
     let breach = "type P = object\n  ## Pair.\n  left*, right*: int\nlet (a, b) = (1, 2)\n" &
         "type K = enum\n  ## Kind.\n  A, B, C\n  D,\n  E  ## Last.\nvar x, y: int\n"
     check checkDocsMissing("a.nim", breach).mapIt((it.line, it.brief)) == @[
-      (4, "declaration takes doc comment; got `let a`"),
-      (10, "declaration takes doc comment; got `var x`"),
+      (4, "declaration takes doc comment; got `let a`" & HELP_DOC),
+      (10, "declaration takes doc comment; got `var x`" & HELP_DOC),
     ]
     check breach.documented == breach.multiReplace(
       ("(1, 2)\n", "(1, 2)  ## TODO: Document.\n"), ("y: int\n", "y: int  ## TODO: Document.\n")
@@ -1377,8 +1402,8 @@ suite "Declarations":
     let breach = "type Bases* = set[int]  ## TODO: Make distinct.\n" &
       "func f*(): int =\n  ## TODO: Define via macro.\n  1\n"
     check checkDocsMissing("a.nim", breach).mapIt(it.brief) == @[
-      "doc holds `TODO: Document.` and nothing else; got `## TODO: Make distinct.`",
-      "doc holds `TODO: Document.` and nothing else; got `## TODO: Define via macro.`",
+      "doc holds `TODO: Document.` and nothing else; got `## TODO: Make distinct.`" & HELP_NOTE,
+      "doc holds `TODO: Document.` and nothing else; got `## TODO: Define via macro.`" & HELP_NOTE,
     ]
     check breach.documented == "# TODO: Make distinct.\n" &
         "type Bases* = set[int]  ## TODO: Document.\n# TODO: Define via macro.\n" &
@@ -1395,7 +1420,7 @@ suite "Declarations":
     let forward = "proc dance(key: string)\n\nproc dance(key: string) =\n  ## Dance.\n  echo key\n"
     check checkDocsMissing("a.nim", forward).mapIt((it.line, it.brief)) == @[
       (1, "forward declaration takes doc of its routine, which `nim doc` reads there; got " &
-        "`proc dance`"),
+        "`proc dance`" & HELP_FORWARD),
     ]
     check forward.documented == forward and fixDocsMissing("a.nim", forward).fixed.len == 0
     let planned = "func planned*(m: int): int {.error:\n  \"Planned.\"\n.}\n"
@@ -1493,8 +1518,8 @@ suite "Declarations":
     #   moves from; and local and name inside section, which take none.
     let blocked = "const V = block:\n  1\nconst W = block outer:\n  2\n"
     check checkDocsMissing("a.nim", blocked).mapIt((it.line, it.brief)) == @[
-      (1, "declaration takes doc comment; got `const V`"),
-      (3, "declaration takes doc comment; got `const W`"),
+      (1, "declaration takes doc comment; got `const V`" & HELP_DOC),
+      (3, "declaration takes doc comment; got `const W`" & HELP_DOC),
     ]
     check blocked.documented == "#  TODO: Document.\nconst V = block:\n  1\n\n" &
       "#  TODO: Document.\nconst W = block outer:\n  2\n"

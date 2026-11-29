@@ -75,7 +75,8 @@ suite "Rules":
       "suite takes three blank lines before it; got `0`; expect `3`; help: put three blank " &
         "lines before the suite",  # `blanks.nim:237`
       # `declarations.nim:278`
-      "parameter states its type only where default does not fix it; got `n: int = 1`",
+      "parameter states its type only where default does not fix it; got `n: int = 1`; expect " &
+        "`n = 1`; help: drop the type of the parameter, since its default fixes it",
       "fence keeps its lines as written, and inside them definition-blank-lines breaks once at " &
       "line 3 and expression-spacing once at line 3; got lines `2` to `4`",  # `chain.nim:292`
     ]
