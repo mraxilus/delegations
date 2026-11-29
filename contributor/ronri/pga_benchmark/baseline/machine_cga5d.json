@@ -8,8 +8,8 @@
     "sizeof_multivector": 256
   },
   "taken": {
-    "date": "2026-11-26",
-    "machine": "linux amd64, 4 cores, Intel(R) Xeon(R) Processor @ 2.10GHz, family 6 model 207",
+    "date": "2026-11-29",
+    "machine": "linux amd64, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz, family 6 model 173",
     "nim": "14991af742d0833503741fd9a0918133d1bcf8a4",
     "pga": "7ef9f4dbfaaad9c229feee3787e16f25b612ab63",
     "flags": "-d:release",
@@ -591,6 +591,76 @@
       "is_shared_reached": false,
       "is_copy_apart": false
     },
+    "norm_bulk_round_point": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_round_point": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_flat_round_point": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_flat_round_point": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_radius_round_point": {
+      "instructions": 121,
+      "bytes_read": 385,
+      "bytes_written": 96,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_squared_round_point": {
+      "instructions": 57,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_squared_round_point": {
+      "instructions": 43,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_flat_squared_round_point": {
+      "instructions": 57,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_flat_squared_round_point": {
+      "instructions": 43,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_radius_squared_round_point": {
+      "instructions": 121,
+      "bytes_read": 344,
+      "bytes_written": 320,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
     "attitude_round_point": {
       "instructions": 50,
       "bytes_read": 136,
@@ -700,6 +770,76 @@
       "instructions": 36,
       "bytes_read": 72,
       "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_dipole": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_dipole": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_flat_dipole": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_flat_dipole": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_radius_dipole": {
+      "instructions": 121,
+      "bytes_read": 385,
+      "bytes_written": 96,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_squared_dipole": {
+      "instructions": 57,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_squared_dipole": {
+      "instructions": 43,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_flat_squared_dipole": {
+      "instructions": 57,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_flat_squared_dipole": {
+      "instructions": 43,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_radius_squared_dipole": {
+      "instructions": 121,
+      "bytes_read": 344,
+      "bytes_written": 320,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
@@ -815,6 +955,76 @@
       "is_shared_reached": false,
       "is_copy_apart": false
     },
+    "norm_bulk_circle": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_circle": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_flat_circle": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_flat_circle": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_radius_circle": {
+      "instructions": 121,
+      "bytes_read": 385,
+      "bytes_written": 96,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_squared_circle": {
+      "instructions": 57,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_squared_circle": {
+      "instructions": 43,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_flat_squared_circle": {
+      "instructions": 57,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_flat_squared_circle": {
+      "instructions": 43,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_radius_squared_circle": {
+      "instructions": 121,
+      "bytes_read": 344,
+      "bytes_written": 320,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
     "attitude_circle": {
       "instructions": 50,
       "bytes_read": 136,
@@ -924,6 +1134,76 @@
       "instructions": 36,
       "bytes_read": 72,
       "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_sphere": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_sphere": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_flat_sphere": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_flat_sphere": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_radius_sphere": {
+      "instructions": 121,
+      "bytes_read": 385,
+      "bytes_written": 96,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_squared_sphere": {
+      "instructions": 57,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_squared_sphere": {
+      "instructions": 43,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_flat_squared_sphere": {
+      "instructions": 57,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_flat_squared_sphere": {
+      "instructions": 43,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_radius_squared_sphere": {
+      "instructions": 121,
+      "bytes_read": 344,
+      "bytes_written": 320,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
