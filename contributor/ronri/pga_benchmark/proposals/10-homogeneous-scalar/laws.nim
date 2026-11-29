@@ -430,10 +430,10 @@ when IS_CONFORMAL:
 
 
   proc holdRadiusRound[B, W: static Bases](
-    name: string, squareRadius: proc(u: Multivector): Coefficient
+    name: string, radius_squared: proc(u: Multivector): Coefficient
   ): tuple[name: string, real, imaginary: int] =
     ## Hold radius norm of one round object, with bases `B`, against closed form of book.
-    ##   `squareRadius` gives ‖𝐮‖⊘² of Table 4.13 or 4.29; float root of ±‖𝐮‖⊘² is reference.
+    ##   `radius_squared` gives ‖𝐮‖⊘² of Table 4.13 or 4.29; float root of ±‖𝐮‖⊘² is reference.
     ##   Round weight norm is size of bases `W`, by Table 4.12 or 4.28, and divides to radius.
     ##   Typed object reads table of its own bases, and equals whole one exactly.
     result.name = name
@@ -446,7 +446,7 @@ when IS_CONFORMAL:
       for basis in W: weight += whole[basis]^2
       weight = sqrt(weight)
       let
-        square = squareRadius(whole)
+        square = radius_squared(whole)
         (radius, radius_typed) = (|⊘whole, |⊘typed)
         reference =
           if square >= 0: initMultivectorScalars(0, sqrt(square))
