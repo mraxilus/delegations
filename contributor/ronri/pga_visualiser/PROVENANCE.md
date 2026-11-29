@@ -4919,25 +4919,25 @@ exports of `src/browser/exports_mockup.nim`, each a forward to a routine of the 
 `declare` derives them into `build/bridge_mockup.d.ts`, which only `tsconfig.mockup.json` reads, so
 no script of the page that readers run can call them. Rejected: declarations written by hand in the
 panel, which a renamed export passes until the browser fails. The cost is four routines in each
-comparison in place of four exports. A third run of `tsc` also costs 0.66 to 0.70 s, in 3 runs on
-2026-11-28.
+comparison in place of four exports. A third run of `tsc` also costs 0.80 to 1.01 s, in 3 runs on
+2026-11-29.
 
-`tsc` checks no field of the JSON that each export returns, which the panel declares by hand. The
-wording sweep of the page that readers run skips the panel, outside `src/browser/`.
+`tsc` checks no field of the JSON that each export returns, which the measure declares by hand. The
+wording sweep of the page that readers run skips the panel and its measure, outside `src/browser/`.
 
-**The panel gives the same readouts as the JavaScript panel of `eed66123f`.** Verified by hand in
-the Chromium of Playwright, 2026-11-28, on the last closed comparison, of `044c5accf`, built on each
-panel. The same right drag gave the same readouts, and the screenshot after it matched pixel for
-pixel. Issue 1116 holds three readings kept from that panel: NaN for no distance or no focus, and an
-empty error read as none.
+**The measure is pure functions in a script of its own, which the harness checks alone.**
+`src/mockup/measure.ts` holds them under `mockupMeasure`, which the panel calls. The check passes
+each reading to it in a blank page, as plain data. Rejected: stand-ins for the four calls, or a test
+comparison, which state each reading twice.
 
 **A diamond of chevrons marks each pixel to aim at, and growing chevrons mark a drag.** It turns
 so a corner faces the drag, and the drag runs on from that corner. A still frame shows what to do,
 and the pixel stays clear. Rejected: a ring with a cross, which covered that pixel.
 
 **The panel measures each run against what its steps ask.** Its verdicts and their bounds stand in
-`src/mockup/panel.ts`, and README, Comparison mockups, gives them. A zoom reads its share of the
-scale asked on a log scale, so a notch in and a notch out weigh alike.
+`src/mockup/measure.ts`, and README, Comparison mockups, gives them. A zoom reads its share of the
+scale asked on a log scale, so a notch in and a notch out weigh alike. A run waits, and says why,
+where its reading holds nothing to measure. A set-up error stops the run, an empty one too.
 
 No comparison is open. Each closed comparison stands in the history of `src/browser/mockup.nim`.
 
