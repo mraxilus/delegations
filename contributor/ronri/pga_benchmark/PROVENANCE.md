@@ -126,6 +126,18 @@ Verified by `test_cga5d.nim` and `test_cga4d.nim`. The suites `Chapter 2`, `Wiki
 `Wiki: Center norm` holds the center norm, and suite `Internal: Inspector` holds the multiplies and
 adds that each doc states to its C.
 
+**Each conformal flat object carries the parts and norms of the book.** The pools hold the flat
+point, the line and the plane at cga5d, and the flat point and the line at cga4d. Each object is the
+carrier of a random round object. The pools draw the flats after every round object, so the round
+pools hold the same objects as before. The four parts, the four norms and their squares come from
+Tables 4.11 and 4.12 at cga5d, and Tables 4.27 and 4.28 at cga4d. The round parts and norms of a
+flat object are zero, and the tables give a flat object no center norm or radius norm.
+
+Every other map of the catalogue takes round objects alone, and gives a flat object only as a
+result, as the carrier does. Verified by `test_cga5d.nim` and `test_cga4d.nim`. The suites
+`Chapter 2`, `Wiki: Flat bulk` and `Wiki: Flat weight` hold each form of a flat object against the
+library on the pools.
+
 **A typed point unitizes by the size of its weight, as the book does.** The weight norm of a
 point is |w|, so the sign of w stays, as `^` of the library keeps it. Lengyel's code divides by the
 signed w, so w = 1, and the Architect chose the rule of the book on 2026-10-10. The form spends
