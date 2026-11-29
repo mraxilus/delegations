@@ -382,15 +382,16 @@ func messages(tokens: openArray[Token], partners: openArray[int], source: string
 
 func opening(
   chain: seq[Piece], tokens: openArray[Token], source: string
-): tuple[line: int, value, rest: string] =
-  ## Read value that opens claim of message, and text of its literal after it; empty value
-  ##   where message opens with text, or holds no text after value.
+): tuple[line, first: int, value, rest: string] =
+  ## Read value that opens claim of message, with its line and byte, and text of its literal
+  ##   after it; empty value where message opens with text, or holds no text after value.
   let head = chain[0]
   if head.literal < 0:
     if chain.len < 2 or chain[1].literal < 0: return
     let (start, stop) = tokens[chain[1].literal].content(source)
     result = (
       tokens[head.first].line,
+      tokens[head.first].first,
       source[tokens[head.first].first ..< tokens[head.last].after],
       source[start ..< stop].strip(chars = Whitespace + {BACKTICK}),
     )
@@ -403,15 +404,18 @@ func opening(
     if close < 0 or close >= stop: return
     result = (
       source[0 ..< k].count('\n'),
+      k,
       source[k .. close],
       source[close + 1 ..< stop].strip(chars = Whitespace + {BACKTICK}),
     )
   if not result.rest.anyIt(it in Letters): result.value = ""
 
 
-func echoes(source: string): tuple[bare: seq[Value], opened: seq[(int, string, string)]] =
+func echoes(
+  source: string
+): tuple[bare: seq[Value], opened: seq[tuple[line, first: int, value, rest: string]]] =
   ## Read each bare value of message that tail of message value does not read, and each value
-  ##   that opens claim of its message, with text after it.
+  ##   that opens claim of its message, with its line and byte and text after it.
   let
     tokens = source.tokens
     partners = tokens.partners
@@ -420,9 +424,8 @@ func echoes(source: string): tuple[bare: seq[Value], opened: seq[(int, string, s
     let start = tokens[chain[0].first].first
     for value in valuesBare(chain, tokens, partners, start, source, ENDING_ECHO):
       if value.first notin tailed and value notin result.bare: result.bare.add value
-    let (line, value, rest) = chain.opening(tokens, source)
-    if value.len > 0 and (line, value, rest) notin result.opened:
-      result.opened.add (line, value, rest)
+    let opened = chain.opening(tokens, source)
+    if opened.value.len > 0 and opened notin result.opened: result.opened.add opened
 
 
 func checkEchoes*(path, source: string): seq[Report] =
@@ -444,7 +447,8 @@ func checkEchoes*(path, source: string): seq[Report] =
       column = column,
       span = span,
     ))
-  for (line, value, rest) in opened:
+  for (line, first, value, rest) in opened:
+    let (column, span) = source.placedIn(first, first + value.len)
     found.add (line, int.high, initReport(
       path,
       line + 1,
@@ -452,6 +456,8 @@ func checkEchoes*(path, source: string): seq[Report] =
       "Message states its claim before its value, so hand rewords it; got `" & value &
         "` before `" & rest & "`.",
       help = "reword the message, so that its claim comes before its value",
+      column = column,
+      span = span,
     ))
   for (_, _, report) in found.sortedByIt((it[0], it[1])): result.add report
 
