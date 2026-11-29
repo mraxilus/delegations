@@ -97,8 +97,8 @@
 ##     for coordinator, whose message is digest, turn that posted is asked once for sign-off,
 ##     and second stop passes.
 ##   Cost: hook never reads figures of line `**Critic:**`, presence of line `**Subagent:**`, run
-##     of resolver, or rules of forecasting but rise of percentiles of estimate, so reading holds
-##     those.
+##     of resolver, or rules of forecasting but rise of percentiles of estimate and side of
+##     judgement, so reading holds those.
 ##   Cost: block in turn after call it names still serves later call of its own kind; block in
 ##     turn of that call serves none. Block of later turn replaces block of its kind of earlier
 ##     turn, while inside one turn call takes earliest (7027197745); so of blocks for two
@@ -586,6 +586,11 @@ const  #  TODO: Document.
   RULE_CONFIDENCE = "Judgement states its confidence alone under `%`, as `70%` or `62.5%` " &
     "(GUIDE.md, Prediction, critic and reflection)"
     ## Rule that finding of judgement with no percentage states.
+  RULE_SIDE = "Judgement stands on side that its delegate believes, from 51% to 98% " &
+    "(GUIDE.md, Prediction, critic and reflection)"
+    ## Rule that finding of judgement whose confidence stands outside `CONFIDENCE_SIDE` states.
+  CONFIDENCE_SIDE = 0.51 .. 0.98
+    ## Confidences of judgement that rules of forecasting allow, bounds included (#1117).
   RULE_ESTIMATE = "Estimate states its 5th, 50th and 95th percentiles under their columns, each " &
     "cell one value, of one unit, each above one before: `$` for cost, `s`, `min` or `h` after " &
     "space for time, bare number for tokens or count, each scaled by `k` or `M` where it needs " &
@@ -2933,9 +2938,10 @@ func forecasts*(text: string): seq[Forecast] =
 func findingsPrediction*(text: string): seq[Finding] =
   ## Report each table of claims of block text whose header holds no form whole, each row of
   ##   table of judgements or estimates whose `#` holds no number of its own, whose text is empty,
-  ##   judgement whose `%` holds no percentage alone, estimate whose cells are no rising values of
-  ##   one unit, claim whose number takes no criterion, row of criteria whose `#` holds no number,
-  ##   or names no claim or claim that other row names, and bullet beside tables (7200557915).
+  ##   judgement whose `%` holds no percentage alone or one outside 51% to 98% (#1117), estimate
+  ##   whose cells are no rising values of one unit, claim whose number takes no criterion, row of
+  ##   criteria whose `#` holds no number, or names no claim or claim that other row names, and
+  ##   bullet beside tables (7200557915).
   ##   Bullet beside tables is refused (choice): GUIDE.md writes tables alone, and position of
   ##     bullet and number of row take one key of log, so log keeps one of two such rows. Bullet
   ##     under `**Basis:**`, or in sentence above table, is refused too: reader of bullets reads
@@ -2985,9 +2991,13 @@ func findingsPrediction*(text: string): seq[Finding] =
     if row.is_estimate and row.text.estimateCells(row.percentiles).isNone:
       result.add finding("", 0, Check.TablesPrediction, RULE_ESTIMATE & "; got `" &
         row.percentiles.join("`, `") & "`" & named)
-    if not row.is_estimate and row.confidence.percentageCell.isNone:
+    let confidence = row.confidence.percentageCell
+    if not row.is_estimate and confidence.isNone:
       result.add finding("", 0, Check.TablesPrediction, RULE_CONFIDENCE & "; got `" &
         row.confidence & "`" & named)
+    elif not row.is_estimate and confidence.get notin CONFIDENCE_SIDE:
+      result.add finding("", 0, Check.TablesPrediction, RULE_SIDE & "; got `" & row.confidence &
+        "`" & named)
     if is_formed and not criteria.anyIt(it.number == number and it.criterion.len > 0):
       result.add finding("", 0, Check.TablesPrediction, RULE_CRITERION & "; got none" & named)
 
