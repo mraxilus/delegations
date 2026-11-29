@@ -1131,6 +1131,33 @@ suite "Log of claims":
     removeDir(root)
 
 
+  test "claims on other branch says whether rows wait, and refuses only where some do (#1117)":
+    let
+      root = createTempDir("claims_", "_said")
+      waiting = root / "outside" / FILE_WAITING
+      claims = transcript().claimsRead
+      none = (0, "No row waits in `" & waiting & "`.")
+    # Domain: each kind of branch but root of curator, by no file, header alone, and rows.
+    const branches = [
+      "contributor/bangu/rictadni/section-docs", "curator/audit/rule-names", "claude/fix-x", "HEAD",
+    ]
+    for branch in branches:
+      check claimsMoved(root, branch, waiting) == none
+    createDir(waiting.parentDir)
+    writeFile(waiting, HEADER_LOG)
+    for branch in branches:
+      check claimsMoved(root, branch, waiting) == none
+    check appendClaims(root, "HEAD", waiting, claims) == claims.len
+    for branch in branches:
+      check claimsMoved(root, branch, waiting) == (1, $claims.len & " row(s) wait in `" & waiting &
+        "`, with project `curator`; run `nim r koch claims` on root branch of curator to move " &
+        "them; got `" & branch & "`.")
+    check fileExists(waiting)  # rows stay for root branch of curator
+    check claimsMoved(root, "curator/claims-log", waiting) ==
+      (0, $claims.len & " row(s) moved to `" & PATH_LOG_CURATOR & "`.")
+    removeDir(root)
+
+
   test "effort of each template reads by its kind, and template naming none adds none":
     let root = createTempDir("claims_", "_templates")
     createDir(root / DIRECTORY_AGENTS)

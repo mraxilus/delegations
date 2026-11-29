@@ -4368,6 +4368,7 @@ copy gives its own figures. The `json` module of Python 3.13 read it, and `Prune
 root of the project. A root branch `curator/<name>` writes `curator/audit/claims.txtpb`, as
 `checkLayout` takes only the index right under `curator/`. Each other checkout writes
 `~/.cache/koch/claims/waiting.txtpb`, which `nim r koch claims` on a root branch moves into its log.
+On another branch, `koch claims` counts the rows that wait, and refuses only where some do.
 
 - A new log opens with a comment that names its schema. At each stop, `stop` reads the current turn,
   and writes no row whose key the log or the waiting file holds. A failed write refuses no turn.
@@ -4395,8 +4396,7 @@ names each new kind where it fits `SUBJECT_MAX`, and else the subagents.
   `rictadni`. It wrote the 8 rows of a `reviewer`, and committed the log alone.
 - Cost: a commit appears that the delegate did not type, and its subject names it. It moves the
   tree, so a push after it needs `koch check` again, as each commit does.
-- Rejected: a tree hash that skips the log (proposal 2 of #1059), since a push could then carry
-  rows that no check judged.
+- Rejected: a tree hash that skips the log (proposal 2 of #1059), so no check judges pushed rows.
 
 **The log of the root curator holds the 372 claims of the effort study of #963.** D3 a of #964
 (comment 7065645801) filled them by a script, which read each reflection and report of a resolver.
