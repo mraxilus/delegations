@@ -2,7 +2,8 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "rootDir": "src",
-    "outDir": "build/panel"
+    "outDir": "build/panel",
+    "declaration": true
   },
   "files": ["build/bridge.d.ts", "build/bridge_mockup.d.ts"],
   "include": ["src/browser/**/*.ts", "src/mockup/**/*.ts"]

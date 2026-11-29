@@ -102,9 +102,11 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
   PATH_TSCONFIG = "tsconfig.json"  ## Page's own type-checker configuration, targeting browser.
   PATH_TSCONFIG_DRIVE = "tsconfig.drive.json"
     ## Harness's own type-checker configuration, targeting node not browser.
+    ##   Reads declarations of panel's measure, which `PATH_TSCONFIG_MOCKUP` emits.
   PATH_TSCONFIG_MOCKUP = "tsconfig.mockup.json"
     ## Comparison panel's type-checker configuration: page's scripts and panel, as one program.
     ##   Emits under `build/panel/`, so its run never writes scripts reader's page carries.
+    ##   Emits declarations too, so harness checks its calls of panel's measure against them.
   DRIVES = [
     "keys", "sky", "undo", "select", "drag", "search", "menu", "font-faces", "edit", "wheel",
     "escape", "chords", "bulk", "fields", "hover",
@@ -463,12 +465,14 @@ proc types() =
   ##     Cost: third run of `tsc`, which checks page's scripts again. Measured 0.66 to 0.70 s in
   ##       3 runs, against 0.70 to 0.72 s for page's own, on 4 cores of Xeon at 2.10 GHz,
   ##       2026-11-28.
+  ##   Panel's program runs before harness's, since harness reads declarations of panel's
+  ##     measure that it emits; see `tools/drive/measure.ts`.
   ##   `web` and `drive` both call this, so no step is written twice.
   declare()
   checkWording()
   run("npx", ["tsc", "--project", PATH_TSCONFIG])
-  run("npx", ["tsc", "--project", PATH_TSCONFIG_DRIVE])
   run("npx", ["tsc", "--project", PATH_TSCONFIG_MOCKUP])
+  run("npx", ["tsc", "--project", PATH_TSCONFIG_DRIVE])
 
 
 proc system() =
