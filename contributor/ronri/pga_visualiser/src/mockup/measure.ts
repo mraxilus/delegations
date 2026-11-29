@@ -66,8 +66,9 @@ interface MockupRun {
 }
 
 // Verdict of one run, kept in table once it is more than waiting.
+//   Waiting carries why where it is not steps left undone, so reader sees what stalls run.
 type MockupFound =
-  | { verdict: 'waiting' }
+  | { verdict: 'waiting'; live?: string }
   | { verdict: Exclude<MockupVerdict, 'waiting'>; figure: string; live: string };
 type MockupMeasured = Exclude<MockupFound, { verdict: 'waiting' }>;
 
@@ -107,9 +108,12 @@ const mockupMeasure = (() => {
       const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
       const travel = Math.hypot(dx, dy);
       if (travel < 20) return { verdict: 'waiting' };
-      // Focus on no pixel as drag began reads NaN, so verdict is `short`; repository issue 1116.
-      const [focus_x, focus_y] = focus_from.length === 2 ? focus_from : [NaN, NaN];
-      const [fx, fy] = [read.focus[0] - focus_x, read.focus[1] - focus_y];
+      // Focus on no pixel as drag began gives no start to measure from: share would read NaN.
+      if (focus_from.length !== 2) {
+        const live = 'the drag began with the focus on no pixel. Begin it over one.';
+        return { verdict: 'waiting', live };
+      }
+      const [fx, fy] = [read.focus[0] - focus_from[0], read.focus[1] - focus_from[1]];
       const got = (fx * dx + fy * dy) / (travel * travel);
       return {
         verdict: verdictPan(got),
@@ -119,8 +123,11 @@ const mockupMeasure = (() => {
       };
     }
     if (scenario.measure === 'trip') {
-      // Absent distance reads NaN, so verdict is `off`; repository issue 1116.
-      const off = (read.from_set_up ?? NaN) / active.home;
+      // Comparison that reads no distance gives nothing to measure: share would read NaN.
+      if (read.from_set_up === undefined) {
+        return { verdict: 'waiting', live: 'the comparison reads no distance from the set-up.' };
+      }
+      const off = read.from_set_up / active.home;
       return {
         verdict: off < 0.01 ? 'returned' : 'off',
         figure: figure(off) + ' home distances',
@@ -141,9 +148,10 @@ const mockupMeasure = (() => {
   }
 
   // Read error set-up stops at, or null where run goes on.
-  //   Empty error counts as none, so run goes on with no target; repository issue 1116.
+  //   Error present but empty still stops: run would go on with no target and no home.
   function errorSetUp(out: MockupSetUp): string | null {
-    return out.error ? out.error : null;
+    if (out.error === undefined) return null;
+    return out.error || 'The set-up failed, and the comparison gave no reason.';
   }
 
   return { DOT, TIMES, figure, result, errorSetUp };

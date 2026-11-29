@@ -52,7 +52,7 @@
     if (!active || !spec) return;
     const scenario = scenarioAt(active.scenario);
     const found = mockupMeasure.result(read, active, scenario, spec);
-    const said = found.verdict === 'waiting' ? 'set up. Do the steps.'
+    const said = found.verdict === 'waiting' ? found.live ?? 'set up. Do the steps.'
       : found.live + DOT + VERDICTS[found.verdict];
     elementById('mockup-live').textContent = active.option + DOT + scenario.name + DOT + said;
     if (found.verdict === 'waiting') return;
