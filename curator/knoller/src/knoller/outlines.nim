@@ -288,9 +288,27 @@ func outline(c: Comment; given: openArray[string]): Outline =
     previous = i
 
 
+func unescaped(inner: string): string =
+  ## Read value Nim builds from text between quotes of plain string literal: `\n` breaks line,
+  ##   and `\\`, `\"`, `\'` and `\t` give their character; other escapes stay as written.
+  var k = 0
+  while k < inner.len:
+    if inner[k] != '\\' or k + 1 == inner.len:
+      result.add inner[k]
+      inc k
+      continue
+    case inner[k + 1]
+    of 'n', 'l': result.add '\n'
+    of 't': result.add '\t'
+    of '\\', '"', '\'': result.add inner[k + 1]
+    else: result.add inner[k .. k + 1]
+    k += 2
+
+
 func docsGenerated(source: string): seq[tuple[line, first, after: int, texts: seq[string]]] =
-  ## Read zero-based line, bytes and lines of text of each string literal passed as argument
-  ##   `docs`.
+  ## Read zero-based line and bytes of first literal of each value passed as argument `docs`,
+  ##   and lines of value Nim builds: plain literals of `&` chain, joined.
+  ##   Chain that joins value other than plain literal gives none, since its text is unknown.
   let tokens = source.tokens
   for k in 0 ..< tokens.len - 2:
     if tokens[k].kind != KindToken.Word or tokens[k].spelling(source) != "docs": continue
@@ -305,16 +323,31 @@ func docsGenerated(source: string): seq[tuple[line, first, after: int, texts: se
         tokens.isInterpolated(value + 1, source):
       inc value
     if tokens[value].kind != KindToken.Text: continue
-    let
-      spelled = tokens[value].spelling(source)
-      quote = if spelled.startsWith("\"\"\""): 3 else: 1
-    if spelled.len < 2 * quote: continue
-    result.add (
-      tokens[value].line,
-      tokens[value].first,
-      tokens[value].after,
-      spelled[quote ..< spelled.len - quote].split('\n'),
-    )
+    var
+      joined = ""
+      last = value
+      is_known = true
+    while true:
+      let
+        spelled = tokens[last].spelling(source)
+        quote = if spelled.startsWith("\"\"\""): 3 else: 1
+      if spelled.len < 2 * quote:
+        is_known = false
+        break
+      let inner = spelled[quote ..< spelled.len - quote]
+      joined.add(if quote == 3: inner else: inner.unescaped)
+      var join = last + 1
+      while join < tokens.len and tokens[join].kind == KindToken.Comment: inc join
+      if join == tokens.len or tokens[join].spelling(source) != "&": break
+      var operand = join + 1
+      while operand < tokens.len and tokens[operand].kind == KindToken.Comment: inc operand
+      if operand == tokens.len or tokens[operand].kind != KindToken.Text or
+          tokens.isInterpolated(operand, source):
+        is_known = false
+        break
+      last = operand
+    if is_known:
+      result.add (tokens[value].line, tokens[value].first, tokens[value].after, joined.split('\n'))
 
 
 func outlines(source: string): tuple[found: seq[Report], fixable: seq[bool], lines: seq[string]] =
@@ -352,8 +385,8 @@ func outlines(source: string): tuple[found: seq[Report], fixable: seq[bool], lin
       line + 1,
       Rule.SummaryDoc,
       "Summary line of generated doc ends in period; got `" & texts[0].strip & "`.",
-      help = "end the first literal of `docs` with `.`, or wrap the summary two spaces deeper " &
-        "inside one `\"\"\"` string",
+      help = "end the summary line of `docs` with `.`, or wrap it two spaces deeper inside one " &
+        "`\"\"\"` string",
       column = column,
       span = span,
     )
