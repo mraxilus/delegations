@@ -2707,11 +2707,17 @@ cites an article of its own (D1 c of #563).
   alone knows where the sentence ends.
 - A paragraph after a blank `##` line can hold lines at the summary step. The header of a module
   in the example of Article I holds them so.
-- A generated doc is the string that a call passes as the argument `docs`, by name. Its first line
-  is its summary, which ends in a period, or wraps two spaces deeper to a line that does. Else it
-  stays for hand, since a fix of its string changes its value.
-- The generated doc of line 222 of `pga/operators.nim` stays for hand so, since its second line
-  stands four spaces deeper. Verified by `suites/test_outlines.nim`.
+- A generated doc is the string that a call passes as the argument `docs`, by name. The check
+  reads the first literal of that argument alone (`docsGenerated`). The first line of that literal
+  is the summary, which ends in a period, or wraps two spaces deeper to a line of the same literal
+  that does. Else it stays for hand, since a fix of its string changes its value.
+- So no later literal of an `&` chain clears a summary, at any indent. The help names both fixes:
+  end the first literal with a period, or wrap the summary two spaces deeper inside one string of
+  `"""`.
+- The generated doc of line 226 of `pga/operators.nim` at `7ef9f4db` stays for hand so. Its first
+  literal ends in a comma, and the check never reads the second literal of its chain. At
+  `3d9696e`, the doc of line 222 stays for hand too, since its string runs on to a line four spaces
+  deeper. Verified by `suites/test_outlines.nim`, for both.
 - Cost: a generated doc passed by place, and not by name, is unread, and so is its outline past
   the summary.
 
