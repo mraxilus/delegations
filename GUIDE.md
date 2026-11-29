@@ -249,8 +249,8 @@ Each claim follows these rules for forecasting:
 - **The cell under `Result` of a number opens with its value in the unit of its cells**, as
   `170k, inside` or `15 min, inside`. The log of claims reads that value.
 - **Once the log of claims exists, the start hook prints the past figures of each kind**, as a
-  base rate (#964). It lays them out as a table, a row for each kind and a column for each level
-  stated (#1119).
+  base rate (#964). It lays them out as a Markdown table, a row for each kind and a column for
+  each level stated (#1119).
 - **The log scores each claim by the baseline score of Metaculus, from the log score.** A number
   scores by the log score of the distribution of its percentiles, with a floor, as Metaculus
   scores it. The track record is a calibration curve with its 90% credible band.
