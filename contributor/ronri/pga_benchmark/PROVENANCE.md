@@ -127,13 +127,20 @@ Verified by `test_cga5d.nim` and `test_cga4d.nim`. The suites `Chapter 2`, `Wiki
 adds that each doc states to its C.
 
 **Each conformal flat object carries the parts and norms of the book.** The pools hold the flat
-point, the line and the plane at cga5d, and the flat point and the line at cga4d. Each object is the
-carrier of a random round object. The pools draw the flats after every round object, so the round
-pools hold the same objects as before. The four parts, the four norms and their squares come from
-Tables 4.11 and 4.12 at cga5d, and Tables 4.27 and 4.28 at cga4d. The round parts and norms of a
-flat object are zero, and the tables give a flat object no center norm or radius norm.
+point, the line and the plane at cga5d, and the flat point and the line at cga4d. The four parts,
+the four norms and their squares come from Tables 4.11 and 4.12 at cga5d, and Tables 4.27 and 4.28
+at cga4d. The round parts and norms of a flat object are zero, and the tables give a flat object no
+center norm or radius norm. Each id names its kind head first, as its type does, so
+`bulk_point_flat` is the round bulk of a flat point.
 
-Every other map of the catalogue takes round objects alone, and gives a flat object only as a
+Each flat object is the carrier of a random round object, so it is a true flat. At cga4d the carrier
+negates each component, so the weight of a flat point lies near −1. Rejected: components drawn
+directly, which give a line whose direction and moment are not orthogonal, and so no line. The pools
+draw the flats after every round object, so the round pools hold the same objects as before. The
+order of draws in `fillPools` holds this, and no test does. Measured on 2026-11-29, the share of NaN
+of each round radius row reads the same before and after the flats.
+
+Every other typed row of the catalogue takes round objects alone, and gives a flat object only as a
 result, as the carrier does. Verified by `test_cga5d.nim` and `test_cga4d.nim`. The suites
 `Chapter 2`, `Wiki: Flat bulk` and `Wiki: Flat weight` hold each form of a flat object against the
 library on the pools.
