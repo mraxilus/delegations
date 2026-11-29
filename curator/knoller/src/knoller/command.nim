@@ -1,10 +1,10 @@
-## Run knoller from shell: `knoller [--check] [--nim:path] [--full] [--rules:id,...]
-##   [--skip:id,...] path...`, fixing each Nim file paths name.
-##   Run takes fast rules alone by default, so run on PGA library takes under 1 s; `--full`
-##     takes every rule but experimental ones, `--rules` each rule it names, alone or beside
-##     `--full`, and `--skip` none it names (`rulesTaken`, ruling 7253963358 of #1017). Pass of
-##     rule run skips never runs, so expensive rule asks no compiler there (`main`). Id naming
-##     no rule, and rule both named and skipped, are usage errors, and each says which id.
+## Run knoller from shell: `knoller [--check] [--nim:path] [--form:terminal|line] [--full]
+##   [--rules:id,...] [--skip:id,...] path...`, fixing each Nim file paths name.
+##   Run takes fast rules alone by default, so release build takes under 1 s on PGA library as
+##     given; `--full` takes every rule but experimental ones, `--rules` each rule it names, alone
+##     or beside `--full`, and `--skip` none it names (`rulesTaken`, ruling 7253963358 of #1017).
+##     Pass of rule run skips never runs, so expensive rule asks no compiler there (`main`). Id
+##     naming no rule, and rule both named and skipped, are usage errors, and each says which id.
 ##   Path names file, or directory standing for `.nim`, `.nims` and `.nimble` files `git
 ##     ls-files` lists under it, sorted. Named file of other extension is passed over; path
 ##     naming nothing is usage error, and so is directory naming no Nim file, which says why:
