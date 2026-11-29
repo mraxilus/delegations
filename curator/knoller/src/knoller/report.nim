@@ -9,9 +9,19 @@
 ##   Line form: `path:line:column: rule: actual="…" expect="…" message="…" help="…"`, each value
 ##     quoted and escaped, so finding takes one line and each value parses back by its key. Help
 ##     stands last, so hook and log keep remedy each finding gives (ruling 7197275206 of #1002).
-##   Warning prints in both forms, with `warning` after its rule, as knoller marks it on its
-##     command line (ruling D2 of #1002, option `a`); rewrite is no finding, so its caller keeps
-##     its one line.
+##   Each finding takes one group, by who acts on it (#1127): `auto`, which run of tool fixes;
+##     `manual`, which person fixes, as its rule has no fix or its fix is refused there; `note`,
+##     which asks no fix: fence, debug output, or check that could not run. Note prints in both
+##     forms, with `note` after its rule, where D2 of #1002 gave `warning`; mark names group, so
+##     reader of either form sees no fix is asked.
+##   Location is bold in default color of terminal, as summary is; label `help` keeps cyan, so
+##     no two parts of block share color.
+##   Run in terminal form (`renderRows`, `renderTally`): findings of `auto` join into one row
+##     for each file and rule, path once for each file, list of lines wrapping under its column
+##     and never cut, so reader reads each line of each row; count reads `fixed` after run that
+##     writes fixes. Table by rule and group, then one sentence, close run, so reader sees size
+##     of what is left; sentence leaves out each group that holds none.
+##   Rewrite is no finding of line form, so its caller keeps its one line there.
 ##   Renderer stays pure: caller reads terminal, flag and `NO_COLOR`, and passes what they say
 ##     (`formOutput`, `isColored`), as color shows in terminal form on terminal alone.
 ##   Column and span count runes, as width of line counts them (`form.nim`); control character
@@ -24,16 +34,25 @@
 ##   Cost: marker counts each rune as one column, so wide glyph, as of East Asian text or emoji,
 ##     shifts marker right of its span.
 ##   Cost: path and rule print bare in line form, so path holding `: ` reads ambiguously there.
+##   Cost: summary is bold too, so location and summary differ by place alone.
+##   Cost: table names group `auto` after run that fixes too, where row and sentence read
+##     `fixed`, since its column names group.
 
 {.experimental: "strictFuncs".}
 
-import std/[options, sequtils, strutils, unicode]
+import std/[algorithm, options, sequtils, strutils, tables, unicode]
 
 
 type  #  TODO: Document.
   Form* {.pure.} = enum  ## Define form finding prints in (STYLE.md §3).
     Terminal  ## Blocks over several lines, for reader at terminal; colored where caller asks.
     Line  ## One line, for pipe or log, each value quoted.
+
+  GroupNotice* {.pure.} = enum
+    ## Define who acts on finding: person, run of tool, or none; first is default of `Notice`.
+    Manual = "manual"  ## Finding person fixes: its rule has no fix, or its fix is refused there.
+    Auto = "auto"  ## Finding run of tool fixes.
+    Note = "note"  ## Finding that asks no fix: fence, debug output, or check that could not run.
 
   Notice* = object  ## Define finding as renderer reads it, with each part its check holds.
     path*: string  ## Path of file, `/` separated; empty where finding names no file.
@@ -46,11 +65,11 @@ type  #  TODO: Document.
     expected*: Option[string]  ## Value rule asks for; none where finding names none.
     help*: string  ## What reader does about finding; empty where it gives none.
     source*: Option[string]  ## Text of line finding names; none where caller read none.
-    is_warning*: bool  ## Finding warns rather than breaks rule, so `warning` follows its rule.
+    group*: GroupNotice  ## Who acts on finding; `note` follows rule of note in both forms.
 
 
 const  #  TODO: Document.
-  COLOR_LOCATION = "\e[36m"  ## Cyan, of location.
+  COLOR_LOCATION = "\e[1m"  ## Bold in default color, of location, and of path and lines of row.
   COLOR_RULE = "\e[2m"  ## Dim, of rule.
   COLOR_SUMMARY = "\e[1m"  ## Bold, of summary.
   COLOR_GUTTER = "\e[34m"  ## Blue, of number of source line and its bar.
@@ -59,13 +78,24 @@ const  #  TODO: Document.
   COLOR_EXPECTED = "\e[32m"  ## Green, of value rule asks for.
   COLOR_LABEL_EXPECTED = "\e[1;32m"  ## Bold green, of label `expect`.
   COLOR_HELP = "\e[1;36m"  ## Bold cyan, of label `help`.
-  COLOR_WARNING = "\e[1;33m"  ## Bold yellow, of mark of warning.
+  COLOR_NOTE = "\e[1;33m"  ## Bold yellow, of mark of note.
+  COLOR_TOTAL = "\e[1m"  ## Bold, of total row of table, and of count of closing sentence.
   COLOR_RESET = "\e[0m"  ## Reset of each color.
   WIDTH_GUTTER = 4  ## Runes gutter gives number of source line at least, right-aligned.
   WIDTH_SOURCE = 80  ## Runes of source line terminal form shows at most.
   WIDTH_BEFORE = 20  ## Runes window shows before span, where line runs on past window.
   MARK_CUT = "…"  ## Mark of edge where window cuts source line.
-  MARK_WARNING = "warning"  ## Mark after rule of finding that warns.
+  WIDTH_LINES = 22
+    ## Runes list of lines of row takes at most before it wraps, as mock of PGA library ruled
+    ##   on #1127 wraps it; row of path of 20 runes and longest rule stays under 80 runes.
+  INDENT_LINES = "  "  ## Indent of each line list of row wraps onto, under its `:`.
+  MARK_NOTE = "note"  ## Mark after rule of note.
+  MARK_EMPTY = "·"  ## Mark of cell of table that holds no finding.
+  RULE_TABLE = "─"  ## Rune of rule under rows of table, above its total.
+  WORD_TOTAL = "total"  ## Head of total row of table.
+  WORD_FIXED = "fixed"  ## Word of group `auto` after run that writes its fixes.
+  GROUPS_TABLE = [GroupNotice.Auto, GroupNotice.Manual, GroupNotice.Note]
+    ## Columns of table, in order of who acts: run of tool, person, none.
   PICTURE_DELETE = "␡"  ## Control picture of delete, `\x7F`.
 
 
@@ -175,8 +205,9 @@ func blockSource(notice: Notice, is_colored: bool): seq[string] =
 
 
 func ruled(notice: Notice, is_colored: bool): string =
-  ## Render rule of finding, with `warning` after it where finding warns.
-  let mark = if notice.is_warning: MARK_WARNING.painted(COLOR_WARNING, is_colored) else: ""
+  ## Render rule of finding, with `note` after it where finding is note.
+  let mark =
+    if notice.group == GroupNotice.Note: MARK_NOTE.painted(COLOR_NOTE, is_colored) else: ""
   [notice.rule.painted(COLOR_RULE, is_colored), mark].filterIt(it.len > 0).join(" ")
 
 
@@ -217,6 +248,173 @@ func renderLine(notice: Notice): string =
   if notice.help.len > 0: values.add "help=" & notice.help.quoted
   parts.add values.join(" ")
   parts.join(": ")
+
+
+
+#[ Runs ]#
+
+type Row = object  ## Define findings of group `auto` of one rule in one file, as row shows them.
+  path: string  ## Path of file.
+  rule: string  ## Id of rule.
+  first: int  ## Least line of findings, `0` where one names whole file; order of rows of file.
+  lines: seq[int]  ## Each line findings name, sorted, once each; whole file names none.
+  count: int  ## Findings row joins, two of one line among them.
+
+
+func padded(text: string, width: int): string =
+  ## Pad text right with spaces to width in runes, as column of row or table takes it.
+  text & ' '.repeat(max(width - text.runeLen, 0))
+
+
+func aligned(text: string, width: int): string =
+  ## Pad text left with spaces to width in runes, as count of row or table takes it.
+  ' '.repeat(max(width - text.runeLen, 0)) & text
+
+
+func rows(notices: openArray[Notice]): seq[Row] =
+  ## Join each finding of group `auto` into row of its file and rule: files in order of path,
+  ##   rows of one file in order of first line, then id of rule.
+  var at: Table[(string, string), int]
+  for notice in notices:
+    if notice.group != GroupNotice.Auto: continue
+    let key = (notice.path, notice.rule)
+    if key notin at:
+      at[key] = result.len
+      result.add Row(path: notice.path, rule: notice.rule, first: notice.line)
+    let k = at[key]
+    result[k].first = min(result[k].first, notice.line)
+    if notice.line > 0 and notice.line notin result[k].lines: result[k].lines.add notice.line
+    inc result[k].count
+  for row in result.mitems: row.lines.sort
+  result.sort(proc (a, b: Row): int = cmp((a.path, a.first, a.rule), (b.path, b.first, b.rule)))
+
+
+func wrapped(lines: openArray[int]): seq[string] =
+  ## Join lines of row as `:a, b, c`, each piece at most `WIDTH_LINES` runes, wrapping after comma
+  ##   onto piece under `INDENT_LINES`, so list is never cut; whole file shows empty piece.
+  if lines.len == 0: return @[""]
+  var piece = ":"
+  for k, line in lines:
+    let
+      word = $line & (if k < lines.high: "," else: "")
+      is_open = piece == ":" or piece == INDENT_LINES
+      trial = if is_open: piece & word else: piece & " " & word
+    if trial.runeLen > WIDTH_LINES and not is_open:
+      result.add piece
+      piece = INDENT_LINES & word
+    else: piece = trial
+  result.add piece
+
+
+func wordAuto(is_fixed: bool): string =
+  ## Read word of group `auto`: `fixed` after run that writes fixes, `auto` elsewhere.
+  if is_fixed: WORD_FIXED else: $GroupNotice.Auto
+
+
+func renderRows*(notices: openArray[Notice], is_fixed = false, is_colored = false): seq[string] =
+  ## Render findings of group `auto` as one row for each file and rule, columns aligned: path,
+  ##   once for each file, and list of lines, both bold; rule, dim; then count and `auto`, or
+  ##   `fixed` after run that writes fixes (`is_fixed`). List of lines wraps under its column.
+  let found = notices.rows
+  if found.len == 0: return
+  var
+    pieces: seq[seq[string]]
+    width_path, width_lines, width_rule, width_count: int
+  for row in found:
+    pieces.add row.lines.wrapped
+    width_path = max(width_path, row.path.runeLen)
+    width_rule = max(width_rule, row.rule.runeLen)
+    width_count = max(width_count, ($row.count).len)
+    for piece in pieces[^1]: width_lines = max(width_lines, piece.runeLen)
+  var last = ""
+  for k, row in found:
+    let
+      shown = if k > 0 and row.path == last: "" else: row.path
+      lines = pieces[k][0]
+    last = row.path
+    result.add shown.painted(COLOR_LOCATION, is_colored) &
+      ' '.repeat(width_path + 2 - shown.runeLen) & lines.painted(COLOR_LOCATION, is_colored) &
+      ' '.repeat(width_lines - lines.runeLen) & "  " & row.rule.painted(COLOR_RULE, is_colored) &
+      ' '.repeat(width_rule + 2 - row.rule.runeLen) & ($row.count).aligned(width_count) & " " &
+      is_fixed.wordAuto
+    for piece in pieces[k][1 .. ^1]:
+      result.add ' '.repeat(width_path + 2) & piece.painted(COLOR_LOCATION, is_colored)
+
+
+func renderTable(notices: openArray[Notice], is_colored: bool): seq[string] =
+  ## Render count of findings of each rule in each group (`GROUPS_TABLE`), head and rule names
+  ##   dim, empty cell dim `·`, then rule and total row, bold where it counts any.
+  ##   Rules holding findings of group `auto` come first, most first, then `manual`, then
+  ##   `note`; ties take order of id.
+  var
+    counts: Table[string, array[GroupNotice, int]]
+    total: array[GroupNotice, int]
+    keys: seq[(int, int, string)]  # First group holding findings of rule, most first, then id.
+  for notice in notices:
+    counts.mgetOrPut(notice.rule, default(array[GroupNotice, int]))[notice.group] += 1
+    total[notice.group] += 1
+  for rule, each in counts:
+    for k, group in GROUPS_TABLE:
+      if each[group] == 0: continue
+      keys.add (k, -each[group], rule)
+      break
+  let
+    ruled = keys.sorted.mapIt(it[2])
+    width_rule = max(ruled.mapIt(it.runeLen) & @[WORD_TOTAL.len])
+    widths = GROUPS_TABLE.mapIt(max(($it).len, ($total[it]).len))
+    width = width_rule + 2 + widths.foldl(a + b) + 2 * (widths.len - 1)
+  result.add (' '.repeat(width_rule + 2) &
+    GROUPS_TABLE.mapIt($it).join("  ")).painted(COLOR_RULE, is_colored)
+  for rule in ruled:
+    var cells: seq[string]
+    for k, group in GROUPS_TABLE:
+      let count = counts[rule][group]
+      cells.add(
+        if count == 0: MARK_EMPTY.aligned(widths[k]).painted(COLOR_RULE, is_colored)
+        else: ($count).aligned(widths[k])
+      )
+    result.add rule.padded(width_rule).painted(COLOR_RULE, is_colored) & "  " & cells.join("  ")
+  result.add RULE_TABLE.repeat(width).painted(COLOR_RULE, is_colored)
+  var cells: seq[string]
+  for k, group in GROUPS_TABLE:
+    let cell = ($total[group]).aligned(widths[k])
+    cells.add cell.painted(if total[group] == 0: COLOR_RULE else: COLOR_TOTAL, is_colored)
+  result.add WORD_TOTAL.padded(width_rule).painted(COLOR_TOTAL, is_colored) & "  " &
+    cells.join("  ")
+
+
+func counted(count: int, word: string): string =
+  ## Render count before word, plural where count is not one.
+  $count & " " & word & (if count == 1: "" else: "s")
+
+
+func renderSentence(notices: openArray[Notice], is_fixed, is_colored: bool): string =
+  ## Render closing sentence: findings in files, then count of each group that holds any, as
+  ##   `38 findings in 6 files: 33 auto, 5 manual.`; files count paths alone, and run of no
+  ##   finding reads `0 findings.`.
+  let
+    files = notices.mapIt(it.path).filterIt(it.len > 0).deduplicate.len
+    head = counted(notices.len, "finding").painted(COLOR_TOTAL, is_colored)
+  if notices.len == 0: return head & "."
+  var groups: seq[string]
+  for group in GROUPS_TABLE:
+    let count = notices.countIt(it.group == group)
+    if count == 0: continue
+    groups.add(
+      case group
+      of GroupNotice.Auto: $count & " " & is_fixed.wordAuto
+      of GroupNotice.Manual: $count & " " & $group
+      of GroupNotice.Note: counted(count, $group)
+    )
+  let place = if files == 0: "" else: " in " & counted(files, "file")
+  head & place & ": " & groups.join(", ") & "."
+
+
+func renderTally*(notices: openArray[Notice], is_fixed = false, is_colored = false): seq[string] =
+  ## Render end of run in terminal form: table by rule and group, blank line, then one sentence
+  ##   (`renderSentence`); sentence alone where run finds nothing.
+  if notices.len > 0: result.add notices.renderTable(is_colored) & @[""]
+  result.add notices.renderSentence(is_fixed, is_colored)
 
 
 

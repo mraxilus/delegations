@@ -495,10 +495,10 @@ func joined(
   for line in unsettled.sorted: result.lines.add line
   var notices: seq[Notice]
   for report in left.sorted: notices.add report.toNotice(report.textLine)
-  for report in held.sorted: notices.add report.toNotice(report.textLine, is_warning = true)
+  for report in held.sorted: notices.add report.toNotice(report.textLine, group = GroupNotice.Note)
   for failure in failures:
     if failure.len > 0:
-      notices.add initReport("", 0, Rule.ParenthesesNeedless, failure).toNotice(is_warning = true)
+      notices.add initReport("", 0, Rule.ParenthesesNeedless, failure).toNotice(group = GroupNotice.Note)
   for notice in notices:
     if form == Form.Terminal: result.lines.add ""
     result.lines.add notice.render(form, is_colored)

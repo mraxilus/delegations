@@ -224,7 +224,7 @@ func initNotice*(
   column = 0,
   span = 0,
   source = none(string),
-  is_warning = false,
+  group = GroupNotice.Manual,
 ): Notice =
   ## Read message of check as finding renderer prints (STYLE.md §3), under id of rule caller
   ##   gives: summary, sentence of message with first letter lowercase; actual, value after
@@ -248,11 +248,11 @@ func initNotice*(
     expected: expected,
     help: help,
     source: source,
-    is_warning: is_warning,
+    group: group,
   )
 
 
-func toNotice*(report: Report, source = none(string), is_warning = false): Notice =
+func toNotice*(report: Report, source = none(string), group = GroupNotice.Manual): Notice =
   ## Read report as finding renderer prints, under id of its rule (`initNotice`).
   initNotice(
     report.path,
@@ -264,7 +264,7 @@ func toNotice*(report: Report, source = none(string), is_warning = false): Notic
     report.column,
     report.span,
     source,
-    is_warning,
+    group,
   )
 
 
