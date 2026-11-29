@@ -4143,10 +4143,10 @@ missing reflection now, and a mend of each part refused. Verified by `suites/tes
   nearer turn. Verified by `suites/test_hooks.nim` (probe F4, and C12 inside one turn).
 - The block check reads headers, columns that quote, `State` and `Result` of a number and the line
   `**Subagent:**`, not whether the resolver ran. Of the rules for forecasting of `D1 a` (comment
-  6982373798), it checks that estimate cells rise, and that a judgement stands from 51% to 98%
-  (#1117). It never checks whether a claim meets its criterion (comment 6982623146), or the effort
-  of a critic (comment 6977822742). It reads a bullet to end its claim, quote it and check its
-  result by its unit. Section Log of claims gives what `logStop` reads, its percentiles too.
+  6982373798), it checks that estimate cells rise, and that each judgement holds its side, 51% to
+  98% (#1117). It never checks whether a claim meets its criterion (comment 6982623146), or the
+  effort of a critic (comment 6977822742). It reads a bullet to end its claim, quote it and check
+  its result by its unit. Section Log of claims gives what `logStop` reads, its percentiles too.
 - The hook never reads two choices of the guide that no comment holds. A number on a percentile is a
   hit, and the delegate answers the resolver in the turn of its report, after the reflection.
 - A reply to a refusal passes unread, as the stop branch of `koch.nim` reads `stop_hook_active`. So
