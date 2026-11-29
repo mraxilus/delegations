@@ -173,7 +173,7 @@ and this file does not:
 | `host`, `shade` | save through the artifact host, every point shaded from world-up |
 | `surface` | no backdrop filter on the page, and the fill of every surface |
 | `veil` | the veil of a plane over every spot its pick finds it at |
-| `clock` | simulated time that correctness checks run on |
+| `clock`, `measure` | simulated time of correctness checks, panel's verdicts fed in a blank page |
 
 **Accounting allows two frames of its sample to miss, as a count rather than a share.**
 `ceil(0.995n)` equals `n` for every `n` under 200, so a share demands every frame of the 30-frame
@@ -4919,16 +4919,16 @@ exports of `src/browser/exports_mockup.nim`, each a forward to a routine of the 
 `declare` derives them into `build/bridge_mockup.d.ts`, which only `tsconfig.mockup.json` reads, so
 no script of the page that readers run can call them. Rejected: declarations written by hand in the
 panel, which a renamed export passes until the browser fails. The cost is four routines in each
-comparison in place of four exports. A third run of `tsc` also costs 0.80 to 1.01 s, in 3 runs on
-2026-11-29.
+comparison in place of four exports, and a third run of `tsc`, which the doc of `types` times.
 
 `tsc` checks no field of the JSON that each export returns, which the measure declares by hand. The
 wording sweep of the page that readers run skips the panel and its measure, outside `src/browser/`.
 
-**The measure is pure functions in a script of its own, which the harness checks alone.**
-`src/mockup/measure.ts` holds them under `mockupMeasure`, which the panel calls. The check passes
-each reading to it in a blank page, as plain data. Rejected: stand-ins for the four calls, or a test
-comparison, which state each reading twice.
+**The measure is pure functions in a script of its own, which a check feeds plain data alone.**
+`src/mockup/measure.ts` holds them under `mockupMeasure`, which the panel calls. Rejected: stand-ins
+for the four calls, or a test comparison, which state each reading twice. Verified by the check
+`measure`, 2026-11-29: the measure before its fixes fails 4 of its 8 cases. Verified by hand on
+`044c5accf`, 2026-11-29: the panel reads as it read before the move.
 
 **A diamond of chevrons marks each pixel to aim at, and growing chevrons mark a drag.** It turns
 so a corner faces the drag, and the drag runs on from that corner. A still frame shows what to do,
