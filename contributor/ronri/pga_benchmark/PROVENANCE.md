@@ -48,7 +48,7 @@ Expressions are strings, fully parenthesised, because the header of the library 
 `∨` parses as additive and `∧` as multiplicative. They are lowered by `parseExpr` where the
 measurements are emitted. `^` is a template over `^∘` in the library, so the C carries only
 the latter. `TEMPLATES` records the pair, and the suite holds it to the source of the
-library. `MISSING` names the two conformal norms that the library declares as errors.
+library. `MISSING` names the center norm, which the library declares as an error.
 
 `INLINED` names the symbols that the library spells as a template over a field read. At the pin the
 component accessor `[]` is such a template. So the C carries no function for it, and the emission
@@ -101,6 +101,24 @@ because the library is what is measured. The bulk and weight duals of points and
 the opposite sign. The conformal antidot is the negated dot. The cocarrier of a circle reads
 `LineFlat(v: -g.xyz, m: -c.v)`. The `Partner(Circle)` scalar of Terathon carries a sign typo,
 and the form here is `f = gw² - v·v - g·m`, which the law suite confirms against the library.
+
+**Each conformal round object carries the norms of the book.** The four part norms come from
+Table 4.12 at cga5d and Table 4.28 at cga4d. The radius norm comes from Table 4.13 or Table 4.29.
+Each form is spelled squared and as a root, because the library measures both. The Terathon Math
+Library spells each square term for term, as `SquaredBulkNorm` and its siblings, and it spells no
+root. A norm on the antiscalar wears `Antiscalar`, as the rigid weight norm does.
+
+The root of the radius norm is the float root of its square, so an imaginary object reads NaN, as
+the library at pin does. The suites count NaN in the same element of both as agreement for that norm
+alone. Every other row keeps the strict comparison. The center norm (4.43) has no form, because the
+library declares it as an error, and so no measurand pairs it.
+
+Rejected: a radius root that gives an imaginary object a value, as P10 does. The reference times
+what the pin computes, and another policy would time other work.
+
+Verified by `test_cga5d.nim` and `test_cga4d.nim`. The suites `Chapter 2`, `Wiki: Flat bulk`,
+`Wiki: Flat weight` and `Wiki: Radius norm` hold each form against the library on the pools. Suite
+`Internal: Inspector` holds the multiplies and adds that each doc states to its C.
 
 **A typed point unitizes by the size of its weight, as the book does.** The weight norm of a
 point is |w|, so the sign of w stays, as `^` of the library keeps it. Lengyel's code divides by the
