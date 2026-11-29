@@ -4838,21 +4838,21 @@ build driver holds git and the network, and it compiles no project code. Rejecte
 commits, which opens an issue for each commit to another directory of `replications`. Rejected: the
 verb in `check.yml`, where each merge would wait on a library that moves without a commit here.
 
-**The compiler is pinned to release 2.4.0, the first release that lexes the operators of head.**
-Head spells its operators in prefix and compound form (`☆m`, `m ∧☆ n`). That needs seven Unicode
-operator characters, `⟑ ⟇ ⩓ ⩔ ■ □ ☆`, which Nim gained in pull request 26074. So the pin is
-`requires "nim == 2.4.0"`. Koch fetches its published tarball, and checks it against the digest
-published beside it (`GUIDE.md`, Toolchain).
+**The compiler is pinned to release 2.4.2, a patch release of the first series that lexes the
+operators of head.** Head spells its operators in prefix and compound form (`☆m`, `m ∧☆ n`). That
+needs seven Unicode operator characters, `⟑ ⟇ ⩓ ⩔ ■ □ ☆`, which Nim gained in pull request 26074.
+Release 2.4.0 carries them first. The pin is `requires "nim == 2.4.2"`, the pin of `curator/audit`,
+for the fixes of each patch release (`GUIDE.md`, Toolchain). Koch fetches it and checks its digest.
 
 Rejected: a pin by commit on `devel`. Each machine and each runner then clones and builds the
 compiler, in minutes where a tarball takes seconds.
 
-**The release reaches the own source of this project twice.** The lexer reads `-☆(m)` as the single
+**The series reaches the own source of this project twice.** The lexer reads `-☆(m)` as the single
 operator `-☆`, so it is spelled `-(☆m)`. The compile-time evaluator refuses a `cstring` constant
 converted from a string that a call returns, as "a value that refers to invalid memory". So
 `TEXT_SCENE_EMPTY` in `panel.nim` folds the call with `static` first, and stays a C string that each
-frame reads without a conversion. Verified by a run: without `static`, 2.4.0 refuses
-`panel.nim(89, 43)`, and `27763495b` builds it.
+frame reads without a conversion. Verified by a run of `nim check`: without `static`, 2.4.0 and
+2.4.2 each refuse `panel.nim(89, 43)`, and each reads `-☆(3)` as the call of `-☆`.
 
 **The pin carries the four projections, so the project calls them from `pga`.** `projectCentral`,
 `projectCentralAnti`, `projectOrthogonal` and `projectOrthogonalAnti` have bodies at the pin. Each
