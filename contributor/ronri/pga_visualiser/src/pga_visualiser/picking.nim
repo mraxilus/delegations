@@ -46,7 +46,7 @@ import ./[boundary, camera, euclid, scene, tessellate]
 
 #[ Picking Configuration ]#
 
-const
+const  #  Bound reach, depth and crowd of pick, and fill of backdrop.
   FACTOR_ANCHOR_DEPTH* = 2.0
     ## Take object as zoom anchor with selection only within this factor of orbit distance.
     ##   Depth either way; otherwise nothing answers, and zoom keeps middle of frame.
@@ -102,7 +102,7 @@ const
 
 #[ In-View Configuration ]#
 
-const
+const  #  Inset box that asks whether point or rim is in view.
   INSET_POINT_SHOWN* = 0.5 * float(DIAMETER_POINT_LEAST)
     ## Shrink centred box by this many pixels when asking whether *point* is in view.
     ##   Smallest drawn dot then fits inside rather than only its middle.
@@ -123,36 +123,38 @@ const
 
 #[ Type Definitions ]#
 
-type
+type  #  Define pick's position, rank, report and walk, frame's placements, and zoom's anchor.
   ScreenPosition* = object  ## Define projected position, in window pixels, y downward.
     x*, y*: float  ## Pixel coordinates.
     depth*: float  ## View-space depth; positive and smaller is nearer eye.
 
   Rank* {.pure.} = enum  ## Define which object within reach of cursor pick takes.
-    ## Disc cursor lies inside beats every object it does not, in each; among such discs,
-    ##   nearest eye wins.
+    ##   Disc cursor lies inside beats every object it does not, in each; among such discs,
+    ##     nearest eye wins.
     Pointer,  ## Nearest cursor in pixels, points over lines over planes: what click means.
     Eye,  ## Nearest eye, of any kind within reach of cursor: what zoom means.
-      ## Reach is `RADIUS_CROWD_TOUCH` for wheel, and further for finger of pinch, which
-      ##   lands beside object reader means; past fingertip, only about depth view is about.
-      ##   See `interaction.reachPinch`.
-      ## Zoom comes in toward what it takes, and objects crowding one spot part as it does,
-      ##   so nearest of them is what reader reaches first (repository issue 745).
-      ## Objects within `FACTOR_DEPTH_PLACE` of nearest depth stand at one place, and there
-      ##   point beats line beats plane, as in `Pointer`: line through planet never parts
-      ##   from it.
-      ## Horizon shapes stand nowhere to come in to, so none is taken.
+      ##   Reach is `RADIUS_CROWD_TOUCH` for wheel, and further for finger of pinch, which
+      ##     lands beside object reader means; past fingertip, only about depth view is about.
+      ##     See `interaction.reachPinch`.
+      ##   Zoom comes in toward what it takes, and objects crowding one spot part as it does,
+      ##     so nearest of them is what reader reaches first (repository issue 745).
+      ##   Objects within `FACTOR_DEPTH_PLACE` of nearest depth stand at one place, and there
+      ##     point beats line beats plane, as in `Pointer`: line through planet never parts
+      ##     from it.
+      ##   Horizon shapes stand nowhere to come in to, so none is taken.
 
   PickReport* = object  ## Define what one pick found under cursor.
     handle*: Option[int]  ## Nearest object of winning rank; none where nothing is in reach.
-    count_rivals*: int  ## How many objects of winner's rank or better stood within
-      ## `RADIUS_CROWD_TOUCH`, winner included; zero where nothing was picked.
-      ## One where pick is unambiguous. Touch has no hover ring to say which of several
-      ## finger is over, so its drag refuses to start above one; see
-      ## `interaction.beginDrag`.
-      ## Winner's rank or better: point beside picked line is rival, since finger may have
-      ## meant it; plane under picked point is not, since rank already decides.
-      ## Point hidden behind drawn disc is not either; see `pickAt`.
+    count_rivals*: int  ## How many objects of winner's rank or better stood within reach,
+      ##   winner included; zero where nothing was picked.
+      ##   Reach is `RADIUS_CROWD_TOUCH`, or wider for point whose pick radius is wider.
+      ##     Finite plane counts where ray meets its disc, and sky counts always.
+      ##   One where pick is unambiguous.
+      ##     Touch has no hover ring to say which of several finger is over, so its drag refuses
+      ##       to start above one; see `interaction.beginDrag`.
+      ##   Winner's rank or better: point beside picked line is rival, since finger may have
+      ##     meant it; plane under picked point is not, since rank already decides.
+      ##   Point hidden behind drawn disc is not either; see `pickAt`.
 
   Hider = object  ## Define one drawn disc cursor lies inside, as seen on screen.
     depth: float  ## Along sight axis, from eye.
@@ -170,13 +172,13 @@ type
     hiders: Hiders  ## Drawn discs cursor lay inside, gathered as walk went.
 
   PlacementsWhole* = array[OBJECTS_MAX, Placement]  ## Define frame's placements, by handle.
-    ## Whole by its type: each handle below scene's bound has its entry, so walk to bound
-    ##   never reads past end.
-    ## Each front-end holds two, for this frame and frame before; see `main.turnFrame` and
-    ##   `bridge.PLACEMENTS_FRAME`.
+    ##   Whole by its type: each handle below scene's bound has its entry, so walk to bound
+    ##     never reads past end.
+    ##   Each front-end holds two, for this frame and frame before; see `main.turnFrame` and
+    ##     `bridge.PLACEMENTS_FRAME`.
 
   PlacementsNone* = object  ## Define no frame's placements: reader places what it reads.
-    ## For caller holding no frame, as storyboard's capture and suite case do.
+    ##   For caller holding no frame, as storyboard's capture and suite case do.
 
   PlacementsHeld* = PlacementsWhole | PlacementsNone
     ## Define what caller holds of frame's placements, so that type selects reader's form.
@@ -186,13 +188,15 @@ type
   AnchorZoom* = object  ## Define what zoom holds still, and whether it stands somewhere.
     at*: Position  ## Point, about view origin, that keeps its pixel through zoom.
     floor_reach*: float  ## How near wheel may come to `at`.
-      ## Point's is reach at which its depth fills frame (`depthFilling`): nearer shows
-      ## nothing more of it. Line's and plane's is none: line is drawn at fixed width and
-      ## plane at fixed extent, never at radius, so neither has surface to stop at.
+      ##   Point's is reach at which its depth fills frame (`depthFilling`): nearer shows
+      ##     nothing more of it.
+      ##   Line's and plane's is none: line is drawn at fixed width and plane at fixed extent,
+      ##     never at radius, so neither has surface to stop at.
     is_standing*: bool  ## Whether `at` is where point or line stands, not crossing of ray.
-      ## What stands somewhere has surface to stop at, so selection's wheel floors at it;
-      ## see `interaction.dollyAbout`. Plane is crossing, met where ray happens to fall, so
-      ## wheel stopped there would stop at nothing reader picked.
+      ##   What stands somewhere has surface to stop at, so selection's wheel floors at it.
+      ##     See `interaction.dollyAbout`.
+      ##   Plane is crossing, met where ray happens to fall, so wheel stopped there would stop
+      ##     at nothing reader picked.
 
 
 func towards*(start, finish: ScreenPosition; fraction: float): ScreenPosition =
@@ -575,7 +579,7 @@ proc pickWalk(
   ##   `is_points_only` skips every other kind, for second pass whose winner is already
   ##   known to be point.
   ##   `rank` says which object within reach wins; see `Rank`. `reach_eye` is how far, in
-  ##   pixels, `Rank.Eye` reaches from cursor; rivals are counted at `RADIUS_CROWD_TOUCH`.
+  ##   pixels, `Rank.Eye` reaches from cursor; rivals count as `PickReport.count_rivals` says.
   ##     Past `RADIUS_CROWD_TOUCH` it takes only object within `FACTOR_ANCHOR_DEPTH` of
   ##     distance to pivot: star there is none of what reader means, and held it carried
   ##     pinch in out about it.
@@ -596,9 +600,10 @@ proc pickWalk(
     distance_best = Inf
     depth_best = Inf
     hiders: Hiders
-    counts_crowd: array[5, int]  # Per rank, within `RADIUS_CROWD_TOUCH`.
+    counts_crowd: array[5, int]  # Per rank, rivals of pick; see `crowd`.
 
   template crowd(priority: int) = inc counts_crowd[priority]
+    ## Count one more rival of pick at `priority`.
 
   # Rank within kind by what is literally under pointer.
   #   Disc cursor lies inside beats every point it does not, and among those nearest eye
@@ -612,6 +617,8 @@ proc pickWalk(
     depths_nearest = [Inf, Inf, Inf, Inf, Inf]
 
   template consider(priority: int; distance, depth: float; is_under: bool) =
+    ## Weigh `handle` as candidate at `priority`, by rule of `rank`, against best pick so far.
+    ##   Under `Rank.Eye` off every disc, keep nearest of each priority instead, settled after walk.
     if rank == Rank.Eye and not is_under:
       if depth < depths_nearest[priority]:
         depths_nearest[priority] = depth
@@ -647,10 +654,13 @@ proc pickWalk(
     #   neither copies.
     when placed is PlacementsWhole:
       template place: untyped = placed[handle]
+        ## Read placement of `handle` in place.
     else:
       placement_here = placeObject(scene.geometryAt(handle), scene.anchorOverrideAt(handle))
       template place: untyped = placement_here
+        ## Read placement placed here for `handle`.
     template geometry: untyped = scene.geometryAt(handle)
+      ## Read geometry of `handle` in place.
 
     case place.kind
     of Case.Nothing: continue
@@ -1018,14 +1028,14 @@ func isBackdropUnder*(
   placed: PlacementsHeld = PlacementsNone();
 ): bool =
   ## Report whether hovered object is backdrop: horizon plane, plane nearly filling view, or
-  ## point filling it.
+  ##   point filling it.
   ##   Backdrop is click and hold pivot, never drag handle: press on it falls through to
-  ##   camera, or view cannot be moved while plane fills every pixel.
-  ##   Point fills view as reader zooms into it, and then left no glass to press: drag
-  ##   armed on it, and view could come no nearer. Judged by sphere drawn, as plane is by
-  ##   disc; see `mesh.radiusDrawnAt`.
-  ##   `placed` is frame's placements, where caller has them, read in place; pass nothing and
-  ##   object is placed here.
+  ##     camera, or view cannot be moved while plane fills every pixel.
+  ##   Point fills view as reader zooms into it, and then left no glass to press: drag armed on
+  ##     it, and view could come no nearer.
+  ##     Judged by sphere drawn, as plane is by disc; see `mesh.radiusDrawnAt`.
+  ##   `placed` is frame's placements, where caller has them, read in place.
+  ##     Pass nothing and object is placed here.
   when placed is PlacementsWhole:
     isBackdropPlaced(placed[handle], scene.radiusAt(handle), scale, width, height)
   else:

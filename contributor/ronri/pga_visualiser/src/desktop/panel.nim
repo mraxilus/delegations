@@ -51,7 +51,7 @@ import ../pga_visualiser/[
 
 #[ Panel Configuration ]#
 
-const
+const  #  Fix panel's widths, inks, rows, margins and chips, and cells of object pool.
   PATH_MAX* = 256  ## Bound length of export path user may type.
   WIDTH_PANEL* = 440.0'f32
     ## Set width panels open at, in pixels.
@@ -77,7 +77,7 @@ const
     ## Set width item row's selectable label spans, leaving three buttons room on line.
   ALPHA_OBJECT_HIDDEN = 0.45'f32
     ## Dim hidden item's row to this fraction, matching browser's `.item-row.hidden-item`.
-  WIDTH_LABEL_FIELD = 96.0'f32
+  WIDTH_LABEL_FIELD = 96.0'f32  ## Reserve column left of each field for its name; see `fieldLabel`.
   ROWS_OBJECTS_BELOW = 2
     ## Rows bounded list leaves below itself, for what has to stay reachable.
     ##   `view` header, plus one so list's own edge is not flush against it.
@@ -112,10 +112,9 @@ const
     ##   so field asking for what is left would ask before anything had set it.
   WIDTH_TOGGLE_CHIP = 72.0'f32
     ## Width of one top-bar chip, so `axes` and `grid` read as pair rather than as two
-    ## buttons that happen to sit together.
+    ##   buttons that happen to sit together.
     ##   Fixed rather than measured: browser's own chips are padding around label and come
-    ##   out near this, and pair of equal chips is what makes row read as group.
-    ## Reserve room to right of field for its label, which Dear ImGui draws there.
+    ##     out near this, and pair of equal chips is what makes row read as group.
   SPACING_SEGMENT = 8.0'f32
     ## Separate segments of segmented control, matching gap `sameLine` leaves.
   WIDTH_OVERLAY_TEXT = 48  ## Bound length of bar or graph's overlay text, redrawn every frame.
@@ -140,161 +139,163 @@ const
 
 #[ Type Definitions ]#
 
-type
+type  #  Define staged edit session, resolved object row, and panel's state between frames.
   EditSession* = object  ## Define what open edit is staging, before any of it reaches scene.
-    ## One session at time, in one of two modes; see `handle`.
+    ##   One session at time, in one of two modes; see `handle`.
     handle*: Option[int]  ## Object being edited; none while composing brand-new object.
     coefficients*: array[Basis, float]  ## Staged multivector, one per basis element.
-      ## Drawn every frame as muted preview.
-      ## Double, as scene holds it, so staging rounds nothing; see module header.
+      ##   Drawn every frame as muted preview.
+      ##   Double, as scene holds it, so staging rounds nothing; see module header.
     label*: array[LABEL_MAX, char]  ## Staged label.
-      ## Staged because `gui.inputText` writes straight through pointer, and scene's
-      ## buffer must not change before save.
+      ##   Staged because `gui.inputText` writes straight through pointer, and scene's buffer
+      ##     must not change before save.
     index_ink*: cint  ## Staged palette handle.
     radius*: float  ## Staged drawn radius, in world units; see `scene.radiusAt`.
 
   ObjectRow* = object  ## Define what one object row has resolved about itself.
-    ## Computed once at top of `layoutObject` and handed to each part of row, so three agree.
+    ##   Computed once at top of `layoutObject` and handed to each part of row, so three agree.
     handle*: Option[int]  ## Object backing row; none for composing row.
     is_open*: bool  ## Whether this row's edit session is one open.
     is_visible*: bool  ## Whether object is shown in 3D view.
     tint*: Rgba  ## Colour row's name draws in.
-      ## Staged where session is open, so recolouring previews itself.
+      ##   Staged where session is open, so recolouring previews itself.
 
   Panel* = object  ## Define GUI's state between frames.
     is_help_open*: bool  ## Whether help panel is showing.
-      ## Closed at startup: reference that opens itself is one returning user closes every
-      ## session.
+      ##   Closed at startup: reference that opens itself is one returning user closes every
+      ##     session.
     session*: Option[EditSession]  ## Edit in progress, if any.
-      ## Its staged multivector is what `main.assembleMeshes` draws as preview, read
-      ## later in same frame.
+      ##   Its staged multivector is what `main.assembleMeshes` draws as preview, read later in
+      ##     same frame.
     preview*: Option[Preview]  ## What open apply control would build.
-      ## Previewed while reader is choosing, as drag's rubber-band does.
-      ## Written by whichever apply control is on screen, cleared at top of every frame by
-      ## `layoutPanel`.
-      ##   Closed section never writes, which is whole of "shown while choosing".
-      ## Loses to `session` where both stand: session is being typed into.
-      ## Its `Preview.operands` has camera frame result beside its objects; see
-      ## `framing.watched`.
+      ##   Previewed while reader is choosing, as drag's rubber-band does.
+      ##   Written by whichever apply control is on screen, and cleared at top of every frame
+      ##     by `layoutPanel`.
+      ##     Closed section never writes, which is whole of "shown while choosing".
+      ##   Loses to `session` where both stand: session is being typed into.
+      ##   Its `Preview.operands` has camera frame result beside its objects.
+      ##     See `framing.watched`.
     selection*: Selection  ## Objects picked right now, in pick order.
-      ## Each marked by `main.drawSelectionMarker`.
-      ## Picked through row's checkbox (toggles) or name (picks alone), replaced by every
-      ## construction path.
-      ## Cleared by successful undo or redo, since restored snapshot's handle numbers may
-      ## not match.
+      ##   Each marked by `main.drawSelectionMarker`.
+      ##   Picked through row's checkbox (toggles) or name (picks alone), replaced by every
+      ##     construction path.
+      ##   Cleared by successful undo or redo, since restored snapshot's handle numbers may not
+      ##     match.
     tween_camera*: CameraTween  ## Carries camera toward whatever is being built or edited.
-      ## See `camera.CameraTween`; advanced once per frame by `main.renderFrame`.
+      ##   See `camera.CameraTween`; advanced once per frame by `main.renderFrame`.
     search*: array[LABEL_MAX, char]  ## What reader typed into objects search.
-      ## Buffer `gui.inputSearch` writes straight through, read to its terminator.
+      ##   Buffer `gui.inputSearch` writes straight through, read to its terminator.
     is_search_focus_wanted*: bool  ## Whether `/` asked for objects search since last layout.
-      ## Set by key handler, consumed by `layoutObjects`, which opens section and hands
-      ## field keyboard.
+      ##   Set by key handler, consumed by `layoutObjects`, which opens section and hands field
+      ##     keyboard.
     handles_shown*: array[OBJECTS_MAX, int]  ## Handles search leaves listed, oldest first.
-      ## As `scene.handlesMatching` fills them; valid to `count_shown`.
+      ##   As `scene.handlesMatching` fills them; valid to `count_shown`.
     count_shown*: int  ## How many of `handles_shown` are filled.
     count_matched*: int  ## How many of `handles_shown` search matches, rather than keeps.
-      ## Zero while picks still stand is what list's note answers.
+      ##   Zero while picks still stand is what list's note answers.
     stamp_shown*: Option[tuple[
       revision: int, search: array[LABEL_MAX, char], kept: Option[int],
       revision_selection: Option[int]
     ]]
       ## What list was last filtered against: scene's revision, search, row kept open and,
-      ## while searching, selection's revision.
-      ## None before first layout. Filtered again only when one of four moves, never per
-      ## frame: sorting and matching per frame is most of desktop's frame at capacity.
+      ##   while searching, selection's revision.
+      ##   None before first layout.
+      ##   Filtered again only when one of four moves, never per frame: sorting and matching
+      ##     per frame is most of desktop's frame at capacity.
     index_operand_first*: cint  ## Object picked as left operand.
     index_operand_second*: cint  ## Object picked as right operand.
     revision_selection_synced*: int  ## `selection.revision` apply controls were defaulted
-      ## against.
-      ## `layoutApply` re-derives arity and operands only when selection changes.
-      ##   Panel redraws every frame, and unconditional resync would fight reader's later
-      ##   manual pick.
+      ##   against.
+      ##   `layoutApply` re-derives arity and operands only when selection changes.
+      ##     Panel redraws every frame, and unconditional resync would fight reader's later
+      ##       manual pick.
     operations*: OperationMemory  ## Which operation each arity's picker opens on.
-      ## Carried from last apply.
+      ##   Carried from last apply.
     index_operation*: cint  ## Operation picked from catalogue.
     index_arity*: cint  ## Arity filter operation picker offers.
-      ## 0 unary, 1 binary, matching `Arity`'s ordinals.
-      ## Filters list rather than greying second operand.
+      ##   0 unary, 1 binary, matching `Arity`'s ordinals.
+      ##   Filters list rather than greying second operand.
     pointer_pick*: Option[PointerPick]  ## Pick made by pointer since camera was last offered.
-      ## Consumed by `framing.offerAim` next frame: object stays under pointer as camera
-      ## comes in.
+      ##   Consumed by `framing.offerAim` next frame: object stays under pointer as camera comes
+      ##     in.
     is_menu_selection_shown*: bool  ## Whether floating selection menu is on screen.
-      ## See `layoutSelectionMenu`.
-      ## Not derived from selection being non-empty.
-      ##   Every construction leaves result selected, and menu over each new object would
-      ##   sit in way of next drag.
-      ## Raised by gestures that pick, lowered by ones that build, as browser's
-      ## `refreshSelectionMenu`/`adoptConstructionSelection` pair does.
+      ##   See `layoutSelectionMenu`.
+      ##   Not derived from selection being non-empty.
+      ##     Every construction leaves result selected, and menu over each new object would
+      ##       sit in way of next drag.
+      ##   Raised by gestures that pick, and lowered by ones that build.
+      ##     Browser's `refreshSelectionMenu` and `adoptConstructionSelection` pair does so.
     is_menu_selection_picking*: bool  ## Whether that menu's operation picker is revealed.
-      ## Its `apply` button opens it before committing.
+      ##   Its `apply` button opens it before committing.
     is_menu_selection_hovered*: bool  ## Whether pointer was over that menu as last laid out.
-      ## Dear ImGui's own reading, as `gui.wantsMouse` is, so both name one frame.
+      ##   Dear ImGui's own reading, as `gui.wantsMouse` is, so both name one frame.
     position_menu_selection*: array[2, cfloat]  ## Where that menu sits, in window pixels.
     box_menu_selection*: array[4, cfloat]
       ## Where that menu was laid out last, as left, top, width and height in window pixels.
       ##   Its size keeps next frame's menu inside view.
       ##   Read by scripted run's verdict, which asks where menu hangs, not where it was asked to.
     anchor_menu_selection*: array[2, cfloat]  ## Place of object menu last followed, likewise.
-      ## Kept between frames.
-      ##   Object it follows can pass behind camera, and menu that vanished for those
-      ##   frames would be worse than one staying put.
+      ##   Kept between frames.
+      ##     Object it follows can pass behind camera, and menu that vanished for those
+      ##       frames would be worse than one staying put.
     corner_menu_pointer*: Option[array[2, cfloat]]  ## Where pointer that opened menu asked
-      ## its top-left corner to stand, until first layout turns it into offset below.
+      ##   its top-left corner to stand, until first layout turns it into offset below.
     offset_menu_selection*: Option[array[2, cfloat]]  ## Where menu's corner stands from
-      ## object's anchor while pointer placed it; none where it sits above object.
-      ## Offset rather than fixed spot, so orbiting carries menu with object.
+      ##   object's anchor while pointer placed it; none where it sits above object.
+      ##   Offset rather than fixed spot, so orbiting carries menu with object.
     index_operation_menu*: cint  ## Operation picked in that menu.
-      ## Own reading: section's list is indexed per arity reader chose there, menu's is
-      ## always arity selection implies.
+      ##   Own reading: section's list is indexed per arity reader chose there, menu's is always
+      ##     arity selection implies.
     is_grid_shown*: bool  ## Whether each picked plane is ruled with lattice.
     is_axes_shown*: bool  ## Whether world axes are drawn.
     is_export_requested*: bool  ## Whether frame should be written out after drawing.
     is_undo_requested*, is_redo_requested*: bool  ## Whether key asked to step timeline.
-      ## Set by key handler and consumed right after layout.
-      ##   `handleEvent` has no `History`, and routing button and key through one call
-      ##   stops them drifting.
+      ##   Set by key handler and consumed right after layout.
+      ##     `handleEvent` has no `History`, and routing button and key through one call
+      ##       stops them drifting.
     is_vsync_enabled*: bool  ## Whether swap waits for display refresh before returning.
     microseconds_tessellate*: float  ## Cost of placing every object and rebuilding vertex
-      ## storage, last frame.
+      ##   storage, last frame.
     count_vertices*: int  ## Vertices assembled, last frame.
     path_export*: array[PATH_MAX, char]  ## Where exported frame is written.
     path_scene*: array[PATH_MAX, char]  ## Where scene is saved to and loaded from.
     message*: array[MESSAGE_MAX, char]  ## Outcome of last action taken.
-      ## Empty where action had nothing to report, which is said by saying nothing.
+      ##   Empty where action had nothing to report, which is said by saying nothing.
     said_message*: float  ## Clock reading `message` was set at.
-      ## Outcome stands `SECONDS_MESSAGE`, fades over `SECONDS_MESSAGE_FADE`, and is gone.
-      ##   Sentence is about action reader just took, and line pinned to panel's foot
-      ##   outlived its own occasion by whole session. Page has always shown its own as
-      ##   toast; this is that, in window.
+      ##   Outcome stands `SECONDS_MESSAGE`, fades over `SECONDS_MESSAGE_FADE`, and is gone.
+      ##     Sentence is about action reader just took, and line pinned to panel's foot outlived
+      ##       its own occasion by whole session.
+      ##     Page has always shown its own as toast; this is that, in window.
     is_menu_top_forced*: bool  ## Whether to open top menu with no click, for scripted run.
-      ## Headless run has no pointer to press `☰` with, exactly as it has none for help's
-      ## tabs; see `main.--drive-menu`.
+      ##   Headless run has no pointer to press `☰` with, exactly as it has none for help's tabs.
+      ##     See `main.--drive-menu`.
     is_menu_top_open*: bool  ## Whether top menu showed last frame, for Escape to shed.
     is_menu_top_shut*: bool  ## Whether to close top menu at its next draw, as Escape asks.
     count_demo_offered*: int  ## Sizes menu's demo group offered, last time it was drawn.
-      ## Zero until menu has been opened once. Read by scripted run's verdict, which is
-      ## only way headless run can say menu came up with its groups in it.
+      ##   Zero until menu has been opened once.
+      ##   Read by scripted run's verdict, which is only way headless run can say menu came up
+      ##     with its groups in it.
     room_under_sections*: cfloat  ## Height window had left once every section had drawn.
-      ## Negative means what follows sections is off window's bottom and reader has to
-      ## scroll window to reach it.
-      ##   Written each frame by `layoutPanel`, read by scripted run's verdict: only way
-      ##   headless run can say list long enough to bury rest of panel did not.
+      ##   Negative means what follows sections is off window's bottom and reader has to scroll
+      ##     window to reach it.
+      ##     Written each frame by `layoutPanel`, read by scripted run's verdict: only way
+      ##       headless run can say list long enough to bury rest of panel did not.
     milliseconds_history*: array[FRAMES_HISTORY, cfloat]  ## Ring buffer of recent frame
-      ## times.
-      ## Oldest to newest by `index_history`; nothing outside panel reads it.
+      ##   times.
+      ##   Oldest to newest by `index_history`; nothing outside panel reads it.
     index_history*: int  ## Next handle in `milliseconds_history` fresh reading overwrites.
     bytes_arena_program_used*: int  ## Snapshot of program arena's `used`.
     bytes_arena_program_capacity*: int  ## Snapshot of program arena's `capacity`.
     bytes_arena_frame_peak*: int  ## Snapshot of frame arenas' `peakUsed`: most either held.
     bytes_arena_frame_capacity*: int  ## Snapshot of one frame arena's capacity.
     bytes_memory_total*: int  ## Sum of every fixed reservation this binary makes.
-      ## Computed where every piece is visible, since `panel` cannot see arenas' backing
-      ## storage.
+      ##   Computed where every piece is visible, since `panel` cannot see arenas' backing
+      ##     storage.
     counts_share*: CountsShare  ## Snapshot of samples pooled over `share.SECONDS_SHARE`.
     counts_crossing*: CountsCrossing
       ## Snapshot of values crossing boundary, pooled over same window.
     is_diagnostics_open*: bool  ## Say whether diagnostics section was open last frame.
-      ## Sampler runs only while it is, so share costs nothing nobody reads.
+      ##   Sampler runs only while it is, so share costs nothing nobody reads.
 
 
 func initPanel*(path_export: string): Panel =
@@ -678,9 +679,9 @@ proc layoutObject(
 
 proc refreshShown(panel: var Panel, scene: Scene) =
   ## Filter list against search again, where scene, search, selection or row kept open has
-  ## moved.
+  ##   moved.
   ##   Selection and row open for edit stay whatever search says, as on page, and count only
-  ##   while something is typed, since blank search lists everything anyway.
+  ##     while something is typed, since blank search lists everything anyway.
   let
     is_searching = isSearching(panel.search)
     kept =
@@ -1400,7 +1401,7 @@ func stepHistory*(
 
 #[ Selection Menu ]#
 
-const
+const  #  Pad picker of selection menu past widest notation.
   PADDING_MENU_PICKER = 36.0'f32
     ## Pad widest notation offered by this much, for combo's frame and arrow.
 
@@ -1595,7 +1596,7 @@ proc layoutSelectionMenu*(
 
 #[ Help ]#
 
-const
+const  #  Place help affordance and panel, and part help's columns.
   MARGIN_HELP = 16.0'f32  ## Hold help affordance this far off bottom-right corner, in pixels.
   GAP_HELP_COLUMN = 18.0'f32
     ## Separate entry's action from its outcome by at least this much.

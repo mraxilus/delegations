@@ -15,7 +15,7 @@
 
 {.experimental: "strictFuncs".}
 
-type
+type  #  Define one star known to carry planets, and one of its planets.
   Neighbour* = object  ## Define one real star known to carry planets.
     name*: string  ## What archive calls it.
     parsecs*: float  ## How far it stands from Sol.

@@ -55,7 +55,7 @@ import std/[os, osproc, sequtils, strutils, tables]
 import ./[catalogue, declarations, head]
 
 
-const
+const  #  Name paths, sources, pins, tokens, records and font faces that build reads.
   BUILD = "build"  ## Directory every product lands in.
   PATH_LOCK = "atlas.lock"  ## Lock naming commit library is pinned at, which `head` reads.
   DIRECTORY_REPLICATIONS = "dependencies" / "replications.mraxilus.gitlab.com"
@@ -833,13 +833,13 @@ proc sdl3() =
 
 proc checkSdl3() =
   ## Raise unless SDL3 this build reaches reports version pinned for it, and unless clone it
-  ## was built from stands at commit pinned for it.
+  ##   was built from stands at commit pinned for it.
   ##   Runs after `sdl3`, so it reads what that built or what machine already carried, and
-  ##   refuses either where version misses -- wrong SDL3 is wrong binary, for reason
-  ##   `checkImgui` gives about wrong commit.
-  ##   Commit is read here as well as in `sdl3`, so warm tree is held too: `sdl3` returns on
-  ##   version alone where prefix already reports it, and clone it once built from is then
-  ##   never looked at again.
+  ##     refuses either where version misses.
+  ##     Wrong SDL3 is wrong binary, for reason `checkImgui` gives about wrong commit.
+  ##   Commit is read here as well as in `sdl3`, so warm tree is held too.
+  ##     `sdl3` returns on version alone where prefix already reports it, and clone it once
+  ##       built from is then never looked at again.
   ##   Machine carrying its own SDL3 has no clone to read, and version is all there is of it.
   ##   That is limit of this check rather than case it waves through, and it says aloud which
   ##   of two it held.

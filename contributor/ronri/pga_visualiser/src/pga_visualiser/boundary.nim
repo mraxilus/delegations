@@ -43,19 +43,20 @@ export euclid, objects
 
 #[ Type Definitions ]#
 
-type
+type  #  Define rigid motion, and what crossing tally counts.
   Motor* = object  ## Define rigid motion by its eight coefficients of even grade.
-    ## Turn about line and slide along that same line, held as one value; see `motors.nim`
-    ## for algebra that builds and composes one.
-    ## Eight named floats rather than `Multivector` field.
-    ##   `Camera` holds one and crosses 55 by-value parameters, and JS backend deep-copies
-    ##   every one of them through `nimCopy` (Article VII.1). Eight floats in one object cost
-    ##   what `Position`'s three cost; nested `Multivector` costs sixteen more and one object
-    ##   deeper.
-    ##   Lifted through `toMultivector` where algebra is applied, which is once for each frame
-    ##   rather than once for each object: `picking.pickWalk` derives eye and frame before its
-    ##   walk, and `camera.drawExtentFor` hands every reader one extent.
-    ##   Same trade `mesh.directionAcross` makes, where join per segment became cross product.
+    ##   Turn about line and slide along that same line, held as one value.
+    ##     See `motors.nim` for algebra that builds and composes one.
+    ##   Eight named floats rather than `Multivector` field.
+    ##     `Camera` holds one and crosses 55 by-value parameters.
+    ##       JS backend deep-copies every one of them through `nimCopy` (Article VII.1).
+    ##     Eight floats in one object cost what `Position`'s three cost.
+    ##       Nested `Multivector` costs sixteen more and one object deeper.
+    ##     Lifted through `toMultivector` where algebra is applied, which is once for each frame
+    ##       rather than once for each object.
+    ##       `picking.pickWalk` derives eye and frame before its walk.
+    ##       `camera.drawExtentFor` hands every reader one extent.
+    ##     Same trade `mesh.directionAcross` makes, where join per segment became cross product.
     turn_x*, turn_y*, turn_z*: float
       ## Hold line direction, which is half that turns (`E41`, `E42`, `E43`).
     slide_x*, slide_y*, slide_z*: float
@@ -63,8 +64,8 @@ type
     scalar*: float  ## Hold dual part that pitch of screw writes (`S`).
     antiscalar*: float = 1.0
       ## Hold weight, which is 1 where motion is none (`E1234`).
-      ## Default of 1 rather than 0, so zeroed `Camera` carries motion that moves nothing.
-      ##   Zeroed motor would carry no weight at all, which names no motion.
+      ##   Default of 1 rather than 0, so zeroed `Camera` carries motion that moves nothing.
+      ##     Zeroed motor would carry no weight at all, which names no motion.
 
   Crossing* {.pure.} = enum  ## Define what crossing tally counts, frames first.
     Frames,  ## Frames drained while tally was open, one for each `drainCrossings`.
@@ -77,7 +78,7 @@ type
 
 #[ Read Tally ]#
 
-var
+var  #  Gate and count points read back out of algebra, and motors lifted into it.
   IS_COUNTING_POINTS_READ = false
     ## Say whether anyone reads how many points `pointFrom` reads back out of algebra.
     ##   Mutable global because it is instrument, as `timings.IS_TALLYING` is: gated on its
@@ -120,7 +121,7 @@ proc countLifts*(): int = COUNT_LIFTS
 
 #[ Crossing Tally ]#
 
-var
+var  #  Gate and count values crossing boundary each way.
   IS_COUNTING_CROSSINGS = false
     ## Say whether anyone reads how many values cross boundary each way.
     ##   Instrument, gated on its reader as `IS_COUNTING_POINTS_READ` is, at same closed cost.

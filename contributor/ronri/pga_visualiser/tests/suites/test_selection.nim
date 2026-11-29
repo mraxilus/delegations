@@ -19,6 +19,7 @@ suite "Selection":
     #   seconds rather than by step frame. Driven on browser too: 3 s of clock
     #   moved head 178.3 px at 36 fps, 179.0 at 60 and 179.6 at 144, against 180.
     proc travelAfter(seconds_total: float, frames: int, lap: float): float =
+      ## Read travel of handle 0 after `seconds_total` of clock, in `frames` even steps, on `lap`.
       var
         clock: PulseClock
         seconds = 0.0

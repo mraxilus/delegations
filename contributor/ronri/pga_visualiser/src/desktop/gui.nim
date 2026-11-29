@@ -24,8 +24,8 @@ import ./sdl3
 
 #[ Dependency Configuration ]#
 
-# Allow caller to point at Dear ImGui checkout elsewhere.
-#   E.g. `--define:visualiser.path_imgui=/usr/src/imgui`.
+#  Allow caller to point at Dear ImGui checkout elsewhere.
+#    E.g. `--define:visualiser.path_imgui=/usr/src/imgui`.
 const
   PATH_IMGUI* {.define: "visualiser.path_imgui".} = "../../dependencies/imgui"
 
@@ -57,7 +57,7 @@ const
 #[ Font Face Roles ]#
 
 type RoleFontFace* {.pure, size: sizeof(cint).} = enum  ## Define role whose font face sets text.
-  ## Ordinal is what `guiFontFaceHasGlyph` reads, so order here is order there.
+  ##   Ordinal is what `guiFontFaceHasGlyph` reads, so order here is order there.
   Interface,  ## Every text no other role takes.
   Label,  ## Selected object's name, over scene.
   Title,  ## Every panel heading.
@@ -191,7 +191,6 @@ proc menuEnd*() {.sideEffect, importc: "guiMenuEnd".}
 
 proc menuClose*() {.sideEffect, importc: "guiMenuClose".}
   ## Close menu `menuBegin` opened, from inside it; region still ends at `menuEnd`.
-  ## End child region begun by `childBegin`.
 
 proc text*(text: cstring) {.sideEffect, importc: "guiText".}
   ## Write text unformatted.

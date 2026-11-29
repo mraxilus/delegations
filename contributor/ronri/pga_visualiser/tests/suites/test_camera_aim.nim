@@ -15,7 +15,7 @@ func comeIn(camera: var Camera, step: float) =
 
 suite "Camera Aim":
   const
-    (width_aim, height_aim) = (1440, 900)  ## Frame centred box is measured in.
+    (width_aim, height_aim) = (1440, 900)  #  Frame centred box is measured in.
     out_to_aim = [
       Direction(x: 3, y: 0, z: -2),
       Direction(x: 5, y: 0, z: 1),
@@ -54,8 +54,8 @@ suite "Camera Aim":
     ]
       ## Same five bearings, from little higher.
     share_pivot_off_max = 1.0e-6
-      ## Hold pivot of settled pick this share of distance to pivot off object picked, at most.
-      ##   Pick that missed by rounding far out stood it 2.7e-2 off, and star swung 15 px.
+      #  Hold pivot of settled pick this share of distance to pivot off object picked, at most.
+      #    Pick that missed by rounding far out stood it 2.7e-2 off, and star swung 15 px.
 
   proc marginsCentred(): (float, float) =
     ## Measure how far in centred box begins, across and down, in this suite's frame.
@@ -415,6 +415,7 @@ suite "Camera Aim":
       inkCycled(0),
     )
     proc scaleAt(distance: float): DrawExtent =
+      ## Read draw extent of camera `distance` from origin, along fixed bearing.
       cameraAround(ORIGIN, distance, Direction(x: 4, y: 0, z: 5)).drawExtentFor(tall, 0.0)
     proc spanAt(distance: float): float =
       ## Read drawn disc's radius in pixels, as `isBackdropUnder` reads it.
@@ -442,12 +443,12 @@ suite "Camera Aim":
     #   disc. Stance whose share stands within `slack_share` of bound is left out, since
     #   two grids may part there.
     const
-      share_backdrop = 0.9  ## Nine tenths of frame, as issue 758 sets it.
-      count_stances = 96  ## Stances sampled, at two frames.
-      count_kept_least = 64  ## Least stances clear of bound, so law holds over most.
-      count_side_least = 16  ## Least stances kept on each side of bound.
-      slack_share = 0.03  ## Band about bound that two grids may disagree in.
-      columns_pick = 48  ## Columns pick reads share on; rows follow frame's shape.
+      share_backdrop = 0.9  #  Nine tenths of frame, as issue 758 sets it.
+      count_stances = 96  #  Stances sampled, at two frames.
+      count_kept_least = 64  #  Least stances clear of bound, so law holds over most.
+      count_side_least = 16  #  Least stances kept on each side of bound.
+      slack_share = 0.03  #  Band about bound that two grids may disagree in.
+      columns_pick = 48  #  Columns pick reads share on; rows follow frame's shape.
       seed_stances = 2026_10_25
     proc sharePicked(scene: Scene; camera: Camera; width, height: int): float =
       ## Read share of grid's pixels that pick finds plane under.
@@ -510,6 +511,7 @@ suite "Camera Aim":
     var scene = initScene()
     let dot = scene.addObject(ORIGIN.toMultivector, "dot", inkCycled(0))
     proc scaleAt(distance: float): DrawExtent =
+      ## Read draw extent of camera `distance` from origin, along fixed bearing.
       cameraAround(ORIGIN, distance, Direction(x: 4, y: 0, z: 5)).drawExtentFor(tall, 0.0)
     proc spanAt(distance: float): float =
       ## Read drawn sphere's radius in pixels, as `isBackdropUnder` reads it.
@@ -1440,6 +1442,7 @@ suite "Camera Aim":
     for handle in 0..<scene.bound:
       PLACEMENTS[handle] = placeObject(scene.geometryAt(handle), scene.anchorOverrideAt(handle))
     template placed: untyped = PLACEMENTS
+      ## Read frame's placements in place.
     let (eye, frame) = camera.moveOriginView
     camera.reach_near = reachNear(placed, scene, camera.originView, eye, frame.forward)
     let
@@ -1529,7 +1532,7 @@ suite "Camera Aim":
         tween.advance(camera, duration * float(step) / 5.0, easeOutCubic)
       tween.is_arrived
 
-    const distances = [9.4e-8, 1.0e-6, 12.0]  ## Wheeled in under fit, just past it, opening's.
+    const distances = [9.4e-8, 1.0e-6, 12.0]  #  Wheeled in under fit, just past it, opening's.
     let centres = [
       Position(x: 1.0, y: 0.0, z: 0.0),
       Position(x: 698390.5004, y: -953804.3279, z: -2043454.915),
@@ -1606,7 +1609,7 @@ suite "Camera Aim":
     #   as each front-end moves it (`moveOriginView`).
     const
       duration = 0.35
-      reaches = [40.0, 1.0e3, 1.0e5, 3.19e6]  ## Star's reach from eye as pick is made.
+      reaches = [40.0, 1.0e3, 1.0e5, 3.19e6]  #  Star's reach from eye as pick is made.
     let centres = [
       Position(x: 1.0, y: 0.0, z: 0.0),
       Position(x: 698390.5004, y: -953804.3279, z: -2043454.915),

@@ -37,20 +37,20 @@ export mesh
 
 #[ Type Definitions ]#
 
-type
+type  #  Define camera in both languages, kind and placement of drawable, and view's bounds.
   DrawExtent* = object  ## Define frame's camera in both languages at once.
-    ## Euclidean half is `mesh.DrawScale`, carried whole so caller holding extent still
-    ## says `scale.eye`.
-    ## Four multivector twins beside it are algebra's reading of same camera.
-    ##   Derived once per frame in `camera.drawExtentFor`, so nothing downstream rebuilds
-    ##   `toMultivector(eye)` per segment.
+    ##   Euclidean half is `mesh.DrawScale`, carried whole, so caller holding extent still
+    ##     says `scale.eye`.
+    ##   Four multivector twins beside it are algebra's reading of same camera.
+    ##     Derived once per frame in `camera.drawExtentFor`.
+    ##       Nothing downstream rebuilds `toMultivector(eye)` per segment.
     scale*: DrawScale  ## Everything picture is measured against; see `mesh.DrawScale`.
     eye_point*: Multivector  ## Eye as unit-weight point.
     forward_point*: Multivector  ## Sight direction as horizon point.
     plane_eye*: Multivector  ## Unitized plane through eye perpendicular to sight.
-      ## `depthAgainst` it is view depth, sign "in front".
+      ##   `depthAgainst` it is view depth, sign "in front".
     plane_near*: Multivector  ## Same plane pushed `depth_near` forward.
-      ## Near clip as algebra states it, for `clipToEyeSide`'s meet.
+      ##   Near clip as algebra states it, for `clipToEyeSide`'s meet.
 
   Case* {.pure.} = enum  ## Define which drawable algebra found, and its placement.
     Nothing  ## No drawable geometry at all; nothing is emitted.
@@ -62,30 +62,33 @@ type
     PlaneEverywhere  ## Horizon plane: whole sky, carrying no orientation.
 
   Placement* = object  ## Define everything *algebra* says about one object, and nothing else.
-    ## Camera is not in it, and that is whole point.
-    ##   Every reader here (`position`, `positionAnchor`, `direction`, `directionHorizon`,
-    ##   `frame`, `spanPerpendicular`) is pure function of multivector, so one answer serves
-    ##   every reader of its frame at that frame's camera.
-    ##   Each frame places every object once, and its walks read that answer: reach, cull,
-    ##   emission, pick. Next frame places every object again, and never reads these as its
-    ##   own; each front-end keeps them one frame more, as frame before's
-    ##   (`placementsPrevious`), for what reckons across two frames.
-    ## Flat rather than variant object.
-    ##   Copied per handle into `picking.PlacementsWhole`, and case object's tag would buy
-    ##   nothing but narrower read. Which fields carry meaning is `kind`'s to say.
+    ##   Camera is not in it, and that is whole point.
+    ##     Every reader here is pure function of multivector, so one answer serves every reader
+    ##       of its frame at that frame's camera.
+    ##       Readers: `position`, `positionAnchor`, `direction`, `directionHorizon`, `frame`,
+    ##         and `spanPerpendicular`.
+    ##     Each frame places every object once, and its walks read that answer: reach, cull,
+    ##       emission, pick.
+    ##     Next frame places every object again, and never reads these as its own.
+    ##     Each front-end keeps them one frame more, as frame before's (`placementsPrevious`),
+    ##       for what reckons across two frames.
+    ##   Flat rather than variant object.
+    ##     Copied per handle into `picking.PlacementsWhole`, and case object's tag would buy
+    ##       nothing but narrower read.
+    ##     Which fields carry meaning is `kind`'s to say.
     kind*: Case
     at*: Position  ## Where it stands: point's place, line's support, plane's disc centre.
-      ## Meaningless for two horizon kinds and `Nothing`.
+      ##   Meaningless for two horizon kinds and `Nothing`.
     toward*: Direction  ## Direction it names: horizon point's heading, line's attitude.
-      ## Meaningless for either plane kind and `Nothing`.
+      ##   Meaningless for either plane kind and `Nothing`.
     axes*: FramePlane  ## Two arms disc or great circle is spanned by, and their normal.
-      ## Carried by `PlaneOn` and `LineAcross` only.
+      ##   Carried by `PlaneOn` and `LineAcross` only.
 
   ViewBounds* = object  ## Define frustum points are tested against before emitting.
-    ## Everything `isPointInView` reads, derived once per frame by `camera.viewBoundsFor`.
-    ##   Scalars and directions alone, so test allocates nothing per point (Art. VII.1).
+    ##   Everything `isPointInView` reads, derived once per frame by `camera.viewBoundsFor`.
+    ##     Scalars and directions alone, so test allocates nothing per point (Art. VII.1).
     origin*: Position  ## View origin, as world position, that `eye` is held about.
-      ## Placement is world's, and test reads it about this; see `isPointInView`.
+      ##   Placement is world's, and test reads it about this; see `isPointInView`.
     eye*: Position  ## Where depth is measured from, about `origin`.
     forward*: Direction  ## Sight axis, depth is measured along.
     right*: Direction  ## View's +x, unit.

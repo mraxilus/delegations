@@ -41,7 +41,7 @@ import ./[boundary, camera, format, picking, scene, tessellate, wording]
 #   rather than two that could disagree.
 #   Named in constants below, since browser's own clock reads milliseconds.
 
-const
+const  #  Fix timings, slops, wheel notch and reach of menu, for pointer and touch.
   SECONDS_DWELL_MENU* = 0.75
     ## Hold drag still over pivot this long and choice menu opens.
     ##   On pointer armed `MenuArming.OnDwell`, which means touch alone.
@@ -77,10 +77,11 @@ const
 
   FRACTION_STRETCH_LEAST* = 0.05
     ## Read pointer no nearer pivot's row than this share of canvas height, on right drag
-    ## with selection.
+    ##   with selection.
     ##   Stretch zooms by ratio of pointer's heights over that row, which runs away near it:
-    ##   pixel off row asks for zoom without bound. Floor bounds it to tenfold over half
-    ##   height, on every canvas, since it is share and not pixels.
+    ##     pixel off row asks for zoom without bound.
+    ##   Floor bounds it to tenfold over half height, on every canvas, since it is share and
+    ##     not pixels.
     ##   Inside band, vertical does nothing, and what drag holds slips; see `panAcross`.
 
   PIXELS_TAP_SLOP* = 12.0
@@ -107,8 +108,8 @@ const
   #   Time bound dropped clicks hand lingered on; see `isClick`.
 
   FACTOR_DOLLY_NOTCH* = 1.12
-    ## Scale distance to pivot by this for each notch of wheel, on both front-ends; see
-    ## `factorWheel`.
+    ## Scale distance to pivot by this for each notch of wheel, on both front-ends.
+    ##   See `factorWheel`.
   PIXELS_NOTCH* = 100.0
     ## Count this much of page's wheel travel as one notch, so page zooms as desktop does.
     ##   Desktop reads whole notches from SDL; page reads pixels.
@@ -148,7 +149,7 @@ const
     ##   Sited off `PIXELS_MENU_CORNER_FURTHEST`, leaving clearance past furthest point throw
     ##   could aim at.
 
-const
+const  #  Fix size, padding, rounding and opacity of menu's wedges.
   HEIGHT_MENU_WEDGE* = 30.0
     ## Size one wedge's short axis, in pixels.
     ##   Past WCAG 2.5.8's 24-pixel pivot on short axis, which binds.
@@ -173,7 +174,7 @@ const
     ##   High enough that dark chip still reads against dark scene.
 
 
-const
+const  #  Bound solve of two fingers' grip, and place selection menu.
   ITERATIONS_GRIP* = 12
     ## Let one step of two fingers' grip try this many corrections; see `slideGripped`.
     ##   Each step starts from last one's answer, which fingers moved little from, so one
@@ -212,50 +213,52 @@ const
 
 #[ Type Definitions ]#
 
-type
+type  #  Define words of drag, key and button, and state interaction holds between frames.
   DragOperation* {.pure.} = enum  ## Define operation released drag may apply.
     Join,  ## Wedge: object through both operands.
     Meet,  ## Antiwedge: where two operands cross.
     Project,  ## Orthogonal projection of object dragged from onto one dragged to.
 
   DragChoice* {.pure.} = enum  ## Define everything released drag may resolve to.
-    ## Three operations plus way out to rest of catalogue.
-    ##   Separate from `DragOperation` because `More` applies nothing itself: hands both
-    ##   operands to apply section.
+    ##   Three operations plus way out to rest of catalogue.
+    ##     Separate from `DragOperation` because `More` applies nothing itself: hands both
+    ##       operands to apply section.
     Join, Meet, Project, More
 
   MenuArming* {.pure.} = enum  ## Define how drag in progress may come to open its menu.
-    ## What pointer chose at press, held for drag's whole life.
-    ##   Three states rather than "forced" flag: mouse's left button takes pair's answer
-    ##   and is never interrupted by menu, right button asks; only finger, with no second
-    ##   button, waits.
+    ##   What pointer chose at press, held for drag's whole life.
+    ##     Three states rather than "forced" flag.
+    ##       Mouse's left button takes pair's answer and is never interrupted by menu.
+    ##       Right button asks.
+    ##       Only finger, with no second button, waits.
     Never,  ## Take proposal on release; no menu, however long drag stands still.
     OnDwell,  ## Open after `SECONDS_DWELL_MENU` of standing still over pivot.
-      ## Wheel invites itself under finger pausing to aim, which also covers it.
-      ##   Until first entered it may not veto release; see `endDrag`.
+      ##   Wheel invites itself under finger pausing to aim, which also covers it.
+      ##     Until first entered it may not veto release; see `endDrag`.
     Always  ## Open moment drag arrives over pivot.
 
   Compass* {.pure.} = enum  ## Define where choice sits in menu, always.
-    ## Fixed position per choice; unoffered ones are gaps, never packed out.
-    ##   Menu whose objects move is one nobody learns to reach without reading.
+    ##   Fixed position per choice; unoffered ones are gaps, never packed out.
+    ##     Menu whose objects move is one nobody learns to reach without reading.
     North, East, South, West
 
   Key* {.pure.} = enum  ## Define key 3D view itself reacts to, in neither backend's naming.
-    ## Both render paths name physical key (SDL scancode, DOM `KeyboardEvent.code`).
-    ##   Each translates into this and asks `motionFor` or `actionFor`, as each translates
-    ##   its mouse-button numbering into `PointerButton`.
-    ##   Physical so W is same key under hand on every layout.
-    ## Only keys view reacts to; accelerators reaching timeline and panels stay where they
-    ## are, reached from anywhere.
-    ## `Shift` is key rather than flag threaded through every call.
-    ##   Held exactly as movement keys are, so one mechanism carries direction and speed.
+    ##   Both render paths name physical key (SDL scancode, DOM `KeyboardEvent.code`).
+    ##     Each translates into this and asks `motionFor` or `actionFor`, as each translates
+    ##       its mouse-button numbering into `PointerButton`.
+    ##     Physical so W is same key under hand on every layout.
+    ##   Only keys view reacts to; accelerators reaching timeline and panels stay where they are,
+    ##     reached from anywhere.
+    ##   `Shift` is key rather than flag threaded through every call.
+    ##     Held exactly as movement keys are, so one mechanism carries direction and speed.
     W, A, S, D, Q, E, F,
     Left, Right, Up, Down, BracketLeft, BracketRight, Minus, Plus, Enter, Home, Shift,
     Space, Control
 
   Motion* {.pure.} = enum  ## Define way view keeps moving while key is held.
-    ## Separate from `KeyAction`: motion is applied every frame its key is down, by
-    ## `driveHeld`; action happens once, at press.
+    ##   Separate from `KeyAction`.
+    ##     Motion is applied every frame its key is down, by `driveHeld`.
+    ##     Action happens once, at press.
     Forward, Back, Left, Right, Down, Up,
     RollLeft, RollRight,
     OrbitLeft, OrbitRight, OrbitUp, OrbitDown,
@@ -268,11 +271,11 @@ type
     ViewHome  ## Return camera to placement both builds open at.
 
   BackOut* {.pure.} = enum  ## Define what one press of Escape sheds, in order it sheds them.
-    ## First one standing goes, one for each press, on both front-ends; see `backOut`.
-    ##   Each goes before what it stands on: menu before gesture under it, edit and menu
-    ##   before selection they were opened on.
-    ##   Page reads ordinals through `bridge.nimBackOut`, and names through declarations
-    ##   build derives from here.
+    ##   First one standing goes, one for each press, on both front-ends; see `backOut`.
+    ##     Each goes before what it stands on: menu before gesture under it, edit and menu
+    ##       before selection they were opened on.
+    ##     Page reads ordinals through `bridge.nimBackOut`, and names through declarations
+    ##       build derives from here.
     Help,  ## Help panel.
     MenuTop,  ## Menu `☰` opens.
     Gesture,  ## Drag, or hold under finger.
@@ -284,174 +287,177 @@ type
     handle*: int  ## Object pressed, whose marker fills as press matures.
     started*: float  ## When press landed, on clock every caller passes as `now`.
     is_taken*: bool  ## Whether this hold's maturity has been acted on.
-      ## One-shot lives here because hold outlives its release.
-      ##   Flag release handler resets goes stale while hold settles, maturity test stays
-      ##   true, and selection fires second time and undoes itself.
+      ##   One-shot lives here because hold outlives its release.
+      ##     Flag release handler resets goes stale while hold settles, maturity test stays
+      ##       true, and selection fires second time and undoes itself.
     released*: Option[float]  ## When finger lifted, if it has.
-      ## Marker stays swollen while finger is down, and settles only once this says it may.
-      ##   Swell as function of fill was back to true size exactly when selection landed.
+      ##   Marker stays swollen while finger is down, and settles only once this says it may.
+      ##     Swell as function of fill was back to true size exactly when selection landed.
 
   GripFinger* = object  ## Define what one of two fingers holds, from landing to lift.
     place*: Position  ## Place in world finger holds.
-      ## On finger's own ray, at depth of what stands under it, as right drag holds depth.
-      ##   Not object's own point: two fingers on one star would hold one point, and no spread zoom.
-      ##   Over nothing, where `gripFingers` says.
+      ##   On finger's own ray, at depth of what stands under it, as right drag holds depth.
+      ##     Not object's own point: two fingers on one star would hold one point, and no
+      ##       spread zoom.
+      ##     Over nothing, where `gripFingers` says.
     floor*: float  ## Least depth along sight place held may come to; zero over nothing.
-      ## Object's own, where wheel stops at it, and no nearer than place stood at landing.
-      ##   Depth, not reach: place off object's own ray stands beside it, so its reach
-      ##   never fell to object's and eye went on past fill.
+      ##   Object's own, where wheel stops at it, and no nearer than place stood at landing.
+      ##     Depth, not reach: place off object's own ray stands beside it, so its reach
+      ##       never fell to object's and eye went on past fill.
 
   GripFingers* = object  ## Define two fingers' grip on what each touched.
-    ## Taken as second finger lands. Free flight is solved afresh from `stance` at every
-    ## step, so fingers back where they landed put camera back where it stood.
+    ##   Taken as second finger lands.
+    ##   Free flight is solved afresh from `stance` at every step, so fingers back where they
+    ##     landed put camera back where it stood.
     stance*: Camera  ## Camera as second finger landed.
     fingers*: array[2, GripFinger]  ## What each finger holds, in order they landed.
     landed*: array[2, ScreenPosition]  ## Pixels fingers landed on, in order they landed.
     gap_from*: Option[float]  ## Gap zoom counts from, once fingers part or close past slop.
-      ## Slop's edge, not gap read as it was crossed, so step crossing it zooms what lies
-      ## past it alone, at any frame rate; see `fingersHeld`.
+      ##   Slop's edge, not gap read as it was crossed, so step crossing it zooms what lies past
+      ##     it alone, at any frame rate; see `fingersHeld`.
     angle_from*: Option[float]  ## Angle twist counts from, once fingers turn past slop.
     is_orbit*: bool  ## Whether grip orbits selection, rather than slides camera.
     is_open*: bool  ## Whether free flight's places stand at distance to pivot over nothing,
-      ## with no object under either finger nor near pivot's depth to name theirs.
+      ##   with no object under either finger nor near pivot's depth to name theirs.
     reach_selection*: float  ## Selection's reach from pivot, which orbit's sphere takes.
     middle_last*: ScreenPosition  ## Fingers' middle as orbit last carried it.
     reach*: float  ## Length one unit of free flight's slide stands for: mean reach of
-      ## places held.
+      ##   places held.
     solution*: array[4, float]  ## Free flight's last answer, which next solve starts from.
     is_retaken*: bool  ## Whether fingers have passed slop, and places were held at reach.
-      ## Once, as fingers first close or part past slop; see `retakeClosing`.
+      ##   Once, as fingers first close or part past slop; see `retakeClosing`.
 
   Interaction* = object  ## Define cursor, drag and press state held between frames.
     is_enabled*: bool  ## Whether picking and overlay run at all; off during storyboard capture.
     cursor*: ScreenPosition  ## Last known cursor position, in window pixels.
     index_hover*: Option[int]  ## Object nearest cursor this frame, regardless of dragging.
-    is_hover_backdrop*: bool  ## Whether hovered object is backdrop: horizon plane, or
-      ## finite plane whose disc fills view; see `picking.isBackdropUnder`.
+    is_hover_backdrop*: bool  ## Whether hovered object is backdrop: horizon plane,
+      ##   finite plane whose disc fills view, or point filling it; see `picking.isBackdropUnder`.
+      ##   Horizon plane is whole sky, which every ray meets, so true wherever nothing else is
+      ##     under cursor and sky is in scene.
+      ##   Recorded at `updateHover`, where scene is in hand, so `beginDrag` and `endDrag`
+      ##     refuse it without being handed scene.
+      ##   Refusing keeps camera working: press on empty space becomes orbit because `beginDrag`
+      ##     fails when nothing is hovered, and sky is hovered everywhere.
     count_hover_rivals*: int  ## How many objects of hovered object's rank were in reach.
-      ## `picking.PickReport.count_rivals`; one where hover is unambiguous, zero where
-      ## nothing is hovered. Touch reads it through `isConstructibleByTouch`.
-      ## Whole sky, which every ray meets, so true wherever nothing else is under cursor
-      ## and sky is in scene.
-      ## Recorded at `updateHover`, where scene is in hand, so `beginDrag` and `endDrag`
-      ## refuse it without being handed scene.
-      ## Refusing keeps camera working: press on empty space becomes orbit because
-      ## `beginDrag` fails when nothing is hovered, and sky is hovered everywhere.
+      ##   `picking.PickReport.count_rivals`; one where hover is unambiguous, zero where nothing
+      ##     is hovered.
+      ##   Touch reads it through `isConstructibleByTouch`.
     index_focus*: Option[int]  ## Object keyboard stands on.
-      ## Drawn with hover's marker, so reader without pointer sees where they are.
-      ## Separate from `index_hover`: `updateHover` recomputes hover every frame, so focus
-      ## stored there would be erased before drawn once.
+      ##   Drawn with hover's marker, so reader without pointer sees where they are.
+      ##   Separate from `index_hover`: `updateHover` recomputes hover every frame, so focus
+      ##     stored there would be erased before drawn once.
     is_dragging*: bool  ## Whether construction drag is in progress.
-      ## Not `Option[DragOperation]`: what drag applies is decided at release, so field
-      ## holding operation could only hold placeholder, sentinel smuggled into value's range.
+      ##   Not `Option[DragOperation]`: what drag applies is decided at release, so field
+      ##     holding operation could only hold placeholder, sentinel smuggled into value's range.
     index_source*: int  ## Object drag started from; meaningful only while `is_dragging`.
     index_destination*: Option[int]  ## Object drag points at, latched moment its menu opens.
-      ## Readers ask `destination` instead.
+      ##   Readers ask `destination` instead.
     pressed*: ScreenPosition  ## Where last pointer press landed, whatever it became.
     started*: float  ## When that press landed, on clock every caller passes as `now`.
-      ## Read only through `isClick`.
+      ##   Read only through `isClick`.
     is_press_still*: bool  ## Whether last press has stayed inside `PIXELS_CLICK_SLOP` of
-      ## where it landed.
-      ## Latched rather than recomputed: pointer that swung out and came back was still
-      ## dragged.
-      ## Stated as still so default is false: press that never went through `beginPress`
-      ## is never mistaken for click.
+      ##   where it landed.
+      ##   Latched rather than recomputed: pointer that swung out and came back was still
+      ##     dragged.
+      ##   Stated as still so default is false: press that never went through `beginPress` is
+      ##     never mistaken for click.
     hold*: Option[Hold]  ## Press maturing into selection, if one is in progress.
     is_over_target*: bool  ## Whether drag points at object that is not its source.
-      ## Distinct from `proposal` being none, which it also is over pair making nothing.
-      ##   Those two want opposite feedback, neutral versus warning.
+      ##   Distinct from `proposal` being none, which it also is over pair making nothing.
+      ##     Those two want opposite feedback, neutral versus warning.
     proposal*: Option[DragChoice]  ## What release right now would commit.
-      ## Wedge cursor stands in while menu is open, `proposalFor`'s answer where none is.
-      ##   Resolved in order `endDrag` resolves it, so preview and commit cannot come apart.
-      ## None where release commits nothing: over no pivot, or at centre of menu that may
-      ## veto.
-      ##   Unentered dwell wheel may not, so pair's answer stands; see `endDrag`.
+      ##   Wedge cursor stands in while menu is open, `proposalFor`'s answer where none is.
+      ##     Resolved in order `endDrag` resolves it, so preview and commit cannot come apart.
+      ##   None where release commits nothing: over no pivot, or at centre of menu that may veto.
+      ##     Unentered dwell wheel may not, so pair's answer stands; see `endDrag`.
     preview*: Option[Preview]  ## What proposal would make, for each render path to preview.
-      ## `scene.Preview`, same construction both apply pickers offer.
-      ## None over nothing, over own source, over pair making nothing (only warning before
-      ## refused release), and over `More`, which builds nothing itself.
+      ##   `scene.Preview`, same construction both apply pickers offer.
+      ##   None over nothing, over own source, over pair making nothing (only warning before
+      ##     refused release), and over `More`, which builds nothing itself.
     arming*: MenuArming  ## How this drag may open its menu, as pointer chose at press.
     entered*: float  ## When cursor last settled over pivot, for dwell to run from.
-      ## Restarted when hovered object changes and when cursor moves away from `settled`.
+      ##   Restarted when hovered object changes and when cursor moves away from `settled`.
     settled*: ScreenPosition  ## Where cursor was when `entered` was last restarted.
     menu*: Option[ScreenPosition]  ## Where choice menu is open, if it is.
     is_menu_entered*: bool  ## Whether cursor has stood in any wedge of open menu since it
-      ## opened, offered or not.
-      ## Separates "lifted at centre without engaging wheel" from "walked into wedge and
-      ## came back to cancel".
-      ##   First may not veto dwell wheel's release, second always does; see `endDrag`.
-      ## Reset each time menu opens.
+      ##   opened, offered or not.
+      ##   Separates "lifted at centre without engaging wheel" from "walked into wedge and came
+      ##     back to cancel".
+      ##     First may not veto dwell wheel's release, second always does; see `endDrag`.
+      ##   Reset each time menu opens.
     is_dragging_camera*: bool  ## Whether pointer gesture is moving camera right now.
-      ## Orbit or pan drag, or two fingers on canvas.
-      ##   Each render path owns its drag state and says so here.
-      ## Distinct from `is_dragging`, construction drag that keeps hovering.
+      ##   Orbit or pan drag, or two fingers on canvas.
+      ##     Each render path owns its drag state and says so here.
+      ##   Distinct from `is_dragging`, construction drag that keeps hovering.
     depth_pointer*: Option[float]  ## Depth of what pointer is over, from eye along sight.
-      ## Depth right drag holds in free flight as it begins; see `grabPan`.
-      ##   None where pointer is over nothing.
-      ## Stamped in `updateHover`, where scene is in hand, while camera stands.
+      ##   Depth right drag holds in free flight as it begins; see `grabPan`.
+      ##     None where pointer is over nothing.
+      ##   Stamped in `updateHover`, where scene is in hand, while camera stands.
     depth_pan*: float  ## Depth right drag holds under pointer, from eye along sight.
-      ## Taken when drag begins, by `grabPan`: hover is off while camera moves, so
-      ## `depth_pointer` is gone by second step.
+      ##   Taken when drag begins, by `grabPan`.
+      ##     Hover is off while camera moves, so `depth_pointer` is gone by second step.
     point_pan*: Option[Position]  ## Point right drag with selection holds under pointer.
-      ## Taken when drag begins, by `grabPan`, on sphere left drag's orbit holds.
-      ##   Kept, not asked again at each step: zoom resizes that sphere, so point asked
-      ##   again is other point, and zoom would turn on how many steps pointer sent.
-      ## About `origin_pan`, view origin it was taken about; read through `pointPanNow`.
-      ## None in free flight.
+      ##   Taken when drag begins, by `grabPan`, on sphere left drag's orbit holds.
+      ##     Kept, not asked again at each step: zoom resizes that sphere, so point asked again
+      ##       is other point, and zoom would turn on how many steps pointer sent.
+      ##   About `origin_pan`, view origin it was taken about; read through `pointPanNow`.
+      ##   None in free flight.
     grip*: Option[GripFingers]  ## Two fingers' grip on what they touched, while both are down.
-      ## Taken by `gripFingers` as second lands, carried by `carryGrip`, dropped at lift.
+      ##   Taken by `gripFingers` as second lands, carried by `carryGrip`, dropped at lift.
     origin_pan*: Position  ## View origin `point_pan` is held about, as world position.
-      ## View origin follows camera every frame while drag moves it, and point held about
-      ## world origin would land on world's step far out.
+      ##   View origin follows camera every frame while drag moves it, and point held about
+      ##     world origin would land on world's step far out.
     speed_ship*: float  ## Ship's own speed key flight climbs toward, in units per second.
-      ## Camera's alone, as ship's is: no object, no pointer and no pivot sets it
-      ## (repository issue 535). Opens at `camera.speedOpening`; only plus and minus
-      ## change it, within `SPEED_FLOOR` and `SPEED_CEILING`; see `driveHeld`.
+      ##   Camera's alone, as ship's is: no object, no pointer and no pivot sets it (repository
+      ##     issue 535).
+      ##   Opens at `camera.speedOpening`.
+      ##   Only plus and minus change it, within `SPEED_FLOOR` and `SPEED_CEILING`.
+      ##     See `driveHeld`.
     seconds_travelling*: float  ## How long current travel hold has lasted, in seconds.
-      ## Speed climbs with this, and resets to zero on frame no travel key is held; see
-      ## `driveHeld`.
-      ##   Held here rather than per key, so releasing W and pressing S keeps speed up:
-      ##   what reader means by turning round mid-flight.
+      ##   Speed climbs with this, and resets to zero on frame no travel key is held.
+      ##     See `driveHeld`.
+      ##     Held here rather than per key, so releasing W and pressing S keeps speed up:
+      ##       what reader means by turning round mid-flight.
     keys_held*: set[Key]  ## Physical keys down right now, which `driveHeld` moves camera by
-      ## once per frame.
-      ## Set so two keys held together compose without enumerating pairs.
-      ## Emptied by `releaseKeysAll` whenever view stops receiving key releases.
-      ##   Key left here moves camera forever.
+      ##   once per frame.
+      ##   Set so two keys held together compose without enumerating pairs.
+      ##   Emptied by `releaseKeysAll` whenever view stops receiving key releases.
+      ##     Key left here moves camera forever.
     index_disengaged*: Option[int]  ## Pivot menu was let go of, while cursor is still over
-      ## it.
-      ## Without it wheel re-opens on same object next frame, since `MenuArming.Always` is
-      ## due every frame over pivot.
-      ## Cleared moment hover reports anything else.
+      ##   it.
+      ##   Without it wheel re-opens on same object next frame, since `MenuArming.Always` is due
+      ##     every frame over pivot.
+      ##   Cleared moment hover reports anything else.
 
   PointerButton* {.pure.} = enum  ## Define physical mouse button, however numbered.
-    ## SDL counts 1/2/3 and DOM 0/1/2 for left/middle/right.
-    ##   Each render path translates into this and asks `arming`, so which button does what
-    ##   is stated once.
+    ##   SDL counts 1/2/3 and DOM 0/1/2 for left/middle/right.
+    ##     Each render path translates into this and asks `arming`, so which button does what
+    ##       is stated once.
     Left, Middle, Right
 
   ReleaseEffect* {.pure.} = enum  ## Define what letting go right now would do.
-    ## Three outcomes, not two.
-    ##   Release that quietly does nothing and one that refuses want opposite feedback, and
-    ##   once menu is open both are reachable over same pair.
+    ##   Three outcomes, not two.
+    ##     Release that quietly does nothing and one that refuses want opposite feedback.
+    ##     Once menu is open both are reachable over same pair.
     Nothing,  ## End gesture and build nothing, with nothing to warn about.
-      ## Over empty space, over drag's own source, or back at open menu's centre.
+      ##   Over empty space, over drag's own source, or back at open menu's centre.
     Refused,  ## Reach pair that makes nothing drawable, and say so.
     Builds,  ## Add object; or, for `More`, hand pair to apply picker.
-      ## Picker takes very hue wheel has been showing.
+      ##   Picker takes very hue wheel has been showing.
 
   DragOutcome* = object  ## Define everything released drag did, for caller to act on.
     message*: string  ## What to say happened, whether or not anything was built.
     index_created*: Option[int]  ## Object added, where one was.
-      ## None for refusal, for release choosing nothing, and for `More`.
+      ##   None for refusal, for release choosing nothing, and for `More`.
     choice*: Option[DragChoice]  ## What release resolved to.
-      ## So caller recognises `More`, otherwise indistinguishable from refusal.
+      ##   So caller recognises `More`, otherwise indistinguishable from refusal.
     operands*: Option[tuple[source, destination: int]]  ## Two objects, where both were alive
-      ## and distinct.
-      ## What `More` hands to apply section; drag's state is cleared by time caller reads
-      ## this.
+      ##   and distinct.
+      ##   What `More` hands to apply section; drag's state is cleared by time caller reads this.
     index_clicked*: Option[int]  ## Object press that never became drag came down on, for
-      ## caller to select.
-      ## None for every actual drag.
+      ##   caller to select.
+      ##   None for every actual drag.
 
 
 
@@ -998,8 +1004,7 @@ func yieldOrHalt*(tween: var CameraTween, has_selection: bool) =
 
 
 func factorWheel*(notches: float): float =
-  ## Scale distance to pivot for `notches` of wheel turned away from reader, i.e.
-  ## `FACTOR_DOLLY_NOTCH⁻ⁿ`.
+  ## Scale distance to pivot for `notches` turned away from reader, i.e. `FACTOR_DOLLY_NOTCH⁻ⁿ`.
   ##   One rule for both front-ends, so one notch zooms same on page as on desktop.
   ##     Desktop passes SDL's notches; page passes what `bridge.nimNotchesWheel` counts.
   pow(FACTOR_DOLLY_NOTCH, -notches)
@@ -1035,17 +1040,19 @@ func turnFollowing*(
   reach_selection = 0.0;
 ) =
   ## Turn camera by left drag, finger's or either mouse's, from pixel it left to pixel it
-  ## reached.
-  ##   Free flight turns as turntable does, about world up and level across, so it leaves
-  ##   no roll: touch has no roll key beside it, and finger wanders in curves.
-  ##   Orbit turns as trackball does, by least turn about pivot, by ruling of 2026-10-18:
-  ##   it turns alike at every height, over top too. Its loop leaves roll by solid angle it
-  ##   encloses, as held keys' `orbit` does; see `camera.orbitCarrying`.
+  ##   reached.
+  ##   Free flight turns as turntable does, about world up and level across, so it leaves no
+  ##     roll: touch has no roll key beside it, and finger wanders in curves.
+  ##   Orbit turns as trackball does, by least turn about pivot, by ruling of 2026-10-18: it
+  ##     turns alike at every height, over top too.
+  ##     Its loop leaves roll by solid angle it encloses, as held keys' `orbit` does.
+  ##       See `camera.orbitCarrying`.
   ##   Both carry what finger holds with finger, pixel for pixel, and drag that comes back
-  ##   brings camera back. Not rate: no rate matches field of view at every pixel.
+  ##     brings camera back.
+  ##     Not rate: no rate matches field of view at every pixel.
   ##   Free flight holds sky; see `camera.lookCarrying`.
-  ##   Selection holds point on sphere about pivot, of selection's `reach_selection` or
-  ##   more; see `camera.radiusHeld`, `camera.pointHeld` and `camera.orbitCarrying`.
+  ##   Selection holds point on sphere about pivot, of selection's `reach_selection` or more.
+  ##     See `camera.radiusHeld`, `camera.pointHeld` and `camera.orbitCarrying`.
   ##     Pivot itself never moves under orbit, so point there is nothing to hold.
   let
     (eye, frame) = camera.sight
@@ -1476,9 +1483,9 @@ func placeShownNearest(
   placed: PlacementsHeld = PlacementsNone();
 ): Option[tuple[depth, floor: float]] =
   ## Read depth along sight, and drawn radius, of object shown nearest `pixel`, of those
-  ## standing within `FACTOR_ANCHOR_DEPTH` of pivot's depth.
-  ##   Finite kinds alone, at their own placement's point, as `framing.reachNear` reads
-  ##   them. Band about pivot, as selection's wheel keeps, so pinch scales what view is about.
+  ##   standing within `FACTOR_ANCHOR_DEPTH` of pivot's depth.
+  ##   Finite kinds alone, at their own placement's point, as `framing.reachNear` reads them.
+  ##   Band about pivot, as selection's wheel keeps, so pinch scales what view is about.
   ##     Not nearest ahead, which far out is star off to side, not what fingers are on.
   ##     Not nearest shown at any depth, which far out is background star thousand times deeper.
   let
@@ -1702,13 +1709,13 @@ func orbitGripped(
   grip: var GripFingers; camera: var Camera; held: array[2, ScreenPosition]; width, height: int
 ) =
   ## Orbit, dolly and roll about selection, so pivot stays on what is picked (repository
-  ## issue 592).
+  ##   issue 592).
   ##   Fingers' middle orbits as one finger's drag does: point on sphere about pivot under
-  ##   pixel it left comes under pixel it reached; see `turnFollowing`.
+  ##     pixel it left comes under pixel it reached; see `turnFollowing`.
   ##   Dolly then brings places' gap to `held`'s, and roll brings their angle.
   ##     Not one solve of four unknowns: turn foreshortens, so solve spends it on gap and turns.
   ##   Dolly scales about pivot, in middle of frame, so what fingers' middle holds drifts
-  ##   toward middle of frame as view zooms out, and away from it as view zooms in.
+  ##     toward middle of frame as view zooms out, and away from it as view zooms in.
   ##   Eye stops at each place's floor, as wheel stops; past it, fingers slip.
   let middle = middle(held)
   camera.turnFollowing(
@@ -1758,10 +1765,10 @@ func orbitGripped(
 
 func retakeClosing(grip: var GripFingers; fingers: array[2, ScreenPosition]) =
   ## Hold places past twice pivot's depth at it on their rays, as fingers first close past
-  ## slop, in free flight.
-  ##   Pinch takes places as second finger lands, before it knows its direction, and pinch
-  ##   in about far star carried eye out of solar system (repository issue 846). Pinch out
-  ##   keeps star, as wheel's zoom in does.
+  ##   slop, in free flight.
+  ##   Pinch takes places as second finger lands, before it knows its direction, and pinch in
+  ##     about far star carried eye out of solar system (repository issue 846).
+  ##   Pinch out keeps star, as wheel's zoom in does.
   ##   Pivot's depth is reach to point last zoom took here; see `gripFingers`.
   if grip.is_orbit or grip.is_retaken or grip.gap_from.isNone: return
   grip.is_retaken = true

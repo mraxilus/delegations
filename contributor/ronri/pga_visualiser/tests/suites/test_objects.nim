@@ -5,7 +5,7 @@
 import ./fixtures
 
 
-const
+const  #  Fix two places, and tolerance and directions of metre-scale joins.
   PLACE_EARTH = Position(x: 0.2512598425822558, y: 0.9679196720314863, z: 0.0)
     ## Hold place one unit out from world origin, as demo's earth stands.
   PLACE_NEAR_ORIGIN = Position(x: 2.0e-6, y: -1.0e-6, z: 3.0e-6)
@@ -202,6 +202,7 @@ suite "Objects":
         let is_weight = (|∘initElement(b, 1.0))[Basis.scalarAnti] != 0.0
         result[b] = if is_weight: scale * m[b] else: m[b]
     func isNormalAt(m: Multivector, exponent: int): bool =
+      ## Report whether each nonzero coefficient of `m`, scaled by `2^exponent`, stays normal.
       for b in Basis:
         if m[b] != 0.0 and (pow(2.0, float(exponent)) * m[b]).classify != fcNormal: return false
       true
@@ -230,11 +231,14 @@ suite "Objects":
     #   scatter, so failure names same case on every run.
     var seed = 3.0
     proc pseudo(): float =
+      ## Step seeded scatter, and report its next value, between -20.5 and 20.5.
       seed = (seed * 97.31 + 33.77) mod 41.0
       seed - 20.5
     proc somewhere(): Position =
+      ## Draw seeded place.
       Position(x: pseudo(), y: pseudo(), z: pseudo())
     proc someway(): Direction =
+      ## Draw seeded direction of unit length, drawing again while it nears zero.
       var d = Direction(x: 0, y: 0, z: 0)
       while norm(d) < 0.1: d = Direction(x: pseudo(), y: pseudo(), z: pseudo())
       normalize(d).get

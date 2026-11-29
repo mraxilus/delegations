@@ -34,7 +34,7 @@ const SECONDS_SHARE* = 20
 
 #[ Type Definitions ]#
 
-type
+type  #  Define owner of sample's time, counts by owner, and ring that pools them.
   Owner* {.pure.} = enum  ## Define who owns one sample's time: side whose code it was running.
     Rest,  ## No side: consumers' own work, panel, browser, driver.
     Pga,  ## PGA, reference library: module `pga` and every module under it.
@@ -61,7 +61,7 @@ type
 
 #[ Ownership Rule ]#
 
-const
+const  #  Name reference library, side of each sided module, and project's directory.
   PATH_PGA = "/projective_geometric_algebra_illuminated/pga"
     ## Name reference library by tail of its path: module `pga` and every module under it.
   MODULES_SIDE* = [
@@ -103,7 +103,7 @@ func ownersSide(): array[MODULES_SIDE.len, Owner] {.compileTime.} =
   for i, (_, owner) in MODULES_SIDE: result[i] = owner
 
 
-const
+const  #  Derive mark of library's names, and end path, end name and side of each module.
   MARK_NAME_PGA = mangled(PATH_PGA)  ## Mark function name JS backend gives inside library.
   TAILS_SIDE_PATH = tailsSidePath()  ## End path of each sided module's file.
   TAILS_SIDE_NAME = tailsSideName()  ## End name of each sided module's function.

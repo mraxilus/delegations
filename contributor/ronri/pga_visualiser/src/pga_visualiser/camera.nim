@@ -56,7 +56,7 @@ import ./[boundary, motors, tessellate]
 
 #[ Camera Configuration ]#
 
-const
+const  #  Fix reference stance, and bounds of distance, lens, clip and framing.
   TOLERANCE_CULL_CLIP = 0.001
     ## Keep cull's near and far one part in thousand inside GPU's own clip.
     ##   Rounding then never culls point GPU would draw; see `viewBoundsFor`.
@@ -150,34 +150,35 @@ const
     ##   millions of units out costs near end nothing, where linear depth had near raised
     ##   to half orbit distance to hold ratio and still lost far field on device.
 
+#  Fix rates held key moves camera at, per second of holding.
+#    Shared by both front-ends, unlike drags, which carry what pointer holds pixel for pixel
+#      and so have no rate.
+#      Held key has no pixels in it.
+#    Per second, not per press.
+#      Per-press steps leaned on operating system's auto-repeat: movement began after
+#        repeat delay and arrived in stutters.
+#      `interaction.driveHeld` applies these once per frame, scaled by elapsed time, so
+#        distance depends on hold length, not draw rate.
+#    Sized so reader crosses useful range in second or two of holding, while still
+#      controllable in short taps.
 const
-  ## Fix rates held key moves camera at, per second of holding.
-  ##   Shared by both front-ends, unlike drags, which carry what pointer holds pixel for
-  ##   pixel and so have no rate. Held key has no pixels in it.
-  ##   Per second, not per press.
-  ##     Per-press steps leaned on operating system's auto-repeat: movement began after
-  ##     repeat delay and arrived in stutters.
-  ##     `interaction.driveHeld` applies these once per frame, scaled by elapsed time, so
-  ##     distance depends on hold length, not draw rate.
-  ##   Sized so reader crosses useful range in second or two of holding, while still
-  ##   controllable in short taps.
   TURN_SECOND* = 1.4  ## Azimuth held arrow turns through per second, in radians.
   RISE_SECOND* = 1.1  ## Elevation held arrow rises through per second, in radians.
   FACTOR_DOLLY_SECOND* = 4.0  ## Orbit distance held key scales by per second, dollying out.
-    ## Reciprocal dollies in, so second each way returns exactly.
-    ## Compounded as power of elapsed seconds, never multiplied per frame: per-frame
-    ## scale would move 144 Hz reader more than twice as far as 60 Hz one.
+    ##   Reciprocal dollies in, so second each way returns exactly.
+    ##   Compounded as power of elapsed seconds, never multiplied per frame.
+    ##     Per-frame scale would move 144 Hz reader more than twice as far as 60 Hz one.
   FACTOR_HASTE* = 4.0  ## Multiply every rate above by this while shift is held.
-    ## Shift means *faster* on every movement key rather than something different on
-    ## each: what Blender, Unity, Unreal and Godot all do.
+    ##   Shift means *faster* on every movement key rather than something different on each:
+    ##     what Blender, Unity, Unreal and Godot all do.
   ROLL_SECOND* = 1.4  ## Angle held roll key turns sight axis through per second, in radians.
-    ## Same rate as `TURN_SECOND`: both are turns of whole view, and reader learns one feel.
+    ##   Same rate as `TURN_SECOND`: both are turns of whole view, and reader learns one feel.
 
+#  Fix speed curve key flight accelerates along while movement key is held.
+#    Held key climbs toward ship's own speed and never reaches it; see `speedTravelling`.
+#    That speed is camera's alone, as ship's is: nothing pointer is over and no pivot sets it,
+#      and only plus and minus change it (repository issue 535).
 const
-  ## Fix speed curve key flight accelerates along while movement key is held.
-  ##   Held key climbs toward ship's own speed and never reaches it; see `speedTravelling`.
-  ##   That speed is camera's alone, as ship's is: nothing pointer is over and no pivot
-  ##   sets it, and only plus and minus change it (repository issue 535).
   SECONDS_SPEED_RISE* = 0.6
     ## Set time constant of climb toward ship's speed, in seconds of holding.
     ##   Speed reaches 63 percent of it at this, 95 percent at three of these.
@@ -203,45 +204,45 @@ const
 
 #[ Type Definitions ]#
 
-type
+type  #  Define matrix, camera with its frame, and aim, stance and ease that move it.
   Matrix4* = object  ## Define 4x4 transform in column-major order, as OpenGL expects.
-    ## Double precision: picking and markers read it on CPU, about view origin. GPU takes
-    ## float32 copy through `flattened`; its translation is eye's remainder about view
-    ## origin, so small; see `initMatrixViewProjection`.
+    ##   Double precision: picking and markers read it on CPU, about view origin.
+    ##   GPU takes `float32` copy through `flattened`.
+    ##     Its translation is eye's remainder about view origin, so small.
+    ##       See `initMatrixViewProjection`.
     elements: array[16, float]
 
   Camera* = object  ## Define stance of eye about pivot, and lens it looks through.
-    ## Stance is one rigid motion and one depth, both about view origin. Where eye stands
-    ## and which way it faces are `motor` alone; pivot is read off sight line at
-    ## `depth_pivot`.
-    ##   Orbit angles are read out rather than stored; see `azimuth` and `elevation`.
-    ##   Rotor has no pole, so nothing clamps.
+    ##   Stance is one rigid motion and one depth, both about view origin.
+    ##     Where eye stands and which way it faces are `motor` alone.
+    ##     Pivot is read off sight line at `depth_pivot`.
+    ##     Orbit angles are read out rather than stored; see `azimuth` and `elevation`.
+    ##     Rotor has no pole, so nothing clamps.
     origin_view: Position  ## View origin, as world position, that `motor` is held about.
-      ## Private: `moveOriginView` and `placed` alone write it, and `originView` reads it.
-      ## World origin until first frame moves it, so camera built from world points reads
-      ## as world reads.
+      ##   Private: `moveOriginView` and `placed` alone write it, and `originView` reads it.
+      ##   World origin until first frame moves it, so camera built from world points reads
+      ##     as world reads.
     motor*: Motor  ## Rigid motion carrying reference stance to this one, about view origin.
-      ## Reference stance places eye at view origin, facing `FORWARD_REFERENCE`, with
-      ## `RIGHT_REFERENCE` across and `UP_REFERENCE` up; see `motorFacing`.
+      ##   Reference stance places eye at view origin, facing `FORWARD_REFERENCE`,
+      ##     with `RIGHT_REFERENCE` across and `UP_REFERENCE` up; see `motorFacing`.
     depth_pivot: float  ## How far along sight line pivot stands from eye.
-      ## Private, and read through `distance`.
-      ##   Pivot is derived here where it was stored before, so assignment to it would move
-      ##   pivot while eye stood, where it once moved eye while pivot stood. Opposite
-      ##   readings of one spelling, so spelling is withdrawn and `dolly`, `dollyTo` and
-      ##   `repivotToDepth` say which is meant.
+      ##   Private, and read through `distance`.
+      ##     Pivot is derived here where it was stored before, so assignment to it would move
+      ##       pivot while eye stood, where it once moved eye while pivot stood.
+      ##     Opposite readings of one spelling, so spelling is withdrawn and `dolly`, `dollyTo`
+      ##       and `repivotToDepth` say which is meant.
     degrees_field_of_view*: float  ## Vertical field of view, in degrees.
     point_taken: Position  ## World point free flight's zoom out reads its reach from.
-      ## What last zoom took, or pivot where camera was last placed; see `pointTaken`.
-      ##   Flight, turns and pans leave it, as they leave what reader zoomed toward.
-      ##     Not pivot, which held key carries along: after flight out, zoom out read
-      ##     reach home left, and crawled (repository issue 846).
+      ##   What last zoom took, or pivot where camera was last placed; see `pointTaken`.
+      ##     Flight, turns and pans leave it, as they leave what reader zoomed toward.
+      ##       Not pivot, which held key carries along: after flight out, zoom out read reach
+      ##         home left, and crawled (repository issue 846).
     reach_near*: float  ## How far nearest drawn object stands ahead of eye, along sight.
-      ## Scale frustum and furniture take, in place of distance to pivot; see
-      ## `scaleLocal`.
-      ##   Zero where nothing is drawn ahead, which hands scale back to distance to pivot.
-      ##   Stamped by whoever owns scene, once for each frame, from that frame's placements.
-      ##   Depth along sight rather than distance, and never behind eye: what reader turned
-      ##   away from is not drawn, and scale read off it would follow that.
+      ##   Scale frustum and furniture take, in place of distance to pivot; see `scaleLocal`.
+      ##     Zero where nothing is drawn ahead, which hands scale back to distance to pivot.
+      ##     Stamped by whoever owns scene, once for each frame, from that frame's placements.
+      ##     Depth along sight rather than distance, and never behind eye.
+      ##       What reader turned away from is not drawn, and scale read off it would follow that.
 
   FrameCamera* = object  ## Define orthonormal directions of camera's own axes.
     axis_right*: Direction  ## Unit direction of view's +x.
@@ -249,100 +250,102 @@ type
     forward*: Direction  ## Unit direction eye looks along.
 
   SphereWorld* = object  ## Define bound of world points by centre and radius.
-    ## What selection means to camera framing it: everything finite it was asked to show
-    ## sits inside, so distance fitting sphere fits every one.
+    ##   What selection means to camera framing it: everything finite it was asked to show
+    ##     sits inside, so distance fitting sphere fits every one.
     centre*: Position  ## Point orbit should turn about.
     radius*: float  ## How far furthest object stands from `centre`. Zero for one point.
 
   CameraAim* = object  ## Define what camera has been asked to bring into view.
-    ## Not stance: *requirement*, derived from geometry alone and nothing about where
-    ## camera stands.
-    ##   Lets caller re-offer same selection every frame and have it recognised as same
-    ##   request; see `CameraTween.goal`.
-    ## Two halves are reached differently.
-    ##   Finite object is somewhere, so camera moves pivot onto it and pulls back until
-    ##   several fit.
-    ##   Horizon object is only direction, drawn fixed to eye, so camera turns to face
-    ##   along it and leaves pivot and distance alone.
+    ##   Not stance: *requirement*, derived from geometry alone and nothing about where camera
+    ##     stands.
+    ##     Lets caller re-offer same selection every frame and have it recognised as same
+    ##       request; see `CameraTween.goal`.
+    ##   Two halves are reached differently.
+    ##     Finite object is somewhere, so camera moves pivot onto it and pulls back until
+    ##       several fit.
+    ##     Horizon object is only direction, drawn fixed to eye, so camera turns to face
+    ##       along it and leaves pivot and distance alone.
     sphere*: Option[SphereWorld]  ## Finite objects to frame, or none where there are none.
     is_bound_by_fitted*: bool  ## Whether `sphere` is over objects that have to *fit* alone.
-      ## Point and finite plane are drawn at size camera does not set, so each fits
-      ## inside centred box; line is drawn out to horizon and has only to cross it.
-      ## Whatever has to fit is what camera centres and sizes on; otherwise line whose
-      ## support stands hundred units away drags view off point beside it.
-      ## Where nothing has to fit (lines alone) sphere falls back to their support points.
+      ##   Point and finite plane are drawn at size camera does not set, so each fits inside
+      ##     centred box.
+      ##   Line is drawn out to horizon and has only to cross it.
+      ##   Whatever has to fit is what camera centres and sizes on.
+      ##     Otherwise line whose support stands hundred units away drags view off point
+      ##       beside it.
+      ##   Where nothing has to fit (lines alone) sphere falls back to their support points.
     heading*: Option[Direction]  ## Direction of horizon points to face, or none.
-      ## Merged where several were asked for: sum of unit directions is nearest thing to
-      ## one facing two stars.
-      ## Binds two degrees of freedom: star has to be on screen, so sight has to come
-      ## within centred box's own half-angle of it.
+      ##   Merged where several were asked for: sum of unit directions is nearest thing to
+      ##     one facing two stars.
+      ##   Binds two degrees of freedom: star has to be on screen, so sight has to come
+      ##     within centred box's own half-angle of it.
     normal_crossing*: Option[Direction]  ## Normal of horizon lines' great circle, or none.
-      ## Horizon line is drawn as whole great circle, and seeing it means that circle
-      ## crossing frame, which binds one degree of freedom rather than two.
-      ##   Circle crosses centred box exactly where sight stands within that box's
-      ## half-angle of that circle's own plane; see `framing.holdHorizon`.
-      ## Merged as headings are, and kept apart from them: point is stricter, so where
-      ## both were asked for point is what binds.
+      ##   Horizon line is drawn as whole great circle, and seeing it means that circle
+      ##     crossing frame, which binds one degree of freedom rather than two.
+      ##     Circle crosses centred box exactly where sight stands within that box's half-angle
+      ##       of that circle's own plane; see `framing.holdHorizon`.
+      ##   Merged as headings are, and kept apart from them.
+      ##     Point is stricter, so where both were asked for point is what binds.
     centroid_sum*: Option[Multivector]  ## Middle of same finite objects `sphere` is over.
-      ## Carried as sum algebra makes it out of, rather than as place.
-      ##   Sum's weight is how many places it is middle of, and `centroid` reads mean
-      ##   straight out: division reading point out *is* averaging.
-      ##   Rebuilt from nothing on every `aimFor`, so it never accumulates across frames;
-      ##   restart is what makes aim compare equal to itself.
-      ## What orbit turns about once selection stands.
-      ##   Sphere's centre is wherever holding everything put it; this is middle of what
-      ##   was picked, point reader means.
-      ## Over same objects as `sphere`, for reason `is_bound_by_fitted` gives. None where
-      ## no finite objects.
+      ##   Carried as sum algebra makes it out of, rather than as place.
+      ##     Sum's weight is how many places it is middle of, and `centroid` reads mean
+      ##       straight out: division reading point out *is* averaging.
+      ##     Rebuilt from nothing on every `aimFor`, so it never accumulates across frames.
+      ##       Restart is what makes aim compare equal to itself.
+      ##   What orbit turns about once selection stands.
+      ##     Sphere's centre is wherever holding everything put it.
+      ##     This is middle of what was picked, point reader means.
+      ##   Over same objects as `sphere`, for reason `is_bound_by_fitted` gives.
+      ##   None where no finite objects.
 
   CameraStance* = object  ## Define where camera stands: everything ease moves.
-    ## Lens is not here: field of view is reader's setting, and nothing aiming camera may
-    ## rewrite it.
-    ## Same pair `Camera` holds, and origin it is held about, so stance crossing ease loses
-    ## nothing it carried.
-    ##   Four turntable numbers carry no roll: rolling and then framing snapped view upright.
-    ##   `stanceFacing` builds one from eye and pivot.
+    ##   Lens is not here: field of view is reader's setting, and nothing aiming camera may
+    ##     rewrite it.
+    ##   Same pair `Camera` holds, and origin it is held about, so stance crossing ease loses
+    ##     nothing it carried.
+    ##     Four turntable numbers carry no roll: rolling and then framing snapped view upright.
+    ##     `stanceFacing` builds one from eye and pivot.
     origin*: Position  ## Origin `motor` is held about, as world position.
-      ## Camera's view origin where stance was read off camera, and world origin where it
-      ## was stored; see `stanceWorld`. Zero by default, so stance built from world points
-      ## reads as world reads.
+      ##   Camera's view origin where stance was read off camera, and world origin where it
+      ##     was stored; see `stanceWorld`.
+      ##   Zero by default, so stance built from world points reads as world reads.
     motor*: Motor  ## Rigid motion carrying reference stance to this one, about `origin`.
     distance*: float  ## Eye's distance to pivot.
 
   CameraTween* = object  ## Define ease carrying camera from where it was toward its goal.
-    ## Eased over `duration`, so camera jumping to freshly built object is followed
-    ## rather than teleported after. Empty until something aims it.
-    ##   Repivoting captures wherever tween had reached as new start (see `aimAt`),
-    ##   which lets goal moving every frame (staged geometry of open edit session) read
-    ##   as one chase.
+    ##   Eased over `duration`, so camera jumping to freshly built object is followed rather
+    ##     than teleported after.
+    ##     Repivoting captures wherever tween had reached as new start (see `aimAt`), which lets
+    ##       goal moving every frame (staged geometry of open edit session) read as one chase.
+    ##   Empty until something aims it.
     goal*: Option[CameraAim]  ## What camera is watching, or has settled on.
-      ## None only while nothing is aimed at all.
-      ## *Requirement*, not stance: derived from selected geometry alone, so re-offer
-      ## compares equal every frame.
-      ##   Ignore rule in `aimAt` and standing-offer rule in `abandon` both rest on it;
-      ##   where ease ends is kept separately below.
+      ##   None only while nothing is aimed at all.
+      ##   *Requirement*, not stance: derived from selected geometry alone, so re-offer
+      ##     compares equal every frame.
+      ##     Ignore rule in `aimAt` and standing-offer rule in `abandon` both rest on it.
+      ##       Where ease ends is kept separately below.
     destination*: CameraStance  ## Where ease ends.
-      ## Goal resolved against camera as it stood when goal was armed; see
-      ## `framing.stanceFor` and `framing.offerAim`.
-      ## Meaningless while `goal` is none; set beside it and never alone.
+      ##   Goal resolved against camera as it stood when goal was armed.
+      ##     See `framing.stanceFor` and `framing.offerAim`.
+      ##   Meaningless while `goal` is none; set beside it and never alone.
     is_arrived*: bool  ## Whether `destination` has been reached.
-      ## Set once ease runs out, stopping `advance` writing camera from then on.
-      ##   Caller offering same goal every frame must not keep holding camera there, or
-      ##   user's own orbit, pan and dolly are overridden.
-      ## `goal` is kept rather than cleared, so same offer is recognised as delivered
-      ## instead of re-arming ease.
+      ##   Set once ease runs out, stopping `advance` writing camera from then on.
+      ##     Caller offering same goal every frame must not keep holding camera there, or
+      ##       user's own orbit, pan and dolly are overridden.
+      ##   `goal` is kept rather than cleared, so same offer is recognised as delivered instead
+      ##     of re-arming ease.
     started*: float  ## Clock reading `goal` was last set or repivoted at.
     duration*: float  ## Seconds ease takes, end to end.
     stance_from*: CameraStance  ## Where current ease began.
     progress_last*: float  ## Eased progress `advance` last carried camera to.
-      ## What next step is measured from once reader holds camera; see `is_yielded`.
+      ##   What next step is measured from once reader holds camera; see `is_yielded`.
     is_yielded*: bool  ## Whether reader has taken camera mid-ease; see `abandon`.
-      ## Ease then carries pivot alone, by each frame's own share of its path, and way
-      ## round and distance stay reader's.
+      ##   Ease then carries pivot alone, by each frame's own share of its path, and way round
+      ##     and distance stay reader's.
     is_adopting*: bool  ## Whether next offer takes its aim as delivered; see `adoptNext`.
     revision_offered*: int  ## `Selection.revision` last offer was made for.
-      ## Revision changed since is pick, by list as by pointer, and `framing.offerAim`
-      ## reads eye for line only then; same selection offered again reads pivot.
+      ##   Revision changed since is pick, by list as by pointer, and `framing.offerAim` reads
+      ##     eye for line only then; same selection offered again reads pivot.
 
 
 
@@ -936,12 +939,13 @@ func pointHeld*(eye, pivot: Position; heading: Direction; radius: float): Positi
 
 func turnCarrying(held, under: Direction): Option[(Direction, float)] =
   ## Solve trackball's turn that carries `under` onto `held`: least turn, about axis square
-  ## to both.
+  ##   to both.
   ##   Axis is normal to pencil of two directions, and angle is read off their inner product
-  ##   and size of their wedge, so it holds from least turn to nearly half turn.
+  ##     and size of their wedge, so it holds from least turn to nearly half turn.
   ##   None where two name one direction or opposite ones: no turn, or no one axis for it.
   ##   Geometry is algebra's, as in `turnsCarrying`: directions are weightless points, and
-  ##   their wedge is horizon line, whose pencil's normal is axis. Neither needs to be unit.
+  ##     their wedge is horizon line, whose pencil's normal is axis.
+  ##     Neither needs to be unit.
   let
     toward = ^∙under.toMultivector
     target = ^∙held.toMultivector
@@ -954,17 +958,20 @@ func turnCarrying(held, under: Direction): Option[(Direction, float)] =
 
 func orbitCarrying*(camera: var Camera; held, under: Direction; pivot: Position) =
   ## Turn eye about `pivot` as trackball does, so point `held` off pivot comes to be seen
-  ## where point `under` off pivot is seen now.
+  ##   where point `under` off pivot is seen now.
   ##   Finger's orbit: both are points `pointHeld` places under pixel finger left and pixel
-  ##   it reached, less pivot. Turn about pivot keeps sphere they lie on, so point finger
-  ##   took moves with finger, pixel for pixel. See `turnCarrying`.
+  ##     it reached, less pivot.
+  ##     Turn about pivot keeps sphere they lie on, so point finger took moves with finger,
+  ##       pixel for pixel.
+  ##     See `turnCarrying`.
   ##   Caller reads pivot off stance once for both pixels it maps, so stance is read once
-  ##   per event.
+  ##     per event.
   ##   Least turn, about axis square to both, by ruling of 2026-10-18: drag turns view alike
-  ##   at every height, over top too, as camera itself sees it.
+  ##     at every height, over top too, as camera itself sees it.
   ##     Not turntable about world up and level across, which near pole spins picture about
-  ##     middle and lets point held slip; suite case trips on it. Cost: loop of drag leaves
-  ##     roll by solid angle it encloses, as held keys' `orbit` does; Q, E and Home set it.
+  ##       middle and lets point held slip; suite case trips on it.
+  ##     Cost: loop of drag leaves roll by solid angle it encloses, as held keys' `orbit` does;
+  ##       keys Q, E and Home set it.
   let turn = turnCarrying(held, under)
   if turn.isNone: return
   camera.motor = camera.turnedAboutPivot(pivot, turn.get[0], turn.get[1])
@@ -1306,6 +1313,7 @@ func aimIncluding*(aim: Option[CameraAim], placed: Placement): Option[CameraAim]
   #   Reader also refuses cancelling pair, judged against scale one of two unit directions,
   #   and first one standing is kept then: neither turn shows both.
   func folded(held: Option[Direction], one: Direction): Option[Direction] =
+    ## Merge `one` into `held` as sum of horizon points, or keep `held` where pair cancels.
     if held.isNone: return some(one)
     let merged = directionHorizon(add(held.get.toMultivector, one.toMultivector), scale = 1.0)
     if merged.isSome: merged else: held

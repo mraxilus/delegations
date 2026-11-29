@@ -15,7 +15,7 @@
 
 #[ How Long It Stands ]#
 
-const
+const  #  Bound length of outcome, and how long it stands and fades.
   MESSAGE_MAX* = 96
     ## Bound length of outcome reported after action.
     ##   Window copies sentence into storage this wide and marks anything longer with

@@ -31,7 +31,7 @@ const HEADER = "<GL/gl.h>"  ## Name header every declaration below imports throu
 
 #[ Type Definitions ]#
 
-type
+type  #  Mirror scalar types of OpenGL.
   Bitfield* = uint32  ## Mirror `GLbitfield`.
   Boolean* = uint8  ## Mirror `GLboolean`.
   Char* = char  ## Mirror `GLchar`.
@@ -43,7 +43,7 @@ type
   Uint* = uint32  ## Mirror `GLuint`.
 
 
-const
+const  #  Mirror OpenGL's flags and enumerants that this module passes.
   COLOR_BUFFER_BIT* = 0x00004000'u32
   DEPTH_BUFFER_BIT* = 0x00000100'u32
   DEPTH_TEST* = 0x0B71'u32

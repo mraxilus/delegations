@@ -103,8 +103,8 @@ suite "Scene":
 
   test "unary operations ignore their second operand":
     const operations_unary_floor = 13
-      ## Bound below how many operations law runs over: all thirteen unary ones catalogue holds.
-      ##   Guard that lets fewer through leaves law held over part of catalogue only.
+      #  Bound below how many operations law runs over: all thirteen unary ones catalogue holds.
+      #    Guard that lets fewer through leaves law held over part of catalogue only.
     var passed = 0
     for operation in Operation:
       if LUT_ARITY_BY_OPERATION[operation] != Arity.One: continue
@@ -150,8 +150,8 @@ suite "Scene":
     #   own there, as reader builds them: library's join about world origin cancels line's
     #   moment, and point met stands up to 7e-4 off it.
     const rounded_floor = SAMPLES div 2
-      ## Bound below how many joins carry rounding rather than exact zero.
-      ##   Law is about rounding; exact zeros alone would hold it vacuously.
+      #  Bound below how many joins carry rounding rather than exact zero.
+      #    Law is about rounding; exact zeros alone would hold it vacuously.
     for offset in [
       Direction(x: 0.0, y: 0.0, z: 0.0),
       Direction(x: 698390.5, y: -953804.3, z: -2043454.9),
@@ -159,6 +159,7 @@ suite "Scene":
       var rounded = 0
       for i in 0..<SAMPLES:
         proc at(index: int): Multivector = (PLACES[index mod SAMPLES] + offset).toMultivector
+          ## Lift sample place `index`, moved by `offset`, into point.
         let
           point = at(i)
           line = applyOperation(Operation.Wedge, point, at(i + 1))
@@ -490,7 +491,7 @@ suite "Scene":
       step_mantissa = 101
       step_decade = 7
       count_values = 90 * 90 * 7 * 2
-        ## Count values compared: 90 mantissas, 90 decades, seven beside each tie, two signs.
+        #  Count values compared: 90 mantissas, 90 decades, seven beside each tie, two signs.
     check formatMagnitude(2.3335) == "2.333"
     check formatMagnitude(-2.3335) == "-2.333"
     check formatMagnitude(0.0031905) == "0.003191"
@@ -1131,9 +1132,9 @@ suite "Scene":
       # Domain of magic, whole: each magic read loads, and each change of one byte of one that
       #   is no magic read is refused. Stated here, not read off `scene`, so list there is held.
       const
-        magics_read = ["PGAS", "RGAS"]  ## Magics reader takes: name PGA, and name before it.
+        magics_read = ["PGAS", "RGAS"]  #  Magics reader takes: name PGA, and name before it.
         changes_refused = 2 * 4 * 255 - 2
-          ## Changes of one byte of each magic read that read none: P and R swap twice.
+          #  Changes of one byte of each magic read that read none: P and R swap twice.
       var original = initScene()
       discard original.addObject(POINTS[0], "a", Ink.Rose)
       let
