@@ -159,14 +159,15 @@ this design as the base of each renderer for a terminal (ruling 7255019616).
   take one help, since `koch check` shows each of them to a person.
 - A note asks for no fix, so it gives no help. A fence, debug output, and a pass or a prover that
   resolves nothing are notes. The reason of a pass stands as its actual.
-- A rewrite is a finding of `auto`. It prints as a row of its file, its lines and its rule
-  (STYLE.md §3). The terminal form joins it with others, and the line form keeps its row of fixes.
+- A rewrite is a finding of `auto`. It prints as one row, in either form (`STYLE.md` §3). The
+  terminal form joins it with others, and the line form keeps its row of fixes.
   So its report holds no part, since no form prints one.
 - A finding left in the fixed text keeps its column only where the line as given matches the line
   that the fix wrote (`isKeptTo`). They must match up to the end of its span. So the marker never
   stands off its rune under the line as given.
 - Verified by `suites/test_parts.nim`. A case over every rule gives each its finding on a source
-  that breaks it, so a new rule compiles only with one. The suite holds each part of each
+  that breaks it, so a new rule compiles only with one. `tab-in-string` alone gives none, since
+  its fixer writes what `tab` names (`RULES_WITHOUT_FINDING`). The suite holds each part of each
   finding, and help on each finding that is no note. `suites/test_command.nim` holds the column
   of a line that the fix rewrote.
 - Cost: a check that reads text without its place, as the collapsed text of a comment of
@@ -176,7 +177,7 @@ this design as the base of each renderer for a terminal (ruling 7255019616).
   the source line with no marker.
 
 **Each finding takes one of three groups, by who acts on it (#1127).** The Architect ruled the
-groups and their words on 2026-11-29, after mocks of each form on the PGA library at `7ef9f4db`.
+groups and their words on 2026-11-29.
 
 - `auto` is a finding that a run of knoller fixes: each rewrite. `manual` is a finding that a
   person fixes, since its rule has no fix, or its fix is refused there. `note` asks for no fix.
@@ -256,8 +257,7 @@ and one sentence (#1127).** `renderRows` and `renderTally` render them, and `joi
 **The line form keeps one row for each finding, as a tool reads it.** Each rewrite keeps its row
 `path:line: <rule-id> fixed`, or `to fix` under `--check`, and the count keeps its last line,
 `N fixed.` or `N to fix.`. Each other finding takes one line, a note with its mark `note`. The
-Architect has not ruled the proposals of #1127 for the count of the line form, or for the rows of
-`koch fix`. So the count and each row of `koch fix` keep one line each, as a tool reads them.
+count and each row of `koch fix` keep one line each, as a tool reads them (Open questions).
 
 - Verified by `suites/test_command.nim`, for the line form of one run beside its terminal form.
 
@@ -2837,10 +2837,10 @@ cites an article of its own (D1 c of #563).
   in the example of Article I holds them so.
 - A generated doc is the string that a call passes as the argument `docs`, by name. The check
   reads the value that Nim builds from it (`docsGenerated`), by the ruling of the Architect on
-  #443. It joins each plain literal of an `&` chain, and resolves the escapes `\n`, `\t`, `\\`,
-  `\"` and `\'`. The first line of that value is the summary. It ends in a period, or wraps two
-  spaces deeper to a line that does. Else it stays for hand, since a fix of its string changes its
-  value.
+  #443. It joins each plain literal of an `&` chain, and resolves the escapes `\n`, `\l`, `\t`,
+  `\\`, `\"` and `\'`. The first line of that value is the summary. It ends in a period, or wraps
+  two spaces deeper to a line that does. Else it stays for hand, since a fix of its string changes
+  its value.
 - A chain that joins any other operand, as a name or a call, gives no finding. Its text is known
   only when the program runs.
 - The help names both fixes: end the summary line with a period, or wrap it two spaces deeper
@@ -3704,3 +3704,6 @@ there is unverified.
 - Should the fast rules that ask the compiler where a file asks be expensive? That holds 1 s on
   each input, and takes these rules out of each default run. One such file takes the standard run
   of the library past 1 s (`## Classes of rules`).
+- Should the last line of the line form read as the closing sentence of the terminal form? #1127
+  proposes it, and the Architect has not ruled it (`## Renderer`).
+- Should `koch fix` print its rewrites in the rows of knoller? #1127 proposes it too.

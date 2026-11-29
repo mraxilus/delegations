@@ -228,11 +228,11 @@ a.nim:8:101  line-width
 
 Each finding gives each part that its check knows. These are the column and span of the text that
 breaks its rule, the value that its rule asks for, and help. In the line form, each part stands as a
-key and a quoted value, and `help` stands last. So a log keeps the help too. A name of the wrong
-case reads so, with its message and its help cut here at `…`:
+key and a quoted value, and `help` stands last. So a log keeps the help too. The finding above
+reads so, with its message and its help cut here at `…`:
 
 ```text
-a.nim:5:7: name-case: actual="sides" expect="SIDES" message="global is …" help="rename it …"
+a.nim:8:101: line-width: actual="120" expect="at most 100" message="line exceeds …" help="break …"
 ```
 
 A note takes `note` after its rule, in both forms. A fence notes (`fence-held`), and so does debug
