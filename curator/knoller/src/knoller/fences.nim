@@ -116,4 +116,5 @@ func checkFence*(path: string, fence: Fence): seq[Report] =
     Rule.Fence,
     "Fence closes outside bracket, string or comment it opens in, so fix leaves file as " &
       "written; got `" & FENCE_OFF & "` and `" & FENCE_ON & "` either side.",
+    help = "close the fence inside the bracket, string or comment that it opens in",
   )

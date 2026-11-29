@@ -55,6 +55,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, options, sequtils, strutils, tables]
+from std/unicode import runeLen
 import ./[report, rules]
 
 export rules
@@ -169,6 +170,26 @@ func initReport*(
     column: column,
     span: span,
   )
+
+
+func placed*(line: string; first, after: int): tuple[column, span: int] =
+  ## Read one-based column, in runes, of byte `first` of line, and runes from it to byte `after`,
+  ##   cut at end of line; span is one at least, so marker shows rune at column, or past end.
+  let
+    a = clamp(first, 0, line.len)
+    b = clamp(after, a, line.len)
+  (line[0 ..< a].runeLen + 1, max(line[a ..< b].runeLen, 1))
+
+
+func placedIn*(source: string; first, after: int): tuple[column, span: int] =
+  ## Read place of bytes `first` to `after` of source on line holding `first`, as `placed` reads
+  ##   it in that line.
+  let
+    start = if first <= 0: 0 else: source.rfind('\n', 0, first - 1) + 1
+    stop = block:
+      let at = source.find('\n', start)
+      if at < 0: source.len else: at
+  source[start ..< stop].placed(first - start, after - start)
 
 
 func sentenceEnd*(message: string): int =

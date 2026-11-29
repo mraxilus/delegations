@@ -35,7 +35,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, sequtils, strutils]
+import std/[algorithm, options, sequtils, strutils]
 import ./[reports, tokens, views]
 
 
@@ -99,6 +99,17 @@ type  #  TODO: Document.
 
 const  #  TODO: Document.
   LUT_BLANKS_BY_TARGET: array[Target, int] = [3, 2, 0, 1, 1, 0]  ## Blank lines each target takes.
+  LUT_HELP_BY_TARGET: array[Target, string] = [
+    "put three blank lines before the suite",
+    "put two blank lines before the test",
+    "remove each blank line between the opener and its first child",
+    "put one blank line between the banner and the suite or test",
+    "put one blank line on each side of the helper",
+    "remove each blank line before the one-line routine",
+  ]
+    ## What reader does about run beside each target.
+  HELP_DEFINITION = "set the blank lines before the definition to the count expected"
+    ## What reader does about run before definition.
   KEYWORDS_ROUTINE = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
     ## Keywords declaring routine.
   KEYWORDS_DECLARATION = ["const", "let", "type", "var"]  ## Keywords opening declaration block.
@@ -321,7 +332,14 @@ func checkBlanks*(path, source: string; nimble = ""): seq[Report] =
     let rule =
       if run.target in {Target.Helper, Target.Stacked}: Rule.LinesBlankHelper
       else: Rule.LinesBlankTest
-    result.add initReport(path, run.line + 1, rule, message & "; got `" & $run.count & "`.")
+    result.add initReport(
+      path,
+      run.line + 1,
+      rule,
+      message & "; got `" & $run.count & "`.",
+      expected = some($run.wanted),
+      help = LUT_HELP_BY_TARGET[run.target],
+    )
 
 
 func fixBlanks*(path, source: string; nimble = ""): Fix =
@@ -511,8 +529,17 @@ func checkDefinitions*(path, source: string): seq[Report] =
         "Undocumented one-line helper stacks in its group, and at most " &
           (if gap.is_second: "one blank line separates" else: "two blank lines separate") &
           " two groups"
+    let expected =
+      if gap.lo == gap.hi: $gap.lo
+      elif gap.lo == 0: "at most " & $gap.hi
+      else: $gap.lo & " to " & $gap.hi
     result.add initReport(
-      path, gap.line + 1, Rule.LinesBlankDefinition, text & "; got `" & $gap.count & "`."
+      path,
+      gap.line + 1,
+      Rule.LinesBlankDefinition,
+      text & "; got `" & $gap.count & "`.",
+      expected = some(expected),
+      help = HELP_DEFINITION,
     )
 
 

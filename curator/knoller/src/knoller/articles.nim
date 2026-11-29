@@ -29,6 +29,7 @@ import ./[claims, outlines, reports, tokens]
 
 const  #  TODO: Document.
   ARTICLES* = ["a", "an", "the"]  ## Words telegraphic prose omits.
+  HELP_ARTICLE = "drop each article from the comment"  ## What reader does about article.
   PUNCTUATION = {
     '.', ',', ';', ':', '!', '?', '(', ')', '[', ']', '{', '}', '"', '\'', '*', '<', '>',
     '/', '-', '_',
@@ -114,6 +115,7 @@ func checkArticles*(path: string, lines: openArray[(int, string)]): seq[Report] 
       line,
       Rule.ArticleInComment,
       "Comment holds article; got `" & found.join(", ") & "`.",
+      help = HELP_ARTICLE,
     )
 
 

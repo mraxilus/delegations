@@ -54,7 +54,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, sequtils, strutils, unicode]
+import std/[algorithm, options, sequtils, strutils, unicode]
 import ./[declared, form, outlines, reports]
 
 
@@ -133,6 +133,13 @@ const  #  TODO: Document.
     "Line of comment opens in lowercase after sentence end, so hand mends it",
   ]
     ## Sentence of message of each fault, which value follows.
+  LUT_HELP_BY_FAULT: array[KindFault, string] = [
+    "open the claim with a capital letter",
+    "close the claim with a period",
+    "write the claim to its end, and close it with a period",
+    "open the line with a capital letter, or join it to the sentence above",
+  ]
+    ## What reader does about each fault.
 
 
 func isFound(sorted: openArray[string], word: string): bool =
@@ -472,23 +479,48 @@ func prose(source: string, is_full: bool): seq[Prose] =
       )
 
 
-func message(text: string, span: Span): string =
-  ## Write message of bare span.
-  $span.kind & " in comment stands in backticks; got `" & text[span.first ..< span.after] & "`."
+func report(path, line: string; p: Prose; span: Span): Report =
+  ## Report bare span of line, at its place, with its text in backticks as value expected.
+  let
+    text = p.text[span.first ..< span.after]
+    inner = if span.is_quoted: text[1 ..< ^1] else: text
+    (column, size) = line.placed(p.start + span.first, p.start + span.after)
+  initReport(
+    path,
+    p.line + 1,
+    Rule.FormComment,
+    $span.kind & " in comment stands in backticks; got `" & text & "`.",
+    expected = some("`" & inner & "`"),
+    help = "put the " & ($span.kind).toLowerAscii & " in backticks",
+    column = column,
+    span = size,
+  )
 
 
-func message(fault: Fault): string =
-  ## Write message of fault of claim.
-  SENTENCES_FAULT[fault.kind] & "; got `" & fault.word & "`."
+func report(path, line: string; p: Prose; fault: Fault): Report =
+  ## Report fault of claim at its word, with capital as value expected where claim lacks it.
+  let
+    (column, size) = line.placed(p.start + fault.at, p.start + fault.at + fault.word.len)
+    expected =
+      if fault.kind == KindFault.Capital: some(fault.word.capitalizeAscii) else: none(string)
+  initReport(
+    path,
+    p.line + 1,
+    Rule.FormComment,
+    SENTENCES_FAULT[fault.kind] & "; got `" & fault.word & "`.",
+    expected = expected,
+    help = LUT_HELP_BY_FAULT[fault.kind],
+    column = column,
+    span = size,
+  )
 
 
-func reports(path: string, p: Prose): seq[Report] =
+func reports(path, line: string; p: Prose): seq[Report] =
   ## Report each span and fault of line, in order of its byte offset.
-  var found: seq[(int, string)]
-  for span in p.spans: found.add (span.first, p.text.message(span))
-  for fault in p.faults: found.add (fault.at, fault.message)
-  for (_, message) in found.sortedByIt(it[0]):
-    result.add initReport(path, p.line + 1, Rule.FormComment, message)
+  var found: seq[(int, Report)]
+  for span in p.spans: found.add (span.first, report(path, line, p, span))
+  for fault in p.faults: found.add (fault.at, report(path, line, p, fault))
+  for (_, report) in found.sortedByIt(it[0]): result.add report
 
 
 func shaped(p: Prose, is_wide: bool): (string, int) =
@@ -534,13 +566,15 @@ func fixed(path, source: string, is_full: bool): Fix =
 func checkClaims*(path, source: string): seq[Report] =
   ## Report claim of comment off its form, and path, literal or name of comment out of backticks.
   ##   Named by its suite and `chain.nim` alone until static pass calls it (`fixes.nim`).
-  for p in source.prose(is_full = true): result.add reports(path, p)
+  let lines = source.split('\n')
+  for p in source.prose(is_full = true): result.add reports(path, lines[p.line], p)
 
 
 func checkBackticks*(path, source: string): seq[Report] =
   ## Report path, literal or name of comment out of backticks alone, where comments keep their
   ##   own language.
-  for p in source.prose(is_full = false): result.add reports(path, p)
+  let lines = source.split('\n')
+  for p in source.prose(is_full = false): result.add reports(path, lines[p.line], p)
 
 
 func fixClaims*(path, source: string): Fix =
