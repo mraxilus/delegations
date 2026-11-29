@@ -87,9 +87,10 @@
 ##     cut, landmark alias and calls of constructor read them, and empty names report none.
 ##     Their fixes stand outside chain: rename of name cut through semantic pass, and alias of
 ##     landmark as edit before chain, as type conversion is.
-##   Caller names rules run takes (`rules`), every rule by default (#1017). Step whose rewrite
-##     fixes rule left out is skipped for that round, as step moving fenced line is, so no fix of
-##     it is written; prover step, which costs compile, runs only where needless parentheses do.
+##   Caller names rules run takes (`rules`), every rule but experimental by default (#1017,
+##     `RULES_LIBRARY`). Step whose rewrite fixes rule left out is skipped for that round, as
+##     step moving fenced line is, so no fix of it is written; prover step, which costs compile,
+##     runs only where needless parentheses do.
 ##     Fence warning counts rules taken alone. Checks report every rule, and caller drops those
 ##     left out.
 ##
@@ -123,7 +124,7 @@ const  #  TODO: Document.
 
 
 func steps(
-  dialect: Dialect, should_drop_articles = true, has_format_value = false, rules = RULES_EVERY
+  dialect: Dialect, should_drop_articles = true, has_format_value = false, rules = RULES_LIBRARY
 ): seq[Step] =
   ## List steps dialect takes, in order header gives; fixer of articles, and of capitals and
   ##   periods of comment, runs only where comments drop articles, as English does, and fixer of
@@ -346,7 +347,7 @@ func attempted(
   nimble = "";
   constants: seq[string] = @[];
   configurations = Configurations();
-  rules = RULES_EVERY;
+  rules = RULES_LIBRARY;
 ): tuple[fix: Option[Fix], attempts: int, asked: seq[string]] =
   ## Settle view, each attempt holding every line attempts before left wide, until none is left;
   ##   last attempt holds every line. Attempt that does not settle, holds no new line, or leaves
@@ -382,7 +383,7 @@ func formattedBy(
   nimble = "";
   constants: seq[string] = @[];
   configurations = Configurations();
-  rules = RULES_EVERY;
+  rules = RULES_LIBRARY;
 ): Fix =
   ## Run steps on source until it settles, as `formatted` does; source that does not settle stays
   ##   as written, and its fix reports why. Fix carries what parser was asked, either way.
@@ -408,7 +409,7 @@ func formatted*(
   has_format_value = false;
   constants: seq[string] = @[];
   configurations = Configurations();
-  rules = RULES_EVERY;
+  rules = RULES_LIBRARY;
 ): Fix =
   ## Run on source each fixer dialect takes, in order header gives, until source settles;
   ##   fenced lines read as `FENCED`, and fixer that would move them is skipped. Source whose
@@ -444,7 +445,7 @@ func checkFenceHeld*(
   constants: seq[string] = @[];
   configurations = Configurations();
   names = NamesPackage();
-  rules = RULES_EVERY;
+  rules = RULES_LIBRARY;
 ): seq[Report] =
   ## Report each run of fenced lines, markers included, as one warning at its first line: each
   ##   rule broken inside it, in order of `Rule`, with count and first line, so whoever runs fix

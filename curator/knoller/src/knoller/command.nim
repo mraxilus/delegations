@@ -570,7 +570,7 @@ func outcome*(
   libraries = initTable[string, seq[string]](),
   form = Form.Line,
   is_colored = false,
-  rules = RULES_EVERY,
+  rules = RULES_LIBRARY,
 ): Outcome =
   ## Fix each file of Nim dialect, as path and text, and decide what run writes and prints;
   ##   file `locked` names, or of no dialect, is passed over. Fixers read each path whole from
@@ -629,7 +629,7 @@ proc outcomeProven*(
   libraries = initTable[string, seq[string]](),
   form = Form.Line,
   is_colored = false,
-  rules = RULES_EVERY,
+  rules = RULES_LIBRARY,
 ): Outcome =
   ## Fix files as `outcome` does, ask prover of each batch what its files asked, and fix again
   ##   each file that asked, at most `ASKS_MAX` times; prover that fails is asked no more, and
@@ -1149,7 +1149,7 @@ proc planRenames*(
   nim, directory: string;
   toolchains: var Toolchains;
   nimbles = initTable[string, string]();
-  rules = RULES_EVERY;
+  rules = RULES_LIBRARY;
 ): seq[Plan] =
   ## Plan each rename case of name's kind (V.1, V.11), coined abbreviation (V.6) or name cut
   ##   (V.2) asks in files of Nim dialect, as `names.nim` and `cuts.nim` read it with jargon alone
