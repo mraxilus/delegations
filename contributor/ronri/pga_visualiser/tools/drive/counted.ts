@@ -20,7 +20,7 @@ import { report } from './report';
 /** Engine flags counted page runs under: interpreter alone, so no tier inlines function. */
 export const FLAGS_ENGINE_COUNTED = '--no-opt --no-maglev --no-sparkplug';
 
-/** Build that names counted page: browser's version, its engine flags, and compiler commit. */
+/** Build that names counted page: browser's version, its engine flags, and compiler release. */
 interface BuildCounted {
   chromium: string;
   flags: string;
@@ -73,7 +73,7 @@ const SECONDS_COUNTED = 1;
 /** Name JS backend gives its deep copy. */
 const NAME_COPY = 'nimCopy';
 
-/** Nimble file, whose requirement names compiler commit build driver refuses any other than. */
+/** Nimble file, whose requirement names compiler release build driver refuses any other than. */
 const PATH_NIMBLE = join(__dirname, '..', '..', 'pga_visualiser.nimble');
 
 /** Calls in page's own script over one counted span. */
