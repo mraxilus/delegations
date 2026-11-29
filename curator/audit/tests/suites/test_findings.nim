@@ -64,10 +64,10 @@ suite "Findings":
       "",
       "b.md:2  koch.y\n\n  late\n\n  actual  y",
     ]  # terminal: blank line before each, and line shown where caller holds its file
-    check found.rendered(Form.Line, is_warning = true)[0] ==
-      "a.md:1: koch.x warning: actual=\"x\" message=\"early (X.1)\""
+    check found.rendered(Form.Line, group = GroupNotice.Note)[0] ==
+      "a.md:1: koch.x note: actual=\"x\" message=\"early (X.1)\""  # mark of note (#1127)
     check not found.rendered(Form.Terminal).anyIt("\e[" in it)  # no color unasked
-    check found.rendered(Form.Terminal, is_colored = true)[1].startsWith("\e[36ma.md:1\e[0m")
+    check found.rendered(Form.Terminal, is_colored = true)[1].startsWith("\e[1ma.md:1\e[0m")
 
 
   test "finding reads as its line form, help last, as each hook prints it (ruling 7197275206)":

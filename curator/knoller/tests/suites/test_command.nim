@@ -229,7 +229,7 @@ suite "Command line":
       check beside.joined(is_check, []).code == 1
 
 
-  test "finding and warning print through renderer: line form, unless caller picks terminal":
+  test "finding and note print through renderer: line form, unless caller picks terminal":
     # Domain: finding left and warning of one file, in each form, colored and not (STYLE.md §3).
     privateAccess(Part)
     let
@@ -240,7 +240,7 @@ suite "Command line":
       parts = [Part(path: "b.nim", source: "#!fix off\nlet\tb = 2\n", left: @[tab], held: @[held])]
     check parts.joined(true, []).lines == @[
       "b.nim:2: tab: message=\"line holds tab\"",
-      "b.nim:1: fence-held warning: actual=\"lines `1` to `2`\" message=\"fence keeps its lines " &
+      "b.nim:1: fence-held note: actual=\"lines `1` to `2`\" message=\"fence keeps its lines " &
         "as written\"",
       "0 to fix.",
     ]  # pipe or log: one line each
@@ -248,15 +248,15 @@ suite "Command line":
       "",
       "b.nim:2  tab\n\n  line holds tab\n\n     2 │ let␉b = 2",
       "",
-      "b.nim:1  fence-held warning\n\n  fence keeps its lines as written\n\n" &
+      "b.nim:1  fence-held note\n\n  fence keeps its lines as written\n\n" &
         "     1 │ #!fix off\n\n  actual  lines `1` to `2`",
       "",
       "0 to fix.",
     ]  # terminal: blank line before each finding, and before count
     check not parts.joined(true, [], Form.Terminal).lines.anyIt("\e[" in it)  # no color unasked
     check parts.joined(true, [], Form.Terminal, is_colored = true).lines.anyIt(
-      "\e[36mb.nim:2\e[0m" in it
-    )
+      "\e[1mb.nim:2\e[0m" in it
+    )  # location bold, in default color
 
 
   test "finding left prints at its line in file as given, as each rewrite does":
@@ -370,12 +370,12 @@ suite "Command line":
     check fixed.written == @[("a.nims", "# la .alis. la .bob. cu klama\n")]  # fix writes word away
 
 
-  test "each fence prints as warning naming what breaks inside it, and changes no exit code":
+  test "each fence prints as note naming what breaks inside it, and changes no exit code":
     let
       fenced = "let A = 1  ## One.\n#!fix off\nlet B = 1+2  ## Sum.\n#!fix on\n"
       outcome = outcome([("a.nims", fenced)], [], is_check = true)
     check outcome.lines == @[
-      "a.nims:2: fence-held warning: actual=\"lines `2` to `4`\" message=\"fence keeps its " &
+      "a.nims:2: fence-held note: actual=\"lines `2` to `4`\" message=\"fence keeps its " &
         "lines as written, and inside them definition-blank-lines breaks once at line 3 and " &
         "expression-spacing once at line 3\"",
       "0 to fix.",
@@ -774,11 +774,11 @@ suite "Command line":
       answers = {"a.nim": Answer(path: "a.nim", reason: "no compiler serves pin 0.0.1")}.toTable,
     )
     check unread.lines == @[
-      "a.nim: type-conversion warning: actual=\"no compiler serves pin 0.0.1\" " &
+      "a.nim: type-conversion note: actual=\"no compiler serves pin 0.0.1\" " &
         "message=\"semantic pass resolved no name, so each type conversion stays as written\"",
       "0 to fix.",
     ]
-    check unread.code == 0  # warning changes no exit code
+    check unread.code == 0  # note changes no exit code
 
 
   test "pass of markers or of pure routines that resolves none warns, and changes no exit code":
@@ -792,10 +792,10 @@ suite "Command line":
       uses = {"a.nim": Uses(reason: "no nimsuggest serves pin")}.toTable,
       pures = {"a.nim": Pures(reason: "source checks clean in no configuration")}.toTable,
     )
-    check "a.nim: marker-used warning: actual=\"no nimsuggest serves pin\" message=\"semantic " &
+    check "a.nim: marker-used note: actual=\"no nimsuggest serves pin\" message=\"semantic " &
       "pass resolved no use, so each private symbol and `{.all.}` stays as written\"" in
       failed.lines
-    check "a.nim: func-pure warning: actual=\"source checks clean in no configuration\" " &
+    check "a.nim: func-pure note: actual=\"source checks clean in no configuration\" " &
       "message=\"compiler proved no routine pure, so each `proc` stays as written\"" in
       failed.lines
     check failed.code == 0
@@ -945,7 +945,7 @@ suite "Command line":
       )
     check fixed.written == @[("a.nim", source.replace("Count", "count"))]
     check fixed.lines == @["a.nim:3: name-case fixed", "a.nim:3: name-case fixed", "2 fixed."]
-    check refused.lines[^2] == "a.nim:3: name-case warning: actual=\"Count\" message=\"rename " &
+    check refused.lines[^2] == "a.nim:3: name-case note: actual=\"Count\" message=\"rename " &
       "to `count` stays for hand, since it is refused: declaring file does not compile on its " &
       "pin\""
     check refused.lines.anyIt(it.startsWith("a.nim:3: name-case: "))  # check still reports
@@ -987,18 +987,18 @@ suite "Command line":
     check again.written.len == 0 and again.lines == @["0 fixed."]  # second run writes nothing
 
 
-  test "where no compiler answers, nothing goes, one warning says why, and exit code holds":
+  test "where no compiler answers, nothing goes, one note says why, and exit code holds":
     for prover in [proverFailing, proverCompiler("/nonexistent/nim")]:
       let outcome = outcomeProven([("a.nim", GROUPED), ("b.nim", CLEAN)], [], true, "/", prover)
       check outcome.written.len == 0 and outcome.code == 0  # nothing due, nothing left
       check outcome.lines.len == 2 and outcome.lines[^1] == "0 to fix."
-      check outcome.lines[0].startsWith("needless-parentheses warning: ")  # one line, before count
+      check outcome.lines[0].startsWith("needless-parentheses note: ")  # one line, before count
     let dirty = outcomeProven(
       [("a.nim", DIRTY & "let S = @(x) + 1  ## One.\n")], [], true, "/", proverFailing
     )
     check dirty.code == 1 and dirty.lines[^1] == "6 to fix."  # other rules still due
     check dirty.lines[^2] ==
-      "needless-parentheses warning: actual=\"x\" message=\"compiler ran no probe\""
+      "needless-parentheses note: actual=\"x\" message=\"compiler ran no probe\""
 
 
   test "compiler `--nim` names proves every file, whatever pin nimble file above names":
@@ -1062,13 +1062,13 @@ suite "Command line":
       outcome = outcomeProven(zip(paths, sources), [], true, root, batches)
     check outcome.written.len == 0 and outcome.code == 0  # exit code holds
     check outcome.lines == @[
-      "needless-parentheses warning: actual=\"0.0.1\" message=\"parser proved no removal, " &
+      "needless-parentheses note: actual=\"0.0.1\" message=\"parser proved no removal, " &
         "since no compiler serves pin\"",
       "0 to fix.",
     ]
 
 
-  test "directory holding two nimble files trusts no pin: one warning, and nothing goes":
+  test "directory holding two nimble files trusts no pin: one note, and nothing goes":
     let root = createTempDir("knoller_", "_twice")
     defer: removeDir(root)
     let
@@ -1088,7 +1088,7 @@ suite "Command line":
     check pins.len == 0  # neither pin is trusted, as nimble refuses such directory
     check outcome.written.len == 0 and outcome.code == 0
     check outcome.lines == @[
-      "needless-parentheses warning: actual=" & quoted(root / "p") & " message=\"parser proved " &
+      "needless-parentheses note: actual=" & quoted(root / "p") & " message=\"parser proved " &
         "no removal, since directory holds several nimble files, so no pin is trusted\"",
       "0 to fix.",
     ]  # path quoted as line form quotes it, so each `\` of path on Windows reads escaped

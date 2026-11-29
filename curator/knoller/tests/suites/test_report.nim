@@ -5,8 +5,9 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, strutils, unittest]
+import std/[algorithm, options, sequtils, strutils, unittest]
 import ../../src/knoller/[report, reports, rules]
+from std/unicode import runeLen
 
 
 const  #  TODO: Document.
@@ -170,7 +171,7 @@ suite "Report":
 
   test "terminal form colors each part where asked, and color adds escapes alone":
     let colored = NAME_CUT.render(Form.Terminal, is_colored = true)
-    check "\e[36mpga/algebra.nim:186:11\e[0m  \e[2mname-cut\e[0m" in colored  # cyan, then dim
+    check "\e[1mpga/algebra.nim:186:11\e[0m  \e[2mname-cut\e[0m" in colored  # bold, then dim
     check "  \e[1mname puts" in colored  # summary bold
     check "\e[1;31m──────────\e[0m" in colored  # marker bold red
     check "\e[31mantiscalar\e[0m = (" in colored  # span of source line red
@@ -181,18 +182,24 @@ suite "Report":
     check NAME_CUT.render(Form.Line, is_colored = true) == NAME_CUT.render(Form.Line)  # never
 
 
-  test "warning prints in both forms, marked after its rule (ruling `D2 a` of #1002)":
+  test "note prints in both forms, marked `note` after its rule, and other group takes no mark":
+    # Case: mark `warning` of D2 a of #1002 gives way to `note` (#1127), in both forms.
     let held = Notice(
       path: "a.nim", line: 2, rule: "fence-held", summary: "fence keeps its lines as written",
-      is_warning: true,
+      group: GroupNotice.Note,
     )
     check held.render(Form.Terminal) ==
-      "a.nim:2  fence-held warning\n\n  fence keeps its lines as written"
+      "a.nim:2  fence-held note\n\n  fence keeps its lines as written"
     check held.render(Form.Line) ==
-      "a.nim:2: fence-held warning: message=\"fence keeps its lines as written\""
+      "a.nim:2: fence-held note: message=\"fence keeps its lines as written\""
     let colored = held.render(Form.Terminal, is_colored = true)
-    check "\e[2mfence-held\e[0m \e[1;33mwarning\e[0m" in colored  # dim rule, bold yellow mark
-    check "warning" notin NAME_CUT.render(Form.Terminal)  # finding left for hand takes no mark
+    check "\e[2mfence-held\e[0m \e[1;33mnote\e[0m" in colored  # dim rule, bold yellow mark
+    for group in [GroupNotice.Manual, GroupNotice.Auto]:
+      var other = NAME_CUT
+      other.group = group
+      check other.render(Form.Terminal) == NAME_CUT.render(Form.Terminal)  # no mark
+      check other.render(Form.Line) == NAME_CUT.render(Form.Line)
+    check Notice().group == GroupNotice.Manual  # finding of check is manual unless caller says
 
 
   test "findings print in order given: blank line between two in terminal form, none in line form":
@@ -243,8 +250,8 @@ suite "Report":
     )
     check quoting.toNotice.summary == "message reads ``…; got `{v}`.``"  # quote holds its `; got `
     check quoting.toNotice.actual == some("x")
-    check initReport("a.nim", 4, Rule.FenceHeld, "Fence holds.").toNotice(is_warning = true).
-      render(Form.Line) == "a.nim:4: fence-held warning: message=\"fence holds\""
+    check initReport("a.nim", 4, Rule.FenceHeld, "Fence holds.").toNotice(group = GroupNotice.Note).
+      render(Form.Line) == "a.nim:4: fence-held note: message=\"fence holds\""
 
 
   test "message of check of another tool reads as notice, under id its caller gives":
@@ -260,7 +267,136 @@ suite "Report":
     )  # article stays in summary, as koch cites it (D1 of #1002)
     check initNotice("", 0, "koch.x", "Branch holds no commit.").brief == "branch holds no commit"
     let tab = initReport("a.nim", 2, Rule.Tab, "Line holds tab; got `x`.", column = 5, span = 1)
-    check tab.toNotice(some("a\tb"), is_warning = true) == initNotice(
+    check tab.toNotice(some("a\tb"), group = GroupNotice.Note) == initNotice(
       "a.nim", 2, "tab", "Line holds tab; got `x`.", column = 5, span = 1, source = some("a\tb"),
-      is_warning = true,
+      group = GroupNotice.Note,
     )  # report reads as its message does, under id of its rule
+
+
+
+suite "Run":
+  const
+    PGA_AUTO = [
+      ("pga.nim", "doc-outline", @[122]),
+      ("pga/algebra.nim", "doc-position", @[77, 111, 116, 348]),
+      ("pga/algebra.nim", "missing-doc", @[82]),
+      ("pga/cayleys.nim", "doc-position", @[17, 28, 33]),
+      ("pga/cayleys.nim", "doc-outline", @[26]),
+      ("pga/cayleys.nim", "missing-doc", @[61, 75, 90, 110, 128, 209, 215, 222, 227, 235]),
+      ("pga/multivectors.nim", "doc-outline", @[4, 5, 9, 247]),
+      ("pga/multivectors.nim", "missing-doc", @[24, 133]),
+      ("pga/operators.nim", "doc-outline", @[4, 17, 18, 365]),
+      ("tests/suites.nim", "missing-doc", @[19, 24]),
+      ("tests/suites.nim", "doc-outline", @[42]),
+    ]
+      ## Rows of `auto` findings of mock of PGA library at `7ef9f4db`, ruled on #1127.
+    PGA_MANUAL = [
+      ("pga/algebra.nim", 190, "name-cut"), ("pga/cayleys.nim", 30, "name-cut"),
+      ("pga/multivectors.nim", 12, "name-cut"), ("pga/operators.nim", 226, "doc-summary"),
+      ("tests/suites.nim", 8, "message-echo"),
+    ]
+      ## Findings of group `manual` of that mock, one place each.
+    PGA_ROWS = [
+      "pga.nim               :122                    doc-outline    1 auto",
+      "pga/algebra.nim       :77, 111, 116, 348      doc-position   4 auto",
+      "                      :82                     missing-doc    1 auto",
+      "pga/cayleys.nim       :17, 28, 33             doc-position   3 auto",
+      "                      :26                     doc-outline    1 auto",
+      "                      :61, 75, 90, 110, 128,  missing-doc   10 auto",
+      "                        209, 215, 222, 227,",
+      "                        235",
+      "pga/multivectors.nim  :4, 5, 9, 247           doc-outline    4 auto",
+      "                      :24, 133                missing-doc    2 auto",
+      "pga/operators.nim     :4, 17, 18, 365         doc-outline    4 auto",
+      "tests/suites.nim      :19, 24                 missing-doc    2 auto",
+      "                      :42                     doc-outline    1 auto",
+    ]
+      ## Rows that mock prints, as ruled on #1127.
+    PGA_TALLY = [
+      "              auto  manual  note",
+      "missing-doc     15       ·     ·",
+      "doc-outline     11       ·     ·",
+      "doc-position     7       ·     ·",
+      "name-cut         ·       3     ·",
+      "doc-summary      ·       1     ·",
+      "message-echo     ·       1     ·",
+      "─".repeat(32),
+      "total           33       5     0",
+      "",
+      "38 findings in 6 files: 33 auto, 5 manual.",
+    ]
+      ## Table and sentence that mock prints, as ruled on #1127.
+
+  func pga(): seq[Notice] =
+    ## Read findings of mock of PGA library, `auto` in order of file and line, then `manual`.
+    for (path, rule, lines) in PGA_AUTO:
+      for line in lines:
+        result.add Notice(path: path, line: line, rule: rule, group: GroupNotice.Auto)
+    for (path, line, rule) in PGA_MANUAL:
+      result.add Notice(path: path, line: line, rule: rule, summary: "s", group: GroupNotice.Manual)
+
+
+  test "findings of `auto` join into one row for each file and rule, as mock of #1127 draws it":
+    check pga().renderRows == @PGA_ROWS
+    check pga().reversed.renderRows == @PGA_ROWS  # rows sort whatever order findings take
+    check pga().filterIt(it.group != GroupNotice.Auto).renderRows.len == 0  # `auto` alone takes row
+
+
+  test "rows print path and lines bold, in default color, and rule dim":
+    let colored = pga().renderRows(is_colored = true)
+    check colored[0] == "\e[1mpga.nim\e[0m" & ' '.repeat(15) & "\e[1m:122\e[0m" & ' '.repeat(18) &
+      "  \e[2mdoc-outline\e[0m    1 auto"
+    check colored[6] == ' '.repeat(22) & "\e[1m  209, 215, 222, 227,\e[0m"  # list wraps bold
+    check colored.mapIt(it.bare) == @PGA_ROWS
+
+
+  test "list of lines wraps under its column and is never cut":
+    # Domain: lists of 1 to 40 lines of one to four digits, each in one row of one file.
+    for count in 1 .. 40:
+      let
+        lines = toSeq(1 .. count).mapIt(it * it * 7)
+        notices = lines.mapIt(Notice(path: "a.nim", line: it, rule: "r", group: GroupNotice.Auto))
+        rows = notices.renderRows
+        column = rows.mapIt(it[7 .. ^1].split("  r  ")[0].strip(leading = false))
+      check column.join(" ").multiReplace((":", ""), (",", "")).splitWhitespace ==
+        lines.mapIt($it)  # each line once, in order, so none is cut
+      for k, piece in column:
+        check piece.runeLen <= 22  # piece holds at most `WIDTH_LINES` runes
+        check piece.startsWith(if k == 0: ":" else: "  ")  # later piece stands under its `:`
+      check rows[0].endsWith(" " & $count & " auto")  # count on first row alone
+    let whole = Notice(path: "a.nim", line: 0, rule: "file-ending", group: GroupNotice.Auto)
+    check [whole].renderRows == @["a.nim    file-ending  1 auto"]  # whole file names no line
+    let twice = [3, 3].mapIt(Notice(path: "a.nim", line: it, rule: "r", group: GroupNotice.Auto))
+    check twice.renderRows == @["a.nim  :3  r  2 auto"]  # two fixes of one line count two
+
+
+  test "run ends with table by rule and group, then one sentence, as mock of #1127 draws it":
+    check pga().renderTally == @PGA_TALLY
+    let colored = pga().renderTally(is_colored = true)
+    check colored[0] == "\e[2m              auto  manual  note\e[0m"  # head dim
+    check colored[1] == "\e[2mmissing-doc \e[0m    15  \e[2m     ·\e[0m  \e[2m   ·\e[0m"
+    check colored[8] == "\e[1mtotal       \e[0m  \e[1m  33\e[0m  \e[1m     5\e[0m  \e[2m   0\e[0m"
+    check colored[^1] == "\e[1m38 findings\e[0m in 6 files: 33 auto, 5 manual."
+    check colored.mapIt(it.bare) == @PGA_TALLY
+
+
+  test "after run that writes fixes, row and sentence read `fixed`, and table keeps `auto`":
+    check pga().renderRows(is_fixed = true)[0].endsWith("doc-outline    1 fixed")
+    let tally = pga().renderTally(is_fixed = true)
+    check tally[^1] == "38 findings in 6 files: 33 fixed, 5 manual."
+    check tally[0] == PGA_TALLY[0]  # column names group
+
+
+  test "sentence leaves out each group that holds none, and counts note too":
+    let
+      note = Notice(path: "a.nim", line: 2, rule: "fence-held", group: GroupNotice.Note)
+      manual = Notice(path: "b.nim", line: 1, rule: "tab", group: GroupNotice.Manual)
+      failure = Notice(rule: "needless-parentheses", group: GroupNotice.Note)
+    check [note].renderTally[^1] == "1 finding in 1 file: 1 note."
+    check [note, note, manual].renderTally[^1] == "3 findings in 2 files: 1 manual, 2 notes."
+    check [failure].renderTally[^1] == "1 finding: 1 note."  # no path names file
+    check renderTally([]) == @["0 findings."]  # no finding, no table
+    check [note].renderTally[0 .. 3] == @[
+      "            auto  manual  note", "fence-held     ·       ·     1", "─".repeat(30),
+      "total          0       0     1",
+    ]

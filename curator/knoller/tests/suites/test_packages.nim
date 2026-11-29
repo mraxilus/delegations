@@ -70,7 +70,7 @@ suite "Names of package":
       "stands as its alias, `Grade.vector`\"" in lines
     check "p/src/kept.nim:4: conversion-prefix: actual=\"(a + b).toX\" message=\"conversion " &
       "of compound argument is prefix call, as `toMultivector(a + b)`\"" in lines
-    check lines.anyIt(it.startsWith("p/src/kept.nim:5: fence-held warning:") and
+    check lines.anyIt(it.startsWith("p/src/kept.nim:5: fence-held note:") and
       "landmark-alias" in it)
 
 
@@ -138,7 +138,7 @@ suite "Names of package":
     for name in ["left_name", "rightName", "𝐦_grade", "scalar_anti"]: check name notin written
     check "p/src/a.nim:11: name-cut fixed" in outcome.lines  # each use of `𝐦_grade`
     check "p/src/a.nim:9: name-case fixed" in outcome.lines
-    check outcome.lines.anyIt(it.startsWith("p/src/a.nim:12: name-cut warning: " &
+    check outcome.lines.anyIt(it.startsWith("p/src/a.nim:12: name-cut note: " &
       "actual=\"antiscalar\" message=\"rename to `scalar_anti` stays for hand, since it is " &
       "refused:"))
     check "p/src/a.nim:12: name-cut: actual=\"antiscalar\" message=\"name puts `anti` after " &
@@ -176,7 +176,7 @@ suite "Names of package":
       "`snake_case`\"" in outcome.lines
     check "p/src/a.nim:10: name-cut: actual=\"rightName\" message=\"name opens with head, " &
       "axis value `right` last\"" in outcome.lines
-    check outcome.lines.anyIt(it.startsWith("p/src/a.nim:10: name-case warning: " &
+    check outcome.lines.anyIt(it.startsWith("p/src/a.nim:10: name-case note: " &
       "actual=\"rightName\" message=\"rename to `name_right` stays for hand, since it is " &
       "refused:"))
 
@@ -207,9 +207,9 @@ suite "Names of package":
       check plans.mapIt((it.rename.path, it.rename.renamed, it.refusal.len > 0)) ==
         @[(path, "ClockwiseAnti", true), (path, "NAME_LEFT", true)]
       let outcome = outcome(files, [], false, directory, plans = plans, nimbles = nimbles)
-      check outcome.lines.anyIt(it.startsWith(path & ":3: name-cut warning: " &
+      check outcome.lines.anyIt(it.startsWith(path & ":3: name-cut note: " &
         "actual=\"Anticlockwise\" message=\"rename to `ClockwiseAnti` stays for hand, since " &
         "it is refused: `$` of member reads its name"))
-      check outcome.lines.anyIt(it.startsWith(path & ":8: name-cut warning: " &
+      check outcome.lines.anyIt(it.startsWith(path & ":8: name-cut note: " &
         "actual=\"LEFT_NAME\" message=\"rename to `NAME_LEFT` stays for hand, since it is " &
         "refused: `strdefine` gives `LEFT_NAME`"))

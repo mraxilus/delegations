@@ -68,9 +68,9 @@ suite "Debug output":
       check warned(path, source).len == 0
 
 
-  test "command line prints each warning, which changes no exit code":
+  test "command line prints each note, which changes no exit code":
     let outcome = ran(is_check = true)
-    check outcome.lines.anyIt(it.startsWith("pga/multivectors.nim:5: debug-output warning: ") and
+    check outcome.lines.anyIt(it.startsWith("pga/multivectors.nim:5: debug-output note: ") and
       "message=\"code leaves no debug output" in it)
-    check not outcome.lines.anyIt("debug-output: " in it)  # warning, never finding
-    check outcome.code == 0  # source breaks no other rule, so warning stands alone
+    check not outcome.lines.anyIt("debug-output: " in it)  # note, never manual finding
+    check outcome.code == 0  # source breaks no other rule, so note stands alone
