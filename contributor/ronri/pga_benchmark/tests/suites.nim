@@ -118,6 +118,10 @@ proc emitTestsReference(measurands: seq[Measurand], section: string): NimNode {.
       m_reference = parseExpr(namePoolReference(p.operands[0]))
       n_reference = parseExpr(namePoolReference(p.operands[1]))
       name = newLit(p.id & "  # " & p.cite)
+      #  Compare as library does; radius norm also counts NaN in same element of both as alike.
+      is_near =
+        if p.symbol == "|⊘": ident"isNearOrNanAlike"
+        else: ident"=~"
     result.add quote do:
       test `name`:
         for i in 0..<OBJECTS:
@@ -133,7 +137,7 @@ proc emitTestsReference(measurands: seq[Measurand], section: string): NimNode {.
                 `m` {.used.} = `m_library`[i]  # Read by `expression`.
                 `n` {.used.} = `n_library`[j]  # Read by binary `expression`; unary leaves it.
               `expression`
-          check widen(got) =~ expected  # library on images equals reference embedded
+          check `is_near`(widen(got), expected)  # library on images equals reference embedded
 
 
 proc emitTestSkipped(): NimNode {.compileTime.} =
@@ -208,6 +212,17 @@ macro checkTransformsAnyNorm(measurands: static seq[Measurand]): untyped =
   result = quote do:
     suiteInProc "Reference: Motor of any norm":
       `tests`
+
+
+func isNearOrNanAlike(got, expected: Multivector): bool =
+  ## Decide whether library and reference agree, where NaN in same element of both is agreement.
+  ##   Float root of negative square is NaN in library's radius norm and in reference alike.
+  ##     NaN in one alone, or in different elements, still differs.
+  var (got_finite, expected_finite) = (got, expected)
+  for basis in Basis:
+    if got[basis].isNaN and expected[basis].isNaN:
+      (got_finite[basis], expected_finite[basis]) = (0.0, 0.0)
+  got_finite =~ expected_finite
 
 
 func isNear[B: static Bases](got, expected: MultivectorOf[B]): bool =
