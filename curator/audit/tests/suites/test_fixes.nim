@@ -239,7 +239,7 @@ suite "Fixes":
       path & ":5: Code leaves no debug output, which nothing reads (VIII.5); got `expandMacros:`.",
     ]
     check plan.written.len == 0  # source stays as written
-    check plan.left.len == 0  # warning, never finding
+    check plan.left.len == 0  # note, never finding
 
 
   test "fix keeps word of project keeping its own prose, and drops article elsewhere (VI.5)":
@@ -352,7 +352,7 @@ suite "Fixes":
     const unsettled =
       "File still changes after 3 rounds of fixers, so fix leaves it as written; got `3` rounds."
     check warnUnsettled("a.nim", Fix(source: "a\n", unsettled: unsettled)).mapIt(it.render) ==
-        @["a.nim: " & unsettled]  # `koch fix` prints it after `warning:`, as it is
+        @["a.nim: " & unsettled]  # `koch fix` prints it as note, as it is
     check warnUnsettled("a.nim", Fix(source: "a\n")).len == 0  # settled source warns of nothing
 
 

@@ -6,7 +6,7 @@
 ##   Reads `tests/` and `tools/` of every project, with no exemption: speed check samples count
 ##     of frames or calls and never sleeps (IX.12), so no check has reason to hold fixed wait.
 ##   Folders of drive code are habit of this repository, so knoller holds none: `koch fix` names
-##     drive code of each file it hands knoller (`isCodeDrive`), and fence warning there counts
+##     drive code of each file it hands knoller (`isCodeDrive`), and fence note there counts
 ##     fixed wait where static pass reads it.
 ##
 ##   Cost: string of kind other than Nim is read as code, so message naming `waitForTimeout`

@@ -67,10 +67,10 @@
 ##     on Nim source (`checkStatic`): form, articles, entry block, names, idioms of dialect, and
 ##     fixed waits of drive code. Fence keeps its lines from fixers alone, as static pass reads
 ##     every line, so finding there fails command line as it fails static pass.
-##   Fence's warning runs checks as dry run: same checks on source unmasked, where each marker
-##     reads as plain comment and each line keeps its number, so warning counts what same lines
+##   Fence's note runs checks as dry run: same checks on source unmasked, where each marker
+##     reads as plain comment and each line keeps its number, so note counts what same lines
 ##     report unfenced. Finding fixer clears and finding left for hand count alike, and so does
-##     each check static pass reads. Fixer writes no fenced line still, and warning changes no
+##     each check static pass reads. Fixer writes no fenced line still, and note changes no
 ##     exit code.
 ##   Caller says of each file whether its comments drop their articles (`should_drop_articles`),
 ##     true by default. Where they keep them, as comments in language other than English may,
@@ -91,7 +91,7 @@
 ##     `RULES_LIBRARY`). Step whose rewrite fixes rule left out is skipped for that round, as
 ##     step moving fenced line is, so no fix of it is written; prover step, which costs compile,
 ##     runs only where needless parentheses do.
-##     Fence warning counts rules taken alone. Checks report every rule, and caller drops those
+##     Fence note counts rules taken alone. Checks report every rule, and caller drops those
 ##     left out.
 ##
 ##   Rejected: nimpretty, which sets one space before trailing comment where X.9 asks two,
@@ -447,10 +447,10 @@ func checkFenceHeld*(
   names = NamesPackage();
   rules = RULES_LIBRARY;
 ): seq[Report] =
-  ## Report each run of fenced lines, markers included, as one warning at its first line: each
+  ## Report each run of fenced lines, markers included, as one note at its first line: each
   ##   rule broken inside it, in order of `Rule`, with count and first line, so whoever runs fix
   ##   sees what fence keeps. Fence fix cannot read gives none, since `checkFormatting` reports
-  ##   it alone. Warning counts each rule `rules` takes alone, and run that leaves out
+  ##   it alone. Note counts each rule `rules` takes alone, and run that leaves out
   ##   `fence-held` gives none.
   ##   Checks read source unmasked, so marker reads as plain comment and each line keeps its
   ##     number: each check `checkSource` holds, those static pass reads among them. Source with

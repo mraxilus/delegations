@@ -32,7 +32,7 @@
 ##     checks read none of it: rewrite would leave lock's copy stale, and Atlas reads that as
 ##     change of package.
 ##   File of project whose prose stays in its own language takes no fixer of articles, and its
-##     fence warning counts none (`prose_own.nim`). Knoller takes that as mode of each file
+##     fence note counts none (`prose_own.nim`). Knoller takes that as mode of each file
 ##     (`should_drop_articles`), since list is policy of this repository, which knoller holds none
 ##     of.
 ##   Knoller reads tests, stubs and umbrella from nimble file nearest each file, and its caller
@@ -50,10 +50,10 @@
 ##     of constructor, which no fix writes (STYLE.md §5). Rename refused stays as finding of its
 ##     rule, reason as its help, new name as value expected and none where it clashes, as
 ##     knoller gives them (`helpRefused`, `expectedRefused`). Fenced line of rule reading names
-##     counts in warning of its fence, which reads names too; file whose uses or pures compiler
-##     resolved none warns, with reason.
+##     counts in note of its fence, which reads names too; file whose uses or pures compiler
+##     resolved none prints note, with reason.
 ##   Knoller reads fixed waits where its caller says file is drive code, and koch says so of
-##     `tests/` and `tools/` of each project (`waits.isCodeDrive`), so fence warning counts them
+##     `tests/` and `tools/` of each project (`waits.isCodeDrive`), so fence note counts them
 ##     where static pass reads them.
 ##   `checkFormatting` holds every check whose findings these fixers clear and static pass
 ##     does not run yet; pull request wiring its tree form, one line in `auditTree`, lands once
@@ -113,7 +113,7 @@ type  #  TODO: Document.
     written: seq[Entry]  ## Entry to write, with new text.
     fixed, refused, left: seq[Finding]  ## Rewrite, scope finding, finding left.
     warned: seq[Finding]
-      ## Warning: fence that keeps its lines, debug output, or file fixers do not settle.
+      ## Note: fence that keeps its lines, debug output, or file fixers do not settle.
     asked: seq[(string, string)]  ## Path and source chain asks parser, no answer held yet.
 
   JobEntry = object
@@ -310,7 +310,7 @@ proc checkConversions*(
 ): tuple[found: seq[Finding], warned: seq[Finding]] =
   ## Report each type conversion `x.T` in Nim files under directories, as semantic pass settles
   ##   it (STYLE.md §5), so check reports what fix rewrites (D1 of #558). File holding no
-  ##   candidate asks nothing; file pass cannot resolve warns at its path, with reason and no
+  ##   candidate asks nothing; file pass cannot resolve gives note at its path, with reason and no
   ##   article, under rule `type-conversion`, and finds nothing; none where `rules` takes no such
   ##   rule.
   if Rule.Conversion notin rules: return
@@ -451,8 +451,8 @@ func fixSource(
   ##   knoller (`formatted`); every report names line of source as given, traced through marker
   ##   that moves trailing doc to next line (`originApplied`), then through chain. Report of rule
   ##   resting on context that no edit writes is left for hand: marker, `func`, and rule reading
-  ##   names of project off fenced lines, which warning of fence counts. Source knoller cannot
-  ##   settle keeps those edits alone, with warning that says why (`warnUnsettled`), since rename
+  ##   names of project off fenced lines, which note of fence counts. Source knoller cannot
+  ##   settle keeps those edits alone, with note that says why (`warnUnsettled`), since rename
   ##   planned whole reaches other files too.
 
   # Write edits semantic pass, names of project and compiler settle, off fenced lines, as
@@ -489,7 +489,7 @@ func fixSource(
   #   choice of aliases, and each call of constructor, which no fix writes, in order of lines.
   #   Edit of marker or `func` answers one report of its rule on its line; index is read again
   #   from source alias edits wrote, which keeps its lines, as knoller reads what fixers leave.
-  #   Fence warning counts fenced report of rule reading names, and reads no uses or pures.
+  #   Fence note counts fenced report of rule reading names, and reads no uses or pures.
   var
     unwritten = (marked & purified).mapIt((it.line, it.rule))
     kept: seq[Report]
@@ -653,12 +653,12 @@ func fixEntries*(
 ): Fixed =
   ## Fix each entry: entries to write, one report per rewrite, scope findings, files left as
   ##   written with reason (nimble file `locked` names, fence fix cannot read), finding left for
-  ##   hand of each rule resting on context that fix leaves, and one warning for each fence,
+  ##   hand of each rule resting on context that fix leaves, and one note for each fence,
   ##   which keeps its lines as written, naming each rule broken among them (`checkFenceHeld`),
   ##   and for each file knoller's fixers do not settle (`warnUnsettled`).
   ##   `context` carries what tree tells fixers across modules, as `initContext` reads it,
   ##   and answers of parser; each source chain asks and no answer holds is in `asked`, source
-  ##   as given too where fence holds lines, since its warning reads it.
+  ##   as given too where fence holds lines, since its note reads it.
   ##   Where any path to write lies outside branch scope, nothing is written or reported fixed.
   scoped(branch, entries.mapIt(it.fixEntry(locked, context)))
 
@@ -718,7 +718,7 @@ proc fixProven*(
   provers: ProversPin,
 ): tuple[fix: Fixed, failures: seq[Finding]] =
   ## Fix entries as `fixEntries` does, ask parser of each pin what fix asked, and fix again, at
-  ##   most `ASKS_MAX` times; each run that proved nothing gives one failure, for warning of
+  ##   most `ASKS_MAX` times; each run that proved nothing gives one failure, for note of
   ##   rule `needless-parentheses`, with no location and no article, as knoller prints it.
   ##   Entry that asked nothing read only sources answered, and answer once held never changes,
   ##   so each round fixes again only entries that asked.
