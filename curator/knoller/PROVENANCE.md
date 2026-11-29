@@ -1202,6 +1202,16 @@ banner fixer sets each run beside a banner to the count that `checkBanners` read
 `strictFuncs` moves to the place where a missing one goes. The blank lines above it go with it
 where blank lines stand below it too.
 
+- An absent `strictFuncs` goes above the doc of the first line of code. That doc is a run of `#`
+  lines directly above the line, under a blank line or the start of the file. A `##` run there
+  stays the doc of the module. Verified by `suites/test_idioms.nim`.
+- So the `missing-doc` fixer reads that run as the doc of the line, and writes no placeholder.
+  Verified by `suites/test_chain.nim`, whose case is the probe of #1109.
+- A shebang and a source filter keep their own lines, so neither joins the run. Verified by
+  `suites/test_idioms.nim`. A fence marker opens with `#!` too, so it joins no run either.
+- Cost: a design note in `#` form directly above the first line of code, under a blank line,
+  reads as its doc. So the directive goes above that note.
+
 **A suite takes three blank lines before it, and a test two (X.2).** A first child follows its
 opener at once, such as a test that opens a suite, or a suite that opens a `when` body. A suite
 or a test after a banner takes the one blank line of the banner. The rule reads files under

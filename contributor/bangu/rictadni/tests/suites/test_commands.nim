@@ -21,7 +21,7 @@ import ricysoho
 import ../../src/rictadni/[commands, english, index, search, tags]
 
 
-const
+const  #  Fix seed, sample counts, floors and fixtures of laws of verbs.
   SEED = 1997  ## Seed of every random draw, year of CLL first edition.
   SAMPLES = 800  ## Random argument lists, and random queries, each law is checked over.
   FLOOR_TAGGING = 160  ## Fewest argument lists done tagging; 215 of `SAMPLES` read at `SEED`.

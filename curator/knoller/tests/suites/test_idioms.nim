@@ -204,6 +204,26 @@ suite "Idiom fixes":
       check fixed(module(kept)).source == module(kept)
 
 
+  test "missing strictFuncs goes above doc of first line of code, which stays its own (#1109)":
+    # Doc directly above value, under blank line or start of file, is doc of that value.
+    let body = "const TABLE = block:\n  1\n"
+    for doc in ["#  Construct table,\n#    once at compile time.\n", "# Construct table.\n"]:
+      check fixed("## Probe.\n\n" & doc & body).source ==
+        "## Probe.\n\n" & STRICT_FUNCS & "\n\n" & doc & body
+      check fixed(doc & body).source == STRICT_FUNCS & "\n\n" & doc & body
+    for kept in [
+      "## Probe.\nconst N = 1  ## Count.\n",  # module doc right above code stays module's
+      "## Probe.\n#   Note on design.\n\nconst N = 1  ## Count.\n",  # note apart from code
+      "## Probe.\n#   Note on design.\nconst N = 1  ## Count.\n",  # note joined to module doc
+    ]:
+      check fixed(kept).source.endsWith("\n\n" & STRICT_FUNCS & "\n\nconst N = 1  ## Count.\n")
+    for opener in ["#!/usr/bin/env -S nim r\n", "#? stdtmpl\n"]:  # shebang, source filter
+      check fixed(opener & "const N = 1  ## Count.\n").source.startsWith(opener & "\n")
+    let late = "import std/os\n\n" & STRICT_FUNCS & "\n\nlet p = getAppDir()\n"
+    check fixed("## Probe.\n\n# Paths of probe.\n" & late).source == "## Probe.\n\n" &
+      STRICT_FUNCS & "\n\n# Paths of probe.\nimport std/os\n\nlet p = getAppDir()\n"
+
+
   test "clean module passes through unchanged":
     let clean = module("import std/[os, strutils]\nimport ./[a, b]\n\nlet\n  c = 1\n  d = 2\n")
     check fixed(clean).source == clean and fixed(clean).fixed.len == 0

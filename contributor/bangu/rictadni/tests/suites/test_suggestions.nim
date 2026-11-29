@@ -32,7 +32,7 @@ import ../../src/rictadni/lists/gismu
 import ../../tools/examples
 
 
-type
+type  #  Define parts and nodes of random markup tree, and states of comment tokenizer.
   Part {.pure.} = enum  ## Define kind of node random markup tree holds.
     Text  ## Text, escaped where written.
     Reference  ## Character reference, decoded or kept as written.
@@ -63,7 +63,7 @@ type
     EndBang  ## Comment end bang state, 13.2.5.52.
 
 
-const
+const  #  Fix sample counts, floors and fixtures of laws of suggestion.
   SAMPLES_GISMU = 500  ## Random lists of distinct gismu order law reads, seeded.
   SAMPLES_HYPHENED = 200
     ## Random words at `BYTES_ELEMENT_MAX` bytes whose every joint 4.11 hyphenates, seeded.
@@ -199,28 +199,32 @@ const
     ## Tags answer may hold that are no gismu of list, each with failure and detail it drops as:
     ##   word reader refuses, by letter and as unlisted; cmavo of list; lujvo; item no object; and
     ##   item whose `gismu` is no string.
+
+  #  Every gismu of list, by index; cmavo carrying rafsi left out.
   WORDS_GISMU = block:
-    ## Every gismu of list, by index; cmavo carrying rafsi left out.
     var words: seq[Word]
     for i, entry in LIST_GISMU:
       if entry.word.isGismu: words.add Word(i)
     words
+
+  #  Every cmavo of list carrying rafsi, by index.
   WORDS_CMAVO = block:
-    ## Every cmavo of list carrying rafsi, by index.
     var words: seq[Word]
     for i, entry in LIST_GISMU:
       if not entry.word.isGismu: words.add Word(i)
     words
+
+  #  Every CVC rafsi of gismu of list, with gismu it stands for.
   RAFSI_CVC = block:
-    ## Every CVC rafsi of gismu of list, with gismu it stands for.
     var rafsi: seq[(Word, string)]
     for i, entry in LIST_GISMU:
       if not entry.word.isGismu: continue
       for one in Word(i).entry.rafsi:
         if one.form.get == Form.Cvc: rafsi.add (Word(i), one)
     rafsi
+
+  #  Every CCV and CVV rafsi of list: short rafsi 4.11 lets end lujvo, steps 1 and 2.
   RAFSI_FINAL = block:
-    ## Every CCV and CVV rafsi of list: short rafsi 4.11 lets end lujvo, steps 1 and 2.
     var rafsi: seq[string]
     for i in 0 ..< LIST_GISMU.len:
       for one in Word(i).entry.rafsi:
@@ -239,9 +243,10 @@ const
   ]
     ## Well-formed UTF-8 byte sequences, Table 3-7 of Unicode Standard, chapter 3: first byte,
     ##   second byte, length; every later byte is `80` to `BF`, and one byte needs no second.
+
+  #  Text of `x`, then lowest and highest character of each row of `ROWS_WELL_FORMED`: every
+  #    bound of Table 3-7, in characters of one to four bytes.
   TEXT_ROWS = block:
-    ## Text of `x`, then lowest and highest character of each row of `ROWS_WELL_FORMED`: every
-    ##   bound of Table 3-7, in characters of one to four bytes.
     var text = "x"
     for row in ROWS_WELL_FORMED:
       for (first, second, later) in [
@@ -294,10 +299,11 @@ const
   FLOOR_PRESCAN_LABEL = 450  ## Fewest random heads whose meta names label; 538 read at seed `0`.
   FLOOR_PRESCAN_PRAGMA = 40
     ## Fewest random heads whose label `content` names under pragma; 50 read at seed `0`.
+
+  #  Labels random metas name: none, each group reader decodes, UTF-16, `x-user-defined`, and
+  #    labels of other encodings; each label of WHATWG Encoding Standard, so getting encoding
+  #    fails for empty one alone.
   LABELS_PRESCAN = block:
-    ## Labels random metas name: none, each group reader decodes, UTF-16, `x-user-defined`, and
-    ##   labels of other encodings; each label of WHATWG Encoding Standard, so getting encoding
-    ##   fails for empty one alone.
     @[""] & @LABELS_GROUP_UNICODE & @LABELS_GROUP_WINDOWS & @LABELS_GROUP_SIXTEEN & @[
       "x-user-defined", "big5", "euc-jp", "gbk", "iso-8859-2", "koi8-r", "shift_jis",
       "windows-1251",

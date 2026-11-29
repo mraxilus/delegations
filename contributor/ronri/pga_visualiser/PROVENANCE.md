@@ -9,7 +9,7 @@ _Who made this, from what, and how far it has been checked._
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | d1104ff1999db7c9 |
-| Pruned  | 6ed293192c184658e451559ebaee8bca91602836 |
+| Pruned  | 4bcc5eecf428fe1f4836d33d50463d80a950b795 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 An interactive visualiser of rigid geometric algebra objects, built as a testbed for the `pga`
@@ -4816,16 +4816,12 @@ does, record which and why, and move forward when it works again. Every pull req
 commit of pga it builds against, and whether that is head. The pin stands at
 `7ef9f4dbfaaad9c229feee3787e16f25b612ab63`, which was the head of the library on 2026-11-24.
 
-**The pin does not wait on a fix of the library, and two fixes that it lacks stand here.** At the
-pin, the generic `+` copies its constant set of bases at each call on the JS backend. So the lattice
-adds 356,725 copies to 9 moving frames, against 340,767 at `295bafc` (V8, optimiser off, 2026-10-22,
-and at `7ef9f4d` on 2026-11-26). A product takes only the full multivector, so the project reads a
-plane whole where three bases serve.
-
-The patches of D3 on the library-head pull request (#702), and of D1 on issue 734, fix both. Both
-apply to `3d9696e`. With both, a scratch copy that placed planes through typed products took the
-placing step of the largest demo from 3.30 to 2.00 ms. That is the median of 5 runs in Chromium, on
-2026-11-03. The library takes fixes over time, so the pin moves to each head that holds one.
+**The pin does not wait on a fix of the library, and two faults of the library stand at the pin.**
+At the pin, the generic `+` copies its constant set of bases at each call on the JS backend. So the
+lattice adds 356,725 copies to 9 moving frames, against 340,767 at `295bafc` (V8, optimiser off,
+2026-10-22, and at `7ef9f4d` on 2026-11-26). The counted drive holds those copies to their baseline
+(Counts of the machine). A product takes only the full multivector, so the project reads a plane
+whole where three bases serve. Issue 734 waits on the library for typed products.
 
 **The `head` verb holds the pin to the head, and only a daily run reads it.** `nim r tools/build.nim
 head` compares the directory of the library at the pin with the same directory at the head of
@@ -4849,8 +4845,7 @@ operator characters, `⟑ ⟇ ⩓ ⩔ ■ □ ☆`, which Nim gained in pull req
 published beside it (`GUIDE.md`, Toolchain).
 
 Rejected: a pin by commit on `devel`. Each machine and each runner then clones and builds the
-compiler, in minutes where a tarball takes seconds. `CONTRIBUTOR.md`, Toolchain, asks for a release
-whenever one will do. Rejected: a `devel` label, a moving pin that records nothing verified.
+compiler, in minutes where a tarball takes seconds.
 
 **The release reaches the own source of this project twice.** The lexer reads `-☆(m)` as the single
 operator `-☆`, so it is spelled `-(☆m)`. The compile-time evaluator refuses a `cstring` constant
@@ -4870,13 +4865,6 @@ the library and the exported one of the suite are an ambiguous call. A generic o
 ranks below the exact match of the library, which then wins inside its own `=~`. Everywhere else the
 suite reads its own. Rejected: a rename of the scalar `=~` of the suite, which changes each call.
 
-**The pin prints its multivector aliases while it compiles, through `expandMacros`.** That adds
-about ten lines to each build log, and changes nothing that is built.
-
-**On the page, the pin makes a frame cheaper in calls than `295bafc`.** A frame of the opening scene
-with its plane picked and no lattice makes 16,484 calls at the pin, against 25,163. V8 counted them
-with its optimiser off, on 2026-10-22. Each speed check passes at the pin.
-
 **One Atlas defect stands, and the workaround is by hand.** `atlas pin` writes `"items": {}` for a
 repository that carries no nimble file, so the resolved commit is patched into `atlas.lock` by hand.
 The stored nimble of the lock must equal the committed one exactly, or `rep` reverts the pin
@@ -4890,17 +4878,16 @@ fetch-deps` clones and checks out `7ef9f4d`. The nimble file and the lock stay b
 Verified by `suites.nim`: the comparison, and the commit of the lock against the nimble file.
 Verified by runs of the verb on 2026-10-22, 2026-11-15 and 2026-11-26: it exits 0 at the pin. With
 the lock set to `295bafc`, it exits 1 and names both commits. With a commit that the checkout lacks,
-it exits 1 and names the pin. On 2026-11-03, it named the head of a remote that held both patches.
+it exits 1 and names the pin.
 
 Verified: the pinned compiler reports `Nim Compiler Version 2.4.0`, which `compilers.isServedBy` of
 knoller compares with the pin. Its `git hash:` is `14991af742d0833503741fd9a0918133d1bcf8a4`, tag
-`v2.4.0`, which holds commit `27763495b` of pull request 26074, 269 commits back. Tag `v2.2.14`, the
-latest release of 2.2, does not hold that commit. Verified by a run: 2.4.0 reads `☆m` and `-☆(m)` as
-operators, and 2.2.14 refuses `☆m` as an undeclared identifier. Verified by a run on 2.4.0, through
-`koch test`: every suite passes on C, on JS and at reduced capacities.
+`v2.4.0`, which holds commit `27763495b` of pull request 26074. Tag `v2.2.14`, the latest release of
+2.2, does not hold that commit. Verified by a run: 2.4.0 reads `☆m` and `-☆(m)` as operators, and
+2.2.14 refuses `☆m` as an undeclared identifier.
 
 Verified on a project copy: `atlas pin` writes `"items": {}`, and changes nothing else in the lock,
-`nimVersion` included. It warns `broken nimble file: nim` for a commit pin, and nothing for 2.4.0.
+`nimVersion` included.
 
 ## Comparison mockups
 
@@ -4911,7 +4898,8 @@ under each option, and rules on feel and figures together. The project then buil
 once. README, Comparison mockups, says how to build the next one.
 
 **The define keeps the comparison out of the page that readers run.** Only `-d:mockup` includes
-`src/browser/mockup.nim` and the hooks in `bridge.nim`, and the `mockup` verb writes its page to
+`src/browser/exports_mockup.nim`, which includes `src/browser/mockup.nim`. The same define holds
+the hooks in `bridge.nim`, and the `mockup` verb writes its page to
 `build/pga_visualiser_mockup.html`. Verified on 2026-11-14: the page from `web` differs from that of
 `c2e80da3` in two line numbers alone. Rejected: a switch read at run time, which ships every option
 to every reader.
@@ -4926,18 +4914,30 @@ system, what the steps aim at, and a star where an option misreads the scale. Ve
 of #846, on the largest demo: a pointer aimed at random misses a far star at 54 of 117 spots. A
 scene of its own gives each run the same case.
 
+**The panel is TypeScript, which `tsc` checks while no comparison is open.** Its four calls are
+exports of `src/browser/exports_mockup.nim`, each a forward to a routine of the open comparison.
+`declare` derives them into `build/bridge_mockup.d.ts`, which only `tsconfig.mockup.json` reads, so
+no script of the page that readers run can call them. Rejected: declarations written by hand in the
+panel, which a renamed export passes until the browser fails. The cost is four routines in each
+comparison in place of four exports. A third run of `tsc` also costs 0.66 to 0.70 s, in 3 runs on
+2026-11-28.
+
+`tsc` checks no field of the JSON that each export returns, which the panel declares by hand. The
+wording sweep of the page that readers run skips the panel, outside `src/browser/`.
+
+**The panel gives the same readouts as the JavaScript panel of `eed66123f`.** Verified by hand in
+the Chromium of Playwright, 2026-11-28, on the last closed comparison, of `044c5accf`, built on each
+panel. The same right drag gave the same readouts, and the screenshot after it matched pixel for
+pixel. Issue 1116 holds three readings kept from that panel: NaN for no distance or no focus, and an
+empty error read as none.
+
 **A diamond of chevrons marks each pixel to aim at, and growing chevrons mark a drag.** It turns
 so a corner faces the drag, and the drag runs on from that corner. A still frame shows what to do,
 and the pixel stays clear. Rejected: a ring with a cross, which covered that pixel.
 
-**The panel measures each run against what its steps ask.** A notch out asks the eye's distance to
-Sol to scale by 1.12. A pinch asks it to scale by the ratio of the gaps of the fingers. The verdict
-reads the share of that scale on a log scale. It is `as asked` from 0.75 to 1.33 of it, `short`
-under 0.75, `over` from 1.33 to 3, and `flung` over 3.
-
-A pan asks the focus to move with the pointer. The verdict reads that share along the drag, with
-the same bounds, and `still` under 0.02. A round trip is `returned` where the eye ends within a
-hundredth of a home distance of its start, and `off` further out. The figure says how far it moved.
+**The panel measures each run against what its steps ask.** Its verdicts and their bounds stand in
+`src/mockup/panel.ts`, and README, Comparison mockups, gives them. A zoom reads its share of the
+scale asked on a log scale, so a notch in and a notch out weigh alike.
 
 No comparison is open. Each closed comparison stands in the history of `src/browser/mockup.nim`.
 

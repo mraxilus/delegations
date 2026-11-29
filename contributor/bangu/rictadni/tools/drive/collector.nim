@@ -5,8 +5,8 @@
 ##   Compiled to JavaScript, as rest of page is, so no step of drive runs in Node (D1 on #859).
 ##   Siblings: `ricysoho/tools/drive/collector.nim`, whose logic this file takes, and
 ##     `ronri/pga_benchmark/tools/drive/text.ts`, which collects same in TypeScript under
-##     Playwright (II.9). Each project drives its own pages, as D1 on #1058 ruled; fix to one is
-##     finished only when each is checked.
+##     Playwright (II.9). Each project drives its own pages, as D1 on #1058 ruled; copy takes fix
+##     of original when pin of `ricysoho` moves.
 ##
 ##   Reads every text node outside script, style and their kin, with its computed family, weight
 ##     and transform; reads placeholder, value of button input, and content of each pseudo.
@@ -19,9 +19,8 @@
 import std/[asyncjs, jsffi, sets, strutils, unicode]
 
 
-const
-  SILENT = "script, style, title, desc, metadata, noscript"
-    ## Elements whose text is never drawn.
+const  #  Fix elements, pseudos, DOM codes, reveal rule and paths of collector.
+  SILENT = "script, style, title, desc, metadata, noscript"  ## Elements whose text is never drawn.
   TYPES_BUTTON = ["button", "reset", "submit"]  ## Types of input whose value is drawn.
   PSEUDOS = ["::before", "::after", "::marker"]  ## Pseudos whose content is drawn.
   SHOW_TEXT = 4  ## Filter of tree walker for text nodes, i.e. `NodeFilter.SHOW_TEXT`.
@@ -31,7 +30,7 @@ const
   PATH_DONE = "/done"  ## Path collector posts its end to.
 
 
-let
+let  #  Name globals of browser collector reaches.
   DOCUMENT {.nodecl, importc: "document".}: JsObject  ## `document` of page.
   SELF {.nodecl, importc: "self".}: JsObject  ## Global scope of page.
 

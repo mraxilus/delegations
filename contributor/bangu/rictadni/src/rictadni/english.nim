@@ -41,7 +41,7 @@ import ./[entries, tags]
 import ./lists/[gismu, lujvo]
 
 
-type
+type  #  Define origin of English, and each meaning it leads to.
   Origin* {.pure.} = enum  ## Define which text of which list English came from.
     Keyword, Hint, Gloss
 

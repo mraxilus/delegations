@@ -23,7 +23,7 @@ import ../../app/shown
 import ./report
 
 
-const
+const  #  Fix modes of run, stub of mode `runtime`, and outcome of mode `served`.
   MODE_RUNTIME = "runtime"  ## Mode with stub of runtime.
   MODE_SERVED = "served"  ## Mode with run of child of server.
   TEXT_ASKED = "The garden by the fence is big."  ## Text suite submits in mode `runtime`.
@@ -39,7 +39,7 @@ const
   CODE_SERVED = 2  ## Exit of run in mode `served`: settings refused.
 
 
-let
+let  #  Name globals of browser suite reaches.
   WINDOW {.nodecl, importc: "window".}: JsObject  ## Window of page.
   DOCUMENT {.nodecl, importc: "document".}: JsObject  ## Document of page.
 
@@ -55,7 +55,7 @@ proc toArray(iterable: JsObject): JsObject {.importjs: "Array.from(#)".}
   ## Copy iterable of browser into array.
 
 
-var
+var  #  Keep what page asked of stub, for checks after it answers.
   PROMPT_ASKED = ""  ## Prompt page gave `sample`.
   OPTIONS_ASKED: JsObject  ## Options page gave `sample`.
 
