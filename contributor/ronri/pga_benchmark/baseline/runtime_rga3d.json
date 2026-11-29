@@ -32,7 +32,7 @@
           4.55,
           4.55,
           4.55,
-          5.65
+          9.23
         ]
       },
       "reference": null,
@@ -43,10 +43,10 @@
         "share_nan": 0.0,
         "ns_runs": [
           4.55,
-          4.56,
+          4.57,
           4.55,
           4.55,
-          5.53
+          8.66
         ]
       }
     },
@@ -55,29 +55,29 @@
       "arity": 2,
       "library": {
         "ns_median": 4.56,
-        "ns_min": 4.54,
+        "ns_min": 4.55,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
           4.56,
-          4.55,
           4.56,
-          4.8,
-          6.82
+          4.56,
+          4.56,
+          9.3
         ]
       },
       "reference": null,
       "dense": {
         "ns_median": 4.56,
-        "ns_min": 4.53,
+        "ns_min": 4.55,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
           4.56,
-          4.54,
           4.56,
           4.56,
-          6.77
+          4.56,
+          9.29
         ]
       }
     },
@@ -85,30 +85,30 @@
       "symbol": "⟑",
       "arity": 2,
       "library": {
-        "ns_median": 7.97,
-        "ns_min": 7.96,
+        "ns_median": 7.98,
+        "ns_min": 7.97,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          7.97,
           7.98,
           7.97,
+          8.38,
           7.97,
-          10.76
+          15.47
         ]
       },
       "reference": null,
       "dense": {
-        "ns_median": 8.02,
-        "ns_min": 7.96,
+        "ns_median": 8.03,
+        "ns_min": 7.97,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          8.02,
           8.03,
-          8.02,
-          8.02,
-          10.21
+          8.03,
+          8.03,
+          8.03,
+          15.61
         ]
       }
     },
@@ -116,30 +116,30 @@
       "symbol": "⟇",
       "arity": 2,
       "library": {
-        "ns_median": 8.11,
+        "ns_median": 8.13,
         "ns_min": 8.1,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          8.11,
-          8.11,
-          8.11,
-          8.11,
-          11.1
+          8.13,
+          8.12,
+          8.13,
+          8.13,
+          16.23
         ]
       },
       "reference": null,
       "dense": {
-        "ns_median": 8.12,
+        "ns_median": 8.13,
         "ns_min": 8.08,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          8.08,
           8.13,
-          8.12,
+          8.13,
+          8.13,
           8.08,
-          10.74
+          16.12
         ]
       }
     },
@@ -147,30 +147,30 @@
       "symbol": "∙",
       "arity": 2,
       "library": {
-        "ns_median": 1.91,
+        "ns_median": 1.92,
         "ns_min": 1.87,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          1.9,
-          1.9,
           1.92,
-          1.91,
-          2.58
+          1.96,
+          1.9,
+          1.89,
+          3.02
         ]
       },
       "reference": null,
       "dense": {
-        "ns_median": 2.01,
+        "ns_median": 1.99,
         "ns_min": 1.87,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          2.01,
-          1.98,
-          2.04,
           1.99,
-          2.56
+          2.06,
+          1.99,
+          1.99,
+          3.03
         ]
       }
     },
@@ -178,30 +178,30 @@
       "symbol": "∘",
       "arity": 2,
       "library": {
-        "ns_median": 1.72,
+        "ns_median": 1.75,
         "ns_min": 1.62,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          1.72,
+          1.75,
+          1.75,
           1.64,
           1.64,
-          1.76,
-          2.38
+          2.46
         ]
       },
       "reference": null,
       "dense": {
-        "ns_median": 1.64,
+        "ns_median": 1.67,
         "ns_min": 1.62,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          1.74,
+          1.67,
           1.64,
-          1.64,
-          1.64,
-          1.69,
-          2.24
+          1.63,
+          2.28
         ]
       }
     },
@@ -210,29 +210,29 @@
       "arity": 2,
       "library": {
         "ns_median": 3.17,
-        "ns_min": 3.16,
+        "ns_min": 3.0,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
           3.17,
-          3.18,
+          3.16,
           3.17,
-          3.17,
-          5.01
+          3.16,
+          4.23
         ]
       },
       "reference": null,
       "dense": {
         "ns_median": 3.17,
-        "ns_min": 3.15,
+        "ns_min": 3.0,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
           3.17,
+          3.19,
           3.17,
           3.16,
-          3.17,
-          4.91
+          4.28
         ]
       }
     },
@@ -240,30 +240,30 @@
       "symbol": "∨☆",
       "arity": 2,
       "library": {
-        "ns_median": 2.34,
+        "ns_median": 2.33,
         "ns_min": 2.33,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          2.33,
+          2.33,
           2.34,
-          2.34,
-          2.34,
-          2.91,
-          3.54
+          2.33,
+          2.98
         ]
       },
       "reference": null,
       "dense": {
-        "ns_median": 2.43,
+        "ns_median": 2.38,
         "ns_min": 2.33,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          2.4,
           2.34,
-          2.43,
-          3.15,
-          3.13
+          2.38,
+          2.34,
+          2.4,
+          3.21
         ]
       }
     },
@@ -272,7 +272,7 @@
       "arity": 2,
       "library": {
         "ns_median": 2.29,
-        "ns_min": 2.28,
+        "ns_min": 2.21,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
@@ -280,13 +280,13 @@
           2.29,
           2.29,
           2.29,
-          2.99
+          3.18
         ]
       },
       "reference": null,
       "dense": {
         "ns_median": 2.29,
-        "ns_min": 2.28,
+        "ns_min": 2.2,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
@@ -294,7 +294,7 @@
           2.29,
           2.29,
           2.29,
-          3.62
+          3.32
         ]
       }
     },
@@ -303,29 +303,29 @@
       "arity": 2,
       "library": {
         "ns_median": 3.37,
-        "ns_min": 3.34,
+        "ns_min": 3.12,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
           3.37,
-          3.38,
           3.37,
           3.37,
-          5.34
+          3.37,
+          4.59
         ]
       },
       "reference": null,
       "dense": {
-        "ns_median": 3.35,
+        "ns_median": 3.37,
         "ns_min": 3.13,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          3.35,
-          3.35,
+          3.37,
           3.36,
-          3.35,
-          4.25
+          3.37,
+          3.36,
+          3.93
         ]
       }
     },
@@ -333,30 +333,30 @@
       "symbol": "+",
       "arity": 2,
       "library": {
-        "ns_median": 1.53,
-        "ns_min": 1.4,
+        "ns_median": 1.54,
+        "ns_min": 1.41,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          1.53,
-          1.53,
-          1.52,
+          1.54,
+          1.54,
+          1.99,
           1.53,
           1.81
         ]
       },
       "reference": null,
       "dense": {
-        "ns_median": 1.53,
-        "ns_min": 1.41,
+        "ns_median": 1.54,
+        "ns_min": 1.42,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          1.54,
           1.53,
           1.53,
-          1.52,
-          1.52,
-          2.19
+          1.87,
+          1.81
         ]
       }
     },
@@ -364,30 +364,30 @@
       "symbol": "-",
       "arity": 2,
       "library": {
-        "ns_median": 1.53,
-        "ns_min": 1.4,
-        "allocations": 0,
-        "share_nan": 0.0,
-        "ns_runs": [
-          1.53,
-          1.53,
-          1.52,
-          1.52,
-          2.05
-        ]
-      },
-      "reference": null,
-      "dense": {
-        "ns_median": 1.53,
+        "ns_median": 1.78,
         "ns_min": 1.41,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          1.54,
+          1.54,
+          1.97,
+          1.83,
+          1.78
+        ]
+      },
+      "reference": null,
+      "dense": {
+        "ns_median": 1.54,
+        "ns_min": 1.41,
+        "allocations": 0,
+        "share_nan": 0.0,
+        "ns_runs": [
+          1.54,
+          1.54,
           1.53,
           1.53,
-          1.52,
-          1.53,
-          2.49
+          1.75
         ]
       }
     },
@@ -400,25 +400,25 @@
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          6.44,
           6.43,
           6.43,
-          6.42,
-          6.42,
-          8.45
+          6.43,
+          7.95
         ]
       },
       "reference": null,
       "dense": {
         "ns_median": 5.39,
-        "ns_min": 4.94,
+        "ns_min": 4.92,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
           5.39,
+          5.37,
           5.39,
-          6.02,
           5.39,
-          6.76
+          6.29
         ]
       }
     },
@@ -426,30 +426,30 @@
       "symbol": "",
       "arity": 2,
       "library": {
-        "ns_median": 8.11,
-        "ns_min": 7.79,
+        "ns_median": 8.13,
+        "ns_min": 7.72,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          8.13,
+          8.12,
+          8.13,
           8.11,
-          8.11,
-          8.11,
-          8.1,
-          8.11
+          9.07
         ]
       },
       "reference": null,
       "dense": {
-        "ns_median": 8.01,
+        "ns_median": 8.03,
         "ns_min": 7.43,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          8.0,
+          8.03,
           8.01,
+          9.29,
           8.01,
-          8.01,
-          9.25
+          8.89
         ]
       }
     },
@@ -457,16 +457,16 @@
       "symbol": "",
       "arity": 2,
       "library": {
-        "ns_median": 8.2,
+        "ns_median": 8.21,
         "ns_min": 7.58,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          8.21,
           8.19,
+          9.1,
           8.2,
-          8.2,
-          8.19,
-          9.95
+          13.86
         ]
       },
       "reference": null,
@@ -476,11 +476,11 @@
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          8.19,
+          7.99,
           8.2,
           8.2,
-          8.19,
-          10.56
+          8.2,
+          14.7
         ]
       }
     },
@@ -489,29 +489,29 @@
       "arity": 2,
       "library": {
         "ns_median": 6.33,
-        "ns_min": 5.85,
+        "ns_min": 5.75,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          6.32,
+          6.17,
           6.33,
-          6.32,
           6.33,
-          7.87
+          6.33,
+          11.19
         ]
       },
       "reference": null,
       "dense": {
         "ns_median": 5.11,
-        "ns_min": 4.7,
+        "ns_min": 4.71,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          4.98,
           5.11,
-          4.72,
-          5.1,
+          5.12,
           5.11,
-          7.42
+          9.04
         ]
       }
     },
@@ -524,25 +524,25 @@
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          1.6,
           1.63,
           1.51,
           1.62,
-          1.62,
-          2.06
+          2.45
         ]
       },
       "reference": null,
       "dense": {
         "ns_median": 1.62,
-        "ns_min": 1.47,
+        "ns_min": 1.44,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          1.62,
+          1.59,
+          1.64,
           1.51,
-          1.65,
-          1.52,
-          2.22
+          1.62,
+          2.51
         ]
       }
     },
@@ -550,30 +550,30 @@
       "symbol": "∙",
       "arity": 1,
       "library": {
-        "ns_median": 1.58,
-        "ns_min": 1.43,
+        "ns_median": 1.5,
+        "ns_min": 1.4,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          1.58,
-          1.46,
-          1.51,
-          1.58,
-          2.43
+          1.5,
+          1.64,
+          1.43,
+          1.44,
+          2.23
         ]
       },
       "reference": null,
       "dense": {
-        "ns_median": 1.5,
-        "ns_min": 1.44,
+        "ns_median": 1.48,
+        "ns_min": 1.39,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          1.46,
-          1.47,
-          1.5,
-          1.7,
-          2.14
+          1.48,
+          1.62,
+          1.43,
+          1.44,
+          2.15
         ]
       }
     },
@@ -581,30 +581,30 @@
       "symbol": "∘",
       "arity": 1,
       "library": {
-        "ns_median": 1.5,
-        "ns_min": 1.44,
+        "ns_median": 1.49,
+        "ns_min": 1.42,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          1.49,
+          1.51,
           1.45,
-          1.47,
-          1.5,
-          1.58,
-          2.19
+          1.45,
+          2.29
         ]
       },
       "reference": null,
       "dense": {
-        "ns_median": 1.49,
-        "ns_min": 1.44,
+        "ns_median": 1.48,
+        "ns_min": 1.42,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          1.48,
+          1.52,
+          1.45,
           1.46,
-          1.47,
-          1.49,
-          1.59,
-          2.09
+          2.14
         ]
       }
     },
@@ -613,29 +613,29 @@
       "arity": 1,
       "library": {
         "ns_median": 1.46,
-        "ns_min": 1.44,
+        "ns_min": 1.41,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          1.42,
           1.46,
           1.46,
           1.46,
-          1.46,
-          2.29
+          2.36
         ]
       },
       "reference": null,
       "dense": {
         "ns_median": 1.46,
-        "ns_min": 1.45,
+        "ns_min": 1.42,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          1.43,
           1.46,
           1.46,
           1.46,
-          1.46,
-          2.32
+          2.44
         ]
       }
     },
@@ -644,29 +644,29 @@
       "arity": 1,
       "library": {
         "ns_median": 1.46,
-        "ns_min": 1.45,
+        "ns_min": 1.42,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          1.42,
           1.46,
           1.46,
           1.46,
-          1.46,
-          2.3
+          2.47
         ]
       },
       "reference": null,
       "dense": {
         "ns_median": 1.46,
-        "ns_min": 1.45,
+        "ns_min": 1.42,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          1.42,
           1.46,
           1.46,
           1.46,
-          1.46,
-          2.31
+          2.28
         ]
       }
     },
@@ -674,16 +674,16 @@
       "symbol": "~",
       "arity": 1,
       "library": {
-        "ns_median": 1.32,
+        "ns_median": 1.33,
         "ns_min": 1.25,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
           1.3,
-          1.29,
-          1.32,
-          1.37,
-          1.98
+          1.33,
+          1.3,
+          1.33,
+          1.72
         ]
       },
       "reference": null,
@@ -694,10 +694,10 @@
         "share_nan": 0.0,
         "ns_runs": [
           1.3,
-          1.29,
+          1.33,
+          1.3,
           1.32,
-          1.37,
-          1.95
+          1.76
         ]
       }
     },
@@ -705,30 +705,30 @@
       "symbol": "~∘",
       "arity": 1,
       "library": {
-        "ns_median": 1.31,
-        "ns_min": 1.27,
+        "ns_median": 1.33,
+        "ns_min": 1.25,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          1.3,
-          1.3,
           1.31,
-          1.37,
-          2.03
+          1.33,
+          1.31,
+          1.33,
+          2.02
         ]
       },
       "reference": null,
       "dense": {
-        "ns_median": 1.32,
+        "ns_median": 1.33,
         "ns_min": 1.27,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
           1.3,
+          1.33,
           1.3,
-          1.32,
-          1.36,
-          1.88
+          1.33,
+          2.03
         ]
       }
     },
@@ -736,30 +736,30 @@
       "symbol": "★",
       "arity": 1,
       "library": {
-        "ns_median": 1.53,
-        "ns_min": 1.5,
-        "allocations": 0,
-        "share_nan": 0.0,
-        "ns_runs": [
-          1.52,
-          1.52,
-          1.53,
-          1.62,
-          2.12
-        ]
-      },
-      "reference": null,
-      "dense": {
-        "ns_median": 1.54,
+        "ns_median": 1.58,
         "ns_min": 1.49,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          1.57,
+          1.58,
           1.52,
+          1.81,
+          2.18
+        ]
+      },
+      "reference": null,
+      "dense": {
+        "ns_median": 1.58,
+        "ns_min": 1.49,
+        "allocations": 0,
+        "share_nan": 0.0,
+        "ns_runs": [
+          1.59,
+          1.58,
+          1.51,
           1.52,
-          1.54,
-          1.92,
-          2.11
+          2.25
         ]
       }
     },
@@ -767,30 +767,30 @@
       "symbol": "☆",
       "arity": 1,
       "library": {
-        "ns_median": 1.54,
-        "ns_min": 1.5,
+        "ns_median": 1.58,
+        "ns_min": 1.48,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          1.62,
+          1.58,
+          1.52,
           1.53,
-          1.53,
-          1.54,
-          1.87,
-          2.24
+          2.54
         ]
       },
       "reference": null,
       "dense": {
-        "ns_median": 1.54,
-        "ns_min": 1.5,
+        "ns_median": 1.59,
+        "ns_min": 1.49,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          1.53,
-          1.53,
-          1.54,
           1.62,
-          2.21
+          1.59,
+          1.52,
+          1.52,
+          2.27
         ]
       }
     },
@@ -798,30 +798,30 @@
       "symbol": "-",
       "arity": 1,
       "library": {
-        "ns_median": 1.37,
-        "ns_min": 1.27,
+        "ns_median": 1.33,
+        "ns_min": 1.28,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          1.3,
-          1.48,
+          1.33,
+          1.33,
+          1.31,
           1.32,
-          1.37,
-          1.78
+          1.77
         ]
       },
       "reference": null,
       "dense": {
-        "ns_median": 1.36,
-        "ns_min": 1.25,
+        "ns_median": 1.33,
+        "ns_min": 1.28,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          1.33,
+          1.33,
           1.3,
-          1.47,
-          1.32,
-          1.36,
-          1.89
+          1.34,
+          1.8
         ]
       }
     },
@@ -835,24 +835,24 @@
         "share_nan": 0.0,
         "ns_runs": [
           1.57,
-          1.58,
           1.57,
           1.57,
-          1.77
+          1.57,
+          1.95
         ]
       },
       "reference": null,
       "dense": {
         "ns_median": 1.57,
-        "ns_min": 1.56,
+        "ns_min": 1.57,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
           1.57,
-          1.58,
           1.57,
           1.57,
-          1.77
+          1.57,
+          2.03
         ]
       }
     },
@@ -866,10 +866,10 @@
         "share_nan": 0.0,
         "ns_runs": [
           1.57,
-          1.59,
           1.57,
           1.57,
-          1.76
+          1.57,
+          1.81
         ]
       },
       "reference": null,
@@ -880,10 +880,10 @@
         "share_nan": 0.0,
         "ns_runs": [
           1.57,
-          1.59,
           1.57,
           1.57,
-          1.82
+          1.57,
+          1.72
         ]
       }
     },
@@ -891,30 +891,30 @@
       "symbol": "|∙²",
       "arity": 1,
       "library": {
-        "ns_median": 1.64,
-        "ns_min": 1.59,
+        "ns_median": 1.72,
+        "ns_min": 1.6,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          1.62,
-          1.64,
-          1.64,
-          1.62,
-          2.58
+          1.72,
+          2.14,
+          1.61,
+          1.61,
+          2.17
         ]
       },
       "reference": null,
       "dense": {
-        "ns_median": 1.62,
+        "ns_median": 1.72,
         "ns_min": 1.59,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          1.72,
+          1.84,
           1.61,
-          1.62,
-          1.64,
-          1.62,
-          2.39
+          1.6,
+          2.15
         ]
       }
     },
@@ -922,30 +922,30 @@
       "symbol": "|∘²",
       "arity": 1,
       "library": {
-        "ns_median": 1.55,
-        "ns_min": 1.52,
-        "allocations": 0,
-        "share_nan": 0.0,
-        "ns_runs": [
-          1.55,
-          1.55,
-          1.55,
-          1.65,
-          2.16
-        ]
-      },
-      "reference": null,
-      "dense": {
-        "ns_median": 1.55,
+        "ns_median": 1.56,
         "ns_min": 1.51,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          1.58,
+          1.56,
+          1.54,
           1.55,
+          1.87
+        ]
+      },
+      "reference": null,
+      "dense": {
+        "ns_median": 1.56,
+        "ns_min": 1.51,
+        "allocations": 0,
+        "share_nan": 0.0,
+        "ns_runs": [
+          1.58,
+          1.56,
           1.54,
-          1.54,
-          1.65,
-          2.26
+          1.55,
+          1.84
         ]
       }
     },
@@ -959,10 +959,10 @@
         "share_nan": 0.0,
         "ns_runs": [
           1.57,
-          1.59,
           1.57,
           1.57,
-          2.32
+          1.57,
+          1.74
         ]
       },
       "reference": null,
@@ -973,10 +973,10 @@
         "share_nan": 0.0,
         "ns_runs": [
           1.57,
-          1.59,
           1.57,
           1.57,
-          2.29
+          1.57,
+          1.75
         ]
       }
     },
@@ -984,16 +984,16 @@
       "symbol": "^∙",
       "arity": 1,
       "library": {
-        "ns_median": 2.83,
+        "ns_median": 2.74,
         "ns_min": 2.7,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          2.74,
+          2.83,
           2.73,
           2.73,
-          2.83,
-          2.83,
-          3.77
+          3.15
         ]
       },
       "reference": null,
@@ -1004,10 +1004,10 @@
         "share_nan": 0.0,
         "ns_runs": [
           2.87,
-          2.88,
           2.87,
           2.87,
-          4.17
+          2.87,
+          3.68
         ]
       }
     },
@@ -1016,29 +1016,29 @@
       "arity": 1,
       "library": {
         "ns_median": 2.83,
-        "ns_min": 2.68,
+        "ns_min": 2.71,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          2.73,
-          2.72,
           2.83,
           2.83,
-          3.63
+          2.83,
+          2.83,
+          3.04
         ]
       },
       "reference": null,
       "dense": {
-        "ns_median": 2.88,
+        "ns_median": 2.89,
         "ns_min": 2.87,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          2.88,
-          2.88,
-          2.88,
           2.89,
-          4.24
+          2.89,
+          2.89,
+          2.89,
+          3.56
         ]
       }
     },
@@ -1046,30 +1046,30 @@
       "symbol": "^",
       "arity": 1,
       "library": {
-        "ns_median": 2.84,
-        "ns_min": 2.71,
+        "ns_median": 2.83,
+        "ns_min": 2.7,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
           2.83,
-          2.84,
-          2.84,
+          2.73,
           2.83,
-          3.66
+          2.83,
+          3.16
         ]
       },
       "reference": null,
       "dense": {
-        "ns_median": 2.88,
+        "ns_median": 2.89,
         "ns_min": 2.87,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          2.89,
           2.88,
+          2.89,
           2.88,
-          2.88,
-          2.88,
-          4.21
+          3.58
         ]
       }
     },
@@ -1077,30 +1077,30 @@
       "symbol": "⊖",
       "arity": 1,
       "library": {
-        "ns_median": 1.54,
+        "ns_median": 1.58,
         "ns_min": 1.49,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          1.6,
+          1.58,
+          1.51,
           1.52,
-          1.52,
-          1.54,
-          1.61,
-          2.08
+          1.96
         ]
       },
       "reference": null,
       "dense": {
-        "ns_median": 1.54,
-        "ns_min": 1.49,
+        "ns_median": 1.57,
+        "ns_min": 1.48,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          1.52,
-          1.52,
-          1.54,
           1.61,
-          2.1
+          1.57,
+          1.51,
+          1.52,
+          1.84
         ]
       }
     },
@@ -1108,30 +1108,30 @@
       "symbol": "{}",
       "arity": 1,
       "library": {
-        "ns_median": 1.98,
+        "ns_median": 1.96,
         "ns_min": 1.96,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          2.02,
+          1.96,
+          1.96,
           1.96,
           1.98,
-          1.96,
-          3.89
+          2.7
         ]
       },
       "reference": null,
       "dense": {
-        "ns_median": 1.57,
+        "ns_median": 1.58,
         "ns_min": 1.56,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          1.57,
-          1.57,
           1.58,
+          1.83,
           1.57,
-          2.39
+          1.57,
+          2.04
         ]
       }
     },
@@ -1146,23 +1146,23 @@
         "ns_runs": [
           2.49,
           2.47,
-          2.47,
+          2.48,
           2.49,
-          4.88
+          3.39
         ]
       },
       "reference": null,
       "dense": {
-        "ns_median": 1.44,
-        "ns_min": 1.37,
+        "ns_median": 1.43,
+        "ns_min": 1.36,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          1.46,
+          1.43,
           1.4,
-          1.4,
-          1.44,
-          1.48,
-          1.87
+          1.39,
+          1.57
         ]
       }
     },
@@ -1179,7 +1179,7 @@
           0.46,
           0.46,
           0.46,
-          0.56
+          0.5
         ]
       },
       "reference": null,
@@ -1206,11 +1206,11 @@
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          6.44,
-          6.42,
-          6.42,
+          6.51,
           6.43,
-          10.78
+          6.43,
+          6.43,
+          8.69
         ]
       },
       "reference": null,
@@ -1224,7 +1224,7 @@
           2.94,
           2.94,
           2.94,
-          4.61
+          3.78
         ]
       }
     },
@@ -1237,11 +1237,11 @@
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          6.78,
           6.74,
+          6.73,
           6.74,
-          6.74,
-          6.74,
-          11.68
+          8.93
         ]
       },
       "reference": null,
@@ -1255,7 +1255,7 @@
           3.23,
           3.23,
           3.23,
-          4.63
+          3.68
         ]
       }
     },
@@ -1272,7 +1272,7 @@
           4.52,
           4.52,
           4.52,
-          7.52
+          6.33
         ]
       },
       "reference": {
@@ -1285,7 +1285,7 @@
           1.32,
           1.32,
           1.32,
-          2.53
+          2.68
         ]
       },
       "dense": null
@@ -1302,8 +1302,8 @@
           4.54,
           4.54,
           4.54,
-          4.55,
-          7.5
+          4.54,
+          6.16
         ]
       },
       "reference": {
@@ -1314,9 +1314,9 @@
         "ns_runs": [
           1.22,
           1.22,
+          1.65,
           1.22,
-          1.22,
-          2.04
+          1.59
         ]
       },
       "dense": null
@@ -1330,11 +1330,11 @@
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          4.53,
           4.54,
           4.54,
-          4.58,
           4.54,
-          7.61
+          5.99
         ]
       },
       "reference": {
@@ -1345,9 +1345,9 @@
         "ns_runs": [
           1.22,
           1.22,
-          1.42,
           1.22,
-          1.92
+          1.22,
+          1.6
         ]
       },
       "dense": null
@@ -1356,16 +1356,16 @@
       "symbol": "∨",
       "arity": 2,
       "library": {
-        "ns_median": 4.56,
-        "ns_min": 4.54,
+        "ns_median": 4.57,
+        "ns_min": 4.55,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          4.56,
+          4.59,
           4.57,
           4.56,
           4.56,
-          8.07
+          6.33
         ]
       },
       "reference": {
@@ -1378,7 +1378,7 @@
           1.32,
           1.32,
           1.32,
-          2.4
+          2.42
         ]
       },
       "dense": null
@@ -1392,11 +1392,11 @@
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          4.58,
+          4.62,
           4.59,
           4.58,
-          4.59,
-          6.72
+          4.57,
+          9.19
         ]
       },
       "reference": {
@@ -1407,9 +1407,9 @@
         "ns_runs": [
           1.22,
           1.22,
+          1.53,
           1.22,
-          1.22,
-          1.82
+          2.1
         ]
       },
       "dense": null
@@ -1418,21 +1418,21 @@
       "symbol": "∨",
       "arity": 2,
       "library": {
-        "ns_median": 4.58,
+        "ns_median": 4.82,
         "ns_min": 4.56,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          4.61,
+          4.83,
           4.58,
-          4.58,
-          4.59,
-          4.58,
-          7.8
+          4.82,
+          8.92
         ]
       },
       "reference": {
         "ns_median": 1.22,
-        "ns_min": 1.21,
+        "ns_min": 1.19,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
@@ -1440,7 +1440,7 @@
           1.22,
           1.22,
           1.22,
-          2.19
+          1.93
         ]
       },
       "dense": null
@@ -1449,16 +1449,16 @@
       "symbol": "∙",
       "arity": 2,
       "library": {
-        "ns_median": 1.9,
-        "ns_min": 1.85,
+        "ns_median": 1.92,
+        "ns_min": 1.86,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          1.9,
-          1.89,
           1.92,
-          1.89,
-          2.79
+          1.97,
+          1.9,
+          1.9,
+          3.29
         ]
       },
       "reference": {
@@ -1471,7 +1471,7 @@
           0.95,
           0.95,
           0.95,
-          1.22
+          1.66
         ]
       },
       "dense": null
@@ -1480,16 +1480,16 @@
       "symbol": "∙",
       "arity": 2,
       "library": {
-        "ns_median": 1.9,
-        "ns_min": 1.87,
+        "ns_median": 1.92,
+        "ns_min": 1.86,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          1.92,
+          1.97,
           1.9,
           1.89,
-          1.92,
-          1.9,
-          2.6
+          3.25
         ]
       },
       "reference": {
@@ -1502,7 +1502,7 @@
           0.75,
           0.75,
           0.75,
-          1.06
+          1.38
         ]
       },
       "dense": null
@@ -1511,21 +1511,21 @@
       "symbol": "∘",
       "arity": 2,
       "library": {
-        "ns_median": 1.78,
-        "ns_min": 1.62,
+        "ns_median": 1.79,
+        "ns_min": 1.65,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          1.78,
           1.79,
-          1.66,
-          1.78,
-          2.46
+          1.76,
+          1.79,
+          1.72,
+          2.83
         ]
       },
       "reference": {
         "ns_median": 0.81,
-        "ns_min": 0.74,
+        "ns_min": 0.8,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
@@ -1533,7 +1533,7 @@
           0.81,
           0.81,
           0.81,
-          1.2
+          1.36
         ]
       },
       "dense": null
@@ -1542,29 +1542,29 @@
       "symbol": "∘",
       "arity": 2,
       "library": {
-        "ns_median": 1.64,
+        "ns_median": 1.69,
         "ns_min": 1.62,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          1.73,
+          1.69,
           1.64,
           1.64,
-          1.64,
-          1.74,
-          2.66
+          2.71
         ]
       },
       "reference": {
-        "ns_median": 1.03,
+        "ns_median": 1.02,
         "ns_min": 1.02,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
           1.02,
+          1.02,
           1.03,
-          1.03,
-          1.03,
-          1.53
+          1.02,
+          1.82
         ]
       },
       "dense": null
@@ -1580,9 +1580,9 @@
         "ns_runs": [
           8.8,
           8.81,
+          8.76,
           8.8,
-          8.8,
-          11.28
+          15.71
         ]
       },
       "reference": {
@@ -1592,10 +1592,10 @@
         "share_nan": 0.0,
         "ns_runs": [
           2.37,
-          2.37,
           2.36,
-          2.87,
-          3.81
+          2.37,
+          2.37,
+          4.3
         ]
       },
       "dense": null
@@ -1605,28 +1605,28 @@
       "arity": 2,
       "library": {
         "ns_median": 17.93,
-        "ns_min": 17.83,
+        "ns_min": 17.85,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
           17.93,
-          17.92,
           17.93,
           17.93,
-          23.61
+          17.93,
+          30.25
         ]
       },
       "reference": {
-        "ns_median": 3.08,
-        "ns_min": 2.99,
+        "ns_median": 3.73,
+        "ns_min": 3.06,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
           3.08,
-          3.07,
-          3.07,
-          3.09,
-          4.58
+          3.08,
+          4.09,
+          3.73,
+          5.89
         ]
       },
       "dense": null
@@ -1636,28 +1636,28 @@
       "arity": 2,
       "library": {
         "ns_median": 17.88,
-        "ns_min": 17.81,
+        "ns_min": 17.82,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
           17.88,
           17.88,
+          21.82,
           17.88,
-          17.87,
-          23.44
+          30.34
         ]
       },
       "reference": {
         "ns_median": 2.94,
-        "ns_min": 2.92,
+        "ns_min": 2.71,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
           2.94,
-          2.93,
-          2.93,
-          2.95,
-          4.56
+          2.94,
+          4.17,
+          2.92,
+          2.72
         ]
       },
       "dense": null
@@ -1667,28 +1667,28 @@
       "arity": 2,
       "library": {
         "ns_median": 8.23,
-        "ns_min": 8.21,
+        "ns_min": 7.58,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          8.21,
           8.23,
+          8.23,
+          9.45,
           8.22,
-          8.23,
-          11.29
+          7.59
         ]
       },
       "reference": {
         "ns_median": 1.91,
-        "ns_min": 1.9,
+        "ns_min": 1.75,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
           1.91,
           1.91,
-          1.91,
-          1.91,
-          3.53
+          2.65,
+          2.2,
+          1.76
         ]
       },
       "dense": null
@@ -1697,47 +1697,16 @@
       "symbol": "∩",
       "arity": 1,
       "library": {
-        "ns_median": 6.97,
-        "ns_min": 6.94,
+        "ns_median": 6.96,
+        "ns_min": 6.41,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          6.97,
-          6.97,
           6.96,
           6.96,
-          10.94
-        ]
-      },
-      "reference": {
-        "ns_median": 0.73,
-        "ns_min": 0.73,
-        "allocations": 0,
-        "share_nan": 0.0,
-        "ns_runs": [
-          0.73,
-          0.73,
-          0.73,
-          0.73,
-          1.25
-        ]
-      },
-      "dense": null
-    },
-    "support_anti_point": {
-      "symbol": "∪",
-      "arity": 1,
-      "library": {
-        "ns_median": 7.3,
-        "ns_min": 6.83,
-        "allocations": 0,
-        "share_nan": 0.0,
-        "ns_runs": [
-          7.3,
-          7.3,
-          7.3,
-          7.3,
-          11.45
+          9.17,
+          6.96,
+          6.43
         ]
       },
       "reference": {
@@ -1748,9 +1717,40 @@
         "ns_runs": [
           0.73,
           0.73,
+          1.01,
+          0.73,
+          0.7
+        ]
+      },
+      "dense": null
+    },
+    "support_anti_point": {
+      "symbol": "∪",
+      "arity": 1,
+      "library": {
+        "ns_median": 7.31,
+        "ns_min": 6.71,
+        "allocations": 0,
+        "share_nan": 0.0,
+        "ns_runs": [
+          7.33,
+          7.31,
+          12.17,
+          7.29,
+          6.73
+        ]
+      },
+      "reference": {
+        "ns_median": 0.73,
+        "ns_min": 0.7,
+        "allocations": 0,
+        "share_nan": 0.0,
+        "ns_runs": [
           0.73,
           0.73,
-          1.26
+          1.36,
+          0.73,
+          0.7
         ]
       },
       "dense": null
@@ -1759,29 +1759,29 @@
       "symbol": "~∘",
       "arity": 1,
       "library": {
-        "ns_median": 1.43,
-        "ns_min": 1.38,
+        "ns_median": 1.44,
+        "ns_min": 1.35,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          1.41,
-          1.41,
-          1.43,
-          1.48,
-          1.78
+          1.44,
+          1.45,
+          1.52,
+          1.44,
+          1.38
         ]
       },
       "reference": {
-        "ns_median": 0.79,
+        "ns_median": 0.89,
         "ns_min": 0.72,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          0.74,
+          0.91,
+          0.89,
+          1.11,
           0.73,
-          0.79,
-          0.82,
-          1.22
+          0.77
         ]
       },
       "dense": null
@@ -1790,16 +1790,16 @@
       "symbol": "^",
       "arity": 1,
       "library": {
-        "ns_median": 2.62,
-        "ns_min": 2.42,
+        "ns_median": 2.6,
+        "ns_min": 2.39,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          2.62,
           2.6,
-          2.62,
+          2.61,
+          3.55,
           2.6,
-          3.31
+          2.41
         ]
       },
       "reference": {
@@ -1810,9 +1810,9 @@
         "ns_runs": [
           2.54,
           2.54,
-          2.54,
-          2.54,
-          2.37
+          2.38,
+          2.56,
+          2.35
         ]
       },
       "dense": null
@@ -1828,22 +1828,22 @@
         "ns_runs": [
           1.41,
           1.41,
-          1.41,
-          1.41,
-          1.54
+          1.73,
+          1.42,
+          1.3
         ]
       },
       "reference": {
-        "ns_median": 1.4,
+        "ns_median": 1.3,
         "ns_min": 1.29,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          1.4,
           1.3,
           1.4,
-          1.4,
-          1.31
+          1.41,
+          1.3,
+          1.3
         ]
       },
       "dense": null
@@ -1857,11 +1857,11 @@
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          1.57,
           1.7,
+          1.89,
           1.57,
-          1.57,
-          1.57,
-          1.71
+          1.57
         ]
       },
       "reference": {
@@ -1872,9 +1872,9 @@
         "ns_runs": [
           1.56,
           1.56,
+          1.71,
           1.56,
-          1.56,
-          1.57
+          1.56
         ]
       },
       "dense": null
@@ -1888,11 +1888,11 @@
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          1.48,
           1.46,
+          2.18,
           1.46,
-          1.46,
-          1.46,
-          2.15
+          1.46
         ]
       },
       "reference": {
@@ -1901,11 +1901,11 @@
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          0.46,
-          0.43,
           0.42,
+          0.42,
+          1.02,
           0.43,
-          0.84
+          0.43
         ]
       },
       "dense": null
@@ -1915,15 +1915,15 @@
       "arity": 1,
       "library": {
         "ns_median": 1.46,
-        "ns_min": 1.44,
+        "ns_min": 1.45,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          1.48,
           1.46,
+          2.16,
           1.46,
-          1.46,
-          1.46,
-          2.2
+          1.46
         ]
       },
       "reference": {
@@ -1932,11 +1932,11 @@
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          0.46,
-          0.43,
-          0.43,
+          0.42,
+          0.42,
+          1.07,
           0.44,
-          0.87
+          0.44
         ]
       },
       "dense": null
@@ -1946,28 +1946,28 @@
       "arity": 1,
       "library": {
         "ns_median": 1.33,
-        "ns_min": 1.27,
+        "ns_min": 1.29,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          1.3,
-          1.3,
           1.33,
-          1.37,
-          1.87
+          1.33,
+          1.86,
+          1.33,
+          1.39
         ]
       },
       "reference": {
-        "ns_median": 0.44,
+        "ns_median": 0.43,
         "ns_min": 0.4,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          0.46,
-          0.43,
           0.41,
+          0.41,
+          1.05,
           0.44,
-          0.9
+          0.43
         ]
       },
       "dense": null
@@ -1976,29 +1976,29 @@
       "symbol": "~∘",
       "arity": 1,
       "library": {
-        "ns_median": 1.32,
-        "ns_min": 1.27,
+        "ns_median": 1.33,
+        "ns_min": 1.29,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          1.31,
-          1.3,
-          1.32,
-          1.37,
-          1.76
+          1.33,
+          1.33,
+          1.88,
+          1.33,
+          1.38
         ]
       },
       "reference": {
-        "ns_median": 0.43,
+        "ns_median": 0.44,
         "ns_min": 0.41,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          0.46,
-          0.43,
           0.42,
-          0.43,
-          0.78
+          0.42,
+          0.95,
+          0.44,
+          0.44
         ]
       },
       "dense": null
@@ -2007,29 +2007,29 @@
       "symbol": "★",
       "arity": 1,
       "library": {
-        "ns_median": 1.53,
-        "ns_min": 1.48,
+        "ns_median": 1.61,
+        "ns_min": 1.49,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          1.61,
+          1.58,
+          2.46,
           1.52,
-          1.52,
-          1.53,
-          1.62,
-          1.91
+          1.61
         ]
       },
       "reference": {
-        "ns_median": 0.43,
-        "ns_min": 0.41,
+        "ns_median": 0.42,
+        "ns_min": 0.4,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          0.5,
-          0.43,
           0.41,
+          0.41,
+          1.09,
           0.43,
-          0.75
+          0.42
         ]
       },
       "dense": null
@@ -2038,16 +2038,16 @@
       "symbol": "☆",
       "arity": 1,
       "library": {
-        "ns_median": 1.54,
+        "ns_median": 1.61,
         "ns_min": 1.5,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          1.62,
+          1.59,
+          2.29,
           1.53,
-          1.53,
-          1.54,
-          1.61,
-          2.0
+          1.61
         ]
       },
       "reference": {
@@ -2056,11 +2056,11 @@
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          0.49,
-          0.43,
           0.41,
+          0.41,
+          0.9,
           0.43,
-          0.77
+          0.43
         ]
       },
       "dense": null
@@ -2069,29 +2069,29 @@
       "symbol": "∙",
       "arity": 1,
       "library": {
-        "ns_median": 1.5,
-        "ns_min": 1.45,
+        "ns_median": 1.54,
+        "ns_min": 1.44,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          1.54,
+          1.49,
+          1.91,
           1.46,
-          1.47,
-          1.5,
-          1.57,
-          1.9
+          1.57
         ]
       },
       "reference": {
-        "ns_median": 0.43,
+        "ns_median": 0.42,
         "ns_min": 0.4,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          0.49,
-          0.42,
           0.4,
-          0.43,
-          0.77
+          0.4,
+          0.68,
+          0.42,
+          0.42
         ]
       },
       "dense": null
@@ -2100,29 +2100,29 @@
       "symbol": "∘",
       "arity": 1,
       "library": {
-        "ns_median": 1.49,
+        "ns_median": 1.52,
         "ns_min": 1.43,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          1.46,
-          1.47,
-          1.49,
-          1.59,
-          1.92
+          1.51,
+          1.52,
+          1.9,
+          1.45,
+          1.56
         ]
       },
       "reference": {
-        "ns_median": 0.43,
+        "ns_median": 0.42,
         "ns_min": 0.4,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          0.48,
-          0.42,
           0.4,
-          0.43,
-          0.79
+          0.44,
+          0.64,
+          0.42,
+          0.42
         ]
       },
       "dense": null
@@ -2138,9 +2138,9 @@
         "ns_runs": [
           1.57,
           1.57,
+          1.7,
           1.57,
-          1.64,
-          1.71
+          1.57
         ]
       },
       "reference": {
@@ -2151,9 +2151,9 @@
         "ns_runs": [
           1.56,
           1.56,
+          1.69,
           1.56,
-          1.56,
-          1.57
+          1.56
         ]
       },
       "dense": null
@@ -2169,9 +2169,9 @@
         "ns_runs": [
           1.57,
           1.57,
+          1.7,
           1.57,
-          1.57,
-          1.68
+          1.57
         ]
       },
       "reference": {
@@ -2180,11 +2180,11 @@
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          0.28,
-          0.28,
           0.29,
           0.29,
-          0.56
+          0.31,
+          0.28,
+          0.29
         ]
       },
       "dense": null
@@ -2193,16 +2193,16 @@
       "symbol": "|∙²",
       "arity": 1,
       "library": {
-        "ns_median": 1.63,
-        "ns_min": 1.6,
+        "ns_median": 1.71,
+        "ns_min": 1.59,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          1.61,
-          1.63,
-          1.64,
+          1.71,
+          1.84,
+          1.75,
           1.62,
-          2.47
+          1.63
         ]
       },
       "reference": {
@@ -2213,9 +2213,9 @@
         "ns_runs": [
           0.41,
           0.41,
+          0.45,
           0.41,
-          0.41,
-          0.87
+          0.41
         ]
       },
       "dense": null
@@ -2224,29 +2224,29 @@
       "symbol": "|∘²",
       "arity": 1,
       "library": {
-        "ns_median": 1.55,
-        "ns_min": 1.52,
+        "ns_median": 1.58,
+        "ns_min": 1.51,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          1.58,
+          1.56,
+          1.67,
           1.55,
-          1.54,
-          1.55,
-          1.64,
-          2.04
+          1.65
         ]
       },
       "reference": {
-        "ns_median": 0.29,
+        "ns_median": 0.28,
         "ns_min": 0.28,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          0.28,
           0.29,
           0.28,
-          0.29,
-          0.39
+          0.31,
+          0.28,
+          0.28
         ]
       },
       "dense": null
@@ -2256,15 +2256,15 @@
       "arity": 1,
       "library": {
         "ns_median": 2.83,
-        "ns_min": 2.71,
+        "ns_min": 2.7,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
           2.83,
+          2.83,
           2.84,
           2.83,
-          2.83,
-          3.32
+          2.83
         ]
       },
       "reference": {
@@ -2275,9 +2275,9 @@
         "ns_runs": [
           1.05,
           1.05,
+          1.14,
           1.05,
-          1.05,
-          1.23
+          1.05
         ]
       },
       "dense": null
@@ -2286,16 +2286,16 @@
       "symbol": "⊖",
       "arity": 1,
       "library": {
-        "ns_median": 1.53,
-        "ns_min": 1.49,
+        "ns_median": 1.6,
+        "ns_min": 1.5,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          1.52,
-          1.53,
-          1.53,
           1.6,
-          1.95
+          1.58,
+          1.64,
+          1.52,
+          1.61
         ]
       },
       "reference": {
@@ -2306,9 +2306,9 @@
         "ns_runs": [
           0.26,
           0.26,
+          0.28,
           0.26,
-          0.26,
-          0.42
+          0.26
         ]
       },
       "dense": null
@@ -2318,28 +2318,28 @@
       "arity": 1,
       "library": {
         "ns_median": 1.46,
-        "ns_min": 1.44,
+        "ns_min": 1.45,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
           1.46,
           1.46,
+          1.58,
           1.46,
-          1.46,
-          2.12
+          1.46
         ]
       },
       "reference": {
         "ns_median": 0.44,
-        "ns_min": 0.42,
+        "ns_min": 0.41,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          0.47,
-          0.43,
           0.42,
+          0.42,
+          0.51,
           0.44,
-          0.87
+          0.44
         ]
       },
       "dense": null
@@ -2354,41 +2354,10 @@
         "share_nan": 0.0,
         "ns_runs": [
           1.46,
+          1.47,
+          1.58,
           1.46,
-          1.46,
-          1.46,
-          2.03
-        ]
-      },
-      "reference": {
-        "ns_median": 0.46,
-        "ns_min": 0.42,
-        "allocations": 0,
-        "share_nan": 0.0,
-        "ns_runs": [
-          0.46,
-          0.65,
-          0.42,
-          0.43,
-          0.88
-        ]
-      },
-      "dense": null
-    },
-    "reverse_line": {
-      "symbol": "~",
-      "arity": 1,
-      "library": {
-        "ns_median": 1.32,
-        "ns_min": 1.25,
-        "allocations": 0,
-        "share_nan": 0.0,
-        "ns_runs": [
-          1.3,
-          1.3,
-          1.32,
-          1.37,
-          1.76
+          1.46
         ]
       },
       "reference": {
@@ -2397,11 +2366,42 @@
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          0.46,
-          0.43,
-          0.43,
-          0.43,
-          0.86
+          0.42,
+          0.42,
+          0.51,
+          0.44,
+          0.43
+        ]
+      },
+      "dense": null
+    },
+    "reverse_line": {
+      "symbol": "~",
+      "arity": 1,
+      "library": {
+        "ns_median": 1.33,
+        "ns_min": 1.29,
+        "allocations": 0,
+        "share_nan": 0.0,
+        "ns_runs": [
+          1.33,
+          1.33,
+          1.41,
+          1.32,
+          1.39
+        ]
+      },
+      "reference": {
+        "ns_median": 0.44,
+        "ns_min": 0.42,
+        "allocations": 0,
+        "share_nan": 0.0,
+        "ns_runs": [
+          0.42,
+          0.42,
+          0.51,
+          0.44,
+          0.44
         ]
       },
       "dense": null
@@ -2411,15 +2411,15 @@
       "arity": 1,
       "library": {
         "ns_median": 1.33,
-        "ns_min": 1.27,
+        "ns_min": 1.29,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          1.31,
-          1.3,
           1.33,
-          1.36,
-          1.75
+          1.33,
+          1.42,
+          1.33,
+          1.38
         ]
       },
       "reference": {
@@ -2428,11 +2428,11 @@
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          0.47,
-          0.43,
+          0.44,
           0.41,
+          0.52,
           0.43,
-          0.9
+          0.43
         ]
       },
       "dense": null
@@ -2441,16 +2441,16 @@
       "symbol": "★",
       "arity": 1,
       "library": {
-        "ns_median": 1.53,
-        "ns_min": 1.49,
+        "ns_median": 1.6,
+        "ns_min": 1.5,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          1.52,
-          1.52,
+          1.6,
+          1.58,
+          1.64,
           1.53,
-          1.62,
-          1.96
+          1.61
         ]
       },
       "reference": {
@@ -2459,11 +2459,11 @@
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          0.49,
+          0.41,
+          0.41,
+          0.55,
           0.43,
-          0.4,
-          0.43,
-          0.87
+          0.43
         ]
       },
       "dense": null
@@ -2472,29 +2472,29 @@
       "symbol": "☆",
       "arity": 1,
       "library": {
-        "ns_median": 1.54,
-        "ns_min": 1.48,
+        "ns_median": 1.62,
+        "ns_min": 1.51,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          1.53,
-          1.53,
-          1.54,
           1.62,
-          1.98
+          1.59,
+          1.64,
+          1.53,
+          1.62
         ]
       },
       "reference": {
         "ns_median": 0.43,
-        "ns_min": 0.41,
+        "ns_min": 0.4,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          0.5,
-          0.43,
           0.41,
+          0.41,
+          0.57,
           0.43,
-          0.82
+          0.43
         ]
       },
       "dense": null
@@ -2503,29 +2503,29 @@
       "symbol": "∙",
       "arity": 1,
       "library": {
-        "ns_median": 1.5,
-        "ns_min": 1.42,
+        "ns_median": 1.53,
+        "ns_min": 1.41,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          1.53,
+          1.52,
+          1.58,
           1.45,
-          1.47,
-          1.5,
-          1.55,
-          1.94
+          1.57
         ]
       },
       "reference": {
-        "ns_median": 0.43,
+        "ns_median": 0.42,
         "ns_min": 0.4,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          0.47,
-          0.42,
           0.4,
-          0.43,
-          0.75
+          0.4,
+          0.53,
+          0.42,
+          0.42
         ]
       },
       "dense": null
@@ -2534,29 +2534,29 @@
       "symbol": "∘",
       "arity": 1,
       "library": {
-        "ns_median": 1.58,
+        "ns_median": 1.55,
         "ns_min": 1.43,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          1.52,
+          1.55,
+          1.91,
           1.46,
-          1.47,
-          1.97,
-          1.58,
-          1.89
+          1.57
         ]
       },
       "reference": {
-        "ns_median": 0.43,
+        "ns_median": 0.42,
         "ns_min": 0.4,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          0.48,
-          0.42,
           0.4,
-          0.43,
-          0.75
+          0.4,
+          0.61,
+          0.42,
+          0.42
         ]
       },
       "dense": null
@@ -2572,9 +2572,9 @@
         "ns_runs": [
           1.57,
           1.57,
+          1.73,
           1.57,
-          1.57,
-          1.64
+          1.57
         ]
       },
       "reference": {
@@ -2583,11 +2583,11 @@
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          0.28,
           0.29,
           0.28,
-          0.29,
-          0.48
+          0.33,
+          0.28,
+          0.29
         ]
       },
       "dense": null
@@ -2603,9 +2603,9 @@
         "ns_runs": [
           1.57,
           1.57,
+          1.71,
           1.57,
-          1.57,
-          1.66
+          1.57
         ]
       },
       "reference": {
@@ -2616,9 +2616,9 @@
         "ns_runs": [
           1.56,
           1.56,
+          1.7,
           1.56,
-          1.56,
-          1.57
+          1.56
         ]
       },
       "dense": null
@@ -2627,16 +2627,16 @@
       "symbol": "|∙²",
       "arity": 1,
       "library": {
-        "ns_median": 1.62,
+        "ns_median": 1.84,
         "ns_min": 1.59,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          1.61,
-          1.62,
-          1.64,
-          1.61,
-          2.34
+          1.7,
+          1.84,
+          2.31,
+          2.16,
+          1.62
         ]
       },
       "reference": {
@@ -2646,10 +2646,10 @@
         "share_nan": 0.0,
         "ns_runs": [
           0.28,
-          0.29,
           0.28,
+          0.34,
           0.28,
-          0.56
+          0.28
         ]
       },
       "dense": null
@@ -2658,16 +2658,16 @@
       "symbol": "|∘²",
       "arity": 1,
       "library": {
-        "ns_median": 1.55,
-        "ns_min": 1.51,
+        "ns_median": 1.58,
+        "ns_min": 1.52,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          1.58,
+          1.56,
+          1.98,
           1.55,
-          1.54,
-          1.55,
-          1.64,
-          2.19
+          1.65
         ]
       },
       "reference": {
@@ -2678,9 +2678,9 @@
         "ns_runs": [
           0.41,
           0.41,
+          0.69,
           0.41,
-          0.41,
-          0.9
+          0.41
         ]
       },
       "dense": null
@@ -2689,29 +2689,29 @@
       "symbol": "^",
       "arity": 1,
       "library": {
-        "ns_median": 2.84,
-        "ns_min": 2.7,
+        "ns_median": 2.83,
+        "ns_min": 2.72,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
           2.83,
-          2.84,
-          2.84,
-          2.82,
-          3.34
+          2.83,
+          3.47,
+          2.83,
+          2.83
         ]
       },
       "reference": {
-        "ns_median": 2.59,
+        "ns_median": 2.6,
         "ns_min": 2.59,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
-          2.59,
-          2.59,
-          2.59,
           2.6,
-          2.72
+          2.59,
+          2.99,
+          2.6,
+          2.59
         ]
       },
       "dense": null
@@ -2720,16 +2720,16 @@
       "symbol": "⊖",
       "arity": 1,
       "library": {
-        "ns_median": 1.54,
+        "ns_median": 1.6,
         "ns_min": 1.49,
         "allocations": 0,
         "share_nan": 0.0,
         "ns_runs": [
+          1.6,
+          1.57,
+          1.96,
           1.52,
-          1.52,
-          1.54,
-          1.61,
-          2.16
+          1.61
         ]
       },
       "reference": {
@@ -2740,9 +2740,9 @@
         "ns_runs": [
           0.46,
           0.46,
+          0.54,
           0.46,
-          0.46,
-          0.94
+          0.46
         ]
       },
       "dense": null

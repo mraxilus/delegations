@@ -12198,7 +12198,7 @@
       "arity": 1,
       "expression": "(`|∘²`(m))",
       "library": "|∘²(Multivector)",
-      "reference": "Antiscalar()",
+      "reference": "normWeightSquared(PointRound)",
       "dense": "",
       "cite": "2.88",
       "bound": {
@@ -12238,7 +12238,7 @@
       "arity": 1,
       "expression": "(`|□²`(m))",
       "library": "|□²(Multivector)",
-      "reference": "Antiscalar()",
+      "reference": "normWeightFlatSquared(PointRound)",
       "dense": "",
       "cite": "wiki:Flat_weight",
       "bound": {
@@ -12258,7 +12258,7 @@
       "arity": 1,
       "expression": "(`|⊘²`(m))",
       "library": "|⊘²(Multivector)",
-      "reference": "Antiscalar()",
+      "reference": "normRadiusSquared(PointRound)",
       "dense": "",
       "cite": "wiki:Radius_norm",
       "bound": {
@@ -12722,7 +12722,7 @@
       "arity": 1,
       "expression": "(`|∘²`(m))",
       "library": "|∘²(Multivector)",
-      "reference": "Antiscalar()",
+      "reference": "normWeightSquared(Dipole)",
       "dense": "",
       "cite": "2.88",
       "bound": {
@@ -12762,7 +12762,7 @@
       "arity": 1,
       "expression": "(`|□²`(m))",
       "library": "|□²(Multivector)",
-      "reference": "Antiscalar()",
+      "reference": "normWeightFlatSquared(Dipole)",
       "dense": "",
       "cite": "wiki:Flat_weight",
       "bound": {
@@ -12782,7 +12782,7 @@
       "arity": 1,
       "expression": "(`|⊘²`(m))",
       "library": "|⊘²(Multivector)",
-      "reference": "Antiscalar()",
+      "reference": "normRadiusSquared(Dipole)",
       "dense": "",
       "cite": "wiki:Radius_norm",
       "bound": {
@@ -13246,7 +13246,7 @@
       "arity": 1,
       "expression": "(`|∘²`(m))",
       "library": "|∘²(Multivector)",
-      "reference": "Antiscalar()",
+      "reference": "normWeightSquared(Circle)",
       "dense": "",
       "cite": "2.88",
       "bound": {
@@ -13286,7 +13286,7 @@
       "arity": 1,
       "expression": "(`|□²`(m))",
       "library": "|□²(Multivector)",
-      "reference": "Antiscalar()",
+      "reference": "normWeightFlatSquared(Circle)",
       "dense": "",
       "cite": "wiki:Flat_weight",
       "bound": {
@@ -13306,7 +13306,7 @@
       "arity": 1,
       "expression": "(`|⊘²`(m))",
       "library": "|⊘²(Multivector)",
-      "reference": "Antiscalar()",
+      "reference": "normRadiusSquared(Circle)",
       "dense": "",
       "cite": "wiki:Radius_norm",
       "bound": {
@@ -13770,7 +13770,7 @@
       "arity": 1,
       "expression": "(`|∘²`(m))",
       "library": "|∘²(Multivector)",
-      "reference": "Antiscalar()",
+      "reference": "normWeightSquared(Sphere)",
       "dense": "",
       "cite": "2.88",
       "bound": {
@@ -13810,7 +13810,7 @@
       "arity": 1,
       "expression": "(`|□²`(m))",
       "library": "|□²(Multivector)",
-      "reference": "Antiscalar()",
+      "reference": "normWeightFlatSquared(Sphere)",
       "dense": "",
       "cite": "wiki:Flat_weight",
       "bound": {
@@ -13830,7 +13830,7 @@
       "arity": 1,
       "expression": "(`|⊘²`(m))",
       "library": "|⊘²(Multivector)",
-      "reference": "Antiscalar()",
+      "reference": "normRadiusSquared(Sphere)",
       "dense": "",
       "cite": "wiki:Radius_norm",
       "bound": {
