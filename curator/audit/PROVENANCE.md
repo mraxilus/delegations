@@ -262,8 +262,8 @@ project. So a branch of that project clears it, as duty 3 says.
 
 **Knoller holds no list, since a policy of this repository has no place in a tool that runs on
 any.** `koch fix` passes knoller `should_drop_articles = false` for each file of a listed project,
-and the fence warning of that file takes the same mode. The record of knoller describes the mode
-as the policy of its caller, under Articles.
+and the note of each fence of that file takes the same mode. The record of knoller describes the
+mode as the policy of its caller, under Articles.
 
 - Rejected: the list in knoller, which would put a policy of this repository into a tool that runs
   on any repository.
@@ -286,8 +286,8 @@ as the policy of its caller, under Articles.
   record of the listed project gives no finding of English. In `rictadni` it gives one. A
   record that lacks its header table or a field, or a glossary that lacks a heading, still fails.
 - Verified by `suites/test_prose.nim`, `suites/test_fixes.nim` and `suites/test_audit.nim`: the
-  comment of lojban passes in Nim, cfg and TypeScript, and `koch fix` keeps its `a`. The fence
-  warning counts no article there, and the same source elsewhere keeps each finding and each fix.
+  comment of lojban passes in Nim, cfg and TypeScript, and `koch fix` keeps its `a`. The note of
+  a fence counts no article there, and the same source elsewhere keeps each finding and each fix.
 - Verified by `suites/test_plan.nim`: each record of the listed project selects it, rules
   propagation selects it alone, and an importer of that project reads no record.
 - Verified by `suites/test_audit.nim`: the static pass reports an entry whose project is gone.
@@ -2836,6 +2836,8 @@ needs no lock. The record of knoller holds the design of those fixers and checks
   (`dialect`). `fixes.nim` and the static pass both read that map.
 - Knoller also reads the pin of a nimble file and serves the compiler of each pin. Audit imports
   both, and keeps the policy of duty 8 (`## Toolchain`).
+- The static pass, each hook and `koch fix` take every rule of knoller but an experimental one
+  (`RULES_LIBRARY`, ruling 7258512260 on #1130). Verified by `suites/test_findings.nim`.
 - Rejected: knoller copied first and audit switched later. The code would stand twice, and the
   paragraphs of the records copied word for word would trip the check of copies.
 
@@ -2908,6 +2910,7 @@ notice, which the renderer cuts into summary and actual (Renderer, in the record
   `--form` forces either one, and `koch check` passes it on to the koch of the merge.
 - Each hook prints each finding in the line form, help last (`toLine`), as ruling 7197275206 on
   #1002 asks. So a refusal, the stop reason and the start context keep its remedy.
+- A finding that asks no fix prints with the mark `note` after its rule, in both forms (#1127).
 - Verified by `suites/test_findings.nim`, `suites/test_merge.nim` and `suites/test_hooks.nim`.
 
 **A check gives its remedy as help, and its expected value apart from its sentence.** The article
@@ -2953,9 +2956,9 @@ reads as one that holds a comment, and stays as written.
   Its finding stays for the hand.
 - A fence that closes outside the bracket, string or comment it opens in leaves the whole file
   as written. `koch fix` prints it with its line, and `checkFormatting` reports it alone.
-- `koch fix` prints a warning for each fence that it reads, with the lines that the fence keeps.
-  The warning names each rule that breaks inside the fence, with its count and its first line, as
-  knoller reads it (`checkFenceHeld`). So no held line goes unseen, and none is written. A warning
+- `koch fix` prints a note for each fence that it reads, with the lines that the fence keeps.
+  The note names each rule that breaks inside the fence, with its count and its first line, as
+  knoller reads it (`checkFenceHeld`). So no held line goes unseen, and none is written. A note
   changes no exit code.
 - Rejected: each fixer told of the fence, and each rewrite tested against it. Every fixer would
   carry the fence, and the masking holds it in one place.
@@ -2963,7 +2966,7 @@ reads as one that holds a comment, and stays as written.
 - Cost: a line that reads exactly `#!fix fenced` would read back as a fenced line, so a file that
   holds one stays as written.
 - Verified by `suites/test_fixes.nim`: fenced rows keep their spaces and their blank line, and
-  the call after the fence is fixed. The warning of that fence names its two breaks of spacing.
+  the call after the fence is fixed. The note of that fence names its two breaks of spacing.
   An open fence runs to the end, and a marker inside a string fences nothing. A fence across a
   bracket leaves its file, and a fixer that would indent a fence is skipped.
 
@@ -3001,9 +3004,9 @@ separator marks the split that the hand wants (D2 of #980).
   past `LINE_MAX`. `ROUNDS_MAX` is three, and the tree settles in two. Knoller runs the rounds
   again where a line stays wide, and holds each line that no wrap fits (`## Wraps` of its record).
 - A source that the fixers do not settle keeps the edits of the semantic pass and of the dead
-  exports alone. `koch fix` prints a warning with the message of knoller (`warnUnsettled`). It cites
+  exports alone. `koch fix` prints a note with the message of knoller (`warnUnsettled`). It cites
   no article, because the fault is in the tool (D1 a of #572). `suites/test_fixes.nim` holds the
-  warning of `warnUnsettled` for a fix built by hand, since no source in the suite leaves the fixers
+  note of `warnUnsettled` for a fix built by hand, since no source in the suite leaves the fixers
   unsettled.
 - Verified by `suites/test_fixes.nim`: one source that breaks each layout rule settles in one
   run. Every check then reports none of it, and a second run writes nothing.
@@ -3203,8 +3206,8 @@ names the nimble file of each project where a file declares one (`nimbleProject`
 
 **The context of a fix reads three more facts of each project for a fixer of one file.** These are
 the defaults of its configurations (rule 14 of #443), and the constants that each of its modules
-exports (rule 12). The third is the names of its modules (rules 8, 9 and 15). The fix and the
-fence warning of each entry take those of its project. The record of `curator/knoller` gives the
+exports (rule 12). The third is the names of its modules (rules 8, 9 and 15). The fix and the note
+of each fence of each entry take those of its project. The record of `curator/knoller` gives the
 reason of each (`## Configuration blocks`, `## Staging` and `## Names of a package`).
 
 - The names come from `namesPackage` of knoller, once for each project that an entry lies in
@@ -3281,7 +3284,7 @@ includer of a file is read among the Nim files of the tree.
   with its reason, and asks nothing.
 - `koch fix` fixes each conversion that the pass settles, and `koch check` and `koch test` report
   each one (D1 a of #558). The two checks run the pass once the restore stands, since a file
-  compiles only with the checkouts of its lock. A file the pass cannot resolve prints one warning
+  compiles only with the checkouts of its lock. A file the pass cannot resolve prints one note
   with its reason, and the exit code holds.
 - Verified by `suites/test_symbols.nim`, against the `nimsuggest` of the running compiler. It
   holds a file of the tree, a file it includes, and a file that compiles nowhere.
@@ -3340,9 +3343,9 @@ traces back to the line as given (`originApplied`).
   the next run writes its alias.
 - Cost: two markers or two `func` on one line match their edits by line and rule alone. So where one
   of them stays, the finding left can name the other one. How often a line holds two is unmeasured.
-- A fenced landmark index or constructor call counts in the warning of its fence, which reads the
-  names. A fenced marker or `proc` prints as left, since the fence warning reads no use or pure.
-- A file whose uses or pures the compiler resolved none prints a warning with its reason.
+- A fenced landmark index or constructor call counts in the note of its fence, which reads the
+  names. A fenced marker or `proc` prints as left, since the note of a fence reads no use or pure.
+- A file whose uses or pures the compiler resolved none prints a note with its reason.
 - Verified by `suites/test_fixes.nim`, with uses and pures written by hand, and with the names of
   a tree. It holds an index of several aliases before and after a written one, and a fenced call
   of a constructor.
@@ -3354,11 +3357,9 @@ rules where `knoller --check <project>` reports it, with the same counts. Both r
 again on `curator/audit` and `curator/knoller`, whose files differ there. A script outside the
 tree matched each report of the two outputs by rule, path and line.
 
-- The run read the code before `4998481a` and `ea179bdf`. Neither changes a count, and the second
-  changes only the warning of a refused rename.
-- Knoller prints a refused rename twice, as a warning and as a finding left, and `koch fix` prints
-  it once. Each warning of rule 11 is of a whole file that the compiler proves nothing of, and
-  each tool prints it once.
+- The run read the code before `4998481a`, `ea179bdf` and #1127, which change no count. Each tool
+  prints a refused rename once, as a finding whose help gives the reason. Each note of rule 11 is
+  of a whole file that the compiler proves nothing of, and each tool prints it once.
 - Cost: over the files of `curator/knoller` at `2d496af8`, `koch fix --dry-run --branch:main` takes
   65.4 s built there, and 34.9 s built at `8a7b2f61`. That build fixes each entry on the pool, and
   reads the names and the renames once (the profile on #1001). Each figure is the median of three
@@ -3379,7 +3380,7 @@ of knoller, under Content fixes.
   So each project reads with the grammar of its own pin. 2.2.12 lexes as names the glyph
   operators that 2.4.0 lexes as operators.
 - Where no compiler serves a pin, or a project pins none, no group goes. `koch fix` then prints
-  one warning of rule `needless-parentheses`, and the exit code stays.
+  one note of rule `needless-parentheses`, and the exit code stays.
 - An entry that asked nothing read only sources that hold an answer, and an answer never changes
   once held. So each round fixes again only the entries that asked, and the scope check reads all
   parts joined. The first fix and each round run on the pool of knoller, as its command line does
@@ -3401,8 +3402,8 @@ comes from the charter alone, so knoller holds its names and their replacements 
 there). Nim source takes that check whole. The identifiers of each line of every other kind,
 less those that its comments hold, go to the same check. So each kind reports in the same words.
 
-- `koch fix` gives the same drive code to the fence warning of knoller (`isCodeDrive`). So the
-  warning counts a fixed wait where the static pass reports one.
+- `koch fix` gives the same drive code to the note of a fence of knoller (`isCodeDrive`). So the
+  note counts a fixed wait where the static pass reports one.
 - Verified by `suites/test_fixes.nim`: a fenced `sleep` counts under `tests/` and `tools/` of a
   project, and not under its `src/` or at the root.
 
