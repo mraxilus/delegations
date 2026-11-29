@@ -142,6 +142,25 @@ suite "Command line":
     for option in ["--full", "--rules:", "--skip:", "experimental"]: check option in USAGE
 
 
+  test "rule run both names and skips is usage error, and its line names that rule":
+    # Case: `--rules:tab --skip:tab` printed usage alone, so no line said which rule (critic of
+    #   #1017). Domain: every rule, named and skipped in either order, beside rule only named and
+    #   rule only skipped, and named twice; id naming no rule is `idsUnknown`'s alone.
+    for rule in Rule:
+      let other = if rule == Rule.Tab: Rule.Fence else: Rule.Tab
+      check idsNamedAndSkipped(["--rules:" & rule.id, "--skip:" & rule.id, "a.nim"]) == @[rule.id]
+      check idsNamedAndSkipped([
+        "--skip:" & rule.id & "," & other.id, "--rules:" & rule.id, "--rules:" & rule.id, "a.nim"
+      ]) == @[rule.id]  # skipped first, named twice, other skipped alone
+      check idsNamedAndSkipped(["--rules:" & rule.id & "," & other.id, "--skip:" & rule.id]) ==
+          @[rule.id]  # other named alone
+      check idsNamedAndSkipped(["--rules:" & rule.id, "--skip:" & other.id, "a.nim"]).len == 0
+      check idsNamedAndSkipped(["--full", "--skip:" & rule.id, "a.nim"]).len == 0
+    check idsNamedAndSkipped(["--rules:tab,fence", "--skip:fence,tab", "a.nim"]) ==
+        @["tab", "fence"]  # in order run names them
+    check idsNamedAndSkipped(["--rules:nope", "--skip:nope", "a.nim"]).len == 0
+
+
   test "dialect follows extension, and other file has none":
     check "a.nim".dialect == some(Dialect.Module)
     check "a.nims".dialect == some(Dialect.Script)
@@ -582,6 +601,9 @@ suite "Command line":
     let unknown = ran(["--rules:func-pure,nope"])
     check unknown.code == 2  # usage error
     check unknown.lines[0] == "Rule id names no rule of knoller; got `nope`."
+    let both = ran(["--rules:func-pure,tab", "--skip:tab"])
+    check both.code == 2  # usage error
+    check both.lines[0] == "Run both names and skips rule; got `tab`."
 
 
   test "run of fast rules calls no compiler where no fast rule asks, and full run calls it":
