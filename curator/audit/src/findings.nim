@@ -29,7 +29,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, options, sequtils, strutils, tables]
+import std/[algorithm, options, strutils, tables]
 import ../../knoller/src/knoller
 import ./checks
 
@@ -210,9 +210,11 @@ func toFinding*(report: Report): Finding =
   )
 
 
-func toFindings*(reports: openArray[Report]): seq[Finding] =
-  ## Render each report of knoller as finding, in order given.
-  reports.mapIt(it.toFinding)
+func toFindings*(reports: openArray[Report], rules = RULES_LIBRARY): seq[Finding] =
+  ## Render each report of knoller whose rule `rules` takes as finding, in order given; static
+  ##   pass, each hook and `koch fix` take every rule but experimental one (`RULES_LIBRARY`).
+  for report in reports:
+    if report.rule in rules: result.add report.toFinding
 
 
 func `<`*(a, b: Finding): bool =

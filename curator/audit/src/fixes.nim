@@ -57,6 +57,9 @@
 ##     does not run yet; pull request wiring its tree form, one line in `auditTree`, lands once
 ##     rest of tree is clean (CURATOR.md, duty 3); exact banners it holds, static pass reads
 ##     already (`form.nim`), since no project breaks them.
+##   Fix takes every rule but experimental one (`RULES_LIBRARY`, ruling 7258512260 of #1130):
+##     pass of rule it leaves out asks nothing, edit and fixer of it write nothing, and its
+##     report renders as no finding (`toFindings`), so experimental rule gates no push.
 ##   Scope: every path fix would write goes through `scope.checkScope` for branch. One path
 ##     outside refuses every write, so run writes all it planned or nothing. Curator branch
 ##     thus never writes contributor code (`checkPropagation`), as CURATOR.md duty 11 asks.
@@ -230,10 +233,13 @@ func renames*(
     let
       exempt = glossaries.exemptions(e.path)
       package = names.getOrDefault(e.path.nimbleProject)
-      recased = renamesCase(e.content, exempt).composed(
-        renamesCut(e.content, package.axes, package.words, exempt),
-      )
-    for (line, column, name, renamed) in renamesAbbreviation(e.content, exempt):
+      cut =
+        if Rule.CutName in RULES_LIBRARY: renamesCut(e.content, package.axes, package.words, exempt)
+        else: @[]
+      recased = renamesCase(e.content, exempt).filterIt(it.rule in RULES_LIBRARY).composed(cut)
+      abbreviations =
+        if Rule.Abbreviation in RULES_LIBRARY: renamesAbbreviation(e.content, exempt) else: @[]
+    for (line, column, name, renamed) in abbreviations:
       if recased.anyIt(it.line == line and it.column == column): continue
       let rename = Rename(
         path: e.path,
@@ -298,7 +304,9 @@ proc checkConversions*(
   ## Report each type conversion `x.T` in Nim files under directories, as semantic pass settles
   ##   it (STYLE.md §5), so check reports what fix rewrites (D1 of #558). File holding no
   ##   candidate asks nothing; file pass cannot resolve warns at its path, with reason and no
-  ##   article, under rule `type-conversion`, and finds nothing.
+  ##   article, under rule `type-conversion`, and finds nothing; none where library takes no
+  ##   such rule (`RULES_LIBRARY`).
+  if Rule.Conversion notin RULES_LIBRARY: return
   var queries: seq[Query]
   for e in tree:
     if not e.isKindNim or not directories.anyIt(e.path.startsWith(it & "/")): continue
@@ -338,8 +346,8 @@ proc readFacts*(
       it.isKindNim and it.path notin locked and it.path.nimbleProject.len > 0,
     ).mapIt((it.path, it.content))
   var toolchains = initToolchains()
-  result.uses = files.resolveMarkers("", absolute, toolchains)
-  result.pures = files.resolvePures("", absolute, toolchains)
+  if Rule.UsedMarker in RULES_LIBRARY: result.uses = files.resolveMarkers("", absolute, toolchains)
+  if Rule.PureFunc in RULES_LIBRARY: result.pures = files.resolvePures("", absolute, toolchains)
   var nimbles = initTable[string, string]()  # Absolute path of each nimble file, by tree's.
   for (path, _) in files: nimbles[path.nimbleProject] = absolute / path.nimbleProject
   let libraries = nimbles.modulesLibrary
@@ -446,14 +454,15 @@ func fixSource(
     semantic.add plan.edits[path]
     for (file, line) in plan.lines:
       if file == path: result.fixed.add initReport(path, line, plan.rename.rule).toFinding
-  if path in context.answers:
+  if path in context.answers and Rule.Conversion in RULES_LIBRARY:
     let (edits, reports) =
       editsConversion(path, source, context.answers[path], fence.lines, semantic)
     semantic.add edits
     result.fixed.add reports.toFindings
   let
     names = context.names.getOrDefault(path.nimbleProject)
-    (aliased, aliasing) = editsLandmark(path, source, names.landmarks, fence.lines, semantic)
+    landmarks = if Rule.AliasLandmark in RULES_LIBRARY: names.landmarks else: @[]
+    (aliased, aliasing) = editsLandmark(path, source, landmarks, fence.lines, semantic)
   semantic.add aliased
   result.fixed.add aliasing.toFindings
   let
@@ -584,7 +593,7 @@ func fixEntry(e: Entry; locked: openArray[string]; context: Context): Fixed =
       rule = plan.rename.rule.id,
     )
   let entry = e.content.blockEntry
-  if entry.refusal.len > 0:
+  if entry.refusal.len > 0 and Rule.BlockEntry in RULES_LIBRARY:
     result.left.add finding(
       e.path,
       entry.bindings[0][0],
