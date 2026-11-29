@@ -163,11 +163,11 @@ doc of the type there names the pair the homogeneous scalar, and no longer dual 
 - **Callers of `|⊘`.** No function of the library calls it, except its alias `normRadius`. Two
   tests do: the test of (4.45), and P04's test of typed norms. The catalogue of this project
   measures `|⊘`, and the bench folds the value of an `Option` where it has one.
-- **Time of the radius norm.** In the evaluation, `|⊘` takes 24.02 ns at cga4d against 4.18 ns at
-  pin, and 25.51 ns at cga5d against 8.98 ns. The median of the paired ratios is ×5.7 at cga4d and
-  ×2.7 at cga5d. It holds both roots of the pair, 6 divides, and tests the sign of 𝐦 ∘ 𝐦, where pin
-  takes one float root. In return its share of NaN falls from 0.53 to 0 at cga4d, and from 0.50 to
-  0 at cga5d.
+- **Time of the radius norm.** In the evaluation, `|⊘` takes 11.05 ns at cga4d against 3.23 ns at
+  pin, and 15.52 ns at cga5d against 6.88 ns. The median of the paired ratios is ×3.4 at cga4d and
+  ×2.3 at cga5d. The root of the pair spends 3 divides and 3 tests on its two parts, where pin takes
+  one float root. In return its share of NaN falls from 0.53 to 0 at cga4d, and from 0.50 to 0 at
+  cga5d.
 - **An unwrap where a root always exists.** At cga4d and cga5d the root is never none, yet the
   caller unwraps it, since each function has one type in every algebra.
 - **Split-complex root.** At cga3d and cga6d no pair squares to a negative value under ⟇. So there
