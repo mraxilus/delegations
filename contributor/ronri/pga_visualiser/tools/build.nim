@@ -167,6 +167,8 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ## Comparison panel, appended to mockup's page; reads comparison from bridge at load.
   PATH_PANEL_JS_MOCKUP = BUILD / "panel" / "mockup" / "panel.js"
     ## Panel's script, which `tsc` emits and `mockup` fills at `@SCRIPT@` of `PATH_PANEL_MOCKUP`.
+  PATH_MEASURE_JS_MOCKUP = BUILD / "panel" / "mockup" / "measure.js"
+    ## Panel's measure, which `tsc` emits and `mockup` fills before panel, since panel calls it.
   TOKEN_SCRIPT = "@SCRIPT@"
     ## Token every script replaces, so committed shell stays whole document.
   TOKEN_EMBED = "@EMBED:"  ## Opening of token one font face replaces.
@@ -712,8 +714,8 @@ proc mockup() =
   ## Assemble comparison mockup: page, bridge under `-d:mockup`, and comparison panel.
   ##   Its own file, so page reader runs is never built with comparison in it.
   ##   Title names comparison, so each mockup published stands apart from page.
-  ##   Panel's script is TypeScript, which `types` checks and emits, filled at panel's own
-  ##   `@SCRIPT@` as shell's scripts are at shell's.
+  ##   Panel's scripts are TypeScript, which `types` checks and emits, filled at panel's own
+  ##   `@SCRIPT@` as shell's scripts are at shell's: measure first, since panel calls it.
   let title = titleMockup()
   var page = assemble(["-d:mockup"], PATH_BRIDGE_JS_MOCKUP)
   let (opening, closing) = (page.find("<title>"), page.find("</title>"))
@@ -721,15 +723,16 @@ proc mockup() =
     raise newException(OSError, "Shell carries no `<title>`; mockup cannot name itself.")
   page = page[0 ..< opening + "<title>".len] & title & " Mockup" & page[closing .. ^1]
 
-  # Fill panel's script, failing where panel or emitted script is missing.
+  # Fill panel's scripts, failing where panel or emitted script is missing.
   let panel = readFile(PATH_PANEL_MOCKUP)
   if TOKEN_SCRIPT notin panel:
     raise newException(OSError, "Panel carries no `" & TOKEN_SCRIPT & "`; nothing to fill.")
-  if not fileExists(PATH_PANEL_JS_MOCKUP):
-    raise newException(OSError, "Missing script `" & PATH_PANEL_JS_MOCKUP &
-      "`; type-check emitted none.")
-  page = page.strip(leading = false) & "\n" &
-    panel.replace(TOKEN_SCRIPT, "\n" & readFile(PATH_PANEL_JS_MOCKUP) & "\n")
+  var scripts = ""
+  for path in [PATH_MEASURE_JS_MOCKUP, PATH_PANEL_JS_MOCKUP]:
+    if not fileExists(path):
+      raise newException(OSError, "Missing script `" & path & "`; type-check emitted none.")
+    scripts.add readFile(path) & "\n"
+  page = page.strip(leading = false) & "\n" & panel.replace(TOKEN_SCRIPT, "\n" & scripts)
   createDir BUILD
   writeFile(PATH_PAGE_MOCKUP, page)
   echo "Wrote ", PATH_PAGE_MOCKUP, " (", page.len, " bytes)."
