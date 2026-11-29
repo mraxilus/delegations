@@ -229,6 +229,42 @@ suite "Command line":
       check beside.joined(is_check, []).code == 1
 
 
+  test "terminal form prints rows of `auto` first, then unsettled file, blocks, table, sentence":
+    # Case: terminal form printed one line for each rewrite and closed on count alone (#1127).
+    #   Domain: fix and `--check`, each group, and run of no finding.
+    privateAccess(Part)
+    let
+      tab = initReport("b.nim", 2, Rule.Tab, "Line holds tab.")
+      debug = initReport("b.nim", 1, Rule.OutputDebug, "Code leaves no debug output; got `x`.")
+      parts = [
+        Part(path: "b.nim", source: "x\nlet\tb = 2\n", unsettled: UNSETTLED, left: @[tab],
+             held: @[debug]),
+        Part(path: "a.nim", fixed: @[
+          initReport("a.nim", 3, Rule.SpacingExpression),
+          initReport("a.nim", 1, Rule.SpacingExpression),
+          initReport("a.nim", 2, Rule.DocMissing),
+        ]),
+      ]
+    for is_check in [false, true]:
+      let
+        word = if is_check: "auto" else: "fixed"
+        lines = parts.joined(is_check, [], Form.Terminal).lines
+      check lines[0 .. 2] == @[
+        "a.nim  :1, 3  expression-spacing  2 " & word,
+        "       :2     missing-doc         1 " & word,
+        "b.nim: unsettled: " & UNSETTLED,
+      ]  # rows of file in order of first line, then unsettled file
+      check lines[3] == "" and lines[4].startsWith("b.nim:2  tab\n")  # manual block
+      check lines[5] == "" and lines[6].startsWith("b.nim:1  debug-output note\n")  # then note
+      check lines[7] == "" and lines[8].endsWith("auto  manual  note")
+      check lines[^1] == "5 findings in 2 files: 3 " & word & ", 1 manual, 1 note."
+      check parts.joined(is_check, []).lines[^1] == "3" &
+        (if is_check: " to fix." else: " fixed.")  # line form keeps its count
+    check joined([], true, [], Form.Terminal).lines == @["0 findings."]  # clean run
+    check parts.joined(true, [], Form.Terminal, is_colored = true).lines[0].startsWith(
+      "\e[1ma.nim\e[0m  \e[1m:1, 3\e[0m  \e[2mexpression-spacing\e[0m")
+
+
   test "finding and note print through renderer: line form, unless caller picks terminal":
     # Domain: finding left and warning of one file, in each form, colored and not (STYLE.md §3).
     privateAccess(Part)
@@ -251,8 +287,14 @@ suite "Command line":
       "b.nim:1  fence-held note\n\n  fence keeps its lines as written\n\n" &
         "     1 │ #!fix off\n\n  actual  lines `1` to `2`",
       "",
-      "0 to fix.",
-    ]  # terminal: blank line before each finding, and before count
+      "            auto  manual  note",
+      "tab            ·       1     ·",
+      "fence-held     ·       ·     1",
+      "─".repeat(30),
+      "total          0       1     1",
+      "",
+      "2 findings in 1 file: 1 manual, 1 note.",
+    ]  # terminal: blank line before each finding, and before table and sentence (#1127)
     check not parts.joined(true, [], Form.Terminal).lines.anyIt("\e[" in it)  # no color unasked
     check parts.joined(true, [], Form.Terminal, is_colored = true).lines.anyIt(
       "\e[1mb.nim:2\e[0m" in it
@@ -923,7 +965,7 @@ suite "Command line":
       check "undeclared" in answers[path].reason  # `x` stands under define none passes
 
 
-  test "rename planned is written first, and rename refused warns where it is declared":
+  test "rename planned is written first, and rename refused folds into finding where declared":
     const source =
       "{.experimental: \"strictFuncs\".}\n\nfunc twice(Count: int): int = Count * 2\n  ## Double.\n"
     let
@@ -945,11 +987,22 @@ suite "Command line":
       )
     check fixed.written == @[("a.nim", source.replace("Count", "count"))]
     check fixed.lines == @["a.nim:3: name-case fixed", "a.nim:3: name-case fixed", "2 fixed."]
-    check refused.lines[^2] == "a.nim:3: name-case note: actual=\"Count\" message=\"rename " &
-      "to `count` stays for hand, since it is refused: declaring file does not compile on its " &
-      "pin\""
-    check refused.lines.anyIt(it.startsWith("a.nim:3: name-case: "))  # check still reports
+    check refused.lines == @[
+      "a.nim:3: name-case: actual=\"Count\" expect=\"count\" message=\"parameter is " &
+        "`snake_case`\" help=\"rename by hand, since declaring file does not compile on its pin\"",
+      "0 to fix.",
+    ]  # reason of refusal is help of finding of check, so problem prints once (#1127)
     check refused.code == 1
+    let lone = outcome(
+      [("a.nim", source)],
+      [],
+      is_check = true,
+      plans = [Plan(rename: Rename(path: "a.nim", line: 1, name: "x", renamed: "y",
+                                   rule: Rule.CaseName), refusal: "it is fenced")],
+    )
+    check lone.lines[0] == "a.nim:1: name-case: actual=\"x\" expect=\"y\" message=\"name takes " &
+      "rename to `y`, which fix refuses\" help=\"rename by hand, since it is fenced\""
+      # refusal no finding answers stands as finding of its own, never note
 
 
   test "rename reads project of declaring file, and writes only files named (D2 a of #558)":

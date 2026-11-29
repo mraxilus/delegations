@@ -101,7 +101,7 @@ suite "Names of package":
       "axis value `left` last\"" notin outcome.lines  # wrapper of library is no axis value
 
 
-  test "cut rename goes through semantic pass, joins case rename, and refused rename warns":
+  test "cut rename goes through semantic pass, joins case rename, and refusal folds into finding":
     # Case held: `𝐦_grade`, `left_name` and `antiscalar`, lines 392 of `tests/suites.nim`, 45 of
     #   `pga/emitters.nim` and 173 of `tests/suites.nim` of PGA library at `3d9696e` (rule 8 of
     #   #443); `scalar_anti` reads as template `scalarAnti`, so its rename is refused.
@@ -138,11 +138,10 @@ suite "Names of package":
     for name in ["left_name", "rightName", "𝐦_grade", "scalar_anti"]: check name notin written
     check "p/src/a.nim:11: name-cut fixed" in outcome.lines  # each use of `𝐦_grade`
     check "p/src/a.nim:9: name-case fixed" in outcome.lines
-    check outcome.lines.anyIt(it.startsWith("p/src/a.nim:12: name-cut note: " &
-      "actual=\"antiscalar\" message=\"rename to `scalar_anti` stays for hand, since it is " &
-      "refused:"))
-    check "p/src/a.nim:12: name-cut: actual=\"antiscalar\" message=\"name puts `anti` after " &
-      "word it qualifies, as `scalarAnti`\"" in outcome.lines
+    check "p/src/a.nim:12: name-cut: actual=\"antiscalar\" expect=\"scalar_anti\" " &
+      "message=\"name puts `anti` after word it qualifies, as `scalarAnti`\" help=\"rename by " &
+      "hand, since `scalar_anti` already stands in `src/a.nim`\"" in outcome.lines
+    check outcome.lines.countIt(it.startsWith("p/src/a.nim:12: ")) == 1  # refusal folds in
 
 
   test "planner that refuses composed rename writes neither its case part nor its cut":
@@ -172,16 +171,15 @@ suite "Names of package":
     let outcome = outcome(files, [], false, root, plans = plans, nimbles = nimbles)
     for written in outcome.written:
       for name in ["right_name", "name_right"]: check name notin written[1]
-    check "p/src/a.nim:10: name-case: actual=\"rightName\" message=\"parameter is " &
-      "`snake_case`\"" in outcome.lines
+    const help = "help=\"rename by hand, since `name_right` already stands in `src/a.nim`\""
+    check "p/src/a.nim:10: name-case: actual=\"rightName\" expect=\"name_right\" " &
+      "message=\"parameter is `snake_case`\" " & help in outcome.lines
     check "p/src/a.nim:10: name-cut: actual=\"rightName\" message=\"name opens with head, " &
-      "axis value `right` last\"" in outcome.lines
-    check outcome.lines.anyIt(it.startsWith("p/src/a.nim:10: name-case note: " &
-      "actual=\"rightName\" message=\"rename to `name_right` stays for hand, since it is " &
-      "refused:"))
+      "axis value `right` last\" " & help in outcome.lines  # composed rename settles both
+    check outcome.lines.countIt(it.startsWith("p/src/a.nim:10: ")) == 2  # no note beside them
 
 
-  test "rename refused before semantic pass warns at path run names, from root or inside":
+  test "rename refused before semantic pass folds at path run names, from root or inside":
     # Case of wiring of audit: rename of `Anticlockwise` at `rotation.nim:70` of `dance_ontology`
     #   printed `left` alone, since plan refused before pass kept path inside its project.
     #   Domain: path run names, from root of repository and from inside project.
@@ -207,9 +205,11 @@ suite "Names of package":
       check plans.mapIt((it.rename.path, it.rename.renamed, it.refusal.len > 0)) ==
         @[(path, "ClockwiseAnti", true), (path, "NAME_LEFT", true)]
       let outcome = outcome(files, [], false, directory, plans = plans, nimbles = nimbles)
-      check outcome.lines.anyIt(it.startsWith(path & ":3: name-cut note: " &
-        "actual=\"Anticlockwise\" message=\"rename to `ClockwiseAnti` stays for hand, since " &
-        "it is refused: `$` of member reads its name"))
-      check outcome.lines.anyIt(it.startsWith(path & ":8: name-cut note: " &
-        "actual=\"LEFT_NAME\" message=\"rename to `NAME_LEFT` stays for hand, since it is " &
-        "refused: `strdefine` gives `LEFT_NAME`"))
+      check outcome.lines.anyIt(it.startsWith(path & ":3: name-cut: " &
+        "actual=\"Anticlockwise\" expect=\"ClockwiseAnti\" ") and
+        it.endsWith("help=\"rename by hand, since `$` of member reads its name\""))
+      check outcome.lines.anyIt(it.startsWith(path & ":8: name-cut: " &
+        "actual=\"LEFT_NAME\" expect=\"NAME_LEFT\" ") and
+        it.endsWith("help=\"rename by hand, since `strdefine` gives `LEFT_NAME`, which caller " &
+          "passes\""))
+      check not outcome.lines.anyIt(" note: " in it)  # each refusal folds into its finding
