@@ -124,7 +124,19 @@ suite "Classes of rules":
       check rulesTaken([], [rule], is_full = true, classes) == full - {rule}
       check rule notin rulesTaken([], [rule], is_full = false, classes)
     check rulesTaken([], [], is_full = false) == fast  # table of rules by default
-    check RULES_EVERY.card == Rule.high.ord + 1  # library caller takes every rule by default
+    check RULES_EVERY.card == Rule.high.ord + 1  # every rule, experimental too
+
+
+  test "library caller takes every rule but experimental one (ruling 7258512260 of #1130)":
+    # Case: each library caller took every rule, experimental too, so experimental rule would
+    #   gate push before it moves to fast or expensive class. Domain: every rule, under table
+    #   that gives each class rules, and under table of knoller, which holds none experimental.
+    var classes: array[Rule, Class]
+    for rule in Rule: classes[rule] = Class(rule.ord mod 3)
+    for rule in Rule:
+      check (rule in rulesLibrary(classes)) == (classes[rule] != Class.Experimental)
+    check rulesLibrary(classes) == rulesTaken([], [], is_full = true, classes)  # as `--full`
+    check RULES_LIBRARY == rulesLibrary(LUT_CLASS_BY_RULE)  # constant reads table of knoller
 
 
   test "id parses back to its rule, and text naming no rule parses to none":
