@@ -34,12 +34,14 @@
 ##     reference function to no fill, no copy and no check.
 ##   Norms of each part, center norm and radius norm follow Tables 4.28 and 4.29, in order
 ##     of book's terms, squared and as root.
-##     Each square equals Terathon's `Squared…Norm`, which spells no root.
+##     Each square of round object equals Terathon's `Squared…Norm`, which spells no root.
+##     Flat bulk and weight squares of flat object equal `SquaredBulkNorm` and
+##       `SquaredWeightNorm` of `TSRigid2D.h`; Terathon spells no zero round square of flat.
 ##     Center norm squared is ‖𝐮‖∙² + ‖𝐮‖□², i.e. (4.43). Library declares `|⊙` as error, so
 ##       center norm pairs no library form, and stands in `MISSING` of catalogue as gap.
 ##     Radius root is float root of its square, so imaginary object reads NaN, as in library.
-##   Cost: flat objects are operands of parts and norms alone; every other map takes round
-##     objects, and gives flats only as results, as carrier does.
+##   Cost: flat objects are operands of parts and norms alone; every other typed map takes
+##     round objects, and gives flats only as results, as carrier does.
 
 {.experimental: "strictFuncs".}
 
