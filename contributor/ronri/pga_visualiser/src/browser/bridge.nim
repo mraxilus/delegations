@@ -47,7 +47,7 @@ var SCRATCH: DrawScratch
   ##   Sized by `LINES_GRID_MAX`, most one-piece chords grid family can lay.
 
 
-type
+type  #  Define flat buffers, keys of overlay, results of apply and drag, and frame's data and cost.
   FlatBuffer = ref object of RootObj
     ## Define opaque handle on JS `Float32Array`, never constructed in Nim.
     ##   Page's own memory, filled from here.
@@ -103,36 +103,36 @@ type
 
   DragResult = object  ## Define what ending drag produced.
     created_handle: cint  ## Handle added, or `SLOT_NONE` where nothing was.
-      ## Over empty space, on own source, on pair making nothing, or on `more…`.
+      ##   Over empty space, on own source, on pair making nothing, or on `more…`.
     message: cstring  ## Outcome, for display as desktop panel's status line.
     is_more: bool  ## Whether release chose `more…`.
-      ## Builds nothing and leaves both operands selected for apply section.
+      ##   Builds nothing and leaves both operands selected for apply section.
     clicked_handle: cint  ## Object press that never became drag came down on.
-      ## `SLOT_NONE` for every actual drag.
-      ## Caller selects it, alone or added where shift is held.
+      ##   `SLOT_NONE` for every actual drag.
+      ##   Caller selects it, alone or added where shift is held.
 
   FrameData = object
     ## Define one frame's vertex data plus transform it is drawn through.
     ##   Everything caller needs to issue this frame's `gl.drawArrays` calls.
     ribbon_vertices, point_vertices: FlatBuffer
     ring_records: FlatBuffer  ## Fourteen floats per ring, `mesh.RingRecord`'s field order.
-      ## One record per rim, where ribbon records per segment were most of all ribbon
-      ## traffic; figures in `PROVENANCE.md`.
+      ##   One record per rim, where ribbon records per segment were most of all ribbon traffic.
+      ##     Figures in `PROVENANCE.md`.
     disc_records: FlatBuffer  ## Thirteen floats per disc, `mesh.DiscRecord`'s field order.
-      ## For instanced quad draw.
+      ##   For instanced quad draw.
     dome_records: FlatBuffer  ## Eight floats per dome, `mesh.DomeRecord`'s field order.
-      ## For instanced sphere draw.
+      ##   For instanced sphere draw.
     veil_runs: FlatBuffer  ## Translucent pass's draw order, three floats per run.
-      ## Kind (`mesh.VeilKind` ordinal), first record, count.
-      ## Walked in sequence so two veils blend in order scene emitted them; see
-      ## `mesh.VeilRuns`.
+      ##   Kind (`mesh.VeilKind` ordinal), first record, count.
+      ##   Walked in sequence so two veils blend in order scene emitted them.
+      ##     See `mesh.VeilRuns`.
     view_projection: seq[float32]
     furniture_ribbon_vertices: FlatBuffer  ## Lattices and world axes alone, drawn first.
-      ## Built at own thinner width (`mesh.WIDTH_LINE_FURNITURE`), since ribbon carries
-      ## width as geometry.
+      ##   Built at own thinner width (`mesh.WIDTH_LINE_FURNITURE`), since ribbon carries width
+      ##     as geometry.
     is_grown: bool  ## Whether every object has finished appearing by this frame.
-      ## Birth stamps are staggered on load, so this says when scene stops changing on its
-      ## own; see `BORN_LAST`.
+      ##   Birth stamps are staggered on load, so this says when scene stops changing on its own.
+      ##     See `BORN_LAST`.
     ms_build, ms_place, ms_furniture, ms_scene, ms_flatten: float32
       ## Record what this frame's assembly cost, in milliseconds.
       ##   Whole of `nimBuildFrame`, and its four phases: placing every object through
@@ -192,12 +192,12 @@ type
       ## Count objects of each kind times above are for.
       ##   Reader can divide: "is one expensive, or are there many?".
     count_points_culled: int  ## Count points skipped for lying outside view.
-      ## Beside `count_points`, so panel can say drawn of standing; see `isPointInView`.
+      ##   Beside `count_points`, so panel can say drawn of standing; see `isPointInView`.
     ribbon_over, ring_over, point_over, veil_run_over: int  ## How much of each stream's end
-      ## is overlay run, drawn after rest over cleared depth.
-      ## Count of tail rather than index it starts at, so glue subtracts nothing; see
-      ## `mesh.Mesh.index_overlay` and `renderer.drawRun`.
-      ## Vertices for points, records for ribbons and rings, whole runs for veils.
+      ##   is overlay run, drawn after rest over cleared depth.
+      ##   Count of tail rather than index it starts at, so glue subtracts nothing.
+      ##     See `mesh.Mesh.index_overlay` and `renderer.drawRun`.
+      ##   Vertices for points, records for ribbons and rings, whole runs for veils.
 
   SceneCost = object
     ## Define tally of what each kind of scene object cost this frame, and how many there were.
@@ -279,102 +279,103 @@ template fill6(flat: var FlatFloats; a, b, c, d, e, f: float32): FlatBuffer =
 
 #[ Panel State ]#
 
-var
+var  #  Hold page's scene and camera, frame's meshes and placements, and state between calls.
   SCENE_PAGE: Scene
   CAMERA_PAGE: Camera
   MARKS_PICKED: array[OBJECTS_MAX, bool]  ## Mark each picked handle while frame is built.
-    ## Set and cleared around frame's loops; see `selection.markOnto`.
+    ##   Set and cleared around frame's loops; see `selection.markOnto`.
   MESHES_FURNITURE, MESHES_SCENE: Meshes  ## Hold meshes at module scope, reused every frame.
-    ## Cleared through `clearMeshes` rather than declared per frame.
-    ## `clearMeshes` resets each mesh's `count_vertices`, not storage, mirroring
-    ## `main.nim`'s `MESHES_SCENE`/`MESHES_FURNITURE`.
-    ## As `nimBuildFrame` locals, each call reallocates and zero-fills whole fixed
-    ## storage regardless of object count: `Meshes` reserves it up front, and JS backend
-    ## has no stack allocation.
-  SETTINGS_OVERLAY_FRAME = none(SettingsOverlay)  ## What `SCALE_OVERLAY` and
-    ## `VIEW_PROJECTION_OVERLAY` were derived from in this frame, or none before first
-    ## reader of frame.
-    ## Dropped by each frame build, so nothing derived survives into next frame.
+    ##   Cleared through `clearMeshes` rather than declared per frame.
+    ##   `clearMeshes` resets each mesh's `count_vertices`, not storage, mirroring
+    ##     what `main.nim`'s `MESHES_SCENE` and `MESHES_FURNITURE` do.
+    ##   As `nimBuildFrame` locals, each call reallocates and zero-fills whole fixed storage
+    ##     regardless of object count: `Meshes` reserves it up front, and JS backend has no
+    ##     stack allocation.
+  SETTINGS_OVERLAY_FRAME = none(SettingsOverlay)  ## What overlay's view was derived from in
+    ##   this frame, or none before first reader of frame.
+    ##   That view is `SCALE_OVERLAY` and `VIEW_PROJECTION_OVERLAY`.
+    ##   Dropped by each frame build, so nothing derived survives into next frame.
   SCALE_OVERLAY: DrawExtent  ## Draw extent overlay calls share; see `ensureViewOverlay`.
   VIEW_PROJECTION_OVERLAY: Matrix4  ## View-projection those same calls share.
   EXTENT_FRAME: DrawExtent  ## Draw extent frame build derived, at framebuffer height.
   SIGHT_FRAME = none(SettingsOverlay)  ## Camera `EXTENT_FRAME` was derived from.
-    ## Overlay reading same camera in same frame takes that extent at its own height rather
-    ## than reading stance and deriving algebra twins again; see `ensureViewOverlay`.
-    ## Viewport fields name framebuffer and are never compared; see `isSameSight`.
+    ##   Overlay reading same camera in same frame takes that extent at its own height, rather
+    ##     than reading stance and deriving algebra twins again; see `ensureViewOverlay`.
+    ##   Viewport fields name framebuffer and are never compared; see `isSameSight`.
   BOX_MARKER: ref Marker = new(Marker)  ## One box every shaping fills.
-    ## Allocated once.
-    ##   `Marker` reserves every marker kind's fixed arrays, so `new` per shaping is
-    ##   kilobytes allocated and zeroed per selected object per frame.
-    ## `markerFor` fills caller storage, so one box serves every call and
-    ## `nimSelectionPulse` reads back what `nimSelectionMarker` filled.
+    ##   Allocated once.
+    ##     `Marker` reserves every marker kind's fixed arrays, so `new` per shaping is
+    ##       kilobytes allocated and zeroed per selected object per frame.
+    ##   `markerFor` fills caller storage, so one box serves every call.
+    ##     `nimSelectionPulse` reads back what `nimSelectionMarker` filled.
   MARKER_SHAPED = none(ShapedMarker)  ## Marker `nimSelectionMarker` last shaped in this
-    ## frame, with everything it was shaped from.
-    ## Dropped by each frame build, as `SETTINGS_OVERLAY_FRAME` is.
-    ## `nimSelectionPulse` asked same question in same frame reads answer instead of
-    ## shaping again.
-    ## Sound because overlay draws each handle marker-then-pulse back to back in one
-    ## synchronous pass, and marker call always shapes fresh and overwrites this.
-    ##   Key carries every non-scene input, so pulse asked at other settings shapes for
-    ##   itself.
-    ##   Page passes every input: Nim default never reaches JS call, and `undefined` matches
-    ##   no stored value. Derived declarations make each parameter required; see
-    ##   `tools/build.nim`'s `renderDeclaration`.
+    ##   frame, with everything it was shaped from.
+    ##   Dropped by each frame build, as `SETTINGS_OVERLAY_FRAME` is.
+    ##   `nimSelectionPulse` asked same question in same frame reads answer instead of shaping
+    ##     again.
+    ##   Sound because overlay draws each handle marker-then-pulse back to back in one
+    ##     synchronous pass, and marker call always shapes fresh and overwrites this.
+    ##     Key carries every non-scene input, so pulse asked at other settings shapes for
+    ##       itself.
+    ##     Page passes every input: Nim default never reaches JS call, and `undefined` matches
+    ##       no stored value.
+    ##     Derived declarations make each parameter required.
+    ##       See `tools/build.nim`'s `renderDeclaration`.
   INTERACTION_PAGE = Interaction(is_enabled: true)  ## Picking and drag, always live here.
-    ## No storyboard-capture mode to switch them off for.
+    ##   No storyboard-capture mode to switch them off for.
   POINTER_PICK: Option[PointerPick]  ## Pick made by pointer since camera was last offered.
-    ## Consumed by `framing.offerAim` in `nimBuildFrame`; see `nimPickByPointer`.
+    ##   Consumed by `framing.offerAim` in `nimBuildFrame`; see `nimPickByPointer`.
   PLACEMENTS_FRAME: array[2, PlacementsWhole]
     ## Hold what algebra says about each live handle, for this frame and frame before.
-    ## Page's frame arenas: two-frame lifetime desktop's frame arenas give, in two typed
-    ## blocks, since JS backend cannot carve typed slices from bytes.
-    ##   `turnFrame` flips which block is current as each frame build opens, and allocates
-    ##   nothing; read through `placements` and `placementsPrevious`.
-    ## Every handle placed by every frame build; see `placeScene`.
-    ## Scene's handles only: preview and drag preview are placed where drawn.
-    ## Dead handles hold whatever last occupant left; every walk skips them.
+    ##   Page's frame arenas: two-frame lifetime desktop's frame arenas give, in two typed
+    ##     blocks, since JS backend cannot carve typed slices from bytes.
+    ##     `turnFrame` flips which block is current as each frame build opens, and allocates
+    ##       nothing; read through `placements` and `placementsPrevious`.
+    ##   Every handle placed by every frame build; see `placeScene`.
+    ##   Scene's handles only: preview and drag preview are placed where drawn.
+    ##   Dead handles hold whatever last occupant left; every walk skips them.
   INDEX_FRAME = 0  ## Which block of `PLACEMENTS_FRAME` frame build places into.
   REVISION_PLACED = 0  ## Scene revision `placements` stand for.
-    ## Frame build places at scene's revision; edit between two frames moves past it,
-    ## and `placeEdited` brings reader there.
+    ##   Frame build places at scene's revision.
+    ##   Edit between two frames moves past it, and `placeEdited` brings reader there.
   BORN_LAST = 0.0  ## Latest birth stamp `stampBorn` has written.
-    ## What says scene has stopped animating; see `FrameData.is_grown`.
-    ##   Every object fades in over `mesh.ANIMATION_SECONDS` from its stamp, so frame past
-    ##   this plus window draws every object at full progress.
-    ## Watermark rather than scan of all `OBJECTS_MAX` stamps per frame; only rises.
+    ##   What says scene has stopped animating; see `FrameData.is_grown`.
+    ##     Every object fades in over `mesh.ANIMATION_SECONDS` from its stamp, so frame past
+    ##       this plus window draws every object at full progress.
+    ##   Watermark rather than scan of all `OBJECTS_MAX` stamps per frame; only rises.
   BORNS: array[OBJECTS_MAX, float]  ## Birth stamps, one per handle, moment object is added.
-    ## Read by `nimBuildFrame` so it animates in as desktop's newly-added object does.
+    ##   Read by `nimBuildFrame` so it animates in as desktop's newly-added object does.
   SELECTION_PAGE: Selection  ## Objects picked right now, in pick order.
-    ## Each ringed by presentation layer's `refreshOverlay`.
-    ## Replaced by every construction path, driven by touch/click gestures through
-    ## `nimSelectOnly`/`nimSelectToggle`/`nimSelectClear`.
-    ## Presentation layer keeps no list: pick order names operands, so it lives in
-    ## `selection.nim`.
+    ##   Each ringed by presentation layer's `refreshOverlay`.
+    ##   Replaced by every construction path, driven by touch/click gestures through
+    ##     calls of `nimSelectOnly`, `nimSelectToggle` and `nimSelectClear`.
+    ##   Presentation layer keeps no list: pick order names operands.
+    ##     List lives in `selection.nim` for that reason.
   OPERATIONS: OperationMemory  ## Which operation each arity's picker opens on.
-    ## Carried from last apply.
+    ##   Carried from last apply.
   CLOCK_PULSE: PulseClock  ## Each selected object's orientation-pulse phase, carried
-    ## between frames.
-    ## See `selection.PulseClock` for why phase off clock teleports.
+    ##   between frames.
+    ##   See `selection.PulseClock` for why phase off clock teleports.
   SECONDS_STEP_PULSE: float  ## How long frame being drawn is, for that clock.
-    ## Held because `nimTickPulse` takes one reading and every `nimSelectionPulse` after
-    ## it in same frame must advance by same step.
+    ##   Held because `nimTickPulse` takes one reading and every `nimSelectionPulse` after it in
+    ##     same frame must advance by same step.
   TWEEN_CAMERA: CameraTween  ## Carries camera toward whatever is being built or edited.
-    ## See `camera.CameraTween`; aimed and advanced inside `nimBuildFrame`, from same rule
-    ## desktop uses.
+    ##   See `camera.CameraTween`; aimed and advanced inside `nimBuildFrame`, from same rule
+    ##     desktop uses.
   HISTORY_PAGE: History  ## Undo/redo timeline of scene-content edits.
-    ## Scoped as `main.HISTORY_DESKTOP` is; see `history.nim`.
-    ## Seeded via `initHistory` wherever `SCENE_PAGE` is replaced (`nimInit`, `nimLoadDemo`,
-    ## `nimSceneClear`).
+    ##   Scoped as `main.HISTORY_DESKTOP` is; see `history.nim`.
+    ##   Seeded via `initHistory` wherever `SCENE_PAGE` is replaced: `nimInit`, `nimLoadDemo`,
+    ##     and `nimSceneClear`.
   PREVIEW_EDIT = none(Multivector)  ## Multivector open edit session is staging.
+    ##   Rendered every frame like live object but never added to `SCENE_PAGE`.
+    ##     `nimSceneHandles`, undo, save and picking never see it.
+    ##   Serves both session modes, composing and editing.
+    ##   None where no session is open, or last committed or was abandoned.
   RADIUS_PREVIEW_EDIT = RADIUS_OBJECT_DEFAULT  ## Radius that session stages beside it.
-    ## Rendered every frame like live object but never added to `SCENE_PAGE`:
-    ## `nimSceneHandles`, undo, save, picking never see it.
-    ## Serves both session modes, composing and editing.
-    ## None where no session is open, or last committed or was abandoned.
   PREVIEW_APPLY = none(Preview)  ## What open apply control would build.
-    ## Previewed while reader is choosing, as drag's rubber-band does.
-    ## Own handle rather than `PREVIEW_EDIT`'s, so which shows is decided by `staged` in Nim.
-    ## Written by `nimPreviewOperation`, dropped by `nimClearPreview`.
+    ##   Previewed while reader is choosing, as drag's rubber-band does.
+    ##   Own handle rather than `PREVIEW_EDIT`'s, so which shows is decided by `staged` in Nim.
+    ##   Written by `nimPreviewOperation`, dropped by `nimClearPreview`.
 
 const INK_PREVIEW = Ink.Guide
   ## Tint preview in this ink, muted, reusing `Ink.Guide`'s "construction helper" role.
@@ -391,7 +392,7 @@ func countOverlay(mesh: Mesh): int =
   max(0, mesh.count_vertices - clamp(mesh.index_overlay.get, 0, mesh.count_vertices))
 
 
-var
+var  #  Hold one flat buffer per primitive, and culling and reach of frame.
   # Hold one flat buffer per primitive, refilled in place every frame.
   #   Fresh sequences would be allocations per frame feeding collector for data living
   #   one frame.
@@ -421,11 +422,11 @@ var
   FLAT_MENU_HUNG = initFlatFloats(2)
   FLAT_VIEW: seq[float32] = newSeq[float32](16)
   IS_CULLING = true  ## Whether points outside view are skipped before emitting.
-    ## Off only through `nimSetCulling`, for check that culling changes no pixel.
+    ##   Off only through `nimSetCulling`, for check that culling changes no pixel.
   REACH_SCENE = 0.0  ## Scene's reach from origin, measured with placements; see `placeScene`.
   REACH_NEAR = 0.0  ## Reach to nearest drawn object ahead of eye; see `camera.scaleLocal`.
-    ## Measured once for each frame, in frame build, from that frame's placements.
-    ##   Overlay call landing between frames reads that frame's figure.
+    ##   Measured once for each frame, in frame build, from that frame's placements.
+    ##     Overlay call landing between frames reads that frame's figure.
 
 
 # Comparison mockup, in page built with `-d:mockup` alone; see `exports_mockup.nim`.
@@ -440,6 +441,7 @@ proc flattenRibbonsInto(ribbons: RibbonMesh, destination: var FlatFloats) =
   destination.used = ribbons.count * 16
   for i in 0..<ribbons.count:
     template r: untyped = ribbons.records[i]
+      ## Read ribbon record `i` in place.
     destination[16*i+0] = r.tail_x
     destination[16*i+1] = r.tail_y
     destination[16*i+2] = r.tail_z
@@ -464,6 +466,7 @@ proc flattenDiscsInto(discs: DiscMesh, destination: var FlatFloats) =
   destination.used = discs.count * 13
   for i in 0..<discs.count:
     template r: untyped = discs.records[i]
+      ## Read disc record `i` in place.
     destination[13*i+0] = r.centre_x
     destination[13*i+1] = r.centre_y
     destination[13*i+2] = r.centre_z
@@ -486,6 +489,7 @@ proc flattenRingsInto(rings: RingMesh, destination: var FlatFloats) =
   destination.used = rings.count * 14
   for i in 0..<rings.count:
     template r: untyped = rings.records[i]
+      ## Read ring record `i` in place.
     destination[14*i+0] = r.centre_x
     destination[14*i+1] = r.centre_y
     destination[14*i+2] = r.centre_z
@@ -508,6 +512,7 @@ proc flattenDomesInto(domes: DomeMesh, destination: var FlatFloats) =
   destination.used = domes.count * 8
   for i in 0..<domes.count:
     template r: untyped = domes.records[i]
+      ## Read dome record `i` in place.
     destination[8*i+0] = r.centre_x
     destination[8*i+1] = r.centre_y
     destination[8*i+2] = r.centre_z
@@ -541,6 +546,7 @@ proc flattenInto(mesh: Mesh, destination: var FlatFloats) =
   destination.used = mesh.count_vertices * 8
   for i in 0..<mesh.count_vertices:
     template v: untyped = mesh.vertices[i]
+      ## Read vertex `i` in place.
     destination[8*i+0] = v.x
     destination[8*i+1] = v.y
     destination[8*i+2] = v.z
@@ -1359,7 +1365,7 @@ proc nimReleaseGrip() {.exportc.} =
   INTERACTION_PAGE.grip = none(GripFingers)
 
 
-const
+const  #  Name modes that DOM's wheel counts travel in.
   MODE_WHEEL_LINE = 1  ## DOM's `WheelEvent.DOM_DELTA_LINE`: travel counted in lines.
   MODE_WHEEL_PAGE = 2  ## DOM's `WheelEvent.DOM_DELTA_PAGE`: travel counted in pages.
 
@@ -1432,8 +1438,7 @@ proc nimCameraPanAt(before_x, before_y, after_x, after_y: cfloat; width, height:
 
 
 proc nimCameraPanHeldAt(width, height: cint): FlatBuffer {.exportc.} =
-  ## Project point right drag with selection holds onto screen pixels, as
-  ## `[x, y, is_in_front]`.
+  ## Project point right drag with selection holds onto screen pixels, as `[x, y, is_in_front]`.
   ##   For checks, which ask whether drag kept it under pointer; see `nimCameraPanGrab`.
   ##   Zeros where none is held, as in free flight.
   let held = INTERACTION_PAGE.pointPanNow(CAMERA_PAGE)
@@ -1652,12 +1657,6 @@ proc nimCanTouchConstruct(): bool {.exportc.} = INTERACTION_PAGE.isConstructible
 
 proc nimHoverRivals(): cint {.exportc.} = cint(INTERACTION_PAGE.count_hover_rivals)
   ## Report how many objects of hovered object's rank stood in reach; for driven checks.
-  ## Report whether finger's press where it stands may become construction drag.
-  ##   Same answer `beginDrag` gives touch at slop; see `interaction.isConstructibleByTouch`.
-  ## Report whether what is hovered is whole sky, horizon plane.
-  ##   True wherever nothing else is under pointer and such plane is in scene.
-  ##   One hovered thing that must not act like one: starts no drag (see
-  ##   `interaction.beginDrag`), and tap on it means "empty space" to touch flow.
 
 proc nimClearHover() {.exportc.} =
   ## Discard whatever is hovered.
@@ -1989,8 +1988,8 @@ proc nimTapSlop(): cfloat {.exportc.} = cfloat(PIXELS_TAP_SLOP)
   ## Report how far press may move and still be press; see `interaction.PIXELS_TAP_SLOP`.
 
 proc nimTwistSlop(): cfloat {.exportc.} = cfloat(RADIANS_TWIST_SLOP)
-  ## Report how far two fingers may turn before twist rolls; see
-  ## `interaction.RADIANS_TWIST_SLOP`.
+  ## Report how far two fingers may turn before twist rolls.
+  ##   See `interaction.RADIANS_TWIST_SLOP`.
 
 proc nimPixelsNotch(): cfloat {.exportc.} = cfloat(PIXELS_NOTCH)
   ## Report how much wheel travel page counts as one notch; see `interaction.PIXELS_NOTCH`.
@@ -2325,6 +2324,7 @@ proc nimSelectionMarker(
     return
 
   template marker: Marker = BOX_MARKER[]
+    ## Read box every shaping fills, in place.
   MARKER_SHAPED = some(
     (
       int(handle), int(width), int(height), float(progress), is_touch, float(swell),
@@ -2384,7 +2384,7 @@ proc nimSelectionLabelAt(handle, width, height: cint): FlatBuffer {.exportc.} =
     return FLAT_LABEL.fill6(0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32)
   placeEdited()
   ensureViewOverlay(int(width), int(height))
-  let at = int(handle)  ## Handle as scene indexes it, read once for every reader below.
+  let at = int(handle)  #  Handle as scene indexes it, read once for every reader below.
   var held = (ref Marker)(nil)
   if MARKER_SHAPED.isSome:
     let stored = MARKER_SHAPED.get
@@ -2405,6 +2405,7 @@ proc nimSelectionLabelAt(handle, width, height: cint): FlatBuffer {.exportc.} =
       held[],
     ): return FLAT_LABEL.fill6(0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32)
   template marker: Marker = held[]
+    ## Read marker held for this handle, in place.
   if not marker.has_label:
     return FLAT_LABEL.fill6(0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32)
   FLAT_LABEL.fill6(
@@ -2457,7 +2458,7 @@ proc nimSelectionPulse(
   ensureViewOverlay(int(width), int(height))
   let
     travel = CLOCK_PULSE.travelAt(int(handle))
-    at = int(handle)  ## Handle as scene indexes it, read once for every reader below.
+    at = int(handle)  #  Handle as scene indexes it, read once for every reader below.
   var held = (ref Marker)(nil)
   if MARKER_SHAPED.isSome:
     let stored = MARKER_SHAPED.get
@@ -2486,6 +2487,7 @@ proc nimSelectionPulse(
     ): return
 
   template marker: Marker = held[]
+    ## Read marker held for this handle, in place.
   # Advance against length this marker came out at; see `selection.PulseClock`.
   #   Orbiting then changes how fast comet travels and never where it is.
   CLOCK_PULSE.advance(int(handle), marker.lap, SECONDS_STEP_PULSE)
@@ -2515,11 +2517,11 @@ proc nimCountKinds(): cint {.exportc.} = cint(countKinds())
 
 proc nimSceneHandlesMatching(query: cstring, kept: seq[cint]): seq[cint] {.exportc.} =
   ## Report how many objects `query` matches, then every handle objects list shows for it,
-  ## oldest creation first.
+  ##   oldest creation first.
   ##   Flat, as `nimSelectionMarker` is: first entry counts matches, and handles follow it.
   ##   List shows what `query` matches, every pick, and `kept`, whatever query says.
-  ##     `kept` holds handle of row open for edit, where one is open. List rather than
-  ##     sentinel, so page carries no copy of `SLOT_NONE`.
+  ##     `kept` holds handle of row open for edit, where one is open.
+  ##     List rather than sentinel, so page carries no copy of `SLOT_NONE`.
   ##   Rule is `scene.handlesMatching`'s, so window and page list one set.
   doAssert kept.len <= 1, &"At most one row is open for edit; got `{kept.len}`."
   var
@@ -2770,6 +2772,7 @@ proc nimBuildFrame(
     )
   SIGHT_FRAME = some(sight)
   template scale: DrawExtent = EXTENT_FRAME
+    ## Read extent this frame build derived, in place.
   # Recover width of centred box from aspect, since this build is handed that.
   #   Motor is kept first, so hold that aim makes is seen below.
   let

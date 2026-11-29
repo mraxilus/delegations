@@ -21,7 +21,7 @@ include mockup
 
 proc nimMockupSpec(): cstring {.exportc.} =
   ## Describe open comparison to panel, as JSON: title, question, options, scenarios, how to
-  ## compare, and factor of one wheel notch.
+  ##   compare, and factor of one wheel notch.
   cstring(describeMockup())
 
 
@@ -32,13 +32,13 @@ proc nimMockupSetOption(key: cstring) {.exportc.} =
 
 proc nimMockupSetUp(index, width, height: cint): cstring {.exportc.} =
   ## Build scene of scenario `index`, and report pixels to aim at, drag from each, and home's
-  ## distance, as JSON; or error alone.
+  ##   distance, as JSON; or error alone.
   ##   `width` x `height` is canvas's frame in CSS pixels, as pointer reports cursor.
   cstring(setUpMockup(int(index), int(width), int(height)))
 
 
 proc nimMockupReadout(): cstring {.exportc.} =
   ## Report what panel measures, as JSON: eye's distance to Sol, distance to pivot, local scale,
-  ## distance to point last zoom took, and pixel focus stands on, or empty for none.
+  ##   distance to point last zoom took, and pixel focus stands on, or empty for none.
   ##   Round trip's measure also reads eye's distance from where scenario set it up.
   cstring(readMockup())
