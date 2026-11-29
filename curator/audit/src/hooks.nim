@@ -2525,6 +2525,14 @@ func bulletsClaim(text: string): seq[string] =
   for bullet in result.mitems: bullet = bullet.collapsed.replace(PIPE_ESCAPED, $PIPE)
 
 
+func confidenceBullet(bullet: string): string =
+  ## Read confidence of collapsed bullet text, as `40%`: percentage in brackets where its claim
+  ##   stops (`stopClaim`); empty for number, whose percentiles state 90%, or bullet with none.
+  let stop = bullet.stopClaim
+  if not bullet.isPercentage(stop): return
+  bullet[stop + 2 .. bullet.find("%)", stop)]
+
+
 func forecastsBullets(text: string): seq[Forecast] =
   ## Read claim of each bullet of block text, as block before its tables writes it, by position
   ##   from 1 of its bullet, with its label and without it, as reflection may quote it.
@@ -2940,8 +2948,9 @@ func findingsPrediction*(text: string): seq[Finding] =
   ##   table of judgements or estimates whose `#` holds no number of its own, whose text is empty,
   ##   judgement whose `%` holds no percentage alone or one outside 51% to 98% (#1117), estimate
   ##   whose cells are no rising values of one unit, claim whose number takes no criterion, row of
-  ##   criteria whose `#` holds no number, or names no claim or claim that other row names, and
-  ##   bullet beside tables (7200557915).
+  ##   criteria whose `#` holds no number, or names no claim or claim that other row names,
+  ##   bullet beside tables (7200557915), and bullet of block of bullets whose confidence in
+  ##   brackets stands outside 51% to 98% (#1117).
   ##   Bullet beside tables is refused (choice): GUIDE.md writes tables alone, and position of
   ##     bullet and number of row take one key of log, so log keeps one of two such rows. Bullet
   ##     under `**Basis:**`, or in sentence above table, is refused too: reader of bullets reads
@@ -2967,6 +2976,14 @@ func findingsPrediction*(text: string): seq[Finding] =
     for forecast in text.forecastsBullets:
       result.add finding("", 0, Check.TablesPrediction, RULE_BULLET & "; got `" &
         forecast.forms[0] & "`.")
+
+  # Refuse each bullet of block of bullets whose confidence stands outside `CONFIDENCE_SIDE`.
+  if not tables.anyIt(it.header.isClaims(COLUMNS_NAMING_BLOCK)):
+    for k, bullet in text.bulletsClaim:
+      let cell = bullet.confidenceBullet
+      if cell.len > 0 and cell.percentageCell.get notin CONFIDENCE_SIDE:
+        result.add finding("", 0, Check.TablesPrediction, RULE_SIDE & "; got `" & cell &
+          "` for claim `" & $(k + 1) & "`.")
 
   # Refuse table of claims that holds no form whole, since its rows read as none.
   for table in tables:
