@@ -135,9 +135,9 @@ suite "Marker":
       #  Take plane's own attitude: pencil of directions it spans, lying in horizon.
     plane_horizon = attitude(
       Position(x: 0.0, y: 0.0, z: 0.0).toMultivector ∧ plane,
-    )  ## Whole sky, built way `storyboard`'s own step 11 builds it, as attitude
-      ##   of grade-4 volume, which needs point genuinely *off* plane or wedge vanishes and
-      ##   there is no volume to take attitude of.
+    )  #  Whole sky, built way `storyboard`'s own step 11 builds it.
+      #    Taken as attitude of grade-4 volume, which needs point genuinely *off* plane, or
+      #      wedge vanishes and there is no volume to take attitude of.
 
 
   test "each shape asks for the outline that echoes it":

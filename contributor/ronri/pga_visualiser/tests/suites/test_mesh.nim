@@ -8,8 +8,7 @@ import ./fixtures
 
 suite "Mesh":
   const
-    vertices_ribbon = 6
-      #  Vertices one ribbon is wound from: two triangles over four corners.
+    vertices_ribbon = 6  #  Vertices one ribbon is wound from: two triangles over four corners.
       #    Stated here rather than imported, so that change to how `addSegment` winds quad has
       #      to be noticed here too.
     height_scale_test = 900  #  Framebuffer height `SCALE_TEST` measures its widths in.
@@ -953,8 +952,7 @@ suite "Mesh":
         #      so box may keep sphere's.
       steps_rim = 360  #  Steps of walk round rim, before search about best of them.
       steps_search = 64  #  Golden-section steps about walk's best step; bracket ends under 1e-13.
-      reach_most = 2.0e-3
-        #  Most box may reach past rim's picture, in turned half extents.
+      reach_most = 2.0e-3  #  Most box may reach past rim's picture, in turned half extents.
         #    Room for margin box may keep against its shaders' `float32` rounding: 0.9 px of
         #      900 px tall view, where emulated rounding reached 1e-4.
       tolerance_side = 1.0e-9  #  Slack on either side, against `float` rounding alone.

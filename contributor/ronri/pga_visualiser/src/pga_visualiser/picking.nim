@@ -599,10 +599,10 @@ proc pickWalk(
     distance_best = Inf
     depth_best = Inf
     hiders: Hiders
-    counts_crowd: array[5, int]  # Per rank, within `RADIUS_CROWD_TOUCH`.
+    counts_crowd: array[5, int]  # Per rank, rivals of pick; see `crowd`.
 
   template crowd(priority: int) = inc counts_crowd[priority]
-    ## Count one more object at `priority` within `RADIUS_CROWD_TOUCH`.
+    ## Count one more rival of pick at `priority`.
 
   # Rank within kind by what is literally under pointer.
   #   Disc cursor lies inside beats every point it does not, and among those nearest eye

@@ -385,7 +385,7 @@ type  #  Define words of drag, key and button, and state interaction holds betwe
       ##   Separates "lifted at centre without engaging wheel" from "walked into wedge and came
       ##     back to cancel".
       ##     First may not veto dwell wheel's release, second always does; see `endDrag`.
-      ##     Reset each time menu opens.
+      ##   Reset each time menu opens.
     is_dragging_camera*: bool  ## Whether pointer gesture is moving camera right now.
       ##   Orbit or pan drag, or two fingers on canvas.
       ##     Each render path owns its drag state and says so here.

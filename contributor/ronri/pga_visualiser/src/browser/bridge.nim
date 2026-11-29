@@ -1649,7 +1649,8 @@ proc nimHoverHandle(): cint {.exportc.} =
 
 
 proc nimIsHoverBackdrop(): bool {.exportc.} = INTERACTION_PAGE.is_hover_backdrop
-  ## Report whether hovered object is horizon plane.
+  ## Report whether hovered object is backdrop, as `interaction.is_hover_backdrop` defines it.
+  ##   Starts no drag, see `interaction.beginDrag`, and tap on it means empty space to touch flow.
 
 proc nimCanTouchConstruct(): bool {.exportc.} = INTERACTION_PAGE.isConstructibleByTouch
   ## Report whether finger's press where it stands may become construction drag.

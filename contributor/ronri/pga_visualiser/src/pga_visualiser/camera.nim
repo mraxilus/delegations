@@ -971,7 +971,7 @@ func orbitCarrying*(camera: var Camera; held, under: Direction; pivot: Position)
   ##     Not turntable about world up and level across, which near pole spins picture about
   ##       middle and lets point held slip; suite case trips on it.
   ##     Cost: loop of drag leaves roll by solid angle it encloses, as held keys' `orbit` does;
-  ##       Q, E and Home set it.
+  ##       keys Q, E and Home set it.
   let turn = turnCarrying(held, under)
   if turn.isNone: return
   camera.motor = camera.turnedAboutPivot(pivot, turn.get[0], turn.get[1])

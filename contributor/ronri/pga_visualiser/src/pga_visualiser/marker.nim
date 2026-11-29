@@ -287,8 +287,8 @@ type  #  Define kind of marker, marker ready to draw, and where its pulse travel
       ##   Which way they travel is object's orientation: what plane's normal shaft used to say,
       ##     said only about object asked about.
       ##   Each run is one closed outline, not spine: run tapers, and stroke carries one width.
-      ##     Shaped here because ribbon worked out twice drifts, and neither Dear ImGui nor
-      ##       SVG offers varying-width stroke.
+      ##     Shaped here because ribbon worked out twice drifts, and neither Dear ImGui
+      ##       nor SVG offers varying-width stroke.
       ##   Points rather than index span into outline: `Rails` is segments, while `Loop`, `Bands`
       ##     and `Frame` are polylines.
       ##   Common to every kind: what pulses varies, that marker may pulse does not.
