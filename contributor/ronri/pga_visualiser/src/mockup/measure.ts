@@ -41,14 +41,15 @@ interface MockupSetUp {
 }
 
 // What `nimMockupReadout` reports; focus is empty where it stands on no pixel.
-//   Distance from set-up is round trip's alone, so comparison without one omits it.
+//   Distance from set-up is round trip's alone, so comparison without one omits it, or writes
+//     `null` as `%*` does for absent `Option`.
 interface MockupReadout {
   sol: number;
   pivot: number;
   scale: number;
   taken: number;
   focus: [] | MockupPixel;
-  from_set_up?: number;
+  from_set_up?: number | null;
 }
 
 // Run set up and not yet left, with what each measure reads off its steps.
@@ -127,7 +128,7 @@ const mockupMeasure = (() => {
       if (read.from_set_up === undefined) {
         return { verdict: 'waiting', live: 'the comparison reads no distance from the set-up.' };
       }
-      const off = read.from_set_up / active.home;
+      const off = (read.from_set_up as number) / active.home;
       return {
         verdict: off < 0.01 ? 'returned' : 'off',
         figure: figure(off) + ' home distances',

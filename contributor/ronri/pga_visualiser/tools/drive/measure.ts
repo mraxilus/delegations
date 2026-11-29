@@ -65,10 +65,23 @@ export async function driveMeasure(browser: Browser): Promise<void> {
     'a round trip that ends a two-hundredth of a home from its start reads returned',
     trip.verdict === 'returned', JSON.stringify(trip),
   );
+  const trip_home = await resultOf(page, { ...READ, from_set_up: 0 }, RUN, 'trip');
+  report(
+    'a round trip that ends exactly at its start reads returned',
+    trip_home.verdict === 'returned', JSON.stringify(trip_home),
+  );
   const trip_unread = await resultOf(page, READ, RUN, 'trip');
   report(
     'a round trip whose reading carries no distance waits, and stores no verdict',
     trip_unread.verdict === 'waiting', JSON.stringify(trip_unread),
+  );
+  // Nim's `%*` writes absent `Option` as `null`, and past comparisons wrote -1 for none.
+  const trip_null = await resultOf(page, { ...READ, from_set_up: null }, RUN, 'trip');
+  const trip_negative = await resultOf(page, { ...READ, from_set_up: -1 }, RUN, 'trip');
+  report(
+    'a round trip whose distance reads null or negative waits too, and stores no verdict',
+    trip_null.verdict === 'waiting' && trip_negative.verdict === 'waiting',
+    JSON.stringify({ null: trip_null, negative: trip_negative }),
   );
 
   const errors = await page.evaluate(() => {
