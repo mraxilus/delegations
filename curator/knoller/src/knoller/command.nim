@@ -81,7 +81,7 @@ from std/unicode import runeSubStr
 import ./[
   chain, compilers, configurations, conversions, cuts, edits, fences, idioms, landmarks, markers,
   messages, names, packages, parentheses, pins, pools, proofs, purity, report, reports, rewrites,
-  rules, staging, symbols,
+  rules, staging, symbols, views,
 ]
 
 
@@ -114,7 +114,6 @@ Options:
     ##   three (`PROVENANCE.md`, Content fixes).
   FILE_CONFIGURATION = "nim.cfg"
     ## Configuration beside nimble file, whose search path names library package builds on.
-  HELP_REFUSED = "rename by hand, since "  ## Help of name whose rename fix refuses, before why.
 
 
 type  #  TODO: Document.
@@ -301,28 +300,41 @@ func isKeptTo(given, written: openArray[string]; line: int; report: Report): boo
   given[line - 1].runeSubStr(0, runes) == written[report.line - 1].runeSubStr(0, runes)
 
 
-func folded(left, refused: openArray[Report]): seq[Report] =
-  ## Fold each refused rename into each finding at its line that it would settle: of its rule,
-  ##   and of name cut and abbreviation where rename of case is refused, since case rename takes
-  ##   both in (`composed`). Reason becomes help, and name rule asks becomes value expected where
-  ##   check gives none, so problem prints once and counts once (#1127); refusal no finding
-  ##   answers stands as finding of its own. Later refusal wins, so cut refused on its own keeps
-  ##   its own reason.
+func folded(left: openArray[Report]; refused: openArray[Plan]; path: string): seq[Report] =
+  ## Fold each rename refused at its declaration in file of path into each finding at its line
+  ##   that it would settle: of its rule, and of name cut and abbreviation where rename of case is
+  ##   refused, since case rename takes both in (`composed`). Reason becomes help
+  ##   (`helpRefused`), so problem prints once and counts once (#1127). Name rule asks becomes
+  ##   value expected where check gives none; where it clashes, no finding expects it, since fix
+  ##   refused that very name. Refusal no finding answers stands as finding of its own. Later
+  ##   refusal wins, so cut refused on its own keeps its own reason.
   result = @left
-  for refusal in refused:
-    var settled = {refusal.rule}
-    if refusal.rule in {Rule.CaseName, Rule.CaseMember}:
+  for plan in refused:
+    let rename = plan.rename
+    var settled = {rename.rule}
+    if rename.rule in {Rule.CaseName, Rule.CaseMember}:
       settled.incl {Rule.CutName, Rule.Abbreviation}
     var is_folded = false
     for report in result.mitems:
-      if report.path != refusal.path or report.line != refusal.line or
-          report.rule notin settled:
+      if report.path != path or report.line != rename.line or report.rule notin settled:
         continue
-      report.help = refusal.help
-      if report.rule == refusal.rule and report.expected.isNone:
-        report.expected = refusal.expected
+      report.help = plan.helpRefused
+      if plan.is_clash:
+        if report.expected.get("").identity == rename.renamed.identity:
+          report.expected = none(string)
+      elif report.rule == rename.rule and report.expected.isNone:
+        report.expected = some(rename.renamed)
       is_folded = true
-    if not is_folded: result.add refusal
+    if is_folded: continue
+    result.add initReport(
+      path,
+      rename.line,
+      rename.rule,
+      "Name takes rename to `" & rename.renamed & "`, which fix refuses; got `" & rename.name &
+        "`.",
+      expected = plan.expectedRefused,
+      help = plan.helpRefused,
+    )
 
 
 func part(
@@ -375,20 +387,11 @@ func part(
   var
     renamed: seq[Edit]
     rewritten: seq[Report]
-    refused: seq[Report]  # Rename refused at its declaration, whose reason folds into finding.
+    refused: seq[Plan]  # Rename refused at its declaration, whose reason folds into finding.
   for plan in plans:
     if plan.rename.rule notin rules: continue
     if plan.refusal.len > 0:
-      if plan.rename.path == path:
-        refused.add initReport(
-          path,
-          plan.rename.line,
-          plan.rename.rule,
-          "Name takes rename to `" & plan.rename.renamed & "`, which fix refuses; got `" &
-            plan.rename.name & "`.",
-          expected = some(plan.rename.renamed),
-          help = HELP_REFUSED & plan.refusal,
-        )
+      if plan.rename.path == path: refused.add plan
       continue
     renamed.add plan.edits.getOrDefault(path)
     for (file, line) in plan.lines:
@@ -484,7 +487,7 @@ func part(
   result.path = path
   result.source = source
   result.unsettled = fix.unsettled
-  result.left = (kept & after).filterIt(it.rule in rules).shownAs(path).folded(refused)
+  result.left = (kept & after).filterIt(it.rule in rules).shownAs(path).folded(refused, path)
   result.held = result.held.filterIt(it.rule in rules)
   if fix.source == source: return
   result.fixed = rewritten & fix.fixed.shownAs(path)
