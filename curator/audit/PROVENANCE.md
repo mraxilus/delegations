@@ -4504,10 +4504,10 @@ and the 10th and 90th at 80% (comment 7191274618). A number takes no baseline sc
 
 **`koch figures` prints the figures of the logs of the tree, and `start` a table of the base rate of
 each kind.** The verb keeps the marks of delegate and resolver apart, grouped by the fields that it
-names, and `start` reads those of the delegate alone. Its table gives each kind a row, with each
-band's share held, and `↑` or `↓` where the credible band leaves its mean (#1119). Rejected: a map
-that corrects each level stated, as it hides the bias. Cost: a delegate can raise each claim to its
-row, which only the baseline score charges. Verified by `suites/test_claims_scores.nim`, and by
+names, and `start` reads those of the delegate alone. Its Markdown table gives each kind a row, with
+each band's share held, and `↑` or `↓` where the credible band leaves its mean (#1119). Rejected: a
+map that corrects each level stated, as it hides the bias. Cost: a delegate can raise each claim to
+its row, which only the baseline score charges. Verified by `suites/test_claims_scores.nim`, and by
 `suites/test_hooks.nim` for the lines of `start`.
 
 ## Skills
