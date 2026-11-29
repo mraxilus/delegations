@@ -1073,6 +1073,41 @@ suite "Command line":
         outcome([("a.nim", source)], [], is_check = true, plans = [lone]).lines
 
 
+  test "rename refused folds only into finding whose actual value names it, of its line and rule":
+    # Case of critic of #1127: fold matched path, line and rule alone, so refusal of one name
+    #   gave its reason to each name of its rule on its line. Domain: two names on one line, one
+    #   refused beside one no plan reaches, and each refused with reason of its own.
+    const source = "{.experimental: \"strictFuncs\".}\n\nfunc twice(Count, Other: int): int =" &
+      " Count * Other\n  ## Double.\n"
+    let
+      count = Plan(
+        rename: Rename(path: "a.nim", line: 3, column: 11, name: "Count", renamed: "count",
+                       rule: Rule.CaseName),
+        refusal: "declaring file does not compile on its pin",
+      )
+      other = Plan(
+        rename: Rename(path: "a.nim", line: 3, column: 18, name: "Other", renamed: "other",
+                       rule: Rule.CaseName),
+        refusal: "`a.nim:3` is fenced",
+      )
+      head = "a.nim:3:12: name-case: actual=\"Count\" expect=\"count\" message=\"parameter is " &
+        "`snake_case`\" help=\"rename by hand, since "
+      beside = "a.nim:3:19: name-case: actual=\"Other\" expect=\"other\" message=\"parameter " &
+        "is `snake_case`\" help=\""
+    let alone = outcome([("a.nim", source)], [], is_check = true, plans = [count]).lines
+    check alone == @[
+      head & "declaring file does not compile on its pin\"",
+      beside & "rename it to the case of its kind\"",
+      "0 to fix.",
+    ]  # name no plan reaches keeps help of its check
+    let both = outcome([("a.nim", source)], [], is_check = true, plans = [count, other]).lines
+    check both == @[
+      head & "declaring file does not compile on its pin\"",
+      beside & "rename by hand, since `a.nim:3` is fenced\"",
+      "0 to fix.",
+    ]  # each name keeps reason of its own refusal, and prints once
+
+
   test "rename reads project of declaring file, and writes only files named (D2 a of #558)":
     let root = createTempDir("knoller_", "_plans")
     defer: removeDir(root)
