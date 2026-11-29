@@ -208,6 +208,9 @@ suite "Internal: Rewrites":
     check planBoth(answers = shadowing).refusal == "`context` would shadow `m.context`"
     let present = DECLARING & "let context = 1\n"
     check planBoth(present).refusal == "`context` already stands in `p/a.nim`"
+    let respelled = DECLARING & "let conText = 1\n"  # Nim reads it as new name
+    check planBoth(respelled).refusal ==
+      "Nim reads `context` as `conText`, which already stands in `p/a.nim`"  # spelling file holds
     check planBoth(fenced = {"p/a.nim": @[2]}.toTable).refusal == "`p/a.nim:3` is fenced"
     let wide = DECLARING.replace("  ctx + 1", "  ctx + " & "1".repeat(92))
     check planBoth(wide).refusal.endsWith("would cross 100 characters")

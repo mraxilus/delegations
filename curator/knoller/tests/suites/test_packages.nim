@@ -108,6 +108,8 @@ suite "Names of package":
     # Case held: `𝐦_grade`, `left_name` and `antiscalar`, lines 392 of `tests/suites.nim`, 45 of
     #   `pga/emitters.nim` and 173 of `tests/suites.nim` of PGA library at `3d9696e` (rule 8 of
     #   #443); `scalar_anti` reads as template `scalarAnti`, so its rename is refused.
+    #   Case of critic of #1127: help named `scalar_anti`, which file does not hold, and finding
+    #   expected it, so it asked for rename fix refused (`pga/algebra.nim:190` at `7ef9f4db`).
     let root = createTempDir("knoller_", "_cuts")
     defer: removeDir(root)
     const source =
@@ -141,9 +143,10 @@ suite "Names of package":
     for name in ["left_name", "rightName", "𝐦_grade", "scalar_anti"]: check name notin written
     check "p/src/a.nim:11: name-cut fixed" in outcome.lines  # each use of `𝐦_grade`
     check "p/src/a.nim:9: name-case fixed" in outcome.lines
-    check "p/src/a.nim:12: name-cut: actual=\"antiscalar\" expect=\"scalar_anti\" " &
-      "message=\"name puts `anti` after word it qualifies, as `scalarAnti`\" help=\"rename by " &
-      "hand, since `scalar_anti` already stands in `src/a.nim`\"" in outcome.lines
+    check "p/src/a.nim:12: name-cut: actual=\"antiscalar\" message=\"name puts `anti` after " &
+      "word it qualifies, as `scalarAnti`\" help=\"rename by hand to another name, since Nim " &
+      "reads `scalar_anti` as `scalarAnti`, which already stands in `src/a.nim`\"" in
+      outcome.lines  # spelling file holds, and no value expected, since fix refused that name
     check outcome.lines.countIt(it.startsWith("p/src/a.nim:12:")) == 1  # refusal folds in
 
 
@@ -174,11 +177,12 @@ suite "Names of package":
     let outcome = outcome(files, [], false, root, plans = plans, nimbles = nimbles)
     for written in outcome.written:
       for name in ["right_name", "name_right"]: check name notin written[1]
-    const help = "help=\"rename by hand, since `name_right` already stands in `src/a.nim`\""
+    const help = "help=\"rename by hand to another name, since Nim reads `name_right` as " &
+      "`nameRight`, which already stands in `src/a.nim`\""
     check "p/src/a.nim:10:9: name-case: actual=\"rightName\" expect=\"right_name\" " &
       "message=\"parameter is `snake_case`\" " & help in outcome.lines  # case alone, as check
-    check "p/src/a.nim:10:9: name-cut: actual=\"rightName\" expect=\"name_right\" message=\"" &
-      "name opens with head, axis value `right` last\" " & help in outcome.lines  # both settle
+    check "p/src/a.nim:10:9: name-cut: actual=\"rightName\" message=\"name opens with head, " &
+      "axis value `right` last\" " & help in outcome.lines  # both settle; refused name not expected
     check outcome.lines.countIt(it.startsWith("p/src/a.nim:10:")) == 2  # no note beside them
 
 

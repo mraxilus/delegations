@@ -1026,6 +1026,53 @@ suite "Command line":
       # refusal no finding answers stands as finding of its own, never note
 
 
+  test "rename whose new name clashes asks for another name, and its finding expects no name":
+    # Case held: `antiscalar` at `pga/algebra.nim:190` of PGA library at `7ef9f4db` printed
+    #   `expect scalar_anti` and help naming `scalar_anti`, though file holds `scalarAnti`, which
+    #   Nim reads as new name; so finding asked for rename fix refused (critic of #1127).
+    #   Domain: new name standing in other spelling and in same, and shadowing global; refusal
+    #   folded into finding, and standing alone.
+    const head =
+      "{.experimental: \"strictFuncs\".}\n\nfunc twice(Line_count: int): int = Line_count * 2\n" &
+      "  ## Double.\n"
+    let
+      rename = Rename(
+        path: "a.nim",
+        line: 3,
+        column: 11,
+        name: "Line_count",
+        renamed: "line_count",
+        rule: Rule.CaseName,
+      )
+      parameter =
+        Symbol(kind: "skParam", name: "a.twice.Line_count", file: "/r/a.nim", line: 3, column: 11)
+    var answers = initTable[string, Answer]()
+    answers["a.nim"] = Answer(path: "a.nim")
+    for site in [(3, 11), (3, 35)]: answers["a.nim"].symbols[site] = parameter
+    answers["a.nim"].globals["line_count"] = @[]
+    var shadowing = answers
+    shadowing["a.nim"].globals["line_count"] = @[Symbol(kind: "skProc", name: "b.lineCount")]
+    for (source, answered, reason) in [
+      (head & "\nlet lineCount = 1  ## Count.\n", answers,
+        "Nim reads `line_count` as `lineCount`, which already stands in `a.nim`"),
+      (head & "\nlet line_count = 1  ## Count.\n", answers,
+        "`line_count` already stands in `a.nim`"),
+      (head, shadowing, "`line_count` would shadow `b.lineCount`"),
+    ]:
+      let plan = planRename(rename, [("a.nim", source)], answered, initTable[string, seq[int]]())
+      check plan.refusal == reason
+      let
+        help = "help=\"rename by hand to another name, since " & reason & "\""
+        folded = outcome([("a.nim", source)], [], is_check = true, plans = [plan])
+      check "a.nim:3:12: name-case: actual=\"Line_count\" message=\"parameter is `snake_case`\" " &
+        help in folded.lines  # value refused is expected nowhere
+      var lone = plan
+      lone.rename.line = 1  # no finding answers it
+      check "a.nim:1: name-case: actual=\"Line_count\" message=\"name takes rename to " &
+        "`line_count`, which fix refuses\" " & help in
+        outcome([("a.nim", source)], [], is_check = true, plans = [lone]).lines
+
+
   test "rename reads project of declaring file, and writes only files named (D2 a of #558)":
     let root = createTempDir("knoller_", "_plans")
     defer: removeDir(root)
