@@ -75,6 +75,13 @@ const  #  TODO: Document.
     "    cayley = CAYLEYS_NORM_SQUARED.weight.round,\n    as_unary = true,\n  )\n"
     ## Lines 220 to 226 of `pga/operators.nim` at `3d9696e`, under `when` that holds them:
     ##   summary runs on to line four spaces deeper in its string, so no wrap.
+  CHAIN =
+    "when IS_CONFORMAL:\n  defineOperator(\n    symbols = \"|∘²\",\n" &
+    "    docs = \"Get round weight squared norm of multivector, \" &\n" &
+    "        \"as squared size of round weight components.\",\n" &
+    "    cayley = CAYLEYS_NORM_SQUARED.weight.round,\n    as_unary = true,\n  )\n"
+    ## Lines 224 to 230 of `pga/operators.nim` at `7ef9f4db`, under `when` that holds them:
+    ##   check reads first literal of chain alone, which ends in comma.
 
 
 func nuance(spaces: int): string =
@@ -236,6 +243,11 @@ suite "Outlines":
         "weight squared norm of multivector,`" & HELP_GENERATED),
     ]  # line 222 of `pga/operators.nim`
     check NORM.fixed == NORM  # string holds doc, so hand writes it
+    check checkOutlines("a.nim", CHAIN).mapIt((it.line, it.rule, it.brief)) == @[
+      (4, Rule.SummaryDoc, "summary line of generated doc ends in period; got `Get round " &
+        "weight squared norm of multivector,`" & HELP_GENERATED),
+    ]  # line 226 of `pga/operators.nim`
+    check CHAIN.fixed == CHAIN
     for kept in [
       "emitFunc(name = \"f\", docs = \"Do.\")\n",
       "defineOperator(\n  docs = \"\"\"Do one thing and\n  other thing.\"\"\",\n)\n",
