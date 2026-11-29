@@ -421,8 +421,8 @@ suite "Parts":
     check Rule.EchoMessage.found.mapIt(it.parts) == @[
       (19, 3, some("`{a}`"), "put the value in backticks"),
       (15, 4, some("`{n=}`"), "put the value in backticks"),
-      (0, 0, NONE, "reword the message, so that its claim comes before its value"),
-    ]  # value that opens claim, bare too, then claim it opens
+      (15, 4, NONE, "reword the message, so that its claim comes before its value"),
+    ]  # value that opens claim, bare too, then claim it opens, at that value
     check Rule.BracesInterpolation.found.mapIt(it.parts) == @[(9, 23,
       some("&\"y is {y}, from {x}\""),
       "write each value inside braces of the interpolated string, and drop each `&`")]
@@ -445,14 +445,14 @@ suite "Parts":
       @[(0, 0, NONE, "move the doc to the place that the message names")]
     check Rule.DefaultLiteral.found.mapIt(it.parts) ==
       @[(9, 6, some("n = 1"), "drop the type of the parameter, since its default fixes it")]
-    check Rule.OutlineDoc.found.mapIt(it.parts) ==
-      @[(0, 0, some("3"), "indent the nuance two spaces past where the text of its parent starts")]
+    check Rule.OutlineDoc.found.mapIt(it.parts) == @[(2, 7, some("3"),
+      "indent the nuance two spaces past where the text of its parent starts")]  # its spaces
     check Rule.SummaryDoc.found.mapIt(it.parts) == @[
-      (0, 0, NONE, "indent the next claim two spaces deeper than the summary line"),
-      (0, 0, NONE, "end the sentence of the summary line, or wrap it two spaces deeper"),
-      (0, 0, NONE, "end the first literal of `docs` with `.`, or wrap the summary two spaces " &
+      (6, 15, NONE, "indent the next claim two spaces deeper than the summary line"),
+      (6, 16, NONE, "end the sentence of the summary line, or wrap it two spaces deeper"),
+      (12, 48, NONE, "end the first literal of `docs` with `.`, or wrap the summary two spaces " &
         "deeper inside one `\"\"\"` string"),
-    ]  # second summary, summary run on, and summary of generated doc
+    ]  # text of second summary, of summary run on, and first line of literal of generated doc
     check Rule.SeparatorsParameter.found.mapIt(it.parts) == @[(14, 1, some(","), "write `,` there")]
     check Rule.SeparatorsTuple.found.mapIt(it.parts) ==
       @[(22, 1, some(","), "write `,` between the fields of the tuple")]
