@@ -51,7 +51,9 @@ suite "Spacing":
     let mended = breach.fixed
     check mended == "let x = a + b * c - d\nlet t = a and b\n"
     check mended.isSettled
-    check checkSpacing("a.nim", "m∧n")[0].brief.endsWith("got `m∧n`")  # glyph operator
+    check checkSpacing("a.nim", "m∧n")[0].brief.endsWith(
+      "got `m∧n`; help: put one space on each side of the operator"
+    )  # glyph operator
 
 
   test "range operator takes no space, unless piece binds tighter or glued tokens would merge":
@@ -192,7 +194,9 @@ suite "Spacing":
     let found = checkSpacing("a.nim", "let x = -  -y\n")
     check found.len == 1
     check found[0].brief.startsWith("prefix operator takes one space before operand it would")
-    check found[0].brief.endsWith("got `-  -y`")
+    check found[0].brief.endsWith(
+      "got `-  -y`; help: put one space between the prefix operator and its operand"
+    )
 
 
   test "fix reads every token as written, operator tokens among them, so splits and merges none":

@@ -71,7 +71,8 @@ suite "Names of package":
       "message=\"landmark index stands as its alias, `Grade.vector`\" help=\"write the landmark " &
       "index by the alias of its type\"" in lines  # fix joins `let`, so line keeps no column
     check "p/src/kept.nim:4: conversion-prefix: actual=\"(a + b).toX\" message=\"conversion " &
-      "of compound argument is prefix call, as `toMultivector(a + b)`\"" in lines
+      "of compound argument is prefix call, as `toMultivector(a + b)`\" help=\"write the " &
+      "conversion as a prefix call\"" in lines  # call of bracket, so fix writes no value
     check lines.anyIt(it.startsWith("p/src/kept.nim:5: fence-held note:") and
       "landmark-alias" in it)
 

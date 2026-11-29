@@ -10,8 +10,8 @@
 import std/[options, sequtils, strutils, tables, unittest]
 import ../../src/knoller/[
   articles, blanks, chain, claims, commands, configurations, constructors, conversions, cuts,
-  entry, fences, form, generations, idioms, landmarks, markers, names, purity, reports, skips,
-  stages, staging, symbols, waits,
+  entry, fences, form, generations, idioms, landmarks, markers, messages, names, parentheses,
+  precedence, prefixes, purity, reports, skips, spacing, stages, staging, symbols, targets, waits,
 ]
 import ./sources
 
@@ -161,7 +161,8 @@ func found(rule: Rule): seq[Report] =
     of Rule.AliasLandmark:
       checkLandmarks("a.nim", "if b.grade == Grade(1): discard\n", landmarksDeclared([ALIASES]))
     of Rule.PrefixConversion:
-      checkConstructors("a.nim", CALLING, callsConstructor([DECLARING, CALLING]))
+      checkConstructors("a.nim", CALLING, callsConstructor([DECLARING, CALLING])) &
+        checkPrefixes("a.nim", "let m = (a + b).toMultivector\n")
     of Rule.Conversion:
       var answer = Answer(path: "a.nim")
       answer.symbols[(1, 10)] = Symbol(kind: "skType")
@@ -175,6 +176,19 @@ func found(rule: Rule): seq[Report] =
     of Rule.PureFunc:
       checkPure("a.nim", "proc f(x: int): int = x\nfunc g(r: ref int): int = r[]\n",
         Pures(sites: @[(1, 0)], pointing: @[(2, 0)]))
+    of Rule.ValueMessage: checkMessages("a.nim", "doAssert x, &\"Bad; got {manner}.\"\n")
+    of Rule.EchoMessage:
+      checkEchoes("a.nim", "doAssert x, &\"Bad {a}; got `{b}`.\"\n") &
+        checkEchoes("a.nim", "doAssert x, &\"{n=} must be one.\"\n")
+    of Rule.BracesInterpolation:
+      checkInterpolations("a.nim", "let m = &\"y is {y}, from \" & $x\n")
+    of Rule.SpacingExpression: checkSpacing("a.nim", "let x = a+b\n")
+    of Rule.AndWithOr: checkMixtures("a.nim", "if a and b or c: discard\n")
+    of Rule.NotOverBinary: checkNegations("a.nim", "let x = not a == b\n")
+    of Rule.SubjectTarget: checkTargets("a.nim", "let m = toMultivector(eye)\n")
+    of Rule.ParenthesesNeedless:
+      const grouped = "let c = (m) * n\n"
+      checkParentheses("a.nim", grouped, Proofs(answers: {grouped: @[8]}.toTable))
     else: @[]
   reports.filterIt(it.rule == rule)
 
@@ -354,8 +368,10 @@ suite "Parts":
   test "landmarks, calls, conversions, markers and pure routines give place, value and help":
     check Rule.AliasLandmark.found.mapIt(it.parts) ==
       @[(15, 8, some("Grade.vector"), "write the landmark index by the alias of its type")]
-    check Rule.PrefixConversion.found.mapIt(it.parts) ==
-      @[(9, 14, NONE, "write the call by dot on its first argument, as the package does")]
+    check Rule.PrefixConversion.found.mapIt(it.parts) == @[
+      (9, 14, NONE, "write the call by dot on its first argument, as the package does"),
+      (9, 21, some("toMultivector(a + b)"), "write the conversion as a prefix call"),
+    ]  # call of constructor, then `to<Target>` of compound argument
     check Rule.Conversion.found.mapIt(it.parts) ==
       @[(9, 7, some("float(x)"), "write the conversion as a prefix call")]
     check Rule.UsedMarker.found.mapIt(it.parts) == @[
@@ -366,3 +382,26 @@ suite "Parts":
       (1, 4, some("func f"), "declare the routine `func`"),
       (1, 4, some("proc g"), "declare the routine `proc`, since a parameter of it points"),
     ]
+
+
+  test "messages and expressions give place of what breaks them, value fix writes, and help":
+    check Rule.ValueMessage.found.mapIt(it.parts) ==
+      @[(24, 8, some("`{manner}`"), "put the value in backticks")]
+    check Rule.EchoMessage.found.mapIt(it.parts) == @[
+      (19, 3, some("`{a}`"), "put the value in backticks"),
+      (15, 4, some("`{n=}`"), "put the value in backticks"),
+      (0, 0, NONE, "reword the message, so that its claim comes before its value"),
+    ]  # value that opens claim, bare too, then claim it opens
+    check Rule.BracesInterpolation.found.mapIt(it.parts) == @[(9, 23,
+      some("&\"y is {y}, from {x}\""),
+      "write each value inside braces of the interpolated string, and drop each `&`")]
+    check Rule.SpacingExpression.found.mapIt(it.parts) ==
+      @[(10, 1, NONE, "put one space on each side of the operator")]  # operator between gaps
+    check Rule.AndWithOr.found.mapIt(it.parts) ==
+      @[(4, 7, NONE, "put each run of `and` in parentheses")]
+    check Rule.NotOverBinary.found.mapIt(it.parts) ==
+      @[(0, 0, NONE, "put the expression that `not` reads in parentheses, as `not (a == b)`")]
+    check Rule.SubjectTarget.found.mapIt(it.parts) == @[
+      (9, 18, some("eye.toMultivector"), "write the subject first, then `.` and the call")]
+    check Rule.ParenthesesNeedless.found.mapIt(it.parts) ==
+      @[(9, 3, some("m"), "remove the parentheses")]

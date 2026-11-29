@@ -392,7 +392,7 @@ suite "Command line":
     ]:
       let outcome = outcome(files, [], is_check = true, nimbles = nimbles.toTable)
       check outcome.lines.anyIt(it.startsWith(due)) == is_due
-      check outcome.lines.anyIt(it.startsWith("a/a.nim:3: interpolation-braces: ")) ==
+      check outcome.lines.anyIt(it.startsWith("a/a.nim:3:") and "interpolation-braces: " in it) ==
         not is_due
 
 

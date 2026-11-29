@@ -22,7 +22,8 @@ func isSettled(source: string): bool =
 suite "Article IV":
   test "IV.4 interpolated value after `got` takes backticks":
     let source = "doAssert x, &\"Turn ended off centre; got {manner}.\"\n"
-    check checkMessages("a.nim", source)[0].brief.endsWith("got `{manner}`")
+    check checkMessages("a.nim", source)[0].brief.endsWith("got `{manner}`; expect `{manner}`; " &
+      "help: put the value in backticks")
     check source.fixed == "doAssert x, &\"Turn ended off centre; got `{manner}`.\"\n"
     check source.fixed.isSettled
     check "raise f(&\"Bad; got {a} against {b} for {c}.\")\n".fixed ==
@@ -35,7 +36,7 @@ suite "Article IV":
     let source = "let m = \"Prompt over \" & $LIMIT & \" bytes; got \" & $count & \".\"\n"
     check checkMessages("a.nim", source).mapIt(it.brief) ==
       @["message ends echoing value in backticks, as ``…; got `{value}`.``; got " &
-        "`$count`"]  # value before tail is no echo
+        "`$count`; expect `$count`; help: put the value in backticks"]  # tail alone echoes
     check source.fixed ==
       "let m = \"Prompt over \" & $LIMIT & \" bytes; got `\" & $count & \"`.\"\n"
     check source.fixed.isSettled

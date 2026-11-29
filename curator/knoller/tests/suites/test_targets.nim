@@ -31,7 +31,8 @@ suite "Style §5":
     check "let m = toMultivector(eye)\n".fixed.isSettled
     let found = checkTargets("a.nim", "let a = 1\nlet m = toMultivector(eye)\n")
     check found.mapIt(it.line) == @[2]
-    check found[0].brief.endsWith("got `toMultivector(eye)`")
+    check found[0].brief.endsWith("got `toMultivector(eye)`; expect `eye.toMultivector`; help: " &
+      "write the subject first, then `.` and the call")
 
 
   test "`to<Target>` of compound argument, generic, several arguments or spanning lines stays":
