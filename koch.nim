@@ -476,7 +476,8 @@ proc warn(found: seq[Finding], options: Options) =
   ##   form takes blank line after last.
   let
     (form, is_colored) = options.output
-    lines = found.rendered(form, is_colored, options.root.sourcesRead(found), group = GroupNotice.Note)
+    lines =
+      found.rendered(form, is_colored, options.root.sourcesRead(found), group = GroupNotice.Note)
   for line in lines: echo line
   if form == Form.Terminal and found.len > 0: echo ""
 
@@ -745,7 +746,8 @@ proc run(options: Options): int =
       sources = options.root.sourcesRead(left & warned)
     var lines = left.rendered(form, is_colored, sources)
     lines.add warned.rendered(form, is_colored, sources, group = GroupNotice.Note)
-    for failure in failures: lines.add [failure].rendered(form, is_colored, group = GroupNotice.Note)
+    for failure in failures:
+      lines.add [failure].rendered(form, is_colored, group = GroupNotice.Note)
     if form == Form.Terminal and lines.len > 0: lines.add ""
     for line in lines: echo line
     if refused.len > 0:
