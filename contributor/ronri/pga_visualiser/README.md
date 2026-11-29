@@ -129,7 +129,8 @@ TypeScript, which the `types` verb checks on each run, also while no comparison 
 | `src/browser/mockup.nim` | The open comparison: question, options, scenes, hooks and routines. |
 | `src/browser/exports_mockup.nim` | The four calls of the panel, which the comparison serves. |
 | `src/browser/bridge.nim` | One line under `when defined(mockup)` where options part. |
-| `src/mockup/panel.ts` | The panel: it builds a scenario, marks targets, and measures each run. |
+| `src/mockup/panel.ts` | The panel: it builds a scenario, marks targets, and shows each verdict. |
+| `src/mockup/measure.ts` | The measure of the panel: the verdict of each run, as pure functions. |
 | `pages/mockup.html` | The markup and the style of the panel. |
 | `tools/build.nim` | The `mockup` verb, which builds the page with all of them. |
 
@@ -173,6 +174,10 @@ A pan asks the focus to move with the pointer: the same bounds hold on that shar
 under a fiftieth of it. A round trip is `returned` where the eye ends within a hundredth of a home
 distance of its start, and `off` where it ends further.
 
+A run waits, and says why, where its reading holds nothing to measure. That is a pan whose drag
+began with the focus on no pixel, or a round trip whose reading carries no distance. A set-up that
+returns an error stops the run, even where the error is empty.
+
 ## Layout
 
 ```
@@ -195,6 +200,7 @@ src/browser/mockup.nim        the open comparison, which `-d:mockup` alone inclu
 src/browser/exports_mockup.nim  the four calls of the comparison panel
 src/browser/*.ts              DOM, WebGL and event wiring alone; gated file kind
 src/mockup/panel.ts           the comparison panel, which the mockup page alone carries
+src/mockup/measure.ts         the panel's measure, which the drive harness checks alone
 pages/shell.html              committed markup, with tokens the build fills
 tools/build.nim               the build driver: declare, types, web, mockup, drive,
                               desktop, driven, assets, head, system, clean
