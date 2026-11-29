@@ -748,9 +748,9 @@ suite "Fixes":
     check plan.fixed.filterIt(it.brief == "abbreviation (V.6)").len == 2
     let alone = fixEntries(BRANCH_CURATOR, [a], context = initContext(tree, [a], answers))
     check alone.written.len == 0  # rename would write `b.nim`, which fix leaves alone
-    check "refused: it would write `" & b.path & "`, which this fix leaves alone" in
-      alone.left[0].brief
-    check alone.left[0].brief.endsWith("; got `CTX`")
+    check alone.left[0].help == "rename by hand, since it would write `" & b.path &
+      "`, which this fix leaves alone"
+    check "; got `CTX`; expect `CONTEXT`; help: " in alone.left[0].brief
 
 
   test "entry block moves into `proc main` through fix, or stays for hand with its reason":
@@ -952,6 +952,8 @@ suite "Fixes":
 
 
   test "rename fix cannot prove stays for hand with its reason, and asks semantic pass nothing":
+    # Case of critic of #1127: audit record says each tool gives reason of refused rename as help,
+    #   as knoller does, and `koch fix` gave it in message, with no help and no value expected.
     let
       path = "curator/audit/src/a.nim"
       source = "## Do.\n\n" & STRICT_FUNCS & "\n\ntype Def {.importc: \"b3Def\".} = object" &
@@ -962,9 +964,36 @@ suite "Fixes":
     check queriesSemantic(tree, tree).len == 0  # refused already, so nothing asked
     check plan.written.len == 0
     check plan.left.mapIt((it.line, it.brief)) == @[
-      (6, "name case (V.1) stays for hand, since rename to `enable_sleep` is refused: " &
-        "foreign code reads name through `importc`; got `enableSleep`"),
-    ]  # V.1
+      (6, "name case (V.1) stays for hand, since fix refuses rename to `enable_sleep`; got " &
+        "`enableSleep`; expect `enable_sleep`; help: rename by hand, since foreign code reads " &
+        "name through `importc`"),
+    ]  # V.1; reason is help, as knoller gives it
+
+
+  test "rename whose new name stands asks for another name, and expects none, as knoller does":
+    # Case of critic of #1127: help named `scalar_anti` where file holds `scalarAnti`, which Nim
+    #   reads as it, and finding expected name fix refused (`pga/algebra.nim:190` at `7ef9f4db`).
+    #   Domain: new name standing in file in other spelling, through semantic pass; rename
+    #   refused before pass is held above.
+    let
+      head = "## Do.\n\n" & STRICT_FUNCS & "\n\n"
+      words = entry(DIRECTORY_AUDIT & "/src/a.nim", head & "func scalar*(): int = 1\n  ## One.\n")
+      glued = entry(
+        DIRECTORY_AUDIT & "/src/b.nim",
+        head & "type ScalarAnti* = int  ## One.\n\nconst ANTISCALAR* = 2  ## Two.\n",
+      )
+      tree = @[words, glued]
+    var answers = @[Answer(path: glued.path)]
+    answers[0].symbols[(7, 6)] =
+      Symbol(kind: "skConst", name: "b.ANTISCALAR", file: "/r/" & glued.path, line: 7, column: 6)
+    answers[0].globals["SCALAR_ANTI"] = @[]
+    let plan = fixEntries(BRANCH_CURATOR, [glued], context = initContext(tree, [glued], answers))
+    check plan.written.allIt("SCALAR_ANTI" notin it.content)
+    check plan.left.mapIt((it.line, it.brief)) == @[
+      (7, "name cut (V.2) stays for hand, since fix refuses rename to `SCALAR_ANTI`; got " &
+        "`ANTISCALAR`; help: rename by hand to another name, since Nim reads `SCALAR_ANTI` as " &
+        "`ScalarAnti`, which already stands in `" & glued.path & "`"),
+    ]  # V.2; spelling file holds, and no value expected, since fix refused that very name
 
 
   test "needless parentheses go where parser of project's pin proves it, one run for each pin":
