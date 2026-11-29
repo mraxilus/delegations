@@ -7,9 +7,9 @@
 ##     ε² = +1, for 𝟙 ⟑ 𝟙 = ε²𝟏.
 ##   Samples cover zero, basis elements and edges of each domain, then seeded pairs and
 ##     multivectors with each coefficient in [-1, 1].
-##   Radius norm `|⊘`, typed and whole, and its alias `normRadius` hold one radius of each object.
-##     Real object takes ⟇√(𝐦∘𝐦), and imaginary one ⟑√(𝐦∙𝐦), as 𝐦∙𝐦 = -𝐦∘𝐦.
-##     Each radius equals float root of ±𝐦∘𝐦 on its part; pin's root of negative square is NaN.
+##   Radius norm `|⊘`, typed and whole, and its alias `normRadius` hold one root of 𝐦∘𝐦 under ⟇.
+##     Each value equals float root of ±𝐦∘𝐦 on its part; pin's root of negative square is NaN.
+##     Imaginary object has none where pair is split-complex, as no pair squares to negative there.
 
 {.experimental: "strictFuncs".}
 
@@ -388,7 +388,7 @@ proc holdNorms() =
 when IS_CONFORMAL:
   proc holdPointsRound() =
     ## Hold book's radius norm (4.45) of round point by Table 4.13: real or imaginary, any weight.
-    ##   Imaginary one lands on 𝟏 in every algebra, by ⟑√(𝐦∙𝐦).
+    ##   Imaginary one lands on 𝟏 where pair is complex, and has none where it is split-complex.
     ##   Division by weight norm gives radius itself, as doc of `normRadius` says.
     for sign in [1.0, -1.0]:
       for _ in 1..SAMPLES:
@@ -404,10 +404,15 @@ when IS_CONFORMAL:
         point = point * weight
         let
           square = (point ∘ point)[Basis.scalarAnti]
-          root = normRadius(point)
-          divided = root / |∘point
+          radius_norm = normRadius(point)
         doAssert abs(square - sign * radius_weighted^2) <= TOLERANCE_ABS * max(1.0, abs(square)),
           &"Square must be w²(2aʷaᵘ - |a|²), by Table 4.13; got `{square}` for `{radius=}`."
+        if sign < 0 and SQUARES_WEDGE_DOT.anti == 1:
+          doAssert radius_norm.isNone,
+            &"Split-complex pair must have no root of negative square; got `{radius_norm}`."
+          continue
+        doAssert radius_norm.isSome, &"Radius norm must have value; got none for `{square=}`."
+        let (root, divided) = (radius_norm.get, radius_norm.get / |∘point)
         if sign > 0:
           doAssert abs(root[Basis.scalarAnti] - radius_weighted) <= TOLERANCE_ABS and
               root[Basis.scalar] == 0,
@@ -422,9 +427,8 @@ when IS_CONFORMAL:
             &"Imaginary radius norm over weight norm must be r𝟏; got `{divided}` for `{weight=}`."
 
 
-proc holdRadius(): tuple[real, imaginary, edges, point_imaginary: int] =
-  ## Hold roots of pair against library's radius norm, on seeded, edge and null-cone samples.
-  ##   Real object takes ⟇√(𝐦∘𝐦); imaginary one ⟑√(𝐦∙𝐦), and ⟇√(𝐦∘𝐦) too where pair is complex.
+proc holdRadius(): tuple[real, imaginary, none, point_imaginary, point_none: int] =
+  ## Hold root of 𝐦∘𝐦 under ⟇ against library's radius norm, on seeded and null-cone samples.
   ##   Float root of ±𝐦∘𝐦 is reference that reads no root of pair.
   ##   Point on null cone has radius zero, so 𝐦∘𝐦 rounds either side of zero.
   when IS_CONFORMAL:
@@ -433,47 +437,22 @@ proc holdRadius(): tuple[real, imaginary, edges, point_imaginary: int] =
       for basis in Basis: m[basis] = rand(-1.0..1.0)
       let
         dot_anti = toMultivectorScalars(m ∘ m)
-        (square, dot) = (dot_anti[Basis.scalarAnti], (m ∙ m)[Basis.scalar])
+        square = dot_anti[Basis.scalarAnti]
         radius = |⊘m
-        root_anti = sqrtAnti(dot_anti)
-      doAssert initMultivectorScalars(dot, 0) =~ initMultivectorScalars(-square, 0),
-        &"𝐦∙𝐦 must be -𝐦∘𝐦, as antimetric is -𝖌; got `{dot}` for `{square=}`."
-      if square >= 0:
-        inc result.real
-        doAssert root_anti.isSome and radius =~ root_anti.get,
-          &"`|⊘` of real object must be ⟇√(𝐦∘𝐦); got `{radius.toMultivector}`."
-        doAssert radius =~ initMultivectorScalars(0, sqrt(square)),
-          &"Real radius norm must equal float root that pin takes; got `{radius.toMultivector}`."
+      if square >= 0: inc result.real
+      else: inc result.imaginary
+      doAssert radius.isSome == (SQUARES_WEDGE_DOT.anti == -1 or square >= 0),
+        &"Radius norm must exist exactly where pair has root; got `{radius}` for `{square=}`."
+      if radius.isNone:
+        inc result.none
         continue
-      inc result.imaginary
-      let root = sqrt(toMultivectorScalars(m ∙ m))
-      doAssert root.isSome and radius =~ root.get,
-        &"`|⊘` of imaginary object must be ⟑√(𝐦∙𝐦); got `{radius.toMultivector}`."
-      doAssert radius =~ initMultivectorScalars(sqrt(-square), 0),
-        &"Imaginary radius norm must equal float root of -𝐦∘𝐦 on 𝟏; got `{radius.toMultivector}`."
-      doAssert root_anti.isSome == (SQUARES_WEDGE_DOT.anti == -1),
-        &"⟇√(𝐦∘𝐦) of imaginary object must exist where pair is complex alone; got `{root_anti}`."
-      if root_anti.isSome:
-        doAssert radius =~ root_anti.get,
-          &"Complex pair must give same imaginary radius by ⟇; got `{root_anti.get.toMultivector}`."
-
-    # Hold radius norm at zero, at NaN and at infinite squares of each sign; unwrap of none stops.
-    var (point_infinite, point_infinite_negative, multivector_nan) =
-        (initElement(Basis.origin), initElement(Basis.origin), default(Multivector))
-    point_infinite[Basis.infinity] = Inf
-    point_infinite_negative[Basis.infinity] = -Inf
-    multivector_nan[Basis.origin] = NaN
-    for (m, class) in [
-      (default(Multivector), fcZero),
-      (point_infinite, fcInf),
-      (point_infinite_negative, fcNegInf),
-      (multivector_nan, fcNan),
-    ]:
-      let square = (m ∘ m)[Basis.scalarAnti]
-      doAssert square.classify == class,
-        &"Edge sample must have square of `{class}`; got `{square}`."
-      discard |⊘m
-      inc result.edges
+      let reference =
+        if square >= 0: initMultivectorScalars(0, sqrt(square))
+        else: initMultivectorScalars(sqrt(-square), 0)
+      doAssert productAnti(radius.get, radius.get) =~ dot_anti,
+        &"‖𝐦‖⊘ ⟇ ‖𝐦‖⊘ must be 𝐦∘𝐦; got `{radius.get.toMultivector}`."
+      doAssert radius.get =~ reference,
+        &"Radius norm must equal float root of ±𝐦∘𝐦 on its part; got `{radius.get.toMultivector}`."
     for _ in 1..SAMPLES:
       let weight = rand(0.5..2.0)  # Weight other than 1, so rounding of 𝐦∘𝐦 shows.
       var (point, distance_squared) = (initElement(Basis.origin, weight), 0.0)
@@ -482,29 +461,34 @@ proc holdRadius(): tuple[real, imaginary, edges, point_imaginary: int] =
         distance_squared += point[basis]^2
       point[Basis.infinity] = distance_squared / (2 * weight)
       let radius = |⊘point
-      if radius[Basis.scalar] > 0: inc result.point_imaginary
+      if radius.isNone: inc result.point_none
+      elif radius.get[Basis.scalar] > 0: inc result.point_imaginary
 
 
 when IS_CONFORMAL:
   proc holdFormsRadius(): int =
-    ## Hold typed and whole `|⊘` and alias `normRadius` to one radius; count samples compared.
+    ## Hold typed and whole `|⊘` and alias `normRadius` to one root; count samples compared.
     ##   Seeded vectors, then round points whose 𝐦∘𝐦 takes each sign in half of samples.
     ##   Typed vector reads table of its own bases, and widened one table of all.
     ##   Exact, as typed and whole forms sum same terms in same order; P04's `checkSame` holds it.
     func holdForms(vector: MultivectorOf[VECTORS]) =
-      ## Hold each form of radius norm to whole one on vector, exactly.
+      ## Hold each form of radius norm to whole one on vector, exactly, or none together.
       let
         whole = vector.toMultivector
         (typed, full) = (|⊘vector, |⊘whole)
         (alias_typed, alias_full) = (normRadius(vector), normRadius(whole))
+      doAssert typed.isSome == full.isSome and alias_typed.isSome == full.isSome and
+          alias_full.isSome == full.isSome,
+        &"Each form of radius norm must have value where whole one has; got `{typed}`."
+      if full.isNone: return
       for basis in [Basis.scalar, Basis.scalarAnti]:
-        let value = full[basis]
-        doAssert typed[basis] == value and alias_typed[basis] == value and
-            alias_full[basis] == value,
-          &"Each form of radius norm must equal whole one exactly; got `{typed[basis]}` for " &
+        let value = full.get[basis]
+        doAssert typed.get[basis] == value and alias_typed.get[basis] == value and
+            alias_full.get[basis] == value,
+          &"Each form of radius norm must equal whole one exactly; got `{typed.get[basis]}` for " &
           &"`{basis}`."
 
-    # Hold forms on seeded vectors, mostly of imaginary radius.
+    # Hold forms on seeded vectors, mostly of imaginary radius, which is none where split-complex.
     for _ in 1..SAMPLES:
       var vector: MultivectorOf[VECTORS]
       for basis in VECTORS: vector[basis] = rand(-1.0..1.0)
@@ -537,9 +521,10 @@ proc holdSuiteSample() =
       dot_anti = toMultivectorScalars(𝐦 ∘ 𝐦)
       radius = |⊘𝐦
     doAssert sqrt(dot_anti[Basis.scalarAnti]).isNaN, "Float root that pin takes prints NaN."
-    doAssert radius =~ initMultivectorScalars(0.6657714603000752, 0),
-      &"Radius norm must be imaginary 0.665771𝟏; got `{radius.toMultivector}`."
-    doAssert productAnti(radius, radius) =~ dot_anti, "‖𝐦‖⊘ ⟇ ‖𝐦‖⊘ must be 𝐦∘𝐦."
+    doAssert radius.isSome, "Complex pair must have root."
+    doAssert radius.get =~ initMultivectorScalars(0.6657714603000752, 0),
+      &"Radius norm must be imaginary 0.665771𝟏; got `{radius.get.toMultivector}`."
+    doAssert productAnti(radius.get, radius.get) =~ dot_anti, "‖𝐦‖⊘ ⟇ ‖𝐦‖⊘ must be 𝐦∘𝐦."
 
 
 proc holdDivision() =
@@ -597,8 +582,8 @@ proc main(): int =
       &"part {passed[7]}"
   when IS_CONFORMAL:
     echo &"  radius of {SAMPLES} multivectors: real {radius.real}, imaginary " &
-        &"{radius.imaginary}, where float root of pin is NaN; {radius.edges} edge samples; " &
-        &"of {SAMPLES} null points: imaginary {radius.point_imaginary}"
+        &"{radius.imaginary}, where float root of pin is NaN, none {radius.none}; of " &
+        &"{SAMPLES} null points: imaginary {radius.point_imaginary}, none {radius.point_none}"
     echo &"  forms of `|⊘` of {forms} vectors and round points: typed and whole alike"
   0
 

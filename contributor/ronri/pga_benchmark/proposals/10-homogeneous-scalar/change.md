@@ -8,10 +8,10 @@ square of 𝟙, and its form under the antiproduct is derived from it at compile
 without a value for some pair returns an `Option`, in every algebra.
 
 The products of pairs are the basis-set forms `⟑` and `⟇` of P04. Under the conformal metric, the
-radius norm `|⊘` becomes a root of the pair, in both its forms, and `normRadius` forwards to it in
-one line. A real object takes the root of 𝐦 ∘ 𝐦 under the antiproduct. An imaginary object takes
-the root of 𝐦 ∙ 𝐦 under the geometric product, as 𝐦 ∙ 𝐦 = −𝐦 ∘ 𝐦. So every round object has a
-radius, real on 𝟙 or imaginary on 𝟏, where pin gives NaN for each imaginary one.
+radius norm `|⊘` becomes the root of 𝐦 ∘ 𝐦 under the antiproduct, in both its forms, and
+`normRadius` forwards to it in one line. So at cga4d and cga5d an imaginary object has an imaginary
+radius, where pin gives NaN. At cga3d and cga6d it has none, since no pair there squares to a
+negative value.
 
 ## Add `pga/scalars.nim`
 
@@ -64,16 +64,15 @@ radius, real on 𝟙 or imaginary on 𝟏, where pin gives NaN for each imaginar
 ##   Cost: body calls float function named as function of pair through its operand, e.g. `s.exp`,
 ##     or by module.
 ## Products of pairs are forms of `operators.nim`, so module writes none of them.
-## Radius norm `|⊘` stands here, in both forms, as root of pair.
-##   Real object, 𝐦∘𝐦 ≥ 0, takes ⟇√(𝐦∘𝐦), on 𝟙; imaginary object takes ⟑√(𝐦∙𝐦), on 𝟏.
-##     Antimetric is det 𝖌 times inverse metric, i.e. -𝖌 under conformal metric, so 𝐦∙𝐦 = -𝐦∘𝐦.
-##     Where ε² = -1, both products give same root; where ε² = +1, each reaches one sign alone.
-##     So every round object has radius, and `|⊘` returns plain pair.
+## Radius norm `|⊘` stands here, in both forms, as root of 𝐦∘𝐦 under antiproduct.
+##   Calculation keeps one product throughout, as Lengyel's tangent keeps its division (3.35).
+##     Root of 𝐦∙𝐦 = -𝐦∘𝐦 under ⟑ for imaginary object would mix algebras of both products.
+##       At cga3d and cga6d, real and imaginary radius would then square alike under each one.
 ##   `operators.nim` holds products of pairs that root takes, so it cannot import root.
 ##   Cost: one norm stands outside `operators.nim`, beside root it returns.
-##   Cost: imaginary radius at cga3d and cga6d squares back under ⟑ alone, not under ⟇.
 ## Absence lives in return type, never NaN, and each function has one type in every algebra.
-##   Inverse, root, inverse root, tangent and division are optional, as each lacks value somewhere.
+##   Inverse, root, inverse root, tangent, division and radius norm are optional, as each lacks
+##     value somewhere.
 ##   Each unwraps by test and `get`, as `gradeAnti` does, and never by `map`.
 ##     Closure for `map` allocates on heap where it captures, as generated C shows.
 ##   Cost: root is never none at cga4d and cga5d, yet caller there unwraps it.
@@ -366,27 +365,16 @@ func `/`*(m: Multivector, n: MultivectorScalars): Option[Multivector] =
 #[ Radius Norm ]#
 
 when IS_CONFORMAL:
-  func rootRadius(square: Coefficient): MultivectorScalars =
-    ## Take radius of round object from its squared radius norm, i.e. 𝐦∘𝐦 = square 𝟙.
-    ##   Real object, square ≥ 0, takes ⟇√(𝐦∘𝐦), on 𝟙.
-    ##   Imaginary object takes ⟑√(𝐦∙𝐦), on 𝟏, as 𝐦∙𝐦 = -𝐦∘𝐦.
-    ##   Test of sign selects form, since no type holds sign of square.
-    ##   Neither root is none for any square, NaN and ±∞ included, so `get` never fails.
-    ##     Expected from domain of each root, as no test of library samples NaN or ±∞.
-    let root =
-      if square >= 0: sqrtAnti(initMultivectorScalars(s = 0, t = square))
-      else: sqrt(initMultivectorScalars(s = -square, t = 0))
-    root.get
+  func `|⊘`*(m: Multivector): Option[MultivectorScalars] {.inline.} =
+    ## Get radius norm of multivector as root under antiproduct, i.e. ‖𝐦‖⊘ = ⟇√(𝐦∘𝐦).
+    ##   Real for real object, on 𝟙. Imaginary object has root on 𝟏, as i, at cga4d and cga5d.
+    ##   None where 𝐦∘𝐦 has no root, as for imaginary object at cga3d and cga6d.
+    sqrtAnti(initMultivectorScalars(s = 0, t = (`|⊘²`m)[Basis.scalarAnti]))
 
 
-  func `|⊘`*(m: Multivector): MultivectorScalars {.inline.} =
-    ## Get radius norm of multivector, i.e. ‖𝐦‖⊘ = √(𝐦∘𝐦), real on 𝟙 or imaginary on 𝟏.
-    rootRadius((`|⊘²`m)[Basis.scalarAnti])
-
-
-  func `|⊘`*[B: static Bases](m: MultivectorOf[B]): MultivectorScalars {.inline.} =
-    ## Get radius norm of multivector of any type, i.e. ‖𝐦‖⊘ = √(𝐦∘𝐦), as whole one gives it.
-    rootRadius(coefficientOr(`|⊘²`m, Basis.scalarAnti))
+  func `|⊘`*[B: static Bases](m: MultivectorOf[B]): Option[MultivectorScalars] {.inline.} =
+    ## Get radius norm of multivector of any type as root under antiproduct, i.e. ⟇√(𝐦∘𝐦).
+    sqrtAnti(initMultivectorScalars(s = 0, t = coefficientOr(`|⊘²`m, Basis.scalarAnti)))
 ```
 
 `pga/scalars.nim` imports `pga/operators.nim` for the products of pairs. So the radius norm moves
@@ -469,7 +457,7 @@ how a caller reads the radius from it.
 ```nim
   func normRadius*[A: static Bases](m: MultivectorOf[A]): auto {.inline.} = |⊘m
     ## Get radius norm of multivector.
-    ##   Divide by weight norm for radius of round object, i.e. r = ‖𝐦‖⊘ / ‖𝐦‖∘.
+    ##   Unwrap it, then divide by weight norm for radius of round object, i.e. r = ‖𝐦‖⊘ / ‖𝐦‖∘.
 ```
 
 The constructor of the pair builds a value of a type of `pga/multivectors.nim`, so it stands
@@ -508,10 +496,10 @@ func initMultivectorScalars*(s, t: Coefficient): MultivectorScalars {.noinit.} =
 
 The suites of the library hold a stand-in root and antiroot, which wait for this module. The tests
 of (2.87) to (2.90) call the root and the antiroot of the module in their place, and check that
-each exists. The test of (4.45) holds the radius norm `|⊘` under the conformal metric. A real
-radius squares back to 𝐦 ∘ 𝐦 under ⟇, and equals the float root on 𝟙. An imaginary radius squares
-back to 𝐦 ∙ 𝐦 under ⟑, and equals the float root of −𝐦 ∘ 𝐦 on 𝟏. So the test fixes which root
-`|⊘` gives for each sign. A floor on each sign stops a guard that passes too few samples.
+each exists. The test of (4.45) holds the radius norm `|⊘` under the conformal metric. It has a
+value exactly where 𝐦 ∘ 𝐦 has a root, and it squares back to 𝐦 ∘ 𝐦 under ⟇. It equals the float
+root of 𝐦 ∘ 𝐦 on 𝟙, or of −𝐦 ∘ 𝐦 on 𝟏, so the test also fixes which root `|⊘` gives. A floor on
+each sign stops a guard that passes too few samples.
 
 ## Edit `tests/suites.nim`
 
@@ -608,13 +596,30 @@ func abs(m: Multivector): Multivector =
         let
           square = (𝐦 ∘ 𝐦)[Basis.scalarAnti]
           radius = |⊘𝐦
+        if square >= 0: inc real
+        else: inc imaginary
+        check radius.isSome == (SQUARES_WEDGE_DOT.anti == -1 or square >= 0)  # 4.45
+        if radius.isNone: continue
+        check (radius.get ⟇ radius.get) =~ toMultivectorScalars(𝐦 ∘ 𝐦)  # 4.45
         if square >= 0:
-          inc real
-          check (radius ⟇ radius) =~ toMultivectorScalars(𝐦 ∘ 𝐦)  # 4.45, real
-          check radius =~ initMultivectorScalars(0, sqrt(square))  # 4.45, real
+          check radius.get =~ initMultivectorScalars(0, sqrt(square))  # 4.45, real
         else:
-          inc imaginary
-          check (radius ⟑ radius) =~ toMultivectorScalars(𝐦 ∙ 𝐦)  # 4.45, imaginary
-          check radius =~ initMultivectorScalars(sqrt(-square), 0)  # 4.45, imaginary
+          check radius.get =~ initMultivectorScalars(sqrt(-square), 0)  # 4.45, imaginary
       check real >= samples_floor and imaginary >= samples_floor  # 4.45, each sign
+```
+
+The suite of typed operators of P04 holds each typed norm equal to its whole form, through
+`toMultivector`. The radius norm now returns an `Option`, so its check compares the presence of a
+value, then the value.
+
+## Edit `tests/suites.nim`
+
+```nim
+      checkSame(|⊘m, |⊘f)
+```
+
+```nim
+      let (radius_typed, radius_full) = (|⊘m, |⊘f)
+      check radius_typed.isSome == radius_full.isSome
+      if radius_typed.isSome: checkSame(radius_typed.get, radius_full.get)
 ```
