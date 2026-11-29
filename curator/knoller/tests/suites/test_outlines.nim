@@ -259,6 +259,9 @@ suite "Outlines":
         HELP_GENERATED),
     ]
     check CHAIN_VALUED.isSettled
+    check checkOutlines("a.nim", "emitFunc(name = \"f\", docs = \"Get x,\\lfor y.\")\n").mapIt(
+      it.line) == @[1]  # `\l` breaks line too
+    check "emitFunc(name = \"f\", docs = \"Get x.\\t\")\n".isSettled  # `\t` is space after period
     for kept in [
       "emitFunc(name = \"f\", docs = \"Do.\")\n",
       "defineOperator(\n  docs = \"\"\"Do one thing and\n  other thing.\"\"\",\n)\n",
