@@ -39,6 +39,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, math, options, sequtils, strformat, strutils, tables]
+from std/unicode import runeLen
 import ./[claims_log, sums_exact]
 from ./hooks import UnitNumber, unitText
 
@@ -103,7 +104,16 @@ const  #  TODO: Document.
   FLOOR_FRACTION = 1e-300  ## Least divisor of Lentz method, so that none is zero.
   SEPARATOR_KEY* = " / "  ## Mark between values of key of group.
   KEY_ALL = "all"  ## Key that line of figures gives group of all claims.
-  KIND_NONE = "call of no kind"  ## Name that base rate gives kind of call that names none.
+  KIND_NONE = "(no kind)"  ## Name that table of base rates gives kind of call that names none.
+  MARK_HIGHER = "↑"  ## Mark of level whose credible band lies above it, so state higher (#1119).
+  MARK_LOWER = "↓"  ## Mark of level whose credible band lies below it, so state lower (#1119).
+  CELL_NONE = "-"  ## Cell of table of base rates that no claim fills.
+  LINE_LEGEND = "Share of claims held at each level stated, of how many. ↑: state higher " &
+    "there, as its 90% band lies above it. ↓: state lower."
+    ## First line of table of base rates, which reads its marks (#1119).
+  HEADS_BASE = ["held", "claim score", "numbers", "number score"]
+    ## Heads of columns of table of base rates after its levels: claims held, their mean baseline
+    ##   score, numbers, and their mean score.
   DELEGATE_PRIOR* = "prior"  ## Delegate of each tally of prior, which keeps no session.
   LINE_NO_ROW = "No log of claims in tree holds row."
     ## Line of verb `figures` where no log holds row, or tally of prior.
@@ -549,18 +559,64 @@ func linesFigures*(groups: openArray[Group]): seq[string] =
           band.share_high.formatFloat(ffDecimal, 2)
 
 
+func cellBand(band: Band): string =
+  ## Cell of band in table of base rates: share held, of how many claims, as tally by probability
+  ##   stated that Tversky and Kahneman (1974) name; `↑` or `↓` where credible band leaves mean
+  ##   stated, so band of few claims takes no mark (#1119).
+  result = $int(round(band.share * PERCENT)) & "% of " & $band.count
+  if band.share_low > band.confidence: result.add " " & MARK_HIGHER
+  elif band.share_high < band.confidence: result.add " " & MARK_LOWER
+
+
+func rowBase(name: string, figures: Figures): seq[string] =
+  ## Row of kind in table of base rates: name, cell of each band of `BANDS_PERCENT`, then claims
+  ##   held, their mean baseline score, numbers and their mean score; `-` where no claim fills it.
+  result.add name
+  for (low, _) in BANDS_PERCENT:
+    let found = figures.bands.filterIt(it.low == low)
+    result.add (if found.len > 0: found[0].cellBand else: CELL_NONE)
+  let (has_claim, has_number) = (figures.count > 0, figures.count_number > 0)
+  result.add (if has_claim: $figures.hits & " of " & $figures.count else: CELL_NONE)
+  result.add (if has_claim: figures.score.formatFloat(ffDecimal, 1) else: CELL_NONE)
+  result.add (if has_number: $figures.count_number else: CELL_NONE)
+  result.add (if has_number: figures.score_number.formatFloat(ffDecimal, 1) else: CELL_NONE)
+
+
 func linesBase*(claims: openArray[Claim], tallies: openArray[Tally] = []): seq[string] =
-  ## Line of base rate of each kind whose claims take score, as start hook prints it (GUIDE.md),
-  ##   from marks of delegate: rows `stop` writes, one for each claim, and tallies of prior of
-  ##   such rows. Call whose input names no `subagent_type` gives kind of none.
+  ## Lines of table of base rates, as start hook prints it (GUIDE.md): legend, heads, then one row
+  ##   for each kind whose claims or numbers take score, from marks of delegate: rows `stop`
+  ##   writes, one for each claim, and tallies of prior of such rows. Call whose input names no
+  ##   `subagent_type` gives kind of none. Each kind keeps row of own, as calibration feeds back
+  ##   by kind and transfers little to other tasks (Lichtenstein and Fischhoff 1980, Kelly and
+  ##   Mandel 2024; #1119). Table is Markdown: pipes bound each cell, so model reads cell without
+  ##   count of spaces, and rule of dashes under heads marks table; columns pad by runes, so marks
+  ##   align as terminal shows them.
   let
     delegate = claims.filterIt(it.marker != Marker.Resolver)
     prior = tallies.filterIt(it.marker != Marker.Resolver)
+  var rows: seq[seq[string]]
   for group in delegate.groups({Field.Kind}, prior):
     let figures = group.figures
     if figures.count + figures.count_number == 0: continue
-    let name = (if group.key.len > 0: "`" & group.key & "`" else: KIND_NONE)
-    result.add lineFigures("Base rate of " & name, figures)
+    rows.add rowBase((if group.key.len > 0: group.key else: KIND_NONE), figures)
+  if rows.len == 0: return
+  var heads = @["kind"]
+  for (low, high) in BANDS_PERCENT: heads.add $low & "-" & $high & "%"
+  heads.add HEADS_BASE
+  rows.insert(heads, 0)
+  rows.insert(heads.mapIt("-"), 1)
+  var widths = newSeq[int](heads.len)
+  for row in rows:
+    for i, cell in row: widths[i] = max(widths[i], cell.runeLen)
+  result.add LINE_LEGEND
+  for r, row in rows:
+    var line = "|"
+    for i, cell in row:
+      # Rule under heads fills its column with dashes; each other cell pads with spaces.
+      let filled = (if r == 1: '-'.repeat(widths[i])
+        else: cell & ' '.repeat(widths[i] - cell.runeLen))
+      line.add " " & filled & " |"
+    result.add line
 
 
 proc readLogs(root: string): tuple[claims: seq[Claim], tallies: seq[Tally]] =

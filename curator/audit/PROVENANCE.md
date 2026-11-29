@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | d1104ff1999db7c9 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 522cae465e630326c32ead758188130c03803f3d |
+| Pruned  | 106aced7ffe59752f8940101327350166bbf5a47 |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -1266,8 +1266,7 @@ heading and the merge (`sections_kept.nim`). The check reads no text in a kept s
 - The finding names no path, so duty 3 holds none of it, and it names no line. In the case as found,
   a curator branch lost sections of a contributor record, and a finding at that path is held.
 - Cost: the check reads each merge and not HEAD, so a later commit that restores the section clears
-  no finding (by hand, git 2.43.0, 2026-11-28). The remedy is an amend of the merge before its push,
-  so a branch that pushed one keeps its finding. No branch on GitHub held one on 2026-11-28.
+  no finding (by hand, git 2.43.0, 2026-11-28). Only an amend before the push clears it.
 - Cost: an octopus merge takes the base of all its parents, so it can name a loss that two merges
   would not. A heading in a `~~~` fence reads as a section, as it does for the stamp.
 - Assumed: the merge ref of the runner and the second tree pass, as a clean merge keeps added lines.
@@ -4472,7 +4471,6 @@ the confidence for a hit, else one minus it. A claim annulled, waiting or unmark
   hits. Its credible band is the 5th and 95th percentiles of `Beta(hits + 1, misses + 1)`.
 - A claim under 50% counts as its other side, at one minus its confidence, with its hit and miss
   swapped. D3 c of #964 rules it (comment 7191274618), and its baseline score stays the same.
-- The mass of Beta is the continued fraction of Numerical Recipes, 3rd edition, 6.4.
 - Verified by `suites/test_claims_scores.nim`, against a binomial sum in exact rationals. By hand
   on 2026-11-21, four mutants of the module each fail it.
 - Rejected: the bins and the band of a perfect forecaster of Metaculus. Its bins of 0.05 hold 2 to
@@ -4504,12 +4502,13 @@ and the 10th and 90th at 80% (comment 7191274618). A number takes no baseline sc
 - Rejected: the log score on the logarithm with no range, whose level no other site shares.
 - Cost: a number of another unit takes no score until code fixes its range.
 
-**`koch figures` prints the figures of the logs of the tree, and `start` a base rate of each
-kind.** The verb keeps the marks of the delegate and of the resolver apart, so that they
-compare. It groups them by the fields that it names. The base rate reads the marks of the
-delegate alone, one for each claim. `linesTree` gives the lines of the verb, and `ratesTree` the
-base rates, so the verb and `start` only print them. Verified by `suites/test_claims_scores.nim`,
-over a tree of its own, and by `suites/test_hooks.nim` for the lines that `start` lays out.
+**`koch figures` prints the figures of the logs of the tree, and `start` a table of the base rate of
+each kind.** The verb keeps the marks of delegate and resolver apart, grouped by the fields that it
+names, and `start` reads those of the delegate alone. Its Markdown table gives each kind a row, with
+each band's share held, and `↑` or `↓` where the credible band leaves its mean (#1119). Rejected: a
+map that corrects each level stated, as it hides the bias. Cost: a delegate can raise each claim to
+its row, which only the baseline score charges. Verified by `suites/test_claims_scores.nim`, and by
+`suites/test_hooks.nim` for the lines of `start`.
 
 ## Skills
 
