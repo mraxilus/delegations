@@ -3864,7 +3864,20 @@ suite "Hooks":
           "` for claim `1`"]
     for cell in ["51%", "62.5%", "98%"]:
       check heldBlock(PREDICTION_TABLES.replace("| 1 | 80% |", "| 1 | " & cell & " |")).len == 0
-    check heldBlock(PREDICTION).len == 0  # block of bullets takes none, as of confidence cell
+    # Each row takes check of its own, as rows 1 and 5 both past bound show.
+    check heldBlock(PREDICTION_TABLES.replace("| 1 | 80% |", "| 1 | 40% |").replace(
+      "| 5 | 55% |", "| 5 | 99% |")) == @[
+      side & " (GUIDE.md, Prediction, critic and reflection); got `40%` for claim `1`",
+      side & " (GUIDE.md, Prediction, critic and reflection); got `99%` for claim `5`",
+    ]
+    # Block of bullets states confidence in brackets where its claim ends, and takes same check;
+    #   form of #1117, whose reflection quoted under `Predicted`.
+    for cell in ["40%", "98.5%"]:
+      check heldBlock(PREDICTION.replace("(60%)", "(" & cell & ")")) ==
+        @[side & " (GUIDE.md, Prediction, critic and reflection); got `" & cell &
+          "` for claim `2`"]
+    check heldBlock(PREDICTION.replace("(60%)", "(51%)")).len == 0
+    check heldBlock(PREDICTION).len == 0
 
 
   test "each table of claims of block holds its form whole, and each criterion names claim (#1028)":
