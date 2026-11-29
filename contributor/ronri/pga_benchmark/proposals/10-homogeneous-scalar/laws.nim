@@ -427,9 +427,10 @@ when IS_CONFORMAL:
             &"Imaginary radius norm over weight norm must be r𝟏; got `{divided}` for `{weight=}`."
 
 
-proc holdRadius(): tuple[real, imaginary, none, point_imaginary, point_none: int] =
-  ## Hold root of 𝐦∘𝐦 under ⟇ against library's radius norm, on seeded and null-cone samples.
+proc holdRadius(): tuple[real, negative, point_negative: int] =
+  ## Hold library's radius norm against float root of ±𝐦∘𝐦, on seeded, edge and null-cone samples.
   ##   Float root of ±𝐦∘𝐦 is reference that reads no root of pair.
+  ##   Value exists exactly where 𝐦∘𝐦 ≥ 0 or ε² = -1, so law fixes which one is none.
   ##   Point on null cone has radius zero, so 𝐦∘𝐦 rounds either side of zero.
   when IS_CONFORMAL:
     for _ in 1..SAMPLES:
@@ -440,12 +441,10 @@ proc holdRadius(): tuple[real, imaginary, none, point_imaginary, point_none: int
         square = dot_anti[Basis.scalarAnti]
         radius = |⊘m
       if square >= 0: inc result.real
-      else: inc result.imaginary
+      else: inc result.negative
       doAssert radius.isSome == (SQUARES_WEDGE_DOT.anti == -1 or square >= 0),
         &"Radius norm must exist exactly where pair has root; got `{radius}` for `{square=}`."
-      if radius.isNone:
-        inc result.none
-        continue
+      if radius.isNone: continue
       let reference =
         if square >= 0: initMultivectorScalars(0, sqrt(square))
         else: initMultivectorScalars(sqrt(-square), 0)
@@ -453,6 +452,31 @@ proc holdRadius(): tuple[real, imaginary, none, point_imaginary, point_none: int
         &"‖𝐦‖⊘ ⟇ ‖𝐦‖⊘ must be 𝐦∘𝐦; got `{radius.get.toMultivector}`."
       doAssert radius.get =~ reference,
         &"Radius norm must equal float root of ±𝐦∘𝐦 on its part; got `{radius.get.toMultivector}`."
+
+    # Hold radius norm at zero, at infinite squares of each sign and at NaN, by policy of each.
+    var (point_infinite, point_infinite_negative, multivector_nan) =
+        (initElement(Basis.origin), initElement(Basis.origin), default(Multivector))
+    point_infinite[Basis.infinity] = Inf
+    point_infinite_negative[Basis.infinity] = -Inf
+    multivector_nan[Basis.origin] = NaN
+    let
+      zero = |⊘default(Multivector)
+      infinite = |⊘point_infinite
+      infinite_negative = |⊘point_infinite_negative
+      nan = |⊘multivector_nan
+    doAssert zero.isSome and zero.get[Basis.scalar] == 0 and zero.get[Basis.scalarAnti] == 0,
+      &"Radius norm of zero must be 0; got `{zero}`."
+    doAssert infinite.isSome and infinite.get[Basis.scalarAnti] == Inf,
+      &"Radius norm of infinite square must be ∞𝟙; got `{infinite}`."
+    doAssert infinite_negative.isSome == (SQUARES_WEDGE_DOT.anti == -1),
+      &"Root of -∞ must exist where pair is complex alone; got `{infinite_negative}`."
+    if infinite_negative.isSome:
+      doAssert infinite_negative.get[Basis.scalar] == Inf,
+        &"Radius norm of square -∞ must be ∞𝟏; got `{infinite_negative}`."
+    doAssert nan.isSome and nan.get[Basis.scalar].isNaN and nan.get[Basis.scalarAnti].isNaN,
+      &"Radius norm of NaN must carry NaN, as float root does; got `{nan}`."
+
+    # Hold radius norm of null points, whose 𝐦∘𝐦 rounds either side of zero.
     for _ in 1..SAMPLES:
       let weight = rand(0.5..2.0)  # Weight other than 1, so rounding of 𝐦∘𝐦 shows.
       var (point, distance_squared) = (initElement(Basis.origin, weight), 0.0)
@@ -460,14 +484,17 @@ proc holdRadius(): tuple[real, imaginary, none, point_imaginary, point_none: int
         point[basis] = weight * rand(-1.0..1.0)
         distance_squared += point[basis]^2
       point[Basis.infinity] = distance_squared / (2 * weight)
-      let radius = |⊘point
-      if radius.isNone: inc result.point_none
-      elif radius.get[Basis.scalar] > 0: inc result.point_imaginary
+      let
+        square = (point ∘ point)[Basis.scalarAnti]
+        radius = |⊘point
+      if square < 0: inc result.point_negative
+      doAssert radius.isSome == (SQUARES_WEDGE_DOT.anti == -1 or square >= 0),
+        &"Radius norm of null point must exist exactly where pair has root; got `{radius}`."
 
 
 when IS_CONFORMAL:
-  proc holdFormsRadius(): int =
-    ## Hold typed and whole `|⊘` and alias `normRadius` to one root; count samples compared.
+  proc holdFormsRadius() =
+    ## Hold typed and whole `|⊘` and alias `normRadius` to one root, on fixed count of samples.
     ##   Seeded vectors, then round points whose 𝐦∘𝐦 takes each sign in half of samples.
     ##   Typed vector reads table of its own bases, and widened one table of all.
     ##   Exact, as typed and whole forms sum same terms in same order; P04's `checkSame` holds it.
@@ -493,7 +520,6 @@ when IS_CONFORMAL:
       var vector: MultivectorOf[VECTORS]
       for basis in VECTORS: vector[basis] = rand(-1.0..1.0)
       holdForms(vector)
-      inc result
 
     # Hold forms on round points of real and imaginary radius, by Table 4.13.
     for i in 1..SAMPLES:
@@ -509,7 +535,6 @@ when IS_CONFORMAL:
         distance_squared += point[basis]^2
       point[Basis.infinity] = (distance_squared + sign * radius^2) / 2
       holdForms(point)
-      inc result
 
 
 proc holdSuiteSample() =
@@ -565,9 +590,9 @@ proc main(): int =
   # Hold radius norm, its forms, norms of library and division, then report count of each law.
   let radius = holdRadius()
   when IS_CONFORMAL:
-    doAssert radius.real >= SAMPLES_FLOOR and radius.imaginary >= SAMPLES_FLOOR,
+    doAssert radius.real >= SAMPLES_FLOOR and radius.negative >= SAMPLES_FLOOR,
       &"Guard by sign must pass floor of samples on each side; got `{radius}`."
-    let forms = holdFormsRadius()
+    holdFormsRadius()
   holdSuiteSample()
   holdNorms()
   when IS_CONFORMAL: holdPointsRound()
@@ -581,10 +606,11 @@ proc main(): int =
       &"{passed[3]}, tangent {passed[4]}, quotient {passed[5]}, authority {passed[6]}, small " &
       &"part {passed[7]}"
   when IS_CONFORMAL:
-    echo &"  radius of {SAMPLES} multivectors: real {radius.real}, imaginary " &
-        &"{radius.imaginary}, where float root of pin is NaN, none {radius.none}; of " &
-        &"{SAMPLES} null points: imaginary {radius.point_imaginary}, none {radius.point_none}"
-    echo &"  forms of `|⊘` of {forms} vectors and round points: typed and whole alike"
+    let kind_negative = if SQUARES_WEDGE_DOT.anti == -1: "imaginary" else: "none"
+    echo &"  radius of {SAMPLES} multivectors: 𝐦∘𝐦 ≥ 0 {radius.real}, negative " &
+        &"{radius.negative}, where float root of pin is NaN and `|⊘` is {kind_negative}; of " &
+        &"{SAMPLES} null points: negative {radius.point_negative}"
+    echo &"  forms of `|⊘` of {2 * SAMPLES} vectors and round points: typed and whole alike"
   0
 
 
