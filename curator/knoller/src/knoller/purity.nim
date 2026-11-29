@@ -57,7 +57,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, sequtils, sets, strutils, tables]
+import std/[algorithm, options, sequtils, sets, strutils, tables]
 import ./[declared, edits, reports, symbols, tokens, views]
 
 
@@ -529,22 +529,35 @@ func foundPointing(source: string; pures: Pures): seq[Routine] =
 
 func checkPure*(path, source: string; pures: Pures): seq[Report] =
   ## Report each `proc` compiler checks as `func`, and each `func` whose parameter type points
-  ##   (STYLE.md §1), in order of lines.
+  ##   (STYLE.md §1), in order of lines, each at its keyword.
+  let lines = source.split('\n')
   for routine in source.found(pures):
+    let (column, span) =
+      lines[routine.site[0] - 1].placed(routine.site[1], routine.site[1] + KEYWORD_PROC.len)
     result.add initReport(
       path,
       routine.site[0],
       Rule.PureFunc,
       "Routine with no effect beyond its parameters is `func`; got `" & KEYWORD_PROC & " " &
         routine.name & "`.",
+      expected = some(KEYWORD_FUNC & " " & routine.name),
+      help = "declare the routine `func`",
+      column = column,
+      span = span,
     )
   for routine in source.foundPointing(pures):
+    let (column, span) =
+      lines[routine.site[0] - 1].placed(routine.site[1], routine.site[1] + KEYWORD_PROC.len)
     result.add initReport(
       path,
       routine.site[0],
       Rule.PureFunc,
       "Routine with parameter of `ref` or `ptr` type is `proc`; got `" & KEYWORD_FUNC & " " &
         routine.name & "`.",
+      expected = some(KEYWORD_PROC & " " & routine.name),
+      help = "declare the routine `proc`, since a parameter of it points",
+      column = column,
+      span = span,
     )
   result = result.sortedByIt(it.line)
 

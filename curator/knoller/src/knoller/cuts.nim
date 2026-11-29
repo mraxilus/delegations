@@ -35,7 +35,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[sequtils, strutils]
+import std/[options, sequtils, strutils]
 from std/unicode import isAlpha, runeAt, runeLen
 import ./[declared, entry, names {.all.}, reports, rules, tokens, views]
 
@@ -137,18 +137,31 @@ func ordered(name: string; kind: KindCut; axes: openArray[string]): string =
 func checkCuts*(path, source: string; axes, words: openArray[string]): seq[Report] =
   ## Report each declared name whose words break cut of V.2 where they decide it alone: property
   ##   after its one-letter value, `anti` glued first, axis value first. `axes` and `words` are
-  ##   axis values and words of names package declares.
+  ##   axis values and words of names package declares. Name in order of cut, in case of its
+  ##   kind, is value expected.
+  let tokens = source.tokens
   for d in source.declarations:
     if d.kind == KindName.Placeholder: continue
+    let kind = d.name.kindCut(axes, words)
     let stated =
-      case d.name.kindCut(axes, words)
+      case kind
       of KindCut.None: ""
       of KindCut.Property: "Property leads name, value it belongs to last"
       of KindCut.Anti: "Name puts `anti` after word it qualifies, as `scalarAnti`"
       of KindCut.Axis:
         "Name opens with head, axis value `" & d.name.words[0].toLowerAscii & "` last"
-    if stated.len > 0:
-      result.add initReport(path, d.line, Rule.CutName, stated & "; got `" & d.name & "`.")
+    if stated.len == 0: continue
+    let place = source.placedName(tokens, d.line, d.name)
+    result.add initReport(
+      path,
+      d.line,
+      Rule.CutName,
+      stated & "; got `" & d.name & "`.",
+      expected = some(d.name.ordered(kind, axes).cased(d.casing)),
+      help = "rename it to put its words in the order of the cut",
+      column = place.column,
+      span = place.span,
+    )
 
 
 func renamesCut*(source: string; axes, words, exempt: openArray[string]): seq[CaseRename] =

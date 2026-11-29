@@ -38,7 +38,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, os, sequtils, sets, strutils, tables]
+import std/[algorithm, options, os, sequtils, sets, strutils, tables]
 import ./[edits, form, reports, symbols, tokens, views]
 
 
@@ -432,25 +432,37 @@ func marking(source: string; uses: Uses): seq[(Private, UsePrivate, bool, bool)]
 
 func checkMarkers*(path, source: string; uses: Uses): seq[Report] =
   ## Report each private symbol sibling reaches without its marker, and each `{.all.}` that
-  ##   reaches none (STYLE.md §5).
+  ##   reaches none (STYLE.md §5), each at its name.
+  let lines = source.split('\n')
   for (private, use, is_marked, is_named) in source.marking(uses):
     if is_marked and is_named: continue
+    let (column, span) =
+      lines[private.line - 1].placed(private.column, private.column + private.name.len)
     result.add initReport(
       path,
       private.line,
       Rule.UsedMarker,
       "Private symbol sibling " & use.siblings.named & " reaches carries `{.used.}` and " &
         "comment naming sibling; got `" & private.keyword & " " & private.name & "`.",
+      help = "mark the symbol `{.used.}`, and name " & use.siblings.named & " in a comment " &
+        "beside it",
+      column = column,
+      span = span,
     )
   if uses.reason.len > 0: return
   for item in source.importsAll:
     if uses.imports.getOrDefault((item.line, item.column), true): continue
+    let (column, span) = lines[item.line - 1].placed(item.column, item.column + item.item.len)
     result.add initReport(
       path,
       item.line,
       Rule.UsedMarker,
       "Import takes `{.all.}` only where it reaches private symbol; got `" & item.item &
         " {.all.}`.",
+      expected = some(item.item),
+      help = "drop `{.all.}` from the import",
+      column = column,
+      span = span,
     )
 
 
