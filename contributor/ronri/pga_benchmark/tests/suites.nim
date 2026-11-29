@@ -25,7 +25,8 @@ from ../src/pga_benchmark/evaluations import
   ENTRY_LIBRARY, RUNS_EVALUATION, algebrasEvaluated, digestEdits, functionsChanged, compareNan,
   readLibrary, compileCost, pairTimes
 from ../src/pga_benchmark/catalogue {.all.} import isTypingSound
-from ../src/pga_benchmark/inspect {.all.} import keyLibrary, keyedCatalogue, stemLibrary
+from ../src/pga_benchmark/inspect {.all.} import
+  keyLibrary, keyReference, keyedCatalogue, stemLibrary
 from ../src/pga_benchmark/machine import entries
 from ../src/pga_benchmark/unitized import nil
 
@@ -776,6 +777,23 @@ suiteInProc "Internal: Inspector":
         is_transform = p.id.startsWith("transform_")
         expected: set[0..1] = (if is_typed_library and is_transform: {1} else: {})
       check p.typed == expected
+
+
+  test "key of each typed reference names reference function baseline counts":
+    # Found in `gaps.md` at `bd77447e`: `Antiscalar(normWeightSquared(m))` keyed as `Antiscalar()`,
+    #   so row of each squared weight norm showed no count of its reference.
+    # Test build names reference module apart from `bench`'s, so inspector keeps none of it from
+    #   this cache; law reads functions `baseline` counted instead, which gap list joins.
+    const counted = staticRead("../baseline/static_" & NAME_ALGEBRA & ".json")
+    if not CATALOGUE.anyIt(it.reference.len > 0):
+      echo "    typed reference exists at rga3d, rga4d, cga4d and cga5d alone, so law skips (IX.9)"
+      skip()
+    else:
+      let functions = parseJson(counted)["functions"]
+      for p in CATALOGUE:
+        if p.reference.len == 0: continue
+        checkpoint p.id & ": " & p.reference
+        check functions.hasKey(p.keyReference)
 
 
   test "typed stem is motor's alone, and a typed stem of any other kind fails":
