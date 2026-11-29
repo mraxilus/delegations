@@ -40,7 +40,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[sequtils, strutils]
+import std/[options, sequtils, strutils]
 import ./[form, reports, tokens]
 
 
@@ -238,6 +238,8 @@ func outline(c: Comment): Outline =
           "Nuance indents two spaces past where its parent's text starts; got `" &
             $c.lines[i].step & "` spaces after `" & marker & "`, parent's text at `" & $start &
             "`.",
+          expected = some($(start + STEP_NUANCE)),
+          help = "indent the nuance two spaces past where the text of its parent starts",
         )
         result.fixable.add true
 
@@ -252,6 +254,7 @@ func outline(c: Comment): Outline =
           Rule.SummaryDoc,
           "Doc holds one summary line, so next claim indents two spaces; got `" &
             c.lines[i].text & "`.",
+          help = "indent the next claim two spaces deeper than the summary line",
         )
         result.fixable.add true
       elif not is_run_on:
@@ -262,6 +265,7 @@ func outline(c: Comment): Outline =
           Rule.SummaryDoc,
           "Summary line of doc ends its sentence, or wraps two spaces deeper; got `" &
             c.lines[summary].text & "`.",
+          help = "end the sentence of the summary line, or wrap it two spaces deeper",
         )
         result.fixable.add false
     previous = i
@@ -323,6 +327,8 @@ func outlines(source: string): tuple[found: seq[Report], fixable: seq[bool], lin
       line + 1,
       Rule.SummaryDoc,
       "Summary line of generated doc ends in period; got `" & texts[0].strip & "`.",
+      help = "end the first literal of `docs` with `.`, or wrap the summary two spaces deeper " &
+        "inside one `\"\"\"` string",
     )
     result.fixable.add false
 

@@ -280,19 +280,31 @@ func checkSeparators*(path, source: string): seq[Report] =
   ##   Named by its suite and `fixes.nim` alone until static pass calls it (`fixes.nim`).
   let s = source.scan
   for k in s.separators:
+    let
+      (column, span) = source.placedIn(s.tokens[k].first, s.tokens[k].after)
+      other = if s.spelling(k) == ";": "," else: ";"
     result.add initReport(
       path,
       s.tokens[k].line + 1,
       Rule.SeparatorsParameter,
       "Parameters take `;` between groups where one group shares its type, and `,` " &
         "otherwise; got `" & s.spelling(k) & "`.",
+      expected = some(other),
+      help = "write `" & other & "` there",
+      column = column,
+      span = span,
     )
   for k in s.separatorsTuple:
+    let (column, span) = source.placedIn(s.tokens[k].first, s.tokens[k].after)
     result.add initReport(
       path,
       s.tokens[k].line + 1,
       Rule.SeparatorsTuple,
       "Tuple type takes `,` between fields; got `;`.",
+      expected = some(","),
+      help = "write `,` between the fields of the tuple",
+      column = column,
+      span = span,
     )
 
 
@@ -388,6 +400,9 @@ func checkSignatures*(path, source: string): seq[Report] =
       "Signature stays on one line where it fits, else wraps its parameters onto one line of " &
         "their own, else one group to line; got `" &
         $(rewrite.last - rewrite.first + 1) & "` lines.",
+      expected = some($rewrite.lines.len),
+      help = "keep the signature on one line where it fits, else put its parameters on one " &
+        "line of their own, else one group on each line",
     )
 
 
@@ -866,14 +881,25 @@ func checkCalls*(path, source: string): seq[Report] =
   ##   Named by its suite and `fixes.nim` alone until static pass calls it (`fixes.nim`).
   let s = source.scan
   for rewrite in s.rewritesCall:
-    let message =
-      if rewrite.rule == Rule.WrappingOperator:
+    if rewrite.rule == Rule.WrappingOperator:
+      result.add initReport(
+        path,
+        rewrite.first + 1,
+        rewrite.rule,
         "Line fitting nowhere breaks after its operator of lowest precedence; got `" &
-            $s.lines[rewrite.first].runeLen & "` runes."
-      else:
+          $s.lines[rewrite.first].runeLen & "` runes.",
+        help = "break the line after its operator of lowest precedence",
+      )
+    else:
+      result.add initReport(
+        path,
+        rewrite.first + 1,
+        rewrite.rule,
         "Call stays on its line where it fits, else takes one argument to line; got `" &
-            $(rewrite.last - rewrite.first + 1) & "` lines."
-    result.add initReport(path, rewrite.first + 1, rewrite.rule, message)
+          $(rewrite.last - rewrite.first + 1) & "` lines.",
+        expected = some($rewrite.lines.len),
+        help = "keep the call on its line where it fits, else put one argument on each line",
+      )
 
 
 func fixCalls*(path, source: string): Fix =
@@ -1095,6 +1121,9 @@ func checkContinuations*(path, source: string): seq[Report] =
       "Line of block head right above its body takes " & $STEP_CONTINUATION & " spaces more " &
           "than head's first line, so it stands apart from body; got `" &
           $(s.lines[line].indentWidth - lift.base) & "`.",
+      expected = some($STEP_CONTINUATION),
+      help = "indent the line " & $STEP_CONTINUATION & " spaces more than the first line of " &
+        "the head",
     )
   for shift in shifts:
     let
@@ -1107,7 +1136,16 @@ func checkContinuations*(path, source: string): seq[Report] =
         else:
           "Line of expression past its statement line takes " & $STEP_CONTINUATION & " spaces " &
               "more than that line; got `" & $relative & "`."
-    result.add initReport(path, line + 1, Rule.IndentContinuation, message)
+    result.add initReport(
+      path,
+      line + 1,
+      Rule.IndentContinuation,
+      message,
+      expected = some($shift.step),
+      help =
+        if shift.step == 0: "indent the line no deeper than the line where its first piece opens"
+        else: "indent the line " & $STEP_CONTINUATION & " spaces more than its statement line",
+    )
 
 
 func fixContinuations(path, source: string; held: Held): Fix =

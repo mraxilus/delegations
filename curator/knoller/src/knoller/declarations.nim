@@ -157,7 +157,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, sequtils, strutils]
+import std/[algorithm, options, sequtils, strutils]
 import ./[declared, form, reports, tokens, views]
 
 
@@ -290,6 +290,7 @@ type  #  TODO: Document.
   Default = object
     ## Define type to drop from parameter: byte span from name's end to `=`, and type read.
     line: int  ## Zero-based line of parameter.
+    start: int  ## Byte offset of parameter's name.
     first: int  ## Byte offset after parameter's name.
     after: int  ## Byte offset of `=`.
     got: string  ## Parameter as written.
@@ -1103,6 +1104,15 @@ func checkDocsMissing*(path, source: string): seq[Report] =
   ## Report declaration with no doc in its place, and doc holding design note (VI.1).
   ##   Named by its suite and `chain.nim` alone until static pass calls it (`fixes.nim`).
   for write in source.writesDoc:
+    let help =
+      case write.shape
+      of ShapeWrite.Join, ShapeWrite.Below, ShapeWrite.Above:
+        "write a doc that says what the declaration is or does"
+      of ShapeWrite.Keyword:
+        "write the doc of the section on its keyword line, after `#` and two spaces"
+      of ShapeWrite.Note, ShapeWrite.Hand:
+        "move the design note out of the doc, and write the doc in place of `TODO: Document.`"
+      of ShapeWrite.Forward: "move the doc of the routine to its forward declaration"
     let message =
       case write.shape
       of ShapeWrite.Join, ShapeWrite.Below, ShapeWrite.Above:
@@ -1115,7 +1125,7 @@ func checkDocsMissing*(path, source: string): seq[Report] =
       of ShapeWrite.Forward:
         "Forward declaration takes doc of its routine, which `nim doc` reads there; got `" &
             write.got & "`."
-    result.add initReport(path, write.line + 1, Rule.DocMissing, message)
+    result.add initReport(path, write.line + 1, Rule.DocMissing, message, help = help)
 
 
 func fixDocsMissing*(path, source: string): Fix =
@@ -1699,7 +1709,13 @@ func checkDocs*(path, source: string): seq[Report] =
       of Shape.SectionBelow:
         "Doc of section stands on its keyword line, or above it where that line is too long; " &
             "got it below `" & move.got & "`."
-    result.add initReport(path, move.line + 1, Rule.PositionDoc, message)
+    result.add initReport(
+      path,
+      move.line + 1,
+      Rule.PositionDoc,
+      message,
+      help = "move the doc to the place that the message names",
+    )
 
 
 func fixDocs*(path, source: string): Fix =
@@ -1785,6 +1801,7 @@ func defaults(source: string): seq[Default] =
       if not is_exact or value.len == 0: continue
       result.add Default(
         line: tokens[colon].line,
+        start: tokens[first].first,
         first: tokens[colon - 1].after,
         after: tokens[equals].first,
         got: source[tokens[first].first ..< tokens[last].after],
@@ -1795,11 +1812,16 @@ func checkDefaults*(path, source: string): seq[Report] =
   ## Report parameter stating type its literal default gives exactly (X.12).
   ##   Named by its suite and `fixes.nim` alone until static pass calls it (`fixes.nim`).
   for d in source.defaults:
+    let (column, span) = source.placedIn(d.first, d.after)
     result.add initReport(
       path,
       d.line + 1,
       Rule.DefaultLiteral,
       "Parameter states its type only where default does not fix it; got `" & d.got & "`.",
+      expected = some(d.got[0 ..< d.first - d.start] & " " & d.got[d.after - d.start .. ^1]),
+      help = "drop the type of the parameter, since its default fixes it",
+      column = column,
+      span = span,
     )
 
 
