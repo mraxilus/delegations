@@ -411,7 +411,8 @@ suite "Parts":
     ]
     check Rule.PureFunc.found.mapIt(it.parts) == @[
       (1, 4, some("func f"), "declare the routine `func`"),
-      (1, 4, some("proc g"), "declare the routine `proc`, since a parameter of it points"),
+      (1, 4, some("proc g"),
+        "declare the routine `proc`, since it takes a `ref` or `ptr` parameter"),
     ]
 
 

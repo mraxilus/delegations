@@ -357,7 +357,7 @@ suite "Style §1":
     check found.mapIt(it.line) == pures.pointing.mapIt(it[0])
     check found[0].brief ==
       "routine with parameter of `ref` or `ptr` type is `proc`; got `func size`; expect " &
-        "`proc size`; help: declare the routine `proc`, since a parameter of it points"
+        "`proc size`; help: declare the routine `proc`, since it takes a `ref` or `ptr` parameter"
     let (edits, reports) = editsPure("a.nim", source, pures, [])
     check source.applied(edits).count("proc ") == 2
     check reports.mapIt(it.line) == pures.pointing[0 .. 1].mapIt(it[0])
