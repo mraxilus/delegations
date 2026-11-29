@@ -9,6 +9,7 @@
 ##     multivectors with each coefficient in [-1, 1].
 ##   Radius norm `|⊘`, typed and whole, and its alias `normRadius` hold one root of 𝐦∘𝐦 under ⟇.
 ##     Each value equals float root of ±𝐦∘𝐦 on its part; pin's root of negative square is NaN.
+##     Each round object holds closed form of book, Table 4.13 at cga5d and Table 4.29 at cga4d.
 ##     Imaginary object has none where pair is split-complex, as no pair squares to negative there.
 
 {.experimental: "strictFuncs".}
@@ -24,6 +25,7 @@ import pga
 const  #  Fix samples and floor of laws, seed, terms, vectors, and vector whose roots printed NaN.
   SAMPLES = 4096  ## Seeded samples each law is checked on.
   SAMPLES_FLOOR = SAMPLES div 8  ## Fewest samples guarded law passes, so filtering guard fails.
+  SAMPLES_TABLE = 2 * SAMPLES  ## Samples of each round object, so its rarer sign passes floor.
   SEED = 0  ## Seed of sample generator, so every run checks same samples.
   TERMS_SERIES = 30  ## Terms of each power series checked against.
   SUITE_441 = [
@@ -427,6 +429,89 @@ when IS_CONFORMAL:
             &"Imaginary radius norm over weight norm must be r𝟏; got `{divided}` for `{weight=}`."
 
 
+  proc holdRadiusRound[B, W: static Bases](
+    name: string, squareRadius: proc(u: Multivector): Coefficient
+  ): tuple[name: string, real, imaginary: int] =
+    ## Hold radius norm of one round object, with bases `B`, against closed form of book.
+    ##   `squareRadius` gives ‖𝐮‖⊘² of Table 4.13 or 4.29; float root of ±‖𝐮‖⊘² is reference.
+    ##   Round weight norm is size of bases `W`, by Table 4.12 or 4.28, and divides to radius.
+    ##   Typed object reads table of its own bases, and equals whole one exactly.
+    result.name = name
+    for _ in 1..SAMPLES_TABLE:
+      var (whole, typed) = (default(Multivector), default(MultivectorOf[B]))
+      for basis in B:
+        typed[basis] = rand(-1.0..1.0)
+        whole[basis] = typed[basis]
+      var weight = 0.0
+      for basis in W: weight += whole[basis]^2
+      weight = sqrt(weight)
+      let
+        square = squareRadius(whole)
+        (radius, radius_typed) = (|⊘whole, |⊘typed)
+        reference =
+          if square >= 0: initMultivectorScalars(0, sqrt(square))
+          else: initMultivectorScalars(sqrt(-square), 0)
+      if square >= 0: inc result.real
+      else: inc result.imaginary
+      doAssert radius.isSome and radius.get =~ reference,
+        &"Radius norm of {name} must equal root of book's form; got `{radius}` for `{square=}`."
+      doAssert radius_typed.isSome and
+          radius_typed.get[Basis.scalar] == radius.get[Basis.scalar] and
+          radius_typed.get[Basis.scalarAnti] == radius.get[Basis.scalarAnti],
+        &"Typed radius norm of {name} must equal whole one exactly; got `{radius_typed}`."
+      doAssert |∘whole =~ initMultivectorScalars(0, weight),
+        &"Round weight norm of {name} must equal book's; got `{|∘whole}` for `{weight=}`."
+      let divided = radius.get / |∘whole
+      doAssert divided.isSome and divided.get =~ scale(reference, 1 / weight),
+        &"Radius norm of {name} over weight norm must be radius; got `{divided}`."
+
+
+proc holdRadiusTables(): seq[tuple[name: string, real, imaginary: int]] =
+  ## Hold radius norm of each round object against closed forms of book in its space.
+  ##   Tables 4.11 to 4.13 give 3D space, at cga5d; Tables 4.27 to 4.29 give 2D space, at cga4d.
+  ##   Book gives no table for other algebras, so law holds nothing there.
+  when IS_CONFORMAL and DIMENSIONS == 5:
+    result.add holdRadiusRound[{E1, E2, E3, E4, E5}, {E4}](
+      "round point",
+      proc(u: Multivector): Coefficient = 2 * u[E4] * u[E5] - u[E1]^2 - u[E2]^2 - u[E3]^2
+    )
+    result.add holdRadiusRound[
+      {E41, E42, E43, E23, E31, E12, E15, E25, E35, E45}, {E41, E42, E43}
+    ](
+      "dipole",
+      proc(u: Multivector): Coefficient =
+        u[E45]^2 - u[E23]^2 - u[E31]^2 - u[E12]^2 -
+            2 * (u[E15] * u[E41] + u[E25] * u[E42] + u[E35] * u[E43])
+    )
+    result.add holdRadiusRound[
+      {E423, E431, E412, E321, E415, E425, E435, E235, E315, E125}, {E423, E431, E412}
+    ](
+      "circle",
+      proc(u: Multivector): Coefficient =
+        u[E415]^2 + u[E425]^2 + u[E435]^2 - u[E321]^2 +
+            2 * (u[E423] * u[E235] + u[E431] * u[E315] + u[E412] * u[E125])
+    )
+    result.add holdRadiusRound[{E4235, E4315, E4125, E3215, E1234}, {E1234}](
+      "sphere",
+      proc(u: Multivector): Coefficient =
+        u[E4235]^2 + u[E4315]^2 + u[E4125]^2 - 2 * u[E3215] * u[E1234]
+    )
+  elif IS_CONFORMAL and DIMENSIONS == 4:
+    result.add holdRadiusRound[{E1, E2, E3, E4}, {E3}](
+      "round point",
+      proc(u: Multivector): Coefficient = 2 * u[E3] * u[E4] - u[E1]^2 - u[E2]^2
+    )
+    result.add holdRadiusRound[{E23, E31, E12, E41, E42, E43}, {E23, E31}](
+      "dipole",
+      proc(u: Multivector): Coefficient =
+        u[E43]^2 - u[E12]^2 - 2 * (u[E23] * u[E42] - u[E31] * u[E41])
+    )
+    result.add holdRadiusRound[{E423, E431, E412, E321}, {E321}](
+      "circle",
+      proc(u: Multivector): Coefficient = u[E423]^2 + u[E431]^2 - 2 * u[E412] * u[E321]
+    )
+
+
 proc holdRadius(): tuple[real, negative, point_negative: int] =
   ## Hold library's radius norm against float root of ±𝐦∘𝐦, on seeded, edge and null-cone samples.
   ##   Float root of ±𝐦∘𝐦 is reference that reads no root of pair.
@@ -593,6 +678,10 @@ proc main(): int =
     doAssert radius.real >= SAMPLES_FLOOR and radius.negative >= SAMPLES_FLOOR,
       &"Guard by sign must pass floor of samples on each side; got `{radius}`."
     holdFormsRadius()
+  let tables = holdRadiusTables()
+  for (name, real, imaginary) in tables:
+    doAssert real >= SAMPLES_FLOOR and imaginary >= SAMPLES_FLOOR,
+      &"Each sign of {name} must pass floor of samples; got `{real}` and `{imaginary}`."
   holdSuiteSample()
   holdNorms()
   when IS_CONFORMAL: holdPointsRound()
@@ -611,6 +700,10 @@ proc main(): int =
         &"{radius.negative}, where float root of pin is NaN and `|⊘` is {kind_negative}; of " &
         &"{SAMPLES} null points: negative {radius.point_negative}"
     echo &"  forms of `|⊘` of {2 * SAMPLES} vectors and round points: typed and whole alike"
+  if tables.len > 0:
+    var line = &"  book's radius norm, {SAMPLES_TABLE} of each object, typed and whole:"
+    for (name, real, imaginary) in tables: line &= &" {name} real {real}, imaginary {imaginary};"
+    echo line[0..^2]
   0
 
 
