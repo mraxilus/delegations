@@ -37,7 +37,7 @@ nim r tools/build.nim head                       # this project: is the library 
 nim r tools/build.nim system                     # this project: what to install first
 ```
 
-It builds on **Nim 2.4.0**. Nothing has to be installed, because koch resolves the pin (`GUIDE.md`,
+It builds on **Nim 2.4.2**. Nothing has to be installed, because koch resolves the pin (`GUIDE.md`,
 Toolchain). See Dependencies and vendoring in `PROVENANCE.md` for why no earlier release will serve.
 
 System packages are declared in `tools/build.nim`, and printed by its `system` verb. So this README
