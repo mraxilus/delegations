@@ -302,8 +302,9 @@ func isKeptTo(given, written: openArray[string]; line: int; report: Report): boo
 
 func folded(left: openArray[Report]; refused: openArray[Plan]; path: string): seq[Report] =
   ## Fold each rename refused at its declaration in file of path into each finding at its line
-  ##   that it would settle: of its rule, and of name cut and abbreviation where rename of case is
-  ##   refused, since case rename takes both in (`composed`). Reason becomes help
+  ##   whose actual value is name as declared, and that it would settle: of its rule, and of name
+  ##   cut and abbreviation where rename of case is refused, since case rename takes both in
+  ##   (`composed`). Other name of that rule on that line keeps its own help. Reason becomes help
   ##   (`helpRefused`), so problem prints once and counts once (#1127). Name rule asks becomes
   ##   value expected where check gives none; where it clashes, no finding expects it, since fix
   ##   refused that very name. Refusal no finding answers stands as finding of its own. Later
@@ -316,7 +317,8 @@ func folded(left: openArray[Report]; refused: openArray[Plan]; path: string): se
       settled.incl {Rule.CutName, Rule.Abbreviation}
     var is_folded = false
     for report in result.mitems:
-      if report.path != path or report.line != rename.line or report.rule notin settled:
+      if report.path != path or report.line != rename.line or report.rule notin settled or
+          report.toNotice.actual != some(rename.name):
         continue
       report.help = plan.helpRefused
       if plan.is_clash:
