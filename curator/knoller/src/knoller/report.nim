@@ -20,7 +20,8 @@
 ##     for each file and rule, path once for each file, list of lines wrapping under its column
 ##     and never cut, so reader reads each line of each row; count reads `fixed` after run that
 ##     writes fixes. Table by rule and group, then one sentence, close run, so reader sees size
-##     of what is left; sentence leaves out each group that holds none.
+##     of what is left; sentence leaves out each group that holds none, and counts each file
+##     fixers do not settle, which is no finding, since fault is tool's, but fails run.
 ##   Rewrite is no finding of line form, so its caller keeps its one line there.
 ##   Renderer stays pure: caller reads terminal, flag and `NO_COLOR`, and passes what they say
 ##     (`formOutput`, `isColored`), as color shows in terminal form on terminal alone.
@@ -388,14 +389,18 @@ func counted(count: int, word: string): string =
   $count & " " & word & (if count == 1: "" else: "s")
 
 
-func renderSentence(notices: openArray[Notice], is_fixed, is_colored: bool): string =
+func renderSentence(
+  notices: openArray[Notice], is_fixed, is_colored: bool, unsettled: int
+): string =
   ## Render closing sentence: findings in files, then count of each group that holds any, as
   ##   `38 findings in 6 files: 33 auto, 5 manual.`; files count paths alone, and run of no
-  ##   finding reads `0 findings.`.
+  ##   finding reads `0 findings.`. Count of files fixers do not settle closes it, as
+  ##   `0 findings; 1 file unsettled.`, so no clean count stands beside exit 1.
   let
     files = notices.mapIt(it.path).filterIt(it.len > 0).deduplicate.len
     head = counted(notices.len, "finding").painted(COLOR_TOTAL, is_colored)
-  if notices.len == 0: return head & "."
+    tail = (if unsettled == 0: "" else: "; " & counted(unsettled, "file") & " unsettled") & "."
+  if notices.len == 0: return head & tail
   var groups: seq[string]
   for group in GROUPS_TABLE:
     let count = notices.countIt(it.group == group)
@@ -407,14 +412,17 @@ func renderSentence(notices: openArray[Notice], is_fixed, is_colored: bool): str
       of GroupNotice.Note: counted(count, $group)
     )
   let place = if files == 0: "" else: " in " & counted(files, "file")
-  head & place & ": " & groups.join(", ") & "."
+  head & place & ": " & groups.join(", ") & tail
 
 
-func renderTally*(notices: openArray[Notice], is_fixed = false, is_colored = false): seq[string] =
+func renderTally*(
+  notices: openArray[Notice], is_fixed = false, is_colored = false, unsettled = 0
+): seq[string] =
   ## Render end of run in terminal form: table by rule and group, blank line, then one sentence
-  ##   (`renderSentence`); sentence alone where run finds nothing.
+  ##   (`renderSentence`), which counts `unsettled` files too; sentence alone where run finds
+  ##   nothing.
   if notices.len > 0: result.add notices.renderTable(is_colored) & @[""]
-  result.add notices.renderSentence(is_fixed, is_colored)
+  result.add notices.renderSentence(is_fixed, is_colored, unsettled)
 
 
 

@@ -26,7 +26,8 @@
 ##     fixed.` or `N to fix.`. Line `0` is whole file, so its location is path alone.
 ##   Terminal form: rows of `auto` (`renderRows`), `fixed` or `auto` after count; unsettled
 ##     files; block of each finding of `manual`, then of `note`, with text of its line as given;
-##     then table by rule and group and one sentence (`renderTally`).
+##     then table by rule and group and one sentence, which counts unsettled files too
+##     (`renderTally`).
 ##   Terminal form prints at terminal, and line form in pipe or log; `--form` forces either.
 ##     Color shows at terminal alone, and `NO_COLOR` set to any text drops it (`main`).
 ##   Every line printed is line of file as given: finding left in fixed text is traced back
@@ -574,7 +575,7 @@ func joined(
       result.lines.add ""
       result.lines.add notice.render(form, is_colored)
     if result.lines.len > 0: result.lines.add ""
-    result.lines.add (autos & notices).renderTally(not is_check, is_colored)
+    result.lines.add (autos & notices).renderTally(not is_check, is_colored, unsettled.len)
   result.code = if left.len + unsettled.len > 0 or (is_check and fixed.len > 0): 1 else: 0
   result.asked = result.asked.deduplicate
 
