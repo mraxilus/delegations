@@ -555,7 +555,7 @@ func checkPure*(path, source: string; pures: Pures): seq[Report] =
       "Routine with parameter of `ref` or `ptr` type is `proc`; got `" & KEYWORD_FUNC & " " &
         routine.name & "`.",
       expected = some(KEYWORD_PROC & " " & routine.name),
-      help = "declare the routine `proc`, since a parameter of it points",
+      help = "declare the routine `proc`, since it takes a `ref` or `ptr` parameter",
       column = column,
       span = span,
     )
