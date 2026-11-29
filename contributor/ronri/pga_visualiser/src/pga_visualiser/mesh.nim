@@ -1075,11 +1075,13 @@ func addRing*(
   let
     arm_first = radius * axis_first
     arm_second = radius * axis_second
+
+  template record: untyped = meshes.rings.records[meshes.rings.count]
+    ## Name free slot of ring records, so each field writes in place.
+
   # Write fields in place.
   #   `RingRecord` constructor assigned to slot is deep copy per plane per frame on JS backend
   #   (read in emitted JS). Every field written, so slot keeps nothing of record before.
-  template record: untyped = meshes.rings.records[meshes.rings.count]
-    ## Name free slot of ring records, so each field writes in place.
   record.centre_x = float32(centre.x)
   record.centre_y = float32(centre.y)
   record.centre_z = float32(centre.z)

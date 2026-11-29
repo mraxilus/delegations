@@ -2326,6 +2326,7 @@ proc nimSelectionMarker(
 
   template marker: Marker = BOX_MARKER[]
     ## Read box every shaping fills, in place.
+
   MARKER_SHAPED = some(
     (
       int(handle), int(width), int(height), float(progress), is_touch, float(swell),
@@ -2405,8 +2406,10 @@ proc nimSelectionLabelAt(handle, width, height: cint): FlatBuffer {.exportc.} =
       int(height),
       held[],
     ): return FLAT_LABEL.fill6(0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32)
+
   template marker: Marker = held[]
     ## Read marker held for this handle, in place.
+
   if not marker.has_label:
     return FLAT_LABEL.fill6(0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32)
   FLAT_LABEL.fill6(
@@ -2489,6 +2492,7 @@ proc nimSelectionPulse(
 
   template marker: Marker = held[]
     ## Read marker held for this handle, in place.
+
   # Advance against length this marker came out at; see `selection.PulseClock`.
   #   Orbiting then changes how fast comet travels and never where it is.
   CLOCK_PULSE.advance(int(handle), marker.lap, SECONDS_STEP_PULSE)
@@ -2772,8 +2776,10 @@ proc nimBuildFrame(
       int(height_pixels),
     )
   SIGHT_FRAME = some(sight)
+
   template scale: DrawExtent = EXTENT_FRAME
     ## Read extent this frame build derived, in place.
+
   # Recover width of centred box from aspect, since this build is handed that.
   #   Motor is kept first, so hold that aim makes is seen below.
   let
