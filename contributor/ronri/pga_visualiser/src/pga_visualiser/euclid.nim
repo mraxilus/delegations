@@ -31,7 +31,7 @@ import pga/algebra
 
 #[ Type Definitions ]#
 
-type
+type  #  Define Euclidean position and direction, frame of plane, and angle of ring.
   Position* = object  ## Define Euclidean position, in world units.
     x*, y*, z*: float
 

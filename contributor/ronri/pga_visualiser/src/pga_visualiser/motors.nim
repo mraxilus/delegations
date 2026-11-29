@@ -63,7 +63,7 @@ when HAS_OWN_MOTORS:
 
 #[ Motor Configuration ]#
 
-const
+const  #  Name bases of turn and slide, and bound half-angle that series takes.
   BASES_TURN = [Basis.E41, Basis.E42, Basis.E43]
     ## Name bases carrying line's direction, which is half of bivector that turns.
   BASES_SLIDE = [Basis.E23, Basis.E31, Basis.E12]

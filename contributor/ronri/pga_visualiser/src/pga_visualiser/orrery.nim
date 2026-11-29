@@ -68,7 +68,7 @@ import ./[boundary, camera, euclid, motors, neighbourhood, objects, scene, starf
 
 #[ Type Definitions ]#
 
-type
+type  #  Define role, body, moon and system of arrangement, and its scale.
   Role* {.pure.} = enum  ## Define what object in arrangement is.
     Sun,  ## Body at system's own centre.
     Planet,  ## Body ringing its sun.
@@ -110,7 +110,7 @@ type
 
 #[ Layout ]#
 
-const
+const  #  Fix origin, units and ecliptic of arrangement, and Sol's bodies and moons.
   POSITION_ORRERY* = Position(x: 0.0, y: 0.0, z: 0.0)
     ## Fix coordinate every system's placement is measured from, and demo's camera aims at.
     ##   Sol stands here, at world origin, where axes cross and grid is ruled from:
@@ -222,18 +222,21 @@ const
       kilometres_radius: 170.0, inclination: 5.1, node: 319.5,
       pole_ascension: ASCENSION_POLE_ECLIPTIC, pole_declination: DECLINATION_POLE_ECLIPTIC),
   ]  ## Major named satellites of modelled system, real semi-major axes and radii in km,
-    ## real orbit orientation.
-    ##   Major ones, not all: some three hundred are known, most unnamed rocks; these are
-    ##   ones reader recognises, stated here so what is drawn is what is written down.
+    ##   real orbit orientation.
+    ##   Major ones, not all: some three hundred are known, most unnamed rocks.
+    ##     These are ones reader recognises, stated here so what is drawn is what is written
+    ##       down.
     ##   Orientation is JPL's mean elements: inclination and node against each moon's own
-    ##   reference plane, that plane named by its pole. Luna and Nereid against ecliptic;
-    ##   Uranus's five against Uranus's equator, pole being spin's own (RA 77.311, Dec
-    ##   15.175), antipode of IAU's north, so their orbits read prograde about it as
-    ##   elements state them; rest against local Laplace planes. `normalOfMoon` turns each
-    ##   into one unit normal in scene's ecliptic frame. `PROVENANCE.md` names source and
-    ##   date.
-    ##   `radiusDrawn` says what is done to radius's: divided into astronomical units,
-    ##   nothing more.
+    ##     reference plane, that plane named by its pole.
+    ##     Luna and Nereid against ecliptic.
+    ##     Uranus's five against Uranus's equator, pole being spin's own (RA 77.311, Dec 15.175).
+    ##       Pole is antipode of IAU's north, so their orbits read prograde about it as elements
+    ##         state them.
+    ##     Rest against local Laplace planes.
+    ##     `normalOfMoon` turns each into one unit normal in scene's ecliptic frame.
+    ##     `PROVENANCE.md` names source and date.
+    ##   `radiusDrawn` says what is done to radius's: divided into astronomical units, nothing
+    ##     more.
     ##   `parent` indexes `SOL`; static block below checks every one is planet.
 
   INDEX_SOL_EARTH = 3
@@ -266,7 +269,7 @@ const
     ##   Every body is under least dot from here; reader dollies in to any of them.
     ##   Folded from table, so it moves when `SOL` does.
 
-const
+const  #  Count objects closing block comes to.
   COUNT_OBJECT_HORIZON = 4
     ## Count objects closing block comes to.
     ##   Four, not three: two points in horizon, because one cannot make plane. See
@@ -335,7 +338,7 @@ func turnedAbout(d, axis: Direction; radians: float): Direction =
   turned.get
 
 
-const
+const  #  Hold turns into ecliptic and about up, and world's up axis and ground plane.
   TURN_ECLIPTIC = turnAbout(1.0.e4 ∧ 1.0.e1, -OBLIQUITY_ECLIPTIC).get
     ## Hold motor turning equatorial frame into ecliptic, about equinox, which is x axis.
     ##   Built at compile time: every star and every moon turns by this one motor, and
@@ -574,7 +577,7 @@ const SCALE_ORRERY_DEFAULT* = ScaleOrrery.Neighbourhood
   ##   One default in one place, so two front-ends cannot disagree about what demo means.
 
 
-const
+const  #  Count objects arrangement comes to before neighbour, and at least.
   OBJECTS_FIXED_ORRERY* = COUNT_OBJECT_HORIZON + OBJECTS_SOL
     ## Count objects arrangement comes to before single neighbour is placed.
     ##   Folded from tables rather than written beside them, so it moves when they do.
@@ -594,7 +597,7 @@ static:
       &"`ScaleOrrery.{scale}` must ask for at least `{OBJECTS_ORRERY_MIN}` objects, Sol, the " &
       &"block in horizon and the nearest neighbour; got `{countObjects(scale)}`."
 
-const
+const  #  Fix how steeply demo's eye stands over Sol, and margin it frames with.
   RISE_ORRERY_SHOWN* = 1.4
     ## Fix how steeply demo's eye stands over Sol: its height over its run across.
     ##   About 54 degrees up. Opening camera, at third of that, is nearly edge-on to

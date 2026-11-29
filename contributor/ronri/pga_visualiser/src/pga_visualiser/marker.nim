@@ -49,7 +49,7 @@ import ./[boundary, camera, picking, tessellate]
 
 #[ Marker Configuration ]#
 
-const
+const  #  Fix gap, width and opacity of marker, and size and margins of its label.
   GAP_MARKER* = 6.0
     ## Set clear space between object's drawn edge and its marker, in pixels.
     ##   One number for all three shapes: consistent band of untouched background is
@@ -113,11 +113,10 @@ const
     ##   Fewer than rim's `SEGMENTS_CIRCLE_HORIZON`: thin overlay whose corners fall below
     ##   pixel well before visible.
 
-const
+const  #  Fix how rails, bands, frame and pulse are cut, placed, timed and lit.
   SEGMENTS_MARKER_RAILS* = 4
     ## Bound how many segments line's rails come to.
     ##   One each side, each cut into two halves `tessellate.addLine` draws line as.
-    ## Place point's ring this far from point, in pixels.
   OFFSET_MARKER_RAIL* = 0.5 * float(WIDTH_LINE_OBJECT) + GAP_MARKER
     ## Place each of line's rails this far from line, in pixels.
     ##   Exactly, everywhere along it, at every orientation and distance, since offset is
@@ -233,71 +232,73 @@ static:
 
 #[ Type Definitions ]#
 
-type
+type  #  Define kind of marker, marker ready to draw, and where its pulse travels from.
   MarkerKind* {.pure.} = enum  ## Define which outline marker is drawn as.
     Ring,  ## Circle in screen space, for point.
     Rails,  ## Pair of world-space lines flanking line, converging as it does.
     Loop,  ## Polyline lying on plane in world space, projected, for plane.
     Bands,  ## Pair of circles on sky flanking horizon line's great circle.
     Frame,  ## Boundary around whole viewport, for whole sky horizon plane is.
-      ## Circle while it expands, viewport's rectangle once it arrives.
+      ##   Circle while it expands, viewport's rectangle once it arrives.
 
   Marker* = object  ## Define one object's marker, ready to draw on foreground layer.
     anchors_pulse*: array[RUNS_MARKER_PULSE, ScreenPosition]  ## Where each run below
-      ## measured its travel from, in screen space.
-      ## Reported as `lap` is: fact about marker only shaping knew, and one deciding
-      ## whether comet holds still under moving camera.
-      ##   Unasserted from outside is how sliding comet shipped twice.
+      ##   measured its travel from, in screen space.
+      ##   Reported as `lap` is: fact about marker only shaping knew, and one deciding whether
+      ##     comet holds still under moving camera.
+      ##     Unasserted from outside is how sliding comet shipped twice.
     lap*: float  ## Distance pulse travels before it is back where it began, in pixels.
-      ## 0 where nothing pulses.
-      ## Not length of outline: rail's drawn length is viewport-clip artefact, and line's
-      ## two rails are clipped hundreds to one apart.
-      ##   This is stretch both lap against, shorter one, which lets
-      ##   `selection.PulseClock` reduce travel it cannot measure itself.
+      ##   0 where nothing pulses.
+      ##   Not length of outline: rail's drawn length is viewport-clip artefact, and line's two
+      ##     rails are clipped hundreds to one apart.
+      ##     This is stretch both lap against, shorter one, which lets `selection.PulseClock`
+      ##       reduce travel it cannot measure itself.
     count_run_pulse*: int  ## Runs used of `pulses` below; 0 where nothing pulses.
     counts_pulse*: array[RUNS_MARKER_PULSE, int]  ## Outline points used of each run.
     has_label*: bool  ## Whether `label_at` holds place for object's name.
-      ## False where outline has no top to sit above: rails with both supports cut away.
+      ##   False where outline has no top to sit above: rails with both supports cut away.
     label_at*: ScreenPosition  ## Where name label is centred, in screen space.
-      ## `GAP_MARKER` plus half `HEIGHT_MARKER_LABEL` above outline's top at object's own
-      ## place: ring's top, loop's true top on disc's column, bands' leftmost point, which
-      ## is where band leaves view through its left edge. Frame is whole view, so its label
-      ## stands inside its bottom-left corner instead, `MARGIN_LABEL_FOOT` up. Both horizon
-      ## labels stand `MARGIN_LABEL_HORIZON` in from edge.
-      ## Rails, bands and frame: anchor *on* outline instead, with label pushed off it; see
-      ## `is_label_beside`.
-      ## Decided here with rest of marker so both front-ends agree by construction; each
-      ## centres its own text on it.
+      ##   `GAP_MARKER` plus half `HEIGHT_MARKER_LABEL` above outline's top at object's own place.
+      ##     Ring's top, and loop's true top on disc's column.
+      ##     Bands' leftmost point, which is where band leaves view through its left edge.
+      ##   Frame is whole view, so its label stands `MARGIN_LABEL_FOOT` up inside its bottom-left
+      ##     corner instead.
+      ##   Both horizon labels stand `MARGIN_LABEL_HORIZON` in from edge.
+      ##   Rails, bands and frame: anchor *on* outline instead, with label pushed off it.
+      ##     See `is_label_beside`.
+      ##   Decided here with rest of marker so both front-ends agree by construction.
+      ##     Each centres its own text on it.
     is_label_beside*: bool  ## Whether `label_at` is anchor on outline, label pushed off it.
-      ## Rails: `label_at` lies on line at its support, clamped into view, and front-end
-      ## sets centre `clearanceBeside` along `label_away_x`/`label_away_y`, measured with
-      ## its own text box. Bands and frame: `label_at` lies `MARGIN_LABEL_HORIZON` in from
-      ## view's left edge, pushed rightward same way, so text starts clear of edge whatever
-      ## its width. False elsewhere: `label_at` is centre itself.
+      ##   Rails: `label_at` lies on line at its support, clamped into view.
+      ##     Front-end sets centre `clearanceBeside` along `label_away_x`/`label_away_y`,
+      ##       measured with its own text box.
+      ##   Bands and frame: `label_at` lies `MARGIN_LABEL_HORIZON` in from view's left edge,
+      ##     pushed rightward same way, so text starts clear of edge whatever its width.
+      ##   False elsewhere: `label_at` is centre itself.
     label_away_x*, label_away_y*: float  ## Unit direction label is pushed along, on screen.
-      ## Line's own left, from its direction as projected: side fixed by geometry, not by
-      ## screen, which is what makes it continuous through every turn; see
-      ## `placeLabelBesideLine`. Bands and frame: screen's right, off view's left edge.
+      ##   Line's own left, from its direction as projected: side fixed by geometry, not by
+      ##     screen, which is what makes it continuous through every turn.
+      ##     See `placeLabelBesideLine`.
+      ##   Bands and frame: screen's right, off view's left edge.
     pulses*: array[
       RUNS_MARKER_PULSE, array[POINTS_MARKER_PULSE, ScreenPosition]
     ]  ## Short runs travelling along marker's outline, in screen space.
-      ## Render paths *fill* them over outline.
-      ## Which way they travel is object's orientation: what plane's normal shaft used
-      ## to say, said only about object asked about.
-      ## Each run is one closed outline, not spine: run tapers, and stroke carries one
-      ## width.
-      ##   Shaped here because ribbon worked out twice drifts, and neither Dear ImGui nor
-      ##   SVG offers varying-width stroke.
-      ## Points rather than index span into outline, because `Rails` is segments while
-      ## `Loop`, `Bands` and `Frame` are polylines.
-      ## Common to every kind: what pulses varies, that marker may pulse does not.
+      ##   Render paths *fill* them over outline.
+      ##   Which way they travel is object's orientation: what plane's normal shaft used to say,
+      ##     said only about object asked about.
+      ##   Each run is one closed outline, not spine: run tapers, and stroke carries one width.
+      ##     Shaped here because ribbon worked out twice drifts, and neither Dear ImGui nor
+      ##       SVG offers varying-width stroke.
+      ##   Points rather than index span into outline: `Rails` is segments, while `Loop`, `Bands`
+      ##     and `Frame` are polylines.
+      ##   Common to every kind: what pulses varies, that marker may pulse does not.
     case kind * : MarkerKind
     of MarkerKind.Ring:
       centre*: ScreenPosition  ## Where point itself projects.
       radius*: float  ## Ring radius, in pixels.
       fraction*: float  ## How much of circle to stroke, clockwise from twelve, in 0 .. 1.
-        ## Whole ring at 1; less only while hold is filling it.
-        ## Clockwise from top because that is how every other progress dial is drawn.
+        ##   Whole ring at 1; less only while hold is filling it.
+        ##   Clockwise from top because that is how every other progress dial is drawn.
     of MarkerKind.Rails:
       count_segment*: int  ## Segments used of `segments` below.
       segments*: array[SEGMENTS_MARKER_RAILS, array[2, ScreenPosition]]
@@ -307,14 +308,14 @@ type
     of MarkerKind.Loop:
       count_point*: int  ## Points used of `points` below.
       is_closed*: bool  ## Whether last point joins back to first.
-        ## False where part of circle fell behind eye and was cut away; closed loop drawn
-        ## through cut would run straight across view.
+        ##   False where part of circle fell behind eye and was cut away.
+        ##     Closed loop drawn through cut would run straight across view.
       points*: array[SEGMENTS_MARKER_LOOP, ScreenPosition]
         ## Hold circle's points, in order around plane, already projected.
     of MarkerKind.Bands:
       counts_band*: array[2, int]  ## Points used of each band below.
       are_closed_band*: array[2, bool]  ## Whether each band joins back to own first point.
-        ## False where eye or edge of view cut it into arc: `Loop`'s rule, one cut further.
+        ##   False where eye or edge of view cut it into arc: `Loop`'s rule, one cut further.
       points_band*: array[2, array[POINTS_MARKER_BAND, ScreenPosition]]
         ## Hold each band's points, in order around sky, projected.
         ##   Only stretch inside viewport.
@@ -323,16 +324,17 @@ type
       points_frame*: array[
         SEGMENTS_MARKER_FRAME+CORNERS_MARKER_FRAME, ScreenPosition
       ]  ## Boundary's points, in order around centre of view.
-        ## Screen space throughout: sky has no place in scene to surround, so marker
-        ## surrounds view. Always closed.
+        ##   Screen space throughout: sky has no place in scene to surround, so marker surrounds
+        ##     view.
+        ##   Always closed.
 
   PulseTrack* = object  ## Define where pulse's travel is measured from along outline.
-    ## Also how far it may run either way before it laps.
-    ## `origin` names view-independent feature of object (line's support, circle's angle
-    ## zero) rather than whichever point was emitted first.
-    ##   Outline's first point is cut: rail's is where it crosses window edge, cut ring's
-    ##   wherever eye plane sliced it.
-    ##   Measuring from cut lets camera decide where comet is, fault this type removes.
+    ##   Also how far it may run either way before it laps.
+    ##   `origin` names view-independent feature of object (line's support, circle's angle
+    ##     zero) rather than whichever point was emitted first.
+    ##     Outline's first point is cut: rail's is where it crosses window edge, cut ring's
+    ##       wherever eye plane sliced it.
+    ##     Measuring from cut lets camera decide where comet is, fault this type removes.
     origin*: int  ## Index of point travel is measured from.
     behind*: float  ## Outline available before that point, in pixels.
     ahead*: float  ## Outline available after it, in pixels.
@@ -719,6 +721,7 @@ func cutToView(
 
   # Step fraction of way from near end, depth by reciprocal, and either end itself where reached.
   template at(fraction: float): ScreenPosition =
+    ## Read screen point `fraction` of way from near end to far end, depth by reciprocal.
     if fraction <= 0.0: near_end
     elif fraction >= 1.0: far_end
     else:
@@ -756,7 +759,7 @@ func placeLabelBesideLine(
     anchor_point = anchor.toMultivector
     axis_point = axis.toMultivector
   var
-    ends: array[2, Option[(ScreenPosition, ScreenPosition)]]  ## (tail, head) per half.
+    ends: array[2, Option[(ScreenPosition, ScreenPosition)]]  #  (tail, head) per half.
   for index_half, reach in [-scale.radiusHorizon, scale.radiusHorizon]:
     let clipped = clipToEyeSide(
       anchor, pointFrom(add(scale.eye_point, wedge(reach, axis_point))), scale.plane_near
@@ -832,10 +835,12 @@ func topmostOnCircle*(
   ##   candidate is in front of eye; caller falls back to sampled top.
 
   template rowDot(row: int, d: Direction): float =
+    ## Apply row `row` of `view_projection` to direction `d`, with no translation.
     float(view_projection.at(row, 0)) * d.x + float(view_projection.at(row, 1)) * d.y +
         float(view_projection.at(row, 2)) * d.z
 
   template rowAt(row: int, p: Position): float =
+    ## Apply row `row` of `view_projection` to position `p`, translation included.
     float(view_projection.at(row, 0)) * p.x + float(view_projection.at(row, 1)) * p.y +
         float(view_projection.at(row, 2)) * p.z + float(view_projection.at(row, 3))
 
@@ -946,6 +951,7 @@ func fractionLeavingView*(tail, head: ScreenPosition; width, height: int): float
 
   # Bound parameter at each edge only where segment crosses it *outward*.
   template limit(rate, room: float) =
+    ## Lower `result` to `room / rate` where `rate` carries segment out through edge.
     if rate > 0.0: result = min(result, room / rate)
 
   limit(-offset_x, tail.x)
@@ -978,9 +984,11 @@ func placeAtScreen(
   ##   shared head is no line's depth, since that head is not on line.
   ##   None where line stands square on, and projects to one point.
   template clip(row: int, place: Position): float =
+    ## Apply row `row` of `view_projection` to `place`, translation included.
     float(view_projection.at(row, 0)) * place.x + float(view_projection.at(row, 1)) * place.y +
       float(view_projection.at(row, 2)) * place.z + float(view_projection.at(row, 3))
   template clipToward(row: int, way: Direction): float =
+    ## Apply row `row` of `view_projection` to direction `way`, with no translation.
     float(view_projection.at(row, 0)) * way.x + float(view_projection.at(row, 1)) * way.y +
       float(view_projection.at(row, 2)) * way.z
   let
@@ -1119,10 +1127,10 @@ func markerRails(
   marker = Marker(kind: MarkerKind.Rails)
   var
     walks: array[2, array[3, Option[ScreenPosition]]]
-    rails: array[2, array[3, ScreenPosition]]  ## Each side compacted to what survived.
-    counts: array[2, int]  ## How many of each side's three points that was.
-    origins: array[2, int]  ## Where support landed in each, for pulse to measure on.
-    tracks: array[2, PulseTrack]  ## Each side's reach either way from that support.
+    rails: array[2, array[3, ScreenPosition]]  #  Each side compacted to what survived.
+    counts: array[2, int]  #  How many of each side's three points that was.
+    origins: array[2, int]  #  Where support landed in each, for pulse to measure on.
+    tracks: array[2, PulseTrack]  #  Each side's reach either way from that support.
   # Start rails where reader first sees line: at support while it stands ahead of eye.
   #   Behind eye, depth there clamps to near plane, so gap stated there read as no pixel,
   #   and rails ran from support to their shared head, shedding offset on way (#767).
@@ -1267,7 +1275,7 @@ func radiusMarkerLoop*(
   EXTENT_PLANE_F + (GAP_MARKER + clearance) * worldPerPixelAt(centre, scale)
 
 
-let
+let  #  Hold fixed rings of angles of plane's marker circle and of horizon line's bands.
   UNIT_RING_LOOP* = unitRing[SEGMENTS_MARKER_LOOP](SEGMENTS_MARKER_LOOP)
     ## Hold plane's marker circle's fixed ring of angles, from `euclid.unitRing`.
     ##   No entry past wrap: marker's outline closes on own first point rather than
@@ -1499,6 +1507,7 @@ proc markerBands(
     # Reach edge band leaves through, rather than stopping up to whole step short of it.
     #   Only where sample past edge is in front of eye.
     template placeCrossing(inside, outside: int) =
+      ## Add band's point where it leaves view from `inside` toward `outside`, if in front.
       if ring[outside].isInFront:
         marker.points_band[side][marker.counts_band[side]] = ring[inside].towards(
           ring[outside], fractionLeavingView(ring[inside], ring[outside], width, height)
@@ -1587,6 +1596,7 @@ func markerFrame(width, height: int; progress, clearance: float; marker: var Mar
   marker = Marker(kind: MarkerKind.Frame)
 
   template emit(angle: float) =
+    ## Add boundary point at `angle`, at reach or at edge of view, whichever is nearer.
     let radius = min(reach, radiusToEdge(half_width, half_height, angle))
     marker.points_frame[marker.count_frame] = ScreenPosition(
       x: centre_x + radius * cos(angle),
@@ -1626,7 +1636,7 @@ func markerFrame(width, height: int; progress, clearance: float; marker: var Mar
 
 #[ Shape Tally ]#
 
-var
+var  #  Gate and count markers shaped.
   IS_COUNTING_SHAPED = false
     ## Say whether anyone reads how many markers `markerFor` shapes.
     ##   Mutable global because it is instrument, as `boundary.IS_COUNTING_POINTS_READ` is:

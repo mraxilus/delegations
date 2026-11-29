@@ -36,7 +36,7 @@ import ./[boundary, camera, objects, picking, scene, selection, tessellate]
 
 #[ Framing Configuration ]#
 
-const
+const  #  Fix slack of framing, and size and least angle that pointer pick comes in to.
   SLACK_FRAMED* = 1.0e-9
     ## Allow eye this fraction of fitting reach inside it, and still count as framed.
     ##   Frame rule is floor, and `camera.stepOutTo` solves for eye standing exactly on
@@ -65,9 +65,9 @@ const
 
 
 type PointerPick* = object  ## Define pick made by pointer, awaiting camera's aim.
-  ## Front-end records it beside selection change; `offerAim` consumes it next frame.
-  ## What pointer picked is centred as camera comes in; see `stanceApproaching`.
-  ##   Where pointer stood is not held: aim reads object's own anchor, not clicked pixel.
+  ##   Front-end records it beside selection change; `offerAim` consumes it next frame.
+  ##   What pointer picked is centred as camera comes in; see `stanceApproaching`.
+  ##     Where pointer stood is not held: aim reads object's own anchor, not clicked pixel.
   handle*: int  ## Object clicked or tapped.
 
 
@@ -194,6 +194,7 @@ func reachNear*(
   for handle in 0..<scene.bound:
     if not scene.isAlive(handle) or not scene.isVisible(handle): continue
     template place: untyped = placed[handle]  # Alias; `let` deep-copies on JS backend.
+      ## Read placement of `handle` in place.
     if place.kind notin {Case.PointAt, Case.LineThrough, Case.PlaneOn}: continue
     var
       off_x = place.at.x - origin.x - eye.x
@@ -505,15 +506,16 @@ func positionOnLineNearest(placed: Placement, place: Position): Position =
 
 
 func stanceLifted*(stance: CameraStance, camera: Camera, normal: Direction): CameraStance =
-  ## Turn `stance` about its pivot until sight stands `ANGLE_PLANE_LEAST` off plane of unit
-  ## `normal`, by least turn; return it unchanged where sight already stands that far off.
+  ## Turn `stance` about its pivot, by least turn, until sight stands `ANGLE_PLANE_LEAST` off
+  ##   plane of unit `normal`; return it unchanged where sight already stands that far off.
   ##   Plane picked alone from level view draws as sliver, and centring sliver shows nothing.
   ##     Ruling of #454 turns view for plane alone, as its own bound turns it for star.
   ##   Sight keeps its level direction in plane and gains just enough of normal, on side eye
-  ##     already stands, so view lifts rather than flips. Sight lying in plane takes side
-  ##     world up leans to.
+  ##     already stands, so view lifts rather than flips.
+  ##     Sight lying in plane takes side world up leans to.
   ##     Level direction is meet of plane with plane holding sight and normal, both through
-  ##     origin; turned sight is sum of two weightless points, read back unit.
+  ##       origin.
+  ##     Turned sight is sum of two weightless points, read back unit.
   ##   Result is level stance facing pivot along turned sight, at stance's own distance to it,
   ##     as `stanceFor` faces star: least turn off steep sight leaves view rolled.
   ##   Held about stance's own origin, which its pivot is read about.

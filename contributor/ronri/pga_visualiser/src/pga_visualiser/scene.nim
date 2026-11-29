@@ -36,8 +36,8 @@ import ./[boundary, format, motors, tessellate]
 
 #[ Scene Configuration ]#
 
-# Allow caller to resize scene without editing source.
-#   E.g. `--define:visualiser.objects_max=128 --define:visualiser.label_max=48`.
+#  Allow caller to resize scene without editing source.
+#    E.g. `--define:visualiser.objects_max=128 --define:visualiser.label_max=48`.
 const
   OBJECTS_MAX* {.define: "visualiser.objects_max".} = 5040
     ## Bound objects scene may hold at once.
@@ -75,17 +75,17 @@ static:
 
 #[ Type Definitions ]#
 
-type
+type  #  Define label and handle of object, scene, operation, preview, saved object and memory.
   Label* = array[LABEL_MAX, char]
     ## Define object's display text, terminated by 0, so GUI may edit it without allocating.
 
   Object* = object  ## Define handle onto one live handle's data.
-    ## View on native builds, copy under JS backend, where value parameter's address does
-    ## not carry across calls.
-    ## Holds pointer into `scene`'s storage plus handle number.
-    ##   Reading `.geometry`, `.label`, `.ink`, `.isVisible` or `.born` resolves into that
-    ##   storage each time.
-    ##   Do not hold one across mutation of its own handle (`removeObject` then `addObject`).
+    ##   View on native builds, copy under JS backend, where value parameter's address does not
+    ##     carry across calls.
+    ##   Holds pointer into `scene`'s storage plus handle number.
+    ##     Reading `.geometry`, `.label`, `.ink`, `.isVisible` or `.born` resolves into that
+    ##       storage each time.
+    ##     Do not hold one across mutation of its own handle (`removeObject` then `addObject`).
     when defined(js):
       scene: Scene
     else:
@@ -97,49 +97,48 @@ type
     labels: array[OBJECTS_MAX, Label]  ## Per-handle display label.
     inks: array[OBJECTS_MAX, Ink]  ## Per-handle palette entry.
     radii: array[OBJECTS_MAX, float]  ## Per-handle drawn radius, in world units; see `radiusAt`.
-      ## Read only for point: line and plane take their size from camera and horizon.
+      ##   Read only for point: line and plane take their size from camera and horizon.
     are_visible: array[OBJECTS_MAX, bool]  ## Per-handle visibility.
     are_alive: array[OBJECTS_MAX, bool]  ## Per-handle occupancy; false where handle is free.
     borns: array[OBJECTS_MAX, float]  ## Per-handle moment object was added, for appear animation.
-      ## Not written to scene file, since clock reading means nothing across runs.
-      ## Loaded object is stamped all same, so file replays own construction; see
-      ## `bornReplaying`.
+      ##   Not written to scene file, since clock reading means nothing across runs.
+      ##   Loaded object is stamped all same, so file replays own construction.
+      ##     See `bornReplaying`.
     revisions_placing: array[OBJECTS_MAX, int]  ## Per-handle revision at which handle's placing
-      ## inputs last changed; see `revisionPlacingAt`.
-      ## Placing inputs are geometry and anchor override.
+      ##   inputs last changed; see `revisionPlacingAt`.
+      ##   Placing inputs are geometry and anchor override.
     orders: array[OBJECTS_MAX, uint32]  ## Per-handle creation ordinal.
-      ## How many objects scene had ever been given when this one arrived.
-      ## Separate from `borns` because clock reading cannot answer this.
-      ##   Two objects added in one frame share reading, loaded readings are stamped for
-      ##   replay, and refilled handle keeps old reading until overwritten.
-      ## Only ever increases, is never reused, and survives save and load because file's
-      ## object sequence is this order.
-      ##   Buys `saveScene` writing objects in order built, so reload replays construction
-      ##   even after removals scrambled handle order.
+      ##   How many objects scene had ever been given when this one arrived.
+      ##   Separate from `borns` because clock reading cannot answer this.
+      ##     Two objects added in one frame share reading, loaded readings are stamped for replay,
+      ##       and refilled handle keeps old reading until overwritten.
+      ##   Only ever increases, is never reused, and survives save and load because file's
+      ##     object sequence is this order.
+      ##     Buys `saveScene` writing objects in order built, so reload replays construction
+      ##       even after removals scrambled handle order.
     anchor_overrides: array[OBJECTS_MAX, Option[Position]]  ## Where plane's circle should
-      ## centre, for object whose construction fixes that more specifically than its
-      ## closest-to-origin support; see `creationAnchor`.
-      ## None for anything else.
-      ## Not saved or loaded: rendering hint recomputed from how object was built.
+      ##   centre, for object whose construction fixes that more specifically than its
+      ##   closest-to-origin support; see `creationAnchor`.
+      ##   None for anything else.
+      ##   Not saved or loaded: rendering hint recomputed from how object was built.
     next_free: array[OBJECTS_MAX, Option[int]]  ## Link to next free handle; intrusive free list.
     handle_free_first: Option[int]  ## Head of free list; none where scene is full.
     count_live: int  ## Number of occupied handles, so `len` need not rescan `are_alive`.
     handle_live_last: int  ## One past highest handle ever occupied; see `bound`.
     count_created: uint32  ## Ordinals handed out so far, and next one to hand out.
-      ## Counts additions over scene's whole life, never removals.
+      ##   Counts additions over scene's whole life, never removals.
     count_edits: int  ## How many times scene's drawn content has changed; see `revision`.
     index_ink: int  ## How far categorical cycle has been walked; next hue to hand out.
-      ## Own counter rather than `len`, because drag that built nothing still steps
-      ## palette.
-      ##   Reader watched colour on band and it should not be offered again.
-      ## Undo restores it with rest of scene.
-      ## Not written to file: `loadScene` sets it from object count.
+      ##   Own counter rather than `len`, because drag that built nothing still steps palette.
+      ##     Reader watched colour on band and it should not be offered again.
+      ##   Undo restores it with rest of scene.
+      ##   Not written to file: `loadScene` sets it from object count.
 
   Arity* {.pure.} = enum  ## Define count of operands operation consumes.
     One, Two
 
   Operation* {.pure.} = enum  ## Define every operation GUI may apply to scene's objects.
-    ## Name one-operand operations, in order library's own documentation lists them.
+    ##   Name one-operand operations, in order library's own documentation lists them.
     Attitude, Support, SupportAnti, Bulk, Weight, Unitize,
     ComplementLeft, ComplementRight, DualBulk, DualWeight,
     Reverse, ReverseAnti, Negate,
@@ -149,19 +148,19 @@ type
     ProjectCentral, ProjectOrthogonal,
 
   Preview* = object  ## Define what applying operation would build, ready to draw and frame.
-    ## One statement of uncommitted construction, shared by every path offering one.
-    ##   Drag's rubber-band answer and both apply pickers.
+    ##   One statement of uncommitted construction, shared by every path offering one.
+    ##     Drag's rubber-band answer and both apply pickers.
     geometry*: Multivector  ## What operation makes of its operands.
     anchor*: Option[Position]  ## Where plane's disc should centre, from `creationAnchor`.
-      ## None for every other kind.
-      ## Carried so previewed plane is drawn exactly where commit will put it.
+      ##   None for every other kind.
+      ##   Carried so previewed plane is drawn exactly where commit will put it.
     operands*: Option[(int, int)]  ## Handles this was derived from.
-      ## For camera framing preview to keep in view beside it.
-      ## None where there are none to name: staged edit replaces very object it would be
-      ## framed against.
+      ##   For camera framing preview to keep in view beside it.
+      ##   None where there are none to name: staged edit replaces very object it would be
+      ##     framed against.
     radius*: float  ## Drawn radius preview takes, where it is point; see `radiusAt`.
-      ## Staged session's own, so editing moon previews moon-sized; derived preview takes
-      ## `RADIUS_OBJECT_DEFAULT`, what commit gives it.
+      ##   Staged session's own, so editing moon previews moon-sized.
+      ##   Derived preview takes `RADIUS_OBJECT_DEFAULT`, what commit gives it.
 
   ObjectSaved* = object
     ## Define one object exactly as scene file holds it, at whatever version wrote file.
@@ -175,10 +174,10 @@ type
     radius*: float  ## Drawn radius, in world units; `RADIUS_OBJECT_DEFAULT` before version 4.
 
   OperationMemory* = object  ## Define memory of operation last applied, one per arity.
-    ## Picker opens on what reader last reached for.
-    ##   Reader applying five wedges in row picks operation once.
-    ## Per arity because two pickers offer disjoint lists.
-    ## Plain value type with no refs, like `Selection`, so GUI holds one by value.
+    ##   Picker opens on what reader last reached for.
+    ##     Reader applying five wedges in row picks operation once.
+    ##   Per arity because two pickers offer disjoint lists.
+    ##   Plain value type with no refs, like `Selection`, so GUI holds one by value.
     unary: Operation
     binary: Operation
     is_started: bool  ## Whether two above have been set; false leaves defaults below.
@@ -260,24 +259,24 @@ const LUT_NOTATION_BY_OPERATION* = [
   ##     program runs; addresses derive from text, never text from addresses.
 
 
+#  Map operation to same entries as `cstring`, what picker offers.
+#    Dear ImGui takes address of first and reads them for life of combo.
+#    Built from table above rather than written beside it.
 let LUT_NOTATION_CSTRING_BY_OPERATION* = block:
-  ## Map operation to same entries as `cstring`, what picker offers.
-  ##   Dear ImGui takes address of first and reads them for life of combo.
-  ##   Built from table above rather than written beside it.
   var lut: array[Operation, cstring]
   for operation in Operation: lut[operation] = cstring(LUT_NOTATION_BY_OPERATION[operation])
   lut
 
 
-const
+const  #  Count operations, and split each into its symbols and its name.
   COUNT_OPERATION* = ord(Operation.high) + 1
     ## Count operations, for handing whole catalogue to picker.
 
+  #  Map operation to its two halves: symbols it is written with, and English name after.
+  #    One split, at one place, i.e. double space between them, so no caller cuts at second
+  #      place that drifts.
+  #    `const`, so `help.nim` can build catalogue tab from it at compile time.
   LUT_SPLIT_BY_OPERATION* = block:
-    ## Map operation to its two halves: symbols it is written with, and English name after.
-    ##   One split, at one place, i.e. double space between them, so no caller cuts at
-    ##   second place that drifts.
-    ##   `const`, so `help.nim` can build catalogue tab from it at compile time.
     var lut: array[Operation, tuple[symbols, name: string]]
     for operation in Operation:
       let
@@ -304,7 +303,7 @@ func notationNamed*(operation: Operation): string =
   LUT_SPLIT_BY_OPERATION[operation].name
 
 
-const
+const  #  List operators as templates write them, and sign of negation.
   SYMBOLS_OPERATOR_BINARY = ["∧", "∨", "⟑", "⟇", "∙", "∘", "+", "-"]
     ## List binary operators as templates write them, one token between spaces.
   SYMBOLS_OPERATOR_ASSOCIATIVE = ["∧", "∨", "+"]
@@ -554,14 +553,14 @@ func creationAnchor*(operation: Operation; m, n, derived: Multivector): Option[P
 
 #[ Multivector Formatting ]#
 
+#  Name each basis element as library's `$` names it.
+#    `𝟏` for scalar, `𝟙` for antiscalar, bold `𝐞` carrying subscript digits for rest.
+#    Exported so both GUIs label coefficient with its basis element, reading same as
+#      multivector text beside them.
+#    Derived rather than transcribed, so build of another dimension names own elements.
+#      Rule is second copy of one inside `pga/multivectors.nim`'s `$`, which does not expose it.
+#        Check that one whenever this is touched.
 const LUT_NAME_BY_BASIS* = block:
-  ## Name each basis element as library's `$` names it.
-  ##   `𝟏` for scalar, `𝟙` for antiscalar, bold `𝐞` carrying subscript digits for rest.
-  ##   Exported so both GUIs label coefficient with its basis element, reading same as
-  ##   multivector text beside them.
-  ##   Derived rather than transcribed, so build of another dimension names own elements.
-  ##     Rule is second copy of one inside `pga/multivectors.nim`'s `$`, which does not
-  ##     expose it; check that one whenever this is touched.
   const
     name_scalar = "\u{1D7CF}"  # Mathematical bold digit one.
     name_scalar_anti = "\u{1D7D9}"  # Mathematical double-struck digit one.
@@ -582,7 +581,7 @@ const LUT_NAME_BY_BASIS* = block:
   lut
 
 
-const
+const  #  Bound printed term and printed multivector, in bytes.
   WIDTH_TERM = 32
     ## Bound one printed term in bytes.
     ##   Separator, magnitude at `DIGITS_SIGNIFICANT` with sign and exponent, space, and
@@ -1091,12 +1090,12 @@ func handlesMatching*(
   scene: Scene, query: openArray[char], handles: var array[OBJECTS_MAX, int], kept: openArray[int]
 ): tuple[count_shown, count_matched: int] =
   ## Fill `handles` with every live handle `query` matches or `kept` names, oldest creation
-  ## first; report how many were filled, and how many of those `query` matches.
+  ##   first; report how many were filled, and how many of those `query` matches.
   ##   `kept` stays whatever query says: selection, and row open for edit, never leave list
-  ##   under reader searching past them.
+  ##     under reader searching past them.
   ##   Kept handle sits in creation order among matches, where it sits without search.
   ##   Count matched is what query alone lists, so front-end can say that nothing matched
-  ##   while kept rows still stand.
+  ##     while kept rows still stand.
   ##   Filters `handlesCreated` in place, so order is creation order.
   ##     Marks kept handles once, rather than scanning `kept` per handle: whole selection can
   ##     be kept, and scan per handle costs 25 million comparisons at capacity.
@@ -1302,7 +1301,7 @@ func removeObject*(scene: var Scene, handle: int) =
 ##   reader, and version that breaks is one nobody has file of to notice.
 ##   Adding version means adding one func.
 
-const
+const  #  Name magic, extension and versions of scene file.
   MAGIC_SCENE* = "PGAS"  ## Open every scene file this build saves with these four bytes.
   MAGICS_SCENE_READ* = [MAGIC_SCENE, "RGAS"]
     ## Name each magic reader takes, under either extension.
@@ -1358,7 +1357,7 @@ func skipInk*(scene: var Scene) =
   ##   drag, and offering same colour again reads as gesture not registering.
   inc scene.index_ink
 
-const
+const  #  Record first categorical and last palette index of version-1 file.
   ORDINAL_INK_CATEGORICAL_V1* = 7
     ## Record where categorical hues began in `Ink` version-1 file was written under.
     ##   That palette ran `Backdrop, AxisX, AxisY, AxisZ, Grid, Guide, Outline` then eight
@@ -1491,7 +1490,7 @@ func objectUpgraded*(saved: ObjectSaved, version: uint8): Option[ObjectSaved] =
   some(carried)
 
 
-const
+const  #  Space appearance of loaded objects, and bound whole replay.
   SECONDS_REPLAY_STEP* = 0.12
     ## Space one loaded object's appearance from next by this beat.
     ##   Shorter than `tessellate.ANIMATION_SECONDS`, so each object is still growing as
@@ -1692,7 +1691,7 @@ when not defined(js):
     &"Loaded {count} object(s) from `{path}`."
 
 
-const
+const  #  Open each picker on its first operation.
   OPERATION_FIRST_UNARY* = Operation.Attitude
     ## Open one-operand picker on this until something else is applied.
     ##   One unary operation whose result is drawn somewhere new rather than on top of own

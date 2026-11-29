@@ -34,7 +34,7 @@ static:
 
 #[ Type Definitions ]#
 
-type
+type  #  Define kind of geometry k-vector stands for.
   Kind* {.pure.} = enum  ## Define geometry k-vector stands for in 4D RGA.
     Point,  ## Grade 1.
     Line,  ## Grade 2.
@@ -98,7 +98,7 @@ func isRounding*(m: Multivector, scale: float): bool =
 
 #[ Classification Tally ]#
 
-var
+var  #  Gate and count classifications, and horizon tests of watched multivector.
   IS_COUNTING_KINDS = false
     ## Say whether anyone reads how many times `kindInto` classifies multivector.
     ##   Mutable global because it is instrument, as `boundary.IS_COUNTING_POINTS_READ` is:
@@ -202,7 +202,7 @@ func powerOfTwo*(exponent: int): float =
   for _ in 1..(-exponent): result *= 0.5
 
 
-const
+const  #  Bound norm read exactly, and scale object up or down into normal range.
   NORM_LEAST_EXACT = powerOfTwo(-450)
     ## Bound norm under which `isHorizon` reads object again at `SCALE_HORIZON_UP`.
     ##   Norm at or above it is exact, and so is any other at least `2^-30` of it: each

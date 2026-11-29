@@ -29,7 +29,7 @@ else:
     float(getMonoTime().ticks) / 1_000_000.0
 
 
-const
+const  #  Fix floor and fast mark of frame rate, and spans of history and exceedance.
   RATE_FRAME_LEAST* = 120.0
     ## Hold least workable frame rate, per second, as Architect sets it (repository issue 346).
     ##   Floor rather than goal: goal is as fast as machine allows, and nothing is held to it.
@@ -53,7 +53,7 @@ const
 
 #[ Type Definitions ]#
 
-type
+type  #  Define side of boundary, and record frame carries to next one.
   Side* {.pure.} = enum  ## Define which side of boundary stretch of work sat on.
     Placing,  ## Working out where geometry is: algebra, and little that rides along.
     Emitting  ## Turning places into vertices: `mesh`, which cannot reach algebra.
@@ -69,7 +69,7 @@ type
 
 #[ Frame State ]#
 
-var
+var  #  Hold cost of each side, and records of this frame and last.
   SPENT_SIDE: array[Side, float]
     ## Accumulate what each side has cost since `openFrameTimings`.
     ##   Module state because that is what instrumentation is.

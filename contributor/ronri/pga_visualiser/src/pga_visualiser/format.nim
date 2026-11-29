@@ -178,7 +178,7 @@ func formatMagnitude*(value: float): string =
   var exponent = int(floor(log10(abs(value))))
 
   const shift_largest = 308
-    ## Bound shift one power of ten carries: `10^309` overflows to infinity.
+    #  Bound shift one power of ten carries: `10^309` overflows to infinity.
 
   func scaledTo(value: float, exponent: int): float =
     ## Carry `value`'s leading `DIGITS_SIGNIFICANT` digits into whole-number range.

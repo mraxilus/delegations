@@ -44,7 +44,7 @@
 
 {.experimental: "strictFuncs".}
 
-type
+type  #  Define one real star of neighbourhood.
   Star* = object  ## Define one real star in neighbourhood.
     name*: string  ## What SIMBAD calls it.
     parsecs*: float  ## How far it stands from Sol.
@@ -22536,5 +22536,5 @@ const STARS*: array[11240, Star] = [
     declination: 68.73568, planets: 0, first: 0),
   Star(name: "LP  830-47", parsecs: 31.5252, ascension: 42.59598,
     declination: -21.07923, planets: 0, first: 0),
-]
+]  ## Hold every star within reach, ordered outward from Sol.
 #!fix on

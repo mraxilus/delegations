@@ -13,7 +13,7 @@
 
 {.experimental: "strictFuncs".}
 
-const
+const  #  Fix samples and lift of map ramp, and ramps of label and value.
   STEPS_RAMP_TREE* = 17
     ## Fix how many samples of map ramp ships.
     ##   Presentation layer interpolates between them.
