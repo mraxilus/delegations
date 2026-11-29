@@ -155,9 +155,11 @@ suite "Audit":
       breach = "{.push inline.}\nproc f() = discard\n{.pop.}\nproc g(): int =\n  return result\n"
       found = @[
         "`{.push.}` stands only over foreign bindings, which `{.pop.}` closes (STYLE.md §2); " &
-          "got `{.push inline.}`",
+          "got `{.push inline.}`; help: write each pragma on its declaration, and remove " &
+          "`{.push.}` and `{.pop.}`",
         "bare `return` exits early with `result`, and routine ends on value itself (STYLE.md " &
-          "§5); got `return result`",
+          "§5); got `return result`; help: write `return` alone to exit early, or end the " &
+          "routine on its value",
       ]
       nimble = DIRECTORY_ALPHA & "/alpha.nimble"
     for (tree, path) in [
@@ -170,8 +172,8 @@ suite "Audit":
       check tree.auditTree.filterIt(it.path == path).mapIt(it.brief).sorted == found.sorted
     let script = treeGood().with(entry(DIRECTORY_ALPHA & "/tests/helpers.nims", "echo x\n"))
     check script.auditTree.mapIt(it.brief) == @[
-      "test leaves no debug output (VIII.5); got `echo x`; help: label report, or print under " &
-        "failing condition",
+      "test leaves no debug output (VIII.5); got `echo x`; help: label the output, or print it " &
+        "only under a condition that fails",
     ]  # test rules of any Nim code read script under `tests/` too
 
 

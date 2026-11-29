@@ -71,7 +71,8 @@ suite "Names":
           "emitCatalogue`"),
       ("discard MESHES.emitObject(placed)\n",
         "call of `define…` or `emit…` is prefix call, as `emitFunc(name, docs)` (STYLE.md §5); " &
-          "got `MESHES.emitObject`"),
+          "got `MESHES.emitObject`; help: write the call as a prefix call, its receiver as " &
+          "first argument"),
       ("const LUT_GRADE = 1\n",
         "lookup table reads `lut_<value>_by_<key>` (V.5); got `LUT_GRADE`"),
       ("func mixed(m: int): bool = true\n",
@@ -95,8 +96,8 @@ suite "Names":
       ("type\n  Mesh* = object\n  MeshSet* = object\n",
         "collection type takes plural of its member `Mesh` (V.6); got `MeshSet`"),
       ("when isMainModule:\n  let verb = paramStr(1)\n",
-        "entry block holds no binding (V.10); got `verb`; help: move code that binds into `proc " &
-          "main`"),
+        "entry block holds no binding (V.10); got `verb`; help: move the code that binds into " &
+          "`proc main`"),
     ]:
       check source.breaches == @[message]  # short text of each, article in its summary
 

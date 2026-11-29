@@ -9,7 +9,8 @@
 
 import std/[options, sequtils, strutils, unittest]
 import ../../src/knoller/[
-  articles, blanks, chain, claims, fences, form, reports,
+  articles, blanks, chain, claims, commands, configurations, entry, fences, form, generations,
+  idioms, reports, skips, stages, staging, waits,
 ]
 
 
@@ -23,6 +24,17 @@ const  #  TODO: Document.
     ## Code of line whose trailing comment widens it, as `test_form.nim` holds it.
   COMMENT_ABOVE = "# Orbit turned; what it turns about did not."  ## That trailing comment.
   WIDE = "é ".repeat(49) & "ééé"  ## Line of 101 runes, in more bytes.
+  GUARD_JOINED = "when compileOption(\"profiler\"): import std/nimprof"
+    ## Profiler import joined onto one line.
+  NIMBLE = "a.nimble"  ## Nimble file above each path of sample, so `tests/` lies in package.
+  STAGED = "func anchor(): int {.compileTime.} = 0\n"
+    ## Member carrying its own `compileTime`, which stages family of its module.
+  ALGEBRA =
+    "const\n  IS_CONFORMAL* {.define: \"pga.is_conformal\".} = false\n" &
+    "  IS_RIGID* = not IS_CONFORMAL\n"
+    ## Configuration constants of PGA library, as `test_configurations.nim` holds them.
+  HELP_STRICT = "put `" & STRICT_FUNCS & "` before the imports of the module"
+    ## Help of module whose `strictFuncs` stands late or nowhere.
 
 
 func parts(report: Report): Parts =
@@ -62,6 +74,60 @@ func found(rule: Rule): seq[Report] =
         checkClaims("a.nim", "proc f() =\n  ## convert basis to index\n  discard\n") &
         checkClaims("a.nim", "## Read file of\n") &
         checkClaims("a.nim", "## Read file.\n## then write it.\n")
+    of Rule.ImportBracket, Rule.RankImport:
+      checkIdioms("a.nim", STRICT_FUNCS & "\nimport ./b\nimport std/[os, math]\n")
+    of Rule.BindingsSingle: checkIdioms("a.nims", "let a = 1\nlet b = 2\n", Dialect.Script)
+    of Rule.KeysStub:
+      checkKeysStub("tests/test_a.nim", "discard \"\"\"\ncmd: \"nim c -r $file\"\n" &
+        "batchable: false\n\"\"\"\n", NIMBLE)
+    of Rule.StrictFuncs:
+      checkIdioms("a.nim", "import std/os\n") &
+        checkIdioms("a.nim", "import std/os\n" & STRICT_FUNCS & "\n")
+    of Rule.ReturnResult:
+      checkIdioms("a.nims", "proc f(): int =\n  return result\n", Dialect.Script)
+    of Rule.ConsumerUsed, Rule.PushForeign:
+      checkIdioms("a.nims", "func f() {.used.} = discard\n{.push inline.}\nfunc g() = discard\n" &
+        "{.pop.}\n", Dialect.Script)
+    of Rule.SeedRandom:
+      checkIdioms(
+        "tests/suites/test_x.nim", "import std/random\nlet x = rand(1)\n", nimble = NIMBLE
+      )
+    of Rule.HeaderStub:
+      checkIdioms("tests/test_x.nim", "include \"suites.nim\"\n", nimble = NIMBLE)
+    of Rule.OutputDebug:
+      checkIdioms("tests/suites/test_x.nim", "test \"a\":\n  echo x\n", nimble = NIMBLE) &
+        warnDebug("a.nim", "proc f() =\n  debugEcho x\n", "")
+    of Rule.BracketsImport, Rule.BracketModule:
+      checkBracketsImport("a.nim", "import std/os\nimport std/math\n") &
+        checkBracketsImport("a.nim", "import std/[os]\n")
+    of Rule.ImportProfiler:
+      checkProfiler("a.nim", GUARD_JOINED & "\n") &
+        checkProfiler("src/a.nim", "let a = 1\n", NIMBLE)
+    of Rule.ListUnordered: checkLists("a.nim", "func f() {.noinit, inline.} = discard\n")
+    of Rule.BlockEntry:
+      checkBlockEntry("a.nim", "when isMainModule:\n  let a = 1\n") &
+        checkBlockEntry("a.nim", "when isMainModule:\n  var count {.global.} = 0\n")
+    of Rule.CallGeneration:
+      checkGenerations("a.nim", "let a = 1\ndiscard MESHES.emitObject(placed)\n")
+    of Rule.CommandDotted: checkCommands("a.nim", "proc p() =\n  x.f(g(a))\n")
+    of Rule.BlockConfiguration:
+      let configurations = readConfigurations([ALGEBRA])
+      checkConfigurations("a.nim", "type\n  F*[T] = object\n    when IS_CONFORMAL:\n" &
+        "      flat*: T\n    else:\n      round*: T\n", configurations) &
+        checkConfigurations("a.nim", "when IS_CONFORMAL:\n  func a*() = discard\n\n\n" &
+          "when IS_CONFORMAL:\n  func b*() = discard\n", configurations)
+    of Rule.ReasonSkip:
+      checkSkips("tests/suites/test_x.nim", "suite \"A\":\n  test \"a\":\n    skip()\n" &
+        "  test \"b\":\n    check true  # TODO: Read more.\n" &
+        "  when defined(js):\n    test \"c\":\n      check true\n", NIMBLE)
+    of Rule.WaitFixed: checkWaits("viewer/tests/test_view.nim", "sleep(10)\n")
+    of Rule.FamilyCompileTime:
+      checkFamilies("a.nim", STAGED & "func c(): int =\n  1\nconst C = c()\n") &
+        checkFamilies("a.nim", "func f(): int {.compileTime, inline.} = 1\n")
+    of Rule.StaticWhen: checkBranches("a.nim", "proc p() =\n  if X:\n    echo 1\n", @["X"])
+    of Rule.CommentStage:
+      checkStages("a.nim", "proc p() =\n  ## Do.\n  # Walk.\n  for i in 0..2:\n" &
+        "    let a = i\n\n    let b = a  # Why.\n    let c = b\n    echo c\n")
     else: @[]
   reports.filterIt(it.rule == rule)
 
@@ -126,3 +192,78 @@ suite "Parts":
       (16, 1, NONE, "write the claim to its end, and close it with a period"),  # where it ends
       (4, 4, NONE, "open the line with a capital letter, or join it to the sentence above"),
     ]
+
+
+  test "idioms of imports, bindings, pragmas and modules give value and help, and place in line":
+    check Rule.ImportBracket.found.mapIt(it.parts) ==
+      @[(0, 0, some("math, os"), "sort the modules of the bracket")]
+    check Rule.RankImport.found.mapIt(it.parts) ==
+      @[(0, 0, NONE, "move the import above each import of lower rank")]
+    check Rule.BindingsSingle.found.mapIt(it.parts) ==
+      @[(0, 0, NONE, "join the bindings under one `let`")]
+    check Rule.StrictFuncs.found.mapIt(it.parts) ==
+      @[(0, 0, NONE, HELP_STRICT), (0, 0, NONE, HELP_STRICT)]  # missing, then late
+    check Rule.ReturnResult.found.mapIt(it.parts) == @[(3, 13, NONE,
+      "write `return` alone to exit early, or end the routine on its value")]
+    check Rule.ConsumerUsed.found.mapIt(it.parts) ==
+      @[(0, 0, NONE, "name the consumer of the symbol in a comment after `{.used.}`")]
+    check Rule.PushForeign.found.mapIt(it.parts) == @[(1, 15, NONE,
+      "write each pragma on its declaration, and remove `{.push.}` and `{.pop.}`")]
+    check Rule.BracketsImport.found.mapIt(it.parts) == @[(0, 0, some("import std/[math, os]"),
+      "join the imports of the directory into one bracket")]
+    check Rule.BracketModule.found.mapIt(it.parts) ==
+      @[(0, 0, some("import std/os"), "drop the bracket of the one module")]
+    check Rule.ImportProfiler.found.mapIt(it.parts) == @[
+      (0, 0, some("2"), "put `import std/nimprof` on its own line, under " &
+        "`when compileOption(\"profiler\"):`"),
+      (0, 0, NONE, "put `when compileOption(\"profiler\"):` right after the pragmas, and " &
+        "`import std/nimprof` on its own line under it"),
+    ]
+    check Rule.ListUnordered.found.mapIt(it.parts) ==
+      @[(12, 14, some("inline, noinit"), "sort the list, bare pragmas first")]
+
+
+  test "tests and stubs give place of what breaks them, and help; note of output asks no fix":
+    check Rule.KeysStub.found.mapIt(it.parts) == @[
+      (13, 2, NONE, "remove `-r` from `cmd`"),  # flag itself, past its space
+      (0, 0, NONE, "remove the line of `batchable`"),
+    ]
+    check Rule.SeedRandom.found.mapIt(it.parts) ==
+      @[(0, 0, NONE, "seed the generator once, as `randomize(0)` does")]
+    check Rule.HeaderStub.found.mapIt(it.parts) ==
+      @[(0, 0, NONE, "open the stub with its testament header")]
+    check Rule.OutputDebug.found.mapIt(it.parts) == @[
+      (3, 6, NONE, "label the output, or print it only under a condition that fails"),
+      (3, 11, NONE, ""),  # note of debug output asks no fix
+    ]
+    check Rule.ReasonSkip.found.mapIt(it.parts) == @[
+      (5, 6, NONE, "give the reason of the skip in a comment on its line, or on the line above"),
+      (0, 0, NONE, "write the gap as a test of its own that calls `skip()`"),
+      (0, 0, NONE, "give the gate an `else` branch that calls `skip()` with its reason"),
+    ]
+    check Rule.WaitFixed.found.mapIt(it.parts) ==
+      @[(0, 0, NONE, "wait on condition, or advance clock check moves")]
+
+
+  test "entry, calls, configurations and stages give help, with place and value where known":
+    check Rule.BlockEntry.found.mapIt(it.parts) == @[
+      (0, 0, NONE, "move the code that binds into `proc main`"),
+      (0, 0, NONE, "move the code that binds into `proc main` by hand, since `{.global.}` " &
+        "binds at module level alone"),
+    ]  # fix refuses second, and help says why (#1127)
+    check Rule.CallGeneration.found.mapIt(it.parts) ==
+      @[(9, 17, NONE, "write the call as a prefix call, its receiver as first argument")]
+    check Rule.CommandDotted.found.mapIt(it.parts) == @[
+      (3, 9, NONE, "write a space in place of `(` of the dotted call, and remove its `)`")]
+    check Rule.BlockConfiguration.found.mapIt(it.parts) == @[
+      (0, 0, NONE, "put the block of the configuration that the build gets by default first"),
+      (0, 0, NONE, "join the two blocks into one block of the configuration"),
+    ]
+    check Rule.FamilyCompileTime.found.mapIt(it.parts) == @[
+      (0, 0, NONE, "add `compileTime` to the pragmas of the routine"),
+      (0, 0, NONE, "remove each runtime pragma from the routine"),
+    ]
+    check Rule.StaticWhen.found.mapIt(it.parts) == @[
+      (0, 0, some("when X"), "write `when` in place of `if`, since the build fixes the condition")]
+    check Rule.CommentStage.found.mapIt(it.parts) == @[
+      (5, 9, NONE, "open the paragraph with a comment that names the purpose of its stage")]

@@ -70,7 +70,7 @@ suite "Debug output":
 
   test "command line prints each note, which changes no exit code":
     let outcome = ran(is_check = true)
-    check outcome.lines.anyIt(it.startsWith("pga/multivectors.nim:5: debug-output note: ") and
+    check outcome.lines.anyIt(it.startsWith("pga/multivectors.nim:5:1: debug-output note: ") and
       "message=\"code leaves no debug output" in it)
     check not outcome.lines.anyIt("debug-output: " in it)  # note, never manual finding
     check outcome.code == 0  # source breaks no other rule, so note stands alone

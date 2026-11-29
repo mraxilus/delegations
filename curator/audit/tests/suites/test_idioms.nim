@@ -39,7 +39,8 @@ suite "Idioms":
   test "module carries strictFuncs pragma before its imports":
     check messages("a.nim", module("import std/os\n")).len == 0
     check messages("a.nim", "## Do.\n\nimport std/os\n") ==
-      @["module carries `" & STRICT_FUNCS & "` before its imports (STYLE.md §2)"]
+      @["module carries `" & STRICT_FUNCS & "` before its imports (STYLE.md §2); help: put `" &
+        STRICT_FUNCS & "` before the imports of the module"]
     let late = "## Do.\n\nimport std/os\n\n" & STRICT_FUNCS & "\n"
     check "got `it after`" in messages("a.nim", late)[0]
 
@@ -56,7 +57,8 @@ suite "Idioms":
   test "consecutive single bindings of one keyword share it, once per run":
     let run = module("proc f() =\n  let a = 1\n  let b = 2\n  let c = 3\n")
     check messages("a.nim", run) == @[
-      "consecutive single bindings share one keyword (X.5); got `let` twice",
+      "consecutive single bindings share one keyword (X.5); got `let` twice; help: join the " &
+        "bindings under one `let`",
     ]  # one finding for run of three
     check messages("a.nim", module("proc f() =\n  let a = 1\n  var b = 2\n")).len == 0
     check messages("a.nim", module("proc f() =\n  let\n    a = 1\n    b = 2\n")).len == 0
@@ -66,7 +68,8 @@ suite "Idioms":
 
   test "used pragma carries comment naming its consumer":
     check messages("a.nim", module("func f() {.used.} = discard\n")) ==
-      @["`{.used.}` carries comment naming its consumer (STYLE.md §2)"]  # koch's text
+      @["`{.used.}` carries comment naming its consumer (STYLE.md §2); help: name the consumer " &
+        "of the symbol in a comment after `{.used.}`"]  # koch's text
     check messages("a.nim", module("func f() {.used.} = discard  # Used in b.nim.\n")).len == 0
     check messages("a.nim", module("{.used.}\n")).len == 0  # module pragma, not symbol
 
@@ -75,7 +78,8 @@ suite "Idioms":
     let ordinary = module("{.push inline.}\nfunc f() = discard\n{.pop.}\n")
     check messages("a.nim", ordinary) == @[
       "`{.push.}` stands only over foreign bindings, which `{.pop.}` closes (STYLE.md §2); " &
-        "got `{.push inline.}`",
+        "got `{.push inline.}`; help: write each pragma on its declaration, and remove " &
+        "`{.push.}` and `{.pop.}`",
     ]  # text koch prints
     let foreign = module("{.push importc, header: \"<x.h>\".}\nproc f()\n{.pop.}\n")
     check messages("a.nim", foreign).len == 0
@@ -90,7 +94,8 @@ suite "Idioms":
   test "suite importing std/random seeds it":
     let unseeded = module("import std/[random, unittest]\n\nlet x = rand(1)\n")
     check messages("tests/suites/test_x.nim", unseeded) ==
-      @["suite seeds `std/random`, as `randomize(0)` does (STYLE.md §6); got `no seed`"]
+      @["suite seeds `std/random`, as `randomize(0)` does (STYLE.md §6); got `no seed`; help: " &
+        "seed the generator once, as `randomize(0)` does"]
     let seeded = unseeded.replace("let x", "randomize(0)\nlet x")
     check messages("tests/suites/test_x.nim", seeded).len == 0
     check messages("tests/suites/test_x.nim", unseeded.replace("rand(1)", "initRand(7)")).len == 0
@@ -101,7 +106,8 @@ suite "Idioms":
     let header = "discard \"\"\"\naction: run\ncmd: \"nim c $options $file\"\n\"\"\"\n"
     check messages("tests/test_x.nim", header & module("include \"suites.nim\"\n")).len == 0
     check messages("tests/test_x.nim", module("include \"suites.nim\"\n")) ==
-      @["test stub carries testament header (STYLE.md §6)"]  # text koch prints
+      @["test stub carries testament header (STYLE.md §6); help: open the stub with its " &
+        "testament header"]  # text koch prints
     let with_run = header.replace("nim c ", "nim c -r ") & module("")
     check "got `-r`" in messages("tests/test_x.nim", with_run)[0]
     let batched = header.replace("action: run", "action: run\nbatchable: false") & module("")
@@ -139,7 +145,8 @@ suite "Idioms":
       joined = "when compileOption(\"profiler\"): import std/nimprof\n"
       one = module(joined & "\nproc f() {.noSideEffect, inline.} = discard\n")
     check checkProfiler("a.nim", one).mapIt(it.line) == @[LINES_HEAD + 1]
-    check checkProfiler("a.nim", one)[0].brief.endsWith("got `1` line")
+    check checkProfiler("a.nim", one)[0].brief.endsWith("got `1` line; expect `2`; help: put " &
+      "`import std/nimprof` on its own line, under `when compileOption(\"profiler\"):`")
     check fixed(one).source ==
       module(IMPORT_PROFILER & "\n\nproc f() {.inline, noSideEffect.} = discard\n")
     check fixed(one).fixed.mapIt((it.line, it.rule)) == @[
@@ -148,7 +155,9 @@ suite "Idioms":
     ]  # list fixed below split reports at its line as given
     check fixed(one).source.isSettled and checkProfiler("a.nim", fixed(one).source).len == 0
     let entry = module("import std/os\n\nwhen isMainModule:\n  echo 1\n")
-    check checkProfiler("a.nim", entry)[0].brief.endsWith("import profiler right after pragmas")
+    check checkProfiler("a.nim", entry)[0].brief.endsWith("import profiler right after " &
+      "pragmas; help: put `when compileOption(\"profiler\"):` right after the pragmas, and " &
+      "`import std/nimprof` on its own line under it")
     check fixed(entry).source ==
       module(IMPORT_PROFILER & "\n\nimport std/os\n\nwhen isMainModule:\n  echo 1\n")
     check fixed(entry).source.isSettled and checkProfiler("a.nim", fixed(entry).source).len == 0
@@ -174,8 +183,8 @@ suite "Idioms":
   test "test echo of unlabelled value is debug output; label or condition passes":
     let debug = module("test \"a\":\n  echo x\n")
     check messages("tests/suites/test_x.nim", debug) == @[
-      "test leaves no debug output (VIII.5); got `echo x`; help: label report, or print under " &
-        "failing condition",
+      "test leaves no debug output (VIII.5); got `echo x`; help: label the output, or print it " &
+        "only under a condition that fails",
     ]  # text koch prints
     check messages("tests/suites/test_x.nim", module("test \"a\":\n  echo \"x: \", x\n")).len == 0
     let diagnostic = module("test \"a\":\n  if x > 1:\n    echo x\n")
@@ -329,8 +338,11 @@ suite "Idiom fixes":
         module("import std/strutils\nimport std/[os, algorithm]\nimport ./b\nimport ./a {.all.}\n")
       fix = fixed(apart)
     check checkBracketsImport("a.nim", apart).toFindings.mapIt(it.brief) == @[
-      "imports of one directory share one bracket (X.5); got `std/` in `2` statements",
-      "imports of one directory share one bracket (X.5); got `./` in `2` statements",
+      "imports of one directory share one bracket (X.5); got `std/` in `2` statements; expect " &
+        "`import std/[algorithm, os, strutils]`; help: join the imports of the directory into " &
+        "one bracket",
+      "imports of one directory share one bracket (X.5); got `./` in `2` statements; expect " &
+        "`import ./[a {.all.}, b]`; help: join the imports of the directory into one bracket",
     ]
     check fix.source == module("import std/[algorithm, os, strutils]\nimport ./[a {.all.}, b]\n")
     check fix.fixed.filterIt(it.rule == Rule.BracketsImport).mapIt(it.line) ==
@@ -339,7 +351,8 @@ suite "Idiom fixes":
     check checkBracketsImport("a.nim", fix.source).len == 0
     check fixed(module("import std/[math]\n")).source == module("import std/math\n")
     check checkBracketsImport("a.nim", module("import std/[math]\n")).toFindings[0].brief ==
-      "bracket of one module drops its bracket (STYLE.md §5); got `std/[math]`"  # own rule
+      "bracket of one module drops its bracket (STYLE.md §5); got `std/[math]`; expect " &
+        "`import std/math`; help: drop the bracket of the one module"  # own rule
     check checkBracketsImport("a.nim", module("import std/[math]\n"))[0].rule ==
       Rule.BracketModule
     check fixed(module("import std/[math]\n")).fixed.mapIt(it.rule) == @[Rule.BracketModule]

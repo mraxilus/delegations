@@ -84,8 +84,10 @@ suite "Style §5":
     let found = checkGenerations("a.nim", "let a = 1\ndiscard MESHES.emitObject(placed)\n")
     check found.mapIt((it.line, it.rule)) == @[(2, Rule.CallGeneration)]
     check found[0].brief == "call of `define…` or `emit…` is prefix call, as " &
-      "`emitFunc(name, docs)`; got `MESHES.emitObject`"
+      "`emitFunc(name, docs)`; got `MESHES.emitObject`; help: write the call as a prefix call, " &
+      "its receiver as first argument"
     check fixGenerations("a.nim", "\ndiscard MESHES.emitObject(placed)\n").fixed.mapIt(
       (it.line, it.rule)
     ) == @[(2, Rule.CallGeneration)]
-    check checkGenerations("a.nim", CALLS_HAND[0])[0].brief.endsWith("got `.emitEnum`")
+    check checkGenerations("a.nim", CALLS_HAND[0])[0].brief.endsWith("got `.emitEnum`; help: " &
+      "write the call as a prefix call, its receiver as first argument")

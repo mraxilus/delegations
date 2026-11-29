@@ -39,6 +39,11 @@ const  #  TODO: Document.
     ## Lines 419 and 420 of `tests/suites.nim` at `3d9696e`: placeholder whose name gives reason.
   PATH = "tests/suites.nim"  ## Path under `tests` of package, where library holds its suite.
   NIMBLE = "pga.nimble"  ## Nimble file of package, at its root.
+  HELP_SKIP = "; help: give the reason of the skip in a comment on its line, or on the line " &
+    "above"
+    ## Help of skip with no reason.
+  HELP_GATE = "; help: give the gate an `else` branch that calls `skip()` with its reason"
+    ## Help of test under gate with no other branch.
   SKIP = "skip carries its reason, so run shows why test skips; got `"
     ## Opening of message of skip that gives no reason.
 
@@ -51,8 +56,10 @@ func found(source: string): seq[(int, string)] =
 
 suite "Skips":
   test "skip with no reason reports, under configuration and in every configuration":
-    check EQUATION_87.found == @[(10, SKIP & "when IS_CONFORMAL: skip()`")]  # library line 331
-    check EQUATION_445.found == @[(2, SKIP & "skip()`")]  # line 432; law below it is no code
+    check EQUATION_87.found ==
+      @[(10, SKIP & "when IS_CONFORMAL: skip()`" & HELP_SKIP)]  # library line 331
+    check EQUATION_445.found ==
+      @[(2, SKIP & "skip()`" & HELP_SKIP)]  # line 432; law below it is no code
     check PLACEHOLDER.found.len == 0  # name opening with `TODO:` gives reason
 
 
@@ -80,7 +87,8 @@ suite "Skips":
   test "TODO inside test that runs is gap, and TODO that gives reason of skip is none":
     check GAP.found == @[
       (5, "gap in coverage is placeholder test that skips, so run shows it; got " &
-        "`# TODO: Find out how other parts should distribute (2.70b/c/d).`"),
+        "`# TODO: Find out how other parts should distribute (2.70b/c/d).`; help: write the gap " &
+        "as a test of its own that calls `skip()`"),
     ]  # library line 288
     check "  test \"a\":\n    check b  # TODO: Widen.\n".found.len == 1  # trailing TODO too
     check "  test \"a\":\n    check b  # Name opening with `TODO:` passes.\n".found.len == 0
@@ -93,7 +101,7 @@ suite "Skips":
     let gated = "when defined(js):\n  test \"a\":\n    check b\n"
     check gated.found == @[
       (2, "test that cannot run under configuration skips there, so run keeps it; got " &
-        "`test \"a\":` under `when defined(js):`"),
+        "`test \"a\":` under `when defined(js):`" & HELP_GATE),
     ]
     check (gated & "else:\n  test \"a\":\n    skip()  # Needs browser.\n").found.len == 0
     check "when isMainModule:\n  test \"a\":\n    check b\n".found.len == 0  # entry of module
@@ -114,7 +122,7 @@ suite "Skips":
     check inside.found == @[
       (7, "test that cannot run under configuration skips there, so run keeps it; got " &
         "`test \"a desktop frame is owned by the file its code is in\":` under " &
-        "`when not defined(js):`"),
+        "`when not defined(js):`" & HELP_GATE),
     ]
     check ("when A:\n  suite \"S\":\n    test \"a\":\n      check b\n" &
       "    when B:\n      test \"c\":\n        check d\n").found.mapIt(it[0]) == @[6]
