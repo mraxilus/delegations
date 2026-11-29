@@ -723,6 +723,69 @@ suite "Fixes":
     )  # rule 7
     check written.anyIt("func twice*(x: int): int = x * 2" in it.content)  # rule 11
     check written.anyIt(it.content == tree[3].content.replace("Grade(1)", "Grade.vector"))
+    let skipped = readFacts(root, tree, rules = RULES_EVERY - {Rule.UsedMarker, Rule.PureFunc})
+    check skipped.uses.len == 0 and skipped.pures.len == 0  # no pass of rule left out runs
+    check skipped.libraries == libraries
+
+
+  test "fix runs no pass, and writes no edit or finding, of rule its rules leave out":
+    # Case of critic of #1127: each gate of `koch fix` read `RULES_LIBRARY`, which takes every
+    #   rule while none is experimental, so no test reached it. Domain: one rule of each gated
+    #   pass, left out of every rule: rename of cut, of case and of abbreviation, conversion in
+    #   check and in fix, alias of landmark, and refusal of entry block. Test of facts above
+    #   holds uses and pures.
+    let
+      head = "## Do.\n\n" & STRICT_FUNCS & "\n\n"
+      words = entry(DIRECTORY_AUDIT & "/src/a.nim", head & "func scalar*(): int = 1\n  ## One.\n")
+      glued = entry(DIRECTORY_AUDIT & "/src/b.nim", head & "const ANTISCALAR* = 2  ## Two.\n")
+      cased = entry(DIRECTORY_AUDIT & "/src/c.nim", head & "let Count* = 3  ## Three.\n")
+      short = entry(DIRECTORY_AUDIT & "/src/d.nim", head & "let CTX* = 4  ## Four.\n")
+      tree = @[words, glued, cased, short]
+      names = tree.namesEntries(tree)
+    for (rule, named) in [
+      (Rule.CutName, glued), (Rule.CaseName, cased), (Rule.Abbreviation, short)
+    ]:
+      check tree.renames([named], [], names).mapIt(it[0].rule) == @[rule]
+      check tree.renames([named], [], names, RULES_EVERY - {rule}).len == 0
+    let
+      converting = @[entry("curator/fixture/src/a.nim", head & "let Y = x.float  ## Value.\n")]
+      checked = checkConversions("/r", converting, ["curator/fixture"])
+      unchecked = checkConversions("/r", converting, ["curator/fixture"], RULES_EVERY - {
+        Rule.Conversion
+      })
+    check checked.warned.len == 1  # project pins no compiler, so pass warns
+    check unchecked.found.len == 0 and unchecked.warned.len == 0  # pass never runs
+    let path = DIRECTORY_AUDIT & "/src/a.nim"
+    var answer = Answer(path: path)
+    answer.symbols[(5, 10)] = Symbol(kind: "skType")
+    answer.symbols[(5, 8)] = Symbol(kind: "skLet")
+    let
+      module = @[entry(path, head & "let Y = x.float  ## Value.\n")]
+      converted = initContext(module, module, [answer])
+      unconverted = initContext(module, module, [answer], rules = RULES_EVERY - {Rule.Conversion})
+    check fixEntries(BRANCH_CURATOR, module, context = converted).written.len == 1
+    check fixEntries(BRANCH_CURATOR, module, context = unconverted).written.len == 0
+    let
+      alias = head & "template vector*[G: Grade | GradeAnti](t: typedesc[G]): G = G(1)\n" &
+          "  ## Alias grade.\n"
+      landmarks = @[
+        entry(path, alias),
+        entry(DIRECTORY_AUDIT & "/src/b.nim", head & "let VECTOR = Grade(1)  ## Grade.\n"),
+      ]
+      aliased = fixEntries(BRANCH_CURATOR, [landmarks[1]], context = initContext(landmarks))
+      bare = fixEntries(
+        BRANCH_CURATOR,
+        [landmarks[1]],
+        context = initContext(landmarks, rules = RULES_EVERY - {Rule.AliasLandmark}),
+      )
+    check aliased.written.len == 1
+    check bare.written.len == 0 and bare.fixed.len == 0 and bare.left.len == 0
+    let
+      held = @[entry(path, head & IMPORT_PROFILER & "\n\n\nwhen isMainModule:\n" &
+        "  var count {.global.} = 0\n")]
+      unheld = initContext(held, held, rules = RULES_EVERY - {Rule.BlockEntry})
+    check fixEntries(BRANCH_CURATOR, held).left.mapIt(it.rule) == @[Rule.BlockEntry.id]
+    check fixEntries(BRANCH_CURATOR, held, context = unheld).left.len == 0
 
 
   test "abbreviation renames at every use across files, or is refused whole where fix reaches not":
