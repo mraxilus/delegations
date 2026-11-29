@@ -552,7 +552,7 @@ read each count the same. A count under its baseline passes, and the baseline is
 the marker reports the copy sites in the functions that its span reaches: 50 sites in 84 functions.
 The check of the lattice reports those that only the lattice reaches: 12 sites in 16 functions.
 
-| Count | Baseline, `7ef9f4d` | Repair, 2026-10-22 | With its fault, 2026-10-22 |
+| Count | Baseline, `7ef9f4d`, Nim 2.4.0 and 2.4.2 | Repair, 2026-10-22 | Fault, 2026-10-22 |
 |-------|---------------------|--------------------|----------------------------|
 | Copies of a marker and its pulse, over 5 objects | 15,883 | 15,883 | 16,523 |
 | Calls of a marker and its pulse, over 5 objects | 48,644 | 48,642 | 79,810 |
@@ -572,14 +572,14 @@ records stay one for each line, and only the count of calls reads that fault.
 point, then the plane, and counts one still frame after each pick settles. That net and the copies
 of the lattice pin no named fault, so each says that it pins the work that a change adds.
 
-**A move of the library pin is counted at both pins, and each count that grows is traced to its
-cause.** The baselines are counted at the pin, so a count that grows on a move fails the drive. At
-`3d9696e`, the copies grew for one cause, the generic `+` of the library, whose fix belongs there
-(Dependencies and vendoring, II.8). Verified by `counted.ts` in a scratch copy of the library,
-2026-10-22: a `+` that adds the packed slots in order copies nothing more. At `7ef9f4d`, no count
-grew, and the calls of the lattice fell 27%, since a read of the whole multivector indexes its basis
-at once. Verified by a break on purpose, 2026-11-26: with that read undone in the library, each
-count returned to its reading at `3d9696e`.
+**A move of the library or the compiler pin is counted at both pins, and each count that grows is
+traced to its cause.** The baselines are counted at the pin, so a count that grows on a move fails
+the drive. At `3d9696e`, the copies grew for one cause, the generic `+` of the library, whose fix
+belongs there (Dependencies and vendoring, II.8). Verified by `counted.ts` in a scratch copy of the
+library, 2026-10-22: a `+` that adds the packed slots in order copies nothing more. At `7ef9f4d`, no
+count grew, and the calls of the lattice fell 27%, since a read of the whole multivector indexes its
+basis at once. Verified by a break on purpose, 2026-11-26: with that read undone in the library,
+each count returned to its reading at `3d9696e`.
 
 *Checked.* Verified by driven check: `counted.ts` reads each count at or under its baseline, on the
 build that the baseline names. Verified by runs on 2026-10-22: each stand-in read over its repair,
