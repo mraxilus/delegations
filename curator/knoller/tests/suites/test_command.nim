@@ -12,7 +12,7 @@ import ../../src/knoller/[
   command, compilers, edits, markers, proofs, purity, report, reports, rewrites, rules, symbols,
 ]
 from ../../src/knoller/command {.all.} import
-  joined, nimblesNearest, Part, resolveMarkers, resolvePures
+  joined, nimblesNearest, Part, resolveMarkers, resolvePures, USAGE
 import ./stubs
 
 
@@ -39,6 +39,16 @@ const  #  TODO: Document.
   UNSETTLED =
     "File still changes after 3 rounds of fixers, so fix leaves it as written; got `3` rounds."
     ## Message of file fixers do not settle, as `chain.nim` writes it.
+  HEAD_EXPENSIVE = "## Do.\n\n{.experimental: \"strictFuncs\".}\n\n"  ## Head of each module below.
+  PACKAGE_EXPENSIVE = [
+    ("p/p.nimble", "version = \"0.1.0\"\n"),
+    ("p/a.nim", HEAD_EXPENSIVE & "func helper(x: int): int = x + 1\n  ## Add one.\n\n" &
+      "proc twice*(x: int): int = x * 2\n  ## Double.\n\nfunc scalar*(): int = 1\n  ## One.\n\n" &
+      "const ANTISCALAR* = 2  ## Two.\n"),
+    ("p/b.nim", HEAD_EXPENSIVE & "import ./a {.all.}\n\nlet ONE* = helper(0)  ## One.\n"),
+  ]
+    ## Package breaking each expensive rule alone, as PGA library breaks it: private symbol sibling
+    ##   reaches, `proc` compiler proves pure, and glued `anti` words of package decide.
 
 
 proc writeTree(root: string, files: openArray[(string, string)]) =
@@ -78,6 +88,11 @@ func shown(path, directory, source, nimble: string): seq[string] =
   outcome.lines.mapIt(it.replace(path, "<path>"))
 
 
+func isNaming(line: string, rule: Rule): bool =
+  ## Decide whether line of output names rule: rewrite, change due, finding or warning of it.
+  (": " & rule.id & " ") in line or (": " & rule.id & ":") in line
+
+
 
 suite "Command line":
   test "path is required, and option other than `--check` is usage error":
@@ -94,6 +109,37 @@ suite "Command line":
     check parseOptions(["--form:terminal", "a.nim"]).get.form == some(Form.Terminal)
     check parseOptions(["--form:json", "a.nim"]).isNone  # two forms alone (STYLE.md §3)
     check parseOptions(["--nim", "a.nim"]).isNone  # compiler option names compiler
+
+
+  test "run takes fast rules alone, every rule under `--full`, and each rule it names or skips":
+    # Ruling 7253963358 of #1017: run of no option takes fast rules alone, flag takes every rule,
+    #   and run names rules to take and skip by id; id naming no rule is usage error.
+    let
+      fast = rulesTaken([], [], is_full = false)
+      full = rulesTaken([], [], is_full = true)
+    check parseOptions(["a.nim"]).get.rules == fast  # no option
+    check parseOptions(["--full", "a.nim"]).get.rules == full
+    check parseOptions(["--rules:name-case,tab", "a.nim"]).get.rules == {Rule.CaseName, Rule.Tab}
+    check parseOptions(["--rules:tab", "--rules:fence", "a.nim"]).get.rules ==
+        {Rule.Tab, Rule.Fence}  # option repeats
+    check parseOptions(["--full", "--rules:tab", "a.nim"]).get.rules == full  # beside every rule
+    check parseOptions(["--skip:missing-doc", "a.nim"]).get.rules == fast - {Rule.DocMissing}
+    check parseOptions(["--full", "--skip:marker-used,func-pure", "a.nim"]).get.rules ==
+        full - {Rule.UsedMarker, Rule.PureFunc}
+    for arguments in [
+      @["--rules:nope", "a.nim"],  # id naming no rule
+      @["--skip:tab,nope", "a.nim"],
+      @["--rules:", "a.nim"],  # value is next argument: id `a.nim`, and no path
+      @["a.nim", "--rules:"],  # list naming no id, as last argument
+      @["--rules:tab,", "a.nim"],  # empty id
+      @["--full:yes", "a.nim"],  # flag takes no value
+      @["--rules:tab", "--skip:tab", "a.nim"],  # rule named and skipped
+      @["--full"],  # option alone names no path
+    ]:
+      check parseOptions(arguments).isNone
+    check idsUnknown(["--rules:tab,nope", "--skip:also", "--full", "a.nim"]) == @["nope", "also"]
+    check idsUnknown(["--rules:tab", "a.nim"]).len == 0
+    for option in ["--full", "--rules:", "--skip:", "experimental"]: check option in USAGE
 
 
   test "dialect follows extension, and other file has none":
@@ -320,6 +366,94 @@ suite "Command line":
     check written.written.len == 0 and written.code == 0  # nothing written
 
 
+  test "rule run skips writes no fix and prints no line, and rule it takes alone fixes alone":
+    # Domain: each rule `DIRTY` breaks, skipped alone and taken alone; text fix writes is checked
+    #   again by every rule, so fix of rule skipped is still due there. Signature wrapping lays
+    #   out signature with commas between parameters, so it settles separators in passing.
+    let broken = [
+      Rule.StrictFuncs, Rule.SpacingExpression, Rule.CommentTrailing, Rule.LinesBlankDefinition,
+      Rule.SeparatorsParameter,
+    ]
+    for rule in broken:
+      let
+        skipped = outcome([("a.nim", DIRTY)], [], is_check = false, rules = RULES_EVERY - {rule})
+        alone = outcome([("a.nim", DIRTY)], [], is_check = false, rules = {rule})
+        due = outcome(skipped.written, [], is_check = true).lines.anyIt(it.isNaming(rule))
+      check not skipped.lines.anyIt(it.isNaming(rule))
+      for other in broken:
+        if other != rule: check skipped.lines.anyIt(it.isNaming(other))  # every other rule fixes
+      check due == (rule != Rule.SeparatorsParameter)  # still due, but where wrapping settles it
+      check alone.lines[0 ..< ^1].allIt(it.isNaming(rule)) and alone.lines.len > 1
+      let left = outcome(alone.written, [], is_check = true).lines
+      for other in broken:
+        check left.anyIt(it.isNaming(other)) == (other != rule)  # each other rule still due
+    let fenced = "let A = 1  ## One.\n#!fix off\nlet B = 1+2  ## Sum.\n#!fix on\n"
+    check outcome(
+      [("a.nims", fenced)], [], is_check = true, rules = RULES_EVERY - {Rule.SpacingExpression}
+    ).lines[0].endsWith(
+      "inside them definition-blank-lines breaks once at line 3\"",
+    )  # fence counts rules run takes alone
+    check outcome(
+      [("a.nims", fenced)], [], is_check = true, rules = RULES_EVERY - {Rule.FenceHeld}
+    ).lines == @["0 to fix."]
+
+
+  test "fact of rule run skips writes nothing and prints nothing, as pass that asks none":
+    # Domain: answer of conversion, use of private symbol, pure routine and planned rename, each
+    #   handed in for source that breaks its rule alone, under every rule and with each skipped.
+    const pragma = "{.experimental: \"strictFuncs\".}\n\n"
+    var
+      answer = Answer(path: "a.nim")
+      uses = Uses()
+    answer.symbols[(3, 30)] = Symbol(kind: "skType")
+    answer.symbols[(3, 28)] = Symbol(kind: "skParam")
+    uses.privates[(3, 6)] = UsePrivate(siblings: @["b.nim"])
+    let
+      converting = pragma & "func twice(x: int): float = x.float * 2\n  ## Double.\n"
+      marking = pragma & "const LIMIT = 3  ## Limit.\n"
+      purifying = pragma & "proc twice*(x: int): int = x * 2\n  ## Double.\n"
+      renaming = pragma & "func twice(Count: int): int = Count * 2\n  ## Double.\n"
+      rename = Rename(
+        path: "a.nim", line: 3, column: 11, name: "Count", renamed: "count", rule: Rule.CaseName
+      )
+      planned = Plan(
+        rename: rename,
+        edits: {"a.nim": @[Edit(first: 44, after: 49, text: "count"),
+                           Edit(first: 63, after: 68, text: "count")]}.toTable,
+        lines: @[("a.nim", 3), ("a.nim", 3)],
+      )
+      skipped = {Rule.Conversion, Rule.UsedMarker, Rule.PureFunc, Rule.CaseName}
+    for rules in [RULES_EVERY, RULES_EVERY - skipped]:
+      for (rule, outcome) in [
+        (
+          Rule.Conversion,
+          outcome(
+            [("a.nim", converting)], [], false, answers = {"a.nim": answer}.toTable, rules = rules
+          ),
+        ),
+        (
+          Rule.UsedMarker,
+          outcome([("a.nim", marking)], [], false, uses = {"a.nim": uses}.toTable, rules = rules),
+        ),
+        (
+          Rule.PureFunc,
+          outcome(
+            [("a.nim", purifying)],
+            [],
+            false,
+            pures = {"a.nim": Pures(sites: @[(3, 0)])}.toTable,
+            rules = rules,
+          ),
+        ),
+        (
+          Rule.CaseName,
+          outcome([("a.nim", renaming)], [], false, plans = [planned], rules = rules),
+        ),
+      ]:
+        check outcome.lines.anyIt(it.isNaming(rule)) == (rule in rules)
+        check (outcome.written.len == 1) == (rule in rules)  # source breaks no other rule
+
+
   test "path reads whole from directory it is named from, `.` and `..` resolved":
     check toAbsolute("suites.nim", "/p/tests") == "/p/tests/suites.nim"
     check toAbsolute("tests/suites.nim", "/p") == "/p/tests/suites.nim"
@@ -409,6 +543,100 @@ suite "Command line":
       "1 to fix.",
     ]  # and no fixed wait under `tools`, since no caller names drive code
     check code == 1  # change due under `--check`
+
+
+  test "command line built from this source asks compiler for expensive rule under `--full` alone":
+    # Ruling 7253963358 of #1017: plain run takes fast rules alone, so `main` runs no pass of
+    #   rule run skips, and run built from this source drives that wiring (Article IX.6). Domain:
+    #   each expensive rule, as PGA library breaks it: private symbol sibling reaches, `proc`
+    #   compiler proves pure, and glued `anti` words of package decide; and id naming no rule.
+    let
+      root = createTempDir("knoller_", "_classes")
+      binary = root / "knoller".addFileExt(ExeExt)
+      source = currentSourcePath().parentDir.parentDir.parentDir / "src" / "knoller.nim"
+      expensive = [Rule.UsedMarker, Rule.PureFunc, Rule.CutName]
+    defer: removeDir(root)
+    root.writeTree(PACKAGE_EXPENSIVE)
+    check execCmd("git -C " & root.quoteShell & " init -q") == 0
+    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    let build = @[NIM, "c", "--hints:off", "--nimcache:" & root / "cache", "-o:" & binary, source]
+    check execCmdEx(build.mapIt(it.quoteShell).join(" ")).exitCode == 0  # one command rebuilds
+
+    proc ran(options: openArray[string]): tuple[lines: seq[string], code: int] =
+      ## Run built command line on project `p` with options, and read its lines and exit code.
+      let
+        run = @[binary, "--check", "--nim:" & NIM] & @options & @["p"]
+        (output, code) = execCmdEx(run.mapIt(it.quoteShell).join(" "), workingDir = root)
+      (output.splitLines.filterIt(it.len > 0), code)
+
+    # Run with no option, under `--full`, by each option naming rules, and with id naming none.
+    let
+      standard = ran([])
+      full = ran(["--full"])
+    for rule in expensive:
+      check not standard.lines.anyIt(it.isNaming(rule))  # pass of rule never runs
+      check full.lines.anyIt(it.isNaming(rule))
+    check standard.lines == @["0 to fix."] and standard.code == 0
+    check ran(["--rules:func-pure"]).lines == @["p/a.nim:8: func-pure to fix", "1 to fix."]
+    check ran(["--full", "--skip:name-cut"]).lines.filterIt(it.isNaming(Rule.CutName)).len == 0
+    let unknown = ran(["--rules:func-pure,nope"])
+    check unknown.code == 2  # usage error
+    check unknown.lines[0] == "Rule id names no rule of knoller; got `nope`."
+
+
+  test "run of fast rules calls no compiler where no fast rule asks, and full run calls it":
+    # Ruling 7253963358 of #1017: plain run takes fast rules alone, so run is fast. Cost is count
+    #   of calls, never span of time (Article VII.10): stub compiler and stub `nimsuggest` that
+    #   `--nim` names log each call. Domain: package breaking each expensive rule alone, which
+    #   asks no fast rule of compiler, under each option; `part` drops each fact of rule run
+    #   skips, so output alone would pass pass that ran.
+    when defined(windows):
+      # Gap: stub toolchain is `sh` script, which Windows runs nowhere, so count is read on POSIX
+      #   alone.
+      skip()
+    else:
+      let
+        root = createTempDir("knoller_", "_calls")
+        binary = root / "knoller"
+        source = currentSourcePath().parentDir.parentDir.parentDir / "src" / "knoller.nim"
+        log = root / "calls.log"
+      defer: removeDir(root)
+      root.writeTree(PACKAGE_EXPENSIVE)
+      createDir(root / "stub")
+      for tool in ["nim", "nimsuggest"]:
+        let stub = "#!/bin/sh\necho \"" & tool & " $*\" >> " & log.quoteShell & "\nexit 1\n"
+        writeFile(root / "stub" / tool, stub)
+        inclFilePermissions(root / "stub" / tool, {fpUserExec})
+      check execCmd("git -C " & root.quoteShell & " init -q") == 0
+      check execCmd("git -C " & root.quoteShell & " add -A p") == 0
+      let build = @[NIM, "c", "--hints:off", "--nimcache:" & root / "cache", "-o:" & binary, source]
+      check execCmdEx(build.mapIt(it.quoteShell).join(" ")).exitCode == 0  # one command rebuilds
+
+      proc calls(options: openArray[string]): seq[string] =
+        ## Run built command line on project `p` with stub toolchain, and read each call it logs.
+        removeFile(log)
+        let run = @[binary, "--check", "--nim:" & root / "stub" / "nim"] & @options & @["p"]
+        discard execCmdEx(run.mapIt(it.quoteShell).join(" "), workingDir = root)
+        if fileExists(log): readFile(log).splitLines.filterIt(it.len > 0) else: @[]
+
+      # Count calls of each run: none for fast rules, some for each expensive rule it takes.
+      check calls([]).len == 0  # no pass of expensive rule runs
+      check calls(["--skip:missing-doc"]).len == 0
+      check calls(["--full"]).len > 0
+      for rule in [Rule.UsedMarker, Rule.PureFunc, Rule.CutName]:
+        check calls(["--rules:" & rule.id]).len > 0  # each pass calls once named
+      check calls(["--full", "--skip:marker-used,func-pure,name-cut"]).len == 0
+
+
+  test "rename of rule run skips is never planned, so it asks semantic pass nothing":
+    # Domain: glued `anti` that words of package decide, under each set of rules that skips cut;
+    #   rename planned, refused or not, would stand as plan.
+    let
+      source = "func basis*(): int = 2\n\nconst ANTISCALAR* = 2\nfunc scalar*(): int = 1\n"
+      files = [("a.nim", source)]
+    var toolchains = initToolchains()
+    check files.planRenames([], "", "/", toolchains, rules = RULES_EVERY - {Rule.CutName}).len == 0
+    check files.planRenames([], "", "/", toolchains, rules = {Rule.Abbreviation}).len == 0
 
 
   test "directory names Nim files git lists under it, sorted; one naming none says why":

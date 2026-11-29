@@ -3,10 +3,11 @@
 ##   Case held: message citing article in its text, as `blanks.nim:237`, `declarations.nim:278`
 ##     and `chain.nim:292` did, read where check runs; domain is every string literal of every
 ##     module under `src/`, read as tokens, so message no suite drives yet is read too.
+##   Replicate class of each rule too, and rules each run takes from it (#1017).
 
 {.experimental: "strictFuncs".}
 
-import std/[os, sequtils, strutils, unittest]
+import std/[options, os, sequtils, strutils, unittest]
 import ../../src/knoller/[blanks, chain, declarations, fences, reports, rules, tokens]
 
 
@@ -89,3 +90,45 @@ suite "Rules":
         if t.spelling(source).isCiting: cited.add path.extractFilename & ":" & $(t.line + 1)
     check cited == newSeq[string]()  # every string literal of every module
     check count > 0  # walk read literals, so check above is not vacuous
+
+
+
+suite "Classes of rules":
+  test "rule whose pass costs seconds on PGA library is expensive, and each other rule is fast":
+    # Classes read times of each pass on PGA library at `7ef9f4db` (`PROVENANCE.md`, Classes of
+    #   rules): markers, pure routines and cut renames each take seconds, where 1 s bounds run.
+    #   Case over every rule builds table, so compiler holds one class for each rule; test pins
+    #   which class.
+    var classed: array[Class, seq[Rule]]
+    for rule in Rule: classed[LUT_CLASS_BY_RULE[rule]].add rule
+    check classed[Class.Expensive] == @[Rule.UsedMarker, Rule.PureFunc, Rule.CutName]
+    check classed[Class.Experimental].len == 0  # no rule waits to be asked for
+    check classed[Class.Fast].len + 3 == Rule.high.ord + 1  # each other rule is fast
+
+
+  test "run takes fast rules alone, every rule but experimental under full, and named rule":
+    # Domain: every rule, under table that gives each class rules, so experimental rule runs.
+    var
+      classes: array[Rule, Class]
+      fast: set[Rule]
+    for rule in Rule:
+      classes[rule] = Class(rule.ord mod 3)
+      if LUT_CLASS_BY_RULE[rule] == Class.Fast: fast.incl rule
+    let full = rulesTaken([], [], is_full = true, classes)
+    for rule in Rule:
+      let class = classes[rule]
+      check (rule in rulesTaken([], [], is_full = false, classes)) == (class == Class.Fast)
+      check (rule in full) == (class != Class.Experimental)  # experimental runs where named
+      check rulesTaken([rule], [], is_full = false, classes) == {rule}  # named rule alone
+      check rulesTaken([rule], [], is_full = true, classes) == full + {rule}
+      check rulesTaken([], [rule], is_full = true, classes) == full - {rule}
+      check rule notin rulesTaken([], [rule], is_full = false, classes)
+    check rulesTaken([], [], is_full = false) == fast  # table of rules by default
+    check RULES_EVERY.card == Rule.high.ord + 1  # library caller takes every rule by default
+
+
+  test "id parses back to its rule, and text naming no rule parses to none":
+    for rule in Rule: check parseRule(rule.id) == some(rule)  # round trip, every rule
+    check parseRule("expression spacing").isNone  # name of rule is no id
+    check parseRule("Expression-Spacing").isNone  # id is lowercase, as output prints it
+    check parseRule("").isNone and parseRule("spacing").isNone
