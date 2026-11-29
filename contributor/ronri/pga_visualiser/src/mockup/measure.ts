@@ -124,11 +124,13 @@ const mockupMeasure = (() => {
       };
     }
     if (scenario.measure === 'trip') {
-      // Comparison that reads no distance gives nothing to measure: share would read NaN.
-      if (read.from_set_up === undefined) {
+      // Distance absent, `null`, negative or NaN gives nothing to measure: share would read NaN,
+      //   or 0 and `returned` for `null`, since `null / home` is 0.
+      const distance = read.from_set_up;
+      if (typeof distance !== 'number' || !(distance >= 0)) {
         return { verdict: 'waiting', live: 'the comparison reads no distance from the set-up.' };
       }
-      const off = (read.from_set_up as number) / active.home;
+      const off = distance / active.home;
       return {
         verdict: off < 0.01 ? 'returned' : 'off',
         figure: figure(off) + ' home distances',
