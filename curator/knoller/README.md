@@ -12,9 +12,21 @@ Authority replicated: none. The rules are those of `CONSTITUTION.md` and `STYLE.
 ## Use
 
 ```sh
-knoller [--check] [--nim:path] [--form:terminal|line] path...
+knoller [--check] [--nim:path] [--form:terminal|line] [--full] [--rules:id,...] [--skip:id,...] \
+  path...
 ```
 
+- Each rule is fast, expensive or experimental. A run with no option of rules takes the fast
+  rules alone. The expensive rules are `marker-used`, `func-pure` and `name-cut`, since each asks
+  the compiler for seconds. No rule is experimental.
+- `--full` takes every rule but an experimental one. `--rules:name-case,tab` takes those rules
+  alone, or adds them to `--full`. `--skip:missing-doc` takes every rule of the run but that one.
+  An experimental rule runs only where `--rules` names it. Each option takes the ids of the table
+  under Rules, separated by commas, and each can repeat.
+- An id that names no rule is a usage error, and its line names the id. A rule that a run both
+  takes by name and skips is a usage error too, and its line names the rule.
+- The classes bind this command line alone. `koch fix`, `koch check` and the static pass call
+  knoller as a library, and no class leaves a rule out of them.
 - A path names a file or a directory. A directory stands for the `.nim`, `.nims` and `.nimble`
   files that `git ls-files` lists under it. What git writes on stderr never reaches a path.
 - A directory that gives no Nim file is a usage error. Its message says why: the directory is
@@ -299,10 +311,14 @@ A bare `typedesc` parameter may also be in snake case, as `kind` is in
 ## Build and test
 
 ```sh
-nim c -o:knoller curator/knoller/src/knoller.nim  # from repository root: the command line
-nim r koch test curator/knoller                   # this project alone: every suite, as one program
-nim r koch check                                  # every check a pull request runs
+nim c -d:release -o:knoller curator/knoller/src/knoller.nim  # from root: the command line
+nim r koch test curator/knoller  # this project alone: every suite, as one program
+nim r koch check                 # every check a pull request runs
 ```
+
+The release build holds the standard run of the PGA library at its pin under 1 s. One file that
+makes a fast rule ask the compiler takes the run past 1 s. The debug build that `nim c` makes
+takes near 3 s on the library (`PROVENANCE.md`, Classes of rules).
 
 This needs the compiler that the project pins in `knoller.nimble`, and git. To serve the pin of
 another project, knoller may also need `curl`, `tar` and `sha256sum`, and a C compiler to build a
