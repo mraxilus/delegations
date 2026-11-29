@@ -25,6 +25,56 @@ const  #  TODO: Document.
     help: "move the detail of the subject into the body of the commit",
   )
     ## Finding of koch with no file or line, second of example of #1002.
+  PGA_AUTO = [
+    ("pga.nim", "doc-outline", @[122]),
+    ("pga/algebra.nim", "doc-position", @[77, 111, 116, 348]),
+    ("pga/algebra.nim", "missing-doc", @[82]),
+    ("pga/cayleys.nim", "doc-position", @[17, 28, 33]),
+    ("pga/cayleys.nim", "doc-outline", @[26]),
+    ("pga/cayleys.nim", "missing-doc", @[61, 75, 90, 110, 128, 209, 215, 222, 227, 235]),
+    ("pga/multivectors.nim", "doc-outline", @[4, 5, 9, 247]),
+    ("pga/multivectors.nim", "missing-doc", @[24, 133]),
+    ("pga/operators.nim", "doc-outline", @[4, 17, 18, 365]),
+    ("tests/suites.nim", "missing-doc", @[19, 24]),
+    ("tests/suites.nim", "doc-outline", @[42]),
+  ]
+    ## Rows of `auto` findings of mock of PGA library at `7ef9f4db`, ruled on #1127.
+  PGA_MANUAL = [
+    ("pga/algebra.nim", 190, "name-cut"), ("pga/cayleys.nim", 30, "name-cut"),
+    ("pga/multivectors.nim", 12, "name-cut"), ("pga/operators.nim", 226, "doc-summary"),
+    ("tests/suites.nim", 8, "message-echo"),
+  ]
+    ## Findings of group `manual` of that mock, one place each.
+  PGA_ROWS = [
+    "pga.nim               :122                    doc-outline    1 auto",
+    "pga/algebra.nim       :77, 111, 116, 348      doc-position   4 auto",
+    "                      :82                     missing-doc    1 auto",
+    "pga/cayleys.nim       :17, 28, 33             doc-position   3 auto",
+    "                      :26                     doc-outline    1 auto",
+    "                      :61, 75, 90, 110, 128,  missing-doc   10 auto",
+    "                        209, 215, 222, 227,",
+    "                        235",
+    "pga/multivectors.nim  :4, 5, 9, 247           doc-outline    4 auto",
+    "                      :24, 133                missing-doc    2 auto",
+    "pga/operators.nim     :4, 17, 18, 365         doc-outline    4 auto",
+    "tests/suites.nim      :19, 24                 missing-doc    2 auto",
+    "                      :42                     doc-outline    1 auto",
+  ]
+    ## Rows that mock prints, as ruled on #1127.
+  PGA_TALLY = [
+    "              auto  manual  note",
+    "missing-doc     15       ·     ·",
+    "doc-outline     11       ·     ·",
+    "doc-position     7       ·     ·",
+    "name-cut         ·       3     ·",
+    "doc-summary      ·       1     ·",
+    "message-echo     ·       1     ·",
+    "─".repeat(32),
+    "total           33       5     0",
+    "",
+    "38 findings in 6 files: 33 auto, 5 manual.",
+  ]
+    ## Table and sentence that mock prints, as ruled on #1127.
 
 
 func bare(text: string): string =
@@ -37,6 +87,15 @@ func bare(text: string): string =
     else:
       result.add text[i]
       inc i
+
+
+func pga(): seq[Notice] =
+  ## Read findings of mock of PGA library, `auto` in order of file and line, then `manual`.
+  for (path, rule, lines) in PGA_AUTO:
+    for line in lines:
+      result.add Notice(path: path, line: line, rule: rule, group: GroupNotice.Auto)
+  for (path, line, rule) in PGA_MANUAL:
+    result.add Notice(path: path, line: line, rule: rule, summary: "s", group: GroupNotice.Manual)
 
 
 
@@ -183,7 +242,8 @@ suite "Report":
 
 
   test "note prints in both forms, marked `note` after its rule, and other group takes no mark":
-    # Case: mark `warning` of D2 a of #1002 gives way to `note` (#1127), in both forms.
+    # Case: mark `warning` of ruling D2 of #1002, option `a`, gives way to `note` (#1127), in
+    #   both forms.
     let held = Notice(
       path: "a.nim", line: 2, rule: "fence-held", summary: "fence keeps its lines as written",
       group: GroupNotice.Note,
@@ -275,67 +335,6 @@ suite "Report":
 
 
 suite "Run":
-  const
-    PGA_AUTO = [
-      ("pga.nim", "doc-outline", @[122]),
-      ("pga/algebra.nim", "doc-position", @[77, 111, 116, 348]),
-      ("pga/algebra.nim", "missing-doc", @[82]),
-      ("pga/cayleys.nim", "doc-position", @[17, 28, 33]),
-      ("pga/cayleys.nim", "doc-outline", @[26]),
-      ("pga/cayleys.nim", "missing-doc", @[61, 75, 90, 110, 128, 209, 215, 222, 227, 235]),
-      ("pga/multivectors.nim", "doc-outline", @[4, 5, 9, 247]),
-      ("pga/multivectors.nim", "missing-doc", @[24, 133]),
-      ("pga/operators.nim", "doc-outline", @[4, 17, 18, 365]),
-      ("tests/suites.nim", "missing-doc", @[19, 24]),
-      ("tests/suites.nim", "doc-outline", @[42]),
-    ]
-      ## Rows of `auto` findings of mock of PGA library at `7ef9f4db`, ruled on #1127.
-    PGA_MANUAL = [
-      ("pga/algebra.nim", 190, "name-cut"), ("pga/cayleys.nim", 30, "name-cut"),
-      ("pga/multivectors.nim", 12, "name-cut"), ("pga/operators.nim", 226, "doc-summary"),
-      ("tests/suites.nim", 8, "message-echo"),
-    ]
-      ## Findings of group `manual` of that mock, one place each.
-    PGA_ROWS = [
-      "pga.nim               :122                    doc-outline    1 auto",
-      "pga/algebra.nim       :77, 111, 116, 348      doc-position   4 auto",
-      "                      :82                     missing-doc    1 auto",
-      "pga/cayleys.nim       :17, 28, 33             doc-position   3 auto",
-      "                      :26                     doc-outline    1 auto",
-      "                      :61, 75, 90, 110, 128,  missing-doc   10 auto",
-      "                        209, 215, 222, 227,",
-      "                        235",
-      "pga/multivectors.nim  :4, 5, 9, 247           doc-outline    4 auto",
-      "                      :24, 133                missing-doc    2 auto",
-      "pga/operators.nim     :4, 17, 18, 365         doc-outline    4 auto",
-      "tests/suites.nim      :19, 24                 missing-doc    2 auto",
-      "                      :42                     doc-outline    1 auto",
-    ]
-      ## Rows that mock prints, as ruled on #1127.
-    PGA_TALLY = [
-      "              auto  manual  note",
-      "missing-doc     15       ·     ·",
-      "doc-outline     11       ·     ·",
-      "doc-position     7       ·     ·",
-      "name-cut         ·       3     ·",
-      "doc-summary      ·       1     ·",
-      "message-echo     ·       1     ·",
-      "─".repeat(32),
-      "total           33       5     0",
-      "",
-      "38 findings in 6 files: 33 auto, 5 manual.",
-    ]
-      ## Table and sentence that mock prints, as ruled on #1127.
-
-  func pga(): seq[Notice] =
-    ## Read findings of mock of PGA library, `auto` in order of file and line, then `manual`.
-    for (path, rule, lines) in PGA_AUTO:
-      for line in lines:
-        result.add Notice(path: path, line: line, rule: rule, group: GroupNotice.Auto)
-    for (path, line, rule) in PGA_MANUAL:
-      result.add Notice(path: path, line: line, rule: rule, summary: "s", group: GroupNotice.Manual)
-
-
   test "findings of `auto` join into one row for each file and rule, as mock of #1127 draws it":
     check pga().renderRows == @PGA_ROWS
     check pga().reversed.renderRows == @PGA_ROWS  # rows sort whatever order findings take

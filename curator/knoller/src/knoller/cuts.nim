@@ -142,14 +142,15 @@ func checkCuts*(path, source: string; axes, words: openArray[string]): seq[Repor
   let tokens = source.tokens
   for d in source.declarations:
     if d.kind == KindName.Placeholder: continue
-    let kind = d.name.kindCut(axes, words)
-    let stated =
-      case kind
-      of KindCut.None: ""
-      of KindCut.Property: "Property leads name, value it belongs to last"
-      of KindCut.Anti: "Name puts `anti` after word it qualifies, as `scalarAnti`"
-      of KindCut.Axis:
-        "Name opens with head, axis value `" & d.name.words[0].toLowerAscii & "` last"
+    let
+      kind = d.name.kindCut(axes, words)
+      stated =
+        case kind
+        of KindCut.None: ""
+        of KindCut.Property: "Property leads name, value it belongs to last"
+        of KindCut.Anti: "Name puts `anti` after word it qualifies, as `scalarAnti`"
+        of KindCut.Axis:
+          "Name opens with head, axis value `" & d.name.words[0].toLowerAscii & "` last"
     if stated.len == 0: continue
     let place = source.placedName(tokens, d.line, d.name)
     result.add initReport(

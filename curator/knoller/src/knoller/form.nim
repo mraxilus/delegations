@@ -159,8 +159,9 @@ func checkForm*(path, source: string): seq[Report] =
         span = span,
       )
     if '\t' in line:
-      let at = line.find('\t')
-      let (column, span) = line.placed(at, at + 1)
+      let
+        at = line.find('\t')
+        (column, span) = line.placed(at, at + 1)
       result.add initReport(
         path, i + 1, Rule.Tab, "Line holds tab.", help = HELP_TAB, column = column, span = span
       )
