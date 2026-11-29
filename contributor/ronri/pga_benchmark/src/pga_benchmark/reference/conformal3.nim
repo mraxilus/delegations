@@ -39,6 +39,8 @@
 
 {.experimental: "strictFuncs".}
 
+import std/math
+
 import ./scalars
 
 export scalars
@@ -698,6 +700,184 @@ func weightFlat*(s: Sphere): Sphere {.inline.} =
   ## Extract flat weight 𝐬□, i.e. flat normal; 0 mul.
   let (sˣ, sʸ, sᶻ) = (s.x, s.y, s.z)
   Sphere(u: 0.0, x: sˣ, y: sʸ, z: sᶻ, w: 0.0)
+
+
+
+#[ Norms ]#
+
+func normBulkSquared*(a: PointRound): float {.inline.} =
+  ## Get squared round bulk norm ‖𝐚‖∙², by Table 4.12; 3 mul, 2 add.
+  a.x * a.x + a.y * a.y + a.z * a.z
+
+func normWeightSquared*(a: PointRound): float {.inline.} =
+  ## Get squared round weight norm ‖𝐚‖∘², by Table 4.12; 1 mul.
+  a.w * a.w
+
+func normBulkFlatSquared*(a: PointRound): float {.inline.} =
+  ## Get squared flat bulk norm ‖𝐚‖■², by Table 4.12; 1 mul.
+  a.u * a.u
+
+func normWeightFlatSquared*(a: PointRound): float {.inline.} =
+  ## Get squared flat weight norm ‖𝐚‖□², zero for round point by Table 4.12; 0 mul.
+  0.0
+
+func normRadiusSquared*(a: PointRound): float {.inline.} =
+  ## Get squared radius norm ‖𝐚‖⊘² = 2aʷaᵘ - aˣ² - aʸ² - aᶻ², by Table 4.13; 5 mul, 3 sub.
+  2.0 * a.w * a.u - a.x * a.x - a.y * a.y - a.z * a.z
+
+func normBulk*(a: PointRound): float {.inline.} =
+  ## Get round bulk norm ‖𝐚‖∙, by Table 4.12; 3 mul, 2 add, 1 sqrt.
+  sqrt(a.x * a.x + a.y * a.y + a.z * a.z)
+
+func normWeight*(a: PointRound): Antiscalar {.inline.} =
+  ## Get round weight norm ‖𝐚‖∘ = |aʷ|, by Table 4.12; 1 abs.
+  Antiscalar(abs(a.w))
+
+func normBulkFlat*(a: PointRound): float {.inline.} =
+  ## Get flat bulk norm ‖𝐚‖■ = |aᵘ|, by Table 4.12; 1 abs.
+  abs(a.u)
+
+func normWeightFlat*(a: PointRound): Antiscalar {.inline.} =
+  ## Get flat weight norm ‖𝐚‖□, zero for round point by Table 4.12; 0 mul.
+  Antiscalar(0.0)
+
+func normRadius*(a: PointRound): Antiscalar {.inline.} =
+  ## Get radius norm ‖𝐚‖⊘, by Table 4.13; 5 mul, 3 sub, 1 sqrt.
+  ##   Float root of negative square is NaN, as library's root is, so imaginary object reads NaN.
+  Antiscalar(sqrt(2.0 * a.w * a.u - a.x * a.x - a.y * a.y - a.z * a.z))
+
+func normBulkSquared*(d: Dipole): float {.inline.} =
+  ## Get squared round bulk norm ‖𝐝‖∙², i.e. of carrier moment, by Table 4.12; 3 mul, 2 add.
+  d.m.x * d.m.x + d.m.y * d.m.y + d.m.z * d.m.z
+
+func normWeightSquared*(d: Dipole): float {.inline.} =
+  ## Get squared round weight norm ‖𝐝‖∘², i.e. of carrier direction, by Table 4.12; 3 mul, 2 add.
+  d.v.x * d.v.x + d.v.y * d.v.y + d.v.z * d.v.z
+
+func normBulkFlatSquared*(d: Dipole): float {.inline.} =
+  ## Get squared flat bulk norm ‖𝐝‖■², i.e. of flat position, by Table 4.12; 3 mul, 2 add.
+  d.p.x * d.p.x + d.p.y * d.p.y + d.p.z * d.p.z
+
+func normWeightFlatSquared*(d: Dipole): float {.inline.} =
+  ## Get squared flat weight norm ‖𝐝‖□², i.e. of flat weight, by Table 4.12; 1 mul.
+  d.p.w * d.p.w
+
+func normRadiusSquared*(d: Dipole): float {.inline.} =
+  ## Get squared radius norm ‖𝐝‖⊘², by Table 4.13; 8 mul, 2 add, 4 sub.
+  ##   I.e. dᵖʷ² - dᵐ·dᵐ - 2dᵖ·dᵛ, with dᵖ position of flat part.
+  d.p.w * d.p.w - d.m.x * d.m.x - d.m.y * d.m.y - d.m.z * d.m.z -
+      2.0 * (d.p.x * d.v.x + d.p.y * d.v.y + d.p.z * d.v.z)
+
+func normBulk*(d: Dipole): float {.inline.} =
+  ## Get round bulk norm ‖𝐝‖∙, by Table 4.12; 3 mul, 2 add, 1 sqrt.
+  sqrt(d.m.x * d.m.x + d.m.y * d.m.y + d.m.z * d.m.z)
+
+func normWeight*(d: Dipole): Antiscalar {.inline.} =
+  ## Get round weight norm ‖𝐝‖∘, by Table 4.12; 3 mul, 2 add, 1 sqrt.
+  Antiscalar(sqrt(d.v.x * d.v.x + d.v.y * d.v.y + d.v.z * d.v.z))
+
+func normBulkFlat*(d: Dipole): float {.inline.} =
+  ## Get flat bulk norm ‖𝐝‖■, by Table 4.12; 3 mul, 2 add, 1 sqrt.
+  sqrt(d.p.x * d.p.x + d.p.y * d.p.y + d.p.z * d.p.z)
+
+func normWeightFlat*(d: Dipole): Antiscalar {.inline.} =
+  ## Get flat weight norm ‖𝐝‖□ = |dᵖʷ|, by Table 4.12; 1 abs.
+  Antiscalar(abs(d.p.w))
+
+func normRadius*(d: Dipole): Antiscalar {.inline.} =
+  ## Get radius norm ‖𝐝‖⊘, by Table 4.13; 8 mul, 2 add, 4 sub, 1 sqrt.
+  ##   Float root of negative square is NaN, as library's root is, so imaginary object reads NaN.
+  Antiscalar(sqrt(
+    d.p.w * d.p.w - d.m.x * d.m.x - d.m.y * d.m.y - d.m.z * d.m.z -
+        2.0 * (d.p.x * d.v.x + d.p.y * d.v.y + d.p.z * d.v.z)
+  ))
+
+func normBulkSquared*(c: Circle): float {.inline.} =
+  ## Get squared round bulk norm ‖𝐜‖∙², i.e. cᵍʷ², by Table 4.12; 1 mul.
+  c.g.w * c.g.w
+
+func normWeightSquared*(c: Circle): float {.inline.} =
+  ## Get squared round weight norm ‖𝐜‖∘², i.e. of carrier normal, by Table 4.12; 3 mul, 2 add.
+  c.g.x * c.g.x + c.g.y * c.g.y + c.g.z * c.g.z
+
+func normBulkFlatSquared*(c: Circle): float {.inline.} =
+  ## Get squared flat bulk norm ‖𝐜‖■², i.e. of flat moment, by Table 4.12; 3 mul, 2 add.
+  c.m.x * c.m.x + c.m.y * c.m.y + c.m.z * c.m.z
+
+func normWeightFlatSquared*(c: Circle): float {.inline.} =
+  ## Get squared flat weight norm ‖𝐜‖□², i.e. of flat direction, by Table 4.12; 3 mul, 2 add.
+  c.v.x * c.v.x + c.v.y * c.v.y + c.v.z * c.v.z
+
+func normRadiusSquared*(c: Circle): float {.inline.} =
+  ## Get squared radius norm ‖𝐜‖⊘², by Table 4.13; 8 mul, 5 add, 1 sub.
+  ##   I.e. cᵛ·cᵛ + 2cᵍ·cᵐ - cᵍʷ², with cᵍ normal of carrier plane.
+  c.v.x * c.v.x + c.v.y * c.v.y + c.v.z * c.v.z +
+      2.0 * (c.g.x * c.m.x + c.g.y * c.m.y + c.g.z * c.m.z) - c.g.w * c.g.w
+
+func normBulk*(c: Circle): float {.inline.} =
+  ## Get round bulk norm ‖𝐜‖∙ = |cᵍʷ|, by Table 4.12; 1 abs.
+  abs(c.g.w)
+
+func normWeight*(c: Circle): Antiscalar {.inline.} =
+  ## Get round weight norm ‖𝐜‖∘, by Table 4.12; 3 mul, 2 add, 1 sqrt.
+  Antiscalar(sqrt(c.g.x * c.g.x + c.g.y * c.g.y + c.g.z * c.g.z))
+
+func normBulkFlat*(c: Circle): float {.inline.} =
+  ## Get flat bulk norm ‖𝐜‖■, by Table 4.12; 3 mul, 2 add, 1 sqrt.
+  sqrt(c.m.x * c.m.x + c.m.y * c.m.y + c.m.z * c.m.z)
+
+func normWeightFlat*(c: Circle): Antiscalar {.inline.} =
+  ## Get flat weight norm ‖𝐜‖□, by Table 4.12; 3 mul, 2 add, 1 sqrt.
+  Antiscalar(sqrt(c.v.x * c.v.x + c.v.y * c.v.y + c.v.z * c.v.z))
+
+func normRadius*(c: Circle): Antiscalar {.inline.} =
+  ## Get radius norm ‖𝐜‖⊘, by Table 4.13; 8 mul, 5 add, 1 sub, 1 sqrt.
+  ##   Float root of negative square is NaN, as library's root is, so imaginary object reads NaN.
+  Antiscalar(sqrt(
+    c.v.x * c.v.x + c.v.y * c.v.y + c.v.z * c.v.z +
+        2.0 * (c.g.x * c.m.x + c.g.y * c.m.y + c.g.z * c.m.z) - c.g.w * c.g.w
+  ))
+
+func normBulkSquared*(s: Sphere): float {.inline.} =
+  ## Get squared round bulk norm ‖𝐬‖∙², zero for sphere by Table 4.12; 0 mul.
+  0.0
+
+func normWeightSquared*(s: Sphere): float {.inline.} =
+  ## Get squared round weight norm ‖𝐬‖∘², i.e. sᵘ², by Table 4.12; 1 mul.
+  s.u * s.u
+
+func normBulkFlatSquared*(s: Sphere): float {.inline.} =
+  ## Get squared flat bulk norm ‖𝐬‖■², i.e. sʷ², by Table 4.12; 1 mul.
+  s.w * s.w
+
+func normWeightFlatSquared*(s: Sphere): float {.inline.} =
+  ## Get squared flat weight norm ‖𝐬‖□², i.e. of flat normal, by Table 4.12; 3 mul, 2 add.
+  s.x * s.x + s.y * s.y + s.z * s.z
+
+func normRadiusSquared*(s: Sphere): float {.inline.} =
+  ## Get squared radius norm ‖𝐬‖⊘² = sˣ² + sʸ² + sᶻ² - 2sʷsᵘ, by Table 4.13; 5 mul, 2 add, 1 sub.
+  s.x * s.x + s.y * s.y + s.z * s.z - 2.0 * s.w * s.u
+
+func normBulk*(s: Sphere): float {.inline.} =
+  ## Get round bulk norm ‖𝐬‖∙, zero for sphere by Table 4.12; 0 mul.
+  0.0
+
+func normWeight*(s: Sphere): Antiscalar {.inline.} =
+  ## Get round weight norm ‖𝐬‖∘ = |sᵘ|, by Table 4.12; 1 abs.
+  Antiscalar(abs(s.u))
+
+func normBulkFlat*(s: Sphere): float {.inline.} =
+  ## Get flat bulk norm ‖𝐬‖■ = |sʷ|, by Table 4.12; 1 abs.
+  abs(s.w)
+
+func normWeightFlat*(s: Sphere): Antiscalar {.inline.} =
+  ## Get flat weight norm ‖𝐬‖□, by Table 4.12; 3 mul, 2 add, 1 sqrt.
+  Antiscalar(sqrt(s.x * s.x + s.y * s.y + s.z * s.z))
+
+func normRadius*(s: Sphere): Antiscalar {.inline.} =
+  ## Get radius norm ‖𝐬‖⊘, by Table 4.13; 5 mul, 2 add, 1 sub, 1 sqrt.
+  ##   Float root of negative square is NaN, as library's root is, so imaginary object reads NaN.
+  Antiscalar(sqrt(s.x * s.x + s.y * s.y + s.z * s.z - 2.0 * s.w * s.u))
 
 
 
