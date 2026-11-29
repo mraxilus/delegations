@@ -31,7 +31,7 @@ interface BuildCounted {
 const BUILD_BASELINE: BuildCounted = {
   chromium: '153.0.8010.12',
   flags: FLAGS_ENGINE_COUNTED,
-  nim: '2.4.0',
+  nim: '2.4.2',
 };
 
 /** Copies and calls of one marker and its pulse for each object of opening scene.
