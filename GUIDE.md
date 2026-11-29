@@ -303,13 +303,13 @@ Then the subagent runs, and these steps follow:
 - **The `stop` hook holds these steps at the end of each turn.** It refuses a call of a kind
   other than `critic` and `resolver` that no block serves. It refuses a report of a critic with
   no reflection after it. A reply to a refusal passes unread, so the hook holds no step there.
-- **The hook refuses a block of its turn where a claim lacks its number, its text, its
-  confidence or its criterion.** It also refuses an estimate whose cells do not rise in one
-  unit. It refuses a table of claims whose header lacks a column of its form, and a bullet beside
-  the tables. A bullet with an indent, or a numbered item, holds no claim, so the hook passes it,
-  as under `**Basis:**`. It refuses a criterion whose `#` holds no number, or names no claim or a
-  claim of an earlier criterion. Write the block again, whole and mended, in your reply, a later
-  turn whose block serves the call.
+- **The hook refuses a block of its turn where a claim lacks its number, its text, its confidence or
+  its criterion.** It also refuses a judgement below 51% or above 98%, and an estimate whose cells
+  do not rise in one unit. It refuses a table of claims whose header lacks a column of its form, and
+  a bullet beside the tables. A bullet with an indent, or a numbered item, holds no claim, so the
+  hook passes it, as under `**Basis:**`. It refuses a criterion whose `#` holds no number, or names
+  no claim or a claim of an earlier criterion. Write the block again, whole and mended, in your
+  reply, a later turn whose block serves the call.
 - **The hook refuses a row of a reflection that quotes no whole claim of a block that a call
   took.** A row that holds `No prediction` passes. It also refuses a table of claims whose header
   lacks a column of its form. It refuses a hit or missed estimate whose cell under `Result` opens
