@@ -4,7 +4,7 @@
 ##     takes every rule but experimental ones, `--rules` each rule it names, alone or beside
 ##     `--full`, and `--skip` none it names (`rulesTaken`, ruling 7253963358 of #1017). Pass of
 ##     rule run skips never runs, so expensive rule asks no compiler there (`main`). Id naming
-##     no rule, and rule both named and skipped, are usage errors; first says which id.
+##     no rule, and rule both named and skipped, are usage errors, and each says which id.
 ##   Path names file, or directory standing for `.nim`, `.nims` and `.nimble` files `git
 ##     ls-files` lists under it, sorted. Named file of other extension is passed over; path
 ##     naming nothing is usage error, and so is directory naming no Nim file, which says why:
@@ -230,6 +230,22 @@ proc idsUnknown*(arguments: openArray[string]): seq[string] =
   for kind, key, value in parser.getopt():
     if kind in {cmdLongOption, cmdShortOption} and key in ["rules", "skip"]:
       result.add value.rulesNamed.unknown
+
+
+proc idsNamedAndSkipped*(arguments: openArray[string]): seq[string] =
+  ## Read id of each rule `--rules` names and `--skip` names too, once, in order `--rules` names
+  ##   them, so usage error says which.
+  var
+    parser = initOptParser(@arguments)
+    named: seq[Rule]
+    skipped: set[Rule]
+  for kind, key, value in parser.getopt():
+    if kind notin {cmdLongOption, cmdShortOption}: continue
+    if key == "rules": named.add value.rulesNamed.rules
+    elif key == "skip":
+      for rule in value.rulesNamed.rules: skipped.incl rule
+  for rule in named.deduplicate:
+    if rule in skipped: result.add rule.id
 
 
 func dialect*(path: string): Option[Dialect] =
@@ -1279,6 +1295,8 @@ proc main*(): int =
   if options.isNone:
     for id in idsUnknown(commandLineParams()):
       stderr.write "Rule id names no rule of knoller; got `" & id & "`.\n"
+    for id in idsNamedAndSkipped(commandLineParams()):
+      stderr.write "Run both names and skips rule; got `" & id & "`.\n"
     stderr.write USAGE
     return 2
   var paths: seq[string]
