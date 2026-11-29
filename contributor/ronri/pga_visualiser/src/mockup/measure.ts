@@ -4,11 +4,11 @@
 //   plain data: each function reads its arguments and nothing else (repository issue 1116).
 //   Rejected: stand-ins for four calls of comparison, which state each reading second time.
 //   Checked and emitted by `tsc` under `tsconfig.mockup.json` alone, with declarations harness
-//     reads; `tools/build.nim mockup` fills it before panel, so page reader runs never carries
-//     it.
+//     reads; only `tools/build.nim mockup` fills it, before panel, so page reader runs never
+//     carries it.
 //   Each shape of JSON below is declared by hand, so `tsc` checks no field against comparison.
 //   Global names open with `Mockup` or `mockup`: page's scripts share one global scope, and
-//     these meet theirs there.
+//     these would otherwise meet theirs.
 
 type MockupMeasureKind = 'wheel' | 'trip' | 'pinch' | 'pan';
 type MockupPixel = [number, number];

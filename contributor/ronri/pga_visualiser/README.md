@@ -120,9 +120,10 @@ nim r tools/build.nim mockup   # this project: build/pga_visualiser_mockup.html
 The page that readers run never holds a mockup. The `mockup` verb compiles the bridge with
 `-d:mockup`, and only that define includes `src/browser/mockup.nim`. The verb then appends
 `pages/mockup.html` to the page, and names the page after `TITLE_MOCKUP`. The panel reads the
-comparison from the bridge, so it holds no option and no scenario of its own. Its script is
-TypeScript, which the `types` verb checks on each run, also while no comparison is open. The
-`mockup` verb fills that script in at the token of `pages/mockup.html`.
+comparison from the bridge, so it holds no option and no scenario of its own. Its scripts, the
+measure and the panel, are TypeScript, which the `types` verb checks on each run, also while no
+comparison is open. The `mockup` verb fills them in at the token of `pages/mockup.html`, the measure
+first.
 
 | Part | What it holds |
 | --- | --- |
@@ -158,7 +159,8 @@ To build the mockup for a new decision:
    what the case needs. Stand the camera where the options part most, and return the pixels to aim
    at. The panel marks each pixel with a diamond of chevrons, and a drag with chevrons that grow.
 4. Give each scenario the measure that the panel reads: `wheel`, `trip`, `pinch` or `pan`. Where a
-   decision needs another measure, add it to the panel.
+   decision needs another measure, add it to `src/mockup/measure.ts`, with its case in
+   `tools/drive/measure.ts`.
 5. Build the mockup, and drive each scenario under each option in Chromium. The figures must agree
    with what the probe of the decision measured.
 6. Publish the mockup as an artifact of its own, and link it in the issue of the decision.

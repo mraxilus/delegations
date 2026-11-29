@@ -463,8 +463,8 @@ proc types() =
   ##     Panel checks whether comparison is open or not, since its exports' signatures have
   ##     one home; see `exports_mockup.nim`.
   ##     Cost: third run of `tsc`, which checks page's scripts again and emits declarations.
-  ##       Measured 0.80 to 1.01 s in 3 runs, against 0.61 to 0.77 s for page's own, on 4 cores
-  ##       of Xeon at 2.30 GHz, 2026-11-29.
+  ##       Measured 0.57 to 0.61 s in 3 runs, against 0.59 to 0.67 s for page's own run between
+  ##       them, on 4 cores of Xeon at 2.30 GHz, 2026-11-29.
   ##   Panel's program runs before harness's, since harness reads declarations of panel's
   ##     measure that it emits; see `tools/drive/measure.ts`.
   ##   `web` and `drive` both call this, so no step is written twice.
