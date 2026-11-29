@@ -235,8 +235,8 @@ Each claim follows these rules for forecasting:
 - **Each claim stands on the side that you believe, from 51% to 98%.** Write any whole percent,
   as `73%`. A step of five drops part of what you know (#1119).
 - **Start each confidence from the rate at which claims like it held, then adjust it for this
-  case.** The start hook gives that rate for your kind at each level stated (#1119). A level
-  marked `under` held more often than its claims stated, and one marked `over` less often.
+  case.** The start hook gives that rate in a row for your kind, at each level stated (#1119).
+  `↑` marks a level whose claims held more often than stated, so state higher, and `↓` the reverse.
 - **Make claims across your doubt.** State a claim that you are almost sure of at its rate, up
   to 98%, and add one that you doubt. A claim that always holds shows little of what you know.
 - **Each claim has a resolution criterion.** A reader can resolve it from the report, the critic
@@ -249,7 +249,8 @@ Each claim follows these rules for forecasting:
 - **The cell under `Result` of a number opens with its value in the unit of its cells**, as
   `170k, inside` or `15 min, inside`. The log of claims reads that value.
 - **Once the log of claims exists, the start hook prints the past figures of each kind**, as a
-  base rate (#964). Under each base rate, it gives the share held at each level stated (#1119).
+  base rate (#964). It lays them out as a table, a row for each kind and a column for each level
+  stated (#1119).
 - **The log scores each claim by the baseline score of Metaculus, from the log score.** A number
   scores by the log score of the distribution of its percentiles, with a floor, as Metaculus
   scores it. The track record is a calibration curve with its 90% credible band.
