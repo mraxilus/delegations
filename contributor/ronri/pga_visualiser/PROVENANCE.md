@@ -552,7 +552,7 @@ read each count the same. A count under its baseline passes, and the baseline is
 the marker reports the copy sites in the functions that its span reaches: 50 sites in 84 functions.
 The check of the lattice reports those that only the lattice reaches: 12 sites in 16 functions.
 
-| Count | Baseline, `7ef9f4d`, Nim 2.4.0 and 2.4.2 | Repair, 2026-10-22 | Fault, 2026-10-22 |
+| Count | Baseline, `7ef9f4d` | Repair, 2026-10-22 | With its fault, 2026-10-22 |
 |-------|---------------------|--------------------|----------------------------|
 | Copies of a marker and its pulse, over 5 objects | 15,883 | 15,883 | 16,523 |
 | Calls of a marker and its pulse, over 5 objects | 48,644 | 48,642 | 79,810 |
@@ -582,9 +582,10 @@ basis at once. Verified by a break on purpose, 2026-11-26: with that read undone
 each count returned to its reading at `3d9696e`.
 
 *Checked.* Verified by driven check: `counted.ts` reads each count at or under its baseline, on the
-build that the baseline names. Verified by runs on 2026-10-22: each stand-in read over its repair,
-as the table gives, and the counts of the other span did not move. Assumed: that each fault still
-reads over the baselines of 2026-11-26, since each stand-in only adds work, and the band is zero.
+build that the baseline names. Verified by `counted.ts` on Nim 2.4.0 and 2.4.2, 2026-11-29: each
+count read the same. Verified by runs on 2026-10-22: each stand-in read over its repair, as the
+table gives, and the counts of the other span did not move. Assumed: that each fault still reads
+over the baselines of 2026-11-26, since each stand-in only adds work, and the band is zero.
 
 ## Browser front-end
 
@@ -4847,12 +4848,12 @@ for the fixes of each patch release (`GUIDE.md`, Toolchain). Koch fetches it and
 Rejected: a pin by commit on `devel`. Each machine and each runner then clones and builds the
 compiler, in minutes where a tarball takes seconds.
 
-**The series reaches the own source of this project twice.** The lexer reads `-☆(m)` as the single
-operator `-☆`, so it is spelled `-(☆m)`. The compile-time evaluator refuses a `cstring` constant
-converted from a string that a call returns, as "a value that refers to invalid memory". So
+**The releases 2.4.0 and 2.4.2 reach the own source of this project twice.** The lexer reads `-☆(m)`
+as one operator `-☆`, so it is spelled `-(☆m)`. The compile-time evaluator refuses a `cstring`
+constant converted from a string that a call returns, as "a value that refers to invalid memory". So
 `TEXT_SCENE_EMPTY` in `panel.nim` folds the call with `static` first, and stays a C string that each
-frame reads without a conversion. Verified by a run of `nim check`: without `static`, 2.4.0 and
-2.4.2 each refuse `panel.nim(89, 43)`, and each reads `-☆(3)` as the call of `-☆`.
+frame reads without a conversion. Verified by `nim check` on 2026-11-29: without `static`, both
+refuse `panel.nim(89, 43)`, and both read `-☆(3)` as the call of `-☆`.
 
 **The pin carries the four projections, so the project calls them from `pga`.** `projectCentral`,
 `projectCentralAnti`, `projectOrthogonal` and `projectOrthogonalAnti` have bodies at the pin. Each
@@ -4880,11 +4881,10 @@ Verified by runs of the verb on 2026-10-22, 2026-11-15 and 2026-11-26: it exits 
 the lock set to `295bafc`, it exits 1 and names both commits. With a commit that the checkout lacks,
 it exits 1 and names the pin.
 
-Verified: the pinned compiler reports `Nim Compiler Version 2.4.0`, which `compilers.isServedBy` of
-knoller compares with the pin. Its `git hash:` is `14991af742d0833503741fd9a0918133d1bcf8a4`, tag
-`v2.4.0`, which holds commit `27763495b` of pull request 26074. Tag `v2.2.14`, the latest release of
-2.2, does not hold that commit. Verified by a run: 2.4.0 reads `☆m` and `-☆(m)` as operators, and
-2.2.14 refuses `☆m` as an undeclared identifier.
+Verified: the pinned compiler reports `Nim Compiler Version 2.4.2`, which `compilers.isServedBy` of
+knoller compares with the pin. Its `git hash:` is `b27dcb4f70883978e984e427cc24b64eeb7c875f`. Tag
+`v2.4.0` holds commit `27763495b` of pull request 26074, and tag `v2.2.14`, the latest of 2.2, does
+not. Verified by a run: 2.4.0 reads `☆m` and `-☆(m)` as operators, and 2.2.14 refuses `☆m`.
 
 Verified on a project copy: `atlas pin` writes `"items": {}`, and changes nothing else in the lock,
 `nimVersion` included.
