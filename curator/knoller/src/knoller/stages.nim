@@ -29,6 +29,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, sequtils, strutils]
+from std/unicode import runeLen
 import ./[form, outlines, reports, tokens, views]
 
 
@@ -220,6 +221,9 @@ func checkStages*(path, source: string): seq[Report] =
       stage.line + 1,
       Rule.CommentStage,
       "Paragraph opened by blank line takes stage comment; got `" & stage.got & "`.",
+      help = "open the paragraph with a comment that names the purpose of its stage",
+      column = stage.indent + 1,
+      span = stage.got.runeLen,
     )
 
 

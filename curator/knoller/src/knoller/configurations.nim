@@ -268,10 +268,15 @@ func checkConfigurations*(path, source: string; configurations: Configurations):
         Rule.BlockConfiguration,
         MESSAGE_JOIN & head & "` at lines `" & $(site.first + 1) & "` and `" & $(site.head + 1) &
           "`.",
+        help = "join the two blocks into one block of the configuration",
       )
     of KindSite.Order, KindSite.Pair:
       result.add initReport(
-        path, site.head + 1, Rule.BlockConfiguration, MESSAGE_ORDER & head & "` first."
+        path,
+        site.head + 1,
+        Rule.BlockConfiguration,
+        MESSAGE_ORDER & head & "` first.",
+        help = "put the block of the configuration that the build gets by default first",
       )
 
 

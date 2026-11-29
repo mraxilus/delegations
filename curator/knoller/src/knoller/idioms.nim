@@ -87,7 +87,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, sequtils, strutils]
+import std/[algorithm, options, sequtils, strutils]
 import ./[declared, entry, form, reports, tokens, views]
 
 
@@ -152,6 +152,8 @@ const  #  TODO: Document.
   IMPORT_PROFILER_JOINED = GUARD_PROFILER & " " & MODULE_PROFILER
     ## Same import joined onto one line, which fix splits.
   MARK_IMPORT* = "import "  ## Opening of import statement at module level.
+  HELP_STRICT = "put `" & STRICT_FUNCS & "` before the imports of the module"
+    ## What reader does about module whose `strictFuncs` stands late or nowhere.
   RETURN_RESULT = "return result"
     ## Statement STYLE.md §5 bans, since bare `return` exits with `result`.
   ROUTINES_RESULT = ["converter", "func", "method", "proc"]
@@ -252,6 +254,8 @@ func checkImports*(path: string, code: seq[string]): seq[Report] =
         span.first + 1,
         Rule.ImportBracket,
         "Bracket import is alphabetised; got `" & items.join(", ") & "`.",
+        expected = some(items.sortedByIt(it.keyDictionary).join(", ")),
+        help = "sort the modules of the bracket",
       )
     let r = span.target.rankImport
     if r < rank:
@@ -261,6 +265,7 @@ func checkImports*(path: string, code: seq[string]): seq[Report] =
         Rule.RankImport,
         "Standard library comes first, then packages, then local modules; got `" &
           span.target.split('[')[0] & "`.",
+        help = "move the import above each import of lower rank",
       )
     rank = max(rank, r)
 
@@ -297,6 +302,7 @@ func checkBindings*(path: string, code: seq[string]): seq[Report] =
       run.first + 1,
       Rule.BindingsSingle,
       "Consecutive single bindings share one keyword; got `" & run.keyword & "` twice.",
+      help = "join the bindings under one `" & run.keyword & "`",
     )
 
 
@@ -330,13 +336,27 @@ func keysStub(path, source, nimble: string): seq[KeyStub] =
 func checkKeysStub*(path, source: string; nimble = ""): seq[Report] =
   ## Report key stub's testament header leaves out: `-r` in `cmd`, `batchable`, `joinable` (§6);
   ##   `nimble` is nimble file nearest path, which says where stubs lie.
+  let lines = source.split('\n')
   for stub in keysStub(path, source, nimble):
-    let message =
-      if stub.first >= 0:
-        "Stub `cmd` leaves out `-r`, since testament runs binary itself; got `-r`."
-      else:
-        "Stub leaves out keys `testament pattern` never reads; got `" & stub.key & "`."
-    result.add initReport(path, stub.line + 1, Rule.KeysStub, message)
+    if stub.first >= 0:
+      let (column, span) = lines[stub.line].placed(stub.first + 1, stub.after)  # flag past space
+      result.add initReport(
+        path,
+        stub.line + 1,
+        Rule.KeysStub,
+        "Stub `cmd` leaves out `-r`, since testament runs binary itself; got `-r`.",
+        help = "remove `-r` from `cmd`",
+        column = column,
+        span = span,
+      )
+    else:
+      result.add initReport(
+        path,
+        stub.line + 1,
+        Rule.KeysStub,
+        "Stub leaves out keys `testament pattern` never reads; got `" & stub.key & "`.",
+        help = "remove the line of `" & stub.key & "`",
+      )
 
 
 func importFirst(code: seq[string]): int =
@@ -355,6 +375,7 @@ func checkStrictFuncs*(path: string; lines, code: seq[string]): seq[Report] =
       0,
       Rule.StrictFuncs,
       "Module carries `" & STRICT_FUNCS & "` before its imports.",
+      help = HELP_STRICT,
     )
   elif import_at >= 0 and strict_at > import_at:
     result.add initReport(
@@ -362,6 +383,7 @@ func checkStrictFuncs*(path: string; lines, code: seq[string]): seq[Report] =
       strict_at + 1,
       Rule.StrictFuncs,
       "Module carries `" & STRICT_FUNCS & "` before its imports; got it after.",
+      help = HELP_STRICT,
     )
 
 
@@ -369,12 +391,16 @@ func checkReturns*(path: string, code: seq[string]): seq[Report] =
   ## Report `return result`, since bare `return` exits early with `result` (STYLE.md §5).
   for i, c in code:
     if c.strip != RETURN_RESULT: continue
+    let (column, span) = c.placed(c.indentWidth, c.indentWidth + RETURN_RESULT.len)
     result.add initReport(
       path,
       i + 1,
       Rule.ReturnResult,
       "Bare `return` exits early with `result`, and routine ends on value " &
         "itself; got `return result`.",
+      help = "write `return` alone to exit early, or end the routine on its value",
+      column = column,
+      span = span,
     )
 
 
@@ -403,6 +429,7 @@ func checkPragmas(path: string; lines, code: seq[string]): seq[Report] =
         i + 1,
         Rule.ConsumerUsed,
         "`{.used.}` carries comment naming its consumer.",
+        help = "name the consumer of the symbol in a comment after `{.used.}`",
       )
     if s.startsWith("{.push"):
       var
@@ -413,11 +440,15 @@ func checkPragmas(path: string; lines, code: seq[string]): seq[Report] =
         if j > i and code[j].strip.startsWith("{.pop"): break
         inc j
       if not words.anyIt(it in MARKS_FOREIGN):
+        let (column, span) = c.placed(c.indentWidth, c.indentWidth + s.len)
         result.add initReport(
           path,
           i + 1,
           Rule.PushForeign,
           "`{.push.}` stands only over foreign bindings, which `{.pop.}` closes; got `" & s & "`.",
+          help = "write each pragma on its declaration, and remove `{.push.}` and `{.pop.}`",
+          column = column,
+          span = span,
         )
 
 
@@ -458,18 +489,28 @@ func checkTests(
       0,
       Rule.SeedRandom,
       "Suite seeds `std/random`, as `randomize(0)` does; got no seed.",
+      help = "seed the generator once, as `randomize(0)` does",
     )
   if dialect == Dialect.Module and path.isStub(source, nimble) and
       source.find(HEADER_TESTAMENT) < 0:
-    result.add initReport(path, 0, Rule.HeaderStub, "Test stub carries testament header.")
+    result.add initReport(
+      path,
+      0,
+      Rule.HeaderStub,
+      "Test stub carries testament header.",
+      help = "open the stub with its testament header",
+    )
   for i, c in code:
     if c.wordFirst == "echo" and '"' notin lines[i] and not code.isUnderCondition(i):
+      let (column, span) = lines[i].placed(c.indentWidth, c.strip(leading = false).len)
       result.add initReport(
         path,
         i + 1,
         Rule.OutputDebug,
         "Test leaves no debug output; got `" & c.strip & "`.",
-        help = "label report, or print under failing condition",
+        help = "label the output, or print it only under a condition that fails",
+        column = column,
+        span = span,
       )
 
 
@@ -492,11 +533,15 @@ func warnDebug*(path, source, nimble: string): seq[Report] =
       is_tree = words.anyIt(it in PRINTS) and words.anyIt(it in READINGS_TREE)
       is_top = is_library and c.indentWidth == 0 and c.wordFirst == "echo"
     if is_printer or is_tree or "debugEcho" in words or is_top:
+      let (column, span) =
+        lines[i].placed(lines[i].indentWidth, lines[i].strip(leading = false).len)
       result.add initReport(
         path,
         i + 1,
         Rule.OutputDebug,
         "Code leaves no debug output, which nothing reads; got `" & lines[i].strip & "`.",
+        column = column,
+        span = span,
       )
 
 
@@ -723,7 +768,12 @@ func checkBracketsImport*(path, source: string): seq[Report] =
         "Imports of one directory share one bracket; got `" & c.prefix & "` in `" &
           $c.lines.len & "` statements."
       else: "Bracket of one module drops its bracket; got `" & c.prefix & "[" & c.items[0] & "]`."
-    result.add initReport(path, c.lines[0] + 1, c.rule, message)
+    let help =
+      if c.lines.len > 1: "join the imports of the directory into one bracket"
+      else: "drop the bracket of the one module"
+    result.add initReport(
+      path, c.lines[0] + 1, c.rule, message, expected = some(c.statement), help = help
+    )
 
 
 func fixConsolidations(path, source: string): Fix =
@@ -911,6 +961,8 @@ func checkProfiler*(path, source: string; nimble = ""): seq[Report] =
       Rule.ImportProfiler,
       "Profiler import stands on two lines, `" & MODULE_PROFILER & "` under `" & GUARD_PROFILER &
         "`; got `1` line.",
+      expected = some("2"),
+      help = "put `" & MODULE_PROFILER & "` on its own line, under `" & GUARD_PROFILER & "`",
     )
   if profiler.is_entry and not profiler.is_present:
     result.add initReport(
@@ -919,6 +971,8 @@ func checkProfiler*(path, source: string; nimble = ""): seq[Report] =
       Rule.ImportProfiler,
       "Entry module, library umbrella and stub that includes no suite import profiler right " &
         "after pragmas.",
+      help = "put `" & GUARD_PROFILER & "` right after the pragmas, and `" & MODULE_PROFILER &
+        "` on its own line under it",
     )
 
 
@@ -1045,11 +1099,16 @@ func checkLists*(path, source: string): seq[Report] =
   ##   dictionary order, bare pragmas first (X.10).
   ##   Named by its suite and `fixes.nim` alone until static pass calls it (`fixes.nim`).
   for d in source.disorders:
+    let (column, span) = source.placedIn(d.first, d.after)
     result.add initReport(
       path,
       d.line + 1,
       Rule.ListUnordered,
       "List language leaves unordered is alphabetised, bare pragmas first; got `" & d.got & "`.",
+      expected = some(d.sorted),
+      help = "sort the list, bare pragmas first",
+      column = column,
+      span = span,
     )
 
 
