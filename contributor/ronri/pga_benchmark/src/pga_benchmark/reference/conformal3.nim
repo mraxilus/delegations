@@ -812,9 +812,9 @@ func normWeightFlatSquared*(c: Circle): float {.inline.} =
 
 func normRadiusSquared*(c: Circle): float {.inline.} =
   ## Get squared radius norm ‖𝐜‖⊘², by Table 4.13; 8 mul, 5 add, 1 sub.
-  ##   I.e. cᵛ·cᵛ + 2cᵍ·cᵐ - cᵍʷ², with cᵍ normal of carrier plane.
-  c.v.x * c.v.x + c.v.y * c.v.y + c.v.z * c.v.z +
-      2.0 * (c.g.x * c.m.x + c.g.y * c.m.y + c.g.z * c.m.z) - c.g.w * c.g.w
+  ##   I.e. cᵛ·cᵛ - cᵍʷ² + 2cᵍ·cᵐ, with cᵍ normal of carrier plane.
+  c.v.x * c.v.x + c.v.y * c.v.y + c.v.z * c.v.z - c.g.w * c.g.w +
+      2.0 * (c.g.x * c.m.x + c.g.y * c.m.y + c.g.z * c.m.z)
 
 func normBulk*(c: Circle): float {.inline.} =
   ## Get round bulk norm ‖𝐜‖∙ = |cᵍʷ|, by Table 4.12; 1 abs.
@@ -836,8 +836,8 @@ func normRadius*(c: Circle): Antiscalar {.inline.} =
   ## Get radius norm ‖𝐜‖⊘, by Table 4.13; 8 mul, 5 add, 1 sub, 1 sqrt.
   ##   Float root of negative square is NaN, as library's root is, so imaginary object reads NaN.
   Antiscalar(sqrt(
-    c.v.x * c.v.x + c.v.y * c.v.y + c.v.z * c.v.z +
-        2.0 * (c.g.x * c.m.x + c.g.y * c.m.y + c.g.z * c.m.z) - c.g.w * c.g.w
+    c.v.x * c.v.x + c.v.y * c.v.y + c.v.z * c.v.z - c.g.w * c.g.w +
+        2.0 * (c.g.x * c.m.x + c.g.y * c.m.y + c.g.z * c.m.z)
   ))
 
 func normBulkSquared*(s: Sphere): float {.inline.} =
