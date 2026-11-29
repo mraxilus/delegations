@@ -32,9 +32,11 @@
 ##     must take as possible alias of operand; each read before first write lets gcc vectorise,
 ##     as hand code returning by value lets it. Suite `Internal: Inspector` holds every
 ##     reference function to no fill, no copy and no check.
-##   Norms and unitize carry no reference here: library defines them as square roots of
-##     inner products, which are indefinite under conformal metric and yield NaN on real
-##     objects; gap list records that from measured NaN share rather than from any form.
+##   Norms of each part and radius norm follow Tables 4.12 and 4.13, squared and as root.
+##     Terathon's `Squared…Norm` spells each square term for term, and spells no root.
+##     Radius root is float root of its square, so imaginary object reads NaN, as in library.
+##     Center norm (4.43) has no form here: library declares it as error, so nothing pairs it.
+##   Unitize carries no reference here, so its gap row shows dash where reference would stand.
 ##   Cost: only round-object rows exist; flats are results of carriers, never operands.
 
 {.experimental: "strictFuncs".}
