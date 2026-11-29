@@ -132,6 +132,8 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
   Color shows only on a terminal, and `NO_COLOR` turns it off.
 - On a terminal, a finding that a fix clears prints only in a row of its file, its lines and its
   rule.
+- A tool keeps no process alive between its runs, as a server or a daemon that waits for its next
+  call. A project whose work needs one by its nature names that need and its reason in its record.
 - Put an expensive check under `when compileOption("assertions"):`. Put the profiler import in
   every entry module, library umbrella and test entry alike, right after the pragmas, on two
   lines:
