@@ -19,6 +19,7 @@
 ##
 ## Bootstrap order, left to right:
 ##
+##   ```text
 ##   pga -> objects -> mesh -> scene -> panel ------------> main
 ##                       |       ^--------^                  ^
 ##   camera -> picking --+-> interaction ---------------------
@@ -26,6 +27,7 @@
 ##   sdl3 -> gui ----------------------------------------------
 ##   opengl -> renderer -----------------------------------------
 ##   scene -> storyboard -------------------------------------------
+##   ```
 ##
 ##   objects reads drawable quantities out of multivectors.
 ##   mesh tessellates those quantities into vertices, into fixed storage.
@@ -120,7 +122,7 @@ import ./[arena, gif, gui, image, opengl as gl, panel, renderer, sampler, sdl3]
 
 #[ Application Configuration ]#
 
-const
+const  #  Fix window's title, samples and size, font faces and their variables, and export path.
   TITLE* = captionWindow()
     ## Name window wears in whatever bar host draws for it.
     ##   Read from `wording.captionWindow` rather than typed again: product naming itself
@@ -174,7 +176,7 @@ const
   SIZE_FONT* = 16.0'f32
   PATH_EXPORT_DEFAULT* = "pga_visualiser.png"
 
-const
+const  #  Fix settling, preview ink, GIF timing, export bounds, arena capacities and driven runs.
   FRAMES_SETTLE = 2  ## Draw this many frames before capturing, so widget layout has settled.
   INK_PREVIEW = Ink.Guide
     ## Tint add panel's uncommitted multivector in this palette handle, muted.
@@ -251,27 +253,25 @@ static:
     &"Each frame arena must hold placement for each handle and draw scratch; got " &
     &"`{CAPACITY_ARENA_FRAME}` for `visualiser.capacity_arena_frame`."
 
-# Hold vertex storage at module scope, far too large for stack frame.
-var
+var  #  Hold vertex storage at module scope, far too large for stack frame.
   MESHES_SCENE: Meshes  ## Every scene object, excluding world furniture below.
   MARKS_PICKED: array[OBJECTS_MAX, bool]  ## Mark each picked handle while meshes assemble.
-    ## Set and cleared around loops of `assembleMeshes`; see `selection.markOnto`.
+    ##   Set and cleared around loops of `assembleMeshes`; see `selection.markOnto`.
   MESHES_FURNITURE: Meshes  ## Lattices and world axes alone, drawn in own pass first.
-    ## Every object's translucent veil then blends over reference marks.
-    ## Thinner width (`mesh.WIDTH_LINE_FURNITURE`) is geometry, not draw setting; this
-    ## ordering needs pass.
+    ##   Every object's translucent veil then blends over reference marks.
+    ##   Thinner width (`mesh.WIDTH_LINE_FURNITURE`) is geometry, not draw setting; this
+    ##     ordering needs pass.
   CLOCK_PULSE: PulseClock  ## Each selected object's orientation-pulse phase, held across
-    ## frames.
-    ## Module scope as `HISTORY_DESKTOP` is: too large for stack, outlives frames.
+    ##   frames.
+    ##   Module scope as `HISTORY_DESKTOP` is: too large for stack, outlives frames.
   HISTORY_DESKTOP: History  ## Undo/redo timeline of scene-content edits.
-    ## Too large for stack (`history.CAPACITY_HISTORY * sizeof(Scene)`).
-    ## Zeroed placeholder until `main` seeds it via `initHistory` once startup scene is
-    ## built.
+    ##   Too large for stack (`history.CAPACITY_HISTORY * sizeof(Scene)`).
+    ##   Zeroed placeholder until `main` seeds it via `initHistory` once startup scene is built.
 
 
-# Reserve one program arena for program's whole life, and two frame arenas turned each frame.
-#   What one frame carved is still readable through next; see `arena.ArenasFrame`.
-#   Third region, object pool, is `Scene`'s own; see `arena`.
+#  Reserve one program arena for program's whole life, and two frame arenas turned each frame.
+#    What one frame carved is still readable through next; see `arena.ArenasFrame`.
+#    Third region, object pool, is `Scene`'s own; see `arena`.
 var
   BUFFER_ARENA_PROGRAM: array[CAPACITY_ARENA_PROGRAM, byte]
   ARENA_PROGRAM = initArena(BUFFER_ARENA_PROGRAM)
@@ -281,26 +281,27 @@ var
 
 # Carve pixel readback every export reuses, once, from program arena.
 var PIXELS_READBACK = push[uint8](ARENA_PROGRAM, WIDTH_EXPORT_MAX * HEIGHT_EXPORT_MAX * 3)
+  ## Hold RGB pixels read back from framebuffer, for each export and each GIF frame.
 
-# Carve every GIF frame storyboard run collects, once, from program arena.
-#   Back to back, before `writeGif` reads them all at end.
+#  Bound size and count of GIF frames storyboard run collects.
+#    Frames stand back to back in `GIF_FRAMES`, before `writeGif` reads them all at end.
 const
   WIDTH_GIF_MAX = PIXELS_WIDTH div STRIDE_GIF
   HEIGHT_GIF_MAX = PIXELS_HEIGHT div STRIDE_GIF
   COUNT_GIF_FRAMES_MAX = (len(STEPS) + 1) * (FRAMES_GIF_GROW + FRAMES_GIF_HOLD)
-var GIF_FRAMES =
+var GIF_FRAMES =  ## Carve every GIF frame storyboard run collects, once, from program arena.
   push[uint8](ARENA_PROGRAM, COUNT_GIF_FRAMES_MAX * WIDTH_GIF_MAX * HEIGHT_GIF_MAX * 3)
 
-# Carve export's scratch once from program arena; each export overwrites it from start.
-#   At most one export runs in frame, and each finishes inside its own call.
+#  Carve export's scratch once from program arena; each export overwrites it from start.
+#    At most one export runs in frame, and each finishes inside its own call.
 var
   SCRATCH_EXPORT = push[byte](ARENA_PROGRAM, CAPACITY_SCRATCH_EXPORT)
   ARENA_SCRATCH_EXPORT = initArena(SCRATCH_EXPORT.toOpenArray(0, CAPACITY_SCRATCH_EXPORT - 1))
     ## Carve export's buffers from `SCRATCH_EXPORT`, reset as each export begins.
 
-# Pool PGA share, and values crossing boundary, over `share.SECONDS_SHARE` for panel, and
-#   over whole `--timings` run.
-#   Filled from `sampler` and `boundary` in each frame's snapshot; see `renderFrame`.
+#  Pool PGA share, and values crossing boundary, over `share.SECONDS_SHARE` for panel, and
+#    over whole `--timings` run.
+#    Filled from `sampler` and `boundary` in each frame's snapshot; see `renderFrame`.
 var
   RING_SHARE = initRingShare[CountsShare]()
   COUNTS_SHARE_RUN: CountsShare
@@ -309,12 +310,13 @@ var
 
 # Hold timing buffer at module scope as `MESHES_SCENE` is.
 #   Too large for stack, touched only by `--timings` run.
-var TIMINGS_FRAME_MILLISECONDS: array[FRAMES_TIMING_MAX, float32]
-# Placing side for every live handle, placed by every frame as browser places it; see
-#   `framing.placeEvery`.
-#   Read by every walk of that frame: reach, local scale, cull, emission, hover pick.
-#   Carved first from frame arena at each turn, so frame before stays readable; see
-#   `turnFrame`. Frame arenas' capacity counts it.
+var TIMINGS_FRAME_MILLISECONDS: array[FRAMES_TIMING_MAX, float32]  ## Hold each frame's time.
+#  Hold placing side for every live handle, placed by every frame as browser places it.
+#    See `framing.placeEvery`.
+#    Read by every walk of that frame: reach, local scale, cull, emission, hover pick.
+#    Carved first from frame arena at each turn, so frame before stays readable.
+#      See `turnFrame`.
+#    Frame arenas' capacity counts it.
 var
   PLACEMENTS = ARENAS_FRAME.current.push[:PlacementsWhole](1)
     ## Hold this frame's placements, by handle, in frame arena this frame carves.
@@ -372,7 +374,7 @@ proc placeEdited(scene: Scene) =
 
 #[ Command Line ]#
 
-type
+type  #  Define options of command line, and state of each scripted drive.
   Options = object  ## Define what command line asked of this run.
     path_screenshot: string  ## Where one-shot export is written; empty for none.
     path_storyboard: string  ## Directory scripted construction is written to; empty for none.
@@ -382,52 +384,52 @@ type
     is_timed: bool  ## Whether to record and report per-frame timing statistics.
     is_novsync: bool  ## Whether to disable vsync from startup, for uncapped timing runs.
     is_filled: bool  ## Whether to top scene up to capacity with synthetic objects.
-      ## For timing heaviest tessellation and draw load.
+      ##   For timing heaviest tessellation and draw load.
     scale_demo: Option[ScaleOrrery]  ## Which size of orrery preset to open on, if any.
-      ## Instead of storyboard's seeds, through same `orrery.showOrrery` browser's demo
-      ## buttons load.
-      ## `Option`, not `bool` and size: "no demo" and "demo at default size" differ, and
-      ## sentinel size would put absence inside value's range.
+      ##   Instead of storyboard's seeds, through same `orrery.showOrrery` browser's demo buttons
+      ##     load.
+      ##   `Option`, not `bool` and size: "no demo" and "demo at default size" differ, and
+      ##     sentinel size would put absence inside value's range.
     is_tabs_listed: bool  ## Whether to print help's tab names and quit, drawing nothing.
-      ## Build driver reads them, so list of tabs has one home; see `help.HelpPath`.
+      ##   Build driver reads them, so list of tabs has one home; see `help.HelpPath`.
     is_drag_driven: bool  ## Whether to script construction drag through event queue.
-      ## Headless run then shows drag mid-gesture; see `driveDrag`.
+      ##   Headless run then shows drag mid-gesture; see `driveDrag`.
     is_key_driven: bool  ## Whether to script run of view keys through event queue.
-      ## Headless run then shows they reach view; see `driveKeys`.
+      ##   Headless run then shows they reach view; see `driveKeys`.
     is_select_driven: bool  ## Whether to script clicks picking one, two and three objects.
-      ## Headless run then shows floating selection menu at each; see `driveSelect`.
+      ##   Headless run then shows floating selection menu at each; see `driveSelect`.
     is_undo_driven: bool  ## Whether to script construction, orbit away and undo.
-      ## Headless run then shows where undo leaves view; see `driveUndo`.
+      ##   Headless run then shows where undo leaves view; see `driveUndo`.
     is_sky_driven: bool  ## Whether to script drag and click on bare sky.
-      ## Headless run then shows press on it still reaches camera; see `driveSky`.
+      ##   Headless run then shows press on it still reaches camera; see `driveSky`.
     is_search_driven: bool  ## Whether to script `/` and typed label.
-      ## Headless run then shows search reaches objects list; see `driveSearch`.
+      ##   Headless run then shows search reaches objects list; see `driveSearch`.
     is_menu_driven: bool  ## Whether to open top menu at startup, with no click.
-      ## Headless run has no pointer to press `☰` with, exactly as it has none for help's
-      ## tabs; verdict then reads what menu laid out.
+      ##   Headless run has no pointer to press `☰` with, exactly as it has none for help's tabs.
+      ##     Verdict then reads what menu laid out.
     is_font_faces_driven: bool  ## Whether to ask each role's font face for every codepoint shown.
-      ## Headless run then shows no text drawn falls to `.notdef`; see `shown`.
+      ##   Headless run then shows no text drawn falls to `.notdef`; see `shown`.
     is_edit_driven: bool  ## Whether to open edit on object far out and save it unchanged.
-      ## Headless run then shows what staging keeps of it; see `driveEdit`.
+      ##   Headless run then shows what staging keeps of it; see `driveEdit`.
     is_wheel_driven: bool  ## Whether to pick object, then turn wheel over menu pick opens.
-      ## Headless run then shows where that wheel goes; see `driveWheel`.
+      ##   Headless run then shows where that wheel goes; see `driveWheel`.
     is_escape_driven: bool  ## Whether to stand up all Escape sheds, then press it repeatedly.
-      ## Headless run then shows what each press shed; see `driveEscape`.
+      ##   Headless run then shows what each press shed; see `driveEscape`.
     is_chords_driven: bool  ## Whether to hold keys under modifiers, and undo by key printed.
-      ## Headless run then shows what control, alt and layout do; see `driveChords`.
+      ##   Headless run then shows what control, alt and layout do; see `driveChords`.
     is_bulk_driven: bool  ## Whether to hide two objects from menu, undo, delete them, undo.
-      ## Headless run then shows each act takes one step of undo; see `driveBulk`.
+      ##   Headless run then shows each act takes one step of undo; see `driveBulk`.
     is_fields_driven: bool  ## Whether to hand view section's two fields values past bounds.
-      ## Headless run then shows where each lands; see `driveFields`.
+      ##   Headless run then shows where each lands; see `driveFields`.
     is_hover_driven: bool  ## Whether to pick under still pointer, then hold arrow key.
-      ## Headless run then shows when hover stands; see `driveHover`.
+      ##   Headless run then shows when hover stands; see `driveHover`.
     path_help_driven: Option[HelpPath]  ## Which help tab to open at startup, if any.
-      ## Headless run cannot click tab strip, so `--drive-help:<tab>` names one.
+      ##   Headless run cannot click tab strip, so `--drive-help:<tab>` names one.
 
   KeyStep = object  ## Define one frame of scripted keyboard run; see `KEYS_DRIVEN`.
-    ## Frame carrying no key is point of `Option`.
-    ##   Held key moves camera on frames between press and release, and script sending
-    ##   event every frame could never leave it held.
+    ##   Frame carrying no key is point of `Option`.
+    ##     Held key moves camera on frames between press and release, and script sending
+    ##       event every frame could never leave it held.
     pressed: Option[tuple[scancode: Scancode, keycode: uint32]]
     is_down: bool  ## Whether this step presses key or lets go of it.
 
@@ -918,7 +920,7 @@ proc drawSelectionMarker(
     result.inc
 
 
-const
+const  #  Fix tones of choice menu's wedges.
   # Take floating selection menu's tones, so wheel and that menu read as one control.
   #   From browser's `--surface-raised`, `--border`, `--accent` and `--accent-ink`, same
   #   copy `gui_shim.guiButtonToggle` makes: chrome palette is stylesheet on one front-end
@@ -1008,7 +1010,7 @@ proc drawChoiceMenu(interaction: Interaction, scene: Scene) =
     )
 
 
-const
+const  #  Fix tones, margin and heights of scale bar.
   # Take page's scale bar: `--ink-faint` bracket and `--ink-muted` label, in its corner.
   #   Check siblings when changing one: `shell.html`'s `.ruler` block and `:root`.
   TONE_RULER_BAR = (red: 0.357'f32, green: 0.400'f32, blue: 0.451'f32)
@@ -1695,6 +1697,7 @@ proc reportTimings(milliseconds: var openArray[float32]) =
   sort(milliseconds)
 
   template atPercentile(fraction: float): float32 =
+    ## Read sorted frame time `fraction` of way through, clamped to last.
     milliseconds[min(count-1, int(fraction*float(count)))]
 
   let (p50, p90, p95, p99) =
@@ -1734,8 +1737,8 @@ proc driveDrag(
   const
     (frame_reach_source, frame_press, frame_reach_target) = (2, 3, 4)
     (frame_reach_more, frame_release) = (FRAME_RELEASE_MORE - 1, FRAME_RELEASE_MORE)
-      ## Reach `more…` wedge two frames past menu opening, then let go on it.
-      ##   Shorter runs still capture open menu.
+      #  Reach `more…` wedge two frames past menu opening, then let go on it.
+      #    Shorter runs still capture open menu.
   if count_drawn == frame_reach_more or count_drawn == frame_release:
     # Aim at wedge itself, from same `anchorWedge` that drew it.
     #   Never pixel guessed from compass.
@@ -1778,7 +1781,7 @@ func stepHold(): KeyStep = KeyStep(pressed: none((Scancode, uint32)), is_down: f
   ## Let frame pass with whatever is held still held, so hold covers real frames.
 
 
-const
+const  #  Name keycodes that scripted key runs send.
   KEYCODE_RIGHT = 1073741903'u32
   KEYCODE_UP = 1073741906'u32
   KEYCODE_SHIFT = 1073742049'u32
@@ -1844,13 +1847,13 @@ const TEXT_SEARCH_DRIVEN = "ground"
 
 
 proc driveSearch(window: Window, panel: var Panel, scene: Scene, count_drawn: int) =
-  ## Pick object search will not match, press `/`, then type label, one step per frame, for
-  ## `--drive-search`.
+  ## Pick object search will not match, press `/`, then type label, one step per frame,
+  ##   for `--drive-search`.
   ##   Pick is made through panel rather than by click: claim is that search keeps it listed,
-  ##   and `--drive-select` holds clicks.
+  ##     and `--drive-select` holds clicks.
   ##   Keys posted to queue rather than handed to `handleEvent`, for reason `driveDrag` gives.
   ##   Typed as text event, which is what Dear ImGui reads into focused field, stamped with
-  ##   this window, since its backend drops event naming none of its own.
+  ##     this window, since its backend drops event naming none of its own.
   ##   Frame between `/` and text lets field take keyboard `/` handed it.
   const frame_first = 3  # Past startup, so first frame's layout has settled.
   if count_drawn == frame_first - 1:
@@ -1875,7 +1878,7 @@ proc driveSearch(window: Window, panel: var Panel, scene: Scene, count_drawn: in
   sdl3.pushEvent(addr event)
 
 
-const
+const  #  Fix place, radius and label of object `--drive-edit` edits.
   PLACE_EDIT_DRIVEN = Position(x: 698390.5003793767, y: -953804.3278982069, z: -2043454.9154813075)
     ## Place `--drive-edit` edits: two million units out, as demo's HD 222237 b stands.
     ##   `float32` steps eighth of unit there.
@@ -1926,8 +1929,8 @@ proc driveSelect(
     frame_first = 2  # Past startup, so first frame's layout has settled.
     steps_click = 6  # Three clicks, each frame to reach and frame to press.
     lut_handle_by_step = [0, 0, 1, 1, 2, 2, 2, 2, 0, 0]
-      ## Name which object each step aims at.
-      ##   Three clicks on 0, 1 and 2, then drag from 2 (one menu follows) onto 0.
+      #  Name which object each step aims at.
+      #    Three clicks on 0, 1 and 2, then drag from 2 (one menu follows) onto 0.
   let step = count_drawn - frame_first
   if step notin 0..<len(lut_handle_by_step): return
   let
@@ -1968,7 +1971,7 @@ proc driveSelect(
     sdl3.pushEvent(addr release)
 
 
-const
+const  #  Fix label, notches and inset that `--drive-wheel` uses.
   LABEL_WHEEL_DRIVEN = "b"  ## Label of object `--drive-wheel` picks, as page's `wheel.ts` does.
   NOTCHES_WHEEL_DRIVEN = 3  ## Notches in `--drive-wheel` turns over menu, as page's drive does.
   PIXELS_INSIDE_MENU = 12.0'f32
@@ -1984,15 +1987,15 @@ proc driveWheel(
   width, height, count_drawn: int;
   scale: DrawExtent;
 ) =
-  ## Pick object `b` with button that reveals menu, then turn wheel over menu, for
-  ## `--drive-wheel`.
+  ## Pick object `b` with button that reveals menu, then turn wheel over menu,
+  ##   for `--drive-wheel`.
   ##   Menu scrolls nothing, so wheel there should zoom view about pick, as on page.
   ##   Waits on pick's ease itself rather than frame count: menu rides object while ease
-  ##   carries it, so pointer sent early could land beside menu.
+  ##     carries it, so pointer sent early could land beside menu.
   ##   Posted to SDL's queue, split across frames, for reasons `driveDrag` and `driveSelect`
-  ##   give; same warning about byte-comparing.
+  ##     give; same warning about byte-comparing.
   ##   Pointer events name this window, since Dear ImGui must read pointer over menu as it
-  ##   would; see `MouseMotionEvent`.
+  ##     would; see `MouseMotionEvent`.
   const frame_first = 2  # Past startup, so first frame's layout has settled.
   if count_drawn == frame_first:
     var handles: array[OBJECTS_MAX, int]
@@ -2056,9 +2059,9 @@ proc driveBulk(
   now: float
 ) =
   ## Pick first two objects, hide both from menu and undo once, then delete both and undo
-  ## once, for `--drive-bulk`.
+  ##   once, for `--drive-bulk`.
   ##   Through panel's own `hideSelected` and `deleteSelected`, as menu's buttons call them:
-  ##   headless run has no pointer to press them with, as `--drive-edit` has none.
+  ##     headless run has no pointer to press them with, as `--drive-edit` has none.
   ##   One act for each frame, read next frame, once its layout has run.
   const frame_first = 3  # Past startup, so first frame's layout has settled.
   let step = count_drawn - frame_first
@@ -2089,10 +2092,10 @@ proc driveBulk(
 
 
 proc driveFields(drive: var FieldsDrive; panel: var Panel; camera: var Camera; count_drawn: int) =
-  ## Hand view section's field of view and distance values past their bounds, for
-  ## `--drive-fields`.
+  ## Hand view section's field of view and distance values past their bounds,
+  ##   for `--drive-fields`.
   ##   Through panel's own `commitFieldOfView` and `commitDistance`, as fields call them:
-  ##   headless run types into no Dear ImGui field, as `--drive-edit` presses no button.
+  ##     headless run types into no Dear ImGui field, as `--drive-edit` presses no button.
   ##   Entry left empty never reaches either, since Dear ImGui keeps value field held.
   ##   Puts camera back, for what run draws after.
   const frame_first = 3  # Past startup, so first frame's layout has settled.
@@ -2110,7 +2113,7 @@ proc driveFields(drive: var FieldsDrive; panel: var Panel; camera: var Camera; c
   drive.is_run = true
 
 
-const
+const  #  Fix frames that `--drive-hover` holds and waits.
   FRAMES_HELD_HOVER = 12
     ## Hold arrow key `--drive-hover` holds this many frames, reading hover in each.
   FRAMES_EASE_HOVER = 240
@@ -2129,11 +2132,12 @@ proc pushKey(scancode: Scancode; keycode: uint32; modifiers: uint16; is_down: bo
 proc driveHover(
   drive: var HoverDrive; window: Window; panel: Panel; interaction: Interaction; count_drawn: int
 ) =
-  ## Rest pointer at middle of view, pick by keyboard, hold right arrow, then let go, for
-  ## `--drive-hover`.
+  ## Rest pointer at middle of view, pick by keyboard, hold right arrow, then let go,
+  ##   for `--drive-hover`.
   ##   Keyboard pick carries its object to middle, under pointer that never moves, so hover
-  ##   must follow ease there. Held arrow then orbits about pick, which stays under pointer,
-  ##   so hover must drop for whole move and come back once it ends, as page's does.
+  ##     must follow ease there.
+  ##   Held arrow then orbits about pick, which stays under pointer, so hover must drop for
+  ##     whole move and come back once it ends, as page's does.
   ##   Reads in each frame what frame before it picked, once its layout has run.
   ##   Pointer event names this window, so Dear ImGui reads pointer where view does.
   const frame_first = 2  # Past startup, so first frame's layout has settled.
@@ -2311,7 +2315,7 @@ proc driveSky(scene: var Scene; camera: Camera; width, height, count_drawn: int;
   sdl3.pushEvent(addr event)
 
 
-const
+const  #  Fix what `--drive-escape` and `--drive-chords` stand up, hold and send.
   LETTERS_STANDING = "HMGEPS"
     ## Spell what stands for Escape to shed, one letter each, in `interaction.BackOut`'s order.
     ##   Help, top menu, gesture, edit, selection menu (P for its pop-up), selection: as page's
@@ -2319,8 +2323,8 @@ const
   LABEL_ESCAPE_DRAGGED = "o"
     ## Label of object `--drive-escape` drags from: origin, which opening view centres.
   FRAMES_HELD_CHORDS = 60
-    ## Hold each key `--drive-chords` holds this many frames, from rest: half second at
-    ## `SECONDS_FRAME_DRIVEN`, as page's `keys.ts` holds.
+    ## Hold each key `--drive-chords` holds this many frames, from rest.
+    ##   Half second at `SECONDS_FRAME_DRIVEN`, as page's `keys.ts` holds.
   KEYCODE_CONTROL = 1073742048'u32  ## Name SDL's keycode for left control, as script sends it.
   KEYCODE_ALT = 1073742050'u32  ## Name SDL's keycode for left alt, as script sends it.
 
@@ -2345,13 +2349,14 @@ proc driveEscape(
   width, height, count_drawn: int;
   scale: DrawExtent;
 ) =
-  ## Stand up everything Escape sheds at once, then press it until nothing stands, for
-  ## `--drive-escape`.
+  ## Stand up everything Escape sheds at once, then press it until nothing stands,
+  ##   for `--drive-escape`.
   ##   Drag is real: pointer reaches `o` and presses on it, as reader's would.
-  ##   Rest opens through panel's own entries, as `--drive-edit` opens its session: claim is
-  ##   order Escape sheds them in, and each control's way of opening one is check of its own.
-  ##   One press for each frame, read next frame, once its layout has run; one press more
-  ##   than things standing, which must shed nothing.
+  ##   Rest opens through panel's own entries, as `--drive-edit` opens its session.
+  ##     Claim is order Escape sheds them in, and each control's way of opening one is check
+  ##       of its own.
+  ##   One press for each frame, read next frame, once its layout has run.
+  ##   One press more than things standing, which must shed nothing.
   const frame_first = 2  # Past startup, so first frame's layout has settled.
   let step = count_drawn - frame_first
   if step < 0: return
@@ -2402,11 +2407,12 @@ proc driveEscape(
 proc driveChords(
   drive: var ChordDrive; scene: var Scene; camera: Camera; count_drawn: int; now: float
 ) =
-  ## Hold space, then control alone, then W under alt, then undo and redo by key printed, for
-  ## `--drive-chords`.
+  ## Hold space, then control alone, then W under alt, then undo and redo by key printed,
+  ##   for `--drive-chords`.
   ##   Each hold from rest for `FRAMES_HELD_CHORDS` frames, read frame after its release.
-  ##   QWERTZ prints Z where QWERTY prints Y: undo goes at Y's place with Z's print, and redo
-  ##   at Z's place with Y's print, as page's `keys.ts` dispatches them.
+  ##   QWERTZ prints Z where QWERTY prints Y.
+  ##     Undo goes at Y's place with Z's print, and redo at Z's place with Y's print, as
+  ##       page's `keys.ts` dispatches them.
   const
     frame_first = 3  # Past startup, so first frame's layout has settled.
     held = FRAMES_HELD_CHORDS
@@ -2472,6 +2478,7 @@ proc verdictDriven(
   var count_failed = 0
 
   proc report(name: string, is_passing: bool, detail: string) =
+    ## Print verdict of one check with its detail, and count it where it fails.
     if not is_passing: inc count_failed
     echo (if is_passing: "  ok   " else: " FAIL  ") & name & " -- " & detail
 
@@ -3173,10 +3180,11 @@ proc runStoryboard(
     dims_gif = (0, 0)
     count_frames_gif = 0
     clock = 0.0
-    are_dimmed: array[OBJECTS_MAX, bool]  ## Every handle starts un-dimmed.
-      ## Right for seeds-only frame captured below.
+    are_dimmed: array[OBJECTS_MAX, bool]  #  Every handle starts un-dimmed.
+      #    Right for seeds-only frame captured below.
 
   template renderAt(now: float): (int, int) =
+    ## Render one frame of scene at `now`, after turning frame arenas over, and report its size.
     # Turn frame arenas over here as interactive loop turns them.
     #   Each render carves its own `DrawScratch`, and capture run that never turns overflows
     #   arena within few sub-frames. Turn carves placements render places into.

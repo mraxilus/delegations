@@ -38,7 +38,7 @@ const HEADER_ZLIB = "<zlib.h>"  ## Name header compression and checksum are impo
 #   Every binary importing this module then links it, tests included.
 {.passL: "-lz".}
 
-type
+type  #  Mirror integer types of zlib.
   Byte = uint8  ## Mirror `Bytef`.
   Ulong = culong  ## Mirror `uLong` and `uLongf`.
   Uint = cuint  ## Mirror `uInt`.
@@ -68,7 +68,7 @@ proc crc32(crc: Ulong, buffer: ptr Byte, length: Uint): Ulong
 
 #[ Encoder Configuration ]#
 
-const
+const  #  Fix channels, compression level and signature of PNG.
   CHANNELS = 3  ## Fix channel count, as encoder writes truecolour without alpha.
   LEVEL_COMPRESSION* {.define: "visualiser.level_compression".} = 6
     ## Set deflate effort, from 0 for stored to 9 for smallest.
