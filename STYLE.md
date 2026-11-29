@@ -130,6 +130,8 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
   line reads ``path:line:column: rule: actual="…" expect="…" message="…" help="…"``, with each
   value quoted and escaped. A check of the terminal picks the form, and a flag forces either one.
   Color shows only on a terminal, and `NO_COLOR` turns it off.
+- On a terminal, a finding that a fix clears prints only in a row of its file, its lines and its
+  rule.
 - Put an expensive check under `when compileOption("assertions"):`. Put the profiler import in
   every entry module, library umbrella and test entry alike, right after the pragmas, on two
   lines:
