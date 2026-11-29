@@ -25,7 +25,8 @@ from ../src/pga_benchmark/evaluations import
   ENTRY_LIBRARY, RUNS_EVALUATION, algebrasEvaluated, digestEdits, functionsChanged, compareNan,
   readLibrary, compileCost, pairTimes
 from ../src/pga_benchmark/catalogue {.all.} import isTypingSound
-from ../src/pga_benchmark/inspect {.all.} import keyLibrary, keyedCatalogue, stemLibrary
+from ../src/pga_benchmark/inspect {.all.} import
+  keyLibrary, keyReference, keyedCatalogue, stemLibrary
 from ../src/pga_benchmark/machine import entries
 from ../src/pga_benchmark/unitized import nil
 
@@ -61,6 +62,9 @@ const  # Name library checkout and sources suites read, and floors that laws hol
     elif DIMENSIONS == 4 and IS_CONFORMAL: 46
     else: 1
     ## Measurands with derived bound and emitted function at pin, which soundness law must read.
+  FLOOR_OBJECTS_REAL = 4
+    ## Objects of each radius row whose reference root is real, so NaN alike is not all it holds.
+    ##   Fewest at pin is round point at cga5d, 10 of 64.
   SOURCE_OPERATORS = staticRead(LIBRARY & "/pga/operators.nim")
     ## Library operators, generated and hand-written.
   SOURCE_MULTIVECTORS = staticRead(LIBRARY & "/pga/multivectors.nim")
@@ -107,7 +111,9 @@ proc emitTestsReference(measurands: seq[Measurand], section: string): NimNode {.
   ## Build one test per typed measurand cited under section, holding library to reference.
   ##   Operands pair pool element i with element j = (7i + 3) mod OBJECTS, so pairs vary.
   result = newStmtList()
-  let (m, n) = (ident"m", ident"n")  # plain idents, so expression and reference bind them
+  let
+    (m, n) = (ident"m", ident"n")  # plain idents, so expression and reference bind them
+    count_real = ident"count_real"  # objects whose reference holds no NaN; radius row reads it
   for p in measurands:
     if p.reference.len == 0 or not p.cite.isCitedUnder(section): continue
     let
@@ -118,8 +124,20 @@ proc emitTestsReference(measurands: seq[Measurand], section: string): NimNode {.
       m_reference = parseExpr(namePoolReference(p.operands[0]))
       n_reference = parseExpr(namePoolReference(p.operands[1]))
       name = newLit(p.id & "  # " & p.cite)
+      #  Compare as library does; radius norm also counts NaN in same element of both as alike.
+      is_radius = p.symbol == "|⊘"
+      is_near =
+        if is_radius: ident"isNearOrNanAlike"
+        else: ident"=~"
+      #  Hold radius row to floor of real roots, so pool of imaginary objects alone fails it.
+      check_floor =
+        if is_radius:
+          quote do:
+            check `count_real` >= FLOOR_OBJECTS_REAL  # comparison of NaN alone holds nothing
+        else: newEmptyNode()
     result.add quote do:
       test `name`:
+        var `count_real` {.used.} = 0  # Read by check of radius row alone.
         for i in 0..<OBJECTS:
           let
             j = (i * 7 + 3) mod OBJECTS
@@ -133,7 +151,9 @@ proc emitTestsReference(measurands: seq[Measurand], section: string): NimNode {.
                 `m` {.used.} = `m_library`[i]  # Read by `expression`.
                 `n` {.used.} = `n_library`[j]  # Read by binary `expression`; unary leaves it.
               `expression`
-          check widen(got) =~ expected  # library on images equals reference embedded
+          check `is_near`(widen(got), expected)  # library on images equals reference embedded
+          if not expected.isNanAny: inc `count_real`
+        `check_floor`
 
 
 proc emitTestSkipped(): NimNode {.compileTime.} =
@@ -208,6 +228,23 @@ macro checkTransformsAnyNorm(measurands: static seq[Measurand]): untyped =
   result = quote do:
     suiteInProc "Reference: Motor of any norm":
       `tests`
+
+
+func isNearOrNanAlike(got, expected: Multivector): bool =
+  ## Decide whether library and reference agree, where NaN in same element of both is agreement.
+  ##   Float root of negative square is NaN in library's radius norm and in reference alike.
+  ##     NaN in one alone, or in different elements, still differs.
+  var (got_finite, expected_finite) = (got, expected)
+  for basis in Basis:
+    if got[basis].isNaN and expected[basis].isNaN:
+      (got_finite[basis], expected_finite[basis]) = (0.0, 0.0)
+  got_finite =~ expected_finite
+
+
+func isNanAny(m: Multivector): bool =
+  ## Decide whether any element of multivector is NaN, as root of negative square gives.
+  for basis in Basis:
+    if m[basis].isNaN: return true
 
 
 func isNear[B: static Bases](got, expected: MultivectorOf[B]): bool =
@@ -404,6 +441,28 @@ suiteInProc "Chapter 2":
 
 
 checkReferencesWiki(CATALOGUE)
+
+
+
+suiteInProc "Wiki: Center norm":
+  test "center norm of each round object is root of its round bulk and flat weight  # 4.43":
+    # Library declares `|⊙` as error, so law holds reference to two norms library does spell.
+    when declared(POOL_POINTROUND):
+      template holdCenter(pool: untyped) =
+        ## Hold squared and root center norm of each object of pool to ‖𝐮‖∙² + ‖𝐮‖□².
+        for u in pool:
+          let
+            𝐮 = widen(u)
+            square = (`|∙²`𝐮)[Basis.scalar] + (`|□²`𝐮)[Basis.scalarAnti]
+          check normCenterSquared(u).isNear(square)  # 4.43
+          check normCenter(u).isNear(sqrt(square))  # 4.43
+
+      holdCenter(POOL_POINTROUND)
+      holdCenter(POOL_DIPOLE)
+      holdCenter(POOL_CIRCLE)
+      when declared(POOL_SPHERE): holdCenter(POOL_SPHERE)
+    else:
+      skip()  # rigid algebras hold no round object
 checkTransformsAnyNorm(CATALOGUE)
 
 
@@ -761,6 +820,23 @@ suiteInProc "Internal: Inspector":
         is_transform = p.id.startsWith("transform_")
         expected: set[0..1] = (if is_typed_library and is_transform: {1} else: {})
       check p.typed == expected
+
+
+  test "key of each typed reference names reference function baseline counts":
+    # Found in `gaps.md` at `bd77447e`: `Antiscalar(normWeightSquared(m))` keyed as `Antiscalar()`,
+    #   so row of each squared weight norm showed no count of its reference.
+    # Test build names reference module apart from `bench`'s, so inspector keeps none of it from
+    #   this cache; law reads functions `baseline` counted instead, which gap list joins.
+    const counted = staticRead("../baseline/static_" & NAME_ALGEBRA & ".json")
+    if not CATALOGUE.anyIt(it.reference.len > 0):
+      echo "    typed reference exists at rga3d, rga4d, cga4d and cga5d alone, so law skips (IX.9)"
+      skip()
+    else:
+      let functions = parseJson(counted)["functions"]
+      for p in CATALOGUE:
+        if p.reference.len == 0: continue
+        checkpoint p.id & ": " & p.reference
+        check functions.hasKey(p.keyReference)
 
 
   test "typed stem is motor's alone, and a typed stem of any other kind fails":
