@@ -77,7 +77,10 @@ negative for about half of all multivectors, and there the float root of `|⊘` 
   part on 𝟙 takes each sign, so each object has a radius. Where ε² = +1, that part is never
   negative, so an imaginary object has none.
 - **Radius.** The radius norm is the radius of a round object times its weight, so a division by
-  the weight norm gives the radius. An imaginary object has a negative square of its radius.
+  the weight norm gives the radius. An imaginary object has a negative square of its radius. The
+  book takes the root of the antidot and not of the dot, since u • u = −r² (4.44). The root of
+  the dot would be imaginary for a real object, and real for an imaginary one. So its radius
+  norm, √(u ∘ u) in (4.45), is real for a real object and imaginary for an imaginary one.
 - **Place of the radius norm.** `pga/scalars.nim` imports `pga/operators.nim`, which holds the
   products of pairs. So `pga/operators.nim` cannot import the root, and both forms of `|⊘` move to
   `pga/scalars.nim`, after `sqrtAnti`. The typed form reads `coefficientOr` of `pga/operators.nim`
@@ -242,12 +245,14 @@ None. The Architect ruled on 2026-11-17 that `|⊘` holds the root and its alias
 ## Evidence
 
 `laws.nim` holds each law on 4 096 seeded samples, beside structured ones such as zero, the basis
-elements and the edges of each domain. It imports the library with P04 and this change applied,
-and nothing else. Each law compares against a product, a complement or a norm of the library, or
-against an authority:
+elements and the edges of each domain. The law of the tables of the book takes 8 192 samples of
+each round object, so its rarer sign passes the floor. It imports the library with P04 and this
+change applied, and nothing else. Each law compares against a product, a complement or a norm of
+the library, or against an authority:
 
 - Lengyel's `DualNum` at each RGA, for all fourteen functions.
 - `std/complex` at cga4d and cga5d.
+- The closed forms of the radius norm in Table 4.13 at cga5d, and in Table 4.29 at cga4d.
 - The function on each idempotent at cga3d and cga6d.
 
 The laws:
@@ -280,6 +285,10 @@ The laws:
   radius norm of each is |w|r𝟙, |w|r𝟏 or none, and its division by the weight norm is r𝟙 or r𝟏.
 - The typed `|⊘`, the whole `|⊘` and `normRadius` give one value, exactly, or none together. A
   typed vector holds it against its widened copy, on seeded vectors and on round points.
+- At cga5d and cga4d, each round object takes random coefficients of each sign. Its radius norm
+  equals the float root of its closed form in Table 4.13 or 4.29, on 𝟙 or on 𝟏. That reference
+  reads no antidot of the library. The typed form equals the whole form exactly. The division by
+  the round weight norm of Table 4.12 or 4.28 gives the radius.
 
 A copy whose root takes the smaller part by its own root fails the law of the small part at cga3d
 and cga4d. Its root of 1𝟏 + 10⁻¹⁰𝟙 misses the weight by 10⁻¹⁰, and the law stops it. So the laws
