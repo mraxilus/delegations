@@ -1,5 +1,10 @@
-## Run knoller from shell: `knoller [--check] [--nim:path] path...`, fixing each Nim file paths
-##   name.
+## Run knoller from shell: `knoller [--check] [--nim:path] [--form:terminal|line] [--full]
+##   [--rules:id,...] [--skip:id,...] path...`, fixing each Nim file paths name.
+##   Run takes fast rules alone by default, so release build takes under 1 s on PGA library as
+##     given; `--full` takes every rule but experimental ones, `--rules` each rule it names, alone
+##     or beside `--full`, and `--skip` none it names (`rulesTaken`, ruling 7253963358 of #1017).
+##     Pass of rule run skips never runs, so expensive rule asks no compiler there (`main`). Id
+##     naming no rule, and rule both named and skipped, are usage errors, and each says which id.
 ##   Path names file, or directory standing for `.nim`, `.nims` and `.nimble` files `git
 ##     ls-files` lists under it, sorted. Named file of other extension is passed over; path
 ##     naming nothing is usage error, and so is directory naming no Nim file, which says why:
@@ -76,9 +81,11 @@ import ./[
 
 const  #  TODO: Document.
   USAGE = """
-Usage: knoller [--check] [--nim:path] [--form:terminal|line] path...
+Usage: knoller [--check] [--nim:path] [--form:terminal|line] [--full] [--rules:id,...]
+               [--skip:id,...] path...
 
 Fix each Nim file path names; directory stands for Nim files git lists under it.
+Run takes fast rules alone, unless options below name rules.
 
 Options:
   --check        write nothing; report each change due, and exit 1 where any
@@ -87,6 +94,11 @@ Options:
   --form:terminal|line
                  print each finding in terminal form or on one line; default:
                  terminal form at terminal, one line in pipe or log
+  --full         take every rule but experimental ones, expensive ones too
+  --rules:id,... take each rule id names, as `name-case`, alone or beside `--full`;
+                 experimental rule runs only where named so
+  --skip:id,...  take no rule id names; id naming no rule, and rule both named and
+                 skipped, are usage errors
 """
     ## Text printed on usage error.
   FORM_TERMINAL = "terminal"  ## Value of `--form` that prints each finding in terminal form.
@@ -104,6 +116,7 @@ type  #  TODO: Document.
     nim*: string  ## Compiler whose parser proves each removal of parentheses; empty: none named.
     form*: Option[Form]  ## Form each finding prints in; none where terminal picks it.
     paths*: seq[string]  ## Paths named, files or directories, in order given.
+    rules*: set[Rule]  ## Rules run takes, as `rulesTaken` reads options naming them.
 
   Outcome* = object  ## Define what one run writes and prints, and its exit code.
     written*: seq[(string, string)]  ## Path and new text of each file that changes.
@@ -170,14 +183,26 @@ type  #  TODO: Document.
     constants: seq[string]  ## Constants other modules of package export.
     configurations: Configurations  ## Defaults of configurations of package.
     names: NamesPackage  ## Names of package, aliases of library it builds on among them.
+    rules: set[Rule]  ## Rules run takes.
+
+
+func rulesNamed(value: string): tuple[rules: seq[Rule], unknown: seq[string]] =
+  ## Read each rule ids of value name, split at `,`, and each id naming none; empty id names none.
+  for id in value.split(','):
+    let rule = id.parseRule
+    if rule.isSome: result.rules.add rule.get
+    else: result.unknown.add id
 
 
 proc parseOptions*(arguments: openArray[string]): Option[Options] =
   ## Parse command line; `none` on unknown option, value where none belongs, `--nim` without
-  ##   one, or no path.
+  ##   one, id naming no rule, rule both named and skipped, or no path. Rules run takes are
+  ##   those `rulesTaken` reads from `--rules`, `--skip` and `--full`, each repeatable.
   var
     options = Options()
     parser = initOptParser(@arguments)
+    named, skipped: seq[Rule]
+    is_full = false
   for kind, key, value in parser.getopt():
     case kind
     of cmdArgument: options.paths.add key
@@ -186,9 +211,41 @@ proc parseOptions*(arguments: openArray[string]): Option[Options] =
       elif key == "nim" and value.len > 0: options.nim = value
       elif key == "form" and value == FORM_TERMINAL: options.form = some(Form.Terminal)
       elif key == "form" and value == FORM_LINE: options.form = some(Form.Line)
+      elif key == "full" and value.len == 0: is_full = true
+      elif key in ["rules", "skip"]:
+        let (rules, unknown) = value.rulesNamed
+        if unknown.len > 0: return none(Options)
+        if key == "rules": named.add rules else: skipped.add rules
       else: return none(Options)
     of cmdEnd: break
-  if options.paths.len == 0: none(Options) else: some(options)
+  if options.paths.len == 0 or named.anyIt(it in skipped): return none(Options)
+  options.rules = rulesTaken(named, skipped, is_full)
+  some(options)
+
+
+proc idsUnknown*(arguments: openArray[string]): seq[string] =
+  ## Read each id `--rules` or `--skip` names that names no rule, in order given, so usage error
+  ##   says which.
+  var parser = initOptParser(@arguments)
+  for kind, key, value in parser.getopt():
+    if kind in {cmdLongOption, cmdShortOption} and key in ["rules", "skip"]:
+      result.add value.rulesNamed.unknown
+
+
+proc idsNamedAndSkipped*(arguments: openArray[string]): seq[string] =
+  ## Read id of each rule `--rules` names and `--skip` names too, once, in order `--rules` names
+  ##   them, so usage error says which.
+  var
+    parser = initOptParser(@arguments)
+    named: seq[Rule]
+    skipped: set[Rule]
+  for kind, key, value in parser.getopt():
+    if kind notin {cmdLongOption, cmdShortOption}: continue
+    if key == "rules": named.add value.rulesNamed.rules
+    elif key == "skip":
+      for rule in value.rulesNamed.rules: skipped.incl rule
+  for rule in named.deduplicate:
+    if rule in skipped: result.add rule.id
 
 
 func dialect*(path: string): Option[Dialect] =
@@ -241,6 +298,7 @@ func part(
   constants: seq[string];
   configurations: Configurations;
   names: NamesPackage;
+  rules: set[Rule];
 ): Part =
   ## Fix one file of Nim dialect, as `outcome` does: what file writes and reports, and what it
   ##   asks parser. Renames planned whole across files, conversion semantic pass settles, and alias
@@ -252,6 +310,8 @@ func part(
   ##   Branch on what build fixes reads `constants` other modules of package export, and
   ##   configuration blocks read defaults of package (`configurations`). Name cut, landmark alias
   ##   and calls of constructor read names of package (`names`).
+  ##   Rule run skips writes no edit and no step of chain, and prints no report (`rules`), so
+  ##   fact of its pass handed in stays unread.
   let
     dialect = path.dialect.get
     layout = path.toAbsolute(directory)
@@ -266,13 +326,16 @@ func part(
       constants = constants,
       configurations = configurations,
       names = names,
+      rules = rules,
     )
   result.held = (held & warnDebug(layout, source, nimble_layout)).shownAs(path)
-  if fence.lines.len > 0: result.asked.add source.questions(proofs)
+  if fence.lines.len > 0 and Rule.ParenthesesNeedless in rules:
+    result.asked.add source.questions(proofs)
   var
     renamed: seq[Edit]
     rewritten: seq[Report]
   for plan in plans:
+    if plan.rename.rule notin rules: continue
     if plan.refusal.len > 0:
       if plan.rename.path == path:
         result.held.add initReport(
@@ -286,6 +349,11 @@ func part(
     renamed.add plan.edits.getOrDefault(path)
     for (file, line) in plan.lines:
       if file == path: rewritten.add initReport(path, line, plan.rename.rule)
+  # Rule run skips reads no fact of its pass, as pass it never ran gives none.
+  let
+    answer = if Rule.Conversion in rules: answer else: Answer()
+    uses = if Rule.UsedMarker in rules: uses else: Uses()
+    pures = if Rule.PureFunc in rules: pures else: Pures()
   var semantic = renamed  # Edits of renames, conversions, aliases, markers and `func`.
   if answer.reason.len > 0:
     result.held.add initReport(
@@ -299,9 +367,11 @@ func part(
     let (edits, reports) = editsConversion(layout, source, answer, fence.lines, renamed)
     semantic.add edits
     rewritten.add reports.shownAs(path)
-  let (aliased, aliasing) = editsLandmark(layout, source, names.landmarks, fence.lines, semantic)
-  semantic.add aliased
-  rewritten.add aliasing.shownAs(path)
+  if Rule.AliasLandmark in rules:
+    let (aliased, aliasing) =
+      editsLandmark(layout, source, names.landmarks, fence.lines, semantic)
+    semantic.add aliased
+    rewritten.add aliasing.shownAs(path)
 
   # Write markers, then `func`, beside edits before them; check of each keeps what fix leaves.
   if uses.reason.len > 0:
@@ -344,6 +414,7 @@ func part(
         has_format_value = has_format_value,
         constants = constants,
         configurations = configurations,
+        rules = rules,
       ),
     )
   result.asked.add fix.asked
@@ -361,7 +432,8 @@ func part(
   result.path = path
   result.source = source
   result.unsettled = fix.unsettled
-  result.left = (kept & after).shownAs(path)
+  result.left = (kept & after).filterIt(it.rule in rules).shownAs(path)
+  result.held = result.held.filterIt(it.rule in rules)
   if fix.source == source: return
   result.fixed = rewritten & fix.fixed.shownAs(path)
   if not is_check: result.written.add (path, fix.source)
@@ -384,6 +456,7 @@ func fixedPart(job: JobPart): Part =
     job.constants,
     job.configurations,
     job.names,
+    job.rules,
   )
 
 
@@ -497,6 +570,7 @@ func outcome*(
   libraries = initTable[string, seq[string]](),
   form = Form.Line,
   is_colored = false,
+  rules = RULES_EVERY,
 ): Outcome =
   ## Fix each file of Nim dialect, as path and text, and decide what run writes and prints;
   ##   file `locked` names, or of no dialect, is passed over. Fixers read each path whole from
@@ -512,6 +586,7 @@ func outcome*(
   ##   and configuration blocks read defaults of package by it too (`nimblesConfigurations`).
   ##   Name cut, landmark alias and calls of constructor read names of package by it as well,
   ##   and aliases of library it builds on, as `libraries` holds its modules (`namesByPackage`).
+  ##   Each rule `rules` leaves out writes and prints nothing, and its fact stays unread (`part`).
   let
     formatting = files.nimblesFormatting(nimbles)
     constants = files.constantsPackage(nimbles)
@@ -535,6 +610,7 @@ func outcome*(
       constants.getOrDefault(nimbles.getOrDefault(path)),
       configurations.getOrDefault(nimbles.getOrDefault(path)),
       names.getOrDefault(nimbles.getOrDefault(path)),
+      rules,
     )
   parts.joined(is_check, [failure], form, is_colored)
 
@@ -553,6 +629,7 @@ proc outcomeProven*(
   libraries = initTable[string, seq[string]](),
   form = Form.Line,
   is_colored = false,
+  rules = RULES_EVERY,
 ): Outcome =
   ## Fix files as `outcome` does, ask prover of each batch what its files asked, and fix again
   ##   each file that asked, at most `ASKS_MAX` times; prover that fails is asked no more, and
@@ -596,6 +673,7 @@ proc outcomeProven*(
       constants: constants.getOrDefault(nimble),
       configurations: configurations.getOrDefault(nimble),
       names: names.getOrDefault(nimble),
+      rules: rules,
     )
 
   # Fix each file once, with answers of batch holding it.
@@ -1071,6 +1149,7 @@ proc planRenames*(
   nim, directory: string;
   toolchains: var Toolchains;
   nimbles = initTable[string, string]();
+  rules = RULES_EVERY;
 ): seq[Plan] =
   ## Plan each rename case of name's kind (V.1, V.11), coined abbreviation (V.6) or name cut
   ##   (V.2) asks in files of Nim dialect, as `names.nim` and `cuts.nim` read it with jargon alone
@@ -1080,6 +1159,7 @@ proc planRenames*(
   ##   holding nimble file, and is refused where it would write file not named (D2 of #558);
   ##   local binding reads its own file alone. Plan's paths are paths as named.
   ##   Rename refused before semantic pass, as `renamesCase` refuses it, is plan with reason.
+  ##   Rule `rules` leaves out asks no rename, so case rename joins no cut where cut is left out.
   var
     seen = initTable[string, Pinning]()
     listings = initTable[string, seq[(string, string)]]()
@@ -1093,9 +1173,9 @@ proc planRenames*(
       project = absolute.parentDir.project
       relative = absolute.relativePath(project, '/')
       names = packages.getOrDefault(nimbles.getOrDefault(path))
-      recased = renamesCase(source, JARGON).composed(
-        renamesCut(source, names.axes, names.words, JARGON),
-      )
+      cut =
+        if Rule.CutName in rules: renamesCut(source, names.axes, names.words, JARGON) else: @[]
+      recased = renamesCase(source, JARGON).filterIt(it.rule in rules).composed(cut)
     var renames: seq[Rename]
     for r in recased:
       let rename = Rename(
@@ -1112,7 +1192,9 @@ proc planRenames*(
         early.path = path  # refused before pass: path as command line names it, as below
         result.add Plan(rename: early, refusal: r.refusal)
       else: renames.add rename
-    for (line, column, name, full) in renamesAbbreviation(source, JARGON):
+    let abbreviations =
+      if Rule.Abbreviation in rules: renamesAbbreviation(source, JARGON) else: @[]
+    for (line, column, name, full) in abbreviations:
       if recased.anyIt(it.line == line and it.column == column): continue
       renames.add Rename(
         path: relative,
@@ -1211,6 +1293,10 @@ proc main*(): int =
   ## Fix files command line names; print outcome; return exit code.
   let options = parseOptions(commandLineParams())
   if options.isNone:
+    for id in idsUnknown(commandLineParams()):
+      stderr.write "Rule id names no rule of knoller; got `" & id & "`.\n"
+    for id in idsNamedAndSkipped(commandLineParams()):
+      stderr.write "Run both names and skips rule; got `" & id & "`.\n"
     stderr.write USAGE
     return 2
   var paths: seq[string]
@@ -1232,21 +1318,29 @@ proc main*(): int =
   # Resolve conversion candidates, uses of private symbols and pure routines, read nimble file
   #   nearest each file, plan renames, group files by compiler proving their groups, then fix
   #   them, each batch asking its own; library each package builds on gives aliases of its
-  #   landmarks.
+  #   landmarks. Pass of rule run skips never runs, so it asks no compiler.
   var toolchains = initToolchains()
   let
+    rules = options.get.rules
+    nim = options.get.nim
     is_terminal = stdout.isatty
     form = formOutput(is_terminal, options.get.form)
     is_colored = form == Form.Terminal and isColored(is_terminal, getEnv("NO_COLOR"))
     directory = getCurrentDir()
     converted = paths.converted
     files = paths.mapIt((it, readFile(it).judged(it in converted)))
-    answers = files.resolveConversions(options.get.nim, directory, toolchains)
+    answers =
+      if Rule.Conversion in rules: files.resolveConversions(nim, directory, toolchains)
+      else: initTable[string, Answer]()
     nimbles = paths.nimblesNearest(directory)
-    uses = files.resolveMarkers(options.get.nim, directory, toolchains)
-    pures = files.resolvePures(options.get.nim, directory, toolchains)
-    plans = files.planRenames(paths.locked, options.get.nim, directory, toolchains, nimbles)
-    batches = paths.groupByCompiler(options.get.nim, directory, proversPin(toolchains))
+    uses =
+      if Rule.UsedMarker in rules: files.resolveMarkers(nim, directory, toolchains)
+      else: initTable[string, Uses]()
+    pures =
+      if Rule.PureFunc in rules: files.resolvePures(nim, directory, toolchains)
+      else: initTable[string, Pures]()
+    plans = files.planRenames(paths.locked, nim, directory, toolchains, nimbles, rules)
+    batches = paths.groupByCompiler(nim, directory, proversPin(toolchains))
     outcome = outcomeProven(
       files,
       paths.locked,
@@ -1261,6 +1355,7 @@ proc main*(): int =
       nimbles.modulesLibrary,
       form,
       is_colored,
+      rules,
     )
   for (path, text) in outcome.written: writeFile(path, text.restored(path in converted))
   for line in outcome.lines: echo line
