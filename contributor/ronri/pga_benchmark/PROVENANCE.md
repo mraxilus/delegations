@@ -104,14 +104,14 @@ and the form here is `f = gw² - v·v - g·m`, which the law suite confirms agai
 
 **Each conformal round object carries the norms of the book.** The four part norms come from
 Table 4.12 at cga5d and Table 4.28 at cga4d. The center norm and the radius norm come from Table
-4.13 or Table 4.29. Each form has a squared spelling and a root, because the library measures both.
-Each form takes the order of the terms of the book. The Terathon Math Library gives the same square
-for each, as `SquaredBulkNorm` and its siblings, and it spells no root. A norm on the antiscalar
-wears `Antiscalar`, as the rigid weight norm does.
+4.13 or Table 4.29. Each form takes the order of the terms of the book, and has a squared spelling
+and a root, because the library measures both. The Terathon Math Library gives the same square for
+each, as `SquaredBulkNorm` and its siblings, and it spells no root. A norm on the antiscalar wears
+`Antiscalar`, as the rigid weight norm does.
 
 The root of the radius norm is the float root of its square, so an imaginary object reads NaN, as
 the library at pin does. The suites count NaN in the same element of both as agreement for that norm
-alone, and each radius row holds a floor of objects with a real root. Every other row keeps the
+alone. Each radius row also holds a floor of objects with a real root. Every other row keeps the
 strict comparison.
 
 The square of the center norm is the round bulk norm squared plus the flat weight norm squared
@@ -419,7 +419,7 @@ an enum reads as `set[Basis]`, and a key holds on every machine.
 
 A measurand keys its reference by the call that its reference expression makes, with the stems
 of its operands. A conversion of one call, as `Antiscalar(normWeightSquared(m))`, takes the key of
-the call that it converts, because a conversion to a distinct type emits no C function. Verified by
+the call that it converts. A conversion to a distinct type emits no C function. Verified by
 `test_cga5d.nim`: suite `Internal: Inspector` holds that the key of each typed reference names a
 function that the static baseline counts.
 
