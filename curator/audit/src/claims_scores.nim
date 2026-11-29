@@ -108,7 +108,6 @@ const  #  TODO: Document.
   MARK_HIGHER = "↑"  ## Mark of level whose credible band lies above it, so state higher (#1119).
   MARK_LOWER = "↓"  ## Mark of level whose credible band lies below it, so state lower (#1119).
   CELL_NONE = "-"  ## Cell of table of base rates that no claim fills.
-  GAP_COLUMN = 2  ## Spaces between columns of table of base rates.
   LINE_LEGEND = "Share of claims held at each level stated, of how many. ↑: state higher " &
     "there, as its 90% band lies above it. ↓: state lower."
     ## First line of table of base rates, which reads its marks (#1119).
@@ -589,7 +588,9 @@ func linesBase*(claims: openArray[Claim], tallies: openArray[Tally] = []): seq[s
   ##   writes, one for each claim, and tallies of prior of such rows. Call whose input names no
   ##   `subagent_type` gives kind of none. Each kind keeps row of own, as calibration feeds back
   ##   by kind and transfers little to other tasks (Lichtenstein and Fischhoff 1980, Kelly and
-  ##   Mandel 2024; #1119). Columns pad by runes, so marks and dashes align as terminal shows them.
+  ##   Mandel 2024; #1119). Table is Markdown: pipes bound each cell, so model reads cell without
+  ##   count of spaces, and rule of dashes under heads marks table; columns pad by runes, so marks
+  ##   align as terminal shows them.
   let
     delegate = claims.filterIt(it.marker != Marker.Resolver)
     prior = tallies.filterIt(it.marker != Marker.Resolver)
@@ -603,15 +604,18 @@ func linesBase*(claims: openArray[Claim], tallies: openArray[Tally] = []): seq[s
   for (low, high) in BANDS_PERCENT: heads.add $low & "-" & $high & "%"
   heads.add HEADS_BASE
   rows.insert(heads, 0)
+  rows.insert(heads.mapIt("-"), 1)
   var widths = newSeq[int](heads.len)
   for row in rows:
     for i, cell in row: widths[i] = max(widths[i], cell.runeLen)
   result.add LINE_LEGEND
-  for row in rows:
-    var line = ""
+  for r, row in rows:
+    var line = "|"
     for i, cell in row:
-      line.add cell
-      if i < row.high: line.add ' '.repeat(widths[i] - cell.runeLen + GAP_COLUMN)
+      # Rule under heads fills its column with dashes; each other cell pads with spaces.
+      let filled = (if r == 1: '-'.repeat(widths[i])
+        else: cell & ' '.repeat(widths[i] - cell.runeLen))
+      line.add " " & filled & " |"
     result.add line
 
 
