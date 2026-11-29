@@ -6,7 +6,7 @@
 ##     `Rule`, so rule without citation fails to compile there.
 ##   Rule with no fixer names check alone: `LineEnding`, `Tab`, `LineWidth`, `NotOverBinary`,
 ##     `Fence` for fence fix cannot read, and `FenceHeld` for lines fence keeps as written, which
-##     run reports as warning.
+##     run reports as note.
 ##   List holds rules of style source can break, alone. Fixers that do not settle are fault of
 ##     tool, so their fix carries message of its own (`Fix.unsettled`), and no article cites it.
 ##   Each rule takes one class, which decides runs taking it (`LUT_CLASS_BY_RULE`, #1017): fast
