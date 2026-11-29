@@ -38,7 +38,8 @@
 ##     Center norm squared is ‖𝐮‖∙² + ‖𝐮‖□², i.e. (4.43). Library declares `|⊙` as error, so
 ##       center norm pairs no library form, and stands in `MISSING` of catalogue as gap.
 ##     Radius root is float root of its square, so imaginary object reads NaN, as in library.
-##   Cost: only round-object rows exist; flats are results of carriers, never operands.
+##   Cost: flat objects are operands of parts and norms alone; every other map takes round
+##     objects, and gives flats only as results, as carrier does.
 
 {.experimental: "strictFuncs".}
 
@@ -395,6 +396,42 @@ func weightFlat*(c: Circle): Circle {.inline.} =
   let (cˣ, cʸ) = (c.x, c.y)
   Circle(u: 0.0, x: cˣ, y: cʸ, w: 0.0)
 
+func bulk*(p: PointFlat): PointFlat {.inline.} =
+  ## Get round bulk 𝐩∙, none for flat point by Table 4.27; 0 mul.
+  PointFlat(x: 0.0, y: 0.0, w: 0.0)
+
+func weight*(p: PointFlat): PointFlat {.inline.} =
+  ## Get round weight 𝐩∘, none for flat point by Table 4.27; 0 mul.
+  PointFlat(x: 0.0, y: 0.0, w: 0.0)
+
+func bulkFlat*(p: PointFlat): PointFlat {.inline.} =
+  ## Get flat bulk 𝐩■, i.e. position alone; 0 mul.
+  let (pˣ, pʸ) = (p.x, p.y)
+  PointFlat(x: pˣ, y: pʸ, w: 0.0)
+
+func weightFlat*(p: PointFlat): PointFlat {.inline.} =
+  ## Get flat weight 𝐩□, i.e. weight alone; 0 mul.
+  let pʷ = p.w
+  PointFlat(x: 0.0, y: 0.0, w: pʷ)
+
+func bulk*(l: LineFlat): LineFlat {.inline.} =
+  ## Get round bulk 𝐥∙, none for line by Table 4.27; 0 mul.
+  LineFlat(x: 0.0, y: 0.0, w: 0.0)
+
+func weight*(l: LineFlat): LineFlat {.inline.} =
+  ## Get round weight 𝐥∘, none for line by Table 4.27; 0 mul.
+  LineFlat(x: 0.0, y: 0.0, w: 0.0)
+
+func bulkFlat*(l: LineFlat): LineFlat {.inline.} =
+  ## Get flat bulk 𝐥■, i.e. position alone; 0 mul.
+  let lʷ = l.w
+  LineFlat(x: 0.0, y: 0.0, w: lʷ)
+
+func weightFlat*(l: LineFlat): LineFlat {.inline.} =
+  ## Get flat weight 𝐥□, i.e. normal alone; 0 mul.
+  let (lˣ, lʸ) = (l.x, l.y)
+  LineFlat(x: lˣ, y: lʸ, w: 0.0)
+
 
 
 #[ Norms ]#
@@ -546,6 +583,70 @@ func normRadius*(c: Circle): Antiscalar {.inline.} =
 func normCenter*(c: Circle): float {.inline.} =
   ## Get center norm, i.e. ‖𝐜‖⊙, by Table 4.29; 2 mul, 1 add, 1 sqrt.
   sqrt(c.x * c.x + c.y * c.y)
+
+func normBulkSquared*(p: PointFlat): float {.inline.} =
+  ## Get squared round bulk norm, i.e. ‖𝐩‖∙² = 0 for flat point, by Table 4.28; 0 mul.
+  0.0
+
+func normWeightSquared*(p: PointFlat): float {.inline.} =
+  ## Get squared round weight norm, i.e. ‖𝐩‖∘² = 0 for flat point, by Table 4.28; 0 mul.
+  0.0
+
+func normBulkFlatSquared*(p: PointFlat): float {.inline.} =
+  ## Get squared flat bulk norm, i.e. ‖𝐩‖■² = pˣ² + pʸ², by Table 4.28; 2 mul, 1 add.
+  p.x * p.x + p.y * p.y
+
+func normWeightFlatSquared*(p: PointFlat): float {.inline.} =
+  ## Get squared flat weight norm, i.e. ‖𝐩‖□² = pʷ², by Table 4.28; 1 mul.
+  p.w * p.w
+
+func normBulk*(p: PointFlat): float {.inline.} =
+  ## Get round bulk norm, i.e. ‖𝐩‖∙ = 0 for flat point, by Table 4.28; 0 mul.
+  0.0
+
+func normWeight*(p: PointFlat): Antiscalar {.inline.} =
+  ## Get round weight norm, i.e. ‖𝐩‖∘ = 0 for flat point, by Table 4.28; 0 mul.
+  Antiscalar(0.0)
+
+func normBulkFlat*(p: PointFlat): float {.inline.} =
+  ## Get flat bulk norm, i.e. ‖𝐩‖■, by Table 4.28; 2 mul, 1 add, 1 sqrt.
+  sqrt(p.x * p.x + p.y * p.y)
+
+func normWeightFlat*(p: PointFlat): Antiscalar {.inline.} =
+  ## Get flat weight norm, i.e. ‖𝐩‖□ = |pʷ|, by Table 4.28; 1 abs.
+  Antiscalar(abs(p.w))
+
+func normBulkSquared*(l: LineFlat): float {.inline.} =
+  ## Get squared round bulk norm, i.e. ‖𝐥‖∙² = 0 for line, by Table 4.28; 0 mul.
+  0.0
+
+func normWeightSquared*(l: LineFlat): float {.inline.} =
+  ## Get squared round weight norm, i.e. ‖𝐥‖∘² = 0 for line, by Table 4.28; 0 mul.
+  0.0
+
+func normBulkFlatSquared*(l: LineFlat): float {.inline.} =
+  ## Get squared flat bulk norm, i.e. ‖𝐥‖■² = lʷ², by Table 4.28; 1 mul.
+  l.w * l.w
+
+func normWeightFlatSquared*(l: LineFlat): float {.inline.} =
+  ## Get squared flat weight norm, i.e. ‖𝐥‖□² = lˣ² + lʸ², by Table 4.28; 2 mul, 1 add.
+  l.x * l.x + l.y * l.y
+
+func normBulk*(l: LineFlat): float {.inline.} =
+  ## Get round bulk norm, i.e. ‖𝐥‖∙ = 0 for line, by Table 4.28; 0 mul.
+  0.0
+
+func normWeight*(l: LineFlat): Antiscalar {.inline.} =
+  ## Get round weight norm, i.e. ‖𝐥‖∘ = 0 for line, by Table 4.28; 0 mul.
+  Antiscalar(0.0)
+
+func normBulkFlat*(l: LineFlat): float {.inline.} =
+  ## Get flat bulk norm, i.e. ‖𝐥‖■ = |lʷ|, by Table 4.28; 1 abs.
+  abs(l.w)
+
+func normWeightFlat*(l: LineFlat): Antiscalar {.inline.} =
+  ## Get flat weight norm, i.e. ‖𝐥‖□, by Table 4.28; 2 mul, 1 add, 1 sqrt.
+  Antiscalar(sqrt(l.x * l.x + l.y * l.y))
 
 
 

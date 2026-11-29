@@ -39,7 +39,8 @@
 ##       center norm pairs no library form, and stands in `MISSING` of catalogue as gap.
 ##     Radius root is float root of its square, so imaginary object reads NaN, as in library.
 ##   Unitize carries no reference here, so its gap row shows dash where reference would stand.
-##   Cost: only round-object rows exist; flats are results of carriers, never operands.
+##   Cost: flat objects are operands of parts and norms alone; every other map takes round
+##     objects, and gives flats only as results, as carrier does.
 
 {.experimental: "strictFuncs".}
 
@@ -705,6 +706,60 @@ func weightFlat*(s: Sphere): Sphere {.inline.} =
   let (sˣ, sʸ, sᶻ) = (s.x, s.y, s.z)
   Sphere(u: 0.0, x: sˣ, y: sʸ, z: sᶻ, w: 0.0)
 
+func bulk*(p: PointFlat): PointFlat {.inline.} =
+  ## Extract round bulk 𝐩∙, none for flat point by Table 4.11; 0 mul.
+  PointFlat(x: 0.0, y: 0.0, z: 0.0, w: 0.0)
+
+func weight*(p: PointFlat): PointFlat {.inline.} =
+  ## Extract round weight 𝐩∘, none for flat point by Table 4.11; 0 mul.
+  PointFlat(x: 0.0, y: 0.0, z: 0.0, w: 0.0)
+
+func bulkFlat*(p: PointFlat): PointFlat {.inline.} =
+  ## Extract flat bulk 𝐩■, i.e. position; 0 mul.
+  let (pˣ, pʸ, pᶻ) = (p.x, p.y, p.z)
+  PointFlat(x: pˣ, y: pʸ, z: pᶻ, w: 0.0)
+
+func weightFlat*(p: PointFlat): PointFlat {.inline.} =
+  ## Extract flat weight 𝐩□, i.e. weight; 0 mul.
+  let pʷ = p.w
+  PointFlat(x: 0.0, y: 0.0, z: 0.0, w: pʷ)
+
+func bulk*(l: LineFlat): LineFlat {.inline.} =
+  ## Extract round bulk 𝐥∙, none for line by Table 4.11; 0 mul.
+  LineFlat(v: Vector3(x: 0.0, y: 0.0, z: 0.0), m: Vector3(x: 0.0, y: 0.0, z: 0.0))
+
+func weight*(l: LineFlat): LineFlat {.inline.} =
+  ## Extract round weight 𝐥∘, none for line by Table 4.11; 0 mul.
+  LineFlat(v: Vector3(x: 0.0, y: 0.0, z: 0.0), m: Vector3(x: 0.0, y: 0.0, z: 0.0))
+
+func bulkFlat*(l: LineFlat): LineFlat {.inline.} =
+  ## Extract flat bulk 𝐥■, i.e. moment; 0 mul.
+  let (lᵐˣ, lᵐʸ, lᵐᶻ) = (l.m.x, l.m.y, l.m.z)
+  LineFlat(v: Vector3(x: 0.0, y: 0.0, z: 0.0), m: Vector3(x: lᵐˣ, y: lᵐʸ, z: lᵐᶻ))
+
+func weightFlat*(l: LineFlat): LineFlat {.inline.} =
+  ## Extract flat weight 𝐥□, i.e. direction; 0 mul.
+  let (lᵛˣ, lᵛʸ, lᵛᶻ) = (l.v.x, l.v.y, l.v.z)
+  LineFlat(v: Vector3(x: lᵛˣ, y: lᵛʸ, z: lᵛᶻ), m: Vector3(x: 0.0, y: 0.0, z: 0.0))
+
+func bulk*(g: PlaneFlat): PlaneFlat {.inline.} =
+  ## Extract round bulk 𝐠∙, none for plane by Table 4.11; 0 mul.
+  PlaneFlat(x: 0.0, y: 0.0, z: 0.0, w: 0.0)
+
+func weight*(g: PlaneFlat): PlaneFlat {.inline.} =
+  ## Extract round weight 𝐠∘, none for plane by Table 4.11; 0 mul.
+  PlaneFlat(x: 0.0, y: 0.0, z: 0.0, w: 0.0)
+
+func bulkFlat*(g: PlaneFlat): PlaneFlat {.inline.} =
+  ## Extract flat bulk 𝐠■, i.e. position; 0 mul.
+  let gʷ = g.w
+  PlaneFlat(x: 0.0, y: 0.0, z: 0.0, w: gʷ)
+
+func weightFlat*(g: PlaneFlat): PlaneFlat {.inline.} =
+  ## Extract flat weight 𝐠□, i.e. normal; 0 mul.
+  let (gˣ, gʸ, gᶻ) = (g.x, g.y, g.z)
+  PlaneFlat(x: gˣ, y: gʸ, z: gᶻ, w: 0.0)
+
 
 
 #[ Norms ]#
@@ -915,6 +970,102 @@ func normRadius*(s: Sphere): Antiscalar {.inline.} =
 func normCenter*(s: Sphere): float {.inline.} =
   ## Get center norm, i.e. ‖𝐬‖⊙, by Table 4.13; 3 mul, 2 add, 1 sqrt.
   sqrt(s.x * s.x + s.y * s.y + s.z * s.z)
+
+func normBulkSquared*(p: PointFlat): float {.inline.} =
+  ## Get squared round bulk norm, i.e. ‖𝐩‖∙² = 0 for flat point, by Table 4.12; 0 mul.
+  0.0
+
+func normWeightSquared*(p: PointFlat): float {.inline.} =
+  ## Get squared round weight norm, i.e. ‖𝐩‖∘² = 0 for flat point, by Table 4.12; 0 mul.
+  0.0
+
+func normBulkFlatSquared*(p: PointFlat): float {.inline.} =
+  ## Get squared flat bulk norm, i.e. ‖𝐩‖■², by Table 4.12; 3 mul, 2 add.
+  p.x * p.x + p.y * p.y + p.z * p.z
+
+func normWeightFlatSquared*(p: PointFlat): float {.inline.} =
+  ## Get squared flat weight norm, i.e. ‖𝐩‖□² = pʷ², by Table 4.12; 1 mul.
+  p.w * p.w
+
+func normBulk*(p: PointFlat): float {.inline.} =
+  ## Get round bulk norm, i.e. ‖𝐩‖∙ = 0 for flat point, by Table 4.12; 0 mul.
+  0.0
+
+func normWeight*(p: PointFlat): Antiscalar {.inline.} =
+  ## Get round weight norm, i.e. ‖𝐩‖∘ = 0 for flat point, by Table 4.12; 0 mul.
+  Antiscalar(0.0)
+
+func normBulkFlat*(p: PointFlat): float {.inline.} =
+  ## Get flat bulk norm, i.e. ‖𝐩‖■, by Table 4.12; 3 mul, 2 add, 1 sqrt.
+  sqrt(p.x * p.x + p.y * p.y + p.z * p.z)
+
+func normWeightFlat*(p: PointFlat): Antiscalar {.inline.} =
+  ## Get flat weight norm, i.e. ‖𝐩‖□ = |pʷ|, by Table 4.12; 1 abs.
+  Antiscalar(abs(p.w))
+
+func normBulkSquared*(l: LineFlat): float {.inline.} =
+  ## Get squared round bulk norm, i.e. ‖𝐥‖∙² = 0 for line, by Table 4.12; 0 mul.
+  0.0
+
+func normWeightSquared*(l: LineFlat): float {.inline.} =
+  ## Get squared round weight norm, i.e. ‖𝐥‖∘² = 0 for line, by Table 4.12; 0 mul.
+  0.0
+
+func normBulkFlatSquared*(l: LineFlat): float {.inline.} =
+  ## Get squared flat bulk norm, i.e. ‖𝐥‖■² = lᵐ·lᵐ, by Table 4.12; 3 mul, 2 add.
+  l.m.x * l.m.x + l.m.y * l.m.y + l.m.z * l.m.z
+
+func normWeightFlatSquared*(l: LineFlat): float {.inline.} =
+  ## Get squared flat weight norm, i.e. ‖𝐥‖□² = lᵛ·lᵛ, by Table 4.12; 3 mul, 2 add.
+  l.v.x * l.v.x + l.v.y * l.v.y + l.v.z * l.v.z
+
+func normBulk*(l: LineFlat): float {.inline.} =
+  ## Get round bulk norm, i.e. ‖𝐥‖∙ = 0 for line, by Table 4.12; 0 mul.
+  0.0
+
+func normWeight*(l: LineFlat): Antiscalar {.inline.} =
+  ## Get round weight norm, i.e. ‖𝐥‖∘ = 0 for line, by Table 4.12; 0 mul.
+  Antiscalar(0.0)
+
+func normBulkFlat*(l: LineFlat): float {.inline.} =
+  ## Get flat bulk norm, i.e. ‖𝐥‖■, by Table 4.12; 3 mul, 2 add, 1 sqrt.
+  sqrt(l.m.x * l.m.x + l.m.y * l.m.y + l.m.z * l.m.z)
+
+func normWeightFlat*(l: LineFlat): Antiscalar {.inline.} =
+  ## Get flat weight norm, i.e. ‖𝐥‖□, by Table 4.12; 3 mul, 2 add, 1 sqrt.
+  Antiscalar(sqrt(l.v.x * l.v.x + l.v.y * l.v.y + l.v.z * l.v.z))
+
+func normBulkSquared*(g: PlaneFlat): float {.inline.} =
+  ## Get squared round bulk norm, i.e. ‖𝐠‖∙² = 0 for plane, by Table 4.12; 0 mul.
+  0.0
+
+func normWeightSquared*(g: PlaneFlat): float {.inline.} =
+  ## Get squared round weight norm, i.e. ‖𝐠‖∘² = 0 for plane, by Table 4.12; 0 mul.
+  0.0
+
+func normBulkFlatSquared*(g: PlaneFlat): float {.inline.} =
+  ## Get squared flat bulk norm, i.e. ‖𝐠‖■² = gʷ², by Table 4.12; 1 mul.
+  g.w * g.w
+
+func normWeightFlatSquared*(g: PlaneFlat): float {.inline.} =
+  ## Get squared flat weight norm, i.e. ‖𝐠‖□², by Table 4.12; 3 mul, 2 add.
+  g.x * g.x + g.y * g.y + g.z * g.z
+
+func normBulk*(g: PlaneFlat): float {.inline.} =
+  ## Get round bulk norm, i.e. ‖𝐠‖∙ = 0 for plane, by Table 4.12; 0 mul.
+  0.0
+
+func normWeight*(g: PlaneFlat): Antiscalar {.inline.} =
+  ## Get round weight norm, i.e. ‖𝐠‖∘ = 0 for plane, by Table 4.12; 0 mul.
+  Antiscalar(0.0)
+
+func normBulkFlat*(g: PlaneFlat): float {.inline.} =
+  ## Get flat bulk norm, i.e. ‖𝐠‖■ = |gʷ|, by Table 4.12; 1 abs.
+  abs(g.w)
+
+func normWeightFlat*(g: PlaneFlat): Antiscalar {.inline.} =
+  ## Get flat weight norm, i.e. ‖𝐠‖□, by Table 4.12; 3 mul, 2 add, 1 sqrt.
+  Antiscalar(sqrt(g.x * g.x + g.y * g.y + g.z * g.z))
 
 
 
