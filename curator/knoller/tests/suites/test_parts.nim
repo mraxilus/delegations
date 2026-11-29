@@ -451,9 +451,9 @@ suite "Parts":
     check Rule.SummaryDoc.found.mapIt(it.parts) == @[
       (6, 15, NONE, "indent the next claim two spaces deeper than the summary line"),
       (6, 16, NONE, "end the sentence of the summary line, or wrap it two spaces deeper"),
-      (12, 48, NONE, "end the first literal of `docs` with `.`, or wrap the summary two spaces " &
-        "deeper inside one `\"\"\"` string"),
-    ]  # text of second summary, of summary run on, and first line of literal of generated doc
+      (12, 48, NONE, "end the summary line of `docs` with `.`, or wrap it two spaces deeper " &
+        "inside one `\"\"\"` string"),
+    ]  # text of second summary, of summary run on, and first literal of generated doc
     check Rule.SeparatorsParameter.found.mapIt(it.parts) == @[(14, 1, some(","), "write `,` there")]
     check Rule.SeparatorsTuple.found.mapIt(it.parts) ==
       @[(22, 1, some(","), "write `,` between the fields of the tuple")]
