@@ -399,3 +399,14 @@ suite "Run":
       "            auto  manual  note", "fence-held     ·       ·     1", "─".repeat(30),
       "total          0       0     1",
     ]
+
+
+  test "sentence counts each file fixers do not settle, so no clean count stands beside exit 1":
+    # Case of critic of #1127: run of one unsettled file alone closed on `0 findings.`, and
+    #   exited 1. Domain: unsettled file alone, two, and beside findings.
+    let note = Notice(path: "a.nim", line: 2, rule: "fence-held", group: GroupNotice.Note)
+    check renderTally([], unsettled = 1) == @["0 findings; 1 file unsettled."]  # no table
+    check renderTally([], unsettled = 2) == @["0 findings; 2 files unsettled."]
+    check [note].renderTally(unsettled = 1)[^1] == "1 finding in 1 file: 1 note; 1 file unsettled."
+    check [note].renderTally(is_colored = true, unsettled = 1)[^1] ==
+      "\e[1m1 finding\e[0m in 1 file: 1 note; 1 file unsettled."

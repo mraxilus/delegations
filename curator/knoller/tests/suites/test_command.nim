@@ -278,7 +278,11 @@ suite "Command line":
       check lines[3] == "" and lines[4].startsWith("b.nim:2  tab\n")  # manual block
       check lines[5] == "" and lines[6].startsWith("b.nim:1  debug-output note\n")  # then note
       check lines[7] == "" and lines[8].endsWith("auto  manual  note")
-      check lines[^1] == "5 findings in 2 files: 3 " & word & ", 1 manual, 1 note."
+      check lines[^1] == "5 findings in 2 files: 3 " & word & ", 1 manual, 1 note; 1 file " &
+        "unsettled."  # sentence counts unsettled file
+      let alone = [Part(path: "b.nim", unsettled: UNSETTLED)].joined(is_check, [], Form.Terminal)
+      check alone.lines == @["b.nim: unsettled: " & UNSETTLED, "", "0 findings; 1 file unsettled."]
+      check alone.code == 1  # so `0 findings.` never stands beside exit 1
       check parts.joined(is_check, []).lines[^1] == "3" &
         (if is_check: " to fix." else: " fixed.")  # line form keeps its count
     check joined([], true, [], Form.Terminal).lines == @["0 findings."]  # clean run
