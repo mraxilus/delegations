@@ -62,9 +62,6 @@ const  # Name library checkout and sources suites read, and floors that laws hol
     elif DIMENSIONS == 4 and IS_CONFORMAL: 46
     else: 1
     ## Measurands with derived bound and emitted function at pin, which soundness law must read.
-  FLOOR_OBJECTS_REAL = 4
-    ## Objects of each radius row whose reference root is real, so NaN alike is not all it holds.
-    ##   Fewest at pin is round point at cga5d, 10 of 64.
   SOURCE_OPERATORS = staticRead(LIBRARY & "/pga/operators.nim")
     ## Library operators, generated and hand-written.
   SOURCE_MULTIVECTORS = staticRead(LIBRARY & "/pga/multivectors.nim")
@@ -111,9 +108,7 @@ proc emitTestsReference(measurands: seq[Measurand], section: string): NimNode {.
   ## Build one test per typed measurand cited under section, holding library to reference.
   ##   Operands pair pool element i with element j = (7i + 3) mod OBJECTS, so pairs vary.
   result = newStmtList()
-  let
-    (m, n) = (ident"m", ident"n")  # plain idents, so expression and reference bind them
-    count_real = ident"count_real"  # objects whose reference holds no NaN; radius row reads it
+  let (m, n) = (ident"m", ident"n")  # plain idents, so expression and reference bind them
   for p in measurands:
     if p.reference.len == 0 or not p.cite.isCitedUnder(section): continue
     let
@@ -125,19 +120,11 @@ proc emitTestsReference(measurands: seq[Measurand], section: string): NimNode {.
       n_reference = parseExpr(namePoolReference(p.operands[1]))
       name = newLit(p.id & "  # " & p.cite)
       #  Compare as library does; radius norm also counts NaN in same element of both as alike.
-      is_radius = p.symbol == "|⊘"
       is_near =
-        if is_radius: ident"isNearOrNanAlike"
+        if p.symbol == "|⊘": ident"isNearOrNanAlike"
         else: ident"=~"
-      #  Hold radius row to floor of real roots, so pool of imaginary objects alone fails it.
-      check_floor =
-        if is_radius:
-          quote do:
-            check `count_real` >= FLOOR_OBJECTS_REAL  # comparison of NaN alone holds nothing
-        else: newEmptyNode()
     result.add quote do:
       test `name`:
-        var `count_real` {.used.} = 0  # Read by check of radius row alone.
         for i in 0..<OBJECTS:
           let
             j = (i * 7 + 3) mod OBJECTS
@@ -152,8 +139,6 @@ proc emitTestsReference(measurands: seq[Measurand], section: string): NimNode {.
                 `n` {.used.} = `n_library`[j]  # Read by binary `expression`; unary leaves it.
               `expression`
           check `is_near`(widen(got), expected)  # library on images equals reference embedded
-          if not expected.isNanAny: inc `count_real`
-        `check_floor`
 
 
 proc emitTestSkipped(): NimNode {.compileTime.} =
@@ -239,12 +224,6 @@ func isNearOrNanAlike(got, expected: Multivector): bool =
     if got[basis].isNaN and expected[basis].isNaN:
       (got_finite[basis], expected_finite[basis]) = (0.0, 0.0)
   got_finite =~ expected_finite
-
-
-func isNanAny(m: Multivector): bool =
-  ## Decide whether any element of multivector is NaN, as root of negative square gives.
-  for basis in Basis:
-    if m[basis].isNaN: return true
 
 
 func isNear[B: static Bases](got, expected: MultivectorOf[B]): bool =

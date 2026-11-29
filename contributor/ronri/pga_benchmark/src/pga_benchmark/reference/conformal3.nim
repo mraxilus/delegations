@@ -32,10 +32,12 @@
 ##     must take as possible alias of operand; each read before first write lets gcc vectorise,
 ##     as hand code returning by value lets it. Suite `Internal: Inspector` holds every
 ##     reference function to no fill, no copy and no check.
-##   Norms of each part and radius norm follow Tables 4.12 and 4.13, squared and as root.
-##     Terathon's `Squared…Norm` spells each square term for term, and spells no root.
+##   Norms of each part, center norm and radius norm follow Tables 4.12 and 4.13, in order
+##     of book's terms, squared and as root.
+##     Each square equals Terathon's `Squared…Norm`, which spells no root.
+##     Center norm squared is ‖𝐮‖∙² + ‖𝐮‖□², i.e. (4.43). Library declares `|⊙` as error, so
+##       center norm pairs no library form, and stands in `MISSING` of catalogue as gap.
 ##     Radius root is float root of its square, so imaginary object reads NaN, as in library.
-##     Center norm (4.43) has no form here: library declares it as error, so nothing pairs it.
 ##   Unitize carries no reference here, so its gap row shows dash where reference would stand.
 ##   Cost: only round-object rows exist; flats are results of carriers, never operands.
 
@@ -727,6 +729,10 @@ func normRadiusSquared*(a: PointRound): float {.inline.} =
   ## Get squared radius norm, i.e. ‖𝐚‖⊘² = 2aʷaᵘ - aˣ² - aʸ² - aᶻ², by Table 4.13; 5 mul, 3 sub.
   2.0 * a.w * a.u - a.x * a.x - a.y * a.y - a.z * a.z
 
+func normCenterSquared*(a: PointRound): float {.inline.} =
+  ## Get squared center norm, i.e. ‖𝐚‖⊙² = aˣ² + aʸ² + aᶻ², by Table 4.13; 3 mul, 2 add.
+  a.x * a.x + a.y * a.y + a.z * a.z
+
 func normBulk*(a: PointRound): float {.inline.} =
   ## Get round bulk norm, i.e. ‖𝐚‖∙, by Table 4.12; 3 mul, 2 add, 1 sqrt.
   sqrt(a.x * a.x + a.y * a.y + a.z * a.z)
@@ -747,6 +753,10 @@ func normRadius*(a: PointRound): Antiscalar {.inline.} =
   ## Get radius norm, i.e. ‖𝐚‖⊘, by Table 4.13; 5 mul, 3 sub, 1 sqrt.
   ##   Float root of negative square is NaN, as library's root is, so imaginary object reads NaN.
   Antiscalar(sqrt(2.0 * a.w * a.u - a.x * a.x - a.y * a.y - a.z * a.z))
+
+func normCenter*(a: PointRound): float {.inline.} =
+  ## Get center norm, i.e. ‖𝐚‖⊙, by Table 4.13; 3 mul, 2 add, 1 sqrt.
+  sqrt(a.x * a.x + a.y * a.y + a.z * a.z)
 
 func normBulkSquared*(d: Dipole): float {.inline.} =
   ## Get squared round bulk norm of carrier moment, i.e. ‖𝐝‖∙², by Table 4.12; 3 mul, 2 add.
@@ -769,6 +779,10 @@ func normRadiusSquared*(d: Dipole): float {.inline.} =
   ##   I.e. dᵖʷ² - dᵐ·dᵐ - 2dᵖ·dᵛ, with dᵖ position of flat part.
   d.p.w * d.p.w - d.m.x * d.m.x - d.m.y * d.m.y - d.m.z * d.m.z -
       2.0 * (d.p.x * d.v.x + d.p.y * d.v.y + d.p.z * d.v.z)
+
+func normCenterSquared*(d: Dipole): float {.inline.} =
+  ## Get squared center norm, i.e. ‖𝐝‖⊙² = dᵐ·dᵐ + dᵖʷ², by Table 4.13; 4 mul, 3 add.
+  d.m.x * d.m.x + d.m.y * d.m.y + d.m.z * d.m.z + d.p.w * d.p.w
 
 func normBulk*(d: Dipole): float {.inline.} =
   ## Get round bulk norm, i.e. ‖𝐝‖∙, by Table 4.12; 3 mul, 2 add, 1 sqrt.
@@ -794,6 +808,10 @@ func normRadius*(d: Dipole): Antiscalar {.inline.} =
         2.0 * (d.p.x * d.v.x + d.p.y * d.v.y + d.p.z * d.v.z)
   ))
 
+func normCenter*(d: Dipole): float {.inline.} =
+  ## Get center norm, i.e. ‖𝐝‖⊙, by Table 4.13; 4 mul, 3 add, 1 sqrt.
+  sqrt(d.m.x * d.m.x + d.m.y * d.m.y + d.m.z * d.m.z + d.p.w * d.p.w)
+
 func normBulkSquared*(c: Circle): float {.inline.} =
   ## Get squared round bulk norm, i.e. ‖𝐜‖∙² = cᵍʷ², by Table 4.12; 1 mul.
   c.g.w * c.g.w
@@ -815,6 +833,10 @@ func normRadiusSquared*(c: Circle): float {.inline.} =
   ##   I.e. cᵛ·cᵛ - cᵍʷ² + 2cᵍ·cᵐ, with cᵍ normal of carrier plane.
   c.v.x * c.v.x + c.v.y * c.v.y + c.v.z * c.v.z - c.g.w * c.g.w +
       2.0 * (c.g.x * c.m.x + c.g.y * c.m.y + c.g.z * c.m.z)
+
+func normCenterSquared*(c: Circle): float {.inline.} =
+  ## Get squared center norm, i.e. ‖𝐜‖⊙² = cᵍʷ² + cᵛ·cᵛ, by Table 4.13; 4 mul, 3 add.
+  c.g.w * c.g.w + c.v.x * c.v.x + c.v.y * c.v.y + c.v.z * c.v.z
 
 func normBulk*(c: Circle): float {.inline.} =
   ## Get round bulk norm, i.e. ‖𝐜‖∙ = |cᵍʷ|, by Table 4.12; 1 abs.
@@ -840,6 +862,10 @@ func normRadius*(c: Circle): Antiscalar {.inline.} =
         2.0 * (c.g.x * c.m.x + c.g.y * c.m.y + c.g.z * c.m.z)
   ))
 
+func normCenter*(c: Circle): float {.inline.} =
+  ## Get center norm, i.e. ‖𝐜‖⊙, by Table 4.13; 4 mul, 3 add, 1 sqrt.
+  sqrt(c.g.w * c.g.w + c.v.x * c.v.x + c.v.y * c.v.y + c.v.z * c.v.z)
+
 func normBulkSquared*(s: Sphere): float {.inline.} =
   ## Get squared round bulk norm, i.e. ‖𝐬‖∙² = 0 for sphere, by Table 4.12; 0 mul.
   0.0
@@ -861,6 +887,10 @@ func normRadiusSquared*(s: Sphere): float {.inline.} =
   ##   I.e. sˣ² + sʸ² + sᶻ² - 2sʷsᵘ.
   s.x * s.x + s.y * s.y + s.z * s.z - 2.0 * s.w * s.u
 
+func normCenterSquared*(s: Sphere): float {.inline.} =
+  ## Get squared center norm, i.e. ‖𝐬‖⊙² = sˣ² + sʸ² + sᶻ², by Table 4.13; 3 mul, 2 add.
+  s.x * s.x + s.y * s.y + s.z * s.z
+
 func normBulk*(s: Sphere): float {.inline.} =
   ## Get round bulk norm, i.e. ‖𝐬‖∙ = 0 for sphere, by Table 4.12; 0 mul.
   0.0
@@ -881,6 +911,10 @@ func normRadius*(s: Sphere): Antiscalar {.inline.} =
   ## Get radius norm, i.e. ‖𝐬‖⊘, by Table 4.13; 5 mul, 2 add, 1 sub, 1 sqrt.
   ##   Float root of negative square is NaN, as library's root is, so imaginary object reads NaN.
   Antiscalar(sqrt(s.x * s.x + s.y * s.y + s.z * s.z - 2.0 * s.w * s.u))
+
+func normCenter*(s: Sphere): float {.inline.} =
+  ## Get center norm, i.e. ‖𝐬‖⊙, by Table 4.13; 3 mul, 2 add, 1 sqrt.
+  sqrt(s.x * s.x + s.y * s.y + s.z * s.z)
 
 
 
