@@ -159,8 +159,9 @@ this design as the base of each renderer for a terminal (ruling 7255019616).
   take one help, since `koch check` shows each of them to a person.
 - A note asks for no fix, so it gives no help. A fence, debug output, and a pass or a prover that
   resolves nothing are notes. The reason of a pass stands as its actual.
-- A rewrite is no finding of either form, so its report holds no part. The terminal form joins
-  it into a row, and the line form keeps its row of fixes. So no form prints a part of it.
+- A rewrite is a finding of `auto`. It prints as a row of its file, its lines and its rule
+  (STYLE.md §3). The terminal form joins it with others, and the line form keeps its row of fixes.
+  So its report holds no part, since no form prints one.
 - A finding left in the fixed text keeps its column only where the line as given matches the line
   that the fix wrote (`isKeptTo`). They must match up to the end of its span. So the marker never
   stands off its rune under the line as given.
@@ -170,9 +171,9 @@ this design as the base of each renderer for a terminal (ruling 7255019616).
   of a line that the fix rewrote.
 - Cost: a check that reads text without its place, as the collapsed text of a comment of
   articles, gives no column. So does a check that reads a line, a run of blank lines, an import
-  or a block whole. A check of an absence, as of a doc or of `randomize`, gives none too. Of 78
-  rules, 30 give no column on any finding of `suites/test_parts.nim`. Their block shows the source
-  line with no marker.
+  or a block whole. A check of an absence, as of a doc or of `randomize`, gives none too.
+  `suites/test_parts.nim` holds each rule that gives no column. The block of such a finding shows
+  the source line with no marker.
 
 **Each finding takes one of three groups, by who acts on it (#1127).** The Architect ruled the
 groups and their words on 2026-11-29, after mocks of each form on the PGA library at `7ef9f4db`.
@@ -187,13 +188,21 @@ groups and their words on 2026-11-29, after mocks of each form on the PGA librar
 - A refused fix folds into its finding (`folded` of `command.nim`). The reason of a refused rename
   becomes the help of each finding at its line that the rename would settle. That is the finding of
   its rule, and of `name-cut` and `abbreviation` where a case rename is refused, since that rename
-  takes both in (`composed`). So each problem prints once and counts once. A refusal that no finding
-  answers stands as a finding of its own, with the help `rename by hand, since <reason>`.
+  takes both in (`composed`). Each such finding holds the name as declared as its actual value. So
+  each problem prints once and counts once. A refusal that no finding answers stands as a finding
+  of its own, with the help `rename by hand, since <reason>`.
+- Another name of that rule on that line keeps its own help, or the reason of its own refusal.
+  Rejected: a fold by path, line and rule alone, which gave one reason to each name of the line.
+- A new name that stands in the file, or shadows a global, clashes (`Plan.is_clash`). The fix
+  refuses that very name, so the help reads `rename by hand to another name, since <reason>`. No
+  finding then expects that name, and the reason names the spelling that the file holds, as
+  `scalarAnti` for `scalar_anti`. `koch fix` gives the same help and the same value expected
+  (`helpRefused` and `expectedRefused` of `rewrites.nim`).
 - A refused entry block gives its reason in the help of its finding (`checkBlockEntry`).
 - Verified by `suites/test_report.nim`, for the mark in both forms, and by
-  `suites/test_command.nim` and `suites/test_packages.nim`, for each refused rename.
+  `suites/test_command.nim` and `suites/test_packages.nim`, for each refused rename and each clash.
 - Cost: a composed rename of case gives its reason to the finding of the cut too. The expected
-  value of each finding stays that of its own rule.
+  value of each finding stays that of its own rule, unless it is the name that clashes.
 
 **A run at a terminal prints rows of `auto`, then a block of each other finding, then a table
 and one sentence (#1127).** `renderRows` and `renderTally` render them, and `joined` of
@@ -207,8 +216,7 @@ and one sentence (#1127).** `renderRows` and `renderTally` render them, and `joi
   ruled wraps there, and a row of a path of 20 runes and the longest rule stays under 80 runes.
 - Rows of one file stand in order of their first line, then of their rule. A finding of the whole
   file takes no line in its list, and two fixes of one line count two.
-- Each `manual` finding, then each `note`, prints as a block, as before, with a blank line before
-  each block.
+- Each `manual` finding, then each `note`, prints as a block, with a blank line before each block.
 - The table counts each rule in the columns `auto`, `manual` and `note`. A rule with findings of
   `auto` comes first, most first, then those of `manual`, then of `note`. A tie takes the order
   of the id. An empty cell is a dim `·`, the head and each rule are dim, and the total row
@@ -216,13 +224,16 @@ and one sentence (#1127).** `renderRows` and `renderTally` render them, and `joi
 - The sentence reads `38 findings in 6 files: 33 auto, 5 manual.` It counts each finding of each
   group, and each file that holds one. It leaves out each group that holds none. A run of no
   finding prints `0 findings.` alone, with no table.
+- Each file that the fixers do not settle counts last, as `0 findings; 1 file unsettled.`. Such a
+  file is no finding, since the fault is in the tool, but it fails the run. So `0 findings.` never
+  stands beside exit 1.
 - The location of a block prints bold, in the default color of the terminal. The path and the
   lines of a row are bold too. Cyan stays the color of the label `help` alone. Every other color
   stays: the rule is dim, `actual` red, and `expect` green.
 - Verified by `suites/test_report.nim`: the rows, the table and the sentence of the mock of
   #1127, character for character, with each color. It also holds the wrap of each list of 1 to 40
-  lines, the word `fixed`, and each group that the sentence leaves out. `suites/test_command.nim`
-  holds the order of a terminal run, and the line form beside it.
+  lines, the word `fixed`, each group that the sentence leaves out, and each count of unsettled
+  files. `suites/test_command.nim` holds the order of a terminal run, and the line form beside it.
 - Verified by hand with the built command line on the PGA library at `7ef9f4db`, 2026-11-29.
   `knoller --check pga.nim pga tests` ran at a terminal of 110 columns. It printed 11 rows of
   `auto`, then 2 blocks of `manual`, each with its marker. The table and
@@ -230,7 +241,8 @@ and one sentence (#1127).** `renderRows` and `renderTally` render them, and `joi
   cols 110; knoller --check pga.nim pga tests" /dev/null`. With `--form:line`, the run printed 33
   rows `to fix`, the 2 findings and `33 to fix.`
 - With `--full`, the same run printed 3 more blocks of `manual`, of `name-cut` on `antiscalar`.
-  The help of each gives the reason of its refused rename, so each prints once. The run ended in
+  The help of each asks for another name, and names `scalarAnti`, the spelling that stands in its
+  file. No block expects `scalar_anti`, and each prints once. The run ended in
   `38 findings in 6 files: 33 auto, 5 manual.`, as the mock of #1127 reads.
 - Cost: the summary of a block is bold too, so the location and the summary differ by their place
   alone.
@@ -240,8 +252,8 @@ and one sentence (#1127).** `renderRows` and `renderTally` render them, and `joi
 **The line form keeps one row for each finding, as a tool reads it.** Each rewrite keeps its row
 `path:line: <rule-id> fixed`, or `to fix` under `--check`, and the count keeps its last line,
 `N fixed.` or `N to fix.`. Each other finding takes one line, a note with its mark `note`. The
-Architect has not ruled the proposals of #1127 for the count of the line form. Nor has he ruled
-them for the rows of `koch fix`, so both stay as they were.
+Architect has not ruled the proposals of #1127 for the count of the line form, or for the rows of
+`koch fix`. So the count and each row of `koch fix` keep one line each, as a tool reads them.
 
 - Verified by `suites/test_command.nim`, for the line form of one run beside its terminal form.
 
@@ -822,6 +834,9 @@ by word, in its own case. `rewrites.nim` plans the rename from what the pass res
   it is a parameter or a field of that callee.
 - The new name must not stand in a file that the rename writes. It must not name a global
   declaration of a module compiled with the declaring file, `system` among them.
+- Such a new name clashes, so the fix refuses that very name, and the help asks for another
+  (`## Renderer`). The refusal names the spelling that the file holds, as `scalarAnti` for the
+  new name `scalar_anti`, which Nim reads as one name. Verified by `suites/test_rewrites.nim`.
 - A global there is what a bare name reaches: `module.name`, or an enum member. The pass answers
   fields, parameters and locals of other scopes too, and none of them can collide. Verified by
   `suites/test_rewrites.nim`. Verified by hand on `c5c65db`, 2026-10-04: `globalSymbols` answered

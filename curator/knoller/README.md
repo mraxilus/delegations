@@ -153,7 +153,8 @@ knoller [--check] [--nim:path] [--form:terminal|line] [--full] [--rules:id,...] 
 Each finding takes one of three groups. A finding is `auto` where a run of knoller fixes it. It
 is `manual` where a person fixes it, since its rule has no fix or its fix is refused there. A `note`
 asks for no fix: a fence, debug output, or a pass that could not run. Where knoller refuses a fix,
-its reason is the help of the finding, so each problem prints once.
+its reason is the help of the finding, so each problem prints once. Where the new name of a rename
+clashes with a name that stands, the help asks for another name, and the finding expects none.
 
 At a terminal, a run prints the findings of `auto` as rows first. Each row gives the path once for
 each file, then the lines, the rule and the count. A list of lines wraps under its column. An
@@ -186,7 +187,9 @@ total            4       0     1
 ```
 
 After a run that writes its fixes, each row and the sentence read `fixed` in place of `auto`. The
-sentence leaves out each group that holds none, and a clean run prints `0 findings.` alone.
+sentence leaves out each group that holds none, and a clean run prints `0 findings.` alone. The
+sentence counts each unsettled file last, as `0 findings; 1 file unsettled.`, since such a file
+fails the run.
 
 In a pipe or a log, each line names a path, a line and a rule id, and the output is sorted in that
 order. An unsettled file names its path alone. Each rewrite and each unsettled file takes one line.
