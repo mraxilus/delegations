@@ -77,6 +77,7 @@
 import std/[
   algorithm, options, os, osproc, parseopt, sequtils, sets, streams, strutils, tables, terminal,
 ]
+from std/unicode import runeSubStr
 import ./[
   chain, compilers, configurations, conversions, cuts, edits, fences, idioms, landmarks, markers,
   messages, names, packages, parentheses, pins, pools, proofs, purity, report, reports, rewrites,
@@ -291,6 +292,15 @@ func `<`(a, b: Report): bool =
   a.message < b.message
 
 
+func isKeptTo(given, written: openArray[string]; line: int; report: Report): bool =
+  ## Decide whether line as given reads as line fix wrote, report names, from its start to end of
+  ##   its span, so column of report stands under its rune in line as given; line fix inserted
+  ##   is kept nowhere.
+  if line == 0 or line > given.len or report.line > written.len: return false
+  let runes = report.column - 1 + max(report.span, 1)
+  given[line - 1].runeSubStr(0, runes) == written[report.line - 1].runeSubStr(0, runes)
+
+
 func folded(left, refused: openArray[Report]): seq[Report] =
   ## Fold each refused rename into each finding at its line that it would settle: of its rule,
   ##   and of name cut and abbreviation where rename of case is refused, since case rename takes
@@ -462,7 +472,15 @@ func part(
     configurations = configurations,
     names = names,
   )
-  for report in after.mitems: report.line = fix.traced(report.line)  # Line as given.
+  let
+    given = source.split('\n')
+    written = fix.source.split('\n')
+  for report in after.mitems:
+    let line = fix.traced(report.line)  # Line as given.
+    if report.column > 0 and not given.isKeptTo(written, line, report):
+      report.column = 0
+      report.span = 0
+    report.line = line
   result.path = path
   result.source = source
   result.unsettled = fix.unsettled
