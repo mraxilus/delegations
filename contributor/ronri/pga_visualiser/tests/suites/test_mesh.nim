@@ -8,12 +8,22 @@ import ./fixtures
 
 suite "Mesh":
   const
-    vertices_ribbon = 6  ## Vertices one ribbon is wound from: two triangles over four.
-      ## corners.
-      ##   Stated here rather than imported so that change to how `addSegment` winds quad has to be
-      ##   noticed here too.
-    height_scale_test = 900  ## Framebuffer height `SCALE_TEST` measures its widths in.
+    vertices_ribbon = 6
+      #  Vertices one ribbon is wound from: two triangles over four corners.
+      #    Stated here rather than imported, so that change to how `addSegment` winds quad has
+      #      to be noticed here too.
+    height_scale_test = 900  #  Framebuffer height `SCALE_TEST` measures its widths in.
 
+  #  Hold eye off-origin deliberately, since horizon geometry is anchored to eye.
+  #    Anchoring to origin by mistake, instead of to `eye`, would fail every horizon check below.
+  #    `extent_furniture` held distinct from `EXTENT_PLANE_F` (plane's own fixed radius, no
+  #      longer part of `DrawExtent` at all), so line test checking against wrong one of two
+  #      would fail rather than pass by coincidence.
+  #    Radius held modest rather than close to real far clip distance (hundreds of units).
+  #      Vertices round-trip through `Vertex`'s own `float32` storage.
+  #      `isNear`'s tolerance is calibrated for coordinates near same scale every other
+  #        geometry test in this suite uses, not for additional rounding much larger radius
+  #        would carry through unrelated to anything this suite tests here.
   let scale_test = block:
     let eye = Position(x: 5, y: -3, z: 7)
     # Looking back at origin, which is where every fixture below is built around; screen
@@ -35,16 +45,6 @@ suite "Mesh":
       height_pixels: height_scale_test,
       depth_near: 0.1,
     )))
-  ## Hold eye off-origin deliberately, since horizon geometry is anchored to eye.
-    ## mistake, instead of to `eye`, would fail every horizon check below.
-    ##   `extent_furniture` held distinct from `EXTENT_PLANE_F` (plane's own fixed
-    ##   radius, no longer part of `DrawExtent` at all), so line test checking against
-    ##   wrong one of two would fail rather than pass by coincidence.
-    ##   Radius held modest rather than close to real far clip distance (hundreds of
-    ##   units): vertices round-trip through `Vertex`'s own `float32` storage, and
-    ##   `isNear`'s tolerance is calibrated for coordinates near same scale every
-    ##   other geometry test in this suite uses, not for additional rounding much
-    ##   larger radius would carry through unrelated to anything this suite tests here.
 
 
   test "an object's drawn centre is its own anchor, and only a plane's disc moves":
@@ -139,6 +139,7 @@ suite "Mesh":
     ##   shader that widens it, so what is read back is what is drawn.
 
     proc midpoint(a, b: Vertex): Position =
+      ## Read midpoint of two vertices, as position.
       Position(
         x: 0.5 * (float(a.x) + float(b.x)),
         y: 0.5 * (float(a.y) + float(b.y)),
@@ -162,6 +163,7 @@ suite "Mesh":
     ##   drawn: ribbon not centred on its own line would fail every one of those checks.
 
     proc midpoint(a, b: Vertex): Position =
+      ## Read midpoint of two vertices, as position.
       Position(
         x: 0.5 * (float(a.x) + float(b.x)),
         y: 0.5 * (float(a.y) + float(b.y)),
@@ -288,8 +290,8 @@ suite "Mesh":
 
   test "line becomes two segments, from its point nearest the eye to each vanishing point":
     const lines_met_in_view_least = 48
-      ## Lines of `LINES` that meet ahead of near plane and inside guard pyramid, at least.
-      ##   Both their halves survive clip whole at tail, so gap between them is checked there.
+      #  Lines of `LINES` that meet ahead of near plane and inside guard pyramid, at least.
+      #    Both their halves survive clip whole at tail, so gap between them is checked there.
     var lines_met_in_view = 0
     for line in LINES:
       MESHES_SCENE.clearMeshes
@@ -364,6 +366,7 @@ suite "Mesh":
       frame_camera = camera.frame
       radius = radiusHorizonFor(camera.distanceFar(0.0))
     proc screen(p: Position): (float, float) =
+      ## Read where `p` stands on screen, as tangents of its angles across and up off sight.
       let v = p - eye
       (dot(v, frame_camera.axis_right) / dot(v, frame_camera.forward),
        dot(v, frame_camera.axis_up) / dot(v, frame_camera.forward))
@@ -384,12 +387,12 @@ suite "Mesh":
 
 
   const
-    (wide_beside, tall_beside) = (1440, 900)  ## Frame line beside eye is drawn in.
+    (wide_beside, tall_beside) = (1440, 900)  #  Frame line beside eye is drawn in.
     distances_pivot = [19.0, 1.0e3, 1.0e5, 1.0e6, 4.7e6]
-      ## Distances to pivot, out to that of HD 222237 b of demo.
-      ##   Each runs with every offset and angle below.
-    offsets_eye = [0.01, 1.0]  ## How far line passes beside eye.
-    degrees_sight = [2.4, 30.0]  ## Angle line makes with sight.
+      #  Distances to pivot, out to that of HD 222237 b of demo.
+      #    Each runs with every offset and angle below.
+    offsets_eye = [0.01, 1.0]  #  How far line passes beside eye.
+    degrees_sight = [2.4, 30.0]  #  Angle line makes with sight.
 
   proc offSegment(at, tail, head: ScreenPosition): float =
     ## Measure pixels from `at` to nearest point of screen segment `tail` to `head`.
@@ -450,6 +453,7 @@ suite "Mesh":
     for handle in 0..<scene.bound:
       PLACEMENTS[handle] = placeObject(scene.geometryAt(handle), scene.anchorOverrideAt(handle))
     template placed: untyped = PLACEMENTS
+      ## Read frame's placements in place.
     let (eye, frame) = camera.moveOriginView
     camera.reach_near = reachNear(placed, scene, camera.originView, eye, frame.forward)
     let
@@ -501,9 +505,9 @@ suite "Mesh":
     # Law behind issue 929: no point of line stands nearer eye than line's own distance. So
     #   point under near clip, four-hundredth of that, stands over 89.8 degrees off sight.
     const
-      samples_lines = 200  ## Seeded lines, each alone in scene of its own.
-      seed_lines = 929  ## Seed of their draw.
-      lines_seen_least = 60  ## Lines with sample in frame, at least: 71 of seed 929 have one.
+      samples_lines = 200  #  Seeded lines, each alone in scene of its own.
+      seed_lines = 929  #  Seed of their draw.
+      lines_seen_least = 60  #  Lines with sample in frame, at least: 71 of seed 929 have one.
     var
       generator = initRand(seed_lines)
       lines_seen = 0
@@ -555,7 +559,7 @@ suite "Mesh":
     #   horizon half million units out (repository issue 930). Here it must stand 0.1 px.
     #   Holds reference alone: no kept check reads shaders' own float32 arithmetic here.
     const
-      distances_orbit = [1.0e-3, 1.0e-4, 1.0e-5, 1.0e-6]  ## Orbit distances inside body.
+      distances_orbit = [1.0e-3, 1.0e-4, 1.0e-5, 1.0e-6]  #  Orbit distances inside body.
       outs_orbit = [
         Direction(x: 0.3, y: -1.0, z: 0.2), Direction(x: -1.0, y: 0.4, z: 0.5),
         Direction(x: 0.1, y: 0.2, z: 1.0), Direction(x: 0.7, y: 0.7, z: -0.2),
@@ -571,6 +575,7 @@ suite "Mesh":
     for handle in 0..1:
       PLACEMENTS[handle] = placeObject(scene.geometryAt(handle), scene.anchorOverrideAt(handle))
     template placed: untyped = PLACEMENTS
+      ## Read frame's placements in place.
     for distance in distances_orbit:
       for out_to in outs_orbit:
         var camera = cameraAround(body, distance, out_to)
@@ -600,9 +605,9 @@ suite "Mesh":
     #   Holds reference alone; shaders carry same arithmetic and are read by driven check
     #   `driveLineCrossing`.
     const
-      reach_vanishing = 530_000.0  ## Reach orrery draws line to, its farthest star's own distance.
+      reach_vanishing = 530_000.0  #  Reach orrery draws line to, its farthest star's own distance.
       distance_close = 1.0e-7
-        ## Orbit distance of close-up on moon, well over `camera.DISTANCE_LIMIT_NEAR`.
+        #  Orbit distance of close-up on moon, well over `camera.DISTANCE_LIMIT_NEAR`.
     let
       eye_close = ORIGIN
       forward_close = Direction(x: 1.0, y: 0.0, z: 0.0)
@@ -668,11 +673,12 @@ suite "Mesh":
       ]
     var seed = 29.0
     proc pseudo(): float =
+      ## Step seeded scatter, and report its next value, between -1 and 1.
       seed = (seed * 97.31 + 33.77) mod 41.0
       (seed - 20.5) / 20.5
     const (count_trials, count_each_least) = (400, 20)
-      ## Segments drawn, and least of them that must reach each case: cut and gone.
-      ##   400 seeded segments within 40 units of eye reach both cases dozens of times.
+      #  Segments drawn, and least of them that must reach each case: cut and gone.
+      #    400 seeded segments within 40 units of eye reach both cases dozens of times.
     var (count_cut, count_gone) = (0, 0)
     for trial in 0..<count_trials:
       MESHES_SCENE.clearMeshes
@@ -727,6 +733,7 @@ suite "Mesh":
         (_, far_first) = ribbonEnds(MESHES_SCENE, 0)
         (_, far_second) = ribbonEnds(MESHES_SCENE, 1)
       proc headRibbon(index: int): Position =
+        ## Read head of ribbon record `index`, as position.
         let record = MESHES_SCENE.ribbons.records[index]
         Position(x: float(record.head_x), y: float(record.head_y), z: float(record.head_z))
       # Whichever half runs toward star has to land on it -- but only where star.
@@ -817,12 +824,12 @@ suite "Mesh":
     #   Every corner `expandDiscCorner` places stands on plane's side of its vanishing line,
     #   and every spot of grid whose ray `hitDiscAlong` lands on disc lies inside that quad.
     const
-      seed_views = 474  ## Seed of generator views are drawn from, local to this test.
-      samples_views = 256  ## Views drawn, each with plane, eye and sight of its own.
-      spots_side = 25  ## Spots along each side of view, at centres of equal cells.
-      views_crossed_least = 64  ## Least views whose vanishing line crosses view itself.
-      spots_on_disc_least = 20_000  ## Least spots landing on disc, over every view.
-      tolerance_side = 1.0e-9  ## Slack on either test, against `float` rounding alone.
+      seed_views = 474  #  Seed of generator views are drawn from, local to this test.
+      samples_views = 256  #  Views drawn, each with plane, eye and sight of its own.
+      spots_side = 25  #  Spots along each side of view, at centres of equal cells.
+      views_crossed_least = 64  #  Least views whose vanishing line crosses view itself.
+      spots_on_disc_least = 20_000  #  Least spots landing on disc, over every view.
+      tolerance_side = 1.0e-9  #  Slack on either test, against `float` rounding alone.
 
     func turn(a, b, c: (float, float)): float =
       ## Measure twice signed area of triangle `a b c`, positive counter-clockwise.
@@ -936,19 +943,21 @@ suite "Mesh":
     #   to six radii off it, sight aimed inside rim. Extremes come from walk round rim and
     #   golden-section search about walk's best step, and never from closed form.
     const
-      seed_views = 501  ## Seed of generator views are drawn from, local to this test.
-      samples_views = 256  ## Views drawn, each with plane, eye and sight of its own.
-      views_ahead_least = 128  ## Least views whose whole rim stands ahead by `lead_least`.
-      lead_least = 1.0e-3  ## Least lead of rim's nearest point ahead of eye, over rim's depth
-        ## swing either side of its centre's.
-        ##   Nearer, rim's picture runs toward infinity and `float32` closed form loses
-        ##   precision, so box may keep sphere's.
-      steps_rim = 360  ## Steps of walk round rim, before search about best of them.
-      steps_search = 64  ## Golden-section steps about walk's best step; bracket ends under 1e-13.
-      reach_most = 2.0e-3  ## Most box may reach past rim's picture, in turned half extents.
-        ##   Room for margin box may keep against its shaders' `float32` rounding: 0.9 px of
-        ##   900 px tall view, where emulated rounding reached 1e-4.
-      tolerance_side = 1.0e-9  ## Slack on either side, against `float` rounding alone.
+      seed_views = 501  #  Seed of generator views are drawn from, local to this test.
+      samples_views = 256  #  Views drawn, each with plane, eye and sight of its own.
+      views_ahead_least = 128  #  Least views whose whole rim stands ahead by `lead_least`.
+      lead_least = 1.0e-3
+        #  Least lead of rim's nearest point ahead of eye, over rim's depth swing either side of
+        #    its centre's.
+        #    Nearer, rim's picture runs toward infinity and `float32` closed form loses precision,
+        #      so box may keep sphere's.
+      steps_rim = 360  #  Steps of walk round rim, before search about best of them.
+      steps_search = 64  #  Golden-section steps about walk's best step; bracket ends under 1e-13.
+      reach_most = 2.0e-3
+        #  Most box may reach past rim's picture, in turned half extents.
+        #    Room for margin box may keep against its shaders' `float32` rounding: 0.9 px of
+        #      900 px tall view, where emulated rounding reached 1e-4.
+      tolerance_side = 1.0e-9  #  Slack on either side, against `float` rounding alone.
 
     proc searchMost(at: proc (angle: float): float; angle, step: float): float =
       ## Search `at` for its most within `step` of `angle`, by golden section.
@@ -1522,12 +1531,12 @@ suite "Mesh":
     )))
 
   let scale_fog = scaleFurnitureAt(Position(x: 103, y: -97, z: 5), 300.0)
-    ## Place eye inside its own fog.
-    ##   Reach of 300 fades out well past five units eye stands above ground.
-    ##   Stood few units off lattice crossing rather than anywhere convenient, so that
-    ##   hundred-unit cell actually lays line through fog's solid core.
-    ##     Nearest lines are three units away, and eye parked between crossings would
-    ##     leave core empty and fade case with nothing to measure.
+    #  Place eye inside its own fog.
+    #    Reach of 300 fades out well past five units eye stands above ground.
+    #    Stood few units off lattice crossing rather than anywhere convenient, so that
+    #      hundred-unit cell actually lays line through fog's solid core.
+    #      Nearest lines are three units away, and eye parked between crossings would
+    #        leave core empty and fade case with nothing to measure.
 
 
   test "world furniture stays inside the fog it is drawn in":
@@ -1628,6 +1637,7 @@ suite "Mesh":
     #   would let ribbon's two edges swap sides without word from suite.
     var seed = 1.0
     proc pseudo(): float =
+      ## Step seeded scatter, and report its next value, between -20.5 and 20.5.
       # Deterministic scatter, so failure names same triple on every run.
       seed = (seed * 97.31 + 33.77) mod 41.0
       seed - 20.5

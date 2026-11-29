@@ -33,7 +33,7 @@ when not defined(js):
 randomize(0)
 
 
-const
+const  #  Fix sample count and extent, tolerance of comparison, and frame suites open camera on.
   SAMPLES* = 64
   EXTENT_SAMPLE* = 5.0
   TOLERANCE_PLACES_TEST* {.define: "visualiser.tolerance_places".} = 9
@@ -47,7 +47,7 @@ const
     ## Frame most suites open camera on: wide enough that opening stands its least, 19 units.
 
 
-let ORIGIN* = Position(x: 0, y: 0, z: 0)
+let ORIGIN* = Position(x: 0, y: 0, z: 0)  ## Hold world origin, as position.
 
 
 func stanceAround*(pivot: Position, distance: float, out_to: Direction): CameraStance =
@@ -76,7 +76,7 @@ proc randomPosition*(): Position =
     z: rand(-EXTENT_SAMPLE..EXTENT_SAMPLE),
   )
 
-var
+var  #  Hold random sample places, and points, lines and planes built through them.
   PLACES*: array[SAMPLES, Position]
   POINTS*: array[SAMPLES, Multivector]
   LINES*: array[SAMPLES, Multivector]
@@ -102,18 +102,18 @@ func generalPlace*(index: int): Position =
   let t = -1.1 + 0.2 * float(index)
   Position(x: 4.0 * t, y: 4.0 * t * t, z: 4.0 * t * t * t)
 
-var
+var  #  Hold points in general position, and two disjoint triples of shapes built of them.
   GENERAL_POINTS*: array[COUNT_GENERAL, Multivector]
   GENERAL_FIRST*: array[3, Multivector]  ## Point, line, plane, in grade order.
   GENERAL_SECOND*: array[3, Multivector]  ## Second such triple, sharing no point with
-    ## first -- so test walking every ordered pair of shapes crosses two *different*
-    ## objects even on diagonal.
-    ##   Kept separate from `POINTS`/`LINES`/`PLANES` above, which are random and whose
-    ## `LINES[i]` is built out of neighbouring `POINTS`, so every one of them lies on
-    ## points suite would otherwise pair it against. First measurement of drag
-    ## proposal table did exactly that -- crossed point with line running through it,
-    ## and read zeros that came from fixture rather than from algebra. Two
-    ## families in general position are what make zero here mean something.
+    ##   first -- so test walking every ordered pair of shapes crosses two *different*
+    ##   objects even on diagonal.
+    ##   Kept separate from random `POINTS`, `LINES` and `PLANES` above.
+    ##     Each of `LINES` is built out of neighbouring `POINTS`, so every one lies on points suite
+    ##       would otherwise pair it against.
+    ##     First measurement of drag proposal table did exactly that: it crossed point with line
+    ##       running through it, and read zeros that came from fixture rather than from algebra.
+    ##     Two families in general position are what make zero here mean something.
 for i in 0..<COUNT_GENERAL:
   GENERAL_POINTS[i] = generalPlace(i).toMultivector
 GENERAL_FIRST = [
@@ -128,17 +128,17 @@ GENERAL_SECOND = [
 ]
 
 # Mesh storage is far too large for stack frame, exactly as it is in application.
-var MESHES_SCENE*: Meshes
+var MESHES_SCENE*: Meshes  ## Hold every mesh suite assembles into.
 
 # Where tessellation step assembles its ribbon pieces before emitting them.
 #   application carves this from frame arena on desktop and holds fixed buffer on
 #   browser; suite has neither, and one shared array is same shape as both.
-var SCRATCH*: DrawScratch
+var SCRATCH*: DrawScratch  ## Hold ribbon pieces tessellation step assembles before emitting.
 
 # Frame's placements, whole by handle, as each front-end holds its block of them.
 #   Too large for stack frame, as `MESHES_SCENE` is. Each case writes handles its scene holds,
 #   and every reader walks to scene's bound, never past it.
-var PLACEMENTS*: PlacementsWhole
+var PLACEMENTS*: PlacementsWhole  ## Hold frame's placements, by handle.
 
 
 func `=~`*[F: SomeFloat](a, b: F): bool =

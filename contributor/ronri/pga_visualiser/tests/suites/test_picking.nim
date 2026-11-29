@@ -36,6 +36,7 @@ suite "Picking":
     for handle in 0..<scene.bound:
       PLACEMENTS[handle] = toPlacement(scene.geometryAt(handle), scene.anchorOverrideAt(handle))
     template whole: untyped = PLACEMENTS
+      ## Read frame's placements in place.
 
     func isSame(a, b: Placement): bool =
       ## Compare two placements field by field, each position and direction to rounding.

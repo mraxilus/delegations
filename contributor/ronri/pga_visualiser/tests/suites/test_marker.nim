@@ -14,9 +14,9 @@ suite "Marker":
   const
     (width_mark, height_mark) = (800, 600)
     step_glide = 0.005
-      ## Bearing between samples of glide law: 1257 in each orbit.
-      ##   Coarse enough to run in seconds on JS; fine enough that line's push turns through
-      ##   third of what its law allows in one step, and plane's sampled top still hops.
+      #  Bearing between samples of glide law: 1257 in each orbit.
+      #    Coarse enough to run in seconds on JS; fine enough that line's push turns through
+      #      third of what its law allows in one step, and plane's sampled top still hops.
 
   func outToward(bearing, rise: float): Direction =
     ## Name direction from origin out to eye: `bearing` round world up, `rise` over unit run.
@@ -76,6 +76,7 @@ suite "Marker":
     travel = none(float),
     distance = 19.0,
   ): Option[Marker] =
+    ## Shape marker of `geometry` from usual placement at `distance`, for mouse rather than touch.
     let (placement, view_projection, scale) = setUp(distance)
     shapedMarkerFor(
       geometry,
@@ -131,12 +132,12 @@ suite "Marker":
     line = point_a ∧ point_b
     plane = point_a ∧ point_b ∧ point_c
     line_horizon = attitude(plane)
-      ## Take plane's own attitude: pencil of directions it spans, lying in horizon.
+      #  Take plane's own attitude: pencil of directions it spans, lying in horizon.
     plane_horizon = attitude(
       Position(x: 0.0, y: 0.0, z: 0.0).toMultivector ∧ plane,
-    )  ## Whole sky, built way `storyboard`'s own step 11 builds it, as attitude.
-      ## of grade-4 volume, which needs point genuinely *off* plane or wedge
-      ## vanishes and there is no volume to take attitude of.
+    )  ## Whole sky, built way `storyboard`'s own step 11 builds it, as attitude
+      ##   of grade-4 volume, which needs point genuinely *off* plane or wedge vanishes and
+      ##   there is no volume to take attitude of.
 
 
   test "each shape asks for the outline that echoes it":
@@ -188,7 +189,7 @@ suite "Marker":
 
 
   const tolerance_pixel_tilt = 0.25
-    ## Measure what `directionAcross`'s own tilt out of projection plane is worth, in pixels.
+    #  Measure what `directionAcross`'s own tilt out of projection plane is worth, in pixels.
 
 
   test "a line's rails hold their own gap, at every orientation":
@@ -272,6 +273,7 @@ suite "Marker":
     #   view takes is gap at narrow end -- pair closing on its own line -- and
     #   never marker itself.
     proc apartAtSupport(out_to: Direction, distance: float): float =
+      ## Measure gap of line's rails at its support, seen from `out_to`; zero where cut.
       let
         (placement, view_projection, scale) = setUpAt(out_to, distance)
         marker = shapedMarkerFor(
@@ -620,6 +622,7 @@ suite "Marker":
       (inside_x, inside_y) =
         (float(width_mark) - GAP_MARKER, float(height_mark) - GAP_MARKER)
     proc distancesFromCentre(marker: Marker): seq[float] =
+      ## Measure how far each point of frame's boundary stands from centre of view.
       for i in 0..<marker.count_frame:
         let point = marker.points_frame[i]
         result.add hypot(point.x - centre_x, point.y - centre_y)
@@ -651,6 +654,7 @@ suite "Marker":
     #   for as long as circle is thing bounding it.
     let half_diagonal = hypot(centre_x - GAP_MARKER, centre_y - GAP_MARKER)
     proc reachAt(progress: float): float = progress * half_diagonal
+      ## Read reach of growing frame at `progress`: that share of its half diagonal.
     let opening = distancesFromCentre(shapeMarker(plane_horizon, progress = 0.1).get)
     for distance in opening: check distance =~ reachAt(0.1)
     check reachAt(0.1) < centre_y - GAP_MARKER  # Still clear of nearest edge.
@@ -705,6 +709,7 @@ suite "Marker":
     #   while camera is turned toward it -- behind eye it reports same
     #   "nothing to draw" every other unmarkable case does.
     proc ringAt(bearing: float): Option[Marker] =
+      ## Shape marker of horizon point `attitude(line)`, from camera at `bearing`.
       let
         placement = cameraAround(ORIGIN, 19.0, outToward(bearing, 0.42))
         scale = placement.drawExtentFor(height_mark, 0.0)
@@ -1070,6 +1075,7 @@ suite "Marker":
     #   within first percent of hold. Growing toward vanishing point is growing
     #   into nothing; reach is measured against edge of view instead.
     proc lengthsAt(progress: float): seq[float] =
+      ## Measure length of each rail segment of line's marker at `progress`.
       let marker = shapeMarker(line, progress = progress).get
       for i in 0..<marker.count_segment:
         let (tail, head) = (marker.segments[i][0], marker.segments[i][1])
@@ -1114,6 +1120,7 @@ suite "Marker":
 
   test "a pulse rides its own outline, and only where there is an orientation to state":
     proc pulsed(geometry: Multivector, travel: float): Marker =
+      ## Shape marker of `geometry` with its pulse at `travel`.
       shapeMarker(geometry, travel = some(travel)).get
 
     # Plane's circle and line's rails both carry one; point has no orientation and.
@@ -1136,6 +1143,7 @@ suite "Marker":
     #   its own, and then wrapped in ribbon standing off that spine either side.
     let marker = pulsed(plane, 0.3)
     proc distanceToLoop(point: ScreenPosition, marker: Marker): float =
+      ## Measure how far `point` stands from nearest segment of loop of `marker`.
       result = high(float)
       for i in 0..<marker.count_point:
         let
@@ -1166,6 +1174,7 @@ suite "Marker":
       count = marker.counts_pulse[0]
       spans = (count - SEGMENTS_MARKER_CAP) div 2
     proc widthAcross(i: int): float =
+      ## Measure pulse's width across its outline at step `i` of its spine.
       hypot(outline[i].x - outline[2*spans-1-i].x, outline[i].y - outline[2*spans-1-i].y)
     check widthAcross(0) =~ float(WIDTH_MARKER_COMET)
     check widthAcross(spans - 1) =~ float(WIDTH_MARKER)
@@ -1179,11 +1188,13 @@ suite "Marker":
     #   96 px along line's rail against 334 px round plane's circle -- one constant,
     #   compact comet on one shape and long gradient on another.
     proc lengthOfRun(marker: Marker, run: int): float =
+      ## Measure length of run `run` of pulse, down middle of its ribbon.
       # Down middle of ribbon, which recovers spine it was built around: its.
       #   own two edges splay wherever width changes, and are longer than run.
       let spans = (marker.counts_pulse[run] - SEGMENTS_MARKER_CAP) div 2
 
       proc middleAt(i: int): ScreenPosition =
+        ## Read middle of ribbon at step `i`, halfway between its two edges.
         marker.pulses[run][i].towards(marker.pulses[run][2*spans-1-i], 0.5)
 
       for i in 1..<spans:
@@ -1219,6 +1230,7 @@ suite "Marker":
     for geometry in [plane, line, line_horizon]:
       let lap = shapeMarker(geometry, travel = some(0.0)).get.lap
       proc headAt(travelled: float): ScreenPosition =
+        ## Read head of first run of pulse once it has travelled `travelled`.
         headOfRun(shapeMarker(geometry, travel = some(travelled)).get, 0)
       const step = 4.0
       let
@@ -1310,6 +1322,7 @@ suite "Marker":
   test "a pulse laps rather than stopping":
     let lap = shapeMarker(plane, travel = some(0.0)).get.lap
     proc headAt(travelled: float): ScreenPosition =
+      ## Read head of first run of pulse once it has travelled `travelled`.
       headOfRun(shapeMarker(plane, travel = some(travelled)).get, 0)
 
     let start = headAt(0.0)
@@ -1341,6 +1354,7 @@ suite "Marker":
       # Widest across point aimed at, thinning to band's own width behind it, so.
       #   swell itself is what says which end answer lands at.
       proc widthAcross(i: int): float =
+        ## Measure pulse's width across its outline at step `i` of its spine.
         hypot(drawn[i].x - drawn[2*spans-1-i].x, drawn[i].y - drawn[2*spans-1-i].y)
       check widthAcross(0) =~ float(WIDTH_MARKER_COMET)
       check widthAcross(spans - 1) =~ float(WIDTH_MARKER)

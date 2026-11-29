@@ -589,6 +589,7 @@ suite "Interaction":
     check isOffered(DragChoice.Project, GENERAL_FIRST[0], GENERAL_SECOND[0])
 
     proc aimAt(interaction: var Interaction, scene: Scene, choice: DragChoice) =
+      ## Point cursor at wedge of `choice` in open menu, and update drag there.
       let at = anchorWedge(centre, choice)
       interaction.updateCursor(at.x, at.y)
       interaction.updateDrag(scene, 0.0)
@@ -1130,7 +1131,7 @@ suite "Interaction":
     #   pivot is carried from pixel finger left to pixel it reached instead.
     const (wide, tall) = (390, 844)
     proc heldUnder(camera: Camera, at: ScreenPosition, radius: float): Position =
-      # Place point finger holds under pixel.
+      ## Place point finger holds under pixel.
       pointHeld(camera.eye, camera.pivot, camera.headingThrough(camera.frame, wide, tall, at),
         radius)
     var rolled = initCameraDefault(WIDTH_OPENED, HEIGHT_OPENED)
@@ -1206,7 +1207,7 @@ suite "Interaction":
     #   by 900 page. Carrying sky under one pixel to other keeps it under finger instead.
     const (wide, tall) = (390, 844)
     proc seenThrough(camera: Camera, at: ScreenPosition): Direction =
-      # Read unit sight through pixel.
+      ## Read unit sight through pixel.
       let heading = camera.headingThrough(camera.frame, wide, tall, at)
       (1.0 / norm(heading)) * heading
     var rolled = initCameraDefault(WIDTH_OPENED, HEIGHT_OPENED)
@@ -1248,13 +1249,13 @@ suite "Interaction":
     #   camera comes down far side upside down, keeping its across.
     const (wide, tall) = (390, 844)
     proc dragged(camera: Camera; is_picked: bool; across, down: float): Camera =
-      # Drag finger from middle of canvas by these pixels, in one step.
+      ## Drag finger from middle of canvas by these pixels, in one step.
       let middle = ScreenPosition(x: float(wide) / 2.0, y: float(tall) / 2.0)
       result = camera
       result.turnFollowing(middle, ScreenPosition(x: middle.x + across, y: middle.y + down),
         wide, tall, has_selection = is_picked)
     proc sweptBy(camera: Camera; across, down: float): (float, float) =
-      # Read how far orbit's drag carries near side, between eye and pivot, across screen.
+      ## Read how far orbit's drag carries near side, between eye and pivot, across screen.
       let
         near_side = camera.eye + 0.4 * camera.distance * camera.frame.forward
         aspect = float(wide) / float(tall)
@@ -1309,17 +1310,17 @@ suite "Interaction":
     const (wide, tall) = (390, 844)
     let middle = ScreenPosition(x: float(wide) / 2.0, y: float(tall) / 2.0)
     proc heldUnder(camera: Camera, at: ScreenPosition, radius: float): Position =
-      # Place point drag holds under pixel.
+      ## Place point drag holds under pixel.
       pointHeld(camera.eye, camera.pivot, camera.headingThrough(camera.frame, wide, tall, at),
         radius)
     proc turnSeen(before, after: Camera): array[9, float] =
-      # Read each axis after turn along each axis before it: turn as camera itself sees it.
+      ## Read each axis after turn along each axis before it: turn as camera itself sees it.
       let (was, now) = (before.frame, after.frame)
       for i, a in [now.axis_right, now.axis_up, now.forward]:
         for j, b in [was.axis_right, was.axis_up, was.forward]:
           result[3*i+j] = dot(a, b)
     proc dragged(camera: Camera; start, finish: ScreenPosition; steps: int): Camera =
-      # Drag from `start` to `finish` in `steps` equal steps, with selection.
+      ## Drag from `start` to `finish` in `steps` equal steps, with selection.
       result = camera
       var at = start
       for step in 1..steps:
@@ -1383,6 +1384,7 @@ suite "Interaction":
     var camera = initCameraDefault(WIDTH_OPENED, HEIGHT_OPENED)
     let above = camera.pivot + 3.0 * camera.frame.axis_up
     proc seenAt(c: Camera): float =
+      ## Read how far across screen point above pivot projects, for camera `c`.
       projectToScreen(c.initMatrixViewProjection(float(wide) / float(tall)), wide, tall, above).x
     let before = seenAt(camera)
     check before =~ float(wide) / 2.0  # Straight above middle, so any swing is roll's.
@@ -1757,6 +1759,7 @@ suite "Interaction":
       camera = cameraAround(pivot, 10.0, Direction(x: 1, y: 0, z: 0))
     let view_projection = camera.initMatrixViewProjection(800.0 / 600.0)
     proc hovering(interaction: var Interaction): Option[int] =
+      ## Update hover over scene where cursor stands, and report object hovered.
       interaction.updateHover(
         scene,
         camera,
