@@ -3,6 +3,8 @@
 //   backend does not express.
 //   Reads open comparison from bridge through four exports of `exports_mockup.nim`, so it holds
 //   no option and no scenario of its own; see README, Comparison mockups.
+//   Measures through `mockupMeasure` of `measure.ts`, whose pure functions harness checks alone;
+//     this holds what reaches page: wiring, marks and table.
 //   Checked and emitted by `tsc` under `tsconfig.mockup.json` alone, and filled at `@SCRIPT@` of
 //   `pages/mockup.html` by `tools/build.nim mockup`; page reader runs never carries it.
 //   Outside `src/browser/`, so wording sweep of page reader runs does not read it: its text
@@ -11,70 +13,17 @@
 //   would otherwise meet theirs.
 
 (() => {
-  type Measure = 'wheel' | 'trip' | 'pinch' | 'pan';
-  type Pixel = [number, number];
-  type Verdict = 'waiting' | 'asked' | 'short' | 'over' | 'flung' | 'returned' | 'off' | 'still';
-
-  // Comparison as `nimMockupSpec` describes it.
-  //   Each shape of JSON below is declared by hand, so `tsc` checks no field against comparison.
-  interface Comparison {
-    title: string;
-    question: string;
-    how: string[];
-    options: Option[];
-    scenarios: Scenario[];
-    factor_notch: number;
-  }
-  interface Option { key: string; name: string; text: string; }
-  interface Scenario { name: string; steps: string[]; watch: string; measure: Measure; }
-
-  // Outcome of `nimMockupSetUp`: pixels to aim at and drag from each, or error alone.
-  //   Empty error counts as none, so run goes on with no target; repository issue 1116.
-  interface SetUp { error?: string; targets: Pixel[]; drags: Pixel[]; home: number; }
-
-  // What `nimMockupReadout` reports; focus is empty where it stands on no pixel.
-  //   Distance from set-up is round trip's alone, so comparison without one omits it.
-  interface Readout {
-    sol: number;
-    pivot: number;
-    scale: number;
-    taken: number;
-    focus: [] | Pixel;
-    from_set_up?: number;
-  }
-
-  // Run set up and not yet left, with what each measure reads off its steps.
-  interface Run {
-    scenario: number;
-    option: string;
-    sol: number;
-    notches: number;
-    gap_from: number;
-    gap: number;
-    home: number;
-    drag_from: Pixel | null;
-    drag: Pixel | null;
-    focus_from: [] | Pixel | null;
-  }
-
-  // Verdict of one run, kept in table once it is more than waiting.
-  type Found =
-    | { verdict: 'waiting' }
-    | { verdict: Exclude<Verdict, 'waiting'>; figure: string; live: string };
-  type Measured = Exclude<Found, { verdict: 'waiting' }>;
-
-  const VERDICTS: Record<Verdict, string> = {
+  const VERDICTS: Record<MockupVerdict, string> = {
     waiting: 'waiting', asked: 'as asked', short: 'short', over: 'over', flung: 'flung',
     returned: 'returned', off: 'off', still: 'still',
   };
-  const DOT = ' · ';
-  const TIMES = '×';
+  const { DOT, figure } = mockupMeasure;
   const state: {
-    spec: Comparison | null;
+    spec: MockupComparison | null;
     option: string;
     scenario: number;
-    active: Run | null;
-    results: Record<string, Measured>;
+    active: MockupRun | null;
+    results: Record<string, MockupMeasured>;
   } = { spec: null, option: '', scenario: 0, active: null, results: {} };
 
   // Read what this browser kept of last visit; value it cannot read is fallback.
@@ -88,74 +37,13 @@
   function save(key: string, value: unknown) {
     try { localStorage.setItem('mockup-' + key, JSON.stringify(value)); } catch (e) {}
   }
-  const figure = (x: number) => (x !== 0 && Math.abs(x) < 1e-3) ? x.toExponential(1)
-    : Number(x.toPrecision(4)).toLocaleString('en', { maximumSignificantDigits: 4 });
   function focusView() {
     canvas.focus({ preventScroll: true });
   }
 
-  // Zoom's share of what steps asked, on log scale: 1 as asked, 0 nothing.
-  function verdict(got: number, asked: number): Verdict {
-    const wanted = Math.log(asked);
-    if (Math.abs(wanted) < 1e-3) return 'waiting';
-    const share = Math.log(got) / wanted;
-    if (share > 3) return 'flung';
-    if (share > 1.33) return 'over';
-    if (share >= 0.75) return 'asked';
-    return 'short';
-  }
-
-  // Pan's share of pointer's travel, along drag: 1 as asked, 0 still.
-  function verdictPan(got: number): Exclude<Verdict, 'waiting'> {
-    if (got > 3) return 'flung';
-    if (got > 1.33) return 'over';
-    if (got >= 0.75) return 'asked';
-    return Math.abs(got) < 0.02 ? 'still' : 'short';
-  }
-
-  function result(read: Readout, active: Run, scenario: Scenario, spec: Comparison): Found {
-    if (scenario.measure === 'pan') {
-      const from = active.drag_from, to = active.drag, focus_from = active.focus_from;
-      if (!from || !to || !focus_from || read.focus.length !== 2) return { verdict: 'waiting' };
-      const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
-      const travel = Math.hypot(dx, dy);
-      if (travel < 20) return { verdict: 'waiting' };
-      // Focus on no pixel as drag began reads NaN, so verdict is `short`; repository issue 1116.
-      const [focus_x, focus_y] = focus_from.length === 2 ? focus_from : [NaN, NaN];
-      const [fx, fy] = [read.focus[0] - focus_x, read.focus[1] - focus_y];
-      const got = (fx * dx + fy * dy) / (travel * travel);
-      return {
-        verdict: verdictPan(got),
-        figure: TIMES + figure(got),
-        live: 'pointer ' + figure(travel) + ' px' + DOT + 'focus moved ' + TIMES + figure(got) +
-          ' of it',
-      };
-    }
-    if (scenario.measure === 'trip') {
-      // Absent distance reads NaN, so verdict is `off`; repository issue 1116.
-      const off = (read.from_set_up ?? NaN) / active.home;
-      return {
-        verdict: off < 0.01 ? 'returned' : 'off',
-        figure: figure(off) + ' home distances',
-        live: 'ends ' + figure(off) + ' home distances from the start',
-      };
-    }
-    const got = read.sol / active.sol;
-    const asked = scenario.measure === 'wheel'
-      ? Math.pow(spec.factor_notch, -active.notches)
-      : (active.gap > 0 ? active.gap_from / active.gap : 1);
-    const found = verdict(got, asked);
-    if (found === 'waiting') return { verdict: 'waiting' };
-    return {
-      verdict: found,
-      figure: TIMES + figure(got),
-      live: 'asked ' + TIMES + figure(asked) + DOT + 'got ' + TIMES + figure(got),
-    };
-  }
-
   function measure() {
-    let read: Readout;
-    try { read = JSON.parse(nimMockupReadout()) as Readout; } catch (e) { return; }
+    let read: MockupReadout;
+    try { read = JSON.parse(nimMockupReadout()) as MockupReadout; } catch (e) { return; }
     const parts = ['eye from Sol ' + figure(read.sol) + ' AU', 'to pivot ' + figure(read.pivot),
       'local scale ' + figure(read.scale)];
     if (read.taken >= 0) parts.push('to last zoom’s point ' + figure(read.taken));
@@ -163,8 +51,8 @@
     const active = state.active, spec = state.spec;
     if (!active || !spec) return;
     const scenario = scenarioAt(active.scenario);
-    const found = result(read, active, scenario, spec);
-    const said = found.verdict === 'waiting' ? 'set up. Do the steps.'
+    const found = mockupMeasure.result(read, active, scenario, spec);
+    const said = found.verdict === 'waiting' ? found.live ?? 'set up. Do the steps.'
       : found.live + DOT + VERDICTS[found.verdict];
     elementById('mockup-live').textContent = active.option + DOT + scenario.name + DOT + said;
     if (found.verdict === 'waiting') return;
@@ -173,7 +61,7 @@
     table();
   }
 
-  function cell(found: Measured | undefined) {
+  function cell(found: MockupMeasured | undefined) {
     if (!found) return '<td></td>';
     return '<td class="mockup-verdict-' + found.verdict + '">' + VERDICTS[found.verdict] +
       '<small>' + found.figure + '</small></td>';
@@ -208,7 +96,7 @@
       ' d="' + d + '"/>';
   }
 
-  function rings(targets: Pixel[] | null, drags?: Pixel[]) {
+  function rings(targets: MockupPixel[] | null, drags?: MockupPixel[]) {
     const box = elementById('mockup-rings');
     box.textContent = '';
     if (!targets) return;
@@ -249,7 +137,7 @@
   }
 
   // Read scenario `index` of comparison, failing loudly where it holds none.
-  function scenarioAt(index: number): Scenario {
+  function scenarioAt(index: number): MockupScenario {
     const scenario = state.spec?.scenarios[index];
     if (!scenario) throw new Error('Comparison holds no scenario `' + index + '`.');
     return scenario;
@@ -309,13 +197,14 @@
   function setUp() {
     requestAnimationFrame(() => {
       const out = JSON.parse(nimMockupSetUp(state.scenario, canvas.clientWidth,
-        canvas.clientHeight)) as SetUp;
+        canvas.clientHeight)) as MockupSetUp;
       adoptConstructionSelection();
       const live = elementById('mockup-live');
-      live.classList.toggle('mockup-error', Boolean(out.error));
-      if (out.error) { stop(out.error); return; }
+      const error = mockupMeasure.errorSetUp(out);
+      live.classList.toggle('mockup-error', error !== null);
+      if (error !== null) { stop(error); return; }
       rings(out.targets, out.drags);
-      const read = JSON.parse(nimMockupReadout()) as Readout;
+      const read = JSON.parse(nimMockupReadout()) as MockupReadout;
       state.active = { scenario: state.scenario, option: state.option, sol: read.sol,
         notches: 0, gap_from: 0, gap: 0, home: out.home, drag_from: null, drag: null,
         focus_from: null };
@@ -365,7 +254,7 @@
       if (e.target instanceof Element && e.target.closest('#mockup')) return;
       state.active.drag_from = state.active.drag = [e.clientX, e.clientY];
       try {
-        state.active.focus_from = (JSON.parse(nimMockupReadout()) as Readout).focus;
+        state.active.focus_from = (JSON.parse(nimMockupReadout()) as MockupReadout).focus;
       } catch (x) {}
     }, quiet);
     window.addEventListener('pointermove', (e) => {
@@ -375,7 +264,7 @@
     window.addEventListener('resize', () => stop('Frame changed. Press Set up again.'));
   }
 
-  function build(spec: Comparison) {
+  function build(spec: MockupComparison) {
     elementById('mockup-title').textContent = spec.title;
     elementById('mockup-question').textContent = spec.question;
     elementById('mockup-how').innerHTML = spec.how.map((s) => '<li>' + s + '</li>').join('');
@@ -390,10 +279,10 @@
   function boot() {
     const is_ready = typeof nimMockupSpec === 'function' && canvas.clientWidth > 0;
     if (!is_ready) { setTimeout(boot, 200); return; }
-    const spec = state.spec = JSON.parse(nimMockupSpec()) as Comparison;
+    const spec = state.spec = JSON.parse(nimMockupSpec()) as MockupComparison;
     build(spec);
     listen();
-    state.results = load<Record<string, Measured>>('results', {});
+    state.results = load<Record<string, MockupMeasured>>('results', {});
     const keys = spec.options.map((o) => o.key);
     const first = keys[0] ?? '';
     const option = load('option', first);

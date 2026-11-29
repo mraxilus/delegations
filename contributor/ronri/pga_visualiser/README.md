@@ -120,16 +120,18 @@ nim r tools/build.nim mockup   # this project: build/pga_visualiser_mockup.html
 The page that readers run never holds a mockup. The `mockup` verb compiles the bridge with
 `-d:mockup`, and only that define includes `src/browser/mockup.nim`. The verb then appends
 `pages/mockup.html` to the page, and names the page after `TITLE_MOCKUP`. The panel reads the
-comparison from the bridge, so it holds no option and no scenario of its own. Its script is
-TypeScript, which the `types` verb checks on each run, also while no comparison is open. The
-`mockup` verb fills that script in at the token of `pages/mockup.html`.
+comparison from the bridge, so it holds no option and no scenario of its own. Its scripts, the
+measure and the panel, are TypeScript, which the `types` verb checks on each run, also while no
+comparison is open. The `mockup` verb fills them in at the token of `pages/mockup.html`, the measure
+first.
 
 | Part | What it holds |
 | --- | --- |
 | `src/browser/mockup.nim` | The open comparison: question, options, scenes, hooks and routines. |
 | `src/browser/exports_mockup.nim` | The four calls of the panel, which the comparison serves. |
 | `src/browser/bridge.nim` | One line under `when defined(mockup)` where options part. |
-| `src/mockup/panel.ts` | The panel: it builds a scenario, marks targets, and measures each run. |
+| `src/mockup/panel.ts` | The panel: it builds a scenario, marks targets, and shows each verdict. |
+| `src/mockup/measure.ts` | The measure of the panel: the verdict of each run, as pure functions. |
 | `pages/mockup.html` | The markup and the style of the panel. |
 | `tools/build.nim` | The `mockup` verb, which builds the page with all of them. |
 
@@ -157,7 +159,8 @@ To build the mockup for a new decision:
    what the case needs. Stand the camera where the options part most, and return the pixels to aim
    at. The panel marks each pixel with a diamond of chevrons, and a drag with chevrons that grow.
 4. Give each scenario the measure that the panel reads: `wheel`, `trip`, `pinch` or `pan`. Where a
-   decision needs another measure, add it to the panel.
+   decision needs another measure, add it to `src/mockup/measure.ts`, with its case in
+   `tools/drive/measure.ts`.
 5. Build the mockup, and drive each scenario under each option in Chromium. The figures must agree
    with what the probe of the decision measured.
 6. Publish the mockup as an artifact of its own, and link it in the issue of the decision.
@@ -172,6 +175,10 @@ less, `over` is more up to three times, and `flung` is more than three times.
 A pan asks the focus to move with the pointer: the same bounds hold on that share, and `still` is
 under a fiftieth of it. A round trip is `returned` where the eye ends within a hundredth of a home
 distance of its start, and `off` where it ends further.
+
+A run waits, and says why, where its reading holds nothing to measure. That is a pan whose drag
+began with the focus on no pixel, or a round trip whose reading carries no distance. A set-up that
+returns an error stops the run, even where the error is empty.
 
 ## Layout
 
@@ -195,6 +202,7 @@ src/browser/mockup.nim        the open comparison, which `-d:mockup` alone inclu
 src/browser/exports_mockup.nim  the four calls of the comparison panel
 src/browser/*.ts              DOM, WebGL and event wiring alone; gated file kind
 src/mockup/panel.ts           the comparison panel, which the mockup page alone carries
+src/mockup/measure.ts         the panel's measure, which the drive harness checks alone
 pages/shell.html              committed markup, with tokens the build fills
 tools/build.nim               the build driver: declare, types, web, mockup, drive,
                               desktop, driven, assets, head, system, clean

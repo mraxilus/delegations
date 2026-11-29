@@ -89,6 +89,7 @@ import { driveVeilCovers } from './veil';
 import { driveViewSection } from './view';
 import { advance, hastenTransitions, simulateClock, waitUntil } from './clock';
 import { driveCounted } from './counted';
+import { driveMeasure } from './measure';
 
 declare global {
   interface Window {
@@ -417,6 +418,8 @@ async function main(): Promise<void> {
   await driveMeasured(browser);
   await driveServed(browser);
   await driveCoarse(browser);
+  // Blank page of its own, since comparison panel's measure reads its arguments alone.
+  await driveMeasure(browser);
   // Page of its own, since host it stands in has to be there before page's script runs.
   await driveHostSave(browser, `file://${PATH_PAGE}`, SIZE_VIEW);
   // Pages of their own, since what each browser refuses has to stand before page's script runs.
