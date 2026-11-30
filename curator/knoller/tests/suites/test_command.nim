@@ -1130,6 +1130,42 @@ suite "Command line":
       check fileExists(stubs / "met") == (countProcessors() > 1)  # pool of one thread runs in turn
 
 
+  test "rename whose new name stands in declaring file asks no compiler, and reads as pass does":
+    # Case: on PGA library at `7ef9f4db`, each of three cut renames of `antiscalar` asked one
+    #   `nimsuggest`, of 0.9 to 2.7 s, and was refused since `scalarAnti` stands in its declaring
+    #   file (#1128). Domain: declaring file first of its scope to name old name, so text refuses;
+    #   and file before it naming old name, so pass decides, and asks each file naming it.
+    when defined(windows):
+      # Gap: stub compiler is `sh` script, which Windows runs nowhere, so count of calls is
+      #   proven on POSIX alone.
+      skip()
+    else:
+      const declaring =
+          "{.experimental: \"strictFuncs\".}\n\nfunc scaled*(buf: int): int =\n  ## Scale.\n" &
+          "  let buffer = 2\n  buf * buffer\n"
+      for (before, runs, refusal, is_clash) in [
+        ("", 0, "`buffer` already stands in `b.nim`", true),  # as real compiler reads it
+        ("let buf* = 1  ## One.\n", 2, "declaration resolves to no symbol", false),  # stub
+      ]:
+        let
+          root = createTempDir("knoller_", "_clash")
+          stubs = createTempDir("knoller_", "_stubs")
+        root.writeTree([("p/p.nimble", "version = \"0.1.0\"\n"), ("p/b.nim", declaring)])
+        if before.len > 0: root.writeTree([("p/a.nim", before)])
+        check execCmd("git -C " & root.quoteShell & " init -q") == 0
+        check execCmd("git -C " & root.quoteShell & " add -A") == 0
+        var
+          toolchains = initToolchains()
+          listings = Listings()
+        let plans =
+          [("p/b.nim", declaring)].planRenames([], stubs.writeStubs, root, toolchains, listings)
+        check stubs.calls("nimsuggest") == runs
+        check plans.len == 1 and plans[0].rename.name == "buf"
+        check plans[0].refusal == refusal and plans[0].is_clash == is_clash
+        removeDir(root)
+        removeDir(stubs)
+
+
   test "rename planned is written first, and rename refused folds into finding where declared":
     const source =
       "{.experimental: \"strictFuncs\".}\n\nfunc twice(Count: int): int = Count * 2\n  ## Double.\n"
