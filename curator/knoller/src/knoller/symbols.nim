@@ -33,9 +33,9 @@
 ##   Run stands apart from reading of its answers (`ran`, `answered`), so caller starts runs on
 ##     threads of pool, and run alike other (`isAlike`) reads answers of its own queries from
 ##     one process of both. Alike is same toolchain, options, entry and commands, in one
-##     directory, or in two where no script of configuration stands at or above entry
+##     directory, or in two where no configuration file stands at or above entry
 ##     (`isConfiguredAlike`): compiler reads configuration from folder of entry and each above
-##     it, never from directory run starts in, and script alone may read that directory.
+##     it, and script, or relative path of `nim.cfg`, may read directory run starts in.
 ##     Cost: `config.nims` of user, which compiler runs for every entry, may read that directory
 ##       too, and is not looked for.
 ##   Run reads commands from file and writes answers to file, through shell's redirection.
