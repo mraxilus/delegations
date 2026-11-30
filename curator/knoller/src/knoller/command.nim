@@ -1315,7 +1315,9 @@ proc planRenames*(
   ##   holding nimble file, as run lists them (`Listings`), and is refused where it would write
   ##   file not named (D2 of #558); local binding reads its own file alone. Plan's paths are
   ##   paths as named.
-  ##   Rename refused before semantic pass, as `renamesCase` refuses it, is plan with reason.
+  ##   Rename refused before semantic pass, as `renamesCase` refuses it, is plan with reason, and
+  ##   so is rename text refuses where pass would refuse it for that reason (`planText`), after
+  ##   reason toolchain gives.
   ##   Rule `rules` leaves out asks no rename, so case rename joins no cut where cut is left out.
   var seen = initTable[string, Pinning]()
   let
@@ -1368,9 +1370,12 @@ proc planRenames*(
     for (file, text) in project.filesListed(listings):
       scope.add (file, if file == relative: source else: text)
     for rename in renames:
+      let
+        reach = if rename.is_local: scope.filterIt(it[0] == relative) else: scope
+        text = rename.planText(reach)
       var plan = Plan(rename: rename)
-      let reach = if rename.is_local: scope.filterIt(it[0] == relative) else: scope
       if reason.len > 0: plan.refusal = reason
+      elif text.refusal.len > 0: plan = text  # refused by text, so no compiler is asked
       else:
         let requests = rename.queries(reach).mapIt(Request(
           query: it,

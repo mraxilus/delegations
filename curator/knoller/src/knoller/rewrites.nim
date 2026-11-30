@@ -30,6 +30,9 @@
 ##     very name, so help asks for another (`helpRefused`), and no finding expects it
 ##     (`expectedRefused`). Refusal names spelling file holds, as `scalarAnti`, which Nim reads
 ##     as `scalar_anti`, since name rule gives may stand nowhere as spelled.
+##   Refusal text decides comes before pass (`planText`): rename whose new name stands in its
+##     declaring file, first of scope to name old name, asks no compiler, as pass would refuse it
+##     there for that reason once file compiles and resolves its declaration to itself.
 ##
 ##   Cost: scope is caller's: command line reads project of nearest nimble file (D2 of #558),
 ##     and `koch` adds root files that import across projects (`koch.nim`). Use in other
@@ -151,6 +154,62 @@ func callee(source: string, site: (int, int)): (int, int) =
   (tokens[callee].line + 1, tokens[callee].first - starts[tokens[callee].line])
 
 
+func refusalName(rename: Rename): string =
+  ## Read why new name refuses rename whatever pass answers: keyword, or `result`, which
+  ##   compiler reads otherwise; empty where neither.
+  if rename.renamed.isKeyword: return "`" & rename.renamed & "` is keyword"
+  if rename.renamed.identity == NAME_RESULT.identity:
+    return "`" & rename.renamed & "` names implicit result of routine"
+
+
+func refusalInterpolated(rename: Rename; path, source: string): string =
+  ## Read why file at path refuses rename: it names old name inside braces of interpolated
+  ##   string, which strformat parses from text; empty where it names none so.
+  let interpolated = source.linesInterpolated(rename.name)
+  if interpolated.len > 0:
+    return "`" & path & ":" & $(interpolated[0] + 1) & "` names `" & rename.name &
+        "` inside interpolated string"
+
+
+func refusalStanding(rename: Rename; path, source: string): string =
+  ## Read why new name clashes in file at path that rename writes: it stands there, named as
+  ##   file spells it; empty where it stands nowhere there, or Nim reads it as old name, which
+  ##   changes no reading.
+  if rename.name.identity == rename.renamed.identity: return
+  let standing = source.sites(rename.renamed)
+  if standing.len == 0: return
+  let
+    spelled = source.spelling(standing[0])
+    named =
+      if spelled == rename.renamed: "`" & spelled & "`"
+      else: "Nim reads `" & rename.renamed & "` as `" & spelled & "`, which"
+  named & " already stands in `" & path & "`"
+
+
+func planText*(rename: Rename, files: openArray[(string, string)]): Plan =
+  ## Plan rename from text alone, before semantic pass: refused where `planRename` refuses it
+  ##   by text once declaring file compiles and resolves its declaration to itself, else
+  ##   refused not, so caller asks pass. Text refuses new name that is keyword or `result`; and
+  ##   in declaring file, where it is first of files to name old name, old name inside
+  ##   interpolated string, or new name standing there, which rename writing that file clashes
+  ##   with. File before it naming old name leaves rename to pass, which reads that file first.
+  ##   Cost: where declaring file compiles on no backend, declaration resolves elsewhere or to
+  ##     nothing, new name shadows global, or site there resolves to nothing or to call, pass
+  ##     refuses first with that reason, and text gives its own (#1128).
+  result.rename = rename
+  result.refusal = rename.refusalName
+  if result.refusal.len > 0: return
+  for (path, source) in files:
+    let interpolated = rename.refusalInterpolated(path, source)
+    if path != rename.path:
+      if interpolated.len > 0 or source.sites(rename.name).len > 0: return
+      continue
+    result.refusal =
+      if interpolated.len > 0: interpolated else: rename.refusalStanding(path, source)
+    result.is_clash = interpolated.len == 0 and result.refusal.len > 0
+    return
+
+
 func queries*(rename: Rename, files: openArray[(string, string)]): seq[Query] =
   ## Build what rename asks semantic pass: every site of old name in scope, declaration among
   ##   them, and globals named as new name, in declaring file.
@@ -184,9 +243,8 @@ func planRename*(
     return
 
   result.rename = rename
-  if rename.renamed.isKeyword: refuse "`" & rename.renamed & "` is keyword"
-  if rename.renamed.identity == NAME_RESULT.identity:
-    refuse "`" & rename.renamed & "` names implicit result of routine"
+  let named = rename.refusalName
+  if named.len > 0: refuse named
   if rename.path notin answers or answers[rename.path].reason.len > 0:
     refuse "declaring file does not compile on its pin"
   let declaring = answers[rename.path]
@@ -206,10 +264,8 @@ func planRename*(
 
   # Classify each site of old name; any site unresolved refuses rename whole.
   for (path, source) in files:
-    let interpolated = source.linesInterpolated(rename.name)
-    if interpolated.len > 0:
-      refuse "`" & path & ":" & $(interpolated[0] + 1) & "` names `" & rename.name &
-        "` inside interpolated string"
+    let interpolated = rename.refusalInterpolated(path, source)
+    if interpolated.len > 0: refuse interpolated
     let sites = source.sites(rename.name)
     if sites.len == 0: continue
     if path notin answers or answers[path].reason.len > 0:
@@ -244,14 +300,8 @@ func planRename*(
       edits.add Edit(first: first, after: source.nameAfter(first), text: rename.renamed)
       result.lines.add (path, site[0])
     if edits.len == 0: continue
-    let standing = source.sites(rename.renamed)
-    if not is_respelled and standing.len > 0:
-      let
-        spelled = source.spelling(standing[0])
-        named =
-          if spelled == rename.renamed: "`" & spelled & "`"
-          else: "Nim reads `" & rename.renamed & "` as `" & spelled & "`, which"
-      refuse named & " already stands in `" & path & "`", is_clashing = true
+    let standing = rename.refusalStanding(path, source)
+    if standing.len > 0: refuse standing, is_clashing = true
 
     # Rename mention in backticks of comment where every use is renamed.
     if is_every:

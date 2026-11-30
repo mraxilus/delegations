@@ -45,11 +45,6 @@ func planBoth(
   planRename(RENAME, [("p/a.nim", declaring), ("p/b.nim", USING)], answers, fenced)
 
 
-func planText(rename: Rename, files: openArray[(string, string)]): Plan =
-  ## Shim of plan text alone refuses; lands with its fix, and refuses nothing here.
-  Plan(rename: rename)
-
-
 
 suite "Internal: Rewrites":
   test "edits apply to source as given, in any order; insertions at one offset by rank":
