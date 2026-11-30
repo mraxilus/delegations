@@ -109,25 +109,25 @@ and a root, because the library measures both. The Terathon Math Library gives t
 each, as `SquaredBulkNorm` and its siblings, and it spells no root. A norm on the antiscalar wears
 `Antiscalar`, as the rigid weight norm does.
 
-The root of the radius norm is a homogeneous scalar, `ScalarHomogeneous`, which holds s𝟏 + t𝟙. A
-real object has a square that is not negative, and holds its root on 𝟙. An imaginary object holds
-the root of its negated square on 𝟏. At cga4d and cga5d, 𝟏 ⟇ 𝟏 = −𝟙, so each root squares back under
-⟇ to the square on 𝟙, as (4.45) asks. The library at pin takes the root on 𝟙 alone, so an imaginary
-object reads NaN there.
+The root of the radius norm is `ScalarHomogeneous`, the homogeneous scalar s𝟏 + t𝟙 of the glossary.
+A real object has a square that is not negative, and its root lands on 𝟙 as the antiscalar. An
+imaginary object puts the root of its negated square on 𝟏 as the scalar. At cga4d and cga5d,
+𝟏 ⟇ 𝟏 = −𝟙, so each root squares back under ⟇ to the square, as (4.45) asks. The library at pin
+takes the root on 𝟙 alone, so an imaginary object reads NaN there.
 
 Each radius row of the suites holds three laws on each object. The root of the reference squares
 back under ⟇ to the square of the library. On a real object, the library equals the reference. On
-an imaginary object, the library reads NaN on 𝟙, and that is the gap. A floor of each sign keeps
-both branches in the run, and every other row keeps the plain comparison.
+an imaginary object, the library reads NaN on the antiscalar, and that is the gap. A floor of each
+sign keeps both branches in the run, and every other row keeps the plain comparison.
 
 The square of the center norm is the round bulk norm squared plus the flat weight norm squared
 (4.43). The library declares the center norm as an error, so no measurand pairs it, and `MISSING`
 names it as a gap. A law holds each form to the two norms that the library spells.
 
-Rejected: the float root of a negative square, which gives NaN on 𝟙 as the library at pin does.
-The book gives an imaginary object a root, and the ruling of #1132 takes it. The cost is one `abs`
-and one test of the sign in each root. So on an imaginary object, the timed pair compares a root on
-𝟏 with a NaN on 𝟙.
+Rejected: the float root of a negative square, which gives NaN as the library at pin does. The
+book gives an imaginary object a root, and the ruling of #1132 takes it. The cost is one `abs` and
+one test of the sign in each root. So on an imaginary object, the timed pair compares a root on the
+scalar with a NaN on the antiscalar.
 
 Measured on 2026-11-30 with `-d:release`, on an Intel Xeon of family 6 model 207. A loop of each
 form ran alone over the pool of round points at cga5d, for 4000 rounds in two passes. At the median,
