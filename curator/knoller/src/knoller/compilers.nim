@@ -220,6 +220,7 @@ proc buildSource(pin, directory: string): bool =
   ## Clone Nim, check pin out and build it, then move finished tree to `directory`.
   ##   Same recipe `check.yml` runs for commit pin, so it is proven rather than new.
   ##   Version pin arrives here only where no tarball is published, and its tag is `v<x>`.
+  ##   Commit has no release, so it builds from clone of git (`PROVENANCE.md`, Git).
   ##   Build happens beside `directory` and moves in once done, as fetch does: half-built tree
   ##   carries `bin/nim` of bootstrap stage, which answers `--version` with another commit
   ##   entirely, so second caller reading it mid-build would take it for finished toolchain

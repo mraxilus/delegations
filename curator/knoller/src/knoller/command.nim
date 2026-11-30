@@ -948,6 +948,8 @@ proc runGit*(
   ##   Umbrella exports none of command line, so `tree.nim` of `curator/audit` reaches this proc
   ##     here, and reads git through it too.
   ##   Both pipes are drained before exit is waited on, since child blocks where pipe fills.
+  ##   Git is external concern Article II.8 admits here: it alone lists files repository holds,
+  ##     and conversion of line endings checkout made (`PROVENANCE.md`, Git).
   let process = startProcess(
     "git",
     args = @["-C", directory] & @arguments,
