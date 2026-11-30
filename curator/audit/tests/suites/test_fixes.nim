@@ -111,6 +111,48 @@ suite "Fixes":
     check fixEntries("claude/setup", [inside]).refused[0].path.len == 0  # branch outside grammar
 
 
+  test "refusal of scope prints where rows stand, and one sentence counts its findings":
+    # Case: on detached `HEAD`, `koch fix` printed `0 findings.`, then refusal, `1 finding(s).`
+    #   and `Nothing written`, and exited 1, so two counts stood, one clean (critic of #1139).
+    #   Domain: each form, fix and dry run, branch outside grammar and path outside scope, alone
+    #   and beside finding left.
+    const
+      refusal = "Nothing written; fix writes only inside branch scope."
+      misnamed = "koch.branch-name: actual=\"HEAD\" message=\"branch must match " &
+          "`contributor/<domain>/<project>/<name>`, `curator/<project>/<name>` or " &
+          "`curator/<name>`\""
+      locked = "curator/audit/audit.nimble: koch.locked-nimble: actual=\"its copy there\" " &
+          "message=\"nimble file whose copy `atlas.lock` holds stays as written\""
+      outside = "curator/audit/src/a.nim: koch.branch-scope: message=\"path outside branch " &
+          "scope `contributor/ronri/alpha/`\""
+    let
+      dirty = entry("curator/audit/src/a.nim", DIRTY)
+      nimble = entry("curator/audit/audit.nimble", "version = \"0.1.0\" \n")
+      runs = [
+        ("HEAD", @[dirty], @[refusal, misnamed, "1 finding: 1 manual."]),
+        ("HEAD", @[dirty, nimble], @[refusal, misnamed, locked, "2 findings in 1 file: 2 manual."]),
+        (
+          BRANCH_CONTRIBUTOR,
+          @[dirty, nimble],
+          @[refusal, locked, outside, "2 findings in 2 files: 2 manual."],
+        ),
+      ]
+    for (branch, entries, expected) in runs:
+      let plan = fixEntries(branch, entries, [nimble.path])
+      check plan.written.len == 0 and plan.fixed.len == 0 and plan.refused.len == 1
+      for is_fixed in [false, true]:
+        let
+          (fixed, left, warned, refused) = (plan.fixed, plan.left, plan.warned, plan.refused)
+          line = linesFix(fixed, left, warned, [], Form.Line, is_fixed, refused = refused)
+          terminal = linesFix(fixed, left, warned, [], Form.Terminal, is_fixed, refused = refused)
+          blocks = (left & refused).rendered(Form.Terminal)
+        check line == expected  # pipe: line where rows stand, each finding, then one sentence
+        check terminal[0] == refusal and terminal[^1] == expected[^1]  # one sentence, last
+        check terminal[1..blocks.len] == blocks  # block of each finding, blank line before
+        for lines in [line, terminal]:
+          check not lines.anyIt(it.endsWith("finding(s).") or it == "0 findings.")  # one count
+
+
   test "clean entries write nothing and meet no scope, wherever they lie":
     let
       clean = entry(DIRECTORY_ALPHA & "/src/a.nim", "## Do.\n\n" & STRICT_FUNCS & "\n")
