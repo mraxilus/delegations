@@ -402,7 +402,7 @@ One run times both implementations, so the runs pair by index, and each run give
 ratio. The docket draws one tick for each of those ratios. Rejected: the spread of rounds inside
 one run, because it misses drift between runs. That drift is the larger part on this machine.
 
-**The runtime baselines are from 2026-11-26 at all four algebras**, five runs each on `linux
+**The runtime baselines are from 2026-11-30 at all four algebras**, five runs each on `linux
 amd64, 4 cores`, a Xeon of family 6 model 207. They ran at the pin `7ef9f4d` under Nim 2.4.0, with
 nothing else on the machine. Each algebra keeps the one of three takes of that day whose median
 paired spread is smallest, as the Architect ruled on 2026-10-19 (D5).
@@ -843,14 +843,14 @@ bound is an estimate.
 
 **What the library spends in time against them.** The runtime baselines time each dense form
 beside the library, five alternating runs at four algebras. They ran on `linux amd64, 4 cores`, a
-Xeon of family 6 model 207, on 2026-11-26. The median general measurand runs ×1.00 its dense form
+Xeon of family 6 model 207, on 2026-11-30. The median general measurand runs ×1.00 its dense form
 at each algebra, since most library operators are already one generated table. The compound
-operations are not. They run ×2.1 to ×4.4 their dense forms, from the antisupport at rga3d to the
+operations are not. They run ×2.12 to ×4.31 their dense forms, from the antisupport at rga3d to the
 centre at cga4d.
 
-The grade selection runs ×1.1 to ×2.2, and the antigrade selection ×2.5 to ×3.4. The norms run
-×0.97 to ×1.23. Sum, difference and negation run ×0.63 to ×1.01, and the unitizes and
-normalizations ×0.53 to ×0.97. So a dense form is a measure, and never a lower bound on time.
+The grade selection runs ×1.07 to ×2.29, and the antigrade selection ×2.45 to ×3.17. The norms run
+×0.98 to ×1.11. Sum, difference and negation run ×0.63 to ×1.01, and the unitizes and
+normalizations ×0.59 to ×0.97. So a dense form is a measure, and never a lower bound on time.
 
 Rejected: a dense form written by hand for each operation. There are 40 to 47 operations at
 each of four algebras, and forms by hand would drift from the library as it moves. The
@@ -1750,7 +1750,7 @@ static counts are `baseline/static_<algebra>.json`, from `baseline`. They are ex
 compiler commit, with loop trips weighted. The runtime medians are
 `baseline/runtime_<algebra>.json`, from `bench`: five alternating runs of 40 rounds over 1024
 objects, in nanoseconds for each object. Each file names its date, machine, commits and flags
-under `taken`. At the pin they are from 2026-11-26 on `linux amd64, 4 cores`, a Xeon of family 6
+under `taken`. At the pin they are from 2026-11-30 on `linux amd64, 4 cores`, a Xeon of family 6
 model 207.
 
 `gaps.md` and the docket show each gap of the pin from those files, and `show` prints the C and
@@ -1823,10 +1823,10 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
 - One machine name can hold more than one processor. Under `linux amd64, 4 cores`, pin `3d9696e`
   ran `wedge` at cga5d in 48.49 ns on a Xeon of family 6 model 173, as the stamps at `08a1c416`
   name. It ran it in 65.19 ns on model 207, as the stamps at `748033ef` name. Pin `7ef9f4d` runs
-  it in 66.13 ns on model 207. A stamp from before the ruling of 2026-11-15 names no processor.
-- The baselines and each evaluation but those of P02, P06 and P13 ran on one processor, a Xeon
-  of family 6 model 207, on 2026-11-26. The evaluation of P13 ran on 2026-11-28 on model 173,
-  and it timed pin in the same run, so its ratios compare one machine.
+  it in 65.45 ns on model 207. A stamp from before the ruling of 2026-11-15 names no processor.
+- Each evaluation but those of P02, P06 and P13 ran on a Xeon of family 6 model 207, on
+  2026-11-26. The baselines ran on the same model, on 2026-11-30. The evaluation of P13 ran on
+  2026-11-28 on model 173, and it timed pin in the same run, so its ratios compare one machine.
   The stamps of P02 and P06 name no processor, which leaves their machine unknown. So a time of
   P02 or P06 compares with another time only where the times of pin agree.
 - Movement is modelled from the bytes that the code names, and never measured as cache
