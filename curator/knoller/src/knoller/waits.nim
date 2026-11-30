@@ -53,6 +53,7 @@ func checkWaits*(path: string, lines: openArray[seq[string]], is_nim: bool): seq
         i + 1,
         Rule.WaitFixed,
         "Fixed wait reads real clock; " & replacement & "; got `" & identifier & "`.",
+        help = replacement,
       )
 
 

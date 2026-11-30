@@ -33,7 +33,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[sequtils, strutils]
+import std/[options, sequtils, strutils]
 import ./[edits, form, reports, rules, tokens, views]
 
 
@@ -252,11 +252,17 @@ func checkLandmarks*(path, source: string; landmarks: openArray[Landmark]): seq[
         if written.len > 0: "its alias, `" & bare.landmark.name & "." & written & "`"
         else: "one of its aliases, " &
           bare.landmark.aliases.mapIt("`" & bare.landmark.name & "." & it & "`").join(" or ")
+    let (column, span) = source.placedIn(bare.first, bare.after)
     result.add initReport(
       path,
       bare.line + 1,
       Rule.AliasLandmark,
       "Landmark index stands as " & named & "; got `" & bare.got & "`.",
+      expected =
+        if written.len > 0: some(bare.landmark.name & "." & written) else: none(string),
+      help = "write the landmark index by the alias of its type",
+      column = column,
+      span = span,
     )
 
 

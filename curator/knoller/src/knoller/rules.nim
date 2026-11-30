@@ -6,7 +6,7 @@
 ##     `Rule`, so rule without citation fails to compile there.
 ##   Rule with no fixer names check alone: `LineEnding`, `Tab`, `LineWidth`, `NotOverBinary`,
 ##     `Fence` for fence fix cannot read, and `FenceHeld` for lines fence keeps as written, which
-##     run reports as warning.
+##     run reports as note.
 ##   List holds rules of style source can break, alone. Fixers that do not settle are fault of
 ##     tool, so their fix carries message of its own (`Fix.unsettled`), and no article cites it.
 ##   Each rule takes one class, which decides runs taking it (`LUT_CLASS_BY_RULE`, #1017): fast
@@ -16,8 +16,10 @@
 ##   Class reads time of pass of rule on PGA library (`PROVENANCE.md`, Classes of rules): fast
 ##     rules are largest set whose run stays under 1 s there, and each expensive rule's pass
 ##     takes seconds alone.
-##   Library caller takes every rule (`RULES_EVERY`), so static pass of `curator/audit`,
-##     `koch check` and `koch fix` keep each; command line alone chooses (`rulesTaken`).
+##   Library caller takes every rule but experimental one (`RULES_LIBRARY`, ruling 7258512260 of
+##     #1130), so static pass of `curator/audit`, each hook, `koch check` and `koch fix` keep
+##     each fast and expensive rule, and experimental rule gates no push; command line alone
+##     chooses (`rulesTaken`), and runs experimental rule only where `--rules` names it.
 
 {.experimental: "strictFuncs".}
 
@@ -156,8 +158,7 @@ const  #  Class of each rule, and set of every rule.
             Rule.WrappingOperator, Rule.IndentContinuation, Rule.DocMissing, Rule.CommentAbove,
             Rule.CommentStage, Rule.Fence, Rule.FenceHeld: Class.Fast
     lut
-  RULES_EVERY*: set[Rule] = {Rule.low..Rule.high}
-    ## Every rule, experimental too: rules each library caller takes, as static pass does.
+  RULES_EVERY*: set[Rule] = {Rule.low..Rule.high}  ## Every rule, experimental too.
 
 
 func slug*(name: string): string =
@@ -179,6 +180,16 @@ func parseRule*(id: string): Option[Rule] =
   for rule in Rule:
     if rule.id == id: return some(rule)
   none(Rule)
+
+
+func rulesLibrary*(classes = LUT_CLASS_BY_RULE): set[Rule] =
+  ## Read rules each library caller takes: every rule but experimental one, as `--full` takes.
+  for rule in Rule:
+    if classes[rule] != Class.Experimental: result.incl rule
+
+
+const RULES_LIBRARY* = rulesLibrary()
+  ## Rules each library caller takes by default: static pass, each hook, `koch check`, `koch fix`.
 
 
 func rulesTaken*(

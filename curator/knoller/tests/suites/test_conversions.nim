@@ -26,7 +26,8 @@ suite "Style §5":
     check reports.mapIt(it.line) == @[2, 3, 5, 5, 6]
     check checkConversions("a.nim", source, answer).len == 5
     check checkConversions("a.nim", source, answer).allIt(it.rule == Rule.Conversion)
-    check checkConversions("a.nim", source, answer)[0].brief.endsWith("got `x.float`")
+    check checkConversions("a.nim", source, answer)[0].brief.endsWith("got `x.float`; expect " &
+      "`float(x)`; help: write the conversion as a prefix call")  # value as fix writes it
     check editsConversion("a.nim", source, answer, [2])[1].len == 4  # fenced line stays
     check editsConversion("a.nim", source, Answer(reason: "error"), [])[0].len == 0  # unresolved
 

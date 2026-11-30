@@ -55,6 +55,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, options, sequtils, strutils, tables]
+from std/unicode import runeLen
 import ./[report, rules]
 
 export rules
@@ -171,6 +172,26 @@ func initReport*(
   )
 
 
+func placed*(line: string; first, after: int): tuple[column, span: int] =
+  ## Read one-based column, in runes, of byte `first` of line, and runes from it to byte `after`,
+  ##   cut at end of line; span is one at least, so marker shows rune at column, or past end.
+  let
+    a = clamp(first, 0, line.len)
+    b = clamp(after, a, line.len)
+  (line[0 ..< a].runeLen + 1, max(line[a ..< b].runeLen, 1))
+
+
+func placedIn*(source: string; first, after: int): tuple[column, span: int] =
+  ## Read place of bytes `first` to `after` of source on line holding `first`, as `placed` reads
+  ##   it in that line.
+  let
+    start = if first <= 0: 0 else: source.rfind('\n', 0, first - 1) + 1
+    stop = block:
+      let at = source.find('\n', start)
+      if at < 0: source.len else: at
+  source[start ..< stop].placed(first - start, after - start)
+
+
 func sentenceEnd*(message: string): int =
   ## Find offset where sentence of message ends: first `; got ` outside code span, else its
   ##   closing `.`, else its end. Code span runs to next run of as many backticks, so sentence
@@ -224,7 +245,7 @@ func initNotice*(
   column = 0,
   span = 0,
   source = none(string),
-  is_warning = false,
+  group = GroupNotice.Manual,
 ): Notice =
   ## Read message of check as finding renderer prints (STYLE.md §3), under id of rule caller
   ##   gives: summary, sentence of message with first letter lowercase; actual, value after
@@ -248,11 +269,11 @@ func initNotice*(
     expected: expected,
     help: help,
     source: source,
-    is_warning: is_warning,
+    group: group,
   )
 
 
-func toNotice*(report: Report, source = none(string), is_warning = false): Notice =
+func toNotice*(report: Report, source = none(string), group = GroupNotice.Manual): Notice =
   ## Read report as finding renderer prints, under id of its rule (`initNotice`).
   initNotice(
     report.path,
@@ -264,7 +285,7 @@ func toNotice*(report: Report, source = none(string), is_warning = false): Notic
     report.column,
     report.span,
     source,
-    is_warning,
+    group,
   )
 
 

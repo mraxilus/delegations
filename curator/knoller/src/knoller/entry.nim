@@ -26,6 +26,8 @@ const  #  TODO: Document.
     ## Keywords opening statement module level holds alone, or bringing what routine may not
     ##   hold, as `include` brings exported declarations.
   ROUTINE_ENTRY* = "main"  ## Routine entry block calls (V.10).
+  HELP_ENTRY = "move the code that binds into `proc main`"
+    ## What reader does about binding of entry block, before why fix refuses it where it does.
 
 
 type  #  TODO: Document.
@@ -114,14 +116,16 @@ func blockEntry*(source: string): BlockEntry =
 
 func checkBlockEntry*(path, source: string): seq[Report] =
   ## Report each binding entry block holds, its case unjudged (V.10); fix moves block that
-  ##   `blockEntry` refuses none, so finding after fix is block left to hand.
-  for (line, name) in source.blockEntry.bindings:
+  ##   `blockEntry` refuses none, so finding after fix is block fix refuses, and its help says
+  ##   why (#1127).
+  let
+    entry = source.blockEntry
+    help =
+      if entry.refusal.len == 0: HELP_ENTRY
+      else: HELP_ENTRY & " by hand, since " & entry.refusal
+  for (line, name) in entry.bindings:
     result.add initReport(
-      path,
-      line,
-      Rule.BlockEntry,
-      "Entry block holds no binding; got `" & name & "`.",
-      help = "move code that binds into `proc main`",
+      path, line, Rule.BlockEntry, "Entry block holds no binding; got `" & name & "`.", help = help
     )
 
 

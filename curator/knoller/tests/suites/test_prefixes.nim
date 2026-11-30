@@ -45,7 +45,8 @@ suite "Style §5":
       check written.isSettled
     let found = checkPrefixes("a.nim", "let a = 1\nlet m = (a + b).toMultivector\n")
     check found.mapIt((it.line, it.rule)) == @[(2, Rule.PrefixConversion)]
-    check found[0].brief.endsWith("got `(a + b).toMultivector`")
+    check found[0].brief.endsWith("got `(a + b).toMultivector`; expect `toMultivector(a + b)`; " &
+      "help: write the conversion as a prefix call")
     check fixPrefixes("a.nim", "let m = (a + b).toX\n").fixed.mapIt(it.line) == @[1]
 
 

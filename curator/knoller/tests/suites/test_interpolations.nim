@@ -59,7 +59,9 @@ suite "Interpolations":
   test "value or literal joined to interpolated literal joins it, each value in braces":
     let ruled = "let m = &\"y is {y}, from \" & $x\n"
     check ruled.found == @[
-      (1, "interpolated string takes each value in braces, never by `&`; got `$x`"),
+      (1, "interpolated string takes each value in braces, never by `&`; got `$x`; expect " &
+        "`&\"y is {y}, from {x}\"`; help: write each value inside braces of the interpolated " &
+        "string, and drop each `&`"),  # one literal it joins into
     ]  # ruling D3
     check ruled.fixed == "let m = &\"y is {y}, from {x}\"\n"
     check ruled.fixed.isSettled

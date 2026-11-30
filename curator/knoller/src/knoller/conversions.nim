@@ -25,7 +25,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, sequtils, sets, strutils, tables]
+import std/[algorithm, options, sequtils, sets, strutils, tables]
 import ./[edits, form, reports, rules, spacing, symbols, tokens]
 
 
@@ -40,6 +40,8 @@ type  #  TODO: Document.
 
   Conversion = object  ## Define `x.T` semantic pass settles: line, edits writing `T(x)`.
     line: int  ## Zero-based line of `.`.
+    first: int  ## Byte offset of conversion as written.
+    after: int  ## Byte offset after conversion as written.
     edits: seq[Edit]
     got: string  ## Conversion as written.
     is_global: bool  ## Receiver ends on name of global, which check passes over for now.
@@ -187,6 +189,8 @@ func conversions(source: string, answer: Answer): seq[Conversion] =
       span = tokens[c.name].after - tokens[c.first].first
     var conversion = Conversion(
       line: tokens[c.dot].line,
+      first: tokens[c.first].first,
+      after: tokens[c.name].after,
       got: source[tokens[c.first].first ..< tokens[c.name].after],
       is_global: c.is_global,
     )
@@ -213,11 +217,18 @@ func checkConversions*(path, source: string; answer: Answer): seq[Report] =
   ##   of global waits for static pass (#443), so none reports yet.
   for conversion in conversions(source, answer):
     if conversion.is_global: continue
+    let
+      (column, span) = source.placedIn(conversion.first, conversion.after)
+      shaped = source[0 ..< conversion.after].applied(conversion.edits)[conversion.first .. ^1]
     result.add initReport(
       path,
       conversion.line + 1,
       Rule.Conversion,
       "Type conversion is prefix call, as `Grade(x)`; got `" & conversion.got & "`.",
+      expected = some(shaped),
+      help = "write the conversion as a prefix call",
+      column = column,
+      span = span,
     )
 
 

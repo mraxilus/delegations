@@ -122,7 +122,8 @@ suite "Fixes":
   test "layout checks wait outside static pass, and fix clears every one in one run":
     let path = "curator/audit/src/a.nim"
     check checkForm(path, LAYOUT, Kind.Nim.rule).mapIt(it.brief) ==
-      @["first-tier banner takes three blank lines before it (X.2); got `2`"]  # X.2 alone wired
+      @["first-tier banner takes three blank lines before it (X.2); got `2`; expect `3`; " &
+        "help: put three blank lines before the banner"]  # X.2 alone wired
     check checkIdioms(path, LAYOUT).len == 0
     let found = checkFormatting(path, LAYOUT, Kind.Nim).toFindings
     for rule in ["(X.2)", "(X.9)", "(STYLE.md §5)", "signature stays on one line",
@@ -238,7 +239,7 @@ suite "Fixes":
       path & ":5: Code leaves no debug output, which nothing reads (VIII.5); got `expandMacros:`.",
     ]
     check plan.written.len == 0  # source stays as written
-    check plan.left.len == 0  # warning, never finding
+    check plan.left.len == 0  # note, never finding
 
 
   test "fix keeps word of project keeping its own prose, and drops article elsewhere (VI.5)":
@@ -351,7 +352,7 @@ suite "Fixes":
     const unsettled =
       "File still changes after 3 rounds of fixers, so fix leaves it as written; got `3` rounds."
     check warnUnsettled("a.nim", Fix(source: "a\n", unsettled: unsettled)).mapIt(it.render) ==
-        @["a.nim: " & unsettled]  # `koch fix` prints it after `warning:`, as it is
+        @["a.nim: " & unsettled]  # `koch fix` prints it as note, as it is
     check warnUnsettled("a.nim", Fix(source: "a\n")).len == 0  # settled source warns of nothing
 
 
@@ -469,9 +470,10 @@ suite "Fixes":
     check plan.written.len == 0  # no fix writes either
     check plan.left.mapIt((it.line, it.brief)) == @[
       (8, "routine takes one call form on plain first argument across package, where `2` calls " &
-        "take dot (STYLE.md §5); got `initPoint(Z)`"),
+        "take dot (STYLE.md §5); got `initPoint(Z)`; help: write the call by dot on its first " &
+        "argument, as the package does"),
       (9, "landmark index stands as one of its aliases, `Grade.one` or `Grade.first` (V.8); got " &
-        "`Grade(1)`"),
+        "`Grade(1)`; help: write the landmark index by the alias of its type"),
     ]  # dotted calls take form more calls take, so report none
     check plan.warned.mapIt(it.brief) == @[
       "fence keeps its lines as written, and inside them landmark-alias breaks once at line 12 " &
@@ -522,7 +524,8 @@ suite "Fixes":
         plan = fixEntries(BRANCH_CURATOR, [calling], context = initContext(@[declaring, calling]))
       check plan.written.mapIt(it.content) == @[given.replace("Grade(1)", "Grade.vector")]
       check plan.left.mapIt((it.line, it.brief)) == @[(5, "landmark index stands as one of " &
-        "its aliases, `Grade.two` or `Grade.pair` (V.8); got `Grade(2)`")]
+        "its aliases, `Grade.two` or `Grade.pair` (V.8); got `Grade(2)`; help: write the " &
+        "landmark index by the alias of its type")]
 
 
   test "join of interpolated string stays split in project whose file declares `formatValue`":
@@ -605,7 +608,8 @@ suite "Fixes":
     ]
     check plan.left.mapIt((it.path, it.line, it.brief)) == @[
       (module.path, 7, "private symbol sibling `b.nim` reaches carries `{.used.}` and comment " &
-        "naming sibling (STYLE.md §5); got `func other`"),
+        "naming sibling (STYLE.md §5); got `func other`; help: mark the symbol `{.used.}`, and " &
+        "name `b.nim` in a comment beside it"),
     ]  # plain comment holds line
     check plan.warned.mapIt((it.path, it.line, it.brief)) == @[
       (unresolved.path, 0, "semantic pass resolved no use, so each private symbol and `{.all.}` " &
@@ -647,7 +651,7 @@ suite "Fixes":
     ]
     check plan.left.mapIt((it.path, it.line, it.brief)) == @[
       (proven.path, 9, "routine with no effect beyond its parameters is `func` (STYLE.md §1); " &
-        "got `proc thrice`"),
+        "got `proc thrice`; expect `func thrice`; help: declare the routine `func`"),
     ]  # fence keeps `proc`, X.1
     check plan.warned.filterIt(it.path == unproven.path).mapIt(it.brief) == @[
       "compiler proved no routine pure, so each `proc` stays as written (STYLE.md §1); got " &
@@ -719,6 +723,69 @@ suite "Fixes":
     )  # rule 7
     check written.anyIt("func twice*(x: int): int = x * 2" in it.content)  # rule 11
     check written.anyIt(it.content == tree[3].content.replace("Grade(1)", "Grade.vector"))
+    let skipped = readFacts(root, tree, rules = RULES_EVERY - {Rule.UsedMarker, Rule.PureFunc})
+    check skipped.uses.len == 0 and skipped.pures.len == 0  # no pass of rule left out runs
+    check skipped.libraries == libraries
+
+
+  test "fix runs no pass, and writes no edit or finding, of rule its rules leave out":
+    # Case of critic of #1127: each gate of `koch fix` read `RULES_LIBRARY`, which takes every
+    #   rule while none is experimental, so no test reached it. Domain: one rule of each gated
+    #   pass, left out of every rule: rename of cut, of case and of abbreviation, conversion in
+    #   check and in fix, alias of landmark, and refusal of entry block. Test of facts above
+    #   holds uses and pures.
+    let
+      head = "## Do.\n\n" & STRICT_FUNCS & "\n\n"
+      words = entry(DIRECTORY_AUDIT & "/src/a.nim", head & "func scalar*(): int = 1\n  ## One.\n")
+      glued = entry(DIRECTORY_AUDIT & "/src/b.nim", head & "const ANTISCALAR* = 2  ## Two.\n")
+      cased = entry(DIRECTORY_AUDIT & "/src/c.nim", head & "let Count* = 3  ## Three.\n")
+      short = entry(DIRECTORY_AUDIT & "/src/d.nim", head & "let CTX* = 4  ## Four.\n")
+      tree = @[words, glued, cased, short]
+      names = tree.namesEntries(tree)
+    for (rule, named) in [
+      (Rule.CutName, glued), (Rule.CaseName, cased), (Rule.Abbreviation, short)
+    ]:
+      check tree.renames([named], [], names).mapIt(it[0].rule) == @[rule]
+      check tree.renames([named], [], names, RULES_EVERY - {rule}).len == 0
+    let
+      converting = @[entry("curator/fixture/src/a.nim", head & "let Y = x.float  ## Value.\n")]
+      checked = checkConversions("/r", converting, ["curator/fixture"])
+      unchecked = checkConversions("/r", converting, ["curator/fixture"], RULES_EVERY - {
+        Rule.Conversion
+      })
+    check checked.warned.len == 1  # project pins no compiler, so pass warns
+    check unchecked.found.len == 0 and unchecked.warned.len == 0  # pass never runs
+    let path = DIRECTORY_AUDIT & "/src/a.nim"
+    var answer = Answer(path: path)
+    answer.symbols[(5, 10)] = Symbol(kind: "skType")
+    answer.symbols[(5, 8)] = Symbol(kind: "skLet")
+    let
+      module = @[entry(path, head & "let Y = x.float  ## Value.\n")]
+      converted = initContext(module, module, [answer])
+      unconverted = initContext(module, module, [answer], rules = RULES_EVERY - {Rule.Conversion})
+    check fixEntries(BRANCH_CURATOR, module, context = converted).written.len == 1
+    check fixEntries(BRANCH_CURATOR, module, context = unconverted).written.len == 0
+    let
+      alias = head & "template vector*[G: Grade | GradeAnti](t: typedesc[G]): G = G(1)\n" &
+          "  ## Alias grade.\n"
+      landmarks = @[
+        entry(path, alias),
+        entry(DIRECTORY_AUDIT & "/src/b.nim", head & "let VECTOR = Grade(1)  ## Grade.\n"),
+      ]
+      aliased = fixEntries(BRANCH_CURATOR, [landmarks[1]], context = initContext(landmarks))
+      bare = fixEntries(
+        BRANCH_CURATOR,
+        [landmarks[1]],
+        context = initContext(landmarks, rules = RULES_EVERY - {Rule.AliasLandmark}),
+      )
+    check aliased.written.len == 1
+    check bare.written.len == 0 and bare.fixed.len == 0 and bare.left.len == 0
+    let
+      held = @[entry(path, head & IMPORT_PROFILER & "\n\n\nwhen isMainModule:\n" &
+        "  var count {.global.} = 0\n")]
+      unheld = initContext(held, held, rules = RULES_EVERY - {Rule.BlockEntry})
+    check fixEntries(BRANCH_CURATOR, held).left.mapIt(it.rule) == @[Rule.BlockEntry.id]
+    check fixEntries(BRANCH_CURATOR, held, context = unheld).left.len == 0
 
 
   test "abbreviation renames at every use across files, or is refused whole where fix reaches not":
@@ -744,9 +811,9 @@ suite "Fixes":
     check plan.fixed.filterIt(it.brief == "abbreviation (V.6)").len == 2
     let alone = fixEntries(BRANCH_CURATOR, [a], context = initContext(tree, [a], answers))
     check alone.written.len == 0  # rename would write `b.nim`, which fix leaves alone
-    check "refused: it would write `" & b.path & "`, which this fix leaves alone" in
-      alone.left[0].brief
-    check alone.left[0].brief.endsWith("; got `CTX`")
+    check alone.left[0].help == "rename by hand, since it would write `" & b.path &
+      "`, which this fix leaves alone"
+    check "; got `CTX`; expect `CONTEXT`; help: " in alone.left[0].brief
 
 
   test "entry block moves into `proc main` through fix, or stays for hand with its reason":
@@ -948,6 +1015,8 @@ suite "Fixes":
 
 
   test "rename fix cannot prove stays for hand with its reason, and asks semantic pass nothing":
+    # Case of critic of #1127: audit record says each tool gives reason of refused rename as help,
+    #   as knoller does, and `koch fix` gave it in message, with no help and no value expected.
     let
       path = "curator/audit/src/a.nim"
       source = "## Do.\n\n" & STRICT_FUNCS & "\n\ntype Def {.importc: \"b3Def\".} = object" &
@@ -958,9 +1027,36 @@ suite "Fixes":
     check queriesSemantic(tree, tree).len == 0  # refused already, so nothing asked
     check plan.written.len == 0
     check plan.left.mapIt((it.line, it.brief)) == @[
-      (6, "name case (V.1) stays for hand, since rename to `enable_sleep` is refused: " &
-        "foreign code reads name through `importc`; got `enableSleep`"),
-    ]  # V.1
+      (6, "name case (V.1) stays for hand, since fix refuses rename to `enable_sleep`; got " &
+        "`enableSleep`; expect `enable_sleep`; help: rename by hand, since foreign code reads " &
+        "name through `importc`"),
+    ]  # V.1; reason is help, as knoller gives it
+
+
+  test "rename whose new name stands asks for another name, and expects none, as knoller does":
+    # Case of critic of #1127: help named `scalar_anti` where file holds `scalarAnti`, which Nim
+    #   reads as it, and finding expected name fix refused (`pga/algebra.nim:190` at `7ef9f4db`).
+    #   Domain: new name standing in file in other spelling, through semantic pass; rename
+    #   refused before pass is held above.
+    let
+      head = "## Do.\n\n" & STRICT_FUNCS & "\n\n"
+      words = entry(DIRECTORY_AUDIT & "/src/a.nim", head & "func scalar*(): int = 1\n  ## One.\n")
+      glued = entry(
+        DIRECTORY_AUDIT & "/src/b.nim",
+        head & "type ScalarAnti* = int  ## One.\n\nconst ANTISCALAR* = 2  ## Two.\n",
+      )
+      tree = @[words, glued]
+    var answers = @[Answer(path: glued.path)]
+    answers[0].symbols[(7, 6)] =
+      Symbol(kind: "skConst", name: "b.ANTISCALAR", file: "/r/" & glued.path, line: 7, column: 6)
+    answers[0].globals["SCALAR_ANTI"] = @[]
+    let plan = fixEntries(BRANCH_CURATOR, [glued], context = initContext(tree, [glued], answers))
+    check plan.written.allIt("SCALAR_ANTI" notin it.content)
+    check plan.left.mapIt((it.line, it.brief)) == @[
+      (7, "name cut (V.2) stays for hand, since fix refuses rename to `SCALAR_ANTI`; got " &
+        "`ANTISCALAR`; help: rename by hand to another name, since Nim reads `SCALAR_ANTI` as " &
+        "`ScalarAnti`, which already stands in `" & glued.path & "`"),
+    ]  # V.2; spelling file holds, and no value expected, since fix refused that very name
 
 
   test "needless parentheses go where parser of project's pin proves it, one run for each pin":

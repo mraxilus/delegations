@@ -13,22 +13,28 @@
 ##     its stderr read apart from paths, so warning never glues to first of them (`runGit`).
 ##   Nimble file whose copy `atlas.lock` beside it holds is passed over (`nimblesLocked`).
 ##   Fix writes only file that changes; `--check` writes none, and reports each change due.
-##   Output, sorted by path, line, then rule id: `path:line: <rule-id> fixed`, or `to fix`
+##   Each finding takes one group (`report.nim`, #1127): rewrite is `auto`; finding left, as
+##     every check of knoller reads fixed text (`checkSource`), static pass's among them, is
+##     `manual`; fence naming each rule broken inside it with count and first line, so no fenced
+##     line goes unseen (`checkFenceHeld`), debug output, which no fix removes (`warnDebug`),
+##     and pass or prover that resolved none, are `note`. Rename refused folds into finding of
+##     its rule at its line, reason as its help, so problem prints once and counts once.
+##   Line form, sorted by path, line, then rule id: `path:line: <rule-id> fixed`, or `to fix`
 ##     with `--check`; `path: unsettled: <message>` for file fixers do not settle, which stays
 ##     as written, with no line and no rule, since fault is tool's (`Fix.unsettled`); then each
-##     finding left for hand, as every check of knoller reads fixed text (`checkSource`), static
-##     pass's among them, and each warning, through renderer (`report.nim`, STYLE.md §3): fence
-##     naming each rule broken inside it with count and first line, so no fenced line goes
-##     unseen (`checkFenceHeld`), and debug output, which no fix removes (`warnDebug`); then
-##     count, `N fixed.` or `N to fix.`. Line `0` is whole file, so its location is path alone.
-##   Finding prints in terminal form at terminal, with text of its line as given, and on one
-##     line in pipe or log; `--form` forces either. Color shows at terminal alone, and
-##     `NO_COLOR` set to any text drops it (`main`).
+##     finding of `manual`, then of `note`, through renderer (STYLE.md §3); then count, `N
+##     fixed.` or `N to fix.`. Line `0` is whole file, so its location is path alone.
+##   Terminal form: rows of `auto` (`renderRows`), `fixed` or `auto` after count; unsettled
+##     files; block of each finding of `manual`, then of `note`, with text of its line as given;
+##     then table by rule and group and one sentence, which counts unsettled files too
+##     (`renderTally`).
+##   Terminal form prints at terminal, and line form in pipe or log; `--form` forces either.
+##     Color shows at terminal alone, and `NO_COLOR` set to any text drops it (`main`).
 ##   Every line printed is line of file as given: finding left in fixed text is traced back
 ##     through fix (`traced`), as each rewrite is. Finding on line fix inserts has no line as
 ##     given, so it prints at line `0`, path alone, and its message echoes its text.
 ##   Exit: 0 clean; 1 finding left, file unsettled, or change due under `--check`; 2 usage
-##     error. Warning changes no exit code, since fence is escape charter grants (Article X.1).
+##     error. Note changes no exit code, since fence is escape charter grants (Article X.1).
 ##   No style option: rules are constants, and fence is only escape (Article X.1).
 ##   Needless parentheses go where parser of file's compiler proves it (`proofs.nim`). Compiler
 ##     of file is one `--nim` names; else compiler of pin of nearest nimble file at or above
@@ -37,8 +43,8 @@
 ##     batch, whose prover answers them once each round.
 ##   Pin no compiler serves, and directory holding several nimble files, whose pin nothing can
 ##     trust (nimble refuses such directory), prove nothing: rule removes no group in their
-##     files, and run prints one warning of rule `needless-parentheses` for each, before
-##     count. Warning changes no exit code, and no other compiler stands in silently (`GUIDE.md`,
+##     files, and run prints one note of rule `needless-parentheses` for each, before
+##     count. Note changes no exit code, and no other compiler stands in silently (`GUIDE.md`,
 ##     Toolchain).
 ##   Run fixes every file, asks prover of each batch what its files asked, and fixes again each
 ##     file that asked, at most `ASKS_MAX` times. Pin resolves where first file of it asks, so
@@ -72,10 +78,11 @@
 import std/[
   algorithm, options, os, osproc, parseopt, sequtils, sets, streams, strutils, tables, terminal,
 ]
+from std/unicode import runeSubStr
 import ./[
   chain, compilers, configurations, conversions, cuts, edits, fences, idioms, landmarks, markers,
   messages, names, packages, parentheses, pins, pools, proofs, purity, report, reports, rewrites,
-  rules, staging, symbols,
+  rules, staging, symbols, views,
 ]
 
 
@@ -140,7 +147,8 @@ type  #  TODO: Document.
     source: string  ## Text of file as given, whose lines findings show.
     written: seq[(string, string)]  ## Path and new text, where file changes.
     fixed, left, held: seq[Report]
-      ## Rewrite, finding left, and warning of fence or debug output, unsorted.
+      ## Rewrite, finding left with reason of refused rename as its help, and note of fence,
+      ##   debug output or pass that resolved none, unsorted.
     unsettled: string  ## Why fixers leave file as written (`Fix.unsettled`); empty if settled.
     asked: seq[string]  ## Source chain asked parser about and no answer holds yet.
 
@@ -284,6 +292,54 @@ func `<`(a, b: Report): bool =
   a.message < b.message
 
 
+func isKeptTo(given, written: openArray[string]; line: int; report: Report): bool =
+  ## Decide whether line as given reads as line fix wrote, report names, from its start to end of
+  ##   its span, so column of report stands under its rune in line as given; line fix inserted
+  ##   is kept nowhere.
+  if line == 0 or line > given.len or report.line > written.len: return false
+  let runes = report.column - 1 + max(report.span, 1)
+  given[line - 1].runeSubStr(0, runes) == written[report.line - 1].runeSubStr(0, runes)
+
+
+func folded(left: openArray[Report]; refused: openArray[Plan]; path: string): seq[Report] =
+  ## Fold each rename refused at its declaration in file of path into each finding at its line
+  ##   whose actual value is name as declared, and that it would settle: of its rule, and of name
+  ##   cut and abbreviation where rename of case is refused, since case rename takes both in
+  ##   (`composed`). Other name of that rule on that line keeps its own help. Reason becomes help
+  ##   (`helpRefused`), so problem prints once and counts once (#1127). Name rule asks becomes
+  ##   value expected where check gives none; where it clashes, no finding expects it, since fix
+  ##   refused that very name. Refusal no finding answers stands as finding of its own. Later
+  ##   refusal wins, so cut refused on its own keeps its own reason.
+  result = @left
+  for plan in refused:
+    let rename = plan.rename
+    var settled = {rename.rule}
+    if rename.rule in {Rule.CaseName, Rule.CaseMember}:
+      settled.incl {Rule.CutName, Rule.Abbreviation}
+    var is_folded = false
+    for report in result.mitems:
+      if report.path != path or report.line != rename.line or report.rule notin settled or
+          report.toNotice.actual != some(rename.name):
+        continue
+      report.help = plan.helpRefused
+      if plan.is_clash:
+        if report.expected.get("").identity == rename.renamed.identity:
+          report.expected = none(string)
+      elif report.rule == rename.rule and report.expected.isNone:
+        report.expected = some(rename.renamed)
+      is_folded = true
+    if is_folded: continue
+    result.add initReport(
+      path,
+      rename.line,
+      rename.rule,
+      "Name takes rename to `" & rename.renamed & "`, which fix refuses; got `" & rename.name &
+        "`.",
+      expected = plan.expectedRefused,
+      help = plan.helpRefused,
+    )
+
+
 func part(
   path, source: string;
   is_check: bool;
@@ -303,8 +359,8 @@ func part(
   ## Fix one file of Nim dialect, as `outcome` does: what file writes and reports, and what it
   ##   asks parser. Renames planned whole across files, conversion semantic pass settles, and alias
   ##   of each landmark index, are written first, from source as given; file whose candidate pass
-  ##   could not resolve keeps each conversion, and rename refused warns where it is declared,
-  ##   each saying why.
+  ##   could not resolve keeps each conversion, with note saying why, and rename refused folds
+  ##   its reason into finding of its rule where it is declared (`folded`).
   ##   Rules of tests, stubs and umbrella read nimble file nearest file, read whole as path is.
   ##   Interpolated strings join only where package declares no `formatValue` (`has_format_value`).
   ##   Branch on what build fixes reads `constants` other modules of package export, and
@@ -334,17 +390,11 @@ func part(
   var
     renamed: seq[Edit]
     rewritten: seq[Report]
+    refused: seq[Plan]  # Rename refused at its declaration, whose reason folds into finding.
   for plan in plans:
     if plan.rename.rule notin rules: continue
     if plan.refusal.len > 0:
-      if plan.rename.path == path:
-        result.held.add initReport(
-          path,
-          plan.rename.line,
-          plan.rename.rule,
-          "Rename to `" & plan.rename.renamed & "` stays for hand, since it is refused: " &
-            plan.refusal & "; got `" & plan.rename.name & "`.",
-        )
+      if plan.rename.path == path: refused.add plan
       continue
     renamed.add plan.edits.getOrDefault(path)
     for (file, line) in plan.lines:
@@ -395,7 +445,7 @@ func part(
   let (funcs, purified) = editsPure(layout, source, pures, fence.lines, semantic)
   semantic.add funcs
   rewritten.add (marked & purified).shownAs(path)
-  var kept: seq[Report]  # Report of each check that no edit writes, for hand.
+  var kept: seq[Report]  # Report of each check that no edit writes, which person fixes.
   for report in checkMarkers(layout, source, uses) & checkPure(layout, source, pures):
     if not (marked & purified).anyIt(it.line == report.line and it.rule == report.rule):
       kept.add report
@@ -428,11 +478,19 @@ func part(
     configurations = configurations,
     names = names,
   )
-  for report in after.mitems: report.line = fix.traced(report.line)  # Line as given.
+  let
+    given = source.split('\n')
+    written = fix.source.split('\n')
+  for report in after.mitems:
+    let line = fix.traced(report.line)  # Line as given.
+    if report.column > 0 and not given.isKeptTo(written, line, report):
+      report.column = 0
+      report.span = 0
+    report.line = line
   result.path = path
   result.source = source
   result.unsettled = fix.unsettled
-  result.left = (kept & after).filterIt(it.rule in rules).shownAs(path)
+  result.left = (kept & after).filterIt(it.rule in rules).shownAs(path).folded(refused, path)
   result.held = result.held.filterIt(it.rule in rules)
   if fix.source == source: return
   result.fixed = rewritten & fix.fixed.shownAs(path)
@@ -467,10 +525,13 @@ func joined(
   form = Form.Line,
   is_colored = false,
 ): Outcome =
-  ## Sort reports of each file's part into lines printed, and decide exit code: rewrite and
-  ##   unsettled file on one line each; finding left, warning, and each failure of prover as
-  ##   warning, through renderer in form asked (STYLE.md §3). Terminal form takes blank line
-  ##   before each finding, and before count.
+  ## Sort reports of each file's part into lines printed, and decide exit code: rewrite of group
+  ##   `auto`, finding left of `manual`, and fence, debug output, pass that resolved none and
+  ##   each failure of prover of `note`, through renderer in form asked (STYLE.md §3).
+  ##   Line form prints rewrite and unsettled file on one line each, each other finding on one
+  ##     line, then count, as tool reads it. Terminal form prints rewrites as rows, `fixed` after
+  ##     run that writes them, then unsettled files, then block of each other finding, blank line
+  ##     before each, then table and sentence (`renderTally`, #1127).
   var
     fixed, left, held: seq[Report]
     unsettled: seq[string]
@@ -490,20 +551,31 @@ func joined(
     if report.line > 0 and report.line <= lines.len: some(lines[report.line - 1])
     else: none(string)
 
-  let outcome = if is_check: " to fix" else: " fixed"
-  for report in fixed.sorted: result.lines.add report.located & outcome
-  for line in unsettled.sorted: result.lines.add line
   var notices: seq[Notice]
   for report in left.sorted: notices.add report.toNotice(report.textLine)
-  for report in held.sorted: notices.add report.toNotice(report.textLine, is_warning = true)
+  for report in held.sorted:
+    notices.add report.toNotice(report.textLine, group = GroupNotice.Note)
   for failure in failures:
     if failure.len > 0:
-      notices.add initReport("", 0, Rule.ParenthesesNeedless, failure).toNotice(is_warning = true)
-  for notice in notices:
-    if form == Form.Terminal: result.lines.add ""
-    result.lines.add notice.render(form, is_colored)
-  if form == Form.Terminal and notices.len > 0: result.lines.add ""
-  result.lines.add $fixed.len & outcome & "."
+      let report = initReport("", 0, Rule.ParenthesesNeedless, failure)
+      notices.add report.toNotice(group = GroupNotice.Note)
+  case form
+  of Form.Line:
+    let outcome = if is_check: " to fix" else: " fixed"
+    for report in fixed.sorted: result.lines.add report.located & outcome
+    for line in unsettled.sorted: result.lines.add line
+    for notice in notices: result.lines.add notice.render(form)
+    result.lines.add $fixed.len & outcome & "."
+  of Form.Terminal:
+    # Rows of `auto` first, then unsettled files, then block of each other finding, then table.
+    let autos = fixed.sorted.mapIt(it.toNotice(group = GroupNotice.Auto))
+    result.lines.add autos.renderRows(not is_check, is_colored)
+    for line in unsettled.sorted: result.lines.add line
+    for notice in notices:
+      result.lines.add ""
+      result.lines.add notice.render(form, is_colored)
+    if result.lines.len > 0: result.lines.add ""
+    result.lines.add (autos & notices).renderTally(not is_check, is_colored, unsettled.len)
   result.code = if left.len + unsettled.len > 0 or (is_check and fixed.len > 0): 1 else: 0
   result.asked = result.asked.deduplicate
 
@@ -570,13 +642,13 @@ func outcome*(
   libraries = initTable[string, seq[string]](),
   form = Form.Line,
   is_colored = false,
-  rules = RULES_EVERY,
+  rules = RULES_LIBRARY,
 ): Outcome =
   ## Fix each file of Nim dialect, as path and text, and decide what run writes and prints;
   ##   file `locked` names, or of no dialect, is passed over. Fixers read each path whole from
   ##   directory it is named from (`toAbsolute`). Parentheses go where `proofs` prove them, and
   ##   each source no answer reaches is in `Outcome.asked`, source as given too where fence
-  ##   holds lines, since fence's warning reads it. Failure of prover prints as warning.
+  ##   holds lines, since note of fence reads it. Failure of prover prints as note.
   ##   Conversion goes where answer of semantic pass for path settles it (`resolveConversions`), and
   ##   rename where its plan writes path (`planRenames`). Marker goes where `uses` of path ask it
   ##   (`resolveMarkers`), and `func` where `pures` of path prove it (`resolvePures`).
@@ -629,11 +701,11 @@ proc outcomeProven*(
   libraries = initTable[string, seq[string]](),
   form = Form.Line,
   is_colored = false,
-  rules = RULES_EVERY,
+  rules = RULES_LIBRARY,
 ): Outcome =
   ## Fix files as `outcome` does, ask prover of each batch what its files asked, and fix again
   ##   each file that asked, at most `ASKS_MAX` times; prover that fails is asked no more, and
-  ##   its failure prints as warning, one for each batch. Each batch holds answers of its own,
+  ##   its failure prints as note, one for each batch. Each batch holds answers of its own,
   ##   since two compilers can read one source otherwise. File that asked nothing read only
   ##   sources answered, and answer once held never changes, so fixing it again would give
   ##   same part.
@@ -744,7 +816,7 @@ proc groupByCompiler*(
   ## Group files by compiler proving their groups: one `nim` names, for every file; else
   ##   compiler of pin of nearest nimble file at or above directory of file, one batch for each
   ##   pin, `provers` giving its prover; else `nim` on `PATH`. Directory holding several nimble
-  ##   files trusts no pin, so its files take prover answering none, with warning naming it.
+  ##   files trusts no pin, so its files take prover answering none, with note naming it.
   ##   Paths read from directory they are named from (`toAbsolute`); batch keeps order of first
   ##   path.
   if nim.len > 0: return @[Batch(paths: @paths, prover: proverCompiler(nim))]
@@ -1149,7 +1221,7 @@ proc planRenames*(
   nim, directory: string;
   toolchains: var Toolchains;
   nimbles = initTable[string, string]();
-  rules = RULES_EVERY;
+  rules = RULES_LIBRARY;
 ): seq[Plan] =
   ## Plan each rename case of name's kind (V.1, V.11), coined abbreviation (V.6) or name cut
   ##   (V.2) asks in files of Nim dialect, as `names.nim` and `cuts.nim` read it with jargon alone

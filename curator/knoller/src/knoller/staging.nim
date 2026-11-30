@@ -49,7 +49,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[sequtils, strutils]
+import std/[options, sequtils, strutils]
 import ./[declared, form, reports, views]
 
 
@@ -296,6 +296,7 @@ func checkFamilies*(path, source: string): seq[Report] =
         Rule.FamilyCompileTime,
         "Routine compile time alone runs carries `compileTime`, as its family does; got `" &
           h.keyword & " " & h.name & "`.",
+        help = "add `compileTime` to the pragmas of the routine",
       )
     elif h.isCarryingRuntime:
       let
@@ -307,6 +308,7 @@ func checkFamilies*(path, source: string): seq[Report] =
         h.last,
         Rule.FamilyCompileTime,
         "Compile-time routine carries no runtime pragma; got `" & shown & "`.",
+        help = "remove each runtime pragma from the routine",
       )
 
 
@@ -550,6 +552,8 @@ func checkBranches*(path, source: string; constants: seq[string] = @[]): seq[Rep
       branch.line,
       Rule.StaticWhen,
       "Branch on static distinction is `when`; got `if " & branch.condition & "`.",
+      expected = some("when " & branch.condition),
+      help = "write `when` in place of `if`, since the build fixes the condition",
     )
 
 

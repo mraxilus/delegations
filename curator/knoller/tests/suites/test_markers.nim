@@ -99,7 +99,8 @@ suite "Style §5":
     check found.len == 1
     check found[0].rule == Rule.UsedMarker and found[0].line == 8
     check found[0].brief == "private symbol sibling `cayleys.nim` reaches carries " &
-      "`{.used.}` and comment naming sibling; got `func countSetBits`"
+      "`{.used.}` and comment naming sibling; got `func countSetBits`; help: mark the symbol " &
+      "`{.used.}`, and name `cayleys.nim` in a comment beside it"
     let (edits, reports) = editsMarkers("pga/algebra.nim", ALGEBRA, uses, [])
     check ALGEBRA.applied(edits).splitLines[7] == "func countSetBits(b: BasisFlags): int " &
       "{.borrow, compileTime, used.}  # Used in `cayleys.nim`."
@@ -185,7 +186,8 @@ suite "Style §5":
     let found = checkMarkers("pga/operators.nim", OPERATORS, operators)
     check found.mapIt(it.line) == @[3]
     check found[0].brief ==
-      "import takes `{.all.}` only where it reaches private symbol; got `algebra {.all.}`"
+      "import takes `{.all.}` only where it reaches private symbol; got `algebra {.all.}`; " &
+        "expect `algebra`; help: drop `{.all.}` from the import"
     check OPERATORS.applied(editsMarkers("pga/operators.nim", OPERATORS, operators, [])[0])
       .splitLines[2] == "import ./[algebra, cayleys {.all.}, emitters, multivectors]"
     check SUITES.applied(editsMarkers("tests/suites.nim", SUITES, suites, [])[0])

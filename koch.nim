@@ -25,7 +25,7 @@
 ##     whose code changed against base. Verb refuses option or argument it does not read, with
 ##     usage and exit 2, so typo never passes as input nothing reads.
 ##     Exit: 0 clean, 1 findings, 2 usage error.
-##   Each verb that reports prints each finding and warning through renderer of knoller
+##   Each verb that reports prints each finding and note through renderer of knoller
 ##     (STYLE.md §3): terminal form, with text of its line from disk, where stdout is terminal,
 ##     else one line each; `--form` forces either, and koch of merge takes it too. Color shows at
 ##     terminal alone, and `NO_COLOR` set to any text drops it (`output`). Rewrite of `fix`
@@ -472,11 +472,12 @@ proc report(found: seq[Finding], options: Options) =
 
 
 proc warn(found: seq[Finding], options: Options) =
-  ## Print each finding as warning, through renderer in form options ask, with no count; terminal
+  ## Print each finding as note, through renderer in form options ask, with no count; terminal
   ##   form takes blank line after last.
   let
     (form, is_colored) = options.output
-    lines = found.rendered(form, is_colored, options.root.sourcesRead(found), is_warning = true)
+    lines =
+      found.rendered(form, is_colored, options.root.sourcesRead(found), group = GroupNotice.Note)
   for line in lines: echo line
   if form == Form.Terminal and found.len > 0: echo ""
 
@@ -705,14 +706,14 @@ proc run(options: Options): int =
     #   selects, as every verb taking projects reads them. Dry run writes nothing, prints each
     #   change as `path:line: <rule> to fix`, and exits 1 where any would apply. File fix
     #   leaves as written, i.e. locked nimble file or fence it cannot read, prints with reason.
-    #   Each fence prints as warning naming each rule broken inside it, so lines no fixer reads
+    #   Each fence prints as note naming each rule broken inside it, so lines no fixer reads
     #   stay in view; so does each file knoller's fixers do not settle, with no article, since
-    #   fault is tool's. Exit code ignores warnings.
+    #   fault is tool's. Exit code ignores notes.
     #   Compiler and disk under root give what fixers read across project (`fixes.readFacts`).
     #   Names of each project entries name, and renames they ask, are read once, for semantic
     #   pass and fixers alike (`fixes.renames`); pass then runs on files holding candidate text
     #   cannot settle (`symbols.nim`). Parser of each project's pin proves each needless group
-    #   (`fixes.fixProven`); run that proved nothing prints one warning saying why.
+    #   (`fixes.fixProven`); run that proved nothing prints one note saying why.
     if not options.isReadAll(
       {Root, Branch, Base, All, Recent, DryRun, FormFinding}, has_project = true
     ):
@@ -744,8 +745,9 @@ proc run(options: Options): int =
       (form, is_colored) = options.output
       sources = options.root.sourcesRead(left & warned)
     var lines = left.rendered(form, is_colored, sources)
-    lines.add warned.rendered(form, is_colored, sources, is_warning = true)
-    for failure in failures: lines.add [failure].rendered(form, is_colored, is_warning = true)
+    lines.add warned.rendered(form, is_colored, sources, group = GroupNotice.Note)
+    for failure in failures:
+      lines.add [failure].rendered(form, is_colored, group = GroupNotice.Note)
     if form == Form.Terminal and lines.len > 0: lines.add ""
     for line in lines: echo line
     if refused.len > 0:

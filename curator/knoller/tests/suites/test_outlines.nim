@@ -10,6 +10,13 @@ import ../../src/knoller/[outlines, reports, tokens]
 
 
 const  #  TODO: Document.
+  HELP_SECOND = "; help: indent the next claim two spaces deeper than the summary line"
+    ## Help of second summary line.
+  HELP_RUN_ON = "; help: end the sentence of the summary line, or wrap it two spaces deeper"
+    ## Help of summary run on.
+  HELP_GENERATED = "; help: end the summary line of `docs` with `.`, or wrap it two spaces " &
+    "deeper inside one `\"\"\"` string"
+    ## Help of summary of generated doc.
   PRIMITIVES =
     "## Define fundamental geometric types of PGA.\n\n" &
     "# TODO: Represent multivector primitives using more compact data types.\n" &
@@ -68,6 +75,25 @@ const  #  TODO: Document.
     "    cayley = CAYLEYS_NORM_SQUARED.weight.round,\n    as_unary = true,\n  )\n"
     ## Lines 220 to 226 of `pga/operators.nim` at `3d9696e`, under `when` that holds them:
     ##   summary runs on to line four spaces deeper in its string, so no wrap.
+  CHAIN =
+    "when IS_CONFORMAL:\n  defineOperator(\n    symbols = \"|∘²\",\n" &
+    "    docs = \"Get round weight squared norm of multivector, \" &\n" &
+    "        \"as squared size of round weight components.\",\n" &
+    "    cayley = CAYLEYS_NORM_SQUARED.weight.round,\n    as_unary = true,\n  )\n"
+    ## Lines 224 to 230 of `pga/operators.nim` at `7ef9f4db`, under `when` that holds them:
+    ##   check joins literals of chain, as Nim builds value, so summary ends in period.
+  CHAIN_OPEN = "defineOperator(\n  docs = \"Get x, \" &\n    \"and y\",\n)\n"
+    ## Chain of literals whose joined summary ends in no period.
+  CHAIN_VALUED = "defineOperator(\n  docs = \"Get \" & name & \" once\",\n)\n"
+    ## Chain that joins value, so check knows no summary.
+  ESCAPED = "emitFunc(name = \"f\", docs = \"Get x,\\nand y.\")\n"
+    ## Literal whose escape `\n` ends summary line before its period.
+
+
+func nuance(spaces: int): string =
+  ## Close short text of nuance off its step: spaces rule asks after marker, and help.
+  "; expect `" & $spaces & "`; help: indent the nuance two spaces past where the text of its " &
+    "parent starts"
 
 
 func fixed(source: string): string =
@@ -93,13 +119,13 @@ suite "Outlines":
     check GEONORM.isSettled  # lines 345 to 360 of `pga/operators.nim`
     check checkOutlines("a.nim", UNARY).mapIt((it.line, it.rule, it.brief)) == @[
       (4, Rule.OutlineDoc, "nuance indents two spaces past where its parent's text starts; " &
-        "got `9` spaces after `#`, parent's text at `1`"),
+        "got `9` spaces after `#`, parent's text at `1`" & nuance(3)),
     ]  # line 4 of `pga/operators.nim`, two spaces past `Implement`
     check UNARY.fixed == UNARY.replace("#         Maybe", "#   Maybe")
     check UNARY.fixed.isSettled  # second run writes nothing
     check checkOutlines("a.nim", NESTED).mapIt((it.line, it.brief)) == @[
       (2, "nuance indents two spaces past where its parent's text starts; got `7` spaces " &
-        "after `#`, parent's text at `1`"),
+        "after `#`, parent's text at `1`" & nuance(3)),
     ]  # grandchild stands two spaces past child as written
     check NESTED.fixed == "# TODO: Fit.\n#   Child.\n#     Grandchild.\n"  # grandchild moves too
     check fixOutlines("a.nim", NESTED).fixed.mapIt(it.line) == @[2]
@@ -125,7 +151,7 @@ suite "Outlines":
   test "nuance off its step moves there, in doc and comment, at any column":
     check checkOutlines("a.nim", GRADE).mapIt(it.brief) == @[
       "nuance indents two spaces past where its parent's text starts; got `2` spaces after " &
-        "`##`, parent's text at `1`",
+        "`##`, parent's text at `1`" & nuance(3),
     ]  # line 354 of `pga/algebra.nim`
     check GRADE.fixed == GRADE.replace("##  I.e.", "##   I.e.")
     let trailing = "type O = object\n  count*: int  ## Count of items,\n" &
@@ -140,14 +166,14 @@ suite "Outlines":
       "  discard\n"
     check checkOutlines("a.nim", second).mapIt((it.line, it.rule, it.brief)) == @[
       (3, Rule.SummaryDoc, "doc holds one summary line, so next claim indents two spaces; " &
-        "got `Do other thing.`"),
+        "got `Do other thing.`" & HELP_SECOND),
     ]
     check second.fixed == "proc f() =\n  ## Do one thing.\n  ##   Do other thing.\n" &
       "  ##     In parts.\n  discard\n"  # lines below it move with it
     let runs = "proc f() =\n  ## Do one thing and\n  ## other thing.\n  discard\n"
     check checkOutlines("a.nim", runs).mapIt((it.line, it.rule, it.brief)) == @[
       (2, Rule.SummaryDoc, "summary line of doc ends its sentence, or wraps two spaces " &
-        "deeper; got `Do one thing and`"),
+        "deeper; got `Do one thing and`" & HELP_RUN_ON),
     ]
     check runs.fixed == runs  # hand alone knows where summary ends
     for kept in [
@@ -205,7 +231,7 @@ suite "Outlines":
     let off = "#  Doc,\n#   of two lines.\nconst B* = block:\n  2\n"
     check checkOutlines("a.nim", off).mapIt((it.line, it.rule, it.brief)) == @[
       (2, Rule.OutlineDoc, "nuance indents two spaces past where its parent's text starts; " &
-        "got `3` spaces after `#`, parent's text at `2`"),
+        "got `3` spaces after `#`, parent's text at `2`" & nuance(4)),
     ]
     check off.fixed == "#  Doc,\n#    of two lines.\nconst B* = block:\n  2\n"
     check off.fixed.isSettled
@@ -220,9 +246,22 @@ suite "Outlines":
   test "summary of generated doc ends in period, or wraps two spaces deeper to one that does":
     check checkOutlines("a.nim", NORM).mapIt((it.line, it.rule, it.brief)) == @[
       (4, Rule.SummaryDoc, "summary line of generated doc ends in period; got `Get round " &
-        "weight squared norm of multivector,`"),
+        "weight squared norm of multivector,`" & HELP_GENERATED),
     ]  # line 222 of `pga/operators.nim`
     check NORM.fixed == NORM  # string holds doc, so hand writes it
+    check CHAIN.isSettled  # line 226 of `pga/operators.nim`
+    check checkOutlines("a.nim", CHAIN_OPEN).mapIt((it.line, it.rule, it.brief)) == @[
+      (2, Rule.SummaryDoc, "summary line of generated doc ends in period; got `Get x, and y`" &
+        HELP_GENERATED),
+    ]
+    check checkOutlines("a.nim", ESCAPED).mapIt((it.line, it.rule, it.brief)) == @[
+      (1, Rule.SummaryDoc, "summary line of generated doc ends in period; got `Get x,`" &
+        HELP_GENERATED),
+    ]
+    check CHAIN_VALUED.isSettled
+    check checkOutlines("a.nim", "emitFunc(name = \"f\", docs = \"Get x,\\lfor y.\")\n").mapIt(
+      it.line) == @[1]  # `\l` breaks line too
+    check "emitFunc(name = \"f\", docs = \"Get x.\\t\")\n".isSettled  # `\t` is space after period
     for kept in [
       "emitFunc(name = \"f\", docs = \"Do.\")\n",
       "defineOperator(\n  docs = \"\"\"Do one thing and\n  other thing.\"\"\",\n)\n",

@@ -26,6 +26,10 @@
 ##     renamed too, so comment still names what code does.
 ##   Refusal names its reason, and rule's finding stays for hand. Rule choosing new name is
 ##     `names.nim`'s: V.6 abbreviation, and V.1 and V.11 case of each kind.
+##   New name standing in file, or shadowing global, clashes (`Plan.is_clash`): fix refuses that
+##     very name, so help asks for another (`helpRefused`), and no finding expects it
+##     (`expectedRefused`). Refusal names spelling file holds, as `scalarAnti`, which Nim reads
+##     as `scalar_anti`, since name rule gives may stand nowhere as spelled.
 ##
 ##   Cost: scope is caller's: command line reads project of nearest nimble file (D2 of #558),
 ##     and `koch` adds root files that import across projects (`koch.nim`). Use in other
@@ -37,7 +41,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, sequtils, strutils, tables]
+import std/[algorithm, options, sequtils, strutils, tables]
 import ./[edits, form, rules, symbols, tokens, views]
 
 
@@ -56,10 +60,15 @@ type  #  TODO: Document.
     edits*: Table[string, seq[Edit]]  ## Edits of each file rename writes.
     lines*: seq[(string, int)]  ## Path and one-based line of each edit, for reports.
     refusal*: string  ## Why rename is refused; empty where planned.
+    is_clash*: bool
+      ## Whether new name clashes with name that stands, so fix refuses that very name.
 
 
 const  #  TODO: Document.
   NAME_RESULT = "result"  ## Name compiler declares in each routine returning value.
+  HELP_REFUSED = "rename by hand, since "  ## Help of finding whose rename fix refuses, before why.
+  HELP_CLASH = "rename by hand to another name, since "
+    ## Help of finding whose new name clashes with name that stands, before why.
   KIND_MEMBER = "skEnumField"  ## Kind of enum member, which bare name reaches unless enum is pure.
 
 
@@ -108,6 +117,12 @@ func sites(source, name: string): seq[(int, int)] =
   for t in source.tokens:
     if t.kind == KindToken.Word and t.spelling(source).identity == name.identity:
       result.add (t.line + 1, t.first - starts[t.line])
+
+
+func spelling(source: string, site: (int, int)): string =
+  ## Read name token at one-based line and zero-based byte column of site, as file spells it.
+  let first = source.lineStarts[site[0] - 1] + site[1]
+  source[first ..< source.nameAfter(first)]
 
 
 func callee(source: string, site: (int, int)): (int, int) =
@@ -161,8 +176,9 @@ func planRename*(
   ## Plan rename across files of scope from answers of semantic pass, or refuse it with reason;
   ##   refused plan holds no edit.
 
-  template refuse(reason: string) =
+  template refuse(reason: string, is_clashing = false) =
     result.refusal = reason
+    result.is_clash = is_clashing
     result.edits.clear
     result.lines.setLen(0)
     return
@@ -186,7 +202,7 @@ func planRename*(
       declared.column != rename.column:
     refuse "`" & rename.path & ":" & $rename.line & "` names symbol declared elsewhere"
   if shadowed.len > 0 and not is_respelled:
-    refuse "`" & rename.renamed & "` would shadow `" & shadowed[0].name & "`"
+    refuse "`" & rename.renamed & "` would shadow `" & shadowed[0].name & "`", is_clashing = true
 
   # Classify each site of old name; any site unresolved refuses rename whole.
   for (path, source) in files:
@@ -228,8 +244,14 @@ func planRename*(
       edits.add Edit(first: first, after: source.nameAfter(first), text: rename.renamed)
       result.lines.add (path, site[0])
     if edits.len == 0: continue
-    if not is_respelled and source.sites(rename.renamed).len > 0:
-      refuse "`" & rename.renamed & "` already stands in `" & path & "`"
+    let standing = source.sites(rename.renamed)
+    if not is_respelled and standing.len > 0:
+      let
+        spelled = source.spelling(standing[0])
+        named =
+          if spelled == rename.renamed: "`" & spelled & "`"
+          else: "Nim reads `" & rename.renamed & "` as `" & spelled & "`, which"
+      refuse named & " already stands in `" & path & "`", is_clashing = true
 
     # Rename mention in backticks of comment where every use is renamed.
     if is_every:
@@ -253,3 +275,15 @@ func planRename*(
       if after[i].isWide and not before[i].isWide:
         refuse "`" & path & ":" & $(i + 1) & "` would cross " & $LINE_MAX & " characters"
     result.edits[path] = edits
+
+
+func helpRefused*(plan: Plan): string =
+  ## Read help of finding whose rename plan refuses: rename by hand, to another name where new
+  ##   name clashes, then why.
+  (if plan.is_clash: HELP_CLASH else: HELP_REFUSED) & plan.refusal
+
+
+func expectedRefused*(plan: Plan): Option[string] =
+  ## Read value finding of rename plan refuses expects: new name, none where it clashes, since
+  ##   fix refused that very name.
+  if plan.is_clash: none(string) else: some(plan.rename.renamed)

@@ -424,151 +424,6 @@ func listed(names: openArray[string]): string =
   if spans.len < 2: spans.join else: spans[0 .. ^2].join(", ") & " or " & spans[^1]
 
 
-func checkNames*(path, source: string; exempt: openArray[string]): seq[Report] =
-  ## Report declared name that coins abbreviation `exempt` does not list, opens routine with
-  ##   banned verb, closes routine or type with `Of` where V.3 or V.13 forbids it, names
-  ##   collection by member and form, misnames lookup table or boolean, breaks case of its kind,
-  ##   or shares its word with type as global; binding of entry block is entry block's. Acronym
-  ##   is caller's (V.9).
-  let
-    exempt_lower = exempt.mapIt(it.toLowerAscii)
-    declared = source.declarations
-    types = declared.filterIt(it.kind == KindName.Type)
-    keys_type = types.mapIt(it.name.toLowerAscii.replace("_", ""))
-  for d in declared:
-    let parts = d.name.words
-    for w in parts:
-      let full = w.wordFull(exempt_lower).toLowerAscii
-      if full.len == 0: continue
-      result.add initReport(
-        path,
-        d.line,
-        Rule.Abbreviation,
-        "Name coins abbreviation; got `" & d.name & "`.",
-        expected = some(full),
-      )
-    if d.kind == KindName.Routine and parts.len > 1 and parts[0] in VERBS_BANNED:
-      result.add initReport(
-        path,
-        d.line,
-        Rule.VerbAction,
-        "Action is imperative verb and property is bare noun; got `" & d.name & "`.",
-      )
-    let
-      is_closed_of = parts.len > 1 and parts[^1].toLowerAscii == "of"
-      bare = d.name.stem
-    if d.kind == KindName.Routine and is_closed_of and
-        not (parts[0] in VERBS_TYPE and parts.len > 2):
-      result.add initReport(
-        path,
-        d.line,
-        Rule.SuffixRoutine,
-        "Routine closes with `Of` only where it spells generic type; got `" & d.name & "`.",
-      )
-    if d.kind == KindName.Type and is_closed_of and
-        not types.anyIt(it.name == bare and it.value.startsWith(d.name & "[")):
-      result.add initReport(
-        path,
-        d.line,
-        Rule.SuffixGeneric,
-        "Type closes with `Of` only where alias of its instance takes its bare name; got `" &
-        d.name & "`.",
-      )
-    if d.kind == KindName.Type and parts.len > 1 and parts[^1] in FORMS_COLLECTION and
-        types.anyIt(it.name == bare and not it.value.isCollection):
-      result.add initReport(
-        path,
-        d.line,
-        Rule.NameCollection,
-        "Collection type takes plural of its member `" & bare & "`; got `" & d.name & "`.",
-      )
-    for (verb, kind) in KINDS_VERB_GENERATION:
-      if d.kind != KindName.Routine or parts.len < 2 or parts[0] != verb: continue
-      if d.isKindOfVerb(verb): continue
-      result.add initReport(
-        path,
-        d.line,
-        Rule.VerbAction,
-        "`" & verb & "…` names " & kind & "; got `" & d.keyword & " " & d.name & "`.",
-      )
-    if parts.len > 1 and parts[0].toLowerAscii == "lut" and d.name.toLowerAscii.count("_by_") != 1:
-      result.add initReport(
-        path,
-        d.line,
-        Rule.TableLookup,
-        "Lookup table reads `lut_<value>_by_<key>`; got `" & d.name & "`.",
-      )
-    let held = d.namesLater
-    if held.len == 1:
-      result.add initReport(
-        path,
-        d.line,
-        Rule.HeadRepresentation,
-        "Name holding `" & held[0] & "` in another representation leads with `" & held[0] &
-          "`; got `" & d.name & "`.",
-      )
-    elif held.len > 1:
-      result.add initReport(
-        path,
-        d.line,
-        Rule.HeadRepresentation,
-        "Name holding value in another representation leads with a name of its chain, " &
-          held.listed & "; got `" & d.name & "`.",
-      )
-
-    # Boolean is proposition or mode; predicate `func` is `is…` (V.4).
-    if d.is_boolean and d.kind == KindName.Routine:
-      if (parts.len < 2 or parts[0] != "is") and d.name notin PREDICATES_HOST:
-        result.add initReport(
-          path,
-          d.line,
-          Rule.NameBoolean,
-          "Predicate `func` is `is…` in camel case; got `" & d.name & "`.",
-        )
-    elif d.is_boolean and (parts.len < 2 or parts[0].toLowerAscii notin PREFIXES_BOOLEAN):
-      result.add initReport(
-        path,
-        d.line,
-        Rule.NameBoolean,
-        "Boolean opens `is_`, `as_`, `should_`, `found_` or `has_`; got `" & d.name & "`.",
-      )
-
-    # Case follows kind; entry binding is entry block's, and notation excuses immutable global.
-    if d.kind == KindName.Binding and d.reach == Reach.Entry: continue
-    let
-      casing = d.casing
-      is_notation = d.kind in KINDS_VARIABLE and d.name.isNotation
-    if is_notation and d.reach == Reach.Global and d.is_mutable:
-      result.add initReport(
-        path,
-        d.line,
-        Rule.Notation,
-        "Notation holds over case only for immutable global; got `" & d.name & "`.",
-      )
-    elif d.isMiscased:
-      let
-        rule =
-          if d.kind == KindName.Member: Rule.CaseMember
-          elif casing == Casing.Letter: Rule.LetterPlaceholder
-          else: Rule.CaseName
-        subject = if d.kind == KindName.Binding: $d.reach else: $d.kind
-        stated = if d.is_generic: RULE_GENERIC else: subject & " " & RULES_CASE[casing]
-      result.add initReport(
-        path,
-        d.line,
-        rule,
-        stated & "; got `" & d.name & "`.",
-      )
-    if d.kind == KindName.Binding and d.reach == Reach.Global and
-        d.name.isCased(Casing.Screaming) and d.name.toLowerAscii.replace("_", "") in keys_type:
-      result.add initReport(
-        path,
-        d.line,
-        Rule.WordGlobal,
-        "Global never shares its word with type; got `" & d.name & "`.",
-      )
-
-
 func cased*(name: string, casing: Casing): string =
   ## Spell name in casing, word by word (V.1, V.11): `localValue` gives `local_value`,
   ##   `Construct_table` gives `constructTable`, `base` gives `Base`.
@@ -586,6 +441,215 @@ func cased*(name: string, casing: Casing): string =
       let rest = if is_capitals: part[1 .. ^1].toLowerAscii else: part[1 .. ^1]
       if k == 0 and casing == Casing.Camel: result.add part.toLowerAscii
       else: result.add part[0].toUpperAscii & rest
+
+
+func placedName*(
+  source: string; tokens: openArray[Token]; line: int; name: string
+): tuple[column, span: int] =
+  ## Read place of name as declaration on one-based line spells it: first word token of that
+  ##   line that spells it; none where it stands on line below, as parameter of signature does.
+  for t in tokens:
+    if t.line + 1 < line or t.kind != KindToken.Word: continue
+    if t.line + 1 > line: break
+    if t.spelling(source) == name: return source.placedIn(t.first, t.after)
+
+
+func checkNames*(path, source: string; exempt: openArray[string]): seq[Report] =
+  ## Report declared name that coins abbreviation `exempt` does not list, opens routine with
+  ##   banned verb, closes routine or type with `Of` where V.3 or V.13 forbids it, names
+  ##   collection by member and form, misnames lookup table or boolean, breaks case of its kind,
+  ##   or shares its word with type as global; binding of entry block is entry block's. Acronym
+  ##   is caller's (V.9).
+  let
+    exempt_lower = exempt.mapIt(it.toLowerAscii)
+    declared = source.declarations
+    types = declared.filterIt(it.kind == KindName.Type)
+    keys_type = types.mapIt(it.name.toLowerAscii.replace("_", ""))
+    tokens = source.tokens
+  for d in declared:
+    let
+      parts = d.name.words
+      place = source.placedName(tokens, d.line, d.name)
+    for w in parts:
+      let full = w.wordFull(exempt_lower).toLowerAscii
+      if full.len == 0: continue
+      result.add initReport(
+        path,
+        d.line,
+        Rule.Abbreviation,
+        "Name coins abbreviation; got `" & d.name & "`.",
+        expected = some(full),
+        help = "spell each word of the name in full",
+        column = place.column,
+        span = place.span,
+      )
+    if d.kind == KindName.Routine and parts.len > 1 and parts[0] in VERBS_BANNED:
+      result.add initReport(
+        path,
+        d.line,
+        Rule.VerbAction,
+        "Action is imperative verb and property is bare noun; got `" & d.name & "`.",
+        help = "name the action by an imperative verb, and the property by a bare noun",
+        column = place.column,
+        span = place.span,
+      )
+    let
+      is_closed_of = parts.len > 1 and parts[^1].toLowerAscii == "of"
+      bare = d.name.stem
+    if d.kind == KindName.Routine and is_closed_of and
+        not (parts[0] in VERBS_TYPE and parts.len > 2):
+      result.add initReport(
+        path,
+        d.line,
+        Rule.SuffixRoutine,
+        "Routine closes with `Of` only where it spells generic type; got `" & d.name & "`.",
+        help = "drop `Of` from the name of the routine",
+        column = place.column,
+        span = place.span,
+      )
+    if d.kind == KindName.Type and is_closed_of and
+        not types.anyIt(it.name == bare and it.value.startsWith(d.name & "[")):
+      result.add initReport(
+        path,
+        d.line,
+        Rule.SuffixGeneric,
+        "Type closes with `Of` only where alias of its instance takes its bare name; got `" &
+        d.name & "`.",
+        help = "drop `Of` from the name of the type, or give its bare name to the alias of its " &
+          "instance",
+        column = place.column,
+        span = place.span,
+      )
+    if d.kind == KindName.Type and parts.len > 1 and parts[^1] in FORMS_COLLECTION and
+        types.anyIt(it.name == bare and not it.value.isCollection):
+      result.add initReport(
+        path,
+        d.line,
+        Rule.NameCollection,
+        "Collection type takes plural of its member `" & bare & "`; got `" & d.name & "`.",
+        help = "name the collection by the plural of its member",
+        column = place.column,
+        span = place.span,
+      )
+    for (verb, kind) in KINDS_VERB_GENERATION:
+      if d.kind != KindName.Routine or parts.len < 2 or parts[0] != verb: continue
+      if d.isKindOfVerb(verb): continue
+      result.add initReport(
+        path,
+        d.line,
+        Rule.VerbAction,
+        "`" & verb & "…` names " & kind & "; got `" & d.keyword & " " & d.name & "`.",
+        help = "name the routine by the verb of its kind",
+        column = place.column,
+        span = place.span,
+      )
+    if parts.len > 1 and parts[0].toLowerAscii == "lut" and d.name.toLowerAscii.count("_by_") != 1:
+      result.add initReport(
+        path,
+        d.line,
+        Rule.TableLookup,
+        "Lookup table reads `lut_<value>_by_<key>`; got `" & d.name & "`.",
+        help = "name the table `lut_<value>_by_<key>`",
+        column = place.column,
+        span = place.span,
+      )
+    let held = d.namesLater
+    if held.len == 1:
+      result.add initReport(
+        path,
+        d.line,
+        Rule.HeadRepresentation,
+        "Name holding `" & held[0] & "` in another representation leads with `" & held[0] &
+          "`; got `" & d.name & "`.",
+        help = "lead the name with the value that it holds",
+        column = place.column,
+        span = place.span,
+      )
+    elif held.len > 1:
+      result.add initReport(
+        path,
+        d.line,
+        Rule.HeadRepresentation,
+        "Name holding value in another representation leads with a name of its chain, " &
+          held.listed & "; got `" & d.name & "`.",
+        help = "lead the name with the value that it holds",
+        column = place.column,
+        span = place.span,
+      )
+
+    # Boolean is proposition or mode; predicate `func` is `is…` (V.4).
+    if d.is_boolean and d.kind == KindName.Routine:
+      if (parts.len < 2 or parts[0] != "is") and d.name notin PREDICATES_HOST:
+        result.add initReport(
+          path,
+          d.line,
+          Rule.NameBoolean,
+          "Predicate `func` is `is…` in camel case; got `" & d.name & "`.",
+          help = "name the predicate `is…` in camel case",
+          column = place.column,
+          span = place.span,
+        )
+    elif d.is_boolean and (parts.len < 2 or parts[0].toLowerAscii notin PREFIXES_BOOLEAN):
+      result.add initReport(
+        path,
+        d.line,
+        Rule.NameBoolean,
+        "Boolean opens `is_`, `as_`, `should_`, `found_` or `has_`; got `" & d.name & "`.",
+        help = "open the name with `is_`, `as_`, `should_`, `found_` or `has_`",
+        column = place.column,
+        span = place.span,
+      )
+
+    # Case follows kind; entry binding is entry block's, and notation excuses immutable global.
+    if d.kind == KindName.Binding and d.reach == Reach.Entry: continue
+    let
+      casing = d.casing
+      is_notation = d.kind in KINDS_VARIABLE and d.name.isNotation
+    if is_notation and d.reach == Reach.Global and d.is_mutable:
+      result.add initReport(
+        path,
+        d.line,
+        Rule.Notation,
+        "Notation holds over case only for immutable global; got `" & d.name & "`.",
+        help = "give the global the case of its kind, or make it immutable",
+        column = place.column,
+        span = place.span,
+      )
+    elif d.isMiscased:
+      let
+        rule =
+          if d.kind == KindName.Member: Rule.CaseMember
+          elif casing == Casing.Letter: Rule.LetterPlaceholder
+          else: Rule.CaseName
+        subject = if d.kind == KindName.Binding: $d.reach else: $d.kind
+        stated = if d.is_generic: RULE_GENERIC else: subject & " " & RULES_CASE[casing]
+        expected =
+          if casing == Casing.Letter: none(string)
+          else: some(d.name.respelled(exempt).cased(casing))
+        help =
+          if casing == Casing.Letter: "name the placeholder by one capital letter"
+          else: "rename it to the case of its kind"
+      result.add initReport(
+        path,
+        d.line,
+        rule,
+        stated & "; got `" & d.name & "`.",
+        expected = expected,
+        help = help,
+        column = place.column,
+        span = place.span,
+      )
+    if d.kind == KindName.Binding and d.reach == Reach.Global and
+        d.name.isCased(Casing.Screaming) and d.name.toLowerAscii.replace("_", "") in keys_type:
+      result.add initReport(
+        path,
+        d.line,
+        Rule.WordGlobal,
+        "Global never shares its word with type; got `" & d.name & "`.",
+        help = "give the global a word that no type takes",
+        column = place.column,
+        span = place.span,
+      )
 
 
 func acronyms*(name: string): seq[string] =

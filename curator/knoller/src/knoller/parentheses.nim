@@ -29,7 +29,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, sequtils, tables]
+import std/[algorithm, options, sequtils, tables]
 import ./[precedence, reports, spacing, tokens]
 
 
@@ -136,12 +136,17 @@ func checkParentheses*(path, source: string; proofs: Proofs): seq[Report] =
   ##   reaches is reported by none, so check never names group fix keeps.
   ##   Named by its suite and `chain.nim` alone until static pass calls it (`fixes.nim`).
   for group in source.groupsProven(proofs):
+    let (column, span) = source.placedIn(group.opening[0], group.closing[1])
     result.add initReport(
       path,
       group.line + 1,
       Rule.ParenthesesNeedless,
       "Parentheses grouping what parser groups anyway go: prefix term or plain operand beside " &
         "operator, as parser of code's compiler proves; got `" & group.got & "`.",
+      expected = some(source[group.opening[1] ..< group.closing[0]]),
+      help = "remove the parentheses",
+      column = column,
+      span = span,
     )
 
 

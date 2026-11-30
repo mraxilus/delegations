@@ -32,7 +32,7 @@
 ##     checks read none of it: rewrite would leave lock's copy stale, and Atlas reads that as
 ##     change of package.
 ##   File of project whose prose stays in its own language takes no fixer of articles, and its
-##     fence warning counts none (`prose_own.nim`). Knoller takes that as mode of each file
+##     fence note counts none (`prose_own.nim`). Knoller takes that as mode of each file
 ##     (`should_drop_articles`), since list is policy of this repository, which knoller holds none
 ##     of.
 ##   Knoller reads tests, stubs and umbrella from nimble file nearest each file, and its caller
@@ -47,16 +47,23 @@
 ##     them to `initContext`, as it passes answers of semantic pass.
 ##   Finding of rule resting on context that fix leaves stays for hand, as knoller's command line
 ##     leaves it: marker and `func` no edit writes, index whose alias no edit writes, and call
-##     of constructor, which no fix writes (STYLE.md §5). Fenced line of rule reading names
-##     counts in warning of its fence, which reads names too; file whose uses or pures compiler
-##     resolved none warns, with reason.
+##     of constructor, which no fix writes (STYLE.md §5). Rename refused stays as finding of its
+##     rule, reason as its help, new name as value expected and none where it clashes, as
+##     knoller gives them (`helpRefused`, `expectedRefused`). Fenced line of rule reading names
+##     counts in note of its fence, which reads names too; file whose uses or pures compiler
+##     resolved none prints note, with reason.
 ##   Knoller reads fixed waits where its caller says file is drive code, and koch says so of
-##     `tests/` and `tools/` of each project (`waits.isCodeDrive`), so fence warning counts them
+##     `tests/` and `tools/` of each project (`waits.isCodeDrive`), so fence note counts them
 ##     where static pass reads them.
 ##   `checkFormatting` holds every check whose findings these fixers clear and static pass
 ##     does not run yet; pull request wiring its tree form, one line in `auditTree`, lands once
 ##     rest of tree is clean (CURATOR.md, duty 3); exact banners it holds, static pass reads
 ##     already (`form.nim`), since no project breaks them.
+##   Fix takes every rule but experimental one (`RULES_LIBRARY`, ruling 7258512260 of #1130):
+##     pass of rule it leaves out asks nothing, edit and fixer of it write nothing, and its
+##     report renders as no finding (`toFindings`), so experimental rule gates no push. Each
+##     gate reads rules its caller passes, `Context.rules` past `initContext`, so suite reaches
+##     each gate with every rule but one while no rule is experimental.
 ##   Scope: every path fix would write goes through `scope.checkScope` for branch. One path
 ##     outside refuses every write, so run writes all it planned or nothing. Curator branch
 ##     thus never writes contributor code (`checkPropagation`), as CURATOR.md duty 11 asks.
@@ -98,13 +105,15 @@ type  #  TODO: Document.
       ## Names of each project, aliases of library it builds on among them, by nimble file.
     uses: Table[string, Uses]  ## Use of each private symbol and `{.all.}` of each file, by path.
     pures: Table[string, Pures]  ## Each `proc` compiler checks as `func` in each file, by path.
+    rules: set[Rule] = RULES_LIBRARY
+      ## Rules fix takes: pass, edit and finding of rule left out are none.
 
   Fixed* = tuple
     ## Define what fix of entries writes and reports, and what it asks parser.
     written: seq[Entry]  ## Entry to write, with new text.
     fixed, refused, left: seq[Finding]  ## Rewrite, scope finding, finding left.
     warned: seq[Finding]
-      ## Warning: fence that keeps its lines, debug output, or file fixers do not settle.
+      ## Note: fence that keeps its lines, debug output, or file fixers do not settle.
     asked: seq[(string, string)]  ## Path and source chain asks parser, no answer held yet.
 
   JobEntry = object
@@ -214,12 +223,13 @@ func renames*(
   entries: openArray[Entry],
   locked: openArray[string],
   names: Table[string, NamesPackage],
+  rules = RULES_LIBRARY,
 ): seq[(Rename, string)] =
   ## Read rename of each declaration in entries, as names check reads it with words glossaries
   ##   admit, and refusal known before semantic pass: coined abbreviation (V.6), case of name's
   ##   kind (V.1, V.11), which spells abbreviation out too and takes its place, and name cut
   ##   (V.2), from axis values and words of project (`names`), which joins case rename of same
-  ##   declaration into one rename of rule of case (`composed`).
+  ##   declaration into one rename of rule of case (`composed`); none of rule `rules` leaves out.
   let directories = tree.directoriesProject
   var glossaries: seq[(string, string)]
   for e in tree:
@@ -230,10 +240,13 @@ func renames*(
     let
       exempt = glossaries.exemptions(e.path)
       package = names.getOrDefault(e.path.nimbleProject)
-      recased = renamesCase(e.content, exempt).composed(
-        renamesCut(e.content, package.axes, package.words, exempt),
-      )
-    for (line, column, name, renamed) in renamesAbbreviation(e.content, exempt):
+      cut =
+        if Rule.CutName in rules: renamesCut(e.content, package.axes, package.words, exempt)
+        else: @[]
+      recased = renamesCase(e.content, exempt).filterIt(it.rule in rules).composed(cut)
+      abbreviations =
+        if Rule.Abbreviation in rules: renamesAbbreviation(e.content, exempt) else: @[]
+    for (line, column, name, renamed) in abbreviations:
       if recased.anyIt(it.line == line and it.column == column): continue
       let rename = Rename(
         path: e.path,
@@ -293,12 +306,14 @@ func queriesSemantic*(
 
 
 proc checkConversions*(
-  root: string, tree: Tree, directories: openArray[string]
+  root: string, tree: Tree, directories: openArray[string], rules = RULES_LIBRARY
 ): tuple[found: seq[Finding], warned: seq[Finding]] =
   ## Report each type conversion `x.T` in Nim files under directories, as semantic pass settles
   ##   it (STYLE.md §5), so check reports what fix rewrites (D1 of #558). File holding no
-  ##   candidate asks nothing; file pass cannot resolve warns at its path, with reason and no
-  ##   article, under rule `type-conversion`, and finds nothing.
+  ##   candidate asks nothing; file pass cannot resolve gives note at its path, with reason and no
+  ##   article, under rule `type-conversion`, and finds nothing; none where `rules` takes no such
+  ##   rule.
+  if Rule.Conversion notin rules: return
   var queries: seq[Query]
   for e in tree:
     if not e.isKindNim or not directories.anyIt(e.path.startsWith(it & "/")): continue
@@ -320,7 +335,7 @@ proc checkConversions*(
 
 
 proc readFacts*(
-  root: string, entries: openArray[Entry], locked: openArray[string] = []
+  root: string, entries: openArray[Entry], locked: openArray[string] = [], rules = RULES_LIBRARY
 ): tuple[
   uses: Table[string, Uses], pures: Table[string, Pures], libraries: Table[string, seq[string]]
 ] =
@@ -331,15 +346,15 @@ proc readFacts*(
   ##   builds on, under each `--path` of `nim.cfg` beside its nimble file (`modulesLibrary`), by
   ##   nimble file. Each reads project of file as git lists it there, with no define, as command
   ##   line names none; file at root lies in no project, so it asks none, as nimble file
-  ##   `locked` names asks none.
+  ##   `locked` names asks none. Pass of rule `rules` leaves out runs not.
   let
     absolute = root.absolutePath
     files = entries.filterIt(
       it.isKindNim and it.path notin locked and it.path.nimbleProject.len > 0,
     ).mapIt((it.path, it.content))
   var toolchains = initToolchains()
-  result.uses = files.resolveMarkers("", absolute, toolchains)
-  result.pures = files.resolvePures("", absolute, toolchains)
+  if Rule.UsedMarker in rules: result.uses = files.resolveMarkers("", absolute, toolchains)
+  if Rule.PureFunc in rules: result.pures = files.resolvePures("", absolute, toolchains)
   var nimbles = initTable[string, string]()  # Absolute path of each nimble file, by tree's.
   for (path, _) in files: nimbles[path.nimbleProject] = absolute / path.nimbleProject
   let libraries = nimbles.modulesLibrary
@@ -356,6 +371,7 @@ func initContext*(
   pures: Table[string, Pures],
   names: Table[string, NamesPackage],
   renamed: openArray[(Rename, string)],
+  rules = RULES_LIBRARY,
 ): Context =
   ## Read what tree and semantic pass tell fixers: dead exports of checker, as static pass reads
   ##   them from its modules, `koch.nim` and its suites; answer of each file asked; and rename
@@ -365,7 +381,7 @@ func initContext*(
   ##   Names of modules of each project, aliases of library it builds on among them, pass
   ##   through as `names` holds them by nimble file; so do use of each private symbol and
   ##   `{.all.}` of each file, and each `proc` compiler checks as `func` there, as `uses` and
-  ##   `pures` hold them by path (`readFacts`).
+  ##   `pures` hold them by path (`readFacts`). Fixers of entries take `rules` alone.
   var paths, sources, suites: seq[string]
   for e in tree:
     if e.path.isExporting:
@@ -384,6 +400,7 @@ func initContext*(
   result.names = names
   result.uses = uses
   result.pures = pures
+  result.rules = rules
   for answer in answers: result.answers[answer.path] = answer
   let named = entries.mapIt(it.path)
   for (rename, refusal) in renamed:
@@ -409,20 +426,21 @@ func initContext*(
   uses = initTable[string, Uses](),
   pures = initTable[string, Pures](),
   libraries = initTable[string, seq[string]](),
+  rules = RULES_LIBRARY,
 ): Context =
   ## Read what tree and semantic pass tell fixers, as full form does, names of each project read
   ##   from tree, aliases of library it builds on among them, as `libraries` holds its modules by
   ##   nimble file (`namesProjects`), and renames of entries read from those names.
   let
     names = tree.namesProjects(libraries)
-    renamed = renames(tree, entries, locked, names)
-  initContext(tree, entries, answers, locked, uses, pures, names, renamed)
+    renamed = renames(tree, entries, locked, names, rules)
+  initContext(tree, entries, answers, locked, uses, pures, names, renamed, rules)
 
 
 func warnUnsettled*(path: string, fix: Fix): seq[Finding] =
   ## Warn that knoller's fixers leave source as written, since they do not settle it: message
   ##   knoller gives (`Fix.unsettled`), whole file, and no article, since fault is tool's and
-  ##   no rule of style; none where source settles. `koch fix` prints it after `warning:`.
+  ##   no rule of style; none where source settles. `koch fix` prints it as note.
   if fix.unsettled.len > 0: result.add finding(path, 0, fix.unsettled)
 
 
@@ -433,8 +451,8 @@ func fixSource(
   ##   knoller (`formatted`); every report names line of source as given, traced through marker
   ##   that moves trailing doc to next line (`originApplied`), then through chain. Report of rule
   ##   resting on context that no edit writes is left for hand: marker, `func`, and rule reading
-  ##   names of project off fenced lines, which warning of fence counts. Source knoller cannot
-  ##   settle keeps those edits alone, with warning that says why (`warnUnsettled`), since rename
+  ##   names of project off fenced lines, which note of fence counts. Source knoller cannot
+  ##   settle keeps those edits alone, with note that says why (`warnUnsettled`), since rename
   ##   planned whole reaches other files too.
 
   # Write edits semantic pass, names of project and compiler settle, off fenced lines, as
@@ -446,16 +464,17 @@ func fixSource(
     semantic.add plan.edits[path]
     for (file, line) in plan.lines:
       if file == path: result.fixed.add initReport(path, line, plan.rename.rule).toFinding
-  if path in context.answers:
+  if path in context.answers and Rule.Conversion in context.rules:
     let (edits, reports) =
       editsConversion(path, source, context.answers[path], fence.lines, semantic)
     semantic.add edits
-    result.fixed.add reports.toFindings
+    result.fixed.add reports.toFindings(context.rules)
   let
     names = context.names.getOrDefault(path.nimbleProject)
-    (aliased, aliasing) = editsLandmark(path, source, names.landmarks, fence.lines, semantic)
+    landmarks = if Rule.AliasLandmark in context.rules: names.landmarks else: @[]
+    (aliased, aliasing) = editsLandmark(path, source, landmarks, fence.lines, semantic)
   semantic.add aliased
-  result.fixed.add aliasing.toFindings
+  result.fixed.add aliasing.toFindings(context.rules)
   let
     uses = context.uses.getOrDefault(path)
     (marks, marked) = editsMarkers(path, source, uses, fence.lines, semantic)
@@ -464,13 +483,13 @@ func fixSource(
     pures = context.pures.getOrDefault(path)
     (funcs, purified) = editsPure(path, source, pures, fence.lines, semantic)
   semantic.add funcs
-  result.fixed.add toFindings(marked & purified)
+  result.fixed.add toFindings(marked & purified, context.rules)
 
   # Leave for hand each marker and `func` no edit writes, each index alias edits leave, as
   #   choice of aliases, and each call of constructor, which no fix writes, in order of lines.
   #   Edit of marker or `func` answers one report of its rule on its line; index is read again
   #   from source alias edits wrote, which keeps its lines, as knoller reads what fixers leave.
-  #   Fence warning counts fenced report of rule reading names, and reads no uses or pures.
+  #   Fence note counts fenced report of rule reading names, and reads no uses or pures.
   var
     unwritten = (marked & purified).mapIt((it.line, it.rule))
     kept: seq[Report]
@@ -483,7 +502,7 @@ func fixSource(
           report.line - 1 in fence.lines
     if at >= 0: unwritten.delete at
     elif not is_warned: kept.add report
-  result.left = kept.sortedByIt(it.line).toFindings
+  result.left = kept.sortedByIt(it.line).toFindings(context.rules)
 
   # Drop `*` of dead export, fenced lines read as `FENCED`; fix moving them is skipped. Fence
   #   reads edited source, whose lines marker may move, and each report traces back.
@@ -515,11 +534,12 @@ func fixSource(
       has_format_value = path.nimbleProject in context.formatting,
       configurations = context.configurations.getOrDefault(path.nimbleProject),
       constants = context.constants.getOrDefault(path.nimbleProject),
+      rules = context.rules,
     ),
   )
   result.source = fix.source
   result.asked = fix.asked
-  result.fixed.add fix.fixed.toFindings
+  result.fixed.add fix.fixed.toFindings(context.rules)
   result.warned = warnUnsettled(path, fix)
 
 
@@ -536,7 +556,7 @@ func fixEntry(e: Entry; locked: openArray[string]; context: Context): Fixed =
     return
   let fence = e.content.fence
   if fence.fault >= 0:
-    result.left.add checkFence(e.path, fence).toFindings
+    result.left.add checkFence(e.path, fence).toFindings(context.rules)
     return
   let proofs = context.proofs.getOrDefault(e.path)
   result.warned.add checkFenceHeld(
@@ -550,8 +570,9 @@ func fixEntry(e: Entry; locked: openArray[string]; context: Context): Fixed =
     configurations = context.configurations.getOrDefault(e.path.nimbleProject),
     constants = context.constants.getOrDefault(e.path.nimbleProject),
     names = context.names.getOrDefault(e.path.nimbleProject),
-  ).toFindings
-  result.warned.add warnDebug(e.path, e.content, e.path.nimbleProject).toFindings
+    rules = context.rules,
+  ).toFindings(context.rules)
+  result.warned.add warnDebug(e.path, e.content, e.path.nimbleProject).toFindings(context.rules)
   let uses = context.uses.getOrDefault(e.path)
   if uses.reason.len > 0:
     result.warned.add initReport(
@@ -578,13 +599,14 @@ func fixEntry(e: Entry; locked: openArray[string]; context: Context): Fixed =
       e.path,
       plan.rename.line,
       ($plan.rename.rule).capitalizeAscii & " (" & CITATIONS[plan.rename.rule] &
-        ") stays for hand, since rename to `" &
-        plan.rename.renamed & "` is refused: " & plan.refusal & "; got `" & plan.rename.name &
-        "`.",
+        ") stays for hand, since fix refuses rename to `" & plan.rename.renamed & "`; got `" &
+        plan.rename.name & "`.",
       rule = plan.rename.rule.id,
+      expected = plan.expectedRefused,
+      help = plan.helpRefused,
     )
   let entry = e.content.blockEntry
-  if entry.refusal.len > 0:
+  if entry.refusal.len > 0 and Rule.BlockEntry in context.rules:
     result.left.add finding(
       e.path,
       entry.bindings[0][0],
@@ -631,12 +653,12 @@ func fixEntries*(
 ): Fixed =
   ## Fix each entry: entries to write, one report per rewrite, scope findings, files left as
   ##   written with reason (nimble file `locked` names, fence fix cannot read), finding left for
-  ##   hand of each rule resting on context that fix leaves, and one warning for each fence,
+  ##   hand of each rule resting on context that fix leaves, and one note for each fence,
   ##   which keeps its lines as written, naming each rule broken among them (`checkFenceHeld`),
   ##   and for each file knoller's fixers do not settle (`warnUnsettled`).
   ##   `context` carries what tree tells fixers across modules, as `initContext` reads it,
   ##   and answers of parser; each source chain asks and no answer holds is in `asked`, source
-  ##   as given too where fence holds lines, since its warning reads it.
+  ##   as given too where fence holds lines, since its note reads it.
   ##   Where any path to write lies outside branch scope, nothing is written or reported fixed.
   scoped(branch, entries.mapIt(it.fixEntry(locked, context)))
 
@@ -696,7 +718,7 @@ proc fixProven*(
   provers: ProversPin,
 ): tuple[fix: Fixed, failures: seq[Finding]] =
   ## Fix entries as `fixEntries` does, ask parser of each pin what fix asked, and fix again, at
-  ##   most `ASKS_MAX` times; each run that proved nothing gives one failure, for warning of
+  ##   most `ASKS_MAX` times; each run that proved nothing gives one failure, for note of
   ##   rule `needless-parentheses`, with no location and no article, as knoller prints it.
   ##   Entry that asked nothing read only sources answered, and answer once held never changes,
   ##   so each round fixes again only entries that asked.

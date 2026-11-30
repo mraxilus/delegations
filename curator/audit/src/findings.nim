@@ -29,7 +29,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, options, sequtils, strutils, tables]
+import std/[algorithm, options, strutils, tables]
 import ../../knoller/src/knoller
 import ./checks
 
@@ -210,9 +210,11 @@ func toFinding*(report: Report): Finding =
   )
 
 
-func toFindings*(reports: openArray[Report]): seq[Finding] =
-  ## Render each report of knoller as finding, in order given.
-  reports.mapIt(it.toFinding)
+func toFindings*(reports: openArray[Report], rules = RULES_LIBRARY): seq[Finding] =
+  ## Render each report of knoller whose rule `rules` takes as finding, in order given; static
+  ##   pass, each hook and `koch fix` take every rule but experimental one (`RULES_LIBRARY`).
+  for report in reports:
+    if report.rule in rules: result.add report.toFinding
 
 
 func `<`*(a, b: Finding): bool =
@@ -230,11 +232,12 @@ func render*(f: Finding): string =
   location & ": " & f.message
 
 
-func toNotice*(f: Finding, source = none(string), is_warning = false): Notice =
+func toNotice*(f: Finding, source = none(string), group = GroupNotice.Manual): Notice =
   ## Read finding as renderer prints it (STYLE.md §3), message cut where its sentence ends, so
-  ##   summary keeps article (D1 of #1002); text of its line where caller read it.
+  ##   summary keeps article (D1 of #1002); text of its line where caller read it, and group of
+  ##   who acts on it, `note` marking it after its rule (#1127).
   initNotice(
-    f.path, f.line, f.rule, f.message, f.expected, f.help, f.column, f.span, source, is_warning
+    f.path, f.line, f.rule, f.message, f.expected, f.help, f.column, f.span, source, group
   )
 
 
@@ -253,7 +256,7 @@ func rendered*(
   form: Form,
   is_colored = false,
   sources = initTable[string, string](),
-  is_warning = false,
+  group = GroupNotice.Manual,
 ): seq[string] =
   ## Render each finding, sorted, through renderer in form asked, with text of its line where
   ##   `sources` holds its file by path; terminal form takes blank line before each finding.
@@ -264,7 +267,7 @@ func rendered*(
         if f.line > 0 and f.line <= lines.len and f.path in sources: some(lines[f.line - 1])
         else: none(string)
     if form == Form.Terminal: result.add ""
-    result.add f.toNotice(source, is_warning).render(form, is_colored)
+    result.add f.toNotice(source, group).render(form, is_colored)
 
 
 proc report*(

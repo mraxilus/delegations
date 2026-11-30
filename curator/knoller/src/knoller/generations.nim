@@ -101,12 +101,17 @@ func generations(source: string): seq[Generation] =
 func checkGenerations*(path, source: string): seq[Report] =
   ## Report call of `define…` or `emit…` routine written by dot (STYLE.md §5).
   for generation in source.generations:
+    let (column, span) =
+      source.placedIn(generation.first, generation.first + generation.got.len)
     result.add initReport(
       path,
       generation.line + 1,
       Rule.CallGeneration,
       "Call of `define…` or `emit…` is prefix call, as `emitFunc(name, docs)`; got `" &
         generation.got & "`.",
+      help = "write the call as a prefix call, its receiver as first argument",
+      column = column,
+      span = span,
     )
 
 

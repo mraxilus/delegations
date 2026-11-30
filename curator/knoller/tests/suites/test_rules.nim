@@ -72,9 +72,11 @@ suite "Rules":
           checkFenceHeld("a.nims", fenced, Dialect.Script)
     check found.mapIt(it.rule) == @[Rule.LinesBlankTest, Rule.DefaultLiteral, Rule.FenceHeld]
     check found.mapIt(it.brief) == @[
-      "suite takes three blank lines before it; got `0`",  # `blanks.nim:237`
+      "suite takes three blank lines before it; got `0`; expect `3`; help: put three blank " &
+        "lines before the suite",  # `blanks.nim:237`
       # `declarations.nim:278`
-      "parameter states its type only where default does not fix it; got `n: int = 1`",
+      "parameter states its type only where default does not fix it; got `n: int = 1`; expect " &
+        "`n = 1`; help: drop the type of the parameter, since its default fixes it",
       "fence keeps its lines as written, and inside them definition-blank-lines breaks once at " &
       "line 3 and expression-spacing once at line 3; got lines `2` to `4`",  # `chain.nim:292`
     ]
@@ -124,7 +126,19 @@ suite "Classes of rules":
       check rulesTaken([], [rule], is_full = true, classes) == full - {rule}
       check rule notin rulesTaken([], [rule], is_full = false, classes)
     check rulesTaken([], [], is_full = false) == fast  # table of rules by default
-    check RULES_EVERY.card == Rule.high.ord + 1  # library caller takes every rule by default
+    check RULES_EVERY.card == Rule.high.ord + 1  # every rule, experimental too
+
+
+  test "library caller takes every rule but experimental one (ruling 7258512260 of #1130)":
+    # Case: each library caller took every rule, experimental too, so experimental rule would
+    #   gate push before it moves to fast or expensive class. Domain: every rule, under table
+    #   that gives each class rules, and under table of knoller, which holds none experimental.
+    var classes: array[Rule, Class]
+    for rule in Rule: classes[rule] = Class(rule.ord mod 3)
+    for rule in Rule:
+      check (rule in rulesLibrary(classes)) == (classes[rule] != Class.Experimental)
+    check rulesLibrary(classes) == rulesTaken([], [], is_full = true, classes)  # as `--full`
+    check RULES_LIBRARY == rulesLibrary(LUT_CLASS_BY_RULE)  # constant reads table of knoller
 
 
   test "id parses back to its rule, and text naming no rule parses to none":

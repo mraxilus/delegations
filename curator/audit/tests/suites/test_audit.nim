@@ -155,9 +155,11 @@ suite "Audit":
       breach = "{.push inline.}\nproc f() = discard\n{.pop.}\nproc g(): int =\n  return result\n"
       found = @[
         "`{.push.}` stands only over foreign bindings, which `{.pop.}` closes (STYLE.md §2); " &
-          "got `{.push inline.}`",
+          "got `{.push inline.}`; help: write each pragma on its declaration, and remove " &
+          "`{.push.}` and `{.pop.}`",
         "bare `return` exits early with `result`, and routine ends on value itself (STYLE.md " &
-          "§5); got `return result`",
+          "§5); got `return result`; help: write `return` alone to exit early, or end the " &
+          "routine on its value",
       ]
       nimble = DIRECTORY_ALPHA & "/alpha.nimble"
     for (tree, path) in [
@@ -170,8 +172,8 @@ suite "Audit":
       check tree.auditTree.filterIt(it.path == path).mapIt(it.brief).sorted == found.sorted
     let script = treeGood().with(entry(DIRECTORY_ALPHA & "/tests/helpers.nims", "echo x\n"))
     check script.auditTree.mapIt(it.brief) == @[
-      "test leaves no debug output (VIII.5); got `echo x`; help: label report, or print under " &
-        "failing condition",
+      "test leaves no debug output (VIII.5); got `echo x`; help: label the output, or print it " &
+        "only under a condition that fails",
     ]  # test rules of any Nim code read script under `tests/` too
 
 
@@ -209,8 +211,10 @@ suite "Audit":
     let messy =
       treeGood() & @[entry(DIRECTORY_ALPHA & "/src/x.nim", "# the trap \n\n" & STRICT_FUNCS & "\n")]
     check messy.auditTree.mapIt(it.brief) == @[
-      "line ends with whitespace (VIII.5)",
-      "comment holds article (VI.5); got `the`",
+      "line ends with whitespace (VIII.5); help: remove the whitespace at the end of " &
+        "the line",
+      "comment holds article (VI.5); got `the`; help: drop each article from the " &
+        "comment",
     ]  # both checks ran
 
 
@@ -244,10 +248,13 @@ suite "Audit":
     let source = "# la .alis. a la .bob. cu klama \n\n" & STRICT_FUNCS & "\n"
     check (treeGood() & @[entry(DIRECTORY_PARSER & "/src/a.nim", source)]).auditTree.mapIt(
       it.brief,
-    ) == @["line ends with whitespace (VIII.5)"]  # form still reads it
+    ) == @["line ends with whitespace (VIII.5); help: remove the whitespace at the end of " &
+        "the line"]  # form still reads it
     check (treeGood() & @[entry(DIRECTORY_ALPHA & "/src/a.nim", source)]).auditTree.mapIt(
       it.brief,
-    ) == @["line ends with whitespace (VIII.5)", "comment holds article (VI.5); got `a`"]
+    ) == @["line ends with whitespace (VIII.5); help: remove the whitespace at the end of " &
+        "the line", "comment holds article (VI.5); got `a`; help: drop each article from the " &
+        "comment"]
 
 
   test "entry of list of own prose whose project tree lacks is finding of umbrella, at list":

@@ -64,10 +64,10 @@ suite "Findings":
       "",
       "b.md:2  koch.y\n\n  late\n\n  actual  y",
     ]  # terminal: blank line before each, and line shown where caller holds its file
-    check found.rendered(Form.Line, is_warning = true)[0] ==
-      "a.md:1: koch.x warning: actual=\"x\" message=\"early (X.1)\""
+    check found.rendered(Form.Line, group = GroupNotice.Note)[0] ==
+      "a.md:1: koch.x note: actual=\"x\" message=\"early (X.1)\""  # mark of note (#1127)
     check not found.rendered(Form.Terminal).anyIt("\e[" in it)  # no color unasked
-    check found.rendered(Form.Terminal, is_colored = true)[1].startsWith("\e[36ma.md:1\e[0m")
+    check found.rendered(Form.Terminal, is_colored = true)[1].startsWith("\e[1ma.md:1\e[0m")
 
 
   test "finding reads as its line form, help last, as each hook prints it (ruling 7197275206)":
@@ -140,6 +140,16 @@ suite "Findings":
     check quoting.toFinding.message == "Ends as ``a; got `b`.`` (IV.4); got `c`."  # span quotes
     let reports = @[found, initReport("b.nim", 0, Rule.FileEnding)]
     check reports.toFindings.mapIt(it.path) == @["a.nim", "b.nim"]  # order kept
+
+
+  test "each caller takes report of rule library takes alone (ruling 7258512260 of #1130)":
+    # Case: static pass, each hook and `koch fix` read every report of knoller, experimental too,
+    #   so experimental rule would gate push. Domain: each rule, left out of set caller takes.
+    let reports = toSeq(Rule.items).mapIt(initReport("a.nim", 1, it, "Broke; got `x`."))
+    for rule in Rule:
+      check reports.toFindings(RULES_EVERY - {rule}).mapIt(it.rule) ==
+        reports.filterIt(it.rule != rule).mapIt(it.rule.id)  # rule left out renders none
+    check reports.toFindings.len == RULES_LIBRARY.card  # library rules by default
 
 
   test "report of knoller renders as finding under id of its rule, with value, help and place":

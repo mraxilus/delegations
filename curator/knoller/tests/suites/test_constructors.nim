@@ -43,12 +43,15 @@ suite "Style §5":
     let found = reported([DECLARING, OPERATORS, SUITES])
     check found.mapIt((it[0], it[1])) == @[(1, 1), (2, 3)]  # each prefix call
     check found[0][2] == "routine takes one call form on plain first argument across package, " &
-      "where `4` calls take dot; got `initElement(Basis.origin)`"
-    check found[1][2].endsWith("got `initElement(Basis.scalar, s / t)`")
+      "where `4` calls take dot; got `initElement(Basis.origin)`; help: write the call by dot " &
+      "on its first argument, as the package does"
+    check found[1][2].endsWith("got `initElement(Basis.scalar, s / t)`; help: write the call by " &
+      "dot on its first argument, as the package does")
     let fewer = reported([DECLARING, "let a = initElement(x)\nlet b = initElement(y, 2)\n" &
       "let c = z.initElement\n"])
     check fewer.mapIt(it[1]) == @[3]  # dotted call is one fewer
-    check fewer[0][2].endsWith("`2` calls take prefix call; got `z.initElement`")
+    check fewer[0][2].endsWith("`2` calls take prefix call; got `z.initElement`; help: write " &
+      "the call as a prefix call, as the package does")
     let tie = reported([DECLARING, "let a = initElement(x)\nlet c = z.initElement(1)\n"])
     check tie.mapIt(it[1]) == @[1, 2]  # both forms where they tie
     check tie.allIt("`1` calls take each form" in it[2])

@@ -40,7 +40,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[sequtils, strutils]
+import std/[options, sequtils, strutils]
 import ./[form, reports, tokens]
 
 
@@ -201,9 +201,15 @@ func isStepless*(lines: seq[LineComment]): seq[bool] =
     result.add is_fenced or l.text.strip.len == 0 or l.text.startsWith("|") or l.text.isDiagram
 
 
-func outline(c: Comment): Outline =
+func placedText(l: LineComment; given: openArray[string]): tuple[column, span: int] =
+  ## Read place of text of line of comment, after its marker and spaces, on line as given.
+  let first = l.marker + l.width + l.step
+  given[l.line].placed(first, first + l.text.len)
+
+
+func outline(c: Comment; given: openArray[string]): Outline =
   ## Read each line of comment off its step, summary of doc that is not one line, and step each
-  ##   line takes once fixed.
+  ##   line takes once fixed; place of each finding reads lines as given.
   let
     n = c.lines.len
     stepless = c.lines.isStepless
@@ -231,6 +237,9 @@ func outline(c: Comment): Outline =
       let start = c.lines[parent].step
       result.steps[i] = result.steps[parent] + STEP_NUANCE
       if c.lines[i].step != start + STEP_NUANCE:
+        let
+          spaces = c.lines[i].marker + c.lines[i].width
+          (column, span) = given[c.lines[i].line].placed(spaces, spaces + c.lines[i].step)
         result.found.add initReport(
           "",
           c.lines[i].line + 1,
@@ -238,6 +247,10 @@ func outline(c: Comment): Outline =
           "Nuance indents two spaces past where its parent's text starts; got `" &
             $c.lines[i].step & "` spaces after `" & marker & "`, parent's text at `" & $start &
             "`.",
+          expected = some($(start + STEP_NUANCE)),
+          help = "indent the nuance two spaces past where the text of its parent starts",
+          column = column,
+          span = span,
         )
         result.fixable.add true
 
@@ -246,29 +259,56 @@ func outline(c: Comment): Outline =
     elif c.kind != KindComment.Plain and i > summary and is_first_paragraph:
       if c.lines[previous].text.isClosing:
         result.steps[i] = result.steps[summary] + STEP_NUANCE
+        let (column, span) = c.lines[i].placedText(given)
         result.found.add initReport(
           "",
           c.lines[i].line + 1,
           Rule.SummaryDoc,
           "Doc holds one summary line, so next claim indents two spaces; got `" &
             c.lines[i].text & "`.",
+          help = "indent the next claim two spaces deeper than the summary line",
+          column = column,
+          span = span,
         )
         result.fixable.add true
       elif not is_run_on:
         is_run_on = true
+        let (column, span) = c.lines[summary].placedText(given)
         result.found.add initReport(
           "",
           c.lines[summary].line + 1,
           Rule.SummaryDoc,
           "Summary line of doc ends its sentence, or wraps two spaces deeper; got `" &
             c.lines[summary].text & "`.",
+          help = "end the sentence of the summary line, or wrap it two spaces deeper",
+          column = column,
+          span = span,
         )
         result.fixable.add false
     previous = i
 
 
-func docsGenerated(source: string): seq[(int, seq[string])] =
-  ## Read zero-based line and lines of text of each string literal passed as argument `docs`.
+func unescaped(inner: string): string =
+  ## Read value Nim builds from text between quotes of plain string literal: `\n` breaks line,
+  ##   and `\\`, `\"`, `\'` and `\t` give their character; other escapes stay as written.
+  var k = 0
+  while k < inner.len:
+    if inner[k] != '\\' or k + 1 == inner.len:
+      result.add inner[k]
+      inc k
+      continue
+    case inner[k + 1]
+    of 'n', 'l': result.add '\n'
+    of 't': result.add '\t'
+    of '\\', '"', '\'': result.add inner[k + 1]
+    else: result.add inner[k .. k + 1]
+    k += 2
+
+
+func docsGenerated(source: string): seq[tuple[line, first, after: int, texts: seq[string]]] =
+  ## Read zero-based line and bytes of first literal of each value passed as argument `docs`,
+  ##   and lines of value Nim builds: plain literals of `&` chain, joined.
+  ##   Chain that joins value other than plain literal gives none, since its text is unknown.
   let tokens = source.tokens
   for k in 0 ..< tokens.len - 2:
     if tokens[k].kind != KindToken.Word or tokens[k].spelling(source) != "docs": continue
@@ -283,19 +323,40 @@ func docsGenerated(source: string): seq[(int, seq[string])] =
         tokens.isInterpolated(value + 1, source):
       inc value
     if tokens[value].kind != KindToken.Text: continue
-    let
-      spelled = tokens[value].spelling(source)
-      quote = if spelled.startsWith("\"\"\""): 3 else: 1
-    if spelled.len < 2 * quote: continue
-    result.add (tokens[value].line, spelled[quote ..< spelled.len - quote].split('\n'))
+    var
+      joined = ""
+      last = value
+      is_known = true
+    while true:
+      let
+        spelled = tokens[last].spelling(source)
+        quote = if spelled.startsWith("\"\"\""): 3 else: 1
+      if spelled.len < 2 * quote:
+        is_known = false
+        break
+      let inner = spelled[quote ..< spelled.len - quote]
+      joined.add(if quote == 3: inner else: inner.unescaped)
+      var join = last + 1
+      while join < tokens.len and tokens[join].kind == KindToken.Comment: inc join
+      if join == tokens.len or tokens[join].spelling(source) != "&": break
+      var operand = join + 1
+      while operand < tokens.len and tokens[operand].kind == KindToken.Comment: inc operand
+      if operand == tokens.len or tokens[operand].kind != KindToken.Text or
+          tokens.isInterpolated(operand, source):
+        is_known = false
+        break
+      last = operand
+    if is_known:
+      result.add (tokens[value].line, tokens[value].first, tokens[value].after, joined.split('\n'))
 
 
 func outlines(source: string): tuple[found: seq[Report], fixable: seq[bool], lines: seq[string]] =
   ## Read every finding of outline and summary in source, whether fix clears each, and lines
   ##   fix writes: each comment moved where no line of it widens past `LINE_MAX`.
   result.lines = source.split('\n')
+  let given = result.lines
   for c in source.comments:
-    let o = c.outline
+    let o = c.outline(given)
     var
       moved: seq[(int, string)]
       is_wide = false
@@ -312,17 +373,22 @@ func outlines(source: string): tuple[found: seq[Report], fixable: seq[bool], lin
     result.fixable.add o.fixable.mapIt(it and not is_wide)
 
   # Summary of generated doc ends in period, or wraps two spaces deeper to line that does.
-  for (line, texts) in source.docsGenerated:
+  for (line, first, after, texts) in source.docsGenerated:
     var k = 0
     while not texts[k].isClosing and k + 1 < texts.len and
         texts[k + 1].len - texts[k + 1].strip(trailing = false).len == STEP_WRAP_GENERATED:
       inc k
     if texts[k].isClosing: continue
+    let (column, span) = source.placedIn(first, after)  # first line of literal, quotes and all
     result.found.add initReport(
       "",
       line + 1,
       Rule.SummaryDoc,
       "Summary line of generated doc ends in period; got `" & texts[0].strip & "`.",
+      help = "end the summary line of `docs` with `.`, or wrap it two spaces deeper inside one " &
+        "`\"\"\"` string",
+      column = column,
+      span = span,
     )
     result.fixable.add false
 
