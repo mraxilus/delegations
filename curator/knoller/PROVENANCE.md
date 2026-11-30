@@ -240,8 +240,9 @@ and one sentence (#1127).** `renderRows` and `renderTally` render them, and `joi
   `knoller --check pga.nim pga tests` ran at a terminal of 110 columns. It printed 11 rows of
   `auto`, then 1 block of `manual`, with its marker. The table and
   `34 findings in 6 files: 33 auto, 1 manual.` came last. The capture comes from `script -q -c "stty
-  cols 110; knoller --check pga.nim pga tests" /dev/null`. With `--form:line`, the run printed 33
-  rows `to fix`, the 1 finding and `33 to fix.`
+  cols 110; knoller --check pga.nim pga tests" /dev/null`.
+- With `--form:line` on 2026-11-30, the same run printed 33 rows `to fix`, the 1 finding and the
+  same sentence. A run that fixes ended in `34 findings in 6 files: 33 fixed, 1 manual.`
 - With `--full`, the same run printed 3 more blocks of `manual`, of `name-cut` on `antiscalar`.
   The help of each asks for another name, and names `scalarAnti`, the spelling that stands in its
   file. No block expects `scalar_anti`, and each prints once. The run ended in
@@ -254,12 +255,15 @@ and one sentence (#1127).** `renderRows` and `renderTally` render them, and `joi
 - Cost: the table names its column `auto` after a run that fixes, where the rows and the sentence
   read `fixed`. Its columns name the groups that the Architect ruled.
 
-**The line form keeps one row for each finding, as a tool reads it.** Each rewrite keeps its row
-`path:line: <rule-id> fixed`, or `to fix` under `--check`, and the count keeps its last line,
-`N fixed.` or `N to fix.`. Each other finding takes one line, a note with its mark `note`. The
-count and each row of `koch fix` keep one line each, as a tool reads them (Open questions).
+**The line form keeps one row for each finding, and ends with the sentence of the terminal
+form.** Each rewrite keeps its row `path:line: <rule-id> fixed`, or `to fix` under `--check`. Each
+other finding takes one line, a note with its mark `note`. The last line is the sentence that
+closes the terminal form, with no table (`renderSentence`), as ruling D2 a of #1139 asks. So a tool
+that reads the last line reads each group, the `manual` findings among them, and each unsettled
+file. `koch fix` prints in the same form (`curator/audit/PROVENANCE.md`, Fixes).
 
-- Verified by `suites/test_command.nim`, for the line form of one run beside its terminal form.
+- Verified by `suites/test_command.nim`, for the line form of one run beside its terminal form,
+  under a fix and under `--check`. The suite holds the sentence of each run that it drives.
 
 ## Chain
 
@@ -371,7 +375,7 @@ Each check of knoller that the static pass of `curator/audit` reads counts too, 
 files that `git ls-files` lists under it. A run writes only the files that change, and `--check`
 writes none. At a terminal, the rows of `auto` come first, then a block for each other finding,
 then the table and the sentence (`## Renderer`). In the line form, each finding names a path, a
-line and a rule id, and the count comes last.
+line and a rule id, and the same sentence comes last.
 
 - A clean run exits 0, and a usage error exits 2. A run exits 1 where a finding is left, where a
   file is unsettled, or where a change is due under `--check`.
@@ -380,7 +384,7 @@ line and a rule id, and the count comes last.
 - `--nim` names the compiler whose parser proves each group of needless parentheses
   (`## Content fixes`). Without it, each file takes the compiler of the pin above it, else `nim`
   on `PATH` (`## Compilers`). Where no compiler answers, one note of `needless-parentheses`
-  comes before the count, and the exit code stays.
+  comes before the sentence, and the exit code stays.
 - A file that holds a type conversion candidate is asked of the semantic pass before the fix
   (`## Semantic pass`). A file the pass cannot resolve prints one note `path: type-conversion
   note:` with the reason, and the exit code stays.
@@ -404,7 +408,7 @@ line and a rule id, and the count comes last.
 - `outcome` decides what a run writes and prints from text alone, so its suite needs no file.
   Verified by `suites/test_command.nim`. The suite also holds the README to every rule id.
 - A directory that gives no Nim file is a usage error, and its message says why. The directory
-  is outside a git work tree, or git lists no Nim file under it. A silent `0 to fix.` reads as a
+  is outside a git work tree, or git lists no Nim file under it. A silent `0 findings.` reads as a
   clean run over files that knoller never read.
 - Each fixer reads the path whole: absolute, with `.` and `..` resolved (`toAbsolute`). So the
   test file, the stub and the umbrella read alike from any directory, and the output prints the
@@ -3704,6 +3708,3 @@ there is unverified.
 - Should the fast rules that ask the compiler where a file asks be expensive? That holds 1 s on
   each input, and takes these rules out of each default run. One such file takes the standard run
   of the library past 1 s (`## Classes of rules`).
-- Should the last line of the line form read as the closing sentence of the terminal form? #1127
-  proposes it, and the Architect has not ruled it (`## Renderer`).
-- Should `koch fix` print its rewrites in the rows of knoller? #1127 proposes it too.
