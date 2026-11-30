@@ -32,12 +32,42 @@ const  # lo stodi pe le cipra pe le pixra
   EXAMPLE_ERROR = (
     # `CLL 6.2`
     text: "mi klama le .i ko",  # zo le krasi pa sumti poi no valsi cu fanmo ke'a
-    head: "srera · 13",
-    rule: "ne'i sumti-6",
+    head: "srera · i",
+    rule: "nitcu sumti-tail",
   )
     ## pa selci'a .e lo selsku be le tanxe pe le selci'a
     ##   .i le gerna cu sisti bu'u zo .i noi zvati lo stuzi pe li 13 ku'o ne'i `sumti-6` noi du le
     ##       javni pe li 97
+    ##   .i le tanxe cu cusku le valsi poi zvati le stuzi ku'o .e le javni poi le gerna cu denpa
+    ##       ke'a
+  EXAMPLES_LEVEL = [
+    (text: "lo mlatu cu cu klama", level: Level.Error, head: "srera · cu",
+        rule: "nitcu bridi-tail"),  # lo valsi cu na ka'e drani le selci'a
+    (text: "mi klama le", level: Level.Incomplete, head: "na mulno · 11",
+        rule: "nitcu sumti-tail"),  # lo valsi poi ba se ciska cu ka'e mulgau le selci'a
+  ]
+    ## lo selci'a ce'o le se jdice ce'o lo selsku be le tanxe pe le srejge
+    ##   .i va'o lo nu le gerna cu sisti bu'u le fanmo be le selci'a kei le srejge cu na mulno
+  TEXT_TYPED = "lo mlatu cu klama lo zarci"
+    ## pa selci'a poi drani
+    ##   .i ro krasi be ke'a poi fanmo pa valsi cu vasru no srera
+  EXAMPLES_REFUSED = [
+    ("zei mi klama", Level.Error),  # zo zei cu jorne no valsi poi lidne ri
+    ("si mi klama", Level.Error),  # zo si cu vimcu no da
+    ("bu mi", Level.Error),
+    ("lo'u le'u", Level.Error),  # zo lo'u cu sitna no da
+    ("ba'e xau klama", Level.Error),  # no liste cu vasru zo xau
+    ("li 3.1,4 du", Level.Error),  # le porsi be lo valsi cu to'e curmi
+    ("mi zei", Level.Incomplete),  # zo zei cu denpa lo valsi
+    ("mi klama ba'e", Level.Incomplete),
+    ("mi klama sa", Level.Incomplete),
+    ("mi cusku zo", Level.Incomplete),  # zo zo cu denpa le valsi poi ri sitna ke'a
+    ("mi cusku lo'u .i mi klama", Level.Incomplete),  # zo le'u ka'e fanmo le nu sitna
+    ("mi klama su do", Level.Note),  # zo su cu vimcu ro da poi lidne ri
+    ("mi klama si do fa'o ko", Level.Note),  # zo fa'o cu fanmo le se ciska
+  ]
+    ## lo selci'a ce'o le se jdice be ro pagbu poi no genvla cu vasru ke'a
+    ##   .i le se jdice cu se krinu le velru'e .e le stuzi pe le pagbu
   MODULE_REFUSED = HEADER & "(sumti_6 0 (LI 0 4 \"meho\") (number 310 (PA 5 7 \"vo\")))\n" &
     "(FOO 8 10 \"do\")\n"
     ## lo selci'a be fi `NIF` be'o poi le tcita be le remoi jgena be ke'a cu cmene no selma'o
@@ -204,12 +234,9 @@ suite "Internal: Drawing of live text":
     let
       nif = readTextParts(EXAMPLE_ERROR.text).reading.toNifParts
       drawing = drawn(nif, "")
-    var root: NodeNif
-    for node in nif.readModule:
-      if node.kind == KindNif.Compound and not node.text.startsWith("."):
-        root = node
-        break
-    let places = root.laidOut.places
+    let
+      parts = nif.readParts
+      places = parts[0].laidOut(parts.whole).places
     check places[^1].kind == KindPlace.Error
     check places[^1].lines == @[EXAMPLE_ERROR.head, EXAMPLE_ERROR.rule]
     check places[^1].title.startsWith("nitcu ")
@@ -227,15 +254,66 @@ suite "Internal: Drawing of live text":
       "mi klama le zarci .i ".repeat(60) & EXAMPLE_ERROR.text,  # bu'u lo namcu poi zmadu li 1 ki'o
     ]
     for text in texts:
-      let drawing = drawn(readTextParts(text).reading.toNifParts, "")
+      let
+        drawing = drawn(readTextParts(text).reading.toNifParts, "")
+        parts = readTextParts(text).reading.toNifParts.readParts
       var count = 0
-      for node in readTextParts(text).reading.toNifParts.readModule:
-        if node.kind != KindNif.Compound or node.text.startsWith("."): continue
-        for place in node.laidOut.places:
+      for node in parts:
+        for place in node.laidOut(parts.whole).places:
           if place.kind != KindPlace.Error: continue
           check (">" & place.lines[0] & "<") in drawing.html
           inc count
       check count >= 1
+
+
+  test "Stop before end of text draws as error, and stop at its end as na mulno":
+    for (text, level, head, rule) in EXAMPLES_LEVEL:
+      checkpoint text
+      let
+        drawing = drawn(readTextParts(text).reading.toNifParts, "")
+        parts = readTextParts(text).reading.toNifParts.readParts
+      var count = 0
+      for node in parts:
+        for place in node.laidOut(parts.whole).places:
+          if place.kind != KindPlace.Error: continue
+          check place.level == level  # ja'i le krapinka pe `draw.nim`
+          check place.lines == @[head, rule]
+          inc count
+      check count == 1
+      check drawing.count_errors == (if level == Level.Error: 1 else: 0)
+      check drawing.count_incomplete == (if level == Level.Incomplete: 1 else: 0)
+    let
+      error = drawn(readTextParts(EXAMPLES_LEVEL[0].text).reading.toNifParts, "")
+      open = drawn(readTextParts(EXAMPLES_LEVEL[1].text).reading.toNifParts, "")
+    check "class=\"card err\"" in error.html  # le valsi poi zvati le stuzi
+    check ">ne'i sentence<" in error.html  # le jufra poi ca'o kalri cu krasi bu'u li 0
+    check "class=\"box inc\"" in open.html
+    check open.status == "1 pagbu · 3 valsi · 0 srera · 1 na mulno · 0 valsi poi na se tcidu"
+
+
+  test "Each start of a correct text that ends a word draws no error":
+    let words = TEXT_TYPED.split(' ')
+    for k in 1 .. words.len:
+      let text = words[0 ..< k].join(" ")
+      checkpoint text
+      check drawn(readTextParts(text).reading.toNifParts, "").count_errors == 0
+
+
+  test "Word no unit holds draws level its reason and its place give":
+    for (text, level) in EXAMPLES_REFUSED:
+      checkpoint text
+      let
+        drawing = drawn(readTextParts(text).reading.toNifParts, "")
+        parts = readTextParts(text).reading.toNifParts.readParts
+      var count = 0
+      for node in parts:
+        for place in node.laidOut(parts.whole).places:
+          if place.kind != KindPlace.Unread: continue
+          check place.level == level  # ja'i le krapinka pe `draw.nim`
+          inc count
+      check count >= 1
+      if level == Level.Incomplete: check drawing.count_incomplete >= 1
+      if level == Level.Note: check drawing.count_errors == 0 and drawing.count_incomplete == 0
 
 
   test "Each count of a line is its digits":
