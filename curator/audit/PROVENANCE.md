@@ -3299,7 +3299,7 @@ leaves out is refused, and the finding stays for the hand.
 - A rename reports the rule that knoller names, as `name case (V.1)`. One rename settles a name
   that breaks its case and coins an abbreviation, or breaks its case and its cut (V.2).
 - Text refuses first, then the pass, as in knoller (`planText`, D1 a of #1128). Verified by
-  `suites/test_fixes.nim` on the inputs of the critic of #1128, and on renames across two files.
+  `suites/test_fixes.nim` on two sources of the critic of #1128, under a served pin.
 
 **The entry move alone has a second proof, on commit `c4c0d400`, which holds more entry blocks.**
 Verified by hand, 2026-10-04, with the same program and the engine of `dance_ontology`. Each entry
