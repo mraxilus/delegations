@@ -1166,6 +1166,37 @@ suite "Command line":
         removeDir(stubs)
 
 
+  test "renames that pass decides ask it at once, each run beside each other":
+    # Case: on PGA library at `7ef9f4db`, planner asked each rename in turn, one `nimsuggest` after
+    #   another, on one core (#1128). Domain: two renames in two files, each asking one run.
+    when defined(windows):
+      # Gap: stub compiler is `sh` script, which Windows runs nowhere, so runs at once are
+      #   proven on POSIX alone.
+      skip()
+    else:
+      let
+        root = createTempDir("knoller_", "_renames")
+        stubs = createTempDir("knoller_", "_stubs")
+        files = [
+          ("p/a.nim", "func scaled*(buf: int): int = buf * 2\n  ## Scale.\n"),
+          ("p/b.nim", "func doubled*(ctx: int): int = ctx * 2\n  ## Double.\n"),
+        ]
+      defer:
+        removeDir(root)
+        removeDir(stubs)
+      root.writeTree(@[("p/p.nimble", "version = \"0.1.0\"\n")] & @files)
+      check execCmd("git -C " & root.quoteShell & " init -q") == 0
+      check execCmd("git -C " & root.quoteShell & " add -A") == 0
+      var
+        toolchains = initToolchains()
+        listings = Listings()
+      let plans =
+        files.planRenames([], stubs.writeStubs(is_meeting = true), root, toolchains, listings)
+      check plans.mapIt(it.rename.name) == @["buf", "ctx"]  # in order of files
+      check stubs.calls("nimsuggest") == 2
+      check fileExists(stubs / "met") == (countProcessors() > 1)  # pool of one thread runs in turn
+
+
   test "rename planned is written first, and rename refused folds into finding where declared":
     const source =
       "{.experimental: \"strictFuncs\".}\n\nfunc twice(Count: int): int = Count * 2\n  ## Double.\n"
