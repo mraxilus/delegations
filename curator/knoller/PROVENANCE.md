@@ -553,9 +553,9 @@ and the build runs `sh`, for the reasons of `## Compilers`.
 - **The line endings of a checkout.** `git ls-files --eol` and `core.autocrlf` tell where a checkout
   wrote CRLF that a commit turns back into LF (`isConverted`, `## Command line`). The settings and
   attributes of git decide that conversion, so git alone reports it.
-- **The files of a project.** The conversion pass, the marker pass, the pure pass and the planner of
-  renames read every Nim file that git lists in the project of a file (`Listings`). There they find
-  each includer, each importer and each file that a rename would write.
+- **The files of a project.** Four passes read every Nim file that git lists in the project of a
+  file (`Listings`). They are the conversion pass, the marker pass, the pure pass and the planner of
+  renames. There they find each includer, each importer and each file that a rename would write.
 - **The source of a pin that no tarball serves.** Nim publishes no tarball of a commit, nor of a
   release on some platforms (`isBuilt`). So knoller builds such a pin by the recipe of `check.yml`:
   a clone of `nim-lang/Nim`, a checkout of the pin, then `sh build_all.sh` (`buildSource`).
