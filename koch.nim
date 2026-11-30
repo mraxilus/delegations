@@ -708,8 +708,9 @@ proc run(options: Options): int =
     #   finding, then table and sentence; in pipe, `path:line: <rule-id> (<article>) fixed` for
     #   each rewrite, each other finding, then sentence. Dry run writes nothing, prints `to fix`
     #   for `fixed`, and exits 1 where any change would apply. File fix leaves as written, i.e.
-    #   locked nimble file or fence it cannot read, prints with reason. Refusal of scope prints
-    #   after run, which then counts no rewrite, since none is written.
+    #   locked nimble file or fence it cannot read, prints with reason. Refusal of scope writes
+    #   nothing and reports no rewrite: line saying so stands where rows would, each finding of
+    #   scope prints beside findings left, and one sentence counts them, last, as knoller counts.
     #   Each fence prints as note naming each rule broken inside it, so lines no fixer reads
     #   stay in view; so does each file knoller's fixers do not settle, with no article, since
     #   fault is tool's. Exit code ignores notes.
@@ -749,13 +750,10 @@ proc run(options: Options): int =
       (form, is_colored) = options.output
       sources = options.root.sourcesRead(left & warned)
     for line in linesFix(
-      fixed, left, warned, failures, form, not options.is_dry_run, is_colored, sources
+      fixed, left, warned, failures, form, not options.is_dry_run, is_colored, sources, refused
     ):
       echo line
-    if refused.len > 0:
-      refused.report(options)
-      echo "Nothing written; fix writes only inside branch scope."
-      return 1
+    if refused.len > 0: return 1
     if not options.is_dry_run:
       for e in written: writeFile(options.root / e.path, e.content)
     return if options.is_dry_run and fixed.len > 0: 1 else: 0

@@ -27,7 +27,8 @@
 ##     Short text of those parts is what each suite compares (`brief`, D3 of #1002).
 ##   `koch fix` prints in form of run of knoller (`linesFix`, ruling D2 of #1139): rewrite as
 ##     row of knoller at terminal, and on one line of its own in pipe (`render`); then each other
-##     finding; then table and sentence at terminal, sentence alone in pipe.
+##     finding, each finding of scope among them where scope refuses; then table and sentence at
+##     terminal, sentence alone in pipe.
 
 {.experimental: "strictFuncs".}
 
@@ -278,30 +279,37 @@ func linesFix*(
   is_fixed: bool;
   is_colored = false;
   sources = initTable[string, string]();
+  refused: openArray[Finding] = [];
 ): seq[string] =
   ## Render what `koch fix` prints, in form of run of knoller (ruling D2 of #1139): rewrite of
-  ##   group `auto`, finding left of `manual`, and note and failure of prover of `note`.
+  ##   group `auto`, finding left and finding of scope `refused` holds of `manual`, and note and
+  ##   failure of prover of `note`.
   ##   Line form prints each rewrite as `path:line: <rule-id> (<article>) to fix`, `fixed` after
   ##     run that writes it, then each other finding on one line, then sentence alone.
   ##   Terminal form prints rewrites as rows of knoller (`renderRows`), then block of each other
   ##     finding, blank line before each, then table and sentence (`renderTally`).
   ##   Row names rule by id and article, as its rewrite does; table and sentence count rule by
   ##     id, so rewrite and finding of one rule share row of table, as in knoller.
+  ##   Refusal of scope writes nothing and reports no rewrite (`fixes.scoped`), so line saying so
+  ##     stands where rows would; sentence counts each finding of scope beside findings left, so
+  ##     one count closes run, last, as in knoller, and no clean count stands beside exit 1.
   let
     ordered = fixed.sorted
+    manual = @left & @refused
     rows = ordered.mapIt(Notice(path: it.path, line: it.line, rule: it.message,
                                group: GroupNotice.Auto))
     autos = ordered.mapIt(Notice(path: it.path, line: it.line, rule: it.rule,
                                 group: GroupNotice.Auto))
-    notices = left.mapIt(it.toNotice) & (@warned & @failures).mapIt(
+    notices = manual.mapIt(it.toNotice) & (@warned & @failures).mapIt(
       it.toNotice(group = GroupNotice.Note)
     )
+  if refused.len > 0: result.add "Nothing written; fix writes only inside branch scope."
   case form
   of Form.Line:
     let outcome = if is_fixed: " fixed" else: " to fix"
     for f in ordered: result.add f.render & outcome
   of Form.Terminal: result.add rows.renderRows(is_fixed, is_colored)
-  result.add left.rendered(form, is_colored, sources)
+  result.add manual.rendered(form, is_colored, sources)
   result.add warned.rendered(form, is_colored, sources, group = GroupNotice.Note)
   for failure in failures:
     result.add [failure].rendered(form, is_colored, group = GroupNotice.Note)
