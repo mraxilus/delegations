@@ -394,8 +394,62 @@ suite "Fixes":
     const unsettled =
       "File still changes after 3 rounds of fixers, so fix leaves it as written; got `3` rounds."
     check warnUnsettled("a.nim", Fix(source: "a\n", unsettled: unsettled)).mapIt(it.render) ==
-        @["a.nim: " & unsettled]  # `koch fix` prints it as note, as it is
+        @["a.nim: " & unsettled]  # whole file and no rule, so `koch fix` prints it as knoller
     check warnUnsettled("a.nim", Fix(source: "a\n")).len == 0  # settled source warns of nothing
+
+
+  test "file fixers do not settle prints and counts as knoller's does, and fails run":
+    # Case: `koch fix` printed `b.nim: note: message="…"`, counted it in row of table with no
+    #   name, and exited 0 (critic of #1139). Domain: each form, fix and dry run, file alone and
+    #   beside rewrite, one file and two; exit code over rewrite, refusal, note and unsettled
+    #   file, each held or not, fix and dry run.
+    const unsettled =
+      "File still changes after 3 rounds of fixers, so fix leaves it as written; got `3` rounds."
+    let
+      one = warnUnsettled("b.nim", Fix(source: "b\n", unsettled: unsettled))
+      two = warnUnsettled("c.nim", Fix(source: "c\n", unsettled: unsettled)) & one
+      fixed = [initReport("a.nim", 1, Rule.SpacingExpression).toFinding]
+      (line_b, line_c) = ("b.nim: unsettled: " & unsettled, "c.nim: unsettled: " & unsettled)
+    for is_fixed in [false, true]:
+      let
+        word = if is_fixed: "fixed" else: "auto"
+        outcome = if is_fixed: " fixed" else: " to fix"
+        sentence = "1 finding in 1 file: 1 " & word & "; 1 file unsettled."
+      check linesFix(fixed, [], one, [], Form.Line, is_fixed) ==
+          @["a.nim:1: expression-spacing (X.9)" & outcome, line_b, sentence]  # as knoller prints
+      check linesFix(fixed, [], one, [], Form.Terminal, is_fixed) == @[
+        "a.nim  :1  expression-spacing (X.9)  1 " & word,
+        line_b,
+        "",
+        "                    auto  manual  note",
+        "expression-spacing     1       ·     ·",
+        "─".repeat(38),
+        "total                  1       0     0",
+        "",
+        sentence,
+      ]  # row, then unsettled file, then table of each rule alone, then sentence
+      check linesFix([], [], one, [], Form.Line, is_fixed) ==
+          @[line_b, "0 findings; 1 file unsettled."]  # no clean count beside exit 1
+      check linesFix([], [], one, [], Form.Terminal, is_fixed) ==
+          @[line_b, "", "0 findings; 1 file unsettled."]
+      check linesFix([], [], two, [], Form.Line, is_fixed) ==
+          @[line_b, line_c, "0 findings; 2 files unsettled."]  # sorted by path
+    let
+      refused = fixEntries("HEAD", [entry("curator/audit/src/a.nim", DIRTY)]).refused
+      note = @[initReport(
+        "b.nim", 1, Rule.FenceHeld, "Fence keeps its lines as written; got lines `1` to `2`."
+      ).toFinding]
+    # Exit 1 where scope refuses, where file is unsettled, or where dry run leaves change due;
+    #   note fails none.
+    for has_rewrite in [false, true]:
+      for has_refusal in [false, true]:
+        for warned in [newSeq[Finding](), note, one, note & one]:
+          for is_fixed in [false, true]:
+            let
+              rewrites = if has_rewrite: @fixed else: @[]
+              refusal = if has_refusal: refused else: @[]
+              is_failed = has_refusal or one[0] in warned or (has_rewrite and not is_fixed)
+            check codeFix(rewrites, warned, refusal, is_fixed) == ord(is_failed)
 
 
   test "fixer that would move fenced lines is skipped, and its finding stays for hand":
