@@ -32,10 +32,12 @@
 ##     their output in turn lets later ones run meanwhile.
 ##   Run stands apart from reading of its answers (`ran`, `answered`), so caller starts runs on
 ##     threads of pool, and run alike other (`isAlike`) reads answers of its own queries from
-##     one process of both. Alike is same toolchain, options, entry and commands, in directories
-##     whose configuration files match, since run starts in project so its configuration
-##     applies: Nim reads `nim.cfg` and `config.nims` of directory and of each one above it, so
-##     none stands between either and their common ancestor (`isConfiguredAlike`).
+##     one process of both. Alike is same toolchain, options, entry and commands, in one
+##     directory, or in two where no script of configuration stands at or above entry
+##     (`isConfiguredAlike`): compiler reads configuration from folder of entry and each above
+##     it, never from directory run starts in, and script alone may read that directory.
+##     Cost: `config.nims` of user, which compiler runs for every entry, may read that directory
+##       too, and is not looked for.
 ##   Run reads commands from file and writes answers to file, through shell's redirection.
 ##     Pipe holds 64 KiB: run whose answers fill it stops reading commands, so writing every
 ##     command first, through pipes, waits forever on entry of many sites. Cost: two temporary
@@ -153,8 +155,9 @@ const  #  TODO: Document.
     ## Closing of hint compiler gives of private symbol its module never uses.
   TEMP_COMMANDS = ".commands"  ## Extension of file run reads commands from.
   TEMP_ANSWERS = ".answers"  ## Extension of file run writes answers to.
-  FILES_CONFIGURATION = ["nim.cfg", "config.nims"]
-    ## Configuration files Nim reads in directory of its project and in each directory above it.
+  FILE_SCRIPT = "config.nims"
+    ## Script of configuration compiler runs in folder of entry and in each folder above it.
+  EXTENSION_SCRIPT = ".nims"  ## Extension of script of configuration of one entry, beside it.
 
 
 func slashed*(path: string; separator = DirSep): string =
@@ -416,25 +419,26 @@ func answered*(run: Run, written: Written): seq[Answer] =
     result = result.merged(run.answersRead(written.output_js, written.missing))
 
 
-proc isConfiguredAlike(a, b: string): bool =
-  ## Decide whether compiler run in either directory reads same configuration files: Nim reads
-  ##   `nim.cfg` and `config.nims` of directory of its project and of each above it, so
-  ##   directories alike hold none between either and their common ancestor. Same directory is
-  ##   alike.
-  let
-    left = a.absolutePath.normalizedPath.parentDirs.toSeq
-    right = b.absolutePath.normalizedPath.parentDirs.toSeq
-  for directory in left.filterIt(it notin right) & right.filterIt(it notin left):
-    if FILES_CONFIGURATION.anyIt(fileExists(directory / it)): return false
+proc isConfiguredAlike(entry, a, b: string): bool =
+  ## Decide whether compile of entry reads alike from either directory: one directory, or no
+  ##   script of configuration that could read directory run starts in. Compiler reads `nim.cfg`
+  ##   and `config.nims` of folder of entry and of each above it, and `<entry>.nims`, never of
+  ##   directory it starts in (`nimconf.nim` of compiler), so both runs read same files. `nim.cfg`
+  ##   reads its paths from its own folder; script may read directory it runs in
+  ##   (`getCurrentDir`), so `config.nims` at or above entry, or `<entry>.nims`, keeps each run.
+  if a == b: return true
+  if fileExists(entry.changeFileExt(EXTENSION_SCRIPT)): return false
+  for directory in entry.parentDir.parentDirs:
+    if fileExists(directory / FILE_SCRIPT): return false
   true
 
 
 proc isAlike*(a, b: Run): bool =
   ## Decide whether two runs start one process: same toolchain, options, entry and commands, in
-  ##   directories whose configuration files are alike (`isConfiguredAlike`), so what one run
-  ##   wrote answers both.
+  ##   one directory, or in two that no script of configuration tells apart
+  ##   (`isConfiguredAlike`), so what one run wrote answers both.
   a.bin == b.bin and a.defines == b.defines and a.file == b.file and
-      a.commands == b.commands and isConfiguredAlike(a.directory, b.directory)
+      a.commands == b.commands and isConfiguredAlike(a.file, a.directory, b.directory)
 
 
 proc resolve*(requests: openArray[Request]): seq[Answer] =

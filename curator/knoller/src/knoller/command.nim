@@ -1159,7 +1159,8 @@ proc resolveMarkers*(
   ##     neither reads other, then confirmation of each importer, whose own checks run in turn.
   ##     Call two projects ask alike runs once, and each reads its answer: check by its text,
   ##     folder and compiler, and run of `nimsuggest` by its toolchain, entry and commands, in
-  ##     folder whose configuration files match (`isAlike`). Answers keep order of loop.
+  ##     one folder, or two no script of configuration tells apart (`isAlike`). Answers keep
+  ##     order of loop.
   ##     Importer whose every import reaches symbol checks nothing, since its check would
   ##     confirm nothing.
   ##   Cost: confirmation waits on every run and check of every project, while its own may end
