@@ -40,7 +40,7 @@ const  #  TODO: Document.
     ## Verb printing system packages project needs, one bare name per line, for caller to
     ## install. Named here and in CONTRIBUTOR.md, "System dependencies".
   SYSTEM_KOCH* = [
-    ("git", "tree is what git lists, and `check` fetches base to compare against"),
+    ("git", "tree and line endings are what git reports, `check` fetches base, and pin is cloned"),
     ("curl", "compiler pin nothing on machine serves is downloaded"),
     ("tar", "that download is archive, and unpacking it is what makes it toolchain"),
     ("coreutils", "`sha256sum` checking it against digest published beside it"),
