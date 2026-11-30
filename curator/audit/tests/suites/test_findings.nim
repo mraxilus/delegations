@@ -104,28 +104,36 @@ suite "Findings":
     check found[0].line == 0
 
 
-  test "rewrite of knoller renders as its rule and article, as koch fix prints it":
+  test "rewrite of knoller renders as id of its rule and article, as koch fix prints it":
+    # Case: rewrite read `expression spacing (X.9)`, by name of its rule, where knoller prints
+    #   its id (ruling D2 of #1139). Domain: every rule, and rule whose name holds capital or
+    #   symbol.
     check initReport("a.nim", 3, Rule.SpacingExpression).toFinding ==
-      finding("a.nim", 3, "expression spacing (X.9)", rule = "expression-spacing")
+      finding("a.nim", 3, "expression-spacing (X.9)", rule = "expression-spacing")
     let rendered = [
-      (Rule.WhitespaceTrailing, "trailing whitespace (VIII.5)"),
-      (Rule.TabInString, "tab in string (X.1)"),
-      (Rule.ArticleInComment, "article in comment (VI.5)"),
-      (Rule.SubjectTarget, "to<Target> subject first (STYLE.md §5)"),
-      (Rule.CallGeneration, "generation call (STYLE.md §5)"),
-      (Rule.ReturnResult, "return result (STYLE.md §5)"),
-      (Rule.RankImport, "import rank (X.5)"),
-      (Rule.BracketsImport, "import brackets (X.5)"),
-      (Rule.BracketModule, "module bracket (STYLE.md §5)"),
-      (Rule.BindingsSingle, "single bindings (X.5)"),
-      (Rule.ImportProfiler, "profiler import (STYLE.md §3)"),
-      (Rule.PositionDoc, "doc position (STYLE.md §5)"),
-      (Rule.DocMissing, "missing doc (VI.1)"),
-      (Rule.DefaultLiteral, "literal default (X.12)"),
-      (Rule.WrappingSignature, "signature wrapping (X.3)"),
+      (Rule.WhitespaceTrailing, "trailing-whitespace (VIII.5)"),
+      (Rule.TabInString, "tab-in-string (X.1)"),
+      (Rule.ArticleInComment, "article-in-comment (VI.5)"),
+      (Rule.SubjectTarget, "to-target-subject-first (STYLE.md §5)"),
+      (Rule.CallGeneration, "generation-call (STYLE.md §5)"),
+      (Rule.ReturnResult, "return-result (STYLE.md §5)"),
+      (Rule.RankImport, "import-rank (X.5)"),
+      (Rule.BracketsImport, "import-brackets (X.5)"),
+      (Rule.BracketModule, "module-bracket (STYLE.md §5)"),
+      (Rule.BindingsSingle, "single-bindings (X.5)"),
+      (Rule.ImportProfiler, "profiler-import (STYLE.md §3)"),
+      (Rule.StrictFuncs, "strictfuncs (STYLE.md §2)"),
+      (Rule.PositionDoc, "doc-position (STYLE.md §5)"),
+      (Rule.DocMissing, "missing-doc (VI.1)"),
+      (Rule.DefaultLiteral, "literal-default (X.12)"),
+      (Rule.WrappingSignature, "signature-wrapping (X.3)"),
     ]
     for (rule, message) in rendered:
-      check initReport("a.nim", 1, rule).toFinding.message == message  # bytes koch printed
+      check initReport("a.nim", 1, rule).toFinding.message == message  # bytes koch prints
+    for rule in Rule:
+      let found = initReport("a.nim", 1, rule).toFinding
+      check found.message.startsWith(rule.id & " (")  # id as knoller prints it, then article
+      check found.message.endsWith(" (" & CITATIONS[rule] & ")") and found.rule == rule.id
 
 
   test "finding of knoller's check cites article where sentence ends, never propagation":
