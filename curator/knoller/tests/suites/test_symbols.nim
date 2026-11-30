@@ -202,16 +202,18 @@ suite "Internal: Symbols":
     check answers.anyIt(it.path == "src/c.nim" and it.reason.len == 0)
 
 
-  test "runs of one entry are alike in one folder, or where no script of configuration stands":
+  test "runs of one entry are alike in one folder, or where no configuration file stands":
     # Case of critic of #1128: compiler reads configuration from folder of entry and each above
-    #   it, never from folder run starts in (`nimconf.nim` of compiler), so rule on files between
-    #   both folders guarded nothing; script reads folder it runs in (`getCurrentDir`), and
-    #   `config.nims` above both shared run of two folders. Domain: no file, and each of
-    #   `nim.cfg` and `config.nims` above both folders and in folder of entry, and `<entry>.nims`
-    #   and `<entry>.nim.cfg` beside it; by runs in one folder and in two, each way round.
-    for (configuration, is_script) in [
-      ("", false), ("nim.cfg", false), ("config.nims", true), ("p/nim.cfg", false),
-      ("p/config.nims", true), ("p/b.nims", true), ("p/b.nim.cfg", false),
+    #   it (`nimconf.nim` of compiler), so rule on files between both folders guarded nothing;
+    #   script reads folder it runs in (`getCurrentDir`), and `config.nims` above both shared run
+    #   of two folders. Case of critic of its mends: relative `--nimblePath` or `--lib` of
+    #   `nim.cfg` reads from folder run starts in (`commands.nim` of compiler). Domain: no file,
+    #   and each of `nim.cfg` and `config.nims` above both folders and in folder of entry, and
+    #   `<entry>.nims`, `<entry>.nim.cfg` and `<entry>.nimcfg` beside it; by runs in one folder
+    #   and in two, each way round.
+    for (configuration, is_configured) in [
+      ("", false), ("nim.cfg", true), ("config.nims", true), ("p/nim.cfg", true),
+      ("p/config.nims", true), ("p/b.nims", true), ("p/b.nim.cfg", true), ("p/b.nimcfg", true),
     ]:
       let root = createTempDir("knoller_", "_alike")
       writeInto(root, "p/b.nim", "let x = 1\n")
@@ -224,7 +226,7 @@ suite "Internal: Symbols":
           directory: (if it.len > 0: root / it else: root),
           includer: (if it.len > 0: "b.nim" else: "p/b.nim"),
         )])[0])
-        check runs[0].isAlike(runs[1]) == (first == second or not is_script)
+        check runs[0].isAlike(runs[1]) == (first == second or not is_configured)
       removeDir(root)
 
 
