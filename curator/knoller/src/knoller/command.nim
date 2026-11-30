@@ -1159,8 +1159,8 @@ proc resolveMarkers*(
   ##     neither reads other, then confirmation of each importer, whose own checks run in turn.
   ##     Call two projects ask alike runs once, and each reads its answer: check by its text,
   ##     folder and compiler, and run of `nimsuggest` by its toolchain, entry and commands, in
-  ##     one folder, or two no script of configuration tells apart (`isAlike`). Answers keep
-  ##     order of loop.
+  ##     one folder, or two where no configuration file stands at or above entry (`isAlike`).
+  ##     Answers keep order of loop.
   ##     Importer whose every import reaches symbol checks nothing, since its check would
   ##     confirm nothing.
   ##   Cost: confirmation waits on every run and check of every project, while its own may end
@@ -1330,7 +1330,7 @@ proc planRenames*(
   ##   file not named (D2 of #558); local binding reads its own file alone. Plan's paths are
   ##   paths as named.
   ##   Rename refused before semantic pass, as `renamesCase` refuses it, is plan with reason, and
-  ##   so is rename text refuses where pass would refuse it for that reason (`planText`), after
+  ##   so is rename text refuses where pass would refuse it for that reason (`planText`), before
   ##   reason toolchain gives.
   ##   Pool runs what every other rename asks at once (`pools.nim`), each run alike once
   ##     (`isAlike`), and each rename reads answers of its own queries; plans keep order of loop.

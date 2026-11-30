@@ -437,7 +437,7 @@ proc isConfiguredAlike(entry, a, b: string): bool =
 
 proc isAlike*(a, b: Run): bool =
   ## Decide whether two runs start one process: same toolchain, options, entry and commands, in
-  ##   one directory, or in two that no script of configuration tells apart
+  ##   one directory, or in two where no configuration file stands at or above entry
   ##   (`isConfiguredAlike`), so what one run wrote answers both.
   a.bin == b.bin and a.defines == b.defines and a.file == b.file and
       a.commands == b.commands and isConfiguredAlike(a.file, a.directory, b.directory)
