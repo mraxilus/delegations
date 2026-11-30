@@ -70,6 +70,70 @@ suite "Findings":
     check found.rendered(Form.Terminal, is_colored = true)[1].startsWith("\e[1ma.md:1\e[0m")
 
 
+  test "koch fix prints in form of knoller: rows, blocks, table and sentence, or line each":
+    # Case: `koch fix` printed each finding left, then one line for each rewrite, and closed on
+    #   `N to fix.` alone, at terminal too (ruling D2 of #1139). Domain: each form, fix and dry
+    #   run, each group, failure of prover with no path, and run of nothing.
+    let
+      fixed = [
+        initReport("b.nim", 4, Rule.SpacingExpression).toFinding,
+        initReport("a.nim", 2, Rule.DocMissing).toFinding,
+        initReport("a.nim", 1, Rule.SpacingExpression).toFinding,
+      ]
+      left = [initReport("a.nim", 3, Rule.Tab, "Line holds tab.").toFinding]
+      warned = [initReport(
+        "b.nim", 1, Rule.FenceHeld, "Fence keeps its lines as written; got lines `1` to `2`."
+      ).toFinding]
+      failures = [finding("", 0, "Parser proved no removal; got `0.0.1`.",
+                          rule = Rule.ParenthesesNeedless.id)]
+      sources = {"a.nim": "x\ny\nlet\tb = 2\n", "b.nim": "#!fix off\n"}.toTable
+    for is_fixed in [false, true]:
+      let
+        outcome = if is_fixed: " fixed" else: " to fix"
+        word = if is_fixed: "fixed" else: "auto"
+        sentence = "6 findings in 2 files: 3 " & word & ", 1 manual, 2 notes."
+      check linesFix(fixed, left, warned, failures, Form.Line, is_fixed) == @[
+        "a.nim:1: expression-spacing (X.9)" & outcome,
+        "a.nim:2: missing-doc (VI.1)" & outcome,
+        "b.nim:4: expression-spacing (X.9)" & outcome,
+        "a.nim:3: tab: message=\"line holds tab (X.1)\"",
+        "b.nim:1: fence-held note: actual=\"lines `1` to `2`\" message=\"fence keeps its lines " &
+          "as written (X.1)\"",
+        "needless-parentheses note: actual=\"0.0.1\" message=\"parser proved no removal\"",
+        sentence,
+      ]  # pipe: one line each, rewrites first, then sentence of terminal form, with no table
+      let lines =
+        linesFix(fixed, left, warned, failures, Form.Terminal, is_fixed, sources = sources)
+      check lines == @[
+        "a.nim  :1  expression-spacing (X.9)  1 " & word,
+        "       :2  missing-doc (VI.1)        1 " & word,
+        "b.nim  :4  expression-spacing (X.9)  1 " & word,
+        "",
+        "a.nim:3  tab\n\n  line holds tab (X.1)\n\n     3 │ let␉b = 2",
+        "",
+        "b.nim:1  fence-held note\n\n  fence keeps its lines as written (X.1)\n\n" &
+          "     1 │ #!fix off\n\n  actual  lines `1` to `2`",
+        "",
+        "needless-parentheses note\n\n  parser proved no removal\n\n  actual  0.0.1",
+        "",
+        "                      auto  manual  note",
+        "expression-spacing       2       ·     ·",
+        "missing-doc              1       ·     ·",
+        "tab                      ·       1     ·",
+        "fence-held               ·       ·     1",
+        "needless-parentheses     ·       ·     1",
+        "─".repeat(40),
+        "total                    3       1     2",
+        "",
+        sentence,
+      ]  # rows name rule by id and article; table names it by id, as knoller's does
+    for form in [Form.Line, Form.Terminal]:
+      check linesFix([], [], [], [], form, is_fixed = false) == @["0 findings."]  # run of nothing
+    check not linesFix(fixed, left, warned, failures, Form.Terminal, false).anyIt("\e[" in it)
+    check linesFix(fixed, [], [], [], Form.Terminal, false, is_colored = true)[0].startsWith(
+      "\e[1ma.nim\e[0m  \e[1m:1\e[0m  \e[2mexpression-spacing (X.9)\e[0m")  # colored as knoller
+
+
   test "finding reads as its line form, help last, as each hook prints it (ruling 7197275206)":
     check finding("a.md", 0, Check.SuiteCheck, "Check module needs suite; got nothing.",
       help = "write `test_a.nim`").toLine == "a.md: koch.check-suite: actual=\"nothing\" " &
