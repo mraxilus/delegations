@@ -571,10 +571,11 @@ together.
   expensive. The pure pass makes the same 7 calls before and after, so its difference is noise.
 - The renames serve `name-case`, `member-case`, `abbreviation` and `name-cut`. On the library they
   are the cut renames of `antiscalar`, and no rename of case or abbreviation. Text refuses each
-  before any call (`## Calls of one run`). A cut rename that the pass decides asks `nimsuggest` for
-  each file that names its old name, 0.86 to 2.69 s each on the library. Each such figure is the
-  compile up to the first `!EOF!`, with the commands sent by hand. It is the median of 5 runs at
-  `f269aca1`, 2026-11-30, and its load is not recorded. So `name-cut` stays expensive.
+  before any call (`## Calls of one run`).
+- A cut rename that the pass decides asks `nimsuggest` for each file that names its old name, 0.86
+  to 2.69 s each on the library. So `name-cut` stays expensive. Each such figure is the compile up
+  to the first `!EOF!`, with the commands sent by hand. It is the median of 5 runs at `f269aca1`,
+  2026-11-30, and its load is not recorded.
 - The library holds no conversion candidate and no needless group, so neither pass asks a
   compiler there.
 - So the fast class is every other rule. Its run takes about 0.6 s, and no expensive pass fits in
@@ -1387,9 +1388,9 @@ build of koch the debug build of `nim c`. Each uses Nim 2.4.2, on 4 cores at 2.1
 - At `3c1e702b`, debug builds of koch print the same 4,722 lines of `koch fix --dry-run
   --form:line curator` as at `65867dde`, over the tree at `3c1e702b`.
 - At `ec9d3d8d7`, through the shim, knoller makes 3 calls of `nimsuggest` and 10 of `nim` on the
-  library at `7ef9f4db`: 6 for markers, 7 for pures and none for renames. Its output differs from
-  that at `b43f85e9` in the last line alone, which #1141 changed. Its full run takes 6.07, 6.21,
-  6.05 and 6.01 s in 4 runs, with a load of 1.0 to 1.6.
+  library at `7ef9f4db`. They are 6 for markers, 7 for pures and none for renames. Its output
+  differs from that at `b43f85e9` in the last line alone, which #1141 changed. Its full run takes
+  6.07, 6.21, 6.05 and 6.01 s in 4 runs, with a load of 1.0 to 1.6.
 - The time of each pass is in `## Classes of rules`.
 
 ## Tests
