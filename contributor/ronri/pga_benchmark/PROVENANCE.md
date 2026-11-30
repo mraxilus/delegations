@@ -111,31 +111,29 @@ each, as `SquaredBulkNorm` and its siblings, and it spells no root. A norm on th
 
 The root of the radius norm is `ScalarHomogeneous`, the homogeneous scalar s𝟏 + t𝟙 of the glossary.
 A real object has a square that is not negative, and its root lands on 𝟙 as the antiscalar. An
-imaginary object puts the root of its negated square on 𝟏 as the scalar. At cga4d and cga5d,
-𝟏 ⟇ 𝟏 = −𝟙, so each root squares back under ⟇ to the square, as (4.45) asks. The library at pin
-takes the root on 𝟙 alone, so an imaginary object reads NaN there.
+imaginary object puts the root of its negated square on 𝟏 as the scalar. At cga4d and cga5d, 𝟏 ⟇ 𝟏 =
+−𝟙, so each root squares back under ⟇ to the square, as (4.45) asks. The library at pin takes the
+root on 𝟙 alone, so an imaginary object reads NaN there.
 
-Each radius row of the suites holds three laws, and each object meets two of them. The root of
-the reference squares back under ⟇ to the square of the library. On a real object, the library
-equals the reference. On an imaginary object, the root of the reference is not negative. There the
-library reads NaN on the antiscalar and zero on each other element, and that NaN is the gap. A floor
-of each sign keeps both branches in the run, and every other row keeps the plain comparison.
+Each radius row of the suites holds three laws, and each object meets two of them. The root of the
+reference squares back under ⟇ to the square of the library. On a real object, the library equals
+the reference. On an imaginary object, the root of the reference is not negative, and the library
+reads NaN on the antiscalar and zero elsewhere. That NaN is the gap, and a floor of each sign keeps
+both branches in the run.
 
 The square of the center norm is the round bulk norm squared plus the flat weight norm squared
 (4.43). The library declares the center norm as an error, so no measurand pairs it, and `MISSING`
 names it as a gap. A law holds each form to the two norms that the library spells.
 
 Rejected: the float root of a negative square, which gives NaN as the library at pin does. The
-book gives an imaginary object a root, and the ruling of #1132 takes it. The cost is one `abs` and
-one test of the sign in each root. So on an imaginary object, the timed pair compares a root on the
-scalar with a NaN on the antiscalar.
+ruling of #1132 takes the root that the book gives. Each root costs one `abs` and one test of the
+sign, and on an imaginary object the timed pair compares a root with a NaN.
 
-Measured by hand on 2026-11-30 with `-d:release`, on an Intel Xeon of family 6 model 207. A loop of
-each form ran alone over the pool of round points at cga5d, for 4000 rounds in two passes. At the
-median, the float root takes 1.70 ns for each object, and the root of either sign takes 2.11 ns. A
-select of each field takes 2.11 ns, and so does a root of each clamped sign. So the form with the
-test stays. The loop is not kept. To take it again, put each form in a function of its own that
-reads `getMonoTime` around one call for each object of the pool.
+Measured by hand on 2026-11-30 with `-d:release`, on a Xeon of family 6 model 207. Each form ran
+alone in a loop over the round points of cga5d, for 4000 rounds in two passes. At the median, the
+float root takes 1.70 ns for each object, and the root of either sign 2.11 ns. A select of each
+field and a root of each clamped sign also take 2.11 ns, so the form with the test stays. The loop
+is not kept, and it reads `getMonoTime` around one call for each object.
 
 Verified by `test_cga5d.nim` and `test_cga4d.nim`. The suites `Chapter 2`, `Wiki: Flat bulk`,
 `Wiki: Flat weight` and `Wiki: Radius norm` hold each form against the library on the pools. Suite
@@ -270,11 +268,10 @@ every reference function to the multiplies, adds and divides that its C spends. 
 reference function to no zero fill, no whole copy and no error check. The count it reads must reach
 `FLOOR_FUNCTIONS_REFERENCE`, which is 73 at rga4d, 84 at cga5d, 50 at rga3d and 66 at cga4d.
 
-The movement model reads the size of a typed stem from the module of the function that reads
-it. The 2D and 3D references share type names at other sizes: a 2D point is 24 bytes, and a 3D
-one 32. Suite `Internal: Inspector` holds both sizes. A stem that the model does not know moves no
-byte, so the same suite holds that the model knows each stem that a typed reference reads or
-returns.
+The movement model reads the size of a typed stem from the module of the function that reads it. The
+2D and 3D references share type names at other sizes: a 2D point is 24 bytes, and a 3D one 32. Suite
+`Internal: Inspector` holds both sizes. A stem that the model does not know moves no byte. So that
+suite also holds that the model knows each stem of each typed reference.
 
 ## Widening and pools
 
