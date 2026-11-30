@@ -92,51 +92,6 @@ func isNaming(line: string, rule: Rule): bool =
   ## Decide whether line of output names rule: rewrite, change due, finding or warning of it.
   (": " & rule.id & " ") in line or (": " & rule.id & ":") in line
 
-type Listings = object
-  ## Shim of listing of each project run reads once; lands with its fix, and each pass below
-  ##   lists for itself.
-
-
-proc resolveConversions(
-  files: openArray[(string, string)];
-  nim, directory: string;
-  toolchains: var Toolchains;
-  listings: var Listings;
-): Table[string, Answer] =
-  ## Shim: resolve conversions as pass lists for itself.
-  files.resolveConversions(nim, directory, toolchains)
-
-
-proc resolveMarkers(
-  files: openArray[(string, string)];
-  nim, directory: string;
-  toolchains: var Toolchains;
-  listings: var Listings;
-): Table[string, Uses] =
-  ## Shim: resolve markers as pass lists for itself.
-  files.resolveMarkers(nim, directory, toolchains)
-
-
-proc resolvePures(
-  files: openArray[(string, string)];
-  nim, directory: string;
-  toolchains: var Toolchains;
-  listings: var Listings;
-): Table[string, Pures] =
-  ## Shim: resolve pure routines as pass lists for itself.
-  files.resolvePures(nim, directory, toolchains)
-
-
-proc planRenames(
-  files: openArray[(string, string)];
-  locked: openArray[string];
-  nim, directory: string;
-  toolchains: var Toolchains;
-  listings: var Listings;
-): seq[Plan] =
-  ## Shim: plan renames as pass lists for itself.
-  files.planRenames(locked, nim, directory, toolchains)
-
 
 
 suite "Command line":
@@ -768,9 +723,11 @@ suite "Command line":
     let
       source = "func basis*(): int = 2\n\nconst ANTISCALAR* = 2\nfunc scalar*(): int = 1\n"
       files = [("a.nim", source)]
-    var toolchains = initToolchains()
-    check files.planRenames([], "", "/", toolchains, rules = RULES_EVERY - {Rule.CutName}).len == 0
-    check files.planRenames([], "", "/", toolchains, rules = {Rule.Abbreviation}).len == 0
+    var
+      toolchains = initToolchains()
+      listings = Listings()
+    for rules in [RULES_EVERY - {Rule.CutName}, {Rule.Abbreviation}]:
+      check files.planRenames([], "", "/", toolchains, listings, rules = rules).len == 0
 
 
   test "directory names Nim files git lists under it, sorted; one naming none says why":
@@ -923,11 +880,13 @@ suite "Command line":
     ])
     check execCmd("git -C " & root.quoteShell & " init -q") == 0
     check execCmd("git -C " & root.quoteShell & " add -A") == 0
-    var toolchains = initToolchains()
+    var
+      toolchains = initToolchains()
+      listings = Listings()
     let
       files = [("p/src/a.nim", readFile(root / "p/src/a.nim")),
                ("p/src/b.nim", readFile(root / "p/src/b.nim"))]
-      answers = files.resolveConversions("", root, toolchains)
+      answers = files.resolveConversions("", root, toolchains, listings)
     check answers.len == 1  # `b.nim` holds no candidate
     check answers["p/src/a.nim"].reason.len == 0
     check answers["p/src/a.nim"].symbols[(3, 8)].kind == "skType"
@@ -951,10 +910,12 @@ suite "Command line":
     ])
     check execCmd("git -C " & root.quoteShell & " init -q") == 0
     check execCmd("git -C " & root.quoteShell & " add -A") == 0
-    var toolchains = initToolchains()
+    var
+      toolchains = initToolchains()
+      listings = Listings()
     let
       files = ["p/a.nim", "p/b.nim", "p/c.nim", "p/d.nim"].mapIt((it, readFile(root / it)))
-      uses = files.resolveMarkers("", root, toolchains)
+      uses = files.resolveMarkers("", root, toolchains, listings)
       checked = outcome(files, [], is_check = true, directory = root, uses = uses)
       fixed = outcome(files, [], is_check = false, directory = root, uses = uses)
     check "p/a.nim:3: marker-used to fix" in checked.lines
@@ -981,10 +942,12 @@ suite "Command line":
     ])
     check execCmd("git -C " & root.quoteShell & " init -q") == 0
     check execCmd("git -C " & root.quoteShell & " add -A") == 0
-    var toolchains = initToolchains()
+    var
+      toolchains = initToolchains()
+      listings = Listings()
     let
       files = ["p/rig.nim", "p/floors.nim"].mapIt((it, readFile(root / it)))
-      uses = files.resolveMarkers("", root, toolchains)
+      uses = files.resolveMarkers("", root, toolchains, listings)
       lines = outcome(files, [], is_check = true, directory = root, uses = uses).lines
     check lines.filterIt("marker-used" in it) == @["p/rig.nim:9: marker-used to fix"]  # `LONE`
 
@@ -1002,10 +965,12 @@ suite "Command line":
     ])
     check execCmd("git -C " & root.quoteShell & " init -q") == 0
     check execCmd("git -C " & root.quoteShell & " add -A") == 0
-    var toolchains = initToolchains()
+    var
+      toolchains = initToolchains()
+      listings = Listings()
     let
       files = ["p/a.nim", "p/tests/suites.nim", "p/c.nim"].mapIt((it, readFile(root / it)))
-      pures = files.resolvePures("", root, toolchains)
+      pures = files.resolvePures("", root, toolchains, listings)
       checked = outcome(files, [], is_check = true, directory = root, pures = pures)
     check pures["p/a.nim"].sites == @[(3, 0)]  # `shout` names output, so stays
     check pures["p/tests/suites.nim"].sites == @[(1, 0)]  # `Cell` stands in its includer
@@ -1029,8 +994,10 @@ suite "Command line":
     root.writeTree(@[("p/p.nimble", "version = \"0.1.0\"\n")] & @files)
     check execCmd("git -C " & root.quoteShell & " init -q") == 0
     check execCmd("git -C " & root.quoteShell & " add -A") == 0
-    var toolchains = initToolchains()
-    let answers = files.resolveConversions("", root, toolchains)
+    var
+      toolchains = initToolchains()
+      listings = Listings()
+    let answers = files.resolveConversions("", root, toolchains, listings)
     for (path, _) in files:
       check "undeclared" in answers[path].reason  # `x` stands under define none passes
 
@@ -1202,12 +1169,14 @@ suite "Command line":
     ])
     check execCmd("git -C " & root.quoteShell & " init -q") == 0
     check execCmd("git -C " & root.quoteShell & " add -A") == 0
-    var toolchains = initToolchains()
+    var
+      toolchains = initToolchains()
+      listings = Listings()
     let
       a = ("p/src/a.nim", readFile(root / "p/src/a.nim"))
       b = ("p/src/b.nim", readFile(root / "p/src/b.nim"))
-      alone = [a].planRenames([], "", root, toolchains)
-      both = [a, b].planRenames([], "", root, toolchains)
+      alone = [a].planRenames([], "", root, toolchains, listings)
+      both = [a, b].planRenames([], "", root, toolchains, listings)
     check alone.len == 1
     check alone[0].refusal == "it would write `src/b.nim`, which this run leaves alone"
     check both.len == 1 and both[0].refusal.len == 0

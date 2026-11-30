@@ -77,7 +77,8 @@
 
 import std/[algorithm, options, os, sequtils, sets, strutils, tables]
 import ../../knoller/src/knoller
-from ../../knoller/src/knoller/command import modulesLibrary, resolveMarkers, resolvePures
+from ../../knoller/src/knoller/command import
+  Listings, modulesLibrary, resolveMarkers, resolvePures
 from ../../knoller/src/knoller/pools import mapParallel
 import ./[
   checker, findings, glossary, kinds, layout, names, plan, prose_own, scope, symbols, toolchain,
@@ -344,17 +345,21 @@ proc readFacts*(
   ##   line does: use of each private symbol and `{.all.}` (`resolveMarkers`), and each `proc`
   ##   compiler checks as `func` (`resolvePures`), by path; and modules of library each project
   ##   builds on, under each `--path` of `nim.cfg` beside its nimble file (`modulesLibrary`), by
-  ##   nimble file. Each reads project of file as git lists it there, with no define, as command
-  ##   line names none; file at root lies in no project, so it asks none, as nimble file
-  ##   `locked` names asks none. Pass of rule `rules` leaves out runs not.
+  ##   nimble file. Each reads project of file as git lists it there, one listing for both
+  ##   (`Listings`), with no define, as command line names none; file at root lies in no project,
+  ##   so it asks none, as nimble file `locked` names asks none. Pass of rule `rules` leaves out
+  ##   runs not.
   let
     absolute = root.absolutePath
     files = entries.filterIt(
       it.isKindNim and it.path notin locked and it.path.nimbleProject.len > 0,
     ).mapIt((it.path, it.content))
-  var toolchains = initToolchains()
-  if Rule.UsedMarker in rules: result.uses = files.resolveMarkers("", absolute, toolchains)
-  if Rule.PureFunc in rules: result.pures = files.resolvePures("", absolute, toolchains)
+  var
+    toolchains = initToolchains()
+    listings = Listings()
+  if Rule.UsedMarker in rules:
+    result.uses = files.resolveMarkers("", absolute, toolchains, listings)
+  if Rule.PureFunc in rules: result.pures = files.resolvePures("", absolute, toolchains, listings)
   var nimbles = initTable[string, string]()  # Absolute path of each nimble file, by tree's.
   for (path, _) in files: nimbles[path.nimbleProject] = absolute / path.nimbleProject
   let libraries = nimbles.modulesLibrary

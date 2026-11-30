@@ -126,11 +126,13 @@ suite "Names of package":
                     ("p/src/a.nim", source)])
     check execCmd("git -C " & root.quoteShell & " init -q") == 0
     check execCmd("git -C " & root.quoteShell & " add -A") == 0
-    var toolchains = initToolchains()
+    var
+      toolchains = initToolchains()
+      listings = Listings()
     let
       files = [("p/src/a.nim", source)]
       nimbles = nimblesNearest(["p/src/a.nim"], root)
-      plans = files.planRenames([], "", root, toolchains, nimbles)
+      plans = files.planRenames([], "", root, toolchains, listings, nimbles)
     check plans.mapIt((it.rename.name, it.rename.renamed, it.rename.rule, it.refusal.len > 0)) ==
       @[("rightName", "name_right", Rule.CaseName, false),  # case and cut: one new name
         ("left_name", "name_left", Rule.CutName, false),
@@ -167,11 +169,13 @@ suite "Names of package":
                     ("p/src/a.nim", source)])
     check execCmd("git -C " & root.quoteShell & " init -q") == 0
     check execCmd("git -C " & root.quoteShell & " add -A") == 0
-    var toolchains = initToolchains()
+    var
+      toolchains = initToolchains()
+      listings = Listings()
     let
       files = [("p/src/a.nim", source)]
       nimbles = nimblesNearest(["p/src/a.nim"], root)
-      plans = files.planRenames([], "", root, toolchains, nimbles)
+      plans = files.planRenames([], "", root, toolchains, listings, nimbles)
     check plans.mapIt((it.rename.name, it.rename.renamed, it.rename.rule, it.refusal.len > 0)) ==
       @[("rightName", "name_right", Rule.CaseName, true)]
     let outcome = outcome(files, [], false, root, plans = plans, nimbles = nimbles)
@@ -205,10 +209,11 @@ suite "Names of package":
     check execCmd("git -C " & root.quoteShell & " add -A") == 0
     var toolchains = initToolchains()
     for (directory, path) in [(root, "p/src/a.nim"), (root / "p", "src/a.nim")]:
+      var listings = Listings()
       let
         files = [(path, source)]
         nimbles = nimblesNearest([path], directory)
-        plans = files.planRenames([], "", directory, toolchains, nimbles)
+        plans = files.planRenames([], "", directory, toolchains, listings, nimbles)
       check plans.mapIt((it.rename.path, it.rename.renamed, it.refusal.len > 0)) ==
         @[(path, "ClockwiseAnti", true), (path, "NAME_LEFT", true)]
       let outcome = outcome(files, [], false, directory, plans = plans, nimbles = nimbles)
