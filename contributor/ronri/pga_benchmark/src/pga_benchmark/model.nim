@@ -34,6 +34,7 @@ func sizeOfStem*(stem: string, size_multivector: int, module = ""): int =
   of "MultivectorMotor": size_multivector div 2  # typed motor: antieven half of every basis
   of "MultivectorScalars": 16  # scalar and antiscalar, eight bytes each
   of "float", "int", "Antiscalar": 8
+  of "ScalarHomogeneous": sizeof(ScalarHomogeneous)  # scalar and antiscalar of radius root
   else:
     if module.endsWith("rigid2"):
       case stem

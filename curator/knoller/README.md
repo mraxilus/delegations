@@ -196,16 +196,17 @@ fails the run.
 
 In a pipe or a log, each line names a path, a line and a rule id, and the output is sorted in that
 order. An unsettled file names its path alone. Each rewrite and each unsettled file takes one line.
-Each `manual` finding comes after them, then each `note`, then the count:
+Each `manual` finding comes after them, then each `note`. The last line is the sentence of the
+terminal form, with no table, so it counts each group:
 
 ```text
 path:line: <rule-id> fixed
 path: unsettled: <message>
 <each manual finding, then each note>
-N fixed.
+N findings in M files: A fixed, B manual, C notes; U files unsettled.
 ```
 
-With `--check`, each `fixed` reads `to fix`.
+With `--check`, each `fixed` reads `to fix` in a row, and `auto` in the sentence.
 
 A finding prints through the renderer `report.nim`, in a form of STYLE.md §3. The terminal form
 shows the line as given, and the line form takes one line for each finding. `--form:terminal` or

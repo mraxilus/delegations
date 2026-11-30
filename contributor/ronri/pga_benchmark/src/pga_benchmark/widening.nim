@@ -73,6 +73,12 @@ func toAntiscalar*(m: Multivector): Antiscalar =
   Antiscalar(m[Basis.scalarAnti])
 
 
+func widen*(h: ScalarHomogeneous): Multivector =
+  ## Embed homogeneous scalar as s𝟏 + t𝟙.
+  result[Basis.scalar] = h.s
+  result[Basis.scalarAnti] = h.t
+
+
 when IS_RIGID and DIMENSIONS == 4:
   func widen*(p: Point): Multivector =
     ## Embed point into e₁ e₂ e₃ e₄.

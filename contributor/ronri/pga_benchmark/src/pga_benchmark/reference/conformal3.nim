@@ -39,7 +39,8 @@
 ##       `SquaredWeightNorm` of `TSRigid3D.h`; Terathon spells no zero round square of flat.
 ##     Center norm squared is ‖𝐮‖∙² + ‖𝐮‖□², i.e. (4.43). Library declares `|⊙` as error, so
 ##       center norm pairs no library form, and stands in `MISSING` of catalogue as gap.
-##     Radius root is float root of its square, so imaginary object reads NaN, as in library.
+##     Radius root is homogeneous scalar: real object holds root on 𝟙, imaginary one holds
+##       root of negated square on 𝟏. Library roots 𝟙 alone, so imaginary object reads NaN there.
 ##   Unitize carries no reference here, so its gap row shows dash where reference would stand.
 ##   Cost: flat objects are operands of parts and norms alone; every other typed map takes
 ##     round objects, and gives flats only as results, as carrier does.
@@ -806,10 +807,14 @@ func normWeightFlat*(a: PointRound): Antiscalar {.inline.} =
   ## Get flat weight norm, i.e. ‖𝐚‖□ = 0 for round point, by Table 4.12; 0 mul.
   Antiscalar(0.0)
 
-func normRadius*(a: PointRound): Antiscalar {.inline.} =
-  ## Get radius norm, i.e. ‖𝐚‖⊘, by Table 4.13; 5 mul, 3 sub, 1 sqrt.
-  ##   Float root of negative square is NaN, as library's root is, so imaginary object reads NaN.
-  Antiscalar(sqrt(2.0 * a.w * a.u - a.x * a.x - a.y * a.y - a.z * a.z))
+func normRadius*(a: PointRound): ScalarHomogeneous {.inline.} =
+  ## Get radius norm, i.e. ‖𝐚‖⊘, by Table 4.13; 5 mul, 3 sub, 1 abs, 1 sqrt.
+  ##   Root of square lands on 𝟙 where square is not negative, else root of its negation on 𝟏.
+  ##     𝟏 ⟇ 𝟏 = -𝟙 here, so either root squares back under ⟇ to square on 𝟙.
+  let
+    square = 2.0 * a.w * a.u - a.x * a.x - a.y * a.y - a.z * a.z
+    root = sqrt(abs(square))
+  if square >= 0.0: ScalarHomogeneous(s: 0.0, t: root) else: ScalarHomogeneous(s: root, t: 0.0)
 
 func normCenter*(a: PointRound): float {.inline.} =
   ## Get center norm, i.e. ‖𝐚‖⊙, by Table 4.13; 3 mul, 2 add, 1 sqrt.
@@ -857,13 +862,15 @@ func normWeightFlat*(d: Dipole): Antiscalar {.inline.} =
   ## Get flat weight norm, i.e. ‖𝐝‖□ = |dᵖʷ|, by Table 4.12; 1 abs.
   Antiscalar(abs(d.p.w))
 
-func normRadius*(d: Dipole): Antiscalar {.inline.} =
-  ## Get radius norm, i.e. ‖𝐝‖⊘, by Table 4.13; 8 mul, 2 add, 4 sub, 1 sqrt.
-  ##   Float root of negative square is NaN, as library's root is, so imaginary object reads NaN.
-  Antiscalar(sqrt(
-    d.p.w * d.p.w - d.m.x * d.m.x - d.m.y * d.m.y - d.m.z * d.m.z -
+func normRadius*(d: Dipole): ScalarHomogeneous {.inline.} =
+  ## Get radius norm, i.e. ‖𝐝‖⊘, by Table 4.13; 8 mul, 2 add, 4 sub, 1 abs, 1 sqrt.
+  ##   Root of square lands on 𝟙 where square is not negative, else root of its negation on 𝟏.
+  ##     𝟏 ⟇ 𝟏 = -𝟙 here, so either root squares back under ⟇ to square on 𝟙.
+  let
+    square = d.p.w * d.p.w - d.m.x * d.m.x - d.m.y * d.m.y - d.m.z * d.m.z -
         2.0 * (d.p.x * d.v.x + d.p.y * d.v.y + d.p.z * d.v.z)
-  ))
+    root = sqrt(abs(square))
+  if square >= 0.0: ScalarHomogeneous(s: 0.0, t: root) else: ScalarHomogeneous(s: root, t: 0.0)
 
 func normCenter*(d: Dipole): float {.inline.} =
   ## Get center norm, i.e. ‖𝐝‖⊙, by Table 4.13; 4 mul, 3 add, 1 sqrt.
@@ -911,13 +918,15 @@ func normWeightFlat*(c: Circle): Antiscalar {.inline.} =
   ## Get flat weight norm, i.e. ‖𝐜‖□, by Table 4.12; 3 mul, 2 add, 1 sqrt.
   Antiscalar(sqrt(c.v.x * c.v.x + c.v.y * c.v.y + c.v.z * c.v.z))
 
-func normRadius*(c: Circle): Antiscalar {.inline.} =
-  ## Get radius norm, i.e. ‖𝐜‖⊘, by Table 4.13; 8 mul, 5 add, 1 sub, 1 sqrt.
-  ##   Float root of negative square is NaN, as library's root is, so imaginary object reads NaN.
-  Antiscalar(sqrt(
-    c.v.x * c.v.x + c.v.y * c.v.y + c.v.z * c.v.z - c.g.w * c.g.w +
+func normRadius*(c: Circle): ScalarHomogeneous {.inline.} =
+  ## Get radius norm, i.e. ‖𝐜‖⊘, by Table 4.13; 8 mul, 5 add, 1 sub, 1 abs, 1 sqrt.
+  ##   Root of square lands on 𝟙 where square is not negative, else root of its negation on 𝟏.
+  ##     𝟏 ⟇ 𝟏 = -𝟙 here, so either root squares back under ⟇ to square on 𝟙.
+  let
+    square = c.v.x * c.v.x + c.v.y * c.v.y + c.v.z * c.v.z - c.g.w * c.g.w +
         2.0 * (c.g.x * c.m.x + c.g.y * c.m.y + c.g.z * c.m.z)
-  ))
+    root = sqrt(abs(square))
+  if square >= 0.0: ScalarHomogeneous(s: 0.0, t: root) else: ScalarHomogeneous(s: root, t: 0.0)
 
 func normCenter*(c: Circle): float {.inline.} =
   ## Get center norm, i.e. ‖𝐜‖⊙, by Table 4.13; 4 mul, 3 add, 1 sqrt.
@@ -964,10 +973,14 @@ func normWeightFlat*(s: Sphere): Antiscalar {.inline.} =
   ## Get flat weight norm, i.e. ‖𝐬‖□, by Table 4.12; 3 mul, 2 add, 1 sqrt.
   Antiscalar(sqrt(s.x * s.x + s.y * s.y + s.z * s.z))
 
-func normRadius*(s: Sphere): Antiscalar {.inline.} =
-  ## Get radius norm, i.e. ‖𝐬‖⊘, by Table 4.13; 5 mul, 2 add, 1 sub, 1 sqrt.
-  ##   Float root of negative square is NaN, as library's root is, so imaginary object reads NaN.
-  Antiscalar(sqrt(s.x * s.x + s.y * s.y + s.z * s.z - 2.0 * s.w * s.u))
+func normRadius*(s: Sphere): ScalarHomogeneous {.inline.} =
+  ## Get radius norm, i.e. ‖𝐬‖⊘, by Table 4.13; 5 mul, 2 add, 1 sub, 1 abs, 1 sqrt.
+  ##   Root of square lands on 𝟙 where square is not negative, else root of its negation on 𝟏.
+  ##     𝟏 ⟇ 𝟏 = -𝟙 here, so either root squares back under ⟇ to square on 𝟙.
+  let
+    square = s.x * s.x + s.y * s.y + s.z * s.z - 2.0 * s.w * s.u
+    root = sqrt(abs(square))
+  if square >= 0.0: ScalarHomogeneous(s: 0.0, t: root) else: ScalarHomogeneous(s: root, t: 0.0)
 
 func normCenter*(s: Sphere): float {.inline.} =
   ## Get center norm, i.e. ‖𝐬‖⊙, by Table 4.13; 3 mul, 2 add, 1 sqrt.

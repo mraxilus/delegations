@@ -202,7 +202,7 @@ suite "Command line":
     check "a.md".dialect.isNone and "nim.cfg".dialect.isNone
 
 
-  test "fix writes changed file alone, and prints each rewrite by rule id, then count":
+  test "fix writes changed file alone, and prints each rewrite by rule id, then sentence":
     let outcome = outcome([("a.nim", DIRTY), ("b.nim", CLEAN)], [], is_check = false)
     check outcome.written.len == 1 and outcome.written[0][0] == "a.nim"  # clean file unwritten
     check outcome.lines == @[
@@ -211,17 +211,17 @@ suite "Command line":
       "a.nim:1: trailing-comment fixed",
       "a.nim:2: definition-blank-lines fixed",
       "a.nim:2: parameter-separators fixed",
-      "5 fixed.",
-    ]  # sorted by path, line, then rule id
+      "5 findings in 1 file: 5 fixed.",
+    ]  # sorted by path, line, then rule id; sentence closes run, as in terminal form (#1139)
     check outcome.code == 0  # nothing left
     let again = outcome([outcome.written[0]], [], is_check = false)
-    check again.written.len == 0 and again.lines == @["0 fixed."]  # second run writes nothing
+    check again.written.len == 0 and again.lines == @["0 findings."]  # second run writes nothing
 
 
   test "check writes nothing, reports each change due, and exits 1 where any":
     let outcome = outcome([("a.nim", DIRTY)], [], is_check = true)
     check outcome.written.len == 0
-    check outcome.lines[^1] == "5 to fix."
+    check outcome.lines[^1] == "5 findings in 1 file: 5 auto."
     check outcome.lines[0] == "a.nim: strictfuncs to fix"
     check outcome.code == 1
     check outcome([("b.nim", CLEAN)], [], is_check = true).code == 0  # nothing due
@@ -234,7 +234,7 @@ suite "Command line":
     check outcome.written.len == 0  # fence it cannot read leaves file as written
     check outcome.lines[0].startsWith("a.nims:2: fence: ")
     check "message=\"fence closes outside bracket" in outcome.lines[0]
-    check outcome.lines[^1] == "0 fixed."
+    check outcome.lines[^1] == "1 finding in 1 file: 1 manual."  # sentence counts finding left
     check outcome.code == 1
 
 
@@ -271,22 +271,25 @@ suite "Command line":
         Part(path: "a.nim", fixed: @[initReport("a.nim", 1, Rule.SpacingExpression)]),
       ]
     for is_check in [false, true]:
-      let outcome = if is_check: " to fix" else: " fixed"
+      let
+        outcome = if is_check: " to fix" else: " fixed"
+        word = if is_check: "auto" else: "fixed"
       check alone.joined(is_check, []).lines ==
-          @["b.nim: unsettled: " & UNSETTLED, "0" & outcome & "."]
+          @["b.nim: unsettled: " & UNSETTLED, "0 findings; 1 file unsettled."]
       check alone.joined(is_check, []).code == 1  # unsettled file alone fails run
       check beside.joined(is_check, []).lines == @[
         "a.nim:1: expression-spacing" & outcome,
         "b.nim: unsettled: " & UNSETTLED,
         "b.nim:2: tab: message=\"line holds tab\"",
-        "1" & outcome & ".",
-      ]  # after rewrites, before findings left
+        "2 findings in 2 files: 1 " & word & ", 1 manual; 1 file unsettled.",
+      ]  # after rewrites, before findings left; sentence counts it, as in terminal form
       check beside.joined(is_check, []).code == 1
 
 
   test "terminal form prints rows of `auto` first, then unsettled file, blocks, table, sentence":
-    # Case: terminal form printed one line for each rewrite and closed on count alone (#1127).
-    #   Domain: fix and `--check`, each group, and run of no finding.
+    # Case: terminal form printed one line for each rewrite and closed on count alone (#1127),
+    #   and line form closed on `3 to fix.`, which left out each finding of `manual` and `note`
+    #   (#1139). Domain: fix and `--check`, each group, and run of no finding.
     privateAccess(Part)
     let
       tab = initReport("b.nim", 2, Rule.Tab, "Line holds tab.")
@@ -317,8 +320,7 @@ suite "Command line":
       let alone = [Part(path: "b.nim", unsettled: UNSETTLED)].joined(is_check, [], Form.Terminal)
       check alone.lines == @["b.nim: unsettled: " & UNSETTLED, "", "0 findings; 1 file unsettled."]
       check alone.code == 1  # so `0 findings.` never stands beside exit 1
-      check parts.joined(is_check, []).lines[^1] == "3" &
-        (if is_check: " to fix." else: " fixed.")  # line form keeps its count
+      check parts.joined(is_check, []).lines[^1] == lines[^1]  # line form: sentence, no table
     check joined([], true, [], Form.Terminal).lines == @["0 findings."]  # clean run
     check parts.joined(true, [], Form.Terminal, is_colored = true).lines[0].startsWith(
       "\e[1ma.nim\e[0m  \e[1m:1, 3\e[0m  \e[2mexpression-spacing\e[0m")
@@ -337,8 +339,8 @@ suite "Command line":
       "b.nim:2: tab: message=\"line holds tab\"",
       "b.nim:1: fence-held note: actual=\"lines `1` to `2`\" message=\"fence keeps its lines " &
         "as written\"",
-      "0 to fix.",
-    ]  # pipe or log: one line each
+      "2 findings in 1 file: 1 manual, 1 note.",
+    ]  # pipe or log: one line each, then sentence of terminal form (#1139)
     check parts.joined(true, [], Form.Terminal).lines == @[
       "",
       "b.nim:2  tab\n\n  line holds tab\n\n     2 │ let␉b = 2",
@@ -458,14 +460,14 @@ suite "Command line":
         given = if path.endsWith(".nim"): "{.experimental: \"strictFuncs\".}\n\n" & source
           else: source
         outcome = outcome([(path, given)], [], is_check = true)
-      check outcome.lines == @["0 to fix."] and outcome.code == 0
+      check outcome.lines == @["0 findings."] and outcome.code == 0
 
 
   test "command line sets no mode of articles, so it drops word reading as article anywhere":
     # Mode of articles is caller's policy (`chain.nim`), and command line holds none, so `a` of
     #   lojban, which joins two names as `or`, goes as English article does.
     let outcome = outcome([("a.nims", "# la .alis. a la .bob. cu klama\n")], [], is_check = true)
-    check outcome.lines == @["a.nims:1: article-in-comment to fix", "1 to fix."]
+    check outcome.lines == @["a.nims:1: article-in-comment to fix", "1 finding in 1 file: 1 auto."]
     check outcome.code == 1  # change due fails check
     let fixed = outcome([("a.nims", "# la .alis. a la .bob. cu klama\n")], [], is_check = false)
     check fixed.written == @[("a.nims", "# la .alis. la .bob. cu klama\n")]  # fix writes word away
@@ -479,8 +481,8 @@ suite "Command line":
       "a.nims:2: fence-held note: actual=\"lines `2` to `4`\" message=\"fence keeps its " &
         "lines as written, and inside them definition-blank-lines breaks once at line 3 and " &
         "expression-spacing once at line 3\"",
-      "0 to fix.",
-    ]
+      "1 finding in 1 file: 1 note.",
+    ]  # sentence counts note, which asks no fix
     check outcome.code == 0  # break inside fence alone fails nothing
     let written = outcome([("a.nims", fenced)], [], is_check = false)
     check written.written.len == 0 and written.code == 0  # nothing written
@@ -515,7 +517,7 @@ suite "Command line":
     )  # fence counts rules run takes alone
     check outcome(
       [("a.nims", fenced)], [], is_check = true, rules = RULES_EVERY - {Rule.FenceHeld}
-    ).lines == @["0 to fix."]
+    ).lines == @["0 findings."]
 
 
   test "fact of rule run skips writes nothing and prints nothing, as pass that asks none":
@@ -660,7 +662,7 @@ suite "Command line":
       (output, code) = execCmdEx(run.mapIt(it.quoteShell).join(" "), workingDir = clone)
     check output.splitLines.filterIt(it.len > 0) == @[
       "src/foo.nim: profiler-import to fix",  # umbrella of `foo.nimble`, whatever folder holds it
-      "1 to fix.",
+      "1 finding in 1 file: 1 auto.",
     ]  # and no fixed wait under `tools`, since no caller names drive code
     check code == 1  # change due under `--check`
 
@@ -696,8 +698,9 @@ suite "Command line":
     for rule in expensive:
       check not standard.lines.anyIt(it.isNaming(rule))  # pass of rule never runs
       check full.lines.anyIt(it.isNaming(rule))
-    check standard.lines == @["0 to fix."] and standard.code == 0
-    check ran(["--rules:func-pure"]).lines == @["p/a.nim:8: func-pure to fix", "1 to fix."]
+    check standard.lines == @["0 findings."] and standard.code == 0
+    check ran(["--rules:func-pure"]).lines ==
+        @["p/a.nim:8: func-pure to fix", "1 finding in 1 file: 1 auto."]
     check ran(["--full", "--skip:name-cut"]).lines.filterIt(it.isNaming(Rule.CutName)).len == 0
     let unknown = ran(["--rules:func-pure,nope"])
     check unknown.code == 2  # usage error
@@ -848,7 +851,7 @@ suite "Command line":
       ["p/p.nimble"],
       is_check = false,
     )
-    check outcome.written.len == 0 and outcome.lines == @["0 fixed."] and outcome.code == 0
+    check outcome.written.len == 0 and outcome.lines == @["0 findings."] and outcome.code == 0
 
 
   test "README lists every rule id output cites":
@@ -867,9 +870,9 @@ suite "Command line":
       fixed = outcome([("a.nim", source)], [], is_check = false, answers = answers)
       due = outcome([("a.nim", source)], [], is_check = true, answers = answers)
     check fixed.written == @[("a.nim", source.replace("x.float", "float(x)"))]
-    check fixed.lines == @["a.nim:3: type-conversion fixed", "1 fixed."]
+    check fixed.lines == @["a.nim:3: type-conversion fixed", "1 finding in 1 file: 1 fixed."]
     check due.written.len == 0 and due.code == 1
-    check due.lines == @["a.nim:3: type-conversion to fix", "1 to fix."]
+    check due.lines == @["a.nim:3: type-conversion to fix", "1 finding in 1 file: 1 auto."]
     let unread = outcome(
       [("a.nim", source)],
       [],
@@ -879,7 +882,7 @@ suite "Command line":
     check unread.lines == @[
       "a.nim: type-conversion note: actual=\"no compiler serves pin 0.0.1\" " &
         "message=\"semantic pass resolved no name, so each type conversion stays as written\"",
-      "0 to fix.",
+      "1 finding in 1 file: 1 note.",
     ]
     check unread.code == 0  # note changes no exit code
 
@@ -1218,11 +1221,13 @@ suite "Command line":
         plans = [Plan(rename: rename, refusal: "declaring file does not compile on its pin")],
       )
     check fixed.written == @[("a.nim", source.replace("Count", "count"))]
-    check fixed.lines == @["a.nim:3: name-case fixed", "a.nim:3: name-case fixed", "2 fixed."]
+    check fixed.lines == @[
+      "a.nim:3: name-case fixed", "a.nim:3: name-case fixed", "2 findings in 1 file: 2 fixed."
+    ]
     check refused.lines == @[
       "a.nim:3:12: name-case: actual=\"Count\" expect=\"count\" message=\"parameter is " &
         "`snake_case`\" help=\"rename by hand, since declaring file does not compile on its pin\"",
-      "0 to fix.",
+      "1 finding in 1 file: 1 manual.",
     ]  # reason of refusal is help of finding of check, so problem prints once (#1127)
     check refused.code == 1
     let lone = outcome(
@@ -1309,13 +1314,13 @@ suite "Command line":
     check alone == @[
       head & "declaring file does not compile on its pin\"",
       beside & "rename it to the case of its kind\"",
-      "0 to fix.",
+      "2 findings in 1 file: 2 manual.",
     ]  # name no plan reaches keeps help of its check
     let both = outcome([("a.nim", source)], [], is_check = true, plans = [count, other]).lines
     check both == @[
       head & "declaring file does not compile on its pin\"",
       beside & "rename by hand, since `a.nim:3` is fenced\"",
-      "0 to fix.",
+      "2 findings in 1 file: 2 manual.",
     ]  # each name keeps reason of its own refusal, and prints once
 
 
@@ -1350,22 +1355,23 @@ suite "Command line":
     check unanswered.written.len == 0 and unanswered.asked == @[GROUPED]  # waits for parser
     let outcome = outcomeProven([("a.nim", GROUPED)], [], false, "/", proverStub)
     check outcome.written == @[("a.nim", GROUPED.replace("@(x) +", "@x +"))]
-    check outcome.lines == @["a.nim:3: needless-parentheses fixed", "1 fixed."]
+    check outcome.lines == @["a.nim:3: needless-parentheses fixed", "1 finding in 1 file: 1 fixed."]
     check outcome.asked.len == 0 and outcome.code == 0
     let again = outcomeProven(outcome.written, [], false, "/", proverStub)
-    check again.written.len == 0 and again.lines == @["0 fixed."]  # second run writes nothing
+    check again.written.len == 0 and again.lines == @["0 findings."]  # second run writes nothing
 
 
   test "where no compiler answers, nothing goes, one note says why, and exit code holds":
     for prover in [proverFailing, proverCompiler("/nonexistent/nim")]:
       let outcome = outcomeProven([("a.nim", GROUPED), ("b.nim", CLEAN)], [], true, "/", prover)
       check outcome.written.len == 0 and outcome.code == 0  # nothing due, nothing left
-      check outcome.lines.len == 2 and outcome.lines[^1] == "0 to fix."
-      check outcome.lines[0].startsWith("needless-parentheses note: ")  # one line, before count
+      check outcome.lines.len == 2 and outcome.lines[^1] == "1 finding: 1 note."  # names no file
+      check outcome.lines[0].startsWith("needless-parentheses note: ")  # one line, before sentence
     let dirty = outcomeProven(
       [("a.nim", DIRTY & "let S = @(x) + 1  ## One.\n")], [], true, "/", proverFailing
     )
-    check dirty.code == 1 and dirty.lines[^1] == "6 to fix."  # other rules still due
+    check dirty.code == 1 and dirty.lines[^1] == "7 findings in 1 file: 6 auto, 1 note."
+      # other rules still due
     check dirty.lines[^2] ==
       "needless-parentheses note: actual=\"x\" message=\"compiler ran no probe\""
 
@@ -1383,7 +1389,8 @@ suite "Command line":
     let outcome = outcomeProven([("p/a.nim", GROUPED)], [], false, root, batches)
     check pins.len == 0  # pin is never resolved, so never fetched
     check outcome.written == @[("p/a.nim", GROUPED.replace("@(x) +", "@x +"))]  # real parser
-    check outcome.lines == @["p/a.nim:3: needless-parentheses fixed", "1 fixed."]
+    check outcome.lines ==
+        @["p/a.nim:3: needless-parentheses fixed", "1 finding in 1 file: 1 fixed."]
 
 
   test "pin of nearest nimble file wins over `nim` on PATH, and each pin takes prover of its own":
@@ -1414,7 +1421,7 @@ suite "Command line":
       "p/src/deep/c.nim:3: needless-parentheses to fix",
       "q/b.nim:3: needless-parentheses to fix",
       "r/d.nim:3: needless-parentheses to fix",  # no nimble above: parser of `nim` on PATH
-      "4 to fix.",
+      "4 findings in 4 files: 4 auto.",
     ]
 
 
@@ -1433,8 +1440,8 @@ suite "Command line":
     check outcome.lines == @[
       "needless-parentheses note: actual=\"0.0.1\" message=\"parser proved no removal, " &
         "since no compiler serves pin\"",
-      "0 to fix.",
-    ]
+      "1 finding: 1 note.",
+    ]  # note names no file
 
 
   test "directory holding two nimble files trusts no pin: one note, and nothing goes":
@@ -1459,7 +1466,7 @@ suite "Command line":
     check outcome.lines == @[
       "needless-parentheses note: actual=" & quoted(root / "p") & " message=\"parser proved " &
         "no removal, since directory holds several nimble files, so no pin is trusted\"",
-      "0 to fix.",
+      "1 finding: 1 note.",
     ]  # path quoted as line form quotes it, so each `\` of path on Windows reads escaped
 
 
@@ -1481,7 +1488,7 @@ suite "Command line":
     check outcome.lines == @[
       "p/a.nim:3: needless-parentheses to fix",
       "r/b.nim:3: needless-parentheses to fix",
-      "2 to fix.",
+      "2 findings in 2 files: 2 auto.",
     ]  # real parser proves `@(x)` and `@(y)`, and keeps `@(x[0])` and `@(y[0])`
 
 

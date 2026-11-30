@@ -8,531 +8,13 @@
     "sizeof_multivector": 128
   },
   "taken": {
-    "date": "2026-11-29",
-    "machine": "linux amd64, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz, family 6 model 173",
+    "date": "2026-11-30",
+    "machine": "linux amd64, 4 cores, Intel(R) Xeon(R) Processor @ 2.10GHz, family 6 model 207",
     "nim": "14991af742d0833503741fd9a0918133d1bcf8a4",
     "pga": "7ef9f4dbfaaad9c229feee3787e16f25b612ab63",
     "flags": "-d:release"
   },
   "functions": {
-    "grade(Basis)": {
-      "symbol": "grade",
-      "module": "pga/algebra",
-      "params": [
-        "Basis"
-      ],
-      "returns": "int",
-      "inline": false,
-      "own": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 0,
-        "intermediates": 0,
-        "copies": 0,
-        "checks": 0,
-        "calls": 0,
-        "allocations": 0,
-        "lines": 3
-      },
-      "total": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 0,
-        "intermediates": 0,
-        "copies": 0,
-        "checks": 0,
-        "calls": 0,
-        "allocations": 0,
-        "lines": 3
-      },
-      "movement": {
-        "bytes_read": 0,
-        "bytes_written": 8,
-        "bytes_zeroed": 0,
-        "bytes_copied": 0,
-        "bytes_intermediates": 0,
-        "bytes_moved": 8
-      }
-    },
-    "$(Basis)": {
-      "symbol": "$",
-      "module": "pga/algebra",
-      "params": [
-        "Basis"
-      ],
-      "returns": "NimStringV2",
-      "inline": false,
-      "own": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 0,
-        "intermediates": 0,
-        "copies": 0,
-        "checks": 0,
-        "calls": 0,
-        "allocations": 0,
-        "lines": 89
-      },
-      "total": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 0,
-        "intermediates": 0,
-        "copies": 0,
-        "checks": 0,
-        "calls": 0,
-        "allocations": 0,
-        "lines": 89
-      },
-      "movement": {
-        "bytes_read": 0,
-        "bytes_written": 0,
-        "bytes_zeroed": 0,
-        "bytes_copied": 0,
-        "bytes_intermediates": 0,
-        "bytes_moved": 0
-      }
-    },
-    "{}(Multivector,int)": {
-      "symbol": "{}",
-      "module": "projective_geometric_algebra_illuminated/pga",
-      "params": [
-        "Multivector",
-        "int"
-      ],
-      "returns": "Multivector",
-      "inline": false,
-      "own": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 1,
-        "intermediates": 0,
-        "copies": 0,
-        "checks": 0,
-        "calls": 0,
-        "allocations": 0,
-        "lines": 40
-      },
-      "total": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 1,
-        "intermediates": 0,
-        "copies": 0,
-        "checks": 0,
-        "calls": 0,
-        "allocations": 0,
-        "lines": 40
-      },
-      "movement": {
-        "bytes_read": 136,
-        "bytes_written": 128,
-        "bytes_zeroed": 128,
-        "bytes_copied": 0,
-        "bytes_intermediates": 0,
-        "bytes_moved": 392
-      }
-    },
-    "{}(Multivector,int)#u1": {
-      "symbol": "{}",
-      "module": "projective_geometric_algebra_illuminated/pga",
-      "params": [
-        "Multivector",
-        "int"
-      ],
-      "returns": "Multivector",
-      "inline": false,
-      "own": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 1,
-        "intermediates": 0,
-        "copies": 0,
-        "checks": 1,
-        "calls": 1,
-        "allocations": 0,
-        "lines": 45
-      },
-      "total": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 1,
-        "intermediates": 0,
-        "copies": 0,
-        "checks": 1,
-        "calls": 1,
-        "allocations": 0,
-        "lines": 56
-      },
-      "movement": {
-        "bytes_read": 136,
-        "bytes_written": 128,
-        "bytes_zeroed": 128,
-        "bytes_copied": 0,
-        "bytes_intermediates": 0,
-        "bytes_moved": 392
-      }
-    },
-    "toBase(int)": {
-      "symbol": "toBase",
-      "module": "pga/algebra",
-      "params": [
-        "int"
-      ],
-      "returns": "int",
-      "inline": true,
-      "own": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 0,
-        "intermediates": 0,
-        "copies": 0,
-        "checks": 0,
-        "calls": 0,
-        "allocations": 0,
-        "lines": 11
-      },
-      "total": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 0,
-        "intermediates": 0,
-        "copies": 0,
-        "checks": 0,
-        "calls": 0,
-        "allocations": 0,
-        "lines": 11
-      },
-      "movement": {
-        "bytes_read": 8,
-        "bytes_written": 8,
-        "bytes_zeroed": 0,
-        "bytes_copied": 0,
-        "bytes_intermediates": 0,
-        "bytes_moved": 16
-      }
-    },
-    "isNone(Option)": {
-      "symbol": "isNone",
-      "module": "pga/multivectors",
-      "params": [
-        "Option"
-      ],
-      "returns": "bool",
-      "inline": true,
-      "own": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 0,
-        "intermediates": 0,
-        "copies": 0,
-        "checks": 0,
-        "calls": 0,
-        "allocations": 0,
-        "lines": 3
-      },
-      "total": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 0,
-        "intermediates": 0,
-        "copies": 0,
-        "checks": 0,
-        "calls": 0,
-        "allocations": 0,
-        "lines": 3
-      },
-      "movement": {
-        "bytes_read": 0,
-        "bytes_written": 0,
-        "bytes_zeroed": 0,
-        "bytes_copied": 0,
-        "bytes_intermediates": 0,
-        "bytes_moved": 0
-      }
-    },
-    "some(int)": {
-      "symbol": "some",
-      "module": "pga/multivectors",
-      "params": [
-        "int"
-      ],
-      "returns": "Option",
-      "inline": true,
-      "own": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 1,
-        "intermediates": 0,
-        "copies": 0,
-        "checks": 0,
-        "calls": 0,
-        "allocations": 0,
-        "lines": 5
-      },
-      "total": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 1,
-        "intermediates": 0,
-        "copies": 0,
-        "checks": 0,
-        "calls": 0,
-        "allocations": 0,
-        "lines": 5
-      },
-      "movement": {
-        "bytes_read": 8,
-        "bytes_written": 0,
-        "bytes_zeroed": 0,
-        "bytes_copied": 0,
-        "bytes_intermediates": 0,
-        "bytes_moved": 8
-      }
-    },
-    "get(Option)": {
-      "symbol": "get",
-      "module": "pga/multivectors",
-      "params": [
-        "Option"
-      ],
-      "returns": "NI*",
-      "inline": true,
-      "own": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 0,
-        "intermediates": 0,
-        "copies": 0,
-        "checks": 0,
-        "calls": 1,
-        "allocations": 0,
-        "lines": 26
-      },
-      "total": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 0,
-        "intermediates": 0,
-        "copies": 0,
-        "checks": 0,
-        "calls": 1,
-        "allocations": 0,
-        "lines": 29
-      },
-      "movement": {
-        "bytes_read": 0,
-        "bytes_written": 0,
-        "bytes_zeroed": 0,
-        "bytes_copied": 0,
-        "bytes_intermediates": 0,
-        "bytes_moved": 0
-      }
-    },
-    "get(Option)#u1": {
-      "symbol": "get",
-      "module": "pga/multivectors",
-      "params": [
-        "Option"
-      ],
-      "returns": "NI*",
-      "inline": true,
-      "own": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 0,
-        "intermediates": 0,
-        "copies": 0,
-        "checks": 0,
-        "calls": 1,
-        "allocations": 0,
-        "lines": 25
-      },
-      "total": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 0,
-        "intermediates": 0,
-        "copies": 0,
-        "checks": 0,
-        "calls": 1,
-        "allocations": 0,
-        "lines": 28
-      },
-      "movement": {
-        "bytes_read": 0,
-        "bytes_written": 0,
-        "bytes_zeroed": 0,
-        "bytes_copied": 0,
-        "bytes_intermediates": 0,
-        "bytes_moved": 0
-      }
-    },
-    "none(void)": {
-      "symbol": "none",
-      "module": "pga/multivectors",
-      "params": [
-        "void"
-      ],
-      "returns": "Option",
-      "inline": true,
-      "own": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 0,
-        "intermediates": 0,
-        "copies": 0,
-        "checks": 0,
-        "calls": 1,
-        "allocations": 0,
-        "lines": 3
-      },
-      "total": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 1,
-        "intermediates": 0,
-        "copies": 0,
-        "checks": 0,
-        "calls": 1,
-        "allocations": 0,
-        "lines": 6
-      },
-      "movement": {
-        "bytes_read": 0,
-        "bytes_written": 0,
-        "bytes_zeroed": 0,
-        "bytes_copied": 0,
-        "bytes_intermediates": 0,
-        "bytes_moved": 0
-      }
-    },
-    "none(void)#u5": {
-      "symbol": "none",
-      "module": "pga/multivectors",
-      "params": [
-        "void"
-      ],
-      "returns": "Option",
-      "inline": true,
-      "own": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 1,
-        "intermediates": 0,
-        "copies": 0,
-        "checks": 0,
-        "calls": 0,
-        "allocations": 0,
-        "lines": 3
-      },
-      "total": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 1,
-        "intermediates": 0,
-        "copies": 0,
-        "checks": 0,
-        "calls": 0,
-        "allocations": 0,
-        "lines": 3
-      },
-      "movement": {
-        "bytes_read": 0,
-        "bytes_written": 0,
-        "bytes_zeroed": 0,
-        "bytes_copied": 0,
-        "bytes_intermediates": 0,
-        "bytes_moved": 0
-      }
-    },
-    "grade(Multivector)": {
-      "symbol": "grade",
-      "module": "pga/multivectors",
-      "params": [
-        "Multivector"
-      ],
-      "returns": "Option",
-      "inline": false,
-      "own": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 1,
-        "intermediates": 0,
-        "copies": 0,
-        "checks": 48,
-        "calls": 113,
-        "allocations": 0,
-        "lines": 96
-      },
-      "total": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 34,
-        "intermediates": 0,
-        "copies": 0,
-        "checks": 48,
-        "calls": 145,
-        "allocations": 0,
-        "lines": 949
-      },
-      "movement": {
-        "bytes_read": 128,
-        "bytes_written": 0,
-        "bytes_zeroed": 0,
-        "bytes_copied": 0,
-        "bytes_intermediates": 0,
-        "bytes_moved": 128
-      }
-    },
     "∧(Multivector,Multivector)": {
       "symbol": "∧",
       "module": "pga/operators",
@@ -577,90 +59,48 @@
         "bytes_moved": 384
       }
     },
-    "☆(Multivector)": {
-      "symbol": "☆",
-      "module": "pga/operators",
+    "denseWedge(Multivector,Multivector)": {
+      "symbol": "denseWedge",
+      "module": "dense",
       "params": [
+        "Multivector",
         "Multivector"
       ],
       "returns": "Multivector",
       "inline": true,
       "own": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 0,
+        "multiplies": 81,
+        "adds": 37,
+        "subtractions": 28,
         "divides": 0,
         "fills_zero": 0,
         "intermediates": 0,
         "copies": 0,
         "checks": 0,
         "calls": 0,
-        "allocations": 0,
-        "lines": 16
-      },
-      "total": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 0,
-        "intermediates": 0,
-        "copies": 0,
-        "checks": 0,
-        "calls": 0,
-        "allocations": 0,
-        "lines": 16
-      },
-      "movement": {
-        "bytes_read": 128,
-        "bytes_written": 128,
-        "bytes_zeroed": 0,
-        "bytes_copied": 0,
-        "bytes_intermediates": 0,
-        "bytes_moved": 256
-      }
-    },
-    "⊞(Multivector)": {
-      "symbol": "⊞",
-      "module": "pga/operators",
-      "params": [
-        "Multivector"
-      ],
-      "returns": "Multivector",
-      "inline": false,
-      "own": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 2,
-        "intermediates": 1,
-        "copies": 0,
-        "checks": 2,
-        "calls": 2,
         "allocations": 0,
         "lines": 16
       },
       "total": {
         "multiplies": 81,
-        "adds": 65,
-        "subtractions": 0,
+        "adds": 37,
+        "subtractions": 28,
         "divides": 0,
-        "fills_zero": 2,
-        "intermediates": 1,
+        "fills_zero": 0,
+        "intermediates": 0,
         "copies": 0,
-        "checks": 2,
-        "calls": 2,
+        "checks": 0,
+        "calls": 0,
         "allocations": 0,
-        "lines": 48
+        "lines": 16
       },
       "movement": {
-        "bytes_read": 128,
+        "bytes_read": 256,
         "bytes_written": 128,
-        "bytes_zeroed": 256,
+        "bytes_zeroed": 0,
         "bytes_copied": 0,
-        "bytes_intermediates": 128,
-        "bytes_moved": 640
+        "bytes_intermediates": 0,
+        "bytes_moved": 384
       }
     },
     "∨(Multivector,Multivector)": {
@@ -689,266 +129,6 @@
         "multiplies": 81,
         "adds": 65,
         "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 0,
-        "intermediates": 0,
-        "copies": 0,
-        "checks": 0,
-        "calls": 0,
-        "allocations": 0,
-        "lines": 16
-      },
-      "movement": {
-        "bytes_read": 256,
-        "bytes_written": 128,
-        "bytes_zeroed": 0,
-        "bytes_copied": 0,
-        "bytes_intermediates": 0,
-        "bytes_moved": 384
-      }
-    },
-    "⊙(Multivector)": {
-      "symbol": "⊙",
-      "module": "pga/operators",
-      "params": [
-        "Multivector"
-      ],
-      "returns": "Multivector",
-      "inline": false,
-      "own": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 1,
-        "intermediates": 1,
-        "copies": 0,
-        "checks": 2,
-        "calls": 2,
-        "allocations": 0,
-        "lines": 15
-      },
-      "total": {
-        "multiplies": 162,
-        "adds": 130,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 3,
-        "intermediates": 2,
-        "copies": 0,
-        "checks": 4,
-        "calls": 4,
-        "allocations": 0,
-        "lines": 79
-      },
-      "movement": {
-        "bytes_read": 128,
-        "bytes_written": 128,
-        "bytes_zeroed": 384,
-        "bytes_copied": 0,
-        "bytes_intermediates": 256,
-        "bytes_moved": 896
-      }
-    },
-    "⊟(Multivector)": {
-      "symbol": "⊟",
-      "module": "pga/operators",
-      "params": [
-        "Multivector"
-      ],
-      "returns": "Multivector",
-      "inline": true,
-      "own": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 0,
-        "intermediates": 0,
-        "copies": 0,
-        "checks": 0,
-        "calls": 0,
-        "allocations": 0,
-        "lines": 16
-      },
-      "total": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 0,
-        "intermediates": 0,
-        "copies": 0,
-        "checks": 0,
-        "calls": 0,
-        "allocations": 0,
-        "lines": 16
-      },
-      "movement": {
-        "bytes_read": 128,
-        "bytes_written": 128,
-        "bytes_zeroed": 0,
-        "bytes_copied": 0,
-        "bytes_intermediates": 0,
-        "bytes_moved": 256
-      }
-    },
-    "⊡(Multivector)": {
-      "symbol": "⊡",
-      "module": "pga/operators",
-      "params": [
-        "Multivector"
-      ],
-      "returns": "Multivector",
-      "inline": false,
-      "own": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 3,
-        "intermediates": 2,
-        "copies": 0,
-        "checks": 3,
-        "calls": 3,
-        "allocations": 0,
-        "lines": 22
-      },
-      "total": {
-        "multiplies": 81,
-        "adds": 65,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 3,
-        "intermediates": 2,
-        "copies": 0,
-        "checks": 3,
-        "calls": 3,
-        "allocations": 0,
-        "lines": 70
-      },
-      "movement": {
-        "bytes_read": 128,
-        "bytes_written": 128,
-        "bytes_zeroed": 384,
-        "bytes_copied": 0,
-        "bytes_intermediates": 256,
-        "bytes_moved": 896
-      }
-    },
-    "∧(float,Multivector)": {
-      "symbol": "∧",
-      "module": "pga/operators",
-      "params": [
-        "float",
-        "Multivector"
-      ],
-      "returns": "Multivector",
-      "inline": true,
-      "own": {
-        "multiplies": 16,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 0,
-        "intermediates": 0,
-        "copies": 0,
-        "checks": 0,
-        "calls": 0,
-        "allocations": 0,
-        "lines": 30
-      },
-      "total": {
-        "multiplies": 16,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 0,
-        "intermediates": 0,
-        "copies": 0,
-        "checks": 0,
-        "calls": 0,
-        "allocations": 0,
-        "lines": 30
-      },
-      "movement": {
-        "bytes_read": 136,
-        "bytes_written": 128,
-        "bytes_zeroed": 0,
-        "bytes_copied": 0,
-        "bytes_intermediates": 0,
-        "bytes_moved": 264
-      }
-    },
-    "⊛(Multivector)": {
-      "symbol": "⊛",
-      "module": "pga/operators",
-      "params": [
-        "Multivector"
-      ],
-      "returns": "Multivector",
-      "inline": false,
-      "own": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 4,
-        "intermediates": 4,
-        "copies": 0,
-        "checks": 8,
-        "calls": 8,
-        "allocations": 0,
-        "lines": 61
-      },
-      "total": {
-        "multiplies": 178,
-        "adds": 130,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 41,
-        "intermediates": 6,
-        "copies": 0,
-        "checks": 61,
-        "calls": 159,
-        "allocations": 0,
-        "lines": 1289
-      },
-      "movement": {
-        "bytes_read": 128,
-        "bytes_written": 128,
-        "bytes_zeroed": 5248,
-        "bytes_copied": 0,
-        "bytes_intermediates": 768,
-        "bytes_moved": 6272
-      }
-    },
-    "denseWedge(Multivector,Multivector)": {
-      "symbol": "denseWedge",
-      "module": "dense",
-      "params": [
-        "Multivector",
-        "Multivector"
-      ],
-      "returns": "Multivector",
-      "inline": true,
-      "own": {
-        "multiplies": 81,
-        "adds": 37,
-        "subtractions": 28,
-        "divides": 0,
-        "fills_zero": 0,
-        "intermediates": 0,
-        "copies": 0,
-        "checks": 0,
-        "calls": 0,
-        "allocations": 0,
-        "lines": 16
-      },
-      "total": {
-        "multiplies": 81,
-        "adds": 37,
-        "subtractions": 28,
         "divides": 0,
         "fills_zero": 0,
         "intermediates": 0,
@@ -2243,6 +1423,50 @@
         "bytes_moved": 384
       }
     },
+    "∧(float,Multivector)": {
+      "symbol": "∧",
+      "module": "pga/operators",
+      "params": [
+        "float",
+        "Multivector"
+      ],
+      "returns": "Multivector",
+      "inline": true,
+      "own": {
+        "multiplies": 16,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 30
+      },
+      "total": {
+        "multiplies": 16,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 30
+      },
+      "movement": {
+        "bytes_read": 136,
+        "bytes_written": 128,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 264
+      }
+    },
     "denseScale(float,Multivector)": {
       "symbol": "denseScale",
       "module": "dense",
@@ -2849,6 +2073,49 @@
     "denseDualBulk(Multivector)": {
       "symbol": "denseDualBulk",
       "module": "dense",
+      "params": [
+        "Multivector"
+      ],
+      "returns": "Multivector",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 16
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 16
+      },
+      "movement": {
+        "bytes_read": 128,
+        "bytes_written": 128,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 256
+      }
+    },
+    "☆(Multivector)": {
+      "symbol": "☆",
+      "module": "pga/operators",
       "params": [
         "Multivector"
       ],
@@ -4609,6 +3876,49 @@
         "bytes_moved": 256
       }
     },
+    "⊟(Multivector)": {
+      "symbol": "⊟",
+      "module": "pga/operators",
+      "params": [
+        "Multivector"
+      ],
+      "returns": "Multivector",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 16
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 16
+      },
+      "movement": {
+        "bytes_read": 128,
+        "bytes_written": 128,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 256
+      }
+    },
     "denseCarrier(Multivector)": {
       "symbol": "denseCarrier",
       "module": "dense",
@@ -6224,7 +5534,7 @@
       "params": [
         "PointRound"
       ],
-      "returns": "float",
+      "returns": "ScalarHomogeneous",
       "inline": true,
       "own": {
         "multiplies": 4,
@@ -6235,9 +5545,9 @@
         "intermediates": 0,
         "copies": 0,
         "checks": 0,
-        "calls": 0,
+        "calls": 1,
         "allocations": 0,
-        "lines": 3
+        "lines": 23
       },
       "total": {
         "multiplies": 4,
@@ -6248,17 +5558,17 @@
         "intermediates": 0,
         "copies": 0,
         "checks": 0,
-        "calls": 0,
+        "calls": 1,
         "allocations": 0,
-        "lines": 3
+        "lines": 27
       },
       "movement": {
         "bytes_read": 32,
-        "bytes_written": 8,
+        "bytes_written": 16,
         "bytes_zeroed": 0,
         "bytes_copied": 0,
         "bytes_intermediates": 0,
-        "bytes_moved": 40
+        "bytes_moved": 48
       }
     },
     "normBulkSquared(PointRound)": {
@@ -7342,7 +6652,7 @@
       "params": [
         "Dipole"
       ],
-      "returns": "float",
+      "returns": "ScalarHomogeneous",
       "inline": true,
       "own": {
         "multiplies": 5,
@@ -7353,9 +6663,9 @@
         "intermediates": 0,
         "copies": 0,
         "checks": 0,
-        "calls": 0,
+        "calls": 1,
         "allocations": 0,
-        "lines": 3
+        "lines": 23
       },
       "total": {
         "multiplies": 5,
@@ -7366,17 +6676,17 @@
         "intermediates": 0,
         "copies": 0,
         "checks": 0,
-        "calls": 0,
+        "calls": 1,
         "allocations": 0,
-        "lines": 3
+        "lines": 27
       },
       "movement": {
         "bytes_read": 48,
-        "bytes_written": 8,
+        "bytes_written": 16,
         "bytes_zeroed": 0,
         "bytes_copied": 0,
         "bytes_intermediates": 0,
-        "bytes_moved": 56
+        "bytes_moved": 64
       }
     },
     "normBulkSquared(Dipole)": {
@@ -8460,7 +7770,7 @@
       "params": [
         "Circle"
       ],
-      "returns": "float",
+      "returns": "ScalarHomogeneous",
       "inline": true,
       "own": {
         "multiplies": 4,
@@ -8471,9 +7781,9 @@
         "intermediates": 0,
         "copies": 0,
         "checks": 0,
-        "calls": 0,
+        "calls": 1,
         "allocations": 0,
-        "lines": 3
+        "lines": 23
       },
       "total": {
         "multiplies": 4,
@@ -8484,17 +7794,17 @@
         "intermediates": 0,
         "copies": 0,
         "checks": 0,
-        "calls": 0,
+        "calls": 1,
         "allocations": 0,
-        "lines": 3
+        "lines": 27
       },
       "movement": {
         "bytes_read": 32,
-        "bytes_written": 8,
+        "bytes_written": 16,
         "bytes_zeroed": 0,
         "bytes_copied": 0,
         "bytes_intermediates": 0,
-        "bytes_moved": 40
+        "bytes_moved": 48
       }
     },
     "normBulkSquared(Circle)": {
@@ -10000,6 +9310,696 @@
         "bytes_copied": 0,
         "bytes_intermediates": 0,
         "bytes_moved": 32
+      }
+    },
+    "grade(Basis)": {
+      "symbol": "grade",
+      "module": "pga/algebra",
+      "params": [
+        "Basis"
+      ],
+      "returns": "int",
+      "inline": false,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 0,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 8
+      }
+    },
+    "$(Basis)": {
+      "symbol": "$",
+      "module": "pga/algebra",
+      "params": [
+        "Basis"
+      ],
+      "returns": "NimStringV2",
+      "inline": false,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 89
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 89
+      },
+      "movement": {
+        "bytes_read": 0,
+        "bytes_written": 0,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 0
+      }
+    },
+    "{}(Multivector,int)": {
+      "symbol": "{}",
+      "module": "projective_geometric_algebra_illuminated/pga",
+      "params": [
+        "Multivector",
+        "int"
+      ],
+      "returns": "Multivector",
+      "inline": false,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 1,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 40
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 1,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 40
+      },
+      "movement": {
+        "bytes_read": 136,
+        "bytes_written": 128,
+        "bytes_zeroed": 128,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 392
+      }
+    },
+    "{}(Multivector,int)#u1": {
+      "symbol": "{}",
+      "module": "projective_geometric_algebra_illuminated/pga",
+      "params": [
+        "Multivector",
+        "int"
+      ],
+      "returns": "Multivector",
+      "inline": false,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 1,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 1,
+        "calls": 1,
+        "allocations": 0,
+        "lines": 45
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 1,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 1,
+        "calls": 1,
+        "allocations": 0,
+        "lines": 56
+      },
+      "movement": {
+        "bytes_read": 136,
+        "bytes_written": 128,
+        "bytes_zeroed": 128,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 392
+      }
+    },
+    "toBase(int)": {
+      "symbol": "toBase",
+      "module": "pga/algebra",
+      "params": [
+        "int"
+      ],
+      "returns": "int",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 11
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 11
+      },
+      "movement": {
+        "bytes_read": 8,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 16
+      }
+    },
+    "isNone(Option)": {
+      "symbol": "isNone",
+      "module": "pga/multivectors",
+      "params": [
+        "Option"
+      ],
+      "returns": "bool",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 0,
+        "bytes_written": 0,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 0
+      }
+    },
+    "some(int)": {
+      "symbol": "some",
+      "module": "pga/multivectors",
+      "params": [
+        "int"
+      ],
+      "returns": "Option",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 1,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 5
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 1,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 5
+      },
+      "movement": {
+        "bytes_read": 8,
+        "bytes_written": 0,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 8
+      }
+    },
+    "get(Option)": {
+      "symbol": "get",
+      "module": "pga/multivectors",
+      "params": [
+        "Option"
+      ],
+      "returns": "NI*",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 1,
+        "allocations": 0,
+        "lines": 26
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 1,
+        "allocations": 0,
+        "lines": 29
+      },
+      "movement": {
+        "bytes_read": 0,
+        "bytes_written": 0,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 0
+      }
+    },
+    "get(Option)#u1": {
+      "symbol": "get",
+      "module": "pga/multivectors",
+      "params": [
+        "Option"
+      ],
+      "returns": "NI*",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 1,
+        "allocations": 0,
+        "lines": 25
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 1,
+        "allocations": 0,
+        "lines": 28
+      },
+      "movement": {
+        "bytes_read": 0,
+        "bytes_written": 0,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 0
+      }
+    },
+    "none(void)": {
+      "symbol": "none",
+      "module": "pga/multivectors",
+      "params": [
+        "void"
+      ],
+      "returns": "Option",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 1,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 1,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 1,
+        "allocations": 0,
+        "lines": 6
+      },
+      "movement": {
+        "bytes_read": 0,
+        "bytes_written": 0,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 0
+      }
+    },
+    "none(void)#u5": {
+      "symbol": "none",
+      "module": "pga/multivectors",
+      "params": [
+        "void"
+      ],
+      "returns": "Option",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 1,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 1,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 0,
+        "bytes_written": 0,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 0
+      }
+    },
+    "grade(Multivector)": {
+      "symbol": "grade",
+      "module": "pga/multivectors",
+      "params": [
+        "Multivector"
+      ],
+      "returns": "Option",
+      "inline": false,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 1,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 48,
+        "calls": 113,
+        "allocations": 0,
+        "lines": 96
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 34,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 48,
+        "calls": 145,
+        "allocations": 0,
+        "lines": 949
+      },
+      "movement": {
+        "bytes_read": 128,
+        "bytes_written": 0,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 128
+      }
+    },
+    "⊞(Multivector)": {
+      "symbol": "⊞",
+      "module": "pga/operators",
+      "params": [
+        "Multivector"
+      ],
+      "returns": "Multivector",
+      "inline": false,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 2,
+        "intermediates": 1,
+        "copies": 0,
+        "checks": 2,
+        "calls": 2,
+        "allocations": 0,
+        "lines": 16
+      },
+      "total": {
+        "multiplies": 81,
+        "adds": 65,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 2,
+        "intermediates": 1,
+        "copies": 0,
+        "checks": 2,
+        "calls": 2,
+        "allocations": 0,
+        "lines": 48
+      },
+      "movement": {
+        "bytes_read": 128,
+        "bytes_written": 128,
+        "bytes_zeroed": 256,
+        "bytes_copied": 0,
+        "bytes_intermediates": 128,
+        "bytes_moved": 640
+      }
+    },
+    "⊙(Multivector)": {
+      "symbol": "⊙",
+      "module": "pga/operators",
+      "params": [
+        "Multivector"
+      ],
+      "returns": "Multivector",
+      "inline": false,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 1,
+        "intermediates": 1,
+        "copies": 0,
+        "checks": 2,
+        "calls": 2,
+        "allocations": 0,
+        "lines": 15
+      },
+      "total": {
+        "multiplies": 162,
+        "adds": 130,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 3,
+        "intermediates": 2,
+        "copies": 0,
+        "checks": 4,
+        "calls": 4,
+        "allocations": 0,
+        "lines": 79
+      },
+      "movement": {
+        "bytes_read": 128,
+        "bytes_written": 128,
+        "bytes_zeroed": 384,
+        "bytes_copied": 0,
+        "bytes_intermediates": 256,
+        "bytes_moved": 896
+      }
+    },
+    "⊡(Multivector)": {
+      "symbol": "⊡",
+      "module": "pga/operators",
+      "params": [
+        "Multivector"
+      ],
+      "returns": "Multivector",
+      "inline": false,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 3,
+        "intermediates": 2,
+        "copies": 0,
+        "checks": 3,
+        "calls": 3,
+        "allocations": 0,
+        "lines": 22
+      },
+      "total": {
+        "multiplies": 81,
+        "adds": 65,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 3,
+        "intermediates": 2,
+        "copies": 0,
+        "checks": 3,
+        "calls": 3,
+        "allocations": 0,
+        "lines": 70
+      },
+      "movement": {
+        "bytes_read": 128,
+        "bytes_written": 128,
+        "bytes_zeroed": 384,
+        "bytes_copied": 0,
+        "bytes_intermediates": 256,
+        "bytes_moved": 896
+      }
+    },
+    "⊛(Multivector)": {
+      "symbol": "⊛",
+      "module": "pga/operators",
+      "params": [
+        "Multivector"
+      ],
+      "returns": "Multivector",
+      "inline": false,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 4,
+        "intermediates": 4,
+        "copies": 0,
+        "checks": 8,
+        "calls": 8,
+        "allocations": 0,
+        "lines": 61
+      },
+      "total": {
+        "multiplies": 178,
+        "adds": 130,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 41,
+        "intermediates": 6,
+        "copies": 0,
+        "checks": 61,
+        "calls": 159,
+        "allocations": 0,
+        "lines": 1289
+      },
+      "movement": {
+        "bytes_read": 128,
+        "bytes_written": 128,
+        "bytes_zeroed": 5248,
+        "bytes_copied": 0,
+        "bytes_intermediates": 768,
+        "bytes_moved": 6272
       }
     },
     "formatValue(NimStringV2*,NimStringV2)": {

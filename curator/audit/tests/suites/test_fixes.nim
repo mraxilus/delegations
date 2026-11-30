@@ -90,9 +90,9 @@ suite "Fixes":
     check checkForm(path, source, Kind.Nim.rule).len == 0  # form checks report none
     check checkComments(path, source).len == 0  # X.9 too, which static pass runs later
     check checkIdioms(path, source).len == 0  # idiom checks report none
-    for rule in ["trailing whitespace", "file ending", "trailing comment", "bracket import",
-                 "single bindings", "strictFuncs"]:
-      check fixed.anyIt(it.brief.startsWith(rule))  # each fixer reported
+    for rule in ["trailing-whitespace", "file-ending", "trailing-comment", "bracket-import",
+                 "single-bindings", "strictfuncs"]:
+      check fixed.anyIt(it.brief.startsWith(rule & " ("))  # each fixer reported, by id
     check fixed.allIt(it.path == path and it.brief.endsWith(")"))  # rule alone, cited
     check fixEntries(BRANCH_CURATOR, written).written.len == 0  # idempotent
 
@@ -109,6 +109,48 @@ suite "Fixes":
     let confined = fixEntries(BRANCH_CONTRIBUTOR, [inside, outside])
     check confined.refused.mapIt(it.path) == @[inside.path]  # contributor confined too
     check fixEntries("claude/setup", [inside]).refused[0].path.len == 0  # branch outside grammar
+
+
+  test "refusal of scope prints where rows stand, and one sentence counts its findings":
+    # Case: on detached `HEAD`, `koch fix` printed `0 findings.`, then refusal, `1 finding(s).`
+    #   and `Nothing written`, and exited 1, so two counts stood, one clean (critic of #1139).
+    #   Domain: each form, fix and dry run, branch outside grammar and path outside scope, alone
+    #   and beside finding left.
+    const
+      refusal = "Nothing written; fix writes only inside branch scope."
+      misnamed = "koch.branch-name: actual=\"HEAD\" message=\"branch must match " &
+          "`contributor/<domain>/<project>/<name>`, `curator/<project>/<name>` or " &
+          "`curator/<name>`\""
+      locked = "curator/audit/audit.nimble: koch.locked-nimble: actual=\"its copy there\" " &
+          "message=\"nimble file whose copy `atlas.lock` holds stays as written\""
+      outside = "curator/audit/src/a.nim: koch.branch-scope: message=\"path outside branch " &
+          "scope `contributor/ronri/alpha/`\""
+    let
+      dirty = entry("curator/audit/src/a.nim", DIRTY)
+      nimble = entry("curator/audit/audit.nimble", "version = \"0.1.0\" \n")
+      runs = [
+        ("HEAD", @[dirty], @[refusal, misnamed, "1 finding: 1 manual."]),
+        ("HEAD", @[dirty, nimble], @[refusal, misnamed, locked, "2 findings in 1 file: 2 manual."]),
+        (
+          BRANCH_CONTRIBUTOR,
+          @[dirty, nimble],
+          @[refusal, locked, outside, "2 findings in 2 files: 2 manual."],
+        ),
+      ]
+    for (branch, entries, expected) in runs:
+      let plan = fixEntries(branch, entries, [nimble.path])
+      check plan.written.len == 0 and plan.fixed.len == 0 and plan.refused.len == 1
+      for is_fixed in [false, true]:
+        let
+          (fixed, left, warned, refused) = (plan.fixed, plan.left, plan.warned, plan.refused)
+          line = linesFix(fixed, left, warned, [], Form.Line, is_fixed, refused = refused)
+          terminal = linesFix(fixed, left, warned, [], Form.Terminal, is_fixed, refused = refused)
+          blocks = (left & refused).rendered(Form.Terminal)
+        check line == expected  # pipe: line where rows stand, each finding, then one sentence
+        check terminal[0] == refusal and terminal[^1] == expected[^1]  # one sentence, last
+        check terminal[1..blocks.len] == blocks  # block of each finding, blank line before
+        for lines in [line, terminal]:
+          check not lines.anyIt(it.endsWith("finding(s).") or it == "0 findings.")  # one count
 
 
   test "clean entries write nothing and meet no scope, wherever they lie":
@@ -176,7 +218,7 @@ suite "Fixes":
         ": range[0..9], " & "b".repeat(24) & ": array[0..<4, int], c: int\n): int = c\n" &
         "  ## TODO: Document.\n"
       # split, joined and wrapped, ranges kept, and each declaration takes doc
-    check not fixed.anyIt(it.brief.startsWith("expression spacing"))  # no range respaced
+    check not fixed.anyIt(it.brief.startsWith("expression-spacing"))  # no range respaced
     check fixEntries(BRANCH_CURATOR, written).written.len == 0  # second run writes nothing
 
 
@@ -259,7 +301,7 @@ suite "Fixes":
     check parser.written.mapIt(it.content) ==
       @[head & "# la .alis. a la .bob. cu klama\n"]  # word stays, whitespace goes
     check tagger.written.mapIt(it.content) == @[head & "# la .alis. la .bob. cu klama\n"]
-    check parser.fixed.mapIt(it.brief) == @["trailing whitespace (VIII.5)"]  # other fixer runs
+    check parser.fixed.mapIt(it.brief) == @["trailing-whitespace (VIII.5)"]  # other fixer runs
     check fixEntries(branch_parser, [entry(DIRECTORY_PARSER & "/src/a.nim", fenced)]).warned.mapIt(
       it.brief,
     ) == @[
@@ -352,8 +394,62 @@ suite "Fixes":
     const unsettled =
       "File still changes after 3 rounds of fixers, so fix leaves it as written; got `3` rounds."
     check warnUnsettled("a.nim", Fix(source: "a\n", unsettled: unsettled)).mapIt(it.render) ==
-        @["a.nim: " & unsettled]  # `koch fix` prints it as note, as it is
+        @["a.nim: " & unsettled]  # whole file and no rule, so `koch fix` prints it as knoller
     check warnUnsettled("a.nim", Fix(source: "a\n")).len == 0  # settled source warns of nothing
+
+
+  test "file fixers do not settle prints and counts as knoller's does, and fails run":
+    # Case: `koch fix` printed `b.nim: note: message="…"`, counted it in row of table with no
+    #   name, and exited 0 (critic of #1139). Domain: each form, fix and dry run, file alone and
+    #   beside rewrite, one file and two; exit code over rewrite, refusal, note and unsettled
+    #   file, each held or not, fix and dry run.
+    const unsettled =
+      "File still changes after 3 rounds of fixers, so fix leaves it as written; got `3` rounds."
+    let
+      one = warnUnsettled("b.nim", Fix(source: "b\n", unsettled: unsettled))
+      two = warnUnsettled("c.nim", Fix(source: "c\n", unsettled: unsettled)) & one
+      fixed = [initReport("a.nim", 1, Rule.SpacingExpression).toFinding]
+      (line_b, line_c) = ("b.nim: unsettled: " & unsettled, "c.nim: unsettled: " & unsettled)
+    for is_fixed in [false, true]:
+      let
+        word = if is_fixed: "fixed" else: "auto"
+        outcome = if is_fixed: " fixed" else: " to fix"
+        sentence = "1 finding in 1 file: 1 " & word & "; 1 file unsettled."
+      check linesFix(fixed, [], one, [], Form.Line, is_fixed) ==
+          @["a.nim:1: expression-spacing (X.9)" & outcome, line_b, sentence]  # as knoller prints
+      check linesFix(fixed, [], one, [], Form.Terminal, is_fixed) == @[
+        "a.nim  :1  expression-spacing (X.9)  1 " & word,
+        line_b,
+        "",
+        "                    auto  manual  note",
+        "expression-spacing     1       ·     ·",
+        "─".repeat(38),
+        "total                  1       0     0",
+        "",
+        sentence,
+      ]  # row, then unsettled file, then table of each rule alone, then sentence
+      check linesFix([], [], one, [], Form.Line, is_fixed) ==
+          @[line_b, "0 findings; 1 file unsettled."]  # no clean count beside exit 1
+      check linesFix([], [], one, [], Form.Terminal, is_fixed) ==
+          @[line_b, "", "0 findings; 1 file unsettled."]
+      check linesFix([], [], two, [], Form.Line, is_fixed) ==
+          @[line_b, line_c, "0 findings; 2 files unsettled."]  # sorted by path
+    let
+      refused = fixEntries("HEAD", [entry("curator/audit/src/a.nim", DIRTY)]).refused
+      note = @[initReport(
+        "b.nim", 1, Rule.FenceHeld, "Fence keeps its lines as written; got lines `1` to `2`."
+      ).toFinding]
+    # Exit 1 where scope refuses, where file is unsettled, or where dry run leaves change due;
+    #   note fails none.
+    for has_rewrite in [false, true]:
+      for has_refusal in [false, true]:
+        for warned in [newSeq[Finding](), note, one, note & one]:
+          for is_fixed in [false, true]:
+            let
+              rewrites = if has_rewrite: @fixed else: @[]
+              refusal = if has_refusal: refused else: @[]
+              is_failed = has_refusal or one[0] in warned or (has_rewrite and not is_fixed)
+            check codeFix(rewrites, warned, refusal, is_fixed) == ord(is_failed)
 
 
   test "fixer that would move fenced lines is skipped, and its finding stays for hand":
@@ -428,7 +524,7 @@ suite "Fixes":
       ]
       plan = fixEntries(BRANCH_CURATOR, [tree[1]], context = initContext(tree))
     check plan.written.mapIt(it.content) == @[aliased]  # V.8
-    check plan.fixed.mapIt((it.line, it.brief)) == @[(5, "landmark alias (V.8)")]
+    check plan.fixed.mapIt((it.line, it.brief)) == @[(5, "landmark-alias (V.8)")]
     let again = @[tree[0]] & plan.written
     check fixEntries(BRANCH_CURATOR, plan.written, context = initContext(again)).written.len == 0
     let
@@ -553,7 +649,7 @@ suite "Fixes":
       tree = @[entry(path, module)]
       plan = fixEntries(BRANCH_CURATOR, tree, context = initContext(tree, tree, [answer]))
     check plan.written[0].content == module.replace("x.float", "float(x)")
-    check plan.fixed.mapIt(it.brief) == @["type conversion (STYLE.md §5)"]
+    check plan.fixed.mapIt(it.brief) == @["type-conversion (STYLE.md §5)"]
     check fixEntries(BRANCH_CURATOR, plan.written).written.len == 0  # second fix writes nothing
     let
       failed = Answer(path: path, reason: "undeclared identifier: 'x'")
@@ -602,9 +698,9 @@ suite "Fixes":
       (reaching_none.path, head & "import ./a\n"),
     ]  # STYLE.md §5
     check plan.fixed.mapIt((it.path, it.line, it.brief)) == @[
-      (module.path, 5, "marker used (STYLE.md §5)"),
-      (module.path, 10, "expression spacing (X.9)"),  # line as given, though doc moved below 5
-      (reaching_none.path, 5, "marker used (STYLE.md §5)"),
+      (module.path, 5, "marker-used (STYLE.md §5)"),
+      (module.path, 10, "expression-spacing (X.9)"),  # line as given, though doc moved below 5
+      (reaching_none.path, 5, "marker-used (STYLE.md §5)"),
     ]
     check plan.left.mapIt((it.path, it.line, it.brief)) == @[
       (module.path, 7, "private symbol sibling `b.nim` reaches carries `{.used.}` and comment " &
@@ -647,7 +743,7 @@ suite "Fixes":
       (proven.path, proven.content.replace("proc twice", "func twice")),
     ]  # STYLE.md §1
     check plan.fixed.mapIt((it.path, it.line, it.brief)) == @[
-      (proven.path, 5, "func pure (STYLE.md §1)"),
+      (proven.path, 5, "func-pure (STYLE.md §1)"),
     ]
     check plan.left.mapIt((it.path, it.line, it.brief)) == @[
       (proven.path, 9, "routine with no effect beyond its parameters is `func` (STYLE.md §1); " &
@@ -672,9 +768,9 @@ suite "Fixes":
     pures[pointing.path] = Pures(pointing: @[(7, 0)])
     let plan = fixEntries(BRANCH_CURATOR, tree, context = initContext(tree, tree, pures = pures))
     check plan.written.mapIt((it.path, it.content)) ==
-      @[(pointing.path, pointing.content.replace("func size", "proc size"))]  # STYLE.md §1
+        @[(pointing.path, pointing.content.replace("func size", "proc size"))]  # STYLE.md §1
     check plan.fixed.mapIt((it.path, it.line, it.brief)) ==
-      @[(pointing.path, 7, "func pure (STYLE.md §1)")]
+        @[(pointing.path, 7, "func-pure (STYLE.md §1)")]
 
 
   test "facts of each project read from disk under root, as knoller's command line reads them":
@@ -829,7 +925,7 @@ suite "Fixes":
         "when isMainModule:\n  main()\n",
     ]  # V.10, and X.2 before routine after imports
     check plan.fixed.mapIt((it.line, it.brief)) == @[
-      (9, "entry block (V.10)"), (0, "definition blank lines (X.2)"),
+      (9, "entry-block (V.10)"), (0, "definition-blank-lines (X.2)"),
     ]  # blank line before `proc main`, which fix inserts, so at line `0`
     check fixEntries(BRANCH_CURATOR, plan.written).written.len == 0  # second fix writes nothing
     let held = fixEntries(
@@ -878,13 +974,13 @@ suite "Fixes":
         "  let count = runAll()\n  echo count\n\n\nwhen isMainModule:\n  main()\n",
     ]  # V.1, V.10
     check plan.fixed.mapIt((it.path, it.line, it.brief)) == @[
-      (a.path, 5, "name case (V.1)"),
-      (a.path, 7, "definition blank lines (X.2)"),
-      (b.path, 11, "name case (V.1)"),
-      (b.path, 11, "name case (V.1)"),
-      (b.path, 12, "name case (V.1)"),
-      (b.path, 11, "entry block (V.10)"),
-      (b.path, 0, "definition blank lines (X.2)"),
+      (a.path, 5, "name-case (V.1)"),
+      (a.path, 7, "definition-blank-lines (X.2)"),
+      (b.path, 11, "name-case (V.1)"),
+      (b.path, 11, "name-case (V.1)"),
+      (b.path, 12, "name-case (V.1)"),
+      (b.path, 11, "entry-block (V.10)"),
+      (b.path, 0, "definition-blank-lines (X.2)"),
     ]  # each report at line of source as given, by rule knoller's check names
     check plan.left.len == 0
     let again = plan.written
@@ -915,7 +1011,7 @@ suite "Fixes":
       head & "let TEMPORARY_DIRECTORY* = \"a\"  ## Directory.\n",
       head & "import ./a\n\nlet PATH_HOME = TEMPORARY_DIRECTORY  ## Home.\n",
     ]  # V.1, V.6
-    check plan.fixed.mapIt(it.brief) == @["name case (V.1)", "name case (V.1)"]  # one rename
+    check plan.fixed.mapIt(it.brief) == @["name-case (V.1)", "name-case (V.1)"]  # one rename
     check plan.written.mapIt(checkNames(it.path, it.content, []).len) == @[0, 0]  # V.1, V.6
 
 
@@ -959,9 +1055,9 @@ suite "Fixes":
       cased.content.replace("Antibasis", "BASIS_ANTI"),
     ]  # V.2, V.1
     check plan.fixed.mapIt((it.path, it.line, it.brief)) == @[
-      (glued.path, 5, "name cut (V.2)"),
-      (glued.path, 7, "name cut (V.2)"),
-      (cased.path, 5, "name case (V.1)"),
+      (glued.path, 5, "name-cut (V.2)"),
+      (glued.path, 7, "name-cut (V.2)"),
+      (cased.path, 5, "name-case (V.1)"),
     ]  # joined rename takes rule of case, as knoller names it
 
 
@@ -1085,7 +1181,7 @@ suite "Fixes":
       GROUPED.replace("@(x) +", "@x +"), other.replace("@(y) +", "@y +"),
       GROUPED.replace("@(x) +", "@x +"),
     ]  # group parser refuses stays
-    check fix.fixed.filterIt("needless parentheses" in it.brief).len == 3
+    check fix.fixed.filterIt("needless-parentheses" in it.brief).len == 3
     check fix.asked.len == 0
     let again = fixProven(BRANCH_CURATOR, tree, fix.written, [], initContext(tree), stub)
     check again.fix.written.len == 0  # second fix writes nothing

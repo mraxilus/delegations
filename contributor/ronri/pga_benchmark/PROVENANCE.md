@@ -109,17 +109,31 @@ and a root, because the library measures both. The Terathon Math Library gives t
 each, as `SquaredBulkNorm` and its siblings, and it spells no root. A norm on the antiscalar wears
 `Antiscalar`, as the rigid weight norm does.
 
-The root of the radius norm is the float root of its square, so an imaginary object reads NaN, as
-the library at pin does. The suites count NaN in the same element of both as agreement for that norm
-alone. Each radius row also holds a floor of objects with a real root. Every other row keeps the
-strict comparison.
+The root of the radius norm is `ScalarHomogeneous`, the homogeneous scalar s𝟏 + t𝟙 of the glossary.
+A real object has a square that is not negative, and its root lands on 𝟙 as the antiscalar. An
+imaginary object puts the root of its negated square on 𝟏 as the scalar. At cga4d and cga5d, 𝟏 ⟇ 𝟏 =
+−𝟙, so each root squares back under ⟇ to the square, as (4.45) asks. The library at pin takes the
+root on 𝟙 alone, so an imaginary object reads NaN there.
+
+Each radius row of the suites holds three laws, and each object meets two of them. The root of the
+reference squares back under ⟇ to the square of the library. On a real object, the library equals
+the reference. On an imaginary object, the root of the reference is not negative, and the library
+reads NaN on the antiscalar and zero elsewhere. That NaN is the gap, and a floor of each sign keeps
+both branches in the run.
 
 The square of the center norm is the round bulk norm squared plus the flat weight norm squared
 (4.43). The library declares the center norm as an error, so no measurand pairs it, and `MISSING`
 names it as a gap. A law holds each form to the two norms that the library spells.
 
-Rejected: a radius root that gives an imaginary object a value, as P10 does. The reference times
-what the pin computes, and another policy would time other work.
+Rejected: the float root of a negative square, which gives NaN as the library at pin does. The
+ruling of #1132 takes the root that the book gives. Each root costs one `abs` and one test of the
+sign, and on an imaginary object the timed pair compares a root with a NaN.
+
+Measured by hand on 2026-11-30 with `-d:release`, on a Xeon of family 6 model 207. Each form ran
+alone in a loop over the round points of cga5d, for 4000 rounds in two passes. At the median, the
+float root takes 1.70 ns for each object, and the root of either sign 2.11 ns. A select of each
+field and a root of each clamped sign also take 2.11 ns, so the form with the test stays. The loop
+is not kept, and it reads `getMonoTime` around one call for each object.
 
 Verified by `test_cga5d.nim` and `test_cga4d.nim`. The suites `Chapter 2`, `Wiki: Flat bulk`,
 `Wiki: Flat weight` and `Wiki: Radius norm` hold each form against the library on the pools. Suite
@@ -138,7 +152,7 @@ negates each component, so the weight of a flat point lies near −1. Rejected: 
 directly, which give a line whose direction and moment are not orthogonal, and so no line. The pools
 draw the flats after every round object, so the round pools hold the same objects as before. The
 order of draws in `fillPools` holds this, and no test does. Measured on 2026-11-29, the share of NaN
-of each round radius row reads the same before and after the flats.
+that the library gives on each round radius row reads the same before and after the flats.
 
 Every other typed row of the catalogue takes round objects alone, and gives a flat object only as a
 result, as the carrier does. Verified by `test_cga5d.nim` and `test_cga4d.nim`. The suites
@@ -254,9 +268,10 @@ every reference function to the multiplies, adds and divides that its C spends. 
 reference function to no zero fill, no whole copy and no error check. The count it reads must reach
 `FLOOR_FUNCTIONS_REFERENCE`, which is 73 at rga4d, 84 at cga5d, 50 at rga3d and 66 at cga4d.
 
-The movement model reads the size of a typed stem from the module of the function that reads
-it. The 2D and 3D references share type names at other sizes: a 2D point is 24 bytes, and a 3D
-one 32. Suite `Internal: Inspector` holds both sizes.
+The movement model reads the size of a typed stem from the module of the function that reads it. The
+2D and 3D references share type names at other sizes: a 2D point is 24 bytes, and a 3D one 32. Suite
+`Internal: Inspector` holds both sizes. A stem that the model does not know moves no byte. So that
+suite also holds that the model knows each stem of each typed reference.
 
 ## Widening and pools
 
@@ -384,7 +399,7 @@ One run times both implementations, so the runs pair by index, and each run give
 ratio. The docket draws one tick for each of those ratios. Rejected: the spread of rounds inside
 one run, because it misses drift between runs. That drift is the larger part on this machine.
 
-**The runtime baselines are from 2026-11-26 at all four algebras**, five runs each on `linux
+**The runtime baselines are from 2026-11-30 at all four algebras**, five runs each on `linux
 amd64, 4 cores`, a Xeon of family 6 model 207. They ran at the pin `7ef9f4d` under Nim 2.4.0, with
 nothing else on the machine. Each algebra keeps the one of three takes of that day whose median
 paired spread is smallest, as the Architect ruled on 2026-10-19 (D5).
@@ -825,14 +840,14 @@ bound is an estimate.
 
 **What the library spends in time against them.** The runtime baselines time each dense form
 beside the library, five alternating runs at four algebras. They ran on `linux amd64, 4 cores`, a
-Xeon of family 6 model 207, on 2026-11-26. The median general measurand runs ×1.00 its dense form
+Xeon of family 6 model 207, on 2026-11-30. The median general measurand runs ×1.00 its dense form
 at each algebra, since most library operators are already one generated table. The compound
-operations are not. They run ×2.1 to ×4.4 their dense forms, from the antisupport at rga3d to the
+operations are not. They run ×2.12 to ×4.31 their dense forms, from the antisupport at rga3d to the
 centre at cga4d.
 
-The grade selection runs ×1.1 to ×2.2, and the antigrade selection ×2.5 to ×3.4. The norms run
-×0.97 to ×1.23. Sum, difference and negation run ×0.63 to ×1.01, and the unitizes and
-normalizations ×0.53 to ×0.97. So a dense form is a measure, and never a lower bound on time.
+The grade selection runs ×1.07 to ×2.29, and the antigrade selection ×2.45 to ×3.17. The norms run
+×0.98 to ×1.11. Sum, difference and negation run ×0.63 to ×1.01, and the unitizes and
+normalizations ×0.59 to ×0.97. So a dense form is a measure, and never a lower bound on time.
 
 Rejected: a dense form written by hand for each operation. There are 40 to 47 operations at
 each of four algebras, and forms by hand would drift from the library as it moves. The
@@ -1732,7 +1747,7 @@ static counts are `baseline/static_<algebra>.json`, from `baseline`. They are ex
 compiler commit, with loop trips weighted. The runtime medians are
 `baseline/runtime_<algebra>.json`, from `bench`: five alternating runs of 40 rounds over 1024
 objects, in nanoseconds for each object. Each file names its date, machine, commits and flags
-under `taken`. At the pin they are from 2026-11-26 on `linux amd64, 4 cores`, a Xeon of family 6
+under `taken`. At the pin they are from 2026-11-30 on `linux amd64, 4 cores`, a Xeon of family 6
 model 207.
 
 `gaps.md` and the docket show each gap of the pin from those files, and `show` prints the C and
@@ -1805,10 +1820,10 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
 - One machine name can hold more than one processor. Under `linux amd64, 4 cores`, pin `3d9696e`
   ran `wedge` at cga5d in 48.49 ns on a Xeon of family 6 model 173, as the stamps at `08a1c416`
   name. It ran it in 65.19 ns on model 207, as the stamps at `748033ef` name. Pin `7ef9f4d` runs
-  it in 66.13 ns on model 207. A stamp from before the ruling of 2026-11-15 names no processor.
-- The baselines and each evaluation but those of P02, P06 and P13 ran on one processor, a Xeon
-  of family 6 model 207, on 2026-11-26. The evaluation of P13 ran on 2026-11-28 on model 173,
-  and it timed pin in the same run, so its ratios compare one machine.
+  it in 65.45 ns on model 207. A stamp from before the ruling of 2026-11-15 names no processor.
+- Each evaluation but those of P02, P06 and P13 ran on a Xeon of family 6 model 207, on
+  2026-11-26. The baselines ran on the same model, on 2026-11-30. The evaluation of P13 ran on
+  2026-11-28 on model 173, and it timed pin in the same run, so its ratios compare one machine.
   The stamps of P02 and P06 name no processor, which leaves their machine unknown. So a time of
   P02 or P06 compares with another time only where the times of pin agree.
 - Movement is modelled from the bytes that the code names, and never measured as cache

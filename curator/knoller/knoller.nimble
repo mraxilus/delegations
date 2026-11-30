@@ -1,7 +1,7 @@
 # Package description read by Atlas and nimble; requirements live here (Article II.8).
 #   Standard library only, so package installs anywhere its compiler does (II.8).
 
-version = "0.3.1"
+version = "0.4.0"
 author = "Emmanuel M. Smith"
 description = "Fixers of Nim source that read text of one file alone."
 license = "Prosperity-3.0.0"

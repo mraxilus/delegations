@@ -185,7 +185,7 @@ func fixExportsDead*(
         path,
         i + 1,
         Check.ExportDead,
-        "dead export (CURATOR.md, Checks reference)",
+        Check.ExportDead.id & " (CURATOR.md, Checks reference)",
       )
   result.source = lines.join("\n")
 

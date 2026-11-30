@@ -9,7 +9,7 @@
 ##     ls-files` lists under it, sorted. Named file of other extension is passed over; path
 ##     naming nothing is usage error, and so is directory naming no Nim file, which says why:
 ##     it lies outside git work tree, or git lists no Nim file under it (`listing`). Silent
-##     `0 to fix.` would read as clean run over files never read. Git runs as direct process,
+##     `0 findings.` would read as clean run over files never read. Git runs as direct process,
 ##     its stderr read apart from paths, so warning never glues to first of them (`runGit`).
 ##   Nimble file whose copy `atlas.lock` beside it holds is passed over (`nimblesLocked`).
 ##   Fix writes only file that changes; `--check` writes none, and reports each change due.
@@ -22,8 +22,10 @@
 ##   Line form, sorted by path, line, then rule id: `path:line: <rule-id> fixed`, or `to fix`
 ##     with `--check`; `path: unsettled: <message>` for file fixers do not settle, which stays
 ##     as written, with no line and no rule, since fault is tool's (`Fix.unsettled`); then each
-##     finding of `manual`, then of `note`, through renderer (STYLE.md §3); then count, `N
-##     fixed.` or `N to fix.`. Line `0` is whole file, so its location is path alone.
+##     finding of `manual`, then of `note`, through renderer (STYLE.md §3); then sentence
+##     terminal form closes on, with no table (`renderSentence`, ruling D2 of #1139), so last
+##     line counts each group and each unsettled file. Line `0` is whole file, so its location is
+##     path alone.
 ##   Terminal form: rows of `auto` (`renderRows`), `fixed` or `auto` after count; unsettled
 ##     files; block of each finding of `manual`, then of `note`, with text of its line as given;
 ##     then table by rule and group and one sentence, which counts unsettled files too
@@ -570,9 +572,10 @@ func joined(
   ##   `auto`, finding left of `manual`, and fence, debug output, pass that resolved none and
   ##   each failure of prover of `note`, through renderer in form asked (STYLE.md §3).
   ##   Line form prints rewrite and unsettled file on one line each, each other finding on one
-  ##     line, then count, as tool reads it. Terminal form prints rewrites as rows, `fixed` after
-  ##     run that writes them, then unsettled files, then block of each other finding, blank line
-  ##     before each, then table and sentence (`renderTally`, #1127).
+  ##     line, then sentence of terminal form, as tool reads it (#1139). Terminal form prints
+  ##     rewrites as rows, `fixed` after run that writes them, then unsettled files, then block of
+  ##     each other finding, blank line before each, then table and sentence (`renderTally`,
+  ##     #1127).
   var
     fixed, left, held: seq[Report]
     unsettled: seq[string]
@@ -600,16 +603,16 @@ func joined(
     if failure.len > 0:
       let report = initReport("", 0, Rule.ParenthesesNeedless, failure)
       notices.add report.toNotice(group = GroupNotice.Note)
+  let autos = fixed.sorted.mapIt(it.toNotice(group = GroupNotice.Auto))
   case form
   of Form.Line:
     let outcome = if is_check: " to fix" else: " fixed"
     for report in fixed.sorted: result.lines.add report.located & outcome
     for line in unsettled.sorted: result.lines.add line
     for notice in notices: result.lines.add notice.render(form)
-    result.lines.add $fixed.len & outcome & "."
+    result.lines.add (autos & notices).renderSentence(not is_check, unsettled = unsettled.len)
   of Form.Terminal:
     # Rows of `auto` first, then unsettled files, then block of each other finding, then table.
-    let autos = fixed.sorted.mapIt(it.toNotice(group = GroupNotice.Auto))
     result.lines.add autos.renderRows(not is_check, is_colored)
     for line in unsettled.sorted: result.lines.add line
     for notice in notices:

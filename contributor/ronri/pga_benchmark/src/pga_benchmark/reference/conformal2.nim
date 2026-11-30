@@ -39,7 +39,8 @@
 ##       `SquaredWeightNorm` of `TSRigid2D.h`; Terathon spells no zero round square of flat.
 ##     Center norm squared is ‖𝐮‖∙² + ‖𝐮‖□², i.e. (4.43). Library declares `|⊙` as error, so
 ##       center norm pairs no library form, and stands in `MISSING` of catalogue as gap.
-##     Radius root is float root of its square, so imaginary object reads NaN, as in library.
+##     Radius root is homogeneous scalar: real object holds root on 𝟙, imaginary one holds
+##       root of negated square on 𝟏. Library roots 𝟙 alone, so imaginary object reads NaN there.
 ##   Cost: flat objects are operands of parts and norms alone; every other typed map takes
 ##     round objects, and gives flats only as results, as carrier does.
 
@@ -478,10 +479,14 @@ func normWeightFlat*(a: PointRound): Antiscalar {.inline.} =
   ## Get flat weight norm, i.e. ‖𝐚‖□ = 0 for round point, by Table 4.28; 0 mul.
   Antiscalar(0.0)
 
-func normRadius*(a: PointRound): Antiscalar {.inline.} =
-  ## Get radius norm, i.e. ‖𝐚‖⊘, by Table 4.29; 4 mul, 2 sub, 1 sqrt.
-  ##   Float root of negative square is NaN, as library's root is, so imaginary object reads NaN.
-  Antiscalar(sqrt(2.0 * a.w * a.u - a.x * a.x - a.y * a.y))
+func normRadius*(a: PointRound): ScalarHomogeneous {.inline.} =
+  ## Get radius norm, i.e. ‖𝐚‖⊘, by Table 4.29; 4 mul, 2 sub, 1 abs, 1 sqrt.
+  ##   Root of square lands on 𝟙 where square is not negative, else root of its negation on 𝟏.
+  ##     𝟏 ⟇ 𝟏 = -𝟙 here, so either root squares back under ⟇ to square on 𝟙.
+  let
+    square = 2.0 * a.w * a.u - a.x * a.x - a.y * a.y
+    root = sqrt(abs(square))
+  if square >= 0.0: ScalarHomogeneous(s: 0.0, t: root) else: ScalarHomogeneous(s: root, t: 0.0)
 
 func normCenter*(a: PointRound): float {.inline.} =
   ## Get center norm, i.e. ‖𝐚‖⊙, by Table 4.29; 2 mul, 1 add, 1 sqrt.
@@ -528,10 +533,14 @@ func normWeightFlat*(d: Dipole): Antiscalar {.inline.} =
   ## Get flat weight norm, i.e. ‖𝐝‖□ = |dᵖʷ|, by Table 4.28; 1 abs.
   Antiscalar(abs(d.p.w))
 
-func normRadius*(d: Dipole): Antiscalar {.inline.} =
-  ## Get radius norm, i.e. ‖𝐝‖⊘, by Table 4.29; 5 mul, 3 sub, 1 sqrt.
-  ##   Float root of negative square is NaN, as library's root is, so imaginary object reads NaN.
-  Antiscalar(sqrt(d.p.w * d.p.w - d.g.w * d.g.w - 2.0 * (d.g.x * d.p.y - d.g.y * d.p.x)))
+func normRadius*(d: Dipole): ScalarHomogeneous {.inline.} =
+  ## Get radius norm, i.e. ‖𝐝‖⊘, by Table 4.29; 5 mul, 3 sub, 1 abs, 1 sqrt.
+  ##   Root of square lands on 𝟙 where square is not negative, else root of its negation on 𝟏.
+  ##     𝟏 ⟇ 𝟏 = -𝟙 here, so either root squares back under ⟇ to square on 𝟙.
+  let
+    square = d.p.w * d.p.w - d.g.w * d.g.w - 2.0 * (d.g.x * d.p.y - d.g.y * d.p.x)
+    root = sqrt(abs(square))
+  if square >= 0.0: ScalarHomogeneous(s: 0.0, t: root) else: ScalarHomogeneous(s: root, t: 0.0)
 
 func normCenter*(d: Dipole): float {.inline.} =
   ## Get center norm, i.e. ‖𝐝‖⊙, by Table 4.29; 2 mul, 1 add, 1 sqrt.
@@ -577,10 +586,14 @@ func normWeightFlat*(c: Circle): Antiscalar {.inline.} =
   ## Get flat weight norm, i.e. ‖𝐜‖□, by Table 4.28; 2 mul, 1 add, 1 sqrt.
   Antiscalar(sqrt(c.x * c.x + c.y * c.y))
 
-func normRadius*(c: Circle): Antiscalar {.inline.} =
-  ## Get radius norm, i.e. ‖𝐜‖⊘, by Table 4.29; 4 mul, 1 add, 1 sub, 1 sqrt.
-  ##   Float root of negative square is NaN, as library's root is, so imaginary object reads NaN.
-  Antiscalar(sqrt(c.x * c.x + c.y * c.y - 2.0 * c.w * c.u))
+func normRadius*(c: Circle): ScalarHomogeneous {.inline.} =
+  ## Get radius norm, i.e. ‖𝐜‖⊘, by Table 4.29; 4 mul, 1 add, 1 sub, 1 abs, 1 sqrt.
+  ##   Root of square lands on 𝟙 where square is not negative, else root of its negation on 𝟏.
+  ##     𝟏 ⟇ 𝟏 = -𝟙 here, so either root squares back under ⟇ to square on 𝟙.
+  let
+    square = c.x * c.x + c.y * c.y - 2.0 * c.w * c.u
+    root = sqrt(abs(square))
+  if square >= 0.0: ScalarHomogeneous(s: 0.0, t: root) else: ScalarHomogeneous(s: root, t: 0.0)
 
 func normCenter*(c: Circle): float {.inline.} =
   ## Get center norm, i.e. ‖𝐜‖⊙, by Table 4.29; 2 mul, 1 add, 1 sqrt.
