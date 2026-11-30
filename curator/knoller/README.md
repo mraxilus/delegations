@@ -368,7 +368,8 @@ The release build holds the standard run of the PGA library at its pin under 1 s
 makes a fast rule ask the compiler takes the run past 1 s. The debug build that `nim c` makes
 takes near 3 s on the library (`PROVENANCE.md`, Classes of rules).
 
-This needs the compiler that the project pins in `knoller.nimble`, and git. To serve the pin of
+This needs the compiler that the project pins in `knoller.nimble`, and git, for the reasons that
+`PROVENANCE.md`, Git, gives. To serve the pin of
 another project, knoller may also need `curl`, `tar` and `sha256sum`, and a C compiler to build a
 commit. `koch list-packages` names the packages that hold the first three.
 
