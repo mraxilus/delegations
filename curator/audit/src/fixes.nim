@@ -440,7 +440,8 @@ func initContext*(
 func warnUnsettled*(path: string, fix: Fix): seq[Finding] =
   ## Warn that knoller's fixers leave source as written, since they do not settle it: message
   ##   knoller gives (`Fix.unsettled`), whole file, and no article, since fault is tool's and
-  ##   no rule of style; none where source settles. `koch fix` prints it as note.
+  ##   no rule of style; none where source settles. `koch fix` prints and counts it as knoller
+  ##   does, and fails run (`linesFix`, `codeFix`).
   if fix.unsettled.len > 0: result.add finding(path, 0, fix.unsettled)
 
 

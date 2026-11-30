@@ -28,7 +28,8 @@
 ##   `koch fix` prints in form of run of knoller (`linesFix`, ruling D2 of #1139): rewrite as
 ##     row of knoller at terminal, and on one line of its own in pipe (`render`); then each other
 ##     finding, each finding of scope among them where scope refuses; then table and sentence at
-##     terminal, sentence alone in pipe.
+##     terminal, sentence alone in pipe. File fixers do not settle prints and counts as knoller's
+##     does, and fails run, as it fails knoller's (`codeFix`).
 
 {.experimental: "strictFuncs".}
 
@@ -273,6 +274,12 @@ func rendered*(
     result.add f.toNotice(source, group).render(form, is_colored)
 
 
+func isUnsettled(f: Finding): bool =
+  ## Tell whether note of `koch fix` is file knoller's fixers do not settle (`warnUnsettled`):
+  ##   only note naming no rule, since fault is tool's.
+  f.rule.len == 0
+
+
 func linesFix*(
   fixed, left, warned, failures: openArray[Finding];
   form: Form;
@@ -293,14 +300,19 @@ func linesFix*(
   ##   Refusal of scope writes nothing and reports no rewrite (`fixes.scoped`), so line saying so
   ##     stands where rows would; sentence counts each finding of scope beside findings left, so
   ##     one count closes run, last, as in knoller, and no clean count stands beside exit 1.
+  ##   File fixers do not settle is no finding, and prints as knoller prints it, after rewrites:
+  ##     `path: unsettled: <message>`, in both forms; sentence counts it last, as `; 1 file
+  ##     unsettled`, and table names no rule for it.
   let
     ordered = fixed.sorted
     manual = @left & @refused
+    notes = warned.filterIt(not it.isUnsettled)
+    unsettled = warned.filterIt(it.isUnsettled).sorted.mapIt(it.path & ": unsettled: " & it.message)
     rows = ordered.mapIt(Notice(path: it.path, line: it.line, rule: it.message,
                                group: GroupNotice.Auto))
     autos = ordered.mapIt(Notice(path: it.path, line: it.line, rule: it.rule,
                                 group: GroupNotice.Auto))
-    notices = manual.mapIt(it.toNotice) & (@warned & @failures).mapIt(
+    notices = manual.mapIt(it.toNotice) & (notes & @failures).mapIt(
       it.toNotice(group = GroupNotice.Note)
     )
   if refused.len > 0: result.add "Nothing written; fix writes only inside branch scope."
@@ -309,15 +321,24 @@ func linesFix*(
     let outcome = if is_fixed: " fixed" else: " to fix"
     for f in ordered: result.add f.render & outcome
   of Form.Terminal: result.add rows.renderRows(is_fixed, is_colored)
+  result.add unsettled
   result.add manual.rendered(form, is_colored, sources)
-  result.add warned.rendered(form, is_colored, sources, group = GroupNotice.Note)
+  result.add notes.rendered(form, is_colored, sources, group = GroupNotice.Note)
   for failure in failures:
     result.add [failure].rendered(form, is_colored, group = GroupNotice.Note)
   case form
-  of Form.Line: result.add (autos & notices).renderSentence(is_fixed)
+  of Form.Line: result.add (autos & notices).renderSentence(is_fixed, unsettled = unsettled.len)
   of Form.Terminal:
     if result.len > 0: result.add ""
-    result.add (autos & notices).renderTally(is_fixed, is_colored)
+    result.add (autos & notices).renderTally(is_fixed, is_colored, unsettled.len)
+
+
+func codeFix*(fixed, warned, refused: openArray[Finding]; is_fixed: bool): int =
+  ## Decide exit code of `koch fix`: 1 where scope refuses, where file is unsettled, which fails
+  ##   run of knoller too, or where dry run leaves change due; else 0, so note and finding left
+  ##   fail none. Sentence of `linesFix` counts each cause of 1, so no clean count stands beside it.
+  if refused.len > 0 or warned.anyIt(it.isUnsettled) or (not is_fixed and fixed.len > 0): 1
+  else: 0
 
 
 proc report*(

@@ -712,8 +712,11 @@ proc run(options: Options): int =
     #   nothing and reports no rewrite: line saying so stands where rows would, each finding of
     #   scope prints beside findings left, and one sentence counts them, last, as knoller counts.
     #   Each fence prints as note naming each rule broken inside it, so lines no fixer reads
-    #   stay in view; so does each file knoller's fixers do not settle, with no article, since
-    #   fault is tool's. Exit code ignores notes.
+    #   stay in view. Each file knoller's fixers do not settle prints as `path: unsettled:
+    #   <message>`, with no article, since fault is tool's, and sentence counts it, as knoller
+    #   prints and counts it. Exit code ignores notes, and is 1 for unsettled file, as knoller's
+    #   is (`codeFix`). Suite holds each line and code (`test_fixes.nim`); this verb only echoes
+    #   lines, writes, and returns code, which no suite runs.
     #   Compiler and disk under root give what fixers read across project (`fixes.readFacts`).
     #   Names of each project entries name, and renames they ask, are read once, for semantic
     #   pass and fixers alike (`fixes.renames`); pass then runs on files holding candidate text
@@ -753,10 +756,9 @@ proc run(options: Options): int =
       fixed, left, warned, failures, form, not options.is_dry_run, is_colored, sources, refused
     ):
       echo line
-    if refused.len > 0: return 1
     if not options.is_dry_run:
       for e in written: writeFile(options.root / e.path, e.content)
-    return if options.is_dry_run and fixed.len > 0: 1 else: 0
+    return codeFix(fixed, warned, refused, not options.is_dry_run)
   of "fetch-deps":
     if not options.isReadAll({Root, Base, All, Recent, FormFinding}, has_project = true):
       return options.refused
