@@ -2829,9 +2829,8 @@ needs no lock. The record of knoller holds the design of those fixers and checks
   and the define that its stubs pass. It is also the exemption of `LICENSE.md`, machine paths,
   `tsconfig.json` and `PROJECTS_PROSE_OWN`. Knoller takes the words of a name and the facts of
   each file from its caller (D2 a of #886).
-- `toFinding` renders each report of knoller as a finding. A rewrite renders as its rule and the
-  article that `CITATIONS` holds for it, so `koch fix` prints `expression spacing (X.9) fixed`.
-  Verified by `suites/test_findings.nim`.
+- `toFinding` renders each report of knoller as a finding, and a rewrite as the id of its rule
+  and its article, as `expression-spacing (X.9)`. Verified by `suites/test_findings.nim`.
 - `kinds.nim` maps each kind of Nim onto a dialect of knoller, a module, a script or a package
   (`dialect`). `fixes.nim` and the static pass both read that map.
 - Knoller also reads the pin of a nimble file and serves the compiler of each pin. Audit imports
@@ -2936,17 +2935,20 @@ predicates and constants. A fixer that reads the text of one file sits in knolle
 fixer of conversions. One that reads more sits in `names.nim` or `checker.nim`. So each rule is
 written once (Article II.1), and a fixer cannot drift from the check that names its finding.
 
-Each rewrite prints as `path:line: <rule> fixed`, at the line that the check names, and the run
-ends with the count. With the layout rules below, `koch fix` replaces nimpretty.
+**`koch fix` prints as a run of knoller prints (`linesFix`, ruling D2 a of #1139).** At a terminal,
+its rows of rewrites come first, then a block for each finding left and each note, then the table
+and the sentence. In a pipe, each rewrite reads `path:line: <rule-id> (<article>) fixed`, then each
+other finding, then the sentence. A row cites its rule as `expression-spacing (X.9)`, and the table
+counts the rule by its id, as knoller does. With the layout rules below, `koch fix` replaces
+nimpretty. Verified by `suites/test_findings.nim`.
 
-**`nim r koch fix --dry-run` prints each change and writes no file.** Each change prints as
-`path:line: <rule> to fix`, then the count. The run exits 1 where any change would apply, and 0
-where none would. The Architect asked for a formatter that works like black, with a dry run that
-only reports. A fix report names its rule alone, so one report serves both runs.
+**`nim r koch fix --dry-run` prints each change and writes no file.** Each `fixed` reads `to fix` in
+a pipe, and `auto` in a row or the sentence. It exits 1 where a change would apply, else 0. The
+Architect asked for a formatter like black, with a dry run that only reports.
 
-- Verified by hand, 2026-10-02: `koch fix --dry-run curator koch.nim` printed 739 changes,
-  exited 1, and left `git status` clean. The real run then wrote the same 739 changes, and a dry
-  run after it printed `0 to fix.` and exited 0.
+- Verified by hand, 2026-11-30: `koch fix --dry-run curator` wrote nothing. Each run ended in
+  `4737 findings in 207 files: 4736 auto, 1 manual.` It printed 604 rows at a terminal of 110
+  columns, and 4738 lines in a pipe. A real run wrote each change, then a dry run exited 0.
 
 **The lines between a line `#!fix off` and a line `#!fix on` stay as written (X.1).** Each
 marker is a comment alone on its line, and a fence left open runs to the end of the file. No
@@ -3054,13 +3056,11 @@ These findings have a fixer:
 - trailing whitespace, and the CR of a CRLF ending with it (VIII.5);
 - an ending that is not exactly one newline (VIII.5);
 - a gap other than two spaces before a trailing comment (X.9);
-- a bracket import out of order, sorted into the slots that its items held, so the layout stays
-  (X.5);
+- a bracket import out of order, sorted into the slots of its items, so the layout stays (X.5);
 - adjacent import lines out of rank, put in order, and stable inside one rank (X.5);
 - a run of single bindings, which becomes one keyword over bindings indented two spaces (X.5);
-- a missing `strictFuncs`, put where X.6 puts directives: after the header docs and notes, and
-  before other code (STYLE.md §2);
-- a late `strictFuncs`, moved to that place;
+- a missing or late `strictFuncs`, put where X.6 puts directives: after the header docs and
+  notes, and before other code (STYLE.md §2);
 - `return result`, which goes or becomes `return` by its place (STYLE.md §5);
 - each layout rule of the next section: separators, signatures, calls, import brackets,
   unordered lists, spaces, blank lines, doc position and literal defaults;
