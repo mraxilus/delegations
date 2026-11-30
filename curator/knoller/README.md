@@ -17,8 +17,9 @@ knoller [--check] [--nim:path] [--form:terminal|line] [--full] [--rules:id,...] 
 ```
 
 - Each rule is fast, expensive or experimental. A run with no option of rules takes the fast rules
-  alone. The expensive rules are `marker-used`, `func-pure` and `name-cut`, since each asks the
-  compiler for seconds on the PGA library. No rule is experimental.
+  alone. The expensive rules are `marker-used`, `func-pure` and `name-cut`, since each can ask the
+  compiler for seconds. On the PGA library the first two do. There text refuses each cut rename
+  before any call, since its new name stands in its file. No rule is experimental.
 - `--full` takes every rule but an experimental one. `--rules:name-case,tab` takes those rules
   alone, or adds them to `--full`. `--skip:missing-doc` takes every rule of the run but that one.
   An experimental rule runs only where `--rules` names it. Each option takes the ids of the table

@@ -537,27 +537,36 @@ procedure.
 
 **The classes read the time of each pass on the PGA library.** A driver outside the tree imports
 the passes of `command.nim`, calls each in the order of `main`, and reads `getMonoTime` around
-each. Each figure is the median of 5 runs, 2026-11-29, and the load was not recorded. The input is
-`knoller --check pga.nim pga tests` from `lengyel/projective_geometric_algebra_illuminated` at
-`7ef9f4db`, which `pga_benchmark` pins, in a copy of the clone. The machine is this container, 4
-cores of an Intel Xeon at 2.10 GHz. The build is knoller at `bd77447e`, by `nim c -d:release` with
-Nim 2.4.2.
+each. The input is `knoller --check --full pga.nim pga tests` from
+`lengyel/projective_geometric_algebra_illuminated` at `7ef9f4db`, which `pga_benchmark` pins, in a
+copy of the clone. The machine is this container, 4 cores of an Intel Xeon at 2.10 GHz. Each build
+is knoller by `nim c -d:release` with Nim 2.4.2, at `f269aca1` before the work of #1128 and at
+`b43f85e9` after it.
 
-| Pass | Rules | Median | Runs |
-|------|-------|--------|------|
-| files and git | none | 53 ms | 56, 46, 45, 53, 53 ms |
-| `resolveConversions` | `type-conversion` | 21 ms | 21, 20, 20, 31, 25 ms |
-| `resolveMarkers` | `marker-used` | 7.40 s | 7.40, 7.56, 7.89, 7.12, 7.22 s |
-| `resolvePures` | `func-pure` | 3.05 s | 2.90, 3.14, 2.65, 3.05, 3.16 s |
-| `planRenames` | renames of case, abbreviation and cut | 4.68 s | 4.74, 4.29, 5.02, 4.24, 4.68 s |
-| `outcomeProven` | every other rule: chain, checks, prover | 539 ms | 539, 517, 664, 550, 436 ms |
+Each figure is the median of 5 runs, 2026-11-30, after one run of each build to warm up. The runs
+alternate between the builds. The load of one minute after each run is 2.31 to 3.00, and the
+runs make most of it.
 
+| Pass | Rules | Before | After | Runs after |
+|------|-------|--------|-------|------------|
+| files and git | none | 59 ms | 56 ms | 61, 56, 55, 56, 60 ms |
+| `resolveConversions` | `type-conversion` | 19 ms | 24 ms | 30, 24, 19, 26, 20 ms |
+| `resolveMarkers` | `marker-used` | 7.47 s | 3.87 s | 4.05, 3.47, 4.14, 3.77, 3.87 s |
+| `resolvePures` | `func-pure` | 2.90 s | 3.05 s | 3.39, 2.81, 3.00, 3.34, 3.05 s |
+| `planRenames` | renames of case, abbreviation and cut | 5.07 s | 50 ms | 48, 71, 72, 50, 49 ms |
+| `outcomeProven` | each other rule | 465 ms | 415 ms | 401, 391, 416, 415, 427 ms |
+
+- The runs before are 7.39, 7.27, 7.62, 7.47 and 7.63 s for `resolveMarkers`, and 2.91, 2.85,
+  3.07, 2.55 and 3.30 s for `resolvePures`. They are 5.24, 5.10, 4.86, 4.97 and 5.07 s for
+  `planRenames`.
 - The driver calls `planRenames` with no nimble file and no lock file, where `main` gives them.
 - The passes of `marker-used` and `func-pure` each take seconds alone, so both rules are
-  expensive.
+  expensive. The pure pass makes the same 7 calls before and after, so its difference is noise.
 - The renames serve `name-case`, `member-case`, `abbreviation` and `name-cut`. On the library
-  they are the cut renames of `antiscalar`, each refused after the semantic pass, and no rename of
-  case or abbreviation. So `name-cut` is expensive.
+  they are the cut renames of `antiscalar`, and no rename of case or abbreviation. Text refuses
+  each before any call (`## Caller of both rules`). A cut rename that the pass decides asks
+  `nimsuggest` for each file that names its old name, 0.86 to 2.69 s each on the library. So
+  `name-cut` stays expensive.
 - The library holds no conversion candidate and no needless group, so neither pass asks a
   compiler there.
 - So the fast class is every other rule. Its run takes about 0.6 s, and no expensive pass fits in
@@ -570,14 +579,20 @@ load of one minute after each run is 1.39 to 2.21.
 
 - The standard run takes 0.685 s, in runs of 0.828, 0.685, 0.657, 0.795 and 0.595 s. It prints
   each line of `bd77447e` but the lines of `name-cut`.
-- `--full` takes 17.00 s, in runs of 18.28, 17.00, 15.67, 15.26 and 17.00 s. It prints the same
-  lines as `bd77447e`, which takes 15.41 s, in runs of 17.61, 16.19, 15.41, 15.39 and 15.29 s. So
-  it meets 60 s, and not the aim of 10 s. The passes of `marker-used`, `func-pure` and the cut
-  renames take most of it.
 - The debug build that `nim c` makes takes 3.20 s for the standard run, in runs of 3.44, 3.20,
-  3.05, 3.33 and 3.10 s. It takes 22.10 s for the full run, in runs of 22.54, 20.88, 22.34, 22.10
-  and 19.84 s. The method is the same, and the load was 1.58 to 1.89. So the limit of 1 s holds
-  for the release build alone, and the README builds it so.
+  3.05, 3.33 and 3.10 s. The method is the same, and the load was 1.58 to 1.89. So the limit of 1 s
+  holds for the release build alone, and the README builds it so.
+
+**`--full` meets the aim of 10 s on the PGA library.** It takes 7.63 s at `b43f85e9`, in runs of
+7.52, 7.36, 8.11, 7.63 and 7.91 s. At `f269aca1` it takes 16.31 s, in runs of 15.69, 16.31, 15.95,
+16.91 and 18.34 s. Both print the same bytes (`## Caller of both rules`).
+
+- Method: real time from `time.monotonic` around each run of the release build, 2026-11-30. The
+  input, the machine and the order of the runs are those of the table above. The load of one
+  minute after each run is 2.67 to 2.93.
+- The marker pass and the pure pass take most of it. Each waits on its slowest call of the
+  compiler, about 2.8 s of `nimsuggest` and 1.7 s of `nim check` on the library. Both are medians
+  of 5 runs under `strace` at `f269aca1`, 2026-11-30, and no change here touches either call.
 
 **The fast class holds 1 s on the library as pinned, and not on each input.** Some fast rules ask
 the compiler where a file asks: `type-conversion`, `name-case`, `member-case`, `abbreviation` and
@@ -1139,6 +1154,10 @@ the landmark aliases.
 
 - The command line asks for each module that a file names (`resolveMarkers`, `resolvePures`). It
   reads every Nim file that git lists in the project of the file.
+- Git lists each project once in a run, and each pass reads that listing (`Listings`), as do both
+  readers that `koch fix` calls. On the PGA library at `7ef9f4db`, the three expensive passes run
+  12 listings of git, one for each project. Where each pass lists each project, they run 26.
+  Verified by `suites/test_command.nim`, which counts each listing that git traces over four passes.
 - The command line names no define for either pass, as D2 a of #886 rules. So each file compiles
   as its project alone compiles it. The pure rule reads each configuration that its caller names
   (`provenPure`). `resolvePures` names one, with no define, and `koch fix` reads through it. So
@@ -1156,10 +1175,18 @@ At `b585ea65`, before the pool, the 59 calls of rules 7 and 11 in `koch fix --dr
 curator/knoller` run one after another. They take 61 s of 111 s, while three of the four cores
 wait (the profile on #1001).
 
-- `resolvePures` gives each file to a thread of the pool. `resolveMarkers` gives a thread each
-  importer for `nimsuggest`, each module for its hints, and each importer for the checks of its
-  `{.all.}`. The confirmations read the answers of both steps before them, so they run last. The
-  hints read none of the answers of `nimsuggest`, and run after them all the same.
+- `resolvePures` gives each file to a thread of the pool. `resolveMarkers` first gives the pool
+  each run of `nimsuggest` of each importer, and each check of each module with hints. It gives
+  them of every project at once, since neither reads the other. Then it gives the pool each
+  confirmation of an importer, which reads the answers of both.
+- `planRenames` gives the pool each run that every rename asks, once text refuses none of them
+  (below). Each rename then reads the answers of its own queries, and the plans keep the order of
+  the loop.
+- Rejected: the three steps of each project in turn, each of which waits for its slowest call. On
+  the PGA library at `7ef9f4db`, that reached three calls at once, and the fourth core waited.
+- Cost: a confirmation waits for every call of every project, while the calls of its own project
+  may end earlier. A graph of jobs would start it at once. It is rejected, since the pass confirms
+  few imports, and none on the library.
 - A thread runs a whole job, so the checks of one file run in turn, as `provenPure` asks them. The
   answers keep the order of their jobs, so each table takes them as one loop gives them.
 - No job and no answer holds a `ref`, since ORC counts references without atomics, and two threads
@@ -1177,13 +1204,71 @@ wait (the profile on #1001).
 - Verified by `suites/test_pools.nim`, for the order of the answers, the jobs side by side and the
   exceptions. Verified by `suites/test_symbols.nim`, which runs more checks than threads at once
   through the real compiler. In one case, each check takes a directory of its own. The importer
-  that checks nothing and the order of the steps hold by the runs below alone.
+  that checks nothing holds by the runs below alone.
+- Verified by `suites/test_command.nim`, through a stub compiler that waits for a second call. The
+  calls of two projects, hints beside `nimsuggest`, and the runs of two renames each meet one.
 - Rejected: a pool of compiler processes, which turns the loop of each prover into a state machine
   across files.
 - Rejected: `malebolgia` or `taskpools`, the first dependency of knoller for one routine.
 - Cost: a job after the first that raised still runs. The caller raises that first one again as
   `CatchableError`, with its message, whatever the count of threads.
-- Cost: the hints could run beside `nimsuggest`, and wait for it.
+
+**A call that two jobs of one pass ask alike runs once, and each job reads its answer.** A root
+with no nimble file is a project, and it lists each folder below it. So on the PGA library at
+`7ef9f4db`, the root project and `pga/` each asked hints of `pga/algebra.nim` and
+`pga/cayleys.nim`, byte for byte. Each also asked `nimsuggest` of `pga/operators.nim` and
+`pga/cayleys.nim`, and the two runs differ in folder alone.
+
+- A check with hints is alike where its text, folder and compiler match. A run of `nimsuggest` is
+  alike where its toolchain, options, entry and commands match, in folders whose configuration
+  files match (`isAlike`). Each job reads the answers of its own queries from that one run, by its
+  own paths (`answered`).
+- Folders match where no folder between either and their common ancestor holds `nim.cfg` or
+  `config.nims`. A run starts in its project, so that the configuration there applies. Nim reads
+  these files in a folder and in each folder above it. Otherwise each run stays its own.
+- A confirmation holds no path of its importer, which names no edit. So an importer that two
+  projects confirm alike is one job.
+- On the library, the pass makes 6 calls where it made 10, 3 of `nimsuggest` and 3 of `nim check`.
+  Verified by `suites/test_command.nim`, through a stub compiler that counts each call. Its domain
+  holds no configuration file, and one in the folder above both. It also holds `nim.cfg` or
+  `config.nims` in the folder of one project alone.
+- Rejected: a memo of answers that the process keeps past one call of a pass. `koch fix` and the
+  suites call a pass again over files that changed on disk. `nimsuggest` reads those files from
+  disk, so such a memo answers stale. A cache of answers on disk is the second stage of #1128.
+- Cost: a `config.nims` that reads the working directory reads either folder of a shared run.
+  Inferred from what NimScript can call, and never met.
+
+**A rename that text refuses asks no compiler (`planText` of `rewrites.nim`).** Text refuses a new
+name that is a keyword or `result`. It also reads the declaring file, where that file is the first
+of the scope to name the old name. There it refuses an old name inside an interpolated string, and
+a new name that already stands. A rename writes its declaring file, so the pass refuses it there
+for that reason, once the file compiles and resolves its declaration to itself. The reason that
+the toolchain gives still comes first.
+
+- On the PGA library at `7ef9f4db`, each of the 3 cut renames of `antiscalar` asked one
+  `nimsuggest`, of 0.86 to 2.69 s. The pass refused each, since `scalarAnti` stands in its
+  declaring file. Text refuses each, so `planRenames` asks no compiler there.
+- A file before the declaring file that names the old name leaves the rename to the pass. The pass
+  reads that file first, and can refuse there for another reason.
+- Cost: the pass gives its own reason first where the declaring file compiles on no backend, or its
+  declaration resolves to nothing or elsewhere. So it does where the new name shadows a global, and
+  where a site there resolves to nothing or to a call. Text gives the clash there, so the help asks
+  for another name. No finding of the runs below meets such a case.
+- Verified by `suites/test_rewrites.nim`, which holds each refusal of text to the refusal that the
+  pass gives a file that compiles. Verified by `suites/test_command.nim`, through a stub compiler
+  that counts no run for such a rename, and runs for one that the pass decides.
+
+**Verified by run at `b43f85e9` against `f269aca1`, 2026-11-30.** Each build is the release build
+of `nim c -d:release` with Nim 2.4.2, on 4 cores at 2.10 GHz.
+
+- `knoller --check --full --form:line pga.nim pga tests` prints the same bytes with both builds on
+  the PGA library at `7ef9f4db` and at `4e2765c`. `knoller --check --full --form:line
+  curator/knoller` prints the same 2,911 lines with both builds over the tree at `b43f85e9`.
+- Koch built at each prints the same 4,726 lines of `koch fix --dry-run curator` over that tree.
+- On the library at `7ef9f4db`, a shim on `PATH` logs each compiler call of each pass alone. The
+  marker pass makes 6 calls where it made 10, and the pure pass 7 where it made 7. The renames make
+  0 where they made 3.
+- The time of each pass is in `## Classes of rules`.
 
 **Verified by run of `koch fix --dry-run curator/knoller` over the tree at `b585ea65`,
 2026-11-21.** Koch built at `b585ea65` and at `41c24818` prints the same 2,454 lines in each of
@@ -1216,14 +1301,7 @@ then the fix of one rule alone, on a copy of the library.
 - Each fixed copy builds with Nim 2.4.0 and passes its suites. rga3d gives 33 OK, 0 failed and 5
   skipped, and cga3d gives 28 OK, 0 failed and 10 skipped. For pure routines, rga5d gives 33 OK, 0
   failed and 5 skipped, and the loop of `generateUpTo` runs there.
-- Cost: `knoller --check pga.nim pga tests` takes 1.6 s at `7fea1e2d`, without both rules, and
-  17.8 s at `e6c931b1`, with them. It ran on 4 cores at 2.10 GHz, under a load near 2 from other
-  work. Each figure is the median of three runs, each with an empty cache of Nim, 2026-11-20. The
-  output differs by the 3 reports alone.
-- Cost: at `b585ea65`, the same command takes 68.4 s, and built at `207bb857`, with the pool,
-  54.3 s. Both builds print the same 266 lines in each of three runs, which alternate between the
-  builds. Each figure is the median of those runs of debug builds, 2026-11-21, under a load of 1.00
-  to 1.95 while a subagent ran beside them.
+- Cost: the time of each pass is in `## Classes of rules`.
 
 **Verified by run over the projects of the repository at `16a573cc`.** A driver with the code of
 knoller at `bca6a142` read each project as one package, by `git ls-files` (2026-11-20). It read
@@ -3698,9 +3776,6 @@ there is unverified.
 - Nimble 0.26.2, which 2.4.0 ships, is not verified with the `?subdir=curator/knoller` form of a
   git URL. Its check needs the package list of nimble, which the proxy of the machine of a
   delegate refuses with status 405. Atlas reads the form through an override (`## Package`).
-- How does the full run on the PGA library reach the aim of 10 s? It takes more than 10 s. The
-  passes of `marker-used`, `func-pure` and the cut renames take most of it, one pass after another
-  (`## Classes of rules`, #1128).
 - Should the fast rules that ask the compiler where a file asks be expensive? That holds 1 s on
   each input, and takes these rules out of each default run. One such file takes the standard run
   of the library past 1 s (`## Classes of rules`).
