@@ -4,9 +4,9 @@
 ##   Message convention (Article IV.4): end by echoing offending value in backticks.
 ##   Knoller names rule of each report and cites no article; `CITATIONS` holds article of each,
 ##     indexed by `Rule`, so rule knoller adds without citation fails to compile here.
-##     Rewrite renders as `<rule> (<article>)`, so `koch fix` prints `path:line: <rule> fixed`
-##     through `render`, as check prints its own, and its dry run prints `path:line: <rule> to
-##     fix` from same report.
+##     Rewrite renders as `<rule-id> (<article>)`, so `koch fix` names rule by id knoller prints,
+##     and cites article (ruling D2 of #1139): `path:line: expression-spacing (X.9) fixed`
+##     through `render`, and its dry run `… to fix` from same report.
 ##     Message of knoller's check reads `<sentence>; got <value>.`, or `<sentence>.`, and names
 ##       no article (ruling D2 of #505); finding takes article where sentence ends, as
 ##       `<sentence> (<article>); got <value>.`, which `koch check` and `koch fix` print.
@@ -187,8 +187,8 @@ func finding*(
 
 
 func toFinding*(report: Report): Finding =
-  ## Render report of knoller as finding, citing article of its rule: rewrite as rule and
-  ##   article, i.e. `expression spacing (X.9)`; check's message with article where sentence
+  ## Render report of knoller as finding, citing article of its rule: rewrite as id of rule and
+  ##   article, i.e. `expression-spacing (X.9)`; check's message with article where sentence
   ##   ends, i.e. ``Range operator takes no space (X.9); got `0 .. n`.``. Knoller finds where
   ##   sentence ends (`sentenceEnd`), as renderer cuts message there too. Finding takes id of
   ##   rule, and expected value, help, column and span of report.
@@ -196,7 +196,7 @@ func toFinding*(report: Report): Finding =
     article = " (" & CITATIONS[report.rule] & ")"
     at = report.message.sentenceEnd
     message =
-      if report.message.len == 0: $report.rule & article
+      if report.message.len == 0: report.rule.id & article
       else: report.message[0..<at] & article & report.message[at .. ^1]
   finding(
     report.path,
