@@ -65,23 +65,32 @@ proc writeTree(root: string, files: openArray[(string, string)]) =
     writeFile(root / path, text)
 
 
-proc writeStubs(directory: string, is_meeting = false): string =
+proc writeStubs(directory: string, meeting: openArray[string] = []): string =
   ## Write stub `nim` and `nimsuggest` of POSIX under directory, and read path of its `nim`. Each
   ##   adds its tool and folder to `calls` there, and answers as compiler finding nothing:
   ##   `nimsuggest` closes each command with mark of tester mode, and `nim` writes nothing.
-  ##   Meeting stub waits until two calls run at once, then writes `met`, which ends each wait
-  ##   after; bound of 5 s ends only wait of run that never meets.
+  ##   Call `meeting` names, as tool, folder and last argument, waits until each call it names
+  ##     runs at once, then writes them to `met`, which ends each wait after. Other call waits
+  ##     on none, so pool of two threads reaches calls named whatever order its jobs take, and
+  ##     two other calls meeting write nothing. Bound of 5 s ends only wait of run that never
+  ##     meets.
   const
     head = "#!/bin/sh\nd='$D'\necho \"${0##*/} $PWD\" >> \"$d/calls\"\n"
-    meeting = "touch \"$d/running.$$\"\ni=0\nwhile [ ! -e \"$d/met\" ] && [ $i -lt 50 ]; do\n" &
-        "  [ $(ls \"$d\" | grep -c '^running\\.') -ge 2 ] && touch \"$d/met\"\n" &
-        "  sleep 0.1\n  i=$((i + 1))\ndone\nrm -f \"$d/running.$$\"\n"
+    meets = "for last do :; done\ncall=\"${0##*/} $PWD $last\"\n" &
+        "if grep -qxF \"$call\" \"$d/meeting\" 2>/dev/null; then\n" &
+        "  echo \"$call\" > \"$d/running.$$\"\n  i=0\n" &
+        "  while [ ! -e \"$d/met\" ] && [ $i -lt 50 ]; do\n" &
+        "    cat \"$d\"/running.* > \"$d/seen.$$\" 2>/dev/null\n" &
+        "    grep -vxFf \"$d/seen.$$\" \"$d/meeting\" >/dev/null || " &
+        "mv -f \"$d/seen.$$\" \"$d/met\"\n" &
+        "    sleep 0.1\n    i=$((i + 1))\n  done\n  rm -f \"$d/running.$$\" \"$d/seen.$$\"\nfi\n"
     answer = "if [ \"${0##*/}\" = nimsuggest ]; then\n  echo '!EOF!'\n" &
         "  while read -r line; do\n    [ \"$line\" = quit ] && break\n    echo '!EOF!'\n" &
         "  done\nfi\n"
+  if meeting.len > 0: writeFile(directory / "meeting", meeting.join("\n") & "\n")
   for tool in ["nim", "nimsuggest"]:
     let path = directory / tool
-    writeFile(path, (head & (if is_meeting: meeting else: "") & answer).replace("$D", directory))
+    writeFile(path, (head & meets & answer).replace("$D", directory))
     setFilePermissions(path, {fpUserRead, fpUserWrite, fpUserExec})
   directory / "nim"
 
@@ -1109,28 +1118,32 @@ suite "Command line":
   test "marker pass runs calls of every project at once, and hints beside `nimsuggest`":
     # Case: on PGA library at `7ef9f4db`, pass ran four steps in turn, `nimsuggest` then hints of
     #   root project, then of `pga/`, each waiting on its slowest call, so fourth core waited
-    #   (#1128). Domain: two projects whose `nimsuggest` stays its own, and hints of their module.
+    #   (#1128). Domain: `nimsuggest` of two projects, whose runs stay their own; and hints of
+    #   their module beside `nimsuggest` of each project. Stub names calls that must meet, since
+    #   any two calls meeting passed suite whatever calls pool took at once (critic of #1128).
     when defined(windows):
       # Gap: stub compiler is `sh` script, which Windows runs nowhere, so calls at once are
       #   proven on POSIX alone.
       skip()
     else:
-      let
-        root = createTempDir("knoller_", "_once")
-        stubs = createTempDir("knoller_", "_stubs")
-      defer:
-        removeDir(root)
-        removeDir(stubs)
-      root.writeTree(@TREE_MARKERS & @[("p/nim.cfg", "\n")])
+      let root = createTempDir("knoller_", "_once")
+      defer: removeDir(root)
+      root.writeTree(@TREE_MARKERS & @[("p/config.nims", "\n")])
       check execCmd("git -C " & root.quoteShell & " init -q") == 0
       check execCmd("git -C " & root.quoteShell & " add -A") == 0
-      var
-        toolchains = initToolchains()
-        listings = Listings()
-      discard TREE_MARKERS.resolveMarkers(
-        stubs.writeStubs(is_meeting = true), root, toolchains, listings
-      )
-      check fileExists(stubs / "met") == (countProcessors() > 1)  # pool of one thread runs in turn
+      let
+        entry = root / "p" / "b.nim"
+        projects = ["nimsuggest " & root & " " & entry, "nimsuggest " & root / "p" & " " & entry]
+        hints = "nim " & root / "p" & " -"  # text of module through stdin, in its folder
+      for meeting in [projects, [hints, projects[0]], [hints, projects[1]]]:
+        let stubs = createTempDir("knoller_", "_stubs")
+        var
+          toolchains = initToolchains()
+          listings = Listings()
+        discard TREE_MARKERS.resolveMarkers(stubs.writeStubs(meeting), root, toolchains, listings)
+        check stubs.calls("nimsuggest") == 2  # `config.nims` of `p` keeps both runs
+        check fileExists(stubs / "met") == (countProcessors() > 1)  # pool of one runs in turn
+        removeDir(stubs)
 
 
   test "rename whose new name stands in declaring file asks no compiler, and reads as pass does":
@@ -1171,7 +1184,8 @@ suite "Command line":
 
   test "renames that pass decides ask it at once, each run beside each other":
     # Case: on PGA library at `7ef9f4db`, planner asked each rename in turn, one `nimsuggest` after
-    #   another, on one core (#1128). Domain: two renames in two files, each asking one run.
+    #   another, on one core (#1128). Domain: two renames in two files, each asking one run, which
+    #   stub names by its entry, so run of each rename must meet run of other.
     when defined(windows):
       # Gap: stub compiler is `sh` script, which Windows runs nowhere, so runs at once are
       #   proven on POSIX alone.
@@ -1184,6 +1198,7 @@ suite "Command line":
           ("p/a.nim", "func scaled*(buf: int): int = buf * 2\n  ## Scale.\n"),
           ("p/b.nim", "func doubled*(ctx: int): int = ctx * 2\n  ## Double.\n"),
         ]
+        meeting = files.mapIt("nimsuggest " & root / "p" & " " & root / it[0])
       defer:
         removeDir(root)
         removeDir(stubs)
@@ -1193,8 +1208,7 @@ suite "Command line":
       var
         toolchains = initToolchains()
         listings = Listings()
-      let plans =
-        files.planRenames([], stubs.writeStubs(is_meeting = true), root, toolchains, listings)
+      let plans = files.planRenames([], stubs.writeStubs(meeting), root, toolchains, listings)
       check plans.mapIt(it.rename.name) == @["buf", "ctx"]  # in order of files
       check stubs.calls("nimsuggest") == 2
       check fileExists(stubs / "met") == (countProcessors() > 1)  # pool of one thread runs in turn
