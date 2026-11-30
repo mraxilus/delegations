@@ -92,6 +92,51 @@ func isNaming(line: string, rule: Rule): bool =
   ## Decide whether line of output names rule: rewrite, change due, finding or warning of it.
   (": " & rule.id & " ") in line or (": " & rule.id & ":") in line
 
+type Listings = object
+  ## Shim of listing of each project run reads once; lands with its fix, and each pass below
+  ##   lists for itself.
+
+
+proc resolveConversions(
+  files: openArray[(string, string)];
+  nim, directory: string;
+  toolchains: var Toolchains;
+  listings: var Listings;
+): Table[string, Answer] =
+  ## Shim: resolve conversions as pass lists for itself.
+  files.resolveConversions(nim, directory, toolchains)
+
+
+proc resolveMarkers(
+  files: openArray[(string, string)];
+  nim, directory: string;
+  toolchains: var Toolchains;
+  listings: var Listings;
+): Table[string, Uses] =
+  ## Shim: resolve markers as pass lists for itself.
+  files.resolveMarkers(nim, directory, toolchains)
+
+
+proc resolvePures(
+  files: openArray[(string, string)];
+  nim, directory: string;
+  toolchains: var Toolchains;
+  listings: var Listings;
+): Table[string, Pures] =
+  ## Shim: resolve pure routines as pass lists for itself.
+  files.resolvePures(nim, directory, toolchains)
+
+
+proc planRenames(
+  files: openArray[(string, string)];
+  locked: openArray[string];
+  nim, directory: string;
+  toolchains: var Toolchains;
+  listings: var Listings;
+): seq[Plan] =
+  ## Shim: plan renames as pass lists for itself.
+  files.planRenames(locked, nim, directory, toolchains)
+
 
 
 suite "Command line":
@@ -988,6 +1033,41 @@ suite "Command line":
     let answers = files.resolveConversions("", root, toolchains)
     for (path, _) in files:
       check "undeclared" in answers[path].reason  # `x` stands under define none passes
+
+
+  test "each pass reads listing of project that run read first, so git lists each project once":
+    # Case: passes of `knoller --check --full pga.nim pga tests` started 26 calls of git on PGA
+    #   library at `7ef9f4db`, since each pass listed each project again (#1128). Domain: each
+    #   pass that lists, in order of `main`, over two projects whose file asks each; compiler
+    #   named stands nowhere, so passes list, and start no compiler.
+    let
+      root = createTempDir("knoller_", "_listings")
+      traces = createTempDir("knoller_", "_traces")
+      source = "func scaled*(buf: int): float = buf.float * 2\n  ## Scale.\n"
+      files = [("p/a.nim", source), ("q/a.nim", source)]
+      nim = root / "absent" / "nim"
+    defer:
+      removeDir(root)
+      removeDir(traces)
+    root.writeTree(@[("p/p.nimble", "version = \"0.1.0\"\n")] & @files &
+        @[("q/q.nimble", "version = \"0.1.0\"\n")])
+    check execCmd("git -C " & root.quoteShell & " init -q") == 0
+    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    putEnv("GIT_TRACE", traces / "trace.log")
+    defer: delEnv("GIT_TRACE")
+    var
+      toolchains = initToolchains()
+      listings = Listings()
+    let
+      answers = files.resolveConversions(nim, root, toolchains, listings)
+      uses = files.resolveMarkers(nim, root, toolchains, listings)
+      pures = files.resolvePures(nim, root, toolchains, listings)
+      plans = files.planRenames([], nim, root, toolchains, listings)
+      listed = readFile(traces / "trace.log").splitLines.filterIt(" ls-files -z" in it)
+    check answers.len == 2 and answers.values.toSeq.allIt("no nimsuggest" in it.reason)
+    check uses.len == 2 and pures.len == 0  # no `{.all.}`, and no `proc`
+    check plans.len == 2 and plans.allIt(it.refusal == "declaring file does not compile on its pin")
+    check listed.len == 2  # one for each project, whatever passes read it
 
 
   test "rename planned is written first, and rename refused folds into finding where declared":
