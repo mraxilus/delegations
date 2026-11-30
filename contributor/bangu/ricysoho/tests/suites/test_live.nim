@@ -286,8 +286,9 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
     "18 20 \"si\" 21 23 \"si\")\n"
     ## lo linji pe lo valsi poi ci zo si vimcu ke'a ne'i `mi klama .i do si si si`
     ##   .i ro zo si kansa le valsi ne'i pa pagbu
-  LINE_SUHI = "(srera 3 paragraphs (nitcu A BAI BIhI BU BY CAhA CEhE COI CU CUhE DOI FA " &
-    "FAhA FEhE FIhO GA GAhO GOI GOhA GUhA I JAI JOI KE KI KOhA LA LAU LAhE LE LI LOhU LU ME " &
+  LINE_SUHI = "(srera 3 0 paragraphs (nitcu bridi_tail terms_1 A BAI BIhI BU BY CAhA CEhE " &
+    "COI CU CUhE DOI FA FAhA FEhE FIhO GA GAhO GOI GOhA GUhA I JAI JOI KE KI KOhA LA LAU LAhE " &
+    "LE LI LOhU LU ME " &
     "MOhI NA NAhE NIhO NOI NU NUhA NUhI PA PEhE PU SE SEI SOI TAhE TEI TO VA VAU VEI VEhA " &
     "VIhA VUhO XI ZAhO ZEI ZEhA ZI ZO ZOI ZOhU BRIVLA) (sumti_6 0 (KOhA 0 2 \"mi\")) " &
     "(mex_operator 370 (VUhU 3 7 \"suhi\")) (sumti_6 0 (KOhA 8 10 \"do\")))\n"

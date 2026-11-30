@@ -125,6 +125,15 @@ pre .open { color: var(--open); }
 .card.err { fill: var(--fail-wash); stroke: var(--fail); }
 .edge { stroke: var(--muted); stroke-width: 1.2; fill: none; }
 .part.open .box { fill: var(--open-wash); stroke: var(--open); }
+.t.inc { fill: var(--open); }
+.box.inc, .card.inc, .part.open .box.inc { fill: var(--open-wash); stroke: var(--open);
+  stroke-dasharray: 4 3; }
+.part.open .box.err { fill: var(--fail-wash); stroke: var(--fail); }
+.span polyline { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 2 3; }
+.span.err polyline { stroke: var(--fail); stroke-dasharray: none; }
+.span.inc polyline { stroke: var(--open); }
+.span.err .t { fill: var(--fail); }
+.span.inc .t { fill: var(--open); }
 </style>
 <main class="page" lang="jbo">
   <nav class="views" aria-label="lo papri">

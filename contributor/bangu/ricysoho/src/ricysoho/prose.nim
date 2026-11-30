@@ -731,8 +731,9 @@ func remap(node: var Node, indexes: openArray[int], count: int) =
     node.at = indexes[node.at]
     return
   if node.stop.isSome:
-    let at = node.stop.get.at
+    let (at, opened) = (node.stop.get.at, node.stop.get.opened)
     node.stop.get.at = (if at < indexes.len: indexes[at] else: count)
+    node.stop.get.opened = (if opened < indexes.len: indexes[opened] else: count)
   for child in node.children.mitems: child.remap(indexes, count)
 
 

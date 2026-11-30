@@ -161,8 +161,13 @@ func toNodeNif(node: Node, top: int, reading: ReadingText | ReadingMarked): Node
       result.children.add NodeNif(
         kind: KindNif.Number, number: reading.byteStop(node.stop.get.at)
       )
+      result.children.add NodeNif(
+        kind: KindNif.Number, number: reading.byteStop(node.stop.get.opened)
+      )
       result.children.add NodeNif(kind: KindNif.Identifier, text: tag)
       var expects = NodeNif(kind: KindNif.Compound, text: TAG_EXPECTS)
+      for rule in node.stop.get.wanted:
+        expects.children.add NodeNif(kind: KindNif.Identifier, text: rule.replace('-', '_'))
       for terminal in node.stop.get.expected:
         expects.children.add NodeNif(kind: KindNif.Identifier, text: $terminal)
       result.children.add expects
