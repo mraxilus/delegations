@@ -1097,6 +1097,19 @@ N_NIMCALL(void, inner__u0__m)(tyObject_Multivector__h* m_p0, tyObject_Multivecto
     check sizeOfStem(STEM_MOTOR, SIZE_MULTIVECTOR) == sizeof(MultivectorOf[BASES_MOTOR])  # motor
 
 
+  test "movement knows size of each stem typed reference reads or returns":
+    # Unknown stem moves no byte, so reference returning new type reads lighter than it is;
+    #   radius root returning `ScalarHomogeneous` wrote 0 bytes in place of 16 (#1140).
+    var compared = 0
+    for f in INSPECTED:
+      if not f.module.tailModule.startsWith("reference/"): continue
+      for stem in f.parameters & f.stem_result:
+        checkpoint f.key & " reads or returns `" & stem & "`"
+        check sizeOfStem(stem, SIZE_MULTIVECTOR, f.module) > 0  # model knows stem's bytes
+      inc compared
+    check compared >= FLOOR_FUNCTIONS_REFERENCE  # guard skips no reference function
+
+
   test "no lower bound outruns what library spends on same operation":
     let metric = Metric(dimensions: DIMENSIONS, is_conformal: IS_CONFORMAL)
     # Fold only functions law reads: folding whole cache walks every call graph of
