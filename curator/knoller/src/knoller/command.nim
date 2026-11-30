@@ -1393,8 +1393,8 @@ proc planRenames*(
         reach = if rename.is_local: scope.filterIt(it[0] == relative) else: scope
         text = rename.planText(reach)
       var planning = Planning(plan: Plan(rename: rename), path: path, project: project)
-      if reason.len > 0: planning.plan.refusal = reason
-      elif text.refusal.len > 0: planning.plan = text  # refused by text, so no compiler is asked
+      if text.refusal.len > 0: planning.plan = text  # refused by text, so no compiler is asked
+      elif reason.len > 0: planning.plan.refusal = reason
       else:
         let requests = rename.queries(reach).mapIt(Request(
           query: it,
