@@ -768,7 +768,7 @@ suite "Fixes":
     pures[pointing.path] = Pures(pointing: @[(7, 0)])
     let plan = fixEntries(BRANCH_CURATOR, tree, context = initContext(tree, tree, pures = pures))
     check plan.written.mapIt((it.path, it.content)) ==
-      @[(pointing.path, pointing.content.replace("func size", "proc size"))]  # STYLE.md §1
+        @[(pointing.path, pointing.content.replace("func size", "proc size"))]  # STYLE.md §1
     check plan.fixed.mapIt((it.path, it.line, it.brief)) ==
         @[(pointing.path, 7, "func-pure (STYLE.md §1)")]
 
