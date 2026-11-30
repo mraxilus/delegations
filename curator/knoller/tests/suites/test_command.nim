@@ -1186,6 +1186,31 @@ suite "Command line":
         removeDir(stubs)
 
 
+  test "rename whose new name stands in declaring file is refused by text before toolchain is":
+    # Case of critic of mends of #1128 (S1): where no toolchain served pin of declaring file,
+    #   knoller gave reason of toolchain and expected new name, while `koch fix` gave clash.
+    #   Ruling D1 a of #1128: both refuse by text first. Domain: folder of two nimble files,
+    #   whose pin no toolchain is trusted for, so neither network nor compiler is asked.
+    const declaring =
+        "{.experimental: \"strictFuncs\".}\n\nfunc scaled*(buf: int): int =\n  ## Scale.\n" &
+        "  let buffer = 2\n  buf * buffer\n"
+    let root = createTempDir("knoller_", "_pins")
+    root.writeTree([
+      ("p/p.nimble", "version = \"0.1.0\"\n"),
+      ("p/q.nimble", "version = \"0.1.0\"\n"),
+      ("p/b.nim", declaring),
+    ])
+    check execCmd("git -C " & root.quoteShell & " init -q") == 0
+    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    var
+      toolchains = initToolchains()
+      listings = Listings()
+    let plans = [("p/b.nim", declaring)].planRenames([], "", root, toolchains, listings)
+    check plans.len == 1 and plans[0].rename.name == "buf"
+    check plans[0].refusal == "`buffer` already stands in `b.nim`" and plans[0].is_clash
+    removeDir(root)
+
+
   test "renames that pass decides ask it at once, each run beside each other":
     # Case: on PGA library at `7ef9f4db`, planner asked each rename in turn, one `nimsuggest` after
     #   another, on one core (#1128). Domain: two renames in two files, each asking one run, which
