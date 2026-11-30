@@ -1088,18 +1088,19 @@ suite "Command line":
     #   `pga/algebra.nim` and `pga/cayleys.nim`, byte for byte, and `nimsuggest` of
     #   `pga/operators.nim` and `pga/cayleys.nim` each in its own folder, which answered alike
     #   (#1128). Case of critic of #1128: `config.nims` in folder above both shared run, though
-    #   script reads folder it runs in, and `nim.cfg` of one folder kept both. Domain: no
-    #   configuration file; `nim.cfg` and `config.nims` in folder above both, and in folder of
-    #   entry; and `<entry>.nims` and `<entry>.nim.cfg` beside entry. Run stays its own where
-    #   script stands, and is shared where static configuration alone stands.
+    #   script reads folder it runs in. Case of critic of its mends: `nim.cfg` of `p` with
+    #   relative `--nimblePath` shared run, though compiler reads that path from folder run
+    #   starts in. Domain: no configuration file; `nim.cfg` and `config.nims` in folder above
+    #   both, and in folder of entry; and `<entry>.nims`, `<entry>.nim.cfg` and `<entry>.nimcfg`
+    #   beside entry. Run is shared where no configuration file stands, and else stays its own.
     when defined(windows):
       # Gap: stub compiler is `sh` script, which Windows runs nowhere, so count of calls is
       #   proven on POSIX alone.
       skip()
     else:
       for (configuration, runs) in [
-        ("", 1), ("nim.cfg", 1), ("config.nims", 2), ("p/nim.cfg", 1), ("p/config.nims", 2),
-        ("p/b.nims", 2), ("p/b.nim.cfg", 1),
+        ("", 1), ("nim.cfg", 2), ("config.nims", 2), ("p/nim.cfg", 2), ("p/config.nims", 2),
+        ("p/b.nims", 2), ("p/b.nim.cfg", 2), ("p/b.nimcfg", 2),
       ]:
         let
           root = createTempDir("knoller_", "_alike")
