@@ -141,7 +141,11 @@ proc emitTestsReference(measurands: seq[Measurand], section: string): NimNode {.
               check widen(`got`) =~ `expected`  # 4.45, real object: both root 𝐦∘𝐦 on 𝟙
               inc `count_real`
             else:
-              check widen(`got`)[Basis.scalarAnti].isNaN  # 4.45, imaginary: library roots 𝟙, gap
+              check `expected`[Basis.scalar] >= 0.0  # 4.45, imaginary: principal root on 𝟏
+              var rest_library = widen(`got`)  # Every element but antiscalar, which reads NaN.
+              check rest_library[Basis.scalarAnti].isNaN  # 4.45, imaginary: library roots 𝟙, gap
+              rest_library[Basis.scalarAnti] = 0.0
+              check rest_library =~ default(Multivector)  # library writes no other element
               inc `count_imaginary`
         else:
           quote do:
