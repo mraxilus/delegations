@@ -1190,7 +1190,7 @@ suite "Command line":
   test "rename whose new name stands in declaring file is refused by text before toolchain is":
     # Case of critic of mends of #1128 (S1): where no toolchain served pin of declaring file,
     #   knoller gave reason of toolchain and expected new name, while `koch fix` gave clash.
-    #   Ruling D1 a of #1128: both refuse by text first. Domain: folder of two nimble files,
+    #   Ruling D1 of #1128: both refuse by text first. Domain: folder of two nimble files,
     #   whose pin no toolchain is trusted for, so neither network nor compiler is asked.
     const declaring =
         "{.experimental: \"strictFuncs\".}\n\nfunc scaled*(buf: int): int =\n  ## Scale.\n" &
