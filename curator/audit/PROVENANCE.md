@@ -2941,7 +2941,7 @@ table and the sentence. In a pipe, each rewrite reads `path:line: <rule-id> (<ar
 then each other line, then the sentence. A row cites its rule as `expression-spacing (X.9)`, and
 the table counts the rule by its id, as knoller does. With the layout rules below, `koch fix`
 replaces nimpretty. Verified by `suites/test_findings.nim` and `suites/test_fixes.nim`, for each
-line that `linesFix` gives and each exit code of `codeFix`.
+case of `linesFix` and each exit code of `codeFix` that they hold.
 
 **`nim r koch fix --dry-run` prints each change and writes no file.** Each `fixed` reads `to fix` in
 a pipe, and `auto` in a row or the sentence. A run exits 1 where scope refuses or a file is
@@ -2984,8 +2984,8 @@ of Nim alone. So `fixSource` runs only on a kind that carries `has_guide`: Nim, 
 nimble. Every other kind passes through unwritten, Markdown, TypeScript, JSON, YAML, cfg and
 shell among them. The checks still read every kind, and a finding there stays for a fix by hand.
 
-- Verified by `suites/test_fixes.nim`: a source of each of those kinds passes through with its
-  trailing whitespace, which its check still reports. A Nim and a nimble source are fixed.
+- Verified by `suites/test_fixes.nim`: Markdown, TypeScript, JSON, YAML, cfg and shell each keep
+  their trailing whitespace, which a check still reports. A Nim and a nimble source are fixed.
 
 **The fixers run in one order, and the chain runs again until the source settles.** First come
 the fixers that read more than one file: the renames and conversions of the semantic pass, then
