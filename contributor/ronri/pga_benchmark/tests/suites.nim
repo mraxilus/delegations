@@ -63,8 +63,11 @@ const  # Name library checkout and sources suites read, and floors that laws hol
     else: 1
     ## Measurands with derived bound and emitted function at pin, which soundness law must read.
   FLOOR_OBJECTS_REAL = 4
-    ## Objects of each radius row whose reference root is real, so NaN alike is not all it holds.
+    ## Objects of each radius row whose square is not negative, so root on 𝟙 equals library's.
     ##   Fewest at pin is round point at cga5d, 10 of 64.
+  FLOOR_OBJECTS_IMAGINARY = 4
+    ## Objects of each radius row whose square is negative, so reference roots its negation on 𝟏.
+    ##   Fewest at pin is sphere at cga5d, 5 of 64.
   SOURCE_OPERATORS = staticRead(LIBRARY & "/pga/operators.nim")
     ## Library operators, generated and hand-written.
   SOURCE_MULTIVECTORS = staticRead(LIBRARY & "/pga/multivectors.nim")
@@ -113,7 +116,8 @@ proc emitTestsReference(measurands: seq[Measurand], section: string): NimNode {.
   result = newStmtList()
   let
     (m, n) = (ident"m", ident"n")  # plain idents, so expression and reference bind them
-    count_real = ident"count_real"  # objects whose reference holds no NaN; radius row reads it
+    (expected, got, index) = (ident"expected", ident"got", ident"i")  # shared with radius check
+    (count_real, count_imaginary) = (ident"count_real", ident"count_imaginary")  # radius alone
   for p in measurands:
     if p.reference.len == 0 or not p.cite.isCitedUnder(section): continue
     let
@@ -124,35 +128,48 @@ proc emitTestsReference(measurands: seq[Measurand], section: string): NimNode {.
       m_reference = parseExpr(namePoolReference(p.operands[0]))
       n_reference = parseExpr(namePoolReference(p.operands[1]))
       name = newLit(p.id & "  # " & p.cite)
-      #  Compare as library does; radius norm also counts NaN in same element of both as alike.
-      is_radius = p.symbol == "|⊘"
-      is_near =
-        if is_radius: ident"isNearOrNanAlike"
-        else: ident"=~"
-      #  Hold radius row to floor of real roots, so pool of imaginary objects alone fails it.
-      check_floor =
-        if is_radius:
+      #  Hold library to reference on images; radius row holds each sign of square on its own.
+      #    Library roots 𝟙 alone, so its root of negative square reads NaN; reference roots
+      #    negation on 𝟏, which squares back under ⟇ as 𝟏 ⟇ 𝟏 = -𝟙.
+      square = newCall(ident"|⊘²", newTree(nnkBracketExpr, m_library, index))
+      check_pair =
+        if p.symbol == "|⊘":
           quote do:
-            check `count_real` >= FLOOR_OBJECTS_REAL  # comparison of NaN alone holds nothing
+            let square_library = widen(`square`)
+            check `expected` ⟇ `expected` =~ square_library  # 4.45, root squares back to 𝐦∘𝐦
+            if square_library[Basis.scalarAnti] >= 0.0:
+              check widen(`got`) =~ `expected`  # 4.45, real object: both root 𝐦∘𝐦 on 𝟙
+              inc `count_real`
+            else:
+              check widen(`got`)[Basis.scalarAnti].isNaN  # 4.45, imaginary: library roots 𝟙, gap
+              inc `count_imaginary`
+        else:
+          quote do:
+            check widen(`got`) =~ `expected`  # library on images equals reference embedded
+      #  Hold radius row to floor of each sign, so pool of one sign alone fails it.
+      check_floor =
+        if p.symbol == "|⊘":
+          quote do:
+            check `count_real` >= FLOOR_OBJECTS_REAL  # real roots equal library's
+            check `count_imaginary` >= FLOOR_OBJECTS_IMAGINARY  # imaginary roots square back
         else: newEmptyNode()
     result.add quote do:
       test `name`:
-        var `count_real` {.used.} = 0  # Read by check of radius row alone.
-        for i in 0..<OBJECTS:
+        var `count_real` {.used.}, `count_imaginary` {.used.} = 0  # Read by radius row alone.
+        for `index` in 0..<OBJECTS:
           let
-            j = (i * 7 + 3) mod OBJECTS
-            expected = block:
+            j = (`index` * 7 + 3) mod OBJECTS
+            `expected` = block:
               let
-                `m` {.used.} = `m_reference`[i]  # Read by `reference`.
+                `m` {.used.} = `m_reference`[`index`]  # Read by `reference`.
                 `n` {.used.} = `n_reference`[j]  # Read by binary `reference`; unary leaves it.
               widen(`reference`)
-            got = block:
+            `got` = block:
               let
-                `m` {.used.} = `m_library`[i]  # Read by `expression`.
+                `m` {.used.} = `m_library`[`index`]  # Read by `expression`.
                 `n` {.used.} = `n_library`[j]  # Read by binary `expression`; unary leaves it.
               `expression`
-          check `is_near`(widen(got), expected)  # library on images equals reference embedded
-          if not expected.isNanAny: inc `count_real`
+          `check_pair`
         `check_floor`
 
 
@@ -228,23 +245,6 @@ macro checkTransformsAnyNorm(measurands: static seq[Measurand]): untyped =
   result = quote do:
     suiteInProc "Reference: Motor of any norm":
       `tests`
-
-
-func isNearOrNanAlike(got, expected: Multivector): bool =
-  ## Decide whether library and reference agree, where NaN in same element of both is agreement.
-  ##   Float root of negative square is NaN in library's radius norm and in reference alike.
-  ##     NaN in one alone, or in different elements, still differs.
-  var (got_finite, expected_finite) = (got, expected)
-  for basis in Basis:
-    if got[basis].isNaN and expected[basis].isNaN:
-      (got_finite[basis], expected_finite[basis]) = (0.0, 0.0)
-  got_finite =~ expected_finite
-
-
-func isNanAny(m: Multivector): bool =
-  ## Decide whether any element of multivector is NaN, as root of negative square gives.
-  for basis in Basis:
-    if m[basis].isNaN: return true
 
 
 func isNear[B: static Bases](got, expected: MultivectorOf[B]): bool =
