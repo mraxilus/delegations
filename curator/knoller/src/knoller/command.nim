@@ -163,10 +163,35 @@ type  #  TODO: Document.
     directory: string  ## Absolute directory module checks in.
     nim: string  ## Compiler checking it.
 
+  JobAsked = object
+    ## Define one call marker pass asks before it confirms: run of `nimsuggest` of importer, or
+    ##   check of module with hints. Neither reads answer of other, so pool runs both at once.
+    case is_check: bool  ## Whether job checks module with hints.
+    of true: hints: JobHints  ## Module checked with hints.
+    of false: run: Run  ## Run of `nimsuggest` of importer.
+
+  AnswerAsked = object  ## Define what one `JobAsked` answers.
+    written: Written  ## What run of `nimsuggest` wrote; empty for check.
+    checked: Checked  ## What check of module with hints said; empty for run.
+
+  Asking = object
+    ## Define what marker pass reads of one project before any call, and index of each call it
+    ##   asks among calls of every project, so two projects asking one call share it.
+    project: string  ## Absolute directory of project.
+    scope: seq[(string, string)]  ## Path, relative to project, and text of each file it reads.
+    compiler: string  ## Compiler checking its files.
+    importers: seq[string]  ## Each file opening module with `{.all.}`, in order of scope.
+    modules: seq[string]  ## Each module some importer opens with `{.all.}`.
+    runs: seq[(string, Run, int)]
+      ## Importer, its own run of `nimsuggest`, and index of run alike it among runs of pass.
+    checks: seq[int]  ## Index of check of each module with hints among checks of pass.
+    confirms: seq[(string, int)]  ## Importer, and index of its confirmation among those of pass.
+    uses: Table[string, Uses]  ## Uses of each file, by path relative to project.
+
   JobMarkers = object
     ## Define `{.all.}` imports of one importer that pass reads reaching nothing, which check of
-    ##   importer without each confirms.
-    importer: string  ## Path of importer, relative to project.
+    ##   importer without each confirms. It holds no path of importer, which names no edit, so
+    ##   importer two projects confirm alike is one job.
     text: string  ## Text of importer.
     prefix, suffix: string  ## Text of includer around importer; empty where importer is entry.
     folder: string  ## Absolute directory importer checks in.
@@ -1054,12 +1079,29 @@ proc scopeProject(
     if file notin result.mapIt(it[0]): result.add (file, source)
 
 
-proc resolved(requests: seq[Request]): seq[Answer] = resolve(requests)
-  ## Answer requests of one importer through semantic pass, run by thread of pool (`pools.nim`).
+proc asked(job: JobAsked): AnswerAsked =
+  ## Answer one call marker pass asks before it confirms, so thread of pool runs it: run of
+  ##   `nimsuggest` (`ran`), or check of module with hints, as `checkedBackend` does.
+  if not job.is_check: return AnswerAsked(written: job.run.ran)
+  let hints = job.hints
+  AnswerAsked(checked: checkedBackend(hints.text, hints.directory, hints.nim, [], true)[0])
 
 
-proc hinted(job: JobHints): Checked = checkedBackend(job.text, job.directory, job.nim, [], true)[0]
-  ## Check module with hints, as `checkedBackend` does, so thread of pool runs it.
+proc indexAlike(runs: var seq[Run], run: Run): int =
+  ## Read index of run alike run among runs (`isAlike`), adding it where none is, so pool starts
+  ##   each process once.
+  for k, other in runs:
+    if other.isAlike(run): return k
+  runs.add run
+  runs.high
+
+
+func indexSame[T](jobs: var seq[T], job: T): int =
+  ## Read index of job equal to job among jobs, adding job where none is, so pool runs each once.
+  result = jobs.find(job)
+  if result < 0:
+    jobs.add job
+    result = jobs.high
 
 
 proc reached(job: JobMarkers): seq[(int, int)] =
@@ -1071,7 +1113,7 @@ proc reached(job: JobMarkers): seq[(int, int)] =
   for site in job.sites:
     var only = Uses()
     only.imports[site] = false
-    let without = job.text.applied(editsMarkers(job.importer, job.text, only, [])[0])
+    let without = job.text.applied(editsMarkers("", job.text, only, [])[0])  # path names report
     if not checked(job.prefix & without & job.suffix, job.folder, job.nim, defines).is_clean:
       result.add site
 
@@ -1099,77 +1141,106 @@ proc resolveMarkers*(
   ##   else it reaches what pass cannot read, as symbol template declares; file checking clean on
   ##   no backend confirms nothing.
   ##   `koch fix` reads uses through it too (`fixes.nim` of `curator/audit`), so both read alike.
-  ##   Each step of project runs its calls on threads of pool (`pools.nim`): `nimsuggest` of each
-  ##     importer, hints of each module, then confirmation of each importer, whose own checks run
-  ##     in turn; answers keep order of loop. Importer whose every import reaches symbol checks
-  ##     nothing, since its check would confirm nothing.
+  ##   Pool takes each call whose inputs stand ready, across projects (`pools.nim`): runs of
+  ##     `nimsuggest` of each importer and checks of each module with hints at once, since
+  ##     neither reads other, then confirmation of each importer, whose own checks run in turn.
+  ##     Call two projects ask alike runs once, and each reads its answer: check by its text,
+  ##     folder and compiler, and run of `nimsuggest` by its toolchain, entry and commands, in
+  ##     folder whose configuration files match (`isAlike`). Answers keep order of loop.
+  ##     Importer whose every import reaches symbol checks nothing, since its check would
+  ##     confirm nothing.
+  ##   Cost: confirmation waits on every run and check of every project, while its own may end
+  ##     earlier; pass confirms few imports, and on PGA library at `7ef9f4db` none.
   var
     seen = initTable[string, Pinning]()
     gathered = initTable[string, Table[string, Uses]]()  # Uses of each file, by project.
-  for (path, source) in files:
+    modules: seq[(string, string, string)]  # Path, absolute path and project of each module.
+    asking: seq[Asking]  # Each project whose importers ask calls, in order of files.
+    runs: seq[Run]  # Each run of `nimsuggest` of pass, once.
+    checks: seq[JobHints]  # Each check of module with hints of pass, once.
+    confirms: seq[JobMarkers]  # Each confirmation of pass, once.
+
+  # Read each project, and each call its importers and modules ask, before any call.
+  for (path, _) in files:
     if path.dialect != some(Dialect.Module): continue
     let
       absolute = path.toAbsolute(directory)
       project = absolute.parentDir.project
-    if project notin gathered:
-      let
-        scope = project.scopeProject(files, directory, listings)
-        opened = scope.modulesOpened
-        (bin, reason) = bin(absolute, nim, seen, toolchains)
+    modules.add (path, absolute, project)
+    if project in gathered or asking.anyIt(it.project == project): continue
+    let
+      scope = project.scopeProject(files, directory, listings)
+      opened = scope.modulesOpened
+      (bin, reason) = bin(absolute, nim, seen, toolchains)
+    if opened.len == 0 or reason.len > 0:
       var uses = initTable[string, Uses]()
-      if opened.len > 0 and reason.len > 0:
-        for (importer, module) in opened:
-          uses[importer] = Uses(reason: reason)
-          uses[module] = Uses(reason: reason)
-      elif opened.len > 0:
-        var
-          texts = initTable[string, string]()
-          answers: seq[(string, Answer)]
-        for (file, text) in scope: texts[file] = text
-        let importers = opened.mapIt(it[0]).deduplicate
-        var asked: seq[seq[Request]]  # Requests of each importer, in order of importers.
-        for importer in importers:
-          asked.add opened.filterIt(it[0] == importer).mapIt(Request(
-            query: queryUses(it[1], texts[it[1]]),
-            root: project,
-            directory: project,
-            includer: scope.includer(importer),
-            bin: bin,
-          ))
-        for k, found in asked.mapParallel(resolved):
-          for answer in found: answers.add (importers[k], answer)
-
-        # Read hints of each module opened, as compiler confirms which symbol it never uses.
-        let
-          compiler = if bin.len == 0: NIM else: bin / NIM
-          modules = opened.mapIt(it[1]).deduplicate
-        var unused = initTable[string, seq[(int, string)]]()
-        let hints = modules.mapIt(JobHints(
-          text: texts[it], directory: (project / it).parentDir, nim: compiler
-        )).mapParallel(hinted)
-        for k, module in modules:
-          if hints[k].is_clean: unused[module] = hints[k].unused
-        uses = usesPackage(scope, answers, project, unused)
-
-        # Confirm each `{.all.}` reaching nothing: file checks clean without it, where with it.
-        var confirms: seq[JobMarkers]
-        for importer in importers:
-          if importer notin uses: continue
-          let sites = toSeq(uses[importer].imports.keys).filterIt(not uses[importer].imports[it])
-          if sites.len == 0: continue  # check would confirm nothing, so none runs
-          let (prefix, suffix) = scope.enclosing(importer)
-          confirms.add JobMarkers(
-            importer: importer,
-            text: texts[importer],
-            prefix: prefix,
-            suffix: suffix,
-            folder: (project / importer).parentDir,
-            nim: compiler,
-            sites: sites,
-          )
-        for k, sites in confirms.mapParallel(reached):
-          for site in sites: uses[confirms[k].importer].imports[site] = true
+      for (importer, module) in opened:
+        uses[importer] = Uses(reason: reason)
+        uses[module] = Uses(reason: reason)
       gathered[project] = uses
+      continue
+    var one = Asking(
+      project: project,
+      scope: scope,
+      compiler: if bin.len == 0: NIM else: bin / NIM,
+      importers: opened.mapIt(it[0]).deduplicate,
+      modules: opened.mapIt(it[1]).deduplicate,
+    )
+    let texts = scope.toTable
+    for importer in one.importers:
+      let requests = opened.filterIt(it[0] == importer).mapIt(Request(
+        query: queryUses(it[1], texts[it[1]]),
+        root: project,
+        directory: project,
+        includer: scope.includer(importer),
+        bin: bin,
+      ))
+      for run in requests.toRuns: one.runs.add (importer, run, runs.indexAlike(run))
+    for module in one.modules:
+      one.checks.add checks.indexSame(JobHints(
+        text: texts[module], directory: (project / module).parentDir, nim: one.compiler
+      ))
+    asking.add one
+
+  # Run every run and check of every project at once, then read uses of each project from its
+  #   answers, and hints compiler gives of each module, as it confirms which symbol it never uses.
+  let answers = (
+    runs.mapIt(JobAsked(is_check: false, run: it)) &
+    checks.mapIt(JobAsked(is_check: true, hints: it))
+  ).mapParallel(asked)
+  for one in asking.mitems:
+    var found: seq[(string, Answer)]
+    for (importer, run, k) in one.runs:
+      for answer in run.answered(answers[k].written): found.add (importer, answer)
+    var unused = initTable[string, seq[(int, string)]]()
+    for k, module in one.modules:
+      let hints = answers[runs.len + one.checks[k]].checked
+      if hints.is_clean: unused[module] = hints.unused
+    one.uses = usesPackage(one.scope, found, one.project, unused)
+
+    # Confirm each `{.all.}` reaching nothing: file checks clean without it, where with it.
+    let texts = one.scope.toTable
+    for importer in one.importers:
+      if importer notin one.uses: continue
+      let sites =
+        one.uses[importer].imports.keys.toSeq.filterIt(not one.uses[importer].imports[it])
+      if sites.len == 0: continue  # check would confirm nothing, so none runs
+      let (prefix, suffix) = one.scope.enclosing(importer)
+      one.confirms.add (importer, confirms.indexSame(JobMarkers(
+        text: texts[importer],
+        prefix: prefix,
+        suffix: suffix,
+        folder: (one.project / importer).parentDir,
+        nim: one.compiler,
+        sites: sites,
+      )))
+  let confirmed = confirms.mapParallel(reached)
+  for one in asking:
+    var uses = one.uses
+    for (importer, k) in one.confirms:
+      for site in confirmed[k]: uses[importer].imports[site] = true
+    gathered[one.project] = uses
+  for (path, absolute, project) in modules:
     result[path] = gathered[project].getOrDefault(absolute.relativePath(project, '/'))
 
 
