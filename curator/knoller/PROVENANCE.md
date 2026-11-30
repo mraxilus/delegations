@@ -1298,9 +1298,10 @@ with no nimble file is a project, and it lists each folder below it. So on the P
   above it, and `<entry>.nims` beside the entry. It reads none in the folder where the run starts.
   So two runs of one entry read the same files. But a script can read the folder where its run
   starts (`getCurrentDir`), and a relative `--nimblePath` or `--lib` of `nim.cfg` resolves from it.
-- So runs in two folders are alike only where no `nim.cfg` or `config.nims` stands at or above the
-  entry, and no `<entry>.nims`, `<entry>.nim.cfg` or `<entry>.nimcfg` beside it. Read in
-  `nimconf.nim`, `scriptconfig.nim` and `commands.nim` of the compiler of Nim 2.4.2, 2026-11-30.
+- So runs in two folders are alike only where no configuration file stands at or above the entry.
+  Such a file is a `nim.cfg` or a `config.nims`, or an `<entry>.nims`, `<entry>.nim.cfg` or
+  `<entry>.nimcfg` beside the entry. Read in `nimconf.nim`, `scriptconfig.nim` and `commands.nim`
+  of the compiler of Nim 2.4.2, 2026-11-30.
 - Rejected: a rule on each configuration file between the two folders, since both runs read each.
 - A confirmation holds no path of its importer, which names no edit. So an importer that two
   projects confirm alike is one job.
@@ -1362,7 +1363,7 @@ is true in each case, and it decides the rename once the file compiles.
 
 **Verified by run at `b43f85e9` against `f269aca1`, and at `3c1e702b` against `65867dde` of
 `main`, 2026-11-30.** Each build of knoller is the release build of `nim c -d:release`, and each
-build of koch the debug build of `nim c`, with Nim 2.4.2, on 4 cores at 2.10 GHz.
+build of koch the debug build of `nim c`. Each uses Nim 2.4.2, on 4 cores at 2.10 GHz.
 
 - `knoller --check --full --form:line pga.nim pga tests` prints the same bytes with both builds on
   the PGA library at `7ef9f4db` and at `4e2765c`. `knoller --check --full --form:line
