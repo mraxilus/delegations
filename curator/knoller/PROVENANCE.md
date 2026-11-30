@@ -68,9 +68,9 @@ command line built from the root of the repository.
 **Each report names a rule, and the caller cites its article.** A rewrite reports its path, its
 line and its `Rule`. A finding of a check also reports its message, which ends with the value it
 got (Article IV.4). The name of a rule is the string of its enum member, such as `expression
-spacing`. So `koch fix` prints the name of the rule with its article, as in `expression spacing
-(X.9) fixed`. `curator/audit` holds the article of each rule in `CITATIONS`, indexed by `Rule`,
-so a new rule without a citation does not compile there.
+spacing`. `koch fix` prints the id of the rule with its article, as in `expression-spacing (X.9)
+fixed` (ruling D2 a of #1139). `curator/audit` holds the article of each rule in `CITATIONS`,
+indexed by `Rule`, so a new rule without a citation does not compile there.
 
 - The id of a rule is the slug of its name, such as `expression-spacing`. The id is stable, so a
   tool can read the output of the command line. Verified by `suites/test_rules.nim`: each rule
@@ -3548,7 +3548,7 @@ on the library as given. It counted each project of the repository at `ea44619d`
 - A diff against the copy that knoller of `0cc02bf4` fixes holds the lines of rules 8, 9 and 15
   alone. The type conversion of a global gives one line more, against knoller of `d018a6c0`.
 - On the fixed copy, these rules find nothing more to fix. They leave the 3 `antiscalar` and the
-  2 calls of `initElement` for hand, and `knoller --check` gives `0 to fix`.
+  2 calls of `initElement` for hand, and `knoller --check` finds no change due.
 - The fixed copy builds with Nim 2.4.0 and passes its suites. rga3d gives 33 OK, 0 failed and 5
   skipped, and cga3d gives 28 OK, 0 failed and 10 skipped.
 - The driver gives the same counts on the projects at `3a6cf5e9`. At `c8a7a413`, it gives the

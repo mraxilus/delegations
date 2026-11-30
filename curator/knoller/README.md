@@ -202,7 +202,7 @@ terminal form, with no table, so it counts each group:
 path:line: <rule-id> fixed
 path: unsettled: <message>
 <each manual finding, then each note>
-34 findings in 6 files: 33 fixed, 1 manual.
+N findings in M files: A fixed, B manual; U files unsettled.
 ```
 
 With `--check`, each `fixed` reads `to fix` in a row, and `auto` in the sentence.
