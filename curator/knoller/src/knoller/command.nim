@@ -945,11 +945,13 @@ proc runGit*(
   ##   stdout and stderr apart: output, what git says on stderr, and exit code.
   ##   Git ends warning on stderr in newline rather than NUL, so stream carrying both would glue
   ##     warning to first field of `-z` output.
-  ##   Umbrella exports none of command line, so `tree.nim` of `curator/audit` reaches this proc
-  ##     here, and reads git through it too.
+  ##   Umbrella exports none of command line, so audit reaches this proc here, and reads trees
+  ##     and commits through it too (`tree.nim`, `merge.nim`, `sections_kept.nim`, `schemas.nim`,
+  ##     `dependencies.nim`).
   ##   Both pipes are drained before exit is waited on, since child blocks where pipe fills.
   ##   Git is external concern Article II.8 admits here: it alone lists files repository holds,
-  ##     and conversion of line endings checkout made (`PROVENANCE.md`, Git).
+  ##     and conversion of line endings checkout made (`PROVENANCE.md`, Git). `SYSTEM_KOCH` of
+  ##     audit declares it.
   let process = startProcess(
     "git",
     args = @["-C", directory] & @arguments,
