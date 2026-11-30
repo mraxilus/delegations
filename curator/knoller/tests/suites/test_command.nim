@@ -49,6 +49,13 @@ const  #  TODO: Document.
   ]
     ## Package breaking each expensive rule alone, as PGA library breaks it: private symbol sibling
     ##   reaches, `proc` compiler proves pure, and glued `anti` words of package decide.
+  TREE_MARKERS = [
+    ("top.nim", "{.experimental: \"strictFuncs\".}\n\nlet one* = 1  ## One.\n"),
+    ("p/a.nim", "{.experimental: \"strictFuncs\".}\n\nfunc helper(x: int): int = x + 1\n"),
+    ("p/b.nim", "{.experimental: \"strictFuncs\".}\n\nimport ./a {.all.}\n\necho helper(1)\n"),
+  ]
+    ## Root of no nimble file, holding module beside folder `p`, as PGA library at `7ef9f4db`
+    ##   holds `pga.nim` beside `pga/`: each folder is project, and root project lists `p` too.
 
 
 proc writeTree(root: string, files: openArray[(string, string)]) =
@@ -56,6 +63,33 @@ proc writeTree(root: string, files: openArray[(string, string)]) =
   for (path, text) in files:
     createDir((root / path).parentDir)
     writeFile(root / path, text)
+
+
+proc writeStubs(directory: string, is_meeting = false): string =
+  ## Write stub `nim` and `nimsuggest` of POSIX under directory, and read path of its `nim`. Each
+  ##   adds its tool and folder to `calls` there, and answers as compiler finding nothing:
+  ##   `nimsuggest` closes each command with mark of tester mode, and `nim` writes nothing.
+  ##   Meeting stub waits until two calls run at once, then writes `met`, which ends each wait
+  ##   after; bound of 5 s ends only wait of run that never meets.
+  const
+    head = "#!/bin/sh\nd='$D'\necho \"${0##*/} $PWD\" >> \"$d/calls\"\n"
+    meeting = "touch \"$d/running.$$\"\ni=0\nwhile [ ! -e \"$d/met\" ] && [ $i -lt 50 ]; do\n" &
+        "  [ $(ls \"$d\" | grep -c '^running\\.') -ge 2 ] && touch \"$d/met\"\n" &
+        "  sleep 0.1\n  i=$((i + 1))\ndone\nrm -f \"$d/running.$$\"\n"
+    answer = "if [ \"${0##*/}\" = nimsuggest ]; then\n  echo '!EOF!'\n" &
+        "  while read -r line; do\n    [ \"$line\" = quit ] && break\n    echo '!EOF!'\n" &
+        "  done\nfi\n"
+  for tool in ["nim", "nimsuggest"]:
+    let path = directory / tool
+    writeFile(path, (head & (if is_meeting: meeting else: "") & answer).replace("$D", directory))
+    setFilePermissions(path, {fpUserRead, fpUserWrite, fpUserExec})
+  directory / "nim"
+
+
+proc calls(directory, tool: string): int =
+  ## Count calls of tool that stubs under directory logged (`writeStubs`); none where none ran.
+  if not fileExists(directory / "calls"): return 0
+  readFile(directory / "calls").splitLines.countIt(it.startsWith(tool & " "))
 
 
 proc outcomeEvery(
@@ -1035,6 +1069,65 @@ suite "Command line":
     check uses.len == 2 and pures.len == 0  # no `{.all.}`, and no `proc`
     check plans.len == 2 and plans.allIt(it.refusal == "declaring file does not compile on its pin")
     check listed.len == 2  # one for each project, whatever passes read it
+
+
+  test "marker pass asks each call once, where two projects ask it alike":
+    # Case: on PGA library at `7ef9f4db`, root project and `pga/` each asked hints of
+    #   `pga/algebra.nim` and `pga/cayleys.nim`, byte for byte, and `nimsuggest` of
+    #   `pga/operators.nim` and `pga/cayleys.nim` each in its own folder, which answered alike
+    #   (#1128). Domain: no configuration file; one in directory above both folders; and
+    #   `nim.cfg` or `config.nims` in folder of one project alone, whose run stays its own.
+    when defined(windows):
+      # Gap: stub compiler is `sh` script, which Windows runs nowhere, so count of calls is
+      #   proven on POSIX alone.
+      skip()
+    else:
+      for (configuration, runs) in [
+        ("", 1), ("config.nims", 1), ("p/nim.cfg", 2), ("p/config.nims", 2)
+      ]:
+        let
+          root = createTempDir("knoller_", "_alike")
+          stubs = createTempDir("knoller_", "_stubs")
+        root.writeTree(TREE_MARKERS)
+        if configuration.len > 0: root.writeTree([(configuration, "\n")])
+        check execCmd("git -C " & root.quoteShell & " init -q") == 0
+        check execCmd("git -C " & root.quoteShell & " add -A") == 0
+        var
+          toolchains = initToolchains()
+          listings = Listings()
+        let uses = TREE_MARKERS.resolveMarkers(stubs.writeStubs, root, toolchains, listings)
+        check stubs.calls("nimsuggest") == runs  # one where no configuration tells folders apart
+        check stubs.calls("nim") == 3  # hints of `p/a.nim` once, and its importer confirmed once
+        check uses["p/b.nim"].imports.values.toSeq == @[false]  # stub answers no use
+        removeDir(root)
+        removeDir(stubs)
+
+
+  test "marker pass runs calls of every project at once, and hints beside `nimsuggest`":
+    # Case: on PGA library at `7ef9f4db`, pass ran four steps in turn, `nimsuggest` then hints of
+    #   root project, then of `pga/`, each waiting on its slowest call, so fourth core waited
+    #   (#1128). Domain: two projects whose `nimsuggest` stays its own, and hints of their module.
+    when defined(windows):
+      # Gap: stub compiler is `sh` script, which Windows runs nowhere, so calls at once are
+      #   proven on POSIX alone.
+      skip()
+    else:
+      let
+        root = createTempDir("knoller_", "_once")
+        stubs = createTempDir("knoller_", "_stubs")
+      defer:
+        removeDir(root)
+        removeDir(stubs)
+      root.writeTree(@TREE_MARKERS & @[("p/nim.cfg", "\n")])
+      check execCmd("git -C " & root.quoteShell & " init -q") == 0
+      check execCmd("git -C " & root.quoteShell & " add -A") == 0
+      var
+        toolchains = initToolchains()
+        listings = Listings()
+      discard TREE_MARKERS.resolveMarkers(
+        stubs.writeStubs(is_meeting = true), root, toolchains, listings
+      )
+      check fileExists(stubs / "met") == (countProcessors() > 1)  # pool of one thread runs in turn
 
 
   test "rename planned is written first, and rename refused folds into finding where declared":
