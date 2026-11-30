@@ -155,9 +155,10 @@ const  #  TODO: Document.
     ## Closing of hint compiler gives of private symbol its module never uses.
   TEMP_COMMANDS = ".commands"  ## Extension of file run reads commands from.
   TEMP_ANSWERS = ".answers"  ## Extension of file run writes answers to.
-  FILE_SCRIPT = "config.nims"
-    ## Script of configuration compiler runs in folder of entry and in each folder above it.
-  EXTENSION_SCRIPT = ".nims"  ## Extension of script of configuration of one entry, beside it.
+  FILES_CONFIGURATION = ["nim.cfg", "config.nims"]
+    ## Configuration compiler reads in folder of entry and in each folder above it.
+  EXTENSIONS_ENTRY = [".nims", ".nim.cfg", ".nimcfg"]
+    ## Extensions of configuration of one entry, beside it.
 
 
 func slashed*(path: string; separator = DirSep): string =
@@ -421,15 +422,16 @@ func answered*(run: Run, written: Written): seq[Answer] =
 
 proc isConfiguredAlike(entry, a, b: string): bool =
   ## Decide whether compile of entry reads alike from either directory: one directory, or no
-  ##   script of configuration that could read directory run starts in. Compiler reads `nim.cfg`
-  ##   and `config.nims` of folder of entry and of each above it, and `<entry>.nims`, never of
-  ##   directory it starts in (`nimconf.nim` of compiler), so both runs read same files. `nim.cfg`
-  ##   reads its paths from its own folder; script may read directory it runs in
-  ##   (`getCurrentDir`), so `config.nims` at or above entry, or `<entry>.nims`, keeps each run.
+  ##   configuration file that could read directory run starts in. Compiler reads `nim.cfg` and
+  ##   `config.nims` of folder of entry and of each above it, and file of entry beside it
+  ##   (`nimconf.nim` of compiler). Script may read directory it runs in (`getCurrentDir`), and
+  ##   relative `--nimblePath` or `--lib` of `nim.cfg` resolves from it (`commands.nim`), so any
+  ##   such file keeps each run.
   if a == b: return true
-  if fileExists(entry.changeFileExt(EXTENSION_SCRIPT)): return false
+  for extension in EXTENSIONS_ENTRY:
+    if fileExists(entry.changeFileExt(extension)): return false
   for directory in entry.parentDir.parentDirs:
-    if fileExists(directory / FILE_SCRIPT): return false
+    if FILES_CONFIGURATION.anyIt(fileExists(directory / it)): return false
   true
 
 
