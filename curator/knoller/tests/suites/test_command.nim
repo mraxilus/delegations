@@ -807,6 +807,23 @@ suite "Command line":
     check outside.listed.refusal.startsWith("Directory lies outside git work tree")
 
 
+  test "directory reads no Nim file git ignores or does not track yet":
+    # Case held: record says listing leaves out checkout of dependency `.gitignore` names, and
+    #   file not added yet (`PROVENANCE.md`, Git). Domain: each kind of Nim file on disk that
+    #   index lacks, beside one it holds.
+    let root = createTempDir("knoller_", "_ignored")
+    defer: removeDir(root)
+    root.writeTree([
+      (".gitignore", "dependencies/\n"),
+      ("a.nim", "x\n"),
+      ("dependencies/d/d.nim", "x\n"),
+    ])
+    check execCmd("git -C " & root.quoteShell & " init -q") == 0
+    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    root.writeTree([("u.nim", "x\n")])  # untracked: written after add
+    check root.listed == (@[slashed(root / "a.nim")], "")
+
+
   test "checkout git converts to CRLF reads as LF, and fix writes CRLF back":
     # Git for Windows checks out CRLF by default (`core.autocrlf=true`), so every line of every
     #   file read as trailing whitespace there, and fix rewrote its line endings. Domain: each
