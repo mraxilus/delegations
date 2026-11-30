@@ -549,8 +549,9 @@ is knoller by `nim c -d:release` with Nim 2.4.2, at `f269aca1` before the work o
 `b43f85e9` after it.
 
 Each figure is the median of 5 runs, 2026-11-30, after one run of each build to warm up. The runs
-alternate between the builds. The load of one minute after each run is 2.31 to 3.00, and the
-runs make most of it.
+alternate between the builds. Other work ran on the machine in the window of the runs, 13:36:50 to
+13:41:40 UTC: another builder made 4 commits there. The load of one minute after each run is 2.31
+to 3.00, of the runs and that work together.
 
 | Pass | Rules | Before | After | Runs after |
 |------|-------|--------|-------|------------|
@@ -569,7 +570,7 @@ runs make most of it.
   expensive. The pure pass makes the same 7 calls before and after, so its difference is noise.
 - The renames serve `name-case`, `member-case`, `abbreviation` and `name-cut`. On the library
   they are the cut renames of `antiscalar`, and no rename of case or abbreviation. Text refuses
-  each before any call (`## Caller of both rules`). A cut rename that the pass decides asks
+  each before any call (`## Calls of one run`). A cut rename that the pass decides asks
   `nimsuggest` for each file that names its old name, 0.86 to 2.69 s each on the library. So
   `name-cut` stays expensive.
 - The library holds no conversion candidate and no needless group, so neither pass asks a
@@ -590,11 +591,11 @@ load of one minute after each run is 1.39 to 2.21.
 
 **`--full` meets the aim of 10 s on the PGA library.** It takes 7.63 s at `b43f85e9`, in runs of
 7.52, 7.36, 8.11, 7.63 and 7.91 s. At `f269aca1` it takes 16.31 s, in runs of 15.69, 16.31, 15.95,
-16.91 and 18.34 s. Both print the same bytes (`## Caller of both rules`).
+16.91 and 18.34 s. Both print the same bytes (`## Calls of one run`).
 
 - Method: real time from `time.monotonic` around each run of the release build, 2026-11-30. The
-  input, the machine and the order of the runs are those of the table above. The load of one
-  minute after each run is 2.67 to 2.93.
+  input, the machine, the order of the runs and the other work are those of the table above. The
+  load of one minute after each run is 2.67 to 2.93.
 - The marker pass and the pure pass take most of it. Each waits on its slowest call of the
   compiler, about 2.8 s of `nimsuggest` and 1.7 s of `nim check` on the library. Both are medians
   of 5 runs under `strace` at `f269aca1`, 2026-11-30, and no change here touches either call.
@@ -1185,8 +1186,8 @@ wait (the profile on #1001).
   them of every project at once, since neither reads the other. Then it gives the pool each
   confirmation of an importer, which reads the answers of both.
 - `planRenames` gives the pool each run that every rename asks, once text refuses none of them
-  (below). Each rename then reads the answers of its own queries, and the plans keep the order of
-  the loop.
+  (`## Calls of one run`). Each rename then reads the answers of its own queries, and the plans
+  keep the order of the loop.
 - Rejected: the three steps of each project in turn, each of which waits for its slowest call. On
   the PGA library at `7ef9f4db`, that reached three calls at once, and the fourth core waited.
 - Cost: a confirmation waits for every call of every project, while the calls of its own project
@@ -1210,70 +1211,14 @@ wait (the profile on #1001).
   exceptions. Verified by `suites/test_symbols.nim`, which runs more checks than threads at once
   through the real compiler. In one case, each check takes a directory of its own. The importer
   that checks nothing holds by the runs below alone.
-- Verified by `suites/test_command.nim`, through a stub compiler that waits for a second call. The
-  calls of two projects, hints beside `nimsuggest`, and the runs of two renames each meet one.
+- Verified by `suites/test_command.nim`, through a stub compiler that holds each call it names
+  until all of them run at once, and holds no other call. It names the runs of `nimsuggest` of two
+  projects, the hints beside the run of each, and the runs of two renames. Each pair meets.
 - Rejected: a pool of compiler processes, which turns the loop of each prover into a state machine
   across files.
 - Rejected: `malebolgia` or `taskpools`, the first dependency of knoller for one routine.
 - Cost: a job after the first that raised still runs. The caller raises that first one again as
   `CatchableError`, with its message, whatever the count of threads.
-
-**A call that two jobs of one pass ask alike runs once, and each job reads its answer.** A root
-with no nimble file is a project, and it lists each folder below it. So on the PGA library at
-`7ef9f4db`, the root project and `pga/` each asked hints of `pga/algebra.nim` and
-`pga/cayleys.nim`, byte for byte. Each also asked `nimsuggest` of `pga/operators.nim` and
-`pga/cayleys.nim`, and the two runs differ in folder alone.
-
-- A check with hints is alike where its text, folder and compiler match. A run of `nimsuggest` is
-  alike where its toolchain, options, entry and commands match, in folders whose configuration
-  files match (`isAlike`). Each job reads the answers of its own queries from that one run, by its
-  own paths (`answered`).
-- Folders match where no folder between either and their common ancestor holds `nim.cfg` or
-  `config.nims`. A run starts in its project, so that the configuration there applies. Nim reads
-  these files in a folder and in each folder above it. Otherwise each run stays its own.
-- A confirmation holds no path of its importer, which names no edit. So an importer that two
-  projects confirm alike is one job.
-- On the library, the pass makes 6 calls where it made 10, 3 of `nimsuggest` and 3 of `nim check`.
-  Verified by `suites/test_command.nim`, through a stub compiler that counts each call. Its domain
-  holds no configuration file, and one in the folder above both. It also holds `nim.cfg` or
-  `config.nims` in the folder of one project alone.
-- Rejected: a memo of answers that the process keeps past one call of a pass. `koch fix` and the
-  suites call a pass again over files that changed on disk. `nimsuggest` reads those files from
-  disk, so such a memo answers stale. A cache of answers on disk is the second stage of #1128.
-- Cost: a `config.nims` that reads the working directory reads either folder of a shared run.
-  Inferred from what NimScript can call, and never met.
-
-**A rename that text refuses asks no compiler (`planText` of `rewrites.nim`).** Text refuses a new
-name that is a keyword or `result`. It also reads the declaring file, where that file is the first
-of the scope to name the old name. There it refuses an old name inside an interpolated string, and
-a new name that already stands. A rename writes its declaring file, so the pass refuses it there
-for that reason, once the file compiles and resolves its declaration to itself. The reason that
-the toolchain gives still comes first.
-
-- On the PGA library at `7ef9f4db`, each of the 3 cut renames of `antiscalar` asked one
-  `nimsuggest`, of 0.86 to 2.69 s. The pass refused each, since `scalarAnti` stands in its
-  declaring file. Text refuses each, so `planRenames` asks no compiler there.
-- A file before the declaring file that names the old name leaves the rename to the pass. The pass
-  reads that file first, and can refuse there for another reason.
-- Cost: the pass gives its own reason first where the declaring file compiles on no backend, or its
-  declaration resolves to nothing or elsewhere. So it does where the new name shadows a global, and
-  where a site there resolves to nothing or to a call. Text gives the clash there, so the help asks
-  for another name. No finding of the runs below meets such a case.
-- Verified by `suites/test_rewrites.nim`, which holds each refusal of text to the refusal that the
-  pass gives a file that compiles. Verified by `suites/test_command.nim`, through a stub compiler
-  that counts no run for such a rename, and runs for one that the pass decides.
-
-**Verified by run at `b43f85e9` against `f269aca1`, 2026-11-30.** Each build is the release build
-of `nim c -d:release` with Nim 2.4.2, on 4 cores at 2.10 GHz.
-
-- `knoller --check --full --form:line pga.nim pga tests` prints the same bytes with both builds on
-  the PGA library at `7ef9f4db` and at `4e2765c`. `knoller --check --full --form:line
-  curator/knoller` prints the same 2,911 lines with both builds over the tree at `b43f85e9`.
-- Koch built at each prints the same 4,726 lines of `koch fix --dry-run curator` over that tree.
-- On the library at `7ef9f4db`, a shim on `PATH` logs each compiler call of each pass alone. The
-  marker pass makes 6 calls where it made 10, and the pure pass 7 where it made 7. The renames make
-  0 where they made 3.
-- The time of each pass is in `## Classes of rules`.
 
 **Verified by run of `koch fix --dry-run curator/knoller` over the tree at `b585ea65`,
 2026-11-21.** Koch built at `b585ea65` and at `41c24818` prints the same 2,454 lines in each of
@@ -1336,6 +1281,103 @@ the same tree.
   other `laws.nim` of proposals of `pga_benchmark`, `src/desktop/panel.nim` of `pga_visualiser` and
   `simulation/engine.nim` of `dance_ontology`.
 - Cost: the time of each pass over the projects at `16a573cc` is unmeasured as a pair.
+
+## Calls of one run
+
+**A call that two jobs of one pass ask alike runs once, and each job reads its answer.** A root
+with no nimble file is a project, and it lists each folder below it. So on the PGA library at
+`7ef9f4db`, the root project and `pga/` each asked hints of `pga/algebra.nim` and
+`pga/cayleys.nim`, byte for byte. Each also asked `nimsuggest` of `pga/operators.nim` and
+`pga/cayleys.nim`, and the two runs differ in folder alone.
+
+- A check with hints is alike where its text, folder and compiler match. A run of `nimsuggest` is
+  alike where its toolchain, options, entry and commands match (`isAlike`). It runs in one folder,
+  or in two that no script of configuration tells apart. Each job reads the answers of its own
+  queries from that one run, by its own paths (`answered`).
+- `nimsuggest` reads `nim.cfg` and `config.nims` in the folder of the entry and in each folder
+  above it, and `<entry>.nims` beside the entry. It reads none in the folder where the run starts.
+  So two runs of one entry read the same files. A `nim.cfg` reads each path from its own folder,
+  but a script can read the folder where its run starts (`getCurrentDir`).
+- So runs in two folders are alike only where no `config.nims` stands at or above the entry, and
+  no `<entry>.nims` beside it. Read in `compiler/nimconf.nim` and `compiler/scriptconfig.nim` of
+  Nim 2.4.2, 2026-11-30.
+- Rejected: a rule on each configuration file between the two folders. Both runs read each such
+  file. So that rule kept apart runs that read alike, and shared runs under a `config.nims` above
+  both folders.
+- A confirmation holds no path of its importer, which names no edit. So an importer that two
+  projects confirm alike is one job.
+- On the library, the pass makes 6 calls where it made 10, 3 of `nimsuggest` and 3 of `nim check`.
+  Verified by `suites/test_command.nim`, through a stub compiler that counts each call, and by
+  `suites/test_symbols.nim` for `isAlike` alone. Their domain holds no configuration file, and
+  `nim.cfg` and `config.nims` above both folders and in the folder of the entry. It also holds
+  `<entry>.nims` and `<entry>.nim.cfg` beside the entry.
+- Rejected: a memo of answers that the process keeps past one call of a pass. `koch fix` and the
+  suites call a pass again over files that changed on disk. `nimsuggest` reads those files from
+  disk, so such a memo answers stale. A cache of answers on disk is the second stage of #1128.
+- Cost: the `config.nims` of `~/.config/nim`, which the compiler runs for each entry, can also read
+  the folder where the run starts. The pass does not look for it.
+
+**A rename that text refuses asks no compiler (`planText` of `rewrites.nim`).** Text refuses a new
+name that is a keyword or `result`. It also reads the declaring file, where that file is the first
+of the scope to name the old name. There it refuses an old name inside an interpolated string, and
+a new name that already stands. A rename writes its declaring file, so the pass refuses it there
+for that reason, once the file compiles and resolves its declaration to itself. The reason that
+the toolchain gives still comes first.
+
+- On the PGA library at `7ef9f4db`, each of the 3 cut renames of `antiscalar` asked one
+  `nimsuggest`, of 0.86 to 2.69 s. The pass refused each, since `scalarAnti` stands in its
+  declaring file. Text refuses each, so `planRenames` asks no compiler there.
+- A file before the declaring file that names the old name leaves the rename to the pass. The pass
+  reads that file first, and can refuse there for another reason.
+- `koch fix` refuses in the same order (`fixes.nim` of `curator/audit`), so both tools give one
+  finding (ruling D1 a on #1128). On the PGA library at `7ef9f4db`, it gives the clash for each of
+  the 3 cut renames too, with no value expected. The library pins no compiler. So there the order
+  of the pass gives "rename by hand, since declaring file does not compile on its pin", and
+  expects `scalar_anti`. Verified by run of `koch fix --dry-run --root:. --branch:main pga.nim pga
+  tests`, built at `65867dde` of `main` and at `3c1e702b`, 2026-11-30.
+- Verified by `suites/test_rewrites.nim`, which holds each refusal of text to the refusal that the
+  pass gives a file that compiles. Verified by `suites/test_command.nim`, through a stub compiler
+  that counts no run for such a rename, and runs for one that the pass decides. The suite
+  `suites/test_fixes.nim` of `curator/audit` holds both tools to the clash on the two inputs below.
+
+**This order is the one exception to "no rule changes its findings" of #1128 (ruling D1 a
+there).** The pass gives its own reason first where the declaring file compiles on no backend, or
+its declaration resolves to nothing or elsewhere. So it does where the new name shadows a global,
+and where a site there resolves to nothing or to a call. Text gives the clash there. That reason
+is true in each case, and it decides the rename once the file compiles.
+
+- Two inputs show it. In each, a rename of `buf` to `buffer` in `a.nim` of a project `p` meets a
+  `buffer` that already stands in `a.nim`.
+- Where `a.nim` compiles on no backend, the order of the pass expects `buffer`. Its help is
+  "rename by hand, since declaring file does not compile on its pin". Text first expects no value,
+  and its help is "rename by hand to another name, since `buffer` already stands in `a.nim`".
+- Where `a.nim` also declares a global `buffer`, the order of the pass refuses it as a shadow. Its
+  help is "rename by hand to another name, since `buffer` would shadow `a.buffer`". Text first
+  gives the clash above.
+- `koch fix` gives the help of text first too, and names the path `p/a.nim` from its root.
+  Verified by run of knoller and of `koch fix --dry-run --root:. --branch:main p/a.nim` on both
+  inputs, each built at `65867dde` of `main` and at `3c1e702b`, 2026-11-30.
+- Rejected: the order of the pass, which asks the compiler in each case that text refuses.
+- Cost: where the file compiles on no backend, the help names the clash and not the error. `koch
+  fix` still reports that error as a finding of its own (`fixes.nim`).
+
+**Verified by run at `b43f85e9` against `f269aca1`, and at `3c1e702b` against `65867dde` of
+`main`, 2026-11-30.** Each build is the release build of `nim c -d:release` with Nim 2.4.2, on 4
+cores at 2.10 GHz.
+
+- `knoller --check --full --form:line pga.nim pga tests` prints the same bytes with both builds on
+  the PGA library at `7ef9f4db` and at `4e2765c`. `knoller --check --full --form:line
+  curator/knoller` prints the same 2,911 lines with both builds over the tree at `b43f85e9`.
+- Koch built at each prints the same 4,726 lines of `koch fix --dry-run curator` over that tree.
+- On the library at `7ef9f4db`, a shim on `PATH` logs each compiler call of each pass alone. The
+  marker pass makes 6 calls where it made 10, and the pure pass 7 where it made 7. The renames make
+  0 where they made 3.
+- At `3c1e702b`, `knoller --check --full --form:line pga.nim pga tests` prints the same bytes as
+  at `65867dde` on the library at `7ef9f4db`. Against `f269aca1`, its last line alone differs,
+  since #1141 changed that line.
+- At `3c1e702b`, debug builds of koch print the same 4,722 lines of `koch fix --dry-run
+  --form:line curator` as at `65867dde`, over the tree at `3c1e702b`.
+- The time of each pass is in `## Classes of rules`.
 
 ## Tests
 
