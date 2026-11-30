@@ -5652,11 +5652,11 @@
       },
       "movement": {
         "bytes_read": 40,
-        "bytes_written": 0,
+        "bytes_written": 16,
         "bytes_zeroed": 0,
         "bytes_copied": 0,
         "bytes_intermediates": 0,
-        "bytes_moved": 40
+        "bytes_moved": 56
       }
     },
     "normBulkSquared(PointRound)": {
@@ -6770,11 +6770,11 @@
       },
       "movement": {
         "bytes_read": 80,
-        "bytes_written": 0,
+        "bytes_written": 16,
         "bytes_zeroed": 0,
         "bytes_copied": 0,
         "bytes_intermediates": 0,
-        "bytes_moved": 80
+        "bytes_moved": 96
       }
     },
     "normBulkSquared(Dipole)": {
@@ -7888,11 +7888,11 @@
       },
       "movement": {
         "bytes_read": 80,
-        "bytes_written": 0,
+        "bytes_written": 16,
         "bytes_zeroed": 0,
         "bytes_copied": 0,
         "bytes_intermediates": 0,
-        "bytes_moved": 80
+        "bytes_moved": 96
       }
     },
     "normBulkSquared(Circle)": {
@@ -9006,11 +9006,11 @@
       },
       "movement": {
         "bytes_read": 40,
-        "bytes_written": 0,
+        "bytes_written": 16,
         "bytes_zeroed": 0,
         "bytes_copied": 0,
         "bytes_intermediates": 0,
-        "bytes_moved": 40
+        "bytes_moved": 56
       }
     },
     "normBulkSquared(Sphere)": {
