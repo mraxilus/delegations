@@ -22,6 +22,8 @@
 ##     writes fixes. Table by rule and group, then one sentence, close run, so reader sees size
 ##     of what is left; sentence leaves out each group that holds none, and counts each file
 ##     fixers do not settle, which is no finding, since fault is tool's, but fails run.
+##   Run in line form closes on that sentence alone, with no table (`renderSentence`, ruling D2
+##     of #1139), so tool reading last line reads each group, and each file left unsettled.
 ##   Rewrite is no finding of line form, so its caller keeps its one line there.
 ##   Renderer stays pure: caller reads terminal, flag and `NO_COLOR`, and passes what they say
 ##     (`formOutput`, `isColored`), as color shows in terminal form on terminal alone.
@@ -389,12 +391,12 @@ func counted(count: int, word: string): string =
   $count & " " & word & (if count == 1: "" else: "s")
 
 
-func renderSentence(
-  notices: openArray[Notice], is_fixed, is_colored: bool, unsettled: int
+func renderSentence*(
+  notices: openArray[Notice], is_fixed = false, is_colored = false, unsettled = 0
 ): string =
-  ## Render closing sentence: findings in files, then count of each group that holds any, as
-  ##   `38 findings in 6 files: 33 auto, 5 manual.`; files count paths alone, and run of no
-  ##   finding reads `0 findings.`. Count of files fixers do not settle closes it, as
+  ## Render closing sentence of run in either form: findings in files, then count of each group
+  ##   that holds any, as `38 findings in 6 files: 33 auto, 5 manual.`; files count paths alone,
+  ##   and run of no finding reads `0 findings.`. Count of files fixers do not settle closes it, as
   ##   `0 findings; 1 file unsettled.`, so no clean count stands beside exit 1.
   let
     files = notices.mapIt(it.path).filterIt(it.len > 0).deduplicate.len
