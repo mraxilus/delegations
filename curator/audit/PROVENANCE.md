@@ -2938,8 +2938,8 @@ its rows of rewrites come first, then each unsettled file, a block for each othe
 table and the sentence. In a pipe, each rewrite reads `path:line: <rule-id> (<article>) fixed`,
 then each other line, then the sentence. A row cites its rule as `expression-spacing (X.9)`, and
 the table counts the rule by its id, as knoller does. With the layout rules below, `koch fix`
-replaces nimpretty. Verified by `suites/test_findings.nim` and `suites/test_fixes.nim`: both
-forms, a fix and a dry run, each group, an unsettled file, a refusal and each cause of exit 1.
+replaces nimpretty. Verified by `suites/test_findings.nim` and `suites/test_fixes.nim`, in both
+forms, for a fix, a dry run, each group, an unsettled file, a refusal and each exit 1.
 
 **`nim r koch fix --dry-run` prints each change and writes no file.** Each `fixed` reads `to fix` in
 a pipe, and `auto` in a row or the sentence. A run exits 1 where scope refuses or a file is
@@ -2948,8 +2948,8 @@ code: the exit says whether the fix could write. The Architect asked for a forma
 
 - No suite runs the verb itself. Verified by hand with koch at `d17c0d8b`, 2026-11-30, in the folder
   of the PGA library at `7ef9f4db`: `koch fix --dry-run --root:. --branch:main pga.nim pga tests`
-  wrote nothing and exited 1. In a pipe, it printed a row with its article at each of the 33 lines
-  that `knoller --check` names, 3 `koch.compile-backend` and 3 `name-cut` findings, and
+  wrote nothing and exited 1. In a pipe, it printed a row with its article at each line that
+  `knoller --check` names. Then came 3 findings of `koch.compile-backend`, 3 of `name-cut`, and
   `39 findings in 6 files: 33 auto, 6 manual.` A real run in a copy, then a dry run, exited 0.
   With no `--branch`, on a detached `HEAD`, it ended `7 findings in 3 files: 7 manual.`, exit 1.
 
