@@ -1292,37 +1292,36 @@ with no nimble file is a project, and it lists each folder below it. So on the P
 
 - A check with hints is alike where its text, folder and compiler match. A run of `nimsuggest` is
   alike where its toolchain, options, entry and commands match (`isAlike`). It runs in one folder,
-  or in two that no script of configuration tells apart. Each job reads the answers of its own
-  queries from that one run, by its own paths (`answered`).
+  or in two where no configuration file stands at or above the entry. Each job reads the answers
+  of its own queries from that one run, by its own paths (`answered`).
 - `nimsuggest` reads `nim.cfg` and `config.nims` in the folder of the entry and in each folder
   above it, and `<entry>.nims` beside the entry. It reads none in the folder where the run starts.
-  So two runs of one entry read the same files. A `nim.cfg` reads each path from its own folder,
-  but a script can read the folder where its run starts (`getCurrentDir`).
-- So runs in two folders are alike only where no `config.nims` stands at or above the entry, and
-  no `<entry>.nims` beside it. Read in `compiler/nimconf.nim` and `compiler/scriptconfig.nim` of
-  Nim 2.4.2, 2026-11-30.
-- Rejected: a rule on each configuration file between the two folders. Both runs read each such
-  file. So that rule kept apart runs that read alike, and shared runs under a `config.nims` above
-  both folders.
+  So two runs of one entry read the same files. But a script can read the folder where its run
+  starts (`getCurrentDir`), and a relative `--nimblePath` or `--lib` of `nim.cfg` resolves from it.
+- So runs in two folders are alike only where no `nim.cfg` or `config.nims` stands at or above the
+  entry, and no `<entry>.nims`, `<entry>.nim.cfg` or `<entry>.nimcfg` beside it. Read in
+  `nimconf.nim`, `scriptconfig.nim` and `commands.nim` of the compiler of Nim 2.4.2, 2026-11-30.
+- Rejected: a rule on each configuration file between the two folders, since both runs read each.
 - A confirmation holds no path of its importer, which names no edit. So an importer that two
   projects confirm alike is one job.
 - On the library, the pass makes 6 calls where it made 10, 3 of `nimsuggest` and 3 of `nim check`.
   Verified by `suites/test_command.nim`, through a stub compiler that counts each call, and by
   `suites/test_symbols.nim` for `isAlike` alone. Their domain holds no configuration file, and
   `nim.cfg` and `config.nims` above both folders and in the folder of the entry. It also holds
-  `<entry>.nims` and `<entry>.nim.cfg` beside the entry.
+  `<entry>.nims`, `<entry>.nim.cfg` and `<entry>.nimcfg` beside the entry.
 - Rejected: a memo of answers that the process keeps past one call of a pass. `koch fix` and the
   suites call a pass again over files that changed on disk. `nimsuggest` reads those files from
   disk, so such a memo answers stale. A cache of answers on disk is the second stage of #1128.
 - Cost: the `config.nims` of `~/.config/nim`, which the compiler runs for each entry, can also read
-  the folder where the run starts. The pass does not look for it.
+  the folder where the run starts. The pass does not look for it. The `config/config.nims` of the
+  toolchain also runs for each entry, and in 2.4.2 it reads no folder.
 
 **A rename that text refuses asks no compiler (`planText` of `rewrites.nim`).** Text refuses a new
 name that is a keyword or `result`. It also reads the declaring file, where that file is the first
 of the scope to name the old name. There it refuses an old name inside an interpolated string, and
 a new name that already stands. A rename writes its declaring file, so the pass refuses it there
-for that reason, once the file compiles and resolves its declaration to itself. The reason that
-the toolchain gives still comes first.
+for that reason, once the file compiles and resolves its declaration to itself. Text refuses
+before the toolchain gives its reason, since text asks no compiler.
 
 - On the PGA library at `7ef9f4db`, each of the 3 cut renames of `antiscalar` asked one
   `nimsuggest`, of 0.86 to 2.69 s. The pass refused each, since `scalarAnti` stands in its
@@ -1362,8 +1361,8 @@ is true in each case, and it decides the rename once the file compiles.
   fix` still reports that error as a finding of its own (`fixes.nim`).
 
 **Verified by run at `b43f85e9` against `f269aca1`, and at `3c1e702b` against `65867dde` of
-`main`, 2026-11-30.** Each build is the release build of `nim c -d:release` with Nim 2.4.2, on 4
-cores at 2.10 GHz.
+`main`, 2026-11-30.** Each build of knoller is the release build of `nim c -d:release`, and each
+build of koch the debug build of `nim c`, with Nim 2.4.2, on 4 cores at 2.10 GHz.
 
 - `knoller --check --full --form:line pga.nim pga tests` prints the same bytes with both builds on
   the PGA library at `7ef9f4db` and at `4e2765c`. `knoller --check --full --form:line
