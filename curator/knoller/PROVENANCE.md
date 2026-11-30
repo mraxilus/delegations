@@ -541,9 +541,10 @@ procedure.
 ## Git
 
 **Knoller runs git for four uses, and three of them read what the repository holds.** Article II.8
-admits an external concern only where it is justified. Each call runs git as a direct process, never
-through a shell (`runGit`, `runAside`). The fetch of a pin also runs `curl`, `tar` and `sh`, for the
-reasons of `## Compilers`.
+admits an external concern only where it is justified. `SYSTEM_KOCH` of `curator/audit` declares git
+with its reason, and `koch list-packages` prints it. Each call runs git as a direct process, never
+through a shell (`runGit`, `runAside`). The fetch of a pin also runs `curl`, `tar` and `sha256sum`,
+and the build runs `sh`, for the reasons of `## Compilers`.
 
 - **The files of a directory.** A directory that a run names stands for the `.nim`, `.nims` and
   `.nimble` files that `git ls-files` lists under it (`listing`). So a file that git ignores stays
@@ -552,26 +553,28 @@ reasons of `## Compilers`.
 - **The line endings of a checkout.** `git ls-files --eol` and `core.autocrlf` tell where a checkout
   wrote CRLF that a commit turns back into LF (`isConverted`, `## Command line`). The settings and
   attributes of git decide that conversion, so git alone reports it.
-- **The files of a project.** The marker pass, the pure pass and the planner of renames read every
-  Nim file that git lists in the project of a file (`Listings`). There they find each importer, each
-  includer and each file that a rename would write.
-- **The source of a commit pin.** Nim publishes no release of a commit. So knoller builds one by the
-  recipe of `check.yml`: a clone of `nim-lang/Nim`, a checkout of the commit, then `sh build_all.sh`
-  (`buildSource`, `## Compilers`).
+- **The files of a project.** The conversion pass, the marker pass, the pure pass and the planner of
+  renames read every Nim file that git lists in the project of a file (`Listings`). There they find
+  each includer, each importer and each file that a rename would write.
+- **The source of a pin that no tarball serves.** Nim publishes no tarball of a commit, nor of a
+  release on some platforms (`isBuilt`). So knoller builds such a pin by the recipe of `check.yml`:
+  a clone of `nim-lang/Nim`, a checkout of the pin, then `sh build_all.sh` (`buildSource`).
 - Rejected: a walk of the directory. It reads each Nim file on disk, as the checkouts of
   dependencies, and it knows no conversion of line endings. A list of folders to skip would copy
   `.gitignore`, and drift from it.
 - Cost: a file that git does not list yet stays unread where a run names its directory. A directory
-  outside a work tree gives no file, and the run exits 2. A file that a run names is read whatever
-  git says.
+  outside a work tree gives no file, so the run refuses it as a usage error (`## Command line`). A
+  file that a run names is read whatever git says.
 - Cost: the version of git is whatever the machine has, and knoller checks none. `ls-files --eol`
-  needs git 2.8 or later, by the release notes of 2.8.0. The suites pass on git 2.43.0 in the
-  container of this delegate, 2026-11-30.
+  needs git 2.8 or later, by the release notes of 2.8.0. The minimum of `clone --filter=blob:none`
+  is unmeasured, and the release notes of 2.19.0 already name the partial clone.
 - No code of git links into knoller, and no source of git stands in this repository. So the rule of
   vendored source asks no record of its licence (Article XI.3).
-- Verified by `suites/test_command.nim`. A directory reads the Nim files that git lists, sorted, and
-  one that names none says why. The suite also holds stdout apart from stderr, a real checkout with
-  `core.autocrlf=true`, and one listing for each project.
+- Verified by `suites/test_command.nim`, which passes on git 2.43.0 with Nim 2.4.2 at `6fc27198`,
+  by hand, 2026-11-30. A directory reads the Nim files that git lists, sorted, and leaves out a file
+  that git ignores and one that it does not track. One that names none says why.
+- The suite also holds stdout apart from stderr, a real checkout with `core.autocrlf=true`, and one
+  listing for each project. The build of a commit pin is verified by hand under `## Compilers`.
 
 ## Classes of rules
 
