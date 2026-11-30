@@ -236,13 +236,14 @@ and one sentence (#1127).** `renderRows` and `renderTally` render them, and `joi
   #1127, character for character, with each color. It also holds the wrap of each list of 1 to 40
   lines, the word `fixed`, each group that the sentence leaves out, and each count of unsettled
   files. `suites/test_command.nim` holds the order of a terminal run, and the line form beside it.
-- Verified by hand with the built command line on the PGA library at `7ef9f4db`, 2026-11-29.
-  `knoller --check pga.nim pga tests` ran at a terminal of 110 columns. It printed 11 rows of
-  `auto`, then 1 block of `manual`, with its marker. The table and
+- Verified by hand with knoller at `03940cfd`, a release build, on the PGA library at `7ef9f4db`,
+  2026-11-30. `knoller --check pga.nim pga tests` ran at a terminal of 110 columns. It printed 11
+  rows of `auto`, then 1 block of `manual`, with its marker. The table and
   `34 findings in 6 files: 33 auto, 1 manual.` came last. The capture comes from `script -q -c "stty
   cols 110; knoller --check pga.nim pga tests" /dev/null`.
-- With `--form:line` on 2026-11-30, the same run printed 33 rows `to fix`, the 1 finding and the
-  same sentence. A run that fixes ended in `34 findings in 6 files: 33 fixed, 1 manual.`
+- With `--form:line`, the same run printed 33 rows `to fix`, the 1 finding and the same sentence.
+  `knoller --form:line pga.nim pga tests` fixed a copy, and ended in
+  `34 findings in 6 files: 33 fixed, 1 manual.`
 - With `--full`, the same run printed 3 more blocks of `manual`, of `name-cut` on `antiscalar`.
   The help of each asks for another name, and names `scalarAnti`, the spelling that stands in its
   file. No block expects `scalar_anti`, and each prints once. The run ended in
