@@ -1087,15 +1087,19 @@ suite "Command line":
     # Case: on PGA library at `7ef9f4db`, root project and `pga/` each asked hints of
     #   `pga/algebra.nim` and `pga/cayleys.nim`, byte for byte, and `nimsuggest` of
     #   `pga/operators.nim` and `pga/cayleys.nim` each in its own folder, which answered alike
-    #   (#1128). Domain: no configuration file; one in directory above both folders; and
-    #   `nim.cfg` or `config.nims` in folder of one project alone, whose run stays its own.
+    #   (#1128). Case of critic of #1128: `config.nims` in folder above both shared run, though
+    #   script reads folder it runs in, and `nim.cfg` of one folder kept both. Domain: no
+    #   configuration file; `nim.cfg` and `config.nims` in folder above both, and in folder of
+    #   entry; and `<entry>.nims` and `<entry>.nim.cfg` beside entry. Run stays its own where
+    #   script stands, and is shared where static configuration alone stands.
     when defined(windows):
       # Gap: stub compiler is `sh` script, which Windows runs nowhere, so count of calls is
       #   proven on POSIX alone.
       skip()
     else:
       for (configuration, runs) in [
-        ("", 1), ("config.nims", 1), ("p/nim.cfg", 2), ("p/config.nims", 2)
+        ("", 1), ("nim.cfg", 1), ("config.nims", 2), ("p/nim.cfg", 1), ("p/config.nims", 2),
+        ("p/b.nims", 2), ("p/b.nim.cfg", 1),
       ]:
         let
           root = createTempDir("knoller_", "_alike")
