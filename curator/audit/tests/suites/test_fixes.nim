@@ -9,6 +9,7 @@
 
 import std/[options, os, sequtils, strutils, tables, unittest]
 import ../../../knoller/src/knoller
+from ../../../knoller/src/knoller/command import Listings, planRenames
 import ../../src/[findings, fixes, form, glossary, kinds, symbols, tree]
 import ./fixtures
 
@@ -1153,6 +1154,54 @@ suite "Fixes":
         "`ANTISCALAR`; help: rename by hand to another name, since Nim reads `SCALAR_ANTI` as " &
         "`ScalarAnti`, which already stands in `" & glued.path & "`"),
     ]  # V.2; spelling file holds, and no value expected, since fix refused that very name
+
+
+  test "rename whose new name stands in declaring file is refused by text first, as knoller does":
+    # Case of critic of #1128 (M1): knoller refused rename of `buf` to `buffer` by text before
+    #   any compiler call, since `buffer` stands in declaring file, and `koch fix` asked semantic
+    #   pass first and gave its reason: `declaring file does not compile on its pin`, expecting
+    #   `buffer`, where file compiles on no backend (input `c1`), and `would shadow`, where
+    #   `buffer` is global (input `c2`). Ruling D1 of #1128: both refuse by text first. Domain:
+    #   both inputs, through real compiler and command line of knoller; each tool names path as
+    #   its scope does, knoller from project and `koch` from root.
+    let
+      nimble = "version = \"0.1.0\"\nrequires \"nim == " & compilerRunning().version & "\"\n"
+      path = "curator/fixture/src/a.nim"
+    for (source, is_compiling) in [
+      (STRICT_FUNCS & "\n\nfunc scaled*(buf: int): int =\n  ## Scale.\n  let buffer = 2\n" &
+        "  buf * buffer + missing\n", false),  # `c1`
+      (STRICT_FUNCS & "\n\nlet buffer* = 3  ## Buffer.\n\nfunc scaled*(buf: int): int =\n" &
+        "  ## Scale.\n  buf * 2\n", true),  # `c2`
+    ]:
+      let
+        root = repoTemp()
+        tree = @[entry("curator/fixture/fixture.nimble", nimble), entry(path, source)]
+        entries = tree[1 .. 1]
+      for e in tree: writeInto(root, e.path, e.content)
+      discard root.git("add " & tree.mapIt(it.path).join(" "))
+      var
+        toolchains = initToolchains()
+        listings = Listings()
+      let
+        plans = [(path, source)].planRenames([], "", root, toolchains, listings).filterIt(
+          it.rename.name == "buf"
+        )  # `c2` also renames global `buffer` by case, which neither tool refuses
+        names = tree.namesEntries(entries)
+        renamed = tree.renames(entries, [], names)
+        answers = resolve(root, tree, tree.queriesSemantic(entries, [], renamed))
+        context = initContext(tree, entries, answers, [], initTable[string, Uses](),
+          initTable[string, Pures](), names, renamed)
+        left = fixEntries(BRANCH_CURATOR, entries, context = context).left.filterIt(
+          it.rule == Rule.Abbreviation.id
+        )
+      check answers.mapIt(it.reason.len == 0) == @[is_compiling]  # pass answers as found
+      check plans.len == 1 and plans[0].is_clash
+      check plans[0].helpRefused == "rename by hand to another name, since `buffer` already " &
+        "stands in `src/a.nim`"  # knoller names path from project
+      check left.len == 1
+      check left[0].help == plans[0].helpRefused.replace("`src/a.nim`", "`" & path & "`")  # V.6
+      check left[0].expected == plans[0].expectedRefused  # none, since fix refused that name
+      removeDir(root)
 
 
   test "needless parentheses go where parser of project's pin proves it, one run for each pin":
