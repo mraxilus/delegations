@@ -188,6 +188,16 @@ type  #  TODO: Document.
     confirms: seq[(string, int)]  ## Importer, and index of its confirmation among those of pass.
     uses: Table[string, Uses]  ## Uses of each file, by path relative to project.
 
+  Planning = object
+    ## Define rename planner holds while pool runs what each rename asks: plan done before any
+    ##   call, or rename, its scope, and each run it asks, with index of run alike among runs.
+    plan: Plan  ## Plan done, or rename waiting on its runs.
+    path: string  ## Path of declaring file, as named; empty where plan names it already.
+    project: string  ## Absolute directory of project of declaring file.
+    reach: seq[(string, string)]  ## Path, relative to project, and text of each file rename reads.
+    runs: seq[(Run, int)]  ## Each run rename asks, and index of run alike among runs of pass.
+    is_asked: bool  ## Whether rename waits on runs, else plan is done.
+
   JobMarkers = object
     ## Define `{.all.}` imports of one importer that pass reads reaching nothing, which check of
     ##   importer without each confirms. It holds no path of importer, which names no edit, so
@@ -1318,8 +1328,13 @@ proc planRenames*(
   ##   Rename refused before semantic pass, as `renamesCase` refuses it, is plan with reason, and
   ##   so is rename text refuses where pass would refuse it for that reason (`planText`), after
   ##   reason toolchain gives.
+  ##   Pool runs what every other rename asks at once (`pools.nim`), each run alike once
+  ##     (`isAlike`), and each rename reads answers of its own queries; plans keep order of loop.
   ##   Rule `rules` leaves out asks no rename, so case rename joins no cut where cut is left out.
-  var seen = initTable[string, Pinning]()
+  var
+    seen = initTable[string, Pinning]()
+    plannings: seq[Planning]  # Each rename, in order of files and of renames of each.
+    runs: seq[Run]  # Each run of `nimsuggest` of pass, once.
   let
     named = files.mapIt(it[0].toAbsolute(directory))
     packages = files.namesByPackage(nimbles, initTable[string, seq[string]]())
@@ -1347,7 +1362,7 @@ proc planRenames*(
       if r.refusal.len > 0:
         var early = rename
         early.path = path  # refused before pass: path as command line names it, as below
-        result.add Plan(rename: early, refusal: r.refusal)
+        plannings.add Planning(plan: Plan(rename: early, refusal: r.refusal))
       else: renames.add rename
     let abbreviations =
       if Rule.Abbreviation in rules: renamesAbbreviation(source, JARGON) else: @[]
@@ -1363,7 +1378,7 @@ proc planRenames*(
       )
     if renames.len == 0: continue
 
-    # Read scope, ask semantic pass every site of it, then plan each rename whole.
+    # Read scope, and what semantic pass is asked of every site of it, before any call.
     let (bin, reason) = bin(absolute, nim, seen, toolchains)
     var scope = if relative in project.filesListed(listings).mapIt(it[0]): @[]
                 else: @[(relative, source)]
@@ -1373,9 +1388,9 @@ proc planRenames*(
       let
         reach = if rename.is_local: scope.filterIt(it[0] == relative) else: scope
         text = rename.planText(reach)
-      var plan = Plan(rename: rename)
-      if reason.len > 0: plan.refusal = reason
-      elif text.refusal.len > 0: plan = text  # refused by text, so no compiler is asked
+      var planning = Planning(plan: Plan(rename: rename), path: path, project: project)
+      if reason.len > 0: planning.plan.refusal = reason
+      elif text.refusal.len > 0: planning.plan = text  # refused by text, so no compiler is asked
       else:
         let requests = rename.queries(reach).mapIt(Request(
           query: it,
@@ -1384,25 +1399,38 @@ proc planRenames*(
           includer: reach.includer(it.path),
           bin: bin,
         ))
-        var
-          answers = initTable[string, Answer]()
-          fenced = initTable[string, seq[int]]()
-        for answer in resolve(requests): answers[answer.path] = answer
-        for (file, text) in reach: fenced[file] = text.fence.lines
-        plan = planRename(rename, reach, answers, fenced)
-        let outside = toSeq(plan.edits.keys).filterIt(slashed(project / it) notin named)
-        if plan.refusal.len == 0 and outside.len > 0:
-          plan.refusal = "it would write `" & outside[0] & "`, which this run leaves alone"
-          plan.edits.clear
-          plan.lines.setLen(0)
+        planning.reach = reach
+        planning.is_asked = true
+        for run in requests.toRuns: planning.runs.add (run, runs.indexAlike(run))
+      plannings.add planning
 
+  # Run what every rename asks at once, then plan each rename whole from its answers.
+  let written = runs.mapParallel(ran)
+  for planning in plannings:
+    var plan = planning.plan
+    if planning.is_asked:
+      let project = planning.project
+      var
+        answers = initTable[string, Answer]()
+        fenced = initTable[string, seq[int]]()
+      for (run, k) in planning.runs:
+        for answer in run.answered(written[k]): answers[answer.path] = answer
+      for (file, text) in planning.reach: fenced[file] = text.fence.lines
+      plan = planRename(plan.rename, planning.reach, answers, fenced)
+      let outside = plan.edits.keys.toSeq.filterIt(slashed(project / it) notin named)
+      if plan.refusal.len == 0 and outside.len > 0:
+        plan.refusal = "it would write `" & outside[0] & "`, which this run leaves alone"
+        plan.edits.clear
+        plan.lines.setLen(0)
+    if planning.path.len > 0:
       # Name each path as command line names it.
-      plan.rename.path = path
+      let project = planning.project
+      plan.rename.path = planning.path
       var edits = initTable[string, seq[Edit]]()
       for file, list in plan.edits: edits[files[named.find(slashed(project / file))][0]] = list
       plan.edits = edits
       plan.lines = plan.lines.mapIt((files[named.find(slashed(project / it[0]))][0], it[1]))
-      result.add plan
+    result.add plan
 
 
 proc locked(paths: openArray[string]): seq[string] =
