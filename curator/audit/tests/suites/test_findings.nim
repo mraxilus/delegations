@@ -98,7 +98,7 @@ suite "Findings":
         "b.nim:4: expression-spacing (X.9)" & outcome,
         "a.nim:3: tab: message=\"line holds tab (X.1)\"",
         "b.nim:1: fence-held note: actual=\"lines `1` to `2`\" message=\"fence keeps its lines " &
-          "as written (X.1)\"",
+        "as written (X.1)\"",
         "needless-parentheses note: actual=\"0.0.1\" message=\"parser proved no removal\"",
         sentence,
       ]  # pipe: one line each, rewrites first, then sentence of terminal form, with no table
@@ -112,7 +112,7 @@ suite "Findings":
         "a.nim:3  tab\n\n  line holds tab (X.1)\n\n     3 │ let␉b = 2",
         "",
         "b.nim:1  fence-held note\n\n  fence keeps its lines as written (X.1)\n\n" &
-          "     1 │ #!fix off\n\n  actual  lines `1` to `2`",
+        "     1 │ #!fix off\n\n  actual  lines `1` to `2`",
         "",
         "needless-parentheses note\n\n  parser proved no removal\n\n  actual  0.0.1",
         "",
@@ -173,7 +173,7 @@ suite "Findings":
     #   its id (ruling D2 of #1139). Domain: every rule, and rule whose name holds capital or
     #   symbol.
     check initReport("a.nim", 3, Rule.SpacingExpression).toFinding ==
-      finding("a.nim", 3, "expression-spacing (X.9)", rule = "expression-spacing")
+        finding("a.nim", 3, "expression-spacing (X.9)", rule = "expression-spacing")
     let rendered = [
       (Rule.WhitespaceTrailing, "trailing-whitespace (VIII.5)"),
       (Rule.TabInString, "tab-in-string (X.1)"),
