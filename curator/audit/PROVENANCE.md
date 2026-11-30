@@ -1968,8 +1968,7 @@ label would show a stale queue.
   `issues: write` alone, failed with exit 1 on the merge of #463. Run 2, with both grants and
   the same script, removed the label on the merge of #467.
 
-- Pull requests are read in every state and then filtered, so a closed one and a merged one
-  both count.
+- Pull requests are read in every state, then filtered, so a closed one and a merged one both count.
 - The role-line pattern for issues names `coordinator` beside `curator` and `contributor/`,
   because a brief and a ruling of the coordinator open with its role line. The pattern for pull
   requests does not, because the coordinator opens no pull request.
@@ -2910,8 +2909,7 @@ notice, which the renderer cuts into summary and actual (Renderer, in the record
 - Each hook prints each finding in the line form, help last (`toLine`), as ruling 7197275206 on
   #1002 asks. So a refusal, the stop reason and the start context keep its remedy.
 - A finding that asks no fix prints with the mark `note` after its rule, in both forms (#1127).
-- Each tool prints a refused rename once, with its reason as help (`helpRefused` of knoller).
-  Verified by `suites/test_fixes.nim`.
+- A tool prints a refused rename once, with its reason as help. Verified by `suites/test_fixes.nim`.
 - Verified by `suites/test_findings.nim`, `suites/test_merge.nim` and `suites/test_hooks.nim`.
 
 **A check gives its remedy as help, and its expected value apart from its sentence.** The article
@@ -2940,18 +2938,20 @@ its rows of rewrites come first, then each unsettled file, a block for each othe
 table and the sentence. In a pipe, each rewrite reads `path:line: <rule-id> (<article>) fixed`,
 then each other line, then the sentence. A row cites its rule as `expression-spacing (X.9)`, and
 the table counts the rule by its id, as knoller does. With the layout rules below, `koch fix`
-replaces nimpretty. Verified by `suites/test_findings.nim` and `suites/test_fixes.nim`, for each
-case of `linesFix` and each exit code of `codeFix` that they hold.
+replaces nimpretty. Verified by `suites/test_findings.nim` and `suites/test_fixes.nim`: both
+forms, a fix and a dry run, each group, an unsettled file, a refusal and each cause of exit 1.
 
 **`nim r koch fix --dry-run` prints each change and writes no file.** Each `fixed` reads `to fix` in
 a pipe, and `auto` in a row or the sentence. A run exits 1 where scope refuses or a file is
-unsettled, and a dry run also where a change would apply, else 0. The Architect asked for a
-formatter like black, with a dry run that only reports.
+unsettled, and a dry run also where a change would apply, else 0. A finding left changes no exit
+code: the exit says whether the fix could write. The Architect asked for a formatter like black.
 
 - No suite runs the verb itself. Verified by hand with koch at `d17c0d8b`, 2026-11-30, in the folder
   of the PGA library at `7ef9f4db`: `koch fix --dry-run --root:. --branch:main pga.nim pga tests`
-  wrote nothing and exited 1. In a pipe, it printed the 33 rows of `knoller --check`, then
+  wrote nothing and exited 1. In a pipe, it printed a row with its article at each of the 33 lines
+  that `knoller --check` names, 3 `koch.compile-backend` and 3 `name-cut` findings, and
   `39 findings in 6 files: 33 auto, 6 manual.` A real run in a copy, then a dry run, exited 0.
+  With no `--branch`, on a detached `HEAD`, it ended `7 findings in 3 files: 7 manual.`, exit 1.
 
 **The lines between a line `#!fix off` and a line `#!fix on` stay as written (X.1).** Each
 marker is a comment alone on its line, and a fence left open runs to the end of the file. No
@@ -2966,7 +2966,7 @@ reads as one that holds a comment, and stays as written.
 - `koch fix` prints a note for each fence that it reads, with the lines that the fence keeps. The
   note names each rule broken inside the fence, with its count and its first line, as knoller reads
   it (`checkFenceHeld`). So no held line goes unseen or written, and a note changes no exit code.
-- Rejected: the fence told to each fixer, which every fixer would carry. The mask holds it once.
+- Rejected: a fence that each fixer reads itself, since each fixer would carry that code.
 - Cost: a skipped fixer is skipped whole for that file, and not for its one rewrite.
 - Cost: a file with a line of exactly `#!fix fenced` stays as written, as it reads back fenced.
 - Verified by `suites/test_fixes.nim`: fenced rows keep their spaces and their blank line, and
@@ -3100,7 +3100,7 @@ the merge target, so a fix there writes freely.
 
 - A refused run prints `Nothing written` where its rows would stand, and exits 1. Its sentence
   counts each finding of scope as `manual`, so it stays the last line and counts each finding, as
-  in knoller. Verified by `suites/test_fixes.nim`, and on PGA as above under a detached `HEAD`.
+  in knoller. Verified by `suites/test_fixes.nim`, and by the run by hand above with no `--branch`.
 
 **The verb reads what every verb that takes projects reads.** It reads named files or directories,
 else the projects that `--recent`, `--all` or the change selects. A name that matches no file is a
