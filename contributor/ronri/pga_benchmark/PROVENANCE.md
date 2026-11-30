@@ -109,17 +109,25 @@ and a root, because the library measures both. The Terathon Math Library gives t
 each, as `SquaredBulkNorm` and its siblings, and it spells no root. A norm on the antiscalar wears
 `Antiscalar`, as the rigid weight norm does.
 
-The root of the radius norm is the float root of its square, so an imaginary object reads NaN, as
-the library at pin does. The suites count NaN in the same element of both as agreement for that norm
-alone. Each radius row also holds a floor of objects with a real root. Every other row keeps the
-strict comparison.
+The root of the radius norm is a homogeneous scalar, `ScalarHomogeneous`, which holds s𝟏 + t𝟙. A
+real object has a square that is not negative, and holds its root on 𝟙. An imaginary object holds
+the root of its negated square on 𝟏. At cga4d and cga5d, 𝟏 ⟇ 𝟏 = −𝟙, so each root squares back under
+⟇ to the square on 𝟙, as (4.45) asks. The library at pin takes the root on 𝟙 alone, so an imaginary
+object reads NaN there.
+
+Each radius row of the suites holds three laws on each object. The root of the reference squares
+back under ⟇ to the square of the library. On a real object, the library equals the reference. On
+an imaginary object, the library reads NaN on 𝟙, and that is the gap. A floor of each sign keeps
+both branches in the run, and every other row keeps the plain comparison.
 
 The square of the center norm is the round bulk norm squared plus the flat weight norm squared
 (4.43). The library declares the center norm as an error, so no measurand pairs it, and `MISSING`
 names it as a gap. A law holds each form to the two norms that the library spells.
 
-Rejected: a radius root that gives an imaginary object a value, as P10 does. The reference times
-what the pin computes, and another policy would time other work.
+Rejected: the float root of a negative square, which gives NaN on 𝟙 as the library at pin does.
+The book gives an imaginary object a root, and the ruling of #1132 takes it. The cost is one `abs`
+and one test of the sign in each root. So on an imaginary object, the timed pair compares a root on
+𝟏 with a NaN on 𝟙.
 
 Verified by `test_cga5d.nim` and `test_cga4d.nim`. The suites `Chapter 2`, `Wiki: Flat bulk`,
 `Wiki: Flat weight` and `Wiki: Radius norm` hold each form against the library on the pools. Suite
@@ -138,7 +146,7 @@ negates each component, so the weight of a flat point lies near −1. Rejected: 
 directly, which give a line whose direction and moment are not orthogonal, and so no line. The pools
 draw the flats after every round object, so the round pools hold the same objects as before. The
 order of draws in `fillPools` holds this, and no test does. Measured on 2026-11-29, the share of NaN
-of each round radius row reads the same before and after the flats.
+that the library gives on each round radius row reads the same before and after the flats.
 
 Every other typed row of the catalogue takes round objects alone, and gives a flat object only as a
 result, as the carrier does. Verified by `test_cga5d.nim` and `test_cga4d.nim`. The suites
