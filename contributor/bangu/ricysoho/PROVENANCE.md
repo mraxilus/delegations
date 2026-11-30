@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 3f758f030ddff165 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 87d922d7d00867a32207d53b936df8e90573c78b |
+| Pruned  | f4bd3866c0a6084de11bab200c0cf84dd50d4d68 |
 
 ni'o ni'o ni'o le vi selgu'a cu selgu'a `contributor` gi'e selkra lo selmi'e be `Architect`
   .i le selmi'e cu dunda pa se zukte po'o le vi selgu'a
@@ -2726,7 +2726,10 @@ ni'o **lo pagbu poi no genvla cu vasru ke'a ku'o goi ko'a pezli lo jgena poi tra
   .i no javni pe `CLL 21.1` vasru ko'a
   .i se ki'u bo le stuzi be ko'a cu xusra no javni Verified by `suites/test_marks.nim`
 
-ni'o **`NIF` ciska lo srejge ta'i `(srera byte rule (nitcu classes) nodes)`**
+ni'o **`NIF` ciska lo srejge ta'i `(srera byte opened rule (nitcu rules classes) nodes)`**
+  .i `opened` cu stuzi le krasi be le javni poi ca'o kalri gi'e traji lo ka cnino
+  .i lo cmene be ro javni poi selcme gi'e se denpa cu lidne lo klesi gi'e se krasi lo cmalu lerfu
+  .i pa cmene be pa javni cu basti su'o 43 klesi ne'i lo mupli to `D1 a` pe `#1124` toi
   .i lo porsi cu sisti bu'u lo jgena poi gapru le srejge
   .i ki'u bo no porsi pe `CLL 21.1` vasru le srejge
   .i le srejge cu cmene lo javni po'o
@@ -3201,12 +3204,6 @@ ni'o lo nu jmina cu ralte ro valsi pe le pagbu gi'e ralte le porsi be le valsi g
     pagbu poi lo nu jmina cu vimcu ke'a
   .i se ki'u bo lo porsi poi cirko pa pagbu cu fliba le cipra
 
-ni'o ta'i lo xance de'i `2026-11-11` lo se galfi samtci poi punji no pagbu cu fliba le cipra
-  .i lo se galfi samtci poi jmina gi'e bancu ro srera ku'o .e lo se galfi samtci poi vimcu lo pamoi
-      pagbu be pa porsi cu fliba ji'a le cipra
-  .i re se galfi samtci poi cusku lo du'u `is_whole` jetnu kei ba pa srejge .a pa pagbu poi se to'e
-      curmi cu fliba ji'a le cipra
-
 ni'o **lo nu tcidu pa porsi po'o cu ka'e jarco lo datyvla ki'u lo nu pa valsi ka'e bancu lo krasi be
     le porsi**
   .i ca lo nu tcidu pa porsi po'o kei ro lerfu poi lidne le porsi cu se basti lo kutle'u
@@ -3238,8 +3235,6 @@ ni'o ki'u la'e di'u `cadzu ni'o` se jmina fo pa tricu noi pa srejge cu zvati lo 
   .i `lu mi klama .i do cadzu` mupli
 
 ni'o le cipra pe `suites/test_merge.nim` cipra di'u le re selci'a
-  .i ta'i lo xance de'i `2026-11-11` lo se galfi samtci poi punji lo pagbu be lo porsi poi simsa
-      ku'o no srejge cu fliba le cipra
   .i jdima fa lo nu le gerna cu raptcidu ro genvla pe le porsi
 
 ni'o lo nu jmina cu zbasu lo fukpi be lo tricu poi `assembleText` jarco ke'a
@@ -3247,7 +3242,6 @@ ni'o lo nu jmina cu zbasu lo fukpi be lo tricu poi `assembleText` jarco ke'a
       pe `JavaScript` ge'u zi'e noi dunda da lo nu pilno pa fancu
   .i se ki'u bo le papri cu renro lo srera Verified by `browser/suite_page.nim`.
   .i lo minde po'u `drive` pilno le cipra
-  .i ta'i lo xance de'i `2026-11-11` lo selzba poi lebna le tricu cu fliba le cipra
   .i jdima fa pa fukpi be lo tricu pe ro porsi
 
 ni'o **va'o lo nu le gerna cu sisti ba lo romoi gerna valsi pe pa porsi kei lo srejge pe le porsi cu
@@ -3280,8 +3274,6 @@ ni'o **lo nu jmina cu vimcu ro valsi poi lo nu tcidu le mulselci'a cu punji ke'a
 
 ni'o le cipra cu tcidu lo mupli be zo si .e zo su .e zo fa'o be'o .e 1500 lo selci'a poi selzba
     fi lo valsi poi galfi lo pu valsi
-  .i ta'i lo xance de'i `2026-11-11` lo se galfi samtci poi ralte pa le valsi .a pa le jgena cu
-      fliba le cipra
 
 ni'o **lo pagbu poi lidne zo su poi romoi cu stali bu'u lo krasi be lo selja'o be lo nu jmina va'o
     lo nu le genturfa'i cu tcidu le pagbu pu lo nu zo su vimcu**
@@ -3300,8 +3292,6 @@ ni'o lo mupli pe `suites/test_merge.nim` cipra di'u
       be lo nu jmina
   .i `le su mi klama` .e `xu'au su mi klama` .e `zei su mi klama` .e `ba'e su mi klama` .e
       `bu su mi klama` se jmina fo lo selci'a be fi `NIF` be'o pe lo nu tcidu le mulselci'a
-  .i ta'i lo xance de'i `2026-11-11` lo se galfi samtci poi ralte no pagbu poi lidne zo su ku'o ku'o
-      .e lo se galfi samtci poi ralte ro pagbu poi lidne zo su fliba le cipra
 
 ni'o **lo selci'a be fi `NIF` cu jarco lo du'u zo lo'u poi no zo le'u fanmo ke'a frica zo lo'u poi
     lo nu vimcu cu vimcu zo le'u pe ke'a**
@@ -3592,8 +3582,18 @@ ni'o ro tanxe cu sinxa pa jgena pe le selci'a be fi `NIF`
       le javni ge'u .e lo du'u le porsi cu vasru xo kau javni
   .i ro le ci selci'a cu selcpa fi `LUT_CHAIN_BY_ENDS`
 
-ni'o ro srejge cu xunta'e bu'u lo stuzi poi le gerna cu sisti bu'u ke'a
-  .i ro pagbu poi no genvla cu vasru ke'a karda gi'e selsru lo ka'arli'i
+ni'o **va'o lo nu le gerna cu sisti bu'u lo stuzi poi zmadu le krasi be ro valsi kei le srejge cu
+    na mulno ki'u lo nu lo valsi poi ba se ciska cu ka'e mulgau le selci'a**
+  .i ro drata srejge cu srera gi'e ciska le valsi poi zvati le stuzi
+  .i ro tanxe cu ciska ro javni poi se denpa
+  .i lo linji ne'a lo karda cu jarco le javni poi ca'o kalri Verified by `suites/test_draw.nim`
+  .i `Architect` cuxna lu na mulno li'u bu'u `#1124`
+
+ni'o **ro pagbu poi no genvla cu vasru ke'a cu karda gi'e se jdice ja'i le velru'e .e le stuzi pe
+    ke'a**
+  .i zo su .e lo nu vimcu .e zo fa'o cu na srera
+  .i lo pagbu poi denpa lo valsi poi ba se ciska cu na mulno mu'u zo zo poi fanmo le selci'a
+  .i ro drata pagbu cu srera Verified by `suites/test_draw.nim`
 
 ni'o ro stuzi cu klani lo mulna'u `pixel`
   .i se ki'u bo le jbezba .e le selzba pe `JavaScript` ciska le mitselci'a
@@ -3711,8 +3711,8 @@ ni'o **lo batke po'u `jmina` jmina ro mulpau fo pa tricu poi lo nu tcidu le muls
 
 ni'o le linji cu sinxa pa tricu va'o lo nu lo nu jmina cu jarco lo tricu pe lo nu tcidu le
     mulselci'a
-  .i va'o lo drata le linji cu kancu lo tricu .e lo valsi .e lo srera .e lo valsi poi na se tcidu
-      ku'o ta'i le linji pe le pagbu
+  .i va'o lo drata le linji cu kancu lo tricu .e lo valsi .e lo srera .e lo srejge poi na mulno .e
+      lo valsi poi na se tcidu ku'o ta'i le linji pe le pagbu
   .i pa xunli'i cu sinxa lo selci'a be fi `NIF` be'o poi na se tcidu ku'o .e lo namcu pe le jgena
       poi le nu tcidu cu sisti bu'u ke'a
   .i li 1 cu krasi lo nu kancu le jgena ta'i le tcita pe ro pixra
