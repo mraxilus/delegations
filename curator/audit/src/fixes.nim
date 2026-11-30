@@ -49,9 +49,11 @@
 ##     leaves it: marker and `func` no edit writes, index whose alias no edit writes, and call
 ##     of constructor, which no fix writes (STYLE.md §5). Rename refused stays as finding of its
 ##     rule, reason as its help, new name as value expected and none where it clashes, as
-##     knoller gives them (`helpRefused`, `expectedRefused`). Fenced line of rule reading names
-##     counts in note of its fence, which reads names too; file whose uses or pures compiler
-##     resolved none prints note, with reason.
+##     knoller gives them (`helpRefused`, `expectedRefused`). Text refuses first, before any
+##     answer of semantic pass, in order of knoller's planner (`planText`, ruling D1 of #1128),
+##     so file that compiles on no backend, or global new name would shadow, gives clash of text
+##     in both tools. Fenced line of rule reading names counts in note of its fence, which reads
+##     names too; file whose uses or pures compiler resolved none prints note, with reason.
 ##   Knoller reads fixed waits where its caller says file is drive code, and koch says so of
 ##     `tests/` and `tools/` of each project (`waits.isCodeDrive`), so fence note counts them
 ##     where static pass reads them.
@@ -77,7 +79,8 @@
 
 import std/[algorithm, options, os, sequtils, sets, strutils, tables]
 import ../../knoller/src/knoller
-from ../../knoller/src/knoller/command import modulesLibrary, resolveMarkers, resolvePures
+from ../../knoller/src/knoller/command import
+  Listings, modulesLibrary, resolveMarkers, resolvePures
 from ../../knoller/src/knoller/pools import mapParallel
 import ./[
   checker, findings, glossary, kinds, layout, names, plan, prose_own, scope, symbols, toolchain,
@@ -344,17 +347,21 @@ proc readFacts*(
   ##   line does: use of each private symbol and `{.all.}` (`resolveMarkers`), and each `proc`
   ##   compiler checks as `func` (`resolvePures`), by path; and modules of library each project
   ##   builds on, under each `--path` of `nim.cfg` beside its nimble file (`modulesLibrary`), by
-  ##   nimble file. Each reads project of file as git lists it there, with no define, as command
-  ##   line names none; file at root lies in no project, so it asks none, as nimble file
-  ##   `locked` names asks none. Pass of rule `rules` leaves out runs not.
+  ##   nimble file. Each reads project of file as git lists it there, one listing for both
+  ##   (`Listings`), with no define, as command line names none; file at root lies in no project,
+  ##   so it asks none, as nimble file `locked` names asks none. Pass of rule `rules` leaves out
+  ##   runs not.
   let
     absolute = root.absolutePath
     files = entries.filterIt(
       it.isKindNim and it.path notin locked and it.path.nimbleProject.len > 0,
     ).mapIt((it.path, it.content))
-  var toolchains = initToolchains()
-  if Rule.UsedMarker in rules: result.uses = files.resolveMarkers("", absolute, toolchains)
-  if Rule.PureFunc in rules: result.pures = files.resolvePures("", absolute, toolchains)
+  var
+    toolchains = initToolchains()
+    listings = Listings()
+  if Rule.UsedMarker in rules:
+    result.uses = files.resolveMarkers("", absolute, toolchains, listings)
+  if Rule.PureFunc in rules: result.pures = files.resolvePures("", absolute, toolchains, listings)
   var nimbles = initTable[string, string]()  # Absolute path of each nimble file, by tree's.
   for (path, _) in files: nimbles[path.nimbleProject] = absolute / path.nimbleProject
   let libraries = nimbles.modulesLibrary
@@ -376,7 +383,8 @@ func initContext*(
   ## Read what tree and semantic pass tell fixers: dead exports of checker, as static pass reads
   ##   them from its modules, `koch.nim` and its suites; answer of each file asked; and rename
   ##   of each abbreviation, case and cut in entries, as `renamed` holds them (`renames`), refused
-  ##   where it would write file entries leave out; and, by project, each file declaring
+  ##   by text before pass where knoller's planner refuses it so (`planText`), and where it
+  ##   would write file entries leave out; and, by project, each file declaring
   ##   `formatValue`, constants its modules export and defaults of its configurations.
   ##   Names of modules of each project, aliases of library it builds on among them, pass
   ##   through as `names` holds them by nimble file; so do use of each private symbol and
@@ -408,9 +416,11 @@ func initContext*(
       result.plans.add Plan(rename: rename, refusal: refusal)
       continue
     let scope = tree.scopeRename(rename)
-    var fenced = initTable[string, seq[int]]()
-    for (path, source) in scope: fenced[path] = source.fence.lines
-    var plan = planRename(rename, scope, result.answers, fenced)
+    var plan = rename.planText(scope)  # text refuses first, as knoller's planner refuses
+    if plan.refusal.len == 0:
+      var fenced = initTable[string, seq[int]]()
+      for (path, source) in scope: fenced[path] = source.fence.lines
+      plan = planRename(rename, scope, result.answers, fenced)
     for path in plan.edits.keys:
       if plan.refusal.len > 0: break
       if path notin named or path in locked:

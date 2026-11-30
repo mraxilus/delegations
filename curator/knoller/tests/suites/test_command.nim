@@ -49,6 +49,13 @@ const  #  TODO: Document.
   ]
     ## Package breaking each expensive rule alone, as PGA library breaks it: private symbol sibling
     ##   reaches, `proc` compiler proves pure, and glued `anti` words of package decide.
+  TREE_MARKERS = [
+    ("top.nim", "{.experimental: \"strictFuncs\".}\n\nlet one* = 1  ## One.\n"),
+    ("p/a.nim", "{.experimental: \"strictFuncs\".}\n\nfunc helper(x: int): int = x + 1\n"),
+    ("p/b.nim", "{.experimental: \"strictFuncs\".}\n\nimport ./a {.all.}\n\necho helper(1)\n"),
+  ]
+    ## Root of no nimble file, holding module beside folder `p`, as PGA library at `7ef9f4db`
+    ##   holds `pga.nim` beside `pga/`: each folder is project, and root project lists `p` too.
 
 
 proc writeTree(root: string, files: openArray[(string, string)]) =
@@ -56,6 +63,42 @@ proc writeTree(root: string, files: openArray[(string, string)]) =
   for (path, text) in files:
     createDir((root / path).parentDir)
     writeFile(root / path, text)
+
+
+proc writeStubs(directory: string, meeting: openArray[string] = []): string =
+  ## Write stub `nim` and `nimsuggest` of POSIX under directory, and read path of its `nim`. Each
+  ##   adds its tool and folder to `calls` there, and answers as compiler finding nothing:
+  ##   `nimsuggest` closes each command with mark of tester mode, and `nim` writes nothing.
+  ##   Call `meeting` names, as tool, folder and last argument, waits until each call it names
+  ##     runs at once, then writes them to `met`, which ends each wait after. Other call waits
+  ##     on none, so pool of two threads reaches calls named whatever order its jobs take, and
+  ##     two other calls meeting write nothing. Bound of 5 s ends only wait of run that never
+  ##     meets.
+  const
+    head = "#!/bin/sh\nd='$D'\necho \"${0##*/} $PWD\" >> \"$d/calls\"\n"
+    meets = "for last do :; done\ncall=\"${0##*/} $PWD $last\"\n" &
+        "if grep -qxF \"$call\" \"$d/meeting\" 2>/dev/null; then\n" &
+        "  echo \"$call\" > \"$d/running.$$\"\n  i=0\n" &
+        "  while [ ! -e \"$d/met\" ] && [ $i -lt 50 ]; do\n" &
+        "    cat \"$d\"/running.* > \"$d/seen.$$\" 2>/dev/null\n" &
+        "    grep -vxFf \"$d/seen.$$\" \"$d/meeting\" >/dev/null || " &
+        "mv -f \"$d/seen.$$\" \"$d/met\"\n" &
+        "    sleep 0.1\n    i=$((i + 1))\n  done\n  rm -f \"$d/running.$$\" \"$d/seen.$$\"\nfi\n"
+    answer = "if [ \"${0##*/}\" = nimsuggest ]; then\n  echo '!EOF!'\n" &
+        "  while read -r line; do\n    [ \"$line\" = quit ] && break\n    echo '!EOF!'\n" &
+        "  done\nfi\n"
+  if meeting.len > 0: writeFile(directory / "meeting", meeting.join("\n") & "\n")
+  for tool in ["nim", "nimsuggest"]:
+    let path = directory / tool
+    writeFile(path, (head & meets & answer).replace("$D", directory))
+    setFilePermissions(path, {fpUserRead, fpUserWrite, fpUserExec})
+  directory / "nim"
+
+
+proc calls(directory, tool: string): int =
+  ## Count calls of tool that stubs under directory logged (`writeStubs`); none where none ran.
+  if not fileExists(directory / "calls"): return 0
+  readFile(directory / "calls").splitLines.countIt(it.startsWith(tool & " "))
 
 
 proc outcomeEvery(
@@ -726,9 +769,11 @@ suite "Command line":
     let
       source = "func basis*(): int = 2\n\nconst ANTISCALAR* = 2\nfunc scalar*(): int = 1\n"
       files = [("a.nim", source)]
-    var toolchains = initToolchains()
-    check files.planRenames([], "", "/", toolchains, rules = RULES_EVERY - {Rule.CutName}).len == 0
-    check files.planRenames([], "", "/", toolchains, rules = {Rule.Abbreviation}).len == 0
+    var
+      toolchains = initToolchains()
+      listings = Listings()
+    for rules in [RULES_EVERY - {Rule.CutName}, {Rule.Abbreviation}]:
+      check files.planRenames([], "", "/", toolchains, listings, rules = rules).len == 0
 
 
   test "directory names Nim files git lists under it, sorted; one naming none says why":
@@ -760,6 +805,23 @@ suite "Command line":
     defer: delEnv("GIT_TRACE")
     check root.listed == (@[slashed(root / "a.nim"), slashed(root / "b.nim")], "")  # no trace
     check outside.listed.refusal.startsWith("Directory lies outside git work tree")
+
+
+  test "directory reads no Nim file git ignores or does not track yet":
+    # Case held: record says listing leaves out checkout of dependency `.gitignore` names, and
+    #   file not added yet (`PROVENANCE.md`, Git). Domain: each kind of Nim file on disk that
+    #   index lacks, beside one it holds.
+    let root = createTempDir("knoller_", "_ignored")
+    defer: removeDir(root)
+    root.writeTree([
+      (".gitignore", "dependencies/\n"),
+      ("a.nim", "x\n"),
+      ("dependencies/d/d.nim", "x\n"),
+    ])
+    check execCmd("git -C " & root.quoteShell & " init -q") == 0
+    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    root.writeTree([("u.nim", "x\n")])  # untracked: written after add
+    check root.listed == (@[slashed(root / "a.nim")], "")
 
 
   test "checkout git converts to CRLF reads as LF, and fix writes CRLF back":
@@ -881,11 +943,13 @@ suite "Command line":
     ])
     check execCmd("git -C " & root.quoteShell & " init -q") == 0
     check execCmd("git -C " & root.quoteShell & " add -A") == 0
-    var toolchains = initToolchains()
+    var
+      toolchains = initToolchains()
+      listings = Listings()
     let
       files = [("p/src/a.nim", readFile(root / "p/src/a.nim")),
                ("p/src/b.nim", readFile(root / "p/src/b.nim"))]
-      answers = files.resolveConversions("", root, toolchains)
+      answers = files.resolveConversions("", root, toolchains, listings)
     check answers.len == 1  # `b.nim` holds no candidate
     check answers["p/src/a.nim"].reason.len == 0
     check answers["p/src/a.nim"].symbols[(3, 8)].kind == "skType"
@@ -909,10 +973,12 @@ suite "Command line":
     ])
     check execCmd("git -C " & root.quoteShell & " init -q") == 0
     check execCmd("git -C " & root.quoteShell & " add -A") == 0
-    var toolchains = initToolchains()
+    var
+      toolchains = initToolchains()
+      listings = Listings()
     let
       files = ["p/a.nim", "p/b.nim", "p/c.nim", "p/d.nim"].mapIt((it, readFile(root / it)))
-      uses = files.resolveMarkers("", root, toolchains)
+      uses = files.resolveMarkers("", root, toolchains, listings)
       checked = outcome(files, [], is_check = true, directory = root, uses = uses)
       fixed = outcome(files, [], is_check = false, directory = root, uses = uses)
     check "p/a.nim:3: marker-used to fix" in checked.lines
@@ -939,10 +1005,12 @@ suite "Command line":
     ])
     check execCmd("git -C " & root.quoteShell & " init -q") == 0
     check execCmd("git -C " & root.quoteShell & " add -A") == 0
-    var toolchains = initToolchains()
+    var
+      toolchains = initToolchains()
+      listings = Listings()
     let
       files = ["p/rig.nim", "p/floors.nim"].mapIt((it, readFile(root / it)))
-      uses = files.resolveMarkers("", root, toolchains)
+      uses = files.resolveMarkers("", root, toolchains, listings)
       lines = outcome(files, [], is_check = true, directory = root, uses = uses).lines
     check lines.filterIt("marker-used" in it) == @["p/rig.nim:9: marker-used to fix"]  # `LONE`
 
@@ -960,10 +1028,12 @@ suite "Command line":
     ])
     check execCmd("git -C " & root.quoteShell & " init -q") == 0
     check execCmd("git -C " & root.quoteShell & " add -A") == 0
-    var toolchains = initToolchains()
+    var
+      toolchains = initToolchains()
+      listings = Listings()
     let
       files = ["p/a.nim", "p/tests/suites.nim", "p/c.nim"].mapIt((it, readFile(root / it)))
-      pures = files.resolvePures("", root, toolchains)
+      pures = files.resolvePures("", root, toolchains, listings)
       checked = outcome(files, [], is_check = true, directory = root, pures = pures)
     check pures["p/a.nim"].sites == @[(3, 0)]  # `shout` names output, so stays
     check pures["p/tests/suites.nim"].sites == @[(1, 0)]  # `Cell` stands in its includer
@@ -987,10 +1057,208 @@ suite "Command line":
     root.writeTree(@[("p/p.nimble", "version = \"0.1.0\"\n")] & @files)
     check execCmd("git -C " & root.quoteShell & " init -q") == 0
     check execCmd("git -C " & root.quoteShell & " add -A") == 0
-    var toolchains = initToolchains()
-    let answers = files.resolveConversions("", root, toolchains)
+    var
+      toolchains = initToolchains()
+      listings = Listings()
+    let answers = files.resolveConversions("", root, toolchains, listings)
     for (path, _) in files:
       check "undeclared" in answers[path].reason  # `x` stands under define none passes
+
+
+  test "each pass reads listing of project that run read first, so git lists each project once":
+    # Case: passes of `knoller --check --full pga.nim pga tests` started 26 calls of git on PGA
+    #   library at `7ef9f4db`, since each pass listed each project again (#1128). Domain: each
+    #   pass that lists, in order of `main`, over two projects whose file asks each; compiler
+    #   named stands nowhere, so passes list, and start no compiler.
+    let
+      root = createTempDir("knoller_", "_listings")
+      traces = createTempDir("knoller_", "_traces")
+      source = "func scaled*(buf: int): float = buf.float * 2\n  ## Scale.\n"
+      files = [("p/a.nim", source), ("q/a.nim", source)]
+      nim = root / "absent" / "nim"
+    defer:
+      removeDir(root)
+      removeDir(traces)
+    root.writeTree(@[("p/p.nimble", "version = \"0.1.0\"\n")] & @files &
+        @[("q/q.nimble", "version = \"0.1.0\"\n")])
+    check execCmd("git -C " & root.quoteShell & " init -q") == 0
+    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    putEnv("GIT_TRACE", traces / "trace.log")
+    defer: delEnv("GIT_TRACE")
+    var
+      toolchains = initToolchains()
+      listings = Listings()
+    let
+      answers = files.resolveConversions(nim, root, toolchains, listings)
+      uses = files.resolveMarkers(nim, root, toolchains, listings)
+      pures = files.resolvePures(nim, root, toolchains, listings)
+      plans = files.planRenames([], nim, root, toolchains, listings)
+      listed = readFile(traces / "trace.log").splitLines.filterIt(" ls-files -z" in it)
+    check answers.len == 2 and answers.values.toSeq.allIt("no nimsuggest" in it.reason)
+    check uses.len == 2 and pures.len == 0  # no `{.all.}`, and no `proc`
+    check plans.len == 2 and plans.allIt(it.refusal == "declaring file does not compile on its pin")
+    check listed.len == 2  # one for each project, whatever passes read it
+
+
+  test "marker pass asks each call once, where two projects ask it alike":
+    # Case: on PGA library at `7ef9f4db`, root project and `pga/` each asked hints of
+    #   `pga/algebra.nim` and `pga/cayleys.nim`, byte for byte, and `nimsuggest` of
+    #   `pga/operators.nim` and `pga/cayleys.nim` each in its own folder, which answered alike
+    #   (#1128). Case of critic of #1128: `config.nims` in folder above both shared run, though
+    #   script reads folder it runs in. Case of critic of its mends: `nim.cfg` of `p` with
+    #   relative `--nimblePath` shared run, though compiler reads that path from folder run
+    #   starts in. Domain: no configuration file; `nim.cfg` and `config.nims` in folder above
+    #   both, and in folder of entry; and `<entry>.nims`, `<entry>.nim.cfg` and `<entry>.nimcfg`
+    #   beside entry. Run is shared where no configuration file stands, and else stays its own.
+    when defined(windows):
+      # Gap: stub compiler is `sh` script, which Windows runs nowhere, so count of calls is
+      #   proven on POSIX alone.
+      skip()
+    else:
+      for (configuration, runs) in [
+        ("", 1), ("nim.cfg", 2), ("config.nims", 2), ("p/nim.cfg", 2), ("p/config.nims", 2),
+        ("p/b.nims", 2), ("p/b.nim.cfg", 2), ("p/b.nimcfg", 2),
+      ]:
+        let
+          root = createTempDir("knoller_", "_alike")
+          stubs = createTempDir("knoller_", "_stubs")
+        root.writeTree(TREE_MARKERS)
+        if configuration.len > 0: root.writeTree([(configuration, "\n")])
+        check execCmd("git -C " & root.quoteShell & " init -q") == 0
+        check execCmd("git -C " & root.quoteShell & " add -A") == 0
+        var
+          toolchains = initToolchains()
+          listings = Listings()
+        let uses = TREE_MARKERS.resolveMarkers(stubs.writeStubs, root, toolchains, listings)
+        check stubs.calls("nimsuggest") == runs  # one where no configuration tells folders apart
+        check stubs.calls("nim") == 3  # hints of `p/a.nim` once, and its importer confirmed once
+        check uses["p/b.nim"].imports.values.toSeq == @[false]  # stub answers no use
+        removeDir(root)
+        removeDir(stubs)
+
+
+  test "marker pass runs calls of every project at once, and hints beside `nimsuggest`":
+    # Case: on PGA library at `7ef9f4db`, pass ran four steps in turn, `nimsuggest` then hints of
+    #   root project, then of `pga/`, each waiting on its slowest call, so fourth core waited
+    #   (#1128). Domain: `nimsuggest` of two projects, whose runs stay their own; and hints of
+    #   their module beside `nimsuggest` of each project. Stub names calls that must meet, since
+    #   any two calls meeting passed suite whatever calls pool took at once (critic of #1128).
+    when defined(windows):
+      # Gap: stub compiler is `sh` script, which Windows runs nowhere, so calls at once are
+      #   proven on POSIX alone.
+      skip()
+    else:
+      let root = createTempDir("knoller_", "_once")
+      defer: removeDir(root)
+      root.writeTree(@TREE_MARKERS & @[("p/config.nims", "\n")])
+      check execCmd("git -C " & root.quoteShell & " init -q") == 0
+      check execCmd("git -C " & root.quoteShell & " add -A") == 0
+      let
+        entry = root / "p" / "b.nim"
+        projects = ["nimsuggest " & root & " " & entry, "nimsuggest " & root / "p" & " " & entry]
+        hints = "nim " & root / "p" & " -"  # text of module through stdin, in its folder
+      for meeting in [projects, [hints, projects[0]], [hints, projects[1]]]:
+        let stubs = createTempDir("knoller_", "_stubs")
+        var
+          toolchains = initToolchains()
+          listings = Listings()
+        discard TREE_MARKERS.resolveMarkers(stubs.writeStubs(meeting), root, toolchains, listings)
+        check stubs.calls("nimsuggest") == 2  # `config.nims` of `p` keeps both runs
+        check fileExists(stubs / "met") == (countProcessors() > 1)  # pool of one runs in turn
+        removeDir(stubs)
+
+
+  test "rename whose new name stands in declaring file asks no compiler, and reads as pass does":
+    # Case: on PGA library at `7ef9f4db`, each of three cut renames of `antiscalar` asked one
+    #   `nimsuggest`, of 0.9 to 2.7 s, and was refused since `scalarAnti` stands in its declaring
+    #   file (#1128). Domain: declaring file first of its scope to name old name, so text refuses;
+    #   and file before it naming old name, so pass decides, and asks each file naming it.
+    when defined(windows):
+      # Gap: stub compiler is `sh` script, which Windows runs nowhere, so count of calls is
+      #   proven on POSIX alone.
+      skip()
+    else:
+      const declaring =
+          "{.experimental: \"strictFuncs\".}\n\nfunc scaled*(buf: int): int =\n  ## Scale.\n" &
+          "  let buffer = 2\n  buf * buffer\n"
+      for (before, runs, refusal, is_clash) in [
+        ("", 0, "`buffer` already stands in `b.nim`", true),  # as real compiler reads it
+        ("let buf* = 1  ## One.\n", 2, "declaration resolves to no symbol", false),  # stub
+      ]:
+        let
+          root = createTempDir("knoller_", "_clash")
+          stubs = createTempDir("knoller_", "_stubs")
+        root.writeTree([("p/p.nimble", "version = \"0.1.0\"\n"), ("p/b.nim", declaring)])
+        if before.len > 0: root.writeTree([("p/a.nim", before)])
+        check execCmd("git -C " & root.quoteShell & " init -q") == 0
+        check execCmd("git -C " & root.quoteShell & " add -A") == 0
+        var
+          toolchains = initToolchains()
+          listings = Listings()
+        let plans =
+          [("p/b.nim", declaring)].planRenames([], stubs.writeStubs, root, toolchains, listings)
+        check stubs.calls("nimsuggest") == runs
+        check plans.len == 1 and plans[0].rename.name == "buf"
+        check plans[0].refusal == refusal and plans[0].is_clash == is_clash
+        removeDir(root)
+        removeDir(stubs)
+
+
+  test "rename whose new name stands in declaring file is refused by text before toolchain is":
+    # Case of critic of mends of #1128 (S1): where no toolchain served pin of declaring file,
+    #   knoller gave reason of toolchain and expected new name, while `koch fix` gave clash.
+    #   Ruling D1 of #1128: both refuse by text first. Domain: folder of two nimble files,
+    #   whose pin no toolchain is trusted for, so neither network nor compiler is asked.
+    const declaring =
+        "{.experimental: \"strictFuncs\".}\n\nfunc scaled*(buf: int): int =\n  ## Scale.\n" &
+        "  let buffer = 2\n  buf * buffer\n"
+    let root = createTempDir("knoller_", "_pins")
+    root.writeTree([
+      ("p/p.nimble", "version = \"0.1.0\"\n"),
+      ("p/q.nimble", "version = \"0.1.0\"\n"),
+      ("p/b.nim", declaring),
+    ])
+    check execCmd("git -C " & root.quoteShell & " init -q") == 0
+    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    var
+      toolchains = initToolchains()
+      listings = Listings()
+    let plans = [("p/b.nim", declaring)].planRenames([], "", root, toolchains, listings)
+    check plans.len == 1 and plans[0].rename.name == "buf"
+    check plans[0].refusal == "`buffer` already stands in `b.nim`" and plans[0].is_clash
+    removeDir(root)
+
+
+  test "renames that pass decides ask it at once, each run beside each other":
+    # Case: on PGA library at `7ef9f4db`, planner asked each rename in turn, one `nimsuggest` after
+    #   another, on one core (#1128). Domain: two renames in two files, each asking one run, which
+    #   stub names by its entry, so run of each rename must meet run of other.
+    when defined(windows):
+      # Gap: stub compiler is `sh` script, which Windows runs nowhere, so runs at once are
+      #   proven on POSIX alone.
+      skip()
+    else:
+      let
+        root = createTempDir("knoller_", "_renames")
+        stubs = createTempDir("knoller_", "_stubs")
+        files = [
+          ("p/a.nim", "func scaled*(buf: int): int = buf * 2\n  ## Scale.\n"),
+          ("p/b.nim", "func doubled*(ctx: int): int = ctx * 2\n  ## Double.\n"),
+        ]
+        meeting = files.mapIt("nimsuggest " & root / "p" & " " & root / it[0])
+      defer:
+        removeDir(root)
+        removeDir(stubs)
+      root.writeTree(@[("p/p.nimble", "version = \"0.1.0\"\n")] & @files)
+      check execCmd("git -C " & root.quoteShell & " init -q") == 0
+      check execCmd("git -C " & root.quoteShell & " add -A") == 0
+      var
+        toolchains = initToolchains()
+        listings = Listings()
+      let plans = files.planRenames([], stubs.writeStubs(meeting), root, toolchains, listings)
+      check plans.mapIt(it.rename.name) == @["buf", "ctx"]  # in order of files
+      check stubs.calls("nimsuggest") == 2
+      check fileExists(stubs / "met") == (countProcessors() > 1)  # pool of one thread runs in turn
 
 
   test "rename planned is written first, and rename refused folds into finding where declared":
@@ -1127,12 +1395,14 @@ suite "Command line":
     ])
     check execCmd("git -C " & root.quoteShell & " init -q") == 0
     check execCmd("git -C " & root.quoteShell & " add -A") == 0
-    var toolchains = initToolchains()
+    var
+      toolchains = initToolchains()
+      listings = Listings()
     let
       a = ("p/src/a.nim", readFile(root / "p/src/a.nim"))
       b = ("p/src/b.nim", readFile(root / "p/src/b.nim"))
-      alone = [a].planRenames([], "", root, toolchains)
-      both = [a, b].planRenames([], "", root, toolchains)
+      alone = [a].planRenames([], "", root, toolchains, listings)
+      both = [a, b].planRenames([], "", root, toolchains, listings)
     check alone.len == 1
     check alone[0].refusal == "it would write `src/b.nim`, which this run leaves alone"
     check both.len == 1 and both[0].refusal.len == 0

@@ -202,6 +202,34 @@ suite "Internal: Symbols":
     check answers.anyIt(it.path == "src/c.nim" and it.reason.len == 0)
 
 
+  test "runs of one entry are alike in one folder, or where no configuration file stands":
+    # Case of critic of #1128: compiler reads configuration from folder of entry and each above
+    #   it (`nimconf.nim` of compiler), so rule on files between both folders guarded nothing;
+    #   script reads folder it runs in (`getCurrentDir`), and `config.nims` above both shared run
+    #   of two folders. Case of critic of its mends: relative `--nimblePath` or `--lib` of
+    #   `nim.cfg` reads from folder run starts in (`commands.nim` of compiler). Domain: no file,
+    #   and each of `nim.cfg` and `config.nims` above both folders and in folder of entry, and
+    #   `<entry>.nims`, `<entry>.nim.cfg` and `<entry>.nimcfg` beside it; by runs in one folder
+    #   and in two, each way round.
+    for (configuration, is_configured) in [
+      ("", false), ("nim.cfg", true), ("config.nims", true), ("p/nim.cfg", true),
+      ("p/config.nims", true), ("p/b.nims", true), ("p/b.nim.cfg", true), ("p/b.nimcfg", true),
+    ]:
+      let root = createTempDir("knoller_", "_alike")
+      writeInto(root, "p/b.nim", "let x = 1\n")
+      if configuration.len > 0: writeInto(root, configuration, "\n")
+      for (first, second) in [("p", "p"), ("", ""), ("", "p"), ("p", "")]:
+        # Folder `p` names entry `b.nim`, and root names it `p/b.nim`, as two projects name it.
+        let runs = [first, second].mapIt(toRuns([Request(
+          query: Query(path: (if it.len > 0: "b.nim" else: "p/b.nim"), sites: @[(1, 4)]),
+          root: (if it.len > 0: root / it else: root),
+          directory: (if it.len > 0: root / it else: root),
+          includer: (if it.len > 0: "b.nim" else: "p/b.nim"),
+        )])[0])
+        check runs[0].isAlike(runs[1]) == (first == second or not is_configured)
+      removeDir(root)
+
+
   test "toolchain with no nimsuggest leaves each file unresolved, and says so":
     # Case as found: PATH held `nim` and no `nimsuggest`, and two conversions of
     #   `pga/multivectors.nim:75` of PGA library (`749fecf`) stayed unfixed with no warning,

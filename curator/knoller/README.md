@@ -17,8 +17,9 @@ knoller [--check] [--nim:path] [--form:terminal|line] [--full] [--rules:id,...] 
 ```
 
 - Each rule is fast, expensive or experimental. A run with no option of rules takes the fast rules
-  alone. The expensive rules are `marker-used`, `func-pure` and `name-cut`, since each asks the
-  compiler for seconds on the PGA library. No rule is experimental.
+  alone. The expensive rules are `marker-used`, `func-pure` and `name-cut`, since each can ask the
+  compiler for seconds. On the PGA library the first two do. There text refuses each cut rename
+  before any call, since its new name stands in its file. No rule is experimental.
 - `--full` takes every rule but an experimental one. `--rules:name-case,tab` takes those rules
   alone, or adds them to `--full`. `--skip:missing-doc` takes every rule of the run but that one.
   An experimental rule runs only where `--rules` names it. Each option takes the ids of the table
@@ -367,7 +368,8 @@ The release build holds the standard run of the PGA library at its pin under 1 s
 makes a fast rule ask the compiler takes the run past 1 s. The debug build that `nim c` makes
 takes near 3 s on the library (`PROVENANCE.md`, Classes of rules).
 
-This needs the compiler that the project pins in `knoller.nimble`, and git. To serve the pin of
+This needs the compiler that the project pins in `knoller.nimble`, and git, for the reasons that
+`PROVENANCE.md`, Git, gives. To serve the pin of
 another project, knoller may also need `curl`, `tar` and `sha256sum`, and a C compiler to build a
 commit. `koch list-packages` names the packages that hold the first three.
 

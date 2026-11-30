@@ -137,6 +137,12 @@ type  #  TODO: Document.
     paths*: seq[string]  ## Path of each file, as named.
     prover*: Prover  ## Parser of compiler these files take.
 
+  Listings* = object
+    ## Define Nim files git lists in each project, read once in run: each pass reads listing
+    ##   pass before it read, so git runs once for each project, whatever passes run (#1128).
+    files: Table[string, seq[(string, string)]]
+      ## Path, relative to project, and text of each file, by absolute directory of project.
+
   Pinning = object  ## Define nearest nimble file at or above directory, and pin it names.
     pin: Option[string]  ## Pin it names; `none` where no nimble file stands above, or names none.
     refusal: string  ## Directory holding several nimble files, so no pin; empty where one.
@@ -159,10 +165,45 @@ type  #  TODO: Document.
     directory: string  ## Absolute directory module checks in.
     nim: string  ## Compiler checking it.
 
+  JobAsked = object
+    ## Define one call marker pass asks before it confirms: run of `nimsuggest` of importer, or
+    ##   check of module with hints. Neither reads answer of other, so pool runs both at once.
+    case is_check: bool  ## Whether job checks module with hints.
+    of true: hints: JobHints  ## Module checked with hints.
+    of false: run: Run  ## Run of `nimsuggest` of importer.
+
+  AnswerAsked = object  ## Define what one `JobAsked` answers.
+    written: Written  ## What run of `nimsuggest` wrote; empty for check.
+    checked: Checked  ## What check of module with hints said; empty for run.
+
+  Asking = object
+    ## Define what marker pass reads of one project before any call, and index of each call it
+    ##   asks among calls of every project, so two projects asking one call share it.
+    project: string  ## Absolute directory of project.
+    scope: seq[(string, string)]  ## Path, relative to project, and text of each file it reads.
+    compiler: string  ## Compiler checking its files.
+    importers: seq[string]  ## Each file opening module with `{.all.}`, in order of scope.
+    modules: seq[string]  ## Each module some importer opens with `{.all.}`.
+    runs: seq[(string, Run, int)]
+      ## Importer, its own run of `nimsuggest`, and index of run alike it among runs of pass.
+    checks: seq[int]  ## Index of check of each module with hints among checks of pass.
+    confirms: seq[(string, int)]  ## Importer, and index of its confirmation among those of pass.
+    uses: Table[string, Uses]  ## Uses of each file, by path relative to project.
+
+  Planning = object
+    ## Define rename planner holds while pool runs what each rename asks: plan done before any
+    ##   call, or rename, its scope, and each run it asks, with index of run alike among runs.
+    plan: Plan  ## Plan done, or rename waiting on its runs.
+    path: string  ## Path of declaring file, as named; empty where plan names it already.
+    project: string  ## Absolute directory of project of declaring file.
+    reach: seq[(string, string)]  ## Path, relative to project, and text of each file rename reads.
+    runs: seq[(Run, int)]  ## Each run rename asks, and index of run alike among runs of pass.
+    is_asked: bool  ## Whether rename waits on runs, else plan is done.
+
   JobMarkers = object
     ## Define `{.all.}` imports of one importer that pass reads reaching nothing, which check of
-    ##   importer without each confirms.
-    importer: string  ## Path of importer, relative to project.
+    ##   importer without each confirms. It holds no path of importer, which names no edit, so
+    ##   importer two projects confirm alike is one job.
     text: string  ## Text of importer.
     prefix, suffix: string  ## Text of includer around importer; empty where importer is entry.
     folder: string  ## Absolute directory importer checks in.
@@ -904,9 +945,13 @@ proc runGit*(
   ##   stdout and stderr apart: output, what git says on stderr, and exit code.
   ##   Git ends warning on stderr in newline rather than NUL, so stream carrying both would glue
   ##     warning to first field of `-z` output.
-  ##   Umbrella exports none of command line, so `tree.nim` of `curator/audit` reaches this proc
-  ##     here, and reads git through it too.
+  ##   Umbrella exports none of command line, so audit reaches this proc here, and reads trees
+  ##     and commits through it too (`tree.nim`, `merge.nim`, `sections_kept.nim`, `schemas.nim`,
+  ##     `dependencies.nim`).
   ##   Both pipes are drained before exit is waited on, since child blocks where pipe fills.
+  ##   Git is external concern Article II.8 admits here: it alone lists files repository holds,
+  ##     and conversion of line endings checkout made (`PROVENANCE.md`, Git). `SYSTEM_KOCH` of
+  ##     audit declares it.
   let process = startProcess(
     "git",
     args = @["-C", directory] & @arguments,
@@ -982,29 +1027,31 @@ proc bin(
   (served.get, "")
 
 
-proc filesListed(
-  project: string; listings: var Table[string, seq[(string, string)]]
-): seq[(string, string)] =
-  ## Read path, relative to project, and text of each Nim file git lists under project, once.
-  if project notin listings:
+proc filesListed(project: string, listings: var Listings): seq[(string, string)] =
+  ## Read path, relative to project, and text of each Nim file git lists under project, once in
+  ##   run (`Listings`).
+  if project notin listings.files:
     let (listed, _) = project.listed
-    listings[project] = listed.mapIt((it.relativePath(project, '/'), readFile(it)))
-  listings[project]
+    listings.files[project] = listed.mapIt((it.relativePath(project, '/'), readFile(it)))
+  listings.files[project]
 
 
 proc resolveConversions*(
-  files: openArray[(string, string)]; nim, directory: string; toolchains: var Toolchains
+  files: openArray[(string, string)];
+  nim, directory: string;
+  toolchains: var Toolchains;
+  listings: var Listings;
 ): Table[string, Answer] =
   ## Resolve, through semantic pass, each file of Nim dialect holding type conversion candidate
   ##   (`queryConversion`), keyed by path as named; file holding none is asked nothing. Pass
   ##   runs in project of file, nearest directory holding nimble file, and reads includer
-  ##   among Nim files git lists there, with toolchain `bin` gives. Toolchain none serves
-  ##   answers file unresolved, with reason.
+  ##   among Nim files git lists there, as run lists them (`Listings`), with toolchain `bin`
+  ##   gives. Toolchain none serves answers file unresolved, with reason.
   var
     requests: seq[Request]
     keys: seq[string]
+    projects: seq[string]  # Project of each file asking, in order of files.
     seen = initTable[string, Pinning]()
-    listings = initTable[string, seq[(string, string)]]()
   for (path, source) in files:
     if path.dialect.isNone: continue
     let
@@ -1024,9 +1071,10 @@ proc resolveConversions*(
       bin: bin,
     )
     keys.add path
+    if project notin projects: projects.add project
 
   # Resolve each project apart, since path relative to project names one file within it alone.
-  for project in listings.keys:
+  for project in projects:
     let asked = toSeq(0 ..< requests.len).filterIt(requests[it].root == project)
     for answer in resolve(asked.mapIt(requests[it])):
       for k in asked:
@@ -1034,10 +1082,7 @@ proc resolveConversions*(
 
 
 proc scopeProject(
-  project: string;
-  files: openArray[(string, string)];
-  directory: string;
-  listings: var Table[string, seq[(string, string)]],
+  project: string, files: openArray[(string, string)], directory: string, listings: var Listings
 ): seq[(string, string)] =
   ## Read path, relative to project, and text of each Nim file git lists under project, each
   ##   file named in place of its listed text, and named file git does not list beside them.
@@ -1051,12 +1096,29 @@ proc scopeProject(
     if file notin result.mapIt(it[0]): result.add (file, source)
 
 
-proc resolved(requests: seq[Request]): seq[Answer] = resolve(requests)
-  ## Answer requests of one importer through semantic pass, run by thread of pool (`pools.nim`).
+proc asked(job: JobAsked): AnswerAsked =
+  ## Answer one call marker pass asks before it confirms, so thread of pool runs it: run of
+  ##   `nimsuggest` (`ran`), or check of module with hints, as `checkedBackend` does.
+  if not job.is_check: return AnswerAsked(written: job.run.ran)
+  let hints = job.hints
+  AnswerAsked(checked: checkedBackend(hints.text, hints.directory, hints.nim, [], true)[0])
 
 
-proc hinted(job: JobHints): Checked = checkedBackend(job.text, job.directory, job.nim, [], true)[0]
-  ## Check module with hints, as `checkedBackend` does, so thread of pool runs it.
+proc indexAlike(runs: var seq[Run], run: Run): int =
+  ## Read index of run alike run among runs (`isAlike`), adding it where none is, so pool starts
+  ##   each process once.
+  for k, other in runs:
+    if other.isAlike(run): return k
+  runs.add run
+  runs.high
+
+
+func indexSame[T](jobs: var seq[T], job: T): int =
+  ## Read index of job equal to job among jobs, adding job where none is, so pool runs each once.
+  result = jobs.find(job)
+  if result < 0:
+    jobs.add job
+    result = jobs.high
 
 
 proc reached(job: JobMarkers): seq[(int, int)] =
@@ -1068,7 +1130,7 @@ proc reached(job: JobMarkers): seq[(int, int)] =
   for site in job.sites:
     var only = Uses()
     only.imports[site] = false
-    let without = job.text.applied(editsMarkers(job.importer, job.text, only, [])[0])
+    let without = job.text.applied(editsMarkers("", job.text, only, [])[0])  # path names report
     if not checked(job.prefix & without & job.suffix, job.folder, job.nim, defines).is_clean:
       result.add site
 
@@ -1081,107 +1143,143 @@ proc proved(job: JobPure): Pures =
 
 
 proc resolveMarkers*(
-  files: openArray[(string, string)]; nim, directory: string; toolchains: var Toolchains
+  files: openArray[(string, string)];
+  nim, directory: string;
+  toolchains: var Toolchains;
+  listings: var Listings;
 ): Table[string, Uses] =
   ## Resolve, through semantic pass, uses of private symbols and `{.all.}` imports of modules
   ##   files name, keyed by path as named. Pass reads every Nim file git lists in project of
-  ##   file, nearest directory holding nimble file, and asks each module some file there opens
-  ##   with `{.all.}` in entry of that file, with toolchain `bin` gives, as project alone compiles
-  ##   it, since command line names no define (`symbols.nim`). Each module opened checks with
-  ##   hints, so symbol compiler hints none of is used by module, as Q2 reads it. Each `{.all.}`
-  ##   pass finds reaching nothing must check clean without it too, else it reaches what pass
-  ##   cannot read, as symbol template declares; file checking clean on no backend confirms nothing.
+  ##   file, nearest directory holding nimble file, as run lists them (`Listings`), and asks each
+  ##   module some file there opens with `{.all.}` in entry of that file, with toolchain `bin`
+  ##   gives, as project alone compiles it, since command line names no define (`symbols.nim`).
+  ##   Each module opened checks with hints, so symbol compiler hints none of is used by module,
+  ##   as Q2 reads it. Each `{.all.}` pass finds reaching nothing must check clean without it too,
+  ##   else it reaches what pass cannot read, as symbol template declares; file checking clean on
+  ##   no backend confirms nothing.
   ##   `koch fix` reads uses through it too (`fixes.nim` of `curator/audit`), so both read alike.
-  ##   Each step of project runs its calls on threads of pool (`pools.nim`): `nimsuggest` of each
-  ##     importer, hints of each module, then confirmation of each importer, whose own checks run
-  ##     in turn; answers keep order of loop. Importer whose every import reaches symbol checks
-  ##     nothing, since its check would confirm nothing.
+  ##   Pool takes each call whose inputs stand ready, across projects (`pools.nim`): runs of
+  ##     `nimsuggest` of each importer and checks of each module with hints at once, since
+  ##     neither reads other, then confirmation of each importer, whose own checks run in turn.
+  ##     Call two projects ask alike runs once, and each reads its answer: check by its text,
+  ##     folder and compiler, and run of `nimsuggest` by its toolchain, entry and commands, in
+  ##     one folder, or two where no configuration file stands at or above entry (`isAlike`).
+  ##     Answers keep order of loop.
+  ##     Importer whose every import reaches symbol checks nothing, since its check would
+  ##     confirm nothing.
+  ##   Cost: confirmation waits on every run and check of every project, while its own may end
+  ##     earlier; pass confirms few imports, and on PGA library at `7ef9f4db` none.
   var
     seen = initTable[string, Pinning]()
-    listings = initTable[string, seq[(string, string)]]()
     gathered = initTable[string, Table[string, Uses]]()  # Uses of each file, by project.
-  for (path, source) in files:
+    modules: seq[(string, string, string)]  # Path, absolute path and project of each module.
+    asking: seq[Asking]  # Each project whose importers ask calls, in order of files.
+    runs: seq[Run]  # Each run of `nimsuggest` of pass, once.
+    checks: seq[JobHints]  # Each check of module with hints of pass, once.
+    confirms: seq[JobMarkers]  # Each confirmation of pass, once.
+
+  # Read each project, and each call its importers and modules ask, before any call.
+  for (path, _) in files:
     if path.dialect != some(Dialect.Module): continue
     let
       absolute = path.toAbsolute(directory)
       project = absolute.parentDir.project
-    if project notin gathered:
-      let
-        scope = project.scopeProject(files, directory, listings)
-        opened = scope.modulesOpened
-        (bin, reason) = bin(absolute, nim, seen, toolchains)
+    modules.add (path, absolute, project)
+    if project in gathered or asking.anyIt(it.project == project): continue
+    let
+      scope = project.scopeProject(files, directory, listings)
+      opened = scope.modulesOpened
+      (bin, reason) = bin(absolute, nim, seen, toolchains)
+    if opened.len == 0 or reason.len > 0:
       var uses = initTable[string, Uses]()
-      if opened.len > 0 and reason.len > 0:
-        for (importer, module) in opened:
-          uses[importer] = Uses(reason: reason)
-          uses[module] = Uses(reason: reason)
-      elif opened.len > 0:
-        var
-          texts = initTable[string, string]()
-          answers: seq[(string, Answer)]
-        for (file, text) in scope: texts[file] = text
-        let importers = opened.mapIt(it[0]).deduplicate
-        var asked: seq[seq[Request]]  # Requests of each importer, in order of importers.
-        for importer in importers:
-          asked.add opened.filterIt(it[0] == importer).mapIt(Request(
-            query: queryUses(it[1], texts[it[1]]),
-            root: project,
-            directory: project,
-            includer: scope.includer(importer),
-            bin: bin,
-          ))
-        for k, found in asked.mapParallel(resolved):
-          for answer in found: answers.add (importers[k], answer)
-
-        # Read hints of each module opened, as compiler confirms which symbol it never uses.
-        let
-          compiler = if bin.len == 0: NIM else: bin / NIM
-          modules = opened.mapIt(it[1]).deduplicate
-        var unused = initTable[string, seq[(int, string)]]()
-        let hints = modules.mapIt(JobHints(
-          text: texts[it], directory: (project / it).parentDir, nim: compiler
-        )).mapParallel(hinted)
-        for k, module in modules:
-          if hints[k].is_clean: unused[module] = hints[k].unused
-        uses = usesPackage(scope, answers, project, unused)
-
-        # Confirm each `{.all.}` reaching nothing: file checks clean without it, where with it.
-        var confirms: seq[JobMarkers]
-        for importer in importers:
-          if importer notin uses: continue
-          let sites = toSeq(uses[importer].imports.keys).filterIt(not uses[importer].imports[it])
-          if sites.len == 0: continue  # check would confirm nothing, so none runs
-          let (prefix, suffix) = scope.enclosing(importer)
-          confirms.add JobMarkers(
-            importer: importer,
-            text: texts[importer],
-            prefix: prefix,
-            suffix: suffix,
-            folder: (project / importer).parentDir,
-            nim: compiler,
-            sites: sites,
-          )
-        for k, sites in confirms.mapParallel(reached):
-          for site in sites: uses[confirms[k].importer].imports[site] = true
+      for (importer, module) in opened:
+        uses[importer] = Uses(reason: reason)
+        uses[module] = Uses(reason: reason)
       gathered[project] = uses
+      continue
+    var one = Asking(
+      project: project,
+      scope: scope,
+      compiler: if bin.len == 0: NIM else: bin / NIM,
+      importers: opened.mapIt(it[0]).deduplicate,
+      modules: opened.mapIt(it[1]).deduplicate,
+    )
+    let texts = scope.toTable
+    for importer in one.importers:
+      let requests = opened.filterIt(it[0] == importer).mapIt(Request(
+        query: queryUses(it[1], texts[it[1]]),
+        root: project,
+        directory: project,
+        includer: scope.includer(importer),
+        bin: bin,
+      ))
+      for run in requests.toRuns: one.runs.add (importer, run, runs.indexAlike(run))
+    for module in one.modules:
+      one.checks.add checks.indexSame(JobHints(
+        text: texts[module], directory: (project / module).parentDir, nim: one.compiler
+      ))
+    asking.add one
+
+  # Run every run and check of every project at once, then read uses of each project from its
+  #   answers, and hints compiler gives of each module, as it confirms which symbol it never uses.
+  let answers = (
+    runs.mapIt(JobAsked(is_check: false, run: it)) &
+    checks.mapIt(JobAsked(is_check: true, hints: it))
+  ).mapParallel(asked)
+  for one in asking.mitems:
+    var found: seq[(string, Answer)]
+    for (importer, run, k) in one.runs:
+      for answer in run.answered(answers[k].written): found.add (importer, answer)
+    var unused = initTable[string, seq[(int, string)]]()
+    for k, module in one.modules:
+      let hints = answers[runs.len + one.checks[k]].checked
+      if hints.is_clean: unused[module] = hints.unused
+    one.uses = usesPackage(one.scope, found, one.project, unused)
+
+    # Confirm each `{.all.}` reaching nothing: file checks clean without it, where with it.
+    let texts = one.scope.toTable
+    for importer in one.importers:
+      if importer notin one.uses: continue
+      let sites =
+        one.uses[importer].imports.keys.toSeq.filterIt(not one.uses[importer].imports[it])
+      if sites.len == 0: continue  # check would confirm nothing, so none runs
+      let (prefix, suffix) = one.scope.enclosing(importer)
+      one.confirms.add (importer, confirms.indexSame(JobMarkers(
+        text: texts[importer],
+        prefix: prefix,
+        suffix: suffix,
+        folder: (one.project / importer).parentDir,
+        nim: one.compiler,
+        sites: sites,
+      )))
+  let confirmed = confirms.mapParallel(reached)
+  for one in asking:
+    var uses = one.uses
+    for (importer, k) in one.confirms:
+      for site in confirmed[k]: uses[importer].imports[site] = true
+    gathered[one.project] = uses
+  for (path, absolute, project) in modules:
     result[path] = gathered[project].getOrDefault(absolute.relativePath(project, '/'))
 
 
 proc resolvePures*(
-  files: openArray[(string, string)]; nim, directory: string; toolchains: var Toolchains
+  files: openArray[(string, string)];
+  nim, directory: string;
+  toolchains: var Toolchains;
+  listings: var Listings;
 ): Table[string, Pures] =
   ## Prove, through compiler, each `proc` of modules files name that checks as `func`, and each
   ##   `func` whose parameter type points, which stays `proc` (`isPointingAsked`), keyed by
   ##   path as named. Candidates read across every Nim file git lists in project of file,
-  ##   nearest directory holding nimble file; each proves in its own directory, with toolchain
-  ##   `bin` gives, as project alone compiles it, since command line names no define
-  ##   (`symbols.nim`). Included file proves inside text of file including it.
+  ##   nearest directory holding nimble file, as run lists them (`Listings`); each proves in its
+  ##   own directory, with toolchain `bin` gives, as project alone compiles it, since command
+  ##   line names no define (`symbols.nim`). Included file proves inside text of file including
+  ##   it.
   ##   `koch fix` proves through it too (`fixes.nim` of `curator/audit`), so both prove alike.
   ##   Each file proves on thread of pool (`pools.nim`), and table takes answers in order of
   ##     files, as loop proving one after another would give them.
   var
     seen = initTable[string, Pinning]()
-    listings = initTable[string, seq[(string, string)]]()
     found = initTable[string, (seq[(string, string)], Table[string, seq[(int, int)]])]()
     jobs: seq[JobPure]
     placed: seq[(string, Pures, int)]
@@ -1223,6 +1321,7 @@ proc planRenames*(
   locked: openArray[string];
   nim, directory: string;
   toolchains: var Toolchains;
+  listings: var Listings;
   nimbles = initTable[string, string]();
   rules = RULES_LIBRARY;
 ): seq[Plan] =
@@ -1231,13 +1330,19 @@ proc planRenames*(
   ##   exempt, since knoller reads no glossary; one rename settles each rule declaration breaks.
   ##   Name cut reads names of package of each file, by nimble file as `nimbles` holds it.
   ##   Rename reads every Nim file git lists in project of declaring file, nearest directory
-  ##   holding nimble file, and is refused where it would write file not named (D2 of #558);
-  ##   local binding reads its own file alone. Plan's paths are paths as named.
-  ##   Rename refused before semantic pass, as `renamesCase` refuses it, is plan with reason.
+  ##   holding nimble file, as run lists them (`Listings`), and is refused where it would write
+  ##   file not named (D2 of #558); local binding reads its own file alone. Plan's paths are
+  ##   paths as named.
+  ##   Rename refused before semantic pass, as `renamesCase` refuses it, is plan with reason, and
+  ##   so is rename text refuses where pass would refuse it for that reason (`planText`), before
+  ##   reason toolchain gives.
+  ##   Pool runs what every other rename asks at once (`pools.nim`), each run alike once
+  ##     (`isAlike`), and each rename reads answers of its own queries; plans keep order of loop.
   ##   Rule `rules` leaves out asks no rename, so case rename joins no cut where cut is left out.
   var
     seen = initTable[string, Pinning]()
-    listings = initTable[string, seq[(string, string)]]()
+    plannings: seq[Planning]  # Each rename, in order of files and of renames of each.
+    runs: seq[Run]  # Each run of `nimsuggest` of pass, once.
   let
     named = files.mapIt(it[0].toAbsolute(directory))
     packages = files.namesByPackage(nimbles, initTable[string, seq[string]]())
@@ -1265,7 +1370,7 @@ proc planRenames*(
       if r.refusal.len > 0:
         var early = rename
         early.path = path  # refused before pass: path as command line names it, as below
-        result.add Plan(rename: early, refusal: r.refusal)
+        plannings.add Planning(plan: Plan(rename: early, refusal: r.refusal))
       else: renames.add rename
     let abbreviations =
       if Rule.Abbreviation in rules: renamesAbbreviation(source, JARGON) else: @[]
@@ -1281,16 +1386,19 @@ proc planRenames*(
       )
     if renames.len == 0: continue
 
-    # Read scope, ask semantic pass every site of it, then plan each rename whole.
+    # Read scope, and what semantic pass is asked of every site of it, before any call.
     let (bin, reason) = bin(absolute, nim, seen, toolchains)
     var scope = if relative in project.filesListed(listings).mapIt(it[0]): @[]
                 else: @[(relative, source)]
     for (file, text) in project.filesListed(listings):
       scope.add (file, if file == relative: source else: text)
     for rename in renames:
-      var plan = Plan(rename: rename)
-      let reach = if rename.is_local: scope.filterIt(it[0] == relative) else: scope
-      if reason.len > 0: plan.refusal = reason
+      let
+        reach = if rename.is_local: scope.filterIt(it[0] == relative) else: scope
+        text = rename.planText(reach)
+      var planning = Planning(plan: Plan(rename: rename), path: path, project: project)
+      if text.refusal.len > 0: planning.plan = text  # refused by text, so no compiler is asked
+      elif reason.len > 0: planning.plan.refusal = reason
       else:
         let requests = rename.queries(reach).mapIt(Request(
           query: it,
@@ -1299,25 +1407,38 @@ proc planRenames*(
           includer: reach.includer(it.path),
           bin: bin,
         ))
-        var
-          answers = initTable[string, Answer]()
-          fenced = initTable[string, seq[int]]()
-        for answer in resolve(requests): answers[answer.path] = answer
-        for (file, text) in reach: fenced[file] = text.fence.lines
-        plan = planRename(rename, reach, answers, fenced)
-        let outside = toSeq(plan.edits.keys).filterIt(slashed(project / it) notin named)
-        if plan.refusal.len == 0 and outside.len > 0:
-          plan.refusal = "it would write `" & outside[0] & "`, which this run leaves alone"
-          plan.edits.clear
-          plan.lines.setLen(0)
+        planning.reach = reach
+        planning.is_asked = true
+        for run in requests.toRuns: planning.runs.add (run, runs.indexAlike(run))
+      plannings.add planning
 
+  # Run what every rename asks at once, then plan each rename whole from its answers.
+  let written = runs.mapParallel(ran)
+  for planning in plannings:
+    var plan = planning.plan
+    if planning.is_asked:
+      let project = planning.project
+      var
+        answers = initTable[string, Answer]()
+        fenced = initTable[string, seq[int]]()
+      for (run, k) in planning.runs:
+        for answer in run.answered(written[k]): answers[answer.path] = answer
+      for (file, text) in planning.reach: fenced[file] = text.fence.lines
+      plan = planRename(plan.rename, planning.reach, answers, fenced)
+      let outside = plan.edits.keys.toSeq.filterIt(slashed(project / it) notin named)
+      if plan.refusal.len == 0 and outside.len > 0:
+        plan.refusal = "it would write `" & outside[0] & "`, which this run leaves alone"
+        plan.edits.clear
+        plan.lines.setLen(0)
+    if planning.path.len > 0:
       # Name each path as command line names it.
-      plan.rename.path = path
+      let project = planning.project
+      plan.rename.path = planning.path
       var edits = initTable[string, seq[Edit]]()
       for file, list in plan.edits: edits[files[named.find(slashed(project / file))][0]] = list
       plan.edits = edits
       plan.lines = plan.lines.mapIt((files[named.find(slashed(project / it[0]))][0], it[1]))
-      result.add plan
+    result.add plan
 
 
 proc locked(paths: openArray[string]): seq[string] =
@@ -1394,7 +1515,9 @@ proc main*(): int =
   #   nearest each file, plan renames, group files by compiler proving their groups, then fix
   #   them, each batch asking its own; library each package builds on gives aliases of its
   #   landmarks. Pass of rule run skips never runs, so it asks no compiler.
-  var toolchains = initToolchains()
+  var
+    toolchains = initToolchains()
+    listings = Listings()
   let
     rules = options.get.rules
     nim = options.get.nim
@@ -1405,16 +1528,18 @@ proc main*(): int =
     converted = paths.converted
     files = paths.mapIt((it, readFile(it).judged(it in converted)))
     answers =
-      if Rule.Conversion in rules: files.resolveConversions(nim, directory, toolchains)
+      if Rule.Conversion in rules:
+        files.resolveConversions(nim, directory, toolchains, listings)
       else: initTable[string, Answer]()
     nimbles = paths.nimblesNearest(directory)
     uses =
-      if Rule.UsedMarker in rules: files.resolveMarkers(nim, directory, toolchains)
+      if Rule.UsedMarker in rules: files.resolveMarkers(nim, directory, toolchains, listings)
       else: initTable[string, Uses]()
     pures =
-      if Rule.PureFunc in rules: files.resolvePures(nim, directory, toolchains)
+      if Rule.PureFunc in rules: files.resolvePures(nim, directory, toolchains, listings)
       else: initTable[string, Pures]()
-    plans = files.planRenames(paths.locked, nim, directory, toolchains, nimbles, rules)
+    plans =
+      files.planRenames(paths.locked, nim, directory, toolchains, listings, nimbles, rules)
     batches = paths.groupByCompiler(nim, directory, proversPin(toolchains))
     outcome = outcomeProven(
       files,

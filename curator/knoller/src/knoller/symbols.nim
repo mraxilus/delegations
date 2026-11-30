@@ -30,6 +30,14 @@
 ##     declared at site, where every use of it resolves, so rename finds its declaration.
 ##   Entries run several at once, `PARALLEL` at most: each takes its input whole, so reading
 ##     their output in turn lets later ones run meanwhile.
+##   Run stands apart from reading of its answers (`ran`, `answered`), so caller starts runs on
+##     threads of pool, and run alike other (`isAlike`) reads answers of its own queries from
+##     one process of both. Alike is same toolchain, options, entry and commands, in one
+##     directory, or in two where no configuration file stands at or above entry
+##     (`isConfiguredAlike`): compiler reads configuration from folder of entry and each above
+##     it, and script, or relative path of `nim.cfg`, may read directory run starts in.
+##     Cost: `config.nims` of user, which compiler runs for every entry, may read that directory
+##       too, and is not looked for.
 ##   Run reads commands from file and writes answers to file, through shell's redirection.
 ##     Pipe holds 64 KiB: run whose answers fill it stops reading commands, so writing every
 ##     command first, through pipes, waits forever on entry of many sites. Cost: two temporary
@@ -92,7 +100,7 @@ type  #  TODO: Document.
     usages*: Table[(int, int), seq[Symbol]]
       ## Every line answering `use` at each site: definition and each use, of each symbol there.
 
-  Entry = object  ## Define one `nimsuggest` run: where, on what, for which files.
+  Run* = object  ## Define one `nimsuggest` run: where, on what entry, for which files.
     root: string  ## Absolute directory query paths are relative to.
     directory: string  ## Absolute directory it runs in.
     file: string  ## Absolute path of entry it compiles.
@@ -112,6 +120,14 @@ type  #  TODO: Document.
     process: Process  ## Run itself; nil where `missing` says why none started.
     commands: string  ## Path of file process reads commands from.
     answers: string  ## Path of file process writes answers to.
+    missing: string  ## Why no run started, since toolchain holds no `nimsuggest`; empty if one did.
+
+  Written* = object
+    ## Define what run wrote, on C backend, and on JavaScript where C answered file with error,
+    ##   so each caller whose run is alike reads answers of its own queries from it (`answered`).
+    output: string  ## Answers run on C backend wrote.
+    output_js: string  ## Answers run on JavaScript backend wrote; empty where none ran.
+    is_retried: bool  ## Whether run on JavaScript backend ran.
     missing: string  ## Why no run started, since toolchain holds no `nimsuggest`; empty if one did.
 
 
@@ -139,6 +155,10 @@ const  #  TODO: Document.
     ## Closing of hint compiler gives of private symbol its module never uses.
   TEMP_COMMANDS = ".commands"  ## Extension of file run reads commands from.
   TEMP_ANSWERS = ".answers"  ## Extension of file run writes answers to.
+  FILES_CONFIGURATION = ["nim.cfg", "config.nims"]
+    ## Configuration compiler reads in folder of entry and in each folder above it.
+  EXTENSIONS_ENTRY = [".nims", ".nim.cfg", ".nimcfg"]
+    ## Extensions of configuration of one entry, beside it.
 
 
 func slashed*(path: string; separator = DirSep): string =
@@ -257,69 +277,77 @@ func lineRedirected*(
   '"' & cmd & "\" /d /v:off /s /c \"" & inner & '"'
 
 
-proc ask(entry: Entry, is_js: bool): Asked =
-  ## Start `nimsuggest` on entry, reading every command entry's queries make from file and
+func commands(run: Run): string =
+  ## Render every command queries of run make, in order: check, sites, names and uses of each
+  ##   file. Each command quotes its file, since `nimsuggest` reads unquoted file up to first
+  ##   `:`, and every path on Windows holds one after its drive.
+  for query in run.queries:
+    let
+      file = run.root / query.path
+      command = if file == run.file: COMMAND_SITE else: COMMAND_INCLUDED
+    result.add "chkFile \"" & file & "\"\n"
+    for (line, column) in query.sites:
+      result.add command & " \"" & file & "\":" & $line & ":" & $column & "\n"
+    for name in query.names: result.add "globalSymbols " & name & "\n"
+    for (line, column) in query.usages:
+      result.add COMMAND_USES & " \"" & file & "\":" & $line & ":" & $column & "\n"
+  result.add "quit\n"
+
+
+proc ask(run: Run, is_js: bool): Asked =
+  ## Start `nimsuggest` on entry of run, reading every command its queries make from file and
   ##   writing its answers to file, so neither process waits on pipe other leaves full.
   ##   Toolchain holding no `nimsuggest` starts none, and says so, so each file stays unresolved
   ##   with that reason rather than reading empty output as answer.
-  ##   Each command quotes its file, since `nimsuggest` reads unquoted file up to first `:`, and
-  ##   every path on Windows holds one after its drive.
-  var arguments = @["--v3", "--tester"] & entry.defines
+  var arguments = @["--v3", "--tester"] & run.defines
   if is_js: arguments.add BACKEND_JS
-  arguments.add entry.file
+  arguments.add run.file
   let tool =
-    if entry.bin.len == 0: findExe(NIMSUGGEST) else: entry.bin / NIMSUGGEST.addFileExt(ExeExt)
+    if run.bin.len == 0: findExe(NIMSUGGEST) else: run.bin / NIMSUGGEST.addFileExt(ExeExt)
   if tool.len == 0 or not fileExists(tool):
     result.missing =
-      if entry.bin.len == 0: "no nimsuggest on PATH" else: "no nimsuggest in " & entry.bin
+      if run.bin.len == 0: "no nimsuggest on PATH" else: "no nimsuggest in " & run.bin
     return
-  var commands = ""
-  for query in entry.queries:
-    let
-      file = entry.root / query.path
-      command = if file == entry.file: COMMAND_SITE else: COMMAND_INCLUDED
-    commands.add "chkFile \"" & file & "\"\n"
-    for (line, column) in query.sites:
-      commands.add command & " \"" & file & "\":" & $line & ":" & $column & "\n"
-    for name in query.names: commands.add "globalSymbols " & name & "\n"
-    for (line, column) in query.usages:
-      commands.add COMMAND_USES & " \"" & file & "\":" & $line & ":" & $column & "\n"
-  commands.add "quit\n"
 
   # Run through shell, which redirects both streams to files.
   let (written, path) = createTempFile(TEMP_PREFIX, TEMP_COMMANDS)
-  written.write commands
+  written.write run.commands
   written.close
   result.commands = path
   result.answers = path.changeFileExt(TEMP_ANSWERS)
   let
     cmd = when defined(windows): getEnv("ComSpec", "cmd.exe") else: ""
     line = lineRedirected(
-      tool, arguments, result.commands, result.answers, cmd, directory = entry.directory
+      tool, arguments, result.commands, result.answers, cmd, directory = run.directory
     )
   result.process = startProcess(line, options = {poEvalCommand})
 
 
-proc readAnswers(entry: Entry, asked: Asked): seq[Answer] =
-  ## Read answers of started run, in order commands went: check, sites, names of each file.
-  ##   Run that never started answers each file unresolved, with reason it gives.
-  var output = ""
-  if asked.missing.len == 0:
-    discard asked.process.waitForExit
-    asked.process.close
-    if fileExists(asked.answers): output = readFile(asked.answers)
-    removeFile(asked.commands)
-    removeFile(asked.answers)
+proc outputRead(asked: Asked): string =
+  ## Wait for started run, and read answers it wrote, removing both its files; empty where no
+  ##   run started.
+  if asked.missing.len > 0: return
+  discard asked.process.waitForExit
+  asked.process.close
+  if fileExists(asked.answers): result = readFile(asked.answers)
+  removeFile(asked.commands)
+  removeFile(asked.answers)
+
+
+func answersRead(run: Run; output, missing: string): seq[Answer] =
+  ## Read answers of run from output it wrote, in order commands went: check, sites, names of
+  ##   each file. Run that never started answers each file unresolved, with reason `missing`
+  ##   gives.
   let blocks = output.blocksAnswer
   var at = 0
-  for query in entry.queries:
+  for query in run.queries:
     var answer = Answer(path: query.path)
     if at < blocks.len:
       for line in blocks[at]:
         let fields = line.split('\t')
         if fields.len > 7 and fields[3] == SEVERITY_ERROR and answer.reason.len == 0:
           answer.reason = fields[7].strip(chars = {'"'}) & " at line " & fields[5]
-    elif asked.missing.len > 0: answer.reason = asked.missing
+    elif missing.len > 0: answer.reason = missing
     else: answer.reason = "nimsuggest answered nothing"
     inc at
     for site in query.sites:
@@ -347,40 +375,93 @@ proc readAnswers(entry: Entry, asked: Asked): seq[Answer] =
     result.add answer
 
 
-proc resolve*(requests: openArray[Request]): seq[Answer] =
-  ## Answer each request through `nimsuggest` of its toolchain; file that compiles on no
-  ##   backend is answered unresolved with reason. Requests whose includer is one file share
-  ##   one run, with options first of them names.
-  var entries: seq[Entry]
+func merged(answers, again: seq[Answer]): seq[Answer] =
+  ## Read each answer of run on C backend, or answer of run on JavaScript where C left that file
+  ##   unresolved and JavaScript resolved it.
+  for i, answer in answers:
+    result.add(if answer.reason.len == 0 or again[i].reason.len > 0: answer else: again[i])
+
+
+func toRuns*(requests: openArray[Request]): seq[Run] =
+  ## Read run each request asks: requests whose includer is one file share one run, with options
+  ##   first of them names, in order of requests.
   for request in requests:
     let file = request.root / request.includer
-    var at = entries.mapIt(it.file).find(file)
+    var at = result.mapIt(it.file).find(file)
     if at < 0:
-      entries.add Entry(
+      result.add Run(
         root: request.root,
         directory: request.directory,
         file: file,
         bin: request.bin,
         defines: request.defines,
       )
-      at = entries.high
-    entries[at].queries.add request.query
+      at = result.high
+    result[at].queries.add request.query
 
-  # Run entries several at once on C backend, then again on JavaScript where C reported error.
+
+proc ran*(run: Run): Written =
+  ## Start run on C backend, and again on JavaScript where C answers any file with error, as
+  ##   `resolve` does, and read what each wrote, so thread of pool runs it (`pools.nim`).
+  let first = run.ask(is_js = false)
+  result.missing = first.missing
+  result.output = first.outputRead
+  if run.answersRead(result.output, result.missing).anyIt(it.reason.len > 0):
+    result.output_js = run.ask(is_js = true).outputRead
+    result.is_retried = true
+
+
+func answered*(run: Run, written: Written): seq[Answer] =
+  ## Read answers of queries of run from what run alike it wrote (`isAlike`), as `resolve` reads
+  ##   them, by paths of its own queries: run on JavaScript answers each file C left unresolved
+  ##   and it resolved.
+  result = run.answersRead(written.output, written.missing)
+  if written.is_retried:
+    result = result.merged(run.answersRead(written.output_js, written.missing))
+
+
+proc isConfiguredAlike(entry, a, b: string): bool =
+  ## Decide whether compile of entry reads alike from either directory: one directory, or no
+  ##   configuration file that could read directory run starts in. Compiler reads `nim.cfg` and
+  ##   `config.nims` of folder of entry and of each above it, and file of entry beside it
+  ##   (`nimconf.nim` of compiler). Script may read directory it runs in (`getCurrentDir`), and
+  ##   relative `--nimblePath` or `--lib` of `nim.cfg` resolves from it (`commands.nim`), so any
+  ##   such file keeps each run.
+  if a == b: return true
+  for extension in EXTENSIONS_ENTRY:
+    if fileExists(entry.changeFileExt(extension)): return false
+  for directory in entry.parentDir.parentDirs:
+    if FILES_CONFIGURATION.anyIt(fileExists(directory / it)): return false
+  true
+
+
+proc isAlike*(a, b: Run): bool =
+  ## Decide whether two runs start one process: same toolchain, options, entry and commands, in
+  ##   one directory, or in two where no configuration file stands at or above entry
+  ##   (`isConfiguredAlike`), so what one run wrote answers both.
+  a.bin == b.bin and a.defines == b.defines and a.file == b.file and
+      a.commands == b.commands and isConfiguredAlike(a.file, a.directory, b.directory)
+
+
+proc resolve*(requests: openArray[Request]): seq[Answer] =
+  ## Answer each request through `nimsuggest` of its toolchain; file that compiles on no
+  ##   backend is answered unresolved with reason. Requests whose includer is one file share
+  ##   one run, with options first of them names (`toRuns`).
+  let runs = requests.toRuns
+
+  # Start runs several at once on C backend, then again on JavaScript where C reported error.
   var k = 0
-  while k < entries.len:
-    let batch = entries[k .. min(k + PARALLEL, entries.len) - 1]
+  while k < runs.len:
+    let batch = runs[k .. min(k + PARALLEL, runs.len) - 1]
     var started: seq[Asked]
-    for entry in batch: started.add entry.ask(is_js = false)
-    var retried: seq[(Entry, seq[Answer], Asked)]
-    for i, entry in batch:
-      let answers = entry.readAnswers(started[i])
+    for run in batch: started.add run.ask(is_js = false)
+    var retried: seq[(Run, seq[Answer], Asked)]
+    for i, run in batch:
+      let answers = run.answersRead(started[i].outputRead, started[i].missing)
       if answers.allIt(it.reason.len == 0): result.add answers
-      else: retried.add (entry, answers, entry.ask(is_js = true))
-    for (entry, answers, asked) in retried:
-      let again = entry.readAnswers(asked)
-      for i, answer in answers:
-        result.add(if answer.reason.len == 0 or again[i].reason.len > 0: answer else: again[i])
+      else: retried.add (run, answers, run.ask(is_js = true))
+    for (run, answers, asked) in retried:
+      result.add answers.merged(run.answersRead(asked.outputRead, asked.missing))
     k += PARALLEL
 
 func toErrors(output: string): seq[(int, string)] =
