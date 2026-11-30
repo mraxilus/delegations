@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 3f758f030ddff165 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 2ce568375092308b4ed6cc21560a115004210878 |
+| Pruned  | ba2a08d71bd717bf99a32e811b6094e6bbd1b520 |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -1968,8 +1968,7 @@ label would show a stale queue.
   `issues: write` alone, failed with exit 1 on the merge of #463. Run 2, with both grants and
   the same script, removed the label on the merge of #467.
 
-- Pull requests are read in every state and then filtered, so a closed one and a merged one
-  both count.
+- Pull requests are read in every state, then filtered, so a closed one and a merged one both count.
 - The role-line pattern for issues names `coordinator` beside `curator` and `contributor/`,
   because a brief and a ruling of the coordinator open with its role line. The pattern for pull
   requests does not, because the coordinator opens no pull request.
@@ -2829,9 +2828,8 @@ needs no lock. The record of knoller holds the design of those fixers and checks
   and the define that its stubs pass. It is also the exemption of `LICENSE.md`, machine paths,
   `tsconfig.json` and `PROJECTS_PROSE_OWN`. Knoller takes the words of a name and the facts of
   each file from its caller (D2 a of #886).
-- `toFinding` renders each report of knoller as a finding. A rewrite renders as its rule and the
-  article that `CITATIONS` holds for it, so `koch fix` prints `expression spacing (X.9) fixed`.
-  Verified by `suites/test_findings.nim`.
+- `toFinding` renders each report of knoller as a finding, and a rewrite as the id of its rule
+  and its article, as `expression-spacing (X.9)`. Verified by `suites/test_findings.nim`.
 - `kinds.nim` maps each kind of Nim onto a dialect of knoller, a module, a script or a package
   (`dialect`). `fixes.nim` and the static pass both read that map.
 - Knoller also reads the pin of a nimble file and serves the compiler of each pin. Audit imports
@@ -2911,8 +2909,7 @@ notice, which the renderer cuts into summary and actual (Renderer, in the record
 - Each hook prints each finding in the line form, help last (`toLine`), as ruling 7197275206 on
   #1002 asks. So a refusal, the stop reason and the start context keep its remedy.
 - A finding that asks no fix prints with the mark `note` after its rule, in both forms (#1127).
-- Each tool prints a refused rename once, with its reason as help (`helpRefused` of knoller).
-  Verified by `suites/test_fixes.nim`.
+- A tool prints a refused rename once, with its reason as help. Verified by `suites/test_fixes.nim`.
 - Verified by `suites/test_findings.nim`, `suites/test_merge.nim` and `suites/test_hooks.nim`.
 
 **A check gives its remedy as help, and its expected value apart from its sentence.** The article
@@ -2936,17 +2933,25 @@ predicates and constants. A fixer that reads the text of one file sits in knolle
 fixer of conversions. One that reads more sits in `names.nim` or `checker.nim`. So each rule is
 written once (Article II.1), and a fixer cannot drift from the check that names its finding.
 
-Each rewrite prints as `path:line: <rule> fixed`, at the line that the check names, and the run
-ends with the count. With the layout rules below, `koch fix` replaces nimpretty.
+**`koch fix` prints as a run of knoller prints (`linesFix`, ruling D2 a of #1139).** At a terminal,
+its rows of rewrites come first, then each unsettled file, a block for each other finding, then the
+table and the sentence. In a pipe, each rewrite reads `path:line: <rule-id> (<article>) fixed`,
+then each other line, then the sentence. A row cites its rule as `expression-spacing (X.9)`, and
+the table counts the rule by its id, as knoller does. With the layout rules below, `koch fix`
+replaces nimpretty. Verified by `suites/test_findings.nim` and `suites/test_fixes.nim`, in both
+forms, for a fix, a dry run, each group, an unsettled file, a refusal and each exit 1.
 
-**`nim r koch fix --dry-run` prints each change and writes no file.** Each change prints as
-`path:line: <rule> to fix`, then the count. The run exits 1 where any change would apply, and 0
-where none would. The Architect asked for a formatter that works like black, with a dry run that
-only reports. A fix report names its rule alone, so one report serves both runs.
+**`nim r koch fix --dry-run` prints each change and writes no file.** Each `fixed` reads `to fix` in
+a pipe, and `auto` in a row or the sentence. A run exits 1 where scope refuses or a file is
+unsettled, and a dry run also where a change would apply, else 0. A finding left changes no exit
+code: the exit says whether the fix could write. The Architect asked for a formatter like black.
 
-- Verified by hand, 2026-10-02: `koch fix --dry-run curator koch.nim` printed 739 changes,
-  exited 1, and left `git status` clean. The real run then wrote the same 739 changes, and a dry
-  run after it printed `0 to fix.` and exited 0.
+- No suite runs the verb itself. Verified by hand with koch at `d17c0d8b`, 2026-11-30, in the folder
+  of the PGA library at `7ef9f4db`: `koch fix --dry-run --root:. --branch:main pga.nim pga tests`
+  wrote nothing and exited 1. In a pipe, it printed a row with its article at each line that
+  `knoller --check` names. Then came 3 findings of `koch.compile-backend`, 3 of `name-cut`, and
+  `39 findings in 6 files: 33 auto, 6 manual.` A real run in a copy, then a dry run, exited 0.
+  With no `--branch`, on a detached `HEAD`, it ended `7 findings in 3 files: 7 manual.`, exit 1.
 
 **The lines between a line `#!fix off` and a line `#!fix on` stay as written (X.1).** Each
 marker is a comment alone on its line, and a fence left open runs to the end of the file. No
@@ -2958,15 +2963,12 @@ reads as one that holds a comment, and stays as written.
   Its finding stays for the hand.
 - A fence that closes outside the bracket, string or comment it opens in leaves the whole file
   as written. `koch fix` prints it with its line, and `checkFormatting` reports it alone.
-- `koch fix` prints a note for each fence that it reads, with the lines that the fence keeps.
-  The note names each rule that breaks inside the fence, with its count and its first line, as
-  knoller reads it (`checkFenceHeld`). So no held line goes unseen, and none is written. A note
-  changes no exit code.
-- Rejected: each fixer told of the fence, and each rewrite tested against it. Every fixer would
-  carry the fence, and the masking holds it in one place.
+- `koch fix` prints a note for each fence that it reads, with the lines that the fence keeps. The
+  note names each rule broken inside the fence, with its count and its first line, as knoller reads
+  it (`checkFenceHeld`). So no held line goes unseen or written, and a note changes no exit code.
+- Rejected: a fence that each fixer reads itself, since each fixer would carry that code.
 - Cost: a skipped fixer is skipped whole for that file, and not for its one rewrite.
-- Cost: a line that reads exactly `#!fix fenced` would read back as a fenced line, so a file that
-  holds one stays as written.
+- Cost: a file with a line of exactly `#!fix fenced` stays as written, as it reads back fenced.
 - Verified by `suites/test_fixes.nim`: fenced rows keep their spaces and their blank line, and
   the call after the fence is fixed. The note of that fence names its two breaks of spacing.
   An open fence runs to the end, and a marker inside a string fences nothing. A fence across a
@@ -2982,9 +2984,8 @@ of Nim alone. So `fixSource` runs only on a kind that carries `has_guide`: Nim, 
 nimble. Every other kind passes through unwritten, Markdown, TypeScript, JSON, YAML, cfg and
 shell among them. The checks still read every kind, and a finding there stays for a fix by hand.
 
-- Verified by `suites/test_fixes.nim`: a Markdown, TypeScript, JSON, YAML, cfg and shell source
-  with trailing whitespace passes through, and its check still reports the whitespace. A Nim and
-  a nimble source are fixed.
+- Verified by `suites/test_fixes.nim`: Markdown, TypeScript, JSON, YAML, cfg and shell each keep
+  their trailing whitespace, which a check still reports. A Nim and a nimble source are fixed.
 
 **The fixers run in one order, and the chain runs again until the source settles.** First come
 the fixers that read more than one file: the renames and conversions of the semantic pass, then
@@ -3005,10 +3006,9 @@ separator marks the split that the hand wants (D2 of #980).
   past `LINE_MAX`. `ROUNDS_MAX` is three, and the tree settles in two. Knoller runs the rounds
   again where a line stays wide, and holds each line that no wrap fits (`## Wraps` of its record).
 - A source that the fixers do not settle keeps the edits of the semantic pass and of the dead
-  exports alone. `koch fix` prints a note with the message of knoller (`warnUnsettled`). It cites
-  no article, because the fault is in the tool (D1 a of #572). `suites/test_fixes.nim` holds the
-  note of `warnUnsettled` for a fix built by hand, since no source in the suite leaves the fixers
-  unsettled.
+  exports alone. `koch fix` prints it as knoller does, `path: unsettled: <message>`, counts it in
+  the sentence, and exits 1. It cites no article, because the fault is in the tool (D1 a of #572).
+  `suites/test_fixes.nim` builds its fix by hand, since no source there leaves the fixers unsettled.
 - Verified by `suites/test_fixes.nim`: one source that breaks each layout rule settles in one
   run. Every check then reports none of it, and a second run writes nothing.
 
@@ -3054,13 +3054,11 @@ These findings have a fixer:
 - trailing whitespace, and the CR of a CRLF ending with it (VIII.5);
 - an ending that is not exactly one newline (VIII.5);
 - a gap other than two spaces before a trailing comment (X.9);
-- a bracket import out of order, sorted into the slots that its items held, so the layout stays
-  (X.5);
+- a bracket import out of order, sorted into the slots of its items, so the layout stays (X.5);
 - adjacent import lines out of rank, put in order, and stable inside one rank (X.5);
 - a run of single bindings, which becomes one keyword over bindings indented two spaces (X.5);
-- a missing `strictFuncs`, put where X.6 puts directives: after the header docs and notes, and
-  before other code (STYLE.md §2);
-- a late `strictFuncs`, moved to that place;
+- a missing or late `strictFuncs`, put where X.6 puts directives: after the header docs and
+  notes, and before other code (STYLE.md §2);
 - `return result`, which goes or becomes `return` by its place (STYLE.md §5);
 - each layout rule of the next section: separators, signatures, calls, import brackets,
   unordered lists, spaces, blank lines, doc position and literal defaults;
@@ -3097,21 +3095,23 @@ fixer of audit keeps the width guard, so a rename or a conversion that would wid
 **The verb refuses every write outside the scope of the branch.** Each path that a fix would write
 goes through `checkScope` of `scope.nim`, for the branch that `--branch`, `BRANCH` or git names. One
 path outside refuses the whole run, so a run writes all that it planned or nothing. So a curator
-branch never writes contributor code, because `checkPropagation` refuses it. The run prints the
-scope findings and exits 1. `main` passes scope as the merge target, so a fix there writes freely.
+branch never writes contributor code, because `checkPropagation` refuses it. `main` passes scope as
+the merge target, so a fix there writes freely.
+
+- A refused run prints `Nothing written` where its rows would stand, and exits 1. Its sentence
+  counts each finding of scope as `manual`, so it stays the last line and counts each finding, as
+  in knoller. Verified by `suites/test_fixes.nim`, and by the run by hand above with no `--branch`.
 
 **The verb reads what every verb that takes projects reads.** It reads named files or directories,
 else the projects that `--recent`, `--all` or the change selects. A name that matches no file is a
 finding, so a typo never passes as a fix of nothing. A root file such as `koch.nim` is in no
 project, so only a name reaches it.
 
-- Rejected: nimpretty. It sets one space before a trailing comment, where X.9 asks two, and a `;`
-  between parameters, where STYLE.md §5 asks a `,`.
-- Rejected: a fork of the layouter of nimpretty. It is a second formatter, with layout rules that
-  drift from the checks.
-- Rejected: an AST printer. It loses the place of each comment and every layout that a hand chose.
-- The Architect weighed these three and rejected them, because each holds a rule twice: as a
-  check, and as a layout.
+- Rejected: nimpretty, which sets one space before a trailing comment, where X.9 asks two, and a
+  `;` between parameters, where STYLE.md §5 asks a `,`.
+- Rejected: a fork of the layouter of nimpretty, a second formatter that drifts from the checks.
+- Rejected: an AST printer, which loses the place of each comment and each layout that a hand chose.
+- The Architect rejected these three, because each holds a rule twice: as a check and as a layout.
 - Cost: a fix reaches only what a check names, and reading holds every other rule of layout.
 - Cost: an aligned column of trailing comments loses its alignment, by the ruling above.
 - Cost: a sorted bracket item changes the width of its line by the difference in length.

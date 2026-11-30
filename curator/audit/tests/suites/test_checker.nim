@@ -92,6 +92,8 @@ suite "Checker":
     let fix = fixExportsDead("m.nim", used, ["gone"])
     check fix.source == used.replace("gone*", "gone")  # every overload, call kept
     check fix.fixed.len == 2 and fix.fixed[0].line == 1
+    check fix.fixed[0].message == "koch.dead-export (CURATOR.md, Checks reference)"
+      # rewrite named by id of its check, as koch fix names each rewrite (#1139)
     check checkExportsDead(["m.nim", "n.nim"], [fix.source, unused], []).len == 1  # `idle` alone
     check fixExportsDead("m.nim", fix.source, ["gone"]).fixed.len == 0  # second fix: nothing
     check fixExportsDead("n.nim", unused, ["idle"]).source == unused  # delete is choice: stays

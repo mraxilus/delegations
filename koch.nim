@@ -29,7 +29,7 @@
 ##     (STYLE.md §3): terminal form, with text of its line from disk, where stdout is terminal,
 ##     else one line each; `--form` forces either, and koch of merge takes it too. Color shows at
 ##     terminal alone, and `NO_COLOR` set to any text drops it (`output`). Rewrite of `fix`
-##     stays on one line of its own, since it is no finding.
+##     prints as row (STYLE.md §3): one line each in pipe, grouped by file and rule at terminal.
 ##   `check-role` reads pull request rather than tree, so runner hands it two inputs through
 ##     env: `ROLE_BODY` from event payload, and `ROLE_LABELS` from API as JSON array of label
 ##     names. That is why `check` leaves it out: local run has no pull request to read.
@@ -62,7 +62,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[algorithm, json, options, os, parseopt, sequtils, sets, strutils, tables, terminal]
+import std/[json, options, os, parseopt, sequtils, sets, strutils, tables, terminal]
 import ./curator/audit/src/[
   assets,
   audit,
@@ -703,12 +703,20 @@ proc run(options: Options): int =
   of "fix":
     # Fixers, file selection and scope refusal live in `fixes.nim`; koch writes and prints.
     #   Named files or directories come first, else projects `--recent`, `--all` or change
-    #   selects, as every verb taking projects reads them. Dry run writes nothing, prints each
-    #   change as `path:line: <rule> to fix`, and exits 1 where any would apply. File fix
-    #   leaves as written, i.e. locked nimble file or fence it cannot read, prints with reason.
+    #   selects, as every verb taking projects reads them. Run prints in form of knoller
+    #   (`linesFix`, ruling D2 of #1139): at terminal, rows of rewrites, block of each other
+    #   finding, then table and sentence; in pipe, `path:line: <rule-id> (<article>) fixed` for
+    #   each rewrite, each other finding, then sentence. Dry run writes nothing, prints `to fix`
+    #   for `fixed`, and exits 1 where any change would apply. File fix leaves as written, i.e.
+    #   locked nimble file or fence it cannot read, prints with reason. Refusal of scope writes
+    #   nothing and reports no rewrite: line saying so stands where rows would, each finding of
+    #   scope prints beside findings left, and one sentence counts them, last, as knoller counts.
     #   Each fence prints as note naming each rule broken inside it, so lines no fixer reads
-    #   stay in view; so does each file knoller's fixers do not settle, with no article, since
-    #   fault is tool's. Exit code ignores notes.
+    #   stay in view. Each file knoller's fixers do not settle prints as `path: unsettled:
+    #   <message>`, with no article, since fault is tool's, and sentence counts it, as knoller
+    #   prints and counts it. Exit code ignores notes, and is 1 for unsettled file, as knoller's
+    #   is (`codeFix`). Suite holds each line and code (`test_fixes.nim`); this verb only echoes
+    #   lines, writes, and returns code, which no suite runs.
     #   Compiler and disk under root give what fixers read across project (`fixes.readFacts`).
     #   Names of each project entries name, and renames they ask, are read once, for semantic
     #   pass and fixers alike (`fixes.renames`); pass then runs on files holding candidate text
@@ -744,22 +752,13 @@ proc run(options: Options): int =
       (written, fixed, refused, left, warned, _) = fix
       (form, is_colored) = options.output
       sources = options.root.sourcesRead(left & warned)
-    var lines = left.rendered(form, is_colored, sources)
-    lines.add warned.rendered(form, is_colored, sources, group = GroupNotice.Note)
-    for failure in failures:
-      lines.add [failure].rendered(form, is_colored, group = GroupNotice.Note)
-    if form == Form.Terminal and lines.len > 0: lines.add ""
-    for line in lines: echo line
-    if refused.len > 0:
-      refused.report(options)
-      echo "Nothing written; fix writes only inside branch scope."
-      return 1
-    let outcome = if options.is_dry_run: " to fix" else: " fixed"
+    for line in linesFix(
+      fixed, left, warned, failures, form, not options.is_dry_run, is_colored, sources, refused
+    ):
+      echo line
     if not options.is_dry_run:
       for e in written: writeFile(options.root / e.path, e.content)
-    for f in fixed.sorted: echo f.render & outcome
-    echo $fixed.len & outcome & "."
-    return if options.is_dry_run and fixed.len > 0: 1 else: 0
+    return codeFix(fixed, warned, refused, not options.is_dry_run)
   of "fetch-deps":
     if not options.isReadAll({Root, Base, All, Recent, FormFinding}, has_project = true):
       return options.refused

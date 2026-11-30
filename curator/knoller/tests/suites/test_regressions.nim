@@ -597,11 +597,11 @@ suite "Regressions":
       "tests/suites/test_mesh.nim:28: expression-spacing to fix",
       "tests/suites/test_mesh.nim:29: expression-spacing to fix",
       "tests/suites/test_mesh.nim:29: expression-spacing to fix",
-      "18 to fix.",
+      "18 findings in 1 file: 18 auto.",
     ]  # line 538 prints as 27, where fixed text holds it at 34, after seven lines inserted
     let written = outcome([("tests/suites/test_mesh.nim", MESH)], [], is_check = false).written
     check written[0][1].splitLines[33].startsWith("          else: generator.rand(0.5..3.0)) * ")
-    check outcome(written, [], is_check = false).lines == @["0 fixed."]  # second run
+    check outcome(written, [], is_check = false).lines == @["0 findings."]  # second run
 
 
   test "12. stub inside category of `tests` takes stub rules, as testament reads it (#443)":
@@ -615,12 +615,12 @@ suite "Regressions":
         path & ": file-ending to fix",
         path & ": strictfuncs to fix",
         path & ":3: stub-keys to fix",
-        "3 to fix.",
+        "3 findings in 1 file: 3 auto.",
       ]  # stub of category reports as stub directly under `tests` does
       let written = outcome([(path, STUB)], [], is_check = false, nimbles = nimbles).written
       check written == @[(path, mended)]
       let again = outcome(written, [], is_check = false, nimbles = nimbles)
-      check again.lines == @["0 fixed."]  # second run
+      check again.lines == @["0 findings."]  # second run
 
 
   test "13. path in comment takes backticks, and labels of borrows keep their form (#443)":
