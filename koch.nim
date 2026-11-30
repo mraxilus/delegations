@@ -29,7 +29,7 @@
 ##     (STYLE.md §3): terminal form, with text of its line from disk, where stdout is terminal,
 ##     else one line each; `--form` forces either, and koch of merge takes it too. Color shows at
 ##     terminal alone, and `NO_COLOR` set to any text drops it (`output`). Rewrite of `fix`
-##     stays on one line of its own, since it is no finding.
+##     prints as row (STYLE.md §3): one line each in pipe, grouped by file and rule at terminal.
 ##   `check-role` reads pull request rather than tree, so runner hands it two inputs through
 ##     env: `ROLE_BODY` from event payload, and `ROLE_LABELS` from API as JSON array of label
 ##     names. That is why `check` leaves it out: local run has no pull request to read.
