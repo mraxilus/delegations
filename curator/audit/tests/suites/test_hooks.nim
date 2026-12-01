@@ -2722,6 +2722,39 @@ suite "Hooks":
       reason
 
 
+  test "report of kind that takes no critic takes reflection of its own after it (#1117)":
+    # Ruling D1 b of #1117 (comment 7299671131): report of reviewer, researcher, surveyor or
+    #   driver takes `## Reflection` block after it, as report of critic does. Case of #1117:
+    #   hand-back of reviewer whose reflection never reached transcript passed, and its rows
+    #   reached no log.
+    for kind in ["reviewer", "researcher", "surveyor", "driver"]:
+      let
+        kinds = [kind, "critic", "resolver"]
+        asked = lineUser("Do the work.", "human") & lineSaid(predicting(kind)) &
+          lineUser("<task-notification>timer</task-notification>", "task-notification")
+        started = asked & linesAgent(kind) & lineSaid("Started.")
+        read = lineSaid("Read.")
+        reflected = lineSaid(REFLECTION.replace("**Subagent:** builder of", "**Subagent:** " &
+          kind & " of"))
+        refusal = "report of " & kind & " takes `## Reflection` block of its own after it, " &
+          "above any sign-off or working line (GUIDE.md, Prediction, critic and reflection); " &
+          "got none for report `1` of `1` in this turn"
+      let agent = "a" & kind
+      for shape in [started & lineHandback(kind, agent), started & lineQueued(kind, agent),
+          asked & linesForeground(kind, "false", "completed")]:
+        check blocksHeld(shape & read, kinds) == @[refusal]
+        check blocksHeld(shape & reflected, kinds).len == 0
+
+    # Builder, investigator and measurer reflect after their critic, and resolver takes answer,
+    #   so hand-back of each, or of type outside kinds, asks for none.
+    let taken = lineUser("Build the check.", "human") & lineSaid(PREDICTION) &
+      lineUser("<task-notification>timer</task-notification>", "task-notification") &
+      linesAgent("builder") & lineSaid("Started.")
+    for kind in ["builder", "investigator", "measurer", "resolver", "general-purpose", "web-fetch"]:
+      check blocksHeld(taken & lineHandback(kind, "a" & kind) & lineSaid("Read.")).len == 0
+      check blocksHeld(taken & lineQueued(kind, "a" & kind) & lineSaid("Read.")).len == 0
+
+
   test "reflection counts above first sign-off or working line of last text of turn (#962)":
     # Case as found by critic of hook on #962: reflection below working line of last text of
     #   turn counted, so turn passed. Ruling 6974524232 asks for it before any sign-off or
