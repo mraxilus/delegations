@@ -645,9 +645,12 @@ reader has the charter open.
 brackets, as `Simplified Technical English (STE)`. After it, the short form alone serves in that
 message or post. An acronym that the root glossary lists as one a layman knows needs no long form.
 
-**Show the change in that same message.** Give a screenshot where it is visual, and a worked
-example where it is not. Where there is nothing to show, give one sentence that says why.
-GitHub takes no image from an API, so this message is the only channel that a picture has.
+**Show the change in that same message, before and after, as whoever meets it sees it.** Where it is
+visual, send the two screenshots with the message as files, as you put the URL of each page
+published again in it. Under Claude Code, the tool `SendUserFile` sends each one. Where it is not
+visual, give a worked example of each. Where there is nothing to show, give one sentence that says
+why. GitHub takes no image from an API, so this message is the only channel that a picture has
+(`CONTRIBUTOR.md`, Before you open a pull request).
 
 **Write it for a reader who did not watch.** The Architect sees the result, and not the work.
 What you tried and discarded, what a run answered, and which file you opened first are all
