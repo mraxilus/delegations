@@ -47,7 +47,7 @@ func isLineTerm*(line: string): bool =
 
 
 func termsIn*(source: string): seq[string] =
-  ## Read term of each entry of glossary, lowercase and in order, as `**Mend**:` gives `mend`, so
+  ## Read term of each entry of glossary, lowercase and in order, as `**Pin**:` gives `pin`, so
   ##   `english` skips word glossary defines (#1149).
   for line in source.splitLines:
     if line.isLineTerm: result.add line[2 ..< ^3].toLowerAscii

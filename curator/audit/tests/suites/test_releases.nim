@@ -210,7 +210,7 @@ suite "Search":
 
   test "host that never leaves out two patches in row is caught at bound too":
     # Domain: host answering published for every other patch, so series never ends.
-    # Case: review of #1050; mutant reading bound as `misses == 0` passed where last patch missed.
+    # Case: review of #1050; break reading bound as `misses == 0` passed where last patch missed.
     var served = @["2.4.2"]
     for patch in countup(3, 2 + ASKS_SERIES_MAX, 2): served.add "2.4." & $patch
     let search = searchReleases("2.4.2", hostServing(served))
@@ -274,7 +274,7 @@ suite "Verb":
 
 
   test "driver that lags its series beside newer series is still one finding":
-    # Case: review of #1050; mutant reading lag only where no newer series opens survived suite.
+    # Case: review of #1050; break reading lag only where no newer series opens survived suite.
     let (lines, found, failure) = checkReleases(
       [Pinned(path: PATH_DRIVER, pin: "2.4.2")],
       hostServing(versionsServed() & @["2.4.4", "2.6.0"]),

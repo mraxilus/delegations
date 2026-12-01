@@ -38,7 +38,7 @@
 ##   Cost: `merge-tree --write-tree` needs git 2.38 or newer. Assumed from release notes of git
 ##     2.38.0, which add that mode.
 ##   Cost: move of main checkout breaks link of its second tree; `git worktree repair <second
-##     tree>` in checkout mends it, and bare `repair` does not. Moved linked worktree keeps
+##     tree>` in checkout repairs it, and bare `repair` does not. Moved linked worktree keeps
 ##     second tree, since git dir holding it stays.
 
 {.experimental: "strictFuncs".}

@@ -45,9 +45,9 @@ suite "Role":
         check attributed.lineRole == body.lineRole
         check attributed.replace("\n", "\r\n").lineRole == body.lineRole  # edited on GitHub
     let thread = MARKER & "\n" & CREDIT & "\n\n**Role:** curator\n\n## Intent\n"
-    check checkRole("curator/mend-it", thread, ["curator"]).len == 0
+    check checkRole("curator/correct-it", thread, ["curator"]).len == 0
     let wrong = checkRole(
-      "curator/mend-it",
+      "curator/correct-it",
       MARKER & "\n" & CREDIT & "\n**Role:** curator/probe\n",
       ["curator"],
     )
@@ -82,42 +82,42 @@ suite "Role":
       let body = marker & "\n" & credit & "\n\n**Role:** curator\n"
       check body.lineRole == "**Role:** curator"
       check body.replace("\n", "\r\n").lineRole == "**Role:** curator"  # edited on GitHub
-      check checkRole("curator/mend-it", body, ["curator"]).len == 0
+      check checkRole("curator/correct-it", body, ["curator"]).len == 0
     for body in [
       "<!-- marker -->\n*Credit*\n**Role:** curator\n",  # italic by asterisks
       "<!-- marker\n-->\n_Credit_\n**Role:** curator\n",  # comment over two lines
       "<!-- marker -->\n_\n**Role:** curator\n",  # one mark opens and closes nothing
     ]:
       check body.lineRole == ""  # first line, its comment dropped
-      check checkRole("curator/mend-it", body, ["curator"]).len == 1
+      check checkRole("curator/correct-it", body, ["curator"]).len == 1
 
 
   test "finding quotes each line above role line that no listed harness writes (#845)":
     # Harness writing block `role.nim` does not list fails on its first pull request, and
     #   finding quotes block, so curator adds its entry.
-    let lone = checkRole("curator/mend-it", "<!-- note -->\n**Role:** curator\n", ["curator"])
+    let lone = checkRole("curator/correct-it", "<!-- note -->\n**Role:** curator\n", ["curator"])
     check lone.len == 1
     check lone[0].brief.endsWith("got `<!-- note -->` above `**Role:** curator`" & EXPECT_ROLE)
     let stray = MARKER & "\n" & CREDIT & "\nStray line.\n\n**Role:** curator\n"
-    check checkRole("curator/mend-it", stray, ["curator"])[0].brief.endsWith(
+    check checkRole("curator/correct-it", stray, ["curator"])[0].brief.endsWith(
       "got `" & MARKER.shortened & "`, `" & CREDIT.shortened & "`, `Stray line.` above " &
         "`**Role:** curator`" & EXPECT_ROLE,
     )  # whole block quoted, each line cut
     check LINES_QUOTED == 4  # twice block of Claude Code, marker then credit
     var many = ""
     for i in 0 .. LINES_QUOTED: many.add "line " & $i & "\n"
-    let quoted = checkRole("curator/mend-it", many & "**Role:** curator\n", ["curator"])
+    let quoted = checkRole("curator/correct-it", many & "**Role:** curator\n", ["curator"])
     check quoted[0].brief.endsWith(
       "`line " & $(LINES_QUOTED - 1) & "`, … above `**Role:** curator`" & EXPECT_ROLE,
     )
     check "`line " & $LINES_QUOTED & "`" notin quoted[0].brief  # quote cut at bound
     var exact = ""  # as many lines above role line as quote holds
     for i in 0..<LINES_QUOTED: exact.add "line " & $i & "\n"
-    let whole = checkRole("curator/mend-it", exact & "**Role:** curator\n", ["curator"])
+    let whole = checkRole("curator/correct-it", exact & "**Role:** curator\n", ["curator"])
     check whole[0].brief.endsWith(
       "got `line 0`, `line 1`, `line 2`, `line 3` above `**Role:** curator`" & EXPECT_ROLE,
     )  # quote reaches bound, and shows no cut
-    let fenced = checkRole("curator/mend-it", "## What\n\n```md\n**Role:** curator\n```\n", [])
+    let fenced = checkRole("curator/correct-it", "## What\n\n```md\n**Role:** curator\n```\n", [])
     check fenced[0].brief.endsWith("got `## What`" & EXPECT_ROLE)  # role line in fence: example
 
 
@@ -126,16 +126,16 @@ suite "Role":
     check "é".repeat(ECHO_MAX).shortened == "é".repeat(ECHO_MAX)  # runes, never bytes
     let long = "x".repeat(ECHO_MAX + 1).shortened
     check long.runeLen == ECHO_MAX + 1 and long.endsWith("…")  # cut marked
-    check checkRole("curator/mend-it", "y".repeat(200), ["curator"])[0].brief.endsWith(
+    check checkRole("curator/correct-it", "y".repeat(200), ["curator"])[0].brief.endsWith(
       "got `" & "y".repeat(ECHO_MAX) & "…`" & EXPECT_ROLE,
     )
 
 
   test "each branch arm names one role, and both halves demand it":
     for (branch, expected) in [
-      ("curator/mend-it", "curator"),
-      ("curator/audit/mend-it", "curator/audit"),
-      ("contributor/ronri/alpha/mend-it", "contributor/ronri/alpha"),
+      ("curator/correct-it", "curator"),
+      ("curator/audit/correct-it", "curator/audit"),
+      ("contributor/ronri/alpha/correct-it", "contributor/ronri/alpha"),
     ]:
       check checkRole(branch, "**Role:** " & expected & "\n", [expected]).len == 0
       # Role of some other branch fails opening line and label alike.
@@ -143,26 +143,26 @@ suite "Role":
 
 
   test "missing, unfilled and mismatched opening each report once":
-    let bare = checkRole("curator/mend-it", "## Intent\n\nText.\n", ["curator"])
+    let bare = checkRole("curator/correct-it", "## Intent\n\nText.\n", ["curator"])
     check bare.len == 1
     check bare[0].path.len == 0  # branch-level, no file to open
     check bare[0].brief.endsWith("got `## Intent`" & EXPECT_ROLE)  # no role line: opening alone
     check checkRole(
-      "curator/mend-it", "**Role:** <!-- curator, or contributor -->\n", ["curator"]
+      "curator/correct-it", "**Role:** <!-- curator, or contributor -->\n", ["curator"]
     ).len == 1  # template opened and left unfilled
-    check checkRole("curator/mend-it", "**Role:** contributor/ronri/alpha\n", ["curator"])
+    check checkRole("curator/correct-it", "**Role:** contributor/ronri/alpha\n", ["curator"])
       .len == 1  # role of somebody else
 
 
   test "label must be present, beside any other, and finding names job that adds it":
     check checkRole(
-      "curator/mend-it", "**Role:** curator\n", ["curator", "contributor/ronri/alpha"]
+      "curator/correct-it", "**Role:** curator\n", ["curator", "contributor/ronri/alpha"]
     ).len == 0  # label joins when work hands across
     # Job `label` adds label before `check-role` reads list (#845), so empty list is fault too.
     for labels in [
       newSeq[string](), @["curator/audit"], @["curator/audit", "architect"],
     ]:  # none, near miss, and two that miss, each echoed whole
-      let found = checkRole("curator/mend-it", "**Role:** curator\n", labels)
+      let found = checkRole("curator/correct-it", "**Role:** curator\n", labels)
       check found.len == 1
       check found[0].brief == "pull request must carry label `curator`, which job `label` of " &
         "`role.yml` adds from its branch; got `" & labels.join(", ") & "`"
@@ -178,20 +178,20 @@ suite "Role":
 
   test "title holds grammar, scope and width of commit subject":
     # Merge commit takes title as subject, and `main` takes no rewrite after (#463).
-    check checkTitle("curator/mend-it", "docs(curator): order the sign-off").len == 0
-    check checkTitle("curator/mend-it", "fix(pga_visualiser): mend it").len == 0  # any scope
-    let charter = checkTitle("curator/mend-it", "Charter: label architect, linked names")
+    check checkTitle("curator/correct-it", "docs(curator): order the sign-off").len == 0
+    check checkTitle("curator/correct-it", "fix(pga_visualiser): correct it").len == 0  # any scope
+    let charter = checkTitle("curator/correct-it", "Charter: label architect, linked names")
     check charter.len == 1
     check charter[0].brief.startsWith("pull request title must match")
     check charter.anyIt(it.rule == "koch.pull-request-title")
-    check checkTitle("curator/mend-it", "docs(curator): order it.").len == 1  # final period
-    check checkTitle("curator/mend-it", "docs(curator): Order it").len == 1  # capital summary
+    check checkTitle("curator/correct-it", "docs(curator): order it.").len == 1  # final period
+    check checkTitle("curator/correct-it", "docs(curator): Order it").len == 1  # capital summary
     let scoped = checkTitle("contributor/ronri/pga_visualiser/x", "feat(pga_benchmark): add it")
     check scoped.len == 1
     check scoped[0].brief.startsWith("pull request title scope must be `pga_visualiser`")
     check scoped[0].rule == "koch.title-scope"
     check checkTitle("curator/audit/x", "feat(curator): add it").len == 1  # project branch
-    let wide = checkTitle("curator/mend-it", "docs(curator): " & "a".repeat(90))
+    let wide = checkTitle("curator/correct-it", "docs(curator): " & "a".repeat(90))
     check wide.len == 1 and wide[0].brief.startsWith("pull request title exceeds 100")
     check wide.len == 1 and wide[0].rule == "koch.title-width"
     check checkTitle("claude/setup-5uk08q", "Anything at all").len == 0  # scope fails it

@@ -32,7 +32,7 @@
 ##   `gh api` in Bash posts as GitHub tools do, so `bash` reads each `gh api` write, maps it to
 ##     tool whose rules it shares, and holds its body as `body` holds tool's; `stop` counts it as
 ##     post. Hook runs before command, so body comes from literal text or file already written:
-##     file same command writes, stdin and shell expansion are refused, with finding naming mend.
+##     file same command writes, stdin and shell expansion are refused; finding names correction.
 ##   Pure functions take strings and return findings; procs read transcript JSON, body files and
 ##     file of role `start` prints (`readPrompt`), since `parseJson` and file reads are
 ##     effectful. `fileWritten` runs git too, through `checkoutAt`, since git names checkout
@@ -629,10 +629,10 @@ const  #  TODO: Document.
   LINE_BLOCKS* = "Hold prediction, critic and reflection (GUIDE.md, Prediction, critic and " &
     "reflection), with no diff for lines below. Name each missing prediction in your reply as " &
     "miss, with its cause, and write no block for it. Write each block of this turn that lacks " &
-    "part of claim again now, whole and mended, before its call. Write each missing reflection " &
-    "now, and mend each cell under `Predicted` that is no whole claim of block that call took, " &
-    "each row of table with `#` that quotes none, and each result of estimate that opens with " &
-    "no value:"
+    "part of claim again now, whole and corrected, before its call. Write each missing " &
+    "reflection now, and correct each cell under `Predicted` that is no whole claim of block " &
+    "that call took, each row of table with `#` that quotes none, and each result of estimate " &
+    "that opens with no value:"
     ## Line opening part of refusal of `stop` that blocks of subagents take.
 
 
@@ -1191,7 +1191,7 @@ proc checkPosts*(
   branch, command, directory: string; terms: openArray[string] = []
 ): seq[Finding] =
   ## Report each `gh api` post of shell text that `checkBody` refuses, or whose body hook cannot
-  ##   read before command runs, with mend: literal path, or file written in earlier call.
+  ##   read before command runs, with correction: literal path, or file written in earlier call.
   ##   `--input` JSON with no `body` is no post, as tool call with none is not.
   for request in requests(command, directory):
     if not request.isPost: continue
@@ -2656,7 +2656,7 @@ func valueAt*(text: string, at = 0, groups = MARKS_GROUP): Option[Value] =
   ##     `39,100,000`, `39.1 M` and `39 100 000` do; time reads in minutes, since range of time is
   ##     in minutes.
   ##   Space before scale and between groups reads (choice): result that hook refuses keeps row of
-  ##     its first write with no outcome, which its mend never replaces.
+  ##     its first write with no outcome, which its correction never replaces.
   var
     i = at
     unit = UnitNumber.Unspecified
@@ -3211,7 +3211,7 @@ func findingsLine(text: string): seq[Finding] =
 
 func checkTables(subagents: Subagents): seq[Finding] =
   ## Report each part of claim that tables of `## Prediction` block of current model turn lack
-  ##   (`findingsPrediction`): turn of block is turn whose stop delegate mends it in, since block
+  ##   (`findingsPrediction`): turn of block is turn whose stop delegate corrects it in, since block
   ##   of later turn serves call in its place (7027197745), and block after call is no evidence.
   let current = subagents.turns - 1
   for prediction in subagents.predictions:
@@ -3278,9 +3278,9 @@ func reasonStop*(
   ##   Refused message holding sign-off closes with line naming skill that holds its steps.
   var parts: seq[string]
   if found.len > 0:
-    parts.add "Mend message that ends this turn (GUIDE.md, Output contract). Reply with a " &
+    parts.add "Correct message that ends this turn (GUIDE.md, Output contract). Reply with a " &
       "diff of each error alone: one `diff` block, each wrong phrase after `-`, that phrase " &
-      "mended after `+`. Message stands above it, so never send it, a line of it, or its " &
+      "corrected after `+`. Message stands above it, so never send it, a line of it, or its " &
       "sign-off again:\n" & found.mapIt(it.toLine).join("\n")
   if unread.len > 0:
     parts.add "Read queue before this sign-off stands (GUIDE.md, Output contract): list open " &

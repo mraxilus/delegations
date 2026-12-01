@@ -381,7 +381,7 @@ suite "Log of claims":
     #   before ` tokens`, since tables teach `k` and `M`. Domain: each form of value that cell
     #   reads, before ` tokens` and after `$`, on line of subagent and of critic; no value that
     #   ends right before ` tokens` gives none, nor does group after space, as hook refuses each
-    #   (finding 2 of critic of mends, where `round 2 170 000 tokens` read 2,170,000).
+    #   (finding 2 of critic of corrections, where `round 2 170 000 tokens` read 2,170,000).
     const
       tokens = ["39,100,000", "39100000", "39.1M", "39100k", "39.1 M", "39.1 million",
         "0.0391 billion", "39,100 k"]
@@ -477,7 +477,7 @@ suite "Log of claims":
 
   test "reflection of tables writes eight rows of case as found, each with its unit (#1028)":
     # Case as found: example of comment 7200557915, which `D1 a` of comment 7218520265 rules;
-    #   rows 2, 4 and 5 as posted quote part of their claim, so they give none until mended.
+    #   rows 2, 4 and 5 as posted quote part of their claim, so they give none until corrected.
     var whole = REFLECTION_TABLES_POSTED
     for (part, claim) in QUOTES_PART: whole = whole.replace(part, claim)
     let
@@ -598,8 +598,9 @@ suite "Log of claims":
 
 
   test "scale of bare cost or time, two marks of group, and other space log no outcome (#1028)":
-    # Case as found (finding 2 of critic of mends): `15 M, inside` logged 15,000,000 minutes for
-    #   bullet of time, `39 100,000, inside` logged 39,100, and `39.1 M` with no-break space 39.1.
+    # Case as found (finding 2 of critic of corrections): `15 M, inside` logged 15,000,000 minutes
+    #   for bullet of time, `39 100,000, inside` logged 39,100, and `39.1 M` with no-break space
+    #   39.1.
     #   Domain: each against number of bullets of its unit, and against estimate of tokens.
     const
       tokens = "tokens summed over its requests: 100,000, 160,000 and 300,000"
@@ -1029,7 +1030,7 @@ suite "Log of claims":
       check root.subject == &"test({scope}): hold the probe"
       root.writeInto(&"probe{n}.txt", "fixed\n")
       discard root.git(&"add probe{n}.txt")
-      discard root.git(&"commit -q -m 'fix({scope}): mend the probe'")
+      discard root.git(&"commit -q -m 'fix({scope}): correct the probe'")
       check commitClaims(root, BRANCH)
       check root.subject == "chore(rictadni): log the claims of the reviewer"
     for kind in ["docs", "chore"]:

@@ -346,7 +346,7 @@ proc heldBlock(prediction: string): seq[string] =
   blocksHeld(lineUser("Build it.", "human") & lineSaid(prediction))
 
 
-func mended(reflection: string): string =
+func corrected(reflection: string): string =
   ## Write reflection with each part of claim of `QUOTES_PART` as whole claim.
   result = reflection
   for (part, whole) in QUOTES_PART: result = result.replace(part, whole)
@@ -867,13 +867,13 @@ suite "Hooks":
 
   test "stop hook asks for diff of each error alone, never whole message or its lines again":
     # Message stands on screen once hook reads it, so resent message reads twice (D1 of #570),
-    #   and so does each paragraph sent again around one mended phrase.
+    #   and so does each paragraph sent again around one corrected phrase.
     let
       ended = checkEndTurn("Pushed.\n", BRANCH, is_writing = true)
       reason = reasonStop(ended & checkNumbersBare("See #12.\n"), [])
-    check reason.startsWith("Mend message that ends this turn (GUIDE.md, Output contract).")
+    check reason.startsWith("Correct message that ends this turn (GUIDE.md, Output contract).")
     check "Reply with a diff of each error alone: one `diff` block" in reason
-    check "each wrong phrase after `-`, that phrase mended after `+`" in reason
+    check "each wrong phrase after `-`, that phrase corrected after `+`" in reason
     check "never send it, a line of it, or its sign-off again" in reason
     check reason.splitLines.len == 3  # reason line, then one line for each finding
     check reason.splitLines[1].startsWith("koch.turn-end: message=\"turn that pushed")  # line form
@@ -887,9 +887,9 @@ suite "Hooks":
       both = reasonStop(checkNumbersBare("See #12.\n"), unread)
     check reason.startsWith("Read queue before this sign-off stands (GUIDE.md, Output contract)")
     check "take first what waits there, and reply with one line naming it, and no diff" in reason
-    check "Mend message" notin reason
+    check "Correct message" notin reason
     check reason.splitLines.len == 2  # reason line, then finding
-    check both.startsWith("Mend message") and "Read queue before" in both
+    check both.startsWith("Correct message") and "Read queue before" in both
     check both.splitLines.len == 4  # each reason line, each before its finding
 
 
@@ -1394,7 +1394,7 @@ suite "Hooks":
     check requests("cd \"$W\" && " & post, "/w")[0].path == "/w/$W/y.md"
 
 
-  test "gh api body hook cannot read is refused with its mend":
+  test "gh api body hook cannot read is refused with its correction":
     # Hook runs before command: shell variable, stdin and file command writes are unread.
     const post = "gh api repos/o/r/issues/7/comments "
     check checkPosts(BRANCH, post & "-F body=@$DIR/x.md", "/w").messages == @[
@@ -1623,7 +1623,7 @@ suite "Hooks":
     for wake in [
       lineUser(notice, "task-notification"),
       lineUser("Another Claude session sent a message: done.", "peer"),
-      lineUser("Stop hook feedback:\nMend message."),
+      lineUser("Stop hook feedback:\nCorrect message."),
       lineUser("This session is being continued from a previous conversation."),
     ]:
       let woken = (asked & wake & lineAssistant(dropped)).parseTurn
@@ -1879,10 +1879,10 @@ suite "Hooks":
 
   test "each hook that sees moment of skill names that skill (D2 a of #870)":
     # Description of skill leaves model to notice moment; hook sees it, so names skill.
-    let mended = checkNumbersBare("See #12.\n")
-    check reasonStop(mended, [], has_signoff = true).splitLines[^1] ==
+    let corrected = checkNumbersBare("See #12.\n")
+    check reasonStop(corrected, [], has_signoff = true).splitLines[^1] ==
       "The skill /sign-off holds these steps."
-    check "/sign-off" notin reasonStop(mended, [])  # plain message holds no sign-off
+    check "/sign-off" notin reasonStop(corrected, [])  # plain message holds no sign-off
     check "/sync" in contextStart("curator/x", "", "", "## List", "", @[finding("", 0, "d")])
     check "/sync" notin contextStart("curator/x", "", "", "## List", "", @[])
     check contextStart(BRANCH, "", "## List\n\n1. one\n", "## List", "", @[]).endsWith(
@@ -2131,7 +2131,7 @@ suite "Hooks":
       asked = lineUser("Review the diff.", "human")
       wake = lineUser("<task-notification>timer</task-notification>", "task-notification")
       started = lineSaid("Started.")
-      refusal = lineUser("Stop hook feedback:\nMend message that ends this turn.") &
+      refusal = lineUser("Stop hook feedback:\nCorrect message that ends this turn.") &
         $(%*{"type": "attachment", "attachment": {"type": "hook_blocking_error"}}) & "\n"
       reply = refusal & lineSaid("```diff\n- see #964\n+ see [the log (#964)](x)\n```")
       handback = lineHandback("builder", "abuilder") & lineSaid("The builder reported.")
@@ -2202,15 +2202,15 @@ suite "Hooks":
 
     # Block that reply to refusal writes again serves call, since call takes block of nearest
     #   turn (7017187857), so reflection quotes block as written again, and not as first written.
-    let mended = asked & lineSaid(PREDICTION) & refusal &
+    let corrected = asked & lineSaid(PREDICTION) & refusal &
       lineSaid(PREDICTION.replace("four to eight", "five to nine")) & wake &
       linesAgent("builder") & started & lineHandback("builder", "abuilder") &
       linesAgent("critic") & lineSaid("The critic runs.") & lineHandback("critic")
-    check blocksHeld(mended & lineSaid(REFLECTION.replace("four to eight", "five to nine")))
+    check blocksHeld(corrected & lineSaid(REFLECTION.replace("four to eight", "five to nine")))
       .len == 0
-    check blocksHeld(mended & lineSaid(REFLECTION)) ==
+    check blocksHeld(corrected & lineSaid(REFLECTION)) ==
       @[refusalCell("four to eight findings, each with `file:line`")]
-    check rulesHeld(mended & lineSaid(REFLECTION)) == @["koch.reflection-table"]
+    check rulesHeld(corrected & lineSaid(REFLECTION)) == @["koch.reflection-table"]
 
 
   test "block serves only call of kind it names, nearest turn first (7017187857 of #969)":
@@ -2630,7 +2630,7 @@ suite "Hooks":
       )
     check alone.splitLines == @[LINE_BLOCKS, "message=\"call of `builder`\""]  # line form
     check "Reply with a diff" notin alone and "write no block for it" in alone
-    check every.startsWith("Mend message") and every.find("Read queue") < every.find(LINE_BLOCKS)
+    check every.startsWith("Correct message") and every.find("Read queue") < every.find(LINE_BLOCKS)
     check every.splitLines[^1] == LINE_SIGNOFF
 
 
@@ -2714,11 +2714,11 @@ suite "Hooks":
     check blocksHeld(taken & report & read & lineUser("Next.", "human") & lineSaid("Noted.")).len ==
       0
 
-    # Refusal asks for missing reflection now, and for mend of cell that is no whole claim of
+    # Refusal asks for missing reflection now, and for correction of cell that is no whole claim of
     #   block, as D5 b of #969 asks.
     let reason = reasonStop([], [], blocks = @[finding("", 0, "Report of critic.")])
     check "Write each missing reflection now" in reason
-    check "mend each cell under `Predicted` that is no whole claim of block that call took" in
+    check "correct each cell under `Predicted` that is no whole claim of block that call took" in
       reason
 
 
@@ -2768,13 +2768,13 @@ suite "Hooks":
     const
       tool = "mcp__github__add_issue_comment"
       body = ROLE & "\n\nThe mend of card C01 waits.\n"
-    let mended = SIGNOFF.replace("The gap list is done.", "The gap list and its mends are done.")
+    let signed = SIGNOFF.replace("The gap list is done.", "The gap list and its mends are done.")
     for found in [checkBody(tool, BRANCH, "", body, [], false),
-        checkEndTurn(mended, BRANCH, is_writing = true)]:
+        checkEndTurn(signed, BRANCH, is_writing = true)]:
       check found.anyIt(it.rule == "koch.approved-word")
     check checkBody(tool, BRANCH, "", body, [], false, terms = ["mend"]).allIt(
       it.rule != "koch.approved-word")
-    check checkEndTurn(mended, BRANCH, is_writing = true, terms = ["mend"]).allIt(
+    check checkEndTurn(signed, BRANCH, is_writing = true, terms = ["mend"]).allIt(
       it.rule != "koch.approved-word")
 
     # Terms come from glossary of project branch names, joined to those of root glossary.
@@ -3730,12 +3730,13 @@ suite "Hooks":
 
 
   test "costs of read of value and of tables of claims stay as record names them (#1028)":
-    # Record, Quotes of claims, names these costs, which builder of mends measured by probe and
-    #   critic of mends (finding 6) found no suite to hold; each holds here so that change shows.
+    # Record, Quotes of claims, names these costs, which builder of corrections measured by probe
+    #   and critic of corrections (finding 6) found no suite to hold; each holds here so that
+    #   change shows.
     # Scale that value does not name, as `bn` or `Mio`, reads as text, so result reads digits
     #   before it, and logs that wrong value with no finding.
     let
-      whole = REFLECTION_TABLES_POSTED.mended
+      whole = REFLECTION_TABLES_POSTED.corrected
       line = whole.splitLines.filterIt(it.startsWith("| 6 |"))[0]
     #   Point before such scale makes no count, so cell of tokens takes refusal there.
     for cell in ["39.1 bn, inside", "39.1 Mio, inside"]:
@@ -3793,7 +3794,7 @@ suite "Hooks":
         "of `## Prediction` block that call took by its number under `#`, and quotes that " &
         "claim whole, or holds `No prediction` (GUIDE.md, Prediction, critic and reflection); " &
         "got `" & $[2, 4, 5][k] & "` and `" & part & "`"
-    check heldReflection(PREDICTION_TABLES, REFLECTION_TABLES_POSTED.mended).len == 0
+    check heldReflection(PREDICTION_TABLES, REFLECTION_TABLES_POSTED.corrected).len == 0
 
 
   test "value of cell reads its marks of unit and scale, and nothing past them (7194411522)":
@@ -3952,7 +3953,8 @@ suite "Hooks":
 
   test "each table of claims of block holds its form whole, and each criterion names claim (#1028)":
     # Case as found: header one character off its form read as no table and gave no finding at
-    #   stop of its own turn, so reflection was refused later, where no mend serves call. Domain:
+    #   stop of its own turn, so reflection was refused later, where no correction serves call.
+    #   Domain:
     #   each column of each form dropped or one character off, each order of columns, and each
     #   criterion of no claim or of claim that other row names (GUIDE.md, Prediction, critic and
     #   reflection).
@@ -3977,7 +3979,8 @@ suite "Hooks":
         (forms[1][0], @["#", "Estimate @90%", "5th", "50th", "95th"])]:
       let changed = PREDICTION_TABLES.tableColumns(line, toSeq(0 ..< names.len), names)
       check heldBlock(changed) == @[rule & names.header & "`"]  # case as found
-      check heldReflection(changed, REFLECTION_TABLES_POSTED.mended).len > 0  # its rows read none
+      # Its rows read none.
+      check heldReflection(changed, REFLECTION_TABLES_POSTED.corrected).len > 0
 
     # Table that drops column of its form, or holds column one character off, takes one finding,
     #   and its rows read as none; criteria are held to claims only once each table holds form.
@@ -4016,7 +4019,7 @@ suite "Hooks":
       "| Option | Cost |\n| --- | --- |\n| a | $1 |\n\n**Working:**")).len == 0
 
     # Criterion of number of no claim, or of claim of other row, is refused, as is row of no
-    #   number (finding 5 of critic of mends).
+    #   number (finding 5 of critic of corrections).
     const row8 = "| 8 | The minutes on the line `**Subagent:**` of the reflection. |"
     for number in 0 .. 10:
       let extra = PREDICTION_TABLES.replace(row8, row8 & "\n| " & $number & " | A criterion. |")
@@ -4025,8 +4028,8 @@ suite "Hooks":
 
 
   test "number under `#` of each table of claims of block is digits alone, from 1 (#1028)":
-    # Case as found (finding 5 of critic of mends): row `6.` of criteria beside row `6`, and row
-    #   of criteria with no number, passed, so two criteria could name one claim. Domain: each
+    # Case as found (finding 5 of critic of corrections): row `6.` of criteria beside row `6`, and
+    #   row of criteria with no number, passed, so two criteria could name one claim. Domain: each
     #   cell that is no digits alone, or 0, under `#` of each table of claims of block.
     const
       number = "row of table of judgements or estimates of block opens with number of its own " &
@@ -4112,8 +4115,8 @@ suite "Hooks":
       check heldBlock(listed(item)).len == 0 and listed(item).forecasts.len == 8
 
 
-  test "block is held at stop of its own turn, and its mend of later turn serves call (#1028)":
-    # Delegate mends block in reply, which is later turn, so block of that turn serves call.
+  test "block is held at stop of its turn, and its correction of later turn serves call (#1028)":
+    # Delegate corrects block in reply, which is later turn, so block of that turn serves call.
     let
       broken = PREDICTION_TABLES.replace("| 1 | 80% |", "| 1 | 80 |")
       text = lineUser("Build it.", "human") & lineSaid(broken) &
@@ -4128,7 +4131,7 @@ suite "Hooks":
 
 
   test "row of reflection quotes claim by its number and its text (7200557915 of #1028)":
-    let whole = REFLECTION_TABLES_POSTED.mended
+    let whole = REFLECTION_TABLES_POSTED.corrected
     func refusal(number, text: string): string =
       ## Write finding of row of table with `#` that quotes no claim.
       "row of table of judgements or estimates of reflection names claim of `## Prediction` " &
@@ -4207,7 +4210,7 @@ suite "Hooks":
       ## Write header row of names, as table of fixture writes it.
       "| " & names.join(" | ") & " |"
     let
-      whole = REFLECTION_TABLES_POSTED.mended
+      whole = REFLECTION_TABLES_POSTED.corrected
       found = whole.tableColumns(forms[1][0], toSeq(0 ..< 4), ["#", "State", "Estimate", "Result"])
     check heldReflection(PREDICTION_TABLES, found) ==
       @[rule & "| # | State | Estimate | Result |`"]  # case as found
@@ -4249,10 +4252,11 @@ suite "Hooks":
 
 
   test "table of claims is one whose header holds column GUIDE.md names for block or reflection":
-    # Case as found (finding 4 of critic of mends, #1028): reflection that adds `| # | Cause |` was
-    #   refused, though GUIDE.md named no table of claims by `#`, and `| Claim | Resolution
-    #   criterion | Met |` was refused by rule that names no `Resolution criterion`. Domain: each
-    #   column of each form, and column of none, with other column, added to block and reflection.
+    # Case as found (finding 4 of critic of corrections, #1028): reflection that adds
+    #   `| # | Cause |` was refused, though GUIDE.md named no table of claims by `#`, and
+    #   `| Claim | Resolution criterion | Met |` was refused by rule that names no
+    #   `Resolution criterion`. Domain: each column of each form, and column of none, with other
+    #   column, added to block and reflection.
     const
       guide = staticRead("../../../../GUIDE.md")
       block_naming = ["#", "Judgement", "Estimate @ 90%", "Resolution criterion"]
@@ -4268,7 +4272,7 @@ suite "Hooks":
     check "**A table of a block is a table of claims where its header holds `#`, `Judgement`, " &
       "`Estimate @ 90%` or `Resolution criterion`.** A table of a reflection is one where its " &
       "header holds `#`, `Judgement` or `Estimate @ 90%`." in guide.collapsed
-    let whole = REFLECTION_TABLES_POSTED.mended
+    let whole = REFLECTION_TABLES_POSTED.corrected
     check heldReflection(PREDICTION_TABLES, whole & "\n| # | Cause |\n| --- | --- |\n| 5 | The " &
       "critic read the evidence. |\n") == @[form_reflection & "| # | Cause |`"]  # case as found
     check heldReflection(PREDICTION_TABLES, whole & "\n| Claim | Resolution criterion | Met |\n" &
@@ -4315,7 +4319,7 @@ suite "Hooks":
 
   test "result of estimate hit or missed opens with its value in unit of its cells (#1028)":
     # Domain: each state, against each form of result of each unit of case as found.
-    let whole = REFLECTION_TABLES_POSTED.mended
+    let whole = REFLECTION_TABLES_POSTED.corrected
     const
       rule = "cell under `Result` of estimate marked ✅ or ⬜ opens with its value in unit of " &
         "its cells: `$` for cost, `s`, `min` or `h` after space for time, bare number for tokens " &
@@ -4347,7 +4351,7 @@ suite "Hooks":
     #   first number of cell, with no finding. Domain: each unit of bullet, each form of value,
     #   each state, under `Predicted` and under `#`; bare value reads in unit text names, as its
     #   percentiles stand bare, and value of other unit is refused, as is cell that opens with no
-    #   value (finding 1 of critic of mends).
+    #   value (finding 1 of critic of corrections).
     const
       numbers = "## Prediction\n\n**Subagent:** builder of the fix, fresh context.\n\n" &
         "- Work: tokens summed over its requests: 100,000, 160,000 and 300,000, as the 5th, " &
@@ -4394,7 +4398,7 @@ suite "Hooks":
 
 
   test "result of number of bullets that opens with no value is refused, as log reads none (#1028)":
-    # Case as found (finding 1 of critic of mends): each cell below logged no outcome with no
+    # Case as found (finding 1 of critic of corrections): each cell below logged no outcome with no
     #   finding, as check read only cell that opens with value. Domain: each state of each case,
     #   and each result of scored number of log of root curator (`RESULTS_LOGGED`), through hook
     #   and through reader of log; hook refuses each result whose value log reads as none.
@@ -4466,7 +4470,7 @@ suite "Hooks":
 
     # Result of estimate or of bullet refuses digit, letter or word of time after space, which
     #   value cannot read; each state but hit and miss passes.
-    let whole = REFLECTION_TABLES_POSTED.mended
+    let whole = REFLECTION_TABLES_POSTED.corrected
     const
       outcome = "cell under `Result` of estimate marked ✅ or ⬜ opens with its value in unit of " &
         "its cells: `$` for cost, `s`, `min` or `h` after space for time, bare number for tokens " &
@@ -4513,7 +4517,7 @@ suite "Hooks":
 
 
   test "result refuses scale of bare cost or time, two marks of group, and other space (#1028)":
-    # Case as found (finding 2 of critic of mends): bullet of time took `15 M, inside` as
+    # Case as found (finding 2 of critic of corrections): bullet of time took `15 M, inside` as
     #   15,000,000 minutes, result `39 100,000, inside` took 39,100, and `39.1 M` with no-break
     #   space took 39.1, each with no finding. Domain: each scale on bare value of each unit of
     #   bullets, each order of two marks of group, comma before digit, and each space of Unicode
@@ -4543,10 +4547,10 @@ suite "Hooks":
 
     # Value with two marks of group, or comma before digit that opens no group, reads none.
     let
-      whole = REFLECTION_TABLES_POSTED.mended
+      whole = REFLECTION_TABLES_POSTED.corrected
       line = whole.splitLines.filterIt(it.startsWith("| 6 |"))[0]
     proc estimate(cell: string): seq[string] =
-      ## Read findings of mended reflection whose result of estimate 6, of tokens, is cell.
+      ## Read findings of corrected reflection whose result of estimate 6, of tokens, is cell.
       heldReflection(PREDICTION_TABLES, whole.replace(line, line.replace("39.1M, inside", cell)))
     for cell in ["39 100,000, inside", "39,100 000, inside", "39 100 000,000", "39,100,000 000",
         "39,1M, inside", "1,5"]:
@@ -4590,13 +4594,13 @@ suite "Hooks":
       ## Write finding of result of number `k` of `NUMBERS_BULLETS` that reads no value.
       @[REFUSAL_OUTCOME_BULLETS & cell & "` for claim `" & $(k + 1) & "`"]
     let
-      whole = REFLECTION_TABLES_POSTED.mended
+      whole = REFLECTION_TABLES_POSTED.corrected
       row = whole.splitLines.filterIt(it.startsWith("| 6 |"))[0]
     proc estimate(cell: string): seq[string] =
-      ## Read findings of mended reflection whose result of estimate 6, of tokens, is cell.
+      ## Read findings of corrected reflection whose result of estimate 6, of tokens, is cell.
       heldReflection(PREDICTION_TABLES, whole.replace(row, row.replace("39.1M, inside", cell)))
     proc lined(written: string): seq[string] =
-      ## Read findings of mended reflection whose line gives figures written.
+      ## Read findings of corrected reflection whose line gives figures written.
       heldReflection(PREDICTION_TABLES, whole.replace("39,100,000 tokens and $14.40", written))
     for cell in ["1.234.567, inside", "170_000, inside", "170'000, inside"]:
       check estimate(cell) == @[REFUSAL_OUTCOME & cell & "` for claim `6`"]  # case as found
@@ -4667,8 +4671,8 @@ suite "Hooks":
 
 
   test "line `**Subagent:**` gives tokens and cost as cell reads value, or is refused (#1028)":
-    # Case as found (findings 2 and 3 of critic of mends): line gave 0 tokens with no finding for
-    #   `**170,000** tokens`, `` `170,000` tokens `` and `39.1 K tokens`, and 2,170,000 for
+    # Case as found (findings 2 and 3 of critic of corrections): line gave 0 tokens with no finding
+    #   for `**170,000** tokens`, `` `170,000` tokens `` and `39.1 K tokens`, and 2,170,000 for
     #   `builder of round 2 170 000 tokens`. Domain: each mark of emphasis or code around each
     #   figure, each scale that cell reads or refuses, group after space, each form of cost, and
     #   reflection with no such line, which takes no finding.
@@ -4678,9 +4682,9 @@ suite "Hooks":
         "no group after space (GUIDE.md, Prediction, critic and reflection); got `"
       figures = "39,100,000 tokens and $14.40"
       opening = "**Subagent:** builder of the weekly release check, "
-    let whole = REFLECTION_TABLES_POSTED.mended
+    let whole = REFLECTION_TABLES_POSTED.corrected
     proc lined(written: string): seq[string] =
-      ## Read findings of mended reflection whose line gives figures written.
+      ## Read findings of corrected reflection whose line gives figures written.
       heldReflection(PREDICTION_TABLES, whole.replace(figures, written))
     func refusal(written: string): seq[string] =
       ## Write finding of line that gives figures written.
@@ -4738,8 +4742,9 @@ suite "Hooks":
 
 
   test "line `**Subagent:**` that gives two figures of tokens or two costs is refused (#1028)":
-    # Case as found (probe of line of critic of mends, rerun at head of mends): `builder at $3.00
-    #   per 1M tokens, 170,000 tokens and $1.10` gave 1,000,000 tokens and $3.00, with no finding.
+    # Case as found (probe of line of critic of corrections, rerun at head of corrections):
+    #   `builder at $3.00 per 1M tokens, 170,000 tokens and $1.10` gave 1,000,000 tokens and $3.00,
+    #   with no finding.
     #   Domain: one, two or no figure before ` tokens`, and one, two or no `$` that opens figure,
     #   on line of subagent; mark that opens no figure, as `$` in code, counts none.
     const
@@ -4748,9 +4753,9 @@ suite "Hooks":
         "no group after space (GUIDE.md, Prediction, critic and reflection); got `"
       figures = "39,100,000 tokens and $14.40"
       opening = "**Subagent:** builder of the weekly release check, "
-    let whole = REFLECTION_TABLES_POSTED.mended
+    let whole = REFLECTION_TABLES_POSTED.corrected
     proc lined(written: string): seq[string] =
-      ## Read findings of mended reflection whose line gives figures written.
+      ## Read findings of corrected reflection whose line gives figures written.
       heldReflection(PREDICTION_TABLES, whole.replace(figures, written))
     func refusal(written: string): seq[string] =
       ## Write finding of line that gives figures written.
@@ -4848,7 +4853,7 @@ suite "Hooks":
       let read = text.figuresLine(LABELS_SUBAGENT)
       (read.tokens, read.cost)
     check found.figures == (none(int), some(1.1))  # case as found
-    let whole = REFLECTION_TABLES_POSTED.mended
+    let whole = REFLECTION_TABLES_POSTED.corrected
     check heldReflection(PREDICTION_TABLES, whole.replace("39,100,000 tokens and $14.40 at list " &
       "price,\n120 calls, 47 min.", "$14.40 at list price.\n- **Not predicted:** the 39,000 " &
       "tokens of the critic.")).len == 1  # line gives no tokens
