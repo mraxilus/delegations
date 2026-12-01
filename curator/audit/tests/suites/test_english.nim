@@ -81,9 +81,10 @@ suite "Article VI.8":
 
   test "each form of word that Architect ruled out takes approved word (#1149)":
     # Ruling of #1149: no delegate writes these two words, and each form takes approved word.
-    for (word, approved) in [("mend", "correct"), ("mended", "corrected"),
-        ("mending", "correcting"), ("mends", "corrections"), ("mutant", "break"),
-        ("mutants", "breaks")]:
+    #   `mends` names verb and noun alike, and `mendable` slipped first, as review of #1150 found.
+    for (word, approved) in [("mend", "correct"), ("mendable", "correctable"),
+        ("mended", "corrected"), ("mending", "correcting"), ("mends", "corrects or corrections"),
+        ("mutant", "break"), ("mutants", "breaks")]:
       let found = checkEnglish("GUIDE.md", "The delegate wrote " & word & " here.")
       check found.len == 1
       check found[0].brief == "word is outside approved dictionary (ASD-STE100); got `" & word &
