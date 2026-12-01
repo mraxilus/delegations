@@ -65,12 +65,17 @@
 ##     lo jgena
 ##   .i lo srejge cu selkra lo tcita po'u `srera`
 ##   .i lo stuzi poi le gerna cu sisti bu'u ke'a se lidne le tcita
+##   .i lo stuzi poi le javni poi ca'o kalri cu krasi bu'u ke'a se lidne le stuzi pe le nu sisti
+##   .i va'o lo nu no javni poi selcme cu ca'o kalri kei le re stuzi cu mintu
 ##   .i lo tcita be lo javni poi sisti bu'u le stuzi gi'e traji lo ka dizlo cu se lidne le stuzi
 ##   .i no namcu pe le javni cu selci'a ki'u lo nu lo cmene be le javni cu jarco le namcu to lo
 ##       seljdi pe `#859` pe `comment 6806614095` toi
 ##
 ## ni'o `(nitcu ...)` se lidne le tcita be le javni gi'e vasru lo klesi be ro genvla poi su'o nu
 ##     genytcidu cu tcidu ke'a bu'u le stuzi
+##   .i lo tcita be ro javni poi selcme gi'e se denpa cu lidne le klesi
+##   .i lo cmalu lerfu cu krasi lo tcita be lo javni
+##   .i lo barda lerfu cu krasi lo tcita be lo klesi
 ##   .i lo jgena poi le srejge cu vasru ke'a se lidne `(nitcu ...)`
 ##   .i lo porsi be lo javni cu sisti bu'u lo jgena poi gapru le srejge ki'u lo nu no porsi pe
 ##       `CLL 21.1` vasru le srejge
@@ -391,8 +396,9 @@ func addRule(
   ##   .i va'o lo nu le porsi cu selkra le javni poi fanmo le porsi kei `top` na selci'a
   ##
   ## ni'o lo srejge cu fanmo lo porsi poi gapru le srejge ku'o gi'e ciska `srera` ce'o lo stuzi poi
-  ##     le gerna cu sisti bu'u ke'a ku'o ce'o lo tcita be lo javni poi sisti bu'u le stuzi be'o
-  ##     ce'o `nitcu` joi lo genvla poi se tcidu bu'u le stuzi
+  ##     le gerna cu sisti bu'u ke'a ku'o ce'o lo stuzi poi le javni poi ca'o kalri cu krasi bu'u
+  ##     ke'a ku'o ce'o lo tcita be lo javni poi sisti bu'u le stuzi be'o ce'o `nitcu` joi lo javni
+  ##     poi se denpa ce'o lo genvla poi se tcidu bu'u le stuzi
   let is_chain = node.stop.isNone and node.children.len == 1 and
     not node.children[0].is_terminal and node.children[0].stop.isNone
   if is_chain:
@@ -405,6 +411,10 @@ func addRule(
       text.add ' '
       text.add $(when reading is LeavesNif: node.stop.get.at else: reading.byteAt(node.stop.get.at))
       text.add ' '
+      text.add $(
+        when reading is LeavesNif: node.stop.get.opened else: reading.byteAt(node.stop.get.opened)
+      )
+      text.add ' '
     else:
       doAssert false, "Reading that reads should hold no error node."
   text.add node.rule.tag
@@ -414,6 +424,9 @@ func addRule(
   if node.stop.isSome:
     text.add " ("
     text.add TAG_EXPECTS
+    for k in 0 ..< node.stop.get.wanted.len:
+      text.add ' '
+      text.add node.stop.get.wanted[k].tag
     for k in 0 ..< node.stop.get.expected.len:
       text.add ' '
       text.add ($node.stop.get.expected[k]).tag

@@ -217,20 +217,22 @@ const  # lo stodi pe le cipra pe lo nu jmina
     (text: "mi su si do", count: 1, held: @[(0, "(text (rivbi Construct 6 8 \"si\") (sumti_6 ")]),
       # zo si poi vimcu no da gi'e se lidne zo su poi romoi cu zvati le porsi gi'e lidne lo pamoi
       #     pagbu poi se tcidu
-    (text: "mi klama .i le", count: 2, held: @[(1, "(srera 14 sumti_6 (nitcu ")]),
+    (text: "mi klama .i le", count: 2, held: @[(1, "(srera 14 12 sumti_6 (nitcu sumti_tail ")]),
       # zo le denpa lo sumti ba lo fanmo be le selci'a
       #   .i se ki'u bo lo pagbu pe zo le stali
     (text: "mi klama .i do cadzu .i le .i ko sipna .i mi klama", count: 3,
-      held: @[(1, "(srera 28 sumti_6 (nitcu ")]),
+      held: @[(1, "(srera 28 24 sumti_6 (nitcu sumti_tail ")]),
       # lo porsi poi zvati ro lo re mlana be lo pagbu poi vasru zo le cu se jmina
-    (text: "cadzu ni'o", count: 1, held: @[(0, "(srera 10 paragraphs (nitcu ")]),
+    (text: "cadzu ni'o", count: 1, held: @[(0, "(srera 10 6 paragraphs (nitcu paragraphs ")]),
       # ro pagbu cu se tcidu ta'i lo nu sepli
       #   .i lo srejge cu gapru ro le re pagbu ta'i lo nu lo nu tcidu le mulselci'a cu sinxa le
       #       srera
-    (text: "ui cadzu ni'o do si", count: 1, held: @[(0, "(srera 19 paragraphs (nitcu ")]),
+    (text: "ui cadzu ni'o do si", count: 1,
+      held: @[(0, "(srera 19 9 paragraphs (nitcu paragraphs ")]),
       # le gerna cu sisti ba lo valsi poi lo nu vimcu cu vimcu ke'a bu'u lo fanmo be le selci'a ku'o
       #     ta'i lo nu lo nu tcidu le mulselci'a cu sinxa le nu sisti
-    (text: "cadzu ni'o fa'o xu", count: 1, held: @[(0, "(srera 11 paragraphs (nitcu ")]),
+    (text: "cadzu ni'o fa'o xu", count: 1,
+      held: @[(0, "(srera 11 6 paragraphs (nitcu paragraphs ")]),
       # le gerna cu sisti bu'u lo stuzi poi zo fa'o fanmo le selci'a bu'u ke'a ku'o ta'i lo nu lo nu
       #     tcidu le mulselci'a cu sinxa le nu sisti to `CLL 19.15` toi
   ]
@@ -241,11 +243,11 @@ const  # lo stodi pe le cipra pe lo nu jmina
   EXAMPLES_LIVE = [
     (
       text: ".i lu le'u si gy li'u bu broda do le to .i broda", is_read: true, count: 2,
-      held: @[(0, "(srera 41 text (nitcu ")],
+      held: @[(0, "(srera 41 37 text (nitcu free sumti_tail text ")],
     ),  # lo pagbu poi se lidne zo to sisti bu'u lo bigystu be zo toi
     (
       text: "lu gy li'u zarci lo lu .i cadzu je bu", is_read: true, count: 2,
-      held: @[(0, "(srera 24 sumti_tail (nitcu ")],
+      held: @[(0, "(srera 24 20 sumti_tail (nitcu sumti_tail_1 text ")],
     ),  # lo pagbu poi se lidne lo remoi be zo lu cu sisti bu'u lo bigystu be zo li'u
     (
       text: "tu'e to nai .i zo sa'a .i zoi bu", is_read: false, count: 1,
@@ -291,12 +293,18 @@ const  # lo stodi pe le cipra pe lo nu jmina
       # lo valsi poi lo lerpoi cu krasi ke'a
     (HEADER & "(srera 0 sumti_6)\n", "cu nitcu lo stuzi poi le gerna cu sisti bu'u ke'a", 0),
       # lo srejge pe no `nitcu`
-    (HEADER & "(srera 0 sumti_6 97 (nitcu BRIVLA))\n",
+    (HEADER & "(srera 0 0 sumti_6 97 (nitcu BRIVLA))\n",
       "cu nitcu lo stuzi poi le gerna cu sisti bu'u ke'a", 0),
       # lo namcu pe lo javni poi le gerna cu sisti ne'i ke'a
       #   .i lo cmene be le javni cu jarco le namcu to `#859` pe `comment 6806614095` toi
-    (HEADER & "(srera 0 sumti_9 (nitcu BRIVLA))\n", "`srera` cu nitcu lo cmene be pa javni", 0),
+    (HEADER & "(srera 0 0 sumti_9 (nitcu BRIVLA))\n", "`srera` cu nitcu lo cmene be pa javni", 0),
       # cmene no javni
+    (HEADER & "(srera 0 sumti_6 (nitcu BRIVLA))\n",
+      "cu nitcu lo stuzi poi le gerna cu sisti bu'u ke'a", 0),
+      # lo srejge poi ponse pa stuzi po'o
+    (HEADER & "(srera 0 0 sumti_6 (nitcu sumti_9 BRIVLA))\n",
+      "`srera` cu nitcu lo cmene be pa javni", 0),
+      # lo javni poi se denpa cu cmene no javni
     (HEADER & "(sumti_6 (KOhA 0 2 \"mi\") 5)\n",
       "pa jgena pe le selci'a be fi `NIF` cu nitcu lo tcita", 0),
       # lo jgena poi na se tcita
@@ -311,7 +319,7 @@ const  # lo stodi pe le cipra pe lo nu jmina
     (HEADER & "(s\xFF (KOhA 0 2 \"mi\"))\n",
       "le jgena poi se tcita lo cmene poi le notci na ka'e sitna ke'a", 0),
       # lo tcita poi vasru pa me `byte` me'u poi zmadu li 173
-    (HEADER & "(srera 0 sumti_6 (nitcu 5))\n", "le cmene po'u lo kunti cmene", 0),
+    (HEADER & "(srera 0 0 sumti_6 (nitcu 5))\n", "le cmene po'u lo kunti cmene", 0),
       # lo genvla poi se cmene no da
     (
       HEADER & "(sumti_6 0 (LI 0 4 \"meho\") (number 310 (PA 5 7 \"vo\")))\n" &

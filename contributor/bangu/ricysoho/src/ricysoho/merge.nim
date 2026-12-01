@@ -197,22 +197,33 @@ func toTree*(node: NodeNif, terminals: var seq[TerminalNif]): Node =
     terminals.add (terminal: terminal, words: words)
     return Node(is_terminal: true, at: terminals.high)
   if node.text == TAG_ERROR:
-    let is_error = node.children.len > 2 and node.children[0].kind == KindNif.Number and
-      node.children[1].kind == KindNif.Identifier and
-      node.children[2].kind == KindNif.Compound and node.children[2].text == TAG_EXPECTS
+    let is_error = node.children.len > 3 and node.children[0].kind == KindNif.Number and
+      node.children[1].kind == KindNif.Number and node.children[2].kind == KindNif.Identifier and
+      node.children[3].kind == KindNif.Compound and node.children[3].text == TAG_EXPECTS
     if not is_error:
-      refuse("lo stuzi poi le gerna cu sisti bu'u ke'a ku'o .e lo javni .e lo genvla poi le " &
-          "gerna cu nitcu ke'a bu'u le stuzi")
-    let rule = node.children[1].text.replace('_', '-')
+      refuse("lo stuzi poi le gerna cu sisti bu'u ke'a ku'o .e lo stuzi poi le javni poi ca'o " &
+          "kalri cu krasi bu'u ke'a ku'o .e lo javni .e lo genvla poi le gerna cu nitcu ke'a " &
+          "bu'u le stuzi")
+    let rule = node.children[2].text.replace('_', '-')
     if rule notin LUT_NUMBER_BY_RULE: refuse("lo cmene be pa javni pe `CLL 21.1`")
-    var expected: seq[Terminal]
-    for k in 0 ..< node.children[2].children.len:
-      expected.add node.children[2].children[k].text.toTerminal
+    var
+      expected: seq[Terminal]
+      wanted: seq[string]
+    for k in 0 ..< node.children[3].children.len:
+      let tag = node.children[3].children[k].text
+      if tag.len > 0 and tag[0] in {'a' .. 'z'}:
+        let named = tag.replace('_', '-')
+        if named notin LUT_NUMBER_BY_RULE: refuse("lo cmene be pa javni pe `CLL 21.1`")
+        wanted.add named
+      else: expected.add tag.toTerminal
     result = Node(
       is_terminal: false, rule: rule, number: LUT_NUMBER_BY_RULE[rule],
-      stop: some(Stop(at: node.children[0].number, expected: expected)),
+      stop: some(Stop(
+        at: node.children[0].number, opened: node.children[1].number, expected: expected,
+        wanted: wanted,
+      )),
     )
-    for k in 3 ..< node.children.len: result.children.add node.children[k].toTree(terminals)
+    for k in 4 ..< node.children.len: result.children.add node.children[k].toTree(terminals)
     return
   let rule = node.text.replace('_', '-')
   if rule notin LUT_NUMBER_BY_RULE: refuse("lo cmene be pa javni pe `CLL 21.1`")
@@ -328,9 +339,11 @@ func mergedRun(
       node.at = globals[node.at]
       return
     if node.stop.isSome:
-      let at = node.stop.get.at
+      let (at, opened) = (node.stop.get.at, node.stop.get.opened)
       node.stop.get.at =
         if at < globals.len: terminals[globals[at]].words[0].start else: ending
+      node.stop.get.opened =
+        if opened < globals.len: terminals[globals[opened]].words[0].start else: ending
     for k in 0 ..< node.children.len: node.children[k].placed(globals, terminals, ending)
 
   var

@@ -221,16 +221,19 @@ ni'o lo valsi poi lo pagbu be le genturfa'i cu to'e curmi ke'a selvau pa genvla 
   .i le gerna cu tcidu lo valsi poi sruri le genvla
   .i vi lo nu le gerna cu sisti kei lo srejge cu vasru lo namcu pe lo stuzi ge'u .e lo javni poi
       sisti vi ku'o gi'e vasru lo klesi be ro genvla poi le gerna ka'e tcidu ke'a vi
+  .i ji'a le srejge cu vasru lo stuzi poi le javni poi ca'o kalri cu krasi bu'u ke'a ku'o .e ro
+      javni poi se denpa
 
 ```text
 $ nim r --hints:off --path:src --eval:'import std/[strutils, wordwrap], ricysoho
 for line in readTextMarked("mi html klama le").toNif.strip.splitLines: echo line.wrapWords(100)'
 (.nif27)
 (.lang "cll-21.1")
-(srera 16 sumti_6 (nitcu BAI BU BY CAhA COI CUhE DOI FAhA FEhE FIhO GOI GOhA GUhA JAI KE KI KOhA LA
-LAU LAhE LE LI LOhU LU ME MOhI NA NAhE NOI NU NUhA PA PU SE SEI SOI TAhE TEI TO VA VEI VEhA VIhA XI
-ZAhO ZEI ZEhA ZI ZO ZOI BRIVLA) (sentence 0 (sumti_6 80 (KOhA 0 2 "mi")) (rivbi Stream Letter 3 7
-"html") (bridi_tail_3 50 (tanru_unit_2 130 (BRIVLA 8 13 "klama")) (tail_terms))) (LE 14 16 "le"))
+(srera 16 14 sumti_6 (nitcu sumti_tail BAI BU BY CAhA COI CUhE DOI FAhA FEhE FIhO GOI GOhA GUhA JAI
+KE KI KOhA LA LAU LAhE LE LI LOhU LU ME MOhI NA NAhE NOI NU NUhA PA PU SE SEI SOI TAhE TEI TO VA VEI
+VEhA VIhA XI ZAhO ZEI ZEhA ZI ZO ZOI BRIVLA) (sentence 0 (sumti_6 80 (KOhA 0 2 "mi")) (rivbi Stream
+Letter 3 7 "html") (bridi_tail_3 50 (tanru_unit_2 130 (BRIVLA 8 13 "klama")) (tail_terms))) (LE 14
+16 "le"))
 ```
 
 ni'o `CLL` dunda no cmene le jgena
@@ -249,6 +252,7 @@ ni'o le genturfa'i cu to'e curmi zoi gy. html .gy. ca lo nu tcidu lo vlapoi
 ni'o le selci'a cu fanmo ba zo le
   .i se ki'u bo le gerna cu sisti bu'u lo stuzi poi ckini li 16 ku'o ne'i `sumti-6` noi denpa lo
       selbri pe zo le
+  .i le sumti cu krasi bu'u li 14 gi'e denpa `sumti-tail`
   .i le jgena cu ciska lo cmene be le javni po'o
   .i ki'u bo lo cmene cu jarco li 97 noi ckini le javni
 
