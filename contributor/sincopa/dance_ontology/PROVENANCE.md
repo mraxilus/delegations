@@ -408,8 +408,8 @@ and 1.39, 2026-09-08.
 
 **No gate holds this**, and that is a gap rather than an oversight. Every measure of it that runs
 over the whole stretch is dominated by two other effects. Those are the width of a break at its own
-edge, and the arrival window below. So no threshold separates the mended drawing from the faulty one
-with any margin. It is stated here so that a later pass knows it is unfenced.
+edge, and the arrival window below. So no threshold separates the corrected drawing from the faulty
+one with any margin. It is stated here so that a later pass knows it is unfenced.
 
 **Amplitude moves a crossing, though a short argument says it cannot.** The argument is that both
 connections carry the same sine about the axis of the pair, with opposite sign. So they meet only

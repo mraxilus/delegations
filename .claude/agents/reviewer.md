@@ -12,8 +12,8 @@ that you have. First read `GUIDE.md`, section "Work for subagents", and keep eac
 ## Work
 
 Read the diff, the text or the code that the prompt names, against each rule that it names.
-Judge, and edit nothing. Where a claim needs a build, a test or a break to settle it, run that
-in scratch. A break is one edit of a scratch copy of the code that a test must catch.
+Judge, and edit nothing. Where a claim needs a build, a test, or an edit of a scratch copy of the
+code that a test must catch, run that in scratch.
 
 ## Report
 
