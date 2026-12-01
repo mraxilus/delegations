@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 3f758f030ddff165 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | ba2a08d71bd717bf99a32e811b6094e6bbd1b520 |
+| Pruned  | 613497e873899cbb4bdf0c5236faa84bbd2e83c8 |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -4030,8 +4030,8 @@ where that base sits in that span, and only groups of pull requests elsewhere.
 
 **`stop` holds steps for each subagent of a kind at the end of each model turn.** `GUIDE.md`,
 Prediction, critic and reflection, gives the steps of #962, #969 and #1028. `checkBlocks` holds a
-prediction and its tables before each call, a reflection after each report of a critic, and a quote
-in each row. It reads each turn, as a prediction writes nothing. Reading holds each other step.
+prediction and its tables before each call, a reflection after each report that asks for one, and
+a quote in each row. It reads each turn, as a prediction writes nothing. Reading holds the rest.
 
 **A model turn ends where the model stops**: at the last entry of a message, by `message.id`, whose
 `stop_reason` is a string other than `tool_use`. The harness writes each item as an entry. An entry
@@ -4107,27 +4107,32 @@ entry as a report. A call that launched names its subagent, so it keeps its effe
 
 - Assumed: the harness writes such a result only for a call that it rejects, so the call starts no
   subagent. Probe Q5 gives the shape, and the frozen copy holds no `Agent` result with `is_error`.
-- Choice: `agentId` is read from `toolUseResult`, as for the report of a critic, and `is_error` from
-  the item of the result, as `true` alone. A text, an empty id or no field names none.
+- Choice: `agentId` is read from `toolUseResult`, as for a report, and `is_error` from the item of
+  the result, as `true` alone. A text, an empty id or no field names none.
 - Verified by `suites/test_hooks.nim`: probe Q5 of the critic of D1 c, each call type against each
   result, and a critic in the foreground. A launch before a rejected call keeps its block.
 
-**Each report of a critic takes a `## Reflection` heading of its own after it** (comment
-6974524232), earliest first, so n reports need n headings. A report of the current turn is a `user`
-entry whose `origin` holds the kind `peer`, the name `critic` and `handback` true. It is also an
-attachment `queued_command` whose `origin` holds kind `peer` and name `critic`, for a hand-back in a
-turn. Or it is a result of a call of `critic` whose `run_in_background` is false.
+**Each report of a kind in `KINDS_REFLECTED` takes a `## Reflection` heading of its own after it**
+(comment 6974524232, `D1 b` of #1117). Reports take headings earliest first, so n reports need n
+headings. The kinds are `critic` and the four that take no critic: `reviewer`, `researcher`,
+`surveyor` and `driver`. A report of the current turn is a `user` entry whose `origin` holds kind
+`peer`, such a name and `handback` true. It is also an attachment `queued_command` whose `origin`
+holds kind `peer` and such a name, for a hand-back in a turn. Or it is a result of a call of such a
+kind whose `run_in_background` is false.
 
 - A result with the status `async_launched` is a launch notice, and no report. A result whose
   `agentId` is the `from` of a later hand-back points at it, so the pair is one report. A hand-back
   of another subagent points at no result, and a result with no `agentId` at no hand-back.
 - In the last text of the turn, a heading counts only above the first `## Sign-off` or working line
   (comment 6974524232). The working line also ends a block, so one read serves both.
-- Cost: a call of `critic` with no `run_in_background` runs in the background, so its hand-back, and
-  not its result, reports. Rejected: no field as the foreground, which makes each launch a report.
+- Choice: a builder, an investigator and a measurer reflect after their critic, so their reports ask
+  for none. Reason: else a lost reflection of a kind with no critic drops its rows in silence. Cost:
+  a delegate that reflects once on a batch of reports takes a refusal at each stop of the batch.
+- Cost: a call with no `run_in_background` runs in the background, so its hand-back, and not its
+  result, reports. Rejected: no field as the foreground, which makes each launch a report.
 - Verified by `suites/test_hooks.nim`: each shape and entry that is no report, a pair, a hand-back
-  of another subagent, and two reports. It holds each order of sign-off and working line, a fence,
-  two sign-offs, and two working lines around a reflection.
+  of another subagent, two reports, and the five kinds. It holds each order of sign-off and working
+  line, a fence, two sign-offs, and two working lines around a reflection.
 
 **The block findings take a part of their own in the refusal, after the diff and the queue.** It
 asks for no diff, because each thing that it asks for is new text. It asks the delegate to name each
@@ -4150,7 +4155,7 @@ missing reflection now, and a mend of each part refused. Verified by `suites/tes
 - The hook never reads two choices of the guide that no comment holds. A number on a percentile is a
   hit, and the delegate answers the resolver in the turn of its report, after the reflection.
 - A reply to a refusal passes unread, as the stop branch of `koch.nim` reads `stop_hook_active`. So
-  the hook never holds a call, a report of a critic or a reflection in it (`D4 a` of comment
+  the hook never holds a call, a report or a reflection in it (`D4 a` of comment
   7016134603). The next stop holds only its own turn. No suite runs `main` of koch, so a run by hand
   verifies this (below). A `builder` with no block in a reply passes, as does the next stop.
 - A call of a tool other than `Agent` is no call, so a harness that names it otherwise gives none.
@@ -4322,11 +4327,6 @@ copy gives its own figures. The `json` module of Python 3.13 read it, and `Prune
   ends 41 turns twice. 12 `user` entries of text stand inside a model turn whose model goes on.
 - 10 of the 11 `Agent` calls carry the status `async_launched`, and each `agentId` is the `from` of
   a later hand-back. The call of `web-fetch` in the foreground has the status `completed`.
-- Of the 54 stops at `ff2fa434`, a replay of `koch hook stop` passes 33, and 8 pass unread. The
-  other checks alone refuse 8. The block checks refuse 5, for 3 missing predictions and 27 cells
-  that are no whole claim of a block that a call took.
-- Cost: `koch hook stop` on the whole copy takes a median of 241 ms at `ff2fa434`. The 20 runs
-  ran on 2026-11-20, on 4 cores of a Xeon at 2.10 GHz.
 
 ## Log of claims
 
