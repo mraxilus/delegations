@@ -2,7 +2,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[sequtils, sets, strutils, unittest]
+import std/[sequtils, sets, strutils, tables, unittest]
 import ../../src/[domains, english, findings, layout]
 import ./fixtures
 
@@ -77,6 +77,41 @@ suite "Article VI.8":
     check checkEnglish("GUIDE.md", "Via `main`, then.").len == 1
     check checkEnglish("GUIDE.md", "Nothing is viable here.").len == 0  # whole word only
     check checkEnglish("GUIDE.md", "Write `ensure` in code.").len == 0  # span is one name
+
+
+  test "each form of word that Architect ruled out takes approved word (#1149)":
+    # Ruling of #1149: no delegate writes these two words, and each form takes approved word.
+    for (word, approved) in [("mend", "correct"), ("mended", "corrected"),
+        ("mending", "correcting"), ("mends", "corrections"), ("mutant", "break"),
+        ("mutants", "breaks")]:
+      let found = checkEnglish("GUIDE.md", "The delegate wrote " & word & " here.")
+      check found.len == 1
+      check found[0].brief == "word is outside approved dictionary (ASD-STE100); got `" & word &
+        "`; expect `" & approved & "`"
+
+
+  test "word that glossary of project defines passes there, in each form (#1149)":
+    # Ruling of #1149: glossary of `dance_ontology` defines `Mend`, so its own files and posts
+    #   keep that word, and each other word of table still takes finding.
+    const record = "contributor/sincopa/dance_ontology/PROVENANCE.md"
+    for text in ["The Mend of card C01 holds.", "The mended drawing holds.", "Two mends wait."]:
+      check checkEnglish(record, text).len == 1
+      check checkEnglish(record, text, terms = ["mend"]).len == 0
+      check findingsEnglish("post", text, terms = ["mend"]).len == 0
+    check checkEnglish(record, "Ensure it holds.", terms = ["mend"]).len == 1
+    check checkEnglish(record, "The mutant fails.", terms = ["mend"]).len == 1
+    check "mend".isFormOf("mend") and "mended".isFormOf("mend") and "mends".isFormOf("mend")
+    check "mending".isFormOf("mend") and "Mend".isFormOf("mend")
+    check not "mentor".isFormOf("mend") and not "amend".isFormOf("mend")
+
+
+  test "terms of path join root glossary and glossary of its project (#1149)":
+    let glossaries = {"": @["architect"], "contributor/sincopa/dance_ontology": @["mend"]}.toTable
+    check termsPath("contributor/sincopa/dance_ontology/PROVENANCE.md", glossaries) ==
+      @["architect", "mend"]
+    check termsPath("GUIDE.md", glossaries) == @["architect"]
+    check termsPath("curator/audit/PROVENANCE.md", glossaries) == @["architect"]  # no glossary
+    check termsPath("GUIDE.md", initTable[string, seq[string]]()).len == 0
 
 
   test "governed set derives records and index READMEs from layout":

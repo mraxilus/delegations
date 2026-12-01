@@ -2762,6 +2762,36 @@ suite "Hooks":
       check blocksHeld(foreground, others).len == 0
 
 
+  test "post and sign-off pass word that glossary of project of branch defines (#1149)":
+    # Ruling of #1149: `Mend` of glossary of `dance_ontology` stays in its posts and sign-offs,
+    #   while every other post takes finding on that word.
+    const
+      tool = "mcp__github__add_issue_comment"
+      body = ROLE & "\n\nThe mend of card C01 waits.\n"
+    let mended = SIGNOFF.replace("The gap list is done.", "The gap list and its mends are done.")
+    for found in [checkBody(tool, BRANCH, "", body, [], false),
+        checkEndTurn(mended, BRANCH, is_writing = true)]:
+      check found.anyIt(it.rule == "koch.approved-word")
+    check checkBody(tool, BRANCH, "", body, [], false, terms = ["mend"]).allIt(
+      it.rule != "koch.approved-word")
+    check checkEndTurn(mended, BRANCH, is_writing = true, terms = ["mend"]).allIt(
+      it.rule != "koch.approved-word")
+
+    # Terms come from glossary of project branch names, joined to those of root glossary.
+    let root = createTempDir("delegations_", "_terms")
+    defer: removeDir(root)
+    const project = "contributor/sincopa/dance_ontology"
+    createDir(root / project)
+    writeFile(root / "GLOSSARY.md", "# r\n\nAbout.\n\n## Standards\n\n## Language\n\n" &
+      "**Architect**:\nThe person.\n")
+    writeFile(root / project / "GLOSSARY.md", "# d\n\nAbout.\n\n## Standards\n\n" &
+      "## Language\n\n**Mend**:\nA ruling.\n")
+    check termsBranch(root, project & "/swans") == @["architect", "mend"]
+    check termsBranch(root, "curator/words") == @["architect"]
+    check termsBranch(root, "contributor/ronri/pga_benchmark/gap-list") == @["architect"]
+    check termsBranch(root, "") == @["architect"]  # detached checkout of root curator
+
+
   test "reflection counts above first sign-off or working line of last text of turn (#962)":
     # Case as found by critic of hook on #962: reflection below working line of last text of
     #   turn counted, so turn passed. Ruling 6974524232 asks for it before any sign-off or
