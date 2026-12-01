@@ -15,8 +15,7 @@
 ##     turn that read no open issue of its role, call of subagent of kind that no block of
 ##     earlier model turn naming that kind predicts with no subagent started between them,
 ##     report of critic, reviewer, researcher, surveyor or driver with no reflection after it,
-##     and cell of reflection that is neither
-##     whole claim of block call took nor `No prediction`;
+##     and cell of reflection that is neither whole claim of block call took nor `No prediction`;
 ##     `start` prints role, read order, each finding of drift, headings of record branch works
 ##     on, and carried list; `prompt` reads each message of Architect; `push` and `msg` serve
 ##     git hooks.
