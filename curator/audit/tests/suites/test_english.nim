@@ -100,9 +100,9 @@ suite "Article VI.8":
       check findingsEnglish("post", text, terms = ["mend"]).len == 0
     check checkEnglish(record, "Ensure it holds.", terms = ["mend"]).len == 1
     check checkEnglish(record, "The mutant fails.", terms = ["mend"]).len == 1
-    check "mend".isFormOf("mend") and "mended".isFormOf("mend") and "mends".isFormOf("mend")
-    check "mending".isFormOf("mend") and "Mend".isFormOf("mend")
-    check not "mentor".isFormOf("mend") and not "amend".isFormOf("mend")
+    check "mend".isForm("mend") and "mended".isForm("mend") and "mends".isForm("mend")
+    check "mending".isForm("mend") and "Mend".isForm("mend")
+    check not "mentor".isForm("mend") and not "amend".isForm("mend")
 
 
   test "terms of path join root glossary and glossary of its project (#1149)":

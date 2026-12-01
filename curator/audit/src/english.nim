@@ -267,7 +267,7 @@ func isGoverned*(path: string): bool =
   false
 
 
-func isFormOf*(word, term: string): bool =
+func isForm*(word, term: string): bool =
   ## Decide whether word is term itself, or term with ending of plural, past or `-ing` form,
   ##   without case, so term of glossary covers each form of itself (#1149).
   ##   Cost: ending alone counts, so `amend` is no form of `mend`, and neither is irregular form.
@@ -288,7 +288,7 @@ func findingsEnglish*(
 ): seq[Finding] =
   ## Report long sentence, long paragraph and word outside approved dictionary, whatever path.
   ##   Governed files reach it through `checkEnglish`; hook reaches it with body of post.
-  ##   Word that glossary defines passes as term, in each form (`isFormOf`): glossary's word wins
+  ##   Word that glossary defines passes as term, in each form (`isForm`): glossary's word wins
   ##     over any other (GUIDE.md, Simplified Technical English), as Architect ruled on #1149.
   for b in source.blocks:
     let found = b.text.sentences
@@ -314,7 +314,7 @@ func findingsEnglish*(
         )
     let plain = b.text.tokenised
     for (word, approved) in REPLACEMENTS:
-      if " " & word & " " in plain and not terms.anyIt(word.isFormOf(it)):
+      if " " & word & " " in plain and not terms.anyIt(word.isForm(it)):
         result.add finding(
           path,
           b.line,
