@@ -3432,7 +3432,7 @@ the suites. `result +=` on a float in `limb.comfort`, `plan.comfort`, `plan.cram
   rather than cut a gap narrower than the line it hides. Those frames draw two connections crossing
   with nothing saying which is over, against the standing rule that every crossing shows one.
 - **Measured**: 5 of the 51 hundredths over the stretch, all of them at the arrival. It is not
-  obviously mendable by tuning. A crossing that enters through an endpoint is at the endpoint for
+  obviously correctable by tuning. A crossing that enters through an endpoint is at the endpoint for
   some interval, whatever the construction.
 - There are two choices. One is to let the break eat the end, which detaches the line from its hand.
   The other is to hold the crossing hidden until it can be broken, which means to trim the reach

@@ -18,7 +18,7 @@ module name must be a Nim identifier.
 - `ricysoho`, written `ricyso'o`, from `tricu sombo`: the silviculturist, who plants trees. It
   parses lojban, and builds the tree of each sentence.
 - `rickuhi`, written `ricku'i`, from `tricu kurji`: the arborist, who takes care of trees. It will
-  mend each tree that the parser marks, and judge what the grammar cannot see. It is not started
+  correct each tree that the parser marks, and judge what the grammar cannot see. It is not started
   (#918).
 - `rictadni`, from `tricu tadni`: the dendrologist, who studies trees. It tags things with lojban
   words, and reduces each tag to the words of its tanru.

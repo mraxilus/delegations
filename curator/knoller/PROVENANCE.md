@@ -766,7 +766,7 @@ recipe.
   are different failures, and say different things to whoever reads the line.
 - Verified by a break of it, and not by a fetch that happened to pass. `suites/test_compilers.nim`
   digests a temporary file, changes one byte, and checks that the digest moves. The parse is
-  mutation-tested: drop its hex validation and the suite reddens.
+  held by a break too: drop its hex validation and the suite reddens.
 - Honest limit of that test: the exit-code check of `sha256sum` is belt-and-braces, because the
   parse already rejects the error text, so no test distinguishes it. It is kept for saying what
   it means.
@@ -2723,9 +2723,9 @@ takes one report. The fix joins it into one interpolated literal.
   file of the tree. The command line reads each file of the run in a Nim dialect. Each groups
   them by nimble file. The check still reports there, and the report stays for hand.
 - Verified by `suites/test_interpolations.nim`, `suites/test_command.nim`, and
-  `suites/test_fixes.nim` of `curator/audit`. Verified by hand, 2026-11-20, with each mutant built
-  alone in its own cache. A mutant that drops the guard in the command line or in the audit fails
-  its suite. So does each mutant that drops a guard of a value or a literal for hand.
+  `suites/test_fixes.nim` of `curator/audit`. Verified by hand, 2026-11-20, with each break built
+  alone in its own cache. A break that drops the guard in the command line or in the audit fails
+  its suite. So does each break that drops a guard of a value or a literal for hand.
 - Verified by hand with knoller at `008ecfa1` on the PGA library at `3d9696e`, 2026-11-20. A driver
   imports `knoller` and runs `checkInterpolations` and `fixInterpolations` alone on each file
   that `git ls-files '*.nim' '*.nims' '*.nimble'` lists. It gives no report, since each wrap of
