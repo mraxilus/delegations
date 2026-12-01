@@ -4114,20 +4114,20 @@ entry as a report. A call that launched names its subagent, so it keeps its effe
 
 **Each report of a kind in `KINDS_REFLECTED` takes a `## Reflection` heading of its own after it**
 (comment 6974524232, `D1 b` of #1117). Reports take headings earliest first, so n reports need n
-headings. The kinds are `critic` and the four that take no critic: `reviewer`, `researcher`,
-`surveyor` and `driver`. A report of the current turn is a `user` entry whose `origin` holds kind
-`peer`, such a name and `handback` true. It is also an attachment `queued_command` whose `origin`
-holds kind `peer` and such a name, for a hand-back in a turn. Or it is a result of a call of such a
-kind whose `run_in_background` is false.
+headings. The kinds are `critic` and the four with no critic: `reviewer`, `researcher`, `surveyor`
+and `driver`. A report is a `user` entry whose `origin` holds kind `peer`, such a name and
+`handback` true. It is also an attachment `queued_command` whose `origin` holds both, for a
+hand-back in a turn. Or it is a result of a call of such a kind whose `run_in_background` is false.
 
 - A result with the status `async_launched` is a launch notice, and no report. A result whose
   `agentId` is the `from` of a later hand-back points at it, so the pair is one report. A hand-back
   of another subagent points at no result, and a result with no `agentId` at no hand-back.
 - In the last text of the turn, a heading counts only above the first `## Sign-off` or working line
   (comment 6974524232). The working line also ends a block, so one read serves both.
-- Choice: a builder, an investigator and a measurer reflect after their critic, so their reports ask
-  for none. Reason: else a lost reflection of a kind with no critic drops its rows in silence. Cost:
-  a delegate that reflects once on a batch of reports takes a refusal at each stop of the batch.
+- Choice: a builder, an investigator and a measurer ask for none, as the report of their critic asks
+  for it. Reason for the other four: a lost reflection would drop its rows in silence.
+- Cost: a batch of reports reflected once takes a refusal at each stop of the batch. The hook cannot
+  tell a hand-back that asks a question from a report, so it asks for a reflection there too.
 - Cost: a call with no `run_in_background` runs in the background, so its hand-back, and not its
   result, reports. Rejected: no field as the foreground, which makes each launch a report.
 - Verified by `suites/test_hooks.nim`: each shape and entry that is no report, a pair, a hand-back
