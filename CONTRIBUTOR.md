@@ -523,10 +523,11 @@ Its `system` verb declares `libbrotli1` where its pages ship `woff2`, because `k
     output, the message that a check gives, or the line whose meaning changed.
   - Where the change adds a thing that did not exist, the before is its absence, in one line.
   - Never give a description of what would happen.
-- **Where there is genuinely nothing to show**, such as a cache key or a stamp, write that,
-  and why. A screenshot cannot reach a pull request through an API, and Pages and assets keeps
-  binaries out of the repository. So both pictures go as files in the message that says the
-  work is ready. The pull request carries the figures and the link of each page.
+- **Where there is genuinely nothing to show**, such as a cache key or a stamp, write that, and why.
+  A body can show an image only from an address that hosts it. No API puts a screenshot into the
+  store of GitHub, and Pages and assets keeps binaries out of the repository. So both pictures go as
+  files in the message that says the work is ready. The pull request carries the figures and the
+  link of each page.
 - **Open it as a draft; mark it ready only when it is, and put it back the moment you intend another
   commit.** Ready means a `reviewer` read its diff, CI green on the runner, every review comment
   answered, and nothing you still intend to change. A draft says "not yet" in the one place the

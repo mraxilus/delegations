@@ -648,9 +648,9 @@ message or post. An acronym that the root glossary lists as one a layman knows n
 **Show the change in that same message, before and after, as whoever meets it sees it.** Where it is
 visual, send the two screenshots with the message as files, as you put the URL of each page
 published again in it. Under Claude Code, the tool `SendUserFile` sends each one. Where it is not
-visual, give a worked example of each. Where there is nothing to show, give one sentence that says
-why. GitHub takes no image from an API, so this message is the only channel that a picture has
-(`CONTRIBUTOR.md`, Before you open a pull request).
+visual, give a worked example of each, and where there is nothing to show, one sentence that says
+why. No API puts an image into the store of GitHub, and the repository hosts none. So this message
+is the only channel that a picture has (`CONTRIBUTOR.md`, Before you open a pull request).
 
 **Write it for a reader who did not watch.** The Architect sees the result, and not the work.
 What you tried and discarded, what a run answered, and which file you opened first are all
