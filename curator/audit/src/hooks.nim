@@ -33,12 +33,12 @@
 ##     tool whose rules it shares, and holds its body as `body` holds tool's; `stop` counts it as
 ##     post. Hook runs before command, so body comes from literal text or file already written:
 ##     file same command writes, stdin and shell expansion are refused; finding names correction.
-##   Pure functions take strings and return findings; procs read transcript JSON, body files and
-##     file of role `start` prints (`readPrompt`), since `parseJson` and file reads are
-##     effectful. `fileWritten` runs git too, through `checkoutAt`, since git names checkout
-##     holding file. `checkPathEditMoved` runs git and reads lock where scope refuses write of
-##     contributor lock on root curator branch, since rename and old lock live in git; text
-##     write leaves is pure (`textWritten`).
+##   Pure functions take strings and return findings; procs read transcript JSON, body files,
+##     glossaries of root and of project of branch (`termsBranch`), and file of role `start` prints
+##     (`readPrompt`), since `parseJson` and file reads are effectful. `fileWritten` runs git too,
+##     through `checkoutAt`, since git names checkout holding file. `checkPathEditMoved` runs git
+##     and reads lock where scope refuses write of contributor lock on root curator branch, since
+##     rename and old lock live in git; text write leaves is pure (`textWritten`).
 ##   `coordinator` is role string with no branch: it opens issues and comments, and no item
 ##     carries it as label, since brief carries label of role it starts (COORDINATOR.md).
 ##   Sign-off follows order Architect set (GUIDE.md, Output contract): role, context, rule line,
