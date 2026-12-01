@@ -2750,9 +2750,16 @@ suite "Hooks":
     let taken = lineUser("Build the check.", "human") & lineSaid(PREDICTION) &
       lineUser("<task-notification>timer</task-notification>", "task-notification") &
       linesAgent("builder") & lineSaid("Started.")
+    const others = ["builder", "investigator", "measurer", "critic", "resolver"]
     for kind in ["builder", "investigator", "measurer", "resolver", "general-purpose", "web-fetch"]:
       check blocksHeld(taken & lineHandback(kind, "a" & kind) & lineSaid("Read.")).len == 0
       check blocksHeld(taken & lineQueued(kind, "a" & kind) & lineSaid("Read.")).len == 0
+      # Result of call in foreground of such kind is no report either, as review of #1148 found
+      #   untested.
+      let foreground = lineUser("Do the work.", "human") & lineSaid(predicting(kind)) &
+        lineUser("<task-notification>timer</task-notification>", "task-notification") &
+        linesForeground(kind, "false", "completed") & lineSaid("Read.")
+      check blocksHeld(foreground, others).len == 0
 
 
   test "reflection counts above first sign-off or working line of last text of turn (#962)":
