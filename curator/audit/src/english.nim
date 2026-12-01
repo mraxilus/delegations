@@ -33,7 +33,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, sets, strutils]
+import std/[options, sequtils, sets, strutils, tables]
 import ./[domains, findings, layout, markdown, prose_own]
 
 
@@ -89,9 +89,15 @@ const  #  TODO: Document.
     ("indicate", "show"),
     ("initiate", "start"),
     ("leverage", "use"),
+    ("mend", "correct"),
+    ("mended", "corrected"),
+    ("mending", "correcting"),
+    ("mends", "corrections"),
     ("methodology", "method"),
     ("modify", "change"),
     ("moreover", "also"),
+    ("mutant", "break"),
+    ("mutants", "breaks"),
     ("nevertheless", "but"),
     ("numerous", "many"),
     ("obtain", "get"),
@@ -112,6 +118,8 @@ const  #  TODO: Document.
   ]
     ## Words outside approved dictionary, each with word STE approves, matched without case.
     ## Two carry period, since token keeps period STE's own spelling holds.
+    ## Each form of `mend` and `mutant` stands here as Architect ruled on #1149; `break` is word
+    ##   record of audit gives one edit that test must catch.
 
 
 type Block* = object  ## Define one prose block and lines it opens and closes on.
@@ -259,9 +267,29 @@ func isGoverned*(path: string): bool =
   false
 
 
-func findingsEnglish*(path, source: string): seq[Finding] =
+func isFormOf*(word, term: string): bool =
+  ## Decide whether word is term itself, or term with ending of plural, past or `-ing` form,
+  ##   without case, so term of glossary covers each form of itself (#1149).
+  ##   Cost: ending alone counts, so `amend` is no form of `mend`, and neither is irregular form.
+  let (w, t) = (word.toLowerAscii, term.toLowerAscii)
+  w == t or w in [t & "s", t & "es", t & "d", t & "ed", t & "ing"]
+
+
+func termsPath*(path: string; glossaries: Table[string, seq[string]]): seq[string] =
+  ## Read terms path may write whatever table of replacements says: those of root glossary, keyed
+  ##   by empty folder, then those of glossary at root of project holding path (#1149).
+  result = glossaries.getOrDefault("")
+  let directory = path.split('/').directoryProject
+  if directory.len > 0: result.add glossaries.getOrDefault(directory)
+
+
+func findingsEnglish*(
+  path, source: string; terms: openArray[string] = []
+): seq[Finding] =
   ## Report long sentence, long paragraph and word outside approved dictionary, whatever path.
   ##   Governed files reach it through `checkEnglish`; hook reaches it with body of post.
+  ##   Word that glossary defines passes as term, in each form (`isFormOf`): glossary's word wins
+  ##     over any other (GUIDE.md, Simplified Technical English), as Architect ruled on #1149.
   for b in source.blocks:
     let found = b.text.sentences
     if found.len > SENTENCES_PARAGRAPH:
@@ -286,7 +314,7 @@ func findingsEnglish*(path, source: string): seq[Finding] =
         )
     let plain = b.text.tokenised
     for (word, approved) in REPLACEMENTS:
-      if " " & word & " " in plain:
+      if " " & word & " " in plain and not terms.anyIt(word.isFormOf(it)):
         result.add finding(
           path,
           b.line,
@@ -296,6 +324,6 @@ func findingsEnglish*(path, source: string): seq[Finding] =
         )
 
 
-func checkEnglish*(path, source: string): seq[Finding] =
-  ## Report English findings of governed document; other paths pass unread.
-  if path.isGoverned: findingsEnglish(path, source) else: @[]
+func checkEnglish*(path, source: string; terms: openArray[string] = []): seq[Finding] =
+  ## Report English findings of governed document, which may write terms; other paths pass unread.
+  if path.isGoverned: findingsEnglish(path, source, terms) else: @[]

@@ -311,7 +311,7 @@ proc runHook(root, event, input: string): int =
         let is_pushed = fieldsGit(checkout.get, ["branch", "-r", "--contains", "HEAD"]).len > 0
         found = checkBash(checkout.get.branch, command, is_pushed)
       # Post through `gh api` speaks for delegate, so role line reads root's branch, as `body` does.
-      found.add checkPosts(branch_root, command, directory)
+      found.add checkPosts(branch_root, command, directory, termsBranch(root, branch_root))
       refuse(found, 2)
     of "body":
       if not isPost(tool, data{"tool_input", "body"} != nil): return 0
@@ -324,6 +324,7 @@ proc runHook(root, event, input: string): int =
           data{"tool_input", "body"}.getStr,
           labels,
           data{"tool_input", "method"}.getStr == "create",
+          termsBranch(root, branch_root),
         ),
         2,
       )
@@ -364,10 +365,12 @@ proc runHook(root, event, input: string): int =
       discard commitClaims(root, branch_root)
       # Second block after one refusal passes, so blocked turn cannot loop forever.
       if data{"stop_hook_active"}.getBool: return 0
+      # Prose may write each term of glossary of project of branch (#1149).
+      let terms = termsBranch(root, branch_root)
       var found = checkNumbersBare(turn.text)
       found.add checkReferencesBare(turn.text)
       found.add checkLinksReference(turn.text)
-      found.add checkEndTurn(turn.text, branch_root, is_writing = turn.calls.isTurnWriting)
+      found.add checkEndTurn(turn.text, branch_root, turn.calls.isTurnWriting, terms)
       # Merge commit names its pull request, so group of earlier sign-off may drop once main
       #   holds it; first-parent subjects are main's own, and failure of git reads as none.
       if turn.isSignoffEarlier and turn.text.isSignoff:
@@ -375,7 +378,7 @@ proc runHook(root, event, input: string): int =
           try: fieldsGit(root, ["log", "--first-parent", "-z", "--format=%s", "origin/" & MAIN])
           except IOError: @[]
         found.add checkSignoffWindow(
-          turn.text, branch_root, turn.signoffs_earlier, subjects, turn.signoffs_before
+          turn.text, branch_root, turn.signoffs_earlier, subjects, turn.signoffs_before, terms
         )
       let unread = checkSignoffRead(turn.text, turn.calls)
       # Blocks of subagents hold at end of every model turn, for kinds root names now.
