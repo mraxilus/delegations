@@ -301,8 +301,9 @@ Then the subagent runs, and these steps follow:
   line. Where its mark of a claim differs from yours, give one line that says which way the
   evidence decides.
 - **The `stop` hook holds these steps at the end of each turn.** It refuses a call of a kind
-  other than `critic` and `resolver` that no block serves. It refuses a report of a critic with
-  no reflection after it. A reply to a refusal passes unread, so the hook holds no step there.
+  other than `critic` and `resolver` that no block serves. It refuses a report of a `critic`,
+  `reviewer`, `researcher`, `surveyor` or `driver` with no reflection after it. A reply to a refusal
+  passes unread, so the hook holds no step there.
 - **The hook refuses a block of its turn where a claim lacks its number, its text, its confidence or
   its criterion.** It also refuses a judgement below 51% or above 98%, and an estimate whose cells
   do not rise in one unit. It refuses a table of claims whose header lacks a column of its form, and
