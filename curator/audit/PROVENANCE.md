@@ -231,6 +231,18 @@ can pass 25 words.
   except `LICENSE.md`. So a root document that `PATHS_ENGLISH` lacks fails the suite, as the entry
   file would, which each harness reads first.
 
+**A word that a glossary defines passes as its term, in each form, as #1149 rules.** The guide puts
+the word of the glossary first, so a project keeps its own term where the table names the same word,
+as `dance_ontology` keeps `Mend`. The audit hands each file the terms of the root glossary and of
+the glossary at the root of its project (`termsPath`). The `body` hook and the stop hook read those
+of the project that the branch names (`termsBranch`).
+
+- Rejected: the project of the issue that a post lands on, since a hook knows the branch alone.
+- Cost: a form is the term with an ending of plural, past or `-ing`, so an irregular form takes a
+  finding. A term passes in each sense, so reading holds the general sense in that project.
+- Verified by `suites/test_english.nim`, `test_glossary.nim`, `test_hooks.nim` and `test_audit.nim`:
+  each form, each reader, and each glossary, of the root or of a project.
+
 ## Prose in its own language
 
 **A project of `bangu` that the Architect approves keeps its records and its comments in its own
@@ -4106,7 +4118,8 @@ entry as a report. A call that launched names its subagent, so it keeps its effe
 `is_error`. Cost: a call that starts a subagent and then fails with such a result is skipped too.
 
 - Assumed: the harness writes such a result only for a call that it rejects, so the call starts no
-  subagent. Probe Q5 gives the shape, and the frozen copy holds no `Agent` result with `is_error`.
+  subagent. Probe Q5 gives the shape. The copy of the transcript read on #962 holds no `Agent`
+  result with `is_error`.
 - Choice: `agentId` is read from `toolUseResult`, as for a report, and `is_error` from the item of
   the result, as `true` alone. A text, an empty id or no field names none.
 - Verified by `suites/test_hooks.nim`: probe Q5 of the critic of D1 c, each call type against each
@@ -4313,21 +4326,6 @@ plain or in a bold form of `FORMS_LABEL` (comments 7022872980 and 7027197745). S
 refuses each case of the guide and a reply to a refusal, on small transcripts in the shape of the
 harness. No suite runs `main` of koch, so this run holds the dispatch of the stop branch. A row
 of `No prediction` passes where no call took a block, and a cell of `-` is refused.
-
-- Each of 222 breaks of the rules fails a test of `suites/test_hooks.nim`, on 2026-11-20. A break
-  is one edit of a scratch copy of `hooks.nim` at `ff2fa434`, with which the suite builds and runs.
-- Two more edits fail no test, and each breaks no rule. Exempt calls that take first change no
-  pairing, since a block names one kind. A plain label opens with a capital, and each bold one
-  with a mark. So the plain form of a label, tried first, changes no label.
-
-**Figures of the frozen copy of the transcript of the delegate on #962, read on 2026-11-19 and
-2026-11-20.** The copy holds 1,384 entries. The tree keeps no copy of a transcript, so another
-copy gives its own figures. The `json` module of Python 3.13 read it, and `Pruned` names the rest.
-
-- 41 of the 54 messages that end a turn hold more than one entry, so a read with no `message.id`
-  ends 41 turns twice. 12 `user` entries of text stand inside a model turn whose model goes on.
-- 10 of the 11 `Agent` calls carry the status `async_launched`, and each `agentId` is the `from` of
-  a later hand-back. The call of `web-fetch` in the foreground has the status `completed`.
 
 ## Log of claims
 
@@ -4776,7 +4774,8 @@ the runner rather than by a curator who reads.
   skipped, because it is spelled at call sites rather than named. The other columns of the
   table stay prose that no check reads.
 - Verified by `suites/test_checker.nim`, and driven. A routine added and never called is one finding
-  that names it, and so is one that only its own module calls. One that a suite alone names is none.
+  that names it, and so is one that only its own module calls. One that a suite alone names is not a
+  finding.
 - Verified by `suites/test_checker.nim` for the three statements of the verb set. A row deleted
   from the checks table is one finding that names the missing verb. A verb dropped from the
   usage list is one finding that names what usage lists. An option parsed and not printed, or
