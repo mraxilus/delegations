@@ -139,7 +139,7 @@ subagent.
 | Kind | Work | Report |
 | --- | --- | --- |
 | Surveyor | finds each place of a thing | each place, as `file:line` |
-| Reviewer | reads a diff or a text against the charter | ranked findings, each with a mend |
+| Reviewer | reads a diff or a text against the charter | ranked findings, each with a correction |
 | Investigator | finds why a thing fails | the cause, with its log or a reproduction |
 | Measurer | takes figures | each figure, its method, runs and commit |
 | Researcher | reads sources outside the repository | each answer, its exact words and date |
@@ -156,7 +156,7 @@ give that level as the `effort` of the call that starts the critic.
 
 - **Each subagent starts fresh.** Never fork one, since a fork takes your whole conversation,
   and your prediction with it. Never continue one, so that it carries no earlier view.
-- **A later round is a new subagent**, as a review of the mends of an earlier review. Its
+- **A later round is a new subagent**, as a review of the corrections after an earlier review. Its
   prompt lists what the earlier round found and what changed since, as claims to check.
 - **One exception holds.** A subagent that stops to ask a question in its work takes the answer
   by continuation, so that its partial work stays. The reflection says so.
@@ -274,7 +274,7 @@ Then the subagent runs, and these steps follow:
   The critic is a fresh subagent too. Its prompt holds the first prompt, the report, and the paths
   of the evidence, but never your prediction. It checks each claim against the evidence, and
   never does the work again. It runs the checks of a build again, and no critic checks a critic.
-- **A change takes one round of mends by a subagent after its first critic, and no more**
+- **A change takes one round of corrections by a subagent after its first critic, and no more**
   (#1083). The critic of that round runs as before. Make each minor follow-up after it yourself,
   and start no subagent for it, since each further round costs more than it finds.
 - **A resolver marks each prediction whose subagent a critic checked, after the critic.** Its
@@ -309,7 +309,7 @@ Then the subagent runs, and these steps follow:
   do not rise in one unit. It refuses a table of claims whose header lacks a column of its form, and
   a bullet beside the tables. A bullet with an indent, or a numbered item, holds no claim, so the
   hook passes it, as under `**Basis:**`. It refuses a criterion whose `#` holds no number, or names
-  no claim or a claim of an earlier criterion. Write the block again, whole and mended, in your
+  no claim or a claim of an earlier criterion. Write the block again, whole and corrected, in your
   reply, a later turn whose block serves the call.
 - **The hook refuses a row of a reflection that quotes no whole claim of a block that a call
   took.** A row that holds `No prediction` passes. It also refuses a table of claims whose header
@@ -707,7 +707,7 @@ The `stop` hook refuses a turn that pushed or posted and closes with neither.
 
 **Where the `stop` hook refuses a message, reply with a diff of each error alone.** The hook reads
 the message once it is on screen, and the message stands there. So write one `diff` block. Put
-each wrong phrase after `-`, and that phrase mended after `+`. Change only the wrong words, and
+each wrong phrase after `-`, and that phrase corrected after `+`. Change only the wrong words, and
 add no line that holds no error. Never send the message, a line of it, or its sign-off again.
 
 ```diff

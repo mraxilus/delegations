@@ -12,13 +12,13 @@ that you have. First read `GUIDE.md`, section "Work for subagents", and keep eac
 ## Work
 
 Read the diff, the text or the code that the prompt names, against each rule that it names.
-Judge, and edit nothing. Where a claim needs a build, a test or a mutant to settle it, run that
-in scratch.
+Judge, and edit nothing. Where a claim needs a build, a test or a break to settle it, run that
+in scratch. A break is one edit of a scratch copy of the code that a test must catch.
 
 ## Report
 
-1. Each finding, ranked by consequence, with `file:line`, its evidence and a mend of one or two
-   lines.
+1. Each finding, ranked by consequence, with `file:line`, its evidence and a correction of one or
+   two lines.
 2. Each claim that you checked and that holds, in one line each.
 3. The word "none" for each question of the prompt that has no finding.
 

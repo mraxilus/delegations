@@ -12,6 +12,6 @@ Use this when a design changes, before you commit its record.
 2. Push the draft as soon as `nim r koch check` passes. Before the pull request goes ready, give
    the diff to a `reviewer` subagent, and weigh its report. Its prompt names `GUIDE.md`,
    Provenance guide, section "Prune, never narrate", and `CONTRIBUTOR.md`, section "Tests are
-   paramount". Push the mends that the review asks for with no second review.
+   paramount". Push the corrections that the review asks for with no second review.
 
 If this file and the charter disagree, the charter wins.
