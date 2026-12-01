@@ -232,7 +232,7 @@ can pass 25 words.
   file would, which each harness reads first.
 
 **A word that a glossary defines passes as its term, in each form, as #1149 rules.** The guide puts
-the word of the glossary first, so a project keeps its own term where the table names the same word,
+the word of the glossary first. So a project keeps its own term where the table names the same word,
 as `dance_ontology` keeps `Mend`. The audit hands each file the terms of the root glossary and of
 the glossary at the root of its project (`termsPath`). The `body` hook and the stop hook read those
 of the project that the branch names (`termsBranch`).
