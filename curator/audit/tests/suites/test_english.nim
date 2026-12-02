@@ -82,9 +82,13 @@ suite "Article VI.8":
   test "each form of word that Architect ruled out takes approved word (#1149)":
     # Ruling of #1149: no delegate writes these two words, and each form takes approved word.
     #   `mends` names verb and noun alike, and `mendable` slipped first, as review of #1150 found.
-    for (word, approved) in [("mend", "correct"), ("mendable", "correctable"),
-        ("mended", "corrected"), ("mending", "correcting"), ("mends", "corrects or corrections"),
-        ("mutant", "break"), ("mutants", "breaks")]:
+    #   Help asks for plain rewording rather than one word, as ruling of 2026-12-02 on #1149 says.
+    const plain = "say what you changed in the code on purpose, and what should catch it"
+    for (word, approved) in [("mend", "correct, or say what changed"),
+        ("mendable", "correctable, or say what would change"),
+        ("mended", "corrected, or say what changed"),
+        ("mending", "correcting, or say what changes"),
+        ("mends", "corrects, or name the changes"), ("mutant", plain), ("mutants", plain)]:
       let found = checkEnglish("GUIDE.md", "The delegate wrote " & word & " here.")
       check found.len == 1
       check found[0].brief == "word is outside approved dictionary (ASD-STE100); got `" & word &
