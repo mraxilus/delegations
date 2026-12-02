@@ -629,8 +629,8 @@ const  #  TODO: Document.
   LINE_BLOCKS* = "Hold prediction, critic and reflection (GUIDE.md, Prediction, critic and " &
     "reflection), with no diff for lines below. Name each missing prediction in your reply as " &
     "miss, with its cause, and write no block for it. Write each block of this turn that lacks " &
-    "part of claim again now, whole and corrected, before its call. Write each missing " &
-    "reflection now, and correct each cell under `Predicted` that is no whole claim of block " &
+    "part of claim again now, whole and fixed, before its call. Write each missing " &
+    "reflection now, and fix each cell under `Predicted` that is no whole claim of block " &
     "that call took, each row of table with `#` that quotes none, and each result of estimate " &
     "that opens with no value:"
     ## Line opening part of refusal of `stop` that blocks of subagents take.
@@ -3279,9 +3279,9 @@ func reasonStop*(
   ##   Refused message holding sign-off closes with line naming skill that holds its steps.
   var parts: seq[string]
   if found.len > 0:
-    parts.add "Correct message that ends this turn (GUIDE.md, Output contract). Reply with a " &
+    parts.add "Fix message that ends this turn (GUIDE.md, Output contract). Reply with a " &
       "diff of each error alone: one `diff` block, each wrong phrase after `-`, that phrase " &
-      "corrected after `+`. Message stands above it, so never send it, a line of it, or its " &
+      "fixed after `+`. Message stands above it, so never send it, a line of it, or its " &
       "sign-off again:\n" & found.mapIt(it.toLine).join("\n")
   if unread.len > 0:
     parts.add "Read queue before this sign-off stands (GUIDE.md, Output contract): list open " &

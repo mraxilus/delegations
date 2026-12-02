@@ -252,6 +252,6 @@ func checkFormLog*(path, source: string): seq[Finding] =
       0,
       Check.FormLog,
       "Log of claims reads no way (#1049); got `" & error.msg & "`.",
-      help = "correct line it names; where merge joined two rolls, revert one, merge, and " &
+      help = "fix line it names; where merge joined two rolls, revert one, merge, and " &
         "roll again",
     )
