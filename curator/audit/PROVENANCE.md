@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 3f758f030ddff165 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | f04ffd915c7af016ad4aa8604365f8bc6a5a77d6 |
+| Pruned  | 613497e873899cbb4bdf0c5236faa84bbd2e83c8 |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -850,7 +850,7 @@ and gives the verdict. The Architect ruled this shape on repository issue 671.
   package in its `system` verb.
 - Verified by `suites/test_font_stacks.nim`, each rule above, and by `suites/test_font_files.nim`,
   each format that the reader reads. On 2026-10-22, code with the rule on an unshipped family
-  broken on purpose failed one test, and code with the window from 400 to 500 broken failed
+  broken on purpose failed one test. Code with the window from 400 to 500 broken failed
   another. On 2026-10-23, code with each rule of the verdict broken failed at least one test.
 - Verified by `suites/test_font_stacks.nim`, over each state of each place: whole, its digit
   dropped, or skipped. Each place at fault takes one finding, which names it, and a digit in a
@@ -2673,11 +2673,11 @@ named project with no lock, so the issue never closes for work not done.
 - Cost: one ask for each lock and for each dev dependency, 4.8 s over the three locks, 2026-11-27.
 - Verified by `suites/test_packages_node.nim`, and by `nim r koch check` at `e6936a30`, 2026-11-28,
   whose one finding is held for `pga_visualiser`. By hand on 2026-11-27, the suite fails on 131 of
-  132 faults that the curator and six reviews put into the code on purpose. The one it misses
-  changes no verdict. With npm 10.9.9, the
-  verb exits 0 over the tree, and `list-projects --all --node` names the three. It exits 1 on a copy
-  whose lock holds `lodash` 4.17.15. It exits 2 with the registry at a dead address, and on a named
-  project with no lock. The issue step held in ten cases under a stub `gh`, GNU bash 5.2.21.
+  132 faults that the curator and six reviews put into the code on purpose, and the one it misses
+  changes no verdict. With npm 10.9.9, the verb exits 0 over the tree, and
+  `list-projects --all --node` names the three. It exits 1 on a copy whose lock holds `lodash`
+  4.17.15. It exits 2 with the registry at a dead address, and on a named project with no lock. The
+  issue step held in ten cases under a stub `gh`, GNU bash 5.2.21.
 
 ## Driven checks
 
@@ -3593,10 +3593,10 @@ or a read fails.
   refuses the name line with exit 2, and at `d1fe51d42` it passes it with exit 0. Another line still
   exits 2, as does the name line after `mv` alone, until `git add`. `koch check-scope` then passes
   the committed line.
-- Verified by hand on 2026-11-17, on the container of Figures, by 17 faults put on purpose into a
-  scratch copy of `hooks.nim` at `d1fe51d42`, each against `suites/test_hooks.nim`. Sixteen fail a
-  test of #950, by an assertion or an exception. The one that passes drops the guard on the shape of
-  the path, which saves the runs of git and changes no verdict.
+- Verified by hand on 2026-11-17, on the container of Figures. Each of 17 faults was put on purpose
+  into a scratch copy of `hooks.nim` at `d1fe51d42`, and run against `suites/test_hooks.nim`.
+  Sixteen fail a test of #950, by an assertion or an exception. The one that passes drops the guard
+  on the shape of the path, which saves the runs of git and changes no verdict.
 
 **`hooks.sh` is the one shell file Claude Code runs, and it exists because no Nim can run
 before it.** It reads the pin from the nimble file of this project, so the pin is stated once.
