@@ -1372,7 +1372,7 @@ may open with a whole paragraph, and the finding is read in a log.
   that a delegate meets on the runner rather than before a push.
 - Verified by `suites/test_role.nim` on the line reader, the cut, and each arm of the grammar.
 - Verified by hand with `nim r koch check-role`, recorded 2026-09-14. Pull requests replayed as they
-  stood before they were corrected, with neither line nor label, report both findings each. Pull
+  stood before they were fixed, with neither line nor label, report both findings each. Pull
   requests of each role, as they stand, report none.
 
 **The coordinator holds no branch, so `check-role` never reads it.** It opens issues and
@@ -1682,7 +1682,7 @@ format, and each build turns it into binary. `CONTRIBUTOR.md`, Data, states the 
 - Rejected: a committed binary, because binaries are never committed. A review of one shows
   only that the files differ.
 - Rejected: FlatBuffers. Its Nim code has five faults at release 25.12.19, which took seven
-  edits to correct, each still on upstream `master` of 2026-10-21. A table inside a table crashed
+  edits to fix, each still on upstream `master` of 2026-10-21. A table inside a table crashed
   the reader, and a value equal to zero read back as the default of the schema. Found
   2026-10-25 on records of this repository, and replicated by the suites of commit `eded0523`.
 - Its runtime has no verifier, crashes on an enum value that its enum lacks, and does not compile to
@@ -3770,7 +3770,7 @@ turn cannot loop. It counts a GitHub write as a post only where the call carried
 - **The delegate answers a refused message with a diff of each error alone.** The message stands on
   screen once the hook reads it, so each line sent again reads twice. The reply passes unread, since
   `stop_hook_active` is set, so the `-` line that repeats a wrong phrase refuses nothing. Rejected:
-  corrected lines alone, which a delegate read as each whole paragraph sent again.
+  fixed lines alone, which a delegate read as each whole paragraph sent again.
 - **A message gives each long form once.** Its first mention of an issue or a pull request is
   a link with a short description. After it, the number alone names the same item, as Claude
   Code links it. A row of the sign-off names its item in its own cells. An article or a duty is
@@ -3805,9 +3805,9 @@ through `gh api` as it counts the call of a tool.
 - Cost: a mutation through `gh api graphql` reads as no post, so reading holds its body.
 - Cost: `stop` reads no file, so an `--input` file counts as a body where its JSON holds none.
 - Verified by `suites/test_hooks.nim`: each endpoint of the map, each source of a body, and each
-  body that the hook cannot read. Real files are read, refused and corrected.
+  body that the hook cannot read. Real files are read, refused and fixed.
 - Verified by hand through koch built from the branch, 2026-10-04. A body file with a sentence
-  of 27 words is refused, and the corrected file passes.
+  of 27 words is refused, and the fixed file passes.
 
 **`coordinator` is a role string that no branch names.** `isStringRole` accepts it, so a sign-off
 row or a decision class may name the coordinator as the role that acts. A hook compares a role line
