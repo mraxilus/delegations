@@ -26,11 +26,11 @@ suite "Findings":
     check bare.rule.len == 0 and bare.expected.isNone and bare.help.len == 0  # none given
     check bare.column == 0 and bare.span == 0
     let full = finding(
-      "a.md", 3, "Broke; got `x`.", rule = "koch.x", expected = some("y"), help = "correct it",
+      "a.md", 3, "Broke; got `x`.", rule = "koch.x", expected = some("y"), help = "fix it",
       column = 2, span = 1,
     )
     check (full.rule, full.expected, full.help, full.column, full.span) ==
-      ("koch.x", some("y"), "correct it", 2, 1)
+      ("koch.x", some("y"), "fix it", 2, 1)
 
 
   test "finding reads as notice, summary keeping its article, as both forms print it":

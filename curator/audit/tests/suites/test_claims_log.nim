@@ -477,7 +477,7 @@ suite "Log of claims":
 
   test "reflection of tables writes eight rows of case as found, each with its unit (#1028)":
     # Case as found: example of comment 7200557915, which `D1 a` of comment 7218520265 rules;
-    #   rows 2, 4 and 5 as posted quote part of their claim, so they give none until corrected.
+    #   rows 2, 4 and 5 as posted quote part of their claim, so they give none until fixed.
     var whole = REFLECTION_TABLES_POSTED
     for (part, claim) in QUOTES_PART: whole = whole.replace(part, claim)
     let

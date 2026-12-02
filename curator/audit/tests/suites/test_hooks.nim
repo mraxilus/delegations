@@ -346,7 +346,7 @@ proc heldBlock(prediction: string): seq[string] =
   blocksHeld(lineUser("Build it.", "human") & lineSaid(prediction))
 
 
-func corrected(reflection: string): string =
+func fixed(reflection: string): string =
   ## Write reflection with each part of claim of `QUOTES_PART` as whole claim.
   result = reflection
   for (part, whole) in QUOTES_PART: result = result.replace(part, whole)
@@ -867,13 +867,13 @@ suite "Hooks":
 
   test "stop hook asks for diff of each error alone, never whole message or its lines again":
     # Message stands on screen once hook reads it, so resent message reads twice (D1 of #570),
-    #   and so does each paragraph sent again around one corrected phrase.
+    #   and so does each paragraph sent again around one fixed phrase.
     let
       ended = checkEndTurn("Pushed.\n", BRANCH, is_writing = true)
       reason = reasonStop(ended & checkNumbersBare("See #12.\n"), [])
-    check reason.startsWith("Correct message that ends this turn (GUIDE.md, Output contract).")
+    check reason.startsWith("Fix message that ends this turn (GUIDE.md, Output contract).")
     check "Reply with a diff of each error alone: one `diff` block" in reason
-    check "each wrong phrase after `-`, that phrase corrected after `+`" in reason
+    check "each wrong phrase after `-`, that phrase fixed after `+`" in reason
     check "never send it, a line of it, or its sign-off again" in reason
     check reason.splitLines.len == 3  # reason line, then one line for each finding
     check reason.splitLines[1].startsWith("koch.turn-end: message=\"turn that pushed")  # line form
@@ -887,9 +887,9 @@ suite "Hooks":
       both = reasonStop(checkNumbersBare("See #12.\n"), unread)
     check reason.startsWith("Read queue before this sign-off stands (GUIDE.md, Output contract)")
     check "take first what waits there, and reply with one line naming it, and no diff" in reason
-    check "Correct message" notin reason
+    check "Fix message" notin reason
     check reason.splitLines.len == 2  # reason line, then finding
-    check both.startsWith("Correct message") and "Read queue before" in both
+    check both.startsWith("Fix message") and "Read queue before" in both
     check both.splitLines.len == 4  # each reason line, each before its finding
 
 
@@ -1623,7 +1623,7 @@ suite "Hooks":
     for wake in [
       lineUser(notice, "task-notification"),
       lineUser("Another Claude session sent a message: done.", "peer"),
-      lineUser("Stop hook feedback:\nCorrect message."),
+      lineUser("Stop hook feedback:\nFix message."),
       lineUser("This session is being continued from a previous conversation."),
     ]:
       let woken = (asked & wake & lineAssistant(dropped)).parseTurn
@@ -1879,10 +1879,10 @@ suite "Hooks":
 
   test "each hook that sees moment of skill names that skill (D2 a of #870)":
     # Description of skill leaves model to notice moment; hook sees it, so names skill.
-    let corrected = checkNumbersBare("See #12.\n")
-    check reasonStop(corrected, [], has_signoff = true).splitLines[^1] ==
+    let fixed = checkNumbersBare("See #12.\n")
+    check reasonStop(fixed, [], has_signoff = true).splitLines[^1] ==
       "The skill /sign-off holds these steps."
-    check "/sign-off" notin reasonStop(corrected, [])  # plain message holds no sign-off
+    check "/sign-off" notin reasonStop(fixed, [])  # plain message holds no sign-off
     check "/sync" in contextStart("curator/x", "", "", "## List", "", @[finding("", 0, "d")])
     check "/sync" notin contextStart("curator/x", "", "", "## List", "", @[])
     check contextStart(BRANCH, "", "## List\n\n1. one\n", "## List", "", @[]).endsWith(
@@ -2131,7 +2131,7 @@ suite "Hooks":
       asked = lineUser("Review the diff.", "human")
       wake = lineUser("<task-notification>timer</task-notification>", "task-notification")
       started = lineSaid("Started.")
-      refusal = lineUser("Stop hook feedback:\nCorrect message that ends this turn.") &
+      refusal = lineUser("Stop hook feedback:\nFix message that ends this turn.") &
         $(%*{"type": "attachment", "attachment": {"type": "hook_blocking_error"}}) & "\n"
       reply = refusal & lineSaid("```diff\n- see #964\n+ see [the log (#964)](x)\n```")
       handback = lineHandback("builder", "abuilder") & lineSaid("The builder reported.")
@@ -2202,15 +2202,15 @@ suite "Hooks":
 
     # Block that reply to refusal writes again serves call, since call takes block of nearest
     #   turn (7017187857), so reflection quotes block as written again, and not as first written.
-    let corrected = asked & lineSaid(PREDICTION) & refusal &
+    let fixed = asked & lineSaid(PREDICTION) & refusal &
       lineSaid(PREDICTION.replace("four to eight", "five to nine")) & wake &
       linesAgent("builder") & started & lineHandback("builder", "abuilder") &
       linesAgent("critic") & lineSaid("The critic runs.") & lineHandback("critic")
-    check blocksHeld(corrected & lineSaid(REFLECTION.replace("four to eight", "five to nine")))
+    check blocksHeld(fixed & lineSaid(REFLECTION.replace("four to eight", "five to nine")))
       .len == 0
-    check blocksHeld(corrected & lineSaid(REFLECTION)) ==
+    check blocksHeld(fixed & lineSaid(REFLECTION)) ==
       @[refusalCell("four to eight findings, each with `file:line`")]
-    check rulesHeld(corrected & lineSaid(REFLECTION)) == @["koch.reflection-table"]
+    check rulesHeld(fixed & lineSaid(REFLECTION)) == @["koch.reflection-table"]
 
 
   test "block serves only call of kind it names, nearest turn first (7017187857 of #969)":
@@ -2630,7 +2630,7 @@ suite "Hooks":
       )
     check alone.splitLines == @[LINE_BLOCKS, "message=\"call of `builder`\""]  # line form
     check "Reply with a diff" notin alone and "write no block for it" in alone
-    check every.startsWith("Correct message") and every.find("Read queue") < every.find(LINE_BLOCKS)
+    check every.startsWith("Fix message") and every.find("Read queue") < every.find(LINE_BLOCKS)
     check every.splitLines[^1] == LINE_SIGNOFF
 
 
@@ -2718,7 +2718,7 @@ suite "Hooks":
     #   claim of block, as D5 b of #969 asks.
     let reason = reasonStop([], [], blocks = @[finding("", 0, "Report of critic.")])
     check "Write each missing reflection now" in reason
-    check "correct each cell under `Predicted` that is no whole claim of block that call took" in
+    check "fix each cell under `Predicted` that is no whole claim of block that call took" in
       reason
 
 
@@ -3736,7 +3736,7 @@ suite "Hooks":
     # Scale that value does not name, as `bn` or `Mio`, reads as text, so result reads digits
     #   before it, and logs that wrong value with no finding.
     let
-      whole = REFLECTION_TABLES_POSTED.corrected
+      whole = REFLECTION_TABLES_POSTED.fixed
       line = whole.splitLines.filterIt(it.startsWith("| 6 |"))[0]
     #   Point before such scale makes no count, so cell of tokens takes refusal there.
     for cell in ["39.1 bn, inside", "39.1 Mio, inside"]:
@@ -3794,7 +3794,7 @@ suite "Hooks":
         "of `## Prediction` block that call took by its number under `#`, and quotes that " &
         "claim whole, or holds `No prediction` (GUIDE.md, Prediction, critic and reflection); " &
         "got `" & $[2, 4, 5][k] & "` and `" & part & "`"
-    check heldReflection(PREDICTION_TABLES, REFLECTION_TABLES_POSTED.corrected).len == 0
+    check heldReflection(PREDICTION_TABLES, REFLECTION_TABLES_POSTED.fixed).len == 0
 
 
   test "value of cell reads its marks of unit and scale, and nothing past them (7194411522)":
@@ -3979,7 +3979,7 @@ suite "Hooks":
       let changed = PREDICTION_TABLES.tableColumns(line, toSeq(0 ..< names.len), names)
       check heldBlock(changed) == @[rule & names.header & "`"]  # case as found
       # Its rows read none.
-      check heldReflection(changed, REFLECTION_TABLES_POSTED.corrected).len > 0
+      check heldReflection(changed, REFLECTION_TABLES_POSTED.fixed).len > 0
 
     # Table that drops column of its form, or holds column one character off, takes one finding,
     #   and its rows read as none; criteria are held to claims only once each table holds form.
@@ -4130,7 +4130,7 @@ suite "Hooks":
 
 
   test "row of reflection quotes claim by its number and its text (7200557915 of #1028)":
-    let whole = REFLECTION_TABLES_POSTED.corrected
+    let whole = REFLECTION_TABLES_POSTED.fixed
     func refusal(number, text: string): string =
       ## Write finding of row of table with `#` that quotes no claim.
       "row of table of judgements or estimates of reflection names claim of `## Prediction` " &
@@ -4209,7 +4209,7 @@ suite "Hooks":
       ## Write header row of names, as table of fixture writes it.
       "| " & names.join(" | ") & " |"
     let
-      whole = REFLECTION_TABLES_POSTED.corrected
+      whole = REFLECTION_TABLES_POSTED.fixed
       found = whole.tableColumns(forms[1][0], toSeq(0 ..< 4), ["#", "State", "Estimate", "Result"])
     check heldReflection(PREDICTION_TABLES, found) ==
       @[rule & "| # | State | Estimate | Result |`"]  # case as found
@@ -4271,7 +4271,7 @@ suite "Hooks":
     check "**A table of a block is a table of claims where its header holds `#`, `Judgement`, " &
       "`Estimate @ 90%` or `Resolution criterion`.** A table of a reflection is one where its " &
       "header holds `#`, `Judgement` or `Estimate @ 90%`." in guide.collapsed
-    let whole = REFLECTION_TABLES_POSTED.corrected
+    let whole = REFLECTION_TABLES_POSTED.fixed
     check heldReflection(PREDICTION_TABLES, whole & "\n| # | Cause |\n| --- | --- |\n| 5 | The " &
       "critic read the evidence. |\n") == @[form_reflection & "| # | Cause |`"]  # case as found
     check heldReflection(PREDICTION_TABLES, whole & "\n| Claim | Resolution criterion | Met |\n" &
@@ -4318,7 +4318,7 @@ suite "Hooks":
 
   test "result of estimate hit or missed opens with its value in unit of its cells (#1028)":
     # Domain: each state, against each form of result of each unit of case as found.
-    let whole = REFLECTION_TABLES_POSTED.corrected
+    let whole = REFLECTION_TABLES_POSTED.fixed
     const
       rule = "cell under `Result` of estimate marked ✅ or ⬜ opens with its value in unit of " &
         "its cells: `$` for cost, `s`, `min` or `h` after space for time, bare number for tokens " &
@@ -4469,7 +4469,7 @@ suite "Hooks":
 
     # Result of estimate or of bullet refuses digit, letter or word of time after space, which
     #   value cannot read; each state but hit and miss passes.
-    let whole = REFLECTION_TABLES_POSTED.corrected
+    let whole = REFLECTION_TABLES_POSTED.fixed
     const
       outcome = "cell under `Result` of estimate marked ✅ or ⬜ opens with its value in unit of " &
         "its cells: `$` for cost, `s`, `min` or `h` after space for time, bare number for tokens " &
@@ -4546,10 +4546,10 @@ suite "Hooks":
 
     # Value with two marks of group, or comma before digit that opens no group, reads none.
     let
-      whole = REFLECTION_TABLES_POSTED.corrected
+      whole = REFLECTION_TABLES_POSTED.fixed
       line = whole.splitLines.filterIt(it.startsWith("| 6 |"))[0]
     proc estimate(cell: string): seq[string] =
-      ## Read findings of corrected reflection whose result of estimate 6, of tokens, is cell.
+      ## Read findings of fixed reflection whose result of estimate 6, of tokens, is cell.
       heldReflection(PREDICTION_TABLES, whole.replace(line, line.replace("39.1M, inside", cell)))
     for cell in ["39 100,000, inside", "39,100 000, inside", "39 100 000,000", "39,100,000 000",
         "39,1M, inside", "1,5"]:
@@ -4593,13 +4593,13 @@ suite "Hooks":
       ## Write finding of result of number `k` of `NUMBERS_BULLETS` that reads no value.
       @[REFUSAL_OUTCOME_BULLETS & cell & "` for claim `" & $(k + 1) & "`"]
     let
-      whole = REFLECTION_TABLES_POSTED.corrected
+      whole = REFLECTION_TABLES_POSTED.fixed
       row = whole.splitLines.filterIt(it.startsWith("| 6 |"))[0]
     proc estimate(cell: string): seq[string] =
-      ## Read findings of corrected reflection whose result of estimate 6, of tokens, is cell.
+      ## Read findings of fixed reflection whose result of estimate 6, of tokens, is cell.
       heldReflection(PREDICTION_TABLES, whole.replace(row, row.replace("39.1M, inside", cell)))
     proc lined(written: string): seq[string] =
-      ## Read findings of corrected reflection whose line gives figures written.
+      ## Read findings of fixed reflection whose line gives figures written.
       heldReflection(PREDICTION_TABLES, whole.replace("39,100,000 tokens and $14.40", written))
     for cell in ["1.234.567, inside", "170_000, inside", "170'000, inside"]:
       check estimate(cell) == @[REFUSAL_OUTCOME & cell & "` for claim `6`"]  # case as found
@@ -4681,9 +4681,9 @@ suite "Hooks":
         "no group after space (GUIDE.md, Prediction, critic and reflection); got `"
       figures = "39,100,000 tokens and $14.40"
       opening = "**Subagent:** builder of the weekly release check, "
-    let whole = REFLECTION_TABLES_POSTED.corrected
+    let whole = REFLECTION_TABLES_POSTED.fixed
     proc lined(written: string): seq[string] =
-      ## Read findings of corrected reflection whose line gives figures written.
+      ## Read findings of fixed reflection whose line gives figures written.
       heldReflection(PREDICTION_TABLES, whole.replace(figures, written))
     func refusal(written: string): seq[string] =
       ## Write finding of line that gives figures written.
@@ -4752,9 +4752,9 @@ suite "Hooks":
         "no group after space (GUIDE.md, Prediction, critic and reflection); got `"
       figures = "39,100,000 tokens and $14.40"
       opening = "**Subagent:** builder of the weekly release check, "
-    let whole = REFLECTION_TABLES_POSTED.corrected
+    let whole = REFLECTION_TABLES_POSTED.fixed
     proc lined(written: string): seq[string] =
-      ## Read findings of corrected reflection whose line gives figures written.
+      ## Read findings of fixed reflection whose line gives figures written.
       heldReflection(PREDICTION_TABLES, whole.replace(figures, written))
     func refusal(written: string): seq[string] =
       ## Write finding of line that gives figures written.
@@ -4852,7 +4852,7 @@ suite "Hooks":
       let read = text.figuresLine(LABELS_SUBAGENT)
       (read.tokens, read.cost)
     check found.figures == (none(int), some(1.1))  # case as found
-    let whole = REFLECTION_TABLES_POSTED.corrected
+    let whole = REFLECTION_TABLES_POSTED.fixed
     check heldReflection(PREDICTION_TABLES, whole.replace("39,100,000 tokens and $14.40 at list " &
       "price,\n120 calls, 47 min.", "$14.40 at list price.\n- **Not predicted:** the 39,000 " &
       "tokens of the critic.")).len == 1  # line gives no tokens

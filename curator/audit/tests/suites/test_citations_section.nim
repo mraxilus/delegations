@@ -71,8 +71,8 @@ suite "Duty 1":
     check found.len == 1 and found[0].path == "koch.nim" and found[0].line == 4  # its line
     check found.len == 1 and found[0].brief.endsWith("got `Independent changes`" & HELP)  # duty 1
     check found.len == 1 and "`GUIDE.md`" in found[0].brief  # names document lacking it
-    let corrected = KOCH.replace("Independent changes", "Work for subagents")
-    check findingsTree(entry("GUIDE.md", GUIDE), entry("koch.nim", corrected)).len == 0  # duty 1
+    let fixed = KOCH.replace("Independent changes", "Work for subagents")
+    check findingsTree(entry("GUIDE.md", GUIDE), entry("koch.nim", fixed)).len == 0  # duty 1
 
 
   test "rename of heading is finding at each citation that names it, in every kind read":
@@ -109,9 +109,9 @@ suite "Duty 1":
       )
     check found.len == 1 and found[0].line == 3  # duty 1
     check found.len == 1 and found[0].brief.endsWith("got `Language`" & HELP)  # duty 1
-    let corrected = header.replace("GUIDE.md, Language", "GLOSSARY.md, Language")
+    let fixed = header.replace("GUIDE.md, Language", "GLOSSARY.md, Language")
     check findingsTree(
-      entry("GUIDE.md", guide), entry("GLOSSARY.md", glossary), entry(path, corrected)
+      entry("GUIDE.md", guide), entry("GLOSSARY.md", glossary), entry(path, fixed)
     ).len == 0  # duty 1, root glossary holds it
     # Domain: heading in fence at each level names nothing, and outside fence names section.
     for level in 2 .. 6:
