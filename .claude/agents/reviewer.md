@@ -17,8 +17,8 @@ code that a test must catch, run that in scratch.
 
 ## Report
 
-1. Each finding, ranked by consequence, with `file:line`, its evidence and a correction of one or
-   two lines.
+1. Each finding, ranked by consequence, with `file:line`, its evidence, and a change of one
+   or two lines that puts it right.
 2. Each claim that you checked and that holds, in one line each.
 3. The word "none" for each question of the prompt that has no finding.
 

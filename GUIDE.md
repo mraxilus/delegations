@@ -139,7 +139,7 @@ subagent.
 | Kind | Work | Report |
 | --- | --- | --- |
 | Surveyor | finds each place of a thing | each place, as `file:line` |
-| Reviewer | reads a diff or a text against the charter | ranked findings, each with a correction |
+| Reviewer | reads a diff or a text against the charter | ranked findings, and what to change |
 | Investigator | finds why a thing fails | the cause, with its log or a reproduction |
 | Measurer | takes figures | each figure, its method, runs and commit |
 | Researcher | reads sources outside the repository | each answer, its exact words and date |
@@ -156,7 +156,7 @@ give that level as the `effort` of the call that starts the critic.
 
 - **Each subagent starts fresh.** Never fork one, since a fork takes your whole conversation,
   and your prediction with it. Never continue one, so that it carries no earlier view.
-- **A later round is a new subagent**, as a review of the corrections after an earlier review. Its
+- **A later round is a new subagent**, as a review of the changes made after an earlier review. Its
   prompt lists what the earlier round found and what changed since, as claims to check.
 - **One exception holds.** A subagent that stops to ask a question in its work takes the answer
   by continuation, so that its partial work stays. The reflection says so.
@@ -274,7 +274,7 @@ Then the subagent runs, and these steps follow:
   The critic is a fresh subagent too. Its prompt holds the first prompt, the report, and the paths
   of the evidence, but never your prediction. It checks each claim against the evidence, and
   never does the work again. It runs the checks of a build again, and no critic checks a critic.
-- **A change takes one round of corrections by a subagent after its first critic, and no more**
+- **After its first critic, a change gets one more round of work by a subagent, and no more**
   (#1083). The critic of that round runs as before. Make each minor follow-up after it yourself,
   and start no subagent for it, since each further round costs more than it finds.
 - **A resolver marks each prediction whose subagent a critic checked, after the critic.** Its

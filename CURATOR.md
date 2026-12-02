@@ -337,7 +337,7 @@ and the shared allowance. This section adds only what differs for a curator.
     in the move. A case as found, a dated figure, and a path at a named commit keep the old name.
 
     For each project, a `docs` commit moves the records with no edit, and a `refactor` commit
-    moves the rest. It also renames the nimble file, writes the lock line, and corrects each list
+    moves the rest. It also renames the nimble file, writes the lock line, and updates each list
     of the checker that names the folder. `GUIDE.md`, the code and suites of the curator
     projects, and their records follow in commits of their own. Where an edit moves the stamp,
     re-stamp last (duty 1). Once git stages the move, the `path` hook passes the lock line as
