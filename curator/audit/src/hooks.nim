@@ -32,7 +32,7 @@
 ##   `gh api` in Bash posts as GitHub tools do, so `bash` reads each `gh api` write, maps it to
 ##     tool whose rules it shares, and holds its body as `body` holds tool's; `stop` counts it as
 ##     post. Hook runs before command, so body comes from literal text or file already written:
-##     file same command writes, stdin and shell expansion are refused; finding names correction.
+##     file same command writes, stdin and shell expansion are refused; finding says what serves.
 ##   Pure functions take strings and return findings; procs read transcript JSON, body files,
 ##     glossaries of root and of project of branch (`termsBranch`), and file of role `start` prints
 ##     (`readPrompt`), since `parseJson` and file reads are effectful. `fileWritten` runs git too,
@@ -1191,7 +1191,7 @@ proc checkPosts*(
   branch, command, directory: string; terms: openArray[string] = []
 ): seq[Finding] =
   ## Report each `gh api` post of shell text that `checkBody` refuses, or whose body hook cannot
-  ##   read before command runs, with correction: literal path, or file written in earlier call.
+  ##   read before command runs, and what serves: literal path, or file written in earlier call.
   ##   `--input` JSON with no `body` is no post, as tool call with none is not.
   for request in requests(command, directory):
     if not request.isPost: continue
@@ -2656,7 +2656,7 @@ func valueAt*(text: string, at = 0, groups = MARKS_GROUP): Option[Value] =
   ##     `39,100,000`, `39.1 M` and `39 100 000` do; time reads in minutes, since range of time is
   ##     in minutes.
   ##   Space before scale and between groups reads (choice): result that hook refuses keeps row of
-  ##     its first write with no outcome, which its correction never replaces.
+  ##     its first write with no outcome, which result written again never replaces.
   var
     i = at
     unit = UnitNumber.Unspecified
@@ -3211,8 +3211,9 @@ func findingsLine(text: string): seq[Finding] =
 
 func checkTables(subagents: Subagents): seq[Finding] =
   ## Report each part of claim that tables of `## Prediction` block of current model turn lack
-  ##   (`findingsPrediction`): turn of block is turn whose stop delegate corrects it in, since block
-  ##   of later turn serves call in its place (7027197745), and block after call is no evidence.
+  ##   (`findingsPrediction`): turn of block is turn in whose stop delegate writes it again, since
+  ##   block of later turn serves call in its place (7027197745), and block after call is no
+  ##   evidence.
   let current = subagents.turns - 1
   for prediction in subagents.predictions:
     if prediction.place.turn == current: result.add prediction.text.findingsPrediction

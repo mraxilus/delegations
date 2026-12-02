@@ -1394,7 +1394,7 @@ suite "Hooks":
     check requests("cd \"$W\" && " & post, "/w")[0].path == "/w/$W/y.md"
 
 
-  test "gh api body hook cannot read is refused with its correction":
+  test "gh api body hook cannot read is refused, with what serves instead":
     # Hook runs before command: shell variable, stdin and file command writes are unread.
     const post = "gh api repos/o/r/issues/7/comments "
     check checkPosts(BRANCH, post & "-F body=@$DIR/x.md", "/w").messages == @[
@@ -2714,8 +2714,8 @@ suite "Hooks":
     check blocksHeld(taken & report & read & lineUser("Next.", "human") & lineSaid("Noted.")).len ==
       0
 
-    # Refusal asks for missing reflection now, and for correction of cell that is no whole claim of
-    #   block, as D5 b of #969 asks.
+    # Refusal asks for missing reflection now, and asks to write again each cell that is no whole
+    #   claim of block, as D5 b of #969 asks.
     let reason = reasonStop([], [], blocks = @[finding("", 0, "Report of critic.")])
     check "Write each missing reflection now" in reason
     check "correct each cell under `Predicted` that is no whole claim of block that call took" in
@@ -3730,9 +3730,9 @@ suite "Hooks":
 
 
   test "costs of read of value and of tables of claims stay as record names them (#1028)":
-    # Record, Quotes of claims, names these costs, which builder of corrections measured by probe
-    #   and critic of corrections (finding 6) found no suite to hold; each holds here so that
-    #   change shows.
+    # Record, Quotes of claims, names these costs, which builder of follow-up round measured by
+    #   probe and its critic (finding 6) found no suite to hold; each holds here so that change
+    #   shows.
     # Scale that value does not name, as `bn` or `Mio`, reads as text, so result reads digits
     #   before it, and logs that wrong value with no finding.
     let
@@ -3952,12 +3952,11 @@ suite "Hooks":
 
 
   test "each table of claims of block holds its form whole, and each criterion names claim (#1028)":
-    # Case as found: header one character off its form read as no table and gave no finding at
-    #   stop of its own turn, so reflection was refused later, where no correction serves call.
-    #   Domain:
-    #   each column of each form dropped or one character off, each order of columns, and each
-    #   criterion of no claim or of claim that other row names (GUIDE.md, Prediction, critic and
-    #   reflection).
+    # Case as found: header one character off its form read as no table and gave no finding at stop
+    #   of its own turn, so reflection was refused later, where no block written again serves call.
+    #   Domain: each column of each form dropped or one character off, each order of columns, and
+    #   each criterion of no claim or of claim that other row names (GUIDE.md, Prediction, critic
+    #   and reflection).
     const
       forms = [
         ("| # | % | Judgement |", @["#", "%", "Judgement"]),
@@ -4019,7 +4018,7 @@ suite "Hooks":
       "| Option | Cost |\n| --- | --- |\n| a | $1 |\n\n**Working:**")).len == 0
 
     # Criterion of number of no claim, or of claim of other row, is refused, as is row of no
-    #   number (finding 5 of critic of corrections).
+    #   number (finding 5 of critic of follow-up round).
     const row8 = "| 8 | The minutes on the line `**Subagent:**` of the reflection. |"
     for number in 0 .. 10:
       let extra = PREDICTION_TABLES.replace(row8, row8 & "\n| " & $number & " | A criterion. |")
@@ -4028,9 +4027,9 @@ suite "Hooks":
 
 
   test "number under `#` of each table of claims of block is digits alone, from 1 (#1028)":
-    # Case as found (finding 5 of critic of corrections): row `6.` of criteria beside row `6`, and
-    #   row of criteria with no number, passed, so two criteria could name one claim. Domain: each
-    #   cell that is no digits alone, or 0, under `#` of each table of claims of block.
+    # Case as found (finding 5 of critic of follow-up round): row `6.` of criteria beside row `6`,
+    #   and row of criteria with no number, passed, so two criteria could name one claim. Domain:
+    #   each cell that is no digits alone, or 0, under `#` of each table of claims of block.
     const
       number = "row of table of judgements or estimates of block opens with number of its own " &
         "under `#`, as digits alone, from 1 (GUIDE.md, Prediction, critic and reflection); got `"
@@ -4115,8 +4114,8 @@ suite "Hooks":
       check heldBlock(listed(item)).len == 0 and listed(item).forecasts.len == 8
 
 
-  test "block is held at stop of its turn, and its correction of later turn serves call (#1028)":
-    # Delegate corrects block in reply, which is later turn, so block of that turn serves call.
+  test "block is held at stop of its turn, and block written again later serves call (#1028)":
+    # Delegate writes block again in reply, which is later turn, so block of that turn serves call.
     let
       broken = PREDICTION_TABLES.replace("| 1 | 80% |", "| 1 | 80 |")
       text = lineUser("Build it.", "human") & lineSaid(broken) &
@@ -4252,7 +4251,7 @@ suite "Hooks":
 
 
   test "table of claims is one whose header holds column GUIDE.md names for block or reflection":
-    # Case as found (finding 4 of critic of corrections, #1028): reflection that adds
+    # Case as found (finding 4 of critic of follow-up round, #1028): reflection that adds
     #   `| # | Cause |` was refused, though GUIDE.md named no table of claims by `#`, and
     #   `| Claim | Resolution criterion | Met |` was refused by rule that names no
     #   `Resolution criterion`. Domain: each column of each form, and column of none, with other
@@ -4351,7 +4350,7 @@ suite "Hooks":
     #   first number of cell, with no finding. Domain: each unit of bullet, each form of value,
     #   each state, under `Predicted` and under `#`; bare value reads in unit text names, as its
     #   percentiles stand bare, and value of other unit is refused, as is cell that opens with no
-    #   value (finding 1 of critic of corrections).
+    #   value (finding 1 of critic of follow-up round).
     const
       numbers = "## Prediction\n\n**Subagent:** builder of the fix, fresh context.\n\n" &
         "- Work: tokens summed over its requests: 100,000, 160,000 and 300,000, as the 5th, " &
@@ -4398,10 +4397,10 @@ suite "Hooks":
 
 
   test "result of number of bullets that opens with no value is refused, as log reads none (#1028)":
-    # Case as found (finding 1 of critic of corrections): each cell below logged no outcome with no
-    #   finding, as check read only cell that opens with value. Domain: each state of each case,
-    #   and each result of scored number of log of root curator (`RESULTS_LOGGED`), through hook
-    #   and through reader of log; hook refuses each result whose value log reads as none.
+    # Case as found (finding 1 of critic of follow-up round): each cell below logged no outcome with
+    #   no finding, as check read only cell that opens with value. Domain: each state of each case,
+    #   and each result of scored number of log of root curator (`RESULTS_LOGGED`), through hook and
+    #   through reader of log; hook refuses each result whose value log reads as none.
     const found = [(0, "s08, 170,000, inside"), (1, "m01: $1.10, inside"), (0, "✅ 170,000"),
       (1, "✅ $1.10, in $0.40–$2.00"), (2, "r1: 15"), (0, "~170k, inside"), (1, "about $1.10")]
     for (k, cell) in found:
@@ -4517,7 +4516,7 @@ suite "Hooks":
 
 
   test "result refuses scale of bare cost or time, two marks of group, and other space (#1028)":
-    # Case as found (finding 2 of critic of corrections): bullet of time took `15 M, inside` as
+    # Case as found (finding 2 of critic of follow-up round): bullet of time took `15 M, inside` as
     #   15,000,000 minutes, result `39 100,000, inside` took 39,100, and `39.1 M` with no-break
     #   space took 39.1, each with no finding. Domain: each scale on bare value of each unit of
     #   bullets, each order of two marks of group, comma before digit, and each space of Unicode
@@ -4671,9 +4670,9 @@ suite "Hooks":
 
 
   test "line `**Subagent:**` gives tokens and cost as cell reads value, or is refused (#1028)":
-    # Case as found (findings 2 and 3 of critic of corrections): line gave 0 tokens with no finding
-    #   for `**170,000** tokens`, `` `170,000` tokens `` and `39.1 K tokens`, and 2,170,000 for
-    #   `builder of round 2 170 000 tokens`. Domain: each mark of emphasis or code around each
+    # Case as found (findings 2 and 3 of critic of follow-up round): line gave 0 tokens with no
+    #   finding for `**170,000** tokens`, `` `170,000` tokens `` and `39.1 K tokens`, and 2,170,000
+    #   for `builder of round 2 170 000 tokens`. Domain: each mark of emphasis or code around each
     #   figure, each scale that cell reads or refuses, group after space, each form of cost, and
     #   reflection with no such line, which takes no finding.
     const
@@ -4742,7 +4741,7 @@ suite "Hooks":
 
 
   test "line `**Subagent:**` that gives two figures of tokens or two costs is refused (#1028)":
-    # Case as found (probe of line of critic of corrections, rerun at head of corrections):
+    # Case as found (probe of line of critic of follow-up round, run again at its head):
     #   `builder at $3.00 per 1M tokens, 170,000 tokens and $1.10` gave 1,000,000 tokens and $3.00,
     #   with no finding.
     #   Domain: one, two or no figure before ` tokens`, and one, two or no `$` that opens figure,

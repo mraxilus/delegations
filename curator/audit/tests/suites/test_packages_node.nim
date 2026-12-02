@@ -238,15 +238,15 @@ suite "Static check":
     # Case: review of #1069; each form passed, since line opening `/*` or `*` was skipped whole,
     #   quote of regular expression opened string, and `${}` read as text of template.
     #   Domain: comment before import on its line and on line above, line opening `*` in code,
-    #   regular expression holding quote, `${}` on one line, on line below, and holding braces;
-    #   then operand across line, `/` in class, division before `/` in string, and string that
-    #   line ends; then division after expression, and after variable named `from`, expression
-    #   after block, and line that backslash continues in string, as second review of #1069 found
-    #   breaks of each pass; then comment and tab before specifier, spread before `require`, and
-    #   division after `++` and `--`, which that review found passing. Case with comment across
-    #   line holds count of lines past it, and its `lodash` stays cost of module. Then form feed,
-    #   vertical tab and space of no break before specifier, `+-` and `+++` before expression, and
-    #   comment `/*/ */`, as third review found.
+    #   regular expression holding quote, `${}` on one line, on line below, and holding braces; then
+    #   operand across line, `/` in class, division before `/` in string, and string that line ends;
+    #   then division after expression, and after variable named `from`, expression after block, and
+    #   line that backslash continues in string, as second review of #1069 found code broken on
+    #   purpose at each still passing; then comment and tab before specifier, spread before
+    #   `require`, and division after `++` and `--`, which that review found passing. Case with
+    #   comment across line holds count of lines past it, and its `lodash` stays cost of module.
+    #   Then form feed, vertical tab and space of no break before specifier, `+-` and `+++` before
+    #   expression, and comment `/*/ */`, as third review found.
     for (text, line) in [
       ("/* note */ import x from 'lodash';", 1),
       ("/* a\n b */ import x from 'lodash';", 2),
@@ -282,7 +282,7 @@ suite "Static check":
     ]:
       let found = checkScript(PATH_SCRIPT, text)
       check found.len == 1 and found[0].line == line
-    # Case: fifth review of #1069; break that dropped U+1680, U+2000 or U+205F passed. Domain:
+    # Case: fifth review of #1069; code that dropped U+1680, U+2000 or U+205F passed. Domain:
     #   each space of JavaScript `WhiteSpace` outside ASCII, written out.
     for space in [
       "\xC2\xA0", "\xE1\x9A\x80", "\xE2\x80\x80", "\xE2\x80\x81", "\xE2\x80\x82",
@@ -412,7 +412,8 @@ suite "Static check":
       "/\t/cdn.example/a.js", "/\r/cdn.example/a.js", "&#47&#47cdn.example/a.js",
       "&#x2F&#x2Fwww.example/a.js", "&#X2F;/cdn.example/a.js", "https&colon;//cdn.example/a.js",
       "https:cdn.example/a.js", "https:/cdn.example/a.js",
-      # Case: fourth review of #1069; named reference, leading zeros, and each break that passed.
+      # Case: fourth review of #1069; named reference, leading zeros, and each fault put in on
+      #   purpose that passed.
       "/&Tab;/cdn.example/a.js", "/&NewLine;/cdn.example/a.js", "/&bsol;cdn.example/a.js",
       "&bsol;&bsol;cdn.example/a.js", "&#0000000047;&#0000000047;cdn.example/a.js",
       "&#x000000002F;/cdn.example/a.js", "https&#00000000058;//cdn.example/a.js",
@@ -447,7 +448,7 @@ suite "Static check":
       "<base src=\"https://cdn.example/\"><script src=\"a.js\"></script>",
     ]:
       check checkPage(PATH_PAGE, page).len == 0
-    # Case: break of #1069 that read no entity, none in capitals, or first alone, passed, since
+    # Case: code of #1069 broken to read no entity, none in capitals, or first alone, passed, since
     #   `&h;` in path was finding alone. Domain: entity in capitals, then in small letters, beside
     #   plain path, each at its line; then as fifth review found, entity before tab, and entity in
     #   small letters alone. Default of attribute can name address too, so it takes same rule.
@@ -481,9 +482,9 @@ suite "Static check":
       "<x:base href=\"https://cdn.example/\"><script src=\"a.js\"></script>",
       "<iframe srcdoc=\"&lt;script src=https://cdn.example/a.js&gt;&lt;/script&gt;\"></iframe>",
       "<IFRAME SRCDOC='a'></IFRAME>",
-      # Case: sixth review of #1069; break that passed each of these passed suite. Domain: no
-      #   space after quoted value, other quote inside value, `<` before tag, and `xml:base`, which
-      #   moves each path of SVG as `<base>` does; then style sheet of XML, which as XSLT can
+      # Case: sixth review of #1069; code broken on purpose at each of these passed suite. Domain:
+      #   no space after quoted value, other quote inside value, `<` before tag, and `xml:base`,
+      #   which moves each path of SVG as `<base>` does; then style sheet of XML, which as XSLT can
       #   build script of other host, from page itself or from that host.
       "<script x=\"a\"src=\"https://cdn.example/a.js\"></script>",
       "<script x='\"==' src=\"https://cdn.example/a.js\"></script>",
