@@ -14,8 +14,8 @@
 ##     names `#N` outside link or cites charter reference with no description, sign-off from
 ##     turn that read no open issue of its role, call of subagent of kind that no block of
 ##     earlier model turn naming that kind predicts with no subagent started between them,
-##     report of critic with no reflection after it, and cell of reflection that is neither
-##     whole claim of block call took nor `No prediction`;
+##     report of critic, reviewer, researcher, surveyor or driver with no reflection after it,
+##     and cell of reflection that is neither whole claim of block call took nor `No prediction`;
 ##     `start` prints role, read order, each finding of drift, headings of record branch works
 ##     on, and carried list; `prompt` reads each message of Architect; `push` and `msg` serve
 ##     git hooks.
@@ -64,7 +64,8 @@
 ##   Blocks of subagents hold at end of each model turn, as Architect ruled on #962 and #969
 ##     (`checkBlocks`): call of subagent of kind takes `## Prediction` block that names its
 ##     kind, of model turn before its own and after each earlier turn that starts subagent,
-##     nearest turn first; each report of critic takes `## Reflection` block after it; each
+##     nearest turn first; each report of kind of `KINDS_REFLECTED` takes `## Reflection` block
+##     after it, since builder, investigator and measurer reflect after their critic; each
 ##     cell under `Predicted` of reflection is one whole claim of block call took, with or
 ##     without its label, or `No prediction`. Block of tables, as `D1 a` of #1028 rules
 ##     (comment 7218520265), gives each claim number, text, confidence or rising percentiles,
@@ -156,6 +157,10 @@ type  #  TODO: Document.
     turn*: int  ## Index of model turn holding item, from 0.
     at*: int  ## Index of item in order of transcript, over items of every entry.
 
+  Report* = object  ## Define one report that asks for reflection: where it stands, and its kind.
+    place*: Place  ## Where hand-back, or result of call in foreground, stands.
+    kind*: string  ## Kind of subagent that reports, one of `KINDS_REFLECTED`.
+
   Subagent* = object  ## Define one `Agent` call of transcript, i.e. subagent it starts.
     kind*: string  ## Input `subagent_type`, such as `builder`.
     description*: string  ## Input `description`.
@@ -239,7 +244,7 @@ type  #  TODO: Document.
     calls*: seq[Subagent]  ## Each `Agent` call, in order.
     predictions*: seq[Block]  ## Each `## Prediction` block, in order.
     reflections*: seq[Block]  ## Each `## Reflection` block, in order.
-    reports*: seq[Place]  ## Each report of critic: hand-back, or result of call in foreground.
+    reports*: seq[Report]  ## Each report that asks for reflection, in order.
     thinking*: seq[Place]  ## Each item of type `thinking` or `redacted_thinking`.
     texts*: seq[Place]  ## Each item of type `text`.
 
@@ -429,8 +434,11 @@ const  #  TODO: Document.
   MARKS_END_KIND = {',', '.', ':'}
     ## Marks after word of kind that match drops, once, as in `builder,` (7022770415) and
     ##   `builder.` or `builder:` (7027197745).
-  HEADING_REFLECTION* = "## Reflection"  ## Heading of block that answers report of critic.
-  KIND_CRITIC* = "critic"  ## Kind whose report asks for reflection.
+  HEADING_REFLECTION* = "## Reflection"  ## Heading of block that answers report of subagent.
+  KIND_CRITIC* = "critic"  ## Kind that checks report of other subagent.
+  KINDS_REFLECTED* = [KIND_CRITIC, "reviewer", "researcher", "surveyor", "driver"]
+    ## Kinds whose report asks for reflection right after it (D1 b of #1117); builder,
+    ##   investigator and measurer reflect after their critic, and resolver takes answer.
   KIND_PEER = "peer"  ## Kind `origin.kind` of entry gives hand-back of subagent.
   TYPE_QUEUED = "queued_command"  ## Type of attachment that hand-back queued inside turn takes.
   STATUS_LAUNCHED = "async_launched"
@@ -3188,8 +3196,10 @@ func checkTables(subagents: Subagents): seq[Finding] =
 
 
 func checkReflections(subagents: Subagents; kinds: openArray[string]): seq[Finding] =
-  ## Report each report of critic in current model turn with no `## Reflection` block of its own
-  ##   after it, and each table of reflection of turn that quotes no claim call took.
+  ## Report each report of current model turn with no `## Reflection` block of its own after it,
+  ##   and each table of reflection of turn that quotes no claim call took.
+  ##   Report is of kind of `KINDS_REFLECTED`: critic (6974524232), or kind that takes no critic
+  ##     (D1 b of #1117), since reflection of that kind otherwise holds by reading alone.
   ##   Reports match headings earliest first, so n reports need n headings, and heading counts
   ##     above first `## Sign-off` or working line of last text of turn alone, whichever comes
   ##     first, since reflection comes before any sign-off or working line (6974524232).
@@ -3199,12 +3209,12 @@ func checkReflections(subagents: Subagents; kinds: openArray[string]): seq[Findi
   ##     `No prediction` (7015791554); each run of whitespace collapses, as ruling holds.
   let
     current = subagents.turns - 1
-    reports = subagents.reports.filterIt(it.turn == current)
+    reports = subagents.reports.filterIt(it.place.turn == current)
   var free = subagents.reflections.filterIt(it.place.turn == current and it.is_counted)
     .mapIt(it.place.at)
   for n, report in reports:
     var k = 0
-    while k < free.len and free[k] <= report.at: inc k
+    while k < free.len and free[k] <= report.place.at: inc k
     if k < free.len:
       free.delete(k)
       continue
@@ -3212,9 +3222,9 @@ func checkReflections(subagents: Subagents; kinds: openArray[string]): seq[Findi
       "",
       0,
       Check.Reflection,
-      "Report of critic takes `" & HEADING_REFLECTION & "` block of its own after it, above " &
-        "any sign-off or working line (GUIDE.md, Prediction, critic and reflection); got none " &
-        "for report `" & $(n + 1) & "` of `" & $reports.len & "` in this turn.",
+      "Report of " & report.kind & " takes `" & HEADING_REFLECTION & "` block of its own after " &
+        "it, above any sign-off or working line (GUIDE.md, Prediction, critic and reflection); " &
+        "got none for report `" & $(n + 1) & "` of `" & $reports.len & "` in this turn.",
     )
   let taken = subagents.blocksTaken(kinds).filterIt(it >= 0)
     .mapIt(subagents.predictions[it].text.forecasts).concat
@@ -3573,34 +3583,39 @@ func blocksText(lines: openArray[string], heading: string): seq[tuple[line: int,
     result.add (line: i, text: lines.toOpenArray(i + 1, stop - 1).join("\n"))
 
 
-func isReport(origin: JsonNode): bool =
-  ## Decide whether origin of entry names hand-back of critic: kind `peer`, name `critic`.
-  origin{"kind"}.getStr == KIND_PEER and origin{"name"}.getStr == KIND_CRITIC
+func kindReport(origin: JsonNode): string =
+  ## Read kind that origin of entry names as hand-back that asks for reflection: kind `peer`,
+  ##   name of `KINDS_REFLECTED`; empty for any other origin.
+  let name = origin{"name"}.getStr
+  if origin{"kind"}.getStr == KIND_PEER and name in KINDS_REFLECTED: name else: ""
 
 
-func isReportEntry(
+func kindReportEntry(
   entries: openArray[JsonNode], i: int; calls: openArray[Subagent]
-): bool =
-  ## Decide whether entry `i` is report of critic: hand-back as `user` entry, hand-back queued
-  ##   inside turn as attachment `queued_command`, or result of call of critic in foreground.
+): string =
+  ## Read kind of subagent whose report entry `i` is, where its kind asks for reflection
+  ##   (`KINDS_REFLECTED`): hand-back as `user` entry, hand-back queued inside turn as attachment
+  ##   `queued_command`, or result of call in foreground; empty where entry is no such report.
   ##   Result with status `async_launched` is launch notice, and result whose `agentId` sends
   ##     later hand-back points at that one, so neither is report.
   let e = entries[i]
   case e{"type"}.getStr
   of "attachment":
-    return e{"attachment", "type"}.getStr == TYPE_QUEUED and e{"attachment", "origin"}.isReport
+    if e{"attachment", "type"}.getStr != TYPE_QUEUED: return ""
+    return e{"attachment", "origin"}.kindReport
   of "user": discard
-  else: return false
-  if e{"origin"}.isReport and e{"origin", "handback"}.getBool: return true
+  else: return ""
+  if e{"origin", "handback"}.getBool and e{"origin"}.kindReport.len > 0:
+    return e{"origin"}.kindReport
   let tool = e{"toolUseResult"}
-  if tool{"status"}.getStr == STATUS_LAUNCHED: return false
-  var is_result = false  # Result of call of critic in foreground.
+  if tool{"status"}.getStr == STATUS_LAUNCHED: return ""
+  var kind = ""  # Kind of call in foreground whose result entry holds.
   for item in e{"message", "content"}.getElems:
     let id = item{"tool_use_id"}.getStr
-    if item{"type"}.getStr == "tool_result" and id.len > 0 and
-        calls.anyIt(it.id == id and it.kind == KIND_CRITIC and it.is_foreground):
-      is_result = true
-  if not is_result: return false
+    if item{"type"}.getStr != "tool_result" or id.len == 0: continue
+    for call in calls:
+      if call.id == id and call.kind in KINDS_REFLECTED and call.is_foreground: kind = call.kind
+  if kind.len == 0: return ""
 
   # Read later hand-back of same agent, which result points at.
   let agent = tool{"agentId"}.getStr
@@ -3608,8 +3623,8 @@ func isReportEntry(
     let origin =
       if later{"type"}.getStr == "attachment": later{"attachment", "origin"} else: later{"origin"}
     if agent.len > 0 and origin{"kind"}.getStr == KIND_PEER and origin{"from"}.getStr == agent:
-      return false
-  true
+      return ""
+  kind
 
 
 func usesRejected(e: JsonNode): seq[string] =
@@ -3626,7 +3641,7 @@ func usesRejected(e: JsonNode): seq[string] =
 
 
 func toSubagents(entries: openArray[JsonNode]): Subagents =
-  ## Read each `Agent` call, block, report of critic, thinking and text of transcript, in order,
+  ## Read each `Agent` call, block, report, thinking and text of transcript, in order,
   ##   with model turn of each.
   ##   Fence reads over joined text of each entry, as `parseTurn` joins it, so fence crossing two
   ##     items reads right; each item still ends its own block. Fence is `fencedOut`'s, so tilde
@@ -3651,7 +3666,8 @@ func toSubagents(entries: openArray[JsonNode]): Subagents =
     if e{"type"}.getStr != "assistant":
       let rejected = e.usesRejected
       if rejected.len > 0: result.calls.keepItIf(it.id notin rejected)
-      if entries.isReportEntry(i, result.calls): result.reports.add Place(turn: turn, at: at)
+      let kind = entries.kindReportEntry(i, result.calls)
+      if kind.len > 0: result.reports.add Report(place: Place(turn: turn, at: at), kind: kind)
       # Result names model harness ran subagent on, which replaces model input asked for.
       let model = e{"toolUseResult", "resolvedModel"}.getStr
       if model.len > 0:
