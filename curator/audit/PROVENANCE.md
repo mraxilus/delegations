@@ -2672,12 +2672,12 @@ named project with no lock, so the issue never closes for work not done.
 - Rejected: `npm outdated`, which prints `{}` over a lock with no `node_modules` (npm 10.9.9).
 - Cost: one ask for each lock and for each dev dependency, 4.8 s over the three locks, 2026-11-27.
 - Verified by `suites/test_packages_node.nim`, and by `nim r koch check` at `e6936a30`, 2026-11-28,
-  whose one finding is held for `pga_visualiser`. By hand on 2026-11-27, the suite fails on 131 of
-  132 faults that the curator and six reviews put into the code on purpose, and the one it misses
-  changes no verdict. With npm 10.9.9, the verb exits 0 over the tree, and
-  `list-projects --all --node` names the three. It exits 1 on a copy whose lock holds `lodash`
-  4.17.15. It exits 2 with the registry at a dead address, and on a named project with no lock. The
-  issue step held in ten cases under a stub `gh`, GNU bash 5.2.21.
+  whose one finding is held for `pga_visualiser`. By hand on 2026-11-27, the suite caught 131 of 132
+  faults planted by the curator and six reviews, and the one missed changes no verdict. With npm
+  10.9.9, the verb exits 0 over the tree, and `list-projects --all --node` names the three. It exits
+  1 on a copy whose lock holds `lodash` 4.17.15. It exits 2 with the registry at a dead address, and
+  on a named project with no lock. The issue step held in ten cases under a stub `gh`, GNU bash
+  5.2.21.
 
 ## Driven checks
 
