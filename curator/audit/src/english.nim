@@ -89,16 +89,16 @@ const  #  TODO: Document.
     ("indicate", "show"),
     ("initiate", "start"),
     ("leverage", "use"),
-    ("mend", "correct"),
-    ("mendable", "correctable"),
-    ("mended", "corrected"),
-    ("mending", "correcting"),
-    ("mends", "corrects or corrections"),
+    ("mend", "correct, or say what changed"),
+    ("mendable", "correctable, or say what would change"),
+    ("mended", "corrected, or say what changed"),
+    ("mending", "correcting, or say what changes"),
+    ("mends", "corrects, or name the changes"),
     ("methodology", "method"),
     ("modify", "change"),
     ("moreover", "also"),
-    ("mutant", "break"),
-    ("mutants", "breaks"),
+    ("mutant", "say what you changed in the code on purpose, and what should catch it"),
+    ("mutants", "say what you changed in the code on purpose, and what should catch it"),
     ("nevertheless", "but"),
     ("numerous", "many"),
     ("obtain", "get"),
@@ -119,8 +119,8 @@ const  #  TODO: Document.
   ]
     ## Words outside approved dictionary, each with word STE approves, matched without case.
     ## Two carry period, since token keeps period STE's own spelling holds.
-    ## Each form of `mend` and `mutant` stands here as Architect ruled on #1149; `break` is word
-    ##   record of audit gives one edit that test must catch.
+    ## Each form of `mend` and `mutant` stands here as Architect ruled on #1149, and its help asks
+    ##   for plain rewording rather than one word in its place, as ruling of 2026-12-02 there says.
 
 
 type Block* = object  ## Define one prose block and lines it opens and closes on.
