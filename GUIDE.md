@@ -309,7 +309,7 @@ Then the subagent runs, and these steps follow:
   do not rise in one unit. It refuses a table of claims whose header lacks a column of its form, and
   a bullet beside the tables. A bullet with an indent, or a numbered item, holds no claim, so the
   hook passes it, as under `**Basis:**`. It refuses a criterion whose `#` holds no number, or names
-  no claim or a claim of an earlier criterion. Write the block again, whole and corrected, in your
+  no claim or a claim of an earlier criterion. Write the block again, whole and fixed, in your
   reply, a later turn whose block serves the call.
 - **The hook refuses a row of a reflection that quotes no whole claim of a block that a call
   took.** A row that holds `No prediction` passes. It also refuses a table of claims whose header
@@ -707,7 +707,7 @@ The `stop` hook refuses a turn that pushed or posted and closes with neither.
 
 **Where the `stop` hook refuses a message, reply with a diff of each error alone.** The hook reads
 the message once it is on screen, and the message stands there. So write one `diff` block. Put
-each wrong phrase after `-`, and that phrase corrected after `+`. Change only the wrong words, and
+each wrong phrase after `-`, and that phrase fixed after `+`. Change only the wrong words, and
 add no line that holds no error. Never send the message, a line of it, or its sign-off again.
 
 ```diff

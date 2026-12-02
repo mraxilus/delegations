@@ -1303,7 +1303,7 @@ same mark at an offset of −437, under the letter.
 
 The glyph source of release 2.539 gives `cbold-math` the `center` anchor alone. Tag 3.000 holds
 sources alone, with no bold letter source, and `notofonts.github.io` publishes 2.539 as its last
-build. So whether a later release corrects the anchors is unverified.
+build. So whether a later release fixes the anchors is unverified.
 
 **The docket draws each measure as one bar off its lower bound**, as the Architect chose.
 Multiplies, bytes moved and time each give one bar from ×1 to the library over the lower
