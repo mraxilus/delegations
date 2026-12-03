@@ -1,6 +1,6 @@
 # Python style
 
-Version 1. This file spells version 5 of `AGENTS.md` in Python. Each rule below names the
+Version 2. This file spells version 5 of `AGENTS.md` in Python. Each rule below names the
 decision of `AGENTS.md` that it spells, as (VI.9). Copy this file into a project as `STYLE.md`,
 beside `AGENTS.md`.
 
@@ -23,7 +23,7 @@ beside `AGENTS.md`.
   Commit `pyproject.toml`, `uv.lock` and `.python-version`, and never `.venv/`.
 - The source of a module lives in `src/<module>/__init__.py`, with an empty `py.typed` beside it,
   as `uv init --lib` writes them. `.gitignore` holds `__pycache__/` and `build/`. The folders of
-  uv, ruff, mypy, pytest and hypothesis each tell git to ignore them.
+  uv, ruff, pytest and hypothesis each tell git to ignore them, and ty writes none.
 - A licence that SPDX does not list takes the prefix `LicenseRef-`, because `uv_build` refuses an
   unknown term.
 
@@ -35,11 +35,12 @@ beside `AGENTS.md`.
 - The driver runs each tool as `sys.executable -m <tool>`, so each tool comes from the
   environment that uv synced.
 - The step of the formatter runs `ruff format --check`.
-- The verb `test` runs `ruff check`, then `mypy`, then pytest once for each stub
-  `tests/test_*.py`. mypy takes the place of a compiler, so a type error fails `test` before any
+- The verb `test` runs `ruff check`, then `ty check`, then pytest once for each stub
+  `tests/test_*.py`. ty takes the place of a compiler, so a type error fails `test` before any
   test runs. Each stub runs in its own process, so a configuration fails by name.
-- mypy checks each folder that `files` of `[tool.mypy]` lists. Add `tools` there once the driver
-  exists.
+- `ty check` reads each Python file of the project, so the driver needs no entry in its
+  configuration. `error-on-warning` of `[tool.ty.terminal]` makes each warning of ty fail the
+  gate.
 
 ## Names
 
@@ -127,16 +128,20 @@ beside `AGENTS.md`.
   (I.1).
 - **Lazy imports:** an import that only annotations use is `lazy` (PEP 810), as `ruff check` asks.
   So the module that it names loads only at its first use.
-- **Poison:** declare the tempting operation with `@deprecated("<alternative>", category=None)`.
-  Its body returns `NotImplemented` or raises `TypeError` (IV.1). mypy then fails each use,
-  through an operator too, and its message names the alternative. A test holds the poison with
-  `# type: ignore[deprecated]` on one use, because mypy fails on an ignore that it does not need.
+- **Poison:** give a tempting operator a parameter of type `Never`, and a body that raises
+  `TypeError` with the alternative (IV.1). ty then refuses each use of the operator, and the run
+  refuses it with the message. A test holds the poison with
+  `# ty: ignore[unsupported-operator]` on one use, because ty fails on an ignore that it does not
+  need.
+- A tempting method takes `@deprecated("<alternative>", category=None)` instead. ty fails each
+  call of it, and its message names the alternative. ty does not see a deprecated operator method
+  through its operator, so an operator takes the parameter of type `Never`.
 - **Build-time option:** an environment variable `<LIBRARY>_<OPTION>`, read once at import into a
   `Final` global with a default (II.5). Validate it at import, with one `raise` for each reason to
   fail, as the worked example does. No routine branches on it.
 - **Distinct type:** a frozen dataclass with slots wraps a primitive, and refuses each value
   outside its domain in `__post_init__` (IV.2, IV.8). Define only the operators that the domain
-  has, and mypy refuses each other operator.
+  has, and ty refuses each other operator.
 - **Absence and floats:** return `T | None` for absence, and never `-1` or `nan` (IV.4). Where a
   failed case still carries a value, return a `NamedTuple` with a named flag. Compare floats with
   `math.isclose`, with `rel_tol` and `abs_tol` both set to the tolerance (IV.5). Python cannot
@@ -149,9 +154,10 @@ beside `AGENTS.md`.
 - **Storage:** a closed domain is an `Enum` (IV.6). Its table is a `tuple`, or a mapping that
   only reads, and the module builds it once, at import. Python puts each object on the heap, so
   the gate holds in that shape alone.
-- **Signatures:** annotate each parameter and each return, because mypy runs in strict mode. A
-  dataclass of several fields takes `kw_only=True`, so each construction names its arguments
-  (X.3). A wrapper of one primitive converts by a positional call, as `Step(3)` does.
+- **Signatures:** annotate each parameter and each return, as `ruff check` asks, so that ty
+  checks each call. A dataclass of several fields takes `kw_only=True`, so each construction
+  names its arguments (X.3). A wrapper of one primitive converts by a positional call, as
+  `Step(3)` does.
 - **Fields:** a field with no default is required, and each other field takes its default inline.
 - **Profiler:** profile from outside, as `python -m cProfile`, so no module imports an instrument
   (VII.4).
@@ -192,7 +198,7 @@ exist, and the network was refused. Each command below then passed:
 uv sync --locked --offline
 uv run --locked --offline ruff format --check
 uv run --locked --offline ruff check
-uv run --locked --offline mypy
+uv run --locked --offline ty check
 uv run --locked --offline python -m pytest tests/test_modulus_4.py
 uv run --locked --offline python -m pytest tests/test_modulus_5.py
 ```
@@ -213,7 +219,12 @@ requires-python = "==3.15.2"
 dependencies = []
 
 [dependency-groups]
-dev = ["hypothesis==6.170.27", "mypy==2.4.1", "pytest==9.2.0", "ruff==0.17.6"]
+dev = [
+    "hypothesis==6.170.27",
+    "pytest==9.2.0",
+    "ruff==0.17.6",
+    "ty==1.1.0",
+]
 
 [build-system]
 requires = ["uv_build==0.13.12"]
@@ -252,21 +263,12 @@ order-by-type = false  # Case does not count (X.10).
 [tool.ruff.lint.pydocstyle]
 convention = "pep257"
 
-[tool.mypy]
-enable_error_code = [
-    "deprecated",
-    "exhaustive-match",
-    "possibly-undefined",
-    "redundant-expr",
-    "truthy-bool",
-]
-files = ["src", "tests"]
-strict = true
-warn_unreachable = true
-
 [tool.pytest]
 strict = true
 filterwarnings = ["error"]
+
+[tool.ty.terminal]
+error-on-warning = true  # Each warning fails gate.
 ```
 
 `src/ring/__init__.py`:
@@ -292,8 +294,7 @@ Cost model unread: no hot path; each operation is one addition and one modulo (u
 
 from dataclasses import dataclass
 import os
-from typing import Final
-from warnings import deprecated
+from typing import Final, Never
 
 MODULUS: Final = int(os.environ.get("RING_MODULUS", "4"))
 """Count steps of ring; validated below."""
@@ -335,12 +336,9 @@ class Step:
         """Read inverse of step; reach for name in prose, symbol in equations."""
         return -self
 
-    @deprecated(
-        "Ring has no order; sort by `position` where order of positions is meant.", category=None
-    )
-    def __lt__(self, other: Step) -> bool:
-        """Poison order of steps."""
-        return NotImplemented
+    def __lt__(self, other: Never) -> bool:
+        """Poison order of steps; type `Never` makes checker refuse each use."""
+        raise TypeError("Ring has no order; sort by `position` where order of positions is meant.")
 
 
 ZERO: Final = Step(0)
@@ -406,8 +404,8 @@ class TestRing:
 
     def test_order_is_poisoned(self) -> None:
         """Refuse order of steps, at type check and at run."""
-        with pytest.raises(TypeError, match="not supported"):
-            _ = Step(0) < Step(1)  # type: ignore[deprecated]  # unused ignore fails gate
+        with pytest.raises(TypeError, match="Ring has no order"):
+            _ = Step(0) < Step(1)  # ty: ignore[unsupported-operator]  # unused ignore fails gate
 ```
 
 `tests/conftest.py`:

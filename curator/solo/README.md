@@ -34,7 +34,7 @@ matrix over `-d:ring.modulus=4` and `-d:ring.modulus=5`.
 
 ## Status
 
-`SOLO.md` is at version 5, `STYLE.md` is at version 2, and `python/STYLE.md` is at version 1.
+`SOLO.md` is at version 5, `STYLE.md` is at version 2, and `python/STYLE.md` is at version 2.
 Every ring law of the Nim example is verified by exhaustive enumeration, in both ring sizes. The
 Python example passed its gate outside this repository (`PROVENANCE.md`, Python style).
 Unreviewed by a human.
