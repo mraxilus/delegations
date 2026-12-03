@@ -72,7 +72,7 @@ type  #  TODO: Document.
     Capital  ## Claim opens in lowercase; fix writes capital.
     Period  ## Claim ends with no closing mark; fix writes period.
     Cut  ## Claim ends on function word, other mark or `e.g.`; hand closes it.
-    Lowercase  ## Line opens in lowercase after sentence end; hand mends it.
+    Lowercase  ## Line opens in lowercase after sentence end; hand fixes it.
 
   Fault = object  ## Define one fault of claim, at its word.
     kind: KindFault
@@ -130,7 +130,7 @@ const  #  TODO: Document.
     "Claim of comment opens with capital",
     "Claim of comment closes with period",
     "Claim of comment ends cut short, so hand closes it",
-    "Line of comment opens in lowercase after sentence end, so hand mends it",
+    "Line of comment opens in lowercase after sentence end, so fix it by hand",
   ]
     ## Sentence of message of each fault, which value follows.
   LUT_HELP_BY_FAULT: array[KindFault, string] = [
