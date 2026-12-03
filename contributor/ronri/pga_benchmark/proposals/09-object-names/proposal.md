@@ -7,9 +7,9 @@ of one basis-set type.
 bases.
 So the code reads line by line beside the book.
 
-**What it costs.** Nothing at run time, but a compiler message can print the generic with its
-bases, and not the name. A `Motor` applied to a `Point` returns the type named `Flector`, and not
-`Point`. The names cover rga4d and cga5d alone.
+**What it costs.** Nothing at run time, but a compiler message prints the basis-set type, such as
+`Multivector2`, and not the object name. A `Motor` applied to a `Point` returns the type named
+`Flector`, and not `Point`. The names cover rga4d and cga5d alone.
 
 ## Problem
 
@@ -36,7 +36,7 @@ dimensions and the metric.
 | Option | Why it lost |
 |--------|-------------|
 | `RoundPoint`, in the word order of the domain | V.2 puts the head first, as in `PointRound` |
-| The names in `pga.nim` | It holds aliases of operators alone, as its header says (D25 b) |
+| The names in `pga.nim` | Its code holds aliases of operators alone, as its header says (D25 b) |
 
 ## Costs
 
@@ -47,13 +47,15 @@ dimensions and the metric.
   of this change on one value of `DIMENSIONS`, joined with the metric, is the first of its form in
   the library.
 - **Place.** The names stand beside the basis-set types, where a TODO of the author lists `Point,
-  Line, Plane, Volume, Motor, Flector`. So a reader meets them in the module of types, and not with
-  the operators. A caller still reaches them through `pga`, which exports that module whole.
+  Line, Plane, Volume, Motor, Flector`. Their guard is the first module-level `when` of
+  `pga/multivectors.nim`. A TODO of `pga.nim` also lists the objects, and this change leaves it as
+  it stands. A caller reaches the names through `pga`, which exports that module whole.
 - **No flat objects.** The flat objects wait on the flat basis-set types, which the library does
   not name yet.
-- **Printed name.** A product of P04 spells its basis set, so a compiler message prints its type
-  as the generic with its bases. The name shows only where the importer writes it. A law holds
-  that two types are equal, and no law holds the name that a compiler message prints.
+- **Printed name.** A product of P04 returns the named basis-set type, so a compiler message prints
+  it as `Multivector2`, and not as `Line`. The name of an object shows only where the importer
+  writes it. A law holds that two types are equal, and no law holds the name that a compiler message
+  prints.
 - **Moved objects.** A product returns what its table can reach, as P04 states. So a `Motor`
   applied to a `Point` or a `Plane` returns `MultivectorOdd`, which this change names `Flector`,
   and applied to a `Line` it returns `Motor`. The antiproduct `⟇` of two planes holds 7 bases, so
@@ -70,12 +72,12 @@ dimensions and the metric.
 
 ## Open decisions
 
-None. The Architect ruled each decision of this proposal on
-[the list of decisions (#921)](https://github.com/mraxilus/delegations/issues/921), as D20 a to
-D25 b. The library takes the names right after P04. No name stands at rga3d or at cga4d until a
-later change adds names with their laws. `MultivectorOdd` and `MultivectorEven` stay unnamed at
-cga5d, where the motion operator is antieven. The names of flat objects wait for the flat types,
-and the names stand beside the basis-set types.
+None. The Architect ruled each decision of this proposal on [the list of decisions
+(#921)](https://github.com/mraxilus/delegations/issues/921). The rulings are D20 a, D21 b, D22 b,
+D23 a, D24 a and D25 b. No name stands at rga3d or at cga4d until a later change adds names with
+their laws. `MultivectorOdd` and `MultivectorEven` stay unnamed at cga5d, where the motion operator
+is antieven. The names of flat objects wait for the flat types, and the names stand beside the
+basis-set types.
 
 ## Landing
 
@@ -85,7 +87,7 @@ and the names stand beside the basis-set types.
 - **Quotes.** The one quote of this change is the call `defineMultivectors()` of
   `pga/multivectors.nim`, with the banner `#[ Multivector Accessors ]#` after it. No other
   proposal or change quotes those lines. So this proposal lands after P04 in any order with the
-  rest, and P10 applies on top of it in either order.
+  rest, but P99, which replaces the file whole. P10 applies on top of it in either order.
 
 ## Evidence
 
@@ -101,5 +103,5 @@ laws on 256 seeded samples:
   alone declares `Point` at rga3d and `PointRound` at cga4d, and `laws.nim` stops on both.
 
 `laws.nim` also prints the type of each first wedge, and of a binding declared with the object
-name. At rga4d, it prints the type of `p ∧ q` as `MultivectorOf` of six bases, and a binding
-declared as `Line` as `Line`. These prints are evidence, and never guard.
+name. At rga4d, it prints the type of `p ∧ q` as `Multivector2`, the basis-set type, and a
+binding declared as `Line` as `Line`. These prints are evidence, and never guard.
