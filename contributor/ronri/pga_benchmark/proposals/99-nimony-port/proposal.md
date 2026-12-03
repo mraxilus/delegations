@@ -46,7 +46,7 @@ moving target. This proposal records that target at one commit, and waits for a 
 ## Alternatives
 
 - **Port at a release of Nimony.** No release exists. A port now finds the defects of Nimony
-  while Nimony can still fix them before its first release.
+  while the authors of Nimony can still fix them upstream.
 - **Nimony master at 1df3edf5.** It needs 3 patches in place of 9. But it builds the imports again
   for each module that evaluates a constant. The port stays at 941d128, as the Architect ruled on
   2026-11-15.
@@ -73,7 +73,7 @@ moving target. This proposal records that target at one commit, and waits for a 
   integer index into `array[Basis, T]` by design. A constant basis outside a subset multivector
   fails at run time, where Nim 2 rejects it at compile time (X2).
 - **Compiler.** The port needs a compiler with 9 patches until Nimony fixes each defect itself.
-  Master 1df3edf5 already holds the fixes of C1, C4, C5, C6, C7 and C9.
+  Master 1df3edf5 already fixes the defects of C1, C4, C5, C6, C7 and C9.
 
 ## Open decisions
 

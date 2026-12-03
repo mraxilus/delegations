@@ -60,7 +60,7 @@ Port keeps modules, names and order of Nim 2 library, apart from what rows say. 
   same module (`verify/single/s2_types_in_cayleys.log`). Three causes. First, collector of constant
   program copies node `efld` of enum field as statement, also from routine body, and master fixes it
   (nim-lang/nimony#2866). Second, template `[]` reaches program in raw body of signature phase,
-  and C6 does not help there, as raw body still holds `(at cell 0)`. Master fails on second cause,
+  and C6 does not fix that cause, as raw body still holds `(at cell 0)`. Master fails on second cause,
   also for `func` `[]`, `[]=` and `items` of module (`upstream/S2.md`). Third, generic object type
   of same module, in signature of function that constant calls, is undeclared in that program:
   "undeclared identifier: Pair". Containers `Chiral`, `Formal`, `Partial` and `Spatial` are such
@@ -244,7 +244,7 @@ Port keeps modules, names and order of Nim 2 library, apart from what rows say. 
   "ambiguous call: 'inner'", then "cannot evaluate expression at compile time: outer(1)", also as
   plugin argument. Phase is trigger, not `static`: `const` inside routine fails too, and
   module-level `const` of same call builds and prints `2` (`verify/single/nested_static/`).
-  Collector copies nested routine twice; with 3 lines changed in collector, reproduction builds
+  Collector copies nested routine twice; a change of 3 lines to Nimony makes reproduction build
   (`upstream/S10.md`). Not patched; constant adds one line.
 
 ### S11
