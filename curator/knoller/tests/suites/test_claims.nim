@@ -186,7 +186,7 @@ func cut(word: string): string =
 
 func lowercase(word: string): string =
   ## Read short text of finding of line opening in lowercase at word after sentence end.
-  "line of comment opens in lowercase after sentence end, so hand mends it; got `" & word &
+  "line of comment opens in lowercase after sentence end, so fix it by hand; got `" & word &
     "`; help: open the line with a capital letter, or join it to the sentence above"
 
 
