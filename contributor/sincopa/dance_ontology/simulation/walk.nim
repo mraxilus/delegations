@@ -600,6 +600,17 @@ proc isSwanDrawn(couple: Couple, straight: Arm): bool =
   for i in 0..<couple.links.len: arms.add couple.poseLink(i).arms
   arms.isSwanDrawn(couple.links, straight)
 
+func isSwanStood(walk: Walk, links: seq[Link], swan: Option[Swan]): bool =
+  ## Tell whether walk stands `swan` as its card draws it at its moment nearest swan, within
+  ## step of it (`isSwanDrawn`), or names none.
+  if swan.isNone: return true
+  var nearest = none(int)
+  for i, moment in walk.moments:
+    let off = abs(moment.at - swan.get.turns)
+    if off <= STEP and (nearest.isNone or off < abs(walk.moments[nearest.get].at - swan.get.turns)):
+      nearest = some(i)
+  nearest.isSome and walk.moments[nearest.get].arms.isSwanDrawn(links, swan.get.straight)
+
 proc standsAt(
   rig: Rig,
   band: Band,
@@ -734,7 +745,8 @@ proc isHoldingAt*(
            straight).is_holding
 
 proc isReachingSearched(
-  rig: Rig; band: Band; links: seq[Link]; turns: float; is_away: bool; who, head: Body
+  rig: Rig; band: Band; links: seq[Link]; turns: float; is_away: bool; who, head: Body;
+  swan: Option[Swan]
 ): bool =
   ## Whether couple carry this hold that far from any distance they may stand at.
   ##   Card asks whether couple can do this, and couple choose where to stand for
@@ -743,6 +755,7 @@ proc isReachingSearched(
   ##     pays for whole search.
   ##   Sweep is asked for no more than card wants, so distance that gets there is
   ##     not walked further to find out how much further it would go.
+  ##   Card that ends at `swan` counts only walk that stands it as card draws it (`isSwanStood`).
   if turns == 0.0: return true
   ##   Distances are walked on every core at once, batch by batch, and taken in their order.
   let step = (if turns >= 0.0: STEP else: -STEP)
@@ -753,7 +766,7 @@ proc isReachingSearched(
   while first < asks.len:
     let batch = asks.batchFrom(first)
     for walk in onEveryCore(batch, walkedFor):
-      if walk.found_rest and not walk.is_stopped:
+      if walk.found_rest and not walk.is_stopped and walk.isSwanStood(links, swan):
         return true
     first += batch.len
   false
@@ -766,14 +779,16 @@ proc isReaching*(
   is_away = false,
   who = Body.Two,
   head = Body.Two,
+  swan = none(Swan),
 ): bool =
   ## Whether couple carry this hold that far from any distance they may stand at
   ## (`isReachingSearched`).  Twin's answer answers mirror image (`twinAnswering`).
+  ##   Card that ends at `swan` asks for it as its card draws it, and twin for mirror's swan.
   let twin = twinAnswering(links, turns, is_away)
   if twin.is_reflected:
-    return isReaching(rig, band, twin.links, twin.turns, is_away, who, head)
-  kept(REACHES, key(rig, links, $band, bits(turns), $is_away, $who, $head),
-       isReachingSearched(rig, band, links, turns, is_away, who, head))
+    return isReaching(rig, band, twin.links, twin.turns, is_away, who, head, mirrored(swan))
+  kept(REACHES, key(rig, links, $band, bits(turns), $is_away, $who, $head, $swan),
+       isReachingSearched(rig, band, links, turns, is_away, who, head, swan))
 
 func leap*(walk: Walk): float =
   ## Furthest any point of any held arm moves between two moments of walk.
@@ -1268,24 +1283,40 @@ proc isPlannedHolding*(
            $straight),
        asked())
 
+# Forward: planned reach through swan stands each path as planned way does, which follows.
+proc replayedWay(
+  rig: Rig, band: Band, links: seq[Link], is_away: bool, head: Body, path: Path,
+  swan: Option[Swan],
+): Walk
+
 proc isPlannedReaching*(
-  rig: Rig; band: Band; links: seq[Link]; turns: float; is_away: bool; who, head: Body
+  rig: Rig; band: Band; links: seq[Link]; turns: float; is_away: bool; who, head: Body;
+  swan = none(Swan)
 ): bool =
   ## Whether some planned way carries couple this far, `who` turning.  Twin's answer
   ## answers mirror image (`twinAnswering`).
+  ##   Way to `swan` plans hoop round its straight pair (`plan.Problem.straight`), and counts
+  ##     only where it stands swan as its card draws it (`replayedWay`).
   let twin = twinAnswering(links, turns, is_away)
   if twin.is_reflected:
-    return isPlannedReaching(rig, band, twin.links, twin.turns, is_away, who, head)
+    return isPlannedReaching(rig, band, twin.links, twin.turns, is_away, who, head,
+                             mirrored(swan))
 
   proc asked(): bool =
-    planAhead(rig, band, links, is_away, @[turns], who)
+    let straight = (if swan.isSome: some(swan.get.straight) else: none(Arm))
+    planAhead(rig, band, links, is_away, @[turns], who, straight)
     for style in STYLES:
-      for path in pathsFor(rig, band, links, is_away, turns, style, who):
-        if replayed(rig, band, links, is_away, head, path, should_stand = false).is_holding:
+      for path in pathsFor(rig, band, links, is_away, turns, style, who, straight):
+        if swan.isNone:
+          if replayed(rig, band, links, is_away, head, path, should_stand = false).is_holding:
+            return true
+        elif turnsHeld(replayedWay(rig, band, links, is_away, head, path, swan)) >=
+            abs(turns) - 1e-9:
           return true
     false
 
-  kept(PLANNED_REACHES, key(rig, links, $band, bits(turns), $is_away, $who, $head), asked())
+  kept(PLANNED_REACHES, key(rig, links, $band, bits(turns), $is_away, $who, $head, $swan),
+       asked())
 
 func atSwan(path: Path, swan: Option[Swan]): Option[float] =
   ## Wind of path's moments nearest swan, or none where path winds no swan or stands no moment

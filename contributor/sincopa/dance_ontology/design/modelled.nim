@@ -32,6 +32,8 @@ when compileOption("profiler"): import std/nimprof
 import std/[json, options, os, sequtils, strformat, tables]
 
 import ../simulation/[body, hold, rig, walk]
+from ../src/dance_ontology/draw/route import isSwanFaceToBack, straightArm
+from ../src/dance_ontology/draw/terms import Holds
 import ./[asks, parts, stamps]
 
 
@@ -57,7 +59,9 @@ type Question* = object  ## One card's question, as data, so threads may share i
   straight*: Option[Arm]  ## Lead's arm swan's card draws straight, or none.
 
 
-func moving(key: string, links: seq[Link], is_away: bool, manner: Manner, amount: float): Question =
+func moving(
+  key: string, links: seq[Link], is_away: bool, manner: Manner, amount: float, straight = none(Arm)
+): Question =
   ## Whether this hold carries this far under this manner, page turning manner's own
   ## dancer `amount` turns clockwise (`asks.turner`).
   ##   Couple stand for turn they are about to take, so question goes straight to
@@ -65,6 +69,8 @@ func moving(key: string, links: seq[Link], is_away: bool, manner: Manner, amount
   ##     answers at first that carries it.  Sweeping once and reading several
   ##     answers off it would be cheaper, but it would pin whole manner to one
   ##     distance again, which is what Architect ruled against.
+  ##   Card that ends at swan names pair its card draws straight (`straightAtSwan`), and asks
+  ##     for that swan where turn ends (`answered`).
   let (who, turns) = turner(manner, amount)
   Question(
     key: key,
@@ -75,8 +81,16 @@ func moving(key: string, links: seq[Link], is_away: bool, manner: Manner, amount
     who: who,
     head: who,
     over: none(Arm),
-    straight: none(Arm),
+    straight: straight,
   )
+
+func straightAtSwan(holds: Holds, wind: float): Option[Arm] =
+  ## Name lead's arm that card of swan draws straight, where chain wound to page's `wind`
+  ## ends at swan, its end (rule 31), or none (`route.straightArm`).
+  ##   Page's wind and not turn of manner's own dancer, since every manner reaches same seven
+  ##     positions (rule 32): swan at end is still of that wind (`asks.stillAsks`).
+  if abs(wind) == abs(STEPS[^1]): some(straightArm(wind, isSwanFaceToBack(holds)).toArm)
+  else: none(Arm)
 
 func questions*(): seq[Question] =
   ## Every card simulation can be asked about, keyed as page keys its own pictures, in
@@ -134,7 +148,8 @@ func questions*(): seq[Question] =
         sense = windSense(manner)
       # Page walks chain by manner's own dancer, `windSense` half turns per step
       # (`parts.chainTurnParts`).
-      result.add moving(&"{key}c_{tag}", links, is_away, manner, sense * STEPS[^1])
+      result.add moving(&"{key}c_{tag}", links, is_away, manner, sense * STEPS[^1],
+                        straightAtSwan(arms, STEPS[^1]))
       for i in 0 ..< STEPS.len - 1:
         # Edge is walked entire, so what it asks of couple is its *furthest*
         # wound end, kept with its own sign, and not where it happens to
@@ -145,7 +160,8 @@ func questions*(): seq[Question] =
         # saw it at once -- they are same edge mirrored.
         let far = (if abs(STEPS[i]) > abs(STEPS[i+1]): STEPS[i]
                    else: STEPS[i+1])
-        result.add moving(&"{key}w_{tag}_{i}", links, is_away, manner, sense * far)
+        result.add moving(&"{key}w_{tag}_{i}", links, is_away, manner, sense * far,
+                          straightAtSwan(arms, far))
 
 # Mutable and global: thread takes one argument, so workers write into slots allotted here.
 proc answered*(question: Question): bool =
@@ -176,6 +192,10 @@ proc answered*(question: Question): bool =
       straight = question.straight,
     )
   else:
+    # Ask moving card that ends at swan for that swan where turn ends.
+    let swan =
+      if question.straight.isSome: some((straight: question.straight.get, turns: question.turns))
+      else: none(Swan)
     isReaching(
       HUMAN,
       CROWN,
@@ -184,6 +204,7 @@ proc answered*(question: Question): bool =
       is_away = question.is_away,
       who = question.who,
       head = question.head,
+      swan = swan,
     ) or isPlannedReaching(
       HUMAN,
       CROWN,
@@ -192,6 +213,7 @@ proc answered*(question: Question): bool =
       is_away = question.is_away,
       who = question.who,
       head = question.head,
+      swan = swan,
     )
 
 
