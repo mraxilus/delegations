@@ -641,6 +641,13 @@ load of one minute after each run is 1.39 to 2.21.
   about 2.8 s of `nimsuggest` and 1.7 s of `nim check` on the library. Both are medians of 5 runs
   under `strace` at `f269aca1`, 2026-11-30, with a load of 0.93 to 1.62. No change here touches
   either call.
+- So the compiler is the floor of the expensive class, and `marker-used`, `func-pure` and `name-cut`
+  stay expensive (ruling D1 c on #1128). In those runs under `strace`, a compiler process runs for
+  91.8% of the marker pass and 90.8% of the pure pass. It runs for 97.7% of the planner of renames.
+  Each such process keeps about 97% of one core busy.
+- With a fresh nimcache, one `nim check --hints:off -` of `pga.nim` in the root folder takes 1.52 s.
+  One `nimsuggest --v3 --tester pga.nim` takes 2.17 s to its first `!EOF!`. Each is the median of 5
+  runs at `f269aca1`, 2026-11-30, in real time from `time.monotonic`, and no load is recorded.
 
 **The fast class holds 1 s on the library as pinned, and not on each input.** Some fast rules ask
 the compiler where a file asks: `type-conversion`, `name-case`, `member-case`, `abbreviation` and
@@ -1359,7 +1366,10 @@ in folder alone, and the pass runs each once.
   of the entry, and `<entry>.nims`, `<entry>.nim.cfg` or `<entry>.nimcfg` beside it.
 - Rejected: a memo of answers that the process keeps past one call of a pass. `koch fix` and the
   suites call a pass again over files that changed on disk. `nimsuggest` reads those files from
-  disk, so such a memo answers stale. A cache of answers on disk is the second stage of #1128.
+  disk, so such a memo answers stale.
+- Rejected: a cache of answers on disk (ruling D1 c on #1128). It answers only a call whose inputs
+  have not changed. A cold run asks each call again. A run after an edit asks again each call that
+  reads the edited file or a module it imports. A stale key would give a false finding.
 - Cost: the `nim.cfg` and `config.nims` of `~/.config/nim`, which the compiler reads for each entry,
   can also read the folder where the run starts, as above. The pass does not look for them. The
   `config/config.nims` of the toolchain also runs for each entry, and in 2.4.2 it reads no folder.
