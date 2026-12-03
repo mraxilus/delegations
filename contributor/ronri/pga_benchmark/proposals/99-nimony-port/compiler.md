@@ -2,8 +2,8 @@
 
 The port builds under Nimony at commit `941d128a2e7d6564e4585ec27f5da234a507a613`, with the
 patches below. Without any one of them, the build of the rga3d suite fails. `deviations.md`,
-section Compiler patches, gives each one as C1 to C9: the defect it mends, the error without it,
-and which commit of Nimony mends it upstream.
+section Compiler patches, gives each one as C1 to C9: the defect that it fixes, the error that the
+build gives without it, and the commit of Nimony that fixes the same defect upstream.
 
 The patches change 5 files of Nimony: they add 169 lines and remove 24. To build the patched
 compiler, apply them in a checkout at that commit, and run the build command of the Nimony README

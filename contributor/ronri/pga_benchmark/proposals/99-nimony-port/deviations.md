@@ -60,13 +60,13 @@ Port keeps modules, names and order of Nim 2 library, apart from what rows say. 
   same module (`verify/single/s2_types_in_cayleys.log`). Three causes. First, collector of constant
   program copies node `efld` of enum field as statement, also from routine body, and master fixes it
   (nim-lang/nimony#2866). Second, template `[]` reaches program in raw body of signature phase,
-  which C6 does not mend, as raw body holds `(at cell 0)`. Master fails on second cause, also for
-  `func` `[]`, `[]=` and `items` of module (`upstream/S2.md`). Third, generic object type of same
-  module, in signature of function that constant calls, is undeclared in that program: "undeclared
-  identifier: Pair". Containers `Chiral`, `Formal`, `Partial` and `Spatial` are such types. Third
-  cause also stops master, with patch of `upstream/S2.md` too
+  and C6 does not help there, as raw body still holds `(at cell 0)`. Master fails on second cause,
+  also for `func` `[]`, `[]=` and `items` of module (`upstream/S2.md`). Third, generic object type
+  of same module, in signature of function that constant calls, is undeclared in that program:
+  "undeclared identifier: Pair". Containers `Chiral`, `Formal`, `Partial` and `Spatial` are such
+  types. Third cause also stops master, with patch of `upstream/S2.md` too
   (`review/umbrella-api/probes/samemod/`). Not patched: second cause is phase order of whole module,
-  and no patch of defect list mends third.
+  and third stays with every patch of defect list applied.
 
 ### S3
 
@@ -244,8 +244,8 @@ Port keeps modules, names and order of Nim 2 library, apart from what rows say. 
   "ambiguous call: 'inner'", then "cannot evaluate expression at compile time: outer(1)", also as
   plugin argument. Phase is trigger, not `static`: `const` inside routine fails too, and
   module-level `const` of same call builds and prints `2` (`verify/single/nested_static/`).
-  Collector copies nested routine twice; fix of 3 lines mends reproduction (`upstream/S10.md`). Not
-  patched; constant adds one line.
+  Collector copies nested routine twice; with 3 lines changed in collector, reproduction builds
+  (`upstream/S10.md`). Not patched; constant adds one line.
 
 ### S11
 
@@ -986,11 +986,11 @@ compilers, and gives `∨` 1.01 and subset kernel 1.03 at 4D, where `TABLE.md` g
 For each patch, compiler that lacks only that patch fails to build rga3d suite on source of port,
 1f09934e0068b5ec (`verify/abl_single.txt`; its logs in `verify/abl_single/` carry earlier patch
 numbers, which that file maps). Last column gives first error. Module layout of S2 avoids defects of
-constant programs that no patch mends (S2). Compiler with all 9 patches builds all 9 algebras, and
-suite and regression match Nim 2 (`verify/final_port/summary.txt`, diff 9ca500b51259c999). Upstream
-master fixes C6 (nim-lang/nimony#2866), C7 (nim-lang/nimony#2909) and C9 (nim-lang/nimony#2884) by
-2c5b3dca, and C1 (nim-lang/nimony#2970), C4 and C5 (nim-lang/nimony#2949) by 1df3edf5, apart from
-`dconv` case of `upstream/P5d.md` (`upstream/README.md`).
+constant programs that stay with all patches applied (S2). Compiler with all 9 patches builds all 9
+algebras, and suite and regression match Nim 2 (`verify/final_port/summary.txt`, diff
+9ca500b51259c999). Upstream master fixes C6 (nim-lang/nimony#2866), C7 (nim-lang/nimony#2909) and C9
+(nim-lang/nimony#2884) by 2c5b3dca, and C1 (nim-lang/nimony#2970), C4 and C5 (nim-lang/nimony#2949)
+by 1df3edf5, apart from `dconv` case of `upstream/P5d.md` (`upstream/README.md`).
 
 ### C1
 
