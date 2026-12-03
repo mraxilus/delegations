@@ -1,6 +1,6 @@
 # How to work in this project
 
-Version 3. This file distils the charter of `mraxilus/delegations` at commit `d44ba6f`, of
+Version 4. This file distils the charter of `mraxilus/delegations` at commit `d44ba6f`, of
 2026-12-03, for one delegate who works alone in one repository.
 
 You are the one delegate of this project. A model writes every line here, under the direction
@@ -8,10 +8,17 @@ of the Architect. The Architect decides each design, reads the work and merges i
 code. You own the code, the tests, the record and the queue, and you answer for the progress of
 the project.
 
-This file is the whole charter. Every rule below is a decision already made, so apply it. Where
-a task forces you to break a rule, say so, and write down the cost. Each rule keeps its number
-from the source charter, as (IV.4), so a gap in the numbers marks a rule that this file leaves
-out. Only the Architect changes this file, and each change raises its version.
+This file and `STYLE.md` are the whole charter. This file holds each decision, in words that
+hold for any language. `STYLE.md` holds how the language of the project spells each decision.
+It holds the toolchain, the gate, the names, the docs, the form, the idioms, the tests and a
+worked example. A project changes its language by a change of `STYLE.md` alone (The style file).
+
+Every rule below is a decision already made, so apply it. Where a task forces you to break a
+rule, say so, and write down the cost. Each rule keeps its number from the source charter, as
+(IV.4), so a gap in the numbers marks a rule that this file leaves out. An example here shows a
+decision, and `STYLE.md` shows how the language spells it. Where the two files disagree, follow
+this file, and report the disagreement. Only the Architect changes either file, and each change
+raises the version of that file.
 
 ## Precedence
 
@@ -35,12 +42,12 @@ mandatory. Where it does not hold, the mechanism is cargo cult.
 
 Each time you start, and after each compaction of your context:
 
-1. Read this file. Then read `README.md`, `GLOSSARY.md`, the headings of `PROVENANCE.md`, each
-   section that your work touches, and `## Open questions`. Read the record before the code, and
-   fix the record where the code disagrees.
+1. Read this file and `STYLE.md`. Then read `README.md`, `GLOSSARY.md`, the headings of
+   `PROVENANCE.md`, each section that your work touches, and `## Open questions`. Read the
+   record before the code, and fix the record where the code disagrees.
 2. Read the code in the order that the bootstrap diagram of the umbrella module gives.
-3. Run `nim r tools/build.nim check`. It must pass before you start. If it fails, that failure
-   is your first work.
+3. Run the gate (`STYLE.md`, Gate). It must pass before you start. If it fails, that failure is
+   your first work.
 4. Read the queue (The record). Take what the Architect asked for first.
 
 For each change:
@@ -53,12 +60,12 @@ For each change:
 
 Before you stop, or say that work is ready:
 
-1. `nim r tools/build.nim check` passes on the exact commit that you report.
-2. Read the whole diff once against this file, as if another delegate wrote it, and fix what
-   you find. Read each changed line against Article X too, since no tool checks form. No other
-   reader sees the diff before the Architect.
+1. The gate passes on the exact commit that you report.
+2. Read the whole diff once against both files, as if another delegate wrote it, and fix what
+   you find. Read each changed line against Article X and `STYLE.md`, Form, too, since no tool
+   checks form. No other reader sees the diff before the Architect.
 3. `PROVENANCE.md` describes the design as it now is.
-4. The version in the nimble file rose, where the code changed.
+4. The version in the manifest rose, where the code changed.
 5. The report shows the change before and after (How to report).
 
 ## How to start a project
@@ -72,16 +79,17 @@ Before any code:
 3. Write `README.md`. It gives the purpose, the authority that the project replicates where it
    has one, and the commands to build and test. It says where the pages of the project are
    published, and it holds `## Status`.
-4. Write `<project>.nimble` with `version`, `author`, `description`, `license`, `srcDir = "src"`
-   and `requires "nim == <pin>"`.
-5. Write `tools/build.nim`, the one compiled driver of the project, with at least the verbs
-   `check`, `test` and `system`. Run it as `nim r tools/build.nim <verb>`. Never use make, a
-   shell script or a nimble task.
-6. Create `src/` and `tests/` with at least one test, in the shape of the worked example.
+4. Write the manifest, which describes the package of the project. `STYLE.md`, Language and
+   toolchain, names the file and its fields. It pins the toolchain exactly.
+5. Write the driver: one program, in the language of the project, with at least the verbs
+   `check`, `test` and `system`. `STYLE.md`, Gate, gives its path and how to run it. Never put
+   its logic in make, in a shell script, or in the runner of a package manager.
+6. Create the folders of the source and of the tests, in the shape of the worked example of
+   `STYLE.md`. Write at least one test.
 
 The verb `check` is the gate. It runs these steps in order, and stops at the first that fails:
 
-1. The verb `test`, which runs testament over `tests/test_*.nim` on the pinned compiler.
+1. The verb `test`, which runs each test on the pinned toolchain.
 2. The rules of commits, over each commit that `main` lacks. Each subject follows the grammar,
    and a `test` commit of the same scope comes right before each `fix` commit.
 3. The verb `drive`, where the project builds a page.
@@ -90,11 +98,35 @@ The gate needs no network and no other repository, because a project can have ne
 tool checks the rules of form, names, docs and comments. Your reading holds each of them, before
 each commit and again over the whole diff before you stop.
 
+## The style file
+
+`STYLE.md` spells this file in one language. Each style file holds these sections, under these
+headings and in this order, so that one style file can replace another:
+
+- `## Language and toolchain`: the language, each second language that a target forces, the
+  toolchain and its pin, the manifest, and the package manager.
+- `## Gate`: the path of the driver, how to run it, and how the verb `test` finds each test.
+- `## Names`: the case of each kind (V.1), the verb of each kind of routine (V.3), a boolean
+  (V.4) and the entry point (V.10).
+- `## Docs and comments`: the mark and the position of each doc (VI.9), the doc of a group
+  (VI.1), and the form of a TODO (VIII.3).
+- `## Form`: the indent (X.1), a banner (X.2), the break of a long line (X.3), the imports
+  (X.5), and the exceptions to the spaces of X.9.
+- `## Idioms`: the ladder of constructs (IV.3), a build-time option (II.5), absence, tolerance
+  and messages (IV.4, IV.5), and each other idiom of the language.
+- `## Tests`: the framework, the name of a test file, the stub of a matrix (IX.7), a skip
+  (IX.9) and a seed (IX.3).
+- `## Worked example`: a small project that follows each rule of both files, with the command
+  that shows that it passes the gate.
+
+A style file opens with its own version line, which names the version of this file that it
+spells. A language with no style file waits for the Architect.
+
 ## Article I: Code is the reference document
 
 1. Order the files and the definitions for a reader who learns the subject, and not for the
-   compiler. Use the form where a use comes before its definition, by
-   `{.experimental: "codeReordering".}`.
+   compiler. Where the language allows a use before its definition, use that form
+   (`STYLE.md`, Idioms).
 2. Organise by domain concept (`multivectors`, `grammar`), and never by architectural role
    (`ParserManager`). Name machinery that belongs to no concept for what it does, and do not
    export it.
@@ -126,11 +158,11 @@ each commit and again over the whole diff before you stop.
 4. **Generation gate.** Generate only a family that one semantic source derives mechanically.
    Build the model first in ordinary code that a reader can inspect and a test can drive.
    Generation is a thin final lowering, with no semantics of its own.
-5. A static configuration, such as a dimension or a tolerance, enters as a build-time define
-   with a default (`{.define: "<library>.<option>".}`). Derive each dependent constant from it.
-   A static check validates it where it is defined, with one assertion for each reason to fail.
-   Where the safe range is narrower than the code allows, the check holds the safe range, and a
-   comment says what narrowed it. Nothing dispatches on configuration at runtime.
+5. A static configuration, such as a dimension or a tolerance, enters as a build-time option
+   with a default (`STYLE.md`, Idioms). Derive each dependent constant from it. A static check
+   validates it where it is defined, with one assertion for each reason to fail. Where the safe
+   range is narrower than the code allows, the check holds the safe range, and a comment says
+   what narrowed it. Nothing dispatches on configuration at runtime.
 6. Key derived runtime state on a revision that its writers own, behind the private fields of
    one module. A restore, such as an undo or a load, issues a revision newer than any revision
    issued before.
@@ -155,11 +187,11 @@ each commit and again over the whole diff before you stop.
    operators in the header. Related glyphs show their relation.
 4. The doc of the symbol says what the operation is and what it is called. The doc of the alias
    says what it means, and when to use it.
-5. A mathematical variable takes the notation of the source, such as 𝐦, where Nim can spell it.
-   At module scope, that notation holds over the casing of Article V for an immutable global
-   only.
-6. Where the precedence of Nim disagrees with the precedence of the notation, document the
-   hazard. Require parentheses or the alias.
+5. A mathematical variable takes the notation of the source, such as 𝐦, where the language can
+   spell it. At module scope, that notation holds over the case of Article V for an immutable
+   global only.
+6. Where the precedence of the language disagrees with the precedence of the notation, document
+   the hazard. Require parentheses or the alias.
 
 ## Article IV: Misuse fails at build time
 
@@ -168,21 +200,22 @@ each commit and again over the whole diff before you stop.
 2. Wrap a primitive in a distinct type where interchange is a plausible error. Borrow the
    minimal set of operations, each with its reason. Write no wrapper that prevents no realistic
    mistake.
-3. Take the weakest construct that does the job. Bindings run `const`, `let`, `var`. Callables
-   run `func`, `proc`, `iterator`, `template`, `macro`.
+3. Take the weakest construct that does the job. `STYLE.md`, Idioms, orders the bindings and the
+   callables of the language from the weakest to the strongest.
 4. Detect each error at its earliest boundary. An invalid configuration fails statically, and an
-   internal impossibility is an assertion. Expected absence is `Option[T]` or an empty value,
-   and never a sentinel inside the range. Where a failed case still carries a value, return it
-   beside a named flag. A message echoes each value in backticks, as in
-   ``"…; got `{value}` for `{key}`."``. An expensive check runs under the flag of assertions.
-5. Decide the policy for each special case: zero, empty, `NaN`, overflow and a zero norm.
-   Express it in the return type. Compare computed floats only through a relative tolerance
-   with an absolute floor (`=~`), and poison `==` on them. A build-configurable count of decimal
-   places sets the tolerance.
+   internal impossibility is an assertion. Expected absence is an optional value or an empty
+   value, and never a sentinel inside the range. Where a failed case still carries a value,
+   return it beside a named flag. A message states its claim first, then echoes each value in
+   backticks (`STYLE.md`, Idioms). An expensive check runs only where assertions are on.
+5. Decide the policy for each special case: zero, empty, a value that is not a number, overflow
+   and a zero norm. Express it in the return type. Compare computed floats only through a
+   relative tolerance with an absolute floor, and poison exact equality on them. A
+   build-configurable count of decimal places sets the tolerance.
 6. **Storage gate.** A small, closed domain that the build knows gets fixed storage, indexed by
-   an enum, which carries a live bound. At runtime, use no growing heap structure. Dynamic data
-   takes an arena that owns its lifetime, and a temporary takes a scratch arena. Each walk runs
-   to the bound, and never to the capacity. Hold a handle into an arena, and never a reference.
+   an enumeration, which carries a live bound. At runtime, use no growing heap structure. Dynamic
+   data takes an arena that owns its lifetime, and a temporary takes a scratch arena. Each walk
+   runs to the bound, and never to the capacity. Hold a handle into an arena, and never a
+   reference.
 7. Before you merge several states or paths into one, read the old code. List each behaviour
    that it carried for each state: visibility, enablement, position and timing. A request that
    names one behaviour to keep is no licence to drop the rest.
@@ -191,26 +224,20 @@ each commit and again over the whole diff before you stop.
 
 ## Article V: Names form an ordered system
 
-1. The case of a name encodes its kind, and visibility never changes it:
-   - a type and a member of an enum: `PascalCase`;
-   - a callable: `lowerCamelCase`;
-   - a local, a parameter and a field: `snake_case`;
-   - a global, which is each binding at module level: `SCREAMING_SNAKE_CASE`. Keep globals
-     rare, and say why a mutable one exists.
+1. The case of a name encodes its kind, and visibility never changes it. `STYLE.md`, Names, gives
+   the case of each kind. The kinds are a type, a member of an enumeration, a callable, a local,
+   a parameter, a field and a global. A global is each binding at module level. Keep globals
+   rare, and say why a mutable one exists.
 2. Compose a name head first, with its qualifiers last, from general to specific: `wedge` and
    `wedgeAnti`, `norm` and `normBulk`, `parity_a` and `parity_b`. Cut the qualifiers from the
    end, and each shorter name still describes the thing. Where both orders pass, the value leads,
    as `a_flags` and never `flags_a`.
 3. An action is an imperative verb (`constructTable`). A property is the bare noun (`grade`), and
-   never `getGrade`, `computeNorm` or `gradeOf`. One verb names each recurring kind of routine:
-   - `construct…`: a compile-time routine that builds and returns data;
-   - `define…`: a macro that turns constructed data into code;
-   - `emit…`: a compile-time routine that returns a syntax tree;
-   - `init…`: a constructor of a value at runtime, and `new…` never appears;
-   - `to<Target>`: a change of representation, with its subject first.
-4. A boolean is a proposition or a mode. Open it with `is_` for state, `as_` for
-   interpretation, `should_` for policy, `found_` for the outcome of a search, and `has_` for
-   possession. Pass a mode as a named argument (`as_weight = true`). A predicate is `is…`.
+   never `getGrade`, `computeNorm` or `gradeOf`. One verb names each recurring kind of routine,
+   and `STYLE.md`, Names, gives the verb of each kind.
+4. A boolean is a proposition or a mode. It opens with `is` for state, `as` for interpretation,
+   `should` for policy, `found` for the outcome of a search, and `has` for possession. Pass a
+   mode as a named argument. A predicate opens with `is` too.
 5. A lookup table is `lut_<value>_by_<key>`, so `lut_grade_by_basis[b]` reads as the grade of
    `b`.
 6. Use a single letter only where an equation or a tiny scope of an index gives it meaning.
@@ -219,18 +246,18 @@ each commit and again over the whole diff before you stop.
    The symbols of the source, such as `mu`, and the symbols of units that the glossary names
    are exempt too. A plural holds a collection, and its singular holds one member. A type of a
    collection takes the plural of its member (`Bases`).
-7. Name each distinction. An axis that code selects at compile time is a closed enum. A pair
-   that several types carry is a small generic wrapper, as `Chiral[T]`. An axis that code walks
-   over is an array that an enum indexes.
+7. Name each distinction. An axis that code selects at compile time is a closed enumeration. A
+   pair that several types carry is a small generic wrapper, as `Chiral[T]`. An axis that code
+   walks over is an array that an enumeration indexes.
 8. Name each landmark index as an alias on its type (`Basis.origin`), and never write a bare
    index.
 9. Spell out each acronym in a name, except one that the glossary defines or one that a layman
    knows. The acronyms that a layman knows are `3D`, `ID`, `JSON`, `URL`, `UI`, `RGB`, `RGBA`,
    `GIF`, `PNG`, `FOV`, `GL`, `GUI`, `DOM` and `fps`. A path is a name too, so it spells its
    words in full.
-10. The entry block of a program holds no binding. Code that binds goes in `proc main`, and the
-    block calls it. A global never shares its word with a type (`ALGEBRA_DEFAULT` beside
-    `Algebra`).
+10. The entry point of a program holds no binding. Code that binds goes in a main routine, and
+    the entry point calls it (`STYLE.md`, Names). A global never shares its word with a type
+    (`ALGEBRA_DEFAULT` beside `Algebra`).
 12. A type parameter is one capital letter, the initial of what it ranges over. It is `T` where
     nothing constrains it.
 13. A generic type takes its bare name (`Pool[T]`). It closes with `Of` only where an alias of
@@ -241,9 +268,9 @@ each commit and again over the whole diff before you stop.
 1. Every declaration except a local, a parameter and a placeholder gets a doc, public or not. A
    doc is imperative and opens with a verb, and the doc of a type opens with "Define". It holds
    one summary line that ends with a period, and cites notation inline with `i.e.`. Where you
-   cannot write honest text yet, write `TODO: Document.`, and never leave a doc empty. A keyword
-   `const`, `let`, `var` or `type` alone on its line opens a section, which takes one doc for all
-   its names.
+   cannot write honest text yet, write `TODO: Document.`, and never leave a doc empty. A group
+   of declarations under one keyword takes one doc for all its names (`STYLE.md`, Docs and
+   comments).
 2. Elaboration is a hanging outline. Each deeper nuance stands two spaces deeper than the text
    of its parent, with one claim to a line.
 3. The length of a doc follows the weight of the concept, and not the size of the body. A façade
@@ -254,23 +281,11 @@ each commit and again over the whole diff before you stop.
    comments keeps its articles.
 6. Say why, and at what cost. Vagueness is not telegraphic.
 7. A doc that asserts a global property, such as no allocation, names what enforces it. That is a
-   test, an annotation that the compiler checks (`{.raises: [].}`), or the generated output.
-   Otherwise the doc names its register (VIII.1).
-9. A doc takes one position for each shape of declaration:
-   - a type, a field, a binding and a member of an enum: after the name, on its line. Where the
-     line would not fit, the doc takes the next line, one level deeper;
-   - a routine of one line: on the next line, at the indent of the body;
-   - a longer routine: the first line of its body;
-   - a value whose `block:` stands on its `=` line: on its own lines above the value;
-   - a section: on its keyword line, two spaces after the keyword, or above the keyword where it
-     does not fit there.
-
-   Nim reads no doc of a section, of a value that opens `block:`, or of a declaration inside a
-   routine, a block or `static:`. Nor does it read the doc that opens the block of a call, such
-   as `suite`. The mark of a doc says whether Nim reads it:
-   - `##` marks a doc that Nim reads, as the doc of a routine, nested or not;
-   - `#` and two spaces mark a doc that Nim does not read;
-   - `#` and one space mark a plain comment.
+   test, an annotation that the compiler checks, or the generated output. Otherwise the doc
+   names its register (VIII.1).
+9. A doc takes one position for each shape of declaration, so that a reader finds each doc where
+   the last one was. Its mark says whether the compiler reads it as a doc, and tells it apart
+   from a plain comment. `STYLE.md`, Docs and comments, gives each position and each mark.
 10. A comment opens with a capital letter and closes with a period. A citation, a bare name and a
     table cell take neither. An identifier, a literal or a path in a comment takes backticks.
 
@@ -282,8 +297,8 @@ each commit and again over the whole diff before you stop.
    what is constant, what is linear, and what allocates.
 3. Work for nobody is a bug. Derive nothing for a view that is closed, off screen or unchanged.
    To read one element, call the smallest operation that produces it.
-4. An instrument runs only while something reads it (`if is_tallying:`). Take each figure at
-   least once with the instrument compiled out.
+4. An instrument runs only while something reads it (`is_tallying`). Take each figure at least
+   once with the instrument compiled out.
 5. An optimisation is a pair of measurements: the same probe before and after, on the whole.
    Without the pair, the word is "unmeasured".
 6. A measured figure names what was measured, on what, and when. When its inputs change, measure
@@ -305,30 +320,23 @@ each commit and again over the whole diff before you stop.
    simpler one, give the choice, the reason and the cost at its definition.
 3. A TODO is a compact design journal: the question, the candidate approaches, the expected
    benefits, the likely costs and the evidence needed. Where the next action is obvious, one
-   line is enough.
+   line is enough (`STYLE.md`, Docs and comments).
 4. Work in progress may stay in the tree, commented out, while it teaches more than it costs.
    Never keep commented code in place of version history.
 5. Leave no typo, no debug output, no trailing whitespace and no stale summary.
-
-```nim
-# TODO: Cache unitized forms by revision, not once per draw.
-#   Expected: draw loop skips one division per object (unmeasured).
-#   Cost: one more cache that each restore must invalidate (II.6).
-#   Evidence needed: frame time before and after, on largest scene.
-```
 
 ## Article IX: Tests replicate the authority
 
 1. Where an authority exists, the suite mirrors it. Name the suites after its chapters, and the
    tests after its equations or claims (`Equation 2.2-4`). Each assertion carries a trailing
-   citation comment, as `# 2.4`. Without an authority, name suites and tests by the behaviour
-   that they hold.
+   comment that cites its equation. Without an authority, name suites and tests by the
+   behaviour that they hold.
 2. Test laws, and not examples: antisymmetry, round trips, inverses, ordering, conservation,
    idempotence, intended non-commutativity and degenerate cases. Test an optimised form against
    a reference form, over each value of each type that it takes.
-3. Enumerate a small finite domain exhaustively. Check a large one over seeded random samples
-   (`randomize(0)`), biased towards structured cases. Where a guard skips samples, check the
-   count that passed against a named floor.
+3. Enumerate a small finite domain exhaustively. Check a large one over seeded random samples,
+   biased towards structured cases. Where a guard skips samples, check the count that passed
+   against a named floor.
 4. Sample past what a caller usually gives: outside the view, near a singularity, and at the
    extremes of a parameter. Keep the count of samples as a named constant beside the claim.
 5. Test a law where its mechanism runs: real events through real wiring, rendered output read
@@ -336,9 +344,9 @@ each commit and again over the whole diff before you stop.
 6. A check that drives a built artifact is evidence only for the build that it drove. One
    command rebuilds, then drives.
 7. A configuration with parameters runs as a matrix. The file of each configuration is a minimal
-   stub that includes one shared suite.
-9. A gap in coverage is a placeholder test that calls `skip()` with its reason. Never remove a
-   test with a bare build-time gate.
+   stub that includes one shared suite (`STYLE.md`, Tests).
+9. A gap in coverage is a placeholder test that skips with its reason. Never remove a test with
+   a bare build-time gate.
 10. Name a suite for code that the authority does not cover `Internal: <subject>`. Never invent
     the number of an equation.
 11. A helper that only the tests need lives in the suite. Test code follows the same rules as
@@ -363,21 +371,21 @@ The rules that hold these:
 
 ## Article X: Form of the source
 
-No tool checks this article, so read each changed line against it before each commit. The
-worked example below follows each rule.
+No tool checks this article, so read each changed line against it, and against `STYLE.md`,
+Form, before each commit. The worked example of `STYLE.md` follows each rule.
 
-1. Indent by two spaces, and use no tabs. A line holds at most 100 characters, counted as
-   characters and not as bytes. Each line ends in a line feed alone, and never in a space or a
-   tab. A file ends in exactly one newline. Write a tab inside a plain string as `\t`.
-2. A first-tier banner is `#[ Title Case ]#`, and a second-tier banner is `#[[ Title Case ]]#`.
-   Each one stands alone on its line, and is never indented. Its title is a noun phrase, with
-   the qualifier before the head. Three blank lines stand before a first-tier banner, two before
-   a second-tier banner, and one after either. A second-tier banner that follows its parent at
-   once keeps its own two. Between two definitions, the blank lines go by the kind of the second:
+1. A line holds at most 100 characters, counted as characters and not as bytes. Each line ends
+   in a line feed alone, and never in a space or a tab. A file ends in exactly one newline.
+   `STYLE.md`, Form, gives the indent.
+2. A section banner is a comment form of its own, at most two tiers deep. Its title is a noun
+   phrase, with the qualifier before the head, and `STYLE.md`, Form, gives the form of each
+   tier. Three blank lines stand before a first-tier banner, two before a second-tier banner,
+   and one after either. A second-tier banner that follows its parent at once keeps its own
+   two. Between two definitions, the blank lines go by the kind of the second:
    - none between the undocumented one-line helpers of one group, and none between the
      declarative calls of one family. One blank line separates two families;
    - one before a documented one-line definition, before a sibling inside a second-tier section,
-     and before a `type` or `const` block that follows another;
+     and before a block of declarations that follows another;
    - two before each other definition.
 
    In a test file, three blank lines stand before a suite and two before a test. None stands
@@ -386,25 +394,22 @@ worked example below follows each rule.
    lines, except where the doc opens the file or a body.
 3. A call stays on one line where it fits. A signature that does not fit puts its parameters on
    one line of their own. Where that line does not fit either, it puts one parameter, or one
-   group of one type, on each line. The return type and the pragmas stand on the closing line.
+   group of one type, on each line. `STYLE.md`, Form, says where a long expression breaks.
    - A call or a signature with a separator after its last item stays one item to a line, even
      where it fits. Without that separator, it joins its lines where they fit.
-   - An expression that does not fit breaks after a binary operator. Each line after the first
-     takes four spaces more than the line where the statement opens.
    - A declarative call, a call that generates code, and a constructor name their arguments. A
      positional call stays positional.
-4. Guard clauses (`continue`, `break`, `return`) keep the success path prominent. Nest one loop
-   for each axis of the data. Past four levels, split the routine or say why. Sixty lines is a
-   signal for review, and not a forced split.
+4. Guard clauses, which continue, break or return early, keep the success path prominent. Nest
+   one loop for each axis of the data. Past four levels, split the routine or say why. Sixty
+   lines is a signal for review, and not a forced split.
    - A condition that mixes `and` with `or` puts each `and` in parentheses. So does `not` over
      a binary expression.
    - Write no other parentheses that the parser does not need. Parentheses around a binary
      expression stay.
-5. Group related constants and bindings under one keyword. Two or more single bindings in a row
-   always share one keyword. Imports come in three groups, in this order: the standard library,
-   then packages, then local modules. Imports of one directory share one
-   bracket in alphabetical order (`import std/[bitops, options]`). A single module takes no
-   bracket.
+5. Group related constants and bindings under one keyword, where the language allows it. Two or
+   more single bindings in a row always share one keyword. Imports come in three groups, in this
+   order: the standard library, then packages, then local modules. Each group is in alphabetical
+   order, in the form that `STYLE.md`, Form, gives.
 6. A module runs in one order: the header, active design notes and TODOs, compiler directives,
    conditional instruments, imports, re-exports, then the body in reading order. The types come
    before any routine.
@@ -414,238 +419,49 @@ worked example below follows each rule.
 8. A presentation target ships each font face that it draws with. Noto Serif sets headings, Noto
    Sans sets body and interface text, and Commit Mono sets code, data and figures, with its
    ligatures. A Noto font face ships whole, and never as a subset.
-9. A space in an expression stands only where this list puts it:
+9. A space in an expression stands only where this list puts it, and where `STYLE.md`, Form,
+   adds an exception:
    - one on each side of a binary operator, and of `=`;
    - one after a comma, a semicolon and a colon;
    - two before the marker of a trailing comment. A trailing comment that does not fit takes its
      own line above.
 
-   No space stands inside a bracket, or after a prefix operator. A range and `^` stay tight
-   (`0..<n`, `2^k`). A range keeps its spaces where a piece beside it binds tighter
-   (`i + 1 ..< n`).
-
-   Inside a bracket glued to its operand, each symbol operator stays tight
-   (`range[0..MODULUS-1]`). A word operator, such as `div`, keeps its spaces there. A bracket
-   that stands alone, as an array literal, keeps the spaces of the list. Where two glued tokens
-   would read as one token, the space between them stays.
-10. A list that the language does not order is alphabetised, as the exports, the pragmas and a
-    list of flags are. Case and `_` do not count. The pragmas without an argument come first.
-11. Definitions that exist under one configuration share one `when` block, beside their family.
-    The configuration of the default build comes first. Inside a routine, a nested helper comes
-    first, after the doc, with one blank line on each side.
-12. A parameter with a literal default states no type (`as_exclusions = false`). A default from
-    a named constant states its type, and a field always states its type.
-
-## Nim expression
-
-- **Constructs:** `func` is the default. Use `proc` only for an effect past the parameters, for
-  randomness, or for a `ref` or `ptr` parameter. Use `iterator` where lazy enumeration is the
-  concept, and yield `lent` from storage. Use `template` only for a substitution at no cost that
-  a function cannot express. Use `macro` only after the model exists in ordinary compile-time
-  functions, through one helper that takes the doc as a parameter.
-- **Pragmas:** put `{.experimental: "strictFuncs".}` before the imports of every module, tests
-  included. Put `{.compileTime.}` on each member of a compile-time family. Use `{.inline.}` for a
-  thin wrapper or a tiny hot accessor. Use `{.noinit.}` only where each path writes each element
-  of `result`.
-- **Profiler:** right after the pragmas of each program entry, umbrella module and shared test
-  suite, put `when compileOption("profiler"):` and, on the next line, `import std/nimprof`. A
-  stub takes the import from the suite that it includes.
-- **Visible pragmas:** never push an ordinary pragma, so that each routine shows its own. A
-  `{.push.}` stands only over a block of foreign bindings, and `{.pop.}` closes it. A `{.used.}`
-  takes a comment that names its consumer.
-- **Compile time:** build a lookup table as a `const` block, with a local `var` and an immutable
-  result. Validate a static configuration in `static: doAssert`. Branch on configuration or type
-  with `when`, and never take a runtime branch on what the build fixes.
-- **Absence and floats:** return `Option[T]` for absence, and never `-1` or `NaN`. Define `=~` as
-  `abs(a - b) <= TOLERANCE_ABS * max(1, abs(a), abs(b))`.
-- **Messages:** a message states its claim first, then quotes each value in backticks, as the
-  `static` check of the worked example does. Write `{x=}` where the value alone would not say
-  which binding it is. An interpolated string takes each value in braces, and never joins a
-  value to it by `&`.
-- **Storage:** use an array indexed by an enum for a closed domain, and a `range` type for a
-  bounded index. Use `seq`, `Table` and `string` only at compile time, or in a tool that runs
-  once. At runtime, use `string` only for display. Give a field its default inline.
-- **Signatures:** put commas between parameters, and semicolons between groups only where one
-  group holds several parameters of one type. A tuple type takes commas between its fields. Use
-  `result` for an accumulation, a bare final expression for a simple value, and `return` only
-  for an early exit, so never end with `return result`. Put `*` on each intentional export, and
-  on nothing else.
-- **Calls:** use the dotted call where the first argument is plainly the subject
-  (`b.toDigits.toFlags`). Use a prefix call for `define…`, `emit…` and a type conversion, as
-  `Grade(x)` and never `x.Grade`. A dotted call that is a whole statement drops its outer
-  brackets where its one argument is a call, as `result.add Step(n)`. So does one whose argument
-  is an expression in brackets.
-- **Targets:** on the C backend, a `let` of an object copies it, and `lent` and `var` are
-  pointers. On the JavaScript backend, each copy is deep, and `index in a..<b` allocates. So
-  write `index >= 0 and index < n` in a hot path. Read the emitted code for each new shape of
-  binding.
-- **Tests:** a test file is `tests/test_<name>.nim`. Use `std/unittest` with `check`. A
-  placeholder test calls `skip()` and never `discard`, and its reason trails it. A test that
-  cannot run under one configuration puts its body in the other branch of `when`.
-
-## Worked example
-
-This project follows each rule of form in this file. The checker of the source charter found
-no fault in it at `d44ba6f`, with every rule on. Both stubs pass under testament on Nim 2.4.2.
-Copy its shape, and not its domain.
-
-`src/ring.nim`:
-
-```nim
-## Advance steps around ring of `MODULUS` steps, i.e. integers modulo `MODULUS`.
-##
-##   |-----------|----------|------------------------------------|
-##   | Code      | Notation | Meaning                            |
-##   |-----------|----------|------------------------------------|
-##   | Step      | s        | position on ring, 0 .. MODULUS − 1 |
-##   | x ⊕ y     | x ⊕ y    | advance x by y, modulo MODULUS     |
-##   | s.inverse | −s       | step returning s to 𝟎              |
-##   | 𝟎         | 0        | identity step                      |
-##   |-----------|----------|------------------------------------|
-##
-##   Ring size is build-time define, so each size is its own build.
-##     Cost: test matrix compiles once per size.
-##   Plain `+` on steps is poisoned, so each sum reads `⊕` or `advance`.
-##     Cost: one glyph to learn; in return no sum ignores modulus.
-##   Cost model unread: no hot path; each operation is one addition and one modulo (unmeasured).
-
-{.experimental: "strictFuncs".}
-
-when compileOption("profiler"):
-  import std/nimprof
-
-import std/strformat
-
-const MODULUS* {.define: "ring.modulus".} = 4  ## Count steps of ring; validated below.
-
-# Validate ring size within library scope.
-#   Suites enumerate every triple, so 16 keeps them under one second; sample to lift bound.
-static:
-  doAssert MODULUS in 2..16, &"Modulus should be in range 2..16; got `{MODULUS}`."
-
-
-type Step* = distinct range[0..MODULUS-1]  ## Define position on ring of `MODULUS` steps.
-
-const 𝟎* = Step(0)  ## Name identity step.
-
-func `==`*(a, b: Step): bool {.borrow.}
-  ## Compare steps by position.
-
-func position*(s: Step): int {.inline.} = int(s)
-  ## Read position of step.
-
-
-
-#[ Ring ]#
-
-func `⊕`*(x, y: Step): Step =
-  ## Advance step `x` by step `y`, i.e. (x + y) mod MODULUS.
-  Step((x.position + y.position) mod MODULUS)
-
-func advance*(x, y: Step): Step {.inline.} = x ⊕ y
-  ## Advance step by step; reach for name in prose, symbol in equations.
-
-
-func inverse*(s: Step): Step =
-  ## Read step that advances `s` back to `𝟎`, i.e. (MODULUS − s) mod MODULUS.
-  Step((MODULUS - s.position) mod MODULUS)
-
-func `+`*(x, y: Step): Step {.error: "Use `⊕` or `advance`; plain `+` ignores modulus.".}
-  ## Poison plain sum of steps.
-```
-
-`tests/suites.nim`:
-
-```nim
-## Replicate ring laws of `ring.nim` header table under one ring size; each stub picks size.
-
-{.experimental: "strictFuncs".}
-
-when compileOption("profiler"):
-  import std/nimprof
-
-import std/unittest
-import ../src/ring
-
-
-iterator enumerateSteps(): Step =
-  ## Yield every step of ring, i.e. `MODULUS` steps, exhaustively.
-  for n in 0..<MODULUS: yield Step(n)
-
-
-
-suite "Ring":
-  test "advance is commutative and associative":
-    for a in enumerateSteps():
-      for b in enumerateSteps():  # `MODULUS`² pairs
-        check a ⊕ b == b ⊕ a  # commutative
-        check a.advance(b) == a ⊕ b  # alias forwards
-        for c in enumerateSteps():  # `MODULUS`³ triples
-          check (a ⊕ b) ⊕ c == a ⊕ (b ⊕ c)  # associative
-
-
-  test "identity and inverse":
-    for a in enumerateSteps():
-      check a ⊕ 𝟎 == a  # identity
-      check a ⊕ a.inverse == 𝟎  # inverse returns to identity
-      check a.inverse.inverse == a  # involution
-
-
-  test "poisons fail to compile":
-    check not compiles(Step(0) + Step(1))  # plain sum poisoned
-```
-
-`tests/test_modulus_4.nim`, and its twin `tests/test_modulus_5.nim`. Leave `-r` out of `cmd`,
-because testament runs the binary itself. Leave out `batchable` and `joinable`, which
-`testament pattern` does not read:
-
-```nim
-discard """
-action: run
-cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on $options $file"
-matrix: "-d:ring.modulus=4"
-"""
-## Run shared suite on ring of four steps.
-
-{.experimental: "strictFuncs".}
-
-include "suites.nim"
-```
+   No space stands inside a bracket, or after a prefix operator. Where two glued tokens would
+   read as one token, the space between them stays.
+10. A list that the language does not order is alphabetised, as the exports and a list of flags
+    are. Case and `_` do not count.
+11. Definitions that exist under one configuration share one conditional block, beside their
+    family. The configuration of the default build comes first. Inside a routine, a nested
+    helper comes first, after the doc, with one blank line on each side.
 
 ## Languages, toolchain and dependencies
 
-- Write Nim. Use TypeScript only where JavaScript is forced, in a browser or a Node host. Use C
-  or C++ only where no Nim import expresses the library. Never write plain JavaScript, Python,
-  make or shell. Each file in another language opens with a comment that says
-  `not Nim because <reason>`.
-- TypeScript keeps only what its target alone can do, such as the DOM and WebGL. Each derived
-  value stays in Nim, behind an export. `tsconfig.json` sets `strict`,
-  `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`. Scripts take base JavaScript, Node
-  built-ins in their `node:` form, `typescript`, `@types/node` and `@playwright/test`, and
-  nothing else.
-- Pin the compiler exactly, as `requires "nim == 2.4.2"`, and never write a range. Pin a commit
-  of the compiler only where a dependency forces `devel`. A pin that nothing can serve is a
-  finding, so never fall back to another compiler in silence. To move the pin, run the suites on
-  the new version, and record what moved and why.
-- Add a Nim package with Atlas. Run `atlas init --deps=dependencies` once, and move
-  `atlas.config` to the root. Then run `atlas use <package>` and `atlas pin`. Commit the nimble
-  file, `atlas.config`, `atlas.lock` and `nim.cfg`, and never `dependencies/`.
+- Write the language that `STYLE.md` names. Use a second language only where a target forces
+  it, and only as `STYLE.md` allows. Each file in a second language opens with a comment that
+  says `not <language> because <reason>`. Never write make or shell.
+- Pin the toolchain exactly, and never write a range. Pin a commit of the toolchain only where a
+  dependency forces one that no release carries. A pin that nothing can serve is a finding, so
+  never fall back to another toolchain in silence. To move the pin, run the suites on the new
+  version, and record what moved and why.
+- Add a dependency through the package manager that `STYLE.md` names, and commit its lock.
+  Never commit the folder that it fetches into.
 - Justify each dependency in the header of the module that imports it. Record its origin, its
   commit and its licence in `PROVENANCE.md`. Never commit vendored source.
 - A project can have no network. Where nothing can supply a package, a font face or a browser,
   that is a finding, as a pin that nothing can serve is. Report it, and never copy the source of
   what is missing into the tree.
-- Declare each system dependency as data in `tools/build.nim`, with its reason, and print the
-  names from the verb `system`. That is a linked library, a tool that the build calls, a browser
-  that a check drives, or a source clone. A source clone carries its commit, and a fetched file
+- Declare each system dependency as data in the driver, with its reason, and print the names
+  from the verb `system`. That is a linked library, a tool that the build calls, a browser that
+  a check drives, or a source clone. A source clone carries its commit, and a fetched file
   carries a checksum that the build verifies.
 - Never write a path of one machine in committed source. Read a location from the environment,
   and fail with a message that says what to install.
 
 ## Data and files
 
-- Data that a person writes, or a fixed list that code reads, is a Nim module of typed
-  constants. Mark each field whose absence is a mistake `{.requiresInit.}`.
+- Data that a person writes, or a fixed list that code reads, is a module of typed constants in
+  the language of the project. Where the language can, mark each field whose absence is a
+  mistake as required (`STYLE.md`, Idioms).
 - Data that one program writes and another reads is Protocol Buffers, from one committed
   `.proto` schema. Add a field under a new number. Never renumber, retype or rename a field, and
   reserve the number and the name of a field that you delete. A field whose default is not zero
@@ -653,8 +469,8 @@ include "suites.nim"
 - Commit a message as a text format file (`.txtpb`), and never as binary. A file that a person
   keeps opens with a format line that names its format and version. The length and the
   checksum of its message follow that line.
-- Use JSON only where a tool or a service forces it. No `JsonNode` leaves the module that speaks
-  to that service.
+- Use JSON only where a tool or a service forces it. No untyped JSON value leaves the module
+  that speaks to that service.
 - Never commit binaries, font faces or images. A build writes each artifact under `build/`, and
   git never keeps it. Each fetched file carries its address and its digest. The record gives its
   origin, version and licence.
@@ -675,8 +491,8 @@ what is, and never narrates what happened. The log of git holds what happened.
 | Harness | <tool you run in, for example Claude Code> |
 | Author  | <model> |
 | Date    | <YYYY-MM-DD> |
-| Style   | AGENTS.md, followed. |
-| Rules   | <version of AGENTS.md that the project was last checked against> |
+| Style   | AGENTS.md and STYLE.md, followed. |
+| Rules   | <versions of AGENTS.md and STYLE.md that the project was checked against> |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 ```
 
@@ -685,8 +501,8 @@ what is, and never narrates what happened. The log of git holds what happened.
   the design as it is now. For each decision that is not obvious, say what was chosen, what was
   rejected and what it costs. Keep each constant with its reason.
 - Mark each claim verified or assumed, and say how. A claim that a test repeats cites that test,
-  as ``Verified by `test_foo.nim` ``. A claim verified in another way names its tool and its
-  date, as "Verified by hand in Firefox 141, 2026-09-06".
+  after `Verified by`, by the name of its file. A claim verified in another way names its tool
+  and its date, as "Verified by hand in Firefox 141, 2026-09-06".
 - A cost is a pair of measurements, on a named machine, with its method. Where you did not
   measure, write "unmeasured".
 - Never write a count of files, suites or checks as a number in prose. Name the command that
@@ -697,8 +513,8 @@ what is, and never narrates what happened. The log of git holds what happened.
 - Prune, never narrate. Where a design changes, rewrite its section, and delete the old account.
   `## Open questions` is the last section, and holds only what is still open. Split a section
   that grows past 200 lines into the two subjects that it grew into.
-- Where this file changes its version, check the project against each changed rule. Then move
-  the row `Rules`.
+- Where either file changes its version, check the project against each changed rule. Then
+  move the row `Rules`.
 
 `GLOSSARY.md` holds the shared language of the project:
 
@@ -747,7 +563,7 @@ instead. Remove an item when it ships, or when you no longer mean to do it.
 - Work on a branch, and never commit to `main`. Where the repository has a remote with pull
   requests, open a draft pull request once `check` passes. Mark it ready only when nothing
   remains that you intend to change. The Architect merges it.
-- Raise the version of the nimble file in each delivery that changes code. `Z` of `X.Y.Z` rises
+- Raise the version in the manifest in each delivery that changes code. `Z` of `X.Y.Z` rises
   for a feature or a patch that keeps compatibility. `Y` rises for a change that breaks a command
   line, output that a tool reads, or a public API, and `Z` returns to 0. Only the Architect
   raises `X`.
