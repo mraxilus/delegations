@@ -583,18 +583,22 @@ proc laysOver(couple: Couple, over: Arm): bool =
 
 const CROSSINGS_SWAN = 3  ## Crossings swan's card draws round straight line (rule 31).
 
-proc keepsStraight(couple: Couple, straight: Arm): bool =
-  ## Whether couple stand swan as its card draws it: three crossings, held round connection of
-  ## lead's arm `straight`, which winds on itself less than other and runs no further in plan
-  ## (`read.writhe`, `read.runInPlan`).
-  var arms: Arms
-  for i in 0..<couple.links.len: arms.add couple.poseLink(i).arms
+func isSwanDrawn(arms: Arms, links: seq[Link], straight: Arm): bool =
+  ## Tell whether arms stand swan as its card draws it: three crossings, held round
+  ## connection of lead's arm `straight`, which winds on itself less than other and runs no
+  ## further in plan (`read.writhe`, `read.runInPlan`).
   if crossings(arms).len != CROSSINGS_SWAN: return false
   let
-    pole = (if couple.links[0].ends[0].arm == straight: 0 else: 1)
+    pole = (if links[0].ends[0].arm == straight: 0 else: 1)
     hoop = 1 - pole
   abs(writhe(arms, pole)) < abs(writhe(arms, hoop)) and
       runInPlan(arms, pole) <= runInPlan(arms, hoop)
+
+proc isSwanDrawn(couple: Couple, straight: Arm): bool =
+  ## Tell whether couple stand swan as its card draws it, read off its arms.
+  var arms: Arms
+  for i in 0..<couple.links.len: arms.add couple.poseLink(i).arms
+  arms.isSwanDrawn(couple.links, straight)
 
 proc standsAt(
   rig: Rig,
@@ -614,7 +618,7 @@ proc standsAt(
   ##   Swan (`straight`) holds only where pose winds hoop round pair card draws straight.
   let (is_holding, couple) = stood(rig, band, links, turns, is_away, head, apart, who)
   result = Stood(is_holding: is_holding and (over.isNone or couple.laysOver(over.get)) and
-                     (straight.isNone or couple.keepsStraight(straight.get)),
+                     (straight.isNone or couple.isSwanDrawn(straight.get)),
                  apart: apart, turns: turns, strain: couple.strainWorst)
   couple.free()
 
@@ -1217,7 +1221,7 @@ proc plannedStill*(
           continue
         let (said, couple) = replay(rig, band, links, is_away, head, path, should_stand = true)
         if not said.is_holding or (over.isSome and not couple.laysOver(over.get)) or
-            (straight.isSome and not couple.keepsStraight(straight.get)):
+            (straight.isSome and not couple.isSwanDrawn(straight.get)):
           result.tried.add none(float)
           couple.free()
           continue
@@ -1302,7 +1306,7 @@ proc replayedWay(
   ##   Judge is still's (`rigid.gives`), so every moment kept holds as still would: joined
   ##     hands over crown from quarter turn away, and from eighth coming back.
   ##   Way through swan is cut likewise at any moment of wind nearest it (`atSwan`) that stands
-  ##     swan otherwise than its card draws it (`keepsStraight`): still of that card holds no
+  ##     swan otherwise than its card draws it (`isSwanDrawn`): still of that card holds no
   ##     such pose (`plannedStill`).
   if path.plans.len == 0: return
   let at_swan = path.atSwan(swan)
@@ -1312,7 +1316,7 @@ proc replayedWay(
   for i in 0..<path.plans.len:
     couple.standMoment(path, i, is_away)
     if couple.gives != Stop.None: break
-    if at_swan == some(path.winds[i]) and not couple.keepsStraight(swan.get.straight): break
+    if at_swan == some(path.winds[i]) and not couple.isSwanDrawn(swan.get.straight): break
     result.moments.add toMoment(couple, path.winds[i]).moment
     result.path.winds.add path.winds[i]
     result.path.plans.add path.plans[i]
