@@ -238,7 +238,7 @@ ignore = [
     "S101",  # Assertion holds internal impossibility (IV.4).
     "TD002",  # Git records who wrote each TODO.
     "TD003",  # TODO journal needs no issue (VIII.3).
-    "TRY003",  # Message stays at its raise (IV.4).
+    "TRY003",  # Class for each message prevents no mistake (IV.2).
 ]
 allowed-confusables = ["−"]  # Notation keeps its minus sign (III.1).
 
