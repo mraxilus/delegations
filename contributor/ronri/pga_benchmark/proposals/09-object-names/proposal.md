@@ -20,7 +20,7 @@ the book writes a point or a line.
 
 ## Idea
 
-Each name is an alias of one named basis-set type of the library. It stands in
+Each name is an alias of one basis-set type of the library. It stands in
 `pga/multivectors.nim`, right after the call that defines those types, under `when` on the
 dimensions and the metric.
 
@@ -33,6 +33,10 @@ dimensions and the metric.
 - **Conformal names.** At cga5d, `PointRound` is `Multivector1`, `Dipole` is `Multivector2`,
   `Circle` is `Multivector3` and `Sphere` is `Multivector4`. At cga4d, the first three stand, and
   no `Sphere`.
+- **Flat names.** A flat object holds the bases of one grade that hold e₅, or e₄ at cga4d.
+  `PointFlat` names those of grade 2, and `LineFlat` those of grade 3, at cga4d and cga5d. At
+  cga5d, `PlaneFlat` names those of grade 4. The library names no type for these sets, so each
+  flat name is an alias of `MultivectorOf` of its set, as `MultivectorOf[{Basis.E15..Basis.E45}]`.
 - **No new type.** An alias adds no type, so each name has the size, the alignment and the
   products of its basis-set type. Each product of P04 that reaches the bases of an object returns
   that object. So the wedge of two points already is a `Line`, with no conversion.
@@ -43,6 +47,8 @@ dimensions and the metric.
 |--------|-------------|
 | `RoundPoint`, in the word order of the domain | V.2 puts the head first, as in `PointRound` |
 | The names in `pga.nim` | Its code holds aliases of operators alone, as its header says (D25 b) |
+| Flat names once the library names flat types | Products of P04 reach each flat set now (D24) |
+| A flat set spelled as a list, as `{Basis.E41, Basis.E42, Basis.E43}` | No product returns it |
 
 ## Costs
 
@@ -57,8 +63,12 @@ dimensions and the metric.
   Line, Plane, Volume, Motor, Flector`. Their four guards are the first module-level `when` of
   `pga/multivectors.nim`. A TODO of `pga.nim` also lists the objects, and this change leaves it as
   it stands. A caller reaches the names through `pga`, which exports that module whole.
-- **No flat objects.** The flat objects wait on the flat basis-set types, which the library does
-  not name yet.
+- **Spelling of a flat set.** Nim matches a static set by its spelling, and not by its value. So
+  each flat set is spelled in runs of the `Basis` enum, as P04 spells the set of each product. A
+  set spelled as a list compiles, but no product returns its type, and a product does not bind to
+  it. `laws.nim` holds that each product lands on its flat name, so a wrong spelling stops it.
+- **Flat types.** A later change that generates flat basis-set types in the library (D8) makes
+  each flat name an alias of one of them.
 - **Printed name.** A product of P04 returns the named basis-set type, so a compiler message prints
   it as `Multivector2`, and not as `Line`. The name of an object shows only where the importer
   writes it. A law holds that two types are equal, and no law holds the name that a compiler message
@@ -73,11 +83,11 @@ dimensions and the metric.
 - **Callers.** No function or test of the library names an object, so none migrates there.
 - **Callers in this project.** `src/pga_benchmark/widening.nim` imports `pga` and exports the
   typed references. These declare their own `Point`, `Line`, `Plane`, `Motor`, `PointRound`,
-  `Dipole`, `Circle` and `Sphere`. If a module sees both, it reads each bare name as ambiguous,
-  and the bench of the evaluation does not build. So `widening.nim`, `pools.nim`,
-  `measurements.nim` and `machine.nim` import `pga` except the nine names of this change, and the
-  typed references keep theirs. Nim takes `except` of a name that the library lacks, so the same
-  line builds at pin.
+  `Dipole`, `Circle`, `Sphere`, `PointFlat`, `LineFlat` and `PlaneFlat`. If a module sees both,
+  it reads each bare name as ambiguous, and the bench of the evaluation does not build. So
+  `widening.nim`, `pools.nim`, `measurements.nim` and `machine.nim` import `pga` except the twelve
+  names of this change, and the typed references keep theirs. Nim takes `except` of a name that
+  the library lacks, so the same line builds at pin.
 
 ## Open decisions
 
@@ -87,9 +97,9 @@ dimensions and the metric.
   spheres also dilates and transverses. The operator pages of [the wiki of the conformal
   algebra][conformal] of Lengyel call none a motor, and that wiki has no page `Motor`.
 
-The Architect ruled each other decision of this proposal there: D20 a, D21 a, D22 a, D24 a and
-D25 b. So the names stand at the four algebras of the book, the names of flat objects wait for the
-flat types, and the names stand beside the basis-set types.
+The Architect ruled each other decision of this proposal there: D20 a, D21 a, D22 a, D24 and
+D25 b. So the names stand at the four algebras of the book, the flat objects take names now, and
+the names stand beside the basis-set types.
 
 [conformal]: https://conformalgeometricalgebra.org/wiki/index.php?title=Main_Page
 
@@ -116,14 +126,21 @@ laws on 256 seeded samples:
   holds as many of the other parity.
 - At cga4d and cga5d, the wedge of two round points is a `Dipole`, and of three a `Circle`. At
   cga5d, the wedge of four is a `Sphere`.
-- Each wedge equals the wedge of the library, on a whole `Multivector`.
-- Of the four algebras, `Plane` stands at rga4d alone, and `Sphere` at cga5d alone. `Motor` and
-  `Flector` stand at the two rigid ones alone.
+- At cga4d and cga5d, a round point wedge e₅ is a `PointFlat`, with e₄ at cga4d. A round point
+  wedge a flat point, and two round points wedge e₅, are a `LineFlat`.
+- At cga5d, a round point wedge a flat line is a `PlaneFlat`, and a flat line meets a flat plane at
+  a `PointFlat`. At cga4d, two flat lines meet at a `PointFlat`.
+- Each flat name holds the bases of its object, as the typed references hold them.
+- Each wedge and each meet equals that of the library, on a whole `Multivector`.
+- Of the four algebras, `Plane` stands at rga4d alone, and `Sphere` and `PlaneFlat` at cga5d
+  alone. `Motor` and `Flector` stand at the two rigid ones alone.
 
 A copy of this change with no names at rga3d and cga4d makes `laws.nim` stop at both. A copy that
-swaps `Motor` and `Flector` at rga3d makes it stop too.
+swaps `Motor` and `Flector` at rga3d makes it stop too, and so does a copy that spells the flat
+point of cga5d as a list.
 
 `laws.nim` also prints the type of each first wedge, and of a binding declared with the object
 name. At each of the four algebras, it prints the type of the first wedge as `Multivector2`, the
-basis-set type. It prints a binding declared as `Line` or `Dipole` with that name. These prints
-are evidence, and never guard.
+basis-set type. It prints a binding declared as `Line` or `Dipole` with that name. At cga5d, the
+wedge of a round point and a flat point prints as `MultivectorOf[{Basis.E415..Basis.E125}]`, and
+a binding declared as `LineFlat` prints as `LineFlat`. These prints are evidence, and never guard.
