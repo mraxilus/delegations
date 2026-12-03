@@ -1,17 +1,22 @@
 # Names of geometric objects
 
-`pga.nim` names the geometric objects of rga4d and cga5d, the algebras of 3D space that the book
-uses. Each name is an alias of a basis-set type of the library. P04, `basis-set-forms`, gives the
-products that return these types, so this change builds on it.
+`pga/multivectors.nim` names the geometric objects of rga4d and cga5d, the algebras of 3D space
+that the book uses. Each name is an alias of a basis-set type of the library, and stands right
+after the call that defines those types (D25 b). P04, `basis-set-forms`, gives the products that
+return these types, so this change builds on it.
 
-## Edit `pga.nim`
+## Edit `pga/multivectors.nim`
 
 ```nim
-#[ Extraction Operators ]#
+defineMultivectors()
+
+
+
+#[ Multivector Accessors ]#
 ```
 
 ```nim
-#[ Geometric Objects ]#
+defineMultivectors()
 
 when DIMENSIONS == 4 and IS_RIGID:
   type
@@ -30,5 +35,5 @@ when DIMENSIONS == 5 and IS_CONFORMAL:
 
 
 
-#[ Extraction Operators ]#
+#[ Multivector Accessors ]#
 ```
