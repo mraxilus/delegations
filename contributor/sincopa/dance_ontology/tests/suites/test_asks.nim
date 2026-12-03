@@ -674,6 +674,42 @@ suite "Internal: Simulation against Reference":
     check swans == 2
 
 
+  test "every moving card that ends at swan asks for swan its card draws":
+    #  Moving card of chain that ends at swan asks for that swan, as Architect ruled on pull
+    #    request 976, 2026-11-26: pair that still card of that swan draws straight.
+    #    Page's wind of card's end names its still, and not turn of manner's own dancer: every
+    #      manner reaches same seven positions (rule 32), and two of four turn chain other way.
+    #    Domain: every moving card of both chains, each manner's whole chain and its six edges,
+    #      56 in all.  Edge asks its furthest end (`modelled.questions`), so whole chain and its
+    #      two end edges end at swan: 24 cards.
+    #    Red as asked before, read 2026-11-26: no moving card named its swan.  Red too with pair
+    #      read off turn of manner's own dancer, on 12 cards, read same day.
+    var
+      question_by_key = initTable[string, Question]()
+      swans, others = 0
+    for question in questions(): question_by_key[question.key] = question
+    for (key, still) in [("h", "C"), ("p", "D")]:
+      for manner in Manner:
+        let tag = MANNERS[manner].tag
+        var ends = @[(&"{key}c_{tag}", STEPS[^1])]
+        for i in 0 ..< STEPS.len - 1:
+          let far = (if abs(STEPS[i]) > abs(STEPS[i+1]): STEPS[i] else: STEPS[i+1])
+          ends.add (&"{key}w_{tag}_{i}", far)
+        for (card, wind) in ends:
+          let question = question_by_key[card]
+          checkpoint &"`{card}` ends at page's wind `{wind:+.1f}`, and names `{question.straight}`."
+          if abs(wind) != abs(STEPS[^1]):
+            check question.straight.isNone
+            inc others
+            continue
+          let swan = ask_by_key[&"{still}{STEPS.find(wind) + 1:02}"]
+          check swan.straight.isSome
+          check question.straight == swan.straight
+          inc swans
+    check swans == 24
+    check others == 32
+
+
   test "every still stands easiest pose that held, and its search tried every pose short of ease":
     ## Carried walk tries every distance, and planner every style and way, and each keeps pose
     ##   nearest to ease that holds (`walk.standing`, `walk.plannedStill`).  Search
