@@ -59,8 +59,8 @@ Port keeps modules, names and order of Nim 2 library, apart from what rows say. 
   module (`sem.nim` 5780), and "Type mismatch" at `product[0]`, where `[]` of cell is template of
   same module (`verify/single/s2_types_in_cayleys.log`). Three causes. First, collector of constant
   program copies node `efld` of enum field as statement, also from routine body, and master fixes it
-  (nim-lang/nimony#2866). Second, template `[]` reaches program in raw body of signature phase,
-  and C6 does not fix that cause, as raw body still holds `(at cell 0)`. Master fails on second cause,
+  (nim-lang/nimony#2866). Second, template `[]` reaches program in raw body of signature phase, and
+  C6 does not fix that cause, as raw body still holds `(at cell 0)`. Master fails on second cause,
   also for `func` `[]`, `[]=` and `items` of module (`upstream/S2.md`). Third, generic object type
   of same module, in signature of function that constant calls, is undeclared in that program:
   "undeclared identifier: Pair". Containers `Chiral`, `Formal`, `Partial` and `Spatial` are such
