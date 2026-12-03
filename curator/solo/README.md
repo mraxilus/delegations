@@ -1,16 +1,20 @@
 # solo
 
-The charter of one delegate who works alone in one repository, in two files. `SOLO.md` holds
-each decision, in words that hold for any language. `STYLE.md` spells those decisions in Nim,
-and holds a worked example. Together they distil the charter of this repository for a project
-that has no coordinator, no other delegate, and in some cases no network. The worked example is
-the code of this project, so the tests of this repository run it.
+The charter of one delegate who works alone in one repository. `SOLO.md` holds each decision,
+in words that hold for any language. A style file spells those decisions in one language, and
+holds a worked example: `STYLE.md` in Nim, and `python/STYLE.md` in Python. A project takes the
+core and one style file. Together they distil the charter of this repository for a project that
+has no coordinator, no other delegate, and in some cases no network.
+
+The Nim example is the code of this project, so the tests of this repository run it. This
+repository holds no Python source, so the Python example lives only in its style file.
 
 ## Use
 
 1. Copy `SOLO.md` into the root of the new repository, as `AGENTS.md`.
-2. Copy `STYLE.md` beside it. For another language, write a style file with the sections that
-   `SOLO.md`, The style file, lists, and copy that file as `STYLE.md` instead.
+2. Copy the style file of the language beside it, as `STYLE.md`: `STYLE.md` for Nim, or
+   `python/STYLE.md` for Python. For another language, write a style file with the sections that
+   `SOLO.md`, The style file, lists.
 3. Add `CLAUDE.md` beside them, with the lines `@AGENTS.md` and `@STYLE.md`, for a harness that
    reads `CLAUDE.md`.
 4. Start the delegate. The section "How to start a project" of `AGENTS.md` says what it does
@@ -30,5 +34,7 @@ matrix over `-d:ring.modulus=4` and `-d:ring.modulus=5`.
 
 ## Status
 
-`SOLO.md` is at version 5, and `STYLE.md` is at version 2. Every ring law of the worked example
-is verified by exhaustive enumeration, in both ring sizes. Unreviewed by a human.
+`SOLO.md` is at version 5, `STYLE.md` is at version 2, and `python/STYLE.md` is at version 1.
+Every ring law of the Nim example is verified by exhaustive enumeration, in both ring sizes. The
+Python example passed its gate outside this repository (`PROVENANCE.md`, Python style).
+Unreviewed by a human.

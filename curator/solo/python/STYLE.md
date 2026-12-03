@@ -1,0 +1,439 @@
+# Python style
+
+Version 1. This file spells version 5 of `AGENTS.md` in Python. Each rule below names the
+decision of `AGENTS.md` that it spells, as (VI.9). Copy this file into a project as `STYLE.md`,
+beside `AGENTS.md`.
+
+## Language and toolchain
+
+- Write Python. Use TypeScript only where JavaScript is forced, in a browser or a Node host.
+  Never write plain JavaScript.
+- TypeScript keeps only what its target alone can do, such as the DOM and WebGL. Each derived
+  value stays in Python, and reaches the page as a Protocol Buffers message. `tsconfig.json` sets
+  `strict`, `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`. Scripts take base
+  JavaScript, Node built-ins in their `node:` form, `typescript`, `@types/node` and
+  `@playwright/test`, and nothing else.
+- The manifest is `pyproject.toml`, as the worked example shows. It holds `name`, `version`,
+  `description`, `license`, the pin `requires-python = "==3.15.2"` and `dependencies`. It also
+  holds the group `dev`, the build backend `uv_build`, and the configuration of each tool.
+- `.python-version` holds the version that `requires-python` pins. The key `required-version` of
+  `[tool.uv]` pins uv itself.
+- The package manager is uv. Run `uv add <package>` for a dependency, and `uv add --dev <tool>`
+  for a tool. Pin each tool exactly in the group `dev`, and `uv.lock` pins every other package.
+  Commit `pyproject.toml`, `uv.lock` and `.python-version`, and never `.venv/`.
+- The source of a module lives in `src/<module>/__init__.py`, with an empty `py.typed` beside it,
+  as `uv init --lib` writes them. `.gitignore` holds `__pycache__/` and `build/`. The folders of
+  uv, ruff, mypy, pytest and hypothesis each tell git to ignore them.
+- A licence that SPDX does not list takes the prefix `LicenseRef-`, because `uv_build` refuses an
+  unknown term.
+
+## Gate
+
+- The driver is `tools/build.py`. Run it as `uv run --locked --offline tools/build.py <verb>`.
+  `--locked` fails where `uv.lock` disagrees with the manifest, and `--offline` keeps uv off the
+  network. A task runner, such as tox, nox or poe, never holds its logic.
+- The driver runs each tool as `sys.executable -m <tool>`, so each tool comes from the
+  environment that uv synced.
+- The step of the formatter runs `ruff format --check`.
+- The verb `test` runs `ruff check`, then `mypy`, then pytest once for each stub
+  `tests/test_*.py`. mypy takes the place of a compiler, so a type error fails `test` before any
+  test runs. Each stub runs in its own process, so a configuration fails by name.
+- mypy checks each folder that `files` of `[tool.mypy]` lists. Add `tools` there once the driver
+  exists.
+
+## Names
+
+- The case of each kind (V.1), as PEP 8 gives it:
+  - a type: `PascalCase`;
+  - a member of an enum and a global: `SCREAMING_SNAKE_CASE`;
+  - a callable, a local, a parameter and a field: `snake_case`.
+- Python spells a callable and a local in one case, so only the call tells them apart. A name that
+  its module does not export opens with `_`. That mark is not a case, so V.1 holds. `ruff check`
+  holds each case.
+- The verb of each recurring kind of routine (V.3):
+  - `construct_…`: a routine that builds and returns data at import;
+  - `define_…`: a decorator or a factory that turns constructed data into code;
+  - `emit_…`: a routine that returns source text, or a tree of `ast`;
+  - `from_<source>`: a class method that builds a value from another representation, and
+    `new_…` never appears;
+  - `to_<target>`: a change of representation, with its subject first.
+- A boolean opens with `is_`, `as_`, `should_`, `found_` or `has_` (V.4). A mode is a parameter
+  after `*`, which each call must name (`as_weight=True`). A predicate is `is_…`.
+- Python folds each identifier by NFKC (PEP 3131), so `𝐦` and `m` name one binding. Python also
+  spells no operator in Unicode. So each name is ASCII, as `ruff check` holds, and the header
+  table keeps each glyph of the notation (III.1, III.5).
+- The entry block of a program is `if __name__ == "__main__":`. It holds no binding, and calls
+  `main()` (V.10).
+
+## Docs and comments
+
+- A doc takes one position for each shape of declaration (VI.9):
+  - a module, a class and a routine: a docstring, as the first statement of its body;
+  - a field, a global and a member of an enum: a docstring on the line after the binding, at its
+    indent.
+- The mark of a doc says which tool reads it (VI.9):
+  - `"""` marks a docstring. Python keeps the docstring of a module, a class and a routine in
+    `__doc__`. It keeps no docstring of a binding, but documentation tools and editors read it;
+  - `#` and one space mark a comment, which no tool reads as a doc.
+- Python has no keyword that groups bindings, so each binding takes its own doc (VI.1).
+- `ruff check` holds that each public module, class and routine has a docstring. It also holds
+  that its summary is imperative, and ends in a period (VI.1). Reading holds each other doc.
+- The formatter puts the first level of the outline of a docstring at the indent of its quotes.
+  Each deeper nuance stands two spaces deeper (VI.2).
+- A TODO is a plain comment that opens with `TODO:`, with its journal as an outline below it
+  (VIII.3):
+
+  ```python
+  # TODO: Cache unitized forms by revision, not once per draw.
+  #   Expected: draw loop skips one division per object (unmeasured).
+  #   Cost: one more cache that each restore must invalidate (II.6).
+  #   Evidence needed: frame time before and after, on largest scene.
+  ```
+
+## Form
+
+- The formatter is `ruff format`. Its output wins over each rule of Article X that it settles
+  (X.1, X.2, X.3, X.9). Those rules are the indent of four spaces, the breaks, the spaces and the
+  blank lines. The formatter also sets the quotes, and the comma after a last item. Run
+  `ruff format` before each commit.
+- `line-length` sets the width of a line to 100 characters (X.1). The formatter wraps code, and
+  `ruff check` holds the width of each comment and docstring.
+- A first-tier banner is `# === Title Case ===`, and a second-tier banner is
+  `# --- Title Case ---`. Each one stands alone on its line, at the indent of the code around it
+  (X.2).
+- A banner takes two blank lines on each side at module level, and one on each side inside a
+  class. Write at least one blank line after it, or the formatter joins it to the next
+  definition. So the two tiers differ by their mark alone.
+- A call or a signature with a comma after its last item stays one item to a line (X.3). The
+  formatter keeps the break of that comma.
+- `ruff check` holds the parentheses around each `and` beside an `or` (X.4). Reading holds the
+  rest of X.4.
+- `ruff check` sorts the imports into the three groups of X.5, each in alphabetical order, with
+  case aside. A `lazy` import follows the eager imports of its group.
+- `__all__` lists each export in alphabetical order, with case aside (X.10). The sort of
+  `ruff check` puts case first, so the worked example turns that rule off, and reading holds it.
+- The block of one configuration is an `if` at module level on a `Final` option. It runs once, at
+  import (X.11).
+
+## Idioms
+
+- **Ladder:** take the weakest construct (IV.3). A `Final` constant comes before a module
+  variable, and a `tuple` or a `frozenset` before a `list`, a `set` or a `dict`. A frozen
+  dataclass with slots comes before an ordinary class. A function comes before a generator, a
+  generator before a class with state, and that class before a decorator or a metaclass.
+- **Order:** a routine may call a routine defined below it, because Python finds the name at the
+  call. An annotation may name a class defined below it, because Python reads each annotation late
+  (PEP 649). A statement at module level runs at import, so each name that it uses comes first
+  (I.1).
+- **Lazy imports:** an import that only annotations use is `lazy` (PEP 810), as `ruff check` asks.
+  So the module that it names loads only at its first use.
+- **Poison:** declare the tempting operation with `@deprecated("<alternative>", category=None)`.
+  Its body returns `NotImplemented` or raises `TypeError` (IV.1). mypy then fails each use,
+  through an operator too, and its message names the alternative. A test holds the poison with
+  `# type: ignore[deprecated]` on one use, because mypy fails on an ignore that it does not need.
+- **Build-time option:** an environment variable `<LIBRARY>_<OPTION>`, read once at import into a
+  `Final` global with a default (II.5). Validate it at import, with one `raise` for each reason to
+  fail, as the worked example does. No routine branches on it.
+- **Distinct type:** a frozen dataclass with slots wraps a primitive, and refuses each value
+  outside its domain in `__post_init__` (IV.2, IV.8). Define only the operators that the domain
+  has, and mypy refuses each other operator.
+- **Absence and floats:** return `T | None` for absence, and never `-1` or `nan` (IV.4). Where a
+  failed case still carries a value, return a `NamedTuple` with a named flag. Compare floats with
+  `math.isclose`, with `rel_tol` and `abs_tol` both set to the tolerance (IV.5). Python cannot
+  poison `==` on `float`, so reading holds that rule.
+- **Assertions:** put an expensive check under `if __debug__:`. `python -O` drops that block, as
+  it drops each `assert` (IV.4).
+- **Messages:** an f-string states its claim first, then quotes each value in backticks (IV.4).
+  Write `{x=}` where the value alone would not say which binding it is. Never join a value to a
+  message with `+`.
+- **Storage:** a closed domain is an `Enum` (IV.6). Its table is a `tuple`, or a mapping that
+  only reads, and the module builds it once, at import. Python puts each object on the heap, so
+  the gate holds in that shape alone.
+- **Signatures:** annotate each parameter and each return, because mypy runs in strict mode. A
+  dataclass of several fields takes `kw_only=True`, so each construction names its arguments
+  (X.3). A wrapper of one primitive converts by a positional call, as `Step(3)` does.
+- **Fields:** a field with no default is required, and each other field takes its default inline.
+- **Profiler:** profile from outside, as `python -m cProfile`, so no module imports an instrument
+  (VII.4).
+- **Data:** no value from `json.loads` leaves the module that speaks to the service that forces
+  JSON.
+
+## Tests
+
+- A test file is `tests/test_<name>.py`, and pytest runs it. A suite is a class `Test<Subject>`,
+  and a test is one of its methods, `test_<claim>`. An assertion is a bare `assert`, and its
+  citation trails it, two spaces after it, as `# 2.4` (IX.1).
+- A stub of a matrix sets its option, imports the suite, and lists the suite in `__all__` (IX.7).
+  The stubs of the worked example show it. Without `__all__`, the fix of `ruff check` deletes the
+  import, as unused.
+- A stub asserts the option that it set. So two stubs in one process fail at collection, and
+  never test one configuration twice.
+- A placeholder test calls `pytest.skip("<reason>")`, and never `pass` (IX.9).
+- A suite samples a large domain with hypothesis, which also tries edge cases, such as zero
+  (IX.3). `tests/conftest.py` loads one profile with `derandomize=True`, `database=None` and
+  `deadline=None`. So each run draws the same samples, and no verdict depends on the clock
+  (IX.12).
+- A suite that samples without hypothesis takes its own `random.Random(0)` (IX.3).
+- The count of samples is a named constant beside its claims, passed to `@settings` as
+  `max_examples` (IX.4).
+- `[tool.pytest]` sets `strict`, and turns each warning into a failure, so no warning passes in
+  silence.
+- A test that cannot run under one configuration skips there, with `pytest.mark.skipif` and its
+  reason.
+
+## Worked example
+
+This project follows each rule of form of `AGENTS.md` and of this file. Python cannot live in the
+repository that holds this file, so the example was checked in a copy outside it, on 2026-12-03.
+That check used uv 0.13.12 and Python 3.15.2. The cache of uv held each package, `.venv` did not
+exist, and the network was refused. Each command below then passed:
+
+```sh
+uv sync --locked --offline
+uv run --locked --offline ruff format --check
+uv run --locked --offline ruff check
+uv run --locked --offline mypy
+uv run --locked --offline python -m pytest tests/test_modulus_4.py
+uv run --locked --offline python -m pytest tests/test_modulus_5.py
+```
+
+Copy its shape, and not its domain. Beside the files below, `.python-version` holds `3.15.2`,
+`src/ring/py.typed` is empty, `.gitignore` holds `__pycache__/` and `build/`, and `uv lock` writes
+`uv.lock`.
+
+`pyproject.toml`:
+
+```toml
+[project]
+name = "ring"
+version = "0.1.0"
+description = "Advance steps around a ring of a fixed count of steps."
+license = "LicenseRef-Prosperity-3.0.0"
+requires-python = "==3.15.2"
+dependencies = []
+
+[dependency-groups]
+dev = ["hypothesis==6.170.27", "mypy==2.4.1", "pytest==9.2.0", "ruff==0.17.6"]
+
+[build-system]
+requires = ["uv_build==0.13.12"]
+build-backend = "uv_build"
+
+[tool.uv]
+required-version = "==0.13.12"
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "COM812",  # Formatter owns trailing commas.
+    "CPY001",  # Manifest names licence once.
+    "EM",  # Fix would bind abbreviation `msg` (V.6).
+    "ERA001",  # Work in progress may stay commented out (VIII.4).
+    "FIX002",  # TODO is design journal (VIII.3).
+    "RUF022",  # Sort of `__all__` counts case, and X.10 does not.
+    "S101",  # Assertion holds internal impossibility (IV.4).
+    "TD002",  # Git records who wrote each TODO.
+    "TD003",  # TODO journal needs no issue (VIII.3).
+    "TRY003",  # Message stays at its raise (IV.4).
+]
+allowed-confusables = ["−"]  # Notation keeps its minus sign (III.1).
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true  # Each group is alphabetical (X.5).
+order-by-type = false  # Case does not count (X.10).
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["PLR2004"]  # Stub names its configuration as literal.
+
+[tool.ruff.lint.pydocstyle]
+convention = "pep257"
+
+[tool.mypy]
+enable_error_code = [
+    "deprecated",
+    "exhaustive-match",
+    "possibly-undefined",
+    "redundant-expr",
+    "truthy-bool",
+]
+files = ["src", "tests"]
+strict = true
+warn_unreachable = true
+
+[tool.pytest]
+strict = true
+filterwarnings = ["error"]
+```
+
+`src/ring/__init__.py`:
+
+```python
+"""Advance steps around ring of `MODULUS` steps, i.e. integers modulo `MODULUS`.
+
+|-----------|----------|------------------------------------|
+| Code      | Notation | Meaning                            |
+|-----------|----------|------------------------------------|
+| Step      | s        | position on ring, 0 .. MODULUS − 1 |
+| x + y     | x + y    | advance x by y, modulo MODULUS     |
+| -s        | −s       | step returning s to 0              |
+| ZERO      | 0        | identity step                      |
+|-----------|----------|------------------------------------|
+
+Ring size is environment option, read once at import, so each size is its own process.
+  Cost: test matrix runs one process per size.
+Order of steps is poisoned, since ring has no order.
+  Cost: each sort of steps names its key; in return no comparison ignores wrap.
+Cost model unread: no hot path; each operation is one addition and one modulo (unmeasured).
+"""
+
+from dataclasses import dataclass
+import os
+from typing import Final
+from warnings import deprecated
+
+MODULUS: Final = int(os.environ.get("RING_MODULUS", "4"))
+"""Count steps of ring; validated below."""
+
+# Validate ring size within library scope.
+#   Suites enumerate every triple, so 16 keeps them under one second; sample to lift bound.
+if MODULUS not in range(2, 17):
+    raise ValueError(f"Modulus should be in range 2..16; got `{MODULUS}`.")
+
+
+@dataclass(frozen=True, slots=True)
+class Step:
+    """Define position on ring of `MODULUS` steps."""
+
+    position: int
+    """Read position of step, i.e. 0 .. MODULUS − 1."""
+
+    def __post_init__(self) -> None:
+        """Refuse position outside ring."""
+        if self.position not in range(MODULUS):
+            raise ValueError(
+                f"Position should be in range 0..{MODULUS - 1}; got `{self.position}`."
+            )
+
+    def __add__(self, other: Step) -> Step:
+        """Advance `self` by `other`, i.e. (self + other) mod MODULUS."""
+        return Step((self.position + other.position) % MODULUS)
+
+    def advance(self, other: Step) -> Step:
+        """Advance step by step; reach for name in prose, symbol in equations."""
+        return self + other
+
+    def __neg__(self) -> Step:
+        """Read step that advances `self` back to `ZERO`, i.e. (MODULUS − self) mod MODULUS."""
+        return Step((MODULUS - self.position) % MODULUS)
+
+    @property
+    def inverse(self) -> Step:
+        """Read inverse of step; reach for name in prose, symbol in equations."""
+        return -self
+
+    @deprecated(
+        "Ring has no order; sort by `position` where order of positions is meant.", category=None
+    )
+    def __lt__(self, other: Step) -> bool:
+        """Poison order of steps."""
+        return NotImplemented
+
+
+ZERO: Final = Step(0)
+"""Name identity step."""
+```
+
+`tests/suites.py`:
+
+```python
+"""Replicate ring laws of `ring` header table under one ring size; each stub picks size."""
+
+from typing import Final
+lazy from collections.abc import Iterator
+
+from hypothesis import given, settings
+from hypothesis import strategies as st
+import pytest
+
+from ring import MODULUS, Step, ZERO
+
+SAMPLE_COUNT: Final = 200
+"""Count integers sampled for each law over unbounded domain."""
+
+
+def enumerate_steps() -> Iterator[Step]:
+    """Yield every step of ring, i.e. `MODULUS` steps, exhaustively."""
+    for n in range(MODULUS):
+        yield Step(n)
+
+
+class TestRing:
+    """Define suite of ring laws, over every step and over sampled integers."""
+
+    def test_advance_is_commutative_and_associative(self) -> None:
+        """Check advance over every pair and triple of steps."""
+        for a in enumerate_steps():
+            for b in enumerate_steps():  # `MODULUS`² pairs
+                assert a + b == b + a  # commutative
+                assert a.advance(b) == a + b  # alias forwards
+                for c in enumerate_steps():  # `MODULUS`³ triples
+                    assert (a + b) + c == a + (b + c)  # associative
+
+    def test_identity_and_inverse(self) -> None:
+        """Check identity, inverse and involution over every step."""
+        for a in enumerate_steps():
+            assert a + ZERO == a  # identity
+            assert a + -a == ZERO  # inverse returns to identity
+            assert a.inverse == -a  # alias forwards
+            assert a.inverse.inverse == a  # involution
+
+    @settings(max_examples=SAMPLE_COUNT)
+    @given(st.integers(), st.integers())
+    def test_advance_agrees_with_integer_sum(self, x: int, y: int) -> None:
+        """Check that reduction modulo `MODULUS` carries integer sum to advance."""
+        assert Step(x % MODULUS) + Step(y % MODULUS) == Step((x + y) % MODULUS)  # homomorphism
+
+    @settings(max_examples=SAMPLE_COUNT)
+    @given(st.integers(max_value=-1) | st.integers(min_value=MODULUS))
+    def test_position_outside_ring_is_refused(self, n: int) -> None:
+        """Refuse each sampled position outside ring."""
+        with pytest.raises(ValueError, match="Position should be in range"):
+            Step(n)
+
+    def test_order_is_poisoned(self) -> None:
+        """Refuse order of steps, at type check and at run."""
+        with pytest.raises(TypeError, match="not supported"):
+            _ = Step(0) < Step(1)  # type: ignore[deprecated]  # unused ignore fails gate
+```
+
+`tests/conftest.py`:
+
+```python
+"""Load hypothesis profile that gives same verdict on same code."""
+
+from hypothesis import settings
+
+settings.register_profile("gate", database=None, deadline=None, derandomize=True)
+settings.load_profile("gate")
+```
+
+`tests/test_modulus_4.py`, and its twin `tests/test_modulus_5.py`:
+
+```python
+"""Run shared suite on ring of four steps."""
+
+import os
+
+os.environ["RING_MODULUS"] = "4"
+
+from ring import MODULUS
+from suites import TestRing
+
+assert MODULUS == 4, f"Stub should run alone in its process; got modulus `{MODULUS}`."
+
+__all__ = ["TestRing"]
+```
