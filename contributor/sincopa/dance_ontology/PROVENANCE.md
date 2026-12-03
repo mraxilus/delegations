@@ -1718,10 +1718,11 @@ Every distance from clear of each other (`CLEAR`) outward over a metre (`ROOM`) 
 centimetres apart (`SEEK`). The measured landscape is plateaus four centimetres wide.
 
 A card that asks whether the couple carry a turn (`walk.isReaching`) is answered at the first
-distance that does. A sweep shown for its own sake (`furthest`) stands at the nearest distance that
-carries the turn as far as any, to one step (`chosen`). It steps out only for a stance whose arms
-move less than half as far between moments (`SMOOTHER`). It looks a tenth of a metre on once the
-turn runs free (`LOOK`).
+distance that does. A turn that ends at a swan counts only where it stands that swan as its card
+draws it (Planned swan). A sweep shown for its own sake (`furthest`) stands at the nearest distance
+that carries the turn as far as any, to one step (`chosen`). It steps out only for a stance whose
+arms move less than half as far between moments (`SMOOTHER`). It looks a tenth of a metre on once
+the turn runs free (`LOOK`).
 
 The nearest distance that carried a turn was chest to chest, with joined hands pinned between the
 torsos and popping up between the heads. That is 189 mm in one moment at 0.36 m held above,
@@ -2268,14 +2269,14 @@ turns, which put a point 1.25 m off the plan.
 
 `suites/test_asks.nim` holds that the simulation models every card that the Reference draws, except
 the six cards that the edge refuses. It also holds that each refused card stays unmodelled, so a
-change that models one lifts its refusal. 225 of 231 cards are modelled, measured 2026-10-12.
+change that models one lifts its refusal. 223 of 231 are modelled, read 2026-12-03 (Planned swan).
 
 ## Planned swan
 
 **A swan is planned to wind one pair round the other, which runs straight through it, as its card
 draws.** The card draws three crossings round a straight connection (rule 31). The facing at the
 swan sets which pair runs straight (Rules of the chain). So a still of a swan holds only where it
-crosses three times in plan (`walk.keepsStraight`). Its straight pair must also wind on itself less
+crosses three times in plan (`walk.isSwanDrawn`). Its straight pair must also wind on itself less
 than the other, and run no further in plan.
 
 How far a pair winds on itself is its writhe (`vector.writhe`), read from shoulder to shoulder
@@ -2320,7 +2321,7 @@ Rejected, each measured over the 32 plans of D01 on 2026-11-03:
 **A chain swept over the crown winds its swan as the card draws it.** The rig sweeps each chain on
 the way that turns positive, through the swan of C01 or D01 (Planned sweep). Its plan draws the same
 hoop past a whole turn (`walk.plannedWay`). Each moment at the wind nearest the swan must stand the
-swan as its card draws it (`walk.keepsStraight`). A path is cut before the first such moment that
+swan as its card draws it (`walk.isSwanDrawn`). A path is cut before the first such moment that
 does not (`walk.replayedWay`), because a still of that card holds no such pose. So the furthest way
 that the rig keeps winds the swan of the card.
 
@@ -2344,6 +2345,15 @@ Cost: the same-name chain swept over the crown stops at 1.6625 of a turn. A plan
 carries it to 2.5. The cross-name chain goes to 1.71, where a plan that names no swan stops it at
 1.5275 (Planned sweep). The floor of the same-name chain waits on the Architect (Open questions).
 
+The search of the planner ends these plans, and no joint does. Past the swan, the furthest plan of
+the same-name chain failed 25 times between +1.57 and +1.67, then stopped (`plan.planPath`). At each
+failure of that plan, every joint stayed inside its margin. Above the limit of 1 mm² (`plan.KEPT`)
+stayed joined hands up to 11 mm apart, parts inside their clearance, and hands out of band.
+
+More search does not carry it further. With 200 failures allowed, that plan ended at 0.665 and the
+next at 1.0675, since each back-off removes more moments as failures add up. Measured 2026-11-27 by
+a probe outside the tree, on styles 1 and 11.
+
 Rejected, each measured 2026-11-19 by a probe outside the tree:
 
 - The hoop with no cut at the swan. The furthest way of the cross-name chain then crosses twice at
@@ -2351,6 +2361,32 @@ Rejected, each measured 2026-11-19 by a probe outside the tree:
 - The hoop only up to the swan. The same-name chain then turns to 1.6675, and the cross-name chain
   to 1.6988. At its swan the same-name chain lays the right pair on top at all three crossings,
   where D01 draws right, left and right.
+
+**A moving card that ends at a swan asks for that swan as its card draws it**, as the Architect
+ruled on #976. The card names the pair that the still card of its swan draws straight
+(`modelled.straightAtSwan`). It reads that pair off the wind of the page at its end, and not off the
+turn of the dancer of its manner. Every manner reaches the same seven positions (rule 32), and two
+of the four turn the chain the other way. A walk counts only where its moment nearest the swan
+stands the swan as drawn (`walk.isSwanStood`).
+
+A plan for such a card winds the hoop round that pair, as the sweep does. It counts only where it
+stands the swan as drawn (`walk.isPlannedReaching`). In `pc_fa` the follow turns the same-name chain
+on the spot to D07, which draws the right pair of the lead straight:
+
+| Way to -1.5 | Moments | Right pair: writhe, run | Left pair: writhe, run | Counts |
+| --- | --- | --- | --- | --- |
+| Walk from 0.64 m | 76 | +0.79, 1.84 | +0.03, 1.20 | No: the right pair makes the hoop |
+| Plan through the swan | 125 | +0.17, 1.70 | +0.46, 1.88 | Yes |
+
+Measured 2026-11-26 by a probe outside the tree. Verified by `suites/test_asks.nim`, in the law
+"every moving card that ends at swan asks for swan its card draws". The law also counts each card
+that ends at a swan.
+
+Of the 24 moving cards that end at a swan, 18 answer yes (`design/modelled.json`). Asked for
+no swan, `pw_la_0` and `pw_fo_0` answer yes too. Each is the first edge of the same-name chain, and
+ends at D01. No walk stands D01 as drawn there, and no plan through it carries the turn. Read
+2026-12-03 in `design/modelled.json`, at its stamp and at the stamp before it. Whether the law of
+every card refuses the two waits on the Architect (Open questions).
 
 ## Planner's cost
 
@@ -3495,13 +3531,13 @@ the suites. `result +=` on a float in `limb.comfort`, `plan.comfort`, `plan.cram
 - **Whether the floor of the same-name chain held above falls from 2.5 to 1.6625.** No plan that
   winds its swan as drawn carries it further, and none that draws the hoop only up to the swan
   (Planned swan). So the law of the floors no longer reads +1.78, the regression of `bc656d30`, as
-  short (Planned sweep). The Architect rules whether that cost stands, or the chain keeps a plan
-  that winds its swan otherwise than drawn.
-- **Whether a moving card that ends at a swan asks for the swan as drawn.** The cards of F and G ask
-  whether the couple carry the chain that far (`modelled.moving`). The walk answers first, and then
-  the plan, and neither names the swan (`walk.isReaching`, `walk.isPlannedReaching`). So a turn
-  that ends at a swan wound otherwise than drawn answers yes. The Architect rules whether such a
-  card asks for its swan, as its still does.
+  short (Planned sweep). The search of the planner ends these plans, and no joint does (Planned
+  swan). The Architect rules whether the floor falls now while a search past 2 turns is sought,
+  or this waits for that search.
+- **Whether the law that every card is modelled refuses `pw_la_0` and `pw_fo_0`.** Each asks for
+  D01 as its card draws it, and reaches it in no walk and no plan (Planned swan). So the law reads
+  both as not modelled, and `koch check` fails on it. The Architect rules whether the law refuses
+  the two, with a reason of their own beside the six that the edge of the shoulder refuses.
 - **D06 crosses four times in plan, where its card draws two.** The left upper arm of the follow
   crosses the right arm of the lead near the shoulders, with the couple 0.36 m apart. No law holds
   the crossings of a position other than a swan. Measured 2026-11-03 from `design/rig.json`.
