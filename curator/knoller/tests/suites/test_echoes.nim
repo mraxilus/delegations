@@ -102,7 +102,7 @@ suite "Echoes":
 
 
   test "message is argument of each call that takes one, or value of pragma":
-    for (source, mended) in [
+    for (source, wanted) in [
       ("raise newException(ValueError, &\"Bad {x}.\")\n",
         "raise newException(ValueError, &\"Bad `{x}`.\")\n"),
       ("raiseAssert &\"Bad {x}.\"\n", "raiseAssert &\"Bad `{x}`.\"\n"),
@@ -119,7 +119,7 @@ suite "Echoes":
         # message that macro writes into code
     ]:
       check source.found.len == 1
-      check source.fixed == mended
+      check source.fixed == wanted
     for kept in [
       "let m = &\"Count {n}.\"\n",  # no message site
       "let error = &\"Count {n}.\"\n",  # binding named as call

@@ -206,7 +206,7 @@ suite "Internal: Symbols":
     # Case of critic of #1128: compiler reads configuration from folder of entry and each above
     #   it (`nimconf.nim` of compiler), so rule on files between both folders guarded nothing;
     #   script reads folder it runs in (`getCurrentDir`), and `config.nims` above both shared run
-    #   of two folders. Case of critic of its mends: relative `--nimblePath` or `--lib` of
+    #   of two folders. Case of critic of its fixes: relative `--nimblePath` or `--lib` of
     #   `nim.cfg` reads from folder run starts in (`commands.nim` of compiler). Domain: no file,
     #   and each of `nim.cfg` and `config.nims` above both folders and in folder of entry, and
     #   `<entry>.nims`, `<entry>.nim.cfg` and `<entry>.nimcfg` beside it; by runs in one folder

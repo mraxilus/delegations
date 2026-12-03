@@ -36,7 +36,7 @@ func isSettled(source: string): bool =
 
 suite "Parentheses":
   test "parentheses around prefix term or plain operand go, as parser groups it so":
-    for (breach, mended, count) in [
+    for (breach, wanted, count) in [
       (  # `suites.nim:330` of PGA library: prefix terms beside binary operator
         "let distance_b = (|∙ ⊖(𝐦 ∧ 𝐧)) + (|∘ (𝐦 ∧ ⊖𝐧))\n",
         "let distance_b = |∙ ⊖(𝐦 ∧ 𝐧) + |∘ (𝐦 ∧ ⊖𝐧)\n",
@@ -61,8 +61,8 @@ suite "Parentheses":
       ("let x = (a.b(c)[i]) + 1\n", "let x = a.b(c)[i] + 1\n", 1),  # call, index, field glued
     ]:
       check checkParentheses("a.nim", breach, breach.proofsStubbed).len == count
-      check breach.fixed == mended
-      check mended.isSettled  # second run writes nothing
+      check breach.fixed == wanted
+      check wanted.isSettled  # second run writes nothing
     let named = "let c = ☆(m) ∧ n\n"
     check checkParentheses("a.nim", named, named.proofsStubbed)[0].brief.endsWith(
       "got `(m)`; expect `m`; help: remove the parentheses"
