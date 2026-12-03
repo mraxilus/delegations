@@ -8,6 +8,11 @@
 ##     dipole, of three circle, and of four sphere at cga5d. Each wedge equals library's on whole
 ##     multivectors. Product of two reflections lies in motor, and of one or three in flector,
 ##     so motor is odd at rga3d and even at rga4d; each holds 2ⁿ⁻¹ coefficients.
+##   Flat laws, at cga4d and cga5d: round point wedge e₅ is flat point (e₄ at cga4d), round
+##     point wedge flat point is flat line, and at cga5d round point wedge flat line is flat
+##     plane; flat line meets flat plane at flat point, or two flat lines meet at it at cga4d.
+##     Each flat name holds bases of its object, spelled in runs as P04 spells its sets, since
+##     Nim matches static set by spelling: `{E41, E42, E43}` is no type product returns.
 ##   Prints name compiler gives type of wedge of two points, and of binding declared with object
 ##     name, since alias adds no type to print.
 ##   At compile time, holds that each name stands where guards of change declare it alone;
@@ -35,6 +40,12 @@ static:
     &"`Plane` must stand at rga4d alone; got `{DIMENSIONS=}`, `{IS_CONFORMAL=}`."
   doAssert declared(PointRound) == HAS_NAMES_CONFORMAL,
     &"`PointRound` must stand at cga4d and cga5d alone; got `{DIMENSIONS=}`, `{IS_CONFORMAL=}`."
+  doAssert declared(PointFlat) == HAS_NAMES_CONFORMAL and
+      declared(LineFlat) == HAS_NAMES_CONFORMAL,
+    &"`PointFlat` and `LineFlat` must stand at cga4d and cga5d alone; got `{DIMENSIONS=}`, " &
+    &"`{IS_CONFORMAL=}`."
+  doAssert declared(PlaneFlat) == (HAS_NAMES_CONFORMAL and DIMENSIONS == 5),
+    &"`PlaneFlat` must stand at cga5d alone; got `{DIMENSIONS=}`, `{IS_CONFORMAL=}`."
   doAssert declared(Sphere) == (HAS_NAMES_CONFORMAL and DIMENSIONS == 5),
     &"`Sphere` must stand at cga5d alone; got `{DIMENSIONS=}`, `{IS_CONFORMAL=}`."
 
@@ -113,8 +124,47 @@ proc main(): int =
     echo &"object-names: laws hold at {DIMENSIONS}D rigid; type of point wedge point prints as ",
       name(typeof(p ∧ q)), ", and binding declared as line prints as ", name(typeof(line))
   elif HAS_NAMES_CONFORMAL:
+    when DIMENSIONS == 5:
+      doAssert bases(PointFlat) == {Basis.E15, Basis.E25, Basis.E35, Basis.E45},
+        &"Flat point must hold e₁₅ e₂₅ e₃₅ e₄₅; got `{bases(PointFlat)}`."
+      doAssert bases(LineFlat) ==
+          {Basis.E415, Basis.E425, Basis.E435, Basis.E235, Basis.E315, Basis.E125},
+        &"Flat line must hold e₄₁₅ e₄₂₅ e₄₃₅ e₂₃₅ e₃₁₅ e₁₂₅; got `{bases(LineFlat)}`."
+      doAssert bases(PlaneFlat) == {Basis.E4235, Basis.E4315, Basis.E4125, Basis.E3215},
+        &"Flat plane must hold e₄₂₃₅ e₄₃₁₅ e₄₁₂₅ e₃₂₁₅; got `{bases(PlaneFlat)}`."
+    else:
+      doAssert bases(PointFlat) == {Basis.E41, Basis.E42, Basis.E43},
+        &"Flat point must hold e₄₁ e₄₂ e₄₃; got `{bases(PointFlat)}`."
+      doAssert bases(LineFlat) == {Basis.E423, Basis.E431, Basis.E412},
+        &"Flat line must hold e₄₂₃ e₄₃₁ e₄₁₂; got `{bases(LineFlat)}`."
     for _ in 1..SAMPLES:
       let (a, b, c) = (sample(PointRound), sample(PointRound), sample(PointRound))
+      when DIMENSIONS == 5:
+        let e = sample(MultivectorOf[{Basis.E5}])  # e₅, which each flat object holds
+      else:
+        let e = sample(MultivectorOf[{Basis.E4}])  # e₄, which each flat object holds at cga4d
+      let (p, l) = (sample(PointFlat), sample(LineFlat))
+      doAssert (a ∧ e) is PointFlat, "Round point wedge e₅ must be flat point."
+      doAssert (a ∧ p) is LineFlat, "Round point wedge flat point must be flat line."
+      doAssert (a ∧ b ∧ e) is LineFlat, "Two round points wedge e₅ must be flat line."
+      doAssert (a ∧ e).toMultivector =~ (a.toMultivector ∧ e.toMultivector),
+        &"Flat point must equal library's wedge; got `{(a ∧ e).toMultivector}`."
+      doAssert (a ∧ p).toMultivector =~ (a.toMultivector ∧ p.toMultivector),
+        &"Flat line must equal library's wedge; got `{(a ∧ p).toMultivector}`."
+      when DIMENSIONS == 5:
+        let g = sample(PlaneFlat)
+        doAssert (a ∧ l) is PlaneFlat, "Round point wedge flat line must be flat plane."
+        doAssert (a ∧ b ∧ c ∧ e) is PlaneFlat, "Three round points wedge e₅ must be flat plane."
+        doAssert (l ∨ g) is PointFlat, "Flat line meet flat plane must be flat point."
+        doAssert (a ∧ l).toMultivector =~ (a.toMultivector ∧ l.toMultivector),
+          &"Flat plane must equal library's wedge; got `{(a ∧ l).toMultivector}`."
+        doAssert (l ∨ g).toMultivector =~ (l.toMultivector ∨ g.toMultivector),
+          &"Flat point must equal library's antiwedge; got `{(l ∨ g).toMultivector}`."
+      else:
+        let k = sample(LineFlat)
+        doAssert (l ∨ k) is PointFlat, "Flat line meet flat line must be flat point."
+        doAssert (l ∨ k).toMultivector =~ (l.toMultivector ∨ k.toMultivector),
+          &"Flat point must equal library's antiwedge; got `{(l ∨ k).toMultivector}`."
       doAssert (a ∧ b) is Dipole, "Round point wedge round point must be dipole."
       doAssert (a ∧ b ∧ c) is Circle, "Wedge of three round points must be circle."
       doAssert (a ∧ b).toMultivector =~ (a.toMultivector ∧ b.toMultivector),
@@ -134,6 +184,12 @@ proc main(): int =
     echo &"object-names: laws hold at {DIMENSIONS}D conformal; type of round point wedge ",
       "round point prints as ", name(typeof(a ∧ b)), ", and binding declared as dipole prints ",
       "as ", name(typeof(dipole))
+    let
+      point = sample(PointFlat)
+      line: LineFlat = a ∧ point
+    echo "object-names: type of round point wedge flat point prints as ",
+      name(typeof(a ∧ point)), ", and binding declared as flat line prints as ",
+      name(typeof(line))
   else:
     echo "object-names: no name stands at this algebra"
   0
