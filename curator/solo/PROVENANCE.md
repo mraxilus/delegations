@@ -105,7 +105,54 @@ questions).
 version that builds koch. Verified by `test_modulus_4.nim` and `test_modulus_5.nim` on Nim
 2.4.2.
 
+## Python style
+
+**`python/STYLE.md` spells version 5 of `SOLO.md` in Python, with uv, ruff, mypy, pytest and
+hypothesis.** The Architect named uv, ruff and hypothesis. This delegate chose mypy and pytest,
+and the Architect can overrule each choice. The file has the sections of `SOLO.md`, The style
+file, in order.
+
+- The Python style lives in `python/`, so that the Nim style stays the nearest `STYLE.md` to
+  `SOLO.md`. So the audit holds the sections of the Nim style alone, and reading holds those of
+  the Python style.
+- The example pins Python 3.15.2, uv 0.13.12, ruff 0.17.6, mypy 2.4.1, pytest 9.2.0 and
+  hypothesis 6.170.27. Each was the newest release that uv and PyPI listed on 2026-12-03.
+- `ruff check` runs every rule, except each rule that `ignore` lists in the manifest of the
+  example. Each of those rules contradicts the core or the formatter, and its reason stands
+  beside it.
+
+**The worked example lives only as code blocks, so no test of this repository runs it.** The
+checker refuses each kind of file that it does not read, such as `.py` and `.toml` (check
+`KindFile`). Verified by hand on 2026-12-03, in a copy outside this repository. The cache of uv
+held each package, `.venv` was absent, and each request to the network was refused. Each command
+of the Worked example then passed. A script copied each code block from the file that passed,
+and compared the two byte for byte.
+
+**mypy checks the types, because it fails each use of a poisoned operator.** Verified on
+2026-12-03: mypy 2.4.1, with the code `deprecated` on, reported `Step(0) < Step(1)` where `__lt__`
+is deprecated. ty 1.1.0 reported a direct call of `__lt__` alone, and passed the operator. Cost:
+mypy reports a deprecated use only with that code on, so the manifest of the example turns it on.
+
+- The test of the poison holds it, because mypy fails on an ignore that it does not need.
+  Verified on 2026-12-03: with `@deprecated` taken off `__lt__`, mypy reported the
+  `# type: ignore[deprecated]` of that test as unused.
+- Rejected: pyright, since its package on PyPI installs Node through nodeenv at its first run,
+  outside the lock of uv. Read in `pyright/node.py` of pyright 1.1.414.
+
+**A ring size is an environment variable that the module reads once, at import, because Python
+has no build time.** So each stub runs in its own process, and asserts the size that it set.
+Verified on 2026-12-03: both stubs in one process of pytest failed at collection, with the
+message of the second stub. Cost: the matrix starts one process for each configuration.
+
+**The profile of hypothesis draws the same samples on each run, and no verdict reads the clock.**
+Verified on 2026-12-03: two runs of one stub drew identical samples, and two runs without
+`derandomize` did not. The profile also turns off the deadline, which reads the clock.
+
+Cost: no check of this repository reads the Python style. So a change of the core can leave it
+behind in silence, and only its version line says which core it spells.
+
 ## Open questions
 
 - Should a check compare the code blocks of `STYLE.md` with the files of this project?
 - Should a check compare the commit that `SOLO.md` names with the charter on `main`?
+- Should a check hold the sections of `python/STYLE.md` against `SOLO.md`, The style file?
