@@ -292,7 +292,7 @@ suite "Chain":
   test "commented code after `#` and two spaces keeps its form through chain":
     # Case held: probe of chain at `05730d88`, which wrote `result = 1  #  result = 2` as
     #   `#  Result = 2.` and `#  let x = 1` as `#  Let x = 1.`; text after mark that reads as code
-    #   (`isCode`) is commented code, as in `#` comment (mend of D1 b of #1020). Domain: trailing
+    #   (`isCode`) is commented code, as in `#` comment (change of D1 b of #1020). Domain: trailing
     #   and own-line in body, and own-line at top level.
     let head = "## Module.\n\n" & STRICT_FUNCS & "\n\n"
     for kept in [
@@ -487,12 +487,12 @@ suite "Repair that widens its line":
     for breach in [HEAD & "  let p = a ^ -b\n", HEAD & "  let p = a ^ (-b)\n"]:
       check breach.fixed == wrapped
       check attempted("a.nim", breach, Dialect.Module.steps, breach.proofsModule).attempts == 1
-    for (breach, mended) in [
+    for (breach, wanted) in [
       ("  let p = -1 ^ (k)\n", "  let p = -1^k\n"),  # group of one operand goes (X.4)
       ("  let p = -1 ^ (a * b)\n", "  let p = -1^(a * b)\n"),  # group of math stays
     ]:
-      check (HEAD & breach).fixed == HEAD & mended
-      check (HEAD & mended).isSettled
+      check (HEAD & breach).fixed == HEAD & wanted
+      check (HEAD & wanted).isSettled
 
 
   test "needless parentheses wait for parser: none goes unanswered, and chain asks for each":

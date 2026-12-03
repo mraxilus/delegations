@@ -349,7 +349,7 @@ suite "Claims":
     # Ruling D1 b of #1020: `#` and two spaces mark doc Nim reads not, so it is no label and no
     #   commented code; its claim opens with capital and closes with period, as doc's does.
     #   Text after mark that reads as code (`isCode`) is commented code, as in `#` comment, so
-    #   expectation of prose there moves with mend of D1 b, which probe of chain at `05730d88`
+    #   expectation of prose there moves with change of D1 b, which probe of chain at `05730d88`
     #   asked: it wrote `result = 1  #  result = 2` as `#  Result = 2.`.
     #   Domain: doc trailing keyword line, own-line doc of one line in lowercase, doc text that
     #   reads as code, own-line and trailing, at top level and in body, and placeholder.

@@ -65,7 +65,7 @@ suite "Interpolations":
     ]  # ruling D3
     check ruled.fixed == "let m = &\"y is {y}, from {x}\"\n"
     check ruled.fixed.isSettled
-    for (source, mended) in [
+    for (source, wanted) in [
       ("let m = &\"a {x}\" & \" and b.\"\n", "let m = &\"a {x} and b.\"\n"),
       ("let m = &\"a {x}\" & \" {b}.\"\n", "let m = &\"a {x} {{b}}.\"\n"),  # brace doubled
       ("let m = fmt\"a {x}\" & $y\n", "let m = fmt\"a {x}{y}\"\n"),  # prefix kept
@@ -76,8 +76,8 @@ suite "Interpolations":
         # operator binding tighter than `&` holds its operand
     ]:
       check source.found.len == 1
-      check source.fixed == mended
-      check mended.isSettled
+      check source.fixed == wanted
+      check wanted.isSettled
 
 
   test "wrap joins where joined line fits, and stays where it does not":

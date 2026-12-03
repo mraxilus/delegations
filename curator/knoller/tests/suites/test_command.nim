@@ -1105,7 +1105,7 @@ suite "Command line":
     #   `pga/algebra.nim` and `pga/cayleys.nim`, byte for byte, and `nimsuggest` of
     #   `pga/operators.nim` and `pga/cayleys.nim` each in its own folder, which answered alike
     #   (#1128). Case of critic of #1128: `config.nims` in folder above both shared run, though
-    #   script reads folder it runs in. Case of critic of its mends: `nim.cfg` of `p` with
+    #   script reads folder it runs in. Case of critic of its fixes: `nim.cfg` of `p` with
     #   relative `--nimblePath` shared run, though compiler reads that path from folder run
     #   starts in. Domain: no configuration file; `nim.cfg` and `config.nims` in folder above
     #   both, and in folder of entry; and `<entry>.nims`, `<entry>.nim.cfg` and `<entry>.nimcfg`
@@ -1205,7 +1205,7 @@ suite "Command line":
 
 
   test "rename whose new name stands in declaring file is refused by text before toolchain is":
-    # Case of critic of mends of #1128 (S1): where no toolchain served pin of declaring file,
+    # Case of critic of fixes of #1128 (S1): where no toolchain served pin of declaring file,
     #   knoller gave reason of toolchain and expected new name, while `koch fix` gave clash.
     #   Ruling D1 of #1128: both refuse by text first. Domain: folder of two nimble files,
     #   whose pin no toolchain is trusted for, so neither network nor compiler is asked.

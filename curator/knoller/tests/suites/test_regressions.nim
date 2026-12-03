@@ -480,12 +480,12 @@ proc fixedBy(source: string; prover: Prover): Fix =
     discard KNOWN.answered(result.asked, prover)
 
 
-template holds(found, mended: string; prover: Prover = proverCompiler(NIM)) =
-  ## Check that found fixes to mended, and that mended fixes to itself, reporting nothing.
+template holds(found, wanted: string; prover: Prover = proverCompiler(NIM)) =
+  ## Check that found fixes to wanted, and that wanted fixes to itself, reporting nothing.
   block:
-    check fixedBy(found, prover).source == mended
-    let again = fixedBy(mended, prover)
-    check again.source == mended and again.fixed.len == 0  # second run writes nothing
+    check fixedBy(found, prover).source == wanted
+    let again = fixedBy(wanted, prover)
+    check again.source == wanted and again.fixed.len == 0  # second run writes nothing
 
 
 
@@ -607,7 +607,7 @@ suite "Regressions":
   test "12. stub inside category of `tests` takes stub rules, as testament reads it (#443)":
     # Stub takes profiler import from `tests/suites.nim`, which it includes and which carries
     #   it, by ruling on report of PGA library (STYLE.md §3).
-    let mended =
+    let wanted =
       STUB.replace(" -r ", " ").replace("\"\"\"\ninclude", "\"\"\"\n\n" & HEAD & "include") & "\n"
     for path in ["tests/rga3d/test_rga3d.nim", "tests/test_rga3d.nim"]:
       let nimbles = {path: "pga.nimble"}.toTable  # nimble file of PGA library, at its root
@@ -618,7 +618,7 @@ suite "Regressions":
         "3 findings in 1 file: 3 auto.",
       ]  # stub of category reports as stub directly under `tests` does
       let written = outcome([(path, STUB)], [], is_check = false, nimbles = nimbles).written
-      check written == @[(path, mended)]
+      check written == @[(path, wanted)]
       let again = outcome(written, [], is_check = false, nimbles = nimbles)
       check again.lines == @["0 findings."]  # second run
 
