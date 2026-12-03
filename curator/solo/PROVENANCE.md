@@ -118,8 +118,8 @@ file, in order.
 - The example pins Python 3.15.2, uv 0.13.12, ruff 0.17.6, mypy 2.4.1, pytest 9.2.0 and
   hypothesis 6.170.27. Each was the newest release that uv and PyPI listed on 2026-12-03.
 - `ruff check` runs every rule, except each rule that `ignore` lists in the manifest of the
-  example. Each of those rules contradicts the core or the formatter, and its reason stands
-  beside it.
+  example. The reason of each stands beside it. A rule is off where it contradicts the core or
+  the formatter, or where it asks for text that the core does not ask for.
 
 **The worked example lives only as code blocks, so no test of this repository runs it.** The
 checker refuses each kind of file that it does not read, such as `.py` and `.toml` (check
