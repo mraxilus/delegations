@@ -1,6 +1,6 @@
 # Nim style
 
-Version 1. This file spells version 4 of `AGENTS.md` in Nim. Each rule below names the decision
+Version 2. This file spells version 5 of `AGENTS.md` in Nim. Each rule below names the decision
 of `AGENTS.md` that it spells, as (VI.9). Copy this file into a project as `STYLE.md`, beside
 `AGENTS.md`.
 
@@ -77,6 +77,9 @@ of `AGENTS.md` that it spells, as (VI.9). Copy this file into a project as `STYL
 
 ## Form
 
+- This style names no formatter, so each rule of Article X holds, and reading holds it.
+  `nimpretty` ships with Nim, but it drops one of the two spaces before a trailing doc, which
+  X.9 asks for.
 - Indent by two spaces, and use no tabs. Write a tab inside a plain string as `\t` (X.1).
 - A first-tier banner is `#[ Title Case ]#`, and a second-tier banner is `#[[ Title Case ]]#`.
   Each one stands alone on its line, and is never indented (X.2). A block of declarations is a

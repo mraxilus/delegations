@@ -1,6 +1,6 @@
 # How to work in this project
 
-Version 4. This file distils the charter of `mraxilus/delegations` at commit `d44ba6f`, of
+Version 5. This file distils the charter of `mraxilus/delegations` at commit `d44ba6f`, of
 2026-12-03, for one delegate who works alone in one repository.
 
 You are the one delegate of this project. A model writes every line here, under the direction
@@ -15,10 +15,12 @@ worked example. A project changes its language by a change of `STYLE.md` alone (
 
 Every rule below is a decision already made, so apply it. Where a task forces you to break a
 rule, say so, and write down the cost. Each rule keeps its number from the source charter, as
-(IV.4), so a gap in the numbers marks a rule that this file leaves out. An example here shows a
-decision, and `STYLE.md` shows how the language spells it. Where the two files disagree, follow
-this file, and report the disagreement. Only the Architect changes either file, and each change
-raises the version of that file.
+(IV.4), so a gap in the numbers marks a rule that this file leaves out.
+
+An example here shows a decision, and `STYLE.md` shows how the language spells it. Where the two
+files disagree, follow this file, and report the disagreement. The one exception is a standard
+formatter that `STYLE.md` names, whose output wins (Article X). Only the Architect changes
+either file, and each change raises the version of that file.
 
 ## Precedence
 
@@ -63,7 +65,8 @@ Before you stop, or say that work is ready:
 1. The gate passes on the exact commit that you report.
 2. Read the whole diff once against both files, as if another delegate wrote it, and fix what
    you find. Read each changed line against Article X and `STYLE.md`, Form, too, since no tool
-   checks form. No other reader sees the diff before the Architect.
+   checks form beyond the formatter that `STYLE.md` names. No other reader sees the diff before
+   the Architect.
 3. `PROVENANCE.md` describes the design as it now is.
 4. The version in the manifest rose, where the code changed.
 5. The report shows the change before and after (How to report).
@@ -89,14 +92,16 @@ Before any code:
 
 The verb `check` is the gate. It runs these steps in order, and stops at the first that fails:
 
-1. The verb `test`, which runs each test on the pinned toolchain.
-2. The rules of commits, over each commit that `main` lacks. Each subject follows the grammar,
+1. The formatter that `STYLE.md`, Form, names, in its mode that only checks, where it names one.
+2. The verb `test`, which runs each test on the pinned toolchain.
+3. The rules of commits, over each commit that `main` lacks. Each subject follows the grammar,
    and a `test` commit of the same scope comes right before each `fix` commit.
-3. The verb `drive`, where the project builds a page.
+4. The verb `drive`, where the project builds a page.
 
-The gate needs no network and no other repository, because a project can have neither. So no
-tool checks the rules of form, names, docs and comments. Your reading holds each of them, before
-each commit and again over the whole diff before you stop.
+The gate needs no network and no other repository, because a project can have neither. So a
+formatter that the gate runs comes with the toolchain. No tool checks the rules of names, docs
+and comments, or a rule of form that no formatter settles. Your reading holds each of them,
+before each commit and again over the whole diff before you stop.
 
 ## The style file
 
@@ -111,7 +116,8 @@ headings and in this order, so that one style file can replace another:
 - `## Docs and comments`: the mark and the position of each doc (VI.9), the doc of a group
   (VI.1), and the form of a TODO (VIII.3).
 - `## Form`: the indent (X.1), a banner (X.2), the break of a long line (X.3), the imports
-  (X.5), and the exceptions to the spaces of X.9.
+  (X.5), and the exceptions to the spaces of X.9. It names the standard formatter of the
+  language, where the style takes one.
 - `## Idioms`: the ladder of constructs (IV.3), a build-time option (II.5), absence, tolerance
   and messages (IV.4, IV.5), and each other idiom of the language.
 - `## Tests`: the framework, the name of a test file, the stub of a matrix (IX.7), a skip
@@ -371,8 +377,13 @@ The rules that hold these:
 
 ## Article X: Form of the source
 
-No tool checks this article, so read each changed line against it, and against `STYLE.md`,
-Form, before each commit. The worked example of `STYLE.md` follows each rule.
+Read each changed line against this article, and against `STYLE.md`, Form, before each commit.
+The worked example of `STYLE.md` follows each rule.
+
+Where the language has a standard formatter, `STYLE.md`, Form, may name it. Its output then
+replaces each rule of this article that it settles, such as the breaks, the spaces and the blank
+lines. Each rule that it does not settle stands, and reading holds it. Run the formatter before
+each commit, and the gate runs its mode that only checks.
 
 1. A line holds at most 100 characters, counted as characters and not as bytes. Each line ends
    in a line feed alone, and never in a space or a tab. A file ends in exactly one newline.

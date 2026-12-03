@@ -30,5 +30,5 @@ matrix over `-d:ring.modulus=4` and `-d:ring.modulus=5`.
 
 ## Status
 
-`SOLO.md` is at version 4, and `STYLE.md` is at version 1. Every ring law of the worked example
+`SOLO.md` is at version 5, and `STYLE.md` is at version 2. Every ring law of the worked example
 is verified by exhaustive enumeration, in both ring sizes. Unreviewed by a human.
