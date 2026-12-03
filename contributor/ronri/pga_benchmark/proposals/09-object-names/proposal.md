@@ -1,7 +1,7 @@
 # P09: Name the geometric objects
 
-**What it is.** `pga.nim` names the geometric objects of the book, each as an alias of one
-basis-set type.
+**What it is.** `pga/multivectors.nim` names the geometric objects of the book, each as an alias
+of one basis-set type.
 
 **What it is for.** A caller writes the object of the book, and not `Multivector1` or a set of
 bases.
@@ -19,8 +19,9 @@ the book writes a point or a line.
 
 ## Idea
 
-Each name is an alias of one named basis-set type of the library. It stands in `pga.nim` alone,
-under `when` on the dimensions and the metric.
+Each name is an alias of one named basis-set type of the library. It stands in
+`pga/multivectors.nim`, right after the call that defines those types, under `when` on the
+dimensions and the metric.
 
 - **Rigid names.** At rga4d, `Point` is `Multivector1`, `Line` is `Multivector2` and `Plane` is
   `Multivector3`. `Motor` is `MultivectorEven`, and `Flector` is `MultivectorOdd`.
@@ -35,6 +36,7 @@ under `when` on the dimensions and the metric.
 | Option | Why it lost |
 |--------|-------------|
 | `RoundPoint`, in the word order of the domain | V.2 puts the head first, as in `PointRound` |
+| The names in `pga.nim` | It holds aliases of operators alone, as its header says (D25 b) |
 
 ## Costs
 
@@ -44,11 +46,9 @@ under `when` on the dimensions and the metric.
   alone, or a compile option. The library generates all that depends on the dimension. The guard
   of this change on one value of `DIMENSIONS`, joined with the metric, is the first of its form in
   the library.
-- **Place.** At pin, `pga.nim` holds only aliases of operators as functions, and its header calls
-  it documentation of the operators. The library declares each basis-set type in
-  `pga/multivectors.nim`, where a TODO of the author lists `Point, Line, Plane, Volume, Motor,
-  Flector`. The nine names placed there, after `defineMultivectors()`, build and pass the same
-  claims, with `pga.nim` as P04 leaves it.
+- **Place.** The names stand beside the basis-set types, where a TODO of the author lists `Point,
+  Line, Plane, Volume, Motor, Flector`. So a reader meets them in the module of types, and not with
+  the operators. A caller still reaches them through `pga`, which exports that module whole.
 - **No flat objects.** The flat objects wait on the flat basis-set types, which the library does
   not name yet.
 - **Printed name.** A product of P04 spells its basis set, so a compiler message prints its type
@@ -70,28 +70,22 @@ under `when` on the dimensions and the metric.
 
 ## Open decisions
 
-- Choose the names at rga3d, the rigid algebra of the plane. There the motor is antieven, grades 1
-  and 3, as the typed reference of this project holds it. So `Motor` is `MultivectorOdd`, and
-  `Flector` is `MultivectorEven`, with `Point` and `Line` as at rga4d.
-- Choose the names at cga4d, the conformal algebra of the plane, such as `PointRound`, `Dipole`
-  and `Circle` for grades 1 to 3.
-- Choose the names of the odd and even basis-set types at cga5d. There the motion operator of the
-  glossary is antieven, grades 1, 3 and 5, so it is a member of `MultivectorOdd`, and the
-  reflection operator is a member of `MultivectorEven`.
-- Choose the names of the flat objects, such as `PointFlat`, once the library names flat
-  basis-set types.
-- Declare the nine names in `pga.nim`, as here, or in `pga/multivectors.nim` beside the
-  basis-set types. Each place guards them on one value of `DIMENSIONS`, the first guard of its form
-  in the library.
+None. The Architect ruled each decision of this proposal on
+[the list of decisions (#921)](https://github.com/mraxilus/delegations/issues/921), as D20 a to
+D25 b. The library takes the names right after P04. No name stands at rga3d or at cga4d until a
+later change adds names with their laws. `MultivectorOdd` and `MultivectorEven` stay unnamed at
+cga5d, where the motion operator is antieven. The names of flat objects wait for the flat types,
+and the names stand beside the basis-set types.
 
 ## Landing
 
 - **Order.** P04 lands first, since the laws of these names need its products, which return
   these types. This proposal holds the names apart from P04, so that P04 holds its return rule
   alone.
-- **Quotes.** The one quote of this change is the banner `#[ Extraction Operators ]#`, which no
-  other proposal or change edits. So this proposal lands after P04 in any order with the rest.
-  P10 applies on top of it in either order.
+- **Quotes.** The one quote of this change is the call `defineMultivectors()` of
+  `pga/multivectors.nim`, with the banner `#[ Multivector Accessors ]#` after it. No other
+  proposal or change quotes those lines. So this proposal lands after P04 in any order with the
+  rest, and P10 applies on top of it in either order.
 
 ## Evidence
 
