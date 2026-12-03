@@ -582,10 +582,10 @@ basis at once. Verified by a break on purpose, 2026-11-26: with that read undone
 each count returned to its reading at `3d9696e`.
 
 *Checked.* Verified by driven check: `counted.ts` reads each count at or under its baseline, on the
-build that the baseline names. Verified by `counted.ts` on Nim 2.4.0 and 2.4.2, 2026-11-29: each
-count read the same. Verified by runs on 2026-10-22: each stand-in read over its repair, as the
-table gives, and the counts of the other span did not move. Assumed: that each fault still reads
-over the baselines of 2026-11-26, since each stand-in only adds work, and the band is zero.
+build its baseline names. Verified by `counted.ts` on Nim 2.4.0 and 2.4.2, 2026-11-29, and at
+`4e2765c`, 2026-12-03: each count read the same. Verified by runs on 2026-10-22: each stand-in read
+over its repair, as the table gives, and no count of the other span moved. Assumed: each fault still
+reads over the baselines of 2026-11-26, as each stand-in only adds work and the band is zero.
 
 ## Browser front-end
 
@@ -4815,12 +4815,12 @@ it, because koch restores the lock before each verb that compiles the code of a 
 Architect is to take the latest pga. Where the latest does not work, pin the most recent commit that
 does, record which and why, and move forward when it works again. Every pull request states which
 commit of pga it builds against, and whether that is head. The pin stands at
-`7ef9f4dbfaaad9c229feee3787e16f25b612ab63`, which was the head of the library on 2026-11-24.
+`4e2765c6126da8097a7f310b263a480253a0b1cd`, which was the head of the library on 2026-12-03.
 
 **The pin does not wait on a fix of the library, and two faults of the library stand at the pin.**
 At the pin, the generic `+` copies its constant set of bases at each call on the JS backend. So the
 lattice adds 356,725 copies to 9 moving frames, against 340,767 at `295bafc` (V8, optimiser off,
-2026-10-22, and at `7ef9f4d` on 2026-11-26). The counted drive holds those copies to their baseline
+2026-10-22, and at `7ef9f4d` and `4e2765c`). The counted drive holds those copies to their baseline
 (Counts of the machine). A product takes only the full multivector, so the project reads a plane
 whole where three bases serve. Issue 734 waits on the library for typed products.
 
@@ -4874,12 +4874,12 @@ commit of the lock to the requirement of the nimble file.
 
 *Checked.* Verified by a run on the pinned commit, through `koch test`: every suite on the C
 backend, on JS, and at reduced capacities. Verified: in a worktree with no `dependencies/`, `koch
-fetch-deps` clones and checks out `7ef9f4d`. The nimble file and the lock stay byte-identical.
+fetch-deps` clones and checks out `4e2765c`. The nimble file and the lock stay byte-identical.
 
 Verified by `suites.nim`: the comparison, and the commit of the lock against the nimble file.
-Verified by runs of the verb on 2026-10-22, 2026-11-15 and 2026-11-26: it exits 0 at the pin. With
-the lock set to `295bafc`, it exits 1 and names both commits. With a commit that the checkout lacks,
-it exits 1 and names the pin.
+Verified by runs of the verb on 2026-10-22, 2026-11-15, 2026-11-26 and 2026-12-03: it exits 0 at the
+pin. With the lock set to `295bafc`, it exits 1 and names both commits. With a commit that the
+checkout lacks, it exits 1 and names the pin.
 
 Verified: the pinned compiler reports `Nim Compiler Version 2.4.2`, which `compilers.isServedBy` of
 knoller compares with the pin. Its `git hash:` is `b27dcb4f70883978e984e427cc24b64eeb7c875f`. Tag
