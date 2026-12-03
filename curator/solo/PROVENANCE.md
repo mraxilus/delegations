@@ -64,6 +64,18 @@ count of blank lines holds between two definitions alone, since knoller reads no
 Import groups keep their order, with no blank line asked between them, since the repository
 splits on that blank line and the probe has none.
 
+**A style file may name the standard formatter of its language, and its output then wins.**
+The Architect ruled this, as D5 a. A language with a standard formatter, such as Go or Rust,
+would otherwise fight the core at each run of that formatter. The output replaces each rule of
+Article X that the formatter settles, and the rest of the article stands. The gate runs the mode
+of the formatter that only checks, since the formatter comes with the toolchain and needs no
+network. Cost: two projects in two languages can differ in layout.
+
+The Nim style names no formatter, so each rule of Article X holds there. `nimpretty` ships with
+Nim 2.4.2, but it drops one of the two spaces before a trailing doc, which X.9 asks for. Verified
+by a run of `nimpretty` on a copy of `src/ring.nim`, 2026-12-03: it rewrote three lines, each in
+that way.
+
 ## Branch and missing network
 
 **The delegate works on a branch, never commits to `main`, and the Architect merges each
