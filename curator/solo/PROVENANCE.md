@@ -15,26 +15,43 @@ repository. With it, that delegate writes code as the delegates of this reposito
 project holds that file, `SOLO.md`, and the worked example that the file shows. No authority is
 replicated, and there is no vendored source.
 
-## The file
+## The core and the style
 
 **`SOLO.md` keeps each rule of content, and drops each rule of coordination.** It keeps the
 eleven articles, condensed, with the numbers of the source, so that a citation in code matches
-the source. It keeps the Nim idioms, the tests, the record, the commits, the toolchain, the
-data and the prose. It drops the roles, the labels, the carried list and the sign-off tables. It
-also drops the subagents, the stamps, the drift check, the asset store and the log of claims.
-None of these exists in one isolated repository, with one delegate.
+the source. It keeps the tests, the record, the commits, the toolchain, the data and the prose.
+It drops the roles, the labels, the carried list and the sign-off tables. It also drops the
+subagents, the stamps, the drift check, the asset store and the log of claims. None of these
+exists in one isolated repository, with one delegate.
 
-- The file is `SOLO.md` and not `AGENTS.md`, so that no harness reads it as the entry file of
-  this folder. A project copies it as `AGENTS.md`.
-- Its first line names the commit that it distils and its version. Each change raises the
-  version, and the `Rules` row of a project names the version it was last checked against.
-  Cost: nothing detects drift between the file and the charter (Open questions).
+**`SOLO.md` holds each decision, and `STYLE.md` holds how Nim spells it, so a project changes
+its language by a change of `STYLE.md` alone.** The Architect asked for this split, so that one
+core serves each language. A rule that holds in any language stays in `SOLO.md`. A rule that
+names syntax, a tool or a library goes to `STYLE.md`. So the case of each kind of name, the doc
+marks, the banners, the indent, the idioms, testament, Atlas and the worked example are there.
+
+- `SOLO.md`, The style file, lists the sections of each style file, in order. The audit resolves
+  each section of `STYLE.md` that `SOLO.md` cites against `curator/solo/STYLE.md`, the nearest
+  file of that name. So a section that the core cites and the style lacks fails the audit.
+  Verified by `nim r koch check-files`, 2026-12-03: before the style existed, it reported each
+  cited section as absent.
+- The core is `SOLO.md` and not `AGENTS.md`, so that no harness reads it as the entry file of
+  this folder. A project copies it as `AGENTS.md`. The style keeps the name `STYLE.md`, as in a
+  project.
+- Each file names its version in its first line, and the core also names the commit that it
+  distils. The style names the version of the core that it spells. The `Rules` row of a project
+  names both versions.
+- Cost: a project reads two files and keeps them in step. Where they disagree, the core wins
+  until the Architect rules, and the delegate reports it. A style file for another language
+  waits for the Architect.
+- Cost: nothing detects drift between the core and the charter (Open questions).
 
 ## Gate and rules of form
 
 **The gate needs no network and no other repository, so the delegate checks form by
 reading.** The Architect ruled this, as D2 c of the review, because a project can lack access
-to the network and to this repository. So the file states each rule of form in words. Its gate
+to the network and to this repository. So the rules of form stand in words. `SOLO.md`, Article
+X, holds each one that holds in any language, and `STYLE.md`, Form, holds those of Nim. The gate
 runs the tests, the commit rules, and the drive of a page where one exists.
 
 Rejected: knoller from a clone of this repository at a fixed commit, and knoller from `PATH`,
@@ -60,9 +77,9 @@ first missing dependency until the Architect acts.
 
 ## Worked example
 
-**The code of this project is the worked example of `SOLO.md`, byte for byte.** `src/ring.nim`,
-`tests/suites.nim` and `tests/test_modulus_4.nim` equal the code blocks of the file, and
-`tests/test_modulus_5.nim` is the twin that the file names. So the tests of this repository run
+**The code of this project is the worked example of `STYLE.md`, byte for byte.** `src/ring.nim`,
+`tests/suites.nim` and `tests/test_modulus_4.nim` equal the code blocks of that file, and
+`tests/test_modulus_5.nim` is the twin that it names. So the tests of this repository run
 the example. The module is `ring` and not `solo`, to match the example, so the project has no
 umbrella named after it. Verified by `test_modulus_4.nim` and `test_modulus_5.nim`, over every
 pair and triple of each ring size: commutativity, associativity, identity, inverse and
@@ -78,5 +95,5 @@ version that builds koch. Verified by `test_modulus_4.nim` and `test_modulus_5.n
 
 ## Open questions
 
-- Should a check compare the code blocks of `SOLO.md` with the files of this project?
+- Should a check compare the code blocks of `STYLE.md` with the files of this project?
 - Should a check compare the commit that `SOLO.md` names with the charter on `main`?
