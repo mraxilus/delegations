@@ -107,15 +107,15 @@ version that builds koch. Verified by `test_modulus_4.nim` and `test_modulus_5.n
 
 ## Python style
 
-**`python/STYLE.md` spells version 5 of `SOLO.md` in Python, with uv, ruff, mypy, pytest and
-hypothesis.** The Architect named uv, ruff and hypothesis. This delegate chose mypy and pytest,
-and the Architect can overrule each choice. The file has the sections of `SOLO.md`, The style
-file, in order.
+**`python/STYLE.md` spells version 5 of `SOLO.md` in Python, with uv, ruff, ty, pytest and
+hypothesis.** The Architect named uv, ruff and hypothesis, and ruled ty the checker of types
+(D6 b). This delegate chose pytest. The file has the sections of `SOLO.md`, The style file, in
+order.
 
 - The Python style lives in `python/`, so that the Nim style stays the nearest `STYLE.md` to
   `SOLO.md`. So the audit holds the sections of the Nim style alone, and reading holds those of
   the Python style.
-- The example pins Python 3.15.2, uv 0.13.12, ruff 0.17.6, mypy 2.4.1, pytest 9.2.0 and
+- The example pins Python 3.15.2, uv 0.13.12, ruff 0.17.6, ty 1.1.0, pytest 9.2.0 and
   hypothesis 6.170.27. Each was the newest release that uv and PyPI listed on 2026-12-03.
 - `ruff check` runs every rule, except each rule that `ignore` lists in the manifest of the
   example. The reason of each stands beside it. A rule is off where it contradicts the core or
@@ -123,19 +123,30 @@ file, in order.
 
 **The worked example lives only as code blocks, so no test of this repository runs it.** The
 checker refuses each kind of file that it does not read, such as `.py` and `.toml` (check
-`KindFile`). Verified by hand on 2026-12-03, in a copy outside this repository. The cache of uv
-held each package, `.venv` was absent, and each request to the network was refused. Each command
-of the Worked example then passed. A script copied each code block from the file that passed,
-and compared the two byte for byte.
+`KindFile`). The Architect ruled that the example stays checked by hand (D7 a). A test here would
+need the repository to admit Python for one example.
 
-**mypy checks the types, because it fails each use of a poisoned operator.** Verified on
-2026-12-03: mypy 2.4.1, with the code `deprecated` on, reported `Step(0) < Step(1)` where `__lt__`
-is deprecated. ty 1.1.0 reported a direct call of `__lt__` alone, and passed the operator. Cost:
-mypy reports a deprecated use only with that code on, so the manifest of the example turns it on.
+Verified by hand on 2026-12-03, in a copy outside this repository. The cache of uv held each
+package, `.venv` was absent, and each request to the network was refused. Each command of the
+Worked example then passed. A script copied each code block from the file that passed, and
+compared the two byte for byte.
 
-- The test of the poison holds it, because mypy fails on an ignore that it does not need.
-  Verified on 2026-12-03: with `@deprecated` taken off `__lt__`, mypy reported the
-  `# type: ignore[deprecated]` of that test as unused.
+**ty checks the types, as the Architect ruled (D6 b), so a tempting operator takes a parameter
+of type `Never`.** ty does not see a deprecated operator method through its operator. A parameter
+of type `Never` makes ty refuse each use, and the body raises the message that names the
+alternative at run. Verified on 2026-12-03: ty 1.1.0 refused `Step(0) < Step(1)`, and the run
+raised the message. Cost: the message of ty names no alternative, so the alternative shows at run
+alone.
+
+- Rejected by that ruling: mypy, which reports a deprecated operator method through its operator
+  once its code `deprecated` is on. Verified on 2026-12-03 with mypy 2.4.1, where ty 1.1.0
+  reported a direct call of `__lt__` alone.
+- The test of the poison holds it, because ty fails on an ignore that it does not need. Verified
+  on 2026-12-03: with the parameter of `__lt__` typed `Step`, ty reported the
+  `# ty: ignore[unsupported-operator]` of that test as unused. ty reports no unused ignore in the
+  form `# type: ignore[...]`, so the test takes the form of ty.
+- `error-on-warning` makes each warning of ty fail the gate. ty 1.1.0 exits 1 on a warning
+  without it too, and the setting states that intent in the manifest.
 - Rejected: pyright, since its package on PyPI installs Node through nodeenv at its first run,
   outside the lock of uv. Read in `pyright/node.py` of pyright 1.1.414.
 
