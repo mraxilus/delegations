@@ -38,6 +38,9 @@ when DIMENSIONS == 4 and IS_CONFORMAL:
     PointRound* = Multivector1  ## Define round point of 2D space, grade 1.
     Dipole* = Multivector2  ## Define dipole, grade 2.
     Circle* = Multivector3  ## Define circle, grade 3.
+    # Spell each flat set as runs, as forms of P04 spell sets: Nim matches static set by spelling.
+    PointFlat* = MultivectorOf[{Basis.E41..Basis.E43}]  ## Define flat point, grade 2 with e₄.
+    LineFlat* = MultivectorOf[{Basis.E423..Basis.E412}]  ## Define flat line, grade 3 with e₄.
 
 when DIMENSIONS == 5 and IS_CONFORMAL:
   type
@@ -45,6 +48,9 @@ when DIMENSIONS == 5 and IS_CONFORMAL:
     Dipole* = Multivector2  ## Define dipole, grade 2.
     Circle* = Multivector3  ## Define circle, grade 3.
     Sphere* = Multivector4  ## Define sphere, grade 4.
+    PointFlat* = MultivectorOf[{Basis.E15..Basis.E45}]  ## Define flat point, grade 2 with e₅.
+    LineFlat* = MultivectorOf[{Basis.E415..Basis.E125}]  ## Define flat line, grade 3 with e₅.
+    PlaneFlat* = MultivectorOf[{Basis.E4235..Basis.E3215}]  ## Define flat plane, grade 4 with e₅.
 
 
 
