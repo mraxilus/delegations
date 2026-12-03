@@ -99,7 +99,7 @@ import ../../src/rictadni/suggestions
 import ../../tools/examples
 
 
-type
+type  #  Define part of exchange file, and fixtures of servers and authorities.
   Part {.pure.} = enum  ## Define part of exchange file, in order file holds them.
     LineFormat  ## Format line: format and version, then line break.
     Length  ## Length of message, four bytes, least significant first.
@@ -149,7 +149,7 @@ type
     connect: seq[string]  ## Head proxy read where tunnel carried request; else none.
 
 
-const
+const  #  Fix sample counts, floors and fixtures of laws of exchanges.
   SAMPLES_STAMPS = 500  ## Random requests each stamp law is checked over.
   SAMPLES_EXCHANGES = 300  ## Random exchanges round trip is checked over.
   SAMPLES_CREDENTIALS = 400  ## Random values credential law is checked over, under each service.
@@ -276,7 +276,7 @@ const
     ##   ignores.
   ENCODED_EXAMPLE = gorgeEx("mkdir -p " & quoteShell(PATH_EXAMPLE_ENCODED.parentDir) &
       " && protoc --proto_path=" & quoteShell(PATH_EXAMPLE.parentDir) &
-      " --encode=lojban_tagger.Exchange " &
+      " --encode=rictadni.Exchange " &
       quoteShell(PATH_EXAMPLE.parentDir / "exchanges.proto") & " < " & quoteShell(PATH_EXAMPLE) &
       " > " & quoteShell(PATH_EXAMPLE_ENCODED))
     ## Output and exit code of `protoc --encode` of worked example, run at compile time, as STYLE.md
@@ -564,7 +564,7 @@ func problemChecksum(named, held: uint32): string =
 
 func problemMessage(error: string): string =
   ## Build problem reader gives for message decoder refuses, naming its error.
-  "Message should decode as `lojban_tagger.Exchange`; got `" & error & "`."
+  "Message should decode as `rictadni.Exchange`; got `" & error & "`."
 
 
 func problemLabel(label: string): string =

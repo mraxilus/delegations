@@ -3,9 +3,12 @@
 ##   Comments are those `comments` of `outlines.nim` reads, so doc, run of `#` lines and trailing
 ##     comment group as outline groups them.
 ##   Commented code holds no prose: `#` comment whose first line stands at even step, or reads as
-##     code (`isCode`), and `#` line that reads as code (`linesCode`). Hand comments code with no
-##     space after marker, and tool with one, so both read as code (#980, `D3 a` on commented
-##     code); article check reads same lines (`articles.nim`). Nor does line without step
+##     code (`isCode` of `outlines.nim`), and `#` line that reads as code (`linesCode`). Hand
+##     comments code with no space after marker, and tool with one, so both read as code (#980,
+##     `D3 a` on commented code); article check reads same lines (`articles.nim`). Doc Nim reads
+##     not, whose `#` and two spaces mark it (`KindComment.Unread`, D1 b of #1020), is doc: it
+##     holds prose, and no label, as `##` doc does; text after that mark that reads as code is
+##     commented code instead, so it keeps its form. Nor does line without step
 ##     (`isStepless`), aligned column or deeper line that continues it hold prose. Two spaces
 ##     after closing mark, comma or
 ##     semicolon space prose, and align no column. Generated doc stands in string, so rule reads
@@ -44,18 +47,18 @@
 ##
 ##   Cost: name is read where file itself declares it, so name of other file stays bare.
 ##   Cost: two spaces between words, outside backticks and quotes and after no closing mark,
-##           comma or semicolon, read as aligned column, so such sentence holds no prose.
+##     comma or semicolon, read as aligned column, so such sentence holds no prose.
 ##   Cost: `#` comment of code at odd step that reads as no code, as `# echo x`, reads as
-##           prose; `#` line of prose that holds call glued to name reads as code, so it takes
-##           no report.
+##     prose, and so does such code after `#` and two spaces, as `#  echo x`; `#` line of prose
+##     that holds call glued to name reads as code, so it takes no report.
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, sequtils, strutils, unicode]
-import ./[declared, form, outlines, reports, tokens]
+import std/[algorithm, options, sequtils, strutils, unicode]
+import ./[declared, form, outlines, reports]
 
 
-type
+type  #  TODO: Document.
   KindSpan {.pure.} = enum  ## Define what bare span is, which its message names.
     Path, Literal, Name
 
@@ -93,7 +96,7 @@ type
     spelling: string
 
 
-const
+const  #  TODO: Document.
   EXTENSIONS_FILE = [
     "c", "cfg", "cpp", "css", "csv", "h", "html", "js", "json", "lock", "md", "mjs", "nim",
     "nimble", "nims", "png", "py", "sh", "svg", "toml", "ts", "txt", "wasm", "yaml", "yml",
@@ -130,13 +133,13 @@ const
     "Line of comment opens in lowercase after sentence end, so hand mends it",
   ]
     ## Sentence of message of each fault, which value follows.
-  OPERATORS_CODE = [" != ", " &= ", " *= ", " += ", " -= ", " /= ", " = ", " == ", " =~ "]
-    ## Operators between spaces that make `#` line code, where name or bracket stands before.
-  CHARS_NAMING = {
-    '!', '$', '%', '&', '*', '+', '-', '/', '<', '=', '>', '?', '@', '\\', '^', '|', '~'
-  }
-    ## Characters of operator name or export marker, so `(` or `[` glued after one opens call or
-    ##   signature, as `<=(` and `toggle*(` do.
+  LUT_HELP_BY_FAULT: array[KindFault, string] = [
+    "open the claim with a capital letter",
+    "close the claim with a period",
+    "write the claim to its end, and close it with a period",
+    "open the line with a capital letter, or join it to the sentence above",
+  ]
+    ## What reader does about each fault.
 
 
 func isFound(sorted: openArray[string], word: string): bool =
@@ -236,22 +239,16 @@ func names(source: string): Names =
 
 
 func masks(text: string): (seq[bool], seq[Span]) =
-  ## Mark each byte of text that no span reads, i.e. backtick span and quoted text; and read
-  ##   each path in double quotes, as span its quotes hold.
+  ## Mark each byte of text that no span reads, i.e. backtick span and quoted text (`quotes` of
+  ##   `outlines.nim`); and read each path in double quotes, as span its quotes hold.
   var
     masked = newSeq[bool](text.len)
     quoted: seq[Span]
-    k = 0
-  while k < text.len:
-    if text[k] notin {'"', '`'}:
-      inc k
-      continue
-    var close = text.find(text[k], k + 1)
-    if close < 0: close = text.high
-    elif text[k] == '"' and text[k + 1 ..< close].isPath:
-      quoted.add Span(kind: KindSpan.Path, first: k, after: close + 1, is_quoted: true)
-    for j in k .. close: masked[j] = true
-    k = close + 1
+  for span in text.quotes:
+    for j in span: masked[j] = true
+    if text[span.a] == '"' and span.b > span.a and text[span.b] == '"' and
+        text[span.a + 1 ..< span.b].isPath:
+      quoted.add Span(kind: KindSpan.Path, first: span.a, after: span.b + 1, is_quoted: true)
   (masked, quoted)
 
 
@@ -374,29 +371,6 @@ func wordLast(text: string): string =
   text[text.rfind(' ') + 1 .. ^1]
 
 
-func isCode(text: string): bool =
-  ## Decide whether text of `#` comment reads as code, outside backticks and quotes: nested
-  ##   marker, call or index glued to name, operator name, export marker or name in backticks,
-  ##   assignment or comparison after name, line ending in `=`, or keyword opening line that ends
-  ##   in `:`.
-  if text.startsWith("#"): return true
-  let (masked, _) = text.masks
-  var plain = text
-  for k, is_masked in masked:
-    if is_masked: plain[k] = ' '
-  plain = plain.strip(leading = false)
-  if plain.len == 0: return false
-  for k in 1 ..< plain.len:
-    let is_glued = plain[k - 1] in IdentChars + CHARS_NAMING or text[k - 1] == '`'
-    if plain[k] in {'(', '['} and is_glued: return true
-  for operator in OPERATORS_CODE:
-    var k = plain.find(operator)
-    while k > 0:
-      if plain[k - 1] in IdentChars + {')', ']'}: return true
-      k = plain.find(operator, k + 1)
-  plain.endsWith(" =") or (plain.wordFirst(0).isKeyword and plain.endsWith(":"))
-
-
 func linesCode*(c: Comment): seq[bool] =
   ## Decide of each line of comment whether it holds commented code, which holds no prose: every
   ##   line of `#` comment whose first line stands at even step or reads as code (`isCode`), else
@@ -505,23 +479,48 @@ func prose(source: string, is_full: bool): seq[Prose] =
       )
 
 
-func message(text: string, span: Span): string =
-  ## Write message of bare span.
-  $span.kind & " in comment stands in backticks; got `" & text[span.first ..< span.after] & "`."
+func report(path, line: string; p: Prose; span: Span): Report =
+  ## Report bare span of line, at its place, with its text in backticks as value expected.
+  let
+    text = p.text[span.first ..< span.after]
+    inner = if span.is_quoted: text[1 ..< ^1] else: text
+    (column, size) = line.placed(p.start + span.first, p.start + span.after)
+  initReport(
+    path,
+    p.line + 1,
+    Rule.FormComment,
+    $span.kind & " in comment stands in backticks; got `" & text & "`.",
+    expected = some("`" & inner & "`"),
+    help = "put the " & ($span.kind).toLowerAscii & " in backticks",
+    column = column,
+    span = size,
+  )
 
 
-func message(fault: Fault): string =
-  ## Write message of fault of claim.
-  SENTENCES_FAULT[fault.kind] & "; got `" & fault.word & "`."
+func report(path, line: string; p: Prose; fault: Fault): Report =
+  ## Report fault of claim at its word, with capital as value expected where claim lacks it.
+  let
+    (column, size) = line.placed(p.start + fault.at, p.start + fault.at + fault.word.len)
+    expected =
+      if fault.kind == KindFault.Capital: some(fault.word.capitalizeAscii) else: none(string)
+  initReport(
+    path,
+    p.line + 1,
+    Rule.FormComment,
+    SENTENCES_FAULT[fault.kind] & "; got `" & fault.word & "`.",
+    expected = expected,
+    help = LUT_HELP_BY_FAULT[fault.kind],
+    column = column,
+    span = size,
+  )
 
 
-func reports(path: string, p: Prose): seq[Report] =
+func reports(path, line: string; p: Prose): seq[Report] =
   ## Report each span and fault of line, in order of its byte offset.
-  var found: seq[(int, string)]
-  for span in p.spans: found.add (span.first, p.text.message(span))
-  for fault in p.faults: found.add (fault.at, fault.message)
-  for (_, message) in found.sortedByIt(it[0]):
-    result.add initReport(path, p.line + 1, Rule.FormComment, message)
+  var found: seq[(int, Report)]
+  for span in p.spans: found.add (span.first, report(path, line, p, span))
+  for fault in p.faults: found.add (fault.at, report(path, line, p, fault))
+  for (_, report) in found.sortedByIt(it[0]): result.add report
 
 
 func shaped(p: Prose, is_wide: bool): (string, int) =
@@ -567,13 +566,15 @@ func fixed(path, source: string, is_full: bool): Fix =
 func checkClaims*(path, source: string): seq[Report] =
   ## Report claim of comment off its form, and path, literal or name of comment out of backticks.
   ##   Named by its suite and `chain.nim` alone until static pass calls it (`fixes.nim`).
-  for p in source.prose(is_full = true): result.add reports(path, p)
+  let lines = source.split('\n')
+  for p in source.prose(is_full = true): result.add reports(path, lines[p.line], p)
 
 
 func checkBackticks*(path, source: string): seq[Report] =
   ## Report path, literal or name of comment out of backticks alone, where comments keep their
   ##   own language.
-  for p in source.prose(is_full = false): result.add reports(path, p)
+  let lines = source.split('\n')
+  for p in source.prose(is_full = false): result.add reports(path, lines[p.line], p)
 
 
 func fixClaims*(path, source: string): Fix =

@@ -33,11 +33,11 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[sequtils, strutils]
+import std/[options, sequtils, strutils]
 import ./[edits, form, reports, rules, tokens, views]
 
 
-type
+type  #  TODO: Document.
   Alias = object  ## Define template or routine naming landmark of type by its one `typedesc`.
     name: string  ## Name of alias, as `vector`.
     types: seq[string]  ## Each type it applies to: placeholder's constraint, or type itself.
@@ -59,7 +59,7 @@ type
     landmark: Landmark
 
 
-const
+const  #  TODO: Document.
   KEYWORDS_ALIAS = ["func", "proc", "template"]  ## Keywords declaring alias.
   ALIASES_PREFERRED = ["low", "high"]
     ## Alias fix writes where several name one index, as library writes grade (#443).
@@ -252,11 +252,17 @@ func checkLandmarks*(path, source: string; landmarks: openArray[Landmark]): seq[
         if written.len > 0: "its alias, `" & bare.landmark.name & "." & written & "`"
         else: "one of its aliases, " &
           bare.landmark.aliases.mapIt("`" & bare.landmark.name & "." & it & "`").join(" or ")
+    let (column, span) = source.placedIn(bare.first, bare.after)
     result.add initReport(
       path,
       bare.line + 1,
       Rule.AliasLandmark,
       "Landmark index stands as " & named & "; got `" & bare.got & "`.",
+      expected =
+        if written.len > 0: some(bare.landmark.name & "." & written) else: none(string),
+      help = "write the landmark index by the alias of its type",
+      column = column,
+      span = span,
     )
 
 

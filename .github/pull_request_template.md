@@ -17,11 +17,12 @@ pull request with that same string. -->
 
 ## Evidence
 
-<!-- What ran, and on which build: the result of `nim r koch check`, the sample counts, and
-     every figure with its pair. Then show the change with a worked example, or with one line
-     that says why none fits. A screenshot goes in the message to the Architect and not here,
-     because GitHub takes no image from an API. Link every page that this change published
-     again. Put long output inside `<details>`. -->
+<!-- What ran, and on which build: the result of `nim r koch check`, the sample counts, and every
+     figure with its pair. Then show the change before and after, as whoever meets it sees it. Give
+     two screenshots of the same view where it is visual, else a worked example of each, or one line
+     that says why none fits. The screenshots go to the Architect as files in the message. No API
+     puts an image into the store of GitHub, and the repository hosts none. Link every page that
+     this change published again, and put long output inside `<details>`. -->
 
 ## Next steps
 

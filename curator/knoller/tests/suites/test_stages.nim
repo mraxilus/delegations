@@ -10,8 +10,10 @@ import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[reports, stages]
 
 
-const
+const  #  TODO: Document.
   PLACEHOLDER = "# TODO: Describe stage's purpose."  ## Text VI.4 gives stage comment waiting.
+  HELP = "; help: open the paragraph with a comment that names the purpose of its stage"
+    ## Help each finding of stage gives.
   OPERATOR =
     "macro defineOperator(\n  symbols, docs: static[string];\n  cayley: static[Cayley1D];\n" &
     "): untyped =\n" &
@@ -62,10 +64,11 @@ func isSettled(source: string): bool =
 
 suite "Stages":
   test "paragraph blank line opens takes stage comment where its routine comments another":
-    check checkStages("a.nim", OPERATOR).mapIt((it.line, it.message)) == @[
-      (23, "Paragraph opened by blank line takes stage comment; got `var expression = terms[0]`."),
-      (27, "Paragraph opened by blank line takes stage comment; got " &
-        "`assignments.add newAssignment(`."),
+    check checkStages("a.nim", OPERATOR).mapIt((it.line, it.brief)) == @[
+      (23, "paragraph opened by blank line takes stage comment; got `var expression = terms[0]`" &
+        HELP),
+      (27, "paragraph opened by blank line takes stage comment; got " &
+        "`assignments.add newAssignment(`" & HELP),
     ]  # lines 41 and 45 of `pga/operators.nim`
     let lines = OPERATOR.fixed.split('\n')
     check lines[22] == "    " & PLACEHOLDER  # above paragraph, at its indent (VI.4)
@@ -104,11 +107,33 @@ suite "Stages":
     check "proc p() =\n  let a = 1\n  let b = a\n  let c = b\n\n  # Echo.\n  echo c\n".isSettled
 
 
+  test "doc Nim reads not that opens paragraph is no stage comment, as `##` doc is none":
+    # Ruling D1 b of #1020: `#` and two spaces mark doc of declaration inside body, which names
+    #   declaration and not stage, so its paragraph takes stage comment above it.
+    #   Domain: doc of value opening `block`, of section above its keyword, and `##` doc.
+    for (doc, opener) in [
+      ("#  Doc.", "let b = block:\n    a"),
+      ("#  Doc,\n  #    of two lines.", "let\n    b = a"),
+      ("## Doc.", "let b = block:\n    a"),
+    ]:
+      let source = "proc p() =\n  ## Do.\n  # Read.\n  let a = 1\n\n  " & doc & "\n  " & opener &
+        "\n  let c = b\n  echo c\n"
+      checkpoint source
+      check checkStages("a.nim", source).mapIt(it.line) == @[6]
+      check source.fixed ==
+        source.replace("\n\n  " & doc, "\n\n  " & PLACEHOLDER & "\n  " & doc)
+    let code = "proc p() =\n  ## Do.\n  # Read.\n  let a = 1\n\n  #  let b = a\n  let c = a\n" &
+      "  let d = c\n  echo d\n"
+    check code.isSettled
+      # text after mark that reads as code (`isCode`) is commented code, and so stage comment, as
+      #   `#` comment is, by mend of D1 b of #1020
+
+
   test "paragraph at any depth counts, and trailing comment on its first line is none":
     let source = "proc p() =\n  ## Do.\n  # Walk.\n  for i in 0..2:\n    let a = i\n\n" &
       "    let b = a  # Why.\n    let c = b\n    echo c\n"
-    check checkStages("a.nim", source).mapIt(it.message) == @[
-      "Paragraph opened by blank line takes stage comment; got `let b = a`.",
+    check checkStages("a.nim", source).mapIt(it.brief) == @[
+      "paragraph opened by blank line takes stage comment; got `let b = a`" & HELP,
     ]
     check source.fixed.split('\n')[6] == "    " & PLACEHOLDER
 

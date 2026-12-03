@@ -29,6 +29,8 @@
 ##     indent of its line, where it fits there (`fixCommentsAbove`); lexer drops `#` comment, so
 ##     tree stays, and wrapping reads line left behind in next round. Doc `##` and block comment
 ##     stay, as does line inside token spanning lines, where line above lies inside that token.
+##     Doc Nim reads not, after `#` and two spaces, moves from bare section keyword alone, where
+##     STYLE.md §5 puts it above keyword; elsewhere doc position places it (D1 b of #1020).
 ##   Tab inside one-line string that is neither raw nor long is written `\t`: escape reads as
 ##     same byte, so string is unchanged.
 ##   No fixer: other tab, since its width is guess, and raw or long string reads `\t` as two
@@ -41,26 +43,47 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, sequtils, strutils, unicode]
+import std/[algorithm, options, sequtils, strutils, unicode]
 import ./[reports, tokens, views]
 
 
-const
+const  #  TODO: Document.
   LINE_MAX* = 100  ## Widest line allowed, in runes (Article X.1).
   TOKEN_MAX* = 400
     ## Longest unbreakable token exemption covers, in runes.
     ##   Font and data URLs run to few hundred characters; minified markup runs to thousands,
     ##   and belongs under `build/`, never committed.
   GAP_COMMENT* = 2  ## Spaces before trailing comment's marker (Article X.9).
+  HELP_WIDTH = "break the line by hand, or put a block of fixed shape between `#!fix off` " &
+    "and `#!fix on`"
+    ## What reader does about line too wide for any break to fix.
+  LUT_HELP_BY_ENDING = [
+    "give the file its text, or remove the file",
+    "end the file with one newline",
+    "remove each blank line at the end of the file",
+  ]
+    ## What reader does about file that is empty, lacks final newline, or ends with blank line.
+  HELP_CR = "end the line with LF alone"  ## What reader does about line ending in CR.
+  HELP_TAB = "write spaces in place of the tab"  ## What reader does about tab.
+  HELP_WHITESPACE = "remove the whitespace at the end of the line"
+    ## What reader does about line ending in whitespace.
+  HELP_GAP = "put two spaces before the `#` of the comment"
+    ## What reader does about trailing comment off its gap.
+  HELP_ABOVE = "move the comment to its own line above"
+    ## What reader does about trailing comment that widens its line.
+  LUT_WORD_BY_COUNT = ["no", "one", "two", "three"]
+    ## Word of each count of blank lines banner takes, as help of banner spells it.
   WHITESPACE_TRAILING = {' ', '\t', '\r'}
     ## Characters line never ends with (VIII.5); CR among them, so CRLF ending is one.
   LUT_BLANKS_BY_TIER: array[1 .. 2, int] = [3, 2]
     ## Blank lines banner of each tier takes before it (X.2).
   BLANKS_AFTER_BANNER = 1  ## Blank lines either banner takes after it (X.2).
   QUOTE_LONG = "\"\"\""  ## Delimiter of long string, which reads backslash as itself.
+  KEYWORDS_SECTION = ["const", "let", "type", "var"]
+    ## Keywords that, alone on line, open section, whose doc too long for that line stands above.
 
 
-type
+type  #  TODO: Document.
   Gap = object
     ## Define space before one trailing comment: line, marker index, spaces before marker.
     line: int  ## Zero-based line in source split on newline.
@@ -108,27 +131,64 @@ func isEndedInWhitespace(line: string): bool =
 func checkForm*(path, source: string): seq[Report] =
   ## Report text that breaks form: empty file, ending other than one newline, CR, tab, trailing
   ##   whitespace, and width break can fix (X.1, VIII.5).
-  if source.len == 0: return @[initReport(path, 0, Rule.FileEnding, "File is empty.")]
+  if source.len == 0:
+    return @[initReport(path, 0, Rule.FileEnding, "File is empty.", help = LUT_HELP_BY_ENDING[0])]
   if not source.endsWith("\n"):
-    result.add initReport(path, 0, Rule.FileEnding, "File lacks final newline.")
+    result.add initReport(
+      path, 0, Rule.FileEnding, "File lacks final newline.", help = LUT_HELP_BY_ENDING[1]
+    )
   elif source.endsWith("\n\n"):
-    result.add initReport(path, 0, Rule.FileEnding, "File ends with blank line.")
+    result.add initReport(
+      path, 0, Rule.FileEnding, "File ends with blank line.", help = LUT_HELP_BY_ENDING[2]
+    )
 
   # Split on LF only so CR survives for detection; drop phantom line after final newline.
   var lines = source.split('\n')
   if source.endsWith("\n"): lines.setLen(lines.len - 1)
   for i, line in lines:
     if '\r' in line:
-      result.add initReport(path, i + 1, Rule.LineEnding, "Line ends with CR; got CRLF.")
-    if '\t' in line: result.add initReport(path, i + 1, Rule.Tab, "Line holds tab.")
+      let (column, span) = line.placed(line.find('\r'), line.len)
+      result.add initReport(
+        path,
+        i + 1,
+        Rule.LineEnding,
+        "Line ends with CR; got CRLF.",
+        expected = some("LF"),
+        help = HELP_CR,
+        column = column,
+        span = span,
+      )
+    if '\t' in line:
+      let
+        at = line.find('\t')
+        (column, span) = line.placed(at, at + 1)
+      result.add initReport(
+        path, i + 1, Rule.Tab, "Line holds tab.", help = HELP_TAB, column = column, span = span
+      )
     if line.isEndedInWhitespace:
-      result.add initReport(path, i + 1, Rule.WhitespaceTrailing, "Line ends with whitespace.")
+      let
+        kept = line.strip(leading = false, chars = WHITESPACE_TRAILING).len
+        (column, span) = line.placed(kept, line.len)
+      result.add initReport(
+        path,
+        i + 1,
+        Rule.WhitespaceTrailing,
+        "Line ends with whitespace.",
+        help = HELP_WHITESPACE,
+        column = column,
+        span = span,
+      )
     if line.isWide:
+      let runes = line.runeLen
       result.add initReport(
         path,
         i + 1,
         Rule.LineWidth,
-        "Line exceeds " & $LINE_MAX & " characters; got `" & $line.runeLen & "`.",
+        "Line exceeds " & $LINE_MAX & " characters; got `" & $runes & "`.",
+        expected = some("at most " & $LINE_MAX),
+        help = HELP_WIDTH,
+        column = LINE_MAX + 1,
+        span = runes - LINE_MAX,
       )
 
 
@@ -151,19 +211,27 @@ func gaps(source: string): seq[Gap] =
 func checkComments*(path, source: string): seq[Report] =
   ## Report trailing comment without exactly two spaces before its marker (X.9).
   ##   Named by its suite alone until `checkForm` calls it; header says why.
+  let lines = source.split('\n')
   for gap in source.gaps:
     if gap.spaces == GAP_COMMENT: continue
+    let (column, span) = lines[gap.line].placed(gap.at - gap.spaces, gap.at)
     result.add initReport(
       path,
       gap.line + 1,
       Rule.CommentTrailing,
       "Trailing comment takes two spaces before its marker; got `" & $gap.spaces & "`.",
+      expected = some($GAP_COMMENT),
+      help = HELP_GAP,
+      column = column,
+      span = span,
     )
 
 
 func commentsLifted(source: string): seq[Gap] =
   ## Find each plain `#` trailing comment of wide line whose comment fits own line above, at
   ##   indent of its line; line inside or closing token spanning lines has no line above to take.
+  ##   Doc Nim reads not moves from bare section keyword alone, since doc position places it
+  ##   elsewhere.
   let lines = source.split('\n')
   var spanned = newSeq[bool](lines.len)
   for t in source.tokens:
@@ -175,19 +243,25 @@ func commentsLifted(source: string): seq[Gap] =
     if not line.isWide or spanned[gap.line] or comment.startsWith("##") or
         comment.startsWith("#["):
       continue
+    if comment.isUnread and line[0 ..< gap.at].strip notin KEYWORDS_SECTION: continue
     if (' '.repeat(line.indentWidth) & comment).isWide: continue
     result.add gap
 
 
 func checkCommentsAbove*(path, source: string): seq[Report] =
   ## Report plain `#` trailing comment that widens its line past `LINE_MAX` and fits above it.
+  let lines = source.split('\n')
   for gap in source.commentsLifted:
+    let (column, span) = lines[gap.line].placed(gap.at, lines[gap.line].len)
     result.add initReport(
       path,
       gap.line + 1,
       Rule.CommentAbove,
       "Trailing comment widening line past `" & $LINE_MAX & "` takes own line above; got `" &
-          $source.split('\n')[gap.line].runeLen & "` runes.",
+          $lines[gap.line].runeLen & "` runes.",
+      help = HELP_ABOVE,
+      column = column,
+      span = span,
     )
 
 
@@ -303,11 +377,15 @@ func checkBanners*(path, source: string): seq[Report] =
       if not run.is_before: "Banner takes one blank line after it"
       elif run.tier == 1: "First-tier banner takes three blank lines before it"
       else: "Second-tier banner takes two blank lines before it"
+    let side =
+      if run.is_before: " blank lines before the banner" else: " blank line after the banner"
     result.add initReport(
       path,
       run.banner + 1,
       Rule.SpacingBanner,
       message & "; got `" & $run.count & "`.",
+      expected = some($run.wanted),
+      help = "put " & LUT_WORD_BY_COUNT[run.wanted] & side,
     )
 
 

@@ -10,8 +10,8 @@ srcDir = "src"
 #   rather than copy (Article II.8). It lives inside replications repository rather than at
 #   its root, and that repository carries no nimble file, so requirement pins commit and
 #   `nim.cfg` names path Atlas restores it to.
-# Compiler is pinned by release: 2.4.0 is first release to lex seven operator
-#   characters that library's head spells its operators with (Nim pull request 26074);
-#   see PROVENANCE.md, Dependencies and vendoring.
-requires "nim == 2.4.0"
-requires "https://gitlab.com/mraxilus/replications#3d9696e"
+# Compiler is pinned by release: 2.4.2, patch release of 2.4 series that first lexes seven
+#   operator characters that library's head spells its operators with (Nim pull request
+#   26074); see PROVENANCE.md, Dependencies and vendoring.
+requires "nim == 2.4.2"
+requires "https://gitlab.com/mraxilus/replications#7ef9f4d"

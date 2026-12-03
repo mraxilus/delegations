@@ -14,12 +14,6 @@
 ##   | `tanruUnits` | fendi lo pagbu be lo tanru fi lo taurpau                              |
 ##   |--------------|---------------------------------------------------------------------------|
 ##
-## ni'o `ending` noi sivni cu tunba `ending` pe `rictadni/src/lojban_tagger/runs.nim` to
-##     `Article II.9` toi
-##   .i `ending` pe le vi datnyvei cu tcidu lo pagbu pu lo nu fendi
-##   .i `ending` pe `runs.nim` tcidu lo taurpau ba lo nu fendi ta'i lo simsa
-##   .i lo nu cikre pa tunba cu mulno va'o lo nu cipra fi le datytunba kei po'o
-##
 ## ni'o lo nu fendi cu tcidu lo pagbu to `tanru.nim` toi
 ##   .i ro cmavo poi jorne cu selvau lo liste
 ##   .i se ki'u bo lo pagbu poi no liste cu vasru ke'a jorne no da gi'e selvau pa taurpau poi vasru
@@ -131,10 +125,6 @@
 ##   .i se ki'u bo le taurpau pe le girzu cu stali lo ka mulno ta'i lo nu lo ga'ivla ne'i lo girzu
 ##       poi selga'i cu stali lo ka mulno
 ##
-## ni'o jdima fa lo nu lo tanru poi `readTanru` tcidu ke'a fi lo selci'a cu se fendi ja'i
-##     `CLL 12.11` ji'a
-##   .i ku'i `CLL 12.11` tcidu lo lujvo
-##
 ## ni'o jdima fa lo nu zo pe'a .e lo teirma'o cu jorne no da vi
 ##   .i ku'i ja'i `CLL 13.13` zo pe'a srana lo muljvo
 ##   .i ja'i `CLL 5.13` lo teirma'o cu srana lo mulbri
@@ -146,7 +136,7 @@ import std/[algorithm, options, sequtils]
 import ./[dictionary, forms, selmaho, tanru]
 
 
-type
+type  # lo klesi pe lo taurpau
   Places* = array[1..5, int]
     ## ro stuzi cu selzva pa sumti be le valsi ba lo nu galfi lo porsi be lo sumti
     ##   .i zo xe pilno lo mumoi sumti to `CLL 9.4` toi
@@ -171,7 +161,7 @@ type
       ##   .i le liste cu kunti va'o lo nu no da jorne le valsi
 
 
-const
+const  # lo stodi pe lo taurpau
   PLACES_SAME*: Places = [1, 2, 3, 4, 5]  ## no nu galfi to ro sumti cu zvati lo stuzi pe vo'a toi
   CONVERSIONS = ["se", "te", "ve", "xe"]
     ## lo cmavo be `SE` ta'i lo porsi

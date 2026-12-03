@@ -33,11 +33,11 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, sets, strutils]
+import std/[options, sequtils, sets, strutils, tables]
 import ./[domains, findings, layout, markdown, prose_own]
 
 
-const
+const  #  TODO: Document.
   PATHS_ENGLISH* = [
     ".github/ISSUE_TEMPLATE/brief.md",
     ".github/ISSUE_TEMPLATE/process-change.md",
@@ -89,9 +89,16 @@ const
     ("indicate", "show"),
     ("initiate", "start"),
     ("leverage", "use"),
+    ("mend", "fix, or say what changed"),
+    ("mendable", "fixable, or say what would change"),
+    ("mended", "fixed, or say what changed"),
+    ("mending", "fixing, or say what changes"),
+    ("mends", "fixes, or name the changes"),
     ("methodology", "method"),
     ("modify", "change"),
     ("moreover", "also"),
+    ("mutant", "say what you changed in the code on purpose, and what should catch it"),
+    ("mutants", "say what you changed in the code on purpose, and what should catch it"),
     ("nevertheless", "but"),
     ("numerous", "many"),
     ("obtain", "get"),
@@ -112,6 +119,8 @@ const
   ]
     ## Words outside approved dictionary, each with word STE approves, matched without case.
     ## Two carry period, since token keeps period STE's own spelling holds.
+    ## Each form of `mend` and `mutant` stands here as Architect ruled on #1149, and its help asks
+    ##   for plain rewording rather than one word in its place, as ruling of 2026-12-02 there says.
 
 
 type Block* = object  ## Define one prose block and lines it opens and closes on.
@@ -259,37 +268,63 @@ func isGoverned*(path: string): bool =
   false
 
 
-func findingsEnglish*(path, source: string): seq[Finding] =
+func isForm*(word, term: string): bool =
+  ## Decide whether word is term itself, or term with ending of plural, past or `-ing` form,
+  ##   without case, so term of glossary covers each form of itself (#1149).
+  ##   Cost: ending alone counts, so `amend` is no form of `mend`, and neither is irregular form.
+  let (w, t) = (word.toLowerAscii, term.toLowerAscii)
+  w == t or w in [t & "s", t & "es", t & "d", t & "ed", t & "ing"]
+
+
+func termsPath*(path: string; glossaries: Table[string, seq[string]]): seq[string] =
+  ## Read terms path may write whatever table of replacements says: those of root glossary, keyed
+  ##   by empty folder, then those of glossary at root of project holding path (#1149).
+  result = glossaries.getOrDefault("")
+  let directory = path.split('/').directoryProject
+  if directory.len > 0: result.add glossaries.getOrDefault(directory)
+
+
+func findingsEnglish*(
+  path, source: string; terms: openArray[string] = []
+): seq[Finding] =
   ## Report long sentence, long paragraph and word outside approved dictionary, whatever path.
   ##   Governed files reach it through `checkEnglish`; hook reaches it with body of post.
+  ##   Word that glossary defines passes as term, in each form (`isForm`): glossary's word wins
+  ##     over any other (GUIDE.md, Simplified Technical English), as Architect ruled on #1149.
   for b in source.blocks:
     let found = b.text.sentences
     if found.len > SENTENCES_PARAGRAPH:
       result.add finding(
         path,
         b.line,
+        Check.LengthParagraph,
         "Paragraph must hold at most " & $SENTENCES_PARAGRAPH &
-          " sentences; split it (ASD-STE100); got `" & $found.len & "`.",
+          " sentences (ASD-STE100); got `" & $found.len & "`.",
+        expected = some("at most " & $SENTENCES_PARAGRAPH),
+        help = "split it",
       )
     for s in found:
       if s.splitWhitespace.len > WORDS_SENTENCE:
         result.add finding(
           path,
           b.line,
+          Check.LengthSentence,
           "Sentence must hold at most " & $WORDS_SENTENCE &
-            " words; split it (ASD-STE100); got `" & s.opening & "`.",
+            " words (ASD-STE100); got `" & s.opening & "`.",
+          help = "split it",
         )
     let plain = b.text.tokenised
     for (word, approved) in REPLACEMENTS:
-      if " " & word & " " in plain:
+      if " " & word & " " in plain and not terms.anyIt(word.isForm(it)):
         result.add finding(
           path,
           b.line,
-          "Word is outside approved dictionary; write `" & approved &
-            "` (ASD-STE100); got `" & word & "`.",
+          Check.WordApproved,
+          "Word is outside approved dictionary (ASD-STE100); got `" & word & "`.",
+          expected = some(approved),
         )
 
 
-func checkEnglish*(path, source: string): seq[Finding] =
-  ## Report English findings of governed document; other paths pass unread.
-  if path.isGoverned: findingsEnglish(path, source) else: @[]
+func checkEnglish*(path, source: string; terms: openArray[string] = []): seq[Finding] =
+  ## Report English findings of governed document, which may write terms; other paths pass unread.
+  if path.isGoverned: findingsEnglish(path, source, terms) else: @[]

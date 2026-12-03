@@ -22,6 +22,10 @@ ni'o le genturfa'i cu tcidu ro lerfu pe `0` bi'o `9` ta'i le cmavo pe `PA` poi l
   .i `CLL 3.1` na liste le lerfu
   .i ku'i `Architect` cpedu lo nu le genturfa'i cu tcidu le lerfu
   .i denpa bu poi zvati lo jbini be re lerfu cu se tcidu ta'i zo pi mu'u zoi gy. li 3.14 .gy.
+  .i ku'i ro boi denpa bu pe lo porsi poi vasru su'o re boi denpa bu cu se tcidu ta'i zo pi'e mu'u
+      zoi gy. li 192.168.0.1 .gy. to `D5 c` pe `#1003` toi
+  .i le porsi cu vasru lo lerfu pe `0` bi'o `9` .e denpa bu .e slaka bu poi zvati lo jbini be re
+      lerfu
   .i slaka bu poi se lidne pa lerfu gi'e lidne ci lerfu po'o cu se tcidu ta'i zo ki'o mu'u zoi gy.
       li 1,000 .gy.
   .i ro porsi be lo valsi pe `PA` cu du pa namcu to `CLL 18.6` toi
@@ -39,6 +43,25 @@ ni'o le genturfa'i cu tcidu lo jdini sinxa poi pencu pa namcu ta'i lo jdini klan
   .i zoi gy. ¢ .gy. sinxa zo fepni
   .i zoi gy. ¥ .gy. sinxa lo'u ponjo ja jungo rupnu le'u
   .i le genturfa'i cu to'e curmi lo jdini sinxa poi pencu no namcu .a re namcu mu'u zoi gy. 5 € .gy.
+      .e zoi gy. 5€-5 .gy. to `D3 a` .e `D8 a` pe `#1003` toi
+  .i lo jdini sinxa poi pencu lo sinxa pe pa namcu cu pencu le namcu mu'u zoi gy. -$5 .gy. .e
+      zoi gy. $-5 .gy. noi sinxa lo'u lo rupnu be li ni'u mu be'o ku le'u to `D7 c` pe `#1003` toi
+  .i ku'i le genturfa'i cu to'e curmi lo jdini sinxa poi le namcu pe ke'a cu vasru zoi gy. % .gy.
+      mu'u zoi gy. $5% .gy. to `D9 b` pe `#1003` toi
+
+ni'o le genturfa'i cu tcidu lo sinxa pe lo namcu ta'i lo cmavo pe `PA` to `D4 b` .e `D6 b` .e
+    `D7 c` pe `#1003` toi
+  .i zoi gy. + .gy. .e zoi gy. - .gy. .e zoi gy. ~ .gy. cu sinxa zo ma'u .e zo ni'u .e zo ji'i va'o
+      lo nu lo lerfu pe `0` bi'o `9` .a lo sinxa po'u zoi gy. π .gy. .a zoi gy. ∞ .gy. .a
+      zoi gy. ½ .gy. cu se lidne le sinxa kei .e lo nu no lerfu pe `0` bi'o `9` cu lidne le sinxa
+  .i ji'a pa jdini sinxa cu ka'e zvati lo jbini be le sinxa .e le namcu mu'u zoi gy. -$5 .gy.
+  .i zoi gy. % .gy. sinxa zo ce'i va'o lo nu lo lerfu pe `0` bi'o `9` cu lidne le sinxa kei .e lo
+      nu no lerfu pe `0` bi'o `9` cu se lidne le sinxa
+  .i zoi gy. π .gy. .e zoi gy. ∞ .gy. .e zoi gy. ½ .gy. cu sinxa zo pai .e zo ci'i .e lo'u pa fi'u
+      re le'u va'o lo nu no lerfu pe `0` bi'o `9` cu pencu le sinxa kei .e lo nu ro sinxa poi pencu
+      le sinxa cu pagbu le namcu .a le jdini klani
+  .i se ki'u bo le genturfa'i cu tcidu lo'u li ni'u mu pi mu ce'i le'u fi zoi gy. li -5.5% .gy.
+  .i le genturfa'i cu to'e curmi lo drata stuzi mu'u zoi gy. 5-3 .gy. .e zoi gy. 2π .gy.
 
 ni'o le genturfa'i cu ciska lo lujvo poi sinxa pa tanru gi'e selnei `CLL` ku'o gi'e jarco lo du'u ma
     kau poi cmavo cu jorne ro taurpau
@@ -198,16 +221,19 @@ ni'o lo valsi poi lo pagbu be le genturfa'i cu to'e curmi ke'a selvau pa genvla 
   .i le gerna cu tcidu lo valsi poi sruri le genvla
   .i vi lo nu le gerna cu sisti kei lo srejge cu vasru lo namcu pe lo stuzi ge'u .e lo javni poi
       sisti vi ku'o gi'e vasru lo klesi be ro genvla poi le gerna ka'e tcidu ke'a vi
+  .i ji'a le srejge cu vasru lo stuzi poi le javni poi ca'o kalri cu krasi bu'u ke'a ku'o .e ro
+      javni poi se denpa
 
 ```text
 $ nim r --hints:off --path:src --eval:'import std/[strutils, wordwrap], ricysoho
 for line in readTextMarked("mi html klama le").toNif.strip.splitLines: echo line.wrapWords(100)'
 (.nif27)
 (.lang "cll-21.1")
-(srera 16 sumti_6 (nitcu BAI BU BY CAhA COI CUhE DOI FAhA FEhE FIhO GOI GOhA GUhA JAI KE KI KOhA LA
-LAU LAhE LE LI LOhU LU ME MOhI NA NAhE NOI NU NUhA PA PU SE SEI SOI TAhE TEI TO VA VEI VEhA VIhA XI
-ZAhO ZEI ZEhA ZI ZO ZOI BRIVLA) (sentence 0 (sumti_6 80 (KOhA 0 2 "mi")) (rivbi Stream Letter 3 7
-"html") (bridi_tail_3 50 (tanru_unit_2 130 (BRIVLA 8 13 "klama")) (tail_terms))) (LE 14 16 "le"))
+(srera 16 14 sumti_6 (nitcu sumti_tail BAI BU BY CAhA COI CUhE DOI FAhA FEhE FIhO GOI GOhA GUhA JAI
+KE KI KOhA LA LAU LAhE LE LI LOhU LU ME MOhI NA NAhE NOI NU NUhA PA PU SE SEI SOI TAhE TEI TO VA VEI
+VEhA VIhA XI ZAhO ZEI ZEhA ZI ZO ZOI BRIVLA) (sentence 0 (sumti_6 80 (KOhA 0 2 "mi")) (rivbi Stream
+Letter 3 7 "html") (bridi_tail_3 50 (tanru_unit_2 130 (BRIVLA 8 13 "klama")) (tail_terms))) (LE 14
+16 "le"))
 ```
 
 ni'o `CLL` dunda no cmene le jgena
@@ -226,6 +252,7 @@ ni'o le genturfa'i cu to'e curmi zoi gy. html .gy. ca lo nu tcidu lo vlapoi
 ni'o le selci'a cu fanmo ba zo le
   .i se ki'u bo le gerna cu sisti bu'u lo stuzi poi ckini li 16 ku'o ne'i `sumti-6` noi denpa lo
       selbri pe zo le
+  .i le sumti cu krasi bu'u li 14 gi'e denpa `sumti-tail`
   .i le jgena cu ciska lo cmene be le javni po'o
   .i ki'u bo lo cmene cu jarco li 97 noi ckini le javni
 
@@ -499,8 +526,8 @@ nim r tools/build.nim system                      # print packages verbs and sui
 
 ni'o lo nu zbasu cu nitcu lo fanva poi `ricysoho.nimble` stodi ke'a ku'o .e lo fadni samtci pe `Nim`
     po'o
-  .i lo minde po'u `lists` .e `head` ge'u .e lo cipra be lo datselci'a cu nitcu ji'a `lojban-common`
-      noi bakfu ku'o .e `sha256sum` pe `coreutils`
+  .i lo minde po'u `lists` .e `head` .e `page` .e `drive` ge'u .e lo cipra be lo datselci'a cu
+      nitcu ji'a `lojban-common` noi bakfu ku'o .e `sha256sum` pe `coreutils`
   .i lo minde po'u `system` cusku le re bakfu
 
 ni'o lo minde po'u `cll` nitcu `sha256sum` .e lo papri be `CLL 1.1` be'o noi selra'e ne'i pa vasru
@@ -539,8 +566,19 @@ ni'o lo batke po'u `jmina` jmina ro mulpau sepi'o `mergeParts` fi pa tricu poi l
 | built file, under `build/` | published at |
 | --- | --- |
 | ricysoho.html | https://claude.ai/artifact/9fNo34mRzibNSs3a8QX7k4 |
+| layers.html | https://claude.ai/artifact/JBUrkStKSKwpnr1DdCaow5 |
 
-ni'o lo minde po'u `page` zbasu le papri `pages/live.html`
+ni'o [`linji be lo selci'a`](https://claude.ai/artifact/JBUrkStKSKwpnr1DdCaow5) skari ro valsi ja'i
+    le girzu be le selma'o be ke'a gi'e pixra lo linji pe le tricu ne'i le selci'a
+  .i lo prenu cu ciska ne'i le se ciska poi skari
+  .i le ctuca poi zvati le cnita be le se ciska cu glico
+  .i le ctuca cu skicu le valsi .a le linji poi le korbi cu pencu ke'a
+  .i pa lujvo cu jarco le glico valsi .e ro pagbu poi le jvoste cu ciska ke'a
+  .i le ctuca be pa lerfu .a pa sinxa cu jarco le smuni be ro valsi poi le lerfu .a le sinxa cu
+      sinxa ke'a
+  .i pa sarji pe ro papri cu jorne le re papri
+
+ni'o lo minde po'u `page` zbasu le papri `pages/live.html` .e le papri `pages/layers.html`
   .i ko rapli gubgau le papri fi `build/ricysoho.html` ba ro cenba poi galfi lo selja'o be le papri
   .i ko punji `URL` ne'i `pull request` .e lo notci poi cusku lo du'u le selgu'a cu bredi
 
@@ -606,8 +644,4 @@ ni'o le ci vreji .e ro pinka pe le samtci .e le papri cu me lo jboselci'a poi le
   .i le cipra cu fliba ji'a va'o lo nu pa jufra cu krasi lo midju be pa linji
   .i `Architect` jdice di'u bu'u `#818`
 
-ni'o `rictadni` tcidu la lojban. sepi'o le genturfa'i gi'e ralte no fukpi be lo pagbu be le
-    genturfa'i
-  .i lo samtci pe `rictadni` zi'e poi galfi lo vlaste cu cpacu lo tcidu be le liste be'o .e lo stodi
-      be le liste be'o `tools/lists.nim`
-  .i no prenu cu tcidu ro lo jufra pe le vi selci'a
+ni'o no prenu cu tcidu ro lo jufra pe le vi selci'a

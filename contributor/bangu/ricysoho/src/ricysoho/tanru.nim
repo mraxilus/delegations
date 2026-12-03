@@ -20,7 +20,6 @@
 ## ni'o va'o lo nu lo liste cu dunda lo rafsi pe lo pagbu lo valsi kei le liste cu jarco le valsi
 ##   .i lo pagbu poi no liste cu vasru ke'a ralte lo lerfu pe vo'a gi'e selsmu no da ne'i le vi
 ##       selgu'a
-##   .i `rictadni` to'e curmi le pagbu
 ##
 ## ni'o lo lerfu pe lo valsi cu jdice lo klesi ja'i `CLL 4.1` bi'i `CLL 4.8`
 ##   .i lo fanmo zunsna cu sinxa lo cmene to `CLL 4.8` toi
@@ -115,7 +114,7 @@ import std/[options, sequtils, strutils]
 import ./[clusters, dictionary, forms, fuhivla, lujvo {.all.}, selmaho]
 
 
-type
+type  # lo klesi pe le tanru
   Part* = object
     ## lo valsi pe lo tanru
     ##   .i le valsi cu du lo valsi pe lo liste .a lo lerfu poi na sinxa pa valsi pe lo liste
@@ -198,10 +197,14 @@ type
     Sign
       ## lo jdini sinxa cu pencu no namcu .a re namcu
       ##   .ija le namcu poi le sinxa cu pencu ke'a cu pencu lo drata jdini sinxa
+      ##   .ija lo sinxa pe lo namcu cu zvati lo stuzi poi le javni pe `wordsWritten` na cusku ke'a
       ##   .i `Architect` jdice lo du'u lo jdini sinxa poi pencu no namcu .a re namcu cu se to'e
       ##       curmi kei bu'u `#1003` ta'i `D3 a`
       ##   .i ji'a ro namcu cu ponse su'e pa jdini sinxa ki'u lo nu lo jdini klani cu vasru lo valsi
       ##       pe pa sinxa po'o to `D2 a` toi
+      ##   .i `Architect` jdice lo stuzi pe lo sinxa poi lidne lo namcu ku'o bu'u `#1003` ta'i
+      ##       `D4 b`
+      ##   .i ji'a `Architect` jdice lo stuzi pe lo drata sinxa pe lo namcu bu'u `#1003` ta'i `D6 b`
       ##   .i le tcila cu du le sinxa
 
   Reading* = object  ## lo jalge be lo nu tcidu lo selci'a ta'i pa valsi
@@ -225,7 +228,7 @@ type
         ##   .i le datnypau cu kunti va'o lo nu le mulselci'a cu srera
 
 
-const
+const  # lo lerfu pe lo valsi .e le porsi
   LETTERS* = {
     'a', 'b', 'c', 'd', 'e', 'f', 'g', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'r', 's', 't',
     'u', 'v', 'x', 'y', 'z', '\'',
@@ -233,13 +236,14 @@ const
     ## lo lerfu poi lo valsi cu vasru ke'a ne'i lo raltai
     ##   .i le lerfu cu du lo karsna .e `y` .e lo 17 zunsna .e zoi gy. ' .gy. to `CLL 3.1` .e
     ##       `CLL 3.6` toi
+
+  # lo lerfu poi sinxa lo porsi be lo valsi be'o .enai lo valsi
+  #   .i lo calyle'u cu zvati lo jbini be lo valsi
+  #   .i denpa bu cu sinxa lo denpa
+  #   .i slaka bu cu sinxa lo slaka korbi to `CLL 3.3` toi
+  #   .i lo brale'u cu sinxa lo nu basna to `CLL 3.9` toi
+  #   .i ro lerfu cu ponse pa brale'u
   MARKS_STREAM* = block:
-    ## lo lerfu poi sinxa lo porsi be lo valsi be'o .enai lo valsi
-    ##   .i lo calyle'u cu zvati lo jbini be lo valsi
-    ##   .i denpa bu cu sinxa lo denpa
-    ##   .i slaka bu cu sinxa lo slaka korbi to `CLL 3.3` toi
-    ##   .i lo brale'u cu sinxa lo nu basna to `CLL 3.9` toi
-    ##   .i ro lerfu cu ponse pa brale'u
     var marks = Whitespace + {',', '.'}
     for letter in LETTERS - {'\''}: marks.incl letter.toUpperAscii
     marks

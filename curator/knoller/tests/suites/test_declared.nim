@@ -3,7 +3,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[sequtils, unittest]
+import std/[sequtils, strutils, unittest]
 import ../../src/knoller/declared
 import ./sources
 
@@ -103,6 +103,67 @@ type Space {.pure.} = enum
       ("Space", "enum"),
     ]
     check source.declarations.filterIt(it.kind != KindName.Type).allIt(it.value.len == 0)
+
+
+  test "bare keyword opens section, which keeps reach its names take":
+    # Reach of section reads as `reach` reads binding on keyword's line: `when` opens no scope,
+    #   routine, block and entry block do (V.1, V.10).
+    const source = """
+const
+  A = 1
+type  # Doc.
+  B = int
+when true:
+  var
+    c = 2
+proc f() =
+  let
+    d = 3
+when isMainModule:
+  let
+    e = 4
+const G = 5
+block:
+  type
+    H = int
+"""
+    check source.sectionsBare.mapIt((it.line, it.keyword, it.reach)) == @[
+      (1, "const", Reach.Global), (3, "type", Reach.Global), (6, "var", Reach.Global),
+      (9, "let", Reach.Local), (12, "let", Reach.Entry), (16, "type", Reach.Local),
+    ]
+
+
+  test "line of code stands inside body where `nim doc` reads no doc of its declaration":
+    # Ruling D1 b of #1020 marks such doc `#` and two spaces. `nim doc` reads none in body of
+    #   routine, block opening scope, macro or `static:`, and reads doc of global declaration, of
+    #   entry block and in body of template, where it expands (suite "Article VI.9" of
+    #   `test_declarations.nim`); body of type and of `when` opens none.
+    const source = """
+const A = 1
+type
+  T = object
+    x: int
+when true:
+  let b = 2
+proc f() =
+  let c = 3
+  type L = object
+    y: int
+template t() =
+  let d = 4
+  block:
+    let e = 5
+when isMainModule:
+  let g = 6
+static:
+  let h = 7
+type K = enum
+  M
+"""
+    let bodied = source.linesBodied
+    check bodied.len == source.count('\n') + 1
+    check toSeq(0 ..< bodied.len).filterIt(bodied[it]) == @[7, 8, 9, 13, 17]
+      # `c`, `L` and its field, `e` in block of template, and `h`
 
 
   test "operator is backticked and never read as name":

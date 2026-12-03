@@ -22,7 +22,7 @@ import std/[algorithm, sequtils, sets, strutils]
 import ./[conversions {.all.}, declared, reports, rules, targets {.all.}, tokens]
 
 
-type
+type  #  TODO: Document.
   FormCall {.pure.} = enum  ## Define form of call of constructor on plain first argument.
     Dotted  ## Dot on plain receiver: `b.initElement(1)`.
     Prefixed  ## Prefix call on plain first argument: `initElement(Basis.origin)`.
@@ -30,6 +30,7 @@ type
   Call = object  ## Define one call of constructor, in one of its forms.
     name: string  ## Constructor called.
     line: int  ## Zero-based line of its name.
+    first: int  ## Byte offset of call as written, receiver included.
     form: FormCall
     got: string  ## Call as written, receiver or arguments included.
 
@@ -75,6 +76,7 @@ func callsNamed(source: string; names: openArray[string]): seq[Call] =
       result.add Call(
         name: t.spelling(source),
         line: t.line,
+        first: tokens[first].first,
         form: FormCall.Dotted,
         got: source[tokens[first].first ..< after],
       )
@@ -90,6 +92,7 @@ func callsNamed(source: string; names: openArray[string]): seq[Call] =
     result.add Call(
       name: t.spelling(source),
       line: t.line,
+      first: t.first,
       form: FormCall.Prefixed,
       got: source[t.first ..< after],
     )
@@ -119,14 +122,23 @@ func checkConstructors*(path, source: string; calls: openArray[Calls]): seq[Repo
       own = if call.form == FormCall.Dotted: counts.dotted else: counts.prefixed
       other = if call.form == FormCall.Dotted: counts.prefixed else: counts.dotted
     if own > other: continue
-    let taken =
-      if own == other: "`" & $other & "` calls take each form"
-      elif call.form == FormCall.Dotted: "`" & $other & "` calls take prefix call"
-      else: "`" & $other & "` calls take dot"
+    let
+      taken =
+        if own == other: "`" & $other & "` calls take each form"
+        elif call.form == FormCall.Dotted: "`" & $other & "` calls take prefix call"
+        else: "`" & $other & "` calls take dot"
+      help =
+        if own == other: "write each call of the routine in one form across the package"
+        elif call.form == FormCall.Dotted: "write the call as a prefix call, as the package does"
+        else: "write the call by dot on its first argument, as the package does"
+      (column, span) = source.placedIn(call.first, call.first + call.got.len)
     result.add initReport(
       path,
       call.line + 1,
       Rule.PrefixConversion,
       "Routine takes one call form on plain first argument across package, where " & taken &
         "; got `" & call.got & "`.",
+      help = help,
+      column = column,
+      span = span,
     )

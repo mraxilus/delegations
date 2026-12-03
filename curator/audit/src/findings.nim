@@ -4,9 +4,9 @@
 ##   Message convention (Article IV.4): end by echoing offending value in backticks.
 ##   Knoller names rule of each report and cites no article; `CITATIONS` holds article of each,
 ##     indexed by `Rule`, so rule knoller adds without citation fails to compile here.
-##     Rewrite renders as `<rule> (<article>)`, so `koch fix` prints `path:line: <rule> fixed`
-##     through `render`, as check prints its own, and its dry run prints `path:line: <rule> to
-##     fix` from same report.
+##     Rewrite renders as `<rule-id> (<article>)`, so `koch fix` names rule by id knoller prints,
+##     and cites article (ruling D2 of #1139): `path:line: expression-spacing (X.9) fixed`
+##     through `render`, and its dry run `… to fix` from same report.
 ##     Message of knoller's check reads `<sentence>; got <value>.`, or `<sentence>.`, and names
 ##       no article (ruling D2 of #505); finding takes article where sentence ends, as
 ##       `<sentence> (<article>); got <value>.`, which `koch check` and `koch fix` print.
@@ -20,17 +20,35 @@
 ##   Cost: empty path marks branch-level findings (scope, commits) with no file to open.
 ##   Propagation flag marks finding that rules change leaves for curator wherever it lands,
 ##     such as stale stamp in contributor record; `scope.isHeld` never holds it.
+##   Finding prints through renderer of knoller (`report.nim`, STYLE.md §3), in form caller asks:
+##     message cut where its sentence ends, as each report of knoller is (`initNotice`), so
+##     summary keeps its article (D1 of #1002). Rule, expected value, help, column and span
+##     print where check gives them; report of knoller gives each of its own (`toFinding`).
+##     Short text of those parts is what each suite compares (`brief`, D3 of #1002).
+##   `koch fix` prints in form of run of knoller (`linesFix`, ruling D2 of #1139): rewrite as
+##     row of knoller at terminal, and on one line of its own in pipe (`render`); then each other
+##     finding, each finding of scope among them where scope refuses; then table and sentence at
+##     terminal, sentence alone in pipe. File fixers do not settle prints and counts as knoller's
+##     does, and fails run, as it fails knoller's (`codeFix`).
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, sequtils, strutils]
+import std/[algorithm, options, sequtils, strutils, tables]
 import ../../knoller/src/knoller
+import ./checks
+
+export checks
 
 
 type Finding* = object  ## Define one rule violation located at path and line.
   path*: string  ## Repository-relative path, `/` separated; empty for branch-level.
   line*: int  ## One-based line; `0` when finding concerns whole file.
+  rule*: string  ## Id of rule finding breaks; empty where check names none.
   message*: string  ## Telegraphic statement, ending with echoed value where one exists.
+  expected*: Option[string]  ## Value rule asks for, beside sentence; none where check gives none.
+  help*: string  ## What reader does about finding; empty where check gives none.
+  column*: int  ## One-based column, in runes; `0` where check names none.
+  span*: int  ## Runes finding covers from column; `0` where check names none.
   is_propagation*: bool  ## Curator's to fix wherever it lands: rules change carried out.
   is_scope*: bool  ## Branch's own to fix wherever it lies: path outside its scope.
 
@@ -119,50 +137,88 @@ const CITATIONS*: array[Rule, string] = [
 
 
 func finding*(
-  path: string, line: int, message: string, is_propagation = false, is_scope = false
+  path: string,
+  line: int,
+  message: string,
+  is_propagation = false,
+  is_scope = false,
+  rule = "",
+  expected = none(string),
+  help = "",
+  column = 0,
+  span = 0,
 ): Finding =
   ## Construct finding.
   Finding(
-    path: path, line: line, message: message, is_propagation: is_propagation, is_scope: is_scope
+    path: path,
+    line: line,
+    rule: rule,
+    message: message,
+    expected: expected,
+    help: help,
+    column: column,
+    span: span,
+    is_propagation: is_propagation,
+    is_scope: is_scope,
+  )
+
+
+func finding*(
+  path: string,
+  line: int,
+  check: Check,
+  message: string,
+  expected = none(string),
+  help = "",
+  column = 0,
+  span = 0,
+  is_propagation = false,
+  is_scope = false,
+): Finding =
+  ## Construct finding of check of koch, under its id (D4 of #1002).
+  finding(
+    path,
+    line,
+    message,
+    is_propagation,
+    is_scope,
+    check.id,
+    expected,
+    help,
+    column,
+    span,
   )
 
 
 func toFinding*(report: Report): Finding =
-  ## Render report of knoller as finding, citing article of its rule: rewrite as rule and
-  ##   article, i.e. `expression spacing (X.9)`; check's message with article where sentence
-  ##   ends, i.e. ``Range operator takes no space (X.9); got `0 .. n`.``.
-
-  func sentenceEnd(message: string): int =
-    ## Find offset where sentence of message ends: first `; got ` outside code span, else its
-    ##   closing `.`, else its end.
-
-    func backticksAt(at: int): int =
-      ## Count backticks of run opening at offset of message.
-      while at + result < message.len and message[at+result] == '`': inc result
-
-    var k = 0
-    while k < message.len:
-      let run = backticksAt(k)
-      if run > 0:
-        # Skip code span to next run of as many backticks; run none closes is plain text.
-        var close = k + run
-        while close < message.len and backticksAt(close) != run:
-          close += max(1, backticksAt(close))
-        k = if close < message.len: close + run else: k + run
-      elif message.continuesWith("; got ", k): return k
-      else: inc k
-    if message.endsWith('.'): message.high else: message.len
-
-  # Cite article after rule of rewrite, or where sentence of check's message ends.
-  let article = " (" & CITATIONS[report.rule] & ")"
-  if report.message.len == 0: return finding(report.path, report.line, $report.rule & article)
-  let at = report.message.sentenceEnd
-  finding(report.path, report.line, report.message[0..<at] & article & report.message[at .. ^1])
+  ## Render report of knoller as finding, citing article of its rule: rewrite as id of rule and
+  ##   article, i.e. `expression-spacing (X.9)`; check's message with article where sentence
+  ##   ends, i.e. ``Range operator takes no space (X.9); got `0 .. n`.``. Knoller finds where
+  ##   sentence ends (`sentenceEnd`), as renderer cuts message there too. Finding takes id of
+  ##   rule, and expected value, help, column and span of report.
+  let
+    article = " (" & CITATIONS[report.rule] & ")"
+    at = report.message.sentenceEnd
+    message =
+      if report.message.len == 0: report.rule.id & article
+      else: report.message[0..<at] & article & report.message[at .. ^1]
+  finding(
+    report.path,
+    report.line,
+    message,
+    rule = report.rule.id,
+    expected = report.expected,
+    help = report.help,
+    column = report.column,
+    span = report.span,
+  )
 
 
-func toFindings*(reports: openArray[Report]): seq[Finding] =
-  ## Render each report of knoller as finding, in order given.
-  reports.mapIt(it.toFinding)
+func toFindings*(reports: openArray[Report], rules = RULES_LIBRARY): seq[Finding] =
+  ## Render each report of knoller whose rule `rules` takes as finding, in order given; static
+  ##   pass, each hook and `koch fix` take every rule but experimental one (`RULES_LIBRARY`).
+  for report in reports:
+    if report.rule in rules: result.add report.toFinding
 
 
 func `<`*(a, b: Finding): bool =
@@ -173,13 +229,126 @@ func `<`*(a, b: Finding): bool =
 
 
 func render*(f: Finding): string =
-  ## Render finding as `path:line: message`; line omitted when `0`, path when empty.
+  ## Render finding as `path:line: message`, as rewrite prints; line omitted when `0`, path when
+  ##   empty.
   if f.path.len == 0: return f.message
   let location = if f.line == 0: f.path else: f.path & ":" & $f.line
   location & ": " & f.message
 
 
-proc report*(findings: seq[Finding]) =
-  ## Print findings sorted, one per line, then count.
-  for f in findings.sorted: echo f.render
+func toNotice*(f: Finding, source = none(string), group = GroupNotice.Manual): Notice =
+  ## Read finding as renderer prints it (STYLE.md §3), message cut where its sentence ends, so
+  ##   summary keeps article (D1 of #1002); text of its line where caller read it, and group of
+  ##   who acts on it, `note` marking it after its rule (#1127).
+  initNotice(
+    f.path, f.line, f.rule, f.message, f.expected, f.help, f.column, f.span, source, group
+  )
+
+
+func toLine*(f: Finding): string =
+  ## Render finding in line form, help last, as each hook prints it (ruling 7197275206 of #1002).
+  f.toNotice.render(Form.Line)
+
+
+func brief*(f: Finding): string =
+  ## Read short text of parts of finding, as each suite compares it (D3 of #1002).
+  f.toNotice.brief
+
+
+func rendered*(
+  findings: openArray[Finding],
+  form: Form,
+  is_colored = false,
+  sources = initTable[string, string](),
+  group = GroupNotice.Manual,
+): seq[string] =
+  ## Render each finding, sorted, through renderer in form asked, with text of its line where
+  ##   `sources` holds its file by path; terminal form takes blank line before each finding.
+  for f in findings.sorted:
+    let
+      lines = sources.getOrDefault(f.path).split('\n')
+      source =
+        if f.line > 0 and f.line <= lines.len and f.path in sources: some(lines[f.line - 1])
+        else: none(string)
+    if form == Form.Terminal: result.add ""
+    result.add f.toNotice(source, group).render(form, is_colored)
+
+
+func isUnsettled(f: Finding): bool =
+  ## Tell whether note of `koch fix` is file knoller's fixers do not settle (`warnUnsettled`):
+  ##   only note naming no rule, since fault is tool's.
+  f.rule.len == 0
+
+
+func linesFix*(
+  fixed, left, warned, failures: openArray[Finding];
+  form: Form;
+  is_fixed: bool;
+  is_colored = false;
+  sources = initTable[string, string]();
+  refused: openArray[Finding] = [];
+): seq[string] =
+  ## Render what `koch fix` prints, in form of run of knoller (ruling D2 of #1139): rewrite of
+  ##   group `auto`, finding left and finding of scope `refused` holds of `manual`, and note and
+  ##   failure of prover of `note`.
+  ##   Line form prints each rewrite as `path:line: <rule-id> (<article>) to fix`, `fixed` after
+  ##     run that writes it, then each other finding on one line, then sentence alone.
+  ##   Terminal form prints rewrites as rows of knoller (`renderRows`), then block of each other
+  ##     finding, blank line before each, then table and sentence (`renderTally`).
+  ##   Row names rule by id and article, as its rewrite does; table and sentence count rule by
+  ##     id, so rewrite and finding of one rule share row of table, as in knoller.
+  ##   Refusal of scope writes nothing and reports no rewrite (`fixes.scoped`), so line saying so
+  ##     stands where rows would; sentence counts each finding of scope beside findings left, so
+  ##     one count closes run, last, as in knoller, and no clean count stands beside exit 1.
+  ##   File fixers do not settle is no finding, and prints as knoller prints it, after rewrites:
+  ##     `path: unsettled: <message>`, in both forms; sentence counts it last, as `; 1 file
+  ##     unsettled`, and table names no rule for it.
+  let
+    ordered = fixed.sorted
+    manual = @left & @refused
+    notes = warned.filterIt(not it.isUnsettled)
+    unsettled = warned.filterIt(it.isUnsettled).sorted.mapIt(it.path & ": unsettled: " & it.message)
+    rows = ordered.mapIt(Notice(path: it.path, line: it.line, rule: it.message,
+                               group: GroupNotice.Auto))
+    autos = ordered.mapIt(Notice(path: it.path, line: it.line, rule: it.rule,
+                                group: GroupNotice.Auto))
+    notices = manual.mapIt(it.toNotice) & (notes & @failures).mapIt(
+      it.toNotice(group = GroupNotice.Note)
+    )
+  if refused.len > 0: result.add "Nothing written; fix writes only inside branch scope."
+  case form
+  of Form.Line:
+    let outcome = if is_fixed: " fixed" else: " to fix"
+    for f in ordered: result.add f.render & outcome
+  of Form.Terminal: result.add rows.renderRows(is_fixed, is_colored)
+  result.add unsettled
+  result.add manual.rendered(form, is_colored, sources)
+  result.add notes.rendered(form, is_colored, sources, group = GroupNotice.Note)
+  for failure in failures:
+    result.add [failure].rendered(form, is_colored, group = GroupNotice.Note)
+  case form
+  of Form.Line: result.add (autos & notices).renderSentence(is_fixed, unsettled = unsettled.len)
+  of Form.Terminal:
+    if result.len > 0: result.add ""
+    result.add (autos & notices).renderTally(is_fixed, is_colored, unsettled.len)
+
+
+func codeFix*(fixed, warned, refused: openArray[Finding]; is_fixed: bool): int =
+  ## Decide exit code of `koch fix`: 1 where scope refuses, where file is unsettled, which fails
+  ##   run of knoller too, or where dry run leaves change due; else 0, so note and finding left
+  ##   fail none. Sentence of `linesFix` counts each cause of 1, so no clean count stands beside it.
+  if refused.len > 0 or warned.anyIt(it.isUnsettled) or (not is_fixed and fixed.len > 0): 1
+  else: 0
+
+
+proc report*(
+  findings: seq[Finding],
+  form = Form.Line,
+  is_colored = false,
+  sources = initTable[string, string](),
+) =
+  ## Print findings sorted, through renderer in form asked (`rendered`), then count; terminal
+  ##   form takes blank line before count where any finding printed.
+  for line in findings.rendered(form, is_colored, sources): echo line
+  if form == Form.Terminal and findings.len > 0: echo ""
   echo $findings.len & " finding(s)."

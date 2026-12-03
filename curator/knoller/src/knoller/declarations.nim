@@ -1,8 +1,9 @@
 ## Enforce that declaration carries doc (Article VI.1), and where it states its doc and its type
 ##   (VI.9, X.12; STYLE.md §5), and fix it (`koch fix`).
 ##   Missing doc: each declaration `declared.nim` reads takes doc, but parameter, generic
-##     placeholder and local binding, which take none (VI.1). Names one line declares share one
-##     doc, enum members it lists among them, so that line reports once. Name on line opening
+##     placeholder and binding off global reach, which take none (VI.1), and field, enum member
+##     and name inside section, whose doc is optional (`is_optional`; D1 c and `D2 a` of #1020).
+##     Names one line declares share one doc, so that line reports once. Name on line opening
 ##     inside bracket, as field of tuple type or parameter of routine type, is part of
 ##     expression, and takes none; routine declared there, as in `compiles(block: …)`, takes its
 ##     own. Doc counts where it trails declaration's line or last line of
@@ -10,17 +11,29 @@
 ##     signature. Value of binding runs on over each line of code below it at deeper indent, as
 ##     branch of `when`; line of enum members ends on itself, since `,` closing it opens next
 ##     member.
+##   Section, i.e. `const`, `let`, `var` or `type` alone on its line, takes one doc wherever its
+##     names took one before D1 c of #1020 (`declared.sectionsBare`), even where each name inside
+##     it holds doc (`D3 a` of #1020): `type` at every reach, as each type does; `const`, `let` or
+##     `var` at global reach alone, since binding inside routine or block opening scope is local,
+##     and V.10 moves binding of entry block, which reaches whole module, into routine.
+##     Comment trailing keyword counts at every reach, since stage comment stands on own line
+##     (VI.4); so do comment right above keyword at its indent, and `##` doc right below it, which
+##     doc position moves (`sectionsDoc`), but plain `#` comment above keyword inside body, since
+##     stage comment stands there. Fixer writes `#  TODO: Document.` joined to keyword line, `#`
+##     and two spaces since `nim doc` reads none there (D1 b of #1020).
 ##   Fixer writes `## TODO: Document.` where doc position puts doc and `nim doc` reads it:
 ##     joined to declaration's one line where joined line fits and holds no comment, else on
-##     next line, one level in; routine's as first line of its body. Value or type over lines
-##     takes it after `=` closing its first line, where it fits; else joined to its last line,
-##     or on line below, one level in; `case` value on line below its last branch. Doc never
+##     next line, one level in; routine's as first line of its body. Inside body, where `nim doc`
+##     reads no doc of declaration but routine (`declared.linesBodied`), it writes
+##     `#  TODO: Document.` there, and doc after that mark counts (D1 b of #1020). Value or type
+##     over lines takes it after `=` closing its first line, where it fits; else joined to its last
+##     line, or on line below, one level in; `case` value on line below its last branch. Doc never
 ##     joins first line inside string or bracket opening there, nor stands below `=` closing it,
-##     where Nim parses none. Value opening `block` on its first line stays for hand, since no
-##     comment there gives doc `nim doc` reads (`nim jsondoc` of Nim 2.2.12 and 2.4.0).
-##   Doc holding other TODO holds design note (VIII.3), never text: fixer moves note above
-##     declaration as `#` comment, and doc takes `## TODO: Document.`. Doc of several lines
-##     opening with note stays for hand, since its outline may elaborate note or text.
+##     where Nim parses none. Value opening `block` takes it above, after `#` and two spaces.
+##   Doc holding other TODO, after either mark, holds design note (VIII.3), never text: fixer
+##     moves note above declaration as `#` comment, and doc takes placeholder of its place. Doc of
+##     several lines, which lexer joins at any indent, opening with note stays for hand, since its
+##     outline may elaborate note or text.
 ##   Missing doc passes one-line borrow or forward stacked under group comment (VI.1), code
 ##     inside `quote do:`, whose generator carries docs through parameter, and doc on line above
 ##     declaration that is no routine, at its indent, which stands out of place rather than
@@ -33,7 +46,8 @@
 ##     shape (STYLE.md §5). One-line doc of type, field, binding and enum member stands on
 ##     declaration's own line, two spaces before `##`, where joined line fits `LINE_MAX`;
 ##     otherwise on next line, one level in, as does next-line doc of several lines, or under
-##     line holding `#` comment. Doc trailing line keeps lines below that continue it.
+##     line holding `#` comment. Doc trailing line keeps lines below that continue it, which
+##     lexer joins to it as one doc, value over lines among them.
 ##   Doc above type, field, global binding or enum member moves where missing doc writes it
 ##     (`target`), where blank line or `#` comment stands above it. Doc right below other code,
 ##     or that declaration holds as its own, stays: either may own it. Doc that only blank lines
@@ -42,16 +56,63 @@
 ##     below code or other doc moves, though `nim doc` reads module's there too, since hand that
 ##     wrote it above declaration meant it for that one.
 ##   One-line doc inside value over lines, where `nim doc` reads none, moves after `=` ending
-##     first line where it fits, else after close of value; inside value opening `block`, it
-##     stays for hand, as missing doc leaves such value. Binding of any reach reads so, and so
-##     doc missing doc counts on first line inside value moves, or waits for hand.
+##     first line where it fits, else after close of value. Binding of any reach reads so, and so
+##     doc missing doc counts on first line inside value moves.
+##   Inside body, doc of type, field, binding and enum member takes same position after `#` and
+##     two spaces, since `nim doc` reads none there (suite "Article VI.9"; D1 b of #1020): each
+##     move writes that mark, and `##` doc in place takes it where it stands, with each line lexer
+##     joins to it. Doc of routine keeps `##`, nested or not, and so does doc in body of template,
+##     which `nim doc` reads where it expands, and in entry block, which it reads too. `##` right
+##     below doc of routine joins it, and `nim doc` reads it there, so it stays routine's.
+##   Doc Nim reads not takes `#` and two spaces (`marked`; VI.9, D1 b of #1020): doc of section
+##     and of value opening `block`, at any reach. `#` and one space in such place is form #1070
+##     and #1092 wrote, so it counts as doc, and doc position gives it its mark: trailing keyword
+##     of section at every reach, and on own line above keyword or value at global reach; there
+##     inside body it stays plain comment, since stage comment stands there (VI.4).
+##   Value of binding opening `block`, at any reach (D1 c of #1020): `block:` stays on its `=`
+##     line, so body takes one indent, and doc stands on own lines above declaration, after `#`
+##     and two spaces, since `nim doc` reads none there and `##` above top-level declaration joins
+##     module's (suite "Article VI.9"). Blank line stands above that doc, but where line
+##     above opens body holding it, as `if` or section keyword, where stage comment heads its
+##     paragraph inside body, or where file opens (`blocks`).
+##   Missing doc writes `#  TODO: Document.` there for global such value; comment there counts
+##     as its doc, and so does `##` doc that doc position moves there. Doc position moves doc
+##     after `block:`, with lines lexer joins to it, or else first in body, there; it marks `##`
+##     above, and plain `#` above at global reach, and adds blank line above. Doc inside or after
+##     `block:` with comment above it too, and `block` opening below `=` of value, never of
+##     routine's head, as lambda's, whose body needs dedent, wait for hand. `##` above that
+##     routine, module or other declaration holds, that opens body of routine, foreign one among
+##     them, or lexer joins to doc trailing code above, stays its owner's (`movesBlock`).
+##   Doc opening body of block call opens, as `suite`, `test` or template taking body, is doc Nim
+##     reads as no call's: none in `suite` or `test`, and module's where template expands body at
+##     top level (suite "Article VI.9"). So `##` right below call's line takes `#` and two spaces
+##     where it stands, with each line lexer joins to it (`movesCall`; D1 b of #1020). It stays
+##     call's, after either mark (`linesCallDoc`): comment above local keyword or value opening
+##     `block` holds none of it, and doc moving above either takes blank line between two docs.
+##     Call's line opens statement outside brackets, declares in no section, opens with name,
+##     never keyword, and ends on `:` (`linesCalling`); `quote do:` opens generated code instead.
 ##   Routine's doc opens line after its signature, at indent of its body: doc on signature line,
-##     after blank line or off that indent moves there. One-line doc under bare `type` joins
-##     keyword line, as group doc of block.
+##     after blank line or off that indent moves there.
+##   Doc of section at any reach stands on keyword line, after `#` and two spaces, else on own
+##     lines above keyword where joined line is too long, or doc runs over lines (D1 b and D1 c
+##     of #1020): `nim doc` reads none there, and `##` above keyword joins module's (suite
+##     "Article VI.9"). So `##` on keyword line or above it takes that mark, and so does plain
+##     `#` on keyword line at any reach, and above it at global reach; doc lexer joins over lines
+##     below keyword line moves above it; one-line doc above global keyword or right below any
+##     joins keyword line where it fits; doc right below it else moves above it
+##     (`movesSection`). `#` comment below keyword stays,
+##     since it may head first group of names; and so does `##` there where section holds doc on
+##     keyword line or above it, or name below it opens `block`, which owns it.
+##   Comment above keyword of section inside routine, block or entry block stays where it
+##     stands, and `##` doc right below keyword is section's beside it: stage comment (VI.4), or
+##     doc of block holding section, as of `suite`, stands there too. Section in body of
+##     `quote do:` is generator's, whose reach is where macro expands, and section opening inside
+##     bracket is part of expression; neither rule reads either.
 ##   Doc position reads declaration as line of code inside `type`, `const`, `let` or `var`
 ##     section, at any depth of object, enum or branch, or such keyword's own line holding one
-##     declaration (`movesLine`); line that continues expression declares nothing. Doc above and
-##     routine's doc it reads from declarations missing doc reads (`movesPlaced`).
+##     declaration (`sections`), so value opening `block` too; line that continues expression,
+##     or stands in body of value, as of `block`, declares nothing. Doc above and routine's doc
+##     it reads from declarations missing doc reads (`movesPlaced`).
 ##   Default of parameter (X.12): type goes where literal default gives exactly that type:
 ##     `int` of integer literal, `float` of float literal, `bool` of `true` or `false`, `string`
 ##     of string literal, `char` of character literal; `T` of `default(T)`, and `Option[T]` of
@@ -59,15 +120,35 @@
 ##     there literal fixes another type, or none.
 ##   Default read in routine, routine type and lambda; template and macro stay, since their
 ##     parameter without type reads otherwise.
-##   Checks and fixers share one reading (`placements`, `movesDoc`, `defaults`), so each rule is
-##     written once (Article II.1): `placements` reads where doc of each declaration stands and
-##     where `nim doc` reads it (`target`), and missing doc writes from it (`writesDoc`).
+##   Checks and fixers share one reading (`placements`, `blocks`, `sectionsDoc`, `movesDoc`,
+##     `defaults`), so each rule is written once (Article II.1): `placements` reads where doc of
+##     each declaration stands and where `nim doc` reads it (`target`), `blocks` where doc of value
+##     opening `block` stands, `sectionsDoc` where doc of section stands, and missing doc
+##     writes from each (`writesDoc`). `blocks` and `sectionsDoc` read comment above through
+##     one helper (`commentAbove`), and `placements` and `sectionsDoc` read generated code and
+##     lines inside bracket through two more (`generated`, `linesNested`); `blocks` and
+##     `sectionsDoc` read doc opening body of call through two more (`linesCalling`,
+##     `linesCallDoc`), and `movesCall` reads call's line through first of them.
 ##
 ##   Cost: scanner, never parser (`tokens.nim`); declaration it cannot place surely stays.
 ##   Cost: doc opening line right below declaration's counts though value runs on past it, as
-##     first line in `block:` or inside bracket, where `nim doc` reads none (`nim jsondoc` of
-##     Nim 2.2.12 and 2.4.0).
+##     first line inside bracket, where `nim doc` reads none (`nim jsondoc` of Nim 2.2.12 and
+##     2.4.0).
 ##   Cost: doc trailing first line of value over brackets, or of signature, stays unread there.
+##   Cost: `#` comment right above global value opening `block`, at its indent, reads as its doc,
+##     though it may remark on line above it, so doc position marks it; so does comment right
+##     above global keyword of section, and doc position joins one-line such comment to keyword
+##     line.
+##   Cost: `#` and one space that #1070 and #1092 wrote inside body, on own line above keyword of
+##     section or value opening `block`, reads as plain comment, so its mark waits for hand.
+##   Cost: lowercase label trailing keyword of section reads as its doc, at every reach.
+##   Cost: `##` above local binding stays, where no doc of binding stands; `#` and two spaces on
+##     line below local declaration stay, though joined line fits; and `#` and two spaces where
+##     `nim doc` reads doc count as no doc there.
+##   Cost: body of call reads as body (`declared.linesBodied`), so doc of name there takes `#` and
+##     two spaces, though `nim doc` reads it where template expands body at top level.
+##   Cost: `##` trailing call's line, and `##` opening its body under blank line, stay as they
+##     stand.
 ##   Cost: routine on one line reads as forward where its body after `= ` is shorter than
 ##     `BODY_FORWARD_MAX`, so short helper standing under group comment passes too.
 ##   Cost: forward declaration reads by name alone: routine without body where any overload of
@@ -76,18 +157,19 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, sequtils, strutils]
+import std/[algorithm, options, sequtils, strutils]
 import ./[declared, form, reports, tokens, views]
 
 
-type
+type  #  TODO: Document.
   ShapeWrite {.pure.} = enum  ## Define how fixer writes doc of declaration.
     Join  ## Doc joins declaration's first line.
     Below  ## Doc takes own line below line `at`, one level in.
     Note  ## Doc on line `at` holds design note: note moves above, and doc waits for text.
     Hand  ## Doc of several lines opens with design note, so fix leaves it for hand.
     Forward  ## Forward declaration with no doc, whose routine follows: move stays for hand.
-    Block  ## Value opens `block` on declaration's line, where no comment gives doc `nim doc` reads.
+    Above  ## Value opens `block`: doc takes own line above declaration, after `#` and two spaces.
+    Keyword  ## Section takes doc joined to its keyword line, after `#` and two spaces.
 
   WriteDoc = object
     ## Define one doc to write: declaration with none in its place, or with note as its doc.
@@ -96,6 +178,8 @@ type
     at: int  ## Zero-based line doc is written on, or below.
     offset: int  ## Byte offset of `##` opening note on line `at`; `-1` for none.
     indent: int  ## Spaces before doc written on own line, or before note moved above.
+    is_clear: bool  ## Line above declaration is blank or opens its body, or none stands there.
+    is_unread: bool  ## `nim doc` reads no doc of declaration, so doc takes `#` and two spaces.
     got: string  ## Value message echoes: declaration, e.g. `const SAMPLES`, or doc holding note.
 
   Placement = object
@@ -107,12 +191,18 @@ type
     doc: int  ## Zero-based line of doc standing in place; `-1` for none.
     offset: int  ## Byte offset of `##` on line `doc`, where doc trails code; else its indent.
     is_trailing: bool  ## Doc in place trails code of its line.
-    is_outlined: bool  ## Line below doc in place opens doc too, at deeper indent.
+    is_outlined: bool  ## Line below doc in place opens doc too, which lexer joins to it.
     is_stacked: bool  ## One-line borrow or forward standing under group comment (VI.1).
+    is_unread: bool
+      ## Declaration but routine inside body, where `nim doc` reads none of its doc, so it takes
+      ##   `#` and two spaces (`declared.linesBodied`; D1 b of #1020).
+    is_optional: bool
+      ## Name on line no section keyword opens, whose doc is optional (D1 c, `D2 a` of #1020):
+      ##   field, enum member, or name inside section; members keyword line lists share its doc.
     is_above: bool
       ## Doc on line above, at declaration's indent, that neither block above nor module owns.
     is_forward: bool  ## Forward declaration with no body, whose routine follows.
-    is_block: bool  ## Value opens `block` on declaration's line.
+    is_block: bool  ## Value of binding opens `block`, on declaration's line or on line below `=`.
     is_equals: bool  ## `=` closes first line outside bracket, with no string or comment past it.
     is_case: bool  ## Value is `case` expression, whose doc trailing last branch reads not.
     is_commented_first: bool  ## Comment trails code of declaration's line.
@@ -129,11 +219,25 @@ type
     Above  ## Doc above declaration moves where missing doc writes it.
     Inside  ## One-line doc inside value joins `=` ending its first line.
     Close  ## One-line doc inside value moves after its close.
-    Block  ## Doc inside value opening `block`, which hand moves after `=`.
+    BlockInside  ## Doc first in body of value opening `block` moves above it, marked unread.
+    BlockAfter  ## Doc trailing `block:` moves above declaration, marked unread.
+    BlockHash  ## `##` doc above value opening `block` takes `#` and two spaces.
+    BlockMark  ## Plain `#` doc above value opening `block` at global reach takes its mark.
+    BlockBlank  ## Doc above value opening `block` takes blank line above it.
+    BlockTwice  ## Doc inside or after `block:` and comment above it, which hand joins.
+    BlockBelow  ## `block` opens below `=`, so body needs dedent, which fix leaves for hand.
     Signature  ## Doc on routine's signature line takes line after it.
     Blank  ## Blank line between routine's signature and its doc goes.
     Body  ## Routine's doc takes indent of body.
-    Group  ## One-line doc under bare `type` joins keyword line.
+    MarkUnread  ## `##` doc inside body, which `nim doc` reads not, takes `#` and two spaces.
+    CallHash  ## `##` doc opening body of block call opens takes `#` and two spaces.
+    SectionHash  ## `##` doc on keyword line of section takes `#` and two spaces.
+    SectionMark  ## Plain `#` doc on keyword line of section at global reach takes its mark.
+    SectionOutline  ## Doc on keyword line that lexer joins over lines moves above keyword, marked.
+    SectionAbove  ## One-line doc above keyword of section joins keyword line, marked unread.
+    SectionHashAbove  ## `##` doc above keyword of section takes `#` and two spaces.
+    SectionMarkAbove  ## Plain `#` doc above keyword of section at global reach takes its mark.
+    SectionBelow  ## `##` doc right below keyword joins its line, else moves above it, marked.
 
   MoveDoc = object
     ## Define one doc to move: declaration line, shape, lines replacing span that holds both.
@@ -142,19 +246,57 @@ type
     first: int  ## Zero-based first line replaced: doc's line above, or declaration's own.
     last: int  ## Zero-based last line replaced.
     lines: seq[string]  ## Lines standing from `first` to `last` once doc moves; none for hand.
-    origins: seq[int]  ## Zero-based line of source each of `lines` comes from.
+    origins: seq[int]  ## Zero-based line of source each of `lines` comes from; `-1` for none.
     got: string  ## Declaration message echoes, e.g. `const N`.
     indent: int  ## Indent of doc as found, which message echoes where indent is wrong.
+
+  ValueBlock = object
+    ## Define binding whose value opens `block`, and where its doc stands: own lines above its
+    ##   declaration, after `#` and two spaces, blank line above them (D1 b and D1 c of #1020).
+    line: int  ## Zero-based line of declaration.
+    reach: Reach  ## Reach of binding, so plain comment above it inside body is no doc (VI.4).
+    is_below: bool  ## `block` opens on line below `=`, so body takes two indents.
+    above: int
+      ## Zero-based first line of comment right above declaration, at its indent; `line` for none.
+    is_clear: bool  ## Line above `above` is blank or opens body holding declaration, or is none.
+    is_hashed: bool  ## Comment above holds `##` doc.
+    inside: int
+      ## Zero-based first line of `##` doc after `block:`, else first in its body; `-1` for none.
+    ends: int  ## Zero-based last line of that doc, as lexer joins it.
+    offset: int  ## Byte offset of `##` of doc trailing `block:`; `-1` where doc opens own line.
+    shown: string  ## Declaration as message echoes it, e.g. `const LUT`.
+
+  Section = object
+    ## Define section bare keyword opens, at any reach, and where its doc stands: on keyword line,
+    ##   after `#` and two spaces, else on own lines above keyword where that line is too long
+    ##   (D1 b, D1 c and `D3 a` of #1020).
+    line: int  ## Zero-based line of keyword.
+    keyword: string  ## Keyword opening section, e.g. `const`.
+    reach: Reach  ## Reach binding takes on keyword's line, which every name of section shares.
+    offset: int  ## Byte offset of comment trailing keyword, its doc at every reach; `-1` for none.
+    joined: int  ## Zero-based last line lexer joins to `##` doc trailing keyword; else `line`.
+    above: int
+      ## Zero-based first line of comment right above keyword, at its indent; `line` for none.
+    is_hashed: bool  ## Comment above holds `##` doc.
+    below: int
+      ## Zero-based first line of `##` doc right below keyword, where section holds no other, or
+      ##   none on keyword line inside routine, block or entry block; `-1` for none, and for doc
+      ##   above name whose value opens `block`, which is that name's.
+    ends: int  ## Zero-based last line of doc right below keyword.
+    is_called: bool
+      ## Comment right above keyword is doc opening body of call (`linesCallDoc`), so doc moving
+      ##   above keyword takes blank line between two docs.
 
   Default = object
     ## Define type to drop from parameter: byte span from name's end to `=`, and type read.
     line: int  ## Zero-based line of parameter.
+    start: int  ## Byte offset of parameter's name.
     first: int  ## Byte offset after parameter's name.
     after: int  ## Byte offset of `=`.
     got: string  ## Parameter as written.
 
 
-const
+const  #  TODO: Document.
   KEYWORDS_SECTION = ["const", "let", "type", "var"]
     ## Keywords opening section whose lines declare.
   KEYWORDS_ROUTINE = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
@@ -166,8 +308,12 @@ const
   ]
     ## Keyword operators line may end on, continuing expression on next line.
   STEP_INDENT = 2  ## Spaces one level indents (Article X.1).
-  DOC_EMPTY = "## TODO: Document."  ## Doc waiting for honest text (Article VI.1).
-  MARKER_NOTE = "## TODO:"  ## Opening of doc holding design note in place of text (VIII.3).
+  TEXT_EMPTY = "TODO: Document."  ## Text of doc waiting for honest text (Article VI.1).
+  DOC_EMPTY = "## " & TEXT_EMPTY  ## Doc waiting for text, where `nim doc` reads it.
+  COMMENT_EMPTY = MARK_UNREAD & TEXT_EMPTY
+    ## Doc waiting for text where `nim doc` reads none, as of section or of value opening `block`:
+    ##   `#` and two spaces mark it (VI.9; D1 b of #1020).
+  TAG_NOTE = "TODO:"  ## Opening of text of doc holding design note in place of text (VIII.3).
   BODY_FORWARD_MAX = 40
     ## Longest body, in bytes, routine on one line holds and still reads as forward (VI.1).
 
@@ -194,9 +340,154 @@ func isOpeningBlock(code: string): bool =
   words.len > 1 and (words[^1] == "block" or words[^2] == "block")
 
 
+func isBlockBelow(code: openArray[string], i: int): bool =
+  ## Decide whether code line `i` ends on `=` and next line holding code opens `block` alone,
+  ##   labelled or not, at deeper indent; never where `=` closes head of routine, as lambda's.
+  let head = code[i].strip
+  if not head.endsWith(" ="): return false
+  var spoken = head[0 ..< ^1]  # Identifiers alone, each apart.
+  for c in spoken.mitems:
+    if c notin {'a' .. 'z', 'A' .. 'Z', '0' .. '9', '_'}: c = ' '
+  if spoken.splitWhitespace.anyIt(it in KEYWORDS_ROUTINE): return false
+  var k = i + 1
+  while k < code.len and code[k].strip.len == 0: inc k
+  if k >= code.len or code[k].indentWidth <= code[i].indentWidth: return false
+  let words = code[k].splitWhitespace
+  words == @["block:"] or (words.len == 2 and words[0] == "block" and words[1].endsWith(":"))
+
+
+func section(code: openArray[string], i: int): string =
+  ## Read keyword of section holding binding on line `i`, e.g. `const`; `binding` where none.
+  if code[i].wordFirst in KEYWORDS_SECTION: return code[i].wordFirst
+  for k in countdown(i - 1, 0):
+    if code[k].strip.len == 0 or code[k].indentWidth >= code[i].indentWidth: continue
+    let word = code[k].wordFirst
+    return if word in KEYWORDS_SECTION: word else: "binding"
+  "binding"
+
+
 func isJoinable(line: string; is_commented: bool; doc: string): bool =
   ## Decide whether doc joins line: line holds no comment, and joined line fits.
   not is_commented and not (line.strip(leading = false) & ' '.repeat(GAP_COMMENT) & doc).isWide
+
+
+func marked(texts: openArray[string]): seq[string] =
+  ## Write each line of doc where `nim doc` reads none, each stripped, after its mark: first line
+  ##   after `#` and two spaces, and each line below it as many spaces deeper than first as it
+  ##   stood, so outline keeps its steps (VI.2; D1 b of #1020). Run of `#` opening line becomes one.
+  var shift = 0
+  for k, text in texts:
+    let
+      rest = text.strip(trailing = false, chars = {'#'})
+      body = rest.strip(trailing = false)
+      step = rest.len - body.len
+    if k == 0: shift = STEP_UNREAD - step
+    result.add(if body.len == 0: "#" else: "#" & ' '.repeat(max(step + shift, 1)) & body)
+
+
+func markedAt(texts: openArray[string], is_unread: bool): seq[string] =
+  ## Write doc lines with mark of their place: after `#` and two spaces where `nim doc` reads none
+  ##   (`marked`), else as given.
+  if is_unread: texts.marked else: @texts
+
+
+func stepPlain(text: string): int =
+  ## Count spaces between `#` opening comment and its text.
+  let rest = text[1 .. ^1]
+  rest.len - rest.strip(trailing = false).len
+
+
+func generated(code: seq[string]): seq[bool] =
+  ## Mark each line of code inside body of `quote do:`, which generator writes (VI.1).
+  result = newSeq[bool](code.len)
+  for k, line in code:
+    if not line.strip.endsWith("quote do:"): continue
+    var below = k + 1
+    while below < code.len and
+        (code[below].strip.len == 0 or code[below].indentWidth > line.indentWidth):
+      result[below] = true
+      inc below
+
+
+func linesNested(source: string, tokens: seq[Token]): seq[bool] =
+  ## Mark each line whose first token of code stands inside bracket, so expression holds it.
+  result = newSeq[bool](source.count('\n') + 1)
+  var
+    ended = newSeq[bool](result.len)  # Line token of code ends on.
+    depth = 0  # Brackets open before token.
+  for t in tokens:
+    if t.kind == KindToken.Comment: continue
+    if not ended[t.line] and depth > 0: result[t.line] = true
+    ended[t.lineLast(source)] = true
+    if t.kind == KindToken.Open: inc depth
+    elif t.kind == KindToken.Close: depth = max(depth - 1, 0)
+
+
+func linesCalling(source: string, declaring: seq[string]): seq[bool] =
+  ## Mark each line opening body of block that call opens, as `suite "…":` does: statement
+  ##   opening line outside brackets, continuing no expression and declaring in no section of
+  ##   `declaring`, whose first word is name, never keyword, and whose last token is `:`.
+  ##   `quote do:` opens generated code, whose docs read where macro expands, so it opens none.
+  let
+    code = source.codeOnly.split('\n')
+    tokens = source.tokens
+  result = newSeq[bool](code.len)
+  var
+    firsts = newSeqWith(code.len, -1)  # First code token opening each line.
+    befores = newSeqWith(code.len, -1)  # Code token right before that one.
+    lasts = newSeqWith(code.len, -1)  # Last code token ending on each line.
+    depths = newSeq[int](code.len)  # Brackets open before line's first token.
+    depth = 0
+    previous = -1  # Last code token read.
+  for k, t in tokens:
+    if t.kind == KindToken.Comment: continue
+    if firsts[t.line] < 0 and (previous < 0 or tokens[previous].lineLast(source) < t.line):
+      (firsts[t.line], befores[t.line], depths[t.line]) = (k, previous, depth)
+    lasts[t.lineLast(source)] = k
+    if t.kind == KindToken.Open: inc depth
+    elif t.kind == KindToken.Close: depth = max(depth - 1, 0)
+    previous = k
+  for d in 0 ..< code.len:
+    if firsts[d] < 0 or lasts[d] < 0 or depths[d] > 0 or declaring[d].len > 0: continue
+    let
+      word = code[d].wordFirst
+      before = befores[d]
+    if tokens[lasts[d]].spelling(source) != ":" or tokens[firsts[d]].kind != KindToken.Word or
+        word.isKeyword or code[d].strip.endsWith("quote do:"):
+      continue
+    if before >= 0:
+      let text = tokens[before].spelling(source)
+      if tokens[before].kind in {KindToken.Open, KindToken.Comma} or text in KEYWORDS_CONTINUING or
+          (tokens[before].kind == KindToken.Operator and text notin [":", "="]):
+        continue
+    result[d] = true
+
+
+func linesCallDoc(lines, code, kept: seq[string]; calling: seq[bool]): seq[bool] =
+  ## Mark each line of comment opening body of block that call opens (`linesCalling`) right below
+  ##   it, at deeper indent: `##` doc with each line lexer joins to it, or `#` comment whose first
+  ##   line `#` and two spaces mark, with each own-line `#` line below it at its column, as
+  ##   `outlines.nim` groups comment. Nim reads it as doc of no call (suite "Article VI.9").
+  result = newSeq[bool](lines.len)
+  for c in 0 ..< lines.len - 1:
+    if not calling[c]: continue
+    let
+      first = c + 1
+      text = kept[first].strip
+    if code[first].strip.len > 0 or lines[first].indentWidth <= lines[c].indentWidth: continue
+    if isDoc(code[first], kept[first]):
+      var k = first
+      while k < lines.len and isDoc(code[k], kept[k]):
+        result[k] = true
+        inc k
+    elif text.isUnread:
+      let column = lines[first].indentWidth
+      var k = first
+      while k < lines.len and code[k].strip.len == 0 and lines[k].indentWidth == column and
+          kept[k].strip.startsWith("#") and not kept[k].strip.startsWith("##") and
+          not kept[k].strip.startsWith("#["):
+        result[k] = true
+        inc k
 
 
 func placements(source: string): seq[Placement] =
@@ -208,6 +499,9 @@ func placements(source: string): seq[Placement] =
     tokens = source.tokens
     partners = tokens.partners
     starts = source.lineStarts
+    quoted = code.generated  # Line inside `quote do:` body, generated code.
+    nested = source.linesNested(tokens)  # Line whose first token of code stands inside bracket.
+    bodied = source.linesBodied  # Line inside body, where `nim doc` reads no doc.
   var
     continues = newSeq[bool](lines.len)
       # Line whose statement runs on: string or comment spans past it, or last token is `,`, or
@@ -217,10 +511,10 @@ func placements(source: string): seq[Placement] =
     commented = newSeq[bool](lines.len)  # Line comment trails code on, or block comment closes on.
     trailing = newSeqWith(lines.len, -1)  # Byte offset of `##` doc trailing code of each line.
     opening = newSeq[bool](lines.len)  # Line doc opens, line doc or block, with no code before.
+    trailing_unread = newSeqWith(lines.len, -1)  # Byte offset of doc Nim reads not trailing code.
+    opening_unread = newSeq[bool](lines.len)  # Line doc Nim reads not opens, with no code before.
     endings = newSeq[string](lines.len)  # Spelling of last token of code on each line.
-    nested = newSeq[bool](lines.len)  # Line whose first token of code stands inside bracket.
     keywords = newSeqWith(lines.len, -1)  # First routine keyword token on each line.
-    quoted = newSeq[bool](lines.len)  # Line inside `quote do:` body, generated code.
 
   func endPast(j: int): int =
     ## Read zero-based line string or comment spanning past line `j` closes on; `j` where none.
@@ -290,33 +584,25 @@ func placements(source: string): seq[Placement] =
     k >= 0 and lines[k].indentWidth == indent and lines[k].strip.startsWith("#") and
         not lines[k].strip.startsWith("##")
 
-  func section(i: int): string =
-    ## Read keyword of section holding binding on line `i`, e.g. `const`; `binding` where none.
-    if code[i].wordFirst in KEYWORDS_SECTION: return code[i].wordFirst
-    for k in countdown(i - 1, 0):
-      if code[k].strip.len == 0 or code[k].indentWidth >= code[i].indentWidth: continue
-      let word = code[k].wordFirst
-      return if word in KEYWORDS_SECTION: word else: "binding"
-    "binding"
-
-  func docPlaced(i, e: int; kind: KindName): (int, int) =
+  func docPlaced(i, e: int; kind: KindName; is_unread: bool): (int, int) =
     ## Read line and byte offset of doc standing in place for declaration of `kind` on line `i`
     ##   whose value or signature ends on line `e`: trailing either line, or opening first line
     ##   below either at deeper indent, but below routine's signature alone; `(-1, -1)` where
-    ##   none.
+    ##   none. Doc Nim reads not counts where `is_unread`.
     for j in [i, e]:
       if trailing[j] >= 0: return (j, trailing[j])
+      if is_unread and trailing_unread[j] >= 0: return (j, trailing_unread[j])
     let top = if kind == KindName.Routine: e else: i
     for j in [top, e]:
       var below = j + 1
       while below < lines.len and lines[below].strip.len == 0: inc below
-      if below < lines.len and opening[below] and
+      if below < lines.len and (opening[below] or (is_unread and opening_unread[below])) and
           lines[below].indentWidth > lines[i].indentWidth:
         return (below, lines[below].indentWidth)
     (-1, -1)
 
-  # Mark lines statements run past or open inside brackets, docs trail or open, routine keywords,
-  #   and generated code.
+  # Mark lines statements run past or open inside brackets, docs trail or open, and routine
+  #   keywords.
   var depth = 0  # Brackets open before token.
   for k, t in tokens:
     let last = t.lineLast(source)
@@ -325,14 +611,18 @@ func placements(source: string): seq[Placement] =
       spanned[line+1] = true
     if keywords[t.line] < 0 and t.spelling(source) in KEYWORDS_ROUTINE: keywords[t.line] = k
     if t.kind == KindToken.Comment:
-      let is_doc = t.spelling(source).startsWith("##")
+      let
+        is_doc = t.spelling(source).startsWith("##")
+        is_unread = t.spelling(source).isUnread
       if ended[t.line]:
         commented[t.line] = true
         if is_doc and trailing[t.line] < 0: trailing[t.line] = t.first - starts[t.line]
+        if is_unread and trailing_unread[t.line] < 0:
+          trailing_unread[t.line] = t.first - starts[t.line]
       elif is_doc and not spanned[t.line]: opening[t.line] = true
+      elif is_unread and not spanned[t.line]: opening_unread[t.line] = true
       if last > t.line: commented[last] = true
       continue
-    if not ended[t.line] and depth > 0: nested[t.line] = true
     ended[last] = true
     let text = t.spelling(source)
     endings[last] = text
@@ -340,13 +630,6 @@ func placements(source: string): seq[Placement] =
     elif t.kind == KindToken.Close: depth = max(depth - 1, 0)
     continues[last] = t.kind == KindToken.Comma or
         (t.kind == KindToken.Operator and (text.endsWith("=") or text.endsWith("&")))
-  for k, line in code:
-    if not line.strip.endsWith("quote do:"): continue
-    var below = k + 1
-    while below < code.len and
-        (code[below].strip.len == 0 or code[below].indentWidth > line.indentWidth):
-      quoted[below] = true
-      inc below
 
   # First line holding code or opening doc: doc whose run opens there is doc of module.
   var heading = lines.len
@@ -372,7 +655,8 @@ func placements(source: string): seq[Placement] =
         of KindName.Member: (endPast(i), true)
         of KindName.Binding: (endBinding(i), true)
         else: (endValue(i), true)
-      (line_doc, offset) = docPlaced(i, e, d.kind)
+      is_unread = d.kind != KindName.Routine and bodied[i]
+      (line_doc, offset) = docPlaced(i, e, d.kind, is_unread)
       indent = lines[i].indentWidth
 
     # Read doc above at declaration's indent, which block opening above may own, and line below
@@ -391,15 +675,16 @@ func placements(source: string): seq[Placement] =
       last: e,
       doc: line_doc,
       offset: offset,
-      is_trailing: line_doc >= 0 and trailing[line_doc] >= 0,
-      is_outlined: line_doc >= 0 and outline < lines.len and opening[outline] and
-        lines[outline].indentWidth > indent,
+      is_trailing: line_doc >= 0 and code[line_doc].strip.len > 0,
+      is_outlined: line_doc >= 0 and outline < lines.len and opening[outline],
       is_stacked: d.kind == KindName.Routine and isStacked(i),
+      is_unread: is_unread,
+      is_optional: d.kind != KindName.Routine and code[i].wordFirst notin KEYWORDS_SECTION,
       is_above: d.kind != KindName.Routine and i > 0 and opening[i-1] and
         lines[i-1].indentWidth == indent and not is_owned,
       is_forward: d.kind == KindName.Routine and not is_bodied and
         found.anyIt(it.kind == KindName.Routine and it.name == d.name and it.line > d.line),
-      is_block: code[i].isOpeningBlock,
+      is_block: d.kind == KindName.Binding and (code[i].isOpeningBlock or code.isBlockBelow(i)),
       is_equals: endings[i] == "=" and not (i + 1 < lines.len and spanned[i+1]) and
         code[i].count({'(', '[', '{'}) <= code[i].count({')', ']', '}'}),
       is_case: " = case " in code[i],
@@ -414,16 +699,315 @@ func placements(source: string): seq[Placement] =
       shown:
         case d.kind
         of KindName.Routine: d.keyword & " " & d.name
-        of KindName.Binding: section(i) & " " & d.name
+        of KindName.Binding: code.section(i) & " " & d.name
         else: ($d.kind).toLowerAscii & " " & d.name,
     )
+
+
+func sections(source: string): seq[string] =
+  ## Read keyword of section each line of code declares in, e.g. `const`, for line opening there,
+  ##   outside brackets, that continues no expression; empty for other line, and for section
+  ##   keyword alone on its line.
+  let
+    lines = source.split('\n')
+    code = source.codeOnly.split('\n')
+    tokens = source.tokens
+  result = newSeq[string](lines.len)
+  var
+    firsts = newSeqWith(lines.len, -1)  # First token of each line opening there.
+    lasts = newSeqWith(lines.len, -1)  # Last code token ending on each line.
+    depths = newSeq[int](lines.len)  # Brackets open before line's first token.
+    spanned = newSeq[bool](lines.len)  # Line inside or opening token spanning lines.
+    depth = 0
+  for k, t in tokens:
+    let last = t.lineLast(source)
+    if firsts[t.line] < 0 and (k == 0 or tokens[k - 1].lineLast(source) < t.line):
+      firsts[t.line] = k
+      depths[t.line] = depth
+    if last > t.line:
+      for line in t.line .. last: spanned[line] = true
+    if t.kind != KindToken.Comment: lasts[last] = k
+    if t.kind == KindToken.Open: inc depth
+    elif t.kind == KindToken.Close: depth = max(depth - 1, 0)
+
+  for d in 0 ..< lines.len:
+    let first = firsts[d]
+    if first < 0 or code[d].strip.len == 0 or spanned[d] or depths[d] > 0 or lasts[d] < 0:
+      continue
+    let
+      word = code[d].wordFirst
+      stripped = code[d].strip
+      ending = tokens[lasts[d]]
+      text_ending = ending.spelling(source)
+    if word in KEYWORDS_ROUTINE or stripped in KEYWORDS_SECTION or stripped.startsWith("{"):
+      continue
+
+    # Line continuing expression declares nothing, but value it opens may hold doc; section
+    #   keyword opens statement, wherever token before it stands.
+    let is_opening = text_ending == "=" or code[d].isOpeningBlock or ending.kind == KindToken.Open
+    if not is_opening and (ending.kind in {KindToken.Open, KindToken.Comma, KindToken.Operator} or
+        text_ending in KEYWORDS_CONTINUING):
+      continue
+    if first > 0 and word notin KEYWORDS_SECTION:
+      var previous = first - 1
+      while previous > 0 and tokens[previous].kind == KindToken.Comment: dec previous
+      let before = tokens[previous]
+      if before.kind in {KindToken.Open, KindToken.Comma} or
+          (before.kind == KindToken.Operator and before.spelling(source) != ":") or
+          before.spelling(source) in KEYWORDS_CONTINUING:
+        continue
+
+    # Declaration context: section keyword on line, or above it through enclosing lines; line
+    #   inside body of value, as of `block`, declares in no section.
+    var
+      section = if word in KEYWORDS_SECTION: word else: ""
+      parent = d
+    while section.len == 0 and code[parent].indentWidth > 0:
+      let indent_parent = code[parent].indentWidth
+      dec parent
+      while parent >= 0 and
+          (code[parent].strip.len == 0 or code[parent].indentWidth >= indent_parent):
+        dec parent
+      if parent < 0 or code[parent].wordFirst in KEYWORDS_ROUTINE: break
+      let above = code[parent].strip
+      if above notin KEYWORDS_SECTION and (above.endsWith("=") or above.isOpeningBlock): break
+      if code[parent].wordFirst in KEYWORDS_SECTION: section = code[parent].wordFirst
+    result[d] = section
+
+
+func ownership(source: string, found: seq[Placement]): tuple[owned: seq[bool], heading: int] =
+  ## Read each line of `##` doc that declaration of `found` holds in place, or that routine holds,
+  ##   operator among them, whose name no declaration reads; and first line holding code or
+  ##   opening doc, so doc opening there is module's (#980: `D3 a` on file's start, `D1 a` on
+  ##   comments above).
+  let
+    lines = source.split('\n')
+    code = source.codeOnly.split('\n')
+    kept = source.codeAndComments.split('\n')
+  result.owned = newSeq[bool](lines.len)
+  for p in found:
+    if p.doc >= 0: result.owned[p.doc] = true
+  for h in source.heads:
+    var below = h.last  # Zero-based line after signature.
+    while below < lines.len and lines[below].strip.len == 0: inc below
+    if below < lines.len and isDoc(code[below], kept[below]): result.owned[below] = true
+  result.heading = lines.len
+  for k in 0..<lines.len:
+    if code[k].strip.len > 0 or kept[k].strip.startsWith("##"):
+      result.heading = k
+      break
+
+
+func commentAbove(
+  lines, code, kept: seq[string]; owned, called: seq[bool]; heading, line: int; is_global: bool
+): tuple[top: int, is_hashed: bool] =
+  ## Read zero-based first line of comment right above line `line`, at its indent, `line` where
+  ##   none, and whether it holds `##` doc. Walk stops at `##` doc that code above, module (line
+  ##   `heading`), routine or declaration (`owned`) holds, as lexer joins it. Off global reach,
+  ##   `#` comment counts where `#` and two spaces mark it, or it stands deeper below such line,
+  ##   since stage comment stands there (VI.4; D1 b of #1020); and `##` doc opening body of
+  ##   routine, foreign one among them, is that one's, as is doc after either mark opening body
+  ##   of block that call opens, as `suite` (`called`).
+  let indent = lines[line].indentWidth
+
+  func isLineDoc(k: int): bool =
+    ## Decide whether line `k` holds `##` doc alone.
+    k >= 0 and k < lines.len and isDoc(code[k], kept[k])
+
+  func isTrailingDoc(k: int): bool =
+    ## Decide whether `##` doc trails code of line `k`.
+    let at = kept[k].find('#', code[k].strip(leading = false).len)
+    code[k].strip.len > 0 and at >= 0 and kept[k][at .. ^1].startsWith("##")
+
+  result.top = line
+  while result.top > 0:
+    let
+      k = result.top - 1
+      text = kept[k].strip
+    if code[k].strip.len > 0 or lines[k].indentWidth != indent or not text.startsWith("#") or
+        text.startsWith("#[") or text.startsWith("#!") or called[k]:
+      break
+    if not text.startsWith("##"):
+      if not is_global and text.stepPlain < STEP_UNREAD: break
+      result.top = k
+      continue
+    var start = k  # First line of doc lexer joins line `k` into.
+    while start > 0 and start.isLineDoc and (isLineDoc(start - 1) or isTrailingDoc(start - 1)):
+      dec start
+    if start == heading or owned[start] or
+        toSeq(start..k).anyIt(not it.isLineDoc or lines[it].indentWidth != indent):
+      break
+    let
+      opener = if start > 0: code[start - 1].wordFirst else: ""
+      is_opening = start > 0 and code[start - 1].strip.len > 0 and
+        lines[start - 1].indentWidth < indent and
+        (not opener.isKeyword or opener in KEYWORDS_ROUTINE)
+        # Doc opens body of routine, foreign one among them, or of block call opens, as
+        #   `suite`, so it is that one's.
+    if not is_global and is_opening: break
+    result.is_hashed = true
+    result.top = start
+
+  # Off global reach, doc opens with its mark, so deeper lines above first such line hold none.
+  if not is_global:
+    while result.top < line and not kept[result.top].strip.startsWith("##") and
+        not kept[result.top].strip.isUnread:
+      inc result.top
+
+
+func blocks(source: string; found: seq[Placement]; declaring: seq[string]): seq[ValueBlock] =
+  ## Read each binding whose value opens `block`, at any reach: each of `found` that reads so,
+  ##   and each line declaring in `const`, `let` or `var` section of `declaring`, with reach of
+  ##   its binding. Read where its doc stands: comment right above it at its indent
+  ##   (`commentAbove`); `##` doc trailing `block:` with lines lexer joins to it, else `##` doc
+  ##   first in its body. Doc opening body of call is no stage comment, so doc below it takes
+  ##   blank line above.
+  let
+    lines = source.split('\n')
+    code = source.codeOnly.split('\n')
+    kept = source.codeAndComments.split('\n')
+    called = linesCallDoc(lines, code, kept, source.linesCalling(declaring))
+  var
+    (owned, heading) = source.ownership(found)
+    reaches = newSeqWith(lines.len, Reach.Local)
+      # Reach of binding keyword line declares, and of section bare keyword opens.
+  for d in source.declarations:
+    if d.kind == KindName.Binding and d.line in 1 .. lines.len: reaches[d.line - 1] = d.reach
+  for bare in source.sectionsBare:
+    if bare.line in 1 .. lines.len: reaches[bare.line - 1] = bare.reach
+
+  func reachAt(d: int): Reach =
+    ## Read reach of binding on line `d`: of its keyword line, else of bare keyword above it,
+    ##   which every name of section shares, where reading of declarations passes over name.
+    if code[d].wordFirst in KEYWORDS_SECTION: return reaches[d]
+    var k = d - 1
+    while k >= 0 and (code[k].strip.len == 0 or code[k].indentWidth >= code[d].indentWidth): dec k
+    if k >= 0 and code[k].strip in KEYWORDS_SECTION: reaches[k] else: Reach.Local
+
+  func isLineDoc(k: int): bool =
+    ## Decide whether line `k` holds `##` doc alone.
+    k >= 0 and k < lines.len and isDoc(code[k], kept[k])
+
+  func trailing(k: int): int =
+    ## Read byte offset of `##` doc trailing code of line `k`; `-1` where none.
+    let at = kept[k].find('#', code[k].strip(leading = false).len)
+    if code[k].strip.len > 0 and at >= 0 and kept[k][at .. ^1].startsWith("##"): at else: -1
+
+  # Read each binding opening `block`, once for each line: placement that names it, then line
+  #   declaring in section, which reading of declarations may pass over.
+  var candidates: seq[(int, string, Reach)]  # Line of declaration, its echo, and reach.
+  for p in found:
+    if p.is_block: candidates.add (p.line, p.shown, Reach.Global)
+  for d, section in declaring:
+    if section notin ["const", "let", "var"] or candidates.anyIt(it[0] == d) or
+        not (code[d].isOpeningBlock or code.isBlockBelow(d)):
+      continue
+    let
+      stripped = code[d].strip
+      named = if stripped.wordFirst == section: stripped[section.len .. ^1] else: stripped
+    candidates.add (d, section & " " & named.identifierAt(0), d.reachAt)
+
+  # Read doc trailing `block:` or first in body of each, which no comment above other takes.
+  for (i, shown, reach) in candidates.sortedByIt(it[0]):
+    let is_below = code.isBlockBelow(i)
+    var b = ValueBlock(
+      line: i,
+      reach: reach,
+      is_below: is_below,
+      above: i,
+      inside: -1,
+      ends: -1,
+      offset: if is_below: -1 else: i.trailing,
+      shown: shown,
+    )
+    var below = i + 1
+    while below < lines.len and lines[below].strip.len == 0: inc below
+    if b.offset >= 0: b.inside = i
+    elif not is_below and below.isLineDoc and lines[below].indentWidth > lines[i].indentWidth:
+      b.inside = below
+      owned[below] = true
+    if b.inside >= 0:
+      b.ends = b.inside
+      while isLineDoc(b.ends + 1): inc b.ends
+    result.add b
+
+  # Read comment right above each at its indent, and whether blank line, line opening its body,
+  #   stage comment heading its paragraph inside body, or none stands above it.
+  for b in result.mitems:
+    let indent = lines[b.line].indentWidth
+    (b.above, b.is_hashed) = commentAbove(
+      lines, code, kept, owned, called, heading, b.line, is_global = b.reach == Reach.Global
+    )
+    let
+      top = b.above
+      opener = if top > 0: code[top-1].strip else: ""
+      remark = if top > 0: kept[top-1].strip else: ""  # Comment right above doc, if any.
+    b.is_clear = top == 0 or lines[top - 1].strip.len == 0 or
+      (opener.len > 0 and lines[top - 1].indentWidth < indent and
+        (opener.endsWith(":") or opener.endsWith("=") or opener in KEYWORDS_SECTION)) or
+      (b.reach != Reach.Global and opener.len == 0 and remark.startsWith("#") and
+        not remark.startsWith("##") and lines[top - 1].indentWidth == indent and
+        not called[top - 1])
+
+
+func sectionsDoc(source: string; found: seq[Placement]; declaring: seq[string]): seq[Section] =
+  ## Read each section bare keyword opens, at any reach (`declared.sectionsBare`), and where its
+  ##   doc stands: comment trailing keyword, with `##` lines lexer joins to it; comment right above
+  ##   keyword at its indent (`commentAbove`); else `##` doc right below keyword at deeper indent,
+  ##   but above name whose value opens `block`, which owns it. Section in body of `quote do:`,
+  ##   or opening inside bracket, is none of ours. Doc opening body of call right above keyword
+  ##   is call's, so doc moving above keyword takes blank line between them.
+  let
+    lines = source.split('\n')
+    code = source.codeOnly.split('\n')
+    kept = source.codeAndComments.split('\n')
+    quoted = code.generated
+    nested = source.linesNested(source.tokens)
+    called = linesCallDoc(lines, code, kept, source.linesCalling(declaring))
+    (owned, heading) = source.ownership(found)
+
+  func isLineDoc(k: int): bool =
+    ## Decide whether line `k` holds `##` doc alone.
+    k >= 0 and k < lines.len and isDoc(code[k], kept[k])
+
+  # Read comment trailing keyword, with lines lexer joins to its `##` doc, and comment above it.
+  for bare in source.sectionsBare:
+    let i = bare.line - 1
+    if i < 0 or i >= lines.len or quoted[i] or nested[i]: continue
+    var s = Section(
+      line: i,
+      keyword: bare.keyword,
+      reach: bare.reach,
+      offset: -1,
+      joined: i,
+      below: -1,
+      ends: -1,
+    )
+    let at = kept[i].find('#', code[i].strip(leading = false).len)
+    s.offset = at
+    if at >= 0 and kept[i][at .. ^1].startsWith("##"):
+      while isLineDoc(s.joined + 1): inc s.joined
+    (s.above, s.is_hashed) = commentAbove(
+      lines, code, kept, owned, called, heading, i, is_global = s.reach == Reach.Global
+    )
+    s.is_called = i > 0 and called[i - 1]
+
+    # Doc right below keyword, where section holds none on its line, nor above it at global reach;
+    #   comment above local keyword may be stage comment or doc of block holding it (VI.4).
+    var k = i + 1
+    while isLineDoc(k) and lines[k].indentWidth > lines[i].indentWidth: inc k
+    if s.offset < 0 and (s.above == i or s.reach != Reach.Global) and k > i + 1 and
+        not (k < lines.len and (code[k].isOpeningBlock or code.isBlockBelow(k))):
+      (s.below, s.ends) = (i + 1, k - 1)
+    result.add s
 
 
 func target(p: Placement, doc: string): (int, ShapeWrite) =
   ## Read line doc of placement takes, and how, where `nim doc` reads it: below routine's
   ##   signature; on declaration's one line, else below it; for value or type over lines, after
   ##   `=` closing first line, else at its close. Forward declaration's waits for doc its routine
-  ##   holds. Doc text decides whether joined line fits.
+  ##   holds; value opening `block` takes it above, where `nim doc` reads none. Doc text decides
+  ##   whether joined line fits.
   let
     shape_first =
       if p.first.isJoinable(p.is_commented_first, doc): ShapeWrite.Join else: ShapeWrite.Below
@@ -431,8 +1015,8 @@ func target(p: Placement, doc: string): (int, ShapeWrite) =
       if p.closing.isJoinable(p.is_commented_last, doc): ShapeWrite.Join else: ShapeWrite.Below
   if p.is_forward: (p.last, ShapeWrite.Forward)
   elif p.kind == KindName.Routine: (p.last, ShapeWrite.Below)
+  elif p.is_block: (p.line, ShapeWrite.Above)  # above, as `#` (D1 c of #1020)
   elif p.last == p.line: (p.line, shape_first)
-  elif p.is_block: (p.line, ShapeWrite.Block)
   elif p.is_equals and shape_first == ShapeWrite.Join: (p.line, ShapeWrite.Join)  # below `=` none
   elif p.is_case: (p.last, ShapeWrite.Below)  # doc trailing last branch reads not
   else: (p.last, shape_last)
@@ -440,18 +1024,62 @@ func target(p: Placement, doc: string): (int, ShapeWrite) =
 
 func writesDoc(source: string): seq[WriteDoc] =
   ## Find each declaration with no doc in its place, and each doc holding design note.
-  let lines = source.split('\n')
-  for p in source.placements:
-    # Pass doc in place, unless it holds design note.
+  let
+    lines = source.split('\n')
+    found = source.placements
+    declaring = source.sections
+    valued = source.blocks(found, declaring)
+
+  # Section takes doc on its keyword line wherever its names took one: `type` at every reach,
+  #   binding at global reach alone (VI.1). Comment there counts at every reach, since stage
+  #   comment stands on own line (VI.4); so do comment above keyword, but plain one inside body,
+  #   and `##` doc right below it that doc position moves there.
+  for s in source.sectionsDoc(found, declaring):
+    let is_required = s.keyword == "type" or s.reach == Reach.Global
+    if not is_required or s.offset >= 0 or s.above < s.line or s.below >= 0: continue
+    result.add WriteDoc(
+      line: s.line,
+      shape: ShapeWrite.Keyword,
+      at: s.line,
+      offset: -1,
+      indent: lines[s.line].indentWidth,
+      got: s.keyword,
+    )
+
+  for p in found:
+    # Pass name whose doc is optional: field, enum member, and name inside section.
+    if p.is_optional: continue
+
+    # Pass value opening `block` that holds comment above it, or doc that doc position moves there;
+    #   any doc near value whose `block` opens below `=`, which hand moves.
+    if p.is_block:
+      let b = valued.filterIt(it.line == p.line)
+      if b.len == 0 or b[0].above < p.line or b[0].inside >= 0 or (b[0].is_below and p.doc >= 0):
+        continue
+      result.add WriteDoc(
+        line: p.line,
+        shape: ShapeWrite.Above,
+        at: p.line,
+        offset: -1,
+        indent: p.first.indentWidth,
+        is_clear: b[0].is_clear,
+        got: p.shown,
+      )
+      continue
+
+    # Pass doc in place, unless it holds design note, after either mark.
     if p.doc >= 0:
-      let doc = lines[p.doc][p.offset .. ^1].strip
-      if not doc.startsWith(MARKER_NOTE) or doc == DOC_EMPTY: continue
+      let
+        doc = lines[p.doc][p.offset .. ^1].strip
+        text = doc.strip(trailing = false, chars = {'#'}).strip
+      if not text.startsWith(TAG_NOTE) or text == TEXT_EMPTY: continue
       result.add WriteDoc(
         line: p.line,
         shape: if p.is_outlined: ShapeWrite.Hand else: ShapeWrite.Note,
         at: p.doc,
         offset: p.offset,
         indent: p.first.indentWidth,
+        is_unread: p.is_unread,
         got: doc,
       )
       continue
@@ -459,69 +1087,92 @@ func writesDoc(source: string): seq[WriteDoc] =
     # Pass borrow or forward under group comment, and doc above at declaration's indent unless
     #   block opening above, or module, owns it; write doc where `nim doc` reads it.
     if p.is_stacked or p.is_above: continue
-    let (at, shape) = p.target(DOC_EMPTY)
+    let (at, shape) = p.target(if p.is_unread: COMMENT_EMPTY else: DOC_EMPTY)
     result.add WriteDoc(
       line: p.line,
       shape: shape,
       at: at,
       offset: -1,
       indent: p.indent_body,
+      is_unread: p.is_unread,
       got: p.shown,
     )
+  result = result.sortedByIt(it.line)
 
 
 func checkDocsMissing*(path, source: string): seq[Report] =
   ## Report declaration with no doc in its place, and doc holding design note (VI.1).
   ##   Named by its suite and `chain.nim` alone until static pass calls it (`fixes.nim`).
   for write in source.writesDoc:
+    let help =
+      case write.shape
+      of ShapeWrite.Join, ShapeWrite.Below, ShapeWrite.Above:
+        "write a doc that says what the declaration is or does"
+      of ShapeWrite.Keyword:
+        "write the doc of the section on its keyword line, after `#` and two spaces"
+      of ShapeWrite.Note, ShapeWrite.Hand:
+        "move the design note out of the doc, and write the doc in place of `TODO: Document.`"
+      of ShapeWrite.Forward: "move the doc of the routine to its forward declaration"
     let message =
       case write.shape
-      of ShapeWrite.Join, ShapeWrite.Below:
+      of ShapeWrite.Join, ShapeWrite.Below, ShapeWrite.Above:
         "Declaration takes doc comment; got `" & write.got & "`."
+      of ShapeWrite.Keyword:
+        "Section takes doc on its keyword line, after `#` and two spaces; got bare `" & write.got &
+            "`."
       of ShapeWrite.Note, ShapeWrite.Hand:
         "Doc holds `TODO: Document.` and nothing else; got `" & write.got & "`."
-      of ShapeWrite.Block:
-        "Value opening `block` takes doc after `=`, with `block` on next line; got `" &
-            write.got & "`."
       of ShapeWrite.Forward:
         "Forward declaration takes doc of its routine, which `nim doc` reads there; got `" &
             write.got & "`."
-    result.add initReport(path, write.line + 1, Rule.DocMissing, message)
+    result.add initReport(path, write.line + 1, Rule.DocMissing, message, help = help)
 
 
 func fixDocsMissing*(path, source: string): Fix =
   ## Write each doc check reports, last first, but those left for hand; each line written new
   ##   traces to none.
-  let writes = source.writesDoc.filterIt(
-    it.shape notin {ShapeWrite.Hand, ShapeWrite.Forward, ShapeWrite.Block},
-  )
+  let writes = source.writesDoc.filterIt(it.shape notin {ShapeWrite.Hand, ShapeWrite.Forward})
   var
     lines = source.split('\n')
     origin = toSeq(1..lines.len)
   for write in writes.sortedByIt(it.at).reversed:
+    let empty = if write.is_unread: COMMENT_EMPTY else: DOC_EMPTY  # Placeholder its place takes.
     case write.shape
     of ShapeWrite.Join:
-      lines[write.at] = lines[write.at].strip(leading = false) & ' '.repeat(GAP_COMMENT) &
-          DOC_EMPTY
+      lines[write.at] = lines[write.at].strip(leading = false) & ' '.repeat(GAP_COMMENT) & empty
     of ShapeWrite.Below:
-      lines.insert(' '.repeat(write.indent) & DOC_EMPTY, write.at + 1)
+      lines.insert(' '.repeat(write.indent) & empty, write.at + 1)
       origin.insert(0, write.at + 1)
     of ShapeWrite.Note:
-      let note = lines[write.at][write.offset .. ^1].strip
-      lines[write.at] = lines[write.at][0..<write.offset] & DOC_EMPTY
-      lines.insert(' '.repeat(write.indent) & "# " & note[3 .. ^1], write.line)
+      let note = lines[write.at][write.offset .. ^1].strip(trailing = false, chars = {'#'}).strip
+      lines[write.at] = lines[write.at][0..<write.offset] & empty
+      lines.insert(' '.repeat(write.indent) & "# " & note, write.line)
       origin.insert(0, write.line)
-    of ShapeWrite.Hand, ShapeWrite.Forward, ShapeWrite.Block: discard
+    of ShapeWrite.Above:
+      lines.insert(' '.repeat(write.indent) & COMMENT_EMPTY, write.at)
+      origin.insert(0, write.at)
+      if not write.is_clear:
+        lines.insert("", write.at)
+        origin.insert(0, write.at)
+    of ShapeWrite.Keyword:
+      lines[write.at] = lines[write.at].strip(leading = false) & ' '.repeat(GAP_COMMENT) &
+          COMMENT_EMPTY
+    of ShapeWrite.Hand, ShapeWrite.Forward: discard
   result.source = lines.join("\n")
   for write in writes: result.fixed.add initReport(path, write.line + 1, Rule.DocMissing)
   if writes.len > 0: result.origin = origin
 
 
-func movesLine(source: string): seq[MoveDoc] =
+func movesLine(
+  source: string; valued: seq[ValueBlock]; declaring: seq[string]; bodied: seq[bool]
+): seq[MoveDoc] =
   ## Find each doc of type, field, binding or enum member out of its position, by line it hangs
-  ##   from: one-line doc that joins its line or takes indent one level in, trailing doc too
-  ##   wide, doc of several lines or under comment off that indent, one-line doc inside value over
-  ##   lines, and one-line doc under bare `type`.
+  ##   from, which declares in section of `declaring`: one-line doc that joins its line or takes
+  ##   indent one level in, trailing doc too wide, doc of several lines or under comment off that
+  ##   indent, one-line doc inside value over lines; and one-line doc under bare `type`. Inside
+  ##   body (`bodied`), where `nim doc` reads none, each such doc takes `#` and two spaces, and so
+  ##   does `##` doc in place (D1 b of #1020). Value opening `block` of `valued` is
+  ##   `movesBlock`'s.
   let
     lines = source.split('\n')
     code = source.codeOnly.split('\n')
@@ -571,65 +1222,52 @@ func movesLine(source: string): seq[MoveDoc] =
       inc below
     let docs = below - d - 1  # Doc lines below at deeper indent.
 
-    # Group doc of bare `type` joins keyword line, where it fits.
-    if stripped == "type":
-      if docs == 1 and marker(d) < 0 and not joined(d, lines[d + 1].strip).isWide:
-        result.add MoveDoc(
-          line: d,
-          shape: Shape.Group,
-          first: d,
-          last: d + 1,
-          lines: @[joined(d, lines[d + 1].strip)],
-          origins: @[d],
-        )
-      continue
-    if word in KEYWORDS_ROUTINE or stripped in KEYWORDS_SECTION or stripped.startsWith("{"):
-      continue
-
-    # Line continuing expression declares nothing, but value it opens may hold doc; section
-    #   keyword opens statement, wherever token before it stands.
-    let is_opening = text_ending == "=" or code[d].isOpeningBlock or ending.kind == KindToken.Open
-    if not is_opening and (ending.kind in {KindToken.Open, KindToken.Comma, KindToken.Operator} or
-        text_ending in KEYWORDS_CONTINUING):
-      continue
-    if first > 0 and word notin KEYWORDS_SECTION:
-      var previous = first - 1
-      while previous > 0 and tokens[previous].kind == KindToken.Comment: dec previous
-      let before = tokens[previous]
-      if before.kind in {KindToken.Open, KindToken.Comma} or
-          (before.kind == KindToken.Operator and before.spelling(source) != ":") or
-          before.spelling(source) in KEYWORDS_CONTINUING:
-        continue
-
-    # Declaration context: section keyword on line, or above it through enclosing lines.
-    var
-      section = if word in KEYWORDS_SECTION: word else: ""
-      parent = d
-    while section.len == 0 and code[parent].indentWidth > 0:
-      let indent_parent = code[parent].indentWidth
-      dec parent
-      while parent >= 0 and
-          (code[parent].strip.len == 0 or code[parent].indentWidth >= indent_parent):
-        dec parent
-      if parent < 0 or code[parent].wordFirst in KEYWORDS_ROUTINE: break
-      if code[parent].wordFirst in KEYWORDS_SECTION: section = code[parent].wordFirst
-    if section.len == 0: continue
+    # Bare keyword of section is `movesSection`'s.
+    if stripped in KEYWORDS_SECTION: continue
+    let section = declaring[d]
+    if section.len == 0 or valued.anyIt(it.line == d): continue
+    let
+      is_opening = text_ending == "=" or code[d].isOpeningBlock or ending.kind == KindToken.Open
+      is_unread = bodied[d]  # Line inside body, where `nim doc` reads no doc (D1 b of #1020).
+      named = if word in KEYWORDS_SECTION: stripped[word.len .. ^1] else: stripped
+      shown = section & " " & named.identifierAt(0)
 
     # One-line doc inside value over lines, which `nim doc` reads not: after `=` ending first
-    #   line where it fits, else after close; value opening `block` waits for hand.
+    #   line where it fits, else after close; `block` that opens no value of binding holds its
+    #   own. Doc below doc trailing first line runs on from it, one doc as lexer joins it, so it
+    #   stays.
+    let
+      at = marker(d)
+      trailed = if at >= 0: kept[d][at .. ^1] else: ""
+      is_trailed = trailed.startsWith("##") or (is_unread and trailed.isUnread)
+      texts = toSeq(d + 1 ..< below).mapIt(lines[it].strip)
+
+    # Trailing `##` doc inside body, with each line lexer joins to it, takes mark in place, but
+    #   one too wide, which moves to next line (below).
+    if is_unread and trailed.startsWith("##") and not (docs == 0 and lines[d].isWide):
+      let written = (@[trailed.strip] & texts).marked
+      var move = MoveDoc(
+        line: d,
+        shape: Shape.MarkUnread,
+        first: d,
+        last: below - 1,
+        lines: @[lines[d][0 ..< at] & written[0]],
+        origins: @[d],
+        got: shown,
+      )
+      for k in d + 1 ..< below:
+        move.lines.add ' '.repeat(lines[k].indentWidth) & written[k - d]
+        move.origins.add k
+      result.add move
+      continue
     if is_opening:
       if docs != 1 or below >= lines.len or code[below].strip.len == 0 or
           lines[below].indentWidth <= indent:
         continue
       let
-        doc = lines[d + 1].strip
-        named = if word in KEYWORDS_SECTION: stripped[word.len .. ^1] else: stripped
-        name = named.identifierAt(0)
-        shown = section & " " & name
+        doc = [lines[d + 1].strip].markedAt(is_unread)[0]
         is_balanced = code[d].count({'(', '[', '{'}) <= code[d].count({')', ']', '}'})
-      if code[d].isOpeningBlock:
-        result.add MoveDoc(line: d, shape: Shape.Block, first: d, last: d + 1, got: shown)
-        continue
+      if code[d].isOpeningBlock or is_trailed: continue
       if text_ending == "=" and is_balanced and marker(d) < 0 and not joined(d, doc).isWide:
         result.add MoveDoc(
           line: d,
@@ -665,12 +1303,10 @@ func movesLine(source: string): seq[MoveDoc] =
 
     # Doc right below declaration's line: one line joins where it fits, else stands one level
     #   in, as does doc of several lines or under `#` comment; doc trailing line keeps lines
-    #   below that continue it; trailing doc too wide splits.
-    let
-      at = marker(d)
-      is_trailed = at >= 0 and kept[d][at .. ^1].startsWith("##")
+    #   below that continue it; trailing doc too wide splits. Inside body, each takes `#` and two
+    #   spaces, and `##` doc in place takes them where it stands.
     if at < 0 and docs == 1:
-      let doc = lines[d + 1].strip
+      let doc = texts.markedAt(is_unread)[0]
       if not (lines[d] & ' '.repeat(GAP_COMMENT) & doc).isWide:
         result.add MoveDoc(
           line: d,
@@ -680,28 +1316,32 @@ func movesLine(source: string): seq[MoveDoc] =
           lines: @[lines[d] & ' '.repeat(GAP_COMMENT) & doc],
           origins: @[d],
         )
-      elif lines[d + 1].indentWidth != indent + STEP_INDENT:
+      elif lines[d + 1].indentWidth != indent + STEP_INDENT or is_unread:
         result.add MoveDoc(
           line: d,
-          shape: Shape.Indent,
+          shape: if lines[d + 1].indentWidth != indent + STEP_INDENT: Shape.Indent
+            else: Shape.MarkUnread,
           first: d,
           last: d + 1,
           lines: @[lines[d], inner & doc],
           origins: @[d, d + 1],
+          got: shown,
           indent: lines[d + 1].indentWidth,
         )
     elif docs >= 1 and not is_trailed:
-      if toSeq(d + 1 ..< below).allIt(lines[it].indentWidth == indent + STEP_INDENT): continue
+      let is_placed = toSeq(d + 1 ..< below).allIt(lines[it].indentWidth == indent + STEP_INDENT)
+      if is_placed and not is_unread: continue
       var move = MoveDoc(
         line: d,
-        shape: Shape.Indent,
+        shape: if is_placed: Shape.MarkUnread else: Shape.Indent,
         first: d + 1,
         last: below - 1,
+        got: shown,
         indent: lines[d + 1].indentWidth,
       )
-      for k in d + 1 ..< below:
-        move.lines.add inner & lines[k].strip
-        move.origins.add k
+      for k, doc in texts.markedAt(is_unread):
+        move.lines.add inner & doc
+        move.origins.add d + 1 + k
       result.add move
     elif is_trailed and docs == 0 and lines[d].isWide:
       let declared = lines[d][0 ..< at].strip(leading = false)
@@ -711,20 +1351,20 @@ func movesLine(source: string): seq[MoveDoc] =
         shape: Shape.Split,
         first: d,
         last: d,
-        lines: @[declared, inner & lines[d][at .. ^1]],
+        lines: @[declared, inner & [lines[d][at .. ^1]].markedAt(is_unread)[0]],
         origins: @[d, d],
       )
 
 
-func movesPlaced(source: string): seq[MoveDoc] =
-  ## Find each doc of declaration that missing doc reads out of place, by its placement: doc above
-  ##   type, field, binding or enum member, which moves where missing doc writes it; routine's
-  ##   doc on its signature line, after blank line, or off indent of its body.
+func movesPlaced(source: string, found: seq[Placement]): seq[MoveDoc] =
+  ## Find each doc of declaration that missing doc reads out of place, by its placement in
+  ##   `found`: doc above type, field, binding or enum member, which moves where missing doc writes
+  ##   it, but above value opening `block`, which is `movesBlock`'s; routine's doc on its
+  ##   signature line, after blank line, or off indent of its body.
   let
     lines = source.split('\n')
     code = source.codeOnly.split('\n')
     kept = source.codeAndComments.split('\n')
-    found = source.placements
 
   func isLineDoc(k: int): bool =
     ## Decide whether line `k` holds `##` doc alone.
@@ -745,18 +1385,15 @@ func movesPlaced(source: string): seq[MoveDoc] =
     let indent = p.first.indentWidth
     if p.kind != KindName.Routine:
       # Doc above, under blank line or comment, that no declaration holds.
-      if not p.is_above or p.doc >= 0: continue
+      if p.is_block or not p.is_above or p.doc >= 0: continue
       var top = p.line - 1
       while isLineDoc(top) and lines[top].indentWidth == indent: dec top
       if top >= 0 and code[top].strip.len > 0: continue
       if toSeq(top + 1 ..< p.line).anyIt(it in held): continue
       let
-        docs = toSeq(top + 1 ..< p.line).mapIt(lines[it].strip)
+        docs = toSeq(top + 1 ..< p.line).mapIt(lines[it].strip).markedAt(p.is_unread)
         (at, shape) = p.target(if docs.len == 1: docs[0] else: '#'.repeat(LINE_MAX))
       var move = MoveDoc(line: p.line, shape: Shape.Above, first: top + 1, last: at, got: p.shown)
-      if shape notin {ShapeWrite.Join, ShapeWrite.Below}:
-        result.add move  # value opening `block`, whose doc waits for hand
-        continue
       for k in p.line .. at:
         move.lines.add lines[k]
         move.origins.add k
@@ -814,15 +1451,190 @@ func movesPlaced(source: string): seq[MoveDoc] =
       result.add move
 
 
+func movesBlock(source: string, valued: seq[ValueBlock]): seq[MoveDoc] =
+  ## Find each doc of value opening `block` of `valued` out of its position, own lines above its
+  ##   declaration after `#` and two spaces, blank line above them (D1 b and D1 c of #1020): doc
+  ##   trailing `block:` or first in body moves there, `##` above takes that mark, and so does
+  ##   plain `#` doc above at global reach, form #1070 wrote; comment above under other line takes
+  ##   blank line. Doc inside with comment above too, and `block` below `=`, whose body needs
+  ##   dedent, wait for hand.
+  let lines = source.split('\n')
+  for b in valued:
+    if b.is_below:
+      result.add MoveDoc(
+        line: b.line,
+        shape: Shape.BlockBelow,
+        first: b.line,
+        last: b.line,
+        got: b.shown,
+      )
+      continue
+    let
+      margin = ' '.repeat(lines[b.line].indentWidth)
+      first = if b.inside >= 0: b.line else: b.above
+      docs = if b.inside >= 0: toSeq(b.inside .. b.ends) else: toSeq(b.above ..< b.line)
+      texts = docs.mapIt(if it == b.line: lines[it][b.offset .. ^1].strip else: lines[it].strip)
+      written = texts.marked
+    var move = MoveDoc(line: b.line, first: first, last: b.line - 1, got: b.shown)
+    if b.inside >= 0:
+      move.shape = if b.offset >= 0: Shape.BlockAfter else: Shape.BlockInside
+      move.last = b.ends
+      if b.above < b.line:
+        (move.shape, move.first) = (Shape.BlockTwice, b.above)
+        result.add move
+        continue
+    elif b.above == b.line: continue
+    elif b.is_hashed: move.shape = Shape.BlockHash
+    elif written != texts: move.shape = Shape.BlockMark
+    elif not b.is_clear: move.shape = Shape.BlockBlank
+    else: continue
+
+    # Blank line above where none stands, then doc after its mark, then declaration's line.
+    if not b.is_clear:
+      move.lines.add ""
+      move.origins.add -1
+    for k, text in written:
+      move.lines.add margin & text
+      move.origins.add docs[k]
+    if b.inside >= 0:
+      move.lines.add(
+        if b.offset >= 0: lines[b.line][0 ..< b.offset].strip(leading = false) else: lines[b.line]
+      )
+      move.origins.add b.line
+    result.add move
+
+
+func movesSection(source: string, sections: seq[Section]): seq[MoveDoc] =
+  ## Find each doc of section of `sections` out of its position, on keyword line after `#` and
+  ##   two spaces, else on own lines above keyword where that line is too long (D1 b and D1 c of
+  ##   #1020): `##` there takes that mark, and so does plain `#` doc, form #1092 wrote, on keyword
+  ##   line at any reach and above it at global reach; doc lexer joins over lines below keyword
+  ##   line moves above it, one-line doc above or right below keyword joins keyword line where it
+  ##   fits, and doc below else moves above it.
+  ##   Comment above keyword joins keyword line at global reach alone, since stage comment (VI.4)
+  ##   or doc of block holding local section stands there too. Doc moving above keyword right
+  ##   below doc opening body of call takes blank line above it, so two docs stay apart.
+  let lines = source.split('\n')
+  for s in sections:
+    let
+      margin = ' '.repeat(lines[s.line].indentWidth)
+      bare =
+        if s.offset >= 0: lines[s.line][0..<s.offset].strip(leading = false)
+        else: lines[s.line].strip(leading = false)
+
+    func joined(text: string): string =
+      ## Join doc line, marked already, to keyword line, two spaces before its marker.
+      bare & ' '.repeat(GAP_COMMENT) & text
+
+    var
+      move = MoveDoc(line: s.line, first: s.line, last: s.line, got: s.keyword)
+      parted: seq[string]  # Blank line above doc moving above keyword, right below call's doc.
+    if s.is_called: parted.add ""
+    if s.offset >= 0:
+      # Doc on keyword line: `##`, or plain `#` of old form at any reach, takes mark, and outline
+      #   lexer joins below moves above keyword.
+      let text = lines[s.line][s.offset .. ^1].strip
+      if text.startsWith("##") and s.joined > s.line:
+        (move.shape, move.last) = (Shape.SectionOutline, s.joined)
+        let outline = @[text] & toSeq(s.line + 1 .. s.joined).mapIt(lines[it].strip)
+        (move.lines, move.origins) = (parted, parted.mapIt(-1))
+        for k, written in outline.marked:
+          move.lines.add margin & written
+          move.origins.add s.line + k
+        move.lines.add bare
+        move.origins.add s.line
+      elif text.startsWith("##"):
+        (move.shape, move.lines, move.origins) =
+          (Shape.SectionHash, @[[text].marked[0].joined], @[s.line])
+      elif text.isUnread: continue
+      else:
+        (move.shape, move.lines, move.origins) =
+          (Shape.SectionMark, @[[text].marked[0].joined], @[s.line])
+    elif s.above < s.line:
+      # Doc above keyword: one line joins keyword line where it fits at global reach, else
+      #   `##`, or plain `#` at global reach, takes mark there.
+      let
+        docs = toSeq(s.above..<s.line)
+        texts = docs.mapIt(lines[it].strip)
+        written = texts.marked
+      if s.reach == Reach.Global and docs.len == 1 and not written[0].joined.isWide:
+        (move.shape, move.first) = (Shape.SectionAbove, s.above)
+        (move.lines, move.origins) = (@[written[0].joined], @[s.line])
+      elif s.is_hashed or written != texts:
+        move.shape = if s.is_hashed: Shape.SectionHashAbove else: Shape.SectionMarkAbove
+        (move.first, move.last) = (s.above, s.line - 1)
+        for k, text in written:
+          move.lines.add margin & text
+          move.origins.add docs[k]
+      else: continue
+    elif s.below >= 0:
+      # Doc right below keyword: one line joins keyword line where it fits, else moves above it.
+      let
+        texts = toSeq(s.below..s.ends).mapIt(lines[it].strip)
+        written = texts.marked
+      (move.shape, move.last) = (Shape.SectionBelow, s.ends)
+      if s.ends == s.below and not written[0].joined.isWide:
+        (move.lines, move.origins) = (@[written[0].joined], @[s.line])
+      else:
+        (move.lines, move.origins) = (parted, parted.mapIt(-1))
+        for k, text in written:
+          move.lines.add margin & text
+          move.origins.add s.below + k
+        move.lines.add lines[s.line]
+        move.origins.add s.line
+    else: continue
+    result.add move
+
+
+func movesCall(source: string, declaring: seq[string]): seq[MoveDoc] =
+  ## Find each `##` doc opening body of block that call opens (`linesCalling`), as `suite`,
+  ##   `test` or template taking body, with each line lexer joins to it: `nim doc` reads it as
+  ##   doc of no call (suite "Article VI.9"), so it takes `#` and two spaces where it stands, and
+  ##   stays doc of that call (D1 b of #1020).
+  let
+    lines = source.split('\n')
+    code = source.codeOnly.split('\n')
+    kept = source.codeAndComments.split('\n')
+    calling = source.linesCalling(declaring)
+  for c in 0 ..< lines.len - 1:
+    let first = c + 1
+    if not calling[c] or not isDoc(code[first], kept[first]) or
+        lines[first].indentWidth <= lines[c].indentWidth:
+      continue
+    var last = first
+    while last + 1 < lines.len and isDoc(code[last + 1], kept[last + 1]): inc last
+    let written = toSeq(first .. last).mapIt(lines[it].strip).marked
+    var move = MoveDoc(
+      line: c,
+      shape: Shape.CallHash,
+      first: first,
+      last: last,
+      got: code[c].wordFirst,
+    )
+    for k in first .. last:
+      move.lines.add ' '.repeat(lines[k].indentWidth) & written[k - first]
+      move.origins.add k
+    result.add move
+
+
 func movesDoc(source: string): seq[MoveDoc] =
-  ## Find each doc out of its position (VI.9; STYLE.md §5), by line it hangs from and by its
-  ##   placement, in order of first line each replaces.
-  (source.movesLine & source.movesPlaced).sortedByIt((it.first, it.line))
+  ## Find each doc out of its position (VI.9; STYLE.md §5), by line it hangs from, by its
+  ##   placement, for value opening `block`, for section and for doc opening body of call, in
+  ##   order of first line each replaces.
+  let
+    found = source.placements
+    declaring = source.sections
+    valued = source.blocks(found, declaring)
+  (
+    source.movesLine(valued, declaring, source.linesBodied) & source.movesPlaced(found) &
+    source.movesBlock(valued) & source.movesSection(source.sectionsDoc(found, declaring)) &
+    source.movesCall(declaring)
+  ).sortedByIt((it.first, it.line))
 
 
 func checkDocs*(path, source: string): seq[Report] =
-  ## Report doc of type, field, binding, enum member, routine or `type` section out of its
-  ##   position (VI.9; STYLE.md §5).
+  ## Report doc of type, field, binding, enum member, routine or section out of its position
+  ##   (VI.9; STYLE.md §5).
   ##   Named by its suite and `fixes.nim` alone until static pass calls it (`fixes.nim`).
   for move in source.movesDoc:
     let message =
@@ -840,9 +1652,27 @@ func checkDocs*(path, source: string): seq[Report] =
           move.got & "`."
       of Shape.Close:
         "Doc of value over brackets stands after its close; got it below `" & move.got & "`."
-      of Shape.Block:
-        "Doc of value opening `block` stands after `=`, with `block` on next line; got it " &
-          "below `" & move.got & "`."
+      of Shape.BlockInside:
+        "Doc of value opening `block` stands above its declaration, after `#` and two spaces; " &
+          "got it inside block of `" & move.got & "`."
+      of Shape.BlockAfter:
+        "Doc of value opening `block` stands above its declaration, after `#` and two spaces; " &
+          "got it after `block:` of `" & move.got & "`."
+      of Shape.BlockHash:
+        "Doc above value opening `block` takes `#` and two spaces, since `nim doc` reads none " &
+          "there; got `##` above `" & move.got & "`."
+      of Shape.BlockMark:
+        "Doc above value opening `block` takes `#` and two spaces, since `nim doc` reads none " &
+          "there; got plain `#` comment above `" & move.got & "`."
+      of Shape.BlockBlank:
+        "Doc above value opening `block` takes blank line above it; got no blank line above " &
+          "doc of `" & move.got & "`."
+      of Shape.BlockTwice:
+        "Doc of value opening `block` stands above its declaration, as one doc; got comment " &
+          "above `" & move.got & "` and other doc of it, which hand joins."
+      of Shape.BlockBelow:
+        "Value opening `block` keeps `block:` on its `=` line, so body takes one indent; got " &
+          "`block` below `=` of `" & move.got & "`, whose body hand dedents."
       of Shape.Signature:
         "Doc of routine stands on line after its signature; got it on signature line of `" &
           move.got & "`."
@@ -852,8 +1682,40 @@ func checkDocs*(path, source: string): seq[Report] =
       of Shape.Body:
         "Doc of routine stands at indent of its body; got indent `" & $move.indent & "` in `" &
           move.got & "`."
-      of Shape.Group: "Group doc of `type` section stands on keyword line; got it on next line."
-    result.add initReport(path, move.line + 1, Rule.PositionDoc, message)
+      of Shape.MarkUnread:
+        "Doc inside body takes `#` and two spaces, since `nim doc` reads none there; got `##` " &
+          "of `" & move.got & "`."
+      of Shape.CallHash:
+        "Doc opening body of call takes `#` and two spaces, since `nim doc` reads it as doc of " &
+            "no call; got `##` below `" & move.got & "`."
+      of Shape.SectionHash:
+        "Doc on keyword line of section takes `#` and two spaces, since `nim doc` reads none " &
+            "there; got `##` on `" & move.got & "`."
+      of Shape.SectionMark:
+        "Doc on keyword line of section takes `#` and two spaces, since `nim doc` reads none " &
+            "there; got plain `#` comment on `" & move.got & "`."
+      of Shape.SectionOutline:
+        "Doc of section over lines stands above its keyword, after `#` and two spaces; got it " &
+            "on keyword line of `" & move.got & "`."
+      of Shape.SectionAbove:
+        "One-line doc of section stands on its keyword line where it fits, after `#` and two " &
+            "spaces; got it above `" & move.got & "`."
+      of Shape.SectionHashAbove:
+        "Doc above keyword of section takes `#` and two spaces, since `nim doc` reads none " &
+            "there; got `##` above `" & move.got & "`."
+      of Shape.SectionMarkAbove:
+        "Doc above keyword of section takes `#` and two spaces, since `nim doc` reads none " &
+            "there; got plain `#` comment above `" & move.got & "`."
+      of Shape.SectionBelow:
+        "Doc of section stands on its keyword line, or above it where that line is too long; " &
+            "got it below `" & move.got & "`."
+    result.add initReport(
+      path,
+      move.line + 1,
+      Rule.PositionDoc,
+      message,
+      help = "move the doc to the place that the message names",
+    )
 
 
 func fixDocs*(path, source: string): Fix =
@@ -868,7 +1730,7 @@ func fixDocs*(path, source: string): Fix =
     if moves.len > 0 and move.first <= moves[^1].last: continue
     moves.add move
   for move in moves.reversed:
-    let traced = move.origins.mapIt(origin[it])
+    let traced = move.origins.mapIt(if it < 0: 0 else: origin[it])
     lines = lines[0 ..< move.first] & move.lines & lines[move.last + 1 .. ^1]
     origin = origin[0 ..< move.first] & traced & origin[move.last + 1 .. ^1]
   result.source = lines.join("\n")
@@ -939,6 +1801,7 @@ func defaults(source: string): seq[Default] =
       if not is_exact or value.len == 0: continue
       result.add Default(
         line: tokens[colon].line,
+        start: tokens[first].first,
         first: tokens[colon - 1].after,
         after: tokens[equals].first,
         got: source[tokens[first].first ..< tokens[last].after],
@@ -949,11 +1812,16 @@ func checkDefaults*(path, source: string): seq[Report] =
   ## Report parameter stating type its literal default gives exactly (X.12).
   ##   Named by its suite and `fixes.nim` alone until static pass calls it (`fixes.nim`).
   for d in source.defaults:
+    let (column, span) = source.placedIn(d.first, d.after)
     result.add initReport(
       path,
       d.line + 1,
       Rule.DefaultLiteral,
       "Parameter states its type only where default does not fix it; got `" & d.got & "`.",
+      expected = some(d.got[0 ..< d.first - d.start] & " " & d.got[d.after - d.start .. ^1]),
+      help = "drop the type of the parameter, since its default fixes it",
+      column = column,
+      span = span,
     )
 
 

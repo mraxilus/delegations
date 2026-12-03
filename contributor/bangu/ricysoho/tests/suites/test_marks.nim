@@ -43,14 +43,14 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, sequtils, unittest]
+import std/[algorithm, options, sequtils, strutils, tables, unittest]
 
 import ../../src/ricysoho/grammar {.all.}
 import ../../src/ricysoho/[nif, prose, selmaho, stream, tanru]
 import ./[corpora, reader_nif]
 
 
-type
+type  # lo klesi pe le cipra pe lo srera sinxa
   Refused = tuple[key, text: string, strict: ReadingText, marked: ReadingMarked]
     ## lo selci'a poi `readText` to'e curmi ke'a ku'o .e le re se tcidu pe le selci'a
 
@@ -69,7 +69,7 @@ type
       ##       le re tricu to `isCovering` toi
 
 
-const
+const  # lo stodi pe le cipra pe lo srera sinxa
   COUNT_READ_LEAST = 1800
     ## lo mecraiterkancu be lo selci'a pe le selci'aste zi'e poi se tcidu
     ##   .i le selci'aste cu vasru 1941 selci'a
@@ -94,6 +94,24 @@ const
     ##   .i le nu tcidu cu nitcu lo temci poi jibni `2 s` ne'i lo cikryzba
   STOP_EXPECTED_MOST = 8
     ## lo rairterkancu be lo genvla poi lidne lo nu sisti ku'o ne'i le flalu pe `expects`
+  COUNT_WANTED_LEAST = 50
+    ## lo mecraiterkancu be lo nu sisti poi denpa su'o javni ku'o ne'i ro selci'a poi se to'e curmi
+  EXAMPLES_WANTED = [
+    ("lo mlatu cu cu klama", "(srera 12 0 sentence (nitcu bridi_tail BAI "),
+      # le gerna cu sisti bu'u le remoi be zo cu
+      #   .i le jufra cu krasi bu'u li 0
+    ("mi klama le", "(srera 11 9 sumti_6 (nitcu sumti_tail BAI "),
+      # le gerna cu sisti bu'u le fanmo
+      #   .i le sumti cu krasi bu'u zo le
+    ("le", "(srera 2 0 sumti_6 (nitcu sumti_tail BAI "),  # le sumti cu krasi bu'u li 0
+    ("cu", "(srera 0 0 "),
+      # no javni cu ca'o kalri
+      #   .i se ki'u bo le re stuzi cu mintu
+  ]
+    ## lo selci'a ce'o lo krasi be lo srejge pe ke'a zi'e poi `toNifParts` ciska ke'a
+    ##   .i le pamoi namcu cu stuzi le nu sisti
+    ##   .i le remoi namcu cu stuzi lo krasi be le javni poi ca'o kalri
+    ##   .i `nitcu` vasru ro javni poi denpa gi'e lidne ro genvla
   TEXTS_CONSTRUCTED = [
     # `Stream` to'e curmi ki'u lo lerfu ce'o lo lerfu ce'o lo nu basna ce'o lo nu sitna ce'o lo nu
     #     fendi
@@ -137,7 +155,8 @@ const
     "le,nu mi klama", "mi KLAmaku", "zoi gy. a, b .gy. cu glico", "mi klama si si fa'omi do",
     "mi html ui", "ba'e mi si do", "lo'u mi su do", "zo su si si", "mi klama fa'o\t.ui\n",
     "mi ponse €5 .e $6", "lo jdima cu du 86,000,704.75€", "mi ponse ci ¥5 .i 50¢ cu cmalu",
-    "5 € .i 5€6 .i mi ponse £5",
+    "5 € .i 5€6 .i mi ponse £5", "li -5% .e li ½", "mi ponse ~5€ .e li π", "li 2π .i li 5-3",
+    "li -∞ .i mi ponse -$5 .e €½ .i 5€-5",
   ]
     ## lo selci'a poi selfi'i fi le flalu pe lo gacri
     ##   .i le selci'a cu vasru slaka bu .e lo brale'u .e lo nu sitna poi vasru lo sinxa ku'o .e lo
@@ -178,11 +197,11 @@ const
     # le gerna cu sisti bu'u le fanmo be le selci'a ne'i `sumti-6` noi ckini li 97 gi'e denpa
     (
       text: "mi klama le",
-      module: "(srera 11 sumti_6 (nitcu BAI BU BY CAhA COI CUhE DOI FAhA FEhE FIhO GOI " &
-        "GOhA GUhA JAI KE KI KOhA LA LAU LAhE LE LI LOhU LU ME MOhI NA NAhE NOI NU NUhA PA PU " &
-        "SE SEI SOI TAhE TEI TO VA VEI VEhA VIhA XI ZAhO ZEI ZEhA ZI ZO ZOI BRIVLA) " &
-        "(sentence 0 (sumti_6 80 (KOhA 0 2 \"mi\")) (bridi_tail_3 50 " &
-        "(tanru_unit_2 130 (BRIVLA 3 8 \"klama\")) (tail_terms))) (LE 9 11 \"le\"))",
+      module: "(srera 11 9 sumti_6 (nitcu sumti_tail BAI BU BY CAhA COI CUhE DOI FAhA FEhE FIhO " &
+        "GOI GOhA GUhA JAI KE KI KOhA LA LAU LAhE LE LI LOhU LU ME MOhI NA NAhE NOI NU NUhA PA " &
+        "PU SE SEI SOI TAhE TEI TO VA VEI VEhA VIhA XI ZAhO ZEI ZEhA ZI ZO ZOI BRIVLA) (sentence " &
+        "0 (sumti_6 80 (KOhA 0 2 \"mi\")) (bridi_tail_3 50 (tanru_unit_2 130 (BRIVLA 3 8 " &
+        "\"klama\")) (tail_terms))) (LE 9 11 \"le\"))",
     ),  # le selci'a cu selka'a ba zo le
     # le selci'a poi lidne zo su stali ta'i lo nu pu se tcidu kei gi'e lidne lo selci'a poi se lidne
     #     zo su
@@ -204,17 +223,17 @@ const
     #   .i denpa bu .e slaka bu poi zvati lo jbini be lo lerfu cu pagbu pa selci'avla
     (
       text: "li 3.1,4 du",
-      module: "(srera 9 sumti_6 (nitcu BAI BIhI BU BY CAhA COI CUhE DOI FAhA FEhE FUhA GA GAhO " &
-        "GUhA JOI JOhI KE KI LAU LAhE MAhO MOhE MOhI NAhE NAhU NIhE PA PEhO PU SE SEI SOI TAhE " &
-        "TEI TO VA VEI VEhA VIhA VUhU XI ZAhO ZEhA ZI) (LI 0 2 \"li\") (rivbi Stream Comma 3 8 " &
-        "\"3.1,4\") (bridi_tail_3 0 (tanru_unit_2 130 (GOhA 9 11 \"du\")) (tail_terms)))",
+      module: "(srera 9 0 sumti_6 (nitcu mex BAI BIhI BU BY CAhA COI CUhE DOI FAhA FEhE FUhA GA " &
+        "GAhO GUhA JOI JOhI KE KI LAU LAhE MAhO MOhE MOhI NAhE NAhU NIhE PA PEhO PU SE SEI SOI " &
+        "TAhE TEI TO VA VEI VEhA VIhA VUhU XI ZAhO ZEhA ZI) (LI 0 2 \"li\") (rivbi Stream Comma " &
+        "3 8 \"3.1,4\") (bridi_tail_3 0 (tanru_unit_2 130 (GOhA 9 11 \"du\")) (tail_terms)))",
     ),  # pa selci'avla poi vasru denpa bu .e slaka bu poi na mapti cu se to'e curmi ta'i pa pagbu
     (
       text: "li 3,14.5 du",
-      module: "(srera 10 sumti_6 (nitcu BAI BIhI BU BY CAhA COI CUhE DOI FAhA FEhE FUhA GA GAhO " &
-        "GUhA JOI JOhI KE KI LAU LAhE MAhO MOhE MOhI NAhE NAhU NIhE PA PEhO PU SE SEI SOI TAhE " &
-        "TEI TO VA VEI VEhA VIhA VUhU XI ZAhO ZEhA ZI) (LI 0 2 \"li\") (rivbi Stream Comma 3 9 " &
-        "\"3,14.5\") (bridi_tail_3 0 (tanru_unit_2 130 (GOhA 10 12 \"du\")) (tail_terms)))",
+      module: "(srera 10 0 sumti_6 (nitcu mex BAI BIhI BU BY CAhA COI CUhE DOI FAhA FEhE FUhA GA " &
+        "GAhO GUhA JOI JOhI KE KI LAU LAhE MAhO MOhE MOhI NAhE NAhU NIhE PA PEhO PU SE SEI SOI " &
+        "TAhE TEI TO VA VEI VEhA VIhA VUhU XI ZAhO ZEhA ZI) (LI 0 2 \"li\") (rivbi Stream Comma " &
+        "3 9 \"3,14.5\") (bridi_tail_3 0 (tanru_unit_2 130 (GOhA 10 12 \"du\")) (tail_terms)))",
     ),  # denpa bu poi zvati lo jbini be re lerfu cu na fendi le selci'avla poi se to'e curmi
     (
       text: "mi fa'o 3.5 do",
@@ -240,6 +259,13 @@ func leaves(node: Node): seq[int] =
   ## dunda lo liste be lo namcu pe ro pezli poi zvati ne'i le jgena ku'o ta'i le porsi pe le tricu
   if node.is_terminal: return @[node.at]
   for child in node.children: result.add child.leaves
+
+
+func stops(node: Node): seq[Stop] =
+  ## dunda ro stistu pe le tricu ta'i le porsi pe le tricu
+  if node.is_terminal: return
+  if node.stop.isSome: result.add node.stop.get
+  for child in node.children: result.add child.stops
 
 
 func isRead(marked: ReadingMarked, unit: Unit): bool =
@@ -514,6 +540,21 @@ suite "Internal: Marks":
           #     bu'u lo stuzi poi le gerna cu sisti bu'u ke'a
       inc count
     check count == COUNT_EXPECTED  # ja'i `IX.3` lo bandu cu ralte lo nu sisti
+
+
+  test "Error waits for rules of CLL 21.1, each once, from word where its open rule starts":
+    var count = 0
+    for (key, text, strict, marked) in pool.refused:
+      checkpoint key & ": " & text
+      for stop in marked.tree.stops:
+        check stop.opened <= stop.at  # ja'i le krapinka pe `grammar.nim`
+        check stop.wanted == stop.wanted.sorted.deduplicate(isSorted = true)
+        for rule in stop.wanted: check rule in LUT_NUMBER_BY_RULE
+        if stop.wanted.len > 0: inc count
+    check count >= COUNT_WANTED_LEAST  # ja'i `IX.3` lo bandu cu ralte lo nu denpa
+    for (text, head) in EXAMPLES_WANTED:
+      checkpoint text
+      check head in readTextParts(text).reading.toNifParts  # ja'i le krapinka pe `nif.nim`
 
 
   test "Worked examples write as module suites hold, byte for byte, and read back":

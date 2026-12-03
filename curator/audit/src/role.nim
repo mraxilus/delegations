@@ -49,7 +49,7 @@ import std/[options, sequtils, strutils, unicode]
 import ./[commits, domains, english, findings, markdown]
 
 
-type
+type  #  TODO: Document.
   Shape = tuple[opening, closing: string]
     ## Define shape of one line harness writes above role line, known by its two ends alone.
 
@@ -58,7 +58,7 @@ type
     shapes {.requiresInit.}: seq[Shape]  ## Shape of each line of block, in order.
 
 
-const
+const  #  TODO: Document.
   KEY_ROLE* = "**Role:**"  ## Opening of role line, bold as every prompt and template writes it.
   COMMENT_OPEN = "<!--"  ## Opening of HTML comment, which unfilled template carries after key.
   COMMENT_CLOSE = "-->"  ## Closing of HTML comment.
@@ -73,10 +73,11 @@ const
   ECHO_MAX* = 72
     ## Runes echoed back from opening line: it is whatever somebody typed, and body opening
     ## with whole paragraph would otherwise print that paragraph as finding.
+
+  #  Lines above role line finding quotes at most: twice block of longest listed harness, so
+  #    block of new harness shows whole, and body whose role line stands low prints no whole
+  #    opening.
   LINES_QUOTED* = block:
-    ## Lines above role line finding quotes at most: twice block of longest listed harness, so
-    ##   block of new harness shows whole, and body whose role line stands low prints no whole
-    ##   opening.
     var longest = 0
     for harness in HARNESSES: longest = max(longest, harness.shapes.len)
     2 * longest
@@ -162,13 +163,16 @@ func checkRole*(branch, body: string; labels: openArray[string]): seq[Finding] =
     result.add finding(
       "",
       0,
+      Check.LineRole,
       "Pull request must open with `" & KEY_ROLE & " " & expected &
         "`, which its branch names; got " & body.openingQuoted & ".",
+      expected = some(KEY_ROLE & " " & expected),
     )
   if expected notin labels:
     result.add finding(
       "",
       0,
+      Check.LabelRole,
       "Pull request must carry label `" & expected & "`, which job `label` of `role.yml` adds " &
         "from its branch; got `" & labels.join(", ") & "`.",
     )
@@ -184,6 +188,7 @@ func checkTitle*(branch, title: string): seq[Finding] =
     result.add finding(
       "",
       0,
+      Check.TitlePull,
       "Pull request title must match `type(scope): lowercase summary` without final period, " &
         "since merge commit takes it as subject; got `" & title.shortened & "`.",
     )
@@ -191,13 +196,16 @@ func checkTitle*(branch, title: string): seq[Finding] =
     result.add finding(
       "",
       0,
+      Check.ScopeTitle,
       "Pull request title scope must be `" & scope.get & "`; got `" & title.shortened & "`.",
     )
   if title.runeLen > SUBJECT_MAX:
     result.add finding(
       "",
       0,
+      Check.WidthTitle,
       "Pull request title exceeds " & $SUBJECT_MAX & " characters; got `" & $title.runeLen & "`.",
+      expected = some("at most " & $SUBJECT_MAX),
     )
 
 
@@ -326,6 +334,7 @@ func checkSummary(part: Section): seq[Finding] =
     result.add finding(
       "",
       0,
+      Check.SummarySection,
       "Section `" & part.heading & "` opens with summary of one to three sentences, then its " &
         "points; got " & got & ".",
     )
@@ -346,6 +355,7 @@ func checkBodyPull*(body: string): seq[Finding] =
     result.add finding(
       "",
       0,
+      Check.HeadingsBody,
       "Pull request body holds " & named & " and `" & HEADINGS_PULL[^1] & "`, once each and " &
         "in that order; got " & got & ".",
     )
@@ -356,7 +366,9 @@ func checkBodyPull*(body: string): seq[Finding] =
     result.add finding(
       "",
       0,
+      Check.LengthBody,
       "Pull request body shows at most " & $CHARACTERS_BODY & " characters while each fold " &
-        "is closed, with each link counted by its text; fold long output in `<details>`; got `" &
-        $shown & "`.",
+        "is closed, with each link counted by its text; got `" & $shown & "`.",
+      expected = some("at most " & $CHARACTERS_BODY),
+      help = "fold long output in `<details>`",
     )

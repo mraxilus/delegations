@@ -8,10 +8,10 @@
     "sizeof_multivector": 128
   },
   "taken": {
-    "date": "2026-11-15",
+    "date": "2026-11-30",
     "machine": "linux amd64, 4 cores, Intel(R) Xeon(R) Processor @ 2.10GHz, family 6 model 207",
     "nim": "14991af742d0833503741fd9a0918133d1bcf8a4",
-    "pga": "3d9696edbaaa5dca655c3024174bd46fd156d7c6",
+    "pga": "7ef9f4dbfaaad9c229feee3787e16f25b612ab63",
     "flags": "-d:release"
   },
   "functions": {
@@ -57,92 +57,6 @@
         "bytes_copied": 0,
         "bytes_intermediates": 0,
         "bytes_moved": 384
-      }
-    },
-    "index(Basis)": {
-      "symbol": "index",
-      "module": "pga/multivectors",
-      "params": [
-        "Basis"
-      ],
-      "returns": "int",
-      "inline": true,
-      "own": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 0,
-        "intermediates": 0,
-        "copies": 0,
-        "checks": 0,
-        "calls": 0,
-        "allocations": 0,
-        "lines": 3
-      },
-      "total": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 0,
-        "intermediates": 0,
-        "copies": 0,
-        "checks": 0,
-        "calls": 0,
-        "allocations": 0,
-        "lines": 3
-      },
-      "movement": {
-        "bytes_read": 0,
-        "bytes_written": 8,
-        "bytes_zeroed": 0,
-        "bytes_copied": 0,
-        "bytes_intermediates": 0,
-        "bytes_moved": 8
-      }
-    },
-    "index(Basis)#u10751": {
-      "symbol": "index",
-      "module": "pga/operators",
-      "params": [
-        "Basis"
-      ],
-      "returns": "int",
-      "inline": true,
-      "own": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 0,
-        "divides": 0,
-        "fills_zero": 0,
-        "intermediates": 0,
-        "copies": 0,
-        "checks": 3,
-        "calls": 3,
-        "allocations": 2,
-        "lines": 58
-      },
-      "total": {
-        "multiplies": 0,
-        "adds": 0,
-        "subtractions": 8,
-        "divides": 2,
-        "fills_zero": 0,
-        "intermediates": 0,
-        "copies": 0,
-        "checks": 25,
-        "calls": 56,
-        "allocations": 8,
-        "lines": 2792
-      },
-      "movement": {
-        "bytes_read": 0,
-        "bytes_written": 8,
-        "bytes_zeroed": 0,
-        "bytes_copied": 0,
-        "bytes_intermediates": 0,
-        "bytes_moved": 8
       }
     },
     "denseWedge(Multivector,Multivector)": {
@@ -999,9 +913,9 @@
         "intermediates": 0,
         "copies": 0,
         "checks": 0,
-        "calls": 48,
+        "calls": 0,
         "allocations": 0,
-        "lines": 35
+        "lines": 26
       },
       "total": {
         "multiplies": 0,
@@ -1012,9 +926,9 @@
         "intermediates": 0,
         "copies": 0,
         "checks": 0,
-        "calls": 48,
+        "calls": 0,
         "allocations": 0,
-        "lines": 179
+        "lines": 26
       },
       "movement": {
         "bytes_read": 256,
@@ -1087,9 +1001,9 @@
         "intermediates": 0,
         "copies": 0,
         "checks": 0,
-        "calls": 48,
+        "calls": 0,
         "allocations": 0,
-        "lines": 39
+        "lines": 30
       },
       "total": {
         "multiplies": 0,
@@ -1100,9 +1014,9 @@
         "intermediates": 0,
         "copies": 0,
         "checks": 0,
-        "calls": 48,
+        "calls": 0,
         "allocations": 0,
-        "lines": 183
+        "lines": 30
       },
       "movement": {
         "bytes_read": 256,
@@ -1527,9 +1441,9 @@
         "intermediates": 0,
         "copies": 0,
         "checks": 0,
-        "calls": 32,
+        "calls": 0,
         "allocations": 0,
-        "lines": 36
+        "lines": 30
       },
       "total": {
         "multiplies": 16,
@@ -1540,9 +1454,9 @@
         "intermediates": 0,
         "copies": 0,
         "checks": 0,
-        "calls": 32,
+        "calls": 0,
         "allocations": 0,
-        "lines": 132
+        "lines": 30
       },
       "movement": {
         "bytes_read": 136,
@@ -2302,9 +2216,9 @@
         "intermediates": 0,
         "copies": 0,
         "checks": 0,
-        "calls": 32,
+        "calls": 0,
         "allocations": 0,
-        "lines": 36
+        "lines": 30
       },
       "total": {
         "multiplies": 0,
@@ -2315,9 +2229,9 @@
         "intermediates": 0,
         "copies": 0,
         "checks": 0,
-        "calls": 32,
+        "calls": 0,
         "allocations": 0,
-        "lines": 132
+        "lines": 30
       },
       "movement": {
         "bytes_read": 128,
@@ -2455,6 +2369,49 @@
         "bytes_copied": 0,
         "bytes_intermediates": 128,
         "bytes_moved": 304
+      }
+    },
+    "index(Basis)": {
+      "symbol": "index",
+      "module": "pga/operators",
+      "params": [
+        "Basis"
+      ],
+      "returns": "int",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 3,
+        "calls": 3,
+        "allocations": 2,
+        "lines": 58
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 8,
+        "divides": 2,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 25,
+        "calls": 56,
+        "allocations": 8,
+        "lines": 2792
+      },
+      "movement": {
+        "bytes_read": 0,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 8
       }
     },
     "denseNormBulk(Multivector)": {
@@ -2990,9 +2947,9 @@
         "intermediates": 1,
         "copies": 0,
         "checks": 1,
-        "calls": 33,
+        "calls": 1,
         "allocations": 0,
-        "lines": 60
+        "lines": 54
       },
       "total": {
         "multiplies": 20,
@@ -3003,9 +2960,9 @@
         "intermediates": 1,
         "copies": 0,
         "checks": 1,
-        "calls": 33,
+        "calls": 1,
         "allocations": 0,
-        "lines": 172
+        "lines": 70
       },
       "movement": {
         "bytes_read": 128,
@@ -3076,9 +3033,9 @@
         "intermediates": 1,
         "copies": 0,
         "checks": 1,
-        "calls": 33,
+        "calls": 1,
         "allocations": 0,
-        "lines": 60
+        "lines": 54
       },
       "total": {
         "multiplies": 20,
@@ -3089,9 +3046,9 @@
         "intermediates": 1,
         "copies": 0,
         "checks": 1,
-        "calls": 33,
+        "calls": 1,
         "allocations": 0,
-        "lines": 172
+        "lines": 70
       },
       "movement": {
         "bytes_read": 128,
@@ -5399,6 +5356,436 @@
         "bytes_moved": 64
       }
     },
+    "normBulk(PointRound)": {
+      "symbol": "normBulk",
+      "module": "reference/conformal2",
+      "params": [
+        "PointRound"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 2,
+        "adds": 1,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 2,
+        "adds": 1,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 32,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 40
+      }
+    },
+    "normWeight(PointRound)": {
+      "symbol": "normWeight",
+      "module": "reference/conformal2",
+      "params": [
+        "PointRound"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 1,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 1,
+        "allocations": 0,
+        "lines": 7
+      },
+      "movement": {
+        "bytes_read": 32,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 40
+      }
+    },
+    "normBulkFlat(PointRound)": {
+      "symbol": "normBulkFlat",
+      "module": "reference/conformal2",
+      "params": [
+        "PointRound"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 1,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 1,
+        "allocations": 0,
+        "lines": 7
+      },
+      "movement": {
+        "bytes_read": 32,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 40
+      }
+    },
+    "normWeightFlat(PointRound)": {
+      "symbol": "normWeightFlat",
+      "module": "reference/conformal2",
+      "params": [
+        "PointRound"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 32,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 40
+      }
+    },
+    "normRadius(PointRound)": {
+      "symbol": "normRadius",
+      "module": "reference/conformal2",
+      "params": [
+        "PointRound"
+      ],
+      "returns": "ScalarHomogeneous",
+      "inline": true,
+      "own": {
+        "multiplies": 4,
+        "adds": 0,
+        "subtractions": 2,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 1,
+        "allocations": 0,
+        "lines": 23
+      },
+      "total": {
+        "multiplies": 4,
+        "adds": 0,
+        "subtractions": 2,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 1,
+        "allocations": 0,
+        "lines": 27
+      },
+      "movement": {
+        "bytes_read": 32,
+        "bytes_written": 16,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 48
+      }
+    },
+    "normBulkSquared(PointRound)": {
+      "symbol": "normBulkSquared",
+      "module": "reference/conformal2",
+      "params": [
+        "PointRound"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 2,
+        "adds": 1,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 2,
+        "adds": 1,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 32,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 40
+      }
+    },
+    "normWeightSquared(PointRound)": {
+      "symbol": "normWeightSquared",
+      "module": "reference/conformal2",
+      "params": [
+        "PointRound"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 1,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 1,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 32,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 40
+      }
+    },
+    "normBulkFlatSquared(PointRound)": {
+      "symbol": "normBulkFlatSquared",
+      "module": "reference/conformal2",
+      "params": [
+        "PointRound"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 1,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 1,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 32,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 40
+      }
+    },
+    "normWeightFlatSquared(PointRound)": {
+      "symbol": "normWeightFlatSquared",
+      "module": "reference/conformal2",
+      "params": [
+        "PointRound"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 32,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 40
+      }
+    },
+    "normRadiusSquared(PointRound)": {
+      "symbol": "normRadiusSquared",
+      "module": "reference/conformal2",
+      "params": [
+        "PointRound"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 4,
+        "adds": 0,
+        "subtractions": 2,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 4,
+        "adds": 0,
+        "subtractions": 2,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 32,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 40
+      }
+    },
     "attitude(PointRound)": {
       "symbol": "attitude",
       "module": "reference/conformal2",
@@ -6085,6 +6472,436 @@
         "bytes_copied": 0,
         "bytes_intermediates": 0,
         "bytes_moved": 96
+      }
+    },
+    "normBulk(Dipole)": {
+      "symbol": "normBulk",
+      "module": "reference/conformal2",
+      "params": [
+        "Dipole"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 1,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 1,
+        "allocations": 0,
+        "lines": 7
+      },
+      "movement": {
+        "bytes_read": 48,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 56
+      }
+    },
+    "normWeight(Dipole)": {
+      "symbol": "normWeight",
+      "module": "reference/conformal2",
+      "params": [
+        "Dipole"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 2,
+        "adds": 1,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 2,
+        "adds": 1,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 48,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 56
+      }
+    },
+    "normBulkFlat(Dipole)": {
+      "symbol": "normBulkFlat",
+      "module": "reference/conformal2",
+      "params": [
+        "Dipole"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 2,
+        "adds": 1,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 2,
+        "adds": 1,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 48,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 56
+      }
+    },
+    "normWeightFlat(Dipole)": {
+      "symbol": "normWeightFlat",
+      "module": "reference/conformal2",
+      "params": [
+        "Dipole"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 1,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 1,
+        "allocations": 0,
+        "lines": 7
+      },
+      "movement": {
+        "bytes_read": 48,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 56
+      }
+    },
+    "normRadius(Dipole)": {
+      "symbol": "normRadius",
+      "module": "reference/conformal2",
+      "params": [
+        "Dipole"
+      ],
+      "returns": "ScalarHomogeneous",
+      "inline": true,
+      "own": {
+        "multiplies": 5,
+        "adds": 0,
+        "subtractions": 3,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 1,
+        "allocations": 0,
+        "lines": 23
+      },
+      "total": {
+        "multiplies": 5,
+        "adds": 0,
+        "subtractions": 3,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 1,
+        "allocations": 0,
+        "lines": 27
+      },
+      "movement": {
+        "bytes_read": 48,
+        "bytes_written": 16,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 64
+      }
+    },
+    "normBulkSquared(Dipole)": {
+      "symbol": "normBulkSquared",
+      "module": "reference/conformal2",
+      "params": [
+        "Dipole"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 1,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 1,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 48,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 56
+      }
+    },
+    "normWeightSquared(Dipole)": {
+      "symbol": "normWeightSquared",
+      "module": "reference/conformal2",
+      "params": [
+        "Dipole"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 2,
+        "adds": 1,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 2,
+        "adds": 1,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 48,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 56
+      }
+    },
+    "normBulkFlatSquared(Dipole)": {
+      "symbol": "normBulkFlatSquared",
+      "module": "reference/conformal2",
+      "params": [
+        "Dipole"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 2,
+        "adds": 1,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 2,
+        "adds": 1,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 48,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 56
+      }
+    },
+    "normWeightFlatSquared(Dipole)": {
+      "symbol": "normWeightFlatSquared",
+      "module": "reference/conformal2",
+      "params": [
+        "Dipole"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 1,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 1,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 48,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 56
+      }
+    },
+    "normRadiusSquared(Dipole)": {
+      "symbol": "normRadiusSquared",
+      "module": "reference/conformal2",
+      "params": [
+        "Dipole"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 5,
+        "adds": 0,
+        "subtractions": 3,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 5,
+        "adds": 0,
+        "subtractions": 3,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 48,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 56
       }
     },
     "attitude(Dipole)": {
@@ -6775,6 +7592,436 @@
         "bytes_moved": 64
       }
     },
+    "normBulk(Circle)": {
+      "symbol": "normBulk",
+      "module": "reference/conformal2",
+      "params": [
+        "Circle"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 32,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 40
+      }
+    },
+    "normWeight(Circle)": {
+      "symbol": "normWeight",
+      "module": "reference/conformal2",
+      "params": [
+        "Circle"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 1,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 1,
+        "allocations": 0,
+        "lines": 7
+      },
+      "movement": {
+        "bytes_read": 32,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 40
+      }
+    },
+    "normBulkFlat(Circle)": {
+      "symbol": "normBulkFlat",
+      "module": "reference/conformal2",
+      "params": [
+        "Circle"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 1,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 1,
+        "allocations": 0,
+        "lines": 7
+      },
+      "movement": {
+        "bytes_read": 32,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 40
+      }
+    },
+    "normWeightFlat(Circle)": {
+      "symbol": "normWeightFlat",
+      "module": "reference/conformal2",
+      "params": [
+        "Circle"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 2,
+        "adds": 1,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 2,
+        "adds": 1,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 32,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 40
+      }
+    },
+    "normRadius(Circle)": {
+      "symbol": "normRadius",
+      "module": "reference/conformal2",
+      "params": [
+        "Circle"
+      ],
+      "returns": "ScalarHomogeneous",
+      "inline": true,
+      "own": {
+        "multiplies": 4,
+        "adds": 1,
+        "subtractions": 1,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 1,
+        "allocations": 0,
+        "lines": 23
+      },
+      "total": {
+        "multiplies": 4,
+        "adds": 1,
+        "subtractions": 1,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 1,
+        "allocations": 0,
+        "lines": 27
+      },
+      "movement": {
+        "bytes_read": 32,
+        "bytes_written": 16,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 48
+      }
+    },
+    "normBulkSquared(Circle)": {
+      "symbol": "normBulkSquared",
+      "module": "reference/conformal2",
+      "params": [
+        "Circle"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 32,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 40
+      }
+    },
+    "normWeightSquared(Circle)": {
+      "symbol": "normWeightSquared",
+      "module": "reference/conformal2",
+      "params": [
+        "Circle"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 1,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 1,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 32,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 40
+      }
+    },
+    "normBulkFlatSquared(Circle)": {
+      "symbol": "normBulkFlatSquared",
+      "module": "reference/conformal2",
+      "params": [
+        "Circle"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 1,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 1,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 32,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 40
+      }
+    },
+    "normWeightFlatSquared(Circle)": {
+      "symbol": "normWeightFlatSquared",
+      "module": "reference/conformal2",
+      "params": [
+        "Circle"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 2,
+        "adds": 1,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 2,
+        "adds": 1,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 32,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 40
+      }
+    },
+    "normRadiusSquared(Circle)": {
+      "symbol": "normRadiusSquared",
+      "module": "reference/conformal2",
+      "params": [
+        "Circle"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 4,
+        "adds": 1,
+        "subtractions": 1,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 4,
+        "adds": 1,
+        "subtractions": 1,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 32,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 40
+      }
+    },
     "attitude(Circle)": {
       "symbol": "attitude",
       "module": "reference/conformal2",
@@ -7033,6 +8280,1038 @@
         "bytes_moved": 64
       }
     },
+    "bulk(PointFlat)": {
+      "symbol": "bulk",
+      "module": "reference/conformal2",
+      "params": [
+        "PointFlat"
+      ],
+      "returns": "PointFlat",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 5
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 5
+      },
+      "movement": {
+        "bytes_read": 24,
+        "bytes_written": 24,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 48
+      }
+    },
+    "weight(PointFlat)": {
+      "symbol": "weight",
+      "module": "reference/conformal2",
+      "params": [
+        "PointFlat"
+      ],
+      "returns": "PointFlat",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 5
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 5
+      },
+      "movement": {
+        "bytes_read": 24,
+        "bytes_written": 24,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 48
+      }
+    },
+    "bulkFlat(PointFlat)": {
+      "symbol": "bulkFlat",
+      "module": "reference/conformal2",
+      "params": [
+        "PointFlat"
+      ],
+      "returns": "PointFlat",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 9
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 9
+      },
+      "movement": {
+        "bytes_read": 24,
+        "bytes_written": 24,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 48
+      }
+    },
+    "weightFlat(PointFlat)": {
+      "symbol": "weightFlat",
+      "module": "reference/conformal2",
+      "params": [
+        "PointFlat"
+      ],
+      "returns": "PointFlat",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 7
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 7
+      },
+      "movement": {
+        "bytes_read": 24,
+        "bytes_written": 24,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 48
+      }
+    },
+    "normBulk(PointFlat)": {
+      "symbol": "normBulk",
+      "module": "reference/conformal2",
+      "params": [
+        "PointFlat"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 24,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 32
+      }
+    },
+    "normWeight(PointFlat)": {
+      "symbol": "normWeight",
+      "module": "reference/conformal2",
+      "params": [
+        "PointFlat"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 24,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 32
+      }
+    },
+    "normBulkFlat(PointFlat)": {
+      "symbol": "normBulkFlat",
+      "module": "reference/conformal2",
+      "params": [
+        "PointFlat"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 2,
+        "adds": 1,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 2,
+        "adds": 1,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 24,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 32
+      }
+    },
+    "normWeightFlat(PointFlat)": {
+      "symbol": "normWeightFlat",
+      "module": "reference/conformal2",
+      "params": [
+        "PointFlat"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 1,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 1,
+        "allocations": 0,
+        "lines": 7
+      },
+      "movement": {
+        "bytes_read": 24,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 32
+      }
+    },
+    "normBulkSquared(PointFlat)": {
+      "symbol": "normBulkSquared",
+      "module": "reference/conformal2",
+      "params": [
+        "PointFlat"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 24,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 32
+      }
+    },
+    "normWeightSquared(PointFlat)": {
+      "symbol": "normWeightSquared",
+      "module": "reference/conformal2",
+      "params": [
+        "PointFlat"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 24,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 32
+      }
+    },
+    "normBulkFlatSquared(PointFlat)": {
+      "symbol": "normBulkFlatSquared",
+      "module": "reference/conformal2",
+      "params": [
+        "PointFlat"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 2,
+        "adds": 1,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 2,
+        "adds": 1,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 24,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 32
+      }
+    },
+    "normWeightFlatSquared(PointFlat)": {
+      "symbol": "normWeightFlatSquared",
+      "module": "reference/conformal2",
+      "params": [
+        "PointFlat"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 1,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 1,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 24,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 32
+      }
+    },
+    "bulk(LineFlat)": {
+      "symbol": "bulk",
+      "module": "reference/conformal2",
+      "params": [
+        "LineFlat"
+      ],
+      "returns": "LineFlat",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 5
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 5
+      },
+      "movement": {
+        "bytes_read": 24,
+        "bytes_written": 24,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 48
+      }
+    },
+    "weight(LineFlat)": {
+      "symbol": "weight",
+      "module": "reference/conformal2",
+      "params": [
+        "LineFlat"
+      ],
+      "returns": "LineFlat",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 5
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 5
+      },
+      "movement": {
+        "bytes_read": 24,
+        "bytes_written": 24,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 48
+      }
+    },
+    "bulkFlat(LineFlat)": {
+      "symbol": "bulkFlat",
+      "module": "reference/conformal2",
+      "params": [
+        "LineFlat"
+      ],
+      "returns": "LineFlat",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 7
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 7
+      },
+      "movement": {
+        "bytes_read": 24,
+        "bytes_written": 24,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 48
+      }
+    },
+    "weightFlat(LineFlat)": {
+      "symbol": "weightFlat",
+      "module": "reference/conformal2",
+      "params": [
+        "LineFlat"
+      ],
+      "returns": "LineFlat",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 9
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 9
+      },
+      "movement": {
+        "bytes_read": 24,
+        "bytes_written": 24,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 48
+      }
+    },
+    "normBulk(LineFlat)": {
+      "symbol": "normBulk",
+      "module": "reference/conformal2",
+      "params": [
+        "LineFlat"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 24,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 32
+      }
+    },
+    "normWeight(LineFlat)": {
+      "symbol": "normWeight",
+      "module": "reference/conformal2",
+      "params": [
+        "LineFlat"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 24,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 32
+      }
+    },
+    "normBulkFlat(LineFlat)": {
+      "symbol": "normBulkFlat",
+      "module": "reference/conformal2",
+      "params": [
+        "LineFlat"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 1,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 1,
+        "allocations": 0,
+        "lines": 7
+      },
+      "movement": {
+        "bytes_read": 24,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 32
+      }
+    },
+    "normWeightFlat(LineFlat)": {
+      "symbol": "normWeightFlat",
+      "module": "reference/conformal2",
+      "params": [
+        "LineFlat"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 2,
+        "adds": 1,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 2,
+        "adds": 1,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 24,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 32
+      }
+    },
+    "normBulkSquared(LineFlat)": {
+      "symbol": "normBulkSquared",
+      "module": "reference/conformal2",
+      "params": [
+        "LineFlat"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 24,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 32
+      }
+    },
+    "normWeightSquared(LineFlat)": {
+      "symbol": "normWeightSquared",
+      "module": "reference/conformal2",
+      "params": [
+        "LineFlat"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 0,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 24,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 32
+      }
+    },
+    "normBulkFlatSquared(LineFlat)": {
+      "symbol": "normBulkFlatSquared",
+      "module": "reference/conformal2",
+      "params": [
+        "LineFlat"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 1,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 1,
+        "adds": 0,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 24,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 32
+      }
+    },
+    "normWeightFlatSquared(LineFlat)": {
+      "symbol": "normWeightFlatSquared",
+      "module": "reference/conformal2",
+      "params": [
+        "LineFlat"
+      ],
+      "returns": "float",
+      "inline": true,
+      "own": {
+        "multiplies": 2,
+        "adds": 1,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "total": {
+        "multiplies": 2,
+        "adds": 1,
+        "subtractions": 0,
+        "divides": 0,
+        "fills_zero": 0,
+        "intermediates": 0,
+        "copies": 0,
+        "checks": 0,
+        "calls": 0,
+        "allocations": 0,
+        "lines": 3
+      },
+      "movement": {
+        "bytes_read": 24,
+        "bytes_written": 8,
+        "bytes_zeroed": 0,
+        "bytes_copied": 0,
+        "bytes_intermediates": 0,
+        "bytes_moved": 32
+      }
+    },
     "grade(Basis)": {
       "symbol": "grade",
       "module": "pga/algebra",
@@ -7137,9 +9416,9 @@
         "intermediates": 0,
         "copies": 0,
         "checks": 0,
-        "calls": 2,
+        "calls": 0,
         "allocations": 0,
-        "lines": 46
+        "lines": 40
       },
       "total": {
         "multiplies": 0,
@@ -7150,9 +9429,9 @@
         "intermediates": 0,
         "copies": 0,
         "checks": 0,
-        "calls": 2,
+        "calls": 0,
         "allocations": 0,
-        "lines": 52
+        "lines": 40
       },
       "movement": {
         "bytes_read": 136,
@@ -7181,9 +9460,9 @@
         "intermediates": 0,
         "copies": 0,
         "checks": 1,
-        "calls": 3,
+        "calls": 1,
         "allocations": 0,
-        "lines": 51
+        "lines": 45
       },
       "total": {
         "multiplies": 0,
@@ -7194,9 +9473,9 @@
         "intermediates": 0,
         "copies": 0,
         "checks": 1,
-        "calls": 3,
+        "calls": 1,
         "allocations": 0,
-        "lines": 68
+        "lines": 56
       },
       "movement": {
         "bytes_read": 136,
@@ -7525,9 +9804,9 @@
         "intermediates": 0,
         "copies": 0,
         "checks": 48,
-        "calls": 129,
+        "calls": 113,
         "allocations": 0,
-        "lines": 99
+        "lines": 96
       },
       "total": {
         "multiplies": 0,
@@ -7538,9 +9817,9 @@
         "intermediates": 0,
         "copies": 0,
         "checks": 48,
-        "calls": 161,
+        "calls": 145,
         "allocations": 0,
-        "lines": 1000
+        "lines": 949
       },
       "movement": {
         "bytes_read": 128,
@@ -7710,9 +9989,9 @@
         "intermediates": 6,
         "copies": 0,
         "checks": 61,
-        "calls": 207,
+        "calls": 159,
         "allocations": 0,
-        "lines": 1442
+        "lines": 1289
       },
       "movement": {
         "bytes_read": 128,
@@ -9579,6 +11858,206 @@
         "bytes_moved": 256
       }
     },
+    "norm_bulk_round_point": {
+      "symbol": "|∙",
+      "alias": "normBulkRound",
+      "arity": 1,
+      "expression": "(|∙ m)",
+      "library": "|∙(Multivector)",
+      "reference": "normBulk(PointRound)",
+      "dense": "",
+      "cite": "2.87",
+      "bound": {
+        "shape": "NormPart",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 1,
+        "bytes_moved": 136
+      }
+    },
+    "norm_weight_round_point": {
+      "symbol": "|∘",
+      "alias": "normWeightRound",
+      "arity": 1,
+      "expression": "(|∘ m)",
+      "library": "|∘(Multivector)",
+      "reference": "normWeight(PointRound)",
+      "dense": "",
+      "cite": "2.88",
+      "bound": {
+        "shape": "NormPart",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 1,
+        "bytes_moved": 136
+      }
+    },
+    "norm_bulk_flat_round_point": {
+      "symbol": "|■",
+      "alias": "normBulkFlat",
+      "arity": 1,
+      "expression": "(|■ m)",
+      "library": "|■(Multivector)",
+      "reference": "normBulkFlat(PointRound)",
+      "dense": "",
+      "cite": "wiki:Flat_bulk",
+      "bound": {
+        "shape": "NormPart",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 1,
+        "bytes_moved": 136
+      }
+    },
+    "norm_weight_flat_round_point": {
+      "symbol": "|□",
+      "alias": "normWeightFlat",
+      "arity": 1,
+      "expression": "(|□ m)",
+      "library": "|□(Multivector)",
+      "reference": "normWeightFlat(PointRound)",
+      "dense": "",
+      "cite": "wiki:Flat_weight",
+      "bound": {
+        "shape": "NormPart",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 1,
+        "bytes_moved": 136
+      }
+    },
+    "norm_radius_round_point": {
+      "symbol": "|⊘",
+      "alias": "normRadius",
+      "arity": 1,
+      "expression": "(|⊘ m)",
+      "library": "|⊘(Multivector)",
+      "reference": "normRadius(PointRound)",
+      "dense": "",
+      "cite": "wiki:Radius_norm",
+      "bound": {
+        "shape": "Norm",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 16,
+        "adds": 15,
+        "divides": 0,
+        "roots": 1,
+        "bytes_moved": 136
+      }
+    },
+    "norm_bulk_squared_round_point": {
+      "symbol": "|∙²",
+      "alias": "",
+      "arity": 1,
+      "expression": "(`|∙²`(m))",
+      "library": "|∙²(Multivector)",
+      "reference": "normBulkSquared(PointRound)",
+      "dense": "",
+      "cite": "2.87",
+      "bound": {
+        "shape": "NormPartSquared",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 0,
+        "bytes_moved": 136
+      }
+    },
+    "norm_weight_squared_round_point": {
+      "symbol": "|∘²",
+      "alias": "",
+      "arity": 1,
+      "expression": "(`|∘²`(m))",
+      "library": "|∘²(Multivector)",
+      "reference": "normWeightSquared(PointRound)",
+      "dense": "",
+      "cite": "2.88",
+      "bound": {
+        "shape": "NormPartSquared",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 0,
+        "bytes_moved": 136
+      }
+    },
+    "norm_bulk_flat_squared_round_point": {
+      "symbol": "|■²",
+      "alias": "",
+      "arity": 1,
+      "expression": "(`|■²`(m))",
+      "library": "|■²(Multivector)",
+      "reference": "normBulkFlatSquared(PointRound)",
+      "dense": "",
+      "cite": "wiki:Flat_bulk",
+      "bound": {
+        "shape": "NormPartSquared",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 0,
+        "bytes_moved": 136
+      }
+    },
+    "norm_weight_flat_squared_round_point": {
+      "symbol": "|□²",
+      "alias": "",
+      "arity": 1,
+      "expression": "(`|□²`(m))",
+      "library": "|□²(Multivector)",
+      "reference": "normWeightFlatSquared(PointRound)",
+      "dense": "",
+      "cite": "wiki:Flat_weight",
+      "bound": {
+        "shape": "NormPartSquared",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 0,
+        "bytes_moved": 136
+      }
+    },
+    "norm_radius_squared_round_point": {
+      "symbol": "|⊘²",
+      "alias": "",
+      "arity": 1,
+      "expression": "(`|⊘²`(m))",
+      "library": "|⊘²(Multivector)",
+      "reference": "normRadiusSquared(PointRound)",
+      "dense": "",
+      "cite": "wiki:Radius_norm",
+      "bound": {
+        "shape": "NormSquared",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 16,
+        "adds": 15,
+        "divides": 0,
+        "roots": 0,
+        "bytes_moved": 136
+      }
+    },
     "attitude_round_point": {
       "symbol": "⊖",
       "alias": "attitude",
@@ -9901,6 +12380,206 @@
         "divides": 0,
         "roots": 0,
         "bytes_moved": 256
+      }
+    },
+    "norm_bulk_dipole": {
+      "symbol": "|∙",
+      "alias": "normBulkRound",
+      "arity": 1,
+      "expression": "(|∙ m)",
+      "library": "|∙(Multivector)",
+      "reference": "normBulk(Dipole)",
+      "dense": "",
+      "cite": "2.87",
+      "bound": {
+        "shape": "NormPart",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 1,
+        "bytes_moved": 136
+      }
+    },
+    "norm_weight_dipole": {
+      "symbol": "|∘",
+      "alias": "normWeightRound",
+      "arity": 1,
+      "expression": "(|∘ m)",
+      "library": "|∘(Multivector)",
+      "reference": "normWeight(Dipole)",
+      "dense": "",
+      "cite": "2.88",
+      "bound": {
+        "shape": "NormPart",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 1,
+        "bytes_moved": 136
+      }
+    },
+    "norm_bulk_flat_dipole": {
+      "symbol": "|■",
+      "alias": "normBulkFlat",
+      "arity": 1,
+      "expression": "(|■ m)",
+      "library": "|■(Multivector)",
+      "reference": "normBulkFlat(Dipole)",
+      "dense": "",
+      "cite": "wiki:Flat_bulk",
+      "bound": {
+        "shape": "NormPart",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 1,
+        "bytes_moved": 136
+      }
+    },
+    "norm_weight_flat_dipole": {
+      "symbol": "|□",
+      "alias": "normWeightFlat",
+      "arity": 1,
+      "expression": "(|□ m)",
+      "library": "|□(Multivector)",
+      "reference": "normWeightFlat(Dipole)",
+      "dense": "",
+      "cite": "wiki:Flat_weight",
+      "bound": {
+        "shape": "NormPart",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 1,
+        "bytes_moved": 136
+      }
+    },
+    "norm_radius_dipole": {
+      "symbol": "|⊘",
+      "alias": "normRadius",
+      "arity": 1,
+      "expression": "(|⊘ m)",
+      "library": "|⊘(Multivector)",
+      "reference": "normRadius(Dipole)",
+      "dense": "",
+      "cite": "wiki:Radius_norm",
+      "bound": {
+        "shape": "Norm",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 16,
+        "adds": 15,
+        "divides": 0,
+        "roots": 1,
+        "bytes_moved": 136
+      }
+    },
+    "norm_bulk_squared_dipole": {
+      "symbol": "|∙²",
+      "alias": "",
+      "arity": 1,
+      "expression": "(`|∙²`(m))",
+      "library": "|∙²(Multivector)",
+      "reference": "normBulkSquared(Dipole)",
+      "dense": "",
+      "cite": "2.87",
+      "bound": {
+        "shape": "NormPartSquared",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 0,
+        "bytes_moved": 136
+      }
+    },
+    "norm_weight_squared_dipole": {
+      "symbol": "|∘²",
+      "alias": "",
+      "arity": 1,
+      "expression": "(`|∘²`(m))",
+      "library": "|∘²(Multivector)",
+      "reference": "normWeightSquared(Dipole)",
+      "dense": "",
+      "cite": "2.88",
+      "bound": {
+        "shape": "NormPartSquared",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 0,
+        "bytes_moved": 136
+      }
+    },
+    "norm_bulk_flat_squared_dipole": {
+      "symbol": "|■²",
+      "alias": "",
+      "arity": 1,
+      "expression": "(`|■²`(m))",
+      "library": "|■²(Multivector)",
+      "reference": "normBulkFlatSquared(Dipole)",
+      "dense": "",
+      "cite": "wiki:Flat_bulk",
+      "bound": {
+        "shape": "NormPartSquared",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 0,
+        "bytes_moved": 136
+      }
+    },
+    "norm_weight_flat_squared_dipole": {
+      "symbol": "|□²",
+      "alias": "",
+      "arity": 1,
+      "expression": "(`|□²`(m))",
+      "library": "|□²(Multivector)",
+      "reference": "normWeightFlatSquared(Dipole)",
+      "dense": "",
+      "cite": "wiki:Flat_weight",
+      "bound": {
+        "shape": "NormPartSquared",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 0,
+        "bytes_moved": 136
+      }
+    },
+    "norm_radius_squared_dipole": {
+      "symbol": "|⊘²",
+      "alias": "",
+      "arity": 1,
+      "expression": "(`|⊘²`(m))",
+      "library": "|⊘²(Multivector)",
+      "reference": "normRadiusSquared(Dipole)",
+      "dense": "",
+      "cite": "wiki:Radius_norm",
+      "bound": {
+        "shape": "NormSquared",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 16,
+        "adds": 15,
+        "divides": 0,
+        "roots": 0,
+        "bytes_moved": 136
       }
     },
     "attitude_dipole": {
@@ -10227,6 +12906,206 @@
         "bytes_moved": 256
       }
     },
+    "norm_bulk_circle": {
+      "symbol": "|∙",
+      "alias": "normBulkRound",
+      "arity": 1,
+      "expression": "(|∙ m)",
+      "library": "|∙(Multivector)",
+      "reference": "normBulk(Circle)",
+      "dense": "",
+      "cite": "2.87",
+      "bound": {
+        "shape": "NormPart",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 1,
+        "bytes_moved": 136
+      }
+    },
+    "norm_weight_circle": {
+      "symbol": "|∘",
+      "alias": "normWeightRound",
+      "arity": 1,
+      "expression": "(|∘ m)",
+      "library": "|∘(Multivector)",
+      "reference": "normWeight(Circle)",
+      "dense": "",
+      "cite": "2.88",
+      "bound": {
+        "shape": "NormPart",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 1,
+        "bytes_moved": 136
+      }
+    },
+    "norm_bulk_flat_circle": {
+      "symbol": "|■",
+      "alias": "normBulkFlat",
+      "arity": 1,
+      "expression": "(|■ m)",
+      "library": "|■(Multivector)",
+      "reference": "normBulkFlat(Circle)",
+      "dense": "",
+      "cite": "wiki:Flat_bulk",
+      "bound": {
+        "shape": "NormPart",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 1,
+        "bytes_moved": 136
+      }
+    },
+    "norm_weight_flat_circle": {
+      "symbol": "|□",
+      "alias": "normWeightFlat",
+      "arity": 1,
+      "expression": "(|□ m)",
+      "library": "|□(Multivector)",
+      "reference": "normWeightFlat(Circle)",
+      "dense": "",
+      "cite": "wiki:Flat_weight",
+      "bound": {
+        "shape": "NormPart",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 1,
+        "bytes_moved": 136
+      }
+    },
+    "norm_radius_circle": {
+      "symbol": "|⊘",
+      "alias": "normRadius",
+      "arity": 1,
+      "expression": "(|⊘ m)",
+      "library": "|⊘(Multivector)",
+      "reference": "normRadius(Circle)",
+      "dense": "",
+      "cite": "wiki:Radius_norm",
+      "bound": {
+        "shape": "Norm",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 16,
+        "adds": 15,
+        "divides": 0,
+        "roots": 1,
+        "bytes_moved": 136
+      }
+    },
+    "norm_bulk_squared_circle": {
+      "symbol": "|∙²",
+      "alias": "",
+      "arity": 1,
+      "expression": "(`|∙²`(m))",
+      "library": "|∙²(Multivector)",
+      "reference": "normBulkSquared(Circle)",
+      "dense": "",
+      "cite": "2.87",
+      "bound": {
+        "shape": "NormPartSquared",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 0,
+        "bytes_moved": 136
+      }
+    },
+    "norm_weight_squared_circle": {
+      "symbol": "|∘²",
+      "alias": "",
+      "arity": 1,
+      "expression": "(`|∘²`(m))",
+      "library": "|∘²(Multivector)",
+      "reference": "normWeightSquared(Circle)",
+      "dense": "",
+      "cite": "2.88",
+      "bound": {
+        "shape": "NormPartSquared",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 0,
+        "bytes_moved": 136
+      }
+    },
+    "norm_bulk_flat_squared_circle": {
+      "symbol": "|■²",
+      "alias": "",
+      "arity": 1,
+      "expression": "(`|■²`(m))",
+      "library": "|■²(Multivector)",
+      "reference": "normBulkFlatSquared(Circle)",
+      "dense": "",
+      "cite": "wiki:Flat_bulk",
+      "bound": {
+        "shape": "NormPartSquared",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 0,
+        "bytes_moved": 136
+      }
+    },
+    "norm_weight_flat_squared_circle": {
+      "symbol": "|□²",
+      "alias": "",
+      "arity": 1,
+      "expression": "(`|□²`(m))",
+      "library": "|□²(Multivector)",
+      "reference": "normWeightFlatSquared(Circle)",
+      "dense": "",
+      "cite": "wiki:Flat_weight",
+      "bound": {
+        "shape": "NormPartSquared",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 0,
+        "bytes_moved": 136
+      }
+    },
+    "norm_radius_squared_circle": {
+      "symbol": "|⊘²",
+      "alias": "",
+      "arity": 1,
+      "expression": "(`|⊘²`(m))",
+      "library": "|⊘²(Multivector)",
+      "reference": "normRadiusSquared(Circle)",
+      "dense": "",
+      "cite": "wiki:Radius_norm",
+      "bound": {
+        "shape": "NormSquared",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 16,
+        "adds": 15,
+        "divides": 0,
+        "roots": 0,
+        "bytes_moved": 136
+      }
+    },
     "attitude_circle": {
       "symbol": "⊖",
       "alias": "attitude",
@@ -10349,6 +13228,486 @@
         "divides": 0,
         "roots": 0,
         "bytes_moved": 256
+      }
+    },
+    "bulk_point_flat": {
+      "symbol": "∙",
+      "alias": "bulkRound",
+      "arity": 1,
+      "expression": "(∙ m)",
+      "library": "∙(Multivector)",
+      "reference": "bulk(PointFlat)",
+      "dense": "",
+      "cite": "2.68",
+      "bound": {
+        "shape": "Permutation",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 0,
+        "adds": 0,
+        "divides": 0,
+        "roots": 0,
+        "bytes_moved": 256
+      }
+    },
+    "weight_point_flat": {
+      "symbol": "∘",
+      "alias": "weightRound",
+      "arity": 1,
+      "expression": "(∘ m)",
+      "library": "∘(Multivector)",
+      "reference": "weight(PointFlat)",
+      "dense": "",
+      "cite": "2.68",
+      "bound": {
+        "shape": "Permutation",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 0,
+        "adds": 0,
+        "divides": 0,
+        "roots": 0,
+        "bytes_moved": 256
+      }
+    },
+    "bulk_flat_point_flat": {
+      "symbol": "■",
+      "alias": "bulkFlat",
+      "arity": 1,
+      "expression": "(■ m)",
+      "library": "■(Multivector)",
+      "reference": "bulkFlat(PointFlat)",
+      "dense": "",
+      "cite": "wiki:Flat_bulk",
+      "bound": {
+        "shape": "Permutation",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 0,
+        "adds": 0,
+        "divides": 0,
+        "roots": 0,
+        "bytes_moved": 256
+      }
+    },
+    "weight_flat_point_flat": {
+      "symbol": "□",
+      "alias": "weightFlat",
+      "arity": 1,
+      "expression": "(□ m)",
+      "library": "□(Multivector)",
+      "reference": "weightFlat(PointFlat)",
+      "dense": "",
+      "cite": "wiki:Flat_weight",
+      "bound": {
+        "shape": "Permutation",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 0,
+        "adds": 0,
+        "divides": 0,
+        "roots": 0,
+        "bytes_moved": 256
+      }
+    },
+    "norm_bulk_point_flat": {
+      "symbol": "|∙",
+      "alias": "normBulkRound",
+      "arity": 1,
+      "expression": "(|∙ m)",
+      "library": "|∙(Multivector)",
+      "reference": "normBulk(PointFlat)",
+      "dense": "",
+      "cite": "2.87",
+      "bound": {
+        "shape": "NormPart",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 1,
+        "bytes_moved": 136
+      }
+    },
+    "norm_weight_point_flat": {
+      "symbol": "|∘",
+      "alias": "normWeightRound",
+      "arity": 1,
+      "expression": "(|∘ m)",
+      "library": "|∘(Multivector)",
+      "reference": "normWeight(PointFlat)",
+      "dense": "",
+      "cite": "2.88",
+      "bound": {
+        "shape": "NormPart",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 1,
+        "bytes_moved": 136
+      }
+    },
+    "norm_bulk_flat_point_flat": {
+      "symbol": "|■",
+      "alias": "normBulkFlat",
+      "arity": 1,
+      "expression": "(|■ m)",
+      "library": "|■(Multivector)",
+      "reference": "normBulkFlat(PointFlat)",
+      "dense": "",
+      "cite": "wiki:Flat_bulk",
+      "bound": {
+        "shape": "NormPart",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 1,
+        "bytes_moved": 136
+      }
+    },
+    "norm_weight_flat_point_flat": {
+      "symbol": "|□",
+      "alias": "normWeightFlat",
+      "arity": 1,
+      "expression": "(|□ m)",
+      "library": "|□(Multivector)",
+      "reference": "normWeightFlat(PointFlat)",
+      "dense": "",
+      "cite": "wiki:Flat_weight",
+      "bound": {
+        "shape": "NormPart",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 1,
+        "bytes_moved": 136
+      }
+    },
+    "norm_bulk_squared_point_flat": {
+      "symbol": "|∙²",
+      "alias": "",
+      "arity": 1,
+      "expression": "(`|∙²`(m))",
+      "library": "|∙²(Multivector)",
+      "reference": "normBulkSquared(PointFlat)",
+      "dense": "",
+      "cite": "2.87",
+      "bound": {
+        "shape": "NormPartSquared",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 0,
+        "bytes_moved": 136
+      }
+    },
+    "norm_weight_squared_point_flat": {
+      "symbol": "|∘²",
+      "alias": "",
+      "arity": 1,
+      "expression": "(`|∘²`(m))",
+      "library": "|∘²(Multivector)",
+      "reference": "normWeightSquared(PointFlat)",
+      "dense": "",
+      "cite": "2.88",
+      "bound": {
+        "shape": "NormPartSquared",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 0,
+        "bytes_moved": 136
+      }
+    },
+    "norm_bulk_flat_squared_point_flat": {
+      "symbol": "|■²",
+      "alias": "",
+      "arity": 1,
+      "expression": "(`|■²`(m))",
+      "library": "|■²(Multivector)",
+      "reference": "normBulkFlatSquared(PointFlat)",
+      "dense": "",
+      "cite": "wiki:Flat_bulk",
+      "bound": {
+        "shape": "NormPartSquared",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 0,
+        "bytes_moved": 136
+      }
+    },
+    "norm_weight_flat_squared_point_flat": {
+      "symbol": "|□²",
+      "alias": "",
+      "arity": 1,
+      "expression": "(`|□²`(m))",
+      "library": "|□²(Multivector)",
+      "reference": "normWeightFlatSquared(PointFlat)",
+      "dense": "",
+      "cite": "wiki:Flat_weight",
+      "bound": {
+        "shape": "NormPartSquared",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 0,
+        "bytes_moved": 136
+      }
+    },
+    "bulk_line_flat": {
+      "symbol": "∙",
+      "alias": "bulkRound",
+      "arity": 1,
+      "expression": "(∙ m)",
+      "library": "∙(Multivector)",
+      "reference": "bulk(LineFlat)",
+      "dense": "",
+      "cite": "2.68",
+      "bound": {
+        "shape": "Permutation",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 0,
+        "adds": 0,
+        "divides": 0,
+        "roots": 0,
+        "bytes_moved": 256
+      }
+    },
+    "weight_line_flat": {
+      "symbol": "∘",
+      "alias": "weightRound",
+      "arity": 1,
+      "expression": "(∘ m)",
+      "library": "∘(Multivector)",
+      "reference": "weight(LineFlat)",
+      "dense": "",
+      "cite": "2.68",
+      "bound": {
+        "shape": "Permutation",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 0,
+        "adds": 0,
+        "divides": 0,
+        "roots": 0,
+        "bytes_moved": 256
+      }
+    },
+    "bulk_flat_line_flat": {
+      "symbol": "■",
+      "alias": "bulkFlat",
+      "arity": 1,
+      "expression": "(■ m)",
+      "library": "■(Multivector)",
+      "reference": "bulkFlat(LineFlat)",
+      "dense": "",
+      "cite": "wiki:Flat_bulk",
+      "bound": {
+        "shape": "Permutation",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 0,
+        "adds": 0,
+        "divides": 0,
+        "roots": 0,
+        "bytes_moved": 256
+      }
+    },
+    "weight_flat_line_flat": {
+      "symbol": "□",
+      "alias": "weightFlat",
+      "arity": 1,
+      "expression": "(□ m)",
+      "library": "□(Multivector)",
+      "reference": "weightFlat(LineFlat)",
+      "dense": "",
+      "cite": "wiki:Flat_weight",
+      "bound": {
+        "shape": "Permutation",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 0,
+        "adds": 0,
+        "divides": 0,
+        "roots": 0,
+        "bytes_moved": 256
+      }
+    },
+    "norm_bulk_line_flat": {
+      "symbol": "|∙",
+      "alias": "normBulkRound",
+      "arity": 1,
+      "expression": "(|∙ m)",
+      "library": "|∙(Multivector)",
+      "reference": "normBulk(LineFlat)",
+      "dense": "",
+      "cite": "2.87",
+      "bound": {
+        "shape": "NormPart",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 1,
+        "bytes_moved": 136
+      }
+    },
+    "norm_weight_line_flat": {
+      "symbol": "|∘",
+      "alias": "normWeightRound",
+      "arity": 1,
+      "expression": "(|∘ m)",
+      "library": "|∘(Multivector)",
+      "reference": "normWeight(LineFlat)",
+      "dense": "",
+      "cite": "2.88",
+      "bound": {
+        "shape": "NormPart",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 1,
+        "bytes_moved": 136
+      }
+    },
+    "norm_bulk_flat_line_flat": {
+      "symbol": "|■",
+      "alias": "normBulkFlat",
+      "arity": 1,
+      "expression": "(|■ m)",
+      "library": "|■(Multivector)",
+      "reference": "normBulkFlat(LineFlat)",
+      "dense": "",
+      "cite": "wiki:Flat_bulk",
+      "bound": {
+        "shape": "NormPart",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 1,
+        "bytes_moved": 136
+      }
+    },
+    "norm_weight_flat_line_flat": {
+      "symbol": "|□",
+      "alias": "normWeightFlat",
+      "arity": 1,
+      "expression": "(|□ m)",
+      "library": "|□(Multivector)",
+      "reference": "normWeightFlat(LineFlat)",
+      "dense": "",
+      "cite": "wiki:Flat_weight",
+      "bound": {
+        "shape": "NormPart",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 1,
+        "bytes_moved": 136
+      }
+    },
+    "norm_bulk_squared_line_flat": {
+      "symbol": "|∙²",
+      "alias": "",
+      "arity": 1,
+      "expression": "(`|∙²`(m))",
+      "library": "|∙²(Multivector)",
+      "reference": "normBulkSquared(LineFlat)",
+      "dense": "",
+      "cite": "2.87",
+      "bound": {
+        "shape": "NormPartSquared",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 0,
+        "bytes_moved": 136
+      }
+    },
+    "norm_weight_squared_line_flat": {
+      "symbol": "|∘²",
+      "alias": "",
+      "arity": 1,
+      "expression": "(`|∘²`(m))",
+      "library": "|∘²(Multivector)",
+      "reference": "normWeightSquared(LineFlat)",
+      "dense": "",
+      "cite": "2.88",
+      "bound": {
+        "shape": "NormPartSquared",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 0,
+        "bytes_moved": 136
+      }
+    },
+    "norm_bulk_flat_squared_line_flat": {
+      "symbol": "|■²",
+      "alias": "",
+      "arity": 1,
+      "expression": "(`|■²`(m))",
+      "library": "|■²(Multivector)",
+      "reference": "normBulkFlatSquared(LineFlat)",
+      "dense": "",
+      "cite": "wiki:Flat_bulk",
+      "bound": {
+        "shape": "NormPartSquared",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 0,
+        "bytes_moved": 136
+      }
+    },
+    "norm_weight_flat_squared_line_flat": {
+      "symbol": "|□²",
+      "alias": "",
+      "arity": 1,
+      "expression": "(`|□²`(m))",
+      "library": "|□²(Multivector)",
+      "reference": "normWeightFlatSquared(LineFlat)",
+      "dense": "",
+      "cite": "wiki:Flat_weight",
+      "bound": {
+        "shape": "NormPartSquared",
+        "is_chain": false,
+        "steps": [],
+        "multiplies": 4,
+        "adds": 3,
+        "divides": 0,
+        "roots": 0,
+        "bytes_moved": 136
       }
     }
   },

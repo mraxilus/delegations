@@ -68,7 +68,7 @@ import ./[boundary, camera, euclid, motors, neighbourhood, objects, scene, starf
 
 #[ Type Definitions ]#
 
-type
+type  #  Define role, body, moon and system of arrangement, and its scale.
   Role* {.pure.} = enum  ## Define what object in arrangement is.
     Sun,  ## Body at system's own centre.
     Planet,  ## Body ringing its sun.
@@ -110,7 +110,7 @@ type
 
 #[ Layout ]#
 
-const
+const  #  Fix origin, units and ecliptic of arrangement, and Sol's bodies and moons.
   POSITION_ORRERY* = Position(x: 0.0, y: 0.0, z: 0.0)
     ## Fix coordinate every system's placement is measured from, and demo's camera aims at.
     ##   Sol stands here, at world origin, where axes cross and grid is ruled from:
@@ -222,18 +222,21 @@ const
       kilometres_radius: 170.0, inclination: 5.1, node: 319.5,
       pole_ascension: ASCENSION_POLE_ECLIPTIC, pole_declination: DECLINATION_POLE_ECLIPTIC),
   ]  ## Major named satellites of modelled system, real semi-major axes and radii in km,
-    ## real orbit orientation.
-    ##   Major ones, not all: some three hundred are known, most unnamed rocks; these are
-    ##   ones reader recognises, stated here so what is drawn is what is written down.
+    ##   real orbit orientation.
+    ##   Major ones, not all: some three hundred are known, most unnamed rocks.
+    ##     These are ones reader recognises, stated here so what is drawn is what is written
+    ##       down.
     ##   Orientation is JPL's mean elements: inclination and node against each moon's own
-    ##   reference plane, that plane named by its pole. Luna and Nereid against ecliptic;
-    ##   Uranus's five against Uranus's equator, pole being spin's own (RA 77.311, Dec
-    ##   15.175), antipode of IAU's north, so their orbits read prograde about it as
-    ##   elements state them; rest against local Laplace planes. `normalOfMoon` turns each
-    ##   into one unit normal in scene's ecliptic frame. `PROVENANCE.md` names source and
-    ##   date.
-    ##   `radiusDrawn` says what is done to radius's: divided into astronomical units,
-    ##   nothing more.
+    ##     reference plane, that plane named by its pole.
+    ##     Luna and Nereid against ecliptic.
+    ##     Uranus's five against Uranus's equator, pole being spin's own (RA 77.311, Dec 15.175).
+    ##       Pole is antipode of IAU's north, so their orbits read prograde about it as elements
+    ##         state them.
+    ##     Rest against local Laplace planes.
+    ##     `normalOfMoon` turns each into one unit normal in scene's ecliptic frame.
+    ##     `PROVENANCE.md` names source and date.
+    ##   `radiusDrawn` says what is done to radius's: divided into astronomical units, nothing
+    ##     more.
     ##   `parent` indexes `SOL`; static block below checks every one is planet.
 
   INDEX_SOL_EARTH = 3
@@ -266,7 +269,7 @@ const
     ##   Every body is under least dot from here; reader dollies in to any of them.
     ##   Folded from table, so it moves when `SOL` does.
 
-const
+const  #  Count objects closing block comes to.
   COUNT_OBJECT_HORIZON = 4
     ## Count objects closing block comes to.
     ##   Four, not three: two points in horizon, because one cannot make plane. See
@@ -326,34 +329,37 @@ func turnedAbout(d, axis: Direction; radians: float): Direction =
   ## Turn direction `d` about unit `axis` by `radians`, as right hand turns, through motor.
   ##   Direction lifts to horizon point, which has no place, so line through origin carries
   ##     it as line through any point along `axis` would.
-  ##   Keeps `d` where turn or read refuses; neither can for unit `axis`, as `turnAbout`
+  ##   Fails where turn or read refuses, which neither can for unit `axis`: `turnAbout`
   ##     refuses only line with no direction, and rigid motion keeps horizon in horizon.
   let turn = turnAbout(1.0.e4 ∧ axis.toMultivector, radians)
-  if turn.isNone: return d
-  directionHorizon(d.toMultivector.carried(turn.get)).get(d)
+  doAssert turn.isSome, &"Turn must take axis with direction; got `{axis}`."
+  let turned = directionHorizon(d.toMultivector.carried(turn.get))
+  doAssert turned.isSome, &"Rigid turn must keep direction in horizon; got none for `{d}`."
+  turned.get
 
 
-const
+const  #  Hold turns into ecliptic and about up, and world's up axis and ground plane.
   TURN_ECLIPTIC = turnAbout(1.0.e4 ∧ 1.0.e1, -OBLIQUITY_ECLIPTIC).get
     ## Hold motor turning equatorial frame into ecliptic, about equinox, which is x axis.
     ##   Built at compile time: every star and every moon turns by this one motor, and
     ##     building it is most of what turn costs on JS backend (`PROVENANCE.md`, Demo).
-  TURN_ECLIPTIC_REVERSED = ~∘TURN_ECLIPTIC
-    ## Hold its antireverse, so each turn pays sandwich alone.
+    ##   So each turn pays sandwich and its antireverse alone.
   TURN_QUARTER_UP = turnAbout(1.0.e4 ∧ 1.0.e3, 0.5 * PI).get
     ## Hold motor turning quarter turn about world up.
     ##   Carries flat ring's bearing to its second direction.
-  TURN_QUARTER_UP_REVERSED = ~∘TURN_QUARTER_UP  ## Hold its antireverse.
   AXIS_UP = 1.0.e4 ∧ 1.0.e3
     ## Hold world's vertical axis through origin; joined with direction, it spans that
     ##   direction's vertical plane.
   PLANE_GROUND = groundPlane()  ## Hold plane `z = 0`, which every bearing lies in.
 
 
-func turnedBy(d: Direction; motor, motor_reversed: Multivector): Direction =
-  ## Turn direction `d` through motor caller already holds, with its antireverse.
-  ##   Keeps `d` where read refuses, which rigid motion of horizon point never causes.
-  directionHorizon(d.toMultivector.carried(motor, motor_reversed)).get(d)
+func turnedBy(d: Direction; motor: Multivector): Direction =
+  ## Turn direction `d` through motor caller already holds.
+  ##   Fails where read refuses, which rigid motion of horizon point never causes.
+  let turned = directionHorizon(d.toMultivector.carried(motor))
+  doAssert turned.isSome,
+    &"Motor must keep direction in horizon; got none for `{d}` through `{motor}`."
+  turned.get
 
 
 func toEcliptic(d: Direction): Direction =
@@ -361,7 +367,7 @@ func toEcliptic(d: Direction): Direction =
   ##   Turn about shared x axis, vernal equinox, by `OBLIQUITY_ECLIPTIC` against right hand:
   ##   ecliptic's pole lands on +z, world axis z.
   ##   Change of frame is still rigid turn, which algebra owns.
-  turnedBy(d, TURN_ECLIPTIC, TURN_ECLIPTIC_REVERSED)
+  turnedBy(d, TURN_ECLIPTIC)
 
 
 func bearing*(toward: Direction): Option[Direction] =
@@ -421,7 +427,7 @@ func span(system: System): (Direction, Direction) =
   ##   is claimed.
   ##   Sol leans nowhere, standing at origin, and takes x axis.
   let along = bearing(system.toward).get(Direction(x: 1, y: 0, z: 0))
-  (along, turnedBy(along, TURN_QUARTER_UP, TURN_QUARTER_UP_REVERSED))
+  (along, turnedBy(along, TURN_QUARTER_UP))
 
 
 func ringed(centre: Position; node, normal: Direction; radius, angle: float): Position =
@@ -571,7 +577,7 @@ const SCALE_ORRERY_DEFAULT* = ScaleOrrery.Neighbourhood
   ##   One default in one place, so two front-ends cannot disagree about what demo means.
 
 
-const
+const  #  Count objects arrangement comes to before neighbour, and at least.
   OBJECTS_FIXED_ORRERY* = COUNT_OBJECT_HORIZON + OBJECTS_SOL
     ## Count objects arrangement comes to before single neighbour is placed.
     ##   Folded from tables rather than written beside them, so it moves when they do.
@@ -591,7 +597,7 @@ static:
       &"`ScaleOrrery.{scale}` must ask for at least `{OBJECTS_ORRERY_MIN}` objects, Sol, the " &
       &"block in horizon and the nearest neighbour; got `{countObjects(scale)}`."
 
-const
+const  #  Fix how steeply demo's eye stands over Sol, and margin it frames with.
   RISE_ORRERY_SHOWN* = 1.4
     ## Fix how steeply demo's eye stands over Sol: its height over its run across.
     ##   About 54 degrees up. Opening camera, at third of that, is nearly edge-on to

@@ -194,7 +194,7 @@ import ../src/rictadni/suggestions
 from ./exchanges_schema import nil
 
 
-type
+type  #  Define credential, exchange file, and outcome of each send and read.
   Credential* = distinct string  ## Define secret key service checks; renders nowhere.
 
   Credentialed* = object  ## Define outcome of reading credential from environment value.
@@ -229,7 +229,7 @@ type
         ##   each URL it names by scheme, host, port and path alone, wherever it stands.
 
 
-const
+const  #  Fix format of exchange file, its checksum, and rules of each request and reply.
   LINE_FORMAT_EXCHANGE = "rictadni exchange 2\n"
     ## Format line of exchange file written: format and version, then line break.
   LINES_FORMAT_READ = [LINE_FORMAT_EXCHANGE, "lojban_tagger exchange 2\n"]
@@ -242,9 +242,10 @@ const
   POLYNOMIAL_CHECKSUM = 0x82F6_3B78'u32
     ## Polynomial of CRC-32C, i.e. `0x1EDC6F41` of RFC 3720 section 12.1, bits reversed, as
     ##   checksum reads lowest bit of each byte first.
+
+  #  Remainder of each byte, lowest bit first, divided by `POLYNOMIAL_CHECKSUM`, i.e. table that
+  #    steps CRC-32C one byte at time.
   LUT_REMAINDER_BY_BYTE = block:
-    ## Remainder of each byte, lowest bit first, divided by `POLYNOMIAL_CHECKSUM`, i.e. table that
-    ##   steps CRC-32C one byte at time.
     var lut: array[byte, uint32]
     for b in byte.low..byte.high:
       var remainder = uint32(b)
@@ -665,7 +666,7 @@ func readExchange*(bytes: string): Recorded =
   let message =
     try: Protobuf.decode(bytes.toOpenArray(at_message, bytes.high), exchanges_schema.Exchange)
     except SerializationError as error:
-      return refuse("Message should decode as `lojban_tagger.Exchange`; got `" &
+      return refuse("Message should decode as `rictadni.Exchange`; got `" &
           error.msg.splitLines[0].toPrintable(RUNES_ANSWER_SHOWN) & "`.")
   if repairEncoding(message.label).count_repaired > 0:
     return refuse("Label should be well-formed UTF-8; got `" & message.label.toEcho & "`.")

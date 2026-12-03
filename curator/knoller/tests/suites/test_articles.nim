@@ -7,13 +7,14 @@ import std/[random, sequtils, strutils, unittest]
 import ../../src/knoller/[articles, reports]
 
 
-const
+const  #  TODO: Document.
   TELEGRAPHIC = ["Order", "files", "for", "reader", "learning", "subject,", "not", "compiler."]
     ## Word pool without articles.
   SAMPLES = 300  ## Random comments drawn per property.
   NOUNS = ["Order", "files", "reader", "learning", "subject,", "compiler."]
     ## Words of pool that open noun phrase, so article before one goes.
   APPLIED_MIN = 150  ## Samples that must reach article law; six of eight pool words do.
+  HELP = "; help: drop each article from the comment"  ## Help each finding of article gives.
 
 
 
@@ -43,15 +44,15 @@ suite "Article VI":
 
   test "VI.5 check names each line whose comments hold article, with articles found":
     let found = checkArticles("x.nim", "# fine\n# the trap\nlet a = 1  # an alias\n")
-    check found.mapIt((it.line, it.rule, it.message)) == @[
-      (2, Rule.ArticleInComment, "Comment holds article; got `the`."),
-      (3, Rule.ArticleInComment, "Comment holds article; got `an`."),
+    check found.mapIt((it.line, it.rule, it.brief)) == @[
+      (2, Rule.ArticleInComment, "comment holds article; got `the`" & HELP),
+      (3, Rule.ArticleInComment, "comment holds article; got `an`" & HELP),
     ]  # one finding to line, value echoed
-    check checkArticles("x.nim", "#[ A row ]# let b = 2  # the end\n").mapIt(it.message) ==
-      @["Comment holds article; got `a, the`."]  # comments of one line, one finding
+    check checkArticles("x.nim", "#[ A row ]# let b = 2  # the end\n").mapIt(it.brief) ==
+      @["comment holds article; got `a, the`" & HELP]  # comments of one line, one finding
     check checkArticles("x.nim", "let s = \"the row\"\n").len == 0  # string, never comment
-    check checkArticles("x.cfg", [(4, "Skip the header")]).mapIt((it.line, it.message)) ==
-      @[(4, "Comment holds article; got `the`.")]  # lines of other syntax, same words
+    check checkArticles("x.cfg", [(4, "Skip the header")]).mapIt((it.line, it.brief)) ==
+      @[(4, "comment holds article; got `the`" & HELP)]  # lines of other syntax, same words
 
 
   test "VI.5 comment lines drop markers, hide hashes of literals, and nest blocks":
@@ -89,6 +90,23 @@ suite "Article VI":
       check fixArticles("a.nim", code).source == code  # fixer reads code as check does
     check checkArticles("a.nim", "# Read the row.\n#   let x = a value\n").mapIt(it.line) ==
       @[1]  # prose above code still reports
+
+
+  test "VI.5 doc Nim reads not holds prose, so its article reports, as D1 b of #1020 marks it":
+    # `#` and two spaces mark doc Nim reads not, at even step, which is no commented code; text
+    #   after mark that reads as code (`isCode`) is code, as in `#` comment, so expectation of its
+    #   article moves with mend of D1 b. Domain: own-line doc, its outline, doc trailing keyword
+    #   line, and text that reads as code, own-line and trailing.
+    for (source, lines) in [
+      ("#  Read the row.\nconst B* = block:\n  2\n", @[1]),
+      ("#  Read row,\n#    of the table.\nconst B* = block:\n  2\n", @[2]),
+      ("const  #  Sizes of the walk.\n  N* = 3\n", @[1]),
+      ("#  result = a vector\nconst B* = block:\n  2\n", newSeq[int]()),
+      ("let x = 1  #  x = a + b\n", newSeq[int]()),
+    ]:
+      checkpoint source
+      check checkArticles("a.nim", source).mapIt(it.line) == lines
+      check fixArticles("a.nim", source).fixed.mapIt(it.line) == lines
 
 
 

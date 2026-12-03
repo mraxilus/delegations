@@ -79,7 +79,7 @@ import std/[options, os, sequtils, strutils]
 import ../../src/ricysoho/[grammar, prose, selmaho, stream]
 
 
-type
+type  # lo klesi pe le tcidu be lo prosa
   Place* = object
     ## lo stuzi be pa lerfu ne'i lo datnyvei
     ##   .i le stuzi cu du lo namcu pe lo linji ge'u .e lo namcu pe lo lerfu ne'i le linji
@@ -125,7 +125,7 @@ type
   Piece = tuple[c: char, place: Place]  ## pa lerfu pe lo datnyvei ge'u .e lo stuzi pe le lerfu
 
 
-const
+const  # lo stodi pe le tcidu be lo prosa
   DELIMITERS = ["gy", "ky", "ty", "py", "dy", "by", "fy", "vy"]
     ## lo valsi poi zo la'o ka'e sitna lo samtci pagbu sepi'o ke'a
     ##   .i le pamoi valsi poi le samtci pagbu na vasru ke'a selcu'a
@@ -181,7 +181,8 @@ const
     ## lo cmavo pe `PA` poi ka'e zvati lo jbini be re lerfu pe pa namcu
     ##   .i lo mupli po'u `CLL 18.6` .e `CLL 18.11` .e `CLL 18.74` cu pilno le cmavo
   MARKS_INSIDE = [".", ","]
-    ## lo sinxa poi zvati lo jbini be re lerfu pe pa namcu gi'e se tcidu ta'i zo pi .a zo ki'o
+    ## lo sinxa poi zvati lo jbini be re lerfu pe pa namcu gi'e se tcidu ta'i zo pi .a zo pi'e .a
+    ##     zo ki'o
   CMAVO_BEFORE = ["ni'u", "ma'u", "ji'i", "pi"]
     ## lo cmavo pe `PA` poi ka'e zvati lo jbini be zo li .e lo namcu
   WORDS_NUMBERED = ["li", "me'o"]
@@ -410,7 +411,7 @@ func textsRecord*(path, markdown: string): seq[Text] =
   flush()
 
 
-type
+type  # lo klesi pe lo pinka
   Comment = object
     ## pa pinka pe lo samtci ge'u .e le linji pe le pinka ge'u .e lo stuzi pe ro lerfu
     lines: seq[seq[Piece]]  ## lo selci'a pe ro linji poi se lidne lo sinxa be lo pinka

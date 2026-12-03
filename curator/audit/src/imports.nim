@@ -50,7 +50,7 @@ type Import* = object  ## Define one module statement of Nim source names, and l
   target*: string  ## Module as written, as `../src/x`, `std/os` or `knoller`; quotes dropped.
 
 
-const
+const  #  TODO: Document.
   KEYWORDS_IMPORT = ["import", "include", "from"]  ## Words opening statement that names modules.
   PREFIX_STANDARD = "std/"  ## Opening of module of standard library, as STYLE.md §5 writes it.
   STRING_LONG = "\"\"\""  ## Delimiter of string spanning lines.
@@ -189,8 +189,10 @@ func checkImportsProject*(tree: Tree): seq[Finding] =
       result.add finding(
         e.path,
         one.line,
-        "Import by path reaches into other project; require it as package that `atlas.lock` " &
-          "pins (CONTRIBUTOR.md, Dependencies); got `" & imported & "`.",
+        Check.ImportProject,
+        "Import by path reaches into other project (CONTRIBUTOR.md, Dependencies); got `" &
+          imported & "`.",
+        help = "require it as package that `atlas.lock` pins",
       )
 
 
@@ -228,6 +230,7 @@ func checkImportsDriver*(tree: Tree): seq[Finding] =
       result.add finding(
         driver,
         one.line,
+        Check.ImportDriver,
         "Driver imports no package, itself or through module of its project, since `koch " &
           "list-packages` runs it before any restore (CONTRIBUTOR.md, Dependencies); got `" &
           found.get[0] & "` in `" & found.get[1] & "`.",

@@ -3,6 +3,8 @@
 {.experimental: "strictFuncs".}
 
 import ./fixtures
+# Opened with `{.all.}`, so suite holds private `eyeCarried` to failing where it cannot read.
+import ../../src/pga_visualiser/camera {.all.}
 
 
 func pointOnRay(camera: Camera; width, height: int; cursor: ScreenPosition): Position =
@@ -55,6 +57,14 @@ template countLiftsIn(body: untyped): int =
 
 
 suite "Camera":
+  test "a motion that carries the reference eye to no place fails, and names its motor":
+    # Fault: motion that is no unit motor fell back to reference eye in silence (repository
+    #   issue 970).
+    check eyeCarried(MOTOR_IDENTITY) =~ EYE_REFERENCE
+    expect AssertionDefect:
+      discard eyeCarried(Multivector())
+
+
   test "a stance named by eye and pivot stands at the eye, faces the pivot, and is level":
     # Whole claim of stance held as rigid motion: eye and pivot name it, and nothing else.
     #   416 cases. Distance to pivot spans five decades, and eye stands off pivot along every
@@ -492,10 +502,11 @@ suite "Camera":
     scene.addObject(Position(x: -4.0, y: 0.0, z: 0.0).toMultivector, "ahead", Ink.Rose)
     scene.addObject(Position(x: 9.0, y: 0.0, z: 0.0).toMultivector, "behind", Ink.Jade)
     scene.addObject(Position(x: -30.0, y: 0.0, z: 0.0).toMultivector, "far", Ink.Cobalt)
-    var placed = newSeq[Placement](scene.bound)
     for handle in 0..<scene.bound:
       if scene.isAlive(handle):
-        placed[handle] = placeObject(scene.geometryAt(handle), scene.anchorOverrideAt(handle))
+        PLACEMENTS[handle] = placeObject(scene.geometryAt(handle), scene.anchorOverrideAt(handle))
+    template placed: untyped = PLACEMENTS
+      ## Read frame's placements in place.
     let eye = camera.eye
     # Nearest ahead answers, and one behind is passed over however near it stands.
     #   Eye stands one unit out at +x, so depths are five and thirty one.
@@ -521,10 +532,9 @@ suite "Camera":
         discard scene.addObject(
           place.toMultivector ∧ (place + way).toMultivector, "line", Ink.Rose
         )
-      var placed = newSeq[Placement](scene.bound)
       for handle in 0..<scene.bound:
-        placed[handle] = placeObject(scene.geometryAt(handle), scene.anchorOverrideAt(handle))
-      reachNear(placed, scene, camera.originView, camera.eye, camera.frame.forward)
+        PLACEMENTS[handle] = placeObject(scene.geometryAt(handle), scene.anchorOverrideAt(handle))
+      reachNear(PLACEMENTS, scene, camera.originView, camera.eye, camera.frame.forward)
     let
       beside = (Position(x: 1.0, y: 0.0, z: 0.25), Direction(x: -1.0, y: 0.5, z: 0.0))
       through = (Position(x: 1.0, y: 0.0, z: 0.0), Direction(x: -1.0, y: 1.0, z: 0.0))
@@ -617,10 +627,11 @@ suite "Camera":
     #   lives HERE. Readings are parametrization -- what is checked is placement.
     var seed = 27.0
     proc pseudo(): float =
+      ## Step seeded scatter, and report its next value, between -20.5 and 20.5.
       seed = (seed * 97.31 + 33.77) mod 41.0
       seed - 20.5
     const count_trials = 100
-      ## Seeded stances: pivots, distances and directions across sphere, off poles.
+      #  Seeded stances: pivots, distances and directions across sphere, off poles.
     for trial in 0..<count_trials:
       let
         pivot = Position(x: pseudo(), y: pseudo(), z: pseudo())
@@ -862,6 +873,7 @@ suite "Camera":
       if width > height: check camera.distance =~ 19.0
       else: check camera.distance > 19.0
       proc isInFrame(at: Position): bool =
+        ## Report whether `at` projects in front of eye and inside frame.
         let seen = projectToScreen(view_projection, width, height, at)
         seen.isInFront and seen.x in 0.0..float(width) and seen.y in 0.0..float(height)
       for handle, one in scene.pairs:
@@ -1136,6 +1148,7 @@ suite "Camera":
     var interaction = Interaction(is_enabled: true)
     interaction.updateCursor(pixel.x, pixel.y)
     proc notch(camera: var Camera, factor: float) =
+      ## Dolly `camera` about cursor by `factor`, with no selection, as wheel's notch does.
       interaction.dollyAtCursor(
         camera,
         scene,
@@ -1588,9 +1601,11 @@ suite "Camera":
     #   from parallel, so failure names same pair on every run.
     var seed = 9.0
     proc pseudo(): float =
+      ## Step seeded scatter, and report its next value, between -20.5 and 20.5.
       seed = (seed * 97.31 + 33.77) mod 41.0
       seed - 20.5
     proc someway(): Direction =
+      ## Draw seeded direction of unit length, drawing again while it nears zero.
       var d = Direction(x: 0, y: 0, z: 0)
       while norm(d) < 0.1: d = Direction(x: pseudo(), y: pseudo(), z: pseudo())
       normalize(d).get
@@ -1620,9 +1635,11 @@ suite "Camera":
     #   deliberate boundary asymmetry cannot drift.
     var seed = 17.0
     proc pseudo(): float =
+      ## Step seeded scatter, and report its next value, between -20.5 and 20.5.
       seed = (seed * 97.31 + 33.77) mod 41.0
       seed - 20.5
     proc someway(): Direction =
+      ## Draw seeded direction of unit length, drawing again while it nears zero.
       var d = Direction(x: 0, y: 0, z: 0)
       while norm(d) < 0.1: d = Direction(x: pseudo(), y: pseudo(), z: pseudo())
       normalize(d).get

@@ -24,7 +24,7 @@ from ../../knoller/src/knoller import NIM
 import ./[findings, font_stacks]
 
 
-const
+const  #  TODO: Document.
   FILE_DRIVER* = "tools/build.nim"  ## Build driver project carries, holding verbs koch has none of.
   VERB_TYPES* = "types"
     ## Verb type-checking project's own scripts, deriving what they read first, and
@@ -40,7 +40,7 @@ const
     ## Verb printing system packages project needs, one bare name per line, for caller to
     ## install. Named here and in CONTRIBUTOR.md, "System dependencies".
   SYSTEM_KOCH* = [
-    ("git", "tree is what git lists, and `check` fetches base to compare against"),
+    ("git", "tree and line endings are what git reports, `check` fetches base, and pin is cloned"),
     ("curl", "compiler pin nothing on machine serves is downloaded"),
     ("tar", "that download is archive, and unpacking it is what makes it toolchain"),
     ("coreutils", "`sha256sum` checking it against digest published beside it"),
@@ -156,6 +156,7 @@ proc runVerb(root: string; targets: openArray[Target]; verb, failed: string): se
       result.add finding(
         target.directory & "/" & FILE_DRIVER,
         0,
+        Check.VerbProject,
         failed & "; got exit `" & $code & "`.",
       )
 
@@ -212,6 +213,7 @@ proc packagesSystem*(
       result.failed.add finding(
         target.directory & "/" & FILE_DRIVER,
         0,
+        Check.PackagesSystem,
         "System packages unread, since driver failed; got exit `" & $code & "`" & said & ".",
       )
     for package in lines:
@@ -234,5 +236,6 @@ proc runTests*(root: string, targets: openArray[Target]): seq[Finding] =
       result.add finding(
         target.directory & "/tests",
         0,
+        Check.Testament,
         "Testament failed; got exit `" & $code & "`.",
       )

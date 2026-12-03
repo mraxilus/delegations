@@ -138,7 +138,7 @@ import std/[algorithm, options, sequtils]
 import ./[grammar, selmaho, stream, tanru]
 
 
-type
+type  # lo klesi pe le prosa
   RefusalText* {.pure.} = enum
     ## lo krinu be lo nu lo prosa cu se to'e curmi be'o .a lo krinu be lo nu pa pagbu cu zvati no
     ##     genvla
@@ -303,7 +303,7 @@ type
       ##   .i se ki'u bo le me zo sa cu vimcu ro valsi poi lidne le me zo sa
 
 
-const
+const  # lo selma'o pe le prosa
   SELMAHO_INDICATORS = {
     Selmaho.Ui, Selmaho.Cai, Selmaho.Y, Selmaho.Daho, Selmaho.Fuho, Selmaho.Fuhe,
   }
@@ -731,8 +731,9 @@ func remap(node: var Node, indexes: openArray[int], count: int) =
     node.at = indexes[node.at]
     return
   if node.stop.isSome:
-    let at = node.stop.get.at
+    let (at, opened) = (node.stop.get.at, node.stop.get.opened)
     node.stop.get.at = (if at < indexes.len: indexes[at] else: count)
+    node.stop.get.opened = (if opened < indexes.len: indexes[opened] else: count)
   for child in node.children.mitems: child.remap(indexes, count)
 
 

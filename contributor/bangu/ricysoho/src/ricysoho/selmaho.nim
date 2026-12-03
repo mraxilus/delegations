@@ -37,7 +37,7 @@
 import std/[enumutils, options, strutils]
 
 
-type
+type  # lo klesi pe lo selma'o
   Selmaho* {.pure.} = enum  ## lo selma'o noi genlei lo cmavo gi'e selcme fi `CLL 20`
     A,
     Bai, Bahe, Be, Bei, Beho, Bihe, Bihi, Bo, Boi, Bu, By,
@@ -62,9 +62,9 @@ type
     Zaho, Zei, Zeha, Zi, Zihe, Zo, Zoi, Zohu,
 
 
+# ciska ro selma'o ta'i lo nu `CLL 20` ciska
+#   .i ro lerfu poi na du `h` barda
 const LUT_NAME_BY_SELMAHO = block:
-  ## ciska ro selma'o ta'i lo nu `CLL 20` ciska
-  ##   .i ro lerfu poi na du `h` barda
   var lut: array[Selmaho, string]
   for selmaho in Selmaho:
     for letter in symbolName(selmaho):

@@ -34,7 +34,7 @@ const SECONDS_SHARE* = 20
 
 #[ Type Definitions ]#
 
-type
+type  #  Define owner of sample's time, counts by owner, and ring that pools them.
   Owner* {.pure.} = enum  ## Define who owns one sample's time: side whose code it was running.
     Rest,  ## No side: consumers' own work, panel, browser, driver.
     Pga,  ## PGA, reference library: module `pga` and every module under it.
@@ -51,13 +51,17 @@ type
     ##   Bucket whose second has passed out of window is skipped, never cleared ahead of time,
     ##   so second with no samples costs nothing.
     counts: array[SECONDS_SHARE, T]
-    seconds: array[SECONDS_SHARE, int]  ## Whole second each bucket counts; -1 for none yet.
+    seconds: array[SECONDS_SHARE, Natural]
+      ## Whole second each bucket counts.
+      ##   Bucket that counts none yet is empty value, as IV.4 asks: its zero counts add nothing
+      ##     to any pool, whatever second it names, so no mark in range of second stands for it.
+      ##   Rejected: `Option` for each second, which JS backend copies on each read of ring.
 
 
 
 #[ Ownership Rule ]#
 
-const
+const  #  Name reference library, side of each sided module, and project's directory.
   PATH_PGA = "/projective_geometric_algebra_illuminated/pga"
     ## Name reference library by tail of its path: module `pga` and every module under it.
   MODULES_SIDE* = [
@@ -99,7 +103,7 @@ func ownersSide(): array[MODULES_SIDE.len, Owner] {.compileTime.} =
   for i, (_, owner) in MODULES_SIDE: result[i] = owner
 
 
-const
+const  #  Derive mark of library's names, and end path, end name and side of each module.
   MARK_NAME_PGA = mangled(PATH_PGA)  ## Mark function name JS backend gives inside library.
   TAILS_SIDE_PATH = tailsSidePath()  ## End path of each sided module's file.
   TAILS_SIDE_NAME = tailsSideName()  ## End name of each sided module's function.
@@ -154,12 +158,14 @@ func ownerOfName*(name: string): Owner =
 #[ Pooling ]#
 
 func initRingShare*[T](): RingShare[T] =
-  ## Construct ring holding no counts.
-  for i in 0..<SECONDS_SHARE: result.seconds[i] = -1
+  ## Construct ring holding no counts: default value of its type, each bucket empty.
+  discard
 
 
-func add*[T](ring: var RingShare[T], second: int, counts: T) =
+func add*[T](ring: var RingShare[T], second: Natural, counts: T) =
   ## Count `counts` into whole `second`'s bucket, starting it afresh where it held older second.
+  ##   `Natural`, since no bucket holds second before start: negative one would index ring
+  ##     below its first, or, as multiple of `SECONDS_SHARE`, write into one.
   let at = second mod SECONDS_SHARE
   if ring.seconds[at] != second:
     ring.seconds[at] = second
@@ -167,8 +173,9 @@ func add*[T](ring: var RingShare[T], second: int, counts: T) =
   for i in low(T)..high(T): ring.counts[at][i] += counts[i]
 
 
-func pooled*[T](ring: RingShare[T], second: int): T =
+func pooled*[T](ring: RingShare[T], second: Natural): T =
   ## Sum every bucket inside `SECONDS_SHARE` up to and including whole `second`.
+  ##   `Natural`, as `add` takes it: no bucket holds second before start.
   for at in 0..<SECONDS_SHARE:
     if ring.seconds[at] > second - SECONDS_SHARE and ring.seconds[at] <= second:
       for i in low(T)..high(T): result[i] += ring.counts[at][i]

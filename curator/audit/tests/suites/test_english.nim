@@ -2,8 +2,8 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[sequtils, sets, strutils, unittest]
-import ../../src/[domains, english, layout]
+import std/[sequtils, sets, strutils, tables, unittest]
+import ../../src/[domains, english, findings, layout]
 import ./fixtures
 
 
@@ -55,15 +55,20 @@ suite "Article VI.8":
     let sentence_long = "word ".repeat(WORDS_SENTENCE + 1) & "end."
     var found = checkEnglish("GUIDE.md", sentence_long)
     check found.len == 1
-    check found[0].message.startsWith("Sentence must hold at most")
+    check found[0].brief.startsWith("sentence must hold at most")
     let paragraph_long = "Stop. ".repeat(SENTENCES_PARAGRAPH + 1)
     found = checkEnglish("GUIDE.md", paragraph_long)
     check found.len == 1
-    check found[0].message.endsWith("got `" & $(SENTENCES_PARAGRAPH + 1) & "`.")
+    check found[0].brief.endsWith(
+      "got `" & $(SENTENCES_PARAGRAPH + 1) & "`; expect `at most " & $SENTENCES_PARAGRAPH &
+        "`; help: split it",
+    )
+    check found[0].rule == "koch.paragraph-length"
     found = checkEnglish("GUIDE.md", "Ensure it passes.")
     check found.len == 1
-    check found[0].message == "Word is outside approved dictionary; write `make sure` " &
-      "(ASD-STE100); got `ensure`."
+    check found[0].brief ==
+      "word is outside approved dictionary (ASD-STE100); got `ensure`; expect `make sure`"
+    check found[0].rule == "koch.approved-word"
 
 
   test "word matches whole, without case, and through punctuation":
@@ -72,6 +77,46 @@ suite "Article VI.8":
     check checkEnglish("GUIDE.md", "Via `main`, then.").len == 1
     check checkEnglish("GUIDE.md", "Nothing is viable here.").len == 0  # whole word only
     check checkEnglish("GUIDE.md", "Write `ensure` in code.").len == 0  # span is one name
+
+
+  test "each form of word that Architect ruled out takes approved word (#1149)":
+    # Ruling of #1149: no delegate writes these two words, and each form takes approved word.
+    #   `mends` names verb and noun alike, and `mendable` slipped first, as review of #1150 found.
+    #   Help asks for plain rewording rather than one word, as ruling of 2026-12-02 on #1149 says.
+    const plain = "say what you changed in the code on purpose, and what should catch it"
+    for (word, approved) in [("mend", "fix, or say what changed"),
+        ("mendable", "fixable, or say what would change"),
+        ("mended", "fixed, or say what changed"),
+        ("mending", "fixing, or say what changes"),
+        ("mends", "fixes, or name the changes"), ("mutant", plain), ("mutants", plain)]:
+      let found = checkEnglish("GUIDE.md", "The delegate wrote " & word & " here.")
+      check found.len == 1
+      check found[0].brief == "word is outside approved dictionary (ASD-STE100); got `" & word &
+        "`; expect `" & approved & "`"
+
+
+  test "word that glossary of project defines passes there, in each form (#1149)":
+    # Ruling of #1149: glossary of `dance_ontology` defines `Mend`, so its own files and posts
+    #   keep that word, and each other word of table still takes finding.
+    const record = "contributor/sincopa/dance_ontology/PROVENANCE.md"
+    for text in ["The Mend of card C01 holds.", "The mended drawing holds.", "Two mends wait."]:
+      check checkEnglish(record, text).len == 1
+      check checkEnglish(record, text, terms = ["mend"]).len == 0
+      check findingsEnglish("post", text, terms = ["mend"]).len == 0
+    check checkEnglish(record, "Ensure it holds.", terms = ["mend"]).len == 1
+    check checkEnglish(record, "The mutant fails.", terms = ["mend"]).len == 1
+    check "mend".isForm("mend") and "mended".isForm("mend") and "mends".isForm("mend")
+    check "mending".isForm("mend") and "Mend".isForm("mend")
+    check not "mentor".isForm("mend") and not "amend".isForm("mend")
+
+
+  test "terms of path join root glossary and glossary of its project (#1149)":
+    let glossaries = {"": @["architect"], "contributor/sincopa/dance_ontology": @["mend"]}.toTable
+    check termsPath("contributor/sincopa/dance_ontology/PROVENANCE.md", glossaries) ==
+      @["architect", "mend"]
+    check termsPath("GUIDE.md", glossaries) == @["architect"]
+    check termsPath("curator/audit/PROVENANCE.md", glossaries) == @["architect"]  # no glossary
+    check termsPath("GUIDE.md", initTable[string, seq[string]]()).len == 0
 
 
   test "governed set derives records and index READMEs from layout":
@@ -125,10 +170,11 @@ suite "Article VI.8":
     # Case: records of `lojban_parser` move to lojban, by ruling `D4 a` of #818; lojban closes no
     #   sentence with stop, so its paragraph reads as one sentence past `WORDS_SENTENCE`. Domain:
     #   each record of listed project, each of project list leaves out in same domain, its index.
-    check findingsEnglish("x.md", PROSE_LOJBAN).mapIt(it.message) == @[
-      "Sentence must hold at most 25 words; split it (ASD-STE100); got " &
-        "`mi klama le zarci .i do klama le ...`.",
+    check findingsEnglish("x.md", PROSE_LOJBAN).mapIt(it.brief) == @[
+      "sentence must hold at most 25 words (ASD-STE100); got " &
+        "`mi klama le zarci .i do klama le ...`; help: split it",
     ]  # what check reads in lojban
+    check findingsEnglish("x.md", PROSE_LOJBAN).anyIt(it.rule == "koch.sentence-length")
     for file in FILES_PROJECT:
       check not isGoverned(DIRECTORY_PARSER & "/" & file)  # listed project
       check checkEnglish(DIRECTORY_PARSER & "/" & file, PROSE_LOJBAN).len == 0

@@ -1,6 +1,8 @@
 ## Read Nim source as tokens, as compiler's lexer reads them (`compiler/lexer.nim`), for layout
 ##   rules no single line shows: separators, wrapping, operator spacing.
 ##   Token holds kind, byte span and line; whitespace between tokens is what layout rules read.
+##   Comment opening with `#` and two spaces is doc Nim reads not (`isUnread`; VI.9, D1 b of
+##     #1020), so each rule reading doc reads that mark here alone.
 ##   Lexer's own rules, kept so token here is token there:
 ##   - run of operator characters is one operator (`OpChars`, and glyphs `unicodeOprLen`
 ##     lists), so `∧☆` is one token and `=-` is one;
@@ -10,9 +12,9 @@
 ##   - `*` before lone `:` is operator alone, as in `x*: int`;
 ##   - string after identifier character is raw (`r"…"`, generalized `fmt"…"`), so `\` escapes
 ##     nothing there; long string ends at last quote of run of three or more.
-##   Glyphs are largest set pinned compiler reads, that of 2.4.0: adds `☆ ⟑ ⟇ ⩓ ⩔ ■ □` to glyphs
-##     of 2.2.12, and commit `27763495` reads same set. Cost: code on pin reading fewer that
-##     spells one in name scans otherwise here; none on 2.2.12 did (checked 2026-10-29).
+##   Glyphs are largest set pinned compiler reads, that of 2.4.0 and 2.4.2: adds `☆ ⟑ ⟇ ⩓ ⩔ ■ □`
+##     to glyphs of 2.2.12, and commit `27763495` reads same set. Cost: code on pin reading fewer
+##     that spells one in name scans otherwise here; none on 2.2.12 did (checked 2026-10-29).
 ##
 ##   Cost: scanner, never parser. Token kind is what lexer tells apart, so whether `(` opens call,
 ##     tuple or parameters is read by each rule from tokens around it.
@@ -24,7 +26,7 @@ import std/strutils
 import ./views
 
 
-type
+type  #  TODO: Document.
   KindToken* {.pure.} = enum  ## Define what one token is, as layout rules tell tokens apart.
     Word  ## Identifier or keyword, e.g. `proc`, `x`.
     Quoted  ## Name in backticks, e.g. `` `+` ``.
@@ -45,7 +47,7 @@ type
     line*: int  ## Zero-based line token opens on.
 
 
-const
+const  #  TODO: Document.
   CHARS_OPERATOR = {
     '!', '$', '%', '&', '*', '+', '-', '.', '/', ':', '<', '=', '>', '?', '@', '\\', '^', '|', '~',
   }
@@ -54,7 +56,7 @@ const
     "±", "×", "∘", "∙", "∧", "∨", "∩", "∪", "⊓", "⊔", "⊕", "⊖", "⊗", "⊘", "⊙", "⊛", "⊞", "⊟", "⊠",
     "⊡", "■", "□", "★", "☆", "⟇", "⟑", "⩓", "⩔",
   ]
-    ## Unicode glyphs operator is built from (`unicodeOprLen`), set of 2.4.0.
+    ## Unicode glyphs operator is built from (`unicodeOprLen`), set of 2.4.0 and 2.4.2.
   NEGATION_AFTER = {' ', '\t', '\n', '\r', ',', ';', '(', '[', '{'}
     ## Characters before `-` that make `-<digit>` number (`UnaryMinusWhitelist`).
   KEYWORDS = [
@@ -69,6 +71,8 @@ const
   KEYWORDS_ROUTINE = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
     ## Keywords opening routine, its type, or lambda.
   INTERPOLATORS* = ["&", "fmt"]  ## Prefixes of string strformat interpolates (`&"…{x}…"`).
+  STEP_UNREAD* = 2  ## Spaces after `#` that mark doc Nim reads not (VI.9; D1 b of #1020).
+  MARK_UNREAD* = "#" & ' '.repeat(STEP_UNREAD)  ## Mark opening doc Nim reads not.
   KINDS_OPERAND_ENDING = {
     KindToken.Word, KindToken.Quoted, KindToken.Number, KindToken.Text, KindToken.Character,
     KindToken.Close,
@@ -261,6 +265,13 @@ func lineLast*(t: Token, source: string): int =
 func spelling*(t: Token, source: string): string =
   ## Read text of token.
   source[t.first ..< t.after]
+
+
+func isUnread*(comment: string): bool =
+  ## Decide whether comment opens with mark of doc Nim reads not: `#`, `STEP_UNREAD` spaces,
+  ##   then text (VI.9; D1 b of #1020).
+  comment.len > MARK_UNREAD.len and comment.startsWith(MARK_UNREAD) and
+    comment[MARK_UNREAD.len] notin Whitespace
 
 
 func isInterpolated*(tokens: openArray[Token], k: int, source: string): bool =

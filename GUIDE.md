@@ -110,12 +110,15 @@ reflection below says what it cost.
 ### When to start one
 
 - **Do a single task yourself.** Where two independent tasks wait, start one subagent, and do the
-  other task yourself while it runs. A subagent costs its prompt, its prediction, its critic, its
-  resolver and its reflection, and you wait while it runs alone.
+  other task yourself while it runs. A subagent costs its prompt, its prediction and its
+  reflection, and after some kinds a critic and a resolver. You wait while it runs alone.
 - **Where three or more independent tasks wait, do what suits them best.** Give any of them to
   subagents, and do the others yourself.
-- **A check is the one exception.** Start a `critic`, a `resolver` or a `reviewer` even where no
-  other task waits, since a fresh read finds what the writer misses.
+- **Weigh each subagent against its likely gain before you start it.** A subagent costs its run
+  and the steps after it, from the one allowance that every delegate shares. Start one for larger
+  work, or where a fresh read likely finds what you would miss. Do small or minor work yourself,
+  and check it yourself. A `reviewer` still reads each pull request before it goes ready,
+  whatever its size.
 - **Give a subagent read-only work, or a change that is independent and well defined.**
   Read-only work is a search, a reproduction, a measurement or a read of sources. Two changes
   are independent when neither one changes code or a test that the other one reads or writes.
@@ -136,7 +139,7 @@ subagent.
 | Kind | Work | Report |
 | --- | --- | --- |
 | Surveyor | finds each place of a thing | each place, as `file:line` |
-| Reviewer | reads a diff or a text against the charter | ranked findings, each with a mend |
+| Reviewer | reads a diff or a text against the charter | ranked findings, and what to change |
 | Investigator | finds why a thing fails | the cause, with its log or a reproduction |
 | Measurer | takes figures | each figure, its method, runs and commit |
 | Researcher | reads sources outside the repository | each answer, its exact words and date |
@@ -153,7 +156,7 @@ give that level as the `effort` of the call that starts the critic.
 
 - **Each subagent starts fresh.** Never fork one, since a fork takes your whole conversation,
   and your prediction with it. Never continue one, so that it carries no earlier view.
-- **A later round is a new subagent**, as a review of the mends of an earlier review. Its
+- **A later round is a new subagent**, as a review of the changes made after an earlier review. Its
   prompt lists what the earlier round found and what changed since, as claims to check.
 - **One exception holds.** A subagent that stops to ask a question in its work takes the answer
   by continuation, so that its partial work stays. The reflection says so.
@@ -196,64 +199,101 @@ return it confirmed.
   never give a subagent the path of a live transcript. A subagent can read both.
 - **Write from what you know, and read nothing new for the prediction.** Predict each judgement
   that the subagent will make, and the work that it will do, with its form.
+- **Make at most five judgements, the ones that matter most to the outcome.** A judgement is a
+  claim of yes or no. Make more only where the outcome needs them, since each one takes a row to
+  read and to resolve.
+- **Each prediction also gives three numbers: the tokens, the cost and the time of the
+  subagent.** They stand beside the judgements, and never count against the five, so that each
+  delegate learns to estimate them.
+- **The block holds the line `**Subagent:**`, the line `**Basis:**`, then three tables.** Each
+  table opens with its bold label and one sentence that says what the table holds and sums it
+  up. The hook skips that sentence.
+- **`**Judgements.**` takes the columns `#`, `%` and `Judgement`.** Each judgement is a whole
+  sentence, with its subject, its capital and its full stop. Its confidence stands alone under
+  `%`, as `70%`.
+- **`**Estimates.**` takes the columns `#`, `Estimate @ 90%`, `5th`, `50th` and `95th`.** Each
+  estimate states its 50th percentile in its text, as `~160k`.
+- **`**Criteria.**` takes the columns `#` and `Resolution criterion`.** It holds one row for each
+  claim above. Each criterion stands alone, so that a resolver reads it with its claim alone.
+- **A table of a block is a table of claims where its header holds `#`, `Judgement`,
+  `Estimate @ 90%` or `Resolution criterion`.** A table of a reflection is one where its header
+  holds `#`, `Judgement` or `Estimate @ 90%`. The hook also reads the first table of a reflection
+  whose header holds `Predicted` as one, for a block of bullets. So a table of other content
+  holds none of these columns, as `| Step | Cause |`.
+- **Each claim takes a number of its own, from 1, across the judgements and the estimates.** The
+  number is digits alone, as `6`, and never `6.` or `#6`. The hook reads each claim from its row,
+  and its criterion from the row of the same number.
+- **Each cell of a percentile holds one value with its unit.** `$` marks cost, as `$2.50`.
+  `s`, `min` or `h` after one space marks time, as `50 s` or `20 min`, as SI writes it (#1090).
+  A glued mark of time, as `20m`, takes a refusal, and so does `m`, the metre of SI. The word
+  `tokens` in the estimate marks tokens, and a bare number is a count. `k` scales a number by a
+  thousand, and `M` by a million, as `160k` or `15M`.
+- **The three cells of an estimate take one unit, and each cell is above the cell before it.**
 
 Each claim follows these rules for forecasting:
 
-- **Each claim stands on the side that you believe, from 51% to 98%.**
+- **Each claim stands on the side that you believe, from 51% to 98%.** Write any whole percent,
+  as `73%`. A step of five drops part of what you know (#1119).
+- **Start each confidence from the rate at which claims like it held, then adjust it for this
+  case.** The start hook gives that rate in a row for your kind, at each level stated (#1119).
+  `↑` marks a level whose claims held more often than stated, so state higher, and `↓` the reverse.
+- **Make claims across your doubt.** State a claim that you are almost sure of at its rate, up
+  to 98%, and add one that you doubt. A claim that always holds shows little of what you know.
 - **Each claim has a resolution criterion.** A reader can resolve it from the report, the critic
   and the tree alone.
-- **A number is three percentiles: the 10th, the 50th and the 90th.** In the table, its
-  confidence is 80%, the mass between its 10th and 90th percentiles. Its state is ✅ where the
-  result falls between them, and a result on either percentile counts as inside. Its cell under
-  `Result` opens with the value, as `170,000, inside`, since the log of claims reads that number.
+- **A number is three percentiles: the 5th, the 50th and the 95th.** Its confidence is 90%, the
+  mass between its 5th and 95th percentiles, as the header `Estimate @ 90%` says. Its state is ✅
+  where the result falls between them, and a result on either percentile counts as inside.
+- **Set the 5th and the 95th percentile each on its own.** For each, name what would put the
+  result past it. A range set out from the 50th alone runs narrow (#1119).
+- **The cell under `Result` of a number opens with its value in the unit of its cells**, as
+  `170k, inside` or `15 min, inside`. The log of claims reads that value.
 - **Once the log of claims exists, the start hook prints the past figures of each kind**, as a
-  base rate (issue #964).
+  base rate (#964). It lays them out as a Markdown table, a row for each kind and a column for
+  each level stated (#1119).
 - **The log scores each claim by the baseline score of Metaculus, from the log score.** A number
-  scores by the log score of the distribution of its percentiles, with a floor. The track record
-  is a calibration curve with its 90% credible band.
-- **The table has no column for the score, and no second forecast follows the report.**
+  scores by the log score of the distribution of its percentiles, with a floor, as Metaculus
+  scores it. The track record is a calibration curve with its 90% credible band.
+- **Each unit has its range, on the logarithm.** The range of tokens is 10,000 to
+  1,000,000,000, that of cost $0.01 to $1,000, and that of time 0.1 to 10,000 minutes. Each has
+  open bounds. A count runs from 0, a closed bound, to 100,000, an open bound, on the logarithm
+  of the count plus one.
+- **No table has a column for the score, and no second forecast follows the report.**
 - **Each new term goes through the glossary process first.**
 
 Then the subagent runs, and these steps follow:
 
 - **The prediction of a critic is optional, and a resolver takes none.**
 - **A missing prediction is a miss.** Name it in your reply, and count it as a miss in the
-  reflection, with its cause. Write no block after its call. Its row in the table holds exactly
-  `No prediction` under `Predicted`, and the cause of the miss under `Result`.
+  reflection, with its cause. Write no block after its call. Its row in the table of judgements
+  holds exactly `No prediction` under `Judgement`, and the cause of the miss under `Result`.
 - **A change to the prompt of a running subagent takes no new prediction.** The reflection
   counts each change as a miss, and names its cause.
-- **A critic runs after each subagent, before your reflection.** It is a fresh subagent too.
-  Its prompt holds the first prompt, the report, and the paths of the evidence, but never your
-  prediction. It checks each claim against the evidence, and never does the work again. Scale
-  it to the stakes: it samples a survey, and it runs the checks of a build again. No critic
-  checks a critic.
-- **The resolver marks every prediction, after the critic.** Its prompt holds each claim with
-  its resolution criterion and with no percentage, the report, and the report of the critic.
-- **Write the reflection when the critic reports**, before any sign-off or working line. Give
-  the subagent and the critic each a line. Each line holds the tokens summed over its requests,
+- **A critic runs after a builder, an investigator or a measurer, whose reports others build on,
+  before your reflection.** After any other kind, check the report against its evidence yourself.
+  The critic is a fresh subagent too. Its prompt holds the first prompt, the report, and the paths
+  of the evidence, but never your prediction. It checks each claim against the evidence, and
+  never does the work again. It runs the checks of a build again, and no critic checks a critic.
+- **After its first critic, a change gets one more round of work by a subagent, and no more**
+  (#1083). The critic of that round runs as before. Make each minor follow-up after it yourself,
+  and start no subagent for it, since each further round costs more than it finds.
+- **A resolver marks each prediction whose subagent a critic checked, after the critic.** Its
+  prompt holds each claim by its number with its resolution criterion, the report, and the report
+  of the critic. It holds the percentiles of each estimate, and no confidence. Where no critic
+  ran, you mark each claim, and the log names you as its marker.
+- **Write the reflection when the critic reports, or when the report comes where no critic
+  follows**, before any sign-off or working line. Give the subagent a line, and the critic one
+  where it ran. Each line holds the tokens summed over its requests,
   the cost at list price, the calls and the time. The tokens of a request are its input, cache
   write, cache read and output tokens. Each request counts once, by its `requestId`.
-- **The table has the columns `State`, `Confidence`, `Predicted` and `Result`.** The states are
-  ✅ a hit, ⬜ a miss, and ⏸️ a claim that waits on a later event. The state ➖ marks a claim
-  that is ambiguous or annulled, and the row gives its cause. A claim that holds only in part
-  is a miss.
-- **Each cell under `Predicted` is one whole claim of the block, with or without its label.** A
-  claim is a bullet at the top level of the block. Its label opens it: any run with no space
-  that opens with a capital from `A` to `Z`, then `: `, as `Q1:` or `Follow-up:`. A label in
-  bold, as `**Judgement:**`, `**Judgement**:`, `__Judgement:__` or `***Judgement:***`, is a
-  label too. Other text before a `: ` makes no label, as a word in lower case or more than one
-  word. A part of a claim, or a claim with its confidence, quotes no claim.
-- **A claim ends at its confidence**, the last percentage in brackets, as `(70%)` or `(62.5%)`,
-  before its resolution criterion or its end. A percentage before its confidence stays in the
-  claim. Where no percentage stands there, the claim ends at its resolution criterion. Where
-  neither stands, it ends before one final full stop of its bullet.
-- **A claim with percentiles takes no confidence in brackets**, since its percentiles state its
-  confidence. It ends at its percentiles, which open with the words `, as the 10th`. A
-  percentage in brackets in its text, as `(10% cached)`, stays in the claim.
-- **A resolution criterion opens with the words `. Resolution criterion`**, in any case of
-  letters, plain or in italics, bold or both. So `. **Resolution criterion:**` and
-  `. *Resolution criterion:*` end a claim too. A line right under a claim that opens an item, as
-  `1. ` or a marker and a tab, ends that claim.
+- **The reflection holds two tables, each with its bold label and one sentence.**
+  `**Judgements.**` takes the columns `#`, `State`, `%`, `Judgement` and `Result`, and
+  `**Estimates.**` takes `#`, `State`, `Estimate @ 90%` and `Result`.
+- **The states are ✅ a hit, ⬜ a miss, and ⏸️ a claim that waits on a later event.** The state
+  ➖ marks a claim that is ambiguous or annulled, and the row gives its cause. A claim that holds
+  only in part is a miss.
+- **Each row names its claim by its number, and quotes the text of that claim whole.** The hook
+  reads each run of whitespace as one space. A part of a claim quotes no claim.
 - **The reflection gives the cause of each miss, and of each hit at 60% or less.** Where the
   report and the critic disagree, the evidence decides, and the reflection says which way and
   why.
@@ -261,14 +301,43 @@ Then the subagent runs, and these steps follow:
   line. Where its mark of a claim differs from yours, give one line that says which way the
   evidence decides.
 - **The `stop` hook holds these steps at the end of each turn.** It refuses a call of a kind
-  other than `critic` and `resolver` that no block serves. It refuses a report of a critic with
-  no reflection after it. It refuses a cell under `Predicted` that is neither a whole claim of a
-  block that a call took, nor `No prediction`. A reply to a refusal passes unread, so the hook
-  holds no step there.
+  other than `critic` and `resolver` that no block serves. It refuses a report of a `critic`,
+  `reviewer`, `researcher`, `surveyor` or `driver` with no reflection after it. A reply to a
+  refusal passes unread, so the hook holds no step there.
+- **The hook refuses a block of its turn where a claim lacks its number, its text, its confidence or
+  its criterion.** It also refuses a judgement below 51% or above 98%, and an estimate whose cells
+  do not rise in one unit. It refuses a table of claims whose header lacks a column of its form, and
+  a bullet beside the tables. A bullet with an indent, or a numbered item, holds no claim, so the
+  hook passes it, as under `**Basis:**`. It refuses a criterion whose `#` holds no number, or names
+  no claim or a claim of an earlier criterion. Write the block again, whole and fixed, in your
+  reply, a later turn whose block serves the call.
+- **The hook refuses a row of a reflection that quotes no whole claim of a block that a call
+  took.** A row that holds `No prediction` passes. It also refuses a table of claims whose header
+  lacks a column of its form. It refuses a hit or missed estimate whose cell under `Result` opens
+  with no value in its unit. A symbol of time takes one space before it, so the hook refuses
+  `15min`, `15m` and `15 m`.
+  Each mark between digits but a comma of a group and one decimal point makes no value, as
+  `1.234.567`, `170_000` or `15:30`.
+- **The hook refuses a line `**Subagent:**` that gives no tokens right before ` tokens`, or no
+  cost at `$`, or two of either.** The line runs on until it ends with a full stop. It also ends
+  before a blank line, a label, a break, HTML or another block. So the line may wrap, and a line
+  `**Critic:**`, a bullet or a table after it adds no figure.
+- **Each figure of the line is one plain value after a space, as a cell holds it.** So
+  `**170k** tokens` gives none. A space parts the words of the line, so the tokens take no group
+  after a space, as `170 000`. They also take no value after a digit and a space, as
+  `round 2 170,000 tokens`. The tokens are a whole number from 1, and hold a point only where a
+  scale moves it, as `39.1M`, so `170.000` gives none. The cost is above zero, and a no-break
+  space before `tokens` gives no tokens.
 - **The `stop` hook adds each row of a reflection to the log of claims of your project.** The
   log is `claims.txtpb` beside your record, and each row is one `Claim` of
   `curator/audit/src/claims.proto` (#964). A row takes the call whose block holds its claim.
-  Commit the log in a commit of its own, as `chore(<project>): log the claims of the reviewer`.
+- **The hook then commits the log in a commit of its own, and the next push carries it.** Its
+  subject reads as `chore(<project>): log the claims of the reviewer`. It commits nothing during a
+  merge, a rebase, a cherry-pick or a revert, or right after a `test` commit. The rows then wait
+  in the tree, and a later stop commits them.
+- **Once `koch check` names the log past 5,000 rows, roll it on a branch of your project.**
+  `nim r koch roll` moves each row that can change no more into the prior at the head of the log
+  (#1049).
 - **A lesson that recurs changes a prompt, a template or this section.** One that does not
   recur stays in the reflection.
 
@@ -276,16 +345,36 @@ Then the subagent runs, and these steps follow:
 ## Prediction
 
 **Subagent:** reviewer of the diff of `curator/asset-fetch`, fresh context.
-**Basis:** what this delegate knows, with no new read.
+**Basis:** the curve of `reviewer` in the start context, then what this delegate knows of the
+diff, with no new read.
 
-- Judgement: the race to save one shared key leads the findings (70%). Resolution criterion:
-  it is the first finding of the report.
-- Judgement: no test is weakened (85%). Resolution criterion: the critic finds no assertion
-  that the diff removes or loosens.
-- Judgement: it names the lock of the store as a second risk (60%). Resolution criterion: the
-  report names the lock in a finding.
-- Work: tokens summed over its requests: 100,000, 160,000 and 300,000, as the 10th, 50th and
-  90th percentiles. Resolution criterion: the sum of the usage of its requests.
+**Judgements.** Three claims of yes or no about the findings, each set from the curve of
+`reviewer`.
+
+| # | % | Judgement |
+| --- | :---: | --- |
+| 1 | 74% | The race to save one shared key leads the findings. |
+| 2 | 93% | The report finds that each failed fetch names its cause. |
+| 3 | 58% | The report names the lock of the store as a second risk. |
+
+**Estimates.** The size of the review, about 160k tokens, $0.90 and 12 minutes.
+
+| # | Estimate @ 90% | 5th | 50th | 95th |
+| --- | --- | ---: | ---: | ---: |
+| 4 | The reviewer uses ~160k tokens. | 100k | 160k | 300k |
+| 5 | The reviewer costs ~$0.90. | $0.40 | $0.90 | $2.00 |
+| 6 | The reviewer takes ~12 min. | 5 min | 12 min | 30 min |
+
+**Criteria.** How a reader decides each claim above, by its number.
+
+| # | Resolution criterion |
+| --- | --- |
+| 1 | The race is the first finding of the report. |
+| 2 | No finding of the report says that a failed fetch hides its cause. |
+| 3 | A finding of the report names the lock. |
+| 4 | The tokens on the line `**Subagent:**` of the reflection. |
+| 5 | The cost on the line `**Subagent:**` of the reflection. |
+| 6 | The minutes on the line `**Subagent:**` of the reflection. |
 
 **Working:** a timer of 5 seconds wakes this delegate, and the next turn starts the reviewer.
 ```
@@ -295,15 +384,22 @@ Then the subagent runs, and these steps follow:
 
 **Subagent:** reviewer of the diff of `curator/asset-fetch`, 170,000 tokens and $1.10 at list
 price, 57 calls, 15 min.
-**Critic:** 50,000 tokens and $0.35 at list price, 20 calls, 6 min. It held five claims of the
-report and failed one.
 
-| State | Confidence | Predicted | Result |
-| --- | --- | --- | --- |
-| ✅ | 70% | the race to save one shared key leads the findings | it leads, as high |
-| ✅ | 85% | no test is weakened | none is (the critic read each test of the diff) |
-| ⬜ | 60% | it names the lock of the store as a second risk | it names no lock |
-| ✅ | 80% | tokens summed over its requests: 100,000, 160,000 and 300,000 | 170,000, inside |
+**Judgements.** Two of the three claims held, and the report names no lock.
+
+| # | State | % | Judgement | Result |
+| --- | :---: | :---: | --- | --- |
+| 1 | ✅ | 74% | The race to save one shared key leads the findings. | It leads, as high. |
+| 2 | ✅ | 93% | The report finds that each failed fetch names its cause. | It names no such fault. |
+| 3 | ⬜ | 58% | The report names the lock of the store as a second risk. | It names no lock. |
+
+**Estimates.** Each result fell inside its 90% range: 170k tokens, $1.10 and 15 minutes.
+
+| # | State | Estimate @ 90% | Result |
+| --- | :---: | --- | --- |
+| 4 | ✅ | The reviewer uses ~160k tokens. | 170k, inside |
+| 5 | ✅ | The reviewer costs ~$0.90. | $1.10, inside |
+| 6 | ✅ | The reviewer takes ~12 min. | 15 min, inside |
 
 - **Not predicted:** the line of the log that no test reads.
 - **Disagreement:** none.
@@ -352,6 +448,11 @@ it. `curator/audit/PROVENANCE.md`, Toolchain, says how.
   silence.
 - **A bump of the pin is your work.** Run the suites on the new version. Move the line.
   Record in `PROVENANCE.md` what moved and why.
+- **Keep up with each patch release of the 2.4 series, for its fixes.** Nothing fails while
+  your pin lags. `koch check` and the start hook name each release pin below the pin of
+  `curator/audit`. The `nim` workflow runs `koch releases` weekly. It keeps an issue open while
+  that pin lags its series, so the curators move first. A newer series waits until the Architect
+  asks for it.
 
 ## How to add a dependency
 
@@ -414,6 +515,14 @@ Every later delegate:
    and prune what the change replaced.
 5. Before you merge several states or paths into one, list every behaviour that the old design
    carried for each state (`CONSTITUTION.md`, IV.7). Read the old code to do it.
+6. Raise the version in the nimble file of the project in each pull request that changes its
+   code. The version reads `X.Y.Z`, as the Architect numbers each release:
+   - `Z` rises for a feature or a patch that keeps compatibility.
+   - `Y` rises for a change that breaks compatibility: of a command line, of output that a tool
+     reads, or of a public API. `Z` then goes back to 0.
+   - `X` rises only where the Architect tags a new version by hand. `Y` and `Z` then go back to 0.
+
+   A change to records, tests or the charter alone keeps the version.
 
 ## How to drive a page on a simulated clock
 
@@ -537,9 +646,12 @@ reader has the charter open.
 brackets, as `Simplified Technical English (STE)`. After it, the short form alone serves in that
 message or post. An acronym that the root glossary lists as one a layman knows needs no long form.
 
-**Show the change in that same message.** Give a screenshot where it is visual, and a worked
-example where it is not. Where there is nothing to show, give one sentence that says why.
-GitHub takes no image from an API, so this message is the only channel that a picture has.
+**Show the change in that same message, before and after, as whoever meets it sees it.** Where it is
+visual, send the two screenshots with the message as files, as you put the URL of each page
+published again in it. Under Claude Code, the tool `SendUserFile` sends each one. Where it is not
+visual, give a worked example of each, and where there is nothing to show, one sentence that says
+why. No API puts an image into the store of GitHub, and the repository hosts none. So this message
+is the only channel that a picture has (`CONTRIBUTOR.md`, Before you open a pull request).
 
 **Write it for a reader who did not watch.** The Architect sees the result, and not the work.
 What you tried and discarded, what a run answered, and which file you opened first are all
@@ -595,7 +707,7 @@ The `stop` hook refuses a turn that pushed or posted and closes with neither.
 
 **Where the `stop` hook refuses a message, reply with a diff of each error alone.** The hook reads
 the message once it is on screen, and the message stands there. So write one `diff` block. Put
-each wrong phrase after `-`, and that phrase mended after `+`. Change only the wrong words, and
+each wrong phrase after `-`, and that phrase fixed after `+`. Change only the wrong words, and
 add no line that holds no error. Never send the message, a line of it, or its sign-off again.
 
 ```diff

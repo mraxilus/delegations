@@ -8,7 +8,7 @@ import std/[algorithm, strutils, tables, unittest]
 import ../../src/knoller/[edits, rewrites, rules, symbols, tokens]
 
 
-const
+const  #  TODO: Document.
   DECLARING = "proc f*(ctx: int): int =\n  ## Read `ctx` back.\n  ctx + 1\n"
     ## File declaring parameter `ctx`, and naming it in its doc.
   USING = "import ./a\nlet ctx = 2\necho f(ctx)\n"
@@ -208,7 +208,47 @@ suite "Internal: Rewrites":
     check planBoth(answers = shadowing).refusal == "`context` would shadow `m.context`"
     let present = DECLARING & "let context = 1\n"
     check planBoth(present).refusal == "`context` already stands in `p/a.nim`"
+    let respelled = DECLARING & "let conText = 1\n"  # Nim reads it as new name
+    check planBoth(respelled).refusal ==
+      "Nim reads `context` as `conText`, which already stands in `p/a.nim`"  # spelling file holds
     check planBoth(fenced = {"p/a.nim": @[2]}.toTable).refusal == "`p/a.nim:3` is fenced"
     let wide = DECLARING.replace("  ctx + 1", "  ctx + " & "1".repeat(92))
     check planBoth(wide).refusal.endsWith("would cross 100 characters")
     check planBoth(wide).edits.len == 0  # nothing planned in part
+
+
+  test "rename text refuses is refused before semantic pass, as pass refuses it":
+    # Case: on PGA library at `7ef9f4db`, each of three cut renames of `antiscalar` asked
+    #   `nimsuggest`, 4.6 s in all, and was refused since `scalarAnti` stands in its declaring
+    #   file (#1128). Domain: each refusal text decides before pass, as `planRename` orders them;
+    #   and each rename pass decides: file before declaring file naming old name, new name
+    #   standing in other file alone, new name Nim reads as old one, and new name standing nowhere.
+    let
+      present = DECLARING & "let context = 1\n"
+      respelled = DECLARING & "let conText = 1\n"
+      interpolated = DECLARING & "let s = &\"{ctx + 1}\"\n"
+    for (declaring, other, renamed, is_first, refusal, is_clash) in [
+      (DECLARING, USING, "type", true, "`type` is keyword", false),
+      (DECLARING, USING, "result", true, "`result` names implicit result of routine", false),
+      (present, USING, "context", true, "`context` already stands in `p/a.nim`", true),
+      (respelled, USING, "context", true,
+        "Nim reads `context` as `conText`, which already stands in `p/a.nim`", true),
+      (interpolated, USING, "context", true,
+        "`p/a.nim:4` names `ctx` inside interpolated string", false),
+      (present, USING, "context", false, "", false),  # other file names `ctx` first
+      (DECLARING, USING & "let context = 1\n", "context", true, "", false),  # pass decides
+      (DECLARING & "let cTx = 1\n", USING, "cTx", true, "", false),  # Nim reads it as `ctx`
+      (DECLARING, USING, "context", true, "", false),  # stands nowhere
+    ]:
+      var rename = RENAME
+      rename.renamed = renamed
+      let
+        files =
+          if is_first: @[("p/a.nim", declaring), ("p/b.nim", other)]
+          else: @[("p/b.nim", other), ("p/a.nim", declaring)]
+        text = planText(rename, files)
+      check text.refusal == refusal and text.is_clash == is_clash
+      check text.edits.len == 0 and text.lines.len == 0
+      if refusal.len > 0:
+        let pass = planRename(rename, files, answers(), initTable[string, seq[int]]())
+        check pass.refusal == refusal and pass.is_clash == is_clash  # as pass that compiles

@@ -39,16 +39,16 @@
 ##     form, value whose backtick would widen narrow line stays, finding and all.
 ##   Cost: scanner, never parser; format through `%` (`"$1" % [x]`) is unread.
 ##   Cost: `formatValue` of dependency is unread, and wrap holding value that would not fit
-##           stays whole, though join inside one of its lines would fit.
+##     stays whole, though join inside one of its lines would fit.
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, sequtils, strutils]
+import std/[algorithm, options, sequtils, strutils]
 from std/unicode import runeLen
 import ./[declared, form, precedence, reports, tokens]
 
 
-type
+type  #  TODO: Document.
   Value = object  ## Define one value message echoes: where it stands, text it lacks.
     line: int  ## Zero-based line value stands on.
     first: int  ## Byte offset where value starts in source.
@@ -75,7 +75,8 @@ type
     text: string  ## One literal concatenation joins into; empty where it stays for hand.
 
 
-const
+const  #  TODO: Document.
+  HELP_BACKTICKS = "put the value in backticks"  ## What reader does about bare value.
   MARKER = "; got "  ## Text message's tail follows.
   QUOTE_LONG = "\"\"\""  ## Delimiter of long literal.
   KEYWORDS_ENDING = [
@@ -262,12 +263,17 @@ func checkMessages*(path, source: string): seq[Report] =
   ## Report value message echoes after `got` without backticks around it (IV.4).
   ##   Named by its suite and `fixes.nim` alone until static pass calls it (`fixes.nim`).
   for value in source.tails:
+    let (column, span) = source.placedIn(value.first, value.first + value.text.len)
     result.add initReport(
       path,
       value.line + 1,
       Rule.ValueMessage,
       "Message ends echoing value in backticks, as ``…; got `{value}`.``; got `" &
         value.text & "`.",
+      expected = some("`" & value.text & "`"),
+      help = HELP_BACKTICKS,
+      column = column,
+      span = span,
     )
 
 
@@ -376,15 +382,16 @@ func messages(tokens: openArray[Token], partners: openArray[int], source: string
 
 func opening(
   chain: seq[Piece], tokens: openArray[Token], source: string
-): tuple[line: int, value, rest: string] =
-  ## Read value that opens claim of message, and text of its literal after it; empty value
-  ##   where message opens with text, or holds no text after value.
+): tuple[line, first: int, value, rest: string] =
+  ## Read value that opens claim of message, with its line and byte, and text of its literal
+  ##   after it; empty value where message opens with text, or holds no text after value.
   let head = chain[0]
   if head.literal < 0:
     if chain.len < 2 or chain[1].literal < 0: return
     let (start, stop) = tokens[chain[1].literal].content(source)
     result = (
       tokens[head.first].line,
+      tokens[head.first].first,
       source[tokens[head.first].first ..< tokens[head.last].after],
       source[start ..< stop].strip(chars = Whitespace + {BACKTICK}),
     )
@@ -397,15 +404,18 @@ func opening(
     if close < 0 or close >= stop: return
     result = (
       source[0 ..< k].count('\n'),
+      k,
       source[k .. close],
       source[close + 1 ..< stop].strip(chars = Whitespace + {BACKTICK}),
     )
   if not result.rest.anyIt(it in Letters): result.value = ""
 
 
-func echoes(source: string): tuple[bare: seq[Value], opened: seq[(int, string, string)]] =
+func echoes(
+  source: string
+): tuple[bare: seq[Value], opened: seq[tuple[line, first: int, value, rest: string]]] =
   ## Read each bare value of message that tail of message value does not read, and each value
-  ##   that opens claim of its message, with text after it.
+  ##   that opens claim of its message, with its line and byte and text after it.
   let
     tokens = source.tokens
     partners = tokens.partners
@@ -414,9 +424,8 @@ func echoes(source: string): tuple[bare: seq[Value], opened: seq[(int, string, s
     let start = tokens[chain[0].first].first
     for value in valuesBare(chain, tokens, partners, start, source, ENDING_ECHO):
       if value.first notin tailed and value notin result.bare: result.bare.add value
-    let (line, value, rest) = chain.opening(tokens, source)
-    if value.len > 0 and (line, value, rest) notin result.opened:
-      result.opened.add (line, value, rest)
+    let opened = chain.opening(tokens, source)
+    if opened.value.len > 0 and opened notin result.opened: result.opened.add opened
 
 
 func checkEchoes*(path, source: string): seq[Report] =
@@ -424,17 +433,33 @@ func checkEchoes*(path, source: string): seq[Report] =
   ##   message, which stays for hand (IV.4).
   ##   Named by its suite and `chain.nim` alone until static pass calls it (`fixes.nim`).
   let (bare, opened) = source.echoes
-  var found: seq[(int, int, string)]
+  var found: seq[(int, int, Report)]
   for value in bare:
-    found.add (value.line, value.first,
+    let (column, span) = source.placedIn(value.first, value.first + value.text.len)
+    found.add (value.line, value.first, initReport(
+      path,
+      value.line + 1,
+      Rule.EchoMessage,
       "Message echoes each value in backticks, so empty value stays visible; got `" &
-        value.text & "`.")
-  for (line, value, rest) in opened:
-    found.add (line, int.high,
+        value.text & "`.",
+      expected = some("`" & value.text & "`"),
+      help = HELP_BACKTICKS,
+      column = column,
+      span = span,
+    ))
+  for (line, first, value, rest) in opened:
+    let (column, span) = source.placedIn(first, first + value.len)
+    found.add (line, int.high, initReport(
+      path,
+      line + 1,
+      Rule.EchoMessage,
       "Message states its claim before its value, so hand rewords it; got `" & value &
-        "` before `" & rest & "`.")
-  for (line, _, message) in found.sortedByIt((it[0], it[1])):
-    result.add initReport(path, line + 1, Rule.EchoMessage, message)
+        "` before `" & rest & "`.",
+      help = "reword the message, so that its claim comes before its value",
+      column = column,
+      span = span,
+    ))
+  for (_, _, report) in found.sortedByIt((it[0], it[1])): result.add report
 
 
 func fixEchoes*(path, source: string; held: Held): Fix =
@@ -586,11 +611,16 @@ func checkInterpolations*(path, source: string): seq[Report] =
   ## Report concatenation joining value or literal to interpolated literal by `&` (STYLE.md §3).
   ##   Named by its suite and `chain.nim` alone until static pass calls it (`fixes.nim`).
   for join in source.joins.sortedByIt(it.first):
+    let (column, span) = source.placedIn(join.first, join.after)
     result.add initReport(
       path,
       join.line + 1,
       Rule.BracesInterpolation,
       "Interpolated string takes each value in braces, never by `&`; got `" & join.got & "`.",
+      expected = if join.text.len > 0: some(join.text) else: none(string),
+      help = "write each value inside braces of the interpolated string, and drop each `&`",
+      column = column,
+      span = span,
     )
 
 

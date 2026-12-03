@@ -3,7 +3,7 @@
     "replications.mraxilus.gitlab.com": {
       "dir": "$deps/replications.mraxilus.gitlab.com",
       "url": "https://gitlab.com/mraxilus/replications",
-      "commit": "3d9696edbaaa5dca655c3024174bd46fd156d7c6",
+      "commit": "7ef9f4dbfaaad9c229feee3787e16f25b612ab63",
       "version": ""
     }
   },
@@ -32,7 +32,7 @@
     "content": [
       "# Package description read by Atlas and nimble; requirements live here (Article II.8).",
       "",
-      "version = \"0.1.0\"",
+      "version = \"0.2.0\"",
       "author = \"Emmanuel M. Smith\"",
       "description = \"Benchmark and gap list of pga against Lengyel's hand-rolled reference.\"",
       "license = \"Prosperity-3.0.0\"",

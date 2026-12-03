@@ -43,7 +43,7 @@ import std/[options, os, osproc, strutils, tables]
 import ./pins
 
 
-const
+const  #  TODO: Document.
   KEY_HASH = "git hash:"  ## Line `nim --version` reports its commit under.
   KEY_CACHE* = "KNOLLER_NIM_DIR"  ## Environment name overriding where toolchains are cached.
   DIRECTORY_CACHE* = ".cache/knoller/nim"
@@ -52,7 +52,7 @@ const
   DIGEST* = ".sha256"
     ## Suffix of digest nim-lang.org publishes beside each tarball, in `sha256sum` format,
     ## i.e. digest, two spaces, file name. Read from site rather than assumed: same
-    ## sidecar exists for 2.2.4, 2.2.12 and 2.4.0, and no `.asc` is published for any.
+    ## sidecar exists for 2.2.4, 2.2.12, 2.4.0 and 2.4.2, and no `.asc` is published for any.
   SOURCE* = "https://github.com/nim-lang/Nim"  ## Repository built from when no tarball serves pin.
   PLATFORMS* = [
     ("linux", "amd64", "linux_x64"),
@@ -63,7 +63,7 @@ const
     ## Anything absent here is built from source, which serves every platform Nim serves.
 
 
-type
+type  #  TODO: Document.
   Compiler* = object  ## Define what `nim --version` says about compiler on PATH.
     version*: string  ## Dotted release version it names.
     commit*: string  ## Git hash it reports; empty when it reports none.
@@ -220,6 +220,7 @@ proc buildSource(pin, directory: string): bool =
   ## Clone Nim, check pin out and build it, then move finished tree to `directory`.
   ##   Same recipe `check.yml` runs for commit pin, so it is proven rather than new.
   ##   Version pin arrives here only where no tarball is published, and its tag is `v<x>`.
+  ##   Commit has no release, so it builds from clone of git (`PROVENANCE.md`, Git).
   ##   Build happens beside `directory` and moves in once done, as fetch does: half-built tree
   ##   carries `bin/nim` of bootstrap stage, which answers `--version` with another commit
   ##   entirely, so second caller reading it mid-build would take it for finished toolchain

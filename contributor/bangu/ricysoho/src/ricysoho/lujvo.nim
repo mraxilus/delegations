@@ -45,7 +45,7 @@
 ##
 ## ni'o lo pagbu be lo namcu be'o .e lo pagbu be `step 5` cu stali lo ka sivni
 ##   .i `tanru.nim` .e `test_lujvo.nim` cpacu ro sinxa `lujvo.nim` mu'i lo nu pilno le pagbu
-##   .i se ki'u bo lo cmene poi le ralju samtci pagbu cu dunda ke'a stali to `#832` toi
+##   .i se ki'u bo le ralju samtci pagbu cu dunda no nincme lo pilno
 ##
 ## ni'o `step 4b` pe `CLL 4.11` casnu po'o lo zunsna remei poi na selcru
 ##   .i `CLL` na casnu lo terjo'e poi zbasu lo zunsna cimei po'u `ndj` .a `ndz` .a `ntc` .a `nts`
@@ -77,7 +77,7 @@ import std/[options, sequtils, strutils]
 import ./[clusters, forms]
 
 
-type
+type  # lo klesi pe lo rafsi .e lo lerjo'e
   Hyphen* {.pure.} = enum  ## lo lerjo'e poi lo rafsi cu lidne ke'a to `CLL 4.6` toi
     None, Y, R, N
 
@@ -90,7 +90,7 @@ type
       ##   .i lo romoi rafsi cu lidne `None`
 
 
-const
+const  # lo stodi pe lo lerjo'e .e lo namcu pe `CLL 4.12`
   LUT_LETTER_BY_HYPHEN*: array[Hyphen, string] = ["", "y", "r", "n"]
     ## lo lerfu poi lo lerjo'e cu ciska ke'a
   LUT_VALUE_BY_FORM: array[Form, int] = [

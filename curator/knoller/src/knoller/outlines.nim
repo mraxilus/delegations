@@ -4,17 +4,21 @@
 ##     any column (`scanComment` of `compiler/lexer.nim`); run of own-line `#` lines at one
 ##     column; or trailing `#` comment alone. Block comment, fence marker and shebang (`#!`) are
 ##     none.
-##   Step of line: spaces between its marker and its text. Sentence of line starts past its step,
-##     and past each leading tag, i.e. capitalised word with colon and space, as `TODO:`, `Cost:`
-##     or `Rejected:` (`tagged`), as Architect ruled on rule 3 of #443.
+##   `#` comment whose first line opens `#` and two spaces is doc Nim reads not (`Unread`; VI.9,
+##     D1 b of #1020): its outline and summary read as doc's, and it is no commented code; run
+##     of `#` lines keeps kind of its first line, so line at step two below `#func` stays code.
+##     Text after that mark that reads as code (`isCode`) is commented code, as in other `#`
+##     comment, so it keeps its form (`isDocUnread`); `claims.nim` and `stages.nim` read it so.
+##   Step of line: spaces between its marker and its text. Text of line starts past its step,
+##     leading tag as `TODO:`, `Cost:` or `Rejected:` included, as Architect ruled on #1020.
 ##   Parent of line: nearest line above it in its comment at smaller step. Nuance stands two spaces
-##     past where sentence of parent starts (VI.2), so line below `# TODO: Implement …` stands two
-##     spaces past `Implement`. Wrap of sentence stands so too, since ruling lets summary wrap two
-##     spaces deeper.
+##     past where text of parent starts (VI.2), so line below `# TODO: Implement …` stands two
+##     spaces past where `TODO:` starts. Wrap of sentence stands so too, since summary may wrap
+##     two spaces deeper.
 ##   Line holds no step where it is table row (`|`), diagram, or code between fences of three
 ##     backticks; blank line holds none. Diagram stands one item each side of each arrow `->`,
-##     outside backticks (`isDiagram`), so arrow that prose quotes or writes marks none. `#`
-##     comment whose first line stands at even step is commented code, as `#func` is, so it
+##     outside backticks (`isDiagram`), so arrow that prose quotes or writes marks none. Other
+##     `#` comment whose first line stands at even step is commented code, as `#func` is, so it
 ##     holds no outline.
 ##   Doc holds one summary line (VI.1): in first paragraph, line at summary step after line that
 ##     closes sentence is second summary, which moves two spaces past summary's sentence; after
@@ -24,23 +28,28 @@
 ##   Generated doc: string literal passed as argument `docs`, by name. Its first line is its
 ##     summary, which ends in period, or wraps two spaces deeper to line that does; else it stays
 ##     for hand, since fix of string changes its value.
-##   Fixer sets each line two spaces past its parent's sentence, as parent stands once moved, so
-##     lines below moved line move with it. Comment whose move would widen line past `LINE_MAX`
-##     stays for hand, whole. Checks and fixer share one reading (`outline`), so rule is written
-##     once (Article II.1), and `claims.nim` reads comments as `comments` gives them.
+##   Fixer sets each line two spaces past where text of its parent starts, as parent stands once
+##     moved, so lines below moved line move with it. Comment whose move would widen line past
+##     `LINE_MAX` stays for hand, whole. Checks and fixer share one reading (`outline`), so rule is
+##     written once (Article II.1), and `claims.nim` reads comments as `comments` gives them.
 ##
+##   Rejected: nuance past tag, as rule 3 of #443 read it, since nuance then hung off width of tag,
+##     and Architect wants one step under any line.
 ##   Cost: generated doc passed by place, not by name, is unread; so is its outline past summary.
 ##   Cost: line of table, diagram or code stays where its parent moves.
 
 {.experimental: "strictFuncs".}
 
-import std/[sequtils, strutils]
+import std/[options, sequtils, strutils]
 import ./[form, reports, tokens]
 
 
-type
+type  #  TODO: Document.
   KindComment* {.pure.} = enum  ## Define kind of comment, which decides how its outline reads.
     Doc  ## `##` doc, as lexer joins it.
+    Unread
+      ## Doc Nim reads not: `#` comment whose first line opens `#` and two spaces (VI.9), and
+      ##   text that reads as no code (`isDocUnread`).
     Plain  ## `#` comment: run of own-line lines at one column, or trailing comment alone.
 
   LineComment* = object  ## Define one line of comment, as outline reads it.
@@ -61,30 +70,67 @@ type
     steps: seq[int]  ## Step each line of comment takes once fixed.
 
 
-const
+const  #  TODO: Document.
   MARKS_CLOSING* = {'.', '?', '!'}  ## Characters closing sentence (VIII.2 asks question as one).
-  STEP_NUANCE = 2  ## Spaces nuance stands past sentence of its parent (VI.2).
+  STEP_NUANCE = 2  ## Spaces nuance stands past where text of its parent starts (VI.2).
   STEP_WRAP_GENERATED = 2  ## Spaces wrap of generated summary stands past it.
-
-
-func tagged*(text: string): int =
-  ## Count bytes of each leading tag of text with spaces after it: capitalised word, colon, space.
-  var k = 0
-  while k < text.len and text[k] in {'A' .. 'Z'}:
-    var j = k + 1
-    while j < text.len and text[j] in {'A' .. 'Z', 'a' .. 'z'}: inc j
-    if j >= text.len or text[j] != ':': break
-    var after = j + 1
-    while after < text.len and text[after] == ' ': inc after
-    if after == j + 1 or after >= text.len: break
-    k = after
-  k
+  OPERATORS_CODE = [" != ", " &= ", " *= ", " += ", " -= ", " /= ", " = ", " == ", " =~ "]
+    ## Operators between spaces that make `#` line code, where name or bracket stands before.
+  CHARS_NAMING = {
+    '!', '$', '%', '&', '*', '+', '-', '/', '<', '=', '>', '?', '@', '\\', '^', '|', '~'
+  }
+    ## Characters of operator name or export marker, so `(` or `[` glued after one opens call or
+    ##   signature, as `<=(` and `toggle*(` do.
 
 
 func isClosing(text: string): bool =
   ## Decide whether text closes sentence.
   let stripped = text.strip(leading = false)
   stripped.len > 0 and stripped[^1] in MARKS_CLOSING
+
+
+func quotes*(text: string): seq[Slice[int]] =
+  ## Read byte span of each backtick span and double-quoted text of text, marks included; one
+  ##   left open runs to end of text.
+  var k = 0
+  while k < text.len:
+    if text[k] notin {'"', '`'}:
+      inc k
+      continue
+    var close = text.find(text[k], k + 1)
+    if close < 0: close = text.high
+    result.add k .. close
+    k = close + 1
+
+
+func isCode*(text: string): bool =
+  ## Decide whether text of `#` comment reads as code, outside backticks and quotes (`quotes`):
+  ##   nested marker, call or index glued to name, operator name, export marker or name in
+  ##   backticks, assignment or comparison after name, line ending in `=`, or keyword opening line
+  ##   that ends in `:`.
+  if text.startsWith("#"): return true
+  var plain = text
+  for span in text.quotes:
+    for k in span: plain[k] = ' '
+  plain = plain.strip(leading = false)
+  if plain.len == 0: return false
+  for k in 1 ..< plain.len:
+    let is_glued = plain[k - 1] in IdentChars + CHARS_NAMING or text[k - 1] == '`'
+    if plain[k] in {'(', '['} and is_glued: return true
+  for operator in OPERATORS_CODE:
+    var k = plain.find(operator)
+    while k > 0:
+      if plain[k - 1] in IdentChars + {')', ']'}: return true
+      k = plain.find(operator, k + 1)
+  var after = 0  # Byte offset past first word.
+  while after < plain.len and plain[after] notin Whitespace: inc after
+  plain.endsWith(" =") or (plain[0 ..< after].isKeyword and plain.endsWith(":"))
+
+
+func isDocUnread*(comment: string): bool =
+  ## Decide whether comment is doc Nim reads not: mark of such doc (`isUnread`), then text that
+  ##   reads as no code (`isCode`), so commented code keeps its form (D1 b of #1020).
+  comment.isUnread and not comment[MARK_UNREAD.len .. ^1].strip(leading = false).isCode
 
 
 func comments*(source: string): seq[Comment] =
@@ -101,7 +147,10 @@ func comments*(source: string): seq[Comment] =
     if text.startsWith("#[") or text.startsWith("##[") or text.startsWith("#!"): continue
     let
       width = if text.startsWith("##"): 2 else: 1
-      kind = if width == 2: KindComment.Doc else: KindComment.Plain
+      kind =
+        if width == 2: KindComment.Doc
+        elif text.isDocUnread: KindComment.Unread
+        else: KindComment.Plain
       rest = text[width .. ^1]
       step = rest.len - rest.strip(trailing = false, chars = {' '}).len
       line = LineComment(
@@ -113,13 +162,14 @@ func comments*(source: string): seq[Comment] =
         is_trailing: ended == t.line,
       )
 
-    # Own-line line right below joins comment: any doc, or `#` line at its column.
+    # Own-line line right below joins comment: any doc, or `#` line at its column, whichever
+    #   step; comment keeps kind of its first line.
     if result.len > 0 and not line.is_trailing:
       let
         previous = result[^1]
         last = previous.lines[^1]
-      if last.line + 1 == t.line and previous.kind == kind and
-          (kind == KindComment.Doc or (not last.is_trailing and last.marker == line.marker)):
+      if last.line + 1 == t.line and last.width == width and
+          (width == 2 or (not last.is_trailing and last.marker == line.marker)):
         result[^1].lines.add line
         continue
     result.add Comment(kind: kind, lines: @[line])
@@ -151,9 +201,15 @@ func isStepless*(lines: seq[LineComment]): seq[bool] =
     result.add is_fenced or l.text.strip.len == 0 or l.text.startsWith("|") or l.text.isDiagram
 
 
-func outline(c: Comment): Outline =
+func placedText(l: LineComment; given: openArray[string]): tuple[column, span: int] =
+  ## Read place of text of line of comment, after its marker and spaces, on line as given.
+  let first = l.marker + l.width + l.step
+  given[l.line].placed(first, first + l.text.len)
+
+
+func outline(c: Comment; given: openArray[string]): Outline =
   ## Read each line of comment off its step, summary of doc that is not one line, and step each
-  ##   line takes once fixed.
+  ##   line takes once fixed; place of each finding reads lines as given.
   let
     n = c.lines.len
     stepless = c.lines.isStepless
@@ -178,47 +234,81 @@ func outline(c: Comment): Outline =
         parent = j
         break
     if parent >= 0:
-      let
-        tag = c.lines[parent].text.tagged
-        start = c.lines[parent].step + tag
-      result.steps[i] = result.steps[parent] + tag + STEP_NUANCE
+      let start = c.lines[parent].step
+      result.steps[i] = result.steps[parent] + STEP_NUANCE
       if c.lines[i].step != start + STEP_NUANCE:
+        let
+          spaces = c.lines[i].marker + c.lines[i].width
+          (column, span) = given[c.lines[i].line].placed(spaces, spaces + c.lines[i].step)
         result.found.add initReport(
           "",
           c.lines[i].line + 1,
           Rule.OutlineDoc,
-          "Nuance indents two spaces past its parent's sentence; got `" & $c.lines[i].step &
-            "` spaces after `" & marker & "`, parent's sentence at `" & $start & "`.",
+          "Nuance indents two spaces past where its parent's text starts; got `" &
+            $c.lines[i].step & "` spaces after `" & marker & "`, parent's text at `" & $start &
+            "`.",
+          expected = some($(start + STEP_NUANCE)),
+          help = "indent the nuance two spaces past where the text of its parent starts",
+          column = column,
+          span = span,
         )
         result.fixable.add true
 
-    # Line at summary step in first paragraph of doc: second summary, or summary run on.
-    elif c.kind == KindComment.Doc and i > summary and is_first_paragraph:
+    # Line at summary step in first paragraph of doc, read or not: second summary, or summary
+    #   run on.
+    elif c.kind != KindComment.Plain and i > summary and is_first_paragraph:
       if c.lines[previous].text.isClosing:
-        result.steps[i] = result.steps[summary] + c.lines[summary].text.tagged + STEP_NUANCE
+        result.steps[i] = result.steps[summary] + STEP_NUANCE
+        let (column, span) = c.lines[i].placedText(given)
         result.found.add initReport(
           "",
           c.lines[i].line + 1,
           Rule.SummaryDoc,
           "Doc holds one summary line, so next claim indents two spaces; got `" &
             c.lines[i].text & "`.",
+          help = "indent the next claim two spaces deeper than the summary line",
+          column = column,
+          span = span,
         )
         result.fixable.add true
       elif not is_run_on:
         is_run_on = true
+        let (column, span) = c.lines[summary].placedText(given)
         result.found.add initReport(
           "",
           c.lines[summary].line + 1,
           Rule.SummaryDoc,
           "Summary line of doc ends its sentence, or wraps two spaces deeper; got `" &
             c.lines[summary].text & "`.",
+          help = "end the sentence of the summary line, or wrap it two spaces deeper",
+          column = column,
+          span = span,
         )
         result.fixable.add false
     previous = i
 
 
-func docsGenerated(source: string): seq[(int, seq[string])] =
-  ## Read zero-based line and lines of text of each string literal passed as argument `docs`.
+func unescaped(inner: string): string =
+  ## Read value Nim builds from text between quotes of plain string literal: `\n` breaks line,
+  ##   and `\\`, `\"`, `\'` and `\t` give their character; other escapes stay as written.
+  var k = 0
+  while k < inner.len:
+    if inner[k] != '\\' or k + 1 == inner.len:
+      result.add inner[k]
+      inc k
+      continue
+    case inner[k + 1]
+    of 'n', 'l': result.add '\n'
+    of 't': result.add '\t'
+    of '\\', '"', '\'': result.add inner[k + 1]
+    else: result.add inner[k .. k + 1]
+    k += 2
+
+
+func docsGenerated(source: string): seq[tuple[line, first, after: int, texts: seq[string]]] =
+  ## Read zero-based line and bytes of first literal of each value passed as argument `docs`,
+  ##   and lines of value Nim builds: plain literals of `&` chain, joined.
+  ##   Chain that joins value other than plain literal gives none, since its text is unknown.
   let tokens = source.tokens
   for k in 0 ..< tokens.len - 2:
     if tokens[k].kind != KindToken.Word or tokens[k].spelling(source) != "docs": continue
@@ -233,19 +323,40 @@ func docsGenerated(source: string): seq[(int, seq[string])] =
         tokens.isInterpolated(value + 1, source):
       inc value
     if tokens[value].kind != KindToken.Text: continue
-    let
-      spelled = tokens[value].spelling(source)
-      quote = if spelled.startsWith("\"\"\""): 3 else: 1
-    if spelled.len < 2 * quote: continue
-    result.add (tokens[value].line, spelled[quote ..< spelled.len - quote].split('\n'))
+    var
+      joined = ""
+      last = value
+      is_known = true
+    while true:
+      let
+        spelled = tokens[last].spelling(source)
+        quote = if spelled.startsWith("\"\"\""): 3 else: 1
+      if spelled.len < 2 * quote:
+        is_known = false
+        break
+      let inner = spelled[quote ..< spelled.len - quote]
+      joined.add(if quote == 3: inner else: inner.unescaped)
+      var join = last + 1
+      while join < tokens.len and tokens[join].kind == KindToken.Comment: inc join
+      if join == tokens.len or tokens[join].spelling(source) != "&": break
+      var operand = join + 1
+      while operand < tokens.len and tokens[operand].kind == KindToken.Comment: inc operand
+      if operand == tokens.len or tokens[operand].kind != KindToken.Text or
+          tokens.isInterpolated(operand, source):
+        is_known = false
+        break
+      last = operand
+    if is_known:
+      result.add (tokens[value].line, tokens[value].first, tokens[value].after, joined.split('\n'))
 
 
 func outlines(source: string): tuple[found: seq[Report], fixable: seq[bool], lines: seq[string]] =
   ## Read every finding of outline and summary in source, whether fix clears each, and lines
   ##   fix writes: each comment moved where no line of it widens past `LINE_MAX`.
   result.lines = source.split('\n')
+  let given = result.lines
   for c in source.comments:
-    let o = c.outline
+    let o = c.outline(given)
     var
       moved: seq[(int, string)]
       is_wide = false
@@ -262,17 +373,22 @@ func outlines(source: string): tuple[found: seq[Report], fixable: seq[bool], lin
     result.fixable.add o.fixable.mapIt(it and not is_wide)
 
   # Summary of generated doc ends in period, or wraps two spaces deeper to line that does.
-  for (line, texts) in source.docsGenerated:
+  for (line, first, after, texts) in source.docsGenerated:
     var k = 0
     while not texts[k].isClosing and k + 1 < texts.len and
         texts[k + 1].len - texts[k + 1].strip(trailing = false).len == STEP_WRAP_GENERATED:
       inc k
     if texts[k].isClosing: continue
+    let (column, span) = source.placedIn(first, after)  # first line of literal, quotes and all
     result.found.add initReport(
       "",
       line + 1,
       Rule.SummaryDoc,
       "Summary line of generated doc ends in period; got `" & texts[0].strip & "`.",
+      help = "end the summary line of `docs` with `.`, or wrap it two spaces deeper inside one " &
+        "`\"\"\"` string",
+      column = column,
+      span = span,
     )
     result.fixable.add false
 

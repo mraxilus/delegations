@@ -123,6 +123,7 @@ when not defined(js):
         has_prev = false
 
       proc readCode(width: int): int =
+        ## Read next code of `width` bits, least significant first, and step past it.
         for i in 0..<width:
           let (byte_index, bit_index) = ((position_bit + i) div 8, (position_bit + i) mod 8)
           if byte_index < len(data):
@@ -154,10 +155,10 @@ when not defined(js):
 
 
     test "written frame decodes back to what it was quantized to, past a code-width growth":
-      ## Guard against growing LZW code width one symbol too early.
-      ##   Packs bits real reader disagrees with, corrupting every code from there on.
-      ##   Flat or small image never reaches dictionary sizes where that bites, so this
-      ##   drives enough distinct colour pairs to grow code width at least once.
+      #  Guard against growing LZW code width one symbol too early.
+      #    Packs bits real reader disagrees with, corrupting every code from there on.
+      #    Flat or small image never reaches dictionary sizes where that bites, so this
+      #      drives enough distinct colour pairs to grow code width at least once.
       const (width, height) = (64, 64)
       var frame = newSeq[uint8](width * height * 3)
       for i in 0 ..< width * height:

@@ -15,13 +15,15 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, os, sequtils, sets, strutils]
+import std/[options, os, sequtils, sets, strutils, tables]
 import ../../knoller/src/knoller
 import ./[
-  checker, citations_section, coverage, dependencies, domains, duplicates, english, findings,
-  font_families, form, glossary, idioms, imports, justification, kinds, layout, names, plan,
-  prompts, prose, prose_own, provenance, record, toolchain, tree, waits, workflows,
+  checker, citations_section, claims_prior, coverage, dependencies, domains, duplicates, english,
+  findings, font_families, form, glossary, idioms, imports, justification, kinds, layout, names,
+  packages_node, plan, prompts, prose, prose_own, provenance, record, toolchain, tree, waits,
+  workflows,
 ]
+from ./claims_log import FILE_LOG
 
 export layout.Entry, layout.directoriesProject, layout.Tree
 
@@ -85,6 +87,7 @@ proc findingsPruned*(root: string, tree: Tree): seq[Finding] =
       result.add finding(
         path,
         0,
+        Check.RowPruned,
         "`" & PRUNED & "` must name commit that touched this record; got `" & named & "`.",
       )
 
@@ -170,6 +173,8 @@ proc auditTree*(tree: Tree): seq[Finding] =
   #   no package, since it runs before any restore (D1 of #927).
   result.add tree.checkImportsProject
   result.add tree.checkImportsDriver
+  # Script takes base JavaScript, Node built-ins and tools of list alone (#1045).
+  result.add tree.checkPackagesNode
   let
     stamp_now = tree.stampRules
     directories = tree.directoriesProject
@@ -177,6 +182,11 @@ proc auditTree*(tree: Tree): seq[Finding] =
   var paths = initHashSet[string]()
   for e in tree: paths.incl e.path
   var documents, glossaries: seq[(string, string)]
+  # Terms of each glossary, keyed by its folder, so prose may write word its glossary defines
+  #   (#1149); glossary below root of project keys no project, and so serves none.
+  var terms: Table[string, seq[string]]
+  for e in tree:
+    if e.path.extractFilename == GLOSSARY_ROOT: terms[e.path.parentDir] = e.content.termsIn
   for e in tree:
     if e.kind.isNone: continue
     if e.path == GLOSSARY_ROOT:
@@ -188,13 +198,18 @@ proc auditTree*(tree: Tree): seq[Finding] =
     result.add checkJustification(e.path, e.content, rule)
     if e.kind.get == Kind.Markdown:
       documents.add (e.path, e.content)
-      result.add checkEnglish(e.path, e.content)
+      result.add checkEnglish(e.path, e.content, e.path.termsPath(terms))
       # Root files and curator records are held to glossary's people words; contributor
       #   prose is its own, and glossary itself lists words it avoids.
       let is_governed = '/' notin e.path or e.path.startsWith(CURATOR & "/")
       if is_governed and not e.path.endsWith("GLOSSARY.md"):
         result.add checkWordsPeople(e.path, e.content)
     if e.path in PATHS_PROMPT: result.add checkPrompt(e.path, e.content)
+    # Each log of claims holds at most its cap, which role that writes log clears by roll, and reads
+    #   as figures read it (#1049).
+    if e.path.extractFilename == FILE_LOG:
+      result.add checkCap(e.path, e.content)
+      result.add checkFormLog(e.path, e.content)
     # Checker's own project names these families as data and carries fixture pages, so it
     #   would report itself; it holds no presentation target of its own to check. Paths of
     #   one machine it names as fixtures, for same reason.
@@ -233,8 +248,9 @@ proc auditTree*(tree: Tree): seq[Finding] =
       result.add finding(
         path_config,
         0,
+        Check.ConfigTypescript,
         "Project holding TypeScript carries `tsconfig.json` at its root (CONTRIBUTOR.md, " &
-          "TypeScript); got none.",
+          "TypeScript).",
       )
 
   # Names: every Nim file is held to words glossaries admit, root and its own project, acronyms

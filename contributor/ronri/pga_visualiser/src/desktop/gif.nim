@@ -36,7 +36,7 @@ import ./arena
 
 #[ Encoder Configuration ]#
 
-const
+const  #  Fix channels, palette and codes of encoder, and capacity of its dictionary.
   CHANNELS = 3  ## Fix channel count; frames arrive as same tightly packed RGB triples PNG takes.
   LEVELS_PER_CHANNEL {.define: "visualiser.gif_levels_per_channel".} = 6
     ## Set how many evenly spaced samples each channel is quantized to.
@@ -69,17 +69,17 @@ static:
 
 #[ Type Definitions ]#
 
-type
+type  #  Define dictionary of LZW codes, and packer of codes into bytes.
   DictionaryLempelZivWelch = object  ## Define map from (prefix code, next byte) to code.
-    ## Fixed open-addressed table rather than heap-backed `Table`.
-    ##   Capacity is `CODE_MAX` at format's limit, known at compile time, so nothing grows.
+    ##   Fixed open-addressed table rather than heap-backed `Table`.
+    ##     Capacity is `CODE_MAX` at format's limit, known at compile time, so nothing grows.
     keys_prefix: array[CAPACITY_DICTIONARY, int]
     keys_byte: array[CAPACITY_DICTIONARY, uint8]
     values: array[CAPACITY_DICTIONARY, int]
     are_used: array[CAPACITY_DICTIONARY, bool]
 
   BitWriter = object  ## Define packer of variable-width codes into caller-owned storage.
-    ## Least significant bit first, tracking only how much is in use.
+    ##   Least significant bit first, tracking only how much is in use.
     buffer: ptr UncheckedArray[uint8]
     capacity: int
     count: int

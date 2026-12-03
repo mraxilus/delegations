@@ -38,7 +38,7 @@ import ./[interaction, scene, wording]
 
 #[ Type Definitions ]#
 
-const
+const  #  Bound how many entries each help path may hold.
   ENTRIES_MAX_PATH_CATALOGUE* = COUNT_OPERATION
     ## Bound `operations` path at exactly size of catalogue it lists.
     ##   Not height: this tab *is* catalogue, one row per operation, and only bound worth
@@ -68,10 +68,10 @@ const
     ##     Splitting path is nearly always better than raising; not here, since regrouping
     ##     keyboard rows onto tabs whose work they do overflowed `camera` and `select`.
 
-type
+type  #  Define path of help, and one entry of help.
   HelpPath* {.pure.} = enum  ## Define which way of working entries belong to.
-    ## What reader is in middle of when opening help.
-    ##   Ordered as reader meets them: drag is what visualiser is for, keys are accelerator.
+    ##   What reader is in middle of when opening help.
+    ##     Ordered as reader meets them: drag is what visualiser is for, keys are accelerator.
     Drag,  ## Building one object out of two by dragging between them.
     Select,  ## Saying which objects to work on.
     Menu,  ## What menu beside selection offers.
@@ -85,8 +85,8 @@ type
     action*: string  ## What reader does.
     outcome*: string  ## What happens when they do it.
     is_touch*: bool  ## Whether this is touch way rather than pointer way.
-      ## Both always listed: laptop with touchscreen is one device, and hiding either
-      ## behind guess about hardware leaves reader believing gesture does not exist.
+      ##   Both always listed: laptop with touchscreen is one device, and hiding either behind
+      ##     guess about hardware leaves reader believing gesture does not exist.
 
 
 func title*(path: HelpPath): string =
@@ -141,19 +141,21 @@ func nameSpoken(button: PointerButton): string =
   toLowerAscii($button)
 
 
+#  Hold every entry two UIs render, grouped by path and in order reader meets them.
+#    Fixed array with `count` asserted against length at compile time, so adding entry
+#      without resizing fails build rather than leaving blank row.
+#      Size is hand-written rows plus catalogue, which is generated.
+#    Entries of one path are written together, asserted below: both front-ends walk this
+#      once in order, so split path renders as two tabs of same name.
+#    Every cell is `wording`'s key, or composed by `wording`'s func from one.
+#      Row whose action names button or key composes it, so button's name is
+#        `interaction`'s alone.
 const HELP_ENTRIES* = block:
-  ## Hold every entry two UIs render, grouped by path and in order reader meets them.
-  ##   Fixed array with `count` asserted against length at compile time, so adding entry
-  ##   without resizing fails build rather than leaving blank row.
-  ##     Size is hand-written rows plus catalogue, which is generated.
-  ##   Entries of one path are written together, asserted below: both front-ends walk this
-  ##   once in order, so split path renders as two tabs of same name.
-  ##   Every cell is `wording`'s key, or composed by `wording`'s func from one; row whose
-  ##   action names button or key composes it, so button's name is `interaction`'s alone.
   var
     lut: array[42+COUNT_OPERATION, HelpEntry]
     count = 0
   proc add(path: HelpPath, action: string, outcome: Wording, is_touch = false) =
+    ## Append entry whose action is text, and whose outcome is text of its wording.
     lut[count] = HelpEntry(
       path: path,
       action: action,
@@ -162,6 +164,7 @@ const HELP_ENTRIES* = block:
     )
     inc count
   proc add(path: HelpPath; action, outcome: Wording; is_touch = false) =
+    ## Append entry whose action and outcome are both wordings, read as their text.
     add(path, $wordingText(action), outcome, is_touch)
 
   # Ask `interaction.arming` which button asks and which decides.

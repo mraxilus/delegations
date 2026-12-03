@@ -3,10 +3,11 @@
 ##   Case held: message citing article in its text, as `blanks.nim:237`, `declarations.nim:278`
 ##     and `chain.nim:292` did, read where check runs; domain is every string literal of every
 ##     module under `src/`, read as tokens, so message no suite drives yet is read too.
+##   Replicate class of each rule too, and rules each run takes from it (#1017).
 
 {.experimental: "strictFuncs".}
 
-import std/[os, sequtils, strutils, unittest]
+import std/[options, os, sequtils, strutils, unittest]
 import ../../src/knoller/[blanks, chain, declarations, fences, reports, rules, tokens]
 
 
@@ -32,6 +33,12 @@ suite "Rules":
     check Rule.StrictFuncs.id == "strictfuncs"  # case folds
     check Rule.Fence.id == "fence"  # one word stays
     check Rule.FenceHeld.id == "fence-held"
+
+
+  test "slug reads any name as id of rule reads it, so caller names checks of its own so":
+    check slug("commit subject width") == "commit-subject-width"
+    check slug("  Sign-off rows!") == "sign-off-rows"  # case, edges and runs fold
+    check slug("").len == 0
 
 
   test "every rule has id of its own, so output names one rule":
@@ -64,12 +71,14 @@ suite "Rules":
           checkBlanks("tests/test_a.nim", suites, "a.nimble") & checkDefaults("a.nim", defaults) &
           checkFenceHeld("a.nims", fenced, Dialect.Script)
     check found.mapIt(it.rule) == @[Rule.LinesBlankTest, Rule.DefaultLiteral, Rule.FenceHeld]
-    check found.mapIt(it.message) == @[
-      "Suite takes three blank lines before it; got `0`.",  # `blanks.nim:237`
+    check found.mapIt(it.brief) == @[
+      "suite takes three blank lines before it; got `0`; expect `3`; help: put three blank " &
+        "lines before the suite",  # `blanks.nim:237`
       # `declarations.nim:278`
-      "Parameter states its type only where default does not fix it; got `n: int = 1`.",
-      "Fence keeps its lines as written, and inside them definition-blank-lines breaks once at " &
-      "line 3 and expression-spacing once at line 3; got lines `2` to `4`.",  # `chain.nim:292`
+      "parameter states its type only where default does not fix it; got `n: int = 1`; expect " &
+        "`n = 1`; help: drop the type of the parameter, since its default fixes it",
+      "fence keeps its lines as written, and inside them definition-blank-lines breaks once at " &
+      "line 3 and expression-spacing once at line 3; got lines `2` to `4`",  # `chain.nim:292`
     ]
     var
       cited: seq[string]
@@ -83,3 +92,57 @@ suite "Rules":
         if t.spelling(source).isCiting: cited.add path.extractFilename & ":" & $(t.line + 1)
     check cited == newSeq[string]()  # every string literal of every module
     check count > 0  # walk read literals, so check above is not vacuous
+
+
+
+suite "Classes of rules":
+  test "rule whose pass costs seconds on PGA library is expensive, and each other rule is fast":
+    # Classes read times of each pass on PGA library at `7ef9f4db` (`PROVENANCE.md`, Classes of
+    #   rules): markers, pure routines and cut renames each take seconds, where 1 s bounds run.
+    #   Case over every rule builds table, so compiler holds one class for each rule; test pins
+    #   which class.
+    var classed: array[Class, seq[Rule]]
+    for rule in Rule: classed[LUT_CLASS_BY_RULE[rule]].add rule
+    check classed[Class.Expensive] == @[Rule.UsedMarker, Rule.PureFunc, Rule.CutName]
+    check classed[Class.Experimental].len == 0  # no rule waits to be asked for
+    check classed[Class.Fast].len + 3 == Rule.high.ord + 1  # each other rule is fast
+
+
+  test "run takes fast rules alone, every rule but experimental under full, and named rule":
+    # Domain: every rule, under table that gives each class rules, so experimental rule runs.
+    var
+      classes: array[Rule, Class]
+      fast: set[Rule]
+    for rule in Rule:
+      classes[rule] = Class(rule.ord mod 3)
+      if LUT_CLASS_BY_RULE[rule] == Class.Fast: fast.incl rule
+    let full = rulesTaken([], [], is_full = true, classes)
+    for rule in Rule:
+      let class = classes[rule]
+      check (rule in rulesTaken([], [], is_full = false, classes)) == (class == Class.Fast)
+      check (rule in full) == (class != Class.Experimental)  # experimental runs where named
+      check rulesTaken([rule], [], is_full = false, classes) == {rule}  # named rule alone
+      check rulesTaken([rule], [], is_full = true, classes) == full + {rule}
+      check rulesTaken([], [rule], is_full = true, classes) == full - {rule}
+      check rule notin rulesTaken([], [rule], is_full = false, classes)
+    check rulesTaken([], [], is_full = false) == fast  # table of rules by default
+    check RULES_EVERY.card == Rule.high.ord + 1  # every rule, experimental too
+
+
+  test "library caller takes every rule but experimental one (ruling 7258512260 of #1130)":
+    # Case: each library caller took every rule, experimental too, so experimental rule would
+    #   gate push before it moves to fast or expensive class. Domain: every rule, under table
+    #   that gives each class rules, and under table of knoller, which holds none experimental.
+    var classes: array[Rule, Class]
+    for rule in Rule: classes[rule] = Class(rule.ord mod 3)
+    for rule in Rule:
+      check (rule in rulesLibrary(classes)) == (classes[rule] != Class.Experimental)
+    check rulesLibrary(classes) == rulesTaken([], [], is_full = true, classes)  # as `--full`
+    check RULES_LIBRARY == rulesLibrary(LUT_CLASS_BY_RULE)  # constant reads table of knoller
+
+
+  test "id parses back to its rule, and text naming no rule parses to none":
+    for rule in Rule: check parseRule(rule.id) == some(rule)  # round trip, every rule
+    check parseRule("expression spacing").isNone  # name of rule is no id
+    check parseRule("Expression-Spacing").isNone  # id is lowercase, as output prints it
+    check parseRule("").isNone and parseRule("spacing").isNone

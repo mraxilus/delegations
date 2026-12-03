@@ -49,11 +49,11 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[sequtils, strutils]
+import std/[options, sequtils, strutils]
 import ./[declared, form, reports, views]
 
 
-const
+const  #  TODO: Document.
   PRAGMA_STAGE = "compileTime"  ## Pragma each member of compile-time family carries.
   PRAGMAS_RUNTIME = ["codegenDecl", "inline", "noinit", "noinline"]
     ## Pragmas acting on generated code alone, which compile-time routine has none of.
@@ -78,7 +78,7 @@ const
     ## Keywords declaring name, which `when` lets reach block around branch.
 
 
-type
+type  #  TODO: Document.
   Extent = tuple[first, last: int]  ## Define one-based lines of block, both included.
 
   Member = object  ## Define routine of compile-time family, as check reads it.
@@ -296,6 +296,7 @@ func checkFamilies*(path, source: string): seq[Report] =
         Rule.FamilyCompileTime,
         "Routine compile time alone runs carries `compileTime`, as its family does; got `" &
           h.keyword & " " & h.name & "`.",
+        help = "add `compileTime` to the pragmas of the routine",
       )
     elif h.isCarryingRuntime:
       let
@@ -307,6 +308,7 @@ func checkFamilies*(path, source: string): seq[Report] =
         h.last,
         Rule.FamilyCompileTime,
         "Compile-time routine carries no runtime pragma; got `" & shown & "`.",
+        help = "remove each runtime pragma from the routine",
       )
 
 
@@ -429,7 +431,7 @@ func isDeclaring(lines: openArray[string], k: int, tail: string): bool =
   false
 
 
-type
+type  #  TODO: Document.
   Branch = object  ## Define `if` on what build fixes, as fix reads it.
     line: int  ## One-based line of `if`.
     at: int  ## Index of `if` in its line.
@@ -550,6 +552,8 @@ func checkBranches*(path, source: string; constants: seq[string] = @[]): seq[Rep
       branch.line,
       Rule.StaticWhen,
       "Branch on static distinction is `when`; got `if " & branch.condition & "`.",
+      expected = some("when " & branch.condition),
+      help = "write `when` in place of `if`, since the build fixes the condition",
     )
 
 

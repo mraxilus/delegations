@@ -8,8 +8,10 @@ square of 𝟙, and its form under the antiproduct is derived from it at compile
 without a value for some pair returns an `Option`, in every algebra.
 
 The products of pairs are the basis-set forms `⟑` and `⟇` of P04. Under the conformal metric, the
-radius norm becomes the root of 𝐦 ∘ 𝐦 under the antiproduct. So at cga4d and cga5d an imaginary
-object has an imaginary radius, where pin gives NaN.
+radius norm `|⊘` becomes the root of 𝐦 ∘ 𝐦 under the antiproduct, in both its forms, and
+`normRadius` forwards to it in one line. So at cga4d and cga5d an imaginary object has an imaginary
+radius, where pin gives NaN. At cga3d and cga6d it has none, since no pair there squares to a
+negative value.
 
 ## Add `pga/scalars.nim`
 
@@ -46,7 +48,7 @@ object has an imaginary radius, where pin gives NaN.
 ##   Coefficients s and t lie on 𝟏 and 𝟙, as basis table of `algebra.nim` names them.
 ## Squares are constructed from product tables.
 ##   Static check holds them to rev(n) det 𝖌, which 𝟙 ⟑ 𝟙 equals for any dimension and metric.
-##     𝟙 ⟑ 𝟙̃ = (𝟙 • 𝟙)𝟏, where 𝟙 • 𝟙 = det 𝖌 is entry of exomorphism 𝐆 on 𝟙, by definition.
+##     𝟙 ⟑ 𝟙̃ = (𝟙 ∙ 𝟙)𝟏, where 𝟙 ∙ 𝟙 = det 𝖌 is entry of exomorphism 𝐆 on 𝟙, by definition.
 ##     Reverse gives 𝟙̃ = rev(n) 𝟙, with rev(n) = (-1)^(n(n - 1)/2).
 ##   Check is short path from 𝐆; table is long path from 𝐆, through dual and transwedges.
 ##   Cost: check trusts 𝐆, as both paths start there.
@@ -62,8 +64,15 @@ object has an imaginary radius, where pin gives NaN.
 ##   Cost: body calls float function named as function of pair through its operand, e.g. `s.exp`,
 ##     or by module.
 ## Products of pairs are forms of `operators.nim`, so module writes none of them.
+## Radius norm `|⊘` stands here, in both forms, as root of 𝐦∘𝐦 under antiproduct.
+##   Calculation keeps one product throughout, as tangent of Section 3.2 keeps its division.
+##     Root of 𝐦∙𝐦 under ⟑ for imaginary object would mix algebras of both products.
+##       At cga3d and cga6d, real and imaginary radius would then square alike under each one.
+##   `operators.nim` holds products of pairs that root takes, so it cannot import root.
+##   Cost: one norm stands outside `operators.nim`, beside root it returns.
 ## Absence lives in return type, never NaN, and each function has one type in every algebra.
-##   Inverse, root, inverse root, tangent and division are optional, as each lacks value somewhere.
+##   Inverse, root, inverse root, tangent, division and radius norm are optional, as each lacks
+##     value somewhere.
 ##   Each unwraps by test and `get`, as `gradeAnti` does, and never by `map`.
 ##     Closure for `map` allocates on heap where it captures, as generated C shows.
 ##   Cost: root is never none at cga4d and cga5d, yet caller there unwraps it.
@@ -81,6 +90,7 @@ object has an imaginary radius, where pin gives NaN.
 import std/[macros, math, options, strformat, tables]
 
 import ./[algebra, cayleys {.all.}, emitters, multivectors, operators]
+from ./operators {.all.} import coefficientOr
 
 
 
@@ -135,8 +145,8 @@ static:
 
 #[ Derivation Macros ]#
 
+#  Construct LUT for complement of each name in function body.
 const LUT_COMPLEMENT_BY_NAME = block:
-  ## Construct LUT for complement of each name in function body.
   var lut: Table[string, string]
   for (name, name_complement) in [
     ("scalar", "scalarAnti"),  # Bases.
@@ -349,6 +359,77 @@ func `/`*(m: Multivector, n: MultivectorScalars): Option[Multivector] =
   let n_inverse_anti = inverseAnti(n)
   if n_inverse_anti.isNone: return
   some(m ⟇ n_inverse_anti.get)
+
+
+
+#[ Radius Norm ]#
+
+when IS_CONFORMAL:
+  func `|⊘`*(m: Multivector): Option[MultivectorScalars] {.inline.} =
+    ## Get radius norm of multivector as root under antiproduct, i.e. ‖𝐦‖⊘ = ⟇√(𝐦∘𝐦).
+    ##   Real for real object, on 𝟙. Imaginary object has root on 𝟏, as i, at cga4d and cga5d.
+    ##   None where 𝐦∘𝐦 has no root, as for imaginary object at cga3d and cga6d.
+    sqrtAnti(initMultivectorScalars(s = 0, t = (`|⊘²`m)[Basis.scalarAnti]))
+
+
+  func `|⊘`*[B: static Bases](m: MultivectorOf[B]): Option[MultivectorScalars] {.inline.} =
+    ## Get radius norm of multivector of any type as root under antiproduct, i.e. ⟇√(𝐦∘𝐦).
+    sqrtAnti(initMultivectorScalars(s = 0, t = coefficientOr(`|⊘²`m, Basis.scalarAnti)))
+```
+
+`pga/scalars.nim` imports `pga/operators.nim` for the products of pairs. So the radius norm moves
+from `pga/operators.nim` to `pga/scalars.nim`, in both its forms. `coefficientOr` stays private,
+and its doc names the sibling that reaches it.
+
+## Edit `pga/operators.nim`
+
+```nim
+  func `|□`*(m: Multivector): MultivectorScalars {.inline.} =
+    ## Get flat weight norm of multivector.
+    result[Basis.scalarAnti] = (`|□²`m)[Basis.scalarAnti].sqrt
+
+
+  func `|⊘`*(m: Multivector): MultivectorScalars {.inline.} =
+    ## Get radius norm of multivector.
+    ##   Taken from antidot to avoid square root of negative.
+    result[Basis.scalarAnti] = (`|⊘²`m)[Basis.scalarAnti].sqrt
+```
+
+```nim
+  func `|□`*(m: Multivector): MultivectorScalars {.inline.} =
+    ## Get flat weight norm of multivector.
+    result[Basis.scalarAnti] = (`|□²`m)[Basis.scalarAnti].sqrt
+```
+
+## Edit `pga/operators.nim`
+
+```nim
+func coefficientOr[B: static Bases](m: MultivectorOf[B], b: static Basis): Coefficient {.inline.} =
+  ## Read coefficient of `b` from typed result, or zero where its type lacks `b`.
+```
+
+```nim
+func coefficientOr[B: static Bases](m: MultivectorOf[B], b: static Basis): Coefficient {.inline.} =
+  ## Read coefficient of `b` from typed result, or zero where its type lacks `b`.
+  ##   `scalars.nim` reaches it through `{.all.}`, for typed radius norm.
+```
+
+## Edit `pga/operators.nim`
+
+```nim
+  func `|□`*[B: static Bases](m: MultivectorOf[B]): MultivectorScalars {.inline.} =
+    ## Get flat weight norm of multivector of any type.
+    result[Basis.scalarAnti] = coefficientOr(`|□²`m, Basis.scalarAnti).sqrt
+
+  func `|⊘`*[B: static Bases](m: MultivectorOf[B]): MultivectorScalars {.inline.} =
+    ## Get radius norm of multivector of any type.
+    result[Basis.scalarAnti] = coefficientOr(`|⊘²`m, Basis.scalarAnti).sqrt
+```
+
+```nim
+  func `|□`*[B: static Bases](m: MultivectorOf[B]): MultivectorScalars {.inline.} =
+    ## Get flat weight norm of multivector of any type.
+    result[Basis.scalarAnti] = coefficientOr(`|□²`m, Basis.scalarAnti).sqrt
 ```
 
 ## Edit `pga.nim`
@@ -359,11 +440,12 @@ export algebra, cayleys, multivectors, operators
 ```
 
 ```nim
-import std/options
-
 import ./pga/[algebra, cayleys, multivectors, operators, scalars]
 export algebra, cayleys, multivectors, operators, scalars
 ```
+
+The alias `normRadius` of P04 keeps its one line, which forwards to `|⊘`. A line of its doc says
+how a caller reads the radius from it.
 
 ## Edit `pga.nim`
 
@@ -373,35 +455,9 @@ export algebra, cayleys, multivectors, operators, scalars
 ```
 
 ```nim
-  func normRadius*(m: Multivector): Option[MultivectorScalars] {.inline.} =
-    ## Get radius norm of multivector as root under antiproduct, i.e. ‖𝐦‖⊘ = ⟇√(𝐦∘𝐦).
-    ##   Real for real object, on 𝟙. Imaginary object has root on 𝟏, as i, at cga4d and cga5d.
-    ##   None where 𝐦∘𝐦 has no root, as for imaginary object at cga3d and cga6d.
-    sqrtAnti(initMultivectorScalars(s = 0, t = (`|⊘²`m)[Basis.scalarAnti]))
-```
-
-The table of norm operators in the header of `pga.nim` pairs each operator with its alias. Under
-the conformal metric, `normRadius` and `|⊘` differ in type and in value, so the row marks the
-alias, and the heading says what the mark means.
-
-## Edit `pga.nim`
-
-```nim
-## Norm operators:
-```
-
-```nim
-## Norm operators (‡ = alias is root under antiproduct, so optional; operator keeps float root):
-```
-
-## Edit `pga.nim`
-
-```nim
-##   | |⊘ | normRadius      † | ‖𝐦‖⊘        |
-```
-
-```nim
-##   | |⊘ | normRadius     †‡ | ‖𝐦‖⊘        |
+  func normRadius*[A: static Bases](m: MultivectorOf[A]): auto {.inline.} = |⊘m
+    ## Get radius norm of multivector.
+    ##   Unwrap it, then divide by weight norm for radius of round object, i.e. r = ‖𝐦‖⊘ / ‖𝐦‖∘.
 ```
 
 The constructor of the pair builds a value of a type of `pga/multivectors.nim`, so it stands
@@ -440,27 +496,36 @@ func initMultivectorScalars*(s, t: Coefficient): MultivectorScalars {.noinit.} =
 
 The suites of the library hold a stand-in root and antiroot, which wait for this module. The tests
 of (2.87) to (2.90) call the root and the antiroot of the module in their place, and check that
-each exists. The test of (4.45) holds the antiroot of 𝐦 ∘ 𝐦 under the conformal metric. It
-squares back under ⟇, and it equals the float root of `|⊘` where 𝐦 ∘ 𝐦 is zero or more.
+each exists. The test of (4.45) holds the radius norm `|⊘` under the conformal metric. It has a
+value exactly where 𝐦 ∘ 𝐦 has a root, and it squares back to 𝐦 ∘ 𝐦 under ⟇. The test compares
+each value with a float root, which fixes which root `|⊘` gives. That root is of 𝐦 ∘ 𝐦 on 𝟙 where
+𝐦 ∘ 𝐦 ≥ 0, and of −𝐦 ∘ 𝐦 on 𝟏 elsewhere. A floor on each sign stops a guard that passes too few
+samples.
 
 ## Edit `tests/suites.nim`
 
 ```nim
 # TODO: Add sqrt, abs, div, exp, etc. to library when homogeneous scalars are in.
-func sqrt(m: Multivector): MultivectorScalars =
-  ## Find square root of dual number, i.e. √𝐦.
-  let (s, t) = (m[Basis.scalar], m[Basis.scalarAnti])
+func sqrt[B: static Bases](m: MultivectorOf[B]): MultivectorScalars {.inline.} =
+  ## Find square root of dual number via geometric product, i.e. ⟑√𝐦.
+  let
+    m_scalars = toMultivectorOf[B, {Basis.scalar, Basis.scalarAnti}](m)
+    s = m_scalars[Basis.scalar]
+    t = m_scalars[Basis.scalarAnti]
   if s != 0:
     result[Basis.scalar] = s.sqrt
     result[Basis.scalarAnti] = t / (2 * s.sqrt)
 
-func sqrtAnti(m: Multivector): MultivectorScalars =
-  ## Find square root of dual number, i.e. √𝐦.
-  let (s, t) = (m[Basis.scalar], m[Basis.scalarAnti])
+
+func sqrtAnti[B: static Bases](m: MultivectorOf[B]): MultivectorScalars {.inline.} =
+  ## Find square root of dual number via geometric antiproduct, i.e. ⟇√𝐦.
+  let
+    m_scalars = toMultivectorOf[B, {Basis.scalar, Basis.scalarAnti}](m)
+    s = m_scalars[Basis.scalar]
+    t = m_scalars[Basis.scalarAnti]
   if t != 0:
     result[Basis.scalar] = s / (2 * t.sqrt)
     result[Basis.scalarAnti] = t.sqrt
-
 
 
 func abs(m: Multivector): Multivector =
@@ -474,7 +539,6 @@ func abs(m: Multivector): Multivector =
 ## Edit `tests/suites.nim`
 
 ```nim
-        #echo &"{|∙𝐦=}, {sqrt(𝐦 ∙ 𝐦)=}"
         check |∙𝐦 =~ sqrt(𝐦 ∙ 𝐦)  # 2.87
         check |∘𝐦 =~ sqrtAnti(𝐦 ∘ 𝐦)  # 2.88
         check ^𝐦 =~ 𝐦 div |∘𝐦  # 2.89a
@@ -497,7 +561,6 @@ func abs(m: Multivector): Multivector =
 ```nim
           𝑡 = (|𝐦)[Basis.scalarAnti]
         check |𝐦 =~ |∙𝐦 + |∘𝐦  # 2.90a
-        #echo &"{𝐦=}\n{|𝐦=}, {sqrt(𝐦 ∙ 𝐦)=}, {sqrtAnti(𝐦 ∘ 𝐦)=}, {sqrt(𝐦 ∙ 𝐦) + sqrtAnti(𝐦 ∘ 𝐦)}"
         check |𝐦 =~ sqrt(𝐦 ∙ 𝐦) + sqrtAnti(𝐦 ∘ 𝐦)  # 2.90b
 ```
 
@@ -515,23 +578,49 @@ func abs(m: Multivector): Multivector =
 ```nim
   test "Equation 4.45":
     skip()
+    # TODO: Implement correct versions of dual number operators.
     # when IS_RIGID: skip()
     # when IS_CONFORMAL:
     #   for 𝐦, 𝐧, 𝐨 in sampleMultivectors():
-    #     echo &"{𝐦=}, {|⊘𝐦=}, {sqrt(𝐦 ∘ 𝐦)=}"
-    #     check |⊘𝐦 =~ sqrt(𝐦 ∘ 𝐦)
+    #     if not(|⊘𝐦 =~ sqrtAnti(𝐦 ∘ 𝐦)):
+    #       Echo &"{𝐦=}, {𝐦 ∘ 𝐦=}, {|⊘𝐦=}, {`|⊘²`(𝐦)=}, {sqrtAnti(𝐦 ∘ 𝐦)=}".
+    #     check |⊘𝐦 =~ sqrtAnti(𝐦 ∘ 𝐦)
 ```
 
 ```nim
   test "Equation 4.45":
     when IS_RIGID: skip()
     when IS_CONFORMAL:
+      const samples_floor = SAMPLES div 8  #  Fewest of each sign, so guard that skips a sign fails.
+      var (real, imaginary) = (0, 0)
       for 𝐦, _, _ in sampleMultivectors():
         let
-          dot_anti = toMultivectorScalars(𝐦 ∘ 𝐦)
-          root = sqrtAnti(dot_anti)
-        check root.isSome == (SQUARES_WEDGE_DOT.anti == -1 or dot_anti[Basis.scalarAnti] >= 0)
-        if root.isNone: continue
-        check (root.get ⟇ root.get) =~ dot_anti  # 4.45a
-        if dot_anti[Basis.scalarAnti] >= 0: check |⊘𝐦 =~ root.get  # 4.45b
+          square = (𝐦 ∘ 𝐦)[Basis.scalarAnti]
+          radius = |⊘𝐦
+        if square >= 0: inc real
+        else: inc imaginary
+        check radius.isSome == (SQUARES_WEDGE_DOT.anti == -1 or square >= 0)  # 4.45
+        if radius.isNone: continue
+        check (radius.get ⟇ radius.get) =~ toMultivectorScalars(𝐦 ∘ 𝐦)  # 4.45
+        if square >= 0:
+          check radius.get =~ initMultivectorScalars(0, sqrt(square))  # 4.45, real
+        else:
+          check radius.get =~ initMultivectorScalars(sqrt(-square), 0)  # 4.45, imaginary
+      check real >= samples_floor and imaginary >= samples_floor  # 4.45, each sign
+```
+
+The suite of typed operators of P04 holds each typed norm equal to its whole form, through
+`toMultivector`. The radius norm now returns an `Option`, so its check compares the presence of a
+value, then the value.
+
+## Edit `tests/suites.nim`
+
+```nim
+      checkSame(|⊘m, |⊘f)
+```
+
+```nim
+      let (radius_typed, radius_full) = (|⊘m, |⊘f)
+      check radius_typed.isSome == radius_full.isSome
+      if radius_typed.isSome: checkSame(radius_typed.get, radius_full.get)
 ```

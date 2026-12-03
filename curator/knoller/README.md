@@ -12,9 +12,22 @@ Authority replicated: none. The rules are those of `CONSTITUTION.md` and `STYLE.
 ## Use
 
 ```sh
-knoller [--check] [--nim:path] path...
+knoller [--check] [--nim:path] [--form:terminal|line] [--full] [--rules:id,...] [--skip:id,...] \
+  path...
 ```
 
+- Each rule is fast, expensive or experimental. A run with no option of rules takes the fast rules
+  alone. The expensive rules are `marker-used`, `func-pure` and `name-cut`, since each can ask the
+  compiler for seconds. On the PGA library the first two do. There text refuses each cut rename
+  before any call, since its new name stands in its file. No rule is experimental.
+- `--full` takes every rule but an experimental one. `--rules:name-case,tab` takes those rules
+  alone, or adds them to `--full`. `--skip:missing-doc` takes every rule of the run but that one.
+  An experimental rule runs only where `--rules` names it. Each option takes the ids of the table
+  under Rules, with a comma between ids, and each can repeat.
+- An id that names no rule is a usage error, and its line names the id. A rule that a run both
+  takes by name and skips is a usage error too, and its line names the rule.
+- The classes bind this command line alone. `koch fix`, `koch check` and the static pass call
+  knoller as a library, and no class leaves a rule out of them.
 - A path names a file or a directory. A directory stands for the `.nim`, `.nims` and `.nimble`
   files that `git ls-files` lists under it. What git writes on stderr never reaches a path.
 - A directory that gives no Nim file is a usage error. Its message says why: the directory is
@@ -37,10 +50,10 @@ knoller [--check] [--nim:path] path...
   a stub reads it. The rules `stub-keys`, `stub-header` and `profiler-import` read a stub this way.
 - Knoller writes only the files that change. With `--check`, it writes no file and reports each
   change that is due.
-- After the fix, every check reads the text that the fixers leave. Each finding there is `left`,
-  and fails the run. A fence keeps its lines from the fixers, and from the checks of layout that
-  `koch fix` clears, with `not-over-binary`. It never keeps them from a check that the static pass
-  of `koch` reads, such as width, names or idioms.
+- After the fix, every check reads the text that the fixers leave. Each finding there stays for
+  the hand, and fails the run. A fence keeps its lines from the fixers, and from the checks of
+  layout that `koch fix` clears, with `not-over-binary`. It never keeps them from a check that the
+  static pass of `koch` reads, such as width, names or idioms.
 - Knoller reads no glossary, since a glossary belongs to a repository. So it runs no rule that
   needs one, and the acronym rule of V.9 stays with `koch`. The names check takes no word as exempt
   beyond the jargon of V.6. A caller such as `koch` adds the words that its glossaries list.
@@ -65,16 +78,16 @@ knoller [--check] [--nim:path] path...
   `$KNOLLER_NIM_DIR` moves the cache, for koch too. The first run on a new pin pays the fetch, in
   seconds, or the build, in minutes, once. What a fetch prints goes to stderr, so the output below
   is all that stdout holds. On Windows, knoller fetches and builds nothing, so a pin comes from
-  `PATH` or the cache there, else it warns.
-- Where no compiler answers, knoller removes no parentheses in those files and prints one warning
-  that says why. A pin that no compiler serves gives that warning, and so does a directory that
+  `PATH` or the cache there, else it prints a note.
+- Where no compiler answers, knoller removes no parentheses in those files and prints one note
+  that says why. A pin that no compiler serves gives that note, and so does a directory that
   holds more than one nimble file. Knoller never takes another compiler in silence.
 - A type conversion `x.T` becomes `T(x)` where the semantic pass of the compiler settles it.
   Knoller asks `nimsuggest` only about a file that holds a candidate, so a clean tree costs no
   compile. The pass runs in the nearest directory that holds a nimble file, with the compiler that
   proves parentheses. A file that the pass cannot resolve keeps its conversions, and prints one
-  warning that says why. A toolchain with no `nimsuggest` beside its compiler, or on `PATH`,
-  resolves no file, and the warning names the tool. A receiver in `SCREAMING_SNAKE_CASE` is a
+  note that says why. A toolchain with no `nimsuggest` beside its compiler, or on `PATH`,
+  resolves no file, and the note names the tool. A receiver in `SCREAMING_SNAKE_CASE` is a
   global, so a value, and its conversion is a candidate too, as `FLOAT_TOLERANCE.float` is.
 - A sibling can reach a private symbol through `{.all.}`. Where its own module never uses it, the
   symbol takes `{.used.}` and a comment that names the sibling (`marker-used`). An `{.all.}` that
@@ -88,11 +101,11 @@ knoller [--check] [--nim:path] path...
   holder can change its object during the call. A `func` that takes one reports, and the fix
   writes `proc`. The compiler reads the file from stdin in its own directory, so nothing is
   written there.
-  A file that checks clean on no backend keeps each `proc`, and prints one warning that says why.
+  A file that checks clean on no backend keeps each `proc`, and prints one note that says why.
 - A name in the case of another kind (V.1, V.11), or one that coins an abbreviation (V.6), is
   renamed at every use. Knoller reads each Nim file that git lists under the nearest directory
   that holds a nimble file, and writes only the files you name. A rename that would write another
-  file stays as written, and prints one warning at its declaration that says why. Run knoller on
+  file stays as written, and its finding gives the reason as its help. Run knoller on
   `.` at the root of a project to let such a rename write every file it reaches.
 - Knoller renames a name whose words break the cut of V.2 at every use too. A property leads its
   value of one letter, so `𝐦_grade` becomes `grade_𝐦`. A word glued after `anti` leads it, so
@@ -135,43 +148,116 @@ knoller [--check] [--nim:path] path...
 - Knoller reads the names of a package from its modules that the run names, by the nimble file
   of the package. Files with no nimble file above read as one package.
 - Knoller has no style option. A fence, from a line `#!fix off` to a line `#!fix on`, keeps its
-  lines as written. Each run prints one warning for each fence, which names each rule that breaks
+  lines as written. Each run prints one note for each fence, which names each rule that breaks
   inside it. So you always see what the fence keeps, and knoller writes none of it.
 
-Each finding names a path, a line and a rule id, and the output is sorted in that order. An
-unsettled file names its path alone:
+Each finding takes one of three groups. A finding is `auto` where a run of knoller fixes it. It
+is `manual` where a person fixes it, since its rule has no fix or its fix is refused there. A `note`
+asks for no fix: a fence, debug output, or a pass that could not run.
+
+Where knoller refuses a fix, its reason is the help of the finding, so each problem prints once.
+Where the new name of a rename clashes with a name that stands, the help asks for another name. No
+finding then expects the name that knoller refused.
+
+At a terminal, a run prints the findings of `auto` as rows first. Each row gives the path once for
+each file, then the lines, the rule and the count. A list of lines wraps under its column. An
+unsettled file comes next, then each `manual` finding and each `note` as a block, then a table and
+one sentence:
+
+```text
+a.nim    :3, 9  doc-position  2 auto
+         :12    missing-doc   1 auto
+b/c.nim  :4     doc-outline   1 auto
+
+b/c.nim:20:1  debug-output note
+
+  code leaves no debug output, which nothing reads
+
+    20 │ debugEcho x
+       │ ───────────
+
+  actual  debugEcho x
+
+              auto  manual  note
+doc-position     2       ·     ·
+doc-outline      1       ·     ·
+missing-doc      1       ·     ·
+debug-output     ·       ·     1
+────────────────────────────────
+total            4       0     1
+
+5 findings in 2 files: 4 auto, 1 note.
+```
+
+After a run that writes its fixes, each row and the sentence read `fixed` in place of `auto`. The
+sentence leaves out each group that holds none, and a clean run prints `0 findings.` alone. The
+sentence counts each unsettled file last, as `0 findings; 1 file unsettled.`, since such a file
+fails the run.
+
+In a pipe or a log, each line names a path, a line and a rule id, and the output is sorted in that
+order. An unsettled file names its path alone. Each rewrite and each unsettled file takes one line.
+Each `manual` finding comes after them, then each `note`. The last line is the sentence of the
+terminal form, with no table, so it counts each group:
 
 ```text
 path:line: <rule-id> fixed
 path: unsettled: <message>
-path:line: <rule-id> left: <message>
-path:line: fence-held warning: <message>
-path:line: debug-output warning: <message>
-path: type-conversion warning: <message>
-path: marker-used warning: <message>
-path: func-pure warning: <message>
-path:line: name-case warning: <message>
-needless-parentheses warning: <message>
-N fixed.
+<each manual finding, then each note>
+N findings in M files: A fixed, B manual, C notes; U files unsettled.
 ```
 
-With `--check`, each `fixed` reads `to fix`. A finding that no fix clears is `left`.
+With `--check`, each `fixed` reads `to fix` in a row, and `auto` in the sentence.
+
+A finding prints through the renderer `report.nim`, in a form of STYLE.md §3. The terminal form
+shows the line as given, and the line form takes one line for each finding. `--form:terminal` or
+`--form:line` forces one form. Color shows at a terminal alone, and `NO_COLOR` set to any text
+turns it off. The location is bold, the rule is dim, `actual` is red and `expect` green, and the
+label `help` is cyan. One finding reads as follows in the terminal form:
+
+```text
+a.nim:8:101  line-width
+
+  line exceeds 100 characters
+
+     8 │ …es are given, as product of its width and its height, in square units of pixels.
+       │                                                              ────────────────────
+
+  actual  120
+  expect  at most 100
+
+  help: break the line by hand, or put a block of fixed shape between `#!fix off` and `#!fix on`
+```
+
+Each finding gives each part that its check knows. These are the column and span of the text that
+breaks its rule, the value that its rule asks for, and help. In the line form, each part stands as a
+key and a quoted value, and `help` stands last. So a log keeps the help too. The finding above
+reads so, with its message and its help cut here at `…`:
+
+```text
+a.nim:8:101: line-width: actual="120" expect="at most 100" message="line exceeds …" help="break …"
+```
+
+A note takes `note` after its rule, in both forms. A fence notes (`fence-held`), and so does debug
+output (`debug-output`). A semantic pass that cannot run on a file notes at its path alone
+(`type-conversion`, `marker-used`, `func-pure`). A compiler that proves no removal notes with no
+location (`needless-parentheses`). A note gives no help, since it asks for no fix.
 
 A file that the fixers still change after their last round stays as written, and its line reads
 `unsettled` after the path alone. That line names no rule, because the fault is in the tool, and
-the source breaks no rule of style there. So `koch fix` prints it as a warning, with no article.
+the source breaks no rule of style there. So `koch fix` prints it as a note, with no article.
 
 Each line number is a line of the file as given, for a finding left too. A line that the fix
 inserts has no such number. So a finding there prints with the path alone, as a finding of the
-whole file does, and its message gives its text.
+whole file does, and its message gives its text. A finding left keeps its column only where the
+fix keeps its line as given up to the end of its span.
 
-The message of a warning names each rule that breaks inside the fence, in the order of the table
-under Rules. It gives the count and the first line of each, as in `inside them expression-spacing
-breaks 2 times from line 6 and call-wrapping once at line 7`. A clean fence reads `nothing inside
-breaks a rule`. The message ends with the lines that the fence keeps, markers included. A rule
-that a fixer clears and a rule left for the hand count alike.
+The message of the note of a fence names each rule that breaks inside the fence, in the order of
+the table under Rules. It gives the count and the first line of each, as in `inside them
+expression-spacing breaks 2 times from line 6 and call-wrapping once at line 7`. A clean fence
+reads `nothing inside breaks a rule`. The message ends with the lines that the fence keeps,
+markers included. A rule that a fixer clears and a rule that a person fixes count alike.
 
-A warning changes no exit code. The exit codes are these:
+A note changes no exit code. The exit codes are these:
 
 - 0 for a clean run;
 - 1 where a finding is left, where a file is unsettled, or where a change is due under `--check`;
@@ -181,8 +267,10 @@ A warning changes no exit code. The exit codes are these:
 
 Each rule id is stable, so a tool can read the output. Each line names its rule by the id, and a
 message names no article of a charter. A message reads `<sentence>; got <value>.`, or
-`<sentence>.` where it gives no value. A caller such as `koch` adds the article of each rule where
-the sentence ends, as in ``Bracket import is alphabetised (X.5); got `strutils, os`.``.
+`<sentence>.` where it gives no value. The renderer prints the sentence as the summary, with its
+first letter in lowercase, and the value as `actual`. A caller such as `koch` adds the article of
+each rule where the sentence ends, as in
+``Bracket import is alphabetised (X.5); got `strutils, os`.``.
 
 | Id | Rule |
 |----|------|
@@ -215,7 +303,7 @@ the sentence ends, as in ``Bracket import is alphabetised (X.5); got `strutils, 
 | `landmark-alias` | A landmark index stands as the alias that its type declares, never bare. |
 | `article-in-comment` | A comment holds no article. |
 | `comment-form` | A claim takes a capital and a period. A path, literal or name takes backticks. |
-| `doc-outline` | A nuance stands two spaces past where the sentence of its parent starts. |
+| `doc-outline` | A nuance stands two spaces past where the text of its parent starts. |
 | `doc-summary` | A doc holds one summary line, whose sentence ends in a period. |
 | `message-value` | A message echoes its value in backticks. |
 | `interpolation-braces` | An interpolated string takes each value in braces, never by `&`. |
@@ -242,7 +330,7 @@ the sentence ends, as in ``Bracket import is alphabetised (X.5); got `strutils, 
 | `when-static` | A runtime branch on what the build fixes is `when`, never `if`. |
 | `random-seed` | A suite that imports `std/random` seeds it. No fix reaches it. |
 | `stub-header` | A stub `tests/test_*.nim` carries a testament header. No fix reaches it. |
-| `debug-output` | A test labels what it prints outside a condition. Other debug output warns. |
+| `debug-output` | A test labels what it prints outside a condition. Other output is a note. |
 | `skip-reason` | A skip gives its reason, and a gap is a test that skips. No fix reaches it. |
 | `fixed-wait` | Drive code waits on a condition or a clock, and never sleeps. No fix reaches it. |
 | `unordered-list` | A list that the language leaves unordered is in alphabetical order. |
@@ -250,7 +338,7 @@ the sentence ends, as in ``Bracket import is alphabetised (X.5); got `strutils, 
 | `test-blank-lines` | The blank lines beside a suite or a test follow its tier. |
 | `helper-blank-lines` | A nested helper takes one blank line each side; one-line routines stack. |
 | `definition-blank-lines` | Blank lines before a definition follow its kind and the kind above. |
-| `doc-position` | A doc stands where the shape of its declaration puts it. |
+| `doc-position` | A doc stands where its shape puts it, and its mark says whether Nim reads it. |
 | `literal-default` | A parameter with a literal default states no type. |
 | `expression-spacing` | A space stands only where the expression rule puts it. |
 | `parameter-separators` | Commas stand between parameters, and semicolons between groups. |
@@ -259,7 +347,7 @@ the sentence ends, as in ``Bracket import is alphabetised (X.5); got `strutils, 
 | `call-wrapping` | A call splits only where it must, or where its last comma asks. |
 | `operator-wrapping` | A line that fits nowhere else breaks after a binary operator. |
 | `continuation-indent` | Each line past its statement line takes four spaces more than it. |
-| `missing-doc` | A declaration takes a doc, and `## TODO: Document.` waits for its text. |
+| `missing-doc` | A section and a declaration outside one take a doc where VI.1 asks. |
 | `comment-above` | A trailing comment that does not fit moves to its own line above. |
 | `stage-comment` | A stage of three lines of code or more opens with a comment if another does. |
 | `fence` | A fence closes inside the bracket, string or comment it opens in. No fix reaches it. |
@@ -271,12 +359,17 @@ A bare `typedesc` parameter may also be in snake case, as `kind` is in
 ## Build and test
 
 ```sh
-nim c -o:knoller curator/knoller/src/knoller.nim  # from repository root: the command line
-nim r koch test curator/knoller                   # this project alone: every suite, as one program
-nim r koch check                                  # every check a pull request runs
+nim c -d:release -o:knoller curator/knoller/src/knoller.nim  # from root: the command line
+nim r koch test curator/knoller  # this project alone: every suite, as one program
+nim r koch check                 # every check a pull request runs
 ```
 
-This needs the compiler that the project pins in `knoller.nimble`, and git. To serve the pin of
+The release build holds the standard run of the PGA library at its pin under 1 s. One file that
+makes a fast rule ask the compiler takes the run past 1 s. The debug build that `nim c` makes
+takes near 3 s on the library (`PROVENANCE.md`, Classes of rules).
+
+This needs the compiler that the project pins in `knoller.nimble`, and git, for the reasons that
+`PROVENANCE.md`, Git, gives. To serve the pin of
 another project, knoller may also need `curl`, `tar` and `sha256sum`, and a C compiler to build a
 commit. `koch list-packages` names the packages that hold the first three.
 

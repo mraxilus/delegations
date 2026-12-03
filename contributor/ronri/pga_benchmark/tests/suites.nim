@@ -25,7 +25,8 @@ from ../src/pga_benchmark/evaluations import
   ENTRY_LIBRARY, RUNS_EVALUATION, algebrasEvaluated, digestEdits, functionsChanged, compareNan,
   readLibrary, compileCost, pairTimes
 from ../src/pga_benchmark/catalogue {.all.} import isTypingSound
-from ../src/pga_benchmark/inspect {.all.} import keyLibrary, keyedCatalogue, stemLibrary
+from ../src/pga_benchmark/inspect {.all.} import
+  keyLibrary, keyReference, keyedCatalogue, stemLibrary
 from ../src/pga_benchmark/machine import entries
 from ../src/pga_benchmark/unitized import nil
 
@@ -35,12 +36,13 @@ template suiteInProc(name: static string, body: untyped) =
   ##   `suite` writes each test into function that runs module; that one function of every test
   ##     took gcc 31 s and count of its multiplies 51 s at rga4d, measured 2026-10-19.
   proc run() {.gensym.} =
+    ## Run body as suite inside function of its own.
     suite name:
       body
   run()
 
 
-const
+const  # Name library checkout and sources suites read, and floors that laws hold.
   LIBRARY =
     "../dependencies/replications.mraxilus.gitlab.com/lengyel/projective_geometric_algebra_illuminated"
     ## Library checkout Atlas restores, relative to this file.
@@ -60,6 +62,12 @@ const
     elif DIMENSIONS == 4 and IS_CONFORMAL: 46
     else: 1
     ## Measurands with derived bound and emitted function at pin, which soundness law must read.
+  FLOOR_OBJECTS_REAL = 4
+    ## Objects of each radius row whose square is not negative, so root on 𝟙 equals library's.
+    ##   Fewest at pin is round point at cga5d, 10 of 64.
+  FLOOR_OBJECTS_IMAGINARY = 4
+    ## Objects of each radius row whose square is negative, so reference roots its negation on 𝟏.
+    ##   Fewest at pin is sphere at cga5d, 5 of 64.
   SOURCE_OPERATORS = staticRead(LIBRARY & "/pga/operators.nim")
     ## Library operators, generated and hand-written.
   SOURCE_MULTIVECTORS = staticRead(LIBRARY & "/pga/multivectors.nim")
@@ -106,7 +114,10 @@ proc emitTestsReference(measurands: seq[Measurand], section: string): NimNode {.
   ## Build one test per typed measurand cited under section, holding library to reference.
   ##   Operands pair pool element i with element j = (7i + 3) mod OBJECTS, so pairs vary.
   result = newStmtList()
-  let (m, n) = (ident"m", ident"n")  # plain idents, so expression and reference bind them
+  let
+    (m, n) = (ident"m", ident"n")  # plain idents, so expression and reference bind them
+    (expected, got, index) = (ident"expected", ident"got", ident"i")  # shared with radius check
+    (count_real, count_imaginary) = (ident"count_real", ident"count_imaginary")  # radius alone
   for p in measurands:
     if p.reference.len == 0 or not p.cite.isCitedUnder(section): continue
     let
@@ -117,22 +128,53 @@ proc emitTestsReference(measurands: seq[Measurand], section: string): NimNode {.
       m_reference = parseExpr(namePoolReference(p.operands[0]))
       n_reference = parseExpr(namePoolReference(p.operands[1]))
       name = newLit(p.id & "  # " & p.cite)
+      #  Hold library to reference on images; radius row holds each sign of square on its own.
+      #    Library roots 𝟙 alone, so its root of negative square reads NaN; reference roots
+      #    negation on 𝟏, which squares back under ⟇ as 𝟏 ⟇ 𝟏 = -𝟙.
+      square = newCall(ident"|⊘²", newTree(nnkBracketExpr, m_library, index))
+      check_pair =
+        if p.symbol == "|⊘":
+          quote do:
+            let square_library = widen(`square`)
+            check `expected` ⟇ `expected` =~ square_library  # 4.45, root squares back to 𝐦∘𝐦
+            if square_library[Basis.scalarAnti] >= 0.0:
+              check widen(`got`) =~ `expected`  # 4.45, real object: both root 𝐦∘𝐦 on 𝟙
+              inc `count_real`
+            else:
+              check `expected`[Basis.scalar] >= 0.0  # 4.45, imaginary: principal root on 𝟏
+              var rest_library = widen(`got`)  # Every element but antiscalar, which reads NaN.
+              check rest_library[Basis.scalarAnti].isNaN  # 4.45, imaginary: library roots 𝟙, gap
+              rest_library[Basis.scalarAnti] = 0.0
+              check rest_library =~ default(Multivector)  # library writes no other element
+              inc `count_imaginary`
+        else:
+          quote do:
+            check widen(`got`) =~ `expected`  # library on images equals reference embedded
+      #  Hold radius row to floor of each sign, so pool of one sign alone fails it.
+      check_floor =
+        if p.symbol == "|⊘":
+          quote do:
+            check `count_real` >= FLOOR_OBJECTS_REAL  # real roots equal library's
+            check `count_imaginary` >= FLOOR_OBJECTS_IMAGINARY  # imaginary roots square back
+        else: newEmptyNode()
     result.add quote do:
       test `name`:
-        for i in 0..<OBJECTS:
+        var `count_real` {.used.}, `count_imaginary` {.used.} = 0  # Read by radius row alone.
+        for `index` in 0..<OBJECTS:
           let
-            j = (i * 7 + 3) mod OBJECTS
-            expected = block:
+            j = (`index` * 7 + 3) mod OBJECTS
+            `expected` = block:
               let
-                `m` {.used.} = `m_reference`[i]  # Read by `reference`.
+                `m` {.used.} = `m_reference`[`index`]  # Read by `reference`.
                 `n` {.used.} = `n_reference`[j]  # Read by binary `reference`; unary leaves it.
               widen(`reference`)
-            got = block:
+            `got` = block:
               let
-                `m` {.used.} = `m_library`[i]  # Read by `expression`.
+                `m` {.used.} = `m_library`[`index`]  # Read by `expression`.
                 `n` {.used.} = `n_library`[j]  # Read by binary `expression`; unary leaves it.
               `expression`
-          check widen(got) =~ expected  # library on images equals reference embedded
+          `check_pair`
+        `check_floor`
 
 
 proc emitTestSkipped(): NimNode {.compileTime.} =
@@ -403,6 +445,28 @@ suiteInProc "Chapter 2":
 
 
 checkReferencesWiki(CATALOGUE)
+
+
+
+suiteInProc "Wiki: Center norm":
+  test "center norm of each round object is root of its round bulk and flat weight  # 4.43":
+    # Library declares `|⊙` as error, so law holds reference to two norms library does spell.
+    when declared(POOL_POINTROUND):
+      template holdCenter(pool: untyped) =
+        ## Hold squared and root center norm of each object of pool to ‖𝐮‖∙² + ‖𝐮‖□².
+        for u in pool:
+          let
+            𝐮 = widen(u)
+            square = (`|∙²`𝐮)[Basis.scalar] + (`|□²`𝐮)[Basis.scalarAnti]
+          check normCenterSquared(u).isNear(square)  # 4.43
+          check normCenter(u).isNear(sqrt(square))  # 4.43
+
+      holdCenter(POOL_POINTROUND)
+      holdCenter(POOL_DIPOLE)
+      holdCenter(POOL_CIRCLE)
+      when declared(POOL_SPHERE): holdCenter(POOL_SPHERE)
+    else:
+      skip()  # rigid algebras hold no round object
 checkTransformsAnyNorm(CATALOGUE)
 
 
@@ -441,6 +505,7 @@ suiteInProc "Internal: Measurements":
     # Pool off line puts 128-byte multivector across three lines, not two, and typed object
     #   across lines in other patterns, so library and reference read different layouts.
     template heldToLine(pool: untyped) =
+      ## Hold pool to start on cache line.
       checkpoint astToStr(pool) & " starts at " & $(cast[uint](addr pool[0]) mod 64)
       check cast[uint](addr pool[0]) mod 64 == 0  # first object starts on line
     heldToLine(POOL_GENERAL)
@@ -467,11 +532,33 @@ suiteInProc "Internal: Measurements":
     when declared(POOL_SPHERE):
       heldToLine(POOL_SPHERE)
       heldToLine(POOL_SPHERE_WIDENED)
+    when declared(POOL_POINTFLAT):
+      heldToLine(POOL_POINTFLAT)
+      heldToLine(POOL_LINEFLAT)
+      heldToLine(POOL_POINTFLAT_WIDENED)
+      heldToLine(POOL_LINEFLAT_WIDENED)
+    when declared(POOL_PLANEFLAT):
+      heldToLine(POOL_PLANEFLAT)
+      heldToLine(POOL_PLANEFLAT_WIDENED)
 
 
   test "summarise reads median and minimum per object":
     check summarise([300'i64, 100, 200], 100) == (median: 2.0, minimum: 1.0)  # odd count
     check summarise([400'i64, 100, 300, 200], 100) == (median: 2.5, minimum: 1.0)  # even count
+
+
+  test "optional result folds its value, and none folds nothing and carries no NaN":
+    # Law: change whose operation returns `Option` marks absence by none, never by NaN.
+    var pair: MultivectorScalars
+    pair[Basis.scalar] = 2.0
+    pair[Basis.scalarAnti] = 3.0
+    check fold(some(pair)) == fold(pair)  # value folded as plain result folds
+    check fold(some(2.0)) == 2.0  # scalar value folded
+    check fold(none(MultivectorScalars)) == 0.0  # none folds nothing
+    check not isAnyNan(none(MultivectorScalars))  # none is absence, not NaN
+    check not isAnyNan(some(pair))  # finite value carries no NaN
+    pair[Basis.scalarAnti] = NaN
+    check isAnyNan(some(pair))  # NaN inside value still counts
 
 
   test "timing instrument reads clock and records finite, ordered measurements of every measurand":
@@ -747,6 +834,23 @@ suiteInProc "Internal: Inspector":
       check p.typed == expected
 
 
+  test "key of each typed reference names reference function baseline counts":
+    # Found in `gaps.md` at `bd77447e`: `Antiscalar(normWeightSquared(m))` keyed as `Antiscalar()`,
+    #   so row of each squared weight norm showed no count of its reference.
+    # Test build names reference module apart from `bench`'s, so inspector keeps none of it from
+    #   this cache; law reads functions `baseline` counted instead, which gap list joins.
+    const counted = staticRead("../baseline/static_" & NAME_ALGEBRA & ".json")
+    if not CATALOGUE.anyIt(it.reference.len > 0):
+      echo "    typed reference exists at rga3d, rga4d, cga4d and cga5d alone, so law skips (IX.9)"
+      skip()
+    else:
+      let functions = parseJson(counted)["functions"]
+      for p in CATALOGUE:
+        if p.reference.len == 0: continue
+        checkpoint p.id & ": " & p.reference
+        check functions.hasKey(p.keyReference)
+
+
   test "typed stem is motor's alone, and a typed stem of any other kind fails":
     when compiles(Kind.Point):
       check stemLibrary(Kind.Motor, is_typed = true) == STEM_MOTOR
@@ -995,6 +1099,19 @@ N_NIMCALL(void, inner__u0__m)(tyObject_Multivector__h* m_p0, tyObject_Multivecto
     check sizeOfStem("Point", 64, "referenceZrigid2") == 24  # 2D point, not 3D one
     check sizeOfStem("Circle", 128, "referenceZconformal2") == 32  # 2D circle, not 3D one
     check sizeOfStem(STEM_MOTOR, SIZE_MULTIVECTOR) == sizeof(MultivectorOf[BASES_MOTOR])  # motor
+
+
+  test "movement knows size of each stem typed reference reads or returns":
+    # Unknown stem moves no byte, so reference returning new type reads lighter than it is;
+    #   radius root returning `ScalarHomogeneous` wrote 0 bytes in place of 16 (#1140).
+    var compared = 0
+    for f in INSPECTED:
+      if not f.module.tailModule.startsWith("reference/"): continue
+      for stem in f.parameters & f.stem_result:
+        checkpoint f.key & " reads or returns `" & stem & "`"
+        check sizeOfStem(stem, SIZE_MULTIVECTOR, f.module) > 0  # model knows stem's bytes
+      inc compared
+    check compared >= FLOOR_FUNCTIONS_REFERENCE  # guard skips no reference function
 
 
   test "no lower bound outruns what library spends on same operation":
@@ -2831,6 +2948,48 @@ suiteInProc "Internal: Edits":
     )
     check "other lines</span>" in html and "TODO: two." in html  # comment reaches page
     check "definition changed" notin html  # routine beside it is unchanged
+
+
+  test "replacement written against another digest still shows, under both digests":
+    let
+      source = "func a*(): int = 1\n"
+      change = Change(edits: @[Edit(kind: KindEdit.Replace, path: "pga/r.nim",
+        replacement: "func a*(): int = 2\n", digest: "0000000000000000")])
+      html = htmlCode(change, {"pga/r.nim": source}.toTable)
+    check "1 changed" in html  # replacement stands against file at pin
+    check "0000000000000000" in html and digest(source) in html  # note names both digests
+
+
+  test "edit whose quote file at pin lacks shows as written, under its count":
+    let
+      change = Change(edits: @[Edit(kind: KindEdit.Quote, path: "pga/q.nim",
+        quote: "func gone(): int = 0\n", replacement: "func gone(): int = 1\n")])
+      html = htmlCode(change, {"pga/q.nim": "func kept(): int = 2\n"}.toTable)
+    check "finds its quote 0 times" in html  # note says why edit stands apart
+    check "<span class=\"nm\">gone</span>(): int = 1" in html  # edit reaches page as written
+
+
+  test "each kind of edit that misfits shows, under status that agrees with its note":
+    # Frozen P06 and P99 misfit at pin `7ef9f4d`, 30 edits of 32 and 16 of 21, and lost code.
+    let held = {"pga/h.nim": "func a*(): int = 1\n"}.toTable
+    for (edit, label, status) in [
+      (Edit(kind: KindEdit.Add, path: "pga/h.nim", replacement: "func a*(): int = 2\n"),
+        "file held already", "replaced"),
+      (Edit(kind: KindEdit.Replace, path: "pga/n.nim", replacement: "func n*(): int = 3\n",
+        digest: "0"), "file absent", "added"),
+      (Edit(kind: KindEdit.Replace, path: "pga/h.nim", replacement: "func a*(): int = 4\n",
+        digest: "0"), "digest moved", "replaced"),
+      (Edit(kind: KindEdit.Quote, path: "pga/m.nim", quote: "func m(): int = 0\n",
+        replacement: "func m(): int = 5\n"), "1 as written", "absent"),
+    ]:
+      let html = htmlCode(Change(edits: @[edit]), held)
+      check label in html  # tally names how edit misfits
+      check "<span class=\"status\">" & status & "</span>" in html  # status agrees with note
+    for (text, count) in [("func kept(): int = 2\n", 0), ("func b(): int = 0\n".repeat(2), 2)]:
+      let html = htmlCode(Change(edits: @[Edit(kind: KindEdit.Quote, path: "pga/q.nim",
+        quote: "func b(): int = 0\n", replacement: "func b(): int = 1\n")]),
+        {"pga/q.nim": text}.toTable)
+      check "finds its quote " & $count & " times" in html  # count of quote reaches page
 
 
   test "evidence shows one row per function that moved, gains first, and counts rest":

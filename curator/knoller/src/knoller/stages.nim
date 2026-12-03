@@ -14,22 +14,26 @@
 ##     holds `LINES_CODE_MIN` lines of code or more. Stage comment is own-line `#` comment, TODO
 ##     among them, since text cannot read whether it names purpose; trailing comment is none, and
 ##     so is fence marker. First stage opens after routine's doc, so comment below doc opens it.
+##     Doc Nim reads not, after `#` and two spaces, names its declaration, as `##` doc does, so
+##     it is no stage comment either (D1 b of #1020); code after that mark is commented code
+##     (`isDocUnread` of `outlines.nim`), so it is stage comment, as other `#` comment is.
 ##   Fixer writes `PLACEHOLDER` above paragraph, at its indent, where line fits; check and fixer
 ##     share one reading (`stages`), so rule is written once (Article II.1).
 ##
 ##   Rejected: broad form, i.e. every paragraph blank line opens: 45 lines by count on #443.
 ##   Cost: scanner, never parser: routine reads from line opening with its keyword and name,
-##           so lambda's body reads as lines of routine holding it, and test as `test "…":`.
+##     so lambda's body reads as lines of routine holding it, and test as `test "…":`.
 ##   Cost: line inside string spanning lines is no line of code, so long literal counts its
-##           first line alone.
+##     first line alone.
 
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, sequtils, strutils]
-import ./[form, reports, tokens, views]
+from std/unicode import runeLen
+import ./[form, outlines, reports, tokens, views]
 
 
-type
+type  #  TODO: Document.
   Body = object  ## Define body of routine or test, by lines it spans.
     head: int  ## Zero-based line of routine's keyword, or of `test`.
     first: int  ## Zero-based first line below `=` or `:` opening body.
@@ -41,7 +45,7 @@ type
     got: string  ## First line as message echoes it, trailing comment left out.
 
 
-const
+const  #  TODO: Document.
   KEYWORDS_ROUTINE = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
     ## Keywords declaring routine, whose body holds stages.
   PLACEHOLDER = "# TODO: Describe stage's purpose."
@@ -84,15 +88,30 @@ func stages(source: string): seq[Stage] =
     ## Decide whether line is blank, and not inside string or comment spanning lines.
     not isText(k) and not inside[k]
 
+  func isUnreadLine(k: int): bool =
+    ## Decide whether line holds doc Nim reads not alone: `#` and two spaces, then text reading as
+    ##   no code (`isDocUnread`), or `#` line deeper than them below it, at its column (D1 b of
+    ##   #1020).
+    var j = k
+    while j >= 0 and code[j].strip.len == 0 and not inside[j] and
+        lines[j].indentWidth == lines[k].indentWidth:
+      let text = kept[j].strip
+      if text.isUnread: return text.isDocUnread
+      if not text.startsWith("#") or text.startsWith("##"): return false
+      let rest = text[1 .. ^1]
+      if rest.len - rest.strip(trailing = false).len <= STEP_UNREAD: return false
+      dec j
+    false
+
   func isComment(k: int): bool =
     ## Decide whether line holds `#` comment alone, fence marker and doc aside.
     let text = kept[k].strip
     code[k].strip.len == 0 and not inside[k] and text.startsWith("#") and
-      not text.startsWith("##") and not text.startsWith("#!")
+      not text.startsWith("##") and not text.startsWith("#!") and not isUnreadLine(k)
 
   func isDoc(k: int): bool =
-    ## Decide whether line holds `##` doc alone.
-    code[k].strip.len == 0 and not inside[k] and kept[k].strip.startsWith("##")
+    ## Decide whether line holds doc alone: `##`, or doc Nim reads not.
+    code[k].strip.len == 0 and not inside[k] and (kept[k].strip.startsWith("##") or isUnreadLine(k))
 
   func opener(k: int): int =
     ## Read zero-based line `=` or `:` opening body of routine or test whose head token is `k`,
@@ -202,6 +221,9 @@ func checkStages*(path, source: string): seq[Report] =
       stage.line + 1,
       Rule.CommentStage,
       "Paragraph opened by blank line takes stage comment; got `" & stage.got & "`.",
+      help = "open the paragraph with a comment that names the purpose of its stage",
+      column = stage.indent + 1,
+      span = stage.got.runeLen,
     )
 
 

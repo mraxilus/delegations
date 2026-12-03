@@ -5,8 +5,12 @@
 {.experimental: "strictFuncs".}
 
 
-type Antiscalar* = distinct float
-  ## Define value landing in 𝟙, i.e. antiscalar; scalar 𝟏 stays plain `float`.
+type  #  Define values typed references return beside plain `float`, which lands in 𝟏.
+  Antiscalar* = distinct float  ## Define value landing in 𝟙, i.e. antiscalar.
+  ScalarHomogeneous* = object
+    ## Define homogeneous scalar, i.e. s𝟏 + t𝟙; radius root of round object returns it.
+    ##   Real object holds root on 𝟙, imaginary one on 𝟏, as 𝟏 ⟇ 𝟏 = -𝟙 at cga4d and cga5d.
+    s*, t*: float
 
 
 func `==`*(a, b: Antiscalar): bool {.borrow.}

@@ -8,8 +8,8 @@ _Who made this, from what, and how far it has been checked._
 | Author  | Claude Opus 5 and Claude Sonnet 5 |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | d99abdcc1d9a849b |
-| Pruned  | 6ed293192c184658e451559ebaee8bca91602836 |
+| Rules   | 3f758f030ddff165 |
+| Pruned  | 4bcc5eecf428fe1f4836d33d50463d80a950b795 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 An interactive visualiser of rigid geometric algebra objects, built as a testbed for the `pga`
@@ -67,9 +67,8 @@ testament key, and renamed, the browser suite runs on the wrong backend. `visual
 a compile-time define named in the `matrix` of the small suite. A compile against it checks that the
 constant and the define still meet.
 
-**Nim compares names without case after the first letter, and without underscores**, so a module
-variable `PREVIEW` would shadow the type `Preview`. The variables are `PREVIEW_EDIT` and
-`PREVIEW_APPLY`.
+**Nim compares names without case after the first letter, and without underscores**, so a variable
+`PREVIEW` shadows the type `Preview`. The variables are `PREVIEW_EDIT` and `PREVIEW_APPLY`.
 
 **`horizon` stays the word of `pga`**, and has no entry here, because the vocabulary of the algebra
 belongs to that library. An ideal object does not sit *at* the horizon. It lies *in* it, so the kind
@@ -174,7 +173,7 @@ and this file does not:
 | `host`, `shade` | save through the artifact host, every point shaded from world-up |
 | `surface` | no backdrop filter on the page, and the fill of every surface |
 | `veil` | the veil of a plane over every spot its pick finds it at |
-| `clock` | simulated time that correctness checks run on |
+| `clock`, `measure` | simulated time of correctness checks, panel's verdicts fed in a blank page |
 
 **Accounting allows two frames of its sample to miss, as a count rather than a share.**
 `ceil(0.995n)` equals `n` for every `n` under 200, so a share demands every frame of the 30-frame
@@ -430,9 +429,8 @@ limit of time as a fallback, which a loaded machine meets with no page fault. Ve
 **A speed bound is 1.5 times the slowest reading on a delegate, rounded up to two figures.** Runners
 and delegates meet it, and each fault that a bound pins reads over it. A fault reads as `pins.ts`
 recorded it on a delegate on 2026-09-07, under the figure that the check took then. A bound whose
-fault reads inside the spread of unchanged code is a budget, and pins no fault (Article VII.12). The
-bounds of the marker and of the moving grid are budgets, and a count pins each fault (Counts of the
-machine).
+fault reads inside the spread of unchanged code is a budget, and pins no fault (VII.12). The bounds
+of the marker and the moving grid are budgets, and a count pins each fault (Counts of the machine).
 
 Delegate readings are from 20 or 21 runs of the drive on one delegate, from 2026-09-28 to
 2026-09-30, alone and in the gate. The anchor readings are from 11 runs of the measured page up to
@@ -507,10 +505,9 @@ frame set off then reaches the page first, in the same order on every machine.
 
 **A touch is waited on until the page holds the fingers where the harness put them.** The protocol
 answers before the page sees a touch move, which the browser holds for its next real frame. Without
-the wait, the same pinch zoomed to 8.41 in four fresh pages and to 7.62 in the fifth. `touchAt` asks
-the page where it holds each finger, and time moves only when the answer matches. It compares places
-and not counts, because two fingers put down together arrive as two starts. The mouse of Playwright
-waits already.
+the wait, the same pinch zoomed to 8.41 in four fresh pages and 7.62 in the fifth. `touchAt` asks
+where the page holds each finger, and time moves only when the answer matches. It compares places,
+not counts, as two fingers put down together arrive as two starts. Playwright's mouse waits already.
 
 **A move inside the touch slop of the browser never arrives, so that wait ends after three real
 rendering steps.** A move of 3, 8 or 14 px from where the finger went down was dropped, and one of
@@ -543,25 +540,23 @@ turns the camera at 300. The lattice adds the difference of the two builds, and 
 records that the frame hands to the upload.
 
 **The counted build is named, and the check refuses a baseline from another build.** The baseline
-names Chromium 153.0.8010.12, which Playwright 1.63.0 pins, its engine flags, and the Nim release
-that the nimble file requires. A run on another build fails, and names the build that it ran. The
-counted build is not the build that ships, which runs the optimiser. So a count is evidence for the
-interpreter alone (IX.6).
+names Chromium 153.0.8010.12, which Playwright 1.63.0 pins, its engine flags, and the Nim release of
+the nimble file. A run on another build fails, and names its build. The counted build is not the
+shipped one, which runs the optimiser. So a count is evidence for the interpreter alone (IX.6).
 
 **The band of each count is zero.** The counted code calls nothing that selects its code by
-processor, and every input is held, the clock among them. Six runs in fresh browsers on 2026-11-15
+processor, and every input is held, the clock among them. Three runs in fresh browsers on 2026-11-26
 read each count the same. A count under its baseline passes, and the baseline is then counted again.
 
 **A static count stands beside each count of the machine, because it names the line.** The check of
 the marker reports the copy sites in the functions that its span reaches: 50 sites in 84 functions.
-The check of the lattice reports those in the functions that only the lattice reaches: 11 sites in
-15 functions.
+The check of the lattice reports those that only the lattice reaches: 12 sites in 16 functions.
 
-| Count | Baseline | Repair, 2026-10-22 | With its fault, 2026-10-22 |
-|-------|----------|--------------------|----------------------------|
-| Copies of a marker and its pulse, over 5 objects | 15,887 | 15,883 | 16,523 |
-| Calls of a marker and its pulse, over 5 objects | 48,653 | 48,642 | 79,810 |
-| Calls that the lattice adds to 9 moving frames | 4,817,497 | 4,817,506 | 8,893,698 |
+| Count | Baseline, `7ef9f4d` | Repair, 2026-10-22 | With its fault, 2026-10-22 |
+|-------|---------------------|--------------------|----------------------------|
+| Copies of a marker and its pulse, over 5 objects | 15,883 | 15,883 | 16,523 |
+| Calls of a marker and its pulse, over 5 objects | 48,644 | 48,642 | 79,810 |
+| Calls that the lattice adds to 9 moving frames | 3,531,425 | 4,817,506 | 8,893,698 |
 | Bytes that the lattice adds to those frames | 219,136 | 219,136 | 219,136 |
 
 **Each fault is stood in for by hand, and its count reads over its repair.** Neither fault was
@@ -577,17 +572,20 @@ records stay one for each line, and only the count of calls reads that fault.
 point, then the plane, and counts one still frame after each pick settles. That net and the copies
 of the lattice pin no named fault, so each says that it pins the work that a change adds.
 
-**A move of the library pin is counted at both pins, and each count that grows is traced to its
-cause.** The baselines are counted at the pin, so a count that grows on a move fails the drive. At
-`3d9696e`, the copies grew for one cause, the generic `+` of the library (Dependencies and
-vendoring). That fix belongs in the library (Article II.8). Verified by `counted.ts` in a scratch
-copy of the library, 2026-10-22: a `+` that adds the packed slots in order copies nothing more.
+**A move of the library or the compiler pin is counted at both pins, and each count that grows is
+traced to its cause.** The baselines are counted at the pin, so a count that grows on a move fails
+the drive. At `3d9696e`, the copies grew for one cause, the generic `+` of the library, whose fix
+belongs there (Dependencies and vendoring, II.8). Verified by `counted.ts` in a scratch copy of the
+library, 2026-10-22: a `+` that adds the packed slots in order copies nothing more. At `7ef9f4d`, no
+count grew, and the calls of the lattice fell 27%, since a read of the whole multivector indexes its
+basis at once. Verified by a break on purpose, 2026-11-26: with that read undone in the library,
+each count returned to its reading at `3d9696e`.
 
 *Checked.* Verified by driven check: `counted.ts` reads each count at or under its baseline, on the
-build that the baseline names. Verified by runs on 2026-10-22: each stand-in read over its repair,
-as the table gives, and the counts of the other span did not move. Assumed: that each fault still
-reads over the baselines of 2026-11-15, which differ from its repair by at most 11 calls and 4
-copies.
+build that the baseline names. Verified by `counted.ts` on Nim 2.4.0 and 2.4.2, 2026-11-29: each
+count read the same. Verified by runs on 2026-10-22: each stand-in read over its repair, as the
+table gives, and the counts of the other span did not move. Assumed: that each fault still reads
+over the baselines of 2026-11-26, since each stand-in only adds work, and the band is zero.
 
 ## Browser front-end
 
@@ -617,8 +615,7 @@ Verified by driven check: `driveContextPaths` draws the opening scene through We
 WebGL1, and through WebGL1 without `EXT_frag_depth`. A stand-in browser refuses what each path
 lacks, on a page of its own. Once the picture stands still, WebGL2 and WebGL1 with the extension
 draw it the same to the pixel, and WebGL1 without it draws its own. Verified by a break on purpose:
-on `main`, which asks for WebGL1 alone, the first of these fails. **Unverified**: the Architect's
-phone.
+on `main`, which asks for WebGL1 alone, the first fails. **Unverified**: the Architect's phone.
 
 **Scripts share one global scope, rather than import each other.** TypeScript 7 removed `outFile`,
 so the compiler does not bundle, and the page cannot resolve ES imports without a server. Files
@@ -892,8 +889,7 @@ drive` picks the set of font faces that declare the weight asked, as the engine 
 the page does not ship ends the search (Article X.8).
 
 Rejected: the three stacks read from the text of the shell, which pass an element that takes a stack
-of its own. Rejected: `CSS.getPlatformFontsForNode`, which answers only for text that has a layout
-box now.
+of its own. Rejected: `CSS.getPlatformFontsForNode`, which answers only for text laid out now.
 
 **The control page proves the collector on each run.** `koch drive` writes
 `build/font-faces/control.html` before the drive, and the drive reads it with the same collector, as
@@ -1302,7 +1298,8 @@ only while the gate is open. Both open it while the diagnostics section is shown
 
 **The counts pool in the ring of the PGA share.** `share.RingShare` takes any array of counts, so
 both figures keep one window and one rule. A frame drained while the gate was shut counts nothing,
-so a mean never takes in frames that nobody read.
+so a mean never takes in frames that nobody read. The ring's seconds are `Natural`, as no bucket
+holds one before the start. It starts at its type's default, whose zero counts add to no pool.
 
 **Values alone, in `boundary` alone.** A motor counts as one value, as a direction does, though it
 carries 8 coefficients against 3. Plain numbers are not counted, such as the depths and distances
@@ -1425,6 +1422,11 @@ turns them places straight after, the capture of the storyboard included. Reject
 which the next frame overwrites. Cost: a second block of placements on each front-end, 645,120 bytes
 on the desktop (Memory and allocation).
 
+**A type, and no length, says whether a reader holds the placements of a frame.** A reader takes
+`PlacementsWhole`, with one placement for each handle, so no walk to the bound reads past its end. A
+reader that can also place what it reads takes `PlacementsHeld`, which is that type or
+`PlacementsNone`. The compiler selects the form (IV.8). Rejected: any array, whose length chose it.
+
 **One frame classifies each live object once, its overlay included.** `kindInto` tallies each
 classification while a reader counts (Algebra boundary). `driveClassifiedOnce` counts one frame of
 the page, from its build to the placing of its menu, at the largest demo. It counts with nothing
@@ -1432,10 +1434,10 @@ selected, one object of each kind alone, every object, a hovered point, and a le
 Each frame must read 5,038, and the hover pick none. On `7ba32bda`, before this design, one point
 selected read 5,045 to 5,048, every object 30,196 to 39,832, and the hover pick 4.
 
-**Placing tests the horizon once for each object.** `placeInto` asks `isHorizon` once, and hands the
-answer to each read that needs it. `positionAnchor`, `direction`, `directionHorizon`,
-`directionNormalHorizon` and `directionNormal` each have a twin that takes it. A plane reads its
-support once, and spans its frame about it. The cost of one test is unmeasured here.
+**Placing tests the horizon once for each object.** `readLineInto` and `readPlaneInto` ask
+`isHorizon` once, and hand the answer to each read through twins that `boundary` keeps private. So
+no caller hands in an answer that disagrees with its value. A plane reads its support once, and
+spans its frame about it. The cost of one test is unmeasured here.
 
 **A placement is written into its slot field by field** (`tessellate.placeInto`). On the JS backend,
 a placement or an `Option` built and assigned is one `nimCopy`, and a point placed that way costs
@@ -1490,10 +1492,11 @@ Verified by driven check:
 
 Verified by the measurements above, and by `suites.nim` on both backends: the placements that
 `placeInto` writes give what `placeObject` gave. Each reader answers alike from the placements of a
-frame and from placing each object, `anchorFor` among them. Verified by `suites.nim`: each exit of
-placing tests the horizon of its object once at most. A line and a plane through the origin are
-among them, and each lands where the reads alone land. Assumed: that no edit of the desktop lands
-between `placeEdited` and the emission of its frame, which no check drives.
+frame and from placing each object, `anchorFor` among them. Verified by `suites.nim`: each shared
+reader refuses a sequence of any length, and a short array. Each exit of placing tests the horizon
+of its object once at most. A line and a plane through the origin are among them, and each lands
+where the reads alone land. Assumed: that no edit of the desktop lands between `placeEdited` and the
+emission of its frame, which no check drives.
 
 ## Scene storage
 
@@ -1747,9 +1750,8 @@ The fill of an ordinary plane then blends over the sky, whatever handles they oc
 a muted object read as the grid.
 
 **Draw sizes live in `mesh.nim`, not `renderer.nim`.** They are `DIAMETER_POINT_LEAST` 6.0,
-`WIDTH_LINE_OBJECT` 2.5 and `WIDTH_LINE_FURNITURE` 1.5, in *framebuffer* pixels. A `static:
-doAssert` holds that object lines exceed furniture lines, and `marker` derives every clearance from
-them.
+`WIDTH_LINE_OBJECT` 2.5 and `WIDTH_LINE_FURNITURE` 1.5, in framebuffer pixels. A `static: doAssert`
+holds that object lines exceed furniture lines, and `marker` derives every clearance from them.
 
 **Every point has a radius in world units, and is drawn in perspective.** `Scene.radii` holds one
 radius for each handle. `RADIUS_OBJECT_DEFAULT` is 0.08, what a nine-pixel sprite spans at the
@@ -1853,8 +1855,7 @@ reads once the reader closes the panel.
 
 - a meet far outside the drawn disc, from both sides of one plane;
 - both halves of a line pickable;
-- a line beside the eye stays within half a pixel of its image, the pivot 19 to 4.7 million units
-  off;
+- a line beside the eye stays within 0.5 px of its image, the pivot 19 to 4.7 million units off;
 - the dome of the horizon plane inserted first;
 - the segment count of the great circle after the eye cut;
 - the fog radii at an eye inside its own fog;
@@ -1901,9 +1902,8 @@ The dolly slides the eye and names the new distance to the pivot, and the pivot 
 `repivotToDepth` is one assignment, and `travelToward` needs no pivot arithmetic.
 
 The reference stance puts the eye at the world origin, with `RIGHT_REFERENCE` at +y, `UP_REFERENCE`
-at +z and `FORWARD_REFERENCE` at −x. Rejected: the reference triple of OpenGL, which puts a fixed
-120 degree turn in every construction for no gain. `initMatrixView` reads the axes, and never the
-motor.
+at +z and `FORWARD_REFERENCE` at −x. Rejected: OpenGL's reference triple, which puts a fixed 120
+degree turn in every construction for no gain. `initMatrixView` reads the axes, and never the motor.
 
 **An eye and a pivot name a stance, and no angle does.** `motorFacing` builds the motion as three
 motions, and the first two turn about lines through the reference eye, so neither moves it:
@@ -2020,9 +2020,9 @@ elapsed time, so a hold covers the same ground at 60 Hz and 144 Hz. The dolly co
 
 **The panel holds the motor as the value.** Both front-ends show all sixteen coefficients of
 `Camera.motor`, in the grid that objects use, and each can be typed. `motorRigid` settles what is
-typed on the rigid motion it names. Odd grades drop, and the even part passes through the `unitize`,
-`log` and `exp` of the library. `unitize` alone leaves a slide that the turn does not allow, which
-carries the eye off an orthonormal frame.
+typed on the rigid motion it names. Odd grades drop, and the even part passes through `log`, which
+unitizes it, and `exp`. `unitize` alone leaves a slide that the turn does not allow, which carries
+the eye off an orthonormal frame.
 
 Only the changed coefficient is written into the live motor. On the desktop, each field holds a
 double, and never rounds to the four digits that it shows.
@@ -2321,8 +2321,7 @@ held a pinch 0.08 units off it, and a wheel stopped 0.08 off any line or plane.
 - a look and an orbit swing the sight the same way, for both signs of the drag;
 - a roll leaves the eye and the sight alone, and 64 steps of a whole turn return every axis;
 - a travel step reads back along the rolled frame, to each of the three axes it was asked for;
-- the speed is monotone and under its cap over 4 s, at 0.6321 and 0.9502 of it after one and three
-  τ;
+- the speed is monotone and under its cap over 4 s, at 0.6321 and 0.9502 of it after τ and 3τ;
 - 120 frames of one span cover what one frame of it covers, at three spans;
 - flight steps at the ship's speed, whatever the pointer is over, at any distance to the pivot;
 - after its climb, a long flight at 19 covers 190.000 units in each 10 s span, and never stalls;
@@ -2330,8 +2329,7 @@ held a pinch 0.08 units off it, and a wheel stopped 0.08 off any line or plane.
 - the ship opens at the distance to the pivot of the opening view, and `home` leaves its speed;
 - a held `w` with nothing selected lies along the sight, and keeps the distance to the pivot;
 - a strafe leaves that distance alone;
-- 40 notches onto a lone line, and onto a lone plane, come within 0.0008 of it, past their radius
-  of 0.08;
+- 40 notches onto a lone line or a lone plane come within 0.0008 of it, past their radius of 0.08;
 - the wheel over empty sky with nothing selected does nothing over 200 notches, and two fingers
   spread there keep the distance to the pivot;
 - free flight's wheel comes in to a point eight times as far as the pivot, and the selection's
@@ -2342,8 +2340,7 @@ held a pinch 0.08 units off it, and a wheel stopped 0.08 off any line or plane.
 - the frustum takes its scale from the nearest drawn object, and hands it back at zero;
 - the far clip still reaches a scene 6.5 million units across, and both depth ends still land;
 - the nearest reach is read ahead of the eye, never behind it, and never from a hidden object;
-- a line reaches its distance from the eye, and one through the eye or square behind it reaches
-  nothing;
+- a line reaches its distance from the eye and one through or square behind the eye reaches nothing;
 - 200 seeded lines reach their distance from the eye, with no sample in frame under the near clip;
 - a line alone beside the eye stays within half a pixel of its whole image, the pivot 19 to 4.7
   million units off.
@@ -2390,9 +2387,8 @@ Rejected: the turntable about world up and the level axis for the orbit. Near th
 lies along the sight, so a drag spun the picture about the middle and the point held slipped.
 Rejected: the 0.008 radians for each pixel of the window about the camera's axes, since both
 front-ends drag alike by the ruling of the Architect. Rejected: the roll put back after each turn
-about the camera's own axes, which leaves the sight sunk. On a 390 by 844 page in Chromium on
-2026-09-24, over 2,000 turns, a free-aim turn took 0.45 to 0.48 ms. The trackball's turn is
-unmeasured.
+about the camera's own axes, which sinks the sight. On a 390 by 844 page in Chromium on 2026-09-24,
+over 2,000 turns, a free-aim turn took 0.45 to 0.48 ms. The trackball's turn is unmeasured.
 
 **`turnsCarrying` holds what a free-aim drag took.** It pitches about the level axis until one
 direction has the height of the other, then yaws about world up until their bearings meet. Of the
@@ -2518,9 +2514,8 @@ cut. The drawn line stands 0.466 px off exact either way, and the written depth 
 
 **The widening runs in the vertex shader on both front-ends.** One `RibbonRecord` of fifteen floats
 crosses the wire for each segment, or sixteen with the `fog` flag, where six CPU vertices cost 42
-floats. An instanced draw expands it: GL 3.3 core on the desktop, WebGL2 core on the page, and
-`ANGLE_instanced_arrays` on WebGL1. Each vertex derives the across as `cross(head − tail, eye −
-tail)`.
+floats. An instanced draw expands it: `ANGLE_instanced_arrays` on WebGL1, WebGL2 core on the page,
+and GL 3.3 core on the desktop. Each vertex derives the across as `cross(head − tail, eye − tail)`.
 
 **Chain of custody.** The GLSL ships, and `mesh.expandRibbon` is its reference in Nim,
 sibling-marked with both shader sources. The suite holds the reference to the algebra. The near clip
@@ -2755,7 +2750,7 @@ each object. In each run here that adds 3.7 to 5.4 ms to placing, and 5.6 to 7.4
 
 **A lift writes its coefficients, and a read-out reads them.** Geometry goes through the operators,
 and the crossing is the coefficient table. A sum of blades made 23 arrays for a motor, and a write
-makes one. **`sight` reads the stance once for each event**, off one lift and one antireverse.
+makes one. **`sight` reads the stance once for each event**, off one lift.
 
 **The geometry of the camera goes through the algebra, and what only sizes or clips the picture does
 not.** The pitch of a finger carries its direction through the motor of `turnAbout`. The level axis
@@ -2790,11 +2785,10 @@ Rejected: a `try`/`finally` bracket, which puts a `try` around the placing of ev
 cost that is not measured.
 
 **`pointFrom` tallies each read while a reader counts.** `countPointsRead` opens the gate
-`IS_COUNTING_POINTS_READ`, and only the suite opens it. Closed, a read costs one load and one branch
-in the emitted JS. The tally is a write that `strictFuncs` counts as an effect, so a
-`cast(noSideEffect)` covers it alone. Rejected: `pointFrom` as a `proc`, which makes each `func`
-that reads a point a `proc`. Rejected: a build flag, since an instrument is gated on its reader
-(STYLE.md).
+`IS_COUNTING_POINTS_READ`, and only the suite opens it. Closed, a read costs a load and a branch in
+the emitted JS. The tally writes a global, which a `func` may not do, so a `cast(noSideEffect)`
+covers it alone. Rejected: `pointFrom` as a `proc`, which makes each `func` that reads a point a
+`proc`. Rejected: a build flag, since an instrument is gated on its reader (STYLE.md).
 
 **`toMultivector` tallies each lift of a motor the same way**, through `setCountingLifts`. The suite
 opens it, and so does the driven check of the page, through the bridge (Camera). **`kindInto`
@@ -2937,10 +2931,9 @@ page of `0fdcfcfc`, the same check read 403 px off the middle, and the drag turn
 
 **An object is judged against its own scale, and never against an absolute tolerance.** One world
 unit is one astronomical unit. A join of two points a metre apart, one unit out, carries
-coefficients near 1e-12. The `TOLERANCE_ABS` of the library is an absolute 1e-9, so the library
-alone reads that line as no object. So `objects.classify` reads the grade of a scale-free copy,
-which `scaleFree` divides by its largest coefficient. A coefficient then counts where it is more
-than a billionth of the largest one.
+coefficients near 1e-12. The library's `TOLERANCE_ABS` is an absolute 1e-9, so the library alone
+reads that line as no object. So `objects.classify` reads the grade of a copy that `scaleFree`
+divides by its largest coefficient. A coefficient over a billionth of the largest then counts.
 
 **The copy is skipped where it changes nothing.** Where the weight `E4` is one or more and the
 library reads one grade, the largest coefficient is at least one. The threshold of the copy then
@@ -2951,6 +2944,10 @@ largest among them, and reads the same grade. Every unit-weight point takes this
 no more than a billionth of its bulk norm. That is an object more than a billion units out.
 `boundary.position` weighs the weight of a point against its bulk in the same way, and
 `motors.turnAbout` refuses an axis by the same rule. The library does not change (Algebra boundary).
+
+Norms square to subnormals under 2^-511, and to infinity past 2^512. So where both are under 2^-450,
+or either is infinite, `isHorizon` reads a copy scaled exactly by 2^±600. Otherwise it pays two
+tests. Rejected: a `scaleFree` copy on each test, which adds a call and a copy on the normal path.
 
 **An assembled point is read by its weight alone.** `pointFrom` reads a point that a caller builds
 as a unit point plus weightless directions. Its weight is exactly one, and its bulk says only how
@@ -2984,8 +2981,7 @@ of the first finite operand, its support, and else the world origin.
 A slide back adds `t × d` to a small moment, and cancels nothing, so the rounding is `ε` of the
 distance slid. That is 33 µm one unit out, and about a millimetre thirty units out. Each slide keeps
 only the grades that its multivector occupies. A rigid slide keeps every grade, so a coefficient on
-another grade is rounding of the sandwich. A join a metre across one unit out reads that rounding as
-a mixed grade.
+another is rounding of the sandwich. A join a metre across one unit out reads it as a mixed grade.
 
 Measured on 2026-10-05 by a probe that is not kept, over 2,000 random pairs one unit out, beside the
 earth of the demo. The line held both points within 47 µm, where about the world origin it stood 182
@@ -3000,8 +2996,7 @@ slid from, the result is zero. A sum is judged against its larger operand instea
 carries the rounding of where it stood, so the scale of that point keeps rounding far out at zero. A
 point met on its own line then joins with it to nothing, near the origin and two million units out.
 
-The drag and both apply pickers read it so. The marker judges an eye on its line against the line
-and the eye in the same way.
+The drag and both apply pickers read it so, and the marker tests an eye on its line in the same way.
 
 **`TOLERANCE_ROUNDING` is `2^(2·4)·ε`, about 5.7e-14**, the worst rounding of one product of two
 multivectors against its factors' scales. Within five units of the world origin, a point met on its
@@ -3009,8 +3004,8 @@ line joins it to about 2e-16 of its operands. Two million units out, at HD 22223
 point stands up to 2e-8 off the line, against a bound of 1.2e-7. Points a metre apart join, about
 either one, to 6.7e-12 of their operands. Measured on 2026-10-05 by a probe that is not kept.
 
-**The panel prints a term against the largest one.** `scene.formatMultivector` prints a term over a
-billionth of the largest coefficient. A metre-long line then prints its three terms, not `0 𝟏`.
+**The panel prints a term over a billionth of the largest finite one**, and each term that is not
+finite (`scene.formatMultivector`). A metre-long line prints its three terms, not `0 𝟏`.
 
 **Rejected: an absolute tolerance of more places.** With `-d:pga.tolerance_places=12` the suite
 passes, but the floor only moves. The smallest coefficient of a metre join one unit out, beside the
@@ -3021,9 +3016,8 @@ with zero through `=~`. Measured on `f779cec8` on 2026-10-05, by a probe that is
 where the tolerance of the library refuses it. Only a caller that holds the factors can refuse it.
 
 **Cost: storage far from the world origin still steps**, because each object is stored about the
-world origin, and that is all that is stored. A double steps by half a millimetre at 30 units, and
-by a metre at 60,000 units. Two million units out it steps by 17 to 35 m, as at HD 222237 b of the
-demo. Two points a metre apart there are stored as one.
+world origin alone. A double steps 0.5 mm at 30 units, and 1 m at 60,000. Two million units out it
+steps 17 to 35 m, as at HD 222237 b of the demo. Points a metre apart there are stored as one.
 
 Rejected: an exact place stored with each object, because the origins of a calculation stay implicit
 in that calculation. A join holds a metre wherever storage holds one. It runs about the point it
@@ -3034,10 +3028,9 @@ of the gate, against `0d47eab3`, as the largest demo is placed. Release C held i
 JS on Node 22 read 26 to 30 ms, then 27 to 36 ms. The debug desktop's tessellation rose from 12.7 to
 14.5 ms, and its frame at p50 from 80 to 87 ms. The commit of the `Pruned` row keeps each pair.
 
-Both front-ends place every object in each frame (Render paths), and the desktop also asks
-`isHorizon` of each row of its objects list. That second norm of `isHorizon`, and the second pass of
-`formatMultivector`, are most of what the desktop frame gained. The list gives no frame figure for
-the page, so the cost to the frame of the page is unmeasured.
+Both front-ends place every object in each frame (Render paths), and the desktop asks `isHorizon` of
+each row of its objects list. That second norm, and the second pass of `formatMultivector`, are most
+of what the desktop frame gained. The cost to the page's frame is unmeasured.
 
 **Cost: three slides for each catalogue operation.** Measured on 2026-10-05 on one delegate in the
 lock of the gate: the median of 21 runs of 2,000 calls. Each pair is `7119f4cb`, then this design:
@@ -3057,6 +3050,7 @@ menu offers. The apply section calls it once a frame, and no path calls it for e
 - the catalogue's joins, meets and projections give what the library gives, near and far;
 - the catalogue runs about a local origin exactly the operations that commute with a slide;
 - a line a metre long prints the terms it carries, and no rounding beside them;
+- a value reads in the horizon or out of it alike at each scale, on either side of its ratio too;
 - an eye standing on the line has no side to flank it from;
 - a line and a star drawn at a horizon of 4e9 land where the algebra puts them, and the star's
   anchor reads its place;
@@ -3115,12 +3109,26 @@ reads one with a negative antiscalar through its negation. The half-angle then s
 zero, and a full turn names no axis to return. So `exp(log(Q))` is the same motion as `Q`, and the
 same coefficients only where `Q` turns by less than a half turn.
 
-**Normalisation is the library's `unitize`.** The weight norm of a unit motor reads 1, for a turn, a
-slide and a screw alike. Nothing here normalises: a finding against `unitize` is the library's.
+**Normalisation is the library's `unitize`, and `log` reads a motor at any weight through it**,
+since a multiple of a motor names one motion. `log` fails where `unitize` leaves the weight off one:
+zero, or a weight whose square leaves the doubles. A finding against `unitize` is the library's.
 
-**The stance of the camera is the one caller.** `Camera.motor` is a motor, and `camera.nim` builds
-it with `turnAbout` and `motorSliding`, composes it with `wedgeDotAnti`, and reads every direction
-back with `carried`. Nothing else in the tree names a motor.
+**Each routine that reads part of a value fails on any other part.** `exp` reads a bivector, `log`
+and `toMotor` the even grades, and `motorSliding` a weightless point, by the bases of a form of the
+library. Each keeps the whole `Multivector`, as IV.8 allows, and fails at once on another part
+(IV.4). The test is exact, as a product of values with no other part writes zero there. Rejected: a
+narrower form as the parameter, since the operators of the library take the whole `Multivector`.
+
+**A carry takes its antireverse itself**, so no caller hands in one that disagrees with its motor.
+Rejected: a type that holds both. Each build of it copies the motor on the page, and a still frame
+copied 4,886 times, over its bound of 4,858. Cost: these tests and each carry's antireverse add 537
+calls to a still frame with a point picked, and 1,095 with the plane. `unitize` in `log` adds 103 of
+those calls, and 2 copies, as frames after a pick ease. Verified by `counted.ts` and a break on
+purpose, 2026-11-26: with it undone, the frames copy 4,856 and 10,014 times.
+
+**The stance of the camera is the main caller.** `camera.nim` builds `Camera.motor` with `turnAbout`
+and `motorSliding`, composes it with `wedgeDotAnti`, and reads it back with `carried`. The orrery
+turns by two constant motors, and the catalogue slides operands through `motorSliding`.
 
 *Checked.* Verified by `suites.nim`:
 
@@ -3130,6 +3138,7 @@ back with `carried`. Nothing else in the tree names a motor.
 - a horizon line, which names no axis and turns nothing;
 - a slide that carries every point by one offset, in two terms and no more;
 - `exp(log(Q))` against `Q`, and unit weight, over 64 screws, each seventh far below `ANGLE_SERIES`;
+- `exp`, `log`, a slide and `toMotor` against a part outside theirs, and `log` at six weights;
 - both series of the half-angle against twenty terms of each, to a trillionth, up to `π`;
 - the identity, the inverse through `~∘`, and the grade that survives a sandwich;
 - the distance and the weight that a rigid motion keeps;
@@ -3272,8 +3281,7 @@ support. So `OFFSET_MARKER_RAIL` means **the widest that the pair may read anywh
 measures one rail against the other at every drawn end (`apartWidest`), and narrows the world offset
 until the widest reading meets the ceiling. Three traps are live here:
 
-- **Settle, do not solve** (`PASSES_MARKER_RAIL` 4): narrowing moves where each rail leaves the
-  view.
+- **Settle, do not solve** (`PASSES_MARKER_RAIL` 4): narrowing moves where each rail exits the view.
 - **Settle against the finished rail, then draw at the progress asked for**, or the gap widens as a
   touch hold fills.
 - **Measure one rail against the other, and not either against the line between them.**
@@ -3597,9 +3605,8 @@ under the pinned heading, rather than at the own edge of the scroller, which the
 
 **What a drag builds is read off the operands, not the button.** `∧` adds grades and is drawable
 where the sum is 4 or less. `∨` adds antigrades and is drawable where the sum is 4 or more. The
-table covers every ordered pair of point, line and plane in general position. Points lie off the
-moment curve `(t, t², t³)`, where "no three collinear and no four coplanar" is a Vandermonde
-theorem.
+table holds each ordered pair of point, line and plane in general position. Points lie on the moment
+curve `(t, t², t³)`, where "no three collinear and no four coplanar" is a Vandermonde theorem.
 
 | first → second | join `∧` | meet `∨` | project | plain release takes |
 |---|---|---|---|---|
@@ -3670,10 +3677,9 @@ leaves its result selected, and a menu over each new object would sit in the way
 The listener for a tap outside excludes the canvas, the drawer and the chip row.
 
 *Checked.* Verified by `suites.nim`: every cell of the drag table, and the at-most-one property,
-exhaustively. It holds the click rule, the dwell restarting on movement, and the anchor of the
-preview equal to that of the created object. It holds the ink cycle stepping on release and not on
-click, and the crowd count and the refusal. It holds the re-pivot rules under the wheel and over
-sky.
+exhaustively. It holds the click rule, the dwell restarting on motion, and the anchor of the preview
+equal to that of the created object. It holds the ink cycle stepping on release and not on click,
+and the crowd count and the refusal. It holds the re-pivot rules under the wheel and over sky.
 
 Verified by driven checks:
 
@@ -3777,8 +3783,7 @@ stands the pivot at the reach of the point that the last zoom took. Rejected:
 - the nearest object ahead, which far out in the orrery is a star off to the side;
 - the object shown nearest at any depth, which can be a star a thousand times deeper.
 
-With a selection, a finger on empty space holds the point on the orbit's sphere, as a left drag
-does.
+With a selection, a finger on empty space holds the point on the orbit's sphere, like a left drag.
 
 **Once the fingers zoom, the pivot stands at the depth of the nearer place held**, as the wheel's
 zoom lands it on an object. The next pinch then scales the same thing, so zoom out after zoom out
@@ -3803,8 +3808,7 @@ lifts, so a third finger lifting back to two takes no old grip.
 
 *Checked.* Verified by `suites.nim`:
 
-- two fingers on points at two depths hold both within 0.05 px, through a spread, a slide and a
-  twist;
+- two fingers on points at two depths hold both within 0.05 px in a spread, a slide and a twist;
 - the slop there costs its own share of the gap and the angle, and no more;
 - two fingers carried together, wobbling 10 px and 0.15 inside the slop, slide, and neither zoom nor
   roll;
@@ -3834,10 +3838,8 @@ Verified by driven checks, in Chromium on 2026-10-08:
   pivot at 19.000;
 - a spread and a slide on empty sky came 10.819 in, turned nothing, and drew the distance to the
   pivot from 19.000 to 7.707;
-- two fingers carried together, wobbling inside the slop, slid 2.288, came 5.0e-6 in and turned
-  1.6e-7;
-- a twist of 0.300 on empty sky about the middle turned the picture 0.0900, and moved the eye
-  5.9e-6;
+- two fingers carried together, wobbling in the slop, slid 2.288, came 5.0e-6 in and turned 1.6e-7;
+- a twist of 0.300 on empty sky about the middle turned the picture 0.0900 and moved the eye 5.9e-6;
 - four pinches in with nothing selected zoomed out by 3.25, 3.70, 3.83 and 3.87;
 - with `o` selected, the pivot moved 2.2e-14 as the distance to it came from 19.000 to 13.763;
 - with `o` selected, four pinches in zoomed out by 3.10 to 3.28;
@@ -4062,8 +4064,8 @@ direction of the star. Each body is its node turned by its phase about the norma
 origin, which faces against its line, so only a meet of two is read.
 
 **The turns that every star shares are built once, at compile time.** `TURN_ECLIPTIC` and the
-quarter turn about world up are constants, with their antireverses, so a star pays one sandwich and
-one point. A ring is spanned only for a star with a planet. Rejected: the closed forms, the cross
+quarter turn about world up are constants, so a star pays one sandwich, its antireverse and one
+point. A ring is spanned only for a star with a planet. Rejected: the closed forms, the cross
 products and the sums of sines that placed the same objects outside the algebra. Over every object
 of the three sizes, each coefficient matches them within 1.0e-14 of its object's largest.
 
@@ -4082,10 +4084,9 @@ Rejected: a motor built for each star, which cost the Catalogue 1,058 ms, becaus
 is most of what a turn costs. On JS, a turn built on the spot costs 52.5 µs a call, and a turn by a
 held motor 24.4 µs. A bearing costs 21.3 µs, a point 9.8 µs, and the reading of two angles 0.7 µs.
 
-Read off the built scene, the normal of Luna leans 5.16° from +z, and that of Io 2.2° from it. The
-normal of Miranda has z = 0.155, and that of Triton z = −0.646, a ring run backwards. The horizon
-plane is `att(ecliptic) ∧ att(earth ∧ luna)`, and exists only because the ring of Luna leaves the
-ecliptic.
+In the built scene, the normal of Luna leans 5.16° from +z, and that of Io 2.2° from it. The normal
+of Miranda has z = 0.155, and that of Triton z = −0.646, a ring run backwards. The horizon plane is
+`att(ecliptic) ∧ att(earth ∧ luna)`, and exists only because the ring of Luna leaves the ecliptic.
 
 **Stated simplifications.** Planets ring Sol in the ecliptic, with the inclinations dropped, of
 which the 7° of Mercury is the largest. Earth in the spanned plane is what the horizon block turns
@@ -4241,14 +4242,20 @@ judges what `readFontFaces` reads (Font faces).
 
 ## Naming and number formatting
 
-Basis elements are named exactly as the `$` of the library names them: `𝟏`, `𝟙`, and a bold `𝐞` with
-subscript digits. `LUT_NAME_BY_BASIS` **derives** them from the enum, and a suite case holds each
-entry equal to what the library prints.
+`LUT_NAME_BY_BASIS` **derives** the names of basis elements from the enum: `𝟏`, `𝟙`, and a bold `𝐞`
+with subscript digits. A suite case holds each to what the `$` of the library prints.
 
 Magnitudes read to **four significant digits** (`DIGITS_SIGNIFICANT`). The desktop uses
 `snprintf("%.4g")` into a stack buffer. The browser uses `format.formatMagnitude`, in Nim, behind
 `nimFormatNumber`: a decimal exponent by `log10`, scaled digits, and **half-to-even** rounding. C
-rounds half to even and Nim's `round` does not: 1012.5 reads `1012` in C, `1013` from `round`.
+rounds half to even and Nim's `round` does not: 1012.5 reads `1012` in C, `1013` from `round`. Under
+1e-305 the value scales by 1e308 first, since 10^309 is infinite.
+
+**A near tie reads its side off exact digits.** Within a margin of 2^-40 of the product, the digits
+of `digitsExact` round half to even in `roundedExact`, as C does. A near tie costs a `seq` of up to
+767 digits, and other values nothing. Rejected: doubled precision, which needs a proof of its bound.
+Verified by `suites.nim`, and by a probe that is not kept, on 2026-11-26, against glibc: 16,956,000
+values near each tie from 1e-323 to 1e304. Under node, 25,110 more agree with Python's exact `%.4g`.
 
 `formatBiggestFloat` disagrees with itself across backends on 1655 of 7000 values, so it is no
 primitive to build on. Both front-ends print a multivector, and its kind, through one writer each
@@ -4259,10 +4266,11 @@ a live number that changes width is harder to read. Fixed char storage is read t
 `format.toText`, never `$toCstring`, which casts its *address* and reads empty on the JS backend.
 
 *Checked.* Verified by `suites.nim` on both backends: 17,001 values across 25 decades, including
-every exact eighth. There were zero disagreements against the `%.4g` of C, and zero between
-backends. The JS entry point pins the text of the tie cases. A C-only `magnitudesAgree` stays green
-while 330 of 7000 values differ between the front-ends, so the suite runs under `nim js`. The suite
-holds each word of no kind from subnormal values to 1e6, and at NaN and infinity (issue 970).
+every exact eighth, with zero disagreements against C or between backends. The JS entry point pins
+the text of the tie cases. A C-only `magnitudesAgree` stays green while 330 of 7000 values differ
+between the front-ends, so the suite runs under `nim js`. The suite holds each word of no kind from
+subnormal values to 1e6, and at NaN and infinity (issue 970). It holds each power of two and of ten
+under 1e-300 against C, and each coefficient not finite in print.
 
 ## Animation
 
@@ -4469,9 +4477,8 @@ Verified by driven check:
 
 **A pointer pick centres its object, and comes in to it.** A click or a tap on a point or a line
 records a `framing.PointerPick`, which `offerAim` consumes on the next frame. The destination is
-`stanceApproaching`, which puts the pivot on the object itself. That is its own anchor, or for a
-line the point nearest the eye. Every pick therefore centres, whether a pointer made it or the
-objects list did.
+`stanceApproaching`, which puts the pivot on the object. That is its own anchor, or for a line the
+point nearest the eye. So every pick centres, whether a pointer made it or the objects list did.
 
 The camera slides and never turns, so the angles and roll survive. `stanceRepivoted` carries the
 pivot onto the object, and `stanceDollied` sets the reach. Rejected: the object held under the pixel
@@ -4501,9 +4508,8 @@ small object up close comes in to it, and one behind does not.
 **A dot picked alone never lands nearer than its fit**, by the ruling of #535. The fit is the depth
 that a pointer pick of the dot comes in to. The wheel over empty sky can bring the eye 9.4e-8 from
 the pivot with no visible change. Without this floor, a star picked from the list keeps that
-distance, and draws about 20 px across. `stanceFitted` dollies the destination of the frame rule out
-to the fit, once, as a new goal lands. A distance past the fit stays, and so does a stance set after
-the pick.
+distance, and draws about 20 px across. `stanceFitted` dollies the goal of the frame rule out to the
+fit, once, as it lands. A distance past the fit stays, and so does a stance set after the pick.
 
 A point seen at its size has no fit, so the working scale of the reader stays. The fit is capped at
 the reach of the dot, so the eye never moves further off than the dot stands. A group and a plane
@@ -4720,9 +4726,8 @@ blur, when the tab is hidden, and when a panel widget takes the keyboard (`gui.w
 Tab reaches nothing on the desktop.
 
 **A camera move is not a hover.** `isMovingCamera` is the own drag flag of each front-end, plus
-`keys_held` through `motionFor`. The movement raises it, not the press, or a click reads a
-suppressed hover. **Focus is its own state** (`index_focus`), pruned by liveness and drawn as the
-hover marker.
+`keys_held` through `motionFor`. Movement raises it, not the press, or a click reads a suppressed
+hover. **Focus is its own state** (`index_focus`), pruned by liveness and drawn as the hover marker.
 
 *Checked.* Verified by `--drive-keys`: focus walked, enter selected, and azimuth, elevation and
 distance each moved by exactly their own constant.
@@ -4740,8 +4745,7 @@ front-end. On the desktop, W under alt moved 3.05 units, and the key printed Z r
 
 The page holds each key for half a second of its clock, which spans 30 frames or 31, as the clock
 falls against the frame. The last frame of the speed ramp travels about 6% of the hold, so the check
-allows a tenth between the two rates. The desktop steps its clock by whole frames, and reads them
-equal.
+allows a tenth between the two rates. The desktop steps by whole frames, and reads them equal.
 
 Verified by browser drive: real key events, and Tab from the canvas moving to the next control and
 back. A blur mid-hold moves the pivot 0.0000 further, and `[]-+` typed into a label reaches it.
@@ -4811,18 +4815,14 @@ it, because koch restores the lock before each verb that compiles the code of a 
 Architect is to take the latest pga. Where the latest does not work, pin the most recent commit that
 does, record which and why, and move forward when it works again. Every pull request states which
 commit of pga it builds against, and whether that is head. The pin stands at
-`3d9696edbaaa5dca655c3024174bd46fd156d7c6`, which was the head of the library on 2026-10-22.
+`7ef9f4dbfaaad9c229feee3787e16f25b612ab63`, which was the head of the library on 2026-11-24.
 
-**The pin does not wait on a fix of the library, and two fixes that it lacks stand here.** At
-`3d9696e`, the generic `+` copies its constant set of bases at each call on the JS backend. So the
+**The pin does not wait on a fix of the library, and two faults of the library stand at the pin.**
+At the pin, the generic `+` copies its constant set of bases at each call on the JS backend. So the
 lattice adds 356,725 copies to 9 moving frames, against 340,767 at `295bafc` (V8, optimiser off,
-2026-10-22). A product takes only the full multivector, so the project reads a plane whole where
-three bases serve.
-
-The patches of D3 on the library-head pull request (#702), and of D1 on issue 734, fix both. Both
-apply to `3d9696e`. With both, a scratch copy that placed planes through typed products took the
-placing step of the largest demo from 3.30 to 2.00 ms. That is the median of 5 runs in Chromium, on
-2026-11-03. The library takes fixes over time, so the pin moves to each head that holds one.
+2026-10-22, and at `7ef9f4d` on 2026-11-26). The counted drive holds those copies to their baseline
+(Counts of the machine). A product takes only the full multivector, so the project reads a plane
+whole where three bases serve. Issue 734 waits on the library for typed products.
 
 **The `head` verb holds the pin to the head, and only a daily run reads it.** `nim r tools/build.nim
 head` compares the directory of the library at the pin with the same directory at the head of
@@ -4839,22 +4839,21 @@ build driver holds git and the network, and it compiles no project code. Rejecte
 commits, which opens an issue for each commit to another directory of `replications`. Rejected: the
 verb in `check.yml`, where each merge would wait on a library that moves without a commit here.
 
-**The compiler is pinned to release 2.4.0, the first release that lexes the operators of head.**
-Head spells its operators in prefix and compound form (`☆m`, `m ∧☆ n`). That needs seven Unicode
-operator characters, `⟑ ⟇ ⩓ ⩔ ■ □ ☆`, which Nim gained in pull request 26074. So the pin is
-`requires "nim == 2.4.0"`. Koch fetches its published tarball, and checks it against the digest
-published beside it (`GUIDE.md`, Toolchain).
+**The compiler is pinned to release 2.4.2, a patch release of the first series that lexes the
+operators of head.** Head spells its operators in prefix and compound form (`☆m`, `m ∧☆ n`). That
+needs seven Unicode operator characters, `⟑ ⟇ ⩓ ⩔ ■ □ ☆`, which Nim gained in pull request 26074.
+Release 2.4.0 carries them first. The pin is `requires "nim == 2.4.2"`, the pin of `curator/audit`,
+for the fixes of each patch release (`GUIDE.md`, Toolchain). Koch fetches it and checks its digest.
 
 Rejected: a pin by commit on `devel`. Each machine and each runner then clones and builds the
-compiler, in minutes where a tarball takes seconds. `CONTRIBUTOR.md`, Toolchain, asks for a release
-whenever one will do. Rejected: a `devel` label, a moving pin that records nothing verified.
+compiler, in minutes where a tarball takes seconds.
 
-**The release reaches the own source of this project twice.** The lexer reads `-☆(m)` as the single
-operator `-☆`, so it is spelled `-(☆m)`. The compile-time evaluator refuses a `cstring` constant
-converted from a string that a call returns, as "a value that refers to invalid memory". So
+**The releases 2.4.0 and 2.4.2 reach the own source of this project twice.** The lexer reads `-☆(m)`
+as one operator `-☆`, so it is spelled `-(☆m)`. The compile-time evaluator refuses a `cstring`
+constant converted from a string that a call returns, as "a value that refers to invalid memory". So
 `TEXT_SCENE_EMPTY` in `panel.nim` folds the call with `static` first, and stays a C string that each
-frame reads without a conversion. Verified by a run: without `static`, 2.4.0 refuses
-`panel.nim(89, 43)`, and `27763495b` builds it.
+frame reads without a conversion. Verified by `nim check` on 2026-11-29: without `static`, both
+refuse `panel.nim(89, 43)`, and both read `-☆(3)` as the call of `-☆`.
 
 **The pin carries the four projections, so the project calls them from `pga`.** `projectCentral`,
 `projectCentralAnti`, `projectOrthogonal` and `projectOrthogonalAnti` have bodies at the pin. Each
@@ -4865,15 +4864,7 @@ is the definition that the operator table of the library gives. `scene`, `tessel
 generic of the library compiles where its caller instantiates it. There, the private scalar `=~` of
 the library and the exported one of the suite are an ambiguous call. A generic over `SomeFloat`
 ranks below the exact match of the library, which then wins inside its own `=~`. Everywhere else the
-suite reads its own. Rejected: a rename of the scalar `=~` of the suite, which changes each of its
-calls.
-
-**The pin prints its multivector aliases while it compiles, through `expandMacros`.** That adds
-about ten lines to each build log, and changes nothing that is built.
-
-**On the page, the pin makes a frame cheaper in calls than `295bafc`.** A frame of the opening scene
-with its plane picked and no lattice makes 16,484 calls at the pin, against 25,163. V8 counted them
-with its optimiser off, on 2026-10-22. Each speed check passes at the pin.
+suite reads its own. Rejected: a rename of the scalar `=~` of the suite, which changes each call.
 
 **One Atlas defect stands, and the workaround is by hand.** `atlas pin` writes `"items": {}` for a
 repository that carries no nimble file, so the resolved commit is patched into `atlas.lock` by hand.
@@ -4883,24 +4874,20 @@ commit of the lock to the requirement of the nimble file.
 
 *Checked.* Verified by a run on the pinned commit, through `koch test`: every suite on the C
 backend, on JS, and at reduced capacities. Verified: in a worktree with no `dependencies/`, `koch
-fetch-deps` clones and checks out `3d9696e`. The nimble file and the lock are byte-identical
-afterwards.
+fetch-deps` clones and checks out `7ef9f4d`. The nimble file and the lock stay byte-identical.
 
 Verified by `suites.nim`: the comparison, and the commit of the lock against the nimble file.
-Verified by runs of the verb on 2026-10-22 and 2026-11-15: it exits 0 at the pin. With the lock set
-to `295bafc`, it exits 1 and names both commits. With a commit that the checkout lacks, it exits 1
-and names the pin. On 2026-11-03, with a remote whose head holds both patches, it names that head.
+Verified by runs of the verb on 2026-10-22, 2026-11-15 and 2026-11-26: it exits 0 at the pin. With
+the lock set to `295bafc`, it exits 1 and names both commits. With a commit that the checkout lacks,
+it exits 1 and names the pin.
 
-Verified: the pinned compiler reports `Nim Compiler Version 2.4.0`, which `compilers.isServedBy` of
-knoller compares with the pin. Its `git hash:` is `14991af742d0833503741fd9a0918133d1bcf8a4`, tag
-`v2.4.0`, which holds commit `27763495b` of pull request 26074, 269 commits back. Tag `v2.2.14`, the
-latest release of 2.2, does not hold that commit. Verified by a run: 2.4.0 reads `☆m` and `-☆(m)` as
-operators, and 2.2.14 refuses `☆m` as an undeclared identifier. Verified by a run on 2.4.0, through
-`koch test`: every suite passes on C, on JS and at reduced capacities.
+Verified: the pinned compiler reports `Nim Compiler Version 2.4.2`, which `compilers.isServedBy` of
+knoller compares with the pin. Its `git hash:` is `b27dcb4f70883978e984e427cc24b64eeb7c875f`. Tag
+`v2.4.0` holds commit `27763495b` of pull request 26074, and tag `v2.2.14`, the latest of 2.2, does
+not. Verified by a run: 2.4.0 reads `☆m` and `-☆(m)` as operators, and 2.2.14 refuses `☆m`.
 
-Verified on a copy of the project: `atlas pin` writes `"items": {}`, and changes nothing else in the
-lock, `nimVersion` included. It warns `broken nimble file: nim` for a pin by commit, and nothing for
-2.4.0.
+Verified on a project copy: `atlas pin` writes `"items": {}`, and changes nothing else in the lock,
+`nimVersion` included.
 
 ## Comparison mockups
 
@@ -4911,7 +4898,8 @@ under each option, and rules on feel and figures together. The project then buil
 once. README, Comparison mockups, says how to build the next one.
 
 **The define keeps the comparison out of the page that readers run.** Only `-d:mockup` includes
-`src/browser/mockup.nim` and the hooks in `bridge.nim`, and the `mockup` verb writes its page to
+`src/browser/exports_mockup.nim`, which includes `src/browser/mockup.nim`. The same define holds
+the hooks in `bridge.nim`, and the `mockup` verb writes its page to
 `build/pga_visualiser_mockup.html`. Verified on 2026-11-14: the page from `web` differs from that of
 `c2e80da3` in two line numbers alone. Rejected: a switch read at run time, which ships every option
 to every reader.
@@ -4926,18 +4914,30 @@ system, what the steps aim at, and a star where an option misreads the scale. Ve
 of #846, on the largest demo: a pointer aimed at random misses a far star at 54 of 117 spots. A
 scene of its own gives each run the same case.
 
+**The panel is TypeScript, which `tsc` checks while no comparison is open.** Its four calls are
+exports of `src/browser/exports_mockup.nim`, each a forward to a routine of the open comparison.
+`declare` derives them into `build/bridge_mockup.d.ts`, which only `tsconfig.mockup.json` reads, so
+no script of the page that readers run can call them. Rejected: declarations written by hand in the
+panel, which a renamed export passes until the browser fails. The cost is four routines in each
+comparison in place of four exports, and a third run of `tsc`, which the doc of `types` times.
+
+`tsc` checks no field of the JSON that each export returns, which the measure declares by hand. The
+wording sweep of the page that readers run skips the panel and its measure, outside `src/browser/`.
+
+**The measure is pure functions in a script of its own, which a check feeds plain data alone.**
+`src/mockup/measure.ts` holds them under `mockupMeasure`, which the panel calls. Rejected: stand-ins
+for the four calls, or a test comparison, which state each reading twice. Verified by the check
+`measure`, 2026-11-29: the measure before its fixes fails 4 of its 8 cases. Verified by hand on
+`044c5accf`, 2026-11-29: the panel reads as it read before the move.
+
 **A diamond of chevrons marks each pixel to aim at, and growing chevrons mark a drag.** It turns
 so a corner faces the drag, and the drag runs on from that corner. A still frame shows what to do,
 and the pixel stays clear. Rejected: a ring with a cross, which covered that pixel.
 
-**The panel measures each run against what its steps ask.** A notch out asks the eye's distance to
-Sol to scale by 1.12. A pinch asks it to scale by the ratio of the gaps of the fingers. The verdict
-reads the share of that scale on a log scale. It is `as asked` from 0.75 to 1.33 of it, `short`
-under 0.75, `over` from 1.33 to 3, and `flung` over 3.
-
-A pan asks the focus to move with the pointer. The verdict reads that share along the drag, with
-the same bounds, and `still` under 0.02. A round trip is `returned` where the eye ends within a
-hundredth of a home distance of its start, and `off` further out. The figure says how far it moved.
+**The panel measures each run against what its steps ask.** Its verdicts and their bounds stand in
+`src/mockup/measure.ts`, and README, Comparison mockups, gives them. A zoom reads its share of the
+scale asked on a log scale, so a notch in and a notch out weigh alike. A run waits, and says why,
+where its reading holds nothing to measure. A set-up error stops the run, an empty one too.
 
 No comparison is open. Each closed comparison stands in the history of `src/browser/mockup.nim`.
 

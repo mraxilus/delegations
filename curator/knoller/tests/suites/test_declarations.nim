@@ -8,8 +8,23 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[sequtils, strutils, unittest]
+import std/[json, os, osproc, sequtils, strutils, tempfiles, unittest]
 import ../../src/knoller/[declarations, reports, tokens]
+
+
+const  #  TODO: Document.
+  HELP_POSITION = "; help: move the doc to the place that the message names"
+    ## Help of doc off its place.
+  HELP_DOC = "; help: write a doc that says what the declaration is or does"
+    ## Help of declaration with no doc.
+  HELP_KEYWORD = "; help: write the doc of the section on its keyword line, after `#` and two " &
+    "spaces"
+    ## Help of section with bare keyword.
+  HELP_NOTE = "; help: move the design note out of the doc, and write the doc in place of " &
+    "`TODO: Document.`"
+    ## Help of doc holding design note.
+  HELP_FORWARD = "; help: move the doc of the routine to its forward declaration"
+    ## Help of forward declaration with no doc.
 
 
 func fixed(source: string): string =
@@ -32,6 +47,23 @@ func documented(source: string): string =
 func isDocumented(source: string): bool =
   ## Decide whether source reports no missing doc, and fix writes nothing to it.
   checkDocsMissing("a.nim", source).len == 0 and source.documented == source
+
+
+proc docsRead(source: string): tuple[module: string, docs: seq[(string, string)]] =
+  ## Read doc of module and of each entry, as `nim jsondoc` of compiler building suite reads
+  ##   source under one-line doc of module; `--docInternal` lists private name too, so doc of
+  ##   name no `*` exports reads where Nim reads it.
+  let directory = createTempDir("docs", "")
+  defer: removeDir(directory)
+  writeFile(directory / "a.nim", "## Module.\n\n" & source)
+  let (output, code) = execCmdEx(getCurrentCompilerExe().quoteShell &
+    " jsondoc --docInternal --hints:off --warnings:off -o:" & quoteShell(directory / "a.json") &
+    " " & quoteShell(directory / "a.nim"))
+  doAssert code == 0, "Compiler refused source; got `" & output & "`."
+  let page = parseFile(directory / "a.json")
+  result.module = page{"moduleDescription"}.getStr
+  for entry in page{"entries"}.getElems:
+    result.docs.add (entry{"name"}.getStr, entry{"description"}.getStr)
 
 
 func spellingsCode(source: string): seq[string] =
@@ -83,8 +115,9 @@ suite "Declarations":
     #   stands on line above it, below code (ruling on rule 5 of #443).
     let order = "import std/math\n\n## Define type definition for transwedge order.\n" &
       "type Order = distinct range[0..DIMENSIONS]\n#func `<=`(a, b: Order): bool {.borrow.}\n"
-    check checkDocs("a.nim", order).mapIt((it.line, it.message)) == @[
-      (4, "Doc stands after its declaration, never above it; got it above `type Order`."),
+    check checkDocs("a.nim", order).mapIt((it.line, it.brief)) == @[
+      (4, "doc stands after its declaration, never above it; got it above `type Order`" &
+        HELP_POSITION),
     ]
     check order.fixed == "import std/math\n\ntype Order = distinct range[0..DIMENSIONS]  ## " &
       "Define type definition for transwedge order.\n#func `<=`(a, b: Order): bool {.borrow.}\n"
@@ -174,23 +207,60 @@ suite "Declarations":
     let breach = "const\n  Cayley1D* =\n    ## Define map.\n    array[Basis, seq[BasisSigned]]\n" &
       "  TABLE = [\n    ## Table.\n    1,\n  ]\n" &
       "proc f() =\n  ## Do.\n  let pairs = @[\n    ## Pairs.\n    (1, 2),\n  ]\n  echo pairs\n"
-    check checkDocs("a.nim", breach).mapIt((it.line, it.message)) == @[
-      (2, "Doc of value over lines stands after `=` ending its first line; got it below " &
-        "`const Cayley1D`."),
-      (5, "Doc of value over brackets stands after its close; got it below `const TABLE`."),
-      (11, "Doc of value over brackets stands after its close; got it below `let pairs`."),
+    check checkDocs("a.nim", breach).mapIt((it.line, it.brief)) == @[
+      (2, "doc of value over lines stands after `=` ending its first line; got it below " &
+        "`const Cayley1D`" & HELP_POSITION),
+      (5, "doc of value over brackets stands after its close; got it below `const TABLE`" &
+        HELP_POSITION),
+      (11, "doc of value over brackets stands after its close; got it below `let pairs`" &
+        HELP_POSITION),
     ]
     check breach.fixed == "const\n  Cayley1D* =  ## Define map.\n" &
       "    array[Basis, seq[BasisSigned]]\n  TABLE = [\n    1,\n  ]  ## Table.\n" &
-      "proc f() =\n  ## Do.\n  let pairs = @[\n    (1, 2),\n  ]  ## Pairs.\n  echo pairs\n"
-        # where `nim doc` reads it, as `Cayley1D* =  ## …` of `pga/cayleys.nim` writes it
+      "proc f() =\n  ## Do.\n  let pairs = @[\n    (1, 2),\n  ]  #  Pairs.\n  echo pairs\n"
+        # where `nim doc` reads it, as `Cayley1D* =  ## …` of `pga/cayleys.nim` writes it; local
+        #   doc after `#` and two spaces, since `nim doc` reads none (D1 b of #1020)
     check breach.fixed.isSettled
 
 
-  test "doc inside value opening `block` reports, and stays for hand":
+  test "doc trailing line keeps each line lexer joins to it, so no fix splits it in two":
+    # Case held: source below, found by hand on `main` at `6905e55e`, which `koch fix` wrote as
+    #   `const Y* =  ## Doc of Y …` and `2  ##   And wraps here.`: one doc became two.
+    #   Domain: each line opening value over lines, at each reach, and doc holding design note,
+    #   each with doc line below it that lexer joins to doc trailing line above.
+    let found = "const Y* =  ## Doc of Y that runs on past one line,\n" &
+      "  ##   and wraps here.\n  2\n"
+    check found.docsRead.docs == @[("Y", "Doc of Y that runs on past one line, and wraps here.")]
+      # one doc, as lexer joins it
+    check checkDocs("a.nim", "## Module.\n\n{.experimental: \"strictFuncs\".}\n\n" & found).len == 0
+    check found.isSettled
+    for kept in [
+      "const T* = [  ## Table,\n  ##   of one.\n  1,\n]\n",
+      "const C* = max(  ## Call,\n  ##   of two.\n  1, 2)\n",
+      "const\n  Y* =  ## Doc,\n    ##   wraps.\n    2\n",  # in section
+    ]:
+      checkpoint kept
+      check kept.isSettled
+      check kept.fixed.docsRead == kept.docsRead
+    let local = "proc f*() =\n  ## Do.\n  let y =  ## Doc,\n    ##   wraps.\n    2\n  discard y\n"
+    check local.fixed ==
+      local.multiReplace(("##   wraps", "#    wraps"), ("=  ## Doc", "=  #  Doc"))
+      # local doc takes `#` and two spaces whole, line lexer joins among it (D1 b of #1020)
+    check local.fixed.isSettled
+    check local.fixed.docsRead == local.docsRead
+    let noted = "const N* = 3  ## TODO: Later.\n## Since it grows.\n"
+    check noted.docsRead.docs == @[("N", "TODO: Later. Since it grows.")]
+    check checkDocsMissing("a.nim", noted).len == 1
+    check noted.documented == noted  # note runs on below its line, so hand moves it whole
+
+
+  test "doc inside value opening `block` moves above its declaration, after `#` and two spaces":
     # Case held: `lut_grade_by_basis` of `func grade*` in `pga/algebra.nim` of PGA library at
-    #   `3d9696e`, line 343, whose doc opens body of `block:`, where `nim doc` reads none
-    #   (ruling on rule 5 of #443).
+    #   `3d9696e`, line 343, whose doc opens body of `block:`, where `nim doc` reads none; ruling
+    #   D1 c of #1020 moves it above, with blank line above it, and D1 b marks it `#` and two
+    #   spaces, so expectation of `#` and one space moves with D1 b.
+    #   Domain: top level, section, local, under `if`, label, doc of several lines, and doc after
+    #     blank line in body.
     let grade = "func grade*(b: Basis): Grade {.noinit.} =\n" &
       "  ## Count number of vector basis elements present in factorization of basis.\n" &
       "  ##   I.e. number of full dimensions occupied by given basis.\n" &
@@ -198,19 +268,583 @@ suite "Declarations":
       "    var lut: array[Basis, Grade]\n" &
       "    for b in Basis: lut[b] = Grade(b.toFlags.countSetBits)\n    lut\n\n" &
       "  lut_grade_by_basis[b]\n"
-    check checkDocs("a.nim", grade).mapIt((it.line, it.message)) == @[
-      (4, "Doc of value opening `block` stands after `=`, with `block` on next line; got it " &
-        "below `const lut_grade_by_basis`."),
+    check checkDocs("a.nim", grade).mapIt((it.line, it.brief)) == @[
+      (4, "doc of value opening `block` stands above its declaration, after `#` and two " &
+        "spaces; got it inside block of `const lut_grade_by_basis`" & HELP_POSITION),
     ]
-    check grade.fixed == grade  # no comment alone gives value opening `block` doc `nim doc` reads
+    check grade.fixed == grade.replace(
+      "basis.\n  const lut_grade_by_basis = block:\n    ## Construct LUT for grade of basis " &
+        "element.\n",
+      "basis.\n\n  #  Construct LUT for grade of basis element.\n" &
+        "  const lut_grade_by_basis = block:\n",
+    )  # routine's doc stands above, so blank line goes between
+    check grade.fixed.isSettled
+    check grade.fixed.spellingsCode == grade.spellingsCode
+    for (breach, settled) in [
+      (
+        "const A* = 1  ## A.\nconst B* = block:\n  ## Doc,\n  ##   of two lines.\n  2\n",
+        "const A* = 1  ## A.\n\n#  Doc,\n#    of two lines.\nconst B* = block:\n  2\n",
+      ),  # top level, under code: outline keeps its step past mark
+      (
+        "const\n  C* = block:\n    ## Doc.\n    3\n  D* = block outer:\n    ## Doc.\n    4\n",
+        "const\n  #  Doc.\n  C* = block:\n    3\n\n  #  Doc.\n  D* = block outer:\n    4\n",
+      ),  # section: keyword opens its body, so first name takes no blank line
+      (
+        "proc f*() =\n  if true:\n    let e = block:\n      ## Doc.\n      5\n    discard e\n",
+        "proc f*() =\n  if true:\n    #  Doc.\n    let e = block:\n      5\n    discard e\n",
+      ),  # opens body of `if`, so no blank line
+      ("var g* = block:\n\n  ## Doc.\n  6\n", "#  Doc.\nvar g* = block:\n  6\n"),  # file opens
+      (
+        "proc f*() =\n  ## Do.\n\n  # Read.\n  let h = block:\n    ## Doc.\n    7\n  discard h\n",
+        "proc f*() =\n  ## Do.\n\n  # Read.\n  #  Doc.\n  let h = block:\n    7\n  discard h\n",
+      ),  # stage comment above heads paragraph, so doc takes no blank line below it
+    ]:
+      checkpoint breach
+      check checkDocs("a.nim", breach).len > 0
+      check checkDocs("a.nim", breach).allIt(it.brief.startsWith("doc of value opening `block`"))
+      check breach.fixed == settled
+      check settled.isSettled
+      check settled.spellingsCode == breach.spellingsCode
+      check settled.docsRead == breach.docsRead  # `nim doc` reads neither place
+
+
+  test "doc after `block:` moves above its declaration, after `#` and two spaces":
+    # Case held: `const X* = block:  ## Doc of X.`, which knoller at `6905e55e` passed with no
+    #   finding, though `nim doc` reads none after `block:` (suite "Article VI.9"); D1 b of #1020
+    #   marks it `#` and two spaces, so expectation of `#` and one space moves with D1 b.
+    #   Domain: top level, section, local, label, doc lexer joins over lines, and other doc too.
+    let found = "const X* = block:  ## Doc of X.\n  1\n"
+    check checkDocs("a.nim", found).mapIt((it.line, it.brief)) == @[
+      (1, "doc of value opening `block` stands above its declaration, after `#` and two " &
+        "spaces; got it after `block:` of `const X`" & HELP_POSITION),
+    ]
+    check found.fixed == "#  Doc of X.\nconst X* = block:\n  1\n"
+    check found.fixed.isSettled
+    check found.fixed.docsRead == found.docsRead  # `nim doc` reads neither place
+    for (breach, settled, name) in [
+      (
+        "const A* = 1  ## A.\nconst B* = block outer:  ## Doc,\n  ##   of two lines.\n  2\n",
+        "const A* = 1  ## A.\n\n#  Doc,\n#    of two lines.\nconst B* = block outer:\n  2\n",
+        "const B",
+      ),  # lexer joins second line to doc after `block outer:`, so both move
+      (
+        "const\n  C* = block:  ## Doc.\n    3\n",
+        "const\n  #  Doc.\n  C* = block:\n    3\n",
+        "const C",
+      ),
+      (
+        "proc f*() =\n  ## Do.\n  let d = block:  ## Doc.\n    4\n  discard d\n",
+        "proc f*() =\n  ## Do.\n\n  #  Doc.\n  let d = block:\n    4\n  discard d\n",
+        "let d",
+      ),
+    ]:
+      checkpoint breach
+      check checkDocs("a.nim", breach).mapIt(it.brief) == @[
+        "doc of value opening `block` stands above its declaration, after `#` and two spaces; " &
+          "got it after `block:` of `" & name & "`" & HELP_POSITION,
+      ]
+      check breach.fixed == settled
+      check settled.isSettled
+      check settled.spellingsCode == breach.spellingsCode
+      check settled.docsRead == breach.docsRead
+    for twice in [
+      "# Note.\nconst E* = block:  ## Doc.\n  5\n",
+      "# Note.\nconst E* = block:\n  ## Doc.\n  5\n",
+    ]:
+      checkpoint twice
+      check checkDocs("a.nim", twice).mapIt(it.brief) == @[
+        "doc of value opening `block` stands above its declaration, as one doc; got comment " &
+          "above `const E` and other doc of it, which hand joins" & HELP_POSITION,
+      ]
+      check twice.fixed == twice
+      check twice.isDocumented
+
+
+  test "doc above value opening `block` takes `#` and two spaces, blank line above it":
+    # Ruling D1 c of #1020: `nim doc` reads no doc above keyword, and `##` above declaration at
+    #   top level joins doc of module, which `#` avoids; D1 b marks such doc `#` and two spaces,
+    #   so expectation of `#` and one space moves with D1 b. Inside body, `#` and one space stays
+    #   plain comment, since stage comment stands there (VI.4). Domain: `##`, `#` and one space,
+    #   and `#` and two spaces, at each reach, under code, under doc of routine, other
+    #   declaration or module, and under line opening body.
+    for kept in [
+      "## Module.\n\n#  Doc.\nconst A* = block:\n  1\n",  # blank line above
+      "const\n  #  Doc.\n  B* = block:\n    2\n",  # first in section, under keyword
+      "proc f*() =\n  ## Do.\n\n  #  Doc,\n  #    of two lines.\n  const c = block:\n    3\n" &
+        "  discard c\n",  # local, outline
+      "proc f*() =\n  if true:\n    #  Doc.\n    let d = block:\n      4\n    discard d\n",
+      "proc f*() =\n  ## Do.\n  let e = block:\n    5\n  discard e\n",  # routine's doc, none of `e`
+      "## Module.\nconst F* = block:\n  6\n",  # doc of module stays (#980)
+      "const G* = 7  ## G,\n## held twice.\nconst H* = block:\n  8\n",  # lexer joins it to `G`
+      "proc f*() =\n  ## Do.\n  # Read.\n  const c = block:\n    3\n  discard c\n",
+        # stage comment below routine's doc, which is no doc of `c`
+      "proc f*() =\n  ## Do.\n\n  # Doc,\n  #   of two lines.\n  const c = block:\n    3\n" &
+        "  discard c\n",  # local plain comment stays
+      "test \"t\":\n  #  Doc of test.\n  let x = block:\n    1\n  check x == 1\n",
+        # doc opening body that call opens is that call's, as above local keyword; mend of D1 b
+        #   of #1020 marks it, so `##` there moves to test of call doc
+    ]:
+      checkpoint kept
+      check kept.isSettled
+    let opening = "{.experimental: \"strictFuncs\".}\n\n"
+    for (breach, settled, brief) in [
+      (
+        opening & "## Doc.\nconst A* = block:\n  1\n",
+        opening & "#  Doc.\nconst A* = block:\n  1\n",
+        "doc above value opening `block` takes `#` and two spaces, since `nim doc` reads none " &
+          "there; got `##` above `const A`",
+      ),
+      (
+        "const A* = 1  ## A.\n#  Doc.\nconst B* = block:\n  2\n",
+        "const A* = 1  ## A.\n\n#  Doc.\nconst B* = block:\n  2\n",
+        "doc above value opening `block` takes blank line above it; got no blank line above doc " &
+          "of `const B`",
+      ),
+      (
+        "proc f*() =\n  ## Do.\n  #  Doc.\n  const c = block:\n    3\n  discard c\n",
+        "proc f*() =\n  ## Do.\n\n  #  Doc.\n  const c = block:\n    3\n  discard c\n",
+        "doc above value opening `block` takes blank line above it; got no blank line above doc " &
+          "of `const c`",
+      ),
+      (
+        "const\n  A* = 1\n  ## Doc,\n  ##   of two lines.\n  B* = block:\n    2\n",
+        "const\n  A* = 1\n\n  #  Doc,\n  #    of two lines.\n  B* = block:\n    2\n",
+        "doc above value opening `block` takes `#` and two spaces, since `nim doc` reads none " &
+          "there; got `##` above `const B`",
+      ),  # both at once
+      (
+        "proc f*() =\n  if true:\n    ## Doc.\n    let d = block:\n      4\n    discard d\n",
+        "proc f*() =\n  if true:\n    #  Doc.\n    let d = block:\n      4\n    discard d\n",
+        "doc above value opening `block` takes `#` and two spaces, since `nim doc` reads none " &
+          "there; got `##` above `let d`",
+      ),
+      (
+        "## Module.\n\n# Doc,\n#   of two lines.\nconst A* = block:\n  1\n",
+        "## Module.\n\n#  Doc,\n#    of two lines.\nconst A* = block:\n  1\n",
+        "doc above value opening `block` takes `#` and two spaces, since `nim doc` reads none " &
+          "there; got plain `#` comment above `const A`",
+      ),  # form #1070 wrote, at global reach
+      (
+        "const\n  A* = 1\n  # Doc.\n  B* = block:\n    2\n",
+        "const\n  A* = 1\n\n  #  Doc.\n  B* = block:\n    2\n",
+        "doc above value opening `block` takes `#` and two spaces, since `nim doc` reads none " &
+          "there; got plain `#` comment above `const B`",
+      ),  # in section, both at once
+    ]:
+      checkpoint breach
+      check checkDocs("a.nim", breach).mapIt(it.brief) == @[brief & HELP_POSITION]
+      check breach.fixed == settled
+      check settled.isSettled
+      check settled.spellingsCode == breach.spellingsCode
+    check (opening & "## Doc.\nconst A* = block:\n  1\n").docsRead.module == "Module.Doc."
+    check (opening & "#  Doc.\nconst A* = block:\n  1\n").docsRead.module == "Module."
+
+
+  test "doc of value opening `block` that opens on more than two `#` moves as one doc":
+    # Case held: `### Doc.` above `const B`, which fix wrote as `## Doc.`, and second fix as
+    #   `# Doc.` (review of #1070, probe of `declarations` at `2ed7a769`); D1 b of #1020 marks it
+    #   `#` and two spaces, so expectation of `#` and one space moves with D1 b.
+    #   Domain: three and four `#`, above declaration and first in body, with outline line.
+    let found = "const A* = 1  ## A.\n\n### Doc.\nconst B* = block:\n  2\n"
+    check found.fixed == "const A* = 1  ## A.\n\n#  Doc.\nconst B* = block:\n  2\n"
+    for hashes in ["###", "####"]:
+      for breach in [
+        "const A* = 1  ## A.\n\n" & hashes & " Doc,\n" & hashes & "   of two lines.\n" &
+          "const B* = block:\n  2\n",
+        "const A* = 1  ## A.\n\nconst B* = block:\n  " & hashes & " Doc,\n  " & hashes &
+          "   of two lines.\n  2\n",
+      ]:
+        checkpoint breach
+        check breach.fixed ==
+          "const A* = 1  ## A.\n\n#  Doc,\n#    of two lines.\nconst B* = block:\n  2\n"
+        check breach.fixed.isSettled
+
+
+  test "each name of section reads as value opening `block`, past section nested in body":
+    # Case held: `LUT_INITIAL_BY_PAIR` of `src/ricysoho/clusters.nim` of `ricysoho`, line 99,
+    #   below value whose block nests `let` section; doc position read its doc nowhere.
+    #   Domain: name below nested `let`, `var` and `const`, at top level and in routine.
+    let clusters = "const\n  LUT_PERMISSIBLE_BY_PAIR = block:\n" &
+      "    ## jdice ro zunsna remei ja'i le vo javni pe `CLL 3.6`\n" &
+      "    var lut: PairsJudged\n    for a in CONSONANTS:\n      for b in CONSONANTS:\n" &
+      "        let\n          is_doubled = a == b  # le pamoi javni\n" &
+      "        lut[a][b] = not is_doubled\n    lut\n  LUT_INITIAL_BY_PAIR = block:\n" &
+      "    ## jdice ro boi remei ja'i le liste pe `CLL 3.7`\n    var lut: PairsJudged\n" &
+      "    for pair in PAIRS_INITIAL: lut[pair[0]][pair[1]] = true\n    lut\n"
+        # lines 76 to 103 of `clusters.nim`, nested section cut to one name
+    check checkDocs("a.nim", clusters).mapIt(it.line) == @[2, 11]
+    check clusters.fixed == clusters.multiReplace(
+      ("  LUT_PERMISSIBLE_BY_PAIR = block:\n    ## jdice ro zunsna",
+        "  #  jdice ro zunsna"),
+      ("pe `CLL 3.6`\n", "pe `CLL 3.6`\n  LUT_PERMISSIBLE_BY_PAIR = block:\n"),
+      ("    lut\n  LUT_INITIAL_BY_PAIR = block:\n    ## jdice ro boi",
+        "    lut\n\n  #  jdice ro boi"),
+      ("pe `CLL 3.7`\n", "pe `CLL 3.7`\n  LUT_INITIAL_BY_PAIR = block:\n"),
+    )  # first name under bare keyword takes no blank line, second one does; mark of D1 b
+    check clusters.fixed.isSettled
+    check clusters.fixed.spellingsCode == clusters.spellingsCode
+    for nested in ["let", "var", "const"]:
+      for (head, margin) in [("const\n", "  "), ("proc f*() =\n  let\n", "    ")]:
+        let breach = head & margin & "A = block:\n" & margin & "  " & nested & "\n" & margin &
+          "    x = 1\n" & margin & "  x\n" & margin & "B = block:\n" & margin & "  ## Doc.\n" &
+          margin & "  2\n"
+        checkpoint breach
+        check checkDocs("a.nim", breach).mapIt(it.line) == @[head.count('\n') + 5]
+        check breach.fixed == breach.replace(
+          margin & "  x\n" & margin & "B = block:\n" & margin & "  ## Doc.\n",
+          margin & "  x\n\n" & margin & "#  Doc.\n" & margin & "B = block:\n",
+        )
+        check breach.fixed.isSettled
+
+
+  test "statement in body of value opening `block` declares nothing, so fix leaves body alone":
+    # Case held: labelled `block search:` in body of `const X`, which doc position read as line
+    #   declaring in `const`, and gave blank line inside body (review of #1070, probe of
+    #   `declarations` at `2ed7a769`).
+    #   Domain: labelled `block` and assignment opening `block`, in value of `const`, `let` and
+    #   `var`, at top level, in section, and in routine alone and in section.
+    let found = "const X* = block:\n  var r = 0\n  # Search.\n  block search:\n    r = 1\n  r\n"
+    check checkDocs("a.nim", found).len == 0
+    check fixDocs("a.nim", found).source == found
+    for keyword in ["const", "let", "var"]:
+      for (opener, inner) in [("block search:", "r = 1"), ("r = block:", "2")]:
+        for (head, margin, tail) in [
+          ("#  Make X.\n" & keyword & " X* = block:\n", "  ", ""),
+          (keyword & "\n  #  Make X.\n  X* = block:\n", "    ", ""),
+          ("proc f*() =\n  ## Do.\n  " & keyword & " x = block:\n", "    ", "  discard x\n"),
+          ("proc f*() =\n  ## Do.\n  " & keyword & "\n    x = block:\n", "      ", "  discard x\n"),
+        ]:
+          let kept = head & margin & "var r = 0\n" & margin & "# Search.\n" & margin & opener &
+            "\n" & margin & "  " & inner & "\n" & margin & "r\n" & tail
+          checkpoint kept
+          check kept.isSettled
+
+
+  test "doc of routine named in backticks stays its own, above value opening `block`":
+    # Case held: `∪` of `pga/operators.nim` of PGA library at `3d9696e`, line 401; doc position
+    #   read its doc as doc of `const 𝐞̄ₙ` right below it, and wrote it as `#`.
+    #   Domain: operator of each routine kind, under `when`, and doc after blank line.
+    for kept in [
+      "when IS_RIGID:\n  func `∪`*(m: Multivector): Multivector =\n" &
+        "    ## Get right antisupport of multivector, i.e. 𝐦∪ = 𝐦 ∧ (𝐞̄ₙ ∨ 𝐦★).\n" &
+        "    const 𝐞̄ₙ = block:\n      let h = Basis.horizon\n" &
+        "      h.basis.initElement(if h.is_negated: -1 else: 1)\n    m ∧ (𝐞̄ₙ ∨ ★m)\n",
+        # lines 395 and 400 to 405 of `pga/operators.nim`, as found
+      "when true:\n  func `∪`*(m: int): int =\n    ## Get antisupport.\n    const e = block:\n" &
+        "      1\n    m + e\n",
+      "proc `+`*(a, b: int): int =\n  ## Add.\n  let s = block:\n    a + b\n  s\n",
+      "template `-`*(a: int): int =\n  ## Negate.\n  let s = block:\n    -a\n  s\n",
+      "func `*`*(a, b: int): int =\n\n  ## Scale.\n  let s = block:\n    a * b\n  s\n",
+      "macro `@`*(a: untyped): untyped =\n  ## Quote.\n  let s = block:\n    a\n  s\n",
+      "iterator `..<`*(a, b: int): int =\n  ## Walk.\n  let s = block:\n    a\n  yield s\n",
+      "method `$`*(a: Base): string =\n  ## Show.\n  let s = block:\n    \"a\"\n  s\n",
+      "converter `!`*(a: int): bool =\n  ## Convert.\n  let s = block:\n    a > 0\n  s\n",
+    ]:
+      checkpoint kept
+      check checkDocs("a.nim", kept).len == 0
+      check kept.fixed == kept
+
+
+  test "doc of foreign routine stays its own, above local section and value opening `block`":
+    # Case held: `parseLojban` of `src/javascript/bridge.nim` of `ricysoho`, line 151, whose doc
+    #   right below its signature knoller at `acf3b160` read as doc of `let` section below it and
+    #   marked it `#` and two spaces, since routine `{.exportc.}` marks has no head; doc of value
+    #   opening `block` read so too since #1070.
+    #   Domain: section and value opening `block`, under signature of one line and of several,
+    #   of each foreign mark, and of routine of each kind.
+    let found = "proc parseLojban*(text: cstring): JsObject {.exportc.} =\n" &
+      "  ## tcidu le selci'a ta'i lo prosa\n  let\n    source = $text\n  source.read\n"
+        # lines 150, 151 and 162 to 164 of `bridge.nim`, doc cut to one line
+    check checkDocs("a.nim", found).len == 0
+    check found.fixed == found
+    for mark in ["exportc", "importc", "importjs"]:
+      for keyword in ["proc", "func", "iterator", "converter"]:
+        let pragma = "{." & mark & ".} =\n"
+        for (head, body) in [
+          (keyword & " f*(a: int): int " & pragma, "  let\n    n = a\n  n\n"),
+          (keyword & " f*(\n  a: int\n): int " & pragma, "  let n = block:\n    a\n  n\n"),
+        ]:
+          let kept = head & "  ## Doc.\n" & body
+          checkpoint kept
+          check checkDocs("a.nim", kept).len == 0
+          check kept.fixed == kept
+
+
+  test "doc opening body of call takes `#` and two spaces, and stays doc of that call":
+    # Case held: `##` opening body of suite "Internal: Simulation against Reference" of
+    #   `tests/suites/test_asks.nim` of `dance_ontology`, line 539, above `let recorded`, which
+    #   knoller at `05730d88` keeps, though `nim doc` reads it nowhere (suite "Article VI.9");
+    #   mend of D1 b of #1020 marks it `#` and two spaces where it stands, and keeps it doc of
+    #   suite, never of declaration below it.
+    #   Domain: `suite`, `test`, template taking body, call with brackets and `do:`, at top level
+    #   and inside routine; doc of one line, and of several lexer joins; local section and value
+    #   opening `block` below it, whose doc takes blank line above it; and `##` opening body of
+    #   routine, keyword, `quote do:` or after blank line, which stays.
+    let found = "suite \"Internal: Simulation against Reference\":\n" &
+      "  ## Laws read each still as page shows it, so twin card is read as still it mirrors\n" &
+      "  ##   (`design/twins`).\n  let recorded = block:\n    stillsShown()\n" &
+      "  check recorded.len > 0\n"
+        # lines 538 to 541 of `test_asks.nim`, body of block cut to one line
+    check checkDocs("a.nim", found).mapIt((it.line, it.brief)) == @[
+      (1, "doc opening body of call takes `#` and two spaces, since `nim doc` reads it as doc " &
+        "of no call; got `##` below `suite`" & HELP_POSITION),
+    ]
+    check found.fixed == found.replace("  ## ", "  #  ")
+    check found.fixed.isSettled
+    check found.fixed.spellingsCode == found.spellingsCode
+    for (breach, settled) in [
+      (
+        "test \"t\":\n  ## Doc of test.\n  let x = block:\n    1\n  check x == 1\n",
+        "test \"t\":\n  #  Doc of test.\n  let x = block:\n    1\n  check x == 1\n",
+      ),  # kept at `05730d88` as doc of block call opens; mend marks it
+      (
+        "group \"g\":\n  ## Doc of group.\n  type\n    T = int\n  discard T(1)\n",
+        "group \"g\":\n  #  Doc of group.\n  type\n    T = int\n  discard T(1)\n",
+      ),  # template taking body
+      (
+        "proc f*() =\n  ## Do.\n  withLock l:\n    ## Doc of lock.\n    discard 1\n",
+        "proc f*() =\n  ## Do.\n  withLock l:\n    #  Doc of lock.\n    discard 1\n",
+      ),  # inside routine
+      (
+        "group(\"g\", 1):\n  ## Doc.\n  discard 1\n",
+        "group(\"g\", 1):\n  #  Doc.\n  discard 1\n",
+      ),
+      ("run() do:\n  ## Doc.\n  discard 1\n", "run() do:\n  #  Doc.\n  discard 1\n"),
+      (
+        "suite \"s\":\n  ## Doc,\n  ##   of two lines.\n  discard 1\n",
+        "suite \"s\":\n  #  Doc,\n  #    of two lines.\n  discard 1\n",
+      ),  # lexer joins outline, which keeps its step past mark
+    ]:
+      checkpoint breach
+      check checkDocs("a.nim", breach).mapIt(it.brief.startsWith("doc opening body of call")) ==
+        @[true]
+      check breach.fixed == settled
+      check settled.isSettled
+      check settled.spellingsCode == breach.spellingsCode
+
+    # Doc of call stays its own: section below takes its own placeholder, and doc of section or
+    #   value opening `block` moving above takes blank line between two docs.
+    let typed = "test \"t\":\n  #  Doc of test.\n  type\n    T = int\n  check T(1) == T(1)\n"
+    check checkDocsMissing("a.nim", typed).mapIt(it.line) == @[3]
+    check typed.documented == typed.replace("  type\n", "  type  #  TODO: Document.\n")
+    for (breach, settled) in [
+      (
+        "test \"t\":\n  ## Doc of test.\n  let x = block:\n    ## Doc of x.\n    1\n" &
+          "  check x == 1\n",
+        "test \"t\":\n  #  Doc of test.\n\n  #  Doc of x.\n  let x = block:\n    1\n" &
+          "  check x == 1\n",
+      ),
+      (
+        "test \"t\":\n  #  Doc of test.\n  let x = block:\n    ## Doc of x.\n    1\n" &
+          "  check x == 1\n",
+        "test \"t\":\n  #  Doc of test.\n\n  #  Doc of x.\n  let x = block:\n    1\n" &
+          "  check x == 1\n",
+      ),
+      (
+        "suite \"s\":\n  #  Doc of suite.\n  const\n    ## Doc,\n    ##   of section.\n" &
+          "    a = 1\n  check a == 1\n",
+        "suite \"s\":\n  #  Doc of suite.\n\n  #  Doc,\n  #    of section.\n  const\n" &
+          "    a = 1\n  check a == 1\n",
+      ),
+    ]:
+      checkpoint breach
+      check breach.fixed == settled
+      check settled.isSettled
+      check settled.spellingsCode == breach.spellingsCode
+    for kept in [
+      "proc f*() =\n  ## Do.\n  let x = block:\n    1\n  discard x\n",
+      "if true:\n  ## Doc.\n  discard 1\n",  # keyword opens no call
+      "block:\n  ## Doc.\n  discard 1\n",
+      "suite \"s\":\n\n  ## Doc.\n  test \"t\":\n    discard 1\n",  # under blank line
+      "macro m*(): untyped =\n  ## Emit.\n  quote do:\n    ## Doc.\n    discard 1\n",
+        # generated code, which `nim doc` reads where macro expands
+    ]:
+      checkpoint kept
+      check checkDocs("a.nim", kept).len == 0
+      check kept.fixed == kept
+
+
+  test "value whose `block` opens below its `=` reports, and stays for hand to dedent":
+    # Case held: `FACINGS` of `simulation/words.nim` of `dance_ontology`, whose doc stands below
+    #   body; ruling D1 c of #1020 keeps `block:` on `=` line, so fix would dedent body.
+    #   Domain: doc on `=` line, doc below body, and none, at each reach, with label.
+    for (source, line, name) in [
+      (
+        "const FACINGS* =\n  block:\n    var each = 0\n    each\n  ## Name each state.\n",
+        1,
+        "const FACINGS",
+      ),
+      ("const F* =  ## Doc.\n  block:\n    6\n", 1, "const F"),
+      ("proc f*() =\n  ## Do.\n  let g =\n    block outer:\n      7\n  discard g\n", 3, "let g"),
+    ]:
+      checkpoint source
+      check checkDocs("a.nim", source).mapIt((it.line, it.brief)) == @[
+        (line, "value opening `block` keeps `block:` on its `=` line, so body takes one indent; " &
+          "got `block` below `=` of `" & name & "`, whose body hand dedents" & HELP_POSITION),
+      ]
+      check source.fixed == source
+
+
+  test "routine as value, whose body opens `block`, takes doc of binding after its `=`":
+    # Case held: `let f* = proc(): int =  ## Make one.` over body `block:`, which doc position
+    #   read as `block` below `=`, and missing doc wrote `# TODO: Document.` above (review of
+    #   #1070, probe of `declarations` at `2ed7a769`).
+    #   Domain: routine kind of each lambda, at top level and in routine, with doc and none.
+    let found = "let f* = proc(): int =  ## Make one.\n  block:\n    1\n"
+    check checkDocs("a.nim", found).len == 0
+    for keyword in ["proc", "func", "iterator"]:
+      let
+        body = if keyword == "iterator": "yield 1" else: "1"
+        global = "let f* = " & keyword & "(): int =\n  block:\n    " & body & "\n"
+        local = "proc g*() =\n  ## Do.\n  let f = " & keyword & "(): int =\n    block:\n      " &
+          body & "\n  discard f\n"
+      for source in [global, local, global.replace(" =\n", " =  ## Make one.\n")]:
+        checkpoint source
+        check source.isSettled
+      check global.documented == global.replace(" =\n", " =  ## TODO: Document.\n")
+      check local.isDocumented
+
+
+  test "doc inside body takes `#` and two spaces, but routine's, template's and entry block's":
+    # Ruling D1 b of #1020: each `##` inside body that Nim reads not takes `#` and two spaces,
+    #   since `nim doc` reads no doc of declaration of routine, block opening scope, macro or
+    #   `static:` (suite "Article VI.9"). Doc of routine keeps `##`, and so does doc in body of
+    #   template, which `nim doc` reads where it expands, and in entry block. Case held:
+    #   `read_other` of test "Results logged read value row holds" in
+    #   `tests/suites/test_hooks.nim` of `audit`, line 4298, whose `##` stands in body of test.
+    #   Domain: binding trailing, on next line, of several lines, lexer joins, too wide, and name
+    #   of section; type, its field and enum member; body of routine, `test`, `block` and
+    #   `static`; and each doc that stays.
+    let hooks = "    const\n      read_same = 148  ## Results that read value row logged.\n" &
+      "      read_other = 17  ## Results that read value of four places, where row logged cents.\n"
+        # lines 4296 to 4298 of `test_hooks.nim`, in body of its test
+    let found = "test \"t\":\n" & hooks & "    check read_same > read_other\n"
+    check checkDocs("a.nim", found).mapIt((it.line, it.brief)) == @[
+      (3, "doc inside body takes `#` and two spaces, since `nim doc` reads none there; got `##` " &
+        "of `const read_same`" & HELP_POSITION),
+      (4, "doc inside body takes `#` and two spaces, since `nim doc` reads none there; got `##` " &
+        "of `const read_other`" & HELP_POSITION),
+    ]
+    check found.fixed == found.replace("  ## Results", "  #  Results")
+    check found.fixed.isSettled
+    check found.fixed.spellingsCode == found.spellingsCode
+    let wide = "w".repeat(90) & "."  # 91 runes
+    for (breach, settled, briefs) in [
+      (
+        "proc f*() =\n  ## Do.\n  let x = 1  ## Count.\n  discard x\n",
+        "proc f*() =\n  ## Do.\n  let x = 1  #  Count.\n  discard x\n",
+        @["doc inside body takes `#` and two spaces, since `nim doc` reads none there; got `##` " &
+          "of `let x`"],
+      ),
+      (
+        "proc f*() =\n  ## Do.\n  let x = 1\n    ## Count.\n  discard x\n",
+        "proc f*() =\n  ## Do.\n  let x = 1  #  Count.\n  discard x\n",
+        @["one-line doc stands on its declaration's line where it fits; got `it on next line`"],
+      ),  # joins its line, marked
+      (
+        "proc f*() =\n  ## Do.\n  let x = 1\n    ## " & wide & "\n  discard x\n",
+        "proc f*() =\n  ## Do.\n  let x = 1\n    #  " & wide & "\n  discard x\n",
+        @["doc inside body takes `#` and two spaces, since `nim doc` reads none there; got `##` " &
+          "of `let x`"],
+      ),  # too wide to join, so on next line in place
+      (
+        "proc f*() =\n  ## Do.\n  let x = 1\n    ## Count,\n    ##   of items.\n  discard x\n",
+        "proc f*() =\n  ## Do.\n  let x = 1\n    #  Count,\n    #    of items.\n  discard x\n",
+        @["doc inside body takes `#` and two spaces, since `nim doc` reads none there; got `##` " &
+          "of `let x`"],
+      ),
+      (
+        "proc f*() =\n  ## Do.\n  let y = 2  ## Doc,\n            ##   wraps.\n  discard y\n",
+        "proc f*() =\n  ## Do.\n  let y = 2  #  Doc,\n            #    wraps.\n  discard y\n",
+        @["doc inside body takes `#` and two spaces, since `nim doc` reads none there; got `##` " &
+          "of `let y`"],
+      ),  # lexer joins line below, so it takes mark too
+      (
+        "proc f*() =\n  ## Do.\n  let x = 1  ## " & wide & "\n  discard x\n",
+        "proc f*() =\n  ## Do.\n  let x = 1\n    #  " & wide & "\n  discard x\n",
+        @["doc widening its line past `100` takes next line; got `it on declaration's line`"],
+      ),  # too wide, so next line, marked
+      (
+        "proc f*() =\n  ## Do.\n  type T = object  ## Pair.\n    x: int  ## X.\n  discard T()\n",
+        "proc f*() =\n  ## Do.\n  type T = object  #  Pair.\n    x: int  #  X.\n  discard T()\n",
+        @[
+          "doc inside body takes `#` and two spaces, since `nim doc` reads none there; got `##` " &
+            "of `type T`",
+          "doc inside body takes `#` and two spaces, since `nim doc` reads none there; got `##` " &
+            "of `type x`",
+        ],
+      ),  # type and its field
+      (
+        "block:\n  type K = enum\n    A  ## First.\n  discard A\n",
+        "block:\n  type K = enum\n    A  #  First.\n  discard A\n",
+        @["doc inside body takes `#` and two spaces, since `nim doc` reads none there; got `##` " &
+          "of `type A`"],
+      ),  # enum member, in `block`
+      (
+        "static:\n  let s = 1  ## Doc.\n  discard s\n",
+        "static:\n  let s = 1  #  Doc.\n  discard s\n",
+        @["doc inside body takes `#` and two spaces, since `nim doc` reads none there; got `##` " &
+          "of `let s`"],
+      ),
+    ]:
+      checkpoint breach
+      check checkDocs("a.nim", breach).mapIt(it.brief) == briefs.mapIt(it & HELP_POSITION)
+      check breach.fixed == settled
+      check settled.isSettled
+      check settled.spellingsCode == breach.spellingsCode
+      check settled.docsRead == breach.docsRead  # `nim doc` reads neither
+    for kept in [
+      "proc f*() =\n  ## Do.\n  let x = 1  #  Count.\n  discard x\n",
+      "proc f*() =\n  ## Do.\n  let x = 1\n    #  Count,\n    #    of items.\n  discard x\n",
+      "proc f*() =\n  ## Do.\n  proc g() =\n    ## Do too.\n    discard\n  g()\n",
+        # doc of nested routine keeps `##` (D1 b of #1020)
+      "template t*() =\n  ## Tem.\n  let x* = 1  ## Doc.\n  type T* = int  ## Doc.\n",
+        # `nim doc` reads it where template expands
+      "when isMainModule:\n  let x = 1  ## Doc.\n  echo x\n",  # entry block, which `nim doc` reads
+      "when true:\n  const N* = 1  ## Doc.\n",
+      "type\n  T* = object  ## Doc.\n    x*: int  ## X.\n",
+      "proc f() =\n  ## Do.\n  echo 1\n\n  ## Note.\n  let x = 1\n  echo x\n",
+        # above local binding, where no doc of it stands
+    ]:
+      checkpoint kept
+      check kept.isSettled
+
+
+  test "type inside body with no doc takes `#  TODO: Document.`, and doc there counts as its own":
+    # Ruling D1 b of #1020: placeholder of doc Nim reads not is `#  TODO: Document.`, and doc of
+    #   type inside routine is one. Domain: one-line type, design note in its doc, `#` and two
+    #   spaces trailing it and on next line, which count, and template, which `nim doc` reads.
+    let local = "proc f*() =\n  ## Do.\n  type T = int\n  discard T(1)\n"
+    check checkDocsMissing("a.nim", local).mapIt(it.line) == @[3]
+    check local.documented == local.replace("T = int\n", "T = int  #  TODO: Document.\n")
+    check local.documented.isDocumented
+    check local.documented.isSettled
+    let noted = "proc f*() =\n  ## Do.\n  type T = int  ## TODO: Later.\n  discard T(1)\n"
+    check checkDocsMissing("a.nim", noted).mapIt(it.brief) == @[
+      "doc holds `TODO: Document.` and nothing else; got `## TODO: Later.`" & HELP_NOTE,
+    ]
+    check noted.documented == "proc f*() =\n  ## Do.\n  # TODO: Later.\n" &
+      "  type T = int  #  TODO: Document.\n  discard T(1)\n"
+    check noted.documented.isDocumented
+    check checkDocsMissing("a.nim", noted.replace("## TODO", "#  TODO")).mapIt(it.brief) == @[
+      "doc holds `TODO: Document.` and nothing else; got `#  TODO: Later.`" & HELP_NOTE,
+    ]  # note after mark of doc Nim reads not holds note too
+    for kept in [
+      "proc f*() =\n  ## Do.\n  type T = int  #  Pair.\n  discard T(1)\n",
+      "proc f*() =\n  ## Do.\n  type T = int\n    #  Pair.\n  discard T(1)\n",
+      "proc f*() =\n  ## Do.\n  type T = int  #  TODO: Document.\n  discard T(1)\n",
+      "template t*() =\n  ## Tem.\n  type T* = int  ## Pair.\n",
+    ]:
+      checkpoint kept
+      check kept.isDocumented
 
 
   test "next-line doc of several lines, or under line holding comment, stands one level in":
     let breach = "const\n  N = 3\n      ## Size,\n      ##   in units.\n" &
       "  WHY = 1  # Reason.\n      ## Why.\n"
-    check checkDocs("a.nim", breach).mapIt((it.line, it.message)) == @[
-      (2, "Doc on next line stands one level in; got indent `6`."),
-      (5, "Doc on next line stands one level in; got indent `6`."),
+    check checkDocs("a.nim", breach).mapIt((it.line, it.brief)) == @[
+      (2, "doc on next line stands one level in; got indent `6`" & HELP_POSITION),
+      (5, "doc on next line stands one level in; got indent `6`" & HELP_POSITION),
     ]
     check breach.fixed == "const\n  N = 3\n    ## Size,\n    ##   in units.\n" &
       "  WHY = 1  # Reason.\n    ## Why.\n"
@@ -221,15 +855,17 @@ suite "Declarations":
     let breach = "proc f() =  ## Do.\n  discard\nfunc g(): int = 1  ## One.\n" &
       "proc h() =\n\n  ## Do.\n  discard\nproc k() =\n      ## Do.\n  discard\n" &
       "func m(): int = 2\n    ## Two.\n"
-    check checkDocs("a.nim", breach).mapIt((it.line, it.message)) == @[
-      (1, "Doc of routine stands on line after its signature; got it on signature line of " &
-        "`proc f`."),
-      (3, "Doc of routine stands on line after its signature; got it on signature line of " &
-        "`func g`."),
-      (4, "Doc of routine stands on line right after its signature; got blank line above it " &
-        "in `proc h`."),
-      (8, "Doc of routine stands at indent of its body; got indent `6` in `proc k`."),
-      (11, "Doc of routine stands at indent of its body; got indent `4` in `func m`."),
+    check checkDocs("a.nim", breach).mapIt((it.line, it.brief)) == @[
+      (1, "doc of routine stands on line after its signature; got it on signature line of " &
+        "`proc f`" & HELP_POSITION),
+      (3, "doc of routine stands on line after its signature; got it on signature line of " &
+        "`func g`" & HELP_POSITION),
+      (4, "doc of routine stands on line right after its signature; got blank line above it " &
+        "in `proc h`" & HELP_POSITION),
+      (8, "doc of routine stands at indent of its body; got indent `6` in `proc k`" &
+        HELP_POSITION),
+      (11, "doc of routine stands at indent of its body; got indent `4` in `func m`" &
+        HELP_POSITION),
     ]
     check breach.fixed == "proc f() =\n  ## Do.\n  discard\nfunc g(): int = 1\n  ## One.\n" &
       "proc h() =\n  ## Do.\n  discard\nproc k() =\n  ## Do.\n  discard\n" &
@@ -237,13 +873,304 @@ suite "Declarations":
     check breach.fixed.isSettled
 
 
-  test "one-line doc under bare `type` joins keyword line, as group doc of block":
-    let breach = "type\n  ## Group.\n  A = int  ## One.\n"
-    check checkDocs("a.nim", breach).mapIt((it.line, it.message)) == @[
-      (1, "Group doc of `type` section stands on keyword line; got it on next line."),
+  test "doc of section stands on its keyword line after `#` and two spaces, else above keyword":
+    # Rulings D1 c and `D3 a` of #1020: section takes one doc on its keyword line, or above
+    #   keyword where that line is too long, since `nim doc` reads none there (suite "Article
+    #   VI.9"); D1 b marks it `#` and two spaces, so expectation of `#` and one space moves with
+    #   D1 b, and that form at global reach reads as doc lacking its mark. Case held: `const` of
+    #   `src/pga_visualiser/camera.nim` of `pga_visualiser` at `3fd4d739`, line 153, whose doc of
+    #   several lines stands right below keyword.
+    #   Domain: each keyword, at top level and under `when`; `##` and `#` and one space on keyword
+    #   line, alone and with lines lexer joins to it; doc above keyword and right below it, of one
+    #   line, of several, and too wide to join.
+    let
+      camera = "const\n  ## Fix rates held key moves camera at, per second of holding.\n" &
+          "  ##   Shared by both front-ends, unlike drags.\n" &
+          "  TURN_SECOND* = 1.4  ## Azimuth held arrow turns through per second, in radians.\n"
+          # lines 153 to 165 of `camera.nim`, outline cut to two lines and names to one
+      wide = "x".repeat(92)
+      code = "const A* = 1  ## A.\n\n"
+    check checkDocs("a.nim", camera).mapIt((it.line, it.brief)) == @[
+      (1, "doc of section stands on its keyword line, or above it where that line is too long; " &
+        "got it below `const`" & HELP_POSITION),
     ]
-    check breach.fixed == "type  ## Group.\n  A = int  ## One.\n"
-    check breach.fixed.isSettled
+    check camera.fixed == "#  Fix rates held key moves camera at, per second of holding.\n" &
+        "#    Shared by both front-ends, unlike drags.\nconst\n" &
+        "  TURN_SECOND* = 1.4  ## Azimuth held arrow turns through per second, in radians.\n"
+    check camera.fixed.isSettled
+    check camera.fixed.spellingsCode == camera.spellingsCode
+    for (breach, settled, brief) in [
+      (
+        "type\n  ## Group.\n  A = int  ## One.\n",
+        "type  #  Group.\n  A = int  ## One.\n",
+        "doc of section stands on its keyword line, or above it where that line is too long; " &
+        "got it below `type`",
+      ),  # one line right below keyword joins it
+      (
+        "type\n  ## " & wide & ".\n  A = int\n",
+        "#  " & wide & ".\ntype\n  A = int\n",
+        "doc of section stands on its keyword line, or above it where that line is too long; " &
+        "got it below `type`",
+      ),  # too wide to join, so above
+      (
+        "const  ## Sizes.\n  N* = 3\n",
+        "const  #  Sizes.\n  N* = 3\n",
+        "doc on keyword line of section takes `#` and two spaces, since `nim doc` reads none " &
+        "there; got `##` on `const`",
+      ),
+      (
+        "const  # Sizes.\n  N* = 3\n",
+        "const  #  Sizes.\n  N* = 3\n",
+        "doc on keyword line of section takes `#` and two spaces, since `nim doc` reads none " &
+        "there; got plain `#` comment on `const`",
+      ),  # form #1092 wrote
+      (
+        "type  #Group.\n  A = int\n",
+        "type  #  Group.\n  A = int\n",
+        "doc on keyword line of section takes `#` and two spaces, since `nim doc` reads none " &
+        "there; got plain `#` comment on `type`",
+      ),
+      (
+        "let  ## Doc,\n  ##   of two lines.\n  m* = 1\n",
+        "#  Doc,\n#    of two lines.\nlet\n  m* = 1\n",
+        "doc of section over lines stands above its keyword, after `#` and two spaces; got it on " &
+        "keyword line of `let`",
+      ),  # lexer joins outline to doc on keyword line
+      (
+        code & "## Sizes.\nvar\n  v* = 1\n",
+        code & "var  #  Sizes.\n  v* = 1\n",
+        "one-line doc of section stands on its keyword line where it fits, after `#` and two " &
+        "spaces; got it above `var`",
+      ),
+      (
+        code & "# Sizes.\nvar\n  v* = 1\n",
+        code & "var  #  Sizes.\n  v* = 1\n",
+        "one-line doc of section stands on its keyword line where it fits, after `#` and two " &
+        "spaces; got it above `var`",
+      ),
+      (
+        code & "#  Sizes.\nvar\n  v* = 1\n",
+        code & "var  #  Sizes.\n  v* = 1\n",
+        "one-line doc of section stands on its keyword line where it fits, after `#` and two " &
+        "spaces; got it above `var`",
+      ),
+      (
+        code & "## Sizes,\n##   held twice.\nconst\n  N* = 3\n",
+        code & "#  Sizes,\n#    held twice.\nconst\n  N* = 3\n",
+        "doc above keyword of section takes `#` and two spaces, since `nim doc` reads none " &
+        "there; got `##` above `const`",
+      ),
+      (
+        code & "## " & wide & ".\nconst\n  N* = 3\n",
+        code & "#  " & wide & ".\nconst\n  N* = 3\n",
+        "doc above keyword of section takes `#` and two spaces, since `nim doc` reads none " &
+        "there; got `##` above `const`",
+      ),  # too wide to join
+      (
+        code & "# Sizes,\n#   held twice.\nconst\n  N* = 3\n",
+        code & "#  Sizes,\n#    held twice.\nconst\n  N* = 3\n",
+        "doc above keyword of section takes `#` and two spaces, since `nim doc` reads none " &
+        "there; got plain `#` comment above `const`",
+      ),  # form #1092 wrote, of several lines
+      (
+        code & "# " & wide & ".\nconst\n  N* = 3\n",
+        code & "#  " & wide & ".\nconst\n  N* = 3\n",
+        "doc above keyword of section takes `#` and two spaces, since `nim doc` reads none " &
+        "there; got plain `#` comment above `const`",
+      ),  # too wide to join
+      (
+        "when true:\n  const\n    ## Doc.\n    N* = 3\n",
+        "when true:\n  const  #  Doc.\n    N* = 3\n",
+        "doc of section stands on its keyword line, or above it where that line is too long; " &
+        "got it below `const`",
+      ),  # `when` opens no scope
+      (
+        "when true:\n  const  # Doc.\n    N* = 3\n",
+        "when true:\n  const  #  Doc.\n    N* = 3\n",
+        "doc on keyword line of section takes `#` and two spaces, since `nim doc` reads none " &
+        "there; got plain `#` comment on `const`",
+      ),
+      (
+        "const\n  ## Doc.\n  B* = block:\n    2\n",
+        "const\n  #  Doc.\n  B* = block:\n    2\n",
+        "doc above value opening `block` takes `#` and two spaces, since `nim doc` reads none " &
+        "there; got `##` above `const B`",
+      ),  # `##` right below keyword, above value opening `block`, is that value's
+    ]:
+      checkpoint breach
+      check checkDocs("a.nim", breach).mapIt(it.brief) == @[brief & HELP_POSITION]
+      check breach.fixed == settled
+      check settled.isSettled
+      check settled.spellingsCode == breach.spellingsCode
+    for kept in [
+      "const  #  Sizes.\n  N* = 3\n",
+      code & "#  " & wide & ".\nconst\n  N* = 3\n",  # too wide to join
+      code & "#  Doc,\n#    of two lines.\nconst\n  N* = 3\n",
+      "## Module.\nconst\n  N* = 3\n",  # doc of module stays (#980)
+      "const\n  # Note.\n  N* = 3\n",  # `#` below keyword may head first group, so no doc of it
+      "const  #  Sizes.\n  ## Size of one.\n  N* = 3\n",  # section holds doc, so first name's
+      "const\n  #  Doc.\n  B* = block:\n    2\n",  # doc of value opening `block`
+      "proc f*() =\n  ## Do.\n\n  # Read.\n  let\n    x = 1\n  discard x\n",  # stage comment
+    ]:
+      checkpoint kept
+      check kept.isSettled
+
+
+  test "doc of section at any reach stands where global section's does, but comment above stays":
+    # Doc of section inside routine, block opening scope or entry block takes position and form of
+    #   global section's (VI.9): `#` and two spaces on keyword line, else above keyword (D1 b of
+    #   #1020, so expectation of `#` and one space moves with D1 b). Comment above local keyword
+    #   stays where it stands, since stage comment (VI.4) or doc of block holding section stands
+    #   there too; `#` and one space there stays plain comment (on keyword line, test below). Case
+    #   held:
+    #   `const` of suite "Internal: Couple stand for sweep" of `tests/test_rigid.nim` of
+    #   `dance_ontology` at `3fd4d739`, line 739, whose doc of several lines stands right below
+    #   keyword, under doc of suite; and `const  ## Doc.` inside routine, which knoller at
+    #   `e56d0fec` passes. Mend of D1 b of #1020 marks doc of suite too, so blank line parts it
+    #   from doc of section moved above keyword, and expectation of `##` there moves with it.
+    #   Domain: routine, template, `test`, `block`, `for` and entry block; each keyword; `##` on
+    #   keyword line, alone and with lines lexer joins to it; `##` right below keyword, of one
+    #   line, of several, too wide to join, and under stage comment; `##` above keyword, under
+    #   blank line and right below doc of routine, which lexer joins to it.
+    let
+      rigid = "suite \"Internal: Couple stand for sweep\":\n" &
+          "  ## Where couple stand for sweep is chosen from every distance walked.\n" &
+          "  const\n    ## Same-name single hold at torso, walked 0.8 of turn.\n" &
+          "    ## L-l turning follow's positive way and R-r follow's negative are one hold.\n" &
+          "    left_to_left_positive: seq[Carry] = @[(0.44, 0.72, 0.125)]\n"
+            # lines 734 to 744 of `test_rigid.nim`, docs cut to one and two lines, names to one
+      wide = "x".repeat(92)
+    check checkDocs("a.nim", rigid).mapIt((it.line, it.brief)) == @[
+      (1, "doc opening body of call takes `#` and two spaces, since `nim doc` reads it as doc " &
+        "of no call; got `##` below `suite`" & HELP_POSITION),
+      (3, "doc of section stands on its keyword line, or above it where that line is too long; " &
+          "got it below `const`" & HELP_POSITION),
+    ]
+    check rigid.fixed == "suite \"Internal: Couple stand for sweep\":\n" &
+        "  #  Where couple stand for sweep is chosen from every distance walked.\n\n" &
+        "  #  Same-name single hold at torso, walked 0.8 of turn.\n" &
+        "  #  L-l turning follow's positive way and R-r follow's negative are one hold.\n" &
+        "  const\n    left_to_left_positive: seq[Carry] = @[(0.44, 0.72, 0.125)]\n"
+    check rigid.fixed.isSettled
+    check rigid.fixed.spellingsCode == rigid.spellingsCode
+    for (breach, settled, brief) in [
+      (
+        "proc f*() =\n  ## Do.\n  const  ## Doc.\n    a = 1\n  discard a\n",
+        "proc f*() =\n  ## Do.\n  const  #  Doc.\n    a = 1\n  discard a\n",
+        "doc on keyword line of section takes `#` and two spaces, since `nim doc` reads none " &
+        "there; got `##` on `const`",
+      ),
+      (
+        "template t*() =\n  ## Do.\n  let  ## Doc,\n    ##   of two lines.\n    m = 1\n",
+        "template t*() =\n  ## Do.\n  #  Doc,\n  #    of two lines.\n  let\n    m = 1\n",
+        "doc of section over lines stands above its keyword, after `#` and two spaces; got it on " &
+        "keyword line of `let`",
+      ),  # lexer joins outline to doc on keyword line
+      (
+        "proc f*() =\n  ## Do.\n  let\n    ## Local.\n    x = 1\n  discard x\n",
+        "proc f*() =\n  ## Do.\n  let  #  Local.\n    x = 1\n  discard x\n",
+        "doc of section stands on its keyword line, or above it where that line is too long; " &
+        "got it below `let`",
+      ),  # one line right below keyword joins it
+      (
+        "proc f*() =\n  ## Do.\n\n  # Read.\n  let\n    ## Local.\n    x = 1\n  discard x\n",
+        "proc f*() =\n  ## Do.\n\n  # Read.\n  let  #  Local.\n    x = 1\n  discard x\n",
+        "doc of section stands on its keyword line, or above it where that line is too long; " &
+        "got it below `let`",
+      ),  # stage comment above stays, and doc below is section's
+      (
+        "test \"t\":\n  var\n    ## Count.\n    n = 0\n  check n == 0\n",
+        "test \"t\":\n  var  #  Count.\n    n = 0\n  check n == 0\n",
+        "doc of section stands on its keyword line, or above it where that line is too long; " &
+        "got it below `var`",
+      ),
+      (
+        "block:\n  type\n    ## " & wide & ".\n    T = int\n  discard T(1)\n",
+        "block:\n  #  " & wide & ".\n  type\n    T = int\n  discard T(1)\n",
+        "doc of section stands on its keyword line, or above it where that line is too long; " &
+        "got it below `type`",
+      ),  # too wide to join, so above
+      (
+        "for i in 0..1:\n  const  ## Doc.\n    a = 1\n  echo a + i\n",
+        "for i in 0..1:\n  const  #  Doc.\n    a = 1\n  echo a + i\n",
+        "doc on keyword line of section takes `#` and two spaces, since `nim doc` reads none " &
+        "there; got `##` on `const`",
+      ),
+      (
+        "when isMainModule:\n  type  ## Doc.\n    T = int\n  echo T(1)\n",
+        "when isMainModule:\n  type  #  Doc.\n    T = int\n  echo T(1)\n",
+        "doc on keyword line of section takes `#` and two spaces, since `nim doc` reads none " &
+        "there; got `##` on `type`",
+      ),  # entry block
+      (
+        "proc f*() =\n  ## Do.\n  discard 1\n\n  ## Sizes,\n  ##   held twice.\n  const\n" &
+          "    a = 1\n  discard a\n",
+        "proc f*() =\n  ## Do.\n  discard 1\n\n  #  Sizes,\n  #    held twice.\n  const\n" &
+          "    a = 1\n  discard a\n",
+        "doc above keyword of section takes `#` and two spaces, since `nim doc` reads none " &
+        "there; got `##` above `const`",
+      ),  # under blank line, which no doc of routine joins; stays above, as local comment does
+    ]:
+      checkpoint breach
+      check checkDocs("a.nim", breach).mapIt(it.brief) == @[brief & HELP_POSITION]
+      check breach.fixed == settled
+      check settled.isSettled
+      check settled.spellingsCode == breach.spellingsCode
+    for kept in [
+      "proc f*() =\n  ## Do.\n  const  #  Sizes.\n    N = 3\n  discard N\n",
+      "proc f*() =\n  ## Do.\n  discard 1\n  # Sizes.\n  const\n    N = 3\n  discard N\n",
+        # one line above local keyword stays above, as stage comment may
+      "proc f*() =\n  ## Do.\n  discard 1\n  #  Sizes.\n  const\n    N = 3\n  discard N\n",
+      "proc f*() =\n  ## Do.\n  let\n    # Note.\n    x = 1\n  discard x\n",
+        # `#` below keyword may head first group, so no doc of it
+      "block:\n  # Doc,\n  #   of two lines.\n  type\n    T = int\n  discard T(1)\n",
+      "proc f*() =\n  ## Do.\n  ## Sizes.\n  const\n    a = 1\n  discard a\n",
+        # lexer joins `##` right below doc of routine into it, and `nim doc` reads it there
+    ]:
+      checkpoint kept
+      check kept.isSettled
+
+
+  test "`#` and one space trailing keyword of section is its doc at any reach, and takes mark":
+    # Case held: `let  # Paired hold is this section's hold.` inside routine, at line 467 of
+    #   `design/reference_page.nim` of `dance_ontology`, which form #1070 and #1092 wrote for doc
+    #   of section, and which knoller at `05730d88` reads as plain comment inside body. Stage
+    #   comment stands on own line (VI.4), so comment trailing keyword is doc of section in old
+    #   form, at every reach, as at global reach; mend of D1 b of #1020 marks it where it stands,
+    #   and missing doc counts it, so expectation of `const  # Sizes.` kept and of placeholder
+    #   above `type  # Pair.` moves with mend. `#` and one space on own line above local keyword
+    #   stays stage comment.
+    #   Domain: routine, template, `test`, `block`, `for` and entry block; each keyword; under
+    #   stage comment; and global reach, which marks it already.
+    let found = "proc page*(): string =\n  ## Write page.\n" &
+      "  let  # Paired hold is this section's hold.\n    paired_rest = facingRest(PAIRED).name\n" &
+      "  paired_rest\n"
+        # lines 466 to 468 of `reference_page.nim`, section cut to one name
+    check checkDocs("a.nim", found).mapIt((it.line, it.brief)) == @[
+      (3, "doc on keyword line of section takes `#` and two spaces, since `nim doc` reads none " &
+        "there; got plain `#` comment on `let`" & HELP_POSITION),
+    ]
+    check found.fixed == found.replace("let  # Paired", "let  #  Paired")
+    check found.fixed.isSettled
+    check found.fixed.spellingsCode == found.spellingsCode
+    for opener in [
+      "proc f*() =\n  ## Do.\n", "template t*() =\n  ## Do.\n", "test \"t\":\n", "block:\n",
+      "for i in 0..1:\n", "when isMainModule:\n", "proc f*() =\n  ## Do.\n\n  # Read.\n", "",
+    ]:
+      let margin = if opener.len == 0: "" else: "  "
+      for keyword in ["const", "let", "var", "type"]:
+        let
+          breach = opener & margin & keyword & "  # Sizes.\n" & margin & "  A = int\n"
+          settled = breach.replace(keyword & "  # Sizes.", keyword & "  #  Sizes.")
+        checkpoint breach
+        check checkDocs("a.nim", breach).mapIt(it.brief) == @[
+          "doc on keyword line of section takes `#` and two spaces, since `nim doc` reads none " &
+            "there; got plain `#` comment on `" & keyword & "`" & HELP_POSITION,
+        ]
+        check breach.fixed == settled
+        check settled.isSettled
+        check breach.isDocumented  # missing doc counts it, so no placeholder lands beside it
+        check settled.isDocumented
 
 
   test "parameter drops type its literal default gives exactly":
@@ -269,37 +1196,181 @@ suite "Declarations":
 
 
   test "declaration of each kind with no doc takes `TODO: Document.` where doc position puts it":
-    let breach = "const N* = 3\ntype\n  Shape {.pure.} = enum\n    Round\n  Box* = object\n" &
-      "    width*: int\nproc area*(b: Box): int =\n  b.width\nfunc scale*(\n" &
-      "  b: Box, factor: int,\n): Box =\n  b\nconst\n  NAME = \"" & "x".repeat(70) & "\"\n" &
-      "  WHY = 1  # Reason.\n"
+    # Field and enum member take none (`D2 a` of #1020).
+    let breach = "const N* = 3\ntype Shape {.pure.} = enum\n  Round\ntype Box* = object\n" &
+        "  width*: int\nproc area*(b: Box): int =\n  b.width\nfunc scale*(\n" &
+        "  b: Box, factor: int,\n): Box =\n  b\nconst NAME = \"" & "x".repeat(70) & "\"\n" &
+        "let why = 1  # Reason.\n"
     let found = checkDocsMissing("a.nim", breach)
-    check found.mapIt(it.line) == @[1, 3, 4, 5, 6, 7, 9, 14, 15]
-    check found.mapIt(it.message)[0 .. 1] == @[
-      "Declaration takes doc comment; got `const N`.",
-      "Declaration takes doc comment; got `type Shape`.",
+    check found.mapIt(it.line) == @[1, 2, 4, 6, 8, 12, 13]
+    check found.mapIt(it.brief)[0 .. 1] == @[
+      "declaration takes doc comment; got `const N`" & HELP_DOC,
+      "declaration takes doc comment; got `type Shape`" & HELP_DOC,
     ]
-    check found.mapIt(it.message)[5 .. 6] == @[
-      "Declaration takes doc comment; got `proc area`.",
-      "Declaration takes doc comment; got `func scale`.",
+    check found.mapIt(it.brief)[3..4] == @[
+      "declaration takes doc comment; got `proc area`" & HELP_DOC,
+      "declaration takes doc comment; got `func scale`" & HELP_DOC,
     ]
-    check breach.documented == "const N* = 3  ## TODO: Document.\ntype\n" &
-      "  Shape {.pure.} = enum  ## TODO: Document.\n    Round  ## TODO: Document.\n" &
-      "  Box* = object  ## TODO: Document.\n    width*: int  ## TODO: Document.\n" &
+    check breach.documented == "const N* = 3  ## TODO: Document.\n" &
+        "type Shape {.pure.} = enum  ## TODO: Document.\n  Round\n" &
+        "type Box* = object  ## TODO: Document.\n  width*: int\n" &
       "proc area*(b: Box): int =\n  ## TODO: Document.\n  b.width\n" &
       "func scale*(\n  b: Box, factor: int,\n): Box =\n  ## TODO: Document.\n  b\n" &
-      "const\n  NAME = \"" & "x".repeat(70) & "\"\n    ## TODO: Document.\n" &
-      "  WHY = 1  # Reason.\n    ## TODO: Document.\n"  # joined where it fits, else next line
+        "const NAME = \"" & "x".repeat(70) & "\"\n  ## TODO: Document.\n" &
+        "let why = 1  # Reason.\n  ## TODO: Document.\n"  # joined where it fits, else next line
     check breach.documented.isDocumented  # second run writes nothing
     check fixDocsMissing("a.nim", breach).fixed.mapIt(it.rule).deduplicate == @[Rule.DocMissing]
+
+
+  test "section at global reach takes `#  TODO: Document.` on its keyword line, and its names none":
+    # Rulings D1 c, `D2 a` and `D3 a` of #1020: section takes one doc on its keyword line, even
+    #   where each name inside it holds doc, and no name, field or enum member inside it needs one;
+    #   D1 b marks its placeholder `#` and two spaces, so expectation of `#` and one space moves
+    #   with D1 b, and that form at global reach still counts, as doc lacking its mark.
+    #   Domain: each keyword, at top level and under `when`, names with docs and without, value
+    #   opening `block`; doc on keyword line, above it and right below it, which count; `#` below
+    #   keyword and doc of module, which do not; local, entry and block section of bindings, which
+    #   take none.
+    let breach = "type\n  Box* = object  ## Box.\n    width*: int\n  Kind = enum  ## Kind.\n" &
+        "    A, B\nconst\n  N* = 3  ## Size.\n  T = block:\n    1\nlet\n  m* = 1.0\nvar\n  v* = 0\n"
+    check checkDocsMissing("a.nim", breach).mapIt((it.line, it.brief)) == @[
+      (1, "section takes doc on its keyword line, after `#` and two spaces; got bare `type`" &
+        HELP_KEYWORD),
+      (6, "section takes doc on its keyword line, after `#` and two spaces; got bare `const`" &
+        HELP_KEYWORD),
+      (10, "section takes doc on its keyword line, after `#` and two spaces; got bare `let`" &
+        HELP_KEYWORD),
+      (12, "section takes doc on its keyword line, after `#` and two spaces; got bare `var`" &
+        HELP_KEYWORD),
+    ]
+    let documented = breach.multiReplace(
+      ("type\n", "type  #  TODO: Document.\n"),
+      ("const\n", "const  #  TODO: Document.\n"),
+      ("let\n", "let  #  TODO: Document.\n"),
+      ("var\n", "var  #  TODO: Document.\n"),
+    )
+    check breach.documented == documented
+    check documented.isDocumented  # second run writes nothing
+    check documented.isSettled  # doc position passes what missing doc writes
+    for (source, written) in [
+      (
+        "when true:\n  const\n    N* = 3\n",
+        "when true:\n  const  #  TODO: Document.\n    N* = 3\n",
+      ),
+      (
+        "const\n  # Note.\n  N* = 3\n",
+        "const  #  TODO: Document.\n  # Note.\n  N* = 3\n",
+      ),  # `#` below keyword may head first group, so no doc of section
+      ("## Module.\nconst\n  N* = 3\n", "## Module.\nconst  #  TODO: Document.\n  N* = 3\n"),
+        # doc of module stays (#980)
+      (
+        "const\n  ## Doc.\n  B* = block:\n    2\n",
+        "const  #  TODO: Document.\n  ## Doc.\n  B* = block:\n    2\n",
+      ),  # `##` above value opening `block` is that value's, so no doc of section
+    ]:
+      checkpoint source
+      check source.documented == written
+      check written.isDocumented
+    for kept in [
+      "const  #  Sizes.\n  N* = 3\n",
+      "const  # Sizes.\n  N* = 3\n",  # form #1092 wrote counts, so no placeholder beside it
+      "const A* = 1  ## A.\n\n#  Sizes.\nconst\n  N* = 3\n",  # above counts
+      "const A* = 1  ## A.\n\n# Sizes,\n#   held twice.\nconst\n  N* = 3\n",
+      "const\n  ## Sizes.\n  N* = 3\n",  # right below counts: doc position moves it
+      "proc f*() =\n  ## Do.\n  let\n    x = 1\n  discard x\n",  # local
+      "when isMainModule:\n  const\n    N = 3\n  echo N\n",  # entry
+      "block:\n  const\n    N = 3\n  echo N\n",  # block opening scope
+    ]:
+      checkpoint kept
+      check kept.isDocumented
+
+
+  test "`type` section takes doc at every reach, and section of bindings at global reach alone":
+    # Section takes doc wherever its names took one before D1 c of #1020 moved their doc to it
+    #   (VI.1): type takes doc at every reach, binding at global reach alone, since one inside
+    #   routine or block is local, and V.10 moves one of entry block into routine. Case held: bare
+    #   `type` inside `proc f` and inside `when isMainModule:`, which knoller at `e56d0fec` passes,
+    #   though knoller at `3fd4d739` reports name inside each. D1 b marks placeholder `#` and two
+    #   spaces, so expectation of `#` and one space moves with D1 b; plain comment above local
+    #   keyword is no doc, since stage comment stands there (VI.4), but one on it is, in old form.
+    #   Domain: routine, template, `test`, `block`, `if`, `static` and entry block; each keyword,
+    #   bare and on one line; doc above keyword, which counts, plain comment above it, which does
+    #   not, and plain comment on it, which does; generated code, which passes.
+    const openers = [
+      "proc f*() =\n  ## Do.\n",
+      "template t*() =\n  ## Do.\n",
+      "test \"t\":\n",
+      "block:\n",
+      "if true:\n",
+      "static:\n",
+      "when isMainModule:\n",
+    ]
+    for opener in openers:
+      let
+        line = opener.count('\n') + 1  # one-based line of keyword
+        breach = opener & "  type\n    T = int\n  discard T(1)\n"
+        single = opener & "  type T = int\n  discard T(1)\n"
+      checkpoint breach
+      check checkDocsMissing("a.nim", breach).mapIt((it.line, it.brief)) == @[
+        (line, "section takes doc on its keyword line, after `#` and two spaces; got bare `type`" &
+          HELP_KEYWORD),
+      ]
+      check breach.documented == breach.replace("  type\n", "  type  #  TODO: Document.\n")
+      check breach.documented.isDocumented  # second run writes nothing
+      check breach.documented.isSettled  # doc position passes what missing doc writes
+      check checkDocsMissing("a.nim", single).mapIt((it.line, it.brief)) == @[
+        (line, "declaration takes doc comment; got `type T`" & HELP_DOC),
+      ]  # one line, as before
+      let mark =
+        if opener.startsWith("template") or opener.startsWith("when"): "## "  # read where it runs
+        else: "#  "  # `nim doc` reads none inside body (D1 b of #1020)
+      check single.documented ==
+        single.replace("T = int\n", "T = int  " & mark & "TODO: Document.\n")
+      check single.documented.isDocumented
+      check single.documented.isSettled
+      for keyword in ["const", "let", "var"]:
+        check (opener & "  " & keyword & "\n    a = 1\n  discard a\n").isDocumented
+    for (source, written) in [
+      (
+        "proc f*() =\n  ## Do.\n\n  # Read.\n  type\n    T = int\n  discard T(1)\n",
+        "proc f*() =\n  ## Do.\n\n  # Read.\n  type  #  TODO: Document.\n    T = int\n" &
+          "  discard T(1)\n",
+      ),  # stage comment above stays, and is no doc
+      (
+        "proc f*() =\n  ## Do.\n\n  #  Pair.\n  # Read.\n  type\n    T = int\n  discard T(1)\n",
+        "proc f*() =\n  ## Do.\n\n  #  Pair.\n  # Read.\n  type  #  TODO: Document.\n" &
+          "    T = int\n  discard T(1)\n",
+      ),  # stage comment right above keyword parts it from doc above that comment
+    ]:
+      checkpoint source
+      check checkDocsMissing("a.nim", source).len == 1
+      check source.documented == written
+      check written.isDocumented
+      check written.isSettled
+    for kept in [
+      "proc f*() =\n  ## Do.\n  type  #  Pair.\n    T = int\n  discard T(1)\n",
+      "proc f*() =\n  ## Do.\n  type  # Pair.\n    T = int\n  discard T(1)\n",
+        # old form on keyword line counts, at every reach, and doc position marks it; mend of D1
+        #   b of #1020 drops placeholder above keyword that knoller at `05730d88` writes there
+      "proc f*() =\n  ## Do.\n  type\n    ## Pair.\n    T = int\n  discard T(1)\n",
+        # right below counts: doc position moves it
+      "proc f*() =\n  ## Do.\n\n  #  Read.\n  type\n    T = int\n  discard T(1)\n",
+        # doc above counts
+      "macro m*(): untyped =\n  ## Emit.\n  quote do:\n    type\n      T = int\n",
+        # generated code, whose generator carries its docs
+      "doAssert compiles(block:\n  type\n    T = int\n  T(1))\n",
+        # inside bracket, part of expression, whose names took none
+    ]:
+      checkpoint kept
+      check kept.isDocumented
 
 
   test "doc in place, local, parameter, placeholder, generated code and stacked borrow pass":
     for kept in [
       "const N = 3  ## Size.\n",
-      "const\n  N = 3\n    ## Size.\n",  # next line, one level in
+      "const N = 3\n  ## Size.\n",  # next line, one level in
       "const T = [\n  1,\n]  ## Table.\n",  # last line of value
-      "const T = block:\n  ## Table.\n  1\n",  # doc right below first line counts, as cost
+      "const T = block:\n  ## Table.\n  1\n",  # first in block: doc position moves it
       "proc f[T](x: T): T =\n  ## Echo.\n  let y = x\n  y\n",
       "func g() =\n  ##[ Block doc. ]##\n  discard\n",
       "macro m(): untyped =\n  ## Emit.\n  quote do:\n    proc h() = discard\n",
@@ -310,35 +1381,35 @@ suite "Declarations":
       check kept.isDocumented
 
 
-  test "names one line declares share one doc, enum members among them, so line reports once":
+  test "names one line declares share one doc, so line reports once; field and member take none":
+    # Field and enum member take none (`D2 a` of #1020), with doc or without.
     let breach = "type P = object\n  ## Pair.\n  left*, right*: int\nlet (a, b) = (1, 2)\n" &
-        "type K = enum\n  ## Kind.\n  A, B, C\n  D,\n  E  ## Last.\n"
-    check checkDocsMissing("a.nim", breach).mapIt((it.line, it.message)) == @[
-      (3, "Declaration takes doc comment; got `field left`."),
-      (4, "Declaration takes doc comment; got `let a`."),
-      (7, "Declaration takes doc comment; got `member A`."),  # doc above is its type's own
-      (8, "Declaration takes doc comment; got `member D`."),  # `,` opens next member, not value
+        "type K = enum\n  ## Kind.\n  A, B, C\n  D,\n  E  ## Last.\nvar x, y: int\n"
+    check checkDocsMissing("a.nim", breach).mapIt((it.line, it.brief)) == @[
+      (4, "declaration takes doc comment; got `let a`" & HELP_DOC),
+      (10, "declaration takes doc comment; got `var x`" & HELP_DOC),
     ]
-    check breach.documented == "type P = object\n  ## Pair.\n" &
-        "  left*, right*: int  ## TODO: Document.\nlet (a, b) = (1, 2)  ## TODO: Document.\n" &
-        "type K = enum\n  ## Kind.\n  A, B, C  ## TODO: Document.\n  D,  ## TODO: Document.\n" &
-        "  E  ## Last.\n"
+    check breach.documented == breach.multiReplace(
+      ("(1, 2)\n", "(1, 2)  ## TODO: Document.\n"), ("y: int\n", "y: int  ## TODO: Document.\n")
+    )
     check breach.documented.isDocumented  # second run writes nothing
 
 
   test "doc holding design note keeps note as comment above, and waits for text":
     # Case held: `Bases*` and `toMultivector*` of `pga/multivectors.nim` of PGA library at
     #   `3d9696e`, whose docs hold notes `TODO: Make distinct.` and `TODO: Define via macro.`.
-    let breach = "type\n  Bases* = set[int]  ## TODO: Make distinct.\n" &
+    #   Name inside section takes no doc, so its note stays where it stands (D1 c of #1020).
+    let breach = "type Bases* = set[int]  ## TODO: Make distinct.\n" &
       "func f*(): int =\n  ## TODO: Define via macro.\n  1\n"
-    check checkDocsMissing("a.nim", breach).mapIt(it.message) == @[
-      "Doc holds `TODO: Document.` and nothing else; got `## TODO: Make distinct.`.",
-      "Doc holds `TODO: Document.` and nothing else; got `## TODO: Define via macro.`.",
+    check checkDocsMissing("a.nim", breach).mapIt(it.brief) == @[
+      "doc holds `TODO: Document.` and nothing else; got `## TODO: Make distinct.`" & HELP_NOTE,
+      "doc holds `TODO: Document.` and nothing else; got `## TODO: Define via macro.`" & HELP_NOTE,
     ]
-    check breach.documented == "type\n  # TODO: Make distinct.\n" &
-      "  Bases* = set[int]  ## TODO: Document.\n# TODO: Define via macro.\n" &
+    check breach.documented == "# TODO: Make distinct.\n" &
+        "type Bases* = set[int]  ## TODO: Document.\n# TODO: Define via macro.\n" &
       "func f*(): int =\n  ## TODO: Document.\n  1\n"  # note keeps design journal (VIII.3)
     check breach.documented.isDocumented
+    check "type  # Bases.\n  Bases* = set[int]  ## TODO: Make distinct.\n".isDocumented
     let outlined = "proc g() =\n  ## TODO: Split.\n  ##   Since it grows.\n  discard\n"
     check checkDocsMissing("a.nim", outlined).len == 1
     check outlined.documented == outlined  # outline may elaborate note or text, so hand moves it
@@ -347,9 +1418,9 @@ suite "Declarations":
   test "forward declaration takes doc of its routine, and fix leaves move of that doc for hand":
     # Case held: `proc dance` of `app/app.nim` of `dance_ontology`, whose definition holds doc.
     let forward = "proc dance(key: string)\n\nproc dance(key: string) =\n  ## Dance.\n  echo key\n"
-    check checkDocsMissing("a.nim", forward).mapIt((it.line, it.message)) == @[
-      (1, "Forward declaration takes doc of its routine, which `nim doc` reads there; got " &
-        "`proc dance`."),
+    check checkDocsMissing("a.nim", forward).mapIt((it.line, it.brief)) == @[
+      (1, "forward declaration takes doc of its routine, which `nim doc` reads there; got " &
+        "`proc dance`" & HELP_FORWARD),
     ]
     check forward.documented == forward and fixDocsMissing("a.nim", forward).fixed.len == 0
     let planned = "func planned*(m: int): int {.error:\n  \"Planned.\"\n.}\n"
@@ -358,9 +1429,9 @@ suite "Declarations":
 
   test "value or signature running on reads doc where it ends":
     for kept in [
-      "const\n  DIRECTORY_CACHE* = \".cache/knoller/nim\"\n" &
-        "    ## Default cache, under home and beside Nim's own `~/.cache/nim`.\n",
-        # `compilers.nim` of `knoller`: value of string alone
+      "const DIRECTORY_CACHE* = \".cache/knoller/nim\"\n" &
+      "  ## Default cache, under home and beside Nim's own `~/.cache/nim`.\n",
+        # `compilers.nim` of `knoller`, out of its section: value of string alone
       "const MATRIX_REST {.used.}: Matrix =  # Used in `plan.nim`.\n" &
         "  [[1.0, 0.0, 0.0], [0.0, -1.0, 0.0], [0.0, 0.0, -1.0]]\n" &
         "  ## Upper arm's frame at rest in body's terms.\n",
@@ -378,15 +1449,15 @@ suite "Declarations":
         # `declarations.nim` of `knoller`: string holding note is no doc
       "let s = \"\"\"\n#!fix off\n\"\"\"  ## Text.\n",
         # `tests/suites/test_fixes.nim` of `audit`: doc trailing close of long string
-      "const\n  FLOOR_FUNCTIONS_REFERENCE =\n    when DIMENSIONS == 4 and IS_RIGID: 73\n" &
-      "    elif DIMENSIONS == 5 and IS_CONFORMAL: 84\n    else: 1\n" &
-      "    ## Reference functions own nimcache holds at pin.\n",
-        # `tests/suites.nim` of `pga_benchmark`: branches of `when` below `=`
-      "const\n  BYTES_MEMORY_TOTAL* =\n" &
-      "      CAPACITY_ARENA_PROGRAM + 2 * CAPACITY_ARENA_FRAME +\n" &
-      "      FRAMES_TIMING_MAX * sizeof(float32)\n" &
-      "    ## Sum every fixed-size reservation this binary makes.\n",
-        # `src/desktop/main.nim` of `pga_visualiser`: sum running on after `+`
+      "const FLOOR_FUNCTIONS_REFERENCE =\n  when DIMENSIONS == 4 and IS_RIGID: 73\n" &
+      "  elif DIMENSIONS == 5 and IS_CONFORMAL: 84\n  else: 1\n" &
+      "  ## Reference functions own nimcache holds at pin.\n",
+        # `tests/suites.nim` of `pga_benchmark`, out of its section: branches of `when` below `=`
+      "const BYTES_MEMORY_TOTAL* =\n" &
+      "    CAPACITY_ARENA_PROGRAM + 2 * CAPACITY_ARENA_FRAME +\n" &
+      "    FRAMES_TIMING_MAX * sizeof(float32)\n" &
+      "  ## Sum every fixed-size reservation this binary makes.\n",
+        # `src/desktop/main.nim` of `pga_visualiser`, out of its section: sum running on after `+`
       "const FACINGS* =\n  block:\n    var each = 0\n    each\n" &
       "  ## Name each state two stand in to one another.\n",
         # `simulation/words.nim` of `dance_ontology`: `block:` below `=`
@@ -402,12 +1473,14 @@ suite "Declarations":
 
   test "value or body opening long string takes doc where string closes, never inside it":
     # Case held: `DRIVE_NIM` of `tests/suites/test_waits.nim` of `audit`, and `HEAD_BODY` of
-    #   `design/rig_page.nim` of `dance_ontology`, each value opening long string on its line.
+    #   `design/rig_page.nim` of `dance_ontology`, each value opening long string on its line;
+    #   first out of its section, since name inside section takes none (D1 c of #1020).
     let
-      value = "const\n  PAGE* = \"\"\"\n<p>\n\"\"\"\n  NEXT = 1  ## Next.\n"
+      value = "const PAGE* = \"\"\"\n<p>\n\"\"\"\nconst NEXT = 1  ## Next.\n"
       wide = "const PAGE* = \"\"\"\n<p>\n\"\"\" & \"" & "x".repeat(80) & "\"\n"
       body = "func page*(): string = \"\"\"\n<main>\n\"\"\"\n"
-    check value.documented == value.replace("\"\"\"\n  NEXT", "\"\"\"  ## TODO: Document.\n  NEXT")
+    check value.documented ==
+        value.replace("\"\"\"\nconst NEXT", "\"\"\"  ## TODO: Document.\nconst NEXT")
     check wide.documented == wide & "  ## TODO: Document.\n"  # joined line would not fit
     check body.documented == body & "  ## TODO: Document.\n"  # first line after body string
     for source in [value, wide, body]: check source.documented.isDocumented
@@ -437,16 +1510,53 @@ suite "Declarations":
       check source.documented.isDocumented
 
 
-  test "value opening `block` on its first line stays for hand, as no comment gives it doc":
-    # `nim jsondoc` of Nim 2.2.12 and 2.4.0 reads none after `block:`, first in body or after its
-    #   last line; doc below body at its indent leaves last value unused.
+  test "value opening `block` with no doc takes `#  TODO: Document.` above it, blank line above":
+    # Ruling D1 c of #1020: doc of value opening `block` stands above its declaration, since
+    #   `nim doc` reads none there, and comment there counts as its doc; D1 b marks placeholder `#`
+    #   and two spaces, so expectation of `#` and one space moves with D1 b. Domain: global at top
+    #   level and under `when`, under code, doc of module and none; doc in each place doc position
+    #   moves from; and local and name inside section, which take none.
     let blocked = "const V = block:\n  1\nconst W = block outer:\n  2\n"
-    check checkDocsMissing("a.nim", blocked).mapIt((it.line, it.message)) == @[
-      (1, "Value opening `block` takes doc after `=`, with `block` on next line; got `const V`."),
-      (3, "Value opening `block` takes doc after `=`, with `block` on next line; got `const W`."),
+    check checkDocsMissing("a.nim", blocked).mapIt((it.line, it.brief)) == @[
+      (1, "declaration takes doc comment; got `const V`" & HELP_DOC),
+      (3, "declaration takes doc comment; got `const W`" & HELP_DOC),
     ]
-    check blocked.documented == blocked
-    check "const V =  ## Value.\n  block:\n    1\n".isDocumented  # as message asks
+    check blocked.documented == "#  TODO: Document.\nconst V = block:\n  1\n\n" &
+      "#  TODO: Document.\nconst W = block outer:\n  2\n"
+    check blocked.documented.isDocumented
+    check blocked.documented.isSettled  # doc position passes what missing doc writes
+    for (source, documented) in [
+      (
+        "## Module.\nconst V* = block:\n  1\n",
+        "## Module.\n\n#  TODO: Document.\nconst V* = block:\n  1\n",
+      ),  # doc of module stays (#980)
+      (
+        "const\n  A* = 1  ## A.\n  B* = block:\n    2\n",
+        "const  #  TODO: Document.\n  A* = 1  ## A.\n  B* = block:\n    2\n",
+      ),  # name inside section takes none; section takes its own
+      ("const\n  B* = block:\n    2\n", "const  #  TODO: Document.\n  B* = block:\n    2\n"),
+      (
+        "when true:\n  let C* = block:\n    3\n",
+        "when true:\n  #  TODO: Document.\n  let C* = block:\n    3\n",
+      ),  # `when` opens no scope, so `C` is global
+    ]:
+      checkpoint source
+      check source.documented == documented
+      check documented.isDocumented
+      check documented.isSettled
+    let below = "const F* =\n  block:\n    6\n"
+    check below.documented == "#  TODO: Document.\n" & below  # doc position leaves `block` for hand
+    for kept in [
+      "#  Doc.\nconst V = block:\n  1\n",
+      "# Doc.\nconst V = block:\n  1\n",  # form #1070 wrote counts, so no placeholder beside it
+      "const A = 1  ## A.\n#  Doc.\nconst V = block:\n  1\n",  # doc position adds blank line
+      "{.experimental: \"strictFuncs\".}\n\n## Doc.\nconst V = block:\n  1\n",  # doc position: `#`
+      "const V = block:\n  ## Doc.\n  1\n",  # inside: doc position moves it
+      "const V =  ## Doc.\n  block:\n    1\n",  # on `=` line, which hand moves
+      "proc f() =\n  ## Do.\n  let v = block:\n    1\n  discard v\n",  # local takes none
+    ]:
+      checkpoint kept
+      check kept.isDocumented
 
 
   test "type running over lines reads doc where it closes, and name inside its brackets none":
@@ -505,6 +1615,7 @@ suite "Declarations":
       "const\n  PAGE* = \"\"\"\n<p>\n\"\"\"\n  NEXT = 1\n" &
         "func page*(): string = \"\"\"\n<main>\n\"\"\"\n",
       "let x = foo(\n  1,\n)\nlet (a, b) = (1, 2)\nconst S = \"## TODO: x\"\n",
+      "const V = block:\n  1\nconst W = 2\nconst X = block:\n  3\n",  # `#` above `block` value
     ]:
       check breach.documented != breach  # each source takes doc
       check breach.documented.spellingsCode == breach.spellingsCode
@@ -516,3 +1627,98 @@ suite "Declarations":
       "  discard\n"
     check fix.origin == @[1, 2, 0, 3, 4]  # joined line keeps its input line
     check fix.fixed.mapIt(it.line) == @[1, 2]
+
+
+
+suite "Article VI.9":
+  test "doc after value or on `=` line is read, and doc above, inside block or on keyword none":
+    # Case held: rulings of D1 c of #1020 write `#` where Nim reads no doc, and `##` again
+    #   where later Nim reads one; so this test fails once compiler building suite reads one
+    #   more place. Domain: each place doc of constant, binding, type or local can stand.
+    for (source, name, doc) in [
+      ("const A* = 1  ## Doc.\n", "A", "Doc."),  # after plain value
+      ("const\n  B* = 2  ## Doc.\n", "B", "Doc."),  # after plain value in section
+      ("var C* = 3  ## Doc.\n", "C", "Doc."),
+      ("type D* = object  ## Doc.\n", "D", "Doc."),
+      ("const E* =  ## Doc.\n  5\n", "E", "Doc."),  # on `=` line, value below
+      ("const F* =  ## Doc.\n  block:\n    6\n", "F", "Doc."),  # `block:` below, two indents
+      ("const G* = block:  ## Doc.\n  7\n", "G", ""),  # after `block:`
+      ("const H* = block:\n  ## Doc.\n  8\n", "H", ""),  # first in body of block
+      ("const  ## Doc.\n  I* = 9\n", "I", ""),  # on keyword line of section
+      ("let  ## Doc.\n  J* = 10\n", "J", ""),
+      ("type  ## Doc.\n  K* = object\n", "K", ""),
+      ("var  ## Doc,\n  ##   of two lines.\n  P* = 15\n", "P", ""),  # outline lexer joins
+      ("const\n  ## Doc.\n  L* = 12\n", "L", ""),  # above name in section
+    ]:
+      check source.docsRead == ("Module.", @[(name, doc)])
+    for source in ["## Doc.\nconst M* = 13\n", "\n## Doc.\nconst M* = 13\n"]:
+      check source.docsRead == ("Module.Doc.", @[("M", "")])  # above keyword joins module's
+    check "const A* = 1  ## A.\n\n## Doc.\nconst\n  Q* = 16\n".docsRead ==
+        ("Module.Doc.", @[("A", "A."), ("Q", "")])  # above section keyword past code joins module's
+    check "proc n*() =\n  ## Do.\n  ## Doc.\n  const O = 1\n  discard O\n".docsRead.docs ==
+      @[("n", "Do. Doc.")]  # above local with no blank line joins routine's
+    check "proc n*() =\n  ## Do.\n\n  ## Doc.\n  const O = 1\n  discard O\n".docsRead.docs ==
+      @[("n", "Do.")]
+    for source in [
+      "proc f*() =\n  ## Do.\n  const  ## Doc.\n    a = 1\n  discard a\n",  # on keyword line
+      "proc f*() =\n  ## Do.\n  const\n    ## Doc.\n    a = 1\n  discard a\n",  # below keyword
+    ]:
+      check source.docsRead.docs == @[("f", "Do.")]  # no doc of local section
+
+
+  test "doc of declaration inside body is read nowhere, but in template's body and entry block":
+    # Case held: ruling D1 b of #1020 marks each doc inside body that Nim reads not with `#` and
+    #   two spaces, and doc of routine keeps `##`; so this test fails once compiler building suite
+    #   reads doc of one more place. Domain: binding, type, field and enum member of routine, of
+    #   macro, of `static:` and of `block:`, trailing and on next line; and type, constant and
+    #   routine in body of template that expands at top level, and in entry block, which it reads.
+    #   Private type at top level gives entry, so case of private name below can fail: `nim
+    #   jsondoc` without `--docInternal` listed none, which passed whatever Nim read there.
+    for source in [
+      "proc f*() =\n  ## Do.\n  let x = 1  ## Doc.\n  discard x\n",
+      "proc f*() =\n  ## Do.\n  let x = 1\n    ## Doc.\n  discard x\n",  # next line
+      "proc f*() =\n  ## Do.\n  const\n    a = 1  ## Doc.\n  discard a\n",  # name of section
+      "proc f*() =\n  ## Do.\n  type T = object  ## Doc.\n    x: int  ## Doc.\n  discard T()\n",
+      "proc f*() =\n  ## Do.\n  type K = enum\n    A  ## Doc.\n  discard A\n",
+      "proc f*() =\n  ## Do.\n  proc g() =\n    ## Doc.\n    discard\n  g()\n",  # nested routine
+      "proc f*() =\n  ## Do.\n  block:\n    type B = int  ## Doc.\n    discard B(1)\n",
+    ]:
+      checkpoint source
+      check source.docsRead.docs == @[("f", "Do.")]
+    check "type TopT = int  ## Doc.\n".docsRead.docs == @[("TopT", "Doc.")]  # control, private
+    for source in [
+      "static:\n  type S = int  ## Doc.\n  discard S(1)\n",
+      "block:\n  type B = int  ## Doc.\n  discard B(1)\n",
+    ]:
+      checkpoint source
+      check source.docsRead.docs.len == 0
+    check ("import std/macros\nmacro m*(): untyped =\n  ## Emit.\n  type M = int  ## Doc.\n" &
+      "  discard M(1)\n  result = newEmptyNode()\n").docsRead.docs == @[("m", "Emit.")]
+    let expanded = "template t*() =\n  ## Tem.\n  type T* = int  ## Doc of T.\n" &
+      "  const C* = 1  ## Doc of C.\n  proc p*() =\n    ## Doc of p.\n    discard\n\nt()\n"
+    check expanded.docsRead.docs.mapIt(it[1]) == @["Tem.", "Doc of T.", "Doc of C.", "Doc of p."]
+      # where template expands at top level, `nim doc` reads doc of each of its declarations
+    check ("when isMainModule:\n  type E* = int  ## Doc.\n  const EC* = 1  ## Doc.\n" &
+      "  echo E(1), EC\n").docsRead.docs == @[("E", "Doc."), ("EC", "Doc.")]  # entry block
+
+
+  test "doc opening body of call is doc of no call, and joins module's where call expands there":
+    # Case held: `##` opening body of suite "Internal: Simulation against Reference" of
+    #   `tests/suites/test_asks.nim` of `dance_ontology`, line 539, which `nim doc` reads nowhere,
+    #   so it takes `#` and two spaces (D1 b of #1020); this test fails once compiler building
+    #   suite reads such doc as doc of call. Domain: `suite` and `test` of `std/unittest`,
+    #   template wrapping body in `block`, and template expanding body at top level, where `nim
+    #   doc` adds `##` to doc of module, and `#` and two spaces keep it out.
+    check ("import std/unittest\nsuite \"Group\":\n  ## Doc of suite.\n  test \"case\":\n" &
+      "    ## Doc of test.\n    check true\n").docsRead == ("Module.", @[])
+    let
+      wrapped = "template group(name: string, body: untyped) =\n  ## Run body in block.\n" &
+        "  block:\n    body\n\n"
+      expanded = "template group(name: string, body: untyped) = body\n  ## Expand body.\n\n"
+    check (wrapped & "group \"Blocked\":\n  ## Doc of group.\n  type B = int  ## Doc of B.\n" &
+      "  discard B(1)\n").docsRead == ("Module.", @[("group", "Run body in block.")])
+    for (doc, module) in [("## ", "Module.Doc of group."), ("#  ", "Module.")]:
+      check (expanded & "group \"Plain\":\n  " & doc & "Doc of group.\n" &
+        "  type GroupT* = int  ## Doc of GroupT.\n").docsRead ==
+          (module, @[("group", "Expand body."), ("GroupT", "Doc of GroupT.")])
+        # doc of name inside such body is read, as of template's own body

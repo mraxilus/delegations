@@ -67,10 +67,10 @@
 ##     on Nim source (`checkStatic`): form, articles, entry block, names, idioms of dialect, and
 ##     fixed waits of drive code. Fence keeps its lines from fixers alone, as static pass reads
 ##     every line, so finding there fails command line as it fails static pass.
-##   Fence's warning runs checks as dry run: same checks on source unmasked, where each marker
-##     reads as plain comment and each line keeps its number, so warning counts what same lines
+##   Fence's note runs checks as dry run: same checks on source unmasked, where each marker
+##     reads as plain comment and each line keeps its number, so note counts what same lines
 ##     report unfenced. Finding fixer clears and finding left for hand count alike, and so does
-##     each check static pass reads. Fixer writes no fenced line still, and warning changes no
+##     each check static pass reads. Fixer writes no fenced line still, and note changes no
 ##     exit code.
 ##   Caller says of each file whether its comments drop their articles (`should_drop_articles`),
 ##     true by default. Where they keep them, as comments in language other than English may,
@@ -87,6 +87,12 @@
 ##     cut, landmark alias and calls of constructor read them, and empty names report none.
 ##     Their fixes stand outside chain: rename of name cut through semantic pass, and alias of
 ##     landmark as edit before chain, as type conversion is.
+##   Caller names rules run takes (`rules`), every rule but experimental by default (#1017,
+##     `RULES_LIBRARY`). Step whose rewrite fixes rule left out is skipped for that round, as
+##     step moving fenced line is, so no fix of it is written; prover step, which costs compile,
+##     runs only where needless parentheses do.
+##     Fence note counts rules taken alone. Checks report every rule, and caller drops those
+##     left out.
 ##
 ##   Rejected: nimpretty, which sets one space before trailing comment where X.9 asks two,
 ##     and `;` between parameters where STYLE.md §5 asks `,`; fork of nimpretty's layouter,
@@ -107,7 +113,7 @@ import ./[
 ]
 
 
-const
+const  #  TODO: Document.
   ROUNDS_MAX = 3
     ## Rounds of whole chain at most; tree settles in two (`curator/audit/PROVENANCE.md`, Fixes).
   ATTEMPTS_MAX = 4
@@ -117,10 +123,13 @@ const
   KEY_NIMBLE = "\"nimbleFile\""  ## Key of lock's copy of nimble file, whose `filename` names it.
 
 
-func steps(dialect: Dialect, should_drop_articles = true, has_format_value = false): seq[Step] =
+func steps(
+  dialect: Dialect, should_drop_articles = true, has_format_value = false, rules = RULES_LIBRARY
+): seq[Step] =
   ## List steps dialect takes, in order header gives; fixer of articles, and of capitals and
   ##   periods of comment, runs only where comments drop articles, as English does, and fixer of
-  ##   interpolations only where project declares no `formatValue`.
+  ##   interpolations only where project declares no `formatValue`. Prover step runs only where
+  ##   `rules` takes needless parentheses, since each source it asks costs compile.
   result = @STEPS_FORM
   result.add guarded(fixBlockEntry)
   if should_drop_articles: result.add @[guarded(fixArticles), guarded(fixClaims)]
@@ -129,8 +138,9 @@ func steps(dialect: Dialect, should_drop_articles = true, has_format_value = fal
   if not has_format_value: result.add guarded(fixInterpolations)
   result.add @[
     widening(fixMessages), widening(fixEchoes), widening(fixMixtures), guarded(fixPrefixes),
-    guarded(fixTargets), guarded(fixGenerations), guarded(fixCommands), proving(fixParentheses),
+    guarded(fixTargets), guarded(fixGenerations), guarded(fixCommands),
   ]
+  if Rule.ParenthesesNeedless in rules: result.add proving(fixParentheses)
   result.add dialect.stepsIdiom
   if dialect == Dialect.Module: result.add @[widening(fixFamilies), reading(fixBranches)]
   result.add configuring(fixConfigurations)
@@ -292,11 +302,13 @@ func settled(
   nimble: string;
   constants: seq[string];
   configurations: Configurations;
+  rules: set[Rule];
 ): tuple[fix: Option[Fix], asked: seq[string]] =
   ## Run steps over view until round changes nothing, at most `ROUNDS_MAX` rounds, wideners off
   ##   held lines, prover step reading proofs, placed fixer reading nimble file nearest file;
-  ##   fixer that would move fenced line is skipped. `none` where last round changes; what any
-  ##   round asks parser stands either way.
+  ##   fixer that would move fenced line is skipped, and so is step whose rewrite fixes rule
+  ##   `rules` leaves out. `none` where last round changes; what any round asks parser stands
+  ##   either way.
   let shape = view.shapeFence
   var fix = Fix(source: view)
   for round in 1 .. ROUNDS_MAX:
@@ -307,7 +319,7 @@ func settled(
       )
       for asked in next.asked:
         if asked notin result.asked: result.asked.add asked
-      if next.source.shapeFence != shape: continue
+      if next.source.shapeFence != shape or next.fixed.anyIt(it.rule notin rules): continue
       step = step.chain(next)
     if step.source == fix.source:
       fix.asked = result.asked
@@ -335,6 +347,7 @@ func attempted(
   nimble = "";
   constants: seq[string] = @[];
   configurations = Configurations();
+  rules = RULES_LIBRARY;
 ): tuple[fix: Option[Fix], attempts: int, asked: seq[string]] =
   ## Settle view, each attempt holding every line attempts before left wide, until none is left;
   ##   last attempt holds every line. Attempt that does not settle, holds no new line, or leaves
@@ -343,7 +356,8 @@ func attempted(
   var held = Held()
   while result.attempts + 1 < ATTEMPTS_MAX:
     inc result.attempts
-    let (fix, asked) = settled(path, view, steps, held, proofs, nimble, constants, configurations)
+    let (fix, asked) =
+      settled(path, view, steps, held, proofs, nimble, constants, configurations, rules)
     for each in asked:
       if each notin result.asked: result.asked.add each
     if fix.isNone: break
@@ -355,7 +369,8 @@ func attempted(
     if 0 in wide or grown == held.lines: break
     held.lines = grown
   inc result.attempts
-  let (fix, asked) = settled(path, view, steps, EVERY, proofs, nimble, constants, configurations)
+  let (fix, asked) =
+    settled(path, view, steps, EVERY, proofs, nimble, constants, configurations, rules)
   for each in asked:
     if each notin result.asked: result.asked.add each
   result.fix = fix
@@ -368,13 +383,14 @@ func formattedBy(
   nimble = "";
   constants: seq[string] = @[];
   configurations = Configurations();
+  rules = RULES_LIBRARY;
 ): Fix =
   ## Run steps on source until it settles, as `formatted` does; source that does not settle stays
   ##   as written, and its fix reports why. Fix carries what parser was asked, either way.
   let fence = source.fence
   if fence.fault >= 0: return Fix(source: source)
   let (fix, _, asked) =
-    attempted(path, source.masked(fence), steps, proofs, nimble, constants, configurations)
+    attempted(path, source.masked(fence), steps, proofs, nimble, constants, configurations, rules)
   if fix.isNone:
     let unsettled = "File still changes after " & $ROUNDS_MAX & " rounds of fixers, so fix " &
         "leaves it as written; got `" & $ROUNDS_MAX & "` rounds."
@@ -393,6 +409,7 @@ func formatted*(
   has_format_value = false;
   constants: seq[string] = @[];
   configurations = Configurations();
+  rules = RULES_LIBRARY;
 ): Fix =
   ## Run on source each fixer dialect takes, in order header gives, until source settles;
   ##   fenced lines read as `FENCED`, and fixer that would move them is skipped. Source whose
@@ -405,14 +422,16 @@ func formatted*(
   ##   only where project declares no `formatValue` (`has_format_value`). Branch on what build
   ##   fixes reads `constants` other modules of package export, and configuration blocks read
   ##   default of each configuration of package (`configurations`).
+  ##   Rule `rules` leaves out writes nothing: step whose rewrite fixes it is skipped (`settled`).
   formattedBy(
     path,
     source,
-    dialect.steps(should_drop_articles, has_format_value),
+    dialect.steps(should_drop_articles, has_format_value, rules),
     proofs,
     nimble,
     constants,
     configurations,
+    rules,
   )
 
 
@@ -426,11 +445,13 @@ func checkFenceHeld*(
   constants: seq[string] = @[];
   configurations = Configurations();
   names = NamesPackage();
+  rules = RULES_LIBRARY;
 ): seq[Report] =
-  ## Report each run of fenced lines, markers included, as one warning at its first line: each
+  ## Report each run of fenced lines, markers included, as one note at its first line: each
   ##   rule broken inside it, in order of `Rule`, with count and first line, so whoever runs fix
   ##   sees what fence keeps. Fence fix cannot read gives none, since `checkFormatting` reports
-  ##   it alone.
+  ##   it alone. Note counts each rule `rules` takes alone, and run that leaves out
+  ##   `fence-held` gives none.
   ##   Checks read source unmasked, so marker reads as plain comment and each line keeps its
   ##     number: each check `checkSource` holds, those static pass reads among them. Source with
   ##     no fence runs none. Needless parentheses count where `proofs` answer for source as given
@@ -438,7 +459,7 @@ func checkFenceHeld*(
   ##     nimble file nearest file puts them (`nimble`), fixed waits where caller says file is
   ##     drive code (`is_drive`), and rules reading names of package where caller names them.
   let fence = source.fence
-  if fence.fault >= 0 or fence.lines.len == 0: return
+  if fence.fault >= 0 or fence.lines.len == 0 or Rule.FenceHeld notin rules: return
   let found = checkFormattingUnfenced(
     path, source, dialect, proofs, nimble, should_drop_articles, constants, configurations, names
   ) & checkStatic(path, source, dialect, should_drop_articles, nimble, is_drive)
@@ -447,7 +468,7 @@ func checkFenceHeld*(
   for run in fence.runs:
     var counts, firsts: array[Rule, int]
     for report in found:
-      if report.line - 1 notin run: continue
+      if report.line - 1 notin run or report.rule notin rules: continue
       if counts[report.rule] == 0 or report.line < firsts[report.rule]:
         firsts[report.rule] = report.line
       inc counts[report.rule]

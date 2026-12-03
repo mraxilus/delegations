@@ -38,7 +38,7 @@ type ProjectProseOwn* = object
   should_demand_suite* {.requiresInit.}: bool  ## Audit reports suite where tree lacks it.
 
 
-const
+const  #  TODO: Document.
   DOMAIN_PROSE_OWN* = "bangu"
     ## Folder of domain whose project alone may keep its own prose, since its subject is language.
   PROJECTS_PROSE_OWN* = [
@@ -80,8 +80,10 @@ func checkProjectsProseOwn*(tree: Tree, projects: openArray[ProjectProseOwn]): s
       result.add finding(
         PATH_PROSE_OWN,
         0,
-        "Project keeping its own prose (VI.5, VI.8) is one tree holds; remove its entry, or " &
-        "name project where it moved; got `" & p.directory & "`.",
+        Check.ProseOwn,
+        "Project keeping its own prose (VI.5, VI.8) is one tree holds; got `" & p.directory &
+          "`.",
+        help = "remove its entry, or name project where it moved",
       )
       continue
     let suite = p.directory & "/" & p.suite
@@ -89,6 +91,8 @@ func checkProjectsProseOwn*(tree: Tree, projects: openArray[ProjectProseOwn]): s
       result.add finding(
         suite,
         0,
-        "Suite holding prose of project in its own language (VI.5, VI.8) is missing; restore " &
-        "it, or demand it no longer in `" & PATH_PROSE_OWN & "`; got `" & suite & "`.",
+        Check.ProseOwn,
+        "Suite holding prose of project in its own language (VI.5, VI.8) is missing; got `" &
+          suite & "`.",
+        help = "restore it, or demand it no longer in `" & PATH_PROSE_OWN & "`",
       )

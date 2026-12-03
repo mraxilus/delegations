@@ -8,10 +8,10 @@
     "sizeof_multivector": 256
   },
   "taken": {
-    "date": "2026-11-15",
+    "date": "2026-11-30",
     "machine": "linux amd64, 4 cores, Intel(R) Xeon(R) Processor @ 2.10GHz, family 6 model 207",
     "nim": "14991af742d0833503741fd9a0918133d1bcf8a4",
-    "pga": "3d9696edbaaa5dca655c3024174bd46fd156d7c6",
+    "pga": "7ef9f4dbfaaad9c229feee3787e16f25b612ab63",
     "flags": "-d:release",
     "flags_machine": [
       "-d:pga_benchmark.objects=2",
@@ -591,6 +591,76 @@
       "is_shared_reached": false,
       "is_copy_apart": false
     },
+    "norm_bulk_round_point": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_round_point": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_flat_round_point": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_flat_round_point": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_radius_round_point": {
+      "instructions": 121,
+      "bytes_read": 385,
+      "bytes_written": 96,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_squared_round_point": {
+      "instructions": 57,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_squared_round_point": {
+      "instructions": 43,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_flat_squared_round_point": {
+      "instructions": 57,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_flat_squared_round_point": {
+      "instructions": 43,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_radius_squared_round_point": {
+      "instructions": 121,
+      "bytes_read": 344,
+      "bytes_written": 320,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
     "attitude_round_point": {
       "instructions": 50,
       "bytes_read": 136,
@@ -700,6 +770,76 @@
       "instructions": 36,
       "bytes_read": 72,
       "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_dipole": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_dipole": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_flat_dipole": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_flat_dipole": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_radius_dipole": {
+      "instructions": 121,
+      "bytes_read": 385,
+      "bytes_written": 96,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_squared_dipole": {
+      "instructions": 57,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_squared_dipole": {
+      "instructions": 43,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_flat_squared_dipole": {
+      "instructions": 57,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_flat_squared_dipole": {
+      "instructions": 43,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_radius_squared_dipole": {
+      "instructions": 121,
+      "bytes_read": 344,
+      "bytes_written": 320,
       "is_shared_reached": false,
       "is_copy_apart": false
     },
@@ -815,6 +955,76 @@
       "is_shared_reached": false,
       "is_copy_apart": false
     },
+    "norm_bulk_circle": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_circle": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_flat_circle": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_flat_circle": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_radius_circle": {
+      "instructions": 121,
+      "bytes_read": 385,
+      "bytes_written": 96,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_squared_circle": {
+      "instructions": 57,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_squared_circle": {
+      "instructions": 43,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_flat_squared_circle": {
+      "instructions": 57,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_flat_squared_circle": {
+      "instructions": 43,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_radius_squared_circle": {
+      "instructions": 121,
+      "bytes_read": 344,
+      "bytes_written": 320,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
     "attitude_circle": {
       "instructions": 50,
       "bytes_read": 136,
@@ -927,6 +1137,76 @@
       "is_shared_reached": false,
       "is_copy_apart": false
     },
+    "norm_bulk_sphere": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_sphere": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_flat_sphere": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_flat_sphere": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_radius_sphere": {
+      "instructions": 121,
+      "bytes_read": 385,
+      "bytes_written": 96,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_squared_sphere": {
+      "instructions": 57,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_squared_sphere": {
+      "instructions": 43,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_flat_squared_sphere": {
+      "instructions": 57,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_flat_squared_sphere": {
+      "instructions": 43,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_radius_squared_sphere": {
+      "instructions": 121,
+      "bytes_read": 344,
+      "bytes_written": 320,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
     "attitude_sphere": {
       "instructions": 50,
       "bytes_read": 136,
@@ -966,6 +1246,258 @@
       "instructions": 2256,
       "bytes_read": 6477,
       "bytes_written": 3233,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "bulk_point_flat": {
+      "instructions": 38,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "weight_point_flat": {
+      "instructions": 41,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "bulk_flat_point_flat": {
+      "instructions": 41,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "weight_flat_point_flat": {
+      "instructions": 36,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_point_flat": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_point_flat": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_flat_point_flat": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_flat_point_flat": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_squared_point_flat": {
+      "instructions": 57,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_squared_point_flat": {
+      "instructions": 43,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_flat_squared_point_flat": {
+      "instructions": 57,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_flat_squared_point_flat": {
+      "instructions": 43,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "bulk_line_flat": {
+      "instructions": 38,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "weight_line_flat": {
+      "instructions": 41,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "bulk_flat_line_flat": {
+      "instructions": 41,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "weight_flat_line_flat": {
+      "instructions": 36,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_line_flat": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_line_flat": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_flat_line_flat": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_flat_line_flat": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_squared_line_flat": {
+      "instructions": 57,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_squared_line_flat": {
+      "instructions": 43,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_flat_squared_line_flat": {
+      "instructions": 57,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_flat_squared_line_flat": {
+      "instructions": 43,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "bulk_plane_flat": {
+      "instructions": 38,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "weight_plane_flat": {
+      "instructions": 41,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "bulk_flat_plane_flat": {
+      "instructions": 41,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "weight_flat_plane_flat": {
+      "instructions": 36,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_plane_flat": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_plane_flat": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_flat_plane_flat": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_flat_plane_flat": {
+      "instructions": 43,
+      "bytes_read": 113,
+      "bytes_written": 32,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_squared_plane_flat": {
+      "instructions": 57,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_squared_plane_flat": {
+      "instructions": 43,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_bulk_flat_squared_plane_flat": {
+      "instructions": 57,
+      "bytes_read": 72,
+      "bytes_written": 256,
+      "is_shared_reached": false,
+      "is_copy_apart": false
+    },
+    "norm_weight_flat_squared_plane_flat": {
+      "instructions": 43,
+      "bytes_read": 72,
+      "bytes_written": 256,
       "is_shared_reached": false,
       "is_copy_apart": false
     }

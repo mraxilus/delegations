@@ -1,7 +1,7 @@
 ## Hold each case that review of PGA library and delegate reports found, end to end: source as
 ##   found, comment naming where it came from, run through whole chain as `koch fix` runs it
 ##   (`formatted`), to exact output; second run writes nothing.
-##   Parser of compiler building this suite, 2.4.0, proves needless parentheses in each case,
+##   Parser of compiler building this suite, at pin, proves needless parentheses in each case,
 ##     glyph cases too: on each, commit `27763495` gave same verdict (checked 2026-10-05).
 ##   Lines quoted are as found; `strictFuncs` and enclosing suite, routine or block around them
 ##     only give them place to stand. Rulings cited are those of #533, PGA review of knoller,
@@ -15,8 +15,8 @@ import ../../src/knoller/[chain, command, proofs, reports]
 import ./sources
 
 
-const
-  NIM = getCurrentCompilerExe()  ## Compiler building suite, 2.4.0, whose parser answers.
+const  #  TODO: Document.
+  NIM = getCurrentCompilerExe()  ## Compiler building suite, at pin, whose parser answers.
   HEAD = "{.experimental: \"strictFuncs\".}\n\n"  ## Opening of module chain writes nothing to.
   DISTANCES =
     HEAD &
@@ -556,7 +556,9 @@ suite "Regressions":
     holds WEDGES, WEDGES.replace("■(𝐧) + □(𝐧)", "■𝐧 + □𝐧")  # after prefix
     holds MASK, MASK.replace("2'u^(DIMENSIONS)", "2'u^DIMENSIONS")  # beside binary operator
     holds LINKS, LINKS  # `@PAIRS[task.pair][0]` reads `(@PAIRS)[task.pair][0]` (#539)
-    holds SIGILS, SIGILS.replace("@(x)  ##", "@x  ##")  # bare operand alone goes
+    holds SIGILS,
+      SIGILS.replace("@(x)  ##", "@x  ##").replace("let\n", "let  #  TODO: Document.\n")
+      # bare operand alone goes; section takes its doc (D1 c of #1020), marked as D1 b asks
     holds FLAGS, FLAGS.replace("1 .. DIM", "1..DIM").replace("'0')+i", "'0') + i").replace(
       "(i-1)", "(i - 1)",
     ).replace("toBasisFlags(flags)", "flags.toBasisFlags")  # `1'u shl (i-1)` group stays
@@ -569,8 +571,8 @@ suite "Regressions":
 
 
   test "10. power operator is tight, and exponent that would merge takes parentheses (ruling 12)":
-    holds POWERS, HEAD & "let\n  p = -1^k  ## Sign.\n  q = -1^(a * b)  ## Sign.\n" &
-      "  r = a^(-b)  ## Power.\n"
+    holds POWERS, HEAD & "let  #  TODO: Document.\n  p = -1^k  ## Sign.\n" &
+        "  q = -1^(a * b)  ## Sign.\n  r = a^(-b)  ## Power.\n"  # section takes its doc (D1 b)
     holds ANTISCALAR, ANTISCALAR  # `float(-1^(int(b.grade) * int(b.gradeAnti)))`
 
 
@@ -595,11 +597,11 @@ suite "Regressions":
       "tests/suites/test_mesh.nim:28: expression-spacing to fix",
       "tests/suites/test_mesh.nim:29: expression-spacing to fix",
       "tests/suites/test_mesh.nim:29: expression-spacing to fix",
-      "18 to fix.",
+      "18 findings in 1 file: 18 auto.",
     ]  # line 538 prints as 27, where fixed text holds it at 34, after seven lines inserted
     let written = outcome([("tests/suites/test_mesh.nim", MESH)], [], is_check = false).written
     check written[0][1].splitLines[33].startsWith("          else: generator.rand(0.5..3.0)) * ")
-    check outcome(written, [], is_check = false).lines == @["0 fixed."]  # second run
+    check outcome(written, [], is_check = false).lines == @["0 findings."]  # second run
 
 
   test "12. stub inside category of `tests` takes stub rules, as testament reads it (#443)":
@@ -613,12 +615,12 @@ suite "Regressions":
         path & ": file-ending to fix",
         path & ": strictfuncs to fix",
         path & ":3: stub-keys to fix",
-        "3 to fix.",
+        "3 findings in 1 file: 3 auto.",
       ]  # stub of category reports as stub directly under `tests` does
       let written = outcome([(path, STUB)], [], is_check = false, nimbles = nimbles).written
       check written == @[(path, mended)]
       let again = outcome(written, [], is_check = false, nimbles = nimbles)
-      check again.lines == @["0 fixed."]  # second run
+      check again.lines == @["0 findings."]  # second run
 
 
   test "13. path in comment takes backticks, and labels of borrows keep their form (#443)":
@@ -626,9 +628,10 @@ suite "Regressions":
       # rule 2: lines 121, 122, 123 and 127 of `pga/algebra.nim`
 
 
-  test "14. nuance under tag stands two spaces past sentence after tag (#443)":
-    holds PRIMITIVES, PRIMITIVES.replace("\n#   ", "\n#         ")
-      # rule 3: lines 4 to 10 of `pga/multivectors.nim` gain six spaces, two past `Represent`
+  test "14. nuance under tag stands two spaces past where tag starts (#1020)":
+    holds PRIMITIVES.replace("\n#   ", "\n#         "), PRIMITIVES
+      # lines 4 to 10 of `pga/multivectors.nim`, six spaces past tag as rule 3 of #443 read it,
+      #   move back to where library writes them
 
 
   test "15. paragraph of routine that comments stage takes placeholder (#443)":
@@ -680,18 +683,22 @@ suite "Regressions":
     let
       outcome = outcome([("pga/a.nim", CUTS)], [], is_check = true,
         nimbles = {"pga/a.nim": "pga.nimble"}.toTable)
-      left = outcome.lines.filterIt("name-cut left" in it or "conversion-prefix left" in it)
+      left = outcome.lines.filterIt("name-cut: " in it or "conversion-prefix: " in it)
+    const cut = " help=\"rename it to put its words in the order of the cut\""
     check left == @[
-      "pga/a.nim:8: name-cut left: Name opens with head, axis value `left` last; got `left_basis`.",
-      "pga/a.nim:8: name-cut left: Name opens with head, axis value `left` last; got `left_name`.",
-      "pga/a.nim:8: name-cut left: Name opens with head, axis value `right` last; got " &
-        "`right_basis`.",
-      "pga/a.nim:8: name-cut left: Name opens with head, axis value `right` last; got " &
-        "`right_name`.",
-      "pga/a.nim:26: name-cut left: Property leads name, value it belongs to last; got " &
-        "`m_norm_bulk`.",
-      "pga/a.nim:28: conversion-prefix left: Routine takes one call form on plain first " &
-        "argument across package, where `2` calls take dot; got `initElement(Basis.origin)`.",
-      "pga/a.nim:34: name-cut left: Property leads name, value it belongs to last; got " &
-        "`𝐦_grade`.",
+      "pga/a.nim:8: name-cut: actual=\"left_basis\" expect=\"basis_left\" message=\"name opens " &
+        "with head, axis value `left` last\"" & cut,
+      "pga/a.nim:8: name-cut: actual=\"left_name\" expect=\"name_left\" message=\"name opens " &
+        "with head, axis value `left` last\"" & cut,
+      "pga/a.nim:8: name-cut: actual=\"right_basis\" expect=\"basis_right\" message=\"name " &
+        "opens with head, axis value `right` last\"" & cut,
+      "pga/a.nim:8: name-cut: actual=\"right_name\" expect=\"name_right\" message=\"name opens " &
+        "with head, axis value `right` last\"" & cut,  # parameters below line 8, so no column
+      "pga/a.nim:26:5: name-cut: actual=\"m_norm_bulk\" expect=\"norm_bulk_m\" message=\"" &
+        "property leads name, value it belongs to last\"" & cut,
+      "pga/a.nim:28:14: conversion-prefix: actual=\"initElement(Basis.origin)\" message=\"" &
+        "routine takes one call form on plain first argument across package, where `2` calls " &
+        "take dot\" help=\"write the call by dot on its first argument, as the package does\"",
+      "pga/a.nim:34:7: name-cut: actual=\"𝐦_grade\" expect=\"grade_𝐦\" message=\"property " &
+        "leads name, value it belongs to last\"" & cut,
     ]  # rule 8 renames through semantic pass (`test_packages.nim`); rule 15 writes no form

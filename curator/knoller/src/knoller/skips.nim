@@ -25,7 +25,7 @@ import std/[sequtils, strutils]
 import ./[reports, views]
 
 
-const
+const  #  TODO: Document.
   CALL_SKIP = "skip()"  ## Call marking test skipped, which run prints as `[SKIPPED]`.
   WORD_GAP = "TODO"  ## Word of comment naming gap of coverage.
   PREFIX_PLACEHOLDER = "TODO:"  ## Opening of name of placeholder test, which gives its reason.
@@ -129,8 +129,16 @@ func checkSkips*(path, source, nimble: string): seq[Report] =
       if lines[k].comment(views[k]).len > 0: reasons.add k
       elif is_comment_above: reasons.add above
       elif not is_echo_above:
+        let (column, span) =
+          lines[k].placed(lines[k].indentWidth, lines[k].indentWidth + code[k].strip.len)
         result.add initReport(
-          path, k + 1, Rule.ReasonSkip, MESSAGE_SKIP & lines[k].codeText(views[k]) & "`."
+          path,
+          k + 1,
+          Rule.ReasonSkip,
+          MESSAGE_SKIP & lines[k].codeText(views[k]) & "`.",
+          help = "give the reason of the skip in a comment on its line, or on the line above",
+          column = column,
+          span = span,
         )
 
     # TODO inside test that runs is gap; test skipping at its own level shows as skipped.
@@ -141,7 +149,13 @@ func checkSkips*(path, source, nimble: string): seq[Report] =
           text = lines[k].comment(views[k])
           marker = text.strip(chars = {'#', ' '}, trailing = false)
         if k notin reasons and marker.startsWith(WORD_GAP):
-          result.add initReport(path, k + 1, Rule.ReasonSkip, MESSAGE_GAP & text & "`.")
+          result.add initReport(
+            path,
+            k + 1,
+            Rule.ReasonSkip,
+            MESSAGE_GAP & text & "`.",
+            help = "write the gap as a test of its own that calls `skip()`",
+          )
 
     # Test under `when` with no other branch leaves run where its condition is false; innermost
     #   such gate reports, once for each test. Gate around whole suite configures suite, and
@@ -163,5 +177,6 @@ func checkSkips*(path, source, nimble: string): seq[Report] =
         i + 1,
         Rule.ReasonSkip,
         MESSAGE_GATE & lines[i].codeText(views[i]) & "` under `" & gate & "`.",
+        help = "give the gate an `else` branch that calls `skip()` with its reason",
       )
       break

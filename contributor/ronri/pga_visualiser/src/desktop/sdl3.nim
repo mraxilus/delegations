@@ -27,7 +27,7 @@ const HEADER = "<SDL3/SDL.h>"  ## Name header every declaration below imports th
 
 #[ Type Definitions ]#
 
-type
+type  #  Mirror window, context, keys, buttons and events of SDL.
   Window* = pointer  ## Refer to opaque `SDL_Window`.
   GlContext* = pointer  ## Refer to opaque `SDL_GLContext`.
 
@@ -49,8 +49,8 @@ type
     MouseWheel = 0x403,
 
   Scancode* {.pure.} = enum  ## Define physical keys visualiser reacts to.
-    ## USB HID usage IDs, which is what SDL scancode is.
-    ##   Every one is checked against header's macro at compile time by `CHECKS_MIRROR`.
+    ##   USB HID usage IDs, which is what SDL scancode is.
+    ##     Every one is checked against header's macro at compile time by `CHECKS_MIRROR`.
     A = 4,
     D = 7,
     E = 8,
@@ -103,16 +103,17 @@ type
   KeyboardEvent* {.bycopy, header: HEADER, importc: "SDL_KeyboardEvent".} = object
     scancode* {.importc.}: uint32  ## Physical key, independent of layout.
     keycode* {.importc: "key".}: uint32  ## Key as layout names it.
-      ## Read for `/` alone, which reaches objects search: it names character printed,
-      ## as page's `e.key` does. Every key view binds is read by scancode instead.
-      ## Dear ImGui's SDL3 backend reads it, so synthesised event leaving it zero is one
-      ## Dear ImGui does not recognise; `--drive-keys` must fill it to prove anything.
+      ##   Read for `/` alone, which reaches objects search: it names character printed, as
+      ##     page's `e.key` does.
+      ##   Every key view binds is read by scancode instead.
+      ##   Dear ImGui's SDL3 backend reads it, so synthesised event leaving it zero is one that
+      ##     backend does not recognise; `--drive-keys` must fill it to prove anything.
     is_down* {.importc: "down".}: bool  ## Whether key is pressed rather than released.
     modifiers* {.importc: "mod".}: uint16  ## Modifier keys held as this one went down.
 
   MouseMotionEvent* {.bycopy, header: HEADER, importc: "SDL_MouseMotionEvent".} = object
     window_id* {.importc: "windowID".}: uint32  ## Window pointer is over.
-      ## Dear ImGui's SDL3 backend drops event naming no window of its own.
+      ##   Dear ImGui's SDL3 backend drops event naming no window of its own.
     x* {.importc.}: cfloat  ## Position in window, in pixels, from top-left.
     y* {.importc.}: cfloat  ## Position in window, in pixels, from top-left.
     xrel* {.importc.}: cfloat  ## Motion since previous event, in pixels.
@@ -120,7 +121,7 @@ type
 
   TextInputEvent* {.bycopy, header: HEADER, importc: "SDL_TextInputEvent".} = object
     window_id* {.importc: "windowID".}: uint32  ## Window typed into.
-      ## Dear ImGui's SDL3 backend drops event naming no window of its own.
+      ##   Dear ImGui's SDL3 backend drops event naming no window of its own.
     text* {.importc.}: cstring  ## Characters typed, in UTF-8.
 
   MouseButtonEvent* {.bycopy, header: HEADER, importc: "SDL_MouseButtonEvent".} = object
@@ -128,7 +129,7 @@ type
 
   MouseWheelEvent* {.bycopy, header: HEADER, importc: "SDL_MouseWheelEvent".} = object
     window_id* {.importc: "windowID".}: uint32  ## Window pointer is over.
-      ## Dear ImGui's SDL3 backend drops event naming no window of its own.
+      ##   Dear ImGui's SDL3 backend drops event naming no window of its own.
     y* {.importc.}: cfloat  ## Scroll amount, positive away from user.
 
   Event* {.bycopy, union, header: HEADER, importc: "SDL_Event".} = object
@@ -140,7 +141,7 @@ type
     wheel* {.importc.}: MouseWheelEvent
 
 
-const
+const  #  Mirror modifiers, flags and attributes of SDL that this module passes.
   MODIFIER_CONTROL* = 0x00C0'u16  ## Test key event's modifiers for either control key.
   MODIFIER_SHIFT* = 0x0003'u16  ## Test key event's modifiers for either shift key.
   MODIFIER_ALT* = 0x0300'u16  ## Test key event's modifiers for either alt key.
@@ -302,12 +303,12 @@ const LUT_SYMBOL_BY_MIRROR = [
 ]  ## Pair every mirrored value with header's name for it.
 
 
+#  Generate one static assertion per mirrored value, from table above.
+#    Both sides of each check are read from one table, so mirror cannot drift from
+#      assertion guarding it.
+#    Assertions are C++ because only C++ compiler sees header's values; they cost
+#      nothing at run time.
 const CHECKS_MIRROR = block:
-  ## Generate one static assertion per mirrored value, from table above.
-  ##   Both sides of each check are read from one table, so mirror cannot drift from
-  ##   assertion guarding it.
-  ##   Assertions are C++ because only C++ compiler sees header's values; they cost
-  ##   nothing at run time.
   var text = "#include " & HEADER & "\n"
   for (mirrored, symbol) in LUT_SYMBOL_BY_MIRROR:
     text &= "static_assert((long long)(" & symbol & ") == " & $mirrored &

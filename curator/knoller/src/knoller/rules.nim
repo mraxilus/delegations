@@ -6,13 +6,24 @@
 ##     `Rule`, so rule without citation fails to compile there.
 ##   Rule with no fixer names check alone: `LineEnding`, `Tab`, `LineWidth`, `NotOverBinary`,
 ##     `Fence` for fence fix cannot read, and `FenceHeld` for lines fence keeps as written, which
-##     run reports as warning.
+##     run reports as note.
 ##   List holds rules of style source can break, alone. Fixers that do not settle are fault of
 ##     tool, so their fix carries message of its own (`Fix.unsettled`), and no article cites it.
+##   Each rule takes one class, which decides runs taking it (`LUT_CLASS_BY_RULE`, #1017): fast
+##     rule runs in every run, expensive one under `--full` or where run names it, experimental
+##     one where run names it alone. Case over every rule builds table, so rule added without
+##     class fails to compile, and author of new rule chooses it.
+##   Class reads time of pass of rule on PGA library (`PROVENANCE.md`, Classes of rules): fast
+##     rules are largest set whose run stays under 1 s there, and each expensive rule's pass
+##     takes seconds alone.
+##   Library caller takes every rule but experimental one (`RULES_LIBRARY`, ruling 7258512260 of
+##     #1130), so static pass of `curator/audit`, each hook, `koch check` and `koch fix` keep
+##     each fast and expensive rule, and experimental rule gates no push; command line alone
+##     chooses (`rulesTaken`), and runs experimental rule only where `--rules` names it.
 
 {.experimental: "strictFuncs".}
 
-import std/strutils
+import std/[options, strutils]
 
 
 type Rule* {.pure.} = enum  ## Define one rule knoller fixes or reports, in order chain runs.
@@ -54,7 +65,7 @@ type Rule* {.pure.} = enum  ## Define one rule knoller fixes or reports, in orde
   ArticleInComment = "article in comment"  ## Comment drops its articles.
   FormComment = "comment form"
     ## Claim of comment opens with capital and closes with period; each name stands in backticks.
-  OutlineDoc = "doc outline"  ## Nuance stands two spaces past where parent's sentence starts.
+  OutlineDoc = "doc outline"  ## Nuance stands two spaces past where parent's text starts.
   SummaryDoc = "doc summary"  ## Doc holds one summary line, whose sentence ends in period.
   ValueMessage = "message value"  ## Message echoes its value in backticks.
   BracesInterpolation = "interpolation braces"
@@ -112,10 +123,83 @@ type Rule* {.pure.} = enum  ## Define one rule knoller fixes or reports, in orde
   Fence = "fence"  ## Fence closes inside bracket, string or comment it opens in.
   FenceHeld = "fence held"  ## Fence keeps its lines as written; run warns of each fence.
 
+type Class* {.pure.} = enum  ## Define what rule costs run, which decides runs taking it.
+  Fast = "fast"  ## Rule every run takes, unless it skips it.
+  Expensive = "expensive"  ## Rule run takes under `--full`, or where it names it.
+  Experimental = "experimental"  ## Rule run takes where it names it alone.
 
-func id*(rule: Rule): string =
-  ## Read stable id of rule: its name in lowercase, each run of other characters one `-`.
-  for c in ($rule).toLowerAscii:
+const  #  Class of each rule, and set of every rule.
+  #  Class of each rule: markers, pure routines and cut renames each ask compiler for seconds on
+  #    PGA library, where whole run of every other rule takes under 1 s.
+  LUT_CLASS_BY_RULE* = block:
+    var lut: array[Rule, Class]
+    for rule in Rule:
+      lut[rule] =
+        case rule
+        of Rule.UsedMarker, Rule.PureFunc, Rule.CutName: Class.Expensive
+        of Rule.Conversion, Rule.WhitespaceTrailing, Rule.FileEnding, Rule.LineEnding,
+            Rule.TabInString, Rule.Tab, Rule.LineWidth, Rule.CommentTrailing, Rule.SpacingBanner,
+            Rule.BlockEntry, Rule.Abbreviation, Rule.VerbAction, Rule.NameBoolean,
+            Rule.TableLookup, Rule.CaseName, Rule.CaseMember, Rule.LetterPlaceholder,
+            Rule.Notation, Rule.WordGlobal, Rule.HeadRepresentation, Rule.SuffixRoutine,
+            Rule.SuffixGeneric, Rule.NameCollection, Rule.AliasLandmark, Rule.ArticleInComment,
+            Rule.FormComment, Rule.OutlineDoc, Rule.SummaryDoc, Rule.ValueMessage,
+            Rule.BracesInterpolation, Rule.EchoMessage, Rule.AndWithOr, Rule.NotOverBinary,
+            Rule.ParenthesesNeedless, Rule.SubjectTarget, Rule.PrefixConversion,
+            Rule.CallGeneration, Rule.CommandDotted, Rule.ReturnResult, Rule.ImportBracket,
+            Rule.RankImport, Rule.BracketsImport, Rule.BracketModule, Rule.BindingsSingle,
+            Rule.StrictFuncs, Rule.ImportProfiler, Rule.KeysStub, Rule.ConsumerUsed,
+            Rule.PushForeign, Rule.FamilyCompileTime, Rule.StaticWhen, Rule.SeedRandom,
+            Rule.HeaderStub, Rule.OutputDebug, Rule.ReasonSkip, Rule.WaitFixed,
+            Rule.ListUnordered, Rule.BlockConfiguration, Rule.LinesBlankTest,
+            Rule.LinesBlankHelper, Rule.LinesBlankDefinition, Rule.PositionDoc,
+            Rule.DefaultLiteral, Rule.SpacingExpression, Rule.SeparatorsParameter,
+            Rule.SeparatorsTuple, Rule.WrappingSignature, Rule.WrappingCall,
+            Rule.WrappingOperator, Rule.IndentContinuation, Rule.DocMissing, Rule.CommentAbove,
+            Rule.CommentStage, Rule.Fence, Rule.FenceHeld: Class.Fast
+    lut
+  RULES_EVERY*: set[Rule] = {Rule.low..Rule.high}  ## Every rule, experimental too.
+
+
+func slug*(name: string): string =
+  ## Read slug of name: name in lowercase, each run of other characters one `-`, none at either
+  ##   end; caller naming checks of its own, as koch, reads its ids so.
+  for c in name.toLowerAscii:
     if c in {'a' .. 'z', '0' .. '9'}: result.add c
     elif result.len > 0 and result[^1] != '-': result.add '-'
   result.removeSuffix('-')
+
+
+func id*(rule: Rule): string =
+  ## Read stable id of rule: slug of its name.
+  slug($rule)
+
+
+func parseRule*(id: string): Option[Rule] =
+  ## Read rule id names, as output prints it; `none` where it names no rule.
+  for rule in Rule:
+    if rule.id == id: return some(rule)
+  none(Rule)
+
+
+func rulesLibrary*(classes = LUT_CLASS_BY_RULE): set[Rule] =
+  ## Read rules each library caller takes: every rule but experimental one, as `--full` takes.
+  for rule in Rule:
+    if classes[rule] != Class.Experimental: result.incl rule
+
+
+const RULES_LIBRARY* = rulesLibrary()
+  ## Rules each library caller takes by default: static pass, each hook, `koch check`, `koch fix`.
+
+
+func rulesTaken*(
+  named, skipped: openArray[Rule]; is_full: bool; classes = LUT_CLASS_BY_RULE
+): set[Rule] =
+  ## Read rules run takes: each rule named, beside every rule but experimental under `is_full`;
+  ##   fast rules alone where it names none and is not full; each rule skipped taken never.
+  for rule in Rule:
+    let
+      class = classes[rule]
+      is_default = named.len == 0 and not is_full and class == Class.Fast
+    if rule in named or is_default or (is_full and class != Class.Experimental): result.incl rule
+  for rule in skipped: result.excl rule

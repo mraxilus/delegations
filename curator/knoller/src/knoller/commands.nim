@@ -24,12 +24,13 @@ import ./[precedence, reports, tokens]
 
 type Command = object  ## Define one dotted call statement to write in command form.
   line: int  ## Zero-based line statement opens on.
+  first: int  ## Byte offset of statement's first token.
   open: int  ## Byte offset of `(` of dotted call.
   close: int  ## Byte offset of `)` of dotted call.
   got: string  ## Statement through head of its argument, as written.
 
 
-const
+const  #  TODO: Document.
   KEYWORDS_ROUTINE = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
     ## Keywords whose head line, ending on `=`, opens body of statements.
   KEYWORDS_CONTINUING = [
@@ -107,6 +108,7 @@ func commands(source: string): seq[Command] =
       if not tokens.isCallOpen(partners, inner, source): continue
     result.add Command(
       line: t.line,
+      first: t.first,
       open: tokens[o].first,
       close: tokens[e].first,
       got: source[t.first ..< tokens[first].after],
@@ -118,12 +120,16 @@ func checkCommands*(path, source: string): seq[Report] =
   ##   written in call form (STYLE.md §5).
   ##   Named by its suite and `fixes.nim` alone until static pass calls it (`fixes.nim`).
   for command in source.commands:
+    let (column, span) = source.placedIn(command.first, command.close + 1)
     result.add initReport(
       path,
       command.line + 1,
       Rule.CommandDotted,
       "Dotted call statement takes command form where its one argument is call or " &
         "parenthesised expression; got `" & command.got & "`.",
+      help = "write a space in place of `(` of the dotted call, and remove its `)`",
+      column = column,
+      span = span,
     )
 
 

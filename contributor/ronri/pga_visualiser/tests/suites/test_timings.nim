@@ -39,15 +39,18 @@ suite "Timings":
     # Leaving skips closing clock read, so stretch is never charged, and nothing says so.
     check not compiles(block:
       proc leaving() =
+        ## Leave timed stretch by `return`, which build refuses.
         timed(Side.Placing): return
       leaving())
     check not compiles(block:
       proc leaving() =
+        ## Leave timed stretch by `break` of loop outside it, which build refuses.
         for index in 0..<2:
           timed(Side.Placing): break
       leaving())
     check not compiles(block:
       proc leaving() =
+        ## Leave timed stretch by `break` of block outside it, which build refuses.
         block outer:
           timed(Side.Placing):
             for index in 0..<2: break outer
@@ -55,6 +58,7 @@ suite "Timings":
     # Stretch may still leave block or loop of its own.
     check compiles(block:
       proc staying() =
+        ## Leave block and loop of its own inside timed stretch, which build allows.
         timed(Side.Placing):
           block answered:
             for index in 0..<2: continue

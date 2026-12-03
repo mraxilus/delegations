@@ -23,7 +23,7 @@ import pga
 import ./[bound, kinds]
 
 
-type
+type  # Define measurand, and row each kind of measurand is listed by.
   Arity* = range[1..2]  ## Define operand count of measurand.
   Measurand* = object  ## Define one catalogued operation under measurement.
     id*: string  ## Stable ASCII key, e.g. `wedge_point_point`; keys JSON, docket and gaps.
@@ -54,7 +54,7 @@ type
     ## Define one catalogue row of unary map family of kinds carries, read by `addUnary`.
 
 
-const
+const  # Name aliases of library that metric changes, and form of transform library declares.
   ALIAS_BULK = when IS_RIGID: "bulk" else: "bulkRound"
     ## Library's name for `∙ m`, which conformal umbrella qualifies as round.
   ALIAS_WEIGHT = when IS_RIGID: "weight" else: "weightRound"  ## Library's name for `∘ m`.
@@ -140,8 +140,8 @@ func isTypingSound(p: Measurand): bool =
     (p.typed == {1} and $p.operands[1] == "Motor" and p.expression == EXPRESSION_TRANSFORM)
 
 
+# List every operation library exports under this algebra, general measurands first.
 const CATALOGUE* = block:
-  ## Every operation library exports under this algebra, general measurands first.
   var catalogue: seq[Measurand]
 
   # Binary products over dense operands.
@@ -500,12 +500,75 @@ const CATALOGUE* = block:
         ("weight", "∘", "weightRound", "(∘ m)", "weight(m)", "2.68"),
         ("bulk_flat", "■", "bulkFlat", "(■ m)", "bulkFlat(m)", "wiki:Flat_bulk"),
         ("weight_flat", "□", "weightFlat", "(□ m)", "weightFlat(m)", "wiki:Flat_weight"),
+        # Norms of each part and radius norm, by Tables 4.12 and 4.13 of book.
+        #   Norm on antiscalar wears `Antiscalar` in reference, as rigid weight norm does.
+        ("norm_bulk", "|∙", "normBulkRound", "(|∙ m)", "normBulk(m)", "2.87"),
+        ("norm_weight", "|∘", "normWeightRound", "(|∘ m)", "normWeight(m)", "2.88"),
+        ("norm_bulk_flat", "|■", "normBulkFlat", "(|■ m)", "normBulkFlat(m)", "wiki:Flat_bulk"),
+        (
+          "norm_weight_flat", "|□", "normWeightFlat", "(|□ m)", "normWeightFlat(m)",
+          "wiki:Flat_weight",
+        ),
+        ("norm_radius", "|⊘", "normRadius", "(|⊘ m)", "normRadius(m)", "wiki:Radius_norm"),
+        ("norm_bulk_squared", "|∙²", "", "(`|∙²`(m))", "normBulkSquared(m)", "2.87"),
+        (
+          "norm_weight_squared", "|∘²", "", "(`|∘²`(m))",
+          "Antiscalar(normWeightSquared(m))", "2.88",
+        ),
+        (
+          "norm_bulk_flat_squared", "|■²", "", "(`|■²`(m))",
+          "normBulkFlatSquared(m)", "wiki:Flat_bulk",
+        ),
+        (
+          "norm_weight_flat_squared", "|□²", "", "(`|□²`(m))",
+          "Antiscalar(normWeightFlatSquared(m))", "wiki:Flat_weight",
+        ),
+        (
+          "norm_radius_squared", "|⊘²", "", "(`|⊘²`(m))",
+          "Antiscalar(normRadiusSquared(m))", "wiki:Radius_norm",
+        ),
         ("attitude", "⊖", "attitude", "(⊖ m)", "attitude(m)", "2.73"),
         ("carrier", "⊟", "carrier", "(⊟ m)", "carrier(m)", "wiki:Carrier"),
         ("carrier_co", "⊞", "carrierCo", "(⊞ m)", "carrierCo(m)", "wiki:Cocarrier"),
         ("center", "⊙", "center", "(⊙ m)", "center(m)", "wiki:Center"),
         ("container", "⊡", "container", "(⊡ m)", "container(m)", "wiki:Container"),
         ("partner", "⊛", "partner", "(⊛ m)", "partner(m)", "wiki:Partner"),
+      ],
+    )
+
+    # Parts and their norms every flat object carries, by Tables 4.11 and 4.12 of book; round
+    #   parts and norms of flat object are zero, and flat object has no center or radius.
+    catalogue.addUnary(
+      kinds = [
+        (Kind.PointFlat, "point_flat"),
+        (Kind.LineFlat, "line_flat"),
+        (Kind.PlaneFlat, "plane_flat"),
+      ],
+      rows = [
+        ("bulk", "∙", "bulkRound", "(∙ m)", "bulk(m)", "2.68"),
+        ("weight", "∘", "weightRound", "(∘ m)", "weight(m)", "2.68"),
+        ("bulk_flat", "■", "bulkFlat", "(■ m)", "bulkFlat(m)", "wiki:Flat_bulk"),
+        ("weight_flat", "□", "weightFlat", "(□ m)", "weightFlat(m)", "wiki:Flat_weight"),
+        ("norm_bulk", "|∙", "normBulkRound", "(|∙ m)", "normBulk(m)", "2.87"),
+        ("norm_weight", "|∘", "normWeightRound", "(|∘ m)", "normWeight(m)", "2.88"),
+        ("norm_bulk_flat", "|■", "normBulkFlat", "(|■ m)", "normBulkFlat(m)", "wiki:Flat_bulk"),
+        (
+          "norm_weight_flat", "|□", "normWeightFlat", "(|□ m)", "normWeightFlat(m)",
+          "wiki:Flat_weight",
+        ),
+        ("norm_bulk_squared", "|∙²", "", "(`|∙²`(m))", "normBulkSquared(m)", "2.87"),
+        (
+          "norm_weight_squared", "|∘²", "", "(`|∘²`(m))",
+          "Antiscalar(normWeightSquared(m))", "2.88",
+        ),
+        (
+          "norm_bulk_flat_squared", "|■²", "", "(`|■²`(m))",
+          "normBulkFlatSquared(m)", "wiki:Flat_bulk",
+        ),
+        (
+          "norm_weight_flat_squared", "|□²", "", "(`|□²`(m))",
+          "Antiscalar(normWeightFlatSquared(m))", "wiki:Flat_weight",
+        ),
       ],
     )
   when IS_RIGID and DIMENSIONS == 3:
@@ -712,12 +775,74 @@ const CATALOGUE* = block:
         ("weight", "∘", "weightRound", "(∘ m)", "weight(m)", "2.68"),
         ("bulk_flat", "■", "bulkFlat", "(■ m)", "bulkFlat(m)", "wiki:Flat_bulk"),
         ("weight_flat", "□", "weightFlat", "(□ m)", "weightFlat(m)", "wiki:Flat_weight"),
+        # Norms of each part and radius norm, by Tables 4.28 and 4.29 of book.
+        #   Norm on antiscalar wears `Antiscalar` in reference, as rigid weight norm does.
+        ("norm_bulk", "|∙", "normBulkRound", "(|∙ m)", "normBulk(m)", "2.87"),
+        ("norm_weight", "|∘", "normWeightRound", "(|∘ m)", "normWeight(m)", "2.88"),
+        ("norm_bulk_flat", "|■", "normBulkFlat", "(|■ m)", "normBulkFlat(m)", "wiki:Flat_bulk"),
+        (
+          "norm_weight_flat", "|□", "normWeightFlat", "(|□ m)", "normWeightFlat(m)",
+          "wiki:Flat_weight",
+        ),
+        ("norm_radius", "|⊘", "normRadius", "(|⊘ m)", "normRadius(m)", "wiki:Radius_norm"),
+        ("norm_bulk_squared", "|∙²", "", "(`|∙²`(m))", "normBulkSquared(m)", "2.87"),
+        (
+          "norm_weight_squared", "|∘²", "", "(`|∘²`(m))",
+          "Antiscalar(normWeightSquared(m))", "2.88",
+        ),
+        (
+          "norm_bulk_flat_squared", "|■²", "", "(`|■²`(m))",
+          "normBulkFlatSquared(m)", "wiki:Flat_bulk",
+        ),
+        (
+          "norm_weight_flat_squared", "|□²", "", "(`|□²`(m))",
+          "Antiscalar(normWeightFlatSquared(m))", "wiki:Flat_weight",
+        ),
+        (
+          "norm_radius_squared", "|⊘²", "", "(`|⊘²`(m))",
+          "Antiscalar(normRadiusSquared(m))", "wiki:Radius_norm",
+        ),
         ("attitude", "⊖", "attitude", "(⊖ m)", "attitude(m)", "2.73"),
         ("carrier", "⊟", "carrier", "(⊟ m)", "carrier(m)", "wiki:Carrier"),
         ("carrier_co", "⊞", "carrierCo", "(⊞ m)", "carrierCo(m)", "wiki:Cocarrier"),
         ("center", "⊙", "center", "(⊙ m)", "center(m)", "wiki:Center"),
         ("container", "⊡", "container", "(⊡ m)", "container(m)", "wiki:Container"),
         ("partner", "⊛", "partner", "(⊛ m)", "partner(m)", "wiki:Partner"),
+      ],
+    )
+
+    # Parts and their norms every flat object carries, by Tables 4.27 and 4.28 of book; round
+    #   parts and norms of flat object are zero, and flat object has no center or radius.
+    catalogue.addUnary(
+      kinds = [
+        (Kind.PointFlat, "point_flat"),
+        (Kind.LineFlat, "line_flat"),
+      ],
+      rows = [
+        ("bulk", "∙", "bulkRound", "(∙ m)", "bulk(m)", "2.68"),
+        ("weight", "∘", "weightRound", "(∘ m)", "weight(m)", "2.68"),
+        ("bulk_flat", "■", "bulkFlat", "(■ m)", "bulkFlat(m)", "wiki:Flat_bulk"),
+        ("weight_flat", "□", "weightFlat", "(□ m)", "weightFlat(m)", "wiki:Flat_weight"),
+        ("norm_bulk", "|∙", "normBulkRound", "(|∙ m)", "normBulk(m)", "2.87"),
+        ("norm_weight", "|∘", "normWeightRound", "(|∘ m)", "normWeight(m)", "2.88"),
+        ("norm_bulk_flat", "|■", "normBulkFlat", "(|■ m)", "normBulkFlat(m)", "wiki:Flat_bulk"),
+        (
+          "norm_weight_flat", "|□", "normWeightFlat", "(|□ m)", "normWeightFlat(m)",
+          "wiki:Flat_weight",
+        ),
+        ("norm_bulk_squared", "|∙²", "", "(`|∙²`(m))", "normBulkSquared(m)", "2.87"),
+        (
+          "norm_weight_squared", "|∘²", "", "(`|∘²`(m))",
+          "Antiscalar(normWeightSquared(m))", "2.88",
+        ),
+        (
+          "norm_bulk_flat_squared", "|■²", "", "(`|■²`(m))",
+          "normBulkFlatSquared(m)", "wiki:Flat_bulk",
+        ),
+        (
+          "norm_weight_flat_squared", "|□²", "", "(`|□²`(m))",
+          "Antiscalar(normWeightFlatSquared(m))", "wiki:Flat_weight",
+        ),
       ],
     )
   catalogue
@@ -727,8 +852,8 @@ static:
     doAssert p.isTypingSound, "Catalogue types motor of transform alone; got `" & p.id & "`."
 
 
+# List operations reference carries and library lacks, each one gap; ids spelled alike.
 const MISSING* = block:
-  ## Operations reference carries and library lacks, each one gap; ids spelled alike.
   var missing: seq[Measurand]
   when IS_CONFORMAL:
     missing.addGeneral [

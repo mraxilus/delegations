@@ -8,7 +8,7 @@ import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[idioms, reports]
 
 
-const
+const  #  TODO: Document.
   LINES_HEAD = 4  ## Lines `module` puts before body: doc, blank, pragma, blank.
   NIMBLE = "x.nimble"  ## Nimble file of package at root, which each path here lies in.
 
@@ -25,14 +25,15 @@ func fixed(source: string): Fix =
 
 func reported(path, source: string): seq[(Rule, string)] =
   ## Read rule and message of each idiom check reports over source.
-  checkIdioms(path, source, nimble = NIMBLE).mapIt (it.rule, it.message)
+  checkIdioms(path, source, nimble = NIMBLE).mapIt (it.rule, it.brief)
 
 
 
 suite "Idioms":
   test "STYLE.md §2 used pragma carries comment naming its consumer":
     check reported("a.nim", module("func f() {.used.} = discard\n")) == @[
-      (Rule.ConsumerUsed, "`{.used.}` carries comment naming its consumer; got none."),
+      (Rule.ConsumerUsed, "`{.used.}` carries comment naming its consumer; help: name the " &
+        "consumer of the symbol in a comment after `{.used.}`"),
     ]
     check checkIdioms("a.nim", module("func f() {.used.} = discard\n"))[0].line == LINES_HEAD + 1
     check reported("a.nim", module("func f() {.used.} = discard  # Used in b.nim.\n")).len == 0
@@ -46,7 +47,8 @@ suite "Idioms":
       (
         Rule.PushForeign,
         "`{.push.}` stands only over foreign bindings, which `{.pop.}` closes; got " &
-          "`{.push inline.}`.",
+          "`{.push inline.}`; help: write each pragma on its declaration, and remove `{.push.}` " &
+          "and `{.pop.}`",
       ),
     ]
     let foreign = module("{.push importc, header: \"<x.h>\".}\nproc f()\n{.pop.}\n")
@@ -70,7 +72,8 @@ suite "Idioms":
   test "STYLE.md §6 suite importing std/random seeds it":
     let unseeded = module("import std/[random, unittest]\n\nlet x = rand(1)\n")
     check reported("tests/suites/test_x.nim", unseeded) == @[
-      (Rule.SeedRandom, "Suite seeds `std/random`, as `randomize(0)` does; got no seed."),
+      (Rule.SeedRandom, "suite seeds `std/random`, as `randomize(0)` does; got `no seed`; " &
+        "help: seed the generator once, as `randomize(0)` does"),
     ]
     check checkIdioms("tests/suites/test_x.nim", unseeded, nimble = NIMBLE)[0].line == 0  # file
     check reported("tests/suites/test_x.nim", unseeded.replace("let x", "randomize(0)\nlet x"))
@@ -84,7 +87,8 @@ suite "Idioms":
     let header = "discard \"\"\"\naction: run\ncmd: \"nim c $options $file\"\n\"\"\"\n"
     check reported("tests/test_x.nim", header & module("include \"suites.nim\"\n")).len == 0
     check reported("tests/test_x.nim", module("include \"suites.nim\"\n")) ==
-      @[(Rule.HeaderStub, "Test stub carries testament header; got none.")]
+      @[(Rule.HeaderStub, "test stub carries testament header; help: open the stub with its " &
+        "testament header")]
     check reported("tests/suites/test_x.nim", module("")).len == 0  # suite is not stub
     check reported("src/test_x.nim", module("")).len == 0  # outside `tests/`, no stub
 
@@ -130,8 +134,8 @@ suite "Idioms":
     check reported("tests/suites/test_x.nim", debug) == @[
       (
         Rule.OutputDebug,
-        "Test leaves no debug output; label report, or print under failing condition; got " &
-          "`echo x`.",
+        "test leaves no debug output; got `echo x`; help: label the output, or print it only " &
+          "under a condition that fails",
       ),
     ]
     check checkIdioms("tests/suites/test_x.nim", debug, nimble = NIMBLE)[0].line == LINES_HEAD + 2
@@ -202,6 +206,26 @@ suite "Idiom fixes":
     ]:
       check checkLists("a.nim", module(kept)).len == 0
       check fixed(module(kept)).source == module(kept)
+
+
+  test "missing strictFuncs goes above doc of first line of code, which stays its own (#1109)":
+    # Doc directly above value, under blank line or start of file, is doc of that value.
+    let body = "const TABLE = block:\n  1\n"
+    for doc in ["#  Construct table,\n#    once at compile time.\n", "# Construct table.\n"]:
+      check fixed("## Probe.\n\n" & doc & body).source ==
+        "## Probe.\n\n" & STRICT_FUNCS & "\n\n" & doc & body
+      check fixed(doc & body).source == STRICT_FUNCS & "\n\n" & doc & body
+    for kept in [
+      "## Probe.\nconst N = 1  ## Count.\n",  # module doc right above code stays module's
+      "## Probe.\n#   Note on design.\n\nconst N = 1  ## Count.\n",  # note apart from code
+      "## Probe.\n#   Note on design.\nconst N = 1  ## Count.\n",  # note joined to module doc
+    ]:
+      check fixed(kept).source.endsWith("\n\n" & STRICT_FUNCS & "\n\nconst N = 1  ## Count.\n")
+    for opener in ["#!/usr/bin/env -S nim r\n", "#? stdtmpl\n"]:  # shebang, source filter
+      check fixed(opener & "const N = 1  ## Count.\n").source.startsWith(opener & "\n")
+    let late = "import std/os\n\n" & STRICT_FUNCS & "\n\nlet p = getAppDir()\n"
+    check fixed("## Probe.\n\n# Paths of probe.\n" & late).source == "## Probe.\n\n" &
+      STRICT_FUNCS & "\n\n# Paths of probe.\nimport std/os\n\nlet p = getAppDir()\n"
 
 
   test "clean module passes through unchanged":

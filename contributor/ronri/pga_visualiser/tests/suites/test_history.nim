@@ -192,6 +192,7 @@ suite "History":
     #   under wherever camera has since been orbited to, and not under view
     #   *previous* edit happened to be made from however long ago.
     template checkAimedLike(taken, wanted: Camera) =
+      ## Check `taken` stands at azimuth, elevation and distance of `wanted`.
       check taken.azimuth =~ wanted.azimuth
       check taken.elevation =~ wanted.elevation
       check taken.distance =~ wanted.distance

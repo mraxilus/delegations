@@ -3,6 +3,10 @@
 ##   each, for operations that read grade; typed pools hold objects built as geometry
 ##   builds them (lines as joins of points, planes as joins of line and point, motors as
 ##   translation composed with rotation), beside their dense images.
+##   Conformal flats are carriers of round objects, drawn after every round one, so that
+##     round pools hold same objects with flats as without.
+##     Order of draws in `fillPools` holds it, and no test; measured by share of NaN of
+##     each round radius row, same before and after flats.
 ##   Pools are module globals sized by `OBJECTS`, filled by one proc, walked by `lent`;
 ##   nothing on timed path allocates or reseeds.
 ##   Each pool starts on cache line, so dense and typed objects read same layout in every
@@ -22,7 +26,7 @@ import ./[kinds, widening]
 export widening
 
 
-var
+var  # Hold dense pools of every algebra, mutable since sampling fills them at start.
   POOL_GENERAL* {.align(64).}: array[OBJECTS, Multivector]
     ## Dense multivectors, every component Gaussian.
   POOL_GRADED* {.align(64).}: array[0..DIMENSIONS, array[OBJECTS, Multivector]]
@@ -30,7 +34,7 @@ var
   POOL_SCALAR* {.align(64).}: array[OBJECTS, float]  ## Scalars, Gaussian.
 
 when IS_RIGID and DIMENSIONS == 4:
-  var
+  var  # Hold pools of objects at rga4d, and their dense and typed images.
     POOL_POINT* {.align(64).}: array[OBJECTS, Point]  ## Points with weight near one.
     POOL_LINE* {.align(64).}: array[OBJECTS, Line]  ## Lines joining two points.
     POOL_PLANE* {.align(64).}: array[OBJECTS, Plane]  ## Planes joining line and point.
@@ -44,7 +48,7 @@ when IS_RIGID and DIMENSIONS == 4:
       ## Images of `POOL_MOTOR` at library's type of motor, its antieven part.
 
 when IS_CONFORMAL and DIMENSIONS == 5:
-  var
+  var  # Hold pools of round and flat objects at cga5d, and their dense images.
     POOL_POINTROUND* {.align(64).}: array[OBJECTS, PointRound]
       ## Round points with weight near one and Gaussian flat bulk.
     POOL_DIPOLE* {.align(64).}: array[OBJECTS, Dipole]  ## Dipoles joining two round points.
@@ -58,9 +62,19 @@ when IS_CONFORMAL and DIMENSIONS == 5:
       ## Dense images of `POOL_CIRCLE`.
     POOL_SPHERE_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
       ## Dense images of `POOL_SPHERE`.
+    POOL_POINTFLAT* {.align(64).}: array[OBJECTS, PointFlat]
+      ## Flat points, each carrier of round point, i.e. 𝐚 ∧ 𝐞₅.
+    POOL_LINEFLAT* {.align(64).}: array[OBJECTS, LineFlat]  ## Lines, each carrier of dipole.
+    POOL_PLANEFLAT* {.align(64).}: array[OBJECTS, PlaneFlat]  ## Planes, each carrier of circle.
+    POOL_POINTFLAT_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
+      ## Dense images of `POOL_POINTFLAT`.
+    POOL_LINEFLAT_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
+      ## Dense images of `POOL_LINEFLAT`.
+    POOL_PLANEFLAT_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
+      ## Dense images of `POOL_PLANEFLAT`.
 
 when IS_RIGID and DIMENSIONS == 3:
-  var
+  var  # Hold pools of objects at rga3d, and their dense and typed images.
     POOL_POINT* {.align(64).}: array[OBJECTS, Point]  ## Points with weight near one.
     POOL_LINE* {.align(64).}: array[OBJECTS, Line]  ## Lines joining two points.
     POOL_MOTOR* {.align(64).}: array[OBJECTS, Motor]
@@ -72,7 +86,7 @@ when IS_RIGID and DIMENSIONS == 3:
       ## Images of `POOL_MOTOR` at library's type of motor, its antieven part.
 
 when IS_CONFORMAL and DIMENSIONS == 4:
-  var
+  var  # Hold pools of round and flat objects at cga4d, and their dense images.
     POOL_POINTROUND* {.align(64).}: array[OBJECTS, PointRound]
       ## Round points with weight near one and Gaussian flat bulk.
     POOL_DIPOLE* {.align(64).}: array[OBJECTS, Dipole]  ## Dipoles joining two round points.
@@ -83,6 +97,13 @@ when IS_CONFORMAL and DIMENSIONS == 4:
       ## Dense images of `POOL_DIPOLE`.
     POOL_CIRCLE_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
       ## Dense images of `POOL_CIRCLE`.
+    POOL_POINTFLAT* {.align(64).}: array[OBJECTS, PointFlat]
+      ## Flat points, each carrier of round point, i.e. 𝐚 ∧ 𝐞₄.
+    POOL_LINEFLAT* {.align(64).}: array[OBJECTS, LineFlat]  ## Lines, each carrier of dipole.
+    POOL_POINTFLAT_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
+      ## Dense images of `POOL_POINTFLAT`.
+    POOL_LINEFLAT_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
+      ## Dense images of `POOL_LINEFLAT`.
 
 
 func toUpperAscii(s: string): string {.compileTime.} =
@@ -203,6 +224,15 @@ proc fillPools*(seed = 0) =
       POOL_DIPOLE_WIDENED[i] = POOL_DIPOLE[i].widen
       POOL_CIRCLE_WIDENED[i] = POOL_CIRCLE[i].widen
       POOL_SPHERE_WIDENED[i] = POOL_SPHERE[i].widen
+    # Draw flats after every round object, so round pools keep objects they held before.
+    for i in 0..<OBJECTS:
+      POOL_POINTFLAT[i] = carrier(pointRoundRandom())
+      POOL_LINEFLAT[i] = carrier(wedge(pointRoundRandom(), pointRoundRandom()))
+      POOL_PLANEFLAT[i] =
+        carrier(wedge(wedge(pointRoundRandom(), pointRoundRandom()), pointRoundRandom()))
+      POOL_POINTFLAT_WIDENED[i] = POOL_POINTFLAT[i].widen
+      POOL_LINEFLAT_WIDENED[i] = POOL_LINEFLAT[i].widen
+      POOL_PLANEFLAT_WIDENED[i] = POOL_PLANEFLAT[i].widen
   when IS_RIGID and DIMENSIONS == 3:
     for i in 0..<OBJECTS:
       POOL_POINT[i] = pointRandom()
@@ -220,3 +250,9 @@ proc fillPools*(seed = 0) =
       POOL_POINTROUND_WIDENED[i] = POOL_POINTROUND[i].widen
       POOL_DIPOLE_WIDENED[i] = POOL_DIPOLE[i].widen
       POOL_CIRCLE_WIDENED[i] = POOL_CIRCLE[i].widen
+    # Draw flats after every round object, so round pools keep objects they held before.
+    for i in 0..<OBJECTS:
+      POOL_POINTFLAT[i] = carrier(pointRoundRandom())
+      POOL_LINEFLAT[i] = carrier(wedge(pointRoundRandom(), pointRoundRandom()))
+      POOL_POINTFLAT_WIDENED[i] = POOL_POINTFLAT[i].widen
+      POOL_LINEFLAT_WIDENED[i] = POOL_LINEFLAT[i].widen

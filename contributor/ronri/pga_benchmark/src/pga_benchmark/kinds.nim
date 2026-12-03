@@ -8,7 +8,8 @@
 ##   |-------|-------------------------------------------------------------------|
 ##   | rga3d | Point, Line, Motor; `reference/rigid2.nim`                        |
 ##   | rga4d | Point, Line, Plane, Motor, Flector; `reference/rigid3.nim`        |
-##   | cga4d | PointRound, Dipole, Circle; `reference/conformal2.nim`            |
+##   | cga4d | PointRound, Dipole, Circle, PointFlat, LineFlat;                  |
+##   |       | `reference/conformal2.nim`                                        |
 ##   | cga5d | PointRound, Dipole, Circle, Sphere, PointFlat, LineFlat,          |
 ##   |       | PlaneFlat; `reference/conformal3.nim`                             |
 ##   |-------|-------------------------------------------------------------------|
@@ -35,7 +36,7 @@ elif IS_RIGID and DIMENSIONS == 3:
     General, Scalar, Point, Line, Motor
 elif IS_CONFORMAL and DIMENSIONS == 4:
   type Kind* {.pure.} = enum  ## Define operand kinds of 4D conformal algebra.
-    General, Scalar, PointRound, Dipole, Circle
+    General, Scalar, PointRound, Dipole, Circle, PointFlat, LineFlat
 else:
   type Kind* {.pure.} = enum
     ## Define operand kinds of algebra without typed reference: dense and scalar only.
@@ -48,7 +49,7 @@ func basesAntieven(): Bases {.compileTime.} =
     if int(b.gradeAnti) mod 2 == 0: result.incl b
 
 
-const
+const  # Size pools and rounds, and name bases and stems of multivector and motor.
   OBJECTS* {.define: "pga_benchmark.objects".} = (when defined(testing): 64 else: 1024)
     ## Objects per sample pool; small under `-d:testing` so suites stay quick.
   ROUNDS* {.define: "pga_benchmark.rounds".} = (when defined(testing): 3 else: 40)

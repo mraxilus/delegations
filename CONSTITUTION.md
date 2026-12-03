@@ -107,16 +107,19 @@ is mandatory. Where it does not hold, to use the mechanism is cargo cult.
    library for every other need. An external concern (windowing, drivers, codecs, protocols)
    may be a dependency, and each one is justified where it is imported.
 9. Duplicate only what a real constraint forces: a target that cannot share the dependencies
-   of the original, or a boundary that cannot be crossed. Each copy names its siblings, and a
-   fix to one is finished only when you check every sibling. Where one language compiles to
-   another, write the source language and keep the crossing narrow. Reach for the target
-   language only where the source cannot reach at all, or where the crossing would forfeit
-   what the target gives free. That gift is a check its own compiler makes over a whole file,
-   or a cost the glue adds to a hot path. Say which one in the opening comment of the file,
-   and keep every derived value behind an export.
+   of the original, or a boundary that cannot be crossed. Each copy names its original. Where
+   both stand in one project, each names the other, and a fix to one is finished only when you
+   check both. A project that others depend on names none of their copies. A copy takes a fix of
+   its original when its project moves its pin.
+
+   Where one language compiles to another, write the source language and keep the crossing
+   narrow. Reach for the target language only where the source cannot reach at all, or where
+   the crossing would forfeit what the target gives free. That gift is a check its own compiler
+   makes over a whole file, or a cost the glue adds to a hot path. Say which one in the opening
+   comment of the file, and keep every derived value behind an export.
 
 ```nim
-type
+type  #  Define one representation of basis for each job.
   BasisDigits = distinct string  # Readable ordered factors.
   BasisFlags = distinct uint  # Bitwise membership and parity.
   Basis = enum  # Dense runtime index.
@@ -326,17 +329,35 @@ CAYLEYS_WEDGE  # module constant
 ## Article VI: Documentation is an outline
 
 1. Every declaration except a local, a parameter and a placeholder gets a doc comment, public or
-   not. The one other exception is a one-line mechanical delegation (a borrow, a forward) that
-   stands in a stack under one group comment. A doc is imperative and opens with a verb, and a
-   type opens with "Define …". It holds one summary line that ends in a period, and it cites
-   formal notation inline with `i.e.`. Where you cannot write honest text yet, write the doc
+   not. Another exception is a one-line mechanical delegation (a borrow, a forward) that stands in
+   a stack under one group comment. A doc is imperative and opens with a verb, and a type opens
+   with "Define …". It holds one summary line that ends in a period, and it cites formal
+   notation inline with `i.e.`. Where you cannot write honest text yet, write the doc
    `TODO: Document.`, and never leave the doc empty. A generator carries its docs through a
    required parameter of the emitting helper, so that an undocumented emission cannot compile.
+
+   A `const`, `let`, `var` or `type` keyword alone on its line opens a section. The section gets
+   one doc in place of the docs of its names, at each reach where a declaration of its kind gets
+   one. So a `type` section gets one at every reach, and a `const`, `let` or `var` section at
+   global reach alone. A binding inside a routine, or inside another block that opens a scope, is
+   a local. The block of a call counts as one that opens a scope, as the block of `suite` does. A
+   binding of the entry block can reach the whole module, but V.10 puts it in a routine, so its
+   section gets none either.
+
+   No name below the keyword of a section needs a doc. In the grammar of Nim, a field or a member
+   stands inside its type, in the form `type X = object` too, so neither needs a doc anywhere. A
+   doc that such a name holds is optional, and takes the position of its shape.
+
+   A doc that Nim does not read takes `#` and then two spaces, as `#  Doc.` (VI.9). The doc of a
+   section and the doc of a value that opens `block` are such docs. So is the doc of a
+   declaration inside a body, except a routine. So is the doc that opens the block of a call,
+   such as `suite`. Such a doc that waits for text is `#  TODO: Document.`.
 2. Elaboration is a hanging outline. Each deeper nuance is indented two more spaces under its
    parent, with one claim to a line. Docs render as a tree of claims, and not as a paragraph.
-   The two spaces count from where the sentence of the parent starts. A capitalised word with a
-   colon, as `TODO:` or `Cost:`, is a tag, and its sentence starts after it. A line two spaces
-   deeper that opens in lowercase continues the sentence above it, and is no claim of its own.
+   The two spaces count from where the text of the parent starts, a tag such as `TODO:`
+   included. A line two spaces deeper that opens in lowercase continues the sentence above it,
+   and is no claim of its own. A doc after `#` and two spaces takes its outline so too, as
+   `#  Doc,` and then `#    of two lines.`.
 3. Length follows weight. Where a façade exists, it carries the full explanation, and the
    procedure that it forwards to carries one line. The length of a doc follows the weight of
    the concept, and not the size of the body.
@@ -360,7 +381,28 @@ CAYLEYS_WEDGE  # module constant
    Architect approves keeps its records in its own language, and the checker lists each such
    project.
 9. A doc has one position for each shape of declaration, and the expression guide of the
-   language fixes it. A reader then finds every doc where the last one was.
+   language fixes it. A reader then finds every doc where the last one was. Nim reads no doc of a
+   value whose `block:` stands on its `=` line, wherever the doc stands. Nor does it read the doc
+   of a section at any reach, on its keyword line, right below it or above it.
+
+   Nim reads no doc of a declaration inside a routine, a block that opens a scope, a macro or
+   `static:` either. It reads the doc of a routine, nested or not. It also reads a doc in the
+   entry block, and in the body of a template where the template expands at top level. It reads
+   no doc that opens the block of a call, such as `suite` or `test`, as the doc of that call.
+
+   So each doc that Nim does not read takes `#` and two spaces, in the position of its shape. A
+   plain comment keeps `#` and one space, and a doc that Nim reads keeps `##`. A reader then tells
+   each kind of comment from the others. Where a later Nim reads such a doc, the doc takes `##`
+   again.
+
+   A call can expand its block at top level. Then Nim reads the doc of a name there, and adds the
+   doc that opens the block to the doc of the module. Each such doc still takes the mark, since
+   the block of a call counts as one that opens a scope (VI.1).
+
+   Inside a routine, a block that opens a scope or the entry block, a comment above the keyword
+   of a section stays as it stands. A stage comment can stand there (VI.4), so a comment with `#`
+   and one space there is no doc of the section. A doc after `#` and two spaces there is its
+   doc, unless it opens the block of a call. Then it is the doc of that call.
 10. A comment opens with a capital letter and closes with a period. A citation, a bare name and
     a table cell carry neither. `i.e.` and `e.g.` stay in a comment, lowercase inline and
     capitalised where they open a sentence. An identifier, a literal or a path inside a
@@ -475,9 +517,9 @@ if is_tallying: cost.mark = cpuTime()  # Instrument runs only while report reads
 ##   NOTE: Partially true in current implementation, but should be at end state.
 
 # TODO: Represent multivector primitives using more compact data types.
-#         At cost of additional meta-programming, this affords:
-#           - More optimization with SoA (how much more over SIMD of multivectors?),
-#           - Simpler reasoning about objects resulting from operations.
+#   At cost of additional meta-programming, this affords:
+#     - More optimization with SoA (how much more over SIMD of multivectors?),
+#     - Simpler reasoning about objects resulting from operations.
 ```
 
 ## Article IX: Tests replicate the authority
@@ -538,8 +580,9 @@ suite "Chapter 2":
 ## Article X: Form of the source
 
 1. Two-space indent. No tabs. Lines of at most 100 characters, counted in characters and not
-   in bytes. Where the formatter would destroy a hand-shaped block, fence the block between a
-   line `#!fix off` and a line `#!fix on`.
+   in bytes. This limit does not apply to a log of claims, `claims.txtpb`, which keeps one row to
+   a line for git's `union` merge. Where the formatter would destroy a hand-shaped block, fence
+   the block between a line `#!fix off` and a line `#!fix on`.
 2. A section banner is a distinct comment form, at most two tiers deep, and its syntax marks
    the tier. Its title is an English noun phrase in Title Case, qualifier then head, singular
    for one member and plural for several. A first-tier banner takes three blank lines before

@@ -37,7 +37,7 @@ nim r tools/build.nim head                       # this project: is the library 
 nim r tools/build.nim system                     # this project: what to install first
 ```
 
-It builds on **Nim 2.4.0**. Nothing has to be installed, because koch resolves the pin (`GUIDE.md`,
+It builds on **Nim 2.4.2**. Nothing has to be installed, because koch resolves the pin (`GUIDE.md`,
 Toolchain). See Dependencies and vendoring in `PROVENANCE.md` for why no earlier release will serve.
 
 System packages are declared in `tools/build.nim`, and printed by its `system` verb. So this README
@@ -70,7 +70,7 @@ nim r tools/build.nim desktop
 
 Atlas restores the `pga` library from `atlas.lock` into `dependencies/`, and it is never
 committed. `nim r koch fetch-deps contributor/ronri/pga_visualiser` restores it alone. It is
-pinned at `3d9696e`, which was the head of that library when the pin last moved. The `head` verb
+pinned at `7ef9f4d`, which was the head of that library when the pin last moved. The `head` verb
 says whether the pin is still the head, and a workflow runs that verb each day. See Dependencies
 and vendoring in `PROVENANCE.md`.
 
@@ -120,37 +120,47 @@ nim r tools/build.nim mockup   # this project: build/pga_visualiser_mockup.html
 The page that readers run never holds a mockup. The `mockup` verb compiles the bridge with
 `-d:mockup`, and only that define includes `src/browser/mockup.nim`. The verb then appends
 `pages/mockup.html` to the page, and names the page after `TITLE_MOCKUP`. The panel reads the
-comparison from the bridge, so it holds no option and no scenario of its own.
+comparison from the bridge, so it holds no option and no scenario of its own. Its scripts, the
+measure and the panel, are TypeScript, which the `types` verb checks on each run, also while no
+comparison is open. The `mockup` verb fills them in at the token of `pages/mockup.html`, the measure
+first.
 
 | Part | What it holds |
 | --- | --- |
-| `src/browser/mockup.nim` | The open comparison: question, options, scenes, and hooks. |
+| `src/browser/mockup.nim` | The open comparison: question, options, scenes, hooks and routines. |
+| `src/browser/exports_mockup.nim` | The four calls of the panel, which the comparison serves. |
 | `src/browser/bridge.nim` | One line under `when defined(mockup)` where options part. |
-| `pages/mockup.html` | The panel: it builds a scenario, marks targets, and measures each run. |
-| `tools/build.nim` | The `mockup` verb, which builds the page with all three. |
+| `src/mockup/panel.ts` | The panel: it builds a scenario, marks targets, and shows each verdict. |
+| `src/mockup/measure.ts` | The measure of the panel: the verdict of each run, as pure functions. |
+| `pages/mockup.html` | The markup and the style of the panel. |
+| `tools/build.nim` | The `mockup` verb, which builds the page with all of them. |
 
 No comparison is open now, so the `mockup` verb says so and stops. Each closed comparison stands
-in the history of `src/browser/mockup.nim`, and shows each part. A comparison gives the panel four
-exports:
+in the history of `src/browser/mockup.nim`, and shows each part. A comparison defines four
+routines, and `exports_mockup.nim` gives each one to the panel as an export. A comparison closed
+before that file existed exports the four calls itself. To build it again, rename each export to
+its routine, take `string` and `int` in place of `cstring` and `cint`, and remove `{.exportc.}`.
 
-| Export | What it does |
-| --- | --- |
-| `nimMockupSpec()` | Returns the comparison as JSON: question, options, scenarios, steps. |
-| `nimMockupSetOption(key)` | Picks the option that has that key. |
-| `nimMockupSetUp(index, width, height)` | Builds a scenario, and returns targets with drags. |
-| `nimMockupReadout()` | Returns what the panel measures, such as the eye's distance to Sol. |
+| Routine | Export | What it does |
+| --- | --- | --- |
+| `describeMockup()` | `nimMockupSpec()` | Returns the comparison as JSON, title to steps. |
+| `pickOptionMockup(key)` | `nimMockupSetOption(key)` | Picks the option that has that key. |
+| `setUpMockup(i, w, h)` | `nimMockupSetUp(i, w, h)` | Builds a scenario, and returns targets. |
+| `readMockup()` | `nimMockupReadout()` | Returns what the panel measures, as JSON. |
 
 To build the mockup for a new decision:
 
 1. Write the question, the options and the scenarios in `src/browser/mockup.nim`. Give each option
-   a key, a name of at most three words, and one or two sentences.
+   a key, a name of at most three words, and one or two sentences. Define the four routines of the
+   table above there.
 2. Put each option behind a hook in `mockup.nim`. Call that hook from `bridge.nim` under
    `when defined(mockup)`, and leave the shared modules as they are.
 3. Make each scenario show the problem at its worst. Build it a scene of its own, which holds only
    what the case needs. Stand the camera where the options part most, and return the pixels to aim
    at. The panel marks each pixel with a diamond of chevrons, and a drag with chevrons that grow.
 4. Give each scenario the measure that the panel reads: `wheel`, `trip`, `pinch` or `pan`. Where a
-   decision needs another measure, add it to the panel.
+   decision needs another measure, add it to `src/mockup/measure.ts`, with its case in
+   `tools/drive/measure.ts`.
 5. Build the mockup, and drive each scenario under each option in Chromium. The figures must agree
    with what the probe of the decision measured.
 6. Publish the mockup as an artifact of its own, and link it in the issue of the decision.
@@ -165,6 +175,10 @@ less, `over` is more up to three times, and `flung` is more than three times.
 A pan asks the focus to move with the pointer: the same bounds hold on that share, and `still` is
 under a fiftieth of it. A round trip is `returned` where the eye ends within a hundredth of a home
 distance of its start, and `off` where it ends further.
+
+A run waits, and says why, where its reading holds nothing to measure. That is a pan whose drag
+began with the focus on no pixel, or a round trip whose reading carries no distance. A set-up that
+returns an error stops the run, even where the error is empty.
 
 ## Layout
 
@@ -185,10 +199,13 @@ src/desktop/arena.nim         scratch arena the exporters write through
 src/desktop/image.nim gif.nim PNG and GIF encoders, for storyboard frames
 src/browser/bridge.nim        every value the page draws, compiled through the JS backend
 src/browser/mockup.nim        the open comparison, which `-d:mockup` alone includes
+src/browser/exports_mockup.nim  the four calls of the comparison panel
 src/browser/*.ts              DOM, WebGL and event wiring alone; gated file kind
+src/mockup/panel.ts           the comparison panel, which the mockup page alone carries
+src/mockup/measure.ts         the panel's measure, which the drive harness checks alone
 pages/shell.html              committed markup, with tokens the build fills
-tools/build.nim               the build driver: declare, types, web, drive, desktop,
-                              driven, assets, head, system, clean
+tools/build.nim               the build driver: declare, types, web, mockup, drive,
+                              desktop, driven, assets, head, system, clean
 tools/head.nim                the pin of the library against its head, read pure
 tools/drive/                  the Playwright harness the drive verb runs
 tests/suites.nim              every law, over one seeded pool of objects

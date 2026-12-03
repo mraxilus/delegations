@@ -12,7 +12,7 @@ import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[chain, claims, reports, tokens]
 
 
-const
+const  #  TODO: Document.
   BORROWS =
     "# Borrow necessary functions for using distinct types (i.e. for added type safety).\n" &
     "#   Ideally Nim would have feature to auto borrow everything, but prevent interop.\n" &
@@ -161,9 +161,38 @@ const
     ## Each excerpt of library above, which laws of fix read.
 
 
+func bare(kind, text: string, inner = text): string =
+  ## Read short text of finding of bare span of kind, its text in backticks as value expected.
+  kind & " in comment stands in backticks; got `" & text & "`; expect `" & inner &
+    "`; help: put the " & kind & " in backticks"
+
+
+func capital(word: string): string =
+  ## Read short text of finding of claim opening in lowercase at word.
+  "claim of comment opens with capital; got `" & word & "`; expect `" & word.capitalizeAscii &
+    "`; help: open the claim with a capital letter"
+
+
+func period(word: string): string =
+  ## Read short text of finding of claim ending at word with no closing mark.
+  "claim of comment closes with period; got `" & word & "`; help: close the claim with a period"
+
+
+func cut(word: string): string =
+  ## Read short text of finding of claim cut short at word.
+  "claim of comment ends cut short, so hand closes it; got `" & word & "`; help: write the " &
+    "claim to its end, and close it with a period"
+
+
+func lowercase(word: string): string =
+  ## Read short text of finding of line opening in lowercase at word after sentence end.
+  "line of comment opens in lowercase after sentence end, so hand mends it; got `" & word &
+    "`; help: open the line with a capital letter, or join it to the sentence above"
+
+
 func found(source: string): seq[(int, string)] =
   ## Read line and message of each report of comment form in source.
-  checkClaims("a.nim", source).mapIt((it.line, it.message))
+  checkClaims("a.nim", source).mapIt((it.line, it.brief))
 
 
 func fixed(source: string): string =
@@ -186,27 +215,27 @@ func spellingsCode(source: string): seq[string] =
 suite "Claims":
   test "path, literal and name of library take backticks, and quoted path trades quotes":
     check BORROWS.found == [4, 5, 6, 10].mapIt(
-      (it, "Path in comment stands in backticks; got `cayleys.nim`.")
+      (it, bare("path", "cayleys.nim"))
     )  # lines 121, 122, 123 and 127 of `pga/algebra.nim`
     check BORROWS.fixed == BORROWS.replace("# Used in cayleys.nim.", "# Used in `cayleys.nim`.")
     check TO_BASIS.found == @[
-      (1, "Path in comment stands in backticks; got `\"cayleys.nim\"`."),
+      (1, bare("path", "\"cayleys.nim\"", "cayleys.nim")),
     ]  # line 230 of `pga/algebra.nim`
     check TO_BASIS.fixed == TO_BASIS.replace("\"cayleys.nim\"", "`cayleys.nim`")
-    check CAYLEY.found == @[(3, "Name in comment stands in backticks; got `seq`.")]
+    check CAYLEY.found == @[(3, bare("name", "seq"))]
     check CAYLEY.fixed == CAYLEY.replace("Avoid seq as", "Avoid `seq` as")
     check SUBTYPES.found == @[
-      (4, "Literal in comment stands in backticks; got `E1..E4`."),
-      (4, "Literal in comment stands in backticks; got `E41..E12`."),
+      (4, bare("literal", "E1..E4")),
+      (4, bare("literal", "E41..E12")),
     ]  # line 37 of `pga/multivectors.nim`
     check SUBTYPES.fixed == SUBTYPES.replace(
       "(e.g. E1..E4 for grade 1, E41..E12 for", "(e.g. `E1..E4` for grade 1, `E41..E12` for"
     )
-    check INDEX.found == @[(3, "Name in comment stands in backticks; got `int`.")]
+    check INDEX.found == @[(3, bare("name", "int"))]
     check INDEX.fixed == INDEX.replace("instead of int,", "instead of `int`,")  # range is word
     check EQUATIONS.found == @[
-      (2, "Literal in comment stands in backticks; got `1'e1`."),
-      (5, "Literal in comment stands in backticks; got `1'e1 ∧ 1'e2 ∧ ... ∧ 1'en`."),
+      (2, bare("literal", "1'e1")),
+      (5, bare("literal", "1'e1 ∧ 1'e2 ∧ ... ∧ 1'en")),
     ]  # lines 167 and 170 of `tests/suites.nim`: literals operators part take one pair
     check EQUATIONS.fixed ==
       "  test \"Equation 2.13\":\n" &
@@ -237,7 +266,7 @@ suite "Claims":
       check kept.isSettled
     let folder = "## Read once, as curator/audit/PROVENANCE.md says.\n"
     check folder.found == @[
-      (1, "Path in comment stands in backticks; got `curator/audit/PROVENANCE.md`."),
+      (1, bare("path", "curator/audit/PROVENANCE.md")),
     ]
     check folder.fixed == "## Read once, as `curator/audit/PROVENANCE.md` says.\n"
     check "## Read cayleys.nim, then lexer.nim.\n".fixed ==
@@ -255,12 +284,12 @@ suite "Claims":
   test "claim opens with capital and closes with period, past tag and bullet":
     let doc = "proc f() =\n  ## convert basis to index\n  discard\n"
     check doc.found == @[
-      (2, "Claim of comment opens with capital; got `convert`."),
-      (2, "Claim of comment closes with period; got `index`."),
+      (2, capital("convert")),
+      (2, period("index")),
     ]
     check doc.fixed == "proc f() =\n  ## Convert basis to index.\n  discard\n"
     let bullets = "# Steps:\n#   - read file,\n#   - write file\n"
-    check bullets.found == @[(3, "Claim of comment closes with period; got `file`.")]
+    check bullets.found == @[(3, period("file"))]
     check bullets.fixed == "# Steps:\n#   - read file,\n#   - write file.\n"
       # bullet may open in lowercase, as one that ends sentence of line above
     check "# Steps:\n#   - Read file.\n#   - Write file.\n".isSettled  # as VIII writes them
@@ -280,21 +309,20 @@ suite "Claims":
 
   test "claim cut short stays for hand, as fix would hide cut":
     check "## Read file of\n".found == @[
-      (1, "Claim of comment ends cut short, so hand closes it; got `of`."),
+      (1, cut("of")),
     ]
     check "## Read file,\n".found == @[
-      (1, "Claim of comment ends cut short, so hand closes it; got `file,`."),
+      (1, cut("file,")),
     ]
     check "## Read all, e.g.\n".found == @[
-      (1, "Claim of comment ends cut short, so hand closes it; got `e.g.`."),
+      (1, cut("e.g.")),
     ]
     check "## Read all, i.e.\n".found == @[
-      (1, "Claim of comment ends cut short, so hand closes it; got `i.e.`."),
+      (1, cut("i.e.")),
     ]
     let lowered = "## Read file.\n## then write it.\n"
     check lowered.found == @[
-      (2, "Line of comment opens in lowercase after sentence end, so hand mends it; got " &
-        "`then`."),
+      (2, lowercase("then")),
     ]
     for cut in [
       "## Read file of\n", "## Read file,\n", "## Read all, e.g.\n", "## Read all, i.e.\n", lowered,
@@ -317,17 +345,45 @@ suite "Claims":
     check "# Count of items\nlet x = 1\n".fixed == "# Count of items.\nlet x = 1\n"
 
 
+  test "doc Nim reads not takes form of claim, trailing too, but text reading as code stays":
+    # Ruling D1 b of #1020: `#` and two spaces mark doc Nim reads not, so it is no label and no
+    #   commented code; its claim opens with capital and closes with period, as doc's does.
+    #   Text after mark that reads as code (`isCode`) is commented code, as in `#` comment, so
+    #   expectation of prose there moves with mend of D1 b, which probe of chain at `05730d88`
+    #   asked: it wrote `result = 1  #  result = 2` as `#  Result = 2.`.
+    #   Domain: doc trailing keyword line, own-line doc of one line in lowercase, doc text that
+    #   reads as code, own-line and trailing, at top level and in body, and placeholder.
+    let trailing = "const  #  sizes of walk\n  N* = 3\n"
+    check trailing.found == @[
+      (1, capital("sizes")),
+      (1, period("walk")),
+    ]
+    check trailing.fixed == "const  #  Sizes of walk.\n  N* = 3\n"
+    check "#  count of items\nconst B* = block:\n  2\n".fixed ==
+      "#  Count of items.\nconst B* = block:\n  2\n"
+    for kept in [
+      "const  #  TODO: Document.\n  N* = 3\n",
+      "#  Sizes.\nconst\n  N* = 3\n",
+      "#  result = count\nconst B* = block:\n  2\n",  # text reads as code, so no prose
+      "proc f*(): int =\n  ## Do.\n  result = 1  #  result = 2\n",
+      "#  let x = 1\nlet y* = 2  ## Doc of y.\n",
+      "proc f*(): int =\n  ## Do.\n  #  result = g(x)\n  result = 1\n",
+    ]:
+      checkpoint kept
+      check kept.isSettled
+
+
   test "name is identifier file declares, in shape no English word takes":
     let declared = "let count_items = 1  ## Count of items.\n" &
       "# Read count_items once, as WebGL and RGB do, and sqrt, Basis and to stay words.\n"
     check declared.found == @[
-      (2, "Name in comment stands in backticks; got `count_items`."),
+      (2, bare("name", "count_items")),
     ]  # WebGL is undeclared, RGB is capitals alone, and one word is word
     check declared.fixed == declared.replace("Read count_items", "Read `count_items`")
     let dotted = "type Syntax = enum  ## Define syntax.\n  TypeScript  ## Define TypeScript.\n\n" &
       "# Read Syntax.TypeScript, as TypeScript alone names language.\n"
     check dotted.found == @[
-      (4, "Name in comment stands in backticks; got `Syntax.TypeScript`."),
+      (4, bare("name", "Syntax.TypeScript")),
     ]  # enum member alone stays word
     for kept in [
       "# Read eₙ and grade(𝐦) once.\n",  # formal notation
@@ -379,8 +435,8 @@ suite "Claims":
 
   test "comment in its own language reads names alone":
     let own = "## convert seq once\n"
-    check checkBackticks("a.nim", own).mapIt((it.line, it.message)) == @[
-      (1, "Name in comment stands in backticks; got `seq`."),
+    check checkBackticks("a.nim", own).mapIt((it.line, it.brief)) == @[
+      (1, bare("name", "seq")),
     ]
     check fixBackticks("a.nim", own).source == "## convert `seq` once\n"
     let formatted = checkFormatting("a.nim", own, Dialect.Module).filterIt(
@@ -394,7 +450,7 @@ suite "Claims":
 
   test "fix that would widen line past `LINE_MAX` stays for hand, report and all":
     let wide = "# Read " & "w".repeat(84) & " as seq.\n"  # 99 runes
-    check wide.found == @[(1, "Name in comment stands in backticks; got `seq`.")]
+    check wide.found == @[(1, bare("name", "seq"))]
     check wide.fixed == wide
     let full = "# Read " & "w".repeat(93) & "\n"  # 100 runes
     check full.found.len == 1

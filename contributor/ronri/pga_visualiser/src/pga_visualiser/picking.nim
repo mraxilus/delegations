@@ -46,7 +46,7 @@ import ./[boundary, camera, euclid, scene, tessellate]
 
 #[ Picking Configuration ]#
 
-const
+const  #  Bound reach, depth and crowd of pick, and fill of backdrop.
   FACTOR_ANCHOR_DEPTH* = 2.0
     ## Take object as zoom anchor with selection only within this factor of orbit distance.
     ##   Depth either way; otherwise nothing answers, and zoom keeps middle of frame.
@@ -102,7 +102,7 @@ const
 
 #[ In-View Configuration ]#
 
-const
+const  #  Inset box that asks whether point or rim is in view.
   INSET_POINT_SHOWN* = 0.5 * float(DIAMETER_POINT_LEAST)
     ## Shrink centred box by this many pixels when asking whether *point* is in view.
     ##   Smallest drawn dot then fits inside rather than only its middle.
@@ -123,36 +123,38 @@ const
 
 #[ Type Definitions ]#
 
-type
+type  #  Define pick's position, rank, report and walk, frame's placements, and zoom's anchor.
   ScreenPosition* = object  ## Define projected position, in window pixels, y downward.
     x*, y*: float  ## Pixel coordinates.
     depth*: float  ## View-space depth; positive and smaller is nearer eye.
 
   Rank* {.pure.} = enum  ## Define which object within reach of cursor pick takes.
-    ## Disc cursor lies inside beats every object it does not, in each; among such discs,
-    ##   nearest eye wins.
+    ##   Disc cursor lies inside beats every object it does not, in each; among such discs,
+    ##     nearest eye wins.
     Pointer,  ## Nearest cursor in pixels, points over lines over planes: what click means.
     Eye,  ## Nearest eye, of any kind within reach of cursor: what zoom means.
-      ## Reach is `RADIUS_CROWD_TOUCH` for wheel, and further for finger of pinch, which
-      ##   lands beside object reader means; past fingertip, only about depth view is about.
-      ##   See `interaction.reachPinch`.
-      ## Zoom comes in toward what it takes, and objects crowding one spot part as it does,
-      ##   so nearest of them is what reader reaches first (repository issue 745).
-      ## Objects within `FACTOR_DEPTH_PLACE` of nearest depth stand at one place, and there
-      ##   point beats line beats plane, as in `Pointer`: line through planet never parts
-      ##   from it.
-      ## Horizon shapes stand nowhere to come in to, so none is taken.
+      ##   Reach is `RADIUS_CROWD_TOUCH` for wheel, and further for finger of pinch, which
+      ##     lands beside object reader means; past fingertip, only about depth view is about.
+      ##     See `interaction.reachPinch`.
+      ##   Zoom comes in toward what it takes, and objects crowding one spot part as it does,
+      ##     so nearest of them is what reader reaches first (repository issue 745).
+      ##   Objects within `FACTOR_DEPTH_PLACE` of nearest depth stand at one place, and there
+      ##     point beats line beats plane, as in `Pointer`: line through planet never parts
+      ##     from it.
+      ##   Horizon shapes stand nowhere to come in to, so none is taken.
 
   PickReport* = object  ## Define what one pick found under cursor.
     handle*: Option[int]  ## Nearest object of winning rank; none where nothing is in reach.
-    count_rivals*: int  ## How many objects of winner's rank or better stood within
-      ## `RADIUS_CROWD_TOUCH`, winner included; zero where nothing was picked.
-      ## One where pick is unambiguous. Touch has no hover ring to say which of several
-      ## finger is over, so its drag refuses to start above one; see
-      ## `interaction.beginDrag`.
-      ## Winner's rank or better: point beside picked line is rival, since finger may have
-      ## meant it; plane under picked point is not, since rank already decides.
-      ## Point hidden behind drawn disc is not either; see `pickAt`.
+    count_rivals*: int  ## How many objects of winner's rank or better stood within reach,
+      ##   winner included; zero where nothing was picked.
+      ##   Reach is `RADIUS_CROWD_TOUCH`, or wider for point whose pick radius is wider.
+      ##     Finite plane counts where ray meets its disc, and sky counts always.
+      ##   One where pick is unambiguous.
+      ##     Touch has no hover ring to say which of several finger is over, so its drag refuses
+      ##       to start above one; see `interaction.beginDrag`.
+      ##   Winner's rank or better: point beside picked line is rival, since finger may have
+      ##     meant it; plane under picked point is not, since rank already decides.
+      ##   Point hidden behind drawn disc is not either; see `pickAt`.
 
   Hider = object  ## Define one drawn disc cursor lies inside, as seen on screen.
     depth: float  ## Along sight axis, from eye.
@@ -169,16 +171,32 @@ type
     depth_best: float  ## Winner's depth along sight axis; `Inf` where nothing won.
     hiders: Hiders  ## Drawn discs cursor lay inside, gathered as walk went.
 
+  PlacementsWhole* = array[OBJECTS_MAX, Placement]  ## Define frame's placements, by handle.
+    ##   Whole by its type: each handle below scene's bound has its entry, so walk to bound
+    ##     never reads past end.
+    ##   Each front-end holds two, for this frame and frame before; see `main.turnFrame` and
+    ##     `bridge.PLACEMENTS_FRAME`.
+
+  PlacementsNone* = object  ## Define no frame's placements: reader places what it reads.
+    ##   For caller holding no frame, as storyboard's capture and suite case do.
+
+  PlacementsHeld* = PlacementsWhole | PlacementsNone
+    ## Define what caller holds of frame's placements, so that type selects reader's form.
+    ##   Type selects reader's form at compile time, by `when` or by overload of `placementAt`:
+    ##     no test of value at runtime selects it.
+
   AnchorZoom* = object  ## Define what zoom holds still, and whether it stands somewhere.
     at*: Position  ## Point, about view origin, that keeps its pixel through zoom.
     floor_reach*: float  ## How near wheel may come to `at`.
-      ## Point's is reach at which its depth fills frame (`depthFilling`): nearer shows
-      ## nothing more of it. Line's and plane's is none: line is drawn at fixed width and
-      ## plane at fixed extent, never at radius, so neither has surface to stop at.
+      ##   Point's is reach at which its depth fills frame (`depthFilling`): nearer shows
+      ##     nothing more of it.
+      ##   Line's and plane's is none: line is drawn at fixed width and plane at fixed extent,
+      ##     never at radius, so neither has surface to stop at.
     is_standing*: bool  ## Whether `at` is where point or line stands, not crossing of ray.
-      ## What stands somewhere has surface to stop at, so selection's wheel floors at it;
-      ## see `interaction.dollyAbout`. Plane is crossing, met where ray happens to fall, so
-      ## wheel stopped there would stop at nothing reader picked.
+      ##   What stands somewhere has surface to stop at, so selection's wheel floors at it.
+      ##     See `interaction.dollyAbout`.
+      ##   Plane is crossing, met where ray happens to fall, so wheel stopped there would stop
+      ##     at nothing reader picked.
 
 
 func towards*(start, finish: ScreenPosition; fraction: float): ScreenPosition =
@@ -395,7 +413,8 @@ func positionOnObjectUnder(
   ##   Point stands where it stands, plane is met where ray crosses it, line is read at
   ##   nearest point to ray; see `positionOnLineNearest`.
   ##   `placed` is object's placement, which says what it is, which way line runs and
-  ##   plane faces: nothing is classified, or tested for horizon, again.
+  ##   plane faces: nothing is classified again. Anchor tests horizon only where object
+  ##   passes through origin.
   ##   Anchor is support of `geometry`, read once, as hit has always been reckoned: support
   ##   of point differs from its place by rounding, and plane's disc centre is not support.
   ##   `geometry` is world's, so its anchor is read about `origin`, and plane is met as
@@ -414,7 +433,7 @@ func positionOnObjectUnder(
   of Case.Nothing, Case.PointToward, Case.LineAcross, Case.PlaneEverywhere: return
   let heading = direction(ray)
   if heading.isNone: return
-  let anchor_world = positionAnchor(geometry, is_horizon = false)
+  let anchor_world = positionAnchor(geometry)
   if anchor_world.isNone: return
   let anchor = anchor_world.get.toView(origin)
   var found = none(Position)
@@ -548,7 +567,7 @@ proc pickWalk(
   view_projection: Matrix4;
   width, height: int;
   cursor: ScreenPosition;
-  placed: openArray[Placement];
+  placed: PlacementsHeld;
   hiders_known: Hiders;
   is_points_only: bool;
   rank: Rank;
@@ -560,7 +579,7 @@ proc pickWalk(
   ##   `is_points_only` skips every other kind, for second pass whose winner is already
   ##   known to be point.
   ##   `rank` says which object within reach wins; see `Rank`. `reach_eye` is how far, in
-  ##   pixels, `Rank.Eye` reaches from cursor; rivals are counted at `RADIUS_CROWD_TOUCH`.
+  ##   pixels, `Rank.Eye` reaches from cursor; rivals count as `PickReport.count_rivals` says.
   ##     Past `RADIUS_CROWD_TOUCH` it takes only object within `FACTOR_ANCHOR_DEPTH` of
   ##     distance to pivot: star there is none of what reader means, and held it carried
   ##     pinch in out about it.
@@ -581,9 +600,10 @@ proc pickWalk(
     distance_best = Inf
     depth_best = Inf
     hiders: Hiders
-    counts_crowd: array[5, int]  # Per rank, within `RADIUS_CROWD_TOUCH`.
+    counts_crowd: array[5, int]  # Per rank, rivals of pick; see `crowd`.
 
   template crowd(priority: int) = inc counts_crowd[priority]
+    ## Count one more rival of pick at `priority`.
 
   # Rank within kind by what is literally under pointer.
   #   Disc cursor lies inside beats every point it does not, and among those nearest eye
@@ -597,6 +617,8 @@ proc pickWalk(
     depths_nearest = [Inf, Inf, Inf, Inf, Inf]
 
   template consider(priority: int; distance, depth: float; is_under: bool) =
+    ## Weigh `handle` as candidate at `priority`, by rule of `rank`, against best pick so far.
+    ##   Under `Rank.Eye` off every disc, keep nearest of each priority instead, settled after walk.
     if rank == Rank.Eye and not is_under:
       if depth < depths_nearest[priority]:
         depths_nearest[priority] = depth
@@ -615,9 +637,9 @@ proc pickWalk(
         is_under_best = is_under
         handle_best = some(handle)
 
-  # Ask once whether caller brought whole frame's placements; cannot change mid-walk.
-  let is_placement_given = placed.len >= OBJECTS_MAX
-  var placement_here: Placement  # Filled per handle only where caller brought none.
+  # Type of `placed` says whether caller brought frame's placements; see `PlacementsHeld`.
+  when placed is PlacementsNone:
+    var placement_here: Placement  # Filled per handle, since caller brought none.
 
   # Walk by handle to `bound`, not to capacity.
   #   Runs per pointer move, and pool walked to capacity tests every empty handle to rank
@@ -626,14 +648,19 @@ proc pickWalk(
   #   By-handle readers, never `pairs`, which copies whole scene per live handle on JS backend.
   for handle in 0..<scene.bound:
     if not scene.isAlive(handle) or not scene.isVisible(handle): continue
-    if not is_placement_given:
-      placement_here = placeObject(scene.geometryAt(handle), scene.anchorOverrideAt(handle))
     # Read in place, never bound.
     #   `Placement` holds five multivectors, and binding to `let` deep-copies on JS backend.
     #   Both aliases expand to read at each use; confirmed in generated JavaScript that
     #   neither copies.
-    template place: untyped = (if is_placement_given: placed[handle] else: placement_here)
+    when placed is PlacementsWhole:
+      template place: untyped = placed[handle]
+        ## Read placement of `handle` in place.
+    else:
+      placement_here = placeObject(scene.geometryAt(handle), scene.anchorOverrideAt(handle))
+      template place: untyped = placement_here
+        ## Read placement placed here for `handle`.
     template geometry: untyped = scene.geometryAt(handle)
+      ## Read geometry of `handle` in place.
 
     case place.kind
     of Case.Nothing: continue
@@ -820,7 +847,7 @@ proc pickAt*(
   view_projection: Matrix4;
   width, height: int;
   cursor: ScreenPosition;
-  placed: openArray[Placement] = [];
+  placed: PlacementsHeld = PlacementsNone();
   rank = Rank.Pointer;
   reach_eye = RADIUS_CROWD_TOUCH;
 ): PickReport =
@@ -829,13 +856,12 @@ proc pickAt*(
   ##   `rank` of `Rank.Eye` takes object nearest eye within `reach_eye` instead, for zoom.
   ##   `placed` is frame's own placements, where caller has them.
   ##     `tessellate.placeObject` already answers what object is and where, and
-  ##     front-end holding frame's answers (`bridge.PLACEMENTS`, `main.PLACEMENTS`) hands
-  ##     them over instead of having walk ask again.
+  ##     front-end holding frame's answers (`bridge.PLACEMENTS_FRAME`, `main.PLACEMENTS`)
+  ##     hands them over instead of having walk ask again.
   ##     Pick then ranks *what was drawn*, off frame's one derivation, and runs no placing
   ##     side of its own.
   ##   Pass nothing and every handle is placed here instead: caller holding no frame's
-  ##   placements, and every suite case. Partial array is treated as none: frame's
-  ##   placements are whole answer or not one.
+  ##   placements, as suite case can. Type of `placed` selects form; see `PlacementsHeld`.
   ##   None where nothing visible falls within its shape's pick radius.
   ##   Every drawn shape is pickable, horizon or not, ranked point, finite line, horizon
   ##   line, finite plane, horizon plane.
@@ -897,7 +923,7 @@ proc pickNearest*(
   view_projection: Matrix4;
   width, height: int;
   cursor: ScreenPosition;
-  placed: openArray[Placement] = [];
+  placed: PlacementsHeld = PlacementsNone();
   rank = Rank.Pointer;
   reach_eye = RADIUS_CROWD_TOUCH;
 ): Option[int] =
@@ -964,16 +990,15 @@ func depthFilling*(radius: float; scale: DrawExtent; width, height: int): float 
       (scale.tangentHalfView * hypot(float(width), float(height)))
 
 
-func isWhole*(placed: openArray[Placement]): bool = placed.len >= OBJECTS_MAX
-  ## Report whether caller handed frame's placements whole, by handle.
-  ##   Partial array is none: frame's placements are whole answer or not one.
-
-
-func placementAt*(placed: openArray[Placement], scene: Scene, handle: int): Placement =
-  ## Read handle's placement: frame's where caller handed them whole, else placed here.
+func placementAt*(placed: PlacementsWhole, scene: Scene, handle: int): Placement =
+  ## Read handle's placement from frame's placements.
   ##   Copy of one, for reader of one handle; walk of many reads frame's in place.
-  if placed.isWhole: placed[handle]
-  else: toPlacement(scene.geometryAt(handle), scene.anchorOverrideAt(handle))
+  placed[handle]
+
+
+func placementAt*(placed: PlacementsNone, scene: Scene, handle: int): Placement =
+  ## Place handle here, for caller holding no frame's placements.
+  toPlacement(scene.geometryAt(handle), scene.anchorOverrideAt(handle))
 
 
 func isBackdropPlaced(
@@ -1000,26 +1025,27 @@ func isBackdropUnder*(
   handle: int;
   scale: DrawExtent;
   width, height: int;
-  placed: openArray[Placement] = [];
+  placed: PlacementsHeld = PlacementsNone();
 ): bool =
   ## Report whether hovered object is backdrop: horizon plane, plane nearly filling view, or
-  ## point filling it.
+  ##   point filling it.
   ##   Backdrop is click and hold pivot, never drag handle: press on it falls through to
-  ##   camera, or view cannot be moved while plane fills every pixel.
-  ##   Point fills view as reader zooms into it, and then left no glass to press: drag
-  ##   armed on it, and view could come no nearer. Judged by sphere drawn, as plane is by
-  ##   disc; see `mesh.radiusDrawnAt`.
-  ##   `placed` is frame's placements, where caller has them, read in place; pass nothing and
-  ##   object is placed here.
-  if placed.isWhole:
-    return isBackdropPlaced(placed[handle], scene.radiusAt(handle), scale, width, height)
-  isBackdropPlaced(
-    toPlacement(scene.geometryAt(handle), scene.anchorOverrideAt(handle)),
-    scene.radiusAt(handle),
-    scale,
-    width,
-    height,
-  )
+  ##     camera, or view cannot be moved while plane fills every pixel.
+  ##   Point fills view as reader zooms into it, and then left no glass to press: drag armed on
+  ##     it, and view could come no nearer.
+  ##     Judged by sphere drawn, as plane is by disc; see `mesh.radiusDrawnAt`.
+  ##   `placed` is frame's placements, where caller has them, read in place.
+  ##     Pass nothing and object is placed here.
+  when placed is PlacementsWhole:
+    isBackdropPlaced(placed[handle], scene.radiusAt(handle), scale, width, height)
+  else:
+    isBackdropPlaced(
+      toPlacement(scene.geometryAt(handle), scene.anchorOverrideAt(handle)),
+      scene.radiusAt(handle),
+      scale,
+      width,
+      height,
+    )
 
 
 func isAnchorNear(anchor: Position, camera: Camera, scale: DrawExtent): bool =
@@ -1034,7 +1060,7 @@ func positionUnderPointerOn*(
   scale: DrawExtent;
   width, height: int;
   cursor: ScreenPosition;
-  placed: openArray[Placement] = [];
+  placed: PlacementsHeld = PlacementsNone();
 ): Option[Position] =
   ## Solve where one object stands under `cursor`, about view origin.
   ##   Point at its place, line at its point nearest sight ray, plane where ray crosses it.
@@ -1046,18 +1072,19 @@ func positionUnderPointerOn*(
   let
     frame_camera = camera.frame
     ray = castRay(camera, scale.eye, frame_camera, width, height, cursor)
-  if placed.isWhole:
-    return positionOnObjectUnder(
+  when placed is PlacementsWhole:
+    positionOnObjectUnder(
       placed[handle], scene.geometryAt(handle), ray, scale.plane_eye, scale.eye_point, scale.origin
     )
-  positionOnObjectUnder(
-    toPlacement(scene.geometryAt(handle), scene.anchorOverrideAt(handle)),
-    scene.geometryAt(handle),
-    ray,
-    scale.plane_eye,
-    scale.eye_point,
-    scale.origin,
-  )
+  else:
+    positionOnObjectUnder(
+      toPlacement(scene.geometryAt(handle), scene.anchorOverrideAt(handle)),
+      scene.geometryAt(handle),
+      ray,
+      scale.plane_eye,
+      scale.eye_point,
+      scale.origin,
+    )
 
 
 proc anchorZoomAt*(
@@ -1067,7 +1094,7 @@ proc anchorZoomAt*(
   view_projection: Matrix4;
   width, height: int;
   cursor: ScreenPosition;
-  placed: openArray[Placement] = [];
+  placed: PlacementsHeld = PlacementsNone();
   is_banded = true;
   reach_eye = RADIUS_CROWD_TOUCH;
 ): Option[AnchorZoom] =

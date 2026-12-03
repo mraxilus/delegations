@@ -36,7 +36,7 @@ import std/[algorithm, sequtils, strutils, tables]
 import ./[reports, views]
 
 
-const
+const  #  TODO: Document.
   GUARDS_UNREAD = ["isMainModule", "compileOption"]  ## Words of condition naming no configuration.
   PRAGMAS_DEFINE = ["booldefine", "define"]  ## Pragmas giving value of constant from define.
   MESSAGE_ORDER = "Configuration build gets by default comes first; got `"
@@ -44,7 +44,7 @@ const
     "Definitions of one configuration standing next to each other share one block; got `"
 
 
-type
+type  #  TODO: Document.
   KindSite {.pure.} = enum  ## Define how site breaks rule.
     Join  ## Block of configuration standing next to block of same one.
     Order  ## Two-way branch putting default last.
@@ -268,10 +268,15 @@ func checkConfigurations*(path, source: string; configurations: Configurations):
         Rule.BlockConfiguration,
         MESSAGE_JOIN & head & "` at lines `" & $(site.first + 1) & "` and `" & $(site.head + 1) &
           "`.",
+        help = "join the two blocks into one block of the configuration",
       )
     of KindSite.Order, KindSite.Pair:
       result.add initReport(
-        path, site.head + 1, Rule.BlockConfiguration, MESSAGE_ORDER & head & "` first."
+        path,
+        site.head + 1,
+        Rule.BlockConfiguration,
+        MESSAGE_ORDER & head & "` first.",
+        help = "put the block of the configuration that the build gets by default first",
       )
 
 

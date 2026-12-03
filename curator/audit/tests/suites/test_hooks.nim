@@ -2,12 +2,12 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[json, options, os, osproc, sequtils, strutils, tempfiles, unittest]
-import ../../src/[findings, hooks, lags, tree]
-import ./fixtures
+import std/[algorithm, json, options, os, osproc, sequtils, strutils, tempfiles, unittest]
+import ../../src/[findings, hooks, lags, markdown, tree]
+import ./[fixtures, fixtures_claims]
 
 
-const
+const  #  TODO: Document.
   BRANCH = "contributor/ronri/pga_benchmark/gap-list"
   ROLE = "**Role:** contributor/ronri/pga_benchmark"
   SIGNOFF = """
@@ -143,17 +143,43 @@ The gap list reads the baseline of each algebra.
 - **Cause of each miss:** the diff was smaller than the delegate read.
 """
     ## Block that answers report of critic, each cell under `Predicted` quoting `PREDICTION`.
-  RULE_CELL = "Cell under `Predicted` is one whole claim of `## Prediction` block that call " &
+  RULE_CELL = "cell under `Predicted` is one whole claim of `## Prediction` block that call " &
     "took, up to its confidence, percentiles or resolution criterion, or before final full " &
     "stop of bullet with none, with or without its label of one word that opens with capital, " &
-    "or `No prediction` (GUIDE.md, Prediction, critic and reflection)"
+    "or `No prediction` (curator/audit/PROVENANCE.md, Quotes of claims)"
     ## Rule that finding of each cell under `Predicted` states, as rules of D2 c, D5 b,
-    ##   7017902016, 7018501890 and 7022872980 of #969 give it.
+    ##   7017902016, 7018501890 and 7022872980 of #969 give it; record states it, since GUIDE.md
+    ##   states tables alone (#1028).
+  REFUSAL_NO_TABLE = "reflection holds table of claims: table whose header holds `#`, " &
+    "`Judgement` or `Estimate @ 90%`, in form of judgements or estimates (GUIDE.md, Prediction, " &
+    "critic and reflection), or table whose header holds `Predicted`, as block of bullets takes " &
+    "it (curator/audit/PROVENANCE.md, Quotes of claims)"
+    ## Finding of reflection with no table of claims: each form cites text that states it.
+  REFUSAL_OUTCOME_BULLETS = "cell under `Result` of number of bullets marked ✅ or ⬜ opens with " &
+    "its value, bare in unit its text names, with no scale for cost or time, or with mark of " &
+    "that unit: `$` for cost, `s`, `min` or `h` after space for time " &
+    "(curator/audit/PROVENANCE.md, Quotes of claims); got `"
+    ## Start of finding of result of number of bullets that reads no value in unit of its text.
+  REFUSAL_OUTCOME = "cell under `Result` of estimate marked ✅ or ⬜ opens with its value in unit " &
+    "of its cells: `$` for cost, `s`, `min` or `h` after space for time, bare number for tokens " &
+    "or count (GUIDE.md, Prediction, critic and reflection); got `"
+    ## Start of finding of result of estimate of table that reads no value in unit of its cells.
+  NUMBERS_BULLETS = "## Prediction\n\n**Subagent:** builder of the fix, fresh context.\n\n" &
+    "- Work: tokens summed over its requests: 100,000, 160,000 and 300,000, as the 5th, 50th " &
+    "and 95th percentiles.\n- Cost: cost at list price: $0.40, $0.90 and $2.00, as the 5th, " &
+    "50th and 95th percentiles.\n- Time: time to its report, in minutes: 5, 12 and 30, as the " &
+    "5th, 50th and 95th percentiles.\n- Count: findings that the report ranks: 3, 6 and 11, as " &
+    "the 5th, 50th and 95th percentiles.\n"
+    ## Block of bullets of number of each unit, as GUIDE.md wrote it before tables.
+  CLAIMS_BULLETS = ["tokens summed over its requests: 100,000, 160,000 and 300,000",
+    "cost at list price: $0.40, $0.90 and $2.00", "time to its report, in minutes: 5, 12 and 30",
+    "Count: findings that the report ranks: 3, 6 and 11"]
+    ## Claim of each number of `NUMBERS_BULLETS`, in order, as cell quotes it.
 
 
 func messages(found: seq[Finding]): seq[string] =
   ## Read messages of findings.
-  found.mapIt(it.message)
+  found.mapIt(it.brief)
 
 
 func closing(text: string): seq[string] =
@@ -165,7 +191,7 @@ func closing(text: string): seq[string] =
 
 func citedBare(message: string): seq[string] =
   ## Read reference each finding of `checkReferencesBare` names, in order.
-  checkReferencesBare(message).mapIt(it.message.split('`')[1])
+  checkReferencesBare(message).mapIt(it.brief.split('`')[1])
 
 
 func lineUser(text: string, kind = ""): string =
@@ -255,23 +281,28 @@ proc blocksHeld(transcript: string, kinds: openArray[string] = KINDS): seq[strin
   transcript.parseTurn.subagents.checkBlocks(kinds).messages
 
 
+proc rulesHeld(transcript: string, kinds: openArray[string] = KINDS): seq[string] =
+  ## Read id of each finding `checkBlocks` gives transcript at stop, for kinds.
+  transcript.parseTurn.subagents.checkBlocks(kinds).mapIt(it.rule)
+
+
 func refusalCell(cell: string): string =
   ## Write finding of cell under `Predicted` that is neither whole claim of block call took nor
   ##   `No prediction`, as rules of D5 b, 7017902016 and 7018501890 of #969 state it.
-  RULE_CELL & "; got `" & cell & "`."
+  RULE_CELL & "; got `" & cell & "`"
 
 
 func refusalEmpty(row: int): string =
   ## Write finding of empty cell under `Predicted` in row, which states rule as `refusalCell`
   ##   does, so it names `No prediction` as form of miss.
-  RULE_CELL & "; got empty cell in row `" & $row & "`."
+  RULE_CELL & "; got empty cell in row `" & $row & "`"
 
 
 func refusalCall(kind, description: string, hint = ""): string =
   ## Write finding of call of kind that took no block, with hint after its description.
-  "Call of subagent of kind takes `## Prediction` block of model turn before its own, and " &
+  "call of subagent of kind takes `## Prediction` block of model turn before its own, and " &
     "after each earlier turn that starts subagent (GUIDE.md, Prediction, critic and " &
-    "reflection); got none for `" & kind & "` call `" & description & "`" & hint & "."
+    "reflection); got none for `" & kind & "` call `" & description & "`" & hint
 
 
 func hintNamed(named: string): string =
@@ -289,6 +320,7 @@ func predicting(kind: string): string =
 proc quoted(bullets, cell: string): seq[string] =
   ## Read findings of reflection whose one row holds cell under `Predicted`, after report of
   ##   critic, where block that call of `reviewer` took holds bullets alone.
+  ##   Its result opens with bare value, which number of bullets of each unit reads (#1028).
   let prediction = "## Prediction\n\n**Subagent:** reviewer of the diff, fresh context.\n\n" &
     bullets & "\n"
   blocksHeld(lineUser("Review the diff.", "human") & lineSaid(prediction) &
@@ -296,7 +328,58 @@ proc quoted(bullets, cell: string): seq[string] =
     linesAgent("reviewer") & lineSaid("Started.") & lineHandback("reviewer", "areviewer") &
     linesAgent("critic") & lineSaid("The critic runs.") & lineHandback("critic") &
     lineSaid("## Reflection\n\n| State | Confidence | Predicted | Result |\n" &
-      "| --- | --- | --- | --- |\n| ✅ | 70% | " & cell & " | it holds |\n"))
+      "| --- | --- | --- | --- |\n| ✅ | 70% | " & cell & " | 1, it holds |\n"))
+
+
+proc heldReflection(prediction, reflection: string): seq[string] =
+  ## Read findings `checkBlocks` gives reflection after report of critic, where call of `builder`
+  ##   took block prediction of turn of its own.
+  blocksHeld(lineUser("Build it.", "human") & lineSaid(prediction) &
+    lineUser("<task-notification>timer</task-notification>", "task-notification") &
+    linesAgent("builder") & lineSaid("Started.") & lineHandback("builder", "abuilder") &
+    linesAgent("critic") & lineSaid("The critic runs.") & lineHandback("critic") &
+    lineSaid(reflection))
+
+
+proc heldBlock(prediction: string): seq[string] =
+  ## Read findings `checkBlocks` gives turn whose last message is block prediction.
+  blocksHeld(lineUser("Build it.", "human") & lineSaid(prediction))
+
+
+func fixed(reflection: string): string =
+  ## Write reflection with each part of claim of `QUOTES_PART` as whole claim.
+  result = reflection
+  for (part, whole) in QUOTES_PART: result = result.replace(part, whole)
+
+
+func blockEstimate(text: string, cells: array[3, string], has_criterion = true): string =
+  ## Write block of one estimate of text with cells, and its criterion where asked.
+  "## Prediction\n\n**Subagent:** builder of the fix, fresh context.\n\n" &
+    "**Estimates.** One estimate.\n\n| # | Estimate @ 90% | 5th | 50th | 95th |\n" &
+    "| --- | --- | ---: | ---: | ---: |\n| 1 | " & text & " | " & cells.join(" | ") & " |\n\n" &
+    (if has_criterion: "| # | Resolution criterion |\n| --- | --- |\n| 1 | The line. |\n" else: "")
+
+
+func isNear(value, expected: float): bool =
+  ## Decide whether value lies within one part in `10^12` of expected one, or of one near zero.
+  abs(value - expected) <= 1e-12 * max(1.0, abs(expected))
+
+
+func tableColumns(
+  text, header: string, columns: openArray[int], names: openArray[string] = []
+): string =
+  ## Write text whose table that line header opens holds its columns of indices given, in that
+  ##   order, each cell with them; header holds names in their place where given.
+  var lines = text.split('\n')
+  let start = lines.find(header)
+  doAssert start >= 0, header
+  var k = start
+  while k < lines.len and lines[k].startsWith("|"):
+    let cells = lines[k][1 ..< ^1].split('|').mapIt(it.strip)
+    lines[k] = "| " & (if k == start and names.len > 0: @names else: columns.mapIt(cells[it]))
+      .join(" | ") & " |"
+    inc k
+  lines.join("\n")
 
 
 
@@ -360,7 +443,7 @@ suite "Hooks":
       other = repoTemp()
       scratch = createTempDir("delegations_", "_links")
       constitution = root / "CONSTITUTION.md"
-      refusals_scope = @["Path outside branch scope `contributor/ronri/pga_benchmark/`."]
+      refusals_scope = @["path outside branch scope `contributor/ronri/pga_benchmark/`"]
     defer: removeDir(root)
     defer: removeDir(other)
     defer: removeDir(scratch)
@@ -522,6 +605,7 @@ suite "Hooks":
       refusal_stayed  # its own text, one line from old text of moved lock
     check refused(root, branch, nimble, "Edit", edit_version) ==
       checkPathEdit(branch, nimble).messages
+    check checkPathEdit(branch, nimble).anyIt(it.rule == "koch.contributor-files")
     for other in ["contributor/bangu/lojban_tagger/move", "curator/audit/move"]:
       let refusal_other = checkPathEdit(other, lock).messages
       check refusal_other.len == 1
@@ -541,14 +625,17 @@ suite "Hooks":
 
 
   test "bash refusals":
-    check checkBash("main", "git commit -m x", false).messages[0].contains("Never commit to `main`")
+    check checkBash("main", "git commit -m x", false).messages[0].contains("never commit to `main`")
+    check checkBash("main", "git commit -m x", false)[0].rule == "koch.commit-to-main"
     check checkBash("claude/tool-named", "git push -u origin claude/tool-named", false).len == 1
     check checkBash(BRANCH, "git push -u origin " & BRANCH, false).len == 0
     check checkBash(BRANCH, "git push --force", false).messages[0].contains("XI.2")
+    check checkBash(BRANCH, "git push --force", false)[0].rule == "koch.history-rewrite"
     check checkBash(BRANCH, "git push -f origin x", false).len == 1
     check checkBash(BRANCH, "git push --no-verify -u origin x", false).messages[0].contains(
       "duty 3",
     )  # pre-push hook skipped
+    check checkBash(BRANCH, "git push --no-verify -u origin x", false)[0].rule == "koch.push-verify"
     check checkBash(BRANCH, "git commit --no-verify -m x", false).len == 0  # push alone
     check checkBash(BRANCH, "git commit --amend --no-edit", true).len == 1  # pushed head
     check checkBash(BRANCH, "git commit --amend --no-edit", false).len == 0  # local head
@@ -589,10 +676,13 @@ suite "Hooks":
       .len == 0  # no branch holds coordinator, so none is compared
     let no_role = "Hello.\n" & foot
     check checkBody("mcp__github__add_issue_comment", BRANCH, "", no_role, [], false)
-      .messages[0] == "Post must open with `" & ROLE & "`; got `Hello.`."  # opening alone
+      .messages[0] == "post must open with `" & ROLE & "`; got `Hello.`; expect `" & ROLE & "`"
     let noted = "<!-- note -->\n" & ROLE & "\n\nOne short claim.\n"
     check checkBody("mcp__github__add_issue_comment", BRANCH, "", noted, [], false).messages ==
-      @["Post must open with `" & ROLE & "`; got `<!-- note -->` above `" & ROLE & "`."]
+      @["post must open with `" & ROLE & "`; got `<!-- note -->` above `" & ROLE & "`; expect `" &
+        ROLE & "`"]
+    check checkBody("mcp__github__add_issue_comment", BRANCH, "", noted, [], false)[0].rule ==
+      "koch.post-role"
     let long = ROLE & "\n\n" & "word ".repeat(26).strip & ".\n" & foot
     check checkBody("mcp__github__add_issue_comment", BRANCH, "", long, [], false)
       .messages.anyIt("25 words" in it)
@@ -605,6 +695,8 @@ suite "Hooks":
       true,
     ).messages
     check issue.anyIt("claim" in it) and issue.anyIt("role label" in it)
+    check checkBody("mcp__github__issue_write", BRANCH, "fix(x): do thing", good, ["bug"], true)
+      .mapIt(it.rule) == @["koch.issue-title", "koch.issue-label"]
     check checkBody("mcp__github__issue_write", BRANCH, "A claim", good, ["curator"], true).len == 0
     check checkBody("mcp__github__issue_write", BRANCH, "Any title", good, ["curator"], false)
       .len == 0  # update reads neither title nor labels
@@ -638,9 +730,11 @@ suite "Hooks":
       let is_create = tool == "mcp__github__create_pull_request"
       check checkBody(tool, BRANCH, "t", form, [], is_create).len == 0
       check checkBody(tool, BRANCH, "t", old, [], is_create).messages
-        .mapIt(it.startsWith("Pull request body holds `## What`")) == @[true]
+        .mapIt(it.startsWith("pull request body holds `## What`")) == @[true]
       check checkBody(tool, BRANCH, "t", form.replace("One point.", "It fixes #12."), [], is_create)
-        .messages.mapIt(it.startsWith("Body holds closing keyword")) == @[true]
+        .messages.mapIt(it.startsWith("body holds closing keyword")) == @[true]
+      check checkBody(tool, BRANCH, "t", form.replace("One point.", "It fixes #12."), [], is_create)
+        .mapIt(it.rule) == @["koch.closing-keyword"]
 
 
   test "example of #845 is refused on two rules alone, which form keeps (#845)":
@@ -654,11 +748,11 @@ suite "Hooks":
       [],
       true,
     ).messages == @[
-      "Body holds closing keyword before issue only on line of its own, as `Closes #783`, " &
-        "since GitHub closes issue whatever sentence says; drop keyword, or put issue first, " &
-        "as `#783 stays open`; got `Closes #783`.",
-      "Sentence must hold at most 25 words; split it (ASD-STE100); got `Machine counts under " &
-        "valgrind and gcc 13.3.0, on ...`.",
+      "body holds closing keyword before issue only on line of its own, as `Closes #783`, " &
+        "since GitHub closes issue whatever sentence says; got `Closes #783`; help: drop " &
+        "keyword, or put issue first, as `#783 stays open`",
+      "sentence must hold at most 25 words (ASD-STE100); got `Machine counts under valgrind " &
+        "and gcc 13.3.0, on ...`; help: split it",
     ]
 
 
@@ -694,14 +788,15 @@ suite "Hooks":
     check checkSignoff(SIGNOFF, BRANCH).messages == newSeq[string]()
     check checkSignoff(PLAIN, BRANCH).messages == newSeq[string]()  # no decision
     check checkSignoff("Done.\n", BRANCH).messages[0].contains("holds no")
+    check checkSignoff("Done.\n", BRANCH)[0].rule == "koch.sign-off"
     check checkSignoff(SIGNOFF & "\n## After\n", BRANCH)
-      .messages.anyIt("Nothing follows sign-off" in it)  # heading rule, not Next step rule
+      .messages.anyIt("nothing follows sign-off" in it)  # heading rule, not Next step rule
     check checkSignoff(SIGNOFF.replace("**Summary:**", "**Gist:**"), BRANCH)
       .messages.anyIt("lacks `**Summary:**`" in it)
     check checkSignoff(SIGNOFF.replace("**Role:** contributor/ronri", "**Role:** curator"), BRANCH)
       .messages.anyIt("role must be" in it)
     check checkSignoff(SIGNOFF & "\nTrailing.\n", BRANCH)
-      .messages.anyIt("Nothing follows Next step" in it)
+      .messages.anyIt("nothing follows Next step" in it)
 
 
   test "sign-off parts come in order Architect set":
@@ -728,7 +823,7 @@ suite "Hooks":
     check checkSignoff(SIGNOFF.replace(state, ""), BRANCH)
       .messages.anyIt("lacks `**State:**`" in it)
     check checkSignoff(SIGNOFF.replace("**State:** blocked", "**State:** stuck"), BRANCH)
-      .messages.anyIt("state is one of" in it and "got `stuck`." in it)  # word, not branch
+      .messages.anyIt("state is one of" in it and "got `stuck`" in it)  # word, not branch
     let spaced = checkSignoff(SIGNOFF.replace("**State:** blocked,", "**State:** blocked"), BRANCH)
       .messages
     check spaced.len == 1 and "state line gives state word" in spaced[0]  # word ends at space too
@@ -772,16 +867,16 @@ suite "Hooks":
 
   test "stop hook asks for diff of each error alone, never whole message or its lines again":
     # Message stands on screen once hook reads it, so resent message reads twice (D1 of #570),
-    #   and so does each paragraph sent again around one mended phrase.
+    #   and so does each paragraph sent again around one fixed phrase.
     let
       ended = checkEndTurn("Pushed.\n", BRANCH, is_writing = true)
       reason = reasonStop(ended & checkNumbersBare("See #12.\n"), [])
-    check reason.startsWith("Mend message that ends this turn (GUIDE.md, Output contract).")
+    check reason.startsWith("Fix message that ends this turn (GUIDE.md, Output contract).")
     check "Reply with a diff of each error alone: one `diff` block" in reason
-    check "each wrong phrase after `-`, that phrase mended after `+`" in reason
+    check "each wrong phrase after `-`, that phrase fixed after `+`" in reason
     check "never send it, a line of it, or its sign-off again" in reason
     check reason.splitLines.len == 3  # reason line, then one line for each finding
-    check "got neither" in reason.splitLines[1]
+    check reason.splitLines[1].startsWith("koch.turn-end: message=\"turn that pushed")  # line form
 
 
   test "stop hook asks for read of unread queue, and no diff for it (#742)":
@@ -792,9 +887,9 @@ suite "Hooks":
       both = reasonStop(checkNumbersBare("See #12.\n"), unread)
     check reason.startsWith("Read queue before this sign-off stands (GUIDE.md, Output contract)")
     check "take first what waits there, and reply with one line naming it, and no diff" in reason
-    check "Mend message" notin reason
+    check "Fix message" notin reason
     check reason.splitLines.len == 2  # reason line, then finding
-    check both.startsWith("Mend message") and "Read queue before" in both
+    check both.startsWith("Fix message") and "Read queue before" in both
     check both.splitLines.len == 4  # each reason line, each before its finding
 
 
@@ -806,7 +901,9 @@ suite "Hooks":
       role = "contributor/ronri/pga_benchmark, branch `gap-list`"
     let curator = PLAIN.replace(role, "curator, at main")
     check checkSignoffRead(curator, [Call(name: "mcp__github__actions_list")])
-      .messages.anyIt("labelled `curator`" in it and "got none" in it)
+      .messages.anyIt("labelled `curator`" in it)
+    check checkSignoffRead(curator, [Call(name: "mcp__github__actions_list")])[0].rule ==
+      "koch.issue-read"
 
     # Tool read counts where it names role label or none, and asks for more than closed issues.
     check checkSignoffRead(curator, [Call(name: list, labels: @["curator"], state: "open")])
@@ -860,11 +957,11 @@ suite "Hooks":
     const working = "Pushed.\n\n**Working:** run 890 of `check`, whose result wakes me.\n"
     check checkEndTurn(SIGNOFF, BRANCH, is_writing = true).len == 0
     check checkEndTurn(working, BRANCH, is_writing = true).len == 0
-    check checkEndTurn("Pushed.\n", BRANCH, is_writing = true).messages.anyIt("got neither" in it)
+    check checkEndTurn("Pushed.\n", BRANCH, is_writing = true).messages.anyIt("turn that" in it)
     check checkEndTurn("Pushed.\n\n**Working:**\n", BRANCH, is_writing = true)
-      .messages.anyIt("got neither" in it)  # names nothing
+      .messages.anyIt("turn that" in it)  # names nothing
     check checkEndTurn(working & "\nMore.\n", BRANCH, is_writing = true)
-      .messages.anyIt("got neither" in it)  # working line is last
+      .messages.anyIt("turn that" in it)  # working line is last
     check checkEndTurn(SIGNOFF.replace("**Summary:**", "**Gist:**"), BRANCH, is_writing = true)
       .messages.anyIt("lacks `**Summary:**`" in it)  # sign-off read in full
     let working_state = PLAIN.replace("**State:** done", "**State:** working")
@@ -883,7 +980,8 @@ suite "Hooks":
     # Sign-off in fence is quoted example, so message holds none, and no read follows it.
     let quoted = "The form:\n\n```md\n" & gist & "```\n"
     check checkEndTurn(quoted, BRANCH, is_writing = false).len == 0
-    check checkEndTurn(quoted, BRANCH, is_writing = true).messages.anyIt("got neither" in it)
+    check checkEndTurn(quoted, BRANCH, is_writing = true).messages.anyIt("turn that" in it)
+    check checkEndTurn(quoted, BRANCH, is_writing = true).anyIt(it.rule == "koch.turn-end")
     check checkEndTurn(quoted & "\n" & SIGNOFF, BRANCH, is_writing = true).len == 0  # real one
     check checkSignoffRead(quoted, []).len == 0
 
@@ -894,6 +992,7 @@ suite "Hooks":
       "[the fixers (#441)][#441].\n\n[#457]: https://x/457\n[#441]: https://x/441\n"
     check checkNumbersBare(linked).len == 0
     check checkNumbersBare("Merged #463.\n").messages.anyIt("`#463` bare before any link" in it)
+    check checkNumbersBare("Merged #463.\n").anyIt(it.rule == "koch.bare-number")
     check checkNumbersBare("[the ledger fix (#456)](https://x/456) merged, so #456 closes.\n")
       .len == 0  # after its link, number alone
     check checkNumbersBare("Merged #456.\n\n[The ledger fix (#456)](https://x/456) holds.\n")
@@ -913,6 +1012,8 @@ suite "Hooks":
     check checkLinksReference("[the ledger fix (#456)](https://x/456) merged.\n").len == 0
     check checkLinksReference("[the fixers (#441)][#441].\n\n[#441]: https://x/441\n")
       .messages.anyIt("`[#441]` by reference" in it)
+    check checkLinksReference("[the fixers (#441)][#441].\n\n[#441]: https://x/441\n")[0].rule ==
+      "koch.reference-link"
     check checkLinksReference("```\n[#441]: https://x/441\n```\n").len == 0  # code
     check checkLinksReference("[#1]: https://x/1\n[#2]: https://x/2\n").len == 1  # once
 
@@ -922,10 +1023,11 @@ suite "Hooks":
     #   contract). Each passing form stands beside bare `V.2`, so stub reporting nothing fails it
     #   as stub reporting every reference does.
     check checkReferencesBare("X.9 says so.\n").messages == @[
-      "Message cites `X.9` with no description; cite each article and duty first by short " &
-        "description and its reference, as `expression spacing (X.9)`, then reference alone " &
-        "(GUIDE.md, Output contract).",
+      "message cites `X.9` with no description (GUIDE.md, Output contract); help: cite each " &
+        "article and duty first by short description and its reference, as " &
+        "`expression spacing (X.9)`, then reference alone",
     ]
+    check checkReferencesBare("X.9 says so.\n").anyIt(it.rule == "koch.bare-reference")
     check citedBare("It holds under V.2 here.\n") == @["V.2"]
     check citedBare("Then duty 3 waits.\n") == @["duty 3"]
     check citedBare("(X.9) opens the line.\n") == @["X.9"]
@@ -955,7 +1057,7 @@ suite "Hooks":
     check checkSignoff(SIGNOFF.replace("- Where: #310\n", ""), BRANCH)
       .messages.anyIt("lacks `Where:`" in it)
     check checkSignoff(SIGNOFF.replace("- Class: fact", "- Class: urgent"), BRANCH)
-      .messages.anyIt("Class is" in it)
+      .messages.anyIt("class is" in it)
     const others = "- Class: blocks this delegate and "
     check checkSignoff(
       SIGNOFF.replace("- Class: blocks this delegate", others & "the visualiser"),
@@ -978,7 +1080,7 @@ suite "Hooks":
     check checkSignoff(SIGNOFF.replace("a. Keep:", "a. Keep the tests."), BRANCH)
       .messages.anyIt("`<letter>. <label>: <consequence>`" in it)  # no colon closes label
     check checkSignoff(SIGNOFF.replace("- Recommends: **a**,", "- Recommends: **c**,"), BRANCH)
-      .messages.anyIt("Recommends names letter" in it)
+      .messages.anyIt("recommends names letter" in it)
     let period = SIGNOFF.replace("- Recommends: **a**,", "- Recommends: **a**. Keep,")
     check checkSignoff(period, BRANCH).len == 0  # letter closed by period
     check checkSignoff(SIGNOFF.replace("- Recommends: **a**, because", "- Because"), BRANCH)
@@ -987,6 +1089,7 @@ suite "Hooks":
       .messages.anyIt("ends with `?`" in it)
     let asks = SIGNOFF.replace("- Where: #331\n", "- Where: #331\n- Options:\n  - a. Buy: x.\n")
     check checkSignoff(asks, BRANCH).messages.anyIt("offers no option" in it)  # fact asks nothing
+    check checkSignoff(asks, BRANCH).anyIt(it.rule == "koch.decision")
     let picks = SIGNOFF.replace("- Where: #331\n", "- Where: #331\n- Recommends: a\n")
     check checkSignoff(picks, BRANCH).messages.anyIt("picks no option" in it)
 
@@ -1008,7 +1111,7 @@ suite "Hooks":
     check checkSignoff(SIGNOFF.replace("**a. Keep:**", "**a. Keep the tests.**"), BRANCH)
       .messages.anyIt("`<letter>. <label>: <consequence>`" in it)
     check checkSignoff(SIGNOFF.replace("- Recommends: **a**,", "- Recommends: **c**,"), BRANCH)
-      .messages.anyIt("Recommends names letter" in it and "got `c`" in it)
+      .messages.anyIt("recommends names letter" in it and "got `c`" in it)
 
 
   test "sign-off rows name who acts":
@@ -1074,6 +1177,7 @@ suite "Hooks":
       .messages.anyIt("one group for each pull request; got `#331` twice" in it)
     let bare = SIGNOFF.replace(group, group[group.find("| Item |") .. ^1])
     check checkSignoff(bare, BRANCH).messages.anyIt("follows bold line of its group" in it)
+    check checkSignoff(bare, BRANCH).anyIt(it.rule == "koch.sign-off-groups")
 
     # Row holds two cells, and its first opens with state, number and claim.
     const row = "| ✅ 2. Gap list reads each baseline | `koch check` green |"
@@ -1081,6 +1185,10 @@ suite "Hooks":
       SIGNOFF.replace(row, "| ✅ 2. Gap list reads each baseline | `src/` | `koch check` green |"),
       BRANCH,
     ).messages.anyIt("holds two cells" in it and "got `3`" in it)
+    check checkSignoff(
+      SIGNOFF.replace(row, "| ✅ 2. Gap list reads each baseline | `src/` | `koch check` green |"),
+      BRANCH,
+    ).anyIt(it.rule == "koch.sign-off-rows")
     for first in ["✅ Gap list reads", "✅ 2 Gap list reads", "✅ 2. "]:
       check checkSignoff(SIGNOFF.replace("✅ 2. Gap list reads each baseline", first), BRANCH)
         .messages.anyIt("opens first cell with state, number and claim" in it)
@@ -1118,6 +1226,8 @@ suite "Hooks":
       .messages.anyIt("names each carried rule" in it and "got none for `3`" in it)
     check checkSignoff(SIGNOFF.replace("carried 3,", "carried 9,"), BRANCH)
       .messages.anyIt("names rule 1 to 6; got `9`" in it)
+    check checkSignoff(SIGNOFF.replace("carried 3,", "carried 9,"), BRANCH)
+      .anyIt(it.rule == "koch.carried-rules")
 
     # Rule may stand beside two items, and never beside one and in ➖ row too.
     check checkSignoff(SIGNOFF.replace("| `koch check` green |", "| carried 5, green |"), BRANCH)
@@ -1181,6 +1291,7 @@ suite "Hooks":
   test "push and commit message":
     check checkPush("abc\n", "abc").len == 0
     check checkPush("abc", "def").messages[0].contains("exact commit")
+    check checkPush("abc", "def").anyIt(it.rule == "koch.push-check")
     check pathMark("/repo", ".git") == "/repo/.git/koch-check"
     check pathMark("/repo/wt", "/repo/.git/worktrees/wt") ==
       "/repo/.git/worktrees/wt/koch-check"  # worktree's own dir, where `.git` is file
@@ -1206,6 +1317,7 @@ suite "Hooks":
     # Git joins lines before first blank line into subject, so line under subject is subject too.
     let joined = "feat(pga_benchmark): add gaps\nGaps read baseline of each algebra.\n"
     check checkMessage(BRANCH, joined, [], []).messages.anyIt("add gaps Gaps read" in it)
+    check checkMessage(BRANCH, joined, [], []).anyIt(it.rule == "koch.commit-subject")
     # `--amend` runs hook while old head is still among earlier subjects.
     check checkMessage(BRANCH, "feat(pga_benchmark): add gaps\n", ["Old bad subject."], []).len == 0
     # Same bad subject written again is still new finding: one earlier copy cancels one.
@@ -1282,17 +1394,18 @@ suite "Hooks":
     check requests("cd \"$W\" && " & post, "/w")[0].path == "/w/$W/y.md"
 
 
-  test "gh api body hook cannot read is refused with its mend":
+  test "gh api body hook cannot read is refused, with what serves instead":
     # Hook runs before command: shell variable, stdin and file command writes are unread.
     const post = "gh api repos/o/r/issues/7/comments "
     check checkPosts(BRANCH, post & "-F body=@$DIR/x.md", "/w").messages == @[
-      "Hook reads `gh api` post before command runs, so body from shell variable or stdin is " &
-        "unread; name file by literal path; got `/w/$DIR/x.md`.",
+      "hook reads `gh api` post before command runs, so body from shell variable or stdin is " &
+        "unread; got `/w/$DIR/x.md`; help: name file by literal path",
     ]
+    check checkPosts(BRANCH, post & "-F body=@$DIR/x.md", "/w").anyIt(it.rule == "koch.post-body")
     check checkPosts(BRANCH, post & "-F body=@`pwd`/x.md", "/w")
       .messages.anyIt("literal path" in it)  # backtick
     check checkPosts(BRANCH, post & "-F body=@- <<'EOF'\nText.\nEOF", "/w")
-      .messages.anyIt("literal path; got `-`" in it)  # stdin
+      .messages.anyIt("got `-`; help: name file by literal path" in it)  # stdin
     check checkPosts(BRANCH, "cd \"$W\" && " & post & "-F body=@x.md", "/w")
       .messages.anyIt("literal path" in it)  # directory unknown
     check checkPosts(BRANCH, post & "--input -", "/w").messages.anyIt("literal path" in it)
@@ -1302,8 +1415,8 @@ suite "Hooks":
     defer: removeDir(directory)
     let missing = directory / "absent.md"
     check checkPosts(BRANCH, post & "-F body=@" & missing, "/w").messages == @[
-      "Hook reads `gh api` post before command runs, so it cannot read file command itself " &
-        "writes; write file in earlier call; got missing `" & missing & "`.",
+      "hook reads `gh api` post before command runs, so it cannot read file command itself " &
+        "writes; got missing `" & missing & "`; help: write file in earlier call",
     ]
     check checkPosts(BRANCH, "gh api repos/o/r/issues/7/labels -f 'labels[]=$L'", "/w").len == 0
 
@@ -1343,13 +1456,18 @@ suite "Hooks":
       drift = finding(
         "GUIDE.md",
         0,
+        Check.Drift,
         "Base changed sections; read `git diff a..origin/main -- GUIDE.md`; got `## Output " &
           "contract`.",
       )
-      stamp = finding("", 0, "Branch predates code of stamp on base; got `provenance.nim`.")
+      stamp = finding(
+        "", 0, Check.Drift, "Branch predates code of stamp on base; got `provenance.nim`."
+      )
       drifted = contextStart("curator/x", "", "", "## List", "", @[drift, stamp])
-    check "\n  GUIDE.md: Base changed sections" in drifted and "`## Output contract`" in drifted
-    check "\n  Branch predates code of stamp on base; got `provenance.nim`.\n" in drifted  # each
+    check "\n  GUIDE.md: koch.drift: actual=\"## Output contract\" message=\"base changed " &
+      "sections" in drifted  # line form, as each hook prints finding
+    check "\n  koch.drift: actual=\"provenance.nim\" message=\"branch predates code of stamp on " &
+      "base\"\n" in drifted  # each
     check "re-stamp" notin drifted
     # Drift names charter and code of stamp alone, since checker reaches branch through merge
     #   `koch check` judges (#893).
@@ -1382,6 +1500,20 @@ suite "Hooks":
     check "\n" & notices.join("\n") & "\n" in text  # each line, unchanged
     check text.find(notices[1]) > text.find("GUIDE.md: Base changed")  # after drift
     check notices[0] notin contextStart("curator/x", "", "", "## List", "", @[drift])  # none lags
+
+
+  test "start prints past figures of each kind under their line, after lags, and none where none":
+    # GUIDE.md, Prediction, critic and reflection: once log of claims exists, start prints past
+    #   figures of each kind, as base rate (#964); lines come from `linesBase`, each indented.
+    let
+      rates = @["Base rate of `reviewer`: 1 of 1 claims held, mean baseline score 58.5"]
+      lag = "Commit of lock lags main."
+      text = contextStart("curator/x", "", "", "## List", "", @[], [lag], rates)
+      heading = "\nPast figures of each kind, from logs of claims (GUIDE.md, Prediction, critic " &
+          "and reflection):\n"
+    check heading & "  " & rates[0] & "\n" in text
+    check text.find(heading) > text.find(lag)
+    check "Past figures" notin contextStart("curator/x", "", "", "## List", "", @[], [lag])
 
 
   test "start prints headings of record branch works on, with line each opens on (#843)":
@@ -1491,7 +1623,7 @@ suite "Hooks":
     for wake in [
       lineUser(notice, "task-notification"),
       lineUser("Another Claude session sent a message: done.", "peer"),
-      lineUser("Stop hook feedback:\nMend message."),
+      lineUser("Stop hook feedback:\nFix message."),
       lineUser("This session is being continued from a previous conversation."),
     ]:
       let woken = (asked & wake & lineAssistant(dropped)).parseTurn
@@ -1570,6 +1702,7 @@ suite "Hooks":
     check checkSignoff(fewer, BRANCH).messages == newSeq[string]()  # shape holds alone
     check checkSignoffWindow(fewer, BRANCH, [SIGNOFF], [])
       .messages.anyIt("got `2` items in `Outside a pull request.`, which held `3`" in it)
+    check checkSignoffWindow(fewer, BRANCH, [SIGNOFF], []).anyIt(it.rule == "koch.kept-groups")
     let applied = SIGNOFF
       .replace("| ➖ 9. Not needed: page link | carried 4: no page changed |\n", "")
       .replace("carried 5, in the pull", "carried 4 and 5, in the pull")
@@ -1746,10 +1879,10 @@ suite "Hooks":
 
   test "each hook that sees moment of skill names that skill (D2 a of #870)":
     # Description of skill leaves model to notice moment; hook sees it, so names skill.
-    let mended = checkNumbersBare("See #12.\n")
-    check reasonStop(mended, [], has_signoff = true).splitLines[^1] ==
+    let fixed = checkNumbersBare("See #12.\n")
+    check reasonStop(fixed, [], has_signoff = true).splitLines[^1] ==
       "The skill /sign-off holds these steps."
-    check "/sign-off" notin reasonStop(mended, [])  # plain message holds no sign-off
+    check "/sign-off" notin reasonStop(fixed, [])  # plain message holds no sign-off
     check "/sync" in contextStart("curator/x", "", "", "## List", "", @[finding("", 0, "d")])
     check "/sync" notin contextStart("curator/x", "", "", "## List", "", @[])
     check contextStart(BRANCH, "", "## List\n\n1. one\n", "## List", "", @[]).endsWith(
@@ -1769,11 +1902,11 @@ suite "Hooks":
       held = finding(path, 5, "Held.")
     check contextFindings(path, [held], [own]).splitLines == @[
       "koch check-files reports 1 finding(s) in `" & path & "`; fix before push:",
-      path & ":3: Own.",
+      path & ":3: message=\"own\"",
       "koch check-files holds 1 finding(s) in `" & path & "` for its project, which clears " &
         "them in its next pull request (CURATOR.md, duty 3):",
-      path & ":5: Held.",
-    ]
+      path & ":5: message=\"held\"",
+    ]  # each finding in line form, as each hook prints it
     check "fix before push" notin contextFindings(path, [held], [])
     check contextFindings(path, [], []).len == 0
 
@@ -1890,17 +2023,19 @@ suite "Hooks":
 
     # Missing prediction names call, and asks for no block (6979936148).
     let missing = blocksHeld(asked & read & wake & linesAgent("builder", "Build it") & started)
-    check missing.len == 1 and missing[0].endsWith("got none for `builder` call `Build it`.")
+    check missing.len == 1 and missing[0].endsWith("got none for `builder` call `Build it`")
 
     # Block in turn of call, and block in thinking, each add their hint (`D3 a` of 6982373798).
     for before in [asked, asked & read & wake]:
       let inside = blocksHeld(before & lineSaid(PREDICTION, "tool_use") & linesAgent("builder") &
         started)
-      check inside.len == 1 and inside[0].endsWith("block stands in earlier turn.")
+      check inside.len == 1 and inside[0].endsWith("block stands in earlier turn")
+      check rulesHeld(before & lineSaid(PREDICTION, "tool_use") & linesAgent("builder") &
+        started) == @["koch.prediction"]
     for kind in ["thinking", "redacted_thinking"]:
       let thought = blocksHeld(asked & read & wake & lineThought(kind) & linesAgent("builder") &
         started)
-      check thought.len == 1 and thought[0].endsWith("reaches neither chat nor hook.")
+      check thought.len == 1 and thought[0].endsWith("reaches neither chat nor hook")
     check blocksHeld(asked & read & wake & lineThought() & lineSaid("Now.", "tool_use") &
       linesAgent("builder") & started).allIt("thinking" notin it)  # text before call
 
@@ -1908,9 +2043,9 @@ suite "Hooks":
     #   before call.
     for after in [lineSaid(PREDICTION, "tool_use"), lineThought()]:
       let late = blocksHeld(asked & read & wake & linesAgent("builder") & after & started)
-      check late == @["Call of subagent of kind takes `## Prediction` block of model turn before " &
+      check late == @["call of subagent of kind takes `## Prediction` block of model turn before " &
         "its own, and after each earlier turn that starts subagent (GUIDE.md, Prediction, " &
-        "critic and reflection); got none for `builder` call `Do the work`."]
+        "critic and reflection); got none for `builder` call `Do the work`"]
 
     # Block in turn that starts subagent of any type is no evidence, though it names kind of call;
     #   block two turns back is, since D1 c of #969 (test below).
@@ -1991,12 +2126,12 @@ suite "Hooks":
     #   Architect, between block and call.
     const
       header = "| State | Confidence | Predicted | Result |\n| --- | --- | --- | --- |\n"
-      refused = "got none for `reviewer` call `Do the work`."
+      refused = "got none for `reviewer` call `Do the work`"
     let
       asked = lineUser("Review the diff.", "human")
       wake = lineUser("<task-notification>timer</task-notification>", "task-notification")
       started = lineSaid("Started.")
-      refusal = lineUser("Stop hook feedback:\nMend message that ends this turn.") &
+      refusal = lineUser("Stop hook feedback:\nFix message that ends this turn.") &
         $(%*{"type": "attachment", "attachment": {"type": "hook_blocking_error"}}) & "\n"
       reply = refusal & lineSaid("```diff\n- see #964\n+ see [the log (#964)](x)\n```")
       handback = lineHandback("builder", "abuilder") & lineSaid("The builder reported.")
@@ -2027,13 +2162,13 @@ suite "Hooks":
     for kind in ["builder", "web-fetch"]:
       for earlier in [lineSaid(predicted, "tool_use") & linesAgent(kind),
           linesAgent(kind) & lineSaid(predicted, "tool_use")]:
-        check blocksHeld(asked & earlier & started & waited & called) == @["Call of subagent of " &
+        check blocksHeld(asked & earlier & started & waited & called) == @["call of subagent of " &
           "kind takes `## Prediction` block of model turn before its own, and after each " &
           "earlier turn that starts subagent (GUIDE.md, Prediction, critic and reflection); " &
-          "got none for `reviewer` call `Do the work`."]
+          "got none for `reviewer` call `Do the work`"]
     let inside = blocksHeld(asked & lineSaid(predicted) & wake & linesAgent("web-fetch") &
       started & waited & wake & lineSaid(predicted, "tool_use") & linesAgent("reviewer") & started)
-    check inside.len == 1 and inside[0].endsWith("block stands in earlier turn.")
+    check inside.len == 1 and inside[0].endsWith("block stands in earlier turn")
 
     # Each call takes block of nearest of turns hook looks back over (7017187857): of n blocks,
     #   one in each turn, and m calls, blocks before last m are taken by no call.
@@ -2067,14 +2202,15 @@ suite "Hooks":
 
     # Block that reply to refusal writes again serves call, since call takes block of nearest
     #   turn (7017187857), so reflection quotes block as written again, and not as first written.
-    let mended = asked & lineSaid(PREDICTION) & refusal &
+    let fixed = asked & lineSaid(PREDICTION) & refusal &
       lineSaid(PREDICTION.replace("four to eight", "five to nine")) & wake &
       linesAgent("builder") & started & lineHandback("builder", "abuilder") &
       linesAgent("critic") & lineSaid("The critic runs.") & lineHandback("critic")
-    check blocksHeld(mended & lineSaid(REFLECTION.replace("four to eight", "five to nine")))
+    check blocksHeld(fixed & lineSaid(REFLECTION.replace("four to eight", "five to nine")))
       .len == 0
-    check blocksHeld(mended & lineSaid(REFLECTION)) ==
+    check blocksHeld(fixed & lineSaid(REFLECTION)) ==
       @[refusalCell("four to eight findings, each with `file:line`")]
+    check rulesHeld(fixed & lineSaid(REFLECTION)) == @["koch.reflection-table"]
 
 
   test "block serves only call of kind it names, nearest turn first (7017187857 of #969)":
@@ -2089,8 +2225,8 @@ suite "Hooks":
     const
       header = "| State | Confidence | Predicted | Result |\n| --- | --- | --- | --- |\n"
       layouts = 48
-        ## Cases of law of nearest turn: each layout of one or two blocks to turn, over two or
-        ##   three turns, with each count of calls up to count of blocks.
+        #  Cases of law of nearest turn: each layout of one or two blocks to turn, over two or
+        #    three turns, with each count of calls up to count of blocks.
     func predictedProbe(kind, claim: string): string =
       ## Write block of probe for subagent of kind, holding one claim, with its working line.
       "## Prediction\n\n**Subagent:** " & kind & " of the fix, fresh context.\n**Basis:** what " &
@@ -2242,7 +2378,7 @@ suite "Hooks":
       answered("critic", error, %"Error.", is_foreground = true) & ran).len == 0
     check blocksHeld(build & read & wake &
       answered("critic", error, %*{"agentId": "a1"}, is_foreground = true) & ran).anyIt(
-      it.startsWith("Report of critic takes `## Reflection` block"))
+      it.startsWith("report of critic takes `## Reflection` block"))
 
     # Skip drops rejected call alone: call of its kind that launched before it keeps block it
     #   took, so reflection that quotes that block passes (break X3 of critic of last build,
@@ -2329,15 +2465,15 @@ suite "Hooks":
     #   label in each case, with colon inside or outside bold (7022770415, 7027197745).
     const
       wraps = ["", "`", "*", "**", "***", "_", "__"]
-        ## Marks that word may stand inside: none, code, italic, bold, and both.
+        #  Marks that word may stand inside: none, code, italic, bold, and both.
       ends = [",", ".", ":"]
-        ## Marks after word that match drops, once, outside or inside marks.
+        #  Marks after word that match drops, once, outside or inside marks.
       labels = ["**Subagent:**", "**subagent:**", "**SUBAGENT:**", "**Subagent**:",
         "**sUbAgEnT**:"]
         ## Forms of label: cases of letters, with colon inside or outside bold.
       forms = 816
-        ## Cases of law: kinds of `KINDS` in four cases, each in 46 forms of marks after first
-        ##   label, and plain after each of five labels.
+        #  Cases of law: kinds of `KINDS` in four cases, each in 46 forms of marks after first
+        #    label, and plain after each of five labels.
     var lenient = 0
     for kind in KINDS:
       for word in [kind, kind.capitalizeAscii, kind.toUpperAscii,
@@ -2492,9 +2628,9 @@ suite "Hooks":
         checkNumbersBare("See #12.\n"), checkSignoffRead(PLAIN, []), has_signoff = true,
         blocks = blocks,
       )
-    check alone.splitLines == @[LINE_BLOCKS, "Call of `builder`."]
+    check alone.splitLines == @[LINE_BLOCKS, "message=\"call of `builder`\""]  # line form
     check "Reply with a diff" notin alone and "write no block for it" in alone
-    check every.startsWith("Mend message") and every.find("Read queue") < every.find(LINE_BLOCKS)
+    check every.startsWith("Fix message") and every.find("Read queue") < every.find(LINE_BLOCKS)
     check every.splitLines[^1] == LINE_SIGNOFF
 
 
@@ -2513,9 +2649,9 @@ suite "Hooks":
       queued = lineUser("Next.", "human") & linesCall("ls") & lineQueued("critic")
     for shape in [report, linesForeground("critic", "false", "completed"), queued]:
       check blocksHeld(taken & shape & read) ==
-        @["Report of critic takes `## Reflection` block of its own after it, above any " &
+        @["report of critic takes `## Reflection` block of its own after it, above any " &
           "sign-off or working line (GUIDE.md, Prediction, critic and reflection); got none " &
-          "for report `1` of `1` in this turn."]
+          "for report `1` of `1` in this turn"]
       check blocksHeld(taken & shape & reflected).len == 0
 
     # Hand-back of other kind, entry that is no hand-back, launch notice and result of call in
@@ -2578,12 +2714,82 @@ suite "Hooks":
     check blocksHeld(taken & report & read & lineUser("Next.", "human") & lineSaid("Noted.")).len ==
       0
 
-    # Refusal asks for missing reflection now, and for mend of cell that is no whole claim of
-    #   block, as D5 b of #969 asks.
+    # Refusal asks for missing reflection now, and asks to write again each cell that is no whole
+    #   claim of block, as D5 b of #969 asks.
     let reason = reasonStop([], [], blocks = @[finding("", 0, "Report of critic.")])
     check "Write each missing reflection now" in reason
-    check "mend each cell under `Predicted` that is no whole claim of block that call took" in
+    check "fix each cell under `Predicted` that is no whole claim of block that call took" in
       reason
+
+
+  test "report of kind that takes no critic takes reflection of its own after it (#1117)":
+    # Ruling D1 b of #1117 (comment 7299671131): report of reviewer, researcher, surveyor or
+    #   driver takes `## Reflection` block after it, as report of critic does. Case of #1117:
+    #   hand-back of reviewer whose reflection never reached transcript passed, and its rows
+    #   reached no log.
+    for kind in ["reviewer", "researcher", "surveyor", "driver"]:
+      let
+        kinds = [kind, "critic", "resolver"]
+        asked = lineUser("Do the work.", "human") & lineSaid(predicting(kind)) &
+          lineUser("<task-notification>timer</task-notification>", "task-notification")
+        started = asked & linesAgent(kind) & lineSaid("Started.")
+        read = lineSaid("Read.")
+        reflected = lineSaid(REFLECTION.replace("**Subagent:** builder of", "**Subagent:** " &
+          kind & " of"))
+        refusal = "report of " & kind & " takes `## Reflection` block of its own after it, " &
+          "above any sign-off or working line (GUIDE.md, Prediction, critic and reflection); " &
+          "got none for report `1` of `1` in this turn"
+      let agent = "a" & kind
+      for shape in [started & lineHandback(kind, agent), started & lineQueued(kind, agent),
+          asked & linesForeground(kind, "false", "completed")]:
+        check blocksHeld(shape & read, kinds) == @[refusal]
+        check blocksHeld(shape & reflected, kinds).len == 0
+
+    # Builder, investigator and measurer reflect after their critic, and resolver takes answer,
+    #   so hand-back of each, or of type outside kinds, asks for none.
+    let taken = lineUser("Build the check.", "human") & lineSaid(PREDICTION) &
+      lineUser("<task-notification>timer</task-notification>", "task-notification") &
+      linesAgent("builder") & lineSaid("Started.")
+    const others = ["builder", "investigator", "measurer", "critic", "resolver"]
+    for kind in ["builder", "investigator", "measurer", "resolver", "general-purpose", "web-fetch"]:
+      check blocksHeld(taken & lineHandback(kind, "a" & kind) & lineSaid("Read.")).len == 0
+      check blocksHeld(taken & lineQueued(kind, "a" & kind) & lineSaid("Read.")).len == 0
+      # Result of call in foreground of such kind is no report either, as review of #1148 found
+      #   untested.
+      let foreground = lineUser("Do the work.", "human") & lineSaid(predicting(kind)) &
+        lineUser("<task-notification>timer</task-notification>", "task-notification") &
+        linesForeground(kind, "false", "completed") & lineSaid("Read.")
+      check blocksHeld(foreground, others).len == 0
+
+
+  test "post and sign-off pass word that glossary of project of branch defines (#1149)":
+    # Ruling of #1149: `Mend` of glossary of `dance_ontology` stays in its posts and sign-offs,
+    #   while every other post takes finding on that word.
+    const
+      tool = "mcp__github__add_issue_comment"
+      body = ROLE & "\n\nThe mend of card C01 waits.\n"
+    let signed = SIGNOFF.replace("The gap list is done.", "The gap list and its mends are done.")
+    for found in [checkBody(tool, BRANCH, "", body, [], false),
+        checkEndTurn(signed, BRANCH, is_writing = true)]:
+      check found.anyIt(it.rule == "koch.approved-word")
+    check checkBody(tool, BRANCH, "", body, [], false, terms = ["mend"]).allIt(
+      it.rule != "koch.approved-word")
+    check checkEndTurn(signed, BRANCH, is_writing = true, terms = ["mend"]).allIt(
+      it.rule != "koch.approved-word")
+
+    # Terms come from glossary of project branch names, joined to those of root glossary.
+    let root = createTempDir("delegations_", "_terms")
+    defer: removeDir(root)
+    const project = "contributor/sincopa/dance_ontology"
+    createDir(root / project)
+    writeFile(root / "GLOSSARY.md", "# r\n\nAbout.\n\n## Standards\n\n## Language\n\n" &
+      "**Architect**:\nThe person.\n")
+    writeFile(root / project / "GLOSSARY.md", "# d\n\nAbout.\n\n## Standards\n\n" &
+      "## Language\n\n**Mend**:\nA ruling.\n")
+    check termsBranch(root, project & "/swans") == @["architect", "mend"]
+    check termsBranch(root, "curator/words") == @["architect"]
+    check termsBranch(root, "contributor/ronri/pga_benchmark/gap-list") == @["architect"]
+    check termsBranch(root, "") == @["architect"]  # detached checkout of root curator
 
 
   test "reflection counts above first sign-off or working line of last text of turn (#962)":
@@ -2598,11 +2804,13 @@ suite "Hooks":
         lineUser("<task-notification>timer</task-notification>", "task-notification") &
         linesAgent("builder") & lineSaid("Started.") & lineHandback("builder", "abuilder") &
         linesAgent("critic") & lineSaid("The critic runs.") & lineHandback("critic")
-      missing = @["Report of critic takes `## Reflection` block of its own after it, above " &
+      missing = @["report of critic takes `## Reflection` block of its own after it, above " &
         "any sign-off or working line (GUIDE.md, Prediction, critic and reflection); got none " &
-        "for report `1` of `1` in this turn."]
+        "for report `1` of `1` in this turn"]
     check blocksHeld(taken & lineSaid("The critic held each claim.\n\n" & working & "\n" &
       REFLECTION)) == missing
+    check rulesHeld(taken & lineSaid("The critic held each claim.\n\n" & working & "\n" &
+      REFLECTION)) == @["koch.reflection"]
 
     # Heading counts where it stands above each sign-off and working line of last text: each
     #   order of reflection `R`, sign-off `S` and working line `W`, each of last two or not, and
@@ -2641,8 +2849,8 @@ suite "Hooks":
       taken = asked & lineSaid(PREDICTION) & calls
     proc reflected(table: string, before = taken): seq[string] =
       ## Read findings of reflection holding table, after report of critic.
-      blocksHeld(before & lineSaid("## Reflection\n\n**Subagent:** builder.\n\n" & table &
-        "\n- **Change:** none.\n"))
+      blocksHeld(before & lineSaid("## Reflection\n\n**Subagent:** builder, 160,000 tokens and " &
+        "$2.10 at list price.\n\n" & table & "\n- **Change:** none.\n"))
     check blocksHeld(taken & lineSaid(REFLECTION)).len == 0
 
     # Whitespace collapses on both sides, and `\|` reads as `|`.
@@ -2675,10 +2883,11 @@ suite "Hooks":
         lineSaid("The critic runs.") & lineHandback("critic")
       check blocksHeld(critic & lineSaid(REFLECTION)).len == count
 
-    # Reflection quotes nothing with no table, no row, or empty cell.
-    check reflected("No table.").anyIt("column `Predicted` (GUIDE.md" in it)
-    check reflected("| State | Result |\n| --- | --- |\n| ✅ | it leads |")
-      .anyIt("column `Predicted` (GUIDE.md" in it)
+    # Reflection quotes nothing with no table, no row, or empty cell; record states table of
+    #   bullets, since GUIDE.md states tables alone (#1028).
+    const bullets = "holds `Predicted`, as block of bullets takes it (curator/audit/PROVENANCE.md"
+    check reflected("No table.").anyIt(bullets in it)
+    check reflected("| State | Result |\n| --- | --- |\n| ✅ | it leads |").anyIt(bullets in it)
     check reflected(header).anyIt("got none under `| State | Confidence | Predicted |" in it)
     check reflected(header & "| ✅ | 70% |  | it leads |").anyIt("empty cell in row `1`" in it)
     check reflected(header & "| ✅ | 70% |").anyIt("empty cell in row `1`" in it)  # short row
@@ -2737,7 +2946,7 @@ suite "Hooks":
       ]
         ## Label and claim of each bullet of `predicted`, as rulings cut them.
       fragments = 111
-        ## Runs of words of `claims` that are neither claim nor claim without its label.
+        #  Runs of words of `claims` that are neither claim nor claim without its label.
     let
       asked = lineUser("Review the diff.", "human")
       wake = lineUser("<task-notification>timer</task-notification>", "task-notification")
@@ -2749,7 +2958,7 @@ suite "Hooks":
       ## Read findings of reflection whose rows hold cells under `Predicted`, after report of
       ##   critic.
       var rows = ""
-      for cell in cells: rows.add "| ✅ | 70% | " & cell & " | it holds |\n"
+      for cell in cells: rows.add "| ✅ | 70% | " & cell & " | 1, it holds |\n"
       blocksHeld(before & lineSaid("## Reflection\n\n" & header & rows))
     proc passes(bullets, cell: string): bool =
       ## Decide whether cell passes, where block that call took holds bullets alone, after line
@@ -2800,6 +3009,9 @@ suite "Hooks":
     #   percentiles come first runs to them, and keeps each percentage (7023048202, test below).
     for (bullet, claim) in [("- a b (5%) c", "a b"), ("- a b (70%) c", "a b"),
         ("- a b (100%) c", "a b"), ("- a b, as the 10th c", "a b"),
+        ("- a b, as the 5th c", "a b"), ("- a b, as the 10th c, as the 5th d", "a b"),
+        ("- a b (70%), as the 5th c. Resolution criterion: d", "a b (70%)"),
+        ("- a b, as the 5th c (70%). Resolution criterion: d", "a b"),
         ("- a b. Resolution criterion: c", "a b"),
         ("- a b (70%), as the 10th c. Resolution criterion: d", "a b (70%)"),
         ("- a b, as the 10th c (70%). Resolution criterion: d", "a b"),
@@ -2812,7 +3024,8 @@ suite "Hooks":
     # Brackets with no percentage in them, and other words, end nothing, so claim reads them;
     #   criterion in lower case is mark, by choice of delegate (test below).
     for bullet in ["- a (duty 2) b", "- a (70 %) b", "- a (about 70%) b", "- a(70%) b",
-        "- a (%) b", "- a (70% b", "- a, as the 50th b", "- a as the 10th b"]:
+        "- a (%) b", "- a (70% b", "- a, as the 50th b", "- a as the 10th b",
+        "- a as the 5th b", "- a, as the 95th b"]:
       check passes(bullet, bullet[2 .. ^1])
       check not passes(bullet, "a")
     check passes("- a. resolution criterion. b", "a")
@@ -2894,9 +3107,9 @@ suite "Hooks":
   test "claim with no mark ends before one final full stop of its bullet (7017902016 of #969)":
     # Ruling 7017902016 of #969: claim with no percentage, no percentiles and no resolution
     #   criterion ends before one final full stop of its bullet. Case as found is stop of entry
-    #   882 of copy of transcript of delegate on #962 (record, Blocks of subagents): reflection
-    #   quoted two bullets of block of entry 817 that hold no mark, and cut final full stop of
-    #   each, which build `b8491db8` refused.
+    #   882 of copy of transcript of delegate on #962 (record at `522cae46`, Runs of block check):
+    #   reflection quoted two bullets of block of entry 817 that hold no mark, and cut final full
+    #   stop of each, which build `b8491db8` refused.
     let
       asked = lineUser("Research the practice of forecasting.", "human")
       calls = lineUser("<task-notification>timer</task-notification>", "task-notification") &
@@ -2909,7 +3122,7 @@ suite "Hooks":
       blocksHeld(asked & lineSaid("## Prediction\n\n**Subagent:** researcher of forecasting " &
         "practice, fresh context.\n\n" & bullets & "\n") & calls & lineSaid("## Reflection\n\n" &
         "| State | Confidence | Predicted | Result |\n| --- | --- | --- | --- |\n| ✅ | 80% | " &
-        cell & " | it holds |\n"), ["critic", "researcher"]).len == 0
+        cell & " | 1, it holds |\n"), ["critic", "researcher"]).len == 0
 
     # Case as found: each cell drops final full stop of its bullet, and passes; cell that keeps
     #   it is refused. Text before `: ` of each bullet is several words, so it is no label, and
@@ -2981,9 +3194,9 @@ suite "Hooks":
     #   to them and keeps each percentage (7023048202), so each cut before them is refused.
     const
       ends = ["", ".", ". Resolution criterion: z.", ", as the 10th z."]
-        ## Ends of bullet after its words: none, full stop, and each mark.
+        #  Ends of bullet after its words: none, full stop, and each mark.
       layouts = 24
-        ## Bullets of law: three counts of percentages, two tails, and each end.
+        #  Bullets of law: three counts of percentages, two tails, and each end.
     var laid = 0
     for count in 1 .. 3:
       for tail in ["", " y"]:
@@ -3142,8 +3355,8 @@ suite "Hooks":
         ("_**", "**_"), ("**_", "_**"), ("*__", "__*"), ("__*", "*__"), ("___", "___")]
         ## Opening and closing of each form of italics, bold, and both.
       marks = 210
-        ## Bullets of law: each case, plain and in twenty forms of marks, with confidence before
-        ##   or none.
+        #  Bullets of law: each case, plain and in twenty forms of marks, with confidence before
+        #    or none.
     var laid = 0
     for words in cases:
       var forms = @[words & ":"]
@@ -3244,9 +3457,9 @@ suite "Hooks":
     # Cell that differs from claim only in case of one letter is refused, with label or without.
     const
       claimed = "- Judgement: the Race leads (70%)."
-        ## Bullet whose claim holds letters of each case, in its label and after it.
+        #  Bullet whose claim holds letters of each case, in its label and after it.
       letters = 33
-        ## Letters of `Judgement: the Race leads` and of `the Race leads`, each flipped once.
+        #  Letters of `Judgement: the Race leads` and of `the Race leads`, each flipped once.
     var flipped = 0
     for claim in ["Judgement: the Race leads", "the Race leads"]:
       check quoted(claimed, claim).len == 0
@@ -3270,7 +3483,7 @@ suite "Hooks":
     #   it and without it; part after first `: ` of rest, label with no bold or no colon, and
     #   claim that drops label but keeps its marks are refused.
     const forms = [("**", ":**"), ("**", "**:"), ("__", ":__"), ("***", ":***")]
-      ## Opening and closing of each form of bold label, with colon inside or outside bold.
+      #  Opening and closing of each form of bold label, with colon inside or outside bold.
     for (opening, closing) in forms:
       for label in ["Judgement", "Work", "Result", "Cost", "A", "NOTE", "WorK", "Q1", "Follow-up"]:
         let
@@ -3320,11 +3533,11 @@ suite "Hooks":
     #   (7027197745); run that opens with other character, or holds space, is none.
     const
       tails = ["", "1", "bc", "-up", "'s", ".", "_b", "/b", "(b)", "#2", "`b`", "*b", ":"]
-        ## Rest of run after its capital: none, digit, letters, and each mark.
+        #  Rest of run after its capital: none, digit, letters, and each mark.
       openings = ["a1", "1a", "-a", "'a", ".a", "_a", "`a`", "(a)", "#a", "R b", "R1 b"]
-        ## Runs that open with no capital, or hold space.
+        #  Runs that open with no capital, or hold space.
       laws = 120
-        ## Bullets of law: each tail and each opening, plain and in four forms of bold.
+        #  Bullets of law: each tail and each opening, plain and in four forms of bold.
     var laid = 0
     for (runs, is_label) in [(tails.mapIt("R" & it), true), (openings.toSeq, false)]:
       for run in runs:
@@ -3346,7 +3559,7 @@ suite "Hooks":
     const
       header = "| State | Confidence | Predicted | Result |\n| --- | --- | --- | --- |\n"
       missing = "| ⬜ | - | No prediction | it never ran |\n"
-        ## Row of missing prediction, which passes wherever its reflection stands.
+        #  Row of missing prediction, which passes wherever its reflection stands.
     let
       asked = lineUser("Build the check.", "human")
       wake = lineUser("<task-notification>timer</task-notification>", "task-notification")
@@ -3371,7 +3584,7 @@ suite "Hooks":
           ("| ⬜ | 60% |  \t  | missed |\n", @[refusalEmpty(1)])]:
         let held = blocksHeld(before & lineSaid("## Reflection\n\n" & header & rows))
         check held == found
-        check held.allIt("`No prediction` (GUIDE.md, Prediction, critic and reflection)" in it)
+        check held.allIt("`No prediction` (curator/audit/PROVENANCE.md, Quotes of claims)" in it)
 
 
   test "claim reads `\\|` as `|`, as cell does (7022872980 of #969)":
@@ -3386,7 +3599,7 @@ suite "Hooks":
 
     # Law: each count of pipes up to three, each one bare or escaped in block, quotes as cell that
     #   escapes each one, and refuses cell that escapes any one twice.
-    const pipes = 14  ## Bullets of law: two forms of each of one, two and three pipes.
+    const pipes = 14  #  Bullets of law: two forms of each of one, two and three pipes.
     var laid = 0
     for count in 1 .. 3:
       for mask in 0 ..< (1 shl count):  # Pipe `n` is escaped in block where bit `n` is set.
@@ -3432,7 +3645,7 @@ suite "Hooks":
     #   its breaks X9 and X2, which no test caught: wrapped claim, and colon after number.
     const
       indents = ["", " ", "  ", "   ", "    ", "\t", "     "]
-        ## Indents of zero to five columns, tab as four.
+        #  Indents of zero to five columns, tab as four.
       forms = [("1. c", true), ("1) c", true), ("1.\tc", true), ("-\tc", true), ("*\tc", true),
         ("+\tc", true), ("- c", true), ("* c", true), ("01. c", true), ("001) c", true),
         ("2. c", false), ("10) c", false), ("123456789. c", false), ("2.\tc", false),
@@ -3440,11 +3653,11 @@ suite "Hooks":
         ("+", false), ("1. ", false)]
         ## Lines that open item below two columns, and whether they open one from two columns.
       texts = ["1234567890. c", "1.c", "1: c", "c", "c (70%)"]
-        ## Lines that open no item: ten digits, no space after mark, colon, and text.
+        #  Lines that open no item: ten digits, no space after mark, colon, and text.
       openers = [("- a b\n", "a b"), ("- a b\n  d\n", "a b d")]
-        ## Claims above each line: on one line, and wrapped once.
+        #  Claims above each line: on one line, and wrapped once.
       lines = 364
-        ## Cases of law: each form and each text at each indent, under each claim.
+        #  Cases of law: each form and each text at each indent, under each claim.
     var laid = 0
     for (opener, claim) in openers:
       for indent in indents:
@@ -3516,9 +3729,1225 @@ suite "Hooks":
       @[refusalCell("the hook reads `. **Resolution criterion:**` as mark")]
 
 
+  test "costs of read of value and of tables of claims stay as record names them (#1028)":
+    # Record, Quotes of claims, names these costs, which builder of follow-up round measured by
+    #   probe and its critic (finding 6) found no suite to hold; each holds here so that change
+    #   shows.
+    # Scale that value does not name, as `bn` or `Mio`, reads as text, so result reads digits
+    #   before it, and logs that wrong value with no finding.
+    let
+      whole = REFLECTION_TABLES_POSTED.fixed
+      line = whole.splitLines.filterIt(it.startsWith("| 6 |"))[0]
+    #   Point before such scale makes no count, so cell of tokens takes refusal there.
+    for cell in ["39.1 bn, inside", "39.1 Mio, inside"]:
+      check cell.valueAt.get.amount == 39.1
+    for cell in ["39 bn, inside", "39 Mio, inside"]:
+      check cell.valueAt.get.amount == 39.0
+      check heldReflection(PREDICTION_TABLES, whole.replace(line,
+        line.replace("39.1M, inside", cell))).len == 0
+
+    # Three digits of other figure after one space read as group, as `5 100-line files` reads
+    #   5,100, and result of count takes it with no finding.
+    check "5 100-line files".valueAt.get.amount == 5100.0
+    check "5 100-line files".outcomeResult(UnitNumber.Count).get == 5100.0
+
+    # Header with none of columns that make table of claims, as `| No. | % | Judgements |`, reads
+    #   as no table, so block reads 3 claims of 8, and takes 5 findings, from its criteria alone.
+    let off = PREDICTION_TABLES.replace("| # | % | Judgement |", "| No. | % | Judgements |")
+    check off.forecasts.len == 3
+    check heldBlock(off).len == 5
+    check heldBlock(off).allIt(it.startsWith("row of table of criteria of block names"))
+
+
+  test "block of tables reads each claim from its row, by its number (7200557915 of #1028)":
+    # Case as found: example of comment 7200557915, which `D1 a` of comment 7218520265 rules.
+    let read = PREDICTION_TABLES.forecasts
+    check read.mapIt(it.position) == toSeq(1..8)
+    check read.allIt(it.is_row and it.forms.len == 1)
+    check read[0].forms == @["Its last commit passes `nim r koch check` with 0 findings."]
+    check read[7].forms == @["The builder takes ~50 min."]
+    check read.mapIt(it.is_number) == @[false, false, false, false, false, true, true, true]
+    check read.mapIt(it.confidence.get) == @[0.8, 0.8, 0.75, 0.75, 0.55, 0.9, 0.9, 0.9]
+    check read[0 .. 4].allIt(it.estimate.isNone)
+    check read[5].estimate == some(Estimate(low: 5e6, median: 15e6, high: 45e6,
+      unit: UnitNumber.Tokens))
+    check read[6].estimate == some(Estimate(low: 2.5, median: 7, high: 20, unit: UnitNumber.Cost))
+    check read[7].estimate == some(Estimate(low: 20, median: 50, high: 120, unit: UnitNumber.Time))
+    check PREDICTION_TABLES.findingsPrediction.len == 0  # each claim has its criterion
+    check heldBlock(PREDICTION_TABLES).len == 0
+
+    # Hook skips sentence above each table: block with no label or sentence reads same claims.
+    var bare = PREDICTION_TABLES
+    for line in PREDICTION_TABLES.splitLines:
+      if line.startsWith("**Judgements.**") or line.startsWith("**Estimates.**") or
+          line.startsWith("**Criteria.**") or line == "its 90% range.":
+        bare = bare.replace(line & "\n", "")
+    check bare != PREDICTION_TABLES
+    check bare.forecasts == read
+
+    # Rows 2, 4 and 5 of reflection as posted quote part of their claim, so each is refused, as
+    #   D5 b of #969 refuses part of claim; whole quotes pass.
+    let refusals = heldReflection(PREDICTION_TABLES, REFLECTION_TABLES_POSTED)
+    check refusals.len == 3
+    for k, (part, _) in QUOTES_PART:
+      check refusals[k] == "row of table of judgements or estimates of reflection names claim " &
+        "of `## Prediction` block that call took by its number under `#`, and quotes that " &
+        "claim whole, or holds `No prediction` (GUIDE.md, Prediction, critic and reflection); " &
+        "got `" & $[2, 4, 5][k] & "` and `" & part & "`"
+    check heldReflection(PREDICTION_TABLES, REFLECTION_TABLES_POSTED.fixed).len == 0
+
+
+  test "value of cell reads its marks of unit and scale, and nothing past them (7194411522)":
+    # Domain: each mark of cost, form of digits, scale and mark of time, as cells of estimate
+    #   and opening of result write them; `M` of million and `m` of minutes differ by case.
+    const
+      costs = ["", "$"]
+      digits = [("5", 5.0), ("0.5", 0.5), ("1,500", 1500.0), ("12.25", 12.25)]
+      scales = [("", 1.0), ("k", 1e3), ("M", 1e6)]
+      times = [("", 1.0), (" s", 1.0 / 60), (" min", 1.0), (" h", 60.0)]
+    var count = 0
+    for cost in costs:
+      for (written, amount) in digits:
+        for (scale, factor) in scales:
+          for (time, minutes) in times:
+            let cell = cost & written & scale & time
+            if cost.len > 0 and time.len > 0:
+              check cell.valueAt.isNone  # cost and time at once
+              continue
+            let value = cell.valueAt
+            check value.isSome and value.get.stop == cell.len
+            check value.get.amount.isNear(amount * factor * minutes)
+            check value.get.unit == (if cost.len > 0: UnitNumber.Cost
+              elif time.len > 0: UnitNumber.Time else: UnitNumber.Unspecified)
+            check (cell & ", inside").valueAt == value  # result opens with value
+            if time.len == 0: check (cell & "x").valueAt.isNone  # letter runs on
+            else: check (cell & "x").valueAt.get.stop == cell.len - time.len  # word, no symbol
+            if scale.len + time.len > 0: check (cell & "0").valueAt.isNone  # digit runs on
+            inc count
+    check count == 2 * 4 * 3 * 4 - 4 * 3 * 3  # each form but those of cost and time at once
+    check "39.1M".valueAt.get.amount == 39_100_000.0  # point moves before parse, so exact
+    check "39,100,000".valueAt.get.amount == "39.1M".valueAt.get.amount
+    check "1.2345k".valueAt.get.amount == 1234.5
+    for cell in ["", "$", "k", "m", "~5", "-5", " 5", "$m5", "five"]:
+      check cell.valueAt.isNone
+    check "5 m".valueAt.isNone  # `m` after space is metre of SI, so cell `5 m` has no value
+    check "1,23".valueAt.isNone  # comma before digit that opens no group runs on (#1028)
+
+
+  test "estimate takes unit of its cells, in one unit, rising (7194411522 of #1028)":
+    func estimate(text: string, cells: array[3, string]): Option[Estimate] =
+      ## Read estimate of block of one estimate of text with cells.
+      blockEstimate(text, cells).forecasts[0].estimate
+    check estimate("~2 tokens.", ["1", "2", "3"]).get.unit == UnitNumber.Tokens
+    check estimate("~2 TOKENS.", ["1", "2", "3"]).get.unit == UnitNumber.Tokens  # any case
+    check estimate("Tokens: ~2.", ["1", "2", "3"]).get.unit == UnitNumber.Tokens
+    check estimate("~2 findings.", ["1", "2", "3"]).get.unit == UnitNumber.Count
+    check estimate("~2 tokenset.", ["1", "2", "3"]).get.unit == UnitNumber.Count  # no word
+    check estimate("~2 token.", ["1", "2", "3"]).get.unit == UnitNumber.Count
+    check estimate("~$2 in tokens.", ["$1", "$2", "$3"]).get.unit == UnitNumber.Cost  # cell first
+    check estimate("~2 min.", ["1 s", "2 min", "3 h"]) == some(Estimate(low: 1.0 / 60,
+      median: 2, high: 180, unit: UnitNumber.Time))
+    check estimate("~1M tokens.", ["500k", "1M", "1.5M"]) == some(Estimate(low: 5e5,
+      median: 1e6, high: 1.5e6, unit: UnitNumber.Tokens))
+
+    # Cells of two units, cells that do not rise, and cells that are no whole value are each
+    #   refused, as finding of block, and give no estimate.
+    let rule = "estimate states its 5th, 50th and 95th percentiles under their columns, each " &
+      "cell one value, of one unit, each above one before: `$` for cost, `s`, `min` or `h` after " &
+      "space for time, bare number for tokens or count, each scaled by `k` or `M` where it needs " &
+      "(GUIDE.md, Prediction, critic and reflection)"
+    var refused: seq[array[3, string]] = @[["$1", "2", "3"], ["1 min", "2", "3"],
+      ["$1", "2 min", "3 h"],
+      ["1", "1", "2"], ["1", "2", "2"], ["2", "2", "2"], ["2k", "1M", "900"],
+      ["~1", "2", "3"], ["1 m", "2 min", "3 min"], ["", "2", "3"], ["one", "2", "3"],
+      ["1s", "2min", "3h"], ["1m", "2m", "3m"], ["1 min", "2 mins", "3 min"]]
+    for cells in [["1 m", "2 m", "3 m"], ["1", "2", "3 findings"], ["$1", "$2", "$3 each"]]:
+      refused.add cells  # value of one unit opens each cell, and text runs on past it
+    for order in [[1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]]:
+      refused.add [$order[0], $order[1], $order[2]]  # each order of 1, 2 and 3 but rising
+    for cells in refused:
+      check estimate("~2 findings.", cells).isNone
+      check heldBlock(blockEstimate("~2 findings.", cells)) ==
+        @[rule & "; got `" & cells.join("`, `") & "` for claim `1`"]
+    check heldBlock(blockEstimate("~2 findings.", ["1", "2", "3"])).len == 0
+
+
+  test "each claim of tables takes number of its own, text, confidence and criterion (#1028)":
+    func without(text, line: string): string =
+      ## Write text with line, and its newline, taken out.
+      doAssert line & "\n" in text
+      text.replace(line & "\n", "")
+    func refusal(rule, got: string): string =
+      ## Write finding of block that rule states, with what it got.
+      rule & " (GUIDE.md, Prediction, critic and reflection); got " & got
+    const
+      criterion = "claim takes its resolution criterion in row of its number of table with " &
+        "column `Resolution criterion`"
+      number = "row of table of judgements or estimates of block opens with number of its own " &
+        "under `#`, as digits alone, from 1"
+      row_criteria = "row of table of criteria of block names, by its number under `#` as digits " &
+        "alone, from 1, claim of block that no other row names"
+      confidence = "judgement states its confidence alone under `%`, as `70%` or `62.5%`"
+      text = "claim of table states its text under `Judgement` or `Estimate @ 90%`"
+      row3 = "| 3 | The critic finds no HTTP request in the code that `start` runs. |"
+
+    # Missing criterion, empty one, and one of no number each leave claim with none.
+    check heldBlock(PREDICTION_TABLES.without(row3)) ==
+      @[refusal(criterion, "none for claim `3`")]
+    check rulesHeld(lineUser("Build it.", "human") & lineSaid(PREDICTION_TABLES.without(row3))) ==
+      @["koch.prediction-tables"]
+    check heldBlock(PREDICTION_TABLES.replace(row3, "| 3 |  |")) ==
+      @[refusal(criterion, "none for claim `3`")]
+    check heldBlock(PREDICTION_TABLES.replace(row3, row3.replace("| 3 |", "| 3. |"))) ==
+      @[refusal(criterion, "none for claim `3`"), refusal(row_criteria, "`3.`")]
+    let none = PREDICTION_TABLES[0 ..< PREDICTION_TABLES.find("**Criteria.**")]
+    check heldBlock(none) == toSeq(1..8).mapIt(refusal(criterion, "none for claim `" & $it & "`"))
+
+    # Number of row is whole number from 1, of its own across both tables.
+    const row1 = "| 1 | 80% | Its last commit passes `nim r koch check` with 0 findings. |"
+    for cell in ["", "0", "#1", "1.", "x", "1 2"]:
+      check heldBlock(PREDICTION_TABLES.replace(row1, row1.replace("| 1 |", "| " & cell & " |"))) ==
+        @[refusal(number, "`" & cell & "`")]
+    check heldBlock(PREDICTION_TABLES.replace("| 6 | The builder", "| 3 | The builder")) ==
+      @[refusal(number, "`3`")]
+
+    # Confidence of judgement is percentage alone; text of claim is never empty.
+    for cell in ["", "80", "80 %", "(80%)", "eighty", "80%."]:
+      check heldBlock(PREDICTION_TABLES.replace("| 1 | 80% |", "| 1 | " & cell & " |")) ==
+        @[refusal(confidence, "`" & cell & "` for claim `1`")]
+    check heldBlock(PREDICTION_TABLES.replace("| 1 | 80% |", "| 1 | 62.5% |")).len == 0
+    check PREDICTION_TABLES.replace("| 1 | 80% |", "| 1 | 62.5% |").forecasts[0].confidence ==
+      some(0.625)
+    check heldBlock(PREDICTION_TABLES.replace(row1, "| 1 | 80% |  |")) ==
+      @[refusal(text, "empty cell for claim `1`")]
+
+    # Block of bullets takes none of these, so block of delegate that runs at merge still serves.
+    check heldBlock(PREDICTION).len == 0
+
+
+  test "judgement stands on side its delegate believes, from 51% to 98% (#1117)":
+    # Case as found: claim at 40% passed block check on #1117, against rule of forecasting
+    #   (GUIDE.md, Prediction, critic and reflection). Domain: each bound, each side past it.
+    const side = "judgement stands on side that its delegate believes, from 51% to 98%"
+    for cell in ["0%", "40%", "50%", "50.5%", "98.5%", "99%", "100%"]:
+      check heldBlock(PREDICTION_TABLES.replace("| 1 | 80% |", "| 1 | " & cell & " |")) ==
+        @[side & " (GUIDE.md, Prediction, critic and reflection); got `" & cell &
+          "` for claim `1`"]
+    for cell in ["51%", "62.5%", "98%"]:
+      check heldBlock(PREDICTION_TABLES.replace("| 1 | 80% |", "| 1 | " & cell & " |")).len == 0
+    # Each row takes check of its own, as rows 1 and 5 both past bound show.
+    check heldBlock(PREDICTION_TABLES.replace("| 1 | 80% |", "| 1 | 40% |").replace(
+      "| 5 | 55% |", "| 5 | 99% |")) == @[
+      side & " (GUIDE.md, Prediction, critic and reflection); got `40%` for claim `1`",
+      side & " (GUIDE.md, Prediction, critic and reflection); got `99%` for claim `5`",
+    ]
+    # Block of bullets states confidence in brackets where its claim ends, and takes same check;
+    #   form of #1117, whose reflection quoted under `Predicted`.
+    for cell in ["40%", "98.5%"]:
+      check heldBlock(PREDICTION.replace("(60%)", "(" & cell & ")")) ==
+        @[side & " (GUIDE.md, Prediction, critic and reflection); got `" & cell &
+          "` for claim `2`"]
+    check heldBlock(PREDICTION.replace("(60%)", "(51%)")).len == 0
+    check heldBlock(PREDICTION).len == 0
+
+
+  test "each table of claims of block holds its form whole, and each criterion names claim (#1028)":
+    # Case as found: header one character off its form read as no table and gave no finding at stop
+    #   of its own turn, so reflection was refused later, where no block written again serves call.
+    #   Domain: each column of each form dropped or one character off, each order of columns, and
+    #   each criterion of no claim or of claim that other row names (GUIDE.md, Prediction, critic
+    #   and reflection).
+    const
+      forms = [
+        ("| # | % | Judgement |", @["#", "%", "Judgement"]),
+        ("| # | Estimate @ 90% | 5th | 50th | 95th |",
+          @["#", "Estimate @ 90%", "5th", "50th", "95th"]),
+        ("| # | Resolution criterion |", @["#", "Resolution criterion"]),
+      ]
+      rule = "table of block whose header holds `#`, `Judgement`, `Estimate @ 90%` or " &
+        "`Resolution criterion` holds each column of one form: `#`, `%` and `Judgement`, or `#`, " &
+        "`Estimate @ 90%`, `5th`, `50th` and `95th`, or `#` and `Resolution criterion` " &
+        "(GUIDE.md, Prediction, critic and reflection); got `"
+      orphan = "row of table of criteria of block names, by its number under `#` as digits " &
+        "alone, from 1, claim of block that no other row names (GUIDE.md, Prediction, critic " &
+        "and reflection); got `"
+    func header(names: openArray[string]): string =
+      ## Write header row of names, as table of fixture writes it.
+      "| " & names.join(" | ") & " |"
+    for (line, names) in [(forms[0][0], @["#", "%", "Judgements"]),
+        (forms[1][0], @["#", "Estimate @90%", "5th", "50th", "95th"])]:
+      let changed = PREDICTION_TABLES.tableColumns(line, toSeq(0 ..< names.len), names)
+      check heldBlock(changed) == @[rule & names.header & "`"]  # case as found
+      # Its rows read none.
+      check heldReflection(changed, REFLECTION_TABLES_POSTED.fixed).len > 0
+
+    # Table that drops column of its form, or holds column one character off, takes one finding,
+    #   and its rows read as none; criteria are held to claims only once each table holds form.
+    var count = 0
+    for (line, names) in forms:
+      for k, column in names:
+        let kept = toSeq(0 ..< names.len).filterIt(it != k)
+        var offs = @[column & "s", column[0 ..< ^1]]
+        if column[0] in Letters: offs.add (if column[0].isUpperAscii: column.toLowerAscii
+          else: column.capitalizeAscii)
+        let dropped = PREDICTION_TABLES.tableColumns(line, kept)
+        check heldBlock(dropped) == @[rule & kept.mapIt(names[it]).header & "`"]
+        check dropped.forecasts.len == PREDICTION_TABLES.forecasts.len -
+          (if line == forms[0][0]: 5 elif line == forms[1][0]: 3 else: 0)
+        for off in offs:
+          var named = names
+          named[k] = off
+          check heldBlock(PREDICTION_TABLES.tableColumns(line, toSeq(0 ..< names.len), named)) ==
+            @[rule & named.header & "`"]
+          inc count
+    check count == 3 * 2 + 5 * 2 + 2 * 2 + 3  # added, dropped, and case of each opening letter
+
+    # Each order of columns of each form reads same claims, since hook reads columns by name; table
+    #   with extra column, or with no column that names form, reads too.
+    for (line, names) in forms:
+      var order = toSeq(0 ..< names.len)
+      while true:
+        let moved = PREDICTION_TABLES.tableColumns(line, order)
+        check heldBlock(moved).len == 0
+        check moved.forecasts == PREDICTION_TABLES.forecasts
+        if not order.nextPermutation: break
+    check heldBlock(blockEstimate("~2 findings.", ["1", "2", "3"], has_criterion = false) &
+      "\n| # | Resolution criterion | Note |\n| --- | --- | --- |\n| 1 | The line. | x |\n")
+      .len == 0
+    check heldBlock(PREDICTION_TABLES.replace("**Working:**",
+      "| Option | Cost |\n| --- | --- |\n| a | $1 |\n\n**Working:**")).len == 0
+
+    # Criterion of number of no claim, or of claim of other row, is refused, as is row of no
+    #   number (finding 5 of critic of follow-up round).
+    const row8 = "| 8 | The minutes on the line `**Subagent:**` of the reflection. |"
+    for number in 0 .. 10:
+      let extra = PREDICTION_TABLES.replace(row8, row8 & "\n| " & $number & " | A criterion. |")
+      check heldBlock(extra) == @[orphan & $number & "`"]
+    check heldBlock(PREDICTION_TABLES.replace(row8, row8 & "\n| x | A note. |")) == @[orphan & "x`"]
+
+
+  test "number under `#` of each table of claims of block is digits alone, from 1 (#1028)":
+    # Case as found (finding 5 of critic of follow-up round): row `6.` of criteria beside row `6`,
+    #   and row of criteria with no number, passed, so two criteria could name one claim. Domain:
+    #   each cell that is no digits alone, or 0, under `#` of each table of claims of block.
+    const
+      number = "row of table of judgements or estimates of block opens with number of its own " &
+        "under `#`, as digits alone, from 1 (GUIDE.md, Prediction, critic and reflection); got `"
+      row_criteria = "row of table of criteria of block names, by its number under `#` as digits " &
+        "alone, from 1, claim of block that no other row names (GUIDE.md, Prediction, critic " &
+        "and reflection); got `"
+      row6 = "| 6 | The tokens on the line `**Subagent:**` of the reflection. |"
+      row7 = "| 7 | The builder costs ~$7.00. | $2.50 | $7.00 | $20.00 |"
+    check heldBlock(PREDICTION_TABLES.replace(row6, row6 & "\n| 6. | The line. |")) ==
+      @[row_criteria & "6.`"]  # case as found
+    check heldBlock(PREDICTION_TABLES.replace(row6, row6 & "\n|  | The line. |")) ==
+      @[row_criteria & "`"]
+    var count = 0
+    for cell in ["", "0", "6.", "#6", "x", "6 7", "-6", "+6", "6a", "(6)", "６"]:
+      check heldBlock(PREDICTION_TABLES.replace(row6, row6 & "\n| " & cell & " | The line. |")) ==
+        @[row_criteria & cell & "`"]
+      check heldBlock(PREDICTION_TABLES.replace(row7, row7.replace("| 7 |", "| " & cell & " |"))) ==
+        @[number & cell & "`"]
+      inc count
+    check count == 11
+    check heldBlock(PREDICTION_TABLES.replace(row6, row6 & "\n| 06 | The line. |")) ==
+      @[row_criteria & "6`"]  # digits alone read past leading zero, so claim is named twice
+    check heldBlock(PREDICTION_TABLES).len == 0
+
+
+  test "block of tables holds no bullet beside them, as bullet and row take one key (#1028)":
+    # Case as found: bullet at position 1 and row 1 of table of one block took one key of log,
+    #   so `appendClaims` dropped one row. Domain: bullet of each marker before, between and
+    #   after tables, with number of claim of table or none, and two bullets.
+    const rule = "block that holds table whose header holds `#`, `Judgement`, `Estimate @ 90%` " &
+      "or `Resolution criterion` holds no bullet beside it (GUIDE.md, Prediction, critic and " &
+      "reflection); got `"
+    let found = PREDICTION_TABLES.replace("**Judgements.**",
+      "- Work: four to eight findings (60%).\n\n**Judgements.**")
+    check found.forecasts.mapIt(it.position).count(1) == 2  # bullet and row share one number
+    check heldBlock(found) == @[rule & "Work: four to eight findings`"]  # case as found
+    for marker in ["-", "*", "+"]:
+      for before in ["**Judgements.**", "**Estimates.**", "**Criteria.**", "**Working:**"]:
+        for (bullet, claim) in [("Work: four to eight findings (60%).",
+            "Work: four to eight findings"), ("the report ranks 9 findings (60%).",
+            "the report ranks 9 findings")]:
+          let text = PREDICTION_TABLES.replace(before, marker & " " & bullet & "\n\n" & before)
+          check heldBlock(text) == @[rule & claim & "`"]
+    let two = PREDICTION_TABLES.replace("**Criteria.**",
+      "- Work: a (60%).\n- Work: b (70%).\n\n**Criteria.**")
+    check heldBlock(two) == @[rule & "Work: a`", rule & "Work: b`"]
+    check heldBlock(PREDICTION).len == 0  # bullets alone, as block of delegate that runs at merge
+
+    # Table of claims that reads no row of claims, as one of criteria alone or one character off
+    #   its form, still makes bullet beside it refused, as its rows share numbers too.
+    let criteria = "## Prediction\n\n**Subagent:** builder of the fix, fresh context.\n\n" &
+      "- Work: four to eight findings (60%).\n\n| # | Resolution criterion |\n| --- | --- |\n" &
+      "| 1 | The line. |\n"
+    check heldBlock(criteria)[0] == rule & "Work: four to eight findings`"
+    check heldBlock(criteria.replace("| # | Resolution criterion |",
+      "| # | Resolution criteria |"))[0] == rule & "Work: four to eight findings`"
+
+
+  test "bullet with indent, or item of number, under basis passes, as it holds no claim (#1028)":
+    # Case as found (finding 3 of third critic): bullet indented under `**Basis:**` passed, where
+    #   GUIDE.md said hook refuses bullet beside tables. Domain: each marker of bullet at each
+    #   indent of one to four spaces or tab, and item of number, under basis of block of tables;
+    #   none reads as claim, so none takes key of log that row takes; bullet with no indent does.
+    const
+      basis = "**Basis:** what this delegate knows, with no new read."
+      rule = "block that holds table whose header holds `#`, `Judgement`, `Estimate @ 90%` " &
+        "or `Resolution criterion` holds no bullet beside it (GUIDE.md, Prediction, critic and " &
+        "reflection); got `"
+    func listed(opening: string): string =
+      ## Write block of tables whose basis lists two items, each opening with opening.
+      PREDICTION_TABLES.replace(basis, "**Basis:** what this delegate knows:\n\n" & opening &
+        "the diff of `main`\n" & opening & "the report")
+    var count = 0
+    for marker in ["- ", "* ", "+ "]:
+      for indent in [" ", "  ", "   ", "    ", "\t"]:
+        check listed(indent & marker).forecasts.len == 8  # claims of tables alone
+        check heldBlock(listed(indent & marker)).len == 0
+        inc count
+      check heldBlock(listed(marker)) == @[rule & "the diff of `main``", rule & "the report`"]
+    check count == 3 * 5
+    for item in ["1. ", "1) ", "  1. "]:
+      check heldBlock(listed(item)).len == 0 and listed(item).forecasts.len == 8
+
+
+  test "block is held at stop of its turn, and block written again later serves call (#1028)":
+    # Delegate writes block again in reply, which is later turn, so block of that turn serves call.
+    let
+      broken = PREDICTION_TABLES.replace("| 1 | 80% |", "| 1 | 80 |")
+      text = lineUser("Build it.", "human") & lineSaid(broken) &
+        lineSaid(PREDICTION_TABLES) &
+        lineUser("<task-notification>timer</task-notification>", "task-notification") &
+        linesAgent("builder") & lineSaid("Started.")
+      subagents = text.parseTurn.subagents
+    check heldBlock(broken).len == 1
+    check subagents.predictions.len == 2
+    check subagents.blocksTaken(KINDS) == @[1]
+    check blocksHeld(text).len == 0  # broken block stands in earlier turn
+
+
+  test "row of reflection quotes claim by its number and its text (7200557915 of #1028)":
+    let whole = REFLECTION_TABLES_POSTED.fixed
+    func refusal(number, text: string): string =
+      ## Write finding of row of table with `#` that quotes no claim.
+      "row of table of judgements or estimates of reflection names claim of `## Prediction` " &
+        "block that call took by its number under `#`, and quotes that claim whole, or holds " &
+        "`No prediction` (GUIDE.md, Prediction, critic and reflection); got `" & number &
+        "` and `" & text & "`"
+    const three = "It adds no network call to the start hook."
+    check heldReflection(PREDICTION_TABLES, whole.replace("| 3 | ✅ |", "| 4 | ✅ |")) ==
+      @[refusal("4", three)]  # number of other claim
+    check heldReflection(PREDICTION_TABLES, whole.replace("| 3 | ✅ |", "| 9 | ✅ |")) ==
+      @[refusal("9", three)]  # number of no claim
+    check heldReflection(PREDICTION_TABLES, whole.replace("| 3 | ✅ |", "| three | ✅ |")) ==
+      @[refusal("three", three)]
+    check heldReflection(PREDICTION_TABLES, whole.replace(three, "It adds no network call.")) ==
+      @[refusal("3", "It adds no network call.")]
+    check heldReflection(PREDICTION_TABLES, whole.replace(three,
+      three.replace(" ", "   "))).len == 0  # each run of whitespace reads as one space
+    check heldReflection(PREDICTION_TABLES, whole.replace("| 8 | ✅ | The builder takes ~50 min.",
+      "| 7 | ✅ | The builder takes ~50 min.")) == @[refusal("7", "The builder takes ~50 min.")]
+    check heldReflection(PREDICTION_TABLES, whole.replace("| 3 | ✅ | 75% | " & three,
+      "| 3 | ✅ | 75% | ")) == @["row of table of judgements or estimates of reflection names " &
+      "claim of `## Prediction` block that call took by its number under `#`, and quotes that " &
+      "claim whole, or holds `No prediction` (GUIDE.md, Prediction, critic and reflection); " &
+      "got empty cell in row `3`"]
+
+    # Missed prediction holds `No prediction`, whatever its number; reflection with no table of
+    #   claims, and table with no row, are refused.
+    let missed = "## Reflection\n\n| # | State | % | Judgement | Result |\n" &
+      "| --- | --- | --- | --- | --- |\n| – | ⬜ | – | No prediction | started before it |\n"
+    check heldReflection(PREDICTION_TABLES, missed).len == 0
+    check heldReflection(PREDICTION_TABLES, "## Reflection\n\nNone.\n") == @[REFUSAL_NO_TABLE]
+    check heldReflection(PREDICTION_TABLES, "## Reflection\n\n| # | State | Estimate @ 90% | " &
+      "Result |\n| --- | --- | --- | --- |\n") == @["table of reflection holds row under its " &
+      "header; got none under `| # | State | Estimate @ 90% | Result |`"]
+
+    # Bullets of delegate that runs at merge quote either way: cell under `Predicted` quotes claim
+    #   of table, and row with `#` quotes bullet by its position, with or without its label.
+    check heldReflection(PREDICTION_TABLES, "## Reflection\n\n| State | Confidence | " &
+      "Predicted | Result |\n| --- | --- | --- | --- |\n| ✅ | 75% | " & three & " | yes |\n").len ==
+      0
+    for (number, cell) in [("1", "the race to save one shared key leads the findings"),
+        ("1", "Judgement: the race to save one shared key leads the findings"),
+        ("2", "four to eight findings, each with `file:line`")]:
+      let reflection = "## Reflection\n\n| # | State | % | Judgement | Result |\n" &
+        "| --- | --- | --- | --- | --- |\n| " & number & " | ✅ | 70% | " & cell & " | yes |\n"
+      check heldReflection(PREDICTION, reflection).len == 0
+      check heldReflection(PREDICTION, reflection.replace("| " & number & " |", "| 3 |")) ==
+        @[refusal("3", cell)]
+
+    # Block that holds bullets and tables reads claims of both, so row quotes claim of either.
+    let
+      mixed = PREDICTION_TABLES.replace("**Judgements.**",
+        "- Work: four to eight findings (60%).\n\n**Judgements.**")
+      bullet = "## Reflection\n\n| # | State | % | Judgement | Result |\n" &
+        "| --- | --- | --- | --- | --- |\n| 1 | ✅ | 60% | four to eight findings | five |\n"
+    check mixed.forecasts.len == 9
+    check mixed.forecasts[0].forms == @["Work: four to eight findings", "four to eight findings"]
+    check heldReflection(mixed, whole).len == 0
+    check heldReflection(mixed, bullet).len == 0
+
+
+  test "each table of claims of reflection holds its form whole (7200557915 of #1028)":
+    # Case as found: `| # | State | Estimate | Result |` read as no table and gave no finding, so
+    #   log lost three estimates. Domain: each column of each form dropped or one character off,
+    #   each order of columns, and table that names no form (GUIDE.md, Prediction, critic and
+    #   reflection).
+    const
+      forms = [
+        ("| # | State | % | Judgement | Result |", @["#", "State", "%", "Judgement", "Result"]),
+        ("| # | State | Estimate @ 90% | Result |", @["#", "State", "Estimate @ 90%", "Result"]),
+      ]
+      rule = "table of reflection whose header holds `#`, `Judgement` or `Estimate @ 90%` holds " &
+        "each column of one form: `#`, `State`, `%`, `Judgement` and `Result`, or `#`, `State`, " &
+        "`Estimate @ 90%` and `Result` (GUIDE.md, Prediction, critic and reflection); got `"
+    func header(names: openArray[string]): string =
+      ## Write header row of names, as table of fixture writes it.
+      "| " & names.join(" | ") & " |"
+    let
+      whole = REFLECTION_TABLES_POSTED.fixed
+      found = whole.tableColumns(forms[1][0], toSeq(0 ..< 4), ["#", "State", "Estimate", "Result"])
+    check heldReflection(PREDICTION_TABLES, found) ==
+      @[rule & "| # | State | Estimate | Result |`"]  # case as found
+    check found.rowsReflection.len == 5  # its rows read as none
+    let alone = "## Reflection\n\n" & found[found.find("| # | State | Estimate |") .. ^1]
+    check heldReflection(PREDICTION_TABLES, alone) == @[rule & "| # | State | Estimate | Result |`"]
+
+    # Table that drops column of its form, or holds column one character off, takes one finding,
+    #   and its rows read as none.
+    var count = 0
+    for (line, names) in forms:
+      for k, column in names:
+        let kept = toSeq(0 ..< names.len).filterIt(it != k)
+        var offs = @[column & "s", column[0 ..< ^1]]
+        if column[0] in Letters: offs.add column.toLowerAscii
+        let dropped = whole.tableColumns(line, kept)
+        check heldReflection(PREDICTION_TABLES, dropped) == @[rule & kept.mapIt(names[it]).header &
+          "`"]
+        check dropped.rowsReflection.len == (if line == forms[0][0]: 3 else: 5)
+        for off in offs:
+          var named = names
+          named[k] = off
+          let changed = whole.tableColumns(line, toSeq(0 ..< names.len), named)
+          check heldReflection(PREDICTION_TABLES, changed) == @[rule & named.header & "`"]
+          inc count
+    check count == 5 * 2 + 4 * 2 + 3 + 3  # added, dropped, and case of each opening letter
+
+    # Each order of columns reads same rows, since hook reads columns by name; table with no
+    #   column that names form, and table with column `Predicted`, read as before.
+    for (line, names) in forms:
+      var order = toSeq(0 ..< names.len)
+      while true:
+        let moved = whole.tableColumns(line, order)
+        check heldReflection(PREDICTION_TABLES, moved).len == 0
+        check moved.rowsReflection == whole.rowsReflection
+        if not order.nextPermutation: break
+    check heldReflection(PREDICTION_TABLES, whole & "\n| Test | Result |\n| --- | --- |\n" &
+      "| suites | pass |\n").len == 0
+
+
+  test "table of claims is one whose header holds column GUIDE.md names for block or reflection":
+    # Case as found (finding 4 of critic of follow-up round, #1028): reflection that adds
+    #   `| # | Cause |` was refused, though GUIDE.md named no table of claims by `#`, and
+    #   `| Claim | Resolution criterion | Met |` was refused by rule that names no
+    #   `Resolution criterion`. Domain: each column of each form, and column of none, with other
+    #   column, added to block and reflection.
+    const
+      guide = staticRead("../../../../GUIDE.md")
+      block_naming = ["#", "Judgement", "Estimate @ 90%", "Resolution criterion"]
+      reflection_naming = ["#", "Judgement", "Estimate @ 90%"]
+      form_block = "table of block whose header holds `#`, `Judgement`, `Estimate @ 90%` or " &
+        "`Resolution criterion` holds each column of one form: `#`, `%` and `Judgement`, or `#`, " &
+        "`Estimate @ 90%`, `5th`, `50th` and `95th`, or `#` and `Resolution criterion` " &
+        "(GUIDE.md, Prediction, critic and reflection); got `"
+      form_reflection = "table of reflection whose header holds `#`, `Judgement` or " &
+        "`Estimate @ 90%` holds each column of one form: `#`, `State`, `%`, `Judgement` and " &
+        "`Result`, or `#`, `State`, `Estimate @ 90%` and `Result` (GUIDE.md, Prediction, critic " &
+        "and reflection); got `"
+    check "**A table of a block is a table of claims where its header holds `#`, `Judgement`, " &
+      "`Estimate @ 90%` or `Resolution criterion`.** A table of a reflection is one where its " &
+      "header holds `#`, `Judgement` or `Estimate @ 90%`." in guide.collapsed
+    let whole = REFLECTION_TABLES_POSTED.fixed
+    check heldReflection(PREDICTION_TABLES, whole & "\n| # | Cause |\n| --- | --- |\n| 5 | The " &
+      "critic read the evidence. |\n") == @[form_reflection & "| # | Cause |`"]  # case as found
+    check heldReflection(PREDICTION_TABLES, whole & "\n| Claim | Resolution criterion | Met |\n" &
+      "| --- | --- | --- |\n| 5 | The report names such a claim. | yes |\n").len == 0
+    var count = 0
+    for column in ["#", "Judgement", "Estimate @ 90%", "Resolution criterion", "%", "State",
+        "Result", "5th", "Cause"]:
+      let
+        table = "| " & column & " | Note |\n| --- | --- |\n| 5 | A note. |\n"
+        in_block = heldBlock(PREDICTION_TABLES.replace("**Working:**", table & "\n**Working:**"))
+        in_reflection = heldReflection(PREDICTION_TABLES, whole & "\n" & table)
+      check in_block == (if column in block_naming: @[form_block & "| " & column & " | Note |`"]
+        else: @[])
+      check in_reflection == (if column in reflection_naming:
+        @[form_reflection & "| " & column & " | Note |`"] else: @[])
+      count += int(column in block_naming) + int(column in reflection_naming)
+    check count == 4 + 3
+
+    # Each refusal that turns on table of claims names each column that makes one there.
+    for (refusal, naming) in [(form_block, @block_naming), (form_reflection, @reflection_naming),
+        (REFUSAL_NO_TABLE, @reflection_naming), (heldBlock(PREDICTION_TABLES.replace(
+        "**Working:**", "- a (60%).\n\n**Working:**"))[0], @block_naming)]:
+      let named = refusal[0 ..< refusal.find("(GUIDE.md")]
+      check naming.allIt("`" & it & "`" in named)
+      check ("`Resolution criterion`" in named) == ("Resolution criterion" in naming)
+
+
+  test "value of time takes symbol of SI after one space, and refuses glued mark and `m` (#1090)":
+    # Case as found: D2 b on #1090 rules marks of SI, as SI Brochure (5.4.3) writes them, so `12m`,
+    #   which SI reads as metre, takes refusal. Domain: each symbol after space, each glued, `m`
+    #   after space, word of time, cost with time, and each in result of estimate of time.
+    for (cell, minutes) in [("30 s", 0.5), ("12 min", 12.0), ("2 h", 120.0),
+        ("1.5 h, inside", 90.0)]:
+      let value = cell.valueAt
+      check value.get.unit == UnitNumber.Time
+      check abs(value.get.amount - minutes) < 1e-9
+      check abs(cell.outcomeResult(UnitNumber.Time).get - minutes) < 1e-9
+    check "12 min".valueAt.get.stop == "12 min".len
+    for cell in ["30s", "12m", "12min", "2h", "12 m", "$1.10 min", "12 mins", "12 minutes",
+        "12 min5"]:
+      check cell.outcomeResult(UnitNumber.Time).isNone
+    check "$1.10 min".valueAt.isNone  # cost takes no time
+
+
+  test "result of estimate hit or missed opens with its value in unit of its cells (#1028)":
+    # Domain: each state, against each form of result of each unit of case as found.
+    let whole = REFLECTION_TABLES_POSTED.fixed
+    const
+      rule = "cell under `Result` of estimate marked ✅ or ⬜ opens with its value in unit of " &
+        "its cells: `$` for cost, `s`, `min` or `h` after space for time, bare number for tokens " &
+        "or count " &
+        "(GUIDE.md, Prediction, critic and reflection)"
+      forms = [
+        ("| 6 |", "39.1M, inside", @["39.1M, inside", "39,100,000, inside", "39100000"],
+          @["inside", "$39.1M, inside", "39.1m, inside", "~39.1M"]),
+        ("| 7 |", "$14.40, inside", @["$14.40, inside", "$14.4"],
+          @["14.40, inside", "inside", "$14.40m", "14.40$"]),
+        ("| 8 |", "47 min, inside", @["47 min, inside", "2820 s, inside", "0.8 h"],
+          @["47, inside", "47min, inside", "47m, inside", "47 m, inside", "47M, inside",
+          "$47 min"]),
+      ]
+    for (row, written, held, refused) in forms:
+      for state in ["✅", "⬜", "➖", "⏸️"]:
+        let line = whole.splitLines.filterIt(it.startsWith(row))[0]
+        for cell in held & refused:
+          let
+            changed = line.replace("| ✅ |", "| " & state & " |").replace(written, cell)
+            found = heldReflection(PREDICTION_TABLES, whole.replace(line, changed))
+          if cell in refused and state in ["✅", "⬜"]:
+            check found == @[rule & "; got `" & cell & "` for claim `" & row[2 .. ^3] & "`"]
+          else: check found.len == 0
+
+
+  test "result of number of bullets hit or missed opens with value in unit of its text (#1028)":
+    # Case as found: bullet of tokens took `170k, inside`, and bullet of time `1.5h, inside`, as
+    #   first number of cell, with no finding. Domain: each unit of bullet, each form of value,
+    #   each state, under `Predicted` and under `#`; bare value reads in unit text names, as its
+    #   percentiles stand bare, and value of other unit is refused, as is cell that opens with no
+    #   value (finding 1 of critic of follow-up round).
+    const
+      numbers = "## Prediction\n\n**Subagent:** builder of the fix, fresh context.\n\n" &
+        "- Work: tokens summed over its requests: 100,000, 160,000 and 300,000, as the 5th, " &
+        "50th and 95th percentiles.\n- Cost: cost at list price: $0.40, $0.90 and $2.00, as " &
+        "the 5th, 50th and 95th percentiles.\n- Time: time to its report, in minutes: 5, 12 and " &
+        "30, as the 5th, 50th and 95th percentiles.\n- Count: findings that the report ranks: " &
+        "3, 6 and 11, as the 5th, 50th and 95th percentiles.\n"
+      rule = REFUSAL_OUTCOME_BULLETS
+      forms = [
+        ("tokens summed over its requests: 100,000, 160,000 and 300,000",
+          @["170,000, inside", "170000", "170k, inside", "0.17M"],
+          @["$170k", "170m, inside", "inside", "~170k"]),
+        ("cost at list price: $0.40, $0.90 and $2.00",
+          @["$1.10, inside", "1.10", "$1.1k"], @["1.10m", "inside"]),
+        ("time to its report, in minutes: 5, 12 and 30",
+          @["15 min, inside", "15, inside", "1.5 h", "900 s"],
+          @["$15", "inside", "15m, inside", "1.5h", "15 m"]),
+        ("Count: findings that the report ranks: 3, 6 and 11", @["12, above the 95th", "1.2k"],
+          @["$12", "12m", "12 min"]),
+      ]
+    var count = 0
+    for k, (claim, held, refused) in forms:
+      for state in ["✅", "⬜", "➖", "⏸️"]:
+        for cell in held & refused:
+          for table in ["| State | Confidence | Predicted | Result |\n| --- | --- | --- | --- |\n" &
+              "| " & state & " | 90% | ", "| # | State | Estimate @ 90% | Result |\n" &
+              "| --- | --- | --- | --- |\n| " & $(k + 1) & " | " & state & " | "]:
+            let found = heldReflection(numbers, "## Reflection\n\n" & table & claim & " | " & cell &
+              " |\n")
+            if cell in refused and state in ["✅", "⬜"]:
+              check found == @[rule & cell & "` for claim `" & $(k + 1) & "`"]
+              inc count
+            else: check found.len == 0
+    check count == 2 * 2 * (4 + 2 + 5 + 3)  # two states and two tables of each refused cell
+
+    # Number whose text names no unit, as `Cost: $0.40, …`, takes value of any mark, as it takes no
+    #   score (GUIDE.md before tables: label names no unit but `Count:`).
+    let unnamed = "## Prediction\n\n**Subagent:** builder of the fix, fresh context.\n\n- Cost: " &
+      "$0.40, $0.90 and $2.00, as the 5th, 50th and 95th percentiles.\n"
+    for cell in ["$1.10, inside", "1.10, inside", "15 min, inside", "1.1k"]:
+      check heldReflection(unnamed, "## Reflection\n\n| State | Confidence | Predicted | Result " &
+        "|\n| --- | --- | --- | --- |\n| ✅ | 90% | $0.40, $0.90 and $2.00 | " & cell & " |\n")
+        .len == 0
+
+
+  test "result of number of bullets that opens with no value is refused, as log reads none (#1028)":
+    # Case as found (finding 1 of critic of follow-up round): each cell below logged no outcome with
+    #   no finding, as check read only cell that opens with value. Domain: each state of each case,
+    #   and each result of scored number of log of root curator (`RESULTS_LOGGED`), through hook and
+    #   through reader of log; hook refuses each result whose value log reads as none.
+    const found = [(0, "s08, 170,000, inside"), (1, "m01: $1.10, inside"), (0, "✅ 170,000"),
+      (1, "✅ $1.10, in $0.40–$2.00"), (2, "r1: 15"), (0, "~170k, inside"), (1, "about $1.10")]
+    for (k, cell) in found:
+      check cell.outcomeResult(CLAIMS_BULLETS[k].unitText, as_bare = true).isNone
+      for state in ["✅", "⬜", "➖", "⏸️"]:
+        let held = heldReflection(NUMBERS_BULLETS, "## Reflection\n\n| State | Confidence | " &
+          "Predicted | Result |\n| --- | --- | --- | --- |\n| " & state & " | 90% | " &
+          CLAIMS_BULLETS[k] & " | " & cell & " |\n")
+        check held == (if state in ["✅", "⬜"]:
+          @[REFUSAL_OUTCOME_BULLETS & cell & "` for claim `" & $(k + 1) & "`"] else: @[])
+
+    # Of results logged, these read value row holds, these read other value, as cell of four
+    #   places of cost whose row of #963 logged cents, and hook refuses these, as label, marker
+    #   or word before value, or no value, as `r01: $0.16`, `✅ $0.35` or `⬜`.
+    const
+      read_same = 148  #  Results that read value row logged.
+      read_other = 17  #  Results that read value of four places, where row logged cents.
+      refused_logged = 186  #  Results that hook refuses, as they read no value.
+    var same, other, refused = 0
+    for (text, cell, logged) in RESULTS_LOGGED:
+      let
+        prediction = "## Prediction\n\n**Subagent:** builder of the fix, fresh context.\n\n- " &
+          text & ", as the 5th, 50th and 95th percentiles.\n"
+        held = heldReflection(prediction, "## Reflection\n\n| State | Confidence | Predicted " &
+          "| Result |\n| --- | --- | --- | --- |\n| ✅ | 90% | " & text & " | " & cell & " |\n")
+        outcome = cell.outcomeResult(text.unitText, as_bare = true)
+      check held == (if outcome.isNone: @[REFUSAL_OUTCOME_BULLETS & cell & "` for claim `1`"]
+        else: @[])
+      if outcome.isNone: inc refused
+      elif outcome.get == logged: inc same
+      else:
+        check abs(outcome.get - logged) < 0.005  # four places, where row logged cents
+        inc other
+    check (same, other, refused) == (read_same, read_other, refused_logged)
+    check RESULTS_LOGGED.len == read_same + read_other + refused_logged
+
+
+  test "value reads scale and groups after one space, and result refuses what space leaves (#1028)":
+    # Case as found: `39.1 M, inside`, `39.1 million, inside` and `39 100 000, inside` took 39.1 or
+    #   39, since space ended value. Choice: each reads whole, since result that hook refuses keeps
+    #   row of its first write with no outcome. Domain: each form of digits, each scale after one
+    #   space in each case, groups after spaces, and digit, letter or word of time after space.
+    for cell in ["39.1 M, inside", "39.1 million, inside", "39 100 000, inside"]:
+      check cell.valueAt.get.amount == 39_100_000.0  # case as found
+      check cell.valueAt.get.stop == cell.find(',')
+    const
+      digits = [("5", 5.0), ("0.5", 0.5), ("12.25", 12.25), ("1,500", 1500.0), ("1 500", 1500.0)]
+      scales = [("k", 1e3), ("M", 1e6), ("thousand", 1e3), ("Thousand", 1e3), ("million", 1e6),
+        ("MILLION", 1e6), ("billion", 1e9)]
+    for (written, amount) in digits:
+      check written.valueAt.get.amount == amount and written.valueAt.get.stop == written.len
+      for (scale, factor) in scales:
+        let cell = written & " " & scale
+        check cell.valueAt.get.amount.isNear(amount * factor)
+        check (cell & ", inside").valueAt.get.stop == cell.len
+        check ("$" & cell).valueAt.get.unit == UnitNumber.Cost
+        check (cell & "s").valueAt.get.stop == written.len  # word runs on, so no scale
+        check (cell & "0").valueAt.isNone  # digit runs on
+    check "1 00".valueAt.get.stop == 1  # group holds three digits
+    check "1 0000".valueAt.get.stop == 1
+    check "1,000 000".valueAt.get.stop == 5  # one mark of group to value; result refuses rest
+    check "1 000,000".valueAt.isNone  # comma before digit runs on (#1028)
+    check "1  000".valueAt.get.stop == 1  # one space alone
+    check "5 m".valueAt.isNone  # metre of SI (#1090)
+    check "5 K".valueAt.get.stop == 1  # no scale of it
+
+    # Result of estimate or of bullet refuses digit, letter or word of time after space, which
+    #   value cannot read; each state but hit and miss passes.
+    let whole = REFLECTION_TABLES_POSTED.fixed
+    const
+      outcome = "cell under `Result` of estimate marked ✅ or ⬜ opens with its value in unit of " &
+        "its cells: `$` for cost, `s`, `min` or `h` after space for time, bare number for tokens " &
+        "or count " &
+        "(GUIDE.md, Prediction, critic and reflection); got `"
+      forms = [
+        ("| 6 |", "39.1M, inside", @["39.1 M, inside", "39.1 million, inside",
+          "39 100 000, inside", "39 100 k", "0.0391 billion"],
+          @["39 1, inside", "39.1 K, inside", "39.1 B", "39.1 h", "39 100 000 0"]),
+        ("| 7 |", "$14.40, inside", @["$14.40 at list price", "$0.0144 k"], @["$14.40 m", "$14 4"]),
+        ("| 8 |", "47 min, inside", @["47 min, inside", "0.8 h", "2820 s"],
+          @["47 m, inside", "47m, inside", "47min", "47 minutes", "1 Hour"]),
+      ]
+    var count = 0
+    for (row, written, held, refused) in forms:
+      let line = whole.splitLines.filterIt(it.startsWith(row))[0]
+      for state in ["✅", "⬜", "➖", "⏸️"]:
+        for cell in held & refused:
+          let
+            changed = line.replace("| ✅ |", "| " & state & " |").replace(written, cell)
+            found = heldReflection(PREDICTION_TABLES, whole.replace(line, changed))
+          if cell in refused and state in ["✅", "⬜"]:
+            check found == @[outcome & cell & "` for claim `" & row[2 .. ^3] & "`"]
+            inc count
+          else: check found.len == 0
+    check count == 2 * (5 + 2 + 5)
+    const
+      numbers = "## Prediction\n\n**Subagent:** builder of the fix, fresh context.\n\n" &
+        "- Work: tokens summed over its requests: 100,000, 160,000 and 300,000, as the 5th, " &
+        "50th and 95th percentiles.\n- Time: time to its report, in minutes: 5, 12 and 30, as " &
+        "the 5th, 50th and 95th percentiles.\n"
+      bullets = REFUSAL_OUTCOME_BULLETS
+    for (k, claim, held, refused) in [
+        (1, "tokens summed over its requests: 100,000, 160,000 and 300,000",
+          @["170 k, inside", "170 000, inside"], @["170 K", "170 0, inside"]),
+        (2, "time to its report, in minutes: 5, 12 and 30",
+          @["15, inside", "1.5 h, inside", "15 min", "900 s"],
+          @["1.5 m, inside", "15 mins", "900 sec"])]:
+      for cell in held & refused:
+        let found = heldReflection(numbers, "## Reflection\n\n| State | Confidence | Predicted | " &
+          "Result |\n| --- | --- | --- | --- |\n| ✅ | 90% | " & claim & " | " & cell & " |\n")
+        check found == (if cell in refused: @[bullets & cell & "` for claim `" & $k & "`"]
+          else: @[])
+
+
+  test "result refuses scale of bare cost or time, two marks of group, and other space (#1028)":
+    # Case as found (finding 2 of critic of follow-up round): bullet of time took `15 M, inside` as
+    #   15,000,000 minutes, result `39 100,000, inside` took 39,100, and `39.1 M` with no-break
+    #   space took 39.1, each with no finding. Domain: each scale on bare value of each unit of
+    #   bullets, each order of two marks of group, comma before digit, and each space of Unicode
+    #   before group, scale or mark of time; cell reads each run of ASCII whitespace as one space.
+    proc bullet(k: int, cell: string): seq[string] =
+      ## Read findings of reflection whose one row quotes number `k` of `NUMBERS_BULLETS`.
+      heldReflection(NUMBERS_BULLETS, "## Reflection\n\n| State | Confidence | Predicted | " &
+        "Result |\n| --- | --- | --- | --- |\n| ✅ | 90% | " & CLAIMS_BULLETS[k] & " | " & cell &
+        " |\n")
+    func refusal(k: int, cell: string): seq[string] =
+      ## Write finding of result of number `k` of `NUMBERS_BULLETS` that reads no value.
+      @[REFUSAL_OUTCOME_BULLETS & cell & "` for claim `" & $(k + 1) & "`"]
+    check bullet(2, "15 M, inside") == refusal(2, "15 M, inside")  # case as found
+
+    # Bare value takes unit of cost or time of its text with no scale alone, as `M` of million
+    #   and `m` of minutes differ by case alone; tokens and count read each scale.
+    var count = 0
+    for scale in ["k", " k", "M", " M", " thousand", " million"]:
+      for k in 0 .. 3:
+        let cell = "15" & scale & ", inside"
+        if k in [1, 2]:
+          check bullet(k, cell) == refusal(k, cell)
+          inc count
+        else: check bullet(k, cell).len == 0
+      check bullet(1, "$15" & scale).len == 0  # mark of cost reads its scale
+    check count == 6 * 2
+
+    # Value with two marks of group, or comma before digit that opens no group, reads none.
+    let
+      whole = REFLECTION_TABLES_POSTED.fixed
+      line = whole.splitLines.filterIt(it.startsWith("| 6 |"))[0]
+    proc estimate(cell: string): seq[string] =
+      ## Read findings of fixed reflection whose result of estimate 6, of tokens, is cell.
+      heldReflection(PREDICTION_TABLES, whole.replace(line, line.replace("39.1M, inside", cell)))
+    for cell in ["39 100,000, inside", "39,100 000, inside", "39 100 000,000", "39,100,000 000",
+        "39,1M, inside", "1,5"]:
+      check estimate(cell) == @[REFUSAL_OUTCOME & cell & "` for claim `6`"]
+      check bullet(0, cell) == refusal(0, cell)
+    for text in ["39 100,000", "1 000,000", "1,23", "1,5 h", "$1,10", "12,5k"]:
+      check text.valueAt.isNone
+    check bullet(1, "$1,10, inside") == refusal(1, "$1,10, inside")
+    check bullet(2, "1,5 h, inside") == refusal(2, "1,5 h, inside")
+    check bullet(0, "170,000, inside").len == 0 and estimate("39,100,000, inside").len == 0
+
+    # Each space of Unicode before group, scale or mark of time runs on: no-break, figure,
+    #   narrow no-break and thin space, as value reads group and scale after ASCII space alone.
+    count = 0
+    for space in ["\u00A0", "\u2007", "\u202F", "\u2009"]:
+      for (written, after) in [("39.1", "M"), ("39.1", "k"), ("39.1", "million"),
+          ("39", "100 000"), ("0.0391", "Billion")]:
+        let cell = written & space & after & ", inside"
+        check estimate(cell) == @[REFUSAL_OUTCOME & cell & "` for claim `6`"]
+        check bullet(0, cell) == refusal(0, cell)
+        inc count
+      check bullet(2, "1.5" & space & "h") == refusal(2, "1.5" & space & "h")
+      check bullet(2, "15" & space & "inside").len == 0  # word after space ends value
+    check count == 4 * 5
+    check estimate("39.1 M, inside").len == 0  # one ASCII space reads scale
+
+
+  test "value reads none where mark but space joins its digits, or point opens count (#1028)":
+    # Case as found (finding 1 of third critic): cell of tokens logged 1.234 for `1.234.567,
+    #   inside`, and 170 for `170_000, inside` and `170'000, inside`; bullets logged 1.234 for
+    #   `1.234.567`, 170 for `170.000`, and 15 for `15:30, inside` of time; line gave 170 tokens
+    #   for `170.000 tokens`, and `39.1` with zero-width space before `M` gave 39.1. Domain: each
+    #   ASCII mark but `|`, and marks of group of Unicode, glued between digits, in cell, bullets
+    #   and line; each rune of no width before group, scale or mark of time; point in each unit.
+    proc bullet(k: int, cell: string): seq[string] =
+      ## Read findings of reflection whose one row quotes number `k` of `NUMBERS_BULLETS`.
+      heldReflection(NUMBERS_BULLETS, "## Reflection\n\n| State | Confidence | Predicted | " &
+        "Result |\n| --- | --- | --- | --- |\n| ✅ | 90% | " & CLAIMS_BULLETS[k] & " | " & cell &
+        " |\n")
+    func refusal(k: int, cell: string): seq[string] =
+      ## Write finding of result of number `k` of `NUMBERS_BULLETS` that reads no value.
+      @[REFUSAL_OUTCOME_BULLETS & cell & "` for claim `" & $(k + 1) & "`"]
+    let
+      whole = REFLECTION_TABLES_POSTED.fixed
+      row = whole.splitLines.filterIt(it.startsWith("| 6 |"))[0]
+    proc estimate(cell: string): seq[string] =
+      ## Read findings of fixed reflection whose result of estimate 6, of tokens, is cell.
+      heldReflection(PREDICTION_TABLES, whole.replace(row, row.replace("39.1M, inside", cell)))
+    proc lined(written: string): seq[string] =
+      ## Read findings of fixed reflection whose line gives figures written.
+      heldReflection(PREDICTION_TABLES, whole.replace("39,100,000 tokens and $14.40", written))
+    for cell in ["1.234.567, inside", "170_000, inside", "170'000, inside"]:
+      check estimate(cell) == @[REFUSAL_OUTCOME & cell & "` for claim `6`"]  # case as found
+    for (k, cell) in [(0, "1.234.567"), (0, "170.000"), (2, "15:30, inside"),
+        (0, "39.1\u200BM, inside")]:
+      check bullet(k, cell) == refusal(k, cell)  # case as found
+    check "**Subagent:** builder, 170.000 tokens and $1.10".figuresLine(LABELS_SUBAGENT).tokens
+      .isNone  # case as found
+    check lined("170.000 tokens and $14.40").len == 1
+
+    # Mark glued between value and digit makes none, as it groups digits or parts two values; comma
+    #   before three digits reads as group, and point as decimal part, which count refuses.
+    const marks = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{}~"
+    var count = 0
+    for mark in marks:
+      let (thousands, part) = ("170" & mark & "000", "170" & mark & "5")
+      if mark == ',':
+        check thousands.valueAt.get.amount == 170_000.0 and part.valueAt.isNone
+      elif mark == '.':
+        check thousands.valueAt.get.amount == 170.0 and part.valueAt.get.amount == 170.5
+      else:
+        check thousands.valueAt.isNone and part.valueAt.isNone
+        check estimate(thousands & ", inside") ==
+          @[REFUSAL_OUTCOME & thousands & ", inside` for claim `6`"]
+        for k in 0 .. 3: check bullet(k, thousands) == refusal(k, thousands)
+        check lined(thousands & " tokens and $14.40").len == 1
+        check lined("39,100,000 tokens and $" & thousands).len == 1
+        inc count
+    check count == marks.len - 2
+    for mark in ["\u2019", "\u02BC", "\u00B7", "\u066C", "\u2032"]:  # marks of group of Unicode
+      let thousands = "170" & mark & "000"
+      check thousands.valueAt.isNone
+      check estimate(thousands & ", inside") ==
+        @[REFUSAL_OUTCOME & thousands & ", inside` for claim `6`"]
+      check bullet(0, thousands) == refusal(0, thousands)
+      check lined(thousands & " tokens and $14.40").len == 1
+
+    # Rune of no width after value runs on as space does, so group, scale or mark of time after it
+    #   reads none; mark that ends value after it reads value.
+    count = 0
+    for rune in ["\u00AD", "\u200B", "\u200C", "\u200D", "\u2060", "\uFEFF"]:
+      for (written, after) in [("39.1", "M"), ("39.1", "k"), ("39", "100,000"), ("39", "5"),
+          ("0.0391", "billion")]:
+        let cell = written & rune & after & ", inside"
+        check estimate(cell) == @[REFUSAL_OUTCOME & cell & "` for claim `6`"]
+        check bullet(0, cell) == refusal(0, cell)
+        inc count
+      check bullet(2, "1.5" & rune & "h") == refusal(2, "1.5" & rune & "h")
+      check lined("39.1" & rune & "M tokens and $14.40").len == 1
+      check lined("39,100,000 tokens and $14.40" & rune & "k").len == 1
+      check estimate("39,100,000" & rune & ", inside").len == 0
+      check bullet(1, "$1.10" & rune & ", inside").len == 0
+    check count == 6 * 5
+
+    # Tokens and count read point only where scale moves it, as each is count; cost and time read
+    #   it as decimal part, as `$1.10` and `1.5 h`.
+    for cell in ["170.000", "170.5", "39.1 bn", "1.0"]:
+      check estimate(cell & ", inside") == @[REFUSAL_OUTCOME & cell & ", inside` for claim `6`"]
+      for k in [0, 3]: check bullet(k, cell) == refusal(k, cell)
+      check lined(cell & " tokens and $14.40").len == 1
+    for cell in ["39.1M", "39100k", "0.0391 billion", "39,100,000"]:
+      check estimate(cell & ", inside").len == 0
+      check lined(cell & " tokens and $14.40").len == 0
+    for (k, cell) in [(0, "0.17M"), (3, "1.2k"), (1, "1.10"), (1, "$1.10"), (2, "1.5"),
+        (2, "1.5 h")]:
+      check bullet(k, cell).len == 0
+    check lined("39,100,000 tokens and $14.405").len == 0
+
+
+  test "line `**Subagent:**` gives tokens and cost as cell reads value, or is refused (#1028)":
+    # Case as found (findings 2 and 3 of critic of follow-up round): line gave 0 tokens with no
+    #   finding for `**170,000** tokens`, `` `170,000` tokens `` and `39.1 K tokens`, and 2,170,000
+    #   for `builder of round 2 170 000 tokens`. Domain: each mark of emphasis or code around each
+    #   figure, each scale that cell reads or refuses, group after space, each form of cost, and
+    #   reflection with no such line, which takes no finding.
+    const
+      rule = "line `**Subagent:**` of reflection gives tokens right before ` tokens` and cost " &
+        "at `$`, each one plain value after space, as cell holds it, and value of tokens holds " &
+        "no group after space (GUIDE.md, Prediction, critic and reflection); got `"
+      figures = "39,100,000 tokens and $14.40"
+      opening = "**Subagent:** builder of the weekly release check, "
+    let whole = REFLECTION_TABLES_POSTED.fixed
+    proc lined(written: string): seq[string] =
+      ## Read findings of fixed reflection whose line gives figures written.
+      heldReflection(PREDICTION_TABLES, whole.replace(figures, written))
+    func refusal(written: string): seq[string] =
+      ## Write finding of line that gives figures written.
+      @[rule & opening & written & " at list price, 120 calls, 47 min.`"]
+    for written in ["**170,000** tokens and $14.40", "`170,000` tokens and $14.40",
+        "39.1 K tokens and $14.40"]:
+      check lined(written) == refusal(written)  # case as found
+    check heldReflection(PREDICTION_TABLES, whole.replace(opening & "39,100,000 tokens",
+      "**Subagent:** builder of round 2 170 000 tokens")) == @[rule & "**Subagent:** builder " &
+      "of round 2 170 000 tokens and $14.40 at list price, 120 calls, 47 min.`"]
+    check lined(figures).len == 0
+    let flow = lineUser("Build it.", "human") & lineSaid(PREDICTION_TABLES) &
+      lineUser("<task-notification>timer</task-notification>", "task-notification") &
+      linesAgent("builder") & lineSaid("Started.") & lineHandback("builder", "abuilder") &
+      linesAgent("critic") & lineSaid("The critic runs.") & lineHandback("critic")
+    check rulesHeld(flow & lineSaid(whole.replace(figures, "39.1 K tokens and $14.40"))) ==
+      @["koch.reflection-line"]  # check of its own, apart from table
+
+    # Mark of emphasis or code around figure makes none, as cell reads value with none; so does
+    #   any mark but space before figure, as `~`.
+    var count = 0
+    for mark in ["**", "*", "_", "__", "***", "`"]:
+      for written in [mark & "39,100,000" & mark & " tokens and $14.40",
+          "39,100,000 tokens and " & mark & "$14.40" & mark, mark & "39,100,000 tokens" & mark &
+          " and $14.40"]:
+        check lined(written) == refusal(written)
+        inc count
+    check count == 6 * 3
+
+    # Each scale that cell reads gives tokens, and each that cell refuses gives none; space
+    #   before group joins value to number before it, as `round 2 170 000`, so it gives none.
+    for written in ["39.1M", "39100k", "39.1 M", "39.1 million", "0.0391 billion", "39,100 k",
+        "39100000", "0.0391 Billion"]:
+      check lined(written & " tokens and $14.40").len == 0
+    for written in ["39.1 K", "39.1 Mio", "39.1m", "$39.1M", "39 100 000", "170 000",
+        "2 170,000", "39.1\u00A0M", "0", "39,100,000.5", "~39.1M", "39.1M-"]:
+      check lined(written & " tokens and $14.40") == refusal(written & " tokens and $14.40")
+    for space in ["\u00A0", "\u202F", "\t"]:  # space but ASCII space opens no word `tokens`
+      check lined("39,100,000" & space & "tokens and $14.40") ==
+        refusal("39,100,000" & space & "tokens and $14.40")
+
+    # Cost reads first `$` as cell reads value, with no group after space and nothing after it
+    #   that value cannot read.
+    for written in ["$14.40", "$0.0144k", "$0.0144 k", "$14.4"]:
+      check lined("39,100,000 tokens and " & written).len == 0
+    for written in ["$1,10", "$14 40", "14.40 dollars", "$0", "$14.40 m", "$ 14.40"]:
+      check lined("39,100,000 tokens and " & written) ==
+        refusal("39,100,000 tokens and " & written)
+
+    # Reflection with no line `**Subagent:**` takes no finding of line, as GUIDE.md asks line of
+    #   it and no rule of hook does.
+    let bare = whole.replace(whole.splitLines[2] & "\n" & whole.splitLines[3], "")
+    check opening notin bare
+    check heldReflection(PREDICTION_TABLES, bare).len == 0
+
+
+  test "line `**Subagent:**` that gives two figures of tokens or two costs is refused (#1028)":
+    # Case as found (probe of line of critic of follow-up round, run again at its head):
+    #   `builder at $3.00 per 1M tokens, 170,000 tokens and $1.10` gave 1,000,000 tokens and $3.00,
+    #   with no finding.
+    #   Domain: one, two or no figure before ` tokens`, and one, two or no `$` that opens figure,
+    #   on line of subagent; mark that opens no figure, as `$` in code, counts none.
+    const
+      rule = "line `**Subagent:**` of reflection gives tokens right before ` tokens` and cost " &
+        "at `$`, each one plain value after space, as cell holds it, and value of tokens holds " &
+        "no group after space (GUIDE.md, Prediction, critic and reflection); got `"
+      figures = "39,100,000 tokens and $14.40"
+      opening = "**Subagent:** builder of the weekly release check, "
+    let whole = REFLECTION_TABLES_POSTED.fixed
+    proc lined(written: string): seq[string] =
+      ## Read findings of fixed reflection whose line gives figures written.
+      heldReflection(PREDICTION_TABLES, whole.replace(figures, written))
+    func refusal(written: string): seq[string] =
+      ## Write finding of line that gives figures written.
+      @[rule & opening & written & " at list price, 120 calls, 47 min.`"]
+    const found = "at $3.00 per 1M tokens, 170,000 tokens and $1.10"
+    check lined(found) == refusal(found)  # case as found
+    for written in ["39,100,000 tokens, of them 12,000 tokens of output, and $14.40",
+        "39,100,000 tokens and $14.40, $0.50 of it cached",
+        "39,100,000 tokens and $14.40, as $3 per 1M tokens"]:
+      check lined(written) == refusal(written)
+    for written in ["39,100,000 tokens, of `$HOME`, and $14.40",
+        "of tokens, 39,100,000 tokens and $14.40", "39,100,000 tokens and $14.40 (US$ at list)",
+        "39,100,000 tokens (12,000 output tokens) and $14.40"]:
+      check lined(written).len == 0  # one figure of each; other mark opens none
+    check lined("of tokens and $14.40") == refusal("of tokens and $14.40")
+
+    # Log writes neither figure of such line, as hook refuses it.
+    let read = whole.replace(figures, found).figuresLine(LABELS_SUBAGENT)
+    check read.tokens.isNone and read.cost.isNone
+    check whole.replace(figures, "of tokens, 39,100,000 tokens and $14.40")
+      .figuresLine(LABELS_SUBAGENT).tokens == some(39_100_000)
+
+
+  test "line `**Subagent:**` runs on to blank line or label in bold, so wrap gives figures (#1028)":
+    # Case as found (finding 5 of third critic): sample line of GUIDE.md wrapped before `$1.10`
+    #   took refusal, as `figuresLine` read first line alone. Domain: sample line wrapped at each
+    #   space, and at each space at once; line that ends at blank line, or at each form of label
+    #   in bold, as line of critic; line that runs on past bold that is no label, not into bullet.
+    const
+      guide = staticRead("../../../../GUIDE.md")
+      spaces = 17  #  Places where sample line wraps, one at each space.
+    let
+      start = guide.find("```md\n" & HEADING_PREDICTION & "\n")
+      prediction = guide[start + "```md\n".len ..< guide.find("\n```", start)] & "\n"
+      opening = guide.find("```md\n" & HEADING_REFLECTION & "\n")
+      reflection = guide[opening + "```md\n".len ..< guide.find("\n```", opening)] & "\n"
+      at = reflection.find("**Subagent:**")
+      paragraph = reflection[at ..< reflection.find("\n\n", at)]
+      flat = paragraph.splitLines.mapIt(it.strip).join(" ")
+    proc held(line: string): seq[string] =
+      ## Read findings of samples of GUIDE.md whose line of reflection is line.
+      blocksHeld(lineUser("Review the diff.", "human") & lineSaid(prediction) &
+        lineUser("<task-notification>timer</task-notification>", "task-notification") &
+        linesAgent("reviewer") & lineSaid("Started.") & lineHandback("reviewer", "areviewer") &
+        lineSaid(reflection.replace(paragraph, line)))
+    func figures(text: string): (Option[int], Option[float]) =
+      ## Read tokens and cost of line `**Subagent:**` of text.
+      let read = text.figuresLine(LABELS_SUBAGENT)
+      (read.tokens, read.cost)
+    check held(flat.replace(" $1.10", "\n$1.10")).len == 0  # case as found
+    var count = 0
+    for i, c in flat:
+      if c != ' ': continue
+      let wrapped = flat[0 ..< i] & "\n" & flat[i + 1 .. ^1]
+      check held(wrapped).len == 0
+      check wrapped.figures == (some(170_000), some(1.1))
+      check wrapped.figuresLine(LABELS_SUBAGENT).line == flat
+      inc count
+    check count == spaces
+    check held(flat.replace(" ", "\n  ")).len == 0  # each word on line of its own, indented
+
+    # Blank line ends line, so figure after it gives none; label in bold of each form ends it, so
+    #   line of critic after it adds no figure, as bullet does; bold that is no label runs on.
+    let line = "**Subagent:** reviewer, 170,000 tokens and $1.10,"
+    check (line & "\n\n57 calls.").figures == (some(170_000), some(1.1))
+    check "**Subagent:** reviewer,\n\n170,000 tokens and $1.10.".figures ==
+      (none(int), none(float))
+    for label in ["**Critic:**", "**Critic**:", "**critic:**", "**Judgements.**",
+        "**Not predicted:**", "  **Critic:**"]:
+      check (line & "\n" & label & " 50,000 tokens and $0.35.").figures ==
+        (some(170_000), some(1.1))
+    for text in ["**Subagent:** reviewer,\n**fresh** context, 170,000 tokens and $1.10.",
+        "**Subagent:** reviewer,\n**Critic** 170,000 tokens and $1.10."]:
+      check text.figures == (some(170_000), some(1.1))  # bold that is no label runs on
+    check (line & "\n50,000 tokens of the critic.").figures == (none(int), some(1.1))
+    check (line & "\n- **Not predicted:** a fee of $2.").figures == (some(170_000), some(1.1))
+    check held(flat.replace(" $1.10", "\n$1.10 and $2")) == @["line `**Subagent:**` of " &
+      "reflection gives tokens right before ` tokens` and cost at `$`, each one plain value " &
+      "after space, as cell holds it, and value of tokens holds no group after space (GUIDE.md, " &
+      "Prediction, critic and reflection); got `" & flat.replace(" $1.10", " $1.10 and $2") & "`"]
+
+
+  test "line `**Subagent:**` ends at bullet, table, quote or heading under it (#1028)":
+    # Case as found (probe of fourth builder, after line ran on): line of no tokens with bullet
+    #   right under it that gives `39,000 tokens` gave 39,000 tokens with no finding. Domain: each
+    #   opening of other block under line that gives no figure, and under line that gives both;
+    #   text that opens no block, which runs on; and hook and log at case as found.
+    const
+      opening = "**Subagent:** builder of the fix, "
+      found = opening & "$1.10 at list price.\n- **Not predicted:** the 39,000 tokens of the " &
+        "critic."
+      blocks = ["- ", "* ", "+ ", "1. ", "2) ", "  - ", "| 5 | ", "> ", "# ", "## ", "###### "]
+    func figures(text: string): (Option[int], Option[float]) =
+      ## Read tokens and cost of line `**Subagent:**` of text.
+      let read = text.figuresLine(LABELS_SUBAGENT)
+      (read.tokens, read.cost)
+    check found.figures == (none(int), some(1.1))  # case as found
+    let whole = REFLECTION_TABLES_POSTED.fixed
+    check heldReflection(PREDICTION_TABLES, whole.replace("39,100,000 tokens and $14.40 at list " &
+      "price,\n120 calls, 47 min.", "$14.40 at list price.\n- **Not predicted:** the 39,000 " &
+      "tokens of the critic.")).len == 1  # line gives no tokens
+
+    # Each opening of block ends line, so its figure adds none; text that opens none runs on.
+    var count = 0
+    for start in blocks:
+      check (opening & "57 calls.\n" & start & "170,000 tokens and $1.10.").figures ==
+        (none(int), none(float))
+      check (opening & "39,000 tokens and $0.35.\n" & start & "170,000 tokens and $1.10.")
+        .figures == (some(39_000), some(0.35))
+      inc count
+    check count == blocks.len
+    for text in ["#962 holds", "####### seven", "-x", "1.5 hours"]:
+      check (opening & "57 calls,\n" & text & " 170,000 tokens and $1.10.").figures ==
+        (some(170_000), some(1.1))
+
+
+  test "line `**Subagent:**` ends at full stop, label of each form, break or HTML (#1028)":
+    # Case as found (fourth critic, R2, R3, S2 to S5 and K2): line that gives no tokens ran on
+    #   into line under it that gives `39,000 tokens`, as `__Critic:__ …`, break and sentence,
+    #   comment of HTML or plain sentence, and logged that figure with no finding; line
+    #   `**Critic:**` ran on too. Domain: line that ends with full stop above each such line; line
+    #   with no full stop above each form of label, each break and each HTML block; line of
+    #   critic; right read of plain label under full line; and wrap, which still runs on.
+    const
+      ended = "**Subagent:** builder of the fix, $1.10 at list price, 57 calls."
+      open = "**Subagent:** builder of the fix, $1.10 at list price, 57 calls,"
+      unders = ["__Critic:__ critic of the report, 39,000 tokens, 12 calls.",
+        "***Critic:*** critic of the report, 39,000 tokens.", "Critic: critic, 39,000 tokens.",
+        "The critic used 39,000 tokens.", "<!-- critic: 39,000 tokens -->"]
+      breaks = ["***", "___", "---", "- - -", "<!-- critic -->", "<details>"]
+    func figures(text: string, labels = LABELS_SUBAGENT): (Option[int], Option[float]) =
+      ## Read tokens and cost of line of labels of text.
+      let read = text.figuresLine(labels)
+      (read.tokens, read.cost)
+    check (ended & "\n" & unders[0]).figures == (none(int), some(1.1))  # case as found
+    var count = 0
+    for under in unders:
+      check (ended & "\n" & under).figures == (none(int), some(1.1))
+      inc count
+    for under in unders[0 .. 2]:
+      check (open & "\n" & under).figures == (none(int), some(1.1))  # label of each form
+      inc count
+    for mark in breaks:
+      check (open & "\n" & mark & "\nThe critic used 39,000 tokens.").figures ==
+        (none(int), some(1.1))
+      inc count
+    check count == unders.len + 3 + breaks.len
+    check ("**Critic:** critic of the report, $0.50 at list price, 12 calls, 4 min.\nIt read " &
+      "the 170,000 tokens of the report.").figures(LABELS_CRITIC) == (none(int), some(0.5))
+    check ("**Subagent:** reviewer, 170,000 tokens and $1.10 at list price, 57 calls, 15 min." &
+      "\nCritic: critic of the report, 39,000 tokens and $0.50, 12 calls.").figures ==
+      (some(170_000), some(1.1))  # right read stays
+    check "**Subagent:** builder of the fix,\n170,000 tokens and $1.10.".figures ==
+      (some(170_000), some(1.1))  # wrap runs on
+
+
+  test "each refusal of bullets cites section that states its rule (#1028)":
+    # Case as found: `RULE_CELL` of `hooks.nim` cited GUIDE.md, Prediction, critic and reflection,
+    #   whose rules name tables alone since #1028, so refusal of bullets cited rule that is gone.
+    #   Domain: refusal of cell, of empty cell, and of reflection with no table, for bullets.
+    const
+      guide = staticRead("../../../../GUIDE.md")
+      record = staticRead("../../PROVENANCE.md")
+      heading = "### Prediction, critic and reflection"
+      cited = "(curator/audit/PROVENANCE.md, Quotes of claims)"
+    func textSection(text, heading: string): string =
+      ## Read `##` section of heading of text, fenced lines blank, each run of whitespace as one.
+      text.sections.filterIt(it.heading == heading)[0].text.fencedOut.collapsed
+    let
+      work = guide.textSection("## Work for subagents")
+      start = work.find(heading)
+      rules = work[start ..< work.find("### ", start + heading.len)]
+      quotes = record.textSection("## Quotes of claims")
+    check start >= 0
+    check rules.count("`" & COLUMN_PREDICTED & "`") == 1  # guide states tables alone (#1028)
+    check "The hook also reads the first table of a reflection whose header holds `" &
+      COLUMN_PREDICTED & "` as one, for a block of bullets." in rules  # as table of claims alone
+    check "A cell under `Predicted` is one whole claim of a block that a call took, or " &
+      "`No prediction`." in quotes  # record states rule of cell
+    check "**A claim of bullets is a bullet" in quotes  # and where claim of bullets ends
+
+    # Each refusal that rules of bullets alone state cites record, and never guide.
+    const bullet = "- Judgement: the race leads the findings (70%)."
+    let refusals = quoted(bullet, "the race") & quoted(bullet, "") &
+      heldReflection(PREDICTION, "## Reflection\n\nNone.\n")
+    check refusals == @[refusalCell("the race"), refusalEmpty(1), REFUSAL_NO_TABLE]
+    check refusals.allIt(cited in it)
+    check refusals[0 .. 1].allIt("GUIDE.md" notin it)  # cell is rule of bullets alone
+
+
   test "samples of GUIDE.md hold shape that block checks read (#962)":
     # Delegate copies form from samples, so sample reflection quotes sample prediction, which
-    #   call takes, as section reads as committed.
+    #   call takes, as section reads as committed; reviewer takes no critic (`D3 a` of #1024).
     const guide = staticRead("../../../../GUIDE.md")
     func sample(heading: string): string =
       ## Read text of sample in fence that opens with heading; empty where guide holds none.
@@ -3529,7 +4958,20 @@ suite "Hooks":
     let transcript = lineUser("Review the diff.", "human") & lineSaid(sample(HEADING_PREDICTION)) &
       lineUser("<task-notification>timer</task-notification>", "task-notification") &
       linesAgent("reviewer") & lineSaid("Started.") & lineHandback("reviewer", "areviewer") &
-      linesAgent("critic") & lineSaid("The critic runs.") & lineHandback("critic") &
       lineSaid(sample(HEADING_REFLECTION))
     check transcript.parseTurn.subagents.predictions.len == 1
     check blocksHeld(transcript).len == 0
+
+    # Samples take tables of claims of `D1 a` of #1028 (comment 7218520265): each claim stands in
+    #   row of its number, with its criterion, and each row of reflection names claim by number.
+    let read = sample(HEADING_PREDICTION).forecasts
+    check read.len == 6 and read.allIt(it.is_row)
+    check read.mapIt(it.position) == toSeq(1..6)
+    check sample(HEADING_PREDICTION).findingsPrediction.len == 0
+    check blocksHeld(lineUser("Review the diff.", "human") &
+      lineSaid(sample(HEADING_PREDICTION))).len == 0  # stop of turn of block
+    check read.filterIt(it.estimate.isSome).mapIt(it.estimate.get.unit) ==
+      @[UnitNumber.Tokens, UnitNumber.Cost, UnitNumber.Time]
+    let rows = sample(HEADING_REFLECTION).rowsReflection
+    check rows.len == 6 and rows.allIt(it.is_numbered)
+    check rows.mapIt(it.number.get) == toSeq(1..6)

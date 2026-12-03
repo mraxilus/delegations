@@ -14,11 +14,13 @@
 ##     names `#N` outside link or cites charter reference with no description, sign-off from
 ##     turn that read no open issue of its role, call of subagent of kind that no block of
 ##     earlier model turn naming that kind predicts with no subagent started between them,
-##     report of critic with no reflection after it, and cell of reflection that is neither
-##     whole claim of block call took nor `No prediction`;
+##     report of critic, reviewer, researcher, surveyor or driver with no reflection after it,
+##     and cell of reflection that is neither whole claim of block call took nor `No prediction`;
 ##     `start` prints role, read order, each finding of drift, headings of record branch works
 ##     on, and carried list; `prompt` reads each message of Architect; `push` and `msg` serve
 ##     git hooks.
+##   Each finding hook names prints in line form of renderer, help last (`toLine`), so reader of
+##     hook, model or person, gets remedy too (ruling 7197275206 of #1002).
 ##   `path` and `edit` judge file inside repository alone: file outside it reaches no commit,
 ##     so both pass it unread, as Architect approved on #847. Both read file through
 ##     `fileWritten`: path `pathWritten` names in normal form, through each link `pathReal`
@@ -30,13 +32,13 @@
 ##   `gh api` in Bash posts as GitHub tools do, so `bash` reads each `gh api` write, maps it to
 ##     tool whose rules it shares, and holds its body as `body` holds tool's; `stop` counts it as
 ##     post. Hook runs before command, so body comes from literal text or file already written:
-##     file same command writes, stdin and shell expansion are refused, with finding naming mend.
-##   Pure functions take strings and return findings; procs read transcript JSON, body files and
-##     file of role `start` prints (`readPrompt`), since `parseJson` and file reads are
-##     effectful. `fileWritten` runs git too, through `checkoutAt`, since git names checkout
-##     holding file. `checkPathEditMoved` runs git and reads lock where scope refuses write of
-##     contributor lock on root curator branch, since rename and old lock live in git; text
-##     write leaves is pure (`textWritten`).
+##     file same command writes, stdin and shell expansion are refused; finding says what serves.
+##   Pure functions take strings and return findings; procs read transcript JSON, body files,
+##     glossaries of root and of project of branch (`termsBranch`), and file of role `start` prints
+##     (`readPrompt`), since `parseJson` and file reads are effectful. `fileWritten` runs git too,
+##     through `checkoutAt`, since git names checkout holding file. `checkPathEditMoved` runs git
+##     and reads lock where scope refuses write of contributor lock on root curator branch, since
+##     rename and old lock live in git; text write leaves is pure (`textWritten`).
 ##   `coordinator` is role string with no branch: it opens issues and comments, and no item
 ##     carries it as label, since brief carries label of role it starts (COORDINATOR.md).
 ##   Sign-off follows order Architect set (GUIDE.md, Output contract): role, context, rule line,
@@ -62,14 +64,21 @@
 ##   Blocks of subagents hold at end of each model turn, as Architect ruled on #962 and #969
 ##     (`checkBlocks`): call of subagent of kind takes `## Prediction` block that names its
 ##     kind, of model turn before its own and after each earlier turn that starts subagent,
-##     nearest turn first; each report of critic takes `## Reflection` block after it; each
+##     nearest turn first; each report of kind of `KINDS_REFLECTED` takes `## Reflection` block
+##     after it, since builder, investigator and measurer reflect after their critic; each
 ##     cell under `Predicted` of reflection is one whole claim of block call took, with or
-##     without its label, or `No prediction`. Model turn ends where model stops, never at
-##     `user` entry, so block checks read model turns, and every other check reads turn since
-##     message of person. Kinds are read from templates at each stop (`readKinds`). `Agent` call
-##     whose result has `is_error` and no `agentId` is skipped (7022770415). Assumed: harness
-##     writes such result only for call that it rejects; probe Q5 gives its shape, and frozen
-##     copy of transcript holds no `Agent` result with `is_error`.
+##     without its label, or `No prediction`. Block of tables, as `D1 a` of #1028 rules
+##     (comment 7218520265), gives each claim number, text, confidence or rising percentiles,
+##     and criterion, at stop of its own turn; each table of claims holds its form whole, each
+##     criterion names by digits alone claim no other names, and no bullet stands beside tables.
+##     Each row of reflection names claim by number and quotes it whole, in table that holds its
+##     form whole, result of number opens with value in its unit, and line `**Subagent:**` gives
+##     tokens and cost, each as cell reads value (`figuresLine`). Model turn ends where model
+##     stops, never at `user` entry, so block checks read model turns, and every other check
+##     reads turn since message of person. Kinds are read from templates at each stop
+##     (`readKinds`). `Agent` call whose result has `is_error` and no `agentId` is skipped
+##     (7022770415). Assumed: harness writes such result only for call that it rejects; probe Q5
+##     gives its shape, and frozen copy of transcript holds no `Agent` result with `is_error`.
 ##
 ##   Cost: hook reaches Claude Code session holding one repository alone, so CI stays gate.
 ##   Cost: `path` copies how each write tool applies change (`textWritten`); where harness
@@ -88,8 +97,9 @@
 ##   Cost: `stop` cannot tell coordinator, which holds no branch, from delegate; where it runs
 ##     for coordinator, whose message is digest, turn that posted is asked once for sign-off,
 ##     and second stop passes.
-##   Cost: hook never reads state, confidence or figures of header of reflection, run of
-##     resolver, or rules of forecasting, so reading holds those.
+##   Cost: hook never reads figures of line `**Critic:**`, presence of line `**Subagent:**`, run
+##     of resolver, or rules of forecasting but rise of percentiles of estimate and side of
+##     judgement, so reading holds those.
 ##   Cost: block in turn after call it names still serves later call of its own kind; block in
 ##     turn of that call serves none. Block of later turn replaces block of its kind of earlier
 ##     turn, while inside one turn call takes earliest (7027197745); so of blocks for two
@@ -99,16 +109,17 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, json, options, os, sequtils, strutils, tables, uri]
+import std/[algorithm, json, math, options, os, sequtils, strutils, tables, uri]
+from std/unicode import `==`, isWhiteSpace, lastRune, Rune, runeAt, runeLenAt
 from ../../knoller/src/knoller/chain import FILE_LOCK
 import ./[checker, commits, domains, english, findings, markdown, role, scope]
-from ./glossary import GLOSSARY_ROOT
+from ./glossary import GLOSSARY_ROOT, termsIn
 from ./prompts import HEADING_READ
 from ./toolchain import DIRECTORY_DRIVER
 from ./tree import checkoutAt, fieldsGit, textAt
 
 
-type
+type  #  TODO: Document.
   Part {.pure.} = enum  ## Define one part of sign-off block, in order block holds them.
     Role, Context, Work, Summary, State, Decisions, Next
 
@@ -146,6 +157,10 @@ type
     turn*: int  ## Index of model turn holding item, from 0.
     at*: int  ## Index of item in order of transcript, over items of every entry.
 
+  Report* = object  ## Define one report that asks for reflection: where it stands, and its kind.
+    place*: Place  ## Where hand-back, or result of call in foreground, stands.
+    kind*: string  ## Kind of subagent that reports, one of `KINDS_REFLECTED`.
+
   Subagent* = object  ## Define one `Agent` call of transcript, i.e. subagent it starts.
     kind*: string  ## Input `subagent_type`, such as `builder`.
     description*: string  ## Input `description`.
@@ -166,12 +181,70 @@ type
     timestamp*: string  ## `timestamp` of that entry, in ISO 8601; empty where it gives none.
     delegate*: string  ## `sessionId` of that entry, which names delegate; empty where none.
 
+  UnitNumber* {.pure.} = enum
+    ## Define unit of number, in order of enum `Unit` of `claims.proto`: what its cells mark, or
+    ##   what text of bullet names (7194411522).
+    Unspecified  ## No cell or text names unit.
+    Tokens  ## Tokens of subagent: bare cells of estimate whose text holds word `tokens`.
+    Cost  ## Dollars at list price: `$` before each cell.
+    Time  ## Minutes: `s`, `min` or `h` after one space in each cell, read as minutes.
+    Count  ## Count of things: bare cells of estimate whose text holds no word `tokens`.
+
+  Value* = object  ## Define value that opens text of cell: amount, and unit its marks give.
+    amount*: float  ## Dollars, minutes or count, after scale of `k` or `M`.
+    unit*: UnitNumber  ## `Cost` after `$`, `Time` before `s`, `min` or `h`; `Unspecified` for bare.
+    stop*: int  ## Index after value in its text.
+    is_scaled*: bool  ## Scale moves point of value, as `k`, `M` or `million` does.
+    has_point*: bool  ## Digits of value hold decimal point, as `170.000` or `39.1M` do.
+
+  FiguresLine* = object  ## Define figures of line of reflection for one call, as line gives them.
+    line*: string
+      ## First line that opens with label, and each line that continues it, each stripped and
+      ##   joined by one space; empty where text holds none.
+    tokens*: Option[int]  ## Tokens right before ` tokens`; none where no value or two read.
+    cost*: Option[float]  ## Dollars at `$` after space; none where no value or two read.
+
+  Estimate* = object  ## Define percentiles of estimate, in base unit its cells give.
+    low*: float  ## 5th percentile.
+    median*: float  ## 50th percentile.
+    high*: float  ## 95th percentile.
+    unit*: UnitNumber  ## Unit of its cells, never `Unspecified`.
+
+  Forecast* = object  ## Define one claim of `## Prediction` block, as row of reflection quotes it.
+    position*: int  ## Number under `#` of its row, else position from 1 of its bullet.
+    forms*: seq[string]  ## Text cell may quote: claim whole, and without label of its bullet.
+    is_row*: bool  ## Claim is row of table, so row of table with `#` names it by number too.
+    is_number*: bool  ## Claim is estimate, or bullet that percentiles end.
+    confidence*: Option[float]  ## Confidence row states: `%` of judgement, 90% of estimate.
+    estimate*: Option[Estimate]  ## Percentiles of estimate whose cells rise in one unit.
+
+  TableMarkdown = object  ## Define one pipe table of text: run of lines opening with `|`.
+    line: string  ## Header row, stripped, as finding names it.
+    header: seq[string]  ## Cells of header row.
+    rows: seq[seq[string]]  ## Cells of each row under header, rule under it dropped.
+
+  RowClaim = object  ## Define row of table of judgements or estimates of block, as cells give it.
+    cell_number: string  ## Cell under `#`.
+    text: string  ## Cell under `Judgement` or `Estimate @ 90%`, collapsed.
+    confidence: string  ## Cell under `%`; empty for estimate.
+    percentiles: array[3, string]  ## Cells under `5th`, `50th` and `95th`; empty for judgement.
+    is_estimate: bool  ## Row stands in table of estimates.
+
+  RowReflection* = object  ## Define row of table of claims of reflection, as check and log read it.
+    number*: Option[int]  ## Number under `#`; none where table or cell holds none.
+    is_numbered*: bool  ## Row stands in table with column `#`, so it names claim by number.
+    cell_number*: string  ## Cell under `#`; empty in table with column `Predicted`.
+    quoted*: string  ## Cell under `Predicted`, `Judgement` or `Estimate @ 90%`, collapsed.
+    state*: string  ## Cell under `State`, collapsed.
+    confidence*: string  ## Cell under `Confidence` or `%`, collapsed; empty for estimate.
+    result*: string  ## Cell under `Result`, collapsed.
+
   Subagents* = object  ## Define what transcript says about subagents, by model turn.
     turns*: int  ## Count of model turns; last one is current.
     calls*: seq[Subagent]  ## Each `Agent` call, in order.
     predictions*: seq[Block]  ## Each `## Prediction` block, in order.
     reflections*: seq[Block]  ## Each `## Reflection` block, in order.
-    reports*: seq[Place]  ## Each report of critic: hand-back, or result of call in foreground.
+    reports*: seq[Report]  ## Each report that asks for reflection, in order.
     thinking*: seq[Place]  ## Each item of type `thinking` or `redacted_thinking`.
     texts*: seq[Place]  ## Each item of type `text`.
 
@@ -204,7 +277,7 @@ type
     labels*: seq[string]  ## Each field `labels[]`, in order.
 
 
-const
+const  #  TODO: Document.
   TOOLS_EDIT* = ["Edit", "Write", "MultiEdit", "NotebookEdit"]
     ## Tools that write file; `path` runs before them and `edit` after.
   TOOLS_PULL* = ["mcp__github__create_pull_request", "mcp__github__update_pull_request"]
@@ -353,14 +426,19 @@ const
   LABELS_SUBAGENT* = ["**subagent:**", "**subagent**:"]
     ## Forms of `LABEL_SUBAGENT` that line opens with, in lower case: match reads it in any case,
     ##   with colon inside or outside bold (7027197745).
+  LABELS_CRITIC* = ["**critic:**", "**critic**:"]
+    ## Forms of label of line of reflection for critic, in lower case, as `LABELS_SUBAGENT`.
   MARKS_KIND = {'`', '*', '_'}
     ## Marks of code, bold and italic that word of kind may stand inside; match drops them, with
     ##   case and final mark of `MARKS_END_KIND` (7022770415).
   MARKS_END_KIND = {',', '.', ':'}
     ## Marks after word of kind that match drops, once, as in `builder,` (7022770415) and
     ##   `builder.` or `builder:` (7027197745).
-  HEADING_REFLECTION* = "## Reflection"  ## Heading of block that answers report of critic.
-  KIND_CRITIC* = "critic"  ## Kind whose report asks for reflection.
+  HEADING_REFLECTION* = "## Reflection"  ## Heading of block that answers report of subagent.
+  KIND_CRITIC* = "critic"  ## Kind that checks report of other subagent.
+  KINDS_REFLECTED* = [KIND_CRITIC, "reviewer", "researcher", "surveyor", "driver"]
+    ## Kinds whose report asks for reflection right after it (D1 b of #1117); builder,
+    ##   investigator and measurer reflect after their critic, and resolver takes answer.
   KIND_PEER = "peer"  ## Kind `origin.kind` of entry gives hand-back of subagent.
   TYPE_QUEUED = "queued_command"  ## Type of attachment that hand-back queued inside turn takes.
   STATUS_LAUNCHED = "async_launched"
@@ -369,6 +447,7 @@ const
   NO_PREDICTION* = "No prediction"
     ## Cell under `Predicted` of row that counts missing prediction as miss (7015791554).
   MARKERS_BULLET = {'-', '*', '+'}  ## Characters that open bullet, before space.
+  LEVELS_HEADING = 6  ## Levels of heading of Markdown, so `#` to `######` then space open one.
   MARKS_ITEM = {'.', ')'}  ## Marks after number of item of numbered list, as `1.` or `1)`.
   DIGITS_ITEM = 9  ## Digits that number of item holds at most, as CommonMark reads it.
   SPACES_INDENT = {' ', '\t'}  ## Characters of indent, and of gap after marker of item.
@@ -379,9 +458,10 @@ const
     ## Value of number of item that breaks paragraph of claim from inside its bullet (CommonMark,
     ##   List items), as Markdown lets list that opens at 1 alone break paragraph; `01.` and
     ##   `001)` open at 1 too, as pandoc 3.1.3 of GFM reads them.
-  MARK_PERCENTILES = ", as the 10th"
-    ## Words that open percentiles of claim, as samples of GUIDE.md write them; where they are
-    ##   first mark, claim ends at them and no percentage ends it, since they state its confidence
+  MARKS_PERCENTILES = [", as the 5th", ", as the 10th"]
+    ## Words that open percentiles of claim, as samples of GUIDE.md write them at 90% coverage
+    ##   (7191274618), and as block written at 80% before writes them; where first of them is
+    ##   first mark, claim ends there and no percentage ends it, since they state its confidence
     ##   (7023048202).
   OPENING_CRITERION = ". "  ## Full stop and space that open resolution criterion of claim.
   WORDS_CRITERION = "resolution criterion"
@@ -407,17 +487,152 @@ const
   FULL_STOP = '.'
     ## Mark that ends sentence; claim with no mark ends before one final one of its bullet
     ##   (7017902016).
+  CITATION_BULLETS = "(curator/audit/PROVENANCE.md, Quotes of claims)"
+    ## Text that states rules of block of bullets and of table with column `Predicted`, which
+    ##   hook still reads (choice), since GUIDE.md states tables alone (#1028).
   RULE_CELL = "Cell under `" & COLUMN_PREDICTED & "` is one whole claim of `" &
     HEADING_PREDICTION & "` block that call took, up to its confidence, percentiles or " &
     "resolution criterion, or before final full stop of bullet with none, with or without its " &
-    "label of one word that opens with capital, or `" & NO_PREDICTION & "` (GUIDE.md, " &
-    "Prediction, critic and reflection)"
+    "label of one word that opens with capital, or `" & NO_PREDICTION & "` " & CITATION_BULLETS
     ## Rule that finding of each cell under `Predicted` states, empty or quoting no claim, so
     ##   each names `No prediction` as form of miss (7015791554).
+  COLUMN_NUMBER* = "#"  ## Column of table of claims that numbers each claim (7200557915).
+  COLUMN_CONFIDENCE* = "%"  ## Column of confidence of judgement (7196051993).
+  COLUMN_JUDGEMENT* = "Judgement"  ## Column of text of judgement, in block and reflection.
+  COLUMN_ESTIMATE* = "Estimate @ 90%"
+    ## Column of text of estimate, in block and reflection, which names confidence of each
+    ##   estimate (7194411522).
+  COLUMNS_PERCENTILE* = ["5th", "50th", "95th"]  ## Columns of percentiles of estimate, in order.
+  COLUMN_CRITERION* = "Resolution criterion"  ## Column of table of criteria of block.
+  COLUMN_STATE* = "State"  ## Column of reflection whose marker gives state of claim.
+  COLUMN_CONFIDENCE_PREDICTED* = "Confidence"
+    ## Column of confidence of table with column `Predicted`, as block of bullets takes it.
+  COLUMN_RESULT* = "Result"  ## Column of reflection that gives result of claim.
+  COLUMNS_JUDGEMENTS = [COLUMN_NUMBER, COLUMN_CONFIDENCE, COLUMN_JUDGEMENT]
+    ## Columns of table of judgements of block, in any order (7196051993).
+  COLUMNS_ESTIMATES = [COLUMN_NUMBER, COLUMN_ESTIMATE, COLUMNS_PERCENTILE[0],
+    COLUMNS_PERCENTILE[1], COLUMNS_PERCENTILE[2]]
+    ## Columns of table of estimates of block, in any order (7194411522).
+  COLUMNS_CRITERIA = [COLUMN_NUMBER, COLUMN_CRITERION]
+    ## Columns of table of criteria of block, in any order (7196051993).
+  COLUMNS_REFLECTION_JUDGEMENTS = [COLUMN_NUMBER, COLUMN_STATE, COLUMN_CONFIDENCE,
+    COLUMN_JUDGEMENT, COLUMN_RESULT]
+    ## Columns of table of judgements of reflection, in any order (7200557915).
+  COLUMNS_REFLECTION_ESTIMATES = [COLUMN_NUMBER, COLUMN_STATE, COLUMN_ESTIMATE, COLUMN_RESULT]
+    ## Columns of table of estimates of reflection, in any order (7200557915).
+  COLUMNS_NAMING_BLOCK = [COLUMN_NUMBER, COLUMN_JUDGEMENT, COLUMN_ESTIMATE, COLUMN_CRITERION]
+    ## Columns that make table of block table of claims, whose header then holds each column of
+    ##   one form, as GUIDE.md states (choice); `%` and percentiles stay out, as table of other
+    ##   figures may hold them, and `#` stays in, so header one character off is refused.
+  COLUMNS_NAMING_REFLECTION = [COLUMN_NUMBER, COLUMN_JUDGEMENT, COLUMN_ESTIMATE]
+    ## Columns that make table of reflection table of claims, as GUIDE.md states (choice): column
+    ##   that names claim of form of reflection, and `#`; `Resolution criterion` names none there,
+    ##   and `State`, `%` and `Result` stay out, as table of other figures may hold them.
+  CONFIDENCE_ESTIMATE* = 0.9  ## Confidence of estimate: mass between its 5th and 95th percentiles.
+  MARKERS_SCORED = ["✅", "⬜"]
+    ## Markers under `State` of claim that takes score, hit and miss, so estimate takes outcome.
+  MARK_COST = '$'  ## Mark before value of cost, as `$2.50`.
+  MARK_COMMA = ','  ## Mark of group of `MARKS_GROUP` that line of reflection reads alone.
+  MARKS_GROUP = {MARK_COMMA, ' '}
+    ## Marks before each group of three digits of value, one to value, as `170,000` or `170 000`.
+  LENGTH_GROUP = 3  ## Digits of group after mark of `MARKS_GROUP`.
+  SCALES_VALUE = [('k', 3), ('M', 6)]
+    ## Mark after digits of value that scales it, with places it moves point: thousand and
+    ##   million (7194411522); case tells `M` of million from `m`, metre of SI, which value
+    ##   refuses.
+  WORDS_SCALE = [("k", 3), ("M", 6), ("thousand", 3), ("million", 6), ("billion", 9)]
+    ## Word after value and one space that scales it, with places it moves point: mark in its case,
+    ##   and name in any case (choice).
+  UNITS_TIME = [("s", 1.0 / 60), ("min", 1.0), ("h", 60.0)]
+    ## Symbol of time after value and one space, as SI writes it (SI Brochure, 5.4.3; D2 b on
+    ##   #1090), with minutes in one of it, as range of time is in minutes.
+  SYMBOL_METRE = "m"
+    ## Symbol SI gives metre, which value refuses after space, so `12 m` gives no minutes.
+  WORD_TOKENS = "tokens"
+    ## Word of estimate whose cells are bare that marks tokens; other bare cells mark count.
+  WORDS_TIME = ["sec", "secs", "second", "seconds", "mins", "minute", "minutes", "hr", "hrs",
+    "hour", "hours"]
+    ## Words of time, in lower case, that result refuses after value and space, as value takes
+    ##   symbol of `UNITS_TIME` alone there.
+  RUNES_WIDTH_ZERO = [Rune(0x00AD), Rune(0x200B), Rune(0x200C), Rune(0x200D), Rune(0x2060),
+    Rune(0xFEFF)]
+    ## Runes of no width, which Unicode counts as no space: soft hyphen, zero-width space,
+    ##   non-joiner and joiner, word joiner, and zero-width no-break space; result reads each as
+    ##   space after value, so `39.1` and zero-width space before `M` give none (choice).
+  WORDS_UNIT = [(UnitNumber.Tokens, "tokens "), (UnitNumber.Cost, "cost "),
+    (UnitNumber.Time, "time ")]
+    ## Word that opens text of number of bullet in unit, past its label, in lower case.
+  LABEL_COUNT = "count: "  ## Label that opens text of number of bullet that is count, lowercase.
+  RULE_ROW = "Row of table of judgements or estimates of reflection names claim of `" &
+    HEADING_PREDICTION & "` block that call took by its number under `#`, and quotes that " &
+    "claim whole, or holds `" & NO_PREDICTION & "` (GUIDE.md, Prediction, critic and reflection)"
+    ## Rule that finding of row of table with column `#` states, empty or quoting no claim.
+  RULE_OUTCOME = "Cell under `Result` of estimate marked ✅ or ⬜ opens with its value in unit " &
+    "of its cells: `$` for cost, `s`, `min` or `h` after space for time, bare number for tokens " &
+    "or count " &
+    "(GUIDE.md, Prediction, critic and reflection)"
+    ## Rule that finding of result of estimate states, since log reads its outcome there.
+  RULE_OUTCOME_BULLETS = "Cell under `Result` of number of bullets marked ✅ or ⬜ opens with its " &
+    "value, bare in unit its text names, with no scale for cost or time, or with mark of that " &
+    "unit: `$` for cost, `s`, `min` or `h` after space for time " & CITATION_BULLETS
+    ## Rule that finding of result of number of bullets states: its percentiles stand bare in
+    ##   its text, so bare value reads in unit text names (`outcomeBullets`); cell that opens with
+    ##   label, marker or word, or with no value, takes it too, as log reads no outcome there.
+    ##   Bare value with scale reads as cost or time in no case, as `15 M` of time is 15 minutes or
+    ##     15,000,000 (choice).
+  RULE_LINE = "Line `**Subagent:**` of reflection gives tokens right before ` tokens` and cost " &
+    "at `$`, each one plain value after space, as cell holds it, and value of tokens holds no " &
+    "group after space (GUIDE.md, Prediction, critic and reflection)"
+    ## Rule that finding of line `**Subagent:**` that gives no tokens or no cost states, since
+    ##   log writes field of neither then, and rows of call lose both.
+  RULE_NUMBER = "Row of table of judgements or estimates of block opens with number of its own " &
+    "under `#`, as digits alone, from 1 (GUIDE.md, Prediction, critic and reflection)"
+    ## Rule that finding of row of block with no number, or number of other row, states.
+  RULE_TEXT = "Claim of table states its text under `Judgement` or `Estimate @ 90%` (GUIDE.md, " &
+    "Prediction, critic and reflection)"
+    ## Rule that finding of row of block with empty text states.
+  RULE_CONFIDENCE = "Judgement states its confidence alone under `%`, as `70%` or `62.5%` " &
+    "(GUIDE.md, Prediction, critic and reflection)"
+    ## Rule that finding of judgement with no percentage states.
+  RULE_SIDE = "Judgement stands on side that its delegate believes, from 51% to 98% " &
+    "(GUIDE.md, Prediction, critic and reflection)"
+    ## Rule that finding of judgement whose confidence stands outside `CONFIDENCE_SIDE` states.
+  CONFIDENCE_SIDE = 0.51 .. 0.98
+    ## Confidences of judgement that rules of forecasting allow, bounds included (#1117).
+  RULE_ESTIMATE = "Estimate states its 5th, 50th and 95th percentiles under their columns, each " &
+    "cell one value, of one unit, each above one before: `$` for cost, `s`, `min` or `h` after " &
+    "space for time, bare number for tokens or count, each scaled by `k` or `M` where it needs " &
+    "(GUIDE.md, Prediction, critic and reflection)"
+    ## Rule that finding of estimate whose cells are no rising values of one unit states.
+  RULE_CRITERION = "Claim takes its resolution criterion in row of its number of table with " &
+    "column `" & COLUMN_CRITERION & "` (GUIDE.md, Prediction, critic and reflection)"
+    ## Rule that finding of claim with no criterion states.
+  RULE_FORM = "Table of block whose header holds `#`, `Judgement`, `Estimate @ 90%` or " &
+    "`Resolution criterion` holds each column of one form: `#`, `%` and `Judgement`, or `#`, " &
+    "`Estimate @ 90%`, `5th`, `50th` and `95th`, or `#` and `Resolution criterion` (GUIDE.md, " &
+    "Prediction, critic and reflection)"
+    ## Rule that finding of table of claims of block whose header holds no form whole states.
+  RULE_CRITERION_ROW = "Row of table of criteria of block names, by its number under `#` as " &
+    "digits alone, from 1, claim of block that no other row names (GUIDE.md, Prediction, critic " &
+    "and reflection)"
+    ## Rule that finding of row of criteria of no number, of number of no claim, or of claim named
+    ##   twice, states.
+  RULE_BULLET = "Block that holds table whose header holds `#`, `Judgement`, `Estimate @ 90%` or " &
+    "`Resolution criterion` holds no bullet beside it (GUIDE.md, Prediction, critic and " &
+    "reflection)"
+    ## Rule that finding of bullet of block that holds table of claims states.
+  RULE_FORM_REFLECTION = "Table of reflection whose header holds `#`, `Judgement` or " &
+    "`Estimate @ 90%` holds each column of one form: `#`, `State`, `%`, `Judgement` and " &
+    "`Result`, or `#`, `State`, `Estimate @ 90%` and `Result` (GUIDE.md, Prediction, critic and " &
+    "reflection)"
+    ## Rule that finding of table of claims of reflection whose header holds no form whole states.
   LINE_BLOCKS* = "Hold prediction, critic and reflection (GUIDE.md, Prediction, critic and " &
     "reflection), with no diff for lines below. Name each missing prediction in your reply as " &
-    "miss, with its cause, and write no block for it. Write each missing reflection now, and " &
-    "mend each cell under `Predicted` that is no whole claim of block that call took:"
+    "miss, with its cause, and write no block for it. Write each block of this turn that lacks " &
+    "part of claim again now, whole and fixed, before its call. Write each missing " &
+    "reflection now, and fix each cell under `Predicted` that is no whole claim of block " &
+    "that call took, each row of table with `#` that quotes none, and each result of estimate " &
+    "that opens with no value:"
     ## Line opening part of refusal of `stop` that blocks of subagents take.
 
 
@@ -621,15 +836,23 @@ func checkBash*(branch, command: string; is_head_pushed: bool): seq[Finding] =
       result.add finding(
         "",
         0,
-        "Never commit to `main`; push to branch inside grammar (AGENTS.md); got `" & branch & "`.",
+        Check.MainCommit,
+        "Never commit to `main` (AGENTS.md); got `" & branch & "`.",
+        help = "push to branch inside grammar",
       )
     let is_forced = arguments.anyIt(it == "--force" or it == "-f" or it.startsWith("--force-"))
     if sub == "push" and is_forced:
-      result.add finding("", 0, "Never rewrite pushed history (XI.2); got `git push --force`.")
+      result.add finding(
+        "",
+        0,
+        Check.RewriteHistory,
+        "Never rewrite pushed history (XI.2); got `git push --force`.",
+      )
     if sub == "push" and "--no-verify" in arguments:
       result.add finding(
         "",
         0,
+        Check.VerifyPush,
         "Never push past pre-push hook; `koch check` holds what each project clears on its own " &
           "branch (CURATOR.md, duty 3); got `git push --no-verify`.",
       )
@@ -637,6 +860,7 @@ func checkBash*(branch, command: string; is_head_pushed: bool): seq[Finding] =
       result.add finding(
         "",
         0,
+        Check.RewriteHistory,
         "Never rewrite pushed history (XI.2); HEAD is on remote; got `git " & sub & "`.",
       )
 
@@ -904,16 +1128,20 @@ func checkClosing(body: string): seq[Finding] =
     result.add finding(
       "",
       0,
+      Check.KeywordClosing,
       "Body holds closing keyword before issue only on line of its own, as `Closes " & issue &
-        "`, since GitHub closes issue whatever sentence says; drop keyword, or put issue " &
-        "first, as `" & issue & " stays open`; got `" & phrase.splitWhitespace.join(" ") & "`.",
+        "`, since GitHub closes issue whatever sentence says; got `" &
+        phrase.splitWhitespace.join(" ") & "`.",
+      help = "drop keyword, or put issue first, as `" & issue & " stays open`",
     )
 
 
 func checkBody*(
-  tool, branch, title, body: string; labels: openArray[string]; is_create: bool
+  tool, branch, title, body: string; labels: openArray[string]; is_create: bool;
+  terms: openArray[string] = []
 ): seq[Finding] =
-  ## Report post that breaks what every post keeps, before it lands.
+  ## Report post that breaks what every post keeps, before it lands; post may write terms of
+  ##   glossary of its project (`termsBranch`, #1149).
   let parsed = branch.parseBranch
   if parsed.isSome:
     let expected = KEY_ROLE & " " & parsed.get.nameRole
@@ -921,30 +1149,49 @@ func checkBody*(
       result.add finding(
         "",
         0,
+        Check.RolePost,
         "Post must open with `" & expected & "`; got " & body.openingQuoted & ".",
+        expected = some(expected),
       )
   if tool in TOOLS_PULL or tool == "mcp__github__issue_write": result.add checkClosing(body)
-  result.add findingsEnglish("post", body)
+  result.add findingsEnglish("post", body, terms)
   if tool == "mcp__github__issue_write" and is_create:
     if title.parseSubject.isSome:
       result.add finding(
         "",
         0,
+        Check.TitleIssue,
         "Issue title is claim, never `type(scope):` subject; got `" & title & "`.",
       )
     if COORDINATOR in labels or not labels.anyIt(it.isStringRole):
       result.add finding(
         "",
         0,
+        Check.LabelIssue,
         "Issue must carry role label of its work, copied from grammar, and never `" &
           COORDINATOR & "`; got `" & labels.join(", ") & "`.",
       )
   if tool in TOOLS_PULL: result.add body.checkBodyPull
 
 
-proc checkPosts*(branch, command, directory: string): seq[Finding] =
+proc termsBranch*(root, branch: string): seq[string] =
+  ## Read terms that post and sign-off of branch may write (#1149): those of root glossary, then
+  ##   those of glossary at root of project branch names. Branch outside grammar, as detached
+  ##   checkout of root curator, and root branch of curator name no project.
+  ##   Missing glossary gives none, so failed read refuses nothing new.
+  var paths = @[GLOSSARY_ROOT]
+  let parsed = branch.parseBranch
+  if parsed.isSome and parsed.get.role != Role.Curator:
+    paths.add parsed.get.prefix & GLOSSARY_ROOT
+  for path in paths:
+    if fileExists(root / path): result.add readFile(root / path).termsIn
+
+
+proc checkPosts*(
+  branch, command, directory: string; terms: openArray[string] = []
+): seq[Finding] =
   ## Report each `gh api` post of shell text that `checkBody` refuses, or whose body hook cannot
-  ##   read before command runs, with mend: literal path, or file written in earlier call.
+  ##   read before command runs, and what serves: literal path, or file written in earlier call.
   ##   `--input` JSON with no `body` is no post, as tool call with none is not.
   for request in requests(command, directory):
     if not request.isPost: continue
@@ -952,9 +1199,11 @@ proc checkPosts*(branch, command, directory: string): seq[Finding] =
       result.add finding(
         "",
         0,
-        "Hook reads `gh api` post before shell expands it; write body to file in earlier call, " &
-          "name it as `-F body=@<path>`, and write title and labels literally; got `" &
-          request.expansion.shortened & "`.",
+        Check.BodyPost,
+        "Hook reads `gh api` post before shell expands it; got `" & request.expansion.shortened &
+          "`.",
+        help = "write body to file in earlier call, name it as `-F body=@<path>`, and write " &
+          "title and labels literally",
       )
       continue
     var (title, body, labels) = (request.title, request.body, request.labels)
@@ -963,16 +1212,20 @@ proc checkPosts*(branch, command, directory: string): seq[Finding] =
         result.add finding(
           "",
           0,
+          Check.BodyPost,
           "Hook reads `gh api` post before command runs, so body from shell variable or stdin " &
-            "is unread; name file by literal path; got `" & request.path & "`.",
+            "is unread; got `" & request.path & "`.",
+          help = "name file by literal path",
         )
         continue
       if not request.path.fileExists:
         result.add finding(
           "",
           0,
+          Check.BodyPost,
           "Hook reads `gh api` post before command runs, so it cannot read file command itself " &
-            "writes; write file in earlier call; got missing `" & request.path & "`.",
+            "writes; got missing `" & request.path & "`.",
+          help = "write file in earlier call",
         )
         continue
       body = readFile(request.path)
@@ -984,6 +1237,7 @@ proc checkPosts*(branch, command, directory: string): seq[Finding] =
           result.add finding(
             "",
             0,
+            Check.BodyPost,
             "`--input` file of `gh api` post must hold JSON object; got `" & request.path & "`.",
           )
           continue
@@ -991,7 +1245,7 @@ proc checkPosts*(branch, command, directory: string): seq[Finding] =
         body = data{"body"}.getStr
         title = data{"title"}.getStr(title)
         if data{"labels"} != nil: labels = data{"labels"}.getElems.mapIt(it.getStr)
-    result.add checkBody(request.tool, branch, title, body, labels, request.is_create)
+    result.add checkBody(request.tool, branch, title, body, labels, request.is_create, terms)
 
 
 func numberAt(text: string, at: int): tuple[number, stop: int] =
@@ -1080,9 +1334,17 @@ func findingsDecision(d: Decision, at: int): seq[Finding] =
   ##     asks question with two to four options, and names pick among them.
   let name = "`D" & $d.number & "`"
   if d.number != at + 1:
-    result.add finding("", 0, "Decisions are numbered from D1 in order; got `" & name & "`.")
-  if d.class.len == 0: result.add finding("", 0, "Decision " & name & " lacks `Class:`; got none.")
-  if d.where.len == 0: result.add finding("", 0, "Decision " & name & " lacks `Where:`; got none.")
+    result.add finding(
+      "",
+      0,
+      Check.Decision,
+      "Decisions are numbered from D1 in order; got `D" & $d.number & "`.",
+      expected = some("D" & $(at + 1)),
+    )
+  if d.class.len == 0:
+    result.add finding("", 0, Check.Decision, "Decision " & name & " lacks `Class:`.")
+  if d.where.len == 0:
+    result.add finding("", 0, Check.Decision, "Decision " & name & " lacks `Where:`.")
   if d.class.startsWith(CLASS_BLOCKS_OTHERS):
     let roles = d.class[CLASS_BLOCKS_OTHERS.len .. ^1].replace(" and ", ",").split(',')
     for r in roles:
@@ -1090,6 +1352,7 @@ func findingsDecision(d: Decision, at: int): seq[Finding] =
         result.add finding(
           "",
           0,
+          Check.Decision,
           "Class names each role that waits too as role string; got `" & r.strip & "`.",
         )
   elif d.class.len > 0 and d.class notin [CLASS_BLOCKS, CLASS_FACT] and
@@ -1097,6 +1360,7 @@ func findingsDecision(d: Decision, at: int): seq[Finding] =
     result.add finding(
       "",
       0,
+      Check.Decision,
       "Class is `" & CLASS_BLOCKS & "`, `" & CLASS_BLOCKS_OTHERS & "<role>`, `" &
         CLASS_WORKAROUND & " <workaround>` or `" & CLASS_FACT & "`; got `" & d.class & "`.",
     )
@@ -1105,6 +1369,7 @@ func findingsDecision(d: Decision, at: int): seq[Finding] =
       result.add finding(
         "",
         0,
+        Check.Decision,
         "Decision of class `fact` offers no option; got `" & $d.options.len & "` in `" & name &
           "`.",
       )
@@ -1112,6 +1377,7 @@ func findingsDecision(d: Decision, at: int): seq[Finding] =
       result.add finding(
         "",
         0,
+        Check.Decision,
         "Decision of class `fact` picks no option; got `" & d.recommends.shortened & "`.",
       )
     return
@@ -1119,6 +1385,7 @@ func findingsDecision(d: Decision, at: int): seq[Finding] =
     result.add finding(
       "",
       0,
+      Check.Decision,
       "Decision " & name & " offers " & $OPTIONS_MIN & " to " & $OPTIONS_MAX & " options; got `" &
         $d.options.len & "`.",
     )
@@ -1127,6 +1394,7 @@ func findingsDecision(d: Decision, at: int): seq[Finding] =
       result.add finding(
         "",
         0,
+        Check.Decision,
         "Option reads `<letter>. <label>: <consequence>`; got `" & o.letter & "` in `" & name &
           "`.",
       )
@@ -1134,21 +1402,29 @@ func findingsDecision(d: Decision, at: int): seq[Finding] =
       result.add finding(
         "",
         0,
+        Check.Decision,
         "Option label holds at most " & $WORDS_OPTION & " words; got `" & o.label & "`.",
       )
   let pick = d.recommends.split({',', ' ', '.', ':'})[0]
   if d.recommends.len == 0:
-    result.add finding("", 0, "Decision " & name & " lacks `Recommends:`; got none.")
+    result.add finding(
+      "",
+      0,
+      Check.Decision,
+      "Decision " & name & " lacks `Recommends:`.",
+    )
   elif pick.len != 1 or pick[0] notin d.options.mapIt(it.letter):
     result.add finding(
       "",
       0,
+      Check.Decision,
       "Recommends names letter of one option of " & name & "; got `" & pick & "`.",
     )
   if not d.question.endsWith("?"):
     result.add finding(
       "",
       0,
+      Check.Decision,
       "Question of " & name & " ends with `?`; got `" & d.question.shortened & "`.",
     )
 
@@ -1255,6 +1531,7 @@ func findingsRows(groups: seq[Group], numbers: openArray[int]): seq[Finding] =
     result.add finding(
       "",
       0,
+      Check.RowsSignoff,
       "Sign-off table opens with header `" & TABLE_SIGNOFF & "`; got `" &
         (if g.header.len == 0: "none" else: g.header.shortened) & "`.",
     )
@@ -1269,6 +1546,7 @@ func findingsRows(groups: seq[Group], numbers: openArray[int]): seq[Finding] =
         result.add finding(
           "",
           0,
+          Check.RowsSignoff,
           "Sign-off row holds two cells, `Item` and `Evidence, or who acts`; got `" &
             $row.cells.len & "`.",
         )
@@ -1278,6 +1556,7 @@ func findingsRows(groups: seq[Group], numbers: openArray[int]): seq[Finding] =
         result.add finding(
           "",
           0,
+          Check.RowsSignoff,
           "Sign-off row opens first cell with state, one of ☑️ ✅ ⚠️ ⏸️ ⬜ ➖; got `" & word & "`.",
         )
         continue
@@ -1285,6 +1564,7 @@ func findingsRows(groups: seq[Group], numbers: openArray[int]): seq[Finding] =
         result.add finding(
           "",
           0,
+          Check.RowsSignoff,
           "Sign-off row opens first cell with state, number and claim, as `✅ 3. A test covers " &
             "each rafsi form`; got `" & row.cells[0].shortened & "`.",
         )
@@ -1297,13 +1577,16 @@ func findingsRows(groups: seq[Group], numbers: openArray[int]): seq[Finding] =
         result.add finding(
           "",
           0,
+          Check.RowsSignoff,
           "Sign-off rows are numbered from 1 in order across its tables; got `" & name & "`.",
+          expected = some($expected),
         )
       expected = max(row.first, row.last) + 1
       if row.state < last:
         result.add finding(
           "",
           0,
+          Check.RowsSignoff,
           "Sign-off states sort ☑️ ✅ ⚠️ ⏸️ ⬜ ➖ inside each table; got `" &
             row.cells[0].splitWhitespace[0] & "` after later state.",
         )
@@ -1312,6 +1595,7 @@ func findingsRows(groups: seq[Group], numbers: openArray[int]): seq[Finding] =
         result.add finding(
           "",
           0,
+          Check.RowsSignoff,
           "Sign-off folds done rows alone, as `☑️ 1–5.`; got `" & row.cells[0].splitWhitespace[0] &
             "` in row `" & name & "`.",
         )
@@ -1319,6 +1603,7 @@ func findingsRows(groups: seq[Group], numbers: openArray[int]): seq[Finding] =
         result.add finding(
           "",
           0,
+          Check.RowsSignoff,
           "Sign-off row holds evidence, or who acts, in its second cell; got empty cell in row `" &
             name & "`.",
         )
@@ -1327,6 +1612,7 @@ func findingsRows(groups: seq[Group], numbers: openArray[int]): seq[Finding] =
         result.add finding(
           "",
           0,
+          Check.RowsSignoff,
           "Sign-off ⚠️ row opens second cell with role string or `" & OUTSIDE & "`, after any " &
             "carried tag; got `" & actor & "` in row `" & name & "`.",
         )
@@ -1335,6 +1621,7 @@ func findingsRows(groups: seq[Group], numbers: openArray[int]): seq[Finding] =
         result.add finding(
           "",
           0,
+          Check.RowsSignoff,
           "Sign-off ⏸️ row names decision it waits on as `D<n>`; got `" & evidence & "` in row `" &
             name & "`.",
         )
@@ -1344,12 +1631,14 @@ func findingsRows(groups: seq[Group], numbers: openArray[int]): seq[Finding] =
           result.add finding(
             "",
             0,
+            Check.RowsSignoff,
             "Sign-off ➖ row stands in table `" & LABEL_OUTSIDE & "`; got it in row `" & name & "`.",
           )
         if evidence.tagsCarried.len == 0:
           result.add finding(
             "",
             0,
+            Check.RowsSignoff,
             "Sign-off ➖ row names each carried rule that concerns no item by its tag, as " &
               "`carried 3 and 4`; got `" & evidence.shortened & "` in row `" & name & "`.",
           )
@@ -1358,10 +1647,16 @@ func findingsRows(groups: seq[Group], numbers: openArray[int]): seq[Finding] =
           result.add finding(
             "",
             0,
+            Check.RulesCarried,
             "Carried tag names rule 1 to " & $CARRIED_MAX & "; got `" & $n & "`.",
           )
   if unneeded > 1:
-    result.add finding("", 0, "Sign-off holds one ➖ row; got `" & $unneeded & "`.")
+    result.add finding(
+      "",
+      0,
+      Check.RowsSignoff,
+      "Sign-off holds one ➖ row; got `" & $unneeded & "`.",
+    )
 
 
 func findingsCarried(groups: seq[Group]): seq[Finding] =
@@ -1381,6 +1676,7 @@ func findingsCarried(groups: seq[Group]): seq[Finding] =
       result.add finding(
         "",
         0,
+        Check.RulesCarried,
         "Carried rule stands beside item it concerns, or in ➖ row, and never in both; got `" &
           $n & "`.",
       )
@@ -1389,6 +1685,7 @@ func findingsCarried(groups: seq[Group]): seq[Finding] =
     result.add finding(
       "",
       0,
+      Check.RulesCarried,
       "Sign-off names each carried rule beside item it concerns, or in ➖ row (CONTRIBUTOR.md, " &
         "Carry the unchecked list in the open); got none for `" & missing.mapIt($it).join(", ") &
         "`.",
@@ -1407,6 +1704,7 @@ func findingsWork(groups: seq[Group], numbers: openArray[int]): seq[Finding] =
       result.add finding(
         "",
         0,
+        Check.GroupsSignoff,
         "Sign-off table follows bold line of its group (GUIDE.md, The table); got `" &
           g.header.shortened & "`.",
       )
@@ -1414,6 +1712,7 @@ func findingsWork(groups: seq[Group], numbers: openArray[int]): seq[Finding] =
       result.add finding(
         "",
         0,
+        Check.GroupsSignoff,
         "Sign-off group opens with bold line that links its pull request and gives its state, " &
           "as `**[Lujvo search (#912)](url), draft.**`, or with `" & LABEL_OUTSIDE & "`; got `" &
           g.line.shortened & "`.",
@@ -1422,6 +1721,7 @@ func findingsWork(groups: seq[Group], numbers: openArray[int]): seq[Finding] =
       result.add finding(
         "",
         0,
+        Check.GroupsSignoff,
         "Pull request state on bold line is one of " & STATES_PULL.join(", ") & "; got `" &
           g.state & "`.",
       )
@@ -1430,6 +1730,7 @@ func findingsWork(groups: seq[Group], numbers: openArray[int]): seq[Finding] =
       result.add finding(
         "",
         0,
+        Check.GroupsSignoff,
         "Sign-off puts table `" & LABEL_OUTSIDE & "` after each group of pull request; got `" &
           g.line.shortened & "` after it.",
       )
@@ -1438,6 +1739,7 @@ func findingsWork(groups: seq[Group], numbers: openArray[int]): seq[Finding] =
         result.add finding(
           "",
           0,
+          Check.GroupsSignoff,
           "Sign-off holds one group for each pull request; got `#" & $g.number & "` twice.",
         )
       else: seen.add g.number
@@ -1445,6 +1747,7 @@ func findingsWork(groups: seq[Group], numbers: openArray[int]): seq[Finding] =
     result.add finding(
       "",
       0,
+      Check.GroupsSignoff,
       "Sign-off holds table `" & LABEL_OUTSIDE & "` once, even where ➖ row is its only row; " &
         "got `" & $outside & "`.",
     )
@@ -1475,8 +1778,9 @@ func isSignoff*(message: string): bool =
   message.atSignoff >= 0
 
 
-func checkSignoff*(message, branch: string): seq[Finding] =
-  ## Report message that lacks sign-off block, or holds it out of shape.
+func checkSignoff*(message, branch: string; terms: openArray[string] = []): seq[Finding] =
+  ## Report message that lacks sign-off block, or holds it out of shape; its prose may write terms
+  ##   of glossary of its project (#1149).
   ##   Missing rule line is named, and work still reads from line after context, so table of
   ##     form before #844 is named for what it lacks.
   let
@@ -1484,17 +1788,30 @@ func checkSignoff*(message, branch: string): seq[Finding] =
     at = message.atSignoff
   if at < 0:
     return @[finding(
-      "", 0, "Message holds no `" & HEADING_SIGNOFF & "` block (GUIDE.md, Output contract)."
+      "",
+      0,
+      Check.Signoff,
+      "Message holds no `" & HEADING_SIGNOFF & "` block (GUIDE.md, Output contract)."
     )]
   let
     after = lines[at + 1 .. ^1]
     starts = after.partsAt
   for line in after:
     if line.startsWith("#"):
-      result.add finding("", 0, "Nothing follows sign-off; got heading `" & line & "`.")
+      result.add finding(
+        "",
+        0,
+        Check.Signoff,
+        "Nothing follows sign-off; got heading `" & line & "`.",
+      )
   for part, label in LABELS_SIGNOFF:
     if starts[part] < 0:
-      result.add finding("", 0, "Sign-off lacks `" & label & "` in its order; got none.")
+      result.add finding(
+        "",
+        0,
+        Check.Signoff,
+        "Sign-off lacks `" & label & "` in its order.",
+      )
   var readable = starts
   readable[Part.Work] = 0  # Work reads after context where its rule line is missing.
   if readable.anyIt(it < 0): return
@@ -1515,19 +1832,24 @@ func checkSignoff*(message, branch: string): seq[Finding] =
       result.add finding(
         "",
         0,
+        Check.Signoff,
         "Sign-off role must be `" & parsed.get.nameRole & "`; got `" & text_role & "`.",
+        expected = some(parsed.get.nameRole),
       )
     elif rest_role[text_role.len .. ^1] != tail:
       result.add finding(
         "",
         0,
+        Check.Signoff,
         "Sign-off role line closes with word `" & WORD_BRANCH & "` and last part of branch, as `" &
           tail & "`; got `" & rest_role[text_role.len .. ^1] & "`.",
+        expected = some(tail),
       )
   if word_state notin STATES_SIGNOFF:
     result.add finding(
       "",
       0,
+      Check.Signoff,
       "Sign-off state is one of " & STATES_SIGNOFF.join(", ") &
         (if word_state == "working": ", and turn while work runs closes with line `" &
            LABEL_WORKING & "`"
@@ -1537,12 +1859,14 @@ func checkSignoff*(message, branch: string): seq[Finding] =
     result.add finding(
       "",
       0,
+      Check.Signoff,
       "Sign-off state is `" & BLOCKED & "` exactly when decision blocks; got `" & word_state & "`.",
     )
   if word_state in STATES_SIGNOFF and not rest_state[word_state.len .. ^1].isStateRest:
     result.add finding(
       "",
       0,
+      Check.Signoff,
       "Sign-off state line gives state word, short head and `pushed` or `not pushed` alone, as " &
         "`blocked, at `3f2a9c1`, pushed`, and leaves pull request and run to its bold line; " &
         "got `" & rest_state.shortened & "`.",
@@ -1551,6 +1875,7 @@ func checkSignoff*(message, branch: string): seq[Finding] =
     result.add finding(
       "",
       0,
+      Check.Signoff,
       "Sign-off with no decision writes `" & LABELS_SIGNOFF[Part.Decisions] & " " &
         DECISION_NONE & "`; got `" & Part.Decisions.rest.shortened & "`.",
     )
@@ -1558,6 +1883,7 @@ func checkSignoff*(message, branch: string): seq[Finding] =
     result.add finding(
       "",
       0,
+      Check.Signoff,
       "Decisions label stands alone over its blocks; got `" & Part.Decisions.rest.shortened & "`.",
     )
   for i, d in decisions: result.add findingsDecision(d, i)
@@ -1569,6 +1895,7 @@ func checkSignoff*(message, branch: string): seq[Finding] =
       result.add finding(
         "",
         0,
+        Check.Signoff,
         "Nothing follows Next step of sign-off; got `" & line.shortened & "`.",
       )
   var prose: seq[string]
@@ -1578,7 +1905,7 @@ func checkSignoff*(message, branch: string): seq[Finding] =
     for label in LABELS_SIGNOFF:
       if text.startsWith(label): text = text[label.len .. ^1].strip
     prose.add text
-  result.add findingsEnglish("sign-off", prose.join("\n"))
+  result.add findingsEnglish("sign-off", prose.join("\n"), terms)
 
 
 func numbersMerged(subjects: openArray[string]): seq[int] =
@@ -1645,6 +1972,7 @@ func findingsGroups(
       result.add finding(
         "",
         0,
+        Check.GroupsKept,
         "Sign-off keeps group of each pull request until `origin/main` holds its merge or one " &
           "sign-off shows it `" & CLOSED & "` (GUIDE.md, The table); got none for `#" &
           $b.number & "`, which held " & held & ".",
@@ -1654,6 +1982,7 @@ func findingsGroups(
       result.add finding(
         "",
         0,
+        Check.GroupsKept,
         "Sign-off keeps each item of group that sign-off before it held, folded past twelve " &
           "rows (GUIDE.md, The table); got `" & $now[at].count & "` items in `" & name &
           "`, which held `" & $b.count & "`: " & held & ".",
@@ -1661,7 +1990,10 @@ func findingsGroups(
 
 
 func checkSignoffWindow*(
-  message, branch: string; earlier, subjects: openArray[string]; before: openArray[seq[string]] = []
+  message, branch: string;
+  earlier, subjects: openArray[string];
+  before: openArray[seq[string]] = [];
+  terms: openArray[string] = [],
 ): seq[Finding] =
   ## Report sign-off that drops or shrinks group of last sign-off that passed: group of pull
   ##   request whatever Architect wrote since (`D3 a` of #895), and work outside one since last
@@ -1680,7 +2012,7 @@ func checkSignoffWindow*(
     window_base = -1  # Window base sits in, counted from oldest; this one is `before.len`.
   for window, signoffs in @before & @[@earlier]:
     for s in signoffs:
-      if checkSignoff(s, branch).len > 0: continue
+      if checkSignoff(s, branch, terms).len > 0: continue
       if findingsGroups(s, base, merged, is_window_same = window == window_base).len == 0:
         (base, window_base) = (s, window)
   findingsGroups(message, base, merged, is_window_same = window_base == before.len)
@@ -1750,9 +2082,10 @@ func checkNumbersBare*(message: string): seq[Finding] =
         result.add finding(
           "",
           0,
-          "Message names `" & number & "` bare before any link to it; give first mention as " &
-            "one link of short description and number, as `[the ledger fix (#456)](address)`, " &
-            "then number alone (GUIDE.md, Output contract).",
+          Check.NumberBare,
+          "Message names `" & number & "` bare before any link to it (GUIDE.md, Output contract).",
+          help = "give first mention as one link of short description and number, as " &
+            "`[the ledger fix (#456)](address)`, then number alone",
         )
     for (_, number) in linked: named.add number
 
@@ -1767,9 +2100,10 @@ func checkLinksReference*(message: string): seq[Finding] =
       return @[finding(
         "",
         0,
-        "Message gives link `[" & label & "]` by reference; write each link inline, as " &
-          "`[the ledger fix (#456)](address)`, since Claude Code shows reference link as raw " &
-          "text where its address stands below it (GUIDE.md, Output contract).",
+        Check.LinkReference,
+        "Message gives link `[" & label & "]` by reference, and Claude Code shows reference " &
+          "link as raw text where its address stands below it (GUIDE.md, Output contract).",
+        help = "write each link inline, as `[the ledger fix (#456)](address)`",
       )]
 
 
@@ -1849,27 +2183,33 @@ func checkReferencesBare*(message: string): seq[Finding] =
         result.add finding(
           "",
           0,
-          "Message cites `" & reference & "` with no description; cite each article and duty " &
-            "first by short description and its reference, as `expression spacing (X.9)`, " &
-            "then reference alone (GUIDE.md, Output contract).",
+          Check.ReferenceBare,
+          "Message cites `" & reference & "` with no description (GUIDE.md, Output contract).",
+          help = "cite each article and duty first by short description and its reference, as " &
+            "`expression spacing (X.9)`, then reference alone",
         )
       i = after
 
 
-func checkEndTurn*(message, branch: string; is_writing: bool): seq[Finding] =
+func checkEndTurn*(
+  message, branch: string; is_writing: bool; terms: openArray[string] = []
+): seq[Finding] =
   ## Report end of turn: sign-off out of shape, whatever turn did, and turn that pushed or posted
   ##   with neither sign-off nor working line.
   ##   Sign-off can close turn that wrote nothing, so each one takes shape check, as Architect
   ##     ruled on #844. Working line is last line holding text, with text after label; reader
   ##     alone judges whether it names what runs and what wakes delegate.
-  if message.isSignoff: return checkSignoff(message, branch)
+  if message.isSignoff: return checkSignoff(message, branch, terms)
   if not is_writing: return
   let last = message.strip.splitLines[^1].strip
   if last.startsWith(LABEL_WORKING) and last[LABEL_WORKING.len .. ^1].strip.len > 0: return
   @[finding(
-    "", 0, "Turn that pushed or posted ends with `" & HEADING_SIGNOFF & "` block once done, " &
+    "",
+    0,
+    Check.EndTurn,
+    "Turn that pushed or posted ends with `" & HEADING_SIGNOFF & "` block once done, " &
       "blocked or waiting, or with line `" & LABEL_WORKING & "` while work runs (GUIDE.md, " &
-      "Output contract); got neither."
+      "Output contract)."
   )]
 
 
@@ -1951,9 +2291,12 @@ func checkSignoffRead*(message: string, calls: openArray[Call]): seq[Finding] =
   let label = if role == COORDINATOR: LABEL_QUEUE_COORDINATOR else: role
   if calls.anyIt(it.isQueueRead(label)): return
   @[finding(
-    "", 0, "Sign-off follows read of open issues labelled `" & label & "` in its turn, " &
+    "",
+    0,
+    Check.ReadIssues,
+    "Sign-off follows read of open issues labelled `" & label & "` in its turn, " &
       "through `mcp__github__list_issues` or `gh issue list`, since request can arrive while " &
-      "delegate works (GUIDE.md, Output contract); got none."
+      "delegate works (GUIDE.md, Output contract)."
   )]
 
 
@@ -2063,6 +2406,7 @@ func checkPredictions(subagents: Subagents, kinds: openArray[string]): seq[Findi
     result.add finding(
       "",
       0,
+      Check.Prediction,
       "Call of subagent of kind takes `" & HEADING_PREDICTION & "` block of model turn before " &
         "its own, and after each earlier turn that starts subagent (GUIDE.md, Prediction, " &
         "critic and reflection); got none for `" & call.kind & "` call `" & call.description &
@@ -2070,7 +2414,7 @@ func checkPredictions(subagents: Subagents, kinds: openArray[string]): seq[Findi
     )
 
 
-func cellsRow*(line: string): seq[string] =
+func cellsRow(line: string): seq[string] =
   ## Read stripped cells of pipe-table row, `\|` read as `|`; none where line opens with no `|`.
   let s = line.strip
   if not s.startsWith("|"): return
@@ -2184,9 +2528,11 @@ func stopClaim(text: string): int =
   ##     before one final full stop of its bullet (7017902016).
   ##   Criterion is read in text in lower case (`findCriterion`), whose places are those of text,
   ##     since case of ASCII letter keeps its length.
-  let
-    ranged = text.find(MARK_PERCENTILES)
-    criterion = text.toLowerAscii.findCriterion  # First place of criterion; -1 where none.
+  var ranged = -1  # First place of percentiles; -1 where none.
+  for mark in MARKS_PERCENTILES:
+    let at = text.find(mark)
+    if at >= 0 and (ranged < 0 or at < ranged): ranged = at
+  let criterion = text.toLowerAscii.findCriterion  # First place of criterion; -1 where none.
   if ranged >= 0 and (criterion < 0 or ranged < criterion): return ranged
   result = (if criterion >= 0: criterion else: text.len)
   for at in countdown(result - 1, 0):  # last percentage first: it is confidence
@@ -2210,54 +2556,52 @@ func bulletsClaim(text: string): seq[string] =
   for bullet in result.mitems: bullet = bullet.collapsed.replace(PIPE_ESCAPED, $PIPE)
 
 
-func claims*(text: string): seq[string] =
-  ## Read each claim of block text, with its label and without it, as reflection may quote it.
+func confidenceBullet(bullet: string): string =
+  ## Read confidence of collapsed bullet text, as `40%`: percentage in brackets where its claim
+  ##   stops (`stopClaim`); empty for number, whose percentiles state 90%, or bullet with none.
+  let stop = bullet.stopClaim
+  if not bullet.isPercentage(stop): return
+  bullet[stop + 2 .. bullet.find("%)", stop)]
+
+
+func forecastsBullets(text: string): seq[Forecast] =
+  ## Read claim of each bullet of block text, as block before its tables writes it, by position
+  ##   from 1 of its bullet, with its label and without it, as reflection may quote it.
   ##   Claim is text of bullet `bulletsClaim` reads, up to where `stopClaim` reads: its
   ##     percentiles, its confidence, its resolution criterion, or final full stop of bullet.
   ##   Label opens claim, as `labelClaim` reads it; `: ` inside sentence opens none, so such
   ##     claim reads whole (7018501890).
-  for text in text.bulletsClaim:
-    let claim = text[0 ..< text.stopClaim].strip
-    if claim.len == 0: continue
-    result.add claim
-    let label = claim.labelClaim
-    if label.len > 0 and claim.len > label.len: result.add claim[label.len .. ^1]
-
-
-func positionClaim*(text, claim: string): int =
-  ## Read position from 1 of first bullet of block text whose claim, with or without its label,
-  ##   is claim; 0 where none holds it.
+  ##   Claim is number where its percentiles end it, as `stopClaim` reads them (7023048202).
   for k, bullet in text.bulletsClaim:
     let
-      whole = bullet[0 ..< bullet.stopClaim].strip
-      label = whole.labelClaim
-    if claim == whole or (label.len > 0 and claim == whole[label.len .. ^1]): return k + 1
+      stop = bullet.stopClaim
+      claim = bullet[0 ..< stop].strip
+      label = claim.labelClaim
+    if claim.len == 0: continue
+    var forecast = Forecast(position: k + 1, forms: @[claim],
+      is_number: MARKS_PERCENTILES.anyIt bullet.continuesWith(it, stop))
+    if label.len > 0 and claim.len > label.len: forecast.forms.add claim[label.len .. ^1]
+    result.add forecast
 
 
-func isNumber*(text, claim: string): bool =
-  ## Decide whether claim, with or without its label, is number of block text: claim of bullet
-  ##   whose percentiles end it, as `stopClaim` reads them (7023048202).
-  let position = text.positionClaim(claim)
-  if position == 0: return false
-  let bullet = text.bulletsClaim[position - 1]
-  bullet.continuesWith(MARK_PERCENTILES, bullet.stopClaim)
+func unitText*(text: string): UnitNumber =
+  ## Read unit that text of number of bullet names, as GUIDE.md asked before tables: label
+  ##   `Count:`, else word `tokens`, `cost` or `time` that opens text, past its label;
+  ##   `UnitNumber.Unspecified` where none does, so `Cost: $0.80` names none.
+  ##   Row written before `Number` held unit takes its unit here too, as scorer reads it.
+  let
+    lower = text.toLowerAscii
+    colon = lower.find(SEPARATOR_LABEL)
+  if lower.startsWith(LABEL_COUNT): return UnitNumber.Count
+  for opening in [lower, (if colon >= 0: lower[colon + SEPARATOR_LABEL.len .. ^1] else: "")]:
+    for (unit, word) in WORDS_UNIT:
+      if opening.startsWith(word): return unit
+  UnitNumber.Unspecified
 
 
-func findingsTable(text: string, quoted: openArray[string]): seq[Finding] =
-  ## Report reflection whose first table with column `Predicted` is missing or holds no row, and
-  ##   each cell under that column that is empty, or is neither claim of block call took nor
-  ##   `No prediction`.
-  ##   Table is run of lines opening with `|`, header first; text is fenced out already.
-  ##   Reflection with no such table, table with no row, and empty cell each quote nothing, so
-  ##     each is finding, as cell that quotes no claim is; empty cell states rule of cell too,
-  ##     so it names `No prediction`, which row of missed prediction holds.
-  ##   Cell equals one claim of block call took, with or without its label (7016134603), run
-  ##     that opens with capital, plain or in form of bold of `FORMS_LABEL` (7022872980,
-  ##     7027197745), each run of whitespace read as one space. Fragment of claim, claim with
-  ##     other label before it, claim with its confidence (7018501890), or claim with no mark
-  ##     that keeps final full stop of its bullet (7017902016) is none.
-  ##   Cell `No prediction` passes too, in that case of letters alone: it counts missing
-  ##     prediction in row of its own, with cause of miss under `Result` (7015791554).
+func tablesMarkdown(text: string): seq[TableMarkdown] =
+  ## Read each pipe table of text, in order: run of lines opening with `|`, header first, and
+  ##   rule under header dropped; text is fenced out already, and line above table reads as none.
   let lines = text.splitLines
   var i = 0
   while i < lines.len:
@@ -2266,32 +2610,620 @@ func findingsTable(text: string, quoted: openArray[string]): seq[Finding] =
       continue
     var stop = i
     while stop < lines.len and lines[stop].strip.startsWith("|"): inc stop
-    let column = lines[i].cellsRow.find(COLUMN_PREDICTED)
-    if column < 0:
-      i = stop
-      continue
-    let rows = lines[i + 1 ..< stop].mapIt(it.cellsRow).filterIt(not it.isRowSeparator)
-    if rows.len == 0:
-      return @[finding(
-        "", 0, "Table of reflection holds row under its header; got none under `" &
-          lines[i].strip & "`."
-      )]
-    for n, row in rows:
-      let cell = (if column < row.len: row[column].collapsed else: "")
-      if cell.len == 0:
-        result.add finding("", 0, RULE_CELL & "; got empty cell in row `" & $(n + 1) & "`.")
-      elif cell != NO_PREDICTION and cell notin quoted:
-        result.add finding("", 0, RULE_CELL & "; got `" & cell & "`.")
+    result.add TableMarkdown(line: lines[i].strip, header: lines[i].cellsRow,
+      rows: lines[i + 1 ..< stop].mapIt(it.cellsRow).filterIt(not it.isRowSeparator))
+    i = stop
+
+
+func cellAt(row: openArray[string], column: int): string =
+  ## Read cell of row under column, collapsed; empty where header lacks column, as `find` gives
+  ##   -1, or row is short.
+  if column >= 0 and column < row.len: row[column].collapsed else: ""
+
+
+func numberCell(cell: string): Option[int] =
+  ## Read whole number from 1 that cell holds alone, in at most `DIGITS_NUMBER` digits; none
+  ##   otherwise, so `#1`, `1.` and `0` name no claim.
+  if cell.len == 0 or cell.len > DIGITS_NUMBER or not cell.allCharsInSet(Digits): return
+  let number = cell.parseInt
+  if number >= 1: some(number) else: none(int)
+
+
+func percentageCell(cell: string): Option[float] =
+  ## Read confidence that cell holds alone, as fraction: digits, point and digits where it has
+  ##   decimal part, then `%`, as `70%` or `62.5%`; none otherwise.
+  var i = 0
+  while i < cell.len and cell[i] in Digits: inc i
+  if i == 0: return
+  if i + 1 < cell.len and cell[i] == POINT_DECIMAL and cell[i + 1] in Digits:
+    i += 2
+    while i < cell.len and cell[i] in Digits: inc i
+  if i + 1 != cell.len or cell[i] != '%': return
+  some(cell[0 ..< i].parseFloat / 100)
+
+
+func valueAt*(text: string, at = 0, groups = MARKS_GROUP): Option[Value] =
+  ## Read value that opens at `at` of text, as cell of estimate writes it (7194411522): `$` of
+  ##   cost, digits with each group of three after one mark of `groups`, comma or one space, and
+  ##   decimal part, scale glued, as `k` or `M`, or after one space (`WORDS_SCALE`), then one
+  ##   space and `s`, `min` or `h` of time (`UNITS_TIME`); none where no digit opens it after any
+  ##   `$`, both marks of cost and time stand, `m` follows space, or letter, digit, or mark and
+  ##   digit follow it, so glued mark of time, as `12m`, gives none (D2 b on #1090).
+  ##   Mark other than space glued between value and digit makes none (choice): group of other
+  ##     mark, as in `39 100,000`, `1.234.567`, `170_000` or `170'000`, decimal comma, as in
+  ##     `1,5 h`, or time of clock, as in `15:30`, would read part of value.
+  ##   Scale moves point in digits before they parse, so `39.1M` reads 39,100,000 exactly, as
+  ##     `39,100,000`, `39.1 M` and `39 100 000` do; time reads in minutes, since range of time is
+  ##     in minutes.
+  ##   Space before scale and between groups reads (choice): result that hook refuses keeps row of
+  ##     its first write with no outcome, which result written again never replaces.
+  var
+    i = at
+    unit = UnitNumber.Unspecified
+  if i < text.len and text[i] == MARK_COST:
+    unit = UnitNumber.Cost
+    inc i
+  let start = i
+  while i < text.len and text[i] in Digits: inc i
+  if i == start: return
+  var whole = text[start ..< i]
+
+  # Read each group of three digits after mark that opens first one, so `1,000 000` reads 1,000.
+  let separator = (if i < text.len and text[i] in groups: text[i] else: '\0')
+  while i + LENGTH_GROUP < text.len and text[i] == separator and
+      text[i + 1 .. i + LENGTH_GROUP].allCharsInSet(Digits) and
+      (i + LENGTH_GROUP + 1 == text.len or text[i + LENGTH_GROUP + 1] notin Digits):
+    whole.add text[i + 1 .. i + LENGTH_GROUP]
+    i += LENGTH_GROUP + 1
+  var fraction = ""
+  let has_point = i + 1 < text.len and text[i] == POINT_DECIMAL and text[i + 1] in Digits
+  if has_point:
+    inc i
+    while i < text.len and text[i] in Digits:
+      fraction.add text[i]
+      inc i
+
+  # Move point by places of scale, glued or after one space, so digits parse once and round once.
+  var places = 0
+  for (mark, moved) in SCALES_VALUE:
+    if i < text.len and text[i] == mark:
+      places = moved
+      inc i
+      break
+  if places == 0 and i + 1 < text.len and text[i] == ' ':
+    var stop = i + 1
+    while stop < text.len and text[stop] in Letters: inc stop
+    let word = text[i + 1 ..< stop]
+    for (name, moved) in WORDS_SCALE:
+      if word == name or (name.len > 1 and word.toLowerAscii == name):
+        places = moved
+        i = stop
+        break
+  let moved = min(places, fraction.len)
+  whole.add fraction[0 ..< moved] & '0'.repeat(places - moved)
+  fraction = fraction[moved .. ^1]
+  var amount = (whole & (if fraction.len > 0: "." & fraction else: "")).parseFloat
+
+  # Read symbol of time after one space, which value of cost refuses, and refuse metre of SI.
+  if i + 1 < text.len and text[i] == ' ':
+    var stop = i + 1
+    while stop < text.len and text[stop] in Letters: inc stop
+    let symbol = text[i + 1 ..< stop]
+    if symbol == SYMBOL_METRE: return
+    for (name, minutes) in UNITS_TIME:
+      if symbol == name:
+        if unit == UnitNumber.Cost: return
+        unit = UnitNumber.Time
+        amount *= minutes
+        i = stop
+        break
+  if i < text.len and text[i] in Letters + Digits: return
+  if i < text.len and not text.runeAt(i).isWhiteSpace and i + text.runeLenAt(i) < text.len and
+      text[i + text.runeLenAt(i)] in Digits:
     return
-  @[finding(
-    "", 0, "Reflection holds table whose header has column `" & COLUMN_PREDICTED & "` " &
-      "(GUIDE.md, Prediction, critic and reflection); got none."
-  )]
+  some(Value(amount: amount, unit: unit, stop: i, is_scaled: places > 0, has_point: has_point))
+
+
+func isCount(value: Value): bool =
+  ## Decide whether value may be count, as of tokens: bare, with decimal point only where scale
+  ##   moves it, so `170.000`, which may group digits of 170,000, is none (choice), and `39.1k`
+  ##   reads.
+  value.unit == UnitNumber.Unspecified and (not value.has_point or value.is_scaled)
+
+
+func unitEstimate(text: string, values: openArray[Value]): Option[UnitNumber] =
+  ## Read unit of estimate of text whose cells give values (7194411522): unit of their marks
+  ##   where each gives same, `Tokens` where each is bare and text holds word `tokens` in any
+  ##   case, `Count` where each is bare and it holds none; none where marks differ.
+  if values.anyIt(it.unit != values[0].unit): return
+  if values[0].unit != UnitNumber.Unspecified: return some(values[0].unit)
+  let lower = text.toLowerAscii
+  var at = lower.find(WORD_TOKENS)
+  while at >= 0:
+    let stop = at + WORD_TOKENS.len
+    if (at == 0 or lower[at - 1] notin Letters) and
+        (stop == lower.len or lower[stop] notin Letters):
+      return some(UnitNumber.Tokens)
+    at = lower.find(WORD_TOKENS, at + 1)
+  some(UnitNumber.Count)
+
+
+func estimateCells(text: string, cells: array[3, string]): Option[Estimate] =
+  ## Read estimate of text from cells of its 5th, 50th and 95th percentiles: each one whole value
+  ##   (`valueAt`), of one unit (`unitEstimate`), each above one before; none otherwise, since
+  ##   number whose percentiles do not rise takes no score.
+  var values: seq[Value]
+  for cell in cells:
+    let value = cell.valueAt
+    if value.isNone or value.get.stop != cell.len: return
+    values.add value.get
+  let unit = text.unitEstimate(values)
+  if unit.isNone or
+      not (values[0].amount < values[1].amount and values[1].amount < values[2].amount):
+    return
+  some(Estimate(low: values[0].amount, median: values[1].amount, high: values[2].amount,
+    unit: unit.get))
+
+
+func isRunOn(text: string, at: int): bool =
+  ## Decide whether value that ends at `at` of text runs on past whitespace, ASCII or Unicode, or
+  ##   rune of `RUNES_WIDTH_ZERO`, into digit, word of one letter, word of `WORDS_TIME`, or word
+  ##   of `WORDS_SCALE` in any case: group, scale or mark of time that value cannot read there, as
+  ##   in `39 1`, `39.1 K`, `1.5 m`, or `39.1 M` after no-break space, which value reads as no
+  ##   space (choice).
+  var i = at
+  while i < text.len and (text.runeAt(i).isWhiteSpace or text.runeAt(i) in RUNES_WIDTH_ZERO):
+    i += text.runeLenAt(i)
+  if i == at or i == text.len: return false
+  if text[i] in Digits: return true
+  var stop = i
+  while stop < text.len and text[stop] in Letters: inc stop
+  let word = text[i ..< stop].toLowerAscii
+  stop - i == 1 or word in WORDS_TIME or WORDS_SCALE.anyIt(it[0].toLowerAscii == word)
+
+
+func outcomeResult*(cell: string, unit: UnitNumber, as_bare = false): Option[float] =
+  ## Read outcome that opens cell under `Result` of number of unit: amount of value at its start
+  ##   (`valueAt`) whose marks give unit, bare for `Tokens` and `Count`; none otherwise, so
+  ##   `15, inside` gives no minutes of estimate, and `$1.10` no count.
+  ##   Where `as_bare`, as number of bullets writes its percentiles bare, bare value with no scale
+  ##     reads in unit too, and value of any mark reads for `Unspecified`, whose number takes no
+  ##     score; so `15 M` gives no minutes, as `M` is million.
+  ##   Value that runs on past space (`isRunOn`) gives none, so `1.5 m` gives no 1.5 minutes.
+  ##   Tokens and count read only value that may be count (`isCount`), so `170.000` gives none.
+  let value = cell.valueAt
+  if value.isNone or cell.isRunOn(value.get.stop): return
+  if unit in {UnitNumber.Tokens, UnitNumber.Count} and value.get.unit == UnitNumber.Unspecified and
+      not value.get.isCount:
+    return
+  let
+    marked = (if unit in {UnitNumber.Tokens, UnitNumber.Count}: UnitNumber.Unspecified else: unit)
+    is_bare = value.get.unit == UnitNumber.Unspecified and not value.get.is_scaled
+    is_read = value.get.unit == marked or
+      (as_bare and (unit == UnitNumber.Unspecified or is_bare))
+  if is_read: some(value.get.amount) else: none(float)
+
+
+func isFigureAt(line: string, at: int): bool =
+  ## Decide whether figure of line of reflection may open at `at`: space, or start of line, before
+  ##   it, and no digit before that space, so no mark of emphasis or code, and no number before it
+  ##   that group after space would join, as `round 2 170 000`.
+  if at == 0: return true
+  let (rune, size) = line.lastRune(at - 1)
+  rune.isWhiteSpace and (at - size == 0 or line[at - size - 1] notin Digits)
+
+
+func figuresLine*(text: string, labels: openArray[string]): FiguresLine =
+  ## Read tokens and cost of first line of text that opens with one of labels, in any case, each
+  ##   value as cell reads it (`valueAt`), with groups after comma alone, and above zero.
+  ##   Line runs on over each line after it until it ends with full stop, up to blank line, line
+  ##     that opens with label in bold, as `**Critic:**`, or with label of claim (`labelClaim`),
+  ##     or line that opens other block (`isBlockStart`), so line that wraps gives its figures,
+  ##     and line of critic, sentence, bullet or table after it none (choice).
+  ##   Cost: line with no full stop runs on into plain sentence under it with no blank line.
+  ##   Tokens are whole value of count (`isCount`) that opens after space (`isFigureAt`) and ends
+  ##     right before ` tokens`, so `39.1M tokens` and `39100k tokens` read 39,100,000, and
+  ##     `170.000 tokens` none.
+  ##   Cost is value at `$` that opens after space, which no mark of `MARKS_KIND` and nothing value
+  ##     cannot read follows (`isRunOn`).
+  ##   Line gives one of each, so it gives none where two values end before ` tokens`, or two
+  ##     `$` open after space, as `at $3.00 per 1M tokens, 170,000 tokens and $1.10` (choice);
+  ##     `$` in code, or ` tokens` with no value before it, counts none.
+  ##   Space parts words of line, so it reads no group after space, and value after digit and
+  ##     space is none: `round 2 170 000 tokens` gives none, where it would read 2,170,000 or
+  ##     170,000 (choice). Mark of emphasis or code around figure makes none, as no cell reads
+  ##     value inside them.
+  ##   Cost: word between value and ` tokens`, as `170,000 cached tokens`, gives none.
+
+  func isLabelBold(line: string): bool =
+    ## Decide whether line opens with label in bold: run in bold that colon or full stop closes, or
+    ##   that colon follows, as `**Critic:**`, `**Critic**:` or `**Judgements.**`.
+    let s = line.strip(trailing = false)
+    if not s.startsWith(BOLD): return false
+    let close = s.find(BOLD, BOLD.len)  # Mark that closes bold run; -1 where none.
+    close > BOLD.len and
+        (s[close - 1] in {':', FULL_STOP} or s.continuesWith(":", close + BOLD.len))
+
+  func isBlockStart(line: string): bool =
+    ## Decide whether line opens block that ends paragraph above it: item of list (`isItem`), row
+    ##   of table, quote, heading, as `#` run of one to six then space, block of HTML, as `<`, or
+    ##   break, as three or more of one of `*`, `-` or `_`, spaces between.
+    let
+      s = line.strip(trailing = false)
+      marks = s.strip.replace(" ", "")  # Line with no space, for break.
+    var hashes = 0  # Marks `#` that open line.
+    while hashes < s.len and s[hashes] == '#': inc hashes
+    line.isItem or s.startsWith(PIPE) or s.startsWith('>') or s.startsWith('<') or
+        (hashes in 1..LEVELS_HEADING and (hashes == s.len or s[hashes] == ' ')) or
+        (marks.len >= 3 and marks[0] in {'*', '-', '_'} and marks.allIt(it == marks[0]))
+
+  let lines = text.splitLines
+  for k, opening in lines:
+    let lower = opening.strip(trailing = false).toLowerAscii
+    if not labels.anyIt(lower.startsWith(it)): continue
+    var line = opening.strip
+    for next in lines[k + 1 .. ^1]:
+      if line.endsWith(FULL_STOP) or next.strip.len == 0 or next.isLabelBold or
+          next.strip.labelClaim.len > 0 or next.isBlockStart: break
+      line.add " " & next.strip
+    result.line = line
+    var
+      values: seq[Value]  # Value right before each ` tokens` that one ends before.
+      at = line.find(" " & WORD_TOKENS)
+    while at >= 0:
+      for start in 0 ..< at:
+        if line[start] notin Digits or not line.isFigureAt(start): continue
+        let value = line.valueAt(start, {MARK_COMMA})
+        if value.isSome and value.get.stop == at:
+          values.add value.get
+          break
+      at = line.find(" " & WORD_TOKENS, at + 1)
+    if values.len == 1 and values[0].isCount and values[0].amount >= 1 and
+        values[0].amount == values[0].amount.floor:
+      result.tokens = some(int(values[0].amount))
+    var dollars: seq[int]  # Each `$` that opens after space.
+    for k, c in line:
+      if c == MARK_COST and line.isFigureAt(k): dollars.add k
+    if dollars.len == 1:
+      let value = line.valueAt(dollars[0], {MARK_COMMA})
+      if value.isSome and value.get.unit == UnitNumber.Cost and value.get.amount > 0 and
+          not line.isRunOn(value.get.stop) and
+          (value.get.stop == line.len or line[value.get.stop] notin MARKS_KIND):
+        result.cost = some(value.get.amount)
+    return
+
+
+func outcomeBullets*(quoted, cell: string): Option[float] =
+  ## Read outcome of number of bullets whose text row quotes, from its cell under `Result`: value
+  ##   that opens cell, bare in unit text names (`unitText`), as its percentiles stand bare, or
+  ##   marked in it (`outcomeResult`); none where label, marker or word opens cell, as `r01: $0.16`
+  ##   or `✅ 170,000`, since no rule tells such text from value (choice); hook refuses that none.
+  cell.outcomeResult(quoted.unitText, as_bare = true)
+
+
+func isHolding(header, columns: openArray[string]): bool =
+  ## Decide whether header holds each of columns, in any order, as hook reads columns by name.
+  columns.allIt(it in header)
+
+
+func isClaims(header, naming: openArray[string]): bool =
+  ## Decide whether header is of table of claims: it holds column of naming, as
+  ##   `COLUMNS_NAMING_BLOCK` or `COLUMNS_NAMING_REFLECTION`.
+  naming.anyIt(it in header)
+
+
+func rowsClaim(text: string): seq[RowClaim] =
+  ## Read each row of each table of judgements or estimates of block text, in order: table whose
+  ##   header holds each column of `COLUMNS_JUDGEMENTS` or of `COLUMNS_ESTIMATES`, in any order
+  ##   (7200557915). Bold label and sentence above table read as none, as each line that opens no
+  ##   table does.
+  ##   Table whose header holds both reads as judgements; table that holds part of form reads as
+  ##     none, which `findingsPrediction` refuses.
+  for table in text.tablesMarkdown:
+    let is_estimate = not table.header.isHolding(COLUMNS_JUDGEMENTS)
+    if is_estimate and not table.header.isHolding(COLUMNS_ESTIMATES): continue
+    let
+      at_number = table.header.find(COLUMN_NUMBER)
+      at_text = table.header.find(if is_estimate: COLUMN_ESTIMATE else: COLUMN_JUDGEMENT)
+    for row in table.rows:
+      var claim = RowClaim(cell_number: row.cellAt(at_number), is_estimate: is_estimate,
+        text: row.cellAt(at_text))
+      if is_estimate:
+        for k, column in COLUMNS_PERCENTILE:
+          claim.percentiles[k] = row.cellAt(table.header.find(column))
+      else: claim.confidence = row.cellAt(table.header.find(COLUMN_CONFIDENCE))
+      result.add claim
+
+
+func criteriaBlock(text: string): seq[tuple[cell: string, number: Option[int], criterion: string]] =
+  ## Read cell under `#`, number and criterion of each row of each table of criteria of block
+  ##   text: header holds each column of `COLUMNS_CRITERIA` (7196051993); number is none where
+  ##   `#` holds no digits alone from 1 (`numberCell`).
+  for table in text.tablesMarkdown:
+    if not table.header.isHolding(COLUMNS_CRITERIA): continue
+    let
+      at_number = table.header.find(COLUMN_NUMBER)
+      at_criterion = table.header.find(COLUMN_CRITERION)
+    for row in table.rows:
+      let cell = row.cellAt(at_number)
+      result.add (cell, cell.numberCell, row.cellAt(at_criterion))
+
+
+func forecastsTable(text: string): seq[Forecast] =
+  ## Read claim of each row of table of judgements or estimates of block text that opens with
+  ##   number and holds text, by that number: whole cell of its text, which row of reflection
+  ##   quotes (7200557915). Judgement takes confidence of its `%`, and estimate 90%, with
+  ##   percentiles of its cells where they rise in one unit (`estimateCells`).
+  for row in text.rowsClaim:
+    let number = row.cell_number.numberCell
+    if number.isNone or row.text.len == 0: continue
+    var forecast = Forecast(position: number.get, forms: @[row.text], is_row: true,
+      is_number: row.is_estimate)
+    if row.is_estimate:
+      forecast.confidence = some(CONFIDENCE_ESTIMATE)
+      forecast.estimate = row.text.estimateCells(row.percentiles)
+    else: forecast.confidence = row.confidence.percentageCell
+    result.add forecast
+
+
+func forecasts*(text: string): seq[Forecast] =
+  ## Read each claim of block text: each bullet (`forecastsBullets`), then each row of its tables
+  ##   of judgements and estimates (`forecastsTable`), so block of either form serves call.
+  ##   Bullets stay read while delegate that runs at merge may still write them (choice); result of
+  ##     their number opens with its value, as that of estimate does (`outcomeBullets`).
+  text.forecastsBullets & text.forecastsTable
+
+
+func findingsPrediction*(text: string): seq[Finding] =
+  ## Report each table of claims of block text whose header holds no form whole, each row of
+  ##   table of judgements or estimates whose `#` holds no number of its own, whose text is empty,
+  ##   judgement whose `%` holds no percentage alone or one outside 51% to 98% (#1117), estimate
+  ##   whose cells are no rising values of one unit, claim whose number takes no criterion, row of
+  ##   criteria whose `#` holds no number, or names no claim or claim that other row names,
+  ##   bullet beside tables (7200557915), and bullet of block of bullets whose confidence in
+  ##   brackets stands outside 51% to 98% (#1117).
+  ##   Bullet beside tables is refused (choice): GUIDE.md writes tables alone, and position of
+  ##     bullet and number of row take one key of log, so log keeps one of two such rows. Bullet
+  ##     under `**Basis:**`, or in sentence above table, is refused too: reader of bullets reads
+  ##     each bullet as claim, one with no mark too (7017902016), so no rule tells list of basis
+  ##     from claim that row of reflection may quote by its position.
+  ##   Table of claims holds column of `COLUMNS_NAMING_BLOCK`; one that holds no form whole takes
+  ##     that finding, since its rows read as none (choice).
+  ##   Row with no number takes that finding alone, since others name it by its number. Bullets
+  ##     take none, since check of their form reads only cell that quotes them.
+  ##   Claims are held to criteria only where each table holds its form, and criteria to claims
+  ##     only where each row of claims has number of its own too, since claim or criterion of row
+  ##     that reads as none reads as missing. Row of criteria with no number takes finding of its
+  ##     own, whatever tables hold, as number of claim is digits alone (GUIDE.md).
+  let criteria = text.criteriaBlock
+  var
+    seen: seq[int]
+    is_formed = true  # Each table of claims holds each column of its form.
+    is_numbered = true  # Each row of claims holds number of its own.
+
+  # Refuse each bullet beside tables, whose position may be number of row.
+  let tables = text.tablesMarkdown
+  if tables.anyIt(it.header.isClaims(COLUMNS_NAMING_BLOCK)):
+    for forecast in text.forecastsBullets:
+      result.add finding("", 0, Check.TablesPrediction, RULE_BULLET & "; got `" &
+        forecast.forms[0] & "`.")
+
+  # Refuse each bullet of block of bullets whose confidence stands outside `CONFIDENCE_SIDE`.
+  if not tables.anyIt(it.header.isClaims(COLUMNS_NAMING_BLOCK)):
+    for k, bullet in text.bulletsClaim:
+      let cell = bullet.confidenceBullet
+      if cell.len > 0 and cell.percentageCell.get notin CONFIDENCE_SIDE:
+        result.add finding("", 0, Check.TablesPrediction, RULE_SIDE & "; got `" & cell &
+          "` for claim `" & $(k + 1) & "`.")
+
+  # Refuse table of claims that holds no form whole, since its rows read as none.
+  for table in tables:
+    let forms = [@COLUMNS_JUDGEMENTS, @COLUMNS_ESTIMATES, @COLUMNS_CRITERIA]
+    if not table.header.isClaims(COLUMNS_NAMING_BLOCK) or forms.anyIt(table.header.isHolding(it)):
+      continue
+    is_formed = false
+    result.add finding("", 0, Check.TablesPrediction, RULE_FORM & "; got `" & table.line & "`.")
+
+  # Refuse each row of claims that lacks part of its claim.
+  for row in text.rowsClaim:
+    let number = row.cell_number.numberCell
+    if number.isNone or number.get in seen:
+      result.add finding("", 0, Check.TablesPrediction, RULE_NUMBER & "; got `" &
+        row.cell_number & "`.")
+      is_numbered = false
+      continue
+    seen.add number.get
+    let named = " for claim `" & $number.get & "`."
+    if row.text.len == 0:
+      result.add finding("", 0, Check.TablesPrediction, RULE_TEXT & "; got empty cell" & named)
+    if row.is_estimate and row.text.estimateCells(row.percentiles).isNone:
+      result.add finding("", 0, Check.TablesPrediction, RULE_ESTIMATE & "; got `" &
+        row.percentiles.join("`, `") & "`" & named)
+    let confidence = row.confidence.percentageCell
+    if not row.is_estimate and confidence.isNone:
+      result.add finding("", 0, Check.TablesPrediction, RULE_CONFIDENCE & "; got `" &
+        row.confidence & "`" & named)
+    elif not row.is_estimate and confidence.get notin CONFIDENCE_SIDE:
+      result.add finding("", 0, Check.TablesPrediction, RULE_SIDE & "; got `" & row.confidence &
+        "`" & named)
+    if is_formed and not criteria.anyIt(it.number == number and it.criterion.len > 0):
+      result.add finding("", 0, Check.TablesPrediction, RULE_CRITERION & "; got none" & named)
+
+  # Refuse each row of criteria whose `#` holds no number, so no row names claim by `6.` or none.
+  for (cell, number, _) in criteria:
+    if number.isNone:
+      result.add finding("", 0, Check.TablesPrediction, RULE_CRITERION_ROW & "; got `" & cell &
+        "`.")
+
+  # Refuse each row of criteria that names no claim, or claim that row before it names.
+  if not (is_formed and is_numbered): return
+  var named: seq[int]
+  for (_, number, _) in criteria:
+    if number.isNone: continue
+    if number.get notin seen or number.get in named:
+      result.add finding("", 0, Check.TablesPrediction, RULE_CRITERION_ROW & "; got `" &
+        $number.get & "`.")
+    named.add number.get
+
+
+func isFormedReflection(header: openArray[string]): bool =
+  ## Decide whether header of table of reflection holds each column of one form of it, in any
+  ##   order: `COLUMNS_REFLECTION_JUDGEMENTS` or `COLUMNS_REFLECTION_ESTIMATES` (7200557915).
+  header.isHolding(COLUMNS_REFLECTION_JUDGEMENTS) or header.isHolding(COLUMNS_REFLECTION_ESTIMATES)
+
+
+func tablesReflection(text: string): seq[TableMarkdown] =
+  ## Read each table of claims of reflection text, in order: first table with column `Predicted`,
+  ##   as block of bullets takes it, and each table whose header holds form of reflection whole
+  ##   (`isFormedReflection`); table that holds part of form reads as none, which
+  ##   `findingsReflection` refuses.
+  var has_predicted = false
+  for table in text.tablesMarkdown:
+    if COLUMN_PREDICTED in table.header:
+      if not has_predicted: result.add table
+      has_predicted = true
+    elif table.header.isFormedReflection: result.add table
+
+
+func rowsTable(table: TableMarkdown): seq[RowReflection] =
+  ## Read each row of table of claims of reflection, its cells collapsed: claim under
+  ##   `Predicted`, else `Judgement`, else `Estimate @ 90%`, and confidence under `Confidence`,
+  ##   else `%`; empty cell where its column is missing.
+  let
+    at_number = table.header.find(COLUMN_NUMBER)
+    at_quoted = [COLUMN_PREDICTED, COLUMN_JUDGEMENT, COLUMN_ESTIMATE].mapIt(table.header.find(it))
+      .filterIt(it >= 0)
+    at_confidence = [COLUMN_CONFIDENCE_PREDICTED, COLUMN_CONFIDENCE].mapIt(table.header.find(it))
+      .filterIt(it >= 0)
+    is_numbered = COLUMN_PREDICTED notin table.header and at_number >= 0
+  for row in table.rows:
+    var read = RowReflection(
+      is_numbered: is_numbered,
+      quoted: row.cellAt(if at_quoted.len > 0: at_quoted[0] else: -1),
+      state: row.cellAt(table.header.find(COLUMN_STATE)),
+      confidence: row.cellAt(if at_confidence.len > 0: at_confidence[0] else: -1),
+      result: row.cellAt(table.header.find(COLUMN_RESULT)),
+    )
+    if is_numbered:
+      read.cell_number = row.cellAt(at_number)
+      read.number = read.cell_number.numberCell
+    result.add read
+
+
+func rowsReflection*(text: string): seq[RowReflection] =
+  ## Read each row of each table of claims of reflection text, in order (`tablesReflection`).
+  text.tablesReflection.mapIt(it.rowsTable).concat
+
+
+func isQuoting*(row: RowReflection, forecast: Forecast): bool =
+  ## Decide whether row of reflection quotes claim: its cell is one form of claim, word for word
+  ##   (7016134603), and number of row in table with column `#` is number of claim (7200557915).
+  ##   Row of table with column `Predicted` names no number, so it quotes claim of either form.
+  row.quoted in forecast.forms and (not row.is_numbered or row.number == some(forecast.position))
+
+
+func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Finding] =
+  ## Report reflection with no table of claims, each such table with no row, each row of it that
+  ##   is empty or quotes no claim of block call took, and each result of number marked hit or
+  ##   miss that opens with no value in its unit (7200557915): estimate of table, and number of
+  ##   bullets (`outcomeBullets`), whose outcome log then reads as none.
+  ##   Table of claims is first one with column `Predicted`, and each one whose header holds form
+  ##     of reflection whole (`tablesReflection`); text is fenced out already. Table of no column
+  ##     `Predicted` that holds column of `COLUMNS_NAMING_REFLECTION` and no form whole is finding
+  ##     of its own, since its rows read as none (choice).
+  ##   Reflection with no such table, table with no row, and empty cell each quote nothing, so
+  ##     each is finding, as cell that quotes no claim is; empty cell states rule of cell too,
+  ##     so it names `No prediction`, which row of missed prediction holds.
+  ##   Cell under `Predicted` equals one claim of block call took, with or without its label
+  ##     (7016134603), run that opens with capital, plain or in form of bold of `FORMS_LABEL`
+  ##     (7022872980, 7027197745), each run of whitespace read as one space. Fragment of claim,
+  ##     claim with other label before it, claim with its confidence (7018501890), or claim with
+  ##     no mark that keeps final full stop of its bullet (7017902016) is none.
+  ##   Row of table with column `#` names its claim by number too (`isQuoting`), so text of
+  ##     claim of other number quotes none.
+  ##   Cell `No prediction` passes too, in that case of letters alone: it counts missing
+  ##     prediction in row of its own, with cause of miss under `Result` (7015791554).
+  let
+    tables = text.tablesReflection
+    misnamed = text.tablesMarkdown.filterIt(COLUMN_PREDICTED notin it.header and
+      it.header.isClaims(COLUMNS_NAMING_REFLECTION) and not it.header.isFormedReflection)
+  for table in misnamed:
+    result.add finding("", 0, Check.TableReflection, RULE_FORM_REFLECTION & "; got `" &
+      table.line & "`.")
+  if tables.len + misnamed.len == 0:
+    return @[finding(
+      "",
+      0,
+      Check.TableReflection,
+      "Reflection holds table of claims: table whose header holds `#`, `Judgement` or " &
+        "`Estimate @ 90%`, in form of judgements or estimates (GUIDE.md, Prediction, critic and " &
+        "reflection), or table whose header holds `" & COLUMN_PREDICTED & "`, as block of " &
+        "bullets takes it " & CITATION_BULLETS & "."
+    )]
+  for table in tables:
+    let rows = table.rowsTable
+    if rows.len == 0:
+      result.add finding(
+        "",
+        0,
+        Check.TableReflection,
+        "Table of reflection holds row under its header; got none under `" & table.line & "`."
+      )
+    for n, row in rows:
+      let rule = (if row.is_numbered: RULE_ROW else: RULE_CELL)
+      if row.quoted.len == 0:
+        result.add finding(
+          "",
+          0,
+          Check.TableReflection,
+          rule & "; got empty cell in row `" & $(n + 1) & "`.",
+        )
+        continue
+      if row.quoted == NO_PREDICTION: continue
+      let quoting = forecasts.filterIt(row.isQuoting(it))
+      if quoting.len == 0:
+        let got = (if row.is_numbered: "`" & row.cell_number & "` and `" & row.quoted & "`"
+          else: "`" & row.quoted & "`")
+        result.add finding("", 0, Check.TableReflection, rule & "; got " & got & ".")
+        continue
+      let
+        forecast = quoting[0]
+        got = "; got `" & row.result & "` for claim `" & $forecast.position & "`."
+      if not MARKERS_SCORED.anyIt(row.state.startsWith(it)): continue
+      if forecast.estimate.isSome and
+          row.result.outcomeResult(forecast.estimate.get.unit).isNone:
+        result.add finding("", 0, Check.TableReflection, RULE_OUTCOME & got)
+      elif not forecast.is_row and forecast.is_number and
+          row.quoted.outcomeBullets(row.result).isNone:
+        result.add finding("", 0, Check.TableReflection, RULE_OUTCOME_BULLETS & got)
+
+
+func findingsLine(text: string): seq[Finding] =
+  ## Report line `**Subagent:**` of reflection text that gives no tokens or no cost
+  ##   (`figuresLine`), since log then writes neither for rows of its call; reflection with no
+  ##   such line takes none, as no rule of hook asks for it (choice).
+  ##   Line `**Critic:**`, which log reads for call of critic, takes none, as GUIDE.md names no
+  ##     such label.
+  let figures = text.figuresLine(LABELS_SUBAGENT)
+  if figures.line.len > 0 and (figures.tokens.isNone or figures.cost.isNone):
+    result.add finding("", 0, Check.LineReflection, RULE_LINE & "; got `" & figures.line & "`.")
+
+
+func checkTables(subagents: Subagents): seq[Finding] =
+  ## Report each part of claim that tables of `## Prediction` block of current model turn lack
+  ##   (`findingsPrediction`): turn of block is turn in whose stop delegate writes it again, since
+  ##   block of later turn serves call in its place (7027197745), and block after call is no
+  ##   evidence.
+  let current = subagents.turns - 1
+  for prediction in subagents.predictions:
+    if prediction.place.turn == current: result.add prediction.text.findingsPrediction
 
 
 func checkReflections(subagents: Subagents; kinds: openArray[string]): seq[Finding] =
-  ## Report each report of critic in current model turn with no `## Reflection` block of its own
-  ##   after it, and each table of reflection of turn that quotes no claim call took.
+  ## Report each report of current model turn with no `## Reflection` block of its own after it,
+  ##   and each table of reflection of turn that quotes no claim call took.
+  ##   Report is of kind of `KINDS_REFLECTED`: critic (6974524232), or kind that takes no critic
+  ##     (D1 b of #1117), since reflection of that kind otherwise holds by reading alone.
   ##   Reports match headings earliest first, so n reports need n headings, and heading counts
   ##     above first `## Sign-off` or working line of last text of turn alone, whichever comes
   ##     first, since reflection comes before any sign-off or working line (6974524232).
@@ -2301,32 +3233,35 @@ func checkReflections(subagents: Subagents; kinds: openArray[string]): seq[Findi
   ##     `No prediction` (7015791554); each run of whitespace collapses, as ruling holds.
   let
     current = subagents.turns - 1
-    reports = subagents.reports.filterIt(it.turn == current)
+    reports = subagents.reports.filterIt(it.place.turn == current)
   var free = subagents.reflections.filterIt(it.place.turn == current and it.is_counted)
     .mapIt(it.place.at)
   for n, report in reports:
     var k = 0
-    while k < free.len and free[k] <= report.at: inc k
+    while k < free.len and free[k] <= report.place.at: inc k
     if k < free.len:
       free.delete(k)
       continue
     result.add finding(
       "",
       0,
-      "Report of critic takes `" & HEADING_REFLECTION & "` block of its own after it, above " &
-        "any sign-off or working line (GUIDE.md, Prediction, critic and reflection); got none " &
-        "for report `" & $(n + 1) & "` of `" & $reports.len & "` in this turn.",
+      Check.Reflection,
+      "Report of " & report.kind & " takes `" & HEADING_REFLECTION & "` block of its own after " &
+        "it, above any sign-off or working line (GUIDE.md, Prediction, critic and reflection); " &
+        "got none for report `" & $(n + 1) & "` of `" & $reports.len & "` in this turn.",
     )
-  let quoted = subagents.blocksTaken(kinds).filterIt(it >= 0)
-    .mapIt(subagents.predictions[it].text.claims).concat
+  let taken = subagents.blocksTaken(kinds).filterIt(it >= 0)
+    .mapIt(subagents.predictions[it].text.forecasts).concat
   for reflection in subagents.reflections:
-    if reflection.place.turn == current: result.add findingsTable(reflection.text, quoted)
+    if reflection.place.turn != current: continue
+    result.add reflection.text.findingsLine
+    result.add findingsReflection(reflection.text, taken)
 
 
 func checkBlocks*(subagents: Subagents; kinds: openArray[string]): seq[Finding] =
   ## Report what `stop` holds of prediction, critic and reflection at end of each model turn,
   ##   whether or not turn pushed or posted.
-  subagents.checkPredictions(kinds) & subagents.checkReflections(kinds)
+  subagents.checkPredictions(kinds) & subagents.checkTables & subagents.checkReflections(kinds)
 
 
 func reasonStop*(
@@ -2344,15 +3279,15 @@ func reasonStop*(
   ##   Refused message holding sign-off closes with line naming skill that holds its steps.
   var parts: seq[string]
   if found.len > 0:
-    parts.add "Mend message that ends this turn (GUIDE.md, Output contract). Reply with a " &
+    parts.add "Fix message that ends this turn (GUIDE.md, Output contract). Reply with a " &
       "diff of each error alone: one `diff` block, each wrong phrase after `-`, that phrase " &
-      "mended after `+`. Message stands above it, so never send it, a line of it, or its " &
-      "sign-off again:\n" & found.mapIt(it.message).join("\n")
+      "fixed after `+`. Message stands above it, so never send it, a line of it, or its " &
+      "sign-off again:\n" & found.mapIt(it.toLine).join("\n")
   if unread.len > 0:
     parts.add "Read queue before this sign-off stands (GUIDE.md, Output contract): list open " &
       "issues that line below names, take first what waits there, and reply with one line " &
-      "naming it, and no diff:\n" & unread.mapIt(it.message).join("\n")
-  if blocks.len > 0: parts.add LINE_BLOCKS & "\n" & blocks.mapIt(it.message).join("\n")
+      "naming it, and no diff:\n" & unread.mapIt(it.toLine).join("\n")
+  if blocks.len > 0: parts.add LINE_BLOCKS & "\n" & blocks.mapIt(it.toLine).join("\n")
   if has_signoff: parts.add LINE_SIGNOFF
   parts.join("\n")
 
@@ -2371,8 +3306,10 @@ func checkPush*(recorded, tree_pushed: string): seq[Finding] =
     result.add finding(
       "",
       0,
-      "`nim r koch check` must pass on exact commit pushed (AGENTS.md); last green tree `" &
-        recorded.strip & "`; got `" & tree_pushed.strip & "`.",
+      Check.CheckPush,
+      "`nim r koch check` must pass on exact commit pushed (AGENTS.md); got `" & tree_pushed.strip &
+        "`.",
+      expected = some(recorded.strip),
     )
 
 
@@ -2489,7 +3426,8 @@ proc readEfforts*(root: string): Table[string, string] =
 func contextStart*(
   branch, prompt, contributor, heading_carried, record: string;
   drift: seq[Finding];
-  lags: openArray[string] = [],
+  lags: openArray[string] = [];
+  rates: openArray[string] = [];
 ): string =
   ## Compose text `start` adds to context: role, read order, grammar warning, drift, commits of
   ##   lock that lag `main`, headings of record, list.
@@ -2498,8 +3436,11 @@ func contextStart*(
   ##     it, since item `This file to the end` names no file out of its document.
   ##   Drift is each finding of `check-drift`, one to line: sections base changed and command
   ##   that shows them, so start asks for new stamp only where finding does.
-  ##   Lags are lines `noticesLag` of `lags.nim` renders, which `koch check` prints too; each
-  ##     stands as given, and fails nothing (D2 of #927).
+  ##   Lags are lines `noticesLag` of `lags.nim` and `noticesPin` of `releases.nim` render, which
+  ##     `koch check` prints too; each stands as given, and fails nothing (D2 of #927; GUIDE.md,
+  ##     Toolchain).
+  ##   Rates are lines `linesBase` of `claims_scores.nim` renders from logs of claims: past
+  ##     figures of each kind, as base rate (GUIDE.md, Prediction, critic and reflection).
   ##   Record is text of file `pathRecord` names; empty where branch has none yet. Delegate
   ##     reads its headings, then each section work touches, and Open questions (GUIDE.md); line
   ##     each heading opens on lets it read that section alone.
@@ -2517,8 +3458,12 @@ func contextStart*(
   if drift.len > 0:
     lines.add "Base changed charter or code of stamp since this branch forked; read each " &
       "change below, then merge `origin/main` (`check-drift`). " & LINE_SYNC
-    for f in drift: lines.add "  " & f.render
+    for f in drift: lines.add "  " & f.toLine
   for line in lags: lines.add line
+  if rates.len > 0:
+    lines.add "Past figures of each kind, from logs of claims (GUIDE.md, Prediction, critic and " &
+        "reflection):"
+    for line in rates: lines.add "  " & line
   lines.add "Turn that pushed or posted ends with `" & HEADING_SIGNOFF & "` once done, " &
     "blocked or waiting, else with line `" & LABEL_WORKING & "` (GUIDE.md, Output contract)."
   if record.len > 0:
@@ -2586,11 +3531,11 @@ func contextFindings*(path: string, held, own: openArray[Finding]): string =
   if own.len > 0:
     parts.add "koch check-files reports " & $own.len & " finding(s) in `" & path &
       "`; fix before push:"
-    parts.add own.mapIt(it.path & ":" & $it.line & ": " & it.message)
+    parts.add own.mapIt(it.toLine)
   if held.len > 0:
     parts.add "koch check-files holds " & $held.len & " finding(s) in `" & path &
       "` for its project, which clears them in its next pull request (CURATOR.md, duty 3):"
-    parts.add held.mapIt(it.path & ":" & $it.line & ": " & it.message)
+    parts.add held.mapIt(it.toLine)
   parts.join("\n")
 
 
@@ -2662,34 +3607,39 @@ func blocksText(lines: openArray[string], heading: string): seq[tuple[line: int,
     result.add (line: i, text: lines.toOpenArray(i + 1, stop - 1).join("\n"))
 
 
-func isReport(origin: JsonNode): bool =
-  ## Decide whether origin of entry names hand-back of critic: kind `peer`, name `critic`.
-  origin{"kind"}.getStr == KIND_PEER and origin{"name"}.getStr == KIND_CRITIC
+func kindReport(origin: JsonNode): string =
+  ## Read kind that origin of entry names as hand-back that asks for reflection: kind `peer`,
+  ##   name of `KINDS_REFLECTED`; empty for any other origin.
+  let name = origin{"name"}.getStr
+  if origin{"kind"}.getStr == KIND_PEER and name in KINDS_REFLECTED: name else: ""
 
 
-func isReportEntry(
+func kindReportEntry(
   entries: openArray[JsonNode], i: int; calls: openArray[Subagent]
-): bool =
-  ## Decide whether entry `i` is report of critic: hand-back as `user` entry, hand-back queued
-  ##   inside turn as attachment `queued_command`, or result of call of critic in foreground.
+): string =
+  ## Read kind of subagent whose report entry `i` is, where its kind asks for reflection
+  ##   (`KINDS_REFLECTED`): hand-back as `user` entry, hand-back queued inside turn as attachment
+  ##   `queued_command`, or result of call in foreground; empty where entry is no such report.
   ##   Result with status `async_launched` is launch notice, and result whose `agentId` sends
   ##     later hand-back points at that one, so neither is report.
   let e = entries[i]
   case e{"type"}.getStr
   of "attachment":
-    return e{"attachment", "type"}.getStr == TYPE_QUEUED and e{"attachment", "origin"}.isReport
+    if e{"attachment", "type"}.getStr != TYPE_QUEUED: return ""
+    return e{"attachment", "origin"}.kindReport
   of "user": discard
-  else: return false
-  if e{"origin"}.isReport and e{"origin", "handback"}.getBool: return true
+  else: return ""
+  if e{"origin", "handback"}.getBool and e{"origin"}.kindReport.len > 0:
+    return e{"origin"}.kindReport
   let tool = e{"toolUseResult"}
-  if tool{"status"}.getStr == STATUS_LAUNCHED: return false
-  var is_result = false  # Result of call of critic in foreground.
+  if tool{"status"}.getStr == STATUS_LAUNCHED: return ""
+  var kind = ""  # Kind of call in foreground whose result entry holds.
   for item in e{"message", "content"}.getElems:
     let id = item{"tool_use_id"}.getStr
-    if item{"type"}.getStr == "tool_result" and id.len > 0 and
-        calls.anyIt(it.id == id and it.kind == KIND_CRITIC and it.is_foreground):
-      is_result = true
-  if not is_result: return false
+    if item{"type"}.getStr != "tool_result" or id.len == 0: continue
+    for call in calls:
+      if call.id == id and call.kind in KINDS_REFLECTED and call.is_foreground: kind = call.kind
+  if kind.len == 0: return ""
 
   # Read later hand-back of same agent, which result points at.
   let agent = tool{"agentId"}.getStr
@@ -2697,8 +3647,8 @@ func isReportEntry(
     let origin =
       if later{"type"}.getStr == "attachment": later{"attachment", "origin"} else: later{"origin"}
     if agent.len > 0 and origin{"kind"}.getStr == KIND_PEER and origin{"from"}.getStr == agent:
-      return false
-  true
+      return ""
+  kind
 
 
 func usesRejected(e: JsonNode): seq[string] =
@@ -2715,7 +3665,7 @@ func usesRejected(e: JsonNode): seq[string] =
 
 
 func toSubagents(entries: openArray[JsonNode]): Subagents =
-  ## Read each `Agent` call, block, report of critic, thinking and text of transcript, in order,
+  ## Read each `Agent` call, block, report, thinking and text of transcript, in order,
   ##   with model turn of each.
   ##   Fence reads over joined text of each entry, as `parseTurn` joins it, so fence crossing two
   ##     items reads right; each item still ends its own block. Fence is `fencedOut`'s, so tilde
@@ -2740,7 +3690,8 @@ func toSubagents(entries: openArray[JsonNode]): Subagents =
     if e{"type"}.getStr != "assistant":
       let rejected = e.usesRejected
       if rejected.len > 0: result.calls.keepItIf(it.id notin rejected)
-      if entries.isReportEntry(i, result.calls): result.reports.add Place(turn: turn, at: at)
+      let kind = entries.kindReportEntry(i, result.calls)
+      if kind.len > 0: result.reports.add Report(place: Place(turn: turn, at: at), kind: kind)
       # Result names model harness ran subagent on, which replaces model input asked for.
       let model = e{"toolUseResult", "resolvedModel"}.getStr
       if model.len > 0:

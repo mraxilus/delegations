@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-29 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | d99abdcc1d9a849b |
+| Rules   | 3f758f030ddff165 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | de53b987e9686537ecae415d637952640dafb9ce |
 
@@ -48,7 +48,7 @@ Expressions are strings, fully parenthesised, because the header of the library 
 `∨` parses as additive and `∧` as multiplicative. They are lowered by `parseExpr` where the
 measurements are emitted. `^` is a template over `^∘` in the library, so the C carries only
 the latter. `TEMPLATES` records the pair, and the suite holds it to the source of the
-library. `MISSING` names the two conformal norms that the library declares as errors.
+library. `MISSING` names the center norm, which the library declares as an error.
 
 `INLINED` names the symbols that the library spells as a template over a field read. At the pin the
 component accessor `[]` is such a template. So the C carries no function for it, and the emission
@@ -70,8 +70,8 @@ expression compiles against the library. The set of symbols equals the set of ex
 operators, read out of `pga/operators.nim` and `pga/multivectors.nim`. The set of aliases
 equals the exports of the umbrella. At pin, each transform spells the chain.
 
-Verified by the evaluation of P13 on 2026-11-20. Each transform counts `⟇⟇~∘` at a motor type: 82
-multiplies at rga4d, and 23 at rga3d.
+Verified by the evaluation of P13 on 2026-11-28. Each transform counts `⟇⟇~∘` at a motor type: 82
+multiplies and 113 adds and subtractions at rga4d, and 23 and 16 at rga3d.
 
 ## Reference
 
@@ -89,7 +89,7 @@ e₁² = e₂² = 1 and e₃² = 0. At cga4d it is e₁² = e₂² = 1 and e₃ 
 reproduces the library on every pair of basis elements: 400 cases at rga3d, 1 245 at cga4d.
 They cover every product, complement, dual, part, attitude, carrier and cocarrier.
 
-The expansion also reproduces the support, center, container and partner on one integer operand of
+The expansion also reproduces the support, centre, container and partner on one integer operand of
 each grade. The attitude takes 𝐞̅₃, the complement of the origin, as it takes 𝐞̅₄ at cga5d. The
 motor transforms factor the expansion to 14 multiplies, where it spends 30. The partners are
 factored by hand, 15 multiplies for a dipole where the expansion spends 36. The script stays out of
@@ -101,6 +101,63 @@ because the library is what is measured. The bulk and weight duals of points and
 the opposite sign. The conformal antidot is the negated dot. The cocarrier of a circle reads
 `LineFlat(v: -g.xyz, m: -c.v)`. The `Partner(Circle)` scalar of Terathon carries a sign typo,
 and the form here is `f = gw² - v·v - g·m`, which the law suite confirms against the library.
+
+**Each conformal round object carries the norms of the book.** The four part norms come from
+Table 4.12 at cga5d and Table 4.28 at cga4d. The center norm and the radius norm come from Table
+4.13 or Table 4.29. Each form takes the order of the terms of the book, and has a squared spelling
+and a root, because the library measures both. The Terathon Math Library gives the same square for
+each, as `SquaredBulkNorm` and its siblings, and it spells no root. A norm on the antiscalar wears
+`Antiscalar`, as the rigid weight norm does.
+
+The root of the radius norm is `ScalarHomogeneous`, the homogeneous scalar s𝟏 + t𝟙 of the glossary.
+A real object has a square that is not negative, and its root lands on 𝟙 as the antiscalar. An
+imaginary object puts the root of its negated square on 𝟏 as the scalar. At cga4d and cga5d, 𝟏 ⟇ 𝟏 =
+−𝟙, so each root squares back under ⟇ to the square, as (4.45) asks. The library at pin takes the
+root on 𝟙 alone, so an imaginary object reads NaN there.
+
+Each radius row of the suites holds three laws, and each object meets two of them. The root of the
+reference squares back under ⟇ to the square of the library. On a real object, the library equals
+the reference. On an imaginary object, the root of the reference is not negative, and the library
+reads NaN on the antiscalar and zero elsewhere. That NaN is the gap, and a floor of each sign keeps
+both branches in the run.
+
+The square of the center norm is the round bulk norm squared plus the flat weight norm squared
+(4.43). The library declares the center norm as an error, so no measurand pairs it, and `MISSING`
+names it as a gap. A law holds each form to the two norms that the library spells.
+
+Rejected: the float root of a negative square, which gives NaN as the library at pin does. The
+ruling of #1132 takes the root that the book gives. Each root costs one `abs` and one test of the
+sign, and on an imaginary object the timed pair compares a root with a NaN.
+
+Measured by hand on 2026-11-30 with `-d:release`, on a Xeon of family 6 model 207. Each form ran
+alone in a loop over the round points of cga5d, for 4000 rounds in two passes. At the median, the
+float root takes 1.70 ns for each object, and the root of either sign 2.11 ns. A select of each
+field and a root of each clamped sign also take 2.11 ns, so the form with the test stays. The loop
+is not kept, and it reads `getMonoTime` around one call for each object.
+
+Verified by `test_cga5d.nim` and `test_cga4d.nim`. The suites `Chapter 2`, `Wiki: Flat bulk`,
+`Wiki: Flat weight` and `Wiki: Radius norm` hold each form against the library on the pools. Suite
+`Wiki: Center norm` holds the center norm, and suite `Internal: Inspector` holds the multiplies and
+adds that each doc states to its C.
+
+**Each conformal flat object carries the parts and norms of the book.** The pools hold the flat
+point, the line and the plane at cga5d, and the flat point and the line at cga4d. The four parts,
+the four norms and their squares come from Tables 4.11 and 4.12 at cga5d, and Tables 4.27 and 4.28
+at cga4d. The round parts and norms of a flat object are zero, and the tables give a flat object no
+center norm or radius norm. Each id names its kind head first, as its type does, so
+`bulk_point_flat` is the round bulk of a flat point.
+
+Each flat object is the carrier of a random round object, so it is a true flat. At cga4d the carrier
+negates each component, so the weight of a flat point lies near −1. Rejected: components drawn
+directly, which give a line whose direction and moment are not orthogonal, and so no line. The pools
+draw the flats after every round object, so the round pools hold the same objects as before. The
+order of draws in `fillPools` holds this, and no test does. Measured on 2026-11-29, the share of NaN
+that the library gives on each round radius row reads the same before and after the flats.
+
+Every other typed row of the catalogue takes round objects alone, and gives a flat object only as a
+result, as the carrier does. Verified by `test_cga5d.nim` and `test_cga4d.nim`. The suites
+`Chapter 2`, `Wiki: Flat bulk` and `Wiki: Flat weight` hold each form of a flat object against the
+library on the pools.
 
 **A typed point unitizes by the size of its weight, as the book does.** The weight norm of a
 point is |w|, so the sign of w stays, as `^` of the library keeps it. Lengyel's code divides by the
@@ -211,9 +268,10 @@ every reference function to the multiplies, adds and divides that its C spends. 
 reference function to no zero fill, no whole copy and no error check. The count it reads must reach
 `FLOOR_FUNCTIONS_REFERENCE`, which is 73 at rga4d, 84 at cga5d, 50 at rga3d and 66 at cga4d.
 
-The movement model reads the size of a typed stem from the module of the function that reads
-it. The 2D and 3D references share type names at other sizes: a 2D point is 24 bytes, and a 3D
-one 32. Suite `Internal: Inspector` holds both sizes.
+The movement model reads the size of a typed stem from the module of the function that reads it. The
+2D and 3D references share type names at other sizes: a 2D point is 24 bytes, and a 3D one 32. Suite
+`Internal: Inspector` holds both sizes. A stem that the model does not know moves no byte. So that
+suite also holds that the model knows each stem of each typed reference.
 
 ## Widening and pools
 
@@ -249,7 +307,20 @@ catalogue on each measurand, typed and not.
 implementation. Operands are template aliases into pool elements, and never copies, so the loop
 moves only the traffic of the operation itself. Every result is folded into one sink after
 the timing, so nothing is dead. The share of results that carry NaN is counted. The radius norm
-of the library returns NaN where 𝐦 ∘ 𝐦 is negative, and that is measured rather than stated.
+at pin returns NaN where 𝐦 ∘ 𝐦 is negative, and that is measured rather than stated.
+
+**An optional result folds its value, and none folds nothing.** None marks a value that the
+operation lacks, so the share of NaN counts no none. So a change whose operation returns an
+`Option` builds and times in the bench. P10 makes the radius norm such an operation. Rejected:
+none counted as NaN, which would report absence as a fault of floats.
+
+**A new routine in a module of the bench changes the C of pin.** The compiler numbers the symbols
+of a module in order, so each routine renumbers the symbols after it. The bench of pin then emits
+other C than the C that `bench` timed, and `restamp` finds the digest of each runtime baseline
+changed. Verified by hand on 2026-11-28: `nim c --compileOnly` of the bench at rga3d, before and
+after one new overload of `fold`. So the fold of an object takes a branch for `Option`, and no
+overload, and the bench of pin emits the same C. `fold` and `isAnyNan` are verified by
+`test_rga4d.nim` and the other stubs, suite `Internal: Measurements`.
 
 **Each timed loop has a procedure of its own**, one for each measurand of each implementation,
 as the function of a caller would call it. In one function that holds every loop, Nim puts an
@@ -328,8 +399,8 @@ One run times both implementations, so the runs pair by index, and each run give
 ratio. The docket draws one tick for each of those ratios. Rejected: the spread of rounds inside
 one run, because it misses drift between runs. That drift is the larger part on this machine.
 
-**The runtime baselines are from 2026-11-15 at all four algebras**, five runs each on `linux
-amd64, 4 cores`, a Xeon of family 6 model 207. They ran at the pin `3d9696e` under Nim 2.4.0, with
+**The runtime baselines are from 2026-11-30 at all four algebras**, five runs each on `linux
+amd64, 4 cores`, a Xeon of family 6 model 207. They ran at the pin `7ef9f4d` under Nim 2.4.0, with
 nothing else on the machine. Each algebra keeps the one of three takes of that day whose median
 paired spread is smallest, as the Architect ruled on 2026-10-19 (D5).
 
@@ -345,12 +416,12 @@ to ×1.01. The bench of 2026-10-02 runs ×0.99 to ×1.01 of it in the same runs.
 So the machine moves between days, and not by one factor for each implementation. Times
 taken at different hours never compare, and ratios within one run do.
 
-Within these baselines, the least and greatest run ratios of the median measurand are ×1.07
-to ×1.21 apart at each algebra. The widest measurand spreads ×2.41, as `norm_bulk_plane` at rga4d
-does. Its library takes 2.52 to 5.63 ns across the five runs, slowest in the fourth. Its
-reference takes 0.37 to 0.60 ns, slowest in the second.
+Within these baselines, the least and greatest run ratios of the median measurand are ×1.02
+to ×1.05 apart at each algebra. The widest measurand spreads ×2.53, as `project_orthogonal_anti`
+at cga4d does. Its library takes 38.39 to 103.38 ns across the five runs, slowest in the fourth.
+Its dense form takes 38.96 to 64.83 ns, slowest in the fifth.
 
-The other two takes of each algebra are not committed, and spread ×1.17 to ×1.29 at the median
+The other two takes of each algebra are not committed, and spread ×1.06 to ×1.18 at the median
 measurand. So this figure moves between takes.
 
 So one run's time ratio is weak evidence, and the ticks on the docket say how weak.
@@ -379,6 +450,12 @@ names the module.
 It keys every function by symbol and by parameter type stems. A stem drops the hash that the
 compiler puts in the name of a type, since that hash follows the path of its module. So a set of
 an enum reads as `set[Basis]`, and a key holds on every machine.
+
+A measurand keys its reference by the call that its reference expression makes, with the stems
+of its operands. A conversion of one call, as `Antiscalar(normWeightSquared(m))`, takes the key of
+the call that it converts. A conversion to a distinct type emits no C function. Verified by
+`test_cga5d.nim`: suite `Internal: Inspector` holds that the key of each typed reference names a
+function that the static baseline counts.
 
 The compiler gives every instance of `MultivectorOf` one name with a hash. So the inspector names
 each instance after the type of its count, which it reads from the array of the field.
@@ -464,11 +541,11 @@ that names algebra, compiler commit, library commit, flags, machine and date.
 
 **The machine names its processor**, as the Architect ruled on 2026-11-15. It gives the system,
 the architecture and the count of cores. Then it gives the model name, family and model of the
-first block of `/proc/cpuinfo` that names one. The baselines at the pin read `linux amd64, 4 cores,
-Intel(R) Xeon(R) Processor @ 2.10GHz, family 6 model 207`. Under the same machine name, the stamps
-of the evaluations at `08a1c416` read `Intel(R) Xeon(R) Processor @ 2.30GHz, family 6 model 173`.
-Neither model name names a generation of processor, so the family and model tell the generations
-apart.
+first block of `/proc/cpuinfo` that names one. Two processors stand under one machine name in the
+baselines and the stamps of the evaluations: `Intel(R) Xeon(R) Processor @ 2.10GHz, family 6 model
+207` and `Intel(R) Xeon(R) Processor @ 2.30GHz, family 6 model 173`. The header of each file names
+its own, and `grep -h '"machine"' baseline/*.json` prints the machine of each baseline. Neither
+model name names a generation of processor, so the family and model tell the generations apart.
 
 A host that describes no processor, as macOS or Windows, writes `processor unrecorded`. Each verb
 that times or counts takes the machine from `machineNow` of `report.nim`, and `sweep` takes the
@@ -763,14 +840,14 @@ bound is an estimate.
 
 **What the library spends in time against them.** The runtime baselines time each dense form
 beside the library, five alternating runs at four algebras. They ran on `linux amd64, 4 cores`, a
-Xeon of family 6 model 207, on 2026-11-15. The median general measurand runs ×1.00 to ×1.01 its
-dense form at each algebra, since most library operators are already one generated table. The
-compound operations are not. They run ×2.1 to ×6.0 their dense forms, from the antisupport at
-rga3d to the cocarrier at cga5d.
+Xeon of family 6 model 207, on 2026-11-30. The median general measurand runs ×1.00 its dense form
+at each algebra, since most library operators are already one generated table. The compound
+operations are not. They run ×2.12 to ×4.31 their dense forms, from the antisupport at rga3d to the
+centre at cga4d.
 
-The grade selection runs ×1.3 to ×2.9, and the antigrade selection ×1.7 to ×4.4. The norms run
-×0.92 to ×1.11. Sum, difference and negation run ×0.82 to ×1.23, and the unitizes and
-normalizations ×0.55 to ×1.05. So a dense form is a measure, and never a lower bound on time.
+The grade selection runs ×1.07 to ×2.29, and the antigrade selection ×2.45 to ×3.17. The norms run
+×0.98 to ×1.11. Sum, difference and negation run ×0.63 to ×1.01, and the unitizes and
+normalizations ×0.59 to ×0.97. So a dense form is a measure, and never a lower bound on time.
 
 Rejected: a dense form written by hand for each operation. There are 40 to 47 operations at
 each of four algebras, and forms by hand would drift from the library as it moves. The
@@ -1226,7 +1303,7 @@ same mark at an offset of −437, under the letter.
 
 The glyph source of release 2.539 gives `cbold-math` the `center` anchor alone. Tag 3.000 holds
 sources alone, with no bold letter source, and `notofonts.github.io` publishes 2.539 as its last
-build. So whether a later release mends the anchors is unverified.
+build. So whether a later release fixes the anchors is unverified.
 
 **The docket draws each measure as one bar off its lower bound**, as the Architect chose.
 Multiplies, bytes moved and time each give one bar from ×1 to the library over the lower
@@ -1525,6 +1602,18 @@ comment, and folds its body. A definition is a routine, a member of a section, a
 or a statement, at top level or under `when` and `suite`. Two versions pair definitions by
 context, kind and name, same head first. Lines in no definition follow as other lines.
 
+**An edit that no longer fits the library at pin still shows its code.** A whole-file replacement
+whose digest the file that the change finds lacks stands against that file. Its tally reads "digest
+moved", and a note names both digests. So its diff also holds each change to that file since. A
+quote that the file does not hold once shows as written, with no line numbers, under its count.
+
+`drive` names each misfit of an active proposal, and none of a frozen one, which applies at no pin.
+So a deferred or an implemented proposal keeps its code on its page as the pin moves. Rejected: a
+diff against the file that the digest names. Each build that `koch check` runs would then need the
+history of the library, and not the pinned checkout alone.
+
+Verified by `test_rga4d.nim` and the other stubs, suite `Internal: Edits`.
+
 **The marginalia tab shows each edit as a diff of lines, open, under a list of the files it
 touches.** Each line carries its number in the file as the edit finds it. The earlier edits apply
 first.
@@ -1619,10 +1708,10 @@ to read no head, and the verb `head` to report what `checkHead` finds.
 **The PGA library is a pinned dependency, and never a copy.** It lives in [replications],
 which carries no nimble file and holds the library three directories inside it. So the
 requirement in `pga_benchmark.nimble` names the repository by URL and commit. `atlas.lock`
-records the resolved commit `3d9696edbaaa5dca655c3024174bd46fd156d7c6`, and `nim.cfg` names
+records the resolved commit `7ef9f4dbfaaad9c229feee3787e16f25b612ab63`, and `nim.cfg` names
 the subdirectory that Atlas restores it to.
 
-That commit is the head of the library on 2026-10-19, as the standing instruction of the
+That commit is the head of the library on 2026-11-24, as the standing instruction of the
 Architect asks. Both projects are under the Prosperity Public License 3.0.0. Rejected: a copy
 of the library in this tree, which Article XI.3 forbids.
 
@@ -1658,7 +1747,7 @@ static counts are `baseline/static_<algebra>.json`, from `baseline`. They are ex
 compiler commit, with loop trips weighted. The runtime medians are
 `baseline/runtime_<algebra>.json`, from `bench`: five alternating runs of 40 rounds over 1024
 objects, in nanoseconds for each object. Each file names its date, machine, commits and flags
-under `taken`. At the pin they are from 2026-11-15 on `linux amd64, 4 cores`, a Xeon of family 6
+under `taken`. At the pin they are from 2026-11-30 on `linux amd64, 4 cores`, a Xeon of family 6
 model 207.
 
 `gaps.md` and the docket show each gap of the pin from those files, and `show` prints the C and
@@ -1677,9 +1766,15 @@ norm, writes no zero. The Architect decided this, because the library is about P
 micro-optimisation.
 
 Each function that a Cayley table can express moves to generation, and so gets its zeros
-unrolled at no cost. At the pin `3d9696e` the library works this way, and its attitude and
-carrier are generated. Its hand-written `+` and `-` carry `noinit` and write each coefficient, so
-they fill nothing. The cost that stays is what the hand-written norms pay.
+unrolled at no cost. At the pin `7ef9f4d` the library works this way, and its attitude and
+carrier are generated. Its hand-written `-` carries `noinit` and writes each coefficient, so it
+fills nothing. Its `+` of two multivectors carries `noinit` too, yet its C fills the result with
+zeros before the loop writes it. That fill is 128 bytes at rga4d, and P14 writes a `+` with no
+fill.
+
+The cost that stays is the fill of the other hand-written functions, as `fills_zero` in the static
+baselines reads. At rga4d the norms, the normalizations, the four projections, the grade
+selections and the supports fill. At cga4d the compound operations fill too.
 
 The cost is measured at `3121342` on `linux amd64, 4 cores`, an Intel Xeon at 2.10 GHz, on
 2026-10-03. The harness calls each function through a volatile procedure pointer. So the body of
@@ -1722,15 +1817,15 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
 
 - Timings come from a shared cloud container, and vary by tens of percent between runs. The
   tolerance absorbs some of that, and the rest is why timing never guards.
-- One machine name can hold more than one processor. Under `linux amd64, 4 cores`, pin ran
-  `wedge` at cga5d in 97.55 ns on 2026-11-05 and in 48.48 ns on 2026-11-14. Both times are in the
-  history of `evaluations/cayley-derivation.json`, at `c2e80da3` and `78d5c3d5`. The stamps at
-  `08a1c416` name a Xeon of family 6 model 173, where pin ran it in 48.49 ns. The stamps now name
-  model 207, where it runs in 65.19 ns. Nothing records the processor of 2026-11-05 or 2026-11-14.
-- The baselines and each evaluation but those of P02 and P06 ran on 2026-11-15 on one processor,
-  a Xeon of family 6 model 207. The stamps of P02 and P06 name no processor, which leaves their
-  machine unknown. So a time of P02 or P06 compares with another time only where the times of pin
-  agree.
+- One machine name can hold more than one processor. Under `linux amd64, 4 cores`, pin `3d9696e`
+  ran `wedge` at cga5d in 48.49 ns on a Xeon of family 6 model 173, as the stamps at `08a1c416`
+  name. It ran it in 65.19 ns on model 207, as the stamps at `748033ef` name. Pin `7ef9f4d` runs
+  it in 65.45 ns on model 207. A stamp from before the ruling of 2026-11-15 names no processor.
+- Each evaluation but those of P02, P06 and P13 ran on a Xeon of family 6 model 207, on
+  2026-11-26. The baselines ran on the same model, on 2026-11-30. The evaluation of P13 ran on
+  2026-11-28 on model 173, and it timed pin in the same run, so its ratios compare one machine.
+  The stamps of P02 and P06 name no processor, which leaves their machine unknown. So a time of
+  P02 or P06 compares with another time only where the times of pin agree.
 - Movement is modelled from the bytes that the code names, and never measured as cache
   traffic.
 - The inspector reads text patterns of Nim 2.4.0. Another release could spell the same C
@@ -1763,6 +1858,8 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
 - When Nimony has a release, whether to port the library again at that release, or to update P99,
   `nimony-port`. Its open decisions also name 20 optional changes of its review, and 15 defects of
   Nimony that wait to be reported.
+- Why the C of `+` of two multivectors at `7ef9f4d` fills its result with zeros, although its
+  source carries `noinit`.
 
 [replications]: https://gitlab.com/mraxilus/replications
 [terathon]: https://github.com/EricLengyel/Terathon-Math-Library

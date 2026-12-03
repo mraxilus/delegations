@@ -9,14 +9,14 @@
 
 import std/[importutils, options, os, osproc, sequtils, sets, strutils, tables, tempfiles, unittest]
 import ../../src/knoller/[
-  command, compilers, edits, markers, proofs, purity, reports, rewrites, rules, symbols,
+  command, compilers, edits, markers, proofs, purity, report, reports, rewrites, rules, symbols,
 ]
 from ../../src/knoller/command {.all.} import
-  joined, nimblesNearest, Part, resolveMarkers, resolvePures
+  joined, nimblesNearest, Part, resolveMarkers, resolvePures, USAGE
 import ./stubs
 
 
-const
+const  #  TODO: Document.
   DIRTY = "let X = a+b ## Sum.\nproc f(a: int; b: string) = discard\n  ## Do.\n"
     ## Nim source breaking spacing, doc gap and separators, and lacking `strictFuncs`.
   CLEAN = "{.experimental: \"strictFuncs\".}\n\nlet X = a + b  ## Sum.\n"  ## Nim source fix leaves.
@@ -32,13 +32,30 @@ const
     ## Library umbrella lacking profiler import.
   GROUPED = "{.experimental: \"strictFuncs\".}\n\nlet S = @(x) + @(x[0])  ## Sequences.\n"
     ## Nim source holding group parser proves needless, and group it refuses.
-  NIM = getCurrentCompilerExe()  ## Compiler building suite, 2.4.0, whose parser answers.
+  NIM = getCurrentCompilerExe()  ## Compiler building suite, at pin, whose parser answers.
   COMMIT = "27763495bcfe265507ca98aedc1c7064bf1e0e4d"  ## Full commit of Nim, as pin names it.
   UNSERVED = "Parser proved no removal, since no compiler serves pin; got `"
     ## Opening of warning of pin no compiler serves, as `proversPin` writes it.
   UNSETTLED =
     "File still changes after 3 rounds of fixers, so fix leaves it as written; got `3` rounds."
     ## Message of file fixers do not settle, as `chain.nim` writes it.
+  HEAD_EXPENSIVE = "## Do.\n\n{.experimental: \"strictFuncs\".}\n\n"  ## Head of each module below.
+  PACKAGE_EXPENSIVE = [
+    ("p/p.nimble", "version = \"0.1.0\"\n"),
+    ("p/a.nim", HEAD_EXPENSIVE & "func helper(x: int): int = x + 1\n  ## Add one.\n\n" &
+      "proc twice*(x: int): int = x * 2\n  ## Double.\n\nfunc scalar*(): int = 1\n  ## One.\n\n" &
+      "const ANTISCALAR* = 2  ## Two.\n"),
+    ("p/b.nim", HEAD_EXPENSIVE & "import ./a {.all.}\n\nlet ONE* = helper(0)  ## One.\n"),
+  ]
+    ## Package breaking each expensive rule alone, as PGA library breaks it: private symbol sibling
+    ##   reaches, `proc` compiler proves pure, and glued `anti` words of package decide.
+  TREE_MARKERS = [
+    ("top.nim", "{.experimental: \"strictFuncs\".}\n\nlet one* = 1  ## One.\n"),
+    ("p/a.nim", "{.experimental: \"strictFuncs\".}\n\nfunc helper(x: int): int = x + 1\n"),
+    ("p/b.nim", "{.experimental: \"strictFuncs\".}\n\nimport ./a {.all.}\n\necho helper(1)\n"),
+  ]
+    ## Root of no nimble file, holding module beside folder `p`, as PGA library at `7ef9f4db`
+    ##   holds `pga.nim` beside `pga/`: each folder is project, and root project lists `p` too.
 
 
 proc writeTree(root: string, files: openArray[(string, string)]) =
@@ -46,6 +63,42 @@ proc writeTree(root: string, files: openArray[(string, string)]) =
   for (path, text) in files:
     createDir((root / path).parentDir)
     writeFile(root / path, text)
+
+
+proc writeStubs(directory: string, meeting: openArray[string] = []): string =
+  ## Write stub `nim` and `nimsuggest` of POSIX under directory, and read path of its `nim`. Each
+  ##   adds its tool and folder to `calls` there, and answers as compiler finding nothing:
+  ##   `nimsuggest` closes each command with mark of tester mode, and `nim` writes nothing.
+  ##   Call `meeting` names, as tool, folder and last argument, waits until each call it names
+  ##     runs at once, then writes them to `met`, which ends each wait after. Other call waits
+  ##     on none, so pool of two threads reaches calls named whatever order its jobs take, and
+  ##     two other calls meeting write nothing. Bound of 5 s ends only wait of run that never
+  ##     meets.
+  const
+    head = "#!/bin/sh\nd='$D'\necho \"${0##*/} $PWD\" >> \"$d/calls\"\n"
+    meets = "for last do :; done\ncall=\"${0##*/} $PWD $last\"\n" &
+        "if grep -qxF \"$call\" \"$d/meeting\" 2>/dev/null; then\n" &
+        "  echo \"$call\" > \"$d/running.$$\"\n  i=0\n" &
+        "  while [ ! -e \"$d/met\" ] && [ $i -lt 50 ]; do\n" &
+        "    cat \"$d\"/running.* > \"$d/seen.$$\" 2>/dev/null\n" &
+        "    grep -vxFf \"$d/seen.$$\" \"$d/meeting\" >/dev/null || " &
+        "mv -f \"$d/seen.$$\" \"$d/met\"\n" &
+        "    sleep 0.1\n    i=$((i + 1))\n  done\n  rm -f \"$d/running.$$\" \"$d/seen.$$\"\nfi\n"
+    answer = "if [ \"${0##*/}\" = nimsuggest ]; then\n  echo '!EOF!'\n" &
+        "  while read -r line; do\n    [ \"$line\" = quit ] && break\n    echo '!EOF!'\n" &
+        "  done\nfi\n"
+  if meeting.len > 0: writeFile(directory / "meeting", meeting.join("\n") & "\n")
+  for tool in ["nim", "nimsuggest"]:
+    let path = directory / tool
+    writeFile(path, (head & meets & answer).replace("$D", directory))
+    setFilePermissions(path, {fpUserRead, fpUserWrite, fpUserExec})
+  directory / "nim"
+
+
+proc calls(directory, tool: string): int =
+  ## Count calls of tool that stubs under directory logged (`writeStubs`); none where none ran.
+  if not fileExists(directory / "calls"): return 0
+  readFile(directory / "calls").splitLines.countIt(it.startsWith(tool & " "))
 
 
 proc outcomeEvery(
@@ -78,6 +131,11 @@ func shown(path, directory, source, nimble: string): seq[string] =
   outcome.lines.mapIt(it.replace(path, "<path>"))
 
 
+func isNaming(line: string, rule: Rule): bool =
+  ## Decide whether line of output names rule: rewrite, change due, finding or warning of it.
+  (": " & rule.id & " ") in line or (": " & rule.id & ":") in line
+
+
 
 suite "Command line":
   test "path is required, and option other than `--check` is usage error":
@@ -89,7 +147,61 @@ suite "Command line":
     check parseOptions(["--check=no", "a.nim"]).isNone  # check takes no value
     check parseOptions(["a.nim"]).get.nim.len == 0  # none named: pin above each file decides
     check parseOptions(["--nim:/p/bin/nim", "a.nim"]).get.nim == "/p/bin/nim"
+    check parseOptions(["a.nim"]).get.form.isNone  # terminal picks form
+    check parseOptions(["--form:line", "a.nim"]).get.form == some(Form.Line)
+    check parseOptions(["--form:terminal", "a.nim"]).get.form == some(Form.Terminal)
+    check parseOptions(["--form:json", "a.nim"]).isNone  # two forms alone (STYLE.md §3)
     check parseOptions(["--nim", "a.nim"]).isNone  # compiler option names compiler
+
+
+  test "run takes fast rules alone, every rule under `--full`, and each rule it names or skips":
+    # Ruling 7253963358 of #1017: run of no option takes fast rules alone, flag takes every rule,
+    #   and run names rules to take and skip by id; id naming no rule is usage error.
+    let
+      fast = rulesTaken([], [], is_full = false)
+      full = rulesTaken([], [], is_full = true)
+    check parseOptions(["a.nim"]).get.rules == fast  # no option
+    check parseOptions(["--full", "a.nim"]).get.rules == full
+    check parseOptions(["--rules:name-case,tab", "a.nim"]).get.rules == {Rule.CaseName, Rule.Tab}
+    check parseOptions(["--rules:tab", "--rules:fence", "a.nim"]).get.rules ==
+        {Rule.Tab, Rule.Fence}  # option repeats
+    check parseOptions(["--full", "--rules:tab", "a.nim"]).get.rules == full  # beside every rule
+    check parseOptions(["--skip:missing-doc", "a.nim"]).get.rules == fast - {Rule.DocMissing}
+    check parseOptions(["--full", "--skip:marker-used,func-pure", "a.nim"]).get.rules ==
+        full - {Rule.UsedMarker, Rule.PureFunc}
+    for arguments in [
+      @["--rules:nope", "a.nim"],  # id naming no rule
+      @["--skip:tab,nope", "a.nim"],
+      @["--rules:", "a.nim"],  # value is next argument: id `a.nim`, and no path
+      @["a.nim", "--rules:"],  # list naming no id, as last argument
+      @["--rules:tab,", "a.nim"],  # empty id
+      @["--full:yes", "a.nim"],  # flag takes no value
+      @["--rules:tab", "--skip:tab", "a.nim"],  # rule named and skipped
+      @["--full"],  # option alone names no path
+    ]:
+      check parseOptions(arguments).isNone
+    check idsUnknown(["--rules:tab,nope", "--skip:also", "--full", "a.nim"]) == @["nope", "also"]
+    check idsUnknown(["--rules:tab", "a.nim"]).len == 0
+    for option in ["--full", "--rules:", "--skip:", "experimental"]: check option in USAGE
+
+
+  test "rule run both names and skips is usage error, and its line names that rule":
+    # Case: `--rules:tab --skip:tab` printed usage alone, so no line said which rule (critic of
+    #   #1017). Domain: every rule, named and skipped in either order, beside rule only named and
+    #   rule only skipped, and named twice; id naming no rule is `idsUnknown`'s alone.
+    for rule in Rule:
+      let other = if rule == Rule.Tab: Rule.Fence else: Rule.Tab
+      check idsNamedAndSkipped(["--rules:" & rule.id, "--skip:" & rule.id, "a.nim"]) == @[rule.id]
+      check idsNamedAndSkipped([
+        "--skip:" & rule.id & "," & other.id, "--rules:" & rule.id, "--rules:" & rule.id, "a.nim"
+      ]) == @[rule.id]  # skipped first, named twice, other skipped alone
+      check idsNamedAndSkipped(["--rules:" & rule.id & "," & other.id, "--skip:" & rule.id]) ==
+          @[rule.id]  # other named alone
+      check idsNamedAndSkipped(["--rules:" & rule.id, "--skip:" & other.id, "a.nim"]).len == 0
+      check idsNamedAndSkipped(["--full", "--skip:" & rule.id, "a.nim"]).len == 0
+    check idsNamedAndSkipped(["--rules:tab,fence", "--skip:fence,tab", "a.nim"]) ==
+        @["tab", "fence"]  # in order run names them
+    check idsNamedAndSkipped(["--rules:nope", "--skip:nope", "a.nim"]).len == 0
 
 
   test "dialect follows extension, and other file has none":
@@ -99,7 +211,7 @@ suite "Command line":
     check "a.md".dialect.isNone and "nim.cfg".dialect.isNone
 
 
-  test "fix writes changed file alone, and prints each rewrite by rule id, then count":
+  test "fix writes changed file alone, and prints each rewrite by rule id, then sentence":
     let outcome = outcome([("a.nim", DIRTY), ("b.nim", CLEAN)], [], is_check = false)
     check outcome.written.len == 1 and outcome.written[0][0] == "a.nim"  # clean file unwritten
     check outcome.lines == @[
@@ -108,17 +220,17 @@ suite "Command line":
       "a.nim:1: trailing-comment fixed",
       "a.nim:2: definition-blank-lines fixed",
       "a.nim:2: parameter-separators fixed",
-      "5 fixed.",
-    ]  # sorted by path, line, then rule id
+      "5 findings in 1 file: 5 fixed.",
+    ]  # sorted by path, line, then rule id; sentence closes run, as in terminal form (#1139)
     check outcome.code == 0  # nothing left
     let again = outcome([outcome.written[0]], [], is_check = false)
-    check again.written.len == 0 and again.lines == @["0 fixed."]  # second run writes nothing
+    check again.written.len == 0 and again.lines == @["0 findings."]  # second run writes nothing
 
 
   test "check writes nothing, reports each change due, and exits 1 where any":
     let outcome = outcome([("a.nim", DIRTY)], [], is_check = true)
     check outcome.written.len == 0
-    check outcome.lines[^1] == "5 to fix."
+    check outcome.lines[^1] == "5 findings in 1 file: 5 auto."
     check outcome.lines[0] == "a.nim: strictfuncs to fix"
     check outcome.code == 1
     check outcome([("b.nim", CLEAN)], [], is_check = true).code == 0  # nothing due
@@ -129,9 +241,31 @@ suite "Command line":
       crossing = "let A = 1+2\nvar M = f(\n  #!fix off\n  1,  0,\n)\n#!fix on\n"
       outcome = outcome([("a.nims", crossing)], [], is_check = false)
     check outcome.written.len == 0  # fence it cannot read leaves file as written
-    check outcome.lines[0].startsWith("a.nims:2: fence left: Fence closes outside bracket")
-    check outcome.lines[^1] == "0 fixed."
+    check outcome.lines[0].startsWith("a.nims:2: fence: ")
+    check "message=\"fence closes outside bracket" in outcome.lines[0]
+    check outcome.lines[^1] == "1 finding in 1 file: 1 manual."  # sentence counts finding left
     check outcome.code == 1
+
+
+  test "finding left keeps its column only where fix keeps its line up to its span":
+    # Case: `h` of `p/src/kept.nim:4` in `test_packages.nim` printed column 3 of `  h = …`, which
+    #   fix wrote, under `let h = …` as given, so marker stood off its rune. Domain: line fix
+    #   rewrites before span, and line fix extends after it.
+    const help = " help=\"rename it to the case of its kind\""
+    check outcome([("a.nims", "let g = 1\nlet h = 2\n")], [], is_check = true).lines.filterIt(
+      "name-case" in it
+    ) == @[
+      "a.nims:1: name-case: actual=\"g\" expect=\"G\" message=\"global is " &
+        "`SCREAMING_SNAKE_CASE`\"" & help,
+      "a.nims:2: name-case: actual=\"h\" expect=\"H\" message=\"global is " &
+        "`SCREAMING_SNAKE_CASE`\"" & help,
+    ]  # joined under one `let`, so no column
+    check outcome([("a.nims", "const g = 1\n")], [], is_check = true).lines.filterIt(
+      "name-case" in it
+    ) == @[
+      "a.nims:1:7: name-case: actual=\"g\" expect=\"G\" message=\"global is " &
+        "`SCREAMING_SNAKE_CASE`\"" & help,
+    ]  # doc written after `g` keeps line up to it
 
 
   test "file fixers do not settle prints by path alone with no rule, before findings, and exits 1":
@@ -146,26 +280,106 @@ suite "Command line":
         Part(path: "a.nim", fixed: @[initReport("a.nim", 1, Rule.SpacingExpression)]),
       ]
     for is_check in [false, true]:
-      let outcome = if is_check: " to fix" else: " fixed"
+      let
+        outcome = if is_check: " to fix" else: " fixed"
+        word = if is_check: "auto" else: "fixed"
       check alone.joined(is_check, []).lines ==
-          @["b.nim: unsettled: " & UNSETTLED, "0" & outcome & "."]
+          @["b.nim: unsettled: " & UNSETTLED, "0 findings; 1 file unsettled."]
       check alone.joined(is_check, []).code == 1  # unsettled file alone fails run
       check beside.joined(is_check, []).lines == @[
         "a.nim:1: expression-spacing" & outcome,
         "b.nim: unsettled: " & UNSETTLED,
-        "b.nim:2: tab left: Line holds tab.",
-        "1" & outcome & ".",
-      ]  # after rewrites, before findings left
+        "b.nim:2: tab: message=\"line holds tab\"",
+        "2 findings in 2 files: 1 " & word & ", 1 manual; 1 file unsettled.",
+      ]  # after rewrites, before findings left; sentence counts it, as in terminal form
       check beside.joined(is_check, []).code == 1
+
+
+  test "terminal form prints rows of `auto` first, then unsettled file, blocks, table, sentence":
+    # Case: terminal form printed one line for each rewrite and closed on count alone (#1127),
+    #   and line form closed on `3 to fix.`, which left out each finding of `manual` and `note`
+    #   (#1139). Domain: fix and `--check`, each group, and run of no finding.
+    privateAccess(Part)
+    let
+      tab = initReport("b.nim", 2, Rule.Tab, "Line holds tab.")
+      debug = initReport("b.nim", 1, Rule.OutputDebug, "Code leaves no debug output; got `x`.")
+      parts = [
+        Part(path: "b.nim", source: "x\nlet\tb = 2\n", unsettled: UNSETTLED, left: @[tab],
+             held: @[debug]),
+        Part(path: "a.nim", fixed: @[
+          initReport("a.nim", 3, Rule.SpacingExpression),
+          initReport("a.nim", 1, Rule.SpacingExpression),
+          initReport("a.nim", 2, Rule.DocMissing),
+        ]),
+      ]
+    for is_check in [false, true]:
+      let
+        word = if is_check: "auto" else: "fixed"
+        lines = parts.joined(is_check, [], Form.Terminal).lines
+      check lines[0 .. 2] == @[
+        "a.nim  :1, 3  expression-spacing  2 " & word,
+        "       :2     missing-doc         1 " & word,
+        "b.nim: unsettled: " & UNSETTLED,
+      ]  # rows of file in order of first line, then unsettled file
+      check lines[3] == "" and lines[4].startsWith("b.nim:2  tab\n")  # manual block
+      check lines[5] == "" and lines[6].startsWith("b.nim:1  debug-output note\n")  # then note
+      check lines[7] == "" and lines[8].endsWith("auto  manual  note")
+      check lines[^1] == "5 findings in 2 files: 3 " & word & ", 1 manual, 1 note; 1 file " &
+        "unsettled."  # sentence counts unsettled file
+      let alone = [Part(path: "b.nim", unsettled: UNSETTLED)].joined(is_check, [], Form.Terminal)
+      check alone.lines == @["b.nim: unsettled: " & UNSETTLED, "", "0 findings; 1 file unsettled."]
+      check alone.code == 1  # so `0 findings.` never stands beside exit 1
+      check parts.joined(is_check, []).lines[^1] == lines[^1]  # line form: sentence, no table
+    check joined([], true, [], Form.Terminal).lines == @["0 findings."]  # clean run
+    check parts.joined(true, [], Form.Terminal, is_colored = true).lines[0].startsWith(
+      "\e[1ma.nim\e[0m  \e[1m:1, 3\e[0m  \e[2mexpression-spacing\e[0m")
+
+
+  test "finding and note print through renderer: line form, unless caller picks terminal":
+    # Domain: finding left and warning of one file, in each form, colored and not (STYLE.md §3).
+    privateAccess(Part)
+    let
+      tab = initReport("b.nim", 2, Rule.Tab, "Line holds tab.")
+      held = initReport(
+        "b.nim", 1, Rule.FenceHeld, "Fence keeps its lines as written; got lines `1` to `2`."
+      )
+      parts = [Part(path: "b.nim", source: "#!fix off\nlet\tb = 2\n", left: @[tab], held: @[held])]
+    check parts.joined(true, []).lines == @[
+      "b.nim:2: tab: message=\"line holds tab\"",
+      "b.nim:1: fence-held note: actual=\"lines `1` to `2`\" message=\"fence keeps its lines " &
+        "as written\"",
+      "2 findings in 1 file: 1 manual, 1 note.",
+    ]  # pipe or log: one line each, then sentence of terminal form (#1139)
+    check parts.joined(true, [], Form.Terminal).lines == @[
+      "",
+      "b.nim:2  tab\n\n  line holds tab\n\n     2 │ let␉b = 2",
+      "",
+      "b.nim:1  fence-held note\n\n  fence keeps its lines as written\n\n" &
+        "     1 │ #!fix off\n\n  actual  lines `1` to `2`",
+      "",
+      "            auto  manual  note",
+      "tab            ·       1     ·",
+      "fence-held     ·       ·     1",
+      "─".repeat(30),
+      "total          0       1     1",
+      "",
+      "2 findings in 1 file: 1 manual, 1 note.",
+    ]  # terminal: blank line before each finding, and before table and sentence (#1127)
+    check not parts.joined(true, [], Form.Terminal).lines.anyIt("\e[" in it)  # no color unasked
+    check parts.joined(true, [], Form.Terminal, is_colored = true).lines.anyIt(
+      "\e[1mb.nim:2\e[0m" in it
+    )  # location bold, in default color
 
 
   test "finding left prints at its line in file as given, as each rewrite does":
     let
       source = "let A = 1  ## One.\nlet B = not x == y  ## Same.\n"
       outcome = outcome([("a.nim", source)], [], is_check = true)
-    check outcome.lines.len == 4
-    check outcome.lines[0 .. 1] == @["a.nim: strictfuncs to fix", "a.nim:1: single-bindings to fix"]
-    check outcome.lines[2].startsWith("a.nim:2: not-over-binary left: ")  # fix moves it to 5
+    check outcome.lines.len == 5
+    check outcome.lines[0..2] == @[
+      "a.nim: missing-doc to fix", "a.nim: strictfuncs to fix", "a.nim:1: single-bindings to fix",
+    ]  # keyword line that bindings share is new, so its doc traces to no line as given
+    check outcome.lines[3].startsWith("a.nim:2: not-over-binary: ")  # fix moves it to 5
 
 
   test "check exits 1 on each finding fixers leave, fence or none, and fence counts it":
@@ -206,7 +420,7 @@ suite "Command line":
       let outcome =
         outcome([(path, source)], [], is_check = true, nimbles = {path: "a.nimble"}.toTable)
       check outcome.code == 1  # violation fails run
-      check outcome.lines.anyIt(it.startsWith(path) and (" " & rule.id & " left: ") in it)
+      check outcome.lines.anyIt(it.startsWith(path) and (" " & rule.id & ": ") in it)
     let fenced = outcome([("a.nims", "#!fix off\nlet a = 1 \n#!fix on\n")], [], is_check = true)
     check fenced.lines.anyIt("inside them trailing-whitespace breaks once at line 2" in it)
     check fenced.code == 1  # fence keeps line from fixer, never from finding
@@ -227,7 +441,7 @@ suite "Command line":
     ]:
       let outcome = outcome(files, [], is_check = true, nimbles = nimbles.toTable)
       check outcome.lines.anyIt(it.startsWith(due)) == is_due
-      check outcome.lines.anyIt(it.startsWith("a/a.nim:3: interpolation-braces left: ")) ==
+      check outcome.lines.anyIt(it.startsWith("a/a.nim:3:") and "interpolation-braces: " in it) ==
         not is_due
 
 
@@ -255,32 +469,120 @@ suite "Command line":
         given = if path.endsWith(".nim"): "{.experimental: \"strictFuncs\".}\n\n" & source
           else: source
         outcome = outcome([(path, given)], [], is_check = true)
-      check outcome.lines == @["0 to fix."] and outcome.code == 0
+      check outcome.lines == @["0 findings."] and outcome.code == 0
 
 
   test "command line sets no mode of articles, so it drops word reading as article anywhere":
     # Mode of articles is caller's policy (`chain.nim`), and command line holds none, so `a` of
     #   lojban, which joins two names as `or`, goes as English article does.
     let outcome = outcome([("a.nims", "# la .alis. a la .bob. cu klama\n")], [], is_check = true)
-    check outcome.lines == @["a.nims:1: article-in-comment to fix", "1 to fix."]
+    check outcome.lines == @["a.nims:1: article-in-comment to fix", "1 finding in 1 file: 1 auto."]
     check outcome.code == 1  # change due fails check
     let fixed = outcome([("a.nims", "# la .alis. a la .bob. cu klama\n")], [], is_check = false)
     check fixed.written == @[("a.nims", "# la .alis. la .bob. cu klama\n")]  # fix writes word away
 
 
-  test "each fence prints as warning naming what breaks inside it, and changes no exit code":
+  test "each fence prints as note naming what breaks inside it, and changes no exit code":
     let
       fenced = "let A = 1  ## One.\n#!fix off\nlet B = 1+2  ## Sum.\n#!fix on\n"
       outcome = outcome([("a.nims", fenced)], [], is_check = true)
     check outcome.lines == @[
-      "a.nims:2: fence-held warning: Fence keeps its lines as written, and inside them " &
-        "definition-blank-lines breaks once at line 3 and expression-spacing once at line 3; " &
-        "got lines `2` to `4`.",
-      "0 to fix.",
-    ]
+      "a.nims:2: fence-held note: actual=\"lines `2` to `4`\" message=\"fence keeps its " &
+        "lines as written, and inside them definition-blank-lines breaks once at line 3 and " &
+        "expression-spacing once at line 3\"",
+      "1 finding in 1 file: 1 note.",
+    ]  # sentence counts note, which asks no fix
     check outcome.code == 0  # break inside fence alone fails nothing
     let written = outcome([("a.nims", fenced)], [], is_check = false)
     check written.written.len == 0 and written.code == 0  # nothing written
+
+
+  test "rule run skips writes no fix and prints no line, and rule it takes alone fixes alone":
+    # Domain: each rule `DIRTY` breaks, skipped alone and taken alone; text fix writes is checked
+    #   again by every rule, so fix of rule skipped is still due there. Signature wrapping lays
+    #   out signature with commas between parameters, so it settles separators in passing.
+    let broken = [
+      Rule.StrictFuncs, Rule.SpacingExpression, Rule.CommentTrailing, Rule.LinesBlankDefinition,
+      Rule.SeparatorsParameter,
+    ]
+    for rule in broken:
+      let
+        skipped = outcome([("a.nim", DIRTY)], [], is_check = false, rules = RULES_EVERY - {rule})
+        alone = outcome([("a.nim", DIRTY)], [], is_check = false, rules = {rule})
+        due = outcome(skipped.written, [], is_check = true).lines.anyIt(it.isNaming(rule))
+      check not skipped.lines.anyIt(it.isNaming(rule))
+      for other in broken:
+        if other != rule: check skipped.lines.anyIt(it.isNaming(other))  # every other rule fixes
+      check due == (rule != Rule.SeparatorsParameter)  # still due, but where wrapping settles it
+      check alone.lines[0 ..< ^1].allIt(it.isNaming(rule)) and alone.lines.len > 1
+      let left = outcome(alone.written, [], is_check = true).lines
+      for other in broken:
+        check left.anyIt(it.isNaming(other)) == (other != rule)  # each other rule still due
+    let fenced = "let A = 1  ## One.\n#!fix off\nlet B = 1+2  ## Sum.\n#!fix on\n"
+    check outcome(
+      [("a.nims", fenced)], [], is_check = true, rules = RULES_EVERY - {Rule.SpacingExpression}
+    ).lines[0].endsWith(
+      "inside them definition-blank-lines breaks once at line 3\"",
+    )  # fence counts rules run takes alone
+    check outcome(
+      [("a.nims", fenced)], [], is_check = true, rules = RULES_EVERY - {Rule.FenceHeld}
+    ).lines == @["0 findings."]
+
+
+  test "fact of rule run skips writes nothing and prints nothing, as pass that asks none":
+    # Domain: answer of conversion, use of private symbol, pure routine and planned rename, each
+    #   handed in for source that breaks its rule alone, under every rule and with each skipped.
+    const pragma = "{.experimental: \"strictFuncs\".}\n\n"
+    var
+      answer = Answer(path: "a.nim")
+      uses = Uses()
+    answer.symbols[(3, 30)] = Symbol(kind: "skType")
+    answer.symbols[(3, 28)] = Symbol(kind: "skParam")
+    uses.privates[(3, 6)] = UsePrivate(siblings: @["b.nim"])
+    let
+      converting = pragma & "func twice(x: int): float = x.float * 2\n  ## Double.\n"
+      marking = pragma & "const LIMIT = 3  ## Limit.\n"
+      purifying = pragma & "proc twice*(x: int): int = x * 2\n  ## Double.\n"
+      renaming = pragma & "func twice(Count: int): int = Count * 2\n  ## Double.\n"
+      rename = Rename(
+        path: "a.nim", line: 3, column: 11, name: "Count", renamed: "count", rule: Rule.CaseName
+      )
+      planned = Plan(
+        rename: rename,
+        edits: {"a.nim": @[Edit(first: 44, after: 49, text: "count"),
+                           Edit(first: 63, after: 68, text: "count")]}.toTable,
+        lines: @[("a.nim", 3), ("a.nim", 3)],
+      )
+      skipped = {Rule.Conversion, Rule.UsedMarker, Rule.PureFunc, Rule.CaseName}
+    for rules in [RULES_EVERY, RULES_EVERY - skipped]:
+      for (rule, outcome) in [
+        (
+          Rule.Conversion,
+          outcome(
+            [("a.nim", converting)], [], false, answers = {"a.nim": answer}.toTable, rules = rules
+          ),
+        ),
+        (
+          Rule.UsedMarker,
+          outcome([("a.nim", marking)], [], false, uses = {"a.nim": uses}.toTable, rules = rules),
+        ),
+        (
+          Rule.PureFunc,
+          outcome(
+            [("a.nim", purifying)],
+            [],
+            false,
+            pures = {"a.nim": Pures(sites: @[(3, 0)])}.toTable,
+            rules = rules,
+          ),
+        ),
+        (
+          Rule.CaseName,
+          outcome([("a.nim", renaming)], [], false, plans = [planned], rules = rules),
+        ),
+      ]:
+        check outcome.lines.anyIt(it.isNaming(rule)) == (rule in rules)
+        check (outcome.written.len == 1) == (rule in rules)  # source breaks no other rule
 
 
   test "path reads whole from directory it is named from, `.` and `..` resolved":
@@ -369,9 +671,109 @@ suite "Command line":
       (output, code) = execCmdEx(run.mapIt(it.quoteShell).join(" "), workingDir = clone)
     check output.splitLines.filterIt(it.len > 0) == @[
       "src/foo.nim: profiler-import to fix",  # umbrella of `foo.nimble`, whatever folder holds it
-      "1 to fix.",
+      "1 finding in 1 file: 1 auto.",
     ]  # and no fixed wait under `tools`, since no caller names drive code
     check code == 1  # change due under `--check`
+
+
+  test "command line built from this source asks compiler for expensive rule under `--full` alone":
+    # Ruling 7253963358 of #1017: plain run takes fast rules alone, so `main` runs no pass of
+    #   rule run skips, and run built from this source drives that wiring (Article IX.6). Domain:
+    #   each expensive rule, as PGA library breaks it: private symbol sibling reaches, `proc`
+    #   compiler proves pure, and glued `anti` words of package decide; and id naming no rule.
+    let
+      root = createTempDir("knoller_", "_classes")
+      binary = root / "knoller".addFileExt(ExeExt)
+      source = currentSourcePath().parentDir.parentDir.parentDir / "src" / "knoller.nim"
+      expensive = [Rule.UsedMarker, Rule.PureFunc, Rule.CutName]
+    defer: removeDir(root)
+    root.writeTree(PACKAGE_EXPENSIVE)
+    check execCmd("git -C " & root.quoteShell & " init -q") == 0
+    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    let build = @[NIM, "c", "--hints:off", "--nimcache:" & root / "cache", "-o:" & binary, source]
+    check execCmdEx(build.mapIt(it.quoteShell).join(" ")).exitCode == 0  # one command rebuilds
+
+    proc ran(options: openArray[string]): tuple[lines: seq[string], code: int] =
+      ## Run built command line on project `p` with options, and read its lines and exit code.
+      let
+        run = @[binary, "--check", "--nim:" & NIM] & @options & @["p"]
+        (output, code) = execCmdEx(run.mapIt(it.quoteShell).join(" "), workingDir = root)
+      (output.splitLines.filterIt(it.len > 0), code)
+
+    # Run with no option, under `--full`, by each option naming rules, and with id naming none.
+    let
+      standard = ran([])
+      full = ran(["--full"])
+    for rule in expensive:
+      check not standard.lines.anyIt(it.isNaming(rule))  # pass of rule never runs
+      check full.lines.anyIt(it.isNaming(rule))
+    check standard.lines == @["0 findings."] and standard.code == 0
+    check ran(["--rules:func-pure"]).lines ==
+        @["p/a.nim:8: func-pure to fix", "1 finding in 1 file: 1 auto."]
+    check ran(["--full", "--skip:name-cut"]).lines.filterIt(it.isNaming(Rule.CutName)).len == 0
+    let unknown = ran(["--rules:func-pure,nope"])
+    check unknown.code == 2  # usage error
+    check unknown.lines[0] == "Rule id names no rule of knoller; got `nope`."
+    let both = ran(["--rules:func-pure,tab", "--skip:tab"])
+    check both.code == 2  # usage error
+    check both.lines[0] == "Run both names and skips rule; got `tab`."
+
+
+  test "run of fast rules calls no compiler where no fast rule asks, and full run calls it":
+    # Ruling 7253963358 of #1017: plain run takes fast rules alone, so run is fast. Cost is count
+    #   of calls, never span of time (Article VII.10): stub compiler and stub `nimsuggest` that
+    #   `--nim` names log each call. Domain: package breaking each expensive rule alone, which
+    #   asks no fast rule of compiler, under each option; `part` drops each fact of rule run
+    #   skips, so output alone would pass pass that ran.
+    when defined(windows):
+      # Gap: stub toolchain is `sh` script, which Windows runs nowhere, so count is read on POSIX
+      #   alone.
+      skip()
+    else:
+      let
+        root = createTempDir("knoller_", "_calls")
+        binary = root / "knoller"
+        source = currentSourcePath().parentDir.parentDir.parentDir / "src" / "knoller.nim"
+        log = root / "calls.log"
+      defer: removeDir(root)
+      root.writeTree(PACKAGE_EXPENSIVE)
+      createDir(root / "stub")
+      for tool in ["nim", "nimsuggest"]:
+        let stub = "#!/bin/sh\necho \"" & tool & " $*\" >> " & log.quoteShell & "\nexit 1\n"
+        writeFile(root / "stub" / tool, stub)
+        inclFilePermissions(root / "stub" / tool, {fpUserExec})
+      check execCmd("git -C " & root.quoteShell & " init -q") == 0
+      check execCmd("git -C " & root.quoteShell & " add -A p") == 0
+      let build = @[NIM, "c", "--hints:off", "--nimcache:" & root / "cache", "-o:" & binary, source]
+      check execCmdEx(build.mapIt(it.quoteShell).join(" ")).exitCode == 0  # one command rebuilds
+
+      proc calls(options: openArray[string]): seq[string] =
+        ## Run built command line on project `p` with stub toolchain, and read each call it logs.
+        removeFile(log)
+        let run = @[binary, "--check", "--nim:" & root / "stub" / "nim"] & @options & @["p"]
+        discard execCmdEx(run.mapIt(it.quoteShell).join(" "), workingDir = root)
+        if fileExists(log): readFile(log).splitLines.filterIt(it.len > 0) else: @[]
+
+      # Count calls of each run: none for fast rules, some for each expensive rule it takes.
+      check calls([]).len == 0  # no pass of expensive rule runs
+      check calls(["--skip:missing-doc"]).len == 0
+      check calls(["--full"]).len > 0
+      for rule in [Rule.UsedMarker, Rule.PureFunc, Rule.CutName]:
+        check calls(["--rules:" & rule.id]).len > 0  # each pass calls once named
+      check calls(["--full", "--skip:marker-used,func-pure,name-cut"]).len == 0
+
+
+  test "rename of rule run skips is never planned, so it asks semantic pass nothing":
+    # Domain: glued `anti` that words of package decide, under each set of rules that skips cut;
+    #   rename planned, refused or not, would stand as plan.
+    let
+      source = "func basis*(): int = 2\n\nconst ANTISCALAR* = 2\nfunc scalar*(): int = 1\n"
+      files = [("a.nim", source)]
+    var
+      toolchains = initToolchains()
+      listings = Listings()
+    for rules in [RULES_EVERY - {Rule.CutName}, {Rule.Abbreviation}]:
+      check files.planRenames([], "", "/", toolchains, listings, rules = rules).len == 0
 
 
   test "directory names Nim files git lists under it, sorted; one naming none says why":
@@ -403,6 +805,23 @@ suite "Command line":
     defer: delEnv("GIT_TRACE")
     check root.listed == (@[slashed(root / "a.nim"), slashed(root / "b.nim")], "")  # no trace
     check outside.listed.refusal.startsWith("Directory lies outside git work tree")
+
+
+  test "directory reads no Nim file git ignores or does not track yet":
+    # Case held: record says listing leaves out checkout of dependency `.gitignore` names, and
+    #   file not added yet (`PROVENANCE.md`, Git). Domain: each kind of Nim file on disk that
+    #   index lacks, beside one it holds.
+    let root = createTempDir("knoller_", "_ignored")
+    defer: removeDir(root)
+    root.writeTree([
+      (".gitignore", "dependencies/\n"),
+      ("a.nim", "x\n"),
+      ("dependencies/d/d.nim", "x\n"),
+    ])
+    check execCmd("git -C " & root.quoteShell & " init -q") == 0
+    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    root.writeTree([("u.nim", "x\n")])  # untracked: written after add
+    check root.listed == (@[slashed(root / "a.nim")], "")
 
 
   test "checkout git converts to CRLF reads as LF, and fix writes CRLF back":
@@ -458,7 +877,7 @@ suite "Command line":
       ["p/p.nimble"],
       is_check = false,
     )
-    check outcome.written.len == 0 and outcome.lines == @["0 fixed."] and outcome.code == 0
+    check outcome.written.len == 0 and outcome.lines == @["0 findings."] and outcome.code == 0
 
 
   test "README lists every rule id output cites":
@@ -477,9 +896,9 @@ suite "Command line":
       fixed = outcome([("a.nim", source)], [], is_check = false, answers = answers)
       due = outcome([("a.nim", source)], [], is_check = true, answers = answers)
     check fixed.written == @[("a.nim", source.replace("x.float", "float(x)"))]
-    check fixed.lines == @["a.nim:3: type-conversion fixed", "1 fixed."]
+    check fixed.lines == @["a.nim:3: type-conversion fixed", "1 finding in 1 file: 1 fixed."]
     check due.written.len == 0 and due.code == 1
-    check due.lines == @["a.nim:3: type-conversion to fix", "1 to fix."]
+    check due.lines == @["a.nim:3: type-conversion to fix", "1 finding in 1 file: 1 auto."]
     let unread = outcome(
       [("a.nim", source)],
       [],
@@ -487,11 +906,11 @@ suite "Command line":
       answers = {"a.nim": Answer(path: "a.nim", reason: "no compiler serves pin 0.0.1")}.toTable,
     )
     check unread.lines == @[
-      "a.nim: type-conversion warning: Semantic pass resolved no name, so each type " &
-        "conversion stays as written; got `no compiler serves pin 0.0.1`.",
-      "0 to fix.",
+      "a.nim: type-conversion note: actual=\"no compiler serves pin 0.0.1\" " &
+        "message=\"semantic pass resolved no name, so each type conversion stays as written\"",
+      "1 finding in 1 file: 1 note.",
     ]
-    check unread.code == 0  # warning changes no exit code
+    check unread.code == 0  # note changes no exit code
 
 
   test "pass of markers or of pure routines that resolves none warns, and changes no exit code":
@@ -505,10 +924,12 @@ suite "Command line":
       uses = {"a.nim": Uses(reason: "no nimsuggest serves pin")}.toTable,
       pures = {"a.nim": Pures(reason: "source checks clean in no configuration")}.toTable,
     )
-    check "a.nim: marker-used warning: Semantic pass resolved no use, so each private symbol " &
-      "and `{.all.}` stays as written; got `no nimsuggest serves pin`." in failed.lines
-    check "a.nim: func-pure warning: Compiler proved no routine pure, so each `proc` stays as " &
-      "written; got `source checks clean in no configuration`." in failed.lines
+    check "a.nim: marker-used note: actual=\"no nimsuggest serves pin\" message=\"semantic " &
+      "pass resolved no use, so each private symbol and `{.all.}` stays as written\"" in
+      failed.lines
+    check "a.nim: func-pure note: actual=\"source checks clean in no configuration\" " &
+      "message=\"compiler proved no routine pure, so each `proc` stays as written\"" in
+      failed.lines
     check failed.code == 0
 
 
@@ -522,11 +943,13 @@ suite "Command line":
     ])
     check execCmd("git -C " & root.quoteShell & " init -q") == 0
     check execCmd("git -C " & root.quoteShell & " add -A") == 0
-    var toolchains = initToolchains()
+    var
+      toolchains = initToolchains()
+      listings = Listings()
     let
       files = [("p/src/a.nim", readFile(root / "p/src/a.nim")),
                ("p/src/b.nim", readFile(root / "p/src/b.nim"))]
-      answers = files.resolveConversions("", root, toolchains)
+      answers = files.resolveConversions("", root, toolchains, listings)
     check answers.len == 1  # `b.nim` holds no candidate
     check answers["p/src/a.nim"].reason.len == 0
     check answers["p/src/a.nim"].symbols[(3, 8)].kind == "skType"
@@ -550,10 +973,12 @@ suite "Command line":
     ])
     check execCmd("git -C " & root.quoteShell & " init -q") == 0
     check execCmd("git -C " & root.quoteShell & " add -A") == 0
-    var toolchains = initToolchains()
+    var
+      toolchains = initToolchains()
+      listings = Listings()
     let
       files = ["p/a.nim", "p/b.nim", "p/c.nim", "p/d.nim"].mapIt((it, readFile(root / it)))
-      uses = files.resolveMarkers("", root, toolchains)
+      uses = files.resolveMarkers("", root, toolchains, listings)
       checked = outcome(files, [], is_check = true, directory = root, uses = uses)
       fixed = outcome(files, [], is_check = false, directory = root, uses = uses)
     check "p/a.nim:3: marker-used to fix" in checked.lines
@@ -580,10 +1005,12 @@ suite "Command line":
     ])
     check execCmd("git -C " & root.quoteShell & " init -q") == 0
     check execCmd("git -C " & root.quoteShell & " add -A") == 0
-    var toolchains = initToolchains()
+    var
+      toolchains = initToolchains()
+      listings = Listings()
     let
       files = ["p/rig.nim", "p/floors.nim"].mapIt((it, readFile(root / it)))
-      uses = files.resolveMarkers("", root, toolchains)
+      uses = files.resolveMarkers("", root, toolchains, listings)
       lines = outcome(files, [], is_check = true, directory = root, uses = uses).lines
     check lines.filterIt("marker-used" in it) == @["p/rig.nim:9: marker-used to fix"]  # `LONE`
 
@@ -601,10 +1028,12 @@ suite "Command line":
     ])
     check execCmd("git -C " & root.quoteShell & " init -q") == 0
     check execCmd("git -C " & root.quoteShell & " add -A") == 0
-    var toolchains = initToolchains()
+    var
+      toolchains = initToolchains()
+      listings = Listings()
     let
       files = ["p/a.nim", "p/tests/suites.nim", "p/c.nim"].mapIt((it, readFile(root / it)))
-      pures = files.resolvePures("", root, toolchains)
+      pures = files.resolvePures("", root, toolchains, listings)
       checked = outcome(files, [], is_check = true, directory = root, pures = pures)
     check pures["p/a.nim"].sites == @[(3, 0)]  # `shout` names output, so stays
     check pures["p/tests/suites.nim"].sites == @[(1, 0)]  # `Cell` stands in its includer
@@ -628,13 +1057,211 @@ suite "Command line":
     root.writeTree(@[("p/p.nimble", "version = \"0.1.0\"\n")] & @files)
     check execCmd("git -C " & root.quoteShell & " init -q") == 0
     check execCmd("git -C " & root.quoteShell & " add -A") == 0
-    var toolchains = initToolchains()
-    let answers = files.resolveConversions("", root, toolchains)
+    var
+      toolchains = initToolchains()
+      listings = Listings()
+    let answers = files.resolveConversions("", root, toolchains, listings)
     for (path, _) in files:
       check "undeclared" in answers[path].reason  # `x` stands under define none passes
 
 
-  test "rename planned is written first, and rename refused warns where it is declared":
+  test "each pass reads listing of project that run read first, so git lists each project once":
+    # Case: passes of `knoller --check --full pga.nim pga tests` started 26 calls of git on PGA
+    #   library at `7ef9f4db`, since each pass listed each project again (#1128). Domain: each
+    #   pass that lists, in order of `main`, over two projects whose file asks each; compiler
+    #   named stands nowhere, so passes list, and start no compiler.
+    let
+      root = createTempDir("knoller_", "_listings")
+      traces = createTempDir("knoller_", "_traces")
+      source = "func scaled*(buf: int): float = buf.float * 2\n  ## Scale.\n"
+      files = [("p/a.nim", source), ("q/a.nim", source)]
+      nim = root / "absent" / "nim"
+    defer:
+      removeDir(root)
+      removeDir(traces)
+    root.writeTree(@[("p/p.nimble", "version = \"0.1.0\"\n")] & @files &
+        @[("q/q.nimble", "version = \"0.1.0\"\n")])
+    check execCmd("git -C " & root.quoteShell & " init -q") == 0
+    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    putEnv("GIT_TRACE", traces / "trace.log")
+    defer: delEnv("GIT_TRACE")
+    var
+      toolchains = initToolchains()
+      listings = Listings()
+    let
+      answers = files.resolveConversions(nim, root, toolchains, listings)
+      uses = files.resolveMarkers(nim, root, toolchains, listings)
+      pures = files.resolvePures(nim, root, toolchains, listings)
+      plans = files.planRenames([], nim, root, toolchains, listings)
+      listed = readFile(traces / "trace.log").splitLines.filterIt(" ls-files -z" in it)
+    check answers.len == 2 and answers.values.toSeq.allIt("no nimsuggest" in it.reason)
+    check uses.len == 2 and pures.len == 0  # no `{.all.}`, and no `proc`
+    check plans.len == 2 and plans.allIt(it.refusal == "declaring file does not compile on its pin")
+    check listed.len == 2  # one for each project, whatever passes read it
+
+
+  test "marker pass asks each call once, where two projects ask it alike":
+    # Case: on PGA library at `7ef9f4db`, root project and `pga/` each asked hints of
+    #   `pga/algebra.nim` and `pga/cayleys.nim`, byte for byte, and `nimsuggest` of
+    #   `pga/operators.nim` and `pga/cayleys.nim` each in its own folder, which answered alike
+    #   (#1128). Case of critic of #1128: `config.nims` in folder above both shared run, though
+    #   script reads folder it runs in. Case of critic of its mends: `nim.cfg` of `p` with
+    #   relative `--nimblePath` shared run, though compiler reads that path from folder run
+    #   starts in. Domain: no configuration file; `nim.cfg` and `config.nims` in folder above
+    #   both, and in folder of entry; and `<entry>.nims`, `<entry>.nim.cfg` and `<entry>.nimcfg`
+    #   beside entry. Run is shared where no configuration file stands, and else stays its own.
+    when defined(windows):
+      # Gap: stub compiler is `sh` script, which Windows runs nowhere, so count of calls is
+      #   proven on POSIX alone.
+      skip()
+    else:
+      for (configuration, runs) in [
+        ("", 1), ("nim.cfg", 2), ("config.nims", 2), ("p/nim.cfg", 2), ("p/config.nims", 2),
+        ("p/b.nims", 2), ("p/b.nim.cfg", 2), ("p/b.nimcfg", 2),
+      ]:
+        let
+          root = createTempDir("knoller_", "_alike")
+          stubs = createTempDir("knoller_", "_stubs")
+        root.writeTree(TREE_MARKERS)
+        if configuration.len > 0: root.writeTree([(configuration, "\n")])
+        check execCmd("git -C " & root.quoteShell & " init -q") == 0
+        check execCmd("git -C " & root.quoteShell & " add -A") == 0
+        var
+          toolchains = initToolchains()
+          listings = Listings()
+        let uses = TREE_MARKERS.resolveMarkers(stubs.writeStubs, root, toolchains, listings)
+        check stubs.calls("nimsuggest") == runs  # one where no configuration tells folders apart
+        check stubs.calls("nim") == 3  # hints of `p/a.nim` once, and its importer confirmed once
+        check uses["p/b.nim"].imports.values.toSeq == @[false]  # stub answers no use
+        removeDir(root)
+        removeDir(stubs)
+
+
+  test "marker pass runs calls of every project at once, and hints beside `nimsuggest`":
+    # Case: on PGA library at `7ef9f4db`, pass ran four steps in turn, `nimsuggest` then hints of
+    #   root project, then of `pga/`, each waiting on its slowest call, so fourth core waited
+    #   (#1128). Domain: `nimsuggest` of two projects, whose runs stay their own; and hints of
+    #   their module beside `nimsuggest` of each project. Stub names calls that must meet, since
+    #   any two calls meeting passed suite whatever calls pool took at once (critic of #1128).
+    when defined(windows):
+      # Gap: stub compiler is `sh` script, which Windows runs nowhere, so calls at once are
+      #   proven on POSIX alone.
+      skip()
+    else:
+      let root = createTempDir("knoller_", "_once")
+      defer: removeDir(root)
+      root.writeTree(@TREE_MARKERS & @[("p/config.nims", "\n")])
+      check execCmd("git -C " & root.quoteShell & " init -q") == 0
+      check execCmd("git -C " & root.quoteShell & " add -A") == 0
+      let
+        entry = root / "p" / "b.nim"
+        projects = ["nimsuggest " & root & " " & entry, "nimsuggest " & root / "p" & " " & entry]
+        hints = "nim " & root / "p" & " -"  # text of module through stdin, in its folder
+      for meeting in [projects, [hints, projects[0]], [hints, projects[1]]]:
+        let stubs = createTempDir("knoller_", "_stubs")
+        var
+          toolchains = initToolchains()
+          listings = Listings()
+        discard TREE_MARKERS.resolveMarkers(stubs.writeStubs(meeting), root, toolchains, listings)
+        check stubs.calls("nimsuggest") == 2  # `config.nims` of `p` keeps both runs
+        check fileExists(stubs / "met") == (countProcessors() > 1)  # pool of one runs in turn
+        removeDir(stubs)
+
+
+  test "rename whose new name stands in declaring file asks no compiler, and reads as pass does":
+    # Case: on PGA library at `7ef9f4db`, each of three cut renames of `antiscalar` asked one
+    #   `nimsuggest`, of 0.9 to 2.7 s, and was refused since `scalarAnti` stands in its declaring
+    #   file (#1128). Domain: declaring file first of its scope to name old name, so text refuses;
+    #   and file before it naming old name, so pass decides, and asks each file naming it.
+    when defined(windows):
+      # Gap: stub compiler is `sh` script, which Windows runs nowhere, so count of calls is
+      #   proven on POSIX alone.
+      skip()
+    else:
+      const declaring =
+          "{.experimental: \"strictFuncs\".}\n\nfunc scaled*(buf: int): int =\n  ## Scale.\n" &
+          "  let buffer = 2\n  buf * buffer\n"
+      for (before, runs, refusal, is_clash) in [
+        ("", 0, "`buffer` already stands in `b.nim`", true),  # as real compiler reads it
+        ("let buf* = 1  ## One.\n", 2, "declaration resolves to no symbol", false),  # stub
+      ]:
+        let
+          root = createTempDir("knoller_", "_clash")
+          stubs = createTempDir("knoller_", "_stubs")
+        root.writeTree([("p/p.nimble", "version = \"0.1.0\"\n"), ("p/b.nim", declaring)])
+        if before.len > 0: root.writeTree([("p/a.nim", before)])
+        check execCmd("git -C " & root.quoteShell & " init -q") == 0
+        check execCmd("git -C " & root.quoteShell & " add -A") == 0
+        var
+          toolchains = initToolchains()
+          listings = Listings()
+        let plans =
+          [("p/b.nim", declaring)].planRenames([], stubs.writeStubs, root, toolchains, listings)
+        check stubs.calls("nimsuggest") == runs
+        check plans.len == 1 and plans[0].rename.name == "buf"
+        check plans[0].refusal == refusal and plans[0].is_clash == is_clash
+        removeDir(root)
+        removeDir(stubs)
+
+
+  test "rename whose new name stands in declaring file is refused by text before toolchain is":
+    # Case of critic of mends of #1128 (S1): where no toolchain served pin of declaring file,
+    #   knoller gave reason of toolchain and expected new name, while `koch fix` gave clash.
+    #   Ruling D1 of #1128: both refuse by text first. Domain: folder of two nimble files,
+    #   whose pin no toolchain is trusted for, so neither network nor compiler is asked.
+    const declaring =
+        "{.experimental: \"strictFuncs\".}\n\nfunc scaled*(buf: int): int =\n  ## Scale.\n" &
+        "  let buffer = 2\n  buf * buffer\n"
+    let root = createTempDir("knoller_", "_pins")
+    root.writeTree([
+      ("p/p.nimble", "version = \"0.1.0\"\n"),
+      ("p/q.nimble", "version = \"0.1.0\"\n"),
+      ("p/b.nim", declaring),
+    ])
+    check execCmd("git -C " & root.quoteShell & " init -q") == 0
+    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    var
+      toolchains = initToolchains()
+      listings = Listings()
+    let plans = [("p/b.nim", declaring)].planRenames([], "", root, toolchains, listings)
+    check plans.len == 1 and plans[0].rename.name == "buf"
+    check plans[0].refusal == "`buffer` already stands in `b.nim`" and plans[0].is_clash
+    removeDir(root)
+
+
+  test "renames that pass decides ask it at once, each run beside each other":
+    # Case: on PGA library at `7ef9f4db`, planner asked each rename in turn, one `nimsuggest` after
+    #   another, on one core (#1128). Domain: two renames in two files, each asking one run, which
+    #   stub names by its entry, so run of each rename must meet run of other.
+    when defined(windows):
+      # Gap: stub compiler is `sh` script, which Windows runs nowhere, so runs at once are
+      #   proven on POSIX alone.
+      skip()
+    else:
+      let
+        root = createTempDir("knoller_", "_renames")
+        stubs = createTempDir("knoller_", "_stubs")
+        files = [
+          ("p/a.nim", "func scaled*(buf: int): int = buf * 2\n  ## Scale.\n"),
+          ("p/b.nim", "func doubled*(ctx: int): int = ctx * 2\n  ## Double.\n"),
+        ]
+        meeting = files.mapIt("nimsuggest " & root / "p" & " " & root / it[0])
+      defer:
+        removeDir(root)
+        removeDir(stubs)
+      root.writeTree(@[("p/p.nimble", "version = \"0.1.0\"\n")] & @files)
+      check execCmd("git -C " & root.quoteShell & " init -q") == 0
+      check execCmd("git -C " & root.quoteShell & " add -A") == 0
+      var
+        toolchains = initToolchains()
+        listings = Listings()
+      let plans = files.planRenames([], stubs.writeStubs(meeting), root, toolchains, listings)
+      check plans.mapIt(it.rename.name) == @["buf", "ctx"]  # in order of files
+      check stubs.calls("nimsuggest") == 2
+      check fileExists(stubs / "met") == (countProcessors() > 1)  # pool of one thread runs in turn
+
+
+  test "rename planned is written first, and rename refused folds into finding where declared":
     const source =
       "{.experimental: \"strictFuncs\".}\n\nfunc twice(Count: int): int = Count * 2\n  ## Double.\n"
     let
@@ -655,11 +1282,107 @@ suite "Command line":
         plans = [Plan(rename: rename, refusal: "declaring file does not compile on its pin")],
       )
     check fixed.written == @[("a.nim", source.replace("Count", "count"))]
-    check fixed.lines == @["a.nim:3: name-case fixed", "a.nim:3: name-case fixed", "2 fixed."]
-    check refused.lines[^2] == "a.nim:3: name-case warning: Rename to `count` stays for hand, " &
-      "since it is refused: declaring file does not compile on its pin; got `Count`."
-    check refused.lines.anyIt(it.startsWith("a.nim:3: name-case left:"))  # check still reports
+    check fixed.lines == @[
+      "a.nim:3: name-case fixed", "a.nim:3: name-case fixed", "2 findings in 1 file: 2 fixed."
+    ]
+    check refused.lines == @[
+      "a.nim:3:12: name-case: actual=\"Count\" expect=\"count\" message=\"parameter is " &
+        "`snake_case`\" help=\"rename by hand, since declaring file does not compile on its pin\"",
+      "1 finding in 1 file: 1 manual.",
+    ]  # reason of refusal is help of finding of check, so problem prints once (#1127)
     check refused.code == 1
+    let lone = outcome(
+      [("a.nim", source)],
+      [],
+      is_check = true,
+      plans = [Plan(rename: Rename(path: "a.nim", line: 1, name: "x", renamed: "y",
+                                   rule: Rule.CaseName), refusal: "it is fenced")],
+    )
+    check lone.lines[0] == "a.nim:1: name-case: actual=\"x\" expect=\"y\" message=\"name takes " &
+      "rename to `y`, which fix refuses\" help=\"rename by hand, since it is fenced\""
+      # refusal no finding answers stands as finding of its own, never note
+
+
+  test "rename whose new name clashes asks for another name, and its finding expects no name":
+    # Case held: `antiscalar` at `pga/algebra.nim:190` of PGA library at `7ef9f4db` printed
+    #   `expect scalar_anti` and help naming `scalar_anti`, though file holds `scalarAnti`, which
+    #   Nim reads as new name; so finding asked for rename fix refused (critic of #1127).
+    #   Domain: new name standing in other spelling and in same, and shadowing global; refusal
+    #   folded into finding, and standing alone.
+    const head =
+      "{.experimental: \"strictFuncs\".}\n\nfunc twice(Line_count: int): int = Line_count * 2\n" &
+      "  ## Double.\n"
+    let
+      rename = Rename(
+        path: "a.nim",
+        line: 3,
+        column: 11,
+        name: "Line_count",
+        renamed: "line_count",
+        rule: Rule.CaseName,
+      )
+      parameter =
+        Symbol(kind: "skParam", name: "a.twice.Line_count", file: "/r/a.nim", line: 3, column: 11)
+    var answers = initTable[string, Answer]()
+    answers["a.nim"] = Answer(path: "a.nim")
+    for site in [(3, 11), (3, 35)]: answers["a.nim"].symbols[site] = parameter
+    answers["a.nim"].globals["line_count"] = @[]
+    var shadowing = answers
+    shadowing["a.nim"].globals["line_count"] = @[Symbol(kind: "skProc", name: "b.lineCount")]
+    for (source, answered, reason) in [
+      (head & "\nlet lineCount = 1  ## Count.\n", answers,
+        "Nim reads `line_count` as `lineCount`, which already stands in `a.nim`"),
+      (head & "\nlet line_count = 1  ## Count.\n", answers,
+        "`line_count` already stands in `a.nim`"),
+      (head, shadowing, "`line_count` would shadow `b.lineCount`"),
+    ]:
+      let plan = planRename(rename, [("a.nim", source)], answered, initTable[string, seq[int]]())
+      check plan.refusal == reason
+      let
+        help = "help=\"rename by hand to another name, since " & reason & "\""
+        folded = outcome([("a.nim", source)], [], is_check = true, plans = [plan])
+      check "a.nim:3:12: name-case: actual=\"Line_count\" message=\"parameter is `snake_case`\" " &
+        help in folded.lines  # value refused is expected nowhere
+      var lone = plan
+      lone.rename.line = 1  # no finding answers it
+      check "a.nim:1: name-case: actual=\"Line_count\" message=\"name takes rename to " &
+        "`line_count`, which fix refuses\" " & help in
+        outcome([("a.nim", source)], [], is_check = true, plans = [lone]).lines
+
+
+  test "rename refused folds only into finding whose actual value names it, of its line and rule":
+    # Case of critic of #1127: fold matched path, line and rule alone, so refusal of one name
+    #   gave its reason to each name of its rule on its line. Domain: two names on one line, one
+    #   refused beside one no plan reaches, and each refused with reason of its own.
+    const source = "{.experimental: \"strictFuncs\".}\n\nfunc twice(Count, Other: int): int =" &
+      " Count * Other\n  ## Double.\n"
+    let
+      count = Plan(
+        rename: Rename(path: "a.nim", line: 3, column: 11, name: "Count", renamed: "count",
+                       rule: Rule.CaseName),
+        refusal: "declaring file does not compile on its pin",
+      )
+      other = Plan(
+        rename: Rename(path: "a.nim", line: 3, column: 18, name: "Other", renamed: "other",
+                       rule: Rule.CaseName),
+        refusal: "`a.nim:3` is fenced",
+      )
+      head = "a.nim:3:12: name-case: actual=\"Count\" expect=\"count\" message=\"parameter is " &
+        "`snake_case`\" help=\"rename by hand, since "
+      beside = "a.nim:3:19: name-case: actual=\"Other\" expect=\"other\" message=\"parameter " &
+        "is `snake_case`\" help=\""
+    let alone = outcome([("a.nim", source)], [], is_check = true, plans = [count]).lines
+    check alone == @[
+      head & "declaring file does not compile on its pin\"",
+      beside & "rename it to the case of its kind\"",
+      "2 findings in 1 file: 2 manual.",
+    ]  # name no plan reaches keeps help of its check
+    let both = outcome([("a.nim", source)], [], is_check = true, plans = [count, other]).lines
+    check both == @[
+      head & "declaring file does not compile on its pin\"",
+      beside & "rename by hand, since `a.nim:3` is fenced\"",
+      "2 findings in 1 file: 2 manual.",
+    ]  # each name keeps reason of its own refusal, and prints once
 
 
   test "rename reads project of declaring file, and writes only files named (D2 a of #558)":
@@ -672,12 +1395,14 @@ suite "Command line":
     ])
     check execCmd("git -C " & root.quoteShell & " init -q") == 0
     check execCmd("git -C " & root.quoteShell & " add -A") == 0
-    var toolchains = initToolchains()
+    var
+      toolchains = initToolchains()
+      listings = Listings()
     let
       a = ("p/src/a.nim", readFile(root / "p/src/a.nim"))
       b = ("p/src/b.nim", readFile(root / "p/src/b.nim"))
-      alone = [a].planRenames([], "", root, toolchains)
-      both = [a, b].planRenames([], "", root, toolchains)
+      alone = [a].planRenames([], "", root, toolchains, listings)
+      both = [a, b].planRenames([], "", root, toolchains, listings)
     check alone.len == 1
     check alone[0].refusal == "it would write `src/b.nim`, which this run leaves alone"
     check both.len == 1 and both[0].refusal.len == 0
@@ -691,23 +1416,25 @@ suite "Command line":
     check unanswered.written.len == 0 and unanswered.asked == @[GROUPED]  # waits for parser
     let outcome = outcomeProven([("a.nim", GROUPED)], [], false, "/", proverStub)
     check outcome.written == @[("a.nim", GROUPED.replace("@(x) +", "@x +"))]
-    check outcome.lines == @["a.nim:3: needless-parentheses fixed", "1 fixed."]
+    check outcome.lines == @["a.nim:3: needless-parentheses fixed", "1 finding in 1 file: 1 fixed."]
     check outcome.asked.len == 0 and outcome.code == 0
     let again = outcomeProven(outcome.written, [], false, "/", proverStub)
-    check again.written.len == 0 and again.lines == @["0 fixed."]  # second run writes nothing
+    check again.written.len == 0 and again.lines == @["0 findings."]  # second run writes nothing
 
 
-  test "where no compiler answers, nothing goes, one warning says why, and exit code holds":
+  test "where no compiler answers, nothing goes, one note says why, and exit code holds":
     for prover in [proverFailing, proverCompiler("/nonexistent/nim")]:
       let outcome = outcomeProven([("a.nim", GROUPED), ("b.nim", CLEAN)], [], true, "/", prover)
       check outcome.written.len == 0 and outcome.code == 0  # nothing due, nothing left
-      check outcome.lines.len == 2 and outcome.lines[^1] == "0 to fix."
-      check outcome.lines[0].startsWith("needless-parentheses warning: ")  # one line, before count
+      check outcome.lines.len == 2 and outcome.lines[^1] == "1 finding: 1 note."  # names no file
+      check outcome.lines[0].startsWith("needless-parentheses note: ")  # one line, before sentence
     let dirty = outcomeProven(
       [("a.nim", DIRTY & "let S = @(x) + 1  ## One.\n")], [], true, "/", proverFailing
     )
-    check dirty.code == 1 and dirty.lines[^1] == "6 to fix."  # other rules still due
-    check dirty.lines[^2] == "needless-parentheses warning: Compiler ran no probe; got `x`."
+    check dirty.code == 1 and dirty.lines[^1] == "7 findings in 1 file: 6 auto, 1 note."
+      # other rules still due
+    check dirty.lines[^2] ==
+      "needless-parentheses note: actual=\"x\" message=\"compiler ran no probe\""
 
 
   test "compiler `--nim` names proves every file, whatever pin nimble file above names":
@@ -723,7 +1450,8 @@ suite "Command line":
     let outcome = outcomeProven([("p/a.nim", GROUPED)], [], false, root, batches)
     check pins.len == 0  # pin is never resolved, so never fetched
     check outcome.written == @[("p/a.nim", GROUPED.replace("@(x) +", "@x +"))]  # real parser
-    check outcome.lines == @["p/a.nim:3: needless-parentheses fixed", "1 fixed."]
+    check outcome.lines ==
+        @["p/a.nim:3: needless-parentheses fixed", "1 finding in 1 file: 1 fixed."]
 
 
   test "pin of nearest nimble file wins over `nim` on PATH, and each pin takes prover of its own":
@@ -754,7 +1482,7 @@ suite "Command line":
       "p/src/deep/c.nim:3: needless-parentheses to fix",
       "q/b.nim:3: needless-parentheses to fix",
       "r/d.nim:3: needless-parentheses to fix",  # no nimble above: parser of `nim` on PATH
-      "4 to fix.",
+      "4 findings in 4 files: 4 auto.",
     ]
 
 
@@ -770,10 +1498,14 @@ suite "Command line":
       batches = groupByCompiler(paths, "", root, provers)
       outcome = outcomeProven(zip(paths, sources), [], true, root, batches)
     check outcome.written.len == 0 and outcome.code == 0  # exit code holds
-    check outcome.lines == @["needless-parentheses warning: " & UNSERVED & "0.0.1`.", "0 to fix."]
+    check outcome.lines == @[
+      "needless-parentheses note: actual=\"0.0.1\" message=\"parser proved no removal, " &
+        "since no compiler serves pin\"",
+      "1 finding: 1 note.",
+    ]  # note names no file
 
 
-  test "directory holding two nimble files trusts no pin: one warning, and nothing goes":
+  test "directory holding two nimble files trusts no pin: one note, and nothing goes":
     let root = createTempDir("knoller_", "_twice")
     defer: removeDir(root)
     let
@@ -793,10 +1525,10 @@ suite "Command line":
     check pins.len == 0  # neither pin is trusted, as nimble refuses such directory
     check outcome.written.len == 0 and outcome.code == 0
     check outcome.lines == @[
-      "needless-parentheses warning: Parser proved no removal, since directory holds several " &
-      "nimble files, so no pin is trusted; got `" & root / "p" & "`.",
-      "0 to fix.",
-    ]
+      "needless-parentheses note: actual=" & quoted(root / "p") & " message=\"parser proved " &
+        "no removal, since directory holds several nimble files, so no pin is trusted\"",
+      "1 finding: 1 note.",
+    ]  # path quoted as line form quotes it, so each `\` of path on Windows reads escaped
 
 
   test "nimble file of no exact pin, and file with no nimble file above, take `nim` on PATH":
@@ -817,7 +1549,7 @@ suite "Command line":
     check outcome.lines == @[
       "p/a.nim:3: needless-parentheses to fix",
       "r/b.nim:3: needless-parentheses to fix",
-      "2 to fix.",
+      "2 findings in 2 files: 2 auto.",
     ]  # real parser proves `@(x)` and `@(y)`, and keeps `@(x[0])` and `@(y[0])`
 
 

@@ -5,7 +5,7 @@
 import ./fixtures
 
 
-const
+const  #  Fix two places, and tolerance and directions of metre-scale joins.
   PLACE_EARTH = Position(x: 0.2512598425822558, y: 0.9679196720314863, z: 0.0)
     ## Hold place one unit out from world origin, as demo's earth stands.
   PLACE_NEAR_ORIGIN = Position(x: 2.0e-6, y: -1.0e-6, z: 3.0e-6)
@@ -56,6 +56,25 @@ suite "Objects":
       let offset = d.toMultivector
       check motorSliding(offset) =~ (0.5 * offset[Basis.E1]).e23 +
           (0.5 * offset[Basis.E2]).e31 + (0.5 * offset[Basis.E3]).e12 + 1.0.e1234
+
+
+  test "a slide reads a weightless offset alone, and a motor reads back with no odd part":
+    # Fault: `motorSliding` dropped weight and every other grade of its offset, and `toMotor`
+    #   dropped every odd grade of its motor, both in silence (repository issue 970).
+    for i in 0..<SAMPLES:
+      let
+        p = PLACES[i]
+        offset = Direction(x: p.x, y: p.y, z: p.z).toMultivector
+        motor = motorSliding(offset)
+      check motor.toMotor.toMultivector =~ motor
+      expect AssertionDefect:
+        discard motorSliding(offset + 1.0.e4)
+      expect AssertionDefect:
+        discard motorSliding(offset + 1.0.e23)
+      expect AssertionDefect:
+        discard toMotor(motor + 1.0.e1)
+      expect AssertionDefect:
+        discard toMotor(motor + 1.0.e423)
 
 
   test "the inner product of two directions is their classical dot product":
@@ -119,6 +138,18 @@ suite "Objects":
       check axis.get.toMultivector ∧ line =~ 0
 
 
+  test "a read takes no horizon answer from its caller":
+    # Fault: five reads took `is_horizon` from caller, and answer that disagreed with value
+    #   gave wrong place or direction in silence (repository issue 970).
+    let line_horizon = ⊖PLANES[0]
+    check positionAnchor(line_horizon).isNone
+    check not compiles(positionAnchor(line_horizon, is_horizon = false))
+    check not compiles(direction(line_horizon, is_horizon = false))
+    check not compiles(directionHorizon(POINTS[0], is_horizon = true))
+    check not compiles(directionNormalHorizon(LINES[0], is_horizon = true))
+    check not compiles(directionNormal(line_horizon, is_horizon = false))
+
+
   test "frame of plane is orthonormal, inside plane, and normal to its normal":
     for plane in PLANES:
       let axes = frame(plane)
@@ -145,6 +176,54 @@ suite "Objects":
       check directionHorizon(attitude).isSome
 
 
+  test "a value reads in the horizon or out of it alike at each scale":
+    # Fault: norms of point at scale 1e-300 squared each coefficient to zero, so it read as
+    #   horizon point (repository issue 970). Scale past 2^512 squared them to infinity.
+    # Domain: point, line and plane of each sample, and their attitudes in horizon, each at
+    #   each power of two from 2^-1000 to 2^1000 by 100, which keeps every coefficient normal.
+    check not isHorizon(1.0e-300 * POINTS[0])
+    for i in 0..<SAMPLES:
+      for m in [POINTS[i], LINES[i], PLANES[i], ⊖LINES[i], ⊖PLANES[i]]:
+        let expected = isHorizon(m)
+        for exponent in countup(-1000, 1000, 100):
+          checkpoint &"sample {i}, scale 2^{exponent}"
+          check isHorizon(pow(2.0, float(exponent)) * m) == expected
+
+
+  test "an object on either side of the ratio of the horizon reads alike at each scale":
+    # Fault: case above held no object near ratio `TOLERANCE_ABS`, so scale by inexact factor,
+    #   bound of exact norms at 2^-540, and test of infinite weight alone each passed suite
+    #   (review of repository issue 970).
+    # Domain: point, line and plane of each sample, weight scaled to last value that reads as
+    #   horizon and to next, at each seventh power of two that keeps each coefficient normal.
+    func weighted(m: Multivector, scale: float): Multivector =
+      ## Scale each coefficient that weight norm reads, and keep each that it does not.
+      for b in Basis:
+        let is_weight = (|∘initElement(b, 1.0))[Basis.scalarAnti] != 0.0
+        result[b] = if is_weight: scale * m[b] else: m[b]
+    func isNormalAt(m: Multivector, exponent: int): bool =
+      ## Report whether each nonzero coefficient of `m`, scaled by `2^exponent`, stays normal.
+      for b in Basis:
+        if m[b] != 0.0 and (pow(2.0, float(exponent)) * m[b]).classify != fcNormal: return false
+      true
+    for i in 0..<SAMPLES:
+      for m in [POINTS[i], LINES[i], PLANES[i]]:
+        # Halve interval of weight scale until its ends are adjacent doubles.
+        var (low, high) = (0.0, 1.0)
+        check m.weighted(low).isHorizon and not m.weighted(high).isHorizon
+        while true:
+          let middle = 0.5 * (low + high)
+          if middle == low or middle == high: break
+          if m.weighted(middle).isHorizon: low = middle else: high = middle
+        for scale in [low, high]:
+          let near = m.weighted(scale)
+          check near.isHorizon == (scale == low)
+          for exponent in countup(-1100, 1100, 7):
+            if not near.isNormalAt(exponent): continue
+            checkpoint &"sample {i}, weight scale {scale}, scale 2^{exponent}"
+            check isHorizon(pow(2.0, float(exponent)) * near) == (scale == low)
+
+
   test "the incidence vocabulary answers what the classical forms answer, sign included":
     # Classical forms live HERE, in test, and algebra lives in `objects.nim`.
     #   -- holding two equal is project's purpose, and it is also what pins every
@@ -152,11 +231,14 @@ suite "Objects":
     #   scatter, so failure names same case on every run.
     var seed = 3.0
     proc pseudo(): float =
+      ## Step seeded scatter, and report its next value, between -20.5 and 20.5.
       seed = (seed * 97.31 + 33.77) mod 41.0
       seed - 20.5
     proc somewhere(): Position =
+      ## Draw seeded place.
       Position(x: pseudo(), y: pseudo(), z: pseudo())
     proc someway(): Direction =
+      ## Draw seeded direction of unit length, drawing again while it nears zero.
       var d = Direction(x: 0, y: 0, z: 0)
       while norm(d) < 0.1: d = Direction(x: pseudo(), y: pseudo(), z: pseudo())
       normalize(d).get

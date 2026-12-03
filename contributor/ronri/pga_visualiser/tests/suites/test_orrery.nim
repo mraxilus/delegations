@@ -14,16 +14,16 @@ import ../../src/pga_visualiser/orrery {.all.}
 #   arrangement scaled down would no longer be stress case these cases exist to check.
 when OBJECTS_MAX >= countObjects(SCALE_ORRERY_DEFAULT):
   suite "Orrery":
-    ## Check demo preset, heaviest scene this build draws, against world it claims.
-    ##   Real solar neighbourhood to scale: these bodies stand where they really stand, as
-    ##   large as they really are, one unit one astronomical unit.
-    ##   That claim needs checking as much as counting does, and it is one thing no
-    ##   amount of looking at picture would catch.
+    #  Check demo preset, heaviest scene this build draws, against world it claims.
+    #    Real solar neighbourhood to scale: these bodies stand where they really stand, as
+    #      large as they really are, one unit one astronomical unit.
+    #    That claim needs checking as much as counting does, and it is one thing no
+    #      amount of looking at picture would catch.
 
+    #  Name which sizes this build's pool can actually hold.
+    #    Every size at shipped capacity; at reduced one suite is skipped whole by guard
+    #      above, so this only ever narrows for capacity between two.
     const scales_held = block:
-      ## Name which sizes this build's pool can actually hold.
-      ##   Every size at shipped capacity; at reduced one suite is skipped whole by guard
-      ##   above, so this only ever narrows for capacity between two.
       var held: seq[ScaleOrrery]
       for scale in ScaleOrrery:
         if OBJECTS_MAX >= countObjects(scale): held.add(scale)
@@ -41,6 +41,18 @@ when OBJECTS_MAX >= countObjects(SCALE_ORRERY_DEFAULT):
       ## Compare to relative tolerance, since radii here run down to hundredths of metres.
       ##   `=~` widens to absolute tolerance under one, which is every size in this scene.
       abs(a - b) <= parts * max(abs(a), abs(b))
+
+
+    test "a turn that cannot turn, or reads no direction back, fails and names its value":
+      # Fault: turn about axis with no direction, or by motor that carries nothing into
+      #   horizon, kept direction in silence (repository issue 970).
+      let toward = Direction(x: 0.6, y: 0.8, z: 0.0)
+      check turnedAbout(toward, Direction(x: 0, y: 0, z: 1), 0.5 * PI) =~
+          Direction(x: -0.8, y: 0.6, z: 0.0)
+      expect AssertionDefect:
+        discard turnedAbout(toward, Direction(x: 0, y: 0, z: 0), 1.0)
+      expect AssertionDefect:
+        discard turnedBy(toward, Multivector())
 
 
     test "every size fills its own target exactly, and the largest leaves two handles":
@@ -590,6 +602,7 @@ when OBJECTS_MAX >= countObjects(SCALE_ORRERY_DEFAULT):
         of Kind.Plane: discard
       check lines == @["sol ∧ earth", "earth ∧ luna"]
       proc lies(line, point: Multivector): bool =
+        ## Report whether `point` lies on `line`, to single precision.
         let place = unitize(point)
         for b in Basis:
           if abs(wedge(line, place)[b]) > TOLERANCE_SINGLE: return false

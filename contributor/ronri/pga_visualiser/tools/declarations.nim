@@ -104,6 +104,15 @@ func renderDeclaration*(signature: string): string =
   "declare function " & name & "(" & rendered.join(", ") & "): " & returned & ";"
 
 
+func renderDeclarations*(lines: openArray[string]): seq[string] =
+  ## Render one TypeScript declaration for each `exportc` signature of `lines`.
+  ##   Signature that cannot be read leaves none, so each call of that export fails type check.
+  for i, line in lines:
+    if "{.exportc" notin line: continue
+    let rendered = lines.signatureAt(i).renderDeclaration
+    if rendered.len > 0: result.add rendered
+
+
 func renderRecord*(lines: openArray[string], name: string): string =
   ## Render TypeScript interface from Nim object type of `name`; empty where absent.
   ##   Read from bridge rather than kept beside it, so record crossing boundary has one

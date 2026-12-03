@@ -21,7 +21,7 @@
 import ../pga_visualiser/share
 
 
-const
+const  #  Say whether this build samples, and how often.
   IS_SAMPLER_BUILT* = defined(linux) and compileOption("stacktrace")
     ## Say whether this build can sample at all: Linux timer, and Nim's frames to walk.
   NANOSECONDS_SAMPLE = 4_000_000

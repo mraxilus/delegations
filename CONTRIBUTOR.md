@@ -50,10 +50,10 @@ Two reads before any other work, one list to carry, and work to hand off.
 `GUIDE.md` holds the rest, under "The queue and the shared allowance".
 
 **Do a single task yourself.** Where two independent tasks wait, start one subagent, and do the
-other yourself while it runs. Where three or more wait, do what suits them best. A `critic`, a
-`resolver` or a `reviewer` starts even alone, since a fresh read finds what the writer misses.
-Each subagent starts fresh, a critic checks its report, and you predict each one and reflect on
-its result. `GUIDE.md`, Work for subagents, gives the test, the prompt and the steps.
+other yourself while it runs. Where three or more wait, do what suits them best. Weigh each
+subagent against its likely gain, and do small or minor work yourself. Each subagent starts
+fresh, and you predict each one and reflect on its result. `GUIDE.md`, Work for subagents, gives
+the test, the prompt, and the kinds that a critic checks.
 
 ## Carry the unchecked list in the open
 
@@ -72,11 +72,12 @@ The role line and the label are not on it. The `body` hook reads every post befo
    request). The `draft` workflow returns a ready pull request to draft on a push. What stays
    yours is the intent before the push, and to mark it ready again after. The return to draft
    also takes `architect` off, unless a decision still waits on the item (Boundaries).
-4. **The URL of a published page in the message** (`GUIDE.md`, Output contract). No check
-   reads it, in the message or in the pull request.
-5. **Change ends by showing itself**: a picture, a worked example, or one line on why neither
-   one fits (Before you open a pull request). The `body` hook and `check-role` hold that the
-   Evidence section opens with a summary, and reading holds what it shows.
+4. **The URL of a published page, and each picture, in the message** (`GUIDE.md`, Output
+   contract). No check reads them, in the message or in the pull request.
+5. **Change ends by showing itself before and after**, as whoever meets it sees it. That is two
+   pictures, two worked examples, or one line on why neither fits (Before you open a pull
+   request). The `body` hook and `check-role` hold that the Evidence section opens with a
+   summary, and reading holds what it shows.
 6. **Glossary term or standard proposed, and never written on sight** (`GUIDE.md`, Glossary
    process).
 
@@ -322,6 +323,16 @@ API of a test driver.
   call `types` rather than repeat it, and `drive` fetches and builds everything it needs
   itself. A driven check that first wants some other verb run by hand is a check that the
   runner will not run.
+- **Scripts take base JavaScript, Node built-ins and the tools of the build alone.** `koch check`
+  refuses each package that a page or a tool ships, as `dependencies` names it. It also refuses a
+  dev dependency, an import and a page script from another host that its list lacks. The list
+  of `curator/audit/src/packages_node.nim` holds `@playwright/test`, `typescript` and
+  `@types/node`. A Node built-in takes its `node:` form, as `node:fs`. A tool that base
+  JavaScript cannot replace joins the list through a process-change issue, with its reason.
+- **Keep each package up to date, security fixes first.** The `npm` workflow runs
+  `koch advisories` on each lock each week. Where npm names a package of your lock in an
+  advisory, one issue on your role stays open. Move that package to its fix, and the next run
+  closes the issue. A package behind its latest release prints a line that fails nothing.
 
 ## Data
 
@@ -502,23 +513,28 @@ Its `system` verb declares `libbrotli1` where its pages ship `woff2`, because `k
   opens it rather than rebuilds it. To name a page is not evidence about a page. Where you
   cannot publish a page again before review, say which pages would change, and why they are
   not up now.
-- **End by showing the thing, and not only by a count of it.** Where it is visual, give a
-  screenshot of the end product, built from the commit you ask to merge. Give one before and
-  one after where something changed, because one picture proves that a thing exists and two
-  prove that it changed. Where it is not visual, give a worked example. That is the command
-  and its real output, the refusal that a check now gives, or the line whose meaning changed.
-  Never give a description of what would happen.
-- **Where there is genuinely nothing to show**, such as a cache key or a stamp, write that,
-  and why. A screenshot cannot reach a pull request through an API, and Pages and assets keeps
-  binaries out of the repository. So it goes in the message that says the work is ready, and the
-  pull request carries the figures.
-- **Open it as a draft; mark it ready only when it is, and put it back the moment you intend
-  another commit.** Ready means CI green on the runner, every review comment answered, and
-  nothing you still intend to change. A draft says "not yet" in the one place the Architect
-  looks, and an open pull request says "merge me". Local green is not the signal, because
+- **Show the change before and after, as whoever meets it sees it, and not by a count alone.**
+  That is a person who opens a page, a person at a terminal, or a delegate that reads a hook.
+  One picture proves that a thing exists, and two prove that it changed.
+  - Where it is visual, give two screenshots of the same view, at the same size and with the
+    same data. Take the before from `main`, and the after from the commit you ask to merge. A
+    `driver` can take both.
+  - Where it is not visual, give a worked example of each. That is the command and its real
+    output, the message that a check gives, or the line whose meaning changed.
+  - Where the change adds a thing that did not exist, the before is its absence, in one line.
+  - Never give a description of what would happen.
+- **Where there is genuinely nothing to show**, such as a cache key or a stamp, write that, and why.
+  A body can show an image only from an address that hosts it. No API puts a screenshot into the
+  store of GitHub, and Pages and assets keeps binaries out of the repository. So both pictures go as
+  files in the message that says the work is ready. The pull request carries the figures and the
+  link of each page.
+- **Open it as a draft; mark it ready only when it is, and put it back the moment you intend another
+  commit.** Ready means a `reviewer` read its diff, CI green on the runner, every review comment
+  answered, and nothing you still intend to change. A draft says "not yet" in the one place the
+  Architect looks, and an open pull request says "merge me". Local green is not the signal, because
   `koch check` and the runner disagree whenever the machines differ, which is what the runner is
-  for. A record entry still to write, a figure under measurement, or a fix you just found
-  each sends it back to draft. Mark it ready again after.
+  for. A record entry still to write, a figure under measurement, or a fix you just found each sends
+  it back to draft. Mark it ready again after.
 - **The Architect merges what is green and ready**, promptly and correctly. Intent that
   lives only in your working copy is not a signal. A commit you have not pushed is one that
   nobody else can see. Either push before you mark it ready, or draft it while you finish.

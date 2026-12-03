@@ -2,6 +2,9 @@
 
 The name `rictadni` is a lujvo of the tanru `tricu tadni`, tree and study. It means a
 dendrologist, a person who studies trees. `tagger read rictadni` reads it as the tag `tricu+tadni`.
+Each project of `bangu` takes the name of a role that tends trees, as
+[the README of the domain](../README.md) says. This project is the dendrologist: it studies the
+tree that `ricyso'o` builds for each tag.
 
 A system that tags anything with lojban words and finds it again. A tag is a gismu or a lujvo.
 The project `ricyso'o` reads each tag, and this project reduces it to the words of its tanru.
@@ -51,6 +54,8 @@ nim r tools/build.nim suggester                   # build binaries/suggester, wi
 nim r tools/build.nim examples                    # write worked examples of suggester
 nim r tools/build.nim lists                       # write both lists again from lojban-common
 nim r tools/build.nim head                        # compare committed lists with lojban-common
+nim r tools/build.nim page                        # build tag page into build/page/tagger.html
+nim r tools/build.nim drive                       # build tag page, run its suite, collect it
 ```
 
 The build needs the compiler that `rictadni.nimble` pins, and `libssl3`, because
@@ -111,7 +116,8 @@ position, and the tool keeps the rest. If the tool keeps no gismu, it exits 1.
 A text of at most 64 bytes that reads as a tag of at most six words asks no service, and needs no
 key. The tool then prints the gismu of that tag, and leaves out its cmavo.
 
-Usage: `suggester [--record:<directory>|--replay:<directory>] [--] <text>...|<url>|-`
+Usage: `suggester [--record:<directory>|--replay:<directory>] [--] <text>...|<url>|-`, or
+`suggester [--record:<directory>|--replay:<directory>] --serve[:<port>]` for the tag page.
 
 Before `--`, a word that starts with `-` and is no flag is a usage error, wherever it stands. So
 a mistyped flag never sends a paid request. Put `--` before a text that holds such a word.
@@ -120,8 +126,8 @@ a mistyped flag never sends a paid request. Put `--` before a text that holds su
 |---|---|---|
 | `RICTADNI_SERVICE` | `claude` | `claude`, `openrouter`, or `chat` for another server |
 | `RICTADNI_ENDPOINT` | the URL of the service | `chat` needs one |
-| `RICTADNI_MODEL` | `claude-opus-5-5`, or `anthropic/claude-opus-5.5` | `chat` needs one |
-| `RICTADNI_EFFORT` | `medium`, none for `chat` | `low`, `medium`, `high`, `xhigh` or `max` |
+| `RICTADNI_MODEL` | `claude-sonnet-5-5`, or `anthropic/claude-sonnet-5.5` | `chat` needs one |
+| `RICTADNI_EFFORT` | `xhigh`, none for `chat` | `low`, `medium`, `high`, `xhigh` or `max` |
 | `RICTADNI_API_KEY` | none | The key, read first |
 | `RICTADNI_WORKSPACE` | none | Workspace ID for a key that no workspace scopes |
 
@@ -167,7 +173,7 @@ To read a file, give its message to `protoc`. Run this command from the folder o
 
 ```sh
 tail -c +29 build/examples/390a130dbd59a40f.exchange |
-  protoc --decode=lojban_tagger.Exchange app/exchanges.proto
+  protoc --decode=rictadni.Exchange app/exchanges.proto
 ```
 
 The command prints the first hop of the example `page` as text. `app/exchanges_example.txtpb`
@@ -175,14 +181,39 @@ holds the same text. `head -n 1` prints the line that names the format.
 
 ## Pages
 
-The project publishes no page.
+The tag page takes a pasted text and shows the gismu that a person might search by to find it.
+It has two front ends, which share one source, `pages/tagger.html`:
+
+- **On your machine.** Build the page, then serve it from the project folder:
+
+  ```sh
+  nim r tools/build.nim page
+  binaries/suggester --serve
+  ```
+
+  Open `http://127.0.0.1:8461/`. The form sends each text to `suggester` itself, with your key
+  and the default model, and the page shows the gismu and the report. `--serve:<port>` takes
+  another port, and `RICTADNI_PAGE` names another built page. The server answers only requests
+  of its own host and origin, and no other site may frame it. It has no token, so each user of
+  your machine can spend your key through it.
+- **As an Artifact on claude.ai.** The published page is at
+  `https://claude.ai/artifact/VCrXVVid41EzZSx67N9SCr`, and only its owner can open it. It asks
+  Opus 5.5 at effort `high` through the Claude usage of the viewer, and needs no key.
+
+Both front ends read each answer with the reader of `suggester`, compiled to JavaScript for the
+page.
 
 ## Status
+
+The tag page serves on your machine, and a suite posts a text to it and reads the report back.
+`nim r tools/build.nim drive` runs a suite of the page in Chromium. Its Artifact has not asked
+Claude live yet, so the answers of Opus at `high` without a schema are unmeasured.
 
 The tags, the index, the search and the command line work, and the suites hold them to CLL. They
 read each word through `ricyso'o`.
 
 `suggester` works on recorded replies. On 2026-10-31, it read a live page,
-`https://www.gutenberg.org/ebooks/11`, through the HTTP proxy of a sandbox with TLS. A loopback
-stand-in for the Messages API took its request. It has read no live reply of a service yet.
-Nothing here has been read line by line by a human.
+`https://www.gutenberg.org/ebooks/11`, through the HTTP proxy of a sandbox with TLS. On
+2026-11-26, it read one live reply of the Messages API through the proxy of a cloud sandbox. A
+text of 125 bytes gave 14 gismu, and the replay of that exchange file gave the same 14. Nothing
+here has been read line by line by a human.

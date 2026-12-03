@@ -76,7 +76,7 @@ const STEPS*: array[11, Step] = [
   ##   Closes with attitude taken down to line, then plane, in horizon.
 
 
-const
+const  #  Reserve inks that startup scene's ground and origin wear.
   INK_SEED_GROUND* = Ink.Olive
     ## Reserve ink startup scene's ground plane wears.
     ##   Reserved rather than cycled: `ground` is seed every later step derives against, and
@@ -109,6 +109,7 @@ proc addSeeds*(scene: var Scene, now = 0.0) =
   var index_ink = 0
 
   proc inkNext(): Ink =
+    ## Take next cycled ink, passing over two that seeds reserve.
     while inkCycled(index_ink) in [INK_SEED_GROUND, INK_SEED_ORIGIN]: inc index_ink
     result = inkCycled(index_ink)
     inc index_ink

@@ -52,6 +52,15 @@
   --open: #f0c060; --open-wash: #3a3018;
 }
 
+/* le sarji be lo papri: le cmene be le se finti, ba bo ro papri */
+.views { display: flex; flex-wrap: wrap; gap: 4px 18px; padding-block: 0 10px;
+  border-bottom: 1px solid var(--rule); font-size: .9rem; }
+.views a, .views span { color: var(--muted); text-decoration: none; }
+.views > :first-child { font-family: var(--serif); font-weight: 600; color: var(--ink);
+  margin-right: auto; }
+.views a:hover { color: var(--accent); }
+.views .here { color: var(--ink); box-shadow: inset 0 -2px 0 var(--ink); }
+
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--sans);
   padding-left: max(16px, env(safe-area-inset-left, 0px));
@@ -116,8 +125,22 @@ pre .open { color: var(--open); }
 .card.err { fill: var(--fail-wash); stroke: var(--fail); }
 .edge { stroke: var(--muted); stroke-width: 1.2; fill: none; }
 .part.open .box { fill: var(--open-wash); stroke: var(--open); }
+.t.inc { fill: var(--open); }
+.box.inc, .card.inc, .part.open .box.inc { fill: var(--open-wash); stroke: var(--open);
+  stroke-dasharray: 4 3; }
+.part.open .box.err { fill: var(--fail-wash); stroke: var(--fail); }
+.span polyline { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 2 3; }
+.span.err polyline { stroke: var(--fail); stroke-dasharray: none; }
+.span.inc polyline { stroke: var(--open); }
+.span.err .t { fill: var(--fail); }
+.span.inc .t { fill: var(--open); }
 </style>
 <main class="page" lang="jbo">
+  <nav class="views" aria-label="lo papri">
+    <span>ricyso'o</span>
+    <span class="here" aria-current="page">tricu be lo mivyselci'a</span>
+    <a href="https://claude.ai/artifact/JBUrkStKSKwpnr1DdCaow5">linji be lo selci'a</a>
+  </nav>
   <header>
     <div class="eyebrow">ricyso'o · lo mivyselci'a</div>
     <h1>tricu be lo mivyselci'a</h1>

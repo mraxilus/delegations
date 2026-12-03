@@ -25,7 +25,7 @@ import pga
 import ./[bound, catalogue, inspector, kinds, report]
 
 
-const
+const  # Name algebra this build inspects, its metric, and keys each pair of functions shares.
   NAME_ALGEBRA = (if IS_CONFORMAL: "cga" else: "rga") & $DIMENSIONS & "d"
     ## Name of algebra this build inspects; umbrella spells same, kept here to stay entry.
   METRIC = Metric(dimensions: DIMENSIONS, is_conformal: IS_CONFORMAL)
@@ -67,17 +67,30 @@ func keyLibrary(p: Measurand): string =
 
 func keyReference(p: Measurand): string =
   ## Get key of reference function measurand names, operands read off argument names.
-  let
-    open = p.reference.find('(')
-    close = p.reference.rfind(')')
-  if open < 0 or close < open: return ""
+  ##   Reached by `tests/suites.nim` through `{.all.}`.
+  ##   Conversion of one call, as `Antiscalar(normWeightSquared(m))`, takes key of that call,
+  ##     since conversion to distinct type emits no C function of its own.
+
+  # Read through each conversion of one call to call it converts.
+  var call = p.reference
+  while true:
+    let
+      open = call.find('(')
+      close = call.rfind(')')
+    if open < 0 or close < open: return ""
+    let inside = call[open+1..<close]
+    if '(' notin inside or ',' in inside: break
+    call = inside
+
+  # Key call by its head and stems of operands its arguments name.
+  let open = call.find('(')
   var stems: seq[string]
-  for argument in p.reference[open+1..<close].split(','):
+  for argument in call[open+1..<call.rfind(')')].split(','):
     case argument.strip
     of "m": stems.add stemReference(p.operands[0])
     of "n": stems.add stemReference(p.operands[1])
     else: discard
-  p.reference[0..<open] & "(" & stems.join(",") & ")"
+  call[0..<open] & "(" & stems.join(",") & ")"
 
 
 func keyDense(p: Measurand): string =

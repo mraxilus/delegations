@@ -266,7 +266,7 @@ indicator 413= (UI | CAI) [NAI] | Y | DAhO | FUhO
   ##   .i le javni cu pagbu le romoi jicmu gerna pe `EBNF` gi'e mintu le selci'a pe `CLL 1.1`
 
 
-type
+type  # lo klesi pe le gerna
   Terminal* = distinct int  ## lo selma'o .a `BRIVLA` .a `CMENE` vu'o noi genlei lo valsi
 
   Symbol = object
@@ -314,6 +314,13 @@ type
       ##       kancu be le gerna valsi
     expected*: seq[Terminal]
       ## lo genvla poi su'o cumtricu cu tcidu ke'a bu'u `at` ku'o ja'i le porsi pe le namcu
+    opened*: int
+      ## lo stuna'u pe le genvla poi le javni poi ca'o kalri cu krasi bu'u ke'a
+      ##   .i le javni cu se denpa lo cmima poi pu tcidu su'o genvla gi'e traji lo ka cnino
+      ##   .i va'o lo nu no javni poi selcme cu ca'o kalri kei le stuna'u cu du `at`
+    wanted*: seq[string]
+      ## lo cmene be ro javni poi selcme gi'e se denpa lo cmima poi pu tcidu su'o genvla
+      ##   .i le liste cu porsi ja'i le lerfu gi'e vasru ro cmene pa roi
 
   Node* = object
     ## lo jgena pe lo tricu
@@ -350,13 +357,15 @@ type
         ##   .i le srejge poi `readGrammarMarked` dunda ke'a cpacu le jvasni
       expected: seq[Terminal]
         ## lo genvla poi su'o cumtricu cu tcidu ke'a bu'u `at` ku'o ja'i le porsi pe le namcu
+      opened: int  ## lo stuna'u pe le genvla poi le javni poi ca'o kalri cu krasi bu'u ke'a
+      wanted: seq[string]  ## lo cmene be ro javni poi selcme gi'e se denpa
 
   Item = tuple[production, dot, origin: int]
     ## lo cmima pe `Earley` zi'e noi vasru lo basyjva .e lo stuzi be lo nu tcidu ne'i le basyjva
     ##     be'o .e le selcmi poi le cmima cu cfari ne'i ke'a
 
 
-const
+const  # lo stodi pe le gerna
   TERMINAL_BRIVLA* = Terminal(ord(Selmaho.high) + 1)  ## lo brivla noi gismu ja lujvo ja fu'ivla
   TERMINAL_CMENE* = Terminal(ord(Selmaho.high) + 2)  ## lo cmene
   REWRITES = [
@@ -783,7 +792,7 @@ func firsts(grammar: Grammar, head: int): seq[Terminal] {.compileTime.} =
         if not grammar.nullable[symbol.code]: break
 
 
-const
+const  # lo stodi pe lo namcu .e lo lerfu
   HEAD_NUMBER = GRAMMAR_EBNF.headNamed("number")  ## le jvasni pe `number` noi ckini li 812
   HEAD_LERFU_STRING = GRAMMAR_EBNF.headNamed("lerfu-string")
     ## le jvasni pe `lerfu-string` noi ckini li 817
@@ -823,7 +832,7 @@ const WIDTH_KEY = high(int32) div GRAMMAR_EBNF.heads.len
   ##   .i `fillSets` cu cipra lo du'u lo te kancu be lo genvla pe ro pagbu cu mleca le namcu
 
 
-type
+type  # lo klesi pe le mulcmi
   Completions = seq[Table[int, seq[int]]]
     ## lo basyjva poi mulno ne'i ro selcmi ku'o ja'i lo jvasni .e lo kraselcmi to `keyCompleted` toi
 
@@ -1071,24 +1080,36 @@ func refusal(sets: openArray[seq[Item]]): ReadingGrammar =
   ##   .i lo cmima poi cfari ne'i le selcmi cu tcidu no genvla gi'e cusku no javni
   ##   .i lo genvla poi le cmima pe le selcmi cu denpa ke'a du lo genvla poi su'o cumtricu cu tcidu
   ##       ke'a vi
+  ##
+  ## ni'o lo cmima poi pu tcidu su'o genvla gi'e denpa pa javni poi selcme cu cusku le javni
+  ##   .i le krasi be le cmima poi traji lo ka cnino cu krasi le javni poi ca'o kalri
+  ##   .i lo djujva cu na selcme gi'e se denpa no da ki'u lo nu le cmene be ri cu cmene lo drata
+  ##       javni
   var last = sets.high
   while sets[last].len == 0: dec last
   var
     best = none(Item)
     expected: seq[Terminal]
+    wanted: seq[string]
+    opened = -1
   for item in sets[last]:
     template body: untyped = GRAMMAR_EBNF.productions[item.production].body
       ## sinxa le porsi be lo sinxa pe le basyjva pe le cmima
       ##   .i lo nu pilno `let` cu rinka lo nu fukpi le porsi
     let is_waiting = item.dot < body.len
     if is_waiting and body[item.dot].is_terminal: expected.add Terminal(body[item.dot].code)
+    elif is_waiting and item.origin < last and GRAMMAR_EBNF.numbers[body[item.dot].code].isSome:
+      wanted.add GRAMMAR_EBNF.names[body[item.dot].code]
+      opened = max(opened, item.origin)
     if is_waiting and item.origin < last and (best.isNone or item.origin >= best.get.origin):
       best = some(item)
   let head = if best.isSome: GRAMMAR_EBNF.productions[best.get.production].head
              else: GRAMMAR_EBNF.start
   expected = expected.sortedByIt(int(it)).deduplicate(isSorted = true)
+  wanted = wanted.sorted.deduplicate(isSorted = true)
   ReadingGrammar(
     is_read: false, at: last, rule: head.ruleNamed, head: head, expected: expected,
+    opened: (if opened < 0: last else: opened), wanted: wanted,
   )
 
 
@@ -1326,7 +1347,7 @@ func readWhole(terminals: openArray[Terminal]): ReadingGrammar =
 
 #[ ni'o ni'o ni'o lo nu tcidu ro pagbu ]#
 
-const
+const  # lo selma'o poi krasi gi'a fanmo gi'a jorne lo selci'a
   OPENERS* = [Selmaho.Tuhe, Selmaho.Lu, Selmaho.To]
     ## lo selma'o poi krasi lo selci'a ne'i lo selci'a
     ##   .i le selma'o cu pagbu `statement-3` .e `sumti-6` .e `free` to le javni pe li 14 .e li
@@ -1474,7 +1495,9 @@ func shift(node: var Node, by: int) =
   ##       du li 0
   if node.is_terminal: node.at += by
   else:
-    if node.stop.isSome: node.stop.get.at += by
+    if node.stop.isSome:
+      node.stop.get.at += by
+      node.stop.get.opened += by
     for child in node.children.mitems: child.shift(by)
 
 
@@ -1705,7 +1728,9 @@ func toError(reading: ReadingGrammar, children: sink seq[Node]): Node =
   let rule = reading.head.toRule
   Node(
     is_terminal: false, rule: rule.name, number: rule.number, children: children,
-    stop: some(Stop(at: reading.at, expected: reading.expected)),
+    stop: some(Stop(
+      at: reading.at, expected: reading.expected, opened: reading.opened, wanted: reading.wanted,
+    )),
   )
 
 
@@ -1799,6 +1824,7 @@ func markPart(charts: var ChartsKept, terminals: openArray[Terminal], part: Slic
     return
   result = reading.toError(charts.everywhere.islands(terminals, part.a, part.b + 1))
   result.stop.get.at += part.a
+  result.stop.get.opened += part.a
 
 
 func markText(

@@ -513,7 +513,7 @@ void main() {
   ##     shares plain fragment stage.
 
 
-const
+const  #  Count corners of dome's and ring's static buffers.
   COUNT_CORNERS_DOME = 6 * LATITUDES_HORIZON * LONGITUDES_HORIZON
     ## Count corners dome's static buffer holds.
     ##   `mesh.domeCorners` emits exactly this many unit directions.
@@ -525,7 +525,7 @@ const
 
 #[ Type Definitions ]#
 
-type
+type  #  Define every OpenGL name renderer allocates, and one view over buffer.
   Renderer* = object  ## Define every OpenGL name visualiser allocates.
     program: gl.Uint
     location_view_projection: gl.Int
@@ -639,11 +639,11 @@ proc linkProgram(source_vertex, source_fragment: string): gl.Uint =
 
 #[ Renderer Lifetime ]#
 
-const
+const  #  Hold views of each record and corner buffer, by attribute location.
   VIEWS_POINT = [
     (gl.Uint(1), gl.Int(3), 0), (gl.Uint(2), gl.Int(1), 3), (gl.Uint(3), gl.Int(4), 4),
   ]  ## Hold point record's three views over `mesh.Vertex`.
-    ## Centre, radius then colour, after corner's one at location zero.
+    ##   Centre, radius then colour, after corner's one at location zero.
   VIEWS_CORNER_FLAT = [(gl.Uint(0), gl.Int(2), 0)]
     ## Hold one view over corner buffer of `(end, side)` pairs, ribbon's and disc's alike.
   VIEWS_CORNER_DOME = [(gl.Uint(0), gl.Int(3), 0)]

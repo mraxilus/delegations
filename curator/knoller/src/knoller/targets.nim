@@ -12,11 +12,11 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, sequtils, strutils]
+import std/[algorithm, options, sequtils, strutils]
 import ./[reports, tokens]
 
 
-type
+type  #  TODO: Document.
   Target = object  ## Define one `to<Target>` call to write subject first.
     line: int  ## Zero-based line.
     first: int  ## Byte offset of callee.
@@ -25,7 +25,7 @@ type
     got: string  ## Call as written.
 
 
-const
+const  #  TODO: Document.
   PASSES_MAX = 8  ## Passes target fixer takes at most; each writes calls nesting none.
 
 
@@ -83,11 +83,16 @@ func checkTargets*(path, source: string): seq[Report] =
   ## Report `to<Target>` prefix call whose plain subject could come first (STYLE.md §5).
   ##   Named by its suite and `fixes.nim` alone until static pass calls it (`fixes.nim`).
   for target in source.targets:
+    let (column, span) = source.placedIn(target.first, target.after)
     result.add initReport(
       path,
       target.line + 1,
       Rule.SubjectTarget,
       "`to<Target>` takes its plain subject first, as `b.toDigits`; got `" & target.got & "`.",
+      expected = some(target.shaped),
+      help = "write the subject first, then `.` and the call",
+      column = column,
+      span = span,
     )
 
 
