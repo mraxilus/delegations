@@ -8,8 +8,9 @@ bases.
 So the code reads line by line beside the book.
 
 **What it costs.** Nothing at run time, but a compiler message prints the basis-set type, such as
-`Multivector2`, and not the object name. A `Motor` applied to a `Point` returns the type named
-`Flector`, and not `Point`. The names cover rga4d and cga5d alone.
+`Multivector2`, and not the object name. At rga4d, a `Motor` applied to a `Point` returns the
+type named `Flector`, and not `Point`. The names cover the four algebras of the book, and `Motor`
+and `Flector` stand at the two rigid ones alone.
 
 ## Problem
 
@@ -24,9 +25,14 @@ Each name is an alias of one named basis-set type of the library. It stands in
 dimensions and the metric.
 
 - **Rigid names.** At rga4d, `Point` is `Multivector1`, `Line` is `Multivector2` and `Plane` is
-  `Multivector3`. `Motor` is `MultivectorEven`, and `Flector` is `MultivectorOdd`.
+  `Multivector3`. `Motor` is `MultivectorEven`, and `Flector` is `MultivectorOdd`. At rga3d,
+  `Point` and `Line` name the same types, and no `Plane` stands.
+- **Parity of the motor.** A motor is the product of two reflections, and a flector of one or
+  three. At rga3d each reflection is in a line, and two lines give grades 1 and 3. So there
+  `Motor` is `MultivectorOdd`, and `Flector` is `MultivectorEven`.
 - **Conformal names.** At cga5d, `PointRound` is `Multivector1`, `Dipole` is `Multivector2`,
-  `Circle` is `Multivector3` and `Sphere` is `Multivector4`.
+  `Circle` is `Multivector3` and `Sphere` is `Multivector4`. At cga4d, the first three stand, and
+  no `Sphere`.
 - **No new type.** An alias adds no type, so each name has the size, the alignment and the
   products of its basis-set type. Each product of P04 that reaches the bases of an object returns
   that object. So the wedge of two points already is a `Line`, with no conversion.
@@ -40,14 +46,15 @@ dimensions and the metric.
 
 ## Costs
 
-- **Two algebras.** The names cover rga4d and cga5d alone, the algebras of 3D space that the book
-  uses. At rga3d and cga4d, `laws.nim` holds that no name stands.
+- **Four algebras.** The names cover rga3d, rga4d, cga4d and cga5d, the algebras of 2D and 3D
+  space that the book uses. `Motor` and `Flector` stand at the two rigid ones alone, while D23
+  waits.
 - **Guard on the dimension.** At pin, each module-level `when` of the library tests the metric
   alone, or a compile option. The library generates all that depends on the dimension. The guard
   of this change on one value of `DIMENSIONS`, joined with the metric, is the first of its form in
-  the library.
+  the library, and the change holds four of them.
 - **Place.** The names stand beside the basis-set types, where a TODO of the author lists `Point,
-  Line, Plane, Volume, Motor, Flector`. Their guard is the first module-level `when` of
+  Line, Plane, Volume, Motor, Flector`. Their four guards are the first module-level `when` of
   `pga/multivectors.nim`. A TODO of `pga.nim` also lists the objects, and this change leaves it as
   it stands. A caller reaches the names through `pga`, which exports that module whole.
 - **No flat objects.** The flat objects wait on the flat basis-set types, which the library does
@@ -56,11 +63,13 @@ dimensions and the metric.
   it as `Multivector2`, and not as `Line`. The name of an object shows only where the importer
   writes it. A law holds that two types are equal, and no law holds the name that a compiler message
   prints.
-- **Moved objects.** A product returns what its table can reach, as P04 states. So a `Motor`
-  applied to a `Point` or a `Plane` returns `MultivectorOdd`, which this change names `Flector`,
-  and applied to a `Line` it returns `Motor`. The antiproduct `⟇` of two planes holds 7 bases, so
-  it is no `Motor`. A caller narrows each result with `toMultivectorOf`. The norms, `unitize` and
-  `-` take a whole `Multivector` alone, so a caller widens an object for them.
+- **Moved objects.** A product returns what its table can reach, as P04 states. At rga4d, a
+  `Motor` applied to a `Point` or a `Plane` returns `MultivectorOdd`, named `Flector`, and applied
+  to a `Line` it returns `Motor`. At rga3d, a `Motor` applied to a `Point` returns `Motor`, and
+  applied to a `Line` it returns `Flector`. The antiproduct `⟇` of two planes holds 7 bases, so it
+  is no `Motor`, but `⟇` of two lines at rga3d is one. A caller narrows each result with
+  `toMultivectorOf`, and widens an object for the norms, `unitize` and `-`, which take a whole
+  `Multivector` alone.
 - **Callers.** No function or test of the library names an object, so none migrates there.
 - **Callers in this project.** `src/pga_benchmark/widening.nim` imports `pga` and exports the
   typed references. These declare their own `Point`, `Line`, `Plane`, `Motor`, `PointRound`,
@@ -72,12 +81,17 @@ dimensions and the metric.
 
 ## Open decisions
 
-None. The Architect ruled each decision of this proposal on [the list of decisions
-(#921)](https://github.com/mraxilus/delegations/issues/921). The rulings are D20 a, D21 b, D22 b,
-D23 a, D24 a and D25 b. No name stands at rga3d or at cga4d until a later change adds names with
-their laws. `MultivectorOdd` and `MultivectorEven` stay unnamed at cga5d, where the motion operator
-is antieven. The names of flat objects wait for the flat types, and the names stand beside the
-basis-set types.
+- Name `MultivectorOdd` and `MultivectorEven` at cga4d and cga5d as `Motor` and `Flector` too, or
+  keep them unnamed, as here (D23 on [the list of decisions
+  (#921)](https://github.com/mraxilus/delegations/issues/921)). There a product of reflections in
+  spheres also dilates and transverses. The operator pages of [the wiki of the conformal
+  algebra][conformal] of Lengyel call none a motor, and that wiki has no page `Motor`.
+
+The Architect ruled each other decision of this proposal there: D20 a, D21 a, D22 a, D24 a and
+D25 b. So the names stand at the four algebras of the book, the names of flat objects wait for the
+flat types, and the names stand beside the basis-set types.
+
+[conformal]: https://conformalgeometricalgebra.org/wiki/index.php?title=Main_Page
 
 ## Landing
 
@@ -94,14 +108,22 @@ basis-set types.
 `laws.nim` imports the library with P04 and this change applied, and nothing else. It holds these
 laws on 256 seeded samples:
 
-- At rga4d, the wedge of two points is a `Line`, and the wedge of three points is a `Plane`.
-- At rga4d, `Motor` holds 8 coefficients of even grades, and `Flector` holds 8 of odd grades.
-- At cga5d, the wedge of two round points is a `Dipole`, of three a `Circle`, and of four a
-  `Sphere`.
+- At rga3d and rga4d, the wedge of two points is a `Line`. At rga4d, the wedge of three points is
+  a `Plane`.
+- At both, the product of two reflections lies in `Motor`, and one reflection and the product of
+  three lie in `Flector`. A reflection is in a line at rga3d, and in a plane at rga4d.
+- `Motor` holds 4 coefficients of odd grades at rga3d, and 8 of even grades at rga4d. `Flector`
+  holds as many of the other parity.
+- At cga4d and cga5d, the wedge of two round points is a `Dipole`, and of three a `Circle`. At
+  cga5d, the wedge of four is a `Sphere`.
 - Each wedge equals the wedge of the library, on a whole `Multivector`.
-- At rga3d and cga4d, no name stands. A copy of this change whose two guards test the metric
-  alone declares `Point` at rga3d and `PointRound` at cga4d, and `laws.nim` stops on both.
+- Of the four algebras, `Plane` stands at rga4d alone, and `Sphere` at cga5d alone. `Motor` and
+  `Flector` stand at the two rigid ones alone.
+
+A copy of this change with no names at rga3d and cga4d makes `laws.nim` stop at both. A copy that
+swaps `Motor` and `Flector` at rga3d makes it stop too.
 
 `laws.nim` also prints the type of each first wedge, and of a binding declared with the object
-name. At rga4d, it prints the type of `p ∧ q` as `Multivector2`, the basis-set type, and a
-binding declared as `Line` as `Line`. These prints are evidence, and never guard.
+name. At each of the four algebras, it prints the type of the first wedge as `Multivector2`, the
+basis-set type. It prints a binding declared as `Line` or `Dipole` with that name. These prints
+are evidence, and never guard.
