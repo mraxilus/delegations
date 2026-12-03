@@ -32,13 +32,13 @@
 ##   `gh api` in Bash posts as GitHub tools do, so `bash` reads each `gh api` write, maps it to
 ##     tool whose rules it shares, and holds its body as `body` holds tool's; `stop` counts it as
 ##     post. Hook runs before command, so body comes from literal text or file already written:
-##     file same command writes, stdin and shell expansion are refused, with finding naming mend.
-##   Pure functions take strings and return findings; procs read transcript JSON, body files and
-##     file of role `start` prints (`readPrompt`), since `parseJson` and file reads are
-##     effectful. `fileWritten` runs git too, through `checkoutAt`, since git names checkout
-##     holding file. `checkPathEditMoved` runs git and reads lock where scope refuses write of
-##     contributor lock on root curator branch, since rename and old lock live in git; text
-##     write leaves is pure (`textWritten`).
+##     file same command writes, stdin and shell expansion are refused; finding says what serves.
+##   Pure functions take strings and return findings; procs read transcript JSON, body files,
+##     glossaries of root and of project of branch (`termsBranch`), and file of role `start` prints
+##     (`readPrompt`), since `parseJson` and file reads are effectful. `fileWritten` runs git too,
+##     through `checkoutAt`, since git names checkout holding file. `checkPathEditMoved` runs git
+##     and reads lock where scope refuses write of contributor lock on root curator branch, since
+##     rename and old lock live in git; text write leaves is pure (`textWritten`).
 ##   `coordinator` is role string with no branch: it opens issues and comments, and no item
 ##     carries it as label, since brief carries label of role it starts (COORDINATOR.md).
 ##   Sign-off follows order Architect set (GUIDE.md, Output contract): role, context, rule line,
@@ -113,7 +113,7 @@ import std/[algorithm, json, math, options, os, sequtils, strutils, tables, uri]
 from std/unicode import `==`, isWhiteSpace, lastRune, Rune, runeAt, runeLenAt
 from ../../knoller/src/knoller/chain import FILE_LOCK
 import ./[checker, commits, domains, english, findings, markdown, role, scope]
-from ./glossary import GLOSSARY_ROOT
+from ./glossary import GLOSSARY_ROOT, termsIn
 from ./prompts import HEADING_READ
 from ./toolchain import DIRECTORY_DRIVER
 from ./tree import checkoutAt, fieldsGit, textAt
@@ -629,10 +629,10 @@ const  #  TODO: Document.
   LINE_BLOCKS* = "Hold prediction, critic and reflection (GUIDE.md, Prediction, critic and " &
     "reflection), with no diff for lines below. Name each missing prediction in your reply as " &
     "miss, with its cause, and write no block for it. Write each block of this turn that lacks " &
-    "part of claim again now, whole and mended, before its call. Write each missing reflection " &
-    "now, and mend each cell under `Predicted` that is no whole claim of block that call took, " &
-    "each row of table with `#` that quotes none, and each result of estimate that opens with " &
-    "no value:"
+    "part of claim again now, whole and fixed, before its call. Write each missing " &
+    "reflection now, and fix each cell under `Predicted` that is no whole claim of block " &
+    "that call took, each row of table with `#` that quotes none, and each result of estimate " &
+    "that opens with no value:"
     ## Line opening part of refusal of `stop` that blocks of subagents take.
 
 
@@ -1137,9 +1137,11 @@ func checkClosing(body: string): seq[Finding] =
 
 
 func checkBody*(
-  tool, branch, title, body: string; labels: openArray[string]; is_create: bool
+  tool, branch, title, body: string; labels: openArray[string]; is_create: bool;
+  terms: openArray[string] = []
 ): seq[Finding] =
-  ## Report post that breaks what every post keeps, before it lands.
+  ## Report post that breaks what every post keeps, before it lands; post may write terms of
+  ##   glossary of its project (`termsBranch`, #1149).
   let parsed = branch.parseBranch
   if parsed.isSome:
     let expected = KEY_ROLE & " " & parsed.get.nameRole
@@ -1152,7 +1154,7 @@ func checkBody*(
         expected = some(expected),
       )
   if tool in TOOLS_PULL or tool == "mcp__github__issue_write": result.add checkClosing(body)
-  result.add findingsEnglish("post", body)
+  result.add findingsEnglish("post", body, terms)
   if tool == "mcp__github__issue_write" and is_create:
     if title.parseSubject.isSome:
       result.add finding(
@@ -1172,9 +1174,24 @@ func checkBody*(
   if tool in TOOLS_PULL: result.add body.checkBodyPull
 
 
-proc checkPosts*(branch, command, directory: string): seq[Finding] =
+proc termsBranch*(root, branch: string): seq[string] =
+  ## Read terms that post and sign-off of branch may write (#1149): those of root glossary, then
+  ##   those of glossary at root of project branch names. Branch outside grammar, as detached
+  ##   checkout of root curator, and root branch of curator name no project.
+  ##   Missing glossary gives none, so failed read refuses nothing new.
+  var paths = @[GLOSSARY_ROOT]
+  let parsed = branch.parseBranch
+  if parsed.isSome and parsed.get.role != Role.Curator:
+    paths.add parsed.get.prefix & GLOSSARY_ROOT
+  for path in paths:
+    if fileExists(root / path): result.add readFile(root / path).termsIn
+
+
+proc checkPosts*(
+  branch, command, directory: string; terms: openArray[string] = []
+): seq[Finding] =
   ## Report each `gh api` post of shell text that `checkBody` refuses, or whose body hook cannot
-  ##   read before command runs, with mend: literal path, or file written in earlier call.
+  ##   read before command runs, and what serves: literal path, or file written in earlier call.
   ##   `--input` JSON with no `body` is no post, as tool call with none is not.
   for request in requests(command, directory):
     if not request.isPost: continue
@@ -1228,7 +1245,7 @@ proc checkPosts*(branch, command, directory: string): seq[Finding] =
         body = data{"body"}.getStr
         title = data{"title"}.getStr(title)
         if data{"labels"} != nil: labels = data{"labels"}.getElems.mapIt(it.getStr)
-    result.add checkBody(request.tool, branch, title, body, labels, request.is_create)
+    result.add checkBody(request.tool, branch, title, body, labels, request.is_create, terms)
 
 
 func numberAt(text: string, at: int): tuple[number, stop: int] =
@@ -1761,8 +1778,9 @@ func isSignoff*(message: string): bool =
   message.atSignoff >= 0
 
 
-func checkSignoff*(message, branch: string): seq[Finding] =
-  ## Report message that lacks sign-off block, or holds it out of shape.
+func checkSignoff*(message, branch: string; terms: openArray[string] = []): seq[Finding] =
+  ## Report message that lacks sign-off block, or holds it out of shape; its prose may write terms
+  ##   of glossary of its project (#1149).
   ##   Missing rule line is named, and work still reads from line after context, so table of
   ##     form before #844 is named for what it lacks.
   let
@@ -1887,7 +1905,7 @@ func checkSignoff*(message, branch: string): seq[Finding] =
     for label in LABELS_SIGNOFF:
       if text.startsWith(label): text = text[label.len .. ^1].strip
     prose.add text
-  result.add findingsEnglish("sign-off", prose.join("\n"))
+  result.add findingsEnglish("sign-off", prose.join("\n"), terms)
 
 
 func numbersMerged(subjects: openArray[string]): seq[int] =
@@ -1972,7 +1990,10 @@ func findingsGroups(
 
 
 func checkSignoffWindow*(
-  message, branch: string; earlier, subjects: openArray[string]; before: openArray[seq[string]] = []
+  message, branch: string;
+  earlier, subjects: openArray[string];
+  before: openArray[seq[string]] = [];
+  terms: openArray[string] = [],
 ): seq[Finding] =
   ## Report sign-off that drops or shrinks group of last sign-off that passed: group of pull
   ##   request whatever Architect wrote since (`D3 a` of #895), and work outside one since last
@@ -1991,7 +2012,7 @@ func checkSignoffWindow*(
     window_base = -1  # Window base sits in, counted from oldest; this one is `before.len`.
   for window, signoffs in @before & @[@earlier]:
     for s in signoffs:
-      if checkSignoff(s, branch).len > 0: continue
+      if checkSignoff(s, branch, terms).len > 0: continue
       if findingsGroups(s, base, merged, is_window_same = window == window_base).len == 0:
         (base, window_base) = (s, window)
   findingsGroups(message, base, merged, is_window_same = window_base == before.len)
@@ -2170,13 +2191,15 @@ func checkReferencesBare*(message: string): seq[Finding] =
       i = after
 
 
-func checkEndTurn*(message, branch: string; is_writing: bool): seq[Finding] =
+func checkEndTurn*(
+  message, branch: string; is_writing: bool; terms: openArray[string] = []
+): seq[Finding] =
   ## Report end of turn: sign-off out of shape, whatever turn did, and turn that pushed or posted
   ##   with neither sign-off nor working line.
   ##   Sign-off can close turn that wrote nothing, so each one takes shape check, as Architect
   ##     ruled on #844. Working line is last line holding text, with text after label; reader
   ##     alone judges whether it names what runs and what wakes delegate.
-  if message.isSignoff: return checkSignoff(message, branch)
+  if message.isSignoff: return checkSignoff(message, branch, terms)
   if not is_writing: return
   let last = message.strip.splitLines[^1].strip
   if last.startsWith(LABEL_WORKING) and last[LABEL_WORKING.len .. ^1].strip.len > 0: return
@@ -2633,7 +2656,7 @@ func valueAt*(text: string, at = 0, groups = MARKS_GROUP): Option[Value] =
   ##     `39,100,000`, `39.1 M` and `39 100 000` do; time reads in minutes, since range of time is
   ##     in minutes.
   ##   Space before scale and between groups reads (choice): result that hook refuses keeps row of
-  ##     its first write with no outcome, which its mend never replaces.
+  ##     its first write with no outcome, which result written again never replaces.
   var
     i = at
     unit = UnitNumber.Unspecified
@@ -3188,8 +3211,9 @@ func findingsLine(text: string): seq[Finding] =
 
 func checkTables(subagents: Subagents): seq[Finding] =
   ## Report each part of claim that tables of `## Prediction` block of current model turn lack
-  ##   (`findingsPrediction`): turn of block is turn whose stop delegate mends it in, since block
-  ##   of later turn serves call in its place (7027197745), and block after call is no evidence.
+  ##   (`findingsPrediction`): turn of block is turn in whose stop delegate writes it again, since
+  ##   block of later turn serves call in its place (7027197745), and block after call is no
+  ##   evidence.
   let current = subagents.turns - 1
   for prediction in subagents.predictions:
     if prediction.place.turn == current: result.add prediction.text.findingsPrediction
@@ -3255,9 +3279,9 @@ func reasonStop*(
   ##   Refused message holding sign-off closes with line naming skill that holds its steps.
   var parts: seq[string]
   if found.len > 0:
-    parts.add "Mend message that ends this turn (GUIDE.md, Output contract). Reply with a " &
+    parts.add "Fix message that ends this turn (GUIDE.md, Output contract). Reply with a " &
       "diff of each error alone: one `diff` block, each wrong phrase after `-`, that phrase " &
-      "mended after `+`. Message stands above it, so never send it, a line of it, or its " &
+      "fixed after `+`. Message stands above it, so never send it, a line of it, or its " &
       "sign-off again:\n" & found.mapIt(it.toLine).join("\n")
   if unread.len > 0:
     parts.add "Read queue before this sign-off stands (GUIDE.md, Output contract): list open " &

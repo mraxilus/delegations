@@ -14,6 +14,13 @@ func messages(source: string): seq[string] =
 
 
 suite "Glossary":
+  test "terms read lowercase from each entry of glossary, in order (#1149)":
+    const text = "# g\n\nAbout.\n\n## Standards\n\n## Language\n\n**Mend**:\nA ruling.\n" &
+      "_Avoid_: repair\n\n**Font face**:\nA face.\n"
+    check text.termsIn == @["mend", "font face"]
+    check "# g\n\nAbout.\n".termsIn.len == 0
+
+
   test "minimal glossary passes, with or without terms":
     check messages(TEXT_GLOSSARY).len == 0  # heading, description, Standards, Language, term
     check messages("# Empty\n\nNone yet.\n\n## Standards\n\n## Language\n").len == 0  # lazy

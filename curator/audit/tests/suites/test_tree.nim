@@ -63,11 +63,11 @@ suite "Tree":
     discard root.git("checkout -q -b right")
     commitAt("docs(alpha): note y", "b.md", "2026-01-01T00:00:02Z")
     discard root.git("checkout -q left")
-    commitAt("fix(alpha): mend x", "a.nim", "2026-01-01T00:00:03Z")
+    commitAt("fix(alpha): correct x", "a.nim", "2026-01-01T00:00:03Z")
     discard root.git("merge -q --no-edit right")
     for found in [subjects(root, "main"), commitsBranch(root, "main").mapIt(it.subject)]:
       check found.len == 3
-      check found.find("test(alpha): hold x") == found.find("fix(alpha): mend x") + 1
+      check found.find("test(alpha): hold x") == found.find("fix(alpha): correct x") + 1
 
 
   test "newest commit outside window, empty when none is that old":

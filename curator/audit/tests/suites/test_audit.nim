@@ -84,6 +84,22 @@ suite "Audit":
     check good.replaced("GUIDE.md", longer).stampRules != good.stampRules  # heading read whole
 
 
+  test "word that glossary of project defines passes in that project alone (#1149)":
+    # Ruling of #1149: audit reads terms of glossary of each project, so term passes in its
+    #   records, and same word takes finding in record of any other project. Case found by
+    #   review of #1150: no suite held that audit hands terms to check.
+    let
+      good = treeGood()
+      glossary = DIRECTORY_ALPHA & "/GLOSSARY.md"
+      termed = good.replaced(glossary, TEXT_GLOSSARY & "\n**Mend**:\nA ruling on a card.\n")
+      line = "# Project\n\nPurpose.\n\nEach card takes a mend.\n"
+    for (tree, path, count) in [(termed, DIRECTORY_ALPHA & "/README.md", 0),
+        (good, DIRECTORY_ALPHA & "/README.md", 1), (termed, DIRECTORY_AUDIT & "/README.md", 1)]:
+      let found = tree.replaced(path, line).auditTree
+      check found.countIt(it.rule == "koch.approved-word" and it.path == path) == count
+      check found.allIt(it.rule == "koch.approved-word")
+
+
   test "listed heading its document lacks is finding, so list cannot rot":
     let
       good = treeGood()

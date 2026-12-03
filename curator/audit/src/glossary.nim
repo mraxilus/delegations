@@ -46,6 +46,13 @@ func isLineTerm*(line: string): bool =
   line.len > 5 and line.startsWith("**") and line.endsWith("**:")
 
 
+func termsIn*(source: string): seq[string] =
+  ## Read term of each entry of glossary, lowercase and in order, as `**Pin**:` gives `pin`, so
+  ##   `english` skips word glossary defines (#1149).
+  for line in source.splitLines:
+    if line.isLineTerm: result.add line[2 ..< ^3].toLowerAscii
+
+
 func isLineStandard*(line: string): bool =
   ## Decide whether line opens standards entry, i.e. `- **Name**, owner and edition: symbols`.
   if not line.startsWith("- **"): return false

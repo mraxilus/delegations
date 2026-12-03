@@ -408,8 +408,8 @@ and 1.39, 2026-09-08.
 
 **No gate holds this**, and that is a gap rather than an oversight. Every measure of it that runs
 over the whole stretch is dominated by two other effects. Those are the width of a break at its own
-edge, and the arrival window below. So no threshold separates the mended drawing from the faulty one
-with any margin. It is stated here so that a later pass knows it is unfenced.
+edge, and the arrival window below. So no threshold separates the drawing once fixed from the faulty
+one with any margin. It is stated here so that a later pass knows it is unfenced.
 
 **Amplitude moves a crossing, though a short argument says it cannot.** The argument is that both
 connections carry the same sine about the axis of the pair, with opposite sign. So they meet only
@@ -3432,7 +3432,7 @@ the suites. `result +=` on a float in `limb.comfort`, `plan.comfort`, `plan.cram
   rather than cut a gap narrower than the line it hides. Those frames draw two connections crossing
   with nothing saying which is over, against the standing rule that every crossing shows one.
 - **Measured**: 5 of the 51 hundredths over the stretch, all of them at the arrival. It is not
-  obviously mendable by tuning. A crossing that enters through an endpoint is at the endpoint for
+  obviously fixable by tuning. A crossing that enters through an endpoint is at the endpoint for
   some interval, whatever the construction.
 - There are two choices. One is to let the break eat the end, which detaches the line from its hand.
   The other is to hold the crossing hidden until it can be broken, which means to trim the reach

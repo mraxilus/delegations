@@ -231,6 +231,18 @@ can pass 25 words.
   except `LICENSE.md`. So a root document that `PATHS_ENGLISH` lacks fails the suite, as the entry
   file would, which each harness reads first.
 
+**A word that a glossary defines passes as its term, in each form, as #1149 rules.** The guide puts
+the word of the glossary first. So a project keeps its own term where the table names the same word,
+as `dance_ontology` keeps `Mend`. The audit hands each file the terms of the root glossary and of
+the glossary at the root of its project (`termsPath`). The `body` hook and the stop hook read those
+of the project that the branch names (`termsBranch`).
+
+- Rejected: the project of the issue that a post lands on, since a hook knows the branch alone.
+- Cost: a form is the term with an ending of plural, past or `-ing`, so an irregular form takes a
+  finding. A term passes in each sense, so reading holds the general sense in that project.
+- Verified by `suites/test_english.nim`, `test_glossary.nim`, `test_hooks.nim` and `test_audit.nim`:
+  each form, each reader, and each glossary, of the root or of a project.
+
 ## Prose in its own language
 
 **A project of `bangu` that the Architect approves keeps its records and its comments in its own
@@ -837,13 +849,13 @@ and gives the verdict. The Architect ruled this shape on repository issue 671.
   installs only what a project declares. So each project whose pages ship `woff2` declares that
   package in its `system` verb.
 - Verified by `suites/test_font_stacks.nim`, each rule above, and by `suites/test_font_files.nim`,
-  each format that the reader reads. On 2026-10-22, a break of the rule on an unshipped family
-  failed one test. A break of the window from 400 to 500 failed another. On 2026-10-23, a break
-  of each rule of the verdict failed at least one test.
+  each format that the reader reads. On 2026-10-22, code with the rule on an unshipped family
+  broken on purpose failed one test. Code with the window from 400 to 500 broken failed
+  another. On 2026-10-23, code with each rule of the verdict broken failed at least one test.
 - Verified by `suites/test_font_stacks.nim`, over each state of each place: whole, its digit
   dropped, or skipped. Each place at fault takes one finding, which names it, and a digit in a
-  run apart from its numeral is a finding too. On 2026-11-12, a break of each part of the check
-  of the digits failed at least one test.
+  run apart from its numeral is a finding too. On 2026-11-12, code with each part of the check
+  of the digits broken on purpose failed at least one test.
 - Verified by `suites/test_projects.nim`, which drives a project of its own through `runDriven`.
   The control page stands before the verb runs, no verdict follows a verb that failed, and a
   verb that writes no file is a finding. A verb that drops one digit gets one finding.
@@ -1164,7 +1176,7 @@ merge passes, as `judgeMerged` decides.
 - Cost: `merge-tree --write-tree` needs git 2.38 or newer. Assumed from the release notes of git
   2.38.0, which add that mode.
 - Cost: a move of the main checkout breaks the link of its second tree. Run in the moved
-  checkout, `git worktree repair <second tree>` mends it, and `git worktree repair` alone does
+  checkout, `git worktree repair <second tree>` repairs it, and `git worktree repair` alone does
   not. A linked worktree that moves keeps its second tree, since the git dir that holds it stays.
   Verified by hand on 2026-11-15, in a throwaway repository with git 2.43.0.
 - Cost: `git worktree list` names each second tree. `git worktree remove` of a checkout deletes
@@ -1190,11 +1202,11 @@ merge passes, as `judgeMerged` decides.
   on `curator/second-tree`, the branch of #893. Before a merge of `origin/main`, it merged in the
   second tree and recorded the tree of the branch. After that merge, it ran in place and
   recorded the tree of HEAD.
-- Verified by hand on 2026-11-15, by mutants of `merge.nim` on scratch copies, where the suite
-  fails each. They key `koch.nim` and `koch.nim.cfg` alone, build inside the second tree, or
-  clean with no `-d`. They clean a folder that is no worktree, or add with no `--force`. They
-  mark on each exit, drop or zero the exit of a finding, or skip the run of a detached HEAD. They
-  judge in place no checkout, mark a detached HEAD in place, or merge each checkout.
+- Verified by hand on 2026-11-15: the suite fails on each of these faults, put on purpose into a
+  scratch copy of `merge.nim`. They key `koch.nim` and `koch.nim.cfg` alone, build inside the second
+  tree, or clean with no `-d`. They clean a folder that is no worktree, or add with no `--force`.
+  They mark on each exit, drop or zero the exit of a finding, or skip the run of a detached HEAD.
+  They judge in place no checkout, mark a detached HEAD in place, or merge each checkout.
 - Verified by hand on 2026-11-15, in the throwaway clone that Drift names. A passed merge records
   the tree of the branch, so `koch hook push` passes its head and refuses the merge commit. A
   conflict gives one finding, and no mark.
@@ -1275,9 +1287,10 @@ heading and the merge (`sections_kept.nim`). The check reads no text in a kept s
   `date +%s.%N`, git 2.43.0 and Nim 2.4.2 on 2026-11-28. The time `koch check` adds is unmeasured.
 - Verified by `suites/test_sections_kept.nim`, over real git. It holds the case as found, each state
   of one heading at the merge base, each parent and the merge, and merges of other branches. By hand
-  on 2026-11-28, two breaks of `sections_kept.nim` each fail it. One puts the finding at the path of
-  the record, and one takes no deletion. At `5ffcb104`, against `5068b537`, `koch check-commits`
-  names `## Live replies` and `## Tag page` of `rictadni`, and `## Node packages` of the audit.
+  on 2026-11-28, it fails on two faults put into `sections_kept.nim` on purpose. One puts the
+  finding at the path of the record, and one takes no deletion. At `5ffcb104`, against `5068b537`,
+  `koch check-commits` names `## Live replies` and `## Tag page` of `rictadni`, and
+  `## Node packages` of the audit.
 
 ## Role
 
@@ -1359,7 +1372,7 @@ may open with a whole paragraph, and the finding is read in a log.
   that a delegate meets on the runner rather than before a push.
 - Verified by `suites/test_role.nim` on the line reader, the cut, and each arm of the grammar.
 - Verified by hand with `nim r koch check-role`, recorded 2026-09-14. Pull requests replayed as they
-  stood before they were mended, with neither line nor label, report both findings each. Pull
+  stood before they were fixed, with neither line nor label, report both findings each. Pull
   requests of each role, as they stand, report none.
 
 **The coordinator holds no branch, so `check-role` never reads it.** It opens issues and
@@ -1484,8 +1497,8 @@ that the shape is settled for all time.
   reads rows and never bytes, because the static pass fetches nothing. `suites/test_assets.nim`
   reads the `cmap` of each file and holds the row to it. So a new digest with old ranges fails,
   and the failure prints the ranges to take.
-- Verified by a break, 2026-10-04. One bound of the Noto Sans Math row, one codepoint short,
-  fails that test, which prints the true row beside the stale one.
+- Verified by a fault put in on purpose, 2026-10-04. One bound of the Noto Sans Math row, one
+  codepoint short, fails that test, which prints the true row beside the stale one.
 - The ranges take the spelling of `fc-query --format='%{charset}'`, so a curator can check a row
   with a second reader. Fontconfig 2.15.0 printed the same text as the reader of the suite for
   every file of the store, 2026-10-04. Control characters are left out, because none draws.
@@ -1541,9 +1554,9 @@ a copy from two different font faces.
 - Verified by `suites/test_assets.nim`. Verified by hand with the built `binaries/koch fetch-assets`
   on 2026-10-04, in the cloud container of Claude Code, into an empty store. Three whole font faces,
   2.0 MB, fill it in **1.5 s**. The same call warm takes **0.002 s**, and fetches nothing.
-- Verified by a break of it, on 2026-09-10. A font face that nobody declares is a finding, which
-  names the table to add a row to. Alter one declared digest in its last character, and the
-  fetch refuses the bytes and **leaves the store empty** rather than keeps them.
+- Verified by faults put in on purpose, on 2026-09-10. A font face that nobody declares is a
+  finding, which names the table to add a row to. Alter one declared digest in its last character,
+  and the fetch refuses the bytes and **leaves the store empty** rather than keeps them.
 - Cost: the store grows and nothing prunes it. A font face is less than 1 MB, where a fetched
   compiler is about 140 MB and a built one about 2.4 GB. So what is unbounded is the number of pins
   the repository has ever held, and not the bytes.
@@ -1669,7 +1682,7 @@ format, and each build turns it into binary. `CONTRIBUTOR.md`, Data, states the 
 - Rejected: a committed binary, because binaries are never committed. A review of one shows
   only that the files differ.
 - Rejected: FlatBuffers. Its Nim code has five faults at release 25.12.19, which took seven
-  edits to mend, each still on upstream `master` of 2026-10-21. A table inside a table crashed
+  edits to fix, each still on upstream `master` of 2026-10-21. A table inside a table crashed
   the reader, and a value equal to zero read back as the default of the schema. Found
   2026-10-25 on records of this repository, and replicated by the suites of commit `eded0523`.
 - Its runtime has no verifier, crashes on an enum value that its enum lacks, and does not compile to
@@ -1825,7 +1838,8 @@ ruled this on #981 (comment 7053327767).
 - Verified by `suites/test_schemas.nim`: a new package alone, a break under it, and a renamed
   file. It holds the statement and a name in forms that a read of text misses, the root package, a
   nested package and an import. It also holds `Any`, `service` and `extend`, a split and a merge.
-  On 2026-11-21, each mutant that drops one step of `underPackage` or of its readers failed a test.
+  On 2026-11-21, a copy of the code with one step of `underPackage` or its readers removed failed a
+  test, for each such step.
 - Rejected: a rewrite of the text of each shipped schema. It misses forms that `buf` reads, as a
   comment before the statement, and moves a nested package. Each miss passes a break (#996).
 - Rejected: `except: [FILE_SAME_PACKAGE]`. A run of `buf` 1.75.0 on `exchanges.proto` of rictadni
@@ -2065,10 +2079,11 @@ lags, and a project leaves the series only when the Architect asks.
   exits 1 where the pin of `curator/audit` lags its series, or names no release. A failed search
   exits 2, so the issue names a lag alone and never closes for work not done. An unread answer, a
   pin the host lacks, or 50 patches with no two misses in a row fail it, though 1.6 ends at 1.6.20.
-- Verified by `suites/test_releases.nim` over a fake host, 2026-11-26: each of 34 mutants of the
-  search and the notice fails it. `askRelease`, which no suite reaches, holds by reading. By hand,
-  `koch releases` names 2.4.2 and exits 0 in 2.54 s. It exits 1 on a copy whose driver pins 2.4.0,
-  and 2 through a proxy that answers nothing. `nim r koch hook start` names each contributor pin.
+- Verified by `suites/test_releases.nim` over a fake host, 2026-11-26: the suite fails on each of 34
+  faults put on purpose into the search and the notice. `askRelease`, which no suite reaches, holds
+  by reading. By hand, `koch releases` names 2.4.2 and exits 0 in 2.54 s. It exits 1 on a copy whose
+  driver pins 2.4.0, and 2 through a proxy that answers nothing. `nim r koch hook start` names each
+  contributor pin.
 
 **The `nim` workflow runs the verb each Monday, as the Architect asked, and keeps one issue open
 while it exits 1.** The issue is labelled `curator`, edited to the latest run, and commented where
@@ -2657,11 +2672,12 @@ named project with no lock, so the issue never closes for work not done.
 - Rejected: `npm outdated`, which prints `{}` over a lock with no `node_modules` (npm 10.9.9).
 - Cost: one ask for each lock and for each dev dependency, 4.8 s over the three locks, 2026-11-27.
 - Verified by `suites/test_packages_node.nim`, and by `nim r koch check` at `e6936a30`, 2026-11-28,
-  whose one finding is held for `pga_visualiser`. By hand on 2026-11-27, 131 of 132 mutants of the
-  curator and six reviews fail the suite, and the one left changes no verdict. With npm 10.9.9, the
-  verb exits 0 over the tree, and `list-projects --all --node` names the three. It exits 1 on a copy
-  whose lock holds `lodash` 4.17.15. It exits 2 with the registry at a dead address, and on a named
-  project with no lock. The issue step held in ten cases under a stub `gh`, GNU bash 5.2.21.
+  whose one finding is held for `pga_visualiser`. By hand on 2026-11-27, the suite caught 131 of 132
+  faults planted by the curator and six reviews, and the one missed changes no verdict. With npm
+  10.9.9, the verb exits 0 over the tree, and `list-projects --all --node` names the three. It exits
+  1 on a copy whose lock holds `lodash` 4.17.15. It exits 2 with the registry at a dead address, and
+  on a named project with no lock. The issue step held in ten cases under a stub `gh`, GNU bash
+  5.2.21.
 
 ## Driven checks
 
@@ -2713,7 +2729,8 @@ declaration of the project changes. A name is never substituted here in silence.
 
 Verified on the runner, 2026-09-07, which is the only place the claim means anything. Every driven
 check passed with 0 findings, in a real Chromium over real gestures, with the gate reading its
-verdict. Verified by a break of it: on the compiler of koch the same command fails inside `pga`.
+verdict. Verified by breaking it on purpose: on the compiler of koch the same command fails inside
+`pga`.
 
 ## Head checks
 
@@ -3499,8 +3516,8 @@ no negation, so the sentence `does not close #859` in the body of #860 closed #8
 `body` refuses such a keyword in a pull request body or an issue body. It passes one only on a
 line whose whole text is the keyword and one reference, as `Closes #859`.
 
-The finding names the phrase and gives the mend: drop the keyword, or put the issue first, as
-`#859 stays open`.
+The finding names the phrase and says how to put it right: drop the keyword, or put the issue first,
+as `#859 stays open`.
 
 - The reference is `#N`, `<owner>/<repo>#N`, or a URL of an issue on `github.com`. The keyword is
   a whole word in any case, with an optional colon. The whitespace after it may cross a line
@@ -3576,10 +3593,10 @@ or a read fails.
   refuses the name line with exit 2, and at `d1fe51d42` it passes it with exit 0. Another line still
   exits 2, as does the name line after `mv` alone, until `git add`. `koch check-scope` then passes
   the committed line.
-- Verified by hand on 2026-11-17, on the container of Figures, by 17 breaks of a scratch copy of
-  `hooks.nim` at `d1fe51d42`, each against `suites/test_hooks.nim`. Sixteen fail a test of #950, by
-  an assertion or an exception. The one that passes drops the guard on the shape of the path, which
-  saves the runs of git and changes no verdict.
+- Verified by hand on 2026-11-17, on the container of Figures. Each of 17 faults was put on purpose
+  into a scratch copy of `hooks.nim` at `d1fe51d42`, and run against `suites/test_hooks.nim`.
+  Sixteen fail a test of #950, by an assertion or an exception. The one that passes drops the guard
+  on the shape of the path, which saves the runs of git and changes no verdict.
 
 **`hooks.sh` is the one shell file Claude Code runs, and it exists because no Nim can run
 before it.** It reads the pin from the nimble file of this project, so the pin is stated once.
@@ -3735,7 +3752,7 @@ each symbolic link through the nearest part of the path that exists.
 - Verified by hand on 2026-11-12, by fake inputs to the built koch on a contributor branch. It
   refuses `<root>/./x`, `<root>//x`, `..` from a folder inside or outside, a link to the root,
   and a notebook at the top. It passes a notebook in the folder of the branch.
-- Verified by hand on 2026-11-12, by eight breaks in a scratch worktree over the code of
+- Verified by hand on 2026-11-12, by eight faults put on purpose into a scratch worktree of
   `18eafee60`. Seven fail a suite by an assertion. Four of them break `pathWritten` or
   `pathReal`: no normal form, `file_path` alone, no link resolved, and the whole path alone. Two
   break `fileWritten`: no `pathReal`, and a file outside judged. One reads the fallback of
@@ -3750,10 +3767,10 @@ the block that closes a turn. The `stop` hook passes once `stop_hook_active` is 
 turn cannot loop. It counts a GitHub write as a post only where the call carried a body, as the
 `body` hook does. So a label or a draft update ends no turn with a sign-off.
 
-- **A refused message is mended by a diff of each error alone.** The message stands on screen
-  once the hook reads it, so each line sent again reads twice. The reply passes unread, since
-  `stop_hook_active` is set, so the `-` line that repeats a wrong phrase refuses nothing.
-  Rejected: corrected lines alone, which a delegate read as each whole paragraph sent again.
+- **The delegate answers a refused message with a diff of each error alone.** The message stands on
+  screen once the hook reads it, so each line sent again reads twice. The reply passes unread, since
+  `stop_hook_active` is set, so the `-` line that repeats a wrong phrase refuses nothing. Rejected:
+  fixed lines alone, which a delegate read as each whole paragraph sent again.
 - **A message gives each long form once.** Its first mention of an issue or a pull request is
   a link with a short description. After it, the number alone names the same item, as Claude
   Code links it. A row of the sign-off names its item in its own cells. An article or a duty is
@@ -3788,9 +3805,9 @@ through `gh api` as it counts the call of a tool.
 - Cost: a mutation through `gh api graphql` reads as no post, so reading holds its body.
 - Cost: `stop` reads no file, so an `--input` file counts as a body where its JSON holds none.
 - Verified by `suites/test_hooks.nim`: each endpoint of the map, each source of a body, and each
-  body that the hook cannot read. Real files are read, refused and mended.
+  body that the hook cannot read. Real files are read, refused and fixed.
 - Verified by hand through koch built from the branch, 2026-10-04. A body file with a sentence
-  of 27 words is refused, and the mended file passes.
+  of 27 words is refused, and the fixed file passes.
 
 **`coordinator` is a role string that no branch names.** `isStringRole` accepts it, so a sign-off
 row or a decision class may name the coordinator as the role that acts. A hook compares a role line
@@ -3886,7 +3903,7 @@ closes the work of each sign-off, even where the ➖ row is its only row (#844, 
 - The ➖ row stands in the table of work outside a pull request, and names its rules by tag.
 - Past twelve rows, the done rows of one pull request fold into one row that names its first and
   last item, as `☑️ 1–5.`. A fold holds done rows alone. No check holds the ceiling, since rows
-  that wait cannot fold, and a cap would refuse a sign-off that no fold can mend.
+  that wait cannot fold, and a cap would refuse a sign-off that no fold can bring under it.
 - A table whose header is out of shape is named once. Then the check reads no row of any table,
   and no carried rule. So the table of five columns gives one finding for its header, and none
   for its rows.
@@ -4106,7 +4123,8 @@ entry as a report. A call that launched names its subagent, so it keeps its effe
 `is_error`. Cost: a call that starts a subagent and then fails with such a result is skipped too.
 
 - Assumed: the harness writes such a result only for a call that it rejects, so the call starts no
-  subagent. Probe Q5 gives the shape, and the frozen copy holds no `Agent` result with `is_error`.
+  subagent. Probe Q5 gives the shape. The copy of the transcript read on #962 holds no `Agent`
+  result with `is_error`.
 - Choice: `agentId` is read from `toolUseResult`, as for a report, and `is_error` from the item of
   the result, as `true` alone. A text, an empty id or no field names none.
 - Verified by `suites/test_hooks.nim`: probe Q5 of the critic of D1 c, each call type against each
@@ -4137,7 +4155,8 @@ hand-back in a turn. Or it is a result of a call of such a kind whose `run_in_ba
 **The block findings take a part of their own in the refusal, after the diff and the queue.** It
 asks for no diff, because each thing that it asks for is new text. It asks the delegate to name each
 missing prediction in the reply as a miss, with no block (comment 6979936148). It asks for each
-missing reflection now, and a mend of each part refused. Verified by `suites/test_hooks.nim`.
+missing reflection now, and asks that each part refused be written again. Verified by
+`suites/test_hooks.nim`.
 
 **Costs, which reading holds:**
 
@@ -4155,9 +4174,9 @@ missing reflection now, and a mend of each part refused. Verified by `suites/tes
 - The hook never reads two choices of the guide that no comment holds. A number on a percentile is a
   hit, and the delegate answers the resolver in the turn of its report, after the reflection.
 - A reply to a refusal passes unread, as the stop branch of `koch.nim` reads `stop_hook_active`. So
-  the hook never holds a call, a report or a reflection in it (`D4 a` of comment
-  7016134603). The next stop holds only its own turn. No suite runs `main` of koch, so a run by hand
-  verifies this (below). A `builder` with no block in a reply passes, as does the next stop.
+  the hook never holds a call, a report or a reflection in it (`D4 a` of comment 7016134603). The
+  next stop holds only its own turn. No suite runs `main` of koch, so a run by hand verified this,
+  which `Pruned` holds. A `builder` with no block in a reply passes, as does the next stop.
 - A call of a tool other than `Agent` is no call, so a harness that names it otherwise gives none.
 
 ## Quotes of claims
@@ -4178,7 +4197,8 @@ A table of judgements takes `#`, `%` and `Judgement`, and one of estimates takes
   cells do not rise in one unit. It refuses a bullet beside the tables, and a table of claims of no
   form whole, as its rows read as none. It refuses a row of criteria whose `#` holds no digits alone
   from 1, as `6.`. Once each table holds its form and each row its number, it refuses a criterion of
-  no claim or of one named before. A mend in the reply serves the call (comment 7027197745).
+  no claim or of one named before. A block written again in the reply serves the call (comment
+  7027197745).
 - Choice: a block after its call is no evidence, so the stop of the call is too late. The cells rise
   strictly, as a number that does not rise takes no score. A bullet and a row share keys of the log.
   Each bullet with no indent reads as a claim, one with no mark too (comment 7017902016), so one of
@@ -4187,9 +4207,10 @@ A table of judgements takes `#`, `%` and `Judgement`, and one of estimates takes
 - Cost: an unmended block serves its call, and the log keeps one of a bullet and a row of one
   number. A header with none of those columns, as `| No. | % | Judgements |`, reads as no table: the
   sample reads 3 claims of 8 and takes 5 findings. A table of other content takes none.
-- Verified by `suites/test_hooks.nim`: the case as found, with no sentence, each refusal and mend,
-  samples of `GUIDE.md`, and each order. It holds each column of a form dropped or a character off
-  and each that makes a table of claims or none. It holds each cell under `#` and each cost above.
+- Verified by `suites/test_hooks.nim`: the case found, with no sentence, each refusal and each block
+  written again, samples of `GUIDE.md`, and each order. It holds each column of a form dropped or a
+  character off, and each that makes a table of claims or none. It holds each cell under `#` and
+  each cost above.
 
 **A value is `$` of cost, digits, `k` or `M` of scale, then `s`, `min` or `h` of time** (comment
 7194411522). A space stands before that symbol, as SI writes it (#1090). `valueAt` reads it, and
@@ -4225,8 +4246,8 @@ with `#`, `Judgement` or `Estimate @ 90%` whose header holds no form of a reflec
 
 **The hook still reads a block of bullets alone, and the first table of a reflection with column
 `Predicted`, which `GUIDE.md` names.** Choice of the delegate: a delegate at the merge may hold one,
-and no mend replaces it after its call. A row with `#` quotes a bullet by its position, and a cell
-under `Predicted` a claim of either form. Its refusals cite this section. Cost: two readers.
+and no block written after its call replaces it. A row with `#` quotes a bullet by its position, and
+a cell under `Predicted` a claim of either form. Its refusals cite this section. Cost: two readers.
 
 - A hit or missed number of bullets opens its result with its value in the unit of its text
   (`unitText`). The value is bare, as its percentiles are, or marked (`outcomeBullets`). A bare
@@ -4305,28 +4326,6 @@ plain or in a bold form of `FORMS_LABEL` (comments 7022872980 and 7027197745). S
 - Cost: a capital word and a colon that open a claim make a label, as `Koch: the check passes`. So a
   cell may drop that word. Verified by `suites/test_hooks.nim`, with probes M3 to M5, F21 and F22 as
   found, and each refusal, whitespace, `\|`, each mark, wrap and marker.
-
-## Runs of the block check
-
-**Verified by hand on 2026-11-20, through koch built at `ff2fa434`.** `koch hook stop` passes or
-refuses each case of the guide and a reply to a refusal, on small transcripts in the shape of the
-harness. No suite runs `main` of koch, so this run holds the dispatch of the stop branch. A row
-of `No prediction` passes where no call took a block, and a cell of `-` is refused.
-
-- Each of 222 breaks of the rules fails a test of `suites/test_hooks.nim`, on 2026-11-20. A break
-  is one edit of a scratch copy of `hooks.nim` at `ff2fa434`, with which the suite builds and runs.
-- Two more edits fail no test, and each breaks no rule. Exempt calls that take first change no
-  pairing, since a block names one kind. A plain label opens with a capital, and each bold one
-  with a mark. So the plain form of a label, tried first, changes no label.
-
-**Figures of the frozen copy of the transcript of the delegate on #962, read on 2026-11-19 and
-2026-11-20.** The copy holds 1,384 entries. The tree keeps no copy of a transcript, so another
-copy gives its own figures. The `json` module of Python 3.13 read it, and `Pruned` names the rest.
-
-- 41 of the 54 messages that end a turn hold more than one entry, so a read with no `message.id`
-  ends 41 turns twice. 12 `user` entries of text stand inside a model turn whose model goes on.
-- 10 of the 11 `Agent` calls carry the status `async_launched`, and each `agentId` is the `from` of
-  a later hand-back. The call of `web-fetch` in the foreground has the status `completed`.
 
 ## Log of claims
 
@@ -4418,10 +4417,11 @@ hook needs no library and no `protoc` at each stop, and one row stays one line, 
   prints a row over 14 lines, and `union` joins two such rows into one block that it refuses.
   Rejected: tokens summed from the transcript of a subagent, whose cost needs a price in code.
 - Cost: a cell that `stop` refuses gives no row until a reflection quotes its claim whole. A refused
-  result keeps its row with no outcome, as its mend has its key (by hand through `appendClaims`,
-  2026-11-27). A claim in blocks of calls of one kind takes the latest, so a replay at another level
-  needs its own reflection. Rows outside the tree are lost if the machine ends before `koch claims`.
-  Whether GitHub merges by `union` is unmeasured, so a branch it refuses merges `main` itself.
+  result keeps its row with no outcome, as the result written again has the same key (by hand,
+  `appendClaims`, 2026-11-27). A claim in blocks of calls of one kind takes the latest, so a replay
+  at another level needs its own reflection. Rows outside the tree are lost if the machine ends
+  before `koch claims`. Whether GitHub merges by `union` is unmeasured, so a branch it refuses
+  merges `main` itself.
 
 **`claimLine` reads each row back by hand, as D1 a of #964 rules (comment 7189788889).** It reads
 each field by its name, undoes each escape of `lineClaim`, and refuses a field that the schema
@@ -4473,7 +4473,7 @@ the confidence for a hit, else one minus it. A claim annulled, waiting or unmark
 - A claim under 50% counts as its other side, at one minus its confidence, with its hit and miss
   swapped. D3 c of #964 rules it (comment 7191274618), and its baseline score stays the same.
 - Verified by `suites/test_claims_scores.nim`, against a binomial sum in exact rationals. By hand
-  on 2026-11-21, four mutants of the module each fail it.
+  on 2026-11-21, it fails on each of four faults put into the module on purpose.
 - Rejected: the bins and the band of a perfect forecaster of Metaculus. Its bins of 0.05 hold 2 to
   6 claims of a kind, where that band runs from 0 to 1.
 
@@ -4496,10 +4496,10 @@ and the 10th and 90th at 80% (comment 7191274618). A number takes no baseline sc
   It runs from a closed bound at 0 to an open bound at 100,000. D1 a names 0 alone as closed, so
   100,000 stays open, as each other bound is. An outcome beyond a closed bound takes no score.
 - Verified by `suites/test_claims_scores.nim`, against two copies by hand in Python, made and run
-  apart, for each unit at 80% and 90%. By hand on 2026-11-26, 32 of 35 mutants of the steps, the
-  reader and the verb each fail a suite. The other three pass. The first and last points of
-  `hydrateQuantiles` lie on places, so its branch for them never runs. No case gives a sum of
-  exactly 1 in the search, or a place of exactly 1.
+  apart, for each unit at 80% and 90%. By hand on 2026-11-26, a suite fails on 32 of 35 faults put
+  on purpose into the steps, the reader and the verb. The other three pass. The first and last
+  points of `hydrateQuantiles` lie on places, so its branch for them never runs. No case gives a sum
+  of exactly 1 in the search, or a place of exactly 1.
 - Rejected: the log score on the logarithm with no range, whose level no other site shares.
 - Cost: a number of another unit takes no score until code fixes its range.
 
@@ -4627,9 +4627,9 @@ workflow that passes `--recent` runs on a cron whose interval is that constant. 
 read for two shapes alone, one weekday and every day. Any other shape reads as zero and fails, so
 a new shape is taught to `daysCron` first.
 
-- Verified by `suites/test_workflows.nim`. Verified by a break of it: delete `actions: read` from
-  `watch.yml`, and `koch check-files` reports it by name and by what was granted. Restore it, and 0
-  findings return.
+- Verified by `suites/test_workflows.nim`. Verified by breaking it on purpose: delete
+  `actions: read` from `watch.yml`, and `koch check-files` reports it by name and by what was
+  granted. Restore it, and 0 findings return.
 - Verified on the runner, 2026-09-09, against real red runs rather than a manufactured one.
   Dispatched at a red run of `main`, it opened one issue that named the run and each job that
   concluded failure. Dispatched at a second red run, it commented on that issue rather than
@@ -4775,8 +4775,8 @@ the runner rather than by a curator who reads.
   skipped, because it is spelled at call sites rather than named. The other columns of the
   table stay prose that no check reads.
 - Verified by `suites/test_checker.nim`, and driven. A routine added and never called is one finding
-  that names it, and so is one that only its own module calls. One that a suite alone names is
-  not a finding.
+  that names it, and so is one that only its own module calls. One that a suite alone names is not a
+  finding.
 - Verified by `suites/test_checker.nim` for the three statements of the verb set. A row deleted
   from the checks table is one finding that names the missing verb. A verb dropped from the
   usage list is one finding that names what usage lists. An option parsed and not printed, or

@@ -15,7 +15,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, os, sequtils, sets, strutils]
+import std/[options, os, sequtils, sets, strutils, tables]
 import ../../knoller/src/knoller
 import ./[
   checker, citations_section, claims_prior, coverage, dependencies, domains, duplicates, english,
@@ -182,6 +182,11 @@ proc auditTree*(tree: Tree): seq[Finding] =
   var paths = initHashSet[string]()
   for e in tree: paths.incl e.path
   var documents, glossaries: seq[(string, string)]
+  # Terms of each glossary, keyed by its folder, so prose may write word its glossary defines
+  #   (#1149); glossary below root of project keys no project, and so serves none.
+  var terms: Table[string, seq[string]]
+  for e in tree:
+    if e.path.extractFilename == GLOSSARY_ROOT: terms[e.path.parentDir] = e.content.termsIn
   for e in tree:
     if e.kind.isNone: continue
     if e.path == GLOSSARY_ROOT:
@@ -193,7 +198,7 @@ proc auditTree*(tree: Tree): seq[Finding] =
     result.add checkJustification(e.path, e.content, rule)
     if e.kind.get == Kind.Markdown:
       documents.add (e.path, e.content)
-      result.add checkEnglish(e.path, e.content)
+      result.add checkEnglish(e.path, e.content, e.path.termsPath(terms))
       # Root files and curator records are held to glossary's people words; contributor
       #   prose is its own, and glossary itself lists words it avoids.
       let is_governed = '/' notin e.path or e.path.startsWith(CURATOR & "/")
