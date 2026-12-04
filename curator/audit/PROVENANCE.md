@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 3f758f030ddff165 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 613497e873899cbb4bdf0c5236faa84bbd2e83c8 |
+| Pruned  | 869b20e02e80e03799d3dbd68107db6a92241c7d |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -456,12 +456,8 @@ each row to a rules document and a `## ` heading.
 - CONSTITUTION.md, STYLE.md and EXAMPLES.md list none, so the stamp reads each of them whole.
 - Rejected: a list of the sections of content. A new or renamed heading of content would then
   move no stamp and give no finding.
-- Rejected: a move of the sections of content into a stamped file of their own. Contributor code
-  cites those sections by heading, so a move leaves each citation with no target, and only each
-  contributor may edit that code. Outside the three records,
-  `git grep -n -E '(CONTRIBUTOR|GUIDE)\.md' ba1986f98 -- contributor` gives 48 lines, and 36 of
-  them cite a section by its heading. Such a move gives a finding at each citation that it
-  leaves with no target, held for the project of each (Citations of sections).
+- Rejected: a move of the sections of content into a stamped file of their own. It leaves each
+  citation in contributor code with no target, and only each contributor may edit that code.
 - Rejected: `GUIDE.md` and `CONTRIBUTOR.md` out of the stamp whole. Their rules of content would
   then change with no audit of any project.
 - Cost: an edit of a mixed section, or of the opening above the first `##` heading, moves the
@@ -483,6 +479,10 @@ printed. So duty 1 takes one verb for the rows, and no hand edit (CURATOR.md, du
 - Verified by `suites/test_provenance.nim`. The new stamp lands, and the padding and every other
   byte stay. A second write is a no-op, and an absent row leaves the source untouched. Only the
   first `Rules` row moves.
+
+**A `Ported` row that differs from the stamp of `SOURCES_PORT` is a finding at its record (D9 a
+of #1169).** It is no propagation, so only a branch that owns the project must clear it. A port
+is a read, so `koch stamp --write` leaves the row. Verified by `suites/test_audit.nim`.
 
 ## Provenance shape
 
