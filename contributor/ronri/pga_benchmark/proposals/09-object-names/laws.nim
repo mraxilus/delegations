@@ -12,7 +12,8 @@
 ##     point wedge flat point is flat line, and at cga5d round point wedge flat line is flat
 ##     plane; flat line meets flat plane at flat point, or two flat lines meet at it at cga4d.
 ##     Each flat name holds bases of its object, spelled in runs as P04 spells its sets, since
-##     Nim matches static set by spelling: `{E41, E42, E43}` is no type product returns.
+##     Nim matches static set by form its literal folds to: literal list keeps its form, so
+##     `{E41, E42, E43}` is no type product returns.
 ##   Prints name compiler gives type of wedge of two points, and of binding declared with object
 ##     name, since alias adds no type to print.
 ##   At compile time, holds that each name stands where guards of change declare it alone;
@@ -144,9 +145,10 @@ proc main(): int =
       else:
         let e = sample(MultivectorOf[{Basis.E4}])  # e₄, which each flat object holds at cga4d
       let (p, l) = (sample(PointFlat), sample(LineFlat))
-      doAssert (a ∧ e) is PointFlat, "Round point wedge e₅ must be flat point."
+      doAssert (a ∧ e) is PointFlat, "Round point wedge e₅, or e₄ at cga4d, must be flat point."
       doAssert (a ∧ p) is LineFlat, "Round point wedge flat point must be flat line."
-      doAssert (a ∧ b ∧ e) is LineFlat, "Two round points wedge e₅ must be flat line."
+      doAssert (a ∧ b ∧ e) is LineFlat,
+        "Two round points wedge e₅, or e₄ at cga4d, must be flat line."
       doAssert (a ∧ e).toMultivector =~ (a.toMultivector ∧ e.toMultivector),
         &"Flat point must equal library's wedge; got `{(a ∧ e).toMultivector}`."
       doAssert (a ∧ p).toMultivector =~ (a.toMultivector ∧ p.toMultivector),
