@@ -48,7 +48,35 @@ there.
 - Cost: a project reads two files and keeps them in step. Where they disagree, the core wins
   until the Architect rules, and the delegate reports it. A style file for another language
   waits for the Architect.
-- Cost: nothing detects drift between the core and the charter (Open questions).
+- The digest of the charter ties the core to the charter (Charter digest).
+
+## Charter digest
+
+**`tests/test_charter.nim` names the digest of the charter that the core last ported, so the
+next change of this project fails where the charter moved since.** The digest reads seven root
+files whole. These are the five documents of the charter (duty 1 of `CURATOR.md`), `AGENTS.md` and
+`GLOSSARY.md`. Each of them is a source of the core. `AGENTS.md` alone holds the rule that a record
+never narrates, and `GLOSSARY.md` alone holds the acronyms that a layman knows.
+
+Sections of process count, because the core carries rules from several of them. Its rules of
+commits come from `CONTRIBUTOR.md`, Branch and commits. Its rules of report and decisions come from
+`GUIDE.md`, Output contract. The stamp leaves both sections out (`SECTIONS_PROCESS`). Verified by
+`test_charter.nim`, which computes the digest at compile time. A script in Python computed the same
+digest by the same rule on 2026-12-04.
+
+- The stamp misses a change of process, and the digest does not. Verified on 2026-12-04, in a
+  copy of the tree: one word added to `GUIDE.md`, Output contract, left the stamp at
+  `3f758f030ddff165`. `test_charter.nim` failed there, and printed both digests.
+- Cost: the suite runs only where code of this project changes (`plan.nim`). Verified on
+  2026-12-04: for a branch that changes `GUIDE.md` alone, `nim r koch list-projects` listed no
+  project. So the branch that changes the charter passes, and the drift shows at the next change
+  of this project. Only the audit reads that branch (Open questions).
+- Cost: each change of those files, even of a rule of coordination that the core drops, asks for
+  a review and a new digest.
+- Cost: a rule that the checker holds, and no root file states, reaches the core by reading alone.
+- Rejected: the commit that the core names, as the link. A port reaches `main` as a squash
+  merge, which no branch can name before it lands.
+- Rejected: `CURATOR.md` and `COORDINATOR.md`, which hold rules of coordination alone.
 
 ## Gate and rules of form
 
@@ -168,6 +196,7 @@ behind in silence, and only its version line says which core it spells.
 ## Open questions
 
 - Should a check compare the code blocks of `STYLE.md` with the files of this project?
-- Should a check compare the commit that `PORTABLE_CHARTER.md` names with the charter on `main`?
+- Should the audit hold the digest of the charter on every branch, so that the branch that
+  changes the charter must port it?
 - Should a check hold the sections of `python/STYLE.md` against `PORTABLE_CHARTER.md`, The style
   file?
