@@ -58,15 +58,16 @@ dimensions and the metric.
 - **Guard on the dimension.** At pin, each module-level `when` of the library tests the metric
   alone, or a compile option. The library generates all that depends on the dimension. The guard
   of this change on one value of `DIMENSIONS`, joined with the metric, is the first of its form in
-  the library, and the change holds four of them.
+  the library. The change holds four of them.
 - **Place.** The names stand beside the basis-set types, where a TODO of the author lists `Point,
   Line, Plane, Volume, Motor, Flector`. Their four guards are the first module-level `when` of
   `pga/multivectors.nim`. A TODO of `pga.nim` also lists the objects, and this change leaves it as
   it stands. A caller reaches the names through `pga`, which exports that module whole.
-- **Spelling of a flat set.** Nim matches a static set by its spelling, and not by its value. So
-  each flat set is spelled in runs of the `Basis` enum, as P04 spells the set of each product. A
-  set spelled as a list compiles, but no product returns its type, and a product does not bind to
-  it. `laws.nim` holds that each product lands on its flat name, so a wrong spelling stops it.
+- **Spelling of a flat set.** Nim matches a static set by the form that its literal folds to, and
+  not by its value. A set that P04 computes folds to runs of the `Basis` enum, but a literal list
+  keeps its form. So each flat set is spelled in runs, as `{Basis.E15..Basis.E45}`. A set spelled
+  as a list compiles, but no product returns its type, and a product does not bind to it.
+  `laws.nim` holds that each product lands on its flat name, so a wrong spelling stops it.
 - **Flat types.** A later change that generates flat basis-set types in the library (D8) makes
   each flat name an alias of one of them.
 - **Printed name.** A product of P04 returns the named basis-set type, so a compiler message prints
@@ -92,9 +93,9 @@ dimensions and the metric.
 ## Open decisions
 
 - Name `MultivectorOdd` and `MultivectorEven` at cga4d and cga5d as `Motor` and `Flector` too, or
-  keep them unnamed, as here (D23 on [the list of decisions
-  (#921)](https://github.com/mraxilus/delegations/issues/921)). There a product of reflections in
-  spheres also dilates and transverses. The operator pages of [the wiki of the conformal
+  keep them unnamed, as here. This is D23 on [the list of decisions
+  (#921)](https://github.com/mraxilus/delegations/issues/921). There a product of reflections in
+  spheres also gives dilation and transversion. The operator pages of [the wiki of the conformal
   algebra](https://conformalgeometricalgebra.org/wiki/index.php?title=Main_Page) of Lengyel call
   none a motor, and that wiki has no page `Motor`.
 
@@ -135,8 +136,8 @@ laws on 256 seeded samples:
   alone. `Motor` and `Flector` stand at the two rigid ones alone.
 
 A copy of this change with no names at rga3d and cga4d makes `laws.nim` stop at both. A copy that
-swaps `Motor` and `Flector` at rga3d makes it stop too, and so does a copy that spells the flat
-point of cga5d as a list.
+swaps `Motor` and `Flector` at rga3d makes it stop too. So does a copy that spells the flat point
+of cga5d as a list.
 
 `laws.nim` also prints the type of each first wedge, and of a binding declared with the object
 name. At each of the four algebras, it prints the type of the first wedge as `Multivector2`, the
