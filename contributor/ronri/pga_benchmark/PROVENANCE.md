@@ -1822,7 +1822,7 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
   name. It ran it in 65.19 ns on model 207, as the stamps at `748033ef` name. Pin `7ef9f4d` runs
   it in 65.45 ns on model 207. A stamp from before the ruling of 2026-11-15 names no processor.
 - Each evaluation but those of P02, P06, P09, P10 and P13 ran on a Xeon of family 6 model 207, on
-  2026-11-26. That of P09 ran on the same model, on 2026-12-03, and the baselines on 2026-11-30.
+  2026-11-26. That of P09 ran on the same model, on 2026-12-04, and the baselines on 2026-11-30.
   The evaluations of P13 and P10 ran on model 173, on 2026-11-28 and 2026-11-29. Each timed pin in
   the same run, so its ratios compare one machine. The stamps of P02 and P06 name no processor,
   and they ran under another build of Nim at an earlier pin. So a time of P02 or P06 compares with
