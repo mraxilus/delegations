@@ -7,6 +7,7 @@
 | Date    | 2026-12-04 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 3f758f030ddff165 |
+| Ported  | dda07b02272409e5 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from a request of the Architect in a review of the charter. The
@@ -48,32 +49,36 @@ there.
 - Cost: a project reads two files and keeps them in step. Where they disagree, the core wins
   until the Architect rules, and the delegate reports it. A style file for another language
   waits for the Architect.
-- The digest of the charter ties the core to the charter (Charter digest).
+- The `Ported` row ties the core to the charter (Port of the charter).
 
-## Charter digest
+## Port of the charter
 
-**`tests/test_charter.nim` names the digest of the charter that the core last ported, so the
-next change of this project fails where the charter moved since.** The digest reads seven root
-files whole. These are the five documents of the charter (duty 1 of `CURATOR.md`), `AGENTS.md` and
-`GLOSSARY.md`. Each of them is a source of the core. `AGENTS.md` alone holds the rule that a record
-never narrates, and `GLOSSARY.md` alone holds the acronyms that a layman knows.
+**The `Ported` row names the stamp of the root files that the core distils, and the audit fails
+it once they move.** The Architect ruled this, as D9 a of
+[#1169](https://github.com/mraxilus/delegations/issues/1169). Only a root curator branch writes a
+root file, and a finding inside a curator project blocks it (`curator/audit/src/scope.nim`). So a
+change of the charter cannot merge before that branch ports it. `CURATOR.md`, duty 1, binds that
+branch, and `README.md`, Follow the charter, gives the steps.
+
+The stamp reads seven root files whole, which `SOURCES_PORT` in `curator/audit/src/provenance.nim`
+lists. These are the five documents of the charter (`CURATOR.md`, duty 1), `AGENTS.md` and
+`GLOSSARY.md`. Each of them is a source of the core. The five documents say that `PROVENANCE.md`
+never narrates, and `AGENTS.md` alone says it of the whole record. `GLOSSARY.md` alone lists the
+acronyms that a layman knows.
 
 Sections of process count, because the core carries rules from several of them. Its rules of
 commits come from `CONTRIBUTOR.md`, Branch and commits. Its rules of report and decisions come from
-`GUIDE.md`, Output contract. The stamp leaves both sections out (`SECTIONS_PROCESS`). Verified by
-`test_charter.nim`, which computes the digest at compile time. A script in Python computed the same
-digest by the same rule on 2026-12-04.
+`GUIDE.md`, Output contract. The `Rules` row leaves both sections out (`SECTIONS_PROCESS`).
 
-- The stamp misses a change of process, and the digest does not. Verified on 2026-12-04, in a
-  copy of the tree: one word added to `GUIDE.md`, Output contract, left the stamp at
-  `3f758f030ddff165`. `test_charter.nim` failed there, and printed both digests.
-- Cost: the suite runs only where code of this project changes (`plan.nim`). Verified on
-  2026-12-04: for a branch that changes `GUIDE.md` alone, `nim r koch list-projects` listed no
-  project. So the branch that changes the charter passes, and the drift shows at the next change
-  of this project. Only the audit reads that branch (Open questions).
+- The suite `test_audit.nim` of `curator/audit` holds the stamp to each source whole, in order. It
+  also holds that an edit of a section of process, of `AGENTS.md` or of `GLOSSARY.md` gives the
+  finding at the record alone. That finding blocks a root curator branch and a branch of the
+  project, and every other branch holds it.
 - Cost: each change of those files, even of a rule of coordination that the core drops, asks for
-  a review and a new digest.
+  a read and a new row.
 - Cost: a rule that the checker holds, and no root file states, reaches the core by reading alone.
+- Rejected: a test of this project that holds the stamp. The planner runs a suite only where code
+  of its project changes (`plan.nim`), so it runs on no branch that changes the charter alone.
 - Rejected: the commit that the core names, as the link. A port reaches `main` as a squash
   merge, which no branch can name before it lands.
 - Rejected: `CURATOR.md` and `COORDINATOR.md`, which hold rules of coordination alone.
@@ -196,7 +201,5 @@ behind in silence, and only its version line says which core it spells.
 ## Open questions
 
 - Should a check compare the code blocks of `STYLE.md` with the files of this project?
-- Should the audit hold the digest of the charter on every branch, so that the branch that
-  changes the charter must port it?
 - Should a check hold the sections of `python/STYLE.md` against `PORTABLE_CHARTER.md`, The style
   file?

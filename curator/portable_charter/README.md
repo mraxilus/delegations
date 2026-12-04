@@ -28,7 +28,7 @@ The two files need nothing from this repository, and no network.
 
 ```sh
 nim r koch check                          # from repository root: every check a pull request runs
-nim r koch test curator/portable_charter  # this project alone: both ring sizes, digest of charter
+nim r koch test curator/portable_charter  # this project alone: both ring sizes
 ```
 
 This needs the compiler that the project pins in `portable_charter.nimble`, and git. The tests of
@@ -36,15 +36,17 @@ the ring run as a matrix over `-d:ring.modulus=4` and `-d:ring.modulus=5`.
 
 ## Follow the charter
 
-The core and its styles distil seven root files. These are the five documents of the charter
-(duty 1 of `CURATOR.md`), `AGENTS.md` and `GLOSSARY.md`. `tests/test_charter.nim` names the
-digest of those files that the core last ported, and it fails where any of them changed since.
-Then do these steps:
+The core and its styles distil seven root files, which `SOURCES_PORT` in
+`curator/audit/src/provenance.nim` lists. These are the five documents of the charter (duty 1 of
+`CURATOR.md`), `AGENTS.md` and `GLOSSARY.md`. The `Ported` row of `PROVENANCE.md` names the stamp
+of those files that the core last ported. Where any of them changed since, `nim r koch check` gives
+a finding at that row. Then do these steps, on the branch that changed the file:
 
-1. Read the diff of each file that changed since the last port.
+1. Read the diff of each of those files that your branch changes: `git diff origin/main...`,
+   followed by `--` and the names of the files.
 2. Port each rule that one delegate alone needs into `PORTABLE_CHARTER.md` or a style file. Raise
    the version of each file that changes.
-3. Write the digest that the failing test prints into `DIGEST_PORTED`.
+3. Write the stamp that the finding expects into the `Ported` row.
 
 A change that the core does not carry, such as a rule of coordination, needs step 3 alone.
 
@@ -53,4 +55,4 @@ A change that the core does not carry, such as a rule of coordination, needs ste
 `PORTABLE_CHARTER.md` is at version 5, `STYLE.md` is at version 2, and `python/STYLE.md` is at
 version 2. Every ring law of the Nim example is verified by exhaustive enumeration, in both ring
 sizes. The Python example passed its gate outside this repository (`PROVENANCE.md`, Python style).
-The core names the digest of the charter as it stands. Unreviewed by a human.
+The `Ported` row names the stamp of the charter as it stands. Unreviewed by a human.
