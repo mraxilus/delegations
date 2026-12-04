@@ -23,6 +23,8 @@
 ##   Prints name compiler gives type of wedge of two points, and of binding declared with object
 ##     name, since alias adds no type to print.
 ##   At compile time, holds that each name stands where guards of change declare it alone.
+##     Claim also runs it at rga5d and cga3d, where no name stands, so each guard is held both
+##     ways.
 
 {.experimental: "strictFuncs".}
 
@@ -98,7 +100,7 @@ when HAS_MOTORS:
     ##   motor, and of one or three in flector.
     ##   `T` is object each reflection is in: line at rga3d, plane at rga4d, circle at cga4d,
     ##     sphere at cga5d. Motor holds even antigrades, so its grades are even where n is.
-    const coefficients = 1 shl (DIMENSIONS - 1)  ## Coefficients of one parity: half of 2ⁿ.
+    const coefficients = 1 shl (DIMENSIONS - 1)  #  Coefficients of one parity: half of 2ⁿ.
     doAssert sizeof(Motor) == coefficients * sizeof(Coefficient),
       &"Motor must hold {coefficients} coefficients; got `{sizeof(Motor)}` bytes."
     doAssert sizeof(Flector) == coefficients * sizeof(Coefficient),
@@ -119,12 +121,12 @@ when HAS_NAMES_CONFORMAL and DIMENSIONS == 5:
     ##     sphere flector; rigid motor and flector are rigid ones times e₅.
     const
       rigid_motor = {Basis.E415, Basis.E425, Basis.E435, Basis.E12345, Basis.E235, Basis.E315,
-        Basis.E125, Basis.E5}  ## Equation 5.1.
+        Basis.E125, Basis.E5}  #  Equation 5.1.
       rigid_flector = {Basis.E15, Basis.E25, Basis.E35, Basis.E45, Basis.E4235, Basis.E4315,
-        Basis.E4125, Basis.E3215}  ## Equation 5.2.
-      translation = {Basis.E235, Basis.E315, Basis.E125, Basis.E12345}  ## Equation 5.4.
-      rotation = bases(Circle) + {Basis.E12345}  ## Equations 5.8 to 5.10: circle and 𝟙.
-      dilation = {Basis.E235, Basis.E315, Basis.E125, Basis.E321, Basis.E12345}  ## Equation 5.19.
+        Basis.E4125, Basis.E3215}  #  Equation 5.2.
+      translation = {Basis.E235, Basis.E315, Basis.E125, Basis.E12345}  #  Equation 5.4.
+      rotation = bases(Circle) + {Basis.E12345}  #  Equations 5.8 to 5.10: circle and 𝟙.
+      dilation = {Basis.E235, Basis.E315, Basis.E125, Basis.E321, Basis.E12345}  #  Equation 5.19.
     for (name, b) in [("rigid motor", rigid_motor), ("translation", translation),
         ("circle rotation", rotation), ("dilation", dilation)]:
       doAssert b <= bases(Motor), &"Bases of {name} must lie in motor; got `{b - bases(Motor)}`."
