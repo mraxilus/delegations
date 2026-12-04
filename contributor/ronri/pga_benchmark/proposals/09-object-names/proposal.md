@@ -95,13 +95,12 @@ dimensions and the metric.
   keep them unnamed, as here (D23 on [the list of decisions
   (#921)](https://github.com/mraxilus/delegations/issues/921)). There a product of reflections in
   spheres also dilates and transverses. The operator pages of [the wiki of the conformal
-  algebra][conformal] of Lengyel call none a motor, and that wiki has no page `Motor`.
+  algebra](https://conformalgeometricalgebra.org/wiki/index.php?title=Main_Page) of Lengyel call
+  none a motor, and that wiki has no page `Motor`.
 
 The Architect ruled each other decision of this proposal there: D20 a, D21 a, D22 a, D24 and
 D25 b. So the names stand at the four algebras of the book, the flat objects take names now, and
 the names stand beside the basis-set types.
-
-[conformal]: https://conformalgeometricalgebra.org/wiki/index.php?title=Main_Page
 
 ## Landing
 
