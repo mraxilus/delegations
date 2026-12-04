@@ -84,11 +84,11 @@ func holdWithin(m: Multivector, b: Bases, what: string) =
 
 
 when HAS_NAMES_RIGID:
-  proc holdReflections(t: typedesc) =
+  proc holdReflections(T: typedesc) =
     ## Hold that product of two reflections lies in motor, and of one or three in flector.
-    ##   `t` is object each reflection is in: line at rga3d, plane at rga4d.
+    ##   `T` is object each reflection is in: line at rga3d, plane at rga4d.
     for _ in 1..SAMPLES:
-      let (a, b, c) = (sample(t).toMultivector, sample(t).toMultivector, sample(t).toMultivector)
+      let (a, b, c) = (sample(T).toMultivector, sample(T).toMultivector, sample(T).toMultivector)
       holdWithin(a, bases(Flector), "One reflection must lie in flector")
       holdWithin(a ⟇ b, bases(Motor), "Product of two reflections must lie in motor")
       holdWithin(a ⟇ b ⟇ c, bases(Flector), "Product of three reflections must lie in flector")
@@ -98,11 +98,11 @@ proc main(): int =
   ## Hold laws on seeded samples; print where they hold and name compiler prints, and exit zero.
   randomize(SEED)
   when HAS_NAMES_RIGID:
-    const COEFFICIENTS = 1 shl (DIMENSIONS - 1)  ## Coefficients of one parity: half of 2ⁿ.
-    doAssert sizeof(Motor) == COEFFICIENTS * sizeof(Coefficient),
-      &"Motor must hold {COEFFICIENTS} coefficients; got `{sizeof(Motor)}` bytes."
-    doAssert sizeof(Flector) == COEFFICIENTS * sizeof(Coefficient),
-      &"Flector must hold {COEFFICIENTS} coefficients; got `{sizeof(Flector)}` bytes."
+    const coefficients = 1 shl (DIMENSIONS - 1)  ## Coefficients of one parity: half of 2ⁿ.
+    doAssert sizeof(Motor) == coefficients * sizeof(Coefficient),
+      &"Motor must hold {coefficients} coefficients; got `{sizeof(Motor)}` bytes."
+    doAssert sizeof(Flector) == coefficients * sizeof(Coefficient),
+      &"Flector must hold {coefficients} coefficients; got `{sizeof(Flector)}` bytes."
     for _ in 1..SAMPLES:
       let (p, q) = (sample(Point), sample(Point))
       doAssert (p ∧ q) is Line, "Point wedge point must be line."
