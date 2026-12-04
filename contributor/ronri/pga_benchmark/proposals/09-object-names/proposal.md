@@ -55,7 +55,7 @@ dimensions and the metric.
 | Flat names once the library names flat types | Products of P04 reach each flat set now (D24) |
 | A flat set spelled as a list, as `{Basis.E41, Basis.E42, Basis.E43}` | No product returns it |
 | `Motor` and `Flector` at the rigid algebras alone | The book names the conformal ones too (D23) |
-| A name for each operator of chapter 5, as `Dilation` | Three circle rotations share a set (D23) |
+| A name for each operator of chapter 5, as `Dilation` | Rigid ones name no subset either (D23) |
 
 ## Costs
 
@@ -64,9 +64,10 @@ dimensions and the metric.
 - **Parity that changes.** `Motor` is `MultivectorOdd` at rga3d and cga5d, and `MultivectorEven`
   at rga4d and cga4d. So code that moves between those algebras finds the grades of its motor
   changed. The book keeps the antigrade fixed instead, and `laws.nim` holds the parity at each.
-- **Operators of chapter 5.** The book also names operators that are subsets of `Motor` and
-  `Flector`, such as the rigid motor, the translation and the dilation operator. This change names
-  none of them (D23). A later proposal can name them.
+- **Operators of chapter 5.** The book also names operators whose bases are subsets of those of
+  `Motor` and `Flector`, such as the rigid motor, the translation and the dilation operator. The
+  three circle rotations share one set of bases. This change names none of them (D23), and a later
+  proposal can name them.
 - **Guard on the dimension.** At pin, each module-level `when` of the library tests the metric
   alone, or a compile option. The library generates all that depends on the dimension. The guard
   of this change on one value of `DIMENSIONS`, joined with the metric, is the first of its form in
@@ -106,9 +107,9 @@ dimensions and the metric.
 
 None. The Architect ruled each decision of this proposal on
 [the list of decisions (#921)](https://github.com/mraxilus/delegations/issues/921). The rulings
-are D20 a, D21 a, D22 a, D23, D24 and D25 b. So the names stand at the four algebras of the book,
-`Motor` and `Flector` among them, and the flat objects take names now. The names stand beside the
-basis-set types.
+are D20 a, D21 a, D22 a, D23 other, D24 other and D25 b. So the names stand at the four algebras
+of the book, `Motor` and `Flector` among them, and the flat objects take names now. The names
+stand beside the basis-set types.
 
 ## Landing
 
@@ -144,11 +145,11 @@ laws on 256 seeded samples:
 - Each flat name holds the bases of its object, as the typed references hold them.
 - Each wedge and each meet equals that of the library, on a whole `Multivector`.
 - Of the four algebras, `Plane` stands at rga4d alone, and `Sphere` and `PlaneFlat` at cga5d
-  alone. `Motor` and `Flector` stand at all four.
+  alone. `Motor` and `Flector` stand at all four. At rga5d and cga3d, no name stands.
 
 A copy of this change with no names at rga3d and cga4d makes `laws.nim` stop at both. A copy that
-swaps `Motor` and `Flector` at rga3d, cga4d or cga5d makes it stop too. So does a copy that spells
-the flat point of cga5d as a list.
+declares `Motor` at cga3d makes it stop there. A copy that swaps `Motor` and `Flector` at rga3d,
+cga4d or cga5d makes it stop too. So does a copy that spells the flat point of cga5d as a list.
 
 `laws.nim` also prints the type of each first wedge, and of a binding declared with the object
 name. At each of the four algebras, it prints the type of the first wedge as `Multivector2`, the
