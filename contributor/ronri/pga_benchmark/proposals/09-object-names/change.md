@@ -41,6 +41,8 @@ when DIMENSIONS == 4 and IS_CONFORMAL:
     # Spell each flat set, here and at cga5d, in runs: P04 returns sets folded to runs.
     PointFlat* = MultivectorOf[{Basis.E41..Basis.E43}]  ## Define flat point, grade 2 with e₄.
     LineFlat* = MultivectorOf[{Basis.E423..Basis.E412}]  ## Define flat line, grade 3 with e₄.
+    Motor* = MultivectorEven  ## Define motor, even grades: product of two inversions in circles.
+    Flector* = MultivectorOdd  ## Define flector, odd grades: product of one or three.
 
 when DIMENSIONS == 5 and IS_CONFORMAL:
   type
@@ -51,6 +53,8 @@ when DIMENSIONS == 5 and IS_CONFORMAL:
     PointFlat* = MultivectorOf[{Basis.E15..Basis.E45}]  ## Define flat point, grade 2 with e₅.
     LineFlat* = MultivectorOf[{Basis.E415..Basis.E125}]  ## Define flat line, grade 3 with e₅.
     PlaneFlat* = MultivectorOf[{Basis.E4235..Basis.E3215}]  ## Define flat plane, grade 4 with e₅.
+    Motor* = MultivectorOdd  ## Define motor, odd grades: product of two inversions in spheres.
+    Flector* = MultivectorEven  ## Define flector, even grades: product of one or three.
 
 
 

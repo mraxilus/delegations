@@ -10,7 +10,7 @@ So the code reads line by line beside the book.
 **What it costs.** Nothing at run time, but a compiler message prints the basis-set type, such as
 `Multivector2`, and not the object name. At rga4d, a `Motor` applied to a `Point` returns the
 type named `Flector`, and not `Point`. The names cover the four algebras of the book, and `Motor`
-and `Flector` stand at the two rigid ones alone.
+holds odd grades at two of them and even grades at the other two.
 
 ## Problem
 
@@ -28,11 +28,16 @@ dimensions and the metric.
   `Multivector3`. `Motor` is `MultivectorEven`, and `Flector` is `MultivectorOdd`. At rga3d,
   `Point` and `Line` name the same types, and no `Plane` stands.
 - **Parity of the motor.** A motor is the product of two reflections, and a flector of one or
-  three. At rga3d each reflection is in a line, and two lines give grades 1 and 3. So there
+  three. The book gives a motor even antigrades, so its grades are even where the dimension is
+  even. At rga3d each reflection is in a line, and two lines give grades 1 and 3. So there
   `Motor` is `MultivectorOdd`, and `Flector` is `MultivectorEven`.
 - **Conformal names.** At cga5d, `PointRound` is `Multivector1`, `Dipole` is `Multivector2`,
   `Circle` is `Multivector3` and `Sphere` is `Multivector4`. At cga4d, the first three stand, and
   no `Sphere`.
+- **Conformal motor.** At cga4d and cga5d, `Motor` and `Flector` follow the same rule. There each
+  reflection is an inversion in a circle at cga4d, or in a sphere at cga5d. So `Motor` is
+  `MultivectorEven` at cga4d and `MultivectorOdd` at cga5d, and `Flector` is the other. Chapter 5
+  of the book calls a sphere a flector and the dilation operator a motor, on pages 240 and 246.
 - **Flat names.** A flat object holds the bases of one grade that hold e₅, or e₄ at cga4d.
   `PointFlat` names those of grade 2, and `LineFlat` those of grade 3, at cga4d and cga5d. At
   cga5d, `PlaneFlat` names those of grade 4. The library names no type for these sets, so each
@@ -49,12 +54,19 @@ dimensions and the metric.
 | The names in `pga.nim` | Its code holds aliases of operators alone, as its header says (D25 b) |
 | Flat names once the library names flat types | Products of P04 reach each flat set now (D24) |
 | A flat set spelled as a list, as `{Basis.E41, Basis.E42, Basis.E43}` | No product returns it |
+| `Motor` and `Flector` at the rigid algebras alone | The book names the conformal ones too (D23) |
+| A name for each operator of chapter 5, as `Dilation` | Three circle rotations share a set (D23) |
 
 ## Costs
 
 - **Four algebras.** The names cover rga3d, rga4d, cga4d and cga5d, the algebras of 2D and 3D
-  space that the book uses. `Motor` and `Flector` stand at the two rigid ones alone, while D23
-  waits.
+  space that the book uses.
+- **Parity that changes.** `Motor` is `MultivectorOdd` at rga3d and cga5d, and `MultivectorEven`
+  at rga4d and cga4d. So code that moves between those algebras finds the grades of its motor
+  changed. The book keeps the antigrade fixed instead, and `laws.nim` holds the parity at each.
+- **Operators of chapter 5.** The book also names operators that are subsets of `Motor` and
+  `Flector`, such as the rigid motor, the translation and the dilation operator. This change names
+  none of them (D23). A later proposal can name them.
 - **Guard on the dimension.** At pin, each module-level `when` of the library tests the metric
   alone, or a compile option. The library generates all that depends on the dimension. The guard
   of this change on one value of `DIMENSIONS`, joined with the metric, is the first of its form in
@@ -92,16 +104,11 @@ dimensions and the metric.
 
 ## Open decisions
 
-- Name `MultivectorOdd` and `MultivectorEven` at cga4d and cga5d as `Motor` and `Flector` too, or
-  keep them unnamed, as here. This is D23 on [the list of decisions
-  (#921)](https://github.com/mraxilus/delegations/issues/921). There a product of reflections in
-  spheres also gives dilation and transversion. The operator pages of [the wiki of the conformal
-  algebra](https://conformalgeometricalgebra.org/wiki/index.php?title=Main_Page) of Lengyel call
-  none a motor, and that wiki has no page `Motor`.
-
-The Architect ruled each other decision of this proposal there: D20 a, D21 a, D22 a, D24 and
-D25 b. So the names stand at the four algebras of the book, the flat objects take names now, and
-the names stand beside the basis-set types.
+None. The Architect ruled each decision of this proposal on
+[the list of decisions (#921)](https://github.com/mraxilus/delegations/issues/921). The rulings
+are D20 a, D21 a, D22 a, D23, D24 and D25 b. So the names stand at the four algebras of the book,
+`Motor` and `Flector` among them, and the flat objects take names now. The names stand beside the
+basis-set types.
 
 ## Landing
 
@@ -120,10 +127,14 @@ laws on 256 seeded samples:
 
 - At rga3d and rga4d, the wedge of two points is a `Line`. At rga4d, the wedge of three points is
   a `Plane`.
-- At both, the product of two reflections lies in `Motor`, and one reflection and the product of
-  three lie in `Flector`. A reflection is in a line at rga3d, and in a plane at rga4d.
-- `Motor` holds 4 coefficients of odd grades at rga3d, and 8 of even grades at rga4d. `Flector`
-  holds as many of the other parity.
+- At each of the four, the product of two reflections lies in `Motor`, and one reflection and the
+  product of three lie in `Flector`. A reflection is in a line at rga3d, a plane at rga4d, a
+  circle at cga4d and a sphere at cga5d.
+- `Motor` holds 4 coefficients of odd grades at rga3d, 8 of even grades at rga4d and cga4d, and
+  16 of odd grades at cga5d. `Flector` holds as many of the other parity.
+- At cga5d, the bases of each operator of chapter 5 lie in the type that its text names. The rigid
+  motor, the translation, the circle rotation and the dilation lie in `Motor`. The rigid flector
+  and the sphere lie in `Flector`.
 - At cga4d and cga5d, the wedge of two round points is a `Dipole`, and of three a `Circle`. At
   cga5d, the wedge of four is a `Sphere`.
 - At cga4d and cga5d, a round point wedge e₅ is a `PointFlat`, with e₄ at cga4d. A round point
@@ -133,11 +144,11 @@ laws on 256 seeded samples:
 - Each flat name holds the bases of its object, as the typed references hold them.
 - Each wedge and each meet equals that of the library, on a whole `Multivector`.
 - Of the four algebras, `Plane` stands at rga4d alone, and `Sphere` and `PlaneFlat` at cga5d
-  alone. `Motor` and `Flector` stand at the two rigid ones alone.
+  alone. `Motor` and `Flector` stand at all four.
 
 A copy of this change with no names at rga3d and cga4d makes `laws.nim` stop at both. A copy that
-swaps `Motor` and `Flector` at rga3d makes it stop too. So does a copy that spells the flat point
-of cga5d as a list.
+swaps `Motor` and `Flector` at rga3d, cga4d or cga5d makes it stop too. So does a copy that spells
+the flat point of cga5d as a list.
 
 `laws.nim` also prints the type of each first wedge, and of a binding declared with the object
 name. At each of the four algebras, it prints the type of the first wedge as `Multivector2`, the

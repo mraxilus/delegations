@@ -6,8 +6,14 @@
 ##     reaches its bases is that object, and value is library's.
 ##   Laws: wedge of two points is line, and of three plane at rga4d; wedge of two round points is
 ##     dipole, of three circle, and of four sphere at cga5d. Each wedge equals library's on whole
-##     multivectors. Product of two reflections lies in motor, and of one or three in flector,
-##     so motor is odd at rga3d and even at rga4d; each holds 2ⁿ⁻¹ coefficients.
+##     multivectors.
+##   Motion laws, at all four: product of two reflections lies in motor, and of one or three in
+##     flector. Reflection is in line at rga3d, plane at rga4d, circle at cga4d and sphere at
+##     cga5d. So motor holds even antigrades, as book gives it, and its grades are odd at rga3d
+##     and cga5d, even at rga4d and cga4d; each type holds 2ⁿ⁻¹ coefficients.
+##   At cga5d, bases of each operator of chapter 5 of book lie in type its text names: rigid
+##     motor, translation, circle rotation and dilation in motor; rigid flector and sphere in
+##     flector.
 ##   Flat laws, at cga4d and cga5d: round point wedge e₅ is flat point (e₄ at cga4d), round
 ##     point wedge flat point is flat line, and at cga5d round point wedge flat line is flat
 ##     plane; flat line meets flat plane at flat point, or two flat lines meet at it at cga4d.
@@ -16,8 +22,7 @@
 ##     `{E41, E42, E43}` is no type product returns.
 ##   Prints name compiler gives type of wedge of two points, and of binding declared with object
 ##     name, since alias adds no type to print.
-##   At compile time, holds that each name stands where guards of change declare it alone;
-##     `Motor` and `Flector` stand at rigid algebras alone (D23).
+##   At compile time, holds that each name stands where guards of change declare it alone.
 
 {.experimental: "strictFuncs".}
 
@@ -32,11 +37,14 @@ import pga
 const  # Fix algebras each set of names stands at, as guards of change give them.
   HAS_NAMES_RIGID = IS_RIGID and DIMENSIONS in 3..4  ## Rigid names stand: rga3d and rga4d.
   HAS_NAMES_CONFORMAL = IS_CONFORMAL and DIMENSIONS in 4..5  ## Round names: cga4d and cga5d.
+  HAS_MOTORS = HAS_NAMES_RIGID or HAS_NAMES_CONFORMAL  ## Motor and flector: all four algebras.
 
 static:
-  doAssert declared(Point) == HAS_NAMES_RIGID and declared(Motor) == HAS_NAMES_RIGID,
-    &"`Point` and `Motor` must stand at rga3d and rga4d alone; got `{DIMENSIONS=}`, " &
-    &"`{IS_CONFORMAL=}`."
+  doAssert declared(Point) == HAS_NAMES_RIGID,
+    &"`Point` must stand at rga3d and rga4d alone; got `{DIMENSIONS=}`, `{IS_CONFORMAL=}`."
+  doAssert declared(Motor) == HAS_MOTORS and declared(Flector) == HAS_MOTORS,
+    &"`Motor` and `Flector` must stand at rga3d, rga4d, cga4d and cga5d alone; got " &
+    &"`{DIMENSIONS=}`, `{IS_CONFORMAL=}`."
   doAssert declared(Plane) == (HAS_NAMES_RIGID and DIMENSIONS == 4),
     &"`Plane` must stand at rga4d alone; got `{DIMENSIONS=}`, `{IS_CONFORMAL=}`."
   doAssert declared(PointRound) == HAS_NAMES_CONFORMAL,
@@ -84,26 +92,51 @@ func holdWithin(m: Multivector, b: Bases, what: string) =
       doAssert m[basis] == 0, &"{what}; got `{m[basis]}` at `{basis}`."
 
 
-when HAS_NAMES_RIGID:
-  proc holdReflections(T: typedesc) =
-    ## Hold that product of two reflections lies in motor, and of one or three in flector.
-    ##   `T` is object each reflection is in: line at rga3d, plane at rga4d.
+when HAS_MOTORS:
+  proc holdMotors(T: typedesc) =
+    ## Hold size and parity of motor and flector, and that product of two reflections lies in
+    ##   motor, and of one or three in flector.
+    ##   `T` is object each reflection is in: line at rga3d, plane at rga4d, circle at cga4d,
+    ##     sphere at cga5d. Motor holds even antigrades, so its grades are even where n is.
+    const coefficients = 1 shl (DIMENSIONS - 1)  ## Coefficients of one parity: half of 2ⁿ.
+    doAssert sizeof(Motor) == coefficients * sizeof(Coefficient),
+      &"Motor must hold {coefficients} coefficients; got `{sizeof(Motor)}` bytes."
+    doAssert sizeof(Flector) == coefficients * sizeof(Coefficient),
+      &"Flector must hold {coefficients} coefficients; got `{sizeof(Flector)}` bytes."
     for _ in 1..SAMPLES:
+      holdParity(sample(Motor).toMultivector, is_even = DIMENSIONS mod 2 == 0)
+      holdParity(sample(Flector).toMultivector, is_even = DIMENSIONS mod 2 == 1)
       let (a, b, c) = (sample(T).toMultivector, sample(T).toMultivector, sample(T).toMultivector)
       holdWithin(a, bases(Flector), "One reflection must lie in flector")
       holdWithin(a ⟇ b, bases(Motor), "Product of two reflections must lie in motor")
       holdWithin(a ⟇ b ⟇ c, bases(Flector), "Product of three reflections must lie in flector")
 
 
+when HAS_NAMES_CONFORMAL and DIMENSIONS == 5:
+  func holdOperatorsOfBook() =
+    ## Hold that bases of each operator of chapter 5 of book lie in type its text names.
+    ##   Text calls general motor 16 components of even antigrade, dilation operator motor, and
+    ##     sphere flector; rigid motor and flector are rigid ones times e₅.
+    const
+      rigid_motor = {Basis.E415, Basis.E425, Basis.E435, Basis.E12345, Basis.E235, Basis.E315,
+        Basis.E125, Basis.E5}  ## Equation 5.1.
+      rigid_flector = {Basis.E15, Basis.E25, Basis.E35, Basis.E45, Basis.E4235, Basis.E4315,
+        Basis.E4125, Basis.E3215}  ## Equation 5.2.
+      translation = {Basis.E235, Basis.E315, Basis.E125, Basis.E12345}  ## Equation 5.4.
+      rotation = bases(Circle) + {Basis.E12345}  ## Equations 5.8 to 5.10: circle and 𝟙.
+      dilation = {Basis.E235, Basis.E315, Basis.E125, Basis.E321, Basis.E12345}  ## Equation 5.19.
+    for (name, b) in [("rigid motor", rigid_motor), ("translation", translation),
+        ("circle rotation", rotation), ("dilation", dilation)]:
+      doAssert b <= bases(Motor), &"Bases of {name} must lie in motor; got `{b - bases(Motor)}`."
+    for (name, b) in [("rigid flector", rigid_flector), ("sphere", bases(Sphere))]:
+      doAssert b <= bases(Flector),
+        &"Bases of {name} must lie in flector; got `{b - bases(Flector)}`."
+
+
 proc main(): int =
   ## Hold laws on seeded samples; print where they hold and name compiler prints, and exit zero.
   randomize(SEED)
   when HAS_NAMES_RIGID:
-    const coefficients = 1 shl (DIMENSIONS - 1)  ## Coefficients of one parity: half of 2ⁿ.
-    doAssert sizeof(Motor) == coefficients * sizeof(Coefficient),
-      &"Motor must hold {coefficients} coefficients; got `{sizeof(Motor)}` bytes."
-    doAssert sizeof(Flector) == coefficients * sizeof(Coefficient),
-      &"Flector must hold {coefficients} coefficients; got `{sizeof(Flector)}` bytes."
     for _ in 1..SAMPLES:
       let (p, q) = (sample(Point), sample(Point))
       doAssert (p ∧ q) is Line, "Point wedge point must be line."
@@ -115,16 +148,19 @@ proc main(): int =
         doAssert (p ∧ q ∧ r).toMultivector =~
             (p.toMultivector ∧ q.toMultivector ∧ r.toMultivector),
           &"Plane must equal library's wedge; got `{(p ∧ q ∧ r).toMultivector}`."
-      holdParity(sample(Motor).toMultivector, is_even = DIMENSIONS mod 2 == 0)
-      holdParity(sample(Flector).toMultivector, is_even = DIMENSIONS mod 2 == 1)
-    when DIMENSIONS == 3: holdReflections(Line)
-    else: holdReflections(Plane)
+    when DIMENSIONS == 3: holdMotors(Line)
+    else: holdMotors(Plane)
     let
       (p, q) = (sample(Point), sample(Point))
       line: Line = p ∧ q
     echo &"object-names: laws hold at {DIMENSIONS}D rigid; type of point wedge point prints as ",
       name(typeof(p ∧ q)), ", and binding declared as line prints as ", name(typeof(line))
   elif HAS_NAMES_CONFORMAL:
+    when DIMENSIONS == 5:
+      holdMotors(Sphere)
+      holdOperatorsOfBook()
+    else:
+      holdMotors(Circle)
     when DIMENSIONS == 5:
       doAssert bases(PointFlat) == {Basis.E15, Basis.E25, Basis.E35, Basis.E45},
         &"Flat point must hold e₁₅ e₂₅ e₃₅ e₄₅; got `{bases(PointFlat)}`."
