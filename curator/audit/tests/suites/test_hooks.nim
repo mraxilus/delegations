@@ -164,6 +164,15 @@ The gap list reads the baseline of each algebra.
     "of its cells: `$` for cost, `s`, `min` or `h` after space for time, bare number for tokens " &
     "or count (GUIDE.md, Prediction, critic and reflection); got `"
     ## Start of finding of result of estimate of table that reads no value in unit of its cells.
+  REFUSAL_RANGE = "estimate names its 5th and 95th percentiles in its text as range, as " &
+    "`100k to 300k` or `5 to 30 min`, each equal to its cell, in place of its 50th (GUIDE.md, " &
+    "Prediction, critic and reflection); got `"
+    ## Start of finding of estimate whose text names no range of its cells (`D1 a` of #1175).
+  REFUSAL_ARROW = "result of estimate marked ✅ lies from its 5th to its 95th percentile and " &
+    "takes no arrow, and one marked ⬜ takes `↑` right after its value above its 95th, or `↓` " &
+    "below its 5th, and no other arrow (GUIDE.md, Prediction, critic and reflection); got `"
+    ## Start of finding of result of estimate whose state or arrow differs from its side (`D2 b`
+    ##   of #1175).
   NUMBERS_BULLETS = "## Prediction\n\n**Subagent:** builder of the fix, fresh context.\n\n" &
     "- Work: tokens summed over its requests: 100,000, 160,000 and 300,000, as the 5th, 50th " &
     "and 95th percentiles.\n- Cost: cost at list price: $0.40, $0.90 and $2.00, as the 5th, " &
@@ -3734,7 +3743,8 @@ suite "Hooks":
     #   probe and its critic (finding 6) found no suite to hold; each holds here so that change
     #   shows.
     # Scale that value does not name, as `bn` or `Mio`, reads as text, so result reads digits
-    #   before it, and logs that wrong value with no finding.
+    #   before it. Hit then lies outside range, and arrow of miss follows no value, so side of
+    #   result refuses each (#1175).
     let
       whole = REFLECTION_TABLES_POSTED.fixed
       line = whole.splitLines.filterIt(it.startsWith("| 6 |"))[0]
@@ -3744,7 +3754,10 @@ suite "Hooks":
     for cell in ["39 bn, inside", "39 Mio, inside"]:
       check cell.valueAt.get.amount == 39.0
       check heldReflection(PREDICTION_TABLES, whole.replace(line,
-        line.replace("39.1M, inside", cell))).len == 0
+        line.replace("39.1M, inside", cell))) == @[REFUSAL_ARROW & cell & "` for claim `6`"]
+      let missed = cell.replace(", inside", " ↓")
+      check heldReflection(PREDICTION_TABLES, whole.replace(line, line.replace("| ✅ |",
+        "| ⬜ |").replace("39.1M, inside", missed))) == @[REFUSAL_ARROW & missed & "` for claim `6`"]
 
     # Three digits of other figure after one space read as group, as `5 100-line files` reads
     #   5,100, and result of count takes it with no finding.
@@ -3765,7 +3778,7 @@ suite "Hooks":
     check read.mapIt(it.position) == toSeq(1..8)
     check read.allIt(it.is_row and it.forms.len == 1)
     check read[0].forms == @["Its last commit passes `nim r koch check` with 0 findings."]
-    check read[7].forms == @["The builder takes ~50 min."]
+    check read[7].forms == @["The builder takes 20 to 120 min."]
     check read.mapIt(it.is_number) == @[false, false, false, false, false, true, true, true]
     check read.mapIt(it.confidence.get) == @[0.8, 0.8, 0.75, 0.75, 0.55, 0.9, 0.9, 0.9]
     check read[0 .. 4].allIt(it.estimate.isNone)
@@ -3869,7 +3882,46 @@ suite "Hooks":
       check estimate("~2 findings.", cells).isNone
       check heldBlock(blockEstimate("~2 findings.", cells)) ==
         @[rule & "; got `" & cells.join("`, `") & "` for claim `1`"]
-    check heldBlock(blockEstimate("~2 findings.", ["1", "2", "3"])).len == 0
+    check heldBlock(blockEstimate("1 to 3 findings.", ["1", "2", "3"])).len == 0
+
+
+  test "text of estimate names its 5th and 95th percentiles as range, equal to cells (#1175)":
+    # Case as found: text that GUIDE.md wrote before #1175 names its 50th alone, as `~160k`.
+    #   Domain: range of each unit, with mark of unit on each value or on second alone, each bound
+    #   that differs from its cell, bounds swapped, mark of other unit, and other word between.
+    #   Estimate whose cells take refusal takes that finding alone, as test above holds.
+    const
+      tokens = ["100k", "160k", "300k"]
+      costs = ["$0.40", "$0.90", "$2.00"]
+      times = ["5 min", "12 min", "30 min"]
+      counts = ["3", "6", "11"]
+    for (text, cells) in [("The reviewer uses 100k to 300k tokens.", tokens),
+        ("The reviewer uses 100,000 to 300,000 tokens.", tokens), ("Tokens: 0.1M to 0.3M.", tokens),
+        ("The reviewer costs $0.40 to $2.00.", costs), ("The reviewer costs 0.40 to $2.00.", costs),
+        ("The reviewer takes 5 to 30 min.", times), ("The reviewer takes 5 min to 30 min.", times),
+        ("The reviewer takes 300 s to 0.5 h.", times),
+        ("It ranks 3 to 11 findings, from 6.", counts),
+        ("The builder uses 1.5M to 4M tokens.", ["1.5M", "2.5M", "4M"]),
+        ("The reviewer takes 30 s to 2 h.", ["30 s", "12 min", "2 h"]),
+        ("The builder takes 60 to 246 min.", ["1 h", "2 h", "4.1 h"]),  # 245.99999999999997
+        ("The builder takes 498 to 600 min.", ["8.3 h", "9 h", "10 h"])]:  # 498.00000000000006
+      check heldBlock(blockEstimate(text, cells)).len == 0
+    for (text, cells) in [("The reviewer uses ~160k tokens.", tokens),  # case as found
+        ("The reviewer uses 100k to 250k tokens.", tokens),
+        ("The reviewer uses 50k to 300k tokens.", tokens),
+        ("The reviewer uses 300k to 100k tokens.", tokens),
+        ("The reviewer uses 100k-300k tokens.", tokens),
+        ("The reviewer uses 100k – 300k tokens.", tokens),
+        ("The reviewer uses 100k, to 300k tokens.", tokens),
+        ("The reviewer uses 100k up to 300k tokens.", tokens),
+        ("The reviewer uses $100k to $300k.", tokens),
+        ("The reviewer costs $0.40 to 2.00.", costs), ("The reviewer costs 0.40 to 2.00.", costs),
+        ("The reviewer takes 5 to 30 s.", times), ("The reviewer takes 5 to 30.", times),
+        ("The reviewer takes 5 to 30 h.", times), ("It ranks 13 to 11 findings.", counts),
+        ("It ranks 3 to 11.5 findings.", counts)]:
+      check heldBlock(blockEstimate(text, cells)) == @[REFUSAL_RANGE & text & "` for claim `1`"]
+    let empty = heldBlock(blockEstimate("", tokens))  # empty text takes its own finding alone
+    check empty.len == 1 and empty[0].startsWith("claim of table states its text under")
 
 
   test "each claim of tables takes number of its own, text, confidence and criterion (#1028)":
@@ -4011,7 +4063,7 @@ suite "Hooks":
         check heldBlock(moved).len == 0
         check moved.forecasts == PREDICTION_TABLES.forecasts
         if not order.nextPermutation: break
-    check heldBlock(blockEstimate("~2 findings.", ["1", "2", "3"], has_criterion = false) &
+    check heldBlock(blockEstimate("1 to 3 findings.", ["1", "2", "3"], has_criterion = false) &
       "\n| # | Resolution criterion | Note |\n| --- | --- | --- |\n| 1 | The line. | x |\n")
       .len == 0
     check heldBlock(PREDICTION_TABLES.replace("**Working:**",
@@ -4037,7 +4089,7 @@ suite "Hooks":
         "alone, from 1, claim of block that no other row names (GUIDE.md, Prediction, critic " &
         "and reflection); got `"
       row6 = "| 6 | The tokens on the line `**Subagent:**` of the reflection. |"
-      row7 = "| 7 | The builder costs ~$7.00. | $2.50 | $7.00 | $20.00 |"
+      row7 = "| 7 | The builder costs $2.50 to $20.00. | $2.50 | $7.00 | $20.00 |"
     check heldBlock(PREDICTION_TABLES.replace(row6, row6 & "\n| 6. | The line. |")) ==
       @[row_criteria & "6.`"]  # case as found
     check heldBlock(PREDICTION_TABLES.replace(row6, row6 & "\n|  | The line. |")) ==
@@ -4148,8 +4200,9 @@ suite "Hooks":
       @[refusal("3", "It adds no network call.")]
     check heldReflection(PREDICTION_TABLES, whole.replace(three,
       three.replace(" ", "   "))).len == 0  # each run of whitespace reads as one space
-    check heldReflection(PREDICTION_TABLES, whole.replace("| 8 | ✅ | The builder takes ~50 min.",
-      "| 7 | ✅ | The builder takes ~50 min.")) == @[refusal("7", "The builder takes ~50 min.")]
+    const eight = "The builder takes 20 to 120 min."
+    check heldReflection(PREDICTION_TABLES, whole.replace("| 8 | ✅ | " & eight,
+      "| 7 | ✅ | " & eight)) == @[refusal("7", eight)]
     check heldReflection(PREDICTION_TABLES, whole.replace("| 3 | ✅ | 75% | " & three,
       "| 3 | ✅ | 75% | ")) == @["row of table of judgements or estimates of reflection names " &
       "claim of `## Prediction` block that call took by its number under `#`, and quotes that " &
@@ -4342,7 +4395,59 @@ suite "Hooks":
             found = heldReflection(PREDICTION_TABLES, whole.replace(line, changed))
           if cell in refused and state in ["✅", "⬜"]:
             check found == @[rule & "; got `" & cell & "` for claim `" & row[2 .. ^3] & "`"]
+          elif state == "⬜":  # value lies inside range, so miss takes refusal of its side (#1175)
+            check found == @[REFUSAL_ARROW & cell & "` for claim `" & row[2 .. ^3] & "`"]
           else: check found.len == 0
+
+
+  test "result of estimate takes arrow of its side on miss, and none on hit (`D2 b` of #1175)":
+    # Domain: value on each bound, inside, above and below range of each unit of fixture, under
+    #   each state, with each mark after it: none, arrow after space or glued, two arrows, and
+    #   word that GUIDE.md drops, which hook passes, as ruling names arrows alone.
+    let whole = REFLECTION_TABLES_POSTED.fixed
+    const
+      rows = [("| 6 |", "39.1M, inside", @["5M", "39.1M", "45M"], "45.1M", "4.9M"),
+        ("| 7 |", "$14.40, inside", @["$2.50", "$14.40", "$20.00"], "$20.01", "$2.49"),
+        ("| 8 |", "47 min, inside", @["20 min", "47 min", "2 h"], "121 min", "1199 s")]
+      marks = ["", " ↑", " ↓", "↑", "↓", " ↑ ↓", ", inside", ", inside ↑", ", ↑"]
+    var held = 0
+    for (row, written, inside, above, below) in rows:
+      let line = whole.splitLines.filterIt(it.startsWith(row))[0]
+      for (value, side) in inside.mapIt((it, "")) & @[(above, "↑"), (below, "↓")]:
+        for state in ["✅", "⬜", "➖", "⏸️"]:
+          for mark in marks:
+            let
+              cell = value & mark
+              changed = line.replace("| ✅ |", "| " & state & " |").replace(written, cell)
+              found = heldReflection(PREDICTION_TABLES, whole.replace(line, changed))
+              is_held = state in ["➖", "⏸️"] or (if side.len == 0: state == "✅" and
+                mark in ["", ", inside"] else: state == "⬜" and mark.strip == side)
+            if is_held: check found.len == 0
+            else: check found == @[REFUSAL_ARROW & cell & "` for claim `" & row[2 .. ^3] & "`"]
+            held += int(is_held)
+    check held == 3 * (3 * 2 + 2 + 2 + 5 * marks.len * 2)
+
+    # Bound and result of other symbols that convert inexactly read as one, as `4.1 h` reads
+    #   245.99999999999997 minutes, and `8.3 h` 498.00000000000006 (finding 1 of review of #1177).
+    #   Word between value and arrow leaves arrow after no value, so miss of count takes refusal.
+    proc reflected(text: string, cells: array[3, string], state, cell: string): seq[string] =
+      ## Read findings of reflection whose one row of state and cell quotes block of one estimate.
+      heldReflection(blockEstimate(text, cells), "## Reflection\n\n| # | State | Estimate @ 90% " &
+        "| Result |\n| --- | --- | --- | --- |\n| 1 | " & state & " | " & text & " | " & cell &
+        " |\n")
+    for (text, cells, bound, past, side) in [
+        ("The builder takes 60 to 246 min.", ["1 h", "2 h", "4.1 h"], "246 min", "247 min", "↑"),
+        ("The builder takes 498 to 600 min.", ["8.3 h", "9 h", "10 h"], "498 min", "497 min",
+        "↓")]:
+      check reflected(text, cells, "✅", bound).len == 0
+      check reflected(text, cells, "⬜", past & " " & side).len == 0
+      check reflected(text, cells, "⬜", bound & " " & side) ==
+        @[REFUSAL_ARROW & bound & " " & side & "` for claim `1`"]
+    const counted = ("It ranks 3 to 11 findings.", ["3", "6", "11"])
+    check reflected(counted[0], counted[1], "✅", "11 findings").len == 0
+    check reflected(counted[0], counted[1], "⬜", "12 ↑").len == 0
+    check reflected(counted[0], counted[1], "⬜", "12 findings ↑") ==
+      @[REFUSAL_ARROW & "12 findings ↑` for claim `1`"]
 
 
   test "result of number of bullets hit or missed opens with value in unit of its text (#1028)":
@@ -4494,6 +4599,8 @@ suite "Hooks":
           if cell in refused and state in ["✅", "⬜"]:
             check found == @[outcome & cell & "` for claim `" & row[2 .. ^3] & "`"]
             inc count
+          elif state == "⬜":  # value lies inside range, so miss takes refusal of its side (#1175)
+            check found == @[REFUSAL_ARROW & cell & "` for claim `" & row[2 .. ^3] & "`"]
           else: check found.len == 0
     check count == 2 * (5 + 2 + 5)
     const
