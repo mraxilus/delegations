@@ -3,20 +3,23 @@
 The portable charter is the charter of one delegate who works alone in one repository. It is
 portable because a project carries it into a repository of its own, and it needs nothing from this
 one. `PORTABLE_CHARTER.md` holds each decision, in words that hold for any language. A style file
-spells those decisions in one language, and holds a worked example: `STYLE.md` in Nim, and
-`python/STYLE.md` in Python. A project takes the core and one style file. Together they distil the
+spells those decisions in one language, and holds a worked example.
+
+`styles/` holds one style file for each language: `STYLE_NIM.md`, `STYLE_PYTHON.md` and
+`STYLE_TYPESCRIPT.md`. A project takes the core and one style file. Together they distil the
 charter of this repository for a project that has no coordinator, no other delegate, and in some
 cases no network.
 
 The Nim example is the code of this project, so the tests of this repository run it. This
-repository holds no Python source, so the Python example lives only in its style file.
+repository holds no Python source, and admits TypeScript only where JavaScript is forced. So the
+Python and TypeScript examples live only in their style files.
 
 ## Use
 
 1. Copy `PORTABLE_CHARTER.md` into the root of the new repository, as `AGENTS.md`.
-2. Copy the style file of the language beside it, as `STYLE.md`: `STYLE.md` for Nim, or
-   `python/STYLE.md` for Python. For another language, write a style file with the sections that
-   `PORTABLE_CHARTER.md`, The style file, lists.
+2. Copy the style file of the language from `styles/` beside it, as `STYLE.md`, as
+   `styles/STYLE_PYTHON.md` for Python. For another language, write a style file with the
+   sections that `PORTABLE_CHARTER.md`, The style file, lists, and add it to `styles/`.
 3. Add `CLAUDE.md` beside them, with the lines `@AGENTS.md` and `@STYLE.md`, for a harness that
    reads `CLAUDE.md`.
 4. Start the delegate. The section "How to start a project" of `AGENTS.md` says what it does
@@ -52,8 +55,9 @@ A change that the core does not carry, such as a rule of coordination, needs ste
 
 ## Status
 
-`PORTABLE_CHARTER.md` is at version 7, `STYLE.md` is at version 4, and `python/STYLE.md` is at
-version 4. Every ring law of the Nim example is verified by exhaustive enumeration, in both ring
-sizes. The Python example passed its gate outside this repository (`PROVENANCE.md`, Python style).
+`PORTABLE_CHARTER.md` is at version 7. `styles/STYLE_NIM.md` and `styles/STYLE_PYTHON.md` are at
+version 4, and `styles/STYLE_TYPESCRIPT.md` is at version 1. Every ring law of the Nim example is
+verified by exhaustive enumeration, in both ring sizes. The Python and TypeScript examples passed
+their gates outside this repository (`PROVENANCE.md`, Python style and TypeScript style).
 The `Ported` row names the stamp of the root files that the core distils, as they stand. Unreviewed
 by a human.

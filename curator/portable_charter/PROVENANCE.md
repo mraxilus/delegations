@@ -31,24 +31,27 @@ roles, the labels, the carried list and the sign-off tables. It also drops the s
 stamps, the drift check, the asset store and the log of claims. None of these exists in one isolated
 repository, with one delegate.
 
-**`PORTABLE_CHARTER.md` holds each decision, and `STYLE.md` holds how Nim spells it, so a project
-changes its language by a change of `STYLE.md` alone.** The Architect asked for this split, so that
-one core serves each language. A rule that holds in any language stays in `PORTABLE_CHARTER.md`. A
-rule that names syntax, a tool or a library goes to `STYLE.md`. So the doc marks, the banners,
-the indent, the idioms, testament, Atlas and the worked example are there. The case of each kind
-of name stands in the core too, since it holds over the community of each language (Python
-style).
+**`PORTABLE_CHARTER.md` holds each decision, and a style file holds how one language spells
+it.** So a project changes its language by a change of its style file alone, and one core serves
+each language, as the Architect asked. A rule that holds in any language stays in
+`PORTABLE_CHARTER.md`. A rule that names syntax, a tool or a library goes to the style. So the doc
+marks, the banners, the indent, the idioms, the toolchain and the worked example are there.
 
-- `PORTABLE_CHARTER.md`, The style file, lists the sections of each style file, in order. The audit
-  resolves each section of `STYLE.md` that `PORTABLE_CHARTER.md` cites against
-  `curator/portable_charter/STYLE.md`, the nearest file of that name. So a section that the core
-  cites and the style lacks fails the audit. Verified by `nim r koch check-files`, 2026-12-03:
-  before the style existed, it reported each cited section as absent.
+- The case of each kind of name stands in the core too, since it holds over the community of each
+  language (Python style).
+- `styles/` holds one style file for each language, named for it, as `styles/STYLE_NIM.md`. The
+  Architect asked for that folder, and ruled its name as D13 a of #1171. A project copies one
+  style as `STYLE.md`, which is the name that the core cites.
+- `PORTABLE_CHARTER.md`, The style file, lists the sections of each style file, in order. The
+  audit holds each section of `STYLE.md` that a file of this project cites in each file of
+  `styles/` (`curator/audit/PROVENANCE.md`, Citations of sections). So a section that the core
+  cites and one style lacks fails the audit at the citation. Verified by `nim r koch check-files`
+  on 2026-12-05: with the heading Gate of the Python style renamed, it reported the three
+  citations of that section.
 - The core is `PORTABLE_CHARTER.md` and not `AGENTS.md`, so that no harness reads it as the entry
-  file of this folder. A project copies it as `AGENTS.md`. The style keeps the name `STYLE.md`, as
-  in a project.
+  file of this folder. A project copies it as `AGENTS.md`.
 - Each file names its version in its first line, and the core also names the date of the charter
-  that it distils. The style names the version of the core that it spells. The `Rules` row of a
+  that it distils. A style names the version of the core that it spells. The `Rules` row of a
   project names both versions.
 - Cost: a project reads two files and keeps them in step. Where they disagree, the core wins
   until the Architect rules, and the delegate reports it. A style file for another language
@@ -92,18 +95,18 @@ commits come from `CONTRIBUTOR.md`, Branch and commits. Its rules of report and 
 **The gate needs no network and no other repository, so the delegate checks form by reading.** The
 Architect ruled this, as D2 c of #1170, because a project can lack access to the network and to
 this repository. So the rules of form stand in words. `PORTABLE_CHARTER.md`, Article X, holds each
-one that holds in any language, and `STYLE.md`, Form, holds those of Nim. The gate runs the tests,
-the commit rules, and the drive of a page where one exists.
+one that holds in any language, and `STYLE.md`, Form, holds those of its language. The gate runs
+the tests, the commit rules, and the drive of a page where one exists.
 
 Rejected: knoller from a clone of this repository at a fixed commit, and knoller from `PATH`,
 since each needs access that a project can lack. Cost: layout holds by reading alone. Under
 that condition, the probe drifted by 10 findings of knoller, measured with `knoller --check`
 on 2026-12-03.
 
-Two rules of form follow what knoller reads, rather than the wider text of `STYLE.md`. The
-count of blank lines holds between two definitions alone, since knoller reads no other gap.
-Import groups keep their order, with no blank line asked between them, since the repository
-splits on that blank line and the probe has none.
+Two rules of form of the Nim style follow what knoller reads, rather than the wider text of the
+root `STYLE.md`. The count of blank lines holds between two definitions alone, since knoller reads
+no other gap. Import groups keep their order, with no blank line asked between them, since the
+repository splits on that blank line and the probe has none.
 
 **A style file may name the standard formatter of its language, and its output then wins.** The
 Architect ruled this, as D5 a of #1170. A language with a standard formatter, such as Go or Rust,
@@ -130,13 +133,14 @@ dependency until the Architect acts.
 
 ## Worked example
 
-**The code of this project is the worked example of `STYLE.md`, byte for byte.** `src/ring.nim`,
-`tests/suites.nim` and `tests/test_modulus_4.nim` equal the code blocks of that file, and
-`tests/test_modulus_5.nim` is the twin that it names. So the tests of this repository run the
-example. The module is `ring` and not `portable_charter`, to match the example, so the project has
-no umbrella named after it. Verified by `test_modulus_4.nim` and `test_modulus_5.nim`, over every
-pair and triple of each ring size: commutativity, associativity, identity, inverse and involution.
-Cost: only reading holds the equality of the code blocks and the files (Open questions).
+**The code of this project is the worked example of `styles/STYLE_NIM.md`, byte for byte.**
+`src/ring.nim`, `tests/suites.nim` and `tests/test_modulus_4.nim` equal the code blocks of that
+file, and `tests/test_modulus_5.nim` is the twin that it names. So the tests of this repository
+run the example. The module is `ring` and not `portable_charter`, to match the example, so the
+project has no umbrella named after it. Verified by `test_modulus_4.nim` and `test_modulus_5.nim`,
+over every pair and triple of each ring size: commutativity, associativity, identity, inverse and
+involution. Cost: only reading holds the equality of the code blocks and the files (Open
+questions).
 
 ## Toolchain
 
@@ -147,14 +151,11 @@ holds the version that builds koch. Verified by `test_modulus_4.nim` and `test_m
 
 ## Python style
 
-**`python/STYLE.md` spells version 7 of `PORTABLE_CHARTER.md` in Python, with uv, ruff, ty, pytest
-and hypothesis.** The Architect named uv, ruff and hypothesis, and ruled ty the checker of types (D6
-b of #1170). This delegate chose pytest. The file has the sections of `PORTABLE_CHARTER.md`, The
-style file, in order.
+**`styles/STYLE_PYTHON.md` spells version 7 of `PORTABLE_CHARTER.md` in Python, with uv, ruff, ty,
+pytest and hypothesis.** The Architect named uv, ruff and hypothesis, and ruled ty the checker of
+types (D6 b of #1170). This delegate chose pytest. The file has the sections of
+`PORTABLE_CHARTER.md`, The style file, in order.
 
-- The Python style lives in `python/`, so that the Nim style stays the nearest `STYLE.md` to
-  `PORTABLE_CHARTER.md`. So the audit holds the sections of the Nim style alone, and reading holds
-  those of the Python style.
 - The example pins Python 3.15.2, uv 0.13.12, ruff 0.17.6, ty 1.1.0, pytest 9.2.0 and
   hypothesis 6.170.27. Each was the newest release that uv and PyPI listed on 2026-12-03.
 - `ruff check` runs every rule, except each rule that `ignore` lists in the manifest of the
@@ -187,9 +188,9 @@ Architect ruled that the example stays checked by hand (D7 a of #1170). A test h
 repository to admit Python for one example.
 
 Verified by hand on 2026-12-05, in a copy outside this repository. A script wrote each code block
-of `python/STYLE.md` into an empty folder, so the files are the blocks, byte for byte. The cache of
-uv held each package, `.venv` was absent, and each request to the network was refused. Each
-command of the Worked example then passed.
+of `styles/STYLE_PYTHON.md` into an empty folder, so the files are the blocks, byte for byte. The
+cache of uv held each package, `.venv` was absent, and each request to the network was refused.
+Each command of the Worked example then passed.
 
 **ty checks the types, as the Architect ruled (D6 b of #1170), so a tempting operator takes a
 parameter of type `Never`.** ty does not see a deprecated operator method through its operator. A
@@ -218,11 +219,65 @@ message of the second stub. Cost: the matrix starts one process for each configu
 Verified on 2026-12-03: two runs of one stub drew identical samples, and two runs without
 `derandomize` did not. The profile also turns off the deadline, which reads the clock.
 
-Cost: no check of this repository reads the Python style. So a change of the core can leave it
-behind in silence, and only its version line says which core it spells.
+Cost: the audit reads only the sections of the Python style that the core cites, and runs none of
+its code. So a change of the core can leave its rules behind in silence, and only its version
+line says which core it spells.
+
+## TypeScript style
+
+**`styles/STYLE_TYPESCRIPT.md` spells version 7 of `PORTABLE_CHARTER.md` in TypeScript, on Node,
+with `tsc` and the test runner of Node.** The Architect asked for it, and ruled that it lands
+with the move of the styles (D12 a of #1171). It keeps the packages that this repository allows:
+`typescript`, `@types/node`, and `@playwright/test` for a page (`CONTRIBUTOR.md`, TypeScript and
+Node). So the suite samples from a generator of its own, and reading holds form.
+
+- The example pins Node 22.23.5, TypeScript 7.0.2 and `@types/node` 22.20.2. TypeScript and the
+  types are the pins of the projects of this repository, and Node is the one of this container.
+- Node runs the sources of a program, since it strips the types. So `erasableSyntaxOnly` refuses
+  `enum`, and a closed domain is a union of string literals, as the example of II.9 in
+  `EXAMPLES.md` writes.
+- Rejected: a formatter, a linter and a library of property tests, as Prettier and fast-check
+  are. Each is a package outside that list. Cost: form holds by reading alone.
+- Cost: Node 22 is the version that this container holds. A newer release waits for a check of
+  the example on it.
+
+Verified by hand on 2026-12-05, in a copy outside this repository. A script wrote the files of
+the example into the style, so the blocks are the files, byte for byte. The cache of npm held
+each package, `node_modules/` was absent, and each request to the network was refused. Each
+command of the Worked example then passed, and `node --test` reported no failure at either size.
+
+**`tsc` lets `<` compare two objects, so the order of a value type is poisoned at run alone.**
+`valueOf(): never` throws the message that names the alternative, and a test holds it. Verified
+on 2026-12-05 with `tsc` 7.0.2: it refused `+` and `*` on two steps, and a call of a parameter
+of type `never`. It let `<` and unary `-` through. Cost: no check refuses a comparison before the
+run, against IV.1.
+
+**Each position is one interned step, so `===` compares positions.** JavaScript compares two
+objects by identity, and no type can change that. So `assert.equal` holds each law of the ring
+on identity. Cost: interning fits a small closed domain alone. Each other value type takes a
+method `equals`, and reading holds each `===` on it.
+
+**A ring size is an environment variable that the module reads once, at load, as in Python.**
+`node --test` runs each stub in its own process. Verified on 2026-12-05: with both stubs in one
+process, under `--experimental-test-isolation=none`, the second stub failed with its message.
+
+- `engine-strict` refuses each other Node at `npm ci`. Verified on 2026-12-05: with the pin moved
+  to 22.23.4, `npm ci --offline` failed with `EBADENGINE`.
+- `--throw-deprecation` fails the run on a deprecation. Verified on 2026-12-05: a call of
+  `new Buffer(1)` passed `node --test` without it, and failed the run with it.
+- `import.meta.main` is true where Node runs the module, and false where another module imports
+  it. Verified on 2026-12-05 on Node 22.23.5, where `tsc` typed it too.
+- `rewriteRelativeImportExtensions` writes the import of `./tool.ts` as `./tool.js` at emit, for a
+  page. Verified on 2026-12-05 with `tsc` 7.0.2.
+- JavaScript folds no name, so `𝐦` and `m` are two names, and a variable keeps the glyph of its
+  equation (III.5). Verified on 2026-12-05 with `tsc` 7.0.2 and Node 22.23.5. Python folds both
+  into one name, so its style keeps each name in ASCII.
+- A brace takes one space inside, as `{ length: MODULUS }`. That exception to X.9 follows the
+  TypeScript of this repository, as `contributor/ronri/pga_visualiser/tools/drive/view.ts` writes.
 
 ## Open questions
 
-- Should a check compare the code blocks of `STYLE.md` with the files of this project?
-- Should a check hold the sections of `python/STYLE.md` against `PORTABLE_CHARTER.md`, The style
-  file?
+- Should a check compare the code blocks of `styles/STYLE_NIM.md` with the files of this project?
+- Should a check hold the order of the sections of each style against `PORTABLE_CHARTER.md`, The
+  style file? The audit holds each section that a file of this project cites, in each style, and
+  neither their order nor the section Worked example.
