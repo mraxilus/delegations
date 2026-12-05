@@ -282,11 +282,12 @@ lines and planes joined from points, and motors unitized. Every typed pool has a
 image, so the two implementations read equivalent operands.
 
 **A transform reads its motor at the type of a motor where the library can.** The pool
-`POOL_MOTOR_TYPED` holds the antieven part of each widened motor, at `MultivectorOf[BASES_MOTOR]`.
+`POOL_MOTOR_TYPED` holds the part of even antigrade of each widened motor, at
+`MultivectorOf[BASES_MOTOR]`.
 Where the library's `⟇⟇~∘` takes that type, the catalogue marks the motor of each transform as
 typed. Its library side then reads that pool, and the inspector keys it by the stem
 `MultivectorMotor` (Inspector and movement). At the pin no transform takes it, so no measurand
-reads a typed operand. A motor holds its antieven part alone, so the typed image loses no
+reads a typed operand. A motor holds its part of even antigrade alone, so the typed image loses no
 coefficient.
 
 Only the motor of a transform reads at its type. The catalogue stops its build where it types any
@@ -463,12 +464,12 @@ A field that carries an alignment opens with `NIM_ALIGN`, as the types of P04 an
 inspector skips that word. So an aligned type keeps its key, and its evaluation lists no function
 twice.
 
-**A typed motor reads as half of every basis.** The motor holds the antieven half of the bases in
-each algebra. So its count names the stem `MultivectorMotor`, and movement sizes that stem as half
-of `Multivector`. A count names the first stem that holds it, so at rga2d the motor reads as
-`MultivectorScalars`, which holds the same two bases. Elsewhere each type of half of the bases
-reads as motor, as `MultivectorEven` and `MultivectorOdd` do, at the same bytes. So the stem does
-not tell a motor from a flector part, or from any other type of half of the bases.
+**A typed motor reads as half of every basis.** The motor holds the half of the bases of even
+antigrade in each algebra. So its count names the stem `MultivectorMotor`, and movement sizes that
+stem as half of `Multivector`. A count names the first stem that holds it, so at rga2d the motor
+reads as `MultivectorScalars`, which holds the same two bases. Elsewhere each type of half of the
+bases reads as motor, as `MultivectorEven` and `MultivectorOdd` do, at the same bytes. So the stem
+does not tell a motor from a flector part, or from any other type of half of the bases.
 
 **The inspector keeps the functions of the library, of the reference and of the dense forms.** It
 knows each one by the module in its C name. The compiler names an instance of a generic after the
@@ -1822,7 +1823,7 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
   name. It ran it in 65.19 ns on model 207, as the stamps at `748033ef` name. Pin `7ef9f4d` runs
   it in 65.45 ns on model 207. A stamp from before the ruling of 2026-11-15 names no processor.
 - Each evaluation but those of P02, P06, P09, P10 and P13 ran on a Xeon of family 6 model 207, on
-  2026-11-26. That of P09 ran on the same model, on 2026-12-04, and the baselines on 2026-11-30.
+  2026-11-26. That of P09 ran on the same model, on 2026-12-05, and the baselines on 2026-11-30.
   The evaluations of P13 and P10 ran on model 173, on 2026-11-28 and 2026-11-29. Each timed pin in
   the same run, so its ratios compare one machine. The stamps of P02 and P06 name no processor,
   and they ran under another build of Nim at an earlier pin. So a time of P02 or P06 compares with
