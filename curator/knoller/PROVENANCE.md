@@ -196,25 +196,30 @@ groups and their words on 2026-11-29.
   Rejected: a fold by path, line and rule alone, since it gives one reason to each name of the
   line.
 - A new name that the fix refuses itself clashes (`Plan.is_clash`). It stands in the file, shadows
-  a global, or is a keyword or `result`. Or the case rename or the cut refuses it, since it reads as
-  a new acronym, names the routine of the entry block, or is not in the case of its kind
-  (`CaseRename.is_clash`).
+  a global, or is a keyword or `result`. Or the case rename or the cut refuses it as a new acronym,
+  or as the routine of the entry block (`CaseRename.is_clash`). The case rename also refuses a new
+  name that is not in the case of its kind.
 - The fix refuses that very name, so the help reads `rename by hand to another name, since
   <reason>`. No finding then expects that name, and the reason names the spelling that the file
   holds, as `scalarAnti` for `scalar_anti`.
 - Rejected: a clash for each refusal. A refusal of a site, such as a fenced line or a file that
-  does not compile, says nothing against the new name, so its finding still expects that name.
+  does not compile, says nothing against the new name. So its finding still expects that name.
+- A case rename refused for its new name itself joins no cut (`composed`). So it keeps the name
+  that it refuses, and no finding expects that name. The finding of the cut still expects the cut
+  name.
 - `koch fix` gives the same help and the same value expected (`helpRefused` and `expectedRefused`
   of `rewrites.nim`), where `planText` or `planRename` refuses.
-- Gap: `koch fix` drops `CaseRename.is_clash`, so it still expects a new name that the case rename
-  or the cut refuses itself. That part of #1138 falls to the curator of audit.
+- Gap: `koch fix` drops `CaseRename.is_clash` (`renames` of `fixes.nim` in `curator/audit`). So it
+  still expects a new name that the case rename or the cut refuses itself. The audit part of #1138
+  holds that change.
 - A refused entry block gives its reason in the help of its finding (`checkBlockEntry`).
 - Verified by `suites/test_report.nim`, for the mark in both forms, and by
   `suites/test_command.nim` and `suites/test_packages.nim`, for each refused rename and each clash.
   `suites/test_names.nim`, `suites/test_cuts.nim` and `suites/test_rewrites.nim` hold which refusal
   clashes.
-- Unverified: the clash of a new name that is not in the case of its kind. No name in the suites
-  reaches that refusal.
+- Unverified: two clashes that no test reaches. One is a new name that is not in the case of its
+  kind. The other is a cut that names the routine of the entry block. A fuzz took 2,000,000 random
+  ASCII names, each in 4 cases, and `cased` left none out of its case (seed 7, at `aebb1d13`).
 - Cost: a composed rename of case gives its reason to the finding of the cut too. The expected
   value of each finding stays that of its own rule, unless it is the name that clashes.
 
