@@ -340,7 +340,8 @@ CAYLEYS_WEDGE  # module constant
    place of the docs of its names, at each reach where a declaration of its kind gets one. So a
    section of types gets one at every reach, and a section of values at global reach alone. A
    binding inside a routine, or inside another block that opens a scope, is a local. The
-   expression guide of the language names each keyword, and each block that opens a scope.
+   expression guide of the language names each keyword of a section, and each scope that a
+   reader can miss.
 
    No name below the keyword of a section needs a doc, and nor does a field or a member of a type.
    A doc that such a name holds is optional, and takes the position of its shape (VI.9).
