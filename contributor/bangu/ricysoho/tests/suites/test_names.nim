@@ -6,10 +6,9 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, options, os, sequtils, strutils, sugar, tables, unittest]
+import std/[algorithm, options, os, sequtils, strutils, tables, unittest]
 
-import ../../src/ricysoho/[forms, names, places, prose]
-import ../../src/ricysoho/lists/gismu
+import ../../src/ricysoho/[names, places, prose]
 import ../../tools/[lists, meanings]
 import ../cll/examples
 
@@ -36,15 +35,29 @@ const  # lo stodi pe le cipra pe lo cmene
       "`mi` fills x1 of `klama`, the goer"]
     ## lo stuzi .e lo cmene pe `CLL 9.18` noi vasru lo'u la bastn. cu se klama mi le'u
   NAMES_FIXED = [("by standard", "standard"), ("under conditions", "conditions"),
-      ("in aspect", "aspect"), ("of species", "species"), ("from source", "source"),
-      ("at location", "location"), ("at locus", "locus"), ("for purpose", "purpose"),
-      ("about subject", "subject"), ("in language", "language"), ("by method", "method"),
-      ("in medium", "medium"), ("by author", "author"), ("by amount", "amount"),
-      ("on surface", "surface"), ("in direction", "direction"), ("of body", "body")]
+      ("of material", "material"), ("made of", "material"), ("in aspect", "aspect"),
+      ("in property", "property"), ("in dimension", "dimension"), ("of species", "species"),
+      ("from source", "source"), ("at location", "location"), ("at locus", "locus"),
+      ("for purpose", "purpose"), ("about subject", "subject"), ("to audience", "audience"),
+      ("for audience", "audience"), ("intended audience", "audience"),
+      ("to observer", "observer"), ("by observer", "observer"), ("of type", "type"),
+      ("of body", "body"), ("in direction", "direction"), ("by method", "method"),
+      ("on surface", "surface"), ("in medium", "medium"), ("in language", "language"),
+      ("by author", "author"), ("by amount", "amount"), ("on scale", "scale"),
+      ("of contents", "contents"), ("for contents", "contents"), ("propelled by", "propulsion"),
+      ("of reference", "frame of reference"), ("which faces", "frame of reference"),
+      ("of set", "set"), ("at temperature", "temperature"), ("via route", "route"),
+      ("using means", "means"), ("by means", "means"), ("using limbs", "limbs"),
+      ("in function", "function"), ("performing function", "function")]
     ## lo valsi pe lo smuni poi lidne lo stuzi ku'o .e lo cmene be le stuzi
     ##   .i lo pamoi valsi pe pa porsi pe `/` cu se karbi
-  PLACES_CLL = [("tavla", 3)]
-    ## lo stuzi poi `CLL 2.4` cusku lo cmene be ke'a ku'o poi drata le cmene pe `NAMES_FIXED`
+  PLACES_OWN = [("tavla", 3), ("fonmo", 3), ("tubnu", 3), ("jinsa", 2), ("farna", 3),
+      ("pinta", 2)]
+    ## lo stuzi poi ponse lo cmene poi drata le cmene pe `NAMES_FIXED`
+    ##   .i `CLL 2.4` cusku le cmene be le cimoi stuzi be zo tavla
+    ##   .i le cimoi stuzi be zo fonmo .e zo tubnu cu remoi stuzi be lo marji ne'i pa smuni
+    ##   .i le remoi stuzi be zo jinsa cu marji gi'e se cmene zoi gy. contaminant .gy.
+    ##   .i le stuzi be zo farna .e zo pinta cu se cmene le pamoi valsi pe le smuni
   COUNT_NAMES = 3533
     ## lo klani be lo cmene be ro stuzi be ro gismu ja'i `gismu.txt`
   LENGTH_NAME = 24  ## lo traji klani be lo lerfu be pa cmene
@@ -70,8 +83,9 @@ func named(text: string): seq[string] =
 func isNameForm(name: string): bool =
   ## jdice lo du'u pa cmene cu vasru su'o pa glico valsi gi'e vasru su'e ci glico valsi
   ##   .i ro le valsi cu vasru lo cmalu lerfu po'o
+  ##   .i le pamoi valsi na du lo glico valsi po'u `a` .a `an` .a `the`
   let words = name.split({' ', '-'})
-  name.len <= LENGTH_NAME and words.len in 1 .. 3 and
+  name.len <= LENGTH_NAME and words.len in 1 .. 3 and words[0] notin ["a", "an", "the"] and
       words.allIt(it.len > 0 and it.allCharsInSet({'a' .. 'z'}))
 
 
@@ -127,11 +141,11 @@ suite "Chapter 9":
 
 
 suite "Internal: Names":
-  test "Table holds each gismu of word list once, in byte order":
-    let
-      words = collect(for row in LIST_NAMES: row.word)
-      gismu = collect(for entry in LIST_GISMU: (if entry.word.isGismu: entry.word))
-    check words == gismu
+  test "Lookup finds names of each gismu of table":
+    for row in LIST_NAMES:  # lo cipra ca lo nu fanva cu jdice lo porsi be le liste
+      if namesPlaces(row.word) != row.names:
+        checkpoint row.word
+        check false
 
   test "Each name is one to three lowercase words, and differs from other names of its gismu":
     var count = 0
@@ -170,7 +184,7 @@ suite "Internal: Names":
       for row in LIST_NAMES:
         let definition = found[row.word].definition
         for place in 1 .. row.names.len:
-          if (row.word, place) in PLACES_CLL: continue  # `CLL 2.4` cusku le cmene
+          if (row.word, place) in PLACES_OWN: continue
           for (words, name) in NAMES_FIXED:
             if definition.keyword(place) == words and row.names[place - 1] != name:
               checkpoint row.word & " x" & $place & ": " & row.names[place - 1] & ", wants " &
