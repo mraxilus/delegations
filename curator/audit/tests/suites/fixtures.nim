@@ -55,8 +55,9 @@ const  #  TODO: Document.
       "## Carry the unchecked list in the open\n\nCarry.\n\n## Branch and commits\n\n" &
       "Branch.\n\n## Before you open a pull request\n\nCheck.\n",
     "",
-    "## The queue and the shared allowance\n\nWait.\n\n## Work for subagents\n\nHand off.\n\n" &
-      "## How to build on a project\n\nBuild.\n\n## Output contract\n\nSign off.\n",
+    "## Claims and evidence\n\nWeigh.\n\n## The queue and the shared allowance\n\nWait.\n\n" &
+      "## Work for subagents\n\nHand off.\n\n## How to build on a project\n\nBuild.\n\n" &
+      "## Output contract\n\nSign off.\n",
   ]
     ## Sections of process that follow `TEXT_RULES` in each rules document of fixture tree, in
     ##   `RULES` order, one for each row of `SECTIONS_PROCESS`. Stamp leaves them out, so tree

@@ -18,7 +18,8 @@ file, which each harness reads first. Before any change:
 5. Never commit to `main`. Never write outside your scope. Never weaken a test to pass.
 6. Comments are telegraphic. Markdown, issues, pull requests and messages are Simplified
    Technical English, and `GUIDE.md` gives the rules. A glossary term is proposed, and never
-   written on sight.
+   written on sight. In a message, an issue or a pull request, a claim that a reader acts on
+   names its evidence (`GUIDE.md`, Claims and evidence).
 7. The shared folder of the project holds only files that someone still needs.
    `CONTRIBUTOR.md`, Boundaries, gives the rule.
 8. A record describes what is, and never narrates what happened. The reason a design is as
