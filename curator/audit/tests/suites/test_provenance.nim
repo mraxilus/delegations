@@ -61,6 +61,8 @@ suite "Article VIII":
         "project, then set row to stamp expected",
     )  # expected stamp and port named
     check not stale[0].is_propagation  # project's, so branch that can port nothing holds it
+    check ported.rewriteRowRules("0000000000000000").fieldsHeader[PORTED] == "0123456789abcdef"
+      # `koch stamp --write` leaves Ported row, since port is reading
     check SOURCES_PORT[0 ..< RULES.len] == @RULES  # rules documents first, in digest order
 
 
