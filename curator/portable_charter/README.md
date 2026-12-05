@@ -55,8 +55,8 @@ A change that the core does not carry, such as a rule of coordination, needs ste
 
 ## Status
 
-`PORTABLE_CHARTER.md` is at version 7. `styles/STYLE_NIM.md` and `styles/STYLE_PYTHON.md` are at
-version 4, and `styles/STYLE_TYPESCRIPT.md` is at version 1. Every ring law of the Nim example is
+`PORTABLE_CHARTER.md` is at version 8. `styles/STYLE_NIM.md` and `styles/STYLE_PYTHON.md` are at
+version 5, and `styles/STYLE_TYPESCRIPT.md` is at version 2. Every ring law of the Nim example is
 verified by exhaustive enumeration, in both ring sizes. The Python and TypeScript examples passed
 their gates outside this repository (`PROVENANCE.md`, Python style and TypeScript style).
 The `Ported` row names the stamp of the root files that the core distils, as they stand. Unreviewed

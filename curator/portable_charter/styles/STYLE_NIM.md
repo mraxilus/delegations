@@ -1,6 +1,6 @@
 # Nim style
 
-Version 4. This file spells version 7 of `AGENTS.md` in Nim. Each rule below names the decision
+Version 5. This file spells version 8 of `AGENTS.md` in Nim. Each rule below names the decision
 of `AGENTS.md` that it spells, as (VI.9). Copy this file into a project as `STYLE.md`, beside
 `AGENTS.md`.
 
