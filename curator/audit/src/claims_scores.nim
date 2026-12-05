@@ -137,7 +137,7 @@ const  #  TODO: Document.
   COUNT_SPREAD = 3  ## Fewest calls that give spread of figure; fewer give `CELL_NONE` (#1179).
   LINE_SPREAD = "Spread of what past calls of each kind took, from rows of logs of claims: 5th, " &
     "50th and 95th percentiles. Start each range from it, then adjust it for your case. " &
-    "-: fewer than 3 calls give it."
+    CELL_NONE & ": fewer than " & $COUNT_SPREAD & " calls give it."
     ## First line of table of spread, which reads its cells (#1179).
   HEADS_SPREAD = ["kind", "calls", "tokens", "cost", "timed", "time"]
     ## Heads of columns of table of spread: kind, calls that give figure, spread of tokens and of
