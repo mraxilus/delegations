@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 3f758f030ddff165 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | f4bd3866c0a6084de11bab200c0cf84dd50d4d68 |
+| Pruned  | 6b7c6b7baaf1a5d8326563d1758cd5b34cbf1e29 |
 
 ni'o ni'o ni'o le vi selgu'a cu selgu'a `contributor` gi'e selkra lo selmi'e be `Architect`
   .i le selmi'e cu dunda pa se zukte po'o le vi selgu'a
@@ -3749,6 +3749,22 @@ ni'o **le papri cu se gubgau
   .i se ki'u bo lo cenba poi galfi le papri cu se rapli gubgau ta'i lo xance to
       `CONTRIBUTOR.md, Before you open a pull request` toi
 
+## ni'o ni'o ni'o lo stuzi pe lo sumti
+
+ni'o **`places.nim` cu facki lo stuzi poi ro sumti cu zvati ke'a to `D1 b` pe `#1172` toi**
+  .i lo sumti poi na se tcita cu zvati lo stuzi ja'i le porsi to `CLL 9.2` toi
+  .i lo cmavo be `FA` cu cusku lo stuzi
+  .i ba bo lo sumti poi na se tcita cu zvati lo bavla'i stuzi poi kunti to `CLL 9.3` toi
+  .i va'o lo nu no sumti cu zvati le pamoi stuzi ca lo nu tcidu le selbri kei le stuzi cu kunti
+  .i ku'i `CLL 9.2` cusku le javni va'o lo nu le selbri cu pamoi po'o
+  .i se ki'u bo lo bridi poi lo tcita po'o cu purla'i lo selbri cu ponse lo kunti pamoi stuzi
+  .i `place` cu stuzi le brivla ja'i lo liste
+  .ije `position` cu stuzi le selbri poi lo cmavo be `SE` cu galfi ke'a to `CLL 9.4` toi
+  .i zo be .e lo cmavo be `LE` .e zo ke'a cu cusku lo stuzi ji'a to `CLL 5.7` .e `CLL 8.1` toi
+  .i lo sumti poi purla'i lo jorne selbri cu zvati lo stuzi pe ro le selbri to `CLL 14.9` toi
+  .i se to'e cuxna fa lo nu sruma le stuzi pe zo jai .e lo sumti pe `termset`
+      Verified by `suites/test_places.nim`.
+
 ## ni'o ni'o ni'o lo linji be lo selci'a
 
 ni'o **le papri po'u `pages/layers.html` cu skari ro valsi ja'i le girzu be le selma'o be ke'a gi'e
@@ -4259,22 +4275,6 @@ ni'o le jicmu cu du `40718874` no'u le romoi cenba pe `#828`
   .i lo remei poi karbi le vi samtci le jicmu cu pilno le stofanva gi'e dikni lo ka ce'u pilno ma
       kau kei li 2
 
-- ny.mai **lo nu le fanva cu cipra le ralju samtci pagbu**
-  .i `nim check --hints:off src/lojban_parser.nim` gunka ze'a `0.95 s` .e `0.94 s` .e `0.93 s`
-      sepi'o `Nim 2.4.0` gi'e gunka ze'a `0.79 s` .e `0.77 s` .e `0.79 s` sepi'o `Nim 2.2.12`
-  .i se ki'u bo `Nim 2.2.12` zmadu `Nim 2.4.0` lo ka sutra kei lo jibni be `0.15 s` ma'i le vi nu
-      merli
-- ny.mai **ro cipra ca lo nu le sorcu cu kunti**
-  .i `nim c -r --hints:off -d:testing tests/test_suites.nim` fanva je pilno ro cipra ze'a `17.6 s`
-      .e `17.4 s` sepi'o `Nim 2.4.0` gi'e fanva je pilno ro cipra ze'a `17.8 s` .e `17.1 s` sepi'o
-      `Nim 2.2.12`
-  .i le sorcu cu kunti ca ro krasi be lo nu gunka
-- ny.mai **ro cipra po'o**
-  .i le se zbasu samtci cu pilno ro cipra ze'a `11.0 s` .e `11.0 s` sepi'o `Nim 2.4.0` gi'e pilno ro
-      cipra ze'a `11.0 s` .e `11.2 s` sepi'o `Nim 2.2.12`
-  .i le jicmu cu gunka ze'a `6.5 s` .e `6.5 s`
-  .i se ki'u bo le vi samtci cu seldi'a lo jibni be `4.5 s`
-  .i le cipra pe lo porsi be lo valsi cu seldi'a so'e le jdima
 - ny.mai **le cipra pe lo porsi be lo valsi po'o**
   .i pa samtci cu vasru le cipra pe `test_stream.nim` po'o
   .i le fanva na troci lo nu le samtci cu sutra
@@ -4991,7 +4991,7 @@ ni'o ro namcu cu selmre de'i `2026-11-19` sepi'o `Nim 2.4.0` .e `gcc 13.3.0` .e 
   .i le nu fendi lo tanru fi lo taurpau cu ralte no girzu poi no cmavo cu jorne ke'a ku'o .e no
       namcu poi jorne lo cmavo pe `MOI`
   .i le tricu pe `CLL 21.1` vasru le remei
-  .i no samtci pagbu cu ca tcidu lo selsmu fi le tricu
+  .i `places.nim` po'o cu tcidu lo selsmu fi le tricu
 - ny.mai **zo zo poi lidne lo sinxa poi sinxa so'i valsi**
   .i zo zo sitna zo lo noi krasi le jdini klani
   .i ji'a zo zo sitna le pamoi valsi pe zoi gy. ½ .gy.
