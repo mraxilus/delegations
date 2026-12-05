@@ -251,12 +251,17 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
     lut
   ```
 
-- A `const`, `let`, `var` or `type` keyword alone on its line opens a section, and VI.1 gives
-  each reach where it takes a doc. At any reach, its doc stands on its keyword line, two spaces
-  after the keyword. The doc takes `#` and two spaces, since Nim reads no doc there. A doc that
-  does not fit there, or an outline of several lines, stands on its own lines above the keyword.
-  A name inside the section needs no doc, and a doc that it holds takes the position of its
-  shape. A doc that waits for text is `#  TODO: Document.`, on the keyword line:
+- A `const`, `let`, `var` or `type` keyword alone on its line opens a section (VI.1). A `type`
+  section takes a doc at every reach, and a `const`, `let` or `var` section at global reach
+  alone. The block of a call, such as `suite`, opens a scope, so a binding there is a local. A
+  binding of the entry block can reach the whole module, but V.10 puts it in a routine, so its
+  section takes no doc either.
+
+  At any reach, the doc of a section stands on its keyword line, two spaces after the keyword.
+  It takes `#` and two spaces, since Nim reads no doc of a section on its keyword line, right
+  below it or above it. A doc that does not fit there, or an outline of several lines, stands on
+  its own lines above the keyword. A doc that waits for text is `#  TODO: Document.`, on the
+  keyword line:
 
   ```nim
   const  #  Bound each walk, and grade each basis.
@@ -269,9 +274,13 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
       lut
   ```
 
+  A name inside the section needs no doc, and a doc that it holds takes the position of its
+  shape. In the grammar of Nim, a field or a member stands inside its type, in the form
+  `type X = object` too. So neither needs a doc anywhere.
+
   Inside a routine, a block that opens a scope or the entry block, a comment above the keyword
   stays as it stands. A doc after `#` and two spaces there is the doc of the section. A comment
-  with `#` and one space is not, since a stage comment can stand there (VI.9). Nor is the doc
+  with `#` and one space is not, since a stage comment can stand there (VI.4). Nor is the doc
   that opens the block of a call, so a blank line parts it from a doc of the section below it.
 
 - Inside a routine, a block that opens a scope, a macro or `static:`, Nim reads no doc of a
@@ -289,6 +298,11 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
     const steps_turn = 2  #  Count steps that one turn takes.
     steps div steps_turn
   ```
+
+  A call can expand its block at top level. Then Nim reads the doc of a name there, and adds the
+  doc that opens the block to the doc of the module. Each such doc still takes the mark, since
+  the block of a call opens a scope. Where a later Nim reads a doc that takes the mark, that doc
+  takes `##` again.
 
 - Group related bindings under one `const`, `let` or `var` section (X.5).
 - Write bracket imports, grouped and consolidated, each group alphabetised:
