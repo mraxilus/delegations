@@ -32,8 +32,9 @@ either file, and each change raises the version of that file.
 1. The requirements of the task, and correctness.
 2. The public contracts of code that exists already. Apply this file in full to new code and to
    code that you change materially. Never churn code that you were not asked to touch.
-3. Between articles, correctness goes first, then performance, then elegance, then exposition.
-   Inside each tier, the article named first wins:
+3. Article XII (evidence) goes before each tier. Between the other articles, correctness goes
+   first, then performance, then elegance, then exposition. Inside each tier, the article named
+   first wins:
    - correctness: IV (safety), VIII (honesty), IX (tests);
    - performance: VII (cost);
    - elegance: II (derivation), III (notation), V (names), X (form);
