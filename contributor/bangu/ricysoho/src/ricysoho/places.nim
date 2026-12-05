@@ -64,6 +64,9 @@ type  # lo klesi pe lo stuzi
       ##   .i le stuna'u cu zvati `occurrences`
     place*: int  ## lo namcu pe le stuzi pe le brivla ja'i lo liste
     position*: int  ## lo namcu pe le stuzi pe le selbri poi lo cmavo be `SE` cu galfi ke'a
+    unit*: tuple[first, last: int]
+      ## le pamoi valsi .e le romoi valsi pe le pagbu poi `position` cu stuzi ke'a
+      ##   .i le pagbu cu vasru le brivla .e ro cmavo be `SE` poi galfi ke'a
     basis*: Basis
 
   Span = tuple[first, last: int]  ## le pamoi valsi .e le romoi valsi pe pa sumti
@@ -73,6 +76,7 @@ type  # lo klesi pe lo stuzi
     conversions: seq[int]
       ## lo stuzi poi lo cmavo be `SE` cu galfi ke'a .e le pamoi stuzi
       ##   .i lo bartu cu pamoi
+    unit: Span  ## le valsi pe le pagbu .e ro cmavo be `SE` poi galfi ke'a
 
   Term = object  ## pa sumti poi zvati pa stuzi pe pa selbri
     span: Span
@@ -145,7 +149,8 @@ func picked(node: Node, rules: openArray[string], is_last: bool): seq[int] =
       if is_last: result = @[i] elif result.len == 0: result = @[i]
 
 
-func heads(reading: ReadingMarked, node: Node, conversions: seq[int]): seq[Head] =
+func heads(reading: ReadingMarked, node: Node, conversions: seq[int],
+    outer: Span = (-1, -1)): seq[Head] =
   ## ro pagbu poi ponse le stuzi pe `node` to `CLL 5.7` .e `CLL 5.8` toi
   ##   .i lo selbri poi lo cmavo be `JA` cu jorne cu ponse lo stuzi pe ro pagbu
   ##   .i lo selbri poi lo cmavo be `JAI` cu galfi cu ponse no pagbu
@@ -173,14 +178,17 @@ func heads(reading: ReadingMarked, node: Node, conversions: seq[int]): seq[Head]
     if reading.isSelmaho(first, Selmaho.Se):
       let conversion = CONVERSIONS.find(reading.text(first)) + 2
       for i in node.picked(["tanru-unit-2"], false):
-        result.add reading.heads(node.children[i], conversions & conversion)
+        let unit = if conversions.len == 0: reading.span(node) else: outer
+        result.add reading.heads(node.children[i], conversions & conversion, unit)
       return
     if reading.isSelmaho(first, Selmaho.Jai): return
     if reading.isSelmaho(first, Selmaho.Ke): kids = node.picked(["selbri-3"], false)
     elif reading.isSelmaho(first, Selmaho.Nahe): kids = node.picked(["tanru-unit-2"], false)
-    else: return @[Head(word: reading.span(node).first, conversions: conversions)]
+    else:
+      let unit = if conversions.len == 0: reading.span(node) else: outer
+      return @[Head(word: reading.span(node).first, conversions: conversions, unit: unit)]
   else: return
-  for i in kids: result.add reading.heads(node.children[i], conversions)
+  for i in kids: result.add reading.heads(node.children[i], conversions, outer)
 
 
 func defined(head: Head, position: int): int =
@@ -258,10 +266,10 @@ func added(places: var seq[Place], reading: ReadingMarked, state: State, keha: O
     for head in state.heads:
       let place = head.defined(term.position)
       places.add Place(first: term.span.first, last: term.span.last, head: head.word, place: place,
-          position: term.position, basis: term.basis)
+          position: term.position, unit: head.unit, basis: term.basis)
       if keha.isSome and reading.isKeha(term.span):
         places.add Place(first: keha.get.first, last: keha.get.last, head: head.word,
-            place: place, position: term.position, basis: Basis.Clause)
+            place: place, position: term.position, unit: head.unit, basis: Basis.Clause)
 
 
 func seltau(reading: ReadingMarked, node: Node): Option[seq[Head]] =
@@ -338,7 +346,7 @@ func bridi(places: var seq[Place], reading: ReadingMarked, sentence: Node,
     if clause.isNone or leaf.part == Part.Seltau or leaf.isFilled(1): continue
     for head in leaf.heads:
       places.add Place(first: clause.get.first, last: clause.get.last, head: head.word,
-          place: head.defined(1), position: 1, basis: Basis.Presumed)
+          place: head.defined(1), position: 1, unit: head.unit, basis: Basis.Presumed)
 
 
 func linked(places: var seq[Place], reading: ReadingMarked, unit: Node, keha: Option[Span]) =
@@ -357,7 +365,7 @@ func describedBy(places: var seq[Place], reading: ReadingMarked, span: Span, hol
   for i in holder.picked(["selbri"], false):
     for head in reading.heads(holder.children[i], @[]):
       places.add Place(first: span.first, last: span.last, head: head.word,
-          place: head.defined(1), position: 1, basis: Basis.Description)
+          place: head.defined(1), position: 1, unit: head.unit, basis: Basis.Description)
 
 
 func described(places: var seq[Place], reading: ReadingMarked, sumti: Node) =
