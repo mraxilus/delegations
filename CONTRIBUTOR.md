@@ -248,7 +248,7 @@ alone. Spell each verb exactly so, because the runner passes any other spelling 
 
 ## Toolchain
 
-Your project pins its own compiler, exactly, in its nimble file: `requires "nim == 2.2.12"`.
+Your project pins its own compiler, exactly, in its nimble file: `requires "nim == <pin>"`.
 No single version need serve every project here, because a project may follow its dependency
 onto a compiler commit that no release carries. So the pin belongs to the project. It is exact for
 the reason that `atlas.lock` is exact: it records what was verified, and never a range that
