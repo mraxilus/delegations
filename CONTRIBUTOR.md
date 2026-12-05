@@ -12,9 +12,9 @@ merge, never touch `main`, and never write outside your project.
    one, say so and write down the cost.
 2. `STYLE.md`. It says how each rule is spelled in Nim.
 3. `GLOSSARY.md` at the root: the words of the repository itself, which this file uses.
-4. This file to the end, then `GUIDE.md`. The guide covers the English, claims and evidence,
-   the queue, the toolchain, dependencies, the glossary, the record, and what to report. Every
-   role reads it, and the stamp covers each of its sections except the sections of process.
+4. This file to the end, then `GUIDE.md`. The guide covers the English, the queue, the
+   toolchain, dependencies, the glossary, the record, and what to report. Every role reads it,
+   and the stamp covers each of its sections except the sections of process.
 5. `contributor/<domain>/README.md` for the theme of the domain. Then your project's
    `README.md` and `GLOSSARY.md`, where they exist. Then the headings of its `PROVENANCE.md`,
    each section that your work touches, and Open questions (`GUIDE.md`, How to build on a

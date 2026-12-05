@@ -28,12 +28,10 @@ standard.
 - **Acronyms that a layman knows**, selected by the Architect: `3D`, `ID`, `JSON`, `URL`, `UI`,
   `RGB`, `RGBA`, `GIF`, `PNG`, `FOV`, `GL`, `GUI`, `DOM` and `fps`. Article V.9 keeps a layman
   as the test, and this list is the record of what passed it.
-- **R:A-Z Glossary**, the LessWrong wiki, as read on 2026-12-05: each term on the page at
-  `lesswrong.com/w/r-a-z-glossary`, selected by the Architect with the next entry. A term of
-  either page serves as a term of computer science does, with the meaning that its page gives.
-  The pages give words and no symbol, so an acronym on them still takes its long form.
-- **LessWrong Jargon**, the LessWrong wiki, as read on 2026-12-05: each term on the page at
-  `lesswrong.com/w/lesswrong-jargon`.
+- **The LessWrong wiki**, LessWrong, as read on 2026-12-05: each concept that a page at
+  `lesswrong.com/w` names, selected by the Architect. Such a term serves as a term of computer
+  science does, with the meaning that its page gives. The wiki gives words and no symbol, so an
+  acronym on it still takes its long form.
 
 ## Language
 
@@ -82,8 +80,8 @@ GUIDE.md and CONTRIBUTOR.md.
 _Avoid_: rules, law, guidelines, policy
 
 **Entry file**:
-The one file at the root that each harness reads first. It names the reading order and the file
-of each role.
+The one file at the root that each harness reads first. It opens with how a delegate finds what
+is true and writes what it found. Then it names the reading order and the file of each role.
 _Avoid_: agent file, root prompt
 
 **Stamp**:

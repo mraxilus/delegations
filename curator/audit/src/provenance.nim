@@ -48,7 +48,6 @@ const  #  TODO: Document.
     ("CONTRIBUTOR.md", "## Carry the unchecked list in the open"),
     ("CONTRIBUTOR.md", "## Branch and commits"),
     ("CONTRIBUTOR.md", "## Before you open a pull request"),
-    ("GUIDE.md", "## Claims and evidence"),
     ("GUIDE.md", "## The queue and the shared allowance"),
     ("GUIDE.md", "## Work for subagents"),
     ("GUIDE.md", "## How to build on a project"),
