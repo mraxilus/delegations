@@ -1,9 +1,9 @@
 ## Hold names of geometric objects as aliases of basis-set types (`object-names`).
 ##   Evaluation compiles this against library with change applied, at each algebra its claim
 ##     names; exit code is verdict: every law below holds, or program stops on assertion.
-##   Names stand at rga3d, rga4d, cga4d and cga5d, algebras of 2D and 3D space book uses. Each
-##     name is alias of named basis-set type of library, so it adds no type: product of P04 that
-##     reaches its bases is that object, and value is library's.
+##   Object names stand at rga3d, rga4d, cga4d and cga5d, algebras of 2D and 3D space book uses.
+##     Each name is alias of named basis-set type of library, so it adds no type: product of P04
+##     that reaches its bases is that object, and value is library's.
 ##   Laws: wedge of two points is line, and of three plane at rga4d; wedge of two round points is
 ##     dipole, of three circle, and of four sphere at cga5d. Each wedge equals library's on whole
 ##     multivectors.

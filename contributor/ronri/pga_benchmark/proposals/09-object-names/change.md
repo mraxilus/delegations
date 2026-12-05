@@ -19,25 +19,25 @@ defineMultivectors()
 ```nim
 defineMultivectors()
 
-# Name each parity by antigrade too, n less grade, so motor has one parity at every n.
+# Name each parity by antigrade too, n less grade, so `Motor` names one type at every n.
 when DIMENSIONS mod 2 == 0:
-  type
+  type  #  Define parity names by antigrade at even n.
     MultivectorEvenAnti* = MultivectorEven  ## Define even antigrade: even grades at even n.
     MultivectorOddAnti* = MultivectorOdd  ## Define odd antigrade: odd grades at even n.
 else:
-  type
+  type  #  Define parity names by antigrade at odd n.
     MultivectorEvenAnti* = MultivectorOdd  ## Define even antigrade: odd grades at odd n.
     MultivectorOddAnti* = MultivectorEven  ## Define odd antigrade: even grades at odd n.
 
 when DIMENSIONS == 3 and IS_RIGID:
-  type
+  type  #  Define object names at rga3d.
     Point* = Multivector1  ## Define point of 2D space, grade 1.
     Line* = Multivector2  ## Define line, grade 2.
     Motor* = MultivectorEvenAnti  ## Define motor: product of two reflections in lines.
     Flector* = MultivectorOddAnti  ## Define flector: product of one or three.
 
 when DIMENSIONS == 4 and IS_RIGID:
-  type
+  type  #  Define object names at rga4d.
     Point* = Multivector1  ## Define point of 3D space, grade 1.
     Line* = Multivector2  ## Define line, grade 2.
     Plane* = Multivector3  ## Define plane, grade 3.
@@ -45,7 +45,7 @@ when DIMENSIONS == 4 and IS_RIGID:
     Flector* = MultivectorOddAnti  ## Define flector: product of one or three.
 
 when DIMENSIONS == 4 and IS_CONFORMAL:
-  type
+  type  #  Define object names at cga4d.
     PointRound* = Multivector1  ## Define round point of 2D space, grade 1.
     Dipole* = Multivector2  ## Define dipole, grade 2.
     Circle* = Multivector3  ## Define circle, grade 3.
@@ -56,7 +56,7 @@ when DIMENSIONS == 4 and IS_CONFORMAL:
     Flector* = MultivectorOddAnti  ## Define flector: product of one or three.
 
 when DIMENSIONS == 5 and IS_CONFORMAL:
-  type
+  type  #  Define object names at cga5d.
     PointRound* = Multivector1  ## Define round point of 3D space, grade 1.
     Dipole* = Multivector2  ## Define dipole, grade 2.
     Circle* = Multivector3  ## Define circle, grade 3.

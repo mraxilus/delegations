@@ -25,8 +25,9 @@ Each name is an alias of one basis-set type of the library. It stands in
 dimensions and the metric.
 
 - **Parity names.** At each of the nine algebras, `MultivectorEvenAnti` names the bases of even
-  antigrade, n less the grade, and `MultivectorOddAnti` those of odd antigrade. Each is an alias
-  of a grade type, chosen by the parity of n. Where n is even, `MultivectorEvenAnti` is
+  antigrade, and `MultivectorOddAnti` those of odd antigrade. The antigrade of a basis is the
+  dimension count n less its grade. Each name is an alias of a grade type, chosen by the parity of
+  n. Where n is even, `MultivectorEvenAnti` is
   `MultivectorEven`, and where n is odd, it is `MultivectorOdd`. The grade pair stays as it is.
 - **Rigid names.** At rga4d, `Point` is `Multivector1`, `Line` is `Multivector2` and `Plane` is
   `Multivector3`. At rga3d, `Point` and `Line` name the same types, and no `Plane` stands.
@@ -117,8 +118,8 @@ None. The Architect ruled each decision of this proposal on
 [the list of decisions (#921)](https://github.com/mraxilus/delegations/issues/921). The rulings
 are D20 a, D21 a, D22 a, D23 other, D24 other and D25 b. So the names stand at the four algebras
 of the book, `Motor` and `Flector` among them, and the flat objects take names now. The names
-stand beside the basis-set types. The Architect then asked for a name of each parity by antigrade,
-so that `Motor` names one parity at every algebra, and kept the grade pair for now.
+stand beside the basis-set types. The Architect also ruled a name for each parity by antigrade, so
+that `Motor` names one type at every algebra, and kept the grade pair.
 
 ## Landing
 
@@ -165,8 +166,7 @@ laws on 256 seeded samples:
 A copy of this change with no names at rga3d and cga4d makes `laws.nim` stop at both. A copy that
 declares `Motor` at cga3d makes it stop there. A copy that swaps `Motor` and `Flector` at rga3d,
 cga4d or cga5d makes it stop too. So does a copy that spells the flat point of cga5d as a list. A
-copy that gives each parity name the grade type of the other parity makes it stop at rga2d and
-cga5d.
+copy that swaps the two branches of the guard on the parity of n makes it stop at rga2d and cga5d.
 
 `laws.nim` also prints the type of each first wedge, and of a binding declared with the object
 name. At each of the four algebras, it prints the type of the first wedge as `Multivector2`, the
