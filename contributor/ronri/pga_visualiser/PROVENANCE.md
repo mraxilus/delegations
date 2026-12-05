@@ -4757,8 +4757,8 @@ back. A blur mid-hold moves the pivot 0.0000 further, and `[]-+` typed into a la
 
 Two documents sit at the root of the repository. `CONSTITUTION.md` is the coding constitution. Its
 articles cover exposition, derivation, notation, build-time safety, naming, documentation, cost,
-honesty, tests, form and the record. Its precedence clause names the gated mechanisms. `STYLE.md` is
-the Nim expression guide.
+honesty, tests, form, the record, and claims and evidence. Its precedence clause names the gated
+mechanisms. `STYLE.md` is the Nim expression guide.
 
 Every comment is in the register of the `pga` library. That is a one-line imperative summary that
 ends in a period, then elaboration as a hanging outline, one claim to a line. It carries no
