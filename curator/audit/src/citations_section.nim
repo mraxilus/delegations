@@ -20,8 +20,9 @@
 ##     path from root; path opening `../` or `./` from folder of file. Document tree lacks is
 ##     skipped.
 ##   Variant of `NAME.md` is each `NAME_<VARIANT>.md` in folder `<name>s` where it would stand,
-##     as `styles/STYLE_NIM.md` is of `STYLE.md` in portable charter (D13 of #1171). Project
-##     copies one variant under plain name, so citation must hold in each. Plain name wins.
+##     in lower case, as `styles/STYLE_NIM.md` is of `STYLE.md` in portable charter (D13 of
+##     #1171). Project copies one variant under plain name, so citation must hold in each. Plain
+##     name wins.
 ##   Text read: Markdown outside fences, cut at blank line; comments of every kind through
 ##     `comments.nim`, comments of consecutive lines joined, so wrapped citation reads whole.
 ##     Comment after code on its line stands alone, since comment of next line never continues
@@ -45,6 +46,8 @@
 ##     project holds, which root documents cite.
 ##   Cost: file of other name in folder of variants, as `styles/NIM.md`, is no variant, so
 ##     citation resolves past it.
+##   Cost: variant citing its own plain name is held against each sibling too, though in project
+##     that citation names copy itself alone.
 ##   Cost: comments of each file holding `.md` are scanned once more, beside scan of prose check;
 ##     words of document wait for its first quote, since most documents are cited by heading
 ##     alone. Time is measured (PROVENANCE.md, Figures).
