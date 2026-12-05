@@ -45,6 +45,10 @@ proc keyed(node: JsObject, code, key: cstring, is_alt, is_control: bool) {.impor
   ## rinka pa nu danre pa batke ta'i `code` .e `key`
 proc focused(node: JsObject) {.importjs: "#.focus()".}
   ## punji le cuxna ne'i le dacti
+proc inputted(editor: JsObject, kind, text: cstring) {.importjs:
+  "#.dispatchEvent(new InputEvent('beforeinput', " &
+  "{ inputType: #, data: #, bubbles: true, cancelable: true }))".}
+  ## rinka pa nu ciska ta'i lo nu fasnu poi lo jbobatke cu rinka ke'a
 proc stored(): cstring {.importjs: "(function() { try { return localStorage.getItem(" &
     "'ricysoho-language') || ''; } catch (e) { return ''; } })()".}
   ## le bangu poi le papri cu ralte ke'a
@@ -74,6 +78,22 @@ proc attributed(selector, name: cstring): string =
   ## le ckaji po'u `name` pe le pamoi dacti poi mapti `selector`
   let node = DOCUMENT.querySelector(selector)
   if node.isNull or node.getAttribute(name).isNull: "" else: $node.getAttribute(name).to(cstring)
+
+
+proc languageHeld(selector: cstring): string =
+  ## le bangu pe le pamoi dacti poi mapti `selector` ja'i le ckaji po'u `lang` poi lidne ke'a
+  let node = DOCUMENT.querySelector(selector)
+  if node.isNull: return ""
+  let held = node.closest("[lang]")
+  if held.isNull: "" else: $held.getAttribute("lang").to(cstring)
+
+
+proc focusedAction(): string =
+  ## le se zukte pe le batke poi ponse le cuxna pe le skami .a le cmene be le dacti
+  let node = DOCUMENT.activeElement
+  if node.isNull: return ""
+  let action = node.getAttribute("data-action")
+  if action.isNull: "#" & $node.id.to(cstring) else: $action.to(cstring)
 
 
 proc namesDrawn(): seq[string] =
@@ -131,9 +151,12 @@ proc runSuite() {.async.} =
   for action in [Action.Places, Action.Bars, Action.Glosses, Action.Labels]:
     let selector = cstring("kbd[data-shortcut=\"" & $action & "\"]")
     expectThat shown(selector) == SHORTCUTS[action].shown, "hint shows key: " & $action
-    let control = DOCUMENT.querySelector(selector).closest("label,[role=group]")
-    expectThat not control.isNull and $control.getAttribute("aria-keyshortcuts").to(cstring) ==
-        ariaKeys(action), "control names key for assistive technology: " & $action
+  for (action, selector) in [(Action.Places, "#show-places"), (Action.Bars, "#show-bars"),
+      (Action.Glosses, "#show-gloss"), (Action.Labels, "[data-language=\"en\"]"),
+      (Action.Labels, "[data-language=\"jbo\"]")]:
+    expectThat attributed(cstring(selector), "aria-keyshortcuts") == ariaKeys(action),
+        "control that takes focus names key for assistive technology: " & selector
+  expectThat languageHeld("#editor") == "jbo", "Lojban of box takes its language on English page"
   ended "Page starts in English, with places on and word classes off, and a key beside each switch"
 
   drawn(cstring(TEXT_CLL).toModel, none((int, int, bool)))
@@ -148,6 +171,13 @@ proc runSuite() {.async.} =
   expectThat not DOCUMENT.getElementById("show-places").checked.to(bool), "places are off"
   discard DOCUMENT.getElementById("show-places").click()
   expectThat LABELS_ENGLISH.allIt(it in namesDrawn()), "switch of places gives names back"
+  editor.focused
+  let last = current().words[^1].e
+  selected(last, last)
+  editor.inputted("insertText", " ")
+  await settled()
+  expectThat current().places.len > 0 and LABELS_ENGLISH.allIt(it in namesDrawn()),
+      "text read after edit keeps names of places"
   ended "Each bar of sumti in place of bridi carries name of place, and switch takes names away"
 
   discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $klama & "\"]")).click()
@@ -189,6 +219,13 @@ proc runSuite() {.async.} =
       "wider part offers narrower part"
   editor.keyed("ArrowDown", "ArrowDown", true, false)
   expectThat chosenKey() == "w" & $klama, "Alt+ArrowDown goes back to word"
+  for (action, kept) in [("Wider", "Wider"), ("Narrower", "#editor")]:
+    let button = DOCUMENT.querySelector(cstring("#lesson [data-action=\"" & action & "\"]"))
+    expectThat not button.isNull, "card offers button: " & action
+    if button.isNull: continue
+    button.focused
+    discard button.click()
+    expectThat focusedAction() == kept, "button of card keeps focus where it acts: " & action
   for action in [Action.Wider, Action.Close]:
     let button = cstring("#lesson [data-action=\"" & $action & "\"]")
     expectThat attributed(button, "aria-keyshortcuts") == ariaKeys(action),
@@ -198,6 +235,30 @@ proc runSuite() {.async.} =
   editor.keyed("Escape", "Escape", false, false)
   expectThat shown("#lesson") == CAPTIONS[Caption.Start][Language.English], "Escape closes card"
   ended "Alt+ArrowUp and Alt+ArrowDown pick wider and narrower parts from caret, and Escape closes"
+
+  let mi = wordAt("mi")
+  editor.focused
+  selected(word.s + 1, word.s + 1)
+  editor.keyed("ArrowUp", "ArrowUp", true, false)
+  editor.keyed("ArrowUp", "ArrowUp", true, false)
+  discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $mi & "\"]")).click()
+  expectThat chosenKey() == "w" & $mi, "click on mi moves lesson to it"
+  expectThat DOCUMENT.querySelector("#lesson [data-action=\"Narrower\"]").isNull,
+      "part clicked offers no narrower part"
+  editor.keyed("ArrowDown", "ArrowDown", true, false)
+  expectThat chosenKey() == "w" & $mi, "Alt+ArrowDown keeps part clicked"
+  editor.keyed("Escape", "Escape", false, false)
+  selected(word.s + 1, word.s + 1)
+  editor.keyed("ArrowUp", "ArrowUp", true, false)
+  editor.keyed("ArrowUp", "ArrowUp", true, false)
+  drawn(cstring("mi").toModel, none((int, int, bool)))
+  discard DOCUMENT.querySelector("#editor [data-w=\"0\"]").click()
+  editor.keyed("ArrowDown", "ArrowDown", true, false)
+  expectThat chosenKey() == "w0", "Alt+ArrowDown after new text keeps part clicked"
+  drawn(cstring(TEXT_CLL).toModel, none((int, int, bool)))
+  await settled()
+  editor.keyed("Escape", "Escape", false, false)
+  ended "Way back of Alt+ArrowDown holds only parts that Alt+ArrowUp left, in text now read"
 
   for (action, id, class_name) in [(Action.Places, "show-places", ""),
       (Action.Bars, "show-bars", "no-bars"), (Action.Glosses, "show-gloss", "no-gloss")]:
@@ -230,6 +291,8 @@ proc runSuite() {.async.} =
       "table names each place in Lojban"
   expectThat attributed("#lesson table.places caption", "lang") == "jbo",
       "Lojban caption of card takes its language"
+  expectThat languageHeld("#lesson .meaning") == "en",
+      "English meaning keeps its language on Lojban page"
   expectThat shown("#lesson td.none") == CAPTIONS[Caption.NotSaid][Language.Lojban],
       "table says not said in Lojban"
   expectThat LABELS_LOJBAN.allIt(it in namesDrawn()), "bars take Lojban names of places"

@@ -20,6 +20,26 @@ const  # lo stodi pe le cipra pe le papri
     ## le stuzi pe lu la bastn. li'u ne'i lu la bastn. cu se klama mi li'u to `CLL 9.18` toi
   FILLED_LOJBAN = "le pamoi stuzi be lu se klama li'u · le se klama"
     ## le stuzi pe lu la bastn. li'u ta'i la lojban.
+  DIGITS_LOJBAN = ["no", "pa", "re", "ci", "vo", "mu", "xa", "ze", "bi", "so"]
+    ## lo cmavo be `PA` pe ro lerfu pe `0` bi'o `9` to `CLL 18.2` toi
+  PLACE_MOST = 12  ## lo traji stuzi .e lo traji namcu poi le cipra cu cipra ke'a
+  NAMES = [none(string), some("destination")]  ## lo glico cmene poi le cipra cu cipra ke'a
+
+
+func readOrdinal(text: string): Option[int] =
+  ## le namcu pe le cmavo be `MOI` poi lidne zo stuzi ne'i `text`
+  ##   .i dunda no da va'o lo nu `text` cu vasru no cmavo be `MOI`
+  let at = text.find("moi stuzi")
+  if at < 0: return none(int)
+  var
+    words = text[0 ..< at].splitWhitespace[^1]
+    number = 0
+  while words.len >= 2:
+    let digit = DIGITS_LOJBAN.find(words[0 ..< 2])
+    if digit < 0: return none(int)
+    number = number * 10 + digit
+    words = words[2 .. ^1]
+  if words.len == 0: some(number) else: none(int)
 
 
 suite "Chapter 9":
@@ -29,7 +49,7 @@ suite "Chapter 9":
       let reading = (name & " cu barda").readTextMarked
       checkpoint name & " cu barda"
       check reading.toPlaces.anyIt(reading.occurrences[it.head].text == "klama" and
-          it.basis == Basis.Description and it.place == place + 1)
+          it.basis == Basis.Description and it.place == place + 1)  # `CLL 9.4`
     check described("klama", 6).isNone  # `CLL 9.4` cusku le mu cmavo be `SE` po'o
     check described("", 1).isNone
 
@@ -60,19 +80,48 @@ suite "Internal: Editor":
   test "Place takes its English name, or its Lojban name, after its number in brivla":
     check labeled(Language.English, 2, "klama", some("destination")) == "x2 destination"
     check labeled(Language.Lojban, 2, "klama", some("destination")) == "x2 le se klama"
-    check labeled(Language.English, 3, "zbasai", none(string)) == "x3"
-    check labeled(Language.Lojban, 6, "zbasai", none(string)) == "x6"
+    for language in Language:
+      for place in 1 .. PLACE_MOST:
+        for name in NAMES:
+          let
+            word = if language == Language.English: name else: described("klama", place)
+            label = labeled(language, place, "klama", name)
+          checkpoint $language & " x" & $place & ": " & label
+          check label == "x" & $place & (if word.isSome: " " & word.get else: "")
 
   test "Sumti names its place in converted selbri, then in brivla, in both languages":
     check filled(Language.English, 1, 2, "se klama", "klama", some("destination")) ==
-        FILLED_ENGLISH
+        FILLED_ENGLISH  # `CLL 9.18`
     check filled(Language.Lojban, 1, 2, "se klama", "klama", some("destination")) ==
-        FILLED_LOJBAN
+        FILLED_LOJBAN  # `CLL 9.18`
+    for position in 1 .. PLACE_MOST:
+      for place in 1 .. PLACE_MOST:
+        for unit in ["klama", "se klama"]:
+          for name in NAMES:
+            let
+              english = filled(Language.English, position, place, unit, "klama", name)
+              lojban = filled(Language.Lojban, position, place, unit, "klama", name)
+            checkpoint english & " / " & lojban
+            check english.startsWith("fills x" & $position & " of " & unit)
+            check (", x" & $place & " of klama") in english == (unit != "klama")
+            check english.endsWith(", the destination") == name.isSome
+            check lojban.readOrdinal == some(position)
+            check ("lu " & unit & " li'u") in lojban
+            check lojban.endsWith(" · " & described("klama", place).get("")) ==
+                described("klama", place).isSome
     check filled(Language.English, 2, 2, "klama", "klama", none(string)) == "fills x2 of klama"
     check filled(Language.Lojban, 12, 12, "zbasai", "zbasai", none(string)) ==
         "le paremoi stuzi be lu zbasai li'u"
 
   test "Status counts words, bridi, nodes and bars, after refusals and stop, in both languages":
+    for language in Language:
+      for refused in [0, 3]:
+        for stop in [none(int), some(6)]:
+          let parts = statusLine(language, 4, 1, 9, 5, refused, stop).split(" · ")
+          checkpoint $language & " " & $refused & " " & $stop
+          check parts.len == 4 + ord(refused > 0) + ord(stop.isSome)
+          check parts[^4].startsWith("4 ") and parts[^1].startsWith("5 ")
+          check stop.isNone or parts[0].contains("7")
     check statusLine(Language.English, 4, 1, 9, 5, 0, none(int)) ==
         "4 words · 1 bridi · 9 nodes · 5 bars"
     check statusLine(Language.Lojban, 4, 1, 9, 5, 1, some(6)) ==
@@ -84,6 +133,8 @@ suite "Internal: Editor":
     check isBridiPlace(ord(Basis.Tag))
     check not isBridiPlace(ord(Basis.Clause))
     check not isBridiPlace(-1)
+
+  test "Key takes its name for assistive technology, and code of language takes its language":
     check ariaKeys(Action.Wider) == "Alt+ArrowUp"
     check ariaKeys(Action.Places) == "Alt+P"
     check ariaKeys(Action.Close) == "Escape"

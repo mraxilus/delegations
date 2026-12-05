@@ -276,6 +276,7 @@ proc runSuite() {.async.} =
   expectThat $current().text == TYPED, "page reads text typed"
   expectThat not current().is_moved, "page draws its own reading of text typed"
   expectThat current().bars.len > 0, "text typed takes bars"
+  expectThat current().places.len == 0, "page reads no places, which it never shows"
   if is_refused:
     expectThat not isWorking() and answersTaken() == 0, "page reads where it refuses worker"
   else:

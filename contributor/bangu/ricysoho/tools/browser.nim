@@ -120,7 +120,8 @@ const  # lo stodi pe le sabji samtci .e le cipra pe le papri
     ## lo sedli'i pe lo papri pe `MODE_REFUSED`
     ##   .i le sedli'i cu to'e curmi ro gunka ta'i lo nu lo javni pe lo papri cu ka'e to'e curmi ro
     ##       gunka
-  SUITES = [("suite_script", ""), ("suite_live", ""), ("suite_live", MODE_REFUSED)]
+  SUITES = [("suite_script", ""), ("suite_live", ""), ("suite_live", MODE_REFUSED),
+      ("suite_points", "")]
     ## ro cipra pe `tests/browser/` fasnu ne'i pa papri pe le cipra gi'e ponse lo tadji poi le papri
     ##     cu dunda ke'a
     ##   .i le cipra pe lo mivyselci'a cu fasnu re roi gi'e pa roi fasnu ne'i lo papri poi to'e
@@ -532,7 +533,8 @@ proc runDrive*(): int =
   if compileJs(PATH_BRIDGE, PATH_SCRIPT) != 0: return 1
   let faces = fontFaces()
   writeFile(PATH_PAGE, builtPage(compiledPage(), faces))
-  for name in ["suite_script", "suite_live", "suite_page", "suite_layers", "suite_editor"]:
+  for name in ["suite_script", "suite_live", "suite_page", "suite_layers", "suite_editor",
+      "suite_points"]:
     if compileJs("tests" / "browser" / name & ".nim", DIRECTORY_DRIVE / name & ".js",
         ["testing"]) != 0:
       return 1
