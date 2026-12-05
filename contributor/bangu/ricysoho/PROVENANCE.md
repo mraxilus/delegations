@@ -3518,8 +3518,9 @@ ni'o **lo crepu be lo pixra pe pa papri cu selci'a fi `Nim` gi'e fasnu ne'i le p
   .i vi ro selci'a poi fasnu ne'i le papri cu selci'a fi `Nim` gi'e te cipra fi le fanva
   .i le crepu cu tcidu ro lerna'u pe pa selci'a sepi'o `Array.from` ta'i pa nu tcidu
   .i se to'e cuxna fa `runes` noi fukpi le selci'a ca ro lerfu ne'i `JavaScript`
-  .i de'i `2026-12-05` `runes` cu tcidu le papri pe lo linji pe `b08e4fe` ze'a `213.8 s`
-  .i `Array.from` cu go'i ze'a `0.84 s` gi'e dunda lo selci'a poi mintu
+  .i de'i `2026-12-05` ne'i `Intel Xeon` le crepu cu tcidu le papri pe lo linji pe `b08e4fe`
+      ze'a `213.8 s` sepi'o `runes` gi'e tcidu ri ze'a `0.84 s` sepi'o `Array.from`
+  .i le re crepu cu dunda lo selci'a poi mintu Verified by `browser/suite_points.nim`.
 
 ni'o le crepu cu tcidu le papri be lo mivyselci'a be'o poi vasru no samtci ku'o .e le tropapri
   .i `koch drive` jdice fi lo selci'a be le crepu sepi'o `font_stacks.nim` pe `curator`
@@ -3875,13 +3876,15 @@ ni'o **le papri po'u `pages/editor.html` cu jarco le stuzi poi ro sumti cu zvati
     `#1172` toi**
   .i le samtci pe le papri pe lo linji cu jarco le stuzi va'o lo nu le calku cu vasru `show-places`
   .i se to'e cuxna fa pa drata samtci ki'u lo nu pa samtci po'o cu pixra le selci'a
-  .i ro linji pe lo sumti .e le ctuca be pa brivla cu cusku le stuzi be le brivla
+  .i le papri pe lo linji cu tcidu no stuzi Verified by `browser/suite_layers.nim`.
+  .i ro linji pe lo sumti poi zvati pa stuzi pe le bridi cu ponse le cmene be le stuzi
+  .i ku'i le liste pe le ctuca be pa brivla cu vasru lo sumti pe ro krinu mu'u lu le se klama li'u
+  .i `aria-keyshortcuts` cu zvati le batke poi ka'e ponse le cuxna pe le skami
       Verified by `browser/suite_editor.nim`.
   .i ro cmene cu glico ja lojbo to `D2 c` toi
   .i lo jbocme be pa stuzi cu du lo sumti poi le stuzi cu pamoi ne'i ke'a to `CLL 9.4` toi
-      Verified by `suites/test_editor.nim`.
   .i ro se zukte cu ponse pa batke poi pilno `Alt` gi'e na pilno `Alt+B` .a `Alt+D` .a `Alt+F` noi
-      lo samtci poi jarco lo papri cu pilno ke'a to `D5` toi Verified by `browser/suite_editor.nim`.
+      lo samtci poi jarco lo papri cu pilno ke'a to `D5` toi Verified by `suites/test_editor.nim`.
 
 ## ni'o ni'o ni'o lo cipra
 
@@ -4765,23 +4768,22 @@ ni'o ro namcu cu selmre de'i `2026-11-11` sepi'o le stofanva .e `Intel Xeon` noi
 
 ni'o lo namcu cu selmre de'i `2026-11-11` sepi'o le stofanva .e `Intel Xeon` noi slilu `2.10 GHz`
     gi'e vasru vo pagbu poi skami
+  .i lo namcu poi cusku pa drata detri cu selmre de'i le detri sepi'o lo mintu skami
 
 - ny.mai **le papri**
-  .i de'i `2026-12-05` le selzbapapri cu vasru `4,537,918 bytes` ca `b08e4fe`
-  .i le samtci pe le papri cu vasru `1,723,684 bytes` ca `b08e4fe` gi'e vasru le papri .e le nu
-      pixra .e le nu jmina
+  .i de'i `2026-12-05` le selzbapapri cu vasru `4,537,918 bytes` ca `b08e4fe` gi'e go'i ca `03ebbef`
   .i le samtci poi lo minde po'u `javascript` zbasu ke'a vasru `1,146,066 bytes`
   .i le mu lertai pe le papri cu vasru `2,795,916 bytes` ta'i `base64`
 - ny.mai **le papri pe lo linji .e le papri pe lo nu ciska**
   .i de'i `2026-12-05` le papri po'u `build/layers.html` cu vasru `4,539,533 bytes` ca `b08e4fe`
-      gi'e vasru `4,863,514 bytes` ca `5880a78` ki'u lo nu `names.nim` cu vasru `179,297 bytes`
-  .i le papri po'u `build/editor.html` cu vasru `4,866,222 bytes` ca `5880a78`
+      gi'e vasru `4,868,123 bytes` ca `03ebbef` ki'u lo nu `names.nim` cu vasru `179,297 bytes`
+  .i le cnino papri po'u `build/editor.html` cu vasru `4,870,852 bytes` ca `03ebbef`
   .i le smuni pe le papri cu vasru `405,917 bytes` ta'i `JSON` ca `c81d0633` gi'e vasru
       `179,910 bytes` ca `3d5cf162` noi ca ke'a lo lujvo cu ponse no smuni
 - ny.mai **lo cipra pe lo minde po'u `drive`**
-  .i de'i `2026-12-05` sepi'o `headless shell` pe `Chromium 153.0.8010.12` le minde po'u
-      `nim r tools/build.nim drive` cu gunka ze'a `48.3 s` ca `71bb69c`
-  .i le temci cu vasru lo nu fanva ro samtci pe `JavaScript` .e so nu cipra ne'i `Chromium`
+  .i de'i `2026-12-05` `nim r tools/build.nim drive` cu gunka ze'a `622.0 s` ca `5880a78`
+      gi'e gunka ze'a `56.9 s` ca `03ebbef` sepi'o `headless shell` pe `Chromium 153.0.8010.12`
+  .i ca `5880a78` le crepu cu tcidu pa papri ze'a lo temci poi zmadu `300 s` gi'e fliba
 - ny.mai **lo flalu pe lo nu pixra**
   .i `suites/test_draw.nim` tcidu le 243 selci'a poi bimoi ne'i lo bimei gi'e pagbu le 1941
       selci'a pe le selci'agri
