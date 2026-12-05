@@ -15,87 +15,115 @@ import ./corpora
 
 const  # lo stodi pe le cipra pe lo stuzi
   PLACES_BRIDI = [
-    ("2.11", @["mi > tavla 1/1 Order", "do > tavla 2/2 Order", "zo'e > tavla 3/3 Order",
-        "zo'e > tavla 4/4 Order"]),
-    ("2.17", @["mi > vecnu 1/1 Order", "ti > vecnu 2/2 Order", "ta > vecnu 3/3 Order"]),
-    ("2.18", @["mi > vecnu 1/1 Order", "ti > vecnu 2/2 Order", "ta > vecnu 3/3 Order"]),
+    ("2.11", @["mi fills x1 of tavla, by order", "do fills x2 of tavla, by order",
+        "zo'e fills x3 of tavla, by order", "zo'e fills x4 of tavla, by order"]),
+    ("2.17", @["mi fills x1 of vecnu, by order", "ti fills x2 of vecnu, by order",
+        "ta fills x3 of vecnu, by order"]),
+    ("2.18", @["mi fills x1 of vecnu, by order", "ti fills x2 of vecnu, by order",
+        "ta fills x3 of vecnu, by order"]),
     ("2.20", newSeq[string]()),
-    ("2.22", @["do > tavla 2/1 Order", "mi > tavla 1/2 Order", "ti > tavla 3/3 Order"]),
-    ("2.24", @["ti > tavla 3/1 Order", "do > tavla 2/2 Order", "mi > tavla 1/3 Order"]),
-    ("5.64", @["ti > zdani 1/1 Order", "do > xamgu 2/2 Linked", "mi > xamgu 3/3 Linked"]),
-    ("5.66", @["mi > klama 1/1 Order", "le zarci > klama 2/2 Linked",
-        "le zdani > klama 3/3 Linked"]),
-    ("5.69", @["ti > zdani 1/1 Order", "mi > xamgu 3/3 Linked", "do > xamgu 2/2 Linked"]),
-    ("5.71", @["ta > zdani 1/1 Order"]),
-    ("5.79", @["mi > troci 1/1 Order", "le zarci > klama 2/2 Order",
-        "le zdani > klama 3/3 Order"]),
-    ("5.80", @["ta > ckule 1/1 Order"]),
-    ("5.88", @["mi > klama 1/1 Order", "le zarci > klama 2/2 Linked"]),
-    ("5.112", @["le zarci > klama 2/1 Order", "la alis > klama 1/2 Order"]),
-    ("5.113", @["le zarci > klama 1/1 Order", "la alis > klama 2/2 Order"]),
-    ("5.114", @["le zarci > klama 2/1 Order", "la alis > klama 1/2 Order"]),
-    ("7.69", @["mi > catlu 1/1 Order", "lo mlatu poi zo'e zbasu ke'a lei slasi > catlu 2/2 Order",
-        "zo'e > zbasu 1/1 Order", "ke'a > zbasu 2/2 Order",
-        "lo mlatu poi zo'e zbasu ke'a lei slasi > zbasu 2/2 Clause",
-        "lei slasi > zbasu 3/3 Order"]),
-    ("8.7", @["ti poi nazbi > barda 1/1 Order", "ti poi nazbi > nazbi 1/1 Presumed"]),
-    ("8.8", @["tu poi le mlatu pu lacpu > ratcu 1/1 Order", "le mlatu > lacpu 1/1 Order"]),
-    ("9.4", @["la bastn > klama 2/2 Order", "la atlantas > klama 3/3 Order",
-        "le dargu > klama 4/4 Order", "le karce > klama 5/5 Order"]),
-    ("9.8", @["mi > klama 1/1 Tag", "la bastn > klama 2/2 Tag", "la atlantas > klama 3/3 Tag",
-        "le dargu > klama 4/4 Tag", "le karce > klama 5/5 Tag"]),
-    ("9.12", @["le karce > klama 1/1 Order", "le dargu > klama 2/2 Order",
-        "la atlantas > klama 3/3 Order", "la bastn > klama 4/4 Order", "mi > klama 5/5 Order"]),
-    ("9.13", @["la atlantas > klama 3/3 Tag", "la bastn > klama 2/2 Tag",
-        "le karce > klama 5/5 Tag"]),
-    ("9.14", @["mi > klama 1/1 Tag", "la bastn > klama 2/2 Order", "la atlantas > klama 3/3 Order",
-        "le dargu > klama 4/4 Order", "le karce > klama 5/5 Order"]),
-    ("9.15", @["mi > klama 1/1 Order", "la atlantas > klama 3/3 Tag", "le dargu > klama 4/4 Order",
-        "la bastn > klama 2/2 Tag", "le karce > klama 5/5 Order"]),
-    ("9.16", @["la rik > klama 1/1 Tag", "la djein > klama 1/1 Tag", "le skina > klama 2/2 Tag",
-        "le zdani > klama 2/2 Tag", "le zarci > klama 2/2 Tag"]),
-    ("9.17", @["le vi rozgu > dunda 2/2 Tag"]),
-    ("9.18", @["la bastn > klama 2/1 Order", "mi > klama 1/2 Order"]),
-    ("9.19", @["la bastn > klama 2/2 Tag", "mi > klama 1/1 Tag"]),
-    ("9.25", @["mi > zdani 2/1 Order", "ti > zdani 1/2 Order"]),
-    ("14.53", @["do > dunda 3/3 Tag", "mi > dunda 1/1 Tag", "le cukta > dunda 2/2 Order",
-        "do > lebna 3/3 Tag", "mi > lebna 1/1 Tag", "lo rupnu > lebna 2/2 Order"]),
-    ("14.54", @["mi > dunda 1/1 Order", "le cukta > dunda 2/2 Order", "do > dunda 3/3 Order",
-        "mi > lebna 1/1 Order", "lo rupnu > lebna 2/2 Order", "do > lebna 3/3 Order"]),
-    ("14.57", @["le zarci > klama 2/2 Order", "le briju > dzukla 2/2 Order"]),
-    ("14.65", @["mi > klama 1/1 Order", "le zarci > klama 2/2 Order", "mi > nelci 1/1 Order",
-        "la djan > nelci 2/2 Order"]),
-    ("14.66", @["mi > klama 1/1 Order", "le zarci > klama 2/2 Order", "mi > dzukla 1/1 Order",
-        "le zdani > dzukla 2/2 Order", "mi > nelci 1/1 Order", "la djan > nelci 2/2 Order"]),
-    ("14.67", @["mi > klama 1/1 Order", "le zarci > klama 2/2 Order", "mi > dzukla 1/1 Order",
-        "le zdani > dzukla 2/2 Order"]),
-    ("14.68", @["mi > dunda 1/1 Order", "le cukta > dunda 2/2 Order", "do > dunda 3/3 Order",
-        "mi > lebna 1/1 Order", "lo rupnu > lebna 2/2 Order", "do > lebna 3/3 Order"]),
-    ("14.69", @["le zarci > klama 2/2 Order", "le briju > dzukla 2/2 Order"]),
+    ("2.22", @["do fills x1 of se tavla, x2 of tavla, by order",
+        "mi fills x2 of se tavla, x1 of tavla, by order",
+        "ti fills x3 of se tavla, x3 of tavla, by order"]),
+    ("2.24", @["ti fills x1 of te tavla, x3 of tavla, by order",
+        "do fills x2 of te tavla, x2 of tavla, by order",
+        "mi fills x3 of te tavla, x1 of tavla, by order"]),
+    ("5.64", @["ti fills x1 of zdani, by order", "do fills x2 of xamgu, after be",
+        "mi fills x3 of xamgu, after be"]),
+    ("5.66", @["mi fills x1 of klama, by order", "le zarci fills x2 of klama, after be",
+        "le zdani fills x3 of klama, after be"]),
+    ("5.69", @["ti fills x1 of zdani, by order", "mi fills x3 of xamgu, after be",
+        "do fills x2 of xamgu, after be"]),
+    ("5.71", @["ta fills x1 of zdani, by order"]),
+    ("5.79", @["mi fills x1 of troci, by order", "le zarci fills x2 of klama, by order",
+        "le zdani fills x3 of klama, by order"]),
+    ("5.80", @["ta fills x1 of ckule, by order"]),
+    ("5.88", @["mi fills x1 of klama, by order", "le zarci fills x2 of klama, after be"]),
+    ("5.112", @["le zarci fills x1 of se ke cadzu klama ke'e, x2 of klama, by order",
+        "la alis fills x2 of se ke cadzu klama ke'e, x1 of klama, by order"]),
+    ("5.113", @["le zarci fills x1 of klama, by order", "la alis fills x2 of klama, by order"]),
+    ("5.114", @["le zarci fills x1 of se klama, x2 of klama, by order",
+        "la alis fills x2 of se klama, x1 of klama, by order"]),
+    ("7.69", @["mi fills x1 of catlu, by order",
+        "lo mlatu poi zo'e zbasu ke'a lei slasi fills x2 of catlu, by order",
+        "zo'e fills x1 of zbasu, by order", "ke'a fills x2 of zbasu, by order",
+        "lo mlatu poi zo'e zbasu ke'a lei slasi fills x2 of zbasu, through ke'a",
+        "lei slasi fills x3 of zbasu, by order"]),
+    ("8.7", @["ti poi nazbi fills x1 of barda, by order",
+        "ti poi nazbi fills x1 of nazbi, through a presumed ke'a"]),
+    ("8.8", @["tu poi le mlatu pu lacpu fills x1 of ratcu, by order",
+        "le mlatu fills x1 of lacpu, by order"]),
+    ("9.4", @["la bastn fills x2 of klama, by order", "la atlantas fills x3 of klama, by order",
+        "le dargu fills x4 of klama, by order", "le karce fills x5 of klama, by order"]),
+    ("9.8", @["mi fills x1 of klama, by its FA tag", "la bastn fills x2 of klama, by its FA tag",
+        "la atlantas fills x3 of klama, by its FA tag", "le dargu fills x4 of klama, by its FA tag",
+        "le karce fills x5 of klama, by its FA tag"]),
+    ("9.12", @["le karce fills x1 of klama, by order", "le dargu fills x2 of klama, by order",
+        "la atlantas fills x3 of klama, by order", "la bastn fills x4 of klama, by order",
+        "mi fills x5 of klama, by order"]),
+    ("9.13", @["la atlantas fills x3 of klama, by its FA tag",
+        "la bastn fills x2 of klama, by its FA tag", "le karce fills x5 of klama, by its FA tag"]),
+    ("9.14", @["mi fills x1 of klama, by its FA tag", "la bastn fills x2 of klama, by order",
+        "la atlantas fills x3 of klama, by order", "le dargu fills x4 of klama, by order",
+        "le karce fills x5 of klama, by order"]),
+    ("9.15", @["mi fills x1 of klama, by order", "la atlantas fills x3 of klama, by its FA tag",
+        "le dargu fills x4 of klama, by order", "la bastn fills x2 of klama, by its FA tag",
+        "le karce fills x5 of klama, by order"]),
+    ("9.16", @["la rik fills x1 of klama, by its FA tag",
+        "la djein fills x1 of klama, by its FA tag", "le skina fills x2 of klama, by its FA tag",
+        "le zdani fills x2 of klama, by its FA tag", "le zarci fills x2 of klama, by its FA tag"]),
+    ("9.17", @["le vi rozgu fills x2 of dunda, by its FA tag"]),
+    ("9.18", @["la bastn fills x1 of se klama, x2 of klama, by order",
+        "mi fills x2 of se klama, x1 of klama, by order"]),
+    ("9.19", @["la bastn fills x2 of klama, by its FA tag", "mi fills x1 of klama, by its FA tag"]),
+    ("9.25", @["mi fills x1 of se ke blanu zdani ke'e, x2 of zdani, by order",
+        "ti fills x2 of se ke blanu zdani ke'e, x1 of zdani, by order"]),
+    ("14.53", @["do fills x3 of dunda, by its FA tag", "mi fills x1 of dunda, by its FA tag",
+        "le cukta fills x2 of dunda, by order", "do fills x3 of lebna, by its FA tag",
+        "mi fills x1 of lebna, by its FA tag", "lo rupnu fills x2 of lebna, by order"]),
+    ("14.54", @["mi fills x1 of dunda, by order", "le cukta fills x2 of dunda, by order",
+        "do fills x3 of dunda, by order", "mi fills x1 of lebna, by order",
+        "lo rupnu fills x2 of lebna, by order", "do fills x3 of lebna, by order"]),
+    ("14.57", @["le zarci fills x2 of klama, by order", "le briju fills x2 of dzukla, by order"]),
+    ("14.65", @["mi fills x1 of klama, by order", "le zarci fills x2 of klama, by order",
+        "mi fills x1 of nelci, by order", "la djan fills x2 of nelci, by order"]),
+    ("14.66", @["mi fills x1 of klama, by order", "le zarci fills x2 of klama, by order",
+        "mi fills x1 of dzukla, by order", "le zdani fills x2 of dzukla, by order",
+        "mi fills x1 of nelci, by order", "la djan fills x2 of nelci, by order"]),
+    ("14.67", @["mi fills x1 of klama, by order", "le zarci fills x2 of klama, by order",
+        "mi fills x1 of dzukla, by order", "le zdani fills x2 of dzukla, by order"]),
+    ("14.68", @["mi fills x1 of dunda, by order", "le cukta fills x2 of dunda, by order",
+        "do fills x3 of dunda, by order", "mi fills x1 of lebna, by order",
+        "lo rupnu fills x2 of lebna, by order", "do fills x3 of lebna, by order"]),
+    ("14.69", @["le zarci fills x2 of klama, by order", "le briju fills x2 of dzukla, by order"]),
   ]
     ## lo stuzi poi na krinu lo nu skicu ja'i pa mupli pe `CLL`
     ##   .i `8.8` cu ponse no stuzi pe le sumti poi le jufra cu skicu ke'a
     ##   .i ki'u bo le pamoi stuzi na kunti
     ##   .ije lo te tcidu cu facki le stuzi to `CLL 8.1` toi
   PLACES_DESCRIBED = [
-    ("5.73", @["le xamgu be do noi barda > xamgu 1/1 Description"]),
+    ("5.73", @["le xamgu be do noi barda fills x1 of xamgu, as a description"]),
     ("6.24", newSeq[string]()),
-    ("9.20", @["le klama > klama 1/1 Description"]),
-    ("9.21", @["le se klama > klama 2/1 Description"]),
-    ("9.22", @["le te klama > klama 3/1 Description"]),
-    ("9.23", @["le ve klama > klama 4/1 Description"]),
-    ("9.24", @["le xe klama > klama 5/1 Description"]),
+    ("9.20", @["le klama fills x1 of klama, as a description"]),
+    ("9.21", @["le se klama fills x1 of se klama, x2 of klama, as a description"]),
+    ("9.22", @["le te klama fills x1 of te klama, x3 of klama, as a description"]),
+    ("9.23", @["le ve klama fills x1 of ve klama, x4 of klama, as a description"]),
+    ("9.24", @["le xe klama fills x1 of xe klama, x5 of klama, as a description"]),
   ]
     ## lo stuzi poi krinu lo nu skicu ja'i pa mupli pe `CLL`
   PLACES_OWN = [
-    ("ca ku klama do", @["do > klama 2/2 Order"]),
-    ("fe ku do klama mi", @["do > klama 3/3 Order", "mi > klama 4/4 Order"]),
-    ("klama fe ku fa mi do", @["mi > klama 1/1 Tag", "do > klama 3/3 Order"]),
+    ("ca ku klama do", @["do fills x2 of klama, by order"]),
+    ("fe ku do klama mi", @["do fills x3 of klama, by order", "mi fills x4 of klama, by order"]),
+    ("klama fe ku fa mi do", @["mi fills x1 of klama, by its FA tag",
+        "do fills x3 of klama, by order"]),
   ]
     ## lo stuzi poi na krinu lo nu skicu ja'i lo selci'a pe le vi cipra
     ##   .i `CLL 9.2` cusku lo javni va'o lo nu le selbri cu pamoi po'o
     ##   .i ku'i le pamoi selci'a cu ponse lo kunti pamoi stuzi
     ##   .i lo cmavo be `FA` jo'u zo ku cu rinka lo nu le stuzi cu kunti
+  PHRASES: array[Basis, string] = ["by order", "by its FA tag", "after be", "as a description",
+      "through ke'a", "through a presumed ke'a"]
+    ## le glico selci'a pe ro krinu
   COUNT_PLACES_LEAST = 7000
     ## lo klani be lo stuzi poi le cipra cu facki ke'a ne'i le selci'agri
     ##   .i ca lo nu le cipra cu se jmina kei le klani cu du li 7459
@@ -107,9 +135,13 @@ func words(reading: ReadingMarked, first, last: int): string =
 
 
 func shown(reading: ReadingMarked, place: Place): string =
-  ## pa stuzi ta'i lo selci'a mu'u `la bastn > klama 2/1 Order`
-  reading.words(place.first, place.last) & " > " & reading.occurrences[place.head].text & " " &
-      $place.place & "/" & $place.position & " " & $place.basis
+  ## pa stuzi ta'i lo glico selci'a mu'u `la bastn fills x1 of se klama, x2 of klama, by order`
+  ##   .i le stuzi pe le brivla cu se ciska va'o lo nu le pagbu cu drata le brivla
+  let (sumti, unit, head) = (reading.words(place.first, place.last),
+      reading.words(place.unit.first, place.unit.last), reading.occurrences[place.head].text)
+  result = sumti & " fills x" & $place.position & " of " & unit
+  if unit != head: result.add ", x" & $place.place & " of " & head
+  result.add ", " & PHRASES[place.basis]
 
 
 func placed(text: string, is_described: bool): seq[string] =
