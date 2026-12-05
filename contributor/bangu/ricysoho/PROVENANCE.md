@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 3f758f030ddff165 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 6b7c6b7baaf1a5d8326563d1758cd5b34cbf1e29 |
+| Pruned  | f855772e296f35c0baeec42d797d7e5b394affe8 |
 
 ni'o ni'o ni'o le vi selgu'a cu selgu'a `contributor` gi'e selkra lo selmi'e be `Architect`
   .i le selmi'e cu dunda pa se zukte po'o le vi selgu'a
@@ -3609,10 +3609,6 @@ ni'o **ro linji cu carna ne'i lo kunti poi jbini'a le tanxe pe le linji
   .i lo rajypau be lo linji cu sepli ro datyta'e poi le linji cu klama lo mlana be ke'a ku'o pa
       rajypau Verified by `suites/test_draw.nim`.
 
-ni'o le cipra cu tcidu 243 lo selci'a pe lo selci'agri
-  .i ta'i lo xance de'i `2026-11-11` lo linji poi carna bu'u lo midju be lo rajypau cu fliba le
-      flalu
-
 ni'o **le papri cu mulseltcidu pu lo nu le samtci pe le papri cu cfari**
   .i lo nu zbasu cu punji lo jbexra be le pamoi mupli le papri
   .i le papri cu vasru le linji pe le mupli ge'u .e le selci'a be fi `NIF` be'o pe le mupli
@@ -3707,7 +3703,6 @@ ni'o **lo batke po'u `jmina` jmina ro mulpau fo pa tricu poi lo nu tcidu le muls
   .i le papri cu pixra ro tricu poi cnita le pagbu
   .i ro cenba cu mipri lo tricu poi se jmina zi'e noi ca na drani
       Verified by `browser/suite_page.nim`.
-  .i lo minde po'u `drive` pilno le cipra de'i `2026-11-11` ne'i pa gunka .e lo cilta pe le papri
 
 ni'o le linji cu sinxa pa tricu va'o lo nu lo nu jmina cu jarco lo tricu pe lo nu tcidu le
     mulselci'a
@@ -3717,18 +3712,12 @@ ni'o le linji cu sinxa pa tricu va'o lo nu lo nu jmina cu jarco lo tricu pe lo n
       poi le nu tcidu cu sisti bu'u ke'a
   .i li 1 cu krasi lo nu kancu le jgena ta'i le tcita pe ro pixra
       Verified by `suites/test_draw.nim`.
-  .i ta'i lo xance de'i `2026-11-11` lo se galfi samtci poi kancu le jgena ta'i lo nu li 0 cu krasi
-      cu fliba le cipra
 
 ni'o le cipra cu jitro lo trotci ta'i le papri gi'e danre `jmina` ca ro mupli gi'e cipra lo du'u le
     pixra cu mintu lo selja'o be lo jbena nu jmina
   .i su'o mupli cu se jmina fo lo tricu pe lo nu tcidu le mulselci'a
   .i le mupli po'u `mi klama le .i ko` ralte le srera pe vo'a
   .i le cipra cu cipra di'u to `IX.3` toi
-
-ni'o pa ninytcidu .e pa cenba pe le mitytcidu cu mipri lo tricu poi se jmina
-  .i ta'i lo xance de'i `2026-11-11` lo papri poi ralte le tricu ba pa cenba pe le mitytcidu ku'o .e
-      lo papri poi le batke pe ke'a gasnu no da fliba le cipra
 
 ni'o lo nu jmina cu fasnu ne'i lo cilta pe le papri
   .i ki'u bo lo nu jmina cu tcidu lo selci'a be fi `NIF` be'o poi le papri cu ralte ke'a
@@ -3766,6 +3755,17 @@ ni'o **`places.nim` cu facki lo stuzi poi lo sumti cu zvati ke'a to `D1 b` pe `#
   .i lo sumti poi purla'i lo jorne selbri cu zvati ro le selbri to `CLL 14.9` .e `CLL 14.10` toi
   .i lo selcmi .e lo sumti pe `termset` .e lo selbri pe zo jai cu ponse no stuzi to `CLL 6.4` toi
       Verified by `suites/test_places.nim`.
+
+ni'o **`names.nim` cu ralte lo glico cmene be ro stuzi be ro gismu to `D3 c` pe `#1172` toi**
+  .i le smuni pe `gismu.txt` cu cusku no cmene be lo pamoi stuzi be so'i gismu
+  .i se ki'u bo `names.nim` cu ciska ro cmene gi'e lebna no cmene lo drata liste
+  .i le cmene cu seltai lo cmene pe `CLL 2.4` noi zvati lo jbini be lo sinxa po'u `()`
+  .i va'o lo nu `CLL` cu cusku lo cmene be pa stuzi kei le cmene cu du ri
+  .i va'o lo drata lo valsi pe le smuni poi lidne pa stuzi cu cmene le stuzi
+  .i lo stuzi poi pa fadni valsi cu lidne ke'a cu ponse pa cmene po'o mu'u zoi gy. standard .gy.
+  .i pa cmene cu vasru su'o pa glico valsi gi'e vasru su'e ci glico valsi
+  .i le klani be lo cmene be pa gismu cu du le klani be lo stuzi pe le smuni pe `gismu.txt`
+      Verified by `suites/test_names.nim`.
 
 ## ni'o ni'o ni'o lo linji be lo selci'a
 
