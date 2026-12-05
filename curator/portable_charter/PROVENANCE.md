@@ -60,7 +60,7 @@ there.
 it once they move.** The Architect ruled this, as D9 a of
 [#1169](https://github.com/mraxilus/delegations/issues/1169). Only a root curator branch writes a
 root file, and a finding inside a curator project blocks it (`curator/audit/src/scope.nim`). So a
-change of the charter cannot merge before that branch ports it. `CURATOR.md`, duty 1, binds that
+change of a root file cannot merge before that branch ports it. `CURATOR.md`, duty 1, binds that
 branch, and `README.md`, Follow the charter, gives the steps.
 
 The stamp reads seven root files whole, which `SOURCES_PORT` in `curator/audit/src/provenance.nim`
@@ -81,7 +81,7 @@ commits come from `CONTRIBUTOR.md`, Branch and commits. Its rules of report and 
   a read and a new row.
 - Cost: a rule that the checker holds, and no root file states, reaches the core by reading alone.
 - Rejected: a test of this project that holds the stamp. The planner runs a suite only where code
-  of its project changes (`plan.nim`), so it runs on no branch that changes the charter alone.
+  of its project changes (`plan.nim`), so it runs on no branch that changes a root file alone.
 - Rejected: a commit in the first line of the core, as the link. A port reaches `main` as a squash
   merge, which no branch can name before it lands.
 - Rejected: `CURATOR.md` and `COORDINATOR.md`, which hold rules of coordination alone.

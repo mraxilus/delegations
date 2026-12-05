@@ -45,7 +45,7 @@ a finding at that row. Then do these steps, on the branch that changed the file:
 1. Read the diff of each of those files that your branch changes: `git diff origin/main...`,
    followed by `--` and the names of the files.
 2. Port each rule that one delegate alone needs into `PORTABLE_CHARTER.md` or a style file. Raise
-   the version of each file that changes.
+   the version of each file that changes. Where the core changes, set the date in its first line.
 3. Write the stamp that the finding expects into the `Ported` row.
 
 A change that the core does not carry, such as a rule of coordination, needs step 3 alone.
@@ -55,4 +55,5 @@ A change that the core does not carry, such as a rule of coordination, needs ste
 `PORTABLE_CHARTER.md` is at version 6, `STYLE.md` is at version 3, and `python/STYLE.md` is at
 version 3. Every ring law of the Nim example is verified by exhaustive enumeration, in both ring
 sizes. The Python example passed its gate outside this repository (`PROVENANCE.md`, Python style).
-The `Ported` row names the stamp of the charter as it stands. Unreviewed by a human.
+The `Ported` row names the stamp of the root files that the core distils, as they stand. Unreviewed
+by a human.
