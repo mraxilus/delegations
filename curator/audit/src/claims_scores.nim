@@ -209,13 +209,17 @@ func percentileBeta*(mass, a, b: float): float =
   (low + high) / 2
 
 
+func unitNumber(claim: Claim): UnitNumber =
+  ## Unit that number of claim names, as cells of its estimate give it, else that its text names,
+  ##   past its label (`unitText`); `UnitNumber.Unspecified` where neither does.
+  if claim.number.isSome and claim.number.get.unit != UnitNumber.Unspecified:
+    claim.number.get.unit
+  else: claim.text.unitText
+
+
 func unitClaim*(claim: Claim): Option[Unit] =
-  ## Unit of `UNITS` that number of claim names, as cells of its estimate give it, else that its
-  ##   text names, past its label (`unitText`); none where neither does.
-  let unit =
-    if claim.number.isSome and claim.number.get.unit != UnitNumber.Unspecified:
-      claim.number.get.unit
-    else: claim.text.unitText
+  ## Unit of `UNITS` that number of claim names (`unitNumber`); none where it names none.
+  let unit = claim.unitNumber
   if unit == UnitNumber.Unspecified: none(Unit) else: some(UNITS[unit])
 
 
@@ -582,15 +586,31 @@ func rowBase(name: string, figures: Figures): seq[string] =
   result.add (if has_number: figures.score_number.formatFloat(ffDecimal, 1) else: CELL_NONE)
 
 
+func linesMarkdown(heads: openArray[string], rows: openArray[seq[string]]): seq[string] =
+  ## Lines of Markdown table of heads and rows: pipes bound each cell, so model reads cell without
+  ##   count of spaces, and rule of dashes under heads marks table; columns pad by runes, so marks
+  ##   align as terminal shows them (#1119).
+  let table = @[@heads, heads.mapIt("-")] & @rows
+  var widths = newSeq[int](heads.len)
+  for row in table:
+    for i, cell in row: widths[i] = max(widths[i], cell.runeLen)
+  for r, row in table:
+    var line = "|"
+    for i, cell in row:
+      # Rule under heads fills its column with dashes; each other cell pads with spaces.
+      let filled = (if r == 1: '-'.repeat(widths[i])
+        else: cell & ' '.repeat(widths[i] - cell.runeLen))
+      line.add " " & filled & " |"
+    result.add line
+
+
 func linesBase*(claims: openArray[Claim], tallies: openArray[Tally] = []): seq[string] =
   ## Lines of table of base rates, as start hook prints it (GUIDE.md): legend, heads, then one row
   ##   for each kind whose claims or numbers take score, from marks of delegate: rows `stop`
   ##   writes, one for each claim, and tallies of prior of such rows. Call whose input names no
   ##   `subagent_type` gives kind of none. Each kind keeps row of own, as calibration feeds back
   ##   by kind and transfers little to other tasks (Lichtenstein and Fischhoff 1980, Kelly and
-  ##   Mandel 2024; #1119). Table is Markdown: pipes bound each cell, so model reads cell without
-  ##   count of spaces, and rule of dashes under heads marks table; columns pad by runes, so marks
-  ##   align as terminal shows them.
+  ##   Mandel 2024; #1119). Table is Markdown (`linesMarkdown`).
   let
     delegate = claims.filterIt(it.marker != Marker.Resolver)
     prior = tallies.filterIt(it.marker != Marker.Resolver)
@@ -603,20 +623,7 @@ func linesBase*(claims: openArray[Claim], tallies: openArray[Tally] = []): seq[s
   var heads = @["kind"]
   for (low, high) in BANDS_PERCENT: heads.add $low & "-" & $high & "%"
   heads.add HEADS_BASE
-  rows.insert(heads, 0)
-  rows.insert(heads.mapIt("-"), 1)
-  var widths = newSeq[int](heads.len)
-  for row in rows:
-    for i, cell in row: widths[i] = max(widths[i], cell.runeLen)
-  result.add LINE_LEGEND
-  for r, row in rows:
-    var line = "|"
-    for i, cell in row:
-      # Rule under heads fills its column with dashes; each other cell pads with spaces.
-      let filled = (if r == 1: '-'.repeat(widths[i])
-        else: cell & ' '.repeat(widths[i] - cell.runeLen))
-      line.add " " & filled & " |"
-    result.add line
+  @[LINE_LEGEND] & linesMarkdown(heads, rows)
 
 
 proc readLogs(root: string): tuple[claims: seq[Claim], tallies: seq[Tally]] =
