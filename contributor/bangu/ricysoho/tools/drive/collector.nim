@@ -50,6 +50,8 @@
 
 import std/[asyncjs, jsffi, sets, strutils, unicode]
 
+import ./points
+
 
 const  # lo stodi pe le samtci poi tcidu le papri
   SILENT = "script, style, title, desc, metadata, noscript"
@@ -89,12 +91,6 @@ proc newRequest(): JsObject {.importjs: "new XMLHttpRequest()".}
 proc toArray(iterable: JsObject): JsObject {.importjs: "Array.from(#)".}
   ## jarco lo porsi be ro cmima be le girzu
   ##   .i le fancu cu korbi `Nim` `JavaScript`
-proc codePoints(text: cstring): seq[int]
-    {.importjs: "Array.from(#, function(c) { return c.codePointAt(0); })".}
-  ## jarco ro lerna'u pe le selci'a ta'i le porsi
-  ##   .i le fancu cu korbi `Nim` `JavaScript`
-  ##   .i le temci cu mapti le ni le selci'a cu clani
-  ##   .i ku'i `runes` cu fukpi le selci'a ca ro lerfu ne'i `JavaScript`
 proc loaded(font_face: JsObject): Future[JsObject] {.importjs: "#.load()".}
   ## jarco lo nupre be lo nu le lertai cu selcpa
   ##   .i le fancu cu korbi `Nim` `JavaScript` gi'e pilno pa fancu pe `FontFace`
