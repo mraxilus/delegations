@@ -1,0 +1,293 @@
+# Nim style
+
+Version 4. This file spells version 7 of `AGENTS.md` in Nim. Each rule below names the decision
+of `AGENTS.md` that it spells, as (VI.9). Copy this file into a project as `STYLE.md`, beside
+`AGENTS.md`.
+
+## Language and toolchain
+
+- Write Nim. Use TypeScript only where JavaScript is forced, in a browser or a Node host. Use C
+  or C++ only where no Nim import expresses the library. Never write plain JavaScript or Python.
+- TypeScript keeps only what its target alone can do, such as the DOM and WebGL. Each derived
+  value stays in Nim, behind an export. `tsconfig.json` sets `strict`,
+  `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`. Scripts take base JavaScript, Node
+  built-ins in their `node:` form, `typescript`, `@types/node` and `@playwright/test`, and
+  nothing else.
+- The manifest is `<project>.nimble`. It holds `version`, `author`, `description`, `license`,
+  `srcDir = "src"`, and the pin `requires "nim == 2.4.2"`. Where a dependency forces `devel`, pin
+  the commit of the compiler, as `requires "nim == <forty hex characters>"`.
+- The package manager is Atlas. Run `atlas init --deps=dependencies` once, and move
+  `atlas.config` to the root. Then run `atlas use <package>` and `atlas pin`. Commit the nimble
+  file, `atlas.config`, `atlas.lock` and `nim.cfg`, and never `dependencies/`.
+
+## Gate
+
+- The driver is `tools/build.nim`. Run it as `nim r tools/build.nim <verb>`, as in
+  `nim r tools/build.nim check`. A nimble task never holds its logic, since a task runs in the
+  virtual machine of the compiler.
+- The verb `test` runs testament over `tests/test_*.nim`, with the pinned compiler on `PATH`.
+  Each stub is one compile, so a configuration fails by name.
+
+## Names
+
+- The case of each kind (V.1):
+  - a type and a member of an enum: `PascalCase`;
+  - a callable: `lowerCamelCase`;
+  - a local, a parameter and a field: `snake_case`;
+  - a global: `SCREAMING_SNAKE_CASE`.
+- The verb of each recurring kind of routine (V.3):
+  - `construct…`: a compile-time routine that builds and returns data;
+  - `define…`: a macro that turns constructed data into code;
+  - `emit…`: a compile-time routine that returns a syntax tree;
+  - `init…`: a constructor of a value at runtime, and `new…` never appears;
+  - `to<Target>`: a change of representation, with its subject first.
+- A boolean opens with `is_`, `as_`, `should_`, `found_` or `has_`, since a local is in snake
+  case (V.4). A mode passes as a named argument (`as_weight = true`). A predicate is `is…`.
+- The entry block of a program is `when isMainModule:`. It holds no binding, and calls
+  `proc main` (V.10).
+
+## Docs and comments
+
+- A doc takes one position for each shape of declaration (VI.9):
+  - a type, a field, a binding and a member of an enum: after the name, on its line. Where the
+    line would not fit, the doc takes the next line, one level deeper;
+  - a routine of one line: on the next line, at the indent of the body;
+  - a longer routine: the first line of its body;
+  - a value whose `block:` stands on its `=` line: on its own lines above the value;
+  - a section: on its keyword line, two spaces after the keyword, or above the keyword where it
+    does not fit there.
+- A keyword `const`, `let`, `var` or `type` alone on its line opens a section, which takes one
+  doc for all its names (VI.1). A `type` section takes it at every reach, and a `const`, `let`
+  or `var` section at global reach alone.
+- Nim reads no doc of a section, of a value that opens `block:`, or of a declaration inside a
+  routine, a block or `static:`. Nor does it read the doc that opens the block of a call, such
+  as `suite`. The mark of a doc says whether Nim reads it (VI.9):
+  - `##` marks a doc that Nim reads, as the doc of a routine, nested or not;
+  - `#` and two spaces mark a doc that Nim does not read;
+  - `#` and one space mark a plain comment.
+- A TODO is a plain comment that opens with `TODO:`, with its journal as an outline below it
+  (VIII.3):
+
+  ```nim
+  # TODO: Cache unitized forms by revision, not once per draw.
+  #   Expected: draw loop skips one division per object (unmeasured).
+  #   Cost: one more cache that each restore must invalidate (II.6).
+  #   Evidence needed: frame time before and after, on largest scene.
+  ```
+
+## Form
+
+- This style names no formatter, so each rule of Article X holds, and reading holds it.
+  `nimpretty` ships with Nim, but it drops one of the two spaces before a trailing doc, which
+  X.9 asks for.
+- Indent by two spaces, and use no tabs. Write a tab inside a plain string as `\t` (X.1).
+- A first-tier banner is `#[ Title Case ]#`, and a second-tier banner is `#[[ Title Case ]]#`.
+  Each one stands alone on its line, and is never indented (X.2). A block of declarations is a
+  `type`, `const`, `let` or `var` section.
+- A wrapped signature puts its return type and its pragmas on its closing line (X.3). An
+  expression that does not fit breaks after a binary operator, since Nim refuses a line that
+  opens with one. Each line after the first takes four spaces more than the line where the
+  statement opens.
+- Bindings group under one `const`, `let` or `var` keyword (X.5). Imports of one directory share
+  one bracket in alphabetical order (`import std/[bitops, options]`). A single module takes no
+  bracket.
+- A range and `^` stay tight, as exceptions to the spaces of X.9 (`0..<n`, `2^k`). A range keeps
+  its spaces where a piece beside it binds tighter (`i + 1 ..< n`).
+- Inside a bracket glued to its operand, each symbol operator stays tight
+  (`range[0..MODULUS-1]`). A word operator, such as `div`, keeps its spaces there. A bracket that
+  stands alone, as an array literal, keeps the spaces of X.9.
+- Pragmas are a list that the language does not order (X.10). The pragmas without an argument
+  come first, then those with one.
+- The block of one configuration is `when` (X.11).
+- A parameter with a literal default states no type (`as_exclusions = false`). A default from a
+  named constant states its type, and a field always states its type.
+
+## Idioms
+
+- **Ladder:** the bindings run `const`, `let`, `var`, and the callables run `func`, `proc`,
+  `iterator`, `template`, `macro`, from the weakest (IV.3).
+- **Constructs:** `func` is the default. Use `proc` only for an effect past the parameters, for
+  randomness, or for a `ref` or `ptr` parameter. Use `iterator` where lazy enumeration is the
+  concept, and yield `lent` from storage. Use `template` only for a substitution at no cost that
+  a function cannot express. Use `macro` only after the model exists in ordinary compile-time
+  functions, through one helper that takes the doc as a parameter.
+- **Order:** a use comes before its definition through `{.experimental: "codeReordering".}`
+  (I.1).
+- **Pragmas:** put `{.experimental: "strictFuncs".}` before the imports of every module, tests
+  included. Put `{.compileTime.}` on each member of a compile-time family. Use `{.inline.}` for a
+  thin wrapper or a tiny hot accessor. Use `{.noinit.}` only where each path writes each element
+  of `result`.
+- **Profiler:** right after the pragmas of each program entry, umbrella module and shared test
+  suite, put `when compileOption("profiler"):` and, on the next line, `import std/nimprof`. A
+  stub takes the import from the suite that it includes.
+- **Visible pragmas:** never push an ordinary pragma, so that each routine shows its own. A
+  `{.push.}` stands only over a block of foreign bindings, and `{.pop.}` closes it. A `{.used.}`
+  takes a comment that names its consumer.
+- **Compile time:** a build-time option is a `const` with `{.define: "<library>.<option>".}` and
+  a default (II.5). Validate it in `static: doAssert`, as the worked example does. Build a lookup
+  table as a `const` block, with a local `var` and an immutable result. Branch on configuration
+  or type with `when`, and never take a runtime branch on what the build fixes.
+- **Absence and floats:** return `Option[T]` for absence, and never `-1` or `NaN` (IV.4). Define
+  `=~` as `abs(a - b) <= TOLERANCE_ABS * max(1, abs(a), abs(b))`, and poison `==` on floats
+  (IV.5). Put an expensive check under `when compileOption("assertions"):`.
+- **Messages:** a message states its claim first, then quotes each value in backticks, as the
+  `static` check of the worked example does (IV.4). Write `{x=}` where the value alone would not
+  say which binding it is. An interpolated string takes each value in braces, and never joins a
+  value to it by `&`.
+- **Storage:** use an array indexed by an enum for a closed domain, and a `range` type for a
+  bounded index. Use `seq`, `Table` and `string` only at compile time, or in a tool that runs
+  once. At runtime, use `string` only for display. Give a field its default inline, and mark
+  each field whose absence is a mistake `{.requiresInit.}`.
+- **Signatures:** put commas between parameters, and semicolons between groups only where one
+  group holds several parameters of one type. A tuple type takes commas between its fields. Use
+  `result` for an accumulation, a bare final expression for a simple value, and `return` only
+  for an early exit, so never end with `return result`. Put `*` on each intentional export, and
+  on nothing else.
+- **Calls:** use the dotted call where the first argument is plainly the subject
+  (`b.toDigits.toFlags`). Use a prefix call for `define…`, `emit…` and a type conversion, as
+  `Grade(x)` and never `x.Grade`. A dotted call that is a whole statement drops its outer
+  brackets where its one argument is a call, as `result.add Step(n)`. So does one whose argument
+  is an expression in brackets.
+- **Targets:** on the C backend, a `let` of an object copies it, and `lent` and `var` are
+  pointers. On the JavaScript backend, each copy is deep, and `index in a..<b` allocates. So
+  write `index >= 0 and index < n` in a hot path. Read the emitted code for each new shape of
+  binding.
+- **Data:** no `JsonNode` leaves the module that speaks to the service that forces JSON.
+
+## Tests
+
+- A test file is `tests/test_<name>.nim`. Use `std/unittest` with `check`. The citation of an
+  assertion trails it, two spaces after it, as `# 2.4` (IX.1).
+- A stub of a matrix carries a testament header, as the stubs of the worked example do (IX.7).
+  Leave `-r` out of `cmd`, because testament runs the binary itself. Leave out `batchable` and
+  `joinable`, which `testament pattern` does not read.
+- A placeholder test calls `skip()` and never `discard`, and its reason trails it (IX.9).
+- A suite that samples seeds `std/random` with `randomize(0)` (IX.3).
+- A test that cannot run under one configuration puts its body in the other branch of `when`.
+
+## Worked example
+
+This project follows each rule of form of `AGENTS.md` and of this file. The checker of the
+source charter found no fault in it at `d44ba6f`, with every rule on. Both stubs pass under
+testament on Nim 2.4.2. Copy its shape, and not its domain.
+
+`src/ring.nim`:
+
+```nim
+## Advance steps around ring of `MODULUS` steps, i.e. integers modulo `MODULUS`.
+##
+##   |-----------|----------|------------------------------------|
+##   | Code      | Notation | Meaning                            |
+##   |-----------|----------|------------------------------------|
+##   | Step      | s        | position on ring, 0 .. MODULUS − 1 |
+##   | x ⊕ y     | x ⊕ y    | advance x by y, modulo MODULUS     |
+##   | s.inverse | −s       | step returning s to 𝟎              |
+##   | 𝟎         | 0        | identity step                      |
+##   |-----------|----------|------------------------------------|
+##
+##   Ring size is build-time define, so each size is its own build.
+##     Cost: test matrix compiles once per size.
+##   Plain `+` on steps is poisoned, so each sum reads `⊕` or `advance`.
+##     Cost: one glyph to learn; in return no sum ignores modulus.
+##   Cost model unread: no hot path; each operation is one addition and one modulo (unmeasured).
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import std/strformat
+
+const MODULUS* {.define: "ring.modulus".} = 4  ## Count steps of ring; validated below.
+
+# Validate ring size within library scope.
+#   Suites enumerate every triple, so 16 keeps them under one second; sample to lift bound.
+static:
+  doAssert MODULUS in 2..16, &"Modulus should be in range 2..16; got `{MODULUS}`."
+
+
+type Step* = distinct range[0..MODULUS-1]  ## Define position on ring of `MODULUS` steps.
+
+const 𝟎* = Step(0)  ## Name identity step.
+
+func `==`*(a, b: Step): bool {.borrow.}
+  ## Compare steps by position.
+
+func position*(s: Step): int {.inline.} = int(s)
+  ## Read position of step.
+
+
+
+#[ Ring ]#
+
+func `⊕`*(x, y: Step): Step =
+  ## Advance step `x` by step `y`, i.e. (x + y) mod MODULUS.
+  Step((x.position + y.position) mod MODULUS)
+
+func advance*(x, y: Step): Step {.inline.} = x ⊕ y
+  ## Advance step by step; reach for name in prose, symbol in equations.
+
+
+func inverse*(s: Step): Step =
+  ## Read step that advances `s` back to `𝟎`, i.e. (MODULUS − s) mod MODULUS.
+  Step((MODULUS - s.position) mod MODULUS)
+
+func `+`*(x, y: Step): Step {.error: "Use `⊕` or `advance`; plain `+` ignores modulus.".}
+  ## Poison plain sum of steps.
+```
+
+`tests/suites.nim`:
+
+```nim
+## Replicate ring laws of `ring.nim` header table under one ring size; each stub picks size.
+
+{.experimental: "strictFuncs".}
+
+when compileOption("profiler"):
+  import std/nimprof
+
+import std/unittest
+import ../src/ring
+
+
+iterator enumerateSteps(): Step =
+  ## Yield every step of ring, i.e. `MODULUS` steps, exhaustively.
+  for n in 0..<MODULUS: yield Step(n)
+
+
+
+suite "Ring":
+  test "advance is commutative and associative":
+    for a in enumerateSteps():
+      for b in enumerateSteps():  # `MODULUS`² pairs
+        check a ⊕ b == b ⊕ a  # commutative
+        check a.advance(b) == a ⊕ b  # alias forwards
+        for c in enumerateSteps():  # `MODULUS`³ triples
+          check (a ⊕ b) ⊕ c == a ⊕ (b ⊕ c)  # associative
+
+
+  test "identity and inverse":
+    for a in enumerateSteps():
+      check a ⊕ 𝟎 == a  # identity
+      check a ⊕ a.inverse == 𝟎  # inverse returns to identity
+      check a.inverse.inverse == a  # involution
+
+
+  test "poisons fail to compile":
+    check not compiles(Step(0) + Step(1))  # plain sum poisoned
+```
+
+`tests/test_modulus_4.nim`, and its twin `tests/test_modulus_5.nim`:
+
+```nim
+discard """
+action: run
+cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on $options $file"
+matrix: "-d:ring.modulus=4"
+"""
+## Run shared suite on ring of four steps.
+
+{.experimental: "strictFuncs".}
+
+include "suites.nim"
+```
