@@ -589,12 +589,16 @@ suite "spread of each kind":
     check newSeq[Claim]().linesSpread.len == 0
 
 
-  test "cell of spread keeps two digits, and rounds to whole number from 10":
-    # 9.96 rounds to 10.0 at one place, so cell writes `10`, never `10.0`.
+  test "cell of spread keeps two digits, rounds to whole number from 10, and to `M` from 1000k":
+    # 9.96 rounds to 10.0 at one place, so cell writes `10`, never `10.0`. 999.5k rounds to
+    #   1000k, so cell writes `1.0M`, as review of #1183 found.
     let found = @[initCall("surveyor", "a", 9_960_000), initCall("surveyor", "b", 9_960_000),
       initCall("surveyor", "c", 9_960_000), initCall("measurer", "x", 999),
-      initCall("measurer", "y", 999), initCall("measurer", "z", 999)]
-    check found.linesSpread[3 .. 4] == @[
+      initCall("measurer", "y", 999), initCall("measurer", "z", 999),
+      initCall("driver", "p", 999_499), initCall("driver", "q", 999_500),
+      initCall("driver", "r", 999_500)]
+    check found.linesSpread[3 .. 5] == @[
+      "| driver   | 3     | 999k, 1.0M, 1.0M | -    | 0     | -    |",
       "| measurer | 3     | 1.0k, 1.0k, 1.0k | -    | 0     | -    |",
       "| surveyor | 3     | 10M, 10M, 10M    | -    | 0     | -    |",
     ]
