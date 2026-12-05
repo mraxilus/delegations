@@ -21,10 +21,11 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, jsffi, options, sequtils, sets, sugar, unicode]
-from std/strutils import replace
+from std/strutils import join, parseEnum, replace
 
-import ../ricysoho/[grammar, layers, prose, stream]
-import ./[lessons, samples_layers]
+import ../ricysoho/[grammar, layers, names, prose, stream]
+from ../ricysoho/places import toPlaces
+import ./[editor, lessons, samples_layers]
 
 
 const  # lo stodi pe le papri pe lo linji
@@ -76,10 +77,22 @@ type  # lo klesi pe le se tcidu pe le papri
     depth*: int
     rule*: cstring
 
+  PlaceView* = object  ## pa sumti .e pa stuzi poi le sumti cu zvati ke'a to `places.nim` toi
+    first*: int  ## le stuna'u pe le pamoi valsi pe le sumti
+    last*: int  ## le stuna'u pe le romoi valsi pe le sumti
+    head*: int  ## le stuna'u pe le brivla poi ponse le stuzi
+    place*: int  ## le stuzi pe le brivla ja'i lo liste
+    position*: int  ## le stuzi pe le selbri poi lo cmavo be `SE` cu galfi ke'a
+    unit_first*: int  ## le pamoi valsi pe le pagbu poi `position` cu stuzi ke'a
+    unit_last*: int  ## le romoi valsi pe le pagbu
+    basis*: int  ## le krinu be lo nu le sumti cu zvati le stuzi to `places.Basis` toi
+    name*: cstring  ## le glico cmene be le stuzi to `names.nim` toi
+
   Model* = object  ## lo se tcidu pe pa selci'a
     text*: cstring
     words*: seq[Word]
     bars*: seq[BarView]
+    places*: seq[PlaceView]  ## ro stuzi poi pa sumti cu zvati ke'a
     rows*: int
     nodes*: int  ## lo klani be lo jgena pe le tricu poi na genvla
     sentences*: int  ## lo klani be lo bridi poi no linji cu vasru ke'a
@@ -143,6 +156,9 @@ type  # lo klesi pe le se tcidu pe le papri
     hovered: Option[Key]
     clicked: Option[Key]
     picked: proc(key: Key)  ## cuxna pa valsi .a pa linji poi le ctuca cu jarco ke'a
+    always: seq[int]
+      ## ro linji poi le cmene be ke'a cu stali
+      ##   .i va'o lo nu `IS_PLACES` jetnu kei ro linji poi pa sumti ke'a cu zvati pa stuzi cu stali
     width: int
     observer: JsObject
 
@@ -248,6 +264,18 @@ proc plain(event: JsObject): cstring {.importjs:
 
 
 
+var  # lo selra'e pe le papri pe lo nu ciska
+  IS_EDITOR = false
+    ## le papri cu du le papri pe lo nu ciska to `pages/editor.html` toi
+    ##   .i le papri cu vasru le batke po'u `show-places`
+  LANGUAGE_SHOWN = Language.Lojban
+    ## le bangu pe ro cmene
+    ##   .i le papri pe lo linji cu ciska ro cmene ta'i la lojban.
+  IS_PLACES = false  ## le papri cu jarco ro stuzi ne'i lo linji
+  STACK: seq[Key]  ## ro cuxna poi pu se cuxna ca lo nu `Alt+↑` cuxna lo barda pagbu
+
+
+
 #[ ni'o ni'o ni'o lo nu tcidu ]#
 
 func unitsByByte(text: string): seq[int] =
@@ -291,6 +319,11 @@ proc toModel*(text: cstring): Model =
     result.bars.add BarView(category: ord(bar.category), first: bar.first, last: bar.last,
         parent: bar.parent, height: bar.height, depth: bar.depth, rule: cstring(bar.rule))
     if bar.category == Category.Bridi and bar.parent < 0: inc result.sentences
+  for found in reading.toPlaces:
+    result.places.add PlaceView(first: found.first, last: found.last, head: found.head,
+        place: found.place, position: found.position, unit_first: found.unit.first,
+        unit_last: found.unit.last, basis: ord(found.basis), name: cstring(
+          namePlace(reading.occurrences[found.head].toSpoken, found.place).get("")))
   if reading.tree.stop.isSome:
     let at = reading.tree.stop.get.at
     result.stop = if at < reading.units.len and reading.units[at].words.len > 0:
@@ -313,6 +346,51 @@ proc answered(event: JsObject) =
 proc isWorkerLayers(): bool =
   ## jdice lo du'u le samtci cu gunka ne'i le gunka pe le papri
   DOCUMENT_PAGE.isNull and SELF.name.to(cstring) == NAME_WORKER
+
+
+
+#[ ni'o ni'o ni'o lo stuzi ]#
+
+func sumtiBar(model: Model, found: PlaceView): int =
+  ## le linji pe le sumti poi zvati le stuzi
+  ##   .i le linji cu sumti gi'e vasru ro valsi pe le sumti po'o
+  ##   .i va'o lo nu su'o re linji cu go'i kei le linji poi traji lo ka bartu cu se cuxna
+  ##   .i li -1 va'o lo nu no linji cu go'i
+  result = -1
+  for k, seen in model.bars:
+    if Category(seen.category) == Category.Sumti and seen.first == found.first and
+        seen.last == found.last and (result < 0 or seen.depth < model.bars[result].depth):
+      result = k
+
+
+proc placeNames(model: Model): seq[cstring] =
+  ## le cmene be ro linji poi pa sumti ke'a cu zvati pa stuzi ne'i le bridi to `isBridiPlace` toi
+  ##   .i lo drata linji cu ponse lo kunti selci'a
+  ##   .i ro linji cu go'i va'o lo nu `IS_PLACES` na jetnu
+  ##   .i lo cmene be re stuzi pe pa linji cu se fendi fi `·`
+  var shown = newSeq[string](model.bars.len)
+  if IS_PLACES:
+    for found in model.places:
+      let bar = model.sumtiBar(found)
+      if bar < 0 or not found.basis.isBridiPlace: continue
+      let text = labeled(LANGUAGE_SHOWN, found.place, $model.words[found.head].spoken,
+          $found.name)
+      shown[bar] = if shown[bar].len == 0: text else: shown[bar] & " · " & text
+  for text in shown: result.add cstring(text)
+
+
+proc said(caption: Caption, fallback: string): cstring =
+  ## le cmene pe le papri pe lo nu ciska ta'i le bangu poi se cuxna
+  ##   .i le papri pe lo linji cu ciska `fallback`
+  if IS_EDITOR: cstring(CAPTIONS[caption][LANGUAGE_SHOWN]) else: cstring(fallback)
+
+
+proc voiced(node: JsObject): JsObject =
+  ## `node` poi se ciska ta'i le bangu poi se cuxna
+  ##   .i le ctuca cu glico
+  ##   .i ku'i le cmene pe le papri pe lo nu ciska cu ka'e lojbo
+  if IS_EDITOR and LANGUAGE_SHOWN == Language.Lojban: node.attribute("lang", "jbo")
+  node
 
 
 
@@ -352,7 +430,7 @@ proc drawn(): JsObject =
   result.attribute("aria-hidden", "true")
 
 
-proc columns(model: Model, chains: seq[seq[int]]): JsObject =
+proc columns(model: Model, chains: seq[seq[int]], names: seq[cstring]): JsObject =
   ## pixra ro valsi ta'i pa stuzi be lo selci'a be'o .e lo cmene be le selma'o .e lo linji
   ##   .i ro lerfu pe le selci'a cu zvati pa stuzi pe le papri
   let
@@ -471,7 +549,8 @@ proc columns(model: Model, chains: seq[seq[int]]): JsObject =
         let piece = spanned("i", cstring(marks))
         piece.styled("--k", HUE_CATEGORY[category])
         piece.attribute("data-b", cstring($k))
-        piece.attribute("data-n", cstring(LESSON_KIND[category].lojban))
+        piece.attribute("data-n", if names[k].lengthUnits > 0: names[k]
+            else: cstring(LESSON_KIND[category].lojban))
         cell_word.append piece
         if bar.last > i and row < next.len and next[row] == k:
           let joint = spanned("i", CLASS_MARK[category])
@@ -681,7 +760,7 @@ proc pathed(view: View, bars: seq[int]): JsObject =
   ##   .i ro linji cu cuxna vo'a ca lo nu samcu'a
   result = spanned("span", "path")
   if bars.len == 0: return
-  result.append spanned("span", "", cstring(LESSON_IN))
+  result.append spanned("span", "", said(Caption.In, LESSON_IN)).voiced
   for n, bar in bars:
     if n > 0: result.append spanned("span", "", "›")
     let button = spanned("button", "",
@@ -707,6 +786,91 @@ proc parted(view: View, bar: int): seq[Key] =
   for (_, key) in starts: result.add key
 
 
+proc acted(action: Action)
+
+
+proc tabled(view: View, sheet: JsObject, index: int) =
+  ## jmina le liste be ro stuzi be le brivla po'u le valsi `index` le ctuca
+  ##   .i ro linji pe le liste cu cusku pa stuzi .e lo sumti poi zvati ke'a
+  ##   .i le linji cu cusku `NotSaid` va'o lo nu no sumti cu zvati le stuzi
+  ##   .i lo nu cuxna pa linji cu cuxna le sumti
+  let
+    model = view.model
+    spoken = $model.words[index].spoken
+    names = namesPlaces(spoken)
+  var count = names.len
+  for found in model.places:
+    if found.head == index: count = max(count, found.place)
+  if count == 0: return
+  let table = spanned("table", "places")
+  table.append spanned("caption", "", said(Caption.Here, "")).voiced
+  for place in 1 .. count:
+    let
+      row = created("tr")
+      name = if LANGUAGE_SHOWN == Language.Lojban: spoken.described(place)
+        elif place <= names.len: names[place - 1] else: ""
+      cell = spanned("td", "name", cstring(name))
+    row.attribute("data-place", cstring($place))
+    row.append spanned("th", "", cstring("x" & $place))
+    row.append cell.voiced
+    var
+      fillers: seq[string]
+      bar = -1
+    for found in model.places:
+      if found.head != index or found.place != place: continue
+      let text = $model.text.slice(model.words[found.first].s, model.words[found.last].e)
+      if text notin fillers: fillers.add text
+      if bar < 0: bar = model.sumtiBar(found)
+    if fillers.len == 0: row.append spanned("td", "none", said(Caption.NotSaid, "")).voiced
+    else:
+      # pa batke ne'i le liste cu cuxna le sumti gi'e na galfi le tarmi be le liste
+      let
+        filler = spanned("td", "filler")
+        text = spanned(if bar >= 0: cstring("button") else: cstring("span"), "",
+            cstring(fillers.join(" · ")))
+      if bar >= 0:
+        text.attribute("type", "button")
+        view.picking(text, Key(is_word: false, index: bar))
+      filler.append text.lojbanic
+      row.append filler
+    table.append row
+  sheet.append table
+
+
+proc located(view: View, sheet: JsObject, bar: int) =
+  ## jmina ro stuzi poi le sumti pe le linji `bar` cu zvati ke'a ne'i le bridi
+  let model = view.model
+  for found in model.places:
+    if not found.basis.isBridiPlace or model.sumtiBar(found) != bar: continue
+    let unit = model.text.slice(model.words[found.unit_first].s, model.words[found.unit_last].e)
+    sheet.append spanned("p", "fills", cstring(filled(LANGUAGE_SHOWN, found.position, found.place,
+        $unit, $model.words[found.head].spoken, $found.name))).voiced
+
+
+proc acting(sheet: JsObject) =
+  ## jmina lo batke poi cuxna lo barda pagbu .a lo cmalu pagbu
+  ##   .i ji'a jmina le batke poi ganlo le ctuca
+  ##   .i ro batke cu jarco le batke pe le skami poi zukte ri
+  let row = spanned("div", "actions")
+  for (action, caption) in [(Action.Wider, Caption.Wider), (Action.Narrower, Caption.Narrower),
+      (Action.Close, Caption.Close)]:
+    if action == Action.Narrower and STACK.len == 0: continue
+    let button = spanned("button", "")
+    button.attribute("type", "button")
+    button.attribute("data-action", cstring($action))
+    button.attribute("aria-keyshortcuts", cstring(ariaKeys(action)))
+    button.append spanned("span", "", said(caption, "")).voiced
+    let shown = spanned("kbd", "", cstring(SHORTCUTS[action].shown))
+    shown.attribute("aria-hidden", "true")
+    button.append shown
+    capture action:
+      button.listened("click", proc(event: JsObject) =
+        discard event.stopPropagation()
+        acted(action))
+    row.append button
+  sheet.append row
+
+
 proc taught(view: View, key: Option[Key]) =
   ## ctuca le valsi .a le linji poi le cuxna cu sinxa ke'a to `D1 c` .e `D2 a` pe `#1055` toi
   ##   .i le stedu cu jarco le se cuxna gi'e jarco ro linji poi vasru ke'a ne'i le pritu
@@ -715,7 +879,7 @@ proc taught(view: View, key: Option[Key]) =
   let host = byId("lesson")
   if host.isNull: return
   if key.isNone:
-    host.replaced spanned("p", "start", cstring(LESSON_START))
+    host.replaced spanned("p", "start", said(Caption.Start, LESSON_START)).voiced
     return
   let
     chosen = key.get
@@ -757,14 +921,16 @@ proc taught(view: View, key: Option[Key]) =
       sheet.append spanned("p", "meaning", found.get.gloss & " · " & found.get.definition)
     elif found.isSome and found.get.gloss.lengthUnits > 0:
       sheet.append spanned("p", "meaning", found.get.gloss)
-    else: sheet.append spanned("p", "meaning none", cstring(LESSON_NONE))
+    else: sheet.append spanned("p", "meaning none", said(Caption.None, LESSON_NONE)).voiced
     if found.isSome and found.get.parts.lengthUnits > 0:
       # pa lujvo cu jarco ro pagbu pe vo'a ta'i le selci'a pe `lujvo.txt`
       let
-        parts = spanned("p", "parts", cstring(LESSON_PARTS & " "))
+        parts = spanned("p", "parts", said(Caption.Parts, LESSON_PARTS).join(" ")).voiced
         written = spanned("span", "", cstring(($found.get.parts).replace("+", " + ")))
+      if found.get.is_english: written.attribute("lang", "en")
       parts.append(if found.get.is_english: written else: written.lojbanic)
       sheet.append parts
+    if IS_EDITOR: view.tabled(sheet, chosen.index)
   else:
     let
       seen = model.bars[chosen.index]
@@ -776,10 +942,12 @@ proc taught(view: View, key: Option[Key]) =
     sheet.append spanned("p", "meaning", text)
     sheet.append spanned("q", "words",
         model.text.slice(model.words[seen.first].s, model.words[seen.last].e)).lojbanic
-    sheet.append spanned("p", "title", cstring(LESSON_PARTS))
+    if IS_EDITOR: view.located(sheet, chosen.index)
+    sheet.append spanned("p", "title", said(Caption.Parts, LESSON_PARTS)).voiced
     for part in view.parted(chosen.index):
       list.append(if part.is_word: view.worded(part.index) else: view.listed(part.index))
     sheet.append list
+  if IS_EDITOR: sheet.acting
   host.replaced sheet
 
 
@@ -826,14 +994,18 @@ proc isOpen(view: View, row: int): bool =
   not cell.isNull and cell.hasClass("open")
 
 
-proc named(view: View, key: Option[Key]) =
+proc named(view: View, key: Option[Key], is_instant = false) =
   ## cmene ro linji poi le cuxna cu vasru ke'a gi'e vimcu ro drata cmene
   ##   .i lo cmene poi vimcu cu pamoi muvdu
   ##   .i ba bo ro pagbu be lo ni gapru cu muvdu ta'i pa nu muvdu
   ##   .i ba bo lo cnino cmene cu muvdu
+  ##   .i ro linji pe `always` cu se cmene ji'a
+  ##   .i va'o lo nu `is_instant` jetnu kei no da cu muvdu
   view.countLines
   view.built
-  let (bars, _, _) = view.reach(key)
+  var bars = view.reach(key)[0]
+  for bar in view.always:
+    if bar notin bars: bars.add bar
   var rows_wanted: seq[int]
   for bar in bars: rows_wanted.add view.model.bars[bar].height
   var
@@ -903,7 +1075,7 @@ proc named(view: View, key: Option[Key]) =
   # le pamoi nu muvdu cu vimcu lo cmene
   #   .i ba bo lo pagbu be lo ni gapru cu muvdu
   #   .i ba bo lo cnino cmene cu muvdu
-  let is_still = isStill()
+  let is_still = isStill() or is_instant
   proc duration(segment: Segment): float =
     if is_still: 0.0
     else: clamped(abs(segment.goal - segment.source) / SPEED, EDGE_LEAST, EDGE_MOST)
@@ -1038,7 +1210,10 @@ proc viewed(host: JsObject, model: Model): View =
   ## pixra le se tcidu ne'i `host` gi'e jitro lo nu le prenu cu cuxna
   let
     (chains, kids) = model.chained
-    view = View(box: columns(model, chains), model: model, chains: chains, kids: kids)
+    names = model.placeNames
+    view = View(box: columns(model, chains, names), model: model, chains: chains, kids: kids)
+  for bar, name in names:
+    if name.lengthUnits > 0: view.always.add bar
   host.replaced view.box
   view.box.listened("mouseover", proc(event: JsObject) =
     let node = event.chosenNode
@@ -1067,8 +1242,10 @@ proc viewed(host: JsObject, model: Model): View =
     let width = int(view.box.rect.width.to(float))
     if width != view.width:
       view.width = width
-      view.reset)
+      view.reset
+      if view.always.len > 0 and not host.hasClass("no-bars"): view.named(none(Key), true))
   view.taught(none(Key))
+  if view.always.len > 0 and not host.hasClass("no-bars"): view.named(none(Key), true)
   view
 
 
@@ -1408,6 +1585,17 @@ func shifted*(model: Model, low, high: int, inserted: cstring, text: cstring): M
     moved.parent = if parent >= 0: kept[parent] else: -1
     kept[k] = result.bars.len
     result.bars.add moved
+  # pa stuzi cu stali va'o lo nu ro valsi pe ke'a cu stali
+  for found in model.places:
+    let words = [found.first, found.last, found.head, found.unit_first, found.unit_last]
+    if words.anyIt(it notin 0 ..< index.len or index[it] < 0): continue
+    var moved = found
+    moved.first = index[found.first]
+    moved.last = index[found.last]
+    moved.head = index[found.head]
+    moved.unit_first = index[found.unit_first]
+    moved.unit_last = index[found.unit_last]
+    result.places.add moved
 
 
 proc status(model: Model) =
@@ -1416,12 +1604,8 @@ proc status(model: Model) =
   var refused = 0
   for word in model.words:
     if Group(word.group) == Group.Refused: inc refused
-  var line = $model.words.len & " valsi · " & $model.sentences & " bridi · " & $model.nodes &
-      " jgena · " & $model.bars.len & " linji"
-  if refused > 0: line = $refused & " valsi cu srera · " & line
-  if model.stop >= 0:
-    line = "le gerna cu sisti bu'u le " & $(model.stop + 1) & "moi lerfu · " & line
-  shown.textContent = cstring(line)
+  shown.textContent = cstring(statusLine(LANGUAGE_SHOWN, model.words.len, model.sentences,
+      model.nodes, model.bars.len, refused, model.stop))
   shown.toggled("bad", model.stop >= 0 or refused > 0)
 
 
@@ -1616,6 +1800,127 @@ proc started*(script: cstring) =
 
 
 
+#[ ni'o ni'o ni'o lo se zukte pe le papri pe lo nu ciska ]#
+
+proc clickedOn(node: JsObject) {.importjs: "#.click()".}
+  ## samcu'a `node` ta'i le samtci
+proc stored(): cstring {.importjs: "(function() { try { return localStorage.getItem(" &
+    "'ricysoho-language') || ''; } catch (e) { return ''; } })()".}
+  ## le bangu poi le papri pu cuxna ke'a .a lo kunti selci'a
+proc remembered(code: cstring) {.importjs: "(function(c) { try { localStorage.setItem(" &
+    "'ricysoho-language', c); } catch (e) {} })(#)".}
+  ## ralte le bangu poi se cuxna
+
+
+proc caretWord(): int =
+  ## le valsi poi le korbi cu zvati ke'a
+  ##   .i va'o lo nu le korbi cu zvati no valsi kei le valsi poi lidne le korbi cu se cuxna
+  ##   .i li -1 va'o lo nu le selci'a cu vasru no valsi .a lo nu no korbi cu zvati
+  let chosen = selectionOffsets()
+  if chosen.isNone or CURRENT.words.len == 0: return -1
+  result = 0
+  for i, word in CURRENT.words:
+    if word.s <= chosen.get[1]: result = i
+
+
+proc widened() =
+  ## cuxna le valsi pe le korbi .a le linji poi traji lo ka cmalu gi'e vasru le se cuxna
+  ##   .i le pu se cuxna cu se punji `STACK` mu'i `narrowed`
+  if DRAWING.isNil: return
+  let view = DRAWING
+  if view.clicked.isNone:
+    let word = caretWord()
+    if word < 0: return
+    STACK.setLen 0
+    view.picked(Key(is_word: true, index: word))
+    return
+  let chosen = view.clicked.get
+  var wider = -1
+  if chosen.is_word:
+    for bar in view.chains[chosen.index]:
+      if wider < 0 or view.model.bars[bar].height < view.model.bars[wider].height: wider = bar
+  else: wider = view.model.bars[chosen.index].parent
+  if wider < 0: return
+  STACK.add chosen
+  view.picked(Key(is_word: false, index: wider))
+
+
+proc narrowed() =
+  ## cuxna le pu se cuxna poi `widened` punji ke'a
+  if DRAWING.isNil or STACK.len == 0: return
+  DRAWING.picked(STACK.pop)
+
+
+proc redrawn() =
+  ## rapypixra le se tcidu gi'e cuxna le pu se cuxna
+  ##   .i ki'u bo lo nu cuxna lo bangu .a lo pagbu be le pixra cu na ganlo le ctuca
+  let key = if DRAWING.isNil: none(Key) else: DRAWING.clicked
+  drawn(CURRENT, selectionOffsets())
+  if key.isSome and not DRAWING.isNil: DRAWING.picked(key.get)
+
+
+proc spoke(language: Language, is_drawn = true) =
+  ## cuxna le bangu pe ro cmene gi'e ralte ri
+  ##   .i ro stuzi poi vasru `data-caption` cu ciska le cmene ta'i le bangu
+  ##   .i ro stuzi poi vasru `data-label` cu ponse le cmene ta'i le bangu ne'i `aria-label`
+  ##   .i va'o lo nu `is_drawn` jetnu kei le papri cu rapypixra le se tcidu
+  LANGUAGE_SHOWN = language
+  let code = if language == Language.Lojban: cstring("jbo") else: cstring("en")
+  remembered(code)
+  for node in DOCUMENT_PAGE.queryAll(".page"): node.attribute("lang", code)
+  for node in DOCUMENT_PAGE.queryAll("[data-caption]"):
+    node.textContent = cstring(CAPTIONS[parseEnum[Caption]($node.attributeOf("data-caption"))][
+        language])
+  for node in DOCUMENT_PAGE.queryAll("[data-label]"):
+    node.attribute("aria-label", cstring(CAPTIONS[parseEnum[Caption]($node.attributeOf(
+        "data-label"))][language]))
+  for node in DOCUMENT_PAGE.queryAll("[data-language]"):
+    node.attribute("aria-pressed", if node.attributeOf("data-language") == code: cstring("true")
+        else: cstring("false"))
+  if is_drawn: redrawn()
+
+
+proc acted(action: Action) =
+  ## zukte le se zukte poi pa batke .a pa nu danre cu cpedu ke'a
+  case action
+  of Action.Places: byId("show-places").clickedOn
+  of Action.Bars: byId("show-bars").clickedOn
+  of Action.Glosses: byId("show-gloss").clickedOn
+  of Action.Labels:
+    spoke(if LANGUAGE_SHOWN == Language.English: Language.Lojban else: Language.English)
+  of Action.Wider: widened()
+  of Action.Narrower: narrowed()
+  of Action.Close:
+    STACK.setLen 0
+    if not DRAWING.isNil: DRAWING.closed
+
+
+proc wiredEditorPage() =
+  ## jitro le batke po'u `show-places` .e le batke pe le bangu .e le cmene be lo batke
+  ##   .i le papri pe lo linji cu vasru no le batke
+  let places = byId("show-places")
+  IS_EDITOR = not places.isNull
+  if not IS_EDITOR: return
+  IS_PLACES = places.checked.to(bool)
+  places.listened("change", proc(event: JsObject) =
+    IS_PLACES = event.target.checked.to(bool)
+    redrawn())
+  for node in DOCUMENT_PAGE.queryAll("[data-language]"):
+    let code = node.attributeOf("data-language")
+    capture code:
+      node.listened("click", proc(event: JsObject) = spoke(toLanguage($code)))
+  for node in DOCUMENT_PAGE.queryAll("[data-shortcut]"):
+    let
+      action = parseEnum[Action]($node.attributeOf("data-shortcut"))
+      control = node.closest("label,button,[role=group]")
+    node.textContent = cstring(SHORTCUTS[action].shown)
+    if not control.isNull:
+      control.attribute("aria-keyshortcuts", cstring(ariaKeys(action)))
+      node.attribute("aria-hidden", "true")
+  spoke(toLanguage($stored()), false)
+
+
+
 #[ ni'o ni'o ni'o lo nu jitro le stuzi ]#
 
 proc settled() =
@@ -1677,9 +1982,11 @@ proc wiredEditor() =
     elif kind notin [cstring("deleteByCut"), "deleteByDrag", "deleteContent"]: return
     edited(low, high, inserted.lineEnds, kind, chosen))
   EDITOR.listened("keydown", proc(event: JsObject) =
-    let name = event.key.to(cstring)
-    if not event.metaKey.to(bool) and name in [cstring("ArrowLeft"), "ArrowRight", "ArrowUp",
-        "ArrowDown", "Home", "End"]:
+    let
+      name = event.key.to(cstring)
+      is_part = IS_EDITOR and event.altKey.to(bool) and name in [cstring("ArrowUp"), "ArrowDown"]
+    if not is_part and not event.metaKey.to(bool) and name in [cstring("ArrowLeft"),
+        "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"]:
       if moved(event): event.prevented
       return
     if not (event.ctrlKey.to(bool) or event.metaKey.to(bool)) or event.altKey.to(bool): return
@@ -1723,7 +2030,18 @@ proc wiredEditor() =
     if not DRAWING.isNil and not DRAWING.box.contains(event.target).to(bool) and
         event.target.closest(".lesson").isNull: DRAWING.closed)
   DOCUMENT_PAGE.listened("keydown", proc(event: JsObject) =
-    if event.key.to(cstring) == "Escape" and not DRAWING.isNil: DRAWING.closed)
+    if event.key.to(cstring) == "Escape" and not DRAWING.isNil:
+      STACK.setLen 0
+      DRAWING.closed
+      return
+    if not IS_EDITOR or event.isComposing.to(bool): return
+    let code = $event.code.to(cstring)
+    for action in Action:
+      if action != Action.Close and action.isShortcut(code, event.altKey.to(bool),
+          event.ctrlKey.to(bool), event.metaKey.to(bool)):
+        event.prevented
+        acted(action)
+        return)
 
 
 proc wiredControls() =
@@ -1750,7 +2068,7 @@ proc wiredControls() =
     capture class_name:
       toggle.listened("change", proc(event: JsObject) =
         EDITOR.toggled(class_name, not event.target.checked.to(bool))
-        drawn(CURRENT, selectionOffsets()))
+        if IS_EDITOR: redrawn() else: drawn(CURRENT, selectionOffsets()))
 
 
 proc measured() {.importjs:
@@ -1787,6 +2105,7 @@ proc isAsking*(): bool = IS_BUSY or IS_WANTED
 proc wiredPage*() =
   ## jitro le stuzi be lo nu ciska .e lo mupli .e le re batke gi'e pixra le pamoi mupli
   EDITOR = byId("editor")
+  wiredEditorPage()
   wiredEditor()
   wiredControls()
   measured()

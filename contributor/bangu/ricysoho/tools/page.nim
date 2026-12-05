@@ -57,6 +57,9 @@ const  # lo stodi pe le zbasu be le papri
   PATH_COMPILED_LAYERS = "build" / "page" / "layers.js"
     ## le se fanva samtci pe le papri pe lo linji
   PATH_PAGE_LAYERS* = "build" / "layers.html"  ## le selzbapapri pe lo linji be lo selci'a
+  PATH_SHELL_EDITOR* = "pages" / "editor.html"
+    ## le calku poi le papri pe lo nu ciska cu selzba ne'i ke'a to `#1172` toi
+  PATH_PAGE_EDITOR* = "build" / "editor.html"  ## le selzbapapri pe lo nu ciska
   PATH_KOCH = ".." / ".." / ".." / "koch.nim"
     ## le jitro samtci pe `delegations` ge'u zi'e poi le vi samtci cu cpedu lo lertai ke'a
   TOKEN_EMBED = "@EMBED:"
@@ -145,8 +148,9 @@ proc fontFaces*(): Table[string, string] =
   ##   .i ki'u bo le minde cu ciska no da va'o lo nu le minde cu na ka'e sabji pa lertai
   ##   .i va'o lo nu le liste cu claxu pa judri kei lo na drastu cu ka'e seljo'e lo dracme
   var names = readFile(PATH_SHELL).fontFacesAsked
-  for name in readFile(PATH_SHELL_LAYERS).fontFacesAsked:
-    if name notin names: names.add name
+  for shell in [PATH_SHELL_LAYERS, PATH_SHELL_EDITOR]:
+    for name in readFile(shell).fontFacesAsked:
+      if name notin names: names.add name
   let
     (output, code) = execCmdEx("nim r --hints:off --warnings:off " & quoteShell(PATH_KOCH) &
       " fetch-assets " & names.quoteShellCommand)
@@ -206,13 +210,15 @@ proc compiledLayers*(): string =
   readFile(PATH_COMPILED_LAYERS)
 
 
-proc builtLayers*(script: string, faces: Table[string, string]): string =
-  ## zbasu le papri pe lo linji le calku
+proc builtLayers*(script: string, faces: Table[string, string],
+    path = PATH_SHELL_LAYERS): string =
+  ## zbasu le papri pe lo linji le calku po'u `path`
   ##   .i punji lo lertai gi'e ba bo punji `script`
+  ##   .i le papri pe lo nu ciska cu pilno le samtci .e lo sinxa pe le papri pe lo linji
   if "</script" in script.toLowerAscii:
     raise newException(ValueError, "Script should never close its element; it would close " &
         "element it stands in.")
-  let shell = readFile(PATH_SHELL_LAYERS)
+  let shell = readFile(path)
   result = shell
   for name in shell.fontFacesAsked:
     result = result.replace(TOKEN_EMBED & name & "@",
@@ -235,7 +241,10 @@ proc writePage*(): int =
   writeFile(PATH_PAGE, page)
   echo PATH_PAGE
   echo "sha256 ", page.digestText, ", bytes ", page.len
-  let layers = builtLayers(compiledLayers(), faces)
-  writeFile(PATH_PAGE_LAYERS, layers)
-  echo PATH_PAGE_LAYERS
-  echo "sha256 ", layers.digestText, ", bytes ", layers.len
+  let script = compiledLayers()
+  for (path, built) in [(PATH_SHELL_LAYERS, PATH_PAGE_LAYERS),
+      (PATH_SHELL_EDITOR, PATH_PAGE_EDITOR)]:
+    let layers = builtLayers(script, faces, path)
+    writeFile(built, layers)
+    echo built
+    echo "sha256 ", layers.digestText, ", bytes ", layers.len

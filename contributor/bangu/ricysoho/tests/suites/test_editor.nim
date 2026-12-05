@@ -1,0 +1,89 @@
+## cipra lo cmene .e lo batke .e lo cmene be lo stuzi vu'o pe le papri pe lo nu ciska to
+##     `editor.nim` toi
+##   .i ro jbocme be pa stuzi cu se tcidu ta'i le genturfa'i gi'e zvati le stuzi poi ke'a cmene
+##       ke'a to `CLL 9.4` toi
+
+{.experimental: "strictFuncs".}
+
+import std/[sequtils, strutils, unittest]
+
+import ../../src/browser/editor
+import ../../src/ricysoho/[places, prose]
+
+
+const  # lo stodi pe le cipra pe le papri
+  NAMES_KLAMA = ["le klama", "le se klama", "le te klama", "le ve klama", "le xe klama"]
+    ## lo jbocme be ro stuzi be zo klama to `CLL 9.4` toi
+  RESERVED = ["KeyB", "KeyD", "KeyE", "KeyF", "KeyH", "KeyS", "KeyT", "KeyV"]
+    ## lo batke poi lo samtci poi jarco lo papri cu pilno ke'a sepi'o `Alt`
+  FILLED_ENGLISH = "fills x1 of se klama, x2 of klama, the destination"
+    ## le stuzi pe lu la bastn. li'u ne'i lu la bastn. cu se klama mi li'u to `CLL 9.18` toi
+  FILLED_LOJBAN = "le pamoi stuzi be lu se klama li'u · le se klama"
+    ## le stuzi pe lu la bastn. li'u ta'i la lojban.
+
+
+suite "Chapter 9":
+  test "Section 9.4":
+    for place, name in NAMES_KLAMA:
+      check described("klama", place + 1) == name  # `CLL 9.4`
+      let reading = (name & " cu barda").readTextMarked
+      checkpoint name & " cu barda"
+      check reading.toPlaces.anyIt(reading.occurrences[it.head].text == "klama" and
+          it.basis == Basis.Description and it.place == place + 1)
+    check described("klama", 6) == ""
+    check described("", 1) == ""
+
+
+suite "Internal: Editor":
+  test "Each label has text in both languages, and the two differ":
+    for label in Caption:
+      checkpoint $label
+      check CAPTIONS[label][Language.English].len > 0
+      check CAPTIONS[label][Language.Lojban].len > 0
+      check CAPTIONS[label][Language.English] != CAPTIONS[label][Language.Lojban]
+
+  test "Each action has its own key, which no browser takes and no symbol of one system names":
+    for action in Action:
+      let shortcut = SHORTCUTS[action]
+      checkpoint $action & ": " & shortcut.shown
+      check Action.toSeq.countIt(SHORTCUTS[it].code == shortcut.code and
+          SHORTCUTS[it].is_alt == shortcut.is_alt) == 1
+      check not (shortcut.is_alt and shortcut.code in RESERVED)
+      check shortcut.shown.startsWith(if shortcut.is_alt: "Alt+" else: "Esc")
+      check "⌘" notin shortcut.shown and "⌥" notin shortcut.shown
+      check ariaKeys(action).startsWith(if shortcut.is_alt: "Alt+" else: "Escape")
+      check ariaKeys(action).allCharsInSet(Letters + {'+'})
+      check isShortcut(action, shortcut.code, shortcut.is_alt, false, false)
+      check not isShortcut(action, shortcut.code, shortcut.is_alt, true, false)
+      check not isShortcut(action, shortcut.code, shortcut.is_alt, false, true)
+
+  test "Place takes its English name, or its Lojban name, after its number in brivla":
+    check labeled(Language.English, 2, "klama", "destination") == "x2 destination"
+    check labeled(Language.Lojban, 2, "klama", "destination") == "x2 le se klama"
+    check labeled(Language.English, 3, "zbasai", "") == "x3"
+    check labeled(Language.Lojban, 6, "zbasai", "") == "x6"
+
+  test "Sumti names its place in converted selbri, then in brivla, in both languages":
+    check filled(Language.English, 1, 2, "se klama", "klama", "destination") == FILLED_ENGLISH
+    check filled(Language.Lojban, 1, 2, "se klama", "klama", "destination") == FILLED_LOJBAN
+    check filled(Language.English, 2, 2, "klama", "klama", "") == "fills x2 of klama"
+    check filled(Language.Lojban, 12, 12, "zbasai", "zbasai", "") ==
+        "le paremoi stuzi be lu zbasai li'u"
+
+  test "Status counts words, bridi, nodes and bars, after refusals and stop, in both languages":
+    check statusLine(Language.English, 4, 1, 9, 5, 0, -1) ==
+        "4 words · 1 bridi · 9 nodes · 5 bars"
+    check statusLine(Language.Lojban, 4, 1, 9, 5, 1, 6) ==
+        "le gerna cu sisti bu'u le 7moi lerfu · 1 valsi cu srera · 4 valsi · 1 bridi · " &
+        "9 jgena · 5 linji"
+
+  test "Bridi gives its own places by order, tag and link, and no others":
+    check Basis.toSeq.filterIt(it.isBridiPlace) == @[Basis.Order, Basis.Tag, Basis.Linked]
+    check isBridiPlace(ord(Basis.Tag))
+    check not isBridiPlace(ord(Basis.Clause))
+    check not isBridiPlace(-1)
+    check ariaKeys(Action.Wider) == "Alt+ArrowUp"
+    check ariaKeys(Action.Places) == "Alt+P"
+    check ariaKeys(Action.Close) == "Escape"
+    check toLanguage("jbo") == Language.Lojban
+    check toLanguage("en") == Language.English

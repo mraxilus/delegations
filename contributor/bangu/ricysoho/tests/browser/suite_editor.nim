@@ -1,0 +1,250 @@
+## cipra le papri pe lo nu ciska ne'i `Chromium` to `#1172` .e `editor.nim` toi
+##   .i le papri cu pilno le samtci pe le papri pe lo linji gi'e ponse le calku po'u
+##       `pages/editor.html`
+##   .i le ctuca be pa brivla cu jarco ro stuzi be ri .e le sumti poi zvati ke'a to `CLL 9.18` toi
+##   .i ro linji poi pa sumti ke'a cu zvati pa stuzi cu ponse le cmene be le stuzi
+##   .i ro se zukte cu ponse pa batke
+##   .i le batke pe le bangu cu ciska ro cmene ta'i la lojban. gi'e na ganlo le ctuca
+
+{.experimental: "strictFuncs".}
+
+import std/[asyncjs, jsffi, options, sequtils, strutils]
+
+import ../../src/browser/[editor, text_layers]
+import ./report
+
+
+const  # lo stodi pe le cipra pe le papri pe lo nu ciska
+  MODE_REFUSED = "refused"
+    ## lo tadji be lo papri poi lo javni pe lo selvau be ke'a cu to'e curmi ro gunka
+  TEXT_CLL = "la bastn. cu se klama mi"  ## le mupli pe `CLL 9.18`
+  PLACES_KLAMA = [("goer", "mi"), ("destination", "la bastn"), ("origin", ""), ("route", ""),
+      ("means", "")]
+    ## le glico cmene .e le sumti pe ro stuzi be zo klama ne'i `TEXT_CLL`
+  LABELS_ENGLISH = ["x1 goer", "x2 destination"]
+    ## le cmene be le re linji pe lo sumti ne'i `TEXT_CLL` ta'i lo glico
+  LABELS_LOJBAN = ["x1 le klama", "x2 le se klama"]
+    ## le cmene be le re linji pe lo sumti ne'i `TEXT_CLL` ta'i la lojban.
+  FILLED_DESTINATION = "fills x1 of se klama, x2 of klama, the destination"
+    ## le selci'a pe le linji pe lu la bastn. li'u
+  WAIT_MOST = 600  ## lo klani be lo nu le cipra cu denpa pa se tcidu ta'i pa pixra
+
+
+let DOCUMENT {.nodecl, importc: "document".}: JsObject
+
+
+proc queryAll(selector: cstring): seq[JsObject]
+    {.importjs: "Array.from(document.querySelectorAll(#))".}
+  ## dunda ro dacti poi mapti `selector`
+proc nextFrame(): Future[void] {.importjs:
+  "new Promise(function(resolve) { requestAnimationFrame(function() { resolve(); }); })".}
+  ## dunda pa nupre be le bavla'i nu pixra
+proc keyed(node: JsObject, code, key: cstring, is_alt, is_control: bool) {.importjs:
+  "#.dispatchEvent(new KeyboardEvent('keydown', { code: #, key: #, altKey: #, ctrlKey: #, " &
+  "bubbles: true, cancelable: true }))".}
+  ## rinka pa nu danre pa batke ta'i `code` .e `key`
+proc focused(node: JsObject) {.importjs: "#.focus()".}
+  ## punji le cuxna ne'i le dacti
+proc stored(): cstring {.importjs: "(function() { try { return localStorage.getItem(" &
+    "'ricysoho-language') || ''; } catch (e) { return ''; } })()".}
+  ## le bangu poi le papri cu ralte ke'a
+proc forgotten() {.importjs: "(function() { try { localStorage.removeItem(" &
+    "'ricysoho-language'); } catch (e) {} })()".}
+  ## vimcu le bangu poi le papri pu ralte ke'a
+
+
+proc chosenKey(): string =
+  ## le valsi .a le linji poi le ctuca cu skicu ke'a ta'i zoi gy. w3 .gy. .a zoi gy. b5 .gy.
+  let head = DOCUMENT.querySelector("#lesson .head")
+  if head.isNull: "" else: $head.getAttribute("data-chosen").to(cstring)
+
+
+proc shown(selector: cstring): string =
+  ## le selci'a pe le pamoi dacti poi mapti `selector`
+  let node = DOCUMENT.querySelector(selector)
+  if node.isNull: "" else: $node.textContent.to(cstring)
+
+
+proc shownAll(selector: cstring): seq[string] =
+  ## le selci'a pe ro dacti poi mapti `selector` ta'i le porsi
+  for node in queryAll(selector): result.add $node.textContent.to(cstring)
+
+
+proc attributed(selector, name: cstring): string =
+  ## le ckaji po'u `name` pe le pamoi dacti poi mapti `selector`
+  let node = DOCUMENT.querySelector(selector)
+  if node.isNull or node.getAttribute(name).isNull: "" else: $node.getAttribute(name).to(cstring)
+
+
+proc namesDrawn(): seq[string] =
+  ## ro cmene poi le linji cu ponse ke'a ne'i le se ciska
+  for node in queryAll("#editor [data-b][data-n]"):
+    let name = $node.getAttribute("data-n").to(cstring)
+    if name notin result: result.add name
+
+
+proc labelsShown(): seq[string] =
+  ## ro cmene poi le papri cu jarco ke'a ne'i le se ciska ca lo nu no da cu se cuxna
+  for node in queryAll("#editor .cell i b"):
+    var name = ""
+    for letter in node.children.to(seq[JsObject]):
+      name.add $letter.getAttribute("data-c").to(cstring)
+    if name notin result: result.add name
+
+
+proc wordAt(text: string): int =
+  ## le valsi pe le se tcidu poi du `text`
+  result = -1
+  for k, word in current().words:
+    if $word.text == text: return k
+
+
+proc settled() {.async.} =
+  ## denpa lo nu le papri cu pixra lo se tcidu pe le ca selci'a
+  for k in 0 ..< WAIT_MOST:
+    if not isAsking() and not current().is_moved: return
+    await nextFrame()
+
+
+proc runSuite() {.async.} =
+  ## cipra le papri ne'i `Chromium`
+  let is_refused = DOCUMENT.body.dataset.mode.to(cstring) == MODE_REFUSED
+  report "[Suite] Internal: Page of editor" & (if is_refused: ", worker refused" else: "")
+  var failures = countFailures()
+
+  template ended(name: string) =
+    report "  [" & (if countFailures() > failures: "FAILED" else: "OK") & "] " & name
+    failures = countFailures()
+
+  forgotten()
+  wiredPage()
+  started(scriptText())
+  let editor = DOCUMENT.getElementById("editor")
+
+  expectThat attributed(".page", "lang") == "en", "page starts in English"
+  expectThat shown("h1") == CAPTIONS[Caption.Title][Language.English], "title is English"
+  expectThat attributed("[data-language=\"en\"]", "aria-pressed") == "true",
+      "English button is pressed"
+  expectThat DOCUMENT.getElementById("show-places").checked.to(bool), "places are on at first"
+  expectThat not DOCUMENT.getElementById("show-gloss").checked.to(bool) and
+      editor.classList.contains(cstring("no-gloss")).to(bool), "word classes are off at first"
+  for action in [Action.Places, Action.Bars, Action.Glosses, Action.Labels]:
+    let selector = cstring("kbd[data-shortcut=\"" & $action & "\"]")
+    expectThat shown(selector) == SHORTCUTS[action].shown, "hint shows key: " & $action
+    let control = DOCUMENT.querySelector(selector).closest("label,[role=group]")
+    expectThat not control.isNull and $control.getAttribute("aria-keyshortcuts").to(cstring) ==
+        ariaKeys(action), "control names key for assistive technology: " & $action
+  ended "Page starts in English, with places on and word classes off, and a key beside each switch"
+
+  drawn(cstring(TEXT_CLL).toModel, none((int, int, bool)))
+  await settled()
+  let klama = wordAt("klama")
+  expectThat klama >= 0, "CLL 9.18 holds klama"
+  for label in LABELS_ENGLISH:
+    expectThat label in namesDrawn(), "bar of sumti takes name of its place: " & label
+    expectThat label in labelsShown(), "name of place shows with no choice: " & label
+  discard DOCUMENT.getElementById("show-places").click()
+  expectThat namesDrawn().allIt(not it.startsWith("x")), "switch of places takes names away"
+  expectThat not DOCUMENT.getElementById("show-places").checked.to(bool), "places are off"
+  discard DOCUMENT.getElementById("show-places").click()
+  expectThat LABELS_ENGLISH.allIt(it in namesDrawn()), "switch of places gives names back"
+  ended "Each bar of sumti in place of bridi carries name of place, and switch takes names away"
+
+  discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $klama & "\"]")).click()
+  expectThat chosenKey() == "w" & $klama, "click on klama moves lesson to it"
+  expectThat shown("#lesson table.places caption") == CAPTIONS[Caption.Here][Language.English],
+      "table of places takes its caption"
+  let rows = queryAll("#lesson table.places tr")
+  expectThat rows.len == PLACES_KLAMA.len, "table lists each place of klama"
+  for k, row in rows:
+    if k >= PLACES_KLAMA.len: break
+    let (name, filler) = PLACES_KLAMA[k]
+    expectThat $row.getAttribute("data-place").to(cstring) == $(k + 1), "row is place x" & $(k + 1)
+    expectThat $row.querySelector("td.name").textContent.to(cstring) == name,
+        "row names place x" & $(k + 1) & ": " & name
+    if filler.len > 0:
+      expectThat $row.querySelector("td.filler").textContent.to(cstring) == filler,
+          "row gives sumti of place x" & $(k + 1) & ": " & filler
+    else:
+      expectThat $row.querySelector("td.none").textContent.to(cstring) ==
+          CAPTIONS[Caption.NotSaid][Language.English], "row says place is not said: x" & $(k + 1)
+  discard DOCUMENT.querySelector("#lesson tr[data-place=\"2\"] td.filler button").click()
+  expectThat chosenKey().startsWith("b") and shown("#lesson q.words") == "la bastn",
+      "click on sumti of place moves lesson to its bar"
+  expectThat shown("#lesson .fills") == FILLED_DESTINATION, "lesson of sumti names its place"
+  ended "Card of brivla lists each place, its name and its sumti, and says when no sumti fills it"
+
+  editor.focused
+  let word = current().words[klama]
+  selected(word.s + 1, word.s + 1)
+  editor.keyed("Escape", "Escape", false, false)
+  editor.keyed("ArrowUp", "ArrowUp", true, false)
+  expectThat chosenKey() == "w" & $klama, "Alt+ArrowUp picks word at caret"
+  expectThat DOCUMENT.querySelector("#lesson [data-action=\"Narrower\"]").isNull,
+      "word picked from caret offers no narrower part"
+  editor.keyed("ArrowUp", "ArrowUp", true, false)
+  expectThat chosenKey().startsWith("b") and shown("#lesson q.words") == "se klama",
+      "Alt+ArrowUp picks bar that holds word"
+  expectThat not DOCUMENT.querySelector("#lesson [data-action=\"Narrower\"]").isNull,
+      "wider part offers narrower part"
+  editor.keyed("ArrowDown", "ArrowDown", true, false)
+  expectThat chosenKey() == "w" & $klama, "Alt+ArrowDown goes back to word"
+  for action in [Action.Wider, Action.Close]:
+    let button = cstring("#lesson [data-action=\"" & $action & "\"]")
+    expectThat attributed(button, "aria-keyshortcuts") == ariaKeys(action),
+        "button of card names its key: " & $action
+    expectThat shown(cstring($button & " kbd")) == SHORTCUTS[action].shown,
+        "button of card shows its key: " & $action
+  editor.keyed("Escape", "Escape", false, false)
+  expectThat shown("#lesson") == CAPTIONS[Caption.Start][Language.English], "Escape closes card"
+  ended "Alt+ArrowUp and Alt+ArrowDown pick wider and narrower parts from caret, and Escape closes"
+
+  for (action, id, class_name) in [(Action.Places, "show-places", ""),
+      (Action.Bars, "show-bars", "no-bars"), (Action.Glosses, "show-gloss", "no-gloss")]:
+    let
+      toggle = DOCUMENT.getElementById(cstring(id))
+      code = cstring(SHORTCUTS[action].code)
+      was = toggle.checked.to(bool)
+    editor.keyed(code, "", true, true)
+    expectThat toggle.checked.to(bool) == was, "Ctrl with key flips no switch: " & id
+    editor.keyed(code, "", true, false)
+    expectThat toggle.checked.to(bool) != was, "key flips switch: " & id
+    if class_name.len > 0:
+      expectThat editor.classList.contains(cstring(class_name)).to(bool) == was,
+          "key shows or hides layer: " & id
+    editor.keyed(code, "", true, false)
+    expectThat toggle.checked.to(bool) == was, "key flips switch back: " & id
+  ended "Alt+P, Alt+R and Alt+G each flip their switch, and Ctrl with the key flips none"
+
+  discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $klama & "\"]")).click()
+  editor.keyed("KeyL", "", true, false)
+  expectThat attributed(".page", "lang") == "jbo", "Alt+L marks page as Lojban"
+  expectThat $stored() == "jbo", "page remembers Lojban"
+  expectThat shown("h1") == CAPTIONS[Caption.Title][Language.Lojban], "title is Lojban"
+  expectThat attributed("[data-language=\"jbo\"]", "aria-pressed") == "true",
+      "Lojban button is pressed"
+  expectThat attributed("#editor", "aria-label") == CAPTIONS[Caption.Typed][Language.Lojban],
+      "box takes Lojban name"
+  expectThat chosenKey() == "w" & $klama, "switch of language keeps card"
+  expectThat shownAll("#lesson td.name") == (1 .. 5).mapIt(described("klama", it)),
+      "table names each place in Lojban"
+  expectThat attributed("#lesson table.places caption", "lang") == "jbo",
+      "Lojban caption of card takes its language"
+  expectThat shown("#lesson td.none") == CAPTIONS[Caption.NotSaid][Language.Lojban],
+      "table says not said in Lojban"
+  expectThat LABELS_LOJBAN.allIt(it in namesDrawn()), "bars take Lojban names of places"
+  expectThat shown("#status").startsWith("6 valsi"), "status is Lojban"
+  discard DOCUMENT.querySelector("[data-language=\"en\"]").click()
+  expectThat attributed(".page", "lang") == "en" and $stored() == "en",
+      "English button gives English back"
+  expectThat shown("#status").startsWith("6 words"), "status is English"
+  ended "Switch of labels writes each caption in Lojban, keeps card, and remembers choice"
+
+  reportEnd(if countFailures() > 0: 1 else: 0)
+
+
+# le cipra cu fasnu ne'i le papri
+#   .i le gunka noi selkra le vi samtci cu spuda le papri po'o to `text_layers.nim` toi
+if DOCUMENT.jsTypeOf != "undefined":
+  initReporter()
+  discard runSuite()

@@ -137,6 +137,7 @@ const  # lo stodi pe le sabji samtci .e le cipra pe le papri
   PAGE_CONTROL = "control"  ## lo cmene poi `written.json` dunda ke'a le tropapri
   PAGE_LIVE = "live"  ## lo cmene poi `written.json` dunda ke'a le papri pe lo mivyselci'a
   PAGE_LAYERS = "layers"  ## lo cmene poi `written.json` dunda ke'a le papri pe lo linji
+  PAGE_EDITOR = "editor"  ## lo cmene poi `written.json` dunda ke'a le papri pe lo nu ciska
   DIRECTORY_FILES = "files"
     ## lo vasru poi zvati lo mlana be `written.json` gi'e vasru ro lertai poi le papri cu cusku ke'a
     ##   .i lo datnyvei pe ro lertai cu selcme lo snina'u pe lo stuzi pe le lertai
@@ -466,7 +467,8 @@ proc collected(chromium, page: string): JsonNode =
 
 
 proc collectPages(chromium: string, faces: Table[string, string]): int =
-  ## tcidu le papri pe lo mivyselci'a sepi'o le crepu
+  ## tcidu le papri pe lo mivyselci'a .e le papri pe lo linji .e le papri pe lo nu ciska sepi'o le
+  ##     crepu
   ##   .i va'o lo nu `koch drive` cu ba'o ciska pa tropapri kei tcidu ji'a le tropapri
   ##   .i ciska lo se tcidu be le crepu fi `written.json`
   ##   .i ro lertai poi le papri cu cusku ke'a selci'a fi pa datnyvei pe vo'a
@@ -489,21 +491,23 @@ proc collectPages(chromium: string, faces: Table[string, string]): int =
     declared.add %*{"family": rule["family"], "weight": rule["weight"], "range": rule["range"],
         "file": file}
   written[PAGE_LIVE] = %*{"runs": live["runs"], "declared": declared, "refused": live["refused"]}
-  let layers = chromium.collected(SKELETON_HOSTED[0] & SKELETON_HOSTED[1] &
-      builtLayers(compiledLayers(), faces) & SKELETON_HOSTED[2])
-  if layers.isNil:
-    stderr.writeLine "Collector should post what page of text layers draws."
-    return 1
-  var declared_layers = newJArray()
-  for rule in layers["rules"]:
-    let file = rule["source"].getStr.toFile
-    if file.len == 0:
-      stderr.writeLine "Font face of page should be inlined as `data:` source of font."
+  let script = compiledLayers()
+  for (name, shell) in [(PAGE_LAYERS, PATH_SHELL_LAYERS), (PAGE_EDITOR, PATH_SHELL_EDITOR)]:
+    let layers = chromium.collected(SKELETON_HOSTED[0] & SKELETON_HOSTED[1] &
+        builtLayers(script, faces, shell) & SKELETON_HOSTED[2])
+    if layers.isNil:
+      stderr.writeLine "Collector should post what page draws; got none for `" & name & "`."
       return 1
-    declared_layers.add %*{"family": rule["family"], "weight": rule["weight"],
-        "range": rule["range"], "file": file}
-  written[PAGE_LAYERS] = %*{"runs": layers["runs"], "declared": declared_layers,
-      "refused": layers["refused"]}
+    var declared_layers = newJArray()
+    for rule in layers["rules"]:
+      let file = rule["source"].getStr.toFile
+      if file.len == 0:
+        stderr.writeLine "Font face of page should be inlined as `data:` source of font."
+        return 1
+      declared_layers.add %*{"family": rule["family"], "weight": rule["weight"],
+          "range": rule["range"], "file": file}
+    written[name] = %*{"runs": layers["runs"], "declared": declared_layers,
+        "refused": layers["refused"]}
   if PATH_CONTROL.fileExists:
     let control = chromium.collected(PATH_CONTROL.readFile)
     if control.isNil:
@@ -528,7 +532,7 @@ proc runDrive*(): int =
   if compileJs(PATH_BRIDGE, PATH_SCRIPT) != 0: return 1
   let faces = fontFaces()
   writeFile(PATH_PAGE, builtPage(compiledPage(), faces))
-  for name in ["suite_script", "suite_live", "suite_page", "suite_layers"]:
+  for name in ["suite_script", "suite_live", "suite_page", "suite_layers", "suite_editor"]:
     if compileJs("tests" / "browser" / name & ".nim", DIRECTORY_DRIVE / name & ".js",
         ["testing"]) != 0:
       return 1
@@ -543,4 +547,7 @@ proc runDrive*(): int =
   for mode in ["", MODE_REFUSED]: result = max(result, chromium.runSuitePage(suite_page, mode))
   let suite_layers = builtLayers(readFile(DIRECTORY_DRIVE / "suite_layers.js"), faces)
   for mode in ["", MODE_REFUSED]: result = max(result, chromium.runSuitePage(suite_layers, mode))
+  let suite_editor = builtLayers(readFile(DIRECTORY_DRIVE / "suite_editor.js"), faces,
+      PATH_SHELL_EDITOR)
+  for mode in ["", MODE_REFUSED]: result = max(result, chromium.runSuitePage(suite_editor, mode))
   result = max(result, chromium.collectPages(faces))
