@@ -30,6 +30,10 @@ const  #  TODO: Document.
   LEGEND_BASE = "Share of claims held at each level stated, of how many. ↑: state higher " &
     "there, as its 90% band lies above it. ↓: state lower."
     ## First line of table of base rates, as start prints it (#1119).
+  LEGEND_SPREAD = "Spread of what past calls of each kind took, from rows of logs of claims: " &
+    "5th, 50th and 95th percentiles. Start each range from it, then adjust it for your case. " &
+    "-: fewer than 3 calls give it."
+    ## First line of table of spread, as start prints it (#1179).
 
 
 func isNear(value, expected: float): bool =
@@ -49,6 +53,20 @@ func initNumber(
   ##   two percentiles hold between them.
   Claim(text: text, confidence: confidence, state: state,
     number: some(Number(low: low, median: median, high: high, outcome: some(outcome))))
+
+
+func initCall(kind, call: string; tokens = 0; cost = 0.0): Claim =
+  ## Row of call of kind, by one delegate, that holds, with tokens and cost its reflection gives.
+  Claim(delegate: "d", call: call, kind: kind, confidence: 0.8, state: State.Hit, tokens: tokens,
+    cost: cost)
+
+
+func initTime(kind, call: string; outcome: float): Claim =
+  ## Row of call of kind, by same delegate, whose number of time gives outcome in minutes.
+  result = initNumber(TEXT_TIME, 5, 12, 30, outcome)
+  result.delegate = "d"
+  result.call = call
+  result.kind = kind
 
 
 func isNearNumber(score: Option[float], expected: float): bool =
@@ -518,6 +536,64 @@ suite "lines of figures":
 
 
 
+suite "spread of each kind":
+  test "spread gives 5th, 50th and 95th percentiles straight between ranks, from 3 values (#1179)":
+    # Ranks from 0 are 0.05, 0.5 and 0.95 of count less one, as definition 7 of Hyndman and Fan
+    #   (1996) gives, which `numpy.percentile` takes by default.
+    var whole: seq[float]
+    for i in 1 .. 21: whole.add float(i)
+    check whole.spread.get == Spread(count: 21, low: 2, median: 11, high: 20)  # ranks 1, 10, 19
+    let three = [30.0, 10, 20].spread.get  # ranks 0.1, 1 and 1.9, in any order of values
+    check three.count == 3
+    check three.low.isNear(11)  # 10 + 0.1 × 10
+    check three.median.isNear(20)
+    check three.high.isNear(29)  # 20 + 0.9 × 10
+    check [1.0, 2].spread.isNone  # fewer than 3 values say little
+    check newSeq[float]().spread.isNone
+
+
+  test "table of spread gives each call of kind once, and each figure from 3 calls (#1179)":
+    # Case as found: on 2026-12-05 tokens of 5 of 39 results fell above their 95th percentile and
+    #   none below 5th, as each delegate set its range from case in front of it alone.
+    var resolver = initCall("reviewer", "a", 100_000, 0.5)
+    resolver.marker = Marker.Resolver
+    let found = @[
+      initCall("reviewer", "a", 100_000, 0.5),
+      initTime("reviewer", "a", 6),
+      resolver,  # same call, so no second call
+      initCall("reviewer", "b", 2_000_000, 1),
+      initTime("reviewer", "b", 12),
+      initCall("reviewer", "c", 30_000_000, 2),
+      initTime("reviewer", "c", 30),
+      initCall("builder", "e", cost = 5),  # one call gives cost alone
+      initCall("critic", "f"),  # call that gives no figure gives no row
+      initCall("", "g", 50_000),
+    ]
+    check found.linesSpread == @[
+      LEGEND_SPREAD,
+      "| kind      | calls | tokens          | cost                | timed | time            |",
+      "| --------- | ----- | --------------- | ------------------- | ----- | --------------- |",
+      "| (no kind) | 1     | -               | -                   | 0     | -               |",
+      "| builder   | 1     | -               | -                   | 0     | -               |",
+      # 1e5 + 0.1 × 1.9e6; 2e6 + 0.9 × 2.8e7. $0.50 + 0.1 × $0.50; $1 + 0.9 × $1. 6 + 0.1 × 6.
+      "| reviewer  | 3     | 290k, 2.0M, 27M | $0.55, $1.00, $1.90 | 3     | 6.6, 12, 28 min |",
+    ]
+    check @[initCall("critic", "f")].linesSpread.len == 0
+    check newSeq[Claim]().linesSpread.len == 0
+
+
+  test "cell of spread keeps two digits, and rounds to whole number from 10":
+    # 9.96 rounds to 10.0 at one place, so cell writes `10`, never `10.0`.
+    let found = @[initCall("surveyor", "a", 9_960_000), initCall("surveyor", "b", 9_960_000),
+      initCall("surveyor", "c", 9_960_000), initCall("measurer", "x", 999),
+      initCall("measurer", "y", 999), initCall("measurer", "z", 999)]
+    check found.linesSpread[3 .. 4] == @[
+      "| measurer | 3     | 1.0k, 1.0k, 1.0k | -    | 0     | -    |",
+      "| surveyor | 3     | 10M, 10M, 10M    | -    | 0     | -    |",
+    ]
+
+
+
 suite "figures of tree":
   test "verb and start read each log of tree, and name fault of tree, row or field":
     # `koch figures` prints `linesTree`, and `start` prints `ratesTree`, so suite runs both over
@@ -529,10 +605,12 @@ suite "figures of tree":
     var resolver = initClaim(0.75, State.Miss)
     resolver.marker = Marker.Resolver
     expect IOError: discard linesTree(root, "")  # no repository
+    check spreadTree(root).len == 0  # `ratesTree` names that fault
     check ratesTree(root)[0].startsWith("Logs of claims give no base rate; git failed")
     check execCmdEx("git init -q", workingDir = root).exitCode == 0
     check linesTree(root, "") == @["No log of claims in tree holds row."]
     check ratesTree(root).len == 0
+    check spreadTree(root).len == 0
     createDir(log.parentDir)
     writeFile(log, HEADER_LOG & [delegate, resolver].mapIt(it.lineClaim & "\n").join)
     let marks = @[
@@ -551,8 +629,17 @@ suite "figures of tree":
         "------- | ------------ |",
       "| reviewer | -      | -      | 100% of 1 | -      | -      | 1 of 1 | 58.5        | " &
         "-       | -            |"]
+    check spreadTree(root).len == 0  # rows give no tokens, cost or time
+    writeFile(log, HEADER_LOG & ["a", "b", "c"].mapIt(
+      initCall("surveyor", it, 400_000, 0.25).lineClaim & "\n").join)
+    check spreadTree(root) == @[LEGEND_SPREAD,
+      "| kind     | calls | tokens           | cost                | timed | time |",
+      "| -------- | ----- | ---------------- | ------------------- | ----- | ---- |",
+      "| surveyor | 3     | 400k, 400k, 400k | $0.25, $0.25, $0.25 | 0     | -    |"]
+    writeFile(log, HEADER_LOG & [delegate, resolver].mapIt(it.lineClaim & "\n").join)
     expect ValueError: discard linesTree(root, "colour")
     writeFile(log, HEADER_LOG & "claims { text: \"open }\n")
     expect ValueError: discard linesTree(root, "")
     check ratesTree(root)[0].startsWith("Logs of claims give no base rate; Quoted text")
+    check spreadTree(root).len == 0  # row that reads no way, which `ratesTree` names
     removeDir(root)
