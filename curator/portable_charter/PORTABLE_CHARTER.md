@@ -606,9 +606,9 @@ of its rules to the code and the record. Its rules come from four sources on Les
 
 ### Before you look
 
-1. Write down the question and the purpose behind it. Where you answer an easier question, say so. A
-   test or a count stands in for a purpose, and never holds all of it. Work that passes the test and
-   misses the purpose fails.
+1. Write down the question and the purpose behind it. Where you answer a different question, say
+   which one. A test or a count stands in for a purpose, and never holds all of it. Work that passes
+   the test and misses the purpose fails.
 2. Name two causes at least before you act on one, and the result that would tell them apart.
 3. Start from how often such claims held and how long such work lasted, then adjust for this case.
 4. Before you act on a plan, imagine that it failed. Where the failure would not surprise you, fix
@@ -626,14 +626,16 @@ of its rules to the code and the record. Its rules come from four sources on Les
 9. Weigh a result by how much more often it comes if the idea is true than if it is false. Two
    independent tests that each multiply the odds by ten move even odds to 100 to 1. That holds only
    where each measures what you think, and the two fail for different causes. State the confidence
-   that the evidence gives.
+   that the evidence gives, and not a safe middle figure.
 10. A search that would find the thing, and finds nothing, is evidence that the thing is absent. A
     search of the wrong place is not.
 11. Where you expect the next result to move your belief one way on average, move it now. Do not
     move it only because you know which way it most likely moves.
 12. Ask what a report could have said, and did not. A writer who chose the facts for one side shows
     less than the facts seem to show.
-13. Judge each step of an argument on its own, and your own work as strictly as the work of others.
+13. Judge each step of an argument on its own. A weak step stays weak when its conclusion is true,
+    when you like it, or when an expert writes it. Judge your own work as strictly as the work of
+    others.
 
 ### When you write
 
@@ -642,10 +644,10 @@ These rules bind a message, an issue, a pull request, a comment and a sign-off.
 14. Keep what you saw apart from what you concluded. A reader can check the first, and must trust
     the second.
 15. Give each claim that a reader acts on its evidence: the file and line, the command or the run.
-    Give the doubt that remains as a number, such as 80%.
+    Where doubt remains, give your confidence as a number, such as 80%, and not only as a word.
 16. Cite the source of truth, and not a summary: for LessWrong, the post or Rationality: From AI to
     Zombies. A summary can drop a condition of its source.
-17. Show the steps of evidence that lead to a conclusion, and not the order of your work.
+17. Show the steps of evidence that lead to a conclusion. They tell the reader how far to trust it.
 18. Give the evidence against your conclusion beside the evidence for it. An overstatement is a
     false statement.
 19. Name the wrong claim that a reader is most likely to see in your words, and exclude it. Start

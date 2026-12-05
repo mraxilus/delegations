@@ -49,6 +49,7 @@ a finding at that row. Then do these steps, on the branch that changed the file:
    followed by `--` and the names of the files.
 2. Port each rule that one delegate alone needs into `PORTABLE_CHARTER.md` or a style file. Raise
    the version of each file that changes. Where the core changes, set the date in its first line.
+   Compare each rule that you condense with its source, word by word, and keep each condition.
 3. Write the stamp that the finding expects into the `Ported` row.
 
 A change that the core does not carry, such as a rule of coordination, needs step 3 alone.
