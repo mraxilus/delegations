@@ -966,9 +966,14 @@ Header table for `PROVENANCE.md`:
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 ```
 
-One row is optional. `| Pruned | <commit> |` names the commit before the last prune of this
+Two rows are optional. `| Pruned | <commit> |` names the commit before the last prune of this
 file. The `Pruned` row of that version points further back, so the history is a chain that
 `git show <commit>:<path>` follows. The audit checks that the commit touched the file.
+
+`| Ported | <stamp> |` is for a project that distils root files of this repository, as
+`curator/portable_charter` does. It names the stamp of those files that the project last ported,
+and `SOURCES_PORT` in `curator/audit/src/provenance.nim` lists them. The audit computes that stamp
+from the tree, and a row that differs is a finding (`CURATOR.md`, duty 1).
 
 ### Open it at the start, not at the end
 

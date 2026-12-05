@@ -6,9 +6,9 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 3f758f030ddff165 |
+| Rules   | 32d8620e4f7836eb |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 869b20e02e80e03799d3dbd68107db6a92241c7d |
+| Pruned  | a8b6e999da6d18080d37d8212de59982e02a35a9 |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -456,12 +456,8 @@ each row to a rules document and a `## ` heading.
 - CONSTITUTION.md, STYLE.md and EXAMPLES.md list none, so the stamp reads each of them whole.
 - Rejected: a list of the sections of content. A new or renamed heading of content would then
   move no stamp and give no finding.
-- Rejected: a move of the sections of content into a stamped file of their own. Contributor code
-  cites those sections by heading, so a move leaves each citation with no target, and only each
-  contributor may edit that code. Outside the three records,
-  `git grep -n -E '(CONTRIBUTOR|GUIDE)\.md' ba1986f98 -- contributor` gives 48 lines, and 36 of
-  them cite a section by its heading. Such a move gives a finding at each citation that it
-  leaves with no target, held for the project of each (Citations of sections).
+- Rejected: a move of the sections of content into a stamped file of their own. It leaves each
+  citation in contributor code with no target, and only each contributor may edit that code.
 - Rejected: `GUIDE.md` and `CONTRIBUTOR.md` out of the stamp whole. Their rules of content would
   then change with no audit of any project.
 - Cost: an edit of a mixed section, or of the opening above the first `##` heading, moves the
@@ -483,6 +479,10 @@ printed. So duty 1 takes one verb for the rows, and no hand edit (CURATOR.md, du
 - Verified by `suites/test_provenance.nim`. The new stamp lands, and the padding and every other
   byte stay. A second write is a no-op, and an absent row leaves the source untouched. Only the
   first `Rules` row moves.
+
+**A `Ported` row that differs from the stamp of `SOURCES_PORT` is a finding at its record (D9 a
+of #1169).** A branch that owns the project must clear it. Verified by `suites/test_audit.nim`.
+A port is a read, so `koch stamp --write` leaves the row. Verified by `suites/test_provenance.nim`.
 
 ## Provenance shape
 
@@ -640,8 +640,7 @@ quote passes where the text of its document, outside fences, holds its words one
   heading that it cites, which VI.5 asks for and `koch fix` does.
 - Rejected: a quote that must open a heading or a bold rule. Code in pga_benchmark,
   pga_visualiser and dance_ontology quotes the text of a rule, and that match reports each line.
-- Verified by `suites/test_citations_section.nim`, for each lenient form that passes and each
-  that fails.
+- Verified by `suites/test_citations_section.nim`, for each lenient form that passes or fails.
 
 **A heading is two to six `#` at column one, then a space, outside fences.** `headings` in
 `markdown.nim` reads it, and the check composes `fencedOut` first, because a fence quotes
@@ -655,10 +654,15 @@ stop or colon. Duties, terms of a glossary and the rules of the guide open that 
   for a heading inside a fence and for each form of bold rule.
 
 **A document resolves as a reader finds it.** A bare name resolves at the nearest folder above
-the file that holds a file of that name, then at the root. So project code that cites
-`PROVENANCE.md` reads the record of its own project. A path reads from the root, and a path
-that opens with `../` or `./` reads from the folder of the file.
+the file that holds a file of that name or its variants, then at the root. So project code that
+cites `PROVENANCE.md` reads its own record. A path reads from the root, and a path that opens
+with `../` or `./` reads from the folder of the file.
 
+- A variant of `NAME.md` is each `NAME_<VARIANT>.md` in a folder `<name>s` there, in lower case
+  (D13 a of #1171). A project copies one style of the portable charter as `STYLE.md`, so a
+  citation must hold in each. The plain name wins, and a file of another name there is no variant.
+- Cost: a variant that cites its own plain name is held against each sibling too, though the copy
+  in a project names itself alone.
 - Cost: a bare name that a project also holds reads the file of that project. So a citation of
   the root glossary from project code reads the glossary of that project.
 - Cost: a citation of a document that the tree lacks passes. The root documents name the
@@ -674,10 +678,8 @@ first. A line end reads as a space, and it ends a citation after a whole name.
 - Rejected: a read of string literals. A literal split by `&` reads as two broken halves, and
   the fixtures of the suite would report themselves.
 - Cost: a citation in a string literal, as the message of a finding writes, passes unread.
-- Cost: a reference to a heading of the same document, as (Boundaries), names no document, so
-  a rename of that heading stays unseen.
-- Cost: the check does not read a name with its headings in brackets after it. `CURATOR.md`
-  cites `CONTRIBUTOR.md` for its commit types in that form.
+- Cost: (Boundaries) names a heading of its own document and no document, so its rename is unseen.
+- Cost: a name with its headings after it in brackets is unread, as `CURATOR.md` writes one.
 - Cost: first words pass, so a rename that keeps the first words of a heading keeps its citations. A
   quote passes on any text of its document, so a rule that moves to another section keeps its quote.
 - Verified by `suites/test_citations_section.nim`, for Markdown and for each kind of comment.
@@ -687,8 +689,7 @@ It also skips a lower-case word after the comma, which continues the prose, and 
 which opens a list of documents. Verified by `suites/test_citations_section.nim`.
 
 **A finding inside a contributor project is held for that project (Branch scope).** So the
-check lands while the rest of the tree is clean, and each project clears its own finding when it
-next moves.
+check lands with the rest of the tree clean, and each project clears its finding when it moves.
 
 ## Font faces
 

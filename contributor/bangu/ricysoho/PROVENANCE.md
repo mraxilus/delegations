@@ -6,9 +6,9 @@
 | Author  | Claude |
 | Date    | 2026-11-10 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 3f758f030ddff165 |
+| Rules   | 32d8620e4f7836eb |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 6b7c6b7baaf1a5d8326563d1758cd5b34cbf1e29 |
+| Pruned  | f855772e296f35c0baeec42d797d7e5b394affe8 |
 
 ni'o ni'o ni'o le vi selgu'a cu selgu'a `contributor` gi'e selkra lo selmi'e be `Architect`
   .i le selmi'e cu dunda pa se zukte po'o le vi selgu'a
@@ -985,14 +985,12 @@ ni'o **lo sinxa pe lo namcu poi zvati lo stuzi poi le javni na cusku ke'a cu se 
       pe `0` bi'o `9`
 
 ni'o **le pamoi valsi pe pa sinxa pe lo namcu cu vasru ro stuzi pe le sinxa
-  .i ro drata valsi pe le sinxa cu vasru no stuzi gi'e cfari bu'u le stuzi poi se lidne le
-      sinxa**
+  .i ro drata valsi pe le sinxa cu vasru no stuzi gi'e cfari bu'u le stuzi poi se lidne le sinxa**
   .i se ki'u bo le porsi be lo valsi cu mintu le porsi be lo stuzi
   .i ji'a ro stuzi pe le sinxa cu zvati pa valsi Verified by `suites/test_marks.nim`.
   .i `NIF` ciska lo'u pa fi'u re le'u fi zoi gy. ½ .gy. ta'i
       `(PA 13 15 "½") (PA 15 15 "fihu") (PA 15 15 "re")` Verified by `suites/test_nif.nim`.
-  .i se to'e cuxna fa lo nu ro valsi pe le sinxa cu vasru no stuzi mu'u lo valsi pe lo jdini
-      sinxa
+  .i se to'e cuxna fa lo nu ro valsi pe le sinxa cu vasru no stuzi mu'u lo valsi pe lo jdini sinxa
   .i ki'u bo da'i no valsi cu jarco le sinxa
   .i ku'i lo valsi pe lo jdini sinxa cu sruri le namcu gi'e na zvati le stuzi pe le sinxa
 
@@ -1234,11 +1232,9 @@ ni'o jdima fa lo nu `EBNF` stali lo ka mintu le selci'a pe le cukta
   .i ro nu gunma poi `CLL 21.1` na jdice fi ke'a selci'a fi pa linji poi lamji `EBNF`
 
 ni'o se to'e cuxna fa pa porsi poi mapti ro javni
-  .i ki'u bo va'o lo nu cuxna kei le javni pe li 1030 cu to'e curmi zo ta'e po'o ta'i lo
-      temtcita
+  .i ki'u bo va'o lo nu cuxna kei le javni pe li 1030 cu to'e curmi zo ta'e po'o ta'i lo temtcita
   .i le gerna pe `YACC` tcidu zo ta'e po'o ta'i lo temtcita
-  .i se to'e cuxna fa le gerna pe li 1993 zi'e noi se tcita `version 2.33` gi'e na'e mulno se
-      ciska
+  .i se to'e cuxna fa le gerna pe li 1993 zi'e noi se tcita `version 2.33` gi'e na'e mulno se ciska
 
 ni'o **ro le mu gensu'a cu selsni pa genvla ja'i le javni pe li 1100 .e li 1101**
   .i le re javni cu cusku lo du'u le gensu'a cu galfi pu lo nu le gerna cu tcidu
@@ -2494,8 +2490,7 @@ ni'o **le tcidu pe le cipra cu tinbe lo gerna pe le velski gi'e tcidu lo pagbu b
 ni'o **se to'e cuxna fa lo nu lo datni be lo linji pe `NIF` cu jarco lo stuzi be lo valsi**
   .i le velski cu ciska le datni ta'i lo vujnu be fi lo mamta jgena to `Line information` toi
   .i le tcidu pe `nimony` pilno `10 bits` po'o lo nu ralte lo stuzi ne'i lo linji
-  .i se ki'u bo le tcidu cu katna lo stuzi poi zmadu li 1023 ku'o gi'e tcidu li 0 fi li
-      1024
+  .i se ki'u bo le tcidu cu katna lo stuzi poi zmadu li 1023 ku'o gi'e tcidu li 0 fi li 1024
   .i lo selfa'i pe `#852` cipra di'u
 
 ni'o le selci'aste cu vasru lo stuzi poi ckini li 2159
@@ -3095,8 +3090,7 @@ ni'o **jdima fa lo nu lo stuzi poi ro nu tcidu cu tcidu ke'a zenba ca lo nu le s
   .i se ki'u bo le temci cu zenba ta'i lo pilji be lo ni le selci'a cu clani bei lo ni pa jufra cu
       clani
   .i ne'i 30 jufra pe `Tatoeba` zi'e poi seljo'e gi'e se tcidu ta'i lo nu ro valsi cu spisa ku'o
-      lo stuzi poi le se tcidu cu tcidu ke'a du lo pilji be li 7 pi 97 bei lo stuzi pe le
-      selci'a
+      lo stuzi poi le se tcidu cu tcidu ke'a du lo pilji be li 7 pi 97 bei lo stuzi pe le selci'a
   .i va'o lo nu le selci'a cu clani re roi kei lo stuzi poi se tcidu cu du lo pilji be li 2 pi
       008 bei lo stuzi poi se tcidu ne'i le 30 jufra Verified by `suites/test_live.nim`
   .i lu lo namcu pe lo srera sinxa .e lo jmive se ciska li'u jarco lo termre
@@ -3608,10 +3602,8 @@ ni'o **ro linji cu carna ne'i lo kunti poi jbini'a le tanxe pe le linji
   .i se ki'u bo lo pinpau be lo linji cu pencu no tanxe
   .i lo rajypau be lo linji cu sepli ro datyta'e poi le linji cu klama lo mlana be ke'a ku'o pa
       rajypau Verified by `suites/test_draw.nim`.
-
-ni'o le cipra cu tcidu 243 lo selci'a pe lo selci'agri
   .i ta'i lo xance de'i `2026-11-11` lo linji poi carna bu'u lo midju be lo rajypau cu fliba le
-      flalu
+      cipra
 
 ni'o **le papri cu mulseltcidu pu lo nu le samtci pe le papri cu cfari**
   .i lo nu zbasu cu punji lo jbexra be le pamoi mupli le papri
@@ -3670,8 +3662,7 @@ ni'o **ro selci'a poi le papri cu ciska ke'a cu jboselci'a**
       Verified by `suites/test_stream.nim`.
   .i se ki'u bo le linji .e ro tanxe cu ciska lo namcu ta'i lo lerfu pe `0` bi'o `9`
       Verified by `suites/test_draw.nim`.
-  .i ro tanxe cu jarco su'e 17 lerfu ne'i le pamoi linji be vo'a
-      Verified by `suites/test_draw.nim`.
+  .i ro tanxe cu jarco su'e 17 lerfu ne'i le pamoi linji be vo'a Verified by `suites/test_draw.nim`.
   .i se to'e cuxna fa lo nu ro tanxe cu cusku lo namcu ta'i lo cmavo pe `PA`
   .i le se to'e cuxna cu katna le krasi be ro srera tanxe
   .i lo barda lerfu cu sinxa lo nu basna to `CLL 3.9` toi
@@ -3684,13 +3675,11 @@ ni'o **ro selci'a poi le papri cu ciska ke'a cu jboselci'a**
       papri cu tcidu ro mupli gi'e jmina
   .i ro notci pe lo nu to'e curmi pe `nif_read.nim` cu jboselci'a ja'i `D1 a` pe `#987`
       Verified by `suites/test_nif.nim`.
-  .i le notci cu cusku le stuzi pe le ralju bridi
-      Verified by `suites/test_nif.nim`.
+  .i le notci cu cusku le stuzi pe le ralju bridi Verified by `suites/test_nif.nim`.
   .i ro notci pe lo nu to'e curmi pe `merge.nim` cu jboselci'a ji'a
       Verified by `suites/test_merge.nim`.
   .i lo kunti cmene .e lo cmene poi pa samtci pagbu na ka'e vasru ke'a cu se skicu ta'i lo
-      jboselci'a
-      Verified by `suites/test_merge.nim`.
+      jboselci'a Verified by `suites/test_merge.nim`.
   .i le notci cu cusku le stuzi ta'i lo lerfu pe `0` bi'o `9`
   .i lo kutle'u cu se cusku ta'i zo kutle'u
   .i lo lerfu po'u `backtick` .e lo me `byte` me'u poi na se viska cu se cusku ta'i lo namcu pe vo'a
@@ -3707,7 +3696,6 @@ ni'o **lo batke po'u `jmina` jmina ro mulpau fo pa tricu poi lo nu tcidu le muls
   .i le papri cu pixra ro tricu poi cnita le pagbu
   .i ro cenba cu mipri lo tricu poi se jmina zi'e noi ca na drani
       Verified by `browser/suite_page.nim`.
-  .i lo minde po'u `drive` pilno le cipra de'i `2026-11-11` ne'i pa gunka .e lo cilta pe le papri
 
 ni'o le linji cu sinxa pa tricu va'o lo nu lo nu jmina cu jarco lo tricu pe lo nu tcidu le
     mulselci'a
@@ -3767,6 +3755,19 @@ ni'o **`places.nim` cu facki lo stuzi poi lo sumti cu zvati ke'a to `D1 b` pe `#
   .i lo selcmi .e lo sumti pe `termset` .e lo selbri pe zo jai cu ponse no stuzi to `CLL 6.4` toi
       Verified by `suites/test_places.nim`.
 
+ni'o **`names.nim` cu ralte lo glico cmene be ro stuzi be ro gismu to `D3 c` pe `#1172` toi**
+  .i le smuni pe `gismu.txt` cu cusku no cmene be lo pamoi stuzi be so'i gismu
+  .i se ki'u bo `names.nim` cu ciska ro cmene gi'e lebna no cmene lo drata liste
+  .i le cmene cu seltai lo cmene pe `CLL 2.4` noi zvati lo jbini be lo sinxa po'u `()`
+  .i va'o lo nu `CLL` cu cusku lo cmene be pa stuzi kei le cmene cu du ri
+  .i va'o lo drata lo valsi pe le smuni poi lidne pa stuzi cu cmene le stuzi
+  .i lo stuzi poi pa fadni valsi cu lidne ke'a cu ponse pa cmene po'o mu'u zoi gy. standard .gy.
+  .i `PLACES_OWN` pe `test_names.nim` cu liste lo stuzi poi `CLL` .a le smuni cu dunda lo drata
+      cmene
+  .i pa cmene cu vasru su'o pa glico valsi gi'e vasru su'e ci glico valsi
+  .i le klani be lo cmene be pa gismu cu du le klani be lo stuzi pe le smuni pe `gismu.txt`
+      Verified by `suites/test_names.nim`.
+
 ## ni'o ni'o ni'o lo linji be lo selci'a
 
 ni'o **le papri po'u `pages/layers.html` cu skari ro valsi ja'i le girzu be le selma'o be ke'a gi'e
@@ -3785,8 +3786,7 @@ ni'o **le papri cu tcidu le selci'a ta'i `readTextMarked`**
   .i pa gunka cu tcidu le selci'a
   .i va'o lo nu le papri cu ponse no gunka kei le papri cu tcidu ba lo nu le nu ciska cu denpa
   .i pa se tcidu pe pa pu selci'a cu muvdu ja'i ro nu cenba poi ba fasnu
-  .i ku'i ri na basti pa se tcidu pe le selci'a poi ca zvati
-      Verified by `browser/suite_layers.nim`.
+  .i ku'i ri na basti pa se tcidu pe le selci'a poi ca zvati Verified by `browser/suite_layers.nim`.
 
 ni'o **le stuzi be lo nu ciska cu du le se ciska poi skari to `D2` pe `#1055` toi**
   .i ro nu cenba cu cenba le selci'a gi'e rinka lo nu le papri cu pixra le selci'a
@@ -4669,8 +4669,7 @@ ni'o ro namcu cu jarco lo detri .e lo samtci gi'e selmre sepi'o le stofanva bu'u
       cunso sepi'o lo tsiju
   .i ro selci'a pe le selci'agri cu selka'a ta'i ci tadji
   .i le pamoi tadji cu katna bu'u ro valsi
-  .i le re drata cu katna fi lo pagbu poi vasru su'o pa stuzi .e su'e 12 stuzi ku'o ta'i lo nu
-      cunso
+  .i le re drata cu katna fi lo pagbu poi vasru su'o pa stuzi .e su'e 12 stuzi ku'o ta'i lo nu cunso
   .i ca lo fanmo no selci'a be fi `NIF` cu frica lo selci'a be fi `NIF` pe lo pagbu poi se tcidu
       ta'i lo mulno
   .i ro le 30000 selci'a poi selzba cu mapti le flalu pe lo rebla
