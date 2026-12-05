@@ -481,8 +481,8 @@ printed. So duty 1 takes one verb for the rows, and no hand edit (CURATOR.md, du
   first `Rules` row moves.
 
 **A `Ported` row that differs from the stamp of `SOURCES_PORT` is a finding at its record (D9 a
-of #1169).** It is no propagation, so only a branch that owns the project must clear it. A port
-is a read, so `koch stamp --write` leaves the row. Verified by `suites/test_audit.nim`.
+of #1169).** A branch that owns the project must clear it. Verified by `suites/test_audit.nim`.
+A port is a read, so `koch stamp --write` leaves the row. Verified by `suites/test_provenance.nim`.
 
 ## Provenance shape
 
