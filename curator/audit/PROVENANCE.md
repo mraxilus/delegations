@@ -4250,8 +4250,9 @@ with `#`, `Judgement` or `Estimate @ 90%` whose header holds no form of a reflec
 to its cell (`isRanging`, D1 a). `isSided` holds a hit with no arrow between the bounds, each bound
 inside. A miss takes `↑` right after its value above its 95th, or `↓` below its 5th (D2 b).
 
-- Choice: a first value may stand bare, as `5 to 30 min`, and a text may name its 50th too. The
-  state is held too, so a miss inside its range is refused, and a word such as `inside` passes.
+- Choice: a first value may stand bare, as `5 to 30 min`. A text may name its 50th or a second
+  range too. The state is held too, so a miss inside its range is refused. A word such as `inside`
+  passes. Cost: a range in other words, as `5 to 30 minutes` or `100k–300k`, takes a refusal.
 - Verified by `suites/test_hooks.nim`: each unit, each bound off or swapped, and other words
   between. It holds each side, bound, state and mark after the value.
 
@@ -4962,10 +4963,8 @@ says nothing about the other. Measured on this repository, 2026-09-12:
 | REST | 5,000 requests per hour per account | healthy throughout |
 | Secondary, shared | 80 content-creating per minute, 500 per hour | not reached |
 
-**The split is by API, and not by subject or by tool.** Measured 2026-09-12, in one window on
-one repository: `create_pull_request`, `actions_list`, `add_issue_comment` and `issue_read`
-went through. `update_pull_request`, `issue_write` and `list_issues` were refused. Calls on
-pull requests sat on both sides, so the subject of a call does not say which meter it takes.
+**A delegate reaches GitHub through `gh api` REST alone, so each call takes the REST meter.**
+Verified on 2026-12-05: `gh issue list` returns 403, as the harness closes GraphQL to a delegate.
 
 - So no delegate can route around the allowance by a choice of tools. `GUIDE.md`, "The queue
   and the shared allowance", gives the observable rule: try the call you need before you
