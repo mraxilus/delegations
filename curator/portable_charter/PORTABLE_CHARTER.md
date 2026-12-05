@@ -607,24 +607,30 @@ of its rules to the code and the record. Its rules come from four sources on Les
 ### Before you look
 
 1. Write down the question and the purpose behind it. Where you answer an easier question, say so. A
-   test or a count stands in for a purpose, and never holds all of it.
+   test or a count stands in for a purpose, and never holds all of it. Work that passes the test and
+   misses the purpose fails.
 2. Name two causes at least before you act on one, and the result that would tell them apart.
 3. Start from how often such claims held and how long such work lasted, then adjust for this case.
-4. Before you act on a plan, imagine that it failed. Where the failure would not surprise you,
-   change the plan.
-5. Before you look at a result, write what would prove you wrong, and when the search stops.
+4. Before you act on a plan, imagine that it failed. Where the failure would not surprise you, fix
+   its most likely cause, and imagine again.
+5. Before you look at a result, write what would prove you wrong, and when the search stops. Stop it
+   by that rule, and not when you like what you found.
 
 ### While you look
 
 6. Look for the result that an idea forbids. A result that every idea allows shows nothing.
-7. Make sure that a test measures what you think. A green run shows only that its tests passed.
-8. Where a result surprises you, stop, and find which belief it proves wrong.
+7. Make sure that a test measures what you think. A green run shows only that its tests passed, so
+   read what it did and printed before you claim more.
+8. Where a result surprises you, stop. Either a belief of yours is wrong, or the report is false, so
+   find which.
 9. Weigh a result by how much more often it comes if the idea is true than if it is false. Two
-   independent tests that each multiply the odds by ten move even odds to 100 to 1, but only where
-   each measures what you think. State the confidence that the evidence gives.
+   independent tests that each multiply the odds by ten move even odds to 100 to 1. That holds only
+   where each measures what you think, and the two fail for different causes. State the confidence
+   that the evidence gives.
 10. A search that would find the thing, and finds nothing, is evidence that the thing is absent. A
     search of the wrong place is not.
-11. Where you expect the next result to move your belief one way on average, move it now.
+11. Where you expect the next result to move your belief one way on average, move it now. Do not
+    move it only because you know which way it most likely moves.
 12. Ask what a report could have said, and did not. A writer who chose the facts for one side shows
     less than the facts seem to show.
 13. Judge each step of an argument on its own, and your own work as strictly as the work of others.
