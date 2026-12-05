@@ -3877,7 +3877,7 @@ ni'o **le papri po'u `pages/editor.html` cu jarco le stuzi poi ro sumti cu zvati
   .i se to'e cuxna fa pa drata samtci ki'u lo nu pa samtci po'o cu pixra le selci'a
   .i ro linji pe lo sumti .e le ctuca be pa brivla cu cusku le stuzi be le brivla
       Verified by `browser/suite_editor.nim`.
-  .i ro cmene cu glico .a lojbo to `D2 c` toi
+  .i ro cmene cu glico ja lojbo to `D2 c` toi
   .i lo jbocme be pa stuzi cu du lo sumti poi le stuzi cu pamoi ne'i ke'a to `CLL 9.4` toi
       Verified by `suites/test_editor.nim`.
   .i ro se zukte cu ponse pa batke poi pilno `Alt` gi'e na pilno `Alt+B` .a `Alt+D` .a `Alt+F` noi
