@@ -47,6 +47,25 @@ suite "Article VIII":
     check not checkProvenance("p", unreviewed, "deadbeefdeadbeef")[0].is_propagation  # project's
 
 
+  test "VIII.6 Ported row holds stamp of sources it distils (D9 of #1169)":
+    let
+      good = textProvenance("deadbeefdeadbeef")
+      ported = good.replace("| Review |", "| " & PORTED & " | 0123456789abcdef |\n| Review |")
+    check checkPorted("p", good, "0000000000000000").len == 0  # record without row passes
+    check checkPorted("p", ported, "0123456789abcdef").len == 0  # current row passes
+    check checkProvenance("p", ported, "deadbeefdeadbeef").len == 0  # header keeps its rules
+    let stale = checkPorted("p", ported, "0000000000000000")
+    check stale.len == 1 and stale[0].rule == "koch.stale-port"  # moved sources fail
+    check stale[0].brief.endsWith(
+      "got `0123456789abcdef`; expect `0000000000000000`; help: port change of sources into " &
+        "project, then set row to stamp expected",
+    )  # expected stamp and port named
+    check not stale[0].is_propagation  # project's, so branch that can port nothing holds it
+    check ported.rewriteRowRules("0000000000000000").fieldsHeader[PORTED] == "0123456789abcdef"
+      # `koch stamp --write` leaves Ported row, since port is reading
+    check SOURCES_PORT[0 ..< RULES.len] == @RULES  # rules documents first, in digest order
+
+
   test "VIII.6 Rules row is rewritten in place, padding and neighbours kept":
     let
       old = textProvenance("deadbeefdeadbeef")

@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-29 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 3f758f030ddff165 |
+| Rules   | 32d8620e4f7836eb |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | de53b987e9686537ecae415d637952640dafb9ce |
 
@@ -282,11 +282,12 @@ lines and planes joined from points, and motors unitized. Every typed pool has a
 image, so the two implementations read equivalent operands.
 
 **A transform reads its motor at the type of a motor where the library can.** The pool
-`POOL_MOTOR_TYPED` holds the antieven part of each widened motor, at `MultivectorOf[BASES_MOTOR]`.
+`POOL_MOTOR_TYPED` holds the part of even antigrade of each widened motor, at
+`MultivectorOf[BASES_MOTOR]`.
 Where the library's `⟇⟇~∘` takes that type, the catalogue marks the motor of each transform as
 typed. Its library side then reads that pool, and the inspector keys it by the stem
 `MultivectorMotor` (Inspector and movement). At the pin no transform takes it, so no measurand
-reads a typed operand. A motor holds its antieven part alone, so the typed image loses no
+reads a typed operand. A motor holds its part of even antigrade alone, so the typed image loses no
 coefficient.
 
 Only the motor of a transform reads at its type. The catalogue stops its build where it types any
@@ -405,8 +406,8 @@ nothing else on the machine. Each algebra keeps the one of three takes of that d
 paired spread is smallest, as the Architect ruled on 2026-10-19 (D5).
 
 A take under another compiler times other C, and a take on another processor times other
-hardware. These takes and each evaluation but those of P02 and P06 ran on one processor, under one
-compiler.
+hardware. These takes ran on one processor, under one compiler. Known limitations names each
+evaluation that ran on another processor or under another compiler.
 
 The bench of 2026-10-01, run at `3121342` on 2026-10-02 in turn with the baselines of that day,
 gives the drift between days. At rga4d its library runs ×1.19 to
@@ -463,12 +464,12 @@ A field that carries an alignment opens with `NIM_ALIGN`, as the types of P04 an
 inspector skips that word. So an aligned type keeps its key, and its evaluation lists no function
 twice.
 
-**A typed motor reads as half of every basis.** The motor holds the antieven half of the bases in
-each algebra. So its count names the stem `MultivectorMotor`, and movement sizes that stem as half
-of `Multivector`. A count names the first stem that holds it, so at rga2d the motor reads as
-`MultivectorScalars`, which holds the same two bases. Elsewhere each type of half of the bases
-reads as motor, as `MultivectorEven` and `MultivectorOdd` do, at the same bytes. So the stem does
-not tell a motor from a flector part, or from any other type of half of the bases.
+**A typed motor reads as half of every basis.** The motor holds the half of the bases of even
+antigrade in each algebra. So its count names the stem `MultivectorMotor`, and movement sizes that
+stem as half of `Multivector`. A count names the first stem that holds it, so at rga2d the motor
+reads as `MultivectorScalars`, which holds the same two bases. Elsewhere each type of half of the
+bases reads as motor, as `MultivectorEven` and `MultivectorOdd` do, at the same bytes. So the stem
+does not tell a motor from a flector part, or from any other type of half of the bases.
 
 **The inspector keeps the functions of the library, of the reference and of the dense forms.** It
 knows each one by the module in its C name. The compiler names an instance of a generic after the
@@ -1821,11 +1822,12 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
   ran `wedge` at cga5d in 48.49 ns on a Xeon of family 6 model 173, as the stamps at `08a1c416`
   name. It ran it in 65.19 ns on model 207, as the stamps at `748033ef` name. Pin `7ef9f4d` runs
   it in 65.45 ns on model 207. A stamp from before the ruling of 2026-11-15 names no processor.
-- Each evaluation but those of P02, P06 and P13 ran on a Xeon of family 6 model 207, on
-  2026-11-26. The baselines ran on the same model, on 2026-11-30. The evaluation of P13 ran on
-  2026-11-28 on model 173, and it timed pin in the same run, so its ratios compare one machine.
-  The stamps of P02 and P06 name no processor, which leaves their machine unknown. So a time of
-  P02 or P06 compares with another time only where the times of pin agree.
+- Each evaluation but those of P02, P06, P09, P10 and P13 ran on a Xeon of family 6 model 207, on
+  2026-11-26. That of P09 ran on the same model, on 2026-12-05, and the baselines on 2026-11-30.
+  The evaluations of P13 and P10 ran on model 173, on 2026-11-28 and 2026-11-29. Each timed pin in
+  the same run, so its ratios compare one machine. The stamps of P02 and P06 name no processor,
+  and they ran under another build of Nim at an earlier pin. So a time of P02 or P06 compares with
+  another time only where the times of pin agree.
 - Movement is modelled from the bytes that the code names, and never measured as cache
   traffic.
 - The inspector reads text patterns of Nim 2.4.0. Another release could spell the same C

@@ -28,7 +28,8 @@
 import std/[macros, os, strutils]
 
 # Typed references name objects that P09, `object-names`, names in `pga`; reference wins.
-import pga except Circle, Dipole, Flector, Line, Motor, Plane, Point, PointRound, Sphere
+import pga except Circle, Dipole, Flector, Line, LineFlat, Motor, Plane, PlaneFlat, Point,
+  PointFlat, PointRound, Sphere
 
 import ./[catalogue, kinds, pools, trace]
 
