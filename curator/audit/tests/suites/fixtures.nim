@@ -147,14 +147,14 @@ const  #  TODO: Document.
 | 4 | 75% | It tests the search for the latest release with no network. |
 | 5 | 55% | The critic finds a claim of its report that the evidence does not hold. |
 
-**Estimates.** The size of the work, about 15 million tokens, $7.00 and 50 minutes, each with
+**Estimates.** The size of the work, 5M to 45M tokens, $2.50 to $20.00 and 20 to 120 min, as
 its 90% range.
 
 | # | Estimate @ 90% | 5th | 50th | 95th |
 | --- | --- | ---: | ---: | ---: |
-| 6 | The builder uses ~15M tokens. | 5M | 15M | 45M |
-| 7 | The builder costs ~$7.00. | $2.50 | $7.00 | $20.00 |
-| 8 | The builder takes ~50 min. | 20 min | 50 min | 120 min |
+| 6 | The builder uses 5M to 45M tokens. | 5M | 15M | 45M |
+| 7 | The builder costs $2.50 to $20.00. | $2.50 | $7.00 | $20.00 |
+| 8 | The builder takes 20 to 120 min. | 20 min | 50 min | 120 min |
 
 **Criteria.** How a reader decides each claim above, by its number.
 
@@ -172,7 +172,8 @@ its 90% range.
 **Working:** a timer of 5 seconds wakes this delegate, and the next turn starts the builder.
 """
     ## Block of builder of #1050 in layout of comment 7200557915 on #1028, which design of tables
-    ##   rules, word for word, with lines of subagent and basis that its example leaves out.
+    ##   rules, word for word, with lines of subagent and basis that its example leaves out; text of
+    ##   each estimate names its range, as #1175 rules.
   REFLECTION_TABLES_POSTED* = "## Reflection\n\n**Subagent:** builder of the weekly release " &
     "check, 39,100,000 tokens and $14.40 at list price,\n120 calls, 47 min.\n\n" & """
 **Judgements.** All five claims held, the one at 55% too.
@@ -190,9 +191,9 @@ its 90% range.
 
 | # | State | Estimate @ 90% | Result |
 | --- | :---: | --- | --- |
-| 6 | ✅ | The builder uses ~15M tokens. | 39.1M, inside |
-| 7 | ✅ | The builder costs ~$7.00. | $14.40, inside |
-| 8 | ✅ | The builder takes ~50 min. | 47 min, inside |
+| 6 | ✅ | The builder uses 5M to 45M tokens. | 39.1M, inside |
+| 7 | ✅ | The builder costs $2.50 to $20.00. | $14.40, inside |
+| 8 | ✅ | The builder takes 20 to 120 min. | 47 min, inside |
 """
     ## Reflection on `PREDICTION_TABLES` as comment 7200557915 posts it, with line of subagent:
     ##   rows 2, 4 and 5 quote part of their claim.
