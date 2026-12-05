@@ -68,7 +68,7 @@ Every rule below serves it:
 | `COORDINATOR.md` | Opening prompt for the coordinator delegate | curator |
 | `CONTRIBUTOR.md` | Opening prompt for project delegates: what binds, content stamped | curator |
 | `GUIDE.md` | Shared how-to, and rules the constitution points here, content stamped | curator |
-| `AGENTS.md` | Entry file that each harness reads first, with the file of each role | curator |
+| `AGENTS.md` | Entry file: Claims and evidence, then the file of each role | curator |
 | `CLAUDE.md` | Import of `AGENTS.md`, which Claude Code loads on its own | curator |
 | `koch.nim`, `koch.nim.cfg` | Entry point of every check; `nim r koch <verb>` | curator |
 | `.gitignore`, `.gitattributes` | Artifacts and checkouts out, LF endings | curator |

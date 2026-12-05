@@ -1,8 +1,9 @@
 # How to work in this repository
 
 A model writes every line here, under the direction of the Architect. This file is the entry file,
-which each harness reads first. It opens with how a delegate finds what is true and writes what it
-found. A delegate then reads every other file in that light. The steps of each change follow it.
+which each harness reads first. It opens with Claims and evidence: how a delegate finds what is
+true, and how it writes what it found. A delegate reads every other file by the rules of that
+section. The steps of each change come after them, under Before any change.
 
 ## Claims and evidence
 
@@ -12,11 +13,11 @@ come from four sources on LessWrong:
 - the Sequences of Eliezer Yudkowsky, which the book Rationality: From AI to Zombies collects;
 - the Codex of Scott Alexander;
 - the Handbook of the Center for Applied Rationality;
-- the posts that the annual review of LessWrong selects, and a few other posts.
+- the posts that the annual review of LessWrong selects.
 
-This section gives the general rules. The honest notebook (Article VIII) applies some of them to
-the code and the records. `GUIDE.md`, Prediction, critic and reflection, says how a delegate
-predicts the work of each subagent, and how the log scores each forecast.
+This section gives the general rules. The honest notebook (Article VIII) applies some of them to the
+code and the records. `GUIDE.md`, Prediction, critic and reflection, says how a delegate predicts
+the work of each subagent, and how the log of claims scores each forecast.
 
 ### Before you look
 
@@ -112,8 +113,7 @@ VIII binds the code and the records.
 5. Never commit to `main`. Never write outside your scope. Never weaken a test to pass.
 6. Comments are telegraphic. Markdown, issues, pull requests and messages are Simplified
    Technical English, and `GUIDE.md` gives the rules. A glossary term is proposed, and never
-   written on sight. In a message, an issue or a pull request, a claim that a reader acts on
-   names its evidence (Claims and evidence, above).
+   written on sight.
 7. The shared folder of the project holds only files that someone still needs.
    `CONTRIBUTOR.md`, Boundaries, gives the rule.
 8. A record describes what is, and never narrates what happened. The reason a design is as

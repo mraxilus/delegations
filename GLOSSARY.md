@@ -30,8 +30,9 @@ standard.
   as the test, and this list is the record of what passed it.
 - **The LessWrong wiki**, LessWrong, as read on 2026-12-05: each concept that a page at
   `lesswrong.com/w` names, selected by the Architect. Such a term serves as a term of computer
-  science does, with the meaning that its page gives. The wiki gives words and no symbol, so an
-  acronym on it still takes its long form.
+  science does, with the meaning that its page gives. This entry allows the words of each term,
+  and no acronym. So an acronym from the wiki stays only where a glossary defines it, as one of
+  computer science does (Article V.9).
 
 ## Language
 
