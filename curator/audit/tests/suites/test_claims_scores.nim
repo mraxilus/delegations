@@ -555,28 +555,35 @@ suite "spread of each kind":
   test "table of spread gives each call of kind once, and each figure from 3 calls (#1179)":
     # Case as found: on 2026-12-05 tokens of 5 of 39 results fell above their 95th percentile and
     #   none below 5th, as each delegate set its range from case in front of it alone.
-    var resolver = initCall("reviewer", "a", 100_000, 0.5)
+    var
+      resolver = initCall("reviewer", "a", 100_000, 0.5)
+      tokens = initNumber(TEXT_TOKENS, 1e6, 3e6, 7e6, 2e6)
     resolver.marker = Marker.Resolver
+    (tokens.delegate, tokens.call, tokens.kind) = ("d", "a", "reviewer")
     let found = @[
       initCall("reviewer", "a", 100_000, 0.5),
+      tokens,  # number of tokens of call gives no time, though its outcome stands first
       initTime("reviewer", "a", 6),
       resolver,  # same call, so no second call
       initCall("reviewer", "b", 2_000_000, 1),
       initTime("reviewer", "b", 12),
       initCall("reviewer", "c", 30_000_000, 2),
       initTime("reviewer", "c", 30),
-      initCall("builder", "e", cost = 5),  # one call gives cost alone
+      initCall("builder", "e", 1_000_000, 5),
+      initCall("builder", "h", 2_000_000, 10),
+      initCall("builder", "i", cost = 20),  # call that gives cost alone counts in cost alone
       initCall("critic", "f"),  # call that gives no figure gives no row
       initCall("", "g", 50_000),
     ]
     check found.linesSpread == @[
       LEGEND_SPREAD,
-      "| kind      | calls | tokens          | cost                | timed | time            |",
-      "| --------- | ----- | --------------- | ------------------- | ----- | --------------- |",
-      "| (no kind) | 1     | -               | -                   | 0     | -               |",
-      "| builder   | 1     | -               | -                   | 0     | -               |",
+      "| kind      | calls | tokens          | cost                  | timed | time            |",
+      "| --------- | ----- | --------------- | --------------------- | ----- | --------------- |",
+      "| (no kind) | 1     | -               | -                     | 0     | -               |",
+      # 2 of 3 calls give tokens; $5 + 0.1 × $5, $10 + 0.9 × $10.
+      "| builder   | 3     | -               | $5.50, $10.00, $19.00 | 0     | -               |",
       # 1e5 + 0.1 × 1.9e6; 2e6 + 0.9 × 2.8e7. $0.50 + 0.1 × $0.50; $1 + 0.9 × $1. 6 + 0.1 × 6.
-      "| reviewer  | 3     | 290k, 2.0M, 27M | $0.55, $1.00, $1.90 | 3     | 6.6, 12, 28 min |",
+      "| reviewer  | 3     | 290k, 2.0M, 27M | $0.55, $1.00, $1.90   | 3     | 6.6, 12, 28 min |",
     ]
     check @[initCall("critic", "f")].linesSpread.len == 0
     check newSeq[Claim]().linesSpread.len == 0
