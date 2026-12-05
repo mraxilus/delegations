@@ -212,7 +212,8 @@ return it confirmed.
   sentence, with its subject, its capital and its full stop. Its confidence stands alone under
   `%`, as `70%`.
 - **`**Estimates.**` takes the columns `#`, `Estimate @ 90%`, `5th`, `50th` and `95th`.** Each
-  estimate states its 50th percentile in its text, as `~160k`.
+  estimate names its 5th and 95th percentiles in its text, as `100k to 300k tokens` or
+  `5 to 30 min`, and not its 50th (#1175).
 - **`**Criteria.**` takes the columns `#` and `Resolution criterion`.** It holds one row for each
   claim above. Each criterion stands alone, so that a resolver reads it with its claim alone.
 - **A table of a block is a table of claims where its header holds `#`, `Judgement`,
@@ -247,7 +248,10 @@ Each claim follows these rules for forecasting:
 - **Set the 5th and the 95th percentile each on its own.** For each, name what would put the
   result past it. A range set out from the 50th alone runs narrow (#1119).
 - **The cell under `Result` of a number opens with its value in the unit of its cells**, as
-  `170k, inside` or `15 min, inside`. The log of claims reads that value.
+  `170k` or `15 min`. The log of claims reads that value. A miss adds `↑` after its value where it
+  fell above its 95th percentile, and `↓` where it fell below its 5th, as `35 min ↑` (#1175). The
+  arrow says which way to move the range next time, as `↑` does in the start hook. The hook
+  refuses an arrow on a hit, a hit outside its range, and a miss whose arrow is missing or wrong.
 - **Once the log of claims exists, the start hook prints the past figures of each kind**, as a
   base rate (#964). It lays them out as a Markdown table, a row for each kind and a column for
   each level stated (#1119).
@@ -306,11 +310,11 @@ Then the subagent runs, and these steps follow:
   refusal passes unread, so the hook holds no step there.
 - **The hook refuses a block of its turn where a claim lacks its number, its text, its confidence or
   its criterion.** It also refuses a judgement below 51% or above 98%, and an estimate whose cells
-  do not rise in one unit. It refuses a table of claims whose header lacks a column of its form, and
-  a bullet beside the tables. A bullet with an indent, or a numbered item, holds no claim, so the
-  hook passes it, as under `**Basis:**`. It refuses a criterion whose `#` holds no number, or names
-  no claim or a claim of an earlier criterion. Write the block again, whole and fixed, in your
-  reply, a later turn whose block serves the call.
+  do not rise in one unit. It refuses an estimate whose text lacks its range, a table that lacks a
+  column of its form, and a bullet beside the tables. A bullet with an indent, or a numbered item,
+  holds no claim, so the hook passes it, as under `**Basis:**`. It refuses a criterion whose `#`
+  holds no number, or names no claim or a claim of an earlier criterion. Write the block again,
+  whole and fixed, in your reply, a later turn whose block serves the call.
 - **The hook refuses a row of a reflection that quotes no whole claim of a block that a call
   took.** A row that holds `No prediction` passes. It also refuses a table of claims whose header
   lacks a column of its form. It refuses a hit or missed estimate whose cell under `Result` opens
@@ -357,13 +361,13 @@ diff, with no new read.
 | 2 | 93% | The report finds that each failed fetch names its cause. |
 | 3 | 58% | The report names the lock of the store as a second risk. |
 
-**Estimates.** The size of the review, about 160k tokens, $0.90 and 12 minutes.
+**Estimates.** The size of the review, 100k to 300k tokens, $0.40 to $2.00 and 5 to 30 min.
 
 | # | Estimate @ 90% | 5th | 50th | 95th |
 | --- | --- | ---: | ---: | ---: |
-| 4 | The reviewer uses ~160k tokens. | 100k | 160k | 300k |
-| 5 | The reviewer costs ~$0.90. | $0.40 | $0.90 | $2.00 |
-| 6 | The reviewer takes ~12 min. | 5 min | 12 min | 30 min |
+| 4 | The reviewer uses 100k to 300k tokens. | 100k | 160k | 300k |
+| 5 | The reviewer costs $0.40 to $2.00. | $0.40 | $0.90 | $2.00 |
+| 6 | The reviewer takes 5 to 30 min. | 5 min | 12 min | 30 min |
 
 **Criteria.** How a reader decides each claim above, by its number.
 
@@ -383,7 +387,7 @@ diff, with no new read.
 ## Reflection
 
 **Subagent:** reviewer of the diff of `curator/asset-fetch`, 170,000 tokens and $1.10 at list
-price, 57 calls, 15 min.
+price, 57 calls, 35 min.
 
 **Judgements.** Two of the three claims held, and the report names no lock.
 
@@ -393,17 +397,19 @@ price, 57 calls, 15 min.
 | 2 | ✅ | 93% | The report finds that each failed fetch names its cause. | It names no such fault. |
 | 3 | ⬜ | 58% | The report names the lock of the store as a second risk. | It names no lock. |
 
-**Estimates.** Each result fell inside its 90% range: 170k tokens, $1.10 and 15 minutes.
+**Estimates.** Two results fell inside their 90% range, and the time fell above it: 170k tokens,
+$1.10 and 35 min.
 
 | # | State | Estimate @ 90% | Result |
 | --- | :---: | --- | --- |
-| 4 | ✅ | The reviewer uses ~160k tokens. | 170k, inside |
-| 5 | ✅ | The reviewer costs ~$0.90. | $1.10, inside |
-| 6 | ✅ | The reviewer takes ~12 min. | 15 min, inside |
+| 4 | ✅ | The reviewer uses 100k to 300k tokens. | 170k |
+| 5 | ✅ | The reviewer costs $0.40 to $2.00. | $1.10 |
+| 6 | ⬜ | The reviewer takes 5 to 30 min. | 35 min ↑ |
 
 - **Not predicted:** the line of the log that no test reads.
 - **Disagreement:** none.
-- **Cause of each miss:** the lock: I read the store of `main`, which takes no lock.
+- **Cause of each miss:** the lock: I read the store of `main`, which takes no lock. The time: the
+  reviewer ran the suites twice, which I did not count.
 - **Cause of each hit at 60% or less:** none.
 - **Change:** none.
 ```

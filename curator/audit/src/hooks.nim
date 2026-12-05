@@ -15,7 +15,9 @@
 ##     turn that read no open issue of its role, call of subagent of kind that no block of
 ##     earlier model turn naming that kind predicts with no subagent started between them,
 ##     report of critic, reviewer, researcher, surveyor or driver with no reflection after it,
-##     and cell of reflection that is neither whole claim of block call took nor `No prediction`;
+##     cell of reflection that is neither whole claim of block call took nor `No prediction`,
+##     estimate whose text names no range of its cells, and result of estimate whose state or
+##     arrow differs from side of its value (#1175);
 ##     `start` prints role, read order, each finding of drift, headings of record branch works
 ##     on, and carried list; `prompt` reads each message of Architect; `push` and `msg` serve
 ##     git hooks.
@@ -529,9 +531,17 @@ const  #  TODO: Document.
     ##   that names claim of form of reflection, and `#`; `Resolution criterion` names none there,
     ##   and `State`, `%` and `Result` stay out, as table of other figures may hold them.
   CONFIDENCE_ESTIMATE* = 0.9  ## Confidence of estimate: mass between its 5th and 95th percentiles.
-  MARKERS_SCORED = ["✅", "⬜"]
+  MARKER_HIT = "✅"  ## Marker of state of claim that held.
+  MARKER_MISS = "⬜"  ## Marker of state of claim that missed.
+  MARKERS_SCORED = [MARKER_HIT, MARKER_MISS]
     ## Markers under `State` of claim that takes score, hit and miss, so estimate takes outcome.
   MARK_COST = '$'  ## Mark before value of cost, as `$2.50`.
+  WORD_RANGE = " to "
+    ## Word between 5th and 95th percentiles that text of estimate names (`D1 a` of #1175).
+  ARROW_ABOVE = "↑"  ## Mark right after result of estimate above its 95th percentile (#1175).
+  ARROW_BELOW = "↓"  ## Mark right after result of estimate below its 5th percentile (#1175).
+  TOLERANCE_AMOUNT = 1e-9
+    ## Part of amount within which two amounts are one, as point of each moves before parse.
   MARK_COMMA = ','  ## Mark of group of `MARKS_GROUP` that line of reflection reads alone.
   MARKS_GROUP = {MARK_COMMA, ' '}
     ## Marks before each group of three digits of value, one to value, as `170,000` or `170 000`.
@@ -572,6 +582,11 @@ const  #  TODO: Document.
     "or count " &
     "(GUIDE.md, Prediction, critic and reflection)"
     ## Rule that finding of result of estimate states, since log reads its outcome there.
+  RULE_ARROW = "Result of estimate marked ✅ lies from its 5th to its 95th percentile and takes " &
+    "no arrow, and one marked ⬜ takes `↑` right after its value above its 95th, or `↓` below " &
+    "its 5th, and no other arrow (GUIDE.md, Prediction, critic and reflection)"
+    ## Rule that finding of result of estimate whose state or arrow differs from side of its value
+    ##   states (`D2 b` of #1175).
   RULE_OUTCOME_BULLETS = "Cell under `Result` of number of bullets marked ✅ or ⬜ opens with its " &
     "value, bare in unit its text names, with no scale for cost or time, or with mark of that " &
     "unit: `$` for cost, `s`, `min` or `h` after space for time " & CITATION_BULLETS
@@ -604,6 +619,11 @@ const  #  TODO: Document.
     "space for time, bare number for tokens or count, each scaled by `k` or `M` where it needs " &
     "(GUIDE.md, Prediction, critic and reflection)"
     ## Rule that finding of estimate whose cells are no rising values of one unit states.
+  RULE_RANGE = "Estimate names its 5th and 95th percentiles in its text as range, as " &
+    "`100k to 300k` or `5 to 30 min`, each equal to its cell, in place of its 50th (GUIDE.md, " &
+    "Prediction, critic and reflection)"
+    ## Rule that finding of estimate whose text names no range of its cells states (`D1 a` of
+    ##   #1175).
   RULE_CRITERION = "Claim takes its resolution criterion in row of its number of table with " &
     "column `" & COLUMN_CRITERION & "` (GUIDE.md, Prediction, critic and reflection)"
     ## Rule that finding of claim with no criterion states.
@@ -2765,6 +2785,49 @@ func estimateCells(text: string, cells: array[3, string]): Option[Estimate] =
     unit: unit.get))
 
 
+func isNearly(amount, expected: float): bool =
+  ## Decide whether amount lies within `TOLERANCE_AMOUNT` of expected one, or of one near zero.
+  abs(amount - expected) <= TOLERANCE_AMOUNT * max(1.0, abs(expected))
+
+
+func isAmount(value: Value, amount: float, unit: UnitNumber): bool =
+  ## Decide whether value is amount in unit of estimate: with mark of cost or of time where unit
+  ##   takes one, and bare for tokens and count.
+  let marked = (if unit in {UnitNumber.Tokens, UnitNumber.Count}: UnitNumber.Unspecified
+    else: unit)
+  value.unit == marked and value.amount.isNearly(amount)
+
+
+func isRanging(text: string, estimate: Estimate): bool =
+  ## Decide whether text names 5th and 95th percentiles of estimate as range (`D1 a` of #1175):
+  ##   value that opens after no letter, digit or mark of value, then `WORD_RANGE`, then value,
+  ##   each as cell reads it (`valueAt`), and each equal to its cell in its unit (`isAmount`).
+  ##   First value may stand bare and take mark of second, symbol of time too, as in
+  ##     `5 to 30 min` or `0.40 to $2.00`; second takes its own, as text names unit once (choice).
+  ##   Text that names its 50th too passes, as check reads range alone (choice).
+  for at in 0 ..< text.len:
+    if text[at] notin Digits + {MARK_COST} or
+        (at > 0 and text[at - 1] in Letters + Digits + {MARK_COST, POINT_DECIMAL, ','}):
+      continue
+    let low = text.valueAt(at)
+    if low.isNone or not text.continuesWith(WORD_RANGE, low.get.stop): continue
+    let
+      opening = low.get.stop + WORD_RANGE.len
+      high = text.valueAt(opening)
+    if high.isNone or not high.get.isAmount(estimate.high, estimate.unit): continue
+    var bound = low.get
+    if bound.unit == UnitNumber.Unspecified and high.get.unit == UnitNumber.Cost:
+      bound.unit = UnitNumber.Cost
+    elif bound.unit == UnitNumber.Unspecified and high.get.unit == UnitNumber.Time:
+      let
+        symbol = text[opening ..< high.get.stop].rsplit(' ', maxsplit = 1)[^1]
+        marked = (text[at ..< low.get.stop] & " " & symbol).valueAt
+      if marked.isNone: continue
+      bound = marked.get
+    if bound.isAmount(estimate.low, estimate.unit): return true
+  false
+
+
 func isRunOn(text: string, at: int): bool =
   ## Decide whether value that ends at `at` of text runs on past whitespace, ASCII or Unicode, or
   ##   rune of `RUNES_WIDTH_ZERO`, into digit, word of one letter, word of `WORDS_TIME`, or word
@@ -2802,6 +2865,34 @@ func outcomeResult*(cell: string, unit: UnitNumber, as_bare = false): Option[flo
     is_read = value.get.unit == marked or
       (as_bare and (unit == UnitNumber.Unspecified or is_bare))
   if is_read: some(value.get.amount) else: none(float)
+
+
+func arrowResult(cell: string): string =
+  ## Read arrow that follows value opening cell under `Result`, after any space: `ARROW_ABOVE`,
+  ##   `ARROW_BELOW`, or empty where none follows, as in `170k` or `$2.60, above`.
+  let value = cell.valueAt
+  if value.isNone: return
+  var i = value.get.stop
+  while i < cell.len and cell.runeAt(i).isWhiteSpace: i += cell.runeLenAt(i)
+  for arrow in [ARROW_ABOVE, ARROW_BELOW]:
+    if cell.continuesWith(arrow, i): return arrow
+
+
+func isSided(row: RowReflection, outcome: float, estimate: Estimate): bool =
+  ## Decide whether state and arrow of result of estimate fit side of its outcome (`D2 b` of #1175):
+  ##   hit with no arrow in cell where outcome lies from 5th to 95th percentile, each bound inside
+  ##   as GUIDE.md counts it; else miss whose value `ARROW_ABOVE` follows above 95th, or
+  ##   `ARROW_BELOW` below 5th (`arrowResult`), with no other arrow in cell.
+  ##   State is held too, as GUIDE.md marks hit where result falls between bounds (choice): miss
+  ##     inside range takes finding, since no arrow fits it.
+  ##   Word after value, as `inside`, passes, as ruling names arrows alone (choice).
+  let
+    side = (if outcome > estimate.high and not outcome.isNearly(estimate.high): ARROW_ABOVE
+      elif outcome < estimate.low and not outcome.isNearly(estimate.low): ARROW_BELOW
+      else: "")
+    arrows = row.result.count(ARROW_ABOVE) + row.result.count(ARROW_BELOW)
+  if side.len == 0: row.state.startsWith(MARKER_HIT) and arrows == 0
+  else: row.state.startsWith(MARKER_MISS) and row.result.arrowResult == side and arrows == 1
 
 
 func isFigureAt(line: string, at: int): bool =
@@ -2978,7 +3069,8 @@ func findingsPrediction*(text: string): seq[Finding] =
   ## Report each table of claims of block text whose header holds no form whole, each row of
   ##   table of judgements or estimates whose `#` holds no number of its own, whose text is empty,
   ##   judgement whose `%` holds no percentage alone or one outside 51% to 98% (#1117), estimate
-  ##   whose cells are no rising values of one unit, claim whose number takes no criterion, row of
+  ##   whose cells are no rising values of one unit, or whose text names no range of them
+  ##   (`isRanging`, #1175), claim whose number takes no criterion, row of
   ##   criteria whose `#` holds no number, or names no claim or claim that other row names,
   ##   bullet beside tables (7200557915), and bullet of block of bullets whose confidence in
   ##   brackets stands outside 51% to 98% (#1117).
@@ -3036,9 +3128,14 @@ func findingsPrediction*(text: string): seq[Finding] =
     let named = " for claim `" & $number.get & "`."
     if row.text.len == 0:
       result.add finding("", 0, Check.TablesPrediction, RULE_TEXT & "; got empty cell" & named)
-    if row.is_estimate and row.text.estimateCells(row.percentiles).isNone:
+    let estimate = (if row.is_estimate: row.text.estimateCells(row.percentiles)
+      else: none(Estimate))
+    if row.is_estimate and estimate.isNone:
       result.add finding("", 0, Check.TablesPrediction, RULE_ESTIMATE & "; got `" &
         row.percentiles.join("`, `") & "`" & named)
+    elif estimate.isSome and row.text.len > 0 and not row.text.isRanging(estimate.get):
+      result.add finding("", 0, Check.TablesPrediction, RULE_RANGE & "; got `" & row.text & "`" &
+        named)
     let confidence = row.confidence.percentageCell
     if not row.is_estimate and confidence.isNone:
       result.add finding("", 0, Check.TablesPrediction, RULE_CONFIDENCE & "; got `" &
@@ -3126,7 +3223,8 @@ func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Findi
   ## Report reflection with no table of claims, each such table with no row, each row of it that
   ##   is empty or quotes no claim of block call took, and each result of number marked hit or
   ##   miss that opens with no value in its unit (7200557915): estimate of table, and number of
-  ##   bullets (`outcomeBullets`), whose outcome log then reads as none.
+  ##   bullets (`outcomeBullets`), whose outcome log then reads as none. Result of estimate whose
+  ##   state or arrow differs from side of its value takes finding too (`isSided`, #1175).
   ##   Table of claims is first one with column `Predicted`, and each one whose header holds form
   ##     of reflection whole (`tablesReflection`); text is fenced out already. Table of no column
   ##     `Predicted` that holds column of `COLUMNS_NAMING_REFLECTION` and no form whole is finding
@@ -3190,9 +3288,11 @@ func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Findi
         forecast = quoting[0]
         got = "; got `" & row.result & "` for claim `" & $forecast.position & "`."
       if not MARKERS_SCORED.anyIt(row.state.startsWith(it)): continue
-      if forecast.estimate.isSome and
-          row.result.outcomeResult(forecast.estimate.get.unit).isNone:
-        result.add finding("", 0, Check.TableReflection, RULE_OUTCOME & got)
+      if forecast.estimate.isSome:
+        let outcome = row.result.outcomeResult(forecast.estimate.get.unit)
+        if outcome.isNone: result.add finding("", 0, Check.TableReflection, RULE_OUTCOME & got)
+        elif not row.isSided(outcome.get, forecast.estimate.get):
+          result.add finding("", 0, Check.TableReflection, RULE_ARROW & got)
       elif not forecast.is_row and forecast.is_number and
           row.quoted.outcomeBullets(row.result).isNone:
         result.add finding("", 0, Check.TableReflection, RULE_OUTCOME_BULLETS & got)
