@@ -3,7 +3,7 @@
 A model writes every line here, under the direction of the Architect. This file is the entry file,
 which each harness reads first. First read Claims and evidence (Article XII) in `CONSTITUTION.md`.
 It says how a delegate finds what is true, and how it writes what it found. Read every other file by
-its rules. Then, before any change:
+the rules of that article. Then, before any change:
 
 1. Find your role from your branch or your opening prompt. `curator/<name>` and
    `curator/<project>/<name>` follow `CURATOR.md`. `contributor/<domain>/<project>/<name>`
@@ -32,9 +32,9 @@ its rules. Then, before any change:
 ## Under another harness
 
 Claude Code reads this file and `CONSTITUTION.md` through the imports in `CLAUDE.md`. Under another
-harness, read `CONSTITUTION.md` at each start, Claims and evidence (Article XII) first. Claude Code
-also runs the hooks of `.claude/settings.json`, and each hook calls one verb of koch. A harness
-without these hooks still gets two parts of what they give:
+harness, read `CONSTITUTION.md` at each start. Claude Code also runs the hooks of
+`.claude/settings.json`, and each hook calls one verb of koch. A harness without these hooks still
+gets two parts of what they give:
 
 - **The start context.** Run `nim r koch hook start < /dev/null` at each start, at each resume
   and after each compaction. It prints what the start hook prints under Claude Code. That is your
