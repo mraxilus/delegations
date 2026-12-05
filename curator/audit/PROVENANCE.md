@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 32d8620e4f7836eb |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | a8b6e999da6d18080d37d8212de59982e02a35a9 |
+| Pruned  | c64ad8cafd6d7f11b56d326c6538bd9d07ff4de6 |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -4524,6 +4524,16 @@ map that corrects each level stated, as it hides the bias. Cost: a delegate can 
 its row, which only the baseline score charges. Verified by `suites/test_claims_scores.nim`, and by
 `suites/test_hooks.nim` for the lines of `start`.
 
+**`start` and `koch figures` print the spread of each kind after its base rates (#1179).** It gives
+the 5th, 50th and 95th percentiles of the tokens, cost and time of past calls of the kind. A
+delegate starts each range from it, then adjusts it for its case. Each call counts once, and its
+time is the result of its number of time. A cell under 3 calls takes `-`.
+
+- The percentile runs straight between the two nearest ranks (Hyndman and Fan 1996, definition 7).
+- The spread reads the rows alone, since a tally of a prior keeps no figure of a call.
+- Rejected: the 50th of each estimate, which states what was predicted, and not what was used.
+- Verified by `suites/test_claims_scores.nim`.
+
 ## Skills
 
 **A skill holds the moment of an act, and points at the section of the charter that binds the act.**
@@ -4825,27 +4835,17 @@ took 12.16 s, 12.04 s and 11.86 s at `c2e80da35`, before the check. The runs of 
 alternated, from separate worktrees, each with a cache of its own. All of it was on 2026-11-14, with
 Nim 2.4.0, on a four-core Intel Xeon 2.10 GHz container, timed with `date +%s.%N`.
 
-- Another build ran on the same machine at the same time, at a load average near 0.9. Each set
-  spreads over 0.3 s to 0.5 s, so the gap of 0.78 s between the medians holds that noise too.
-- Inside one process at `9445bbdc7`, `checkCitationsSection` took 432 ms, 445 ms and 526 ms over
-  three rounds, timed with `std/monotimes`. In those rounds, the whole static pass took 11.7 s to
-  12.0 s.
+- A load near 0.9 spreads each set over 0.3 s to 0.5 s, so the gap of 0.78 s holds noise too.
+- Inside one process, `checkCitationsSection` took 432 ms to 526 ms in three rounds, while the
+  whole static pass took 11.7 s to 12.0 s.
 - Assumed: most of that time is the scan of the comments of each file whose text holds `.md`.
   The words of a document are read at its first quote and not before, since most documents are
   cited by heading alone (Article VII.3).
 
 **The checks of imports cost about a fifth of a second of the static pass.** Warm
-`koch check-files`, built as `nim r` builds it, took 12.68 s, 12.47 s and 12.60 s at `22dd79185`,
-which holds the checks. It took 12.77 s, 12.38 s and 12.47 s at `b033bae0d`, before them. The runs
-of the two commits alternated over one tree, each build with a cache of its own. All of it was on
-2026-11-16, with Nim 2.4.0, on a four-core Intel Xeon 2.10 GHz container. The runs were timed with
-`date +%s.%N`, at a load average near 0.9.
-
-- The medians differ by 0.13 s, inside the spread of each set, which is 0.21 s and 0.39 s.
-- Inside one process, the check of paths took 183 ms, 180 ms and 169 ms over three rounds. The
-  check of drivers took 47 ms, 40 ms and 40 ms. Each was timed with `std/monotimes` on 2026-11-15.
-- The plan reads the same reader. In the same rounds, `importersByFolder` took 183 ms, 170 ms and
-  175 ms. Its own reader took 206 ms, 202 ms and 208 ms at `20c8cf176`.
+`koch check-files` took a median of 12.60 s at `22dd79185`, which holds the checks. It took 12.47 s
+at `b033bae0d`, inside the spread of each set of three runs, on 2026-11-16. Inside one process, the
+check of paths took about 180 ms, and the check of drivers about 40 ms.
 
 **A branch that changes the checker costs one project, and not every project.** On 2026-09-24,
 warm `nim r koch check` took 5.07 s, 5.07 s and 4.99 s over three consecutive runs. With the
