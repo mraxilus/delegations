@@ -93,6 +93,7 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   TestCited = "cited test"  ## Test claim cites stands.
   HeaderProvenance = "provenance header"  ## Header of record holds its table and fields.
   StampStale = "stale stamp"  ## Rules row of record holds current stamp.
+  PortStale = "stale port"  ## Ported row of record holds stamp of sources it distils.
   HeadingsRecord = "record headings"  ## Record heads sections by subject, each once, as ATX.
   LengthRecord = "record length"  ## Record holds at most `LINES_RECORD` lines.
   LengthSection = "section length"  ## Section of record holds at most `LINES_SECTION` lines.
