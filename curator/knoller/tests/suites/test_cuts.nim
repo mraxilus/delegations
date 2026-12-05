@@ -135,6 +135,15 @@ suite "Article V.2":
     check renamed("type Side = enum\n  LeftName = \"left\"\n").mapIt(it[2]) == @[""]  # own string
 
 
+  test "cut rename refused for its new name itself clashes, and one refused for its site does not":
+    # Case of critic of fixes of #1137 (#1138): new name reading as acronym was refused, yet its
+    #   finding expected it. Domain: refusal of new name itself, beside refusal of declaration.
+    const source = "proc left_a_b_c*() = discard\nvar LEFT_NAME* {.importc: \"left\".}: cint\n"
+    check renamesCut(source, AXES, WORDS, []).mapIt(
+      (it.renamed, it.refusal.len > 0, it.is_clash),
+    ) == @[("aBCLeft", true, true), ("NAME_LEFT", true, false)]
+
+
   test "case rename and cut rename of one declaration join into one rename, of case's rule":
     let
       source = "proc p() =\n  let leftName = 1\n  let left_ctx = 2\n  let m_grade = 3\n"
