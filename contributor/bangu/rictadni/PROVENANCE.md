@@ -680,11 +680,11 @@ script of the page shows them. The status follows the exit code, so a refused ru
 "no gismu".
 
 Verified by `suites/test_suggester.nim`, which posts to the real server in replay mode. It reads
-back the text in the box, and the report, the gismu and the exit of the child. Verified by
-`suites/test_shown.nim`, which holds the status of each exit. Verified in Chromium by
-`browser/suite_page.nim`, which holds what the page shows for a run that exits 2. Verified by
-`suites/test_suggester.nim`, which runs the server live against a fake service on loopback. The
-service hears the key of the server, sent by the child of the post.
+back the text in the box, and the report, the gismu and the exit of the child. It also runs the
+server live against a fake service on loopback. That service hears the key of the server, which the
+child of the post sends. Verified by `suites/test_shown.nim`, which holds the status of each exit.
+Verified in Chromium by `browser/suite_page.nim`, which holds what the page shows for a run that
+exits 2.
 
 Cost: the child prints no gloss, so a served tile shows the gismu alone. The report beside it
 names each gloss. Rejected: a call into `main` from the server, which would need `main` split,
@@ -706,10 +706,10 @@ alone, and answers only requests whose host is its own address. It refuses a pos
 another site. Each answer forbids a frame by another site, so no click on a hidden frame posts a
 text.
 
-Verified by `suites/test_suggester.nim`, through real HTTP on loopback. It holds the refusal of a
-bad service, of a missing directory of replay and of a taken port, before the server listens. It
-holds the refusal of a missing credential in live mode, the answer to another host and another
-origin, and the headers of the frame. The bind to `127.0.0.1` alone is unverified.
+Verified by `suites/test_suggester.nim`, through real HTTP on loopback. Before the server listens,
+it refuses a bad service, a missing credential in live mode, a missing directory of replay and a
+taken port. It holds the answer to another host and another origin, and the headers of the frame.
+The bind to `127.0.0.1` alone is unverified.
 
 Cost: the server has no token, so any process or user of the machine can post to it and spend
 the key. It runs one child at a time, so a live run stalls each other request until it ends.
