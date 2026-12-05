@@ -231,11 +231,13 @@ func renamesCut*(source: string; axes, words, exempt: openArray[string]): seq[Ca
 func composed*(recased, cut: openArray[CaseRename]): seq[CaseRename] =
   ## Join case rename and cut rename one declaration asks into one rename, whose new name settles
   ##   both and whose rule is case's; cut rename of other declaration joins as it stands. Cut
-  ##   rename refused leaves case rename alone, and stays beside it, so its refusal warns.
+  ##   rename refused leaves case rename alone, and stays beside it, so its refusal warns. Case
+  ##   rename refused for its new name itself keeps that name, so no finding expects it.
   for r in recased:
     var each = r
     for c in cut:
-      if c.line == r.line and c.column == r.column and c.refusal.len == 0: each.renamed = c.renamed
+      let is_same = c.line == r.line and c.column == r.column
+      if is_same and c.refusal.len == 0 and not r.is_clash: each.renamed = c.renamed
     result.add each
   for c in cut:
     let is_joined = c.refusal.len == 0 and
