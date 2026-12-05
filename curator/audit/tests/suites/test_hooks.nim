@@ -3902,7 +3902,9 @@ suite "Hooks":
         ("The reviewer takes 300 s to 0.5 h.", times),
         ("It ranks 3 to 11 findings, from 6.", counts),
         ("The builder uses 1.5M to 4M tokens.", ["1.5M", "2.5M", "4M"]),
-        ("The reviewer takes 30 s to 2 h.", ["30 s", "12 min", "2 h"])]:
+        ("The reviewer takes 30 s to 2 h.", ["30 s", "12 min", "2 h"]),
+        ("The builder takes 60 to 246 min.", ["1 h", "2 h", "4.1 h"]),  # 245.99999999999997
+        ("The builder takes 498 to 600 min.", ["8.3 h", "9 h", "10 h"])]:  # 498.00000000000006
       check heldBlock(blockEstimate(text, cells)).len == 0
     for (text, cells) in [("The reviewer uses ~160k tokens.", tokens),  # case as found
         ("The reviewer uses 100k to 250k tokens.", tokens),
@@ -3918,6 +3920,8 @@ suite "Hooks":
         ("The reviewer takes 5 to 30 h.", times), ("It ranks 13 to 11 findings.", counts),
         ("It ranks 3 to 11.5 findings.", counts)]:
       check heldBlock(blockEstimate(text, cells)) == @[REFUSAL_RANGE & text & "` for claim `1`"]
+    let empty = heldBlock(blockEstimate("", tokens))  # empty text takes its own finding alone
+    check empty.len == 1 and empty[0].startsWith("claim of table states its text under")
 
 
   test "each claim of tables takes number of its own, text, confidence and criterion (#1028)":
@@ -4405,7 +4409,7 @@ suite "Hooks":
       rows = [("| 6 |", "39.1M, inside", @["5M", "39.1M", "45M"], "45.1M", "4.9M"),
         ("| 7 |", "$14.40, inside", @["$2.50", "$14.40", "$20.00"], "$20.01", "$2.49"),
         ("| 8 |", "47 min, inside", @["20 min", "47 min", "2 h"], "121 min", "1199 s")]
-      marks = ["", " ↑", " ↓", "↑", "↓", " ↑ ↓", ", inside"]
+      marks = ["", " ↑", " ↓", "↑", "↓", " ↑ ↓", ", inside", ", inside ↑", ", ↑"]
     var held = 0
     for (row, written, inside, above, below) in rows:
       let line = whole.splitLines.filterIt(it.startsWith(row))[0]
@@ -4422,6 +4426,28 @@ suite "Hooks":
             else: check found == @[REFUSAL_ARROW & cell & "` for claim `" & row[2 .. ^3] & "`"]
             held += int(is_held)
     check held == 3 * (3 * 2 + 2 + 2 + 5 * marks.len * 2)
+
+    # Bound and result of other symbols that convert inexactly read as one, as `4.1 h` reads
+    #   245.99999999999997 minutes, and `8.3 h` 498.00000000000006 (finding 1 of review of #1177).
+    #   Word between value and arrow leaves arrow after no value, so miss of count takes refusal.
+    proc reflected(text: string, cells: array[3, string], state, cell: string): seq[string] =
+      ## Read findings of reflection whose one row of state and cell quotes block of one estimate.
+      heldReflection(blockEstimate(text, cells), "## Reflection\n\n| # | State | Estimate @ 90% " &
+        "| Result |\n| --- | --- | --- | --- |\n| 1 | " & state & " | " & text & " | " & cell &
+        " |\n")
+    for (text, cells, bound, past, side) in [
+        ("The builder takes 60 to 246 min.", ["1 h", "2 h", "4.1 h"], "246 min", "247 min", "↑"),
+        ("The builder takes 498 to 600 min.", ["8.3 h", "9 h", "10 h"], "498 min", "497 min",
+        "↓")]:
+      check reflected(text, cells, "✅", bound).len == 0
+      check reflected(text, cells, "⬜", past & " " & side).len == 0
+      check reflected(text, cells, "⬜", bound & " " & side) ==
+        @[REFUSAL_ARROW & bound & " " & side & "` for claim `1`"]
+    const counted = ("It ranks 3 to 11 findings.", ["3", "6", "11"])
+    check reflected(counted[0], counted[1], "✅", "11 findings").len == 0
+    check reflected(counted[0], counted[1], "⬜", "12 ↑").len == 0
+    check reflected(counted[0], counted[1], "⬜", "12 findings ↑") ==
+      @[REFUSAL_ARROW & "12 findings ↑` for claim `1`"]
 
 
   test "result of number of bullets hit or missed opens with value in unit of its text (#1028)":
