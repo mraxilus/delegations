@@ -7,10 +7,13 @@
 ##   Laws: wedge of two points is line, and of three plane at rga4d; wedge of two round points is
 ##     dipole, of three circle, and of four sphere at cga5d. Each wedge equals library's on whole
 ##     multivectors.
-##   Motion laws, at all four: product of two reflections lies in motor, and of one or three in
-##     flector. Reflection is in line at rga3d, plane at rga4d, circle at cga4d and sphere at
-##     cga5d. So motor holds even antigrades, as book gives it, and its grades are odd at rga3d
-##     and cga5d, even at rga4d and cga4d; each type holds 2ⁿ⁻¹ coefficients.
+##   Parity laws, at all nine: `MultivectorEvenAnti` holds bases of even antigrade, n less
+##     grade, and `MultivectorOddAnti` those of odd. Each is alias of grade type of same bases,
+##     and product of two of odd antigrade is of even antigrade, as type and as value.
+##   Motion laws, at all four: `Motor` is `MultivectorEvenAnti` and `Flector` is
+##     `MultivectorOddAnti`, so each names one parity at every dimension. Product of two
+##     reflections lies in motor, and of one or three in flector. Reflection is in line at rga3d,
+##     plane at rga4d, circle at cga4d and sphere at cga5d; each type holds 2ⁿ⁻¹ coefficients.
 ##   At cga5d, bases of each operator of chapter 5 of book lie in type its text names: rigid
 ##     motor, translation, circle rotation and dilation in motor; rigid flector and sphere in
 ##     flector.
@@ -23,8 +26,8 @@
 ##   Prints name compiler gives type of wedge of two points, and of binding declared with object
 ##     name, since alias adds no type to print.
 ##   At compile time, holds that each name stands where guards of change declare it alone.
-##     Claim also runs it at rga5d and cga3d, where no name stands, so each guard is held both
-##     ways.
+##     Claim runs it at all nine algebras, five where no object name stands, so each guard is
+##     held both ways.
 
 {.experimental: "strictFuncs".}
 
@@ -42,6 +45,9 @@ const  # Fix algebras each set of names stands at, as guards of change give them
   HAS_MOTORS = HAS_NAMES_RIGID or HAS_NAMES_CONFORMAL  ## Motor and flector: all four algebras.
 
 static:
+  doAssert declared(MultivectorEvenAnti) and declared(MultivectorOddAnti),
+    &"`MultivectorEvenAnti` and `MultivectorOddAnti` must stand at each algebra; got " &
+    &"`{DIMENSIONS=}`, `{IS_CONFORMAL=}`."
   doAssert declared(Point) == HAS_NAMES_RIGID,
     &"`Point` must stand at rga3d and rga4d alone; got `{DIMENSIONS=}`, `{IS_CONFORMAL=}`."
   doAssert declared(Motor) == HAS_MOTORS and declared(Flector) == HAS_MOTORS,
@@ -79,12 +85,47 @@ proc sample[B: static Bases](t: typedesc[MultivectorOf[B]]): MultivectorOf[B] =
   toMultivectorOf[bases(Multivector), B](m)
 
 
-func holdParity(m: Multivector, is_even: bool) =
-  ## Hold that widened multivector lies in grades of one parity alone.
+func isEvenAnti(basis: Basis): bool =
+  ## Tell whether antigrade of basis, n less its grade, is even.
+  (DIMENSIONS - int(basis.grade)) mod 2 == 0
+
+
+func basesParityAnti(is_even: bool): Bases =
+  ## Collect each basis whose antigrade has parity asked.
   for basis in Basis:
-    if (int(basis.grade) mod 2 == 0) != is_even:
+    if basis.isEvenAnti == is_even: result.incl basis
+
+
+func holdParityAnti(m: Multivector, is_even: bool) =
+  ## Hold that widened multivector lies in antigrades of one parity alone.
+  for basis in Basis:
+    if basis.isEvenAnti != is_even:
       doAssert m[basis] == 0,
-        &"Basis-set type of one parity must hold no basis of other; got `{m[basis]}` at `{basis}`."
+        &"Type of one antigrade parity must hold no basis of other; got `{m[basis]}` at `{basis}`."
+
+
+proc holdParityNames() =
+  ## Hold that each parity named by antigrade holds its bases, as alias of grade type, and that
+  ##   product of two of odd antigrade is of even antigrade, and of three of odd.
+  doAssert bases(MultivectorEvenAnti) == basesParityAnti(is_even = true),
+    &"`MultivectorEvenAnti` must hold bases of even antigrade; got `{bases(MultivectorEvenAnti)}`."
+  doAssert bases(MultivectorOddAnti) == basesParityAnti(is_even = false),
+    &"`MultivectorOddAnti` must hold bases of odd antigrade; got `{bases(MultivectorOddAnti)}`."
+  when DIMENSIONS mod 2 == 0:
+    doAssert MultivectorEvenAnti is MultivectorEven and MultivectorOddAnti is MultivectorOdd,
+      "At even n, each antigrade parity must be alias of grade type of same parity."
+  else:
+    doAssert MultivectorEvenAnti is MultivectorOdd and MultivectorOddAnti is MultivectorEven,
+      "At odd n, each antigrade parity must be alias of grade type of other parity."
+  for _ in 1..SAMPLES:
+    let (a, b, c) =
+      (sample(MultivectorOddAnti), sample(MultivectorOddAnti), sample(MultivectorOddAnti))
+    doAssert (a ⟇ b) is MultivectorEvenAnti,
+      "Product of two of odd antigrade must be type of even antigrade."
+    doAssert (a ⟇ b ⟇ c) is MultivectorOddAnti,
+      "Product of three of odd antigrade must be type of odd antigrade."
+    doAssert (a ⟇ b).toMultivector =~ (a.toMultivector ⟇ b.toMultivector),
+      &"Product of two of odd antigrade must equal library's; got `{(a ⟇ b).toMultivector}`."
 
 
 func holdWithin(m: Multivector, b: Bases, what: string) =
@@ -99,15 +140,17 @@ when HAS_MOTORS:
     ## Hold size and parity of motor and flector, and that product of two reflections lies in
     ##   motor, and of one or three in flector.
     ##   `T` is object each reflection is in: line at rga3d, plane at rga4d, circle at cga4d,
-    ##     sphere at cga5d. Motor holds even antigrades, so its grades are even where n is.
+    ##     sphere at cga5d. Motor holds even antigrades at each, as book gives it.
+    doAssert Motor is MultivectorEvenAnti and Flector is MultivectorOddAnti,
+      "Motor must be type of even antigrade, and flector of odd, at every dimension."
     const coefficients = 1 shl (DIMENSIONS - 1)  #  Coefficients of one parity: half of 2ⁿ.
     doAssert sizeof(Motor) == coefficients * sizeof(Coefficient),
       &"Motor must hold {coefficients} coefficients; got `{sizeof(Motor)}` bytes."
     doAssert sizeof(Flector) == coefficients * sizeof(Coefficient),
       &"Flector must hold {coefficients} coefficients; got `{sizeof(Flector)}` bytes."
     for _ in 1..SAMPLES:
-      holdParity(sample(Motor).toMultivector, is_even = DIMENSIONS mod 2 == 0)
-      holdParity(sample(Flector).toMultivector, is_even = DIMENSIONS mod 2 == 1)
+      holdParityAnti(sample(Motor).toMultivector, is_even = true)
+      holdParityAnti(sample(Flector).toMultivector, is_even = false)
       let (a, b, c) = (sample(T).toMultivector, sample(T).toMultivector, sample(T).toMultivector)
       holdWithin(a, bases(Flector), "One reflection must lie in flector")
       holdWithin(a ⟇ b, bases(Motor), "Product of two reflections must lie in motor")
@@ -138,6 +181,7 @@ when HAS_NAMES_CONFORMAL and DIMENSIONS == 5:
 proc main(): int =
   ## Hold laws on seeded samples; print where they hold and name compiler prints, and exit zero.
   randomize(SEED)
+  holdParityNames()
   when HAS_NAMES_RIGID:
     for _ in 1..SAMPLES:
       let (p, q) = (sample(Point), sample(Point))
@@ -231,7 +275,8 @@ proc main(): int =
       name(typeof(a ∧ point)), ", and binding declared as flat line prints as ",
       name(typeof(line))
   else:
-    echo "object-names: no name stands at this algebra"
+    echo "object-names: parity names hold at ", DIMENSIONS, "D ",
+      if IS_CONFORMAL: "conformal" else: "rigid", "; no object name stands at this algebra"
   0
 
 
