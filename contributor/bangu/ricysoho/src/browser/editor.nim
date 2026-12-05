@@ -201,8 +201,9 @@ func isShortcut*(action: Action, code: string, is_alt, is_control, is_meta: bool
 func ariaKeys*(action: Action): string =
   ## le batke be `action` ta'i le javni pe `aria-keyshortcuts` mu'u `Alt+ArrowUp`
   ##   .i le javni cu cpedu le cmene pe `KeyboardEvent.key` gi'e na cpedu lo sinxa po'u `↑`
-  let shortcut = SHORTCUTS[action]
-  let key = if shortcut.code.startsWith("Key"): shortcut.code[3 .. ^1] else: shortcut.code
+  let
+    shortcut = SHORTCUTS[action]
+    key = if shortcut.code.startsWith("Key"): shortcut.code[3 .. ^1] else: shortcut.code
   if shortcut.is_alt: "Alt+" & key else: key
 
 
