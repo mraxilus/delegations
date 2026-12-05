@@ -195,14 +195,26 @@ groups and their words on 2026-11-29.
 - Another name of that rule on that line keeps its own help, or the reason of its own refusal.
   Rejected: a fold by path, line and rule alone, since it gives one reason to each name of the
   line.
-- A new name that stands in the file, or shadows a global, clashes (`Plan.is_clash`). The fix
-  refuses that very name, so the help reads `rename by hand to another name, since <reason>`. No
-  finding then expects that name, and the reason names the spelling that the file holds, as
-  `scalarAnti` for `scalar_anti`. `koch fix` gives the same help and the same value expected
-  (`helpRefused` and `expectedRefused` of `rewrites.nim`).
+- A new name that the fix refuses itself clashes (`Plan.is_clash`). It stands in the file, shadows
+  a global, or is a keyword or `result`. Or the case rename or the cut refuses it, since it reads as
+  a new acronym, names the routine of the entry block, or is not in the case of its kind
+  (`CaseRename.is_clash`).
+- The fix refuses that very name, so the help reads `rename by hand to another name, since
+  <reason>`. No finding then expects that name, and the reason names the spelling that the file
+  holds, as `scalarAnti` for `scalar_anti`.
+- Rejected: a clash for each refusal. A refusal of a site, such as a fenced line or a file that
+  does not compile, says nothing against the new name, so its finding still expects that name.
+- `koch fix` gives the same help and the same value expected (`helpRefused` and `expectedRefused`
+  of `rewrites.nim`), where `planText` or `planRename` refuses.
+- Gap: `koch fix` drops `CaseRename.is_clash`, so it still expects a new name that the case rename
+  or the cut refuses itself. That part of #1138 falls to the curator of audit.
 - A refused entry block gives its reason in the help of its finding (`checkBlockEntry`).
 - Verified by `suites/test_report.nim`, for the mark in both forms, and by
   `suites/test_command.nim` and `suites/test_packages.nim`, for each refused rename and each clash.
+  `suites/test_names.nim`, `suites/test_cuts.nim` and `suites/test_rewrites.nim` hold which refusal
+  clashes.
+- Unverified: the clash of a new name that is not in the case of its kind. No name in the suites
+  reaches that refusal.
 - Cost: a composed rename of case gives its reason to the finding of the cut too. The expected
   value of each finding stays that of its own rule, unless it is the name that clashes.
 
@@ -925,7 +937,8 @@ by word, in its own case. `rewrites.nim` plans the rename from what the pass res
 - Each edit spans the name token at its site, because Nim reads `tmpDir` as `tmp_dir`. Verified
   by `suites/test_rewrites.nim`.
 - A new name that is a keyword, or `result`, refuses the rename, because the compiler reads either
-  as something else. Verified by `suites/test_rewrites.nim`.
+  as something else. It clashes, so the help asks for another (`## Renderer`). Verified by
+  `suites/test_rewrites.nim`.
 - Cost: the scope is the caller's. The command line reads the project of the nearest nimble file,
   and writes only the named files (D2 a of #558). `koch` reads the project and the root files.
 - Cost: overloads in one file share the qualified name of a parameter. So a named argument to
@@ -975,7 +988,8 @@ refusal gives its reason as the help of its finding, which stays for the hand (`
 - A member without its own string is refused, because `$` reads its name, and output often
   shows it.
 - A name that its line declares twice is refused, and so is a new name that reads as a new
-  acronym.
+  acronym. So is a new name that names the routine of the entry block. Each new name refused so
+  clashes, so the help asks for another (`## Renderer`).
 - Rejected: a rename of a placeholder (V.12). Its letter is the initial of what it ranges over,
   which is a choice.
 - Cost: a renamed field or type changes what `$`, `%` and `fieldPairs` print of it. Reading holds
