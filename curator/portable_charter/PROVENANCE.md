@@ -23,10 +23,13 @@ its own, where it needs nothing from this one.
 
 **`PORTABLE_CHARTER.md` keeps each rule of content, and drops each rule of coordination.** It keeps
 the eleven articles, condensed, with the numbers of the source, so that a citation in code matches
-the source. It keeps the tests, the record, the commits, the toolchain, the data and the prose. It
-drops the roles, the labels, the carried list and the sign-off tables. It also drops the subagents,
-the stamps, the drift check, the asset store and the log of claims. None of these exists in one
-isolated repository, with one delegate.
+the source. Two sections hold Article XI: The record, and Commits and branches. A rule that the core
+folds into another leaves a gap in the numbers.
+
+It keeps the tests, the record, the commits, the toolchain, the data and the prose. It drops the
+roles, the labels, the carried list and the sign-off tables. It also drops the subagents, the
+stamps, the drift check, the asset store and the log of claims. None of these exists in one isolated
+repository, with one delegate.
 
 **`PORTABLE_CHARTER.md` holds each decision, and `STYLE.md` holds how Nim spells it, so a project
 changes its language by a change of `STYLE.md` alone.** The Architect asked for this split, so that
@@ -43,9 +46,9 @@ there.
 - The core is `PORTABLE_CHARTER.md` and not `AGENTS.md`, so that no harness reads it as the entry
   file of this folder. A project copies it as `AGENTS.md`. The style keeps the name `STYLE.md`, as
   in a project.
-- Each file names its version in its first line, and the core also names the commit that it
-  distils. The style names the version of the core that it spells. The `Rules` row of a project
-  names both versions.
+- Each file names its version in its first line, and the core also names the date of the charter
+  that it distils. The style names the version of the core that it spells. The `Rules` row of a
+  project names both versions.
 - Cost: a project reads two files and keeps them in step. Where they disagree, the core wins
   until the Architect rules, and the delegate reports it. A style file for another language
   waits for the Architect.
@@ -79,14 +82,14 @@ commits come from `CONTRIBUTOR.md`, Branch and commits. Its rules of report and 
 - Cost: a rule that the checker holds, and no root file states, reaches the core by reading alone.
 - Rejected: a test of this project that holds the stamp. The planner runs a suite only where code
   of its project changes (`plan.nim`), so it runs on no branch that changes the charter alone.
-- Rejected: the commit that the core names, as the link. A port reaches `main` as a squash
+- Rejected: a commit in the first line of the core, as the link. A port reaches `main` as a squash
   merge, which no branch can name before it lands.
 - Rejected: `CURATOR.md` and `COORDINATOR.md`, which hold rules of coordination alone.
 
 ## Gate and rules of form
 
 **The gate needs no network and no other repository, so the delegate checks form by reading.** The
-Architect ruled this, as D2 c of the review, because a project can lack access to the network and to
+Architect ruled this, as D2 c of #1170, because a project can lack access to the network and to
 this repository. So the rules of form stand in words. `PORTABLE_CHARTER.md`, Article X, holds each
 one that holds in any language, and `STYLE.md`, Form, holds those of Nim. The gate runs the tests,
 the commit rules, and the drive of a page where one exists.
@@ -101,12 +104,12 @@ count of blank lines holds between two definitions alone, since knoller reads no
 Import groups keep their order, with no blank line asked between them, since the repository
 splits on that blank line and the probe has none.
 
-**A style file may name the standard formatter of its language, and its output then wins.**
-The Architect ruled this, as D5 a. A language with a standard formatter, such as Go or Rust,
+**A style file may name the standard formatter of its language, and its output then wins.** The
+Architect ruled this, as D5 a of #1170. A language with a standard formatter, such as Go or Rust,
 would otherwise fight the core at each run of that formatter. The output replaces each rule of
-Article X that the formatter settles, and the rest of the article stands. The gate runs the mode
-of the formatter that only checks, since the formatter comes with the toolchain and needs no
-network. Cost: two projects in two languages can differ in layout.
+Article X that the formatter settles, and the rest of the article stands. The gate runs the mode of
+the formatter that only checks, since the formatter comes with the toolchain and needs no network.
+Cost: two projects in two languages can differ in layout.
 
 The Nim style names no formatter, so each rule of Article X holds there. `nimpretty` ships with
 Nim 2.4.2, but it drops one of the two spaces before a trailing doc, which X.9 asks for. Verified
@@ -116,13 +119,13 @@ that way.
 ## Branch and missing network
 
 **The delegate works on a branch, never commits to `main`, and the Architect merges each
-delivery.** The Architect ruled this, as D1 a, because the merge is the one point where the
+delivery.** The Architect ruled this, as D1 a of #1170, because the merge is the one point where the
 Architect reads each delivery before it lands. Cost: each delivery waits for the Architect.
 
-**Where nothing can supply a package, a font face or a browser, that is a finding.** The
-Architect ruled this, as D4 a. It extends the rule on a compiler pin that nothing can serve,
-and it keeps the rule against vendored source. Cost: a project with no network stops at its
-first missing dependency until the Architect acts.
+**Where nothing can supply a package, a font face or a browser, that is a finding.** The Architect
+ruled this, as D4 a of #1170. It extends the rule on a compiler pin that nothing can serve, and it
+keeps the rule against vendored source. Cost: a project with no network stops at its first missing
+dependency until the Architect acts.
 
 ## Worked example
 
@@ -143,10 +146,10 @@ holds the version that builds koch. Verified by `test_modulus_4.nim` and `test_m
 
 ## Python style
 
-**`python/STYLE.md` spells version 5 of `PORTABLE_CHARTER.md` in Python, with uv, ruff, ty, pytest
+**`python/STYLE.md` spells version 6 of `PORTABLE_CHARTER.md` in Python, with uv, ruff, ty, pytest
 and hypothesis.** The Architect named uv, ruff and hypothesis, and ruled ty the checker of types (D6
-b). This delegate chose pytest. The file has the sections of `PORTABLE_CHARTER.md`, The style file,
-in order.
+b of #1170). This delegate chose pytest. The file has the sections of `PORTABLE_CHARTER.md`, The
+style file, in order.
 
 - The Python style lives in `python/`, so that the Nim style stays the nearest `STYLE.md` to
   `PORTABLE_CHARTER.md`. So the audit holds the sections of the Nim style alone, and reading holds
@@ -157,22 +160,21 @@ in order.
   example. The reason of each stands beside it. A rule is off where it contradicts the core or
   the formatter, or where it asks for text that the core does not ask for.
 
-**The worked example lives only as code blocks, so no test of this repository runs it.** The
-checker refuses each kind of file that it does not read, such as `.py` and `.toml` (check
-`KindFile`). The Architect ruled that the example stays checked by hand (D7 a). A test here would
-need the repository to admit Python for one example.
+**The worked example lives only as code blocks, so no test of this repository runs it.** The checker
+refuses each kind of file that it does not read, such as `.py` and `.toml` (check `KindFile`). The
+Architect ruled that the example stays checked by hand (D7 a of #1170). A test here would need the
+repository to admit Python for one example.
 
 Verified by hand on 2026-12-03, in a copy outside this repository. The cache of uv held each
 package, `.venv` was absent, and each request to the network was refused. Each command of the
 Worked example then passed. A script copied each code block from the file that passed, and
 compared the two byte for byte.
 
-**ty checks the types, as the Architect ruled (D6 b), so a tempting operator takes a parameter
-of type `Never`.** ty does not see a deprecated operator method through its operator. A parameter
-of type `Never` makes ty refuse each use, and the body raises the message that names the
-alternative at run. Verified on 2026-12-03: ty 1.1.0 refused `Step(0) < Step(1)`, and the run
-raised the message. Cost: the message of ty names no alternative, so the alternative shows at run
-alone.
+**ty checks the types, as the Architect ruled (D6 b of #1170), so a tempting operator takes a
+parameter of type `Never`.** ty does not see a deprecated operator method through its operator. A
+parameter of type `Never` makes ty refuse each use, and the body raises the message that names the
+alternative at run. Verified on 2026-12-03: ty 1.1.0 refused `Step(0) < Step(1)`, and the run raised
+the message. Cost: the message of ty names no alternative, so the alternative shows at run alone.
 
 - Rejected by that ruling: mypy, which reports a deprecated operator method through its operator
   once its code `deprecated` is on. Verified on 2026-12-03 with mypy 2.4.1, where ty 1.1.0

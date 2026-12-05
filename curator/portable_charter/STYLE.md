@@ -1,6 +1,6 @@
 # Nim style
 
-Version 2. This file spells version 5 of `AGENTS.md` in Nim. Each rule below names the decision
+Version 3. This file spells version 6 of `AGENTS.md` in Nim. Each rule below names the decision
 of `AGENTS.md` that it spells, as (VI.9). Copy this file into a project as `STYLE.md`, beside
 `AGENTS.md`.
 
@@ -100,7 +100,7 @@ of `AGENTS.md` that it spells, as (VI.9). Copy this file into a project as `STYL
   come first, then those with one.
 - The block of one configuration is `when` (X.11).
 - A parameter with a literal default states no type (`as_exclusions = false`). A default from a
-  named constant states its type, and a field always states its type (X.12).
+  named constant states its type, and a field always states its type.
 
 ## Idioms
 

@@ -1,7 +1,7 @@
 # How to work in this project
 
-Version 5. This file distils the charter of `mraxilus/delegations` at commit `d44ba6f`, of
-2026-12-03, for one delegate who works alone in one repository.
+Version 6. This file distils the charter of `mraxilus/delegations` as of 2026-12-05, for one
+delegate who works alone in one repository.
 
 You are the one delegate of this project. A model writes every line here, under the direction
 of the Architect. The Architect decides each design, reads the work and merges it, and writes no
@@ -15,7 +15,9 @@ worked example. A project changes its language by a change of `STYLE.md` alone (
 
 Every rule below is a decision already made, so apply it. Where a task forces you to break a
 rule, say so, and write down the cost. Each rule keeps its number from the source charter, as
-(IV.4), so a gap in the numbers marks a rule that this file leaves out.
+(IV.4). A gap in the numbers marks a rule that this file leaves out, folds into another rule, or
+moves to a section of its own. Article XI stands in two sections: The record, and Commits and
+branches.
 
 An example here shows a decision, and `STYLE.md` shows how the language spells it. Where the two
 files disagree, follow this file, and report the disagreement. The one exception is a standard
@@ -99,9 +101,9 @@ The verb `check` is the gate. It runs these steps in order, and stops at the fir
 4. The verb `drive`, where the project builds a page.
 
 The gate needs no network and no other repository, because a project can have neither. So a
-formatter that the gate runs comes with the toolchain. No tool checks the rules of names, docs
-and comments, or a rule of form that no formatter settles. Your reading holds each of them,
-before each commit and again over the whole diff before you stop.
+formatter that the gate runs comes with the toolchain. A checker that `STYLE.md`, Gate, names
+can hold some rules of names, docs, comments and form. Your reading holds each other rule, before
+each commit and again over the whole diff before you stop.
 
 ## The style file
 
@@ -122,8 +124,8 @@ headings and in this order, so that one style file can replace another:
   and messages (IV.4, IV.5), and each other idiom of the language.
 - `## Tests`: the framework, the name of a test file, the stub of a matrix (IX.7), a skip
   (IX.9) and a seed (IX.3).
-- `## Worked example`: a small project that follows each rule of both files, with the command
-  that shows that it passes the gate.
+- `## Worked example`: a small project that follows each rule of both files, and how it passed
+  each step of the gate.
 
 A style file opens with its own version line, which names the version of this file that it
 spells. A language with no style file waits for the Architect.
@@ -170,25 +172,30 @@ spells. A language with no style file waits for the Architect.
    range is narrower than the code allows, the check holds the safe range, and a comment says
    what narrowed it. Nothing dispatches on configuration at runtime.
 6. Key derived runtime state on a revision that its writers own, behind the private fields of
-   one module. A restore, such as an undo or a load, issues a revision newer than any revision
-   issued before.
+   one module. Each restore, such as an undo or a load, goes through one procedure. It issues a
+   revision newer than any revision issued before, and never the revision of the snapshot. A key
+   that can alias is a sentinel (IV.4).
 7. Retreat from an abstraction where it damages understanding, or where it costs more than it
    gives. Record the cost that forced the retreat.
 8. Never depend on what the project exists to understand: derive it. Prefer the standard library
    for each other need. An external concern, such as windowing or a codec, may be a dependency.
    The module that imports it says why.
 9. Duplicate only what a real constraint forces, such as a target that cannot share the
-   dependencies of the original. Each copy names its original. Where one language compiles to
-   another, write the source language, and keep the crossing narrow.
+   dependencies of the original. Each copy names its original. Where both stand in one project,
+   each names the other, and a fix to one is finished only when you check both. Where one
+   language compiles to another, write the source language, and keep the crossing narrow.
 
 ## Article III: Notation is the surface
 
 1. **Notation gate.** Where the domain has a canonical notation, that notation is the canonical
-   spelling. Use Unicode for an operator, and for a variable that an equation names. Every other
-   identifier is ASCII. Where the domain has no notation, use plain names only.
+   spelling. Use Unicode for an operator, and for a variable that an equation names, where the
+   language allows it, and the closest faithful rendering otherwise. Every other identifier is
+   ASCII. Where the domain has no notation, use plain names only.
 2. Each symbolic operator has exactly one named alias: a verb for an operation, and the bare noun
    for a property. The alias forwards, and never implements the operation again. Symbols are for
-   equations, and names are for callers.
+   equations, and names are for callers. A second common name for the operation goes in the doc,
+   and never in a second alias. A second symbol stands only where the readers of the language
+   expect it, as `*` for scaling by a scalar.
 3. Where the authority has no glyph, coin one systematically, and register it in the table of
    operators in the header. Related glyphs show their relation.
 4. The doc of the symbol says what the operation is and what it is called. The doc of the alias
@@ -220,8 +227,9 @@ spells. A language with no style file waits for the Architect.
 6. **Storage gate.** A small, closed domain that the build knows gets fixed storage, indexed by
    an enumeration, which carries a live bound. At runtime, use no growing heap structure. Dynamic
    data takes an arena that owns its lifetime, and a temporary takes a scratch arena. Each walk
-   runs to the bound, and never to the capacity. Hold a handle into an arena, and never a
-   reference.
+   runs to the bound, and never to the capacity. Prefer a flat value over a reference, so that
+   the caller controls the memory, at the copy cost that Article VII makes visible. Where identity
+   is needed, hold a handle into an arena, and never a reference.
 7. Before you merge several states or paths into one, read the old code. List each behaviour
    that it carried for each state: visibility, enablement, position and timing. A request that
    names one behaviour to keep is no licence to drop the rest.
@@ -429,7 +437,8 @@ each commit, and the gate runs its mode that only checks.
    and its thin lowering last.
 8. A presentation target ships each font face that it draws with. Noto Serif sets headings, Noto
    Sans sets body and interface text, and Commit Mono sets code, data and figures, with its
-   ligatures. A Noto font face ships whole, and never as a subset.
+   ligatures. That split is a preference of the Architect rather than a finding, so taste
+   decides, and the record says so. A Noto font face ships whole, and never as a subset.
 9. A space in an expression stands only where this list puts it, and where `STYLE.md`, Form,
    adds an exception:
    - one on each side of a binary operator, and of `=`;

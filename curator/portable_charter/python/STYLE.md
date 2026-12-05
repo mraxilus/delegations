@@ -1,6 +1,6 @@
 # Python style
 
-Version 2. This file spells version 5 of `AGENTS.md` in Python. Each rule below names the
+Version 3. This file spells version 6 of `AGENTS.md` in Python. Each rule below names the
 decision of `AGENTS.md` that it spells, as (VI.9). Copy this file into a project as `STYLE.md`,
 beside `AGENTS.md`.
 
