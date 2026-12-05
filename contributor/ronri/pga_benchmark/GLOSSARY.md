@@ -233,12 +233,12 @@ _Avoid_: magnitude, dual number, dual scalar
 
 **Even antigrade**:
 The parity of the bases whose antigrade, the dimension count less the grade, is even, and of a
-multivector that holds only those bases. A motion operator has even antigrade at every algebra.
+multivector that holds only them. A motion operator has even antigrade at every algebra.
 _Avoid_: antieven
 
 **Odd antigrade**:
 The parity of the bases whose antigrade, the dimension count less the grade, is odd, and of a
-multivector that holds only those bases. A reflection operator has odd antigrade at every algebra.
+multivector that holds only them. A reflection operator has odd antigrade at every algebra.
 _Avoid_: antiodd
 
 **Motion operator**:
