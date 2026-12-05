@@ -4,7 +4,7 @@
 
 import std/[algorithm, os, sequtils, strutils, unittest]
 import ../../../knoller/src/knoller
-import ../../src/[audit, domains, findings, prose_own, provenance]
+import ../../src/[audit, domains, findings, prose_own, provenance, scope]
 import ./fixtures
 
 
@@ -82,6 +82,37 @@ suite "Audit":
       .stampRules != mixed.stampRules  # mixed section
     let longer = guide.replace("## Output contract", "## Output contract notes")
     check good.replaced("GUIDE.md", longer).stampRules != good.stampRules  # heading read whole
+
+
+  test "Ported row reads each source whole, and blocks branch that can port (D9 of #1169)":
+    # Case as found: `curator/portable_charter` distils root files, process included, and its
+    #   own suite ran on no branch that changed one of them alone (`plan.nim`).
+    let
+      good = treeGood()
+      path = DIRECTORY_AUDIT & "/PROVENANCE.md"
+      row = "| " & PORTED & " | " & good.stampPorted & " |\n| Review |"
+      ported = good.replaced(path, textProvenance(stamp(TEXT_RULES)).replace("| Review |", row))
+    var sources: seq[string]
+    for source in SOURCES_PORT:
+      for e in good:
+        if e.path == source: sources.add e.content
+    check sources.len == SOURCES_PORT.len and good.stampPorted == sources.stamp  # whole, in order
+    check ported.auditTree.len == 0  # current row passes
+    # Domain: section of process, entry file and root glossary, which move no Rules row.
+    let guide = TEXT_RULES[4] & TEXT_PROCESS[4]
+    for (source, edited) in [
+      ("GUIDE.md", guide.replace("Sign off.", "Sign off, then stop.")),
+      ("AGENTS.md", "# Entry\n\nRead file of role first.\n"),
+      ("GLOSSARY.md", sources[^1].replace("Words.", "Shared words.")),
+    ]:
+      let found = ported.replaced(source, edited).auditTree
+      check found.mapIt((it.path, it.rule)) == @[(path, "koch.stale-port")]  # row alone moves
+      check splitHeld("curator/rules", found).own.len == 1  # branch writing source ports
+      check splitHeld("curator/audit/work", found).own.len == 1  # project ports itself
+      check splitHeld("curator/probe/work", found).held.len == 1  # other project holds it
+      check splitHeld("contributor/ronri/alpha/work", found).held.len == 1  # contributor too
+    let curator_only = ported.replaced("CURATOR.md", TEXT_CURATOR.replace("Duties.", "Changed."))
+    check curator_only.auditTree.len == 0  # CURATOR.md is no source
 
 
   test "word that glossary of project defines passes in that project alone (#1149)":
