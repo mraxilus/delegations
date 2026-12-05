@@ -13,10 +13,10 @@ beside `AGENTS.md`.
   `tsc` emits under `build/`, where `rewriteRelativeImportExtensions` turns each import of a
   `.ts` file into one of its `.js` file.
 - The manifest is `package.json`, as the worked example shows. It holds `name`, `version`,
-  `description`, `private`, `license`, `"type": "module"`, the pin of Node under `engines`, and
-  `devDependencies`. A licence that SPDX does not list takes the prefix `LicenseRef-`.
-- `.npmrc` sets `engine-strict=true`, so `npm ci` refuses each other version of Node. It also
-  sets `save-exact=true`, so `npm install` writes no range.
+  `description`, `private`, `license`, `"type": "module"`, the pins of Node and npm under `engines`,
+  and `devDependencies`. A licence that SPDX does not list takes the prefix `LicenseRef-`.
+- `.npmrc` sets `engine-strict=true`, so `npm ci` refuses each other version of Node or npm. It
+  also sets `save-exact=true`, so `npm install` writes no range.
 - The package manager is npm. Run `npm install --save-dev <package>` for a tool, and
   `package-lock.json` pins every package. Commit `package.json`, `package-lock.json` and `.npmrc`,
   and never `node_modules/`. `.gitignore` holds `node_modules/` and `build/`.
@@ -38,12 +38,13 @@ beside `AGENTS.md`.
 - The verb `test` runs `tsc`, then `node --throw-deprecation --test` over each stub
   `tests/test_*.ts`. `tsc` takes the place of a compiler, so a type error fails `test` before any
   test runs. Node runs each stub in its own process, so a configuration fails by name.
-- `--throw-deprecation` makes each deprecation fail the run, so no warning passes in silence.
+- `--throw-deprecation` makes each deprecation fail the run. Node has no flag that does the same
+  for each other warning, so such a warning prints and passes.
 
 ## Names
 
 - The case of each kind (V.1):
-  - a type and a member of an enum: `PascalCase`;
+  - a type and a member of a closed domain (a string literal of its union): `PascalCase`;
   - a callable: `lowerCamelCase`;
   - a local, a parameter and a field: `snake_case`;
   - a global: `SCREAMING_SNAKE_CASE`.
@@ -79,8 +80,8 @@ beside `AGENTS.md`.
   - `/** */` marks a doc, which the editor shows at each use, and which documentation tools read;
   - `//` and one space mark a comment, which no tool reads as a doc. No tool reads a doc of a
     module, so the header of a module is a comment.
-- A run of bindings shares one `const`, and each binding takes its own doc on the line before it
-  (VI.1, X.5).
+- A run of bindings shares one `const` (X.5). That `const` takes one doc for all its names on the
+  line before it, and each binding takes its own doc on the line before it too (VI.1).
 - A doc of one line stays on one line, as `/** Name identity step. */`. Each deeper nuance of an
   outline stands two spaces deeper, after its mark (VI.2).
 - `tsc` reads no doc, so reading holds each one.
@@ -104,9 +105,11 @@ beside `AGENTS.md`.
   (X.2).
 - Each statement ends with `;`, so no line joins the next by accident. A string takes single
   quotes, and a template literal only where it holds a value.
-- A call or a signature that does not fit puts one item on each line, with a comma after the last
-  (X.3). An expression that does not fit breaks after a binary operator, and each line after the
-  first takes four spaces more than the line where the statement opens.
+- A signature or a call that does not fit puts its items on one line of their own. Where that line
+  does not fit either, it puts one item on each line, with a comma after the last (X.3). A comma
+  after the last item keeps one item to a line, even where they fit. An expression that does not fit
+  breaks after a binary operator, and each line after the first takes four spaces more than the line
+  where the statement opens.
 - A guard clause that continues, breaks or returns may stand on one line, with no brace (X.4).
   Each `&&` beside a `||` takes parentheses, and so does `!` over a binary expression.
 - Imports come in the three groups of X.5: the built-ins of Node, then packages, then modules of
@@ -132,8 +135,8 @@ beside `AGENTS.md`.
   statement at module level that uses one comes after it (I.1).
 - **Poison:** TypeScript overloads no operator (IV.1). `tsc` refuses `+` and each other binary
   operator of arithmetic on an object, and lets `<` and unary `-` through. So a value type takes
-  `valueOf(): never`, whose body throws `TypeError` with the alternative. The run then refuses
-  each comparison, and a test holds that poison at run.
+  `valueOf(): never`, whose body throws `TypeError` with each alternative. The run then refuses
+  each comparison and each unary `-`, and a test holds that poison at run.
 - A tempting method takes a parameter of type `never`, and a body that throws `TypeError` with
   the alternative. `tsc` then refuses each call of it.
 - **Equality:** `===` compares two objects by identity. A value type of a small closed domain
@@ -147,9 +150,14 @@ beside `AGENTS.md`.
   `from<Source>` refuses each value outside its domain (IV.2, IV.8). Define only the operations
   that the domain has.
 - **Absence and floats:** return `T | undefined` for absence, and never `null`, `-1` or `NaN`
-  (IV.4). `noUncheckedIndexedAccess` gives each read of an index the type `T | undefined`, so
-  each read checks. Compare floats with one function of the project, with an absolute and a
-  relative tolerance (IV.5). `tsc` cannot refuse `===` on a `number`, so reading holds that rule.
+  (IV.4). Where a failed case still carries a value, return an object of the value and a named flag,
+  as `{ value, is_converged }`. `noUncheckedIndexedAccess` gives each read of an index the type
+  `T | undefined`, so each read checks. Compare floats with one function of the project, with an
+  absolute and a relative tolerance (IV.5). `tsc` cannot refuse `===` on a `number`, so reading
+  holds that rule.
+- **Assertions:** Node has no switch that drops a check, as `python -O` does. So an expensive
+  check runs under `if (SHOULD_ASSERT)`, a `const` that reads the option `<LIBRARY>_ASSERT` at
+  load (IV.4, II.5).
 - **Messages:** a template literal states its claim first, then quotes each value in backticks
   (IV.4). Never join a value to a message with `+`.
 - **Storage:** a closed domain is a union of string literals in `PascalCase`, which a `readonly`
@@ -157,7 +165,8 @@ beside `AGENTS.md`.
   table is a `readonly` array or a `ReadonlyMap`, built once, at load.
 - **Signatures:** annotate each parameter, each return and each exported binding, so that `tsc`
   checks each call. A routine of several parameters of one type takes one object of named
-  fields, so each call names its arguments (X.3).
+  fields, so each call names its arguments (X.3). A wrapper of one primitive converts by a
+  positional call, as `new Step(n)` does.
 - **Fields:** a field with no default is required. An optional field takes `?`, and
   `exactOptionalPropertyTypes` refuses an `undefined` written into it.
 - **Profiler:** profile from outside, as `node --cpu-prof`, so no module imports an instrument
@@ -178,8 +187,10 @@ beside `AGENTS.md`.
   one configuration twice.
 - A placeholder test passes `{ skip: '<reason>' }`, and never holds an empty body (IX.9).
 - A suite samples a large domain from a generator seeded by a named constant, and tries the edge
-  cases first, such as zero (IX.3). `Math.random` takes no seed, so the suite holds its own
-  generator, as the worked example does. No verdict reads the clock (IX.12).
+  cases first, such as zero (IX.3). Where a guard skips samples, the test counts each sample that
+  passed, and checks the count against a named floor, as `FLOOR_REFUSALS` (IX.3). `Math.random`
+  takes no seed, so the suite holds its own generator, as the worked example does. No verdict reads
+  the clock (IX.12).
 - The count of samples is a named constant beside its claims (IX.4).
 - A test that cannot run under one configuration passes `{ skip: '<reason>' }` there, from the
   option.
@@ -212,7 +223,8 @@ Copy its shape, and not its domain. Beside the files below, `.gitignore` holds `
   "license": "LicenseRef-Prosperity-3.0.0",
   "type": "module",
   "engines": {
-    "node": "22.23.5"
+    "node": "22.23.5",
+    "npm": "10.9.9"
   },
   "devDependencies": {
     "@types/node": "22.20.2",
@@ -274,8 +286,8 @@ save-exact=true
 //   Cost: test matrix runs one process per size.
 // Each position is one interned step, so `===` compares positions.
 //   Cost: ring holds `MODULUS` steps from load, at most 16.
-// Order of steps is poisoned at run, since ring has no order and checker lets `<` compare objects.
-//   Cost: each sort of steps names its key; in return no comparison ignores wrap.
+// Order and negation of steps are poisoned at run, since checker lets `<` and unary `-` through.
+//   Cost: each sort of steps names its key, and `−s` is `inverse`; no comparison ignores wrap.
 // Cost model unread: no hot path; each operation is one addition and one remainder (unmeasured).
 
 /** Count steps of ring; validated below. */
@@ -325,9 +337,11 @@ export class Step {
   }
 
 
-  /** Poison order of steps; each comparison calls this, and it raises. */
+  /** Poison order and negation of steps; each comparison and unary `-` call this, and it throws. */
   valueOf(): never {
-    throw new TypeError('Ring has no order; sort by `position` where order of positions is meant.');
+    throw new TypeError(
+      'Ring has no order or arithmetic; use `advance` or `inverse`, or sort by `position`.',
+    );
   }
 }
 
@@ -344,9 +358,12 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { MODULUS, Step, ZERO } from '../src/ring.ts';
 
+/** Name sampling constants of suite. */
 const
   /** Count integers drawn for each law over unbounded domain. */
   COUNT_SAMPLES = 200,
+  /** Name least refusals of run; each draw falls outside ring, save at odds of 16 in 2³². */
+  FLOOR_REFUSALS = COUNT_SAMPLES,
   /** Seed generator, so each run draws same integers. */
   SEED = 0,
   /** Name integers each draw tries first: zero, bounds of ring, and bounds of 32 bits. */
@@ -405,8 +422,9 @@ describe('ring laws', () => {
 
 
   test('reduction carries integer sum to advance', () => {
-    for (const x of drawIntegers()) {
-      for (const y of EDGES) {
+    const integers = [...drawIntegers()];
+    for (const x of integers) {
+      for (const y of integers) {  // each pair of draws, edges among them
         const sum = Step.fromPosition(reduce(x)).advance(Step.fromPosition(reduce(y)));
         assert.equal(sum, Step.fromPosition(reduce(x + y)));  // homomorphism
       }
@@ -415,19 +433,24 @@ describe('ring laws', () => {
 
 
   test('position outside ring is refused', () => {
+    let count_refused = 0;
     for (const n of [...drawIntegers(), 0.5, Number.NaN]) {
       if (Number.isInteger(n) && n >= 0 && n < MODULUS) continue;
       assert.throws(
         () => Step.fromPosition(n),
         { name: 'RangeError', message: /Position should be in range/ },
       );
+      count_refused++;
     }
+    assert.ok(count_refused >= FLOOR_REFUSALS);  // guard skips few
   });
 
 
-  test('order is poisoned', () => {
+  test('order and negation are poisoned', () => {
     const [a, b] = [Step.fromPosition(0), Step.fromPosition(1)];
-    assert.throws(() => a < b, { name: 'TypeError', message: /Ring has no order/ });  // at run
+    const poison = { name: 'TypeError', message: /Ring has no order or arithmetic/ };
+    assert.throws(() => a < b, poison);  // order, at run
+    assert.throws(() => -a, poison);  // negation, at run
   });
 });
 ```
@@ -438,6 +461,8 @@ describe('ring laws', () => {
 // Run shared suite on ring of four steps.
 
 process.env['RING_MODULUS'] = '4';
+
+/** Read ring size that module took from option. */
 const { MODULUS } = await import('../src/ring.ts');
 if (MODULUS !== 4) {
   throw new Error(`Stub should run alone in its process; got modulus \`${MODULUS}\`.`);

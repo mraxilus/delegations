@@ -245,12 +245,15 @@ Verified by hand on 2026-12-05, in a copy outside this repository. A script wrot
 the example into the style, so the blocks are the files, byte for byte. The cache of npm held
 each package, `node_modules/` was absent, and each request to the network was refused. Each
 command of the Worked example then passed, and `node --test` reported no failure at either size.
+Two faults put in on purpose each failed the suite at both sizes: a guard that skipped each draw,
+and a `Step` without `valueOf`.
 
-**`tsc` lets `<` compare two objects, so the order of a value type is poisoned at run alone.**
-`valueOf(): never` throws the message that names the alternative, and a test holds it. Verified
-on 2026-12-05 with `tsc` 7.0.2: it refused `+` and `*` on two steps, and a call of a parameter
-of type `never`. It let `<` and unary `-` through. Cost: no check refuses a comparison before the
-run, against IV.1.
+**`tsc` lets `<` and unary `-` through on objects, so the order and the negation of a value type
+are poisoned at run alone.** `valueOf(): never` throws a message that names each alternative:
+`advance`, `inverse`, or a sort by `position`. A test holds both. Verified on 2026-12-05 with
+`tsc` 7.0.2: it refused `+` and `*` on two steps, and a call of a parameter of type `never`. It
+let `<` and unary `-` through. Cost: no check refuses a comparison or a negation before the run,
+against IV.1.
 
 **Each position is one interned step, so `===` compares positions.** JavaScript compares two
 objects by identity, and no type can change that. So `assert.equal` holds each law of the ring
@@ -261,10 +264,14 @@ method `equals`, and reading holds each `===` on it.
 `node --test` runs each stub in its own process. Verified on 2026-12-05: with both stubs in one
 process, under `--experimental-test-isolation=none`, the second stub failed with its message.
 
-- `engine-strict` refuses each other Node at `npm ci`. Verified on 2026-12-05: with the pin moved
-  to 22.23.4, `npm ci --offline` failed with `EBADENGINE`.
+- `engine-strict` refuses each other Node or npm at `npm ci`. Verified on 2026-12-05: with the pin
+  of Node moved to 22.23.4, `npm ci --offline` failed with `EBADENGINE`. With the pin of npm moved
+  to 10.9.8, it failed with `Unsupported engine`.
 - `--throw-deprecation` fails the run on a deprecation. Verified on 2026-12-05: a call of
-  `new Buffer(1)` passed `node --test` without it, and failed the run with it.
+  `new Buffer(1)` passed `node --test` without it, and failed the run with it. Cost: each other
+  warning prints and passes, since no flag of `node --help` on Node 22.23.5 fails it.
+- An expensive check runs under an option of its own, `<LIBRARY>_ASSERT`, since Node has no switch
+  that drops a check. Verified on 2026-12-05: `node --help` lists none.
 - `import.meta.main` is true where Node runs the module, and false where another module imports
   it. Verified on 2026-12-05 on Node 22.23.5, where `tsc` typed it too.
 - `rewriteRelativeImportExtensions` writes the import of `./tool.ts` as `./tool.js` at emit, for a
