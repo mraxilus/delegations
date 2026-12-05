@@ -4529,8 +4529,12 @@ the 5th, 50th and 95th percentiles of the tokens, cost and time of past calls of
 delegate starts each range from it, then adjusts it for its case. Each call counts once, and its
 time is the result of its number of time. A cell under 3 calls takes `-`.
 
+- A number takes the unit of its cells, else of its text (`unitNumber`). On 2026-12-05, each
+  number of time in the logs is the time of its call.
 - The percentile runs straight between the two nearest ranks (Hyndman and Fan 1996, definition 7).
 - The spread reads the rows alone, since a tally of a prior keeps no figure of a call.
+- Cost: `start` and the verb read the logs twice, for the rates and for the spread. The review of
+  #1183 timed the two reads at 19 ms and 12 ms on 2026-12-05.
 - Rejected: the 50th of each estimate, which states what was predicted, and not what was used.
 - Verified by `suites/test_claims_scores.nim`.
 
@@ -4825,9 +4829,9 @@ and test, which is what the order of `koch check` rests on.
   at its first run. So the static pass costs about as much as the suites of the checker itself.
 - Assumed: the suites of `dance_ontology` and `pga_visualiser`, and each driven check, take
   minutes, so the static pass is cheap next to them.
-- The dead-export rule reads each source once. Rejected: a scan of every source for each export,
-  which took 1.1 s of a 2.07 s static pass inside koch on 2026-09-24. With one read, the static
-  pass took 1.11 s, 1.15 s and 0.98 s that day. With the scan, it took 1.97 s, 1.96 s and 1.82 s.
+- The dead-export rule reads each source once. Rejected: a scan of every source for each export.
+  On 2026-09-24 inside koch, the static pass took 0.98 s to 1.15 s with one read, and 1.82 s to
+  1.97 s with the scan.
 
 **The check of citations costs about half a second of the static pass.** Warm
 `nim r koch check-files` took 12.63 s, 12.82 s and 13.14 s at `9445bbdc7`, which holds the check. It
@@ -4836,16 +4840,17 @@ alternated, from separate worktrees, each with a cache of its own. All of it was
 Nim 2.4.0, on a four-core Intel Xeon 2.10 GHz container, timed with `date +%s.%N`.
 
 - A load near 0.9 spreads each set over 0.3 s to 0.5 s, so the gap of 0.78 s holds noise too.
-- Inside one process, `checkCitationsSection` took 432 ms to 526 ms in three rounds, while the
-  whole static pass took 11.7 s to 12.0 s.
+- At `9445bbdc7`, `checkCitationsSection` took 432 ms to 526 ms in three rounds, timed with
+  `std/monotimes`. The whole static pass then took 11.7 s to 12.0 s.
 - Assumed: most of that time is the scan of the comments of each file whose text holds `.md`.
   The words of a document are read at its first quote and not before, since most documents are
   cited by heading alone (Article VII.3).
 
 **The checks of imports cost about a fifth of a second of the static pass.** Warm
 `koch check-files` took a median of 12.60 s at `22dd79185`, which holds the checks. It took 12.47 s
-at `b033bae0d`, inside the spread of each set of three runs, on 2026-11-16. Inside one process, the
-check of paths took about 180 ms, and the check of drivers about 40 ms.
+at `b033bae0d`, inside the spread of each set of three runs. The runs alternated on 2026-11-16, with
+Nim 2.4.0 on the container above, timed with `date +%s.%N`. Inside one process on 2026-11-15, timed
+with `std/monotimes`, the check of paths took about 180 ms, and that of drivers about 40 ms.
 
 **A branch that changes the checker costs one project, and not every project.** On 2026-09-24,
 warm `nim r koch check` took 5.07 s, 5.07 s and 4.99 s over three consecutive runs. With the
@@ -4979,22 +4984,17 @@ Verified on 2026-12-05: `gh issue list` returns 403, as the harness closes Graph
 - Whether `watch.yml` fires from a `main` run that went red on its own. Each recorded firing
   was dispatched at a run already known to be red. So the reading and the reporting are proven,
   and the selection of the trigger is not. A red `main` is not worth causing to prove it.
-- Whether `koch fix` with no name reads the changed files rather than the changed projects. Every
-  verb that takes projects reads projects, so a run can rewrite a file that the branch did not
-  touch (Precedence 2).
+- Whether `koch fix` with no name reads the changed files rather than the changed projects. Each
+  verb reads projects, so a run can rewrite a file that the branch did not touch (Precedence 2).
 - Whether a rename should read the uses of its declaration through `dus`, as a second answer for
-  each site. The usage list of `WINDING` in `mesh.nim` at `c5c65db` holds the site that `def`
-  answers with `items`. So a rename that an implicit call refuses could be planned, at one more
-  command for each rename.
-- Whether NIF replaces Protocol Buffers once every project moves to Nim 3, as the Architect
-  wondered on 2026-11-10. A law of each suite would then hold the versions of each format, where
-  `buf breaking` holds them now.
+  each site. The uses of `WINDING` in `mesh.nim` at `c5c65db` hold the site that `def` answers
+  with `items`. So a rename that an implicit call refuses could be planned, at one more command.
+- Whether NIF replaces Protocol Buffers once every project moves to Nim 3 (Architect, 2026-11-10).
+  A law of each suite would then hold the versions of each format, as `buf breaking` does now.
 - Whether the English set should take each Markdown file below a project directory, except a
-  generated one such as `gaps.md`. Article VI.8 governs that prose, and duty 3 lets such a
-  widening land once the rest of the tree is clean. Measured on 2026-11-11, with
-  `design/README.md`, `simulation/README.md` and `simulation/verdicts.md` of `dance_ontology`
-  added to `PATHS_ENGLISH`, `nim r koch check-files` reported 5 findings, all in `verdicts.md`.
-  Until a widening lands, that prose holds Article VI.8 by reading alone.
+  generated one such as `gaps.md`. On 2026-11-11, three such files of `dance_ontology` in
+  `PATHS_ENGLISH` gave 5 findings of `nim r koch check-files`, all in `simulation/verdicts.md`.
+  Until duty 3 lets a widening land, that prose holds Article VI.8 by reading alone.
 - Whether drift should cover the root `GLOSSARY.md`. The acronym check reads its standards and terms
   as words that a name may take (`exemptions`), so it acts as a rule of content. Neither the stamp
   nor drift reads it, so a standard that `main` drops reaches no older branch before the merge.
