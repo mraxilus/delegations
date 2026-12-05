@@ -118,6 +118,8 @@ type CaseRename* = object
   renamed*: string  ## Name in case of its kind, each coined abbreviation spelled out (V.6).
   rule*: Rule  ## Rule rename fixes: case of name, or of member (V.1, V.11).
   refusal*: string  ## Why fix leaves rename to hand before semantic pass reads it; empty if none.
+  is_clash*: bool = false
+    ## Whether refusal is of new name itself, so help asks for another (`Plan.is_clash`).
   is_local*: bool  ## Binding no other module can name: local, or binding of entry block.
 
 
@@ -739,7 +741,7 @@ func renamesCase*(source: string, exempt: openArray[string]): seq[CaseRename] =
   ##   (V.1, V.11), each coined abbreviation spelled out too (V.6). Binding of entry block that
   ##   fix moves into `proc main` takes case of local, as it reads there.
   ##   Rename fix leaves to hand carries refusal: name foreign code reads, member `$` reads, name
-  ##     line declares twice, or new name that reads otherwise than rule asks.
+  ##     line declares twice, or new name that reads otherwise than rule asks, which clashes.
   ##   Placeholder (V.12) has none, nor generic parameter, which takes its letter: letter is
   ##     initial of what it ranges over, which is choice.
   let
@@ -793,8 +795,11 @@ func renamesCase*(source: string, exempt: openArray[string]): seq[CaseRename] =
       rename.refusal = "`$` of member reads its name"
     elif not renamed.isCased(casing):
       rename.refusal = "`" & renamed & "` " & RULES_CASE[casing].replace("is ", "is no ")
+      rename.is_clash = true
     elif acronyms.len > 0:
       rename.refusal = "`" & renamed & "` reads `" & acronyms[0] & "` as acronym"
+      rename.is_clash = true
     elif d.reach == Reach.Entry and renamed.identity == ROUTINE_ENTRY:
       rename.refusal = "`" & renamed & "` names routine of entry block"
+      rename.is_clash = true
     result.add rename

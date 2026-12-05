@@ -169,6 +169,7 @@ func renamesCut*(source: string; axes, words, exempt: openArray[string]): seq[Ca
   ## Read rename each declaration needs to put its words in order of cut, as `checkCuts` reports
   ##   it, in case of its kind, each coined abbreviation spelled out (V.1, V.6). Rename fix leaves
   ##   to hand carries refusal, as `renamesCase` gives it, or where define names constant.
+  ##   Refusal of new name itself clashes, as there.
   let
     tokens = source.tokens
     partners = tokens.partners
@@ -220,8 +221,10 @@ func renamesCut*(source: string; axes, words, exempt: openArray[string]): seq[Ca
       rename.refusal = "`$` of member reads its name"
     elif acronyms.len > 0:
       rename.refusal = "`" & renamed & "` reads `" & acronyms[0] & "` as acronym"
+      rename.is_clash = true
     elif d.reach == Reach.Entry and renamed.identity == ROUTINE_ENTRY:
       rename.refusal = "`" & renamed & "` names routine of entry block"
+      rename.is_clash = true
     result.add rename
 
 
