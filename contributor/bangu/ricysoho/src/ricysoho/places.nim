@@ -15,10 +15,13 @@
 ##   .i lo cmavo be `FA` cu cusku le stuzi pe le sumti poi le cmavo cu lidne ke'a to `CLL 9.3` toi
 ##   .i ba bo lo sumti poi na se tcita cu zvati lo bavla'i stuzi poi kunti to `CLL 9.3` toi
 ##   .i zo fi'a cu preti lo stuzi gi'e cusku no stuzi
+##   .i lo cmavo be `FA` jo'u zo ku cu rinka lo nu le stuzi cu kunti
 ##   .i lo sumti poi pa drata tcita cu lidne ke'a cu zvati no stuzi
 ##
 ## ni'o le stuzi pe pa tanru cu stuzi le romoi pagbu to `CLL 5.7` toi
 ##   .i ku'i va'o lo nu zo co zvati kei le pamoi pagbu cu ponse le stuzi to `CLL 5.8` toi
+##   .i ji'a lo sumti poi le selbri cu purla'i ke'a cu zvati lo stuzi pe le seltau gi'e cfari le
+##       remoi stuzi to `CLL 5.8` toi
 ##   .i lo cmavo be `SE` cu galfi lo porsi be lo stuzi pe le bavla'i pagbu po'o to `CLL 9.4` toi
 ##   .i se ki'u bo `place` cu stuzi le brivla ja'i lo liste
 ##   .ije `position` cu stuzi le selbri
@@ -29,11 +32,12 @@
 ##   .i le pamoi be ri cu zvati le remoi stuzi to `CLL 5.7` toi
 ##   .i lo sumti poi pa cmavo be `LE` cu krasi ke'a cu zvati le pamoi stuzi pe le selbri pe ke'a to
 ##       `CLL 9.4` toi
+##   .i ku'i lo sumti poi skicu lo selcmi cu zvati no stuzi to `CLL 6.4` toi
 ##   .i zo ke'a cu sinxa le sumti poi le jufra cu skicu ke'a to `CLL 8.1` toi
 ##   .i va'o lo nu ge no zo ke'a cu zvati le jufra gi le pamoi stuzi cu kunti kei le sumti cu
 ##       zvati le pamoi stuzi to `CLL 8.1` toi
 ##   .i lo sumti poi purla'i lo selbri pe lo jorne bridi cu zvati lo stuzi pe ro le selbri to
-##       `CLL 14.9` toi
+##       `CLL 14.9` .e `CLL 14.10` toi
 ##   .i lo sumti pe `tail-terms` poi lidne no selbri cu go'i ji'a
 
 {.experimental: "strictFuncs".}
@@ -75,10 +79,21 @@ type  # lo klesi pe lo stuzi
     position: int
     basis: Basis
 
+  Part {.pure.} = enum  ## le pagbu be pa selbri poi lo sumti cu zvati lo stuzi be ke'a
+    Whole  ## le selbri poi na vasru zo co
+    Tertau
+      ## le tertau pe pa selbri poi vasru zo co
+      ##   .i lo sumti poi purla'i le selbri po'o cu zvati lo stuzi pe le tertau
+    Seltau
+      ## le seltau pe pa selbri poi vasru zo co
+      ##   .i lo sumti poi le selbri cu purla'i ke'a po'o cu zvati lo stuzi pe le seltau
+
   State = object  ## lo sumti pe pa bridi ca lo nu tcidu
     heads: seq[Head]
     next: int  ## le stuzi poi le bavla'i sumti poi na se tcita cu zvati ke'a
     terms: seq[Term]
+    empty: seq[int]  ## lo stuzi poi lo cmavo be `FA` jo'u zo ku cu kunti ke'a
+    part: Part
 
 
 const  # lo stodi pe lo stuzi
@@ -89,6 +104,9 @@ const  # lo stodi pe lo stuzi
   TAGS = ["fa", "fe", "fi", "fo", "fu"]
     ## lo cmavo be `FA` ta'i lo porsi
     ##   .i lo ny moi be le cmavo cu cusku le stuzi pe li ny boi to `CLL 9.3` toi
+  SETS = ["le'i", "lo'i"]
+    ## lo cmavo be `LE` poi krasi pa sumti poi skicu lo selcmi
+    ##   .i lo selcmi cu na ponse le ckaji be lo cmima to `CLL 6.4` toi
   RULES_SUMTI = ["sumti", "sumti-1", "sumti-2", "sumti-3", "sumti-4", "sumti-5", "sumti-6"]
     ## lo javni pe lo sumti to `CLL 21.1` toi
 
@@ -175,6 +193,7 @@ func defined(head: Head, position: int): int =
 
 func isFilled(state: State, position: int): bool =
   ## jdice lo du'u xu kau pa sumti cu zvati `position`
+  if position in state.empty: return true
   for term in state.terms:
     if term.position == position: return true
 
@@ -182,12 +201,18 @@ func isFilled(state: State, position: int): bool =
 func filled(state: var State, reading: ReadingMarked, term: Node, basis: Basis) =
   ## jmina le sumti pe `term` `state` va'o lo nu le sumti cu zvati pa stuzi
   ##   .i lo sumti poi pa tcita poi na cmavo be `FA` cu lidne ke'a cu zvati no stuzi
+  ##   .i lo cmavo be `FA` jo'u zo ku cu rinka lo nu le stuzi cu kunti
+  ##   .i ba bo lo sumti poi na se tcita cu zvati lo bavla'i stuzi to `CLL 9.3` toi
   if term.stop.isSome: return
   var (tag, sumti) = (-1, -1)
   for i, child in term.children:
     if reading.isSelmaho(child, Selmaho.Fa): tag = TAGS.find(reading.text(child)) + 1
     elif child.isNamed(["tag"]): return
     elif child.isNamed(["sumti"]): sumti = i
+  if tag > 0 and sumti < 0:
+    state.empty.add tag
+    state.next = tag + 1
+    while state.isFilled(state.next): inc state.next
   if sumti < 0 or tag == 0: return
   let
     position = if tag > 0: tag else: state.next
@@ -239,43 +264,81 @@ func added(places: var seq[Place], reading: ReadingMarked, state: State, keha: O
             place: place, position: term.position, basis: Basis.Clause)
 
 
+func seltau(reading: ReadingMarked, node: Node): Option[seq[Head]] =
+  ## ro pagbu poi ponse le stuzi pe le seltau va'o lo nu zo co zvati `node` to `CLL 5.8` toi
+  if node.is_terminal or node.stop.isSome: return
+  case node.rule
+  of "selbri":
+    for i in node.picked(["selbri-1"], false): return reading.seltau(node.children[i])
+  of "selbri-1":
+    for i in node.picked(["selbri-2", "selbri"], false): return reading.seltau(node.children[i])
+  of "selbri-2":
+    for child in node.children:
+      if reading.isSelmaho(child, Selmaho.Co):
+        for i in node.picked(["selbri-2"], true):
+          return some(reading.heads(node.children[i], @[]))
+  else: discard
+
+
+func sentenceLeaves(reading: ReadingMarked, node: Node, state: State): seq[State]
+
+
 func leaves(reading: ReadingMarked, node: Node, state: State): seq[State] =
   ## ro selbri pe `node` .e lo sumti pe ri
   ##   .i lo sumti pe `tail-terms` poi zvati lo jbini be lo selbri cu zvati lo stuzi pe ro lo
-  ##       selbri poi purla'i ke'a to `CLL 14.9` toi
+  ##       selbri poi purla'i ke'a to `CLL 14.9` .e `CLL 14.10` toi
+  ##   .i va'o lo nu zo co zvati kei lo sumti poi le selbri purla'i cu zvati lo stuzi pe le seltau
+  ##       gi'e cfari le remoi stuzi to `CLL 5.8` toi
   if node.is_terminal or node.stop.isSome: return
-  if node.rule == "bridi-tail-3":
-    let selbri = node.picked(["selbri"], false)
-    if selbri.len == 0: return
+  let selbri = if node.rule == "bridi-tail-3": node.picked(["selbri"], false) else: @[]
+  if selbri.len > 0:
     var leaf = state
     leaf.heads = reading.heads(node.children[selbri[0]], @[])
     if leaf.next == 1:
       leaf.next = 2
       while leaf.isFilled(leaf.next): inc leaf.next
+    let inverted = reading.seltau(node.children[selbri[0]])
+    var tail = leaf
+    if inverted.isSome:
+      leaf.part = Part.Tertau
+      tail = State(heads: inverted.get, next: 2, part: Part.Seltau)
     for i in node.picked(["tail-terms"], false):
-      leaf.filledAll(reading, node.children[i], Basis.Order)
-    return @[leaf]
+      tail.filledAll(reading, node.children[i], Basis.Order)
+    return if inverted.isSome: @[leaf, tail] else: @[tail]
   for child in node.children:
     if child.is_terminal: continue
-    if child.rule.startsWith("bridi-tail"): result.add reading.leaves(child, state)
+    if child.rule.startsWith("bridi-tail") or child.rule == "gek-sentence":
+      result.add reading.leaves(child, state)
+    elif child.rule == "subsentence": result.add reading.sentenceLeaves(child, state)
     elif child.rule == "tail-terms":
-      for leaf in result.mitems: leaf.filledAll(reading, child, Basis.Order)
+      for leaf in result.mitems:
+        if leaf.part != Part.Tertau: leaf.filledAll(reading, child, Basis.Order)
+
+
+func sentenceLeaves(reading: ReadingMarked, node: Node, state: State): seq[State] =
+  ## ro selbri pe `node` .e lo sumti pe ri
+  ##   .i lo sumti poi purla'i lo selbri pe `node` cu jmina `state`
+  if node.is_terminal or node.stop.isSome: return
+  if node.rule == "subsentence":
+    for i in node.picked(["subsentence", "sentence"], true):
+      return reading.sentenceLeaves(node.children[i], state)
+    return
+  var inner = state
+  for i in node.picked(["terms"], false):
+    inner.filledAll(reading, node.children[i], Basis.Order)
+  for i in node.picked(["bridi-tail"], false): result.add reading.leaves(node.children[i], inner)
 
 
 func bridi(places: var seq[Place], reading: ReadingMarked, sentence: Node,
     keha, clause: Option[Span]) =
   ## jmina ro stuzi pe `sentence` `places`
   ##   .i va'o lo nu `clause` du pa sumti kei le sumti cu zvati le pamoi stuzi poi kunti
-  var state = State(next: 1)
-  for i in sentence.picked(["terms"], false):
-    state.filledAll(reading, sentence.children[i], Basis.Order)
-  for i in sentence.picked(["bridi-tail"], false):
-    for leaf in reading.leaves(sentence.children[i], state):
-      places.added(reading, leaf, keha)
-      if clause.isNone or leaf.isFilled(1): continue
-      for head in leaf.heads:
-        places.add Place(first: clause.get.first, last: clause.get.last, head: head.word,
-            place: head.defined(1), position: 1, basis: Basis.Presumed)
+  for leaf in reading.sentenceLeaves(sentence, State(next: 1)):
+    places.added(reading, leaf, keha)
+    if clause.isNone or leaf.part == Part.Seltau or leaf.isFilled(1): continue
+    for head in leaf.heads:
+      places.add Place(first: clause.get.first, last: clause.get.last, head: head.word,
+          place: head.defined(1), position: 1, basis: Basis.Presumed)
 
 
 func linked(places: var seq[Place], reading: ReadingMarked, unit: Node, keha: Option[Span]) =
@@ -300,11 +363,14 @@ func describedBy(places: var seq[Place], reading: ReadingMarked, span: Span, hol
 func described(places: var seq[Place], reading: ReadingMarked, sumti: Node) =
   ## jmina le pamoi stuzi pe le selbri pe `sumti` `places` va'o lo nu `sumti` cu skicu
   ##   .i lo cmavo be `LE` .a pa klani cu krasi lo sumti poi skicu to `CLL 9.4` toi
+  ##   .i lo sumti poi skicu lo selcmi cu zvati no stuzi to `CLL 6.4` toi
   let span = reading.span(sumti)
   if sumti.rule == "sumti-5":
     if sumti.picked(["quantifier"], false).len > 0: places.describedBy(reading, span, sumti)
     return
-  if not reading.isSelmaho(sumti.children[0], Selmaho.Le): return
+  if not reading.isSelmaho(sumti.children[0], Selmaho.Le) or
+      reading.text(sumti.children[0]) in SETS:
+    return
   for i in sumti.picked(["sumti-tail"], false):
     for j in sumti.children[i].picked(["sumti-tail-1"], false):
       places.describedBy(reading, span, sumti.children[i].children[j])
@@ -318,17 +384,19 @@ func isHoldingKeha(reading: ReadingMarked, node: Node): bool =
 
 
 func visited(places: var seq[Place], reading: ReadingMarked, node: Node, sumti: Span,
-    keha, clause: Option[Span]) =
+    keha, clause: Option[Span], is_inner: bool) =
   ## jmina ro stuzi pe `node` .e ro jgena poi `node` vasru ke'a `places`
   ##   .i `sumti` du le sumti poi traji lo ka cmalu gi'e vasru `node`
   ##   .i `keha` du le sumti poi zo ke'a sinxa ke'a
   ##   .i `clause` du le sumti poi le bavla'i jufra cu skicu ke'a gi'e vasru no zo ke'a
+  ##   .i `is_inner` jetnu va'o lo nu `node` cu pagbu pa `gek-sentence`
+  ##   .i le bridi poi vasru `node` cu facki ro stuzi pe `node` to `CLL 14.10` toi
   if node.is_terminal: return
   var (sumti, keha, clause) = (sumti, keha, clause)
   if node.stop.isNone:
     case node.rule
     of "sentence":
-      places.bridi(reading, node, keha, clause)
+      if not is_inner: places.bridi(reading, node, keha, clause)
       clause = none(Span)
     of "tanru-unit-1": places.linked(reading, node, keha)
     of "sumti-5", "sumti-6": places.described(reading, node)
@@ -339,12 +407,16 @@ func visited(places: var seq[Place], reading: ReadingMarked, node: Node, sumti: 
     else: discard
   if node.rule in RULES_SUMTI: sumti = reading.span(node)
   for child in node.children:
-    let passed = if child.isNamed(["subsentence", "sentence"]): clause else: none(Span)
-    places.visited(reading, child, sumti, keha, passed)
+    let
+      is_sentence = child.isNamed(["subsentence", "sentence"])
+      passed = if is_sentence: clause else: none(Span)
+      is_part = is_sentence and (node.rule == "gek-sentence" or
+          is_inner and node.rule == "subsentence")
+    places.visited(reading, child, sumti, keha, passed, is_part)
 
 
 func toPlaces*(reading: ReadingMarked): seq[Place] =
   ## ro stuzi poi lo sumti pe `reading` cu zvati ke'a
   ##   .i lo jgena poi le gerna cu sisti bu'u ke'a cu ponse no stuzi
   ##   .i ku'i lo jgena poi ri vasru ke'a cu ponse lo stuzi
-  result.visited(reading, reading.tree, (-1, -1), none(Span), none(Span))
+  result.visited(reading, reading.tree, (-1, -1), none(Span), none(Span), false)
