@@ -295,6 +295,29 @@ suite "Duty 1":
       .len == 0  # above root names nothing, though root holds guide
 
 
+  test "each variant in plural folder holds section cited, and plain name wins (D13 of #1171)":
+    let
+      source = DIRECTORY_ALPHA & "/src/alpha.nim"
+      nim = DIRECTORY_ALPHA & "/styles/STYLE_NIM.md"
+      python = DIRECTORY_ALPHA & "/styles/STYLE_PYTHON.md"
+      tree = @[
+        entry("STYLE.md", "# Root\n\n## Construct selection\n\nPick.\n"),
+        entry(nim, "# Nim\n\n## Names\n\nCases.\n\n## Gate\n\nRun.\n"),
+        entry(python, "# Python\n\n## Names\n\nCases.\n"),
+      ]
+    check tree.citeFrom(source, "STYLE.md, Names").len == 0  # each variant holds it
+    let found = tree.citeFrom(source, "STYLE.md, Gate")
+    check found.len == 1 and ("`" & python & "`") in found[0].brief  # variant lacking it named
+    check tree.citeFrom(source, "STYLE.md, Construct selection").len == 2  # root left unread
+    check tree.citeFrom("koch.nim", "STYLE.md, Construct selection").len == 0  # root elsewhere
+    check tree.citeFrom("koch.nim", DIRECTORY_ALPHA & "/STYLE.md, Gate").len == 1  # path form
+    let plain = tree & @[entry(DIRECTORY_ALPHA & "/STYLE.md", "# Plain\n\n## Gate\n\nRun.\n")]
+    check plain.citeFrom(source, "STYLE.md, Gate").len == 0  # file of plain name wins
+    let misnamed = @[tree[0], entry(DIRECTORY_ALPHA & "/styles/NIM.md", "# Nim\n\n## Gate\n")]
+    check misnamed.citeFrom(source, "STYLE.md, Construct selection").len == 0  # no variant
+    check misnamed.citeFrom(source, "STYLE.md, Gate").len == 1  # so root reads instead
+
+
   test "comment lines that follow each other join, and line end ends name":
     let guide = entry("GUIDE.md", GUIDE)
     check findingsTree(guide, entry("koch.nim", "## Hand (GUIDE.md, Work for\n##   subagents).\n"))
