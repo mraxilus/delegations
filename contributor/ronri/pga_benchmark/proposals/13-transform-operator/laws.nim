@@ -27,13 +27,13 @@ const  # Bound samples, seed and tolerance of each law.
   TOLERANCE_ZERO = 1e-12  ## Magnitude below which coefficient of chain counts as unreached.
 
 
-func basesAntieven(): Bases {.compileTime.} =
+func basesEvenAnti(): Bases {.compileTime.} =
   ## Choose bases of even antigrade, which motion operator holds alone.
   for b in Basis:
     if int(b.gradeAnti) mod 2 == 0: result.incl b
 
 
-func basesAntiodd(): Bases {.compileTime.} =
+func basesOddAnti(): Bases {.compileTime.} =
   ## Choose bases of odd antigrade, which reflection operator holds alone.
   for b in Basis:
     if int(b.gradeAnti) mod 2 != 0: result.incl b
@@ -105,18 +105,18 @@ proc main() =
   var
     r = initRand(SEED)
     held = 0
-  holdPair(r, "full by motor part", MultivectorOf[basesEvery()], MultivectorOf[basesAntieven()])
+  holdPair(r, "full by motor part", MultivectorOf[basesEvery()], MultivectorOf[basesEvenAnti()])
   held.inc
-  holdPair(r, "full by flector part", MultivectorOf[basesEvery()], MultivectorOf[basesAntiodd()])
+  holdPair(r, "full by flector part", MultivectorOf[basesEvery()], MultivectorOf[basesOddAnti()])
   held.inc
   holdPair(r, "vector by motor part", MultivectorOf[basesOfGrade(1)],
-    MultivectorOf[basesAntieven()])
+    MultivectorOf[basesEvenAnti()])
   held.inc
   holdPair(r, "bivector by motor part", MultivectorOf[basesOfGrade(2)],
-    MultivectorOf[basesAntieven()])
+    MultivectorOf[basesEvenAnti()])
   held.inc
-  holdPair(r, "motor part by motor part", MultivectorOf[basesAntieven()],
-    MultivectorOf[basesAntieven()])
+  holdPair(r, "motor part by motor part", MultivectorOf[basesEvenAnti()],
+    MultivectorOf[basesEvenAnti()])
   held.inc
   holdPair(r, "vector by vector", MultivectorOf[basesOfGrade(1)], MultivectorOf[basesOfGrade(1)])
   held.inc
@@ -124,7 +124,7 @@ proc main() =
   held.inc
   holdFull(r, "vector by full", MultivectorOf[basesOfGrade(1)])
   held.inc
-  holdFull(r, "motor part by full", MultivectorOf[basesAntieven()])
+  holdFull(r, "motor part by full", MultivectorOf[basesEvenAnti()])
   held.inc
   for _ in 0 ..< SAMPLES:
     let
