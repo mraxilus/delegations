@@ -50,7 +50,7 @@ A change that the core does not carry, such as a rule of coordination, needs ste
 
 ## Status
 
-`PORTABLE_CHARTER.md` is at version 5, `STYLE.md` is at version 2, and `python/STYLE.md` is at
-version 2. Every ring law of the Nim example is verified by exhaustive enumeration, in both ring
+`PORTABLE_CHARTER.md` is at version 6, `STYLE.md` is at version 3, and `python/STYLE.md` is at
+version 3. Every ring law of the Nim example is verified by exhaustive enumeration, in both ring
 sizes. The Python example passed its gate outside this repository (`PROVENANCE.md`, Python style).
 The core names the digest of the charter as it stands. Unreviewed by a human.
