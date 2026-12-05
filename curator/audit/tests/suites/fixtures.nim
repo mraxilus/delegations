@@ -49,7 +49,7 @@ const  #  TODO: Document.
   ]
     ## Contents of rules documents in fixture tree, in `RULES` order.
   TEXT_PROCESS* = [
-    "",
+    "## Article XII: Claims and evidence\n\nWeigh.\n",
     "",
     "## Read first, in this order\n\nRead.\n\n## Every delegate begins here\n\nBegin.\n\n" &
       "## Carry the unchecked list in the open\n\nCarry.\n\n## Branch and commits\n\n" &

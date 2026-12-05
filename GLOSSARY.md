@@ -81,8 +81,8 @@ GUIDE.md and CONTRIBUTOR.md.
 _Avoid_: rules, law, guidelines, policy
 
 **Entry file**:
-The one file at the root that each harness reads first. It opens with how a delegate finds what
-is true and writes what it found. Then it names the reading order and the file of each role.
+The one file at the root that each harness reads first. It sends a delegate first to Claims and
+evidence in the constitution, then names the reading order and the file of each role.
 _Avoid_: agent file, root prompt
 
 **Stamp**:

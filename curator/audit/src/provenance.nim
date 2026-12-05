@@ -43,6 +43,7 @@ const  #  TODO: Document.
   RULES* = ["CONSTITUTION.md", "STYLE.md", "CONTRIBUTOR.md", "EXAMPLES.md", "GUIDE.md"]
     ## Documents stamp covers, in digest order; CURATOR.md is excluded as curator-only.
   SECTIONS_PROCESS* = [
+    ("CONSTITUTION.md", "## Article XII: Claims and evidence"),
     ("CONTRIBUTOR.md", "## Read first, in this order"),
     ("CONTRIBUTOR.md", "## Every delegate begins here"),
     ("CONTRIBUTOR.md", "## Carry the unchecked list in the open"),
