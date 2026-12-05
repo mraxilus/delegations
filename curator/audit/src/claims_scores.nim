@@ -142,8 +142,10 @@ const  #  TODO: Document.
   HEADS_SPREAD = ["kind", "calls", "tokens", "cost", "timed", "time"]
     ## Heads of columns of table of spread: kind, calls that give figure, spread of tokens and of
     ##   cost, calls whose number of time gives result, and spread of time.
-  MILLION = 1e6  ## Tokens from which cell of spread writes `M`, and under which `k`.
-  THOUSAND = 1e3  ## Tokens of `k`.
+  MILLION = 1e6  ## Tokens of `M`.
+  THOUSAND = 1e3
+    ## Tokens of `k`, and whole thousands from which cell of spread writes `M`, so that it writes
+    ##   no `1000k`.
   DIGITS_WHOLE = 10.0  ## Amount from which cell of spread writes whole number, not one place.
   NAMES_FIELD: array[Field, string] = ["delegate", "model", "effort", "project", "kind", "marker"]
     ## Name of each field, as verb `figures` reads it.
@@ -709,7 +711,8 @@ func cellSpread(spread: Option[Spread], unit: UnitNumber): string =
   for amount in [s.low, s.median, s.high]:
     amounts.add (case unit
       of UnitNumber.Tokens:
-        if amount >= MILLION: (amount / MILLION).digits & "M" else: (amount / THOUSAND).digits & "k"
+        if round(amount / THOUSAND) >= THOUSAND: (amount / MILLION).digits & "M"
+        else: (amount / THOUSAND).digits & "k"
       of UnitNumber.Cost: "$" & amount.formatFloat(ffDecimal, 2)
       else: amount.digits)
   result = amounts.join(", ")
