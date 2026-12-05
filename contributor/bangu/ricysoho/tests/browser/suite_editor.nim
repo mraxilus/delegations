@@ -226,7 +226,7 @@ proc runSuite() {.async.} =
   expectThat attributed("#editor", "aria-label") == CAPTIONS[Caption.Typed][Language.Lojban],
       "box takes Lojban name"
   expectThat chosenKey() == "w" & $klama, "switch of language keeps card"
-  expectThat shownAll("#lesson td.name") == (1 .. 5).mapIt(described("klama", it)),
+  expectThat shownAll("#lesson td.name") == (1 .. 5).mapIt(described("klama", it).get),
       "table names each place in Lojban"
   expectThat attributed("#lesson table.places caption", "lang") == "jbo",
       "Lojban caption of card takes its language"

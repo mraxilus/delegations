@@ -40,6 +40,9 @@ const  # lo stodi pe le papri pe lo linji
   PAUSE = 250
     ## lo temci poi le papri cu denpa pu lo nu tcidu to `ms` toi
     ##   .i le papri cu denpa va'o lo nu le papri cu ponse no gunka
+  NAME_NONE = ""
+    ## le cmene be lo stuzi poi ponse no cmene ne'i le se tcidu poi le gunka cu benji ke'a
+    ##   .i le gunka na ka'e benji `Option` le papri
   CLASS_GROUP: array[Group, cstring] = ["g-pred", "g-sumti", "g-num", "g-tag", "g-link",
       "g-free", "g-struct", "g-bad"]
     ## lo klesi pe `CSS` pe ro girzu be lo valsi
@@ -323,7 +326,7 @@ proc toModel*(text: cstring): Model =
     result.places.add PlaceView(first: found.first, last: found.last, head: found.head,
         place: found.place, position: found.position, unit_first: found.unit.first,
         unit_last: found.unit.last, basis: ord(found.basis), name: cstring(
-          namePlace(reading.occurrences[found.head].toSpoken, found.place).get("")))
+          namePlace(reading.occurrences[found.head].toSpoken, found.place).get(NAME_NONE)))
   if reading.tree.stop.isSome:
     let at = reading.tree.stop.get.at
     result.stop = if at < reading.units.len and reading.units[at].words.len > 0:
@@ -351,16 +354,20 @@ proc isWorkerLayers(): bool =
 
 #[ ni'o ni'o ni'o lo stuzi ]#
 
-func sumtiBar(model: Model, found: PlaceView): int =
+func sumtiBar(model: Model, found: PlaceView): Option[int] =
   ## le linji pe le sumti poi zvati le stuzi
   ##   .i le linji cu sumti gi'e vasru ro valsi pe le sumti po'o
   ##   .i va'o lo nu su'o re linji cu go'i kei le linji poi traji lo ka bartu cu se cuxna
-  ##   .i li -1 va'o lo nu no linji cu go'i
-  result = -1
   for k, seen in model.bars:
     if Category(seen.category) == Category.Sumti and seen.first == found.first and
-        seen.last == found.last and (result < 0 or seen.depth < model.bars[result].depth):
-      result = k
+        seen.last == found.last and (result.isNone or seen.depth < model.bars[result.get].depth):
+      result = some(k)
+
+
+func placeName(found: PlaceView): Option[string] =
+  ## le glico cmene be le stuzi
+  ##   .i `NAME_NONE` cu sinxa lo nu le stuzi cu ponse no cmene ne'i le se tcidu pe le gunka
+  if found.name == NAME_NONE: none(string) else: some($found.name)
 
 
 proc placeNames(model: Model): seq[cstring] =
@@ -372,10 +379,10 @@ proc placeNames(model: Model): seq[cstring] =
   if IS_PLACES:
     for found in model.places:
       let bar = model.sumtiBar(found)
-      if bar < 0 or not found.basis.isBridiPlace: continue
+      if bar.isNone or not found.basis.isBridiPlace: continue
       let text = labeled(LANGUAGE_SHOWN, found.place, $model.words[found.head].spoken,
-          $found.name)
-      shown[bar] = if shown[bar].len == 0: text else: shown[bar] & " · " & text
+          found.placeName)
+      shown[bar.get] = if shown[bar.get].len == 0: text else: shown[bar.get] & " · " & text
   for text in shown: result.add cstring(text)
 
 
@@ -808,29 +815,29 @@ proc tabled(view: View, sheet: JsObject, index: int) =
     let
       row = created("tr")
       name = if LANGUAGE_SHOWN == Language.Lojban: spoken.described(place)
-        elif place <= names.len: names[place - 1] else: ""
-      cell = spanned("td", "name", cstring(name))
+        elif place <= names.len: some(names[place - 1]) else: none(string)
+      cell = spanned("td", "name", cstring(name.get("")))
     row.attribute("data-place", cstring($place))
     row.append spanned("th", "", cstring("x" & $place))
     row.append cell.voiced
     var
       fillers: seq[string]
-      bar = -1
+      bar = none(int)
     for found in model.places:
       if found.head != index or found.place != place: continue
       let text = $model.text.slice(model.words[found.first].s, model.words[found.last].e)
       if text notin fillers: fillers.add text
-      if bar < 0: bar = model.sumtiBar(found)
+      if bar.isNone: bar = model.sumtiBar(found)
     if fillers.len == 0: row.append spanned("td", "none", said(Caption.NotSaid, "")).voiced
     else:
       # pa batke ne'i le liste cu cuxna le sumti gi'e na galfi le tarmi be le liste
       let
         filler = spanned("td", "filler")
-        text = spanned(if bar >= 0: cstring("button") else: cstring("span"), "",
+        text = spanned(if bar.isSome: cstring("button") else: cstring("span"), "",
             cstring(fillers.join(" · ")))
-      if bar >= 0:
+      if bar.isSome:
         text.attribute("type", "button")
-        view.picking(text, Key(is_word: false, index: bar))
+        view.picking(text, Key(is_word: false, index: bar.get))
       filler.append text.lojbanic
       row.append filler
     table.append row
@@ -841,10 +848,10 @@ proc located(view: View, sheet: JsObject, bar: int) =
   ## jmina ro stuzi poi le sumti pe le linji `bar` cu zvati ke'a ne'i le bridi
   let model = view.model
   for found in model.places:
-    if not found.basis.isBridiPlace or model.sumtiBar(found) != bar: continue
+    if not found.basis.isBridiPlace or model.sumtiBar(found) != some(bar): continue
     let unit = model.text.slice(model.words[found.unit_first].s, model.words[found.unit_last].e)
     sheet.append spanned("p", "fills", cstring(filled(LANGUAGE_SHOWN, found.position, found.place,
-        $unit, $model.words[found.head].spoken, $found.name))).voiced
+        $unit, $model.words[found.head].spoken, found.placeName))).voiced
 
 
 proc acting(sheet: JsObject) =
@@ -1605,7 +1612,8 @@ proc status(model: Model) =
   for word in model.words:
     if Group(word.group) == Group.Refused: inc refused
   shown.textContent = cstring(statusLine(LANGUAGE_SHOWN, model.words.len, model.sentences,
-      model.nodes, model.bars.len, refused, model.stop))
+      model.nodes, model.bars.len, refused,
+      if model.stop >= 0: some(model.stop) else: none(int)))
   shown.toggled("bad", model.stop >= 0 or refused > 0)
 
 
@@ -1812,15 +1820,16 @@ proc remembered(code: cstring) {.importjs: "(function(c) { try { localStorage.se
   ## ralte le bangu poi se cuxna
 
 
-proc caretWord(): int =
+proc caretWord(): Option[int] =
   ## le valsi poi le korbi cu zvati ke'a
   ##   .i va'o lo nu le korbi cu zvati no valsi kei le valsi poi lidne le korbi cu se cuxna
-  ##   .i li -1 va'o lo nu le selci'a cu vasru no valsi .a lo nu no korbi cu zvati
+  ##   .i dunda no da va'o lo nu le selci'a cu vasru no valsi .a lo nu no korbi cu zvati
   let chosen = selectionOffsets()
-  if chosen.isNone or CURRENT.words.len == 0: return -1
-  result = 0
+  if chosen.isNone or CURRENT.words.len == 0: return none(int)
+  var found = 0
   for i, word in CURRENT.words:
-    if word.s <= chosen.get[1]: result = i
+    if word.s <= chosen.get[1]: found = i
+  some(found)
 
 
 proc widened() =
@@ -1830,9 +1839,9 @@ proc widened() =
   let view = DRAWING
   if view.clicked.isNone:
     let word = caretWord()
-    if word < 0: return
+    if word.isNone: return
     STACK.setLen 0
-    view.picked(Key(is_word: true, index: word))
+    view.picked(Key(is_word: true, index: word.get))
     return
   let chosen = view.clicked.get
   var wider = -1

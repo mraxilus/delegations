@@ -25,7 +25,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/strutils
+import std/[options, strutils]
 
 import ../ricysoho/places
 
@@ -138,12 +138,12 @@ func isBridiPlace*(basis: int): bool =
   basis in 0 .. ord(Basis.high) and Basis(basis).isBridiPlace
 
 
-func described*(spoken: string, place: int): string =
+func described*(spoken: string, place: int): Option[string] =
   ## lo jbocme be pa stuzi be pa brivla
   ##   .i `place` cu stuzi le brivla po'u `spoken`
-  ##   .i dunda lo kunti selci'a va'o lo nu ga le stuzi cu zmadu li 5 gi le brivla cu kunti
-  if place notin 1 .. CONVERSIONS.len or spoken.len == 0: return ""
-  "le " & CONVERSIONS[place - 1] & spoken
+  ##   .i dunda no da va'o lo nu ga le stuzi cu zmadu li 5 gi le brivla cu kunti
+  if place notin 1 .. CONVERSIONS.len or spoken.len == 0: return none(string)
+  some("le " & CONVERSIONS[place - 1] & spoken)
 
 
 func ordinal(number: int): string =
@@ -152,7 +152,7 @@ func ordinal(number: int): string =
   result.add "moi"
 
 
-func labeled*(language: Language, place: int, spoken, name: string): string =
+func labeled*(language: Language, place: int, spoken: string, name: Option[string]): string =
   ## le cmene be pa stuzi be lo brivla ne'i lo linji
   ##   .i le namcu cu du le stuzi be lo brivla to `Place.place` toi
   ##   .i ki'u bo le linji .e le liste pe le ctuca cu cusku pa namcu
@@ -160,35 +160,38 @@ func labeled*(language: Language, place: int, spoken, name: string): string =
   ##   .i lo jbocme cu krasi `described`
   result = "x" & $place
   let word = if language == Language.English: name else: spoken.described(place)
-  if word.len > 0: result.add " " & word
+  if word.isSome: result.add " " & word.get
 
 
-func filled*(language: Language, position, place: int, unit, spoken, name: string): string =
+func filled*(language: Language, position, place: int, unit, spoken: string,
+    name: Option[string]): string =
   ## le selci'a poi cusku le stuzi poi pa sumti cu zvati ke'a
   ##   .i `unit` cu du le valsi pe le pagbu poi galfi le brivla mu'u lu se klama li'u
   if language == Language.English:
     result = "fills x" & $position & " of " & unit
     if unit != spoken: result.add ", x" & $place & " of " & spoken
-    if name.len > 0: result.add ", the " & name
+    if name.isSome: result.add ", the " & name.get
   else:
     result = "le " & ordinal(position) & " stuzi be lu " & unit & " li'u"
     let word = spoken.described(place)
-    if word.len > 0: result.add " · " & word
+    if word.isSome: result.add " · " & word.get
 
 
-func statusLine*(language: Language, words, sentences, nodes, bars, refused, stop: int): string =
+func statusLine*(language: Language, words, sentences, nodes, bars, refused: int,
+    stop: Option[int]): string =
   ## le linji poi cusku le se tcidu
-  ##   .i `stop` cu du le stuzi poi le gerna cu sisti bu'u ke'a gi'e du li -1 va'o lo drata
+  ##   .i `stop` cu du le stuzi poi le gerna cu sisti bu'u ke'a
   if language == Language.English:
     result = $words & " words · " & $sentences & " bridi · " & $nodes & " nodes · " & $bars &
         " bars"
     if refused > 0: result = $refused & " words refused · " & result
-    if stop >= 0: result = "grammar stops at letter " & $(stop + 1) & " · " & result
+    if stop.isSome: result = "grammar stops at letter " & $(stop.get + 1) & " · " & result
   else:
     result = $words & " valsi · " & $sentences & " bridi · " & $nodes & " jgena · " & $bars &
         " linji"
     if refused > 0: result = $refused & " valsi cu srera · " & result
-    if stop >= 0: result = "le gerna cu sisti bu'u le " & $(stop + 1) & "moi lerfu · " & result
+    if stop.isSome:
+      result = "le gerna cu sisti bu'u le " & $(stop.get + 1) & "moi lerfu · " & result
 
 
 func isShortcut*(action: Action, code: string, is_alt, is_control, is_meta: bool): bool =

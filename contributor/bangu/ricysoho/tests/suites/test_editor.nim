@@ -5,7 +5,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[sequtils, strutils, unittest]
+import std/[options, sequtils, strutils, unittest]
 
 import ../../src/browser/editor
 import ../../src/ricysoho/[places, prose]
@@ -25,13 +25,13 @@ const  # lo stodi pe le cipra pe le papri
 suite "Chapter 9":
   test "Section 9.4":
     for place, name in NAMES_KLAMA:
-      check described("klama", place + 1) == name  # `CLL 9.4`
+      check described("klama", place + 1) == some(name)  # `CLL 9.4`
       let reading = (name & " cu barda").readTextMarked
       checkpoint name & " cu barda"
       check reading.toPlaces.anyIt(reading.occurrences[it.head].text == "klama" and
           it.basis == Basis.Description and it.place == place + 1)
-    check described("klama", 6) == ""
-    check described("", 1) == ""
+    check described("klama", 6).isNone  # `CLL 9.4` cusku le mu cmavo be `SE` po'o
+    check described("", 1).isNone
 
 
 suite "Internal: Editor":
@@ -58,22 +58,24 @@ suite "Internal: Editor":
       check not isShortcut(action, shortcut.code, shortcut.is_alt, false, true)
 
   test "Place takes its English name, or its Lojban name, after its number in brivla":
-    check labeled(Language.English, 2, "klama", "destination") == "x2 destination"
-    check labeled(Language.Lojban, 2, "klama", "destination") == "x2 le se klama"
-    check labeled(Language.English, 3, "zbasai", "") == "x3"
-    check labeled(Language.Lojban, 6, "zbasai", "") == "x6"
+    check labeled(Language.English, 2, "klama", some("destination")) == "x2 destination"
+    check labeled(Language.Lojban, 2, "klama", some("destination")) == "x2 le se klama"
+    check labeled(Language.English, 3, "zbasai", none(string)) == "x3"
+    check labeled(Language.Lojban, 6, "zbasai", none(string)) == "x6"
 
   test "Sumti names its place in converted selbri, then in brivla, in both languages":
-    check filled(Language.English, 1, 2, "se klama", "klama", "destination") == FILLED_ENGLISH
-    check filled(Language.Lojban, 1, 2, "se klama", "klama", "destination") == FILLED_LOJBAN
-    check filled(Language.English, 2, 2, "klama", "klama", "") == "fills x2 of klama"
-    check filled(Language.Lojban, 12, 12, "zbasai", "zbasai", "") ==
+    check filled(Language.English, 1, 2, "se klama", "klama", some("destination")) ==
+        FILLED_ENGLISH
+    check filled(Language.Lojban, 1, 2, "se klama", "klama", some("destination")) ==
+        FILLED_LOJBAN
+    check filled(Language.English, 2, 2, "klama", "klama", none(string)) == "fills x2 of klama"
+    check filled(Language.Lojban, 12, 12, "zbasai", "zbasai", none(string)) ==
         "le paremoi stuzi be lu zbasai li'u"
 
   test "Status counts words, bridi, nodes and bars, after refusals and stop, in both languages":
-    check statusLine(Language.English, 4, 1, 9, 5, 0, -1) ==
+    check statusLine(Language.English, 4, 1, 9, 5, 0, none(int)) ==
         "4 words · 1 bridi · 9 nodes · 5 bars"
-    check statusLine(Language.Lojban, 4, 1, 9, 5, 1, 6) ==
+    check statusLine(Language.Lojban, 4, 1, 9, 5, 1, some(6)) ==
         "le gerna cu sisti bu'u le 7moi lerfu · 1 valsi cu srera · 4 valsi · 1 bridi · " &
         "9 jgena · 5 linji"
 
