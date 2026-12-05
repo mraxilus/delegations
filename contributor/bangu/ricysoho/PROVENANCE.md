@@ -3751,7 +3751,7 @@ ni'o **le papri cu se gubgau
 
 ## ni'o ni'o ni'o lo stuzi pe lo sumti
 
-ni'o **`places.nim` cu facki lo stuzi poi ro sumti cu zvati ke'a to `D1 b` pe `#1172` toi**
+ni'o **`places.nim` cu facki lo stuzi poi lo sumti cu zvati ke'a to `D1 b` pe `#1172` toi**
   .i lo sumti poi na se tcita cu zvati lo stuzi ja'i le porsi to `CLL 9.2` toi
   .i lo cmavo be `FA` cu cusku lo stuzi
   .i ba bo lo sumti poi na se tcita cu zvati lo bavla'i stuzi poi kunti to `CLL 9.3` toi
@@ -3761,8 +3761,9 @@ ni'o **`places.nim` cu facki lo stuzi poi ro sumti cu zvati ke'a to `D1 b` pe `#
   .i `place` cu stuzi le brivla ja'i lo liste
   .ije `position` cu stuzi le selbri poi lo cmavo be `SE` cu galfi ke'a to `CLL 9.4` toi
   .i zo be .e lo cmavo be `LE` .e zo ke'a cu cusku lo stuzi ji'a to `CLL 5.7` .e `CLL 8.1` toi
-  .i lo sumti poi purla'i lo jorne selbri cu zvati lo stuzi pe ro le selbri to `CLL 14.9` toi
-  .i se to'e cuxna fa lo nu sruma le stuzi pe zo jai .e lo sumti pe `termset`
+  .i lo sumti poi le selbri pe zo co cu purla'i ke'a cu zvati lo stuzi pe le seltau to `CLL 5.8` toi
+  .i lo sumti poi purla'i lo jorne selbri cu zvati ro le selbri to `CLL 14.9` .e `CLL 14.10` toi
+  .i lo selcmi .e lo sumti pe `termset` .e lo selbri pe zo jai cu ponse no stuzi to `CLL 6.4` toi
       Verified by `suites/test_places.nim`.
 
 ## ni'o ni'o ni'o lo linji be lo selci'a
@@ -3775,9 +3776,7 @@ ni'o **le papri po'u `pages/layers.html` cu skari ro valsi ja'i le girzu be le s
       Verified by `suites/test_layers.nim`.
 
 ni'o **ro linji cu vasru ro valsi pe le jgena poi le linji cu sinxa ke'a gi'e zvati lo jbini be le
-    linji poi vasru ke'a**
-  .i le cipra cu tcidu 1944 selci'a pe le selci'agri gi'e cipra 20599 linji
-  .i le gerna cu sisti pu le fanmo be 82 le selci'a Verified by `suites/test_layers.nim`.
+    linji poi vasru ke'a** Verified by `suites/test_layers.nim`.
 
 ni'o **le papri cu tcidu le selci'a ta'i `readTextMarked`**
   .i lo srejge cu se cmene no da
