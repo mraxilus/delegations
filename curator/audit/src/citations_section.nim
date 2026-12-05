@@ -244,7 +244,7 @@ func variantsByPath(paths: openArray[string]): Table[string, seq[string]] =
       parent = path.folder
       name_folder = parent[parent.rfind('/') + 1 .. ^1]
       file = path[path.rfind('/') + 1 .. ^1]
-    if name_folder.len <= SUFFIX_PLURAL.len or not name_folder.endsWith(SUFFIX_PLURAL): continue
+    if name_folder != name_folder.toLowerAscii or not name_folder.endsWith(SUFFIX_PLURAL): continue
     let
       stem = name_folder[0 ..< name_folder.len - SUFFIX_PLURAL.len].toUpperAscii
       opening = stem & MARK_VARIANT
