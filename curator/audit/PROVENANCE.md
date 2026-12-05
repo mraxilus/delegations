@@ -640,8 +640,7 @@ quote passes where the text of its document, outside fences, holds its words one
   heading that it cites, which VI.5 asks for and `koch fix` does.
 - Rejected: a quote that must open a heading or a bold rule. Code in pga_benchmark,
   pga_visualiser and dance_ontology quotes the text of a rule, and that match reports each line.
-- Verified by `suites/test_citations_section.nim`, for each lenient form that passes and each
-  that fails.
+- Verified by `suites/test_citations_section.nim`, for each lenient form that passes or fails.
 
 **A heading is two to six `#` at column one, then a space, outside fences.** `headings` in
 `markdown.nim` reads it, and the check composes `fencedOut` first, because a fence quotes
@@ -659,9 +658,11 @@ the file that holds a file of that name or its variants, then at the root. So pr
 cites `PROVENANCE.md` reads its own record. A path reads from the root, and a path that opens
 with `../` or `./` reads from the folder of the file.
 
-- A variant of `NAME.md` is each `NAME_<VARIANT>.md` in a folder `<name>s` there, as a style of
-  the portable charter (D13 a of #1171). A project copies one as `STYLE.md`, so a citation must
-  hold in each. The plain name wins, and a file of another name there is no variant.
+- A variant of `NAME.md` is each `NAME_<VARIANT>.md` in a folder `<name>s` there, in lower case
+  (D13 a of #1171). A project copies one style of the portable charter as `STYLE.md`, so a
+  citation must hold in each. The plain name wins, and a file of another name there is no variant.
+- Cost: a variant that cites its own plain name is held against each sibling too, though the copy
+  in a project names itself alone.
 - Cost: a bare name that a project also holds reads the file of that project. So a citation of
   the root glossary from project code reads the glossary of that project.
 - Cost: a citation of a document that the tree lacks passes. The root documents name the
@@ -677,8 +678,7 @@ first. A line end reads as a space, and it ends a citation after a whole name.
 - Rejected: a read of string literals. A literal split by `&` reads as two broken halves, and
   the fixtures of the suite would report themselves.
 - Cost: a citation in a string literal, as the message of a finding writes, passes unread.
-- Cost: a reference to a heading of the same document, as (Boundaries), names no document, so
-  a rename of that heading stays unseen.
+- Cost: (Boundaries) names a heading of its own document and no document, so its rename is unseen.
 - Cost: a name with its headings after it in brackets is unread, as `CURATOR.md` writes one.
 - Cost: first words pass, so a rename that keeps the first words of a heading keeps its citations. A
   quote passes on any text of its document, so a rule that moves to another section keeps its quote.
