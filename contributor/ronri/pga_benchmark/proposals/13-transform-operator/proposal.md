@@ -23,7 +23,7 @@ of a program. The macro holds 142 lines of Nim, where three forms held 226.
 The library has no operator for a transform. So the catalogue spells each transform by motor as
 `((n ⟇ m) ⟇ (~∘ n))`. The gap list names the five transform measurands under D08. Each step
 writes a whole multivector, and the next step reads it. Each antiproduct reads every pair of
-bases, though a motor holds the antieven bases alone.
+bases, though a motor holds the bases of even antigrade alone.
 
 At rga4d the reference transforms a point in 35 multiplies, a line in 52 and a plane in 35. The
 chain spends 384 on each, and runs 100 to 125 ns against 10.5 to 16 ns of the reference, in the
@@ -34,9 +34,9 @@ runtime baselines.
 - **Terms from types.** `constructSandwich` expands 𝐧 ⟇ 𝐦 ⟇ 𝐧̰ term by term, from
   `CAYLEYS_WEDGE_DOT.anti` and `CAYLEYS_REVERSE.anti`. So each term follows the metric and the
   orientation of the library. It walks the bases of the type of 𝐦, and the pairs of bases of the
-  type of 𝐧, when the code compiles. So a motor type reads its antieven pairs alone, and a flector
-  type its antiodd pairs. The operator is then correct for each value of each type that it takes
-  (IV.8), as the Architect ruled (D49 f).
+  type of 𝐧, when the code compiles. So a motor type reads only its pairs of bases of even
+  antigrade, and a flector type only its pairs of bases of odd antigrade. The operator is then
+  correct for each value of each type that it takes (IV.8), as the Architect ruled (D49 f).
 - **Pairs.** The coefficients of 𝐧 commute, so the terms of 𝐧ᵢ𝐧ⱼ and 𝐧ⱼ𝐧ᵢ merge into one pair.
   A pair of two bases sums both orders, which comes out even in each of the nine algebras. Its
   product reads one of its bases doubled, so each term of a rigid sum weighs ±1.
@@ -97,7 +97,7 @@ is counted from its two tables, and the operator as the evaluation reads its C:
 
 | Option | Why it lost |
 |--------|-------------|
-| Antieven pairs for any 𝐧 | A reflection operator transforms each multivector to zero (D49 f) |
+| Pairs of bases of even antigrade for any 𝐧 | Each reflection operator gives zero (D49 f) |
 | Every pair for full operands | 204 multiplies and 607 adds at rga4d, more adds than the chain |
 | Sum for a typed 𝐦 by a full 𝐧 | Code that needs speed types its operator (D1 b on #990) |
 | Chain as one function | Closes D08, but spends what the chain spends |
@@ -163,7 +163,7 @@ so a full operator takes the chain, whatever the type of 𝐦 is.
   of that file, so either order applies.
 - **P12, `cayley-cells`.** It gives each cell a fixed array, and keeps `items` over it.
   `constructSandwich` and the chain read each cell through `items`, so either order applies.
-- **P09, `object-names`.** It names `Motor` at rga4d, a basis-set type of the antieven bases. So
+- **P09, `object-names`.** It names `Motor`, the basis-set type of the bases of even antigrade. So
   `transform(p, motor)` reads the sum of this proposal at the type `Motor`.
 - **Change `doc-comments`.** It writes in the header of `pga.nim` that `pga/operators.nim` holds
   two macros. P04 adds three, and this proposal one. It also moves the four rows of the
