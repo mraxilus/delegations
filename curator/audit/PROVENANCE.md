@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 32d8620e4f7836eb |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 869b20e02e80e03799d3dbd68107db6a92241c7d |
+| Pruned  | a8b6e999da6d18080d37d8212de59982e02a35a9 |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -655,10 +655,13 @@ stop or colon. Duties, terms of a glossary and the rules of the guide open that 
   for a heading inside a fence and for each form of bold rule.
 
 **A document resolves as a reader finds it.** A bare name resolves at the nearest folder above
-the file that holds a file of that name, then at the root. So project code that cites
-`PROVENANCE.md` reads the record of its own project. A path reads from the root, and a path
-that opens with `../` or `./` reads from the folder of the file.
+the file that holds a file of that name or its variants, then at the root. So project code that
+cites `PROVENANCE.md` reads its own record. A path reads from the root, and a path that opens
+with `../` or `./` reads from the folder of the file.
 
+- A variant of `NAME.md` is each `NAME_<VARIANT>.md` in a folder `<name>s` there, as a style of
+  the portable charter (D13 a of #1171). A project copies one as `STYLE.md`, so a citation must
+  hold in each. The plain name wins, and a file of another name there is no variant.
 - Cost: a bare name that a project also holds reads the file of that project. So a citation of
   the root glossary from project code reads the glossary of that project.
 - Cost: a citation of a document that the tree lacks passes. The root documents name the
@@ -676,8 +679,7 @@ first. A line end reads as a space, and it ends a citation after a whole name.
 - Cost: a citation in a string literal, as the message of a finding writes, passes unread.
 - Cost: a reference to a heading of the same document, as (Boundaries), names no document, so
   a rename of that heading stays unseen.
-- Cost: the check does not read a name with its headings in brackets after it. `CURATOR.md`
-  cites `CONTRIBUTOR.md` for its commit types in that form.
+- Cost: a name with its headings after it in brackets is unread, as `CURATOR.md` writes one.
 - Cost: first words pass, so a rename that keeps the first words of a heading keeps its citations. A
   quote passes on any text of its document, so a rule that moves to another section keeps its quote.
 - Verified by `suites/test_citations_section.nim`, for Markdown and for each kind of comment.
@@ -687,8 +689,7 @@ It also skips a lower-case word after the comma, which continues the prose, and 
 which opens a list of documents. Verified by `suites/test_citations_section.nim`.
 
 **A finding inside a contributor project is held for that project (Branch scope).** So the
-check lands while the rest of the tree is clean, and each project clears its own finding when it
-next moves.
+check lands with the rest of the tree clean, and each project clears its finding when it moves.
 
 ## Font faces
 
