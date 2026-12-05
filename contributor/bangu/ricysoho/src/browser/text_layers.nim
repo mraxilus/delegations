@@ -185,6 +185,8 @@ proc query(root: JsObject, selector: cstring): JsObject {.importjs: "#.querySele
 proc queryAll(root: JsObject, selector: cstring): seq[JsObject]
     {.importjs: "Array.from(#.querySelectorAll(#))".}
   ## dunda ro dacti poi mapti `selector`
+proc focused(node: JsObject) {.importjs: "#.focus()".}
+  ## punji le cuxna pe le skami ne'i `node`
 proc created(tag: cstring): JsObject {.importjs: "document.createElement(#)".}
   ## zbasu pa dacti pe `HTML`
 proc texted(text: cstring): JsObject {.importjs: "document.createTextNode(#)".}
@@ -302,8 +304,10 @@ func counted(node: Node): int =
   for child in node.children: result += child.counted
 
 
-proc toModel*(text: cstring): Model =
+proc toModel*(text: cstring, is_placed = false): Model =
   ## tcidu le selci'a ta'i `readTextMarked` gi'e gunma le tricu ta'i lo linji
+  ##   .i va'o lo nu `is_placed` jetnu kei tcidu ji'a le stuzi poi ro sumti cu zvati ke'a
+  ##   .i le papri pe lo linji cu jarco no stuzi gi'e se ki'u bo tcidu no stuzi
   let
     source = $text
     reading = source.readTextMarked
@@ -322,7 +326,7 @@ proc toModel*(text: cstring): Model =
     result.bars.add BarView(category: ord(bar.category), first: bar.first, last: bar.last,
         parent: bar.parent, height: bar.height, depth: bar.depth, rule: cstring(bar.rule))
     if bar.category == Category.Bridi and bar.parent < 0: inc result.sentences
-  for found in reading.toPlaces:
+  for found in (if is_placed: reading.toPlaces else: @[]):
     result.places.add PlaceView(first: found.first, last: found.last, head: found.head,
         place: found.place, position: found.position, unit_first: found.unit.first,
         unit_last: found.unit.last, basis: ord(found.basis), name: cstring(
@@ -339,7 +343,7 @@ proc toModel*(text: cstring): Model =
 proc answered(event: JsObject) =
   ## spuda pa nu cpedu poi vasru `id` .e `text`
   let
-    model = toModel(event.data.text.to(cstring))
+    model = toModel(event.data.text.to(cstring), event.data.is_placed.to(bool))
     answer = emptyObject()
   answer.id = event.data.id
   answer.model = model.toJs
@@ -697,6 +701,7 @@ proc picking(view: View, node: JsObject, key: Key) =
   ##   .i ki'u bo le papri cu vimcu ro cuxna va'o lo nu samcu'a lo drata be le pixra
   node.listened("click", proc(event: JsObject) =
     discard event.stopPropagation()
+    STACK.setLen 0
     view.picked(key))
 
 
@@ -710,6 +715,7 @@ proc rowed(view: View, row: JsObject, key: Key) =
     let pressed = event.key.to(cstring)
     if pressed == "Enter" or pressed == " ":
       discard event.preventDefault()
+      STACK.setLen 0
       view.picked(key))
 
 
@@ -873,7 +879,12 @@ proc acting(sheet: JsObject) =
     capture action:
       button.listened("click", proc(event: JsObject) =
         discard event.stopPropagation()
-        acted(action))
+        acted(action)
+        # le ctuca cu cnino gi'e vimcu le batke poi ponse le cuxna pe le skami
+        #   .i ki'u bo le batke pe le se zukte .a le stuzi be lo nu ciska cu cuxna
+        let same = DOCUMENT_PAGE.querySelector(cstring("#lesson [data-action=\"" & $action &
+            "\"]"))
+        if same.isNull: byId("editor").focused else: same.focused)
     row.append button
   sheet.append row
 
@@ -1236,6 +1247,7 @@ proc viewed(host: JsObject, model: Model): View =
     let node = event.chosenNode
     if node.isNull: return
     let key = some(node.toKey)
+    STACK.setLen 0
     view.clicked = if key == view.clicked: none(Key) else: key
     if not host.hasClass("no-bars"): view.named(view.clicked)
     view.highlighted(if view.hovered.isSome: view.hovered else: view.clicked))
@@ -1620,6 +1632,9 @@ proc status(model: Model) =
 proc drawn*(model: Model, keep: Option[(int, int, bool)]) =
   ## pixra le se tcidu gi'e punji le cuxna fi le stuzi poi pu zvati
   if IS_COMPOSING: return
+  # pa cnino selci'a cu ponse lo drata valsi .e lo drata linji
+  #   .i ki'u bo `narrowed` cu cuxna no pagbu be le pu selci'a
+  if model.text != CURRENT.text: STACK.setLen 0
   CURRENT = model
   if not DRAWING.isNil:
     unframed(DRAWING.raf)
@@ -1762,6 +1777,7 @@ proc sent() =
   let ask = emptyObject()
   ask.id = ASKED
   ask.text = WANTED
+  ask.is_placed = IS_EDITOR
   WORKER.postMessage(ask)
 
 
@@ -1777,7 +1793,7 @@ proc asked(text: cstring) =
   TIMER = later(proc() =
     if not IS_WANTED: return
     IS_WANTED = false
-    took(WANTED.toModel), PAUSE)
+    took(WANTED.toModel(IS_EDITOR)), PAUSE)
 
 
 proc spawnedWorker(script: cstring, name: cstring): JsObject {.importjs:
@@ -1918,13 +1934,16 @@ proc wiredEditorPage() =
     let code = node.attributeOf("data-language")
     capture code:
       node.listened("click", proc(event: JsObject) = spoke(toLanguage($code)))
+  # `aria-keyshortcuts` cu zvati le batke poi ka'e ponse le cuxna pe le skami
+  #   .i ki'u bo `label` .e `[role=group]` cu ponse no ri
   for node in DOCUMENT_PAGE.queryAll("[data-shortcut]"):
     let
       action = parseEnum[Action]($node.attributeOf("data-shortcut"))
-      control = node.closest("label,button,[role=group]")
+      control = node.closest("label,[role=group]")
     node.textContent = cstring(SHORTCUTS[action].shown)
-    if not control.isNull:
-      control.attribute("aria-keyshortcuts", cstring(ariaKeys(action)))
+    if control.isNull: continue
+    for target in control.queryAll("input,button"):
+      target.attribute("aria-keyshortcuts", cstring(ariaKeys(action)))
       node.attribute("aria-hidden", "true")
   spoke(toLanguage($stored()), false)
 
@@ -2070,7 +2089,7 @@ proc wiredControls() =
         UNDO.add Edit(text: CURRENT.text, a: 0, f: 0)
         REDO.setLen 0
         IS_WANTED = false
-        drawn(sample.toModel, none((int, int, bool))))
+        drawn(sample.toModel(IS_EDITOR), none((int, int, bool))))
   for (id, class_name) in [(cstring("show-gloss"), cstring("no-gloss")),
       (cstring("show-bars"), cstring("no-bars"))]:
     let toggle = byId(id)
@@ -2119,7 +2138,7 @@ proc wiredPage*() =
   wiredControls()
   measured()
   DOCUMENT_PAGE.fonts.ready.then(proc() = measured())
-  drawn(cstring(SAMPLES[0][1]).toModel, none((int, int, bool)))
+  drawn(cstring(SAMPLES[0][1]).toModel(IS_EDITOR), none((int, int, bool)))
 
 
 proc wired() =

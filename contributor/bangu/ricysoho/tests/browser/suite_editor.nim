@@ -159,7 +159,7 @@ proc runSuite() {.async.} =
   expectThat languageHeld("#editor") == "jbo", "Lojban of box takes its language on English page"
   ended "Page starts in English, with places on and word classes off, and a key beside each switch"
 
-  drawn(cstring(TEXT_CLL).toModel, none((int, int, bool)))
+  drawn(cstring(TEXT_CLL).toModel(true), none((int, int, bool)))
   await settled()
   let klama = wordAt("klama")
   expectThat klama >= 0, "CLL 9.18 holds klama"
@@ -251,11 +251,11 @@ proc runSuite() {.async.} =
   selected(word.s + 1, word.s + 1)
   editor.keyed("ArrowUp", "ArrowUp", true, false)
   editor.keyed("ArrowUp", "ArrowUp", true, false)
-  drawn(cstring("mi").toModel, none((int, int, bool)))
+  drawn(cstring("mi").toModel(true), none((int, int, bool)))
   discard DOCUMENT.querySelector("#editor [data-w=\"0\"]").click()
   editor.keyed("ArrowDown", "ArrowDown", true, false)
   expectThat chosenKey() == "w0", "Alt+ArrowDown after new text keeps part clicked"
-  drawn(cstring(TEXT_CLL).toModel, none((int, int, bool)))
+  drawn(cstring(TEXT_CLL).toModel(true), none((int, int, bool)))
   await settled()
   editor.keyed("Escape", "Escape", false, false)
   ended "Way back of Alt+ArrowDown holds only parts that Alt+ArrowUp left, in text now read"
