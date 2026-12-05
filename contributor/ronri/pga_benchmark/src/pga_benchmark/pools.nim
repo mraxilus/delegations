@@ -46,7 +46,7 @@ when IS_RIGID and DIMENSIONS == 4:
     POOL_PLANE_WIDENED* {.align(64).}: array[OBJECTS, Multivector]  ## Dense images of `POOL_PLANE`.
     POOL_MOTOR_WIDENED* {.align(64).}: array[OBJECTS, Multivector]  ## Dense images of `POOL_MOTOR`.
     POOL_MOTOR_TYPED* {.align(64).}: array[OBJECTS, MultivectorOf[BASES_MOTOR]]
-      ## Images of `POOL_MOTOR` at library's type of motor, its antieven part.
+      ## Images of `POOL_MOTOR` at library's type of motor, its part of even antigrade.
 
 when IS_CONFORMAL and DIMENSIONS == 5:
   var  # Hold pools of round and flat objects at cga5d, and their dense images.
@@ -84,7 +84,7 @@ when IS_RIGID and DIMENSIONS == 3:
     POOL_LINE_WIDENED* {.align(64).}: array[OBJECTS, Multivector]  ## Dense images of `POOL_LINE`.
     POOL_MOTOR_WIDENED* {.align(64).}: array[OBJECTS, Multivector]  ## Dense images of `POOL_MOTOR`.
     POOL_MOTOR_TYPED* {.align(64).}: array[OBJECTS, MultivectorOf[BASES_MOTOR]]
-      ## Images of `POOL_MOTOR` at library's type of motor, its antieven part.
+      ## Images of `POOL_MOTOR` at library's type of motor, its part of even antigrade.
 
 when IS_CONFORMAL and DIMENSIONS == 4:
   var  # Hold pools of round and flat objects at cga4d, and their dense images.
