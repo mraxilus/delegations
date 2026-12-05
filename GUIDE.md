@@ -212,8 +212,9 @@ return it confirmed.
   sentence, with its subject, its capital and its full stop. Its confidence stands alone under
   `%`, as `70%`.
 - **`**Estimates.**` takes the columns `#`, `Estimate @ 90%`, `5th`, `50th` and `95th`.** Each
-  estimate names its 5th and 95th percentiles in its text, as `100k to 300k tokens` or
-  `5 to 30 min`, and not its 50th (#1175).
+  estimate names its 5th and 95th percentiles in its text, and not its 50th (#1175). It writes
+  `to` between them, and each value with the marks of its cell, as `100k to 300k tokens`. The
+  first value may drop the mark of unit, as `5 to 30 min`.
 - **`**Criteria.**` takes the columns `#` and `Resolution criterion`.** It holds one row for each
   claim above. Each criterion stands alone, so that a resolver reads it with its claim alone.
 - **A table of a block is a table of claims where its header holds `#`, `Judgement`,
@@ -310,10 +311,10 @@ Then the subagent runs, and these steps follow:
   refusal passes unread, so the hook holds no step there.
 - **The hook refuses a block of its turn where a claim lacks its number, its text, its confidence or
   its criterion.** It also refuses a judgement below 51% or above 98%, and an estimate whose cells
-  do not rise in one unit. It refuses an estimate whose text lacks its range, a table that lacks a
-  column of its form, and a bullet beside the tables. A bullet with an indent, or a numbered item,
-  holds no claim, so the hook passes it, as under `**Basis:**`. It refuses a criterion whose `#`
-  holds no number, or names no claim or a claim of an earlier criterion. Write the block again,
+  do not rise in one unit. It refuses an estimate whose text lacks its range, a table of claims
+  that lacks a column of its form, and a bullet beside them. A bullet with an indent, or a numbered
+  item, holds no claim, so the hook passes it, as under `**Basis:**`. It refuses a criterion whose
+  `#` holds no number, or names no claim or a claim of an earlier criterion. Write the block again,
   whole and fixed, in your reply, a later turn whose block serves the call.
 - **The hook refuses a row of a reflection that quotes no whole claim of a block that a call
   took.** A row that holds `No prediction` passes. It also refuses a table of claims whose header
