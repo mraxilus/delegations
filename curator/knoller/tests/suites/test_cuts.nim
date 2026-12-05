@@ -144,6 +144,21 @@ suite "Article V.2":
     ) == @[("aBCLeft", true, true), ("NAME_LEFT", true, false)]
 
 
+  test "case rename refused for its new name itself joins no cut, so it keeps name it refuses":
+    # Case of reviewer of fix of #1138: cut `xYLeft` joined case rename refused for `leftXY`, so
+    #   case finding still expected `leftXY`. Domain: case rename refused for its new name, for
+    #   its site, and not refused, each beside cut not refused.
+    const source = "proc left_x_y*() = discard\nproc 𝐦_grade*() = discard\n" &
+      "proc left_name*() = discard\n"
+    check renamesCase(source, []).composed(renamesCut(source, AXES, WORDS, [])).mapIt(
+      (it.name, it.renamed, it.refusal.len > 0, it.is_clash),
+    ) == @[
+      ("left_x_y", "leftXY", true, true),  # cut joins no name fix refuses itself
+      ("𝐦_grade", "grade𝐦", true, false),  # site refused: one name still settles both
+      ("left_name", "nameLeft", false, false),
+    ]
+
+
   test "case rename and cut rename of one declaration join into one rename, of case's rule":
     let
       source = "proc p() =\n  let leftName = 1\n  let left_ctx = 2\n  let m_grade = 3\n"

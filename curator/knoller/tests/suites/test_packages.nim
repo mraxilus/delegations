@@ -222,6 +222,37 @@ suite "Names of package":
       # later refusal wins, and neither refused name is expected
 
 
+  test "case rename refused for new name itself, beside cut not refused, expects no refused name":
+    # Case of reviewer of fix of #1138: cut `xYLeft` joined case rename refused for `leftXY`, so
+    #   case finding still expected `leftXY`. Domain: routine breaking case and cut, where case
+    #   rename alone is refused, before semantic pass.
+    let root = createTempDir("knoller_", "_joined")
+    defer: removeDir(root)
+    const source =
+      "{.experimental: \"strictFuncs\".}\n\n" &
+      "type Chiral*[T] = object  ## Pair of sides.\n" &
+      "  left*, right*: T  ## Side.\n\n" &
+      "proc left_x_y*() = discard\n  ## Do.\n"
+    root.writeTree([("p/p.nimble", "version = \"0.1.0\"\nsrcDir = \"src\"\n"),
+                    ("p/src/a.nim", source)])
+    check execCmd("git -C " & root.quoteShell & " init -q") == 0
+    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    var
+      toolchains = initToolchains()
+      listings = Listings()
+    let
+      files = [("p/src/a.nim", source)]
+      nimbles = nimblesNearest(["p/src/a.nim"], root)
+      plans = files.planRenames([], "", root, toolchains, listings, nimbles)
+    check plans.mapIt((it.rename.renamed, it.is_clash)) == @[("leftXY", true)]
+    let lines = outcome(files, [], true, root, plans = plans, nimbles = nimbles).lines
+    const help = " help=\"rename by hand to another name, since `leftXY` reads `XY` as acronym\""
+    check "p/src/a.nim:6:6: name-case: actual=\"left_x_y\" message=\"routine is " &
+      "`lowerCamelCase`\"" & help in lines  # refused name expected nowhere
+    check "p/src/a.nim:6:6: name-cut: actual=\"left_x_y\" expect=\"xYLeft\" message=\"name opens " &
+      "with head, axis value `left` last\"" & help in lines  # cut not refused keeps its value
+
+
   test "rename refused before semantic pass folds at path run names, from root or inside":
     # Case of wiring of audit: rename of `Anticlockwise` at `rotation.nim:70` of `dance_ontology`
     #   printed `left` alone, since plan refused before pass kept path inside its project.
