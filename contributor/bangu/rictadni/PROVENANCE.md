@@ -691,6 +691,15 @@ Cost: the child prints no gloss, so a served tile shows the gismu alone. The rep
 names each gloss. Rejected: a call into `main` from the server, which would need `main` split,
 and would give the server a second path to the service. Cost: one process for each text posted.
 
+**The server stays alive between posts, since the page on your machine needs it by its nature
+(STYLE.md section 3).** A page in a browser cannot start `suggester`, and cannot read the settings
+or the key of the machine. So each post reaches the credential and the model through a process
+that waits for it. Rejected: a page that holds the key and calls the service itself, since each
+viewer of the page could then read the key. Cost: a process that runs until a person stops it.
+
+Verified by `suites/test_suggester.nim`, which sends several requests to one server, each
+answered while the server waits for the next.
+
 **The server refuses before it listens what would refuse each post.** It reads the settings, the
 credential where the mode is not replay, and the directory of replay. A problem, or a port that
 is taken, exits 2 with its name, before the server claims to serve. The server binds `127.0.0.1`
