@@ -629,7 +629,7 @@ suite "Log of claims":
   test "each state writes its row, and estimate that waits or is annulled takes no outcome":
     var whole = REFLECTION_TABLES_POSTED
     for (part, claim) in QUOTES_PART: whole = whole.replace(part, claim)
-    const row = "| 8 | ✅ | The builder takes ~50 min. | 47 min, inside |"
+    const row = "| 8 | ✅ | The builder takes 20 to 120 min. | 47 min, inside |"
     for (marker, state) in [("✅", State.Hit), ("⬜", State.Miss), ("➖", State.Annulled),
         ("⏸️", State.Waiting)]:
       for (cell, outcome) in [("47 min, inside", some(47.0)), ("waits on the merge", none(float))]:

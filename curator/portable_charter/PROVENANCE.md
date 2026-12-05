@@ -34,9 +34,10 @@ repository, with one delegate.
 **`PORTABLE_CHARTER.md` holds each decision, and `STYLE.md` holds how Nim spells it, so a project
 changes its language by a change of `STYLE.md` alone.** The Architect asked for this split, so that
 one core serves each language. A rule that holds in any language stays in `PORTABLE_CHARTER.md`. A
-rule that names syntax, a tool or a library goes to `STYLE.md`. So the case of each kind of name,
-the doc marks, the banners, the indent, the idioms, testament, Atlas and the worked example are
-there.
+rule that names syntax, a tool or a library goes to `STYLE.md`. So the doc marks, the banners,
+the indent, the idioms, testament, Atlas and the worked example are there. The case of each kind
+of name stands in the core too, since it holds over the community of each language (Python
+style).
 
 - `PORTABLE_CHARTER.md`, The style file, lists the sections of each style file, in order. The audit
   resolves each section of `STYLE.md` that `PORTABLE_CHARTER.md` cites against
@@ -146,7 +147,7 @@ holds the version that builds koch. Verified by `test_modulus_4.nim` and `test_m
 
 ## Python style
 
-**`python/STYLE.md` spells version 6 of `PORTABLE_CHARTER.md` in Python, with uv, ruff, ty, pytest
+**`python/STYLE.md` spells version 7 of `PORTABLE_CHARTER.md` in Python, with uv, ruff, ty, pytest
 and hypothesis.** The Architect named uv, ruff and hypothesis, and ruled ty the checker of types (D6
 b of #1170). This delegate chose pytest. The file has the sections of `PORTABLE_CHARTER.md`, The
 style file, in order.
@@ -160,15 +161,35 @@ style file, in order.
   example. The reason of each stands beside it. A rule is off where it contradicts the core or
   the formatter, or where it asks for text that the core does not ask for.
 
+**A callable is `lowerCamelCase`, and a member of an enum is `PascalCase`, as in each other
+language (D11 a of #1170).** PEP 8 spells a callable as a local, and a member of an enum as a
+global. Then only the call tells a callable from a local. The source adopts its cases even where
+the community of the language differs, because a mixed scheme destroys the signal. So the core
+states the case of each kind again, with that sentence, and each style follows it.
+
+- Its rule N802 asks a callable for `snake_case`, so the example turns it off, and reading holds
+  the case of a callable. Verified on 2026-12-05: with N802 on, `ruff check` reported six
+  findings in the example, each N802. With N802 off, each step of the gate passed.
+- The rules of names of ruff refuse `mixedCase` alone in a field, a member of an enum and a
+  global. Verified on 2026-12-05 with ruff 0.17.6: `DarkRed`, `DARK_BLUE` and `modulus_default`
+  passed, and `darkGreen` and `modulusDefault` failed.
+- A name that Python or a library calls by its spelling keeps that spelling, as `__add__` does.
+  pytest collects each method whose name opens with `test`. Verified on 2026-12-05: it collected
+  the five tests of the example, each in `lowerCamelCase`.
+- Cost: a call of a library keeps the `snake_case` of that library, so a file shows two cases of
+  callable. A reader of Python meets a look that PEP 8 does not give.
+- Rejected: the cases of PEP 8, with an exception in the core for Python (D11 b). Rust also
+  spells a callable as a local, so its style would ask for the same exception.
+
 **The worked example lives only as code blocks, so no test of this repository runs it.** The checker
 refuses each kind of file that it does not read, such as `.py` and `.toml` (check `KindFile`). The
 Architect ruled that the example stays checked by hand (D7 a of #1170). A test here would need the
 repository to admit Python for one example.
 
-Verified by hand on 2026-12-03, in a copy outside this repository. The cache of uv held each
-package, `.venv` was absent, and each request to the network was refused. Each command of the
-Worked example then passed. A script copied each code block from the file that passed, and
-compared the two byte for byte.
+Verified by hand on 2026-12-05, in a copy outside this repository. A script wrote each code block
+of `python/STYLE.md` into an empty folder, so the files are the blocks, byte for byte. The cache of
+uv held each package, `.venv` was absent, and each request to the network was refused. Each
+command of the Worked example then passed.
 
 **ty checks the types, as the Architect ruled (D6 b of #1170), so a tempting operator takes a
 parameter of type `Never`.** ty does not see a deprecated operator method through its operator. A

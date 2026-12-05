@@ -4167,12 +4167,13 @@ missing reflection now, and asks that each part refused be written again. Verifi
   nearer turn. Verified by `suites/test_hooks.nim` (probe F4, and C12 inside one turn).
 - The block check reads headers, columns that quote, `State` and `Result` of a number and the line
   `**Subagent:**`, not whether the resolver ran. It holds two rules for forecasting of `D1 a`
-  (comment 6982373798). Estimate cells rise, and each judgement holds its side, 51% to 98% (#1117).
-  It never checks whether a claim meets its criterion (comment 6982623146), or the effort of a
-  critic (comment 6977822742). It reads a bullet to end its claim, quote it and check its result by
-  its unit. Section Log of claims gives what `logStop` reads, its percentiles too.
-- The hook never reads two choices of the guide that no comment holds. A number on a percentile is a
-  hit, and the delegate answers the resolver in the turn of its report, after the reflection.
+  (comment 6982373798). Estimate cells rise, each judgement holds its side, 51% to 98% (#1117), and
+  the state of an estimate fits its value (#1175). It never checks whether a judgement meets its
+  criterion (comment 6982623146), or the effort of a critic (comment 6977822742). It reads a bullet
+  to end its claim, quote it and check its result by its unit. Section Log of claims gives what
+  `logStop` reads, its percentiles too.
+- The hook never reads one choice of the guide that no comment holds. The delegate answers the
+  resolver in the turn of its report, after the reflection.
 - A reply to a refusal passes unread, as the stop branch of `koch.nim` reads `stop_hook_active`. So
   the hook never holds a call, a report or a reflection in it (`D4 a` of comment 7016134603). The
   next stop holds only its own turn. No suite runs `main` of koch, so a run by hand verified this,
@@ -4243,6 +4244,17 @@ with `#`, `Judgement` or `Estimate @ 90%` whose header holds no form of a reflec
   match by number alone, as design c of #1028 offered and the Architect did not pick.
 - Verified by `suites/test_hooks.nim`: a number of another claim or none, a part, whitespace, an
   empty row, and `No prediction`. It holds no table, an empty one, each state, result and header.
+
+**An estimate names its range in its text, and a missed result the side of its value** (#1175).
+`findingsPrediction` refuses an estimate whose text lacks a value, ` to `, then a value, each equal
+to its cell (`isRanging`, D1 a). `isSided` holds a hit with no arrow between the bounds, each bound
+inside. A miss takes `↑` right after its value above its 95th, or `↓` below its 5th (D2 b).
+
+- Choice: a first value may stand bare, as `5 to 30 min`. A text may name its 50th or a second
+  range too. The state is held too, so a miss inside its range is refused. A word such as `inside`
+  passes. Cost: a range in other words, as `5 to 30 minutes` or `100k–300k`, takes a refusal.
+- Verified by `suites/test_hooks.nim`: each unit, each bound off or swapped, and other words
+  between. It holds each side, bound, state and mark after the value.
 
 **The hook still reads a block of bullets alone, and the first table of a reflection with column
 `Predicted`, which `GUIDE.md` names.** Choice of the delegate: a delegate at the merge may hold one,
@@ -4951,23 +4963,12 @@ says nothing about the other. Measured on this repository, 2026-09-12:
 | REST | 5,000 requests per hour per account | healthy throughout |
 | Secondary, shared | 80 content-creating per minute, 500 per hour | not reached |
 
-**The split is by API, and not by subject or by tool.** Measured 2026-09-12, in one window on
-one repository: `create_pull_request`, `actions_list`, `add_issue_comment` and `issue_read`
-went through. `update_pull_request`, `issue_write` and `list_issues` were refused. Calls on
-pull requests sat on both sides, so the subject of a call does not say which meter it takes.
+**A delegate reaches GitHub through `gh api` REST alone, so each call takes the REST meter.**
+Verified on 2026-12-05: `gh issue list` returns 403, as the harness closes GraphQL to a delegate.
 
-- A GraphQL call shows itself by cursor pagination, an `after` and an `endCursor` from a `pageInfo`.
-  A refused mutation fails at *"failed to get issue ID"*, which is the node lookup before the write.
-- One tool can sit on both meters. `pull_request_read` pages its review-comment method by
-  cursor, and its other methods by `page` and `perPage`.
-- The draft toggle is on the GraphQL meter, because the refused `update_pull_request` passed
-  `draft` alone. To open a pull request, a REST `POST`, is not.
 - So no delegate can route around the allowance by a choice of tools. `GUIDE.md`, "The queue
   and the shared allowance", gives the observable rule: try the call you need before you
   decide that GitHub is shut.
-- Unmeasured: what a single `list_issues` costs in points. The server surfaces no
-  `x-ratelimit-remaining`, so the budget is spent blind. That is the strongest argument for
-  asking git first, rather than for tuning page sizes.
 
 ## Open questions
 
@@ -4977,8 +4978,6 @@ pull requests sat on both sides, so the subject of a call does not say which met
 - Whether `watch.yml` fires from a `main` run that went red on its own. Each recorded firing
   was dispatched at a run already known to be red. So the reading and the reporting are proven,
   and the selection of the trigger is not. A red `main` is not worth causing to prove it.
-- Whether the fields of `update_pull_request` other than `draft` take REST or GraphQL. No call
-  has isolated one.
 - Whether `koch fix` with no name reads the changed files rather than the changed projects. Every
   verb that takes projects reads projects, so a run can rewrite a file that the branch did not
   touch (Precedence 2).

@@ -1,6 +1,6 @@
 # Python style
 
-Version 3. This file spells version 6 of `AGENTS.md` in Python. Each rule below names the
+Version 4. This file spells version 7 of `AGENTS.md` in Python. Each rule below names the
 decision of `AGENTS.md` that it spells, as (VI.9). Copy this file into a project as `STYLE.md`,
 beside `AGENTS.md`.
 
@@ -44,22 +44,33 @@ beside `AGENTS.md`.
 
 ## Names
 
-- The case of each kind (V.1), as PEP 8 gives it:
-  - a type: `PascalCase`;
-  - a member of an enum and a global: `SCREAMING_SNAKE_CASE`;
-  - a callable, a local, a parameter and a field: `snake_case`.
-- Python spells a callable and a local in one case, so only the call tells them apart. A name that
-  its module does not export opens with `_`. That mark is not a case, so V.1 holds. `ruff check`
-  holds each case.
+- The case of each kind (V.1):
+  - a type and a member of an enum: `PascalCase`;
+  - a callable: `lowerCamelCase`;
+  - a local, a parameter and a field: `snake_case`;
+  - a global: `SCREAMING_SNAKE_CASE`.
+- PEP 8 spells a callable as a local, and a member of an enum as a global. This file follows V.1
+  instead, so that the case tells a callable from a local. A call of a library keeps the
+  spelling of that library, as `os.environ.get` does.
+- A name that Python or a library calls by its spelling keeps that spelling. So a special method
+  stays `__add__`, and a hook of pytest stays `pytest_configure`. A test opens with `test`, so
+  that pytest finds it.
+- A property is a routine, so it takes the case of a callable, as `normBulk` does.
+- A name that its module does not export opens with `_`. That mark is not a case, so V.1 holds.
+- `ruff check` holds the case of a type, a parameter and a local. It refuses `mixedCase` in a
+  field, a member of an enum and a global, and reading holds the rest of their case. Its rule
+  N802 asks a callable for `snake_case`, so the worked example turns it off, and reading holds
+  the case of a callable.
 - The verb of each recurring kind of routine (V.3):
-  - `construct_…`: a routine that builds and returns data at import;
-  - `define_…`: a decorator or a factory that turns constructed data into code;
-  - `emit_…`: a routine that returns source text, or a tree of `ast`;
-  - `from_<source>`: a class method that builds a value from another representation, and
-    `new_…` never appears;
-  - `to_<target>`: a change of representation, with its subject first.
-- A boolean opens with `is_`, `as_`, `should_`, `found_` or `has_` (V.4). A mode is a parameter
-  after `*`, which each call must name (`as_weight=True`). A predicate is `is_…`.
+  - `construct…`: a routine that builds and returns data at import;
+  - `define…`: a decorator or a factory that turns constructed data into code;
+  - `emit…`: a routine that returns source text, or a tree of `ast`;
+  - `from<Source>`: a class method that builds a value from another representation, and
+    `new…` never appears;
+  - `to<Target>`: a change of representation, with its subject first.
+- A boolean opens with `is_`, `as_`, `should_`, `found_` or `has_`, since a local is in snake
+  case (V.4). A mode is a parameter after `*`, which each call must name (`as_weight=True`). A
+  predicate is `is…`, since it is a callable.
 - Python folds each identifier by NFKC (PEP 3131), so `𝐦` and `m` name one binding. Python also
   spells no operator in Unicode. So each name is ASCII, as `ruff check` holds, and the header
   table keeps each glyph of the notation (III.1, III.5).
@@ -167,7 +178,7 @@ beside `AGENTS.md`.
 ## Tests
 
 - A test file is `tests/test_<name>.py`, and pytest runs it. A suite is a class `Test<Subject>`,
-  and a test is one of its methods, `test_<claim>`. An assertion is a bare `assert`, and its
+  and a test is one of its methods, `test<Claim>`. An assertion is a bare `assert`, and its
   citation trails it, two spaces after it, as `# 2.4` (IX.1).
 - A stub of a matrix sets its option, imports the suite, and lists the suite in `__all__` (IX.7).
   The stubs of the worked example show it. Without `__all__`, the fix of `ruff check` deletes the
@@ -190,7 +201,7 @@ beside `AGENTS.md`.
 ## Worked example
 
 This project follows each rule of form of `AGENTS.md` and of this file. Python cannot live in the
-repository that holds this file, so the example was checked in a copy outside it, on 2026-12-03.
+repository that holds this file, so the example was checked in a copy outside it, on 2026-12-05.
 That check used uv 0.13.12 and Python 3.15.2. The cache of uv held each package, `.venv` did not
 exist, and the network was refused. Each command below then passed:
 
@@ -245,6 +256,7 @@ ignore = [
     "EM",  # Fix would bind abbreviation `msg` (V.6).
     "ERA001",  # Work in progress may stay commented out (VIII.4).
     "FIX002",  # TODO is design journal (VIII.3).
+    "N802",  # Callable takes lowerCamelCase (V.1).
     "RUF022",  # Sort of `__all__` counts case, and X.10 does not.
     "S101",  # Assertion holds internal impossibility (IV.4).
     "TD002",  # Git records who wrote each TODO.
@@ -359,11 +371,11 @@ import pytest
 
 from ring import MODULUS, Step, ZERO
 
-SAMPLE_COUNT: Final = 200
+COUNT_SAMPLES: Final = 200
 """Count integers sampled for each law over unbounded domain."""
 
 
-def enumerate_steps() -> Iterator[Step]:
+def enumerateSteps() -> Iterator[Step]:
     """Yield every step of ring, i.e. `MODULUS` steps, exhaustively."""
     for n in range(MODULUS):
         yield Step(n)
@@ -372,37 +384,37 @@ def enumerate_steps() -> Iterator[Step]:
 class TestRing:
     """Define suite of ring laws, over every step and over sampled integers."""
 
-    def test_advance_is_commutative_and_associative(self) -> None:
+    def testAdvanceIsCommutativeAndAssociative(self) -> None:
         """Check advance over every pair and triple of steps."""
-        for a in enumerate_steps():
-            for b in enumerate_steps():  # `MODULUS`² pairs
+        for a in enumerateSteps():
+            for b in enumerateSteps():  # `MODULUS`² pairs
                 assert a + b == b + a  # commutative
                 assert a.advance(b) == a + b  # alias forwards
-                for c in enumerate_steps():  # `MODULUS`³ triples
+                for c in enumerateSteps():  # `MODULUS`³ triples
                     assert (a + b) + c == a + (b + c)  # associative
 
-    def test_identity_and_inverse(self) -> None:
+    def testIdentityAndInverse(self) -> None:
         """Check identity, inverse and involution over every step."""
-        for a in enumerate_steps():
+        for a in enumerateSteps():
             assert a + ZERO == a  # identity
             assert a + -a == ZERO  # inverse returns to identity
             assert a.inverse == -a  # alias forwards
             assert a.inverse.inverse == a  # involution
 
-    @settings(max_examples=SAMPLE_COUNT)
+    @settings(max_examples=COUNT_SAMPLES)
     @given(st.integers(), st.integers())
-    def test_advance_agrees_with_integer_sum(self, x: int, y: int) -> None:
+    def testAdvanceAgreesWithIntegerSum(self, x: int, y: int) -> None:
         """Check that reduction modulo `MODULUS` carries integer sum to advance."""
         assert Step(x % MODULUS) + Step(y % MODULUS) == Step((x + y) % MODULUS)  # homomorphism
 
-    @settings(max_examples=SAMPLE_COUNT)
+    @settings(max_examples=COUNT_SAMPLES)
     @given(st.integers(max_value=-1) | st.integers(min_value=MODULUS))
-    def test_position_outside_ring_is_refused(self, n: int) -> None:
+    def testPositionOutsideRingIsRefused(self, n: int) -> None:
         """Refuse each sampled position outside ring."""
         with pytest.raises(ValueError, match="Position should be in range"):
             Step(n)
 
-    def test_order_is_poisoned(self) -> None:
+    def testOrderIsPoisoned(self) -> None:
         """Refuse order of steps, at type check and at run."""
         with pytest.raises(TypeError, match="Ring has no order"):
             _ = Step(0) < Step(1)  # ty: ignore[unsupported-operator]  # unused ignore fails gate

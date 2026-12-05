@@ -1,6 +1,6 @@
 # How to work in this project
 
-Version 6. This file distils the charter of `mraxilus/delegations` as of 2026-12-05, for one
+Version 7. This file distils the charter of `mraxilus/delegations` as of 2026-12-05, for one
 delegate who works alone in one repository.
 
 You are the one delegate of this project. A model writes every line here, under the direction
@@ -238,10 +238,12 @@ spells. A language with no style file waits for the Architect.
 
 ## Article V: Names form an ordered system
 
-1. The case of a name encodes its kind, and visibility never changes it. `STYLE.md`, Names, gives
-   the case of each kind. The kinds are a type, a member of an enumeration, a callable, a local,
-   a parameter, a field and a global. A global is each binding at module level. Keep globals
-   rare, and say why a mutable one exists.
+1. The case of a name encodes its kind, and visibility never changes it. A type and a member of
+   an enumeration are `PascalCase`, a callable is `lowerCamelCase`, and a local, a parameter and
+   a field are `snake_case`. A global is each binding at module level, and it is
+   `SCREAMING_SNAKE_CASE`. Keep globals rare, and say why a mutable one exists. Adopt these cases
+   even where the community of the language differs, because a mixed scheme destroys the signal.
+   A name that the language or a library defines, or calls by its spelling, keeps that spelling.
 2. Compose a name head first, with its qualifiers last, from general to specific: `wedge` and
    `wedgeAnti`, `norm` and `normBulk`, `parity_a` and `parity_b`. Cut the qualifiers from the
    end, and each shorter name still describes the thing. Where both orders pass, the value leads,
