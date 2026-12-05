@@ -231,6 +231,16 @@ weight t. It is a dual number under the rigid metric, a complex number at cga4d 
 split-complex number at cga3d and cga6d.
 _Avoid_: magnitude, dual number, dual scalar
 
+**Even antigrade**:
+The parity of the bases whose antigrade, the dimension count less the grade, is even, and of a
+multivector that holds only them. A motion operator has even antigrade at every algebra.
+_Avoid_: antieven
+
+**Odd antigrade**:
+The parity of the bases whose antigrade, the dimension count less the grade, is odd, and of a
+multivector that holds only them. A reflection operator has odd antigrade at every algebra.
+_Avoid_: antiodd
+
 **Motion operator**:
 An even product of reflections in planes or spheres, taken as one element. It acts by the
 sandwich 𝐕 ⟇ 𝐮 ⟇ 𝐕̰. In the rigid algebra it is Lengyel's motor. In the conformal algebra it
