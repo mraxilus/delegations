@@ -32,8 +32,12 @@ func toContent(page, id: string): string =
     opening = "<pre id=\"" & id & "\" hidden>"
     start = page.find(opening)
   if start < 0: return ""
-  let from_content = start + opening.len
-  page[from_content ..< page.find("</pre>", from_content)]
+  let
+    from_content = start + opening.len
+    stop = page.find("</pre>", from_content)
+  if stop < 0: return ""
+  page[from_content ..< stop]
+
 
 
 suite "Internal: Build of tag page":

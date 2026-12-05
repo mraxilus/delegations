@@ -324,7 +324,8 @@ func example(name: string): Example =
 
 func escapedSuite(text: string): string =
   ## Escape text for content of element, as server of tag page escapes it; sibling of
-  ##   `escapeMarkup` of `suggestions.nim`, written apart so test reads no code it tests.
+  ##   `escapeMarkup` of `suggestions.nim`, written apart so test reads no code it tests; copy in
+  ##   `test_page.nim` (II.9).
   text.multiReplace(("&", "&amp;"), ("<", "&lt;"), (">", "&gt;"), ("\"", "&quot;"))
 
 
@@ -998,7 +999,7 @@ suite "Internal: Suggester":
     child.close()
 
 
-  test "server of tag page in live mode gives key of its environment to child of each post":
+  test "server of tag page in live mode gives key of its environment to child of post":
     # Real server and child, live, against fake service on loopback, so key crosses each process.
     let
       text = example("lojban")
