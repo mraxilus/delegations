@@ -155,8 +155,11 @@ proc runSuite(mode: string) {.async.} =
     expectThat $byId("text").value.to(cstring) == byId("example-text").text, "text in box"
     expectThat byId("status").text == STATUS_SERVER, "status names server"
     expectThat not byId("example").hidden.to(bool), "note of example shows"
-    for (name, value) in [("model-page", MODEL_PAGE), ("effort-cli", $EFFORT_DEFAULT)]:
-      expectThat DOCUMENT.querySelector(cstring("." & name)).text == value, name & " named"
+    for (name, value) in [("model-page", MODEL_PAGE), ("effort-page", $EFFORT_PAGE),
+        ("model-cli", LUT_MODEL_BY_SERVICE[Service.Claude]), ("effort-cli", $EFFORT_DEFAULT)]:
+      let named = DOCUMENT.querySelectorAll(cstring("." & name)).toArray.to(seq[JsObject])
+      expectThat named.len > 0, name & " present"  # page that drops element fails, never passes
+      for element in named: expectThat element.text == value, name & " named"
     ended "Page without runtime shows worked example by same reader, and names models asked"
   reportEnd(if countFailures() > 0: 1 else: 0)
 
