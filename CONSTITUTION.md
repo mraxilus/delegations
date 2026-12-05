@@ -15,7 +15,7 @@ alone does not settle a case.
 2. The public contracts of a codebase that already exists. Apply this document in full to new
    code, and to code you materially change. Never churn code that you were not asked to
    touch.
-3. Article XII (evidence) goes before each tier. Between the other articles, correctness goes
+3. Article XII (evidence) goes over each tier. Between the other articles, correctness goes
    over performance, then elegance, then exposition. The first article named wins within each
    tier:
    - correctness: IV (safety), VIII (honesty), IX (tests);
