@@ -295,7 +295,7 @@ suite "Duty 1":
       .len == 0  # above root names nothing, though root holds guide
 
 
-  test "each variant in plural folder holds section cited, and plain name wins (D13 of #1171)":
+  test "each variant in plural folder holds section cited, and plain name wins (D13 a of #1171)":
     let
       source = DIRECTORY_ALPHA & "/src/alpha.nim"
       nim = DIRECTORY_ALPHA & "/styles/STYLE_NIM.md"
@@ -316,6 +316,13 @@ suite "Duty 1":
     let misnamed = @[tree[0], entry(DIRECTORY_ALPHA & "/styles/NIM.md", "# Nim\n\n## Gate\n")]
     check misnamed.citeFrom(source, "STYLE.md, Construct selection").len == 0  # no variant
     check misnamed.citeFrom(source, "STYLE.md, Gate").len == 1  # so root reads instead
+    let unnamed = @[tree[0], entry(DIRECTORY_ALPHA & "/styles/STYLE_.md", "# E\n")]
+    check unnamed.citeFrom(source, "STYLE.md, Construct selection").len == 0  # variant needs name
+    # Case held: review of #1171 found `x/Styles/STYLE_NIM.md` read as variant, though name of its
+    #   folder is not lower case, as doc of `SUFFIX_PLURAL` asks; domain: each folder with capital.
+    for folder in ["Styles", "STYLEs", "sTyles"]:
+      let cased = @[tree[0], entry(DIRECTORY_ALPHA & "/" & folder & "/STYLE_NIM.md", "# Nim\n")]
+      check cased.citeFrom(source, "STYLE.md, Construct selection").len == 0  # no variant
 
 
   test "comment lines that follow each other join, and line end ends name":
