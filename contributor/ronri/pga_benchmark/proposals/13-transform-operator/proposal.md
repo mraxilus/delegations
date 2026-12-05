@@ -26,8 +26,8 @@ writes a whole multivector, and the next step reads it. Each antiproduct reads e
 bases, though a motor holds the bases of even antigrade alone.
 
 At rga4d the reference transforms a point in 35 multiplies, a line in 52 and a plane in 35. The
-chain spends 384 on each, and runs 100 to 125 ns against 10.5 to 16 ns of the reference, in the
-runtime baselines.
+chain spends 384 on each, and runs 94.5 to 97.0 ns against 9.1 to 13.0 ns of the reference, in
+the runtime baselines.
 
 ## Idea
 
@@ -393,7 +393,8 @@ spent 1 704 and 2 567 there, so this pair spends ×1.41 the operations of the th
 
 The counts of the chain, of the other algebras and of the forms that lost come from scripts that
 read the tables of pin. The build of one call is the median of four builds of a program with the
-call, against four without it. The scripts are not committed, so these figures are assumed until
-a claim holds them. No claim holds the order that each pair keeps either. The laws hold each
-order equal to the chain, but they pass whichever order the macro keeps. So the order and the
-counts of each typed transform above are assumed too.
+call, against four without it. Each build ran on 2026-11-28, on the Xeon of family 6 model 173. The
+scripts are not committed, so these figures are assumed until a claim holds them. No claim holds the
+order that each pair keeps either. The laws hold each order equal to the chain, but they pass
+whichever order the macro keeps. So the order and the counts of each typed transform above are
+assumed too.
