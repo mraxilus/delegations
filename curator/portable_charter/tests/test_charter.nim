@@ -20,7 +20,7 @@ import std/[os, strutils, unittest]
 
 
 const
-  DIGEST_PORTED = "bebf68ca97b9c1ef"
+  DIGEST_PORTED = "c2fd5e1606395683"
     ## Name digest of charter that core and styles last ported; move it after each port.
   DOCUMENTS_CHARTER = [
     "CONSTITUTION.md", "STYLE.md", "CONTRIBUTOR.md", "EXAMPLES.md", "GUIDE.md", "AGENTS.md",
