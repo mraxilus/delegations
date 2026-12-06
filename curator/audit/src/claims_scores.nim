@@ -32,6 +32,8 @@
 ##     tallies of rows rolled out of it (#1049). Each sum of floats is exact, and rounds once
 ##     (`sums_exact.nim`); so sum takes no order, and roll leaves each figure of each group to last
 ##     bit. Prior keeps no session, so group by delegate reads its tallies as one delegate, `prior`.
+##   Spread of each kind gives 5th, 50th and 95th percentiles of tokens, cost and time of its past
+##     calls, from rows alone, since tally keeps no figure of call (#1179).
 ##
 ##   Cost: each percentile takes `ITERATIONS_BISECTION` masses of up to `ITERATIONS_FRACTION`
 ##     terms each.
@@ -88,6 +90,18 @@ type  #  TODO: Document.
     claims*: seq[Claim]  ## Claims of group, in order of log.
     tallies*: seq[Tally]  ## Tallies of prior of group, in order of tree.
 
+  Spread* = object  ## Define spread of figure over past calls: count and percentiles (#1179).
+    count*: int  ## Calls that give figure.
+    low*: float  ## 5th percentile.
+    median*: float  ## 50th percentile.
+    high*: float  ## 95th percentile.
+
+  Call = object  ## Define call of subagent, as its rows give it.
+    kind: string  ## Kind of call.
+    tokens: float  ## Tokens of call; 0 where no row gives them.
+    cost: float  ## Dollars of call; 0 where no row gives them.
+    time: Option[float]  ## Minutes that result of its number of time gives; none where none does.
+
 const  #  TODO: Document.
   CONFIDENCE_EVEN = 0.5  ## Confidence of coin, against which baseline score counts.
   SCALE_SCORE = 100.0  ## Points of baseline score for each bit above coin (#964).
@@ -118,6 +132,21 @@ const  #  TODO: Document.
   LINE_NO_ROW = "No log of claims in tree holds row."
     ## Line of verb `figures` where no log holds row, or tally of prior.
   LINE_NO_RATE = "Logs of claims give no base rate; "  ## Opening of line of fault of rates.
+  FRACTIONS_SPREAD = (low: 0.05, median: 0.5, high: 0.95)
+    ## Fractions of 5th, 50th and 95th percentiles of spread, as range of estimate names (#1179).
+  COUNT_SPREAD = 3  ## Fewest calls that give spread of figure; fewer give `CELL_NONE` (#1179).
+  LINE_SPREAD = "Spread of what past calls of each kind took, from rows of logs of claims: 5th, " &
+    "50th and 95th percentiles. Start each range from it, then adjust it for your case. " &
+    CELL_NONE & ": fewer than " & $COUNT_SPREAD & " calls give it."
+    ## First line of table of spread, which reads its cells (#1179).
+  HEADS_SPREAD = ["kind", "calls", "tokens", "cost", "timed", "time"]
+    ## Heads of columns of table of spread: kind, calls that give figure, spread of tokens and of
+    ##   cost, calls whose number of time gives result, and spread of time.
+  MILLION = 1e6  ## Tokens of `M`.
+  THOUSAND = 1e3
+    ## Tokens of `k`, and whole thousands from which cell of spread writes `M`, so that it writes
+    ##   no `1000k`.
+  DIGITS_WHOLE = 10.0  ## Amount from which cell of spread writes whole number, not one place.
   NAMES_FIELD: array[Field, string] = ["delegate", "model", "effort", "project", "kind", "marker"]
     ## Name of each field, as verb `figures` reads it.
   UNITS*: array[UnitNumber.Tokens .. UnitNumber.Count, Unit] = [
@@ -209,13 +238,17 @@ func percentileBeta*(mass, a, b: float): float =
   (low + high) / 2
 
 
+func unitNumber(claim: Claim): UnitNumber =
+  ## Unit that number of claim names, as cells of its estimate give it, else that its text names,
+  ##   past its label (`unitText`); `UnitNumber.Unspecified` where neither does.
+  if claim.number.isSome and claim.number.get.unit != UnitNumber.Unspecified:
+    claim.number.get.unit
+  else: claim.text.unitText
+
+
 func unitClaim*(claim: Claim): Option[Unit] =
-  ## Unit of `UNITS` that number of claim names, as cells of its estimate give it, else that its
-  ##   text names, past its label (`unitText`); none where neither does.
-  let unit =
-    if claim.number.isSome and claim.number.get.unit != UnitNumber.Unspecified:
-      claim.number.get.unit
-    else: claim.text.unitText
+  ## Unit of `UNITS` that number of claim names (`unitNumber`); none where it names none.
+  let unit = claim.unitNumber
   if unit == UnitNumber.Unspecified: none(Unit) else: some(UNITS[unit])
 
 
@@ -582,15 +615,31 @@ func rowBase(name: string, figures: Figures): seq[string] =
   result.add (if has_number: figures.score_number.formatFloat(ffDecimal, 1) else: CELL_NONE)
 
 
+func linesMarkdown(heads: openArray[string], rows: openArray[seq[string]]): seq[string] =
+  ## Lines of Markdown table of heads and rows: pipes bound each cell, so model reads cell without
+  ##   count of spaces, and rule of dashes under heads marks table; columns pad by runes, so marks
+  ##   align as terminal shows them (#1119).
+  let table = @[@heads, heads.mapIt("-")] & @rows
+  var widths = newSeq[int](heads.len)
+  for row in table:
+    for i, cell in row: widths[i] = max(widths[i], cell.runeLen)
+  for r, row in table:
+    var line = "|"
+    for i, cell in row:
+      # Rule under heads fills its column with dashes; each other cell pads with spaces.
+      let filled = (if r == 1: '-'.repeat(widths[i])
+        else: cell & ' '.repeat(widths[i] - cell.runeLen))
+      line.add " " & filled & " |"
+    result.add line
+
+
 func linesBase*(claims: openArray[Claim], tallies: openArray[Tally] = []): seq[string] =
   ## Lines of table of base rates, as start hook prints it (GUIDE.md): legend, heads, then one row
   ##   for each kind whose claims or numbers take score, from marks of delegate: rows `stop`
   ##   writes, one for each claim, and tallies of prior of such rows. Call whose input names no
   ##   `subagent_type` gives kind of none. Each kind keeps row of own, as calibration feeds back
   ##   by kind and transfers little to other tasks (Lichtenstein and Fischhoff 1980, Kelly and
-  ##   Mandel 2024; #1119). Table is Markdown: pipes bound each cell, so model reads cell without
-  ##   count of spaces, and rule of dashes under heads marks table; columns pad by runes, so marks
-  ##   align as terminal shows them.
+  ##   Mandel 2024; #1119). Table is Markdown (`linesMarkdown`).
   let
     delegate = claims.filterIt(it.marker != Marker.Resolver)
     prior = tallies.filterIt(it.marker != Marker.Resolver)
@@ -603,20 +652,99 @@ func linesBase*(claims: openArray[Claim], tallies: openArray[Tally] = []): seq[s
   var heads = @["kind"]
   for (low, high) in BANDS_PERCENT: heads.add $low & "-" & $high & "%"
   heads.add HEADS_BASE
-  rows.insert(heads, 0)
-  rows.insert(heads.mapIt("-"), 1)
-  var widths = newSeq[int](heads.len)
-  for row in rows:
-    for i, cell in row: widths[i] = max(widths[i], cell.runeLen)
-  result.add LINE_LEGEND
-  for r, row in rows:
-    var line = "|"
-    for i, cell in row:
-      # Rule under heads fills its column with dashes; each other cell pads with spaces.
-      let filled = (if r == 1: '-'.repeat(widths[i])
-        else: cell & ' '.repeat(widths[i] - cell.runeLen))
-      line.add " " & filled & " |"
-    result.add line
+  @[LINE_LEGEND] & linesMarkdown(heads, rows)
+
+
+func percentile(sorted: openArray[float], fraction: float): float =
+  ## Value at fraction of sorted values, straight between two nearest ranks, as definition 7 of
+  ##   Hyndman and Fan (1996) gives it: rank `fraction × (count − 1)` from 0.
+  let
+    rank = fraction * float(sorted.high)
+    below = int(floor(rank))
+    above = min(below + 1, sorted.high)
+  sorted[below] + (rank - float(below)) * (sorted[above] - sorted[below])
+
+
+func spread*(values: openArray[float]): Option[Spread] =
+  ## Spread of values: their count, and their 5th, 50th and 95th percentiles; none under
+  ##   `COUNT_SPREAD` values, whose percentiles say little (#1179).
+  if values.len < COUNT_SPREAD: return none(Spread)
+  let sorted = values.sorted
+  some(Spread(
+    count: values.len,
+    low: sorted.percentile(FRACTIONS_SPREAD.low),
+    median: sorted.percentile(FRACTIONS_SPREAD.median),
+    high: sorted.percentile(FRACTIONS_SPREAD.high),
+  ))
+
+
+func calls(claims: openArray[Claim]): seq[Call] =
+  ## Each call that rows of claims give, once, in order of its first row: key is delegate and id of
+  ##   call, so rows of delegate and of resolver give one call. First row that gives tokens, cost or
+  ##   result of number of time gives that figure; each row of one call gives same tokens and cost.
+  var at: Table[string, int]
+  for claim in claims:
+    let key = claim.delegate & SEPARATOR_KEY & claim.call
+    if key notin at:
+      at[key] = result.len
+      result.add Call(kind: claim.kind)
+    let i = at[key]
+    if result[i].tokens == 0 and claim.tokens > 0: result[i].tokens = float(claim.tokens)
+    if result[i].cost == 0 and claim.cost > 0: result[i].cost = claim.cost
+    if result[i].time.isNone and claim.number.isSome and claim.unitNumber == UnitNumber.Time and
+        claim.number.get.outcome.isSome:
+      result[i].time = claim.number.get.outcome
+
+
+func digits(amount: float): string =
+  ## Amount to one place under `DIGITS_WHOLE`, else whole, so each cell holds two digits at least.
+  let tenths = round(amount, 1)
+  if tenths < DIGITS_WHOLE: tenths.formatFloat(ffDecimal, 1) else: $int(round(amount))
+
+
+func cellSpread(spread: Option[Spread], unit: UnitNumber): string =
+  ## Cell of spread in table of spread: its three percentiles by comma, as estimate writes them,
+  ##   tokens with `k` or `M`, cost with `$`, and time in `min` once at end; `CELL_NONE` where none.
+  if spread.isNone: return CELL_NONE
+  let s = spread.get
+  var amounts: seq[string]
+  for amount in [s.low, s.median, s.high]:
+    amounts.add (case unit
+      of UnitNumber.Tokens:
+        if round(amount / THOUSAND) >= THOUSAND: (amount / MILLION).digits & "M"
+        else: (amount / THOUSAND).digits & "k"
+      of UnitNumber.Cost: "$" & amount.formatFloat(ffDecimal, 2)
+      else: amount.digits)
+  result = amounts.join(", ")
+  if unit == UnitNumber.Time: result.add " min"
+
+
+func linesSpread*(claims: openArray[Claim]): seq[string] =
+  ## Lines of table of spread, as start hook and verb `figures` print it (GUIDE.md): legend, heads,
+  ##   then one row for each kind, sorted, whose calls give tokens, cost or time (#1179). Each cell
+  ##   holds 5th, 50th and 95th percentiles of one figure over calls of kind, where at least
+  ##   `COUNT_SPREAD` calls give it.
+  ##   Reads rows alone: tally of prior keeps no figure of call, so roll drops its calls.
+  ##   Call whose input names no `subagent_type` gives kind of none.
+  var by_kind: Table[string, seq[Call]]
+  for call in claims.calls:
+    if call.tokens > 0 or call.cost > 0 or call.time.isSome:
+      by_kind.mgetOrPut(call.kind, @[]).add call
+  if by_kind.len == 0: return
+  var
+    kinds = by_kind.keys.toSeq
+    rows: seq[seq[string]]
+  kinds.sort
+  for kind in kinds:
+    let
+      found = by_kind[kind]
+      tokens = found.filterIt(it.tokens > 0).mapIt(it.tokens)
+      cost = found.filterIt(it.cost > 0).mapIt(it.cost)
+      time = found.filterIt(it.time.isSome).mapIt(it.time.get)
+    rows.add @[(if kind.len > 0: kind else: KIND_NONE), $found.len,
+      tokens.spread.cellSpread(UnitNumber.Tokens), cost.spread.cellSpread(UnitNumber.Cost),
+      $time.len, time.spread.cellSpread(UnitNumber.Time)]
+  @[LINE_SPREAD] & linesMarkdown(HEADS_SPREAD, rows)
 
 
 proc readLogs(root: string): tuple[claims: seq[Claim], tallies: seq[Tally]] =
@@ -648,3 +776,10 @@ proc ratesTree*(root: string): seq[string] =
     let (claims, tallies) = root.readLogs
     claims.linesBase(tallies)
   except CatchableError as error: @[LINE_NO_RATE & error.msg]
+
+
+proc spreadTree*(root: string): seq[string] =
+  ## Spread of each kind over rows of logs of tree at root, as `start` and verb `figures` print it
+  ##   (`linesSpread`); none where tree or its log reads no way, as `ratesTree` names that fault.
+  try: root.readLogs.claims.linesSpread
+  except CatchableError: @[]
