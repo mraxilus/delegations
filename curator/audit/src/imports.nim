@@ -46,18 +46,20 @@ import ./[findings, layout, projects, toolchain]
 
 
 type Import* = object  ## Define one module statement of Nim source names, and line naming it.
-  line*: int  ## One-based line holding path of module: that of prefix, for member of bracket.
-  target*: string  ## Module as written, as `../src/x`, `std/os` or `knoller`; quotes dropped.
+  line*: int  ## Locate path of module by one-based line: that of prefix, for member of bracket.
+  target*: string  ## Name module as written, as `../src/x`, `std/os` or `knoller`; quotes dropped.
 
 
 const  #  TODO: Document.
-  KEYWORDS_IMPORT = ["import", "include", "from"]  ## Words opening statement that names modules.
-  PREFIX_STANDARD = "std/"  ## Opening of module of standard library, as STYLE.md §5 writes it.
-  STRING_LONG = "\"\"\""  ## Delimiter of string spanning lines.
-  MARKS_ALONE = {',', '[', ']'}  ## Characters of statement that stand as words of their own.
-  LETTERS_OPENING = {'f', 'i', 'w'}  ## First letters of each keyword and of `when` guard.
+  KEYWORDS_IMPORT = ["import", "include", "from"]
+    ## List words opening statement that names modules.
+  PREFIX_STANDARD = "std/"
+    ## Spell opening of module of standard library, as STYLE.md §5 writes it.
+  STRING_LONG = "\"\"\""  ## Spell delimiter of string spanning lines.
+  MARKS_ALONE = {',', '[', ']'}  ## List characters of statement that stand as words of their own.
+  LETTERS_OPENING = {'f', 'i', 'w'}  ## List first letters of each keyword and of `when` guard.
   PROJECTS_CHECKER* = [DIRECTORY_DRIVER, DIRECTORY_KNOLLER]
-    ## Projects building with `koch.nim` as one program from each checkout, so import by path
+    ## List projects building with `koch.nim` as one program from each checkout, so import by path
     ##   among them stands (D1 of #927).
 
 

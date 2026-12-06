@@ -38,20 +38,23 @@ import ./[headers, plans]
 
 type  #  TODO: Document.
   Step* = object  ## Define what one command did.
-    command*: string  ## Command as run.
-    output*: string  ## Its stdout and stderr together.
-    code*: int  ## Its exit code.
-    failure*: string  ## Why command could not start; empty where it started.
-    duration*: Duration  ## Time from start to exit, for report alone.
+    command*: string  ## Hold command as run.
+    output*: string  ## Hold its stdout and stderr together.
+    code*: int  ## Hold its exit code.
+    failure*: string  ## Say why command could not start; empty where it started.
+    duration*: Duration  ## Measure time from start to exit, for report alone.
 
   Outcome* = object  ## Define what one run did.
-    compile*: Step  ## Compile.
-    execution*: Option[Step]  ## Program; `none` where compile wrote none or action asks none.
+    compile*: Step  ## Hold step of compile.
+    execution*: Option[Step]
+      ## Hold step running program; `none` where compile wrote none or action asks none.
 
   Pool = object  ## Define what threads share, in shared memory.
-    jobs: Channel[(int, Run)]  ## Runs waiting for thread, each with place in plan; negative stops.
-    outcomes: Channel[(int, Outcome)]  ## Outcomes waiting for release, each with place in plan.
-    lock_pipes: Lock  ## Lock held while command starts or closes (`captured`).
+    jobs: Channel[(int, Run)]
+      ## Hold runs waiting for thread, each with place in plan; negative stops.
+    outcomes: Channel[(int, Outcome)]
+      ## Hold outcomes waiting for release, each with place in plan.
+    lock_pipes: Lock  ## Guard pipes while command starts or closes (`captured`).
 
 
 func errorLast*(output: string): Option[string] =

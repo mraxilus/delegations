@@ -41,16 +41,19 @@ export checks
 
 
 type Finding* = object  ## Define one rule violation located at path and line.
-  path*: string  ## Repository-relative path, `/` separated; empty for branch-level.
-  line*: int  ## One-based line; `0` when finding concerns whole file.
-  rule*: string  ## Id of rule finding breaks; empty where check names none.
-  message*: string  ## Telegraphic statement, ending with echoed value where one exists.
-  expected*: Option[string]  ## Value rule asks for, beside sentence; none where check gives none.
-  help*: string  ## What reader does about finding; empty where check gives none.
-  column*: int  ## One-based column, in runes; `0` where check names none.
-  span*: int  ## Runes finding covers from column; `0` where check names none.
-  is_propagation*: bool  ## Curator's to fix wherever it lands: rules change carried out.
-  is_scope*: bool  ## Branch's own to fix wherever it lies: path outside its scope.
+  path*: string  ## Hold repository-relative path, `/` separated; empty for branch-level.
+  line*: int  ## Locate finding by one-based line; `0` when finding concerns whole file.
+  rule*: string  ## Name id of rule finding breaks; empty where check names none.
+  message*: string  ## State finding in telegraphic form, ending with echoed value where one exists.
+  expected*: Option[string]
+    ## Show value rule asks for, beside sentence; none where check gives none.
+  help*: string  ## Tell what reader does about finding; empty where check gives none.
+  column*: int  ## Locate finding by one-based column, in runes; `0` where check names none.
+  span*: int  ## Count runes finding covers from column; `0` where check names none.
+  is_propagation*: bool
+    ## Tell whether finding is curator's to fix wherever it lands: rules change carried out.
+  is_scope*: bool
+    ## Tell whether finding is branch's own to fix wherever it lies: path outside its scope.
 
 
 const CITATIONS*: array[Rule, string] = [
@@ -85,6 +88,7 @@ const CITATIONS*: array[Rule, string] = [
   Rule.FormComment: "VI.10",
   Rule.OutlineDoc: "VI.2",
   Rule.SummaryDoc: "VI.1",
+  Rule.VerbDoc: "VI.1",
   Rule.ValueMessage: "IV.4",
   Rule.BracesInterpolation: "STYLE.md §3",
   Rule.EchoMessage: "IV.4",
@@ -133,7 +137,7 @@ const CITATIONS*: array[Rule, string] = [
   Rule.Fence: "X.1",
   Rule.FenceHeld: "X.1",
 ]
-  ## Article each rule of knoller holds, as its report cites it.
+  ## Map each rule of knoller to article it holds, as its report cites it.
 
 
 func finding*(

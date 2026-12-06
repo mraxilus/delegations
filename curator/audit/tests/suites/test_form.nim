@@ -9,7 +9,7 @@ import ../../src/[findings, form, kinds]
 
 const WIDTH = "; expect `at most 100`; help: break the line by hand, or put a block of fixed " &
   "shape between `#!fix off` and `#!fix on`"
-  ## Expected value and help that finding of width gives beside its sentence.
+  ## Hold expected value and help that finding of width gives beside its sentence.
 
 
 func messages(path, source: string; kind: Kind): seq[string] =

@@ -25,19 +25,20 @@ import ./[findings, font_stacks]
 
 
 const  #  TODO: Document.
-  FILE_DRIVER* = "tools/build.nim"  ## Build driver project carries, holding verbs koch has none of.
+  FILE_DRIVER* = "tools/build.nim"
+    ## Name build driver project carries, holding verbs koch has none of.
   VERB_TYPES* = "types"
-    ## Verb type-checking project's own scripts, deriving what they read first, and
+    ## Name verb type-checking project's own scripts, deriving what they read first, and
     ## stopping before anything needing browser. Named here and in CONTRIBUTOR.md.
   VERB_DRIVEN* = "drive"
-    ## Verb building project's page and driving it through real events. Project gains driven
+    ## Name verb building project's page and driving it through real events. Project gains driven
     ## checks by carrying this verb and nothing else (`plan.nim`, `directoriesVerb`).
   VERB_HEAD* = "head"
-    ## Verb holding project's pin to outside reference that moves without commit here, such as
+    ## Name verb holding project's pin to outside reference that moves without commit here, such as
     ## head of library repository. Its verdict varies with that reference, so it runs daily in
     ## `head.yml` and never where merge waits (CONTRIBUTOR.md, Tests are paramount).
   VERB_SYSTEM* = "system"
-    ## Verb printing system packages project needs, one bare name per line, for caller to
+    ## Name verb printing system packages project needs, one bare name per line, for caller to
     ## install. Named here and in CONTRIBUTOR.md, "System dependencies".
   SYSTEM_KOCH* = [
     ("git", "tree and line endings are what git reports, `check` fetches base, and pin is cloned"),
@@ -46,7 +47,7 @@ const  #  TODO: Document.
     ("coreutils", "`sha256sum` checking it against digest published beside it"),
     ("libbrotli1", "`drive` reads `cmap` of `woff2` font face page ships, in one Brotli stream"),
   ]
-    ## System packages koch itself needs, whatever any project declares. Same shape rule asks
+    ## List system packages koch itself needs, whatever any project declares. Same shape rule asks
     ## of every project, kept by driver that enforces it: declaration is data carrying its
     ## reason, and `koch list-packages` prints it.
     ##   Nim is not here: it is toolchain koch runs under rather than package machine installs,
@@ -59,8 +60,8 @@ const  #  TODO: Document.
 
 
 type Target* = object  ## Define one project to run, with toolchain serving its pin.
-  directory*: string  ## Project directory, repository-relative.
-  bin*: string  ## Directory holding compiler and its tools; empty names PATH.
+  directory*: string  ## Name project directory, repository-relative.
+  bin*: string  ## Name directory holding compiler and its tools; empty names PATH.
 
 
 func pathTool*(bin, tool: string): string =

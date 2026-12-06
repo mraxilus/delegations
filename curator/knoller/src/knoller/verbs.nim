@@ -12,8 +12,9 @@
 ##     `815ec08c`, in lowercase, sorted, so lookup halves it. Word opening noun phrase in most of
 ##     its docs stays off, as `Help`, `Index` and `Seed`, which open `Help of …`: doc opening
 ##     with it names value, and reader reports it.
-##   Reader returns places alone: rule reporting them, its row of citation and its call in static
-##     pass are root curator's, as Architect ruled on #1165.
+##   Each place reports as rule `VerbDoc` (`checkDocsUnverbed`). Caller reads it only where comments
+##     drop articles (`checkStatic` of `chain.nim`), since VI.1 binds no doc of project whose prose
+##     stays in its own language (`D1 a` on #1165).
 ##
 ##   Cost: word both verb and noun passes as either, as `Name` or `Report`; reading holds that it
 ##     states purpose.
@@ -24,7 +25,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, strutils]
-import ./[declarations, outlines, tokens]
+import ./[declarations, outlines, reports, rules, tokens]
 
 
 type DocUnverbed* = object  ## Define one doc whose first word states no purpose.
@@ -54,30 +55,34 @@ const  #  Hold words that open doc.
     "hold", "host", "hover", "import", "insert", "inset", "inspect", "interleave", "join", "judge",
     "keep", "kill", "lay", "lead", "leave", "let", "lift", "link", "list", "load", "locate", "lock",
     "look", "loop", "make", "map", "mark", "match", "measure", "meet", "mention", "merge", "mirror",
-    "move", "multiply", "name", "narrow", "navigate", "negate", "note", "nudge", "obtain", "offer",
-    "open", "orbit", "order", "outline", "pad", "pair", "parenthesise", "parse", "patch", "pick",
-    "pin", "pivot", "place", "plan", "poison", "pop", "port", "pose", "post", "present", "press",
-    "prime", "print", "probe", "project", "prompt", "prove", "pull", "push", "put", "quantize",
-    "query", "quote", "raise", "rank", "re-export", "re-indent", "re-reckon", "re-route", "reach",
-    "read", "recompose", "recompute", "record", "recover", "redo", "redraw", "reduce", "refer",
-    "refill", "refuse", "regenerate", "register", "release", "remember", "remove", "render",
-    "reopen", "replace", "replay", "replicate", "reply", "report", "request", "reserve", "reset",
-    "reshape", "resist", "resolve", "restamp", "restore", "return", "reveal", "reverse", "rewrite",
-    "rise", "roll", "rotate", "round", "route", "run", "sample", "say", "scale", "scan", "schedule",
-    "screenshot", "scroll", "search", "select", "send", "separate", "serve", "set", "settle",
-    "shade", "shorten", "show", "shrink", "shut", "sift", "sign", "skip", "slide", "smooth", "snap",
-    "solve", "sort", "span", "spell", "split", "stack", "stage", "stamp", "stand", "start", "state",
-    "step", "stop", "store", "strike", "strip", "stroke", "subtract", "suggest", "sweep",
-    "tabulate", "tag", "take", "tally", "tear", "tell", "tessellate", "test", "tick", "tint",
-    "trace", "track", "transcribe", "translate", "transpose", "treat", "try", "turn", "twist",
-    "type-check", "undo", "unfold", "unitize", "update", "upload", "verify", "view", "visualise",
-    "wait", "walk", "warn", "watch", "wedge", "weigh", "widen", "wire", "withdraw", "wrap", "write",
-    "yield", "zoom",
+    "move", "multiply", "name", "narrow", "navigate", "negate", "normalize", "note", "nudge",
+    "obtain", "offer", "open", "orbit", "order", "outline", "pad", "pair", "parenthesise", "parse",
+    "patch", "perform", "pick", "pin", "pivot", "place", "plan", "poison", "pop", "port", "pose",
+    "post", "present", "press", "prime", "print", "probe", "project", "prompt", "prove", "pull",
+    "push", "put", "quantize", "query", "quote", "raise", "rank", "re-export", "re-indent",
+    "re-reckon", "re-route", "reach", "read", "recompose", "recompute", "record", "recover", "redo",
+    "redraw", "reduce", "refer", "refill", "refuse", "regenerate", "register", "release",
+    "remember", "remove", "render", "reopen", "replace", "replay", "replicate", "reply", "report",
+    "request", "reserve", "reset", "reshape", "resist", "resolve", "restamp", "restore", "return",
+    "reveal", "reverse", "rewrite", "rise", "roll", "rotate", "round", "route", "run", "sample",
+    "say", "scale", "scan", "schedule", "screenshot", "scroll", "search", "select", "send",
+    "separate", "serve", "set", "settle", "shade", "shorten", "show", "shrink", "shut", "sift",
+    "sign", "skip", "slide", "smooth", "snap", "solve", "sort", "span", "spell", "split", "stack",
+    "stage", "stamp", "stand", "start", "state", "step", "stop", "store", "strike", "strip",
+    "stroke", "subtract", "suggest", "sweep", "tabulate", "tag", "take", "tally", "tear", "tell",
+    "tessellate", "test", "tick", "tint", "trace", "track", "transcribe", "transform", "translate",
+    "transpose", "treat", "try", "turn", "twist", "type-check", "undo", "unfold", "unitize",
+    "update", "upload", "verify", "view", "visualise", "wait", "walk", "warn", "watch", "wedge",
+    "weigh", "widen", "wire", "withdraw", "wrap", "write", "yield", "zoom",
   ]
     ## List each verb that opens doc, in lowercase and sorted (VI.1).
   WORD_TYPE = "Define"  ## Open doc of each type (VI.1).
   TAG_TODO = "TODO:"  ## Stand in place of verb in doc waiting for text (VI.1).
   CHARS_WORD = {'A' .. 'Z', 'a' .. 'z', '-', '\''}  ## Spell first word of doc.
+  HELP_VERB = "open the doc with a verb that completes `This declaration exists to …`, or with " &
+    "`TODO:` while it waits for text"  ## Tell what reader does about doc opening with no verb.
+  HELP_TYPE = "open the doc of the type with `Define`"
+    ## Tell what reader does about doc of type opening with other word.
 
 
 func wordFirst(text: string): string =
@@ -129,3 +134,23 @@ func docsUnverbed*(source: string): seq[DocUnverbed] =
       if found >= 0: opening = found
     let row = starts.upperBound(opening) - 1
     result.add DocUnverbed(line: row, column: opening - starts[row], word: word)
+
+
+func checkDocsUnverbed*(path, source: string): seq[Report] =
+  ## Report each doc whose first word states no purpose of its declaration (VI.1), at that word.
+  let lines = source.splitLines
+  for d in source.docsUnverbed:
+    let
+      (column, span) = lines[d.line].placed(d.column, d.column + d.word.len)
+      message =
+        if d.is_type: "Doc of type opens with `" & WORD_TYPE & "`; got `" & d.word & "`."
+        else: "Doc opens with verb stating purpose of its declaration; got `" & d.word & "`."
+    result.add initReport(
+      path,
+      d.line + 1,
+      Rule.VerbDoc,
+      message,
+      help = if d.is_type: HELP_TYPE else: HELP_VERB,
+      column = column,
+      span = span,
+    )

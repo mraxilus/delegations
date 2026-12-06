@@ -57,27 +57,27 @@ from ./provenance import isDateIso
 
 const  #  TODO: Document.
   ROWS_LOG* = 5000
-    ## Rows log of claims may hold before its role rolls it, as `D3 a` of #1049 rules.
+    ## Bound rows log of claims may hold before its role rolls it, as `D3 a` of #1049 rules.
     ##   About 3 MB at 606 bytes of row, mean of log of audit project on #1049.
     ##   Cap bounds rows alone: prior keeps key of about 26 bytes for each row it rolls, so file,
     ##     and read of each log at each start, grow by that with each roll, with no bound.
     ##   Same number of lines as `LINES_RECORD` gives record.
   DAYS_OPEN* = 30
-    ## Days before latest day of log whose month, and each later, stays at roll, since delegate of
-    ##   its rows may still write.
+    ## Count days before latest day of log whose month, and each later, stays at roll, since
+    ##   delegate of its rows may still write.
     ##   Expected, and never measured past one case: on #1049, log of audit project holds rows of
     ##     one delegate from 2026-11-21 to 2026-11-27, which still works; 30 days holds four such.
   FORMAT_DATE = "uuuu-MM-dd"
-    ## Form of day of row, as `2026-11-20`, with astronomical year, since `yyyy` refuses year 0.
+    ## Format day of row, as `2026-11-20`, with astronomical year, since `yyyy` refuses year 0.
     ##   Year before year 0 formats with its sign, as `-0001`, so cutoff sorts before each day.
-  FORMAT_MONTH = "uuuu-MM"  ## Form of month of day, as `2026-11`.
-  DAY_FIRST = "-01"  ## First day of month, after its form.
-  MARK_KEY = '/'  ## Mark between parts of key of row.
-  PART_STATE = 3  ## Index of state among parts of key: delegate, call, position, then state.
+  FORMAT_MONTH = "uuuu-MM"  ## Format month of day, as `2026-11`.
+  DAY_FIRST = "-01"  ## Name first day of month, after its form.
+  MARK_KEY = '/'  ## Separate parts of key of row.
+  PART_STATE = 3  ## Locate state among parts of key: delegate, call, position, then state.
 
 
 func claimMarked(key: string): string =
-  ## Claim and marker key names: key without its state, as `d/c/1/MARKER_RESOLVER` for
+  ## Read claim and marker key names: key without its state, as `d/c/1/MARKER_RESOLVER` for
   ##   `d/c/1/STATE_HIT/MARKER_RESOLVER`; whole key where it holds no state.
   let parts = key.split(MARK_KEY)
   if parts.len <= PART_STATE: return key
@@ -85,8 +85,8 @@ func claimMarked(key: string): string =
 
 
 func isDay(date: string): bool =
-  ## Whether date names day that calendar holds: form of `isDateIso`, month from 1 to 12, and day
-  ##   from 1 to last of its month, leap year counted; `2026-13-45` names none.
+  ## Decide whether date names day that calendar holds: form of `isDateIso`, month from 1 to 12, and
+  ##   day from 1 to last of its month, leap year counted; `2026-13-45` names none.
   if not date.isDateIso: return false
   let
     year = date[0 .. 3].parseInt
@@ -96,10 +96,11 @@ func isDay(date: string): bool =
 
 
 func isHeld*(claims: openArray[Claim]; cutoff: string; prefixes: openArray[string]): seq[bool] =
-  ## Whether each row stays in log, since it can still change, or since prior could name it no way:
-  ##   row of no key; row of no day that calendar holds (`isDay`), or of day `cutoff` or later; row
-  ##   whose key opens with one of prefixes; claim that waits, until row before cutoff marks same
-  ##   claim by same marker in other state; and each row of claim whose waiting row stays.
+  ## Decide whether each row stays in log, since it can still change, or since prior could name it
+  ##   no way: row of no key; row of no day that calendar holds (`isDay`), or of day `cutoff` or
+  ##   later; row whose key opens with one of prefixes; claim that waits, until row before cutoff
+  ##   marks same claim by same marker in other state; and each row of claim whose waiting row
+  ##   stays.
   ##   So rows of one claim roll together, in any order of log, and rows before cutoff decide.
   var
     own: seq[bool]  # Whether row stays for reason of its own.
@@ -197,9 +198,9 @@ func textRolled*(
 
 
 proc dateCutoff*(claims: openArray[Claim]): string =
-  ## First day of month that holds day `DAYS_OPEN` before latest day of claims that calendar holds
-  ##   (`isDay`), as `2026-10-01` for latest day `2026-11-27`; empty where no claim names such day,
-  ##   so parse never meets day that calendar lacks.
+  ## Find first day of month that holds day `DAYS_OPEN` before latest day of claims that calendar
+  ##   holds (`isDay`), as `2026-10-01` for latest day `2026-11-27`; empty where no claim names such
+  ##   day, so parse never meets day that calendar lacks.
   var latest = ""
   for claim in claims:
     if claim.date.isDay and claim.date > latest: latest = claim.date

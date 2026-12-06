@@ -8,14 +8,14 @@ import ../../src/assayer/[headers, plans, runs]
 
 
 const  #  TODO: Document.
-  FILE = "tests/test_k.nim"  ## Test file each judged run names.
-  CODES_COMPILE = [0, 1, 2]  ## Exit codes of compile law enumerates.
+  FILE = "tests/test_k.nim"  ## Name test file each judged run names.
+  CODES_COMPILE = [0, 1, 2]  ## List exit codes of compile law enumerates.
   ERRORS = [none(string), some("test_k.nim"), some("other.nim"), some("")]
-    ## Last error compile prints, law enumerates: none, in test file, elsewhere, naming no file.
+    ## List last error of compile law enumerates: none, in test file, elsewhere, naming no file.
   CODES_PROGRAM = [none(int), some(0), some(1)]
-    ## Exit code of program law enumerates; `none` where compile wrote none.
-  COUNT_ARRIVALS = 4  ## Runs whose every order of arrival release law enumerates.
-  COUNT_LINES_LARGE = 300_000  ## Lines one command prints, past what pipe buffer holds.
+    ## List each exit code of program law enumerates; `none` where compile wrote none.
+  COUNT_ARRIVALS = 4  ## Count runs whose every order of arrival release law enumerates.
+  COUNT_LINES_LARGE = 300_000  ## Count lines one command prints, past what pipe buffer holds.
 
 
 func outputCompile(error: Option[string]): string =

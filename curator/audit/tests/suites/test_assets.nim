@@ -16,11 +16,11 @@ from ../../../knoller/src/knoller import DIRECTORY_CACHE
 
 const  #  TODO: Document.
   DIGEST_ABC = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
-    ## SHA-256 of `abc`, i.e. FIPS 180-2 Appendix B.1.
+    ## Hold SHA-256 of `abc`, i.e. FIPS 180-2 Appendix B.1.
   DIGEST_EMPTY = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-    ## SHA-256 of no bytes, which empty answer of server carries.
+    ## Hold SHA-256 of no bytes, which empty answer of server carries.
   CAUSE_RESOLVE = "curl: (6) Could not resolve host: cdn.jsdelivr.net"
-    ## What curl 8.5.0 prints for fetch of store with network cut, 2026-11-17.
+    ## Hold what curl 8.5.0 prints for fetch of store with network cut, 2026-11-17.
   TEXT_CURL_60 =
       "curl: (60) SSL certificate problem: self-signed certificate\n" &
       "More details here: https://curl.se/docs/sslcerts.html\n" &
@@ -28,7 +28,7 @@ const  #  TODO: Document.
       "curl failed to verify the legitimacy of the server and therefore could not\n" &
       "establish a secure connection to it. To learn more about this situation and\n" &
       "how to fix it, please visit the web page mentioned above.\n"
-    ## What curl 8.5.0 prints for error 60 under `-sS`: six lines, one blank.
+    ## Hold what curl 8.5.0 prints for error 60 under `-sS`: six lines, one blank.
     ##   Read off `openssl s_server` serving certificate no authority signed, 2026-11-17.
 
 

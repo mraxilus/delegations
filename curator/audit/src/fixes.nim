@@ -94,41 +94,44 @@ type  #  TODO: Document.
   Context* = object
     ## Define what whole tree and semantic pass tell fixer of one file that its text cannot:
     ##   rule read across modules, and symbol each name resolves to.
-    dead: seq[(string, string)]  ## Path and name of each export no other module names.
-    answers: Table[string, Answer]  ## Semantic pass's answer for each file asked, by path.
-    plans: seq[Plan]  ## Rename of each declaration coining abbreviation, planned or refused.
-    proofs: Table[string, Proofs]  ## Answers of parser of project's compiler, by path.
+    dead: seq[(string, string)]  ## List path and name of each export no other module names.
+    answers: Table[string, Answer]  ## Hold semantic pass's answer for each file asked, by path.
+    plans: seq[Plan]  ## List rename of each declaration coining abbreviation, planned or refused.
+    proofs: Table[string, Proofs]  ## Hold answers of parser of project's compiler, by path.
     formatting: seq[string]
-      ## Nimble file of each project declaring `formatValue`, whose interpolated strings never join.
+      ## List nimble file of each project declaring `formatValue`, whose interpolated strings never
+      ##   join.
     configurations: Table[string, Configurations]
-      ## Defaults of configurations of each project, read from its modules, by nimble file.
+      ## Hold defaults of configurations of each project, read from its modules, by nimble file.
     constants: Table[string, seq[string]]
-      ## Constants modules of each project export, read as fixed by build, by nimble file.
+      ## List constants modules of each project export, read as fixed by build, by nimble file.
     names: Table[string, NamesPackage]
-      ## Names of each project, aliases of library it builds on among them, by nimble file.
-    uses: Table[string, Uses]  ## Use of each private symbol and `{.all.}` of each file, by path.
-    pures: Table[string, Pures]  ## Each `proc` compiler checks as `func` in each file, by path.
+      ## Hold names of each project, aliases of library it builds on among them, by nimble file.
+    uses: Table[string, Uses]
+      ## Hold use of each private symbol and `{.all.}` of each file, by path.
+    pures: Table[string, Pures]
+      ## List each `proc` compiler checks as `func` in each file, by path.
     rules: set[Rule] = RULES_LIBRARY
-      ## Rules fix takes: pass, edit and finding of rule left out are none.
+      ## Select rules fix takes: pass, edit and finding of rule left out are none.
 
   Fixed* = tuple
     ## Define what fix of entries writes and reports, and what it asks parser.
-    written: seq[Entry]  ## Entry to write, with new text.
-    fixed, refused, left: seq[Finding]  ## Rewrite, scope finding, finding left.
+    written: seq[Entry]  ## List each entry to write, with new text.
+    fixed, refused, left: seq[Finding]  ## List rewrites, scope findings, findings left.
     warned: seq[Finding]
-      ## Note: fence that keeps its lines, debug output, or file fixers do not settle.
-    asked: seq[(string, string)]  ## Path and source chain asks parser, no answer held yet.
+      ## Note fence that keeps its lines, debug output, or file fixers do not settle.
+    asked: seq[(string, string)]  ## List path and source chain asks parser, no answer held yet.
 
   JobEntry = object
     ## Define one entry `fixEntry` fixes on thread of pool. Locked paths and context stay in
     ##   caller, read in place, as each copy would hold names of each project and every plan.
-    entry: Entry  ## Entry to fix.
-    locked: ptr seq[string]  ## Path of each nimble file whose copy lock holds.
-    context: ptr Context  ## What tree, semantic pass and parser tell fixer.
+    entry: Entry  ## Hold entry to fix.
+    locked: ptr seq[string]  ## List path of each nimble file whose copy lock holds.
+    context: ptr Context  ## Hold what tree, semantic pass and parser tell fixer.
 
 
 const ASKS_MAX = 8
-  ## Rounds of asking parser at most, as knoller's command line takes (`command.nim`).
+  ## Bound rounds of asking parser, as knoller's command line takes (`command.nim`).
 
 
 func nimblesLocked*(tree: Tree): seq[string] =

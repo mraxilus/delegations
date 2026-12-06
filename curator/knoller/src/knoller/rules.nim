@@ -5,8 +5,8 @@
 ##   Article citing each rule is caller's: `curator/audit` holds `CITATIONS`, indexed by
 ##     `Rule`, so rule without citation fails to compile there.
 ##   Rule with no fixer names check alone: `LineEnding`, `Tab`, `LineWidth`, `NotOverBinary`,
-##     `Fence` for fence fix cannot read, and `FenceHeld` for lines fence keeps as written, which
-##     run reports as note.
+##     `VerbDoc`, `Fence` for fence fix cannot read, and `FenceHeld` for lines fence keeps as
+##     written, which run reports as note.
 ##   List holds rules of style source can break, alone. Fixers that do not settle are fault of
 ##     tool, so their fix carries message of its own (`Fix.unsettled`), and no article cites it.
 ##   Each rule takes one class, which decides runs taking it (`LUT_CLASS_BY_RULE`, #1017): fast
@@ -70,6 +70,9 @@ type Rule* {.pure.} = enum  ## Define one rule knoller fixes or reports, in orde
     ##   backticks.
   OutlineDoc = "doc outline"  ## Ask that nuance stands two spaces past where parent's text starts.
   SummaryDoc = "doc summary"  ## Ask that doc holds one summary line, whose sentence ends in period.
+  VerbDoc = "doc verb"
+    ## Ask that doc opens with verb stating purpose of its declaration, and doc of type with
+    ##   `Define`.
   ValueMessage = "message value"  ## Ask that message echoes its value in backticks.
   BracesInterpolation = "interpolation braces"
     ## Ask that interpolated string takes each value in braces, and joins none to it by `&`.
@@ -161,7 +164,7 @@ const  #  Classify each rule, and hold set of every rule.
             Rule.TableLookup, Rule.CaseName, Rule.CaseMember, Rule.LetterPlaceholder,
             Rule.Notation, Rule.WordGlobal, Rule.HeadRepresentation, Rule.SuffixRoutine,
             Rule.SuffixGeneric, Rule.NameCollection, Rule.AliasLandmark, Rule.ArticleInComment,
-            Rule.FormComment, Rule.OutlineDoc, Rule.SummaryDoc, Rule.ValueMessage,
+            Rule.FormComment, Rule.OutlineDoc, Rule.SummaryDoc, Rule.VerbDoc, Rule.ValueMessage,
             Rule.BracesInterpolation, Rule.EchoMessage, Rule.AndWithOr, Rule.NotOverBinary,
             Rule.ParenthesesNeedless, Rule.SubjectTarget, Rule.PrefixConversion,
             Rule.CallGeneration, Rule.CommandDotted, Rule.ReturnResult, Rule.ImportBracket,
