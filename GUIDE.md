@@ -716,8 +716,7 @@ instead. The line opens `**Working:**`, then names what runs, how long you expec
 take, and what wakes you:
 
 ```md
-**Working:** run 890 of `check` on `55e6ffd`, about 6 min (from its last 3 runs), whose result
-wakes this delegate.
+**Working:** run 890 of `check`, about 6 min (its last 3 runs), whose end wakes this delegate.
 ```
 
 The `stop` hook refuses a turn that pushed or posted and closes with neither.
@@ -738,7 +737,7 @@ of one row repeats the line, so one wait takes the line alone.
 
 **Give each time as SI writes it, as `6 min`, `1 h` or `5 s`.** A subagent that the turn starts in
 the background can take a prediction with an estimate of time. Then its line or its row gives the
-median and the range of that estimate, as `about 9 min (4 to 20 min)`. Where no prediction stands,
+median and the range of that estimate, as `about 9 min (4 to 18 min)`. Where no prediction stands,
 as for a command, give your own estimate, with its basis. The `stop` hook refuses a working line
 that gives no time, and one that misses the median or the range of such a prediction. It also
 refuses a table out of this shape, and a line that ends before the longest row.
