@@ -23,7 +23,7 @@
 ##   Comment names sibling where it holds file name of each sibling reaching symbol, in any
 ##     spelling, as `# Used in cayleys.nim.`; comment rule decides backticks.
 ##   Fixer puts `used` among bare pragmas of block in dictionary order (X.10), or opens
-##     `{.used.}` after name and its placeholders and parameters; comment `# Used in `x.nim`.`
+##     `{.used.}` after name and its placeholders and parameters; comment ``# Used in `x.nim`.``
 ##     trails line holding pragma. Doc cannot share line with plain comment, so trailing doc moves
 ##     to next line, one level in; fix moves that line, and caller traces it (`originApplied`).
 ##     Line holding plain comment, marker whose comment names no sibling, line marker would widen

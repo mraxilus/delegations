@@ -50,9 +50,9 @@ const  #  TODO: Document.
     ## Place default cache under home, beside Nim's own `~/.cache/nim`.
   DOWNLOAD* = "https://nim-lang.org/download/nim-"  ## Hold prefix of published release tarball.
   DIGEST* = ".sha256"
-    ## Name suffix of digest nim-lang.org publishes beside each tarball, in `sha256sum` format,
-    ## i.e. digest, two spaces, file name. Read from site rather than assumed: same
-    ## sidecar exists for 2.2.4, 2.2.12, 2.4.0 and 2.4.2, and no `.asc` is published for any.
+    ## Name suffix of digest nim-lang.org publishes beside each tarball, in `sha256sum` format.
+    ##   Format is digest, two spaces, file name. Read from site rather than assumed: same
+    ##   sidecar exists for 2.2.4, 2.2.12, 2.4.0 and 2.4.2, and no `.asc` is published for any.
   SOURCE* = "https://github.com/nim-lang/Nim"
     ## Locate repository to build from where no tarball serves pin.
   PLATFORMS* = [
@@ -61,7 +61,7 @@ const  #  TODO: Document.
     ("macosx", "amd64", "macosx_x64"),
   ]
     ## List platforms nim-lang.org publishes tarball for, as `hostOS`, `hostCPU`, tarball name.
-    ## Anything absent here is built from source, which serves every platform Nim serves.
+    ##   Anything absent here is built from source, which serves every platform Nim serves.
 
 
 type  #  TODO: Document.
@@ -184,8 +184,8 @@ proc runAside(directory, program: string; arguments: openArray[string]): int =
 
 
 proc fetchRelease(version, platform, directory: string): bool =
-  ## Fetch published tarball, check it against digest published beside it, and unpack it
-  ## as `directory`; false when any step fails.
+  ## Fetch published tarball, check it against its digest, and unpack it as `directory`.
+  ##   Digest is one published beside tarball; false when any step fails.
   ##   Tarball holds one top folder, `nim-<version>`, which becomes `directory` itself so every
   ##   pin has same shape whether fetched or built.
   ##   Digest is fetched from same host over same TLS as tarball, so what it defends against
