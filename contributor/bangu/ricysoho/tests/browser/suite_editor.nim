@@ -105,6 +105,9 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   REPEATS_LEAST = 10
     ## jdice lo traji cmalu klani be lo linji poi ponse le cmene be pa linji poi ke'a vasru
     ##   .i `IX.3` cu cpedu ri
+  CUTS_LEAST = 3
+    ## jdice lo traji cmalu klani be lo cmene poi se katna bu'u `WIDTH_WRAPPED`
+    ##   .i `IX.3` cu cpedu ri
   FRAMES_STILL = 3  ## lo klani be lo pixra poi le korbi cu na muvdu ze'a ke'a
   MOVES_LEAST = 10
     ## jdice lo traji cmalu klani be lo valsi poi `Alt+→` cu muvdu ke'a ne'i `TEXT_RELATIVE`
@@ -422,6 +425,38 @@ proc labelsCrowded(selector: cstring, least: float): cstring {.importjs:
     "if (gap < least) out.push(a.text + ' | ' + c.text + ' ' + gap.toFixed(1)); }); }); " &
     "return out.join(', '); })(#, #)".}
   ## facki ro re cmene poi zvati pa pagbu be lo ni gapru gi'e jbini lo ni mleca `least`
+proc labelsPushed(selector: cstring): cstring {.importjs:
+    "(function(sel) { var out = []; " &
+    "document.querySelectorAll(sel + ' .cell i b').forEach(function(b) { " &
+    "var spans = Array.from(b.querySelectorAll('span[data-c]')); " &
+    "if (!spans.some(function(s) { return parseFloat(getComputedStyle(s).opacity) > 0.05; })) " &
+    "return; if (parseFloat(b.style.left || '0') > 0.5) out.push(" &
+    "b.parentNode.getAttribute('data-b') + ': ' + spans.map(function(s) { " &
+    "return s.getAttribute('data-c'); }).join('')); }); return out.join(', '); })(#)".}
+  ## facki ro cmene poi na cfari bu'u le cfari be le linji pe vo'a
+proc labelsPast(selector: cstring): cstring {.importjs:
+    "(function(sel) { var out = [], edge = document.querySelector(sel + ' .flow')" &
+    ".getBoundingClientRect().right; " &
+    "document.querySelectorAll(sel + ' .cell i b').forEach(function(b) { " &
+    "var spans = Array.from(b.querySelectorAll('span[data-c]')); " &
+    "if (!spans.some(function(s) { return parseFloat(getComputedStyle(s).opacity) > 0.05; })) " &
+    "return; var right = Math.max.apply(null, spans.map(function(s) { " &
+    "return s.getBoundingClientRect().right; })); if (right > edge + 0.5) out.push(" &
+    "b.parentNode.getAttribute('data-b') + ': ' + spans.map(function(s) { " &
+    "return s.getAttribute('data-c'); }).join('')); }); return out.join(', '); })(#)".}
+  ## facki ro cmene poi zvati lo pritu be le fanmo be le se ciska
+proc labelsCut(selector: cstring): cstring {.importjs:
+    "(function(sel) { var out = []; " &
+    "document.querySelectorAll(sel + ' .cell i b').forEach(function(b) { " &
+    "var spans = Array.from(b.querySelectorAll('span[data-c]')); " &
+    "if (!spans.some(function(s) { return parseFloat(getComputedStyle(s).opacity) > 0.05; })) " &
+    "return; var text = spans.map(function(s) { return s.getAttribute('data-c'); }).join(''), " &
+    "full = b.parentNode.getAttribute('data-n'); " &
+    "if (text !== full && text !== '\\u2026') out.push(b.parentNode.getAttribute('data-b') + " &
+    "'|' + text + '|' + full); }); return out.join('\\n'); })(#)".}
+  ## dunda le namcu .e le se jarco .e le mulno cmene be ro cmene poi se katna
+  ##   .i ro le ci pagbu cu se fendi `|`
+  ##   .i ro cmene cu se fendi pa cnino linji
 
 
 proc rowsStilled() {.async.} =
@@ -842,6 +877,43 @@ proc runSuite() {.async.} =
   ended "Bar that wraps onto two lines shows its label once, on line of its widest piece, and " &
       "… on each other piece"
 
+  # pa cmene poi lo bavla'i cmene .a le fanmo be le se ciska cu fendi ke'a cu se katna to `#1186` toi
+  #   .i le se katna cmene cu fanmo fi `MARK_MORE`
+  #   .i le cmene be ro linji poi se cuxna gi'a vasru le valsi poi se cuxna cu mulno
+  drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
+  text_column.style.maxWidth = cstring(WIDTH_WRAPPED)
+  await settled()
+  await rowsStilled()
+  expectThat $labelsPushed("#editor") == "",
+      "with no choice, each label starts at start of its bar: " & $labelsPushed("#editor")
+  expectThat $labelsPast("#editor") == "",
+      "with no choice, no label passes right edge of text: " & $labelsPast("#editor")
+  let cuts = ($labelsCut("#editor")).split('\n').filterIt(it.len > 0)
+  expectThat cuts.len >= CUTS_LEAST,
+      "labels cut at " & WIDTH_WRAPPED & " meet floor: " & $cuts.len
+  for cut in cuts:
+    let
+      parts = cut.split('|')
+      kept = parts[1][0 ..< parts[1].len - "…".len]
+      bar = parseInt(parts[0])
+    expectThat parts[1].endsWith("…") and parts[2].startsWith(kept),
+        "cut label ends in … and keeps start of its text: " & cut
+    discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $current().bars[bar].first &
+        "\"]")).click()
+    await rowsStilled()
+    expectThat $labelShown("#editor", bar) == labelAt(bar),
+        "with word chosen, each bar that holds it shows its label in full: " & cut & ", " &
+        $labelShown("#editor", bar)
+    editor.keyed("Escape", "Escape", false, false)
+    discard DOCUMENT.querySelector(cstring("#editor .cell i[data-b=\"" & $bar & "\"]")).click()
+    await rowsStilled()
+    expectThat $labelShown("#editor", bar) == labelAt(bar),
+        "with bar chosen, it shows its label in full: " & cut & ", " & $labelShown("#editor", bar)
+    editor.keyed("Escape", "Escape", false, false)
+  text_column.style.maxWidth = cstring("")
+  for k in 0 ..< 3: await nextFrame()
+  ended "Label that runs into next label or past edge ends in …, and chosen label shows in full"
+
   # pa nu ganlo le karda ca lo nu le cmene cu muvdu cu rinka no srera
   for wait in [2, 4, 8]:
     drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
@@ -876,10 +948,15 @@ proc runSuite() {.async.} =
         (Category.Number, wordAt("pa"), "1", "namcu")]
   await rowsStilled()
   for (category, first, gloss, role) in labeled:
-    let bar = barInnermost(category, first)
-    expectThat $labelShown("#editor", bar) == gloss,
-        "meaning of bar is its place, gloss or words, or nothing where it repeats: " & gloss &
-        ", " & $labelShown("#editor", bar)
+    let
+      bar = barInnermost(category, first)
+      shown = $labelShown("#editor", bar)
+      kept = if shown.endsWith("…"): shown[0 ..< shown.len - "…".len] else: shown
+    expectThat meaningAt(bar) == gloss or gloss.len == 0,
+        "meaning of bar is its place, gloss or words: " & gloss & ", " & meaningAt(bar)
+    expectThat (shown == gloss) or (kept != shown and gloss.startsWith(kept)),
+        "bar shows its meaning, cut with … where next label is near, or nothing where it " &
+        "repeats: " & gloss & ", " & shown
     if gloss.len == 0:
       expectThat bar >= 0 and sameAt(bar) >= 0,
           "bar that shows no label repeats label of bar it holds: " & role & ", " & $bar
