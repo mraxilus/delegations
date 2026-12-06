@@ -49,14 +49,15 @@ a finding at that row. Then do these steps, on the branch that changed the file:
    followed by `--` and the names of the files.
 2. Port each rule that one delegate alone needs into `PORTABLE_CHARTER.md` or a style file. Raise
    the version of each file that changes. Where the core changes, set the date in its first line.
+   Compare each rule that you condense with its source, word by word, and keep each condition.
 3. Write the stamp that the finding expects into the `Ported` row.
 
 A change that the core does not carry, such as a rule of coordination, needs step 3 alone.
 
 ## Status
 
-`PORTABLE_CHARTER.md` is at version 7. `styles/STYLE_NIM.md` and `styles/STYLE_PYTHON.md` are at
-version 4, and `styles/STYLE_TYPESCRIPT.md` is at version 1. Every ring law of the Nim example is
+`PORTABLE_CHARTER.md` is at version 8. `styles/STYLE_NIM.md` and `styles/STYLE_PYTHON.md` are at
+version 5, and `styles/STYLE_TYPESCRIPT.md` is at version 2. Every ring law of the Nim example is
 verified by exhaustive enumeration, in both ring sizes. The Python and TypeScript examples passed
 their gates outside this repository (`PROVENANCE.md`, Python style and TypeScript style).
 The `Ported` row names the stamp of the root files that the core distils, as they stand. Unreviewed

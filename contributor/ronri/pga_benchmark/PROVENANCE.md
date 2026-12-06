@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-29 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 32d8620e4f7836eb |
+| Rules   | 849c5a5fd1587fc8 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | de53b987e9686537ecae415d637952640dafb9ce |
 
@@ -70,7 +70,7 @@ expression compiles against the library. The set of symbols equals the set of ex
 operators, read out of `pga/operators.nim` and `pga/multivectors.nim`. The set of aliases
 equals the exports of the umbrella. At pin, each transform spells the chain.
 
-Verified by the evaluation of P13 on 2026-11-28. Each transform counts `⟇⟇~∘` at a motor type: 82
+Verified by the evaluation of P13 on 2026-12-05. Each transform counts `⟇⟇~∘` at a motor type: 82
 multiplies and 113 adds and subtractions at rga4d, and 23 and 16 at rga3d.
 
 ## Reference
@@ -1823,10 +1823,10 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
   name. It ran it in 65.19 ns on model 207, as the stamps at `748033ef` name. Pin `7ef9f4d` runs
   it in 65.45 ns on model 207. A stamp from before the ruling of 2026-11-15 names no processor.
 - Each evaluation but those of P02, P06, P09, P10 and P13 ran on a Xeon of family 6 model 207, on
-  2026-11-26. That of P09 ran on the same model, on 2026-12-05, and the baselines on 2026-11-30.
-  The evaluations of P13 and P10 ran on model 173, on 2026-11-28 and 2026-11-29. Each timed pin in
-  the same run, so its ratios compare one machine. The stamps of P02 and P06 name no processor,
-  and they ran under another build of Nim at an earlier pin. So a time of P02 or P06 compares with
+  2026-11-26. Those of P09 and P13 ran on the same model, on 2026-12-05, and the baselines on
+  2026-11-30. The evaluation of P10 ran on model 173, on 2026-11-29. Each evaluation timed pin in
+  the same run, so its ratios compare one machine. The stamps of P02 and P06 name no processor, and
+  they ran under another build of Nim at an earlier pin. So a time of P02 or P06 compares with
   another time only where the times of pin agree.
 - Movement is modelled from the bytes that the code names, and never measured as cache
   traffic.

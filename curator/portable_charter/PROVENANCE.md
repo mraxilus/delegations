@@ -6,8 +6,8 @@
 | Author  | Claude |
 | Date    | 2026-12-04 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 32d8620e4f7836eb |
-| Ported  | 63d7f491e7f26ae9 |
+| Rules   | 849c5a5fd1587fc8 |
+| Ported  | 37bf4bf5c431ef63 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from a request of the Architect in a review of the charter. The
@@ -22,9 +22,10 @@ its own, where it needs nothing from this one.
 ## The core and the style
 
 **`PORTABLE_CHARTER.md` keeps each rule of content, and drops each rule of coordination.** It keeps
-the eleven articles, condensed, with the numbers of the source, so that a citation in code matches
-the source. Two sections hold Article XI: The record, and Commits and branches. A rule that the core
-folds into another leaves a gap in the numbers.
+the twelve articles, condensed, with the numbers of the source, so that a citation in code matches
+the source. Two sections hold Article XI: The record, and Commits and branches. Article XII keeps
+each rule, and drops its pointer to the rules of prediction, since the core drops the log of claims.
+A rule that the core folds into another leaves a gap in the numbers.
 
 It keeps the tests, the record, the commits, the toolchain, the data and the prose. It drops the
 roles, the labels, the carried list and the sign-off tables. It also drops the subagents, the
@@ -151,7 +152,7 @@ holds the version that builds koch. Verified by `test_modulus_4.nim` and `test_m
 
 ## Python style
 
-**`styles/STYLE_PYTHON.md` spells version 7 of `PORTABLE_CHARTER.md` in Python, with uv, ruff, ty,
+**`styles/STYLE_PYTHON.md` spells version 8 of `PORTABLE_CHARTER.md` in Python, with uv, ruff, ty,
 pytest and hypothesis.** The Architect named uv, ruff and hypothesis, and ruled ty the checker of
 types (D6 b of #1170). This delegate chose pytest. The file has the sections of
 `PORTABLE_CHARTER.md`, The style file, in order.
@@ -225,7 +226,7 @@ line says which core it spells.
 
 ## TypeScript style
 
-**`styles/STYLE_TYPESCRIPT.md` spells version 7 of `PORTABLE_CHARTER.md` in TypeScript, on Node,
+**`styles/STYLE_TYPESCRIPT.md` spells version 8 of `PORTABLE_CHARTER.md` in TypeScript, on Node,
 with `tsc` and the test runner of Node.** The Architect asked for it, and ruled that it lands
 with the move of the styles (D12 a of #1171). It keeps the packages that this repository allows:
 `typescript`, `@types/node`, and `@playwright/test` for a page (`CONTRIBUTOR.md`, TypeScript and

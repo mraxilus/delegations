@@ -15,8 +15,9 @@ alone does not settle a case.
 2. The public contracts of a codebase that already exists. Apply this document in full to new
    code, and to code you materially change. Never churn code that you were not asked to
    touch.
-3. Between articles, correctness goes over performance, then elegance, then exposition. The
-   first article named wins within each tier:
+3. Article XII (evidence) goes over each tier. Between the other articles, correctness goes
+   over performance, then elegance, then exposition. The first article named wins within each
+   tier:
    - correctness: IV (safety), VIII (honesty), IX (tests);
    - performance: VII (cost);
    - elegance: II (derivation), III (notation), V (names), X (form);
@@ -336,28 +337,21 @@ CAYLEYS_WEDGE  # module constant
    `TODO: Document.`, and never leave the doc empty. A generator carries its docs through a
    required parameter of the emitting helper, so that an undocumented emission cannot compile.
 
-   A `const`, `let`, `var` or `type` keyword alone on its line opens a section. The section gets
-   one doc in place of the docs of its names, at each reach where a declaration of its kind gets
-   one. So a `type` section gets one at every reach, and a `const`, `let` or `var` section at
-   global reach alone. A binding inside a routine, or inside another block that opens a scope, is
-   a local. The block of a call counts as one that opens a scope, as the block of `suite` does. A
-   binding of the entry block can reach the whole module, but V.10 puts it in a routine, so its
-   section gets none either.
+   A keyword that declares names, alone on its line, opens a section. The section gets one doc in
+   place of the docs of its names, at each reach where a declaration of its kind gets one. So a
+   section of types gets one at every reach, and a section of values at global reach alone. A
+   binding inside a routine, or inside another block that opens a scope, is a local. The
+   expression guide of the language names each keyword of a section, and each scope that a
+   reader can miss.
 
-   No name below the keyword of a section needs a doc. In the grammar of Nim, a field or a member
-   stands inside its type, in the form `type X = object` too, so neither needs a doc anywhere. A
-   doc that such a name holds is optional, and takes the position of its shape.
-
-   A doc that Nim does not read takes `#` and then two spaces, as `#  Doc.` (VI.9). The doc of a
-   section and the doc of a value that opens `block` are such docs. So is the doc of a
-   declaration inside a body, except a routine. So is the doc that opens the block of a call,
-   such as `suite`. Such a doc that waits for text is `#  TODO: Document.`.
+   No name below the keyword of a section needs a doc, and nor does a field or a member of a type.
+   A doc that such a name holds is optional, and takes the position of its shape (VI.9).
 2. Elaboration is a hanging outline. Each deeper nuance is indented two more spaces under its
    parent, with one claim to a line. Docs render as a tree of claims, and not as a paragraph.
    The two spaces count from where the text of the parent starts, a tag such as `TODO:`
    included. A line two spaces deeper that opens in lowercase continues the sentence above it,
-   and is no claim of its own. A doc after `#` and two spaces takes its outline so too, as
-   `#  Doc,` and then `#    of two lines.`.
+   and is no claim of its own. A doc that the compiler does not read takes its outline so too
+   (VI.9).
 3. Length follows weight. Where a façade exists, it carries the full explanation, and the
    procedure that it forwards to carries one line. The length of a doc follows the weight of
    the concept, and not the size of the body.
@@ -381,28 +375,13 @@ CAYLEYS_WEDGE  # module constant
    Architect approves keeps its records in its own language, and the checker lists each such
    project.
 9. A doc has one position for each shape of declaration, and the expression guide of the
-   language fixes it. A reader then finds every doc where the last one was. Nim reads no doc of a
-   value whose `block:` stands on its `=` line, wherever the doc stands. Nor does it read the doc
-   of a section at any reach, on its keyword line, right below it or above it.
+   language fixes it. A reader then finds every doc where the last one was.
 
-   Nim reads no doc of a declaration inside a routine, a block that opens a scope, a macro or
-   `static:` either. It reads the doc of a routine, nested or not. It also reads a doc in the
-   entry block, and in the body of a template where the template expands at top level. It reads
-   no doc that opens the block of a call, such as `suite` or `test`, as the doc of that call.
-
-   So each doc that Nim does not read takes `#` and two spaces, in the position of its shape. A
-   plain comment keeps `#` and one space, and a doc that Nim reads keeps `##`. A reader then tells
-   each kind of comment from the others. Where a later Nim reads such a doc, the doc takes `##`
-   again.
-
-   A call can expand its block at top level. Then Nim reads the doc of a name there, and adds the
-   doc that opens the block to the doc of the module. Each such doc still takes the mark, since
-   the block of a call counts as one that opens a scope (VI.1).
-
-   Inside a routine, a block that opens a scope or the entry block, a comment above the keyword
-   of a section stays as it stands. A stage comment can stand there (VI.4), so a comment with `#`
-   and one space there is no doc of the section. A doc after `#` and two spaces there is its
-   doc, unless it opens the block of a call. Then it is the doc of that call.
+   A doc that the compiler does not read takes a mark of its own. The mark tells it apart from a
+   plain comment, and from a doc that the compiler reads. So a reader tells each kind of comment
+   from the others. Where a later compiler reads such a doc, the doc takes the mark of a doc that
+   it reads. The expression guide of the language says which docs its compiler reads, and gives
+   each mark and each case.
 10. A comment opens with a capital letter and closes with a period. A citation, a bare name and
     a table cell carry neither. `i.e.` and `e.g.` stay in a comment, lowercase inline and
     capitalised where they open a sentence. An identifier, a literal or a path inside a
@@ -722,6 +701,100 @@ feat(pga): add preliminary conformal support
 refactor(pga): lift transwedge spatial/chiral distinctions
 docs(pga): add operator documentation and conformal aliases
 ```
+
+## Article XII: Claims and evidence
+
+This article says how a delegate finds out what is true, and how it writes what it found. If the
+articles are ever renumbered, this article becomes the first. Its rules come from four sources
+on LessWrong:
+
+- the Sequences of Eliezer Yudkowsky, which the book Rationality: From AI to Zombies collects;
+- the Codex of Scott Alexander;
+- the Handbook of the Center for Applied Rationality;
+- the posts that the annual review of LessWrong selects.
+
+This article gives the general rules. The honest notebook (Article VIII) applies some of them to
+the code and the records. `GUIDE.md`, Prediction, critic and reflection, says how a delegate
+predicts the work of each subagent, and how the log of claims scores each forecast.
+
+### Before you look
+
+1. **Write down the question that you must answer, and the purpose behind it.** An easier
+   question can replace a hard one without notice. If you answer a different question, say which
+   one. A test, an audit or a count stands in for a purpose, and never holds all of it. Work
+   that passes the test and misses the purpose fails.
+2. **Name two causes at least, before you act on one.** Each fact fits more than one cause, and
+   one cause alone makes each fact look like support for it. For each pair, name the result that
+   would show one cause and not the other.
+3. **Start from how often such things held before, then adjust for this case.** Ask how often
+   claims of this kind held, and how long work of this kind lasted. A forecast from the details
+   of one case promises more than the past cases of its kind delivered.
+4. **Before you act on a plan, imagine that it failed.** If the failure does not surprise you,
+   find its most likely cause, and change the plan. Do this again until a failure would surprise
+   you.
+5. **Before you look at a result, write what would prove you wrong.** An idea that no result can
+   prove wrong tells you nothing. Decide also when the search stops, and stop it by that rule,
+   and not when you like what you found.
+
+### While you look
+
+6. **Look for the result that an idea forbids, and not the result that it allows.** A result
+   that every other idea also allows shows nothing.
+7. **Make sure that a test measures what you think it measures.** A green run shows only that
+   the tests in it passed. Read what it did and what it printed, before you say more than that.
+8. **If a result surprises you, stop, and find which belief it proves wrong.** No fact is
+   strange in itself, but a model can fail to expect it. Either your model is wrong, or the
+   report that you read is false.
+9. **Weigh each result by how much more often it comes if the idea is true than if it is
+   false.** For example, a true idea always passes a test, and a wrong idea passes it one time
+   in ten. If the idea passes, the test multiplies its odds by ten. Two independent tests of
+   that kind move an idea from even odds to 100 to 1, about 99%. That holds only where each test
+   measures what you think, and the two tests fail for different causes. State the confidence
+   that the evidence gives, and not a safe middle figure.
+10. **Treat a search that finds nothing as evidence that the thing is absent.** If a search
+    finds the thing nine times in ten where it exists, an empty result multiplies the odds of
+    absence by ten. A search of the wrong folder shows nothing.
+11. **If you expect the next result to move your belief one way on average, move it now.** Do
+    not move it only because you know which way the next result will most likely move it. At 90%
+    that a fix holds, a green run moves that belief up a little, and a red run moves it down a
+    lot. On average, the two cancel.
+12. **Ask what a report could have said, and did not.** A writer who chose the facts for one
+    side shows less than the facts seem to show.
+13. **Judge each step of an argument on its own.** A weak step stays weak when its conclusion is
+    true, when you like the conclusion, and when an expert writes it. Hold your own work to the
+    standard that you ask of the work of others.
+
+### When you write
+
+These rules bind a message, an issue, a pull request, a comment on GitHub and a sign-off.
+Article VIII binds the code and the records.
+
+14. **Keep what you saw apart from what you concluded.** Write "the audit printed 3 findings",
+    and then "so the new code broke the build". A reader can check the first sentence, and must
+    trust the second.
+15. **Give each claim that a reader acts on its evidence.** Name the file and the line, the
+    command or the run that shows it. Where doubt remains, give the confidence as a number, such
+    as 80%, and not only as a word. In one group, "a very real chance" meant 20% to one member
+    and 80% to another.
+16. **Cite the source of truth, and not a summary of it.** For LessWrong, that is the post
+    itself, or Rationality: From AI to Zombies for a post of the Sequences. A summary can drop a
+    condition that its source holds.
+17. **Show the path to the conclusion, and not only the conclusion.** Give the steps of evidence
+    that lead to it, and not the order of your work. The path tells the reader how far to trust
+    the conclusion.
+18. **Give the evidence against your conclusion beside the evidence for it.** A report of one
+    side misleads, even when each sentence in it is true. An overstatement is a false statement.
+19. **Exclude the wrong claim that a reader is most likely to see in your words.** Name that
+    claim, and say that it is not yours. A short phrase for a concept helps only a reader who
+    knows the concept already. Start from what the reader knows, because a writer expects the
+    gap to be shorter than it is.
+20. **Write no sentence that would stay true whatever the facts are.** "The design is robust"
+    forbids no result, so it tells the reader nothing. Say which result it forbids, or leave it
+    out.
+21. **If you were wrong, say so whole, and say what you now believe.** Do not retreat from the
+    error in small steps.
+22. **If a request can mean two different tasks, say both, and ask which one holds.** Do not
+    choose one in silence.
 
 ## Output contract
 

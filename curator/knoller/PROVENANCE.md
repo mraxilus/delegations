@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-10-04 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 32d8620e4f7836eb |
+| Rules   | 849c5a5fd1587fc8 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from the brief of the Architect. It holds the fixers of `koch fix`
@@ -195,14 +195,31 @@ groups and their words on 2026-11-29.
 - Another name of that rule on that line keeps its own help, or the reason of its own refusal.
   Rejected: a fold by path, line and rule alone, since it gives one reason to each name of the
   line.
-- A new name that stands in the file, or shadows a global, clashes (`Plan.is_clash`). The fix
-  refuses that very name, so the help reads `rename by hand to another name, since <reason>`. No
-  finding then expects that name, and the reason names the spelling that the file holds, as
-  `scalarAnti` for `scalar_anti`. `koch fix` gives the same help and the same value expected
-  (`helpRefused` and `expectedRefused` of `rewrites.nim`).
+- A new name that the fix refuses itself clashes (`Plan.is_clash`). It stands in the file, shadows
+  a global, or is a keyword or `result`. Or the case rename or the cut refuses it as a new acronym,
+  or as the routine of the entry block (`CaseRename.is_clash`). The case rename also refuses a new
+  name that is not in the case of its kind.
+- The fix refuses that very name, so the help reads `rename by hand to another name, since
+  <reason>`. No finding then expects that name, and the reason names the spelling that the file
+  holds, as `scalarAnti` for `scalar_anti`.
+- Rejected: a clash for each refusal. A refusal of a site, such as a fenced line or a file that
+  does not compile, says nothing against the new name. So its finding still expects that name.
+- A case rename refused for its new name itself joins no cut (`composed`). So it keeps the name
+  that it refuses, and no finding expects that name. The finding of the cut still expects the cut
+  name.
+- `koch fix` gives the same help and the same value expected (`helpRefused` and `expectedRefused`
+  of `rewrites.nim`), where `planText` or `planRename` refuses.
+- Gap: `koch fix` drops `CaseRename.is_clash` (`renames` of `fixes.nim` in `curator/audit`). So it
+  still expects a new name that the case rename or the cut refuses itself. The audit part of #1138
+  holds that change.
 - A refused entry block gives its reason in the help of its finding (`checkBlockEntry`).
 - Verified by `suites/test_report.nim`, for the mark in both forms, and by
   `suites/test_command.nim` and `suites/test_packages.nim`, for each refused rename and each clash.
+  `suites/test_names.nim`, `suites/test_cuts.nim` and `suites/test_rewrites.nim` hold which refusal
+  clashes.
+- Unverified: two clashes that no test reaches. One is a new name that is not in the case of its
+  kind. The other is a cut that names the routine of the entry block. A fuzz took 2,000,000 random
+  ASCII names, each in 4 cases, and `cased` left none out of its case (seed 7, at `aebb1d13`).
 - Cost: a composed rename of case gives its reason to the finding of the cut too. The expected
   value of each finding stays that of its own rule, unless it is the name that clashes.
 
@@ -925,7 +942,8 @@ by word, in its own case. `rewrites.nim` plans the rename from what the pass res
 - Each edit spans the name token at its site, because Nim reads `tmpDir` as `tmp_dir`. Verified
   by `suites/test_rewrites.nim`.
 - A new name that is a keyword, or `result`, refuses the rename, because the compiler reads either
-  as something else. Verified by `suites/test_rewrites.nim`.
+  as something else. It clashes, so the help asks for another (`## Renderer`). Verified by
+  `suites/test_rewrites.nim`.
 - Cost: the scope is the caller's. The command line reads the project of the nearest nimble file,
   and writes only the named files (D2 a of #558). `koch` reads the project and the root files.
 - Cost: overloads in one file share the qualified name of a parameter. So a named argument to
@@ -975,7 +993,8 @@ refusal gives its reason as the help of its finding, which stays for the hand (`
 - A member without its own string is refused, because `$` reads its name, and output often
   shows it.
 - A name that its line declares twice is refused, and so is a new name that reads as a new
-  acronym.
+  acronym. So is a new name that names the routine of the entry block. Each new name refused so
+  clashes, so the help asks for another (`## Renderer`).
 - Rejected: a rename of a placeholder (V.12). Its letter is the initial of what it ranges over,
   which is a choice.
 - Cost: a renamed field or type changes what `$`, `%` and `fieldPairs` print of it. Reading holds

@@ -45,7 +45,8 @@ contributor/<domain>/<project>/          same shape as a curator project
   writes code inside a contributor project. It starts from [CURATOR.md](CURATOR.md).
 - A **contributor** delegate builds one project and touches nothing outside its folder. It
   starts from [CONTRIBUTOR.md](CONTRIBUTOR.md).
-- Each harness reads `AGENTS.md` first, the entry file. It sends each delegate to the file of
+- Each harness reads `AGENTS.md` first, the entry file. It sends each delegate first to Claims
+  and evidence, the last article of the constitution. Then it sends the delegate to the file of
   its role, whose section Read first is the one reading order of the role.
 - [GUIDE.md](GUIDE.md) is the how-to that they share. Every word they write for a person is
   Simplified Technical English, and the guide gives the rules.
