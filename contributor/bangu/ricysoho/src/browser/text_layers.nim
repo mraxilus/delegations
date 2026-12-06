@@ -532,7 +532,7 @@ func headWord(model: Model, kids: seq[seq[int]], bar: int): Option[int] =
   ##   .i lo selbri .a lo tanru .a lo pagbu be lo tanru cu ponse le romoi brivla pe vo'a
   ##   .i lo bridi .a lo sumti cu ponse le valsi pe le selbri pe vo'a
   ##   .i pa sumti poi vasru no selbri cu ponse le pamoi sumti valsi pe vo'a
-  ##   .i lo jufra .a lo linji be zo nu cu ponse le valsi pe le bridi pe vo'a
+  ##   .i lo jufra .a lo linji be zo nu cu ponse le valsi pe le bridi .a le sumti pe vo'a
   ##   .i lo drata linji cu ponse le pamoi valsi pe vo'a mu'u lo tcita
   ##   .i pa namcu cu ponse no valsi
   func holder(word: int): int =
@@ -559,8 +559,10 @@ func headWord(model: Model, kids: seq[seq[int]], bar: int): Option[int] =
         return some(word)
   of Category.Clause, Category.Abstraction:
     # zo poi .e zo nu cu gerna valsi gi'e na smuni da to `#1186` toi
+    #   .i pa jufra pe `GOI` cu vasru pa sumti gi'e vasru no bridi to `relative-clause` toi
     for kid in kids[bar]:
-      if Category(model.bars[kid].category) == Category.Bridi: return model.headWord(kids, kid)
+      if Category(model.bars[kid].category) in {Category.Bridi, Category.Sumti}:
+        return model.headWord(kids, kid)
   of Category.Number: discard
   else: return some(found.first)
   none(int)
