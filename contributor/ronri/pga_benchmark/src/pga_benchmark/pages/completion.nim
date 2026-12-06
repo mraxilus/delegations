@@ -795,12 +795,13 @@ func bodyCompletion*(svg: string, library: Library, pin, url_derivation: string)
       $counts_route[KindRoute.Faded] & "</dt><dd>routes nothing builds</dd></div><div><dt>" &
       $crossings(svg).len & "</dt><dd>places where lines cross</dd></div></dl></section>"
   result.add "<section class=\"block\"><h2>Library map</h2><figure class=\"figure\"><div " &
-      "class=\"figure-art\">" & svgStated(svg, library) & "</div><figcaption>Eleven blocks " &
-      "follow the groups of the code, and each box holds a symbol. Green boxes are the two " &
-      "inputs, grey boxes are basis and projective elements, and purple anti tables stand " &
-      "under their blue tables. A dashed box on the top row of a block brings in the boxes of " &
-      "one other block, one cell for each box, and each block builds downward. Each box takes " &
-      "its own line from each box that it uses, so no two lines join or fork. Each line " &
+      "class=\"figure-art\">" & svgStated(svg, library) & "</div><figcaption>Twelve blocks " &
+      "follow the groups of the code. Each box holds the symbol of the library, or a name where " &
+      "the library has no symbol. Green boxes are the two inputs, grey boxes are basis and " &
+      "projective elements, and purple anti tables stand under their blue tables. A dashed box " &
+      "brings in the boxes of one other block, one cell for each box, above the boxes that it " &
+      "feeds, and each block builds downward. Each box takes its own line from each box that " &
+      "its formula uses, so no two lines join or fork. Each line " &
       "carries its formula, with the function that builds its table under it where it builds " &
       "one, as " & derivation & " names it. A solid line is the route that the library " &
       "takes. A dashed line is a route that a test alone builds, and checks equal to the " &
