@@ -50,8 +50,8 @@ const
     (card: "Chain, cross name · low", positive: 0.8650),
     (card: "Chain, same name · low", positive: 0.7400),
   ]
-    ## Turns plan carries each rig sweep from rest, at band of its hold, way that turns positive,
-    ##   follow turning: furthest of every style toward all sweep asks (`walk.MOST`), own path
+    ## Floor turns plan carries each rig sweep from rest, at band of its hold, way that turns
+    ##   positive, follow turning: furthest of every style toward all sweep asks (`walk.MOST`), own path
     ##   and its mirror's (`walk.pathsFor`), engine standing each moment (`walk.replayedWay`,
     ##   `rigid.gives`), each chain through swan its card draws (`rig.sweptSwan`).  Rig keeps that
     ##   way alone (`seen.shown`), so table floors no other.
@@ -188,8 +188,8 @@ func toArms(still: JsonNode, links: seq[Link]): Arms =
                 toArmPose(still, link.ends[1].body, link.ends[1].arm, join)]
 
 proc momentRig(recording: JsonNode, m: int): JsonNode =
-  ## Moment `m` of rig sweep, kept as still keeps its one moment, so still's readers read it
-  ## (`toArms`).
+  ## Keep moment `m` of rig sweep as still keeps its one moment, so still's readers read it
+  ##   (`toArms`).
   %*{"tag": recording["tag"], "radii": recording["radii"], "points": [recording["points"][m]],
      "joins": [recording["joins"][m]]}
 
@@ -622,18 +622,19 @@ suite "Internal: Simulation against Reference":
 
 
   test "every chain rig sweeps over crown winds its swan as card draws it":
-    ## Rig sweeps each chain way that turns positive (`seen.shown`), through swan C01 or D01
-    ##   draws.  Sweep carries past that swan, and each moment at its wind nearest swan stands
-    ##   as card's still does (law above): three crossings round pair card draws straight, which
-    ##   winds on itself less than hoop (`read.writhe`) and runs no further in plan
-    ##   (`read.runInPlan`).
-    ##   Domain: rig's two chains swept over crown.  Rig keeps moment every stride of plan
-    ##     as `plan.STRIDE` sets it, so sweep that passes swan keeps one within stride of it, and
-    ##     plan that poses arms again keeps several moments at one wind (`walk.atSwan`).
-    ##     Cost: rig keeps no way that turns negative, so no law reads swept swan of C07 or D07.
-    ##   Red as swept before, measured 2026-11-19: cross-name chain crossed twice at +1.49;
-    ##     same-name chain crossed once at +1.49, and at +1.45 three times round lead's right
-    ##     pair, where D01 draws left straight.
+    #  Hold that rig sweeps each chain way that turns positive (`seen.shown`), through swan C01
+    #    or D01 draws.
+    #    Sweep carries past that swan, and each moment at its wind nearest swan stands as card's
+    #      still does (law above): three crossings round pair card draws straight, which winds
+    #      on itself less than hoop (`read.writhe`) and runs no further in plan
+    #      (`read.runInPlan`).
+    #    Domain: rig's two chains swept over crown.  Rig keeps moment every stride of plan
+    #      as `plan.STRIDE` sets it, so sweep that passes swan keeps one within stride of it,
+    #      and plan that poses arms again keeps several moments at one wind (`walk.atSwan`).
+    #      Cost: rig keeps no way that turns negative, so no law reads swept swan of C07 or D07.
+    #    Red as swept before, measured 2026-11-19: cross-name chain crossed twice at +1.49;
+    #      same-name chain crossed once at +1.49, and at +1.45 three times round lead's right
+    #      pair, where D01 draws left straight.
     let sweeps = parseFile(KEPT_RIG)["sweeps"]
     var swans = 0
     for (tag, arms) in [("C", HAND_TO_HAND), ("D", PAIRED)]:
@@ -675,8 +676,8 @@ suite "Internal: Simulation against Reference":
 
 
   test "every moving card that ends at swan asks for swan its card draws":
-    #  Moving card of chain that ends at swan asks for that swan, as Architect ruled on pull
-    #    request 976, 2026-11-26: pair that still card of that swan draws straight.
+    #  Hold that moving card of chain that ends at swan asks for that swan, as Architect ruled
+    #    on pull request 976, 2026-11-26: pair that still card of that swan draws straight.
     #    Page's wind of card's end names its still, and not turn of manner's own dancer: every
     #      manner reaches same seven positions (rule 32), and two of four turn chain other way.
     #    Domain: every moving card of both chains, each manner's whole chain and its six edges,

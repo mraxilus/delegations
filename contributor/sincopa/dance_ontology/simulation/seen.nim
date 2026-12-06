@@ -261,5 +261,6 @@ proc shown*(
   swan = none(Swan),
 ): Shown =
   ## Walk one way from wherever it carries furthest, keeping every moment whole
-  ## (`shownAsked`).  Chain names swan its way that turns positive winds (`walk.swept`).
+  ##   (`shownAsked`).
+  ##   Chain names swan its way that turns positive winds (`walk.swept`).
   shownAsked(rig, band, links, name, who, step, is_away, head, swan)

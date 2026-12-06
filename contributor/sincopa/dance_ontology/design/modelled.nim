@@ -86,7 +86,7 @@ func moving(
 
 func straightAtSwan(holds: Holds, wind: float): Option[Arm] =
   ## Name lead's arm that card of swan draws straight, where chain wound to page's `wind`
-  ## ends at swan, its end (rule 31), or none (`route.straightArm`).
+  ##   ends at swan, its end (rule 31), or none (`route.straightArm`).
   ##   Page's wind and not turn of manner's own dancer, since every manner reaches same seven
   ##     positions (rule 32): swan at end is still of that wind (`asks.stillAsks`).
   if abs(wind) == abs(STEPS[^1]): some(straightArm(wind, isSwanFaceToBack(holds)).toArm)

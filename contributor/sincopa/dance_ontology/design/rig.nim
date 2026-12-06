@@ -215,8 +215,9 @@ func jobs*(): seq[Job] =
   for ask in stillAsks(): result.add Job(ask: ask, is_still: true)
 
 func sweptSwan(links: seq[Link]): Option[Swan] =
-  ## Swan of hold on way rig sweeps it, which turns positive (`shown`): pair its card draws
-  ## straight, and turns it stands at (`asks.StillAsk`), or none where no card draws swan.
+  ## Name swan of hold on way rig sweeps it, which turns positive (`shown`): pair its card
+  ##   draws straight, and turns it stands at (`asks.StillAsk`), or none where no card draws
+  ##   swan.
   ##   Read off card, so sweep and still cannot wind two different swans.
   for ask in stillAsks():
     if ask.straight.isSome and ask.turns > 0.0 and ask.links == links:

@@ -562,11 +562,11 @@ func mirrored*(over: Option[Arm]): Option[Arm] =
   if over.isSome: some(otherArm(over.get)) else: over
 
 type Swan* = tuple[straight: Arm, turns: float]
-  ## Swan planned way winds through: lead's arm its card draws straight through other's hoop,
-  ## and turns from rest card stands at, signed as way turns (rule 31).
+  ## Define swan planned way winds through: lead's arm its card draws straight through other's
+  ##   hoop, and turns from rest card stands at, signed as way turns (rule 31).
 
 func mirrored*(swan: Option[Swan]): Option[Swan] =
-  ## Swan seen in mirror: other arm straight, wound other way about; none is none.
+  ## Mirror swan: other arm straight, wound other way about; none is none.
   if swan.isSome: some((otherArm(swan.get.straight), -swan.get.turns)) else: swan
 
 proc laysOver(couple: Couple, over: Arm): bool =
@@ -585,8 +585,8 @@ const CROSSINGS_SWAN = 3  ## Crossings swan's card draws round straight line (ru
 
 func isSwanDrawn(arms: Arms, links: seq[Link], straight: Arm): bool =
   ## Tell whether arms stand swan as its card draws it: three crossings, held round
-  ## connection of lead's arm `straight`, which winds on itself less than other and runs no
-  ## further in plan (`read.writhe`, `read.runInPlan`).
+  ##   connection of lead's arm `straight`, which winds on itself less than other and runs no
+  ##   further in plan (`read.writhe`, `read.runInPlan`).
   if crossings(arms).len != CROSSINGS_SWAN: return false
   let
     pole = (if links[0].ends[0].arm == straight: 0 else: 1)
@@ -602,7 +602,7 @@ proc isSwanDrawn(couple: Couple, straight: Arm): bool =
 
 func isSwanStood(walk: Walk, links: seq[Link], swan: Option[Swan]): bool =
   ## Tell whether walk stands `swan` as its card draws it at its moment nearest swan, within
-  ## step of it (`isSwanDrawn`), or names none.
+  ##   step of it (`isSwanDrawn`), or names none.
   if swan.isNone: return true
   var nearest = none(int)
   for i, moment in walk.moments:
@@ -1319,8 +1319,8 @@ proc isPlannedReaching*(
        asked())
 
 func atSwan(path: Path, swan: Option[Swan]): Option[float] =
-  ## Wind of path's moments nearest swan, or none where path winds no swan or stands no moment
-  ## within stride of it (`plan.STRIDE`).
+  ## Find wind of path's moments nearest swan, or none where path winds no swan or stands no
+  ##   moment within stride of it (`plan.STRIDE`).
   ##   Wind, not moment: plan that poses arms again stands several moments at one wind.
   if swan.isNone: return
   for wind in path.winds:
