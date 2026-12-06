@@ -1030,6 +1030,15 @@ backend is part of the claim, so it moves the digest of the evaluation, and the 
 beside its claim. Rejected: a claim kind of its own for JS. It would repeat each rule of a program
 claim, and add only the command and the extension of its output.
 
+**A tables claim may name `terms`**, `order` or `sorted`, and order is its default. A sorted claim
+compares each cell as a multiset of terms, so the order of terms counts for nothing. Each term,
+its sign and its count still count, so a pair of terms that cancel stays a difference. P01 needs
+it, since its antitranswedge holds the terms of the pin in another order in some cells. The page
+says which way each tables claim compares. Rejected: net terms, the sum of signs on each basis.
+A pair of terms that cancel would then pass, where the emitter spends two products on it.
+
+Verified by `test_rga4d.nim`, suites `Internal: Proposals` and `Internal: Evaluations`.
+
 **Proposals build on each other as a graph without cycles,** as the Architect ruled on
 2026-10-04. The Architect decides each proposal on its own. So each one lists in `builds_on` the
 proposals whose changes it needs, and an empty list says that it needs none. Rejected: one base
