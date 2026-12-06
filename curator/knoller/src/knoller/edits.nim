@@ -1,4 +1,4 @@
-## Edit source by byte span, as fixers resting on semantic pass plan it (`conversions.nim`).
+## Patch source by byte span, as fixers resting on semantic pass plan it (`conversions.nim`).
 ##   Edit replaces byte span of source as given, or inserts where span is empty. Edits never
 ##     overlap, but insertions may share offset; rank orders them, lower first, so wrapper
 ##     planned outside another opens before it (`int(float(x))`).
@@ -11,8 +11,8 @@ import std/[algorithm, sequtils, strutils]
 
 
 type Edit* = object  ## Define one edit: byte span of source as given, text replacing it, rank.
-  first*: int  ## Byte offset span opens at.
-  after*: int  ## Byte offset after span; equal to `first` for insertion.
+  first*: int  ## Locate span by byte offset it opens at.
+  after*: int  ## Bound span by byte offset after it; equal to `first` for insertion.
   text*: string
   rank*: int  ## Order among insertions at one offset: lower first.
 

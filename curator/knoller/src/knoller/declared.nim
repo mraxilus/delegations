@@ -49,19 +49,21 @@ import ./views
 
 const  #  TODO: Document.
   KEYWORDS_ROUTINE = ["proc", "func", "iterator", "template", "macro", "converter", "method"]
-    ## Keywords opening routine declaration.
-  KEYWORDS_BINDING = ["let", "var", "const"]  ## Keywords opening binding, single or section.
+    ## List keywords opening routine declaration.
+  KEYWORDS_BINDING = ["let", "var", "const"]  ## List keywords opening binding, single or section.
   KEYWORDS_SECTION = ["let", "var", "const", "type"]
-    ## Keywords that, alone on line, open section and no scope.
-  WORDS_CHAIN = ["when", "elif", "else"]  ## Words opening branch of `when` chain.
-  MODIFIERS_CONCEPT = ["var", "ref", "ptr", "type"]  ## Words standing before concept placeholder.
+    ## List keywords that, alone on line, open section and no scope.
+  WORDS_CHAIN = ["when", "elif", "else"]  ## List words opening branch of `when` chain.
+  MODIFIERS_CONCEPT = ["var", "ref", "ptr", "type"]
+    ## List words standing before concept placeholder.
   TYPES_GENERIC = ["typedesc", "type"]
-    ## Types that stand for any type alone on parameter, spelled as Nim compares names (V.12).
+    ## List types that stand for any type alone on parameter, spelled as Nim compares names (V.12).
   MARKS_FOREIGN* = [
     "dynlib", "exportc", "exportcpp", "extern", "header", "importc", "importcpp", "importjs",
     "importobjc", "JsRoot",
   ]
-    ## Words marking name foreign code reads by its spelling: pragma, or root of JavaScript object.
+    ## List words marking name foreign code reads by its spelling: pragma, or root of JavaScript
+    ##   object.
     ##   Read as words among pragmas (`wordsPragma`), never inside other name: routine they mark
     ##     declares no name of ours (`declarations`), `{.push.}` stands over bindings they mark
     ##     (`idioms.nim`), and `curator/audit` renames no name they mark, nor `entry.nim` moves it.
@@ -72,60 +74,63 @@ type  #  TODO: Document.
     Binding, Routine, Type, Field, Parameter, Member, Placeholder
 
   Reach* {.pure.} = enum  ## Define how far binding reaches, which fixes its case (V.1, V.10).
-    Local  ## Inside routine or block opening scope; every name not binding.
-    Global  ## At module level, under blocks opening no scope.
-    Entry  ## Inside entry block, i.e. top-level `when isMainModule:`, outside routine.
+    Local  ## Mark reach inside routine or block opening scope; every name not binding.
+    Global  ## Mark reach at module level, under blocks opening no scope.
+    Entry  ## Mark reach inside entry block, i.e. top-level `when isMainModule:`, outside routine.
 
   Declared* = object  ## Define one declared name with its place.
     name*: string
     line*: int
     kind*: KindName
-    reach*: Reach  ## Binding's reach; `Local` for every other kind.
-    is_mutable*: bool  ## Binding by `var`, which notation never excuses (III.5).
-    is_constant*: bool  ## Binding by `const`, whose value build fixes (STYLE.md §3).
-    is_boolean*: bool  ## Shows `bool` by type or literal value, or `func` returns it (V.4).
-    is_generic*: bool  ## Parameter of type `typedesc` alone, which stands for any type (V.12).
-    keyword*: string  ## Keyword declaring routine, as `macro`; empty for every other kind.
+    reach*: Reach  ## Give binding's reach; `Local` for every other kind.
+    is_mutable*: bool  ## Mark binding by `var`, which notation never excuses (III.5).
+    is_constant*: bool  ## Mark binding by `const`, whose value build fixes (STYLE.md §3).
+    is_boolean*: bool
+      ## Tell whether name shows `bool` by type or literal value, or `func` returns it (V.4).
+    is_generic*: bool  ## Mark parameter of type `typedesc` alone, which stands for any type (V.12).
+    keyword*: string  ## Name keyword declaring routine, as `macro`; empty for every other kind.
     type_return*: string
-      ## Type routine returns, as signature spells it before its pragmas; empty where none.
+      ## Name type routine returns, as signature spells it before its pragmas; empty where none.
     is_compile_time*: bool
-      ## Routine whose pragmas hold `compileTime`, or that nests where compile time alone runs.
+      ## Mark routine whose pragmas hold `compileTime`, or that nests where compile time alone runs.
     value*: string
-      ## Value binding takes on its own line and lines below opening `.`, its element where tuple
-      ##   gives one to each name; empty where line gives none, or value runs past otherwise.
+      ## Hold value binding takes on its own line and lines below opening `.`, its element where
+      ##   tuple gives one to each name; empty where line gives none, or value runs past otherwise.
       ##   Type keeps text after `=` on its line, so alias names type it takes (V.13).
 
   Head* = object
     ## Define head of one routine, operator among them, as compile-time family reads it
     ##   (`staging.nim`); foreign routine has none, as it declares no name of ours.
     name*: string  ## Name, or operator between its backticks, e.g. `==`.
-    line*: int  ## One-based line of routine's keyword.
-    last*: int  ## One-based line signature ends on: its pragmas, else `)` closing parameters.
-    keyword*: string  ## Keyword declaring routine, e.g. `func`.
+    line*: int  ## Locate routine's keyword by one-based line.
+    last*: int  ## Mark one-based line signature ends on: its pragmas, else `)` closing parameters.
+    keyword*: string  ## Name keyword declaring routine, e.g. `func`.
     is_operator*: bool  ## Name stands in backticks, so no use spells it as word.
-    is_exported*: bool  ## `*` follows name, so other module may call it.
-    is_compile_time*: bool  ## As `Declared.is_compile_time` reads it.
-    pragmas*: seq[string]  ## Words among its pragmas, values included (`wordsPragma`).
-    parameters*: string  ## Text between parentheses of signature; empty where none.
-    placeholders*: seq[string]  ## Placeholders of its generic brackets.
+    is_exported*: bool  ## Tell whether `*` follows name, so other module may call it.
+    is_compile_time*: bool  ## Mark compile-time routine, as `Declared.is_compile_time` reads it.
+    pragmas*: seq[string]  ## List words among its pragmas, values included (`wordsPragma`).
+    parameters*: string  ## Hold text between parentheses of signature; empty where none.
+    placeholders*: seq[string]  ## List placeholders of its generic brackets.
 
   SectionBare* = object
     ## Define section bare keyword opens: `const`, `let`, `var` or `type` alone on its line.
-    line*: int  ## One-based line of keyword.
-    keyword*: string  ## Keyword opening section, e.g. `const`.
+    line*: int  ## Locate keyword by one-based line.
+    keyword*: string  ## Name keyword opening section, e.g. `const`.
     reach*: Reach  ## Reach binding takes on keyword's line, which every name of section shares.
 
   Opener = object  ## Define block enclosing line, by its opening line.
     indent: int
-    head: string  ## First word of opening line.
-    is_scope_free: bool  ## Block opens no scope: `when` chain, or bare section keyword.
+    head: string  ## Hold first word of opening line.
+    is_scope_free: bool
+      ## Tell whether block opens no scope: `when` chain, or bare section keyword.
     is_body: bool
-      ## Block opens body where `nim doc` reads no doc of declaration: scope, but type's body and
-      ##   template's, which reads where it expands.
-    is_entry: bool  ## Top-level `when isMainModule:`, where module runs as program.
-    substituted: seq[string]  ## Parameters of template, which its body names in place of argument.
+      ## Tell whether block opens body where `nim doc` reads no doc of declaration: scope, but
+      ##   type's body and template's, which reads where it expands.
+    is_entry: bool  ## Mark top-level `when isMainModule:`, where module runs as program.
+    substituted: seq[string]
+      ## List parameters of template, which its body names in place of argument.
     is_compile_time: bool
-      ## Body compile time alone runs: macro, `static:`, or routine with pragma `compileTime`.
+      ## Mark body compile time alone runs: macro, `static:`, or routine with pragma `compileTime`.
 
 
 func nameDeclared(piece: string): string =
