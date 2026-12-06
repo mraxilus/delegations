@@ -22,7 +22,7 @@
 ##   Cost: ratio moves with text and with tokenizer of model, so ceiling drifts until next measure.
 ##   Cost: window is intended as smallest one delegate runs on; larger window leaves more room
 ##     than ceiling grants.
-##   Cost: cap leaves 394 bytes over `6acbb418`, so nearly each growth raises it.
+##   Cost: cap leaves 246 bytes over `82003253`, so nearly each growth raises it.
 ##   Cost: share counts constitution alone, and not `AGENTS.md` that `CLAUDE.md` imports beside it.
 
 {.experimental: "strictFuncs".}
