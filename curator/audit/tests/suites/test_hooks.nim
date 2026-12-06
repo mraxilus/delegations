@@ -2983,6 +2983,8 @@ suite "Hooks":
     check reflected(header & "| ✅ | 70% | the race to save one shared key leads the findings | " &
       "it leads |\n| ⬜ | 60% | four to eight findings, each with `a \\| b` | three | small diff |",
       asked & lineSaid(wrapped) & calls).len == 0
+    check reflected(header & "| ⬜ | 60% | four to eight findings, each with `file:line` | three |")
+      .anyIt("under `Cause`" in it)  # miss of block of bullets gives cause too (#1216)
 
     # Case as found: sample of `GUIDE.md` before #962 quotes claims short, with percentage;
     #   refusal states rule of D5 b of #969.
@@ -4390,10 +4392,12 @@ suite "Hooks":
       check heldReflection(PREDICTION_TABLES, whole.replace(cause, placeholder)) ==
         @[refusal("5", placeholder)]
 
-    # Bound holds itself, by confidence that block states.
+    # Bound holds itself, by confidence that block states, and never by cell of row.
     for (stated, found) in [("60%", @[refusal("5")]), ("61%", newSeq[string]())]:
       check heldReflection(PREDICTION_TABLES.replace("| 5 | 55% |", "| 5 | " & stated & " |"),
-        empty.replace("| 5 | ✅ | 55% |", "| 5 | ✅ | " & stated & " |")) == found
+        empty) == found
+    let stated = empty.replace("| 5 | ✅ | 55% |", "| 5 | ✅ | 61% |")
+    check heldReflection(PREDICTION_TABLES, stated) == @[refusal("5")]
 
     # Miss above bound needs cause, and hit above bound, wait and annulled need none.
     let three = whole.splitLines.filterIt(it.startsWith("| 3 |"))[0]
