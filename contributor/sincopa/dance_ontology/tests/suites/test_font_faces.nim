@@ -20,13 +20,13 @@ import ../../design/[font_faces, page]
 const
   DOCUMENT = "<!doctype html>\n<html>\n<head>\n<title>T</title>\n" &
       "<style>p{}</style>\n</head>\n<body>x</body>\n</html>"
-    ## Whole page, of shape `pages/app/index.html` carries.
+    ## Hold whole page, of shape `pages/app/index.html` carries.
   FRAGMENT = "<title>T</title>\n<style>p{}</style>\n<main>x</main>"
-    ## Headless page, of shape Reference and rig viewer carry (`page.document`).
+    ## Hold headless page, of shape Reference and rig viewer carry (`page.document`).
   STORE = "../../../curator/audit/src/assets.nim"
-    ## Repository's declaration of every file fetched at build time, from project directory.
+    ## Locate repository's declaration of every file fetched at build time, from project directory.
   PATH_APP = "pages" / "app" / "index.html"
-    ## Shell of Explorer, whose style sheet sits in its head.
+    ## Locate shell of Explorer, whose style sheet sits in its head.
 
 
 proc stub(directory: string) =
@@ -137,7 +137,7 @@ suite "Internal: Font faces":
 
 
   test "each font face declares media type and format of its own file":
-    ## TrueType and woff2 travel side by side, so each rule says which of them its bytes are.
+    ## Hold that each rule says which of TrueType and woff2 its bytes are: both travel side by side.
     check formatDeclared("NotoSans-Regular.ttf") == (media: "font/ttf", format: "truetype")
     check formatDeclared("commit-mono-latin-400-normal.woff2") ==
         (media: "font/woff2", format: "woff2")
@@ -149,9 +149,9 @@ suite "Internal: Font faces":
 
 
   test "every Noto font face ships whole, as TrueType of its own release":
-    ## Article X.8 ships Noto whole and never as subset: Noto was chosen so no character of
-    ##   page falls outside its font faces, and subset undoes that.  Commit Mono is no Noto, and
-    ##   keeps its subset.
+    ## Enforce Article X.8, which ships Noto whole and never as subset: Noto was chosen so no
+    ##   character of page falls outside its font faces, and subset undoes that.  Commit Mono is no
+    ##   Noto, and keeps its subset.
     for (file, family, _, _) in font_faces.FONT_FACES:
       if family.startsWith("Noto"):
         checkpoint(file)
@@ -206,7 +206,7 @@ suite "Internal: Font faces":
 
 
   test "every heading takes serif font family":
-    ## X.8 gives headings and titles to Noto Serif, and record says pages follow it.  Heading
+    ## Enforce X.8: headings and titles take Noto Serif, and record says pages follow it.  Heading
     ## rules of Explorer and of shared style sheet of workbench named no font family, so every
     ## heading took body's Noto Sans (repository issue 391).
     for (style_sheet, selectors) in [
@@ -220,8 +220,8 @@ suite "Internal: Font faces":
 
 
   test "every stack falls back to font families that draw what its own font family lacks":
-    ## Noto Sans and Noto Serif draw no arrow, and Commit Mono draws no `⇄`, read with
-    ##   fontconfig 2.15.0 on 2026-10-02 from files of store's digests.  So pages drew
+    ## Check fallbacks: Noto Sans and Noto Serif draw no arrow, and Commit Mono draws no `⇄`, read
+    ##   with fontconfig 2.15.0 on 2026-10-02 from files of store's digests.  So pages drew
     ##   five arrows from whatever font face their reader's machine had (repository issue 391).
     ##   Noto Sans Math draws all five, and Commit Mono draws `✓`, which other three lack.
     for (style_sheet, selectors) in [
@@ -241,10 +241,10 @@ suite "Internal: Font faces":
 
 
   test "dressed page declares utf-8 ahead of its font face block":
-    ## Font face block is half megabyte of ASCII, and browser that opens page from file guesses
-    ## its charset from bytes ahead of first that is not ASCII.  Reference and whole-cloth
-    ## page declared none, and Chromium 141 read both as windows-1250 on 2026-10-02 once
-    ## block grew (repository issue 391).
+    ## Guard charset: font face block is half megabyte of ASCII, and browser that opens page from
+    ##   file guesses its charset from bytes ahead of first that is not ASCII.  Reference and
+    ##   whole-cloth page declared none, and Chromium 141 read both as windows-1250 on 2026-10-02
+    ##   once block grew (repository issue 391).
     for page in [DOCUMENT, FRAGMENT]:
       checkpoint(page)
       let

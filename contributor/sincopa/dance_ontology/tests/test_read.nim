@@ -2,7 +2,7 @@ discard """
 action: run
 cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on -d:danger $options $file"
 """
-## What pose says about itself, held to poses engine actually holds.
+## Hold what pose says about itself to poses engine actually holds.
 ##
 ##   Crossings law kept from `tlaws.nim` when solver it read from was retired,
 ##     retyped onto rig in engine: every crossing must sit on both connections in
@@ -27,21 +27,21 @@ const
               Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Left)])], false),
            (@[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Left)]),
               Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Right)])], true)]
-    ## Both two-hand holds, and whether each rests with follow turned away.
-  TURNS = [0.0, 0.25, 0.5, 0.75, 1.0]  ## Turns each hold is settled at.
+    ## List both two-hand holds, and whether each rests with follow turned away.
+  TURNS = [0.0, 0.25, 0.5, 0.75, 1.0]  ## List turns each hold is settled at.
   FLOOR_CROSSINGS = 4
-    ## Least crossings settled holds show, so crossing law reads some: 8 on 2026-10-02.
+    ## Set floor of crossings settled holds show, so crossing law reads some: 8 on 2026-10-02.
     ##   Margin, not 8: engine is chaotic, and same walks built into another binary differ
     ##     (`test_rigid.nim`, suite "Internal: Couple stand for sweep").
-  TRIALS_JITTER = 1000  ## Jittered copies of each knife-edge pose reader reads, seeded.
-  SEED_MEASURES = 375  ## Seed of polylines measures are read over: issue that rules swan.
-  SAMPLES_MEASURES = 1000  ## Polylines each law of measures reads.
+  TRIALS_JITTER = 1000  ## Count jittered copies of each knife-edge pose reader reads, seeded.
+  SEED_MEASURES = 375  ## Set seed of polylines measures are read over: issue that rules swan.
+  SAMPLES_MEASURES = 1000  ## Count polylines each law of measures reads.
   FLAT = 1e-6
-    ## Turns polyline in one plane may read: arc-sine's noise near its ends, at most 2e-8 over
+    ## Bound turns polyline in one plane may read: arc-sine's noise near its ends, at most 2e-8 over
     ##   2000 arcs, measured 2026-11-03.
 
 func nearestOn(line: array[7, Vector], point: Vector): tuple[offset, z: float] =
-  ## How far `point` lies off polyline in plan, and how high polyline is there.
+  ## Measure how far `point` lies off polyline in plan, and how high polyline is there.
   ##   Rebuilt here rather than borrowed from reader, which keeps its own copy
   ##     private: borrowing it would check reader against itself (Article II.9).
   result = (1e9, 0.0)
@@ -64,12 +64,12 @@ func nearestOn(line: array[7, Vector], point: Vector): tuple[offset, z: float] =
 
 #[ Parallel Settling ]#
 
-# Mutable and global: thread takes one argument, so workers write into slots allotted here.
+# Hold mutable globals: thread takes one argument, so workers write into slots allotted here.
 var
   SETTLES: seq[tuple[pair: int, band: Band, turn: float]]
-    ## Every couple to settle, set before any thread starts.
-  SETTLE_NEXT: Atomic[int]  ## Next couple not yet taken.
-  SETTLED_ARMS: seq[array[2, array[2, ArmPose]]]  ## Each couple's arms, at its own index.
+    ## List every couple to settle, set before any thread starts.
+  SETTLE_NEXT: Atomic[int]  ## Mark next couple not yet taken.
+  SETTLED_ARMS: seq[array[2, array[2, ArmPose]]]  ## Hold each couple's arms, at its own index.
 
 proc settling(id: int) {.thread.} =
   ## Take couples until none is left, and give back arm poses alone.
@@ -134,7 +134,7 @@ suite "Internal: Two hands":
 
 
   test "crossing reader gives one answer at knife edge":
-    ## Where crossing sits at vertex of both polylines, reader counted it on
+    ## Settle count: where crossing sits at vertex of both polylines, reader counted it on
     ## every adjacent segment pair, four for one; where one arm lies along
     ## other in plan and leaves to far side, sign noise inside overlap read
     ## nought, one or two.  Two poses differing by less than float carries read
@@ -142,7 +142,7 @@ suite "Internal: Two hands":
     ## figures and for thousand poses jittered by 1e-13, which is below anything
     ## pose carries, and count in exact terms is one in both.
     func toArms(first, second: array[7, Vector]): Arms =
-      ## Two connections from their seven points each, join in middle.
+      ## Build two connections from their seven points each, join in middle.
 
       func pose(shoulder_point, elbow_point, wrist_point, join_point: Vector): ArmPose =
         ## Build arm pose from its four joints.
@@ -206,7 +206,7 @@ suite "Internal: Two hands":
     func marginsHeld(
       stance: array[Body, Stance], links: seq[Link], arms: Arms, tight: Tight
     ): tuple[least: float, named: Option[float]] =
-      ## Least margin of any joint of any held arm, and margin of joint `tight` names, or
+      ## Find least margin of any joint of any held arm, and margin of joint `tight` names, or
       ## none where no held arm has that joint.
       result = (Inf, none(float))
       for i in 0..<links.len:
@@ -246,7 +246,7 @@ suite "Internal: Two hands":
 
 
   test "couple holding nothing reads no tightest joint, and room without bound":
-    ## No held arm has joint, so reading names none, and its room is bound of empty set
+    ## Hold that no held arm has joint, so reading names none, and its room is bound of empty set
     ##   (`read.Tight`): strain there is nought.
     let tight = tightest(HUMAN, restStance(HUMAN, APART), @[], @[])
     check tight.at.isNone
@@ -265,7 +265,7 @@ suite "Internal: Two hands":
     ##     ends fails here, as reader that swapped left arm's ends did.
 
     func inMirror(stance: array[Body, Stance]): array[Body, Stance] =
-      ## Couple's stance seen in mirror across their line.
+      ## Mirror couple's stance across their line.
       for who in Body:
         result[who] = Stance(
           centre: (-stance[who].centre.x, stance[who].centre.y),
@@ -273,10 +273,10 @@ suite "Internal: Two hands":
         )
 
     func inMirror(point: Vector): Vector = (-point.x, point.y, point.z)
-      ## World point seen in same mirror.
+      ## Mirror world point across same line.
 
     func inMirror(pose: ArmPose): ArmPose =
-      ## Arm's four points seen in same mirror.
+      ## Mirror arm's four points across same line.
       ArmPose(
         shoulder: inMirror(pose.shoulder),
         elbow: inMirror(pose.elbow),
@@ -285,7 +285,7 @@ suite "Internal: Two hands":
       )
 
     func otherArm(hand: Hand): Hand =
-      ## Same body's other arm, which mirror makes of it.
+      ## Get same body's other arm, which mirror makes of it.
       (hand.body, (if hand.arm == Arm.Left: Arm.Right else: Arm.Left))
 
     let
@@ -315,13 +315,13 @@ suite "Internal: Two hands":
 
 
 suite "Internal: How far one connection winds and runs":
-  ## Swan is one connection making hoop and other passing straight through it (issue 375).
+  ## Measure swan: one connection making hoop and other passing straight through it (issue 375).
   ##   Reader tells which is which by how far each winds on itself (`vector.writhe`) and runs
   ##   in plan (`vector.runInPlan`), so each measure is held to what it claims, over seeded
   ##   polylines of seven points, as connection is.
 
   test "polyline in one plane that crosses itself nowhere winds nowhere":
-    ## Arc of circle short of whole turn, in plane tilted at random, crosses itself nowhere.
+    ## Take arc of circle short of whole turn, in plane tilted at random: it crosses itself nowhere.
     var seeded = initRand(SEED_MEASURES)
     for _ in 0..<SAMPLES_MEASURES:
       let
@@ -350,7 +350,7 @@ suite "Internal: How far one connection winds and runs":
       check abs(writhe(seen) + writhe(points)) < 1e-12
 
   test "polyline runs one length in plan along straight line, and more off it":
-    ## Points in order along line between its ends, at any height, run it once; points
+    ## Hold that points in order along line between its ends, at any height, run it once; points
     ##   anywhere else run further, and never less.
     var seeded = initRand(SEED_MEASURES)
     for _ in 0..<SAMPLES_MEASURES:

@@ -13,13 +13,13 @@ from ../../src/dance_ontology/rotation import facing, seenAfter
 
 
 const OUT = "build/suites/design"
-  ## Where pages land; ignored by git, created here.
+  ## Name directory where pages land; ignored by git, created here.
   ##   Apart from `build/design`, where `pages` writes each page dressed in its font faces: page
   ##     written here carries none, and publishing reads that directory.
 
 const SMALL = ["a", "an", "and", "as", "at", "but", "by", "for", "from", "in", "into",
                "nor", "of", "on", "or", "over", "so", "the", "to", "up", "with", "yet"]
-  ## Words title case leaves lowercase where they fall inside title.
+  ## List words title case leaves lowercase where they fall inside title.
 
 const ORIENTATIONS: array[Facing, tuple[lead_turn, follow_turn: float]] =
   block:
@@ -35,13 +35,13 @@ const ORIENTATIONS: array[Facing, tuple[lead_turn, follow_turn: float]] =
       doAssert found[named].isSome, &"No turn on the spot reaches `{named.name}`."
       each[named] = (90.0 * float(found[named].get.lead), 90.0 * float(found[named].get.follow))
     each
-  ## Sixteen ways couple can face, each reached by fewest dancers turning on spot.
+  ## Hold sixteen ways couple can face, each reached by fewest dancers turning on spot.
   ##   Derived from model's facings (`rotation.Facing`), not listed: quarter
   ##     turn is 90 degrees, clockwise, as drawing counts its bearings.
   ##   Domain of law that holds `parts.turnedFacing`, which Reference names facings by.
 
 func isTitleCased(title: string): bool =
-  ## Whether title reads in title case: every word capitalised but small ones inside it.
+  ## Decide whether title reads in title case: every word capitalised but small ones inside it.
   ##   Read off words rather than off whole, so hyphenated word passes on its first letter
   ##     as `Hand-to-Hand` does, and punctuation decides nothing.
   let words = title.split(' ')
@@ -53,7 +53,7 @@ func isTitleCased(title: string): bool =
   true
 
 func titlePage(page: string): string =
-  ## Page's own name, after work's name and space that follows it.
+  ## Read page's own name, after work's name and space that follows it.
   let opens = page.find("<title>")
   doAssert opens >= 0, "Page carries no title."
   let
@@ -63,7 +63,7 @@ func titlePage(page: string): string =
   named[(WORK & " ").len .. ^1]
 
 func pageIndex(name: string): int =
-  ## Index of page `name` in `PAGES`, which builds it.
+  ## Find index of page `name` in `PAGES`, which builds it.
   for i in 0..<PAGES.len:
     if PAGES[i].name == name: return i
   raiseAssert "No page of workbench by that name; got `" & name & "`."
@@ -173,7 +173,7 @@ suite "Internal: Mark workbench":
 
 
   test "every page the workbench writes has a law of its own":
-    ## Laws above name their page by literal; they are read off this file and held to
+    ## Check laws above: they name their page by literal; they are read off this file and held to
     ##   `PAGES`, so page added there cannot go unbuilt here.
     var held: seq[string]
     for line in readFile(currentSourcePath()).splitLines:
@@ -194,7 +194,7 @@ suite "Internal: The single-hand turns, checked as drawn":
   ##     itself.  Each law covers every kind of figure its rule holds: transition and whole
   ##     round, which move, or position, edge's still and round's still.
   test "a moving reach drawn bowed is refused as a wrap (rule 14)":
-    ## Red on 2026-10-23 against check that built its own lines: it passed both figures.
+    ## Fail against check that built its own lines, as on 2026-10-23: it passed both figures.
     ##   Transition and whole round of follow turning on spot, Left to left, at frame six,
     ##     halfway through first turn.
     for key in ["tr_fa_0_0_1", "rd_fa_0"]:
@@ -205,7 +205,7 @@ suite "Internal: The single-hand turns, checked as drawn":
 
 
   test "a settled reach drawn through the lead's chevron is refused (rule 22)":
-    ## Red on 2026-10-23 against check that routed its own reaches: it passed all three.
+    ## Fail against check that routed its own reaches, as on 2026-10-23: it passed all three.
     ##   Left to left as follow turns on spot: position, edge's own still, and whole round's
     ##     still, each at quarter it stands.  Chevron is mark of every settled reach.
     for (key, quarter) in [("st_fa_0_1", 1), ("tr_fa_0_1_2_still", 1), ("rd_fa_0_still", 0)]:
@@ -221,13 +221,13 @@ suite "Internal: The single-hand turns, checked as drawn":
 
 suite "Internal: Every page this project publishes":
   test "viewer's title reads in title case, as every other does":
-    ## Viewer is written by its own module rather than by workbench above, so its title is
+    ## Check viewer, written by its own module rather than by workbench above, so its title is
     ## held here against same reading rather than left as only one nothing checks.
     check isTitleCased(TITLE)
 
 
   test "viewer's prose keeps each sentence and each paragraph inside its bound":
-    ## Viewer is written by its own module rather than by workbench above, so its prose is held
+    ## Check viewer, written by its own module rather than by workbench above, so its prose is held
     ##   here to same two bounds as each page of `PAGES` (`plain.WORDS`, `plain.SENTENCES`).
     ##   Read off markup page carries: header and panel (`rig_page.HEAD_BODY`), then cards
     ##     (`rig_page.cardsBody`), cut from Reference written above and laid beside stills
@@ -258,10 +258,11 @@ suite "Internal: The sixteen facings, drawn":
 
 
 suite "Internal: The rests and the chains, named by model":
-  ## Reference names each chain's rest through `parts.facingRest`, and law reads written page
+  ## Hold Reference to naming each chain's rest through `parts.facingRest`; law reads written page
   ##   back (Article IX.5).
   test "the Reference heads each section of a chain with the name of that chain":
-    ## Cross-name chain stands in C and moves in F; same-name chain stands in D and moves in G.
+    ## Hold that cross-name chain stands in C and moves in F; same-name chain stands in D
+    ##   and moves in G.
     ##   Headings of C, D and G also name facing their chain rests at.
     ##   Red with G headed `Hand-to-hand chain`, name of cross-name hold, as audit of #698
     ##     found it.
@@ -279,7 +280,7 @@ suite "Internal: The rests and the chains, named by model":
 
 
   test "the Reference names every card by its section's letter and two digits":
-    ## Card is named A01 to G08, so no card reads as decision `D1` of sign-off (Architect,
+    ## Name card A01 to G08, so no card reads as decision `D1` of sign-off (Architect,
     ##   2026-10-04).  Red with cards named A1 to G8, read 2026-10-04: 57 of 107 had one digit.
     let page = readFile(OUT / "reference.html")
     var

@@ -1,4 +1,4 @@
-## Shoulder's edge held to two studies it replicates, and to what it says of every direction.
+## Hold shoulder's edge to two studies it replicates, and to what it says of every direction.
 ##
 ##   Suites are named for authority: Engin and Chen 1987, chapter 3, by report's own page
 ##     numbers, and Haering 2015, Fig. 15a.  Figures of authority module has no use for are held
@@ -21,55 +21,59 @@ import ../fixtures
 
 const
   PRINTED = 0.5e-5
-    ## Half of printed fifth place, Table 3.3: figure worked from rows rounds to one printed,
+    ## Allow half of printed fifth place, Table 3.3: figure worked from rows rounds to one printed,
     ## half way included.
-  PRINTED_POLE = 0.5e-2  ## Half of printed second place, Table 3.1, likewise.
+  PRINTED_POLE = 0.5e-2  ## Allow half of printed second place, Table 3.1, likewise.
   FIT_OWN = 1.0
-    ## Degrees, root mean square: man's Table 3.3 row against his own Table 3.2 edge carried
-    ## onto mean axes.  Worst man reads 0.555, measured 2026-10-10.
+    ## Bound in degrees, root mean square: man's Table 3.3 row against his own Table 3.2 edge
+    ##   carried onto mean axes.  Worst man reads 0.555, measured 2026-10-10.
   FIT_OTHER = 3.0
-    ## Degrees, root mean square: least any other man's row fits that edge.  Nearest reads
+    ## Bound in degrees, root mean square: least any other man's row fits that edge.  Nearest reads
     ## 3.867, measured 2026-10-10.
-  MERIDIANS = 3600  ## Meridians laws read whole edge at, tenth of degree apart.
-  SPLIT = 0.001  ## Degrees short of and past each knot of adults' edge law reads union at.
+  MERIDIANS = 3600  ## Count meridians laws read whole edge at, tenth of degree apart.
+  SPLIT = 0.001  ## Set degrees short of and past each knot of adults' edge law reads union at.
   OUTLINE = 1e-6
-    ## Degrees of elevation knot may lie off figure's outline: module halves each crossing to
+    ## Bound degrees of elevation knot may lie off figure's outline: module halves each crossing to
     ## under 1e-7 degrees along meridian, and steep outline carries that further.  Largest
     ## reads 1.7e-7, measured 2026-10-11.
   CREEP = 0.05
-    ## Degrees law steps out along meridian, tracing adults' union: fifth of module's stride.
-  HALVINGS = 40  ## Times law halves each crossing it steps over.
+    ## Set degrees law steps out along meridian, tracing adults' union: fifth of module's stride.
+  HALVINGS = 40  ## Count times law halves each crossing it steps over.
   MERIDIANS_ADULTS = 9001
-    ## Meridians of lower front quarter law traces, hundredth of degree apart.
+    ## Count meridians of lower front quarter law traces, hundredth of degree apart.
   TRACE_MISS = 0.05
-    ## Degrees adults' edge may lie off law's own trace: chord of two knots misses module's trace
-    ## by at most hundredth of degree at its middle, so by about twice that elsewhere.  Largest
-    ## reads 0.0174, at meridian 215.97, measured 2026-10-11.
-  SAMPLES_ROUND = 2000  ## Directions round trip law draws, seeded.
-  SAMPLES_MIRROR = 500  ## Arms mirror law lays out, seeded.
-  SAMPLES_AGREE = 5000  ## Random directions second reading is held to, seeded, past structured.
+    ## Bound degrees adults' edge may lie off law's own trace: chord of two knots misses module's
+    ##   trace by at most hundredth of degree at its middle, so by about twice that elsewhere.
+    ##   Largest reads 0.0174, at meridian 215.97, measured 2026-10-11.
+  SAMPLES_ROUND = 2000  ## Count directions round trip law draws, seeded.
+  SAMPLES_MIRROR = 500  ## Count arms mirror law lays out, seeded.
+  SAMPLES_AGREE = 5000
+    ## Count random directions second reading is held to, seeded, past structured.
   FLOOR_AGREE = 4990
-    ## Least of those clear of edge and seams, so verdict cannot turn on last bit: 5000 at
+    ## Set floor of those clear of edge and seams, so verdict cannot turn on last bit: 5000 at
     ## seed 23, 2026-10-11.
-  NEAR = 1e-9  ## Radians from edge or seam within which sample is skipped.
-  STEP_SEAM = 1e-9  ## Radians either side of seam law reads edge at.
-  STEP_CONTINUOUS = 1e-8  ## Radians law steps meridian by, away from seams.
-  CONTINUOUS = 1e-6  ## Radians edge may move over that step: union of smooth and linear pieces.
-  UP_OUTSIDE = 5.2  ## Degrees straight-up arm lies past edge: D3 of step 2's cost report.
-  UP_PLACE = 0.05  ## Half of that figure's last place.
+  NEAR = 1e-9  ## Set radians from edge or seam within which sample is skipped.
+  STEP_SEAM = 1e-9  ## Set radians either side of seam law reads edge at.
+  STEP_CONTINUOUS = 1e-8  ## Set radians law steps meridian by, away from seams.
+  CONTINUOUS = 1e-6
+    ## Bound radians edge may move over that step: union of smooth and linear pieces.
+  UP_OUTSIDE = 5.2  ## Hold degrees straight-up arm lies past edge: D3 of step 2's cost report.
+  UP_PLACE = 0.05  ## Allow half of that figure's last place.
   FLOOR_SWEEPS = 1246
-    ## Least arm-moments law reads from rig's sweeps: half of 2492 read 2026-10-11.  Fix may
+    ## Set floor of arm-moments law reads from rig's sweeps: half of 2492 read 2026-10-11.  Fix may
     ## stop sweep early and shed some; reader that loses its way sheds nearly all.
-  FLOOR_STILLS = 114  ## Least arm-moments law reads from rig's stills: half of 228, likewise.
-  WORST_SHOWN = 12  ## Moments furthest past edge that failure lists.
+  FLOOR_STILLS = 114
+    ## Set floor of arm-moments law reads from rig's stills: half of 228, likewise.
+  WORST_SHOWN = 12  ## Count moments furthest past edge that failure lists.
 
   SUBJECTS: array[Man, tuple[φ, θ: float]] = [
     (57.37, 72.24), (56.52, 77.32), (55.51, 81.61), (59.72, 83.20), (58.82, 79.53),
     (62.58, 77.86), (59.43, 78.87), (57.12, 77.90), (60.98, 84.31), (64.87, 77.93),
   ]
-    ## Degrees: each subject's joint axis (φ_n, θ_n), from fixed body axes (Table 3.1, p. 19).
+    ## List each subject's joint axis in degrees (φ_n, θ_n), from fixed body axes
+    ##   (Table 3.1, p. 19).
     ##   Subject 3's θ_n prints broken; printed mean 79.08 and deviation 3.42 need 81.61.
-  DEVIATION_THETA = 3.42  ## Degrees: sample deviation of θ_n printed (Table 3.1, p. 19).
+  DEVIATION_THETA = 3.42  ## Hold sample deviation of θ_n printed, in degrees (Table 3.1, p. 19).
   SUBJECT_BASED: array[Man, array[1..10, float]] = [
     [1.59292, -0.10675, -0.24466, -0.36233, 0.19558,
      0.44395, 0.49886, 0.06685, -0.62262, -0.42877],
@@ -92,23 +96,23 @@ const
     [1.43838, -0.09574, -0.29782, -0.01552, 0.28790,
      0.44899, 0.51590, -0.44247, -0.49447, -0.12844],
   ]
-    ## Each man's edge on his own joint axes, C1 to C10 of Eq. 3.2.1: subject-based voluntary
+    ## List each man's edge on his own joint axes, C1 to C10 of Eq. 3.2.1: subject-based voluntary
     ## coefficients (Table 3.2, p. 37).
   MEAN_SPACE_BASED = [1.49896, -0.09266, -0.24693, -0.29213, 0.18903,
                       0.58438, 0.45450, 0.00604, -0.43012, -0.46720]
     ## Sample mean of each coefficient, as printed (Table 3.3, p. 38).
   VARIANCE_SPACE_BASED = [0.03091, 0.00232, 0.01395, 0.02770, 0.04548,
                           0.04255, 0.01727, 0.08065, 0.04394, 0.09848]
-    ## Unbiased sample variance of each coefficient, as printed (Table 3.3, p. 38).
+    ## List unbiased sample variance of each coefficient, as printed (Table 3.3, p. 38).
 
 
 type ArmMoment = object  ## Define one arm at one moment of recording, as law reads it.
-  recording: string  ## `rig sweep` or `rig still`.
+  recording: string  ## Name recording: `rig sweep` or `rig still`.
   card: string  ## Sweep or still it belongs to.
-  who: Body  ## Whose arm.
-  arm: Arm  ## Which of their two.
-  at: float  ## Turns from rest, signed.
-  reading: Outside  ## Upper arm against shoulder's edge.
+  who: Body  ## Tell whose arm.
+  arm: Arm  ## Tell which of their two.
+  at: float  ## Count turns from rest, signed.
+  reading: Outside  ## Hold reading of upper arm against shoulder's edge.
 
 
 func degrees(radians: float): float = radians * 180.0 / PI
@@ -141,7 +145,7 @@ func isUnion(direction: Vector): bool =
   elevation <= OUTLINE_ADULTS[i] + (OUTLINE_ADULTS[i + 1] - OUTLINE_ADULTS[i]) * along
 
 func edgeCrept(φ: float): float =
-  ## Creep out along meridian `φ`, degrees, from pole by `CREEP`, halving each crossing, to
+  ## Step out along meridian `φ`, degrees, from pole by `CREEP`, halving each crossing, to
   ## where adults' union stops holding it with break of `BREAK_ADULTS` or wider: degrees.
   func isHeld(φ, θ: float): bool = isUnion(toDirection(Polar(φ: radians(φ), θ: radians(θ))))
     ## Decide whether union holds direction `θ` from pole along meridian `φ`, both degrees.
@@ -265,7 +269,7 @@ func outsideApart(direction: Vector): tuple[angle: float, source: Source, near: 
 
 suite "Engin and Chen 1987, chapter 3":
   test "Table 3.1":
-    ## Pole is sample mean of ten subjects' joint axes, subject 3's θ_n read from mean and
+    ## Hold that pole is sample mean of ten subjects' joint axes, subject 3's θ_n read from mean and
     ##   deviation printed.
     var (sum_φ, sum_θ) = (0.0, 0.0)
     for man in Man.low..Man.high:
@@ -280,7 +284,8 @@ suite "Engin and Chen 1987, chapter 3":
 
 
   test "Equation 3.5.1":
-    ## Joint axes are right-handed and orthonormal, z is pole, and polar reading round trips.
+    ## Hold that joint axes are right-handed and orthonormal, z is pole, and polar reading
+    ##   round trips.
     let (x, y, z) = (AXES_MEAN[0], AXES_MEAN[1], AXES_MEAN[2])
     for a in AXES_MEAN: check norm(a) =~ 1.0  # 3.5.1
     check dot(x, y) =~ 0.0 and dot(y, z) =~ 0.0 and dot(z, x) =~ 0.0  # 3.5.1
@@ -297,8 +302,8 @@ suite "Engin and Chen 1987, chapter 3":
 
 
   test "Table 3.3":
-    ## Ten rows reproduce printed sample mean and variance of each coefficient, so C10 of man 10
-    ##   is -0.12297 and not -0.11297 printed.
+    ## Hold that ten rows reproduce printed sample mean and variance of each coefficient, so C10 of
+    ##   man 10 is -0.12297 and not -0.11297 printed.
     for c in 1..10:
       var mean = 0.0
       for man in Man.low..Man.high: mean += COEFFICIENTS[man][c] / 10.0
@@ -309,8 +314,8 @@ suite "Engin and Chen 1987, chapter 3":
 
 
   test "Tables 3.1 to 3.3, each man his own row":
-    ## Each man's subject-based edge (Table 3.2) laid on his own axes (Table 3.1) and read on
-    ##   mean axes is fitted by his own space-based row (Table 3.3) and by no other, so printed
+    ## Hold that each man's subject-based edge (Table 3.2) laid on his own axes (Table 3.1) and read
+    ##   on mean axes is fitted by his own space-based row (Table 3.3) and by no other, so printed
     ##   rows 1 and 2 are men 2 and 1.
     for man in Man.low..Man.high:
       let axes = axesJoint(SUBJECTS[man])
@@ -328,7 +333,7 @@ suite "Engin and Chen 1987, chapter 3":
 
 
   test "Equation 3.2.1":
-    ## Men's edge on every meridian is largest of ten rows, each read nested apart.
+    ## Hold that men's edge on every meridian is largest of ten rows, each read nested apart.
     for k in 0..<MERIDIANS:
       let φ = 2.0 * PI * float(k) / float(MERIDIANS)
       var most = -Inf
@@ -339,7 +344,7 @@ suite "Engin and Chen 1987, chapter 3":
 
 
   test "Lower front quarter":
-    ## Adults decide on lower front quarter alone, π to 3π/2, where arm met trunk.
+    ## Hold that adults decide on lower front quarter alone, π to 3π/2, where arm met trunk.
     for k in 0..<MERIDIANS:
       let φ = 2.0 * PI * float(k) / float(MERIDIANS)
       check isSpanAdults(φ) == (φ >= PI and φ <= 1.5 * PI)  # p. 55
@@ -349,7 +354,7 @@ suite "Engin and Chen 1987, chapter 3":
 
 suite "Haering 2015, Fig. 15a":
   test "Fig. 15a, lower panel":
-    ## Adults' edge on each meridian is outer end of union's run from pole, every break
+    ## Hold that adults' edge on each meridian is outer end of union's run from pole, every break
     ##   narrower than `BREAK_ADULTS` closed.  Law creeps out along every hundredth of degree of
     ##   lower front quarter on its own, and edge lies within `TRACE_MISS` of what it finds,
     ##   jumps of union's run included.  Each knot lies on outline at its own plane, and union
@@ -390,8 +395,8 @@ suite "Haering 2015, Fig. 15a":
 
 suite "Internal: Shoulder's edge as law reads it":
   test "a direction and its mirror read the same, left arm in mirror":
-    ## Left arm is right arm in mirror (`limb.ownTerms`), so one edge serves both: arm laid out
-    ##   on either side along same direction in own terms reads same, from any stance.
+    ## Hold that left arm is right arm in mirror (`limb.ownTerms`), so one edge serves both: arm
+    ##   laid out on either side along same direction in own terms reads same, from any stance.
     var random = initRand(19)
     for _ in 0..<SAMPLES_MIRROR:
       let
@@ -411,8 +416,8 @@ suite "Internal: Shoulder's edge as law reads it":
 
 
   test "the edge steps only where adults start and stop deciding, by how far past men":
-    ## Men's edge is largest of smooth curves and adults' is laid straight between knots, so each
-    ##   is continuous.  At each seam of `SPAN_ADULTS` edge steps by adults' edge less men's
+    ## Hold that men's edge is largest of smooth curves and adults' is laid straight between knots,
+    ##   so each is continuous.  At each seam of `SPAN_ADULTS` edge steps by adults' edge less men's
     ##   where adults went further, and by nothing where they did not.
     for k in 0..<MERIDIANS:
       let φ = 2.0 * PI * (float(k) + 0.5) / float(MERIDIANS)
@@ -435,7 +440,8 @@ suite "Internal: Shoulder's edge as law reads it":
 
 
   test "the arm straight up lies 5.2 degrees outside, by the men's edge":
-    ## Known before law: straight up is 5.2 degrees past edge (D3 of step 2's cost report).
+    ## Check figure known before law: straight up is 5.2 degrees past edge
+    ##   (D3 of step 2's cost report).
     let up = outside((0.0, 0.0, 1.0))
     check abs(degrees(up.angle) - UP_OUTSIDE) < UP_PLACE
     check up.source == Source.Men
@@ -443,8 +449,8 @@ suite "Internal: Shoulder's edge as law reads it":
 
 
   test "the arm hanging plumb lies inside by what the adults reached alone, on the seam at 180":
-    ## Ten men's union leaves hanging arm out by 10.5 degrees (step 1 of issue 611); adults
-    ##   decide there, on lower front quarter, and hold it.
+    ## Hold that ten men's union leaves hanging arm out by 10.5 degrees (step 1 of issue 611);
+    ##   adults decide there, on lower front quarter, and hold it.
     ##   Trap: `y_jt` is horizontal, so plumb lies on seam, and degree behind it men decide alone.
     let
       plumb = toPolar((0.0, 0.0, -1.0))
@@ -459,8 +465,8 @@ suite "Internal: Shoulder's edge as law reads it":
 
 
   test "seeded directions agree with a second reading written apart":
-    ## Structured first: six axes, pole and its far end, and directions on both seams; then
-    ##   random directions over whole sphere.  Sample within `NEAR` of edge or seam is
+    ## Read structured directions first: six axes, pole and its far end, and directions on both
+    ##   seams; then random directions over whole sphere.  Sample within `NEAR` of edge or seam is
     ##   skipped, and count that passed is held to `FLOOR_AGREE`.
     var corpus: seq[Vector] = @[
       (1.0, 0.0, 0.0), (-1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, -1.0, 0.0),
@@ -490,7 +496,7 @@ suite "Internal: Shoulder's edge as law reads it":
 
 suite "Internal: Every upper arm the simulation recorded, against shoulder's edge":
   test "every arm-moment the rig recorded points inside the edge, within the judge's give":
-    ## Regression of issue 611, each mistake as it found it:
+    ## Guard against regression of issue 611, each mistake as it found it:
     ##   D01 and D07: follow's upper arm runs behind own neck, at 1.50 and -1.50 turns.
     ##   `One hand, same name · above`: follow's right arm, which holds nothing, lies behind own
     ##     neck from 0.58 turns to 2.50.

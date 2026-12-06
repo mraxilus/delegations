@@ -1,4 +1,4 @@
-## What Reference's cards ask of body simulation, held to being one question wherever one
+## Hold what Reference's cards ask of body simulation to being one question wherever one
 ## picture is drawn.
 
 {.experimental: "strictFuncs".}
@@ -23,20 +23,21 @@ import ../../src/dance_ontology/frame
 
 
 const
-  ARRANGED = 1e-6  ## Degrees two arrangements may differ by: arithmetic alone.
-  STRAIN_SAME = 1e-9  ## Strain two figures of one pose may differ by, in one recording: none.
-  NOSE = 0.12  ## Metres nose sits ahead of head's axis, by ANSUR II head length 0.20 / 0.19 m.
-  FACE_HALF = 0.07  ## Metres from middle of face to cheek: half breadth across cheekbones, about
-                    ## 0.14 m by ANSUR II.  Estimate and not tape.
-  FACE_SLOP = 0.005  ## Metres arm may sit inside face: engine's own linear slop, which it never
-                    ## resolves (`test_rigid.SLOP`).
+  ARRANGED = 1e-6  ## Bound degrees two arrangements may differ by: arithmetic alone.
+  STRAIN_SAME = 1e-9  ## Bound strain two figures of one pose may differ by, in one recording: none.
+  NOSE = 0.12  ## Set metres nose sits ahead of head's axis, by ANSUR II head length 0.20 / 0.19 m.
+  FACE_HALF = 0.07  ## Set metres from middle of face to cheek: half breadth across cheekbones,
+                    ## about 0.14 m by ANSUR II.  Estimate and not tape.
+  FACE_SLOP = 0.005  ## Bound metres arm may sit inside face: engine's own linear slop, which it
+                    ## never resolves (`test_rigid.SLOP`).
   PLACE_RIG = 1.0 / 10.0^PLACE
-    ## Rig's recording rounds every figure to this, metres and turns alike (`design/rig.PLACE`).
+    ## Hold place rig's recording rounds every figure to, metres and turns alike
+    ##   (`design/rig.PLACE`).
   LEAP_RIG = 2.0 * PI * STEP * (HUMAN.shoulder_out + span(HUMAN)) + 0.08
-    ## Furthest any joint of joined hand's arm, or any join, may move between two moments of rig
-    ##   sweep: bound each walk is held to (`test_rigid.LEAP`), 195 mm on true-size hand.
+    ## Bound furthest any joint of joined hand's arm, or any join, may move between two moments of
+    ##   rig sweep: bound each walk is held to (`test_rigid.LEAP`), 195 mm on true-size hand.
   FLOOR_AWAY_RIG = 106
-    ## Least moments past face to face law on hands over crown reads from rig's sweeps over
+    ## Set floor of moments past face to face law on hands over crown reads from rig's sweeps over
     ##   crown: half of 213 read 2026-10-12, on recording of wall on step.  Fix may stop sweep
     ##   early or carry it further; reader that loses its way, by wrong rest or wrong keys, reads
     ##   nearly none.
@@ -50,7 +51,7 @@ const
     (card: "Chain, cross name · low", positive: 0.8650),
     (card: "Chain, same name · low", positive: 0.7400),
   ]
-    ## Floor turns plan carries each rig sweep from rest, at band of its hold, way that turns
+    ## List floor turns plan carries each rig sweep from rest, at band of its hold, way that turns
     ##   positive, follow turning: furthest of every style toward all sweep asks (`walk.MOST`), own
     ##   path and its mirror's (`walk.pathsFor`), engine standing each moment (`walk.replayedWay`,
     ##   `rigid.gives`), each chain through swan its card draws (`rig.sweptSwan`).  Rig keeps that
@@ -80,11 +81,11 @@ const
   REASON_WHOLE = "lead's turn of same-name chain held above, from Face-to-back, to whole " &
       "turn: no plan inside shoulder's edge passes 0.71 of turn, and no wall tried carries walk " &
       "there but by chance"
-    ## Why shoulder's edge refuses whole turn of same-name chain held above.
+    ## Explain why shoulder's edge refuses whole turn of same-name chain held above.
   REASON_HALF_MORE = "lead's turn of same-name chain held above, from Face-to-back, to turn " &
       "and half: plans that reach it lift follow's upper arms behind head, up to 90 degrees past " &
       "shoulder's edge, and none inside edge passes 0.71 of turn"
-    ## Why shoulder's edge refuses turn and half of same-name chain held above.
+    ## Explain why shoulder's edge refuses turn and half of same-name chain held above.
   REASON_SWAN = "lead's turn of same-name chain held above, from Face-to-back, to turn and " &
       "half that ends at D01: no walk stands D01 as its card draws it, and no plan through it " &
       "carries turn"
@@ -109,12 +110,12 @@ const
 
 
 type Lifted = tuple[card: string, at: float, who: Body, arm: Arm, z: float]
-  ## One joined hand at one recorded moment past face to face: card, turns from rest, whose
+  ## Define one joined hand at one recorded moment past face to face: card, turns from rest, whose
   ## hand, and height it is carried at (`limb.pointCarried`).
 
 
 func arranged(stance: array[Body, Stance]): tuple[axis, facing: float] =
-  ## Where follow stands and how they face, both against lead, in degrees clockwise seen from
+  ## Read where follow stands and how they face, both against lead, in degrees clockwise seen from
   ## above: what `pose.relative` reads off drawing, read off simulation's stance.
   ##   Simulation counts anticlockwise from its x and drawing clockwise from up page, which
   ##     is simulation's y.
@@ -127,12 +128,12 @@ func arranged(stance: array[Body, Stance]): tuple[axis, facing: float] =
    floorMod(page(two.facing) - page(one.facing), 360.0))
 
 func apart(a, b: float): float =
-  ## How far two bearings in degrees are apart, round either way.
+  ## Measure how far two bearings in degrees are apart, round either way.
   let d = floorMod(a - b, 360.0)
   min(d, 360.0 - d)
 
 func toArmPose(still: JsonNode, who: Body, arm: Arm, join: Vector): ArmPose =
-  ## One arm as recording keeps it, from engine's own capsules, holding at `join`: each
+  ## Build one arm as recording keeps it, from engine's own capsules, holding at `join`: each
   ##   limb's capsule runs its radius in from both joints.
   ##   Sibling: `test_shoulder.armMomentsRig` reads elbow at forearm link's origin instead, as
   ##     judge does (`rigid.armPoseNow`).  Here it is upper arm's own end, as page draws it; two
@@ -159,7 +160,8 @@ func toArmPose(still: JsonNode, who: Body, arm: Arm, join: Vector): ArmPose =
   result.join = join
 
 func lineHand(still: JsonNode, who: Body, arm: Arm): tuple[a, z: Vector] =
-  ## Hand's own line as recording keeps it: middle of its three capsules (`rigid.handCapsules`).
+  ## Read hand's own line as recording keeps it: middle of its three capsules
+  ##   (`rigid.handCapsules`).
   let
     tags = still["tag"].getElems
     points = still["points"][^1].getElems
@@ -173,7 +175,7 @@ func lineHand(still: JsonNode, who: Body, arm: Arm): tuple[a, z: Vector] =
   raiseAssert "No hand of three capsules recorded for " & $who & " " & $arm & "."
 
 func toArms(still: JsonNode, links: seq[Link]): Arms =
-  ## Every connection's two arms, lead's first, as recording keeps them.
+  ## Build every connection's two arms, lead's first, as recording keeps them.
   ##   Join of each connection is found where it lies, on both its hands' lines: mirror twin
   ##     keeps its twin's joins in its twin's order (`twins.mirrored`), so order names no
   ##     connection.  Read by order, C06, which mirrors C02, laid its joins on other
@@ -202,13 +204,13 @@ proc momentRig(recording: JsonNode, m: int): JsonNode =
      "joins": [recording["joins"][m]]}
 
 func capsuleAt(frame: JsonNode, i: int): tuple[a, z: Vector] =
-  ## Two ends of `i`th capsule of one recorded moment.
+  ## Read two ends of `i`th capsule of one recorded moment.
   ((frame[6*i].getFloat, frame[6*i+1].getFloat, frame[6*i+2].getFloat),
    (frame[6*i+3].getFloat, frame[6*i+4].getFloat, frame[6*i+5].getFloat))
 
 func gapFace(recording, frame: JsonNode): float =
-  ## Nearest any arm of either dancer comes to either face at one recorded moment, past both
-  ## radii: face placed off recording's own head and torso, as `rigid.faceCapsule` sets it.
+  ## Measure nearest any arm of either dancer comes to either face at one recorded moment, past both
+  ##   radii: face placed off recording's own head and torso, as `rigid.faceCapsule` sets it.
   ##   Torso is two capsules side by side, left first (`rigid.trunkCapsules`), so they give
   ##     chest's right, and head is last capsule of trunk.
   let
@@ -240,8 +242,9 @@ func gapFace(recording, frame: JsonNode): float =
 
 
 func isCrossed(recording, frame: JsonNode): bool =
-  ## Whether one dancer's own arms cross above elbow at one recorded moment, as `rigid.crossed`
-  ## judges it: elbows out of order, or other arm on upper arm short of its elbow's end.
+  ## Decide whether one dancer's own arms cross above elbow at one recorded moment, as
+  ##   `rigid.crossed` judges it: elbows out of order, or other arm on upper arm short of its
+  ##   elbow's end.
   ##   Each capsule of arm stops its radius short of both joints (`plan.placeArm`), and torso is
   ##     two capsules side by side, left first (`rigid.trunkCapsules`), so they give chest's right.
   let (tags, radii) = (recording["tag"], recording["radii"])
@@ -274,25 +277,25 @@ func isCrossed(recording, frame: JsonNode): bool =
 
 
 func away(at: float, is_away: bool): float =
-  ## How far couple are from face to face at `at` turns from rest, in turns, nought to half: hips'
-  ## wind, as `rigid.awayFrom` reads it, half turn more where rest is Face-to-back.
+  ## Measure how far couple are from face to face at `at` turns from rest, in turns, nought to half:
+  ##   hips' wind, as `rigid.awayFrom` reads it, half turn more where rest is Face-to-back.
   let turned = floorMod(at + (if is_away: 0.5 else: 0.0), 1.0)
   min(turned, 1.0 - turned)
 
 func roundedUnder(place, line, along: float): float =
-  ## Metres point carried `along` past first of two recorded points, on their line, may read
-  ## under engine's own: each figure rounded to `place`, two points at least `line` apart.
+  ## Bound metres point carried `along` past first of two recorded points, on their line, may read
+  ##   under engine's own: each figure rounded to `place`, two points at least `line` apart.
   ##   First point's own rounding, and turn of line by both points' rounding across it.
   place / 2.0 + along * sqrt(3.0) * place / line
 
 func heldMoments(recording: JsonNode): int =
-  ## Moments one rig sweep holds: every moment it keeps but one it stops at, where walk gave
-  ## (`seen.shownAsked`).  Planned sweep keeps no such moment: its last stands.
+  ## Count moments one rig sweep holds: every moment it keeps but one it stops at, where walk gave
+  ##   (`seen.shownAsked`).  Planned sweep keeps no such moment: its last stands.
   recording["at"].len -
       (if recording["stopped"].getBool and not recording{"planned"}.getBool: 1 else: 0)
 
 func palmMiddles(recording: JsonNode): array[Body, array[Arm, int]] =
-  ## Capsule of each hand that `rig.carry` is read along: middle of its three
+  ## Find capsule of each hand that `rig.carry` is read along: middle of its three
   ## (`rigid.handCapsules`).
   for who in Body:
     for arm in Arm:
@@ -304,8 +307,8 @@ func palmMiddles(recording: JsonNode): array[Body, array[Arm, int]] =
         inc seen
 
 func heldRig(recording: JsonNode): seq[Hand] =
-  ## Joined hands of one rig sweep: of each dancer, one whose hand's line passes nearest each
-  ## join at rest, two to each join.
+  ## Find joined hands of one rig sweep: of each dancer, one whose hand's line passes nearest each
+  ##   join at rest, two to each join.
   let
     middle = palmMiddles(recording)
     joins = recording["joins"][0]
@@ -321,16 +324,16 @@ func heldRig(recording: JsonNode): seq[Hand] =
       result.add (who, nearest)
 
 func carriedRig(recording: JsonNode, m: int, hand: Hand): Vector =
-  ## Where `hand` is carried at moment `m`: middle of its hand's capsules, run back its radius
-  ## to wrist, then `rig.carry` along it, as `limb.pointCarried` reads it.
+  ## Find where `hand` is carried at moment `m`: middle of its hand's capsules, run back its radius
+  ##   to wrist, then `rig.carry` along it, as `limb.pointCarried` reads it.
   let
     i = palmMiddles(recording)[hand.body][hand.arm]
     (a, z) = capsuleAt(recording["points"][m], i)
   a + unit(z - a) * (HUMAN.carry - recording["radii"][i].getFloat)
 
 func liftedRig(recording: JsonNode): tuple[hands: seq[Lifted], moments: int] =
-  ## Every joined hand of one rig sweep at every moment couple are `RAISE` or more from face to
-  ## face, where it is carried (`carriedRig`).
+  ## List every joined hand of one rig sweep at every moment couple are `RAISE` or more from face to
+  ##   face, where it is carried (`carriedRig`).
   ##   Joined hand is one of each dancer whose line passes nearest each join at rest
   ##     (`heldRig`).  Rest is Face-to-back where two chests face one way at nought.
   ##   Moments read are those sweep holds (`heldMoments`): every rig sweep is planned, and keeps
@@ -348,8 +351,8 @@ func liftedRig(recording: JsonNode): tuple[hands: seq[Lifted], moments: int] =
       result.hands.add (card, at, hand.body, hand.arm, carriedRig(recording, m, hand).z)
 
 func jointsHeld(recording, frame: JsonNode, held: seq[Hand]): seq[Vector] =
-  ## Shoulder, elbow and wrist of each joined hand's arm at one recorded moment: each arm
-  ## capsule stops its radius short of both joints (`plan.placeArm`), as `isCrossed` reads it.
+  ## Find shoulder, elbow and wrist of each joined hand's arm at one recorded moment: each arm
+  ##   capsule stops its radius short of both joints (`plan.placeArm`), as `isCrossed` reads it.
   let (tags, radii) = (recording["tag"], recording["radii"])
   for hand in held:
     for i in 0..<tags.len:
@@ -363,8 +366,8 @@ func jointsHeld(recording, frame: JsonNode, held: seq[Hand]): seq[Vector] =
       else: result.add z + along
 
 func leapsRig(recording: JsonNode): seq[tuple[at, leap: float]] =
-  ## Furthest any joint of joined hand's arm, or any join, moves into each moment one rig
-  ## sweep holds, from moment before (`jointsHeld`, `heldMoments`).
+  ## Measure furthest any joint of joined hand's arm, or any join, moves into each moment one rig
+  ##   sweep holds, from moment before (`jointsHeld`, `heldMoments`).
   let
     held = heldRig(recording)
     frames = recording["points"]
@@ -393,7 +396,7 @@ func named(hand: Lifted): string =
 
 
 func turnsHeldRig(kept: JsonNode): seq[tuple[card: string, held: float]] =
-  ## Turns from rest of furthest moment each rig sweep holds, by its card and level.
+  ## Read turns from rest of furthest moment each rig sweep holds, by its card and level.
   ##   Each sweep is its way that turns positive (`seen.shown`).
   for sweep in kept["sweeps"]:
     var held = 0.0
@@ -402,7 +405,7 @@ func turnsHeldRig(kept: JsonNode): seq[tuple[card: string, held: float]] =
     result.add (sweep["hold"].getStr & " · " & sweep["band"].getStr, held)
 
 func floorPlanned(card: string): Option[float] =
-  ## Turns plan carries rig's sweep `card`, at band of its hold, way that turns positive
+  ## Read turns plan carries rig's sweep `card`, at band of its hold, way that turns positive
   ##   (`TURNS_PLANNED`); none where table names no such card.
   for planned in TURNS_PLANNED:
     if planned.card == card: return some(planned.positive)
@@ -415,7 +418,7 @@ suite "Internal: What each card asks of simulation":
 
 
   test "one picture is one question, whichever section draws it":
-    ## Standard diagram's A16 is hand to hand wound half turn clockwise, which
+    ## Hold that standard diagram's A16 is hand to hand wound half turn clockwise, which
     ## is chain's C05, and A17 is C03.  Asked with opposite signs, simulation stood A16 in
     ## C03's pose and A17 in C05's, mirror of what each card draws.
     ##   Crossed pair is chain's own: A09, left to left over right to right Face-to-face, is
@@ -433,7 +436,7 @@ suite "Internal: What each card asks of simulation":
 
 
   test "page counts clockwise seen from above, and simulation anticlockwise":
-    ## Chain's C05 is wound half turn clockwise, and simulation turns anticlockwise for
+    ## Hold that chain's C05 is wound half turn clockwise, and simulation turns anticlockwise for
     ## positive turns, so C05 is asked negative.
     check ask_by_key["C05"].turns == -0.5
     check ask_by_key["C03"].turns == 0.5
@@ -441,7 +444,7 @@ suite "Internal: What each card asks of simulation":
 
 
   test "every single-hand card stands where its cell draws follow, facing as drawn":
-    ## Simulation turns one dancer on their own spot, and partner stays where they stand:
+    ## Hold that simulation turns one dancer on their own spot, and partner stays where they stand:
     ##   lead who turned quarter has follow at their side, and follow who turned is still
     ##   ahead.  So who turns is half of what card asks, and drawing says which half
     ##   (`parts.quarterPose`).
@@ -482,7 +485,7 @@ suite "Internal: What each card asks of simulation":
 
 
   test "every card carries joined hands over crown of dancer who turns":
-    ## Connection goes round dancer whose facing turns against it, and over crown it goes
+    ## Hold that connection goes round dancer whose facing turns against it, and over crown it goes
     ##   round over their head.  Orbit keeps walker facing centre, so centre dancer turns
     ##   against connection, and hands go over their crown (`asks.turner`).
     ##   Red with orbit asked over walker's crown, and every still turned by follow alone,
@@ -496,7 +499,7 @@ suite "Internal: What each card asks of simulation":
 
 
   test "every single-hand move ends where its cell's walk ends":
-    ## Page walks every manner's own dancer clockwise, one quarter per card
+    ## Hold that page walks every manner's own dancer clockwise, one quarter per card
     ##   (`parts.singleTurnParts`), and move ends where next quarter draws couple.
     ##   Red with lead's own turn and lead's orbit turned by chain's sense, measured
     ##     2026-10-02: both went anticlockwise, and every quarter of them ended in mirror image
@@ -525,7 +528,7 @@ suite "Internal: What each card asks of simulation":
 
 suite "Internal: Each hold rests at named facing":
   test "each chain rests where its connections run parallel, and alternates from there":
-    ## Hand to hand runs parallel Face-to-face, and crossed pair Face-to-back (rule 31).
+    ## Hold that hand to hand runs parallel Face-to-face, and crossed pair Face-to-back (rule 31).
     ##   Chain steps by half turns, so facing is rest at whole turns and other
     ##     of two at halves.
     for (holds, rest, other) in [(HAND_TO_HAND, Facing.FaceToFace, Facing.FaceToBack),
@@ -537,7 +540,7 @@ suite "Internal: Each hold rests at named facing":
 
 
   test "simulation is told each card's rest where it stands couple":
-    ## Card names its rest from model (`parts.facingRest`), and simulation is told only
+    ## Check that card names its rest from model (`parts.facingRest`), and simulation is told only
     ##   `away`.  Stance simulation then stands couple in, read by simulation's own words, is
     ##   what card named.  Distance puts no one at other side of other.
     for ask in stillAsks():
@@ -546,7 +549,7 @@ suite "Internal: Each hold rests at named facing":
 
 
   test "simulation is asked no rest it cannot stand":
-    ## Simulation stands couple Face-to-face or follow turned half, and no other rest.
+    ## Hold that simulation stands couple Face-to-face or follow turned half, and no other rest.
     for rest in Facing:
       if rest in {Facing.FaceToFace, Facing.FaceToBack}:
         discard isRestAway(rest)
@@ -556,7 +559,7 @@ suite "Internal: Each hold rests at named facing":
 
 
 suite "Internal: Simulation against Reference":
-  ## Laws read each still as page shows it, so twin card is read as still it mirrors
+  ## Read each still as page shows it, so twin card is read as still it mirrors
   ##   (`design/twins`).
   let recorded = block:
     var stills = initTable[string, JsonNode]()
@@ -567,7 +570,7 @@ suite "Internal: Simulation against Reference":
 
 
   test "every crossed still lays connection its card names over at lead's crossing":
-    ## Card is named for lead's arm on top where lead's two arms cross (`route.overArm`):
+    ## Read card as named for lead's arm on top where lead's two arms cross (`route.overArm`):
     ##   crossing nearest lead along both connections.  Frame names its own (`Frame.over`).
     ##   Red with A11 asked A09's way about, measured 2026-10-02: left over right, where card
     ##     draws right over left.
@@ -601,7 +604,7 @@ suite "Internal: Simulation against Reference":
 
 
   test "every swan crosses three times round pair that runs straight, as card draws":
-    ## Swan is one connection making hoop and other passing straight through it (Architect,
+    ## Check swan, one connection making hoop and other passing straight through it (Architect,
     ##   2026-10-05, issue 375): three crossings held round straight line (rule 31,
     ##   `design/checks`).  Facing at swan sets which pair is straight (`route.straightArm`).
     ##   Straight pair winds on itself less than hoop (`read.writhe`), and runs no further in
@@ -720,9 +723,9 @@ suite "Internal: Simulation against Reference":
 
 
   test "every still stands easiest pose that held, and its search tried every pose short of ease":
-    ## Carried walk tries every distance, and planner every style and way, and each keeps pose
-    ##   nearest to ease that holds (`walk.standing`, `walk.plannedStill`).  Search
-    ##   ends early only at pose at ease, which nothing betters.
+    ## Hold that carried walk tries every distance, and planner every style and way, and each keeps
+    ##   pose nearest to ease that holds (`walk.standing`, `walk.plannedStill`).  Search ends early
+    ##   only at pose at ease, which nothing betters.
     ##   Red with first plan that held kept, measured 2026-10-03: C06 stood follow's waist at its
     ##     end, strain 1.00, where other path of same style held at 0.19.
     var distances = 0
@@ -747,16 +750,16 @@ suite "Internal: Simulation against Reference":
 
 
   test "each reflected twin card names card that keeps answer to its mirror twin":
-    ## Twin card keeps no still of its own (`design/rig`): it names first card that asks its
-    ##   mirror twin unreflected (`walk.twinAnswering`), and page shows that still mirrored.  Where
-    ##   no card asks it, twin card keeps that answer itself and names itself.
+    ## Hold that twin card keeps no still of its own (`design/rig`): it names first card that asks
+    ##   its mirror twin unreflected (`walk.twinAnswering`), and page shows that still mirrored.
+    ##   Where no card asks it, twin card keeps that answer itself and names itself.
     ##   Mirror is its own undoing, figure for figure, on every still that holds.
     let kept = parseFile(KEPT_RIG)
     var marks, dofs: seq[string]
     for name in kept["marks"]: marks.add name.getStr
     for name in kept["dofs"]: dofs.add name.getStr
     func isAnswerTo(other, ask: StillAsk; links: seq[Link]; turns: float): bool =
-      ## Whether `other` asks question that answers twin `ask`, unreflected.
+      ## Decide whether `other` asks question that answers twin `ask`, unreflected.
       not twinAnswering(other.links, other.turns, other.isRestAway).is_reflected and
           other.links == links and other.turns == turns and
           other.isRestAway == ask.isRestAway and other.head == ask.head and
@@ -791,8 +794,8 @@ suite "Internal: Simulation against Reference":
 
 
   test "every sweep and still names hand that gave, and none where nothing gave":
-    ## Recording names hand each stop gave at, dancer and arm by ordinal, and `null` where
-    ##   nothing gave: way that ran free, way no plan carries further, and still, which stands
+    ## Check that recording names hand each stop gave at, dancer and arm by ordinal, and `null`
+    ##   where nothing gave: way that ran free, way no plan carries further, and still, which stands
     ##   where nothing gives (`seen.Shown`).  Twin card keeping no still of its own names no stop.
     ##   Domain: rig's sweeps and stills, and each way report reads (`readings.WayRead`).  Rig's
     ##     sweeps are planned and its stills stand, so no rig entry names hand; report's walks
@@ -829,9 +832,10 @@ suite "Internal: Simulation against Reference":
 
 
   test "each arm's girdle stands on its own side of its chest, in every still page shows":
-    ## Page colours each arm by side it is named for (`rig_view.inkArm`), so arm named left
-    ##   is to stand left.  Twin card's still is mirrored, so each arm is named as arm of
-    ##   other side (`design/twins`); named as before, it would be drawn in other arm's colour.
+    ## Hold arm to its side: page colours each arm by side it is named for (`rig_view.inkArm`), so
+    ##   arm named left is to stand left.  Twin card's still is mirrored, so each arm is named as
+    ##   arm of other side (`design/twins`); named as before, it would be drawn in other arm's
+    ##   colour.
     var (stills, girdles) = (0, 0)
     for key, still in recorded:
       if not still.hasKey("at") or still["at"].len == 0: continue
@@ -853,8 +857,8 @@ suite "Internal: Simulation against Reference":
 
 
   test "each still page shows lists its torso's left capsule first":
-    ## Torso is two capsules side by side, left first (`rigid.trunkCapsules`), so laws read
-    ##   chest's right off them.  Twin card's still is mirrored (`design/twins`).
+    ## Hold that torso is two capsules side by side, left first (`rigid.trunkCapsules`), so laws
+    ##   read chest's right off them.  Twin card's still is mirrored (`design/twins`).
     ##   Red with mirror that left torso's capsules in place, read 2026-10-04: every twin card
     ##     listed right one first, so face law put face behind head.
     var (stills, torsos) = (0, 0)
@@ -878,7 +882,7 @@ suite "Internal: Simulation against Reference":
 
 
   test "face's sphere covers face alone, reaching nose and no wider than face":
-    ## Architect, 2026-10-04: smaller face first, sphere covering face alone, so arm may pass
+    ## Answer Architect, 2026-10-04: smaller face first, sphere covering face alone, so arm may pass
     ##   close to brow and cheek.  Red with sphere of head's own radius 5 cm ahead, which
     ##     reached 14 cm ahead of head's axis and 9 cm to either side.
     let
@@ -891,8 +895,8 @@ suite "Internal: Simulation against Reference":
 
 
   test "every arm keeps clear of every face, in every still and every moment of every sweep":
-    ## Each dancer keeps each arm clear of every face, own and partner's (#375).  Each still
-    ##   is read as page shows it, so twin card is read as still it mirrors.
+    ## Hold that each dancer keeps each arm clear of every face, own and partner's (#375).  Each
+    ##   still is read as page shows it, so twin card is read as still it mirrors.
     ##   Red with no face in planner or engine, measured 2026-10-03: 313 of 652 recorded moments
     ##     held arm inside face, 47 mm at deepest, nearly all dancer's own forearm across own face
     ##     with hand over crown.
@@ -917,11 +921,11 @@ suite "Internal: Simulation against Reference":
 
 
   test "joined hands stay over crown in every moment walk holds past face to face":
-    ## Architect, issue 611, 2026-10-11: once couple are not face to face, hands stay above heads
-    ##   in every moment of sweep, and not in stills alone (`test_rigid.nim`, still laws).  Read as
-    ##   those read it: each joined hand carried no lower than crown band less `SAG`, once couple
-    ##   are `RAISE` of turn or more from face to face, where `rigid.up` is whole.  Hips' wind says
-    ##   so, as judge reads it, and chest, which waist turns off hips, does not.
+    ## Answer Architect, issue 611, 2026-10-11: once couple are not face to face, hands stay above
+    ##   heads in every moment of sweep, and not in stills alone (`test_rigid.nim`, still laws).
+    ##   Read as those read it: each joined hand carried no lower than crown band less `SAG`, once
+    ##   couple are `RAISE` of turn or more from face to face, where `rigid.up` is whole.  Hips'
+    ##   wind says so, as judge reads it, and chest, which waist turns off hips, does not.
     ##   Carried point is read (`limb.pointCarried`), and not join: ruling quotes band, 1.735 to
     ##     2.00 m, and join may sit under it while carried point is inside, as in stills.
     ##   Domain: every moment of rig's four sweeps over crown, way each turns positive
@@ -999,11 +1003,11 @@ suite "Internal: Simulation against Reference":
 
 
   test "every way rig sweeps turns as far as plan carries it":
-    ## Architect, pull request 629, 2026-10-12, D1: where walk alone lets joined hands sink, plan
-    ##   lifts them.  Issue 375, 2026-10-04, D5: recording keeps planned turn of each sweep, as
+    ## Answer Architect, pull request 629, 2026-10-12, D1: where walk alone lets joined hands sink,
+    ##   plan lifts them.  Issue 375, 2026-10-04, D5: recording keeps planned turn of each sweep, as
     ##   each still is planned.  Plan keeps joined hands inside band and every upper arm inside
-    ##   shoulder's edge (`plan.bandAt`, `plan.marginsArm`), so turn it carries is floor of each
-    ##   way (`TURNS_PLANNED`).
+    ##   shoulder's edge (`plan.bandAt`, `plan.marginsArm`), so turn it carries is floor of each way
+    ##   (`TURNS_PLANNED`).
     ##   Way holds as far as its furthest moment, in turns from rest (`heldMoments`): planned way
     ##     keeps no moment that gave.
     ##   Domain: way of each of rig's eight sweeps that turns positive (`seen.shown`): four held
@@ -1040,9 +1044,9 @@ suite "Internal: Simulation against Reference":
 
 
   test "every rig sweep turns from rest one step at most between two moments":
-    ## Each way keeps every moment from rest to where it ends, each one step on from last, walked
-    ##   (`walk.STEP`) or planned (`plan.STRIDE`), or none where plan poses arms again at one turn.
-    ##   Moment left out of way leaves step of two.
+    ## Hold that each way keeps every moment from rest to where it ends, each one step on from last,
+    ##   walked (`walk.STEP`) or planned (`plan.STRIDE`), or none where plan poses arms again at one
+    ##   turn.  Moment left out of way leaves step of two.
     ##   Law above reads how far each way turns, and laws of hands and edge read moments each way
     ##     keeps, so none of them sees way that leaves out moments it could not hold.
     ##   Domain: every moment of each rig sweep, way that turns positive, from its first moment,
@@ -1076,7 +1080,7 @@ suite "Internal: Simulation against Reference":
 
 
   test "every rig sweep moves no joint of joined hand's arm, nor its join, past leap":
-    ## Architect, issue 375, 2026-10-08: eight sweeps of rig viewer look comfortable frame by
+    ## Answer Architect, issue 375, 2026-10-08: eight sweeps of rig viewer look comfortable frame by
     ##   frame.  D5 there, 2026-10-04: each sweep is planned moment by moment, as still is.
     ##   Leap is bound each walk is held to (`LEAP_RIG`).  Read: shoulder, elbow and wrist of each
     ##     joined hand's arm, and each join (`leapsRig`), and not breadth of hand (issue 605).
@@ -1103,8 +1107,8 @@ suite "Internal: Simulation against Reference":
 
 
   test "every rig sweep crosses dancer's own arms below elbow alone, in every moment":
-    ## D5 on issue 375, 2026-10-04: every still and plan keeps elbow rule, and each sweep keeps it
-    ##   once planned as still is.  Read as still law below reads it (`isCrossed`).
+    ## Enforce D5 on issue 375, 2026-10-04: every still and plan keeps elbow rule, and each sweep
+    ##   keeps it once planned as still is.  Read as still law below reads it (`isCrossed`).
     ##   Domain: every moment each rig sweep holds (`heldMoments`), way that turns positive.
     ##   Red with six sweeps carried, read 2026-10-25 on recording of `b1ff5d83`: 4 moments of
     ##     `Chain, cross name · high`, +0.88 to +0.94.
@@ -1159,8 +1163,9 @@ suite "Internal: Simulation against Reference":
 
 
   test "every still crosses arms below elbow alone, in every moment":
-    ## Each dancer's own arms cross at hands or forearms, and never above elbow (Architect,
-    ##   2026-10-04), as judge reads it (`rigid.crossed`).  Each still is read as page shows it.
+    ## Hold that each dancer's own arms cross at hands or forearms, and never above elbow
+    ##   (Architect, 2026-10-04), as judge reads it (`rigid.crossed`).  Each still is read as page
+    ##   shows it.
     ##   Red with no rule, read 2026-10-04: at D02 and D06 follow's elbows swap, and follow's
     ##     upper arms lie on each other 9 cm before elbow.
     var
@@ -1205,9 +1210,9 @@ suite "Internal: Simulation against Reference":
 
 
 suite "Internal: Each recording is of tree it is kept in":
-  ## Verb whose stamp is unchanged records nothing again (`design/stamps`), so recording kept
-  ##   with other stamp is of other physics, other questions or other verb.  Page would show it
-  ##   as this tree's answer.
+  ## Check stamps: verb whose stamp is unchanged records nothing again (`design/stamps`), so
+  ##   recording kept with other stamp is of other physics, other questions or other verb.  Page
+  ##   would show it as this tree's answer.
   test "answers the Reference's badges carry the stamp the tree gives":
     check parseFile(KEPT_MODELLED)["stamp"].getStr == modelledStamp()
 
@@ -1234,8 +1239,8 @@ suite "Internal: Each recording is of tree it is kept in":
 
 
 suite "Internal: Stills C cards show, as they stand":
-  ## Architect left C01 to C07 standing, unconfirmed (issue 611): every law holds their moments as
-  ##   it holds any other, and this watch reports where one moved, judging none.
+  ## Watch C01 to C07, which Architect left standing, unconfirmed (issue 611): every law holds their
+  ##   moments as it holds any other, and this watch reports where one moved, judging none.
   test "each still a C card shows stands within a millimetre of its fixture, as page shows it":
     ## Move past `MOVE_WATCHED` fails, naming card, capsule, end and move, and verb that writes
     ##   fixture again; that verb runs by hand, in pull request that moves still, and never to

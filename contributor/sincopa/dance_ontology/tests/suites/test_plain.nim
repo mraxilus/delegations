@@ -74,7 +74,7 @@ suite "Internal: Prose off markup":
 
 
 suite "Internal: Prose off Markdown":
-  ## Reader copies repository's `english` check rather than importing it (`markdownProse`), so
+  ## Hold reader to repository's `english` check, copied rather than imported (`markdownProse`), so
   ## each way it could part from that check is pinned here.  Checked against that check on
   ## nine documents of repository, 1158 blocks and 2746 sentences, every one same.
   test "fenced code is not read, however long its lines":
@@ -103,7 +103,7 @@ suite "Internal: Prose off Markdown":
 
 
   test "sentence ends inside closing quote and emphasis, where page reader runs on":
-    ## `**"Stop here."** Next.` is two sentences.  `sentences`, which reads pages, sees one,
+    ## Read `**"Stop here."** Next.` as two sentences.  `sentences`, which reads pages, sees one,
     ## so seven sentences behind quoted rules would pass as six.
     let text = "**\"Stop here.\"** Next one."
     check text.markdownSentences.len == 2

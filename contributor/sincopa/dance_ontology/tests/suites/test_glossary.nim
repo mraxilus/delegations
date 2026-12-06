@@ -21,38 +21,38 @@ from ../../src/dance_ontology/rotation import nil
 
 const
   GLOSSARY = currentSourcePath().parentDir.parentDir.parentDir / "GLOSSARY.md"
-    ## Vocabulary this project agreed, beside its code.
+    ## Locate vocabulary this project agreed, beside its code.
   REPORT = currentSourcePath().parentDir.parentDir.parentDir / "simulation" / "verdicts.md"
     ## Report simulation writes, which is what reader of simulation reads.
   RUNG_AT = {50: "cross", 100: "diamond", 150: "swan"}.toTable
-    ## Glossary's word for each rung of chain, by turns in hundredths.
+    ## Name glossary's word for each rung of chain, by turns in hundredths.
     ##   Hundredths because report prints turns to two places, and key must
     ##     compare exactly.
   SHAPE_AT = {0: "Neutral", 5: "Cross", 10: "Diamond", 15: "Swan"}.toTable
-    ## Glossary's word for each step of chain, by wind in tenths of turn.
+    ## Name glossary's word for each step of chain, by wind in tenths of turn.
     ##   Tenths because wind is float and key must compare exactly.
   CHAIN_TERMS = ["Neutral", "Cross", "Diamond", "Swan"]
-    ## Entries naming step of chain, which are only ones position may speak.
+    ## List entries naming step of chain, which are only ones position may speak.
     ##   Rest of glossary is held to elsewhere; word another entry rejects is
     ##     no business of position's name.
   FACING_TERM = "Facing"
-    ## Entry naming facing.  Its capitalised rejected words are names facing
+    ## Hold entry naming facing.  Its capitalised rejected words are names facing
     ##   once carried, which no reader may meet; lower-case ones, such as
     ##   `front`, are common words page and report say in own sense.
   DANCER_TERMS = ["Lead", "Follow"]
-    ## Entries naming dancer, whose rejected words no page may say at all.
+    ## List entries naming dancer, whose rejected words no page may say at all.
   SAID_IN = ["design", "app", "simulation", "src"]
-    ## Directories whose string literals reach reader: page written into markup,
+    ## List directories whose string literals reach reader: page written into markup,
     ##   element set by browser, or row of `simulation/verdicts.md`.  Literals of `src/` reach
     ##   reader through Explorer and Reference, which draw and name what model derives.
   DOCUMENTS = ["pages" / "app" / "index.html"]
-    ## Pages this project writes by hand rather than from Nim: Explorer's shell.
+    ## List pages this project writes by hand rather than from Nim: Explorer's shell.
   HOLDS = [HAND_TO_HAND, [some Arm.Left, some Arm.Right]]
-    ## Both holds workbench walks: Explorer's own frame, and its dual (rule 31).
+    ## List both holds workbench walks: Explorer's own frame, and its dual (rule 31).
   PAGE_TERMS = ["Explorer", "Reference"]
-    ## Entries naming page, whose rejected words no page may call it by.
+    ## List entries naming page, whose rejected words no page may call it by.
   RIG_VIEWER = "rig viewer"
-    ## Project's own name for third page, which keeps `viewer` that glossary rejects for
+    ## Hold project's own name for third page, which keeps `viewer` that glossary rejects for
     ##   Explorer (Architect, 2026-10-21); taken out of string before its words are read.
 
 
@@ -85,7 +85,7 @@ func avoided(source: string, terms: openArray[string]): Table[string, seq[string
 
 
 func literals(source: string): seq[tuple[said: string, next: char]] =
-  ## Every string literal of Nim source, with character that follows it.
+  ## Read every string literal of Nim source, with character that follows it.
   ##   Follower tells key of object, which is data, from text page shows: writer
   ##     of sweep data holds `"him":` as key, and browser reads it back by that
   ##     name.  Cost: gendered word used as key passes this check, and rename of
@@ -187,7 +187,7 @@ suite "Internal: Chain speaks glossary":
 
 
 suite "Internal: Pages speak of the lead and the follow":
-  ## Glossary rejects every gendered word for dancer, and page is where reader
+  ## Hold pages to glossary: it rejects every gendered word for dancer, and page is where reader
   ##   meets it.  Readout of whole-cloth panel said `her arm`, and reason turn
   ##   blocked said `his reach`, while every other law passed.
   let
@@ -219,7 +219,7 @@ suite "Internal: Pages speak of the lead and the follow":
 
 
   test "no string a page shows names a facing by name glossary replaced":
-    ## Glossary replaced Pillion and Sidecar (issue #289), and they stood on
+    ## Keep out old names: glossary replaced Pillion and Sidecar (issue #289), and they stood on
     ##   six pages.  `simulation/rigid.nim` quotes Architect's own word in comment,
     ##     which no page shows.
     let names = source.replaced(FACING_TERM)
@@ -250,7 +250,7 @@ suite "Internal: Pages speak of the lead and the follow":
 
 
 suite "Internal: Pages name each page by glossary's own word":
-  ## Rename of pages left `the app's frame` on card of Reference and rig viewer, and
+  ## Find what rename of pages left: `the app's frame` on card of Reference and rig viewer, and
   ##   `the viewer` in prose of Reference, while every other law passed.
   let
     source = readFile(GLOSSARY)
@@ -265,7 +265,7 @@ suite "Internal: Pages name each page by glossary's own word":
 
 
   test "no string a page shows calls a page by word glossary rejects for it":
-    ## String of one word is name of element or key, as `app` that Explorer is drawn into,
+    ## Skip string of one word: it is name of element or key, as `app` that Explorer is drawn into,
     ##   and no reader reads it.
     ##   Cost: shell of Explorer is not read; its markup names element `app` and script
     ##     `app.js`, and its one line of text is its title.

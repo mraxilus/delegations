@@ -63,18 +63,18 @@ import ../design/[font_faces, reference_page, render, watch]
 
 
 const
-  BUILD = "build"  ## Directory every page and script lands in.
-  BINARIES = "binaries"  ## Directory tool binaries land in.
-  DANGER = @["-d:danger", "--hints:off"]  ## Options of runs whose speed is point, i.e. sweeps.
-  RELEASE = @["-d:release", "--hints:off"]  ## Options of browser scripts shipped with pages.
-  QUIET = @["--hints:off"]  ## Options of runs whose output is their product.
+  BUILD = "build"  ## Name directory every page and script lands in.
+  BINARIES = "binaries"  ## Name directory tool binaries land in.
+  DANGER = @["-d:danger", "--hints:off"]  ## Set options of runs whose speed is point, i.e. sweeps.
+  RELEASE = @["-d:release", "--hints:off"]  ## Set options of browser scripts shipped with pages.
+  QUIET = @["--hints:off"]  ## Set options of runs whose output is their product.
   DIRECTORY_FONTS = BUILD / "fonts"
-    ## Directory font faces land in.  Never committed: font faces are unregistered kind, so
+    ## Name directory font faces land in.  Never committed: font faces are unregistered kind, so
     ##   lock is committed and checkout is not, as Atlas does for packages.
   USAGE = "Usage: nim r tools/build.nim " &
       "<pages|assets|types|drive|fixtures|confirmed|watched|modelled|rig|record|verdicts|" &
       "answers|floors|engine|shot|system|clean>\n"
-    ## Text printed on usage error.
+    ## Hold text printed on usage error.
   SYSTEM = [
     ("git", true, "clone engine's source at its pinned commit; `engine` shells out to it"),
     ("binutils", true, "archive engine's objects into one library; `engine` runs `ar`"),
@@ -82,7 +82,7 @@ const
     ("libbrotli1", true, "decode `woff2` font faces pages ship; `koch drive` reads their `cmap`"),
     ("chromium", false, "browser `shot` drives; helper takes its path from environment"),
   ]
-    ## System packages this build needs present before it runs, with what each is for
+    ## List system packages this build needs present before it runs, with what each is for
     ##   (CONTRIBUTOR.md, "System dependencies"). Nim packages are in nimble file; type-checker
     ##   and Playwright are node packages, pinned by `package-lock.json`.
     ##   No version is pinned and none is invented: package's version is whatever machine
@@ -107,36 +107,37 @@ const
      "not wind chain past half turn without arms passing through each other",
      "MIT"),
   ]
-    ## Source clones no package manager carries, each pinned by its commit, which is what
+    ## List source clones no package manager carries, each pinned by its commit, which is what
     ##   stands where checksum stands for fetched file (CONTRIBUTOR.md, "System
     ##   dependencies"). Never vendored: root `.gitignore` ignores `dependencies/`,
     ##   and `engine` clones there.
   DIRECTORY_DEPENDENCIES = "dependencies"
-    ## Directory source clones land in. Never committed, as Atlas checkouts are not.
+    ## Name directory source clones land in. Never committed, as Atlas checkouts are not.
   ENGINE_LIBRARY = BINARIES / "libbox3d.a"
-    ## Engine archived into one library, which `simulation/engine.nim` links.
-  PATH_TSCONFIG = "tsconfig.json"  ## Type-checker configuration of harness.
-  PATH_HARNESS = "tools" / "drive" / "main.ts"  ## Harness source, where its finding points.
-  ENTRY_HARNESS = BUILD / "drive" / "main.js"  ## Harness as `types` emits it, which node runs.
+    ## Locate engine archived into one library, which `simulation/engine.nim` links.
+  PATH_TSCONFIG = "tsconfig.json"  ## Locate type-checker configuration of harness.
+  PATH_HARNESS = "tools" / "drive" / "main.ts"  ## Locate harness source, where its finding points.
+  ENTRY_HARNESS = BUILD / "drive" / "main.js"  ## Name harness as `types` emits it, which node runs.
   DIRECTORIES_PAGES = ["app", "design"]
-    ## Directories under `build/` that `pages` writes pages into, and dresses and `drive` reads.
+    ## List directories under `build/` that `pages` writes pages into, and dresses
+    ##   and `drive` reads.
     ##   Named rather than walked from `build/`, since suites write undressed pages under
     ##     `build/suites/`, and `drive` writes hosted copies under `build/hosted/`.
   BUILD_HOSTED = BUILD / "hosted"
-    ## Directory each page lands in as publish host serves it, for harness to render.
+    ## Name directory each page lands in as publish host serves it, for harness to render.
   DIRECTORY_FONT_FACES = BUILD / "font-faces"
-    ## Directory `koch drive` writes control page into, and reads `written.json` from, writing
+    ## Name directory `koch drive` writes control page into, and reads `written.json` from, writing
     ##   `found.json` beside it (`curator/audit/src/font_stacks.nim`).
   PATH_CONTROL = DIRECTORY_FONT_FACES / "control.html"
-    ## Control page `koch drive` writes before this verb; absent where verb runs alone on
+    ## Locate control page `koch drive` writes before this verb; absent where verb runs alone on
     ##   fresh build.
   PATH_WRITTEN = DIRECTORY_FONT_FACES / "written.json"
-    ## What collector read on each page and on control page, for `koch drive` to resolve.
+    ## Locate what collector read on each page and on control page, for `koch drive` to resolve.
   PAGE_UNBUNDLED = BUILD / "app" / "index.html"
-    ## Explorer before `bundle` folds its script in. Not driven: it loads `app.js` beside it,
+    ## Locate Explorer before `bundle` folds its script in. Not driven: it loads `app.js` beside it,
     ##   which hosted copy has not, and `app/artifact.html` is same page as published.
   VARIABLE_CHROMIUM = "DANCE_CHROMIUM"
-    ## Environment variable naming Chromium to drive; empty fetches Playwright's own.
+    ## Name environment variable naming Chromium to drive; empty fetches Playwright's own.
     ##   Same name `design/shot.nim` reads, so one browser serves both.
 
 
@@ -395,7 +396,7 @@ proc floors() =
 
 
 func helpers(): seq[string] =
-  ## Packages only hand-run helper needs, which runner is never asked to install.
+  ## List packages only hand-run helper needs, which runner is never asked to install.
   for (package, is_installed, _) in SYSTEM:
     if not is_installed: result.add package
 
