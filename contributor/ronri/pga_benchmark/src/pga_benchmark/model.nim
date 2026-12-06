@@ -24,7 +24,7 @@ type Movement* = object  ## Define bytes one call moves, by cause.
   bytes_copied*: int  ## Count bytes of whole-object copies, i.e. copies times result size.
   bytes_intermediates*: int
     ## Count bytes of local multivector intermediates, i.e. intermediates times multivector size.
-  bytes_moved*: int  ## Add bytes of every cause.
+  bytes_moved*: int  ## Count bytes of every cause together.
 
 
 func sizeOfStem*(stem: string, size_multivector: int, module = ""): int =

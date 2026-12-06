@@ -51,7 +51,7 @@ type  # Define rows of docket with their figures, and parts of page that shows t
     library, reference, dense: Option[Figures]
     bound: Option[FiguresBound]
     ns_library, ns_against, share_nan: float
-      ## Measure library time, and time of what row is timed against.
+      ## Hold library time, time of what row is timed against, and share of results carrying NaN.
       ##   Typed row is timed against reference, and general row against dense form.
     ns_runs_library, ns_runs_against: seq[float]
       ## List median of each run, in run order, paired by index.
@@ -60,7 +60,7 @@ type  # Define rows of docket with their figures, and parts of page that shows t
     exponent_low, exponent_high: int
   Deviation = object
     ## Define one deviation bar: library over lower bound it is measured against, and its marks.
-    name_measure: string  ## Measure bar shows: multiplies, bytes or time.
+    name_measure: string  ## Name measure bar shows: multiplies, bytes or time.
     ratio: float  ## Give ratio of library over lower bound; zero where none reads.
     is_over_zero: bool
       ## Tell whether lower bound is zero and library spends above it, so bar runs to axis end.

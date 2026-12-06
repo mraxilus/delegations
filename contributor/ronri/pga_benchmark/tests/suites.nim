@@ -1627,8 +1627,8 @@ I  0010b004,1
 I  00109020,4
 ==1== Exit
 """
-      ## Trace of driver calling two wrappers: first stores, fills two words by `rep`, and calls
-      ##   function of binary that modifies; second runs one instruction in shared object.
+      ## Hold trace of driver calling two wrappers: first stores, fills two words by `rep`, and
+      ##   calls function of binary that modifies; second runs one instruction in shared object.
 
   func tallied(text: string): Tally =
     ## Read trace text into tally over fixture entries and symbols.
@@ -2652,7 +2652,7 @@ suiteInProc "Internal: Evaluations":
   test "runs of evaluation outvote whole runs that machine slows, at share measured 2026-11-01":
     const
       share_slow = 0.37
-        ## Measure share of runs of one binary 1.2 times its fastest or slower, as whole: 51
+        ## Hold share of runs of one binary 1.2 times its fastest or slower, as whole: 51
         ##   runs on `linux amd64, 4 cores`, 2026-11-01.
       bound = 2.5e-4
         ## Bound chance per measurand: one false median in some 16 evaluations of 246 measurands.
@@ -3789,7 +3789,7 @@ suiteInProc "Internal: Library map":
       "<g class=\"faded\">\n<g data-ids=\"distance\"><rect class=\"fixed\" x=\"0\" y=\"80\"/>\n" &
       "  <text>d</text><text>(a, b)</text></g>\n</g>\n" &
       "<g data-table=\"CAYLEY_M\">\n<rect class=\"input\" x=\"0\" y=\"100\"/></g>\n"
-      ## Map of one block: table alone, table, composite, missing, and input.
+      ## Hold map of one block: table alone, table, composite, missing, and input.
     cayleys = "const\n  CAYLEYS_W* = block:\n    x\n  CAYLEY_M* = y\n  CAYLEY_P = z\n"
       ## Stand in for library declaring two tables, and one table it keeps private.
     operators = "macro defineOperator(symbols: string) = discard\n\ndefineOperator(\n" &

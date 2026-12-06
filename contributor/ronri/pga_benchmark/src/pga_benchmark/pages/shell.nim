@@ -31,7 +31,7 @@ import ../[changes, markdown]
 const  # Name tokens, marks, letters and font faces shell fills page with, and its views.
   TOKEN_TITLE* = "@TITLE@"  ## Mark token page's title replaces.
   TOKEN_BODY* = "@BODY@"  ## Mark token rendered body replaces.
-  TOKEN_EMBED* = "@EMBED:"  ## Open token one font face replaces, closed by `@`.
+  TOKEN_EMBED* = "@EMBED:"  ## Mark token one font face replaces, closed by `@`.
   MARKS_UNDER = [0x0331, 0x0332]  ## List bar marks font draws under base: macron below, low line.
   MARKS_OVER = [0x0304, 0x0305]  ## List bar marks font draws over base: macron, overline.
   BOLD_FIRST = 0x1D400  ## Mark first mathematical bold Latin letter, `𝐀`.

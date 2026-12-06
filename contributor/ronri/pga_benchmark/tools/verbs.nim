@@ -75,7 +75,7 @@ const  # Name directories, paths, entries, flags and titles every verb reads.
     ## Locate program timing point operations of Lengyel's code, homogeneous against unitized.
   ENTRY_FIND = "src/pga_benchmark/pages/find.nim"
     ## Locate script of docket's search box, compiled to JavaScript for page.
-  FLAGS = "-d:release"  ## Build flags every measured build carries; documents name them.
+  FLAGS = "-d:release"  ## List build flags every measured build carries; documents name them.
   CONFIGS = [("rga4d", 4, false), ("cga5d", 5, true), ("rga3d", 3, false), ("cga4d", 4, true)]
     ## List algebras driven, typed ones first: name, dimensions, conformal.
   SWEEP = 2..6  ## Span dimensions swept, rigid metric, general measurands only.
@@ -106,7 +106,7 @@ const  # Name directories, paths, entries, flags and titles every verb reads.
   BUILD_HOSTED = BUILD / "hosted"
     ## Name directory each page lands in as publish host serves it, for harness to render.
   PATH_CROWDED = BUILD / "crowded.json"
-    ## Store pairs of blocks of card harness found too close, page by page, as data (`render.nim`).
+    ## Locate pairs of blocks of card harness found too close, page by page, as data (`render.nim`).
   BUILD_FONT_FACES = BUILD / "font-faces"
     ## Name directory `koch drive` writes its control page into, and resolves what harness writes
     ##   there; twin of `DIRECTORY_FONT_FACES` in `curator/audit/src/font_stacks.nim`, as are
@@ -114,7 +114,7 @@ const  # Name directories, paths, entries, flags and titles every verb reads.
   PATH_CONTROL_FONT_FACES = BUILD_FONT_FACES / "control.html"
     ## Locate control page of font faces `koch drive` writes before `drive`; absent outside it.
   PATH_WRITTEN = BUILD_FONT_FACES / "written.json"
-    ## Store what harness read of each page, in shape `koch drive` resolves.
+    ## Locate what harness read of each page, in shape `koch drive` resolves.
   PATH_CONTROL = "tests" / "fixtures" / "control_render.json"
     ## Locate fixture control page of layout is built from; under `tests/`, as `render.nim`
     ##   says why.

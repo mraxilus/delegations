@@ -50,4 +50,4 @@ export catalogue, kinds, pga, pools, surface, widening
 
 
 const NAME_ALGEBRA* = (if IS_CONFORMAL: "cga" else: "rga") & $DIMENSIONS & "d"
-  ## Name of algebra this build measures, e.g. `rga4d`; keys every baseline and bench file.
+  ## Name algebra this build measures, e.g. `rga4d`; keys every baseline and bench file.

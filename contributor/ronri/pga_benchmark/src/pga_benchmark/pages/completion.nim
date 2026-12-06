@@ -35,7 +35,7 @@ type  # Define boxes of map, and operations and library state they stand for.
       ## List catalogue ids of operations box stands for; empty on box of table alone.
     table*: string  ## Name constant box stands for, as `CAYLEY_METRIC`; empty on box of operation.
     title*: string  ## Hold text box shows, tags dropped, its lines parted by comma.
-    section*: string  ## Name of block box stands in, as `Interior products`.
+    section*: string  ## Name block box stands in, as `Interior products`.
     is_faded*: bool  ## Map draws box faded.
     is_input*: bool  ## Box is input of derivation, which holds no state.
   Operation* = object  ## Define one operation catalogue holds.

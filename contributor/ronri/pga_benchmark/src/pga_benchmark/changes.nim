@@ -46,9 +46,9 @@ type  # Define edit of library file, and change that holds edits in order.
 
 
 const  # Spell openings of headings that name each kind of edit.
-  OPENING_EDIT = "Edit `"  ## Open heading naming quote edit.
-  OPENING_REPLACE = "Replace `"  ## Open heading naming whole-file replacement.
-  OPENING_ADD = "Add `"  ## Open heading naming new file.
+  OPENING_EDIT = "Edit `"  ## Spell opening of heading naming quote edit.
+  OPENING_REPLACE = "Replace `"  ## Spell opening of heading naming whole-file replacement.
+  OPENING_ADD = "Add `"  ## Spell opening of heading naming new file.
   SEPARATOR_DIGEST = "` from `"  ## Separate path and digest in replacement heading.
 
 

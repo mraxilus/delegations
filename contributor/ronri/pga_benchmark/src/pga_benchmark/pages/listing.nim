@@ -36,7 +36,7 @@ const  # Size nodes and gaps of graph, and name tabs of page.
   GAP_ROW = 20  ## Set gap between rows, in px.
   MARGIN_GRAPH = 8  ## Set margin around graph, in px.
   TABS = [("proposals", "Proposals"), ("marginalia", "Marginalia")]
-    ## Name and title of each tab of page, in order shown; first is checked at rest.
+    ## Name and title each tab of page, in order shown; first is checked at rest.
 
 
 func idPick*(proposal: Proposal): string =

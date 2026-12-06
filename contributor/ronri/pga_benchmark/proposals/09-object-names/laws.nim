@@ -41,7 +41,7 @@ import pga
 
 const  # Fix algebras each set of names stands at, as guards of change give them.
   HAS_NAMES_RIGID = IS_RIGID and DIMENSIONS in 3..4  ## Guard rigid names: rga3d and rga4d.
-  HAS_NAMES_CONFORMAL = IS_CONFORMAL and DIMENSIONS in 4..5  ## Round names: cga4d and cga5d.
+  HAS_NAMES_CONFORMAL = IS_CONFORMAL and DIMENSIONS in 4..5  ## Guard round names: cga4d and cga5d.
   HAS_MOTORS = HAS_NAMES_RIGID or HAS_NAMES_CONFORMAL  ## Guard motor and flector: all four.
 
 static:

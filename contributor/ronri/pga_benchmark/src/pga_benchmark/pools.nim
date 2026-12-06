@@ -55,7 +55,7 @@ when IS_RIGID and DIMENSIONS == 4:
 when IS_CONFORMAL and DIMENSIONS == 5:
   var  # Hold pools of round and flat objects at cga5d, and their dense images.
     POOL_POINTROUND* {.align(64).}: array[OBJECTS, PointRound]
-      ## Round points with weight near one and Gaussian flat bulk.
+      ## Hold round points with weight near one and Gaussian flat bulk.
     POOL_DIPOLE* {.align(64).}: array[OBJECTS, Dipole]  ## Hold dipoles joining two round points.
     POOL_CIRCLE* {.align(64).}: array[OBJECTS, Circle]
       ## Hold circles joining dipole and round point.
@@ -99,7 +99,7 @@ when IS_RIGID and DIMENSIONS == 3:
 when IS_CONFORMAL and DIMENSIONS == 4:
   var  # Hold pools of round and flat objects at cga4d, and their dense images.
     POOL_POINTROUND* {.align(64).}: array[OBJECTS, PointRound]
-      ## Round points with weight near one and Gaussian flat bulk.
+      ## Hold round points with weight near one and Gaussian flat bulk.
     POOL_DIPOLE* {.align(64).}: array[OBJECTS, Dipole]  ## Hold dipoles joining two round points.
     POOL_CIRCLE* {.align(64).}: array[OBJECTS, Circle]
       ## Hold circles joining dipole and round point.

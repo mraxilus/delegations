@@ -31,7 +31,7 @@ const  # Fix samples, sweep and alignments of laws, and operators and aliases th
     ##   vector pairs with each type, either side. Every pair at cga6d builds and runs in 7
     ##   minutes, peaking at 4 831 MiB; vector pairs there take 2 minutes and 1 458 MiB.
   ALIGNMENTS_NAMED = [(3, 8), (4, 16), (5, 8), (6, 16), (8, 16), (10, 16), (16, 16)]
-    ## Count of coefficients of each named basis-set type, rga3d to cga5d, aligned at 64 bits.
+    ## Count coefficients of each named basis-set type, rga3d to cga5d, aligned at 64 bits.
   OPERATORS_MAPS = ["∙", "∘", "/", "\\", "~", "~∘", "★", "☆", "⊖", "|∙²", "|∘²"]
     ## List operators of one operand that every algebra builds from one table, squared norms last.
   OPERATORS_MAPS_CONFORMAL = ["■", "□", "⊟", "|■²", "|□²", "|⊘²"]

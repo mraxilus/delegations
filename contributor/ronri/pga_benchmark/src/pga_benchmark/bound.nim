@@ -29,7 +29,7 @@ type  # Define blade, algebra and shape of operation, and lower bound derived fr
   Blade* = uint32
     ## Define basis blade as bitmask, i.e. bit `i` set where basis vector `i` is factor.
   Metric* = object  ## Define which algebra lower bound is derived for.
-    dimensions*: int  ## Count of basis vectors.
+    dimensions*: int  ## Count basis vectors.
     is_conformal*: bool
       ## Mark conformal algebra, which pairs last two vectors; rigid algebra degenerates last one.
   Shape* {.pure.} = enum
@@ -44,7 +44,7 @@ type  # Define blade, algebra and shape of operation, and lower bound derived fr
     NormPartSquared  ## Name sum of squares of one part's components, landing in one coefficient.
     NormPart  ## Name squared norm of one part and one root.
     Componentwise  ## Name coefficient-by-coefficient sum or difference.
-    Permutation  ## Sign and reorder only, i.e. no multiply and no add.
+    Permutation  ## Name sign change and reorder alone, i.e. no multiply and no add.
     Scale  ## Name scaling of every coefficient by one scalar.
     Unitize  ## Name norm of one part, one reciprocal, every coefficient scaled by it.
     ProductConstant
@@ -57,12 +57,12 @@ type  # Define blade, algebra and shape of operation, and lower bound derived fr
       ## Name antiwedge of operand with wedge of origin against its weight dual, i.e.
       ##   `m ∨ (𝐞ₙ ∧ m☆)`, counted from one folded table rather than as sum of steps.
     SupportAnti
-      ## Wedge of operand with antiwedge of horizon against its bulk dual, i.e.
+      ## Name wedge of operand with antiwedge of horizon against its bulk dual, i.e.
       ##   `m ∧ (𝐞̄ₙ ∨ m★)`, counted from one folded table.
     Center
       ## Name antiwedge of cocarrier with operand, i.e. `(m☆ ∧ 𝐞∞) ∨ m`, counted from one table.
     Container
-      ## Wedge of operand with weight dual of its carrier, i.e. `m ∧ (m ∧ 𝐞∞)☆`.
+      ## Name wedge of operand with weight dual of its carrier, i.e. `m ∧ (m ∧ 𝐞∞)☆`.
       ##   Counted from one folded table.
     JoinCarrier
       ## Name antiwedge of one operand with carrier of other, i.e. `t ∨ (m ∧ 𝐞∞)`.

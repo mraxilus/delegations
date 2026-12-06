@@ -22,7 +22,7 @@ type  # Define definition of Nim source, and one definition as two versions hold
     name*: string  ## Name it declares, as `⊛`; head of statement for any other.
     context*: string  ## List `when` and `suite` lines it sits under, joined by ` / `.
     first*: int  ## Locate its first line in file, by index from zero.
-    head*, doc*, body*: seq[string]  ## Split into signature, doc comment lines after it, and rest.
+    head*, doc*, body*: seq[string]  ## Hold signature, doc comment lines after it, and rest.
   Paired* = object  ## Define one definition as two versions hold it.
     before*, after*: int  ## Locate definition in each version by index; -1 where version lacks it.
 
