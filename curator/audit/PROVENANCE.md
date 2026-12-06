@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 65b35076bf27c476 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | c64ad8cafd6d7f11b56d326c6538bd9d07ff4de6 |
+| Pruned  | 882a9e47d316b5c32dfee05253a9d30730845f8c |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -688,9 +688,6 @@ first. A line end reads as a space, and it ends a citation after a whole name.
 **An article as VI.5, `duty N`, `section N` and `§N` name no heading, so the check skips them.**
 It also skips a lower-case word after the comma, which continues the prose, and a file name,
 which opens a list of documents. Verified by `suites/test_citations_section.nim`.
-
-**A finding inside a contributor project is held for that project (Branch scope).** So the
-check lands with the rest of the tree clean, and each project clears its finding when it moves.
 
 ## Font faces
 
