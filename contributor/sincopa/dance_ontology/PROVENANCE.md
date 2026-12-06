@@ -2323,9 +2323,10 @@ the way that turns positive, through the swan of C01 or D01 (Planned sweep). Its
 hoop past a whole turn (`walk.plannedWay`). Each moment at the wind nearest the swan must stand the
 swan as its card draws it (`walk.isSwanDrawn`). A path is cut before the first such moment that
 does not (`walk.replayedWay`), because a still of that card holds no such pose. So the furthest way
-that the rig keeps winds the swan of the card. The rig names the swan of each chain by its hold
-alone (`rig.sweptSwan`), so the chains held high and low name it too. They stop at 0.65 to 0.865
-of a turn, before their swan.
+that the rig keeps winds the swan of the card.
+
+The rig names the swan of each chain by its hold alone (`rig.sweptSwan`), so the chains held high
+and low name it too. They stop at 0.65 to 0.865 of a turn, before their swan.
 
 | Sweep over the crown | Turn | Crossings in plan | Straight pair: writhe, run | Hoop: writhe, run |
 | --- | --- | --- | --- | --- |
