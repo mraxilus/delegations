@@ -43,7 +43,12 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
     s + m
 
   template scalar*[I: Basis | Grade | GradeAnti](t: typedesc[I]): I = I.low
-  template m: untyped = MULTIVECTORS[i]  # Alias, never `let m = MULTIVECTORS[i]` in hot loop.
+    ## Get scalar of type, i.e. its lowest member.
+  ```
+
+  ```nim body
+    template m: untyped = MULTIVECTORS[i]
+      ## Alias multivector `i`, never `let m = MULTIVECTORS[i]` in hot loop.
   ```
 
 - Use a named `{.inline.}` func for an ordinary public façade, and not a template.
@@ -85,6 +90,7 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
 
   ```nim
   template borrowOperationsGrade(T: typedesc) =
+    ## Declare borrowed addition and equality of grade type.
     func `+`*(g, h: T): T {.borrow.}
     func `==`*(g, h: T): bool {.borrow.}
   borrowOperationsGrade(Grade)
@@ -111,6 +117,7 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
   result:
 
   ```nim
+  #  Construct LUT for grade of basis element.
   const LUT_GRADE_BY_BASIS = block:
     var lut: array[Basis, Grade]
     for b in Basis: lut[b] = Grade(b.toFlags.countSetBits)
@@ -192,6 +199,7 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
   const CLAIMS* = [
     Claim(kind: KindClaim.Program, path: "width.nim"),
   ]
+    ## List each claim person keeps.
   ```
 
 - Read and write a protobuf message only through the types that `import_proto3` generates from
@@ -202,10 +210,12 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
   ```nim
   import protobuf_serialization, protobuf_serialization/files/type_generator
   import_proto3 "scene.proto"
+  ```
 
-  let scene = Protobuf.decode(bytes, Scene)
-  for one in scene.objects: draw(one.label, one.radius.get(RADIUS_DEFAULT))
-  writeFile(path, Protobuf.encode(scene))
+  ```nim body
+    let scene = Protobuf.decode(bytes, Scene)
+    for one in scene.objects: draw(one.label, one.radius.get(RADIUS_DEFAULT))
+    writeFile(path, Protobuf.encode(scene))
   ```
 
 - Read a committed text format file through a file that `protoc` writes under `build/`. Check
@@ -215,9 +225,13 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
   which `nim check` defines:
 
   ```nim
-  const encoded = gorgeEx("protoc --encode=Scene scene.proto < tour.txtpb > ../build/tour.binpb")
-  static: doAssert encoded.exitCode == 0, "Text format file refused; got `" & encoded.output & "`."
+  const ENCODING = gorgeEx("protoc --encode=Scene scene.proto < tour.txtpb > ../build/tour.binpb")
+    ## Encode text format file of tour into build, as compile runs.
+  static:
+    doAssert ENCODING.exitCode == 0,
+      "Text format file refused; got `" & ENCODING.output & "`."
   const TOUR = when defined(nimcheck): "" else: staticRead("../build/tour.binpb")
+    ## Read bytes of tour; empty under `nim check`, which runs no command.
   ```
 
 ## 5. Signatures, imports, calls
@@ -331,10 +345,13 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
   func filterFactors(
     cayley: var Cayley1D, factors: seq[Basis], as_exclusions = false
   ) {.compileTime.} =
+    ## Filter Cayley table to products of factors, or to all others as exclusions.
+
 
   func constructProductsTransitional(
     complement, dual: Cayley1D; wedges: Spatial[Cayley2D]; chirality: Chirality; space: Space
   ): array[Order, Cayley2D] {.compileTime.} =
+    ## Construct Cayley table of transitional products, one for each order.
   ```
 
 - A call or a signature written one item to a line, with a separator after its last item, stays
@@ -363,18 +380,20 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
   every line of it takes the indent of that line. A bare value that opens its statement line
   keeps the four spaces, since no bracket or comma sets it apart from the body:
 
-  ```nim
-  let depth = offset_x * bounds.forward.x + offset_y * bounds.forward.y +
-      offset_z * bounds.forward.z
-  result.add BasisSigned(
-    basis: product.basis,
-    is_negated: (
-      m_from.is_negated xor
-      n_from.is_negated xor
-      term.is_negated
+  ```nim body
+    let depth = offset_x * bounds.forward.x + offset_y * bounds.forward.y +
+        offset_z * bounds.forward.z
+    result.add BasisSigned(
+      basis: product.basis,
+      is_negated: (
+        m_from.is_negated xor
+        n_from.is_negated xor
+        term.is_negated
+      )
     )
-  )
+  ```
 
+  ```nim
   const  #  Name glyphs of math font, and step of twist.
     RANGES_NOTO_SANS_MATH =
         "20-7e a0 a7 33a 33f " &
@@ -455,6 +474,7 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
   ```nim
   iterator multivectorsRandom(count: int = SAMPLES):
       (lent Multivector, lent Multivector, lent Multivector) = ...
+    ## Yield triples of multivectors from seeded pool, without copy.
   ```
 
 - A placeholder test calls `skip()`, and never `discard`, so that the run prints `[SKIPPED]`.
