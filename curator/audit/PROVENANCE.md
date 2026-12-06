@@ -580,13 +580,16 @@ line of Claude Code, `@` and a path alone on a line, is skipped too, because it 
 
 ## Prompts
 
-**The opening prompts are held to duty 10 by a diary form and size ceilings.** A prose line
-that names a date, `#N`, `issue N`, `pull request N` or `run N` is a finding. An incident
-belongs in this file or in the log, and only the rule belongs in a prompt. A prompt over
-`BYTES_PROMPT`, 40,000, is a finding, so runaway growth is caught while an ordinary addition is
-not. Code spans and fences pass, which keeps the carried-list example legal.
+**The opening prompts are held to duty 10 by a diary form, a size ceiling and a cap.** A prose line
+that names a date, `#N`, `issue N`, `pull request N` or `run N` is a finding. An incident belongs in
+this file or in the log, and only the rule belongs in a prompt. A prompt over `BYTES_PROMPT`,
+40,000, is a finding, so runaway growth is caught while an ordinary addition is not. Code spans and
+fences pass, which keeps the carried-list example legal.
 
-- `CLAUDE.md` imports `CONSTITUTION.md`, so `BYTES_CONSTITUTION` caps it, as a ratchet (#1192).
+- `CLAUDE.md` imports `CONSTITUTION.md`, so `BYTES_CONSTITUTION` caps it apart, as a ratchet
+  (#1192). It starts at 55,000, the size rounded up, since no size is right in advance. No raise
+  passes `BYTES_CEILING`, a fifth of 200,000 tokens at 54,422 bytes to 18,889 tokens, from first
+  requests of subagents on 2026-12-06. A raise past nine tenths of it measures again.
 - Cost: `II.9`, `duty 10` and a bare year pass by shape, so only a whole date is diary here.
 - Verified by `suites/test_prompts.nim`.
 
