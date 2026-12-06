@@ -15,9 +15,10 @@ Some code loses its last reader:
 - The radius norm reads ∘ whole, so `filterGrades` loses its one caller. Both of its overloads
   stay, marked `used`.
 
-Every exported table keeps its name and shape. Each cell keeps its net terms, that is the same
-bases with the signs summed and the zero sums dropped. The conjugate ⩔ₖ keeps some pairs of terms
-that cancel, in another order than the sum at pin, so the terms of a cell can differ.
+Every exported table keeps its name and shape, and each cell keeps its terms with their signs. In
+some cells of ⩔ₖ in CGA, the conjugate holds those terms in another order than the sum at pin.
+Each such cell holds a pair of terms that cancel. The emitter adds terms in the order of the cell,
+so a result of ⩔ₖ can round otherwise in its last bit. That is expected, and not measured.
 
 The suite `Internal: Cayley routes` of the library holds each route of the library map into each
 Cayley table, solid or faded. It also holds each constructor at pin that this change replaces, as
@@ -851,7 +852,7 @@ suite "Internal: Cayley routes":
       constructDotByMetric(CAYLEYS_EXOMORPHISM_METRIC.anti, Basis.scalarAnti),
       CAYLEYS_DOT.anti,
     )
-    check differing == 0  # figure 2.16
+    check differing == 0  # 𝐚 ∘ 𝐛 = (𝐚ᵀ𝔾𝐛)𝟙, as doc of ∘ gives it
 
 
   test "Antidot equals weight expansion at equal grades":
@@ -1012,9 +1013,10 @@ suite "Chapter 2":
 ##   Tables and constructors come in groups, in order of derivation: bases with exterior product,
 ##     metric, parts, transitional products, interior products with dot, geometric products,
 ##     norms, properties with reverse.
-##   Cost: one transwedge family, N³ at compile time; its conjugate adds N² for each order.
-##     Conjugate equals direct ⩔ₖ by net terms of each cell, as suite holds, not term for term.
-##     Maps and filters walk N² cells.
+##   Cost, expected from loop bounds: one transwedge family, N³ at compile time; its conjugate
+##     adds N² for each order. Maps and filters walk N² cells.
+##     Conjugate holds terms of direct ⩔ₖ, in other order in some cells of CGA; suite holds net
+##       terms of each cell equal.
 ##
 
 {.experimental: "codeReordering".}
@@ -1043,7 +1045,7 @@ type  ## Define type definitions for algebraic distinctions.
   Chirality {.pure.} = enum Left, Right  ## Define distinction between PGA operation orientations.
   Partiality {.pure.} = enum Bulk, Weight  ## Define distinction between PGA's disjoint parts.
   Spatiality {.pure, used.} = enum Base, Anti  # Used in `tests/suites.nim`.
-    ## Define distinction between PGA's spacial duality.
+    ## Define distinction between PGA's spatial duality.
 
 type  ## Define type defintions for containers of algebraic distinctions.
   Chiral*[T] = object  ## TODO: Document.
