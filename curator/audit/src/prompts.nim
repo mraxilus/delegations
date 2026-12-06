@@ -18,18 +18,18 @@ import std/[options, strutils]
 import ./[findings, markdown, provenance, record]
 
 
-const  #  TODO: Document.
+const  #  Name files that open delegates, and what each is held to.
   PATHS_PROMPT* = ["AGENTS.md", "CONTRIBUTOR.md", "COORDINATOR.md", "CURATOR.md"]
-    ## Files that open new delegates: entry file each harness reads first, and file of each role.
+    ## Name files that open new delegates: entry file each harness reads first, and each role file.
   PATHS_ROLE* = ["CONTRIBUTOR.md", "COORDINATOR.md", "CURATOR.md"]
-    ## Files of roles, each holding reading order of its role under `HEADING_READ`.
+    ## Name files of roles, each holding reading order of its role under `HEADING_READ`.
   HEADING_READ* = "## Read first, in this order"
-    ## Heading of reading order of each role file; `start` prints that section from there.
+    ## Open reading order of each role file; `start` prints that section from there.
   BYTES_PROMPT* = 40_000
-    ## Bytes prompt may hold; ceiling guards runaway growth, never trims by length alone.
-    ## Number is Architect's.
+    ## Bound bytes prompt may hold; ceiling guards runaway growth, never trims by length alone.
+    ##   Number is Architect's.
   WORDS_DIARY* = ["issue", "issues", "pull request", "pull requests", "run", "runs"]
-    ## Words that, followed by number, name one incident rather than rule.
+    ## Name words that, followed by number, name one incident rather than rule.
 
 
 func withoutSpans(line: string): string =
