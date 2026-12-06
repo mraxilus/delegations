@@ -1,0 +1,85 @@
+## Replicate reader of doc's first word (`verbs.nim`): each doc whose first word states no purpose
+##   of its declaration (Article VI.1), as rule root curator adds reads it (#1165).
+
+{.experimental: "strictFuncs".}
+
+import std/[algorithm, sequtils, strutils, unittest]
+import ../../src/knoller/verbs
+
+
+func found(source: string): seq[(int, string, bool)] =
+  ## Read zero-based line, word and type of each doc reader reports in source.
+  source.docsUnverbed.mapIt((it.line, it.word, it.is_type))
+
+
+func isPlaced(source: string): bool =
+  ## Decide whether column of each doc reader reports stands under its word, or, where doc
+  ##   opens with no word, past its marker and spaces.
+  let lines = source.split('\n')
+  source.docsUnverbed.allIt(lines[it.line][it.column ..< it.column + it.word.len] == it.word)
+
+
+suite "Verbs of docs":
+  test "doc opening with verb passes, and doc opening with noun phrase is reported":
+    # Case of #1165: 29 of 42 one-line docs of values opened with noun, as `Digits`, where VI.1
+    #   asks verb stating purpose. Domain: header, value, routine, field, member and section;
+    #   `##` doc and doc Nim reads not, after `#` and two spaces.
+    const source =
+      "## Read header.\n\n" &
+      "const WIDTH = 4  ## Bound line at most.\n" &
+      "const DIGITS = 3  ## Digits of number.\n" &
+      "proc f() =\n  ## Count lines.\n  discard\n" &
+      "type T = object  ## Define pair.\n" &
+      "  a: int  ## Zero-based line.\n" &
+      "  b: int  ## Hold count.\n" &
+      "type K = enum  ## Define kind.\n  x  ## First member.\n  y  ## Mark second.\n" &
+      "const  #  Width of each rule.\n  X = 1\n" &
+      "let  #  Name each value.\n  Y = 2\n"
+    check source.found == @[
+      (3, "Digits", false), (8, "Zero-based", false), (11, "First", false), (13, "Width", false),
+    ]
+    check source.isPlaced
+
+
+  test "doc of type opens with `Define`, and doc holding `TODO:` passes in place of verb":
+    # Case of #1165: VI.1 asks doc of type to open with `Define`, and `TODO: Document.` stands in
+    #   place of verb. Domain: type in section and alone, doc trailing and on line below; value
+    #   and type waiting for text.
+    const source =
+      "type\n  A = object  ## Hold pair.\n  B = enum  ## Define kind.\n    x  ## Mark first.\n" &
+      "  C = int\n    ## Name alias.\n" &
+      "const N = 1  ## TODO: Document.\n" &
+      "type D = object  ## TODO: Document.\n" &
+      "type  #  TODO: Document.\n  E = int  ## Define count.\n"
+    check source.found == @[(1, "Hold", true), (5, "Name", true)]  # verb, but not `Define`
+    check source.isPlaced
+
+
+  test "comment that is no doc is read by none, and doc opening with no word is reported":
+    # Case of #1165: rule binds doc, never stage comment (VI.4) or commented code. Domain: plain
+    #   `#` comment, stage comment, commented code after `#` and two spaces, and doc opening with
+    #   name in backticks.
+    const source =
+      "# Plain comment.\n" &
+      "proc f() =\n  ## Run it.\n  # Stage of body.\n  #  x = 1\n  discard\n" &
+      "proc g() =\n  ## `items` of it.\n  discard\n"
+    check source.found == @[(7, "", false)]
+    check source.isPlaced
+
+
+  test "generated doc opens with verb too, read from its first line":
+    # Case of #1165: VI.1 has generator carry its docs through required parameter, so emitted doc
+    #   is doc too. Domain: one literal passing, one opening noun phrase.
+    const source =
+      "emitConst(\"A\", docs = \"Bound width.\")\n" & "emitConst(\"B\", docs = \"Width of row.\")\n"
+    check source.found == @[(1, "Width", false)]
+
+
+  test "list holds each verb once, in lowercase and in order, and no word opening noun phrase":
+    # Case of #1165: list seeded from first words of docs in tree at `815ec08c`, where `Help`,
+    #   `Index` and `Seed` open noun phrase in most of their docs. Domain: order, case and
+    #   duplicates of list, and words of noun phrase left off it.
+    check VERBS.len > 0 and VERBS.isSorted and VERBS.deduplicate.len == VERBS.len
+    check VERBS.allIt(it == it.toLowerAscii)
+    for word in ["help", "index", "seed", "text", "line", "value", "sum"]: check word notin VERBS
+    for word in ["read", "define", "report", "decide", "hold", "bound", "name"]: check word in VERBS
