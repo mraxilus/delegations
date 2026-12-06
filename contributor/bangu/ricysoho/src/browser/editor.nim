@@ -76,6 +76,8 @@ type  # lo klesi pe lo cmene .e lo batke
     None  ## le selci'a va'o lo nu le liste cu vasru no smuni be pa valsi
     Wider  ## le batke poi cuxna le barda pagbu
     Narrower  ## le batke poi cuxna le cmalu pagbu
+    Earlier  ## le batke poi cuxna le pagbu poi prula'i le se cuxna
+    Later  ## le batke poi cuxna le pagbu poi bavla'i le se cuxna
     Close  ## le batke poi ganlo le ctuca
     Lesson  ## le cmene be le stuzi be le ctuca
     Colours  ## le cmene be le stuzi be lo skari
@@ -83,7 +85,9 @@ type  # lo klesi pe lo cmene .e lo batke
     Entry  ## le cmene be le smuni pe le liste
     HintWord  ## le selci'a pe le dizlo poi cusku lo nu samcu'a pa valsi
     HintBar  ## le selci'a pe le dizlo poi cusku lo nu samcu'a pa linji
-    HintParts  ## le selci'a pe le dizlo poi cusku le batke pe lo barda .a lo cmalu pagbu
+    HintParts
+      ## le selci'a pe le dizlo poi cusku le batke pe lo barda .a lo cmalu .a lo prula'i .a lo
+      ##     bavla'i pagbu
     HintShow  ## le selci'a pe le dizlo poi cusku le batke pe lo pagbu be le pixra
     Structure  ## le batke poi jarco le tricu
     Boxes  ## le cmene be le tanxe be le tricu
@@ -132,6 +136,8 @@ type  # lo klesi pe lo cmene .e lo batke
     Labels  ## cuxna le drata bangu
     Wider  ## cuxna le barda pagbu
     Narrower  ## cuxna le cmalu pagbu
+    Earlier  ## cuxna le pagbu poi prula'i le se cuxna
+    Later  ## cuxna le pagbu poi bavla'i le se cuxna
     Next  ## cuxna le bavla'i srera
     Palette  ## kalri le liste be lo se zukte to le vomoi pixra toi
     Close  ## ganlo le ctuca
@@ -166,6 +172,8 @@ const  # ro cmene .e ro batke
     ["The lists hold no meaning for this word.", "no liste cu vasru lo smuni be le vi valsi"],
     ["Wider part", "barda pagbu"],
     ["Narrower part", "cmalu pagbu"],
+    ["Earlier part", "prula'i pagbu"],
+    ["Later part", "bavla'i pagbu"],
     ["Close", "ganlo"],
     ["Lesson", "le ctuca"],
     ["Colours", "lo skari"],
@@ -174,7 +182,8 @@ const  # ro cmene .e ro batke
     ["Click a word: the bars that hold it light up and name themselves",
       "ko samcu'a pa valsi .i ro linji poi vasru ke'a cu carmi gi'e cusku le cmene"],
     ["Click a bar: that part and its pieces", "ko samcu'a pa linji .i le pagbu .e ro pagbu be ri"],
-    ["wider or narrower part", "lo barda .a lo cmalu pagbu"],
+    ["wider, narrower, earlier or later part",
+      "lo barda .a lo cmalu .a lo prula'i .a lo bavla'i pagbu"],
     ["show or hide", "jarco ja mipri"],
     ["Structure", "tricu"],
     ["Boxes", "tanxe"],
@@ -226,6 +235,8 @@ const  # ro cmene .e ro batke
     Shortcut(code: "KeyL", is_alt: true, shown: "Alt+L"),
     Shortcut(code: "ArrowUp", is_alt: true, shown: "Alt+↑"),
     Shortcut(code: "ArrowDown", is_alt: true, shown: "Alt+↓"),
+    Shortcut(code: "ArrowLeft", is_alt: true, shown: "Alt+←"),
+    Shortcut(code: "ArrowRight", is_alt: true, shown: "Alt+→"),
     Shortcut(code: "KeyN", is_alt: true, shown: "Alt+N"),
     Shortcut(code: "Slash", is_alt: false, shown: "/"),
     Shortcut(code: "Escape", is_alt: false, shown: "Esc"),

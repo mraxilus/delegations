@@ -924,6 +924,33 @@ proc parted(view: View, bar: int): seq[Key] =
   for (_, key) in starts: result.add key
 
 
+proc sibling(view: View, key: Key, step: int): Option[Key] =
+  ## le pagbu poi prula'i ja bavla'i `key` ja'i `step`
+  ##   .i le re pagbu cu pagbu pa linji
+  ##   .i va'o lo nu pa linji cu vasru pa pagbu po'o kei le linji cu basti le pagbu
+  ##   .i ro linji poi no linji cu vasru ke'a cu pagbu le se ciska
+  ##   .i dunda no da va'o lo nu no pagbu cu zvati le stuzi
+  let model = view.model
+  var node = key
+  while true:
+    var parent = -1
+    if node.is_word:
+      for bar in view.chains[node.index]:
+        if parent < 0 or model.bars[bar].height < model.bars[parent].height: parent = bar
+    else: parent = model.bars[node.index].parent
+    var parts: seq[Key]
+    if parent >= 0: parts = view.parted(parent)
+    elif not node.is_word:
+      for k, bar in model.bars:
+        if bar.parent < 0: parts.add Key(is_word: false, index: k)
+    if parent >= 0 and parts.len == 1:
+      node = Key(is_word: false, index: parent)
+      continue
+    let at = parts.find(node) + step
+    if at < 0 or at >= parts.len or parts.find(node) < 0: return none(Key)
+    return some(parts[at])
+
+
 proc acted(action: Action)
 
 
@@ -986,13 +1013,16 @@ proc located(view: View, sheet: JsObject, bar: int) =
         $unit, $model.words[found.head].spoken, found.placeName))).voiced
 
 
-proc acting(sheet: JsObject) =
-  ## jmina lo batke poi cuxna lo barda pagbu .a lo cmalu pagbu
+proc acting(view: View, sheet: JsObject, key: Key) =
+  ## jmina lo batke poi cuxna lo barda .a lo cmalu .a lo prula'i .a lo bavla'i pagbu
   ##   .i ji'a jmina le batke poi ganlo le ctuca
   ##   .i ro batke cu jarco le batke pe le skami poi zukte ri
   let row = spanned("div", "actions")
-  for (action, caption) in [(Action.Wider, Caption.Wider), (Action.Narrower, Caption.Narrower)]:
+  for (action, caption) in [(Action.Wider, Caption.Wider), (Action.Narrower, Caption.Narrower),
+      (Action.Earlier, Caption.Earlier), (Action.Later, Caption.Later)]:
     if action == Action.Narrower and STACK.len == 0: continue
+    if action == Action.Earlier and view.sibling(key, -1).isNone: continue
+    if action == Action.Later and view.sibling(key, 1).isNone: continue
     let button = spanned("button", "")
     button.attribute("type", "button")
     button.attribute("data-action", cstring($action))
@@ -1212,7 +1242,7 @@ proc carded(view: View, key: Option[Key]) =
     view.tabled(card, chosen.index)
     view.noted(card, chosen.index)
     card.append view.pathed(above)
-    card.acting
+    view.acting(card, chosen)
     if found.isSome: card.entried(found.get.definition)
   else:
     let
@@ -1242,7 +1272,7 @@ proc carded(view: View, key: Option[Key]) =
         list.append(if part.is_word: view.worded(part.index) else: view.listed(part.index))
       card.append list
     card.append view.pathed(above)
-    card.acting
+    view.acting(card, chosen)
   host.replaced card
 
 
@@ -2267,6 +2297,16 @@ proc narrowed() =
   DRAWING.picked(STACK.pop)
 
 
+proc sidled(step: int) =
+  ## cuxna le pagbu poi prula'i ja bavla'i le se cuxna ja'i `step`
+  ##   .i ba bo `narrowed` cu cuxna no pu se cuxna
+  if DRAWING.isNil or DRAWING.clicked.isNone: return
+  let found = DRAWING.sibling(DRAWING.clicked.get, step)
+  if found.isNone: return
+  STACK.setLen 0
+  DRAWING.picked(found.get)
+
+
 proc redrawn() =
   ## rapypixra le se tcidu gi'e cuxna le pu se cuxna
   ##   .i ki'u bo lo nu cuxna lo bangu .a lo pagbu be le pixra cu na ganlo le ctuca
@@ -2555,6 +2595,8 @@ proc acted(action: Action) =
     spoke(if LANGUAGE_SHOWN == Language.English: Language.Lojban else: Language.English)
   of Action.Wider: widened()
   of Action.Narrower: narrowed()
+  of Action.Earlier: sidled(-1)
+  of Action.Later: sidled(1)
   of Action.Next: problemNext()
   of Action.Palette: paletted(true)
   of Action.Close:
@@ -2940,9 +2982,13 @@ proc wiredEditor() =
     elif kind notin [cstring("deleteByCut"), "deleteByDrag", "deleteContent"]: return
     edited(low, high, inserted.lineEnds, kind, chosen))
   EDITOR.listened("keydown", proc(event: JsObject) =
+    # `Alt+←` .e `Alt+→` cu muvdu le korbi fi pa valsi va'o lo nu no pagbu cu se cuxna
+    #   .i ji'a go'i fi lo pagbu
     let
       name = event.key.to(cstring)
-      is_part = event.altKey.to(bool) and name in [cstring("ArrowUp"), "ArrowDown"]
+      is_chosen = not DRAWING.isNil and DRAWING.clicked.isSome
+      is_part = event.altKey.to(bool) and (name in [cstring("ArrowUp"), "ArrowDown"] or
+          (is_chosen and name in [cstring("ArrowLeft"), "ArrowRight"]))
     if not is_part and not event.metaKey.to(bool) and name in [cstring("ArrowLeft"),
         "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"]:
       if moved(event): event.prevented

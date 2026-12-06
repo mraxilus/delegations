@@ -49,6 +49,8 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   HEIGHT_PHONE = "734px"  ## le ni clani be le korbi pe le fonxa to le mumoi pixra toi
   WIDTH_WIDE = "800px"  ## le ni ganra be le korbi ca lo nu le fonxa cu se carna
   FRAMES_STILL = 3  ## lo klani be lo pixra poi le korbi cu na muvdu ze'a ke'a
+  MOVES_LEAST = 10
+    ## lo traji cmalu klani be lo valsi poi `Alt+→` cu muvdu ke'a ne'i `TEXT_RELATIVE` to `IX.3` toi
 
 
 let
@@ -214,6 +216,15 @@ proc labelsShown(): seq[string] =
     for letter in node.children.to(seq[JsObject]):
       name.add $letter.getAttribute("data-c").to(cstring)
     if name notin result: result.add name
+
+
+proc chosenSpan(): (int, int) =
+  ## le pamoi .e le romoi valsi pe le se cuxna
+  ##   .i ro le namcu cu du li -1 va'o lo nu no da cu se cuxna
+  let key = chosenKey()
+  if key.len == 0: return (-1, -1)
+  let index = parseInt(key[1 .. ^1])
+  if key[0] == 'w': (index, index) else: (current().bars[index].first, current().bars[index].last)
 
 
 proc wordAt(text: string): int =
@@ -601,6 +612,45 @@ proc runSuite() {.async.} =
     expectThat chosenKey() == "", "Escape while names move closes card: " & $wait
     editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   ended "Escape while names move after structure reads text closes card and throws no error"
+
+  # `Alt+←` .e `Alt+→` cu cuxna lo pagbu poi zvati le re mlana be le se cuxna
+  drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
+  await settled()
+  let (seeing, sighted) = (wordAt("viska"), wordAt("ke'a"))
+  discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $seeing & "\"]")).click()
+  expectThat not DOCUMENT.querySelector("#lesson [data-action=\"Earlier\"]").isNull and
+      not DOCUMENT.querySelector("#lesson [data-action=\"Later\"]").isNull,
+      "card of viska offers earlier and later part"
+  editor.keyed("ArrowRight", "ArrowRight", true, false)
+  expectThat chosenSpan() == (sighted, sighted) and chosenKey().startsWith("b"),
+      "Alt+→ from viska chooses sumti of ke'a, later part of its bridi"
+  expectThat DOCUMENT.querySelector("#lesson [data-action=\"Later\"]").isNull,
+      "last part of bridi offers no later part"
+  editor.keyed("ArrowRight", "ArrowRight", true, false)
+  expectThat chosenSpan() == (sighted, sighted), "Alt+→ on last part keeps it"
+  discard DOCUMENT.querySelector("#lesson [data-action=\"Earlier\"]").click()
+  expectThat chosenSpan() == (seeing, seeing), "button of earlier part goes back to viska"
+  # ro valsi cu se cipra
+  var moves = 0
+  for word in 0 ..< current().words.len:
+    discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $word & "\"]")).click()
+    let part = chosenSpan()
+    editor.keyed("ArrowRight", "ArrowRight", true, false)
+    let later = chosenSpan()
+    if later == part: continue
+    inc moves
+    expectThat later[0] > part[1], "later part starts after part of word " & $word
+    editor.keyed("ArrowLeft", "ArrowLeft", true, false)
+    expectThat chosenSpan() == part, "earlier part of later part is part of word " & $word
+  expectThat moves >= MOVES_LEAST, "Alt+→ moves from enough words; got " & $moves
+  let first = DOCUMENT.querySelector("#editor [data-w=\"0\"]")
+  first.clickedMouse
+  editor.keyed("Escape", "Escape", false, false)
+  let caret = selectionOffsets()
+  editor.keyed("ArrowRight", "ArrowRight", true, false)
+  expectThat chosenKey() == "" and caret.isSome and selectionOffsets().isSome and
+      selectionOffsets().get[1] > caret.get[1], "with no card, Alt+→ moves caret by word"
+  ended "Alt+← and Alt+→ choose earlier and later part under one parent, by key or button"
 
   faked(PAUSE_OPEN)
   drawn(cstring(TEXT_PROBLEM).toModel(true), none((int, int, bool)))
