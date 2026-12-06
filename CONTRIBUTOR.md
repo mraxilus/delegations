@@ -288,6 +288,7 @@ const SYSTEM = [
   ("libsdl3-dev", "windowing and input; no Nim import expresses it"),
   ("xvfb", "headless display driven checks need"),
 ]
+  ## List each system package project needs, with its reason.
 ```
 
 - A source clone carries its commit. Clone at that commit, and never vendor it (Article
