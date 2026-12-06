@@ -179,7 +179,8 @@ type  #  TODO: Document.
     offset: int  ## Locate `##` opening note on line `at` by byte offset; `-1` for none.
     indent: int  ## Count spaces before doc written on own line, or before note moved above.
     is_clear: bool  ## Tell whether line above declaration is blank, opens its body, or is absent.
-    is_unread: bool  ## Mark doc of declaration `nim doc` reads not, so it takes `#` and two spaces.
+    is_unread: bool
+      ## Tell whether `nim doc` reads not doc of declaration, so it takes `#` and two spaces.
     got: string  ## Echo declaration, e.g. `const SAMPLES`, or doc holding note, in message.
 
   Placement = object
@@ -191,23 +192,27 @@ type  #  TODO: Document.
     doc: int  ## Locate doc standing in place by zero-based line; `-1` for none.
     offset: int  ## Hold byte offset of `##` on line `doc`, where doc trails code; else its indent.
     is_trailing: bool  ## Tell whether doc in place trails code of its line.
-    is_outlined: bool  ## Mark line below doc in place opening doc too, which lexer joins to it.
-    is_stacked: bool  ## Mark one-line borrow or forward standing under group comment (VI.1).
+    is_outlined: bool
+      ## Tell whether line below doc in place opens doc too, which lexer joins to it.
+    is_stacked: bool  ## Tell whether one-line borrow or forward stands under group comment (VI.1).
     is_unread: bool
-      ## Mark declaration but routine inside body, where `nim doc` reads none of its doc, so it
-      ##   takes `#` and two spaces (`declared.linesBodied`; D1 b of #1020).
+      ## Tell whether declaration but routine stands inside body, where `nim doc` reads none of
+      ##   its doc, so it takes `#` and two spaces (`declared.linesBodied`; D1 b of #1020).
     is_optional: bool
-      ## Name on line no section keyword opens, whose doc is optional (D1 c, `D2 a` of #1020):
-      ##   field, enum member, or name inside section; members keyword line lists share its doc.
+      ## Tell whether name stands on line no section keyword opens (D1 c, `D2 a` of #1020):
+      ##   field, enum member, or name inside section, whose doc is optional; members keyword
+      ##   line lists share its doc.
     is_above: bool
-      ## Mark doc on line above, at declaration's indent, that neither block above nor module owns.
+      ## Tell whether doc stands on line above, at declaration's indent, and neither block above
+      ##   nor module owns it.
     is_forward: bool
       ## Tell whether declaration is forward one, with no body, whose routine follows.
     is_block: bool
       ## Tell whether value of binding opens `block`, on declaration's line or on line below `=`.
     is_equals: bool
       ## Tell whether `=` closes first line outside bracket, with no string or comment past it.
-    is_case: bool  ## Mark value as `case` expression, whose doc trailing last branch reads not.
+    is_case: bool
+      ## Tell whether value is `case` expression, whose doc trailing last branch reads not.
     is_commented_first: bool  ## Tell whether comment trails code of declaration's line.
     is_commented_last: bool  ## Tell whether comment trails code of line value or type ends on.
     first: string  ## Hold text of declaration's line.

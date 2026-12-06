@@ -84,7 +84,8 @@ type  #  TODO: Document.
     asked*: seq[string]  ## List source whose rewrite parser must prove and no answer holds yet.
 
   Held* = object  ## Define lines whose width guard holds: every line, or lines listed.
-    is_every*: bool  ## Mark every line held, so widener writes no wide line, as fixer before it.
+    is_every*: bool
+      ## Tell whether every line is held, so widener writes no wide line, as fixer before it.
     lines*: seq[int]  ## List one-based lines held, sorted, each once; read where not every.
 
   Fixer* = proc (path, source: string): Fix {.nimcall, noSideEffect.}

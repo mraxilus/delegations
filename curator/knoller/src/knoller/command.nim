@@ -121,7 +121,7 @@ Options:
 
 type  #  TODO: Document.
   Options* = object  ## Define parsed command line.
-    is_check*: bool  ## Report changes due and write none.
+    is_check*: bool  ## Tell whether run reports changes due and writes none.
     nim*: string
       ## Name compiler whose parser proves each removal of parentheses; empty: none named.
     form*: Option[Form]  ## Form each finding prints in; none where terminal picks it.
@@ -225,7 +225,7 @@ type  #  TODO: Document.
     ##   batch and plans of run stay in caller, read in place, as each copy would hold every
     ##   source asked.
     path, source: string  ## Hold path as named, and text as given.
-    is_check: bool  ## Report changes due and write none.
+    is_check: bool  ## Tell whether run reports changes due and writes none.
     directory: string  ## Name directory path is named from.
     proofs: ptr Proofs  ## Refer to answers of parser of batch holding file.
     answer: Answer  ## Hold answer of semantic pass for file.

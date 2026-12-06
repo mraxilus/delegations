@@ -83,16 +83,19 @@ type  #  TODO: Document.
     line*: int
     kind*: KindName
     reach*: Reach  ## Give binding's reach; `Local` for every other kind.
-    is_mutable*: bool  ## Mark binding by `var`, which notation never excuses (III.5).
-    is_constant*: bool  ## Mark binding by `const`, whose value build fixes (STYLE.md §3).
+    is_mutable*: bool  ## Tell whether binding is by `var`, which notation never excuses (III.5).
+    is_constant*: bool
+      ## Tell whether binding is by `const`, whose value build fixes (STYLE.md §3).
     is_boolean*: bool
       ## Tell whether name shows `bool` by type or literal value, or `func` returns it (V.4).
-    is_generic*: bool  ## Mark parameter of type `typedesc` alone, which stands for any type (V.12).
+    is_generic*: bool
+      ## Tell whether parameter is of type `typedesc` alone, which stands for any type (V.12).
     keyword*: string  ## Name keyword declaring routine, as `macro`; empty for every other kind.
     type_return*: string
       ## Name type routine returns, as signature spells it before its pragmas; empty where none.
     is_compile_time*: bool
-      ## Mark routine whose pragmas hold `compileTime`, or that nests where compile time alone runs.
+      ## Tell whether pragmas of routine hold `compileTime`, or routine nests where compile time
+      ##   alone runs.
     value*: string
       ## Hold value binding takes on its own line and lines below opening `.`, its element where
       ##   tuple gives one to each name; empty where line gives none, or value runs past otherwise.
@@ -107,7 +110,8 @@ type  #  TODO: Document.
     keyword*: string  ## Name keyword declaring routine, e.g. `func`.
     is_operator*: bool  ## Tell whether name stands in backticks, so no use spells it as word.
     is_exported*: bool  ## Tell whether `*` follows name, so other module may call it.
-    is_compile_time*: bool  ## Mark compile-time routine, as `Declared.is_compile_time` reads it.
+    is_compile_time*: bool
+      ## Tell whether routine is compile-time one, as `Declared.is_compile_time` reads it.
     pragmas*: seq[string]  ## List words among its pragmas, values included (`wordsPragma`).
     parameters*: string  ## Hold text between parentheses of signature; empty where none.
     placeholders*: seq[string]  ## List placeholders of its generic brackets.
@@ -126,11 +130,13 @@ type  #  TODO: Document.
     is_body: bool
       ## Tell whether block opens body where `nim doc` reads no doc of declaration: scope, but
       ##   type's body and template's, which reads where it expands.
-    is_entry: bool  ## Mark top-level `when isMainModule:`, where module runs as program.
+    is_entry: bool
+      ## Tell whether block is top-level `when isMainModule:`, where module runs as program.
     substituted: seq[string]
       ## List parameters of template, which its body names in place of argument.
     is_compile_time: bool
-      ## Mark body compile time alone runs: macro, `static:`, or routine with pragma `compileTime`.
+      ## Tell whether compile time alone runs body: macro, `static:`, or routine with
+      ##   pragma `compileTime`.
 
 
 func nameDeclared(piece: string): string =

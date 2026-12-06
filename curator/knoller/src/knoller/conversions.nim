@@ -36,7 +36,8 @@ type  #  TODO: Document.
     last: int  ## Locate receiver's last token by index.
     dot: int  ## Locate `.` by index.
     name: int  ## Locate type name by index.
-    is_global: bool  ## Mark receiver ending on name of global, which check passes over for now.
+    is_global: bool
+      ## Tell whether receiver ends on name of global, which check passes over for now.
 
   Conversion = object  ## Define `x.T` semantic pass settles: line, edits writing `T(x)`.
     line: int  ## Locate `.` by zero-based line.
@@ -44,7 +45,8 @@ type  #  TODO: Document.
     after: int  ## Bound conversion as written by byte offset after it.
     edits: seq[Edit]
     got: string  ## Quote conversion as written.
-    is_global: bool  ## Mark receiver ending on name of global, which check passes over for now.
+    is_global: bool
+      ## Tell whether receiver ends on name of global, which check passes over for now.
 
 
 const  #  TODO: Document.

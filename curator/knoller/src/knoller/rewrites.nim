@@ -58,7 +58,8 @@ type  #  TODO: Document.
     name*: string  ## Name as declared.
     renamed*: string  ## Name rule gives.
     rule*: Rule  ## Name rule rename fixes, which report of each edit names.
-    is_local*: bool  ## Mark binding no other module can name, so scope is declaring file alone.
+    is_local*: bool
+      ## Tell whether no other module can name binding, so scope is declaring file alone.
 
   Plan* = object  ## Define rename planned, or refused with reason.
     rename*: Rename

@@ -76,7 +76,7 @@ type  #  TODO: Document.
     head: int  ## Locate item by zero-based line it opens on.
     last: int  ## Mark zero-based last line of item, its doc and branches included.
     form: Form
-    is_one_line: bool  ## Mark code on head line alone, or routine with no body.
+    is_one_line: bool  ## Tell whether code stands on head line alone, or routine has no body.
     is_documented: bool  ## Tell whether item holds `##` doc.
     branches: seq[seq[Item]]  ## Hold items of each branch of `when`.
 

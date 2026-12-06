@@ -121,7 +121,8 @@ type CaseRename* = object
     ## Say why fix leaves rename to hand before semantic pass reads it; empty if none.
   is_clash*: bool = false
     ## Tell whether refusal is of new name itself, so help asks for another (`Plan.is_clash`).
-  is_local*: bool  ## Mark binding no other module can name: local, or binding of entry block.
+  is_local*: bool
+    ## Tell whether no other module can name binding: local, or binding of entry block.
 
 
 const  #  TODO: Document.
