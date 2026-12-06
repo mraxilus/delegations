@@ -8,12 +8,18 @@
 ##   Citation is held to CONSTITUTION.md at root, in every file: port of charter keeps number of
 ##     each rule of its source, so citation in its files names rule of source too.
 ##   Text read: Markdown outside fences, and comments of every kind through `comments.nim`, as
-##     `citations_section.nim` reads them; line is read alone, since citation never wraps.
+##     `citations_section.nim` reads them; each line is read alone.
 ##   Number after word naming part of other authority, as `Chapter II.3`, cites that authority,
 ##     so it passes.
 ##
-##   Cost: citation in string literal passes unread, as for citation of section; `findings.nim`
-##     cites rule of each finding in literal, so its suite holds that table instead.
+##   Cost: citation in string literal passes unread, for reasons `citations_section.nim` gives;
+##     suite holds each citation of `curator/audit/src`, literal included, since its messages
+##     cite rules most. Literal of other project, as message of its build tool, passes.
+##   Cost: rule of constitution after word of other authority, as `section VI.5`, passes unread;
+##     plural, as `Chapters II.3`, and word parted from number by comma or backtick read citation.
+##   Cost: citation wrapped after `Article` keeps its rule on next line, which is read; article
+##     alone wrapped so, as `Article` then `XII`, passes unread.
+##   Cost: file of port citing rule that port leaves out passes, since root holds it.
 ##   Cost: tree without CONSTITUTION.md at root, as fixture of other suite, reports nothing.
 ##   Cost: each file is scanned once more for numerals before stop and digit; comments are read
 ##     only where scan finds one. Time is unmeasured.
