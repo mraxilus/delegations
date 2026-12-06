@@ -60,7 +60,7 @@ Every rule below serves it:
 |------|---------|-----------|
 | `README.md` | Chain, theme, domain table, layout, how checks and branches work | curator |
 | `LICENSE.md` | Prosperity Public License 3.0.0 | Architect |
-| `CONSTITUTION.md` | Constitution for every language, stamped | Architect decides, curator writes |
+| `CONSTITUTION.md` | Rules for each language, content stamped | Architect decides, curator writes |
 | `STYLE.md` | Nim expression guide, stamped | Architect decides, curator writes |
 | `EXAMPLES.md` | Worked examples for both guides, stamped | Architect decides, curator writes |
 | `GLOSSARY.md` | The words of the repository itself | Architect selects, curator writes |
@@ -68,8 +68,8 @@ Every rule below serves it:
 | `COORDINATOR.md` | Opening prompt for the coordinator delegate | curator |
 | `CONTRIBUTOR.md` | Opening prompt for project delegates: what binds, content stamped | curator |
 | `GUIDE.md` | Shared how-to, and rules the constitution points here, content stamped | curator |
-| `AGENTS.md` | Entry file that each harness reads first, with the file of each role | curator |
-| `CLAUDE.md` | Import of `AGENTS.md`, which Claude Code loads on its own | curator |
+| `AGENTS.md` | Entry file: a pointer to Claims and evidence, then the file of each role | curator |
+| `CLAUDE.md` | Imports of `AGENTS.md` and `CONSTITUTION.md` for Claude Code | curator |
 | `koch.nim`, `koch.nim.cfg` | Entry point of every check; `nim r koch <verb>` | curator |
 | `.gitignore`, `.gitattributes` | Artifacts and checkouts out, LF endings | curator |
 | `.github/workflows/check.yml` | Every job of `check`, and the `summarize` gate | curator |
@@ -292,9 +292,10 @@ and the shared allowance. This section adds only what differs for a curator.
     `curator/audit/PROVENANCE.md` or to the log.
 
     A rule written in two prompts is a copy that drifts, so write it once and point at it.
-    `BYTES_PROMPT` guards runaway growth and nothing finer. Remember that `CONTRIBUTOR.md` is
-    stamped apart from its sections of process. An edit of any other section, even a typo,
-    re-stamps every project (duty 1).
+    `BYTES_PROMPT` guards runaway growth and nothing finer. It does not count `CONSTITUTION.md`,
+    which `CLAUDE.md` imports, so each start of a delegate or a subagent also reads every article,
+    about 56,000 bytes. Remember that `CONTRIBUTOR.md` is stamped apart from its sections of
+    process. An edit of any other section, even a typo, re-stamps every project (duty 1).
 
 11. **Never** write code inside a contributor project, create a contributor project, or
     resolve a contributor's open question by an edit to their project. Answer it by a change

@@ -1,6 +1,6 @@
 # TypeScript style
 
-Version 1. This file spells version 7 of `AGENTS.md` in TypeScript. Each rule below names the
+Version 2. This file spells version 8 of `AGENTS.md` in TypeScript. Each rule below names the
 decision of `AGENTS.md` that it spells, as (VI.9). Copy this file into a project as `STYLE.md`,
 beside `AGENTS.md`.
 

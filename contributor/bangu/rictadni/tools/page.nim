@@ -127,6 +127,22 @@ proc fontFaces(shell: string): Table[string, string] =
   for k in 0 ..< names.len: result[names[k]] = readFile(paths[k])
 
 
+func filledTokens(shell, script: string): string =
+  ## Fill script and worked example `NAME_EXAMPLE` into shell, each as content of its element;
+  ##   refuse shell that holds token other than once in header comment and once in element.
+  ##   Apart from font faces, so suite fills real shell with no store (`test_page.nim`).
+  var example = EXAMPLES[0]
+  for each in EXAMPLES:
+    if each.name == NAME_EXAMPLE: example = each
+  result = shell
+  for (token, text) in [(TOKEN_SCRIPT, script), (TOKEN_EXAMPLE_TEXT, example.argument.escapeMarkup),
+      (TOKEN_EXAMPLE_ANSWER, example.answer.escapeMarkup)]:
+    if result.count(">" & token & "<") != 1 or result.count(token) != 2:
+      raise newException(ValueError, "Shell should hold token `" & token & "` once in header " &
+          "comment and once as content of its element.")
+    result = result.replace(">" & token & "<", ">" & text & "<")
+
+
 proc builtPage(script: string): string =
   ## Fill shell: each font face as `data:` source, then script; refuse token left unfilled.
   if "</script" in script.toLowerAscii:
@@ -139,15 +155,7 @@ proc builtPage(script: string): string =
         "url(data:" & mediaType(name) & ";base64," & encode(bytes) & ")")
   if "url(" & TOKEN_EMBED in result:
     raise newException(ValueError, "Shell should hold no font face build fills no more.")
-  var example = EXAMPLES[0]
-  for each in EXAMPLES:
-    if each.name == NAME_EXAMPLE: example = each
-  for (token, text) in [(TOKEN_SCRIPT, script), (TOKEN_EXAMPLE_TEXT, example.argument.escapeMarkup),
-      (TOKEN_EXAMPLE_ANSWER, example.answer.escapeMarkup)]:
-    if result.count(">" & token & "<") != 1 or result.count(token) != 2:
-      raise newException(ValueError, "Shell should hold token `" & token & "` once in header " &
-          "comment and once as content of its element.")
-    result = result.replace(">" & token & "<", ">" & text & "<")
+  result = result.filledTokens(script)
 
 
 proc writePage(): int =

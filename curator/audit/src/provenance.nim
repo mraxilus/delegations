@@ -57,6 +57,7 @@ const  #  TODO: Document.
   RULES* = ["CONSTITUTION.md", "STYLE.md", "CONTRIBUTOR.md", "EXAMPLES.md", "GUIDE.md"]
     ## Documents stamp covers, in digest order; CURATOR.md is excluded as curator-only.
   SECTIONS_PROCESS* = [
+    ("CONSTITUTION.md", "## Article XII: Claims and evidence"),
     ("CONTRIBUTOR.md", "## Read first, in this order"),
     ("CONTRIBUTOR.md", "## Every delegate begins here"),
     ("CONTRIBUTOR.md", "## Carry the unchecked list in the open"),
@@ -68,7 +69,7 @@ const  #  TODO: Document.
     ("GUIDE.md", "## Output contract"),
   ]
     ## Sections of process stamp leaves out, as rules document and heading line; every other
-    ##   section is stamped, and CONSTITUTION.md, STYLE.md and EXAMPLES.md list none.
+    ##   section is stamped, and STYLE.md and EXAMPLES.md list none.
   FIELDS* = ["Harness", "Author", "Date", "Style", "Rules", "Review"]
     ## Header rows every PROVENANCE.md carries.
   SOURCES_PORT* = @RULES & @["AGENTS.md", "GLOSSARY.md"]
