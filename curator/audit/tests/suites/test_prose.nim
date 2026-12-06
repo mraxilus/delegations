@@ -1,6 +1,7 @@
 ## Replicate Article VI.5: comments are telegraphic, i.e. hold no articles; VI.1: doc of Nim opens
 ##   with verb, and its summary line ends in period; and VI.10: claim of Nim comment opens with
-##   capital and closes with period, and names stand in backticks.
+##   capital and closes with period, and names stand in backticks; X.1: fence fix cannot read is
+##   reported in place of both.
 
 {.experimental: "strictFuncs".}
 
@@ -58,9 +59,13 @@ suite "Article VI":
         "while it waits for text",
     )]  # IV.4 echo value
     check checkProse(DIRECTORY_PARSER & "/src/a.nim", "## ro lo nu cmene\n", Syntax.Nim).len == 0
-    check checkProse(DIRECTORY_TAGGER & "/src/a.nim", "## ro lo nu cmene\n", Syntax.Nim).countIt(
-      it.brief.startsWith("doc opens with verb")
-    ) == 1  # beside form of its claim (VI.10)
+    check checkProse(DIRECTORY_TAGGER & "/src/a.nim", "## ro lo nu cmene\n", Syntax.Nim).mapIt(
+      it.brief.split(" (")[0]
+    ) == @[
+      "doc opens with verb stating purpose of its declaration",
+      "claim of comment opens with capital",
+      "claim of comment closes with period",
+    ]  # left out, beside form of its claim (VI.10)
     check checkProse("a.ts", "/** Width of row. */\nlet a = 1\n", Syntax.Slash).len == 0
 
 
@@ -80,7 +85,18 @@ suite "Article VI":
         "rows of table, and`; help: end the sentence of the summary line, or wrap it two " &
         "spaces deeper"),
     ]  # IV.4 echo value; fenced line and outline take none
-    check checkProse("nim.cfg", "hints:off  # Skip header row\n", Syntax.Hash).len == 0
+    check checkProse("nim.cfg", "# Skip header row\nhints:off\n", Syntax.Hash).len == 0
+
+
+  test "VI.10 file whose fence fix cannot read reports its fence alone, in every project":
+    # Case: claim and summary read off fenced lines, so fence fix cannot read leaves no lines to
+    #   read; `koch fix` and knoller report fence there. Domain: fence crossing bracket, beside
+    #   claim with no period, in project of English and in project keeping its own prose.
+    const source = "# Skip header row\nlet a = (1,\n#!fix off\n  2)\n#!fix on\n"
+    for path in ["x.nim", DIRECTORY_PARSER & "/src/a.nim"]:
+      check checkProse(path, source, Syntax.Nim).mapIt((it.line, it.brief.split(";")[0])) ==
+        @[(2, "fence closes outside bracket, string or comment it opens in, so fix leaves file " &
+          "as written (X.1)")]  # fault alone, at line of bracket
 
 
   test "VI.10 file of project keeping its own prose takes backticks of comment alone":
