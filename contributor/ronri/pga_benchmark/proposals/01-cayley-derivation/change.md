@@ -1,12 +1,30 @@
 # Cayley derivation as edits at pin
 
 Duals, interior products, antireverse and attitude read two of the three rules, in place of
-constructors of their own. The dot reads the transwedge 𝐚 ⩓ₖ 𝐛 where k = gr 𝐚 = gr 𝐛, as at pin.
-The parts split by the projective vectors in both algebras. The radius norm reads ∘ whole, so
-`filterGrades` loses its one caller, and both of its overloads stay, marked `used`. This change
-adds `applyMap` and `constructDot`. Every exported table keeps its name, shape and cells. The
-suites hold that the dot equals 𝐚ᵀ𝐆𝐛, as in Lengyel's figure 2.16. `cayleys.nim` is replaced
-whole, since its tables and constructors change together.
+constructors of their own. Each order of ⩔ₖ is the conjugate of that order of ⩓ₖ by complements,
+so one transwedge family comes from its sum. The dot reads the transwedge 𝐚 ⩓ₖ 𝐛 where
+k = gr 𝐚 = gr 𝐛, as at pin. The parts split by the projective vectors in both algebras. This
+change adds `applyMap` and `constructDot`. `cayleys.nim` is replaced whole, since its tables and
+constructors change together.
+
+Some code loses its last reader:
+
+- `constructProductExterior` loses its `Anti` branch, which no caller reached, and the two
+  parameters that only this branch read.
+- `Spatiality` has no reader in the library. It stays, marked `used`, because the tests read it.
+- The radius norm reads ∘ whole, so `filterGrades` loses its one caller. Both of its overloads
+  stay, marked `used`.
+
+Every exported table keeps its name and shape. Each cell keeps its net terms, that is the same
+bases with the signs summed and the zero sums dropped. The conjugate ⩔ₖ keeps some pairs of terms
+that cancel, in another order than the sum at pin, so the terms of a cell can differ.
+
+The suite `Internal: Cayley routes` of the library holds each route of the library map into each
+Cayley table, solid or faded. It also holds each constructor at pin that this change replaces, as
+test code. Each route and each constructor must equal the table of the library in the net terms
+of each cell. Each route has a test of its own, so the library map can name the test of each
+line. A route that holds in one algebra alone skips in the other. The suite holds that the dot
+equals 𝐚ᵀ𝐆𝐛, as in Lengyel's figure 2.16.
 
 ### Order of edits
 
@@ -21,7 +39,10 @@ below:
   `reverse` and in `constructProductGeometric`. After this proposal, its edit quotes those lines.
 - The changes `doc-comments` and `doc-comments-2` edit `pga/cayleys.nim` too. If this proposal
   lands second, its Replace carries their text under a new digest. If a change lands second, its
-  edits of that file apply as written.
+  edits of that file apply as written, with two exceptions. Two edits of `doc-comments` quote
+  lines that this proposal rewrites: the type section with `Spatiality`, and the doc of
+  `constructProductsTransitional`. If `doc-comments` lands second, these two edits quote the
+  lines of this proposal again.
 - The edit of `doc-comments` that quotes `  CAYLEYS_DOT* = block:` applies after this proposal
   too. It then gives a doc to one table constant, and this proposal gives none. The header of
   this file states the dot already.
@@ -55,21 +76,910 @@ suite "Chapter 2":
     check c == "E412"
 
 
-  test "constructProductsTransitional(complement, dual: Cayley1D, ...): array[Order, Cayley2D]":
-    const (contraction, dot) = block:
-      var contraction, dot: Cayley2D
-      for k in Order:
-        for m in Basis:
-          if Order(m.grade) != k: continue
-          for n in Basis:
-            contraction[n][m].add(CAYLEYS_WEDGES_TRANS.base[k][m][n])
-      for n in Basis:  # 𝐦ᵀ𝐆𝐧: scalar wherever 𝐆 maps one basis onto other.
-        for term in CAYLEYS_EXOMORPHISM_METRIC.base[n]:
-          dot[term.basis][n].add BasisSigned(basis: Basis.scalar, is_negated: term.is_negated)
-      (contraction, dot)
-    check CAYLEYS_WEDGES_TRANS.base[Order.low] == CAYLEYS_WEDGE.base  # 𝐦 ⩓₀ 𝐧 = 𝐦 ∧ 𝐧
-    check contraction == CAYLEYS_INTERIOR.anti.bulk.right  # 𝐦 ⩓ₖ 𝐧 where k = gr 𝐦 is 𝐧 ∨ 𝐦★
-    check dot == CAYLEYS_DOT.base  # 𝐦 ⩓ₖ 𝐧 where k = gr 𝐦 = gr 𝐧 is 𝐦ᵀ𝐆𝐧
+func isEqualNet(a, b: seq[BasisSigned]): bool {.compileTime.} =
+  ## Determine if two cells hold same net terms, i.e. same bases with signs summed.
+  var counts: array[Basis, int]
+  for term in a: counts[term.basis] += (if term.is_negated: -1 else: 1)
+  for term in b: counts[term.basis] -= (if term.is_negated: -1 else: 1)
+  for count in counts:
+    if count != 0: return false
+  true
+
+
+func countCellsDiffering(a, b: Cayley1D): int {.compileTime.} =
+  ## Count cells of two maps whose net terms differ.
+  for operand in Basis:
+    if not isEqualNet(a[operand], b[operand]): inc result
+
+
+func countCellsDiffering(a, b: Cayley2D): int {.compileTime.} =
+  ## Count cells of two products whose net terms differ.
+  for m in Basis:
+    for n in Basis:
+      if not isEqualNet(a[m][n], b[m][n]): inc result
+
+
+func countCellsDiffering[T](a, b: Chiral[T]): int {.compileTime.} =
+  ## Count cells whose net terms differ, over left and right tables.
+  countCellsDiffering(a.left, b.left) + countCellsDiffering(a.right, b.right)
+
+
+func countCellsDiffering[T](a, b: Formal[T]): int {.compileTime.} =
+  ## Count cells whose net terms differ, over round tables and, in CGA, flat ones.
+  when IS_RIGID: countCellsDiffering(a.round, b.round)
+  else: countCellsDiffering(a.round, b.round) + countCellsDiffering(a.flat, b.flat)
+
+
+func countCellsDiffering[T](a, b: Partial[T]): int {.compileTime.} =
+  ## Count cells whose net terms differ, over bulk and weight tables.
+  countCellsDiffering(a.bulk, b.bulk) + countCellsDiffering(a.weight, b.weight)
+
+
+func mapTerms(map: Cayley1D, terms: seq[BasisSigned]): seq[BasisSigned] {.compileTime.} =
+  ## Map sum of terms through 1D table, term by term.
+  for term in terms:
+    for term_map in map[term.basis]:
+      result.add BasisSigned(
+        basis: term_map.basis,
+        is_negated: term.is_negated xor term_map.is_negated,
+      )
+
+
+func multiplyTerms(cayley: Cayley2D; a, b: seq[BasisSigned]): seq[BasisSigned] {.compileTime.} =
+  ## Multiply two sums of terms through 2D table, pair of terms by pair.
+  for term_a in a:
+    for term_b in b:
+      for term in cayley[term_a.basis][term_b.basis]:
+        result.add BasisSigned(
+          basis: term.basis,
+          is_negated: term_a.is_negated xor term_b.is_negated xor term.is_negated,
+        )
+
+
+func constructConjugate(cayley: Cayley1D): Cayley1D {.compileTime.} =
+  ## Construct conjugate of map by complements, e.g. 𝔾𝐮 = ⟨𝐆𝐮̄⟩̲ from 𝐆.
+  for b in Basis:
+    result[b] = CAYLEYS_COMPLEMENT.left.mapTerms(cayley.mapTerms(CAYLEYS_COMPLEMENT.right[b]))
+
+
+func constructConjugate(cayley: Cayley2D): Cayley2D {.compileTime.} =
+  ## Construct conjugate of product by complements, e.g. 𝐚 ∨ 𝐛 = ⟨𝐚̄ ∧ 𝐛̄⟩̲ from wedge.
+  for m in Basis:
+    for n in Basis:
+      let product = cayley.multiplyTerms(CAYLEYS_COMPLEMENT.right[m], CAYLEYS_COMPLEMENT.right[n])
+      result[m][n] = CAYLEYS_COMPLEMENT.left.mapTerms(product)
+
+
+func constructMapByConstant(cayley: Cayley2D, constant: BasisSigned): Cayley1D {.compileTime.} =
+  ## Construct map that fixes right operand of product, e.g. 𝐮 ↦ 𝐮 ∨ 𝐞̄ᵒ for attitude.
+  for b in Basis:
+    result[b] = cayley.multiplyTerms(@[b.toSigned], @[constant])
+
+
+func constructInner(cayley: Cayley2D): Cayley2D {.compileTime.} =
+  ## Construct inner product from interior one, keeping cells whose operands share grade.
+  for m in Basis:
+    for n in Basis:
+      if m.grade == n.grade: result[m][n] = cayley[m][n]
+
+
+func constructProductExteriorAtPin(
+  complements: Chiral[Cayley1D], spatiality: Spatiality
+): Cayley2D {.compileTime.} =
+  ## Construct Cayley table for exterior/(anti)wedge product, as constructor at pin.
+  for m in Basis:
+    for n in Basis:
+      # Retrieve product reduction if not degenerate.
+      let product = case spatiality
+        of Spatiality.Base: multiplyExterior(m.toSigned, n.toSigned)
+        of Spatiality.Anti: multiplyExterior(
+          complements.right[m].toSigned,
+          complements.right[n].toSigned,
+        )
+      if product.is_degenerate: continue
+
+      # Construct exterior product mappings.
+      result[m][n].add(case spatiality
+        of Spatiality.Base: product.basis
+        of Spatiality.Anti:
+          let product_complement = complements.left[product.basis.basis].toSigned
+          BasisSigned(
+            basis: product_complement.basis,
+            is_negated: product.basis.is_negated xor product_complement.is_negated,
+          )
+      )
+
+
+func constructDualAtPin(
+  exomorphisms: Spatial[Cayley1D],
+  complements: Chiral[Cayley1D],
+  spatiality: Spatiality,
+  chirality: Chirality,
+): Cayley1D {.compileTime.} =
+  ## Construct Cayley table for left/right (anti)dual, as constructor at pin.
+  let
+    exomorphism = case spatiality
+      of Spatiality.Base: exomorphisms.base
+      of Spatiality.Anti: exomorphisms.anti
+    complement = case chirality
+      of Chirality.Left: complements.left
+      of Chirality.Right: complements.right
+
+  # Complement image of each operand under exomorphism.
+  for operand, product in exomorphism:
+    if product.len == 0: continue
+    let
+      product_signed = product.toSigned
+      product_complement = complement[product_signed.basis].toSigned
+    result[operand] = @[BasisSigned(
+      basis: product_complement.basis,
+      is_negated: product_signed.is_negated xor product_complement.is_negated,
+    )]
+
+
+func constructDualsAtPin(spatiality: Spatiality): Chiral[Cayley1D] {.compileTime.} =
+  ## Construct left and right (anti)dual by constructor at pin, one call each.
+  Chiral[Cayley1D](
+    left: constructDualAtPin(
+      CAYLEYS_EXOMORPHISM_METRIC, CAYLEYS_COMPLEMENT, spatiality, Chirality.Left
+    ),
+    right: constructDualAtPin(
+      CAYLEYS_EXOMORPHISM_METRIC, CAYLEYS_COMPLEMENT, spatiality, Chirality.Right
+    ),
+  )
+
+
+func constructProductTransitionalAtPin(
+  order: Order;
+  complement, dual: Cayley1D;
+  wedges: Spatial[Cayley2D];
+  chirality: Chirality;
+  spatiality: Spatiality
+): Cayley2D {.compileTime.} =
+  ## Construct Cayley table for selected order of transitional product, as direct sum at pin.
+  ##   I.e. 𝐚 ⩓ₖ 𝐛 = Σ (𝐜̲ ∨ 𝐚) ∧ (𝐛 ∨ 𝐜★) where gr 𝐜 = k,
+  ##     and 𝐚 ⩔ₖ 𝐛 = Σ (𝐜̲ ∧ 𝐚) ∨ (𝐛 ∧ 𝐜☆) where n − gr 𝐜 = k.
+
+  # Determine orientation of wedges.
+  let
+    wedge_outer = case spatiality
+      of Spatiality.Base: wedges.anti
+      of Spatiality.Anti: wedges.base
+    wedge_inner = case spatiality
+      of Spatiality.Base: wedges.base
+      of Spatiality.Anti: wedges.anti
+
+  # Sum one term for each basis 𝐜 of order, over each pair of operands.
+  for c in Basis:
+    # Skip over grades of different orders.
+    let order_c = case spatiality
+      of Spatiality.Base: Order(c.grade)
+      of Spatiality.Anti: Order(c.gradeAnti)
+    if order_c != order: continue
+
+    # Detect if dual degenerates.
+    if dual[c].len == 0: continue
+
+    # Determine sides for each operator.
+    let
+      c_complement = complement[c].toSigned
+      c_dual = dual[c].toSigned
+      operators = case chirality
+        of Chirality.Left: Chiral[Basis](left: c_dual.basis, right: c_complement.basis)
+        of Chirality.Right: Chiral[Basis](left: c_complement.basis, right: c_dual.basis)
+
+    # Reduce left side product for each left operand.
+    for m in Basis:
+      let products_left = wedge_outer[operators.left][m]
+      if products_left.len == 0: continue
+
+      # Reduce right side product for each right operand.
+      for n in Basis:
+        let products_right = wedge_outer[n][operators.right]
+        if products_right.len == 0: continue
+
+        # Reduce product between both sides.
+        let
+          product_left = products_left.toSigned
+          product_right = products_right.toSigned
+          products_center = wedge_inner[product_left.basis][product_right.basis]
+        if products_center.len == 0: continue
+
+        # Construct transitional product mappings.
+        let
+          product_center = products_center.toSigned
+          is_negated = (
+            c_dual.is_negated xor
+            c_complement.is_negated xor
+            product_left.is_negated xor
+            product_center.is_negated xor
+            product_right.is_negated
+          )
+        result[m][n].add BasisSigned(basis: product_center.basis, is_negated: is_negated)
+
+
+func constructProductInteriorAtPin(
+  duals: Spatial[Chiral[Cayley1D]];
+  wedges: Spatial[Cayley2D];
+  space_dual, space_wedge: Spatiality;
+  chirality: Chirality
+): Cayley2D {.compileTime.} =
+  ## Construct Cayley table for specific interior product, as constructor at pin.
+  let
+    dual = case space_dual
+      of Spatiality.Base:
+        case chirality
+        of Chirality.Left: duals.base.left
+        of Chirality.Right: duals.base.right
+      of Spatiality.Anti:
+        case chirality
+        of Chirality.Left: duals.anti.left
+        of Chirality.Right: duals.anti.right
+    wedge = case space_wedge
+      of Spatiality.Base: wedges.base
+      of Spatiality.Anti: wedges.anti
+
+  # Multiply other operand by dual of one operand.
+  for m in Basis:
+    for n in Basis:
+      # Skip if necessary dual is degenerate.
+      let is_degenerate = case chirality
+        of Chirality.Left: dual[m].len == 0
+        of Chirality.Right: dual[n].len == 0
+      if is_degenerate: continue
+
+      # Retrieve product reduction.
+      let
+        dual_signed = case chirality
+          of Chirality.Left: dual[m].toSigned
+          of Chirality.Right: dual[n].toSigned
+        product = case chirality
+          of Chirality.Left: wedge[dual_signed.basis][n]
+          of Chirality.Right: wedge[m][dual_signed.basis]
+
+      # Construct interior product mappings.
+      for term in product:
+        result[m][n].add BasisSigned(
+          basis: term.basis,
+          is_negated: dual_signed.is_negated xor term.is_negated,
+        )
+
+
+func constructProductInteriorAtPin(
+  wedges_trans: array[Order, Cayley2D], spatiality: Spatiality, as_inner = false
+): Cayley2D {.compileTime.} =
+  ## Construct interior or inner product from transwedge, as constructor at pin.
+  ##   I.e. 𝐚 ∨ 𝐛★ = 𝐛 ⩓ₖ 𝐚 where k = gr 𝐛, or 𝐚 ∙ 𝐛 = 𝐚 ⩓ₖ 𝐛 where k = gr 𝐚 = gr 𝐛.
+  ##   Space must agree with transwedges, by antigrade for ⩔ₖ.
+  for k in Order:
+    for m in Basis:
+
+      # Reduce transwedge to interior.
+      let order_m = case spatiality
+        of Spatiality.Base: Order(m.grade)
+        of Spatiality.Anti: Order(m.gradeAnti)
+      if order_m != k: continue
+
+      # Keep cells of equal grades for inner product, else swap operands for interior one.
+      for n in Basis:
+        if as_inner and m.grade == n.grade:
+          result[m][n].add(wedges_trans[k][m][n])
+        elif not as_inner:
+          result[n][m].add(wedges_trans[k][m][n])
+
+
+func constructProductsInteriorAtPin(
+  space_dual, space_wedge: Spatiality
+): Chiral[Cayley2D] {.compileTime.} =
+  ## Construct left and right interior product by constructor at pin, one call each.
+  Chiral[Cayley2D](
+    left: constructProductInteriorAtPin(
+      CAYLEYS_DUAL, CAYLEYS_WEDGE, space_dual, space_wedge, Chirality.Left
+    ),
+    right: constructProductInteriorAtPin(
+      CAYLEYS_DUAL, CAYLEYS_WEDGE, space_dual, space_wedge, Chirality.Right
+    ),
+  )
+
+
+func constructReverseAtPin(spatiality: Spatiality): Cayley1D {.compileTime.} =
+  ## Construct Cayley table for (anti)reverse, as constructor at pin.
+  ##   I.e. (−1)^(k(k−1)/2) 𝐮 where k = gr 𝐮, or k = n − gr 𝐮 for antireverse.
+  for b in Basis:
+    let
+      grade = case spatiality
+        of Spatiality.Base: int(b.grade)
+        of Spatiality.Anti: int(b.gradeAnti)
+      is_negated = ((int(grade * (grade - 1)) div 2) and 1) == 1
+    result[b] = @[BasisSigned(basis: b, is_negated: is_negated)]
+
+
+func constructProductExteriorByDigits(): Cayley2D {.compileTime.} =
+  ## Construct wedge by joining vector factors, with one sign for each swap to order of product.
+  ##   I.e. 𝐞ᵢ ∧ 𝐞ⱼ = −𝐞ⱼ ∧ 𝐞ᵢ, so 𝐞ᵢ ∧ 𝐞ᵢ = 0.
+  for m in Basis:
+    for n in Basis:
+      # Skip product where factor repeats.
+      let digits = $m.toDigits & $n.toDigits
+      var is_degenerate = false
+      for i, d in digits:
+        if digits.find(d) != i: is_degenerate = true
+      if is_degenerate: continue
+
+      # Count swaps that sort joined factors into order of product basis.
+      let
+        product = BasisDigits(digits).toBasis
+        digits_product = $product.toDigits
+      var swaps = 0
+      for i in 0..<digits.len:
+        for j in i + 1 ..< digits.len:
+          if digits_product.find(digits[i]) > digits_product.find(digits[j]): inc swaps
+      result[m][n] = @[BasisSigned(basis: product, is_negated: (swaps and 1) == 1)]
+
+
+func constructComplementByWedge(chirality: Chirality): Cayley1D {.compileTime.} =
+  ## Construct complement as basis whose wedge with operand gives 𝟙, i.e. 𝐮̲ ∧ 𝐮 = 𝟙 = 𝐮 ∧ 𝐮̄.
+  for b in Basis:
+    for c in Basis:
+      let product = case chirality
+        of Chirality.Left: CAYLEYS_WEDGE.base[c][b]
+        of Chirality.Right: CAYLEYS_WEDGE.base[b][c]
+      if product.len == 1 and product[0].basis == Basis.scalarAnti:
+        result[b].add BasisSigned(basis: c, is_negated: product[0].is_negated)
+
+
+func constructComplementLeftBySign(): Cayley1D {.compileTime.} =
+  ## Construct left complement as right complement signed by grade, i.e. (−1)^(k(n−k)) 𝐮̄.
+  for b in Basis:
+    let is_negated = (int(b.grade) * int(b.gradeAnti) and 1) == 1
+    for term in CAYLEYS_COMPLEMENT.right[b]:
+      result[b].add BasisSigned(basis: term.basis, is_negated: term.is_negated xor is_negated)
+
+
+func constructExomorphismMetricByWedge(): Cayley1D {.compileTime.} =
+  ## Construct 𝐆 as wedge of 𝖌 on each vector factor, i.e. 𝐆(𝐚 ∧ 𝐛) = 𝐆𝐚 ∧ 𝐆𝐛.
+  for b in Basis:
+    var terms = CAYLEY_METRIC[Basis.scalar]
+    for d in b.toDigits:
+      terms = CAYLEYS_WEDGE.base.multiplyTerms(terms, CAYLEY_METRIC[BasisDigits($d).toBasis])
+    result[b] = terms
+
+
+func constructDualsByComplement(exomorphism: Cayley1D): Chiral[Cayley1D] {.compileTime.} =
+  ## Construct left and right dual as complement of image of metric, i.e. 𝐮★ = ⟨𝐆𝐮⟩̄.
+  for b in Basis:
+    result.left[b] = CAYLEYS_COMPLEMENT.left.mapTerms(exomorphism[b])
+    result.right[b] = CAYLEYS_COMPLEMENT.right.mapTerms(exomorphism[b])
+
+
+func constructPartsByFactors(): Partial[Formal[Cayley1D]] {.compileTime.} =
+  ## Construct each part as identity on bases whose projective vectors match it.
+  ##   I.e. 𝐮 = 𝐮● + 𝐮○ + 𝐮■ + 𝐮□, where 𝐞ᵒ is in 𝐮○ and 𝐮□, and 𝐞∞ is in 𝐮■ and 𝐮□.
+  let digit_origin = ($Basis.origin.toDigits)[0]
+  for b in Basis:
+    let
+      digits = $b.toDigits
+      is_weight = digits.find(digit_origin) >= 0
+      cell = @[b.toSigned]
+    when IS_RIGID:
+      if is_weight: result.weight.round[b] = cell
+      else: result.bulk.round[b] = cell
+    else:
+      let is_flat = digits.find(($Basis.infinity.toDigits)[0]) >= 0
+      if is_weight and is_flat: result.weight.flat[b] = cell
+      elif is_weight: result.weight.round[b] = cell
+      elif is_flat: result.bulk.flat[b] = cell
+      else: result.bulk.round[b] = cell
+
+
+func countCellsDifferingTranswedges(spatiality: Spatiality): int {.compileTime.} =
+  ## Count cells whose net terms differ between each order of library and direct sum at pin.
+  ##   Compares order by order, since Nim 2.4.0 at 6D stops on constant of one family alone.
+  let dual = case spatiality
+    of Spatiality.Base: CAYLEYS_DUAL.base.right
+    of Spatiality.Anti: CAYLEYS_DUAL.anti.right
+  for order in Order:
+    let reference = constructProductTransitionalAtPin(
+      order,
+      CAYLEYS_COMPLEMENT.left,
+      dual,
+      CAYLEYS_WEDGE,
+      Chirality.Right,
+      spatiality,
+    )
+    result += (case spatiality
+      of Spatiality.Base: countCellsDiffering(reference, CAYLEYS_WEDGES_TRANS.base[order])
+      of Spatiality.Anti: countCellsDiffering(reference, CAYLEYS_WEDGES_TRANS.anti[order])
+    )
+
+
+func countCellsDifferingTranswedgesConjugate(): int {.compileTime.} =
+  ## Count cells whose net terms differ between each order of ⩔ₖ and conjugate of that ⩓ₖ.
+  ##   Compares order by order, since Nim 2.4.0 at 6D stops on constant of one family alone.
+  for order in Order:
+    result += countCellsDiffering(
+      CAYLEYS_WEDGES_TRANS.base[order].constructConjugate,
+      CAYLEYS_WEDGES_TRANS.anti[order],
+    )
+
+
+func constructProductInteriorByDual(
+  cayley: Cayley2D, duals: Chiral[Cayley1D]
+): Chiral[Cayley2D] {.compileTime.} =
+  ## Construct interior product as product with dual of left or right operand, e.g. 𝐚 ∨ 𝐛★.
+  for m in Basis:
+    for n in Basis:
+      result.left[m][n] = cayley.multiplyTerms(duals.left[m], @[n.toSigned])
+      result.right[m][n] = cayley.multiplyTerms(@[m.toSigned], duals.right[n])
+
+
+func constructDotByMetric(exomorphism: Cayley1D, unit: Basis): Cayley2D {.compileTime.} =
+  ## Construct dot as bilinear form of metric, i.e. 𝐚ᵀ𝐆𝐛, or (𝐚ᵀ𝔾𝐛)𝟙 for antidot.
+  for n in Basis:
+    for term in exomorphism[n]:
+      result[term.basis][n].add BasisSigned(basis: unit, is_negated: term.is_negated)
+
+
+func constructProductGeometricBySum(
+  spatiality: Spatiality, as_pin = false
+): Cayley2D {.compileTime.} =
+  ## Construct (anti)product as signed sum of transwedge orders, i.e. Σ (−1)^(k(k−1)/2) 𝐚 ⩓ₖ 𝐛.
+  ##   Reads orders of library, or direct sums at pin where `as_pin`.
+  let dual = case spatiality
+    of Spatiality.Base: CAYLEYS_DUAL.base.right
+    of Spatiality.Anti: CAYLEYS_DUAL.anti.right
+  for order in Order:
+    let
+      k = int(order)
+      is_negated = (k * (k - 1) div 2 and 1) == 1
+      cayley =
+        if as_pin:
+          constructProductTransitionalAtPin(
+            order,
+            CAYLEYS_COMPLEMENT.left,
+            dual,
+            CAYLEYS_WEDGE,
+            Chirality.Right,
+            spatiality,
+          )
+        else:
+          case spatiality
+          of Spatiality.Base: CAYLEYS_WEDGES_TRANS.base[order]
+          of Spatiality.Anti: CAYLEYS_WEDGES_TRANS.anti[order]
+    for m in Basis:
+      for n in Basis:
+        for term in cayley[m][n]:
+          result[m][n].add BasisSigned(
+            basis: term.basis,
+            is_negated: term.is_negated xor is_negated,
+          )
+
+
+func constructNormsSquaredByPart(): Partial[Formal[Cayley2D]] {.compileTime.} =
+  ## Construct each squared norm as its part times itself, i.e. ‖𝐮‖●² = 𝐮●ᵀ𝐮●.
+  ##   Bulk norms land on 𝟏, weight norms on 𝟙.
+
+  func constructNormSquared(part: Cayley1D, unit: Basis): Cayley2D {.compileTime.} =
+    ## Construct squared norm of one part, over each pair of operands it maps onto one basis.
+    var preimages: array[Basis, seq[BasisSigned]]
+    for operand in Basis:
+      for term in part[operand]:
+        preimages[term.basis].add BasisSigned(basis: operand, is_negated: term.is_negated)
+
+    # Multiply each pair of operands landing on one basis.
+    for terms in preimages:
+      for m in terms:
+        for n in terms:
+          result[m.basis][n.basis].add BasisSigned(
+            basis: unit,
+            is_negated: m.is_negated xor n.is_negated,
+          )
+
+  # Square each part of each form, bulk onto 𝟏 and weight onto 𝟙.
+  when IS_RIGID:
+    Partial[Formal[Cayley2D]](
+      bulk: Formal[Cayley2D](round: constructNormSquared(CAYLEYS_PARTS.bulk.round, Basis.scalar)),
+      weight: Formal[Cayley2D](
+        round: constructNormSquared(CAYLEYS_PARTS.weight.round, Basis.scalarAnti),
+      ),
+    )
+  else:
+    Partial[Formal[Cayley2D]](
+      bulk: Formal[Cayley2D](
+        round: constructNormSquared(CAYLEYS_PARTS.bulk.round, Basis.scalar),
+        flat: constructNormSquared(CAYLEYS_PARTS.bulk.flat, Basis.scalar),
+      ),
+      weight: Formal[Cayley2D](
+        round: constructNormSquared(CAYLEYS_PARTS.weight.round, Basis.scalarAnti),
+        flat: constructNormSquared(CAYLEYS_PARTS.weight.flat, Basis.scalarAnti),
+      ),
+    )
+
+
+func constructReverseByWedge(): Cayley1D {.compileTime.} =
+  ## Construct reverse as wedge of vector factors in reverse order, i.e. 𝐞ₖ ∧ ⋯ ∧ 𝐞₁.
+  for b in Basis:
+    let digits = $b.toDigits
+    var terms = @[Basis.scalar.toSigned]
+    for i in countdown(digits.high, 0):
+      terms = CAYLEYS_WEDGE.base.multiplyTerms(terms, @[BasisDigits($digits[i]).toBasis.toSigned])
+    result[b] = terms
+
+
+
+suite "Internal: Cayley routes":
+  #  Hold each route of library map into each Cayley table, one test for each route.
+  #    Route at pin is constructor this change replaces, held as test code.
+  #    Compare by net terms of each cell, i.e. same bases with signs summed, zero sums dropped.
+  #      Conjugate ⩔ₖ keeps pairs of cancelling terms in other order than direct sum at pin.
+  #    Compare in compile-time functions, as count of differing cells.
+  #      Nim 2.4.0 at 6D stops on constant of one transwedge family alone.
+  #    Route that holds in one algebra alone skips in other, as map colours it.
+  test "Wedge equals vector factors joined, with one sign for each swap":
+    const differing = countCellsDiffering(constructProductExteriorByDigits(), CAYLEYS_WEDGE.base)
+    check differing == 0  # 2.1, 2.4
+
+
+  test "Left complement equals basis whose wedge on left gives 𝟙":
+    const differing = countCellsDiffering(
+      constructComplementByWedge(Chirality.Left),
+      CAYLEYS_COMPLEMENT.left,
+    )
+    check differing == 0  # 2.20
+
+
+  test "Right complement equals basis whose wedge on right gives 𝟙":
+    const differing = countCellsDiffering(
+      constructComplementByWedge(Chirality.Right),
+      CAYLEYS_COMPLEMENT.right,
+    )
+    check differing == 0  # 2.19
+
+
+  test "Left complement equals right complement signed by grade":
+    const differing = countCellsDiffering(constructComplementLeftBySign(), CAYLEYS_COMPLEMENT.left)
+    check differing == 0  # 2.21
+
+
+  test "Antiwedge equals conjugate of wedge":
+    const differing = countCellsDiffering(CAYLEYS_WEDGE.base.constructConjugate, CAYLEYS_WEDGE.anti)
+    check differing == 0  # 2.25
+
+
+  test "Antiwedge equals exterior constructor at pin":
+    const differing = countCellsDiffering(
+      constructProductExteriorAtPin(CAYLEYS_COMPLEMENT, Spatiality.Anti),
+      CAYLEYS_WEDGE.anti,
+    )
+    check differing == 0  # 𝐚 ∨ 𝐛 = ⟨𝐚̄ ∧ 𝐛̄⟩̲, by complements of each pair of factors at pin
+
+
+  test "𝐆 equals wedge of metric on each vector factor":
+    const differing = countCellsDiffering(
+      constructExomorphismMetricByWedge(),
+      CAYLEYS_EXOMORPHISM_METRIC.base,
+    )
+    check differing == 0  # 𝐆(𝐚 ∧ 𝐛) = 𝐆𝐚 ∧ 𝐆𝐛
+
+
+  test "𝔾 equals conjugate of 𝐆":
+    const differing = countCellsDiffering(
+      CAYLEYS_EXOMORPHISM_METRIC.base.constructConjugate,
+      CAYLEYS_EXOMORPHISM_METRIC.anti,
+    )
+    check differing == 0  # figure 2.16
+
+
+  test "Bulk duals equal complement of 𝐆𝐮":
+    const differing = countCellsDiffering(
+      constructDualsByComplement(CAYLEYS_EXOMORPHISM_METRIC.base),
+      CAYLEYS_DUAL.base,
+    )
+    check differing == 0  # figure 2.16
+
+
+  test "Bulk duals equal dual constructor at pin":
+    const differing = countCellsDiffering(constructDualsAtPin(Spatiality.Base), CAYLEYS_DUAL.base)
+    check differing == 0  # 𝐮★ = ⟨𝐆𝐮⟩̄, one call for each side at pin
+
+
+  test "Weight duals equal complement of 𝔾𝐮":
+    const differing = countCellsDiffering(
+      constructDualsByComplement(CAYLEYS_EXOMORPHISM_METRIC.anti),
+      CAYLEYS_DUAL.anti,
+    )
+    check differing == 0  # figure 2.16
+
+
+  test "Weight duals equal dual constructor at pin":
+    const differing = countCellsDiffering(constructDualsAtPin(Spatiality.Anti), CAYLEYS_DUAL.anti)
+    check differing == 0  # 𝐮☆ = ⟨𝔾𝐮⟩̄, one call for each side at pin
+
+
+  test "Parts equal identity, split by projective vectors":
+    const differing = countCellsDiffering(constructPartsByFactors(), CAYLEYS_PARTS)
+    check differing == 0  # 𝐮 = 𝐮● + 𝐮○ + 𝐮■ + 𝐮□
+
+
+  test "Parts equal 𝐆 and 𝔾 in RGA":
+    when IS_CONFORMAL: skip()  # CGA 𝐆 exchanges 𝐞ᵒ and 𝐞∞, so 𝐆𝐮 is not 𝐮●.
+    else:
+      const
+        differing_bulk = countCellsDiffering(
+          CAYLEYS_EXOMORPHISM_METRIC.base,
+          CAYLEYS_PARTS.bulk.round,
+        )
+        differing_weight = countCellsDiffering(
+          CAYLEYS_EXOMORPHISM_METRIC.anti,
+          CAYLEYS_PARTS.weight.round,
+        )
+      check differing_bulk == 0  # 𝐮● = 𝐆𝐮
+      check differing_weight == 0  # 𝐮○ = 𝔾𝐮
+
+
+  test "Transwedge equals sum over bases of each order":
+    const differing = countCellsDifferingTranswedges(Spatiality.Base)
+    check differing == 0  # 𝐚 ⩓ₖ 𝐛 = Σ (𝐜̲ ∨ 𝐚) ∧ (𝐛 ∨ 𝐜★) where gr 𝐜 = k
+
+
+  test "Transwedge of order zero equals wedge":
+    const differing = countCellsDiffering(CAYLEYS_WEDGES_TRANS.base[Order(0)], CAYLEYS_WEDGE.base)
+    check differing == 0  # 𝐚 ⩓₀ 𝐛 = 𝐚 ∧ 𝐛
+
+
+  test "Antitranswedge equals conjugate of transwedge, order by order":
+    const differing = countCellsDifferingTranswedgesConjugate()
+    check differing == 0  # 𝐚 ⩔ₖ 𝐛 = ⟨𝐚̄ ⩓ₖ 𝐛̄⟩̲
+
+
+  test "Antitranswedge equals direct sum at pin, order by order":
+    const differing = countCellsDifferingTranswedges(Spatiality.Anti)
+    check differing == 0  # 𝐚 ⩔ₖ 𝐛 = Σ (𝐜̲ ∧ 𝐚) ∨ (𝐛 ∧ 𝐜☆) where n − gr 𝐜 = k
+
+
+  test "Bulk expansion equals wedge with bulk dual of one operand":
+    const differing = countCellsDiffering(
+      constructProductInteriorByDual(CAYLEYS_WEDGE.base, CAYLEYS_DUAL.base),
+      CAYLEYS_INTERIOR.base.bulk,
+    )
+    check differing == 0  # 𝐚 ∧ 𝐛★, and 𝐚★ ∧ 𝐛 by left dual
+
+
+  test "Weight expansion equals wedge with weight dual of one operand":
+    const differing = countCellsDiffering(
+      constructProductInteriorByDual(CAYLEYS_WEDGE.base, CAYLEYS_DUAL.anti),
+      CAYLEYS_INTERIOR.base.weight,
+    )
+    check differing == 0  # 𝐚 ∧ 𝐛☆, and 𝐚☆ ∧ 𝐛 by left dual
+
+
+  test "Bulk contraction equals antiwedge with bulk dual of one operand":
+    const differing = countCellsDiffering(
+      constructProductInteriorByDual(CAYLEYS_WEDGE.anti, CAYLEYS_DUAL.base),
+      CAYLEYS_INTERIOR.anti.bulk,
+    )
+    check differing == 0  # 𝐚 ∨ 𝐛★, and 𝐚★ ∨ 𝐛 by left dual
+
+
+  test "Weight contraction equals antiwedge with weight dual of one operand":
+    const differing = countCellsDiffering(
+      constructProductInteriorByDual(CAYLEYS_WEDGE.anti, CAYLEYS_DUAL.anti),
+      CAYLEYS_INTERIOR.anti.weight,
+    )
+    check differing == 0  # 𝐚 ∨ 𝐛☆, and 𝐚☆ ∨ 𝐛 by left dual
+
+
+  test "Bulk expansion equals interior constructor at pin":
+    const differing = countCellsDiffering(
+      constructProductsInteriorAtPin(Spatiality.Base, Spatiality.Base),
+      CAYLEYS_INTERIOR.base.bulk,
+    )
+    check differing == 0  # 𝐚 ∧ 𝐛★, one call for each side at pin
+
+
+  test "Weight expansion equals interior constructor at pin":
+    const differing = countCellsDiffering(
+      constructProductsInteriorAtPin(Spatiality.Anti, Spatiality.Base),
+      CAYLEYS_INTERIOR.base.weight,
+    )
+    check differing == 0  # 𝐚 ∧ 𝐛☆, one call for each side at pin
+
+
+  test "Bulk contraction equals interior constructor at pin":
+    const differing = countCellsDiffering(
+      constructProductsInteriorAtPin(Spatiality.Base, Spatiality.Anti),
+      CAYLEYS_INTERIOR.anti.bulk,
+    )
+    check differing == 0  # 𝐚 ∨ 𝐛★, one call for each side at pin
+
+
+  test "Weight contraction equals interior constructor at pin":
+    const differing = countCellsDiffering(
+      constructProductsInteriorAtPin(Spatiality.Anti, Spatiality.Anti),
+      CAYLEYS_INTERIOR.anti.weight,
+    )
+    check differing == 0  # 𝐚 ∨ 𝐛☆, one call for each side at pin
+
+
+  test "Bulk contraction equals transwedge with operands swapped":
+    const differing = countCellsDiffering(
+      constructProductInteriorAtPin(CAYLEYS_WEDGES_TRANS.base, Spatiality.Base),
+      CAYLEYS_INTERIOR.anti.bulk.right,
+    )
+    check differing == 0  # 𝐚 ∨ 𝐛★ = 𝐛 ⩓ₖ 𝐚 where k = gr 𝐛
+
+
+  test "Weight expansion equals antitranswedge with operands swapped":
+    const differing = countCellsDiffering(
+      constructProductInteriorAtPin(CAYLEYS_WEDGES_TRANS.anti, Spatiality.Anti),
+      CAYLEYS_INTERIOR.base.weight.right,
+    )
+    check differing == 0  # 𝐚 ∧ 𝐛☆ = 𝐛 ⩔ₖ 𝐚 where k = n − gr 𝐛
+
+
+  test "Dot equals transwedge at equal grades":
+    const differing = countCellsDiffering(
+      constructProductInteriorAtPin(CAYLEYS_WEDGES_TRANS.base, Spatiality.Base, as_inner = true),
+      CAYLEYS_DOT.base,
+    )
+    check differing == 0  # 𝐚 ∙ 𝐛 = 𝐚 ⩓ₖ 𝐛 where k = gr 𝐚 = gr 𝐛
+
+
+  test "Dot equals 𝐚ᵀ𝐆𝐛":
+    const differing = countCellsDiffering(
+      constructDotByMetric(CAYLEYS_EXOMORPHISM_METRIC.base, Basis.scalar),
+      CAYLEYS_DOT.base,
+    )
+    check differing == 0  # figure 2.16
+
+
+  test "Dot equals bulk contraction at equal grades":
+    const differing = countCellsDiffering(
+      constructInner(CAYLEYS_INTERIOR.anti.bulk.right),
+      CAYLEYS_DOT.base,
+    )
+    check differing == 0  # 2.119
+
+
+  test "Antidot equals conjugate of dot":
+    const differing = countCellsDiffering(CAYLEYS_DOT.base.constructConjugate, CAYLEYS_DOT.anti)
+    check differing == 0  # figure 2.16
+
+
+  test "Antidot equals (𝐚ᵀ𝔾𝐛)𝟙":
+    const differing = countCellsDiffering(
+      constructDotByMetric(CAYLEYS_EXOMORPHISM_METRIC.anti, Basis.scalarAnti),
+      CAYLEYS_DOT.anti,
+    )
+    check differing == 0  # figure 2.16
+
+
+  test "Antidot equals weight expansion at equal grades":
+    const differing = countCellsDiffering(
+      constructInner(CAYLEYS_INTERIOR.base.weight.right),
+      CAYLEYS_DOT.anti,
+    )
+    check differing == 0  # 𝐚 ∘ 𝐛 = 𝐚 ∧ 𝐛☆ where gr 𝐚 = gr 𝐛
+
+
+  test "Antidot equals antitranswedge at equal grades":
+    const differing = countCellsDiffering(
+      constructProductInteriorAtPin(CAYLEYS_WEDGES_TRANS.anti, Spatiality.Anti, as_inner = true),
+      CAYLEYS_DOT.anti,
+    )
+    check differing == 0  # 𝐚 ∘ 𝐛 = 𝐚 ⩔ₖ 𝐛 where k = n − gr 𝐚 = n − gr 𝐛
+
+
+  test "Geometric product equals signed sum of transwedge orders":
+    const differing = countCellsDiffering(
+      constructProductGeometricBySum(Spatiality.Base),
+      CAYLEYS_WEDGE_DOT.base,
+    )
+    check differing == 0  # 𝐚 ⟑ 𝐛 = Σ (−1)^(k(k−1)/2) 𝐚 ⩓ₖ 𝐛
+
+
+  test "Geometric antiproduct equals signed sum of antitranswedge orders":
+    const differing = countCellsDiffering(
+      constructProductGeometricBySum(Spatiality.Anti),
+      CAYLEYS_WEDGE_DOT.anti,
+    )
+    check differing == 0  # 𝐚 ⟇ 𝐛 = Σ (−1)^(k(k−1)/2) 𝐚 ⩔ₖ 𝐛
+
+
+  test "Geometric antiproduct equals conjugate of geometric product":
+    const differing = countCellsDiffering(
+      CAYLEYS_WEDGE_DOT.base.constructConjugate,
+      CAYLEYS_WEDGE_DOT.anti,
+    )
+    check differing == 0  # figure 2.16
+
+
+  test "Geometric antiproduct equals signed sum of direct antitranswedge at pin":
+    const differing = countCellsDiffering(
+      constructProductGeometricBySum(Spatiality.Anti, as_pin = true),
+      CAYLEYS_WEDGE_DOT.anti,
+    )
+    check differing == 0  # 𝐚 ⟇ 𝐛 = Σ (−1)^(k(k−1)/2) 𝐚 ⩔ₖ 𝐛, with ⩔ₖ by direct sum at pin
+
+
+  test "Squared norms equal each part times itself":
+    const differing = countCellsDiffering(constructNormsSquaredByPart(), CAYLEYS_NORM_SQUARED)
+    check differing == 0  # ‖𝐮‖●² = 𝐮●ᵀ𝐮●, as for ○, ■ and □
+
+
+  test "Squared norms equal dot and antidot of operand with itself in RGA":
+    when IS_CONFORMAL: skip()  # CGA dot pairs 𝐞ᵒ with 𝐞∞, so it holds cells off diagonal.
+    else:
+      const
+        differing_bulk = countCellsDiffering(CAYLEYS_DOT.base, CAYLEYS_NORM_SQUARED.bulk.round)
+        differing_weight = countCellsDiffering(CAYLEYS_DOT.anti, CAYLEYS_NORM_SQUARED.weight.round)
+      check differing_bulk == 0  # figure 2.16, ‖𝐮‖●² = 𝐮 ∙ 𝐮
+      check differing_weight == 0  # figure 2.16, ‖𝐮‖○² = 𝐮 ∘ 𝐮
+
+
+  test "Squared radius norm equals antidot in CGA":
+    when IS_RIGID: skip()  # RGA holds no round object, so no radius norm.
+    else:
+      const differing = countCellsDiffering(CAYLEYS_DOT.anti, CAYLEYS_NORM_SQUARED_RADIUS)
+      check differing == 0  # ‖𝐮‖⊘² = 𝐮 ∘ 𝐮
+
+
+  test "Squared radius norm equals antidot filtered to antiscalar at pin in CGA":
+    when IS_RIGID: skip()  # RGA holds no round object, so no radius norm.
+    else:
+      const differing = block:
+        var cayley = CAYLEYS_DOT.anti
+        cayley.filterGrades(products = @[Grade.high])
+        countCellsDiffering(cayley, CAYLEYS_NORM_SQUARED_RADIUS)
+      check differing == 0  # ‖𝐮‖⊘² = 𝐮 ∘ 𝐮, kept where it lands on 𝟙 at pin
+
+
+  test "Reverse equals vector factors wedged in reverse order":
+    const differing = countCellsDiffering(constructReverseByWedge(), CAYLEYS_REVERSE.base)
+    check differing == 0  # figure 2.16, 𝐮˜ = (−1)^(k(k−1)/2) 𝐮 where k = gr 𝐮
+
+
+  test "Antireverse equals conjugate of reverse":
+    const differing = countCellsDiffering(
+      CAYLEYS_REVERSE.base.constructConjugate,
+      CAYLEYS_REVERSE.anti,
+    )
+    check differing == 0  # figure 2.16
+
+
+  test "Antireverse equals sign by antigrade at pin":
+    const differing = countCellsDiffering(
+      constructReverseAtPin(Spatiality.Anti),
+      CAYLEYS_REVERSE.anti,
+    )
+    check differing == 0  # 𝐮̰ = (−1)^(k(k−1)/2) 𝐮 where k = n − gr 𝐮
+
+
+  test "Attitude equals antiwedge with horizon":
+    const differing = countCellsDiffering(
+      constructMapByConstant(CAYLEYS_WEDGE.anti, Basis.horizon),
+      CAYLEY_ATTITUDE,
+    )
+    check differing == 0  # 2.73
+
+
+  test "Attitude equals filtered and sliced antiwedge at pin":
+    const differing = block:
+      var cayley = CAYLEYS_WEDGE.anti
+      cayley.filterBases(operands_n = @[Basis.horizon.basis])
+      if Basis.horizon.is_negated: cayley.negate()
+      countCellsDiffering(cayley.slice(Basis.horizon.basis, Chirality.Right), CAYLEY_ATTITUDE)
+    check differing == 0  # 𝐮⊖ = 𝐮 ∨ 𝐞̄ᵒ, by filter, negate and slice at pin
+
+
+  test "Carrier equals wedge with 𝐞∞ in CGA":
+    when IS_RIGID: skip()  # RGA holds no 𝐞∞, so no carrier.
+    else:
+      const differing = countCellsDiffering(
+        constructMapByConstant(CAYLEYS_WEDGE.base, Basis.infinity.toSigned),
+        CAYLEY_CARRIER,
+      )
+      check differing == 0  # 𝐮⊟ = 𝐮 ∧ 𝐞∞
 
 
 
@@ -89,21 +999,21 @@ suite "Chapter 2":
 ##   Projective vectors, origin and CGA infinity, are named.
 ##   Three rules derive other tables:
 ##     `constructAnti` conjugates table by complements, giving anti-variants
-##       (antiwedge, 𝔾, antireverse, antidot).
+##       (antiwedge, 𝔾, antireverse, antidot, antitranswedge).
 ##     `applyConstant` and `applyMap` fix or map one operand of product
 ##       (attitude, carrier, duals, interior products).
 ##       Each dual composes two maps: complement after 𝐆 or 𝔾.
 ##     `constructProductsTransitional` sums wedge chains over one grade (transwedge orders).
 ##       I.e. 𝐦 ⩓ₖ 𝐧 = Σ (𝐜̲ ∨ 𝐦) ∧ (𝐧 ∨ 𝐜★) where gr 𝐜 = k.
-##       ⩔ₖ swaps ∧ for ∨ and ★ for ☆, and sums over antigrade of 𝐜 in place of grade.
+##       ⩔ₖ conjugates each order of ⩓ₖ by complements, i.e. 𝐦 ⩔ₖ 𝐧 = 𝐮̲ where 𝐮 = 𝐦̄ ⩓ₖ 𝐧̄.
 ##       `constructProductGeometric` sums orders with sign, i.e. 𝐦 ⟑ 𝐧 = Σ (-1)^(k(k-1)/2) 𝐦 ⩓ₖ 𝐧.
 ##   Dot reads transwedge at equal grades, i.e. 𝐦 ∙ 𝐧 = 𝐦 ⩓ₖ 𝐧 where k = gr 𝐦 = gr 𝐧.
 ##   Parts split by presence of origin and, in CGA, of infinity.
 ##   Tables and constructors come in groups, in order of derivation: bases with exterior product,
 ##     metric, parts, transitional products, interior products with dot, geometric products,
 ##     norms, properties with reverse.
-##   Cost: ⟑ and ⟇ keep two transwedge families, each N³ at compile time.
-##     Conjugate of base order by complements gives anti order with same net terms in each cell.
+##   Cost: one transwedge family, N³ at compile time; its conjugate adds N² for each order.
+##     Conjugate equals direct ⩔ₖ by net terms of each cell, as suite holds, not term for term.
 ##     Maps and filters walk N² cells.
 ##
 
@@ -132,7 +1042,8 @@ type  ## Define type definitions dependent on `Basis` needed for macros.
 type  ## Define type definitions for algebraic distinctions.
   Chirality {.pure.} = enum Left, Right  ## Define distinction between PGA operation orientations.
   Partiality {.pure.} = enum Bulk, Weight  ## Define distinction between PGA's disjoint parts.
-  Spatiality {.pure.} = enum Base, Anti  ## Define distinction between PGA's spacial duality.
+  Spatiality {.pure, used.} = enum Base, Anti  # Used in `tests/suites.nim`.
+    ## Define distinction between PGA's spacial duality.
 
 type  ## Define type defintions for containers of algebraic distinctions.
   Chiral*[T] = object  ## TODO: Document.
@@ -168,7 +1079,7 @@ const
     right: constructComplement(Chirality.Right),
   )  ## TODO: Document.
   CAYLEYS_WEDGE* = block:
-    let base = constructProductExterior(CAYLEYS_COMPLEMENT, Spatiality.Base)
+    let base = constructProductExterior()
     Spatial[Cayley2D](
       base: base,
       anti: base.constructAnti(CAYLEYS_COMPLEMENT),
@@ -200,21 +1111,11 @@ const
   )  ## TODO: Document.
 
 const
-  CAYLEYS_WEDGES_TRANS* = Spatial[array[Order, Cayley2D]](
-    base: constructProductsTransitional(
-      CAYLEYS_COMPLEMENT.left,
-      CAYLEYS_DUAL.base.right,
-      CAYLEYS_WEDGE,
-      Chirality.Right,
-      Spatiality.Base,
-    ),
-    anti: constructProductsTransitional(
-      CAYLEYS_COMPLEMENT.left,
-      CAYLEYS_DUAL.anti.right,
-      CAYLEYS_WEDGE,
-      Chirality.Right,
-      Spatiality.Anti,
-    ),
+  CAYLEYS_WEDGES_TRANS* = constructProductsTransitional(
+    CAYLEYS_COMPLEMENT,
+    CAYLEYS_DUAL.base.right,
+    CAYLEYS_WEDGE,
+    Chirality.Right,
   )  ## TODO: Document.
 
 const
@@ -288,31 +1189,16 @@ func constructComplement(chirality: Chirality): Cayley1D {.compileTime.} =
     result[b] = @[b.complement(chirality)]
 
 
-func constructProductExterior(
-  complements: Chiral[Cayley1D], spatiality: Spatiality
-): Cayley2D {.compileTime.} =
-  ## Construct Cayley table for specific exterior/(anti)wedge product.
+func constructProductExterior(): Cayley2D {.compileTime.} =
+  ## Construct Cayley table for exterior product; antiwedge conjugates it.
   for m in Basis:
     for n in Basis:
       # Retrieve product reduction if not degenerate.
-      let product = case spatiality
-        of Spatiality.Base: multiplyExterior(m.toSigned, n.toSigned)
-        of Spatiality.Anti: multiplyExterior(
-          complements.right[m].toSigned,
-          complements.right[n].toSigned,
-        )
+      let product = multiplyExterior(m.toSigned, n.toSigned)
       if product.is_degenerate: continue
 
       # Construct exterior product mappings.
-      result[m][n].add(case spatiality
-        of Spatiality.Base: product.basis
-        of Spatiality.Anti:
-          let product_complement = complements.left[product.basis.basis].toSigned
-          BasisSigned(
-            basis: product_complement.basis,
-            is_negated: product.basis.is_negated xor product_complement.is_negated,
-          )
-      )
+      result[m][n].add(product.basis)
 
 
 func constructAnti(cayley: Cayley1D, complements: Chiral[Cayley1D]): Cayley1D {.compileTime.} =
@@ -420,22 +1306,23 @@ func constructParts(partiality: Partiality): Formal[Cayley1D] {.compileTime.} =
 
 
 func constructProductsTransitional(
-  complement: Cayley1D,
+  complements: Chiral[Cayley1D],
   dual: Cayley1D,
   wedges: Spatial[Cayley2D],
   chirality: Chirality,
-  spatiality: Spatiality,
-): array[Order, Cayley2D] {.compileTime.} =
-  ## Construct Cayley tables for each order of specific transitional product.
+): Spatial[array[Order, Cayley2D]] {.compileTime.} =
+  ## Construct each order of transwedge, and each order of antitranswedge as its conjugate.
+  ##   I.e. 𝐦 ⩔ₖ 𝐧 = conjugate of 𝐦 ⩓ₖ 𝐧 by complements, with same net terms in every cell.
+  ##   One function writes both, since Nim 2.4.0 at 6D stops on constant of one family alone.
   for order in Order:
-    result[order] = constructProductTransitional(
+    result.base[order] = constructProductTransitional(
       order,
-      complement,
+      complements.left,
       dual,
       wedges,
       chirality,
-      spatiality,
     )
+    result.anti[order] = result.base[order].constructAnti(complements)
 
 
 func constructProductTransitional(
@@ -444,26 +1331,13 @@ func constructProductTransitional(
   dual: Cayley1D,
   wedges: Spatial[Cayley2D],
   chirality: Chirality,
-  spatiality: Spatiality,
 ): Cayley2D {.compileTime.} =
-  ## Construct Cayley table for selected order of specific transitional product.
-
-  # Determine orientation of wedges.
-  let
-    wedge_outer = case spatiality
-      of Spatiality.Base: wedges.anti
-      of Spatiality.Anti: wedges.base
-    wedge_inner = case spatiality
-      of Spatiality.Base: wedges.base
-      of Spatiality.Anti: wedges.anti
-
+  ## Construct Cayley table for selected order of transwedge, i.e. 𝐦 ⩓ₖ 𝐧.
+  ##   Strips by antiwedge and joins by wedge, i.e. Σ (𝐜̲ ∨ 𝐦) ∧ (𝐧 ∨ 𝐜★) where gr 𝐜 = k.
   for c in Basis:  # Note: Nesting likely required due to nature of transitive product.
 
     # Skip over grades of different orders.
-    let order_c = case spatiality
-      of Spatiality.Base: Order(c.grade)
-      of Spatiality.Anti: Order(c.gradeAnti)
-    if order_c != order: continue
+    if Order(c.grade) != order: continue
 
     # Detect if dual degenerates.
     if dual[c].len == 0: continue
@@ -479,20 +1353,20 @@ func constructProductTransitional(
     for m in Basis:
 
       # Reduce left side product.
-      let products_left = wedge_outer[operators.left][m]
+      let products_left = wedges.anti[operators.left][m]
       if products_left.len == 0: continue
 
       for n in Basis:
 
         # Reduce right side product.
-        let products_right = wedge_outer[n][operators.right]
+        let products_right = wedges.anti[n][operators.right]
         if products_right.len == 0: continue
 
         # Reduce product between both sides.
         let
           product_left = products_left.toSigned
           product_right = products_right.toSigned
-          products_center = wedge_inner[product_left.basis][product_right.basis]
+          products_center = wedges.base[product_left.basis][product_right.basis]
         if products_center.len == 0: continue
 
         # Construct transitional product mappings.
