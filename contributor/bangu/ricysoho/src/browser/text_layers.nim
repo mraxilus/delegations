@@ -627,9 +627,13 @@ proc phrase(model: Model, bar: int): cstring =
   ##   .i zo du'u cu jmina `fact:` ki'u lo nu le selci'a po'u `bridi abstract` cu gerna valsi
   ##   .i lo cmavo be `A` .a `JA` .a `GIhA` .a `GA` .a `GUhA` cu jmina le romoi valsi be le
   ##       selci'a mu'u `and`
-  ##   .i lo cmavo be `NA` .a `NAI` cu jmina `not`
+  ##   .i zo na .e lo cmavo be `NAI` cu jmina `not`
+  ##   .i zo ja'a cu jmina no selci'a ki'u lo nu ri na galfi le smuni
   ##   .i lo namcu valsi cu jorne pa namcu
   ##   .i pa cmavo be `MOI` cu jmina lo fanmo be le namcu mu'u `1st`
+  ##   .i pa cmavo be `MOI` poi na lidne pa namcu cu jmina no selci'a
+  ##   .i pa cmavo be `BAI` poi pa cmavo be `SE` cu lidne ke'a cu jmina no selci'a
+  ##   .i ki'u bo le selci'a be le cmavo be `BAI` cu smuni le fatne be le se smuni
   ##   .i pa cmene poi zmadu `PHRASE_MOST` cu se katna
   var
     parts: seq[string]
@@ -651,8 +655,8 @@ proc phrase(model: Model, bar: int): cstring =
       elif selmaho == "KOhA" and $word.spoken != "ke'a": part = gloss
     of Group.Number:
       # lo namcu valsi cu jorne pa namcu to `glossNumber` toi
-      if selmaho == "MOI" and is_digit:
-        parts[^1].add parts[^1].ordinal
+      if selmaho == "MOI":
+        if is_digit: parts[^1].add parts[^1].ordinal
         is_digit = false
         continue
       if is_digit and gloss.len == 1:
@@ -660,8 +664,9 @@ proc phrase(model: Model, bar: int): cstring =
         continue
       part = gloss
     of Group.Tag:
-      if selmaho in ["NA", "NAI"]: part = "not"
-      elif selmaho notin ["FA", "FIhO"]: part = gloss
+      if $word.spoken == "na" or selmaho == "NAI": part = "not"
+      elif selmaho == "BAI" and i > found.first and $model.words[i-1].gloss == "SE": discard
+      elif selmaho notin ["FA", "FIhO", "NA"]: part = gloss
     of Group.Link:
       if selmaho == "NU":
         part = (if $word.spoken == "du'u": "fact" else: gloss.replace(" abstract", "")) & ":"
