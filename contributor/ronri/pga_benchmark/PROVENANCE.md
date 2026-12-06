@@ -1548,21 +1548,23 @@ The tilde and the hat are spacing marks, ˜ and ˆ, since the font face puts a c
 its letter. Two advances, of the mark and of the letter, set each over or under its letter. The
 tilde under 𝐐 sits lower, to clear its tail.
 
-The map holds twelve blocks, in the order of the groups of the code, under its legend, and each anti
-table stands under its base. The conformal properties take a block apart from the properties,
-although the code keeps them in one group. The lines of ∧, ∨ and ☆ reach both parts. Each layout
-of one block that a search by hand tried crossed these lines at least 4 more times.
+The map holds twelve blocks, in the order of the code, under its legend, and each anti table stands
+under its base. The conformal properties take a block apart from the properties, although the code
+keeps them in one group. The lines of ∧, ∨ and ☆ reach both parts. Each layout of one block that a
+search by hand tried crossed these lines at least 4 more times. The search ran on 2026-12-06, and
+holds only for the layouts that it tried.
 
-Each box holds the symbol that the library gives its operator, as ∧★, and the line into it carries
-its formula, as in Lengyel's figure. Where the library gives no symbol, the box holds the name of
-the operation, as central projection. Its line then reads 𝐦 onto 𝐧 = 𝐧 ∨ (𝐦 ∧★ 𝐧). The Architect
-ruled so on 2026-12-06. Under the line stands the function that builds the table. A composite
-operator builds no table, so its line carries no function.
+Each box holds the notation of its operator, as Lengyel writes it, and the line into it carries its
+formula, as in Lengyel's figure. Where the book writes an operator only as a formula, the box holds
+the symbol of the library, as ∧★ for the bulk expansion. Where the library has no symbol either, the
+box holds the name of the operation, as central projection. Its line then reads 𝐦 onto 𝐧 = 𝐧 ∨ (𝐦 ∧★
+𝐧). The Architect ruled so on 2026-12-06. Under the line stands the function that builds the table.
+A composite operator builds no table, so its line carries no function.
 
 Each formula stands inside the group of its route. `checkEquations` finds a route whose formulas
-hold no `=`, and a formula outside every route. It reads the `=` alone, so reading holds that a
-formula names each box that its route uses. Verified by `test_rga4d.nim`, suite
-`Internal: Library map`.
+hold no `=`, a formula outside every route, and a label with no closing tag before the next text. It
+reads the `=` alone, so reading holds that a formula names each box that its route uses. Verified by
+`test_rga4d.nim`, suite `Internal: Library map`.
 
 A box from elsewhere is a cell of a dashed box, filled in the colour of its kind, so that no line
 leaves its block. Brown text holds in RGA alone and blue text in CGA alone, so that no formula names
@@ -1586,7 +1588,7 @@ block is never in a dashed box, since its own line reaches it.
 
 The dashed boxes stand in the order of the blocks, unless another order crosses fewer lines, as in
 the measures. The Architect asked on 2026-12-06 for few crossings, so inside a dashed box the cells
-stand in the order that crosses the fewest lines. The cost is that the top row does not show the
+stand in the order that crosses the fewest lines. The cost is that the dashed boxes do not show the
 order in which a block derives its boxes. Where many lines leave a cell, the cell is wider, so that
 its lines leave the cell at least 12 units apart. The cost is a top row of uneven cells.
 
@@ -1623,13 +1625,15 @@ In the properties, the support and the antisupport each take ∧, ∨ and one ce
 their lines interleave on the top row. The line from ∧ into the antisupport crosses the line from ∨
 into the support. The line from ★ into the antisupport crosses the line from 𝐞ᵒ into the support.
 
-In the conformal properties, the carrier, the container and the partner feed one another, and so
-form a ring. The cocarrier takes 𝐞∞, ∧ and ☆, which reach that ring from three sides. So the line
-from ∧ into the cocarrier crosses the line from 𝐞∞ into the carrier. Both lines from ☆ into the
-cocarrier cross the line from ∨ into the partner.
+In the conformal properties, the carrier feeds the container and the partner, and the container
+feeds the partner. The cocarrier takes 𝐞∞, ∧ and ☆, which reach these three boxes from three sides.
+So the line from ∧ into the cocarrier crosses the line from 𝐞∞ into the carrier. Both lines from ☆
+into the cocarrier cross the line from ∨ into the partner. One of them is the faded route through
+the carrier, which nothing builds.
 
-A test holds each block to its count, and every other block to none. Each count is the fewest that a
-search by hand found, and no proof shows that a layout under these rules cannot cross fewer lines.
+A test holds each block to its count, and every other block and each gap between blocks to none.
+Each count is the fewest that a search by hand found, and no proof shows that a layout under these
+rules cannot cross fewer lines. Verified by `test_rga4d.nim`, suite `Internal: Library map`.
 
 The map gives every route to a box that holds at pin, and each route is one group of lines. A solid
 line is the route that the library takes. A dashed line at full opacity is a route that a suite of
