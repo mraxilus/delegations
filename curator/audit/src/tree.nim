@@ -191,6 +191,13 @@ proc textAt*(root, revision, path: string): string =
   except IOError: ""
 
 
+proc isAfter*(root, later, earlier: string): bool =
+  ## Decide whether commit `later` is `earlier` or descends from it.
+  ##   True where git reads either commit as none: shallow clone lacks old commits, and
+  ##     `findingsPruned` reports row naming commit log lacks.
+  runGit(root, ["merge-base", "--is-ancestor", earlier, later]).code != 1
+
+
 proc subjects*(root, base: string): seq[string] =
   ## List commit subjects reachable from HEAD but not `base`, merges excluded, each line of
   ##   history together (`--topo-order`): by date, merge of branch built at same time would put

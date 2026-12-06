@@ -513,7 +513,7 @@ proc checkInPlace(options: Options; branch, base: string): int =
   ##     (`curator/audit/PROVENANCE.md`, Merge with base).
   let tree = options.root.readTree
   var found = tree.auditTree
-  found.add findingsPruned(options.root, tree)
+  found.add findingsPruned(options.root, tree, base)
   found.add checkScope(branch, pathsChanged(options.root, base), pathsMoved(options.root, base))
   found.add checkHistory(branch, commitsBranch(options.root, base))
   found.add checkMerges(readMerges(options.root, base))
@@ -578,7 +578,7 @@ proc run(options: Options): int =
     if not options.isReadAll({Root, Branch, Base, FormFinding}): return options.refused
     let tree = options.root.readTree
     found = tree.auditTree
-    found.add findingsPruned(options.root, tree)
+    found.add findingsPruned(options.root, tree, options.baseOrDefault)
     # Runner holds as hook does, so check that reddens project lands once rest is clean.
     let (held, own) = splitHeld(
       options.branchOrDefault, found, linesOwned(options.root, tree, options.baseOrDefault)

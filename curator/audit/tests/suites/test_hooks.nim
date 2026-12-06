@@ -135,14 +135,13 @@ The gap list reads the baseline of each algebra.
 **Subagent:** builder of the block check, 160,000 tokens and $2.10 at list price, 57 calls.
 **Critic:** 50,000 tokens and $0.70, 20 calls, 6 min.
 
-| State | Confidence | Predicted | Result |
-| --- | --- | --- | --- |
+| State | Confidence | Predicted | Result | Cause |
+| --- | --- | --- | --- | --- |
 | ✅ | 70% | the race to save one shared key leads the findings | it leads, as high |
-| ⬜ | 60% | four to eight findings, each with `file:line` | three, at `hooks.nim:12` |
-
-- **Cause of each miss:** the diff was smaller than the delegate read.
-"""
-    ## Hold block that answers report of critic, each cell under `Predicted` quoting `PREDICTION`.
+""" & "| ⬜ | 60% | four to eight findings, each with `file:line` | three, at `hooks.nim:12` | " &
+    "the diff was smaller than the delegate read |\n"
+    ## Hold block that answers report of critic, each cell under `Predicted` quoting `PREDICTION`;
+    ##   its miss gives its cause under `Cause` (#1216), and its hit, at 70%, needs none.
   RULE_CELL = "cell under `Predicted` is one whole claim of `## Prediction` block that call " &
     "took, up to its confidence, percentiles or resolution criterion, or before final full " &
     "stop of bullet with none, with or without its label of one word that opens with capital, " &
@@ -378,15 +377,16 @@ func tableColumns(
   text, header: string, columns: openArray[int], names: openArray[string] = []
 ): string =
   ## Write text whose table that line header opens holds its columns of indices given, in that
-  ##   order, each cell with them; header holds names in their place where given.
+  ##   order, each cell with them; header holds names in their place where given, and row that
+  ##   ends before column takes empty cell there, as hook reads it.
   var lines = text.split('\n')
   let start = lines.find(header)
   doAssert start >= 0, header
   var k = start
   while k < lines.len and lines[k].startsWith("|"):
     let cells = lines[k][1 ..< ^1].split('|').mapIt(it.strip)
-    lines[k] = "| " & (if k == start and names.len > 0: @names else: columns.mapIt(cells[it]))
-      .join(" | ") & " |"
+    lines[k] = "| " & (if k == start and names.len > 0: @names
+      else: columns.mapIt(if it < cells.len: cells[it] else: "")).join(" | ") & " |"
     inc k
   lines.join("\n")
 
@@ -2960,7 +2960,8 @@ suite "Hooks":
   test "each cell under `Predicted` quotes block that call took, word for word (#962)":
     # Ruling 6975486646: hook refuses reflection whose cells under `Predicted` stand in no earlier
     #   block. Ruling 6980006567: reflection quotes only block that call used.
-    const header = "| State | Confidence | Predicted | Result |\n| --- | --- | --- | --- |\n"
+    const header = "| State | Confidence | Predicted | Result | Cause |\n" &
+      "| --- | --- | --- | --- | --- |\n"
     let
       asked = lineUser("Build the check.", "human")
       wake = lineUser("<task-notification>timer</task-notification>", "task-notification")
@@ -2980,8 +2981,10 @@ suite "Hooks":
     check reflected(header &
       "| ✅ | 70% |  the race  to save one shared key leads the findings | it leads |").len == 0
     check reflected(header & "| ✅ | 70% | the race to save one shared key leads the findings | " &
-      "it leads |\n| ⬜ | 60% | four to eight findings, each with `a \\| b` | three |",
+      "it leads |\n| ⬜ | 60% | four to eight findings, each with `a \\| b` | three | small diff |",
       asked & lineSaid(wrapped) & calls).len == 0
+    check reflected(header & "| ⬜ | 60% | four to eight findings, each with `file:line` | three |")
+      .anyIt("under `Cause`" in it)  # miss of block of bullets gives cause too (#1216)
 
     # Case as found: sample of `GUIDE.md` before #962 quotes claims short, with percentage;
     #   refusal states rule of D5 b of #969.
@@ -3014,8 +3017,8 @@ suite "Hooks":
     check reflected(header & "| ✅ | 70% |").anyIt("empty cell in row `1`" in it)  # short row
 
     # Row whose cell is `-` is row: separator holds dashes or colons in each cell, not in one.
-    check reflected(header & "| ⬜ | - | the race to save one shared key leads the findings | - |")
-      .len == 0
+    check reflected(header & "| ⬜ | - | the race to save one shared key leads the findings | - " &
+      "| it ran long |").len == 0
 
     # Each reflection of turn takes quote check, also one below sign-off or working line, which
     #   answers no report.
@@ -3038,10 +3041,10 @@ suite "Hooks":
     #   call took, with or without its label; claim runs up to its percentage, its percentiles or
     #   its resolution criterion, and runs of whitespace collapse as before. Ruling 7015791554,
     #   D2 c of #969: reflection counts missing prediction in row of its own, whose cell holds
-    #   exactly `No prediction`, with cause of miss under `Result`; quote check passes that one
-    #   exact cell. Cases as found are costs of record, Blocks of subagents: cell standing in
-    #   block passed, as `-`, and reflection of missing prediction where no call took block
-    #   could not pass.
+    #   exactly `No prediction`, with cause of miss under `Cause` (7466945693 of #1216); quote
+    #   check passes that one exact cell. Cases as found are costs of record, Blocks of
+    #   subagents: cell standing in block passed, as `-`, and reflection of missing prediction
+    #   where no call took block could not pass.
     const
       header = "| State | Confidence | Predicted | Result |\n| --- | --- | --- | --- |\n"
       predicted = """
@@ -3678,8 +3681,9 @@ suite "Hooks":
     #   critic of build of D5 b: finding of empty cell asked for claim word for word alone, and
     #   named no `No prediction`, though cell left empty most likely counts missed prediction.
     const
-      header = "| State | Confidence | Predicted | Result |\n| --- | --- | --- | --- |\n"
-      missing = "| ⬜ | - | No prediction | it never ran |\n"
+      header = "| State | Confidence | Predicted | Result | Cause |\n" &
+        "| --- | --- | --- | --- | --- |\n"
+      missing = "| ⬜ | - | No prediction | it never ran | I started it before its block. |\n"
         #  Hold row of missing prediction, which passes wherever its reflection stands.
     let
       asked = lineUser("Build the check.", "human")
@@ -4322,10 +4326,11 @@ suite "Hooks":
       "claim whole, or holds `No prediction` (GUIDE.md, Prediction, critic and reflection); " &
       "got empty cell in row `3`"]
 
-    # Missed prediction holds `No prediction`, whatever its number; reflection with no table of
-    #   claims, and table with no row, are refused.
-    let missed = "## Reflection\n\n| # | State | % | Judgement | Result |\n" &
-      "| --- | --- | --- | --- | --- |\n| – | ⬜ | – | No prediction | started before it |\n"
+    # Missed prediction holds `No prediction`, whatever its number, with its cause; reflection
+    #   with no table of claims, and table with no row, are refused.
+    let missed = "## Reflection\n\n| # | State | % | Judgement | Result | Cause |\n" &
+      "| --- | --- | --- | --- | --- | --- |\n| – | ⬜ | – | No prediction | It ran. | " &
+      "I started it before its block. |\n"
     check heldReflection(PREDICTION_TABLES, missed).len == 0
     check heldReflection(PREDICTION_TABLES, "## Reflection\n\nNone.\n") == @[REFUSAL_NO_TABLE]
     check heldReflection(PREDICTION_TABLES, "## Reflection\n\n| # | State | Estimate @ 90% | " &
@@ -4358,15 +4363,87 @@ suite "Hooks":
     check heldReflection(mixed, bullet).len == 0
 
 
+  test "miss, and hit at 60% or less, says under `Cause` why claim missed or was doubted (#1216)":
+    # Case as found (review of #1218): rule said cause tells why forecast was wrong, which hit at
+    #   55% was not, and `-` passed as cause, which log kept. Domain: hit at 55% of fixture, and
+    #   at each side of bound of 60%, miss of judgement above bound and of estimate, each with
+    #   cause, with empty cell, placeholder, and no cell or column; hit above bound, claim that
+    #   waits and claim annulled need none, as GUIDE.md asks cause of miss and of hit at 60% or
+    #   less alone.
+    let whole = REFLECTION_TABLES_POSTED.fixed
+    const ruled = "row of reflection marked ⬜, or marked ✅ at 60% or less, says under `Cause` " &
+      "why claim missed, or why delegate doubted it, so log keeps cause (GUIDE.md, Prediction, " &
+      "critic and reflection); got `"
+      ## Open finding of row that needs cause, up to cell it read.
+    func refusal(number: string, cell = ""): string =
+      ## Write finding of row that needs cause, whose cell under `Cause` gives none.
+      ruled & cell & "` under `Cause` for claim `" & number & "`"
+    const cause = "I doubted that the critic checks each claim against its evidence."
+    let
+      five = whole.splitLines.filterIt(it.startsWith("| 5 |"))[0]
+      empty = whole.replace(five, five.replace(cause, ""))
+      short = whole.replace(five, five.replace(" " & cause & " |", ""))
+      unheaded = short.replace("| Result | Cause |\n| --- | :---: | :---: | --- | --- | --- |",
+        "| Result |\n| --- | :---: | :---: | --- | --- |")
+    check heldReflection(PREDICTION_TABLES, whole).len == 0
+    check heldReflection(PREDICTION_TABLES, empty) == @[refusal("5")]
+    check heldReflection(PREDICTION_TABLES, short) == @[refusal("5")]  # row ends before cell
+    check unheaded != short
+    check heldReflection(PREDICTION_TABLES, unheaded) == @[refusal("5")]  # table of no column
+
+    # Placeholder gives no cause, in either case and with full stop, as sentinel of absence (IV.4).
+    for placeholder in ["-", "—", "N/A", "None."]:
+      check heldReflection(PREDICTION_TABLES, whole.replace(cause, placeholder)) ==
+        @[refusal("5", placeholder)]
+
+    # Bound holds itself, by confidence that block states, and never by cell of row.
+    for (stated, found) in [("60%", @[refusal("5")]), ("61%", newSeq[string]())]:
+      check heldReflection(PREDICTION_TABLES.replace("| 5 | 55% |", "| 5 | " & stated & " |"),
+        empty) == found
+    let stated = empty.replace("| 5 | ✅ | 55% |", "| 5 | ✅ | 61% |")
+    check heldReflection(PREDICTION_TABLES, stated) == @[refusal("5")]
+
+    # Miss above bound needs cause, and hit above bound, wait and annulled need none.
+    let three = whole.splitLines.filterIt(it.startsWith("| 3 |"))[0]
+    for (state, found) in [("✅", newSeq[string]()), ("⬜", @[refusal("3")]),
+        ("➖", newSeq[string]()), ("⏸️", newSeq[string]())]:
+      let marked = three.replace("| ✅ |", "| " & state & " |")
+      check heldReflection(PREDICTION_TABLES, whole.replace(three, marked)) == found
+      check heldReflection(PREDICTION_TABLES, whole.replace(three, marked & " I read `main`. |"))
+        .len == 0
+
+    # Miss of estimate needs cause too.
+    let
+      six = whole.splitLines.filterIt(it.startsWith("| 6 |"))[0]
+      missed = six.replace("| ✅ |", "| ⬜ |").replace("39.1M, inside", "46M ↑")
+    check heldReflection(PREDICTION_TABLES, whole.replace(six, missed)).len == 0
+    check heldReflection(PREDICTION_TABLES, whole.replace(six,
+      missed.replace("It read the whole record.", ""))) == @[refusal("6")]
+
+    # Row of `No prediction` gives its cause under `Cause` too (7466945693 of #1216), though log
+    #   keeps no row of it; empty cell, placeholder and row that ends before cell are refused.
+    const started = "I started it before its block."
+    let unpredicted = whole.replace(five, five & "\n| – | ⬜ | – | No prediction | It ran. | " &
+      started & " |")
+    check heldReflection(PREDICTION_TABLES, unpredicted).len == 0
+    for cell in ["", "-", "None."]:
+      check heldReflection(PREDICTION_TABLES, unpredicted.replace(started, cell)) ==
+        @[ruled & cell & "` under `Cause` for `No prediction` in row `6`"]
+    check heldReflection(PREDICTION_TABLES, unpredicted.replace(" " & started & " |", "")) ==
+      @[ruled & "` under `Cause` for `No prediction` in row `6`"]  # row ends before cell
+
+
   test "each table of claims of reflection holds its form whole (7200557915 of #1028)":
     # Case as found: `| # | State | Estimate | Result |` read as no table and gave no finding, so
     #   log lost three estimates. Domain: each column of each form dropped or one character off,
     #   each order of columns, and table that names no form (GUIDE.md, Prediction, critic and
     #   reflection).
     const
-      forms = [
-        ("| # | State | % | Judgement | Result |", @["#", "State", "%", "Judgement", "Result"]),
-        ("| # | State | Estimate @ 90% | Result |", @["#", "State", "Estimate @ 90%", "Result"]),
+      forms = [  # header of fixture, then columns of form, which leave `Cause` out (#1216)
+        ("| # | State | % | Judgement | Result | Cause |",
+          @["#", "State", "%", "Judgement", "Result"]),
+        ("| # | State | Estimate @ 90% | Result | Cause |",
+          @["#", "State", "Estimate @ 90%", "Result"]),
       ]
       rule = "table of reflection whose header holds `#`, `Judgement` or `Estimate @ 90%` holds " &
         "each column of one form: `#`, `State`, `%`, `Judgement` and `Result`, or `#`, `State`, " &
@@ -4404,11 +4481,12 @@ suite "Hooks":
     check count == 5 * 2 + 4 * 2 + 3 + 3  # added, dropped, and case of each opening letter
 
     # Each order of columns reads same rows, since hook reads columns by name; table with no
-    #   column that names form, and table with column `Predicted`, read as before.
+    #   column that names form, and table with column `Predicted`, read as before. Column
+    #   `Cause` stays last, so row 5 keeps cause that its hit at 55% needs.
     for (line, names) in forms:
       var order = toSeq(0 ..< names.len)
       while true:
-        let moved = whole.tableColumns(line, order)
+        let moved = whole.tableColumns(line, order & @[names.len])
         check heldReflection(PREDICTION_TABLES, moved).len == 0
         check moved.rowsReflection == whole.rowsReflection
         if not order.nextPermutation: break
@@ -4544,10 +4622,11 @@ suite "Hooks":
     #   245.99999999999997 minutes, and `8.3 h` 498.00000000000006 (finding 1 of review of #1177).
     #   Word between value and arrow leaves arrow after no value, so miss of count takes refusal.
     proc reflected(text: string, cells: array[3, string], state, cell: string): seq[string] =
-      ## Read findings of reflection whose one row of state and cell quotes block of one estimate.
+      ## Read findings of reflection whose one row of state and cell quotes block of one estimate,
+      ##   with cause that miss needs (#1216).
       heldReflection(blockEstimate(text, cells), "## Reflection\n\n| # | State | Estimate @ 90% " &
-        "| Result |\n| --- | --- | --- | --- |\n| 1 | " & state & " | " & text & " | " & cell &
-        " |\n")
+        "| Result | Cause |\n| --- | --- | --- | --- | --- |\n| 1 | " & state & " | " & text &
+        " | " & cell & " | It ran long. |\n")
     for (text, cells, bound, past, side) in [
         ("The builder takes 60 to 246 min.", ["1 h", "2 h", "4.1 h"], "246 min", "247 min", "↑"),
         ("The builder takes 498 to 600 min.", ["8.3 h", "9 h", "10 h"], "498 min", "497 min",
@@ -4593,11 +4672,12 @@ suite "Hooks":
     for k, (claim, held, refused) in forms:
       for state in ["✅", "⬜", "➖", "⏸️"]:
         for cell in held & refused:
-          for table in ["| State | Confidence | Predicted | Result |\n| --- | --- | --- | --- |\n" &
-              "| " & state & " | 90% | ", "| # | State | Estimate @ 90% | Result |\n" &
-              "| --- | --- | --- | --- |\n| " & $(k + 1) & " | " & state & " | "]:
+          for table in ["| State | Confidence | Predicted | Result | Cause |\n" &
+              "| --- | --- | --- | --- | --- |\n| " & state & " | 90% | ",
+              "| # | State | Estimate @ 90% | Result | Cause |\n" &
+              "| --- | --- | --- | --- | --- |\n| " & $(k + 1) & " | " & state & " | "]:
             let found = heldReflection(numbers, "## Reflection\n\n" & table & claim & " | " & cell &
-              " |\n")
+              " | It ran long. |\n")
             if cell in refused and state in ["✅", "⬜"]:
               check found == @[rule & cell & "` for claim `" & $(k + 1) & "`"]
               inc count
@@ -4625,8 +4705,8 @@ suite "Hooks":
       check cell.outcomeResult(CLAIMS_BULLETS[k].unitText, as_bare = true).isNone
       for state in ["✅", "⬜", "➖", "⏸️"]:
         let held = heldReflection(NUMBERS_BULLETS, "## Reflection\n\n| State | Confidence | " &
-          "Predicted | Result |\n| --- | --- | --- | --- |\n| " & state & " | 90% | " &
-          CLAIMS_BULLETS[k] & " | " & cell & " |\n")
+          "Predicted | Result | Cause |\n| --- | --- | --- | --- | --- |\n| " & state &
+          " | 90% | " & CLAIMS_BULLETS[k] & " | " & cell & " | It ran long. |\n")
         check held == (if state in ["✅", "⬜"]:
           @[REFUSAL_OUTCOME_BULLETS & cell & "` for claim `" & $(k + 1) & "`"] else: @[])
 
