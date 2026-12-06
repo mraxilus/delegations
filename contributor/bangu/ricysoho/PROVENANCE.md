@@ -3768,6 +3768,12 @@ ni'o **le papri po'u `pages/editor.html` cu du le papri po'o pe le vi selgu'a to
 ni'o **le papri cu pilno ro le mu pixra be le papri to `D1 c` pe `#1186` toi**
   .i ki'u lo nu no sorcu cu dunda kei le papri na vasru lo glico selsku be pa jufra .e lo cmene be
       pa datnyvei .e lo valsi poi ba se ciska
+  .i ki'u le go'i le papri na vasru lo glico selsku be lo sumti .e lo tanxe pe le tricu
+  .i ki'u le go'i le papri na vasru lo notci poi lo prenu cu ciska ke'a fi lo valsi
+  .i le karda cu vasru lo smuni pe le liste .e lo se denpa be le gerna ne'i le go'i
+  .i lo cmene be lo stuzi cu se cpacu le liste pe le vi selgu'a to `D3` toi
+  .i se ki'u bo pa cmene be pa stuzi ka'e na mintu le cmene pe le pixra
+  .i lo tanxe pe le tricu cu girzu ja'i lo javni pe le gerna
 
 ni'o **le ctuca cu cusku le klesi be le valsi .e le sumti pe ro stuzi to le pamoi pixra toi**
   .i zo brivla .e zo cmene cu se ciska ta'i lo cmalu lerfu
@@ -3781,6 +3787,8 @@ ni'o **le tricu cu zvati le cnita be le se ciska to le remoi pixra toi**
   .i le tricu cu jarco lo tanxe .e le pixra pe `draw.nim` .e le selci'a be fi `NIF`
       Verified by `browser/suite_editor.nim`.
   .i le se ciska cu jarco lo linji pe le jufra pe le tricu po'o
+      Verified by `browser/suite_editor.nim`.
+  .i pa mupli cu rinka lo nu le tricu cu tcidu le pamoi jufra be le mupli
       Verified by `browser/suite_editor.nim`.
   .i va'o lo nu no karda cu kalri kei le selci'a pe le ctuca cu mipri
   .i le pixra cu punji le se ciska le midju
@@ -3805,10 +3813,15 @@ ni'o **le ctuca cu cpana le dizlo be le papri ne'i lo cmalu skami to le mumoi pi
   .i le skami cu cmalu va'o lo nu le ni ganra cu mleca li 761
   .i le namcu cu mintu le namcu pe `pages/editor.html`
   .i pa valsi poi se cuxna cu muvdu fi lo gapru be le ctuca Verified by `suites/test_editor.nim`.
+  .i le cipra cu pilno le papri ne'i pa korbi poi ganra li 390
+  .i pa nu samcu'a .e pa nu cenba le ni ganra be le papri cu muvdu le valsi
+      Verified by `browser/suite_editor.nim`.
   .i pa nu degji cu cenba no da pu lo nu samcu'a Verified by `browser/suite_editor.nim`.
   .i se ki'u bo `Chromium` cu samcu'a gi'e kalri le ctuca
   .i ta'i lo xance de'i `2026-12-06` le papri cu se cipra ne'i `headless Chromium` poi ganra li 390
-  .i ro valsi poi pa degji cu pencu ke'a cu kalri le ctuca ca le cipra
+  .i ca `cb6cfa9` no le vo valsi poi pa degji cu pencu ke'a cu kalri le ctuca
+  .i ca `d31b43c` ro le vo valsi cu go'i
+  .i le cipra na ka'e pencu le papri ki'u lo nu `koch drive` na pilno `DevTools` to `#859` toi
 
 ni'o **pa nu cenba le ni ganra be le se ciska cu vimcu no se cuxna**
   .i lo cmene pe lo linji cu se pixra ca le bavla'i nu pixra Verified by `browser/suite_editor.nim`.
@@ -4736,9 +4749,11 @@ ni'o lo namcu cu selmre de'i `2026-11-11` sepi'o le stofanva .e `Intel Xeon` noi
   .i lo namcu poi cusku pa drata detri cu selmre de'i le detri sepi'o lo mintu skami
 
 - ny.mai **le samtci**
-  .i le samtci poi lo minde po'u `javascript` zbasu ke'a vasru `1,146,066 bytes`
+  .i de'i `2026-12-06` le samtci poi lo minde po'u `javascript` zbasu ke'a vasru `1,207,301 bytes`
+      ca `effae35` sepi'o `Nim 2.4.0`
 - ny.mai **le papri pe lo nu ciska**
-  .i de'i `2026-12-06` le papri po'u `build/editor.html` cu vasru `6,499,813 bytes` ca `ee8f264`
+  .i de'i `2026-12-06` le papri po'u `build/editor.html` cu vasru `6,513,147 bytes` ca `effae35`
+      sepi'o `Nim 2.4.0`
   .i le smuni pe le papri cu vasru `405,917 bytes` ta'i `JSON` ca `c81d0633` gi'e vasru
       `179,910 bytes` ca `3d5cf162` noi ca ke'a lo lujvo cu ponse no smuni
 - ny.mai **lo cipra pe lo minde po'u `drive`**
