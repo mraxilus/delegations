@@ -1591,6 +1591,16 @@ and its sections are the five, then Landing and Evidence notes, each once, in or
 names any file that departs from it. Rejected: free headings for each proposal, which read
 unorganised and said each figure up to three times.
 
+**A link in `proposal.md` takes the inline form, `[text](address)`.** The renderer reads inline
+links alone, so a reference link or a footnote shows as raw text. The parser of proposals names
+each line that defines one, in a paragraph or a list, and `drive` reports it. The first `]` of the
+line closes the label, so a line that opens with an inline link defines nothing. A finding in a
+list names the line that the list opens on, since a block keeps no line of each item.
+
+Verified by `test_rga3d.nim` and the other stubs, suite `Internal: Proposals`. The six old
+definitions of P11 give one finding at each line, and five lines that define nothing give none.
+`change.md` and the notes take no such check, so a reference link there still shows as raw text.
+
 **Evidence condenses what the evaluation moved, as the docket draws it but static.** Per algebra,
 one row stands for each function that moved: its multiplies, bytes moved and time, each a bar of
 the proposal over pin. The axis runs from ×1/16 to ×16, so a bar left of the line is a gain. An
@@ -1824,10 +1834,10 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
   it in 65.45 ns on model 207. A stamp from before the ruling of 2026-11-15 names no processor.
 - Each evaluation but those of P02, P06, P09, P10 and P13 ran on a Xeon of family 6 model 207, on
   2026-11-26. Those of P09 and P13 ran on the same model, on 2026-12-05, and the baselines on
-  2026-11-30. The evaluation of P10 ran on model 173, on 2026-11-29. Each evaluation timed pin in
-  the same run, so its ratios compare one machine. The stamps of P02 and P06 name no processor, and
-  they ran under another build of Nim at an earlier pin. So a time of P02 or P06 compares with
-  another time only where the times of pin agree.
+  2026-11-30. The evaluation of P10 ran on model 173, on 2026-11-29, and the sweep on 2026-12-06.
+  Each evaluation timed pin in the same run, so its ratios compare one machine. The stamps of P02
+  and P06 name no processor, and they ran under another build of Nim at an earlier pin. So a time of
+  P02 or P06 compares with another time only where the times of pin agree.
 - Movement is modelled from the bytes that the code names, and never measured as cache
   traffic.
 - The inspector reads text patterns of Nim 2.4.0. Another release could spell the same C
@@ -1843,7 +1853,11 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
   2026-10-05 and 2026-10-06, differ by ×1.002 to ×1.004 at the median cell. At the 90th
   percentile they differ by ×1.025 to ×1.030. Five of 319 cells differ by more than ×1.10. The
   widest is `wedge_dot_anti` at rga2d, ×1.62 at 3 to 4 ns, so one fast cell is weak evidence
-  alone. The growth from 2D to 6D holds: `wedge_dot` grows ×601 to ×616.
+  alone.
+- The growth from 2D to 6D holds on one machine, and likely moves between machines. Over the three
+  sweeps at `edb0c9d`, `wedge_dot` grows ×601 to ×616. The C of 2D and 6D stayed the same from the
+  sweep of 2026-11-26 on model 207 to that of 2026-12-06 on model 173. Yet its growth went from
+  ×564 to ×415, far past the spread of one machine.
 - A change to the bench outside a measurand moves the time of that measurand. Ten alternating
   runs with and without `noinit`, on `linux amd64, 4 cores` on 2026-10-02, keep the median ratio of
   each implementation at ×0.99 to ×1.00. Single measurands move steadily from ×0.80 (`scale`)
