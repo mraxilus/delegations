@@ -888,6 +888,82 @@ suite "Hooks":
     check reason.splitLines[1].startsWith("koch.turn-end: message=\"turn that pushed")  # line form
 
 
+  test "sign-off that names picture follows file sent in its turn (D2 a on #1196)":
+    # Case as found: carried rule 4 held by reading alone, so done row could claim picture that
+    #   no message carried (carried list of `CONTRIBUTOR.md`).
+    let picture = PLAIN
+      .replace(
+        "| ✅ 3. A worked example shows the gap rows | carried 5, in the pull request body |",
+        "| ✅ 3. The change is shown | carried 4 and 5, one picture in this message |",
+      )
+      .replace("carried 1, 2, 4 and 6", "carried 1, 2 and 6")
+    check checkSignoff(picture, BRANCH).len == 0  # fixture keeps shape
+    check checkSignoffPicture(picture, [])
+      .messages.anyIt("`SendUserFile`" in it and "carried rule 4" in it)
+    check checkSignoffPicture(picture, [])[0].rule == "koch.picture-sent"
+    check checkSignoffPicture(picture, [Call(name: "SendUserFile")]).len == 0
+    check checkSignoffPicture(picture, [Call(name: "Bash", command: "ls *.png")]).len == 1
+
+    # Each word for picture counts, in either cell and in any case.
+    for word in ["pictures", "screenshot", "Screenshots", "image", "images"]:
+      check checkSignoffPicture(picture.replace("one picture", "one " & word), []).len == 1
+    let claimed = picture
+      .replace("The change is shown", "Picture of the change")
+      .replace("one picture in this message", "in this message")
+    check checkSignoffPicture(claimed, []).len == 1
+
+    # Negated word, word inside another, row of other rule, and row not done ask nothing.
+    for evidence in [
+      "no picture, since the change is text",
+      "neither picture nor page",
+      "without a screenshot",
+      "picturesque",
+    ]:
+      check checkSignoffPicture(picture.replace("one picture in this message", evidence), [])
+        .len == 0
+    let other = picture
+      .replace("carried 4 and 5", "carried 5")
+      .replace("carried 1, 2 and 6", "carried 1, 2, 4 and 6")
+    check checkSignoffPicture(other, []).len == 0
+    for state in ["☑️", "⬜"]:
+      check checkSignoffPicture(picture.replace("✅ 3.", state & " 3."), []).len == 0
+
+    # Transcript gives calls of turn alone, so file sent before message of Architect counts not.
+    let
+      asked = $(%*{"type": "user", "message": {"content": "Mark it ready."}}) & "\n"
+      sent = $(%*{"type": "assistant", "message": {"content": [{
+        "type": "tool_use", "id": "toolu_s", "name": "SendUserFile", "input": {"files": ["a.png"]},
+      }]}}) & "\n"
+      closing = $(%*{"type": "assistant", "message": {"content": [{
+        "type": "text", "text": picture,
+      }]}}) & "\n"
+    for (transcript, count) in [(asked & sent & closing, 0), (sent & asked & closing, 1)]:
+      let turn = transcript.parseTurn
+      check checkSignoffPicture(turn.text, turn.calls).len == count
+
+    # Message with no sign-off asks nothing here.
+    check checkSignoffPicture("One picture follows.\n", []).len == 0
+
+
+  test "stop hook asks for picture of sign-off, and no diff for it (D2 a on #1196)":
+    # Fix is file sent, which no diff of message gives; row naming no real picture takes diff.
+    let
+      picture = PLAIN
+        .replace("carried 5, in the pull request body", "carried 4 and 5, one picture")
+        .replace("carried 1, 2, 4 and 6", "carried 1, 2 and 6")
+      unsent = checkSignoffPicture(picture, [])
+      reason = reasonStop([], [], unsent = unsent)
+      every = reasonStop(
+        checkNumbersBare("See #12.\n"), checkSignoffRead(PLAIN, []), has_signoff = true,
+        unsent = unsent,
+      )
+    check reason.startsWith("Send each picture that sign-off names (CONTRIBUTOR.md")
+    check "call `SendUserFile` with it, and reply with one line naming it, and no diff" in reason
+    check reason.splitLines.len == 2  # reason line, then finding
+    check every.find("Read queue") < every.find("Send each picture")
+    check every.splitLines[^1] == LINE_SIGNOFF
+
+
   test "stop hook asks for read of unread queue, and no diff for it (#742)":
     # What waits in queue can change sign-off, so delegate reads it and names it in one line.
     let
