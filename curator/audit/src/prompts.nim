@@ -8,9 +8,17 @@
 ##     that section from there, so list lives once. File lacking heading is finding, since
 ##     `start` would print empty list and nothing else would see it; `SECTIONS_PROCESS` names
 ##     heading in CONTRIBUTOR.md alone, as it lists rules documents only.
+##   `CLAUDE.md` imports CONSTITUTION.md into start of each delegate and subagent, so it holds
+##     cap of its own, `BYTES_CONSTITUTION` (`D3 a` of #1192). No size is right in advance, so
+##     cap is ratchet: pull request that grows constitution past it raises it, and says what new
+##     text buys. `BYTES_CEILING` bounds each raise at fifth of smallest window delegate runs on,
+##     in bytes at ratio measured; raise past nine tenths of ceiling measures ratio again.
 ##
 ##   Cost: article numbers such as `II.9` and duty numbers pass by shape, and so does
 ##     `2026` alone; only whole date is diary here.
+##   Cost: ceiling counts bytes at ratio of text measured once; ratio moves with text and with
+##     tokenizer of model, so ceiling drifts until next measure.
+##   Cost: window larger than 200,000 tokens leaves more room than ceiling grants.
 
 {.experimental: "strictFuncs".}
 
@@ -30,6 +38,29 @@ const  #  Name files that open delegates, and what each is held to.
     ##   Number is Architect's.
   WORDS_DIARY* = ["issue", "issues", "pull request", "pull requests", "run", "runs"]
     ## Name words that, followed by number, name one incident rather than rule.
+  PATH_CONSTITUTION* = "CONSTITUTION.md"
+    ## Name constitution, which `CLAUDE.md` imports into start of each delegate and subagent.
+  BYTES_CONSTITUTION* = 55_000
+    ## Bound bytes constitution may hold, as ratchet that pull request growing it raises.
+    ##   Started at 54,606 bytes of `6acbb418`, rounded up to next thousand.
+  TOKENS_WINDOW = 200_000
+    ## Count tokens of smallest context window delegate runs on.
+  PERCENT_CEILING = 20
+    ## Bound share of that window constitution may take, as Architect ruled.
+  (BYTES_MEASURED, TOKENS_MEASURED) = (54_422, 18_889)
+    ## Count bytes of constitution, and tokens they took, measured on 2026-12-06.
+    ##   Tokens are first request after import, less mean of four requests before it.
+  BYTES_CEILING* = TOKENS_WINDOW * PERCENT_CEILING div 100 * BYTES_MEASURED div TOKENS_MEASURED
+    ## Bound each raise of `BYTES_CONSTITUTION`: 115,245 bytes at ratio measured.
+    ##   Raise past nine tenths of it, 103,720 bytes, measures ratio again.
+
+
+# Hold cap under ceiling, as Architect ruled; ceiling moves only by ruling that moves
+#   `PERCENT_CEILING` or `TOKENS_WINDOW`, or by new measure of ratio.
+static:
+  doAssert BYTES_CONSTITUTION <= BYTES_CEILING,
+    "Cap of constitution passes its ceiling of " & $BYTES_CEILING & " bytes; got `" &
+      $BYTES_CONSTITUTION & "` for `BYTES_CONSTITUTION`."
 
 
 func withoutSpans(line: string): string =
@@ -91,6 +122,19 @@ func checkSizePrompt(path, source: string): seq[Finding] =
       expected = some("at most " & $BYTES_PROMPT),
       help = "prune before adding",
     )
+
+
+func checkSizeConstitution*(path, source: string): seq[Finding] =
+  ## Report constitution over `BYTES_CONSTITUTION`, cap that pull request growing it raises.
+  if source.len <= BYTES_CONSTITUTION: return
+  result.add finding(
+    path,
+    0,
+    Check.SizeConstitution,
+    "Constitution over " & $BYTES_CONSTITUTION & " bytes (duty 10); got `" & $source.len & "`.",
+    expected = some("at most " & $BYTES_CONSTITUTION),
+    help = "prune, or raise `BYTES_CONSTITUTION` in `prompts.nim` and say what new text buys",
+  )
 
 
 func checkHeadingRead(path, source: string): seq[Finding] =

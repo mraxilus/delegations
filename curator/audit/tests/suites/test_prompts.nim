@@ -3,7 +3,8 @@
 {.experimental: "strictFuncs".}
 
 import std/[sequtils, strutils, unittest]
-import ../../src/[findings, prompts]
+import ../../src/[audit, findings, prompts]
+import ./fixtures
 
 
 
@@ -62,3 +63,28 @@ suite "Duty 10":
       $long.len & "`; expect `at most " & $BYTES_PROMPT & "`; help: prune before adding"
     check found.anyIt(it.rule == "koch.prompt-size")
     check checkPrompt("AGENTS.md", "x".repeat(BYTES_PROMPT)).len == 0  # at ceiling
+
+
+  test "constitution over its cap is finding naming size, and ceiling derives from its inputs":
+    # Ceiling is 40,000 tokens, fifth of window, at 54,422 bytes to 18,889 tokens.
+    let
+      long = "# C\n\n" & "x".repeat(BYTES_CONSTITUTION)
+      found = checkSizeConstitution(PATH_CONSTITUTION, long)
+      at_cap = "x".repeat(BYTES_CONSTITUTION)
+    check found.len == 1  # duty 10
+    check found[0].brief == "constitution over " & $BYTES_CONSTITUTION & " bytes (duty 10); got `" &
+      $long.len & "`; expect `at most " & $BYTES_CONSTITUTION & "`; help: prune, or raise " &
+      "`BYTES_CONSTITUTION` in `prompts.nim` and say what new text buys"  # duty 10
+    check found.anyIt(it.rule == "koch.constitution-size")  # duty 10
+    check checkSizeConstitution(PATH_CONSTITUTION, at_cap).len == 0  # duty 10
+    check BYTES_CEILING == 115_245  # duty 10
+
+
+  test "tree holds constitution over its cap as finding at constitution alone":
+    let grown = treeGood().mapIt(
+      if it.path == PATH_CONSTITUTION: entry(it.path, it.content & "x".repeat(BYTES_CONSTITUTION))
+      else: it
+    )
+    check grown.auditTree.filterIt(it.rule == "koch.constitution-size").mapIt(it.path) ==
+      @[PATH_CONSTITUTION]  # duty 10
+    check treeGood().auditTree.filterIt(it.rule == "koch.constitution-size").len == 0  # duty 10
