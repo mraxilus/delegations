@@ -64,9 +64,10 @@
 ##     stale, and Atlas reads that as change of package.
 ##   Command line checks what fixers leave by every check knoller holds (`checkSource`): those
 ##     `checkFormatting` holds, off fenced lines, and those static pass of `curator/audit` reads
-##     on Nim source (`checkStatic`): form, articles, entry block, names, idioms of dialect, and
-##     fixed waits of drive code. Fence keeps its lines from fixers alone, as static pass reads
-##     every line, so finding there fails command line as it fails static pass.
+##     on Nim source (`checkStatic`): form, articles, verb opening each doc, entry block, names,
+##     idioms of dialect, and fixed waits of drive code. Fence keeps its lines from fixers alone,
+##     as static pass reads every line for those checks, so finding there fails command line as
+##     it fails static pass.
 ##   Fence's note runs checks as dry run: same checks on source unmasked, where each marker
 ##     reads as plain comment and each line keeps its number, so note counts what same lines
 ##     report unfenced. Finding fixer clears and finding left for hand count alike, and so does
@@ -109,7 +110,7 @@ import std/[algorithm, options, sequtils, strutils]
 import ./[
   articles, blanks, claims, commands, configurations, constructors, cuts, declarations, entry,
   fences, form, generations, idioms, landmarks, messages, names, outlines, packages, parentheses,
-  precedence, prefixes, reports, skips, spacing, stages, staging, targets, waits, wrapping,
+  precedence, prefixes, reports, skips, spacing, stages, staging, targets, verbs, waits, wrapping,
 ]
 
 
@@ -221,6 +222,8 @@ func checkFormatting*(
 ): seq[Report] =
   ## Report each rule `koch fix` clears in full that static pass leaves out until projects fix,
   ##   and X.4 `not` over binary expression, which waits with them and has no fixer.
+  ##   Static pass of `curator/audit` reads two of them already: VI.10 comment form and VI.1
+  ##     summary of doc, off fenced lines (`prose.nim` there).
   ##   In every dialect: X.9 trailing comments and spaces, X.2 banners, IV.4 messages, X.4
   ##   conditions and needless parentheses, STYLE.md §5 `to<Target>` calls and dotted call
   ##   statements, suites and tests, STYLE.md §1 helpers, X.2 blank lines between definitions, doc
@@ -253,11 +256,12 @@ func checkStatic(
   path, source: string; dialect: Dialect; should_drop_articles: bool; nimble: string; is_drive: bool
 ): seq[Report] =
   ## Run on source as given each check static pass of `curator/audit` reads on Nim source: form,
-  ##   articles where comments drop them, entry block, names with no word exempt beyond `JARGON`,
-  ##   calls of `define…` and `emit…`, idioms of dialect, tests read from nimble file nearest
-  ##   file, and fixed waits where caller says file is drive code. Fence keeps no line from them.
+  ##   articles and verb opening each doc where comments drop articles, entry block, names with no
+  ##   word exempt beyond `JARGON`, calls of `define…` and `emit…`, idioms of dialect, tests read
+  ##   from nimble file nearest file, and fixed waits where caller says file is drive code. Fence
+  ##   keeps no line from them.
   result = checkForm(path, source)
-  if should_drop_articles: result.add checkArticles(path, source)
+  if should_drop_articles: result.add checkArticles(path, source) & checkDocsUnverbed(path, source)
   result.add checkBlockEntry(path, source) & checkNames(path, source, [])
   result.add checkGenerations(path, source)
   result.add checkIdioms(path, source, dialect, nimble)
@@ -278,8 +282,9 @@ func checkSource*(
   ## Report each rule knoller reads in source: those `checkFormatting` holds, off fenced lines,
   ##   and those static pass of `curator/audit` reads (`checkStatic`), on every line, so finding
   ##   fixers leave, or fence keeps from them, fails command line as it fails static pass.
-  ##   Articles are read only where comments drop them (`should_drop_articles`), and tests from
-  ##   nimble file nearest file (`nimble`); caller says whether file is drive code (`is_drive`).
+  ##   Articles and verbs of docs are read only where comments drop articles
+  ##   (`should_drop_articles`), and tests from nimble file nearest file (`nimble`); caller says
+  ##   whether file is drive code (`is_drive`).
   checkFormatting(
     path, source, dialect, proofs, nimble, should_drop_articles, constants, configurations, names
   ) & checkStatic(path, source, dialect, should_drop_articles, nimble, is_drive)

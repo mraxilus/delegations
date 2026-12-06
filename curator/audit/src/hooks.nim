@@ -126,178 +126,194 @@ type  #  TODO: Document.
     Role, Context, Work, Summary, State, Decisions, Next
 
   Row = object  ## Define one row of table of sign-off, as its shape check reads it.
-    cells: seq[string]  ## Stripped cells; two where row keeps its shape.
-    state: int  ## Index in `MARKERS` of state first cell opens with; -1 where none.
-    first: int  ## Number after state; 0 where first cell gives none, or no claim after it.
-    last: int  ## Last number of fold, as `5` of `☑️ 1–5.`; `first` where row names one item.
+    cells: seq[string]  ## List stripped cells; two where row keeps its shape.
+    state: int  ## Locate state first cell opens with, by index in `MARKERS`; -1 where none.
+    first: int  ## Hold number after state; 0 where first cell gives none, or no claim after it.
+    last: int  ## Hold last number of fold, as `5` of `☑️ 1–5.`; `first` where row names one item.
 
   Group = object  ## Define one group of sign-off: pull request and its table, or work outside one.
-    line: string  ## Bold line opening group; empty where table opens with none.
-    number: int  ## Pull request bold line links; 0 outside pull request; -1 where none reads.
-    state: string  ## Word after link, such as `draft`; empty where none reads.
-    header: string  ## First line of table under bold line; empty where none.
-    rows: seq[Row]  ## Rows under header, separator dropped.
+    line: string  ## Hold bold line opening group; empty where table opens with none.
+    number: int
+      ## Hold number of pull request that bold line links; 0 outside pull request; -1 where none.
+    state: string  ## Hold word after link, such as `draft`; empty where none reads.
+    header: string  ## Hold first line of table under bold line; empty where none.
+    rows: seq[Row]  ## List rows under header, separator dropped.
 
   Decision = object  ## Define one decision block of sign-off, as its shape check reads it.
-    number: int  ## `n` of `**D<n>.**`; zero where not digits.
-    question: string  ## Text after number, on its first line.
-    class: string  ## Text after `Class:`; empty where block lacks item.
-    where: string  ## Text after `Where:`; empty where block lacks item.
-    has_options: bool  ## Block holds `Options:` item.
+    number: int  ## Hold `n` of `**D<n>.**`; zero where not digits.
+    question: string  ## Hold text after number, on its first line.
+    class: string  ## Hold text after `Class:`; empty where block lacks item.
+    where: string  ## Hold text after `Where:`; empty where block lacks item.
+    has_options: bool  ## Tell whether block holds `Options:` item.
     options: seq[tuple[letter: char, label: string]]
-      ## Lettered items under `Options:`; label empty where no colon closes it.
-    recommends: string  ## Text after `Recommends:`; empty where block lacks item.
+      ## List lettered items under `Options:`; label empty where no colon closes it.
+    recommends: string  ## Hold text after `Recommends:`; empty where block lacks item.
 
   Call* = object  ## Define one tool call of turn, as transcript records it.
-    name*: string  ## Tool name, such as `Bash` or `mcp__github__issue_write`.
-    command*: string  ## Bash command text; empty for other tools.
-    has_body*: bool  ## Input carried `body`, so GitHub write posted text.
-    labels*: seq[string]  ## Input `labels`, which list of issues filters on.
-    state*: string  ## Input `state`, lowercase, which list of issues filters on; empty where none.
-    is_failed*: bool  ## Result of call came back as error, so call did nothing.
+    name*: string  ## Name tool, such as `Bash` or `mcp__github__issue_write`.
+    command*: string  ## Hold Bash command text; empty for other tools.
+    has_body*: bool  ## Tell whether input carried `body`, so GitHub write posted text.
+    labels*: seq[string]  ## List input `labels`, which list of issues filters on.
+    state*: string
+      ## Hold input `state`, lowercase, which list of issues filters on; empty where none.
+    is_failed*: bool  ## Tell whether result of call came back as error, so call did nothing.
 
   Place* = object  ## Define where one item of transcript stands: its model turn, and its order.
-    turn*: int  ## Index of model turn holding item, from 0.
-    at*: int  ## Index of item in order of transcript, over items of every entry.
+    turn*: int  ## Locate model turn holding item, by index from 0.
+    at*: int  ## Locate item by index in order of transcript, over items of every entry.
 
   Report* = object  ## Define one report that asks for reflection: where it stands, and its kind.
-    place*: Place  ## Where hand-back, or result of call in foreground, stands.
-    kind*: string  ## Kind of subagent that reports, one of `KINDS_REFLECTED`.
+    place*: Place  ## Locate hand-back, or result of call in foreground.
+    kind*: string  ## Name kind of subagent that reports, one of `KINDS_REFLECTED`.
 
   Subagent* = object  ## Define one `Agent` call of transcript, i.e. subagent it starts.
-    kind*: string  ## Input `subagent_type`, such as `builder`.
-    description*: string  ## Input `description`.
-    id*: string  ## Id of tool use, which its result names.
-    is_foreground*: bool  ## Input `run_in_background` is false, so result can hold report.
-    place*: Place  ## Where call stands.
+    kind*: string  ## Name kind by input `subagent_type`, such as `builder`.
+    description*: string  ## Hold input `description`.
+    id*: string  ## Hold id of tool use, which its result names.
+    is_foreground*: bool
+      ## Tell whether input `run_in_background` is false, so result can hold report.
+    place*: Place  ## Locate call.
     model*: string
-      ## `resolvedModel` of result of call, else input `model`; empty where neither names one.
-    effort*: string  ## Input `effort`; empty where call names none.
+      ## Name model: `resolvedModel` of result of call, else input `model`; empty where neither
+      ##   names one.
+    effort*: string  ## Name effort by input `effort`; empty where call names none.
 
   Block* = object  ## Define one `## Prediction` or `## Reflection` block of assistant text.
-    text*: string  ## Lines after heading, to end of block, each fenced line blanked.
-    place*: Place  ## Where text item holding block stands.
+    text*: string  ## Hold lines after heading, to end of block, each fenced line blanked.
+    place*: Place  ## Locate text item holding block.
     is_counted*: bool
-      ## Heading stands above first `## Sign-off` or working line of last text of its turn, or
-      ##   in other text.
-    uuid*: string  ## `uuid` of entry holding block; empty where entry gives none.
-    timestamp*: string  ## `timestamp` of that entry, in ISO 8601; empty where it gives none.
-    delegate*: string  ## `sessionId` of that entry, which names delegate; empty where none.
+      ## Tell whether heading stands above first `## Sign-off` or working line of last text of
+      ##   its turn, or in other text.
+    uuid*: string  ## Hold `uuid` of entry holding block; empty where entry gives none.
+    timestamp*: string  ## Hold `timestamp` of that entry, in ISO 8601; empty where it gives none.
+    delegate*: string  ## Hold `sessionId` of that entry, which names delegate; empty where none.
 
   UnitNumber* {.pure.} = enum
     ## Define unit of number, in order of enum `Unit` of `claims.proto`: what its cells mark, or
     ##   what text of bullet names (7194411522).
-    Unspecified  ## No cell or text names unit.
-    Tokens  ## Tokens of subagent: bare cells of estimate whose text holds word `tokens`.
-    Cost  ## Dollars at list price: `$` before each cell.
-    Time  ## Minutes: `s`, `min` or `h` after one space in each cell, read as minutes.
-    Count  ## Count of things: bare cells of estimate whose text holds no word `tokens`.
+    Unspecified  ## Mark that no cell or text names unit.
+    Tokens  ## Mark tokens of subagent: bare cells of estimate whose text holds word `tokens`.
+    Cost  ## Mark dollars at list price: `$` before each cell.
+    Time  ## Mark minutes: `s`, `min` or `h` after one space in each cell, read as minutes.
+    Count  ## Mark count of things: bare cells of estimate whose text holds no word `tokens`.
 
   Value* = object  ## Define value that opens text of cell: amount, and unit its marks give.
-    amount*: float  ## Dollars, minutes or count, after scale of `k` or `M`.
-    unit*: UnitNumber  ## `Cost` after `$`, `Time` before `s`, `min` or `h`; `Unspecified` for bare.
-    stop*: int  ## Index after value in its text.
-    is_scaled*: bool  ## Scale moves point of value, as `k`, `M` or `million` does.
-    has_point*: bool  ## Digits of value hold decimal point, as `170.000` or `39.1M` do.
+    amount*: float  ## Hold dollars, minutes or count, after scale of `k` or `M`.
+    unit*: UnitNumber
+      ## Name unit: `Cost` after `$`, `Time` before `s`, `min` or `h`; `Unspecified` for bare.
+    stop*: int  ## Bound value by index after it in its text.
+    is_scaled*: bool  ## Tell whether scale moves point of value, as `k`, `M` or `million` does.
+    has_point*: bool
+      ## Tell whether digits of value hold decimal point, as `170.000` or `39.1M` do.
 
   FiguresLine* = object  ## Define figures of line of reflection for one call, as line gives them.
     line*: string
-      ## First line that opens with label, and each line that continues it, each stripped and
-      ##   joined by one space; empty where text holds none.
-    tokens*: Option[int]  ## Tokens right before ` tokens`; none where no value or two read.
-    cost*: Option[float]  ## Dollars at `$` after space; none where no value or two read.
+      ## Hold first line that opens with label, and each line that continues it, each stripped
+      ##   and joined by one space; empty where text holds none.
+    tokens*: Option[int]  ## Hold value right before ` tokens`; none where no value or two read.
+    cost*: Option[float]  ## Hold dollars at `$` after space; none where no value or two read.
 
   Estimate* = object  ## Define percentiles of estimate, in base unit its cells give.
-    low*: float  ## 5th percentile.
-    median*: float  ## 50th percentile.
-    high*: float  ## 95th percentile.
-    unit*: UnitNumber  ## Unit of its cells, never `Unspecified`.
+    low*: float  ## Hold 5th percentile.
+    median*: float  ## Hold 50th percentile.
+    high*: float  ## Hold 95th percentile.
+    unit*: UnitNumber  ## Name unit of its cells, never `Unspecified`.
 
   Forecast* = object  ## Define one claim of `## Prediction` block, as row of reflection quotes it.
-    position*: int  ## Number under `#` of its row, else position from 1 of its bullet.
-    forms*: seq[string]  ## Text cell may quote: claim whole, and without label of its bullet.
-    is_row*: bool  ## Claim is row of table, so row of table with `#` names it by number too.
-    is_number*: bool  ## Claim is estimate, or bullet that percentiles end.
-    confidence*: Option[float]  ## Confidence row states: `%` of judgement, 90% of estimate.
-    estimate*: Option[Estimate]  ## Percentiles of estimate whose cells rise in one unit.
+    position*: int
+      ## Locate claim by number under `#` of its row, else by position from 1 of its bullet.
+    forms*: seq[string]  ## List text cell may quote: claim whole, and without label of its bullet.
+    is_row*: bool
+      ## Tell whether claim is row of table, so row of table with `#` names it by number too.
+    is_number*: bool  ## Tell whether claim is estimate, or bullet that percentiles end.
+    confidence*: Option[float]  ## Hold confidence row states: `%` of judgement, 90% of estimate.
+    estimate*: Option[Estimate]  ## Hold percentiles of estimate whose cells rise in one unit.
 
   TableMarkdown = object  ## Define one pipe table of text: run of lines opening with `|`.
-    line: string  ## Header row, stripped, as finding names it.
-    header: seq[string]  ## Cells of header row.
-    rows: seq[seq[string]]  ## Cells of each row under header, rule under it dropped.
+    line: string  ## Hold header row, stripped, as finding names it.
+    header: seq[string]  ## List cells of header row.
+    rows: seq[seq[string]]  ## List cells of each row under header, rule under it dropped.
 
   RowClaim = object  ## Define row of table of judgements or estimates of block, as cells give it.
-    cell_number: string  ## Cell under `#`.
-    text: string  ## Cell under `Judgement` or `Estimate @ 90%`, collapsed.
-    confidence: string  ## Cell under `%`; empty for estimate.
-    percentiles: array[3, string]  ## Cells under `5th`, `50th` and `95th`; empty for judgement.
-    is_estimate: bool  ## Row stands in table of estimates.
+    cell_number: string  ## Hold cell under `#`.
+    text: string  ## Hold cell under `Judgement` or `Estimate @ 90%`, collapsed.
+    confidence: string  ## Hold cell under `%`; empty for estimate.
+    percentiles: array[3, string]
+      ## Hold cells under `5th`, `50th` and `95th`; empty for judgement.
+    is_estimate: bool  ## Tell whether row stands in table of estimates.
 
   RowReflection* = object  ## Define row of table of claims of reflection, as check and log read it.
-    number*: Option[int]  ## Number under `#`; none where table or cell holds none.
-    is_numbered*: bool  ## Row stands in table with column `#`, so it names claim by number.
-    cell_number*: string  ## Cell under `#`; empty in table with column `Predicted`.
-    quoted*: string  ## Cell under `Predicted`, `Judgement` or `Estimate @ 90%`, collapsed.
-    state*: string  ## Cell under `State`, collapsed.
-    confidence*: string  ## Cell under `Confidence` or `%`, collapsed; empty for estimate.
-    result*: string  ## Cell under `Result`, collapsed.
+    number*: Option[int]  ## Hold number under `#`; none where table or cell holds none.
+    is_numbered*: bool
+      ## Tell whether row stands in table with column `#`, so it names claim by number.
+    cell_number*: string  ## Hold cell under `#`; empty in table with column `Predicted`.
+    quoted*: string  ## Hold cell under `Predicted`, `Judgement` or `Estimate @ 90%`, collapsed.
+    state*: string  ## Hold cell under `State`, collapsed.
+    confidence*: string  ## Hold cell under `Confidence` or `%`, collapsed; empty for estimate.
+    result*: string  ## Hold cell under `Result`, collapsed.
 
   Subagents* = object  ## Define what transcript says about subagents, by model turn.
-    turns*: int  ## Count of model turns; last one is current.
-    calls*: seq[Subagent]  ## Each `Agent` call, in order.
-    predictions*: seq[Block]  ## Each `## Prediction` block, in order.
-    reflections*: seq[Block]  ## Each `## Reflection` block, in order.
-    reports*: seq[Report]  ## Each report that asks for reflection, in order.
-    thinking*: seq[Place]  ## Each item of type `thinking` or `redacted_thinking`.
-    texts*: seq[Place]  ## Each item of type `text`.
+    turns*: int  ## Count model turns; last one is current.
+    calls*: seq[Subagent]  ## List each `Agent` call, in order.
+    predictions*: seq[Block]  ## List each `## Prediction` block, in order.
+    reflections*: seq[Block]  ## List each `## Reflection` block, in order.
+    reports*: seq[Report]  ## List each report that asks for reflection, in order.
+    thinking*: seq[Place]  ## Locate each item of type `thinking` or `redacted_thinking`.
+    texts*: seq[Place]  ## Locate each item of type `text`.
 
   Turn* = object  ## Define what transcript says about turn since last message of person.
-    calls*: seq[Call]  ## Tool calls in order.
-    text*: string  ## Text of last assistant message.
+    calls*: seq[Call]  ## List tool calls in order.
+    text*: string  ## Hold text of last assistant message.
     signoffs_earlier*: seq[string]
-      ## Text of each earlier message holding sign-off since last message of Architect, in order.
+      ## List text of each earlier message holding sign-off since last message of Architect,
+      ##   in order.
     signoffs_before*: seq[seq[string]]
-      ## Text of each sign-off before that message, one list for each window that holds one,
+      ## List text of each sign-off before that message, one list for each window that holds one,
       ##   oldest first; empty where no entry names message of Architect by `origin.kind`.
-    subagents*: Subagents  ## What whole transcript says about subagents, by model turn.
+    subagents*: Subagents  ## Hold what whole transcript says about subagents, by model turn.
 
   Word = object  ## Define one word of shell text, as shell passes it to command.
-    text: string  ## Word with quotes and escapes taken out.
-    is_expanded: bool  ## Holds `$` or backtick outside single quotes, which shell expands.
+    text: string  ## Hold word with quotes and escapes taken out.
+    is_expanded: bool
+      ## Tell whether word holds `$` or backtick outside single quotes, which shell expands.
 
   Request* = object  ## Define one `gh api` request of shell text, as `bash` hook reads it.
-    endpoint*: string  ## Path as written, such as `repos/o/r/issues/7/comments`.
-    action*: string  ## Method, uppercase, such as `POST`; `method` is Nim keyword.
-    tool*: string  ## GitHub tool whose rules request shares; empty where none.
-    is_create*: bool  ## Method is POST, so request makes new item, as `issue_write` create does.
-    has_body*: bool  ## Field `body` or `--input` file given; JSON of file may still hold none.
-    body*: string  ## Field `body` written inline.
-    path*: string  ## File of `-F body=@PATH` or `--input PATH`, resolved; empty where none.
-    is_input*: bool  ## `path` is `--input` JSON, whose `body`, `title` and `labels` it sends.
+    endpoint*: string  ## Hold path as written, such as `repos/o/r/issues/7/comments`.
+    action*: string  ## Hold method, uppercase, such as `POST`; `method` is Nim keyword.
+    tool*: string  ## Name GitHub tool whose rules request shares; empty where none.
+    is_create*: bool
+      ## Tell whether method is POST, so request makes new item, as `issue_write` create does.
+    has_body*: bool
+      ## Tell whether field `body` or `--input` file is given; JSON of file may still hold none.
+    body*: string  ## Hold field `body` written inline.
+    path*: string  ## Locate file of `-F body=@PATH` or `--input PATH`, resolved; empty where none.
+    is_input*: bool
+      ## Tell whether `path` is `--input` JSON, whose `body`, `title` and `labels` it sends.
     expansion*: string
-      ## First field `body`, `title` or `labels[]` holding shell expansion; empty where none.
-    title*: string  ## Field `title`.
-    labels*: seq[string]  ## Each field `labels[]`, in order.
+      ## Hold first argument `body=…`, `title=…` or `labels[]=…` whose value expands in shell;
+      ##   empty where none.
+    title*: string  ## Hold field `title`.
+    labels*: seq[string]  ## List each field `labels[]`, in order.
 
 
 const  #  TODO: Document.
   TOOLS_EDIT* = ["Edit", "Write", "MultiEdit", "NotebookEdit"]
-    ## Tools that write file; `path` runs before them and `edit` after.
+    ## List tools that write file; `path` runs before them and `edit` after.
   TOOLS_PULL* = ["mcp__github__create_pull_request", "mcp__github__update_pull_request"]
-    ## Tools whose body is pull request body, which follows template.
+    ## List tools whose body is pull request body, which follows template.
   TOOLS_WRITE* = [
     "mcp__github__add_issue_comment", "mcp__github__issue_write",
     "mcp__github__create_pull_request", "mcp__github__update_pull_request",
     "mcp__github__pull_request_review_write", "mcp__github__add_reply_to_pull_request_comment",
     "mcp__github__update_issue_comment", "mcp__github__add_comment_to_pending_review",
   ]
-    ## GitHub tools that post; turn calling one ends with sign-off.
+    ## List GitHub tools that post; turn calling one ends with sign-off.
   TOOLS_QUEUE = ["mcp__github__list_issues"]
-    ## GitHub tools that list issues by label and state; one such read precedes each sign-off.
+    ## List GitHub tools listing issues by label and state; one such read precedes each sign-off.
   TOOLS_FILE = ["SendUserFile"]
-    ## Tools that send file to Architect with message; one such call carries picture of sign-off.
+    ## List tools sending file to Architect with message; one such call carries picture of sign-off.
   LABEL_QUEUE_COORDINATOR = "architect"
-    ## Label whose open items are queue of coordinator, since no item carries its role
+    ## Name label whose open items are queue of coordinator, since no item carries its role
     ##   (COORDINATOR.md, section `The queue`).
   LUT_TOOL_BY_ENDPOINT = [
     ("POST issues", "mcp__github__issue_write"),
@@ -311,302 +327,320 @@ const  #  TODO: Document.
     ("POST pulls/*/comments/*/replies", "mcp__github__add_reply_to_pull_request_comment"),
     ("PATCH pulls/comments/*", "mcp__github__add_reply_to_pull_request_comment"),
   ]
-    ## Tool whose rules `gh api` write shares, by method and endpoint from `issues` or `pulls`
+    ## Name tool whose rules `gh api` write shares, by method and endpoint from `issues` or `pulls`
     ##   on; `*` stands for one segment. Review comment and reply share rules, so edit of one
     ##   takes reply's.
   FLAGS_VALUE = [
     "-X", "--method", "-f", "--raw-field", "-F", "--field", "--input", "-H", "--header", "-q",
     "--jq", "-t", "--template", "-p", "--preview", "--hostname", "--cache",
   ]
-    ## Flags of `gh api` taking value, as next word or after `=`; short one also glued to it.
+    ## List flags of `gh api` taking value, as next word or after `=`; short one also glued to it.
   COORDINATOR = "coordinator"
-    ## Role string no branch names: coordinator opens issues and comments, and no pull request.
+    ## Name role string no branch names: coordinator opens issues and comments, and no pull request.
   KEYWORDS_CLOSING = [
     "resolves", "resolved", "resolve", "closes", "closed", "close", "fixes", "fixed", "fix",
   ]
-    ## Words GitHub reads before issue as order to close it on merge, in any case and any
+    ## List words GitHub reads before issue as order to close it on merge, in any case and any
     ##   sentence, negated or not; longest first, so `closes` is never read as `close`.
   OPENINGS_ISSUE = ["https://github.com/", "http://github.com/"]
-    ## Openings of issue URL GitHub reads after closing keyword, before `<owner>/<repo>/issues/<N>`.
-  CHARS_SLUG = IdentChars + {'.', '-'}  ## Characters of owner or repository name.
-  HEADING_SIGNOFF* = "## Sign-off"  ## Heading of closing block (GUIDE.md, Output contract).
+    ## List openings of issue URL GitHub reads after closing keyword, before
+    ##   `<owner>/<repo>/issues/<N>`.
+  CHARS_SLUG = IdentChars + {'.', '-'}  ## Spell owner or repository name.
+  HEADING_SIGNOFF* = "## Sign-off"
+    ## Open closing block, as its heading (GUIDE.md, Output contract).
   TABLE_SIGNOFF* = "| Item | Evidence, or who acts |"
-    ## Header row of each table of sign-off, exact; first column reads alone on phone.
-  BREAK_SIGNOFF = "---"  ## Rule line opening work of sign-off, after its context.
+    ## Spell header row of each table of sign-off, exact; first column reads alone on phone.
+  BREAK_SIGNOFF = "---"  ## Open work of sign-off, after its context, as rule line.
   LABELS_SIGNOFF: array[Part, string] = [
     "**Role:**", "**Context:**", BREAK_SIGNOFF, "**Summary:**", "**State:**", "**Decisions:**",
     "**Next step:**",
   ]
-    ## Parts of block, in order each must appear.
+    ## Name parts of block, in order each must appear.
   LABEL_OUTSIDE = "**Outside a pull request.**"
-    ## Bold line over table of work outside pull request, which closes work of each sign-off.
-  OPENING_PULL = "**["  ## Opening of bold line linking pull request of its group.
-  CLOSING_PULL = ".**"  ## Close of bold part of that line, before what pull request does.
-  SEGMENT_PULL = "/pull/"  ## Segment of address of pull request, before its number.
+    ## Spell bold line over table of work outside pull request, which closes work of each sign-off.
+  OPENING_PULL = "**["  ## Open bold line linking pull request of its group.
+  CLOSING_PULL = ".**"  ## Close bold part of that line, before what pull request does.
+  SEGMENT_PULL = "/pull/"  ## Locate number in address of pull request, as segment before it.
   CLOSED = "closed"
-    ## State of pull request closed with no merge; its group may drop once sign-off shows it.
+    ## Name state of pull request closed with no merge; its group may drop once sign-off shows it.
   STATES_PULL = ["draft", "ready", "merged", CLOSED]
-    ## Words bold line gives after link, as state of its pull request.
+    ## List words bold line gives after link, as state of its pull request.
   OPENING_MERGE = "Merge pull request #"
-    ## Opening of subject GitHub gives merge commit, before number; other form closes `(#N)`.
+    ## Open subject GitHub gives merge commit, before number; other form closes `(#N)`.
   KIND_HUMAN = "human"
-    ## Kind `origin.kind` of transcript entry gives message person typed, which no wake carries.
-  WORD_BRANCH = "branch"  ## Word role line gives before last part of branch.
-  OPENING_HEAD = ", at `"  ## Opening of where branch stands, after state word.
-  CLOSINGS_STATE = ["`, pushed", "`, not pushed"]  ## Closes of state line, after short head.
-  BLOCKED = "blocked"  ## State word of delegate nothing moves for until Architect decides.
+    ## Name kind `origin.kind` of transcript entry gives message person typed, which no wake
+    ##   carries.
+  WORD_BRANCH = "branch"  ## Spell word role line gives before last part of branch.
+  OPENING_HEAD = ", at `"  ## Open where branch stands, after state word.
+  CLOSINGS_STATE = ["`, pushed", "`, not pushed"]  ## List closes of state line, after short head.
+  BLOCKED = "blocked"  ## Name state word of delegate nothing moves for until Architect decides.
   STATES_SIGNOFF = ["done", "waiting", BLOCKED]
-    ## Words `**State:**` opens with, before where branch stands; each one is stop.
-  LABEL_WORKING* = "**Working:**"  ## Opening of line closing turn that ends while work runs.
-  DECISION_NONE = "None."  ## Text after `**Decisions:**` where block holds no decision.
-  CLASS_BLOCKS = "blocks this delegate"  ## Class of decision delegate cannot work around.
+    ## List words `**State:**` opens with, before where branch stands; each one is stop.
+  LABEL_WORKING* = "**Working:**"  ## Open line closing turn that ends while work runs.
+  DECISION_NONE = "None."  ## Spell text after `**Decisions:**` where block holds no decision.
+  CLASS_BLOCKS = "blocks this delegate"  ## Name class of decision delegate cannot work around.
   CLASS_BLOCKS_OTHERS = CLASS_BLOCKS & " and "
-    ## Opening of class naming role strings that wait too, after `and`, split on comma.
-  CLASS_WORKAROUND = "has a workaround:"  ## Opening of class naming workaround after colon.
-  CLASS_FACT = "fact"  ## Class of decision Architect must know and need not decide.
-  OPTIONS_MIN = 2  ## Options decision offers at least, unless its class is `fact`.
-  OPTIONS_MAX = 4  ## Options decision offers at most, which is what decision card holds.
-  WORDS_OPTION = 3  ## Words label of option holds at most.
-  BOLD = "**"  ## Mark that opens and closes bold text.
-  DECISION_OPENING = "**D"  ## Opening of decision line, before its number.
-  DECISION_CLOSING = ".**"  ## Closing of decision number, before question.
-  ITEM_CLASS = "- Class:"  ## Item naming class of decision.
-  ITEM_WHERE = "- Where:"  ## Item naming issue or pull request where ruling goes.
-  ITEM_OPTIONS = "- Options:"  ## Item over lettered options.
-  ITEM_RECOMMENDS = "- Recommends:"  ## Item naming letter of option delegate picks, then why.
-  OUTSIDE = "outside"  ## Word ⚠️ row opens last cell with where no role acts.
-  MARKER_WAIT = "⚠"  ## State marker of row another delegate or outside party acts on.
-  MARKER_HOLD = "⏸"  ## State marker of row Architect acts on.
-  MARKER_UNNEEDED = "➖"  ## State marker of row naming each carried rule that concerns no item.
+    ## Open class naming role strings that wait too, after `and`, split on comma.
+  CLASS_WORKAROUND = "has a workaround:"  ## Open class naming workaround after colon.
+  CLASS_FACT = "fact"  ## Name class of decision Architect must know and need not decide.
+  OPTIONS_MIN = 2  ## Bound options decision offers from below, unless its class is `fact`.
+  OPTIONS_MAX = 4  ## Bound options decision offers from above, which is what decision card holds.
+  WORDS_OPTION = 3  ## Bound words label of option holds.
+  BOLD = "**"  ## Open and close bold text.
+  DECISION_OPENING = "**D"  ## Open decision line, before its number.
+  DECISION_CLOSING = ".**"  ## Close decision number, before question.
+  ITEM_CLASS = "- Class:"  ## Open item naming class of decision.
+  ITEM_WHERE = "- Where:"  ## Open item naming issue or pull request where ruling goes.
+  ITEM_OPTIONS = "- Options:"  ## Open item over lettered options.
+  ITEM_RECOMMENDS = "- Recommends:"  ## Open item naming letter of option delegate picks, then why.
+  OUTSIDE = "outside"  ## Spell word ⚠️ row opens last cell with where no role acts.
+  MARKER_WAIT = "⚠"  ## Mark state of row another delegate or outside party acts on.
+  MARKER_HOLD = "⏸"  ## Mark state of row Architect acts on.
+  MARKER_UNNEEDED = "➖"  ## Mark state of row naming each carried rule that concerns no item.
   MARKERS* = ["☑", "✅", MARKER_WAIT, MARKER_HOLD, "⬜", MARKER_UNNEEDED]
-    ## State markers in sort order, variation selector stripped; first two mark row done.
-  STATES_DONE = 0 .. 1  ## Indices in `MARKERS` of states that mark row done, which fold holds.
-  STATE_DONE_NOW = MARKERS.find("✅")  ## Index in `MARKERS` of row done since last sign-off.
+    ## List state markers in sort order, variation selector stripped; first two mark row done.
+  STATES_DONE = 0 .. 1  ## Locate states in `MARKERS` that mark row done, which fold holds.
+  STATE_DONE_NOW = MARKERS.find("✅")
+    ## Locate state of row done since last sign-off, by index in `MARKERS`.
   WORDS_PICTURE = [
     "capture", "captures", "gif", "image", "images", "jpeg", "jpg", "photo", "photos", "picture",
     "pictures", "png", "screenshot", "screenshots", "shot", "shots", "snapshot", "snapshots",
   ]
-    ## Words that name picture in row, lowercase; `render` stays out, as it names act of page too.
+    ## List words naming picture in row, lowercase; `render` stays out, as it names act of page too.
   NEGATIONS = ["never", "neither", "no", "none", "nor", "not", "without"]
-    ## Words that deny word for picture: each one after them in clause, and one just before them.
-  REACH_DENIAL = 2  ## Words after word for picture where denial still reaches it, as `do not`.
-  MARKS_CLAUSE = {',', '.', ';'}  ## Marks that end clause, and so reach of denial before word.
-  SELECTOR = "️"  ## Variation selector some markers carry; stripped before match.
-  DASHES_FOLD = ["–", "-"]  ## Marks between first and last number of fold, as `☑️ 1–5.`.
-  DIGITS_NUMBER = 9  ## Digits number of row or pull request holds at most, so it parses.
-  TAG_CARRIED = "carried "  ## Opening of tag of carried rule in second cell, before its numbers.
+    ## List words that deny word for picture: each one after them in clause, and one just
+    ##   before them.
+  REACH_DENIAL = 2
+    ## Bound words after word for picture where denial still reaches it, as `do not`.
+  MARKS_CLAUSE = {',', '.', ';'}  ## List marks that end clause, and so reach of denial before word.
+  SELECTOR = "️"  ## Spell variation selector some markers carry; stripped before match.
+  DASHES_FOLD = ["–", "-"]  ## List marks between first and last number of fold, as `☑️ 1–5.`.
+  DIGITS_NUMBER = 9  ## Bound digits number of row or pull request holds, so it parses.
+  TAG_CARRIED = "carried "  ## Open tag of carried rule in second cell, before its numbers.
   JOINTS_TAG = [", and ", " and ", ", "]
-    ## Words between numbers of one tag, as in `carried 1, 2 and 4`; longest first.
-  CARRIED_MAX* = 6  ## Rules on carried list (CONTRIBUTOR.md).
+    ## List words between numbers of one tag, as in `carried 1, 2 and 4`; longest first.
+  CARRIED_MAX* = 6  ## Count rules on carried list (CONTRIBUTOR.md).
   CARRIED_PICTURE = [4, 5]
-    ## Carried rules whose picture goes in message: each page and picture, and change shown
+    ## List carried rules whose picture goes in message: each page and picture, and change shown
     ##   before and after (CONTRIBUTOR.md).
-  SUBJECT_MERGE = "Merge "  ## Opening of subject git writes for merge commit.
+  SUBJECT_MERGE = "Merge "  ## Open subject git writes for merge commit.
   MARK_CHECK* = "koch-check"
-    ## File in git dir where `koch check` writes tree hash it passed on, which `pre-push`
+    ## Name file in git dir where `koch check` writes tree hash it passed on, which `pre-push`
     ##   reads; `pathMark` places it.
-  WORD_ROLE = "Role:"  ## Word after bold marker in sign-off role line.
+  WORD_ROLE = "Role:"  ## Spell word after bold marker in sign-off role line.
   LINE_RULE* = "The skill /rule records this ruling before you act on it."
-    ## Line `prompt` adds where message of Architect rules on decision.
+    ## Spell line `prompt` adds where message of Architect rules on decision.
   LINE_TRIAGE* = "The skill /triage reads every open item before you answer."
-    ## Line `prompt` adds where message asks where work stands, or what delegate owes.
+    ## Spell line `prompt` adds where message asks where work stands, or what delegate owes.
   LINE_MERGED* = "The skill /merged holds the steps after a merge."
-    ## Line `prompt` adds where message reports merge.
+    ## Spell line `prompt` adds where message reports merge.
   LINE_SIGNOFF* = "The skill /sign-off holds these steps."
-    ## Line `stop` adds where it refuses message that holds sign-off.
-  LINE_SYNC* = "The skill /sync holds the steps."  ## Close of drift line `start` prints.
+    ## Spell line `stop` adds where it refuses message that holds sign-off.
+  LINE_SYNC* = "The skill /sync holds the steps."  ## Close drift line `start` prints.
   LINE_CARRIED* = "The skill /triage reports each item of this list that is not met."
-    ## Line `start` prints under carried list.
+    ## Spell line `start` prints under carried list.
   LINE_GLOSSARY* = "A glossary takes only a term that the Architect selected; the skill " &
     "/propose-term holds the steps."
-    ## Line `edit` adds after write to glossary.
-  LINE_RECORD* = "The skill /record holds the steps."  ## Line `edit` adds after write to record.
+    ## Spell line `edit` adds after write to glossary.
+  LINE_RECORD* = "The skill /record holds the steps."
+    ## Spell line `edit` adds after write to record.
   PHRASES_STATUS = [
     "status", "merge order", "next step", "next steps", "priority list", "update the list",
     "duties", "duty", "anything left",
   ]
-    ## Phrases of message of Architect that asks where work stands, or what delegate owes.
-  WORD_MERGED = "merged"  ## Word of message of Architect that reports merge.
-  LETTERS_OPTION = {'a' .. 'd'}  ## Letters that name option of decision.
+    ## List phrases of message of Architect that asks where work stands, or what delegate owes.
+  WORD_MERGED = "merged"  ## Spell word of message of Architect that reports merge.
+  LETTERS_OPTION = {'a' .. 'd'}  ## List letters that name option of decision.
   DIRECTORY_AGENTS* = ".claude/agents"
-    ## Folder whose `*.md` templates name each kind of subagent by `name:` of front matter.
-  TOOL_AGENT = "Agent"  ## Tool that starts subagent.
+    ## Name folder whose `*.md` templates name each kind of subagent by `name:` of front matter.
+  TOOL_AGENT = "Agent"  ## Name tool that starts subagent.
   REASON_TOOL = "tool_use"
-    ## Stop reason of message that ends in tool call; every other one ends model turn.
-  TYPES_THINKING = ["thinking", "redacted_thinking"]  ## Types of item that hold thinking.
+    ## Name stop reason of message that ends in tool call; every other one ends model turn.
+  TYPES_THINKING = ["thinking", "redacted_thinking"]  ## List types of item that hold thinking.
   KINDS_EXEMPT* = ["critic", "resolver"]
-    ## Kinds whose call passes with no block: prediction of critic is optional (6975216328),
+    ## List kinds whose call passes with no block: prediction of critic is optional (6975216328),
     ##   and resolver marks prediction, so it takes none.
-  HEADING_PREDICTION* = "## Prediction"  ## Heading of block that predicts subagent.
+  HEADING_PREDICTION* = "## Prediction"  ## Open block that predicts subagent, as its heading.
   LABEL_SUBAGENT = "**Subagent:**"
-    ## Opening of line of block whose first word after it names kind of call that block serves
+    ## Open line of block whose first word after it names kind of call that block serves
     ##   (7017187857).
   LABELS_SUBAGENT* = ["**subagent:**", "**subagent**:"]
-    ## Forms of `LABEL_SUBAGENT` that line opens with, in lower case: match reads it in any case,
-    ##   with colon inside or outside bold (7027197745).
+    ## List forms of `LABEL_SUBAGENT` that line opens with, in lower case: match reads it in any
+    ##   case, with colon inside or outside bold (7027197745).
   LABELS_CRITIC* = ["**critic:**", "**critic**:"]
-    ## Forms of label of line of reflection for critic, in lower case, as `LABELS_SUBAGENT`.
+    ## List forms of label of line of reflection for critic, in lower case, as `LABELS_SUBAGENT`.
   MARKS_KIND = {'`', '*', '_'}
-    ## Marks of code, bold and italic that word of kind may stand inside; match drops them, with
-    ##   case and final mark of `MARKS_END_KIND` (7022770415).
+    ## List marks of code, bold and italic that word of kind may stand inside; match drops them,
+    ##   with case and final mark of `MARKS_END_KIND` (7022770415).
   MARKS_END_KIND = {',', '.', ':'}
-    ## Marks after word of kind that match drops, once, as in `builder,` (7022770415) and
+    ## List marks after word of kind that match drops, once, as in `builder,` (7022770415) and
     ##   `builder.` or `builder:` (7027197745).
-  HEADING_REFLECTION* = "## Reflection"  ## Heading of block that answers report of subagent.
-  KIND_CRITIC* = "critic"  ## Kind that checks report of other subagent.
+  HEADING_REFLECTION* = "## Reflection"
+    ## Open block that answers report of subagent, as its heading.
+  KIND_CRITIC* = "critic"  ## Name kind that checks report of other subagent.
   KINDS_REFLECTED* = [KIND_CRITIC, "reviewer", "researcher", "surveyor", "driver"]
-    ## Kinds whose report asks for reflection right after it (D1 b of #1117); builder,
+    ## List kinds whose report asks for reflection right after it (D1 b of #1117); builder,
     ##   investigator and measurer reflect after their critic, and resolver takes answer.
-  KIND_PEER = "peer"  ## Kind `origin.kind` of entry gives hand-back of subagent.
-  TYPE_QUEUED = "queued_command"  ## Type of attachment that hand-back queued inside turn takes.
+  KIND_PEER = "peer"  ## Name kind `origin.kind` of entry gives hand-back of subagent.
+  TYPE_QUEUED = "queued_command"
+    ## Name type of attachment that hand-back queued inside turn takes.
   STATUS_LAUNCHED = "async_launched"
-    ## Status of result of `Agent` call that runs in background: launch notice, and no report.
-  COLUMN_PREDICTED* = "Predicted"  ## Column of table of reflection whose cells quote claims.
+    ## Name status of result of `Agent` call that runs in background: launch notice, and no report.
+  COLUMN_PREDICTED* = "Predicted"  ## Name column of table of reflection whose cells quote claims.
   NO_PREDICTION* = "No prediction"
-    ## Cell under `Predicted` of row that counts missing prediction as miss (7015791554).
-  MARKERS_BULLET = {'-', '*', '+'}  ## Characters that open bullet, before space.
-  LEVELS_HEADING = 6  ## Levels of heading of Markdown, so `#` to `######` then space open one.
-  MARKS_ITEM = {'.', ')'}  ## Marks after number of item of numbered list, as `1.` or `1)`.
-  DIGITS_ITEM = 9  ## Digits that number of item holds at most, as CommonMark reads it.
-  SPACES_INDENT = {' ', '\t'}  ## Characters of indent, and of gap after marker of item.
-  COLUMNS_TAB = 4  ## Columns between stops of tab, as CommonMark reads indent.
+    ## Spell cell under `Predicted` of row that counts missing prediction as miss (7015791554).
+  MARKERS_BULLET = {'-', '*', '+'}  ## List characters that open bullet, before space.
+  LEVELS_HEADING = 6
+    ## Count levels of heading of Markdown, so `#` to `######` then space open one.
+  MARKS_ITEM = {'.', ')'}  ## List marks after number of item of numbered list, as `1.` or `1)`.
+  DIGITS_ITEM = 9  ## Bound digits that number of item holds, as CommonMark reads it.
+  SPACES_INDENT = {' ', '\t'}  ## List characters of indent, and of gap after marker of item.
+  COLUMNS_TAB = 4  ## Count columns between stops of tab, as CommonMark reads indent.
   INDENT_INSIDE = 2
-    ## Columns of indent from which line stands inside bullet of claim, as `- ` opens it.
+    ## Count columns of indent from which line stands inside bullet of claim, as `- ` opens it.
   NUMBER_INSIDE = 1
-    ## Value of number of item that breaks paragraph of claim from inside its bullet (CommonMark,
+    ## Hold number of item that breaks paragraph of claim from inside its bullet (CommonMark,
     ##   List items), as Markdown lets list that opens at 1 alone break paragraph; `01.` and
     ##   `001)` open at 1 too, as pandoc 3.1.3 of GFM reads them.
   MARKS_PERCENTILES = [", as the 5th", ", as the 10th"]
-    ## Words that open percentiles of claim, as samples of GUIDE.md write them at 90% coverage
+    ## List words opening percentiles of claim, as samples of GUIDE.md write them at 90% coverage
     ##   (7191274618), and as block written at 80% before writes them; where first of them is
     ##   first mark, claim ends there and no percentage ends it, since they state its confidence
     ##   (7023048202).
-  OPENING_CRITERION = ". "  ## Full stop and space that open resolution criterion of claim.
+  OPENING_CRITERION = ". "  ## Open resolution criterion of claim, as full stop and space.
   WORDS_CRITERION = "resolution criterion"
-    ## Words that open resolution criterion of claim, as samples of GUIDE.md write them, in lower
-    ##   case: claim reads them in any case of letters (choice), after `OPENING_CRITERION` and
+    ## Spell words opening resolution criterion of claim, as samples of GUIDE.md write them, in
+    ##   lower case: claim reads them in any case of letters (choice), after `OPENING_CRITERION` and
     ##   marks of emphasis, so criterion in such form makes no later percentage confidence.
     ##   Where they are first mark, claim ends at them (7016134603), or at confidence before them
     ##   (7018501890).
-  MARKS_EMPHASIS = {'*', '_'}  ## Marks of italics and bold, as Markdown writes them.
+  MARKS_EMPHASIS = {'*', '_'}  ## List marks of italics and bold, as Markdown writes them.
   EMPHASIS_CRITERION = 3
-    ## Marks of emphasis that may stand between full stop and words of criterion: none, italics,
-    ##   bold, or both, as `. ***Resolution criterion:***` (7027197745); four or more stay text.
-  POINT_DECIMAL = '.'  ## Mark between digits and decimal part of percentage, as in `(62.5%)`.
-  PIPE = '|'  ## Mark between cells of row of table.
+    ## Bound marks of emphasis that may stand between full stop and words of criterion: none,
+    ##   italics, bold, or both, as `. ***Resolution criterion:***` (7027197745); four or more
+    ##   stay text.
+  POINT_DECIMAL = '.'  ## Separate digits from decimal part of percentage, as in `(62.5%)`.
+  PIPE = '|'  ## Separate cells of row of table.
   PIPE_ESCAPED = "\\" & PIPE
-    ## Pipe as cell of table must write it; cell and claim each read it as `PIPE` (7022872980).
-  SEPARATOR_LABEL = ": "  ## Mark after label of claim, as in `Judgement: `.
+    ## Spell pipe as cell of table must write it; cell and claim each read it as `PIPE`
+    ##   (7022872980).
+  SEPARATOR_LABEL = ": "  ## Separate label of claim from its text, as in `Judgement: `.
   FORMS_LABEL = [("***", ":*** "), (BOLD, ":" & BOLD & " "), (BOLD, BOLD & ": "),
     ("__", ":__ "), ("", SEPARATOR_LABEL)]
-    ## Opening and closing of label of claim, longest opening first: bold with colon inside, as
-    ##   in `**Judgement:** ` (7022872980), bold with colon outside, bold of underscores, and bold
-    ##   and italic (7027197745), or plain, as in `Judgement: `.
+    ## List opening and closing of label of claim, longest opening first: bold with colon inside,
+    ##   as in `**Judgement:** ` (7022872980), bold with colon outside, bold of underscores, and
+    ##   bold and italic (7027197745), or plain, as in `Judgement: `.
   FULL_STOP = '.'
-    ## Mark that ends sentence; claim with no mark ends before one final one of its bullet
+    ## End sentence; claim with no mark ends before one final one of its bullet
     ##   (7017902016).
   CITATION_BULLETS = "(curator/audit/PROVENANCE.md, Quotes of claims)"
-    ## Text that states rules of block of bullets and of table with column `Predicted`, which
+    ## Cite text that states rules of block of bullets and of table with column `Predicted`, which
     ##   hook still reads (choice), since GUIDE.md states tables alone (#1028).
   RULE_CELL = "Cell under `" & COLUMN_PREDICTED & "` is one whole claim of `" &
     HEADING_PREDICTION & "` block that call took, up to its confidence, percentiles or " &
     "resolution criterion, or before final full stop of bullet with none, with or without its " &
     "label of one word that opens with capital, or `" & NO_PREDICTION & "` " & CITATION_BULLETS
-    ## Rule that finding of each cell under `Predicted` states, empty or quoting no claim, so
+    ## State rule of finding of each cell under `Predicted`, empty or quoting no claim, so
     ##   each names `No prediction` as form of miss (7015791554).
-  COLUMN_NUMBER* = "#"  ## Column of table of claims that numbers each claim (7200557915).
-  COLUMN_CONFIDENCE* = "%"  ## Column of confidence of judgement (7196051993).
-  COLUMN_JUDGEMENT* = "Judgement"  ## Column of text of judgement, in block and reflection.
+  COLUMN_NUMBER* = "#"  ## Name column of table of claims that numbers each claim (7200557915).
+  COLUMN_CONFIDENCE* = "%"  ## Name column of confidence of judgement (7196051993).
+  COLUMN_JUDGEMENT* = "Judgement"  ## Name column of text of judgement, in block and reflection.
   COLUMN_ESTIMATE* = "Estimate @ 90%"
-    ## Column of text of estimate, in block and reflection, which names confidence of each
+    ## Name column of text of estimate, in block and reflection, which names confidence of each
     ##   estimate (7194411522).
-  COLUMNS_PERCENTILE* = ["5th", "50th", "95th"]  ## Columns of percentiles of estimate, in order.
-  COLUMN_CRITERION* = "Resolution criterion"  ## Column of table of criteria of block.
-  COLUMN_STATE* = "State"  ## Column of reflection whose marker gives state of claim.
+  COLUMNS_PERCENTILE* = ["5th", "50th", "95th"]
+    ## Name columns of percentiles of estimate, in order.
+  COLUMN_CRITERION* = "Resolution criterion"  ## Name column of table of criteria of block.
+  COLUMN_STATE* = "State"  ## Name column of reflection whose marker gives state of claim.
   COLUMN_CONFIDENCE_PREDICTED* = "Confidence"
-    ## Column of confidence of table with column `Predicted`, as block of bullets takes it.
-  COLUMN_RESULT* = "Result"  ## Column of reflection that gives result of claim.
+    ## Name column of confidence of table with column `Predicted`, as block of bullets takes it.
+  COLUMN_RESULT* = "Result"  ## Name column of reflection that gives result of claim.
   COLUMNS_JUDGEMENTS = [COLUMN_NUMBER, COLUMN_CONFIDENCE, COLUMN_JUDGEMENT]
-    ## Columns of table of judgements of block, in any order (7196051993).
+    ## List columns of table of judgements of block, in any order (7196051993).
   COLUMNS_ESTIMATES = [COLUMN_NUMBER, COLUMN_ESTIMATE, COLUMNS_PERCENTILE[0],
     COLUMNS_PERCENTILE[1], COLUMNS_PERCENTILE[2]]
-    ## Columns of table of estimates of block, in any order (7194411522).
+    ## List columns of table of estimates of block, in any order (7194411522).
   COLUMNS_CRITERIA = [COLUMN_NUMBER, COLUMN_CRITERION]
-    ## Columns of table of criteria of block, in any order (7196051993).
+    ## List columns of table of criteria of block, in any order (7196051993).
   COLUMNS_REFLECTION_JUDGEMENTS = [COLUMN_NUMBER, COLUMN_STATE, COLUMN_CONFIDENCE,
     COLUMN_JUDGEMENT, COLUMN_RESULT]
-    ## Columns of table of judgements of reflection, in any order (7200557915).
+    ## List columns of table of judgements of reflection, in any order (7200557915).
   COLUMNS_REFLECTION_ESTIMATES = [COLUMN_NUMBER, COLUMN_STATE, COLUMN_ESTIMATE, COLUMN_RESULT]
-    ## Columns of table of estimates of reflection, in any order (7200557915).
+    ## List columns of table of estimates of reflection, in any order (7200557915).
   COLUMNS_NAMING_BLOCK = [COLUMN_NUMBER, COLUMN_JUDGEMENT, COLUMN_ESTIMATE, COLUMN_CRITERION]
-    ## Columns that make table of block table of claims, whose header then holds each column of
-    ##   one form, as GUIDE.md states (choice); `%` and percentiles stay out, as table of other
+    ## List columns that make table of block table of claims, whose header then holds each column
+    ##   of one form, as GUIDE.md states (choice); `%` and percentiles stay out, as table of other
     ##   figures may hold them, and `#` stays in, so header one character off is refused.
   COLUMNS_NAMING_REFLECTION = [COLUMN_NUMBER, COLUMN_JUDGEMENT, COLUMN_ESTIMATE]
-    ## Columns that make table of reflection table of claims, as GUIDE.md states (choice): column
-    ##   that names claim of form of reflection, and `#`; `Resolution criterion` names none there,
-    ##   and `State`, `%` and `Result` stay out, as table of other figures may hold them.
-  CONFIDENCE_ESTIMATE* = 0.9  ## Confidence of estimate: mass between its 5th and 95th percentiles.
-  MARKER_HIT = "✅"  ## Marker of state of claim that held.
-  MARKER_MISS = "⬜"  ## Marker of state of claim that missed.
+    ## List columns that make table of reflection table of claims, as GUIDE.md states (choice):
+    ##   column that names claim of form of reflection, and `#`; `Resolution criterion` names none
+    ##   there, and `State`, `%` and `Result` stay out, as table of other figures may hold them.
+  CONFIDENCE_ESTIMATE* = 0.9
+    ## Hold confidence of estimate: mass between its 5th and 95th percentiles.
+  MARKER_HIT = "✅"  ## Mark state of claim that held.
+  MARKER_MISS = "⬜"  ## Mark state of claim that missed.
   MARKERS_SCORED = [MARKER_HIT, MARKER_MISS]
-    ## Markers under `State` of claim that takes score, hit and miss, so estimate takes outcome.
-  MARK_COST = '$'  ## Mark before value of cost, as `$2.50`.
+    ## List markers under `State` of claim that takes score, hit and miss, so estimate takes
+    ##   outcome.
+  MARK_COST = '$'  ## Mark value of cost, before it, as `$2.50`.
   WORD_RANGE = " to "
-    ## Word between 5th and 95th percentiles that text of estimate names (`D1 a` of #1175).
-  ARROW_ABOVE = "↑"  ## Mark right after result of estimate above its 95th percentile (#1175).
-  ARROW_BELOW = "↓"  ## Mark right after result of estimate below its 5th percentile (#1175).
+    ## Spell word between 5th and 95th percentiles that text of estimate names (`D1 a` of #1175).
+  ARROW_ABOVE = "↑"  ## Mark result of estimate above its 95th percentile, right after it (#1175).
+  ARROW_BELOW = "↓"  ## Mark result of estimate below its 5th percentile, right after it (#1175).
   TOLERANCE_AMOUNT = 1e-9
-    ## Part of amount within which two amounts are one, as point of each moves before parse.
-  MARK_COMMA = ','  ## Mark of group of `MARKS_GROUP` that line of reflection reads alone.
+    ## Bound part of amount within which two amounts are one, as point of each moves before parse.
+  MARK_COMMA = ','
+    ## Separate groups of digits, as one mark of `MARKS_GROUP` that line of reflection reads alone.
   MARKS_GROUP = {MARK_COMMA, ' '}
-    ## Marks before each group of three digits of value, one to value, as `170,000` or `170 000`.
-  LENGTH_GROUP = 3  ## Digits of group after mark of `MARKS_GROUP`.
+    ## List marks before each group of three digits of value, one to value, as `170,000` or
+    ##   `170 000`.
+  LENGTH_GROUP = 3  ## Count digits of group after mark of `MARKS_GROUP`.
   SCALES_VALUE = [('k', 3), ('M', 6)]
-    ## Mark after digits of value that scales it, with places it moves point: thousand and
+    ## Scale value by mark after its digits, with places mark moves point: thousand and
     ##   million (7194411522); case tells `M` of million from `m`, metre of SI, which value
     ##   refuses.
   WORDS_SCALE = [("k", 3), ("M", 6), ("thousand", 3), ("million", 6), ("billion", 9)]
-    ## Word after value and one space that scales it, with places it moves point: mark in its case,
+    ## Scale value by word after it and one space, with places word moves point: mark in its case,
     ##   and name in any case (choice).
   UNITS_TIME = [("s", 1.0 / 60), ("min", 1.0), ("h", 60.0)]
-    ## Symbol of time after value and one space, as SI writes it (SI Brochure, 5.4.3; D2 b on
-    ##   #1090), with minutes in one of it, as range of time is in minutes.
+    ## List symbol of time after value and one space, as SI writes it (SI Brochure, 5.4.3; D2 b
+    ##   on #1090), with minutes in one of it, as range of time is in minutes.
   SYMBOL_METRE = "m"
-    ## Symbol SI gives metre, which value refuses after space, so `12 m` gives no minutes.
+    ## Spell symbol SI gives metre, which value refuses after space, so `12 m` gives no minutes.
   WORD_TOKENS = "tokens"
-    ## Word of estimate whose cells are bare that marks tokens; other bare cells mark count.
+    ## Spell word of estimate whose cells are bare that marks tokens; other bare cells mark count.
   WORDS_TIME = ["sec", "secs", "second", "seconds", "mins", "minute", "minutes", "hr", "hrs",
     "hour", "hours"]
-    ## Words of time, in lower case, that result refuses after value and space, as value takes
-    ##   symbol of `UNITS_TIME` alone there.
+    ## List words of time, in lower case, that result refuses after value and space, as value
+    ##   takes symbol of `UNITS_TIME` alone there.
   RUNES_WIDTH_ZERO = [Rune(0x00AD), Rune(0x200B), Rune(0x200C), Rune(0x200D), Rune(0x2060),
     Rune(0xFEFF)]
-    ## Runes of no width, which Unicode counts as no space: soft hyphen, zero-width space,
+    ## List runes of no width, which Unicode counts as no space: soft hyphen, zero-width space,
     ##   non-joiner and joiner, word joiner, and zero-width no-break space; result reads each as
     ##   space after value, so `39.1` and zero-width space before `M` give none (choice).
   WORDS_UNIT = [(UnitNumber.Tokens, "tokens "), (UnitNumber.Cost, "cost "),
     (UnitNumber.Time, "time ")]
-    ## Word that opens text of number of bullet in unit, past its label, in lower case.
-  LABEL_COUNT = "count: "  ## Label that opens text of number of bullet that is count, lowercase.
+    ## List word that opens text of number of bullet in each unit, past its label, in lower case.
+  LABEL_COUNT = "count: "
+    ## Name label that opens text of number of bullet that is count, lowercase.
   RULE_ROW = "Row of table of judgements or estimates of reflection names claim of `" &
     HEADING_PREDICTION & "` block that call took by its number under `#`, and quotes that " &
     "claim whole, or holds `" & NO_PREDICTION & "` (GUIDE.md, Prediction, critic and reflection)"
-    ## Rule that finding of row of table with column `#` states, empty or quoting no claim.
+    ## State rule of finding of row of table with column `#`, empty or quoting no claim.
   RULE_OUTCOME = "Cell under `Result` of estimate marked ✅ or ⬜ opens with its value in unit " &
     "of its cells: `$` for cost, `s`, `min` or `h` after space for time, bare number for tokens " &
     "or count " &
     "(GUIDE.md, Prediction, critic and reflection)"
-    ## Rule that finding of result of estimate states, since log reads its outcome there.
+    ## State rule of finding of result of estimate, since log reads its outcome there.
   RULE_ARROW = "Result of estimate marked ✅ lies from its 5th to its 95th percentile and takes " &
     "no arrow, and one marked ⬜ takes `↑` right after its value above its 95th, or `↓` below " &
     "its 5th, and no other arrow (GUIDE.md, Prediction, critic and reflection)"
-    ## Rule that finding of result of estimate whose state or arrow differs from side of its value
-    ##   states (`D2 b` of #1175).
+    ## State rule of finding of result of estimate whose state or arrow differs from side of its
+    ##   value (`D2 b` of #1175).
   RULE_OUTCOME_BULLETS = "Cell under `Result` of number of bullets marked ✅ or ⬜ opens with its " &
     "value, bare in unit its text names, with no scale for cost or time, or with mark of that " &
     "unit: `$` for cost, `s`, `min` or `h` after space for time " & CITATION_BULLETS
-    ## Rule that finding of result of number of bullets states: its percentiles stand bare in
+    ## State rule of finding of result of number of bullets: its percentiles stand bare in
     ##   its text, so bare value reads in unit text names (`outcomeBullets`); cell that opens with
     ##   label, marker or word, or with no value, takes it too, as log reads no outcome there.
     ##   Bare value with scale reads as cost or time in no case, as `15 M` of time is 15 minutes or
@@ -614,54 +648,54 @@ const  #  TODO: Document.
   RULE_LINE = "Line `**Subagent:**` of reflection gives tokens right before ` tokens` and cost " &
     "at `$`, each one plain value after space, as cell holds it, and value of tokens holds no " &
     "group after space (GUIDE.md, Prediction, critic and reflection)"
-    ## Rule that finding of line `**Subagent:**` that gives no tokens or no cost states, since
+    ## State rule of finding of line `**Subagent:**` that gives no tokens or no cost, since
     ##   log writes field of neither then, and rows of call lose both.
   RULE_NUMBER = "Row of table of judgements or estimates of block opens with number of its own " &
     "under `#`, as digits alone, from 1 (GUIDE.md, Prediction, critic and reflection)"
-    ## Rule that finding of row of block with no number, or number of other row, states.
+    ## State rule of finding of row of block with no number, or number of other row.
   RULE_TEXT = "Claim of table states its text under `Judgement` or `Estimate @ 90%` (GUIDE.md, " &
     "Prediction, critic and reflection)"
-    ## Rule that finding of row of block with empty text states.
+    ## State rule of finding of row of block with empty text.
   RULE_CONFIDENCE = "Judgement states its confidence alone under `%`, as `70%` or `62.5%` " &
     "(GUIDE.md, Prediction, critic and reflection)"
-    ## Rule that finding of judgement with no percentage states.
+    ## State rule of finding of judgement with no percentage.
   RULE_SIDE = "Judgement stands on side that its delegate believes, from 51% to 98% " &
     "(GUIDE.md, Prediction, critic and reflection)"
-    ## Rule that finding of judgement whose confidence stands outside `CONFIDENCE_SIDE` states.
+    ## State rule of finding of judgement whose confidence stands outside `CONFIDENCE_SIDE`.
   CONFIDENCE_SIDE = 0.51 .. 0.98
-    ## Confidences of judgement that rules of forecasting allow, bounds included (#1117).
+    ## Bound confidences of judgement that rules of forecasting allow, bounds included (#1117).
   RULE_ESTIMATE = "Estimate states its 5th, 50th and 95th percentiles under their columns, each " &
     "cell one value, of one unit, each above one before: `$` for cost, `s`, `min` or `h` after " &
     "space for time, bare number for tokens or count, each scaled by `k` or `M` where it needs " &
     "(GUIDE.md, Prediction, critic and reflection)"
-    ## Rule that finding of estimate whose cells are no rising values of one unit states.
+    ## State rule of finding of estimate whose cells are no rising values of one unit.
   RULE_RANGE = "Estimate names its 5th and 95th percentiles in its text as range, as " &
     "`100k to 300k` or `5 to 30 min`, each equal to its cell, in place of its 50th (GUIDE.md, " &
     "Prediction, critic and reflection)"
-    ## Rule that finding of estimate whose text names no range of its cells states (`D1 a` of
+    ## State rule of finding of estimate whose text names no range of its cells (`D1 a` of
     ##   #1175).
   RULE_CRITERION = "Claim takes its resolution criterion in row of its number of table with " &
     "column `" & COLUMN_CRITERION & "` (GUIDE.md, Prediction, critic and reflection)"
-    ## Rule that finding of claim with no criterion states.
+    ## State rule of finding of claim with no criterion.
   RULE_FORM = "Table of block whose header holds `#`, `Judgement`, `Estimate @ 90%` or " &
     "`Resolution criterion` holds each column of one form: `#`, `%` and `Judgement`, or `#`, " &
     "`Estimate @ 90%`, `5th`, `50th` and `95th`, or `#` and `Resolution criterion` (GUIDE.md, " &
     "Prediction, critic and reflection)"
-    ## Rule that finding of table of claims of block whose header holds no form whole states.
+    ## State rule of finding of table of claims of block whose header holds no form whole.
   RULE_CRITERION_ROW = "Row of table of criteria of block names, by its number under `#` as " &
     "digits alone, from 1, claim of block that no other row names (GUIDE.md, Prediction, critic " &
     "and reflection)"
-    ## Rule that finding of row of criteria of no number, of number of no claim, or of claim named
-    ##   twice, states.
+    ## State rule of finding of row of criteria of no number, of number of no claim, or of claim
+    ##   named twice.
   RULE_BULLET = "Block that holds table whose header holds `#`, `Judgement`, `Estimate @ 90%` or " &
     "`Resolution criterion` holds no bullet beside it (GUIDE.md, Prediction, critic and " &
     "reflection)"
-    ## Rule that finding of bullet of block that holds table of claims states.
+    ## State rule of finding of bullet of block that holds table of claims.
   RULE_FORM_REFLECTION = "Table of reflection whose header holds `#`, `Judgement` or " &
     "`Estimate @ 90%` holds each column of one form: `#`, `State`, `%`, `Judgement` and " &
     "`Result`, or `#`, `State`, `Estimate @ 90%` and `Result` (GUIDE.md, Prediction, critic and " &
     "reflection)"
-    ## Rule that finding of table of claims of reflection whose header holds no form whole states.
+    ## State rule of finding of table of claims of reflection whose header holds no form whole.
   LINE_BLOCKS* = "Hold prediction, critic and reflection (GUIDE.md, Prediction, critic and " &
     "reflection), with no diff for lines below. Name each missing prediction in your reply as " &
     "miss, with its cause, and write no block for it. Write each block of this turn that lacks " &
@@ -669,7 +703,7 @@ const  #  TODO: Document.
     "reflection now, and fix each cell under `Predicted` that is no whole claim of block " &
     "that call took, each row of table with `#` that quotes none, and each result of estimate " &
     "that opens with no value:"
-    ## Line opening part of refusal of `stop` that blocks of subagents take.
+    ## Open part of refusal of `stop` that blocks of subagents take.
 
 
 func isStringRole*(s: string): bool =
@@ -2065,7 +2099,7 @@ func labelDefined(line: string): string =
 
 
 func linksOut(line: string, labels: openArray[string]): string =
-  ## Blank each link of line (`spansLink`); bracket opening no link stays text.
+  ## Replace each link of line (`spansLink`) by spaces; bracket opening no link stays text.
   result = line
   for (start, stop) in line.spansLink(labels):
     for k in start ..< stop: result[k] = ' '

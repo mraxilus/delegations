@@ -34,29 +34,31 @@ import ./headers
 
 const  #  TODO: Document.
   DIRECTORY_RUNS* = "nimcache/assayer"
-    ## Directory, below working directory, holding cache of each run; ignored at any depth.
-  FILE_LOG* = "output.log"  ## Log of failed run, beside its program: each command, whole output.
+    ## Name directory, below working directory, holding cache of each run; ignored at any depth.
+  FILE_LOG* = "output.log"
+    ## Name log of failed run, beside its program: each command, whole output.
   NAMES_FILLED = ["target", "options", "file", "filedir", "nim"]
-    ## Names testament fills in template of command (`prepareTestCmd`).
+    ## List names testament fills in template of command (`prepareTestCmd`).
   LUT_OPTIONS_BY_TARGET: array[Target, string] = ["", "", "", "-d:nodejs"]
-    ## Options each backend adds before all others, as testament adds them.
+    ## Map each backend to options it adds before all others, as testament adds them.
   PREFIXES_BACKEND = ["-b:", "-b=", "--backend:", "--backend="]
-    ## Openings of word of configuration naming backend, as `nim` and testament read it.
+    ## List openings of word of configuration naming backend, as `nim` and testament read it.
   REJECTIONS_STRICT = "--unhandled-rejections=strict"
-    ## Option Node.js takes before program, so promise rejected unhandled fails it, as under
-    ## testament.
+    ## Spell option Node.js takes before program, so promise rejected unhandled fails it, as under
+    ##   testament.
 
 
 type Run* = object  ## Define one compile of test file, for one backend under one configuration.
-  file*: string  ## Path of test file, as named.
-  target*: Target  ## Backend compile writes for.
-  configuration*: string  ## Options matrix gives run; empty where it gives none.
-  action*: Action  ## What run must do to pass.
-  command*: string  ## Compile command, whole, as shell reads it.
-  rerun*: string  ## Compile command with no cache or program of run, as hand reruns it.
-  executable*: string  ## Path compile writes program to, absolute.
-  execution*: seq[string]  ## Command line running program: program alone, or Node.js before it.
-  refusal*: string  ## Why run cannot start; empty where it can.
+  file*: string  ## Locate test file by path, as named.
+  target*: Target  ## Name backend compile writes for.
+  configuration*: string  ## Hold options matrix gives run; empty where it gives none.
+  action*: Action  ## Tell what run must do to pass.
+  command*: string  ## Hold compile command, whole, as shell reads it.
+  rerun*: string  ## Hold compile command with no cache or program of run, as hand reruns it.
+  executable*: string  ## Locate program compile writes by absolute path.
+  execution*: seq[string]
+    ## Hold command line running program: program alone, or Node.js before it.
+  refusal*: string  ## Say why run cannot start; empty where it can.
 
 
 func targetIn*(configuration: string, target: Target): Target =

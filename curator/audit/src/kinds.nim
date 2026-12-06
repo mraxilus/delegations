@@ -59,23 +59,24 @@ from ../../knoller/src/knoller import Dialect
 
 type  #  TODO: Document.
   Syntax* {.pure.} = enum  ## Define how comments are found in file kind.
-    None  ## No comments (JSON), or prose document (Markdown).
-    Nim  ## `#` line, `#[ ]#` nesting block, outside string and char literals.
-    Hash  ## `#` anywhere unless escaped as `\#` (cfg).
-    HashSpaced  ## `#` at line start or after whitespace, outside quotes (YAML).
-    HashLeading  ## `#` as first non-blank character only (.gitignore).
-    Slash  ## `//` line and `/* */` block, outside string and template literals.
-    Xml  ## `<!-- -->` block, spanning lines (HTML, SVG).
+    None  ## Mark kind holding no comments, as JSON, or prose document (Markdown).
+    Nim  ## Mark comments as `#` line, `#[ ]#` nesting block, outside string and char literals.
+    Hash  ## Mark comments as `#` anywhere unless escaped as `\#` (cfg).
+    HashSpaced  ## Mark comments as `#` at line start or after whitespace, outside quotes (YAML).
+    HashLeading  ## Mark comments as `#` as first non-blank character only (.gitignore).
+    Slash  ## Mark comments as `//` line and `/* */` block, outside string and template literals.
+    Xml  ## Mark comments as `<!-- -->` block, spanning lines (HTML, SVG).
 
   Kind* {.pure.} = enum  ## Define file kinds checker reads.
     Nim, NimScript, Nimble, Configuration, Markdown, Yaml, GitIgnore, GitAttributes, TypeScript,
     Cpp, C, Html, Svg, Json, Protobuf, ProtobufText, Shell
 
   RuleKind* = object  ## Define how one kind is read.
-    syntax*: Syntax  ## Comment syntax scanner applies.
-    is_prose*: bool  ## Telegraphic check applies to comments.
-    is_gated*: bool  ## Language admitted only where Nim cannot serve, so header must argue.
-    has_guide*: bool  ## Language has style guide, so `koch fix` writes kind.
+    syntax*: Syntax  ## Name comment syntax scanner applies.
+    is_prose*: bool  ## Tell whether telegraphic check, and verb of doc in Nim, apply to comments.
+    is_gated*: bool
+      ## Tell whether language is admitted only where Nim cannot serve, so header must argue.
+    has_guide*: bool  ## Tell whether language has style guide, so `koch fix` writes kind.
 
 
 const LUT_RULE_BY_KIND*: array[Kind, RuleKind] = [

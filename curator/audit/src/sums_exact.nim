@@ -1,14 +1,14 @@
-## Sum floats exactly, and round sum once to nearest float, as tallies of claims sum (#1049).
+## Add floats exactly, and round sum once to nearest float, as tallies of claims sum (#1049).
 ##   Sum of finite values is one integer in units of least float, `2^-1074`: 53 bits of each value
 ##     shift into limbs of 32 bits (`LIMBS_SUM`), so each adds exactly, and sum takes no order; sum
 ##     of two parts added equals sum of whole, to last bit.
 ##   Policy for each value of float (Article IV.8):
-##     finite values: exact sum rounds once, to nearest float, half to even, as `math.fsum` and IEEE
+##     Finite values: exact sum rounds once, to nearest float, half to even, as `math.fsum` and IEEE
 ##       754 round; sum at or past `2^1024 − 2^970` rounds to infinity of its sign, as IEEE 754
 ##       rounds value past largest float;
 ##     NaN, or infinity of each sign, gives NaN; infinity of one sign gives itself, whatever finite
 ##       values stand beside it;
-##     exact zero gives `0.0`, as `math.fsum` gives, `-0.0` among values too.
+##     Exact zero gives `0.0`, as `math.fsum` gives, `-0.0` among values too.
 ##   Partials of sum, which prior writes, are canonical: nearest float of what remains, from whole
 ##     sum down, smallest first, and largest float for each part past range (`partials`). So sums
 ##     of same value write same partials, whatever order their values came in.
@@ -32,34 +32,36 @@ import std/[algorithm, bitops, math, sequtils]
 
 const  #  TODO: Document.
   LIMBS_SUM = 68
-    ## Limbs of integer of sum: lead bit of largest float stands at `BIT_TOP`, in limb 65, so limbs
-    ##   66 and signed 67 hold carry.
-  BITS_LIMB = 32  ## Bits of each limb but last.
-  MASK_LIMB = (1'u64 shl BITS_LIMB) - 1  ## Bits of one limb.
-  BITS_MANTISSA = 53  ## Bits of mantissa of float, lead bit counted.
-  MASK_FRACTION = (1'u64 shl (BITS_MANTISSA - 1)) - 1  ## Bits of mantissa that float stores.
-  MASK_EXPONENT = 0x7FF'u64  ## Bits of biased exponent of float, after its mantissa.
-  EXPONENT_LEAST = -1074  ## Exponent of least float above zero, unit of integer of sum.
-  EXPONENT_NORMAL = -1022  ## Least exponent of normal float.
-  EXPONENT_MOST = 1023  ## Exponent of lead bit of largest float.
-  BIAS = 1023  ## Bias of exponent that float stores.
-  BIT_TOP = EXPONENT_MOST - EXPONENT_LEAST  ## Bit of integer that lead bit of largest float sets.
-  MAX = 1.7976931348623157e308  ## Largest float, `(2^53 − 1) × 2^971`.
-  TINY = 5e-324  ## Least float above zero, `2^-1074`.
+    ## Count limbs of integer of sum: lead bit of largest float stands at `BIT_TOP`, in limb 65, so
+    ##   limbs 66 and signed 67 hold carry.
+  BITS_LIMB = 32  ## Count bits of each limb but last.
+  MASK_LIMB = (1'u64 shl BITS_LIMB) - 1  ## Select bits of one limb.
+  BITS_MANTISSA = 53  ## Count bits of mantissa of float, lead bit counted.
+  MASK_FRACTION = (1'u64 shl (BITS_MANTISSA - 1)) - 1  ## Select bits of mantissa that float stores.
+  MASK_EXPONENT = 0x7FF'u64  ## Select bits of biased exponent of float, after its mantissa.
+  EXPONENT_LEAST = -1074
+    ## Bound exponent below by that of least float above zero, unit of integer of sum.
+  EXPONENT_NORMAL = -1022  ## Bound exponent of normal float below.
+  EXPONENT_MOST = 1023  ## Bound exponent above by that of lead bit of largest float.
+  BIAS = 1023  ## Hold bias of exponent that float stores.
+  BIT_TOP = EXPONENT_MOST - EXPONENT_LEAST
+    ## Locate bit of integer that lead bit of largest float sets.
+  MAX = 1.7976931348623157e308  ## Hold largest float, `(2^53 − 1) × 2^971`.
+  TINY = 5e-324  ## Hold least float above zero, `2^-1074`.
 
 type  #  TODO: Document.
   Special {.pure.} = enum  ## Define what non-finite values added sum to, by policy of header.
-    None  ## No NaN and no infinity added.
-    Infinity  ## Infinity added, and no NaN or negative infinity.
-    InfinityNegative  ## Negative infinity added, and no NaN or infinity.
-    Nan  ## NaN added, or infinity of each sign.
+    None  ## Mark sum that added no NaN and no infinity.
+    Infinity  ## Mark sum that added infinity, and no NaN or negative infinity.
+    InfinityNegative  ## Mark sum that added negative infinity, and no NaN or infinity.
+    Nan  ## Mark sum that added NaN, or infinity of each sign.
 
   SumExact* = object
     ## Define exact sum of floats: integer of finite values in units of `2^-1074`, and special
     ##   value apart; limbs hold zero where special value stands, so equal sums compare equal.
     limbs: array[LIMBS_SUM, int64]
-      ## Limb `k` holds bits `32k` to `32k + 31`, each limb but last in `0 ..< 2^32`, last signed.
-    special: Special  ## What non-finite values added sum to.
+      ## Hold bits `32k` to `32k + 31` in limb `k`, each limb but last in `0 ..< 2^32`, last signed.
+    special: Special  ## Mark what non-finite values added sum to.
 
 
 func carried(limbs: var array[LIMBS_SUM, int64], start, stop: int) =
@@ -110,24 +112,24 @@ func add*(sum: var SumExact, other: SumExact) =
 
 
 func toSumExact*(values: openArray[float]): SumExact =
-  ## Exact sum of values.
+  ## Add values exactly.
   for value in values: result.add value
 
 
 func bit(limbs: openArray[int64], at: int): uint64 =
-  ## Bit `at` of integer whose limbs lie in `0 ..< 2^32`.
+  ## Read bit `at` of integer whose limbs lie in `0 ..< 2^32`.
   uint64(limbs[at div BITS_LIMB] shr (at mod BITS_LIMB)) and 1
 
 
 func isAnyBelow(limbs: openArray[int64], at: int): bool =
-  ## Whether integer whose limbs lie in `0 ..< 2^32` sets any bit below bit `at`.
+  ## Decide whether integer whose limbs lie in `0 ..< 2^32` sets any bit below bit `at`.
   for i in 0 ..< at div BITS_LIMB:
     if limbs[i] != 0: return true
   (limbs[at div BITS_LIMB] and ((1'i64 shl (at mod BITS_LIMB)) - 1)) != 0
 
 
 func powerTwo(exponent: int): float =
-  ## `2^exponent` from its bits, for exponent from `-1074` to `1023`: subnormal below `-1022`.
+  ## Build `2^exponent` from its bits, for exponent from `-1074` to `1023`: subnormal below `-1022`.
   if exponent >= EXPONENT_NORMAL: cast[float](uint64(exponent + BIAS) shl (BITS_MANTISSA - 1))
   else: cast[float](1'u64 shl (exponent - EXPONENT_LEAST))
 
@@ -175,14 +177,14 @@ func toFloat*(sum: SumExact): float =
 
 
 func isZero(sum: SumExact): bool =
-  ## Whether sum is exact zero, with no special value.
+  ## Decide whether sum is exact zero, with no special value.
   sum.special == Special.None and sum.limbs.allIt(it == 0)
 
 
 func partials*(sum: SumExact): seq[float] =
-  ## Canonical partials of sum, smallest first, whose exact sum is sum: nearest float of what
-  ##   remains, from whole sum down, and largest float of its sign while what remains rounds past
-  ##   range; one value for special value; none for zero. Partials in range share no bit.
+  ## Split sum into canonical partials, smallest first, whose exact sum is sum: nearest float of
+  ##   what remains, from whole sum down, and largest float of its sign while what remains rounds
+  ##   past range; one value for special value; none for zero. Partials in range share no bit.
   if sum.special != Special.None: return @[sum.toFloat]
   var rest = sum
   while not rest.isZero:

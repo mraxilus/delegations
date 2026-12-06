@@ -165,6 +165,13 @@ and the shared allowance. This section adds only what differs for a curator.
    (Checks reference). A listed heading that its document lacks is a finding. A citation of a
    section that its document lacks is a finding too.
 
+   Each fence of Nim in the charter takes the checks of knoller, through `checkSource`. A fence that
+   holds the body of a routine opens with ```` ```nim body ````, and each of its lines indents two
+   spaces, as inside a routine. A fence that mixes code of a body with code of a module splits in
+   two. Excerpts in one fence take the blank lines of X.2 between them. A line of `...` alone stands
+   for code that the example leaves out. A fence skips each rule of a whole module, as
+   `strictFuncs`.
+
    Do all of this in the same pull request. Read the diff, and re-audit every project
    against each changed rule. Apply what the rule now demands in the records, which duty 11
    lets you write. Where it demands a change to code, follow duty 3. Then run
@@ -293,10 +300,15 @@ and the shared allowance. This section adds only what differs for a curator.
     `curator/audit/PROVENANCE.md` or to the log.
 
     A rule written in two prompts is a copy that drifts, so write it once and point at it.
-    `BYTES_PROMPT` guards runaway growth and nothing finer. It does not count `CONSTITUTION.md`,
-    which `CLAUDE.md` imports, so each start of a delegate or a subagent also reads every article,
-    about 56,000 bytes. Remember that `CONTRIBUTOR.md` is stamped apart from its sections of
-    process. An edit of any other section, even a typo, re-stamps every project (duty 1).
+    `BYTES_PROMPT` guards runaway growth and nothing finer. Remember that `CONTRIBUTOR.md` is
+    stamped apart from its sections of process. An edit of any other section, even a typo,
+    re-stamps every project (duty 1).
+
+    `CLAUDE.md` imports `CONSTITUTION.md`, so each start of a delegate or a subagent also reads
+    every article. `BYTES_CONSTITUTION` caps it as a ratchet. A pull request that grows it past the
+    cap raises the cap, and says what the new text is for. No raise passes `BYTES_CEILING`, the
+    bytes of a fifth of a window of 200,000 tokens. A raise past nine tenths of the ceiling measures
+    the bytes per token again.
 
 11. **Never** write code inside a contributor project, create a contributor project, or
     resolve a contributor's open question by an edit to their project. Answer it by a change

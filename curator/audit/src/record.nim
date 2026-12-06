@@ -26,7 +26,7 @@ import ./[findings, markdown, provenance]
 
 const  #  TODO: Document.
   LINES_SECTION* = 200
-    ## Lines one `##` section may hold before prune to log is asked.
+    ## Bound lines one `##` section may hold before prune to log is asked.
     ##   Record's own ceiling is crude: it punishes wide project and lets narrow one narrate
     ##     freely. Measured over 93 sections of five records, median is 34 lines and p90 is
     ##     137, while longest is 505 and holds 39% of its record. Section is where narration
@@ -34,7 +34,7 @@ const  #  TODO: Document.
     ##   200 rather than 150: measured then, 150 flagged three sections of three projects and
     ##     200 flagged one, and both flagged same narration.
   LINES_RECORD* = 5000
-    ## Lines record may hold before prune to log is asked.
+    ## Bound lines record may hold before prune to log is asked.
     ##   `LINES_SECTION` is instrument that reads narration. This is only backstop, and
     ##     backstop that fires on ordinary work reports growth rather than narration.
     ##   5,000 is Architect's choice. At 3,000, largest record (`rga_visualiser`) stood exactly
@@ -43,10 +43,11 @@ const  #  TODO: Document.
     ##   Cost: whole-file prune is asked later, so long record may grow further before anyone
     ##     prunes it; section ceiling still catches narration inside it.
   COUNTED* = ["checks", "files", "suites", "tests"]
-    ## Plurals whose number in prose is count that goes stale (provenance guide).
+    ## List plurals whose number in prose is count that goes stale (provenance guide).
   OPEN_QUESTIONS* = "## Open questions"
-    ## Heading of section that must come last; matched without case.
-  PRUNED* = "Pruned"  ## Optional header row naming commit before last prune, 7 to 40 hex digits.
+    ## Spell heading of section that must come last; matched without case.
+  PRUNED* = "Pruned"
+    ## Name optional header row naming commit before last prune, 7 to 40 hex digits.
 
 
 func isDated*(s: string): bool =

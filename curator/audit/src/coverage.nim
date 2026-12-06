@@ -40,18 +40,20 @@ from ./font_files import toNotation
 
 
 type Character* = object  ## Define one character page source uses: where, which, as written.
-  path*: string  ## Repository-relative path of source.
-  line*: int  ## One-based line.
-  codepoint*: int  ## Codepoint beyond ASCII.
-  spelling*: string  ## As source writes it: character itself, or reference such as `&uarr;`.
+  path*: string  ## Locate source by repository-relative path.
+  line*: int  ## Locate character by one-based line.
+  codepoint*: int  ## Hold codepoint beyond ASCII.
+  spelling*: string
+    ## Spell character as source writes it: character itself, or reference such as `&uarr;`.
 
 
 const  #  TODO: Document.
-  ASCII_MAX = 0x7F  ## Last codepoint of ASCII, which check never reads.
-  CODEPOINT_MAX = 0x10FFFF  ## Last codepoint Unicode defines; reference past it names none.
-  REFERENCE_MAX = 10  ## Bytes `&` to `;` span at most, as in `&#x10FFFF;` and `&thetasym;`.
+  ASCII_MAX = 0x7F  ## Bound ASCII by its last codepoint, which check never reads.
+  CODEPOINT_MAX = 0x10FFFF
+    ## Bound codepoints at last one Unicode defines; reference past it names none.
+  REFERENCE_MAX = 10  ## Bound bytes `&` to `;` span, as in `&#x10FFFF;` and `&thetasym;`.
   KINDS_ADDRESSING = {Kind.C, Kind.Cpp}
-    ## Kinds where `&name;` takes address rather than naming character, so none is read.
+    ## List kinds where `&name;` takes address rather than naming character, so none is read.
   ENTITIES* = [
     # Latin-1, HTML 4.01 `HTMLlat1.ent`.
     ("nbsp", 160), ("iexcl", 161), ("cent", 162), ("pound", 163), ("curren", 164), ("yen", 165),
@@ -103,12 +105,13 @@ const  #  TODO: Document.
     ("ldquo", 8220), ("rdquo", 8221), ("bdquo", 8222), ("dagger", 8224), ("Dagger", 8225),
     ("permil", 8240), ("lsaquo", 8249), ("rsaquo", 8250), ("euro", 8364),
   ]
-    ## Named character references HTML 4.01 defined (section 24), each with codepoint WHATWG
-    ## HTML maps it to (section 13.5), which is what browser draws.
+    ## Pair each named character reference HTML 4.01 defined (section 24) with codepoint it draws.
+    ##   Codepoint is one WHATWG HTML maps it to (section 13.5), which browser draws, and not one
+    ##     of HTML 4.01.
     ##   Two differ from HTML 4.01: `lang` and `rang`, which WHATWG moved off `2329` and `232a`.
     ##   Names WHATWG added since are unread, so `&check;` passes whatever font faces ship.
   FONT_FACES = ASSETS.mapIt((file: it[0], ranges: it[3].toRanges))
-    ## Every font face store declares, with ranges its row spells read at compile time
+    ## Pair every font face store declares with ranges its row spells, read at compile time
     ##   (Article II.2).
 
 

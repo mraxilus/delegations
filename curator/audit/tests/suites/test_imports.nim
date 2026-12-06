@@ -9,12 +9,12 @@ import ./fixtures
 
 const  #  TODO: Document.
   TAGGER = CONTRIBUTOR & "/bangu/lojban_tagger"
-    ## Folder of tagger as found at `0d6eaaeb`, which imported parser by path until #934.
-  PARSER = CONTRIBUTOR & "/bangu/lojban_parser"  ## Folder of parser as found there.
-  PROBE = CURATOR & "/probe"  ## Curator project outside checker.
-  SOURCE_CHECKER = DIRECTORY_DRIVER & "/src"  ## Folder of check sources, inside checker.
+    ## Name folder of tagger as found at `0d6eaaeb`, which imported parser by path until #934.
+  PARSER = CONTRIBUTOR & "/bangu/lojban_parser"  ## Name folder of parser as found there.
+  PROBE = CURATOR & "/probe"  ## Name curator project outside checker.
+  SOURCE_CHECKER = DIRECTORY_DRIVER & "/src"  ## Name folder of check sources, inside checker.
   HELP = "; help: require it as package that `atlas.lock` pins"
-    ## Help that finding of import of other project gives beside its sentence.
+    ## Hold help that finding of import of other project gives beside its sentence.
 
 
 func found(tree: Tree): seq[(string, int)] =
@@ -117,7 +117,7 @@ suite "Imports by path":
       entry("koch.nim", "import ./curator/audit/src/audit\nimport ./curator/probe/src/probe\n"),
     ]
     check PROJECTS_CHECKER == [DIRECTORY_DRIVER, DIRECTORY_KNOLLER]
-    check tree.found == @[(SOURCE_CHECKER & "/probing.nim", 1)]  # koch.nim is in no project
+    check tree.found == @[(SOURCE_CHECKER & "/probing.nim", 1)]  # `koch.nim` is in no project
     check tree.checkImportsProject[0].brief.endsWith("got `" & PROBE & "`" & HELP)
     check tree.checkImportsProject.anyIt(it.rule == "koch.project-import")
 

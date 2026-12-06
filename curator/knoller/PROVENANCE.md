@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-10-04 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 8213426f62361f30 |
+| Rules   | 237d62992298dca8 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from the brief of the Architect. It holds the fixers of `koch fix`
@@ -375,8 +375,10 @@ Each check of knoller that the static pass of `curator/audit` reads counts too, 
 - Rejected: a fence as a finding that fails the run. A generated file would then fail every run,
   though its fence is allowed.
 - A fence keeps its lines from the fixers and from the checks of `checkFormatting`. It never keeps
-  them from a check that the static pass reads, since the static pass reads no fence. So a finding
-  of such a check inside a fence fails the run, as it fails the static pass.
+  them from a check of `checkStatic`, since the static pass reads every line for those checks. So
+  a finding of such a check inside a fence fails the run, as it fails the static pass.
+- Rules `comment-form` and `doc-summary` stay checks of `checkFormatting`. The static pass of
+  `curator/audit` reads them off fenced lines too (`D1 a` on #443), so a fence keeps its lines.
 - A tab in a string counts as `tab`, since that check reads every tab, and `tab-in-string` names
   its fix alone.
 - Cost: a file with a fence takes the checks twice, once masked and once as given. A file with no
@@ -2967,8 +2969,9 @@ code (`## Claims`).
 
 **The caller says of each file whether its comments drop their articles.** `formatted`,
 `checkSource` and `checkFenceHeld` take `should_drop_articles`, which is true by default. Where it
-is false, the chain runs no fixer and no check of articles on that file. There the rule of
-comment form reads its names alone (`## Claims`). Every other rule runs.
+is false, the chain runs no fixer and no check of articles on that file. It runs no check of the
+verb of a doc there either (`## Verbs of docs`). There the rule of comment form reads its names
+alone (`## Claims`). Every other rule runs.
 
 - A comment in another language can hold a word that reads as an article. In lojban, `a` joins
   two names, as "or" does in English. The fixer would delete it and change what the comment says.
@@ -3062,10 +3065,14 @@ cites an article of its own (D1 c of #563).
 
 **Each doc opens with a verb that states the purpose of its declaration, and the doc of a type
 opens with `Define` (VI.1).** `docsUnverbed` of `verbs.nim` reads each doc whose first word breaks
-that. A doc that opens with `TODO:` passes, since `TODO:` stands in place of the verb. The reader
-returns the places alone. The rule that reports them, its citation and its call in the static pass
-belong to the root curator, as the Architect ruled on #1165.
+that. A doc that opens with `TODO:` passes, since `TODO:` stands in place of the verb. Rule
+`doc verb` (`VerbDoc`) reports each place at its first word (`checkDocsUnverbed`), and no fix
+reaches it. The command line and the note of a fence read it where comments drop articles
+(`checkStatic` of `chain.nim`). The static pass of `curator/audit` reads it there too, beside the
+articles.
 
+- The rule, its citation and its call in the static pass are the root curator's, as the Architect
+  ruled on #1165.
 - A doc is each comment that `outlines.nim` reads as a doc. That is a `##` doc, or a doc that Nim
   does not read, after `#` and two spaces. The header of a module, a field, a member and a section
   count too.
@@ -3100,9 +3107,8 @@ belong to the root curator, as the Architect ruled on #1165.
   read each `.nim`, `.nims` and `.nimble` file that git lists. It counts a file under
   `contributor/<domain>/<project>` or `curator/<project>` for that project, and any other file for
   the root.
-- No check holds the docs of knoller to the reader. So the figure of none in `knoller` is
-  measured, and nothing guarantees it.
-- Verified by `suites/test_verbs.nim`.
+- Verified by `suites/test_verbs.nim`, `suites/test_parts.nim` and `suites/test_chain.nim`: the
+  reader, and the rule with its word, its column in runes, its help and its mode.
 - Cost: a word that is a verb and a noun passes as either, as `Name` or `Report`. Reading holds
   that it states a purpose.
 - Cost: a verb that is not on the list is reported. The list grows by a pull request of knoller.
@@ -3110,6 +3116,10 @@ belong to the root curator, as the Architect ruled on #1165.
   holds for a chain that opens with an empty literal, and for a word behind an escape.
 - Cost: the reader does not know which project keeps its prose in its own language. Its caller
   skips each such project (`prose_own.nim` of `curator/audit`).
+- Cost: the mode of articles (`should_drop_articles`) also drops the verb. VI.1 binds no doc of a
+  project whose prose stays in its own language (`D1 a` on #1165). A caller cannot keep one check
+  and drop the other.
+- Cost: no fix writes a verb, since only a reader knows what a declaration exists to do.
 
 ## Claims
 

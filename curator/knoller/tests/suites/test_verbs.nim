@@ -4,7 +4,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, sequtils, strutils, unittest]
-import ../../src/knoller/verbs
+import ../../src/knoller/[reports, rules, verbs]
 
 
 func found(source: string): seq[(int, string, bool)] =
@@ -108,6 +108,29 @@ suite "Verbs of docs":
       # word outside first literal, or behind escape, takes first byte of literal
 
 
+  test "report names rule, word and column in runes, and doc of type asks `Define`":
+    # Case of #1165: rule `doc verb` reports each place reader gives, as static pass of
+    #   `curator/audit` cites it (VI.1). Domain: value after rune of several bytes, type, doc
+    #   opening with no word, and doc opening with verb.
+    const source =
+      "const 𝐦 = 1  ## Vector of origin.\n" &
+      "type T = int  ## Integer of row.\n" &
+      "const B = 2  ## `B` of row.\n" &
+      "const C = 3  ## Count rows.\n"
+    let found = checkDocsUnverbed("a.nim", source)
+    check found.mapIt((it.line, it.rule, it.column, it.span)) == @[
+      (1, Rule.VerbDoc, 17, 6),  # `𝐦` is one rune of four bytes
+      (2, Rule.VerbDoc, 18, 7),
+      (3, Rule.VerbDoc, 17, 1),  # no word, so marker shows rune at column
+    ]
+    check found.mapIt(it.message) == @[
+      "Doc opens with verb stating purpose of its declaration; got `Vector`.",
+      "Doc of type opens with `Define`; got `Integer`.",
+      "Doc opens with verb stating purpose of its declaration; got ``.",
+    ]  # IV.4: empty word stays visible
+    check found[1].help == "open the doc of the type with `Define`"
+
+
   test "list holds each verb once, in lowercase and in order, and no word opening noun phrase":
     # Case of #1165: list seeded from first words of docs in tree at `815ec08c`, where `Help`,
     #   `Index` and `Seed` open noun phrase in most of their docs. Domain: order, case and
@@ -118,3 +141,17 @@ suite "Verbs of docs":
     for word in ["call", "indent", "label", "offset", "rename", "share", "spread", "use", "work"]:
       check word notin VERBS  # open noun phrase in most of their docs at `815ec08c`, read by hand
     for word in ["read", "define", "report", "decide", "hold", "bound", "name"]: check word in VERBS
+
+
+  test "doc opening with verb of examples of charter passes":
+    # Case of review of #1202: examples of VI.1 open docs with `Normalize` and `Perform`, and
+    #   example of `EXAMPLES.md` with `Transform`; list held none, so each was reported.
+    #   Domain: each such verb, in doc of routine below its signature.
+    const source =
+      "func unitize(m: float): float = m\n" &
+      "  ## Normalize multivector so weight norm has unit antiscalar magnitude.\n" &
+      "func multiplyExterior(a, b: int): int = a\n" &
+      "  ## Perform exterior product of two bases.\n" &
+      "func transform(m, n: float): float = m\n" &
+      "  ## Transform 𝐦 by 𝐧, each of any type.\n"
+    check source.found.len == 0

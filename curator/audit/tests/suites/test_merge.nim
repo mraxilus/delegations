@@ -21,7 +21,7 @@ const STUB_NIM = "#!/bin/sh\n" &
   "exit \"$(cat \"%s/exit\" 2>/dev/null || echo 3)\"\\n' " &
   "\"$(cat koch.nim)\" \"$logs\" \"$logs\" > \"$out\"\n" &
   "chmod +x \"$out\"\n"
-  ## Compiler of pin `0.0.1` writing koch that logs source it was built from and arguments it
+  ## Hold compiler of pin `0.0.1` writing koch that logs source it was built from and arguments it
   ##   ran with, then exits with code that file `exit` beside cache holds, else 3; source
   ##   `broken` fails build.
 

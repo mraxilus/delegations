@@ -25,7 +25,7 @@ proc run(options: Options): int =
   else:
     stderr.write USAGE
 """
-  ## Driver shape: option parser cases over labels before dispatch cases over verbs.
+  ## Hold driver shape: option parser cases over labels before dispatch cases over verbs.
 
 
 
@@ -119,7 +119,7 @@ suite "Checker":
 
 
   test "one parser reads project driver too, since both drivers hold one shape":
-    # koch learns which verbs project carries by reading its driver (`plan.nim`, `directoriesVerb`),
+    # Koch learns which verbs project carries by reading its driver (`plan.nim`, `directoriesVerb`),
     #   so line opening dispatch is given rather than fixed. Project cases over its first
     #   argument where koch cases over parsed options.
     const driver = """

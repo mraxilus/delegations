@@ -47,13 +47,14 @@ import ./findings
 
 
 const  #  TODO: Document.
-  SERIF* = "Noto Serif"  ## Family X.8 gives headings and titles.
-  SANS* = "Noto Sans"  ## Family X.8 gives body and interface text.
-  MONO* = "Commit Mono"  ## Family X.8 gives code, data and figures.
+  SERIF* = "Noto Serif"  ## Name family X.8 gives headings and titles.
+  SANS* = "Noto Sans"  ## Name family X.8 gives body and interface text.
+  MONO* = "Commit Mono"  ## Name family X.8 gives code, data and figures.
   FAMILIES* = [SERIF, SANS, MONO]
-    ## Every family X.8 admits, in role order. Match is by prefix, so target's own
-    ## `@font-face` alias -- `Noto Sans UI`, `Noto Sans Math` -- is same family named for
-    ## its subset rather than second family smuggled in.
+    ## List every family X.8 admits, in role order.
+    ##   Match is by prefix, so target's own `@font-face` alias -- `Noto Sans UI`,
+    ##   `Noto Sans Math` -- is same family named for its subset rather than second family
+    ##   smuggled in.
   HOSTS* = [
     "fonts.googleapis.com",
     "fonts.gstatic.com",
@@ -61,35 +62,39 @@ const  #  TODO: Document.
     "fonts.bunny.net",
     "cdnjs.cloudflare.com/ajax/libs/font",
   ]
-    ## Font hosts page must not link. Build fetching font face and embedding it is not here: that
-    ## is build's own business and viewer never reaches it (as with `assets`).
+    ## List font hosts page must not link.
+    ##   Build fetching font face and embedding it is not here: that is build's own business and
+    ##   viewer never reaches it (as with `assets`).
   LIGATURES* = ["font-variant-ligatures", "font-feature-settings"]
-    ## Properties that can enable `calt`; either satisfies ligature rule.
-  MARK = "font-family"  ## Declaration naming family list outright.
+    ## List properties that can enable `calt`; either satisfies ligature rule.
+  MARK = "font-family"  ## Name declaration naming family list outright.
   SHORTHAND = "font"
-    ## Declaration naming family list last, after size and line height. `design/page.nim`
-    ## writes every stack this way, and check reading `font-family` alone passed it.
+    ## Name declaration naming family list last, after size and line height.
+    ##   Module `design/page.nim` writes every stack this way, and check reading `font-family`
+    ##   alone passed it.
   SHAPES = [
     "normal", "italic", "oblique", "bold", "bolder", "lighter", "small-caps", "caption",
     "icon", "menu", "message-box", "small-caption", "status-bar",
   ]
-    ## Shorthand tokens standing before family list; token carrying digit is size or weight
-    ## and is dropped by same rule.
+    ## List shorthand tokens standing before family list.
+    ##   Token carrying digit is size or weight, and is dropped by same rule.
   DEFERS* = ["inherit", "initial", "unset", "revert"]
-    ## Values naming no family at all: each defers to what cascade already settled, which
-    ## this check has read where it was set. Reporting them would be reporting twice.
+    ## List values naming no family at all: each defers to what cascade already settled, which
+    ##   this check has read where it was set.
+    ##   Reporting them would be reporting twice.
   CLOSERS_LITERAL = ["\"\"\" &", "\" &"]
-    ## Line end that closes Nim string literal and continues it with `&`; triple quote first,
-    ## since it also ends in single one.
+    ## List each line end that closes Nim string literal and continues it with `&`; triple quote
+    ##   first, since it also ends in single one.
   OPENERS_LITERAL = ["&\"\"\"", "fmt\"\"\"", "\"\"\"", "&\"", "fmt\"", "\""]
-    ## Line start that opens literal continuing previous one; longer forms first, since each
-    ## shorter one is prefix of one before it.
+    ## List each line start that opens literal continuing previous one; longer forms first, since
+    ##   each shorter one is prefix of one before it.
   GENERICS = [
     "serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui",
     "ui-serif", "ui-sans-serif", "ui-monospace", "ui-rounded",
   ]
-    ## CSS keywords naming no family. First-family rule rejects these too: keyword resolves to
-    ## whatever viewer has, which is precisely what X.8 forbids.
+    ## List CSS keywords naming no family.
+    ##   First-family rule rejects these too: keyword resolves to whatever viewer has, which is
+    ##   precisely what X.8 forbids.
 
 
 func isFamily*(name: string): bool =
@@ -195,7 +200,7 @@ func valuesProperty*(content: string): seq[(string, string)] =
 
 
 func resolved*(value: string, properties: openArray[(string, string)]): string =
-  ## Substitute `var(--name)` with that property's own value, one level deep.
+  ## Replace `var(--name)` with that property's own value, one level deep.
   ##   One level, never recursive: stacks here are written literally in property, and
   ##   resolver that chased chains would need cycle guard for depth nothing uses.
   let at = value.find("var(")

@@ -56,16 +56,16 @@ const  #  TODO: Document.
     "README.md",
     "STYLE.md",
   ]
-    ## Root documents and templates this check reads, which no rule derives.
-    ## Records joined governed set once every one was written in this register, which was
-    ## cheapest moment: widening costs more with every line of prose written after it. They
-    ## are derived rather than listed since then, so next project pays that cost at birth.
+    ## List root documents and templates this check reads, which no rule derives.
+    ##   Records joined governed set once every one was written in this register, which was
+    ##     cheapest moment: widening costs more with every line of prose written after it.
+    ##   They are derived rather than listed since then, so next project pays that cost at birth.
   WORDS_SENTENCE* = 25
-    ## Words one sentence may hold, which is STE's limit for descriptive writing.
-  SENTENCES_PARAGRAPH* = 6  ## Sentences one paragraph may hold.
-  WORDS_ECHO = 8  ## Words finding quotes back of sentence it names.
+    ## Bound words one sentence may hold, which is STE's limit for descriptive writing.
+  SENTENCES_PARAGRAPH* = 6  ## Bound sentences one paragraph may hold.
+  WORDS_ECHO = 8  ## Count words finding quotes back of sentence it names.
   WORD_SPAN = "name"
-    ## Word backticked span collapses to, so identifier counts once however long it is.
+    ## Spell word backticked span collapses to, so identifier counts once however long it is.
   REPLACEMENTS* = [
     ("additional", "more"),
     ("additionally", "also"),
@@ -117,16 +117,17 @@ const  #  TODO: Document.
     ("via", "by"),
     ("whilst", "while"),
   ]
-    ## Words outside approved dictionary, each with word STE approves, matched without case.
-    ## Two carry period, since token keeps period STE's own spelling holds.
-    ## Each form of `mend` and `mutant` stands here as Architect ruled on #1149, and its help asks
-    ##   for plain rewording rather than one word in its place, as ruling of 2026-12-02 there says.
+    ## Pair each word outside approved dictionary with word STE approves, matched without case.
+    ##   Two carry period, since token keeps period STE's own spelling holds.
+    ##   Each form of `mend` and `mutant` stands here as Architect ruled on #1149, and its help
+    ##     asks for plain rewording rather than one word in its place, as ruling of 2026-12-02
+    ##     there says.
 
 
 type Block* = object  ## Define one prose block and lines it opens and closes on.
-  text*: string  ## Words joined by single space, backticked spans collapsed.
-  line*: int  ## Line block opens on, 1-based.
-  last*: int  ## Line block closes on, 1-based.
+  text*: string  ## Hold words joined by single space, backticked spans collapsed.
+  line*: int  ## Locate block by line it opens on, 1-based.
+  last*: int  ## Locate block by line it closes on, 1-based.
 
 
 func spansCollapsed*(text: string): string =
@@ -149,7 +150,7 @@ func markerLen*(line: string): int =
 
 
 func matterOut(markdown: string): string =
-  ## Blank front matter, i.e. lines from opening rule to next one, keeping line count.
+  ## Clear front matter, i.e. lines from opening rule to next one, keeping line count.
   let lines = markdown.splitLines
   if lines.len == 0 or lines[0].strip != "---": return markdown
   var closed = -1

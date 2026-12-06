@@ -1,4 +1,4 @@
-## Audit repository against charter and CONTRIBUTOR.md; library umbrella.
+## Check repository against charter and CONTRIBUTOR.md; library umbrella.
 ##   Command line lives in root `koch.nim`, as Nim's own koch drives its repository; this
 ##   module composes static checks so koch holds dispatch only.
 ##   Module order is read from each module's own `import` line, never restated here: copy of
@@ -19,9 +19,9 @@ import std/[options, os, sequtils, sets, strutils, tables]
 import ../../knoller/src/knoller
 import ./[
   checker, citations_rule, citations_section, claims_prior, coverage, dependencies, domains,
-  duplicates, english, findings, font_families, form, glossary, idioms, imports, justification,
-  kinds, layout, names, packages_node, plan, prompts, prose, prose_own, provenance, record,
-  toolchain, tree, waits, workflows,
+  duplicates, english, fences_charter, findings, font_families, form, glossary, idioms, imports,
+  justification, kinds, layout, names, packages_node, plan, prompts, prose, prose_own, provenance,
+  record, toolchain, tree, waits, workflows,
 ]
 from ./claims_log import FILE_LOG
 
@@ -213,12 +213,16 @@ proc auditTree*(tree: Tree): seq[Finding] =
     if e.kind.get == Kind.Markdown:
       documents.add (e.path, e.content)
       result.add checkEnglish(e.path, e.content, e.path.termsPath(terms))
+      # Charter teaches by fences of Nim, so checks of Nim source read each (`D2 a` of #1192).
+      if e.path in RULES: result.add checkFencesCharter(e.path, e.content)
       # Root files and curator records are held to glossary's people words; contributor
       #   prose is its own, and glossary itself lists words it avoids.
       let is_governed = '/' notin e.path or e.path.startsWith(CURATOR & "/")
       if is_governed and not e.path.endsWith("GLOSSARY.md"):
         result.add checkWordsPeople(e.path, e.content)
     if e.path in PATHS_PROMPT: result.add checkPrompt(e.path, e.content)
+    # Constitution opens each start through import of `CLAUDE.md`, so it holds cap of its own.
+    if e.path == PATH_CONSTITUTION: result.add checkSizeConstitution(e.path, e.content)
     # Each log of claims holds at most its cap, which role that writes log clears by roll, and reads
     #   as figures read it (#1049).
     if e.path.extractFilename == FILE_LOG:

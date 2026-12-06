@@ -18,7 +18,7 @@ import ./stubs
 
 const  #  TODO: Document.
   LAYOUT =
-    "## Do.\n\n" & STRICT_FUNCS & "\n\nimport std/os\nimport std/strutils\n\n\n" &
+    "## Run.\n\n" & STRICT_FUNCS & "\n\nimport std/os\nimport std/strutils\n\n\n" &
     "#[ Section ]#\n\n" &
     "proc f(a: int; b: string): int {.noSideEffect, inline.} = a+b.len\n" &
     "proc g(\n    a: int\n) = discard\n" &
@@ -34,7 +34,7 @@ const  #  TODO: Document.
     "{\n  \"items\": {},\n  \"nimbleFile\": {\n    \"filename\": \"alpha.nimble\",\n" &
     "    \"content\": []\n  }\n}\n"
     ## Hold atlas lock with copy of nimble file `alpha.nimble`.
-  HEAD = STRICT_FUNCS & "\n\nproc p() =\n  ## Do.\n"
+  HEAD = STRICT_FUNCS & "\n\nproc p() =\n  ## Run.\n"
     ## Open each case: module pragma, and routine with its doc.
   PICKING =
       "  let\n    lateral = tangent_half_view*hypot(clip_x/depth*float(width)/float(height), " &
@@ -154,7 +154,7 @@ suite "Chain":
                  "takes doc comment"]:
       check found.anyIt(rule in it.brief)  # each rule reported
     let fix = formatted("a.nim", LAYOUT, Dialect.Module)
-    check fix.source == "## Do.\n\n" & STRICT_FUNCS & "\n\nimport std/[os, strutils]\n" &
+    check fix.source == "## Run.\n\n" & STRICT_FUNCS & "\n\nimport std/[os, strutils]\n" &
         "\n\n\n#[ Section ]#\n\n" &
         "proc f(a: int, b: string): int {.inline, noSideEffect.} = a + b.len\n" &
         "  ## TODO: Document.\n\nproc g(a: int) = discard\n  ## TODO: Document.\n\n" &
@@ -174,14 +174,14 @@ suite "Chain":
 
 
   test "dialect decides idiom fixers and checks: module reads them, script does not":
-    let breach = "import std/os\nimport std/strutils\nlet a = b+c  ## Sum.\n"
+    let breach = "import std/os\nimport std/strutils\nlet a = b+c  ## Add.\n"
     check checkFormatting("a.nims", breach, Dialect.Script).mapIt(it.rule) ==
       @[Rule.LinesBlankDefinition, Rule.SpacingExpression]  # X.2 gives doc after imports one
     check checkFormatting("a.nim", breach, Dialect.Module).len == 3  # brackets too
     check formatted("a.nims", breach, Dialect.Script).source ==
-      "import std/os\nimport std/strutils\n\nlet a = b + c  ## Sum.\n"  # imports left to module
+      "import std/os\nimport std/strutils\n\nlet a = b + c  ## Add.\n"  # imports left to module
     check formatted("a.nim", breach, Dialect.Module).source == STRICT_FUNCS &
-      "\n\nimport std/[os, strutils]\n\nlet a = b + c  ## Sum.\n"  # pragma and bracket too
+      "\n\nimport std/[os, strutils]\n\nlet a = b + c  ## Add.\n"  # pragma and bracket too
 
 
   test "idioms of any Nim code reach script and package, checks and fixers, module's do not":
@@ -189,7 +189,7 @@ suite "Chain":
     #   idiom fixers in module alone (`audit.nim`, `steps`), so script and package read none
     #   (#557); domain is each dialect, idioms of any Nim code in each, module's in module alone.
     let breach =
-      "let A = 1  ## One.\nlet B = 2  ## Two.\n{.push inline.}\nproc f(): int =\n  ## Do.\n" &
+      "let A = 1  ## Set.\nlet B = 2  ## Tag.\n{.push inline.}\nproc f(): int =\n  ## Run.\n" &
         "  return result\n{.pop.}\n"
     for dialect in Dialect:
       let rules = checkSource("a" & EXTENSIONS[dialect], breach, dialect).mapIt(it.rule)
@@ -197,7 +197,7 @@ suite "Chain":
       check Rule.PushForeign in rules  # no fixer reaches it
       check (Rule.StrictFuncs in rules) == (dialect == Dialect.Module)  # STYLE.md §2: module
       check formatted("a" & EXTENSIONS[dialect], breach, dialect).source.contains(
-        "let  #  TODO: Document.\n  A = 1  ## One.\n  B = 2  ## Two.\n",
+        "let  #  TODO: Document.\n  A = 1  ## Set.\n  B = 2  ## Tag.\n",
       )  # bindings share keyword in every dialect, and section they open takes its doc (D1 b)
     let
       script = checkSource("tests/a.nims", "echo x\n", Dialect.Script, nimble = "a.nimble")
@@ -208,7 +208,7 @@ suite "Chain":
 
   test "fence keeps lines between its markers, and fix reaches every other line":
     let
-      source = "## Do.\n\n" & STRICT_FUNCS & "\n\n" & ROWS_FENCED
+      source = "## Run.\n\n" & STRICT_FUNCS & "\n\n" & ROWS_FENCED
       unfenced = source.replace("  " & FENCE_OFF & "\n", "").replace("  " & FENCE_ON & "\n", "")
     check checkFormatting("a.nim", unfenced, Dialect.Module).anyIt(
       it.line == 5 and it.rule == Rule.WrappingCall,
@@ -225,8 +225,8 @@ suite "Chain":
 
   test "fence names each rule broken inside, by count and first line, in order of `Rule`":
     let
-      source = "let A = 1  ## One.\n" & FENCE_OFF & "\nlet B = 1+2  ## Sum.\n" &
-        "let C = not A == B  ## Same.\nlet D = 3*4  ## Product.\n" & FENCE_ON & "\n"
+      source = "let A = 1  ## Set.\n" & FENCE_OFF & "\nlet B = 1+2  ## Add.\n" &
+        "let C = not A == B  ## Keep.\nlet D = 3*4  ## Multiply.\n" & FENCE_ON & "\n"
       unfenced = source.replace(FENCE_OFF, "# Rows").replace(FENCE_ON, "# Rows")
       held = checkFenceHeld("a.nims", source, Dialect.Script)
     check held.len == 1 and held[0].line == 2 and held[0].rule == Rule.FenceHeld  # at marker
@@ -244,8 +244,8 @@ suite "Chain":
 
   test "each fence gives one line: clean one breaks nothing, and open one runs to last line":
     let
-      source = "let A = 1+2  ## Sum.\n\n" & FENCE_OFF & "\nlet B = 1+2  ## Sum.\n" & FENCE_ON &
-        "\n\nlet C = 3  ## Three.\n\n" & FENCE_OFF & "\nlet D = 4  ## Four.\n"
+      source = "let A = 1+2  ## Add.\n\n" & FENCE_OFF & "\nlet B = 1+2  ## Add.\n" & FENCE_ON &
+        "\n\nlet C = 3  ## Pin.\n\n" & FENCE_OFF & "\nlet D = 4  ## Put.\n"
         # one blank line before each block, as X.2 asks
       held = checkFenceHeld("a.nims", source, Dialect.Script)
     check held.mapIt(it.line) == @[3, 9]  # one for each fence
@@ -257,8 +257,8 @@ suite "Chain":
 
   test "fence counts idioms of its dialect, and module's own in module alone":
     let source =
-      FENCE_OFF & "\nimport std/[strutils, os]\nlet A = 1  ## One.\nlet B = 2  ## Two.\n" &
-        "proc f(): int =\n  ## Do.\n  return result\n"
+      FENCE_OFF & "\nimport std/[strutils, os]\nlet A = 1  ## Set.\nlet B = 2  ## Tag.\n" &
+        "proc f(): int =\n  ## Run.\n  return result\n"
     check checkFenceHeld("a.nim", source, Dialect.Module)[0].brief.contains(
       "inside them return-result breaks once at line 7, bracket-import once at line 2, " &
         "single-bindings once at line 3 and definition-blank-lines 2 times from line 3; got",
@@ -298,8 +298,8 @@ suite "Chain":
     #   and own-line in body, and own-line at top level.
     let head = "## Module.\n\n" & STRICT_FUNCS & "\n\n"
     for kept in [
-      head & "proc f*(): int =\n  ## Do.\n  result = 1  #  result = 2\n",
-      head & "proc f*(): int =\n  ## Do.\n  #  result = g(1)\n  result = 1\n",
+      head & "proc f*(): int =\n  ## Run.\n  result = 1  #  result = 2\n",
+      head & "proc f*(): int =\n  ## Run.\n  #  result = g(1)\n  result = 1\n",
       head & "#  let x = 1\nlet y* = 2  ## Doc of y.\n",
     ]:
       checkpoint kept
@@ -317,9 +317,10 @@ suite "Chain":
     check nimblesLocked([("p/alpha/atlas.lock", "{}\n")]).len == 0  # lock holding no copy
 
 
-  test "comment caller keeps in its own language takes no fixer and no check of articles":
+  test "comment caller keeps in its own language takes no fixer and no check of articles or verbs":
     # Case: `a` of lojban joins two names as `or`, so comment reads as one holding article, and
-    #   fixer deleting it changes what comment says. Domain: each dialect, mode off and default,
+    #   fixer deleting it changes what comment says; doc there opens with word of lojban, as `ro`,
+    #   and VI.1 binds no doc there (`D1 a` on #1165). Domain: each dialect, mode off and default,
     #   in fixer, check and fence warning; every other rule still runs with mode off.
     const
       comment = "# la .alis. a la .bob. cu klama\n"  # Lojban, as written.
@@ -327,15 +328,17 @@ suite "Chain":
     for dialect in Dialect:
       let
         path = "a" & EXTENSIONS[dialect]
-        source = comment & "let A = 1+2  ## Sum.\n"
+        source = comment & "let A = 1+2  ## Cmene.\n"
         kept = formatted(path, source, dialect, should_drop_articles = false)
         rules = checkSource(path, source, dialect, should_drop_articles = false).mapIt(it.rule)
       check comment in kept.source  # word of lojban stays
-      check "let A = 1 + 2  ## Sum.\n" in kept.source  # spacing still fixed
+      check "let A = 1 + 2  ## Cmene.\n" in kept.source  # spacing still fixed
       check comment_dropped in formatted(path, source, dialect).source  # default drops it
       check Rule.ArticleInComment notin rules and Rule.SpacingExpression in rules
+      check Rule.VerbDoc notin rules  # `Cmene` of lojban opens doc
       check Rule.ArticleInComment in checkSource(path, source, dialect).mapIt(it.rule)
-      let fenced = FENCE_OFF & "\n" & comment & "let A = 1+2  ## Sum.\n" & FENCE_ON & "\n"
+      check Rule.VerbDoc in checkSource(path, source, dialect).mapIt(it.rule)  # noun opens doc
+      let fenced = FENCE_OFF & "\n" & comment & "let A = 1+2  ## Cmene.\n" & FENCE_ON & "\n"
       check checkFenceHeld(path, fenced, dialect, should_drop_articles = false).mapIt(
         it.brief,
       ) == @[
@@ -343,8 +346,9 @@ suite "Chain":
           "line 3; got lines `1` to `4`",
       ]  # fence counts no article
       check checkFenceHeld(path, fenced, dialect)[0].brief.contains(
-        "inside them article-in-comment breaks once at line 2 and expression-spacing",
-      )  # default counts it
+        "inside them article-in-comment breaks once at line 2, doc-verb once at line 3 and " &
+          "expression-spacing",
+      )  # default counts both
 
 
   test "fixed wait reads where caller says file is drive code, at any path, and nowhere else":

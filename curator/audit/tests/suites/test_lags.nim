@@ -9,12 +9,14 @@ import ./fixtures
 
 
 const  #  TODO: Document.
-  LOCK = "curator/assayer/atlas.lock"  ## Lock that names knoller, as assayer holds it.
-  LOCK_TAGGER = "contributor/bangu/lojban_tagger/atlas.lock"  ## Lock that names lojban_parser.
-  COMMIT_KNOLLER = "11403468a97c0d3ae922182d894606e2688504e9"  ## Commit assayer locks, at #899.
-  COMMIT_OTHER = "29c11c7264289cc4c423f0e0662effbc5fdc6f61"  ## Commit of package of no folder.
-  COMMIT_LACKED = "0123456789abcdef0123456789abcdef01234567"  ## Commit no repository holds.
-  PARSER = "contributor/bangu/lojban_parser"  ## Folder lojban_tagger locks.
+  LOCK = "curator/assayer/atlas.lock"  ## Locate lock that names knoller, as assayer holds it.
+  LOCK_TAGGER = "contributor/bangu/lojban_tagger/atlas.lock"
+    ## Locate lock that names lojban_parser.
+  COMMIT_KNOLLER = "11403468a97c0d3ae922182d894606e2688504e9"
+    ## Name commit assayer locks, at #899.
+  COMMIT_OTHER = "29c11c7264289cc4c423f0e0662effbc5fdc6f61"  ## Name commit of package of no folder.
+  COMMIT_LACKED = "0123456789abcdef0123456789abcdef01234567"  ## Name commit no repository holds.
+  PARSER = "contributor/bangu/lojban_parser"  ## Name folder lojban_tagger locks.
 
 
 func textLock(items: openArray[(string, string, string)]): string =

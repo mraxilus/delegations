@@ -18,8 +18,8 @@ jobs:
     steps:
       - run: gh api "repos/$REPO/actions/runs/$RUN_ID"
 """
-  ## Workflow reading runs and granting no `actions`, which block naming any scope sets to
-  ## `none` rather than leaving alone, so read gets 403.
+  ## Hold workflow reading runs and granting no `actions`, so read gets 403.
+  ##   Block naming any scope sets `actions` to `none` rather than leaving it alone.
 
 
 

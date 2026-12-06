@@ -1,7 +1,8 @@
 ## Replicate names check as koch prints it, article where sentence ends, with words glossaries
 ##   admit. Renames that names check asks are knoller's, held in its suite.
-##   Check itself is knoller's, and its cases are held in `curator/knoller/tests/suites/
-##     test_names.nim`; here each rule renders through `toFindings`, as static pass prints it.
+##   Check itself is knoller's, and its cases are held in
+##     `curator/knoller/tests/suites/test_names.nim`; here each rule renders through
+##     `toFindings`, as static pass prints it.
 ##   Acronym check (V.9) is audit's, since it reads glossaries, so its cases are held here.
 
 {.experimental: "strictFuncs".}
@@ -22,7 +23,7 @@ const lowerGlobal = 1
 proc Construct_table(Count: int) =
   let Local_value = 1
 """
-  ## Every kind in case of another kind.
+  ## Hold every kind in case of another kind.
   ##   Copy of same fixture in `curator/knoller/tests/suites/test_names.nim`, whose check reads
   ##     it; fix to one is finished only when other is checked.
 

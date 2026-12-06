@@ -6,9 +6,9 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 8213426f62361f30 |
+| Rules   | 237d62992298dca8 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | c64ad8cafd6d7f11b56d326c6538bd9d07ff4de6 |
+| Pruned  | c8429f9f1917bada8f597879380611e0a79d70ca |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -173,14 +173,21 @@ Whitespace runs collapse, so texts compare stably.
 ## Prose
 
 **The prose check reads each comment of each kind, and knoller finds the articles in it.** Nim
-source takes the check of knoller whole, which reads its comments as the fixer of articles reads
-them. The comments of every other kind are read here, and their lines go to that same check. So
-each kind reports in the same words, and each finding cites VI.5. The rule, its data and its fixer
-are in the record of knoller, under Articles. A file of a project that keeps its own prose takes
-neither the check nor the fixer (`## Prose in its own language`).
+source takes the check of knoller whole, which reads its comments as the fixer of articles does. The
+comments of every other kind go to that same check, so each kind reports in the same words and cites
+VI.5. The rule, its data and its fixer are in the record of knoller, under Articles.
+
+**In Nim, the check also reads the verb and the summary of each doc, and the form of each claim.**
+Rules `doc verb` and `doc summary` of knoller hold the doc (VI.1), and `comment form` holds the
+capital, period and backticks of a claim (VI.10). The last two skip fenced lines, as `koch fix`
+does. They stand in the static pass ahead of step 4 of #443 (`D1 a` there), and the outline of a
+doc (VI.2) waits with that step. A project that keeps its own prose takes backticks alone. A file
+whose fence fix cannot read reports that fence in their place, as `koch fix` does.
 
 - Verified by `suites/test_prose.nim`: a line that holds an article is reported in Nim, in cfg and
-  in TypeScript. Each finding names the article, and cites VI.5 where koch prints it.
+  in TypeScript. So is a doc of Nim that opens with a noun, and each finding cites its rule. A
+  claim with no period and a summary that runs on are reported too, off fenced lines. So is a
+  fence that fix cannot read, in their place.
 
 ## English
 
@@ -246,12 +253,11 @@ of the project that the branch names (`termsBranch`).
 ## Prose in its own language
 
 **A project of `bangu` that the Architect approves keeps its records and its comments in its own
-language.** `PROJECTS_PROSE_OWN` in `prose_own.nim` names each such project, as ruling D4 a of
-#818 approves `ricyso'o`. The English check reads none of its three records, and the check
-of articles reads none of its comments. `koch fix` deletes no word of those comments that reads as
-an article, and the plan reads each of those records as code. Every other check reads the
-project. Its comments follow their own language for capitals and periods too (VI.10), as the
-Architect ruled (D1 a on #817). No check reads VI.10, so reading holds that rule for each project.
+language.** `PROJECTS_PROSE_OWN` in `prose_own.nim` names each such project, as ruling D4 a of #818
+approves `ricyso'o`. The English check reads none of its three records, and the plan reads each of
+them as code. Every other check reads the project. Of its comments, the prose check reads
+backticks alone (`## Prose`), and `koch fix` drops no article there (`fixes.nim`). Reading alone
+holds their capitals and periods, which follow their own language (VI.10, ruling D1 a on #817).
 
 **A record or a comment in another language breaks a rule of English with no fault of its own.**
 In lojban, `a` joins two names as "or" does. So the check reads `# la .alis. a la .bob. cu klama`
@@ -274,8 +280,8 @@ project. So a branch of that project clears it, as duty 3 says.
 
 **Knoller holds no list, since a policy of this repository has no place in a tool that runs on
 any.** `koch fix` passes knoller `should_drop_articles = false` for each file of a listed project,
-and the note of each fence of that file takes the same mode. The record of knoller describes the
-mode as the policy of its caller, under Articles.
+and the note of each fence of that file takes the same mode. That mode drops the verb of a doc too.
+The record of knoller describes the mode as the policy of its caller, under Articles.
 
 - Rejected: the list in knoller, which would put a policy of this repository into a tool that runs
   on any repository.
@@ -580,14 +586,15 @@ line of Claude Code, `@` and a path alone on a line, is skipped too, because it 
 
 ## Prompts
 
-**The opening prompts are held to duty 10 by a diary form and a size ceiling.** A prose line
-that names a date, `#N`, `issue N`, `pull request N` or `run N` is a finding. An incident
-belongs in this file or in the log, and only the rule belongs in a prompt. A prompt over
-`BYTES_PROMPT`, 40,000, is a finding, so runaway growth is caught while an ordinary addition is
-not. Code spans and fences pass, which keeps the carried-list example legal.
+**The opening prompts are held to duty 10 by a diary form, a size ceiling and a cap.** A prose line
+that names a date, `#N`, `issue N`, `pull request N` or `run N` is a finding. An incident belongs in
+this file or in the log, and only the rule belongs in a prompt. A prompt over `BYTES_PROMPT`,
+40,000, is a finding, so runaway growth is caught while an ordinary addition is not. Code spans and
+fences pass, which keeps the carried-list example legal. Verified by `suites/test_prompts.nim`.
 
+- `CLAUDE.md` imports `CONSTITUTION.md`, so `BYTES_CONSTITUTION` caps it, as a ratchet under
+  `BYTES_CEILING` (#1192). The header of `prompts.nim` gives each constant with its reason.
 - Cost: `II.9`, `duty 10` and a bare year pass by shape, so only a whole date is diary here.
-- Verified by `suites/test_prompts.nim`.
 
 **The entry file is a prompt, and each role file holds its reading order under one heading.**
 `PATHS_PROMPT` lists `AGENTS.md` beside the three role files, because each harness reads it at each
@@ -687,9 +694,8 @@ first. A line end reads as a space, and it ends a citation after a whole name.
 **An article as VI.5, `duty N`, `section N` and `§N` name no heading, so the check skips them.** It
 also skips a lower-case word after the comma, which continues the prose, and a file name, which
 opens a list of documents. `citations_rule.nim` holds VI.5 to a rule of the constitution, so a
-renumbering shows each stale citation outside a literal (`D1 a` of #1192). The port keeps the
-numbers of its source, so its files cite them too. A suite holds the literals of this project.
-Verified by `suites/test_citations_section.nim` and `suites/test_citations_rule.nim`.
+renumbering shows each stale citation outside a literal (`D1 a` of #1192). Verified by
+`suites/test_citations_section.nim` and `suites/test_citations_rule.nim`.
 
 ## Font faces
 
@@ -2696,10 +2702,9 @@ driver alike, with the opening line as an argument. Koch cases over parsed optio
 project driver over its first argument. Cost: a project that spells the verb otherwise is
 passed by in silence, which is why CONTRIBUTOR.md names `drive`, `head` and `system` outright.
 
-**It is a matrix, each project on its own pin, where `check-types` is one plain job.** `drive`
-calls `web`, which runs `nim js` over `bridge.nim`, and that compiles project code and
-everything it imports. So a project whose code only its own pin can compile fails on the
-compiler of koch.
+**It is a matrix, each project on its own pin, where `check-types` is one plain job.** `drive` calls
+`web`, which runs `nim js` over `bridge.nim`, and that compiles project code and everything it
+imports. So a project whose code only its own pin can compile fails on the compiler of koch.
 
 The type check rests on a verb that compiles no project code, and `drive` breaks that condition.
 So `koch drive` is planned like `test`, and `list-projects --drive` filters what `list-projects`
@@ -2841,6 +2846,7 @@ needs no lock. The record of knoller holds the design of those fixers and checks
   come from `CONSTITUTION.md` and `STYLE.md` alone. So knoller holds them, as D3 a of #548 rules,
   and `knoller --check` reports them on any repository. Fixed waits are the one exception, since
   only a caller names drive code. The static pass calls each of them.
+- Verified by `suites/test_fences_charter.nim`: each fence of the charter takes these checks too.
 - Each of those checks names a rule of knoller with an id of its own, and `CITATIONS` holds its
   article. What reads this repository stays here. That is the glossaries, the paths of drive code
   and the define that its stubs pass. It is also the exemption of `LICENSE.md`, machine paths,
@@ -4836,16 +4842,16 @@ a hand-written copy drifts from it. So `audit.nim` names no module order.
 
 Warm means that koch and the test binaries were already compiled.
 
-**The static pass costs about twelve seconds.** Warm `nim r koch check-files` took a median of
-11.85 s over five consecutive runs, from 11.46 s to 13.44 s. That was at `7ca14393a` on
-2026-11-12, with Nim 2.4.0, on a four-core Intel Xeon 2.10 GHz container. The documents
-name no figure for it. They say that the static checks are cheap next to the jobs that compile
-and test, which is what the order of `koch check` rests on.
+**The static pass costs about 45 s, and rules `comment-form` and `doc-summary` add about 12 s.**
+Warm `nim r koch check-files` took 44.4 s and 45.8 s at `5e7f20684`, on `main`. It took 53.7 s and
+61.5 s at `78f64f91a`, which reads both rules (`## Prose`). The runs alternated on 2026-12-06, from
+separate worktrees, with Nim 2.4.2 on a four-core Intel Xeon 2.10 GHz container, timed with
+`date +%s.%N`. A second pair on that day gave 42.7 s and 44.9 s, against 55.1 s and 57.5 s.
 
-- Cost: on that machine and date, `nim r koch test curator/audit` took 14.7 s warm, and 22.9 s
-  at its first run. So the static pass costs about as much as the suites of the checker itself.
+- In one debug process, `checkClaims` took 4.6 s and `checkOutlines` 3.8 s. Part of the latter
+  derives the outline of each doc, which the pass drops until step 4 of #443 reads it (VII.3).
 - Assumed: the suites of `dance_ontology` and `pga_visualiser`, and each driven check, take
-  minutes, so the static pass is cheap next to them.
+  minutes, so the static pass is cheap next to them. The order of `koch check` rests on it.
 
 **The check of citations costs about half a second of the static pass.** Warm
 `nim r koch check-files` took 12.63 s, 12.82 s and 13.14 s at `9445bbdc7`, which holds the check. It
@@ -4960,14 +4966,8 @@ beside any job that runs it, as the download of apt archives is. Unverified on t
 
 **GitHub meters one allowance for each account, and every delegate spends it.** Every delegate
 posts as one account, so one allowance covers every delegate that runs at once. No delegate can
-see what the others spent. GitHub meters REST and GraphQL apart, and a refusal on one meter
-says nothing about the other. Measured on this repository, 2026-09-12:
-
-| Meter | Limit | State when a call was refused |
-|-------|-------|-------------------------------|
-| GraphQL | 5,000 points per hour per account | exhausted |
-| REST | 5,000 requests per hour per account | healthy throughout |
-| Secondary, shared | 80 content-creating per minute, 500 per hour | not reached |
+see what the others spent. REST allows 5,000 requests per hour per account. A second meter allows
+80 requests that create content per minute, and 500 per hour, as read on 2026-09-12.
 
 **A delegate reaches GitHub through `gh api` REST alone, so each call takes the REST meter.**
 Verified on 2026-12-05: `gh issue list` returns 403, as the harness closes GraphQL to a delegate.

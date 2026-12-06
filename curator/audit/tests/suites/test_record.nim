@@ -13,7 +13,7 @@ func messages(source: string): seq[string] =
 
 
 const BODY = "\n## Design\n\nWhat is.\n\n## Open questions\n\nNone.\n"
-  ## Smallest body guide accepts: subsystem section, then open questions last.
+  ## Hold smallest body guide accepts: subsystem section, then open questions last.
 
 
 

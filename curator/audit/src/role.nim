@@ -54,27 +54,27 @@ type  #  TODO: Document.
     ## Define shape of one line harness writes above role line, known by its two ends alone.
 
   Harness = object  ## Define block one harness writes above role line of pull request it opens.
-    name {.requiresInit.}: string  ## Harness, as its own documents name it.
-    shapes {.requiresInit.}: seq[Shape]  ## Shape of each line of block, in order.
+    name {.requiresInit.}: string  ## Name harness, as its own documents name it.
+    shapes {.requiresInit.}: seq[Shape]  ## List shape of each line of block, in order.
 
 
 const  #  TODO: Document.
-  KEY_ROLE* = "**Role:**"  ## Opening of role line, bold as every prompt and template writes it.
-  COMMENT_OPEN = "<!--"  ## Opening of HTML comment, which unfilled template carries after key.
-  COMMENT_CLOSE = "-->"  ## Closing of HTML comment.
+  KEY_ROLE* = "**Role:**"  ## Open role line, bold as every prompt and template writes it.
+  COMMENT_OPEN = "<!--"  ## Open HTML comment, which unfilled template carries after key.
+  COMMENT_CLOSE = "-->"  ## Close HTML comment.
   SHAPE_COMMENT: Shape = (opening: COMMENT_OPEN, closing: COMMENT_CLOSE)
-    ## Line of HTML comment, which renders as nothing.
-  SHAPE_ITALIC: Shape = (opening: "_", closing: "_")  ## Line in italics, by underscores.
+    ## Match line of HTML comment, which renders as nothing.
+  SHAPE_ITALIC: Shape = (opening: "_", closing: "_")  ## Match line in italics, by underscores.
   HARNESSES = [
     Harness(name: "Claude Code", shapes: @[SHAPE_COMMENT, SHAPE_ITALIC]),
   ]
-    ## Block each harness writes above role line, one entry for each harness writing one.
+    ## List block each harness writes above role line, one entry for each harness writing one.
     ##   Claude Code writes marker naming who asked, then credit line linking its thread.
   ECHO_MAX* = 72
-    ## Runes echoed back from opening line: it is whatever somebody typed, and body opening
-    ## with whole paragraph would otherwise print that paragraph as finding.
+    ## Bound runes echoed back from opening line: it is whatever somebody typed, and body opening
+    ##   with whole paragraph would otherwise print that paragraph as finding.
 
-  #  Lines above role line finding quotes at most: twice block of longest listed harness, so
+  #  Bound lines above role line finding quotes: twice block of longest listed harness, so
   #    block of new harness shows whole, and body whose role line stands low prints no whole
   #    opening.
   LINES_QUOTED* = block:
@@ -82,15 +82,15 @@ const  #  TODO: Document.
     for harness in HARNESSES: longest = max(longest, harness.shapes.len)
     2 * longest
   HEADINGS_PULL = ["## What", "## Why", "## Evidence", "## Next steps"]
-    ## Sections of pull request body, in order template gives them.
-  SENTENCES_SUMMARY = 3  ## Sentences summary opening each section holds at most.
+    ## List sections of pull request body, in order template gives them.
+  SENTENCES_SUMMARY = 3  ## Bound sentences summary opening each section holds.
   CHARACTERS_BODY = 2500
-    ## Characters body shows at most while each fold is closed, as Architect set on #845.
-  TAG_FOLD = "<details"  ## Opening of tag of fold, before `>` or attribute; read lowercased.
-  TAG_FOLD_CLOSE = "</details>"  ## Tag closing fold.
-  TAG_SUMMARY = "<summary"  ## Opening of tag of summary of fold, which shows while fold is closed.
-  TAG_SUMMARY_CLOSE = "</summary>"  ## Tag closing summary of fold.
-  RULE_FOOTER = "---"  ## Rule line over footer proxy appends.
+    ## Bound characters body shows while each fold is closed, as Architect set on #845.
+  TAG_FOLD = "<details"  ## Open tag of fold, before `>` or attribute; read lowercased.
+  TAG_FOLD_CLOSE = "</details>"  ## Close fold.
+  TAG_SUMMARY = "<summary"  ## Open tag of summary of fold, which shows while fold is closed.
+  TAG_SUMMARY_CLOSE = "</summary>"  ## Close summary of fold.
+  RULE_FOOTER = "---"  ## Find footer proxy appends, by rule line over it.
 
 
 func shortened*(line: string): string =
@@ -210,8 +210,8 @@ func checkTitle*(branch, title: string): seq[Finding] =
 
 
 func codeBlanked(text: string): string =
-  ## Blank fenced code and each code span of text, line ends kept, so offset of mark read in
-  ##   result names same byte of text.
+  ## Replace fenced code and each code span of text by spaces, line ends kept, so offset of mark
+  ##   read in result names same byte of text.
   var is_inside = false
   for line in text.splitLines(keepEol = true):
     let

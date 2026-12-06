@@ -48,19 +48,20 @@ import ./[findings, projects]
 
 
 const  #  TODO: Document.
-  DIRECTORY_DEPS* = "deps"  ## Directory Atlas restores into when `atlas.config` names none.
-  ATLAS_CONFIG* = "atlas.config"  ## Where project names its checkout directory, under `deps`.
-  MANIFEST_NODE* = "package.json"  ## Node manifest, naming tools project type-checks with.
-  LOCK_NODE* = "package-lock.json"  ## Node lock, pinning every one of those to exact version.
-  KEY_FILENAME* = "\"filename\":"  ## Key of lock line naming nimble copy, as Atlas writes it.
+  DIRECTORY_DEPS* = "deps"  ## Name directory Atlas restores into when `atlas.config` names none.
+  ATLAS_CONFIG* = "atlas.config"
+    ## Name file where project names its checkout directory, under `deps`.
+  MANIFEST_NODE* = "package.json"  ## Name Node manifest, naming tools project type-checks with.
+  LOCK_NODE* = "package-lock.json"  ## Name Node lock, pinning every one of those to exact version.
+  KEY_FILENAME* = "\"filename\":"  ## Spell key of lock line naming nimble copy, as Atlas writes it.
   UNREADABLE = "Lock unreadable as JSON; got `"
-    ## Opening of finding both lock readers report when JSON will not parse.
+    ## Spell opening of finding both lock readers report when JSON will not parse.
 
 
 type Checkout* = object  ## Define one checkout lock names, and commit lock holds for it.
-  name*: string  ## Name of item, as lock keys it.
-  directory*: string  ## Directory of checkout, project-relative, `$deps` resolved.
-  commit*: string  ## Commit lock holds for checkout; empty where item names none.
+  name*: string  ## Name item, as lock keys it.
+  directory*: string  ## Name directory of checkout, project-relative, `$deps` resolved.
+  commit*: string  ## Name commit lock holds for checkout; empty where item names none.
 
 
 func requirements*(nimble: string): seq[string] =
@@ -268,7 +269,7 @@ proc restoreNode*(root: string, target: Target): seq[Finding] =
   ## Restore project's node tools from its lock, as Atlas restores its Nim ones.
   ##   `npm ci` rather than `install`: it installs exactly what lock names and fails where
   ##   manifest and lock disagree, which is same contract `atlas changed` holds Nim side to.
-  ##   koch resolves Nim compiler it lacks and will not fetch node, so absent npm is finding
+  ##   Koch resolves Nim compiler it lacks and will not fetch node, so absent npm is finding
   ##   naming it rather than skip: check nobody notices doing nothing is worse than none.
   echo "== " & target.directory
   if findExe("npm").len == 0:
