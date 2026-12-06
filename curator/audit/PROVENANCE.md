@@ -248,10 +248,10 @@ of the project that the branch names (`termsBranch`).
 **A project of `bangu` that the Architect approves keeps its records and its comments in its own
 language.** `PROJECTS_PROSE_OWN` in `prose_own.nim` names each such project, as ruling D4 a of #818
 approves `ricyso'o`. The English check reads none of its three records, and the plan reads each of
-them as code. The checks of articles and of the verb of a doc read none of its comments. So `koch
-fix` deletes no word of them that reads as an article, and every other check reads the project. Its
-comments follow their own language for capitals and periods (VI.10), as the Architect ruled (D1 a on
-#817), and reading alone holds it.
+them as code. Every other check reads the project, but the checks of articles and of the verb of
+a doc read none of its comments. So `koch fix` deletes no word of them that reads as an article.
+Its comments follow their own language for capitals and periods (VI.10), as the Architect ruled
+(D1 a on #817), and reading alone holds it.
 
 **A record or a comment in another language breaks a rule of English with no fault of its own.**
 In lojban, `a` joins two names as "or" does. So the check reads `# la .alis. a la .bob. cu klama`
