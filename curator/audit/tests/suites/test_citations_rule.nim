@@ -4,12 +4,12 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[sequtils, strutils, unittest]
+import std/[os, sequtils, strutils, unittest]
 import ../../src/[citations_rule, findings, layout]
 import ./fixtures
 
 
-const  #  Hold constitutions of fixtures and of tree.
+const  #  Hold constitutions of fixtures and of tree, and floor of citations read in source.
   CONSTITUTION = "# Constitution\n\n## Article XII: Claims and evidence\n\n" &
     "### Before you look\n\n1. **Write down the question.** Text.\n" &
     "2. **Name two causes.** Text.\n\n### While you look\n\n" &
@@ -19,7 +19,9 @@ const  #  Hold constitutions of fixtures and of tree.
   PORTED = "# Port\n\n## Article XII: Claims and evidence\n\n1. **Write down.** Text.\n"
     ## Hold port of fixture: same article holding rule 1 alone, and number of its source.
   CONSTITUTION_REAL = staticRead("../../../../CONSTITUTION.md")
-    ## Read constitution of tree, which table of citations of findings is held to.
+    ## Read constitution of tree, which citations in source of audit are held to.
+  CITATIONS_SOURCE_MIN = 100
+    ## Bound count of citations read in source of audit from below, so walk reading none fails.
 
 
 func findingsTree(entries: varargs[Entry]): seq[Finding] =
@@ -30,6 +32,12 @@ func findingsTree(entries: varargs[Entry]): seq[Finding] =
 func cite(path, text: string): seq[Finding] =
   ## Run check over constitution of fixture and one file at path holding text.
   findingsTree(entry("CONSTITUTION.md", CONSTITUTION), entry(path, text))
+
+
+proc sourcesAudit(): seq[Entry] =
+  ## Read each module of source of audit whole, as Markdown, so check reads its literals too.
+  for path in walkFiles(currentSourcePath().parentDir / "../../src/*.nim"):
+    result.add entry(path.extractFilename.changeFileExt("md"), readFile(path))
 
 
 
@@ -141,8 +149,13 @@ suite "Duty 1":
     check found.mapIt(it.path) == @["GUIDE.md", "koch.nim"]  # duty 1
 
 
-  test "each rule that table of findings cites stands in constitution of tree":
-    # Domain: every row of `CITATIONS`, as check reads no string literal.
-    let table = CITATIONS.mapIt(it & "\n").join
-    check findingsTree(entry("CONSTITUTION.md", CONSTITUTION_REAL), entry("TABLE.md", table)).len ==
-      0  # duty 1
+  test "each citation in source of audit, literal included, stands in constitution of tree":
+    # Domain: every module of `src`, `CITATIONS` of `findings.nim` among them; check reads no
+    #   literal, so suite holds messages that cite rules. Fixture holds three rules alone, so
+    #   nearly each citation of source is finding there, which floor counts.
+    let sources = sourcesAudit()
+    check (@[entry("CONSTITUTION.md", CONSTITUTION)] & sources).checkCitationsRule.len >=
+      CITATIONS_SOURCE_MIN  # duty 1
+    let stale = (@[entry("CONSTITUTION.md", CONSTITUTION_REAL)] & sources).checkCitationsRule
+      .mapIt(it.path & ":" & $it.line & ": " & it.message)
+    check stale == newSeq[string]()  # duty 1
