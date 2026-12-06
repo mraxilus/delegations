@@ -512,6 +512,23 @@ proc runSuite() {.async.} =
   expectThat attributed(".page", "class").contains("unfinished"), "new pause shows it again"
   ended "Unfinished sentence shows in amber only after pause, and not as problem"
 
+  drawn(cstring(TEXT_TAG).toModel(true), none((int, int, bool)))
+  await settled()
+  let kept = current().words.len - 1
+  expectThat pressed(cstring("#editor [data-w=\"" & $kept & "\"]")), "last word is there to press"
+  for action in [Action.Places, Action.Bars, Action.Glosses, Action.Classes]:
+    editor.keyed(cstring(SHORTCUTS[action].code), "", true, false)
+    expectThat chosenKey() == "w" & $kept, "key of switch keeps open card: " & $action
+    editor.keyed(cstring(SHORTCUTS[action].code), "", true, false)
+  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  await settled()
+  expectThat current().nif.len > 0 and chosenKey() == "w" & $kept,
+      "structure reads NIF of text and keeps open card"
+  expectThat shownAll("#trail button")[0] == "sentence 2", "structure shows sentence of card"
+  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  editor.keyed("Escape", "Escape", false, false)
+  ended "Key of each switch, and structure read anew, keep open card"
+
   reportEnd(if countFailures() > 0: 1 else: 0)
 
 
