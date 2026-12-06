@@ -3041,10 +3041,10 @@ suite "Hooks":
     #   call took, with or without its label; claim runs up to its percentage, its percentiles or
     #   its resolution criterion, and runs of whitespace collapse as before. Ruling 7015791554,
     #   D2 c of #969: reflection counts missing prediction in row of its own, whose cell holds
-    #   exactly `No prediction`, with cause of miss under `Result`; quote check passes that one
-    #   exact cell. Cases as found are costs of record, Blocks of subagents: cell standing in
-    #   block passed, as `-`, and reflection of missing prediction where no call took block
-    #   could not pass.
+    #   exactly `No prediction`, with cause of miss under `Cause` (7466945693 of #1216); quote
+    #   check passes that one exact cell. Cases as found are costs of record, Blocks of
+    #   subagents: cell standing in block passed, as `-`, and reflection of missing prediction
+    #   where no call took block could not pass.
     const
       header = "| State | Confidence | Predicted | Result |\n| --- | --- | --- | --- |\n"
       predicted = """
@@ -3681,8 +3681,9 @@ suite "Hooks":
     #   critic of build of D5 b: finding of empty cell asked for claim word for word alone, and
     #   named no `No prediction`, though cell left empty most likely counts missed prediction.
     const
-      header = "| State | Confidence | Predicted | Result |\n| --- | --- | --- | --- |\n"
-      missing = "| ⬜ | - | No prediction | it never ran |\n"
+      header = "| State | Confidence | Predicted | Result | Cause |\n" &
+        "| --- | --- | --- | --- | --- |\n"
+      missing = "| ⬜ | - | No prediction | it never ran | I started it before its block. |\n"
         #  Hold row of missing prediction, which passes wherever its reflection stands.
     let
       asked = lineUser("Build the check.", "human")
@@ -4325,10 +4326,11 @@ suite "Hooks":
       "claim whole, or holds `No prediction` (GUIDE.md, Prediction, critic and reflection); " &
       "got empty cell in row `3`"]
 
-    # Missed prediction holds `No prediction`, whatever its number; reflection with no table of
-    #   claims, and table with no row, are refused.
-    let missed = "## Reflection\n\n| # | State | % | Judgement | Result |\n" &
-      "| --- | --- | --- | --- | --- |\n| – | ⬜ | – | No prediction | started before it |\n"
+    # Missed prediction holds `No prediction`, whatever its number, with its cause; reflection
+    #   with no table of claims, and table with no row, are refused.
+    let missed = "## Reflection\n\n| # | State | % | Judgement | Result | Cause |\n" &
+      "| --- | --- | --- | --- | --- | --- |\n| – | ⬜ | – | No prediction | It ran. | " &
+      "I started it before its block. |\n"
     check heldReflection(PREDICTION_TABLES, missed).len == 0
     check heldReflection(PREDICTION_TABLES, "## Reflection\n\nNone.\n") == @[REFUSAL_NO_TABLE]
     check heldReflection(PREDICTION_TABLES, "## Reflection\n\n| # | State | Estimate @ 90% | " &
@@ -4369,11 +4371,13 @@ suite "Hooks":
     #   waits and claim annulled need none, as GUIDE.md asks cause of miss and of hit at 60% or
     #   less alone.
     let whole = REFLECTION_TABLES_POSTED.fixed
+    const ruled = "row of reflection marked ⬜, or marked ✅ at 60% or less, says under `Cause` " &
+      "why claim missed, or why delegate doubted it, so log keeps cause (GUIDE.md, Prediction, " &
+      "critic and reflection); got `"
+      ## Open finding of row that needs cause, up to cell it read.
     func refusal(number: string, cell = ""): string =
       ## Write finding of row that needs cause, whose cell under `Cause` gives none.
-      "row of reflection marked ⬜, or marked ✅ at 60% or less, says under `Cause` why claim " &
-        "missed, or why delegate doubted it, so log keeps cause (GUIDE.md, Prediction, critic " &
-        "and reflection); got `" & cell & "` under `Cause` for claim `" & number & "`"
+      ruled & cell & "` under `Cause` for claim `" & number & "`"
     const cause = "I doubted that the critic checks each claim against its evidence."
     let
       five = whole.splitLines.filterIt(it.startsWith("| 5 |"))[0]
@@ -4415,6 +4419,18 @@ suite "Hooks":
     check heldReflection(PREDICTION_TABLES, whole.replace(six, missed)).len == 0
     check heldReflection(PREDICTION_TABLES, whole.replace(six,
       missed.replace("It read the whole record.", ""))) == @[refusal("6")]
+
+    # Row of `No prediction` gives its cause under `Cause` too (7466945693 of #1216), though log
+    #   keeps no row of it; empty cell, placeholder and row that ends before cell are refused.
+    const started = "I started it before its block."
+    let unpredicted = whole.replace(five, five & "\n| – | ⬜ | – | No prediction | It ran. | " &
+      started & " |")
+    check heldReflection(PREDICTION_TABLES, unpredicted).len == 0
+    for cell in ["", "-", "None."]:
+      check heldReflection(PREDICTION_TABLES, unpredicted.replace(started, cell)) ==
+        @[ruled & cell & "` under `Cause` for `No prediction` in row `6`"]
+    check heldReflection(PREDICTION_TABLES, unpredicted.replace(" " & started & " |", "")) ==
+      @[ruled & "` under `Cause` for `No prediction` in row `6`"]  # row ends before cell
 
 
   test "each table of claims of reflection holds its form whole (7200557915 of #1028)":

@@ -3366,10 +3366,12 @@ func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Findi
   ##   Row of table with column `#` names its claim by number too (`isQuoting`), so text of
   ##     claim of other number quotes none.
   ##   Cell `No prediction` passes too, in that case of letters alone: it counts missing
-  ##     prediction in row of its own, with cause of miss under `Result` (7015791554).
+  ##     prediction in row of its own (7015791554).
   ##   Row marked miss, or marked hit at `CONFIDENCE_CAUSE` or less, whose cell under `Cause` is
   ##     missing or gives no cause (`isPlaceholderCause`) is finding (#1216), since log keeps
   ##     cause from that cell alone.
+  ##     Row of `No prediction` marked miss is finding alike, as its cause stands under `Cause`
+  ##       too (7466945693 of #1216), though log keeps no row of it.
   let
     tables = text.tablesReflection
     misnamed = text.tablesMarkdown.filterIt(COLUMN_PREDICTED notin it.header and
@@ -3406,7 +3408,12 @@ func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Findi
           rule & "; got empty cell in row `" & $(n + 1) & "`.",
         )
         continue
-      if row.quoted == NO_PREDICTION: continue
+      if row.quoted == NO_PREDICTION:
+        if row.state.startsWith(MARKER_MISS) and row.cause.isPlaceholderCause:
+          result.add finding("", 0, Check.TableReflection, RULE_CAUSE & "; got `" & row.cause &
+            "` under `" & COLUMN_CAUSE & "` for `" & NO_PREDICTION & "` in row `" & $(n + 1) &
+            "`.")
+        continue
       let quoting = forecasts.filterIt(row.isQuoting(it))
       if quoting.len == 0:
         let got = (if row.is_numbered: "`" & row.cell_number & "` and `" & row.quoted & "`"
