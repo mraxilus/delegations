@@ -8,17 +8,22 @@
 ##     that section from there, so list lives once. File lacking heading is finding, since
 ##     `start` would print empty list and nothing else would see it; `SECTIONS_PROCESS` names
 ##     heading in CONTRIBUTOR.md alone, as it lists rules documents only.
-##   `CLAUDE.md` imports CONSTITUTION.md into start of each delegate and subagent, so it holds
+##   `CLAUDE.md` imports `CONSTITUTION.md` into start of each delegate and subagent, so it holds
 ##     cap of its own, `BYTES_CONSTITUTION` (`D3 a` of #1192). No size is right in advance, so
 ##     cap is ratchet: pull request that grows constitution past it raises it, and says what new
-##     text buys. `BYTES_CEILING` bounds each raise at fifth of smallest window delegate runs on,
-##     in bytes at ratio measured; raise past nine tenths of ceiling measures ratio again.
+##     text is for. `BYTES_CEILING` bounds each raise at fifth of window Architect ruled, in bytes
+##     at ratio measured. Raise past nine tenths of ceiling measures ratio again; nine tenths is
+##     delegate's reading of `near` in ruling, which Architect may move.
 ##
 ##   Cost: article numbers such as `II.9` and duty numbers pass by shape, and so does
 ##     `2026` alone; only whole date is diary here.
-##   Cost: ceiling counts bytes at ratio of text measured once; ratio moves with text and with
-##     tokenizer of model, so ceiling drifts until next measure.
-##   Cost: window larger than 200,000 tokens leaves more room than ceiling grants.
+##   Cost: ratio holds one text, constitution at `adc7b2f2`; four requests without import spread
+##     over 1,652 tokens, so tokens measured carry error near 5%.
+##   Cost: ratio moves with text and with tokenizer of model, so ceiling drifts until next measure.
+##   Cost: window is intended as smallest one delegate runs on; larger window leaves more room
+##     than ceiling grants.
+##   Cost: cap leaves 394 bytes over `6acbb418`, so nearly each growth raises it.
+##   Cost: share counts constitution alone, and not `AGENTS.md` that `CLAUDE.md` imports beside it.
 
 {.experimental: "strictFuncs".}
 
@@ -26,7 +31,7 @@ import std/[options, strutils]
 import ./[findings, markdown, provenance, record]
 
 
-const  #  Name files that open delegates, and what each is held to.
+const  #  Name files that open delegates, limits each is held to, and inputs of those limits.
   PATHS_PROMPT* = ["AGENTS.md", "CONTRIBUTOR.md", "COORDINATOR.md", "CURATOR.md"]
     ## Name files that open new delegates: entry file each harness reads first, and each role file.
   PATHS_ROLE* = ["CONTRIBUTOR.md", "COORDINATOR.md", "CURATOR.md"]
@@ -44,12 +49,13 @@ const  #  Name files that open delegates, and what each is held to.
     ## Bound bytes constitution may hold, as ratchet that pull request growing it raises.
     ##   Started at 54,606 bytes of `6acbb418`, rounded up to next thousand.
   TOKENS_WINDOW = 200_000
-    ## Count tokens of smallest context window delegate runs on.
+    ## Count tokens of window Architect ruled; intended as smallest window delegate runs on.
   PERCENT_CEILING = 20
     ## Bound share of that window constitution may take, as Architect ruled.
   (BYTES_MEASURED, TOKENS_MEASURED) = (54_422, 18_889)
-    ## Count bytes of constitution, and tokens they took, measured on 2026-12-06.
-    ##   Tokens are first request after import, less mean of four requests before it.
+    ## Count bytes of constitution at `adc7b2f2`, and tokens import of it added to first request.
+    ##   Measured on 2026-12-06 from transcripts of subagents: request with import, less mean of
+    ##     four requests without.
   BYTES_CEILING* = TOKENS_WINDOW * PERCENT_CEILING div 100 * BYTES_MEASURED div TOKENS_MEASURED
     ## Bound each raise of `BYTES_CONSTITUTION`: 115,245 bytes at ratio measured.
     ##   Raise past nine tenths of it, 103,720 bytes, measures ratio again (`isRatioCurrent`).
