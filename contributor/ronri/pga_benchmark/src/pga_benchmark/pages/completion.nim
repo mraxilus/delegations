@@ -12,14 +12,16 @@
 ##     finding. Page writes state on each box, and missing box takes dashed edge.
 ##   Lines, formulas and builders under them follow P01; states follow pin.
 ##   Each route groups its lines in `<g class="route">`, with its kind as second class: none
-##     where library takes route, `tested` where suite of P01 alone builds it and checks it
-##     against route library takes, `faded` where nothing builds it. Tested route names its
-##     test in `data-test`. Page counts routes of each kind.
-##   `checkRoutes` holds goal Architect set: every route and box opaque in end, and one route
-##     library takes into each box. Each line stands in one route, each route ends on one box,
-##     each opaque box that route reaches takes one route library takes, faded box takes none,
-##     and change of P01 holds each test named. Cell of dashed box is faded where every route
-##     leaving it is faded, and feeds some line.
+##     where library takes route (solid), `tested` where suite of P01 alone builds it and checks
+##     it against route library takes (dashed), `intended` where library intends route into box
+##     it lacks (solid, faded), `faded` where nothing builds it (dashed, faded). Tested route
+##     names its test in `data-test`. Page counts routes of each kind.
+##   `checkRoutes` holds goal Architect set: every route and box opaque in end, and one solid
+##     route into each box. Each line stands in one route, each route ends on one box, each box
+##     that route reaches takes one solid route, taken where library holds box and intended
+##     where it lacks it, no test reaches box library lacks, and change of P01 holds each test
+##     named. Cell of dashed box is faded where every route leaving it is faded or intended, and
+##     feeds some line.
 ##   Cost: route is read by geometry, as first and last point of each line on rectangle of cell
 ##     or box. So line drawn short of its box is finding, and so is box moved without its lines.
 ##   Cost: suite is read from change of P01 while P01 is proposal. Once library adopts P01, its
@@ -53,6 +55,7 @@ type  # Define boxes of map, and operations and library state they stand for.
   KindRoute* {.pure.} = enum  ## Define what builds route into box.
     Taken = "route"  ## Library.
     Tested = "tested"  ## Suite of P01 alone, checked against route library takes.
+    Intended = "intended"  ## Nothing yet; library intends it, into box it lacks.
     Faded = "faded"  ## Nothing.
   KindFrame* {.pure.} = enum  ## Define which rectangles of map frames read.
     Box = "box"  ## Box, which line may reach.
@@ -240,6 +243,7 @@ func routes*(svg: string): seq[Route] =
     var route = Route(
       kind:
         if "tested" in classes: KindRoute.Tested
+        elif "intended" in classes: KindRoute.Intended
         elif "faded" in classes: KindRoute.Faded
         else: KindRoute.Taken,
       test: attribute(tag, "data-test"),
@@ -374,8 +378,9 @@ func checkMap*(boxes: openArray[Box], library: Library, path: string): seq[Findi
 
 
 func checkRoutes*(svg, suite, path: string): seq[Finding] =
-  ## Hold routes of map to goal: each line in route, each route into one box, one route library
-  ##   takes into each opaque box that route reaches, none into faded box, each test in suite.
+  ## Hold routes of map to goal: each line in route, each route into one box, one solid route
+  ##   into each box that route reaches, taken or intended as library holds box, each test in
+  ##   suite, and no test into box library lacks.
 
   func meets(frame: Frame, point: (float, float)): bool =
     ## Tell whether point lies on rectangle, within tolerance.
@@ -394,9 +399,10 @@ func checkRoutes*(svg, suite, path: string): seq[Finding] =
           "line `" & $row & "`.",
     )
 
-  # Hold each route to one box, and count routes library takes into each box.
+  # Hold each route to one box, and count solid routes of each kind into each box.
   var
     taken = newSeq[int](frames.len)
+    intended = newSeq[int](frames.len)
     reached = newSeq[bool](frames.len)
   for route in routes:
     var targets: seq[int]
@@ -420,6 +426,14 @@ func checkRoutes*(svg, suite, path: string): seq[Finding] =
     for index in targets:
       reached[index] = true
       if route.kind == KindRoute.Taken: taken[index] += 1
+      if route.kind == KindRoute.Intended: intended[index] += 1
+      if route.kind == KindRoute.Tested and frames[index].is_faded:
+        result.add Finding(
+          path: path,
+          line: route.row,
+          message: "Route that test builds ends on box library lacks, whose table no test can " &
+              "check; draw route faded; got `" & frames[index].title & "`.",
+        )
     if route.kind == KindRoute.Tested and "test \"" & route.test & "\":" notin suite:
       result.add Finding(
         path: path,
@@ -428,14 +442,28 @@ func checkRoutes*(svg, suite, path: string): seq[Finding] =
             "draw route faded; got `" & route.test & "`.",
       )
 
-  # Hold each box to one route library takes, or none where faded.
+  # Hold each box to one solid route: taken where library holds box, intended where it lacks it.
   for index, frame in frames:
     if frame.is_faded and taken[index] > 0:
       result.add Finding(
         path: path,
         line: frame.row,
         message: "Box library lacks takes route library takes; draw box opaque, or route " &
-            "faded; got `" & frame.title & "`.",
+            "intended; got `" & frame.title & "`.",
+      )
+    elif frame.is_faded and reached[index] and intended[index] != 1:
+      result.add Finding(
+        path: path,
+        line: frame.row,
+        message: "Box library lacks takes " & $intended[index] & " routes library intends, " &
+            "where it takes one; got `" & frame.title & "`.",
+      )
+    elif not frame.is_faded and intended[index] > 0:
+      result.add Finding(
+        path: path,
+        line: frame.row,
+        message: "Box library holds takes route library intends; route it builds is no longer " &
+            "intended, so draw it solid or dashed; got `" & frame.title & "`.",
       )
     elif not frame.is_faded and reached[index] and taken[index] != 1:
       result.add Finding(
@@ -445,7 +473,7 @@ func checkRoutes*(svg, suite, path: string): seq[Finding] =
             "got `" & frame.title & "`.",
       )
 
-  # Hold each cell to routes leaving it: faded where each is faded, and feeding some line.
+  # Hold each cell to routes leaving it: faded where nothing builds any, and feeding some line.
   for cell in frames(svg, kind = KindFrame.Cell):
     let leaving = routes.filterIt(it.starts.anyIt(cell.meets(it)))
     if leaving.len == 0:
@@ -454,7 +482,7 @@ func checkRoutes*(svg, suite, path: string): seq[Finding] =
         line: cell.row,
         message: "Cell feeds no line; drop it, or draw line from it; got `" & cell.title & "`.",
       )
-    elif cell.is_faded != leaving.allIt(it.kind == KindRoute.Faded):
+    elif cell.is_faded != leaving.allIt(it.kind in {KindRoute.Intended, KindRoute.Faded}):
       result.add Finding(
         path: path,
         line: cell.row,
@@ -521,8 +549,9 @@ func bodyCompletion*(svg: string, library: Library, pin, url_derivation: string)
       "operators</dd></div><div><dt>" & $count_missing & "</dt><dd>boxes not in the " &
       "library</dd></div><div><dt>" & $counts_route[KindRoute.Taken] & "</dt><dd>routes the " &
       "library takes</dd></div><div><dt>" & $counts_route[KindRoute.Tested] & "</dt><dd>" &
-      "routes a test builds</dd></div><div><dt>" & $counts_route[KindRoute.Faded] & "</dt>" &
-      "<dd>routes nothing builds</dd></div></dl></section>"
+      "routes a test builds</dd></div><div><dt>" & $counts_route[KindRoute.Intended] &
+      "</dt><dd>routes the library intends</dd></div><div><dt>" &
+      $counts_route[KindRoute.Faded] & "</dt><dd>routes nothing builds</dd></div></dl></section>"
   result.add "<section class=\"block\"><h2>Library map</h2><figure class=\"figure\"><div " &
       "class=\"figure-art\">" & svgStated(svg, library) & "</div><figcaption>Eleven blocks " &
       "follow the groups of the code, and each box holds a symbol. Green boxes are the two " &
@@ -531,10 +560,11 @@ func bodyCompletion*(svg: string, library: Library, pin, url_derivation: string)
       "one other block, one cell for each box, and each block builds downward. Each box takes " &
       "its own line from each box that it uses, so no two lines join or fork. Each line " &
       "carries its formula, with the function that builds its table under it where it builds " &
-      "one, as " & derivation & " names it. A solid line is the route that the library takes. A dashed " &
-      "line is a route that a test alone builds, and checks equal to the table of the solid " &
-      "line. A faded line is a route that nothing builds, and a faded box is not in the " &
-      "library. The goal is a map with nothing faded, and one solid route into each box. " &
+      "one, as " & derivation & " names it. A solid line is the route that the library " &
+      "takes. A dashed line is a route that a test alone builds, and checks equal to the " &
+      "table of the solid line. A faded box is not in the library, and its solid faded line " &
+      "is the route that the library intends. A dashed faded line is a route that nothing " &
+      "builds. The goal is a map with nothing faded, and one solid route into each box. " &
       "Brown text holds in RGA alone, and blue text in CGA alone.</figcaption></figure>" &
       "</section>"
   result.add "<section class=\"block\"><h2>Every box</h2><div class=\"table\"><table " &
