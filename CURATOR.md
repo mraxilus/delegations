@@ -165,6 +165,11 @@ and the shared allowance. This section adds only what differs for a curator.
    (Checks reference). A listed heading that its document lacks is a finding. A citation of a
    section that its document lacks is a finding too.
 
+   Each fence of Nim in the charter takes the checks of Nim source, as a module does. A fence
+   that holds the body of a routine opens with ```` ```nim body ````. Each of its lines indents
+   two spaces, as inside a routine. A line of `...` alone stands for code that the example
+   leaves out. A rule of a whole module, as `strictFuncs`, holds no fence.
+
    Do all of this in the same pull request. Read the diff, and re-audit every project
    against each changed rule. Apply what the rule now demands in the records, which duty 11
    lets you write. Where it demands a change to code, follow duty 3. Then run
