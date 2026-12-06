@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 22c5b5a0a491829c |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | fde9c8eb3da11590d3da8bc61d7e527dccf588ca |
+| Pruned  | 6de12bf995ba0f45d6db37c42ebedc2230b6a65e |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -687,9 +687,8 @@ first. A line end reads as a space, and it ends a citation after a whole name.
 **An article as VI.5, `duty N`, `section N` and `§N` name no heading, so the check skips them.** It
 also skips a lower-case word after the comma, which continues the prose, and a file name, which
 opens a list of documents. `citations_rule.nim` holds VI.5 to a rule of the constitution, so a
-renumbering shows each stale citation outside a literal (`D1 a` of #1192). The port keeps the
-numbers of its source, so its files cite them too. A suite holds the literals of this project.
-Verified by `suites/test_citations_section.nim` and `suites/test_citations_rule.nim`.
+renumbering shows each stale citation outside a literal (`D1 a` of #1192). Verified by
+`suites/test_citations_section.nim` and `suites/test_citations_rule.nim`.
 
 ## Font faces
 
@@ -2840,10 +2839,8 @@ needs no lock. The record of knoller holds the design of those fixers and checks
   come from `CONSTITUTION.md` and `STYLE.md` alone. So knoller holds them, as D3 a of #548 rules,
   and `knoller --check` reports them on any repository. Fixed waits are the one exception, since
   only a caller names drive code. The static pass calls each of them.
-- Each fence of Nim in the charter takes these checks too, as a module does (D2 a of #1192). A
-  fence marked `body` reads inside a routine, and indents two spaces past its fence (D1 a). The
-  header of `fences_charter.nim` gives each other decision and its cost. Verified by
-  `suites/test_fences_charter.nim`.
+- Each fence of Nim in the charter takes these checks too (D2 a of #1192). `fences_charter.nim`
+  gives each decision and its cost. Verified by `suites/test_fences_charter.nim`.
 - Each of those checks names a rule of knoller with an id of its own, and `CITATIONS` holds its
   article. What reads this repository stays here. That is the glossaries, the paths of drive code
   and the define that its stubs pass. It is also the exemption of `LICENSE.md`, machine paths,
