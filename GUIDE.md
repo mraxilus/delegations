@@ -274,7 +274,8 @@ Then the subagent runs, and these steps follow:
 - **The prediction of a critic is optional, and a resolver takes none.**
 - **A missing prediction is a miss.** Name it in your reply, and count it as a miss in the
   reflection, with its cause. Write no block after its call. Its row in the table of judgements
-  holds exactly `No prediction` under `Judgement`, and the cause of the miss under `Result`.
+  holds exactly `No prediction` under `Judgement`. That row gives what the subagent did under
+  `Result`, and the cause of the miss under `Cause`.
 - **A change to the prompt of a running subagent takes no new prediction.** The reflection
   counts each change as a miss, and names its cause.
 - **A critic runs after a builder, an investigator or a measurer, whose reports others build on,
@@ -305,11 +306,10 @@ Then the subagent runs, and these steps follow:
   reads each run of whitespace as one space. A part of a claim quotes no claim.
 - **The cause of each miss, and of each hit at 60% or less, stands under `Cause` in its row.**
   `Result` gives what the subagent did, and `Cause` says why the claim missed, or why you doubted
-  a claim that held. The log keeps each cause, so that an analysis can find what lowers the score
-  of a forecast (#1216). The `stop` hook refuses an empty cell or a placeholder, as `-`, and a
-  cause that you add later stays out of the log. A row of `No prediction` keeps its cause under
-  `Result`. Where the report and the critic disagree, the evidence decides, and the reflection says
-  which way and why.
+  a claim that held. The log keeps the cause of each claim, so that an analysis can find what
+  lowers the score of a forecast (#1216). The `stop` hook refuses an empty cell or a placeholder,
+  as `-`, and a cause that you add later stays out of the log. Where the report and the critic
+  disagree, the evidence decides, and the reflection says which way and why.
 - **Answer the resolver in the turn that receives its report**, before any sign-off or working
   line. Where its mark of a claim differs from yours, give one line that says which way the
   evidence decides.
