@@ -39,6 +39,8 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   TEXT_RELATIVE = "coi la .alis. .i lo melbi zdani poi mi viska ke'a cu barda .i mi djica " &
       "lo nu klama fi lo zarci kei ui .i ko'a pu dunda lo pa plise do"
     ## le selci'a pe le pamoi .e le remoi pixra pe le pixra be le papri
+  TEXT_NUMBER = "lo pa re plise .e lo ci pi mu plise .e lo ro plise cu xunre"
+    ## vasru ci namcu poi lo valsi be ke'a cu jarco lo glico selci'a pe `cmavo.txt`
   TEXT_VOCATIVE = "coi la .alis. mi klama"
     ## pa sumti cu lidne zo coi to `CLL 6.64` toi
   TEXT_OPEN = "mi klama le"
@@ -649,7 +651,8 @@ proc runSuite() {.async.} =
         (Category.Clause, wordAt("poi"), "restrictive clause", "poi"),
         (Category.Abstraction, wordAt("nu"), "event abstract", "nu"),
         (Category.Sumti, wordAt("mi"), "x1 seer", "sumti"),
-        (Category.Free, wordAt("coi"), "greetings", "zifre")]
+        (Category.Free, wordAt("coi"), "greetings", "zifre"),
+        (Category.Number, wordAt("pa"), "1", "namcu")]
   for (category, first, gloss, role) in labeled:
     expectThat labelDrawn(category, first) == gloss,
         "meaning of bar is its place or gloss: " & gloss
@@ -661,6 +664,12 @@ proc runSuite() {.async.} =
     expectThat labelDrawn(category, first) == role, "role of bar is its role: " & role
   expectThat labelsShown().len == 0, "with role and no choice, bars show no name"
   editor.keyed(cstring(SHORTCUTS[Action.Meaning].code), "", true, false)
+  # pa namcu cu jarco le smuni be ro valsi pe vo'a
+  drawn(cstring(TEXT_NUMBER).toModel(true), none((int, int, bool)))
+  await settled()
+  for (first, gloss) in [("pa", "12"), ("ci", "3 decimal point 5"), ("ro", "each")]:
+    expectThat labelDrawn(Category.Number, wordAt(first)) == gloss,
+        "number shows gloss of each word, with digits joined: " & gloss
   ended "Each bar gives its meaning, or with Alt+M its role, as Architect chose in #1186"
 
   # `Alt+←` .e `Alt+→` cu cuxna lo pagbu poi zvati le re mlana be le se cuxna
