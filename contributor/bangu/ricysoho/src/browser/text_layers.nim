@@ -40,6 +40,10 @@ const  # lo stodi pe le papri
   EDGE_MOST = 420.0  ## lo traji barda temci be lo nu muvdu pa korbi to `ms` toi
   TIME_ROWS = 220.0  ## lo temci be lo nu muvdu lo pagbu be lo ni gapru to `ms` toi
   GAP = 3.0  ## lo ni jbini be pa cmene .e le linji poi lidne ke'a to `px` toi
+  LABELS_APART = 10.0
+    ## lo ni jbini be re cmene poi zvati pa pagbu be lo ni gapru to `px` toi
+    ##   .i le ni jbini cu zmadu le ni jbini be re valsi pe pa cmene
+    ##   .i se ki'u bo le prenu na viska re cmene ta'i pa cmene po'o
   PAUSE = 250
     ## lo temci poi le papri cu denpa pu lo nu tcidu to `ms` toi
     ##   .i le papri cu denpa va'o lo nu le papri cu ponse no gunka
@@ -1450,12 +1454,14 @@ proc named(view: View, key: Option[Key], is_instant = false) =
       for b in a + 1 ..< list.len:
         if list[b].left < list[a].left: swap(list[a], list[b])
     # lo cmene cu zvati lo pritu be lo cmene poi lidne ke'a
+    #   .i le ni jbini be pa cmene .e le cmene poi lidne ke'a ne'i pa porsi cu du `LABELS_APART`
     var runs: seq[(float, float)]
     for fill in list:
       if fill.bar notin bars or fill.line != lut_line_by_bar[fill.bar]: continue
-      if runs.len == 0 or runs[^1][1] <= fill.left: runs.add (fill.left, fill.left)
+      let is_new = runs.len == 0 or runs[^1][1] - GAP + LABELS_APART <= fill.left
+      if is_new: runs.add (fill.left, fill.left)
       let
-        start = max(fill.left, runs[^1][1])
+        start = if is_new: fill.left else: max(fill.left, runs[^1][1] - GAP + LABELS_APART)
         key_label = $fill.bar & ":" & $fill.line
       var label: Label = nil
       for known in view.labels:
