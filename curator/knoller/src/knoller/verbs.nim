@@ -2,7 +2,8 @@
 ##   list of verbs (`VERBS`), or, in doc of type, word other than `Define`.
 ##   Doc is each comment `outlines.nim` reads as doc: `##` doc, and doc Nim reads not, after `#`
 ##     and two spaces (VI.9); header of module, field, member and section among them. Generated
-##     doc, i.e. literal passed as argument `docs`, is read by its first line too (`docsGenerated`).
+##     doc, i.e. literal passed as argument `docs`, is read by its first line holding text too
+##     (`docsGenerated`), since triple-quoted literal drops its first newline.
 ##   Doc of type is doc `declarations.nim` places in place of type (`linesDocType`); it opens
 ##     with `Define` alone. `TODO:` stands in place of verb in doc waiting for text (VI.1).
 ##   First word is run of letters, hyphens and apostrophes opening first line; doc opening with
@@ -17,6 +18,8 @@
 ##   Cost: word both verb and noun passes as either, as `Name` or `Report`; reading holds that it
 ##     states purpose.
 ##   Cost: verb off list is reported; list grows by pull request of knoller.
+##   Cost: generated doc whose first word stands outside its first literal, as in chain opening
+##     with empty literal, or behind escape, takes column of first byte of that literal.
 
 {.experimental: "strictFuncs".}
 
@@ -110,14 +113,20 @@ func docsUnverbed*(source: string): seq[DocUnverbed] =
       is_type: is_type,
     )
 
-  # Read each generated doc by its first line, from first byte of its text.
+  # Read each generated doc by its first line holding text.
   let starts = source.lineStarts
-  for (line, first, after, texts) in source.docsGenerated:
-    let text = texts[0].strip(trailing = false)
-    if text.startsWith(TAG_TODO) or text.wordFirst.isVerb(is_type = false): continue
-    let opening = source.find(text, first)
-    result.add DocUnverbed(
-      line: line,
-      column: (if opening >= 0 and opening < after: opening else: first) - starts[line],
-      word: text.wordFirst,
-    )
+  for (_, first, after, texts) in source.docsGenerated:
+    var text = ""
+    for t in texts:
+      text = t.strip(trailing = false)
+      if text.len > 0: break
+    let word = text.wordFirst
+    if text.startsWith(TAG_TODO) or word.isVerb(is_type = false): continue
+
+    # Locate first word inside first literal; first byte of literal where none stands there.
+    var opening = first
+    if text.len > 0:
+      let found = source.find((if word.len > 0: word else: text[0..0]), first, after - 1)
+      if found >= 0: opening = found
+    let row = starts.upperBound(opening) - 1
+    result.add DocUnverbed(line: row, column: opening - starts[row], word: word)
