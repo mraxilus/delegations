@@ -492,7 +492,7 @@ func checkRoutes*(svg, suite, path: string): seq[Finding] =
   ##   into each box that route reaches, taken or intended as library holds box, each test in
   ##   suite, and no test into box library lacks.
 
-  func meets(frame: Frame, point: (float, float)): bool =
+  func isOn(point: (float, float), frame: Frame): bool =
     ## Tell whether point lies on rectangle, within tolerance.
     point[0] >= frame.left - TOLERANCE_POINT and point[0] <= frame.right + TOLERANCE_POINT and
         point[1] >= frame.top - TOLERANCE_POINT and point[1] <= frame.bottom + TOLERANCE_POINT
@@ -517,7 +517,7 @@ func checkRoutes*(svg, suite, path: string): seq[Finding] =
   for route in routes:
     var targets: seq[int]
     for point in route.ends:
-      let hits = toSeq(0..<frames.len).filterIt(frames[it].meets(point))
+      let hits = toSeq(0..<frames.len).filterIt(point.isOn(frames[it]))
       if hits.len == 0:
         result.add Finding(
           path: path,
@@ -585,7 +585,7 @@ func checkRoutes*(svg, suite, path: string): seq[Finding] =
 
   # Hold each cell to routes leaving it: faded where nothing builds any, and feeding some line.
   for cell in frames(svg, kind = KindFrame.Cell):
-    let leaving = routes.filterIt(it.starts.anyIt(cell.meets(it)))
+    let leaving = routes.filterIt(it.starts.anyIt(it.isOn(cell)))
     if leaving.len == 0:
       result.add Finding(
         path: path,
