@@ -2305,7 +2305,7 @@ proc focusWord(view: View): Option[int] =
 proc structured() =
   ## pixra le tricu be le jufra poi vasru le valsi pe `focusWord`
   ##   .i le pluta cu jarco ro linji poi vasru le valsi ku'o ta'i lo porsi poi le barda cu pamoi
-  ##   .i le pixra pe `pages/live.html` .e le selci'a be fi `NIF` cu se pixra ca lo nu se cuxna po'o
+  ##   .i le pixra .e le selci'a be fi `NIF` cu se pixra ca lo nu se cuxna po'o
   let panel = byId("structure")
   if panel.isNull: return
   panel.hidden = not IS_STRUCTURE

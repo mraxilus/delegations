@@ -4,10 +4,9 @@
 ##   .i ro jonli'i cu pencu no tanxe
 ##   .i ro stuzi cu klani lo mulna'u `pixel`
 ##   .i lo srejge .e lo pagbu poi ca'o kalri cu selxra ta'i le papri
-##   .i ji'a le linji pe lo nu jmina
 ##
 ## ni'o le cipra pe le papri cu cipra lo du'u le papri cu jarco le mitxra ne'i `JavaScript` to
-##     `tests/browser/suite_page.nim` toi
+##     `tests/browser/suite_layers.nim` toi
 ##   .i lo flalu cu tcidu ro boi bimoi se ciska pe lo selci'agri
 ##   .i le jbezba cu tcidu ro le selci'a ta'i lo nu tcidu le mulselci'a
 ##   .i lo flalu cu tcidu ji'a le selci'a be fi `NIF` be'o poi le jbezba cu dunda ke'a
@@ -68,10 +67,6 @@ const  # lo stodi pe le cipra pe le pixra
   ]
     ## lo selci'a ce'o le se jdice be ro pagbu poi no genvla cu vasru ke'a
     ##   .i le se jdice cu se krinu le velru'e .e le stuzi pe le pagbu
-  MODULE_REFUSED = HEADER & "(sumti_6 0 (LI 0 4 \"meho\") (number 310 (PA 5 7 \"vo\")))\n" &
-    "(FOO 8 10 \"do\")\n"
-    ## lo selci'a be fi `NIF` be'o poi le tcita be le remoi jgena be ke'a cu cmene no selma'o
-    ##   .i ki'u la'e di'u lo nu jmina cu to'e curmi le selci'a gi'e cusku le jgena
 
 
 type ReadingDrawn = tuple[key: string, nif: string, parts: seq[NodeNif]]
@@ -323,21 +318,6 @@ suite "Internal: Drawing of live text":
     check drawing.count_words == 14  # lo namcu poi vasru re lerfu
     check drawing.status ==
       "3 pagbu · 14 valsi · 0 srera · 0 valsi poi na se tcidu"  # lo lerfu cu sinxa lo cmavo pe `PA`
-
-  test "Merge names one tree of one pass, else what trees hold, and refusal of NIF in red":
-    let
-      whole = drawnMerged(readTextParts("mi klama .i ko").reading.toNifParts)
-      kept = drawnMerged(readTextParts(EXAMPLE_ERROR.text).reading.toNifParts)
-      refused = drawnMerged(MODULE_REFUSED)
-    check whole.status == "se jmina · 1 tricu · 4 valsi · simsa lo nu tcidu le mulselci'a pa roi"
-    check not whole.is_refused and whole.count_parts == 1
-    check kept.status == "se jmina · 2 tricu · 5 valsi · 1 srera · 0 valsi poi na se tcidu"
-    check not kept.is_refused and "class=\"box err\"" in kept.html
-    # lo selci'a be fi `NIF` be'o poi na se tcidu
-    check refused.is_refused and refused.html.len == 0  # no pagbu cu selxra
-    check refused.status.startsWith(
-      "le nu jmina cu se to'e curmi · le 2moi pagbu · ")  # li 1 cu krasi lo nu kancu
-
 
   test "Part still open draws as open, and line counts it apart":
     var reader = initReaderLive()

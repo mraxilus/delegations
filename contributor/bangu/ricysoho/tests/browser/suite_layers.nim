@@ -18,6 +18,7 @@
 import std/[algorithm, asyncjs, jsffi, options, random, sequtils, strutils]
 
 import ../../src/browser/[lessons, text_layers]
+from ../../src/browser/draw import nil
 from ../../src/browser/editor import CAPTIONS, Caption, KINDS, Language, problemTitle
 import ../../src/ricysoho/layers
 import ./report
@@ -204,12 +205,14 @@ proc runSuite() {.async.} =
   let
     editor = DOCUMENT.getElementById("editor")
     count = readServed(DIRECTORY_CASES & "count.text").strip.parseInt
-  var texts, expectations, meanings, kinds: seq[string]
+  var texts, expectations, meanings, kinds, nifs, trees: seq[string]
   for k in 0 ..< count:
     texts.add readServed(DIRECTORY_CASES & $k & ".text")
     expectations.add readServed(DIRECTORY_CASES & $k & ".layers")
     meanings.add readServed(DIRECTORY_CASES & $k & ".meanings")
     kinds.add readServed(DIRECTORY_CASES & $k & ".kinds")
+    nifs.add readServed(DIRECTORY_CASES & $k & ".nif")
+    trees.add readServed(DIRECTORY_CASES & $k & ".tree")
   expectThat count >= COUNT_CASES_LEAST, "backend serves " & $COUNT_CASES_LEAST & " cases"
   for k, text in texts:
     let model = cstring(text).toModel
@@ -229,6 +232,12 @@ proc runSuite() {.async.} =
             "\"]) [data-b=\"" & $b & "\"]"))
         expectThat not piece.isNull, "bar " & $b & " reaches word " & $i & ": " & text
   ended "Page folds each case as native build does, and draws each bar under each word of it"
+
+  for k, text in texts:
+    let nif = $cstring(text).toModel(true, true).nif
+    expectThat nif == nifs[k], "page reads NIF native build gives: " & text
+    expectThat draw.drawn(nif, "").html == trees[k], "tree draws as native build draws: " & text
+  ended "Tree of each case takes NIF and drawing that native build gives"
 
   for text in texts:
     drawn(cstring(text).toModel, none((int, int, bool)))

@@ -87,7 +87,7 @@ type  # lo klesi pe lo cmene .e lo batke
     HintShow  ## le selci'a pe le dizlo poi cusku le batke pe lo pagbu be le pixra
     Structure  ## le batke poi jarco le tricu
     Boxes  ## le cmene be le tanxe be le tricu
-    Tree  ## le cmene be le pixra be le tricu pe `pages/live.html`
+    Tree  ## le cmene be le pixra be le tricu to `draw.nim` toi
     Nif  ## le cmene be le selci'a be fi `NIF`
     StructureHint  ## le selci'a poi skicu le tricu
     Sentence  ## le cmene be pa jufra ne'i le pluta be le tricu
