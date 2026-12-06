@@ -94,81 +94,86 @@ import ./[declared, entry, form, reports, tokens, views]
 type  #  TODO: Document.
   SpanImport = object
     ## Define one import statement as code view holds it: lines it spans, what it imports.
-    first: int  ## Zero-based line `import` opens.
-    last: int  ## Zero-based line statement closes on; bracket spanning lines is read whole.
-    target: string  ## Text after `import`, lines joined.
+    first: int  ## Locate zero-based line `import` opens.
+    last: int  ## Locate zero-based line statement closes on; bracket spanning lines is read whole.
+    target: string  ## Hold text after `import`, lines joined.
 
   RunBinding = object  ## Define run of consecutive single bindings sharing keyword and indent.
-    first: int  ## Zero-based line of first binding.
-    last: int  ## Zero-based line of last binding.
-    keyword: string  ## Keyword each binding repeats.
-    indent: int  ## Indent each binding stands at.
+    first: int  ## Locate first binding by zero-based line.
+    last: int  ## Locate last binding by zero-based line.
+    keyword: string  ## Name keyword each binding repeats.
+    indent: int  ## Count indent each binding stands at.
 
   PlaceReturn {.pure.} = enum  ## Define where `return result` stands, which decides its one fix.
-    Ending  ## Last statement of routine holding `result`, at its body's own indent: line goes.
-    Early  ## Inside branch, or with more body after it: bare `return` exits with same value.
+    Ending  ## Mark last statement of routine holding `result`, at its body's own indent: line goes.
+    Early
+      ## Mark place inside branch, or with more body after it: bare `return` exits with same value.
     Unread  ## Place scanner cannot name, or whose fix is not one: line stays.
 
   Consolidation = object
     ## Define adjacent imports of one directory to merge, or bracket of one module to drop.
-    lines: seq[int]  ## Zero-based line of each statement; first one takes merged statement.
-    prefix: string  ## Directory every statement imports from, e.g. `std/`.
-    items: seq[string]  ## Modules, pragma kept, alphabetised once all are read.
-    statement: string  ## Statement standing in their place.
+    lines: seq[int]  ## Locate each statement by zero-based line; first one takes merged statement.
+    prefix: string  ## Name directory every statement imports from, e.g. `std/`.
+    items: seq[string]  ## List modules, pragma kept, alphabetised once all are read.
+    statement: string  ## Hold statement standing in their place.
 
   KeyStub = object
     ## Define testament key STYLE.md §6 leaves out of stub: line, and span of `-r` to cut.
-    line: int  ## Zero-based line of header.
-    key: string  ## `-r`, `batchable` or `joinable`.
-    first: int  ## Byte offset in line of ` -r`; `-1` where whole line goes.
-    after: int  ## Byte offset in line after ` -r`; `-1` where whole line goes.
+    line: int  ## Locate header by zero-based line.
+    key: string  ## Name key: `-r`, `batchable` or `joinable`.
+    first: int  ## Locate ` -r` by byte offset in line; `-1` where whole line goes.
+    after: int  ## Bound ` -r` by byte offset in line after it; `-1` where whole line goes.
 
   Profiler = object
     ## Define profiler import as module holds it: joined forms, presence, and where one goes.
-    lines_joined: seq[int]  ## Zero-based line of each import joined onto one line.
-    is_present: bool  ## Import stands at module level, on two lines or one.
-    is_entry: bool  ## Module is entry, library umbrella or test stub, so carries import.
-    anchor: int  ## Zero-based line of last pragma opening module, import goes after; `-1` none.
+    lines_joined: seq[int]  ## Locate each import joined onto one line, by zero-based line.
+    is_present: bool  ## Tell whether import stands at module level, on two lines or one.
+    is_entry: bool
+      ## Tell whether module is entry, library umbrella or test stub, so carries import.
+    anchor: int
+      ## Locate zero-based line of last pragma opening module, import goes after; `-1` none.
 
   Disorder = object  ## Define list language leaves unordered, written out of alphabetical order.
-    line: int  ## Zero-based line list stands on.
-    first: int  ## Byte offset of first item.
-    after: int  ## Byte offset after last item.
-    sorted: string  ## Items alphabetised into slots they held, separators kept.
-    got: string  ## Items as written.
+    line: int  ## Locate list by zero-based line it stands on.
+    first: int  ## Locate first item by byte offset.
+    after: int  ## Bound list by byte offset after last item.
+    sorted: string  ## Hold items alphabetised into slots they held, separators kept.
+    got: string  ## Quote items as written.
 
 
 const  #  TODO: Document.
   STRICT_FUNCS* = "{.experimental: \"strictFuncs\".}"
-    ## Pragma line every module carries, in this exact form (STYLE.md §2).
-  KEYWORDS_BINDING = ["const", "let", "var"]  ## Keywords opening binding.
+    ## Spell pragma line every module carries, in this exact form (STYLE.md §2).
+  KEYWORDS_BINDING = ["const", "let", "var"]  ## List keywords opening binding.
   KEYS_STUB = ["batchable", "joinable"]
-    ## Testament keys `testament pattern` never reads (STYLE.md §6).
+    ## List testament keys `testament pattern` never reads (STYLE.md §6).
   FLAG_RUN = " -r"  ## Flag stub's `cmd` leaves out, with space before it (STYLE.md §6).
-  GUARD_PROFILER = "when compileOption(\"profiler\"):"  ## First line of profiler import.
-  MODULE_PROFILER = "import std/nimprof"  ## Second line of profiler import, indented under first.
+  GUARD_PROFILER = "when compileOption(\"profiler\"):"  ## Spell first line of profiler import.
+  MODULE_PROFILER = "import std/nimprof"
+    ## Spell second line of profiler import, indented under first.
   IMPORT_PROFILER* = GUARD_PROFILER & "\n  " & MODULE_PROFILER
-    ## Profiler import every entry module, umbrella and stub carries, two lines (STYLE.md §3).
+    ## Spell profiler import every entry module, umbrella and stub carries, two lines (STYLE.md §3).
   IMPORT_PROFILER_JOINED = GUARD_PROFILER & " " & MODULE_PROFILER
-    ## Same import joined onto one line, which fix splits.
-  MARK_IMPORT* = "import "  ## Opening of import statement at module level.
+    ## Spell same import joined onto one line, which fix splits.
+  MARK_IMPORT* = "import "  ## Open import statement at module level.
   HELP_STRICT = "put `" & STRICT_FUNCS & "` before the imports of the module"
-    ## What reader does about module whose `strictFuncs` stands late or nowhere.
+    ## Tell what reader does about module whose `strictFuncs` stands late or nowhere.
   RETURN_RESULT = "return result"
-    ## Statement STYLE.md §5 bans, since bare `return` exits with `result`.
+    ## Spell statement STYLE.md §5 bans, since bare `return` exits with `result`.
   ROUTINES_RESULT = ["converter", "func", "method", "proc"]
-    ## Routines holding implicit `result`; template and macro return from their caller.
-  STRING_LONG = "\"\"\""  ## Delimiter of string spanning lines.
-  OPENERS = {'(', '[', '{'}  ## Brackets opening span that continues line.
-  CLOSERS = {')', ']', '}'}  ## Brackets closing such span.
+    ## List routines holding implicit `result`; template and macro return from their caller.
+  STRING_LONG = "\"\"\""  ## Spell delimiter of string spanning lines.
+  OPENERS = {'(', '[', '{'}  ## List brackets opening span that continues line.
+  CLOSERS = {')', ']', '}'}  ## List brackets closing such span.
   PRAGMA_ALL = "{.all.}"
-    ## Pragma bracket item may carry (STYLE.md §5); any other keeps its import apart.
+    ## Spell pragma bracket item may carry (STYLE.md §5); any other keeps its import apart.
   PRINTERS_BUILD = ["dumpAstGen", "dumpLisp", "dumpTree", "expandMacros"]
-    ## Macros printing code at build time, for debugging alone (VIII.5).
-  READINGS_TREE = ["astGenRepr", "lispRepr", "treeRepr"]  ## Readings of syntax tree as text.
-  PRINTS = ["debugEcho", "echo"]  ## Calls printing value at run time, or at build time in macro.
+    ## List macros printing code at build time, for debugging alone (VIII.5).
+  READINGS_TREE = ["astGenRepr", "lispRepr", "treeRepr"]  ## List readings of syntax tree as text.
+  PRINTS = ["debugEcho", "echo"]
+    ## List calls printing value at run time, or at build time in macro.
   CONDITIONS = ["case", "elif", "else", "except", "if", "of", "when"]
-    ## Openers making `echo` beneath them conditional, i.e. failure diagnostic.
+    ## List openers making `echo` beneath them conditional, i.e. failure diagnostic.
   PRAGMAS_BUILT_IN = [
     "acyclic", "align", "asmnostackframe", "base", "bitsize", "booldefine", "borrow", "bycopy",
     "byref", "callsite", "cdecl", "closure", "codegendecl", "compilerproc", "compiletime",
@@ -185,7 +190,7 @@ const  #  TODO: Document.
     "strdefine", "syscall", "systemraisesdefect", "tags", "thiscall", "thread", "threadvar",
     "unchecked", "union", "used", "varargs", "virtual", "volatile",
   ]
-    ## Pragmas compiler gives declarations (`pragmas.nim`, `procPragmas` to `fieldPragmas`),
+    ## List pragmas compiler gives declarations (`pragmas.nim`, `procPragmas` to `fieldPragmas`),
     ##   lowercase with underscores dropped, as Nim compares names. Order among them moves
     ##   nothing; user pragma may be macro, applied in order written, so list holding one stays.
     ##   Cost: pragma missing here reads as user pragma, and its list stays as written.
@@ -1131,7 +1136,7 @@ const STEPS_IDIOM: array[8, Step] = [
   placing(fixProfiler),
   guarded(fixLists),
 ]
-  ## Idiom fixers in order they run: brackets merge after rank orders blocks, so merged
+  ## List idiom fixers in order they run: brackets merge after rank orders blocks, so merged
   ##   statement takes first rank's place; profiler import goes after pragma `strictFuncs`
   ##   fixer places. Stub keys and profiler import read nimble file nearest file.
 

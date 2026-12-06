@@ -19,10 +19,10 @@ import ./[constructors, cuts, landmarks]
 type NamesPackage* = object
   ## Define what names of package tell rules of one file: axis values and words, landmarks and
   ##   constructor calls; empty where caller reads none, so those rules report nothing.
-  axes*: seq[string]  ## Each axis value of wrapper package declares (V.7), in order read.
-  words*: seq[string]  ## Each word, in lowercase, of each name package declares.
-  landmarks*: seq[Landmark]  ## Each landmark index alias of package or of its library names.
-  calls*: seq[Calls]  ## Calls of each constructor package declares, by form.
+  axes*: seq[string]  ## List each axis value of wrapper package declares (V.7), in order read.
+  words*: seq[string]  ## Collect each word, in lowercase, of each name package declares.
+  landmarks*: seq[Landmark]  ## List each landmark index alias of package or of its library names.
+  calls*: seq[Calls]  ## Collect calls of each constructor package declares, by form.
 
 
 func namesPackage*(sources: openArray[string]; libraries: openArray[string] = []): NamesPackage =

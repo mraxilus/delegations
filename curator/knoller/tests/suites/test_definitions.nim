@@ -12,16 +12,16 @@ import ../../src/knoller/[blanks, reports]
 
 
 const  #  TODO: Document.
-  PATH = "pga/operators.nim"  ## Path of library module, outside `tests/`.
+  PATH = "pga/operators.nim"  ## Name path of library module, outside `tests/`.
   TWO = "definition takes two blank lines before it; got `"
-    ## Message opening for definition no other bullet of X.2 names.
+    ## Open message for definition no other bullet of X.2 names.
   BLOCK = "declaration block takes one blank line after another; got `"
-    ## Message opening for declaration block after another.
+    ## Open message for declaration block after another.
   DOC = "documented one-line definition takes one blank line after another; got `"
-    ## Message opening for documented one-line definition.
+    ## Open message for documented one-line definition.
   FAMILY =
     "declarative call stacks in its family, and one blank line separates two families; got `"
-    ## Message opening for declarative call after another.
+    ## Open message for declarative call after another.
 
 
 func wants(count: string): string =
@@ -273,7 +273,7 @@ suite "Definitions":
         [2 .. 2, 2 .. 2, 2 .. 2, 1 .. 1, 1 .. 1, 1 .. 1],  # declaration block above
         [0 .. 1, 2 .. 2, 2 .. 2, 1 .. 1, 2 .. 2, 0 .. 1],  # documented one-line call above
         [2 .. 2, 2 .. 2, 2 .. 2, 1 .. 1, 2 .. 2, 1 .. 1],  # imports above
-      ]  ## Counts passing between form above, by row, and form below, by column, as `forms`.
+      ]  ## Bound counts passing between form above, by row, and form below, by column, as `forms`.
     for a in 0 ..< forms.len:
       for b in 0 ..< forms.len - 1:
         for is_second in [false, true]:

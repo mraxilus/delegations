@@ -154,6 +154,7 @@ type  #  TODO: Document.
     has_body*: bool  ## Input carried `body`, so GitHub write posted text.
     labels*: seq[string]  ## Input `labels`, which list of issues filters on.
     state*: string  ## Input `state`, lowercase, which list of issues filters on; empty where none.
+    is_failed*: bool  ## Result of call came back as error, so call did nothing.
 
   Place* = object  ## Define where one item of transcript stands: its model turn, and its order.
     turn*: int  ## Index of model turn holding item, from 0.
@@ -293,6 +294,8 @@ const  #  TODO: Document.
     ## GitHub tools that post; turn calling one ends with sign-off.
   TOOLS_QUEUE = ["mcp__github__list_issues"]
     ## GitHub tools that list issues by label and state; one such read precedes each sign-off.
+  TOOLS_FILE = ["SendUserFile"]
+    ## Tools that send file to Architect with message; one such call carries picture of sign-off.
   LABEL_QUEUE_COORDINATOR = "architect"
     ## Label whose open items are queue of coordinator, since no item carries its role
     ##   (COORDINATOR.md, section `The queue`).
@@ -378,6 +381,16 @@ const  #  TODO: Document.
   MARKERS* = ["☑", "✅", MARKER_WAIT, MARKER_HOLD, "⬜", MARKER_UNNEEDED]
     ## State markers in sort order, variation selector stripped; first two mark row done.
   STATES_DONE = 0 .. 1  ## Indices in `MARKERS` of states that mark row done, which fold holds.
+  STATE_DONE_NOW = MARKERS.find("✅")  ## Index in `MARKERS` of row done since last sign-off.
+  WORDS_PICTURE = [
+    "capture", "captures", "gif", "image", "images", "jpeg", "jpg", "photo", "photos", "picture",
+    "pictures", "png", "screenshot", "screenshots", "shot", "shots", "snapshot", "snapshots",
+  ]
+    ## Words that name picture in row, lowercase; `render` stays out, as it names act of page too.
+  NEGATIONS = ["never", "neither", "no", "none", "nor", "not", "without"]
+    ## Words that deny word for picture: each one after them in clause, and one just before them.
+  REACH_DENIAL = 2  ## Words after word for picture where denial still reaches it, as `do not`.
+  MARKS_CLAUSE = {',', '.', ';'}  ## Marks that end clause, and so reach of denial before word.
   SELECTOR = "️"  ## Variation selector some markers carry; stripped before match.
   DASHES_FOLD = ["–", "-"]  ## Marks between first and last number of fold, as `☑️ 1–5.`.
   DIGITS_NUMBER = 9  ## Digits number of row or pull request holds at most, so it parses.
@@ -385,6 +398,9 @@ const  #  TODO: Document.
   JOINTS_TAG = [", and ", " and ", ", "]
     ## Words between numbers of one tag, as in `carried 1, 2 and 4`; longest first.
   CARRIED_MAX* = 6  ## Rules on carried list (CONTRIBUTOR.md).
+  CARRIED_PICTURE = [4, 5]
+    ## Carried rules whose picture goes in message: each page and picture, and change shown
+    ##   before and after (CONTRIBUTOR.md).
   SUBJECT_MERGE = "Merge "  ## Opening of subject git writes for merge commit.
   MARK_CHECK* = "koch-check"
     ## File in git dir where `koch check` writes tree hash it passed on, which `pre-push`
@@ -2320,6 +2336,58 @@ func checkSignoffRead*(message: string, calls: openArray[Call]): seq[Finding] =
   )]
 
 
+func prose(cell: string): string =
+  ## Read cell as words reader takes in: code span, link target and bare address blanked, since
+  ##   path or name of file says nothing of message, as `images/plot.html` does not.
+  result = cell.blankSpansCode
+  var at = result.find("](")
+  while at >= 0:
+    let close = result.find(')', at + 2)
+    if close < 0: break
+    for k in at + 2 ..< close: result[k] = ' '
+    at = result.find("](", close)
+  result = result.splitWhitespace.filterIt("://" notin it).join(" ")
+
+
+func isPictureNamed(cell: string): bool =
+  ## Decide whether cell names picture: word of `WORDS_PICTURE`, whole and in any case, that no
+  ##   word of `NEGATIONS` denies, before it in its clause or among `REACH_DENIAL` words after it.
+  ##   Cost: denial before word reads to end of clause, so `no page but one picture` names none.
+  for clause in cell.prose.toLowerAscii.split(MARKS_CLAUSE):
+    let words = clause.split(AllChars - Letters).filterIt(it.len > 0)
+    var is_denied = false
+    for i, word in words:
+      if word in NEGATIONS: is_denied = true
+      elif word in WORDS_PICTURE and not is_denied and
+          not words[i + 1 .. min(i + REACH_DENIAL, words.high)].anyIt(it in NEGATIONS):
+        return true
+  false
+
+
+func checkSignoffPicture*(message: string, calls: openArray[Call]): seq[Finding] =
+  ## Report done row of carried rule 4 or 5 that names picture, where turn of sign-off sent no
+  ##   file (`D2 a` on #1196, `D1 b` on #1199).
+  ##   Picture goes as file in message that says work is ready (`CONTRIBUTOR.md`, section
+  ##     `Before you open a pull request`); `SendUserFile` sends it, and transcript records each
+  ##     call with its result.
+  ##   Second cell alone reads, since it names what discharged row (carried list).
+  ##   ✅ row alone counts. Assumed: ☑️ row sent its picture with sign-off that showed it as ✅.
+  ##   Cost: hook sees that file went, and never what it shows, nor that it is image.
+  if calls.anyIt(it.name in TOOLS_FILE and not it.is_failed): return
+  for g in message.groupsSignoff:
+    for row in g.rows:
+      if row.state != STATE_DONE_NOW or row.cells.len < 2: continue
+      if not row.cells[1].tagsCarried.anyIt(it in CARRIED_PICTURE): continue
+      if not row.cells[1].isPictureNamed: continue
+      result.add finding(
+        "",
+        0,
+        Check.PictureSent,
+        "Row " & $row.first & " names picture under carried rule 4 or 5, so turn of sign-off " &
+          "sends it through `SendUserFile` (CONTRIBUTOR.md, Before you open a pull request)."
+      )
+
+
 func kindNamed*(text: string, kinds: openArray[string]): string =
   ## Read kind block text names: first word after `**Subagent:**` (7017187857), on first line
   ##   of block that opens with it, after any indent; empty where no line opens so, or that word
@@ -3365,7 +3433,10 @@ func checkBlocks*(subagents: Subagents; kinds: openArray[string]): seq[Finding] 
 
 
 func reasonStop*(
-  found, unread: openArray[Finding]; has_signoff = false; blocks: openArray[Finding] = []
+  found, unread: openArray[Finding];
+  has_signoff = false;
+  blocks: openArray[Finding] = [];
+  unsent: openArray[Finding] = [],
 ): string =
   ## Render why `stop` hook refuses message ending turn, one finding to line.
   ##   Message is on screen once hook reads it, so delegate replies with diff of each error
@@ -3373,7 +3444,9 @@ func reasonStop*(
   ##   Reply passes unread, since `stop_hook_active` is set, so its `-` line refuses nothing.
   ##   Unread queue takes read in place of diff: what waits there can change sign-off, so
   ##     delegate takes it first and replies with one line naming it (#742).
-  ##   Blocks of subagents take part of their own after those two, and no diff, since what
+  ##   Picture that sign-off names and turn never sent takes part of its own after queue, and
+  ##     no diff: file sent fixes it, and no text of message does (`D2 a` on #1196).
+  ##   Blocks of subagents take part of their own after those three, and no diff, since what
   ##     each asks is new text: missing prediction is named in reply as miss, with no block
   ##     (6979936148).
   ##   Refused message holding sign-off closes with line naming skill that holds its steps.
@@ -3387,6 +3460,11 @@ func reasonStop*(
     parts.add "Read queue before this sign-off stands (GUIDE.md, Output contract): list open " &
       "issues that line below names, take first what waits there, and reply with one line " &
       "naming it, and no diff:\n" & unread.mapIt(it.toLine).join("\n")
+  if unsent.len > 0:
+    parts.add "Send each picture that sign-off names (CONTRIBUTOR.md, Before you open a pull " &
+      "request): call `SendUserFile` with it, and reply with one line naming it, and no diff. " &
+      "Where row names picture that does not exist, fix that row by diff instead:\n" &
+      unsent.mapIt(it.toLine).join("\n")
   if blocks.len > 0: parts.add LINE_BLOCKS & "\n" & blocks.mapIt(it.toLine).join("\n")
   if has_signoff: parts.add LINE_SIGNOFF
   parts.join("\n")
@@ -3861,6 +3939,8 @@ proc parseTurn*(transcript: string): Turn =
   ##     window holds whole transcript.
   ##   Each message of Architect opens window, and sign-off before first one sits in window of
   ##     its own; window that holds no sign-off is left out.
+  ##   Call whose result came back as error stays, marked failed, so queue read that `gh`
+  ##     refused still counts, and send that failed carries no picture.
   var entries: seq[JsonNode]
   for line in transcript.splitLines:
     if line.strip.len == 0: continue
@@ -3889,6 +3969,14 @@ proc parseTurn*(transcript: string): Turn =
       start = i
   if not has_origin: window = start
 
+  # Read id of each call whose result came back as error, so failed send carries no picture.
+  var failed: seq[string]
+  for e in entries:
+    if e{"type"}.getStr != "user": continue
+    for item in e{"message", "content"}.getElems:
+      if item{"type"}.getStr == "tool_result" and item{"is_error"}.getBool:
+        failed.add item{"tool_use_id"}.getStr
+
   # Read calls of turn, its last text, and each assistant text that names heading of sign-off.
   var
     at_message = -1
@@ -3909,6 +3997,7 @@ proc parseTurn*(transcript: string): Turn =
           has_body: item{"input", "body"} != nil,
           labels: item{"input", "labels"}.getElems.mapIt(it.getStr),
           state: item{"input", "state"}.getStr.toLowerAscii,
+          is_failed: item{"id"}.getStr in failed,
         )
       of "text": text.add item{"text"}.getStr
       else: discard

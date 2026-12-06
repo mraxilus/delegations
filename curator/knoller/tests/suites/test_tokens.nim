@@ -15,7 +15,7 @@ const SAMPLE =
   "  ##[ doc block ]##\n" &
   "  result = a.b[^1] + 0x1F'u8 + 1.5e-3 + `x`\n" &
   "  let t = \"\"\"\nlong \"\" text\"\"\"\"\n"
-  ## Source holding every literal, comment and bracket form scanner tells apart.
+  ## Gather every literal, comment and bracket form scanner tells apart, in one source.
 
 
 func spellings(source: string): seq[string] =

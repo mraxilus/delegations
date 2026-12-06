@@ -35,24 +35,25 @@ import ./[form, outlines, reports, tokens, views]
 
 type  #  TODO: Document.
   Body = object  ## Define body of routine or test, by lines it spans.
-    head: int  ## Zero-based line of routine's keyword, or of `test`.
-    first: int  ## Zero-based first line below `=` or `:` opening body.
-    last: int  ## Zero-based last line of body holding text.
+    head: int  ## Locate routine's keyword, or `test`, by zero-based line.
+    first: int  ## Locate zero-based first line below `=` or `:` opening body.
+    last: int  ## Locate zero-based last line of body holding text.
 
   Stage = object  ## Define paragraph that takes stage comment and opens with none.
-    line: int  ## Zero-based first line of paragraph.
-    indent: int  ## Spaces before its first line, which placeholder takes.
-    got: string  ## First line as message echoes it, trailing comment left out.
+    line: int  ## Locate paragraph by zero-based first line.
+    indent: int  ## Count spaces before its first line, which placeholder takes.
+    got: string  ## Quote first line as message echoes it, trailing comment left out.
 
 
 const  #  TODO: Document.
   KEYWORDS_ROUTINE = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
-    ## Keywords declaring routine, whose body holds stages.
+    ## List keywords declaring routine, whose body holds stages.
   PLACEHOLDER = "# TODO: Describe stage's purpose."
     ## Stage comment waiting for its text (VI.4), as `## TODO: Document.` waits for doc's.
   LINES_CODE_MIN = 3
-    ## Lines of code paragraph holds at least to take stage comment (ruling on rule 4 of #443):
-    ##   author of PGA library comments 43 of 50 such paragraphs where routine comments stage.
+    ## Count lines of code paragraph holds at least to take stage comment (ruling on rule 4 of
+    ##   #443): author of PGA library comments 43 of 50 such paragraphs where routine comments
+    ##   stage.
 
 
 func stages(source: string): seq[Stage] =

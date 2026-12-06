@@ -20,14 +20,15 @@ import std/[options, strutils]
 
 
 const  #  TODO: Document.
-  NIM* = "nim"  ## Requirement name pin carries, and name of compiler in its `bin`.
-  EXACT* = "=="  ## Operator exact pin uses; ranges are rejected.
+  NIM* = "nim"  ## Name requirement pin carries, and compiler in its `bin`.
+  EXACT* = "=="  ## Spell operator exact pin uses; ranges are rejected.
   MARK_COMMIT = "#"  ## Mark opening commit nimble names after package, as `nim#<commit>`.
-  CHARS_VERSION = Digits + {'.'}  ## Characters version string is built from.
-  CHARS_COMMIT = {'0'..'9', 'a'..'f'}  ## Characters commit pin is built from; lowercase hex only.
-  COMMIT_LEN* = 40  ## Length of full git commit, which is what pin carries.
+  CHARS_VERSION = Digits + {'.'}  ## List characters version string is built from.
+  CHARS_COMMIT = {'0'..'9', 'a'..'f'}
+    ## List characters commit pin is built from; lowercase hex only.
+  COMMIT_LEN* = 40  ## Give length of full git commit, which is what pin carries.
   NAME_END = {' ', '#', '@', '>', '<', '=', '~', '^'}
-    ## Characters ending package name inside requirement.
+    ## List characters ending package name inside requirement.
 
 
 func isVersion*(s: string): bool =

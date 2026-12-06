@@ -48,58 +48,58 @@ import std/[algorithm, options, sequtils, strutils, tables, unicode]
 
 type  #  TODO: Document.
   Form* {.pure.} = enum  ## Define form finding prints in (STYLE.md §3).
-    Terminal  ## Blocks over several lines, for reader at terminal; colored where caller asks.
-    Line  ## One line, for pipe or log, each value quoted.
+    Terminal  ## Print blocks over several lines, for reader at terminal; colored where caller asks.
+    Line  ## Print one line, for pipe or log, each value quoted.
 
   GroupNotice* {.pure.} = enum
     ## Define who acts on finding: person, run of tool, or none; first is default of `Notice`.
-    Manual = "manual"  ## Finding person fixes: its rule has no fix, or its fix is refused there.
-    Auto = "auto"  ## Finding run of tool fixes.
-    Note = "note"  ## Finding that asks no fix: fence, debug output, or check that could not run.
+    Manual = "manual"  ## Mark finding person fixes: rule has no fix, or its fix is refused there.
+    Auto = "auto"  ## Mark finding run of tool fixes.
+    Note = "note"  ## Mark finding asking no fix: fence, debug output, or check that could not run.
 
   Notice* = object  ## Define finding as renderer reads it, with each part its check holds.
-    path*: string  ## Path of file, `/` separated; empty where finding names no file.
-    line*: int  ## One-based line; `0` where finding names none.
-    column*: int  ## One-based column, in runes; `0` where finding names none.
-    span*: int  ## Runes marker underlines from column; one where `0`.
-    rule*: string  ## Id of rule broken, as `name-cut`, or `koch.line-width` of check of koch.
-    summary*: string  ## Lowercase statement of what breaks rule.
-    actual*: Option[string]  ## Value source holds, empty one too; none where finding names none.
-    expected*: Option[string]  ## Value rule asks for; none where finding names none.
-    help*: string  ## What reader does about finding; empty where it gives none.
-    source*: Option[string]  ## Text of line finding names; none where caller read none.
-    group*: GroupNotice  ## Who acts on finding; `note` follows rule of note in both forms.
+    path*: string  ## Locate file by path, `/` separated; empty where finding names no file.
+    line*: int  ## Locate finding by one-based line; `0` where finding names none.
+    column*: int  ## Locate finding by one-based column, in runes; `0` where finding names none.
+    span*: int  ## Count runes marker underlines from column; one where `0`.
+    rule*: string  ## Name rule broken by id, as `name-cut`, or `koch.line-width` of check of koch.
+    summary*: string  ## State in lowercase what breaks rule.
+    actual*: Option[string]  ## Show value in source, empty one too; none where finding names none.
+    expected*: Option[string]  ## Show value rule asks for; none where finding names none.
+    help*: string  ## Tell what reader does about finding; empty where it gives none.
+    source*: Option[string]  ## Quote text of line finding names; none where caller read none.
+    group*: GroupNotice  ## Name who acts on finding; `note` follows rule of note in both forms.
 
 
 const  #  TODO: Document.
-  COLOR_LOCATION = "\e[1m"  ## Bold in default color, of location, and of path and lines of row.
-  COLOR_RULE = "\e[2m"  ## Dim, of rule.
-  COLOR_SUMMARY = "\e[1m"  ## Bold, of summary.
-  COLOR_GUTTER = "\e[34m"  ## Blue, of number of source line and its bar.
-  COLOR_ACTUAL = "\e[31m"  ## Red, of value source holds and its span in source line.
-  COLOR_MARKER = "\e[1;31m"  ## Bold red, of marker and label `actual`.
-  COLOR_EXPECTED = "\e[32m"  ## Green, of value rule asks for.
-  COLOR_LABEL_EXPECTED = "\e[1;32m"  ## Bold green, of label `expect`.
-  COLOR_HELP = "\e[1;36m"  ## Bold cyan, of label `help`.
-  COLOR_NOTE = "\e[1;33m"  ## Bold yellow, of mark of note.
-  COLOR_TOTAL = "\e[1m"  ## Bold, of total row of table, and of count of closing sentence.
-  COLOR_RESET = "\e[0m"  ## Reset of each color.
-  WIDTH_GUTTER = 4  ## Runes gutter gives number of source line at least, right-aligned.
-  WIDTH_SOURCE = 80  ## Runes of source line terminal form shows at most.
-  WIDTH_BEFORE = 20  ## Runes window shows before span, where line runs on past window.
-  MARK_CUT = "…"  ## Mark of edge where window cuts source line.
+  COLOR_LOCATION = "\e[1m"  ## Show location, and path and lines of row, bold in default color.
+  COLOR_RULE = "\e[2m"  ## Tint rule dim.
+  COLOR_SUMMARY = "\e[1m"  ## Show summary bold.
+  COLOR_GUTTER = "\e[34m"  ## Tint number of source line and its bar blue.
+  COLOR_ACTUAL = "\e[31m"  ## Tint value source holds and its span in source line red.
+  COLOR_MARKER = "\e[1;31m"  ## Tint marker and label `actual` bold red.
+  COLOR_EXPECTED = "\e[32m"  ## Tint value rule asks for green.
+  COLOR_LABEL_EXPECTED = "\e[1;32m"  ## Tint label `expect` bold green.
+  COLOR_HELP = "\e[1;36m"  ## Tint label `help` bold cyan.
+  COLOR_NOTE = "\e[1;33m"  ## Tint mark of note bold yellow.
+  COLOR_TOTAL = "\e[1m"  ## Show total row of table, and count of closing sentence, bold.
+  COLOR_RESET = "\e[0m"  ## Reset each color.
+  WIDTH_GUTTER = 4  ## Count runes gutter gives number of source line at least, right-aligned.
+  WIDTH_SOURCE = 80  ## Bound runes of source line terminal form shows at most.
+  WIDTH_BEFORE = 20  ## Count runes window shows before span, where line runs on past window.
+  MARK_CUT = "…"  ## Mark edge where window cuts source line.
   WIDTH_LINES = 22
-    ## Runes list of lines of row takes at most before it wraps, as mock of PGA library ruled
+    ## Bound runes list of lines of row takes at most before it wraps, as mock of PGA library ruled
     ##   on #1127 wraps it; row of path of 20 runes and longest rule stays under 80 runes.
-  INDENT_LINES = "  "  ## Indent of each line list of row wraps onto, under its `:`.
-  MARK_NOTE = "note"  ## Mark after rule of note.
-  MARK_EMPTY = "·"  ## Mark of cell of table that holds no finding.
-  RULE_TABLE = "─"  ## Rune of rule under rows of table, above its total.
-  WORD_TOTAL = "total"  ## Head of total row of table.
-  WORD_FIXED = "fixed"  ## Word of group `auto` after run that writes its fixes.
+  INDENT_LINES = "  "  ## Pad each line list of row wraps onto, under its `:`.
+  MARK_NOTE = "note"  ## Spell mark after rule of note.
+  MARK_EMPTY = "·"  ## Mark cell of table that holds no finding.
+  RULE_TABLE = "─"  ## Draw rule under rows of table, above its total.
+  WORD_TOTAL = "total"  ## Name total row of table.
+  WORD_FIXED = "fixed"  ## Name group `auto` after run that writes its fixes.
   GROUPS_TABLE = [GroupNotice.Auto, GroupNotice.Manual, GroupNotice.Note]
-    ## Columns of table, in order of who acts: run of tool, person, none.
-  PICTURE_DELETE = "␡"  ## Control picture of delete, `\x7F`.
+    ## Order columns of table by who acts: run of tool, person, none.
+  PICTURE_DELETE = "␡"  ## Show delete, `\x7F`, as control picture.
 
 
 
@@ -257,11 +257,11 @@ func renderLine(notice: Notice): string =
 #[ Runs ]#
 
 type Row = object  ## Define findings of group `auto` of one rule in one file, as row shows them.
-  path: string  ## Path of file.
-  rule: string  ## Id of rule.
-  first: int  ## Least line of findings, `0` where one names whole file; order of rows of file.
-  lines: seq[int]  ## Each line findings name, sorted, once each; whole file names none.
-  count: int  ## Findings row joins, two of one line among them.
+  path: string  ## Locate file by path.
+  rule: string  ## Name rule by id.
+  first: int  ## Order rows of file by least line of findings; `0` where one names whole file.
+  lines: seq[int]  ## List each line findings name, sorted, once each; whole file names none.
+  count: int  ## Count findings row joins, two of one line among them.
 
 
 func padded(text: string, width: int): string =

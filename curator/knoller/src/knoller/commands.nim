@@ -23,20 +23,20 @@ import ./[precedence, reports, tokens]
 
 
 type Command = object  ## Define one dotted call statement to write in command form.
-  line: int  ## Zero-based line statement opens on.
-  first: int  ## Byte offset of statement's first token.
-  open: int  ## Byte offset of `(` of dotted call.
-  close: int  ## Byte offset of `)` of dotted call.
-  got: string  ## Statement through head of its argument, as written.
+  line: int  ## Locate statement by zero-based line it opens on.
+  first: int  ## Locate statement's first token by byte offset.
+  open: int  ## Locate `(` of dotted call by byte offset.
+  close: int  ## Locate `)` of dotted call by byte offset.
+  got: string  ## Quote statement through head of its argument, as written.
 
 
 const  #  TODO: Document.
   KEYWORDS_ROUTINE = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
-    ## Keywords whose head line, ending on `=`, opens body of statements.
+    ## List keywords whose head line, ending on `=`, opens body of statements.
   KEYWORDS_CONTINUING = [
     "and", "as", "div", "in", "is", "isnot", "mod", "notin", "of", "or", "shl", "shr", "xor",
   ]
-    ## Keyword operators line may end on, continuing expression on next line.
+    ## List keyword operators line may end on, continuing expression on next line.
 
 
 func isLast(tokens: openArray[Token], k: int, source: string): bool =

@@ -686,9 +686,13 @@ code keeps the telegraphic register instead (VI.5).
 - Write for a reader who did not watch. Say what changed, what it cost, what you verified and
   how, and what you left undone and why. Do not replay the order of your work.
 - Show each change before and after, as whoever meets it sees it. Where it is visual, give two
-  screenshots of the same view, at the same size and with the same data. Otherwise give a worked
-  example of each, as a command and its real output. Where nothing can show, say why in one
-  sentence. Never describe what would happen.
+  screenshots of the same view, at the same size and with the same data. Join them in one picture,
+  and open each half with its label and its short commit, as `Before, c79b317`. Mark a change yellow
+  on both halves, a deletion red on the before half, and an addition green on the after half. A
+  change holds the same place in both halves in another form. A thing that only moved takes no box,
+  and a list in a new order is a change. A view that did not exist takes its after half alone, and
+  one line says so. Otherwise give a worked example of each, as a command and its real output. Where
+  nothing can show, say why in one sentence. Never describe what would happen.
 - Put the URL of each published page in the message.
 - Cite a rule by a short description and its number at first mention, as "names read head first
   (V.2)".

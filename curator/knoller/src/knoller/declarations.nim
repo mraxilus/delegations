@@ -163,159 +163,173 @@ import ./[declared, form, reports, tokens, views]
 
 type  #  TODO: Document.
   ShapeWrite {.pure.} = enum  ## Define how fixer writes doc of declaration.
-    Join  ## Doc joins declaration's first line.
-    Below  ## Doc takes own line below line `at`, one level in.
-    Note  ## Doc on line `at` holds design note: note moves above, and doc waits for text.
-    Hand  ## Doc of several lines opens with design note, so fix leaves it for hand.
-    Forward  ## Forward declaration with no doc, whose routine follows: move stays for hand.
-    Above  ## Value opens `block`: doc takes own line above declaration, after `#` and two spaces.
-    Keyword  ## Section takes doc joined to its keyword line, after `#` and two spaces.
+    Join  ## Join doc to declaration's first line.
+    Below  ## Place doc on own line below line `at`, one level in.
+    Note  ## Mark doc on line `at` holding design note: note moves above, and doc waits for text.
+    Hand  ## Leave doc of several lines for hand, since it opens with design note.
+    Forward  ## Mark forward declaration with no doc, whose routine follows: move stays for hand.
+    Above  ## Place doc above declaration, after `#` and two spaces, where value opens `block`.
+    Keyword  ## Join doc of section to its keyword line, after `#` and two spaces.
 
   WriteDoc = object
     ## Define one doc to write: declaration with none in its place, or with note as its doc.
-    line: int  ## Zero-based line of declaration.
-    shape: ShapeWrite  ## How fixer writes doc, or why it leaves it for hand.
-    at: int  ## Zero-based line doc is written on, or below.
-    offset: int  ## Byte offset of `##` opening note on line `at`; `-1` for none.
-    indent: int  ## Spaces before doc written on own line, or before note moved above.
-    is_clear: bool  ## Line above declaration is blank or opens its body, or none stands there.
-    is_unread: bool  ## `nim doc` reads no doc of declaration, so doc takes `#` and two spaces.
-    got: string  ## Value message echoes: declaration, e.g. `const SAMPLES`, or doc holding note.
+    line: int  ## Locate declaration by zero-based line.
+    shape: ShapeWrite  ## Tell how fixer writes doc, or why it leaves it for hand.
+    at: int  ## Locate zero-based line doc is written on, or below.
+    offset: int  ## Locate `##` opening note on line `at` by byte offset; `-1` for none.
+    indent: int  ## Count spaces before doc written on own line, or before note moved above.
+    is_clear: bool  ## Tell whether line above declaration is blank, opens its body, or is absent.
+    is_unread: bool
+      ## Tell whether `nim doc` reads not doc of declaration, so it takes `#` and two spaces.
+    got: string  ## Echo declaration, e.g. `const SAMPLES`, or doc holding note, in message.
 
   Placement = object
     ## Define where doc of declaration stands, and what decides where `nim doc` reads it, so
     ##   missing doc and doc position read one place.
-    line: int  ## Zero-based line of declaration.
+    line: int  ## Locate declaration by zero-based line.
     kind: KindName
-    last: int  ## Zero-based line its value, type or signature ends on.
-    doc: int  ## Zero-based line of doc standing in place; `-1` for none.
-    offset: int  ## Byte offset of `##` on line `doc`, where doc trails code; else its indent.
-    is_trailing: bool  ## Doc in place trails code of its line.
-    is_outlined: bool  ## Line below doc in place opens doc too, which lexer joins to it.
-    is_stacked: bool  ## One-line borrow or forward standing under group comment (VI.1).
+    last: int  ## Bound declaration by zero-based line its value, type or signature ends on.
+    doc: int  ## Locate doc standing in place by zero-based line; `-1` for none.
+    offset: int  ## Hold byte offset of `##` on line `doc`, where doc trails code; else its indent.
+    is_trailing: bool  ## Tell whether doc in place trails code of its line.
+    is_outlined: bool
+      ## Tell whether line below doc in place opens doc too, which lexer joins to it.
+    is_stacked: bool  ## Tell whether one-line borrow or forward stands under group comment (VI.1).
     is_unread: bool
-      ## Declaration but routine inside body, where `nim doc` reads none of its doc, so it takes
-      ##   `#` and two spaces (`declared.linesBodied`; D1 b of #1020).
+      ## Tell whether declaration but routine stands inside body, where `nim doc` reads none of
+      ##   its doc, so it takes `#` and two spaces (`declared.linesBodied`; D1 b of #1020).
     is_optional: bool
-      ## Name on line no section keyword opens, whose doc is optional (D1 c, `D2 a` of #1020):
-      ##   field, enum member, or name inside section; members keyword line lists share its doc.
+      ## Tell whether name stands on line no section keyword opens (D1 c, `D2 a` of #1020):
+      ##   field, enum member, or name inside section, whose doc is optional; members keyword
+      ##   line lists share its doc.
     is_above: bool
-      ## Doc on line above, at declaration's indent, that neither block above nor module owns.
-    is_forward: bool  ## Forward declaration with no body, whose routine follows.
-    is_block: bool  ## Value of binding opens `block`, on declaration's line or on line below `=`.
-    is_equals: bool  ## `=` closes first line outside bracket, with no string or comment past it.
-    is_case: bool  ## Value is `case` expression, whose doc trailing last branch reads not.
-    is_commented_first: bool  ## Comment trails code of declaration's line.
-    is_commented_last: bool  ## Comment trails code of line value or type ends on.
-    first: string  ## Text of declaration's line.
-    closing: string  ## Text of line value or type ends on.
-    indent_body: int  ## Spaces before doc written on own line: body's indent, else one level in.
-    shown: string  ## Declaration as message echoes it, e.g. `const SAMPLES`.
+      ## Tell whether doc stands on line above, at declaration's indent, and neither block above
+      ##   nor module owns it.
+    is_forward: bool
+      ## Tell whether declaration is forward one, with no body, whose routine follows.
+    is_block: bool
+      ## Tell whether value of binding opens `block`, on declaration's line or on line below `=`.
+    is_equals: bool
+      ## Tell whether `=` closes first line outside bracket, with no string or comment past it.
+    is_case: bool
+      ## Tell whether value is `case` expression, whose doc trailing last branch reads not.
+    is_commented_first: bool  ## Tell whether comment trails code of declaration's line.
+    is_commented_last: bool  ## Tell whether comment trails code of line value or type ends on.
+    first: string  ## Hold text of declaration's line.
+    closing: string  ## Hold text of line value or type ends on.
+    indent_body: int  ## Count spaces before doc on own line: body's indent, else one level in.
+    shown: string  ## Show declaration as message echoes it, e.g. `const SAMPLES`.
 
   Shape {.pure.} = enum  ## Define move doc takes.
-    Join  ## Next-line doc joins declaration's line.
-    Split  ## Trailing doc widening line takes next line.
-    Indent  ## Next-line doc that cannot join takes indent one level in.
-    Above  ## Doc above declaration moves where missing doc writes it.
-    Inside  ## One-line doc inside value joins `=` ending its first line.
-    Close  ## One-line doc inside value moves after its close.
-    BlockInside  ## Doc first in body of value opening `block` moves above it, marked unread.
-    BlockAfter  ## Doc trailing `block:` moves above declaration, marked unread.
-    BlockHash  ## `##` doc above value opening `block` takes `#` and two spaces.
-    BlockMark  ## Plain `#` doc above value opening `block` at global reach takes its mark.
-    BlockBlank  ## Doc above value opening `block` takes blank line above it.
-    BlockTwice  ## Doc inside or after `block:` and comment above it, which hand joins.
-    BlockBelow  ## `block` opens below `=`, so body needs dedent, which fix leaves for hand.
-    Signature  ## Doc on routine's signature line takes line after it.
-    Blank  ## Blank line between routine's signature and its doc goes.
-    Body  ## Routine's doc takes indent of body.
-    MarkUnread  ## `##` doc inside body, which `nim doc` reads not, takes `#` and two spaces.
-    CallHash  ## `##` doc opening body of block call opens takes `#` and two spaces.
-    SectionHash  ## `##` doc on keyword line of section takes `#` and two spaces.
-    SectionMark  ## Plain `#` doc on keyword line of section at global reach takes its mark.
-    SectionOutline  ## Doc on keyword line that lexer joins over lines moves above keyword, marked.
-    SectionAbove  ## One-line doc above keyword of section joins keyword line, marked unread.
-    SectionHashAbove  ## `##` doc above keyword of section takes `#` and two spaces.
-    SectionMarkAbove  ## Plain `#` doc above keyword of section at global reach takes its mark.
-    SectionBelow  ## `##` doc right below keyword joins its line, else moves above it, marked.
+    Join  ## Join next-line doc to declaration's line.
+    Split  ## Split trailing doc widening line onto next line.
+    Indent  ## Move next-line doc that cannot join to indent one level in.
+    Above  ## Move doc above declaration where missing doc writes it.
+    Inside  ## Join one-line doc inside value to `=` ending its first line.
+    Close  ## Move one-line doc inside value after its close.
+    BlockInside  ## Move doc first in body of value opening `block` above it, marked unread.
+    BlockAfter  ## Move doc trailing `block:` above declaration, marked unread.
+    BlockHash  ## Rewrite `##` as `#` and two spaces in doc above value opening `block`.
+    BlockMark  ## Give plain `#` doc above value opening `block` at global reach its mark.
+    BlockBlank  ## Give doc above value opening `block` blank line above it.
+    BlockTwice  ## Leave doc inside or after `block:`, and comment above it, for hand to join.
+    BlockBelow  ## Leave for hand `block` opening below `=`, since body needs dedent.
+    Signature  ## Move doc on routine's signature line to line after it.
+    Blank  ## Remove blank line between routine's signature and its doc.
+    Body  ## Give routine's doc indent of body.
+    MarkUnread  ## Rewrite `##` doc inside body, which `nim doc` reads not, with `#` and two spaces.
+    CallHash  ## Rewrite `##` as `#` and two spaces in doc opening body of block call.
+    SectionHash  ## Rewrite `##` as `#` and two spaces in doc on keyword line of section.
+    SectionMark  ## Give plain `#` doc on keyword line of section at global reach its mark.
+    SectionOutline  ## Move doc on keyword line that lexer joins over lines above keyword, marked.
+    SectionAbove  ## Join one-line doc above keyword of section to keyword line, marked unread.
+    SectionHashAbove  ## Rewrite `##` as `#` and two spaces in doc above keyword of section.
+    SectionMarkAbove  ## Give plain `#` doc above keyword of section at global reach its mark.
+    SectionBelow  ## Join `##` doc right below keyword to its line, else move it above, marked.
 
   MoveDoc = object
     ## Define one doc to move: declaration line, shape, lines replacing span that holds both.
-    line: int  ## Zero-based line of declaration, which report names.
+    line: int  ## Locate declaration by zero-based line, which report names.
     shape: Shape  ## Move doc takes, which message names.
-    first: int  ## Zero-based first line replaced: doc's line above, or declaration's own.
-    last: int  ## Zero-based last line replaced.
-    lines: seq[string]  ## Lines standing from `first` to `last` once doc moves; none for hand.
-    origins: seq[int]  ## Zero-based line of source each of `lines` comes from; `-1` for none.
-    got: string  ## Declaration message echoes, e.g. `const N`.
-    indent: int  ## Indent of doc as found, which message echoes where indent is wrong.
+    first: int  ## Locate zero-based first line replaced: doc's line above, or declaration's own.
+    last: int  ## Locate zero-based last line replaced.
+    lines: seq[string]  ## Hold lines standing from `first` to `last` once doc moves; none for hand.
+    origins: seq[int]  ## Trace each of `lines` to zero-based line of source; `-1` for none.
+    got: string  ## Echo declaration in message, e.g. `const N`.
+    indent: int  ## Count indent of doc as found, which message echoes where indent is wrong.
 
   ValueBlock = object
     ## Define binding whose value opens `block`, and where its doc stands: own lines above its
     ##   declaration, after `#` and two spaces, blank line above them (D1 b and D1 c of #1020).
-    line: int  ## Zero-based line of declaration.
-    reach: Reach  ## Reach of binding, so plain comment above it inside body is no doc (VI.4).
-    is_below: bool  ## `block` opens on line below `=`, so body takes two indents.
+    line: int  ## Locate declaration by zero-based line.
+    reach: Reach  ## Mark reach of binding, so plain comment above it inside body is no doc (VI.4).
+    is_below: bool  ## Tell whether `block` opens on line below `=`, so body takes two indents.
     above: int
-      ## Zero-based first line of comment right above declaration, at its indent; `line` for none.
-    is_clear: bool  ## Line above `above` is blank or opens body holding declaration, or is none.
-    is_hashed: bool  ## Comment above holds `##` doc.
+      ## Locate zero-based first line of comment right above declaration, at its indent;
+      ##   `line` for none.
+    is_clear: bool
+      ## Tell whether line above `above` is blank or opens body holding declaration, or is none.
+    is_hashed: bool  ## Tell whether comment above holds `##` doc.
     inside: int
-      ## Zero-based first line of `##` doc after `block:`, else first in its body; `-1` for none.
-    ends: int  ## Zero-based last line of that doc, as lexer joins it.
-    offset: int  ## Byte offset of `##` of doc trailing `block:`; `-1` where doc opens own line.
-    shown: string  ## Declaration as message echoes it, e.g. `const LUT`.
+      ## Locate zero-based first line of `##` doc after `block:`, else first in its body;
+      ##   `-1` for none.
+    ends: int  ## Locate zero-based last line of that doc, as lexer joins it.
+    offset: int  ## Locate `##` of doc trailing `block:` by byte offset; `-1` for doc on own line.
+    shown: string  ## Show declaration as message echoes it, e.g. `const LUT`.
 
   Section = object
     ## Define section bare keyword opens, at any reach, and where its doc stands: on keyword line,
     ##   after `#` and two spaces, else on own lines above keyword where that line is too long
     ##   (D1 b, D1 c and `D3 a` of #1020).
-    line: int  ## Zero-based line of keyword.
-    keyword: string  ## Keyword opening section, e.g. `const`.
+    line: int  ## Locate keyword by zero-based line.
+    keyword: string  ## Name keyword opening section, e.g. `const`.
     reach: Reach  ## Reach binding takes on keyword's line, which every name of section shares.
-    offset: int  ## Byte offset of comment trailing keyword, its doc at every reach; `-1` for none.
-    joined: int  ## Zero-based last line lexer joins to `##` doc trailing keyword; else `line`.
+    offset: int
+      ## Locate comment trailing keyword, its doc at every reach, by byte offset; `-1` for none.
+    joined: int
+      ## Locate zero-based last line lexer joins to `##` doc trailing keyword; else `line`.
     above: int
-      ## Zero-based first line of comment right above keyword, at its indent; `line` for none.
-    is_hashed: bool  ## Comment above holds `##` doc.
+      ## Locate zero-based first line of comment right above keyword, at its indent;
+      ##   `line` for none.
+    is_hashed: bool  ## Tell whether comment above holds `##` doc.
     below: int
-      ## Zero-based first line of `##` doc right below keyword, where section holds no other, or
-      ##   none on keyword line inside routine, block or entry block; `-1` for none, and for doc
-      ##   above name whose value opens `block`, which is that name's.
-    ends: int  ## Zero-based last line of doc right below keyword.
+      ## Locate zero-based first line of `##` doc right below keyword, where section holds no
+      ##   other, or none on keyword line inside routine, block or entry block; `-1` for none, and
+      ##   for doc above name whose value opens `block`, which is that name's.
+    ends: int  ## Locate zero-based last line of doc right below keyword.
     is_called: bool
-      ## Comment right above keyword is doc opening body of call (`linesCallDoc`), so doc moving
-      ##   above keyword takes blank line between two docs.
+      ## Tell whether comment right above keyword is doc opening body of call (`linesCallDoc`),
+      ##   so doc moving above keyword takes blank line between two docs.
 
   Default = object
     ## Define type to drop from parameter: byte span from name's end to `=`, and type read.
-    line: int  ## Zero-based line of parameter.
-    start: int  ## Byte offset of parameter's name.
-    first: int  ## Byte offset after parameter's name.
-    after: int  ## Byte offset of `=`.
-    got: string  ## Parameter as written.
+    line: int  ## Locate parameter by zero-based line.
+    start: int  ## Locate parameter's name by byte offset.
+    first: int  ## Bound parameter's name by byte offset after it.
+    after: int  ## Locate `=` by byte offset.
+    got: string  ## Quote parameter as written.
 
 
 const  #  TODO: Document.
   KEYWORDS_SECTION = ["const", "let", "type", "var"]
-    ## Keywords opening section whose lines declare.
+    ## List keywords opening section whose lines declare.
   KEYWORDS_ROUTINE = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
-    ## Keywords declaring routine, whose doc keeps routine's own position.
+    ## List keywords declaring routine, whose doc keeps routine's own position.
   ROUTINES_DEFAULTED = ["converter", "func", "iterator", "method", "proc"]
-    ## Keywords whose parameter without type takes type of its default.
+    ## List keywords whose parameter without type takes type of its default.
   KEYWORDS_CONTINUING = [
     "and", "div", "in", "is", "isnot", "mod", "notin", "of", "or", "shl", "shr", "xor",
   ]
-    ## Keyword operators line may end on, continuing expression on next line.
-  STEP_INDENT = 2  ## Spaces one level indents (Article X.1).
-  TEXT_EMPTY = "TODO: Document."  ## Text of doc waiting for honest text (Article VI.1).
-  DOC_EMPTY = "## " & TEXT_EMPTY  ## Doc waiting for text, where `nim doc` reads it.
+    ## List keyword operators line may end on, continuing expression on next line.
+  STEP_INDENT = 2  ## Count spaces one level indents (Article X.1).
+  TEXT_EMPTY = "TODO: Document."  ## Spell text of doc waiting for honest text (Article VI.1).
+  DOC_EMPTY = "## " & TEXT_EMPTY  ## Hold doc waiting for text, where `nim doc` reads it.
   COMMENT_EMPTY = MARK_UNREAD & TEXT_EMPTY
-    ## Doc waiting for text where `nim doc` reads none, as of section or of value opening `block`:
-    ##   `#` and two spaces mark it (VI.9; D1 b of #1020).
-  TAG_NOTE = "TODO:"  ## Opening of text of doc holding design note in place of text (VIII.3).
+    ## Hold doc waiting for text where `nim doc` reads none, as of section or of value opening
+    ##   `block`: `#` and two spaces mark it (VI.9; D1 b of #1020).
+  TAG_NOTE = "TODO:"  ## Open text of doc holding design note in place of text (VIII.3).
   BODY_FORWARD_MAX = 40
-    ## Longest body, in bytes, routine on one line holds and still reads as forward (VI.1).
+    ## Bound body, in bytes, routine on one line holds and still reads as forward (VI.1).
 
 
 func wordFirst(code: string): string =
@@ -1000,6 +1014,20 @@ func sectionsDoc(source: string; found: seq[Placement]; declaring: seq[string]):
         not (k < lines.len and (code[k].isOpeningBlock or code.isBlockBelow(k))):
       (s.below, s.ends) = (i + 1, k - 1)
     result.add s
+
+
+func linesDocType*(source: string): seq[int] =
+  ## Read zero-based line opening doc of each type holding doc in its place, and of each section
+  ##   of types, whose doc stands in place of docs of its types; reader of verbs holds that doc to
+  ##   `Define` (VI.1; `verbs.nim`).
+  let found = source.placements
+  for p in found:
+    if p.kind == KindName.Type and p.doc >= 0: result.add p.doc
+  for s in source.sectionsDoc(found, source.sections):
+    if s.keyword != "type": continue
+    if s.offset >= 0: result.add s.line
+    if s.above < s.line: result.add s.above
+    if s.below >= 0: result.add s.below
 
 
 func target(p: Placement, doc: string): (int, ShapeWrite) =

@@ -12,7 +12,7 @@ import ../../src/knoller/[blanks, chain, declarations, fences, reports, rules, t
 
 
 const DIRECTORY_SOURCE = currentSourcePath().parentDir.parentDir.parentDir / "src"
-  ## Package sources whose every string literal names no article.
+  ## Locate package sources whose every string literal names no article.
 
 
 func isCiting(text: string): bool =

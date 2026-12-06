@@ -1,5 +1,5 @@
-## Name each project whose prose stays in its own language, and hold each entry to tree (VI.5,
-##   VI.8).
+## Name each project whose prose stays in its own language, and hold each entry to tree (VI.1,
+##   VI.5, VI.8, VI.10).
 ##   List is policy of this repository, so it lives here and never in knoller, which runs on any
 ##     repository: fix passes knoller one mode of articles for each file instead
 ##     (`should_drop_articles`), as names check passes words glossaries admit.

@@ -39,34 +39,34 @@ import ./[edits, form, reports, rules, tokens, views]
 
 type  #  TODO: Document.
   Alias = object  ## Define template or routine naming landmark of type by its one `typedesc`.
-    name: string  ## Name of alias, as `vector`.
-    types: seq[string]  ## Each type it applies to: placeholder's constraint, or type itself.
-    placeholder: string  ## Placeholder `typedesc` takes, as `G`; empty where type is named.
-    parameter: string  ## Name of its parameter, as `t`.
-    body: string  ## Its one expression, as code reads it.
-    line: int  ## One-based line of body.
+    name: string  ## Name alias, as `vector`.
+    types: seq[string]  ## List each type it applies to: placeholder's constraint, or type itself.
+    placeholder: string  ## Name placeholder `typedesc` takes, as `G`; empty where type is named.
+    parameter: string  ## Name its parameter, as `t`.
+    body: string  ## Hold its one expression, as code reads it.
+    line: int  ## Locate body by one-based line.
 
   Landmark* = object  ## Define landmark index of type, and each alias naming it.
-    name*: string  ## Type, as `Grade`.
-    index*: string  ## Index as body spells it, with no whitespace, as `DIMENSIONS-1`.
-    aliases*: seq[string]  ## Each alias naming index, in order read.
+    name*: string  ## Name type, as `Grade`.
+    index*: string  ## Hold index as body spells it, with no whitespace, as `DIMENSIONS-1`.
+    aliases*: seq[string]  ## List each alias naming index, in order read.
 
   Bare = object  ## Define conversion writing landmark index bare.
-    line: int  ## Zero-based line of type name.
-    first: int  ## Byte offset of type name.
-    after: int  ## Byte offset after closing parenthesis.
-    got: string  ## Conversion as written.
+    line: int  ## Locate type name by zero-based line.
+    first: int  ## Locate type name by byte offset.
+    after: int  ## Bound conversion by byte offset after closing parenthesis.
+    got: string  ## Quote conversion as written.
     landmark: Landmark
 
 
 const  #  TODO: Document.
-  KEYWORDS_ALIAS = ["func", "proc", "template"]  ## Keywords declaring alias.
+  KEYWORDS_ALIAS = ["func", "proc", "template"]  ## List keywords declaring alias.
   ALIASES_PREFERRED = ["low", "high"]
     ## Alias fix writes where several name one index, as library writes grade (#443).
-  DEPTH_MAX = 8  ## Aliases read through one another at most.
+  DEPTH_MAX = 8  ## Bound aliases read through one another.
   CHARS_INDEX = {'A' .. 'Z', 'a' .. 'z', '0' .. '9', '_', '+', '-', '*'}
-    ## Characters constant index is written in: literal, name and arithmetic, never call, field,
-    ##   float, range or string.
+    ## List characters constant index is written in: literal, name and arithmetic, never call,
+    ##   field, float, range or string.
 
 
 func spaceless(text: string): string =

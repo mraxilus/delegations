@@ -115,12 +115,13 @@ import ./[
 
 const  #  TODO: Document.
   ROUNDS_MAX = 3
-    ## Rounds of whole chain at most; tree settles in two (`curator/audit/PROVENANCE.md`, Fixes).
+    ## Bound rounds of whole chain; tree settles in two (`curator/audit/PROVENANCE.md`, Fixes).
   ATTEMPTS_MAX = 4
-    ## Attempts of rounds at most, last holding every line; tree settles in two
+    ## Bound attempts of rounds, last holding every line; tree settles in two
     ##   (`PROVENANCE.md`, Wraps).
   FILE_LOCK* = "atlas.lock"  ## Lock holding copy of project's nimble file.
-  KEY_NIMBLE = "\"nimbleFile\""  ## Key of lock's copy of nimble file, whose `filename` names it.
+  KEY_NIMBLE = "\"nimbleFile\""
+    ## Spell key of lock's copy of nimble file, whose `filename` names it.
 
 
 func steps(

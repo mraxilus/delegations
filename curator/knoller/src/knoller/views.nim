@@ -13,13 +13,13 @@ import std/strutils
 
 const  #  TODO: Document.
   CHARS_IDENT = {'a' .. 'z', 'A' .. 'Z', '0' .. '9', '_'}
-    ## ASCII characters identifier is built from; raw string prefix is one of them.
+    ## List ASCII characters identifier is built from; raw string prefix is one of them.
   CHARS_NAME* = CHARS_IDENT + {'\x80' .. '\xFF'}
-    ## Bytes declared name is built from: Nim reads every non-ASCII byte as letter.
+    ## List bytes declared name is built from: Nim reads every non-ASCII byte as letter.
 
 
 func blanked(source: string, should_keep_comments: bool): string =
-  ## Blank string and char literals, and comments unless kept, keeping every newline and length.
+  ## Clear string and char literals, and comments unless kept, keeping every newline and length.
   ##   Nim forms: `#` to end of line, `#[ ]#` nesting, `"..."` with escapes, `"""..."""`,
   ##     raw `r"..."` with `""` escape, and `'c'`.
   result = newString(source.len)
@@ -89,12 +89,12 @@ func blanked(source: string, should_keep_comments: bool): string =
 
 
 func codeOnly*(source: string): string =
-  ## Blank comments and string and char literals, keeping every newline and length.
+  ## Clear comments and string and char literals, keeping every newline and length.
   source.blanked(should_keep_comments = false)
 
 
 func codeAndComments*(source: string): string =
-  ## Blank string and char literals alone, so every `#` left opens, holds or closes comment.
+  ## Clear string and char literals alone, so every `#` left opens, holds or closes comment.
   source.blanked(should_keep_comments = true)
 
 

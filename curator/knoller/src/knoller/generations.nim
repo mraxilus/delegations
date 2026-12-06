@@ -21,22 +21,22 @@ import ./[conversions {.all.}, reports, rules, spacing, tokens]
 
 
 type Generation = object  ## Define one dotted call of `define…` or `emit…` routine.
-  line: int  ## Zero-based line of `.`.
-  first: int  ## Byte offset where rewrite starts: receiver, or `.` where none stands on line.
-  after: int  ## Byte offset where rewrite stops: after `(` of call, or after name alone.
-  shaped: string  ## Text rewrite writes over span; empty where no fixer reaches call.
-  got: string  ## Call as written, receiver to name.
+  line: int  ## Locate `.` by zero-based line.
+  first: int  ## Locate rewrite by byte offset: receiver, or `.` where none stands on line.
+  after: int  ## Bound rewrite by byte offset: after `(` of call, or after name alone.
+  shaped: string  ## Hold text rewrite writes over span; empty where no fixer reaches call.
+  got: string  ## Quote call as written, receiver to name.
 
 
 const  #  TODO: Document.
   VERBS_PREFIX = ["define", "emit"]
-    ## Verbs of generation whose call is prefix call (STYLE.md §5); `construct` is free.
-  PASSES_MAX = 8  ## Passes fixer takes at most; each writes calls whose receivers hold none.
+    ## List verbs of generation whose call is prefix call (STYLE.md §5); `construct` is free.
+  PASSES_MAX = 8  ## Bound passes fixer takes; each writes calls whose receivers hold none.
   KINDS_ARGUMENT = {
     KindToken.Word, KindToken.Quoted, KindToken.Number, KindToken.Text, KindToken.Character,
     KindToken.Open,
   }
-    ## Kinds of token that open argument of command call, one space after name.
+    ## List kinds of token that open argument of command call, one space after name.
 
 
 func isNameGeneration(text: string): bool =

@@ -10,10 +10,10 @@ import ../../src/knoller/[form, reports]
 const  #  TODO: Document.
   WIDTH = "; expect `at most 100`; help: break the line by hand, or put a block of fixed " &
     "shape between `#!fix off` and `#!fix on`"
-    ## Value and help that each finding of line width gives after its actual.
-  TAB = "line holds tab; help: write spaces in place of the tab"  ## Short text of tab.
+    ## Spell value and help that each finding of line width gives after its actual.
+  TAB = "line holds tab; help: write spaces in place of the tab"  ## Spell short text of tab.
   WHITESPACE = "line ends with whitespace; help: remove the whitespace at the end of the line"
-    ## Short text of trailing whitespace.
+    ## Spell short text of trailing whitespace.
 
 
 func fixed(source: string): Fix =

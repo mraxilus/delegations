@@ -15,23 +15,24 @@ const  #  TODO: Document.
   ALGEBRA =
     "const\n  DIMENSIONS* {.define: \"pga.dimensions\".} = 4\n" &
     "  IS_CONFORMAL* {.define: \"pga.is_conformal\".} = false\n  IS_RIGID* = not IS_CONFORMAL\n"
-    ## Lines 77 to 80 of `pga/algebra.nim` of PGA library at `3d9696e`: configuration constants.
+    ## Quote lines 77 to 80 of `pga/algebra.nim` of PGA library at `3d9696e`: configuration
+    ##   constants.
   FORMAL =
     "type\n  Formal*[T] = object\n    when IS_CONFORMAL:\n      flat*, round*: T\n" &
     "    else:\n      round*: T\n"
-    ## Lines 33 and 36 to 40 of `pga/cayleys.nim` at `3d9696e`, type section cut to `Formal`.
+    ## Quote lines 33 and 36 to 40 of `pga/cayleys.nim` at `3d9696e`, type section cut to `Formal`.
   SWAPPED =
     "type\n  Formal*[T] = object\n    when IS_RIGID:\n      round*: T\n" &
     "    else:\n      flat*, round*: T\n"
-    ## `FORMAL` with its default first, as fix writes it.
+    ## Hold `FORMAL` with its default first, as fix writes it.
   ORDER = "configuration build gets by default comes first; got `"
-    ## Opening of message of branch putting default last.
+    ## Open message of branch putting default last.
   JOIN = "definitions of one configuration standing next to each other share one block; got `"
-    ## Opening of message of blocks side by side.
+    ## Open message of blocks side by side.
   HELP_ORDER = "; help: put the block of the configuration that the build gets by default first"
-    ## Help of branch putting default last.
+    ## Give help of branch putting default last.
   HELP_JOIN = "; help: join the two blocks into one block of the configuration"
-    ## Help of blocks side by side.
+    ## Give help of blocks side by side.
 
 
 func library(): Configurations =
