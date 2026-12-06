@@ -26,7 +26,7 @@ when compileOption("profiler"):
   import std/nimprof
 
 
-const MODULUS* {.define: "probe.modulus".} = 4  ## Ring size; validated statically below.
+const MODULUS* {.define: "probe.modulus".} = 4  ## Count steps of ring; validated statically below.
 
 static:
   doAssert MODULUS in 2 .. 16, "Modulus should be in range 2..16; got `" & $MODULUS & "`."
@@ -36,7 +36,7 @@ type Step* = distinct range[0 .. MODULUS - 1]  ## Define position on ring of `MO
 
 
 const 𝟎* = Step(0)
-  ## Identity step; Unicode identifier exercises rune-counted width and prose scanner.
+  ## Name identity step; Unicode identifier exercises rune-counted width and prose scanner.
 
 
 func `==`*(a, b: Step): bool {.borrow.}
