@@ -89,6 +89,7 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   Testament = "testament"  ## Testament runs each test of project green.
   IncidentPrompt = "prompt incident"  ## Prompt states rule and cost, and names no incident.
   SizePrompt = "prompt size"  ## Prompt holds at most `BYTES_PROMPT` bytes.
+  SizeConstitution = "constitution size"  ## Hold constitution to `BYTES_CONSTITUTION` bytes.
   HeadingRead = "reading heading"  ## Reading order of role that `start` prints stands.
   ProseOwn = "own prose"  ## Project keeping its own prose stands, with its suite.
   SectionProcess = "process section"  ## Section of process that stamp leaves out stands.

@@ -3092,11 +3092,16 @@ belong to the root curator, as the Architect ruled on #1165.
   most cases. The count of the second word finds fewer, as 4 of 16 for `Call`.
 - Rejected: a dictionary of verbs from outside the repository. It would be a dependency (II.8),
   and it would pass each noun that is also a verb.
-- At `042fa0c56`, outside `ricysoho`, the reader reports 6,008 docs. That is 1,515 in
-  `dance_ontology`, 1,226 in `knoller`, 1,148 in `audit` and 789 in `rictadni`. It is also 671 in
-  `pga_visualiser`, 579 in `pga_benchmark`, 76 in `assayer` and 4 at the root. 210 of them are docs
-  of types. A scratch program measured it on 2026-12-06 with `docsUnverbed` at that commit. It read
-  each `.nim`, `.nims` and `.nimble` file that git lists.
+- At `e32717c8d`, outside `ricysoho`, the reader reports 4,782 docs, and none in `knoller`. That
+  is 1,515 in `dance_ontology`, 1,148 in `audit`, 789 in `rictadni` and 671 in `pga_visualiser`.
+  It is also 579 in `pga_benchmark`, 76 in `assayer` and 4 at the root. 210 of them are docs of
+  types.
+- A scratch program measured these figures on 2026-12-06 with `docsUnverbed` at that commit. It
+  read each `.nim`, `.nims` and `.nimble` file that git lists. It counts a file under
+  `contributor/<domain>/<project>` or `curator/<project>` for that project, and any other file for
+  the root.
+- No check holds the docs of knoller to the reader. So the figure of none in `knoller` is
+  measured, and nothing guarantees it.
 - Verified by `suites/test_verbs.nim`.
 - Cost: a word that is a verb and a noun passes as either, as `Name` or `Report`. Reading holds
   that it states a purpose.

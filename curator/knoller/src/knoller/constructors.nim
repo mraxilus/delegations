@@ -24,23 +24,23 @@ import ./[conversions {.all.}, declared, reports, rules, targets {.all.}, tokens
 
 type  #  TODO: Document.
   FormCall {.pure.} = enum  ## Define form of call of constructor on plain first argument.
-    Dotted  ## Dot on plain receiver: `b.initElement(1)`.
-    Prefixed  ## Prefix call on plain first argument: `initElement(Basis.origin)`.
+    Dotted  ## Mark dot on plain receiver: `b.initElement(1)`.
+    Prefixed  ## Mark prefix call on plain first argument: `initElement(Basis.origin)`.
 
   Call = object  ## Define one call of constructor, in one of its forms.
-    name: string  ## Constructor called.
-    line: int  ## Zero-based line of its name.
-    first: int  ## Byte offset of call as written, receiver included.
+    name: string  ## Name constructor called.
+    line: int  ## Locate its name by zero-based line.
+    first: int  ## Locate call as written by byte offset, receiver included.
     form: FormCall
-    got: string  ## Call as written, receiver or arguments included.
+    got: string  ## Quote call as written, receiver or arguments included.
 
   Calls* = object  ## Define calls of one constructor across package, by form.
-    name*: string  ## Constructor, as `initElement`.
-    dotted*: int  ## Calls taking dot on plain receiver.
-    prefixed*: int  ## Calls taking prefix call on plain first argument.
+    name*: string  ## Name constructor, as `initElement`.
+    dotted*: int  ## Count calls taking dot on plain receiver.
+    prefixed*: int  ## Count calls taking prefix call on plain first argument.
 
 
-const VERB_CONSTRUCTOR = "init"  ## Verb of constructor of value (V.3).
+const VERB_CONSTRUCTOR = "init"  ## Spell verb of constructor of value (V.3).
 
 
 func constructorsDeclared(source: string): seq[string] =

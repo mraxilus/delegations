@@ -18,15 +18,15 @@ import ./[reports, tokens]
 
 type  #  TODO: Document.
   Target = object  ## Define one `to<Target>` call to write subject first.
-    line: int  ## Zero-based line.
-    first: int  ## Byte offset of callee.
-    after: int  ## Byte offset after closing parenthesis.
-    shaped: string  ## Call as rule writes it: argument, `.`, callee.
-    got: string  ## Call as written.
+    line: int  ## Locate call by zero-based line.
+    first: int  ## Locate callee by byte offset.
+    after: int  ## Bound call by byte offset after closing parenthesis.
+    shaped: string  ## Spell call as rule writes it: argument, `.`, callee.
+    got: string  ## Quote call as written.
 
 
 const  #  TODO: Document.
-  PASSES_MAX = 8  ## Passes target fixer takes at most; each writes calls nesting none.
+  PASSES_MAX = 8  ## Bound passes target fixer takes; each writes calls nesting none.
 
 
 func isNameTarget(text: string): bool =

@@ -1,5 +1,5 @@
-## Stub parser of code's compiler for suites, so they run with no compiler: each candidate group
-##   is proven but one `REJECTED` names, as commit `27763495` answered each (2026-10-05).
+## Stand in for parser of code's compiler in suites, so they run with no compiler: each candidate
+##   group is proven but one `REJECTED` names, as commit `27763495` answered each (2026-10-05).
 ##   `test_proofs.nim` and `test_regressions.nim` hold verdicts to parser of pin itself.
 ##   Group is named by text alone, so suite writing one text twice gets one verdict for both.
 
@@ -20,8 +20,8 @@ const  #  TODO: Document.
     "(x[0])",
     "(x[i])",
   ]
-    ## Text of each group parser of commit `27763495` reads otherwise without it.
-  ASKS_MAX* = 8  ## Rounds of asking at most, as `command.nim` takes.
+    ## List text of each group parser of commit `27763495` reads otherwise without it.
+  ASKS_MAX* = 8  ## Bound rounds of asking, as `command.nim` takes.
 
 
 func stubbed*(source: string): seq[int] =

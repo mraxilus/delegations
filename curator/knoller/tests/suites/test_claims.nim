@@ -29,19 +29,19 @@ const  #  TODO: Document.
     "template `[]`(b: BasisDigits, i: int): char {.used.} = string(b)[i]  # Used in " &
     "cayleys.nim.\n" &
     "template `in`(c: char, b: BasisDigits): bool = c in string(b)\n"
-    ## Lines 118 to 128 of `pga/algebra.nim` of PGA library at `3d9696e`.
+    ## Quote lines 118 to 128 of `pga/algebra.nim` of PGA library at `3d9696e`.
   TO_BASIS =
     "func toBasis(b: BasisDigits): Basis {.compileTime, noinit, used.} =  # Used in " &
     "\"cayleys.nim\".\n" &
     "  ## Convert digit representation of basis to associated basis.\n"
-    ## Lines 230 and 231 of `pga/algebra.nim` at `3d9696e`.
+    ## Quote lines 230 and 231 of `pga/algebra.nim` at `3d9696e`.
   CAYLEY =
     "  Cayley2D* =  ## Define data structure for constructing binary algebra operations.\n" &
     "    array[Basis, array[Basis, seq[BasisSigned]]]  # Support conformal operators with " &
     "`seq`.\n" &
     "    # TODO: Avoid seq as heap allocated, perhaps array with count custom type.\n" &
     "    #   Applies especially for 1D which only uses singular slot.\n"
-    ## Lines 23 to 26 of `pga/cayleys.nim` at `3d9696e`.
+    ## Quote lines 23 to 26 of `pga/cayleys.nim` at `3d9696e`.
   SUBTYPES =
     "macro defineMultivectors(): untyped =\n" &
     "  ## Define specialized subtypes for n-dimensional PGA.\n" &
@@ -49,19 +49,20 @@ const  #  TODO: Document.
     "scalars/even/odd).\n" &
     "  ##     The ideal would be using sub ranges (e.g. E1..E4 for grade 1, E41..E12 for " &
     "grade 2).\n"
-    ## Lines 34 to 37 of `pga/multivectors.nim` at `3d9696e`, trailing space of line 34 dropped.
+    ## Quote lines 34 to 37 of `pga/multivectors.nim` at `3d9696e`, trailing space of line 34
+    ##   dropped.
   INDEX =
     "func index[B: static Bases](b: Basis): range[0 .. B.card-1] {.inline, noinit.} =\n" &
     "  ## Convert basis to subset index.\n" &
     "  ##   Note: returns range instead of int, avoiding uncecessary checks in generated output.\n"
-    ## Lines 90 to 92 of `pga/multivectors.nim` at `3d9696e`.
+    ## Quote lines 90 to 92 of `pga/multivectors.nim` at `3d9696e`.
   EQUATIONS =
     "  test \"Equation 2.13\":\n" &
     "    var 𝐦 = ELEMENTS[Basis.scalar.succ]  # 1'e1\n" &
     "    for b in Basis:\n" &
     "      if b.grade == Grade(1) and b != Basis.scalar.succ:\n" &
     "        𝐦 = 𝐦 ∧ ELEMENTS[b]  # 1'e1 ∧ 1'e2 ∧ ... ∧ 1'en\n"
-    ## Lines 166 to 170 of `tests/suites.nim` at `3d9696e`.
+    ## Quote lines 166 to 170 of `tests/suites.nim` at `3d9696e`.
   ORDERING =
     "func constructAlgebra(dimensions: int): Algebra {.compileTime, noinit.} =\n" &
     "  ## Construct algebra for `dimensions`-dimensional PGA.\n" &
@@ -74,7 +75,7 @@ const  #  TODO: Document.
     "  ##       so motors can be sum of sin/cos instead of difference.\n" &
     "  ##     Order 4D 2/3-vectors to align as right complements of basis vectors,\n" &
     "  ##       to consider 4x4 transformation matrix rows as planes, columns as points.\n"
-    ## Lines 156 to 166 of `pga/algebra.nim` at `3d9696e`: lines 163 and 165 wrap lowercase.
+    ## Quote lines 156 to 166 of `pga/algebra.nim` at `3d9696e`: lines 163 and 165 wrap lowercase.
   OPERATORS =
     "## Source files ordered to be read as reference, with optimized compiled representation.\n" &
     "## This file serves as documentation for underlying operators provided in " &
@@ -86,7 +87,7 @@ const  #  TODO: Document.
     "##   E.g. (∙𝐦 + ∘𝐦) ∨ (∙𝐧 + ∘𝐧) vs (bulk(𝐦) + weight(𝐦)).antiWedge(bulk(𝐧) + weight(𝐧))\n" &
     "##   All operators and aliases should have documentation.\n" &
     "##     Operators' documentation should specify what operator is and is called.\n"
-    ## Lines 25 to 32 of `pga.nim` at `3d9696e`: line 30 has no closing mark.
+    ## Quote lines 25 to 32 of `pga.nim` at `3d9696e`: line 30 has no closing mark.
   CARRIER =
     "when IS_CONFORMAL:\n" &
     "  func carrier*(m: Multivector): Multivector {.inline.} = ⊟m\n" &
@@ -95,7 +96,7 @@ const  #  TODO: Document.
     "    ##   Has effect of annihilating flat part of multivector as eₙ ∧ eₙ = 0,\n" &
     "    ##   Also add eₙ to each round component, making it flat geometry.\n" &
     "    ##   Carrrier contains center of original multivector.\n"
-    ## Lines 226 to 231 of `pga.nim` at `3d9696e`: line 229 has no closing mark.
+    ## Quote lines 226 to 231 of `pga.nim` at `3d9696e`: line 229 has no closing mark.
   GENERATED =
     "    # Construct UFCS basis element constructor function.\n" &
     "    result.add emitFunc(\n" &
@@ -103,15 +104,15 @@ const  #  TODO: Document.
     "      docs = &\"Initialize multivector as singular {b} basis element via UFCS " &
     "shorthand.\",\n" &
     "    )\n"
-    ## Lines 155 to 158 of `pga/multivectors.nim` at `3d9696e`, call closed below them.
+    ## Quote lines 155 to 158 of `pga/multivectors.nim` at `3d9696e`, call closed below them.
   SCALARS =
     "# TODO: Add sqrt, abs, div, exp, etc. to library when homogeneous scalars are in.\n" &
     "func sqrt(m: Multivector): MultivectorScalars =\n" &
     "  ## Find square root of dual number, i.e. √𝐦.\n\n\n" &
     "# TODO: Define to converters for every compatible multivector forms.\n" &
     "#   I.e. for all compatible demotions and promotion to full multivector.\n"
-    ## Lines 68 to 70 of `tests/suites.nim`, and lines 240 and 241 of `pga/multivectors.nim`, at
-    ##   `3d9696e`.
+    ## Quote lines 68 to 70 of `tests/suites.nim`, and lines 240 and 241 of `pga/multivectors.nim`,
+    ##   at `3d9696e`.
   COMMENTED =
     "    # var elements = newNimNode(nnkCurly)\n" &
     "    # for b in constructVectorParity(is_odd):\n" &
@@ -126,7 +127,7 @@ const  #  TODO: Document.
     "    # when IS_RIGID: skip()\n" &
     "    # when IS_CONFORMAL:\n" &
     "    #   for 𝐦, 𝐧, 𝐨 in sampleMultivectors():\n"
-    ## Lines 69 to 72 and 211 to 216 of `pga/multivectors.nim`, and lines 433 to 435 of
+    ## Quote lines 69 to 72 and 211 to 216 of `pga/multivectors.nim`, and lines 433 to 435 of
     ##   `tests/suites.nim`, at `3d9696e`: code commented one space past marker.
   RIG =
     "## Every measurement simulation is built from, each with where it came from.\n" &
@@ -152,13 +153,13 @@ const  #  TODO: Document.
     "##         hand shortens to 0.77 of straight, as measured (Garrett 1971) -> fingertip 0.15\n" &
     "##         from wrist crease, about 30 degrees toward palm.  Derived: no study measures\n" &
     "##         that distance.\n"
-    ## Lines 1 to 23 of `simulation/rig.nim` of `dance_ontology` at `e9ac1be1`: two spaces after
-    ##   `;` space clauses of one sentence.
+    ## Quote lines 1 to 23 of `simulation/rig.nim` of `dance_ontology` at `e9ac1be1`: two spaces
+    ##   after `;` space clauses of one sentence.
   LIBRARY = [
     BORROWS, TO_BASIS, CAYLEY, SUBTYPES, INDEX, EQUATIONS, ORDERING, OPERATORS, CARRIER,
     GENERATED, SCALARS, COMMENTED,
   ]
-    ## Each excerpt of library above, which laws of fix read.
+    ## List each excerpt of library above, which laws of fix read.
 
 
 func bare(kind, text: string, inner = text): string =

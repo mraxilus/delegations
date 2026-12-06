@@ -26,13 +26,13 @@ const  #  TODO: Document.
     "    bulk*, weight*: T\n" &
     "  Spatial*[T] = object\n" &
     "    base*, anti*: T\n"
-    ## Wrappers of `pga/cayleys.nim` at `3d9696e`, lines 33 to 44 (V.7).
-  HELP = "; help: rename it to put its words in the order of the cut"  ## Help of each cut.
+    ## Quote wrappers of `pga/cayleys.nim` at `3d9696e`, lines 33 to 44 (V.7).
+  HELP = "; help: rename it to put its words in the order of the cut"  ## Give help of each cut.
   AXES = ["left", "right", "flat", "round", "bulk", "weight", "base", "anti"]
-    ## Axis values `WRAPPERS` declares.
-  WORDS = ["basis", "scalar", "name"]  ## Words names of package take alone.
+    ## List axis values `WRAPPERS` declares.
+  WORDS = ["basis", "scalar", "name"]  ## List words names of package take alone.
   ANTI = "name puts `anti` after word it qualifies, as `scalarAnti`"
-    ## Sentence of finding of `anti` glued first.
+    ## Spell sentence of finding of `anti` glued first.
 
 
 func stated(name: string; axes: openArray[string] = AXES; words: openArray[string] = WORDS):

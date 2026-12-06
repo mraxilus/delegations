@@ -41,64 +41,66 @@ import ./[reports, tokens, views]
 
 type  #  TODO: Document.
   Target {.pure.} = enum  ## Define what run stands beside, which decides its count and its message.
-    Suite  ## Run before suite.
-    Test  ## Run before test.
-    Child  ## Run before first child of its opener.
-    Banner  ## Run after banner, before suite or test.
-    Helper  ## Run on either side of nested helper.
-    Stacked  ## Run before one-line routine after owner's head, its doc or another such routine.
+    Suite  ## Mark run before suite.
+    Test  ## Mark run before test.
+    Child  ## Mark run before first child of its opener.
+    Banner  ## Mark run after banner, before suite or test.
+    Helper  ## Mark run on either side of nested helper.
+    Stacked
+      ## Mark run before one-line routine after owner's head, its doc or another such routine.
 
   Run = object  ## Define run of blank lines whose count rule reads otherwise.
-    first: int  ## Zero-based line run opens on.
-    count: int  ## Blank lines run holds.
-    wanted: int  ## Blank lines rule asks.
+    first: int  ## Locate run by zero-based line it opens on.
+    count: int  ## Count blank lines run holds.
+    wanted: int  ## Count blank lines rule asks.
     target: Target
-    line: int  ## Zero-based line of suite, test or helper run stands beside.
+    line: int  ## Locate suite, test or helper run stands beside, by zero-based line.
 
   View = object
     ## Define source as rules read it: text, code, code with comments, lines inside tokens.
     lines: seq[string]
-    code: seq[string]  ## Comments, strings and characters blanked.
-    kept: seq[string]  ## Strings and characters blanked.
-    inside: seq[bool]  ## Line after first of string or comment spanning lines.
+    code: seq[string]  ## Hold lines with comments, strings and characters blanked.
+    kept: seq[string]  ## Hold lines with strings and characters blanked.
+    inside: seq[bool]  ## Mark line after first of string or comment spanning lines.
 
   Form {.pure.} = enum  ## Define form of item at level, which decides count of run before it.
-    Routine  ## `proc`, `func`, `template` or other routine, with its name.
-    Declaration  ## Block of `type`, `const`, `let` or `var`.
-    Call  ## Declarative call: of template or macro module declares, or of `define…`.
-    When  ## `when` block, which counts as definition it holds first, and last below it.
-    Import  ## `import`, `from`, `include` or `export`.
-    Pragma  ## Pragma line, as `{.push.}`, which opens what follows.
-    Statement  ## Any other code, which defines nothing.
+    Routine  ## Mark `proc`, `func`, `template` or other routine, with its name.
+    Declaration  ## Mark block of `type`, `const`, `let` or `var`.
+    Call  ## Mark declarative call: of template or macro module declares, or of `define…`.
+    When  ## Mark `when` block, which counts as definition it holds first, and last below it.
+    Import  ## Mark `import`, `from`, `include` or `export`.
+    Pragma  ## Mark pragma line, as `{.push.}`, which opens what follows.
+    Statement  ## Mark any other code, which defines nothing.
 
   Item = object  ## Define item at level: its lines, form and shape.
-    head: int  ## Zero-based line item opens on.
-    last: int  ## Zero-based last line of item, its doc and branches included.
+    head: int  ## Locate item by zero-based line it opens on.
+    last: int  ## Locate zero-based last line of item, its doc and branches included.
     form: Form
-    is_one_line: bool  ## Code on head line alone, or routine with no body.
-    is_documented: bool  ## Holds `##` doc.
-    branches: seq[seq[Item]]  ## Items of each branch of `when`.
+    is_one_line: bool  ## Tell whether code stands on head line alone, or routine has no body.
+    is_documented: bool  ## Tell whether item holds `##` doc.
+    branches: seq[seq[Item]]  ## Hold items of each branch of `when`.
 
   Spacing {.pure.} = enum  ## Define bullet of X.2 that sets count of run, which names message.
-    Two  ## Every other definition.
-    Block  ## Declaration block after another.
-    Documented  ## Documented one-line definition.
-    Family  ## Declarative call after another.
-    CallRoutine  ## Declarative call after routine.
-    Group  ## Undocumented one-line helper after another.
+    Two  ## Mark every other definition.
+    Block  ## Mark declaration block after another.
+    Documented  ## Mark documented one-line definition.
+    Family  ## Mark declarative call after another.
+    CallRoutine  ## Mark declarative call after routine.
+    Group  ## Mark undocumented one-line helper after another.
 
   Gap = object  ## Define run of blank lines before definition, and counts X.2 lets it hold.
-    first: int  ## Zero-based line run opens on.
-    count: int  ## Blank lines run holds.
-    lo: int  ## Fewest blank lines X.2 lets run hold.
-    hi: int  ## Most blank lines X.2 lets run hold.
+    first: int  ## Locate run by zero-based line it opens on.
+    count: int  ## Count blank lines run holds.
+    lo: int  ## Count fewest blank lines X.2 lets run hold.
+    hi: int  ## Count most blank lines X.2 lets run hold.
     target: Spacing
-    is_second: bool  ## Inside second-tier section, where two becomes one.
-    line: int  ## Zero-based head line of definition run stands before.
+    is_second: bool  ## Tell whether gap stands inside second-tier section, where two becomes one.
+    line: int  ## Locate definition run stands before, by zero-based head line.
 
 
 const  #  TODO: Document.
-  LUT_BLANKS_BY_TARGET: array[Target, int] = [3, 2, 0, 1, 1, 0]  ## Blank lines each target takes.
+  LUT_BLANKS_BY_TARGET: array[Target, int] = [3, 2, 0, 1, 1, 0]
+    ## Count blank lines each target takes.
   LUT_HELP_BY_TARGET: array[Target, string] = [
     "put three blank lines before the suite",
     "put two blank lines before the test",
@@ -107,19 +109,21 @@ const  #  TODO: Document.
     "put one blank line on each side of the helper",
     "remove each blank line before the one-line routine",
   ]
-    ## What reader does about run beside each target.
+    ## Tell what reader does about run beside each target.
   HELP_DEFINITION = "set the blank lines before the definition to the count expected"
-    ## What reader does about run before definition.
+    ## Tell what reader does about run before definition.
   KEYWORDS_ROUTINE = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
-    ## Keywords declaring routine.
-  KEYWORDS_DECLARATION = ["const", "let", "type", "var"]  ## Keywords opening declaration block.
-  KEYWORDS_IMPORT = ["export", "from", "import", "include"]  ## Keywords naming other module.
+    ## List keywords declaring routine.
+  KEYWORDS_DECLARATION = ["const", "let", "type", "var"]
+    ## List keywords opening declaration block.
+  KEYWORDS_IMPORT = ["export", "from", "import", "include"]  ## List keywords naming other module.
   KEYWORDS_BRANCH = ["elif", "else", "except", "finally", "of"]
-    ## Keywords opening later branch of block at its own indent.
-  FORMS_DEFINITION = {Form.Routine, Form.Declaration, Form.Call}  ## Forms X.2 counts runs before.
+    ## List keywords opening later branch of block at its own indent.
+  FORMS_DEFINITION = {Form.Routine, Form.Declaration, Form.Call}
+    ## List forms X.2 counts runs before.
   OPERATORS = {'=', '+', '-', '*', '/', '<', '>', '@', '$', '~', '&', '%', '|', '!', '?', '^',
     '.', ':', '\\'}
-    ## Characters of operator, which `=` beside them joins.
+    ## List characters of operator, which `=` beside them joins.
 
 
 func toView(source: string): View =

@@ -34,13 +34,13 @@ import ./[precedence, reports, spacing, tokens]
 
 
 type Group* = object  ## Define parentheses to remove: span of each bracket with its inner spaces.
-  line*: int  ## Zero-based line of group.
-  opening*: (int, int)  ## Byte span of `(` and spaces after it.
-  closing*: (int, int)  ## Byte span of spaces before `)` and `)`.
+  line*: int  ## Locate group by zero-based line.
+  opening*: (int, int)  ## Span `(` and spaces after it, in bytes.
+  closing*: (int, int)  ## Span spaces before `)` and `)`, in bytes.
   got*: string  ## Group as written.
 
 
-const KEYWORDS_OPERAND = ["false", "nil", "true"]  ## Keywords standing as plain operands.
+const KEYWORDS_OPERAND = ["false", "nil", "true"]  ## List keywords standing as plain operands.
 
 
 func isPlain(tokens: openArray[Token], k: int, source: string): bool =
