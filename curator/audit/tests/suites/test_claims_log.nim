@@ -661,6 +661,28 @@ suite "Log of claims":
     check claims.mapIt(it.key.split('/')[2]) == prediction.forecasts.mapIt($it.position)
     check claims.filterIt(it.number.isSome).allIt(it.number.get.unit != UnitNumber.Unspecified and
       it.number.get.outcome.isSome)
+    check claims.anyIt(it.state == State.Miss)
+    check claims.allIt((it.state == State.Miss) == (it.cause.len > 0))  # each miss gives its cause
+
+
+  test "row keeps cause of its reflection, and writer, reader and protoc read it back (#1216)":
+    # Row of no cause ends before cell under `Cause`, which reads as empty, so its row writes none.
+    var whole = REFLECTION_TABLES_POSTED
+    for (part, claim) in QUOTES_PART: whole = whole.replace(part, claim)
+    const cause = "I doubted that the critic checks each claim against its evidence."
+    let claims = transcriptOne(PREDICTION_TABLES, "builder", whole).claimsRead
+    check claims.mapIt(it.cause) == @["", "", "", "", cause, "It read the whole record.",
+      "It read the whole record.", "It ran the suites twice."]
+    check transcriptOne(PREDICTION_TABLES, "builder", whole.replace(cause, "None."))
+      .claimsRead[4].cause.len == 0  # placeholder gives none (`isPlaceholderCause`)
+    check not claims[0].lineClaim.contains(" cause: ")
+    let line = claims[4].lineClaim
+    check line.endsWith(" result: \"It fails two claims.\" cause: \"" & cause & "\" }")
+    check line.claimLine == claims[4]
+    let (encoded, code) = protoc("--encode", HEADER_LOG & line & "\n")
+    check code == 0
+    check protoc("--decode", encoded).output.splitLines.anyIt(it.strip ==
+      "cause: \"" & cause & "\"")
 
 
   test "line writes each field in order of schema, escaped, and leaves out each default":
