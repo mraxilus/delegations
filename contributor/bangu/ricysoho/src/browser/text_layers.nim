@@ -528,7 +528,8 @@ func headWord(model: Model, kids: seq[seq[int]], bar: int): Option[int] =
   ##   .i lo selbri .a lo tanru .a lo pagbu be lo tanru cu ponse le romoi brivla pe vo'a
   ##   .i lo bridi .a lo sumti cu ponse le valsi pe le selbri pe vo'a
   ##   .i pa sumti poi vasru no selbri cu ponse le pamoi sumti valsi pe vo'a
-  ##   .i lo drata linji cu ponse le pamoi valsi pe vo'a mu'u zo poi .e zo nu
+  ##   .i lo jufra .a lo linji be zo nu cu ponse le valsi pe le bridi pe vo'a
+  ##   .i lo drata linji cu ponse le pamoi valsi pe vo'a mu'u lo tcita
   ##   .i pa namcu cu ponse no valsi
   func holder(word: int): int =
     ## facki le linji poi pagbu `bar` gi'e vasru `word`
@@ -552,6 +553,10 @@ func headWord(model: Model, kids: seq[seq[int]], bar: int): Option[int] =
     for word in found.first..min(found.last, model.words.high):
       if holder(word) < 0 and Group(model.words[word].group) in {Group.Predicate, Group.Sumti}:
         return some(word)
+  of Category.Clause, Category.Abstraction:
+    # zo poi .e zo nu cu gerna valsi gi'e na smuni da to `#1186` toi
+    for kid in kids[bar]:
+      if Category(model.bars[kid].category) == Category.Bridi: return model.headWord(kids, kid)
   of Category.Number: discard
   else: return some(found.first)
   none(int)
@@ -581,6 +586,8 @@ proc labelNames(model: Model, kids: seq[seq[int]], names: seq[cstring]): seq[cst
   ## dunda le cmene be ro linji poi le se ciska cu jarco ke'a
   ##   .i va'o lo nu `IS_MEANING` jetnu kei ro linji cu ponse le stuzi be vo'a .a le smuni be
   ##       le valsi poi `headWord` dunda ke'a
+  ##   .i pa linji be zo be .a pa sumti poi pa cmavo be `FA` .a `FIhO` .a `SE` cu lidne ke'a cu
+  ##       ponse le cmene be le sumti pe vo'a to `#1186` toi
   ##   .i lo drata linji cu ponse lo kunti selci'a
   ##   .i se ki'u bo le klesi be ri cu se jarco
   result = names
@@ -594,6 +601,19 @@ proc labelNames(model: Model, kids: seq[seq[int]], names: seq[cstring]): seq[cst
     if head.isNone: continue
     let found = toMeaning(model.words[head.get].spoken)
     if found.isSome and found.get.gloss.lengthUnits > 0: result[k] = found.get.gloss
+  # le cmavo be `FA` .a `FIhO` .a `SE` .a `BE` cu gerna valsi
+  #   .i se ki'u bo pa linji poi ke'a krasi cu ponse le cmene be ro sumti pe vo'a
+  #   .i le mamta cu lidne ro panzi be vo'a ne'i `Model.bars` to `layers.nim` toi
+  #   .i se ki'u bo `countdown` cu facki le cmene be ro panzi be'o pu le cmene be le mamta
+  for k in countdown(model.bars.high, 0):
+    let bar = model.bars[k]
+    if Category(bar.category) != Category.Linked and (Category(bar.category) != Category.Tagged or
+        $model.words[bar.first].gloss notin ["FA", "FIhO", "SE"]): continue
+    var held: seq[string]
+    for kid in kids[k]:
+      if Category(model.bars[kid].category) in {Category.Sumti, Category.Tagged} and
+          result[kid].lengthUnits > 0: held.add $result[kid]
+    result[k] = cstring(held.join(" · "))
 
 
 proc columns(model: Model, chains: seq[seq[int]], names: seq[cstring]): JsObject =
