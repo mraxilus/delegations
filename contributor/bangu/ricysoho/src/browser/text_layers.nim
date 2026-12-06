@@ -184,7 +184,7 @@ type  # lo klesi pe le se tcidu pe le papri
     picked: proc(key: Key)  ## cuxna pa valsi .a pa linji poi le ctuca cu jarco ke'a
     always: seq[int]
       ## ro linji poi le cmene be ke'a cu stali
-      ##   .i va'o lo nu `IS_MEANING` jetnu kei ro linji be pa sumti poi zvati pa stuzi cu stali
+      ##   .i va'o lo nu `IS_MEANING` jetnu kei ro linji poi ponse lo smuni cu stali to `#1186` toi
     width: int
     observer: JsObject
 
@@ -1646,11 +1646,10 @@ proc viewed(host: JsObject, model: Model): View =
   ## pixra le se tcidu ne'i `host` gi'e jitro lo nu le prenu cu cuxna
   let
     (chains, kids) = model.chained
-    names = model.placeNames
-    view = View(box: columns(model, chains, model.labelNames(kids, names)), model: model,
-        chains: chains, kids: kids)
-  for bar, name in names:
-    if name.lengthUnits > 0: view.always.add bar
+    labels = model.labelNames(kids, model.placeNames)
+    view = View(box: columns(model, chains, labels), model: model, chains: chains, kids: kids)
+  for bar, label in labels:
+    if label.lengthUnits > 0: view.always.add bar
   host.replaced view.box
   view.box.listened("pointerover", proc(event: JsObject) =
     if event.isTouch: return

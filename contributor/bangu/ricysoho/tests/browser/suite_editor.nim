@@ -279,6 +279,13 @@ proc stateBars(selector: cstring): cstring {.importjs: "Array.from(document.quer
     "n.getBoundingClientRect().height.toFixed(1) : n.matches('.fill') ? n.style.left : " &
     "getComputedStyle(n).opacity; }).join(' ')".}
   ## dunda lo ni gapru be ro pagbu be lo linji .e lo stuzi be ro tanxe .e lo ni klina be ro lerfu
+proc barsNamed(selector: cstring): cstring {.importjs:
+    "(function(sel) { var out = []; " &
+    "document.querySelectorAll(sel + ' .cell i b').forEach(function(b) { if (Array.from(" &
+    "b.querySelectorAll('span[data-c]')).some(function(s) { " &
+    "return parseFloat(getComputedStyle(s).opacity) > 0.05; })) " &
+    "out.push(b.parentNode.getAttribute('data-b')); }); return out.join(' '); })(#)".}
+  ## dunda le namcu be ro linji poi pa cmene be ke'a cu se viska
 
 
 proc rowsStilled() {.async.} =
@@ -703,8 +710,12 @@ proc runSuite() {.async.} =
   for (category, first, gloss, role) in labeled:
     expectThat labelDrawn(category, first) == gloss,
         "meaning of bar is its place or gloss: " & gloss
-  expectThat labelsShown().allIt(it.startsWith("x") or it == "addressee"),
-      "with no choice, bars show names of places alone"
+  # ro linji poi ponse lo smuni cu jarco ri ca lo nu no da cu se cuxna to `#1186` toi
+  await rowsStilled()
+  let bars_named = ($barsNamed("#editor")).split(' ')
+  for k in 0 ..< current().bars.len:
+    expectThat (labelAt(k).len > 0) == ($k in bars_named),
+        "with no choice, bar shows its meaning where it has one: " & $k & ", " & labelAt(k)
   editor.keyed(cstring(SHORTCUTS[Action.Meaning].code), "", true, false)
   await settled()
   for (category, first, gloss, role) in labeled:
