@@ -319,9 +319,9 @@ suite "Chain":
 
   test "comment caller keeps in its own language takes no fixer and no check of articles or verbs":
     # Case: `a` of lojban joins two names as `or`, so comment reads as one holding article, and
-    #   fixer deleting it changes what comment says; doc there opens with verb of lojban, as `ro`
-    #   (`D1 a` on #1165). Domain: each dialect, mode off and default, in fixer, check and fence
-    #   warning; every other rule still runs with mode off.
+    #   fixer deleting it changes what comment says; doc there opens with word of lojban, as `ro`,
+    #   and VI.1 binds no doc there (`D1 a` on #1165). Domain: each dialect, mode off and default,
+    #   in fixer, check and fence warning; every other rule still runs with mode off.
     const
       comment = "# la .alis. a la .bob. cu klama\n"  # Lojban, as written.
       comment_dropped = "# la .alis. la .bob. cu klama\n"  # Lojban, once fixer of articles ran.

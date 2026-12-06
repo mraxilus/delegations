@@ -13,8 +13,8 @@
 ##     its docs stays off, as `Help`, `Index` and `Seed`, which open `Help of …`: doc opening
 ##     with it names value, and reader reports it.
 ##   Each place reports as rule `VerbDoc` (`checkDocsUnverbed`). Caller reads it only where comments
-##     drop articles (`checkStatic` of `chain.nim`), since doc of prose kept in its own language
-##     opens with verb of that language (`D1 a` on #1165).
+##     drop articles (`checkStatic` of `chain.nim`), since VI.1 binds no doc of project whose prose
+##     stays in its own language (`D1 a` on #1165).
 ##
 ##   Cost: word both verb and noun passes as either, as `Name` or `Report`; reading holds that it
 ##     states purpose.
