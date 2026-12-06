@@ -65,7 +65,7 @@ type  # lo klesi pe lo cmene .e lo batke
     Show  ## le cmene be lo batke poi jarco lo pagbu be le pixra
     Meaning  ## le batke poi jarco lo smuni be ro linji
     Role  ## le batke poi jarco le klesi be ro linji
-    Readings  ## le cmene be le re batke poi cuxna lo smuni .a lo klesi
+    LabelsBar  ## le cmene be le re batke poi cuxna lo smuni .a lo klesi
     Bars  ## le batke poi jarco lo linji
     Glosses  ## le batke poi jarco lo glico valsi be ro valsi
     Classes  ## le batke poi jarco lo selma'o
