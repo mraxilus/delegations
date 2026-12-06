@@ -12,7 +12,10 @@ import ../../src/[checks, fences_charter, findings]
 const  #  Hold sources of fixture, documents of charter in tree, and floor of fences read there.
   UNDOCUMENTED = "func run*() = discard"  ## Hold routine of module lacking its doc.
   BINDINGS = "  let (a_flags, b_flags) = (1, 2)"  ## Hold binding body holds and module does not.
-  INJECTED = "const lowercase = 1"  ## Hold line each fence reports, as module or as body.
+  BODY_NAMED = "  let a = 1\n  let Bad = 2"  ## Hold body whose second binding breaks case.
+  BODY_LISTED = "- Item:\n\n  ```nim body\n    let a = 1\n  let b = 2\n  ```\n"
+    ## Hold body fence in item of list whose second line indents to item alone.
+  INJECTED = "let Bad = 1"  ## Hold binding whose name breaks case, in module and in body alike.
   CHARTER = [
     ("CONSTITUTION.md", staticRead("../../../../CONSTITUTION.md")),
     ("STYLE.md", staticRead("../../../../STYLE.md")),
@@ -48,6 +51,11 @@ suite "Duty 1":
     check fenced(BINDINGS.strip).anyIt(it.rule == Rule.DocMissing.id)  # duty 1
 
 
+  test "finding in body fence lands at its line and column of document":
+    let found = fenced(BODY_NAMED, mark = "body").filterIt(it.rule == Rule.CaseName.id)
+    check found.mapIt((it.line, it.column)) == @[(5, 7)]  # duty 1
+
+
   test "line of body fence indenting less than two spaces is finding at its line":
     let found = fenced(BINDINGS & "\nlet c = 3", mark = "body")
     check found.filterIt(it.rule == Check.FenceCharter.id).mapIt(it.line) == @[5]  # duty 1
@@ -78,6 +86,11 @@ suite "Duty 1":
     check found.mapIt((it.line, it.column)) == @[(4, 7)]  # duty 1
 
 
+  test "line of body fence in item of list indents two spaces past its fence":
+    let found = checkFencesCharter("GUIDE.md", BODY_LISTED)
+    check found.filterIt(it.rule == Check.FenceCharter.id).mapIt(it.line) == @[5]  # duty 1
+
+
   test "fence left open reads to end of document":
     let found = checkFencesCharter("GUIDE.md", "# Guide\n\n```nim\n" & UNDOCUMENTED & "\n")
     check found.mapIt(it.line) == @[4]  # duty 1
@@ -91,10 +104,13 @@ suite "Duty 1":
         injected: seq[int]
       for line in text.splitLines:
         lines.add line
-        if line.strip.startsWith("```nim"):
-          lines.add INJECTED
-          injected.add lines.len
-      let found = checkFencesCharter(path, lines.join("\n")).mapIt(it.line)
+        if not line.strip.startsWith("```nim"): continue
+        let indent = line.len - line.strip(trailing = false).len
+        lines.add " ".repeat(if line.strip == "```nim body": indent + 2 else: indent) & INJECTED
+        injected.add lines.len
+      let found = checkFencesCharter(path, lines.join("\n")).filterIt(
+        it.rule == Rule.CaseName.id
+      ).mapIt(it.line)
       check injected.allIt(it in found)  # duty 1
       count += injected.len
     check count >= FENCES_MIN  # duty 1
