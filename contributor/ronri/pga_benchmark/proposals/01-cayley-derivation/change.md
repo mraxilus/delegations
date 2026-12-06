@@ -21,11 +21,11 @@ Each such cell holds a pair of terms that cancel. The emitter adds terms in the 
 so a result of ⩔ₖ can round otherwise in its last bit. That is expected, and not measured.
 
 The suite `Internal: Cayley routes` of the library holds each route of the library map into each
-Cayley table, solid or faded. It also holds each constructor at pin that this change replaces, as
-test code. Each route and each constructor must equal the table of the library in the net terms
-of each cell. Each route has a test of its own, so the library map can name the test of each
-line. A route that holds in one algebra alone skips in the other. The suite holds that the dot
-equals 𝐚ᵀ𝐆𝐛, as in Lengyel's figure 2.16.
+Cayley table: the route that the library follows, and each other route. It also holds each
+constructor at pin that this change replaces, as test code. Each route and each constructor must
+equal the table of the library in the net terms of each cell. Each route has a test of its own,
+so the library map can name the test of each line. A route that holds in one algebra alone skips
+in the other. The suite holds that the dot equals 𝐚ᵀ𝐆𝐛, as in Lengyel's figure 2.16.
 
 ### Order of edits
 
