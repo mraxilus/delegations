@@ -21,19 +21,19 @@ import std/[options, os, osproc, strutils]
 
 
 const  #  TODO: Document.
-  KEY_BUFBUILD* = "KOCH_BUF_DIR"  ## Environment name overriding where binaries are stored.
+  KEY_BUFBUILD* = "KOCH_BUF_DIR"  ## Name environment variable overriding where binaries are stored.
   DIRECTORY_BUFBUILD* = ".cache/koch/buf"
-    ## Default store, under home and outside checkout, in koch's own directory.
-  VERSION_BUFBUILD* = "1.75.0"  ## Pin, i.e. latest release when rule of data was written.
+    ## Name default store, under home and outside checkout, in koch's own directory.
+  VERSION_BUFBUILD* = "1.75.0"  ## Pin version, i.e. latest release when rule of data was written.
   TARBALL_BUFBUILD =
     "https://registry.npmjs.org/@bufbuild/buf-linux-x64/-/buf-linux-x64-" &
     VERSION_BUFBUILD & ".tgz"
-    ## Package npm serves for Linux on x86-64.
+    ## Locate package npm serves for Linux on x86-64.
   DIGEST_BUFBUILD* =
     "606189031d25a4c084eda3168cd38971fa04686fdefa26079d30b8499d0fe5e4b821f7ccaf203d678fdb6f59b" &
     "5c0d5c0109f004c530464e024ff9c7d544e3b8a"
-    ## SHA-512 of tarball, in hex; npm publishes same bytes in base64 as `dist.integrity`.
-  ENTRY_BUFBUILD = "package/bin/buf"  ## Binary's path inside tarball.
+    ## Hold SHA-512 of tarball, in hex; npm publishes same bytes in base64 as `dist.integrity`.
+  ENTRY_BUFBUILD = "package/bin/buf"  ## Locate binary inside tarball by path.
 
 
 func rootBufbuild*(override: string): string =

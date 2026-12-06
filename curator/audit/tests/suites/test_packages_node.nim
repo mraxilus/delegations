@@ -9,27 +9,27 @@ import ./fixtures
 
 
 const  #  TODO: Document.
-  PATH_SCRIPT = "contributor/ronri/pga_visualiser/tools/drive/main.ts"  ## Script of project.
-  PATH_MANIFEST = "contributor/ronri/pga_visualiser/package.json"  ## Manifest of same project.
-  PATH_PAGE = "contributor/ronri/pga_visualiser/pages/shell.html"  ## Page of same project.
-  DIRECTORY = "contributor/ronri/pga_benchmark"  ## Project whose lock suite asks of.
-  PATH_LOCK = DIRECTORY & "/package-lock.json"  ## Lock of that project.
+  PATH_SCRIPT = "contributor/ronri/pga_visualiser/tools/drive/main.ts"  ## Name script of project.
+  PATH_MANIFEST = "contributor/ronri/pga_visualiser/package.json"  ## Name manifest of same project.
+  PATH_PAGE = "contributor/ronri/pga_visualiser/pages/shell.html"  ## Name page of same project.
+  DIRECTORY = "contributor/ronri/pga_benchmark"  ## Name project whose lock suite asks of.
+  PATH_LOCK = DIRECTORY & "/package-lock.json"  ## Name lock of that project.
   SPECIFIERS_PASSING = [
     "./report", "../shared/clock", "/scripts/app.js", "node:fs", "node:path", "@playwright/test",
     "@playwright/test/reporter", "typescript", "@types/node",
   ]
-    ## Path, built-in and listed package, each form of each.
+    ## List path, built-in and listed package, each form of each.
   SPECIFIERS_REFUSED = [
     "lodash", "lodash/fp", "@scope/name", "@scope/name/sub", "fs", "https://esm.sh/lodash",
     "//cdn.example/x.js",
   ]
-    ## Package off list, bare built-in, address on other host, each form of each.
+    ## List package off list, bare built-in, address on other host, each form of each.
   FORMS_IMPORT = [
     "import x from 'S';", "import 'S';", "import type { T } from \"S\";", "export * from 'S';",
     "} from 'S';", "const m = await import('S');", "const m = require(\"S\");",
     "const m = await import(`S`);", "import {a, b} from 'S'",
   ]
-    ## Each statement naming module, with `S` standing for its specifier.
+    ## List each statement naming module, with `S` standing for its specifier.
   LINES_NOT_IMPORT = [
     "const letters = Array.from('lodash');", "const from = 'lodash';",
     "// import x from 'lodash';", "/**\n * import 'lodash';\n */", "/* require('lodash') */",
@@ -41,10 +41,10 @@ const  #  TODO: Document.
     "go(); /* see import('lodash') */", "const t = `\nimport x from 'lodash'\n`;",
     "const m = loader.require('lodash');", "+x;", "-x;",
   ]
-    ## Lines that hold word of import beside quote, and name no module; line of `report` as found
-    ##   at line 223 of `chrome.ts` of `pga_visualiser`, 2026-11-27, where `from` inside string
-    ##   read next quote as specifier; five before last as review of #1069 found them refused,
-    ##   and last holds keyword after `.`.
+    ## List lines that hold word of import beside quote, and name no module; line of `report` as
+    ##   found at line 223 of `chrome.ts` of `pga_visualiser`, 2026-11-27, where `from` inside
+    ##   string read next quote as specifier; five before last as review of #1069 found them
+    ##   refused, and last holds keyword after `.`.
   MANIFEST_FOUND = """{
   "private": true,
   "devDependencies": {
@@ -54,7 +54,7 @@ const  #  TODO: Document.
   }
 }
 """
-    ## Manifest of each of three node projects, 2026-11-27, `name` and `scripts` left out.
+    ## Quote manifest of each of three node projects, 2026-11-27, `name` and `scripts` left out.
   AUDIT_CLEAN = """{
   "auditReportVersion": 2,
   "vulnerabilities": {},
@@ -77,7 +77,7 @@ const  #  TODO: Document.
     }
   }
 }"""
-    ## Answer of `npm audit --package-lock-only --json` over lock of `pga_benchmark`, npm
+    ## Quote answer of `npm audit --package-lock-only --json` over lock of `pga_benchmark`, npm
     ##   10.9.9, 2026-11-27.
   AUDIT_LODASH = """{
   "auditReportVersion": 2,
@@ -153,13 +153,13 @@ const  #  TODO: Document.
     }
   }
 }"""
-    ## Answer of same command over lock holding `lodash` `4.17.15`, npm 10.9.9, 2026-11-27,
+    ## Quote answer of same command over lock holding `lodash` `4.17.15`, npm 10.9.9, 2026-11-27,
     ##   trimmed from five advisories to first two.
   AUDIT_ERROR =
       "{\n  \"message\": \"request to http://127.0.0.1:9/-/npm/v1/security/audits/quick " &
       "failed, reason: connect ECONNREFUSED 127.0.0.1:9\",\n  \"error\": {\n    " &
       "\"summary\": \"\",\n    \"detail\": \"\"\n  }\n}\n"
-    ## Answer of same command, with exit 1, where registry does not answer, npm 10.9.9,
+    ## Quote answer of same command, with exit 1, where registry does not answer, npm 10.9.9,
     ##   2026-11-27.
   LOCK_LODASH = """{
   "packages": {
@@ -168,11 +168,13 @@ const  #  TODO: Document.
   }
 }
 """
-    ## Fields of lock that reader reads, as npm 10.9.9 wrote them for that `lodash`.
+    ## Quote fields of lock that reader reads, as npm 10.9.9 wrote them for that `lodash`.
   MANIFEST_LODASH = """{"devDependencies": {"lodash": "4.17.15"}}"""
-    ## Manifest beside that lock.
-  PATH_MOCKUP = "contributor/ronri/pga_visualiser/pages/mockup.html"  ## Mockup of same project.
-  PATH_MAP = "contributor/ronri/pga_benchmark/pages/derivation-map.svg"  ## SVG of other project.
+    ## Hold manifest beside that lock.
+  PATH_MOCKUP = "contributor/ronri/pga_visualiser/pages/mockup.html"
+    ## Name mockup of same project.
+  PATH_MAP = "contributor/ronri/pga_benchmark/pages/derivation-map.svg"
+    ## Name SVG of other project.
   MOCKUP_FOUND = """<div id="mockup-rings"></div>
 <script>
 (function () {
@@ -181,8 +183,8 @@ const  #  TODO: Document.
 })();
 </script>
 """
-    ## Lines 136 to 139 and 454 to 456 of mockup, 2026-11-28, which hold 318 lines of JavaScript
-    ##   that no `tsc` emits (#1078).
+    ## Quote lines 136 to 139 and 454 to 456 of mockup, 2026-11-28, which hold 318 lines of
+    ##   JavaScript that no `tsc` emits (#1078).
 
 
 func answering(answer: Answer): proc(argument: string): Answer =

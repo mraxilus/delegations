@@ -47,15 +47,15 @@ import ./[bufbuild, findings, tree]
 
 
 const  #  TODO: Document.
-  EXT_SCHEMA = ".proto"  ## Extension of protobuf schema (`kinds.nim`).
+  EXT_SCHEMA = ".proto"  ## Name extension of protobuf schema (`kinds.nim`).
   CONFIG_BREAKING =
     "version: v2\nbreaking:\n  use:\n    - WIRE_JSON\n    - FIELD_SAME_CARDINALITY\n"
-    ## Config each module carries: category holding bytes and JSON text, never file layout,
+    ## Hold config each module carries: category holding bytes and JSON text, never file layout,
     ##   and rule holding presence of each field.
-  CODE_BREAKING = 100  ## Exit code of `buf` where it found breaking change or compile error.
-  EXT_IMAGE = ".json"  ## Extension of image that `buf build` writes of side; it selects JSON.
-  NAME_ANY = ".google.protobuf.Any"  ## Full name of type whose data names message it holds.
-  SIDES = ["before", "after"]  ## Module folders under work: shipped, then branch.
+  CODE_BREAKING = 100  ## Hold exit code of `buf` where it found breaking change or compile error.
+  EXT_IMAGE = ".json"  ## Name extension of image that `buf build` writes of side; it selects JSON.
+  NAME_ANY = ".google.protobuf.Any"  ## Spell full name of type whose data names message it holds.
+  SIDES = ["before", "after"]  ## List module folders under work: shipped, then branch.
 
 
 func schemasChanged*(paths: openArray[string]): seq[string] =

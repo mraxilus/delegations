@@ -74,17 +74,17 @@ import ./findings
 
 
 const  #  TODO: Document.
-  KEY_ASSETS* = "KOCH_ASSETS_DIR"  ## Environment name overriding where assets are stored.
+  KEY_ASSETS* = "KOCH_ASSETS_DIR"  ## Name environment variable overriding where assets are stored.
   DIRECTORY_ASSETS* = ".cache/koch/assets"
-    ## Default store, under home and outside checkout, in koch's own directory.
+    ## Name default store, under home and outside checkout, in koch's own directory.
   FONTSOURCE = "https://cdn.jsdelivr.net/npm/"
-    ## Host serving `woff2` subsets packaged by `@fontsource`.
+    ## Locate host serving `woff2` subsets packaged by `@fontsource`.
   NOTOFONTS = "https://cdn.jsdelivr.net/gh/notofonts/notofonts.github.io"
-    ## Noto project's own release repository, serving whole TrueType font faces.
+    ## Locate Noto project's own release repository, serving whole TrueType font faces.
   COMMIT_MONO = "https://cdn.jsdelivr.net/gh/eigilnikolajsen/commit-mono"
-    ## Commit Mono is nobody's Noto, so its TrueType comes from its author's repository.
+    ## Locate Commit Mono's own repository: font is nobody's Noto, so its TrueType comes from there.
   CHROME_FOR_TESTING = "https://storage.googleapis.com/chrome-for-testing-public/"
-    ## Google's bucket of Chrome for Testing, each release under folder its version names.
+    ## Locate Google's bucket of Chrome for Testing, each release under folder its version names.
   RANGES_COMMIT_MONO =
     "20-7e a0-17f 192 1fa-1ff 218-21b 237 2c6-2c7 2c9 2d8-2dd 300-301 308 30a 326 384-386 " &
     "388-38a 38c 38e-3a1 3a3-3ce 3d5 1e80-1e85 1ef2-1ef3 2010-201e 2020-2022 2026 2030 2032-2033 " &
@@ -96,7 +96,7 @@ const  #  TODO: Document.
     "25c4 25c6-25c7 25c9-25cb 25ce-25d3 25d5-25d7 25d9-25e5 25e7-25eb 25ef-25f7 2605 2713-2715 " &
     "2717 279c 27e6-27e7 2800-28ff 2919-291c 2987-2988 2b58 e0a0-e0a2 e0b0-e0b3 ee00-ee09 f8ff " &
     "feff fffd"
-    ## Codepoints Commit Mono maps: both `woff2` subsets and OpenType file of store map one set.
+    ## List codepoints of Commit Mono: both `woff2` subsets and OpenType file of store map one set.
   RANGES_NOTO_UPRIGHT =
     "20-7e a0-377 37a-37f 384-38a 38c 38e-3a1 3a3-3e1 3f0-52f 10fb 1ab0-1ac0 1ac5 1ac7-1ace " &
     "1c80-1c88 1d00-1df9 1dfb-1f15 1f18-1f1d 1f20-1f45 1f48-1f4d 1f50-1f57 1f59 1f5b 1f5d " &
@@ -104,7 +104,7 @@ const  #  TODO: Document.
     "2066-2071 2074-208e 2090-209c 20a0-20c0 20f0 2100-215f 2183-2184 2189 2212 25cc 2c60-2c7f " &
     "2de0-2e5d a640-a69f a700-a7ca a7d0-a7d1 a7d3 a7d5-a7d9 a7f2-a7ff a92e ab30-ab6b fb00-fb06 " &
     "fe00 fe20-fe2f feff fffc-fffd 10780-10785 10787-107b0 107b2-107ba 1df00-1df1e"
-    ## Codepoints upright Noto Sans and Noto Serif map, at every weight store pins: one set.
+    ## List codepoints upright Noto Sans and Noto Serif map, at every weight store pins: one set.
   RANGES_NOTO_SERIF_ITALIC =
     "20-7e a0-377 37a-37f 384-38a 38c 38e-3a1 3a3-3e1 3f0-52f 1ab0-1ac0 1ac5 1ac7-1ace 1c80-1c88 " &
     "1d00-1df9 1dfb-1f15 1f18-1f1d 1f20-1f45 1f48-1f4d 1f50-1f57 1f59 1f5b 1f5d 1f5f-1f7d " &
@@ -112,7 +112,7 @@ const  #  TODO: Document.
     "2074-208e 2090-209c 20a0-20bf 20f0 2100-215f 2184 2189 2212 25cc 2c60-2c7f 2de0-2e5d " &
     "a640-a69f a700-a7ca a7d0-a7d1 a7d3 a7d5-a7d9 a7f2-a7ff a92e ab30-ab6b fb00-fb06 fe00 " &
     "fe20-fe2f feff fffc-fffd 10780-10785 10787-107b0 107b2-107ba 11ab0-11ab1 1df00-1df1e"
-    ## Codepoints Noto Serif Italic maps, which is set of its own.
+    ## List codepoints Noto Serif Italic maps, which is set of its own.
     ##   Upright set without `10fb`, `20c0` and `2183`, and with `11ab0-11ab1`.
   RANGES_NOTO_SANS_MATH =
     "20-7e a0 a7 ac b1 d7 f7 123 131 237 2d4-2d5 300-30c 311-312 323 326-327 32c-333 338 33a 33f " &
@@ -129,7 +129,7 @@ const  #  TODO: Document.
     "1ee3b 1ee42 1ee47 1ee49 1ee4b 1ee4d-1ee4f 1ee51-1ee52 1ee54 1ee57 1ee59 1ee5b 1ee5d 1ee5f " &
     "1ee61-1ee62 1ee64 1ee67-1ee6a 1ee6c-1ee72 1ee74-1ee77 1ee79-1ee7c 1ee7e 1ee80-1ee89 " &
     "1ee8b-1ee9b 1eea1-1eea3 1eea5-1eea9 1eeab-1eebb 1eef0-1eef1 1f780-1f7d8"
-    ## Codepoints Noto Sans Math maps: arrows, operators and mathematical alphanumerics.
+    ## List codepoints Noto Sans Math maps: arrows, operators and mathematical alphanumerics.
   RANGES_NOTO_SANS_SYMBOLS_2 =
     "20 23 2a 30-39 7f a0 2022 20e2-20e3 21af 21e6-21f0 21f3 2218-2219 2299 22c4-22c6 2316 2318 " &
     "231a-231b 2324-2328 232b 237b 237d-237f 2394 23ce-23cf 23e9-23ea 23ed-23ef 23f1-2426 " &
@@ -149,7 +149,7 @@ const  #  TODO: Document.
     "1f7e0-1f7eb 1f800-1f80b 1f810-1f847 1f850-1f859 1f860-1f887 1f890-1f8ad 1f8b0-1f8b1 1f93b " &
     "1f946 1fa00-1fa53 1fa60-1fa6d 1fa70-1fa74 1fa78-1fa7a 1fa80-1fa86 1fa90-1faa8 1fab0-1fab6 " &
     "1fac0-1fac2 1fad0-1fad6 1fb00-1fb92 1fb94-1fbca 1fbf0-1fbf9"
-    ## Codepoints Noto Sans Symbols 2 maps: shapes, dingbats, game pieces and pictographs.
+    ## List codepoints Noto Sans Symbols 2 maps: shapes, dingbats, game pieces and pictographs.
   ASSETS* = [
     # Subset font faces: `woff2` through `@fontsource`, version pinned in address, bytes by digest.
     #   Commit Mono alone: it is no Noto, and pages draw its Latin subset. Article X.8 ships
@@ -201,9 +201,10 @@ const  #  TODO: Document.
       "0283fa3bbdb5cb2cb695946a60ea4aa2a0ceb872079304fe548188ab82ee58b2",
       RANGES_COMMIT_MONO),
   ]
-    ## Every font face fetched at build time: its name, address prefix it is fetched from, digest
-    ## of its bytes, and codepoints its `cmap` maps to glyph. Licence of each is in PROVENANCE.md,
-    ## where CONTRIBUTOR.md already asks for it, rather than in column here.
+    ## List every font face fetched at build time: its name, address prefix it is fetched from,
+    ##   digest of its bytes, and codepoints its `cmap` maps to glyph.
+    ##   Licence of each is in PROVENANCE.md, where CONTRIBUTOR.md already asks for it, rather
+    ##     than in column here.
     ##   Each file any project pins stands here once: where several pin one file they share
     ##   its row and so its digest, and that agreement is what makes one table safe.
     ##   Version lives in address and bytes live in digest, so both move together or neither.
@@ -216,7 +217,7 @@ const  #  TODO: Document.
       CHROME_FOR_TESTING & "153.0.8010.12/linux64/chrome-headless-shell-linux64.zip",
       "a9da028861a0cf789ff25c2fed45f5f1aaf969ed9247835b6a7821a4f7af9d1d"),
   ]
-    ## Every archive fetched at build time: name store gives it, whole address it is fetched
+    ## List every archive fetched at build time: name store gives it, whole address it is fetched
     ## from, and digest of its bytes. Archive maps no codepoints, so it takes no font face row,
     ## and no check of font faces reads it.
     ##   Name carries version, since each release keeps one upstream file name; address is

@@ -9,8 +9,8 @@ import ../../src/[findings, idioms]
 
 
 const  #  TODO: Document.
-  LINES_HEAD = 4  ## Lines `module` puts before body: doc, blank, pragma, blank.
-  NIMBLE = "x.nimble"  ## Nimble file of package at root, which each path `tests/` lies in.
+  LINES_HEAD = 4  ## Count lines `module` puts before body: doc, blank, pragma, blank.
+  NIMBLE = "x.nimble"  ## Name nimble file of package at root, which each path `tests/` lies in.
 
 
 func module(body: string): string =

@@ -22,7 +22,7 @@ const lowerGlobal = 1
 proc Construct_table(Count: int) =
   let Local_value = 1
 """
-  ## Every kind in case of another kind.
+  ## Hold every kind in case of another kind.
   ##   Copy of same fixture in `curator/knoller/tests/suites/test_names.nim`, whose check reads
   ##     it; fix to one is finished only when other is checked.
 

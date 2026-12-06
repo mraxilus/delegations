@@ -8,7 +8,7 @@ import ./fixtures
 
 
 const TABLE = staticRead("../../src/kinds.nim").tableHeader
-  ## Heading row, then one row per kind, as `kinds.nim` header holds them.
+  ## Hold heading row, then one row per kind, as `kinds.nim` header holds them.
 
 
 func yesNo(is_set: bool): string =

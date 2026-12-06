@@ -26,11 +26,11 @@ import ./findings
 
 
 const  #  TODO: Document.
-  DIRECTORY_WORKFLOW* = ".github/workflows/"  ## Directory every workflow lives in.
+  DIRECTORY_WORKFLOW* = ".github/workflows/"  ## Name directory every workflow lives in.
   KEY_PERMISSIONS* = "permissions:"
-    ## Line opening grant, at column zero; job-level block is indented and left to its job.
+    ## Spell line opening grant, at column zero; job-level block is indented and left to its job.
   MARK_CHECKOUT* = "actions/checkout"
-    ## Step that takes run token by default, whatever `GH_TOKEN` env says.
+    ## Mark step that takes run token by default, whatever `GH_TOKEN` env says.
   MARKS_SCOPE* = [
     ("actions", "/actions/"),
     ("actions", "gh run "),
@@ -38,23 +38,24 @@ const  #  TODO: Document.
     ("pull-requests", "gh pr "),
     ("contents", MARK_CHECKOUT),
   ]
-    ## Text step uses scope by, paired with scope it then needs. Endpoint path is what `gh api`
-    ## spells; `gh run`, `gh issue` and `gh pr` are same reach through subcommand.
-    ## Scope missing here goes unchecked, so step reaching new scope adds its mark here first.
+    ## Pair text step uses scope by with scope it then needs.
+    ##   Endpoint path is what `gh api` spells; `gh run`, `gh issue` and `gh pr` are same reach
+    ##     through subcommand.
+    ##   Scope missing here goes unchecked, so step reaching new scope adds its mark here first.
   MARKS_TOKEN_RUN* = ["${{ github.token }}", "secrets.GITHUB_TOKEN"]
-    ## Text that hands run token to step.
+    ## List each text that hands run token to step.
   KEY_TOKEN* = "GH_TOKEN: ${{"
-    ## Text that hands `gh` some token; which one, `MARKS_TOKEN_RUN` tells.
+    ## Spell text that hands `gh` some token; which one, `MARKS_TOKEN_RUN` tells.
 
 
 func isTokenRunUsed(workflow: string): bool =
-  ## Whether some step of workflow holds run token, by text of `MARKS_TOKEN_RUN`.
+  ## Decide whether some step of workflow holds run token, by text of `MARKS_TOKEN_RUN`.
   for mark in MARKS_TOKEN_RUN:
     if mark in workflow: return true
 
 
 func isTokenOtherHanded*(workflow: string): bool =
-  ## Whether `gh` holds token other than run token in every step, so block binds no `gh` mark.
+  ## Decide whether `gh` holds token other than run token in each step, so block binds no `gh` mark.
   KEY_TOKEN in workflow and not workflow.isTokenRunUsed
 
 

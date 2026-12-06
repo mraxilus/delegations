@@ -35,20 +35,20 @@ import std/[options, strutils]
 
 type  #  TODO: Document.
   Domain* = object  ## Define one life area: folder slug, display name, one-line theme.
-    folder*: string  ## Directory name under `contributor/`; also branch segment.
-    name*: string  ## Display name, may hold characters git refs reject.
-    theme*: string  ## One sentence naming what projects under it are about.
+    folder*: string  ## Name directory under `contributor/`; also branch segment.
+    name*: string  ## Name domain for display; may hold characters git refs reject.
+    theme*: string  ## State in one sentence what projects under it are about.
 
   Role* {.pure.} = enum  ## Define what branch owns, one member per grammar arm.
-    Curator  ## `curator/<name>`: whole tree, rules and root work.
-    CuratorProject  ## `curator/<project>/<name>`: one curator project.
-    Contributor  ## `contributor/<domain>/<project>/<name>`: one domain project.
+    Curator  ## Mark `curator/<name>`: whole tree, rules and root work.
+    CuratorProject  ## Mark `curator/<project>/<name>`: one curator project.
+    Contributor  ## Mark `contributor/<domain>/<project>/<name>`: one domain project.
 
   Branch* = object  ## Define parsed branch name.
     role*: Role
-    domain*: string  ## Domain folder; empty unless `Role.Contributor`.
-    project*: string  ## Project folder; empty for `Role.Curator`.
-    name*: string  ## Free part after prefix.
+    domain*: string  ## Name domain folder; empty unless `Role.Contributor`.
+    project*: string  ## Name project folder; empty for `Role.Curator`.
+    name*: string  ## Hold free part after prefix.
 
 
 const  #  TODO: Document.
@@ -63,10 +63,10 @@ const  #  TODO: Document.
       theme: "Game development across every other domain.",
     ),
   ]
-  CURATOR* = "curator"  ## Root of curator projects; head of curator branches.
-  CONTRIBUTOR* = "contributor"  ## Root of domain folders; head of contributor branches.
-  ROOTS* = [CURATOR, CONTRIBUTOR]  ## Project roots; each holds README.md and folders only.
-  MAIN* = "main"  ## Protected branch; owner merges into it by hand.
+  CURATOR* = "curator"  ## Name root of curator projects; head of curator branches.
+  CONTRIBUTOR* = "contributor"  ## Name root of domain folders; head of contributor branches.
+  ROOTS* = [CURATOR, CONTRIBUTOR]  ## List project roots; each holds README.md and folders only.
+  MAIN* = "main"  ## Name protected branch; owner merges into it by hand.
 
 
 func findDomain*(folder: string): Option[Domain] =

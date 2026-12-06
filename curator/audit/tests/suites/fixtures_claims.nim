@@ -538,4 +538,4 @@ const RESULTS_LOGGED* = [
   ("cost at list price: $0.50, $1.20 and $3.00", "$1.62, inside", 1.62),
   ("time to its report, in minutes: 3, 7 and 18", "8.7, inside", 8.7),
 ]
-  ## Text of claim, cell under `Result`, and outcome row logged, of each scored number.
+  ## List text of claim, cell under `Result`, and outcome row logged, of each scored number.

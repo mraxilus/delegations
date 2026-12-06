@@ -80,7 +80,7 @@ static:
 
 
 func withoutSpans(line: string): string =
-  ## Blank backticked spans, so example in code passes.
+  ## Clear backticked spans, so example in code passes.
   var is_inside = false
   for c in line:
     if c == '`': is_inside = not is_inside

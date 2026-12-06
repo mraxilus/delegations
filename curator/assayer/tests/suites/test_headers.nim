@@ -7,15 +7,15 @@ import ../../src/assayer/headers
 
 
 const  #  TODO: Document.
-  QUOTES = "\"\"\""  ## Triple quote closing header, and opening it after `discard `.
-  OPENING = "discard " & QUOTES  ## Line opening header.
+  QUOTES = "\"\"\""  ## Spell triple quote closing header, and opening it after `discard `.
+  OPENING = "discard " & QUOTES  ## Spell line opening header.
   KEYS_GIVEN = [
     ("action", "compile"),
     ("cmd", "\"nim c $options $file\""),
     ("matrix", "\"-d:a; -d:b\""),
     ("targets", "\"js\""),
   ]
-    ## Each key header may give, with value other than its default.
+    ## Pair each key header may give with value other than its default.
 
 
 func headed(lines: varargs[string]): string =

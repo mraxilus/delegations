@@ -16,53 +16,54 @@ import ./fixtures
 
 
 const  #  TODO: Document.
-  TOLERANCE = 1e-12  ## Most difference of value from that of second method.
-  TOLERANCE_NUMBER = 1e-6  ## Most difference of score of number from that of copy in Python.
+  TOLERANCE = 1e-12  ## Bound difference of value from that of second method.
+  TOLERANCE_NUMBER = 1e-6  ## Bound difference of score of number from that of copy in Python.
   TEXT_TOKENS = "tokens summed over its requests: 1,000,000, 3,000,000 and 7,000,000"
-    ## Text of number of tokens, as claim of run i01 of effort study gives it.
+    ## Quote text of number of tokens, as claim of run i01 of effort study gives it.
   TEXT_COST = "cost at list price: $0.15, $0.45 and $1.20"
-    ## Text of number of cost, as claim of run r14 of effort study gives it.
+    ## Quote text of number of cost, as claim of run r14 of effort study gives it.
   TEXT_COUNT = "Count: findings that the report ranks: 3, 6 and 11"
-    ## Text of number of count, as row of #1022 gives it, with its label.
+    ## Quote text of number of count, as row of #1022 gives it, with its label.
   TEXT_TIME = "Time: time to its report, in minutes: 5, 12 and 30"
-    ## Text of number of time, as sample of `GUIDE.md` gives it.
-  COUNT_STEPS = 200  ## Steps of curve, one for each inner bucket of Metaculus.
+    ## Quote text of number of time, as sample of `GUIDE.md` gives it.
+  COUNT_STEPS = 200  ## Count steps of curve, one for each inner bucket of Metaculus.
   LEGEND_BASE = "Share of claims held at each level stated, of how many. ↑: state higher " &
     "there, as its 90% band lies above it. ↓: state lower."
-    ## First line of table of base rates, as start prints it (#1119).
+    ## Quote first line of table of base rates, as start prints it (#1119).
   LEGEND_SPREAD = "Spread of what past calls of each kind took, from rows of logs of claims: " &
     "5th, 50th and 95th percentiles. Start each range from it, then adjust it for your case. " &
     "-: fewer than 3 calls give it."
-    ## First line of table of spread, as start prints it (#1179).
+    ## Quote first line of table of spread, as start prints it (#1179).
 
 
 func isNear(value, expected: float): bool =
-  ## Whether value lies within `TOLERANCE` of expected one.
+  ## Decide whether value lies within `TOLERANCE` of expected one.
   abs(value - expected) <= TOLERANCE
 
 
 func initClaim(confidence: float, state: State, kind = "reviewer", effort = "high"): Claim =
-  ## Claim of kind and effort at confidence, marked in state.
+  ## Build claim of kind and effort at confidence, marked in state.
   Claim(kind: kind, effort: effort, confidence: confidence, state: state)
 
 
 func initNumber(
   text: string; low, median, high, outcome: float; state = State.Hit; confidence = 0.8
 ): Claim =
-  ## Number of text, with its percentiles and outcome, marked in state, at confidence that its outer
-  ##   two percentiles hold between them.
+  ## Build number of text, with its percentiles and outcome, marked in state, at confidence that its
+  ##   outer two percentiles hold between them.
   Claim(text: text, confidence: confidence, state: state,
     number: some(Number(low: low, median: median, high: high, outcome: some(outcome))))
 
 
 func initCall(kind, call: string; tokens = 0; cost = 0.0): Claim =
-  ## Row of call of kind, by one delegate, that holds, with tokens and cost its reflection gives.
+  ## Build row of call of kind, by one delegate, that holds, with tokens and cost its reflection
+  ##   gives.
   Claim(delegate: "d", call: call, kind: kind, confidence: 0.8, state: State.Hit, tokens: tokens,
     cost: cost)
 
 
 func initTime(kind, call: string; outcome: float): Claim =
-  ## Row of call of kind, by same delegate, whose number of time gives outcome in minutes.
+  ## Build row of call of kind, by same delegate, whose number of time gives outcome in minutes.
   result = initNumber(TEXT_TIME, 5, 12, 30, outcome)
   result.delegate = "d"
   result.call = call
@@ -70,13 +71,13 @@ func initTime(kind, call: string; outcome: float): Claim =
 
 
 func isNearNumber(score: Option[float], expected: float): bool =
-  ## Whether score of number is some, within `TOLERANCE_NUMBER` of expected one.
+  ## Decide whether score of number is some, within `TOLERANCE_NUMBER` of expected one.
   score.isSome and abs(score.get - expected) <= TOLERANCE_NUMBER
 
 
 func curveStep(at: int, step: float): seq[float] =
-  ## Curve of `COUNT_STEPS + 1` places from 0 to 1, whose step after place `at` is `step`, and each
-  ##   other step even.
+  ## Build curve of `COUNT_STEPS + 1` places from 0 to 1, whose step after place `at` is `step`, and
+  ##   each other step even.
   let other = (1 - step) / float(COUNT_STEPS - 1)
   result.add 0
   for i in 0 ..< COUNT_STEPS: result.add result[^1] + (if i == at: step else: other)

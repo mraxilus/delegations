@@ -13,144 +13,174 @@ import ../../knoller/src/knoller
 
 
 type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
-  AssetUnknown = "unknown asset"  ## Asset named is declared in store.
-  FetchAsset = "asset fetch"  ## Asset store declares fetches, and its digest checks.
-  RowPruned = "pruned row"  ## `Pruned` row names commit that touched record, as hex digits.
-  ConfigTypescript = "typescript config"  ## Project holding TypeScript sets its `tsconfig.json`.
-  Drift = "drift"  ## Branch reads each section and code of stamp that base changed.
-  ExportDead = "dead export"  ## Routine exported is named by other module or suite.
-  SuiteCheck = "check suite"  ## Module of check has its suite.
-  OptionsUsage = "usage options"  ## Usage text prints each option parser takes, and no other.
-  VerbsUsage = "usage verbs"  ## Usage text prints each verb dispatch names.
-  TableVerbs = "verbs table"  ## Checks table rows each verb koch dispatches, and no other.
-  MentionVerb = "verb mention"  ## Mention of verb names one koch dispatches.
-  RuleCited = "cited rule"  ## Hold each rule cited, as `VI.5`, to articles of constitution.
-  SectionCited = "cited section"  ## Section cited stands in file cited.
-  LengthLog = "log length"  ## Log of claims holds at most `ROWS_LOG` rows.
-  FormLog = "log form"  ## Log of claims reads as reader of figures reads it.
-  FixTested = "test before fix"  ## Fix follows commit of test that fails before it.
-  SubjectCommit = "commit subject"  ## Commit subject reads `type(scope): lowercase summary`.
-  ScopeCommit = "commit scope"  ## Commit scope names scope of branch.
-  WidthSubject = "commit subject width"  ## Commit subject holds at most `SUBJECT_MAX` runes.
-  BodyCommit = "commit body"  ## Commit body holds one sentence to line, in sentence case.
-  CommitRecord = "record commit"  ## Record travels in `docs` commit of its own.
-  CompilerMissing = "missing compiler"  ## Compiler serves pin of project.
-  CoverageFont = "font coverage"  ## Font face project ships covers each character it draws.
-  LockUnreadable = "unreadable lock"  ## Lock reads as JSON.
-  NimbleLock = "lock nimble"  ## Copy of nimble file lock stores matches that file.
-  NameLock = "lock name"  ## Lock names copy of nimble file after nimble file of project.
-  CommitCheckout = "checkout commit"  ## Checkout stands at commit lock holds, after restore.
-  CheckoutMissing = "missing checkout"  ## Checkout lock names stands after restore.
-  RestoreDependency = "dependency restore"  ## Restore of dependencies matches lock.
-  RestoreNode = "node restore"  ## Node restore runs, with npm on `PATH`.
-  ParagraphDuplicate = "duplicate paragraph"  ## Paragraph appears once (duty 10).
-  LengthParagraph = "paragraph length"  ## Paragraph holds at most `SENTENCES_PARAGRAPH` sentences.
-  LengthSentence = "sentence length"  ## Sentence holds at most `WORDS_SENTENCE` words.
-  WordApproved = "approved word"  ## Word stands in approved dictionary.
-  NameUnknown = "unknown name"  ## Name given to `fix` matches file git lists.
-  NimbleLocked = "locked nimble"  ## Nimble file whose copy lock holds stays as written.
-  BackendCompile = "compile backend"  ## File compiles on backend of its pin, for semantic pass.
-  HostFont = "font host"  ## Page ships its font face rather than linking font host.
-  StackFont = "font stack"  ## Stack leads with family X.8 names.
-  FamilyHeading = "heading family"  ## Heading takes serif family of X.8.
-  LigaturesFont = "font ligatures"  ## Source setting mono family enables its ligatures.
-  LoadFace = "font face load"  ## Font face page ships loads.
-  FaceSystem = "system font face"  ## No character falls to font face of system.
-  SynthesisBold = "bold synthesis"  ## Page ships font face of each weight it draws.
-  CollectorFont = "font collector"  ## Collector reads each place of control page, whole.
-  FacesWritten = "written font faces"  ## Drive writes what collector read, and file resolves.
-  FormGlossary = "glossary form"  ## Glossary holds its headings, standards and terms in form.
-  StandardRoot = "root standard"  ## Standard two projects list stands in root glossary alone.
-  WordPeople = "word for people"  ## Glossary writes agreed term for people.
-  PathMachine = "machine path"  ## Source names no path of one machine.
-  ImportProject = "project import"  ## Import of other project goes through package lock pins.
-  ImportDriver = "driver import"  ## Driver imports no package.
-  JustificationLanguage = "language justification"  ## Gated language carries justification.
-  IndexEntry = "entry index"  ## Index folder holds README and its member folders alone.
-  NameProject = "project name"  ## Project folder reads `[a-z][a-z0-9_]*`.
-  PlacePage = "page place"  ## Page stands under folder of pages.
-  BuildTracked = "tracked build"  ## Build output and vendored source stay untracked.
-  PlaceShell = "shell place"  ## Shell lives in folder of hook glue alone.
-  KindFile = "file kind"  ## Kind of each file is one checker reads.
-  LayoutRoot = "root layout"  ## Root holds files and folders of layout alone.
-  RegistryDomain = "domain registry"  ## Domain folder stands in registry.
-  FilesProject = "project files"  ## Project holds its file, tests and nimble file.
-  LockMissing = "missing lock"  ## Project requiring packages holds lock.
-  ViewsRoot = "root views"  ## Root holds its glossary and README of each root folder.
-  FileEntry = "entry file"  ## Entry file stands, and `CLAUDE.md` imports it.
-  ViewsDomain = "domain views"  ## Domain holds its row, README and theme line.
-  ConflictMerge = "merge conflict"  ## Branch merges with base, so merge can be judged.
-  TreeSecond = "second tree"  ## Second tree is worktree of its own.
-  BuildMerge = "merge build"  ## Koch of merge with base builds.
-  Acronym = "acronym"  ## Acronym stands only where glossary lists it.
-  VerbProject = "project verb"  ## Verb of project runs green.
-  PackagesSystem = "system packages"  ## Driver names system packages of project.
-  Testament = "testament"  ## Testament runs each test of project green.
-  IncidentPrompt = "prompt incident"  ## Prompt states rule and cost, and names no incident.
-  SizePrompt = "prompt size"  ## Prompt holds at most `BYTES_PROMPT` bytes.
-  SizeConstitution = "constitution size"  ## Hold constitution to `BYTES_CONSTITUTION` bytes.
-  HeadingRead = "reading heading"  ## Reading order of role that `start` prints stands.
-  ProseOwn = "own prose"  ## Project keeping its own prose stands, with its suite.
-  SectionProcess = "process section"  ## Section of process that stamp leaves out stands.
-  TestCited = "cited test"  ## Test claim cites stands.
-  HeaderProvenance = "provenance header"  ## Header of record holds its table and fields.
-  StampStale = "stale stamp"  ## Rules row of record holds current stamp.
-  PortStale = "stale port"  ## Ported row of record holds stamp of sources it distils.
-  HeadingsRecord = "record headings"  ## Record heads sections by subject, each once, as ATX.
-  LengthRecord = "record length"  ## Record holds at most `LINES_RECORD` lines.
-  LengthSection = "section length"  ## Section of record holds at most `LINES_SECTION` lines.
-  CountProse = "count in prose"  ## Record names command that counts, never number.
-  LineRole = "role line"  ## Pull request opens with role its branch names.
-  LabelRole = "role label"  ## Pull request carries label of its role.
-  TitlePull = "pull request title"  ## Pull request title reads `type(scope): lowercase summary`.
-  ScopeTitle = "title scope"  ## Pull request title names scope of branch.
-  WidthTitle = "title width"  ## Pull request title holds at most `SUBJECT_MAX` runes.
-  SummarySection = "section summary"  ## Section of body opens with summary of one to three.
-  HeadingsBody = "body headings"  ## Body of pull request holds its headings, once, in order.
-  LengthBody = "body length"  ## Body of pull request shows at most `CHARACTERS_BODY` runes.
-  ToolSchema = "schema tool"  ## Tool of schemas fetches at its pin, and compares them alone.
-  CompileSchema = "schema compile"  ## Schema compiles.
-  SchemaBreaking = "breaking schema"  ## Schema change keeps each version base shipped.
-  PackageSchema = "schema package"  ## Schema folder keeps its package.
-  FilesContributor = "contributor files"  ## Curator writes in contributor project alone records.
-  NameBranch = "branch name"  ## Branch name follows grammar.
-  ScopeBranch = "branch scope"  ## Each path changed stands inside scope of branch.
+  AssetUnknown = "unknown asset"  ## Ask that asset named is declared in store.
+  FetchAsset = "asset fetch"  ## Ask that asset store declares fetches, and its digest checks.
+  RowPruned = "pruned row"
+    ## Ask that `Pruned` row names commit that touched record, as hex digits.
+  ConfigTypescript = "typescript config"
+    ## Ask that project holding TypeScript sets its `tsconfig.json`.
+  Drift = "drift"  ## Ask that branch reads each section and code of stamp that base changed.
+  ExportDead = "dead export"  ## Ask that routine exported is named by other module or suite.
+  SuiteCheck = "check suite"  ## Ask that module of check has its suite.
+  OptionsUsage = "usage options"
+    ## Ask that usage text prints each option parser takes, and no other.
+  VerbsUsage = "usage verbs"  ## Ask that usage text prints each verb dispatch names.
+  TableVerbs = "verbs table"  ## Ask that table of checks rows each dispatched verb, and no other.
+  MentionVerb = "verb mention"  ## Ask that mention of verb names one koch dispatches.
+  RuleCited = "cited rule"
+    ## Ask that each rule cited, as `VI.5`, stands in articles of constitution.
+  SectionCited = "cited section"  ## Ask that section cited stands in file cited.
+  LengthLog = "log length"  ## Ask that log of claims holds at most `ROWS_LOG` rows.
+  FormLog = "log form"  ## Ask that log of claims reads as reader of figures reads it.
+  FixTested = "test before fix"  ## Ask that fix follows commit of test that fails before it.
+  SubjectCommit = "commit subject"
+    ## Ask that commit subject reads `type(scope): lowercase summary`.
+  ScopeCommit = "commit scope"  ## Ask that commit scope names scope of branch.
+  WidthSubject = "commit subject width"
+    ## Ask that commit subject holds at most `SUBJECT_MAX` runes.
+  BodyCommit = "commit body"  ## Ask that commit body holds one sentence to line, in sentence case.
+  CommitRecord = "record commit"  ## Ask that record travels in `docs` commit of its own.
+  CompilerMissing = "missing compiler"  ## Ask that compiler serves pin of project.
+  CoverageFont = "font coverage"
+    ## Ask that font face project ships covers each character it draws.
+  LockUnreadable = "unreadable lock"  ## Ask that lock reads as JSON.
+  NimbleLock = "lock nimble"  ## Ask that copy of nimble file lock stores matches that file.
+  NameLock = "lock name"  ## Ask that lock names copy of nimble file after nimble file of project.
+  CommitCheckout = "checkout commit"
+    ## Ask that checkout stands at commit lock holds, after restore.
+  CheckoutMissing = "missing checkout"  ## Ask that checkout lock names stands after restore.
+  RestoreDependency = "dependency restore"  ## Ask that restore of dependencies matches lock.
+  RestoreNode = "node restore"  ## Ask that node restore runs, with npm on `PATH`.
+  ParagraphDuplicate = "duplicate paragraph"  ## Ask that paragraph appears once (duty 10).
+  LengthParagraph = "paragraph length"
+    ## Ask that paragraph holds at most `SENTENCES_PARAGRAPH` sentences.
+  LengthSentence = "sentence length"  ## Ask that sentence holds at most `WORDS_SENTENCE` words.
+  WordApproved = "approved word"  ## Ask that word stands in approved dictionary.
+  NameUnknown = "unknown name"  ## Ask that name given to `fix` matches file git lists.
+  NimbleLocked = "locked nimble"  ## Ask that nimble file whose copy lock holds stays as written.
+  BackendCompile = "compile backend"
+    ## Ask that file compiles on backend of its pin, for semantic pass.
+  HostFont = "font host"  ## Ask that page ships its font face rather than linking font host.
+  StackFont = "font stack"  ## Ask that stack leads with family X.8 names.
+  FamilyHeading = "heading family"  ## Ask that heading takes serif family of X.8.
+  LigaturesFont = "font ligatures"  ## Ask that source setting mono family enables its ligatures.
+  LoadFace = "font face load"  ## Ask that font face page ships loads.
+  FaceSystem = "system font face"  ## Ask that no character falls to font face of system.
+  SynthesisBold = "bold synthesis"  ## Ask that page ships font face of each weight it draws.
+  CollectorFont = "font collector"  ## Ask that collector reads each place of control page, whole.
+  FacesWritten = "written font faces"
+    ## Ask that drive writes what collector read, and file resolves.
+  FormGlossary = "glossary form"
+    ## Ask that glossary holds its headings, standards and terms in form.
+  StandardRoot = "root standard"
+    ## Ask that standard two projects list stands in root glossary alone.
+  WordPeople = "word for people"  ## Ask that glossary writes agreed term for people.
+  PathMachine = "machine path"  ## Ask that source names no path of one machine.
+  ImportProject = "project import"
+    ## Ask that import of other project goes through package lock pins.
+  ImportDriver = "driver import"  ## Ask that driver imports no package.
+  JustificationLanguage = "language justification"
+    ## Ask that gated language carries justification.
+  IndexEntry = "entry index"  ## Ask that index folder holds README and its member folders alone.
+  NameProject = "project name"  ## Ask that project folder reads `[a-z][a-z0-9_]*`.
+  PlacePage = "page place"  ## Ask that page stands under folder of pages.
+  BuildTracked = "tracked build"  ## Ask that build output and vendored source stay untracked.
+  PlaceShell = "shell place"  ## Ask that shell lives in folder of hook glue alone.
+  KindFile = "file kind"  ## Ask that kind of each file is one checker reads.
+  LayoutRoot = "root layout"  ## Ask that root holds files and folders of layout alone.
+  RegistryDomain = "domain registry"  ## Ask that domain folder stands in registry.
+  FilesProject = "project files"  ## Ask that project holds its file, tests and nimble file.
+  LockMissing = "missing lock"  ## Ask that project requiring packages holds lock.
+  ViewsRoot = "root views"  ## Ask that root holds its glossary and README of each root folder.
+  FileEntry = "entry file"  ## Ask that entry file stands, and `CLAUDE.md` imports it.
+  ViewsDomain = "domain views"  ## Ask that domain holds its row, README and theme line.
+  ConflictMerge = "merge conflict"  ## Ask that branch merges with base, so merge can be judged.
+  TreeSecond = "second tree"  ## Ask that second tree is worktree of its own.
+  BuildMerge = "merge build"  ## Ask that koch of merge with base builds.
+  Acronym = "acronym"  ## Ask that acronym stands only where glossary lists it.
+  VerbProject = "project verb"  ## Ask that verb of project runs green.
+  PackagesSystem = "system packages"  ## Ask that driver names system packages of project.
+  Testament = "testament"  ## Ask that testament runs each test of project green.
+  IncidentPrompt = "prompt incident"
+    ## Ask that prompt states rule and cost, and names no incident.
+  SizePrompt = "prompt size"  ## Ask that prompt holds at most `BYTES_PROMPT` bytes.
+  SizeConstitution = "constitution size"
+    ## Ask that constitution holds at most `BYTES_CONSTITUTION` bytes.
+  HeadingRead = "reading heading"  ## Ask that reading order of role that `start` prints stands.
+  ProseOwn = "own prose"  ## Ask that project keeping its own prose stands, with its suite.
+  SectionProcess = "process section"  ## Ask that section of process that stamp leaves out stands.
+  TestCited = "cited test"  ## Ask that test claim cites stands.
+  HeaderProvenance = "provenance header"  ## Ask that header of record holds its table and fields.
+  StampStale = "stale stamp"  ## Ask that rules row of record holds current stamp.
+  PortStale = "stale port"  ## Ask that ported row of record holds stamp of sources it distils.
+  HeadingsRecord = "record headings"
+    ## Ask that record heads sections by subject, each once, as ATX.
+  LengthRecord = "record length"  ## Ask that record holds at most `LINES_RECORD` lines.
+  LengthSection = "section length"
+    ## Ask that section of record holds at most `LINES_SECTION` lines.
+  CountProse = "count in prose"  ## Ask that record names command that counts, never number.
+  LineRole = "role line"  ## Ask that pull request opens with role its branch names.
+  LabelRole = "role label"  ## Ask that pull request carries label of its role.
+  TitlePull = "pull request title"
+    ## Ask that pull request title reads `type(scope): lowercase summary`.
+  ScopeTitle = "title scope"  ## Ask that pull request title names scope of branch.
+  WidthTitle = "title width"  ## Ask that pull request title holds at most `SUBJECT_MAX` runes.
+  SummarySection = "section summary"
+    ## Ask that section of body opens with summary of one to three sentences.
+  HeadingsBody = "body headings"
+    ## Ask that body of pull request holds its headings, once, in order.
+  LengthBody = "body length"
+    ## Ask that body of pull request shows at most `CHARACTERS_BODY` runes.
+  ToolSchema = "schema tool"
+    ## Ask that tool of schemas fetches at its pin, and compares them alone.
+  CompileSchema = "schema compile"  ## Ask that schema compiles.
+  SchemaBreaking = "breaking schema"  ## Ask that schema change keeps each version base shipped.
+  PackageSchema = "schema package"  ## Ask that schema folder keeps its package.
+  FilesContributor = "contributor files"
+    ## Ask that curator writes in contributor project alone records.
+  NameBranch = "branch name"  ## Ask that branch name follows grammar.
+  ScopeBranch = "branch scope"  ## Ask that each path changed stands inside scope of branch.
   SectionsKept = "kept sections"
-    ## Merge keeps each `##` section of record that one parent added since merge base.
-  PinCompiler = "compiler pin"  ## Nimble file pins compiler exactly.
-  PinDriver = "driver pin"  ## Driver project pins version, never commit.
-  VersionDriver = "driver version"  ## Workflow states driver version pin holds.
-  PinKnoller = "knoller pin"  ## Project driver importing by path pins driver version.
-  ScopesWorkflow = "workflow scopes"  ## Permissions of workflow grant scope its steps use.
-  WindowRecent = "recent window"  ## Schedule and `DAYS_RECENT` name one window.
-  MainCommit = "commit to main"  ## No commit lands on `main`.
-  RewriteHistory = "history rewrite"  ## No push rewrites history remote holds.
-  VerifyPush = "push verify"  ## No push skips pre-push hook.
-  KeywordClosing = "closing keyword"  ## Closing keyword stands before issue on line of its own.
-  RolePost = "post role"  ## Post opens with its role line.
-  TitleIssue = "issue title"  ## Issue title is claim, never subject of commit.
-  LabelIssue = "issue label"  ## Issue carries role label of its work.
-  BodyPost = "post body"  ## Body of `gh api` post is file hook reads before command runs.
-  Decision = "decision"  ## Decision of sign-off holds its parts, in form.
-  RowsSignoff = "sign-off rows"  ## Rows of sign-off hold their cells, states and order.
-  RulesCarried = "carried rules"  ## Sign-off names each carried rule once.
-  GroupsSignoff = "sign-off groups"  ## Groups of sign-off open with bold line, one per request.
-  Signoff = "sign-off"  ## Sign-off holds its parts, in order and form.
-  GroupsKept = "kept groups"  ## Sign-off keeps each group and item sign-off before it held.
-  NumberBare = "bare number"  ## First mention of number is link with description.
-  LinkReference = "reference link"  ## Link stands inline, never by reference.
-  ReferenceBare = "bare reference"  ## First citation of article gives its description.
-  EndTurn = "turn end"  ## Turn that pushed or posted ends with sign-off or working line.
-  ReadIssues = "issue read"  ## Sign-off follows read of open issues of role.
-  PictureSent = "picture sent"  ## Done row of carried rule 4 naming picture follows file sent.
-  Prediction = "prediction"  ## Call of subagent follows block of prediction.
+    ## Ask that merge keeps each `##` section of record that one parent added since merge base.
+  PinCompiler = "compiler pin"  ## Ask that nimble file pins compiler exactly.
+  PinDriver = "driver pin"  ## Ask that driver project pins version, never commit.
+  VersionDriver = "driver version"  ## Ask that workflow states driver version pin holds.
+  PinKnoller = "knoller pin"  ## Ask that project driver importing by path pins driver version.
+  ScopesWorkflow = "workflow scopes"  ## Ask that permissions of workflow grant scope its steps use.
+  WindowRecent = "recent window"  ## Ask that schedule and `DAYS_RECENT` name one window.
+  MainCommit = "commit to main"  ## Ask that no commit lands on `main`.
+  RewriteHistory = "history rewrite"  ## Ask that no push rewrites history remote holds.
+  VerifyPush = "push verify"  ## Ask that no push skips pre-push hook.
+  KeywordClosing = "closing keyword"
+    ## Ask that closing keyword stands before issue on line of its own.
+  RolePost = "post role"  ## Ask that post opens with its role line.
+  TitleIssue = "issue title"  ## Ask that issue title is claim, never subject of commit.
+  LabelIssue = "issue label"  ## Ask that issue carries role label of its work.
+  BodyPost = "post body"  ## Ask that body of `gh api` post is file hook reads before command runs.
+  Decision = "decision"  ## Ask that decision of sign-off holds its parts, in form.
+  RowsSignoff = "sign-off rows"  ## Ask that rows of sign-off hold their cells, states and order.
+  RulesCarried = "carried rules"  ## Ask that sign-off names each carried rule once.
+  GroupsSignoff = "sign-off groups"
+    ## Ask that groups of sign-off open with bold line, one per request.
+  Signoff = "sign-off"  ## Ask that sign-off holds its parts, in order and form.
+  GroupsKept = "kept groups"
+    ## Ask that sign-off keeps each group and item sign-off before it held.
+  NumberBare = "bare number"  ## Ask that first mention of number is link with description.
+  LinkReference = "reference link"  ## Ask that link stands inline, never by reference.
+  ReferenceBare = "bare reference"  ## Ask that first citation of article gives its description.
+  EndTurn = "turn end"  ## Ask that turn that pushed or posted ends with sign-off or working line.
+  ReadIssues = "issue read"  ## Ask that sign-off follows read of open issues of role.
+  PictureSent = "picture sent"
+    ## Ask that done row of carried rule 4 naming picture follows file sent.
+  Prediction = "prediction"  ## Ask that call of subagent follows block of prediction.
   TablesPrediction = "prediction tables"
-    ## Tables of prediction give each claim number, text, confidence or rising percentiles, and
-    ##   criterion.
-  TableReflection = "reflection table"  ## Reflection holds table of each claim predicted.
-  LineReflection = "reflection line"  ## Line `**Subagent:**` of reflection gives tokens and cost.
-  Reflection = "reflection"  ## Report of critic takes reflection of its own.
-  CheckPush = "push check"  ## Commit pushed is one `koch check` passed.
+    ## Ask that tables of prediction give each claim number, text, confidence or rising
+    ##   percentiles, and criterion.
+  TableReflection = "reflection table"  ## Ask that reflection holds table of each claim predicted.
+  LineReflection = "reflection line"
+    ## Ask that line `**Subagent:**` of reflection gives tokens and cost.
+  Reflection = "reflection"  ## Ask that report of critic takes reflection of its own.
+  CheckPush = "push check"  ## Ask that commit pushed is one `koch check` passed.
 
 
 func id*(check: Check): string =

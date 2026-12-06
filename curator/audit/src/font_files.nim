@@ -24,16 +24,18 @@ type DecodeBrotli = proc (
 
 
 const  #  TODO: Document.
-  LIBRARY_BROTLI = "libbrotlidec.so(|.1)"  ## Library `libbrotli1` installs, as `dynlib` names it.
-  SIGNATURE_WOFF2 = "wOF2"  ## Bytes `woff2` file opens with; OpenType and TrueType open otherwise.
-  FLAG_CMAP = 0  ## Known-tag index `woff2` directory gives `cmap`.
-  FLAG_HMTX = 3  ## Known-tag index of `hmtx`, transformed at version `1`.
-  FLAG_GLYF = 10  ## Known-tag index of `glyf`, transformed at version `0`.
-  FLAG_LOCA = 11  ## Known-tag index of `loca`, transformed at version `0`.
-  FLAG_ARBITRARY = 63  ## Index saying four-byte tag follows.
+  LIBRARY_BROTLI = "libbrotlidec.so(|.1)"
+    ## Name library `libbrotli1` installs, as `dynlib` names it.
+  SIGNATURE_WOFF2 = "wOF2"
+    ## Spell bytes `woff2` file opens with; OpenType and TrueType open otherwise.
+  FLAG_CMAP = 0  ## Mark `cmap` by known-tag index `woff2` directory gives it.
+  FLAG_HMTX = 3  ## Mark `hmtx` by known-tag index, transformed at version `1`.
+  FLAG_GLYF = 10  ## Mark `glyf` by known-tag index, transformed at version `0`.
+  FLAG_LOCA = 11  ## Mark `loca` by known-tag index, transformed at version `0`.
+  FLAG_ARBITRARY = 63  ## Mark that four-byte tag follows.
   CONTROL_MAX* = 0x1F
-    ## Last control character below space; none draws, so codepoints read leave them out.
-  CODEPOINT_COUNT = 0x110000  ## Codepoints Unicode defines, `0` to `10ffff`.
+    ## Bound last control character below space; none draws, so codepoints read leave them out.
+  CODEPOINT_COUNT = 0x110000  ## Count codepoints Unicode defines, `0` to `10ffff`.
 
 
 func uint16At(bytes: string, at: int): int =

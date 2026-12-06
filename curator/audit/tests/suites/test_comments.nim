@@ -7,10 +7,10 @@ import ../../src/[claims_log, comments, kinds]
 
 
 const  #  TODO: Document.
-  SEED_TEXTS = 7  ## Seed of random texts that rows of log quote.
-  COUNT_TEXTS = 2_000  ## Rows of log written, one for each random text.
+  SEED_TEXTS = 7  ## Hold seed of random texts that rows of log quote.
+  COUNT_TEXTS = 2_000  ## Count rows of log written, one for each random text.
   CHARS_TEXT = ['"', '\\', '\'', '#', ' ', 'a', '\t', '\n']
-    ## Characters each text draws from: those that open, close or escape string, and others.
+    ## List characters each text draws from: those that open, close or escape string, and others.
 
 
 func texts(source: string, syntax: Syntax): seq[string] =

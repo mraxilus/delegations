@@ -8,7 +8,8 @@ import ../../src/[domains, findings, prose_own]
 import ./fixtures
 
 
-const SUITE = "tests/suites/test_prose_own.nim"  ## Suite entry names, relative to its project.
+const SUITE = "tests/suites/test_prose_own.nim"
+  ## Locate suite entry names, relative to its project.
 
 
 

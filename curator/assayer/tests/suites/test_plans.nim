@@ -8,12 +8,12 @@ import ../../src/assayer/[headers, plans]
 
 
 const  #  TODO: Document.
-  COMPILER = "/opt/nim/bin/nim"  ## Compiler every run of suite takes.
-  COMPILER_SPACED = "/opt/my nim/bin/nim"  ## Compiler whose path shell must read quoted.
-  NODE = "/usr/bin/node"  ## Node.js every JavaScript run of suite takes.
-  ROOT = "/work"  ## Working directory every run of suite resolves against.
-  FILE = "tests/test_k.nim"  ## Test file every run of suite plans, relative to `ROOT`.
-  COUNT_MATRIX_MAX = 3  ## Configurations matrix holds at most, in law over every combination.
+  COMPILER = "/opt/nim/bin/nim"  ## Name compiler every run of suite takes.
+  COMPILER_SPACED = "/opt/my nim/bin/nim"  ## Name compiler whose path shell must read quoted.
+  NODE = "/usr/bin/node"  ## Name Node.js every JavaScript run of suite takes.
+  ROOT = "/work"  ## Name working directory every run of suite resolves against.
+  FILE = "tests/test_k.nim"  ## Name test file every run of suite plans, relative to `ROOT`.
+  COUNT_MATRIX_MAX = 3  ## Bound configurations matrix holds, in law over every combination.
 
 
 func headerWith(targets: set[Target], count: int): Header =

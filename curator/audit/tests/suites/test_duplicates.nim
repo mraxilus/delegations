@@ -8,7 +8,7 @@ import ../../src/[duplicates, findings]
 
 const LONG = "one two three four five six seven eight nine ten eleven twelve thirteen " &
   "fourteen fifteen sixteen seventeen eighteen nineteen twenty one two three four five"
-  ## Paragraph of exactly `WORDS_PARAGRAPH` words.
+  ## Hold paragraph of exactly `WORDS_PARAGRAPH` words.
 
 
 
