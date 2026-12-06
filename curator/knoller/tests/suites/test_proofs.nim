@@ -10,8 +10,8 @@ import ../../src/knoller/[chain, parentheses, proofs, reports]
 
 
 const  #  TODO: Document.
-  NIM = getCurrentCompilerExe()  ## Compiler building suite, whose parser answers.
-  HEAD = "{.experimental: \"strictFuncs\".}\n\n"  ## Opening of module chain writes nothing to.
+  NIM = getCurrentCompilerExe()  ## Locate compiler building suite, whose parser answers.
+  HEAD = "{.experimental: \"strictFuncs\".}\n\n"  ## Open module chain writes nothing to.
 
 
 proc provenBy(sources: openArray[string]): seq[seq[int]] =
@@ -79,13 +79,13 @@ suite "Proofs":
 
 
   test "chain removes what parser proves and nothing more, and second run writes nothing":
-    for (given, mended) in [
+    for (given, wanted) in [
       ("let s = @(x)  ## S.\n", "let s = @x  ## S.\n"),
       ("links = @(PAIRS[task.pair][0])\n", "links = @(PAIRS[task.pair][0])\n"),
       ("let x = (a.b(c)[i]) + @(f(a))  ## X.\n", "let x = a.b(c)[i] + @(f(a))  ## X.\n"),
     ]:
-      check (HEAD & given).fixedBy == HEAD & mended
-      check (HEAD & mended).fixedBy == HEAD & mended  # second run writes nothing
+      check (HEAD & given).fixedBy == HEAD & wanted
+      check (HEAD & wanted).fixedBy == HEAD & wanted  # second run writes nothing
 
 
   test "unreadable source keeps every group; glyph is operator to 2.4.0":

@@ -7,11 +7,11 @@ import std/[atomics, sequtils, typedthreads, unittest]
 import ../../src/knoller/pools
 
 
-const BARRIER = 4  ## Jobs that must stand at barrier at once before any leaves it.
+const BARRIER = 4  ## Count jobs that must stand at barrier at once before any leaves it.
 
 var  #  TODO: Document.
-  ARRIVED: Atomic[int]  ## Jobs that reached barrier of side-by-side test.
-  STARTED: Atomic[int]  ## Jobs that started in test of exception.
+  ARRIVED: Atomic[int]  ## Count jobs that reached barrier of side-by-side test.
+  STARTED: Atomic[int]  ## Count jobs that started in test of exception.
 
 
 func squared(n: int): int = n * n  ## Answer square of job, so answer names job it came from.

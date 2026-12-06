@@ -10,14 +10,14 @@ import ../../src/knoller/[command, idioms, reports]
 
 
 const  #  TODO: Document.
-  CLEAN = "## Do.\n\n{.experimental: \"strictFuncs\".}\n\nexpandMacros:\n  defineMultivectors()\n"
-    ## Module whose build-time printer breaks no rule of knoller but debug output.
+  CLEAN = "## Run.\n\n{.experimental: \"strictFuncs\".}\n\nexpandMacros:\n  defineMultivectors()\n"
+    ## Hold module whose build-time printer breaks no rule of knoller but debug output.
   MULTIVECTORS = "\nexpandMacros:\n  defineMultivectors()\n"
-    ## Lines 82 to 84 of `pga/multivectors.nim` of PGA library at `3d9696e`: each build prints
+    ## Quote lines 82 to 84 of `pga/multivectors.nim` of PGA library at `3d9696e`: each build prints
     ##   type section macro emits, and nothing reads it.
-  NIMBLE = "pga.nimble"  ## Nimble file of package, at its root.
+  NIMBLE = "pga.nimble"  ## Name nimble file of package, at its root.
   WARNING = "code leaves no debug output, which nothing reads; got `"
-    ## Opening of message of each warning.
+    ## Open message of each warning.
 
 
 func warned(path, source: string): seq[(int, string)] =

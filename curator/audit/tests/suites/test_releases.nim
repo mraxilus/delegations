@@ -9,20 +9,21 @@ import ./fixtures
 
 
 const  #  TODO: Document.
-  PATH_DRIVER = "curator/audit/audit.nimble"  ## Nimble file of driver, whose pin notice reads.
-  PATH_KNOLLER = "curator/knoller/knoller.nimble"  ## Curator project pinned with driver.
+  PATH_DRIVER = "curator/audit/audit.nimble"
+    ## Locate nimble file of driver, whose pin notice reads.
+  PATH_KNOLLER = "curator/knoller/knoller.nimble"  ## Locate curator project pinned with driver.
   PATH_RICTADNI = "contributor/bangu/rictadni/rictadni.nimble"
-    ## Contributor project, pinned to `2.4.0` on 2026-11-26.
+    ## Locate contributor project, pinned to `2.4.0` on 2026-11-26.
   SERIES_SERVED = [
     ("1.6", @[0, 1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20]),
     ("2.0", @[0, 2, 4, 6, 8, 10, 12, 14, 16]),
     ("2.2", @[0, 2, 4, 6, 8, 10, 12, 14]),
     ("2.4", @[0, 2]),
   ]
-    ## Patches of each series nim-lang.org served, read by HEAD of each `linux_x64` tarball
+    ## List patches of each series nim-lang.org served, read by HEAD of each `linux_x64` tarball
     ##   from patch 0 to 24, 2026-11-26; `1.6.1` is odd patch it serves.
-  COUNT_SERVED = 31  ## Releases `SERIES_SERVED` holds, each read as pin once below.
-  COUNT_SUBSETS = 8  ## Subsets of three newer series, each read once below.
+  COUNT_SERVED = 31  ## Count releases `SERIES_SERVED` holds, each read as pin once below.
+  COUNT_SUBSETS = 8  ## Count subsets of three newer series, each read once below.
 
 
 func versionsServed(): seq[string] =

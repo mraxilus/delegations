@@ -231,13 +231,24 @@ weight t. It is a dual number under the rigid metric, a complex number at cga4d 
 split-complex number at cga3d and cga6d.
 _Avoid_: magnitude, dual number, dual scalar
 
+**Even antigrade**:
+The parity of the bases whose antigrade, the dimension count less the grade, is even, and of a
+multivector that holds only them. A motion operator has even antigrade at every algebra.
+_Avoid_: antieven
+
+**Odd antigrade**:
+The parity of the bases whose antigrade, the dimension count less the grade, is odd, and of a
+multivector that holds only them. A reflection operator has odd antigrade at every algebra.
+_Avoid_: antiodd
+
 **Motion operator**:
-An even product of reflections in planes or spheres, taken as one element. It acts by the
-sandwich 𝐕 ⟇ 𝐮 ⟇ 𝐕̰. In the rigid algebra it is Lengyel's motor. In the conformal algebra it
-covers translation, rotation, transversion and dilation.
+An even product of reflections in lines, planes, circles or spheres, taken as one element. It
+acts by the sandwich 𝐕 ⟇ 𝐮 ⟇ 𝐕̰. It is Lengyel's motor, in the rigid and the conformal algebra.
+In the conformal algebra it covers translation, rotation, transversion and dilation.
 _Avoid_: versor, even versor, rotor, spinor
 
 **Reflection operator**:
-An odd product of reflections in planes or spheres, applied the same way. In the rigid algebra
-it is Lengyel's flector. In the conformal algebra it covers the inversion `RoundSphere`.
+An odd product of reflections in lines, planes, circles or spheres, taken as one element. It acts
+by the sandwich −𝐅 ⟇ 𝐮 ⟇ 𝐅̰. It is Lengyel's flector, in the rigid and the conformal algebra. In
+the conformal algebra it covers the inversion in a sphere, or in a circle at cga4d.
 _Avoid_: versor, odd versor

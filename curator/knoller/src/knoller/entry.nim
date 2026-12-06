@@ -18,27 +18,28 @@ import ./[declared, reports, tokens, views]
 
 
 const  #  TODO: Document.
-  GUARD_MAIN* = "when isMainModule:"  ## Block that makes module entry of program (STYLE.md §1).
+  GUARD_MAIN* = "when isMainModule:"  ## Open block making module entry of program (STYLE.md §1).
   PRAGMAS_MODULE = @MARKS_FOREIGN & @["global", "threadvar"]
-    ## Pragmas binding name at module level alone, or across foreign boundary (`MARKS_FOREIGN`),
-    ##   never in routine.
+    ## List pragmas binding name at module level alone, or across foreign boundary
+    ##   (`MARKS_FOREIGN`), never in routine.
   KEYWORDS_MODULE = ["converter", "export", "from", "import", "include", "method"]
-    ## Keywords opening statement module level holds alone, or bringing what routine may not
+    ## List keywords opening statement module level holds alone, or bringing what routine may not
     ##   hold, as `include` brings exported declarations.
-  ROUTINE_ENTRY* = "main"  ## Routine entry block calls (V.10).
+  ROUTINE_ENTRY* = "main"  ## Name routine entry block calls (V.10).
   HELP_ENTRY = "move the code that binds into `proc main`"
-    ## What reader does about binding of entry block, before why fix refuses it where it does.
+    ## Tell what reader does about binding of entry block, before why fix refuses it where it does.
 
 
 type  #  TODO: Document.
   BlockEntry* = object
     ## Define entry block of module, bindings it holds, and why fix cannot move its body (V.10).
-    head: int  ## Zero-based line of `when isMainModule:`; `-1` where none is read.
-    first: int  ## Zero-based first line of body, leading blank lines left out.
-    last: int  ## Zero-based last line of body; comment opening line below it stays below block.
-    indent: int  ## Indent of body's first line of code.
-    bindings*: seq[(int, string)]  ## One-based line and name of each binding block holds.
-    refusal*: string  ## Why fix leaves block to hand; empty where body moves into `proc main`.
+    head: int  ## Locate `when isMainModule:` by zero-based line; `-1` where none is read.
+    first: int  ## Locate zero-based first line of body, leading blank lines left out.
+    last: int
+      ## Locate zero-based last line of body; comment opening line below it stays below block.
+    indent: int  ## Count indent of body's first line of code.
+    bindings*: seq[(int, string)]  ## List one-based line and name of each binding block holds.
+    refusal*: string  ## Say why fix leaves block to hand; empty where body moves into `proc main`.
 
 
 func blockEntry*(source: string): BlockEntry =

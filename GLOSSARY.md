@@ -28,6 +28,11 @@ standard.
 - **Acronyms that a layman knows**, selected by the Architect: `3D`, `ID`, `JSON`, `URL`, `UI`,
   `RGB`, `RGBA`, `GIF`, `PNG`, `FOV`, `GL`, `GUI`, `DOM` and `fps`. Article V.9 keeps a layman
   as the test, and this list is the record of what passed it.
+- **The LessWrong wiki**, LessWrong, as read on 2026-12-05: each concept that a page at
+  `lesswrong.com/w` names, selected by the Architect. Such a term serves as a term of computer
+  science does, with the meaning that its page gives. This entry allows the words of each term,
+  and no acronym. So an acronym from the wiki stays only where a glossary defines it, as one of
+  computer science does (Article V.9).
 
 ## Language
 
@@ -76,8 +81,8 @@ GUIDE.md and CONTRIBUTOR.md.
 _Avoid_: rules, law, guidelines, policy
 
 **Entry file**:
-The one file at the root that each harness reads first. It names the reading order and the file
-of each role.
+The one file at the root that each harness reads first. It sends a delegate first to Claims and
+evidence in the constitution, then names the reading order and the file of each role.
 _Avoid_: agent file, root prompt
 
 **Stamp**:

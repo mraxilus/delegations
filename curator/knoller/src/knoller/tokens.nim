@@ -28,37 +28,37 @@ import ./views
 
 type  #  TODO: Document.
   KindToken* {.pure.} = enum  ## Define what one token is, as layout rules tell tokens apart.
-    Word  ## Identifier or keyword, e.g. `proc`, `x`.
-    Quoted  ## Name in backticks, e.g. `` `+` ``.
-    Number  ## Numeric literal, sign and suffix included, e.g. `-1`, `0xFF'u8`.
-    Text  ## String literal of any form, e.g. `"a"`, `r"a"`, `"""a"""`.
-    Character  ## Character literal, e.g. `'a'`.
-    Comment  ## Line, doc or block comment.
-    Operator  ## Run of operator characters, `=`, `:`, `.` and `..` among them.
-    Open  ## Opening bracket: `(`, `[`, `{`, `{.`, `[.`, `(.`, `[:`.
-    Close  ## Closing bracket: `)`, `]`, `}`, `.}`, `.]`, `.)`.
-    Comma  ## Separator `,`.
-    Semicolon  ## Separator `;`.
+    Word  ## Mark identifier or keyword, e.g. `proc`, `x`.
+    Quoted  ## Mark name in backticks, e.g. `` `+` ``.
+    Number  ## Mark numeric literal, sign and suffix included, e.g. `-1`, `0xFF'u8`.
+    Text  ## Mark string literal of any form, e.g. `"a"`, `r"a"`, `"""a"""`.
+    Character  ## Mark character literal, e.g. `'a'`.
+    Comment  ## Mark line, doc or block comment.
+    Operator  ## Mark run of operator characters, `=`, `:`, `.` and `..` among them.
+    Open  ## Mark opening bracket: `(`, `[`, `{`, `{.`, `[.`, `(.`, `[:`.
+    Close  ## Mark closing bracket: `)`, `]`, `}`, `.}`, `.]`, `.)`.
+    Comma  ## Mark separator `,`.
+    Semicolon  ## Mark separator `;`.
 
   Token* = object  ## Define one token: kind, byte span in source, line it opens on.
     kind*: KindToken
-    first*: int  ## Byte offset of first character.
-    after*: int  ## Byte offset after last character.
-    line*: int  ## Zero-based line token opens on.
+    first*: int  ## Locate first character by byte offset.
+    after*: int  ## Bound token by byte offset after last character.
+    line*: int  ## Locate token by zero-based line it opens on.
 
 
 const  #  TODO: Document.
   CHARS_OPERATOR = {
     '!', '$', '%', '&', '*', '+', '-', '.', '/', ':', '<', '=', '>', '?', '@', '\\', '^', '|', '~',
   }
-    ## Characters operator is built from (`OpChars`).
+    ## List characters operator is built from (`OpChars`).
   GLYPHS_OPERATOR = [
     "±", "×", "∘", "∙", "∧", "∨", "∩", "∪", "⊓", "⊔", "⊕", "⊖", "⊗", "⊘", "⊙", "⊛", "⊞", "⊟", "⊠",
     "⊡", "■", "□", "★", "☆", "⟇", "⟑", "⩓", "⩔",
   ]
-    ## Unicode glyphs operator is built from (`unicodeOprLen`), set of 2.4.0 and 2.4.2.
+    ## List Unicode glyphs operator is built from (`unicodeOprLen`), set of 2.4.0 and 2.4.2.
   NEGATION_AFTER = {' ', '\t', '\n', '\r', ',', ';', '(', '[', '{'}
-    ## Characters before `-` that make `-<digit>` number (`UnaryMinusWhitelist`).
+    ## List characters before `-` that make `-<digit>` number (`UnaryMinusWhitelist`).
   KEYWORDS = [
     "addr", "and", "as", "asm", "bind", "block", "break", "case", "cast", "concept", "const",
     "continue", "converter", "defer", "discard", "distinct", "div", "do", "elif", "else", "end",
@@ -67,17 +67,17 @@ const  #  TODO: Document.
     "notin", "object", "of", "or", "out", "proc", "ptr", "raise", "ref", "return", "shl", "shr",
     "static", "template", "try", "tuple", "type", "using", "var", "when", "while", "xor", "yield",
   ]
-    ## Words lexer reads as keywords (`TokType`), never as identifiers.
+    ## List words lexer reads as keywords (`TokType`), never as identifiers.
   KEYWORDS_ROUTINE = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
-    ## Keywords opening routine, its type, or lambda.
-  INTERPOLATORS* = ["&", "fmt"]  ## Prefixes of string strformat interpolates (`&"…{x}…"`).
-  STEP_UNREAD* = 2  ## Spaces after `#` that mark doc Nim reads not (VI.9; D1 b of #1020).
+    ## List keywords opening routine, its type, or lambda.
+  INTERPOLATORS* = ["&", "fmt"]  ## List prefixes of string strformat interpolates (`&"…{x}…"`).
+  STEP_UNREAD* = 2  ## Count spaces after `#` that mark doc Nim reads not (VI.9; D1 b of #1020).
   MARK_UNREAD* = "#" & ' '.repeat(STEP_UNREAD)  ## Mark opening doc Nim reads not.
   KINDS_OPERAND_ENDING = {
     KindToken.Word, KindToken.Quoted, KindToken.Number, KindToken.Text, KindToken.Character,
     KindToken.Close,
   }
-    ## Kinds of token operand may end on; operator glued after one is binary.
+    ## List kinds of token operand may end on; operator glued after one is binary.
 
 
 func glyphLength(source: string, at: int): int =

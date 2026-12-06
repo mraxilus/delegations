@@ -11,7 +11,7 @@ const OUTSIDE = @[
   "README.md", "curator/audit/src/audit.nim", "curator/probe/README.md",
   "contributor/ronri/beta/x.nim", "contributor/bangu/other/x.nim",
 ]
-  ## Paths outside `contributor/<domain>/alpha/` for every domain.
+  ## List paths outside `contributor/<domain>/alpha/` for every domain.
 
 
 

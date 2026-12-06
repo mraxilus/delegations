@@ -12,7 +12,7 @@ import ../../src/knoller/[blanks, chain, declarations, fences, reports, rules, t
 
 
 const DIRECTORY_SOURCE = currentSourcePath().parentDir.parentDir.parentDir / "src"
-  ## Package sources whose every string literal names no article.
+  ## Locate package sources whose every string literal names no article.
 
 
 func isCiting(text: string): bool =
@@ -66,7 +66,7 @@ suite "Rules":
     let
       suites = "import std/unittest\nsuite \"A\":\n  test \"a\":\n    check true\n"
       defaults = "proc f(n: int = 1) = discard\n"
-      fenced = "let A = 1  ## One.\n" & FENCE_OFF & "\nlet B = 1+2  ## Sum.\n" & FENCE_ON & "\n"
+      fenced = "let A = 1  ## Set.\n" & FENCE_OFF & "\nlet B = 1+2  ## Add.\n" & FENCE_ON & "\n"
       found =
           checkBlanks("tests/test_a.nim", suites, "a.nimble") & checkDefaults("a.nim", defaults) &
           checkFenceHeld("a.nims", fenced, Dialect.Script)

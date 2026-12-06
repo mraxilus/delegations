@@ -7,9 +7,9 @@ bases that the terms reach. A full operator takes the three steps of pin, whatev
 𝐦 is. The alias `transform` of `pga.nim` reads the operator.
 
 **What it is for.** At pin a transform spells three steps, two antiproducts and an antireverse,
-which is gap cause D08. With this proposal the transform by a motor type is one function. At
-rga4d it spends 82 multiplies and 113 adds and subtractions, where the chain spends 384
-and 352. Each transform there then runs at ×0.27 of pin. A typed point and line at rga3d spend the
+which is gap cause D08. With this proposal the transform by a motor type is one function. At rga4d
+it spends 82 multiplies and 113 adds and subtractions, where the chain spends 384 and 352. Each
+transform there then runs at ×0.26 to ×0.27 of pin. A typed point and line at rga3d spend the
 multiplies and adds of Lengyel's code. At rga4d a typed point and plane spend his multiplies and 3
 adds more, and a line 1 multiply and 16 adds more.
 
@@ -23,20 +23,20 @@ of a program. The macro holds 142 lines of Nim, where three forms held 226.
 The library has no operator for a transform. So the catalogue spells each transform by motor as
 `((n ⟇ m) ⟇ (~∘ n))`. The gap list names the five transform measurands under D08. Each step
 writes a whole multivector, and the next step reads it. Each antiproduct reads every pair of
-bases, though a motor holds the antieven bases alone.
+bases, though a motor holds the bases of even antigrade alone.
 
 At rga4d the reference transforms a point in 35 multiplies, a line in 52 and a plane in 35. The
-chain spends 384 on each, and runs 100 to 125 ns against 10.5 to 16 ns of the reference, in the
-runtime baselines.
+chain spends 384 on each, and runs 94.5 to 97.0 ns against 9.1 to 13.0 ns of the reference, in
+the runtime baselines.
 
 ## Idea
 
 - **Terms from types.** `constructSandwich` expands 𝐧 ⟇ 𝐦 ⟇ 𝐧̰ term by term, from
   `CAYLEYS_WEDGE_DOT.anti` and `CAYLEYS_REVERSE.anti`. So each term follows the metric and the
   orientation of the library. It walks the bases of the type of 𝐦, and the pairs of bases of the
-  type of 𝐧, when the code compiles. So a motor type reads its antieven pairs alone, and a flector
-  type its antiodd pairs. The operator is then correct for each value of each type that it takes
-  (IV.8), as the Architect ruled (D49 f).
+  type of 𝐧, when the code compiles. So a motor type reads only its pairs of bases of even
+  antigrade, and a flector type only its pairs of bases of odd antigrade. The operator is then
+  correct for each value of each type that it takes (IV.8), as the Architect ruled (D49 f).
 - **Pairs.** The coefficients of 𝐧 commute, so the terms of 𝐧ᵢ𝐧ⱼ and 𝐧ⱼ𝐧ᵢ merge into one pair.
   A pair of two bases sums both orders, which comes out even in each of the nine algebras. Its
   product reads one of its bases doubled, so each term of a rigid sum weighs ±1.
@@ -90,14 +90,14 @@ is counted from its two tables, and the operator as the evaluation reads its C:
 
 | Algebra | Chain | This proposal | Reference, point | Time of transforms, of pin |
 |---------|-------|---------------|------------------|----------------------------|
-| rga3d | 96 and 80 | 23 and 16 | 14 and 10 | ×0.27 |
-| rga4d | 384 and 352 | 82 and 113 | 35 and 40 | ×0.27 |
+| rga3d | 96 and 80 | 23 and 16 | 14 and 10 | ×0.28 |
+| rga4d | 384 and 352 | 82 and 113 | 35 and 40 | ×0.26 to ×0.27 |
 
 ## Alternatives
 
 | Option | Why it lost |
 |--------|-------------|
-| Antieven pairs for any 𝐧 | A reflection operator transforms each multivector to zero (D49 f) |
+| Pairs of bases of even antigrade for any 𝐧 | Each reflection operator gives zero (D49 f) |
 | Every pair for full operands | 204 multiplies and 607 adds at rga4d, more adds than the chain |
 | Sum for a typed 𝐦 by a full 𝐧 | Code that needs speed types its operator (D1 b on #990) |
 | Chain as one function | Closes D08, but spends what the chain spends |
@@ -120,8 +120,8 @@ is counted from its two tables, and the operator as the evaluation reads its C:
   2.9 s to the build of a program, and 86 MiB to the peak of the compiler. The three forms add
   3.6 s and 123 MiB there, on the same machine. At rga4d the call moves the build by less than the
   spread of the builds.
-- **Build of `import pga`.** It builds no sum. In the evaluation, it takes 9.81 s at cga6d against
-  8.74 s at pin, with P04 and P14 under it. At cga5d it peaks at 210.6 MiB, against 210.5 MiB at
+- **Build of `import pga`.** It builds no sum. In the evaluation, it takes 14.67 s at cga6d against
+  15.13 s at pin, with P04 and P14 under it. At cga5d it peaks at 210.6 MiB, against 210.5 MiB at
   pin.
 - **Size.** At rga4d the function holds 134 lines of C, inline in each caller. The macro holds
   142 lines of Nim, and runs only when the code compiles.
@@ -163,7 +163,7 @@ so a full operator takes the chain, whatever the type of 𝐦 is.
   of that file, so either order applies.
 - **P12, `cayley-cells`.** It gives each cell a fixed array, and keeps `items` over it.
   `constructSandwich` and the chain read each cell through `items`, so either order applies.
-- **P09, `object-names`.** It names `Motor` at rga4d, a basis-set type of the antieven bases. So
+- **P09, `object-names`.** It names `Motor`, the basis-set type of the bases of even antigrade. So
   `transform(p, motor)` reads the sum of this proposal at the type `Motor`.
 - **Change `doc-comments`.** It writes in the header of `pga.nim` that `pga/operators.nim` holds
   two macros. P04 adds three, and this proposal one. It also moves the four rows of the
@@ -192,11 +192,11 @@ type to full. Ten count claims hold the multiplies and the adds of each transfor
 82 and 113 at rga4d, and 23 and 16 at rga3d. The operator spends no zero fill, intermediate or
 error check there.
 
-Its evaluation of 2026-11-28 times the transforms at ×0.27 of pin at rga4d, 19.05 ns against
-71.56 to 71.58 ns. At rga3d they take ×0.27, 4.79 to 4.85 ns against 17.86 to 17.92 ns. The other
-measurands read ×0.93 to ×1.09. The suites pass at the four algebras, with the two tests of this
-proposal. It ran on the Xeon of family 6 model 173, and pin ran in the same run, so each ratio
-compares one machine.
+Its evaluation of 2026-12-05 times the transforms at ×0.26 to ×0.27 of pin at rga4d, 25.41 to 25.52
+ns against 97.12 to 97.38 ns. At rga3d they take ×0.28, 6.19 to 6.21 ns against 22.36 to 22.39 ns.
+The other measurands read ×0.96 to ×1.08. The suites pass at the four algebras, with the two tests
+of this proposal. It ran on the Xeon of family 6 model 207, and pin ran in the same run, so each
+ratio compares one machine.
 
 **One example, from the macro to the assembly.** A point by a motor at rga3d is the smallest
 transform of Lengyel's reference. The motor 𝐧 = 0.25𝐞₁ + 0.5𝐞₂ + 0.6𝐞₃ + 0.8𝐞₃₂₁ rotates about a
@@ -393,7 +393,8 @@ spent 1 704 and 2 567 there, so this pair spends ×1.41 the operations of the th
 
 The counts of the chain, of the other algebras and of the forms that lost come from scripts that
 read the tables of pin. The build of one call is the median of four builds of a program with the
-call, against four without it. The scripts are not committed, so these figures are assumed until
-a claim holds them. No claim holds the order that each pair keeps either. The laws hold each
-order equal to the chain, but they pass whichever order the macro keeps. So the order and the
-counts of each typed transform above are assumed too.
+call, against four without it. Each build ran on 2026-11-28, on the Xeon of family 6 model 173. The
+scripts are not committed, so these figures are assumed until a claim holds them. No claim holds the
+order that each pair keeps either. The laws hold each order equal to the chain, but they pass
+whichever order the macro keeps. So the order and the counts of each typed transform above are
+assumed too.

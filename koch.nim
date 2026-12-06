@@ -132,16 +132,16 @@ Options:
   --dry-run        fix prints each change it would make, writes none, exits 1 where any
   --form:<form>    finding form, `terminal` or `line` (default terminal at terminal, else line)
 """
-  ## Text `./koch` prints alone and on usage error; `checker.nim` reads verbs and options here.
+  ## Hold text `./koch` prints alone and on usage error; `checker.nim` reads verbs and options here.
 
 
 const  #  TODO: Document.
-  FORM_TERMINAL = "terminal"  ## Value of `--form` that prints each finding in terminal form.
-  FORM_LINE = "line"  ## Value of `--form` that prints each finding on one line.
+  FORM_TERMINAL = "terminal"  ## Spell value of `--form` that prints each finding in terminal form.
+  FORM_LINE = "line"  ## Spell value of `--form` that prints each finding on one line.
 
 
 type  #  TODO: Document.
-  Flag = enum  ## Name option verb may read.
+  Flag = enum  ## Define option verb may read.
     Root, Branch, Base, All, Recent, Drive, Head, Node, Write, DryRun, FormFinding
 
   Options = object  ## Define parsed command line.
@@ -158,7 +158,7 @@ type  #  TODO: Document.
     is_node: bool
     is_write: bool
     is_dry_run: bool
-    form: string  ## Form `--form` names, as given; empty where none.
+    form: string  ## Hold form `--form` names, as given; empty where none.
 
 
 proc parseOptions(): Option[Options] =
@@ -380,12 +380,17 @@ proc runHook(root, event, input: string): int =
         found.add checkSignoffWindow(
           turn.text, branch_root, turn.signoffs_earlier, subjects, turn.signoffs_before, terms
         )
-      let unread = checkSignoffRead(turn.text, turn.calls)
+      let
+        unread = checkSignoffRead(turn.text, turn.calls)
+        unsent = checkSignoffPicture(turn.text, turn.calls)
       # Blocks of subagents hold at end of every model turn, for kinds root names now.
       let blocks = turn.subagents.checkBlocks(kinds)
-      if found.len == 0 and unread.len == 0 and blocks.len == 0: return 0
+      if found.len == 0 and unread.len == 0 and unsent.len == 0 and blocks.len == 0: return 0
       let has_signoff = turn.text.isSignoff
-      echo %*{"decision": "block", "reason": reasonStop(found, unread, has_signoff, blocks)}
+      echo %*{
+        "decision": "block",
+        "reason": reasonStop(found, unread, has_signoff, blocks, unsent),
+      }
       0
   of "prompt":
     # Line names skill of moment message holds; it adds context, and never blocks message.
@@ -411,7 +416,8 @@ proc runHook(root, event, input: string): int =
     try: notices.add noticesPin(readPins(root))
     except CatchableError: discard
     # Past figures of each kind come from logs of tree; log that reads no row names its fault.
-    let rates = root.ratesTree
+    #   Spread of each kind follows its base rates (#1179).
+    let rates = root.ratesTree & root.spreadTree
     # Record branch works on is read where it exists; new project has none until it writes one.
     #   File of role is read same way, in `readPrompt`, where suite reaches it.
     let record = branch_root.pathRecord
@@ -628,7 +634,7 @@ proc run(options: Options): int =
     if not options.isReadAll({Root}, has_project = true): return options.refused
     var lines: seq[string]
     # Row or field that reads no way, and root that holds no repository, each name fault.
-    try: lines = linesTree(options.root, options.project)
+    try: lines = linesTree(options.root, options.project) & options.root.spreadTree
     except CatchableError as error:
       stderr.writeLine error.msg
       return 1

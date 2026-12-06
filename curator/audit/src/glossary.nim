@@ -27,18 +27,18 @@ import ./[findings, markdown]
 
 const  #  TODO: Document.
   HEADING_STANDARDS* = "## Standards"
-    ## Heading under which glossary names standards its symbols come from.
-  HEADING_LANGUAGE* = "## Language"  ## Heading under which glossary defines its terms.
+    ## Spell heading under which glossary names standards its symbols come from.
+  HEADING_LANGUAGE* = "## Language"  ## Spell heading under which glossary defines its terms.
   GLOSSARY_ROOT* = "GLOSSARY.md"
-    ## Path of root glossary, home of every standard two projects share.
+    ## Locate root glossary, home of every standard two projects share.
 
 
 const WORDS_PEOPLE* = [
   "owner", "user", "session", "agent", "bot", "maintainer", "developer", "worker", "author",
   "assistant", "admin", "director", "reviewer", "persona",
 ]
-  ## Words glossary avoids for people, matched whole and without case, plural included.
-  ## `identity`, avoided under Role, is left out: it is algebra's word in `curator/probe`.
+  ## List words glossary avoids for people, matched whole and without case, plural included.
+  ##   `identity`, avoided under Role, is left out: it is algebra's word in `curator/probe`.
 
 
 func isLineTerm*(line: string): bool =
@@ -147,7 +147,7 @@ func checkStandardsAcross*(glossaries: openArray[(string, string)]): seq[Finding
 
 
 func withoutCode(line: string): string =
-  ## Blank backticked spans of one line, so command and path pass unread.
+  ## Clear backticked spans of one line, so command and path pass unread.
   var is_inside = false
   for c in line:
     if c == '`': is_inside = not is_inside

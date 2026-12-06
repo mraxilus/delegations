@@ -29,25 +29,26 @@ func textProvenance*(stamp: string): string =
 const  #  TODO: Document.
   TEXT_GLOSSARY* = "# Fixture\n\nFixture glossary.\n\n## Standards\n\n## Language\n\n" &
     "**Term**:\nOne thing.\n"
-    ## Minimal glossary passing shape check.
+    ## Hold minimal glossary passing shape check.
   PIN* = "2.2.4"
-    ## Compiler version fixture projects pin, and driver version fixture workflow states.
+    ## Name compiler version fixture projects pin, and driver version fixture workflow states.
   COMMIT* = "295bafc0d7e9a0c9a3ba0d9b39b5b0b6a4c1d2e3"
-    ## Compiler commit, forty lowercase hex, standing where test pins commit, not version.
+    ## Name compiler commit, forty lowercase hex, standing where test pins commit, not version.
   TEXT_NIMBLE* = "# Package description; requirements live here.\n\nversion = \"0.1.0\"\n" &
     "srcDir = \"src\"\n\nrequires \"nim == " & PIN & "\"\n"
-    ## Minimal nimble file pinning compiler exactly and requiring no package.
+    ## Hold minimal nimble file pinning compiler exactly and requiring no package.
   TEXT_WORKFLOW* = "# Run checks.\nname: check\n\nenv:\n  NIM_VERSION: '" & PIN & "'\n"
-    ## Minimal workflow stating driver version, which must equal `curator/audit` pin.
+    ## Hold minimal workflow stating driver version, which must equal `curator/audit` pin.
   TEXT_LOCK* = "{\n  \"items\": {\n    \"replications.example.invalid\": {\n" &
     "      \"dir\": \"$deps/replications.example.invalid\",\n" &
     "      \"commit\": \"0123456789abcdef\"\n    }\n  }\n}\n"
-    ## Minimal Atlas lock naming one checkout directory.
+    ## Hold minimal Atlas lock naming one checkout directory.
   TEXT_RULES* = [
-    "# Constitution\n\nRules.\n", "# Style\n\nSpelling.\n", "# Contributor\n\nDuties.\n",
-    "# Examples\n\nCases.\n", "# Guide\n\nSteps.\n",
+    "# Constitution\n\nRules.\n## Article XII: Claims and evidence\n\nWeigh.\n",
+    "# Style\n\nSpelling.\n", "# Contributor\n\nDuties.\n", "# Examples\n\nCases.\n",
+    "# Guide\n\nSteps.\n",
   ]
-    ## Contents of rules documents in fixture tree, in `RULES` order.
+    ## List contents of rules documents in fixture tree, in `RULES` order.
   TEXT_PROCESS* = [
     "",
     "",
@@ -58,23 +59,23 @@ const  #  TODO: Document.
     "## The queue and the shared allowance\n\nWait.\n\n## Work for subagents\n\nHand off.\n\n" &
       "## How to build on a project\n\nBuild.\n\n## Output contract\n\nSign off.\n",
   ]
-    ## Sections of process that follow `TEXT_RULES` in each rules document of fixture tree, in
+    ## List sections of process that follow `TEXT_RULES` in each rules document of fixture tree, in
     ##   `RULES` order, one for each row of `SECTIONS_PROCESS`. Stamp leaves them out, so tree
     ##   stamps as `TEXT_RULES` alone; row added there without section here is finding of
     ##   good tree, which names its heading.
   TEXT_CURATOR* = "# Curator\n\nDuties.\n\n## Read first, in this order\n\nRead.\n"
-    ## Curator prompt of fixture tree, holding reading order of role under its heading.
-  DIRECTORY_ALPHA* = CONTRIBUTOR & "/ronri/alpha"  ## Contributor project in fixture tree.
+    ## Hold curator prompt of fixture tree, which holds reading order of role under its heading.
+  DIRECTORY_ALPHA* = CONTRIBUTOR & "/ronri/alpha"  ## Name contributor project in fixture tree.
   DIRECTORY_PARSER* = CONTRIBUTOR & "/bangu/ricysoho"
-    ## Project list of own prose names, which fixture tree holds for that list's sake.
+    ## Name project list of own prose names, which fixture tree holds for that list's sake.
   DIRECTORY_TAGGER* = CONTRIBUTOR & "/bangu/rictadni"
-    ## Project of same domain that list of own prose leaves out; fixture tree holds none of it.
+    ## Name project of same domain that list of own prose leaves out; fixture tree holds none of it.
   PROSE_LOJBAN* =
       "mi klama le zarci .i do klama le zdani .i le gerku cu viska le mlatu .i le mlatu\n" &
       "cu bajra .i mi tavla do le zarci .i do ciska lo xatra mi .i le xatra cu cmalu\n"
-    ## Paragraph of record in lojban, 38 words: `.i` opens each sentence, and no stop closes one,
-    ## so English check reads one sentence.
-  DIRECTORY_AUDIT* = CURATOR & "/audit"  ## Curator project in fixture tree.
+    ## Hold paragraph of record in lojban, 38 words: `.i` opens each sentence, and no stop closes
+    ##   one, so English check reads one sentence.
+  DIRECTORY_AUDIT* = CURATOR & "/audit"  ## Name curator project in fixture tree.
   BODY_EXAMPLE* =
       "**Role:** contributor/ronri/pga_benchmark\n\n" &
       "## What\n" &
@@ -131,7 +132,8 @@ const  #  TODO: Document.
       "- Closes #783, the map-form decision, when this merges.\n" &
       "- The library takes `maps-noalias` only when the Architect applies it there, as " &
       "with each change on the marginalia tab.\n"
-    ## Body #845 gives as example of form, applied to #790, byte for byte as Architect wrote it.
+    ## Quote body #845 gives as example of form, applied to #790, byte for byte as Architect wrote
+    ##   it.
   PREDICTION_TABLES* = """## Prediction
 
 **Subagent:** builder of the weekly release check, fresh context.
@@ -147,14 +149,14 @@ const  #  TODO: Document.
 | 4 | 75% | It tests the search for the latest release with no network. |
 | 5 | 55% | The critic finds a claim of its report that the evidence does not hold. |
 
-**Estimates.** The size of the work, about 15 million tokens, $7.00 and 50 minutes, each with
+**Estimates.** The size of the work, 5M to 45M tokens, $2.50 to $20.00 and 20 to 120 min, as
 its 90% range.
 
 | # | Estimate @ 90% | 5th | 50th | 95th |
 | --- | --- | ---: | ---: | ---: |
-| 6 | The builder uses ~15M tokens. | 5M | 15M | 45M |
-| 7 | The builder costs ~$7.00. | $2.50 | $7.00 | $20.00 |
-| 8 | The builder takes ~50 min. | 20 min | 50 min | 120 min |
+| 6 | The builder uses 5M to 45M tokens. | 5M | 15M | 45M |
+| 7 | The builder costs $2.50 to $20.00. | $2.50 | $7.00 | $20.00 |
+| 8 | The builder takes 20 to 120 min. | 20 min | 50 min | 120 min |
 
 **Criteria.** How a reader decides each claim above, by its number.
 
@@ -171,8 +173,9 @@ its 90% range.
 
 **Working:** a timer of 5 seconds wakes this delegate, and the next turn starts the builder.
 """
-    ## Block of builder of #1050 in layout of comment 7200557915 on #1028, which design of tables
-    ##   rules, word for word, with lines of subagent and basis that its example leaves out.
+    ## Hold block of builder of #1050 in layout of comment 7200557915 on #1028, which design of
+    ##   tables rules, word for word, with lines of subagent and basis that its example leaves out;
+    ##   text of each estimate names its range, as #1175 rules.
   REFLECTION_TABLES_POSTED* = "## Reflection\n\n**Subagent:** builder of the weekly release " &
     "check, 39,100,000 tokens and $14.40 at list price,\n120 calls, 47 min.\n\n" & """
 **Judgements.** All five claims held, the one at 55% too.
@@ -190,11 +193,11 @@ its 90% range.
 
 | # | State | Estimate @ 90% | Result |
 | --- | :---: | --- | --- |
-| 6 | ✅ | The builder uses ~15M tokens. | 39.1M, inside |
-| 7 | ✅ | The builder costs ~$7.00. | $14.40, inside |
-| 8 | ✅ | The builder takes ~50 min. | 47 min, inside |
+| 6 | ✅ | The builder uses 5M to 45M tokens. | 39.1M, inside |
+| 7 | ✅ | The builder costs $2.50 to $20.00. | $14.40, inside |
+| 8 | ✅ | The builder takes 20 to 120 min. | 47 min, inside |
 """
-    ## Reflection on `PREDICTION_TABLES` as comment 7200557915 posts it, with line of subagent:
+    ## Hold reflection on `PREDICTION_TABLES` as comment 7200557915 posts it, with line of subagent:
     ##   rows 2, 4 and 5 quote part of their claim.
   QUOTES_PART* = [
     ("Its notice names each of the five contributor projects.",
@@ -204,7 +207,7 @@ its 90% range.
     ("The critic finds a claim that the evidence does not hold.",
       "The critic finds a claim of its report that the evidence does not hold."),
   ]
-    ## Part of claim that rows 2, 4 and 5 of `REFLECTION_TABLES_POSTED` quote, with whole claim.
+    ## Pair part of claim that rows 2, 4 and 5 of `REFLECTION_TABLES_POSTED` quote with whole claim.
 
 
 func tableHeader*(source: string): seq[seq[string]] =
@@ -313,7 +316,7 @@ proc writeInto*(root, path, content: string) =
 
 
 func bits*(value: float): uint64 =
-  ## Bits of float, so that compare holds to last bit, and `-0.0` stands apart from `0.0`.
+  ## Read bits of float, so that compare holds to last bit, and `-0.0` stands apart from `0.0`.
   cast[uint64](value)
 
 

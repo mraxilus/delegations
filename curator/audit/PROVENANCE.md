@@ -6,9 +6,9 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 3f758f030ddff165 |
+| Rules   | 8213426f62361f30 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 613497e873899cbb4bdf0c5236faa84bbd2e83c8 |
+| Pruned  | a3cf72c3c74bce1076d50ea84ad9c7ae40bba7c8 |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -173,14 +173,14 @@ Whitespace runs collapse, so texts compare stably.
 ## Prose
 
 **The prose check reads each comment of each kind, and knoller finds the articles in it.** Nim
-source takes the check of knoller whole, which reads its comments as the fixer of articles reads
-them. The comments of every other kind are read here, and their lines go to that same check. So
-each kind reports in the same words, and each finding cites VI.5. The rule, its data and its fixer
-are in the record of knoller, under Articles. A file of a project that keeps its own prose takes
-neither the check nor the fixer (`## Prose in its own language`).
+source takes the check of knoller whole, which reads its comments as the fixer of articles does. The
+comments of every other kind go to that same check, so each kind reports in the same words and cites
+VI.5. The rule, its data and its fixer are in the record of knoller, under Articles. The check also
+reads rule `doc verb` of knoller, the verb that opens each doc of Nim (VI.1). A project that keeps
+its own prose takes none of these (`## Prose in its own language`).
 
 - Verified by `suites/test_prose.nim`: a line that holds an article is reported in Nim, in cfg and
-  in TypeScript. Each finding names the article, and cites VI.5 where koch prints it.
+  in TypeScript. So is a doc of Nim that opens with a noun, and each finding cites its rule.
 
 ## English
 
@@ -246,12 +246,12 @@ of the project that the branch names (`termsBranch`).
 ## Prose in its own language
 
 **A project of `bangu` that the Architect approves keeps its records and its comments in its own
-language.** `PROJECTS_PROSE_OWN` in `prose_own.nim` names each such project, as ruling D4 a of
-#818 approves `ricyso'o`. The English check reads none of its three records, and the check
-of articles reads none of its comments. `koch fix` deletes no word of those comments that reads as
-an article, and the plan reads each of those records as code. Every other check reads the
-project. Its comments follow their own language for capitals and periods too (VI.10), as the
-Architect ruled (D1 a on #817). No check reads VI.10, so reading holds that rule for each project.
+language.** `PROJECTS_PROSE_OWN` in `prose_own.nim` names each such project, as ruling D4 a of #818
+approves `ricyso'o`. The English check reads none of its three records, and the plan reads each of
+them as code. Every other check reads the project, but the checks of articles and of the verb of
+a doc read none of its comments. So `koch fix` deletes no word of them that reads as an article.
+Its comments follow their own language for capitals and periods (VI.10), as the Architect ruled
+(D1 a on #817), and reading alone holds it.
 
 **A record or a comment in another language breaks a rule of English with no fault of its own.**
 In lojban, `a` joins two names as "or" does. So the check reads `# la .alis. a la .bob. cu klama`
@@ -274,8 +274,8 @@ project. So a branch of that project clears it, as duty 3 says.
 
 **Knoller holds no list, since a policy of this repository has no place in a tool that runs on
 any.** `koch fix` passes knoller `should_drop_articles = false` for each file of a listed project,
-and the note of each fence of that file takes the same mode. The record of knoller describes the
-mode as the policy of its caller, under Articles.
+and the note of each fence of that file takes the same mode. That mode drops the verb of a doc too.
+The record of knoller describes the mode as the policy of its caller, under Articles.
 
 - Rejected: the list in knoller, which would put a policy of this repository into a tool that runs
   on any repository.
@@ -443,11 +443,11 @@ and heading line. A section of process says what a delegate does, and never what
 holds. So its edit binds no project, and moves no `Rules` row. `check-drift` still names it to
 each older branch, because a delegate forgets (Drift).
 
-The list names the process, and not the content, so it fails closed. A new or renamed heading
-stays stamped until a curator lists it. Boundaries and Glossary process stay stamped whole,
-because each holds rules of content beside its process. A listed heading that its document
-lacks is a finding at that document, so a rename leaves no dead row. A static assertion holds
-each row to a rules document and a `## ` heading.
+The list names the process, and not the content, so it fails closed. A new or renamed heading stays
+stamped until a curator lists it. Boundaries and Glossary process stay stamped whole, because each
+holds rules of content beside its process. A listed heading that its document lacks is a finding at
+that document, so a rename leaves no dead row. A static assertion holds each row to a rules document
+and a `## ` heading. It refuses an article too, as no check exempts one (#1188).
 
 - The stamp cuts each document through `sections` in `markdown.nim`, which skips fenced code.
   Fences in GUIDE.md quote `## Standards`, `## Language` and `## Sign-off`, so a reader blind to
@@ -456,12 +456,8 @@ each row to a rules document and a `## ` heading.
 - CONSTITUTION.md, STYLE.md and EXAMPLES.md list none, so the stamp reads each of them whole.
 - Rejected: a list of the sections of content. A new or renamed heading of content would then
   move no stamp and give no finding.
-- Rejected: a move of the sections of content into a stamped file of their own. Contributor code
-  cites those sections by heading, so a move leaves each citation with no target, and only each
-  contributor may edit that code. Outside the three records,
-  `git grep -n -E '(CONTRIBUTOR|GUIDE)\.md' ba1986f98 -- contributor` gives 48 lines, and 36 of
-  them cite a section by its heading. Such a move gives a finding at each citation that it
-  leaves with no target, held for the project of each (Citations of sections).
+- Rejected: a move of the sections of content into a stamped file of their own. It leaves each
+  citation in contributor code with no target, and only each contributor may edit that code.
 - Rejected: `GUIDE.md` and `CONTRIBUTOR.md` out of the stamp whole. Their rules of content would
   then change with no audit of any project.
 - Cost: an edit of a mixed section, or of the opening above the first `##` heading, moves the
@@ -483,6 +479,10 @@ printed. So duty 1 takes one verb for the rows, and no hand edit (CURATOR.md, du
 - Verified by `suites/test_provenance.nim`. The new stamp lands, and the padding and every other
   byte stay. A second write is a no-op, and an absent row leaves the source untouched. Only the
   first `Rules` row moves.
+
+**A `Ported` row that differs from the stamp of `SOURCES_PORT` is a finding at its record (D9 a
+of #1169).** A branch that owns the project must clear it. Verified by `suites/test_audit.nim`.
+A port is a read, so `koch stamp --write` leaves the row. Verified by `suites/test_provenance.nim`.
 
 ## Provenance shape
 
@@ -580,14 +580,15 @@ line of Claude Code, `@` and a path alone on a line, is skipped too, because it 
 
 ## Prompts
 
-**The opening prompts are held to duty 10 by a diary form and a size ceiling.** A prose line
-that names a date, `#N`, `issue N`, `pull request N` or `run N` is a finding. An incident
-belongs in this file or in the log, and only the rule belongs in a prompt. A prompt over
-`BYTES_PROMPT`, 40,000, is a finding, so runaway growth is caught while an ordinary addition is
-not. Code spans and fences pass, which keeps the carried-list example legal.
+**The opening prompts are held to duty 10 by a diary form, a size ceiling and a cap.** A prose line
+that names a date, `#N`, `issue N`, `pull request N` or `run N` is a finding. An incident belongs in
+this file or in the log, and only the rule belongs in a prompt. A prompt over `BYTES_PROMPT`,
+40,000, is a finding, so runaway growth is caught while an ordinary addition is not. Code spans and
+fences pass, which keeps the carried-list example legal. Verified by `suites/test_prompts.nim`.
 
+- `CLAUDE.md` imports `CONSTITUTION.md`, so `BYTES_CONSTITUTION` caps it, as a ratchet under
+  `BYTES_CEILING` (#1192). The header of `prompts.nim` gives each constant with its reason.
 - Cost: `II.9`, `duty 10` and a bare year pass by shape, so only a whole date is diary here.
-- Verified by `suites/test_prompts.nim`.
 
 **The entry file is a prompt, and each role file holds its reading order under one heading.**
 `PATHS_PROMPT` lists `AGENTS.md` beside the three role files, because each harness reads it at each
@@ -640,8 +641,7 @@ quote passes where the text of its document, outside fences, holds its words one
   heading that it cites, which VI.5 asks for and `koch fix` does.
 - Rejected: a quote that must open a heading or a bold rule. Code in pga_benchmark,
   pga_visualiser and dance_ontology quotes the text of a rule, and that match reports each line.
-- Verified by `suites/test_citations_section.nim`, for each lenient form that passes and each
-  that fails.
+- Verified by `suites/test_citations_section.nim`, for each lenient form that passes or fails.
 
 **A heading is two to six `#` at column one, then a space, outside fences.** `headings` in
 `markdown.nim` reads it, and the check composes `fencedOut` first, because a fence quotes
@@ -655,10 +655,15 @@ stop or colon. Duties, terms of a glossary and the rules of the guide open that 
   for a heading inside a fence and for each form of bold rule.
 
 **A document resolves as a reader finds it.** A bare name resolves at the nearest folder above
-the file that holds a file of that name, then at the root. So project code that cites
-`PROVENANCE.md` reads the record of its own project. A path reads from the root, and a path
-that opens with `../` or `./` reads from the folder of the file.
+the file that holds a file of that name or its variants, then at the root. So project code that
+cites `PROVENANCE.md` reads its own record. A path reads from the root, and a path that opens
+with `../` or `./` reads from the folder of the file.
 
+- A variant of `NAME.md` is each `NAME_<VARIANT>.md` in a folder `<name>s` there, in lower case
+  (D13 a of #1171). A project copies one style of the portable charter as `STYLE.md`, so a
+  citation must hold in each. The plain name wins, and a file of another name there is no variant.
+- Cost: a variant that cites its own plain name is held against each sibling too, though the copy
+  in a project names itself alone.
 - Cost: a bare name that a project also holds reads the file of that project. So a citation of
   the root glossary from project code reads the glossary of that project.
 - Cost: a citation of a document that the tree lacks passes. The root documents name the
@@ -674,21 +679,18 @@ first. A line end reads as a space, and it ends a citation after a whole name.
 - Rejected: a read of string literals. A literal split by `&` reads as two broken halves, and
   the fixtures of the suite would report themselves.
 - Cost: a citation in a string literal, as the message of a finding writes, passes unread.
-- Cost: a reference to a heading of the same document, as (Boundaries), names no document, so
-  a rename of that heading stays unseen.
-- Cost: the check does not read a name with its headings in brackets after it. `CURATOR.md`
-  cites `CONTRIBUTOR.md` for its commit types in that form.
+- Cost: (Boundaries) names a heading of its own document and no document, so its rename is unseen.
+- Cost: a name with its headings after it in brackets is unread, as `CURATOR.md` writes one.
 - Cost: first words pass, so a rename that keeps the first words of a heading keeps its citations. A
   quote passes on any text of its document, so a rule that moves to another section keeps its quote.
 - Verified by `suites/test_citations_section.nim`, for Markdown and for each kind of comment.
 
-**An article as VI.5, `duty N`, `section N` and `§N` name no heading, so the check skips them.**
-It also skips a lower-case word after the comma, which continues the prose, and a file name,
-which opens a list of documents. Verified by `suites/test_citations_section.nim`.
-
-**A finding inside a contributor project is held for that project (Branch scope).** So the
-check lands while the rest of the tree is clean, and each project clears its own finding when it
-next moves.
+**An article as VI.5, `duty N`, `section N` and `§N` name no heading, so the check skips them.** It
+also skips a lower-case word after the comma, which continues the prose, and a file name, which
+opens a list of documents. `citations_rule.nim` holds VI.5 to a rule of the constitution, so a
+renumbering shows each stale citation outside a literal (`D1 a` of #1192). The port keeps the
+numbers of its source, so its files cite them too. A suite holds the literals of this project.
+Verified by `suites/test_citations_section.nim` and `suites/test_citations_rule.nim`.
 
 ## Font faces
 
@@ -1931,9 +1933,8 @@ is the failure it exists to catch.
   So the ledger reads the events of each issue that it would name, at the cost of one read each.
   It passes an issue with a `reopened` event after the merge, and still names one opened again
   before it. Verified by hand through a stub for `gh` and real `jq` 1.7, 2026-10-03.
-- Cost: about 30 runner-minutes a month. Public repositories draw on no allowance, so this is
-  free while the repository is public. A private one pays: 1,909 of 2,000 free minutes were
-  measured used while this repository was private.
+- Cost: about 30 runner-minutes a month, free while the repository is public. A private one
+  pays, and this repository used 1,909 of 2,000 free minutes while it was private.
 
 **The ledger names an issue titled as a commit.** A title is a fact that GitHub records, so the
 convention is a check, and never a carried rule. The convention sits in each issue template,
@@ -2586,7 +2587,8 @@ import list is read from the directory at compile time, so a suite that is added
 The stub leaves out `-d:nimUnittestAbortOnError:on`, so every failure shows in one run.
 
 - Rejected: one stub for each suite. Almost all of their time was compile time, because each
-  suite compiled the same standard library again. The run of all binaries took 2.1 s (Figures).
+  suite compiled the same standard library again. On 2026-09-24 with Nim 2.2.12, the joined
+  program took 3.8 s to 4.2 s warm, against 31.9 s. The run of all binaries took 2.1 s.
 - Rejected: one testament for each suite, four at a time. It took twice as long as the joined
   program on four cores, and its output interleaves.
 - Rejected: the `joinable` megatest of testament. `pattern` never reads that key, and
@@ -2695,10 +2697,9 @@ driver alike, with the opening line as an argument. Koch cases over parsed optio
 project driver over its first argument. Cost: a project that spells the verb otherwise is
 passed by in silence, which is why CONTRIBUTOR.md names `drive`, `head` and `system` outright.
 
-**It is a matrix, each project on its own pin, where `check-types` is one plain job.** `drive`
-calls `web`, which runs `nim js` over `bridge.nim`, and that compiles project code and
-everything it imports. So a project whose code only its own pin can compile fails on the
-compiler of koch.
+**It is a matrix, each project on its own pin, where `check-types` is one plain job.** `drive` calls
+`web`, which runs `nim js` over `bridge.nim`, and that compiles project code and everything it
+imports. So a project whose code only its own pin can compile fails on the compiler of koch.
 
 The type check rests on a verb that compiles no project code, and `drive` breaks that condition.
 So `koch drive` is planned like `test`, and `list-projects --drive` filters what `list-projects`
@@ -3458,11 +3459,12 @@ that holds it. The events, each one a verb argument:
   `coordinator`. It refuses a pull request body out of the form of the template, on each create
   and each update (section Body of a pull request). It refuses a closing keyword before an issue
   outside a line of its own.
-- `stop` refuses the end of a turn that pushed or posted and closes with neither the sign-off
-  nor the working line. At the end of any turn, it refuses a sign-off out of shape. It also
-  refuses one whose group holds fewer items than the last sign-off that passed. And it refuses
-  `#N` outside a link, and an article or a duty cited with no description. At the end of each
-  model turn, it holds some of the steps for a subagent of a kind (section Blocks of subagents).
+- `stop` refuses the end of a turn that pushed or posted and closes with neither the sign-off nor
+  the working line. At the end of any turn, it refuses a sign-off out of shape. It also refuses one
+  whose group holds fewer items than the last sign-off that passed. And it refuses `#N` outside a
+  link, and an article or a duty cited with no description. It refuses a sign-off whose turn read no
+  queue, or sent no picture that a done row names (section Sign-off). At the end of each model turn,
+  it holds some of the steps for a subagent of a kind (section Blocks of subagents).
 - `start` prints the role, the read order, each finding of drift, and each commit of a lock that
   lags `main` (section Dependencies). Then it prints the headings of the record that the branch
   works on, and the carried list. It prints at the start, at resume and after each compaction.
@@ -3957,6 +3959,23 @@ every turn, as the check of `#N` does, because a sign-off can close a turn that 
 - Verified by `suites/test_hooks.nim`: the case as found, each form of read, a closed state and
   another label, the coordinator, and the reason of a refusal.
 
+**A done row of carried rule 4 or 5 that names a picture follows a file sent in the turn of its
+sign-off.** The Architect ruled it on 2026-12-06 (`D2 a` on #1196, and `D1 b` on #1199 for rule 5).
+The picture goes as a file in the message that says the work is ready (`CONTRIBUTOR.md`, Before you
+open a pull request). `stop` reads the second cell of each ✅ row with the tag of rule 4 or 5, since
+that cell names what discharged the row. Where it names a picture, the turn holds a call of
+`SendUserFile` that did not fail.
+
+- A word of `WORDS_PICTURE` counts whole and in any case, as `picture` or `gif`. A denial before
+  it in its clause, or up to two words after it, takes it out. Code and addresses hold no word.
+- A refusal asks for the file and one line, and no diff, unless the row names no real picture.
+- Assumed: a ☑️ row sent its picture with the sign-off that showed it as ✅.
+- Cost: the hook sees that a file went, and never what it shows, nor that it is an image.
+- Cost: a denial before a word reads to the end of its clause, so `no page but one picture` passes.
+- Cost: a file of an earlier turn counts for nothing, since a wake or a compaction starts a turn.
+- Verified by `suites/test_hooks.nim`: words, denials, other rules and states, and earlier turns.
+- Verified by hand through the built hook, at `6acbb4184` and `b49edd9ab` on 2026-12-06 (#1199).
+
 ## Comparison of sign-offs
 
 **A sign-off covers all the work since the last message of the Architect, so the latest one is
@@ -4035,7 +4054,7 @@ where that base sits in that span, and only groups of pull requests elsewhere.
 
 - Rejected: the entry `stop_hook_summary` of a refusal, one more field of the harness to tie to.
 - Cost: the replay reads the block alone. So a sign-off refused only for a bare number, a bare
-  reference or an unread queue still serves as the base. Its rows stand whole.
+  reference, an unread queue or a picture not sent still serves as the base. Its rows stand whole.
 - Cost: a group that names a wrong pull request stays until one sign-off shows it `closed`.
 - Verified by `suites/test_hooks.nim`: a refused sign-off between two that pass, the first
   sign-off of a span, and the table of five columns. It holds a sign-off refused for its shape
@@ -4167,12 +4186,13 @@ missing reflection now, and asks that each part refused be written again. Verifi
   nearer turn. Verified by `suites/test_hooks.nim` (probe F4, and C12 inside one turn).
 - The block check reads headers, columns that quote, `State` and `Result` of a number and the line
   `**Subagent:**`, not whether the resolver ran. It holds two rules for forecasting of `D1 a`
-  (comment 6982373798). Estimate cells rise, and each judgement holds its side, 51% to 98% (#1117).
-  It never checks whether a claim meets its criterion (comment 6982623146), or the effort of a
-  critic (comment 6977822742). It reads a bullet to end its claim, quote it and check its result by
-  its unit. Section Log of claims gives what `logStop` reads, its percentiles too.
-- The hook never reads two choices of the guide that no comment holds. A number on a percentile is a
-  hit, and the delegate answers the resolver in the turn of its report, after the reflection.
+  (comment 6982373798). Estimate cells rise, each judgement holds its side, 51% to 98% (#1117), and
+  the state of an estimate fits its value (#1175). It never checks whether a judgement meets its
+  criterion (comment 6982623146), or the effort of a critic (comment 6977822742). It reads a bullet
+  to end its claim, quote it and check its result by its unit. Section Log of claims gives what
+  `logStop` reads, its percentiles too.
+- The hook never reads one choice of the guide that no comment holds. The delegate answers the
+  resolver in the turn of its report, after the reflection.
 - A reply to a refusal passes unread, as the stop branch of `koch.nim` reads `stop_hook_active`. So
   the hook never holds a call, a report or a reflection in it (`D4 a` of comment 7016134603). The
   next stop holds only its own turn. No suite runs `main` of koch, so a run by hand verified this,
@@ -4243,6 +4263,17 @@ with `#`, `Judgement` or `Estimate @ 90%` whose header holds no form of a reflec
   match by number alone, as design c of #1028 offered and the Architect did not pick.
 - Verified by `suites/test_hooks.nim`: a number of another claim or none, a part, whitespace, an
   empty row, and `No prediction`. It holds no table, an empty one, each state, result and header.
+
+**An estimate names its range in its text, and a missed result the side of its value** (#1175).
+`findingsPrediction` refuses an estimate whose text lacks a value, ` to `, then a value, each equal
+to its cell (`isRanging`, D1 a). `isSided` holds a hit with no arrow between the bounds, each bound
+inside. A miss takes `↑` right after its value above its 95th, or `↓` below its 5th (D2 b).
+
+- Choice: a first value may stand bare, as `5 to 30 min`. A text may name its 50th or a second
+  range too. The state is held too, so a miss inside its range is refused. A word such as `inside`
+  passes. Cost: a range in other words, as `5 to 30 minutes` or `100k–300k`, takes a refusal.
+- Verified by `suites/test_hooks.nim`: each unit, each bound off or swapped, and other words
+  between. It holds each side, bound, state and mark after the value.
 
 **The hook still reads a block of bullets alone, and the first table of a reflection with column
 `Predicted`, which `GUIDE.md` names.** Choice of the delegate: a delegate at the merge may hold one,
@@ -4511,6 +4542,20 @@ map that corrects each level stated, as it hides the bias. Cost: a delegate can 
 its row, which only the baseline score charges. Verified by `suites/test_claims_scores.nim`, and by
 `suites/test_hooks.nim` for the lines of `start`.
 
+**`start` and `koch figures` print the spread of each kind after its base rates (#1179).** It gives
+the 5th, 50th and 95th percentiles of the tokens, cost and time of past calls of the kind. A
+delegate starts each range from it, then adjusts it for its case. Each call counts once, and its
+time is the result of its number of time. A cell under 3 calls takes `-`.
+
+- A number takes the unit of its cells, else of its text (`unitNumber`). On 2026-12-05, each
+  number of time in the logs is the time of its call.
+- The percentile runs straight between the two nearest ranks (Hyndman and Fan 1996, definition 7).
+- The spread reads the rows alone, since a tally of a prior keeps no figure of a call.
+- Cost: `start` and the verb read the logs twice, for the rates and for the spread. The review of
+  #1183 timed the two reads at 19 ms and 12 ms on 2026-12-05.
+- Rejected: the 50th of each estimate, which states what was predicted, and not what was used.
+- Verified by `suites/test_claims_scores.nim`.
+
 ## Skills
 
 **A skill holds the moment of an act, and points at the section of the charter that binds the act.**
@@ -4739,8 +4784,9 @@ the runner rather than by a curator who reads.
   module calls is not one. A suite counts as a caller, because the pure rules here are covered
   by calls from their suites. Mentions are counted as identifier runs rather than as
   whitespace words, because `tree.auditTree` is a call exactly as `auditTree(tree)` is.
-- Each source is counted once, and every export reads those counts. A scan of every source for
-  each export took half of the static pass (Figures).
+- Each source is counted once, and every export reads those counts. Rejected: a scan of every
+  source for each export. Inside koch on 2026-09-24, the static pass took 1.82 s to 1.97 s with
+  it, and 0.98 s to 1.15 s with one read.
 - A routine opens with any keyword of a routine, `method` among them (`ROUTINES`). Verified by
   `suites/test_checker.nim`: an exported routine of each keyword reads, and its `*` drops where
   its own module calls it.
@@ -4788,13 +4834,11 @@ a hand-written copy drifts from it. So `audit.nim` names no module order.
 
 ## Figures
 
-The machine for these figures is a four-core Intel Xeon 2.10 GHz container, on Nim 2.2.12,
-2026-09-24, timed with `date +%s.%N`. Warm means that koch and the test binaries were already
-compiled. Each "before" figure is `origin/main` at `8a05673`, on the same machine and date.
+Warm means that koch and the test binaries were already compiled.
 
 **The static pass costs about twelve seconds.** Warm `nim r koch check-files` took a median of
 11.85 s over five consecutive runs, from 11.46 s to 13.44 s. That was at `7ca14393a` on
-2026-11-12, with Nim 2.4.0, on a four-core Intel Xeon 2.10 GHz container as above. The documents
+2026-11-12, with Nim 2.4.0, on a four-core Intel Xeon 2.10 GHz container. The documents
 name no figure for it. They say that the static checks are cheap next to the jobs that compile
 and test, which is what the order of `koch check` rests on.
 
@@ -4802,9 +4846,6 @@ and test, which is what the order of `koch check` rests on.
   at its first run. So the static pass costs about as much as the suites of the checker itself.
 - Assumed: the suites of `dance_ontology` and `pga_visualiser`, and each driven check, take
   minutes, so the static pass is cheap next to them.
-- The dead-export rule reads each source once. Rejected: a scan of every source for each export,
-  which took 1.1 s of a 2.07 s static pass inside koch on 2026-09-24. With one read, the static
-  pass took 1.11 s, 1.15 s and 0.98 s that day. With the scan, it took 1.97 s, 1.96 s and 1.82 s.
 
 **The check of citations costs about half a second of the static pass.** Warm
 `nim r koch check-files` took 12.63 s, 12.82 s and 13.14 s at `9445bbdc7`, which holds the check. It
@@ -4812,33 +4853,24 @@ took 12.16 s, 12.04 s and 11.86 s at `c2e80da35`, before the check. The runs of 
 alternated, from separate worktrees, each with a cache of its own. All of it was on 2026-11-14, with
 Nim 2.4.0, on a four-core Intel Xeon 2.10 GHz container, timed with `date +%s.%N`.
 
-- Another build ran on the same machine at the same time, at a load average near 0.9. Each set
-  spreads over 0.3 s to 0.5 s, so the gap of 0.78 s between the medians holds that noise too.
-- Inside one process at `9445bbdc7`, `checkCitationsSection` took 432 ms, 445 ms and 526 ms over
-  three rounds, timed with `std/monotimes`. In those rounds, the whole static pass took 11.7 s to
-  12.0 s.
+- A load near 0.9 spreads each set over 0.3 s to 0.5 s, so the gap of 0.78 s holds noise too.
+- At `9445bbdc7`, `checkCitationsSection` took 432 ms to 526 ms in three rounds, timed with
+  `std/monotimes`. The whole static pass then took 11.7 s to 12.0 s.
 - Assumed: most of that time is the scan of the comments of each file whose text holds `.md`.
   The words of a document are read at its first quote and not before, since most documents are
   cited by heading alone (Article VII.3).
 
 **The checks of imports cost about a fifth of a second of the static pass.** Warm
-`koch check-files`, built as `nim r` builds it, took 12.68 s, 12.47 s and 12.60 s at `22dd79185`,
-which holds the checks. It took 12.77 s, 12.38 s and 12.47 s at `b033bae0d`, before them. The runs
-of the two commits alternated over one tree, each build with a cache of its own. All of it was on
-2026-11-16, with Nim 2.4.0, on a four-core Intel Xeon 2.10 GHz container. The runs were timed with
-`date +%s.%N`, at a load average near 0.9.
+`koch check-files` took a median of 12.60 s at `22dd79185`, which holds the checks. It took 12.47 s
+at `b033bae0d`, inside the spread of each set of three runs. The runs alternated on 2026-11-16, with
+Nim 2.4.0 on the container above, timed with `date +%s.%N`. Inside one process on 2026-11-15, timed
+with `std/monotimes`, the check of paths took about 180 ms, and that of drivers about 40 ms.
 
-- The medians differ by 0.13 s, inside the spread of each set, which is 0.21 s and 0.39 s.
-- Inside one process, the check of paths took 183 ms, 180 ms and 169 ms over three rounds. The
-  check of drivers took 47 ms, 40 ms and 40 ms. Each was timed with `std/monotimes` on 2026-11-15.
-- The plan reads the same reader. In the same rounds, `importersByFolder` took 183 ms, 170 ms and
-  175 ms. Its own reader took 206 ms, 202 ms and 208 ms at `20c8cf176`.
-
-**A branch that changes the checker costs one project, and not every project.** On 2026-09-24,
-warm `nim r koch check` took 5.07 s, 5.07 s and 4.99 s over three consecutive runs. With the
-suite build of `curator/audit` removed first, it took 8.1 s. Before, with one comment added to a
-check module, it took 32.9 s and 32.6 s warm, and 49.2 s cold. `koch list-projects` holds one
-row on such a branch, so the figure covers the suites of `curator/audit` and the static pass.
+**A branch that changes the checker costs one project, and not every project.** `koch
+list-projects` holds one row on such a branch, so `koch check` runs the suites of `curator/audit`
+and the static pass alone. A change to records alone costs the static pass, and a change to one
+project adds its suites. An unscoped run pays every project. On 2026-09-24 with Nim 2.2.12, such a
+branch took 5.07 s warm against 32.9 s unscoped, and no later figure gives the pair.
 
 **The second tree costs a build of koch where the checker moved, and no time that shows warm.**
 Measured on 2026-11-15, in a throwaway clone at `d4e302682`, on the four-core Intel Xeon 2.10 GHz
@@ -4862,20 +4894,9 @@ at a load average from 0.5 to 1.0.
 - Unmeasured: a first run that restores the state of a project in the second tree. It costs once
   what that restore costs in the checkout.
 
-**The suites of `curator/audit` cost their compile, and almost nothing to run.** On 2026-09-24,
-each suite compiled alone in 0.8 s to 1.2 s warm, and the run of every suite binary took 2.1 s.
-Joined, `nim r koch test curator/audit` took 3.8 s to 4.2 s warm, against 31.9 s before.
-
-These two are the pair for scoping. A change to records alone costs the static pass, and a
-change to one project adds the suites of that project. An unscoped run pays every project.
-
-**Matrix jobs run in parallel.** Verified on the runner, 2026-09-06: three `test` jobs started
-within one second, and finished at 16 s, 52 s and 121 s. So the phase took 121 s rather than the 189
-s of their sum. The saving is the sum minus the slowest, so it grows as projects arrive.
-
-Cost from the same run: matrix jobs cannot start until `list-projects` reports. That puts 16 s
-between the start of the run and the first `test` job. That is a floor on every run, and the
-price of a matrix computed in tested Nim rather than in shell.
+**Matrix jobs run in parallel, so the phase costs its slowest job** (Scoped checks, the weekly
+run). Cost: they start once `list-projects` reports, 16 s into a run on the runner on 2026-09-06.
+That floor is the price of a matrix computed in tested Nim rather than in shell.
 
 ## Runner caches
 
@@ -4900,7 +4921,6 @@ SDL3, so `sdl3` clones, configures and builds it from source. That is 55.8 s of 
 - The product is also what makes it safe. A cmake build tree carried over from a configure
   that found no X11 goes on reporting `SDL not configured with OpenGL/GLX support` after the
   headers arrive. Verified by hand on a container, recorded 2026-09-10.
-- A product caches. A build tree remembers what it decided about a machine that has since changed.
 - The key holds the project directory and the hash of the `tools/build.nim` of the project,
   with `restore-keys: sdl3-<os>-<project>-`. That file carries `COMMIT_SDL3` and `SYSTEM`, so
   a moved pin or a changed package list misses the exact key. The partial key then restores
@@ -4915,15 +4935,13 @@ SDL3, so `sdl3` clones, configures and builds it from source. That is 55.8 s of 
 - Verified on the runner, 2026-09-12. The job restored from a key other than the one it saved
   under, and printed `Kept SDL3 3.2.30, already reported by pkg-config`. The SDL3 phase ran in
   about 20 ms, against 55.8 s built, at a restore cost of about 1 s.
-- No whole-job pair is quoted. The jobs on either side ran different driven checks, so the
-  difference of their totals is not a saving.
+- No whole-job pair is quoted, since the jobs on either side ran different driven checks.
 - Cost: most runs stop exercising the SDL3 build. Every cache here trades that. The pin is a commit
   rather than a mutable tag, so what the cache hides is a rebuild, and not an upstream that moved.
 
 **`nimcache` is not cached on the runner.** A cache of it can skip Nim compilation alone: at
 most about 16 s of a 357 s `drive` job. The steps that dominate such a job are the ones it
-cannot serve. Measured from one `drive` job on the runner, recorded 2026-09-10. The figures
-expire with the job they measured.
+cannot serve. Measured from one `drive` job on the runner, recorded 2026-09-10.
 
 - Rejected: a cache of `nimcache`, which costs a key and a step for at most 16 s of 357 s.
 - Staleness is not the reason. A restored `nimcache` does not let a check pass without a
@@ -4951,23 +4969,12 @@ says nothing about the other. Measured on this repository, 2026-09-12:
 | REST | 5,000 requests per hour per account | healthy throughout |
 | Secondary, shared | 80 content-creating per minute, 500 per hour | not reached |
 
-**The split is by API, and not by subject or by tool.** Measured 2026-09-12, in one window on
-one repository: `create_pull_request`, `actions_list`, `add_issue_comment` and `issue_read`
-went through. `update_pull_request`, `issue_write` and `list_issues` were refused. Calls on
-pull requests sat on both sides, so the subject of a call does not say which meter it takes.
+**A delegate reaches GitHub through `gh api` REST alone, so each call takes the REST meter.**
+Verified on 2026-12-05: `gh issue list` returns 403, as the harness closes GraphQL to a delegate.
 
-- A GraphQL call shows itself by cursor pagination, an `after` and an `endCursor` from a `pageInfo`.
-  A refused mutation fails at *"failed to get issue ID"*, which is the node lookup before the write.
-- One tool can sit on both meters. `pull_request_read` pages its review-comment method by
-  cursor, and its other methods by `page` and `perPage`.
-- The draft toggle is on the GraphQL meter, because the refused `update_pull_request` passed
-  `draft` alone. To open a pull request, a REST `POST`, is not.
 - So no delegate can route around the allowance by a choice of tools. `GUIDE.md`, "The queue
   and the shared allowance", gives the observable rule: try the call you need before you
   decide that GitHub is shut.
-- Unmeasured: what a single `list_issues` costs in points. The server surfaces no
-  `x-ratelimit-remaining`, so the budget is spent blind. That is the strongest argument for
-  asking git first, rather than for tuning page sizes.
 
 ## Open questions
 
@@ -4977,24 +4984,17 @@ pull requests sat on both sides, so the subject of a call does not say which met
 - Whether `watch.yml` fires from a `main` run that went red on its own. Each recorded firing
   was dispatched at a run already known to be red. So the reading and the reporting are proven,
   and the selection of the trigger is not. A red `main` is not worth causing to prove it.
-- Whether the fields of `update_pull_request` other than `draft` take REST or GraphQL. No call
-  has isolated one.
-- Whether `koch fix` with no name reads the changed files rather than the changed projects. Every
-  verb that takes projects reads projects, so a run can rewrite a file that the branch did not
-  touch (Precedence 2).
+- Whether `koch fix` with no name reads the changed files rather than the changed projects. Each
+  verb reads projects, so a run can rewrite a file that the branch did not touch (Precedence 2).
 - Whether a rename should read the uses of its declaration through `dus`, as a second answer for
-  each site. The usage list of `WINDING` in `mesh.nim` at `c5c65db` holds the site that `def`
-  answers with `items`. So a rename that an implicit call refuses could be planned, at one more
-  command for each rename.
-- Whether NIF replaces Protocol Buffers once every project moves to Nim 3, as the Architect
-  wondered on 2026-11-10. A law of each suite would then hold the versions of each format, where
-  `buf breaking` holds them now.
+  each site. The uses of `WINDING` in `mesh.nim` at `c5c65db` hold the site that `def` answers
+  with `items`. So a rename that an implicit call refuses could be planned, at one more command.
+- Whether NIF replaces Protocol Buffers once every project moves to Nim 3 (Architect, 2026-11-10).
+  A law of each suite would then hold the versions of each format, as `buf breaking` does now.
 - Whether the English set should take each Markdown file below a project directory, except a
-  generated one such as `gaps.md`. Article VI.8 governs that prose, and duty 3 lets such a
-  widening land once the rest of the tree is clean. Measured on 2026-11-11, with
-  `design/README.md`, `simulation/README.md` and `simulation/verdicts.md` of `dance_ontology`
-  added to `PATHS_ENGLISH`, `nim r koch check-files` reported 5 findings, all in `verdicts.md`.
-  Until a widening lands, that prose holds Article VI.8 by reading alone.
+  generated one such as `gaps.md`. On 2026-11-11, three such files of `dance_ontology` in
+  `PATHS_ENGLISH` gave 5 findings of `nim r koch check-files`, all in `simulation/verdicts.md`.
+  Until duty 3 lets a widening land, that prose holds Article VI.8 by reading alone.
 - Whether drift should cover the root `GLOSSARY.md`. The acronym check reads its standards and terms
   as words that a name may take (`exemptions`), so it acts as a rule of content. Neither the stamp
   nor drift reads it, so a standard that `main` drops reaches no older branch before the merge.

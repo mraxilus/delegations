@@ -17,45 +17,47 @@ import ./stubs
 
 
 const  #  TODO: Document.
-  DIRTY = "let X = a+b ## Sum.\nproc f(a: int; b: string) = discard\n  ## Do.\n"
-    ## Nim source breaking spacing, doc gap and separators, and lacking `strictFuncs`.
-  CLEAN = "{.experimental: \"strictFuncs\".}\n\nlet X = a + b  ## Sum.\n"  ## Nim source fix leaves.
+  DIRTY = "let X = a+b ## Add.\nproc f(a: int; b: string) = discard\n  ## Run.\n"
+    ## Hold Nim source breaking spacing, doc gap and separators, and lacking `strictFuncs`.
+  CLEAN = "{.experimental: \"strictFuncs\".}\n\nlet X = a + b  ## Add.\n"
+    ## Hold Nim source fix leaves.
   README = currentSourcePath().parentDir.parentDir.parentDir / "README.md"
     ## Record listing every rule id output cites.
   SUITES =
       "{.experimental: \"strictFuncs\".}\n\nimport std/unittest\n" &
       "suite \"A\":\n  test \"a\":\n    check true\n  test \"b\":\n    check true\n"
-    ## Suites of test file, each run of blank lines short.
+    ## Hold suites of test file, each run of blank lines short.
   STUB = "discard \"\"\"\naction: run\ncmd: \"nim c -r $file\"\n\"\"\"\ninclude \"suites.nim\"\n"
-    ## Testament stub whose `cmd` holds `-r`.
+    ## Hold Testament stub whose `cmd` holds `-r`.
   UMBRELLA = "{.experimental: \"strictFuncs\".}\n\nimport ./p/a\n"
-    ## Library umbrella lacking profiler import.
-  GROUPED = "{.experimental: \"strictFuncs\".}\n\nlet S = @(x) + @(x[0])  ## Sequences.\n"
-    ## Nim source holding group parser proves needless, and group it refuses.
-  NIM = getCurrentCompilerExe()  ## Compiler building suite, at pin, whose parser answers.
-  COMMIT = "27763495bcfe265507ca98aedc1c7064bf1e0e4d"  ## Full commit of Nim, as pin names it.
+    ## Hold library umbrella lacking profiler import.
+  GROUPED = "{.experimental: \"strictFuncs\".}\n\nlet S = @(x) + @(x[0])  ## Join.\n"
+    ## Quote Nim source holding group parser proves needless, and group it refuses.
+  NIM = getCurrentCompilerExe()  ## Locate compiler building suite, at pin, whose parser answers.
+  COMMIT = "27763495bcfe265507ca98aedc1c7064bf1e0e4d"  ## Name full commit of Nim, as pin names it.
   UNSERVED = "Parser proved no removal, since no compiler serves pin; got `"
-    ## Opening of warning of pin no compiler serves, as `proversPin` writes it.
+    ## Open warning of pin no compiler serves, as `proversPin` writes it.
   UNSETTLED =
     "File still changes after 3 rounds of fixers, so fix leaves it as written; got `3` rounds."
-    ## Message of file fixers do not settle, as `chain.nim` writes it.
-  HEAD_EXPENSIVE = "## Do.\n\n{.experimental: \"strictFuncs\".}\n\n"  ## Head of each module below.
+    ## Spell message of file fixers do not settle, as `chain.nim` writes it.
+  HEAD_EXPENSIVE = "## Run.\n\n{.experimental: \"strictFuncs\".}\n\n"  ## Open each module below.
   PACKAGE_EXPENSIVE = [
     ("p/p.nimble", "version = \"0.1.0\"\n"),
     ("p/a.nim", HEAD_EXPENSIVE & "func helper(x: int): int = x + 1\n  ## Add one.\n\n" &
-      "proc twice*(x: int): int = x * 2\n  ## Double.\n\nfunc scalar*(): int = 1\n  ## One.\n\n" &
-      "const ANTISCALAR* = 2  ## Two.\n"),
-    ("p/b.nim", HEAD_EXPENSIVE & "import ./a {.all.}\n\nlet ONE* = helper(0)  ## One.\n"),
+      "proc twice*(x: int): int = x * 2\n  ## Scale.\n\nfunc scalar*(): int = 1\n  ## Set.\n\n" &
+      "const ANTISCALAR* = 2  ## Tag.\n"),
+    ("p/b.nim", HEAD_EXPENSIVE & "import ./a {.all.}\n\nlet ONE* = helper(0)  ## Set.\n"),
   ]
-    ## Package breaking each expensive rule alone, as PGA library breaks it: private symbol sibling
-    ##   reaches, `proc` compiler proves pure, and glued `anti` words of package decide.
+    ## Lay out package breaking each expensive rule alone, as PGA library breaks it: private symbol
+    ##   sibling reaches, `proc` compiler proves pure, and glued `anti` words of package decide.
   TREE_MARKERS = [
-    ("top.nim", "{.experimental: \"strictFuncs\".}\n\nlet one* = 1  ## One.\n"),
+    ("top.nim", "{.experimental: \"strictFuncs\".}\n\nlet one* = 1  ## Set.\n"),
     ("p/a.nim", "{.experimental: \"strictFuncs\".}\n\nfunc helper(x: int): int = x + 1\n"),
     ("p/b.nim", "{.experimental: \"strictFuncs\".}\n\nimport ./a {.all.}\n\necho helper(1)\n"),
   ]
-    ## Root of no nimble file, holding module beside folder `p`, as PGA library at `7ef9f4db`
-    ##   holds `pga.nim` beside `pga/`: each folder is project, and root project lists `p` too.
+    ## Lay out root of no nimble file, holding module beside folder `p`, as PGA library at
+    ##   `7ef9f4db` holds `pga.nim` beside `pga/`: each folder is project, and root project lists
+    ##   `p` too.
 
 
 proc writeTree(root: string, files: openArray[(string, string)]) =
@@ -373,7 +375,7 @@ suite "Command line":
 
   test "finding left prints at its line in file as given, as each rewrite does":
     let
-      source = "let A = 1  ## One.\nlet B = not x == y  ## Same.\n"
+      source = "let A = 1  ## Set.\nlet B = not x == y  ## Keep.\n"
       outcome = outcome([("a.nim", source)], [], is_check = true)
     check outcome.lines.len == 5
     check outcome.lines[0..2] == @[
@@ -463,7 +465,7 @@ suite "Command line":
     #   (D2 of #572).
     let source =
         "import std/json\n\nfunc toJSON*(text: string): JsonNode = parseJson(text)\n" &
-        "  ## Parse.\n\ntype GLContext* = object  ## Context.\n"
+        "  ## Parse.\n\ntype GLContext* = object  ## Define context.\n"
     for path in ["a.nim", "a.nims", "a.nimble"]:
       let
         given = if path.endsWith(".nim"): "{.experimental: \"strictFuncs\".}\n\n" & source
@@ -484,7 +486,7 @@ suite "Command line":
 
   test "each fence prints as note naming what breaks inside it, and changes no exit code":
     let
-      fenced = "let A = 1  ## One.\n#!fix off\nlet B = 1+2  ## Sum.\n#!fix on\n"
+      fenced = "let A = 1  ## Set.\n#!fix off\nlet B = 1+2  ## Add.\n#!fix on\n"
       outcome = outcome([("a.nims", fenced)], [], is_check = true)
     check outcome.lines == @[
       "a.nims:2: fence-held note: actual=\"lines `2` to `4`\" message=\"fence keeps its " &
@@ -518,7 +520,7 @@ suite "Command line":
       let left = outcome(alone.written, [], is_check = true).lines
       for other in broken:
         check left.anyIt(it.isNaming(other)) == (other != rule)  # each other rule still due
-    let fenced = "let A = 1  ## One.\n#!fix off\nlet B = 1+2  ## Sum.\n#!fix on\n"
+    let fenced = "let A = 1  ## Set.\n#!fix off\nlet B = 1+2  ## Add.\n#!fix on\n"
     check outcome(
       [("a.nims", fenced)], [], is_check = true, rules = RULES_EVERY - {Rule.SpacingExpression}
     ).lines[0].endsWith(
@@ -540,10 +542,10 @@ suite "Command line":
     answer.symbols[(3, 28)] = Symbol(kind: "skParam")
     uses.privates[(3, 6)] = UsePrivate(siblings: @["b.nim"])
     let
-      converting = pragma & "func twice(x: int): float = x.float * 2\n  ## Double.\n"
+      converting = pragma & "func twice(x: int): float = x.float * 2\n  ## Scale.\n"
       marking = pragma & "const LIMIT = 3  ## Limit.\n"
-      purifying = pragma & "proc twice*(x: int): int = x * 2\n  ## Double.\n"
-      renaming = pragma & "func twice(Count: int): int = Count * 2\n  ## Double.\n"
+      purifying = pragma & "proc twice*(x: int): int = x * 2\n  ## Scale.\n"
+      renaming = pragma & "func twice(Count: int): int = Count * 2\n  ## Scale.\n"
       rename = Rename(
         path: "a.nim", line: 3, column: 11, name: "Count", renamed: "count", rule: Rule.CaseName
       )
@@ -655,7 +657,7 @@ suite "Command line":
       clone = root / "clone"  # folder named apart from package
       binary = root / "knoller".addFileExt(ExeExt)
       source = currentSourcePath().parentDir.parentDir.parentDir / "src" / "knoller.nim"
-      head = "## Do.\n\n{.experimental: \"strictFuncs\".}\n\nimport std/os\n\n"
+      head = "## Run.\n\n{.experimental: \"strictFuncs\".}\n\nimport std/os\n\n"
     defer: removeDir(root)
     clone.writeTree([
       ("foo.nimble", "version = \"0.1.0\"\nsrcDir = \"src\"\n"),
@@ -887,7 +889,7 @@ suite "Command line":
 
   test "conversion semantic pass settles is fixed first, and pass that resolves none warns":
     const source =
-      "{.experimental: \"strictFuncs\".}\n\nfunc twice(x: int): float = x.float * 2\n  ## Double.\n"
+      "{.experimental: \"strictFuncs\".}\n\nfunc twice(x: int): float = x.float * 2\n  ## Scale.\n"
     var answer = Answer(path: "a.nim")
     answer.symbols[(3, 30)] = Symbol(kind: "skType")
     answer.symbols[(3, 28)] = Symbol(kind: "skParam")
@@ -916,7 +918,7 @@ suite "Command line":
   test "pass of markers or of pure routines that resolves none warns, and changes no exit code":
     # Case of review of record of rules 7 and 11: each warning of `part` stood with no test.
     const source =
-      "{.experimental: \"strictFuncs\".}\n\nfunc twice(x: int): int = x * 2\n  ## Double.\n"
+      "{.experimental: \"strictFuncs\".}\n\nfunc twice(x: int): int = x * 2\n  ## Scale.\n"
     let failed = outcome(
       [("a.nim", source)],
       [],
@@ -1105,7 +1107,7 @@ suite "Command line":
     #   `pga/algebra.nim` and `pga/cayleys.nim`, byte for byte, and `nimsuggest` of
     #   `pga/operators.nim` and `pga/cayleys.nim` each in its own folder, which answered alike
     #   (#1128). Case of critic of #1128: `config.nims` in folder above both shared run, though
-    #   script reads folder it runs in. Case of critic of its mends: `nim.cfg` of `p` with
+    #   script reads folder it runs in. Case of critic of its fixes: `nim.cfg` of `p` with
     #   relative `--nimblePath` shared run, though compiler reads that path from folder run
     #   starts in. Domain: no configuration file; `nim.cfg` and `config.nims` in folder above
     #   both, and in folder of entry; and `<entry>.nims`, `<entry>.nim.cfg` and `<entry>.nimcfg`
@@ -1183,7 +1185,7 @@ suite "Command line":
           "  let buffer = 2\n  buf * buffer\n"
       for (before, runs, refusal, is_clash) in [
         ("", 0, "`buffer` already stands in `b.nim`", true),  # as real compiler reads it
-        ("let buf* = 1  ## One.\n", 2, "declaration resolves to no symbol", false),  # stub
+        ("let buf* = 1  ## Set.\n", 2, "declaration resolves to no symbol", false),  # stub
       ]:
         let
           root = createTempDir("knoller_", "_clash")
@@ -1205,7 +1207,7 @@ suite "Command line":
 
 
   test "rename whose new name stands in declaring file is refused by text before toolchain is":
-    # Case of critic of mends of #1128 (S1): where no toolchain served pin of declaring file,
+    # Case of critic of fixes of #1128 (S1): where no toolchain served pin of declaring file,
     #   knoller gave reason of toolchain and expected new name, while `koch fix` gave clash.
     #   Ruling D1 of #1128: both refuse by text first. Domain: folder of two nimble files,
     #   whose pin no toolchain is trusted for, so neither network nor compiler is asked.
@@ -1243,7 +1245,7 @@ suite "Command line":
         stubs = createTempDir("knoller_", "_stubs")
         files = [
           ("p/a.nim", "func scaled*(buf: int): int = buf * 2\n  ## Scale.\n"),
-          ("p/b.nim", "func doubled*(ctx: int): int = ctx * 2\n  ## Double.\n"),
+          ("p/b.nim", "func doubled*(ctx: int): int = ctx * 2\n  ## Scale.\n"),
         ]
         meeting = files.mapIt("nimsuggest " & root / "p" & " " & root / it[0])
       defer:
@@ -1263,7 +1265,7 @@ suite "Command line":
 
   test "rename planned is written first, and rename refused folds into finding where declared":
     const source =
-      "{.experimental: \"strictFuncs\".}\n\nfunc twice(Count: int): int = Count * 2\n  ## Double.\n"
+      "{.experimental: \"strictFuncs\".}\n\nfunc twice(Count: int): int = Count * 2\n  ## Scale.\n"
     let
       rename = Rename(
         path: "a.nim", line: 3, column: 11, name: "Count", renamed: "count", rule: Rule.CaseName
@@ -1311,7 +1313,7 @@ suite "Command line":
     #   folded into finding, and standing alone.
     const head =
       "{.experimental: \"strictFuncs\".}\n\nfunc twice(Line_count: int): int = Line_count * 2\n" &
-      "  ## Double.\n"
+      "  ## Scale.\n"
     let
       rename = Rename(
         path: "a.nim",
@@ -1350,12 +1352,53 @@ suite "Command line":
         outcome([("a.nim", source)], [], is_check = true, plans = [lone]).lines
 
 
+  test "rename refused for its new name itself asks for another, and its finding expects no name":
+    # Case of critic of fixes of #1137 (#1138): new name that is keyword, `result`, acronym or
+    #   routine of entry block was refused, yet finding expected it, so it asked for rename fix
+    #   refused. Domain: each of four, refused by text before pass (keyword, `result`) or by case
+    #   rename (acronym, routine of entry block); folder of two nimble files, so no compiler runs.
+    const
+      head = "{.experimental: \"strictFuncs\".}\n\n"
+      local = "a.nim:5:7: name-case: actual=\""
+    for (source, finding, reason) in [
+      (head & "proc p() =\n  ## Run.\n  let Type = 1\n  discard Type\n",
+       local & "Type\" message=\"local is `snake_case`\"", "`type` is keyword"),
+      (head & "proc p() =\n  ## Run.\n  let Result = 1\n  discard Result\n",
+       local & "Result\" message=\"local is `snake_case`\"",
+       "`result` names implicit result of routine"),
+      (head & "proc do_x_y*() = discard\n  ## Run.\n",
+       "a.nim:3:6: name-case: actual=\"do_x_y\" message=\"routine is `lowerCamelCase`\"",
+       "`doXY` reads `XY` as acronym"),
+      (head & "when isMainModule:\n  let MAIN = 1\n  echo MAIN\n",
+       "a.nim:4:7: name-case: actual=\"MAIN\" message=\"local is `snake_case`\"",
+       "`main` names routine of entry block"),
+    ]:
+      let root = createTempDir("knoller_", "_refused")
+      root.writeTree([
+        ("p.nimble", "version = \"0.1.0\"\n"),
+        ("q.nimble", "version = \"0.1.0\"\n"),
+        ("a.nim", source),
+      ])
+      check execCmd("git -C " & root.quoteShell & " init -q") == 0
+      check execCmd("git -C " & root.quoteShell & " add -A") == 0
+      var
+        toolchains = initToolchains()
+        listings = Listings()
+      let
+        plans = [("a.nim", source)].planRenames([], "", root, toolchains, listings)
+        lines = outcome([("a.nim", source)], [], is_check = true, root, plans = plans).lines
+      check plans.mapIt((it.refusal, it.is_clash)) == @[(reason, true)]
+      check finding & " help=\"rename by hand to another name, since " & reason & "\"" in lines
+        # value refused is expected nowhere
+      removeDir(root)
+
+
   test "rename refused folds only into finding whose actual value names it, of its line and rule":
     # Case of critic of #1127: fold matched path, line and rule alone, so refusal of one name
     #   gave its reason to each name of its rule on its line. Domain: two names on one line, one
     #   refused beside one no plan reaches, and each refused with reason of its own.
     const source = "{.experimental: \"strictFuncs\".}\n\nfunc twice(Count, Other: int): int =" &
-      " Count * Other\n  ## Double.\n"
+      " Count * Other\n  ## Scale.\n"
     let
       count = Plan(
         rename: Rename(path: "a.nim", line: 3, column: 11, name: "Count", renamed: "count",
@@ -1429,7 +1472,7 @@ suite "Command line":
       check outcome.lines.len == 2 and outcome.lines[^1] == "1 finding: 1 note."  # names no file
       check outcome.lines[0].startsWith("needless-parentheses note: ")  # one line, before sentence
     let dirty = outcomeProven(
-      [("a.nim", DIRTY & "let S = @(x) + 1  ## One.\n")], [], true, "/", proverFailing
+      [("a.nim", DIRTY & "let S = @(x) + 1  ## Set.\n")], [], true, "/", proverFailing
     )
     check dirty.code == 1 and dirty.lines[^1] == "7 findings in 1 file: 6 auto, 1 note."
       # other rules still due

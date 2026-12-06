@@ -64,9 +64,10 @@
 ##     stale, and Atlas reads that as change of package.
 ##   Command line checks what fixers leave by every check knoller holds (`checkSource`): those
 ##     `checkFormatting` holds, off fenced lines, and those static pass of `curator/audit` reads
-##     on Nim source (`checkStatic`): form, articles, entry block, names, idioms of dialect, and
-##     fixed waits of drive code. Fence keeps its lines from fixers alone, as static pass reads
-##     every line, so finding there fails command line as it fails static pass.
+##     on Nim source (`checkStatic`): form, articles, verb opening each doc, entry block, names,
+##     idioms of dialect, and fixed waits of drive code. Fence keeps its lines from fixers alone,
+##     as static pass reads every line, so finding there fails command line as it fails static
+##     pass.
 ##   Fence's note runs checks as dry run: same checks on source unmasked, where each marker
 ##     reads as plain comment and each line keeps its number, so note counts what same lines
 ##     report unfenced. Finding fixer clears and finding left for hand count alike, and so does
@@ -109,18 +110,19 @@ import std/[algorithm, options, sequtils, strutils]
 import ./[
   articles, blanks, claims, commands, configurations, constructors, cuts, declarations, entry,
   fences, form, generations, idioms, landmarks, messages, names, outlines, packages, parentheses,
-  precedence, prefixes, reports, skips, spacing, stages, staging, targets, waits, wrapping,
+  precedence, prefixes, reports, skips, spacing, stages, staging, targets, verbs, waits, wrapping,
 ]
 
 
 const  #  TODO: Document.
   ROUNDS_MAX = 3
-    ## Rounds of whole chain at most; tree settles in two (`curator/audit/PROVENANCE.md`, Fixes).
+    ## Bound rounds of whole chain; tree settles in two (`curator/audit/PROVENANCE.md`, Fixes).
   ATTEMPTS_MAX = 4
-    ## Attempts of rounds at most, last holding every line; tree settles in two
+    ## Bound attempts of rounds, last holding every line; tree settles in two
     ##   (`PROVENANCE.md`, Wraps).
   FILE_LOCK* = "atlas.lock"  ## Lock holding copy of project's nimble file.
-  KEY_NIMBLE = "\"nimbleFile\""  ## Key of lock's copy of nimble file, whose `filename` names it.
+  KEY_NIMBLE = "\"nimbleFile\""
+    ## Spell key of lock's copy of nimble file, whose `filename` names it.
 
 
 func steps(
@@ -252,11 +254,12 @@ func checkStatic(
   path, source: string; dialect: Dialect; should_drop_articles: bool; nimble: string; is_drive: bool
 ): seq[Report] =
   ## Run on source as given each check static pass of `curator/audit` reads on Nim source: form,
-  ##   articles where comments drop them, entry block, names with no word exempt beyond `JARGON`,
-  ##   calls of `define…` and `emit…`, idioms of dialect, tests read from nimble file nearest
-  ##   file, and fixed waits where caller says file is drive code. Fence keeps no line from them.
+  ##   articles and verb opening each doc where comments drop articles, entry block, names with no
+  ##   word exempt beyond `JARGON`, calls of `define…` and `emit…`, idioms of dialect, tests read
+  ##   from nimble file nearest file, and fixed waits where caller says file is drive code. Fence
+  ##   keeps no line from them.
   result = checkForm(path, source)
-  if should_drop_articles: result.add checkArticles(path, source)
+  if should_drop_articles: result.add checkArticles(path, source) & checkDocsUnverbed(path, source)
   result.add checkBlockEntry(path, source) & checkNames(path, source, [])
   result.add checkGenerations(path, source)
   result.add checkIdioms(path, source, dialect, nimble)
@@ -277,8 +280,9 @@ func checkSource*(
   ## Report each rule knoller reads in source: those `checkFormatting` holds, off fenced lines,
   ##   and those static pass of `curator/audit` reads (`checkStatic`), on every line, so finding
   ##   fixers leave, or fence keeps from them, fails command line as it fails static pass.
-  ##   Articles are read only where comments drop them (`should_drop_articles`), and tests from
-  ##   nimble file nearest file (`nimble`); caller says whether file is drive code (`is_drive`).
+  ##   Articles and verbs of docs are read only where comments drop articles
+  ##   (`should_drop_articles`), and tests from nimble file nearest file (`nimble`); caller says
+  ##   whether file is drive code (`is_drive`).
   checkFormatting(
     path, source, dialect, proofs, nimble, should_drop_articles, constants, configurations, names
   ) & checkStatic(path, source, dialect, should_drop_articles, nimble, is_drive)

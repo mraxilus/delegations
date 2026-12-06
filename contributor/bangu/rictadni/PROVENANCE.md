@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-10-24 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 3f758f030ddff165 |
+| Rules   | 8213426f62361f30 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a contributor project, from the brief of the Architect. A tag is a gismu or a lujvo that
@@ -654,9 +654,8 @@ from the constants of the code, and its prose repeats none.
 Verified by `suites/test_shown.nim`, with an answer that holds a cmavo, a repeat and a gloss with
 a backtick. Verified in Chromium by `browser/suite_page.nim`, with the same kinds of element. It
 also checks that the page shows the example that the build put in it, read by the same reader.
-It checks the name of the model of the page and the effort of `suggester`. No check names the
-example `alice`, or the model of `suggester` and the effort of the page, so those parts are
-unverified.
+It checks each element of the four names of model and effort against its constant. Verified by
+`suites/test_page.nim`, which fills the real shell and finds the text and answer of `alice` in it.
 
 **On claude.ai, the page asks Opus 5.5 at effort `high` through `sample`.** The runtime of an
 Artifact takes effort `low`, `medium` or `high` alone, and Opus at `high` kept the most gismu of
@@ -681,15 +680,24 @@ script of the page shows them. The status follows the exit code, so a refused ru
 "no gismu".
 
 Verified by `suites/test_suggester.nim`, which posts to the real server in replay mode. It reads
-back the text in the box, and the report, the gismu and the exit of the child. Verified by
-`suites/test_shown.nim`, which holds the status of each exit. Verified in Chromium by
-`browser/suite_page.nim`, which holds what the page shows for a run that exits 2.
-That the key reaches the child is unverified, since the test of the server runs in replay
-mode, which reads no key.
+back the text in the box, and the report, the gismu and the exit of the child. It also runs the
+server live against a fake service on loopback. That service hears the key of the server, which the
+child of the post sends. Verified by `suites/test_shown.nim`, which holds the status of each exit.
+Verified in Chromium by `browser/suite_page.nim`, which holds what the page shows for a run that
+exits 2.
 
 Cost: the child prints no gloss, so a served tile shows the gismu alone. The report beside it
 names each gloss. Rejected: a call into `main` from the server, which would need `main` split,
 and would give the server a second path to the service. Cost: one process for each text posted.
+
+**The server stays alive between posts, since the page on your machine needs it by its nature
+(STYLE.md section 3).** A page in a browser cannot start `suggester`, and cannot read the settings
+or the key of the machine. So each post reaches the credential and the model through a process
+that waits for it. Rejected: a page that holds the key and calls the service itself, since each
+viewer of the page could then read the key. Cost: a process that runs until a person stops it.
+
+Verified by `suites/test_suggester.nim`, which sends several requests to one server, each
+answered while the server waits for the next.
 
 **The server refuses before it listens what would refuse each post.** It reads the settings, the
 credential where the mode is not replay, and the directory of replay. A problem, or a port that
@@ -698,10 +706,10 @@ alone, and answers only requests whose host is its own address. It refuses a pos
 another site. Each answer forbids a frame by another site, so no click on a hidden frame posts a
 text.
 
-Verified by `suites/test_suggester.nim`, through real HTTP on loopback. It holds the refusal of a
-bad service, of a missing directory of replay and of a taken port, before the server listens. It
-holds the answer to another host and another origin, and the headers of the frame. The refusal
-of a missing credential, and the bind to `127.0.0.1` alone, are unverified.
+Verified by `suites/test_suggester.nim`, through real HTTP on loopback. Before the server listens,
+it refuses a bad service, a missing credential in live mode, a missing directory of replay and a
+taken port. It holds the answer to another host and another origin, and the headers of the frame.
+The bind to `127.0.0.1` alone is unverified.
 
 Cost: the server has no token, so any process or user of the machine can post to it and spend
 the key. It runs one child at a time, so a live run stalls each other request until it ends.

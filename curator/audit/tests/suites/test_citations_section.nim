@@ -14,13 +14,13 @@ const  #  TODO: Document.
   GUIDE = "# Guide\n\n## Work for subagents\n\nHand work off.\n\n## Output contract\n\n" &
     "### The sign-off\n\n#### The table\n\nRows.\n\n## Provenance guide\n\n" &
     "### Prune, never narrate\n\nCut.\n\n- **Verify by a run.** Claim needs run.\n"
-    ## Guide of fixture: sections at levels two to four, heading holding comma, and bold rule
+    ## Hold guide of fixture: sections at levels two to four, heading holding comma, and bold rule
     ##   inside subsection.
   HELP = "; help: cite heading or bold rule it holds, or quote its text"
-    ## Help that finding of section cited gives beside its sentence.
+    ## Hold help that finding of section cited gives beside its sentence.
   CONTRIBUTOR_NOW = "# Contributor\n\n## TypeScript and Node\n\n" &
     "- **`web` builds it, `types` type-checks it, and `drive` drives it**, as three verbs.\n"
-    ## `CONTRIBUTOR.md` as commit `930ffa742` left it: rule quoted below is gone.
+    ## Quote `CONTRIBUTOR.md` as commit `930ffa742` left it: rule quoted below is gone.
   DRIVER = """
 proc imgui() =
   ## Clone Dear ImGui at pinned commit, unless checkout already stands somewhere.
@@ -29,7 +29,7 @@ proc imgui() =
   ##   (CONTRIBUTOR.md, "One command drives it").
   discard
 """
-    ## Doc of `imgui` in driver of pga_visualiser as found: quote opens on its fifth line.
+    ## Quote doc of `imgui` in driver of pga_visualiser as found: quote opens on its fifth line.
   KOCH = """
 proc runHook() =
   ## Answer one hook event from its stdin facts; dispatch over event name.
@@ -38,7 +38,7 @@ proc runHook() =
   ##     acting in other repository is that repository's, so these three pass it unread.
   discard
 """
-    ## Doc of `runHook` in `koch.nim` as found: citation opens on its fourth line.
+    ## Quote doc of `runHook` in `koch.nim` as found: citation opens on its fourth line.
 
 
 func findingsTree(entries: varargs[Entry]): seq[Finding] =
@@ -293,6 +293,36 @@ suite "Duty 1":
     check tree.citeFrom(source, "../../../../../PROVENANCE.md, Toolchain").len == 0  # above root
     check tree.citeFrom(source, "../../../../../GUIDE.md, Toolchain")
       .len == 0  # above root names nothing, though root holds guide
+
+
+  test "each variant in plural folder holds section cited, and plain name wins (D13 a of #1171)":
+    let
+      source = DIRECTORY_ALPHA & "/src/alpha.nim"
+      nim = DIRECTORY_ALPHA & "/styles/STYLE_NIM.md"
+      python = DIRECTORY_ALPHA & "/styles/STYLE_PYTHON.md"
+      tree = @[
+        entry("STYLE.md", "# Root\n\n## Construct selection\n\nPick.\n"),
+        entry(nim, "# Nim\n\n## Names\n\nCases.\n\n## Gate\n\nRun.\n"),
+        entry(python, "# Python\n\n## Names\n\nCases.\n"),
+      ]
+    check tree.citeFrom(source, "STYLE.md, Names").len == 0  # each variant holds it
+    let found = tree.citeFrom(source, "STYLE.md, Gate")
+    check found.len == 1 and ("`" & python & "`") in found[0].brief  # variant lacking it named
+    check tree.citeFrom(source, "STYLE.md, Construct selection").len == 2  # root left unread
+    check tree.citeFrom("koch.nim", "STYLE.md, Construct selection").len == 0  # root elsewhere
+    check tree.citeFrom("koch.nim", DIRECTORY_ALPHA & "/STYLE.md, Gate").len == 1  # path form
+    let plain = tree & @[entry(DIRECTORY_ALPHA & "/STYLE.md", "# Plain\n\n## Gate\n\nRun.\n")]
+    check plain.citeFrom(source, "STYLE.md, Gate").len == 0  # file of plain name wins
+    let misnamed = @[tree[0], entry(DIRECTORY_ALPHA & "/styles/NIM.md", "# Nim\n\n## Gate\n")]
+    check misnamed.citeFrom(source, "STYLE.md, Construct selection").len == 0  # no variant
+    check misnamed.citeFrom(source, "STYLE.md, Gate").len == 1  # so root reads instead
+    let unnamed = @[tree[0], entry(DIRECTORY_ALPHA & "/styles/STYLE_.md", "# E\n")]
+    check unnamed.citeFrom(source, "STYLE.md, Construct selection").len == 0  # variant needs name
+    # Case held: review of #1171 found `x/Styles/STYLE_NIM.md` read as variant, though name of its
+    #   folder is not lower case, as doc of `SUFFIX_PLURAL` asks; domain: each folder with capital.
+    for folder in ["Styles", "STYLEs", "sTyles"]:
+      let cased = @[tree[0], entry(DIRECTORY_ALPHA & "/" & folder & "/STYLE_NIM.md", "# Nim\n")]
+      check cased.citeFrom(source, "STYLE.md, Construct selection").len == 0  # no variant
 
 
   test "comment lines that follow each other join, and line end ends name":

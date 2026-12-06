@@ -43,41 +43,42 @@ import ./[findings, layout, toolchain, tree]
 
 const  #  TODO: Document.
   ASKS_SERIES_MAX* = 50
-    ## Patch numbers search asks after pin at most; longest series nim-lang.org serves, 1.6,
+    ## Bound patch numbers search asks after pin; longest series nim-lang.org serves, 1.6,
     ##   ends at `1.6.20`, so host answering published past bound answers for what it lacks.
   MISSES_SERIES = 2
-    ## Patch numbers in row read missing that end series; series leaves out one at most.
+    ## Count patch numbers in row read missing that end series; series leaves out one at most.
   SECONDS_ASK = 30
-    ## Seconds one ask waits at most; HEAD answers in under half second, so this marks host
+    ## Bound seconds one ask waits; HEAD answers in under half second, so this marks host
     ##   that does not answer.
-  STATUS_SERVED = "200"  ## Status nim-lang.org answers for tarball it serves.
-  STATUS_ABSENT = "404"  ## Status nim-lang.org answers for tarball it holds none of.
-  PLATFORM_ASK = PLATFORMS[0][2]  ## Tarball platform each ask names, first knoller fetches for.
+  STATUS_SERVED = "200"  ## Spell status nim-lang.org answers for tarball it serves.
+  STATUS_ABSENT = "404"  ## Spell status nim-lang.org answers for tarball it holds none of.
+  PLATFORM_ASK = PLATFORMS[0][2]
+    ## Name tarball platform each ask names, first knoller fetches for.
   WHY_UNREAD = "nim-lang.org answered neither " & STATUS_SERVED & " nor " & STATUS_ABSENT &
     ", so search stops"
-    ## Failure of ask answering neither way, which search cannot read past.
+    ## Explain failure of ask answering neither way, which search cannot read past.
   WHY_UNSERVED = "nim-lang.org holds no tarball of pin itself, so it would read each later " &
     "release as missing"
-    ## Failure of host that moved its tarballs, or never held pin.
+    ## Explain failure of host that moved its tarballs, or never held pin.
   WHY_UNBOUNDED = "nim-lang.org reads each of " & $ASKS_SERIES_MAX & " patches after pin as " &
     "published, which no series holds, so it answers for what it lacks"
-    ## Failure of host answering published for each address, as captive page does.
+    ## Explain failure of host answering published for each address, as captive page does.
 
 
 type  #  TODO: Document.
   Presence* {.pure.} = enum  ## Define what one ask of nim-lang.org says of release.
-    Published  ## Host serves its tarball.
-    Missing  ## Host answers that it holds none.
-    Unread  ## Host answers neither way, or no answer arrives.
+    Published  ## Mark that host serves its tarball.
+    Missing  ## Mark that host answers that it holds none.
+    Unread  ## Mark that host answers neither way, or no answer arrives.
 
   Search* = object  ## Define what asks read of releases after pin.
-    latest*: string  ## Latest release of series of pin; pin itself where none is later.
-    newer*: seq[string]  ## First release of each newer series host serves, oldest first.
-    failure*: string  ## Why search cannot stand, naming version asked; empty where it stands.
+    latest*: string  ## Name latest release of series of pin; pin itself where none is later.
+    newer*: seq[string]  ## List first release of each newer series host serves, oldest first.
+    failure*: string  ## Say why search cannot stand, naming version asked; empty where it stands.
 
   Pinned* = object  ## Define release pin of one project, as its nimble file names it.
-    path*: string  ## Nimble file, repository-relative.
-    pin*: string  ## Release it pins, dotted.
+    path*: string  ## Locate nimble file, repository-relative.
+    pin*: string  ## Name release it pins, dotted.
 
 
 func partsVersion(version: string): seq[int] =

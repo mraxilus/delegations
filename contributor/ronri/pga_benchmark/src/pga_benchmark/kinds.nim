@@ -43,7 +43,7 @@ else:
     General, Scalar
 
 
-func basesAntieven(): Bases {.compileTime.} =
+func basesEvenAnti(): Bases {.compileTime.} =
   ## Choose bases of even antigrade, which motion operator holds alone.
   for b in Basis:
     if int(b.gradeAnti) mod 2 == 0: result.incl b
@@ -56,8 +56,8 @@ const  # Size pools and rounds, and name bases and stems of multivector and moto
     ## Timed rounds per measurand; median and minimum over rounds are measurements reported.
   SIZE_MULTIVECTOR* = sizeof(Multivector)
     ## Bytes one dense multivector occupies, i.e. 8 × 2^DIMENSIONS.
-  BASES_MOTOR* = basesAntieven()
-    ## Bases of motor, its antieven part; transform reads motor at this type where library can.
+  BASES_MOTOR* = basesEvenAnti()
+    ## Bases of motor, of even antigrade; transform reads motor at this type where library can.
   STEM_MOTOR* = "MultivectorMotor"
     ## Stem inspector gives typed motor by its count, half of every basis; model sizes it so.
   STEMS_MULTIVECTOR* = [

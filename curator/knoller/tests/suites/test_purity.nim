@@ -58,10 +58,12 @@ func constructAlgebra(dimensions: int): Algebra {.compileTime.} =
   algebras.generateUpTo(dimensions)
   algebras[dimensions]
 """
-    ## `generateUpTo` of `pga/algebra.nim:172` of PGA library at `3d9696e`, as found, in module
-    ##   holding what it names; rule 11 of #443 takes it as one report of library.
-  SITE_GENERATE = (18, 2)  ## Line and column of `proc` of `generateUpTo` in `MODULE_ALGEBRA`.
-  DEFINES_NONE: seq[string] = @[]  ## Configuration naming no define, as project alone compiles.
+    ## Quote `generateUpTo` of `pga/algebra.nim:172` of PGA library at `3d9696e`, as found, in
+    ##   module holding what it names; rule 11 of #443 takes it as one report of library.
+  SITE_GENERATE = (18, 2)
+    ## Locate `proc` of `generateUpTo` in `MODULE_ALGEBRA` by line and column.
+  DEFINES_NONE: seq[string] = @[]
+    ## Hold configuration naming no define, as project alone compiles.
   STORE = """
 import std/[locks, sets, tables]
 
@@ -77,8 +79,8 @@ proc claimed[T](store: var Store[T], key: string): bool =
     store.busy.incl key
   true
 """
-    ## `claimed` of `simulation/walk.nim:142` of `dance_ontology`, as found: compiler checks it as
-    ##   `func`, and its answer depends on order of threads (rule 11 of #443).
+    ## Quote `claimed` of `simulation/walk.nim:142` of `dance_ontology`, as found: compiler checks
+    ##   it as `func`, and its answer depends on order of threads (rule 11 of #443).
   EFFECTS = [
     ("output", "echo x"),
     ("output", "debugEcho x"),
@@ -98,13 +100,13 @@ proc claimed[T](store: var Store[T], key: string): bool =
     ("signal", "signal(cond)"),
     ("signal", "broadcast(cond)"),
   ]
-    ## Kind of effect, and statement naming it, one for each kind §1 and ruling name.
+    ## Pair kind of effect with statement naming it, one for each kind §1 and ruling name.
   CALLED = [
     "acquire", "broadcast", "debugEcho", "echo", "epochTime", "execProcess", "gauss", "getEnv",
     "now", "rand", "readFile", "readLine", "second", "signal", "stdin", "stdout", "wait",
     "withLock", "write",
   ]
-    ## Routine each statement of `EFFECTS` calls, which project declares in one test.
+    ## List routine each statement of `EFFECTS` calls, which project declares in one test.
 
 
 func site(source, text: string): (int, int) =

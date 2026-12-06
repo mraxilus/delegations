@@ -109,132 +109,135 @@ Options:
   --skip:id,...  take no rule id names; id naming no rule, and rule both named and
                  skipped, are usage errors
 """
-    ## Text printed on usage error.
-  FORM_TERMINAL = "terminal"  ## Value of `--form` that prints each finding in terminal form.
-  FORM_LINE = "line"  ## Value of `--form` that prints each finding on one line.
+    ## Hold text printed on usage error.
+  FORM_TERMINAL = "terminal"  ## Spell value of `--form` that prints each finding in terminal form.
+  FORM_LINE = "line"  ## Spell value of `--form` that prints each finding on one line.
   ASKS_MAX = 8
-    ## Rounds of asking parser at most; each answers sources chain asked, and tree settles in
+    ## Bound rounds of asking parser; each answers sources chain asked, and tree settles in
     ##   three (`PROVENANCE.md`, Content fixes).
   FILE_CONFIGURATION = "nim.cfg"
-    ## Configuration beside nimble file, whose search path names library package builds on.
+    ## Name configuration beside nimble file, whose search path names library package builds on.
 
 
 type  #  TODO: Document.
   Options* = object  ## Define parsed command line.
-    is_check*: bool  ## Report changes due and write none.
-    nim*: string  ## Compiler whose parser proves each removal of parentheses; empty: none named.
+    is_check*: bool  ## Tell whether run reports changes due and writes none.
+    nim*: string
+      ## Name compiler whose parser proves each removal of parentheses; empty: none named.
     form*: Option[Form]  ## Form each finding prints in; none where terminal picks it.
-    paths*: seq[string]  ## Paths named, files or directories, in order given.
-    rules*: set[Rule]  ## Rules run takes, as `rulesTaken` reads options naming them.
+    paths*: seq[string]  ## List paths named, files or directories, in order given.
+    rules*: set[Rule]  ## Hold rules run takes, as `rulesTaken` reads options naming them.
 
   Outcome* = object  ## Define what one run writes and prints, and its exit code.
-    written*: seq[(string, string)]  ## Path and new text of each file that changes.
-    lines*: seq[string]  ## Lines printed, in order.
+    written*: seq[(string, string)]  ## List path and new text of each file that changes.
+    lines*: seq[string]  ## Hold lines printed, in order.
     code*: int  ## Exit code: 0 clean; 1 finding left, file unsettled, change due on `--check`.
-    asked*: seq[string]  ## Source chain asked parser about and no answer holds yet.
+    asked*: seq[string]  ## Hold source chain asked parser about and no answer holds yet.
 
   Batch* = object  ## Define files whose groups one compiler proves, and its prover.
-    paths*: seq[string]  ## Path of each file, as named.
-    prover*: Prover  ## Parser of compiler these files take.
+    paths*: seq[string]  ## List path of each file, as named.
+    prover*: Prover  ## Hold parser of compiler these files take.
 
   Listings* = object
     ## Define Nim files git lists in each project, read once in run: each pass reads listing
     ##   pass before it read, so git runs once for each project, whatever passes run (#1128).
     files: Table[string, seq[(string, string)]]
-      ## Path, relative to project, and text of each file, by absolute directory of project.
+      ## Hold path, relative to project, and text of each file, by absolute directory of project.
 
   Pinning = object  ## Define nearest nimble file at or above directory, and pin it names.
     pin: Option[string]  ## Pin it names; `none` where no nimble file stands above, or names none.
-    refusal: string  ## Directory holding several nimble files, so no pin; empty where one.
+    refusal: string  ## Name directory holding several nimble files, so no pin; empty where one.
     nimble: string
-      ## Path of that nimble file, `/` separated; empty where none stands above, or directory
+      ## Locate that nimble file by path, `/` separated; empty where none stands above, or directory
       ##   holds several, which nimble refuses.
 
   Part = object  ## Define what fix of one file gives, before `joined` sorts it into outcome.
-    path: string  ## Path as named.
-    source: string  ## Text of file as given, whose lines findings show.
-    written: seq[(string, string)]  ## Path and new text, where file changes.
+    path: string  ## Hold path as named.
+    source: string  ## Hold text of file as given, whose lines findings show.
+    written: seq[(string, string)]  ## Hold path and new text, where file changes.
     fixed, left, held: seq[Report]
       ## Rewrite, finding left with reason of refused rename as its help, and note of fence,
       ##   debug output or pass that resolved none, unsorted.
-    unsettled: string  ## Why fixers leave file as written (`Fix.unsettled`); empty if settled.
-    asked: seq[string]  ## Source chain asked parser about and no answer holds yet.
+    unsettled: string  ## Say why fixers leave file as written (`Fix.unsettled`); empty if settled.
+    asked: seq[string]  ## Hold source chain asked parser about and no answer holds yet.
 
   JobHints = object  ## Define module rule 7 checks with hints, so compiler names symbol never used.
-    text: string  ## Text of module.
-    directory: string  ## Absolute directory module checks in.
-    nim: string  ## Compiler checking it.
+    text: string  ## Hold text of module.
+    directory: string  ## Name absolute directory module checks in.
+    nim: string  ## Name compiler checking it.
 
   JobAsked = object
     ## Define one call marker pass asks before it confirms: run of `nimsuggest` of importer, or
     ##   check of module with hints. Neither reads answer of other, so pool runs both at once.
-    case is_check: bool  ## Whether job checks module with hints.
-    of true: hints: JobHints  ## Module checked with hints.
-    of false: run: Run  ## Run of `nimsuggest` of importer.
+    case is_check: bool  ## Tell whether job checks module with hints.
+    of true: hints: JobHints  ## Hold module checked with hints.
+    of false: run: Run  ## Hold run of `nimsuggest` of importer.
 
   AnswerAsked = object  ## Define what one `JobAsked` answers.
-    written: Written  ## What run of `nimsuggest` wrote; empty for check.
-    checked: Checked  ## What check of module with hints said; empty for run.
+    written: Written  ## Hold what run of `nimsuggest` wrote; empty for check.
+    checked: Checked  ## Hold what check of module with hints said; empty for run.
 
   Asking = object
     ## Define what marker pass reads of one project before any call, and index of each call it
     ##   asks among calls of every project, so two projects asking one call share it.
-    project: string  ## Absolute directory of project.
-    scope: seq[(string, string)]  ## Path, relative to project, and text of each file it reads.
-    compiler: string  ## Compiler checking its files.
-    importers: seq[string]  ## Each file opening module with `{.all.}`, in order of scope.
-    modules: seq[string]  ## Each module some importer opens with `{.all.}`.
+    project: string  ## Name absolute directory of project.
+    scope: seq[(string, string)]  ## Hold path, relative to project, and text of each file it reads.
+    compiler: string  ## Name compiler checking its files.
+    importers: seq[string]  ## List each file opening module with `{.all.}`, in order of scope.
+    modules: seq[string]  ## List each module some importer opens with `{.all.}`.
     runs: seq[(string, Run, int)]
-      ## Importer, its own run of `nimsuggest`, and index of run alike it among runs of pass.
-    checks: seq[int]  ## Index of check of each module with hints among checks of pass.
-    confirms: seq[(string, int)]  ## Importer, and index of its confirmation among those of pass.
-    uses: Table[string, Uses]  ## Uses of each file, by path relative to project.
+      ## List importer, its own run of `nimsuggest`, and index of run alike it among runs of pass.
+    checks: seq[int]  ## List index of check of each module with hints among checks of pass.
+    confirms: seq[(string, int)]
+      ## Pair importer with index of its confirmation among those of pass.
+    uses: Table[string, Uses]  ## Hold uses of each file, by path relative to project.
 
   Planning = object
     ## Define rename planner holds while pool runs what each rename asks: plan done before any
     ##   call, or rename, its scope, and each run it asks, with index of run alike among runs.
     plan: Plan  ## Plan done, or rename waiting on its runs.
-    path: string  ## Path of declaring file, as named; empty where plan names it already.
-    project: string  ## Absolute directory of project of declaring file.
-    reach: seq[(string, string)]  ## Path, relative to project, and text of each file rename reads.
-    runs: seq[(Run, int)]  ## Each run rename asks, and index of run alike among runs of pass.
-    is_asked: bool  ## Whether rename waits on runs, else plan is done.
+    path: string  ## Locate declaring file by path, as named; empty where plan names it already.
+    project: string  ## Name absolute directory of project of declaring file.
+    reach: seq[(string, string)]
+      ## Hold path, relative to project, and text of each file rename reads.
+    runs: seq[(Run, int)]  ## Pair each run rename asks with index of run alike among runs of pass.
+    is_asked: bool  ## Tell whether rename waits on runs, else plan is done.
 
   JobMarkers = object
     ## Define `{.all.}` imports of one importer that pass reads reaching nothing, which check of
     ##   importer without each confirms. It holds no path of importer, which names no edit, so
     ##   importer two projects confirm alike is one job.
-    text: string  ## Text of importer.
-    prefix, suffix: string  ## Text of includer around importer; empty where importer is entry.
-    folder: string  ## Absolute directory importer checks in.
-    nim: string  ## Compiler checking it.
-    sites: seq[(int, int)]  ## One-based line and zero-based byte column of each such import.
+    text: string  ## Hold text of importer.
+    prefix, suffix: string  ## Hold text of includer around importer; empty where importer is entry.
+    folder: string  ## Name absolute directory importer checks in.
+    nim: string  ## Name compiler checking it.
+    sites: seq[(int, int)]  ## Locate each such import by one-based line and zero-based byte column.
 
   JobPure = object  ## Define file rule 11 asks compiler about, as `provenPure` reads it.
-    source: string  ## Text of file.
-    sites: seq[(int, int)]  ## One-based line and zero-based byte column of each candidate.
-    directory: string  ## Absolute directory file proves in.
-    nim: string  ## Compiler proving it.
-    prefix, suffix: string  ## Text of includer around file; empty where file is entry.
+    source: string  ## Hold text of file.
+    sites: seq[(int, int)]  ## Locate each candidate by one-based line and zero-based byte column.
+    directory: string  ## Name absolute directory file proves in.
+    nim: string  ## Name compiler proving it.
+    prefix, suffix: string  ## Hold text of includer around file; empty where file is entry.
 
   JobPart = object
     ## Define one file `part` fixes on thread of pool, with what it reads of run. Proofs of its
     ##   batch and plans of run stay in caller, read in place, as each copy would hold every
     ##   source asked.
-    path, source: string  ## Path as named, and text as given.
-    is_check: bool  ## Report changes due and write none.
-    directory: string  ## Directory path is named from.
-    proofs: ptr Proofs  ## Answers of parser of batch holding file.
-    answer: Answer  ## Answer of semantic pass for file.
-    uses: Uses  ## Use of each private symbol and `{.all.}` of file.
-    pures: Pures  ## Each `proc` compiler checks as `func` in file.
-    plans: ptr seq[Plan]  ## Rename of each declaration of run, planned or refused.
-    nimble: string  ## Nimble file nearest file; empty where none stands above.
-    has_format_value: bool  ## Whether package of file declares `formatValue`.
-    constants: seq[string]  ## Constants other modules of package export.
-    configurations: Configurations  ## Defaults of configurations of package.
-    names: NamesPackage  ## Names of package, aliases of library it builds on among them.
-    rules: set[Rule]  ## Rules run takes.
+    path, source: string  ## Hold path as named, and text as given.
+    is_check: bool  ## Tell whether run reports changes due and writes none.
+    directory: string  ## Name directory path is named from.
+    proofs: ptr Proofs  ## Refer to answers of parser of batch holding file.
+    answer: Answer  ## Hold answer of semantic pass for file.
+    uses: Uses  ## Hold use of each private symbol and `{.all.}` of file.
+    pures: Pures  ## List each `proc` compiler checks as `func` in file.
+    plans: ptr seq[Plan]  ## Refer to rename of each declaration of run, planned or refused.
+    nimble: string  ## Name nimble file nearest file; empty where none stands above.
+    has_format_value: bool  ## Tell whether package of file declares `formatValue`.
+    constants: seq[string]  ## List constants other modules of package export.
+    configurations: Configurations  ## Hold defaults of configurations of package.
+    names: NamesPackage  ## Hold names of package, aliases of library it builds on among them.
+    rules: set[Rule]  ## Hold rules run takes.
 
 
 func rulesNamed(value: string): tuple[rules: seq[Rule], unknown: seq[string]] =
@@ -314,7 +317,7 @@ func toAbsolute*(path, directory: string): string =
 
 
 func shownAs(reports: openArray[Report], path: string): seq[Report] =
-  ## Rename each report of one file to path as named, which output prints.
+  ## Map each report of one file to path as named, which output prints.
   for report in reports:
     var shown = report
     shown.path = path
@@ -1333,9 +1336,9 @@ proc planRenames*(
   ##   holding nimble file, as run lists them (`Listings`), and is refused where it would write
   ##   file not named (D2 of #558); local binding reads its own file alone. Plan's paths are
   ##   paths as named.
-  ##   Rename refused before semantic pass, as `renamesCase` refuses it, is plan with reason, and
-  ##   so is rename text refuses where pass would refuse it for that reason (`planText`), before
-  ##   reason toolchain gives.
+  ##   Rename refused before semantic pass, as `renamesCase` refuses it, is plan with reason and
+  ##   its clash, and so is rename text refuses where pass would refuse it for that reason
+  ##   (`planText`), before reason toolchain gives.
   ##   Pool runs what every other rename asks at once (`pools.nim`), each run alike once
   ##     (`isAlike`), and each rename reads answers of its own queries; plans keep order of loop.
   ##   Rule `rules` leaves out asks no rename, so case rename joins no cut where cut is left out.
@@ -1370,7 +1373,7 @@ proc planRenames*(
       if r.refusal.len > 0:
         var early = rename
         early.path = path  # refused before pass: path as command line names it, as below
-        plannings.add Planning(plan: Plan(rename: early, refusal: r.refusal))
+        plannings.add Planning(plan: Plan(rename: early, refusal: r.refusal, is_clash: r.is_clash))
       else: renames.add rename
     let abbreviations =
       if Rule.Abbreviation in rules: renamesAbbreviation(source, JARGON) else: @[]

@@ -64,35 +64,35 @@ type  #  TODO: Document.
 
   Span = object  ## Define one bare span of text of line, which takes backticks.
     kind: KindSpan
-    first: int  ## Byte offset in text, quote included.
-    after: int  ## Byte offset after span, quote included.
-    is_quoted: bool  ## Path in double quotes, whose quotes backticks replace.
+    first: int  ## Locate span by byte offset in text, quote included.
+    after: int  ## Bound span by byte offset after it, quote included.
+    is_quoted: bool  ## Tell whether path stands in double quotes, whose quotes backticks replace.
 
   KindFault {.pure.} = enum  ## Define how claim breaks its form.
-    Capital  ## Claim opens in lowercase; fix writes capital.
-    Period  ## Claim ends with no closing mark; fix writes period.
-    Cut  ## Claim ends on function word, other mark or `e.g.`; hand closes it.
-    Lowercase  ## Line opens in lowercase after sentence end; hand mends it.
+    Capital  ## Mark claim opening in lowercase; fix writes capital.
+    Period  ## Mark claim ending with no closing mark; fix writes period.
+    Cut  ## Mark claim ending on function word, other mark or `e.g.`; hand closes it.
+    Lowercase  ## Mark line opening in lowercase after sentence end; hand fixes it.
 
   Fault = object  ## Define one fault of claim, at its word.
     kind: KindFault
-    at: int  ## Byte offset of word in text.
-    word: string  ## Word message echoes.
+    at: int  ## Locate word by byte offset in text.
+    word: string  ## Hold word message echoes.
 
   Prose = object  ## Define what one line of comment breaks.
-    line: int  ## Zero-based line.
-    start: int  ## Byte offset of text on line.
-    text: string  ## Text after marker and step.
+    line: int  ## Locate line of comment, zero-based.
+    start: int  ## Locate text by byte offset on line.
+    text: string  ## Hold text after marker and step.
     spans: seq[Span]
     faults: seq[Fault]
 
   Names = object  ## Define names file declares, each sorted.
-    alone: seq[string]  ## Names that take backticks alone: every kind but enum member.
-    every: seq[string]  ## Every name, which dotted name reads.
+    alone: seq[string]  ## List names that take backticks alone: every kind but enum member.
+    every: seq[string]  ## List every name, which dotted name reads.
 
   Word = object  ## Define one word of text, punctuation around it cut.
-    first: int  ## Byte offset of word as cut.
-    after: int  ## Byte offset after word as cut.
+    first: int  ## Locate word as cut by byte offset.
+    after: int  ## Bound word as cut by byte offset after it.
     spelling: string
 
 
@@ -101,45 +101,45 @@ const  #  TODO: Document.
     "c", "cfg", "cpp", "css", "csv", "h", "html", "js", "json", "lock", "md", "mjs", "nim",
     "nimble", "nims", "png", "py", "sh", "svg", "toml", "ts", "txt", "wasm", "yaml", "yml",
   ]
-    ## Extensions that make word path.
+    ## List extensions that make word path.
   TYPES_BARE = [
     "bool", "cdouble", "cfloat", "cint", "csize_t", "cstring", "float32", "float64", "int",
     "int16", "int32", "int64", "int8", "openArray", "seq", "typedesc", "uint", "uint16", "uint32",
     "uint64", "uint8", "varargs",
   ]
-    ## Nim types that are no English word, so each is name alone; `range`, `float` and `string`
+    ## List Nim types that are no English word, so each is name alone; `range`, `float` and `string`
     ##   are words too.
   WORDS_CUT = [
     "a", "an", "and", "are", "as", "at", "be", "been", "but", "by", "for", "from", "if", "into",
     "is", "its", "nor", "of", "onto", "or", "so", "than", "the", "to", "was", "were", "when",
     "where", "which", "while", "whose", "with",
   ]
-    ## Function words claim cannot end on, so claim ending on one is cut.
-  ABBREVIATIONS_INLINE = ["e.g.", "i.e."]  ## Abbreviations whose period closes no sentence.
-  ELLIPSES = ["...", "…"]  ## Fillers that literals operators part may hold between them.
-  MARKS_CLOSING = {'!', '.', ':', '?'}  ## Characters closing claim (VIII.2 asks question as one).
-  MARKS_LISTED = {',', ';'}  ## Characters closing bullet before bullet, as VIII writes it.
-  MARKS_SENTENCE = {'!', '.', '?'}  ## Characters ending sentence, after which line is new claim.
-  CHARS_CLOSER = {'"', '\'', ')', ']', '}'}  ## Characters past which closing mark stands.
-  CHARS_LEADING = {'"', '\'', '(', '[', '{'}  ## Characters cut from start of word.
+    ## List function words claim cannot end on, so claim ending on one is cut.
+  ABBREVIATIONS_INLINE = ["e.g.", "i.e."]  ## List abbreviations whose period closes no sentence.
+  ELLIPSES = ["...", "…"]  ## List fillers that literals operators part may hold between them.
+  MARKS_CLOSING = {'!', '.', ':', '?'}  ## Mark end of claim (VIII.2 asks question as one).
+  MARKS_LISTED = {',', ';'}  ## Mark end of bullet before bullet, as VIII writes it.
+  MARKS_SENTENCE = {'!', '.', '?'}  ## Mark end of sentence, after which line is new claim.
+  CHARS_CLOSER = {'"', '\'', ')', ']', '}'}  ## List characters past which closing mark stands.
+  CHARS_LEADING = {'"', '\'', '(', '[', '{'}  ## List characters cut from start of word.
   CHARS_TRAILING = {'!', '"', '\'', ')', ',', '.', ':', ';', '?', ']', '}'}
-    ## Characters cut from end of word.
+    ## List characters cut from end of word.
   CHARS_PROSE = {'"', '\'', '(', ')', ',', ';', '[', ']', '`', '{', '}'}
-    ## Characters of prose that no operator between literals holds.
+    ## List characters of prose that no operator between literals holds.
   SENTENCES_FAULT: array[KindFault, string] = [
     "Claim of comment opens with capital",
     "Claim of comment closes with period",
     "Claim of comment ends cut short, so hand closes it",
-    "Line of comment opens in lowercase after sentence end, so hand mends it",
+    "Line of comment opens in lowercase after sentence end, so fix it by hand",
   ]
-    ## Sentence of message of each fault, which value follows.
+    ## Give sentence of message of each fault, which value follows.
   LUT_HELP_BY_FAULT: array[KindFault, string] = [
     "open the claim with a capital letter",
     "close the claim with a period",
     "write the claim to its end, and close it with a period",
     "open the line with a capital letter, or join it to the sentence above",
   ]
-    ## What reader does about each fault.
+    ## Tell what reader does about each fault.
 
 
 func isFound(sorted: openArray[string], word: string): bool =

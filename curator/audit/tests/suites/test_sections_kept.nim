@@ -10,22 +10,24 @@ import ./fixtures
 
 type  #  Define where replay writes each record, and what record holds there.
   Revision {.pure.} = enum  ## Define commit of replay at which record is written.
-    Base  ## Merge base, on `main`.
-    Branch  ## First parent, tip of branch.
-    Main  ## Second parent, tip of `main`.
-    Merge  ## Merge of `main` into branch.
+    Base  ## Mark merge base, on `main`.
+    Branch  ## Mark first parent, tip of branch.
+    Main  ## Mark second parent, tip of `main`.
+    Merge  ## Mark merge of `main` into branch.
 
   Shape {.pure.} = enum  ## Define what record holds at revision.
-    Absent  ## No file.
-    Bare  ## File without heading law follows.
-    Headed  ## File holding heading law follows.
+    Absent  ## Mark that no file stands.
+    Bare  ## Mark file without heading law follows.
+    Headed  ## Mark file holding heading law follows.
 
 
 const  #  Name records and branch of case as found, and heading law follows.
-  PATH_TAGGER = DIRECTORY_TAGGER & "/PROVENANCE.md"  ## Record of `rictadni`, which `5ffcb104` cut.
-  PATH_AUDIT = DIRECTORY_AUDIT & "/PROVENANCE.md"  ## Record of audit, which `5ffcb104` cut too.
-  HEADING = "## Heading"  ## Heading whose fate law enumerates.
-  BRANCH = "curator/block-docs"  ## Branch of case as found.
+  PATH_TAGGER = DIRECTORY_TAGGER & "/PROVENANCE.md"
+    ## Locate record of `rictadni`, which `5ffcb104` cut.
+  PATH_AUDIT = DIRECTORY_AUDIT & "/PROVENANCE.md"
+    ## Locate record of audit, which `5ffcb104` cut too.
+  HEADING = "## Heading"  ## Spell heading whose fate law enumerates.
+  BRANCH = "curator/block-docs"  ## Name branch of case as found.
 
 
 func textRecord(stamp: string, headings: openArray[string]): string =

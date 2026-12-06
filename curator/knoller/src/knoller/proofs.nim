@@ -34,8 +34,8 @@ import ./[compilers, parentheses, pins, reports]
 
 type  #  TODO: Document.
   Proving* = object  ## Define what one run of prover answered.
-    answers*: seq[seq[int]]  ## Byte offset of `(` of each group proven, one list for each source.
-    failure*: string  ## Why no compiler answered, ending with value; empty where one did.
+    answers*: seq[seq[int]]  ## List byte offset of `(` of each group proven, one list per source.
+    failure*: string  ## Explain why no compiler answered, ending with value; empty where one did.
 
   Prover* = proc (sources: seq[string]): Proving {.closure.}
     ## Define prover: sources asked in, answer of parser for each out.
@@ -45,7 +45,7 @@ type  #  TODO: Document.
 
 
 const  #  TODO: Document.
-  MARK = "knoller-proof "  ## Opening of each answer line probe prints.
+  MARK = "knoller-proof "  ## Open each answer line probe prints.
   PROBE = """
 import std/[macros, strutils]
 
@@ -97,7 +97,7 @@ macro prove(name: static string, groups: static seq[array[4, int]]): untyped =
   for g in chosen: line.add " " & $g[0]
   echo line
 """
-    ## Library of probe program: tree of source, tree without groups, and comparison.
+    ## Hold library of probe program: tree of source, tree without groups, and comparison.
   ITERATIONS_VM = 1_000_000_000  ## Loop iterations probe may take in compiler's VM.
 
 

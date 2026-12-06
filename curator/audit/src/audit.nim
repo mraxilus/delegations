@@ -1,4 +1,4 @@
-## Audit repository against charter and CONTRIBUTOR.md; library umbrella.
+## Check repository against charter and CONTRIBUTOR.md; library umbrella.
 ##   Command line lives in root `koch.nim`, as Nim's own koch drives its repository; this
 ##   module composes static checks so koch holds dispatch only.
 ##   Module order is read from each module's own `import` line, never restated here: copy of
@@ -18,29 +18,40 @@ when compileOption("profiler"):
 import std/[options, os, sequtils, sets, strutils, tables]
 import ../../knoller/src/knoller
 import ./[
-  checker, citations_section, claims_prior, coverage, dependencies, domains, duplicates, english,
-  findings, font_families, form, glossary, idioms, imports, justification, kinds, layout, names,
-  packages_node, plan, prompts, prose, prose_own, provenance, record, toolchain, tree, waits,
-  workflows,
+  checker, citations_rule, citations_section, claims_prior, coverage, dependencies, domains,
+  duplicates, english, findings, font_families, form, glossary, idioms, imports, justification,
+  kinds, layout, names, packages_node, plan, prompts, prose, prose_own, provenance, record,
+  toolchain, tree, waits, workflows,
 ]
 from ./claims_log import FILE_LOG
 
 export layout.Entry, layout.directoriesProject, layout.Tree
 
 
-func documentsRules(tree: Tree): seq[string] =
-  ## Read each rules document as tree holds it, in `RULES` order; empty where absent.
-  for rule in RULES:
+func documents(tree: Tree, paths: openArray[string]): seq[string] =
+  ## Read each file at paths as tree holds it, in order given; empty where absent.
+  for path in paths:
     var content = ""
     for e in tree:
-      if e.path == rule: content = e.content
+      if e.path == path: content = e.content
     result.add content
+
+
+func documentsRules(tree: Tree): seq[string] =
+  ## Read each rules document as tree holds it, in `RULES` order; empty where absent.
+  tree.documents(RULES)
 
 
 func stampRules*(tree: Tree): string =
   ## Compute stamp of rules documents as tree holds them, each without its sections of process;
   ##   missing document digests empty.
   tree.documentsRules.stampRules
+
+
+func stampPorted*(tree: Tree): string =
+  ## Compute stamp of `SOURCES_PORT` as tree holds them, each whole; missing source digests
+  ##   empty.
+  tree.documents(SOURCES_PORT).stamp
 
 
 proc writeRowsRules*(root: string, tree: Tree): seq[string] =
@@ -167,6 +178,8 @@ proc auditTree*(tree: Tree): seq[Finding] =
   for k, document in tree.documentsRules: result.add checkSectionsProcess(RULES[k], document)
   # Each citation of section names section its document holds, in every file audit reads.
   result.add tree.checkCitationsSection
+  # Each citation of rule, as `VI.5`, names rule its articles hold (`D1 a` of #1192).
+  result.add tree.checkCitationsRule
   # Each project list of own prose names stands in tree, and so does each suite its entry demands.
   result.add tree.checkProjectsProseOwn(PROJECTS_PROSE_OWN)
   # Import by path stays inside its project, but among projects of checker, and driver reaches
@@ -177,6 +190,7 @@ proc auditTree*(tree: Tree): seq[Finding] =
   result.add tree.checkPackagesNode
   let
     stamp_now = tree.stampRules
+    stamp_port = tree.stampPorted
     directories = tree.directoriesProject
   result.add tree.findingsLock(directories)
   var paths = initHashSet[string]()
@@ -205,6 +219,8 @@ proc auditTree*(tree: Tree): seq[Finding] =
       if is_governed and not e.path.endsWith("GLOSSARY.md"):
         result.add checkWordsPeople(e.path, e.content)
     if e.path in PATHS_PROMPT: result.add checkPrompt(e.path, e.content)
+    # Constitution opens each start through import of `CLAUDE.md`, so it holds cap of its own.
+    if e.path == PATH_CONSTITUTION: result.add checkSizeConstitution(e.path, e.content)
     # Each log of claims holds at most its cap, which role that writes log clears by roll, and reads
     #   as figures read it (#1049).
     if e.path.extractFilename == FILE_LOG:
@@ -221,6 +237,7 @@ proc auditTree*(tree: Tree): seq[Finding] =
     for directory in directories:
       if e.path == directory & "/PROVENANCE.md":
         result.add checkProvenance(e.path, e.content, stamp_now)
+        result.add checkPorted(e.path, e.content, stamp_port)
         result.add checkCitations(e.path, e.content, directory & "/" & DIRECTORY_TESTS & "/", paths)
         result.add checkRecord(e.path, e.content)
       if e.path == directory & "/" & GLOSSARY_ROOT:

@@ -11,7 +11,7 @@ import ../../src/knoller/[reports, spacing, tokens]
 const  #  TODO: Document.
   STACKED =
     "let d = (|∙ ⊖(m ∧ n)) div (|∙ (⊖m ∧ ⊖n))\nlet x = - -y\nlet z = -  -y + (+ -1)\n"
-    ## Prefix operator before operand opening with operator character, which glued would merge:
+    ## Hold prefix operator before operand opening with operator character, which glued would merge:
     ##   glyph form of `suites.nim` of PGA library, and ASCII form.
   FIXTURES = [
     "let x = a+b*c  -  d\nlet t = a  and  b\n",
@@ -24,7 +24,7 @@ const  #  TODO: Document.
     "let z = PI*(a + b)\nf(c, d*[1])\n",
     STACKED,
   ]
-    ## Breaches suite fixes, one of each rule, stacked prefix operators among them.
+    ## List breaches suite fixes, one of each rule, stacked prefix operators among them.
 
 
 func fixed(source: string): string =
@@ -48,16 +48,16 @@ suite "Spacing":
   test "binary operator spaced on neither side or wider on both takes one space each side":
     let breach = "let x = a+b*c  -  d\nlet t = a  and  b\n"
     check checkSpacing("a.nim", breach).len == 4  # `+`, `*`, `-`, `and`
-    let mended = breach.fixed
-    check mended == "let x = a + b * c - d\nlet t = a and b\n"
-    check mended.isSettled
+    let got = breach.fixed
+    check got == "let x = a + b * c - d\nlet t = a and b\n"
+    check got.isSettled
     check checkSpacing("a.nim", "m∧n")[0].brief.endsWith(
       "got `m∧n`; help: put one space on each side of the operator"
     )  # glyph operator
 
 
   test "range operator takes no space, unless piece binds tighter or glued tokens would merge":
-    for (breach, mended) in [
+    for (breach, wanted) in [
       ("let r = 2 .. 6\n", "let r = 2..6\n"),
       ("let r = 0 ..< n\n", "let r = 0..<n\n"),
       ("let r = x in 2 .. 6\n", "let r = x in 2..6\n"),  # looser `in` ends piece
@@ -69,8 +69,8 @@ suite "Spacing":
       ("let r = 'a'  ..  'z'\n", "let r = 'a'..'z'\n"),
     ]:
       check checkSpacing("a.nim", breach).len == 1
-      check breach.fixed == mended
-      check mended.isSettled
+      check breach.fixed == wanted
+      check wanted.isSettled
     check checkSpacing("a.nim", "let r = 2 .. 6\n")[0].brief.startsWith(
       "range operator takes no space",
     )
@@ -93,7 +93,7 @@ suite "Spacing":
 
 
   test "power operator is always tight, and exponent that would merge with it is wrapped":
-    for (breach, mended) in [
+    for (breach, wanted) in [
       ("let p = -1 ^ k\n", "let p = -1^k\n"),
       ("let p = -1 ^ (a * b)\n", "let p = -1^(a * b)\n"),  # exponent holding math keeps its group
       ("let p = a + b ^ 2\n", "let p = a + b^2\n"),  # no exception for math in piece
@@ -105,8 +105,8 @@ suite "Spacing":
       ("let p = a ^ -1\n", "let p = a^(-1)\n"),  # literal `-1`
     ]:
       check checkSpacing("a.nim", breach).len == 1
-      check breach.fixed == mended
-      check mended.isSettled  # second run writes nothing
+      check breach.fixed == wanted
+      check wanted.isSettled  # second run writes nothing
     check checkSpacing("a.nim", "let p = b ^ 2\n")[0].brief.startsWith(
       "power operator takes no space",
     )
@@ -125,7 +125,7 @@ suite "Spacing":
 
 
   test "symbol operator inside bracket glued to operand takes no space, range and math alike":
-    for (breach, mended) in [
+    for (breach, wanted) in [
       ("let a = prev[i - 1]\n", "let a = prev[i-1]\n"),
       ("curr.add(prev[i] & prev[i - 1].map(f))\n", "curr.add(prev[i] & prev[i-1].map(f))\n"),
       ("let a = cayley[dimension - 1]\n", "let a = cayley[dimension-1]\n"),
@@ -135,8 +135,8 @@ suite "Spacing":
       ("let a = s[1  ..^  1]\n", "let a = s[1..^1]\n"),
     ]:
       check checkSpacing("a.nim", breach).len == 1
-      check breach.fixed == mended
-      check mended.isSettled  # second run writes nothing
+      check breach.fixed == wanted
+      check wanted.isSettled  # second run writes nothing
     let ranged = "let a = digits[i + 1 ..< n]\n"
     check checkSpacing("a.nim", ranged).len == 2  # `+` and range, math included
     check ranged.fixed == "let a = digits[i+1..<n]\n"

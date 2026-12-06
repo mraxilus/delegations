@@ -44,36 +44,37 @@ import ./pins
 
 
 const  #  TODO: Document.
-  KEY_HASH = "git hash:"  ## Line `nim --version` reports its commit under.
-  KEY_CACHE* = "KNOLLER_NIM_DIR"  ## Environment name overriding where toolchains are cached.
+  KEY_HASH = "git hash:"  ## Mark line `nim --version` reports its commit under.
+  KEY_CACHE* = "KNOLLER_NIM_DIR"  ## Name environment key overriding where toolchains are cached.
   DIRECTORY_CACHE* = ".cache/knoller/nim"
-    ## Default cache, under home and beside Nim's own `~/.cache/nim`.
-  DOWNLOAD* = "https://nim-lang.org/download/nim-"  ## Prefix of published release tarball.
+    ## Place default cache under home, beside Nim's own `~/.cache/nim`.
+  DOWNLOAD* = "https://nim-lang.org/download/nim-"  ## Hold prefix of published release tarball.
   DIGEST* = ".sha256"
-    ## Suffix of digest nim-lang.org publishes beside each tarball, in `sha256sum` format,
+    ## Name suffix of digest nim-lang.org publishes beside each tarball, in `sha256sum` format,
     ## i.e. digest, two spaces, file name. Read from site rather than assumed: same
     ## sidecar exists for 2.2.4, 2.2.12, 2.4.0 and 2.4.2, and no `.asc` is published for any.
-  SOURCE* = "https://github.com/nim-lang/Nim"  ## Repository built from when no tarball serves pin.
+  SOURCE* = "https://github.com/nim-lang/Nim"
+    ## Locate repository to build from where no tarball serves pin.
   PLATFORMS* = [
     ("linux", "amd64", "linux_x64"),
     ("linux", "i386", "linux_x32"),
     ("macosx", "amd64", "macosx_x64"),
   ]
-    ## Platforms nim-lang.org publishes tarball for, as `hostOS`, `hostCPU`, tarball name.
+    ## List platforms nim-lang.org publishes tarball for, as `hostOS`, `hostCPU`, tarball name.
     ## Anything absent here is built from source, which serves every platform Nim serves.
 
 
 type  #  TODO: Document.
   Compiler* = object  ## Define what `nim --version` says about compiler on PATH.
-    version*: string  ## Dotted release version it names.
-    commit*: string  ## Git hash it reports; empty when it reports none.
+    version*: string  ## Hold dotted release version it names.
+    commit*: string  ## Hold Git hash it reports; empty when it reports none.
 
   Toolchains* = object
     ## Define toolchain serving each pin asked so far, each resolved once (`binFor`).
     root*: string  ## Cache toolchains live under.
-    running: Option[Compiler]  ## Compiler on PATH, read where first pin asks.
+    running: Option[Compiler]  ## Cache compiler on PATH, read where first pin asks.
     bins: Table[string, Option[string]]
-      ## `bin` serving each pin asked: `some("")` names PATH, `none` failure.
+      ## Cache `bin` serving each pin asked: `some("")` names PATH, `none` failure.
 
 
 func isServedBy*(pin: string, compiler: Compiler): bool =
@@ -183,7 +184,7 @@ proc runAside(directory, program: string; arguments: openArray[string]): int =
 
 
 proc fetchRelease(version, platform, directory: string): bool =
-  ## Download published tarball, check it against digest published beside it, and unpack it
+  ## Fetch published tarball, check it against digest published beside it, and unpack it
   ## as `directory`; false when any step fails.
   ##   Tarball holds one top folder, `nim-<version>`, which becomes `directory` itself so every
   ##   pin has same shape whether fetched or built.

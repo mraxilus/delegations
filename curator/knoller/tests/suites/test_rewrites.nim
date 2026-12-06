@@ -10,9 +10,9 @@ import ../../src/knoller/[edits, rewrites, rules, symbols, tokens]
 
 const  #  TODO: Document.
   DECLARING = "proc f*(ctx: int): int =\n  ## Read `ctx` back.\n  ctx + 1\n"
-    ## File declaring parameter `ctx`, and naming it in its doc.
+    ## Declare parameter `ctx` in file, and name it in its doc.
   USING = "import ./a\nlet ctx = 2\necho f(ctx)\n"
-    ## File naming other symbol `ctx`, which rename leaves.
+    ## Name other symbol `ctx` in file, which rename leaves.
   RENAME = Rename(
     path: "p/a.nim",
     line: 1,
@@ -21,7 +21,7 @@ const  #  TODO: Document.
     renamed: "context",
     rule: Rule.Abbreviation,
   )
-    ## Rename of parameter `ctx` to `context`.
+    ## Hold rename of parameter `ctx` to `context`.
 
 
 func answers(): Table[string, Answer] =
@@ -223,13 +223,14 @@ suite "Internal: Rewrites":
     #   file (#1128). Domain: each refusal text decides before pass, as `planRename` orders them;
     #   and each rename pass decides: file before declaring file naming old name, new name
     #   standing in other file alone, new name Nim reads as old one, and new name standing nowhere.
+    #   Keyword and `result` clash too, since fix refuses that very name (#1138).
     let
       present = DECLARING & "let context = 1\n"
       respelled = DECLARING & "let conText = 1\n"
       interpolated = DECLARING & "let s = &\"{ctx + 1}\"\n"
     for (declaring, other, renamed, is_first, refusal, is_clash) in [
-      (DECLARING, USING, "type", true, "`type` is keyword", false),
-      (DECLARING, USING, "result", true, "`result` names implicit result of routine", false),
+      (DECLARING, USING, "type", true, "`type` is keyword", true),
+      (DECLARING, USING, "result", true, "`result` names implicit result of routine", true),
       (present, USING, "context", true, "`context` already stands in `p/a.nim`", true),
       (respelled, USING, "context", true,
         "Nim reads `context` as `conText`, which already stands in `p/a.nim`", true),

@@ -18,64 +18,65 @@ import ./stubs
 
 const  #  TODO: Document.
   LAYOUT =
-    "## Do.\n\n" & STRICT_FUNCS & "\n\nimport std/os\nimport std/strutils\n\n\n" &
+    "## Run.\n\n" & STRICT_FUNCS & "\n\nimport std/os\nimport std/strutils\n\n\n" &
     "#[ Section ]#\n\n" &
     "proc f(a: int; b: string): int {.noSideEffect, inline.} = a+b.len\n" &
     "proc g(\n    a: int\n) = discard\n" &
     "let x = foo(\n  1,\n  2\n)\necho x\n" &
     "let y = @[\n  first_item_named_at_length_so_list_crosses_column,\n" &
     "  second_item_named_at_length_so_list_crosses_column\n]\necho h(q=1)\nexport y, x\n"
-    ## Nim source breaking each layout rule `checkFormatting` holds.
+    ## Hold Nim source breaking each layout rule `checkFormatting` holds.
   ROWS_FENCED =
     "let m = matrix(\n  #!fix off\n  1,  0,\n\n  0,  1,\n  #!fix on\n)\n" &
     "let n = matrix(1+2)\n"
-    ## Nim source whose hand-shaped rows fence keeps, and whose call after fence fix reaches.
+    ## Hold Nim source whose hand-shaped rows fence keeps, and whose call after fence fix reaches.
   LOCK =
     "{\n  \"items\": {},\n  \"nimbleFile\": {\n    \"filename\": \"alpha.nimble\",\n" &
     "    \"content\": []\n  }\n}\n"
-    ## Atlas lock holding copy of nimble file `alpha.nimble`.
-  HEAD = STRICT_FUNCS & "\n\nproc p() =\n  ## Do.\n"
-    ## Opening of each case: module pragma, and routine with its doc.
+    ## Hold atlas lock with copy of nimble file `alpha.nimble`.
+  HEAD = STRICT_FUNCS & "\n\nproc p() =\n  ## Run.\n"
+    ## Open each case: module pragma, and routine with its doc.
   PICKING =
       "  let\n    lateral = tangent_half_view*hypot(clip_x/depth*float(width)/float(height), " &
       "clip_y/depth)\n"
-    ## Line of 92 runes that spacing takes to 102.
+    ## Hold line of 92 runes that spacing takes to 102.
   GIF =
       "  let compressed = encodeLempelZivWelch(arena, dictionary, indices.toOpenArray(0, " &
       "width*height - 1))\n"
-    ## Line of 100 runes that spacing takes to 102.
+    ## Hold line of 100 runes that spacing takes to 102.
   VERDICTS =
       "var\n  READINGS_KEPT*: Readings  ## Readings report renders from.\n" &
       "  SWEEPS_WANTED: seq[SweepAsk] ## Sweeps render asked for and `READINGS_KEPT` " &
       "lacks, in order asked.\n  RUNGS_WANTED: seq[RungAsk]\n"
-    ## Binding whose doc gap of one space takes line of 100 runes to 101.
+    ## Hold binding whose doc gap of one space takes line of 100 runes to 101.
   CAPTION =
       "  for i, line in lines:\n    if is_caption:\n" &
       "      if not line.namesKey(\"captionWindow\"):\n" &
       "        found.add PATH_DESKTOP_NIM & \":\" & $(i + 1) & \": caption must name " &
       "`captionWindow`; got \" &\n          line.strip\n"
-    ## Message ending on its value, continued by hand two spaces in.
+    ## Hold message ending on its value, continued by hand two spaces in.
   SHOWN =
       "  if found.len > 0:\n    raise newException(\n      OSError,\n" &
       "      \"Shown text belongs in `wording.nim`, named by key; got \" & $found.len & " &
       "\":\\n  \" &\n        found.join(\"\\n  \"),\n    )\n"
-    ## Message argument ending on list, continued by hand two spaces in.
+    ## Hold message argument ending on list, continued by hand two spaces in.
   FACES =
       "  if code != 0:\n    raise newException(OSError,\n" &
       "      \"`koch fetch-assets` would not serve every face; got exit `\" & $code & " &
       "\"` --\\n\" & written)\n"
-    ## Message whose shape takes its argument past `LINE_MAX`.
+    ## Hold message whose shape takes its argument past `LINE_MAX`.
   AIM =
       "  block:\n    block:\n" &
       "      check camera.placed(framed).pivot =~ camera.pivot # Orbit turned; what it " &
       "turns about did not.\n"
-    ## Assertion whose comment gap of one space takes line of 100 runes to 101.
+    ## Hold assertion whose comment gap of one space takes line of 100 runes to 101.
   HELD =
       "  let depth = offset_x*bounds.forward.x + offset_y*bounds.forward.y + " &
       "offset_z*bounds.forward.z\n" &
       "  if flag: total = offset_x*forward_x + offset_y*forward_y + offset_z*forward_z + " &
       "offset_w*forward_w\n"
-    ## Two lines spacing widens: first breaks after `+`; second, `:` before code, breaks nowhere.
+    ## Hold two lines spacing widens: first breaks after `+`; second, `:` before code, breaks
+    ##   nowhere.
   FILTERS =
       "  tag(\n    \"div\",\n    \"class=\\\"filters\\\"\",\n" &
       "    tag(\"div\", \"class=\\\"question\\\"\", tag(\"span\", \"class=\\\"asks\\\"\", " &
@@ -84,13 +85,13 @@ const  #  TODO: Document.
       "\"lead's hand holds\") & lead) &\n" &
       "    tag(\"div\", \"class=\\\"question\\\"\", tag(\"span\", \"class=\\\"asks\\\"\", " &
       "\"follow's hand held\") & follow),\n  )\n"
-    ## Argument hand continued at its own indent, whose lines four spaces in cross `LINE_MAX`.
+    ## Hold argument hand continued at its own indent, whose lines four spaces in cross `LINE_MAX`.
   PACKED =
       "  found.add \"" & "a".repeat(60) & "\" &\n    \"" & "b".repeat(46) & " " &
       "b".repeat(46) & "\"\n"
-    ## Command argument opening mid-line, continued two spaces in on line of 99 runes.
+    ## Hold command argument opening mid-line, continued two spaces in on line of 99 runes.
   NAMES = "  const NAMES =\n    \"" & "a".repeat(45) & "\"&\"" & "b".repeat(45) & "\"\n"
-    ## Value after `=`, one line of 99 runes that spacing takes to 101.
+    ## Hold value after `=`, one line of 99 runes that spacing takes to 101.
   RANGES =
       "const\n  RANGES_COMMIT_MONO =\n" &
       "    \"20-7e a0-17f 192 1fa-1ff 218-21b 237 2c6-2c7 2c9 2d8-2dd 300-301 308 30a 326 " &
@@ -101,16 +102,17 @@ const  #  TODO: Document.
       "2116-2117 2122\"\n" &
     "    ## Codepoints Commit Mono maps: both `woff2` subsets and OpenType file of store map " &
     "one set.\n"
-    ## Value of `assets.nim` of `audit` two spaces in, whose second line is 100 runes, and its doc.
+    ## Quote value of `assets.nim` of `audit` two spaces in, whose second line is 100 runes, and its
+    ##   doc.
   TWIST =
       "  let\n    (lower, upper) =\n      if arm == Arm.Right:\n" &
       "        (twist_range.lower, twist_range.upper)\n      else:\n" &
       "        (-twist_range.upper, -twist_range.lower)\n"
-    ## `if` expression after `=`, one level under its statement, as `rigid.nim` of
+    ## Hold `if` expression after `=`, one level under its statement, as `rigid.nim` of
     ##   `dance_ontology` writes it.
   STACKED =
       "  let\n    distance = (|∙ ⊖(m ∧ n)) div (|∙ (⊖m ∧ ⊖n))\n    negated = - -y\n"
-    ## Prefix operator before operand opening with operator, as line 329 of `suites.nim` of PGA
+    ## Hold prefix operator before operand opening with operator, as line 329 of `suites.nim` of PGA
     ##   library writes it, and ASCII form; glued, each pair lexes one operator.
 
 
@@ -152,7 +154,7 @@ suite "Chain":
                  "takes doc comment"]:
       check found.anyIt(rule in it.brief)  # each rule reported
     let fix = formatted("a.nim", LAYOUT, Dialect.Module)
-    check fix.source == "## Do.\n\n" & STRICT_FUNCS & "\n\nimport std/[os, strutils]\n" &
+    check fix.source == "## Run.\n\n" & STRICT_FUNCS & "\n\nimport std/[os, strutils]\n" &
         "\n\n\n#[ Section ]#\n\n" &
         "proc f(a: int, b: string): int {.inline, noSideEffect.} = a + b.len\n" &
         "  ## TODO: Document.\n\nproc g(a: int) = discard\n  ## TODO: Document.\n\n" &
@@ -172,14 +174,14 @@ suite "Chain":
 
 
   test "dialect decides idiom fixers and checks: module reads them, script does not":
-    let breach = "import std/os\nimport std/strutils\nlet a = b+c  ## Sum.\n"
+    let breach = "import std/os\nimport std/strutils\nlet a = b+c  ## Add.\n"
     check checkFormatting("a.nims", breach, Dialect.Script).mapIt(it.rule) ==
       @[Rule.LinesBlankDefinition, Rule.SpacingExpression]  # X.2 gives doc after imports one
     check checkFormatting("a.nim", breach, Dialect.Module).len == 3  # brackets too
     check formatted("a.nims", breach, Dialect.Script).source ==
-      "import std/os\nimport std/strutils\n\nlet a = b + c  ## Sum.\n"  # imports left to module
+      "import std/os\nimport std/strutils\n\nlet a = b + c  ## Add.\n"  # imports left to module
     check formatted("a.nim", breach, Dialect.Module).source == STRICT_FUNCS &
-      "\n\nimport std/[os, strutils]\n\nlet a = b + c  ## Sum.\n"  # pragma and bracket too
+      "\n\nimport std/[os, strutils]\n\nlet a = b + c  ## Add.\n"  # pragma and bracket too
 
 
   test "idioms of any Nim code reach script and package, checks and fixers, module's do not":
@@ -187,7 +189,7 @@ suite "Chain":
     #   idiom fixers in module alone (`audit.nim`, `steps`), so script and package read none
     #   (#557); domain is each dialect, idioms of any Nim code in each, module's in module alone.
     let breach =
-      "let A = 1  ## One.\nlet B = 2  ## Two.\n{.push inline.}\nproc f(): int =\n  ## Do.\n" &
+      "let A = 1  ## Set.\nlet B = 2  ## Tag.\n{.push inline.}\nproc f(): int =\n  ## Run.\n" &
         "  return result\n{.pop.}\n"
     for dialect in Dialect:
       let rules = checkSource("a" & EXTENSIONS[dialect], breach, dialect).mapIt(it.rule)
@@ -195,7 +197,7 @@ suite "Chain":
       check Rule.PushForeign in rules  # no fixer reaches it
       check (Rule.StrictFuncs in rules) == (dialect == Dialect.Module)  # STYLE.md §2: module
       check formatted("a" & EXTENSIONS[dialect], breach, dialect).source.contains(
-        "let  #  TODO: Document.\n  A = 1  ## One.\n  B = 2  ## Two.\n",
+        "let  #  TODO: Document.\n  A = 1  ## Set.\n  B = 2  ## Tag.\n",
       )  # bindings share keyword in every dialect, and section they open takes its doc (D1 b)
     let
       script = checkSource("tests/a.nims", "echo x\n", Dialect.Script, nimble = "a.nimble")
@@ -206,7 +208,7 @@ suite "Chain":
 
   test "fence keeps lines between its markers, and fix reaches every other line":
     let
-      source = "## Do.\n\n" & STRICT_FUNCS & "\n\n" & ROWS_FENCED
+      source = "## Run.\n\n" & STRICT_FUNCS & "\n\n" & ROWS_FENCED
       unfenced = source.replace("  " & FENCE_OFF & "\n", "").replace("  " & FENCE_ON & "\n", "")
     check checkFormatting("a.nim", unfenced, Dialect.Module).anyIt(
       it.line == 5 and it.rule == Rule.WrappingCall,
@@ -223,8 +225,8 @@ suite "Chain":
 
   test "fence names each rule broken inside, by count and first line, in order of `Rule`":
     let
-      source = "let A = 1  ## One.\n" & FENCE_OFF & "\nlet B = 1+2  ## Sum.\n" &
-        "let C = not A == B  ## Same.\nlet D = 3*4  ## Product.\n" & FENCE_ON & "\n"
+      source = "let A = 1  ## Set.\n" & FENCE_OFF & "\nlet B = 1+2  ## Add.\n" &
+        "let C = not A == B  ## Keep.\nlet D = 3*4  ## Multiply.\n" & FENCE_ON & "\n"
       unfenced = source.replace(FENCE_OFF, "# Rows").replace(FENCE_ON, "# Rows")
       held = checkFenceHeld("a.nims", source, Dialect.Script)
     check held.len == 1 and held[0].line == 2 and held[0].rule == Rule.FenceHeld  # at marker
@@ -242,8 +244,8 @@ suite "Chain":
 
   test "each fence gives one line: clean one breaks nothing, and open one runs to last line":
     let
-      source = "let A = 1+2  ## Sum.\n\n" & FENCE_OFF & "\nlet B = 1+2  ## Sum.\n" & FENCE_ON &
-        "\n\nlet C = 3  ## Three.\n\n" & FENCE_OFF & "\nlet D = 4  ## Four.\n"
+      source = "let A = 1+2  ## Add.\n\n" & FENCE_OFF & "\nlet B = 1+2  ## Add.\n" & FENCE_ON &
+        "\n\nlet C = 3  ## Pin.\n\n" & FENCE_OFF & "\nlet D = 4  ## Put.\n"
         # one blank line before each block, as X.2 asks
       held = checkFenceHeld("a.nims", source, Dialect.Script)
     check held.mapIt(it.line) == @[3, 9]  # one for each fence
@@ -255,8 +257,8 @@ suite "Chain":
 
   test "fence counts idioms of its dialect, and module's own in module alone":
     let source =
-      FENCE_OFF & "\nimport std/[strutils, os]\nlet A = 1  ## One.\nlet B = 2  ## Two.\n" &
-        "proc f(): int =\n  ## Do.\n  return result\n"
+      FENCE_OFF & "\nimport std/[strutils, os]\nlet A = 1  ## Set.\nlet B = 2  ## Tag.\n" &
+        "proc f(): int =\n  ## Run.\n  return result\n"
     check checkFenceHeld("a.nim", source, Dialect.Module)[0].brief.contains(
       "inside them return-result breaks once at line 7, bracket-import once at line 2, " &
         "single-bindings once at line 3 and definition-blank-lines 2 times from line 3; got",
@@ -292,12 +294,12 @@ suite "Chain":
   test "commented code after `#` and two spaces keeps its form through chain":
     # Case held: probe of chain at `05730d88`, which wrote `result = 1  #  result = 2` as
     #   `#  Result = 2.` and `#  let x = 1` as `#  Let x = 1.`; text after mark that reads as code
-    #   (`isCode`) is commented code, as in `#` comment (mend of D1 b of #1020). Domain: trailing
+    #   (`isCode`) is commented code, as in `#` comment (change of D1 b of #1020). Domain: trailing
     #   and own-line in body, and own-line at top level.
     let head = "## Module.\n\n" & STRICT_FUNCS & "\n\n"
     for kept in [
-      head & "proc f*(): int =\n  ## Do.\n  result = 1  #  result = 2\n",
-      head & "proc f*(): int =\n  ## Do.\n  #  result = g(1)\n  result = 1\n",
+      head & "proc f*(): int =\n  ## Run.\n  result = 1  #  result = 2\n",
+      head & "proc f*(): int =\n  ## Run.\n  #  result = g(1)\n  result = 1\n",
       head & "#  let x = 1\nlet y* = 2  ## Doc of y.\n",
     ]:
       checkpoint kept
@@ -315,9 +317,10 @@ suite "Chain":
     check nimblesLocked([("p/alpha/atlas.lock", "{}\n")]).len == 0  # lock holding no copy
 
 
-  test "comment caller keeps in its own language takes no fixer and no check of articles":
+  test "comment caller keeps in its own language takes no fixer and no check of articles or verbs":
     # Case: `a` of lojban joins two names as `or`, so comment reads as one holding article, and
-    #   fixer deleting it changes what comment says. Domain: each dialect, mode off and default,
+    #   fixer deleting it changes what comment says; doc there opens with word of lojban, as `ro`,
+    #   and VI.1 binds no doc there (`D1 a` on #1165). Domain: each dialect, mode off and default,
     #   in fixer, check and fence warning; every other rule still runs with mode off.
     const
       comment = "# la .alis. a la .bob. cu klama\n"  # Lojban, as written.
@@ -325,15 +328,17 @@ suite "Chain":
     for dialect in Dialect:
       let
         path = "a" & EXTENSIONS[dialect]
-        source = comment & "let A = 1+2  ## Sum.\n"
+        source = comment & "let A = 1+2  ## Cmene.\n"
         kept = formatted(path, source, dialect, should_drop_articles = false)
         rules = checkSource(path, source, dialect, should_drop_articles = false).mapIt(it.rule)
       check comment in kept.source  # word of lojban stays
-      check "let A = 1 + 2  ## Sum.\n" in kept.source  # spacing still fixed
+      check "let A = 1 + 2  ## Cmene.\n" in kept.source  # spacing still fixed
       check comment_dropped in formatted(path, source, dialect).source  # default drops it
       check Rule.ArticleInComment notin rules and Rule.SpacingExpression in rules
+      check Rule.VerbDoc notin rules  # `Cmene` of lojban opens doc
       check Rule.ArticleInComment in checkSource(path, source, dialect).mapIt(it.rule)
-      let fenced = FENCE_OFF & "\n" & comment & "let A = 1+2  ## Sum.\n" & FENCE_ON & "\n"
+      check Rule.VerbDoc in checkSource(path, source, dialect).mapIt(it.rule)  # noun opens doc
+      let fenced = FENCE_OFF & "\n" & comment & "let A = 1+2  ## Cmene.\n" & FENCE_ON & "\n"
       check checkFenceHeld(path, fenced, dialect, should_drop_articles = false).mapIt(
         it.brief,
       ) == @[
@@ -341,8 +346,9 @@ suite "Chain":
           "line 3; got lines `1` to `4`",
       ]  # fence counts no article
       check checkFenceHeld(path, fenced, dialect)[0].brief.contains(
-        "inside them article-in-comment breaks once at line 2 and expression-spacing",
-      )  # default counts it
+        "inside them article-in-comment breaks once at line 2, doc-verb once at line 3 and " &
+          "expression-spacing",
+      )  # default counts both
 
 
   test "fixed wait reads where caller says file is drive code, at any path, and nowhere else":
@@ -487,12 +493,12 @@ suite "Repair that widens its line":
     for breach in [HEAD & "  let p = a ^ -b\n", HEAD & "  let p = a ^ (-b)\n"]:
       check breach.fixed == wrapped
       check attempted("a.nim", breach, Dialect.Module.steps, breach.proofsModule).attempts == 1
-    for (breach, mended) in [
+    for (breach, wanted) in [
       ("  let p = -1 ^ (k)\n", "  let p = -1^k\n"),  # group of one operand goes (X.4)
       ("  let p = -1 ^ (a * b)\n", "  let p = -1^(a * b)\n"),  # group of math stays
     ]:
-      check (HEAD & breach).fixed == HEAD & mended
-      check (HEAD & mended).isSettled
+      check (HEAD & breach).fixed == HEAD & wanted
+      check (HEAD & wanted).isSettled
 
 
   test "needless parentheses wait for parser: none goes unanswered, and chain asks for each":

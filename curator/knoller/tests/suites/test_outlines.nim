@@ -11,12 +11,12 @@ import ../../src/knoller/[outlines, reports, tokens]
 
 const  #  TODO: Document.
   HELP_SECOND = "; help: indent the next claim two spaces deeper than the summary line"
-    ## Help of second summary line.
+    ## Give help of second summary line.
   HELP_RUN_ON = "; help: end the sentence of the summary line, or wrap it two spaces deeper"
-    ## Help of summary run on.
+    ## Give help of summary run on.
   HELP_GENERATED = "; help: end the summary line of `docs` with `.`, or wrap it two spaces " &
     "deeper inside one `\"\"\"` string"
-    ## Help of summary of generated doc.
+    ## Give help of summary of generated doc.
   PRIMITIVES =
     "## Define fundamental geometric types of PGA.\n\n" &
     "# TODO: Represent multivector primitives using more compact data types.\n" &
@@ -28,13 +28,13 @@ const  #  TODO: Document.
     "#   Perhaps base library should only contain full multivector operations for simplicity?\n" &
     "#     I.e. to serve more as learning reference, optimising where necessary.\n" &
     "# TODO: Implement SIMD cayley table based macros for operating on arrays of Multivectors.\n"
-    ## Lines 1 to 11 of `pga/multivectors.nim` of PGA library at `3d9696e`.
+    ## Quote lines 1 to 11 of `pga/multivectors.nim` of PGA library at `3d9696e`.
   UNARY =
     "## TODO: Document.\n\n# TODO: Implement in-place options for unary operators.\n" &
     "#         Maybe best to use template for defining both at once?\n"
-    ## Lines 1 to 4 of `pga/operators.nim` at `3d9696e`, nuance two spaces past `Implement`.
+    ## Quote lines 1 to 4 of `pga/operators.nim` at `3d9696e`, nuance two spaces past `Implement`.
   NESTED = "# TODO: Fit.\n#       Child.\n#         Grandchild.\n"
-    ## Child at column of `Fit.`, six spaces past where text of parent starts, and grandchild
+    ## Place child at column of `Fit.`, six spaces past where text of parent starts, and grandchild
     ##   two spaces past child.
   GEONORM =
     "func `|`*(m: Multivector): MultivectorScalars {.inline.} =\n" &
@@ -49,13 +49,13 @@ const  #  TODO: Document.
     "    #     Round - Geonorm is ration between round bulk and weight norms.\n" &
     "    #       I.e. distance from object to carrier geometry.\n" &
     "    result[Basis.scalar] = (|■m)[Basis.scalar]\n"
-    ## Lines 345 to 360 of `pga/operators.nim` at `3d9696e`, rigid branch cut to one line.
+    ## Quote lines 345 to 360 of `pga/operators.nim` at `3d9696e`, rigid branch cut to one line.
   GRADE =
     "func gradeAnti*(b: Basis): GradeAnti {.inline, noinit.} =\n" &
     "  ## Count number of vector basis elements absent in factorization of basis.\n" &
     "  ##  I.e. number of empty dimensions unoccupied by basis.\n" &
     "  GradeAnti(Grade.high - b.grade)\n"
-    ## Lines 352 to 355 of `pga/algebra.nim` at `3d9696e`: nuance one space short.
+    ## Quote lines 352 to 355 of `pga/algebra.nim` at `3d9696e`: nuance one space short.
   HEADER =
     "## Projective Geometric Algebra library and reference supporting rigid and conformal " &
     "metrics.\n##\n## Up to 9D PGAs supported, however recommendation is <= 6D.\n##\n" &
@@ -67,27 +67,27 @@ const  #  TODO: Document.
     "## Extraction operators († = conformal only):\n" &
     "##   |-----|-------------------|-------------|\n" &
     "##   |Oper.| Name              | Lengyel     |\n"
-    ## Lines 1 to 12 and 35 to 37 of `pga.nim` at `3d9696e`: paragraphs, diagram and table.
+    ## Quote lines 1 to 12 and 35 to 37 of `pga.nim` at `3d9696e`: paragraphs, diagram and table.
   NORM =
     "when IS_CONFORMAL:\n  defineOperator(\n    symbols = \"|∘²\",\n" &
     "    docs = \"\"\"Get round weight squared norm of multivector,\n" &
     "    as squared size of round weight components.\"\"\",\n" &
     "    cayley = CAYLEYS_NORM_SQUARED.weight.round,\n    as_unary = true,\n  )\n"
-    ## Lines 220 to 226 of `pga/operators.nim` at `3d9696e`, under `when` that holds them:
+    ## Quote lines 220 to 226 of `pga/operators.nim` at `3d9696e`, under `when` that holds them:
     ##   summary runs on to line four spaces deeper in its string, so no wrap.
   CHAIN =
     "when IS_CONFORMAL:\n  defineOperator(\n    symbols = \"|∘²\",\n" &
     "    docs = \"Get round weight squared norm of multivector, \" &\n" &
     "        \"as squared size of round weight components.\",\n" &
     "    cayley = CAYLEYS_NORM_SQUARED.weight.round,\n    as_unary = true,\n  )\n"
-    ## Lines 224 to 230 of `pga/operators.nim` at `7ef9f4db`, under `when` that holds them:
+    ## Quote lines 224 to 230 of `pga/operators.nim` at `7ef9f4db`, under `when` that holds them:
     ##   check joins literals of chain, as Nim builds value, so summary ends in period.
   CHAIN_OPEN = "defineOperator(\n  docs = \"Get x, \" &\n    \"and y\",\n)\n"
-    ## Chain of literals whose joined summary ends in no period.
+    ## Quote chain of literals whose joined summary ends in no period.
   CHAIN_VALUED = "defineOperator(\n  docs = \"Get \" & name & \" once\",\n)\n"
-    ## Chain that joins value, so check knows no summary.
+    ## Quote chain that joins value, so check knows no summary.
   ESCAPED = "emitFunc(name = \"f\", docs = \"Get x,\\nand y.\")\n"
-    ## Literal whose escape `\n` ends summary line before its period.
+    ## Hold literal whose escape `\n` ends summary line before its period.
 
 
 func nuance(spaces: int): string =

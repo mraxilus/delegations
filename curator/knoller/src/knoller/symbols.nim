@@ -67,98 +67,101 @@ import ./views
 
 type  #  TODO: Document.
   Symbol* = object  ## Define symbol name resolves to: kind, qualified name, definition.
-    kind*: string  ## Symbol kind, as compiler names it, e.g. `skType`; `routine` for routine
+    kind*: string  ## Name symbol kind, as compiler names it, e.g. `skType`; `routine` for routine
                    ##   whose own name pass answers with its result, kind unread.
-    name*: string  ## Qualified name, e.g. `system.float`.
-    section*: string  ## Command section line answers, e.g. `def` or `use`.
-    signature*: string  ## Type of symbol as compiler spells it, which tells overloads apart.
-    file*: string  ## Absolute path of definition, separators written `/` (`slashed`).
-    line*: int  ## One-based line of definition.
-    column*: int  ## Zero-based byte column of definition.
+    name*: string  ## Name symbol by qualified name, e.g. `system.float`.
+    section*: string  ## Name command section line answers, e.g. `def` or `use`.
+    signature*: string  ## Tell overloads apart by type of symbol as compiler spells it.
+    file*: string  ## Locate definition by absolute path, separators written `/` (`slashed`).
+    line*: int  ## Locate definition by one-based line.
+    column*: int  ## Locate definition by zero-based byte column.
 
   Query* = object  ## Define what fixer asks of one file: sites to resolve, names to look up.
-    path*: string  ## Repository-relative path.
-    sites*: seq[(int, int)]  ## One-based line and zero-based byte column of each name.
-    names*: seq[string]  ## Names whose global declarations to list.
-    usages*: seq[(int, int)]  ## Site of each name whose every use to list (`use`).
+    path*: string  ## Locate file by repository-relative path.
+    sites*: seq[(int, int)]  ## Locate each name by one-based line and zero-based byte column.
+    names*: seq[string]  ## Hold names whose global declarations to list.
+    usages*: seq[(int, int)]  ## Locate site of each name whose every use to list (`use`).
 
   Request* = object  ## Define query of one file, and where and with what toolchain it runs.
     query*: Query
-    root*: string  ## Absolute directory query's path is relative to.
-    directory*: string  ## Absolute directory run starts in, so project's configuration applies.
-    includer*: string  ## Path, relative to root, of file whose compile holds query's file.
-    bin*: string  ## Directory of toolchain serving pin; empty names PATH.
+    root*: string  ## Hold absolute directory query's path is relative to.
+    directory*: string  ## Start run in absolute directory, so project's configuration applies.
+    includer*: string  ## Locate file whose compile holds query's file, by path relative to root.
+    bin*: string  ## Locate toolchain serving pin by directory; empty names PATH.
     defines*: seq[string]
-      ## Options compile of file takes before entry, as defines its stubs pass; caller names
+      ## List options compile of file takes before entry, as defines its stubs pass; caller names
       ##   them, and empty names none.
 
   Answer* = object  ## Define what semantic pass answers for one file.
-    path*: string  ## Repository-relative path.
-    reason*: string  ## Why file stays unresolved; empty where it compiled.
-    symbols*: Table[(int, int), Symbol]  ## Symbol each site resolves to; absent where none.
-    globals*: Table[string, seq[Symbol]]  ## Global declarations of each name, any module.
+    path*: string  ## Locate file by repository-relative path.
+    reason*: string  ## Explain why file stays unresolved; empty where it compiled.
+    symbols*: Table[(int, int), Symbol]  ## Map site to symbol it resolves to; absent where none.
+    globals*: Table[string, seq[Symbol]]  ## Map each name to its global declarations, any module.
     usages*: Table[(int, int), seq[Symbol]]
-      ## Every line answering `use` at each site: definition and each use, of each symbol there.
+      ## Collect every line answering `use` at each site: definition and each use, of each
+      ##   symbol there.
 
   Run* = object  ## Define one `nimsuggest` run: where, on what entry, for which files.
-    root: string  ## Absolute directory query paths are relative to.
-    directory: string  ## Absolute directory it runs in.
-    file: string  ## Absolute path of entry it compiles.
-    bin: string  ## Directory of toolchain serving pin; empty names PATH.
-    defines: seq[string]  ## Options it takes before entry.
+    root: string  ## Hold absolute directory query paths are relative to.
+    directory: string  ## Name absolute directory it runs in.
+    file: string  ## Locate entry it compiles by absolute path.
+    bin: string  ## Locate toolchain serving pin by directory; empty names PATH.
+    defines: seq[string]  ## List options it takes before entry.
     queries: seq[Query]
 
   Checked* = object  ## Define what compiler says of text it checks from stdin.
-    errors*: seq[(int, string)]  ## One-based line in text, and message, of each error there.
+    errors*: seq[(int, string)]  ## List one-based line in text, and message, of each error there.
     unused*: seq[(int, string)]
-      ## One-based line in text, and name, of each symbol compiler hints is declared and never
+      ## List one-based line in text, and name, of each symbol compiler hints is declared and never
       ##   used there; read where caller asks hints.
-    is_clean*: bool  ## Compiler ran, and reported no error.
-    reason*: string  ## Why compiler did not run; empty where it ran.
+    is_clean*: bool  ## Tell whether compiler ran, and reported no error.
+    reason*: string  ## Explain why compiler did not run; empty where it ran.
 
   Asked = object  ## Define `nimsuggest` run started: process, file of commands, file of answers.
     process: Process  ## Run itself; nil where `missing` says why none started.
-    commands: string  ## Path of file process reads commands from.
-    answers: string  ## Path of file process writes answers to.
-    missing: string  ## Why no run started, since toolchain holds no `nimsuggest`; empty if one did.
+    commands: string  ## Locate file process reads commands from, by path.
+    answers: string  ## Locate file process writes answers to, by path.
+    missing: string
+      ## Explain why no run started, since toolchain holds no `nimsuggest`; empty if one did.
 
   Written* = object
     ## Define what run wrote, on C backend, and on JavaScript where C answered file with error,
     ##   so each caller whose run is alike reads answers of its own queries from it (`answered`).
-    output: string  ## Answers run on C backend wrote.
-    output_js: string  ## Answers run on JavaScript backend wrote; empty where none ran.
-    is_retried: bool  ## Whether run on JavaScript backend ran.
-    missing: string  ## Why no run started, since toolchain holds no `nimsuggest`; empty if one did.
+    output: string  ## Hold answers run on C backend wrote.
+    output_js: string  ## Hold answers run on JavaScript backend wrote; empty where none ran.
+    is_retried: bool  ## Tell whether run on JavaScript backend ran.
+    missing: string
+      ## Explain why no run started, since toolchain holds no `nimsuggest`; empty if one did.
 
 
 const  #  TODO: Document.
-  NIMSUGGEST = "nimsuggest"  ## Tool every toolchain ships beside compiler.
-  PARALLEL = 4  ## Entries running at once at most.
-  MARK_END = "!EOF!"  ## Line tester mode prints once ready and after each answer.
-  SEVERITY_ERROR = "Error"  ## Severity of `chk` answer that leaves file unresolved.
-  BACKEND_JS* = "--backend:js"  ## Option asking JavaScript backend, for file C rejects.
-  KIND_RESULT = "skResult"  ## Kind of routine's implicit `result`.
-  SUFFIX_RESULT = ".result"  ## Last part of qualified name of implicit `result`.
-  KIND_ROUTINE = "routine"  ## Kind given routine declared at site whose answer is its result.
-  COMMAND_SITE = "def"  ## Command resolving site of entry itself: its definition alone.
+  NIMSUGGEST = "nimsuggest"  ## Name tool every toolchain ships beside compiler.
+  PARALLEL = 4  ## Bound entries running at once.
+  MARK_END = "!EOF!"  ## Name line tester mode prints once ready and after each answer.
+  SEVERITY_ERROR = "Error"  ## Name severity of `chk` answer that leaves file unresolved.
+  BACKEND_JS* = "--backend:js"  ## Ask for JavaScript backend, for file C rejects.
+  KIND_RESULT = "skResult"  ## Name kind of routine's implicit `result`.
+  SUFFIX_RESULT = ".result"  ## End qualified name of implicit `result`.
+  KIND_ROUTINE = "routine"  ## Classify routine declared at site whose answer is its result.
+  COMMAND_SITE = "def"  ## Resolve site of entry itself: its definition alone.
   COMMAND_INCLUDED = "dus"
-    ## Command resolving site of included file: its definition first, then each use of it.
-  COMMAND_USES = "use"  ## Command listing definition and every use of each symbol at site.
-  TEMP_PREFIX = "knoller_suggest_"  ## Opening of name of each temporary file of run.
-  FILE_STDIN = "stdinfile.nim"  ## File name compiler gives source it reads from stdin.
+    ## Resolve site of included file: its definition first, then each use of it.
+  COMMAND_USES = "use"  ## List definition and every use of each symbol at site.
+  TEMP_PREFIX = "knoller_suggest_"  ## Open name of each temporary file of run.
+  FILE_STDIN = "stdinfile.nim"  ## Name file of source compiler reads from stdin.
   CODES_MISSING = [126, 127, 9009]
     ## Exit codes of shell where compiler did not start: 126 and 127 of `sh`, 9009 of `cmd`.
-  FILE_TEXT = "text.nim"  ## File in private directory of check that holds text compiler reads.
-  FILE_OUTPUT = "output.txt"  ## File in private directory of check that holds what compiler says.
-  MARK_ERROR = " Error: "  ## Text between place and message of error line of compiler.
+  FILE_TEXT = "text.nim"  ## Name file holding text compiler reads, in check's private directory.
+  FILE_OUTPUT = "output.txt"  ## Name file holding what compiler says, in check's private directory.
+  MARK_ERROR = " Error: "  ## Separate place and message of error line of compiler.
   MARK_UNUSED = "is declared but not used [XDeclaredButNotUsed]"
-    ## Closing of hint compiler gives of private symbol its module never uses.
-  TEMP_COMMANDS = ".commands"  ## Extension of file run reads commands from.
-  TEMP_ANSWERS = ".answers"  ## Extension of file run writes answers to.
+    ## Close hint compiler gives of private symbol its module never uses.
+  TEMP_COMMANDS = ".commands"  ## Name extension of file run reads commands from.
+  TEMP_ANSWERS = ".answers"  ## Name extension of file run writes answers to.
   FILES_CONFIGURATION = ["nim.cfg", "config.nims"]
-    ## Configuration compiler reads in folder of entry and in each folder above it.
+    ## List configuration compiler reads in folder of entry and in each folder above it.
   EXTENSIONS_ENTRY = [".nims", ".nim.cfg", ".nimcfg"]
-    ## Extensions of configuration of one entry, beside it.
+    ## List extensions of configuration of one entry, beside it.
 
 
 func slashed*(path: string; separator = DirSep): string =

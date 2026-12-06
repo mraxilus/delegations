@@ -26,10 +26,12 @@
 ##     renamed too, so comment still names what code does.
 ##   Refusal names its reason, and rule's finding stays for hand. Rule choosing new name is
 ##     `names.nim`'s: V.6 abbreviation, and V.1 and V.11 case of each kind.
-##   New name standing in file, or shadowing global, clashes (`Plan.is_clash`): fix refuses that
-##     very name, so help asks for another (`helpRefused`), and no finding expects it
-##     (`expectedRefused`). Refusal names spelling file holds, as `scalarAnti`, which Nim reads
-##     as `scalar_anti`, since name rule gives may stand nowhere as spelled.
+##   New name fix refuses itself clashes (`Plan.is_clash`): one standing in file, shadowing
+##     global, or keyword or `result`, and one case rename refuses for new name, as acronym
+##     (`CaseRename.is_clash`). Fix refuses that very name, so help asks for another
+##     (`helpRefused`), and no finding expects it (`expectedRefused`). Refusal names spelling
+##     file holds, as `scalarAnti`, which Nim reads as `scalar_anti`, since name rule gives may
+##     stand nowhere as spelled.
 ##   Refusal text decides comes before pass (`planText`): rename whose new name stands in its
 ##     declaring file, first of scope to name old name, asks no compiler, as pass would refuse it
 ##     there for that reason once file compiles and resolves its declaration to itself.
@@ -50,29 +52,33 @@ import ./[edits, form, rules, symbols, tokens, views]
 
 type  #  TODO: Document.
   Rename* = object  ## Define rename to plan: declaration site, old and new name, rule.
-    path*: string  ## Repository-relative path of declaring file.
-    line*: int  ## One-based line of declared name.
-    column*: int  ## Zero-based byte column of declared name.
+    path*: string  ## Locate declaring file by repository-relative path.
+    line*: int  ## Locate declared name by one-based line.
+    column*: int  ## Locate declared name by zero-based byte column.
     name*: string  ## Name as declared.
     renamed*: string  ## Name rule gives.
-    rule*: Rule  ## Rule rename fixes, which report of each edit names.
-    is_local*: bool  ## Binding no other module can name, so scope is declaring file alone.
+    rule*: Rule  ## Name rule rename fixes, which report of each edit names.
+    is_local*: bool
+      ## Tell whether no other module can name binding, so scope is declaring file alone.
 
   Plan* = object  ## Define rename planned, or refused with reason.
     rename*: Rename
-    edits*: Table[string, seq[Edit]]  ## Edits of each file rename writes.
-    lines*: seq[(string, int)]  ## Path and one-based line of each edit, for reports.
-    refusal*: string  ## Why rename is refused; empty where planned.
+    edits*: Table[string, seq[Edit]]  ## Hold edits of each file rename writes.
+    lines*: seq[(string, int)]  ## List path and one-based line of each edit, for reports.
+    refusal*: string  ## Say why rename is refused; empty where planned.
     is_clash*: bool
-      ## Whether new name clashes with name that stands, so fix refuses that very name.
+      ## Tell whether fix refuses new name itself: it stands, shadows global, or no rename may
+      ##   take it.
 
 
 const  #  TODO: Document.
   NAME_RESULT = "result"  ## Name compiler declares in each routine returning value.
-  HELP_REFUSED = "rename by hand, since "  ## Help of finding whose rename fix refuses, before why.
+  HELP_REFUSED = "rename by hand, since "
+    ## Give help of finding whose rename fix refuses, before why.
   HELP_CLASH = "rename by hand to another name, since "
-    ## Help of finding whose new name clashes with name that stands, before why.
-  KIND_MEMBER = "skEnumField"  ## Kind of enum member, which bare name reaches unless enum is pure.
+    ## Give help of finding whose new name fix refuses itself, before why.
+  KIND_MEMBER = "skEnumField"
+    ## Name kind of enum member, which bare name reaches unless enum is pure.
 
 
 func isIdentical(a, b: Symbol): bool =
@@ -198,7 +204,9 @@ func planText*(rename: Rename, files: openArray[(string, string)]): Plan =
   ##     refuses first with that reason, and text gives its own (#1128).
   result.rename = rename
   result.refusal = rename.refusalName
-  if result.refusal.len > 0: return
+  if result.refusal.len > 0:
+    result.is_clash = true
+    return
   for (path, source) in files:
     let interpolated = rename.refusalInterpolated(path, source)
     if path != rename.path:
@@ -244,7 +252,7 @@ func planRename*(
 
   result.rename = rename
   let named = rename.refusalName
-  if named.len > 0: refuse named
+  if named.len > 0: refuse named, is_clashing = true
   if rename.path notin answers or answers[rename.path].reason.len > 0:
     refuse "declaring file does not compile on its pin"
   let declaring = answers[rename.path]

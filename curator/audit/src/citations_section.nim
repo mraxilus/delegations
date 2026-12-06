@@ -15,9 +15,14 @@
 ##   Heading is two to six `#` outside fences (`headings` over `fencedOut`), since fence quotes
 ##     example. Bold rule is line or list item opening with bold text: text to closing `**`,
 ##     last stop or colon cut, as duty, term of glossary and rule of guide open.
-##   Document resolves as reader finds it: bare name at nearest folder above file that holds it,
-##     then root, so project code citing `PROVENANCE.md` reads its own record; path from root;
-##     path opening `../` or `./` from folder of file. Document tree lacks is skipped.
+##   Document resolves as reader finds it: bare name at nearest folder above file that holds it
+##     or its variants, then root, so project code citing `PROVENANCE.md` reads its own record;
+##     path from root; path opening `../` or `./` from folder of file. Document tree lacks is
+##     skipped.
+##   Variant of `NAME.md` is each `NAME_<VARIANT>.md` in folder `<name>s` where it would stand,
+##     in lower case, as `styles/STYLE_NIM.md` is of `STYLE.md` in portable charter (D13 of
+##     #1171). Project copies one variant under plain name, so citation must hold in each. Plain
+##     name wins.
 ##   Text read: Markdown outside fences, cut at blank line; comments of every kind through
 ##     `comments.nim`, comments of consecutive lines joined, so wrapped citation reads whole.
 ##     Comment after code on its line stands alone, since comment of next line never continues
@@ -39,6 +44,10 @@
 ##     from project code reads glossary of that project.
 ##   Cost: citation of document tree lacks passes, since root holds no file for record that each
 ##     project holds, which root documents cite.
+##   Cost: file of other name in folder of variants, as `styles/NIM.md`, is no variant, so
+##     citation resolves past it.
+##   Cost: variant citing its own plain name is held against each sibling too, though in project
+##     that citation names copy itself alone.
 ##   Cost: comments of each file holding `.md` are scanned once more, beside scan of prose check;
 ##     words of document wait for its first quote, since most documents are cited by heading
 ##     alone. Time is measured (PROVENANCE.md, Figures).
@@ -51,55 +60,60 @@ import ./[comments, findings, kinds, layout, markdown]
 
 type  #  TODO: Document.
   KindToken {.pure.} = enum  ## Define what one token of text is.
-    Word  ## Run of letters and digits; apostrophe, hyphen, stop or slash between two joins it.
-    Mark  ## Character of punctuation, alone.
-    Break  ## Line end inside joined text.
+    Word  ## Mark run of letters and digits; apostrophe, hyphen, stop or slash between two joins it.
+    Mark  ## Mark character of punctuation, alone.
+    Break  ## Mark line end inside joined text.
 
   Token = object  ## Define one token, and where text holds it.
-    kind: KindToken  ## Word, mark or line end.
-    text: string  ## Spelling as written.
-    at: int  ## Offset of first byte in text.
+    kind: KindToken  ## Mark token as word, mark or line end.
+    text: string  ## Hold spelling as written.
+    at: int  ## Locate token by offset of its first byte in text.
 
   Target = object  ## Define one section citation may name: heading, or bold rule.
-    level: int  ## Level of heading; bold rule takes `LEVEL_BOLD`, under every heading.
-    name: seq[string]  ## Tokens as compared: words in lower case and marks; articles, markup out.
-    after: int  ## Index of first target past section this one opens.
+    level: int  ## Rank heading by level; bold rule takes `LEVEL_BOLD`, under every heading.
+    name: seq[string]
+      ## Hold tokens as compared: words in lower case and marks; articles, markup out.
+    after: int  ## Bound section this one opens by index of first target past it.
 
   Document = object  ## Define what citation of one document is held to.
-    targets: seq[Target]  ## Headings and bold rules, in order of line.
-    shown: string  ## Text outside fences, line count kept.
+    targets: seq[Target]  ## List headings and bold rules, in order of line.
+    shown: string  ## Hold text outside fences, line count kept.
     words: Option[seq[string]]
-      ## Words of shown text as quote compares them; none until first quote of document reads
+      ## List words of shown text as quote compares them; none until first quote of document reads
       ##   them, since most documents are cited by heading alone.
 
   Unit = object  ## Define text read whole: Markdown paragraph, or block of comment lines.
-    text: string  ## Lines joined by line end.
-    starts: seq[int]  ## Offset each line opens at in text.
-    lines: seq[int]  ## One-based line of each in file.
+    text: string  ## Hold lines joined by line end.
+    starts: seq[int]  ## Locate each line by offset it opens at in text.
+    lines: seq[int]  ## Locate each line by its one-based line in file.
 
   Citation = object  ## Define one citation as text writes it.
-    name_document: string  ## Document name as written, backticks out.
-    at: int  ## Offset of document name in text.
-    rest: int  ## Offset of section after comma.
+    name_document: string  ## Name document as written, backticks out.
+    at: int  ## Locate document name by offset in text.
+    rest: int  ## Locate section after comma by offset.
 
 
 const  #  TODO: Document.
-  EXTENSION_MARKDOWN = ".md"  ## Extension of document citation names.
-  ARTICLES = ["a", "an", "the"]  ## Words comparison leaves out, as telegraphic comment does.
-  MARKUP = {'`', '*'}  ## Marks of code span and emphasis, which comparison passes over.
-  JOINERS = {'\'', '-', '.', '/'}  ## Characters joining two runs of word into one.
-  LEVEL_BOLD = 7  ## Level of bold rule: under every heading, so it opens no section of its own.
-  WORD_SECOND = "and"  ## Word joining second section to first.
-  WORDS_QUOTE = ["section ", "under "]  ## Words quote may follow, as `under "Carry …"`.
-  LETTERS_CAPITAL = {'A' .. 'Z'}  ## Letters document name and section open with.
+  EXTENSION_MARKDOWN = ".md"  ## Name extension of document citation names.
+  SUFFIX_PLURAL = "s"  ## Name folder of variants by suffix after lower case name, as `styles`.
+  MARK_VARIANT = "_"  ## Separate name of document from name of variant, as `STYLE_NIM.md`.
+  ARTICLES = ["a", "an", "the"]  ## List words comparison leaves out, as telegraphic comment does.
+  MARKUP = {'`', '*'}  ## List marks of code span and emphasis, which comparison passes over.
+  JOINERS = {'\'', '-', '.', '/'}  ## List characters joining two runs of word into one.
+  LEVEL_BOLD = 7  ## Rank bold rule under every heading, so it opens no section of its own.
+  WORD_SECOND = "and"  ## Join second section to first.
+  WORDS_QUOTE = ["section ", "under "]  ## List words quote may follow, as `under "Carry …"`.
+  LETTERS_CAPITAL = {'A' .. 'Z'}  ## List letters document name and section open with.
   CHARS_FOLDER = {'a' .. 'z', 'A' .. 'Z', '0' .. '9', '_', '-', '.'}
-    ## Characters of folder in document path, `..` and `.` among them.
-  CHARS_PATH = CHARS_FOLDER + {'/'}  ## Characters of document path, folders and name.
+    ## List characters of folder in document path, `..` and `.` among them.
+  CHARS_PATH = CHARS_FOLDER + {'/'}  ## List characters of document path, folders and name.
   CHARS_FILE = CHARS_PATH + {'<', '>'}
-    ## Characters of file name listed after comma, placeholder as `<project>.nimble` included.
-  NUMERALS_ROMAN = {'I', 'V', 'X'}  ## Numerals article of constitution is numbered with.
+    ## List characters of file name listed after comma, placeholder as `<project>.nimble` included.
+  NUMERALS_ROMAN* = {'I', 'V', 'X'}
+    ## Name numerals articles of constitution are numbered with; `citations_rule.nim` reads them.
   MARKS_COMMENT = {'#', '[', ']', '/', '*', '<', '!', '-'}
-    ## Characters opening comment in each syntax `comments.nim` reads, as `#[`, `//` and `<!--`.
+    ## List characters of marks opening comment in each syntax `comments.nim` reads, as `#[`, `//`
+    ##   and `<!--`.
 
 
 
@@ -228,21 +242,47 @@ func pathJoined(folder, name: string): Option[string] =
   some(parts.join("/"))
 
 
-func pathResolved(path, name: string, lut_index_by_path: Table[string, int]): Option[string] =
+func variantsByPath(paths: openArray[string]): Table[string, seq[string]] =
+  ## Read variants of each document that paths hold, keyed by path of plain name: file
+  ##   `<folder>/<name>s/<NAME>_<VARIANT>.md` is variant of `<folder>/<NAME>.md`; in path order.
+  for path in paths.sorted:
+    let
+      parent = path.folder
+      name_folder = parent[parent.rfind('/') + 1 .. ^1]
+      file = path[path.rfind('/') + 1 .. ^1]
+    if name_folder != name_folder.toLowerAscii or not name_folder.endsWith(SUFFIX_PLURAL): continue
+    let
+      stem = name_folder[0 ..< name_folder.len - SUFFIX_PLURAL.len].toUpperAscii
+      opening = stem & MARK_VARIANT
+    if not file.startsWith(opening) or not file.endsWith(EXTENSION_MARKDOWN) or
+        file.len <= opening.len + EXTENSION_MARKDOWN.len:
+      continue
+    let above = parent.folder
+    result.mgetOrPut((if above.len == 0: "" else: above & "/") & stem & EXTENSION_MARKDOWN, @[])
+      .add path
+
+
+func pathsResolved(
+  path, name: string;
+  lut_index_by_path: Table[string, int];
+  lut_variants_by_path: Table[string, seq[string]];
+): seq[string] =
   ## Resolve document name that file at path cites, among documents tree holds: bare name at
-  ##   nearest folder above file that holds it, then root; path from root; path opening `./` or
-  ##   `../` from folder of file.
+  ##   nearest folder above file that holds it or its variants, then root; path from root; path
+  ##   opening `./` or `../` from folder of file. Empty where tree holds none.
   if '/' in name:
     let
       is_relative = name.startsWith("./") or name.startsWith("../")
       joined = pathJoined(if is_relative: path.folder else: "", name)
-    if joined.isSome and joined.get in lut_index_by_path: return joined
-    return none(string)
+    if joined.isNone: return @[]
+    if joined.get in lut_index_by_path: return @[joined.get]
+    return lut_variants_by_path.getOrDefault(joined.get)
   var at = path.folder
   while true:
     let candidate = if at.len == 0: name else: at & "/" & name
-    if candidate in lut_index_by_path: return some(candidate)
-    if at.len == 0: return none(string)
+    if candidate in lut_index_by_path: return @[candidate]
+    if candidate in lut_variants_by_path: return lut_variants_by_path[candidate]
+    if at.len == 0: return @[]
     at = at.folder
 
 
@@ -499,6 +539,7 @@ func checkCitationsSection*(tree: Tree): seq[Finding] =
     lut_document_by_path: Table[string, Document]
   for k, e in tree:
     if e.kind.isSome and e.kind.get == Kind.Markdown: lut_index_by_path[e.path] = k
+  let lut_variants_by_path = variantsByPath(toSeq(lut_index_by_path.keys))
   for e in tree:
     if e.kind.isNone or EXTENSION_MARKDOWN notin e.content: continue
     let units =
@@ -508,17 +549,19 @@ func checkCitationsSection*(tree: Tree): seq[Finding] =
       if EXTENSION_MARKDOWN notin unit.text: continue
       let tokens = unit.text.tokens
       for citation in unit.text.citationsWritten:
-        let path = pathResolved(e.path, citation.name_document, lut_index_by_path)
-        if path.isNone: continue
-        if path.get notin lut_document_by_path:
-          lut_document_by_path[path.get] = tree[lut_index_by_path[path.get]].content.document
-        let lacking = sectionLacking(unit, tokens, citation, lut_document_by_path[path.get])
-        if lacking.isNone: continue
-        result.add finding(
-          e.path,
-          unit.lineAt(citation.at),
-          Check.SectionCited,
-          "Cited section is absent from `" & path.get & "`; got `" &
-            lacking.get.replace('\n', ' ') & "`.",
-          help = "cite heading or bold rule it holds, or quote its text",
+        let paths = pathsResolved(
+          e.path, citation.name_document, lut_index_by_path, lut_variants_by_path
         )
+        for path in paths:
+          if path notin lut_document_by_path:
+            lut_document_by_path[path] = tree[lut_index_by_path[path]].content.document
+          let lacking = sectionLacking(unit, tokens, citation, lut_document_by_path[path])
+          if lacking.isNone: continue
+          result.add finding(
+            e.path,
+            unit.lineAt(citation.at),
+            Check.SectionCited,
+            "Cited section is absent from `" & path & "`; got `" &
+              lacking.get.replace('\n', ' ') & "`.",
+            help = "cite heading or bold rule it holds, or quote its text",
+          )

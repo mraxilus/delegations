@@ -52,7 +52,7 @@ import ./[findings, markdown, plan, provenance, tree]
 
 
 const PATH_STAMP* = DIRECTORY_CHECKER & "/provenance.nim"
-  ## Module of stamp, holding `RULES`, `SECTIONS_PROCESS` and digest beside checks of record;
+  ## Locate module of stamp, holding `RULES`, `SECTIONS_PROCESS` and digest beside checks of record;
   ##   change of first three can move every stamp, so drift names each change of module beside
   ##   charter.
 
@@ -64,11 +64,11 @@ static:
 
 
 type Drift* = object  ## Define what base changed since branch forked, as drift reads it.
-  fork*: string  ## Merge base, abbreviated, as command that shows change names it.
-  base*: string  ## Ref branch is compared with, such as `origin/main`.
-  gained*: seq[string]  ## Paths base changed since fork.
-  rules_fork*: array[RULES.len, string]  ## Each `RULES` document at fork; empty where none.
-  rules_base*: array[RULES.len, string]  ## Each `RULES` document at base; empty where none.
+  fork*: string  ## Name merge base, abbreviated, as command that shows change names it.
+  base*: string  ## Name ref branch is compared with, such as `origin/main`.
+  gained*: seq[string]  ## List paths base changed since fork.
+  rules_fork*: array[RULES.len, string]  ## Hold each `RULES` document at fork; empty where none.
+  rules_base*: array[RULES.len, string]  ## Hold each `RULES` document at base; empty where none.
 
 
 func isGoverning*(path: string): bool =

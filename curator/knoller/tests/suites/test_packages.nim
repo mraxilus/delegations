@@ -17,11 +17,11 @@ const  #  TODO: Document.
     "  left*, right*: T  ## Side.\n\n" &
     "template vector*[G: Grade | GradeAnti](t: typedesc[G]): G = G(1)\n" &
     "  ## Alias grade of vectors.\n"
-    ## Module of package declaring wrapper (V.7) and alias (V.8).
+    ## Declare wrapper (V.7) and alias (V.8) in module of package.
   USES =
     "{.experimental: \"strictFuncs\".}\n\n" &
     "let LEFT_NAME* = Grade(1)  ## Name.\n"
-    ## Module using landmark index bare, whose global opens with axis value.
+    ## Hold module using landmark index bare, whose global opens with axis value.
 
 
 proc writeTree(root: string, files: openArray[(string, string)]) =
@@ -188,6 +188,69 @@ suite "Names of package":
     check "p/src/a.nim:10:9: name-cut: actual=\"rightName\" message=\"name opens with head, " &
       "axis value `right` last\" " & help in outcome.lines  # both settle; refused name not expected
     check outcome.lines.countIt(it.startsWith("p/src/a.nim:10:")) == 2  # no note beside them
+
+
+  test "case and cut renames refused for new name itself ask for another, and expect no name":
+    # Case of critic of fixes of #1137 (#1138): new name of each reading as acronym was refused,
+    #   yet each finding expected it. Domain: routine breaking case and cut, each refused before
+    #   semantic pass, so each folds into its finding.
+    let root = createTempDir("knoller_", "_acronym")
+    defer: removeDir(root)
+    const source =
+      "{.experimental: \"strictFuncs\".}\n\n" &
+      "type Chiral*[T] = object  ## Pair of sides.\n" &
+      "  left*, right*: T  ## Side.\n\n" &
+      "proc left_a_b_c*() = discard\n  ## Do.\n"
+    root.writeTree([("p/p.nimble", "version = \"0.1.0\"\nsrcDir = \"src\"\n"),
+                    ("p/src/a.nim", source)])
+    check execCmd("git -C " & root.quoteShell & " init -q") == 0
+    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    var
+      toolchains = initToolchains()
+      listings = Listings()
+    let
+      files = [("p/src/a.nim", source)]
+      nimbles = nimblesNearest(["p/src/a.nim"], root)
+      plans = files.planRenames([], "", root, toolchains, listings, nimbles)
+    check plans.mapIt((it.rename.renamed, it.is_clash)) == @[("leftABC", true), ("aBCLeft", true)]
+    let lines = outcome(files, [], true, root, plans = plans, nimbles = nimbles).lines
+    const help = " help=\"rename by hand to another name, since "
+    check "p/src/a.nim:6:6: name-case: actual=\"left_a_b_c\" message=\"routine is " &
+      "`lowerCamelCase`\"" & help & "`leftABC` reads `ABC` as acronym\"" in lines
+    check "p/src/a.nim:6:6: name-cut: actual=\"left_a_b_c\" message=\"name opens with head, " &
+      "axis value `left` last\"" & help & "`aBCLeft` reads `BC` as acronym\"" in lines
+      # later refusal wins, and neither refused name is expected
+
+
+  test "case rename refused for new name itself, beside cut not refused, expects no refused name":
+    # Case of reviewer of fix of #1138: cut `xYLeft` joined case rename refused for `leftXY`, so
+    #   case finding still expected `leftXY`. Domain: routine breaking case and cut, where case
+    #   rename alone is refused, before semantic pass.
+    let root = createTempDir("knoller_", "_joined")
+    defer: removeDir(root)
+    const source =
+      "{.experimental: \"strictFuncs\".}\n\n" &
+      "type Chiral*[T] = object  ## Pair of sides.\n" &
+      "  left*, right*: T  ## Side.\n\n" &
+      "proc left_x_y*() = discard\n  ## Do.\n"
+    root.writeTree([("p/p.nimble", "version = \"0.1.0\"\nsrcDir = \"src\"\n"),
+                    ("p/src/a.nim", source)])
+    check execCmd("git -C " & root.quoteShell & " init -q") == 0
+    check execCmd("git -C " & root.quoteShell & " add -A") == 0
+    var
+      toolchains = initToolchains()
+      listings = Listings()
+    let
+      files = [("p/src/a.nim", source)]
+      nimbles = nimblesNearest(["p/src/a.nim"], root)
+      plans = files.planRenames([], "", root, toolchains, listings, nimbles)
+    check plans.mapIt((it.rename.renamed, it.is_clash)) == @[("leftXY", true)]
+    let lines = outcome(files, [], true, root, plans = plans, nimbles = nimbles).lines
+    const help = " help=\"rename by hand to another name, since `leftXY` reads `XY` as acronym\""
+    check "p/src/a.nim:6:6: name-case: actual=\"left_x_y\" message=\"routine is " &
+      "`lowerCamelCase`\"" & help in lines  # refused name expected nowhere
+    check "p/src/a.nim:6:6: name-cut: actual=\"left_x_y\" expect=\"xYLeft\" message=\"name opens " &
+      "with head, axis value `left` last\"" & help in lines  # cut not refused keeps its value
 
 
   test "rename refused before semantic pass folds at path run names, from root or inside":

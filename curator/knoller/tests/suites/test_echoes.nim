@@ -12,23 +12,23 @@ import ../../src/knoller/[messages, reports]
 const  #  TODO: Document.
   FLAGS =
     "  doAssert lut_basis_by_flags[b].isSome, &\"Found invalid basis flags: {int(b):b}\"\n"
-    ## Line 243 of `pga/algebra.nim` of PGA library at `3d9696e`.
+    ## Quote line 243 of `pga/algebra.nim` of PGA library at `3d9696e`.
   DIGIT =
     "      assert ord(d) - ord('0') in digits_valid, &\"Found invalid digit `{d}` in " &
     "{digits=}.\"\n"
-    ## Line 252 of `pga/algebra.nim` at `3d9696e`.
+    ## Quote line 252 of `pga/algebra.nim` at `3d9696e`.
   INVALID =
     "    assert digits_invalid == 0, &\"Found invalid flags `{digits_invalid:b}` in " &
     "{flags=:b}\"\n"
-    ## Line 262 of `pga/algebra.nim` at `3d9696e`.
+    ## Quote line 262 of `pga/algebra.nim` at `3d9696e`.
   NORM =
     "  assert norm[Basis.scalar] == 0 or norm[Basis.scalarAnti] == 0,\n" &
     "    &\"`{norm=}` must be a bulk xor weight norm, not geometric norm.\"\n"
-    ## Lines 104 and 105 of `tests/suites.nim` at `3d9696e`.
+    ## Quote lines 104 and 105 of `tests/suites.nim` at `3d9696e`.
   CLL =
     "      except XmlError as error:\n" &
     "        quit \"Page is no XML; got `\" & error.msg & \"` for `\" & name & \"`.\", 1\n"
-    ## Lines 336 and 337 of `tools/cll.nim` of `ricysoho` at `441fc785`: binding `error` of
+    ## Quote lines 336 and 337 of `tools/cll.nim` of `ricysoho` at `441fc785`: binding `error` of
     ##   exception read as pragma of message, so fix doubled backticks message held.
   KEPT =
     "  doAssert DIMENSIONS in 2..6,\n" &
@@ -47,7 +47,7 @@ const  #  TODO: Document.
     "  \"Use approximate comparison, `=~`, or compare elements directly.\"\n" &
     ".}\n" &
     "  func normCenter*(m: Multivector): MultivectorScalars {.inline, error: \"TODO:  |⊙m\".}\n"
-    ## Lines 97 to 101 of `pga/algebra.nim`, 670, 813, 814, 877 and 878 of `pga/cayleys.nim`,
+    ## Quote lines 97 to 101 of `pga/algebra.nim`, 670, 813, 814, 877 and 878 of `pga/cayleys.nim`,
     ##   184 to 186 of `pga/multivectors.nim` and 206 of `pga.nim`, at `3d9696e`: each value in
     ##   backticks, split `; got` among them, and message of no value.
 
@@ -102,7 +102,7 @@ suite "Echoes":
 
 
   test "message is argument of each call that takes one, or value of pragma":
-    for (source, mended) in [
+    for (source, wanted) in [
       ("raise newException(ValueError, &\"Bad {x}.\")\n",
         "raise newException(ValueError, &\"Bad `{x}`.\")\n"),
       ("raiseAssert &\"Bad {x}.\"\n", "raiseAssert &\"Bad `{x}`.\"\n"),
@@ -119,7 +119,7 @@ suite "Echoes":
         # message that macro writes into code
     ]:
       check source.found.len == 1
-      check source.fixed == mended
+      check source.fixed == wanted
     for kept in [
       "let m = &\"Count {n}.\"\n",  # no message site
       "let error = &\"Count {n}.\"\n",  # binding named as call

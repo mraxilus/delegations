@@ -33,9 +33,9 @@ message Object {
   optional double radius = 4;
 }
 """
-    ## Schema base shipped: one enum with gaps in its numbers, one message.
-  FOLDER = "formats"  ## Folder holding schema in repository.
-  NAME = "scene.proto"  ## Name of schema in its folder.
+    ## Hold schema base shipped: one enum with gaps in its numbers, one message.
+  FOLDER = "formats"  ## Name folder holding schema in repository.
+  NAME = "scene.proto"  ## Name schema in its folder.
 
 
 proc held(changed: string, shipped = SHIPPED): seq[Finding] =

@@ -48,55 +48,56 @@ import ./[reports, tokens, views]
 
 
 const  #  TODO: Document.
-  LINE_MAX* = 100  ## Widest line allowed, in runes (Article X.1).
+  LINE_MAX* = 100  ## Bound widest line allowed, in runes (Article X.1).
   TOKEN_MAX* = 400
-    ## Longest unbreakable token exemption covers, in runes.
+    ## Bound longest unbreakable token exemption covers, in runes.
     ##   Font and data URLs run to few hundred characters; minified markup runs to thousands,
     ##   and belongs under `build/`, never committed.
-  GAP_COMMENT* = 2  ## Spaces before trailing comment's marker (Article X.9).
+  GAP_COMMENT* = 2  ## Count spaces before trailing comment's marker (Article X.9).
   HELP_WIDTH = "break the line by hand, or put a block of fixed shape between `#!fix off` " &
     "and `#!fix on`"
-    ## What reader does about line too wide for any break to fix.
+    ## Tell what reader does about line too wide for any break to fix.
   LUT_HELP_BY_ENDING = [
     "give the file its text, or remove the file",
     "end the file with one newline",
     "remove each blank line at the end of the file",
   ]
-    ## What reader does about file that is empty, lacks final newline, or ends with blank line.
-  HELP_CR = "end the line with LF alone"  ## What reader does about line ending in CR.
-  HELP_TAB = "write spaces in place of the tab"  ## What reader does about tab.
+    ## Tell what reader does about file that is empty, lacks final newline, or ends with blank line.
+  HELP_CR = "end the line with LF alone"  ## Tell what reader does about line ending in CR.
+  HELP_TAB = "write spaces in place of the tab"  ## Tell what reader does about tab.
   HELP_WHITESPACE = "remove the whitespace at the end of the line"
-    ## What reader does about line ending in whitespace.
+    ## Tell what reader does about line ending in whitespace.
   HELP_GAP = "put two spaces before the `#` of the comment"
-    ## What reader does about trailing comment off its gap.
+    ## Tell what reader does about trailing comment off its gap.
   HELP_ABOVE = "move the comment to its own line above"
-    ## What reader does about trailing comment that widens its line.
+    ## Tell what reader does about trailing comment that widens its line.
   LUT_WORD_BY_COUNT = ["no", "one", "two", "three"]
-    ## Word of each count of blank lines banner takes, as help of banner spells it.
+    ## Give word of each count of blank lines banner takes, as help of banner spells it.
   WHITESPACE_TRAILING = {' ', '\t', '\r'}
-    ## Characters line never ends with (VIII.5); CR among them, so CRLF ending is one.
+    ## List characters line never ends with (VIII.5); CR among them, so CRLF ending is one.
   LUT_BLANKS_BY_TIER: array[1 .. 2, int] = [3, 2]
-    ## Blank lines banner of each tier takes before it (X.2).
-  BLANKS_AFTER_BANNER = 1  ## Blank lines either banner takes after it (X.2).
-  QUOTE_LONG = "\"\"\""  ## Delimiter of long string, which reads backslash as itself.
+    ## Count blank lines banner of each tier takes before it (X.2).
+  BLANKS_AFTER_BANNER = 1  ## Count blank lines either banner takes after it (X.2).
+  QUOTE_LONG = "\"\"\""  ## Bound long string, which reads backslash as itself.
   KEYWORDS_SECTION = ["const", "let", "type", "var"]
-    ## Keywords that, alone on line, open section, whose doc too long for that line stands above.
+    ## List keywords that, alone on line, open section, whose doc too long for that line
+    ##   stands above.
 
 
 type  #  TODO: Document.
   Gap = object
     ## Define space before one trailing comment: line, marker index, spaces before marker.
-    line: int  ## Zero-based line in source split on newline.
-    at: int  ## Index of marker, i.e. first `#` after code.
-    spaces: int  ## Spaces between last code character and marker.
+    line: int  ## Locate gap by zero-based line in source split on newline.
+    at: int  ## Locate marker by index, i.e. first `#` after code.
+    spaces: int  ## Count spaces between last code character and marker.
 
   RunBlank = object  ## Define run of blank lines beside banner whose count X.2 reads otherwise.
-    first: int  ## Zero-based line run opens on, i.e. line after one above it.
-    count: int  ## Blank lines run holds.
-    wanted: int  ## Blank lines X.2 asks.
-    banner: int  ## Zero-based line of banner run stands beside.
-    tier: int  ## Tier of that banner.
-    is_before: bool  ## Run stands before banner, else after it.
+    first: int  ## Locate zero-based line run opens on, i.e. line after one above it.
+    count: int  ## Count blank lines run holds.
+    wanted: int  ## Count blank lines X.2 asks.
+    banner: int  ## Locate banner run stands beside by zero-based line.
+    tier: int  ## Give tier of that banner.
+    is_before: bool  ## Tell whether run stands before banner, else after it.
 
 
 func tierOfBanner(line: string): int =

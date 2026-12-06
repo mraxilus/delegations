@@ -11,10 +11,10 @@ import ../../src/[assets, findings, font_stacks]
 
 
 const  #  TODO: Document.
-  OMEGA = 0x3A9  ## Greek capital omega, which Latin font faces lack.
-  ARROW = 0x2192  ## Rightwards arrow, which text font faces often lack.
-  E_ACUTE = 0xE9  ## Latin small e with acute, which Latin font faces hold.
-  PROJECT = "contributor/test/project"  ## Project checked, relative to temporary root.
+  OMEGA = 0x3A9  ## Pick Greek capital omega, which Latin font faces lack.
+  ARROW = 0x2192  ## Pick rightwards arrow, which text font faces often lack.
+  E_ACUTE = 0xE9  ## Pick Latin small e with acute, which Latin font faces hold.
+  PROJECT = "contributor/test/project"  ## Name project checked, relative to temporary root.
 
 
 proc writeFontFace(directory, name: string, codepoints: openArray[Slice[int]]): string =

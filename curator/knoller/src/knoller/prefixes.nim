@@ -22,14 +22,14 @@ import ./[conversions {.all.}, reports, rules, targets {.all.}, tokens]
 
 
 type Prefix = object  ## Define dotted `to<Target>` call of compound argument.
-  line: int  ## Zero-based line of `.`.
-  first: int  ## Byte offset of group's `(`.
-  after: int  ## Byte offset after call: after its `)`, or after name where it takes none.
-  shaped: string  ## Call as prefix call; empty where fixer reaches none.
-  got: string  ## Call as written.
+  line: int  ## Locate `.` by zero-based line.
+  first: int  ## Locate group's `(` by byte offset.
+  after: int  ## Bound call by byte offset after its `)`, or after name where it takes none.
+  shaped: string  ## Spell call as prefix call; empty where fixer reaches none.
+  got: string  ## Quote call as written.
 
 
-const PASSES_MAX = 8  ## Passes fixer takes at most; each writes calls whose spans hold none.
+const PASSES_MAX = 8  ## Bound passes fixer takes; each writes calls whose spans hold none.
 
 
 func isCompound(

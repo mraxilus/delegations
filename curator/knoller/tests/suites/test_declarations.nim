@@ -14,17 +14,17 @@ import ../../src/knoller/[declarations, reports, tokens]
 
 const  #  TODO: Document.
   HELP_POSITION = "; help: move the doc to the place that the message names"
-    ## Help of doc off its place.
+    ## Give help of doc off its place.
   HELP_DOC = "; help: write a doc that says what the declaration is or does"
-    ## Help of declaration with no doc.
+    ## Give help of declaration with no doc.
   HELP_KEYWORD = "; help: write the doc of the section on its keyword line, after `#` and two " &
     "spaces"
-    ## Help of section with bare keyword.
+    ## Give help of section with bare keyword.
   HELP_NOTE = "; help: move the design note out of the doc, and write the doc in place of " &
     "`TODO: Document.`"
-    ## Help of doc holding design note.
+    ## Give help of doc holding design note.
   HELP_FORWARD = "; help: move the doc of the routine to its forward declaration"
-    ## Help of forward declaration with no doc.
+    ## Give help of forward declaration with no doc.
 
 
 func fixed(source: string): string =
@@ -181,8 +181,8 @@ suite "Declarations":
         "\n## Size.\nconst N* = 3  ## TODO: Document.\n",
       ),  # under blank line alone
     ]
-      ## Source opening with doc of module, line of declaration below it, and source missing doc
-      ##   writes.
+      ## List source opening with doc of module, line of declaration below it, and source missing
+      ##   doc writes.
     for (source, line, documented) in opening:
       checkpoint source
       check source.isSettled  # doc position moves nothing, and fix writes nothing
@@ -381,7 +381,7 @@ suite "Declarations":
       "proc f*() =\n  ## Do.\n\n  # Doc,\n  #   of two lines.\n  const c = block:\n    3\n" &
         "  discard c\n",  # local plain comment stays
       "test \"t\":\n  #  Doc of test.\n  let x = block:\n    1\n  check x == 1\n",
-        # doc opening body that call opens is that call's, as above local keyword; mend of D1 b
+        # doc opening body that call opens is that call's, as above local keyword; change of D1 b
         #   of #1020 marks it, so `##` there moves to test of call doc
     ]:
       checkpoint kept
@@ -574,7 +574,7 @@ suite "Declarations":
     # Case held: `##` opening body of suite "Internal: Simulation against Reference" of
     #   `tests/suites/test_asks.nim` of `dance_ontology`, line 539, above `let recorded`, which
     #   knoller at `05730d88` keeps, though `nim doc` reads it nowhere (suite "Article VI.9");
-    #   mend of D1 b of #1020 marks it `#` and two spaces where it stands, and keeps it doc of
+    #   change of D1 b of #1020 marks it `#` and two spaces where it stands, and keeps it doc of
     #   suite, never of declaration below it.
     #   Domain: `suite`, `test`, template taking body, call with brackets and `do:`, at top level
     #   and inside routine; doc of one line, and of several lexer joins; local section and value
@@ -596,7 +596,7 @@ suite "Declarations":
       (
         "test \"t\":\n  ## Doc of test.\n  let x = block:\n    1\n  check x == 1\n",
         "test \"t\":\n  #  Doc of test.\n  let x = block:\n    1\n  check x == 1\n",
-      ),  # kept at `05730d88` as doc of block call opens; mend marks it
+      ),  # kept at `05730d88` as doc of block call opens; change of D1 b marks it
       (
         "group \"g\":\n  ## Doc of group.\n  type\n    T = int\n  discard T(1)\n",
         "group \"g\":\n  #  Doc of group.\n  type\n    T = int\n  discard T(1)\n",
@@ -1026,7 +1026,7 @@ suite "Declarations":
     #   `const` of suite "Internal: Couple stand for sweep" of `tests/test_rigid.nim` of
     #   `dance_ontology` at `3fd4d739`, line 739, whose doc of several lines stands right below
     #   keyword, under doc of suite; and `const  ## Doc.` inside routine, which knoller at
-    #   `e56d0fec` passes. Mend of D1 b of #1020 marks doc of suite too, so blank line parts it
+    #   `e56d0fec` passes. Change of D1 b of #1020 marks doc of suite too, so blank line parts it
     #   from doc of section moved above keyword, and expectation of `##` there moves with it.
     #   Domain: routine, template, `test`, `block`, `for` and entry block; each keyword; `##` on
     #   keyword line, alone and with lines lexer joins to it; `##` right below keyword, of one
@@ -1133,12 +1133,12 @@ suite "Declarations":
 
   test "`#` and one space trailing keyword of section is its doc at any reach, and takes mark":
     # Case held: `let  # Paired hold is this section's hold.` inside routine, at line 467 of
-    #   `design/reference_page.nim` of `dance_ontology`, which form #1070 and #1092 wrote for doc
-    #   of section, and which knoller at `05730d88` reads as plain comment inside body. Stage
-    #   comment stands on own line (VI.4), so comment trailing keyword is doc of section in old
-    #   form, at every reach, as at global reach; mend of D1 b of #1020 marks it where it stands,
-    #   and missing doc counts it, so expectation of `const  # Sizes.` kept and of placeholder
-    #   above `type  # Pair.` moves with mend. `#` and one space on own line above local keyword
+    #   `design/reference_page.nim` of `dance_ontology`, which form #1070 and #1092 wrote for doc of
+    #   section, and which knoller at `05730d88` reads as plain comment inside body. Stage comment
+    #   stands on own line (VI.4), so comment trailing keyword is doc of section in old form, at
+    #   every reach, as at global reach; change of D1 b of #1020 marks it where it stands, and
+    #   missing doc counts it, so expectation of `const  # Sizes.` kept and of placeholder above
+    #   `type  # Pair.` moves with that change. `#` and one space on own line above local keyword
     #   stays stage comment.
     #   Domain: routine, template, `test`, `block`, `for` and entry block; each keyword; under
     #   stage comment; and global reach, which marks it already.
@@ -1350,7 +1350,7 @@ suite "Declarations":
     for kept in [
       "proc f*() =\n  ## Do.\n  type  #  Pair.\n    T = int\n  discard T(1)\n",
       "proc f*() =\n  ## Do.\n  type  # Pair.\n    T = int\n  discard T(1)\n",
-        # old form on keyword line counts, at every reach, and doc position marks it; mend of D1
+        # old form on keyword line counts, at every reach, and doc position marks it; change of D1
         #   b of #1020 drops placeholder above keyword that knoller at `05730d88` writes there
       "proc f*() =\n  ## Do.\n  type\n    ## Pair.\n    T = int\n  discard T(1)\n",
         # right below counts: doc position moves it

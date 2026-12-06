@@ -46,9 +46,10 @@ formula serves.
 
 ### What Lengyel defines
 
-His rigid wiki gives unitization for any element, as 𝐮 ÷ √(𝐮 ∘ 𝐮) ([Unitization][rigid]). It
-says: "Unitization is the process of scaling an element of a projective geometric algebra so that
-its weight norm becomes the antiscalar". His rigid package has
+His rigid wiki gives unitization for any element, as 𝐮 ÷ √(𝐮 ∘ 𝐮)
+([Unitization](https://rigidgeometricalgebra.org/wiki/index.php?title=Unitization)). It says:
+"Unitization is the process of scaling an element of a projective geometric algebra so that its
+weight norm becomes the antiscalar". His rigid package has
 `WeightNorm[x_]:=Sqrt[AntidotProduct[x,x]]`.
 
 His conformal packages give the same formula the name `RadiusNorm`. The book says that the radius
@@ -98,11 +99,12 @@ unitize(𝐮) = 𝐮 ÷ W(𝐮), and 𝐮 as it is where W(𝐮) is 0
 - **Absolute value.** A product of reflections in a real sphere and an imaginary sphere has
   𝐮 ∘ 𝐮 < 0. Its root is NaN, which spreads to every coefficient. A rule that leaves it as it is
   leaves it at any scale, so no product of such operators is unit. So the rule takes |𝐮 ∘ 𝐮|.
-- **Standard normalization.** That is the standard normalization of a motion or reflection
-  operator. De Keninck and Roelfs write "one can get away with calculating |X X~|^(−1/2)"
-  ([arXiv 2206.07496][keninck], page 11). Hitzer gives the same ([arXiv 1306.1660][hitzer],
-  equation 29). The absolute value drops a sign that the book keeps on purpose. The radius norm
-  "produces real values for real objects and imaginary values for imaginary objects" (page 198).
+- **Standard normalization.** That is the standard normalization of a motion or reflection operator.
+  De Keninck and Roelfs write "one can get away with calculating |X X~|^(−1/2)" ([arXiv
+  2206.07496](https://arxiv.org/pdf/2206.07496), page 11). Hitzer gives the same ([arXiv
+  1306.1660](https://arxiv.org/pdf/1306.1660), equation 29). The absolute value drops a sign that
+  the book keeps on purpose. The radius norm "produces real values for real objects and imaginary
+  values for imaginary objects" (page 198).
 - **Sign and scale.** A divisor must be real, so the rule keeps the size alone, and the radius
   norm keeps its sign. Unitization keeps the sign of the weight, as the Architect ruled on
   2026-10-10. The scale of a motion operator is a choice for each family, as the dilation shows.
@@ -222,8 +224,9 @@ reading holds at a probability of about 0.8.
 - **It is not continuous at flats.** No rule that matches Lengyel is, as Problem shows. His
   `Sphere3D::Unitize` divides by −u, which is 0 for a plane.
 - **It does not commute with transversion or inversion.** These change the round weight. Hestenes
-  calls weight normalization "not Lorentz invariant" ([Old Wine in New Bottles][hestenes],
-  section 7). Mann calls it "the non-conformal step" ([AGACSE 2012][mann], page 2).
+  calls weight normalization "not Lorentz invariant" ([Old Wine in New
+  Bottles](https://davidhestenes.net/geocalc/pdf/OldWine.pdf), section 7). Mann calls it "the
+  non-conformal step" ([AGACSE 2012](https://cs.uwaterloo.ca/~smann/Papers/AGACSE12b.pdf), page 2).
 
 ### Edges of the tests
 
@@ -263,7 +266,8 @@ reading holds at a probability of about 0.8.
 - **Bulk normalization.** `^∙` stays as it is. A sphere has no round bulk, so a fallback to the
   flat bulk would divide every sphere by its flat bulk. Nothing in Lengyel defines it.
 - **Zero weight.** Lengyel's rigid wiki divides a point of zero weight by its bulk norm, as a
-  direction ([Point][point]). This rule leaves it as it is.
+  direction ([Point](https://rigidgeometricalgebra.org/wiki/index.php?title=Point)). This rule
+  leaves it as it is.
 
 ### What users do
 
@@ -481,10 +485,3 @@ about 0.03. The rigid wiki cites book Section 2.10.2, which the search did not s
 probability that it states the same general rule is about 0.85. The search found no equivalent of
 the test between the branches in Lengyel, or in the literature it checked. The probability that
 none is published is about 0.75, from those sources, the papers cited here and Python `clifford`.
-
-[rigid]: https://rigidgeometricalgebra.org/wiki/index.php?title=Unitization
-[point]: https://rigidgeometricalgebra.org/wiki/index.php?title=Point
-[hestenes]: https://davidhestenes.net/geocalc/pdf/OldWine.pdf
-[mann]: https://cs.uwaterloo.ca/~smann/Papers/AGACSE12b.pdf
-[keninck]: https://arxiv.org/pdf/2206.07496
-[hitzer]: https://arxiv.org/pdf/1306.1660

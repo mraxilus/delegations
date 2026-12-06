@@ -22,7 +22,7 @@ const  #  TODO: Document.
     ("let n = x.emitA(y).emitB(z)\n", "let n = emitB(emitA(x, y), z)\n"),
     ("let n = x.emitA.len\n", "let n = emitA(x).len\n"),
   ]
-    ## Dotted call and prefix call fixer writes: arguments, none, bare name, chain and group as
+    ## Pair dotted call and prefix call fixer writes: arguments, none, bare name, chain and group as
     ##   receiver, prefix operator before, named argument, call inside receiver, chain after.
   CALLS_KEPT = [
     "import rga_visualiser/tessellate\ndiscard tessellate.emitObject(placed)\n",
@@ -34,16 +34,16 @@ const  #  TODO: Document.
     "## Doc names `MESHES.emitObject`.\n",
     "let s = \"MESHES.emitObject(x)\"\n",
   ]
-    ## Source rule reads no dotted call in: module path, `construct…` call, prefix call, verb with
-    ##   no capital after it, comment, string.
+    ## List source rule reads no dotted call in: module path, `construct…` call, prefix call, verb
+    ##   with no capital after it, comment, string.
   CALLS_HAND = [
     "let n = data\n  .emitEnum(c)\n",
     "let n = x.emitEnum[int](c)\n",
     "x.emitEnum c\n",
     "discard x.emitEnum(\n  c,\n)\n",
   ]
-    ## Dotted call check reports and fixer leaves for hand: receiver above `.`, generic, command
-    ##   call, arguments below `(`.
+    ## List dotted call check reports and fixer leaves for hand: receiver above `.`, generic,
+    ##   command call, arguments below `(`.
 
 
 func fixed(source: string): string =

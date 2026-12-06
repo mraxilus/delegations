@@ -212,7 +212,9 @@ return it confirmed.
   sentence, with its subject, its capital and its full stop. Its confidence stands alone under
   `%`, as `70%`.
 - **`**Estimates.**` takes the columns `#`, `Estimate @ 90%`, `5th`, `50th` and `95th`.** Each
-  estimate states its 50th percentile in its text, as `~160k`.
+  estimate names its 5th and 95th percentiles in its text, and not its 50th (#1175). It writes
+  `to` between them, and each value with the marks of its cell, as `100k to 300k tokens`. The
+  first value may drop the mark of unit, as `5 to 30 min`.
 - **`**Criteria.**` takes the columns `#` and `Resolution criterion`.** It holds one row for each
   claim above. Each criterion stands alone, so that a resolver reads it with its claim alone.
 - **A table of a block is a table of claims where its header holds `#`, `Judgement`,
@@ -244,10 +246,16 @@ Each claim follows these rules for forecasting:
 - **A number is three percentiles: the 5th, the 50th and the 95th.** Its confidence is 90%, the
   mass between its 5th and 95th percentiles, as the header `Estimate @ 90%` says. Its state is ✅
   where the result falls between them, and a result on either percentile counts as inside.
+- **Start each range from the past spread of your kind, then adjust it for this case.** The start
+  hook gives the 5th, 50th and 95th percentiles of the tokens, cost and time of past calls of each
+  kind (#1179). A spread of few calls says little, so weigh your case more there.
 - **Set the 5th and the 95th percentile each on its own.** For each, name what would put the
   result past it. A range set out from the 50th alone runs narrow (#1119).
 - **The cell under `Result` of a number opens with its value in the unit of its cells**, as
-  `170k, inside` or `15 min, inside`. The log of claims reads that value.
+  `170k` or `15 min`. The log of claims reads that value. A miss adds `↑` after its value where it
+  fell above its 95th percentile, and `↓` where it fell below its 5th, as `35 min ↑` (#1175). The
+  arrow says which way to move the range next time, as `↑` does in the start hook. The hook
+  refuses an arrow on a hit, a hit outside its range, and a miss whose arrow is missing or wrong.
 - **Once the log of claims exists, the start hook prints the past figures of each kind**, as a
   base rate (#964). It lays them out as a Markdown table, a row for each kind and a column for
   each level stated (#1119).
@@ -306,11 +314,11 @@ Then the subagent runs, and these steps follow:
   refusal passes unread, so the hook holds no step there.
 - **The hook refuses a block of its turn where a claim lacks its number, its text, its confidence or
   its criterion.** It also refuses a judgement below 51% or above 98%, and an estimate whose cells
-  do not rise in one unit. It refuses a table of claims whose header lacks a column of its form, and
-  a bullet beside the tables. A bullet with an indent, or a numbered item, holds no claim, so the
-  hook passes it, as under `**Basis:**`. It refuses a criterion whose `#` holds no number, or names
-  no claim or a claim of an earlier criterion. Write the block again, whole and fixed, in your
-  reply, a later turn whose block serves the call.
+  do not rise in one unit. It refuses an estimate whose text lacks its range, a table of claims
+  that lacks a column of its form, and a bullet beside them. A bullet with an indent, or a numbered
+  item, holds no claim, so the hook passes it, as under `**Basis:**`. It refuses a criterion whose
+  `#` holds no number, or names no claim or a claim of an earlier criterion. Write the block again,
+  whole and fixed, in your reply, a later turn whose block serves the call.
 - **The hook refuses a row of a reflection that quotes no whole claim of a block that a call
   took.** A row that holds `No prediction` passes. It also refuses a table of claims whose header
   lacks a column of its form. It refuses a hit or missed estimate whose cell under `Result` opens
@@ -357,13 +365,13 @@ diff, with no new read.
 | 2 | 93% | The report finds that each failed fetch names its cause. |
 | 3 | 58% | The report names the lock of the store as a second risk. |
 
-**Estimates.** The size of the review, about 160k tokens, $0.90 and 12 minutes.
+**Estimates.** The size of the review, 100k to 300k tokens, $0.40 to $2.00 and 5 to 30 min.
 
 | # | Estimate @ 90% | 5th | 50th | 95th |
 | --- | --- | ---: | ---: | ---: |
-| 4 | The reviewer uses ~160k tokens. | 100k | 160k | 300k |
-| 5 | The reviewer costs ~$0.90. | $0.40 | $0.90 | $2.00 |
-| 6 | The reviewer takes ~12 min. | 5 min | 12 min | 30 min |
+| 4 | The reviewer uses 100k to 300k tokens. | 100k | 160k | 300k |
+| 5 | The reviewer costs $0.40 to $2.00. | $0.40 | $0.90 | $2.00 |
+| 6 | The reviewer takes 5 to 30 min. | 5 min | 12 min | 30 min |
 
 **Criteria.** How a reader decides each claim above, by its number.
 
@@ -383,7 +391,7 @@ diff, with no new read.
 ## Reflection
 
 **Subagent:** reviewer of the diff of `curator/asset-fetch`, 170,000 tokens and $1.10 at list
-price, 57 calls, 15 min.
+price, 57 calls, 35 min.
 
 **Judgements.** Two of the three claims held, and the report names no lock.
 
@@ -393,17 +401,19 @@ price, 57 calls, 15 min.
 | 2 | ✅ | 93% | The report finds that each failed fetch names its cause. | It names no such fault. |
 | 3 | ⬜ | 58% | The report names the lock of the store as a second risk. | It names no lock. |
 
-**Estimates.** Each result fell inside its 90% range: 170k tokens, $1.10 and 15 minutes.
+**Estimates.** Two results fell inside their 90% range, and the time fell above it: 170k tokens,
+$1.10 and 35 min.
 
 | # | State | Estimate @ 90% | Result |
 | --- | :---: | --- | --- |
-| 4 | ✅ | The reviewer uses ~160k tokens. | 170k, inside |
-| 5 | ✅ | The reviewer costs ~$0.90. | $1.10, inside |
-| 6 | ✅ | The reviewer takes ~12 min. | 15 min, inside |
+| 4 | ✅ | The reviewer uses 100k to 300k tokens. | 170k |
+| 5 | ✅ | The reviewer costs $0.40 to $2.00. | $1.10 |
+| 6 | ⬜ | The reviewer takes 5 to 30 min. | 35 min ↑ |
 
 - **Not predicted:** the line of the log that no test reads.
 - **Disagreement:** none.
-- **Cause of each miss:** the lock: I read the store of `main`, which takes no lock.
+- **Cause of each miss:** the lock: I read the store of `main`, which takes no lock. The time: the
+  reviewer ran the suites twice, which I did not count.
 - **Cause of each hit at 60% or less:** none.
 - **Change:** none.
 ```
@@ -647,11 +657,12 @@ brackets, as `Simplified Technical English (STE)`. After it, the short form alon
 message or post. An acronym that the root glossary lists as one a layman knows needs no long form.
 
 **Show the change in that same message, before and after, as whoever meets it sees it.** Where it is
-visual, send the two screenshots with the message as files, as you put the URL of each page
-published again in it. Under Claude Code, the tool `SendUserFile` sends each one. Where it is not
-visual, give a worked example of each, and where there is nothing to show, one sentence that says
-why. No API puts an image into the store of GitHub, and the repository hosts none. So this message
-is the only channel that a picture has (`CONTRIBUTOR.md`, Before you open a pull request).
+visual, send one picture of both with the message, as you put the URL of each page published
+again in it. Under Claude Code, the tool `SendUserFile` sends it, in the form that
+`CONTRIBUTOR.md`, Before you open a pull request, gives. Where it is not visual, give a worked
+example of each, and where there is nothing to show, one sentence that says why. No API puts an
+image into the store of GitHub, and the repository hosts none. So this message is the only channel
+that a picture has.
 
 **Write it for a reader who did not watch.** The Architect sees the result, and not the work.
 What you tried and discarded, what a run answered, and which file you opened first are all
@@ -694,6 +705,10 @@ instead, since no item carries its role. A read is a call of `mcp__github__list_
 `gh issue list` that names that label, or no label. The `stop` hook refuses a sign-off from a
 turn with no such read. Where it refuses, read them, take first what waits, and reply with one
 line that names it, and no diff.
+
+**Send each picture that a done row names in the turn that signs off.** The `stop` hook refuses a
+sign-off whose done row of carried rule 4 or 5 names a picture, where its turn sent no file. Where
+it refuses, send the file, and reply with one line that names it, and no diff.
 
 **Any other turn that ends while your work goes on does not sign off.** A run or a subagent that has
 not reported is such work. Where that turn pushed or posted, its message closes with one line
@@ -959,9 +974,14 @@ Header table for `PROVENANCE.md`:
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 ```
 
-One row is optional. `| Pruned | <commit> |` names the commit before the last prune of this
+Two rows are optional. `| Pruned | <commit> |` names the commit before the last prune of this
 file. The `Pruned` row of that version points further back, so the history is a chain that
 `git show <commit>:<path>` follows. The audit checks that the commit touched the file.
+
+`| Ported | <stamp> |` is for a project that distils root files of this repository, as
+`curator/portable_charter` does. It names the stamp of those files that the project last ported,
+and `SOURCES_PORT` in `curator/audit/src/provenance.nim` lists them. The audit computes that stamp
+from the tree, and a row that differs is a finding (`CURATOR.md`, duty 1).
 
 ### Open it at the start, not at the end
 

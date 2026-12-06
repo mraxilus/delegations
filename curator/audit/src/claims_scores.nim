@@ -1,4 +1,4 @@
-## Score each claim of logs of claims as Metaculus does, and give figures of each group (#964).
+## Judge each claim of logs of claims as Metaculus scores it, and give figures of each group (#964).
 ##   Baseline score of claim is `100 × (ln p − ln 0.5) / ln 2`, as #964 gives it: `p` is
 ##     confidence of hit and one minus it of miss; claim annulled, waiting or unmarked takes none,
 ##     and so does confidence outside 0 to 1, which no cell gives.
@@ -32,6 +32,8 @@
 ##     tallies of rows rolled out of it (#1049). Each sum of floats is exact, and rounds once
 ##     (`sums_exact.nim`); so sum takes no order, and roll leaves each figure of each group to last
 ##     bit. Prior keeps no session, so group by delegate reads its tallies as one delegate, `prior`.
+##   Spread of each kind gives 5th, 50th and 95th percentiles of tokens, cost and time of its past
+##     calls, from rows alone, since tally keeps no figure of call (#1179).
 ##
 ##   Cost: each percentile takes `ITERATIONS_BISECTION` masses of up to `ITERATIONS_FRACTION`
 ##     terms each.
@@ -46,107 +48,137 @@ from ./hooks import UnitNumber, unitText
 
 type  #  TODO: Document.
   Field* {.pure.} = enum  ## Define field of claim that groups claims (#964).
-    Delegate  ## `sessionId` of delegate whose reflection gives claim.
-    Model  ## Model of call claim takes.
-    Effort  ## Effort of call claim takes.
-    Project  ## Role of branch that wrote row of claim.
-    Kind  ## Kind of subagent of call claim takes.
-    Marker  ## Who marked state of claim, delegate or resolver.
+    Delegate  ## Group claims by `sessionId` of delegate whose reflection gives claim.
+    Model  ## Group claims by model of call claim takes.
+    Effort  ## Group claims by effort of call claim takes.
+    Project  ## Group claims by role of branch that wrote row of claim.
+    Kind  ## Group claims by kind of subagent of call claim takes.
+    Marker  ## Group claims by who marked state of claim, delegate or resolver.
 
   Band* = object  ## Define band of confidence of track record, and claims that fall in it.
-    low*: int  ## Lowest percentage of band.
-    high*: int  ## Highest percentage of band.
-    count*: int  ## Claims of band that take score.
-    hits*: int  ## Claims of band that hold.
-    confidence*: float  ## Mean confidence of claims of band.
-    share*: float  ## Share of claims of band that hold.
-    share_low*: float  ## 5th percentile of share, of its Beta posterior.
-    share_high*: float  ## 95th percentile of share, of its Beta posterior.
+    low*: int  ## Bound band below by its lowest percentage.
+    high*: int  ## Bound band above by its highest percentage.
+    count*: int  ## Count claims of band that take score.
+    hits*: int  ## Count claims of band that hold.
+    confidence*: float  ## Average confidence of claims of band.
+    share*: float  ## Give share of claims of band that hold.
+    share_low*: float  ## Hold 5th percentile of share, of its Beta posterior.
+    share_high*: float  ## Hold 95th percentile of share, of its Beta posterior.
 
   Figures* = object  ## Define figures of claims: their scores and their track record.
-    count*: int  ## Claims that take score: hits and misses.
-    hits*: int  ## Claims that hold.
-    score*: float  ## Mean baseline score; NaN where no claim takes score.
-    count_number*: int  ## Numbers that take score as continuous question.
-    score_number*: float  ## Mean score of numbers; NaN where none takes score.
-    bands*: seq[Band]  ## Bands of confidence that hold claims, from lowest.
+    count*: int  ## Count claims that take score: hits and misses.
+    hits*: int  ## Count claims that hold.
+    score*: float  ## Average baseline score; NaN where no claim takes score.
+    count_number*: int  ## Count numbers that take score as continuous question.
+    score_number*: float  ## Average score of numbers; NaN where none takes score.
+    bands*: seq[Band]  ## List bands of confidence that hold claims, from lowest.
 
   Unit* = object  ## Define unit of number, and range code fixes for it, as writer of question does.
-    name*: string  ## Name of unit, as `tokens`.
-    low*: float  ## Lower bound of range.
-    high*: float  ## Upper bound of range.
-    zero*: float  ## Zero point of logarithm, below lower bound, as Metaculus fixes it.
-    is_open_low*: bool  ## Whether value may fall below lower bound.
-    is_open_high*: bool  ## Whether value may rise above upper bound.
+    name*: string  ## Name unit, as `tokens`.
+    low*: float  ## Bound range below.
+    high*: float  ## Bound range above.
+    zero*: float  ## Locate zero point of logarithm, below lower bound, as Metaculus fixes it.
+    is_open_low*: bool  ## Tell whether value may fall below lower bound.
+    is_open_high*: bool  ## Tell whether value may rise above upper bound.
 
   Point = object  ## Define point that curve of forecast passes through.
-    percent: float  ## Percent of mass at or below place.
-    place: float  ## Place in range, from 0 at lower bound to 1 at upper.
+    percent: float  ## Hold percent of mass at or below place.
+    place: float  ## Locate point in range, from 0 at lower bound to 1 at upper.
 
   Group* = object  ## Define claims, and tallies of prior, whose named fields agree.
-    key*: string  ## Values of named fields, in order of `Field`, by `SEPARATOR_KEY`.
-    claims*: seq[Claim]  ## Claims of group, in order of log.
-    tallies*: seq[Tally]  ## Tallies of prior of group, in order of tree.
+    key*: string  ## Name group by values of named fields, in order of `Field`, by `SEPARATOR_KEY`.
+    claims*: seq[Claim]  ## List claims of group, in order of log.
+    tallies*: seq[Tally]  ## List tallies of prior of group, in order of tree.
+
+  Spread* = object  ## Define spread of figure over past calls: count and percentiles (#1179).
+    count*: int  ## Count calls that give figure.
+    low*: float  ## Bound spread below by 5th percentile.
+    median*: float  ## Hold 50th percentile.
+    high*: float  ## Bound spread above by 95th percentile.
+
+  Call = object  ## Define call of subagent, as its rows give it.
+    kind: string  ## Name kind of call.
+    tokens: float  ## Count tokens of call; 0 where no row gives them.
+    cost: float  ## Hold dollars of call; 0 where no row gives them.
+    time: Option[float]
+      ## Hold minutes that result of its number of time gives; none where none does.
 
 const  #  TODO: Document.
-  CONFIDENCE_EVEN = 0.5  ## Confidence of coin, against which baseline score counts.
-  SCALE_SCORE = 100.0  ## Points of baseline score for each bit above coin (#964).
+  CONFIDENCE_EVEN = 0.5  ## Hold confidence of coin, against which baseline score counts.
+  SCALE_SCORE = 100.0  ## Scale baseline score by points for each bit above coin (#964).
   BANDS_PERCENT = [(51, 60), (61, 70), (71, 80), (81, 90), (91, 98)]
-    ## Bands of confidence of track record, in percent, each bound inside (#964).
-  PERCENT = 100.0  ## Percentage of confidence of one.
-  PERCENT_MEDIAN = 50.0  ## Percent of mass at or below median of number.
-  MASS_CREDIBLE = 0.9  ## Mass of credible band of share (#964).
-  PRIOR_HITS = 1.0  ## Hits of uniform prior of share, `Beta(1, 1)`.
-  PRIOR_MISSES = 1.0  ## Misses of uniform prior of share.
-  ITERATIONS_FRACTION = 300  ## Most terms of continued fraction (Numerical Recipes, 6.4).
-  ITERATIONS_BISECTION = 100  ## Halvings of percentile of Beta: interval below `2^-100`.
-  EPSILON_FRACTION = 1e-15  ## Change of continued fraction below which it ends.
-  FLOOR_FRACTION = 1e-300  ## Least divisor of Lentz method, so that none is zero.
-  SEPARATOR_KEY* = " / "  ## Mark between values of key of group.
-  KEY_ALL = "all"  ## Key that line of figures gives group of all claims.
-  KIND_NONE = "(no kind)"  ## Name that table of base rates gives kind of call that names none.
-  MARK_HIGHER = "↑"  ## Mark of level whose credible band lies above it, so state higher (#1119).
-  MARK_LOWER = "↓"  ## Mark of level whose credible band lies below it, so state lower (#1119).
-  CELL_NONE = "-"  ## Cell of table of base rates that no claim fills.
+    ## List bands of confidence of track record, in percent, each bound inside (#964).
+  PERCENT = 100.0  ## Scale confidence of one to percentage, and hold whole mass of curve.
+  PERCENT_MEDIAN = 50.0  ## Locate median of number by percent of mass at or below it.
+  MASS_CREDIBLE = 0.9  ## Hold mass of credible band of share (#964).
+  PRIOR_HITS = 1.0  ## Count hits of uniform prior of share, `Beta(1, 1)`.
+  PRIOR_MISSES = 1.0  ## Count misses of uniform prior of share.
+  ITERATIONS_FRACTION = 300  ## Bound terms of continued fraction (Numerical Recipes, 6.4).
+  ITERATIONS_BISECTION = 100  ## Count halvings of percentile of Beta: interval below `2^-100`.
+  EPSILON_FRACTION = 1e-15  ## Bound change of continued fraction below which it ends.
+  FLOOR_FRACTION = 1e-300  ## Bound divisor of Lentz method below, so that none is zero.
+  SEPARATOR_KEY* = " / "  ## Separate values of key of group.
+  KEY_ALL = "all"  ## Name group of all claims in line of figures.
+  KIND_NONE = "(no kind)"  ## Name kind of call that names none, in table of base rates.
+  MARK_HIGHER = "↑"  ## Mark level whose credible band lies above it, so state higher (#1119).
+  MARK_LOWER = "↓"  ## Mark level whose credible band lies below it, so state lower (#1119).
+  CELL_NONE = "-"  ## Fill cell of table of base rates that no claim fills.
   LINE_LEGEND = "Share of claims held at each level stated, of how many. ↑: state higher " &
     "there, as its 90% band lies above it. ↓: state lower."
-    ## First line of table of base rates, which reads its marks (#1119).
+    ## Open table of base rates with line that reads its marks (#1119).
   HEADS_BASE = ["held", "claim score", "numbers", "number score"]
-    ## Heads of columns of table of base rates after its levels: claims held, their mean baseline
+    ## Name columns of table of base rates after its levels: claims held, their mean baseline
     ##   score, numbers, and their mean score.
-  DELEGATE_PRIOR* = "prior"  ## Delegate of each tally of prior, which keeps no session.
+  DELEGATE_PRIOR* = "prior"  ## Name delegate of each tally of prior, which keeps no session.
   LINE_NO_ROW = "No log of claims in tree holds row."
-    ## Line of verb `figures` where no log holds row, or tally of prior.
-  LINE_NO_RATE = "Logs of claims give no base rate; "  ## Opening of line of fault of rates.
+    ## Print line of verb `figures` where no log holds row, or tally of prior.
+  LINE_NO_RATE = "Logs of claims give no base rate; "  ## Open line of fault of rates.
+  FRACTIONS_SPREAD = (low: 0.05, median: 0.5, high: 0.95)
+    ## Pick 5th, 50th and 95th percentiles of spread by fraction, as estimates name them (#1179).
+  COUNT_SPREAD = 3  ## Count fewest calls giving spread of figure; fewer give `CELL_NONE` (#1179).
+  LINE_SPREAD = "Spread of what past calls of each kind took, from rows of logs of claims: 5th, " &
+    "50th and 95th percentiles. Start each range from it, then adjust it for your case. " &
+    CELL_NONE & ": fewer than " & $COUNT_SPREAD & " calls give it."
+    ## Open table of spread with line that reads its cells (#1179).
+  HEADS_SPREAD = ["kind", "calls", "tokens", "cost", "timed", "time"]
+    ## Name columns of table of spread: kind, calls that give figure, spread of tokens and of
+    ##   cost, calls whose number of time gives result, and spread of time.
+  MILLION = 1e6  ## Count tokens of `M`.
+  THOUSAND = 1e3
+    ## Count tokens of `k`, and whole thousands from which cell of spread writes `M`, so that it
+    ##   writes no `1000k`.
+  DIGITS_WHOLE = 10.0  ## Bound amount from which cell of spread writes whole number, not one place.
   NAMES_FIELD: array[Field, string] = ["delegate", "model", "effort", "project", "kind", "marker"]
-    ## Name of each field, as verb `figures` reads it.
+    ## Name each field, as verb `figures` reads it.
   UNITS*: array[UnitNumber.Tokens .. UnitNumber.Count, Unit] = [
     Unit(name: "tokens", low: 1e4, high: 1e9, is_open_low: true, is_open_high: true),
     Unit(name: "cost", low: 0.01, high: 1000, is_open_low: true, is_open_high: true),
     Unit(name: "time", low: 0.1, high: 1e4, is_open_low: true, is_open_high: true),
     Unit(name: "count", low: 0, high: 1e5, zero: -1, is_open_high: true),
   ]
-    ## Range of each unit, on logarithm: tokens and cost with both bounds open (`D2 a` of #964),
-    ##   time in minutes likewise (`D5 a`), and count from closed bound at 0, on logarithm of count
-    ##   plus one (`D1 a`, comment 7193361977).
-  COUNT_BUCKETS = 200  ## Inner buckets of curve, as `DEFAULT_INBOUND_OUTCOME_COUNT` of Metaculus.
+    ## Bound range of each unit, on logarithm: tokens and cost with both bounds open (`D2 a` of
+    ##   #964), time in minutes likewise (`D5 a`), and count from closed bound at 0, on logarithm of
+    ##   count plus one (`D1 a`, comment 7193361977).
+  COUNT_BUCKETS = 200
+    ## Count inner buckets of curve, as `DEFAULT_INBOUND_OUTCOME_COUNT` of Metaculus.
   STEP_LEAST = 0.01 / float(COUNT_BUCKETS)
-    ## Least step of curve, 1% of mass spread even over buckets (`validateUserQuantileData`).
-  STEP_MOST = 0.59  ## Most step of curve of continuous question (`validateUserQuantileData`).
-  SHARE_EVEN = 0.01  ## Share of even spread that floor mixes into curve (`standardizeCdf`).
-  MASS_OPEN = 0.001  ## Least mass beyond each open bound (`standardizeCdf`).
-  CAP_BUCKET = 0.2  ## Most mass of inner bucket (`standardizeCdf`).
-  STEP_SEARCH = 1.2  ## Growth of upper end of search of scale under cap (`standardizeCdf`).
-  ITERATIONS_SEARCH = 100  ## Most halvings of search of scale under cap.
-  EPSILON_SEARCH = 2e-5  ## Width of search of scale below which it ends.
-  DIGITS_ROUND = 1e10  ## Places of curve kept, as `standardizeCdf` rounds to 10.
-  EPSILON_BUCKET = 1e-10  ## Nudge below edge of bucket (`unscaled_location_to_bucket_index`).
-  BASELINE_OUTSIDE = 0.05  ## Baseline mass of bucket beyond range (`score_math.py`).
-  DIVISOR_NUMBER = 2.0  ## Divisor of score of continuous question (`score_math.py`, line 103).
+    ## Bound step of curve below: 1% of mass spread even over buckets (`validateUserQuantileData`).
+  STEP_MOST = 0.59
+    ## Bound step of curve of continuous question above (`validateUserQuantileData`).
+  SHARE_EVEN = 0.01  ## Hold share of even spread that floor mixes into curve (`standardizeCdf`).
+  MASS_OPEN = 0.001  ## Hold least mass beyond each open bound (`standardizeCdf`).
+  CAP_BUCKET = 0.2  ## Bound mass of inner bucket (`standardizeCdf`).
+  STEP_SEARCH = 1.2  ## Grow upper end of search of scale under cap (`standardizeCdf`).
+  ITERATIONS_SEARCH = 100  ## Bound halvings of search of scale under cap.
+  EPSILON_SEARCH = 2e-5  ## Bound width of search of scale below which it ends.
+  DIGITS_ROUND = 1e10  ## Round curve to places kept, as `standardizeCdf` rounds to 10.
+  EPSILON_BUCKET = 1e-10  ## Nudge place below edge of bucket (`unscaled_location_to_bucket_index`).
+  BASELINE_OUTSIDE = 0.05  ## Hold baseline mass of bucket beyond range (`score_math.py`).
+  DIVISOR_NUMBER = 2.0  ## Divide score of continuous question (`score_math.py`, line 103).
 
 
 func scoreBaseline*(claim: Claim): Option[float] =
-  ## Baseline score of claim of yes or no, `100 × (ln p − ln 0.5) / ln 2` (#964): `p` is its
+  ## Compute baseline score of claim of yes or no, `100 × (ln p − ln 0.5) / ln 2` (#964): `p` is its
   ##   confidence for hit, and one minus it for miss; none for number, for claim annulled, waiting
   ##   or unmarked, or at confidence outside 0 to 1.
   let confidence = claim.confidence
@@ -158,12 +190,12 @@ func scoreBaseline*(claim: Claim): Option[float] =
 
 
 func flooredFraction(value: float): float =
-  ## Value, else `FLOOR_FRACTION` where it lies nearer zero, as Lentz method asks.
+  ## Return value, else `FLOOR_FRACTION` where it lies nearer zero, as Lentz method asks.
   if abs(value) < FLOOR_FRACTION: FLOOR_FRACTION else: value
 
 
 func fractionBeta(x, a, b: float): float =
-  ## Continued fraction of incomplete Beta at `x` (Numerical Recipes, 3rd edition, 6.4), by
+  ## Evaluate continued fraction of incomplete Beta at `x` (Numerical Recipes, 3rd edition, 6.4), by
   ##   modified Lentz method; converges fast for `x` below `(a + 1) / (a + b + 2)`.
   let
     sum = a + b
@@ -189,7 +221,7 @@ func fractionBeta(x, a, b: float): float =
 
 
 func massBeta*(x, a, b: float): float =
-  ## Mass of `Beta(a, b)` at or below `x`: regularized incomplete Beta `I_x(a, b)`, from
+  ## Compute mass of `Beta(a, b)` at or below `x`: regularized incomplete Beta `I_x(a, b)`, from
   ##   continued fraction on side where it converges fast (Numerical Recipes, 3rd edition, 6.4).
   if x <= 0: return 0
   if x >= 1: return 1
@@ -199,7 +231,7 @@ func massBeta*(x, a, b: float): float =
 
 
 func percentileBeta*(mass, a, b: float): float =
-  ## Value at or below which `Beta(a, b)` holds `mass`, by bisection on `massBeta`.
+  ## Find value at or below which `Beta(a, b)` holds `mass`, by bisection on `massBeta`.
   var
     low = 0.0
     high = 1.0
@@ -209,13 +241,17 @@ func percentileBeta*(mass, a, b: float): float =
   (low + high) / 2
 
 
+func unitNumber(claim: Claim): UnitNumber =
+  ## Read unit that number of claim names, as cells of its estimate give it, else that its text
+  ##   names, past its label (`unitText`); `UnitNumber.Unspecified` where neither does.
+  if claim.number.isSome and claim.number.get.unit != UnitNumber.Unspecified:
+    claim.number.get.unit
+  else: claim.text.unitText
+
+
 func unitClaim*(claim: Claim): Option[Unit] =
-  ## Unit of `UNITS` that number of claim names, as cells of its estimate give it, else that its
-  ##   text names, past its label (`unitText`); none where neither does.
-  let unit =
-    if claim.number.isSome and claim.number.get.unit != UnitNumber.Unspecified:
-      claim.number.get.unit
-    else: claim.text.unitText
+  ## Find unit of `UNITS` that number of claim names (`unitNumber`); none where it names none.
+  let unit = claim.unitNumber
   if unit == UnitNumber.Unspecified: none(Unit) else: some(UNITS[unit])
 
 
@@ -225,9 +261,10 @@ func countOpen(unit: Unit): int =
 
 
 func place(value: float, unit: Unit): float =
-  ## Place of value in range of unit, on logarithm above its zero point, by formula of Metaculus,
-  ##   whose rounding decides where place meets one of curve (`nominalLocationToCdfLocation`):
-  ##   below 0 or above 1 beyond range, and -1 for value at or below zero point.
+  ## Find place of value in range of unit, on logarithm above its zero point, by formula of
+  ##   Metaculus, whose rounding decides where place meets one of curve
+  ##   (`nominalLocationToCdfLocation`): below 0 or above 1 beyond range, and -1 for value at or
+  ##   below zero point.
   if value <= unit.zero: return -1
   let ratio = (unit.high - unit.zero) / (unit.low - unit.zero)
   (ln((value - unit.low) * (ratio - 1) + (unit.high - unit.low)) - ln(unit.high - unit.low)) /
@@ -235,7 +272,7 @@ func place(value: float, unit: Unit): float =
 
 
 func hydrated(points: openArray[Point], places: openArray[float]): seq[Point] =
-  ## Points, each that falls between places replaced by two on places around it, on mean slope of
+  ## Replace each point that falls between places by two on places around it, on mean slope of
   ##   its two sides, so that curve passes through it (`hydrateQuantiles`).
   for i, point in points:
     if point.place in places:
@@ -264,9 +301,9 @@ func hydrated(points: openArray[Point], places: openArray[float]): seq[Point] =
 
 
 func curveNumber(number: Number, unit: Unit, confidence: float): seq[float] =
-  ## Mass at or below each of `COUNT_BUCKETS + 1` places of range, straight between percentiles,
-  ##   with no mass beyond range before floor (`generateQuantileContinuousCdf`); confidence is mass
-  ##   between outer two percentiles, so 0.9 places them at 5th and 95th.
+  ## Compute mass at or below each of `COUNT_BUCKETS + 1` places of range, straight between
+  ##   percentiles, with no mass beyond range before floor (`generateQuantileContinuousCdf`);
+  ##   confidence is mass between outer two percentiles, so 0.9 places them at 5th and 95th.
   let tail = (PERCENT - confidence * PERCENT) / 2  # Percent of mass below lowest percentile.
   var points: seq[Point]
   for (percent, value) in [(tail, number.low), (PERCENT_MEDIAN, number.median),
@@ -289,10 +326,10 @@ func curveNumber(number: Number, unit: Unit, confidence: float): seq[float] =
 
 
 func isCurveTaken*(curve: openArray[float]): bool =
-  ## Whether Metaculus takes curve as forecast: `COUNT_BUCKETS + 1` places, and each step, rounded
-  ##   to 10 places, from `STEP_LEAST` to `STEP_MOST` (`validateUserQuantileData`). Step of NaN
-  ##   fails too, as server refuses it (`questions/serializers/common.py`). Each mass of floor of
-  ##   such curve lies above 0, so search of scale under cap ends.
+  ## Decide whether Metaculus takes curve as forecast: `COUNT_BUCKETS + 1` places, and each step,
+  ##   rounded to 10 places, from `STEP_LEAST` to `STEP_MOST` (`validateUserQuantileData`). Step of
+  ##   NaN fails too, as server refuses it (`questions/serializers/common.py`). Each mass of floor
+  ##   of such curve lies above 0, so search of scale under cap ends.
   if curve.len != COUNT_BUCKETS + 1: return false
   for i in 1..curve.high:
     let step = floor((curve[i] - curve[i-1]) * DIGITS_ROUND + 0.5) / DIGITS_ROUND
@@ -301,22 +338,22 @@ func isCurveTaken*(curve: openArray[float]): bool =
 
 
 func massesCapped(masses: openArray[float], scale: float): seq[float] =
-  ## Masses, each inner one scaled and held at most `CAP_BUCKET`, and two beyond range as they are.
+  ## Scale each inner mass and hold it at most `CAP_BUCKET`, and keep two beyond range as they are.
   for i, mass in masses:
     result.add (if i == 0 or i == masses.high: mass else: min(CAP_BUCKET, scale * mass))
 
 
 func massesCurve(curve: openArray[float]): seq[float] =
-  ## Mass below range, of each inner bucket, and above range, of curve (`get_pmf`).
+  ## Compute mass below range, of each inner bucket, and above range, of curve (`get_pmf`).
   result.add curve[0]
   for i in 1..curve.high: result.add curve[i] - curve[i-1]
   result.add 1 - curve[^1]
 
 
 func flooredCurve(curve: openArray[float], unit: Unit): seq[float] =
-  ## Curve with floor of Metaculus for bounds of unit: 1% of even spread mixed in, least mass beyond
-  ##   each open bound and none beyond closed one, and inner buckets held under cap by search of
-  ##   scale (`standardizeCdf`); curve is one that `isCurveTaken` takes, else search never ends.
+  ## Apply floor of Metaculus to curve for bounds of unit: 1% of even spread mixed in, least mass
+  ##   beyond each open bound and none beyond closed one, and inner buckets held under cap by search
+  ##   of scale (`standardizeCdf`); curve is one that `isCurveTaken` takes, else search never ends.
   let
     share = 1 - SHARE_EVEN - MASS_OPEN * float(unit.countOpen)  # Share of forecast in curve.
     below = (if unit.is_open_low: MASS_OPEN else: 0)  # Least mass below lower bound.
@@ -344,7 +381,7 @@ func flooredCurve(curve: openArray[float], unit: Unit): seq[float] =
 
 
 func bucketPlace(at: float): int =
-  ## Bucket of place: 0 below range, `COUNT_BUCKETS + 1` above, else its inner bucket from 1
+  ## Find bucket of place: 0 below range, `COUNT_BUCKETS + 1` above, else its inner bucket from 1
   ##   (`unscaled_location_to_bucket_index`).
   if at < 0: return 0
   if at > 1: return COUNT_BUCKETS + 1
@@ -353,10 +390,10 @@ func bucketPlace(at: float): int =
 
 
 func scoreNumber*(claim: Claim): Option[float] =
-  ## Score of number as Metaculus scores continuous question, `100 × ln(m / b) / 2`: `m` is mass of
-  ##   bucket of outcome, and `b` even share of inner mass, or 0.05 beyond range; none for claim of
-  ##   no number, outcome, unit or mark, of confidence outside 0 to 1, whose percentiles do not
-  ##   rise, whose curve Metaculus refuses, or whose outcome lies beyond closed bound.
+  ## Compute score of number as Metaculus scores continuous question, `100 × ln(m / b) / 2`: `m` is
+  ##   mass of bucket of outcome, and `b` even share of inner mass, or 0.05 beyond range; none for
+  ##   claim of no number, outcome, unit or mark, of confidence outside 0 to 1, whose percentiles do
+  ##   not rise, whose curve Metaculus refuses, or whose outcome lies beyond closed bound.
   if claim.number.isNone or claim.state notin {State.Hit, State.Miss}: return none(float)
   if claim.confidence <= 0 or claim.confidence >= 1: return none(float)
   let
@@ -378,7 +415,7 @@ func scoreNumber*(claim: Claim): Option[float] =
 
 
 func indexBand(confidence: float): int =
-  ## Index of band of confidence in `BANDS_PERCENT`, by percentage rounded; nearest band where it
+  ## Locate band of confidence in `BANDS_PERCENT`, by percentage rounded; nearest band where it
   ##   falls outside each.
   let percent = int(round(confidence * PERCENT))
   for i, (low, high) in BANDS_PERCENT:
@@ -387,7 +424,7 @@ func indexBand(confidence: float): int =
 
 
 func toTally*(claim: Claim): Tally =
-  ## Tally of claim as one row: its fields, and its band, count, hits and sums where it takes
+  ## Tally claim as one row: its fields, and its band, count, hits and sums where it takes
   ##   baseline score (#964); claim under 50% turns to its other side for its band, at one minus its
   ##   confidence, with hit and miss swapped (`D3 c`), which keeps its baseline score.
   result = Tally(
@@ -428,8 +465,8 @@ func add*(tally: var Tally, other: Tally) =
 
 
 func bands*(tallies: openArray[Tally]): seq[Band] =
-  ## Bands of confidence of tallies that take score, each that holds claim, from lowest, with share
-  ##   of hits on side of band and its credible band (#964); band of no lowest percentage of
+  ## List bands of confidence of tallies that take score, each that holds claim, from lowest, with
+  ##   share of hits on side of band and its credible band (#964); band of no lowest percentage of
   ##   `BANDS_PERCENT` falls in nearest, as confidence does.
   var sums: array[BANDS_PERCENT.len, Tally]
   for tally in tallies:
@@ -454,13 +491,13 @@ func bands*(tallies: openArray[Tally]): seq[Band] =
 
 
 func bands*(claims: openArray[Claim]): seq[Band] =
-  ## Bands of confidence of claims that take score, as their tallies give them.
+  ## List bands of confidence of claims that take score, as their tallies give them.
   claims.mapIt(it.toTally).bands
 
 
 func figures*(tallies: openArray[Tally]): Figures =
-  ## Figures of tallies: count and hits of claims that take score, their mean baseline score, their
-  ##   bands of confidence, and count and mean score of numbers, each from exact sum.
+  ## Compute figures of tallies: count and hits of claims that take score, their mean baseline
+  ##   score, their bands of confidence, and count and mean score of numbers, each from exact sum.
   var total: Tally
   for tally in tallies: total.add tally
   result.count = total.count
@@ -473,17 +510,17 @@ func figures*(tallies: openArray[Tally]): Figures =
 
 
 func figures*(claims: openArray[Claim]): Figures =
-  ## Figures of claims, as their tallies give them.
+  ## Compute figures of claims, as their tallies give them.
   claims.mapIt(it.toTally).figures
 
 
 func figures*(group: Group): Figures =
-  ## Figures of group: tally of each of its claims, and each tally of prior it holds.
+  ## Compute figures of group: tally of each of its claims, and each tally of prior it holds.
   (group.claims.mapIt(it.toTally) & group.tallies).figures
 
 
 func value*(claim: Claim, field: Field): string =
-  ## Value of field of claim.
+  ## Read value of field of claim.
   case field
   of Field.Delegate: claim.delegate
   of Field.Model: claim.model
@@ -494,7 +531,7 @@ func value*(claim: Claim, field: Field): string =
 
 
 func value*(tally: Tally, field: Field): string =
-  ## Value of field of tally of prior; delegate is `DELEGATE_PRIOR`, since prior keeps no session.
+  ## Read value of field of tally of prior; delegate is `DELEGATE_PRIOR`, as prior keeps no session.
   case field
   of Field.Delegate: DELEGATE_PRIOR
   of Field.Model: tally.model
@@ -507,7 +544,7 @@ func value*(tally: Tally, field: Field): string =
 func groups*(
   claims: openArray[Claim], fields: set[Field], tallies: openArray[Tally] = []
 ): seq[Group] =
-  ## Groups of claims and tallies of prior whose named fields agree, sorted by key; one group of
+  ## Group claims and tallies of prior whose named fields agree, sorted by key; one group of
   ##   all where no field is named.
   var by_key: Table[string, Group]
   for claim in claims:
@@ -522,8 +559,8 @@ func groups*(
 
 
 func fieldsNamed*(text: string): set[Field] =
-  ## Fields that text names by comma, in any case, as `kind,effort`; `ValueError` for name of no
-  ##   field.
+  ## Read fields that text names by comma, in any case, as `kind,effort`; `ValueError` for name of
+  ##   no field.
   for name in text.split(','):
     let word = name.strip.toLowerAscii
     if word.len == 0: continue
@@ -537,8 +574,8 @@ func fieldsNamed*(text: string): set[Field] =
 
 
 func lineFigures(name: string, figures: Figures): string =
-  ## Line of figures under name: claims of yes or no that held, with their mean baseline score,
-  ##   and numbers, with their mean score.
+  ## Format line of figures under name: claims of yes or no that held, with their mean baseline
+  ##   score, and numbers, with their mean score.
   result = name & ": " & $figures.hits & " of " & $figures.count & " claims held"
   if figures.count > 0:
     result.add ", mean baseline score " & figures.score.formatFloat(ffDecimal, 1)
@@ -548,8 +585,8 @@ func lineFigures(name: string, figures: Figures): string =
 
 
 func linesFigures*(groups: openArray[Group]): seq[string] =
-  ## Lines of figures of each group, as verb `figures` prints them: line of group, then each band
-  ##   of confidence with its hits and credible band.
+  ## Format lines of figures of each group, as verb `figures` prints them: line of group, then each
+  ##   band of confidence with its hits and credible band.
   for group in groups:
     let figures = group.figures
     result.add lineFigures((if group.key.len > 0: group.key else: KEY_ALL), figures)
@@ -560,17 +597,18 @@ func linesFigures*(groups: openArray[Group]): seq[string] =
 
 
 func cellBand(band: Band): string =
-  ## Cell of band in table of base rates: share held, of how many claims, as tally by probability
-  ##   stated that Tversky and Kahneman (1974) name; `↑` or `↓` where credible band leaves mean
-  ##   stated, so band of few claims takes no mark (#1119).
+  ## Format cell of band in table of base rates: share held, of how many claims, as tally by
+  ##   probability stated that Tversky and Kahneman (1974) name; `↑` or `↓` where credible band
+  ##   leaves mean stated, so band of few claims takes no mark (#1119).
   result = $int(round(band.share * PERCENT)) & "% of " & $band.count
   if band.share_low > band.confidence: result.add " " & MARK_HIGHER
   elif band.share_high < band.confidence: result.add " " & MARK_LOWER
 
 
 func rowBase(name: string, figures: Figures): seq[string] =
-  ## Row of kind in table of base rates: name, cell of each band of `BANDS_PERCENT`, then claims
-  ##   held, their mean baseline score, numbers and their mean score; `-` where no claim fills it.
+  ## Format row of kind in table of base rates: name, cell of each band of `BANDS_PERCENT`, then
+  ##   claims held, their mean baseline score, numbers and their mean score; `-` where no claim
+  ##   fills it.
   result.add name
   for (low, _) in BANDS_PERCENT:
     let found = figures.bands.filterIt(it.low == low)
@@ -582,15 +620,31 @@ func rowBase(name: string, figures: Figures): seq[string] =
   result.add (if has_number: figures.score_number.formatFloat(ffDecimal, 1) else: CELL_NONE)
 
 
+func linesMarkdown(heads: openArray[string], rows: openArray[seq[string]]): seq[string] =
+  ## Format lines of Markdown table of heads and rows: pipes bound each cell, so model reads cell
+  ##   without count of spaces, and rule of dashes under heads marks table; columns pad by runes, so
+  ##   marks align as terminal shows them (#1119).
+  let table = @[@heads, heads.mapIt("-")] & @rows
+  var widths = newSeq[int](heads.len)
+  for row in table:
+    for i, cell in row: widths[i] = max(widths[i], cell.runeLen)
+  for r, row in table:
+    var line = "|"
+    for i, cell in row:
+      # Rule under heads fills its column with dashes; each other cell pads with spaces.
+      let filled = (if r == 1: '-'.repeat(widths[i])
+        else: cell & ' '.repeat(widths[i] - cell.runeLen))
+      line.add " " & filled & " |"
+    result.add line
+
+
 func linesBase*(claims: openArray[Claim], tallies: openArray[Tally] = []): seq[string] =
-  ## Lines of table of base rates, as start hook prints it (GUIDE.md): legend, heads, then one row
-  ##   for each kind whose claims or numbers take score, from marks of delegate: rows `stop`
+  ## Format lines of table of base rates, as start hook prints it (GUIDE.md): legend, heads, then
+  ##   one row for each kind whose claims or numbers take score, from marks of delegate: rows `stop`
   ##   writes, one for each claim, and tallies of prior of such rows. Call whose input names no
-  ##   `subagent_type` gives kind of none. Each kind keeps row of own, as calibration feeds back
-  ##   by kind and transfers little to other tasks (Lichtenstein and Fischhoff 1980, Kelly and
-  ##   Mandel 2024; #1119). Table is Markdown: pipes bound each cell, so model reads cell without
-  ##   count of spaces, and rule of dashes under heads marks table; columns pad by runes, so marks
-  ##   align as terminal shows them.
+  ##   `subagent_type` gives kind of none. Each kind keeps row of own, as calibration feeds back by
+  ##   kind and transfers little to other tasks (Lichtenstein and Fischhoff 1980, Kelly and Mandel
+  ##   2024; #1119). Table is Markdown (`linesMarkdown`).
   let
     delegate = claims.filterIt(it.marker != Marker.Resolver)
     prior = tallies.filterIt(it.marker != Marker.Resolver)
@@ -603,20 +657,101 @@ func linesBase*(claims: openArray[Claim], tallies: openArray[Tally] = []): seq[s
   var heads = @["kind"]
   for (low, high) in BANDS_PERCENT: heads.add $low & "-" & $high & "%"
   heads.add HEADS_BASE
-  rows.insert(heads, 0)
-  rows.insert(heads.mapIt("-"), 1)
-  var widths = newSeq[int](heads.len)
-  for row in rows:
-    for i, cell in row: widths[i] = max(widths[i], cell.runeLen)
-  result.add LINE_LEGEND
-  for r, row in rows:
-    var line = "|"
-    for i, cell in row:
-      # Rule under heads fills its column with dashes; each other cell pads with spaces.
-      let filled = (if r == 1: '-'.repeat(widths[i])
-        else: cell & ' '.repeat(widths[i] - cell.runeLen))
-      line.add " " & filled & " |"
-    result.add line
+  @[LINE_LEGEND] & linesMarkdown(heads, rows)
+
+
+func percentile(sorted: openArray[float], fraction: float): float =
+  ## Find value at fraction of sorted values, straight between two nearest ranks, as definition 7 of
+  ##   Hyndman and Fan (1996) gives it: rank `fraction × (count − 1)` from 0.
+  let
+    rank = fraction * float(sorted.high)
+    below = int(floor(rank))
+    above = min(below + 1, sorted.high)
+  sorted[below] + (rank - float(below)) * (sorted[above] - sorted[below])
+
+
+func spread*(values: openArray[float]): Option[Spread] =
+  ## Compute spread of values: their count, and their 5th, 50th and 95th percentiles; none under
+  ##   `COUNT_SPREAD` values, whose percentiles say little (#1179).
+  if values.len < COUNT_SPREAD: return none(Spread)
+  let sorted = values.sorted
+  some(Spread(
+    count: values.len,
+    low: sorted.percentile(FRACTIONS_SPREAD.low),
+    median: sorted.percentile(FRACTIONS_SPREAD.median),
+    high: sorted.percentile(FRACTIONS_SPREAD.high),
+  ))
+
+
+func calls(claims: openArray[Claim]): seq[Call] =
+  ## List each call that rows of claims give, once, in order of its first row: key is delegate and
+  ##   id of call, so rows of delegate and of resolver give one call. First row that gives tokens,
+  ##   cost or result of number of time gives that figure; each row of one call gives same tokens
+  ##   and cost.
+  var at: Table[string, int]
+  for claim in claims:
+    let key = claim.delegate & SEPARATOR_KEY & claim.call
+    if key notin at:
+      at[key] = result.len
+      result.add Call(kind: claim.kind)
+    let i = at[key]
+    if result[i].tokens == 0 and claim.tokens > 0: result[i].tokens = float(claim.tokens)
+    if result[i].cost == 0 and claim.cost > 0: result[i].cost = claim.cost
+    if result[i].time.isNone and claim.number.isSome and claim.unitNumber == UnitNumber.Time and
+        claim.number.get.outcome.isSome:
+      result[i].time = claim.number.get.outcome
+
+
+func digits(amount: float): string =
+  ## Round amount to one place under `DIGITS_WHOLE`, else whole, so cell holds two digits at least.
+  let tenths = round(amount, 1)
+  if tenths < DIGITS_WHOLE: tenths.formatFloat(ffDecimal, 1) else: $int(round(amount))
+
+
+func cellSpread(spread: Option[Spread], unit: UnitNumber): string =
+  ## Format cell of spread in table of spread: its three percentiles by comma, as estimate writes
+  ##   them, tokens with `k` or `M`, cost with `$`, and time in `min` once at end; `CELL_NONE` where
+  ##   none.
+  if spread.isNone: return CELL_NONE
+  let s = spread.get
+  var amounts: seq[string]
+  for amount in [s.low, s.median, s.high]:
+    amounts.add (case unit
+      of UnitNumber.Tokens:
+        if round(amount / THOUSAND) >= THOUSAND: (amount / MILLION).digits & "M"
+        else: (amount / THOUSAND).digits & "k"
+      of UnitNumber.Cost: "$" & amount.formatFloat(ffDecimal, 2)
+      else: amount.digits)
+  result = amounts.join(", ")
+  if unit == UnitNumber.Time: result.add " min"
+
+
+func linesSpread*(claims: openArray[Claim]): seq[string] =
+  ## Format lines of table of spread, as start hook and verb `figures` print it (GUIDE.md): legend,
+  ##   heads, then one row for each kind, sorted, whose calls give tokens, cost or time (#1179).
+  ##   Each cell holds 5th, 50th and 95th percentiles of one figure over calls of kind, where at
+  ##   least `COUNT_SPREAD` calls give it.
+  ##   Reads rows alone: tally of prior keeps no figure of call, so roll drops its calls.
+  ##   Call whose input names no `subagent_type` gives kind of none.
+  var by_kind: Table[string, seq[Call]]
+  for call in claims.calls:
+    if call.tokens > 0 or call.cost > 0 or call.time.isSome:
+      by_kind.mgetOrPut(call.kind, @[]).add call
+  if by_kind.len == 0: return
+  var
+    kinds = by_kind.keys.toSeq
+    rows: seq[seq[string]]
+  kinds.sort
+  for kind in kinds:
+    let
+      found = by_kind[kind]
+      tokens = found.filterIt(it.tokens > 0).mapIt(it.tokens)
+      cost = found.filterIt(it.cost > 0).mapIt(it.cost)
+      time = found.filterIt(it.time.isSome).mapIt(it.time.get)
+    rows.add @[(if kind.len > 0: kind else: KIND_NONE), $found.len,
+      tokens.spread.cellSpread(UnitNumber.Tokens), cost.spread.cellSpread(UnitNumber.Cost),
+      $time.len, time.spread.cellSpread(UnitNumber.Time)]
+  @[LINE_SPREAD] & linesMarkdown(HEADS_SPREAD, rows)
 
 
 proc readLogs(root: string): tuple[claims: seq[Claim], tallies: seq[Tally]] =
@@ -628,7 +763,7 @@ proc readLogs(root: string): tuple[claims: seq[Claim], tallies: seq[Tally]] =
 
 
 proc linesTree*(root, names: string): seq[string] =
-  ## Lines of verb `figures` over each log of tree at root, prior of each included: marks of
+  ## Format lines of verb `figures` over each log of tree at root, prior of each included: marks of
   ##   delegate and of resolver apart, then groups of fields that names give, as `kind,effort`,
   ##   with marks apart too; one line where no log holds row or tally. `ValueError` for row or name
   ##   that reads no way, and `IOError` where root holds no repository.
@@ -642,9 +777,17 @@ proc linesTree*(root, names: string): seq[string] =
 
 
 proc ratesTree*(root: string): seq[string] =
-  ## Base rate of each kind over logs of tree at root, prior of each included, as `start` prints it
-  ##   (`linesBase`); one line that names fault where tree or its log reads no way.
+  ## Compute base rate of each kind over logs of tree at root, prior of each included, as `start`
+  ##   prints it (`linesBase`); one line that names fault where tree or its log reads no way.
   try:
     let (claims, tallies) = root.readLogs
     claims.linesBase(tallies)
   except CatchableError as error: @[LINE_NO_RATE & error.msg]
+
+
+proc spreadTree*(root: string): seq[string] =
+  ## Compute spread of each kind over rows of logs of tree at root, as `start` and verb `figures`
+  ##   print it (`linesSpread`); none where tree or its log reads no way, as `ratesTree` names that
+  ##   fault.
+  try: root.readLogs.claims.linesSpread
+  except CatchableError: @[]

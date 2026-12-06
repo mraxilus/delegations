@@ -12,7 +12,8 @@
 {.experimental: "strictFuncs".}
 
 # Typed references name objects that P09, `object-names`, names in `pga`; reference wins.
-import pga except Circle, Dipole, Flector, Line, Motor, Plane, Point, PointRound, Sphere
+import pga except Circle, Dipole, Flector, Line, LineFlat, Motor, Plane, PlaneFlat, Point,
+  PointFlat, PointRound, Sphere
 
 import ./reference/scalars
 
@@ -290,7 +291,7 @@ when IS_RIGID and DIMENSIONS == 3:
     result[Basis.scalarAnti] = q.w
 
   func toMotor*(m: Multivector): Motor =
-    ## Extract motor from antieven coefficients.
+    ## Extract motor from coefficients of even antigrade.
     m.only({Basis.E1, Basis.E2, Basis.E3, Basis.scalarAnti})
     Motor(x: m[Basis.E1], y: m[Basis.E2], z: m[Basis.E3], w: m[Basis.scalarAnti])
 

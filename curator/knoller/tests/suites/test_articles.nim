@@ -9,12 +9,12 @@ import ../../src/knoller/[articles, reports]
 
 const  #  TODO: Document.
   TELEGRAPHIC = ["Order", "files", "for", "reader", "learning", "subject,", "not", "compiler."]
-    ## Word pool without articles.
-  SAMPLES = 300  ## Random comments drawn per property.
+    ## List word pool without articles.
+  SAMPLES = 300  ## Count random comments drawn per property.
   NOUNS = ["Order", "files", "reader", "learning", "subject,", "compiler."]
-    ## Words of pool that open noun phrase, so article before one goes.
-  APPLIED_MIN = 150  ## Samples that must reach article law; six of eight pool words do.
-  HELP = "; help: drop each article from the comment"  ## Help each finding of article gives.
+    ## List words of pool that open noun phrase, so article before one goes.
+  APPLIED_MIN = 150  ## Bound samples that must reach article law; six of eight pool words do.
+  HELP = "; help: drop each article from the comment"  ## Hold help each finding of article gives.
 
 
 
@@ -95,7 +95,7 @@ suite "Article VI":
   test "VI.5 doc Nim reads not holds prose, so its article reports, as D1 b of #1020 marks it":
     # `#` and two spaces mark doc Nim reads not, at even step, which is no commented code; text
     #   after mark that reads as code (`isCode`) is code, as in `#` comment, so expectation of its
-    #   article moves with mend of D1 b. Domain: own-line doc, its outline, doc trailing keyword
+    #   article moves with change of D1 b. Domain: own-line doc, its outline, doc trailing keyword
     #   line, and text that reads as code, own-line and trailing.
     for (source, lines) in [
       ("#  Read the row.\nconst B* = block:\n  2\n", @[1]),

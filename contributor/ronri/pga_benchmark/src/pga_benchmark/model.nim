@@ -31,7 +31,7 @@ func sizeOfStem*(stem: string, size_multivector: int, module = ""): int =
   ##   names reference whose types they are; 3D Euclidean reference where module names none.
   case stem
   of "Multivector": size_multivector
-  of "MultivectorMotor": size_multivector div 2  # typed motor: antieven half of every basis
+  of "MultivectorMotor": size_multivector div 2  # typed motor: bases of even antigrade, half of all
   of "MultivectorScalars": 16  # scalar and antiscalar, eight bytes each
   of "float", "int", "Antiscalar": 8
   of "ScalarHomogeneous": sizeof(ScalarHomogeneous)  # scalar and antiscalar of radius root

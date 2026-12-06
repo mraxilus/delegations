@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-10-04 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 3f758f030ddff165 |
+| Rules   | 8213426f62361f30 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from the brief of the Architect. It holds the fixers of `koch fix`
@@ -195,14 +195,31 @@ groups and their words on 2026-11-29.
 - Another name of that rule on that line keeps its own help, or the reason of its own refusal.
   Rejected: a fold by path, line and rule alone, since it gives one reason to each name of the
   line.
-- A new name that stands in the file, or shadows a global, clashes (`Plan.is_clash`). The fix
-  refuses that very name, so the help reads `rename by hand to another name, since <reason>`. No
-  finding then expects that name, and the reason names the spelling that the file holds, as
-  `scalarAnti` for `scalar_anti`. `koch fix` gives the same help and the same value expected
-  (`helpRefused` and `expectedRefused` of `rewrites.nim`).
+- A new name that the fix refuses itself clashes (`Plan.is_clash`). It stands in the file, shadows
+  a global, or is a keyword or `result`. Or the case rename or the cut refuses it as a new acronym,
+  or as the routine of the entry block (`CaseRename.is_clash`). The case rename also refuses a new
+  name that is not in the case of its kind.
+- The fix refuses that very name, so the help reads `rename by hand to another name, since
+  <reason>`. No finding then expects that name, and the reason names the spelling that the file
+  holds, as `scalarAnti` for `scalar_anti`.
+- Rejected: a clash for each refusal. A refusal of a site, such as a fenced line or a file that
+  does not compile, says nothing against the new name. So its finding still expects that name.
+- A case rename refused for its new name itself joins no cut (`composed`). So it keeps the name
+  that it refuses, and no finding expects that name. The finding of the cut still expects the cut
+  name.
+- `koch fix` gives the same help and the same value expected (`helpRefused` and `expectedRefused`
+  of `rewrites.nim`), where `planText` or `planRename` refuses.
+- Gap: `koch fix` drops `CaseRename.is_clash` (`renames` of `fixes.nim` in `curator/audit`). So it
+  still expects a new name that the case rename or the cut refuses itself. The audit part of #1138
+  holds that change.
 - A refused entry block gives its reason in the help of its finding (`checkBlockEntry`).
 - Verified by `suites/test_report.nim`, for the mark in both forms, and by
   `suites/test_command.nim` and `suites/test_packages.nim`, for each refused rename and each clash.
+  `suites/test_names.nim`, `suites/test_cuts.nim` and `suites/test_rewrites.nim` hold which refusal
+  clashes.
+- Unverified: two clashes that no test reaches. One is a new name that is not in the case of its
+  kind. The other is a cut that names the routine of the entry block. A fuzz took 2,000,000 random
+  ASCII names, each in 4 cases, and `cased` left none out of its case (seed 7, at `aebb1d13`).
 - Cost: a composed rename of case gives its reason to the finding of the cut too. The expected
   value of each finding stays that of its own rule, unless it is the name that clashes.
 
@@ -641,6 +658,13 @@ load of one minute after each run is 1.39 to 2.21.
   about 2.8 s of `nimsuggest` and 1.7 s of `nim check` on the library. Both are medians of 5 runs
   under `strace` at `f269aca1`, 2026-11-30, with a load of 0.93 to 1.62. No change here touches
   either call.
+- So the compiler is the floor of the expensive class, and `marker-used`, `func-pure` and `name-cut`
+  stay expensive (ruling D1 c on #1128). In those runs under `strace`, a compiler process runs for
+  91.8% of the marker pass and 90.8% of the pure pass. It runs for 97.7% of the planner of renames.
+  Each such process keeps about 97% of one core busy.
+- With a fresh nimcache, one `nim check --hints:off -` of `pga.nim` in the root folder takes 1.52 s.
+  One `nimsuggest --v3 --tester pga.nim` takes 2.17 s to its first `!EOF!`. Each is the median of 5
+  runs at `f269aca1`, 2026-11-30, in real time from `time.monotonic`, and no load is recorded.
 
 **The fast class holds 1 s on the library as pinned, and not on each input.** Some fast rules ask
 the compiler where a file asks: `type-conversion`, `name-case`, `member-case`, `abbreviation` and
@@ -918,7 +942,8 @@ by word, in its own case. `rewrites.nim` plans the rename from what the pass res
 - Each edit spans the name token at its site, because Nim reads `tmpDir` as `tmp_dir`. Verified
   by `suites/test_rewrites.nim`.
 - A new name that is a keyword, or `result`, refuses the rename, because the compiler reads either
-  as something else. Verified by `suites/test_rewrites.nim`.
+  as something else. It clashes, so the help asks for another (`## Renderer`). Verified by
+  `suites/test_rewrites.nim`.
 - Cost: the scope is the caller's. The command line reads the project of the nearest nimble file,
   and writes only the named files (D2 a of #558). `koch` reads the project and the root files.
 - Cost: overloads in one file share the qualified name of a parameter. So a named argument to
@@ -968,7 +993,8 @@ refusal gives its reason as the help of its finding, which stays for the hand (`
 - A member without its own string is refused, because `$` reads its name, and output often
   shows it.
 - A name that its line declares twice is refused, and so is a new name that reads as a new
-  acronym.
+  acronym. So is a new name that names the routine of the entry block. Each new name refused so
+  clashes, so the help asks for another (`## Renderer`).
 - Rejected: a rename of a placeholder (V.12). Its letter is the initial of what it ranges over,
   which is a choice.
 - Cost: a renamed field or type changes what `$`, `%` and `fieldPairs` print of it. Reading holds
@@ -1359,7 +1385,10 @@ in folder alone, and the pass runs each once.
   of the entry, and `<entry>.nims`, `<entry>.nim.cfg` or `<entry>.nimcfg` beside it.
 - Rejected: a memo of answers that the process keeps past one call of a pass. `koch fix` and the
   suites call a pass again over files that changed on disk. `nimsuggest` reads those files from
-  disk, so such a memo answers stale. A cache of answers on disk is the second stage of #1128.
+  disk, so such a memo answers stale.
+- Rejected: a cache of answers on disk (ruling D1 c on #1128). It answers only a call whose inputs
+  have not changed. A cold run asks each call again. A run after an edit asks again each call that
+  reads the edited file or a module it imports. A stale key would give a false finding.
 - Cost: the `nim.cfg` and `config.nims` of `~/.config/nim`, which the compiler reads for each entry,
   can also read the folder where the run starts, as above. The pass does not look for them. The
   `config/config.nims` of the toolchain also runs for each entry, and in 2.4.2 it reads no folder.
@@ -2938,8 +2967,9 @@ code (`## Claims`).
 
 **The caller says of each file whether its comments drop their articles.** `formatted`,
 `checkSource` and `checkFenceHeld` take `should_drop_articles`, which is true by default. Where it
-is false, the chain runs no fixer and no check of articles on that file. There the rule of
-comment form reads its names alone (`## Claims`). Every other rule runs.
+is false, the chain runs no fixer and no check of articles on that file. It runs no check of the
+verb of a doc there either (`## Verbs of docs`). There the rule of comment form reads its names
+alone (`## Claims`). Every other rule runs.
 
 - A comment in another language can hold a word that reads as an article. In lojban, `a` joins
   two names, as "or" does in English. The fixer would delete it and change what the comment says.
@@ -3028,6 +3058,66 @@ cites an article of its own (D1 c of #563).
   `suites/test_outlines.nim`, for both.
 - Cost: a generated doc passed by place, and not by name, is unread, and so is its outline past
   the summary.
+
+## Verbs of docs
+
+**Each doc opens with a verb that states the purpose of its declaration, and the doc of a type
+opens with `Define` (VI.1).** `docsUnverbed` of `verbs.nim` reads each doc whose first word breaks
+that. A doc that opens with `TODO:` passes, since `TODO:` stands in place of the verb. Rule
+`doc verb` (`VerbDoc`) reports each place at its first word (`checkDocsUnverbed`), and no fix
+reaches it. The command line and the note of a fence read it where comments drop articles
+(`checkStatic` of `chain.nim`). The static pass of `curator/audit` reads it there too, beside the
+articles.
+
+- The rule, its citation and its call in the static pass are the root curator's, as the Architect
+  ruled on #1165.
+- A doc is each comment that `outlines.nim` reads as a doc. That is a `##` doc, or a doc that Nim
+  does not read, after `#` and two spaces. The header of a module, a field, a member and a section
+  count too.
+- A generated doc counts by the first line of its value that holds text (`docsGenerated`). A
+  triple-quoted literal drops its first newline, so its first line can be empty. Its column is
+  where its first word stands inside its first literal.
+- The doc of a type is the doc that `declarations.nim` places in place of a type, or of a section
+  of types (`linesDocType`). Only `Define` opens it. The doc of a section stands in place of the
+  docs of its types (VI.1).
+- The first word is the run of letters, hyphens and apostrophes that opens the first line. A doc
+  that opens with a name in backticks opens with no word, so the reader reports it.
+- The list `VERBS` holds verbs, in lowercase and in order. Its seed is the first word of each of
+  the 14,101 docs of the tree at `815ec08c`, outside `ricysoho`. Each word that is common as a
+  command stays on it. A scratch program read the seed on 2026-12-06, over the files that git
+  lists.
+- Rejected: a word that opens a noun phrase in most of its docs. A doc that opens with such a word
+  names a value. At `815ec08c`, `Help` does so in 37 of 41 docs, `Index` in 35 of 47 and `Seed`
+  in 27 of 27. A scratch program counted them on 2026-12-06.
+- That count takes a doc as a noun phrase where its second word is a preposition or a relative
+  word. These words are `of`, `for`, `that`, `which`, `whose`, `where`, `when`, `to`, `in`, `on`,
+  `at`, `from`, `by`, `with`, `between` and `per`.
+- Rejected for the same reason: `Call`, `Indent`, `Label`, `Offset`, `Rename`, `Share`, `Spread`,
+  `Use` and `Work`. Their docs at `815ec08c`, read by hand on 2026-12-06, open a noun phrase in
+  most cases. The count of the second word finds fewer, as 4 of 16 for `Call`.
+- Rejected: a dictionary of verbs from outside the repository. It would be a dependency (II.8),
+  and it would pass each noun that is also a verb.
+- At `e32717c8d`, outside `ricysoho`, the reader reports 4,782 docs, and none in `knoller`. That
+  is 1,515 in `dance_ontology`, 1,148 in `audit`, 789 in `rictadni` and 671 in `pga_visualiser`.
+  It is also 579 in `pga_benchmark`, 76 in `assayer` and 4 at the root. 210 of them are docs of
+  types.
+- A scratch program measured these figures on 2026-12-06 with `docsUnverbed` at that commit. It
+  read each `.nim`, `.nims` and `.nimble` file that git lists. It counts a file under
+  `contributor/<domain>/<project>` or `curator/<project>` for that project, and any other file for
+  the root.
+- Verified by `suites/test_verbs.nim`, `suites/test_parts.nim` and `suites/test_chain.nim`: the
+  reader, and the rule with its word, its column in runes, its help and its mode.
+- Cost: a word that is a verb and a noun passes as either, as `Name` or `Report`. Reading holds
+  that it states a purpose.
+- Cost: a verb that is not on the list is reported. The list grows by a pull request of knoller.
+- Cost: a word outside the first literal takes the column of the first byte of that literal. That
+  holds for a chain that opens with an empty literal, and for a word behind an escape.
+- Cost: the reader does not know which project keeps its prose in its own language. Its caller
+  skips each such project (`prose_own.nim` of `curator/audit`).
+- Cost: the mode of articles (`should_drop_articles`) also drops the verb. VI.1 binds no doc of a
+  project whose prose stays in its own language (`D1 a` on #1165). A caller cannot keep one check
+  and drop the other.
+- Cost: no fix writes a verb, since only a reader knows what a declaration exists to do.
 
 ## Claims
 

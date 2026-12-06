@@ -35,7 +35,7 @@ proc run() =
 for each in [1]:
   let in_loop = 9
 """
-    ## Binding under each kind of block; `when` and bare section open no scope.
+    ## Bind under each kind of block; `when` and bare section open no scope.
   CASES = """
 type
   BasisDigits = distinct string
@@ -47,7 +47,7 @@ const ALGEBRA_DEFAULT = 1
 func constructTable(count: int): seq[int] {.compileTime.} =
   let metric_exomorphism = 1
 """
-    ## Every kind in its own case (V.1, V.11), and routine of its verb's kind (V.3).
+    ## Name every kind in its own case (V.1, V.11), and routine of its verb's kind (V.3).
   CASES_BROKEN = """
 type
   basis_digits = distinct string
@@ -59,7 +59,7 @@ const lowerGlobal = 1
 proc Construct_table(Count: int) =
   let Local_value = 1
 """
-    ## Every kind in case of another kind.
+    ## Name every kind in case of another kind.
     ##   Copy of same fixture in `curator/audit/tests/suites/test_names.nim`, whose renames read
     ##     it; fix to one is finished only when other is checked.
   LETTERS = """
@@ -73,7 +73,7 @@ proc f[A](m: int, N: int): int =
   for i in 0 ..< N: discard
   M
 """
-    ## One letter of each kind, either case.
+    ## Name each kind by one letter, either case.
   PLACEHOLDERS = """
 type
   Chiral*[T] = object
@@ -83,7 +83,7 @@ proc scalar*[I: Basis | Grade](t: typedesc[I]): I = I.low
 template borrow(T: typedesc) = discard
 func sized[N: static int, Element](x: array[N, Element]) = discard
 """
-    ## Placeholders in brackets and after `concept`, and parameters holding type.
+    ## Declare placeholders in brackets and after `concept`, and parameters holding type.
   BOOLEANS = """
 const IS_CONFORMAL = true
 type Rule = object
@@ -102,7 +102,7 @@ func mixed(m: int): bool = true
 func advance(state: var int): bool = true
 func contains(s: Set, x: int): bool = true
 """
-    ## Boolean shown by type or literal, of each kind, and routines returning `bool`.
+    ## Declare boolean shown by type or literal, of each kind, and routines returning `bool`.
   NOTATION = """
 const 𝟎* = 0
 let 𝐦 = 1
@@ -115,7 +115,7 @@ proc wedge(𝐮: int): int =
   let 𝐌 = 𝐮
   𝐌
 """
-    ## Source's notation at module scope, mutable and not, and as field, parameter and local.
+    ## Spell source's notation at module scope, mutable and not, and as field, parameter and local.
   HEADS = """
 proc join(a, b: BasisSigned, operand: Basis, m: Multivector) =
   let (a_flags, b_flags) = (a.basis.toFlags, b.basis.toFlags)
@@ -137,8 +137,8 @@ proc join(a, b: BasisSigned, operand: Basis, m: Multivector) =
     b_flags_remaining = uint(b)
     m_signed = m.toDigits.toSigned
 """
-    ## Bindings holding value in another representation, value first and last, beside values that
-    ##   are no such change: property, lookup, second input and compound (V.2).
+    ## Declare bindings holding value in another representation, value first and last, beside values
+    ##   that are no such change: property, lookup, second input and compound (V.2).
   CHAINS = """
 proc keep(c: Basis) =
   let c_dual_flags = c.dual.toFlags
@@ -163,7 +163,7 @@ proc unread(c: Basis, camera: Camera) =
     flags_c = c.dual[0].toFlags
     point_camera = camera.eye(0).toMultivector
 """
-    ## Chains of steps after root, by dot, prefix call, empty call and split line, with one name
+    ## Chain steps after root, by dot, prefix call, empty call and split line, with one name
     ##   of chain at head and behind it; index and call of second input read as no chain (V.2).
   SUFFIXES = """
 type
@@ -182,33 +182,35 @@ type
   Frame* = object
   BasesOfGrade* = array[4, Bases]
 """
-    ## Types closing with `Of` beside alias of their instance, before and after it, and beside none
-    ##   (V.13): proc type, generic alone, alias of other name, alias of no instance, bare name of
-    ##   other type; `Of` inside name.
+    ## Declare types closing with `Of` beside alias of their instance, before and after it, and
+    ##   beside none (V.13): proc type, generic alone, alias of other name, alias of no instance,
+    ##   bare name of other type; `Of` inside name.
   MESSAGE_SUFFIX = "type closes with `Of` only where alias of its instance takes its bare name"
-    ## Sentence of finding of type closing with `Of` (V.13).
+    ## Spell sentence of finding of type closing with `Of` (V.13).
   MESSAGE_ROUTINE = "routine closes with `Of` only where it spells generic type"
-    ## Sentence of finding of routine closing with `Of` (V.3).
-  HELP_ABBREVIATION = "; help: spell each word of the name in full"  ## Help of abbreviation.
+    ## Spell sentence of finding of routine closing with `Of` (V.3).
+  HELP_ABBREVIATION = "; help: spell each word of the name in full"  ## Give help of abbreviation.
   HELP_VERB = "; help: name the action by an imperative verb, and the property by a bare noun"
-    ## Help of banned verb.
-  HELP_KIND = "; help: name the routine by the verb of its kind"  ## Help of verb of generation.
-  HELP_ROUTINE = "; help: drop `Of` from the name of the routine"  ## Help of routine suffix.
+    ## Give help of banned verb.
+  HELP_KIND = "; help: name the routine by the verb of its kind"
+    ## Give help of verb of generation.
+  HELP_ROUTINE = "; help: drop `Of` from the name of the routine"  ## Give help of routine suffix.
   HELP_SUFFIX = "; help: drop `Of` from the name of the type, or give its bare name to the " &
     "alias of its instance"
-    ## Help of generic suffix.
+    ## Give help of generic suffix.
   HELP_COLLECTION = "; help: name the collection by the plural of its member"
-    ## Help of collection name.
-  HELP_CASE = "; help: rename it to the case of its kind"  ## Help of case, after name expected.
-  HELP_LETTER = "; help: name the placeholder by one capital letter"  ## Help of placeholder.
+    ## Give help of collection name.
+  HELP_CASE = "; help: rename it to the case of its kind"
+    ## Give help of case, after name expected.
+  HELP_LETTER = "; help: name the placeholder by one capital letter"  ## Give help of placeholder.
   HELP_BOOLEAN = "; help: open the name with `is_`, `as_`, `should_`, `found_` or `has_`"
-    ## Help of boolean.
-  HELP_PREDICATE = "; help: name the predicate `is…` in camel case"  ## Help of predicate.
+    ## Give help of boolean.
+  HELP_PREDICATE = "; help: name the predicate `is…` in camel case"  ## Give help of predicate.
   HELP_NOTATION = "; help: give the global the case of its kind, or make it immutable"
-    ## Help of mutable global in notation.
-  HELP_HEAD = "; help: lead the name with the value that it holds"  ## Help of representation.
-  HELP_GLOBAL = "; help: give the global a word that no type takes"  ## Help of global word.
-  HELP_TABLE = "; help: name the table `lut_<value>_by_<key>`"  ## Help of lookup table.
+    ## Give help of mutable global in notation.
+  HELP_HEAD = "; help: lead the name with the value that it holds"  ## Give help of representation.
+  HELP_GLOBAL = "; help: give the global a word that no type takes"  ## Give help of global word.
+  HELP_TABLE = "; help: name the table `lut_<value>_by_<key>`"  ## Give help of lookup table.
 
 
 func names(source: string): seq[string] =
@@ -323,7 +325,7 @@ suite "Names":
     # Found in PGA library at `3d9696e`: `pga/multivectors.nim` nests `constructLutKvector` (39)
     #   and `constructVectorParity` (44) in `macro defineMultivectors`, with no pragma of own.
     const
-      routine = "func constructLut(): set[int] = discard\n"  #  Routine read under each opener.
+      routine = "func constructLut(): set[int] = discard\n"  #  Hold routine read under each opener.
       sources = [
         ("macro defineKinds(): untyped =\n  " & routine, true),
         ("static:\n  " & routine, true),
@@ -334,7 +336,7 @@ suite "Names":
         ("macro defineKinds(): untyped = discard\n" & routine, false),
         (routine, false),
       ]
-        ## Source and whether compile time alone runs `constructLut`: under macro, `static:`,
+        ## Pair source with whether compile time alone runs `constructLut`: under macro, `static:`,
         ##   `compileTime` routine and two deep; not under `proc` or template, after macro
         ##   closes, or alone.
     for (source, is_compile_time) in sources:
@@ -753,3 +755,13 @@ suite "Names":
     const node = "type Node = ref object of JsRoot\n  Child_count: int\n"
     check renamesCase(node, []).mapIt((it.name, it.refusal)) ==
       @[("Child_count", "foreign code reads name through `JsRoot`")]  # root of JavaScript object
+
+
+  test "case rename refused for its new name itself clashes, and one refused for its site does not":
+    # Case of critic of fixes of #1137 (#1138): new name reading as acronym, or naming routine of
+    #   entry block, was refused, yet its finding expected it. Domain: each refusal of new name
+    #   itself, beside refusal of site that holds old one.
+    const source = "proc do_x_y() = discard\nvar counter {.exportc.}: cint\n" &
+      "when isMainModule:\n  let MAIN = 1\n  echo MAIN\n"
+    check renamesCase(source, []).mapIt((it.name, it.refusal.len > 0, it.is_clash)) ==
+      @[("do_x_y", true, true), ("counter", true, false), ("MAIN", true, true)]

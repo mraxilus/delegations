@@ -18,13 +18,13 @@ const  #  TODO: Document.
     help: "rename it by hand, since `scalar_anti` would hide `scalarAnti` of line 313",
     source: some("      let antiscalar = ("),
   )
-    ## Finding of knoller in library of Architect, first of example of #1002.
+    ## Hold finding of knoller in library of Architect, first of example of #1002.
   WIDTH_SUBJECT = Notice(
     rule: "koch.commit-subject-width", summary: "commit subject exceeds 100 characters",
     actual: some("106"), expected: some("at most 100"),
     help: "move the detail of the subject into the body of the commit",
   )
-    ## Finding of koch with no file or line, second of example of #1002.
+    ## Hold finding of koch with no file or line, second of example of #1002.
   PGA_AUTO = [
     ("pga.nim", "doc-outline", @[122]),
     ("pga/algebra.nim", "doc-position", @[77, 111, 116, 348]),
@@ -38,13 +38,13 @@ const  #  TODO: Document.
     ("tests/suites.nim", "missing-doc", @[19, 24]),
     ("tests/suites.nim", "doc-outline", @[42]),
   ]
-    ## Rows of `auto` findings of mock of PGA library at `7ef9f4db`, ruled on #1127.
+    ## List rows of `auto` findings of mock of PGA library at `7ef9f4db`, ruled on #1127.
   PGA_MANUAL = [
     ("pga/algebra.nim", 190, "name-cut"), ("pga/cayleys.nim", 30, "name-cut"),
     ("pga/multivectors.nim", 12, "name-cut"), ("pga/operators.nim", 226, "doc-summary"),
     ("tests/suites.nim", 8, "message-echo"),
   ]
-    ## Findings of group `manual` of that mock, one place each.
+    ## List findings of group `manual` of that mock, one place each.
   PGA_ROWS = [
     "pga.nim               :122                    doc-outline    1 auto",
     "pga/algebra.nim       :77, 111, 116, 348      doc-position   4 auto",
@@ -60,7 +60,7 @@ const  #  TODO: Document.
     "tests/suites.nim      :19, 24                 missing-doc    2 auto",
     "                      :42                     doc-outline    1 auto",
   ]
-    ## Rows that mock prints, as ruled on #1127.
+    ## Spell rows that mock prints, as ruled on #1127.
   PGA_TALLY = [
     "              auto  manual  note",
     "missing-doc     15       ·     ·",
@@ -74,7 +74,7 @@ const  #  TODO: Document.
     "",
     "38 findings in 6 files: 33 auto, 5 manual.",
   ]
-    ## Table and sentence that mock prints, as ruled on #1127.
+    ## Spell table and sentence that mock prints, as ruled on #1127.
 
 
 func bare(text: string): string =

@@ -11,17 +11,17 @@ import ../../src/knoller/[pools, symbols]
 
 const  #  TODO: Document.
   LINE_ANSWER = "def\tskType\tsystem.float\tfloat\t/lib/system/basic_types.nim\t15\t2\t\"\"\t100"
-    ## One answer line of `def`, as `nimsuggest --v3` prints it.
+    ## Spell one answer line of `def`, as `nimsuggest --v3` prints it.
   OUTPUT = "!EOF!\n!EOF!\n" & LINE_ANSWER & "\n!EOF!\n!EOF!\n"
-    ## Output of three commands in tester mode: empty answer, one answer, empty answer.
+    ## Spell output of three commands in tester mode: empty answer, one answer, empty answer.
   USES_PIPE = 800
-    ## Uses of one symbol, so answer of `dus` listing them passes 64 KiB, pipe's capacity.
-  NAME_PIPE = 70_000  ## Length of name asked, so command asking it passes 64 KiB too.
+    ## Count uses of one symbol, so answer of `dus` listing them passes 64 KiB, pipe's capacity.
+  NAME_PIPE = 70_000  ## Set length of name asked, so command asking it passes 64 KiB too.
 
 
 type Checking = object  ## Define one check thread of pool runs: text, and directory it checks in.
-  text: string  ## Text compiler reads from stdin.
-  directory: string  ## Absolute directory check runs in.
+  text: string  ## Hold text compiler reads from stdin.
+  directory: string  ## Name absolute directory check runs in.
 
 
 proc writeInto(root, path, content: string) =
@@ -206,7 +206,7 @@ suite "Internal: Symbols":
     # Case of critic of #1128: compiler reads configuration from folder of entry and each above
     #   it (`nimconf.nim` of compiler), so rule on files between both folders guarded nothing;
     #   script reads folder it runs in (`getCurrentDir`), and `config.nims` above both shared run
-    #   of two folders. Case of critic of its mends: relative `--nimblePath` or `--lib` of
+    #   of two folders. Case of critic of its fixes: relative `--nimblePath` or `--lib` of
     #   `nim.cfg` reads from folder run starts in (`commands.nim` of compiler). Domain: no file,
     #   and each of `nim.cfg` and `config.nims` above both folders and in folder of entry, and
     #   `<entry>.nims`, `<entry>.nim.cfg` and `<entry>.nimcfg` beside it; by runs in one folder

@@ -60,7 +60,7 @@ Every rule below serves it:
 |------|---------|-----------|
 | `README.md` | Chain, theme, domain table, layout, how checks and branches work | curator |
 | `LICENSE.md` | Prosperity Public License 3.0.0 | Architect |
-| `CONSTITUTION.md` | Constitution for every language, stamped | Architect decides, curator writes |
+| `CONSTITUTION.md` | Rules for each language, content stamped | Architect decides, curator writes |
 | `STYLE.md` | Nim expression guide, stamped | Architect decides, curator writes |
 | `EXAMPLES.md` | Worked examples for both guides, stamped | Architect decides, curator writes |
 | `GLOSSARY.md` | The words of the repository itself | Architect selects, curator writes |
@@ -68,8 +68,8 @@ Every rule below serves it:
 | `COORDINATOR.md` | Opening prompt for the coordinator delegate | curator |
 | `CONTRIBUTOR.md` | Opening prompt for project delegates: what binds, content stamped | curator |
 | `GUIDE.md` | Shared how-to, and rules the constitution points here, content stamped | curator |
-| `AGENTS.md` | Entry file that each harness reads first, with the file of each role | curator |
-| `CLAUDE.md` | Import of `AGENTS.md`, which Claude Code loads on its own | curator |
+| `AGENTS.md` | Entry file: a pointer to Claims and evidence, then the file of each role | curator |
+| `CLAUDE.md` | Imports of `AGENTS.md` and `CONSTITUTION.md` for Claude Code | curator |
 | `koch.nim`, `koch.nim.cfg` | Entry point of every check; `nim r koch <verb>` | curator |
 | `.gitignore`, `.gitattributes` | Artifacts and checkouts out, LF endings | curator |
 | `.github/workflows/check.yml` | Every job of `check`, and the `summarize` gate | curator |
@@ -161,14 +161,22 @@ and the shared allowance. This section adds only what differs for a curator.
    and `check-drift` still names it to each older branch.
 
    A new or renamed `##` heading stays stamped until you list it. List a section of process in
-   the pull request that writes it. A listed heading that its document lacks is a finding. A
-   citation of a section that its document lacks is a finding too.
+   the pull request that writes it. Never list an article: a static assertion refuses one
+   (Checks reference). A listed heading that its document lacks is a finding. A citation of a
+   section that its document lacks is a finding too.
 
    Do all of this in the same pull request. Read the diff, and re-audit every project
    against each changed rule. Apply what the rule now demands in the records, which duty 11
    lets you write. Where it demands a change to code, follow duty 3. Then run
    `nim r koch stamp --write` for every `Rules` row, in a commit of its own. Finish with
    `nim r koch check` green, because nothing merges half-propagated.
+
+   A curator project whose record has a `Ported` row distils the root files that `SOURCES_PORT`
+   lists, whole (`GUIDE.md`, Provenance guide). So each change of one of them fails the audit at
+   that record until you port it. This holds for a section of process, `AGENTS.md` and `GLOSSARY.md`
+   too. Port each rule of the diff that the project carries, and set the row by hand to the stamp
+   that the finding expects. `curator/portable_charter/README.md`, Follow the charter, gives the
+   steps.
 
    An audit that binds nothing writes nothing but the row (`GUIDE.md`, Prune, never
    narrate). `CURATOR.md` is not stamped. Two stamped changes in flight produce a third stamp
@@ -288,6 +296,12 @@ and the shared allowance. This section adds only what differs for a curator.
     `BYTES_PROMPT` guards runaway growth and nothing finer. Remember that `CONTRIBUTOR.md` is
     stamped apart from its sections of process. An edit of any other section, even a typo,
     re-stamps every project (duty 1).
+
+    `CLAUDE.md` imports `CONSTITUTION.md`, so each start of a delegate or a subagent also reads
+    every article. `BYTES_CONSTITUTION` caps it as a ratchet. A pull request that grows it past the
+    cap raises the cap, and says what the new text is for. No raise passes `BYTES_CEILING`, the
+    bytes of a fifth of a window of 200,000 tokens. A raise past nine tenths of the ceiling measures
+    the bytes per token again.
 
 11. **Never** write code inside a contributor project, create a contributor project, or
     resolve a contributor's open question by an edit to their project. Answer it by a change
@@ -447,7 +461,8 @@ merged with `main`, as the runner does.
 build it once with `nim c koch` and then run `./koch <verb>`. `./koch` alone lists every
 verb and option with its effect. Every check is a module
 under `curator/audit/src/`, tested under `curator/audit/tests/`. Koch holds the dispatch
-alone.
+alone. No check exempts an article of the constitution, so each edit of an article re-stamps
+every record (duty 1).
 
 | Verb | Reads | Does |
 |------|-------|------|
@@ -526,13 +541,12 @@ top of their modules. Change the data, and never a special case.
 
 ## What no check can reach
 
-The carried list holds the rules that only reading holds. `CONTRIBUTOR.md` lists them once,
-under "Carry the unchecked list in the open", and a curator carries the same list. The test
-for the addition of a rule is not whether a check would be awkward. It is whether the thing
-the rule asks about is a fact that something already writes down. The conclusion of a run is
-such a fact, so `watch.yml` holds it; the agreement of a glossary term is not. Each addition
-dilutes the others, because a document whose rules are mostly unenforced trains its readers
-to skim.
+The carried list holds the rules that reading holds, in whole or in most part. `CONTRIBUTOR.md`
+lists them once, under "Carry the unchecked list in the open", and a curator carries the same list.
+The test for the addition of a rule is not whether a check would be awkward. It is whether the thing
+the rule asks about is a fact that something already writes down. The conclusion of a run is such a
+fact, so `watch.yml` holds it; the agreement of a glossary term is not. Each addition dilutes the
+others, because a document whose rules are mostly unenforced trains its readers to skim.
 
 Prefer a check wherever one can be written, and say plainly in the rule where none can. The
 test for taking one off is that same fact read the other way. When the platform gains a way

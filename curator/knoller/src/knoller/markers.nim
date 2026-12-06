@@ -45,44 +45,44 @@ import ./[edits, form, reports, symbols, tokens, views]
 type  #  TODO: Document.
   UsePrivate* = object  ## Define where semantic pass finds private symbol used.
     siblings*: seq[string]
-      ## File name of each sibling using it, outside `tests` of package, as `cayleys.nim`.
-    is_own*: bool  ## Own module uses it, beyond its declaration.
+      ## List file name of each sibling using it, outside `tests` of package, as `cayleys.nim`.
+    is_own*: bool  ## Tell whether own module uses it, beyond its declaration.
 
   Uses* = object  ## Define what semantic pass tells marker rule of one file.
-    reason*: string  ## Why pass resolved nothing for file; empty where it resolved.
+    reason*: string  ## Explain why pass resolved nothing for file; empty where it resolved.
     privates*: Table[(int, int), UsePrivate]
-      ## Use of each private symbol file declares at top level, by one-based line and zero-based
+      ## Map use of each private symbol file declares at top level, by one-based line and zero-based
       ##   byte column of its name; symbol no module of package imports with `{.all.}` is absent.
     imports*: Table[(int, int), bool]
-      ## Whether each `{.all.}` import of module of package reaches private symbol, by line and
+      ## Tell whether each `{.all.}` import of module of package reaches private symbol, by line and
       ##   column of module it names; import of module outside package is absent.
 
   Private* = object  ## Define private symbol module declares at top level.
     name*: string  ## Name as declared, operator in backticks.
-    keyword*: string  ## Keyword declaring it: routine's, `type`, `const`, `let` or `var`.
-    line*: int  ## One-based line of name.
-    column*: int  ## Zero-based byte column of first byte of name.
-    index: int  ## Index of name token.
+    keyword*: string  ## Name keyword declaring it: routine's, `type`, `const`, `let` or `var`.
+    line*: int  ## Locate name by one-based line.
+    column*: int  ## Locate first byte of name by zero-based byte column.
+    index: int  ## Locate name token by index.
 
   ImportAll* = object  ## Define item of import that opens it with `{.all.}`.
-    module*: string  ## Module as import names it, as `./algebra`.
-    item: string  ## Name of item as written, as `algebra`.
-    line*: int  ## One-based line of module's name.
-    column*: int  ## Zero-based byte column of module's name.
-    names*: seq[string]  ## Names `from … import` lists; empty for `import`.
-    first: int  ## Byte offset of space before `{.all.}`, span fixer drops.
-    after: int  ## Byte offset after `.}`.
+    module*: string  ## Name module as import names it, as `./algebra`.
+    item: string  ## Name item as written, as `algebra`.
+    line*: int  ## Locate module's name by one-based line.
+    column*: int  ## Locate module's name by zero-based byte column.
+    names*: seq[string]  ## List names `from … import` lists; empty for `import`.
+    first: int  ## Locate span fixer drops by byte offset of space before `{.all.}`.
+    after: int  ## Bound span by byte offset after `.}`.
 
 
 const  #  TODO: Document.
   KEYWORDS_ROUTINE = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
-    ## Keywords declaring routine.
-  KEYWORDS_SECTION = ["const", "let", "type", "var"]  ## Keywords opening section or single one.
-  WORDS_CHAIN = ["elif", "else", "when"]  ## Words opening branch of `when` chain.
-  PRAGMA_USED = "used"  ## Pragma marking symbol another module uses.
-  PRAGMA_ALL = "all"  ## Pragma of import opening private symbols.
-  ENTRY = "isMainModule"  ## Name whose `when` opens entry block, which import never runs.
-  FOLDER_TESTS = "tests"  ## Folder of package holding its suites, whose reach makes no sibling.
+    ## List keywords declaring routine.
+  KEYWORDS_SECTION = ["const", "let", "type", "var"]  ## List keywords opening section or lone one.
+  WORDS_CHAIN = ["elif", "else", "when"]  ## List words opening branch of `when` chain.
+  PRAGMA_USED = "used"  ## Name pragma marking symbol another module uses.
+  PRAGMA_ALL = "all"  ## Name pragma of import opening private symbols.
+  ENTRY = "isMainModule"  ## Spell name whose `when` opens entry block, which import never runs.
+  FOLDER_TESTS = "tests"  ## Name folder of package holding suites, whose reach makes no sibling.
 
 
 func firsts(tokens: openArray[Token], lines: int): seq[int] =

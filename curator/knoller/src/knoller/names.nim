@@ -112,13 +112,17 @@ type  #  TODO: Document.
 
 type CaseRename* = object
   ## Define rename case of declaration's kind asks (V.1, V.11), or why fix leaves it to hand.
-  line*: int  ## One-based line of declared name.
-  column*: int  ## Zero-based byte column of declared name.
+  line*: int  ## Locate declared name by one-based line.
+  column*: int  ## Locate declared name by zero-based byte column.
   name*: string  ## Name as declared.
-  renamed*: string  ## Name in case of its kind, each coined abbreviation spelled out (V.6).
-  rule*: Rule  ## Rule rename fixes: case of name, or of member (V.1, V.11).
-  refusal*: string  ## Why fix leaves rename to hand before semantic pass reads it; empty if none.
-  is_local*: bool  ## Binding no other module can name: local, or binding of entry block.
+  renamed*: string  ## Spell name in case of its kind, each coined abbreviation spelled out (V.6).
+  rule*: Rule  ## Name rule rename fixes: case of name, or of member (V.1, V.11).
+  refusal*: string
+    ## Say why fix leaves rename to hand before semantic pass reads it; empty if none.
+  is_clash*: bool = false
+    ## Tell whether refusal is of new name itself, so help asks for another (`Plan.is_clash`).
+  is_local*: bool
+    ## Tell whether no other module can name binding: local, or binding of entry block.
 
 
 const  #  TODO: Document.
@@ -127,48 +131,50 @@ const  #  TODO: Document.
     ("dir", "directory"), ("args", "arguments"), ("err", "error"), ("dest", "destination"),
     ("avail", "available"), ("verts", "vertices"), ("attrib", "attribute"),
   ]
-    ## Coined abbreviation and its one full word (V.6).
+    ## Pair each coined abbreviation with its one full word (V.6).
   JARGON* = ["lut", "min", "max", "src", "prev", "curr", "len"]
-    ## Closed list of V.6, which Architect alone extends.
-  VERBS_BANNED* = ["get", "compute", "new"]  ## First words routine never takes (V.3).
+    ## Hold closed list of V.6, which Architect alone extends.
+  VERBS_BANNED* = ["get", "compute", "new"]  ## List first words routine never takes (V.3).
   VERBS_TYPE = ["construct", "define", "emit", "init", "to"]
-    ## Verbs of V.3 taking type after them, so routine opening one may spell generic type closing
-    ##   with `Of` (V.13), as `toMultivectorOf` does.
+    ## List verbs of V.3 taking type after them, so routine opening one may spell generic type
+    ##   closing with `Of` (V.13), as `toMultivectorOf` does.
   FORMS_COLLECTION = ["Array", "Seq", "Set", "Table"]
-    ## Words for form of collection, which close type's name only where two collection types
+    ## List words for form of collection, which close type's name only where two collection types
     ##   would share it (V.6).
   OPENINGS_COLLECTION = [
     "array[", "CountTable[", "HashSet[", "OrderedTable[", "seq[", "set[", "Table[",
   ]
-    ## Openings of value declaring collection type, so word for form after it names collection
+    ## List openings of value declaring collection type, so word for form after it names collection
     ##   of collections, never member (V.6).
   KINDS_VERB_GENERATION = [
     ("construct", "compile-time routine returning data structure"),
     ("define", "macro"),
     ("emit", "compile-time routine returning syntax tree, never macro"),
   ]
-    ## Verb of each stage of generation, in order generation runs, and kind of routine it fixes,
-    ##   as finding states it (V.3); kind never fixes verb, so other routine is named for its act.
+    ## Pair verb of each stage of generation, in order generation runs, with kind of routine it
+    ##   fixes, as finding states it (V.3); kind never fixes verb, so other routine is named for
+    ##   its act.
   ROUTINES_CALLED = ["func", "proc"]
-    ## Keywords declaring routine that runs where called: neither macro, template nor iterator.
+    ## List keywords declaring routine that runs where called: neither macro, template nor iterator.
   PREFIXES_BOOLEAN* = ["is", "as", "should", "found", "has"]
-    ## First words boolean takes: state, interpretation, policy, search outcome, possession (V.4).
+    ## List first words boolean takes: state, interpretation, policy, search outcome, possession
+    ##   (V.4).
   KINDS_VARIABLE = {KindName.Binding, KindName.Field, KindName.Parameter}
-    ## Kinds naming variable, which source's notation may name at any scope (III.5).
+    ## List kinds naming variable, which source's notation may name at any scope (III.5).
   PREDICATES_HOST = ["contains"]
-    ## Predicates host calls by spelling: `in` and `notin` call `contains`.
+    ## List predicates host calls by spelling: `in` and `notin` call `contains`.
   RULES_CASE*: array[Casing, string] = [
     "is `PascalCase`", "is `lowerCamelCase`", "is `snake_case`", "is `SCREAMING_SNAKE_CASE`",
     "is one capital letter",
   ]
-    ## Predicate of each casing, as finding states it.
+    ## Spell predicate of each casing, as finding states it.
   TYPES_BUILTIN = [
     "bool", "byte", "char", "cint", "cstring", "cuint", "float", "float32", "float64", "int",
     "int16", "int32", "int64", "int8", "string", "uint", "uint16", "uint32", "uint64", "uint8",
   ]
-    ## Types Nim spells in lowercase, which convert as prefix call `T(x)` does (STYLE.md §5).
+    ## List types Nim spells in lowercase, which convert as prefix call `T(x)` does (STYLE.md §5).
   RULE_GENERIC = "Parameter of type `typedesc` alone is one capital letter"
-    ## Case generic parameter takes, as finding states it: placeholder's letter (V.12, #443).
+    ## State case generic parameter takes, as finding states it: placeholder's letter (V.12, #443).
 
 
 func spansWord(name: string): seq[(int, int)] =
@@ -334,9 +340,10 @@ func isName(text: string): bool =
 
 
 type Chain = object  ## Define expression read as steps from one root (V.2).
-  is_read: bool  ## Expression reads as chain.
-  is_converted: bool  ## Last step changes representation: `to<Target>`, type conversion or `$`.
-  names: seq[string]  ## Root, then each step, `to<Target>` aside; type rooting chain left out.
+  is_read: bool  ## Tell whether expression reads as chain.
+  is_converted: bool
+    ## Tell whether last step changes representation: `to<Target>`, type conversion or `$`.
+  names: seq[string]  ## List root, then each step, `to<Target>` aside; type rooting chain left out.
 
 
 func toChain(text: string): Chain =
@@ -739,7 +746,7 @@ func renamesCase*(source: string, exempt: openArray[string]): seq[CaseRename] =
   ##   (V.1, V.11), each coined abbreviation spelled out too (V.6). Binding of entry block that
   ##   fix moves into `proc main` takes case of local, as it reads there.
   ##   Rename fix leaves to hand carries refusal: name foreign code reads, member `$` reads, name
-  ##     line declares twice, or new name that reads otherwise than rule asks.
+  ##     line declares twice, or new name that reads otherwise than rule asks, which clashes.
   ##   Placeholder (V.12) has none, nor generic parameter, which takes its letter: letter is
   ##     initial of what it ranges over, which is choice.
   let
@@ -793,8 +800,11 @@ func renamesCase*(source: string, exempt: openArray[string]): seq[CaseRename] =
       rename.refusal = "`$` of member reads its name"
     elif not renamed.isCased(casing):
       rename.refusal = "`" & renamed & "` " & RULES_CASE[casing].replace("is ", "is no ")
+      rename.is_clash = true
     elif acronyms.len > 0:
       rename.refusal = "`" & renamed & "` reads `" & acronyms[0] & "` as acronym"
+      rename.is_clash = true
     elif d.reach == Reach.Entry and renamed.identity == ROUTINE_ENTRY:
       rename.refusal = "`" & renamed & "` names routine of entry block"
+      rename.is_clash = true
     result.add rename

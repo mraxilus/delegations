@@ -41,21 +41,21 @@ import ./[declared, entry, names {.all.}, reports, rules, tokens, views]
 
 
 type KindCut {.pure.} = enum  ## Define shape breaking cut of V.2 that words decide alone.
-  None  ## Name passes, or its words leave order to reading.
-  Property  ## Property after its one-letter value: `m_grade`.
-  Anti  ## `anti` glued before word it qualifies: `antibasis`.
-  Axis  ## Axis value before word it qualifies: `left_name`.
+  None  ## Mark name that passes, or whose words leave order to reading.
+  Property  ## Mark property after its one-letter value: `m_grade`.
+  Anti  ## Mark `anti` glued before word it qualifies: `antibasis`.
+  Axis  ## Mark axis value before word it qualifies: `left_name`.
 
 
 const  #  TODO: Document.
   PROPERTIES = ["centroid", "grade", "norm", "order", "parity"]
-    ## Properties that lead name of value they belong to (V.2, V.3, #443).
-  PREFIX_ANTI = "anti"  ## Qualifier domain glues first, which goes after word it qualifies.
-  SUFFIX_WRAPPER = "al"  ## Ending of adjective wrapper of V.7 takes, as `Chiral` and `Spatial`.
+    ## List properties that lead name of value they belong to (V.2, V.3, #443).
+  PREFIX_ANTI = "anti"  ## Spell qualifier domain glues first, which goes after word it qualifies.
+  SUFFIX_WRAPPER = "al"  ## Spell ending adjective wrapper of V.7 takes, as `Chiral` and `Spatial`.
   PRAGMAS_DEFINE = ["booldefine", "define", "intdefine", "strdefine"]
-    ## Pragmas giving constant from define caller passes.
+    ## List pragmas giving constant from define caller passes.
   LENGTH_GLUED_MIN = 3
-    ## Letters word glued after `anti` holds at least, so short word reads as no shape.
+    ## Count letters word glued after `anti` holds at least, so short word reads as no shape.
 
 
 func isLetterOne(word: string): bool =
@@ -169,6 +169,7 @@ func renamesCut*(source: string; axes, words, exempt: openArray[string]): seq[Ca
   ## Read rename each declaration needs to put its words in order of cut, as `checkCuts` reports
   ##   it, in case of its kind, each coined abbreviation spelled out (V.1, V.6). Rename fix leaves
   ##   to hand carries refusal, as `renamesCase` gives it, or where define names constant.
+  ##   Refusal of new name itself clashes, as there.
   let
     tokens = source.tokens
     partners = tokens.partners
@@ -220,19 +221,23 @@ func renamesCut*(source: string; axes, words, exempt: openArray[string]): seq[Ca
       rename.refusal = "`$` of member reads its name"
     elif acronyms.len > 0:
       rename.refusal = "`" & renamed & "` reads `" & acronyms[0] & "` as acronym"
+      rename.is_clash = true
     elif d.reach == Reach.Entry and renamed.identity == ROUTINE_ENTRY:
       rename.refusal = "`" & renamed & "` names routine of entry block"
+      rename.is_clash = true
     result.add rename
 
 
 func composed*(recased, cut: openArray[CaseRename]): seq[CaseRename] =
   ## Join case rename and cut rename one declaration asks into one rename, whose new name settles
   ##   both and whose rule is case's; cut rename of other declaration joins as it stands. Cut
-  ##   rename refused leaves case rename alone, and stays beside it, so its refusal warns.
+  ##   rename refused leaves case rename alone, and stays beside it, so its refusal warns. Case
+  ##   rename refused for its new name itself keeps that name, so no finding expects it.
   for r in recased:
     var each = r
     for c in cut:
-      if c.line == r.line and c.column == r.column and c.refusal.len == 0: each.renamed = c.renamed
+      let is_same = c.line == r.line and c.column == r.column
+      if is_same and c.refusal.len == 0 and not r.is_clash: each.renamed = c.renamed
     result.add each
   for c in cut:
     let is_joined = c.refusal.len == 0 and

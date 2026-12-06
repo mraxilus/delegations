@@ -19,17 +19,17 @@ import ./[reports, tokens, views]
 
 
 const  #  TODO: Document.
-  FENCE_OFF* = "#!fix off"  ## Marker line opening fence (Article X.1).
-  FENCE_ON* = "#!fix on"  ## Marker line closing fence.
+  FENCE_OFF* = "#!fix off"  ## Mark line opening fence (Article X.1).
+  FENCE_ON* = "#!fix on"  ## Mark line closing fence.
   FENCED = "#!fix fenced"
-    ## Text each fenced line reads as while fixers run: whole-line comment, which no fixer writes.
+    ## Stand in for each fenced line while fixers run: whole-line comment, which no fixer writes.
 
 
 type  #  TODO: Document.
   Fence* = object  ## Define lines fence leaves alone, and line where fence cannot be read, if any.
-    lines*: seq[int]  ## Zero-based fenced lines, markers included, in order.
+    lines*: seq[int]  ## List zero-based fenced lines, markers included, in order.
     fault*: int
-      ## Zero-based line fence crosses bracket or token at, or reads `FENCED`; `-1` if none.
+      ## Locate zero-based line fence crosses bracket or token at, or reads `FENCED`; `-1` if none.
 
 
 func fence*(source: string): Fence =

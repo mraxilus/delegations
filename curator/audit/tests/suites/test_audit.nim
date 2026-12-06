@@ -4,7 +4,7 @@
 
 import std/[algorithm, os, sequtils, strutils, unittest]
 import ../../../knoller/src/knoller
-import ../../src/[audit, domains, findings, prose_own, provenance]
+import ../../src/[audit, domains, findings, prose_own, provenance, scope]
 import ./fixtures
 
 
@@ -68,6 +68,20 @@ suite "Audit":
     check crlf.auditTree.allIt("Section of process" notin it.brief)  # and finds each heading
 
 
+  test "edit of article moves every Rules row (D1 a of #1188)":
+    # Case as found: Article XII stood in `SECTIONS_PROCESS`, so its edit moved no stamp and bound
+    #   no project.
+    let
+      good = treeGood()
+      constitution = TEXT_RULES[0] & TEXT_PROCESS[0]
+      edited = good.replaced("CONSTITUTION.md", constitution.replace("Weigh.", "Weigh twice."))
+    check "## Article XII" in constitution  # fixture keeps article as found
+    check edited.stampRules != good.stampRules  # article is stamped
+    check edited.auditTree.countIt("stale" in it.brief) == 3  # every project goes stale
+    # Domain: every article; static assertion holds it at build, and this line before fix.
+    check SECTIONS_PROCESS.allIt(not it[1].startsWith("## Article "))
+
+
   test "opening, section of content and heading list does not name stay stamped":
     # New or renamed heading stays stamped until list names it, so list fails closed; mixed
     #   section, as Boundaries or Glossary process, is no row of it.
@@ -82,6 +96,37 @@ suite "Audit":
       .stampRules != mixed.stampRules  # mixed section
     let longer = guide.replace("## Output contract", "## Output contract notes")
     check good.replaced("GUIDE.md", longer).stampRules != good.stampRules  # heading read whole
+
+
+  test "Ported row reads each source whole, and blocks branch that can port (D9 of #1169)":
+    # Case as found: `curator/portable_charter` distils root files, process included, and its
+    #   own suite ran on no branch that changed one of them alone (`plan.nim`).
+    let
+      good = treeGood()
+      path = DIRECTORY_AUDIT & "/PROVENANCE.md"
+      row = "| " & PORTED & " | " & good.stampPorted & " |\n| Review |"
+      ported = good.replaced(path, textProvenance(stamp(TEXT_RULES)).replace("| Review |", row))
+    var sources: seq[string]
+    for source in SOURCES_PORT:
+      for e in good:
+        if e.path == source: sources.add e.content
+    check sources.len == SOURCES_PORT.len and good.stampPorted == sources.stamp  # whole, in order
+    check ported.auditTree.len == 0  # current row passes
+    # Domain: section of process, entry file and root glossary, which move no Rules row.
+    let guide = TEXT_RULES[4] & TEXT_PROCESS[4]
+    for (source, edited) in [
+      ("GUIDE.md", guide.replace("Sign off.", "Sign off, then stop.")),
+      ("AGENTS.md", "# Entry\n\nRead file of role first.\n"),
+      ("GLOSSARY.md", sources[^1].replace("Words.", "Shared words.")),
+    ]:
+      let found = ported.replaced(source, edited).auditTree
+      check found.mapIt((it.path, it.rule)) == @[(path, "koch.stale-port")]  # row alone moves
+      check splitHeld("curator/rules", found).own.len == 1  # branch writing source ports
+      check splitHeld("curator/audit/work", found).own.len == 1  # project ports itself
+      check splitHeld("curator/probe/work", found).held.len == 1  # other project holds it
+      check splitHeld("contributor/ronri/alpha/work", found).held.len == 1  # contributor too
+    let curator_only = ported.replaced("CURATOR.md", TEXT_CURATOR.replace("Duties.", "Changed."))
+    check curator_only.auditTree.len == 0  # CURATOR.md is no source
 
 
   test "word that glossary of project defines passes in that project alone (#1149)":

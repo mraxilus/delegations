@@ -21,12 +21,12 @@ import std/os
 
 
 const  #  TODO: Document.
-  USAGE = "Usage: nim r tools/build.nim system\n"  ## Text printed on usage error.
+  USAGE = "Usage: nim r tools/build.nim system\n"  ## Hold text printed on usage error.
   SYSTEM = [
     ("protobuf-compiler", "`protoc`, which `test_claims_log` reads each line of log of claims " &
       "back with"),
   ]
-    ## Packages suites need, each with reason (Article II.8); `system` prints names alone.
+    ## List packages suites need, each with reason (Article II.8); `system` prints names alone.
 
 
 proc main(): int =

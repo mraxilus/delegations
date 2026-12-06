@@ -81,29 +81,29 @@ import ./[findings, font_files]
 
 
 type FontFace = object  ## Define one `@font-face` rule page declares, with codepoints file maps.
-  family: string  ## Family name, lowercase.
-  weights: Slice[int]  ## Weight range rule declares; one weight is range of one.
-  ranges: seq[Slice[int]]  ## `unicode-range` of rule; empty where rule sets none.
-  codepoints: HashSet[int]  ## Codepoints its file maps to glyph other than `.notdef`.
+  family: string  ## Name family, lowercase.
+  weights: Slice[int]  ## Hold weight range rule declares; one weight is range of one.
+  ranges: seq[Slice[int]]  ## Hold `unicode-range` of rule; empty where rule sets none.
+  codepoints: HashSet[int]  ## Hold codepoints its file maps to glyph other than `.notdef`.
 
 
 const  #  TODO: Document.
-  WEIGHT_NORMAL = 400  ## Weight keyword `normal` names, and weight of rule setting none.
-  WEIGHT_BOLD = 700  ## Weight keyword `bold` names.
+  WEIGHT_NORMAL = 400  ## Hold weight keyword `normal` names, and weight of rule setting none.
+  WEIGHT_BOLD = 700  ## Hold weight keyword `bold` names.
   WEIGHTS_UPWARD = 400 .. 500
-    ## Weights wanted that look upward to 500 before they look downward (CSS Fonts 4).
+    ## Span weights wanted that look upward to 500 before they look downward (CSS Fonts 4).
   WEIGHT_SYNTHESIS = 600
-    ## Weight asked from which browser synthesises bold, where set matched is lighter: Chromium's
-    ##   `kBoldThreshold`, and bold of `SupportsBold` in Firefox.
+    ## Bound weight asked from which browser synthesises bold, where set matched is
+    ##   lighter: Chromium's `kBoldThreshold`, and bold of `SupportsBold` in Firefox.
   LAST_ASCII = 0x7F
-    ## Last codepoint of ASCII; rule judges font face of system past it alone (CONTRIBUTOR.md,
-    ##   Pages and assets), while bold is judged on every character.
+    ## Bound ASCII by its last codepoint; rule judges font face of system past it alone
+    ##   (CONTRIBUTOR.md, Pages and assets), while bold is judged on every character.
   DIRECTORY_FONT_FACES* = "build" / "font-faces"
-    ## Folder of project, from its root, holding control page, `written.json` and `found.json`.
-  FILE_CONTROL* = "control.html"  ## Control page, written before project's `drive`.
-  FILE_WRITTEN* = "written.json"  ## What project's collector writes.
-  FILE_FOUND* = "found.json"  ## What resolver writes beside it.
-  PAGE_CONTROL* = "control"  ## Page `written.json` names for control page.
+    ## Name folder of project, from its root, holding control page, `written.json` and `found.json`.
+  FILE_CONTROL* = "control.html"  ## Name control page, written before project's `drive`.
+  FILE_WRITTEN* = "written.json"  ## Name what project's collector writes.
+  FILE_FOUND* = "found.json"  ## Name what resolver writes beside it.
+  PAGE_CONTROL* = "control"  ## Name page `written.json` names for control page.
   NUMERALS_CONTROL* = [
     (0x4E00, "paragraph"),
     (0x4E8C, "placeholder of field"),
@@ -111,8 +111,8 @@ const  #  TODO: Document.
     (0x56DB, "SVG text"),
     (0x4E94, "text script writes on load"),
   ]
-    ## Chinese numerals one to five, each with kind of place control page holds it in, after ASCII
-    ##   digit of its value.
+    ## List Chinese numerals one to five, each with kind of place control page holds it in,
+    ##   after ASCII digit of its value.
   TEMPLATE_CONTROL = """<!doctype html>
 <html lang="en">
 <head>
@@ -130,7 +130,7 @@ const  #  TODO: Document.
 </body>
 </html>
 """
-    ## Control page; `$n` stands for hex digits of numeral `n`, after ASCII digit `n` in one
+    ## Hold control page; `$n` stands for hex digits of numeral `n`, after ASCII digit `n` in one
     ##   string. Digit stands first, since CSS escape `\4E09` would read digit after it as hex.
     ##   References and escapes keep source ASCII, and script builds its string, so it stands only
     ##   once script runs.

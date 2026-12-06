@@ -1,6 +1,6 @@
 # Package description read by Atlas and nimble; requirements live here (Article II.8).
 
-version = "0.1.0"
+version = "0.1.1"
 author = "Emmanuel M. Smith"
 description = "Interactive visualiser of rigid geometric algebra objects and operations."
 license = "Prosperity-3.0.0"
@@ -14,4 +14,4 @@ srcDir = "src"
 #   operator characters that library's head spells its operators with (Nim pull request
 #   26074); see PROVENANCE.md, Dependencies and vendoring.
 requires "nim == 2.4.2"
-requires "https://gitlab.com/mraxilus/replications#7ef9f4d"
+requires "https://gitlab.com/mraxilus/replications#4e2765c"

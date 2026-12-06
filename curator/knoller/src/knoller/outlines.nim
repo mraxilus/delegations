@@ -46,41 +46,41 @@ import ./[form, reports, tokens]
 
 type  #  TODO: Document.
   KindComment* {.pure.} = enum  ## Define kind of comment, which decides how its outline reads.
-    Doc  ## `##` doc, as lexer joins it.
+    Doc  ## Mark `##` doc, as lexer joins it.
     Unread
-      ## Doc Nim reads not: `#` comment whose first line opens `#` and two spaces (VI.9), and
+      ## Mark doc Nim reads not: `#` comment whose first line opens `#` and two spaces (VI.9), and
       ##   text that reads as no code (`isDocUnread`).
-    Plain  ## `#` comment: run of own-line lines at one column, or trailing comment alone.
+    Plain  ## Mark `#` comment: run of own-line lines at one column, or trailing comment alone.
 
   LineComment* = object  ## Define one line of comment, as outline reads it.
-    line*: int  ## Zero-based line.
-    marker*: int  ## Byte offset of comment's first `#` on its line.
-    width*: int  ## Bytes of marker: one for `#`, two for `##`.
-    step*: int  ## Spaces between marker and text.
-    text*: string  ## Text after marker and its spaces.
-    is_trailing*: bool  ## Comment trails code on its line.
+    line*: int  ## Locate line of comment, zero-based.
+    marker*: int  ## Locate comment's first `#` on its line by byte offset.
+    width*: int  ## Count bytes of marker: one for `#`, two for `##`.
+    step*: int  ## Count spaces between marker and text.
+    text*: string  ## Hold text after marker and its spaces.
+    is_trailing*: bool  ## Tell whether comment trails code on its line.
 
   Comment* = object  ## Define one comment by its kind and lines.
     kind*: KindComment
     lines*: seq[LineComment]
 
   Outline = object  ## Define what outline of one comment reports, and step fix gives each line.
-    found: seq[Report]  ## Finding of each line off its step, and of summary; path left empty.
-    fixable: seq[bool]  ## Whether fix clears each finding.
+    found: seq[Report]  ## List finding of each line off its step, and of summary; path left empty.
+    fixable: seq[bool]  ## Tell whether fix clears each finding.
     steps: seq[int]  ## Step each line of comment takes once fixed.
 
 
 const  #  TODO: Document.
-  MARKS_CLOSING* = {'.', '?', '!'}  ## Characters closing sentence (VIII.2 asks question as one).
-  STEP_NUANCE = 2  ## Spaces nuance stands past where text of its parent starts (VI.2).
-  STEP_WRAP_GENERATED = 2  ## Spaces wrap of generated summary stands past it.
+  MARKS_CLOSING* = {'.', '?', '!'}  ## Mark end of sentence (VIII.2 asks question as one).
+  STEP_NUANCE = 2  ## Count spaces nuance stands past where text of its parent starts (VI.2).
+  STEP_WRAP_GENERATED = 2  ## Count spaces wrap of generated summary stands past it.
   OPERATORS_CODE = [" != ", " &= ", " *= ", " += ", " -= ", " /= ", " = ", " == ", " =~ "]
-    ## Operators between spaces that make `#` line code, where name or bracket stands before.
+    ## List operators between spaces that make `#` line code, where name or bracket stands before.
   CHARS_NAMING = {
     '!', '$', '%', '&', '*', '+', '-', '/', '<', '=', '>', '?', '@', '\\', '^', '|', '~'
   }
-    ## Characters of operator name or export marker, so `(` or `[` glued after one opens call or
-    ##   signature, as `<=(` and `toggle*(` do.
+    ## List characters of operator name or export marker, so `(` or `[` glued after one opens
+    ##   call or signature, as `<=(` and `toggle*(` do.
 
 
 func isClosing(text: string): bool =
@@ -305,7 +305,7 @@ func unescaped(inner: string): string =
     k += 2
 
 
-func docsGenerated(source: string): seq[tuple[line, first, after: int, texts: seq[string]]] =
+func docsGenerated*(source: string): seq[tuple[line, first, after: int, texts: seq[string]]] =
   ## Read zero-based line and bytes of first literal of each value passed as argument `docs`,
   ##   and lines of value Nim builds: plain literals of `&` chain, joined.
   ##   Chain that joins value other than plain literal gives none, since its text is unknown.

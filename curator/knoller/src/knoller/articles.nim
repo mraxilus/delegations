@@ -28,20 +28,20 @@ import ./[claims, outlines, reports, tokens]
 
 
 const  #  TODO: Document.
-  ARTICLES* = ["a", "an", "the"]  ## Words telegraphic prose omits.
-  HELP_ARTICLE = "drop each article from the comment"  ## What reader does about article.
+  ARTICLES* = ["a", "an", "the"]  ## List words telegraphic prose omits.
+  HELP_ARTICLE = "drop each article from the comment"  ## Tell what reader does about article.
   PUNCTUATION = {
     '.', ',', ';', ':', '!', '?', '(', ')', '[', ']', '{', '}', '"', '\'', '*', '<', '>',
     '/', '-', '_',
   }
-    ## Characters stripped from token ends before comparison.
-  OPENERS = {'(', '['}  ## Brackets article may follow glued, which cut keeps.
+    ## List characters stripped from token ends before comparison.
+  OPENERS = {'(', '['}  ## Hold brackets article may follow glued, which cut keeps.
   WORDS_FUNCTION = [
     "a", "an", "and", "are", "as", "at", "be", "been", "but", "by", "for", "from", "if", "in",
     "into", "is", "it", "its", "nor", "not", "of", "on", "onto", "or", "so", "than", "that",
     "the", "then", "this", "to", "was", "were", "when", "where", "which", "while", "with",
   ]
-    ## Words no noun phrase opens with, so article before one is likely name of value.
+    ## List words no noun phrase opens with, so article before one is likely name of value.
 
 
 func stripSpansCode(text: string): string =

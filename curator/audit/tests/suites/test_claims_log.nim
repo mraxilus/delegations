@@ -15,13 +15,14 @@ import ./fixtures
 
 
 const  #  TODO: Document.
-  KINDS = ["builder", "critic", "resolver", "reviewer"]  ## Kinds templates of scratch root name.
-  DELEGATE = "s1"  ## `sessionId` of each entry of reflection.
-  UUID = "u9"  ## `uuid` of entry of reflection.
-  STAMP = "2026-11-20T11:57:03.512Z"  ## `timestamp` of entry of reflection.
-  MODEL = "model-a"  ## Model result of each call names, unless test names other.
-  PROJECT = "contributor/bangu/rictadni"  ## Project rows of `BRANCH` belong to.
-  BRANCH = "contributor/bangu/rictadni/outside-names"  ## Branch whose log suite writes.
+  KINDS = ["builder", "critic", "resolver", "reviewer"]
+    ## List kinds templates of scratch root name.
+  DELEGATE = "s1"  ## Name delegate by `sessionId` of each entry of reflection.
+  UUID = "u9"  ## Name `uuid` of entry of reflection.
+  STAMP = "2026-11-20T11:57:03.512Z"  ## Hold `timestamp` of entry of reflection.
+  MODEL = "model-a"  ## Name model result of each call names, unless test names other.
+  PROJECT = "contributor/bangu/rictadni"  ## Name project rows of `BRANCH` belong to.
+  BRANCH = "contributor/bangu/rictadni/outside-names"  ## Name branch whose log suite writes.
   PREDICTION_REVIEWER = """## Prediction
 
 **Subagent:** reviewer of the diff, fresh context.
@@ -30,14 +31,14 @@ const  #  TODO: Document.
 - Work: tokens summed over its requests: 100,000, 160,000 and 300,000, as the 10th, 50th and
   90th percentiles. Resolution criterion: the sum of the usage of its requests.
 """
-    ## Block of reviewer: one claim with label, and one number.
+    ## Hold block of reviewer: one claim with label, and one number.
   PREDICTION_CRITIC = """## Prediction
 
 **Subagent:** critic of the report, fresh context.
 
 - it fails one claim of the report (65%). Resolution criterion: the report of the critic.
 """
-    ## Optional block of critic, with no label.
+    ## Hold optional block of critic, with no label.
   REFLECTION = """## Reflection
 
 **Subagent:** reviewer of the diff, 170,000 tokens and $1.10 at list price, 57 calls, 15 min.
@@ -51,7 +52,7 @@ const  #  TODO: Document.
 | ⬜ | 60% | a claim of no block | none |
 | ⏸️ | 65% | it fails one claim of the report | waits on the resolver |
 """
-    ## Reflection whose rows are claim of reviewer, number, missed prediction, cell quoting no
+    ## Hold reflection whose rows are claim of reviewer, number, missed prediction, cell quoting no
     ##   claim, and claim of critic.
   REFLECTION_RACE = """## Reflection
 
@@ -61,7 +62,7 @@ const  #  TODO: Document.
 | --- | --- | --- | --- |
 | ✅ | 70% | the race leads the findings | it leads |
 """
-    ## Reflection on reviewer whose one row quotes claim that several blocks hold.
+    ## Hold reflection on reviewer whose one row quotes claim that several blocks hold.
   PREDICTION_BULLETS = """## Prediction
 
 **Subagent:** reviewer of the diff, fresh context.
@@ -76,7 +77,7 @@ const  #  TODO: Document.
 - Count: findings that the report ranks: 3, 6 and 11, as the 5th, 50th and 95th percentiles.
   Resolution criterion: the count of the findings that the report ranks.
 """
-    ## Block of reviewer in bullets, as GUIDE.md wrote it before tables: claim of each unit.
+    ## Hold block of reviewer in bullets, as GUIDE.md wrote it before tables: claim of each unit.
   REFLECTION_BULLETS = """## Reflection
 
 **Subagent:** reviewer of the diff, 170,000 tokens and $1.10 at list price, 57 calls, 15 min.
@@ -89,7 +90,7 @@ const  #  TODO: Document.
 | ✅ | 90% | time to its report, in minutes: 5, 12 and 30 | 15 min, inside |
 | ⬜ | 90% | Count: findings that the report ranks: 3, 6 and 11 | 12, above the 95th |
 """
-    ## Reflection on `PREDICTION_BULLETS`.
+    ## Hold reflection on `PREDICTION_BULLETS`.
   PREDICTION_TABLE = """## Prediction
 
 **Subagent:** reviewer of the diff, fresh context.
@@ -119,7 +120,7 @@ const  #  TODO: Document.
 | 4 | The minutes on the line `**Subagent:**` of the reflection. |
 | 5 | The count of the findings that the report ranks. |
 """
-    ## Block of `PREDICTION_BULLETS` in tables of comment 7200557915 on #1028.
+    ## Hold block of `PREDICTION_BULLETS` in tables of comment 7200557915 on #1028.
   REFLECTION_TABLE = """## Reflection
 
 **Subagent:** reviewer of the diff, 170,000 tokens and $1.10 at list price, 57 calls, 15 min.
@@ -139,7 +140,7 @@ const  #  TODO: Document.
 | 4 | ✅ | The reviewer takes ~12 min. | 15 min, inside |
 | 5 | ⬜ | The report ranks ~6 findings. | 12, above the 95th |
 """
-    ## Reflection on `PREDICTION_TABLE`, each result as `REFLECTION_BULLETS` gives it.
+    ## Hold reflection on `PREDICTION_TABLE`, each result as `REFLECTION_BULLETS` gives it.
 
 
 func lineUser(text, kind: string): string =
@@ -629,7 +630,7 @@ suite "Log of claims":
   test "each state writes its row, and estimate that waits or is annulled takes no outcome":
     var whole = REFLECTION_TABLES_POSTED
     for (part, claim) in QUOTES_PART: whole = whole.replace(part, claim)
-    const row = "| 8 | ✅ | The builder takes ~50 min. | 47 min, inside |"
+    const row = "| 8 | ✅ | The builder takes 20 to 120 min. | 47 min, inside |"
     for (marker, state) in [("✅", State.Hit), ("⬜", State.Miss), ("➖", State.Annulled),
         ("⏸️", State.Waiting)]:
       for (cell, outcome) in [("47 min, inside", some(47.0)), ("waits on the merge", none(float))]:

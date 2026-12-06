@@ -11,9 +11,9 @@ import ../../src/knoller/[reports, stages]
 
 
 const  #  TODO: Document.
-  PLACEHOLDER = "# TODO: Describe stage's purpose."  ## Text VI.4 gives stage comment waiting.
+  PLACEHOLDER = "# TODO: Describe stage's purpose."  ## Spell text VI.4 gives stage comment waiting.
   HELP = "; help: open the paragraph with a comment that names the purpose of its stage"
-    ## Help each finding of stage gives.
+    ## Hold help each finding of stage gives.
   OPERATOR =
     "macro defineOperator(\n  symbols, docs: static[string];\n  cayley: static[Cayley1D];\n" &
     "): untyped =\n" &
@@ -34,7 +34,7 @@ const  #  TODO: Document.
     "      nnkBracketExpr.newTree(ident\"result\", ident($b)),\n      expression,\n    )\n\n" &
     "  # Construct function definition from generated assignments.\n" &
     "  emitFunc(\n    name = symbols,\n    docs = docs,\n    body = assignments,\n  )\n"
-    ## Lines 19 to 62 of `pga/operators.nim` of PGA library at `3d9696e`, call of `emitFunc`
+    ## Quote lines 19 to 62 of `pga/operators.nim` of PGA library at `3d9696e`, call of `emitFunc`
     ##   cut to three arguments: paragraphs of lines 41 and 45 hold no stage comment.
   FILTER =
     "func filterBases(\n  cayley: var Cayley2D,\n  operands_m = default(seq[Basis]),\n" &
@@ -46,8 +46,8 @@ const  #  TODO: Document.
     "      for n in Basis:\n        cayley[m][n] = @[]\n\n" &
     "    for n in Basis:\n      if cayley[m][n].len == 0: continue\n\n" &
     "      # Filter by n operands.\n      cayley[m][n] = @[]\n"
-    ## Lines 721 to 741 of `pga/cayleys.nim` at `3d9696e`, parameters cut, and last stage cut to
-    ##   its comment and one line at its indent: paragraph of line 736 holds two lines of code
+    ## Quote lines 721 to 741 of `pga/cayleys.nim` at `3d9696e`, parameters cut, and last stage cut
+    ##   to its comment and one line at its indent: paragraph of line 736 holds two lines of code
     ##   alone.
 
 
@@ -126,7 +126,7 @@ suite "Stages":
       "  let d = c\n  echo d\n"
     check code.isSettled
       # text after mark that reads as code (`isCode`) is commented code, and so stage comment, as
-      #   `#` comment is, by mend of D1 b of #1020
+      #   `#` comment is, by change of D1 b of #1020
 
 
   test "paragraph at any depth counts, and trailing comment on its first line is none":

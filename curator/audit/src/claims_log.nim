@@ -1,4 +1,4 @@
-## Log each scored claim of each reflection, as text format of `claims.proto`, where role writes.
+## Store each scored claim of each reflection, as text format of `claims.proto`, where role writes.
 ##   Claim is row of table of claims of `## Reflection` block of current model turn
 ##     (`rowsReflection`): first table with column `Predicted`, and each table of judgements or
 ##     estimates whose header holds its form whole (`isFormedReflection`). Its cell quotes claim
@@ -70,123 +70,128 @@ type  #  TODO: Document.
     Unspecified, Hit, Miss, Annulled, Waiting
 
   Marker* {.pure.} = enum  ## Define who marked state, in order of enum `Marker` of `claims.proto`.
-    Unspecified  ## No marker named; line writes delegate, as each row of `stop` is.
-    Delegate  ## Delegate, in table of its reflection.
-    Resolver  ## Resolver, in table of its report.
+    Unspecified  ## Mark that no marker is named; line writes delegate, as each row of `stop` is.
+    Delegate  ## Mark delegate as marker, in table of its reflection.
+    Resolver  ## Mark resolver as marker, in table of its report.
 
   Number* = object  ## Define number claim: its percentiles, value its result gives, and its unit.
-    low*: float  ## Lowest percentile: 5th at confidence 0.9, 10th at 0.8.
-    median*: float  ## 50th percentile.
-    high*: float  ## Highest percentile: 95th at confidence 0.9, 90th at 0.8.
-    outcome*: Option[float]  ## Value cell under `Result` opens with; none where it holds none.
-    unit*: UnitNumber  ## Unit cells of estimate or text of bullet name; unspecified where none.
+    low*: float  ## Hold lowest percentile: 5th at confidence 0.9, 10th at 0.8.
+    median*: float  ## Hold 50th percentile.
+    high*: float  ## Hold highest percentile: 95th at confidence 0.9, 90th at 0.8.
+    outcome*: Option[float]  ## Hold value cell under `Result` opens with; none where it holds none.
+    unit*: UnitNumber
+      ## Name unit cells of estimate or text of bullet name; unspecified where none.
 
   Claim* = object  ## Define one row of log: message `Claim` of `claims.proto`.
-    date*: string  ## Day of reflection, as `2026-11-20`.
-    delegate*: string  ## `sessionId` of entry of reflection, which names delegate.
-    project*: string  ## Role string of branch that writes row, as `curator/audit`.
-    kind*: string  ## Kind of call claim takes.
-    call*: string  ## Id of tool use of that call.
-    model*: string  ## Model of that call; `stop` leaves it empty (`D1 b` of #1025).
-    effort*: string  ## Effort of that call, else of template of its kind.
-    text*: string  ## Claim, as cell of reflection quotes it.
-    confidence*: float  ## Confidence row of block or of reflection states, as fraction.
-    state*: State  ## Marker opening cell under `State`.
-    marker*: Marker  ## Who marked state; delegate where none is named.
-    tokens*: int  ## Tokens line of reflection gives for call.
-    cost*: float  ## Dollars line of reflection gives for call.
-    address*: string  ## Delegate, `uuid` of entry of reflection, and row from 1, by `/`.
-    key*: string  ## Delegate, call, number or position of claim in its block, and state, by `/`.
-    number*: Option[Number]  ## Percentiles and outcome; none where claim is no number.
-    result*: string  ## Cell under `Result`.
+    date*: string  ## Name day of reflection, as `2026-11-20`.
+    delegate*: string  ## Name delegate by `sessionId` of entry of reflection.
+    project*: string  ## Name role string of branch that writes row, as `curator/audit`.
+    kind*: string  ## Name kind of call claim takes.
+    call*: string  ## Name id of tool use of that call.
+    model*: string  ## Name model of that call; `stop` leaves it empty (`D1 b` of #1025).
+    effort*: string  ## Name effort of that call, else of template of its kind.
+    text*: string  ## Quote claim, as cell of reflection quotes it.
+    confidence*: float  ## Hold confidence row of block or of reflection states, as fraction.
+    state*: State  ## Mark state by marker opening cell under `State`.
+    marker*: Marker  ## Name who marked state; delegate where none is named.
+    tokens*: int  ## Count tokens line of reflection gives for call.
+    cost*: float  ## Hold dollars line of reflection gives for call.
+    address*: string
+      ## Locate row by delegate, `uuid` of entry of reflection, and row from 1, by `/`.
+    key*: string
+      ## Name row by delegate, call, number or position of claim in its block, and state, by `/`.
+    number*: Option[Number]  ## Hold percentiles and outcome; none where claim is no number.
+    result*: string  ## Quote cell under `Result`.
 
   Tally* = object
     ## Define tally of prior: sums of rolled rows whose model, effort, project, kind, marker and
     ##   band agree, as message `Tally` of `claims.proto`.
-    model*: string  ## Model of call of each row.
-    effort*: string  ## Effort of call of each row.
-    project*: string  ## Role string of branch that wrote each row.
-    kind*: string  ## Kind of call of each row.
-    marker*: Marker  ## Who marked state of each row.
-    band*: int  ## Lowest percentage of band of claim that takes baseline score; 0 for other.
-    rows*: int  ## Rows tally holds.
-    count*: int  ## Claims of yes or no that take baseline score.
-    hits*: int  ## Of those, claims that hold.
-    hits_band*: int  ## Of those, claims that hold on side of band: claim under 50% turns.
-    confidence*: SumExact  ## Exact sum of confidence on side of band.
-    score*: SumExact  ## Exact sum of baseline score.
-    count_number*: int  ## Numbers that take score as continuous question.
-    score_number*: SumExact  ## Exact sum of score of those numbers.
+    model*: string  ## Name model of call of each row.
+    effort*: string  ## Name effort of call of each row.
+    project*: string  ## Name role string of branch that wrote each row.
+    kind*: string  ## Name kind of call of each row.
+    marker*: Marker  ## Name who marked state of each row.
+    band*: int  ## Bound band of claim taking baseline score by its lowest percentage; 0 for other.
+    rows*: int  ## Count rows tally holds.
+    count*: int  ## Count claims of yes or no that take baseline score.
+    hits*: int  ## Count claims of those that hold.
+    hits_band*: int  ## Count claims of those that hold on side of band: claim under 50% turns.
+    confidence*: SumExact  ## Hold exact sum of confidence on side of band.
+    score*: SumExact  ## Hold exact sum of baseline score.
+    count_number*: int  ## Count numbers that take score as continuous question.
+    score_number*: SumExact  ## Hold exact sum of score of those numbers.
 
   Prior* = object
     ## Define prior at head of log: tallies of rows rolled out of it (#1049); no field names branch,
     ##   so two rolls of same rows write same line.
-    date_first*: string  ## Earliest day of row rolled, as `2026-11-20`.
-    date_last*: string  ## Latest day of row rolled.
-    keys*: seq[uint64]  ## Hash of key of each row rolled (`hashKey`), ascending, each once.
-    tallies*: seq[Tally]  ## One for each model, effort, project, kind, marker and band.
+    date_first*: string  ## Name earliest day of row rolled, as `2026-11-20`.
+    date_last*: string  ## Name latest day of row rolled.
+    keys*: seq[uint64]  ## List hash of key of each row rolled (`hashKey`), ascending, each once.
+    tallies*: seq[Tally]
+      ## Tally rolled rows for each model, effort, project, kind, marker and band.
 
   Log* = object  ## Define log of claims: message `Log` of `claims.proto`.
-    claims*: seq[Claim]  ## Claim of each row, in order of log.
-    prior*: Option[Prior]  ## Prior at head of log; none until first roll.
+    claims*: seq[Claim]  ## List claim of each row, in order of log.
+    prior*: Option[Prior]  ## Hold prior at head of log; none until first roll.
 
   Cursor = object  ## Define place that reader of row has reached in its line.
-    line: string  ## Line of row.
-    at: int  ## Index of next character to read.
+    line: string  ## Hold line of row.
+    at: int  ## Locate next character to read by index.
 
 const  #  TODO: Document.
-  FILE_LOG* = "claims.txtpb"  ## Log of each project, beside its record (#964).
+  FILE_LOG* = "claims.txtpb"  ## Name log of each project, beside its record (#964).
   PATH_LOG_CURATOR* = CURATOR & "/audit/" & FILE_LOG
-    ## Log of root branch of curator: `checkLayout` takes only index directly under `curator/`,
+    ## Name log of root branch of curator: `checkLayout` takes only index directly under `curator/`,
     ##   so record of checker holds it.
-  KEY_CLAIMS* = "KOCH_CLAIMS_DIR"  ## Environment name overriding folder of rows outside tree.
+  KEY_CLAIMS* = "KOCH_CLAIMS_DIR"
+    ## Name environment variable overriding folder of rows outside tree.
   DIRECTORY_CLAIMS* = ".cache/koch/claims"
-    ## Default folder of rows outside tree, under home, in koch's own directory.
-  FILE_WAITING* = "waiting.txtpb"  ## File of rows that wait outside tree for branch.
+    ## Name default folder of rows outside tree, under home, in koch's own directory.
+  FILE_WAITING* = "waiting.txtpb"  ## Name file of rows that wait outside tree for branch.
   HEADER_LOG* = "# Log of claims of this project: one row of reflection to line, as `stop` " &
     "writes it (#964).\n#   Text format of message `Log` of `curator/audit/src/claims.proto`.\n"
-    ## Comment new log opens with, which names its schema.
-  FIELD_LOG = "claims"  ## Field of `Log` each row fills.
-  FIELD_KEY = "key: \""  ## Opening of key of row, as `lineClaim` writes it.
-  FIELD_NUMBER = "number"  ## Field of `Claim` that holds message `Number`.
+    ## Open new log with comment naming its schema.
+  FIELD_LOG = "claims"  ## Name field of `Log` each row fills.
+  FIELD_KEY = "key: \""  ## Mark opening of key of row, as `lineClaim` writes it.
+  FIELD_NUMBER = "number"  ## Name field of `Claim` that holds message `Number`.
   FIELDS_CLAIM* = ["date", "delegate", "project", "kind", "call", "model", "effort", "text",
     "confidence", "state", "marker", "tokens", "cost", "address", "key", FIELD_NUMBER, "result"]
-    ## Fields of message `Claim` of `claims.proto` that reader of row knows.
+    ## List fields of message `Claim` of `claims.proto` that reader of row knows.
   FIELDS_NUMBER* = ["low", "median", "high", "outcome", "unit"]
-    ## Fields of message `Number` of `claims.proto` that reader of row knows.
-  FIELD_PRIOR = "prior"  ## Field of `Log` that holds message `Prior`.
-  FIELD_TALLIES = "tallies"  ## Field of `Prior` that holds each message `Tally`.
+    ## List fields of message `Number` of `claims.proto` that reader of row knows.
+  FIELD_PRIOR = "prior"  ## Name field of `Log` that holds message `Prior`.
+  FIELD_TALLIES = "tallies"  ## Name field of `Prior` that holds each message `Tally`.
   FIELDS_PRIOR* = ["date_first", "date_last", "keys", FIELD_TALLIES]
-    ## Fields of message `Prior` of `claims.proto` that reader of prior knows.
+    ## List fields of message `Prior` of `claims.proto` that reader of prior knows.
   FIELDS_TALLY* = ["model", "effort", "project", "kind", "marker", "band", "rows", "count", "hits",
     "hits_band", "confidence", "score", "count_number", "score_number"]
-    ## Fields of message `Tally` of `claims.proto` that reader of prior knows.
-  OPENING_PRIOR* = FIELD_PRIOR & " { "  ## Opening of line of prior, as `linePrior` writes it.
-  OPENING_ROW* = FIELD_LOG & " { "  ## Opening of each row, as `lineClaim` writes it.
-  CLOSING_ROW = " }"  ## Closing of each row, as `lineClaim` writes it.
+    ## List fields of message `Tally` of `claims.proto` that reader of prior knows.
+  OPENING_PRIOR* = FIELD_PRIOR & " { "  ## Open line of prior, as `linePrior` writes it.
+  OPENING_ROW* = FIELD_LOG & " { "  ## Open each row, as `lineClaim` writes it.
+  CLOSING_ROW = " }"  ## Close each row, as `lineClaim` writes it.
   PATHS_OPERATION = [
     "MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply"
   ]
-    ## Paths under git directory that merge, cherry-pick, revert or rebase in progress leaves.
-  MARK_COMMENT = '#'  ## Mark that opens comment line of log, as header of log does.
+    ## List paths under git directory that merge, cherry-pick, revert or rebase in progress leaves.
+  MARK_COMMENT = '#'  ## Open comment line of log, as header of log does.
   MARKERS_STATE = [("✅", State.Hit), ("⬜", State.Miss), ("➖", State.Annulled),
     ("⏸", State.Waiting)]
-    ## Markers of cell under `State`, as GUIDE.md gives them; `⏸️` opens with `⏸`.
+    ## Map markers of cell under `State` to states, as GUIDE.md gives them; `⏸️` opens with `⏸`.
   NAMES_STATE: array[State, string] =
     ["STATE_UNSPECIFIED", "STATE_HIT", "STATE_MISS", "STATE_ANNULLED", "STATE_WAITING"]
-    ## Name of each value of enum `State` of `claims.proto`.
+    ## Name each value of enum `State` of `claims.proto`.
   NAMES_MARKER: array[Marker, string] = ["MARKER_UNSPECIFIED", "MARKER_DELEGATE", "MARKER_RESOLVER"]
-    ## Name of each value of enum `Marker` of `claims.proto`.
+    ## Name each value of enum `Marker` of `claims.proto`.
   NAMES_UNIT: array[UnitNumber, string] =
     ["UNIT_UNSPECIFIED", "UNIT_TOKENS", "UNIT_COST", "UNIT_TIME", "UNIT_COUNT"]
-    ## Name of each value of enum `Unit` of `claims.proto`.
-  MARK_PERCENT = '%'  ## Mark after confidence, as cell under `Confidence` writes it.
-  POINT = '.'  ## Mark between digits and decimal part of number.
-  COMMA = ','  ## Mark between groups of three digits of number, as in `170,000`.
-  DIGITS_GROUP = 3  ## Digits of group after comma.
-  LENGTH_DATE = 10  ## Characters of day of ISO 8601 timestamp, as `2026-11-20`.
-  OFFSET_FNV = 0xcbf29ce484222325'u64  ## Hash of FNV-1a, 64 bits, before first byte.
-  PRIME_FNV = 0x100000001b3'u64  ## Prime of FNV-1a, 64 bits, that each byte meets.
+    ## Name each value of enum `Unit` of `claims.proto`.
+  MARK_PERCENT = '%'  ## Close confidence, as cell under `Confidence` writes it.
+  POINT = '.'  ## Separate digits from decimal part of number.
+  COMMA = ','  ## Separate groups of three digits of number, as in `170,000`.
+  DIGITS_GROUP = 3  ## Count digits of group after comma.
+  LENGTH_DATE = 10  ## Count characters of day of ISO 8601 timestamp, as `2026-11-20`.
+  OFFSET_FNV = 0xcbf29ce484222325'u64  ## Start hash of FNV-1a, 64 bits, before first byte.
+  PRIME_FNV = 0x100000001b3'u64  ## Hold prime of FNV-1a, 64 bits, that each byte meets.
 
 
 func numbersIn*(text: string): seq[float] =
@@ -372,7 +377,7 @@ func lineClaim*(claim: Claim): string =
 
 
 func hashKey*(key: string): uint64 =
-  ## Hash of key of row, by FNV-1a of 64 bits, as prior names each row it holds (#1049): each byte
+  ## Digest key of row by FNV-1a of 64 bits, as prior names each row it holds (#1049): each byte
   ##   joins by xor, then meets prime of FNV, modulo `2^64`.
   ##   Collision makes row prior holds of new one; expected chance about `n² / 2^65` for `n` keys.
   result = OFFSET_FNV
@@ -448,7 +453,7 @@ func quoted(cursor: var Cursor): string =
 
 
 func valueName[E: enum](names: array[E, string], value: string): E =
-  ## Value of enum whose name of `claims.proto` is value; `ValueError` where none is.
+  ## Find value of enum whose name of `claims.proto` is value; `ValueError` where none is.
   for member, name in names:
     if name == value: return member
   raise newException(ValueError, &"Row of log holds no known value of enum; got `{value}`.")
@@ -591,8 +596,8 @@ func logText*(text: string): Log =
 
 
 func claimsCounted*(log: Log): seq[Claim] =
-  ## Claims of rows of log that count, in order: each key once, in prior that names it (`hashKey`),
-  ##   else in its first row; row of no key counts each time, since prior names none.
+  ## Read claims of rows of log that count, in order: each key once, in prior that names it
+  ##   (`hashKey`), else in its first row; row of no key counts each time, since prior names none.
   var seen = (if log.prior.isSome: log.prior.get.keys.toHashSet else: initHashSet[uint64]())
   for claim in log.claims:
     if claim.key.len > 0:

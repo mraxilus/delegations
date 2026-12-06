@@ -8,7 +8,7 @@ import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[commands, reports]
 
 
-const HEAD = "proc p() =\n"  ## Routine whose body holds each case, as statements.
+const HEAD = "proc p() =\n"  ## Open routine whose body holds each case, as statements.
 
 
 func fixed(source: string): string =
@@ -25,7 +25,7 @@ func isSettled(source: string): bool =
 
 suite "Commands":
   test "dotted call statement whose one argument is call drops its double bracket":
-    for (breach, mended) in [
+    for (breach, wanted) in [
       (  # `cayleys.nim:390` of PGA library
         "  result[a][b].add(BasisSigned(\n    basis: term.basis,\n" &
           "    is_negated: dual_signed.is_negated xor term.is_negated,\n  ))\n",
@@ -52,8 +52,8 @@ suite "Commands":
       ("  x.f(Foo[T](a))\n", "  x.f Foo[T](a)\n"),  # generic call
     ]:
       check checkCommands("a.nim", HEAD & breach).mapIt(it.line) == @[2]
-      check (HEAD & breach).fixed == HEAD & mended
-      check (HEAD & mended).isSettled  # second run writes nothing
+      check (HEAD & breach).fixed == HEAD & wanted
+      check (HEAD & wanted).isSettled  # second run writes nothing
     check checkCommands("a.nim", HEAD & "  x.f(g(a))\n")[0].message.endsWith("got `x.f(g`.")
 
 

@@ -75,33 +75,33 @@ import ./[form, precedence, reports, tokens, views]
 
 type  #  TODO: Document.
   Placement {.pure.} = enum  ## Define which rule of X.9 gap falls under, which decides its spaces.
-    Binary  ## Around binary operator: one space each side.
-    Ending  ## Before binary operator ending its line, range among them: one.
-    Range  ## Around range operator: none.
-    RangeApart  ## Around range whose piece binds tighter, or whose glued tokens merge: one.
-    Power  ## Around power operator `^`: none.
-    PowerWrapped  ## Around power operator whose exponent glued would merge: none, exponent wrapped.
-    Selector  ## Around symbol operator inside bracket glued to operand: none.
-    SelectorApart  ## Around such operator whose glued tokens merge: one.
-    Prefix  ## After prefix operator: none.
-    Apart  ## After prefix operator whose operand glued would merge with it: one.
-    Equals  ## Around `=`: one space each side.
-    Comma  ## Before comma none, after it one.
-    Semicolon  ## Before semicolon none, after it one.
-    Colon  ## Before colon none, after it one.
-    Inner  ## Inside bracket: none.
+    Binary  ## Pad binary operator with one space each side.
+    Ending  ## Pad binary operator ending its line, range among them, with one space before it.
+    Range  ## Place no space around range operator.
+    RangeApart  ## Pad range whose piece binds tighter, or whose glued tokens merge, with one space.
+    Power  ## Place no space around power operator `^`.
+    PowerWrapped  ## Wrap exponent that glued would merge, with no space around power operator.
+    Selector  ## Place no space around symbol operator inside bracket glued to operand.
+    SelectorApart  ## Pad such operator, whose glued tokens merge, with one space.
+    Prefix  ## Place no space after prefix operator.
+    Apart  ## Place one space after prefix operator whose operand glued would merge with it.
+    Equals  ## Pad `=` with one space each side.
+    Comma  ## Place no space before comma, and one after it.
+    Semicolon  ## Place no space before semicolon, and one after it.
+    Colon  ## Place no space before colon, and one after it.
+    Inner  ## Place no space inside bracket.
 
   Edit = object  ## Define one span of source to rewrite: gap and spaces it takes, or token wrapped.
-    first: int  ## Byte offset span opens at.
-    after: int  ## Byte offset after span.
-    spaces: int  ## Spaces span takes.
-    text: string  ## Text after spaces: bracket of wrapped exponent, with its token; else empty.
+    first: int  ## Locate span by byte offset.
+    after: int  ## Bound span by byte offset after it.
+    spaces: int  ## Count spaces span takes.
+    text: string  ## Hold text after spaces: bracket of wrapped exponent with its token; else empty.
 
   Respacing = object  ## Define one breach of rule: line, gaps to rewrite, excerpt to echo.
     placement: Placement
-    line: int  ## Zero-based line of breach.
+    line: int  ## Locate breach by zero-based line.
     edits: seq[Edit]
-    got: string  ## Breach with its neighbours, as written.
+    got: string  ## Quote breach with its neighbours, as written.
 
 
 const  #  TODO: Document.
@@ -122,29 +122,29 @@ const  #  TODO: Document.
     "remove the space before the colon, and put one space after it",
     "remove each space inside the bracket",
   ]
-    ## What reader does about gap of each placement.
+    ## Tell what reader does about gap of each placement.
   OPERATORS_KEYWORD = [
     "and", "div", "in", "is", "isnot", "mod", "notin", "of", "or", "shl", "shr", "xor",
   ]
-    ## Keywords lexer reads as binary operators (`isOperator`); `not` and `as` stand otherwise.
-  OPERATORS_RANGE = ["..", "..<", "..^"]  ## Range operators, glued unless apart (X.9).
-  OPERATOR_POWER = "^"  ## Power operator, glued unless tokens merge (X.9); never `^=` or `..^`.
+    ## List keywords lexer reads as binary operators (`isOperator`); `not` and `as` stand otherwise.
+  OPERATORS_RANGE = ["..", "..<", "..^"]  ## List range operators, glued unless apart (X.9).
+  OPERATOR_POWER = "^"  ## Name power operator, glued unless tokens merge (X.9); not `^=` or `..^`.
   OPERATORS_IGNORED = ["::", ":", "."]
-    ## Operator tokens of type, field and access, never spaced as operators.
+    ## List operator tokens of type, field and access, never spaced as operators.
   KEYWORDS_STATEMENT = ["export", "from", "import", "include"]
-    ## Keywords opening statement whose operators spell module paths.
+    ## List keywords opening statement whose operators spell module paths.
   KEYWORDS_DECLARATION = [
     "const", "converter", "func", "iterator", "let", "macro", "method", "proc", "template", "type",
     "using", "var",
   ]
-    ## Keywords whose next name declares, so `*` glued after it marks export.
+    ## List keywords whose next name declares, so `*` glued after it marks export.
   HEADS_GENERIC = [
     "converter", "func", "iterator", "macro", "method", "proc", "template", "type",
   ]
-    ## Keywords whose head declares generic list after its name: declaration, never selector.
+    ## List keywords whose head declares generic list after its name: declaration, never selector.
   BRACKETS_PLAIN = ["(", "[", "{"]
-    ## Brackets that glue to dot or colon after them into one token, or before them from dot.
-  RUNES_EXCERPT = 12  ## Runes of each neighbour echoed beside breach.
+    ## List brackets that glue to dot or colon after them into one token, or before them from dot.
+  RUNES_EXCERPT = 12  ## Bound runes of each neighbour echoed beside breach.
 
 
 func tokensPath*(tokens: openArray[Token], partners: openArray[int], source: string): HashSet[int] =

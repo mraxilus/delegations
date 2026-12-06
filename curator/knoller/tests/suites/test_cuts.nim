@@ -26,13 +26,13 @@ const  #  TODO: Document.
     "    bulk*, weight*: T\n" &
     "  Spatial*[T] = object\n" &
     "    base*, anti*: T\n"
-    ## Wrappers of `pga/cayleys.nim` at `3d9696e`, lines 33 to 44 (V.7).
-  HELP = "; help: rename it to put its words in the order of the cut"  ## Help of each cut.
+    ## Quote wrappers of `pga/cayleys.nim` at `3d9696e`, lines 33 to 44 (V.7).
+  HELP = "; help: rename it to put its words in the order of the cut"  ## Give help of each cut.
   AXES = ["left", "right", "flat", "round", "bulk", "weight", "base", "anti"]
-    ## Axis values `WRAPPERS` declares.
-  WORDS = ["basis", "scalar", "name"]  ## Words names of package take alone.
+    ## List axis values `WRAPPERS` declares.
+  WORDS = ["basis", "scalar", "name"]  ## List words names of package take alone.
   ANTI = "name puts `anti` after word it qualifies, as `scalarAnti`"
-    ## Sentence of finding of `anti` glued first.
+    ## Spell sentence of finding of `anti` glued first.
 
 
 func stated(name: string; axes: openArray[string] = AXES; words: openArray[string] = WORDS):
@@ -133,6 +133,30 @@ suite "Article V.2":
       check renamed(source).allIt(it[2] == refusal)
       check renamed(source).len > 0
     check renamed("type Side = enum\n  LeftName = \"left\"\n").mapIt(it[2]) == @[""]  # own string
+
+
+  test "cut rename refused for its new name itself clashes, and one refused for its site does not":
+    # Case of critic of fixes of #1137 (#1138): new name reading as acronym was refused, yet its
+    #   finding expected it. Domain: refusal of new name itself, beside refusal of declaration.
+    const source = "proc left_a_b_c*() = discard\nvar LEFT_NAME* {.importc: \"left\".}: cint\n"
+    check renamesCut(source, AXES, WORDS, []).mapIt(
+      (it.renamed, it.refusal.len > 0, it.is_clash),
+    ) == @[("aBCLeft", true, true), ("NAME_LEFT", true, false)]
+
+
+  test "case rename refused for its new name itself joins no cut, so it keeps name it refuses":
+    # Case of reviewer of fix of #1138: cut `xYLeft` joined case rename refused for `leftXY`, so
+    #   case finding still expected `leftXY`. Domain: case rename refused for its new name, for
+    #   its site, and not refused, each beside cut not refused.
+    const source = "proc left_x_y*() = discard\nproc 𝐦_grade*() = discard\n" &
+      "proc left_name*() = discard\n"
+    check renamesCase(source, []).composed(renamesCut(source, AXES, WORDS, [])).mapIt(
+      (it.name, it.renamed, it.refusal.len > 0, it.is_clash),
+    ) == @[
+      ("left_x_y", "leftXY", true, true),  # cut joins no name fix refuses itself
+      ("𝐦_grade", "grade𝐦", true, false),  # site refused: one name still settles both
+      ("left_name", "nameLeft", false, false),
+    ]
 
 
   test "case rename and cut rename of one declaration join into one rename, of case's rule":

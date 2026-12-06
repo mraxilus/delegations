@@ -21,11 +21,11 @@ import ./[comments, findings, kinds, layout]
 
 const  #  TODO: Document.
   DIRECTORIES_DRIVE* = ["tests", "tools"]
-    ## Project directories holding drive code, where fixed wait is read.
+    ## List project directories holding drive code, where fixed wait is read.
   KINDS_NIM = [Kind.Nim, Kind.NimScript, Kind.Nimble]
-    ## Kinds Nim compiler reads, whose names compare as Nim compares them.
+    ## List kinds Nim compiler reads, whose names compare as Nim compares them.
   CHARS_IDENTIFIER = {'a' .. 'z', 'A' .. 'Z', '0' .. '9', '_'}
-    ## Characters identifier of other kind is built from.
+    ## List characters identifier of other kind is built from.
 
 
 func isCodeDrive*(path: string, directories: openArray[string]): bool =
