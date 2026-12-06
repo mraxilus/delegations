@@ -3458,11 +3458,13 @@ that holds it. The events, each one a verb argument:
   `coordinator`. It refuses a pull request body out of the form of the template, on each create
   and each update (section Body of a pull request). It refuses a closing keyword before an issue
   outside a line of its own.
-- `stop` refuses the end of a turn that pushed or posted and closes with neither the sign-off
-  nor the working line. At the end of any turn, it refuses a sign-off out of shape. It also
-  refuses one whose group holds fewer items than the last sign-off that passed. And it refuses
-  `#N` outside a link, and an article or a duty cited with no description. At the end of each
-  model turn, it holds some of the steps for a subagent of a kind (section Blocks of subagents).
+- `stop` refuses the end of a turn that pushed or posted and closes with neither the sign-off nor
+  the working line. At the end of any turn, it refuses a sign-off out of shape. It also refuses one
+  whose group holds fewer items than the last sign-off that passed. And it refuses `#N` outside a
+  link, and an article or a duty cited with no description. It refuses a sign-off whose turn read no
+  open issue of its role, or sent no picture that a done row names (section Sign-off). At the end of
+  each model turn, it holds some of the steps for a subagent of a kind (section Blocks of
+  subagents).
 - `start` prints the role, the read order, each finding of drift, and each commit of a lock that
   lags `main` (section Dependencies). Then it prints the headings of the record that the branch
   works on, and the carried list. It prints at the start, at resume and after each compaction.
@@ -3957,6 +3959,21 @@ every turn, as the check of `#N` does, because a sign-off can close a turn that 
 - Verified by `suites/test_hooks.nim`: the case as found, each form of read, a closed state and
   another label, the coordinator, and the reason of a refusal.
 
+**A done row of carried rule 4 that names a picture follows a file sent in the turn of its
+sign-off.** The Architect ruled it on 2026-12-06 (`D2 a` on #1196). The picture goes as a file in
+the message that says the work is ready (`CONTRIBUTOR.md`, Before you open a pull request). `stop`
+reads each ✅ row whose second cell holds the tag of rule 4. Where a cell of that row names a
+picture, the turn holds a call of `SendUserFile`. A ☑️ row passes, as its picture went earlier.
+
+- A word counts whole and in any case: `picture`, `screenshot`, `image`, and each plural. A
+  denial before it in its clause, as `no` or `without`, takes it out.
+- A refusal asks for the file and one line, and no diff, unless the row names no real picture.
+- Rejected: rows of rule 5 too, since the tag says what a row claims.
+- Cost: the hook sees that a file went, and never what it shows, nor that it is an image.
+- Cost: a denial reads to the end of its clause, so `no page but one picture` names none.
+- Cost: a file of an earlier turn counts for nothing, since a wake starts a turn too.
+- Verified by `suites/test_hooks.nim`: words, denials, other rules and states, and earlier turns.
+
 ## Comparison of sign-offs
 
 **A sign-off covers all the work since the last message of the Architect, so the latest one is
@@ -4035,7 +4052,7 @@ where that base sits in that span, and only groups of pull requests elsewhere.
 
 - Rejected: the entry `stop_hook_summary` of a refusal, one more field of the harness to tie to.
 - Cost: the replay reads the block alone. So a sign-off refused only for a bare number, a bare
-  reference or an unread queue still serves as the base. Its rows stand whole.
+  reference, an unread queue or a picture not sent still serves as the base. Its rows stand whole.
 - Cost: a group that names a wrong pull request stays until one sign-off shows it `closed`.
 - Verified by `suites/test_hooks.nim`: a refused sign-off between two that pass, the first
   sign-off of a span, and the table of five columns. It holds a sign-off refused for its shape
