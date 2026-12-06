@@ -3043,7 +3043,11 @@ proc wiredControls() =
         UNDO.add Edit(text: CURRENT.text, a: 0, f: 0)
         REDO.setLen 0
         IS_WANTED = false
-        drawn(sample.toModel(true, IS_STRUCTURE), none((int, int, bool))))
+        # le mupli cu ponse no korbi
+        #   .i se ki'u bo le tricu cu tcidu le pamoi jufra be le mupli
+        CARET_KEPT = 0
+        drawn(sample.toModel(true, IS_STRUCTURE), none((int, int, bool)))
+        structured())
   for (id, class_name) in [(cstring("show-gloss"), cstring("no-gloss")),
       (cstring("show-bars"), cstring("no-bars")), (cstring("show-english"), cstring("no-english"))]:
     let toggle = byId(id)
