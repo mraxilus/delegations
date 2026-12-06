@@ -1350,6 +1350,47 @@ suite "Command line":
         outcome([("a.nim", source)], [], is_check = true, plans = [lone]).lines
 
 
+  test "rename refused for its new name itself asks for another, and its finding expects no name":
+    # Case of critic of fixes of #1137 (#1138): new name that is keyword, `result`, acronym or
+    #   routine of entry block was refused, yet finding expected it, so it asked for rename fix
+    #   refused. Domain: each of four, refused by text before pass (keyword, `result`) or by case
+    #   rename (acronym, routine of entry block); folder of two nimble files, so no compiler runs.
+    const
+      head = "{.experimental: \"strictFuncs\".}\n\n"
+      local = "a.nim:5:7: name-case: actual=\""
+    for (source, finding, reason) in [
+      (head & "proc p() =\n  ## Run.\n  let Type = 1\n  discard Type\n",
+       local & "Type\" message=\"local is `snake_case`\"", "`type` is keyword"),
+      (head & "proc p() =\n  ## Run.\n  let Result = 1\n  discard Result\n",
+       local & "Result\" message=\"local is `snake_case`\"",
+       "`result` names implicit result of routine"),
+      (head & "proc do_x_y*() = discard\n  ## Do.\n",
+       "a.nim:3:6: name-case: actual=\"do_x_y\" message=\"routine is `lowerCamelCase`\"",
+       "`doXY` reads `XY` as acronym"),
+      (head & "when isMainModule:\n  let MAIN = 1\n  echo MAIN\n",
+       "a.nim:4:7: name-case: actual=\"MAIN\" message=\"local is `snake_case`\"",
+       "`main` names routine of entry block"),
+    ]:
+      let root = createTempDir("knoller_", "_refused")
+      root.writeTree([
+        ("p.nimble", "version = \"0.1.0\"\n"),
+        ("q.nimble", "version = \"0.1.0\"\n"),
+        ("a.nim", source),
+      ])
+      check execCmd("git -C " & root.quoteShell & " init -q") == 0
+      check execCmd("git -C " & root.quoteShell & " add -A") == 0
+      var
+        toolchains = initToolchains()
+        listings = Listings()
+      let
+        plans = [("a.nim", source)].planRenames([], "", root, toolchains, listings)
+        lines = outcome([("a.nim", source)], [], is_check = true, root, plans = plans).lines
+      check plans.mapIt((it.refusal, it.is_clash)) == @[(reason, true)]
+      check finding & " help=\"rename by hand to another name, since " & reason & "\"" in lines
+        # value refused is expected nowhere
+      removeDir(root)
+
+
   test "rename refused folds only into finding whose actual value names it, of its line and rule":
     # Case of critic of #1127: fold matched path, line and rule alone, so refusal of one name
     #   gave its reason to each name of its rule on its line. Domain: two names on one line, one

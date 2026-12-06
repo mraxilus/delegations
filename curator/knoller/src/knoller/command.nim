@@ -1333,9 +1333,9 @@ proc planRenames*(
   ##   holding nimble file, as run lists them (`Listings`), and is refused where it would write
   ##   file not named (D2 of #558); local binding reads its own file alone. Plan's paths are
   ##   paths as named.
-  ##   Rename refused before semantic pass, as `renamesCase` refuses it, is plan with reason, and
-  ##   so is rename text refuses where pass would refuse it for that reason (`planText`), before
-  ##   reason toolchain gives.
+  ##   Rename refused before semantic pass, as `renamesCase` refuses it, is plan with reason and
+  ##   its clash, and so is rename text refuses where pass would refuse it for that reason
+  ##   (`planText`), before reason toolchain gives.
   ##   Pool runs what every other rename asks at once (`pools.nim`), each run alike once
   ##     (`isAlike`), and each rename reads answers of its own queries; plans keep order of loop.
   ##   Rule `rules` leaves out asks no rename, so case rename joins no cut where cut is left out.
@@ -1370,7 +1370,7 @@ proc planRenames*(
       if r.refusal.len > 0:
         var early = rename
         early.path = path  # refused before pass: path as command line names it, as below
-        plannings.add Planning(plan: Plan(rename: early, refusal: r.refusal))
+        plannings.add Planning(plan: Plan(rename: early, refusal: r.refusal, is_clash: r.is_clash))
       else: renames.add rename
     let abbreviations =
       if Rule.Abbreviation in rules: renamesAbbreviation(source, JARGON) else: @[]
