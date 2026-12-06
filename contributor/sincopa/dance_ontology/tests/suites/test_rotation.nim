@@ -10,6 +10,8 @@ import std/[options, os, sequtils, strutils, unittest]
 
 import ../../src/dance_ontology/[frame, rotation]
 
+const HALVES_NAMED = 12  ## Bound sizes of turn naming law reads: twice six halves landing reaches.
+
 
 
 suite "Internal: Twist":
@@ -40,6 +42,19 @@ suite "Internal: Twist":
       turned = pair.turn(rotates(Dancer.Follow, 1))
     check turned.isSome
     check turned.get.turn(rotates(Dancer.Follow, -1)) == some(pair)
+
+
+  test "each size of turn takes a name of its own, with a half only where it has one":
+    # Landing of turn from stored twist of three halves reaches six halves, and page names it.
+    #   Red with sizes past three named as three, read 2026-12-06: four, five and six halves
+    #     each read `one and a half turns`.
+    var names: seq[string] = @[]
+    for size in 0..HALVES_NAMED:
+      for way in [1, -1]:
+        let name = turnName(size * way)
+        check name notin names or size == 0
+        check ("half" in name) == (size mod 2 == 1)
+        names.add name
 
 
 
