@@ -1563,33 +1563,52 @@ spells ∨★ as one operator, as Nim needs.
 Each block takes the boxes of other blocks on its top row, and it builds downward from them. The
 boxes from one block share one dashed box, with a cell for each box, as the Architect asked on
 2026-10-17. A separate line leaves a dashed box for each box that uses that block. The dashed boxes
-stand in the order of the blocks, and the cells in the order that their block derives them. A box of
-the same block is never in a dashed box, since its own line reaches it.
+stand in the order of the blocks. The Architect asked on 2026-12-06 for few crossings, so inside a
+dashed box the cells stand in the order that crosses the fewest lines. The cost is that the top row
+no longer shows the order in which a block derives its boxes. A box of the same block is never in a
+dashed box, since its own line reaches it.
 
 The line of each block that a formula draws on reaches its box, unless the box reaches that operator
 through another input. So ∨ also stands for the ∧ that it derives from, and ★ stands for the 𝐆 that
-it derives from. A line that crosses another line passes over it, and the line under it shows a gap.
+it derives from.
 
-In the properties block, the order of the cells forces many crossings. The lines from 𝐞ₙ to 𝐮̰
-and the lines of both complements close a region round the cells of ∧, 𝐞∞ and 𝐞ᵒ. So each line
-from these cells crosses the lines of both complements, as a check by hand found on 2026-12-06.
-These lines run as one band across the block, over the lines of the complements and of ∨, so that
-the crossings stand in one grid. A cell that four or five lines leave is wider, so that its lines
-stand 10 units apart.
+A line that crosses another line passes over it, and a hop, a short path in the colour of the page,
+makes a gap in the line under it. The Architect asked on 2026-12-06 for few crossings, spaced apart
+and away from elbows. So each crossing stands at least 40 units from each elbow and end of both its
+lines, and at least 60 units from each other crossing. Both figures are set by eye. 40 is more than
+the height of a box, 34, so that a hop does not read as part of a turn or an arrow. `checkCrossings`
+holds each crossing to its hop and to both figures. It also finds a hop on no crossing, and two
+lines that run along one another. The Progress page counts the crossings. Verified by
+`test_rga4d.nim`, suite `Internal: Library map`.
+
+The map holds 7 crossings: 1 in the bases block, 4 in the interior products and 2 in the
+properties. In the interior products, the lines from ∨ and ☆ into the weight contraction close a
+region with the top row. The four routes from the transitional products into the bulk contraction,
+the dot, the antidot and the weight expansion each cross into that region. In the properties, the
+lines from ∨ and ★ into the antisupport close a region round the cell of 𝐞ᵒ. The support takes a
+line from 𝐞ᵒ inside that region and a line from ☆ outside it, so one of them crosses. In the CGA
+part, the line from ☆ into the container crosses the line from ∨ into the center. A test holds the
+map to at most 7 crossings. Each count is the fewest that a search by hand found, and no proof shows
+that a layout under these rules cannot cross fewer lines. Where many lines leave a cell, the cell is
+wider, so that its lines stand at least 12 units apart. The cost is a top row of uneven cells.
 
 The map gives every route to a box that holds at pin, and each route is one group of lines. A solid
 line is the route that the library takes. A dashed line at full opacity is a route that a suite of
 P01 alone builds, and that suite checks it against the table of the solid line. Its group names
-that test, and `checkRoutes` finds each name that the change of P01 does not hold. A faded line is
-a route that nothing builds. A faded box is an operator that the library does not hold, and a
-faded cell feeds faded lines alone. The Architect set these kinds on 2026-12-06, and the goal with
-them: nothing faded, and one solid route into each box. `checkRoutes` holds each box to one solid
-route, and the Progress page counts the routes of each kind. Verified by `test_rga4d.nim`, suite
+that test, and `checkRoutes` finds each name that the change of P01 does not hold. A solid faded
+line is the route that the library intends into a box that it lacks. A dashed faded line is a route
+that nothing builds. A faded box is an operator that the library does not hold, and a faded cell
+feeds faded lines alone. The Architect set these kinds on 2026-12-06, and the goal with them:
+nothing faded, and one solid route into each box. `checkRoutes` holds each box that the library
+holds to one route that the library takes. It holds each box that the library lacks to one route
+that the library intends. No test reaches a box that the library lacks, since no table there can be
+checked. The Progress page counts the routes of each kind. Verified by `test_rga4d.nim`, suite
 `Internal: Library map`.
 
 The center norm has no formula in the library, so its box has no line. The cocarrier as the carrier
-of the antidual, (𝐮☆)⊟, has no test yet, so its route stays faded. So do the routes into the
-angle, the distance, the motor and the flector, which the library does not hold. A dashed route
+of the antidual, (𝐮☆)⊟, has no test yet, so its route stays dashed and faded. The library does not
+hold the angle, the distance, the motor and the flector, so the route into each is the one that the
+library intends. A dashed route
 that holds in RGA alone has its formula in brown.
 
 The last three blocks hold the measures, the projections and the motion operators. Of the
