@@ -51,8 +51,8 @@ const
     (card: "Chain, same name · low", positive: 0.7400),
   ]
     ## Floor turns plan carries each rig sweep from rest, at band of its hold, way that turns
-    ##   positive, follow turning: furthest of every style toward all sweep asks (`walk.MOST`), own path
-    ##   and its mirror's (`walk.pathsFor`), engine standing each moment (`walk.replayedWay`,
+    ##   positive, follow turning: furthest of every style toward all sweep asks (`walk.MOST`), own
+    ##   path and its mirror's (`walk.pathsFor`), engine standing each moment (`walk.replayedWay`,
     ##   `rigid.gives`), each chain through swan its card draws (`rig.sweptSwan`).  Rig keeps that
     ##   way alone (`seen.shown`), so table floors no other.
     ##   Keyed by card and level as rig names its sweep, in order of `design/rig.SHOWN`, so
