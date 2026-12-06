@@ -36,16 +36,16 @@ when IS_CONFORMAL:
 when isMainModule:
   proc main() = discard
 """
-    ## Shapes of `pga/algebra.nim` of PGA library at `3d9696e`: marks of its author on lines 7,
-    ##   10 and 12, type with trailing doc, and private symbol under `when`.
+    ## Replicate shapes of `pga/algebra.nim` of PGA library at `3d9696e`: marks of its author on
+    ##   lines 7, 10 and 12, type with trailing doc, and private symbol under `when`.
   OPERATORS = "import std/[macros, math, options]\n\n" &
     "import ./[algebra {.all.}, cayleys {.all.}, emitters, multivectors]\n"
-    ## Imports of `pga/operators.nim:10` of PGA library at `3d9696e`; `algebra {.all.}` reaches
-    ##   nothing there (rule 7 of #443).
-  SUITES = "import ../pga\nimport ../pga/[algebra {.all.}, multivectors {.all.}, operators]\n"
-    ## Imports of `tests/suites.nim:11` of PGA library at `3d9696e`; `multivectors {.all.}`
+    ## Quote imports of `pga/operators.nim:10` of PGA library at `3d9696e`; `algebra {.all.}`
     ##   reaches nothing there (rule 7 of #443).
-  ROOT_FIXTURE = "/r"  ## Root of package answers of hand name.
+  SUITES = "import ../pga\nimport ../pga/[algebra {.all.}, multivectors {.all.}, operators]\n"
+    ## Quote imports of `tests/suites.nim:11` of PGA library at `3d9696e`; `multivectors {.all.}`
+    ##   reaches nothing there (rule 7 of #443).
+  ROOT_FIXTURE = "/r"  ## Locate root of package answers of hand name.
 
 
 func at(source, text: string): (int, int) =

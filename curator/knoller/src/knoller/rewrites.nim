@@ -52,29 +52,33 @@ import ./[edits, form, rules, symbols, tokens, views]
 
 type  #  TODO: Document.
   Rename* = object  ## Define rename to plan: declaration site, old and new name, rule.
-    path*: string  ## Repository-relative path of declaring file.
-    line*: int  ## One-based line of declared name.
-    column*: int  ## Zero-based byte column of declared name.
+    path*: string  ## Locate declaring file by repository-relative path.
+    line*: int  ## Locate declared name by one-based line.
+    column*: int  ## Locate declared name by zero-based byte column.
     name*: string  ## Name as declared.
     renamed*: string  ## Name rule gives.
-    rule*: Rule  ## Rule rename fixes, which report of each edit names.
-    is_local*: bool  ## Binding no other module can name, so scope is declaring file alone.
+    rule*: Rule  ## Name rule rename fixes, which report of each edit names.
+    is_local*: bool
+      ## Tell whether no other module can name binding, so scope is declaring file alone.
 
   Plan* = object  ## Define rename planned, or refused with reason.
     rename*: Rename
-    edits*: Table[string, seq[Edit]]  ## Edits of each file rename writes.
-    lines*: seq[(string, int)]  ## Path and one-based line of each edit, for reports.
-    refusal*: string  ## Why rename is refused; empty where planned.
+    edits*: Table[string, seq[Edit]]  ## Hold edits of each file rename writes.
+    lines*: seq[(string, int)]  ## List path and one-based line of each edit, for reports.
+    refusal*: string  ## Say why rename is refused; empty where planned.
     is_clash*: bool
-      ## Whether fix refuses new name itself: it stands, shadows global, or no rename may take it.
+      ## Tell whether fix refuses new name itself: it stands, shadows global, or no rename may
+      ##   take it.
 
 
 const  #  TODO: Document.
   NAME_RESULT = "result"  ## Name compiler declares in each routine returning value.
-  HELP_REFUSED = "rename by hand, since "  ## Help of finding whose rename fix refuses, before why.
+  HELP_REFUSED = "rename by hand, since "
+    ## Give help of finding whose rename fix refuses, before why.
   HELP_CLASH = "rename by hand to another name, since "
-    ## Help of finding whose new name fix refuses itself, before why.
-  KIND_MEMBER = "skEnumField"  ## Kind of enum member, which bare name reaches unless enum is pure.
+    ## Give help of finding whose new name fix refuses itself, before why.
+  KIND_MEMBER = "skEnumField"
+    ## Name kind of enum member, which bare name reaches unless enum is pure.
 
 
 func isIdentical(a, b: Symbol): bool =

@@ -63,27 +63,29 @@ import ./[declared, edits, reports, symbols, tokens, views]
 
 type  #  TODO: Document.
   Pures* = object  ## Define what compiler tells pure routine rule of one file.
-    reason*: string  ## Why compiler proved nothing for file; empty where it proved.
+    reason*: string  ## Say why compiler proved nothing for file; empty where it proved.
     sites*: seq[(int, int)]
-      ## One-based line and zero-based byte column of `proc` of each routine compiler checks as
+      ## List one-based line and zero-based byte column of `proc` of each routine compiler checks as
       ##   `func`.
     pointing*: seq[(int, int)]
-      ## One-based line and zero-based byte column of `func` of each routine whose parameter type
-      ##   points, so it is `proc` (ruling `D5 a` of #980).
+      ## List one-based line and zero-based byte column of `func` of each routine whose parameter
+      ##   type points, so it is `proc` (ruling `D5 a` of #980).
 
   Routine = object  ## Define `proc` declaration: site, name, and tokens of its body.
-    site: (int, int)  ## One-based line and zero-based byte column of `proc`.
+    site: (int, int)  ## Locate `proc` by one-based line and zero-based byte column.
     name: string
-    first: int  ## Index of `proc` token.
-    body: seq[int]  ## Index of each token of body, comment left out.
-    defaults: seq[int]  ## Index of each token of default of each parameter, comment left out.
-    lines: Slice[int]  ## Zero-based lines from `proc` to end of body.
+    first: int  ## Locate `proc` token by index.
+    body: seq[int]  ## List index of each token of body, comment left out.
+    defaults: seq[int]  ## List index of each token of default of each parameter, comment left out.
+    lines: Slice[int]  ## Span zero-based lines from `proc` to end of body.
     types: seq[string]
-      ## Type of each parameter group as written; group its default alone types reads as `typeof`
-      ##   of default. Compiler reads `var` type as type it holds, so `var` of `ref` points too.
+      ## List type of each parameter group as written; group its default alone types reads as
+      ##   `typeof` of default. Compiler reads `var` type as type it holds, so `var` of `ref`
+      ##   points too.
       ##   Type naming generic parameter of routine is left out, since no scope at end of module
       ##   names it.
-    is_candidate: bool  ## Shape admits it: body, no foreign pragma, no routine taken, own code.
+    is_candidate: bool
+      ## Tell whether shape admits it: body, no foreign pragma, no routine taken, own code.
 
 
 const  #  TODO: Document.
@@ -103,7 +105,7 @@ const  #  TODO: Document.
     "atomicLoad", "atomicStore", "fetchAdd", "fetchSub", "compareExchange", "Channel", "send",
     "recv", "tryRecv", "trySend", "spawn", "createThread", "joinThread", "joinThreads",
   ]
-    ## Names of effect beyond parameters: output, input, files, clock, random numbers,
+    ## List names of effect beyond parameters: output, input, files, clock, random numbers,
     ##   environment, process, address, and lock, wait and signal (STYLE.md §1).
   TRANSFORMS = [
     "abs", "add", "assert", "card", "chr", "clamp", "cmp", "compiles", "contains", "dec",
@@ -125,34 +127,35 @@ const  #  TODO: Document.
     "isNone", "isSome", "none", "some", "collect", "fmt", "hash", "countSetBits", "runeLen",
     "toRunes",
   ]
-    ## Routines of standard library that transform their arguments alone, which candidate may
+    ## List routines of standard library that transform their arguments alone, which candidate may
     ##   call though project declares none of them.
   TYPES_BUILTIN = [
     "bool", "byte", "char", "cint", "cstring", "float", "float32", "float64", "int", "int16",
     "int32", "int64", "int8", "Natural", "Positive", "string", "uint", "uint16", "uint32",
     "uint64", "uint8",
   ]
-    ## Types `system` declares, whose call is conversion rather than routine.
+    ## List types `system` declares, whose call is conversion rather than routine.
   MARKS_EMITTED = ["compiles", "genAst", "quote"]
-    ## Calls whose block holds code macro emits, or code whose compile is itself under test.
-  KEYWORD_PROC = "proc"  ## Keyword of routine rule reads.
-  KEYWORD_FUNC = "func"  ## Keyword fixer writes for it.
-  NAME_POINTING = "knollerPointing"  ## Template of check, under name no source of project takes.
+    ## List calls whose block holds code macro emits, or code whose compile is itself under test.
+  KEYWORD_PROC = "proc"  ## Spell keyword of routine rule reads.
+  KEYWORD_FUNC = "func"  ## Spell keyword fixer writes for it.
+  NAME_POINTING = "knollerPointing"
+    ## Name template of check, under name no source of project takes.
   CHECK_POINTING = "\nfrom std/typetraits import nil\n\ntemplate " & NAME_POINTING &
     "(t: typedesc): bool =\n  typetraits.distinctBase(t) is ref or " &
     "typetraits.distinctBase(t) is ptr or\n    typetraits.distinctBase(t) is pointer\n"
-    ## Template written after source: whether type points, distinct one included.
+    ## Hold template written after source: whether type points, distinct one included.
   MESSAGE_POINTING = "parameter of `ref` or `ptr` type keeps routine `proc`"
-    ## Error of check whose type points.
+    ## Spell error of check whose type points.
   WORDS_PLAIN = [
     "array", "CountTable", "HashSet", "HSlice", "lent", "openArray", "Option", "OrderedSet",
     "OrderedTable", "range", "seq", "set", "sink", "Slice", "static", "Table", "tuple", "type",
     "typedesc", "typeof", "var", "varargs",
   ]
-    ## Words of type that point at nothing: container of value and modifier, whose argument
+    ## List words of type that point at nothing: container of value and modifier, whose argument
     ##   decides alone; container of `ref` keeps no `proc` (ruling `D1 a` of #980).
   SEPARATORS_TYPE = {' ', '[', ']', ',', '(', ')', ':', '.', '*', '{', '}', '=', '\n', '"', '\''}
-    ## Characters between words of type as written.
+    ## List characters between words of type as written.
 
 
 func ids(names: openArray[string]): HashSet[string] =
@@ -430,8 +433,8 @@ func probed(
 
 
 func isAskedPointing(routine: Routine): bool =
-  ## Whether shape admits routine and one of its parameter types names more than builtin type,
-  ##   number and plain word, so compiler answers whether it points.
+  ## Decide whether shape admits routine and one of its parameter types names more than builtin
+  ##   type, number and plain word, so compiler answers whether it points.
   let builtins = TYPES_BUILTIN.ids
   routine.is_candidate and routine.types.anyIt(
     it.split(SEPARATORS_TYPE).anyIt(
@@ -442,7 +445,7 @@ func isAskedPointing(routine: Routine): bool =
 
 
 func isPointingAsked*(source: string): bool =
-  ## Whether compiler answers for some `func` of source whether its parameter type points.
+  ## Decide whether compiler answers for some `func` of source whether its parameter type points.
   source.routines(KEYWORD_FUNC).anyIt(it.isAskedPointing)
 
 

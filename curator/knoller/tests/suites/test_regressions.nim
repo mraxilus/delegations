@@ -16,8 +16,8 @@ import ./sources
 
 
 const  #  TODO: Document.
-  NIM = getCurrentCompilerExe()  ## Compiler building suite, at pin, whose parser answers.
-  HEAD = "{.experimental: \"strictFuncs\".}\n\n"  ## Opening of module chain writes nothing to.
+  NIM = getCurrentCompilerExe()  ## Locate compiler building suite, at pin, whose parser answers.
+  HEAD = "{.experimental: \"strictFuncs\".}\n\n"  ## Open module chain writes nothing to.
   DISTANCES =
     HEAD &
     "suite \"S\":\n" &
@@ -29,7 +29,7 @@ const  #  TODO: Document.
     "          distance_b = (|∙ ⊖(𝐦 ∧ 𝐧)) + (|∘ (𝐦 ∧ ⊖𝐧))\n" &
     "          distance_b_unitized = (^distance_b){Grade.scalar}\n" &
     "        check distance_a =~ distance_b_unitized\n"
-    ## Lines 325 to 332 of `tests/suites.nim` of PGA library at `d9be8ae`, in suite.
+    ## Quote lines 325 to 332 of `tests/suites.nim` of PGA library at `d9be8ae`, in suite.
   PRODUCT =
     HEAD &
     "func constructAnti(cayley: Cayley2D; complements: Chiral[Cayley1D]): Cayley2D" &
@@ -52,7 +52,7 @@ const  #  TODO: Document.
     "            product_to.is_negated\n" &
     "          )\n" &
     "        )\n"
-    ## Lines 262 to 279 of `pga/cayleys.nim` at `d9be8ae`: chain of `xor` in call of line 271.
+    ## Quote lines 262 to 279 of `pga/cayleys.nim` at `d9be8ae`: chain of `xor` in call of line 271.
   ASSERTS =
     HEAD &
     "static:\n" &
@@ -61,7 +61,7 @@ const  #  TODO: Document.
     "  doAssert IS_RIGID or DIMENSIONS >= 3,\n" &
     "    &\"Conformal Geometric Algebras must have dimensionality of 3 or more \" &\n" &
     "    &\"(2 Conformal + 1 Euclidean); got `{DIMENSIONS}`.\"\n"
-    ## Lines 93 to 98 of `pga/algebra.nim` at `d9be8ae`: messages as chains of `&`.
+    ## Quote lines 93 to 98 of `pga/algebra.nim` at `d9be8ae`: messages as chains of `&`.
   FILTERS =
     HEAD &
     "proc p() =\n" &
@@ -72,7 +72,7 @@ const  #  TODO: Document.
     "      if ((as_exclusions and int(flags_overlap) != 0) or\n" &
     "          (not as_exclusions and int(flags_overlap) == 0)):\n" &
     "        should_filter = true\n"
-    ## Lines 727 to 731 of `pga/cayleys.nim` at `d9be8ae`, in routine.
+    ## Quote lines 727 to 731 of `pga/cayleys.nim` at `d9be8ae`, in routine.
   TABLE =
     "## Property operators:\n" &
     "##   |-----|-------------------|-------------|\n" &
@@ -89,13 +89,13 @@ const  #  TODO: Document.
     "##   |-----|-------------------|-------------|\n" &
     "\n" &
     "{.experimental: \"strictFuncs\".}\n"
-    ## Lines 89 to 101 of `pga.nim` at `d9be8ae`, operator table of module doc (#526).
+    ## Quote lines 89 to 101 of `pga.nim` at `d9be8ae`, operator table of module doc (#526).
   DIGITS =
     HEAD &
     "func toDigits(b: Basis): BasisDigits {.compileTime, noinit.} =\n" &
     "  ## Convert basis to ordered digit representation.\n" &
     "  toBasisDigits(($b)[1 .. ^1])\n"
-    ## Lines 268 to 270 of `pga/algebra.nim` at `d9be8ae`.
+    ## Quote lines 268 to 270 of `pga/algebra.nim` at `d9be8ae`.
   PARITY =
     HEAD &
     "func isNegatedFromOrderLexicographic(b: Basis): bool {.compileTime.} =\n" &
@@ -113,17 +113,17 @@ const  #  TODO: Document.
     "      result[basis] = inversions mod 2 == 1\n" &
     "    lut\n" &
     "  lut_parity_by_basis[b]\n"
-    ## Lines 800 to 810 of `pga/cayleys.nim` at `d9be8ae`, routine closed after.
+    ## Quote lines 800 to 810 of `pga/cayleys.nim` at `d9be8ae`, routine closed after.
   ELEMENTS =
     HEAD &
     "var MULTIVECTORS: array[SAMPLES, Multivector]\n" &
     "for i in 1 .. len(ELEMENTS): MULTIVECTORS[i] = ELEMENTS[Basis(i - 1)]\n"
-    ## Lines 29 and 30 of `tests/suites.nim` at `d9be8ae`.
+    ## Quote lines 29 and 30 of `tests/suites.nim` at `d9be8ae`.
   SCALAR =
     HEAD &
     "template scalar*[I: Basis | Grade | GradeAnti](t: typedesc[I]): I = I.low\n" &
     "  ## Alias scalar's basis and (anti)grade indices (e.g. `Basis.low`).\n"
-    ## Lines 312 and 313 of `pga/algebra.nim` at `d9be8ae`.
+    ## Quote lines 312 and 313 of `pga/algebra.nim` at `d9be8ae`.
   BORROWS =
     HEAD &
     "# Borrow functions for performing basic operations on grades.\n" &
@@ -136,7 +136,7 @@ const  #  TODO: Document.
     "  func `==`*(g, h: T): bool {.borrow.}\n" &
     "borrowGradeOperations(Grade)\n" &
     "borrowGradeOperations(GradeAnti)\n"
-    ## Lines 125 to 134 of `pga/algebra.nim` at `d9be8ae` (ruling 4 of #533).
+    ## Quote lines 125 to 134 of `pga/algebra.nim` at `d9be8ae` (ruling 4 of #533).
   ENUM =
     HEAD &
     "func emitEnumBasis(vectors: seq[BasisDigits]): NimNode {.compileTime, noinit.} =\n" &
@@ -147,7 +147,7 @@ const  #  TODO: Document.
     "    public = true,\n" &
     "    pure = true,\n" &
     "  )\n"
-    ## Lines 209 to 216 of `pga/algebra.nim` at `d9be8ae`: `newEnum(` call of line 211.
+    ## Quote lines 209 to 216 of `pga/algebra.nim` at `d9be8ae`: `newEnum(` call of line 211.
   ANTI =
     HEAD &
     "func constructAnti(cayley: Cayley1D; complements: Chiral[Cayley1D]): Cayley1D" &
@@ -163,7 +163,7 @@ const  #  TODO: Document.
     "        basis: b_to.basis, is_negated: b_from.is_negated xor term.is_negated xor" &
     " b_to.is_negated\n" &
     "      )\n"
-    ## Lines 250 to 259 of `pga/cayleys.nim` at `d9be8ae`: `BasisSigned(` call of line 257.
+    ## Quote lines 250 to 259 of `pga/cayleys.nim` at `d9be8ae`: `BasisSigned(` call of line 257.
   INTERIOR =
     HEAD &
     "proc p() =\n" &
@@ -175,7 +175,7 @@ const  #  TODO: Document.
     "          basis: term.basis,\n" &
     "          is_negated: dual_signed.is_negated xor term.is_negated,\n" &
     "        ))\n"
-    ## Lines 389 to 393 of `pga/cayleys.nim` at `d9be8ae`, in routine.
+    ## Quote lines 389 to 393 of `pga/cayleys.nim` at `d9be8ae`, in routine.
   ALGEBRAS =
     HEAD &
     "proc p() =\n" &
@@ -183,14 +183,14 @@ const  #  TODO: Document.
     "  block:\n" &
     "      for i in 1 ..< len(prev):\n" &
     "        curr.add(prev[i] & prev[i-1].map(digits => digits & digit_new))\n"
-    ## Lines 179 and 180 of `pga/algebra.nim` at `d9be8ae`, in routine.
+    ## Quote lines 179 and 180 of `pga/algebra.nim` at `d9be8ae`, in routine.
   WEDGES =
     HEAD &
     "proc p() =\n" &
     "  ## Do.\n" &
     "  block:\n" &
     "        check (∙𝐦 + ∘𝐦 + ■𝐦 + □𝐦) ∧ (∙𝐧 + ∘𝐧 + ■(𝐧) + □(𝐧)) =~ 𝐦 ∧ 𝐧  # 2.68\n"
-    ## Line 258 of `tests/suites.nim` at `d9be8ae`, in routine.
+    ## Quote line 258 of `tests/suites.nim` at `d9be8ae`, in routine.
   MASK =
     HEAD &
     "proc p() =\n" &
@@ -198,7 +198,7 @@ const  #  TODO: Document.
     "    let\n" &
     "      mask = not ((2'u^(DIMENSIONS)) - 1)\n" &
     "      digits_invalid = (flags and mask)\n"
-    ## Lines 256 to 258 of `pga/algebra.nim` at `d9be8ae`, in routine.
+    ## Quote lines 256 to 258 of `pga/algebra.nim` at `d9be8ae`, in routine.
   FLAGS =
     HEAD &
     "  ## Convert digits to binary flag representation of present 1-vectors.\n" &
@@ -207,14 +207,14 @@ const  #  TODO: Document.
     "    if char(ord('0')+i) in b:\n" &
     "      flags = flags or (1'u shl (i-1))\n" &
     "  toBasisFlags(flags)\n"
-    ## Lines 284 to 289 of `pga/algebra.nim` at `d9be8ae`.
+    ## Quote lines 284 to 289 of `pga/algebra.nim` at `d9be8ae`.
   COMPLEMENTS =
     HEAD &
     "proc p() =\n" &
     "  ## Do.\n" &
     "  for b, 𝐮 in enumerateBasis():\n" &
     "      check \\(/𝐮) =~ 𝐮  # 2.22a\n"
-    ## Line 194 of `tests/suites.nim` at `d9be8ae`, in its loop.
+    ## Quote line 194 of `tests/suites.nim` at `d9be8ae`, in its loop.
   NORMALIZED =
     HEAD &
     "proc p() =\n" &
@@ -223,7 +223,7 @@ const  #  TODO: Document.
     "    block:\n" &
     "        if 𝑡 != 0:\n" &
     "          check ^(|𝐦) =~ initElement(Basis.scalar, 𝐬/𝑡) + 𝟙  # 2.94\n"
-    ## Lines 319 and 320 of `tests/suites.nim` at `d9be8ae`, in routine.
+    ## Quote lines 319 and 320 of `tests/suites.nim` at `d9be8ae`, in routine.
   LINKS =
     HEAD &
     "proc p() =\n" &
@@ -234,7 +234,7 @@ const  #  TODO: Document.
     "        task = SETTLES[i]\n" &
     "        links = @(PAIRS[task.pair][0])\n" &
     "        is_away = PAIRS[task.pair][1]\n"
-    ## Lines 77 to 80 of `tests/test_read.nim` of `dance_ontology` (#539), in routine.
+    ## Quote lines 77 to 80 of `tests/test_read.nim` of `dance_ontology` (#539), in routine.
   ANTISCALAR =
     HEAD &
     "proc p() =\n" &
@@ -244,22 +244,22 @@ const  #  TODO: Document.
     "      for c in Basis:\n" &
     "        𝐮̅[c] = float(-1^(int(b.grade) * int(b.gradeAnti))) * 𝐮̅[c]\n" &
     "      check \\𝐮 =~ 𝐮̅\n"
-    ## Lines 186 to 189 of `tests/suites.nim` at `d9be8ae`, in routine.
+    ## Quote lines 186 to 189 of `tests/suites.nim` at `d9be8ae`, in routine.
   BARE = HEAD & "func f(): bool =\n  ## Decide.\n  a or\n      b\n"
-    ## Value that ends routine, as Architect answered on ruling 2.
+    ## End routine with value, as Architect answered on ruling 2.
   HEADED =
     HEAD & "proc p() =\n  ## Do.\n" &
     "  if check(a_long_name, first_condition or second_condition or\n" &
     "    second_condition and first_condition):\n    echo a_long_name\n"
-    ## Block head of ruling 10, whose last line stands at body's indent.
+    ## Hold block head of ruling 10, whose last line stands at body's indent.
   SIGILS =
     HEAD & "let\n  s = @(x.items)  ## Items.\n  t = @(f(a))  ## Call.\n" &
     "  u = @@(x[0])  ## Element.\n  v = @(x)  ## Value.\n"
-    ## Cases of #541, test commit `8bb10aea`, under one `let`.
+    ## Gather cases of #541, test commit `8bb10aea`, under one `let`.
   POWERS =
     HEAD & "let\n  p = -1 ^ (k)  ## Sign.\n  q = -1 ^ (a * b)  ## Sign.\n" &
     "  r = a ^ -b  ## Power.\n"
-    ## Examples of ruling 12, as Architect corrected them, under one `let`.
+    ## Gather examples of ruling 12, as Architect corrected them, under one `let`.
   MESH =HEAD &
     "proc p() =\n" &
     "  block:\n" &
@@ -292,8 +292,8 @@ const  #  TODO: Document.
     " else: 1.0)\n" &
     "        offset_across = generator.rand(-1.5 .. 1.5)*radius\n" &
     "        offset_along = generator.rand(-1.5 .. 1.5)*radius\n"
-    ## Lines 516 to 540 of `tests/suites/test_mesh.nim` of `rga_visualiser` at `a440fb8` (#521),
-    ##   in routine; line 538 of file is line 27 here.
+    ## Quote lines 516 to 540 of `tests/suites/test_mesh.nim` of `rga_visualiser` at `a440fb8`
+    ##   (#521), in routine; line 538 of file is line 27 here.
   STUB =
       "discard \"\"\"\n" &
       "action: run\n" &
@@ -301,8 +301,8 @@ const  #  TODO: Document.
       "matrix: \"-d:pga.dimensions=3 -d:pga.is_conformal=false\"\n" &
       "\"\"\"\n" &
       "include \"../suites.nim\""
-    ## Whole `tests/rga3d/test_rga3d.nim` of PGA library at `d9be8ae`, no newline after its last
-    ##   line (#443).
+    ## Quote whole `tests/rga3d/test_rga3d.nim` of PGA library at `d9be8ae`, no newline after its
+    ##   last line (#443).
 
   USED_IN =
     HEAD &
@@ -321,7 +321,7 @@ const  #  TODO: Document.
     "template `[]`(b: BasisDigits, i: int): char {.used.} = string(b)[i]  # Used in" &
     " cayleys.nim.\n" &
     "template `in`(c: char, b: BasisDigits): bool = c in string(b)\n"
-    ## Lines 118 to 128 of `pga/algebra.nim` of PGA library at `3d9696e` (rule 2 of #443).
+    ## Quote lines 118 to 128 of `pga/algebra.nim` of PGA library at `3d9696e` (rule 2 of #443).
   PRIMITIVES =
     HEAD &
     "# TODO: Represent multivector primitives using more compact data types.\n" &
@@ -333,7 +333,7 @@ const  #  TODO: Document.
     "#   Perhaps base library should only contain full multivector operations for simplicity?\n" &
     "#     I.e. to serve more as learning reference, optimising where necessary.\n" &
     "# TODO: Implement SIMD cayley table based macros for operating on arrays of Multivectors.\n"
-    ## Lines 3 to 11 of `pga/multivectors.nim` at `3d9696e` (rule 3 of #443).
+    ## Quote lines 3 to 11 of `pga/multivectors.nim` at `3d9696e` (rule 3 of #443).
   EXOMORPHISM =
     HEAD &
     "func constructExomorphismMetric(metric: Cayley1D): Cayley1D {.compileTime, noinit.} =\n" &
@@ -367,7 +367,7 @@ const  #  TODO: Document.
     "        product = multiplyExterior(product.basis, bases[i])\n" &
     "\n" &
     "    result[operand] = @[product.basis]\n"
-    ## Lines 357 to 387 of `pga/cayleys.nim` at `3d9696e` (rule 4 of #443).
+    ## Quote lines 357 to 387 of `pga/cayleys.nim` at `3d9696e` (rule 4 of #443).
   BASIS_FLAGS =
     HEAD &
     "func toBasis(b: BasisFlags): Basis {.compileTime, noinit.} =\n" &
@@ -380,13 +380,13 @@ const  #  TODO: Document.
     "\n" &
     "  doAssert lut_basis_by_flags[b].isSome, &\"Found invalid basis flags: {int(b):b}\"\n" &
     "  lut_basis_by_flags[b].get\n"
-    ## Lines 235 to 244 of `pga/algebra.nim` at `3d9696e` (rule 6 of #443).
+    ## Quote lines 235 to 244 of `pga/algebra.nim` at `3d9696e` (rule 6 of #443).
   ORDER =
     HEAD &
     "## Define type definition for transwedge order.\n" &
     "type Order = distinct range[0..DIMENSIONS]\n" &
     "#func `<=`(a, b: Order): bool {.borrow.}\n"
-    ## Lines 46 to 48 of `pga/cayleys.nim` at `3d9696e` (rule 5 of #443).
+    ## Quote lines 46 to 48 of `pga/cayleys.nim` at `3d9696e` (rule 5 of #443).
   COMPLEMENT =
     HEAD &
     "func complement(b: Basis, chirality: Chirality): BasisSigned {.compileTime.} =\n" &
@@ -398,7 +398,7 @@ const  #  TODO: Document.
     "      of Chirality.Left: multiplyExterior(antibasis, b.toSigned)\n" &
     "      of Chirality.Right: multiplyExterior(b.toSigned, antibasis)\n" &
     "  BasisSigned(basis: antibasis.basis, is_negated: antiscalar.basis.is_negated)\n"
-    ## Lines 613 to 621 of `pga/cayleys.nim` at `3d9696e` (rules 8 and 15 of #443).
+    ## Quote lines 613 to 621 of `pga/cayleys.nim` at `3d9696e` (rules 8 and 15 of #443).
   TARGET_COMPOUND =
     HEAD &
     "proc p() =\n" &
@@ -406,7 +406,8 @@ const  #  TODO: Document.
     "  for 𝐦, _, _ in sampleMultivectors():\n" &
     "    if 𝑡 != 0:\n" &
     "      check ^((|𝐦).toMultivector) =~ initElement(Basis.scalar, 𝐬 / 𝑡) + 𝟙  # 2.94\n"
-    ## Lines 338, 343 and 344 of `tests/suites.nim` at `3d9696e`, in routine (rule 15 of #443).
+    ## Quote lines 338, 343 and 344 of `tests/suites.nim` at `3d9696e`, in routine
+    ##   (rule 15 of #443).
   GRADES =
     HEAD &
     "suite \"Chapter 2\":\n" &
@@ -424,7 +425,7 @@ const  #  TODO: Document.
     "    for b, c, 𝐮, 𝐯 in enumerateBasisPair():\n" &
     "      if b.gradeAnti == GradeAnti(1) and c.gradeAnti == GradeAnti(1):\n" &
     "        check 𝐮 ∨ 𝐯 =~ -(𝐯 ∨ 𝐮)\n"
-    ## Lines 140 to 149 and 259 to 262 of `tests/suites.nim` at `3d9696e` (rule 9 of #443).
+    ## Quote lines 140 to 149 and 259 to 262 of `tests/suites.nim` at `3d9696e` (rule 9 of #443).
   CUTS =
     HEAD &
     "type\n" &
@@ -457,12 +458,12 @@ const  #  TODO: Document.
     "  ## Construct element.\n" &
     "  let 𝐦_grade = b.grade\n" &
     "  Multivector(𝐦_grade)\n"
-    ## Names and calls of lines 34 and 35 of `pga/cayleys.nim`, 44 to 55 of `pga/emitters.nim`,
-    ##   371, 372, 398, 405 and 411 of `pga/operators.nim` and 392 of `tests/suites.nim` at
-    ##   `3d9696e`, gathered in one module, which declares wrapper and constructor as library
-    ##   does, so one package holds them (rules 8 and 15 of #443).
+    ## Quote names and calls of lines 34 and 35 of `pga/cayleys.nim`, 44 to 55 of
+    ##   `pga/emitters.nim`, 371, 372, 398, 405 and 411 of `pga/operators.nim` and 392 of
+    ##   `tests/suites.nim` at `3d9696e`, gathered in one module, which declares wrapper and
+    ##   constructor as library does, so one package holds them (rules 8 and 15 of #443).
 
-var KNOWN = Proofs()  ## Answers of parser by source, held across cases, as one run holds them.
+var KNOWN = Proofs()  ## Cache answers of parser by source across cases, as one run holds them.
 
 
 func staged(source: string): string =

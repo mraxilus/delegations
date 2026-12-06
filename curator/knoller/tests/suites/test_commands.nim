@@ -8,7 +8,7 @@ import std/[sequtils, strutils, unittest]
 import ../../src/knoller/[commands, reports]
 
 
-const HEAD = "proc p() =\n"  ## Routine whose body holds each case, as statements.
+const HEAD = "proc p() =\n"  ## Open routine whose body holds each case, as statements.
 
 
 func fixed(source: string): string =

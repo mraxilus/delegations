@@ -26,13 +26,13 @@ import ./[reports, views]
 
 
 const  #  TODO: Document.
-  CALL_SKIP = "skip()"  ## Call marking test skipped, which run prints as `[SKIPPED]`.
-  WORD_GAP = "TODO"  ## Word of comment naming gap of coverage.
-  PREFIX_PLACEHOLDER = "TODO:"  ## Opening of name of placeholder test, which gives its reason.
-  HEAD_GENERATED = "quote do:"  ## Ending of line whose block is generated code.
-  GUARD_MAIN = "isMainModule"  ## Condition of entry block, which names no configuration.
-  CHARS_NAME = IdentChars + {'\x80' .. '\xFF'}  ## Bytes Nim reads as part of name.
-  BRANCHES = ["if ", "when ", "elif ", "else"]  ## Openings of head of branch that may skip whole.
+  CALL_SKIP = "skip()"  ## Name call marking test skipped, which run prints as `[SKIPPED]`.
+  WORD_GAP = "TODO"  ## Name gap of coverage, as word of comment.
+  PREFIX_PLACEHOLDER = "TODO:"  ## Open name of placeholder test, which gives its reason.
+  HEAD_GENERATED = "quote do:"  ## Spell ending of line whose block is generated code.
+  GUARD_MAIN = "isMainModule"  ## Guard entry block, as condition that names no configuration.
+  CHARS_NAME = IdentChars + {'\x80' .. '\xFF'}  ## List bytes Nim reads as part of name.
+  BRANCHES = ["if ", "when ", "elif ", "else"]  ## Open head of branch that may skip whole.
   MESSAGE_SKIP = "Skip carries its reason, so run shows why test skips; got `"
   MESSAGE_GAP = "Gap in coverage is placeholder test that skips, so run shows it; got `"
   MESSAGE_GATE = "Test that cannot run under configuration skips there, so run keeps it; got `"

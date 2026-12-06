@@ -13,7 +13,7 @@ import ./stubs
 const LINKS =
   "      let\n        task = SETTLES[i]\n        links = @(PAIRS[task.pair][0])\n" &
   "        is_away = PAIRS[task.pair][1]\n"
-  ## Lines 77 to 80 of `tests/test_read.nim` of `dance_ontology` (#539), as found.
+  ## Quote lines 77 to 80 of `tests/test_read.nim` of `dance_ontology` (#539), as found.
 
 
 func proofsStubbed(source: string): Proofs =

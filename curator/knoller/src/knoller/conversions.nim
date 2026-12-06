@@ -32,19 +32,21 @@ import ./[edits, form, reports, rules, spacing, symbols, tokens]
 type  #  TODO: Document.
 
   Candidate = object  ## Define `x.T` text cannot settle: receiver, dot and type name tokens.
-    first: int  ## Index of receiver's first token.
-    last: int  ## Index of receiver's last token.
-    dot: int  ## Index of `.`.
-    name: int  ## Index of type name.
-    is_global: bool  ## Receiver ends on name of global, which check passes over for now.
+    first: int  ## Locate receiver's first token by index.
+    last: int  ## Locate receiver's last token by index.
+    dot: int  ## Locate `.` by index.
+    name: int  ## Locate type name by index.
+    is_global: bool
+      ## Tell whether receiver ends on name of global, which check passes over for now.
 
   Conversion = object  ## Define `x.T` semantic pass settles: line, edits writing `T(x)`.
-    line: int  ## Zero-based line of `.`.
-    first: int  ## Byte offset of conversion as written.
-    after: int  ## Byte offset after conversion as written.
+    line: int  ## Locate `.` by zero-based line.
+    first: int  ## Locate conversion as written by byte offset.
+    after: int  ## Bound conversion as written by byte offset after it.
     edits: seq[Edit]
-    got: string  ## Conversion as written.
-    is_global: bool  ## Receiver ends on name of global, which check passes over for now.
+    got: string  ## Quote conversion as written.
+    is_global: bool
+      ## Tell whether receiver ends on name of global, which check passes over for now.
 
 
 const  #  TODO: Document.
@@ -54,13 +56,13 @@ const  #  TODO: Document.
     "int16", "int32", "int64", "int8", "Natural", "Positive", "string", "uint", "uint16",
     "uint32", "uint64", "uint8",
   ]
-    ## Lowercase types `system` declares; capitalised name is candidate on its case alone.
-  KINDS_TYPE = ["skType", "skGenericParam"]  ## Symbol kinds conversion name resolves to.
+    ## List lowercase types `system` declares; capitalised name is candidate on its case alone.
+  KINDS_TYPE = ["skType", "skGenericParam"]  ## List symbol kinds conversion name resolves to.
   KINDS_VALUE = [
     "skConst", "skConverter", "skEnumField", "skField", "skForVar", "skFunc", "skIterator",
     "skLet", "skMacro", "skMethod", "skParam", "skProc", "skResult", "skTemplate", "skVar",
   ]
-    ## Symbol kinds receiver's last name resolves to where it is value, or call yielding one.
+    ## List symbol kinds receiver's last name resolves to where it is value, or call yielding one.
 
 
 func isGlobal(name: string): bool =

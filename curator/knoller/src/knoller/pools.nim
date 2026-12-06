@@ -27,13 +27,13 @@ import std/[atomics, cpuinfo, typedthreads]
 
 
 type Pool[T, U] = object  ## Define jobs, answers and counter threads of pool share.
-  jobs: ptr UncheckedArray[T]  ## Jobs caller holds.
-  answers: ptr UncheckedArray[U]  ## Answer of each job, at its index.
-  raised: ptr UncheckedArray[bool]  ## Whether each job raised.
-  failures: ptr UncheckedArray[string]  ## Message of exception each job raised.
-  count: int  ## Jobs in all.
-  next: Atomic[int]  ## Index of next job any thread takes.
-  run: proc (job: T): U {.nimcall, gcsafe.}  ## Routine answering one job.
+  jobs: ptr UncheckedArray[T]  ## Reach jobs caller holds.
+  answers: ptr UncheckedArray[U]  ## Hold answer of each job, at its index.
+  raised: ptr UncheckedArray[bool]  ## Record whether each job raised.
+  failures: ptr UncheckedArray[string]  ## Record message of exception each job raised.
+  count: int  ## Count jobs in all.
+  next: Atomic[int]  ## Track next job any thread takes, by index.
+  run: proc (job: T): U {.nimcall, gcsafe.}  ## Answer one job.
 
 
 proc work[T, U](pool: ptr Pool[T, U]) {.thread.} =

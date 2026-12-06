@@ -18,20 +18,20 @@ const  #  TODO: Document.
     "    assert terms.len <= 1,\n" &
     "      &\"Attempt to convert 2D cayley to 1D with non-singleton product values;\" &\n" &
     "      &\" got `{terms}` for `{chirality}` `{operand}`.\"\n"
-    ## Lines 99 to 101 of `pga/algebra.nim` and 877 and 878 of `pga/cayleys.nim` of PGA library
-    ##   at `3d9696e`: joined, lines would hold 122 and 123 runes.
+    ## Quote lines 99 to 101 of `pga/algebra.nim` and 877 and 878 of `pga/cayleys.nim` of PGA
+    ##   library at `3d9696e`: joined, lines would hold 122 and 123 runes.
   RIG =
     "      result.text = &\"{{\\\"key\\\":\\\"{ask.key}\\\"," &
     "\\n\\\"hold\\\":\\\"{ask.key}\\\",\\n\" &\n" &
     "          &\"\\\"band\\\":\\\"{BANDS[ord(Band.Crown)]}\\\"," &
     "\\n\\\"mirror\\\":\\\"{keeper}\\\"}}\"\n"
-    ## Lines 244 and 245 of `design/rig.nim` of `dance_ontology` at `441fc785`, which fix joined
-    ##   while width check read joined line as fit.
+    ## Quote lines 244 and 245 of `design/rig.nim` of `dance_ontology` at `441fc785`, which fix
+    ##   joined while width check read joined line as fit.
   NAME =
     "func toBasisName(b: BasisDigits): string {.compileTime, noinit.} =\n" &
     "  ## Convert basis' digits to string (with S/E prefix).\n" &
     "  if len(b) == 0: \"S\" else: \"E\" & $b\n"
-    ## Lines 266 to 268 of `pga/algebra.nim` at `3d9696e`: join with no interpolated literal.
+    ## Quote lines 266 to 268 of `pga/algebra.nim` at `3d9696e`: join with no interpolated literal.
 
 
 func found(source: string): seq[(int, string)] =

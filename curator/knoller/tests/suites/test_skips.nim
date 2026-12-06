@@ -20,32 +20,33 @@ const  #  TODO: Document.
     "        check ^𝐦 =~ 𝐦 div |∘𝐦  # 2.89a\n" &
     "        check ^𝐦 =~ 𝐦 div sqrtAnti(𝐦 ∘ 𝐦)  # 2.89b\n\n" &
     "    when IS_CONFORMAL: skip()\n"
-    ## Lines 322 to 331 of `tests/suites.nim` of PGA library at `3d9696e`: skip under
+    ## Quote lines 322 to 331 of `tests/suites.nim` of PGA library at `3d9696e`: skip under
     ##   configuration that gives no reason.
   GAP =
     "  test \"Equation 2.68-70\":\n    for 𝐦, 𝐧, _ in sampleMultivectors():\n" &
     "      when IS_CONFORMAL:\n        check ∙𝐦 ∧ ∙𝐧 =~ ∙(𝐦 ∧ 𝐧)  # 2.70a\n" &
     "        # TODO: Find out how other parts should distribute (2.70b/c/d).\n"
-    ## Lines 271 to 288 of `tests/suites.nim` at `3d9696e`, rigid branch and first checks of
+    ## Quote lines 271 to 288 of `tests/suites.nim` at `3d9696e`, rigid branch and first checks of
     ##   conformal branch cut: test runs, so its TODO is gap that run never shows.
   EQUATION_445 =
     "  test \"Equation 4.45\":\n    skip()\n    # when IS_RIGID: skip()\n" &
     "    # when IS_CONFORMAL:\n    #   for 𝐦, 𝐧, 𝐨 in sampleMultivectors():\n" &
     "    #     echo &\"{𝐦=}, {|⊘𝐦=}, {sqrt(𝐦 ∘ 𝐦)=}\"\n" &
     "    #     check |⊘𝐦 =~ sqrt(𝐦 ∘ 𝐦)\n"
-    ## Lines 431 to 437 of `tests/suites.nim` at `3d9696e`: skip in every configuration, its law
-    ##   commented out below it.
+    ## Quote lines 431 to 437 of `tests/suites.nim` at `3d9696e`: skip in every configuration, its
+    ##   law commented out below it.
   PLACEHOLDER = "  test \"TODO: Add remaining chapter 2 tests\":\n    skip()\n"
-    ## Lines 419 and 420 of `tests/suites.nim` at `3d9696e`: placeholder whose name gives reason.
-  PATH = "tests/suites.nim"  ## Path under `tests` of package, where library holds its suite.
-  NIMBLE = "pga.nimble"  ## Nimble file of package, at its root.
+    ## Quote lines 419 and 420 of `tests/suites.nim` at `3d9696e`: placeholder whose name gives
+    ##   reason.
+  PATH = "tests/suites.nim"  ## Name path under `tests` of package, where library holds its suite.
+  NIMBLE = "pga.nimble"  ## Name nimble file of package, at its root.
   HELP_SKIP = "; help: give the reason of the skip in a comment on its line, or on the line " &
     "above"
-    ## Help of skip with no reason.
+    ## Give help of skip with no reason.
   HELP_GATE = "; help: give the gate an `else` branch that calls `skip()` with its reason"
-    ## Help of test under gate with no other branch.
+    ## Give help of test under gate with no other branch.
   SKIP = "skip carries its reason, so run shows why test skips; got `"
-    ## Opening of message of skip that gives no reason.
+    ## Open message of skip that gives no reason.
 
 
 func found(source: string): seq[(int, string)] =

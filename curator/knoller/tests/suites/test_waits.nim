@@ -19,7 +19,7 @@ proc settle(page: Page) {.async.} =
   await page.waitForTimeout(300)
   let sleeper = 1
 """
-  ## Nim drive calling each fixed wait in each call form, beside comment, string and name.
+  ## Hold Nim drive calling each fixed wait in each call form, beside comment, string and name.
 
 
 

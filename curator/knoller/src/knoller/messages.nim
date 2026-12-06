@@ -50,53 +50,54 @@ import ./[declared, form, precedence, reports, tokens]
 
 type  #  TODO: Document.
   Value = object  ## Define one value message echoes: where it stands, text it lacks.
-    line: int  ## Zero-based line value stands on.
-    first: int  ## Byte offset where value starts in source.
-    text: string  ## Value as written, e.g. `{manner}` or `$count`.
-    inserts: seq[(int, string)]  ## Byte offset and text of each insert; empty where none can.
+    line: int  ## Locate value by zero-based line it stands on.
+    first: int  ## Locate value by byte offset where it starts in source.
+    text: string  ## Quote value as written, e.g. `{manner}` or `$count`.
+    inserts: seq[(int, string)]  ## List byte offset and text of each insert; empty where none can.
 
   Piece = object  ## Define one operand of concatenation.
-    first: int  ## Index of first token.
-    last: int  ## Index of last token.
-    literal: int  ## Index of Text token where operand is literal; `-1` for expression.
-    is_interpolated: bool  ## Literal is `&"…"` or `fmt"…"`, whose `{…}` are values.
+    first: int  ## Locate first token by index.
+    last: int  ## Locate last token by index.
+    literal: int  ## Locate Text token by index where operand is literal; `-1` for expression.
+    is_interpolated: bool  ## Tell whether literal is `&"…"` or `fmt"…"`, whose `{…}` are values.
 
   KindRun {.pure.} = enum  ## Define what one operand of concatenation is to literal it joins into.
-    Interpolated  ## Interpolated literal, `&"…"` or `fmt"…"`, whose text joins as written.
-    Plain  ## Plain literal, whose text joins with each brace doubled.
-    Value  ## Operand that is no literal, which joins in braces.
-    Unread  ## Raw or other prefixed literal, which one literal cannot hold alike.
+    Interpolated  ## Mark interpolated literal, `&"…"` or `fmt"…"`, whose text joins as written.
+    Plain  ## Mark plain literal, whose text joins with each brace doubled.
+    Value  ## Mark operand that is no literal, which joins in braces.
+    Unread  ## Mark raw or other prefixed literal, which one literal cannot hold alike.
 
   Join = object  ## Define one concatenation joining operand or literal to interpolated literal.
-    line: int  ## Zero-based line concatenation opens on.
-    first: int  ## Byte offset where concatenation starts.
-    after: int  ## Byte offset after its end.
-    got: string  ## First operand joined to first interpolated literal, as written.
-    text: string  ## One literal concatenation joins into; empty where it stays for hand.
+    line: int  ## Locate concatenation by zero-based line it opens on.
+    first: int  ## Locate concatenation by byte offset where it starts.
+    after: int  ## Bound concatenation by byte offset after its end.
+    got: string  ## Quote first operand joined to first interpolated literal, as written.
+    text: string  ## Hold one literal concatenation joins into; empty where it stays for hand.
 
 
 const  #  TODO: Document.
-  HELP_BACKTICKS = "put the value in backticks"  ## What reader does about bare value.
-  MARKER = "; got "  ## Text message's tail follows.
-  QUOTE_LONG = "\"\"\""  ## Delimiter of long literal.
+  HELP_BACKTICKS = "put the value in backticks"  ## Tell what reader does about bare value.
+  MARKER = "; got "  ## Spell text message's tail follows.
+  QUOTE_LONG = "\"\"\""  ## Spell delimiter of long literal.
   KEYWORDS_ENDING = [
     "and", "do", "elif", "else", "if", "in", "of", "or", "return", "then", "when", "while",
   ]
-    ## Keywords ending expression operand of concatenation.
+    ## List keywords ending expression operand of concatenation.
   BACKTICK = '`'  ## Mark value stands between.
-  ENDING = " & \"`.\""  ## Literal shape appends after value ending concatenation.
+  ENDING = " & \"`.\""  ## Spell literal shape appends after value ending concatenation.
   ENDING_ECHO = " & \"`\""
-    ## Literal shape appends after value ending message, which takes form of its own (rule 6).
+    ## Spell literal shape appends after value ending message, which takes form of its own (rule 6).
   CALLS_MESSAGE = [
     ("assert", 1), ("doAssert", 1), ("error", 0), ("newException", 1), ("quit", 0),
     ("raiseAssert", 0), ("warning", 0),
   ]
-    ## Routine that takes message, and index of argument that holds it.
-  PRAGMAS_MESSAGE = ["error", "fatal", "warning"]  ## Pragmas whose value is message.
+    ## Pair routine that takes message with index of argument that holds it.
+  PRAGMAS_MESSAGE = ["error", "fatal", "warning"]  ## List pragmas whose value is message.
   PRECEDENCE_CONCATENATION = 7
-    ## Precedence of `&` (Nim manual, Operators), which each operator of shaped value exceeds.
+    ## Give precedence of `&` (Nim manual, Operators), which each operator of shaped value exceeds.
   CHARS_UNREAD = {'"', '{', '}', '\\', '`', '\n'}
-    ## Characters value cannot hold inside braces: each fails to compile there or reads otherwise.
+    ## List characters value cannot hold inside braces: each fails to compile there or reads
+    ##   otherwise.
   ESCAPES_NUMERIC = {'x', 'u', 'U'} + Digits
     ## Escape letters whose character may spell brace, which interpolation then reads as value.
 
