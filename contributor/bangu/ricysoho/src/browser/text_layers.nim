@@ -1447,6 +1447,12 @@ proc chosenNode(event: JsObject): JsObject =
   event.target.closest("[data-w],[data-b]")
 
 
+proc isTouch(event: JsObject): bool = event.pointerType.to(cstring) == "touch"
+  ## le nu fasnu cu se rinka pa degji
+  ##   .i va'o lo nu pa degji cu klama pa valsi kei le papri cu cenba no da
+  ##   .i ki'u bo `Chromium` cu rinka le nu samcu'a to `#1186` toi
+
+
 proc closed(view: View) =
   ## vimcu ro cmene
   if view.clicked.isSome:
@@ -1486,14 +1492,16 @@ proc viewed(host: JsObject, model: Model): View =
   for bar, name in names:
     if name.lengthUnits > 0: view.always.add bar
   host.replaced view.box
-  view.box.listened("mouseover", proc(event: JsObject) =
+  view.box.listened("pointerover", proc(event: JsObject) =
+    if event.isTouch: return
     let node = event.chosenNode
     if node.isNull: return
     let key = some(node.toKey)
     if key != view.hovered:
       view.hovered = key
       view.highlighted(key))
-  view.box.listened("mouseleave", proc(event: JsObject) =
+  view.box.listened("pointerleave", proc(event: JsObject) =
+    if event.isTouch: return
     view.hovered = none(Key)
     view.highlighted(view.clicked))
   view.box.listened("click", proc(event: JsObject) =
@@ -1544,6 +1552,10 @@ var  # lo selra'e pe le se ciska
   COMPOSED: Option[(int, int)]  ## le cuxna ca lo nu le nu basti cu cfari
   GOAL_X = -1.0  ## le stuzi pe le korbi ca lo nu le cuxna cu muvdu gapru ja cnita
   GOAL_AT = -1  ## le stuzi poi le romoi nu muvdu gapru ja cnita cu punji le cuxna bu'u ke'a
+  CARET_KEPT = -1
+    ## le stuzi pe le korbi ca le romoi nu le korbi cu zvati le selci'a
+    ##   .i pa nu samcu'a pa batke cu muvdu le korbi fi lo bartu be le selci'a
+    ##   .i ki'u bo le tricu cu pilno le stuzi
   ANSWERS = 0  ## lo klani be lo se tcidu poi le gunka cu dunda ke'a
   WORKER: JsObject  ## le gunka to `null` va'o lo nu le papri cu ponse no gunka toi
   IS_BUSY = false
@@ -2162,12 +2174,15 @@ proc remembered(code: cstring) {.importjs: "(function(c) { try { localStorage.se
 proc caretWord(): Option[int] =
   ## le valsi poi le korbi cu zvati ke'a
   ##   .i va'o lo nu le korbi cu zvati no valsi kei le valsi poi lidne le korbi cu se cuxna
-  ##   .i dunda no da va'o lo nu le selci'a cu vasru no valsi .a lo nu no korbi cu zvati
-  let chosen = selectionOffsets()
-  if chosen.isNone or CURRENT.words.len == 0: return none(int)
+  ##   .i va'o lo nu le korbi cu zvati lo bartu be le selci'a kei le stuzi `CARET_KEPT` cu se pilno
+  ##   .i dunda no da va'o lo nu le selci'a cu vasru no valsi .a lo nu le korbi pu zvati no stuzi
+  let
+    chosen = selectionOffsets()
+    at = if chosen.isSome: chosen.get[1] else: CARET_KEPT
+  if at < 0 or CURRENT.words.len == 0: return none(int)
   var found = 0
   for i, word in CURRENT.words:
-    if word.s <= chosen.get[1]: found = i
+    if word.s <= at: found = i
   some(found)
 
 
@@ -2415,10 +2430,12 @@ proc wiredStructure() =
     if name == "Enter" or name == " ":
       event.prevented
       chosenIn(event.target))
-  for name in [cstring("mouseover"), "focusin"]:
-    boxes.listened(name, proc(event: JsObject) = pointed(event.target, true))
-  for name in [cstring("mouseleave"), "focusout"]:
-    boxes.listened(name, proc(event: JsObject) = pointed(nil, false))
+  boxes.listened("pointerover", proc(event: JsObject) =
+    if not event.isTouch: pointed(event.target, true))
+  boxes.listened("pointerleave", proc(event: JsObject) =
+    if not event.isTouch: pointed(nil, false))
+  boxes.listened("focusin", proc(event: JsObject) = pointed(event.target, true))
+  boxes.listened("focusout", proc(event: JsObject) = pointed(nil, false))
 
 
 proc flipped(toggle: JsObject) =
@@ -2667,7 +2684,8 @@ proc rowed(list: JsObject, label: cstring, state: cstring, act: proc()) : JsObje
   result.listened("click", proc(event: JsObject) =
     discard event.stopPropagation()
     ran(at))
-  result.listened("mousemove", proc(event: JsObject) = moved(at))
+  result.listened("pointermove", proc(event: JsObject) =
+    if not event.isTouch: moved(at))
   list.append result
 
 
@@ -2717,7 +2735,8 @@ proc lookedUp(list: JsObject, query: cstring): bool =
   row.listened("click", proc(event: JsObject) =
     discard event.stopPropagation()
     ran(at))
-  row.listened("mousemove", proc(event: JsObject) = moved(at))
+  row.listened("pointermove", proc(event: JsObject) =
+    if not event.isTouch: moved(at))
   list.append row
   for i in seen[0 ..< min(seen.len, FOUND_MOST)]:
     let
@@ -2916,11 +2935,15 @@ proc wiredEditor() =
   DOCUMENT_PAGE.listened("selectionchange", proc(event: JsObject) =
     if not IS_COMPOSING:
       settled()
+      let chosen = selectionOffsets()
+      if chosen.isSome: CARET_KEPT = chosen.get[1]
       if IS_STRUCTURE and DOCUMENT_PAGE.activeElement == EDITOR: structured())
   DOCUMENT_PAGE.listened("click", proc(event: JsObject) =
-    # pa nu samcu'a ne'i le ctuca cu na vimcu le cuxna
+    # pa nu samcu'a ne'i le ctuca .a le stedu be le papri .a le liste be lo se zukte cu na vimcu
+    #     le cuxna
+    #   .i ki'u bo pa nu samcu'a pa batke cu simsa pa nu danre le batke pe `Alt`
     if not DRAWING.isNil and not DRAWING.box.contains(event.target).to(bool) and
-        event.target.closest(".lesson").isNull: DRAWING.closed)
+        event.target.closest(".lesson, header.bar, .palette-back").isNull: DRAWING.closed)
   DOCUMENT_PAGE.listened("keydown", proc(event: JsObject) =
     if event.key.to(cstring) == "Escape" and not DRAWING.isNil:
       STACK.setLen 0
