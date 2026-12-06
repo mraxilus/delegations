@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 8213426f62361f30 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | c64ad8cafd6d7f11b56d326c6538bd9d07ff4de6 |
+| Pruned  | a3cf72c3c74bce1076d50ea84ad9c7ae40bba7c8 |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -580,14 +580,15 @@ line of Claude Code, `@` and a path alone on a line, is skipped too, because it 
 
 ## Prompts
 
-**The opening prompts are held to duty 10 by a diary form and a size ceiling.** A prose line
-that names a date, `#N`, `issue N`, `pull request N` or `run N` is a finding. An incident
-belongs in this file or in the log, and only the rule belongs in a prompt. A prompt over
-`BYTES_PROMPT`, 40,000, is a finding, so runaway growth is caught while an ordinary addition is
-not. Code spans and fences pass, which keeps the carried-list example legal.
+**The opening prompts are held to duty 10 by a diary form, a size ceiling and a cap.** A prose line
+that names a date, `#N`, `issue N`, `pull request N` or `run N` is a finding. An incident belongs in
+this file or in the log, and only the rule belongs in a prompt. A prompt over `BYTES_PROMPT`,
+40,000, is a finding, so runaway growth is caught while an ordinary addition is not. Code spans and
+fences pass, which keeps the carried-list example legal. Verified by `suites/test_prompts.nim`.
 
+- `CLAUDE.md` imports `CONSTITUTION.md`, so `BYTES_CONSTITUTION` caps it, as a ratchet under
+  `BYTES_CEILING` (#1192). The header of `prompts.nim` gives each constant with its reason.
 - Cost: `II.9`, `duty 10` and a bare year pass by shape, so only a whole date is diary here.
-- Verified by `suites/test_prompts.nim`.
 
 **The entry file is a prompt, and each role file holds its reading order under one heading.**
 `PATHS_PROMPT` lists `AGENTS.md` beside the three role files, because each harness reads it at each
@@ -2696,10 +2697,9 @@ driver alike, with the opening line as an argument. Koch cases over parsed optio
 project driver over its first argument. Cost: a project that spells the verb otherwise is
 passed by in silence, which is why CONTRIBUTOR.md names `drive`, `head` and `system` outright.
 
-**It is a matrix, each project on its own pin, where `check-types` is one plain job.** `drive`
-calls `web`, which runs `nim js` over `bridge.nim`, and that compiles project code and
-everything it imports. So a project whose code only its own pin can compile fails on the
-compiler of koch.
+**It is a matrix, each project on its own pin, where `check-types` is one plain job.** `drive` calls
+`web`, which runs `nim js` over `bridge.nim`, and that compiles project code and everything it
+imports. So a project whose code only its own pin can compile fails on the compiler of koch.
 
 The type check rests on a verb that compiles no project code, and `drive` breaks that condition.
 So `koch drive` is planned like `test`, and `list-projects --drive` filters what `list-projects`

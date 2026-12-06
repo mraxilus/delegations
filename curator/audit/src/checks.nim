@@ -104,6 +104,8 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   IncidentPrompt = "prompt incident"
     ## Ask that prompt states rule and cost, and names no incident.
   SizePrompt = "prompt size"  ## Ask that prompt holds at most `BYTES_PROMPT` bytes.
+  SizeConstitution = "constitution size"
+    ## Ask that constitution holds at most `BYTES_CONSTITUTION` bytes.
   HeadingRead = "reading heading"  ## Ask that reading order of role that `start` prints stands.
   ProseOwn = "own prose"  ## Ask that project keeping its own prose stands, with its suite.
   SectionProcess = "process section"  ## Ask that section of process that stamp leaves out stands.
