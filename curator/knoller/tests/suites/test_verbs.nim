@@ -28,7 +28,7 @@ suite "Verbs of docs":
   test "doc opening with verb passes, and doc opening with noun phrase is reported":
     # Case of #1165: 29 of 42 one-line docs of values opened with noun, as `Digits`, where VI.1
     #   asks verb stating purpose. Domain: header, value, routine, field, member and section;
-    #   `##` doc and doc Nim reads not, after `#` and two spaces.
+    #   `##` doc and doc Nim reads not, after `#` and two spaces; first word holding apostrophe.
     const source =
       "## Read header.\n\n" &
       "const WIDTH = 4  ## Bound line at most.\n" &
@@ -44,6 +44,7 @@ suite "Verbs of docs":
       (3, "Digits", false), (8, "Zero-based", false), (11, "First", false), (13, "Width", false),
     ]
     check source.isPlaced
+    check "const A = 1  ## Engine's width.\n".found == @[(0, "Engine's", false)]
 
 
   test "doc of type opens with `Define`, and doc holding `TODO:` passes in place of verb":
