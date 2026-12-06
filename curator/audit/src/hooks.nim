@@ -398,7 +398,9 @@ const  #  TODO: Document.
   JOINTS_TAG = [", and ", " and ", ", "]
     ## Words between numbers of one tag, as in `carried 1, 2 and 4`; longest first.
   CARRIED_MAX* = 6  ## Rules on carried list (CONTRIBUTOR.md).
-  CARRIED_PICTURE = 4  ## Carried rule of each page and picture in message (CONTRIBUTOR.md).
+  CARRIED_PICTURE = [4, 5]
+    ## Carried rules whose picture goes in message: each page and picture, and change shown
+    ##   before and after (CONTRIBUTOR.md).
   SUBJECT_MERGE = "Merge "  ## Opening of subject git writes for merge commit.
   MARK_CHECK* = "koch-check"
     ## File in git dir where `koch check` writes tree hash it passed on, which `pre-push`
@@ -2363,27 +2365,25 @@ func isPictureNamed(cell: string): bool =
 
 
 func checkSignoffPicture*(message: string, calls: openArray[Call]): seq[Finding] =
-  ## Report done row of carried rule 4 that names picture, where turn of sign-off sent no file
-  ##   (`D2 a` on #1196).
+  ## Report done row of carried rule 4 or 5 that names picture, where turn of sign-off sent no
+  ##   file (`D2 a` on #1196, `D1 b` on #1199).
   ##   Picture goes as file in message that says work is ready (`CONTRIBUTOR.md`, section
   ##     `Before you open a pull request`); `SendUserFile` sends it, and transcript records each
   ##     call with its result.
   ##   Second cell alone reads, since it names what discharged row (carried list).
   ##   ✅ row alone counts. Assumed: ☑️ row sent its picture with sign-off that showed it as ✅.
   ##   Cost: hook sees that file went, and never what it shows, nor that it is image.
-  ##   Cost: row that names picture under carried rule 5 alone passes, since tag says what row
-  ##     claims, and rule 4 is rule of picture in message.
   if calls.anyIt(it.name in TOOLS_FILE and not it.is_failed): return
   for g in message.groupsSignoff:
     for row in g.rows:
       if row.state != STATE_DONE_NOW or row.cells.len < 2: continue
-      if CARRIED_PICTURE notin row.cells[1].tagsCarried: continue
+      if not row.cells[1].tagsCarried.anyIt(it in CARRIED_PICTURE): continue
       if not row.cells[1].isPictureNamed: continue
       result.add finding(
         "",
         0,
         Check.PictureSent,
-        "Row " & $row.first & " names picture under carried rule 4, so turn of sign-off " &
+        "Row " & $row.first & " names picture under carried rule 4 or 5, so turn of sign-off " &
           "sends it through `SendUserFile` (CONTRIBUTOR.md, Before you open a pull request)."
       )
 
