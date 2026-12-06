@@ -687,8 +687,8 @@ first. A line end reads as a space, and it ends a citation after a whole name.
 **An article as VI.5, `duty N`, `section N` and `§N` name no heading, so the check skips them.** It
 also skips a lower-case word after the comma, which continues the prose, and a file name, which
 opens a list of documents. `citations_rule.nim` holds VI.5 to a rule of the constitution, so a
-renumbering shows each stale citation (`D1 a` of #1192). The port keeps the numbers of its source,
-so its files cite them too. A literal is unread, so a suite holds `CITATIONS` of `findings.nim`.
+renumbering shows each stale citation outside a literal (`D1 a` of #1192). The port keeps the
+numbers of its source, so its files cite them too. A suite holds the literals of this project.
 Verified by `suites/test_citations_section.nim` and `suites/test_citations_rule.nim`.
 
 ## Font faces
