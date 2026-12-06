@@ -5,6 +5,8 @@
 ##     reads inside routine (`D1 a` of #1192): wrapper of signature, doc and blank line stands
 ##     before it, and finding on wrapper drops. Body indents each line two spaces past its
 ##     fence, as inside routine, so each line and column checked is one reader sees.
+##   Rejected: indent that check adds to body, which moves each column and pushes full line
+##     past limit of X.1.
 ##   Fence indented, as inside item of list, has its indent cut from each line it holds, as
 ##     CommonMark reads it, and each column found takes it back.
 ##   Line of `...` alone stands for code fence leaves out, and reads as `discard` (`D1 a`).
