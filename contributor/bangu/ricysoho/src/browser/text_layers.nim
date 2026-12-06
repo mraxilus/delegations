@@ -559,6 +559,26 @@ func headWord(model: Model, kids: seq[seq[int]], bar: int): Option[int] =
   none(int)
 
 
+proc glossNumber(model: Model, bar: int): cstring =
+  ## dunda le glico selci'a be ro valsi pe le namcu `bar` to `cmavo.txt` toi
+  ##   .i pa selci'a poi vasru pa lerfu po'o cu jorne le prula'i selci'a poi vasru pa lerfu po'o
+  ##   .i se ki'u bo le namcu po'u li 12 cu jarco `12`
+  ##   .i zo pi cu jarco `decimal point`
+  ##   .i va'o lo nu pa valsi cu ponse no selci'a kei le namcu cu ponse no selci'a
+  let found = model.bars[bar]
+  var
+    text = ""
+    is_digit = false
+  for word in found.first..min(found.last, model.words.high):
+    let meaning = toMeaning(model.words[word].spoken)
+    if meaning.isNone or meaning.get.gloss.lengthUnits == 0: return cstring("")
+    let gloss = $meaning.get.gloss
+    if text.len > 0 and not (is_digit and gloss.len == 1): text.add " "
+    text.add gloss
+    is_digit = gloss.len == 1
+  cstring(text)
+
+
 proc labelNames(model: Model): seq[cstring] =
   ## le cmene be ro linji poi le se ciska cu jarco ke'a
   ##   .i va'o lo nu `IS_MEANING` jetnu kei ro linji cu ponse le stuzi be vo'a .a le smuni be
@@ -572,6 +592,9 @@ proc labelNames(model: Model): seq[cstring] =
     if bar.parent >= 0: kids[bar.parent].add k
   for k in 0 ..< model.bars.len:
     if result[k].lengthUnits > 0: continue
+    if Category(model.bars[k].category) == Category.Number:
+      result[k] = model.glossNumber(k)
+      continue
     let head = model.headWord(kids, k)
     if head.isNone: continue
     let found = toMeaning(model.words[head.get].spoken)
