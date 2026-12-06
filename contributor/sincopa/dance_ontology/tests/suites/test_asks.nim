@@ -74,9 +74,9 @@ const
     ##   Each chain above stops soon past swan, since no plan that winds swan as card draws it
     ##     carries chain further.  Plan that draws hoop only up to swan carries same-name chain
     ##     to 1.6675 and cross-name chain to 1.6988, measured 2026-11-19 by probe outside tree.
-    ##     Cost: same-name chain's floor falls from 2.5 to 1.6625, as Architect ruled on pull
-    ##       request 976, 2026-12-06, D1.  Plan that names no swan carries that chain on to 2.5,
-    ##       winding swan otherwise than drawn.  Issue 1207 seeks plan past 2 turns.
+    ##     Cost: same-name chain's floor is 1.6625, as Architect ruled on pull request 976,
+    ##       2026-12-06, D1.  Plan that names no swan carries that chain on to 2.5, winding swan
+    ##       otherwise than drawn.  Issue 1207 seeks plan past 2 turns.
     ##     Rejected: plan that names no swan, which edge stops near 1.53 of turn on cross-name
     ##       chain, and which crosses twice at its swan.
   REASON_WHOLE = "lead's turn of same-name chain held above, from Face-to-back, to whole " &
@@ -419,8 +419,8 @@ suite "Internal: What each card asks of simulation":
 
 
   test "one picture is one question, whichever section draws it":
-    ## Ask A16 as C05: standard diagram's A16 is hand to hand wound half turn clockwise, which
-    ##   is chain's C05, and A17 is C03.
+    ## Ask each frame as chain position it draws: standard diagram's A16 is hand to hand wound
+    ##   half turn clockwise, which is chain's C05, and A17 is C03.
     ##   Asked with opposite signs, simulation stood A16 in C03's pose and A17 in C05's, mirror of
     ##     what each card draws.
     ##   Crossed pair is chain's own: A09, left to left over right to right Face-to-face, is
@@ -487,8 +487,8 @@ suite "Internal: What each card asks of simulation":
 
 
   test "every card carries joined hands over crown of dancer who turns":
-    ## Turn head dancer: connection goes round dancer whose facing turns against it, and over
-    ##   crown it goes round over their head.
+    ## Carry hands over turner's crown: connection goes round dancer whose facing turns against
+    ##   it, and over crown it goes round over their head.
     ##   Orbit keeps walker facing centre, so centre dancer turns against connection, and hands go
     ##     over their crown (`asks.turner`).
     ##   Red with orbit asked over walker's crown, and every still turned by follow alone,
@@ -639,7 +639,7 @@ suite "Internal: Simulation against Reference":
   test "every chain rig sweeps over crown winds its swan as card draws it":
     #  Hold that rig sweeps each chain way that turns positive (`seen.shown`), through swan C01
     #    or D01 draws.
-    #    Sweep carries past that swan, and each moment at its wind nearest swan stands as card's
+    #    Sweep reaches that swan, and each moment at its wind nearest swan stands as card's
     #      still does (law above): three crossings round pair card draws straight, which winds
     #      on itself less than hoop (`read.writhe`) and runs no further in plan
     #      (`read.runInPlan`).
@@ -1031,8 +1031,8 @@ suite "Internal: Simulation against Reference":
     ##     hand leaves its band; same-name chain held above stops at +1.80, by lead's wrist, and
     ##     at -1.66, by arm through arm.  Rig there holds `Chain, cross name · above` to 1.24 and
     ##     `Chain, same name · above` to +1.78, and keeps no way that turns negative.
-    ##     Cost: same-name chain's floor, 1.6625, lies under that +1.78, so law no longer reads
-    ##       it short (`TURNS_PLANNED`).
+    ##     Cost: same-name chain's floor, 1.6625, lies under that +1.78, so law does not read it
+    ##       short (`TURNS_PLANNED`).
     let
       by_rig = turnsHeldRig(parseFile(KEPT_RIG))
       ways_rig = SHOWN.len
