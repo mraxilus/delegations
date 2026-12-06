@@ -44,12 +44,13 @@ const  #  TODO: Document.
     "      \"commit\": \"0123456789abcdef\"\n    }\n  }\n}\n"
     ## Minimal Atlas lock naming one checkout directory.
   TEXT_RULES* = [
-    "# Constitution\n\nRules.\n", "# Style\n\nSpelling.\n", "# Contributor\n\nDuties.\n",
-    "# Examples\n\nCases.\n", "# Guide\n\nSteps.\n",
+    "# Constitution\n\nRules.\n## Article XII: Claims and evidence\n\nWeigh.\n",
+    "# Style\n\nSpelling.\n", "# Contributor\n\nDuties.\n", "# Examples\n\nCases.\n",
+    "# Guide\n\nSteps.\n",
   ]
     ## Contents of rules documents in fixture tree, in `RULES` order.
   TEXT_PROCESS* = [
-    "## Article XII: Claims and evidence\n\nWeigh.\n",
+    "",
     "",
     "## Read first, in this order\n\nRead.\n\n## Every delegate begins here\n\nBegin.\n\n" &
       "## Carry the unchecked list in the open\n\nCarry.\n\n## Branch and commits\n\n" &
