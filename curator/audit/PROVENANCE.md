@@ -3964,6 +3964,7 @@ of a background call of the turn gives the median and range of the last time est
 - Verified by `suites/test_hooks.nim`, for minutes, hours, seconds and tables. `5 seconds` and
   `12 m` read as no time, and a table out of shape is refused.
 - Cost: the hook cannot count waits, so it asks for one time in the line, and never a table.
+- Rejected by `D3 a` of #1214: a scored claim for the time of each command.
 - Cost: a call of an earlier turn, in the foreground, or handed back takes no demand, since it
   ran part of its time or ended.
 - Cost: the hook reads the last line alone, so a working line that wraps ends no turn.
@@ -4994,7 +4995,6 @@ Verified on 2026-12-05: `gh issue list` returns 403, as the harness closes Graph
   generated one such as `gaps.md`. On 2026-11-11, three such files of `dance_ontology` in
   `PATHS_ENGLISH` gave 5 findings of `nim r koch check-files`, all in `simulation/verdicts.md`.
   Until duty 3 lets a widening land, that prose holds Article VI.8 by reading alone.
-- Whether the time that a delegate gives for a command counts as a claim (D3 of #1214).
 - Whether drift should cover the root `GLOSSARY.md`. The acronym check reads its standards and terms
   as words that a name may take (`exemptions`), so it acts as a rule of content. Neither the stamp
   nor drift reads it, so a standard that `main` drops reaches no older branch before the merge.
