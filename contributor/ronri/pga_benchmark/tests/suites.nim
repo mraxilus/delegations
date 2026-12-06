@@ -3832,6 +3832,24 @@ suiteInProc "Internal: Library map":
     check findings[2].endsWith("got `CAYLEYS_X`.")  # table no box or operator names
 
 
+  test "dashed line names test that suite holds, and line whose test is gone is finding":
+    const
+      lines = "<g class=\"tested\" data-test=\"dual by its own constructor\">\n" &
+        "<path class=\"edge\" d=\"M0 0L0 9\"/></g>\n<g class=\"tested\">\n" &
+        "<path class=\"edge\" d=\"M9 0L9 9\"/></g>\n<g class=\"faded\">\n" &
+        "<path class=\"edge\" d=\"M5 0L5 9\"/></g>\n"
+        ## Two dashed lines, one naming no test, and one faded line.
+      suite = "suite \"Internal: Routes\":\n  test \"dual by its own constructor\":\n" &
+        "    check true\n"
+        ## Suite holding test of first line alone.
+    let
+      names = routesTested(lines)
+      findings = checkRoutes(names, suite, "m.svg").mapIt(it.message)
+    check names == @["dual by its own constructor", ""]  # faded line is no route of test
+    check findings.len == 1 and findings[0].endsWith("got ``.")  # line naming no test
+    check checkRoutes(names[0..0], suite.replace("own", "first"), "m.svg").len == 1  # test gone
+
+
   test "page writes state on each box, and counts boxes by state":
     let body = bodyCompletion(svg_fixture, library, "bd6b23c590d7", "https://x/p01")
     check "<g data-ids=\"distance\" data-state=\"missing\">" in body  # state on box
@@ -3858,6 +3876,15 @@ suiteInProc "Internal: Library map":
       findings = checkMap(boxes(svg), pinned, "pages/derivation-map.svg")
     checkpoint findings.mapIt(it.message).join("\n")
     check findings.len == 0  # map lags no table, and fades each box as library builds it
+
+
+  test "each dashed line of library map names test that change of P01 holds":
+    const
+      svg = staticRead("../pages/derivation-map.svg")
+      change = staticRead("../proposals/01-cayley-derivation/change.md")
+    let findings = checkRoutes(routesTested(svg), change, "pages/derivation-map.svg")
+    checkpoint findings.mapIt(it.message).join("\n")
+    check findings.len == 0  # no dashed line outlives its test
 
 
 

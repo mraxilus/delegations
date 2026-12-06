@@ -8,7 +8,10 @@
      of derivation; boxes build downward. Each box takes own line from each box it uses, and no
      two lines join or fork. Box draws only inputs it cannot reach through another input. Line
      crossing another passes over it, with gap in line under it. Formula sits on line, builder
-     under. Faded line is route code does not take; faded box is operator with no table.
+     under. Solid line is route library takes. Dashed line at full opacity is route suite of P01
+     alone builds, checked against table of solid line; group `tested` names its test in
+     `data-test`, and legend draws its sample as path `tested` alone. Faded line is route
+     nothing builds; faded box is operator with no table.
      Brown text holds in RGA alone, blue in CGA alone, in place of written algebra names.
      Bar under or over bold letter is decoration, mark kept at size zero: font face gives no anchor.
      Bar over group of signs is decoration alone. Tilde and hat are spacing marks, set by width. -->
@@ -21,8 +24,9 @@
   operators. Each block takes its inputs from other blocks on a top row, in one box for each
   block that they come from, and builds downward. Each box takes its own line from each box that
   it uses, and holds a symbol. Each line carries its formula and the function that builds the
-  table. Faded lines are routes that the code does not take, and faded boxes are operators with
-  no table.</desc>
+  table. Solid lines are the routes that the library takes, and dashed lines are routes that a
+  test alone builds. Faded lines are routes that nothing builds, and faded boxes are operators
+  with no table.</desc>
 <style>
 .map text { font-family: var(--sans, sans-serif); font-size: 12px; fill: var(--ink-2, #465262); }
 .map .title { font-size: 16px; fill: var(--ink, #16202c); }
@@ -51,7 +55,7 @@
 .map .dot { fill: var(--muted, #667384); }
 .map path.bracket.rga { stroke: var(--literal, #8a4a12); }
 .map path.bracket.cga { stroke: var(--name, #1d5fa8); }
-.map .faded .edge { stroke-dasharray: 4 3; }
+.map .faded .edge, .map .tested .edge, .map .edge.tested { stroke-dasharray: 4 3; }
 .map .group { fill: var(--surface, #ffffff); stroke: var(--muted, #667384); stroke-width: 1.25;
   stroke-dasharray: 4 3; }
 .map rect.cell { stroke: none; }
@@ -96,9 +100,13 @@
 <text class="quiet" x="506.5" y="23">boxes from one other block</text>
 <g class="faded"><rect class="fixed" x="20" y="36" width="14" height="14" rx="3"/></g>
 <text class="quiet" x="40" y="47">operator with no table</text>
-<g class="faded"><path class="edge" d="M200 43L234 43" marker-end="url(#map-arrow)"/></g>
-<text class="quiet" x="242" y="47">route the code does not take</text>
-<text class="quiet" x="440" y="47"><tspan class="rga">RGA only</tspan>, <tspan
+<path class="edge" d="M190 43L224 43" marker-end="url(#map-arrow)"/>
+<text class="quiet" x="232" y="47">route the library takes</text>
+<path class="edge tested" d="M380 43L414 43" marker-end="url(#map-arrow)"/>
+<text class="quiet" x="422" y="47">route a test builds</text>
+<g class="faded"><path class="edge" d="M550 43L584 43" marker-end="url(#map-arrow)"/></g>
+<text class="quiet" x="592" y="47">route nothing builds</text>
+<text class="quiet" x="700" y="23"><tspan class="rga">RGA only</tspan>, <tspan
     class="cga">CGA only</tspan></text>
 <g><rect class="input" x="65" y="99" width="150" height="34" rx="7"/>
   <text class="title" x="140" y="121.76" text-anchor="middle">𝟙 = 𝐞<tspan dy="4"

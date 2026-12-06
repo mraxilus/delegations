@@ -11,6 +11,12 @@
 ##     state read, and holds each table library builds to some box, so map that lags library is
 ##     finding. Page writes state on each box, and missing box takes dashed edge.
 ##   Lines, formulas and builders under them follow P01; states follow pin.
+##   Solid line is route library takes. Dashed line at full opacity is route that suite of P01
+##     alone builds and checks against table library takes; its group names that test in
+##     `data-test`, and `checkRoutes` holds each name to test of P01's change. Faded line is
+##     route nothing builds.
+##   Cost: suite is read from change of P01 while P01 is proposal. Once library adopts P01, its
+##     own suite holds routes, and check reads that suite instead.
 ##
 ##   Cost: table of operation is read by its symbol, so unary and binary `∙` share one answer;
 ##     library builds both from tables.
@@ -50,6 +56,7 @@ const  # Name library files map reads, and marks of box in map.
   PATH_CAYLEYS* = "pga/cayleys.nim"  ## Library file declaring tables.
   PATH_OPERATORS* = "pga/operators.nim"  ## Library file building operators.
   MARK_FADED = "<g class=\"faded\">"  ## Group map wraps faded box in.
+  MARK_TESTED = "<g class=\"tested\""  ## Group map wraps line of route that suite alone builds in.
   ATTRIBUTES = ["data-ids", "data-table"]  ## Attributes naming what box stands for.
 
 
@@ -115,6 +122,15 @@ func boxes*(svg: string): seq[Box] =
       if top >= first and top <= last: box.section = name
     result.add box
     at = svg.find("<g data-", ending)
+
+
+func routesTested*(svg: string): seq[string] =
+  ## Read test that each dashed line at full opacity names, in order of file; empty where none.
+  var at = svg.find(MARK_TESTED)
+  while at >= 0:
+    let close = svg.find('>', at)
+    result.add attribute(svg[at..close], "data-test")
+    at = svg.find(MARK_TESTED, close)
 
 
 func toLibrary*(files: Table[string, string], catalogues: openArray[JsonNode]): Library =
@@ -226,6 +242,19 @@ func checkMap*(boxes: openArray[Box], library: Library, path: string): seq[Findi
 
 
 
+func checkRoutes*(tests: openArray[string], suite, path: string): seq[Finding] =
+  ## Hold each dashed line at full opacity of map to test of that name in suite.
+  ##   Line whose test is gone reads as route nothing builds, so it is drawn faded again.
+  for name in tests:
+    if name.len > 0 and "test \"" & name & "\":" in suite: continue
+    result.add Finding(
+      path: path,
+      message: "Line drawn as route that test builds names no test of suite; add test, or " &
+          "draw line faded; got `" & name & "`.",
+    )
+
+
+
 #[ Rendering ]#
 
 func svgStated*(svg: string, library: Library): string =
@@ -283,8 +312,10 @@ func bodyCompletion*(svg: string, library: Library, pin, url_derivation: string)
       "one other block, one cell for each box, and each block builds downward. Each box takes " &
       "its own line from each box that it uses, so no two lines join or fork. Each line " &
       "carries its formula, with the function that builds the table under it, as " &
-      derivation & " names it. A faded line is a route that the code does not take. A faded " &
-      "box has no table of its own, and a faded box with a dashed edge is not in the library. " &
+      derivation & " names it. A solid line is the route that the library takes. A dashed " &
+      "line is a route that a test alone builds, and checks equal to the table of the solid " &
+      "line. A faded line is a route that nothing builds. A faded box has no table of its " &
+      "own, and a faded box with a dashed edge is not in the library. " &
       "Brown text holds in RGA alone, and blue text in CGA alone.</figcaption></figure>" &
       "</section>"
   result.add "<section class=\"block\"><h2>Every box</h2><div class=\"table\"><table " &
