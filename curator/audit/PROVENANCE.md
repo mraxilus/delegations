@@ -173,14 +173,14 @@ Whitespace runs collapse, so texts compare stably.
 ## Prose
 
 **The prose check reads each comment of each kind, and knoller finds the articles in it.** Nim
-source takes the check of knoller whole, which reads its comments as the fixer of articles reads
-them. The comments of every other kind are read here, and their lines go to that same check. So
-each kind reports in the same words, and each finding cites VI.5. The rule, its data and its fixer
-are in the record of knoller, under Articles. A file of a project that keeps its own prose takes
-neither the check nor the fixer (`## Prose in its own language`).
+source takes the check of knoller whole, which reads its comments as the fixer of articles does. The
+comments of every other kind go to that same check, so each kind reports in the same words and cites
+VI.5. The rule, its data and its fixer are in the record of knoller, under Articles. The check also
+reads rule `doc verb` of knoller, the verb that opens each doc of Nim (VI.1). A project that keeps
+its own prose takes none of these (`## Prose in its own language`).
 
 - Verified by `suites/test_prose.nim`: a line that holds an article is reported in Nim, in cfg and
-  in TypeScript. Each finding names the article, and cites VI.5 where koch prints it.
+  in TypeScript. So is a doc of Nim that opens with a noun, and each finding cites its rule.
 
 ## English
 
@@ -246,12 +246,12 @@ of the project that the branch names (`termsBranch`).
 ## Prose in its own language
 
 **A project of `bangu` that the Architect approves keeps its records and its comments in its own
-language.** `PROJECTS_PROSE_OWN` in `prose_own.nim` names each such project, as ruling D4 a of
-#818 approves `ricyso'o`. The English check reads none of its three records, and the check
-of articles reads none of its comments. `koch fix` deletes no word of those comments that reads as
-an article, and the plan reads each of those records as code. Every other check reads the
-project. Its comments follow their own language for capitals and periods too (VI.10), as the
-Architect ruled (D1 a on #817). No check reads VI.10, so reading holds that rule for each project.
+language.** `PROJECTS_PROSE_OWN` in `prose_own.nim` names each such project, as ruling D4 a of #818
+approves `ricyso'o`. The English check reads none of its three records, and the plan reads each of
+them as code. The checks of articles and of the verb of a doc read none of its comments. So `koch
+fix` deletes no word of them that reads as an article, and every other check reads the project. Its
+comments follow their own language for capitals and periods (VI.10), as the Architect ruled (D1 a on
+#817), and reading alone holds it.
 
 **A record or a comment in another language breaks a rule of English with no fault of its own.**
 In lojban, `a` joins two names as "or" does. So the check reads `# la .alis. a la .bob. cu klama`
@@ -274,8 +274,8 @@ project. So a branch of that project clears it, as duty 3 says.
 
 **Knoller holds no list, since a policy of this repository has no place in a tool that runs on
 any.** `koch fix` passes knoller `should_drop_articles = false` for each file of a listed project,
-and the note of each fence of that file takes the same mode. The record of knoller describes the
-mode as the policy of its caller, under Articles.
+and the note of each fence of that file takes the same mode. That mode drops the verb of a doc too.
+The record of knoller describes the mode as the policy of its caller, under Articles.
 
 - Rejected: the list in knoller, which would put a policy of this repository into a tool that runs
   on any repository.
