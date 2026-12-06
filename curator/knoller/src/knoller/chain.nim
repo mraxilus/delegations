@@ -66,8 +66,8 @@
 ##     `checkFormatting` holds, off fenced lines, and those static pass of `curator/audit` reads
 ##     on Nim source (`checkStatic`): form, articles, verb opening each doc, entry block, names,
 ##     idioms of dialect, and fixed waits of drive code. Fence keeps its lines from fixers alone,
-##     as static pass reads every line, so finding there fails command line as it fails static
-##     pass.
+##     as static pass reads every line for those checks, so finding there fails command line as
+##     it fails static pass.
 ##   Fence's note runs checks as dry run: same checks on source unmasked, where each marker
 ##     reads as plain comment and each line keeps its number, so note counts what same lines
 ##     report unfenced. Finding fixer clears and finding left for hand count alike, and so does
@@ -222,6 +222,8 @@ func checkFormatting*(
 ): seq[Report] =
   ## Report each rule `koch fix` clears in full that static pass leaves out until projects fix,
   ##   and X.4 `not` over binary expression, which waits with them and has no fixer.
+  ##   Static pass of `curator/audit` reads two of them already: VI.10 comment form and VI.1
+  ##     summary of doc, off fenced lines (`prose.nim` there).
   ##   In every dialect: X.9 trailing comments and spaces, X.2 banners, IV.4 messages, X.4
   ##   conditions and needless parentheses, STYLE.md §5 `to<Target>` calls and dotted call
   ##   statements, suites and tests, STYLE.md §1 helpers, X.2 blank lines between definitions, doc

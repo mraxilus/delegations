@@ -105,8 +105,9 @@ const  #  TODO: Document.
     ("ldquo", 8220), ("rdquo", 8221), ("bdquo", 8222), ("dagger", 8224), ("Dagger", 8225),
     ("permil", 8240), ("lsaquo", 8249), ("rsaquo", 8250), ("euro", 8364),
   ]
-    ## Pair each named character reference HTML 4.01 defined (section 24) with codepoint WHATWG
-    ## HTML maps it to (section 13.5), which is what browser draws.
+    ## Pair each named character reference HTML 4.01 defined (section 24) with codepoint it draws.
+    ##   Codepoint is one WHATWG HTML maps it to (section 13.5), which browser draws, and not one
+    ##     of HTML 4.01.
     ##   Two differ from HTML 4.01: `lang` and `rang`, which WHATWG moved off `2329` and `232a`.
     ##   Names WHATWG added since are unread, so `&check;` passes whatever font faces ship.
   FONT_FACES = ASSETS.mapIt((file: it[0], ranges: it[3].toRanges))

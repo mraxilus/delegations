@@ -1,7 +1,8 @@
 ## Replicate names check as koch prints it, article where sentence ends, with words glossaries
 ##   admit. Renames that names check asks are knoller's, held in its suite.
-##   Check itself is knoller's, and its cases are held in `curator/knoller/tests/suites/
-##     test_names.nim`; here each rule renders through `toFindings`, as static pass prints it.
+##   Check itself is knoller's, and its cases are held in
+##     `curator/knoller/tests/suites/test_names.nim`; here each rule renders through
+##     `toFindings`, as static pass prints it.
 ##   Acronym check (V.9) is audit's, since it reads glossaries, so its cases are held here.
 
 {.experimental: "strictFuncs".}

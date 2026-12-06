@@ -188,9 +188,9 @@ suite "Command line":
 
 
   test "rule run both names and skips is usage error, and its line names that rule":
-    # Case: `--rules:tab --skip:tab` printed usage alone, so no line said which rule (critic of
-    #   #1017). Domain: every rule, named and skipped in either order, beside rule only named and
-    #   rule only skipped, and named twice; id naming no rule is `idsUnknown`'s alone.
+    # Case: `--rules:tab --skip:tab` printed usage alone, so no line said which rule (critic
+    #   of #1017). Domain: every rule, named and skipped in either order, beside rule only named
+    #   and rule only skipped, and named twice; id naming no rule is `idsUnknown`'s alone.
     for rule in Rule:
       let other = if rule == Rule.Tab: Rule.Fence else: Rule.Tab
       check idsNamedAndSkipped(["--rules:" & rule.id, "--skip:" & rule.id, "a.nim"]) == @[rule.id]
