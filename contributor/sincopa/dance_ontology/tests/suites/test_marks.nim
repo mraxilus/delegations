@@ -222,7 +222,7 @@ suite "Internal: The single-hand turns, checked as drawn":
 suite "Internal: Every page this project publishes":
   test "viewer's title reads in title case, as every other does":
     ## Check viewer, written by its own module rather than by workbench above, so its title is
-    ## held here against same reading rather than left as only one nothing checks.
+    ##   held here against same reading rather than left as only one nothing checks.
     check isTitleCased(TITLE)
 
 

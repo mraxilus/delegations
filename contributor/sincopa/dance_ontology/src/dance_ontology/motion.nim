@@ -83,7 +83,7 @@ func passStyle*(tempo: Tempo): string =
 
 const SEAM_MARGIN* = 60
   ## Set room every drawing leaves between its last movement ending and page
-  ## replacing it.
+  ##   replacing it.
   ##   Animation's clock starts when browser first draws element, frame or
   ##     two after page asked for phase, so anything timed to end exactly
   ##     when drawing is replaced is in fact still running then, and is cut

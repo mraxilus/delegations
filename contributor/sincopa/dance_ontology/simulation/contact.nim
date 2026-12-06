@@ -53,7 +53,7 @@ func toBodyShape*(rig: Rig, stance: Stance): BodyShape =
 
 func partGap*(axes: Axes; part_shape: PartShape; a, b: Vector): float =
   ## Measure clearance of link `a`-`b` from one part of body whose axes these
-  ## are, before any pad; infinite where link is not at its height.
+  ##   are, before any pad; infinite where link is not at its height.
   ##   Section is ellipse, so link is taken into body's own
   ##     terms and its depth scaled up until section is circle;
   ##     nearest approach is found there, and clearance read back along

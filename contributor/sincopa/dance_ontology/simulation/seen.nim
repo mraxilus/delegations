@@ -59,7 +59,7 @@ type
     stills*: seq[Still]
     is_planned*: bool
       ## Tell whether planner stood it: still no distance of carried walk held, or sweep, whose way
-      ## is planned wherever it holds rest (`walk.swept`).
+      ##   is planned wherever it holds rest (`walk.swept`).
     strain*: float  ## Measure worst joint of still, nought at ease and one at end.
     tried*: seq[Option[float]]  ## List strain of each pose its search tried, in order: none gave.
 
@@ -120,7 +120,7 @@ proc stillAsked(
   over, straight: Option[Arm],
 ): Shown =
   ## Stand one still, `who` turning, from distance couple stand for it, or none if no distance
-  ## holds.
+  ##   holds.
   ##   Still is wound to its facing and left standing, as `walk.stood` has it,
   ##     and distance is `walk.standing`'s choice, as is way about where still
   ##     fixes none, so what page draws of it is what `modelled` answered about
@@ -236,7 +236,7 @@ proc still*(
   straight = none(Arm),
 ): Shown =
   ## Stand one still, `who` turning, from distance couple stand for it, or none if no distance
-  ## holds (`stillAsked`).
+  ##   holds (`stillAsked`).
   ##   Card that asks what another card asks reads still that one stood, under its own name.
   ##   Reflected twin is not asked here: page mirrors still its twin keeps (`design/twins`).
   ##   Card that draws crossing names lead's arm laid over (`over`), or none.  Swan names

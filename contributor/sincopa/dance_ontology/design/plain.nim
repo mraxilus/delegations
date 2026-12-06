@@ -1,5 +1,5 @@
 ## Read prose off page, and hold it to two countable rules of Simplified Technical English
-## (`GUIDE.md`, Article VI.8).
+##   (`GUIDE.md`, Article VI.8).
 ##
 ##   Two rules of subset can be counted: sentence's words and paragraph's sentences.  Rest of
 ##     subset, from approved word to active voice, is read rather than counted, so nothing here
@@ -125,7 +125,7 @@ func longParagraphs*(markup: string): seq[string] =
 
 func isClosing(word: string): bool =
   ## Tell whether word closes sentence of Markdown: stop after letter, digit, bracket or mark,
-  ## with closing quote and emphasis stepped over first.
+  ##   with closing quote and emphasis stepped over first.
   ##   Test repository's `english` check makes (`isSentenceEnd`), so `**"Stop."**` closes
   ##     sentence here as there.  `sentences` above ends only at bare stop, and read so, two
   ##     sentences run together and paragraph of seven passes as six.
@@ -144,7 +144,7 @@ func markerLength(line: string): int =
 
 func gathered(fragments: openArray[string]): string =
   ## Join lines of one block as one text, each backticked span one word, since reader takes
-  ## `nim r koch check` as one name.
+  ##   `nim r koch check` as one name.
   var
     is_in_span = false
     text = ""

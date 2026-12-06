@@ -1,5 +1,5 @@
 ## Measure how far plan carries each rig sweep from rest, at band of its hold: floors law of
-## planned sweep holds rig's recording to (`tests/suites/test_asks.TURNS_PLANNED`).
+##   planned sweep holds rig's recording to (`tests/suites/test_asks.TURNS_PLANNED`).
 ##
 ##   Instrument run by hand (`tools/build.nim floors`), never by suite: each way plans every
 ##     style on every core, and both chains alone planned 64 paths in 377 s on four cores,
@@ -22,7 +22,7 @@ from ./rig {.all.} import BANDS, SHOWN, sweptSwan
 
 proc main() =
   ## Plan each rig sweep toward `walk.MOST` at band of its hold, follow turning, and print its
-  ## row.
+  ##   row.
   keepAnswers()
   for cut in SHOWN:
     var links: seq[Link]

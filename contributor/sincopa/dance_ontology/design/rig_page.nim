@@ -286,7 +286,7 @@ proc cardsBody(reference: string, data: JsonNode): string =
 
 func folded*(recording: JsonNode): JsonNode =
   ## Read recording as page folds it in: stamp left out, and each twin card as still it names,
-  ## mirrored.
+  ##   mirrored.
   result = recording.copy
   if result.hasKey("stamp"): result.delete("stamp")
   result["stills"] = %stillsShown(recording)

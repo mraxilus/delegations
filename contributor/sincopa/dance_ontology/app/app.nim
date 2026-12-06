@@ -66,8 +66,8 @@ func startFrame(): Frame =
   fromKey("--.").get
 
 
-# Hold page's mutable state, which every handler reads and changes.  Browser calls
-# handlers with nothing of their own, so state lives here.
+# Hold page's mutable state, which every handler reads and changes.
+#   Browser calls handlers with nothing of their own, so state lives here.
 var
   ORIGIN = startFrame()
   CURRENT = startFrame()
@@ -612,7 +612,7 @@ const
     Compound.Place: "&#8644;",
     Compound.Cut: "&times;",
   ]  ## Draw compound move as what it does: place hands hand across, cut
-    ## crosses one arm over other.
+    ##   crosses one arm over other.
 
 
 func tone(side: Side): string =

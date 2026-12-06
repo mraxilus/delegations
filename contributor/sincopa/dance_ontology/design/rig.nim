@@ -66,14 +66,16 @@ const SHOWN: seq[Cut] = @[
   ("Chain, same name", @[(Arm.Left, Arm.Left), (Arm.Right, Arm.Right)],
    true, Band.Torso)]
   ## List eight sweeps worth watching: four holds above, and two chains at each lower level,
-  ## where floor and engine still argue.  Above is where sections `B` to `G` are drawn,
-  ## and where section `A`, which draws no level, is asked.
+  ##   where floor and engine still argue.
+  ##   Above is where sections `B` to `G` are drawn, and where section `A`, which draws no level, is
+  ##     asked.
   ##   Reached by `design/floors`, which plans each at band of its hold, and by
   ##     `tests/suites/test_asks`, which counts them.
 
 const
-  PLACE = 4  ## Count decimal places kept.  Tenth of millimetre on lengths, and finer
-            ## than any reading on angles; more is noise from solver's own jitter.
+  PLACE = 4  ## Count decimal places kept.
+            ##   Tenth of millimetre on lengths, and finer than any reading on angles; more is noise
+            ##     from solver's own jitter.
   BANDS = ["low", "high", "above"]
     ## Name level each band holds, as pages and record say it: viewer and its picker show these.
 
@@ -96,10 +98,10 @@ func jsonArray(values: seq[float]): string =
 
 func wrapped(text: string, width = 96): string =
   ## Wrap whole field, name and all: wrapped after its name, first line
-  ## ran to 102 once shoulders were capsules too.
-  ## Break long run of figures across lines after commas.  Charter holds every
-  ## committed file to hundred columns, and one sweep's points on one line runs
-  ## to hundreds of thousands.
+  ##   ran to 102 once shoulders were capsules too.
+  ##   Break long run of figures across lines after commas.
+  ##   Charter holds every committed file to hundred columns, and one sweep's points on one line
+  ##     runs to hundreds of thousands.
   ##   Break is decided before piece is written, not after: deciding after lets
   ##     line run one whole figure past width, which is how first try still left
   ##     twenty one lines over hundred.
@@ -230,7 +232,7 @@ func nameJob*(job: Job): string =
 
 func keeperTwin(ask: StillAsk, links: seq[Link], turns: float): string =
   ## Find card that keeps answer to reflected twin `ask`: first card that asks it unreflected,
-  ## or `ask` itself where none does.
+  ##   or `ask` itself where none does.
   for other in stillAsks():
     if not twinAnswering(other.links, other.turns, other.isRestAway).is_reflected and
         other.links == links and other.turns == turns and

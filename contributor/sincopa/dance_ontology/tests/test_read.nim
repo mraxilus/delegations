@@ -135,12 +135,13 @@ suite "Internal: Two hands":
 
   test "crossing reader gives one answer at knife edge":
     ## Settle count: where crossing sits at vertex of both polylines, reader counted it on
-    ## every adjacent segment pair, four for one; where one arm lies along
-    ## other in plan and leaves to far side, sign noise inside overlap read
-    ## nought, one or two.  Two poses differing by less than float carries read
-    ## as four crossings and as one (repository issue 88).  Same count for exact
-    ## figures and for thousand poses jittered by 1e-13, which is below anything
-    ## pose carries, and count in exact terms is one in both.
+    ##   every adjacent segment pair, four for one; where one arm lies along
+    ##   other in plan and leaves to far side, sign noise inside overlap read
+    ##   nought, one or two.
+    ##   Two poses differing by less than float carries read as four crossings and as one
+    ##     (repository issue 88).
+    ##   Same count for exact figures and for thousand poses jittered by 1e-13, which is below
+    ##     anything pose carries, and count in exact terms is one in both.
     func toArms(first, second: array[7, Vector]): Arms =
       ## Build two connections from their seven points each, join in middle.
 
@@ -196,7 +197,7 @@ suite "Internal: Two hands":
 
   test "tightest joint is one nearest its edge, and strain is one there":
     ## Read off same poses: whichever joint `tightest` names, no other joint of
-    ## any held arm has less margin, and joint at its edge reads strain of one.
+    ##   any held arm has less margin, and joint at its edge reads strain of one.
     ##   Poses are couples crossing law settles, and one single hold settled at rest.
     ##   Every joint's margin is worked out here against rig's own range, as `joints`
     ##     gives it: left arm is read in mirror there, so one range serves both arms.
@@ -207,7 +208,7 @@ suite "Internal: Two hands":
       stance: array[Body, Stance], links: seq[Link], arms: Arms, tight: Tight
     ): tuple[least: float, named: Option[float]] =
       ## Find least margin of any joint of any held arm, and margin of joint `tight` names, or
-      ## none where no held arm has that joint.
+      ##   none where no held arm has that joint.
       result = (Inf, none(float))
       for i in 0..<links.len:
         for k in 0..1:
@@ -256,7 +257,7 @@ suite "Internal: Two hands":
 
   test "pose and its mirror read same tightest joint, on mirrored arm":
     ## Read off pose and its reflection across couple's line: `tightest` gives
-    ## same room and same freedom, of same body's other arm.
+    ##   same room and same freedom, of same body's other arm.
     ##   Reflection turns plan's `x` over: centre `(x, y)` goes to `(-x, y)`, facing
     ##     `f` to `PI - f`, each point of each arm likewise, and each hand is other
     ##     arm of its body.  Read in body's own terms, both read same joints.

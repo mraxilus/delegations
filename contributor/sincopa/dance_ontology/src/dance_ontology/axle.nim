@@ -79,7 +79,7 @@ func standing*(stood: FrameState): seq[HalfTurns] =
 
 func arc(stood: FrameState, twist: HalfTurns, is_refused: bool): string =
   ## Draw one landing as arc from where couple are to where it puts
-  ## them.
+  ##   them.
   ##   One arc per place turn lands, not one per turn.  Twelve turns land
   ##     in six places, because turn is stored as one number for
   ##     couple and that number does not care which of them moved -- so

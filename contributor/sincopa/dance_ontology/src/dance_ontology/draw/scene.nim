@@ -69,7 +69,7 @@ func toHolds(target: Frame): Holds {.compileTime.} =
 
 func poseFor(is_facing: bool): Pose {.compileTime.} =
   ## Stand couple up: lead facing up page, follow facing them
-  ## or facing away.
+  ##   or facing away.
   ##   Canonicalised like every other pose, though at rest it changes nothing,
   ##     because that is what makes two poses of same configuration
   ##     same picture and this should not be one place it is skipped.

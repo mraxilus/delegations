@@ -35,8 +35,8 @@ const
 const
   LINK_WIDTH* = 3.4  ## Set connection's stroke width.
   SEEN_RUN* = LINK_WIDTH  ## Set least piece of connection that reads as line.
-    ## Stroke is drawn with round cap, so piece of no length at all is
-    ##   still drawn -- as disc as wide as line.  Piece shorter than line
-    ##   is wide reads as dot rather than as line, and dot sitting in
-    ##   middle of break reads as connection coming through it.
+    ##   Stroke is drawn with round cap, so piece of no length at all is
+    ##     still drawn -- as disc as wide as line.  Piece shorter than line
+    ##     is wide reads as dot rather than as line, and dot sitting in
+    ##     middle of break reads as connection coming through it.
   CAP* = LINK_WIDTH / 2  ## Measure how far round cap reaches past endpoint.

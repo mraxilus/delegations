@@ -1,7 +1,7 @@
 ## Describe how what engine holds is put on canvas: where each world point lands on
-## screen, in what order capsules are painted, and what each capsule is put
-## down as -- stroke between its ends with round caps, so its outline is
-## stadium, or disc where it has no length.
+##   screen, in what order capsules are painted, and what each capsule is put
+##   down as -- stroke between its ends with round caps, so its outline is
+##   stadium, or disc where it has no length.
 ##
 ##   One place to say so, compiled for browser by `rig_view` and natively by its
 ##     law, since browsers do not agree on what stroke of no length is: disc
@@ -20,7 +20,7 @@ import std/[algorithm, math, strutils]
 
 
 const DAB* = 0.04  ## Set longest dab one capsule is painted in, metres: torso in
-                  ## eight, upper arm in six, sphere in one.
+                  ##   eight, upper arm in six, sphere in one.
 
 type
   Spot* = tuple[x, y, z: float]  ## Define one point in world, metres, z up.
@@ -62,7 +62,7 @@ func drawOrder*(
   capsules: openArray[tuple[a, z: Spot]]; azimuth, elevation: float; framing: Framing
 ): seq[Piece] =
   ## Cut every capsule in pieces no longer than `DAB`, painter's order: furthest
-  ## first, by depth of each piece's middle, equal depths in engine's order.
+  ##   first, by depth of each piece's middle, equal depths in engine's order.
   ##   Whole capsule by depth of its nearer end painted upper arm hanging from
   ##     shoulder above torso's top over torso all way down, lower half showing
   ##     through torso's silhouette from near overhead (A05).  Piece by its own
@@ -88,7 +88,7 @@ func drawOrder*(
 
 func litAt*(fore: Seen, s: float): float =
   ## Measure how lit one body's side is at offset `s` across it, -1 at its back edge to
-  ## 1 at its front edge, given where it faces on screen: 0 dark, 1 light.
+  ##   1 at its front edge, given where it faces on screen: 0 dark, 1 light.
   ##   Each dancer is lit from their own front, as if they carried lamp on
   ##     their chest: side of body toward where they face is light, other side
   ##     dark, body facing eye light all over and one facing away dark all over.
@@ -100,10 +100,11 @@ func litAt*(fore: Seen, s: float): float =
 
 func lightAcross*(fore, axis: Seen): Seen =
   ## Find facing's image on screen as light runs across one piece whose screen
-  ## axis is `axis`: its part along piece dropped, so gradient runs square to
-  ## piece and one piece meets next without seam.  Lit along facing as it
-  ## fell, torso showed bands, each piece's gradient centred on its own
-  ## middle.  Sphere has no axis and takes facing whole.
+  ##   axis is `axis`: its part along piece dropped, so gradient runs square to
+  ##   piece and one piece meets next without seam.
+  ##   Lit along facing as it fell, torso showed bands, each piece's gradient centred on its own
+  ##     middle.
+  ##   Sphere has no axis and takes facing whole.
   let long = axis.x * axis.x + axis.y * axis.y
   if long < 1e-12: return fore
   let t = (fore.x * axis.x + fore.y * axis.y) / long

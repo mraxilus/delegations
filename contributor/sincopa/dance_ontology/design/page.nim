@@ -135,8 +135,8 @@ code { font: 0.88em var(--mono); background: var(--wash); padding: 0.1em 0.35em;
   </pattern>
 </defs></svg>
 """ ## Hold whole shared style sheet, plus hatch patterns `above`
-    ## fill points at.  Colour values live only here -- `style.nim` names
-    ## custom properties, this defines them.
+    ##   fill points at.
+    ##   Colour values live only here -- `style.nim` names custom properties, this defines them.
 
 
 func titled*(name: string): string = WORK & " " & name

@@ -332,7 +332,7 @@ proc confirmed() =
 
 proc watched() =
   ## Write every capsule end of still each C card shows, as page shows it, into
-  ## `design/watched-fixtures.json`, from `design/rig.json` (`design/watch`).
+  ##   `design/watched-fixtures.json`, from `design/rig.json` (`design/watch`).
   ##   Second step, as `fixtures` is, and for like reason: run by hand in pull request that
   ##     moves those stills, so its diff shows each end before and after.  Run to quiet watch
   ##     that says one moved, it would hide move nobody saw.
@@ -354,7 +354,7 @@ proc modelled() =
 
 proc rig() =
   ## Rewrite `design/rig.json`: sweeps rig viewer plays, and every still it lays
-  ## beside Reference.
+  ##   beside Reference.
   ##   Own verb, as `modelled` is, and for like reason: recording costs eight
   ##     stance searches over every distance couple may stand at, and every
   ##     `pages` run would pay for it.  Page folds in whatever was last recorded.
@@ -364,7 +364,7 @@ proc rig() =
 
 proc record() =
   ## Rewrite every recording from one queue (`design/record`): answers, report, rig and
-  ## modelled.
+  ##   modelled.
   ##   One pool for all, slowest job first: four workers end near same time, where verbs one
   ##     after other leave cores idle.  One run asks each question once, and every job that
   ##     asks it again reads answer kept (`walk.keepAnswers`).  Each result is kept as it
@@ -379,7 +379,7 @@ proc verdicts() =
 
 proc answers() =
   ## Rewrite `simulation/answers.json`: every search rig's laws read, and stamp of simulation that
-  ## answered them.
+  ##   answered them.
   ##   Own verb, as `rig` is, and for like reason: searches cost minutes, and suite
   ##     that read them from here would otherwise pay for them on every run.  Run
   ##     whenever any `simulation/*.nim` changes, since law refuses answers whose stamp is
@@ -389,7 +389,7 @@ proc answers() =
 
 proc floors() =
   ## Print how far plan carries each rig sweep, at band of its hold (`design/floors`): floors
-  ## law of planned sweep holds rig's recording to (`tests/suites/test_asks.TURNS_PLANNED`).
+  ##   law of planned sweep holds rig's recording to (`tests/suites/test_asks.TURNS_PLANNED`).
   ##   Instrument run, not build: it writes nothing, and plans every style of each rig sweep,
   ##     which costs minutes.  Run where planner or engine moves, and paste rows it prints.
   nim(@["c", "-r"] & DANGER & @["--outdir:" & BINARIES, "design/floors.nim"])
@@ -433,7 +433,7 @@ proc browser() =
 
 proc drive() =
   ## Build every page, then read each one and control page `koch drive` writes with one
-  ## collector, into `build/font-faces/written.json` (CONTRIBUTOR.md, Pages and assets).
+  ##   collector, into `build/font-faces/written.json` (CONTRIBUTOR.md, Pages and assets).
   ##   Every page `pages` writes is read, but `PAGE_UNBUNDLED`, so page added later is read
   ##     without being named here. Name is its path under `build/`, `/` read as `-`.
   ##   Page is read as publish host serves it (`render.hosted`). Control page is read as
@@ -481,7 +481,7 @@ proc drive() =
 
 proc system() =
   ## Print every system package runner must install before this build runs, one per line
-  ## and nothing else.
+  ##   and nothing else.
   ##   Prints rather than installs: which package manager serves them is machine's business
   ##   and varies by distribution, while list is this project's. Caller pipes it, so reason
   ##   each carries stays in `SYSTEM` above and out of this output, which is what makes

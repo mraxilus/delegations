@@ -27,7 +27,7 @@ const
 
 func turnedOn(by_lead, by_follow: int; lap = 0.0): array[Body, Stance] =
   ## Stand two face to face, then turn each on spot this many quarters to own
-  ## right, as model counts, and follow `lap` whole turns more.
+  ##   right, as model counts, and follow `lap` whole turns more.
   ##   Simulation turns anticlockwise seen from above, so turn to right is negative.
   turned(
     turned(facing(HUMAN, 1.0), Body.One, -float(by_lead) / 4.0),
@@ -38,7 +38,7 @@ func turnedOn(by_lead, by_follow: int; lap = 0.0): array[Body, Stance] =
 
 iterator phrases(): string =
   ## Yield every phrase `said` and `facingName` can return, over every reading pose
-  ## can carry and every state on quarter.
+  ##   can carry and every state on quarter.
   for by_lead in 0..3:
     for by_follow in 0..3:
       let named = facingName(turnedOn(by_lead, by_follow))

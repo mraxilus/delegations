@@ -1,7 +1,7 @@
 ## Record every kept file of simulation in one pool: rig viewer's stills and sweeps, Reference's
-## badges, rig suite's answers and report's readings.  Every job of four recordings is in one
-## queue, slowest first, and each result is kept as it comes, so restarted run asks only what
-## has no result yet.
+##   badges, rig suite's answers and report's readings.
+##   Every job of four recordings is in one queue, slowest first, and each result is kept as it
+##     comes, so restarted run asks only what has no result yet.
 ##
 ##   One queue: worker takes next job as it ends last one, so no worker waits while another
 ##     still holds several.  Each verb split its own jobs by worker, `k`, `k + cores` onward,
@@ -108,7 +108,7 @@ proc runQueue*(
   tasks: seq[Task], root: string, stamps: array[Recording, string], workers: int, ask: Ask
 ) =
   ## Ask every job of `tasks` that has no result under `root`, in order given, on `workers`
-  ## threads, and keep each result as it comes.
+  ##   threads, and keep each result as it comes.
   for task in tasks: createDir(root / &"{task.recording}-{stamps[task.recording]}")
   (QUEUE, ROOT, STAMPS, ASKED) = (tasks, root, stamps, ask)
   NEXT.store(0)
@@ -163,7 +163,7 @@ proc isKept(path, stamp: string): bool =
 
 proc main() =
   ## Record each recording named on command line, or all four, from one queue, and assemble
-  ## each kept file.
+  ##   each kept file.
   let asked = commandLineParams()
   var wanted: seq[Recording]
   for word in asked:

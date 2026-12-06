@@ -60,14 +60,15 @@ func joined(a, b: JsObject): JsObject {.importjs: "(#).concat(#)".}
 func entriesOn(event: Event): cstring {.importjs:
   "(#).currentTarget.getAttribute('data-entries')".}
   ## Read off card clicked at time of click: closure made in loop over cards
-  ## saw every card's number as last one's, and every click chose D07.
+  ##   saw every card's number as last one's, and every click chose D07.
 
 
 func styleComputed(name: cstring): cstring {.importjs:
   "getComputedStyle(document.documentElement).getPropertyValue(#).trim()".}
   ## Read colours from page's own custom properties rather than writing them
-  ## twice.  `draw/style` names same four for arms, so arm here and arm on
-  ## Reference are one arm to reader, and dark scheme moves both together.
+  ##   twice.
+  ##   `draw/style` names same four for arms, so arm here and arm on Reference are one arm to
+  ##     reader, and dark scheme moves both together.
 
 proc inkArm(side, who: int): cstring =
   ## Colour arm with hue of side and shade of whose: plain for follow, deep for lead.
@@ -84,8 +85,8 @@ const
   AZIMUTH_START = 0.6  ## Turn camera round world's up at start, radians.
   ELEVATION_START = 0.18  ## Set camera's tilt above floor at start.
 
-# Hold viewer's mutable state, which every handler reads and changes.  Browser calls
-# handlers with nothing of their own, so state lives here.
+# Hold viewer's mutable state, which every handler reads and changes.
+#   Browser calls handlers with nothing of their own, so state lives here.
 var
   AZIMUTH = AZIMUTH_START
   ELEVATION = ELEVATION_START
@@ -337,7 +338,7 @@ proc caption() =
 
 proc framingEntry(recording: JsObject): Framing =
   ## Fit frame of one entry to what it holds, over every moment of it, so view does
-  ## not jump as couple turn and nothing wanders off edge part way through.
+  ##   not jump as couple turn and nothing wanders off edge part way through.
   var
     lower = [1e9, 1e9, 1e9]
     upper = [-1e9, -1e9, -1e9]
@@ -348,9 +349,9 @@ proc framingEntry(recording: JsObject): Framing =
         let coordinate = row[k*3+axis].toFloat
         lower[axis] = min(lower[axis], coordinate)
         upper[axis] = max(upper[axis], coordinate)
-  ## Fit frame to capsules, not to floor.  Rig is trunk upward and has no legs, so
-  ## forcing floor into frame spends half of it on gap where legs would be;
-  ## grid is still drawn at nought and comes into view on zooming out.
+  ## Fit frame to capsules, not to floor.
+  ##   Rig is trunk upward and has no legs, so forcing floor into frame spends half of it on gap
+  ##     where legs would be; grid is still drawn at nought and comes into view on zooming out.
   for axis in 0..2:
     result.middle[axis] = (lower[axis] + upper[axis]) / 2.0
   result.reach =

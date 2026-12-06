@@ -80,16 +80,16 @@ type
   Range* = object  ## Define how far one freedom goes, and where it starts to strain.
     lower*, upper*: float  ## Hold ends, radians.  Past either is refused.
     ease_lower*, ease_upper*: float  ## Measure how far short of each end strain begins;
-                        ## nought where end is stop that can be leant on.
+                        ##   nought where end is stop that can be leant on.
     neutral*: float  ## Locate where joint rests; elbow's is where `rigid` springs held arm's elbow.
 
   Rig* = object  ## Define tape's numbers, and joints' ranges.
     round*: array[Part, float]  ## Hold circumferences, metres.
     flat*: array[Part, float]  ## Hold depth over breadth of section: one is
-                               ## round; chest is about three quarters.
-    top*: array[Part, float]  ## Hold height each part stops at.  Torso
-                               ## stops under shoulder joints by slope
-                               ## of shoulders, so raised arm clears it.
+                               ##   round; chest is about three quarters.
+    top*: array[Part, float]  ## Hold height each part stops at.
+                               ##   Torso stops under shoulder joints by slope of shoulders, so
+                               ##     raised arm clears it.
     hip*: float  ## Locate where torso starts.
     shoulder_out*: float  ## Measure each shoulder joint from axis, sideways.
     shoulder_up*: float  ## Measure its height.
@@ -105,7 +105,7 @@ type
     range*: array[Dof, Range]
     waist*: Range  ## Bound thoracic rotation: shoulders yawing on hips.
     collar*: array[Collar, Range]  ## Bound girdle's two swings about where collarbone
-                               ## meets breastbone, each with its ease.
+                               ##   meets breastbone, each with its ease.
     band*: array[Band, tuple[lower, upper: float]]  ## Bound hand heights offered per band.
 
 
@@ -114,20 +114,21 @@ func toRadians(degrees: float): float = degrees * PI / 180.0
 
 const
   ACROSS_UPPER = toRadians(130)
-    ## Bound adduction at clinical *horizontal* adduction, not hanging arm's.  Forty
-    ## five is how far arm goes across with arm hanging, and what stops it there
-    ## is belly; raised, arm passes in front of chest to about hundred and
-    ## thirty, and what stops it then is chest.  Either way limit is trunk, which
-    ## simulation collides already.  Reading is arcsin and cannot pass ninety, so at
-    ## this figure cap never binds and body does stopping -- as in life.
+    ## Bound adduction at clinical *horizontal* adduction, not hanging arm's.
+    ##   Forty five is how far arm goes across with arm hanging, and what stops it there is belly;
+    ##     raised, arm passes in front of chest to about hundred and thirty, and what stops it then
+    ##     is chest.
+    ##   Either way limit is trunk, which simulation collides already.
+    ##   Reading is arcsin and cannot pass ninety, so at this figure cap never binds and body does
+    ##     stopping -- as in life.
     ##   Measured: every chain jammed on old cap with arm raised.  Freed, chains
     ##     go from 18 to 47 of 56 questions and Reference from 193 to 223 of 231,
     ##     with nothing lost; every law holds, and mirror law was corrected on way.
   WRIST_UPPER = toRadians(60)
     ## Bound cone under clinical flexion and extension, which are seventy to eighty.
-    ## Widened to seventy five and measured: chains carry 47 of 56 questions
-    ## either way, gaining one manner and losing another, so it is not what
-    ## binds and is left where tape had it until something shows it does.
+    ##   Widened to seventy five and measured: chains carry 47 of 56 questions
+    ##     either way, gaining one manner and losing another, so it is not what
+    ##     binds and is left where tape had it until something shows it does.
 
 
 const HUMAN* = Rig(
@@ -203,8 +204,8 @@ const HUMAN* = Rig(
   ],
   band: [(1.00, 1.35), (1.40, 1.50), (1.735, 2.00)],
 )
-  ## Describe average adult.  Crown band starts limb's radius over head
-  ## so hand carried there clears it by construction.
+  ## Describe average adult.
+  ##   Crown band starts limb's radius over head so hand carried there clears it by construction.
   ##   Waist is thoracic rotation, forty degrees each way, clinical; its ease is
   ##     assumed at fifteen, since tables give end and not where end starts to
   ##     cost.
@@ -219,7 +220,7 @@ const HUMAN* = Rig(
 
 func halfBreadth*(rig: Rig, part: Part): float =
   ## Measure side to side, from axis: what tape's round makes ellipse of
-  ## part's flatness (Ramanujan's perimeter, inverted).
+  ##   part's flatness (Ramanujan's perimeter, inverted).
   let flatness = rig.flat[part]
   rig.round[part] / (PI * (3.0 * (1.0 + flatness) -
                            sqrt((3.0 + flatness) * (1.0 + 3.0 * flatness))))
@@ -245,19 +246,20 @@ func handThick*(rig: Rig): float = (rig.hand_round - 2.0 * rig.hand_broad) / (PI
 
 func gripAtPalm*(rig: Rig): float = rig.palm / 2.0
   ## Measure how far past wrist hands meet held palm to palm: full handshake holds partner's hand
-  ## across middle of palm.
+  ##   across middle of palm.
 
 func gripAtTips*(rig: Rig): float = rig.hand - handThick(rig) / 2.0
   ## Measure how far past wrist hands meet held by fingertips: hooked fingers hold at hand's end.
 
 func handLong*(rig: Rig, depth: float): float = min(rig.hand, depth + handThick(rig))
   ## Measure how far past wrist hand that holds `depth` deep reaches: fingers past join curl round
-  ## partner's hand, about one thickness deep.  Hand held at fingertips is whole hand.  Free
-  ## hand holds nothing, and hangs relaxed instead (`rigid.relaxedCapsules`).
+  ##   partner's hand, about one thickness deep.
+  ##   Hand held at fingertips is whole hand.
+  ##   Free hand holds nothing, and hangs relaxed instead (`rigid.relaxedCapsules`).
 
 func span*(rig: Rig): float = rig.upper + rig.fore + gripAtTips(rig)
   ## Measure shoulder to join with everything straight and hands held by fingertips: as far as
-  ## hand goes.
+  ##   hand goes.
 
 const
   GRIP_CONE_PALM* = toRadians(30)
@@ -289,14 +291,14 @@ func touching*(rig: Rig): float = 2.0 * halfDepth(rig, Part.Torso)
 
 const SLACK* = toRadians(0.5)
   ## Set slack: past stop that has no ease by less than this is at that stop: engine solves
-  ## its limits rather than clamping them, so joint leant on its stop reads hair
-  ## past it.
+  ##   its limits rather than clamping them, so joint leant on its stop reads hair
+  ##   past it.
 
 func strainRange*(range: Range, value: float): float =
   ## Measure how far into ease before either end `value` sits: nought outside every
-  ## ease, one at end, more past it.  Stop with no ease costs nothing to lean
-  ## on, and counts only once value is past it by more than `SLACK`, in units of
-  ## whole range.
+  ##   ease, one at end, more past it.
+  ##   Stop with no ease costs nothing to lean on, and counts only once value is past it by more
+  ##     than `SLACK`, in units of whole range.
   let width = range.upper - range.lower
   var worst = 0.0
   if range.ease_upper > 0.0:
@@ -311,7 +313,7 @@ func strainRange*(range: Range, value: float): float =
 
 func margin*(range: Range, value: float): float =
   ## Measure how far `value` is inside range, in units of ease at nearer
-  ## end: one and more is comfortable, nought is edge, negative is past it.
+  ##   end: one and more is comfortable, nought is edge, negative is past it.
   ##   End with no ease is stop that costs nothing to lean on, so
   ##     margin there is counted in other end's ease and is only ever
   ##     negative when value is past stop.
@@ -331,6 +333,6 @@ func margin*(range: Range, value: float): float =
 
 func eased*(range: Range, value: float): float =
   ## Measure distance from joint's neutral, as fraction of way to
-  ## farther end: smooth cost `limb.comfort` sums, which nothing calls.
+  ##   farther end: smooth cost `limb.comfort` sums, which nothing calls.
   let width = max(range.upper - range.neutral, range.neutral - range.lower)
   (value - range.neutral) / width

@@ -43,7 +43,7 @@ suite "Internal: The rig":
 
   test "the span is the three links to hooked fingertips, and the bands are ordered":
     ## Pin span to tape, 0.31 and 0.25 and fingertips hooked 0.175 past wrist: law that read
-    ## span's own sum back could not fail.
+    ##   span's own sum back could not fail.
     check abs(span(HUMAN) - 0.735) < 5e-4
     check span(HUMAN) =~ HUMAN.upper + HUMAN.fore + gripAtTips(HUMAN)
     check gripAtPalm(HUMAN) < gripAtTips(HUMAN)
@@ -228,8 +228,8 @@ suite "Internal: One arm, forward and back":
 
 suite "Internal: Nothing passes through anybody":
   ## Keep two laws from `tlaws.nim` that asked solver nothing: they hold
-  ## `contact` and `vector` alone, which engine's own contact does not replace,
-  ## since reader still asks them whether arm presses body.
+  ##   `contact` and `vector` alone, which engine's own contact does not replace,
+  ##   since reader still asks them whether arm presses body.
   test "the clipped test agrees with a sampled truth, and errs only wide":
     var
       random = initRand(11)

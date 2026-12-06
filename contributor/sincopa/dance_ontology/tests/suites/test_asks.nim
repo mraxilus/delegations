@@ -1,5 +1,5 @@
 ## Hold what Reference's cards ask of body simulation to being one question wherever one
-## picture is drawn.
+##   picture is drawn.
 
 {.experimental: "strictFuncs".}
 
@@ -27,9 +27,10 @@ const
   STRAIN_SAME = 1e-9  ## Bound strain two figures of one pose may differ by, in one recording: none.
   NOSE = 0.12  ## Set metres nose sits ahead of head's axis, by ANSUR II head length 0.20 / 0.19 m.
   FACE_HALF = 0.07  ## Set metres from middle of face to cheek: half breadth across cheekbones,
-                    ## about 0.14 m by ANSUR II.  Estimate and not tape.
+                    ##   about 0.14 m by ANSUR II.
+                    ##   Estimate and not tape.
   FACE_SLOP = 0.005  ## Bound metres arm may sit inside face: engine's own linear slop, which it
-                    ## never resolves (`test_rigid.SLOP`).
+                    ##   never resolves (`test_rigid.SLOP`).
   PLACE_RIG = 1.0 / 10.0^PLACE
     ## Hold place rig's recording rounds every figure to, metres and turns alike
     ##   (`design/rig.PLACE`).
@@ -111,12 +112,12 @@ const
 
 type Lifted = tuple[card: string, at: float, who: Body, arm: Arm, z: float]
   ## Define one joined hand at one recorded moment past face to face: card, turns from rest, whose
-  ## hand, and height it is carried at (`limb.pointCarried`).
+  ##   hand, and height it is carried at (`limb.pointCarried`).
 
 
 func arranged(stance: array[Body, Stance]): tuple[axis, facing: float] =
   ## Read where follow stands and how they face, both against lead, in degrees clockwise seen from
-  ## above: what `pose.relative` reads off drawing, read off simulation's stance.
+  ##   above: what `pose.relative` reads off drawing, read off simulation's stance.
   ##   Simulation counts anticlockwise from its x and drawing clockwise from up page, which
   ##     is simulation's y.
   func page(radians: float): float = 90.0 - radians * 180.0 / PI
@@ -296,7 +297,7 @@ func heldMoments(recording: JsonNode): int =
 
 func palmMiddles(recording: JsonNode): array[Body, array[Arm, int]] =
   ## Find capsule of each hand that `rig.carry` is read along: middle of its three
-  ## (`rigid.handCapsules`).
+  ##   (`rigid.handCapsules`).
   for who in Body:
     for arm in Arm:
       var seen = 0
@@ -419,8 +420,9 @@ suite "Internal: What each card asks of simulation":
 
   test "one picture is one question, whichever section draws it":
     ## Ask A16 as C05: standard diagram's A16 is hand to hand wound half turn clockwise, which
-    ## is chain's C05, and A17 is C03.  Asked with opposite signs, simulation stood A16 in
-    ## C03's pose and A17 in C05's, mirror of what each card draws.
+    ##   is chain's C05, and A17 is C03.
+    ##   Asked with opposite signs, simulation stood A16 in C03's pose and A17 in C05's, mirror of
+    ##     what each card draws.
     ##   Crossed pair is chain's own: A09, left to left over right to right Face-to-face, is
     ##     D05, and A11, right over left, is D03.  Red with crossed pair's half turn asked one
     ##     way, or either way: A11 stood A09's crossing, measured 2026-10-02.

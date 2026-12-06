@@ -57,9 +57,9 @@ type
 const
   REST_DOWN = (0.0, 0.0, -1.0)  ## Hold direction of upper arm hanging: swing's rest.
   REST_PLANE = (1.0, 0.0, 0.0)  ## Hold its elbow plane's normal at rest: bending
-                               ## forward, with arm read as right arm.
+                               ##   forward, with arm read as right arm.
   STRAIGHT = 5.0 * PI / 180.0  ## Bound bend below which elbow has no plane, so
-                               ## no twist is read off it.
+                               ##   no twist is read off it.
 
 
 func shoulderLocal*(rig: Rig): Vector = (rig.shoulder_out, 0.0, rig.shoulder_up)
@@ -70,7 +70,7 @@ func initCircle*(
   rig: Rig; shoulder_point, join_point, hand_direction: Vector; depth: float
 ): Circle =
   ## Find elbow's circle for arm from shoulder `shoulder_point` to join `join_point` with
-  ## hand pointing along unit `hand_direction`, holding `depth` past wrist.
+  ##   hand pointing along unit `hand_direction`, holding `depth` past wrist.
   result.shoulder = shoulder_point
   result.wrist = join_point - hand_direction * depth
   result.stretch = distance(result.wrist, shoulder_point)
@@ -96,7 +96,7 @@ func posedOn*(
   rig: Rig; circle: Circle; join_point: Vector; cosine_swivel, sine_swivel: float
 ): Chain =
   ## Lay arm with its elbow on circle at swivel whose cosine and
-  ## sine these are.
+  ##   sine these are.
   result.stretch = circle.stretch
   if circle.stretch < 1e-9:
     result.pose = ArmPose(
@@ -119,8 +119,8 @@ func posed*(
   rig: Rig; shoulder_point, join_point, hand_direction: Vector; depth, swivel: float
 ): Chain =
   ## Lay arm from shoulder `shoulder_point` to join `join_point` with hand pointing along
-  ## unit `hand_direction`, holding `depth` past wrist, and elbow at `swivel` round its
-  ## circle, nought being lowest elbow can hang.
+  ##   unit `hand_direction`, holding `depth` past wrist, and elbow at `swivel` round its
+  ##   circle, nought being lowest elbow can hang.
   ##   Out of reach is not refused here: elbow goes as far as it can and
   ##     forearm is left too long, which `stretch` shows.  Laws of
   ##     `tests/suites/test_limb.nim` read it, and hold lengths only within reach.
@@ -137,8 +137,8 @@ func placed*(
   rig: Rig; stance: Stance; arm: Arm; upper_direction: Vector; twist, bend, wrist, roll: float
 ): ArmPose =
   ## Build arm from its joints: upper arm along unit `upper_direction` in
-  ## body's mirrored terms, twisted, bent at elbow, hand off
-  ## forearm by `wrist` in direction `roll` turns it to.
+  ##   body's mirrored terms, twisted, bent at elbow, hand off
+  ##   forearm by `wrist` in direction `roll` turns it to.
   ##   Hand holds palm to palm (`gripAtPalm`).
   ##   Forward kinematics, for laws: what `joints` reads must be what
   ##     was set here.
@@ -170,7 +170,7 @@ func placed*(
 
 func pointCarried*(rig: Rig, pose: ArmPose): Vector =
   ## Locate where hand is carried, which band is asked of: `rig.carry` past wrist, on hand's own
-  ## line from wrist through join.
+  ##   line from wrist through join.
   ##   Between join of palm grip and that of finger grip, since neither serves.  Asked of
   ##     fingertips, wrist and elbow passed under crown band at head's height: left to right
   ##     over crown stopped by swing at 0.40 to 0.42 of turn from 0.36 to 0.46 m, and from
@@ -207,7 +207,7 @@ func swing*(axes: Axes, arm: Arm, pose: ArmPose): Swing =
 
 func twistShoulder*(arm_swing: Swing): float =
   ## Get shoulder's twist, read off elbow's plane; nought where
-  ## elbow is too straight to have one.
+  ##   elbow is too straight to have one.
   if arm_swing.joints.bend > STRAIGHT:
     let
       rest = carried(REST_PLANE, REST_DOWN, arm_swing.upper)
@@ -218,7 +218,7 @@ func twistShoulder*(arm_swing: Swing): float =
 
 func joints*(axes: Axes, arm: Arm, pose: ArmPose): Joints =
   ## Read every joint off pose, in body's own terms, body's
-  ## axes already worked out.
+  ##   axes already worked out.
   let arm_swing = swing(axes, arm, pose)
   result = arm_swing.joints
   result.twist = twistShoulder(arm_swing)
@@ -244,7 +244,7 @@ func margins*(rig: Rig, arm_joints: Joints): array[Dof, float] =
 
 func strain*(rig: Rig, arm_joints: Joints): tuple[most: float, dof: Dof] =
   ## Measure how far into last stretch before edge arm is: nought well
-  ## inside, one at edge, more past it; and which joint that is.
+  ##   inside, one at edge, more past it; and which joint that is.
   result = (0.0, Dof.Extend)
   var least = Inf
   for dof in Dof:
@@ -256,7 +256,7 @@ func strain*(rig: Rig, arm_joints: Joints): tuple[most: float, dof: Dof] =
 
 func room*(rig: Rig, arm_joints: Joints): float =
   ## Measure how far nearest joint is from *either* end of its range, in that
-  ## end's ease: freedom arm has to move any way at all.
+  ##   end's ease: freedom arm has to move any way at all.
   ##   Unlike `margin`, stop with no ease counts as end here --
   ##     straight elbow cannot straighten further, however painless it is.
   ##     Wrist's range is cone, so its nought is its middle, not
@@ -276,7 +276,7 @@ func room*(rig: Rig, arm_joints: Joints): float =
 
 func comfort*(rig: Rig, arm_joints: Joints): float =
   ## Compute smooth cost of pose: how far every joint sits from its rest,
-  ## squared and summed, with arm's lift counted too.
+  ##   squared and summed, with arm's lift counted too.
   ##   Nothing calls it.  Planner's cost of comfort is its own routine,
   ##     `plan.comfort`.
   for dof in Dof:

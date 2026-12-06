@@ -1,6 +1,7 @@
 ## Plan couple's arms through turn: at each moment, comfiest pose near last one that keeps
-## hands joined, every capsule clear of every other, every joint inside its range, and
-## joined hands inside their band.  Engine then springs every joint toward plan and judges.
+##   hands joined, every capsule clear of every other, every joint inside its range, and
+##   joined hands inside their band.
+##   Engine then springs every joint toward plan and judges.
 ##
 ##   Why plan at all: engine carries arms where weak pulls on hands leave them, and arms
 ##     caught on head or on each other stay caught.  Dancer chooses whole arm, and so does
@@ -74,9 +75,9 @@ type
 
 const
   CROSS_ROOM = ON_UPPER + 0.005  ## Hold metres plan keeps upper arm from another arm, short of its
-                                ## elbow's end: judge's own, and engine's slop under it.
+                                ##   elbow's end: judge's own, and engine's slop under it.
   ELBOW_ROOM = ELBOWS_APART + 0.01  ## Hold metres plan keeps right elbow right of left: judge's
-                                   ## own, and room under it.
+                                   ##   own, and room under it.
   ROOMY = 0.04  ## Hold metres plan would sooner keep from arms and band's edges, where it can.
   HOOP = 100.0
     ## Hold weight drawing swan's hoop round connection that runs straight, past whole turn.
@@ -271,7 +272,7 @@ func pairsCollided*(problem: Problem): seq[(int, int)] = problem.pairs
 
 func toCapsules*(placed: Placed): seq[Capsule] =
   ## List every capsule, trunks first, then each arm's girdle, upper, fore and three of hand, then
-  ## each face.
+  ##   each face.
   for who in Body:
     for capsule in placed.trunks[who]: result.add capsule
   for i in 0..3:
@@ -383,7 +384,7 @@ func gap(p, q: Capsule): float = closest(p.a, p.z, q.a, q.z).gap - p.radius - q.
 
 func marginsArm(rig: Rig, problem: Problem, a: ArmPlaced, i: int): array[4, float] =
   ## Measure arm `i`'s twist, cone, extend and upper arm's direction past margin inside their ends,
-  ## squared: direction's end is shoulder's edge, which engine's wall holds (`rigid.holdSwing`).
+  ##   squared: direction's end is shoulder's edge, which engine's wall holds (`rigid.holdSwing`).
   let (lower, upper) = twistEnds(rig, i)
   [max(0.0, lower + problem.style.margin - a.twist)^2 +
      max(0.0, a.twist - upper + problem.style.margin)^2,
@@ -432,7 +433,7 @@ func cramped(problem: Problem, arms: array[4, ArmPlaced], gaps: Gaps): float =
 
 func onUpper(problem: Problem, arms: array[4, ArmPlaced], k: int): float =
   ## Weigh pair `k` meeting upper arm: nought within `ELBOW_END` of its elbow, where arms
-  ## cross just before elbow, to one arm's radius further up.
+  ##   cross just before elbow, to one arm's radius further up.
   let
     (i, j) = problem.pairs[k]
     (p, q) = (problem.shapes[i], problem.shapes[j])
@@ -465,7 +466,7 @@ func violation(
   leaps: openArray[array[2, float]],
 ): float =
   ## Add violation's terms: joined hands apart, out of band and turned past their grip,
-  ## pairs nearer than clearance, joints past margin, then each arm capsule's leap.
+  ##   pairs nearer than clearance, joints past margin, then each arm capsule's leap.
   for link in problem.links:
     let
       a = arms[armIndex(link.ends[0].body, link.ends[0].arm)].join
@@ -514,7 +515,7 @@ func leaps(problem: Problem; capsules, before: seq[Capsule]; first_arm: int):
 
 func cramped*(rig: Rig, problem: Problem, placed: Placed): float =
   ## Measure how near this pose sits to what it must keep, inside its margins: capsules nearer
-  ## than `ROOMY` and joined hands nearer band's edge than `ROOMY` cost by square.
+  ##   than `ROOMY` and joined hands nearer band's edge than `ROOMY` cost by square.
   cramped(problem, placed.arms, initGaps(problem, placed.toCapsules))
 
 func violation*(rig: Rig, problem: Problem, placed: Placed, before: seq[Capsule]): float =
@@ -559,8 +560,8 @@ func clamped(plan: Plan, bounds: Bounds): Plan =
 
 const FAR_SLOP = 1e-6
   ## Hold metres by which two capsules' balls must clear every threshold before their gap is
-  ## left unreckoned: rounding of bound and of gap are some 1e-15 metre, so pair left out
-  ## is one whose term no sum would add.
+  ##   left unreckoned: rounding of bound and of gap are some 1e-15 metre, so pair left out
+  ##   is one whose term no sum would add.
 
 type
   Ball = tuple[centre: Vector, reach: float]  ## Define ball holding one capsule whole.
@@ -589,7 +590,7 @@ func ballBounding(capsule: Capsule): Ball =
 
 func gap(r: Reckoning; i, j: int; threshold: float): float =
   ## Measure gap between capsules `i` and `j`, or `Inf` where their balls alone keep them
-  ## `threshold` apart: segment lies inside its ball, so gap is never less than balls'.
+  ##   `threshold` apart: segment lies inside its ball, so gap is never less than balls'.
   ##   Balls are compared squared, both sides positive, and slop covers rounding.
   let
     (p, q) = (r.balls[i], r.balls[j])
@@ -668,7 +669,7 @@ func total(r: Reckoning, rig: Rig, weighing: Weighing, plan: Plan): float =
 
 func firstMoved(freedom: int): int =
   ## Find first link of its arm that arm freedom moves: collarbone moves girdle on, shoulder
-  ## upper arm on, elbow forearm on, wrist and depth hand alone.
+  ##   upper arm on, elbow forearm on, wrist and depth hand alone.
   if freedom >= DEPTHS: 3 else: [0, 0, 1, 1, 1, 2, 3, 3, 3][(freedom-4) mod PER_ARM]
 
 func armMoved(freedom: int): int =
@@ -724,7 +725,7 @@ proc stepArm(
   before: seq[Capsule],
 ) =
   ## Re-reckon `r` for `plan`, which differs from pose it holds in one arm freedom alone,
-  ## keeping in `held` what it held.
+  ##   keeping in `held` what it held.
   ##   Every other arm, every trunk and each body's frame are untouched by arm freedom, so
   ##     each term reckoned again is reckoned from what plain cost reckons it from, and
   ##     every other term is as plain cost has it.
@@ -805,7 +806,7 @@ proc stepBody(
   before: seq[Capsule],
 ) =
   ## Re-reckon `r` for `plan`, which differs from pose it holds in one freedom of where
-  ## body stands or which way it faces, keeping in `held` what it held.
+  ##   body stands or which way it faces, keeping in `held` what it held.
   ##   Body's capsules move together, its arms' joints read same, and other body stands
   ##     where it stood: every capsule of body is carried into world again, and pairs it is
   ##     in reckoned again.
@@ -895,8 +896,9 @@ proc stepped(
   moving: Moving,
 ): Plan =
   ## Weigh pose one forward step along each free freedom from `plan`, which `here` holds;
-  ## nought for freedom held.  Each step re-reckons what it moves in `here`, and puts it
-  ## back: arm freedom its arm from link it moves, body's freedom every capsule of body.
+  ##   nought for freedom held.
+  ##   Each step re-reckons what it moves in `here`, and puts it back: arm freedom its arm from link
+  ##     it moves, body's freedom every capsule of body.
   for k in 0..<SIZE:
     if bounds[k][0] == bounds[k][1]: continue
     var z = plan
@@ -946,7 +948,7 @@ proc solve*(
       ## Weigh pose `y`, every term reckoned afresh into `r`.
     proc gradient(y: Plan, at: float): Plan =
       ## Read gradient of cost by forward difference, `at` being cost at `y`, which `here`
-      ## holds.
+      ##   holds.
       let costs = stepped(here, held, held_body, rig, weighing, y, bounds, moving)
       for k in 0..<SIZE:
         if bounds[k][0] == bounds[k][1]: continue
@@ -1056,7 +1058,7 @@ func away(wind: float, is_away: bool): float =
 func bandAt*(rig: Rig; band: Band; wind, direction: float; is_away: bool; room: float):
     tuple[lower, upper: float] =
   ## Get band plan holds joined hands to: judge's own where judge reads it, with margin, and
-  ## continuous between, as carry lets hands down and lifts them.
+  ##   continuous between, as carry lets hands down and lifts them.
   ##   Held at torso or neck: that band at every wind, with torso band's slack facing, as judge
   ##     holds it there (`rigid.bandNow`).
   ##   Over crown, facing (`rigid.FACING` of way up): torso band and its slack.  Risen going up,
@@ -1122,9 +1124,9 @@ proc planPath*(
   straight = none(Arm),
 ): Path =
   ## Plan couple from rest to `turns` of wind, `turner` turning, moment by moment, as far as
-  ## plan keeps everything, joined hands at `band` (`bandAt`).  Stuck, it backs off, nudges
-  ## arms at standing wind and tries again.  Swan's straight pair, where named, draws hoop
-  ## round it past whole turn (`Problem.straight`).
+  ##   plan keeps everything, joined hands at `band` (`bandAt`).
+  ##   Stuck, it backs off, nudges arms at standing wind and tries again.
+  ##   Swan's straight pair, where named, draws hoop round it past whole turn (`Problem.straight`).
   var problem = initProblem(rig, band, links, is_away, turner)
   problem.style = style
   problem.straight = straight
@@ -1224,8 +1226,8 @@ proc planPath*(
 
 proc corrected*(rig: Rig, path: Path, i: int, now: Plan): Plan =
   ## Plan moment `i` of path again from pose engine actually holds: nearest pose to
-  ## plan's that keeps everything, one leap from where couple are, or plan's own where
-  ## none is found.
+  ##   plan's that keeps everything, one leap from where couple are, or plan's own where
+  ##   none is found.
   ##   Planned again from engine's own pose, so engine's drift from plan is answered at
   ##     each moment rather than carried to next.
   var problem = path.problem
@@ -1299,7 +1301,7 @@ func mirrored*(path: Path): Path =
 func placings*(rig: Rig, plan: Plan, wind: float, is_away: bool, turner = Body.Two):
     tuple[chests: array[Body, Stance], arms: array[4, ArmPlacing]] =
   ## Find where every body of couple stands at this plan, as engine places bodies: what
-  ## `rigid.placeBodies` is handed so couple start where plan starts.
+  ##   `rigid.placeBodies` is handed so couple start where plan starts.
   let neck = halfBreadth(rig, Part.Neck)
   const trunk_axes: Matrix = [[1.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0]]
     ## Hold trunk's and girdle's own axes in body's terms: right, up, back (`rigid.standing`).

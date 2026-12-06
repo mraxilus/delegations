@@ -39,21 +39,20 @@ const
   BEATS* = 200  ## Count engine steps per moment.  Slow enough to stay quasi-static.
   MOST* = 2.5  ## Bound turns tried each way before sweep gives up.
   SEEK* = 0.02  ## Set metres between standing distances tried.
-    ## Whole sweep is run at each distance, so search is what this costs.  Measured
-    ## landscape is plateaus four centimetres wide, so grid half of one cannot step
-    ## over one; finer than that buys under twentieth of turn, which is below
-    ## anything any card asks.
+    ##   Whole sweep is run at each distance, so search is what this costs.
+    ##   Measured landscape is plateaus four centimetres wide, so grid half of one cannot step over
+    ##     one; finer than that buys under twentieth of turn, which is below anything any card asks.
   ROOM* = 1.0  ## Set how far out from clear air search looks.
   SMOOTHER* = 2.0  ## Set ratio: stance further out is taken over nearer one that carries turn as
-                  ## far only for arms moving this many times less between moments.
-                  ## Largest leap of walk is chaotic: seen in mirror it differs by up
-                  ## to fifth, and built from same source by another compiler by up to
-                  ## thirty five per cent, last bits amplified.  Choosing between such
-                  ## stances within five millimetres chose stances two steps apart for
-                  ## one hold seen in mirror, and again for one hold built twice.
+                  ##   far only for arms moving this many times less between moments.
+                  ##   Largest leap of walk is chaotic: seen in mirror it differs by up
+                  ##     to fifth, and built from same source by another compiler by up to
+                  ##     thirty five per cent, last bits amplified.
+                  ##   Choosing between such stances within five millimetres chose stances two steps
+                  ##     apart for one hold seen in mirror, and again for one hold built twice.
   LOOK* = 0.1  ## Set metres further out looked once turn runs free, for stance
-                 ## moving arms less: free way is not walked over whole `ROOM`,
-                 ## fifty walks where one did.
+                 ##   moving arms less: free way is not walked over whole `ROOM`,
+                 ##   fifty walks where one did.
 
 
 type
@@ -81,7 +80,7 @@ type
     moments*: seq[Moment]
     path*: Path
       ## Hold planned turn engine stood for these moments, one plan for each (`plannedWay`); empty
-      ## for carried walk.
+      ##   for carried walk.
 
   Swept* = object  ## Define both ways from one rest.
     apart*: float
@@ -90,14 +89,14 @@ type
 
   Carry* = tuple[apart, got, leap: float]
     ## Define one walked distance summed up: metres apart couple stood, turns carried
-    ## (`Inf` running free), and furthest any point of held arm moved between
-    ## two moments.
+    ##   (`Inf` running free), and furthest any point of held arm moved between
+    ##   two moments.
 
   Stood* = object  ## Define where couple stand for one still, and how it sits.
     is_holding*: bool
     apart*: float  ## Hold distance chosen, metres axis to axis.
     turns*: float  ## Hold way couple were wound there, signed: their own where still
-                   ## fixes neither.
+                   ##   fixes neither.
     strain*: Strain
       ## Tell how near pose there is to any end: `Inf` where no distance holds, bound of empty set.
     tried*: seq[Option[float]]  ## List strain of each distance and way tried, in order: none gave.
@@ -112,7 +111,7 @@ func isPlanned*(walk: Walk): bool = walk.path.plans.len > 0
 
 type Store*[T] = object
   ## Define answers of one routine by every argument it was asked with, shared by every thread:
-  ## each is answered once, and thread asking what another is answering waits for it.
+  ##   each is answered once, and thread asking what another is answering waits for it.
   ##   Routine answers from its arguments alone, so answer kept is answer it gives again,
   ##     to last bit: run that keeps them writes same bytes as one that does not.
   lock: Lock
@@ -127,7 +126,8 @@ proc initStore*[T](store: var Store[T]) =
 
 proc answered*[T](store: var Store[T], key: string, got: var T): bool =
   ## Decide whether `key` is answered, `got` then holding answer; else caller now answers it, and
-  ## keeps answer with `keep`.  Waits while another thread answers it.
+  ##   keeps answer with `keep`.
+  ##   Waits while another thread answers it.
   withLock store.lock:
     while true:
       if key in store.done:
@@ -159,7 +159,7 @@ proc forget*[T](store: var Store[T], key: string) =
 
 template kept*(store: var Store, key: string, answer: untyped): untyped =
   ## Get answer of `key` from `store`, or `answer` worked out once and kept there; plain
-  ## `answer` where answers are not kept.
+  ##   `answer` where answers are not kept.
   var got: typeof(answer)
   if not IS_KEEPING:
     got = answer
@@ -181,7 +181,7 @@ func key*(rig: Rig, links: seq[Link], parts: varargs[string]): string =
   for link in links: result.add "|" & $link
   for part in parts: result.add "|" & part
 
-# Mutable and global: one run keeps every answer for every thread, set before any starts.
+# Keep mutable and global: one run keeps every answer for every thread, set before any starts.
 var
   IS_KEEPING* = false  ## Tell whether answers are kept: off unless run asks, so laws ask afresh.
   PLANS: Store[Path]  ## Keep every path planned, by `keyOfPlan`.
@@ -212,7 +212,7 @@ proc keepAnswers*() =
 
 type Twin* = object
   ## Define question as its mirror twin asks it: one of two questions that are each other's mirror
-  ## is answered, and other is that answer reflected.
+  ##   is answered, and other is that answer reflected.
   ##   Twin of hold is its mirror image, each hand on other arm, at other turn.  Lead's left
   ##     arm first is answered, of two holds that are each other's mirror; of hold that is
   ##     its own mirror, way that turns positive.
@@ -250,7 +250,7 @@ func otherArm(arm: Arm): Arm = (if arm == Arm.Left: Arm.Right else: Arm.Left)
 
 func partners*(rig: Rig): seq[int] =
   ## List trunk capsule on other side of body from each, as `rigid.trunkCapsules` lists them:
-  ## itself where it lies on body's middle.
+  ##   itself where it lies on body's middle.
   let trunk = trunkCapsules(rig)
   for t, capsule in trunk:
     var partner = t
@@ -270,7 +270,7 @@ func reflected(pose: ArmPose): ArmPose =
 
 func reflected*(stance: Stance, rest: float): Stance =
   ## Mirror stance: facing reflected about way body faces at rest, so turn wound
-  ## either way keeps its laps.
+  ##   either way keeps its laps.
   Stance(centre: (-stance.centre.x, stance.centre.y), facing: 2.0 * rest - stance.facing)
 
 func reflected(
@@ -309,7 +309,7 @@ func reflected(walk: Walk, order: seq[int], rests: array[Body, float], partners:
 
 func reflected(stood: Stood): Stood =
   ## Mirror still's distance search of twin: way wound is other way, and each
-  ## distance and way tried is tried in same order.
+  ##   distance and way tried is tried in same order.
   result = stood
   result.turns = -stood.turns
 
@@ -354,8 +354,9 @@ var SPARE*: Atomic[int]  ## Count cores no job of run holds: workers that found 
 
 proc batchFrom*[T](items: seq[T], first: int): seq[T] =
   ## Take items from `first` on that one search asks at once: one, and one more for each spare
-  ## core.  While every core holds job, search walks nothing past distance it stops at; as
-  ## queue empties, its last jobs take cores others leave.
+  ##   core.
+  ##   While every core holds job, search walks nothing past distance it stops at; as queue empties,
+  ##     its last jobs take cores others leave.
   items[first..<min(items.len, first+min(1+SPARE.load, max(1, countProcessors())))]
 
 
@@ -373,7 +374,7 @@ iterator stands*(rig: Rig): float =
 proc toMoment(couple: Couple, at: float): tuple[moment: Moment, why: Stop,
                                            which: Option[int], whose: Option[Hand]] =
   ## Read every connection at this moment, and say what gave, if anything: connection, or
-  ## free arm, which names no connection (`rigid.stoppedFree`), or joined hand under crown.
+  ##   free arm, which names no connection (`rigid.stoppedFree`), or joined hand under crown.
   ##   Over crown, once couple are not face to face, joined hands stay above heads in every
   ##     moment of sweep, as in every still (Architect, issue 611, 2026-10-11): hand under
   ##     crown band less its sag gives (`rigid.handUnder`), as still's does (`rigid.gives`).
@@ -433,7 +434,7 @@ proc walkedRaw*(
   head: Body;
 ): Walk =
   ## Turn one way from one standing distance until something gives, or until
-  ## `most` is reached.
+  ##   `most` is reached.
   var couple = build(rig, restStance(rig, apart, is_away), band, links, head, is_away)
   couple.settle()
   result.apart = apart
@@ -483,7 +484,7 @@ proc walked*(
   head: Body;
 ): Walk =
   ## Turn one way from one standing distance until something gives, or until `most` is
-  ## reached (`walkedRaw`).
+  ##   reached (`walkedRaw`).
   ##   Twin's walk reflected answers mirror image (`twinAnswering`).
   ##   Kept walk as far or further from same distance gives this one cut short (`cut`):
   ##     sweep walks every distance to `MOST`, and reach asks each again to its own turn.
@@ -530,7 +531,8 @@ proc stood*(
   who = Body.Two,
 ): tuple[is_holding: bool, couple: Couple] =
   ## Give couple wound to this facing from rest at this one distance, `who` turning, and left
-  ## standing there, and whether pose holds.  Caller frees couple, holding or not.
+  ##   standing there, and whether pose holds.
+  ##   Caller frees couple, holding or not.
   ##   Wound, not built there.  Winding is path, not facing: couple built at
   ##     whole turn stand exactly as at none, so diamond read as open and swan
   ##     as cross, and every wound still on Reference was answered by unwound
@@ -561,7 +563,7 @@ proc stood*(
 
 func mirrored*(over: Option[Arm]): Option[Arm] =
   ## Mirror lead's arm card names, over or straight: each arm is other arm there, and
-  ## none is none.
+  ##   none is none.
   if over.isSome: some(otherArm(over.get)) else: over
 
 type Swan* = tuple[straight: Arm, turns: float]
@@ -658,7 +660,7 @@ proc standingSearched(
   over, straight: Option[Arm],
 ): Stood =
   ## Find where couple stand for this still: distance whose pose holds nearest to
-  ## ease, of every distance couple may stand at.
+  ##   ease, of every distance couple may stand at.
   ##   Still card claims position exists; moving one claims couple can carry to
   ##     it under one manner.  They are not same question, and `simulation/verdicts`
   ##     keeps them apart.  Still is wound there all same, as `stood` says why:
@@ -709,7 +711,7 @@ proc standing*(
   straight = none(Arm),
 ): Stood =
   ## Find where couple stand for this still: distance whose pose holds nearest to ease, of
-  ## every distance couple may stand at (`standingSearched`).
+  ##   every distance couple may stand at (`standingSearched`).
   ##   Twin's answer reflected answers mirror image (`twinAnswering`).
   let twin = twinAnswering(links, turns, is_away)
   if twin.is_reflected:
@@ -736,7 +738,8 @@ proc isHoldingAt*(
   straight = none(Arm),
 ): bool =
   ## Decide whether any pose holds at this facing, `who` turning, from any distance couple may
-  ## stand at.  Twin's answer answers mirror image (`twinAnswering`).
+  ##   stand at.
+  ##   Twin's answer answers mirror image (`twinAnswering`).
   let twin = twinAnswering(links, turns, is_away)
   if twin.is_reflected:
     return isHoldingAt(rig, band, twin.links, twin.turns, is_away, head, apart, is_either_way,
@@ -785,7 +788,8 @@ proc isReaching*(
   swan = none(Swan),
 ): bool =
   ## Decide whether couple carry this hold that far from any distance they may stand at
-  ## (`isReachingSearched`).  Twin's answer answers mirror image (`twinAnswering`).
+  ##   (`isReachingSearched`).
+  ##   Twin's answer answers mirror image (`twinAnswering`).
   ##   Card that ends at `swan` asks for it as its card draws it, and twin for mirror's swan.
   let twin = twinAnswering(links, turns, is_away)
   if twin.is_reflected:
@@ -816,8 +820,8 @@ func leap*(walk: Walk): float =
 
 func chosen*(walks: openArray[Carry]): Option[int] =
   ## Pick which of walked distances couple stand at, or none where none was walked: nearest carrying
-  ## turn as far as any to one step, unless one further out moves arms less
-  ## than `SMOOTHER` times as far between moments.
+  ##   turn as far as any to one step, unless one further out moves arms less
+  ##   than `SMOOTHER` times as far between moments.
   ##   To one step: stop is decided at moment something gives, and mirror-image
   ##     holds give one moment apart from same distance.  Furthest to last bit
   ##     stood L-l at 0.42 for 1.00 and R-r at 0.38 for 0.98, two steps apart.
@@ -838,8 +842,8 @@ proc furthest(
   is_raw: bool;
 ): Walk =
   ## Walk one way from whichever distance carries it furthest, and among
-  ## distances carrying it as far, from one where arms move least between
-  ## moments.
+  ##   distances carrying it as far, from one where arms move least between
+  ##   moments.
   ##   This is what `reaches` asks, kept whole: page has to draw one turn, so it
   ##     wants moments of best of them rather than bare yes.  Distance that never
   ##     leaves rest is no distance to stand at and is passed over.
@@ -999,11 +1003,11 @@ const
     ##   Measured on D07, 2026-10-01: at fifteen engine gave by twist at 1.47 of turn; at
     ##     twenty five, thirty and forty it stood, strain 0.33 to 0.34.
   STEPS_STAND = 2  ## Count engine steps each planned moment is stood for before it is judged:
-                  ## enough for engine to find every contact pose has (`replay`).
+                  ##   enough for engine to find every contact pose has (`replay`).
   STYLES* = block:
     ## List ways couple go about turn, tried in order: each moment held near last loosely,
-    ## then firmly; joined pairs drawn hard to one point, then softly; from four starts
-    ## of rest.
+    ##   then firmly; joined pairs drawn hard to one point, then softly; from four starts
+    ##   of rest.
     var
       styles: array[16, Style]
       k = 0
@@ -1030,7 +1034,7 @@ proc follow(
   rig: Rig, band: Band, links: seq[Link], is_away: bool, head: Body, path: Path, should_stand: bool
 ): tuple[followed: Followed, couple: Couple] =
   ## Find whether engine, every joint sprung toward plan and nothing else steering, holds every
-  ## moment of reached path, and stands at its end where `should_stand`; couple as left.
+  ##   moment of reached path, and stands at its end where `should_stand`; couple as left.
   ##   Turns plan's turner and steps follow toward lead, as plan does.
   var stance = restStance(rig, path.plans[0][0], is_away)
   stance[Body.Two].centre.x = path.plans[0][1]
@@ -1077,7 +1081,7 @@ proc builtFor*(rig: Rig, band: Band, links: seq[Link], is_away: bool, head: Body
 
 proc standMoment*(couple: var Couple, path: Path, i: int, is_away: bool) =
   ## Stand every body where plan has it at moment `i`, nothing moving, every joint aimed at
-  ## plan, and let engine find every contact (`STEPS_STAND`).
+  ##   plan, and let engine find every contact (`STEPS_STAND`).
   var stance = restStance(couple.rig, path.plans[i][0], is_away)
   stance[Body.Two].centre.x = path.plans[i][1]
   stance = turned(stance, path.problem.turner, path.winds[i])
@@ -1113,7 +1117,7 @@ proc replayed*(
   rig: Rig, band: Band, links: seq[Link], is_away: bool, head: Body, path: Path, should_stand: bool
 ): Followed =
   ## Find whether engine stands every moment of plan, and at its end where `should_stand`
-  ## (`replay`).
+  ##   (`replay`).
   if not path.is_reached or path.plans.len == 0: return (false, 0.0, Stop.None)
   let (said, couple) = replay(rig, band, links, is_away, head, path, should_stand)
   couple.free()
@@ -1123,7 +1127,7 @@ proc followed*(
   rig: Rig, band: Band, links: seq[Link], is_away: bool, head: Body, path: Path, should_stand: bool
 ): Followed =
   ## Find whether engine follows plan through every moment of path, and stands at its end
-  ## where `should_stand` (`follow`).
+  ##   where `should_stand` (`follow`).
   if not path.is_reached or path.plans.len == 0: return (false, 0.0, Stop.None)
   let (said, couple) = follow(rig, band, links, is_away, head, path, should_stand)
   couple.free()
@@ -1151,7 +1155,7 @@ proc pathsFor(
   straight = none(Arm),
 ): seq[Path] =
   ## Get way this style plans wind, and where hold is its own mirror image, same style's plan
-  ## of other way seen in mirror: rig is same either side, planner's starts are not.
+  ##   of other way seen in mirror: rig is same either side, planner's starts are not.
   ##   Mirror's plan draws swan's hoop round mirror's own straight pair: other arm.
   result.add planned(rig, band, links, is_away, wind, style, turner, straight)
   if isMirrorSame(links):
@@ -1185,7 +1189,7 @@ proc planAhead(
   straight = none(Arm),
 ) =
   ## Plan every path that these winds ask in every style, on every core at once, where
-  ## answers are kept; card then folds them in its own order, as one thread would.
+  ##   answers are kept; card then folds them in its own order, as one thread would.
   ##   Each path is pure function of its arguments, so which thread plans it and when
   ##     changes nothing card reads.
   if not IS_KEEPING: return
@@ -1219,7 +1223,7 @@ proc plannedStill*(
   straight = none(Arm),
 ): PlannedStill =
   ## Find planned way of winding to this facing, `who` turning, that holds and stands there,
-  ## styles and ways in fixed order; caller frees couple of one that holds.
+  ##   styles and ways in fixed order; caller frees couple of one that holds.
   ##   Card that draws crossing holds only where pose lays its connection over, and swan only
   ##     where it winds hoop round pair card draws straight (`standsAt`): plan draws that hoop
   ##     past whole turn (`plan.Problem.straight`).
@@ -1268,8 +1272,8 @@ proc isPlannedHolding*(
   over = none(Arm),
   straight = none(Arm),
 ): bool =
-  ## Decide whether some planned way of winding to this facing holds, and stands there.  Twin's
-  ## answer answers mirror image (`twinAnswering`).
+  ## Decide whether some planned way of winding to this facing holds, and stands there.
+  ##   Twin's answer answers mirror image (`twinAnswering`).
   let twin = twinAnswering(links, turns, is_away)
   if twin.is_reflected:
     return isPlannedHolding(rig, band, twin.links, twin.turns, is_away, head, is_either_way, who,
@@ -1296,8 +1300,8 @@ proc isPlannedReaching*(
   rig: Rig; band: Band; links: seq[Link]; turns: float; is_away: bool; who, head: Body;
   swan = none(Swan)
 ): bool =
-  ## Decide whether some planned way carries couple this far, `who` turning.  Twin's answer
-  ## answers mirror image (`twinAnswering`).
+  ## Decide whether some planned way carries couple this far, `who` turning.
+  ##   Twin's answer answers mirror image (`twinAnswering`).
   ##   Way to `swan` plans hoop round its straight pair (`plan.Problem.straight`), and counts
   ##     only where it stands swan as its card draws it (`replayedWay`).
   let twin = twinAnswering(links, turns, is_away)
@@ -1336,7 +1340,7 @@ proc replayedWay(
   swan: Option[Swan],
 ): Walk =
   ## Read way of planned path as engine stands it, moment by moment (`replay`): each moment it
-  ## holds, to first that gives, which is left out, and path cut there.
+  ##   holds, to first that gives, which is left out, and path cut there.
   ##   Judge is still's (`rigid.gives`), so every moment kept holds as still would: joined
   ##     hands over crown from quarter turn away, and from eighth coming back.
   ##   Way through swan is cut likewise at any moment of wind nearest it (`atSwan`) that stands
@@ -1363,7 +1367,7 @@ proc plannedWay*(
   swan = none(Swan)
 ): Walk =
   ## Find furthest way any style plans toward `most`, own path or its mirror's
-  ## (`pathsFor`), as engine stands it (`replayedWay`); earlier of two as far is kept.
+  ##   (`pathsFor`), as engine stands it (`replayedWay`); earlier of two as far is kept.
   ##   Plan keeps joined hands inside band and every upper arm inside shoulder's edge, by its
   ##     margins (`plan.bandAt`, `plan.marginsArm`), and holds them so moment by moment.
   ##   Couple stand where plan has them at each moment: distance is plan's own, and free.

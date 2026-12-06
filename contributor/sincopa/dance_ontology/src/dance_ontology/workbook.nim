@@ -1,5 +1,5 @@
 ## Hold `base` sheet of partner-work workbook and audit it against derived
-## model.
+##   model.
 ##
 ## Workbook is source from which ontology grew, so it is treated as evidence
 ## rather than as truth.

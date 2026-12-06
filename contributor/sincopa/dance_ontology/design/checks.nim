@@ -572,7 +572,7 @@ proc checkSingleTurns*(built: Parts) =
 
   func reachesDrawn(figure: string, holds: Holds, arm: Arm): seq[seq[Point]] =
     ## Read back reach of held `arm` as figure draws it, frame by frame: one frame of still
-    ## figure, and one for each value moving figure animates its line through.
+    ##   figure, and one for each value moving figure animates its line through.
     ##   Lead's half is drawn in deep shade and follow's in plain, and two share point where
     ##     they meet (`figure.twoTone`), so each frame joins them there.
     ##   Path is read as `inkLength` reads it: `M`, each `Q`'s control and closing `L` give
@@ -1312,7 +1312,7 @@ proc checkHandTurns*(built: Parts) =
   # other.  Architect danced it and called that out, 2026-09-08.
   const
     holds_its_bend = 1.2  ## Set turns of wind by which straight one must still
-                         ## carry most of its swing.
+                         ##   carry most of its swing.
     most_of_it = 0.5  ## Set what most of it is, as share.
   # This chain's swans stand Face-to-back, where arm over at first crossing runs straight
   # (Architect, 2026-10-06, issue #375).
@@ -1602,7 +1602,7 @@ proc checkHandTurns*(built: Parts) =
   # right place, on every frame.
   func gapsIn(figure, shade: string): seq[seq[tuple[opens, shuts: float]]] =
     ## Find where breaks fall along one shade of one connection, frame by
-    ## frame, read back off dash pattern that drawing wrote.
+    ##   frame, read back off dash pattern that drawing wrote.
     ##   Read as places rather than counted, because break that lands on
     ##     join between two shades is drawn as piece of each and
     ##     is one break, not two.

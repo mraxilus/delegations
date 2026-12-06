@@ -1,5 +1,5 @@
 ## Draw whole ontology as one picture: frames as places, moves as
-## ways between them.
+##   ways between them.
 ##
 ##   Graph is laid out in rows by how many connections frame carries,
 ##     which makes direction of move readable from drawing alone:
@@ -45,7 +45,7 @@ const
     ##     it is least width style sheet keeps for `.map`, 620px, plus page's margins.
   MAP_HEIGHT* = 570
     ## Set height, measured, not chosen: tallest drawing gets in any of
-    ## states it can be read in.
+    ##   states it can be read in.
     ##   Compound moves hang below their own row, and row that has none
     ##     of them is now bottom one, so turning tower up right
     ##     way left old height carrying eighty pixels of nothing.
@@ -291,7 +291,7 @@ const
 
 func gapAt(start_x, start_y, end_x, end_y: int; bounds: Bounds): Option[(int, int)] =
   ## Get where name's bounds cross its own line: how far line runs before
-  ## break, and how long break is.
+  ##   break, and how long break is.
   ##   Nothing, where name sits clear of line -- which is what
   ##     `placeLabel` arranges whenever it can find room -- and typed
   ##     absence rather than zero reader must know to test for.
@@ -454,7 +454,7 @@ func edge(
 
 func arcName(a, b: Frame; standing: Option[Frame]): string =
   ## Name compound move that curve stands for, and hand it moves where it
-  ## can.
+  ##   can.
   ##   Stood on one end, curve has direction like any other line, so it
   ##     can be named for move away from reader -- hand and all.
   ##   Stood on neither, it is one drawing of move that can be led either
@@ -607,7 +607,7 @@ const WIDE_TEMPO* = Tempo(
 
 func renderMap*(here: Option[Frame], motion = Motion.Still, taken = none(Frame)): string =
   ## Draw graph, with couple standing on one frame if they are
-  ## dancing.
+  ##   dancing.
   ##   While move is being made this is drawn as frame being *reached*
   ##     will have it, with whatever that changes fading from how frame
   ##     being left had it.  Mark is exception: it starts where

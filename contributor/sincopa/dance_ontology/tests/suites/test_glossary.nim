@@ -58,7 +58,7 @@ const
 
 func replaced(source, term: string): seq[string] =
   ## Collect capitalised words entry `term` rejects, in lower case: names that
-  ## thing once carried, and not common words it also rejects.
+  ##   thing once carried, and not common words it also rejects.
   var is_inside = false
   for line in source.splitLines:
     let bare = line.strip
@@ -114,7 +114,7 @@ func literals(source: string): seq[tuple[said: string, next: char]] =
 
 func readRungs(report: string): seq[tuple[turns: int, said, facing: string]] =
   ## Read chain table of report: how far each rung is wound, word report gave
-  ## that rung, and facing it stands at.
+  ##   that rung, and facing it stands at.
   ##   Rung cell reads `<word> (<turns>)`, under header that names its columns,
   ##     and facing cell follows it.
   var is_inside = false

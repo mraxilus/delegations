@@ -18,16 +18,16 @@
 ##   frame -> [transition, rotation]
 ##   [frame, transition] -> workbook
 ##   draw/terms -> draw/style
-##   draw/[geometry, terms] -> draw/pose
-##   draw/[geometry, pose, style, terms] -> draw/body
-##   draw/[body, geometry, style, terms] -> draw/route
-##   draw/[body, geometry, pose, route, style, terms] -> draw/figure
+##   `draw/[geometry, terms]` -> draw/pose
+##   `draw/[geometry, pose, style, terms]` -> draw/body
+##   `draw/[body, geometry, style, terms]` -> draw/route
+##   `draw/[body, geometry, pose, route, style, terms]` -> draw/figure
 ##   [draw/[figure, pose, route, terms], frame] -> draw/scene
 ##   [draw/scene, frame, rotation] -> diagram
 ##   [diagram, draw/[style, terms], frame, motion, transition] -> map
 ##   [diagram, frame, map, motion, transition] -> spokes
 ##   [diagram, map, motion, rotation] -> axle
-##   draw/ chain is indexed by its own umbrella-less imports: it serves pages
+##   `draw/` chain is indexed by its own umbrella-less imports: it serves pages
 ##     and Explorer directly and is not re-exported here.
 
 {.experimental: "strictFuncs".}

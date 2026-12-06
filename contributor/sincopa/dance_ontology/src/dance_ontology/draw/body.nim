@@ -1,5 +1,5 @@
 ## Draw one dancer: circle, with small chevron at its centre for
-## facing.
+##   facing.
 ##
 ##   Boundary is one polar function, `outlineRadius`, shared by drawing,
 ##     hands and routing -- so "on border" is true by
@@ -57,18 +57,18 @@ const SLOT_OFFSET = 44.0
 
 const HAND_GAP* = radToDeg(arcsin((HAND_RADIUS + CAP) / BODY_RADIUS))
   ## Set rim's clearance around hand mark: same reach connection
-  ## keeps, turned into arc, so boundary and reach stop at one border.
+  ##   keeps, turned into arc, so boundary and reach stop at one border.
 
 const
   MARK_STROKE* = 1.5  ## Set width hand mark is outlined at.
   SEEN_GAP* = 1.2  ## Leave plain daylight between reach and what it clears.
   CHEVRON_STEPS* = 6  ## Count discs along one leg of chevron, so V is kept
-                       ## clear as shape it is.
+                       ##   clear as shape it is.
 
 const
   LEAD_CLEAR* = HAND_RADIUS * sqrt(2.0) + MARK_STROKE / 2 + CAP + SEEN_GAP
     ## Set how far settled reach stays off lead's hand: their mark is
-    ## square, so its corner is far part of it (rule 22).
+    ##   square, so its corner is far part of it (rule 22).
   FOLLOW_CLEAR* = HAND_RADIUS + MARK_STROKE / 2 + CAP + SEEN_GAP
     ## Set how far settled reach stays off follow's hand, whose mark is circle.
   CHEVRON_CLEAR* = CHEVRON_WIDTH / 2 + CAP + SEEN_GAP
@@ -115,14 +115,14 @@ func slotHand*(arm: Arm, level: Option[Level], modifier: Option[Modifier]):
 
 func sendsHold*(level: Option[Level], modifier: Option[Modifier]): Option[Sends] =
   ## Get which way round body this hold sends its line, where rules 4 and
-  ## 5 say anything; none where no rule sends it, and short way is taken.
+  ##   5 say anything; none where no rule sends it, and short way is taken.
   let settled = settleHold(level, modifier)
   if settled.isSome: settled.get.sends else: none(Sends)
 
 
 func handBearing*(facing: float, arm: Arm, wind = 0.0): float =
   ## Get bearing hand sits at: round from front, past rest spot
-  ## by however far arm has been carried.
+  ##   by however far arm has been carried.
   facing + (if arm == Arm.Left: -1.0 else: 1.0) * (ARM_REST + wind)
 
 
@@ -160,7 +160,7 @@ func handPoints*(pose: Pose): array[Dancer, array[Arm, Point]] =
 
 func outlineRadius*(delta: float): float =
   ## Get how far boundary is from centre at this bearing off
-  ## front.
+  ##   front.
   ##   One function, used by drawing and by anything that has to stay
   ##     outside body -- so "on border" is true by construction.
   ##     Body is plain circle now; function stays because routing
@@ -189,7 +189,7 @@ func rim*(centre: Point; facing, bearing_start, bearing_stop: float; width = RIM
 
 func chevronPoints*(centre: Point, facing: float): array[3, Point] =
   ## Get three points chevron is drawn through: wing, apex,
-  ## other wing.
+  ##   other wing.
   ##   One source for shape, so drawing and anything that has to
   ##     keep off it read same V (rule 22).
   let
@@ -263,7 +263,7 @@ func hand*(
   free = Free.Fade;
 ): string =
   ## Draw one hand, in its own side's ink: lead's deep, follow's
-  ## plain.
+  ##   plain.
   let
     ink = if is_leading: DEEP[arm] else: INK[arm]
     stroke = if is_held or free == Free.Fade: ink else: QUIET

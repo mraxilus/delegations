@@ -1,5 +1,5 @@
 ## Test laws of finding where reaches cross, of breaking one under other,
-## and of length drawn run reports.
+##   and of length drawn run reports.
 ##   Break says which connection is under (rule 14), and it is only
 ##     reading of picture that says so.  So it has two jobs at once: it
 ##     must fall where lines cross, and it must leave reach still
@@ -25,7 +25,7 @@ const
 let
   LINE_SAMPLED = (0..<POINT_COUNT).mapIt((x: float(it) * STEP, y: 0.0))
     ## Stand in for reach with straight sampled line: laws below are about
-    ## where gap falls along line, and shape of line does not enter them.
+    ##   where gap falls along line, and shape of line does not enter them.
   REACH_SQUARE = @[(x: 0.0, y: -20.0), (x: 0.0, y: 20.0)]
     ## Reach crossing it square on, so gap it asks for is plain shadow.
 
@@ -39,9 +39,9 @@ const
   WAVE_HEIGHT = 8.0  ## Set how far waved reach swings either side of `LINE_SAMPLED`.
   SPAN = float(POINT_COUNT - 1) * STEP  ## Measure length `LINE_SAMPLED` runs over.
   ON_ZEROS = 4 * STEP  ## Set wavelength whose zeros land on sampled points.
-    ## Cosine of this wavelength is nought at every second sample, so each
-    ##   crossing sits on vertex and is met by both segments sharing it --
-    ##   which is duplicate fold exists to drop.
+    ##   Cosine of this wavelength is nought at every second sample, so each
+    ##     crossing sits on vertex and is met by both segments sharing it --
+    ##     which is duplicate fold exists to drop.
   WAVELENGTHS = [ON_ZEROS, 12.0, 16.0, 24.0]
     ## List wavelengths laws below are stated over: first meets every crossing
     ##   twice, rest meet each once, and spacing runs from under stroke's

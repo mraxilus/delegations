@@ -22,20 +22,20 @@ import ../fixtures
 const
   PRINTED = 0.5e-5
     ## Allow half of printed fifth place, Table 3.3: figure worked from rows rounds to one printed,
-    ## half way included.
+    ##   half way included.
   PRINTED_POLE = 0.5e-2  ## Allow half of printed second place, Table 3.1, likewise.
   FIT_OWN = 1.0
     ## Bound in degrees, root mean square: man's Table 3.3 row against his own Table 3.2 edge
     ##   carried onto mean axes.  Worst man reads 0.555, measured 2026-10-10.
   FIT_OTHER = 3.0
-    ## Bound in degrees, root mean square: least any other man's row fits that edge.  Nearest reads
-    ## 3.867, measured 2026-10-10.
+    ## Bound in degrees, root mean square: least any other man's row fits that edge.
+    ##   Nearest reads 3.867, measured 2026-10-10.
   MERIDIANS = 3600  ## Count meridians laws read whole edge at, tenth of degree apart.
   SPLIT = 0.001  ## Set degrees short of and past each knot of adults' edge law reads union at.
   OUTLINE = 1e-6
     ## Bound degrees of elevation knot may lie off figure's outline: module halves each crossing to
-    ## under 1e-7 degrees along meridian, and steep outline carries that further.  Largest
-    ## reads 1.7e-7, measured 2026-10-11.
+    ##   under 1e-7 degrees along meridian, and steep outline carries that further.
+    ##   Largest reads 1.7e-7, measured 2026-10-11.
   CREEP = 0.05
     ## Set degrees law steps out along meridian, tracing adults' union: fifth of module's stride.
   HALVINGS = 40  ## Count times law halves each crossing it steps over.
@@ -51,7 +51,7 @@ const
     ## Count random directions second reading is held to, seeded, past structured.
   FLOOR_AGREE = 4990
     ## Set floor of those clear of edge and seams, so verdict cannot turn on last bit: 5000 at
-    ## seed 23, 2026-10-11.
+    ##   seed 23, 2026-10-11.
   NEAR = 1e-9  ## Set radians from edge or seam within which sample is skipped.
   STEP_SEAM = 1e-9  ## Set radians either side of seam law reads edge at.
   STEP_CONTINUOUS = 1e-8  ## Set radians law steps meridian by, away from seams.
@@ -60,8 +60,8 @@ const
   UP_OUTSIDE = 5.2  ## Hold degrees straight-up arm lies past edge: D3 of step 2's cost report.
   UP_PLACE = 0.05  ## Allow half of that figure's last place.
   FLOOR_SWEEPS = 1246
-    ## Set floor of arm-moments law reads from rig's sweeps: half of 2492 read 2026-10-11.  Fix may
-    ## stop sweep early and shed some; reader that loses its way sheds nearly all.
+    ## Set floor of arm-moments law reads from rig's sweeps: half of 2492 read 2026-10-11.
+    ##   Fix may stop sweep early and shed some; reader that loses its way sheds nearly all.
   FLOOR_STILLS = 114
     ## Set floor of arm-moments law reads from rig's stills: half of 228, likewise.
   WORST_SHOWN = 12  ## Count moments furthest past edge that failure lists.
@@ -97,7 +97,7 @@ const
      0.44899, 0.51590, -0.44247, -0.49447, -0.12844],
   ]
     ## List each man's edge on his own joint axes, C1 to C10 of Eq. 3.2.1: subject-based voluntary
-    ## coefficients (Table 3.2, p. 37).
+    ##   coefficients (Table 3.2, p. 37).
   MEAN_SPACE_BASED = [1.49896, -0.09266, -0.24693, -0.29213, 0.18903,
                       0.58438, 0.45450, 0.00604, -0.43012, -0.46720]
     ## Sample mean of each coefficient, as printed (Table 3.3, p. 38).
@@ -135,7 +135,7 @@ func onAxes(axes: array[3, Vector], polar: Polar): Vector =
 
 func isUnion(direction: Vector): bool =
   ## Decide whether adults' union holds direction: elevation from hanging under figure's
-  ## outline at its plane, outline joined linearly between whole degrees.
+  ##   outline at its plane, outline joined linearly between whole degrees.
   ##   Second reading of module's own, written apart from it.
   let
     plane = degrees(arctan2(direction.y, direction.x)) + 180.0
@@ -146,7 +146,7 @@ func isUnion(direction: Vector): bool =
 
 func edgeCrept(φ: float): float =
   ## Step out along meridian `φ`, degrees, from pole by `CREEP`, halving each crossing, to
-  ## where adults' union stops holding it with break of `BREAK_ADULTS` or wider: degrees.
+  ##   where adults' union stops holding it with break of `BREAK_ADULTS` or wider: degrees.
   func isHeld(φ, θ: float): bool = isUnion(toDirection(Polar(φ: radians(φ), θ: radians(θ))))
     ## Decide whether union holds direction `θ` from pole along meridian `φ`, both degrees.
 
@@ -216,7 +216,7 @@ func armMomentsRig(kept: JsonNode): seq[ArmMoment] =
 
 func cardsKept(rig: JsonNode): tuple[cards, unheld: seq[string]] =
   ## Name every sweep and still rig keeps, as `ArmMoment.card` names it, and each still that
-  ## holds no pose: one that keeps no moment and mirrors no other still.
+  ##   holds no pose: one that keeps no moment and mirrors no other still.
   for sweep in rig["sweeps"]: result.cards.add sweep["hold"].getStr & " · " & sweep["band"].getStr
   for still in rig["stills"]:
     let key = still["key"].getStr
@@ -233,8 +233,8 @@ func named(moment: ArmMoment): string =
 
 func outsideApart(direction: Vector): tuple[angle: float, source: Source, near: float] =
   ## Read direction against edge by second path: pole from Table 3.1's mean, axes by cross
-  ## products rather than Eq. 3.5.1's closed form, men's edge nested, adults' knots scanned in
-  ## order rather than halved.
+  ##   products rather than Eq. 3.5.1's closed form, men's edge nested, adults' knots scanned in
+  ##   order rather than halved.
   ##   `near` is least distance, radians, from either edge or from either seam.
   let
     (φ_n, θ_n) = (radians(POLE.φ), radians(POLE.θ))

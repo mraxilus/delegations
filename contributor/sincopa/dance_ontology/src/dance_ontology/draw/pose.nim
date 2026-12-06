@@ -49,8 +49,8 @@ type
   Walk* = tuple  ## Define move sampled for animation, and its own timing.
     poses: seq[Pose]
     times: seq[float]  ## Hold how far through move each pose is due, 0 to 1.
-      ## Frames are not evenly spread: what move spends its time on is part
-      ##   of what it says (rule 26).
+      ##   Frames are not evenly spread: what move spends its time on is part
+      ##     of what it says (rule 26).
 
   About* {.pure.} = enum  ## Define what dancer's turn goes round.
     Axis,  ## Turn round their own centre: they turn on spot.
@@ -144,7 +144,7 @@ func couple*(pose: Pose, degrees: float): Pose =
 
 func relative*(pose: Pose): tuple[axis, facing: float] =
   ## Get what canonical picture holds: where follow is, and how they
-  ## face.
+  ##   face.
   ##   Both measured against lead, because lead is what picture
   ##     holds still.  Two poses with same pair are same picture.
   let axis = bearing(
@@ -165,19 +165,19 @@ func ease*(t: float): float =
 
 const
   RE_FRAME_PACE* = 0.4  ## Set clock second stage gets beside first.
-    ## Turn is subject and re-framing is picture catching
-    ##   up with it, so re-framing runs at well under half pace --
-    ##   quick enough to read as settle rather than as second move.
+    ##   Turn is subject and re-framing is picture catching
+    ##     up with it, so re-framing runs at well under half pace --
+    ##     quick enough to read as settle rather than as second move.
   RESET_PACE* = 0.7  ## Set clock coming back gets beside going out.
-    ## Going out is what figure is of and coming back only undoes it, so
-    ##   return runs quicker -- enough to read as reset rather than as
-    ##   second turn, and not so quick that eye cannot follow it.
-    ## Judged by eye, not measured: it is smallest step that reads at
-    ##   glance, and is meant to be tuned that way.
+    ##   Going out is what figure is of and coming back only undoes it, so
+    ##     return runs quicker -- enough to read as reset rather than as
+    ##     second turn, and not so quick that eye cannot follow it.
+    ##   Judged by eye, not measured: it is smallest step that reads at
+    ##     glance, and is meant to be tuned that way.
   ARRIVAL_HOLD* = 0.25  ## Hold beat on turn's landing before it follows.
-    ## Without it two stages run together as one long motion; with it
-    ##   turn is seen to finish, and what happens next is plainly
-    ##   frame and not dance.
+    ##   Without it two stages run together as one long motion; with it
+    ##     turn is seen to finish, and what happens next is plainly
+    ##     frame and not dance.
 
 
 func timed(paces: seq[float]): seq[float] =

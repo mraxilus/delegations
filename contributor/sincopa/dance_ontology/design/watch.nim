@@ -32,7 +32,7 @@ const
 
 func watchedIn*(recording: JsonNode): string =
   ## Write fixture of still each watched card shows, from rig recording, as page shows it: each
-  ## card by name, one capsule to line, as `[who, arm, mark, a x, a y, a z, z x, z y, z z]`.
+  ##   card by name, one capsule to line, as `[who, arm, mark, a x, a y, a z, z x, z y, z z]`.
   ##   Card whose still holds no pose is written with no capsule.
   let shown = stillsShown(recording)
   var cards: seq[string]

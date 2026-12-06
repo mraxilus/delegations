@@ -38,7 +38,7 @@ const BANDS* = [("low", Band.Torso), ("high", Band.Neck), ("above", Band.Crown)]
 
 const SIDES = ["Face", "Starboard", "Back", "Port"]
   ## Name side each dancer turns to other, by quarters clockwise from own front
-  ## at which they see other (`body.quartersTo`).
+  ##   at which they see other (`body.quartersTo`).
   ##   Port and starboard name sides of body, so facing never reads as hold.
 
 const FACINGS* =
@@ -50,8 +50,8 @@ const FACINGS* =
           SIDES[by_lead] & "-to-" & SIDES[by_follow].toLowerAscii)
     each
   ## Name each state two stand in to one another: where lead sees follow, then
-  ## where follow sees lead.  Name gives lead's side, then follow's, as
-  ## glossary does, such as `Face-to-port`.
+  ##   where follow sees lead.
+  ##   Name gives lead's side, then follow's, as glossary does, such as `Face-to-port`.
 
 
 func bandName*(band: Band): string =

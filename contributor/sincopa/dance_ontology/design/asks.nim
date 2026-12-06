@@ -1,5 +1,5 @@
 ## List what each still card of Reference asks of body simulation: which hands are joined, who
-## turns and how far from rest, and so whose crown joined hands are carried over.
+##   turns and how far from rest, and so whose crown joined hands are carried over.
 ##
 ##   One list, read by `design/modelled` (which answers each) and by `design/rig`
 ##     (which records each), so card is asked same question wherever it is asked.
@@ -27,11 +27,11 @@ type StillAsk* = object  ## Define one still card, as simulation is asked it.
   rest*: Facing  ## Name facing hold rests at (`parts.facingRest`).
   who*: Body  ## Name who simulation turns: dancer at centre of turn.
   head*: Body  ## Name whose crown joined hands go over: one who turns, since connection goes
-                  ## round dancer whose facing turns against it.
+                  ##   round dancer whose facing turns against it.
   is_either_way*: bool  ## Tell whether couple may be wound to this facing either way about:
-                  ## card that draws same picture turned either way fixes neither.
+                  ##   card that draws same picture turned either way fixes neither.
   over*: Option[body.Arm]  ## Name lead's arm card lays over at lead's crossing, or none: still
-                           ## holds only where pose lays it so (`walk.standsAt`).
+                           ##   holds only where pose lays it so (`walk.standsAt`).
   straight*: Option[body.Arm]
     ## Name lead's arm swan's card draws straight through other's hoop, or none: still holds only
     ##   where pose winds hoop so, and plan draws it there (`walk.standsAt`, `plan`).
@@ -68,19 +68,20 @@ func toHolds*(target: Frame): Holds =
       result[lead] = some follow
 
 func asked*(wind: float): float = -wind
-  ## Read page's turn as simulation's.  Page counts clockwise seen from above
-  ## (`rotation.wayTurn`, "how drawings see couple"); simulation counts anticlockwise
-  ## (`body.turned`).  Every wind is flipped here, in one place, before it is
-  ## asked: flipped for chains alone, A16 was stood in C03's pose and A17 in
-  ## C05's, mirror of what each card draws, and every single-hand card likewise.
+  ## Read page's turn as simulation's.
+  ##   Page counts clockwise seen from above (`rotation.wayTurn`, "how drawings see couple");
+  ##     simulation counts anticlockwise (`body.turned`).
+  ##   Every wind is flipped here, in one place, before it is asked: flipped for chains alone, A16
+  ##     was stood in C03's pose and A17 in C05's, mirror of what each card draws, and every
+  ##     single-hand card likewise.
 
 func facingRest*(target: Frame): Facing = facingRest(target.toHolds)
-  ## Name facing frame rests at.  Same reading `reference_page` makes, by
-  ## `parts.facingRest`, and never written down.
+  ## Name facing frame rests at.
+  ##   Same reading `reference_page` makes, by `parts.facingRest`, and never written down.
 
 func isRestAway*(rest: Facing): bool =
   ## Say rest as simulation is told it: Face-to-face, or follow turned half, which is
-  ## Face-to-back and which simulation calls `away`.
+  ##   Face-to-back and which simulation calls `away`.
   ##   Simulation stands couple at no other rest, and no card asks one.
   case rest
   of Facing.FaceToFace: false
@@ -93,7 +94,7 @@ func isRestAway*(ask: StillAsk): bool = isRestAway(ask.rest)
 
 func turner*(manner: Manner, amount: float): tuple[who: Body, turns: float] =
   ## Find who simulation turns for this manner, and how far in its own sense, where page turns
-  ## manner's own dancer `amount` turns clockwise.
+  ##   manner's own dancer `amount` turns clockwise.
   ##   Axis turn is walker's own: they turn on spot, and partner stays where they stand.
   ##   Orbit keeps walker facing centre (rule 32), so walker's relation to connection never
   ##     changes and centre dancer's does: physically, dancer at centre turns other way
@@ -107,7 +108,7 @@ func turner*(manner: Manner, amount: float): tuple[who: Body, turns: float] =
 
 func stillAsks*(): seq[StillAsk] =
   ## List every still card, in page's own order: standard diagram, single-hand
-  ## positions, then both chains.
+  ##   positions, then both chains.
 
   # `A`. Standard diagram: eight frames, each drawn at two facings.
   #   `twist` names facing *drawn* -- nought Face-to-face, one Face-to-back --

@@ -42,18 +42,20 @@ const
   SHAKE* = @[Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Left)])]
     ## Name plainest hold there is: one hand each, face to face.
   ASK* = 0.6  ## Set turn laws put to that hold, in turns, turning her negative way.
-    ## Chosen to make search work for its answer: measured 2026-09-13 with bodies
-    ## solid, that hold carries 0.28 that way from first distance couple may stand
-    ## at and 0.64 only from 0.70 to 0.72 m, so this is reached only by looking
-    ## past first.  Turning her other way first distance carries most, 0.64, and
-    ## search that gave up after one distance would answer correctly.  Before
-    ## bodies were solid it carried 1.04, arm through torso.
+    ##   Chosen to make search work for its answer: measured 2026-09-13 with bodies
+    ##     solid, that hold carries 0.28 that way from first distance couple may stand
+    ##     at and 0.64 only from 0.70 to 0.72 m, so this is reached only by looking
+    ##     past first.
+    ##   Turning her other way first distance carries most, 0.64, and search that gave up after one
+    ##     distance would answer correctly.
+    ##   Before bodies were solid it carried 1.04, arm through torso.
   CHAIN* = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Left)]),
              Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Right)])]
     ## Name same-name chain, built Face-to-back: hold that stops from every distance at
-    ## torso height.  Turn no distance carries has to be asked of hold that has one.
+    ##   torso height.
+    ##   Turn no distance carries has to be asked of hold that has one.
   BEYOND* = 1.2  ## Set turn no distance carries that chain; best of them is 0.92, measured
-                ## 2026-09-13 with shoulder girdles giving, against 0.42 before them.
+                ##   2026-09-13 with shoulder girdles giving, against 0.42 before them.
   WOUND* = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Right)]),
              Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Left)])]
     ## Name cross-name chain, whose stills Reference draws wound to turn and half.
@@ -160,8 +162,8 @@ func feed(digest: var uint64, text: string) =
 
 func engineCommit*(build: string): string =
   ## Get engine's pinned commit, read from `tools/build.nim` as text: first quoted forty
-  ## hex digits after engine's name.  Empty where none is found, which stamp law
-  ## refuses.
+  ##   hex digits after engine's name.
+  ##   Empty where none is found, which stamp law refuses.
   const name = "\"box3d\""
   let at = build.find(name)
   if at < 0: return
@@ -175,7 +177,8 @@ func engineCommit*(build: string): string =
 
 proc stamp*(directory = HERE, leaving: openArray[string] = []): string =
   ## Digest what answers depend on: every `simulation/*.nim` by name, in name order, and
-  ## engine's pinned commit.  `leaving` names files it passes over.
+  ##   engine's pinned commit.
+  ##   `leaving` names files it passes over.
   var files: seq[string]
   for path in walkFiles(directory / "simulation" / "*.nim"):
     if path.extractFilename notin leaving: files.add path
@@ -241,8 +244,8 @@ proc fars(): seq[float] =
 
 proc tasks*(): seq[Task] =
   ## List every task, in order asked: searches first and single walks last, so walks fill cores
-  ## that searches leave idle at end.  `reaches` of hold no distance carries walks every
-  ## distance, so it is taken first of all.
+  ##   that searches leave idle at end.
+  ##   `reaches` of hold no distance carries walks every distance, so it is taken first of all.
   for i in 0..<REACHES.len: result.add (Reach, i, 0)
   for i in 0..<SWEEPS.len: result.add (Sweep, i, 0)
   for i in 0..<STILLS.len: result.add (Still, i, 0)

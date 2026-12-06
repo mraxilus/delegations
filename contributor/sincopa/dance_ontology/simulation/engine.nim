@@ -81,9 +81,9 @@ type
     filter* {.importc.}: Filter
     should_report_contacts* {.importc: "enableContactEvents".}: bool
   Filter* {.bycopy, importc: "b3Filter".} = object
-    ## Define which shapes meet which.  Negative `group_index` shared by two shapes
-    ## keeps them apart whatever bits say: how neighbouring links of one arm
-    ## are stopped from colliding at joint they share.
+    ## Define which shapes meet which.
+    ##   Negative `group_index` shared by two shapes keeps them apart whatever bits say: how
+    ##     neighbouring links of one arm are stopped from colliding at joint they share.
     category_bits* {.importc: "categoryBits".}: uint64
     mask_bits* {.importc: "maskBits".}: uint64
     group_index* {.importc: "groupIndex".}: cint

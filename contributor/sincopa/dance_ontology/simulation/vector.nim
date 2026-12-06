@@ -44,7 +44,7 @@ func unit*(a: Vector): Vector =
 
 func spunBy*(v, axis: Vector; c, s: float): Vector =
   ## Turn `v` about unit `axis` by angle whose cosine and sine are
-  ## `c` and `s`, anticlockwise looking down axis (Rodrigues).
+  ##   `c` and `s`, anticlockwise looking down axis (Rodrigues).
   ##   Form `carried` wants, for arm's forward kinematics and joint readings
   ##     that reader and laws take (`limb`): swing is known by dot and
   ##     cross of two directions, which are that cosine and sine already, so
@@ -62,7 +62,7 @@ func spun*(v, axis: Vector; by: float): Vector =
 
 func carried*(v, from_direction, to_direction: Vector): Vector =
   ## Move `v` by least rotation that takes unit `from_direction` to unit
-  ## `to_direction`: swing of joint, with no twist in it.
+  ##   `to_direction`: swing of joint, with no twist in it.
   ##   Singular only where two are opposite, where "least" is not one
   ##     rotation; any axis across them is taken, and law keeps model
   ##     off that line.
@@ -95,13 +95,13 @@ func angleBetween*(a, b: Vector): float =
 
 func signedAngle*(a, b, about: Vector): float =
   ## Measure angle from `a` to `b` turning anticlockwise about unit `about`,
-  ## both at right angles to it.
+  ##   both at right angles to it.
   arctan2(dot(cross(a, b), about), dot(a, b))
 
 
 func closest*(a, b, c, d: Vector): tuple[t, u, gap: float] =
   ## Find where two segments come nearest: fraction along each, and how far
-  ## apart they are there.
+  ##   apart they are there.
   ##   Written out in scalars: this is arm-against-arm test.
   let
     first_x = b.x - a.x
@@ -150,9 +150,9 @@ func closest*(a, b, c, d: Vector): tuple[t, u, gap: float] =
 
 func axisNear*(a, b: Vector; bottom, top: float): tuple[distance, near_x, near_y: float] =
   ## Measure least horizontal distance from part of segment `a`-`b` that lies
-  ## between heights `bottom` and `top` to vertical axis through origin,
-  ## and plan offset of nearest point; infinite if none of
-  ## segment is between them.
+  ##   between heights `bottom` and `top` to vertical axis through origin,
+  ##   and plan offset of nearest point; infinite if none of
+  ##   segment is between them.
   ##   This is whole of cylinder test: caller has already widened
   ##     height band by limb's radius, so caps are covered too.
   let delta_z = b.z - a.z
@@ -200,7 +200,7 @@ func axisGap*(a, b: Vector; centre_x, centre_y, bottom, top: float): float =
 # Polylines: how far one winds on itself, and how far it runs in plan.
 func linkedBy(a, b, c, d: Vector): float =
   ## Measure turns segment `a` to `b` and segment `c` to `d` wind round each other: solid angle each
-  ## sees other through, over four pi, signed by which way round (Klenin and Langowski 2000).
+  ##   sees other through, over four pi, signed by which way round (Klenin and Langowski 2000).
   ##   Nought where four ends lie in one plane, or two of them meet.
   let
     from_a = c - a

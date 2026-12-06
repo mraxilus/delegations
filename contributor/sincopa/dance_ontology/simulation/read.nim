@@ -30,18 +30,18 @@ type
     at*: Vector
     along*: float  ## Measure how far along first connection, nought to six.
     across*: float  ## Measure same along second, which says whether crossing sits
-                   ## where it can slide off that one's end.
+                   ##   where it can slide off that one's end.
     over*: int  ## Name which connection is higher there, 0 or 1.
     sense*: int  ## Hold +1 where second crosses first left to right
-                ## looking along it, else -1.
+                ##   looking along it, else -1.
 
   Arms* = seq[array[2, ArmPose]]  ## Define every connection's two arms, as `walk.Moment`
-                                 ## and `rigid.Pose` both hand them over.
+                                 ##   and `rigid.Pose` both hand them over.
 
   Tight* = object  ## Define joint nearest its edge across every held arm.
     room*: float
       ## Hold `margin` of that joint: nought at edge, one ease in, negative past; `Inf` where no arm
-      ## is held, bound of empty set.
+      ##   is held, bound of empty set.
     at*: Option[tuple[dof: Dof, whose: Hand]]
       ## Name which joint, of whose held arm; none where no arm is held.
 
@@ -55,7 +55,7 @@ func lyingOn*(
   rig: Rig, band: Band, links: seq[Link], stance: array[Body, Stance], arms: Arms, i: int, who: Body
 ): Option[Lying] =
   ## Find where `who`'s arm in connection `i` lies on `who`'s own body; none where
-  ## it is out in front, or carried over crown.
+  ##   it is out in front, or carried over crown.
   if band == Band.Crown:
     return none(Lying)
   let
@@ -97,17 +97,17 @@ func writhe*(arms: Arms, i: int): float = writhe(polyline(arms, i))
 
 func runInPlan*(arms: Arms, i: int): float = runInPlan(polyline(arms, i))
   ## Measure how far one connection runs in plan, in lengths of straight line between its shoulders
-  ## there (`vector.runInPlan`).
+  ##   there (`vector.runInPlan`).
 
 
 const ON_LINE = 1e-9
   ## Hold metres within which point counts as lying on segment's line in plan: below
-  ## anything pose carries, above float noise, so answer is same for two poses
-  ## that differ by less than float carries.
+  ##   anything pose carries, above float noise, so answer is same for two poses
+  ##   that differ by less than float carries.
 
 func sideLine(a, b, p: Vector): int =
   ## Tell which side of line through `a` and `b` point `p` lies on in plan: one either
-  ## way, nought within `ON_LINE`, nought for segment too short to have line.
+  ##   way, nought within `ON_LINE`, nought for segment too short to have line.
   let
     delta_x = b.x - a.x
     delta_y = b.y - a.y
@@ -118,11 +118,12 @@ func sideLine(a, b, p: Vector): int =
   if offset > ON_LINE: 1 elif offset < -ON_LINE: -1 else: 0
 
 func lifted(side: int): int =
-  ## Count point on line as on its positive side.  One rule for every point on line,
-  ## so vertex two segments share is counted for exactly one of them, and arm lying
-  ## along other crosses it once where it leaves to far side and never inside
-  ## overlap.  Simulation of simplicity, with point on line set by `ON_LINE` rather
-  ## than by whichever way last bit fell.
+  ## Count point on line as on its positive side.
+  ##   One rule for every point on line, so vertex two segments share is counted for exactly one of
+  ##     them, and arm lying along other crosses it once where it leaves to far side and never
+  ##     inside overlap.
+  ##   Simulation of simplicity, with point on line set by `ON_LINE` rather than by whichever way
+  ##     last bit fell.
   if side == 0: 1 else: side
 
 func crossings*(arms: Arms): seq[Crossing] =

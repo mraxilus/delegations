@@ -1,5 +1,5 @@
 ## Hold recorder's one queue to what its header claims: restart asks only jobs with no result,
-## slowest job goes first, and recording made in two parts is recording made in one.
+##   slowest job goes first, and recording made in two parts is recording made in one.
 ##   Jobs are stubs that answer at once, so laws read queue and its files, and never wait on
 ##     simulation: real job takes seconds to hours, and queue is same either way.
 

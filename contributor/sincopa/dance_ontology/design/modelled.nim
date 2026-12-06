@@ -64,7 +64,7 @@ func moving(
   key: string, links: seq[Link], is_away: bool, manner: Manner, amount: float, straight = none(Arm)
 ): Question =
   ## Ask whether this hold carries this far under this manner, page turning manner's own
-  ## dancer `amount` turns clockwise (`asks.turner`).
+  ##   dancer `amount` turns clockwise (`asks.turner`).
   ##   Couple stand for turn they are about to take, so question goes straight to
   ##     `walk.reaches`, which asks it of every distance couple may stand at and
   ##     answers at first that carries it.  Sweeping once and reading several
@@ -95,7 +95,7 @@ func straightAtSwan(holds: Holds, wind: float): Option[Arm] =
 
 func questions*(): seq[Question] =
   ## List every card simulation can be asked about, keyed as page keys its own pictures, in
-  ## page's own order.
+  ##   page's own order.
   # Every still, as `asks` lists them: wound to its facing and asked whether
   # pose holds there.
   for ask in stillAsks():
@@ -167,7 +167,7 @@ func questions*(): seq[Question] =
 # Mutable and global: thread takes one argument, so workers write into slots allotted here.
 proc answered*(question: Question): bool =
   ## Tell whether simulation models one card: carried walk first, since it answers most cards in
-  ## seconds, and planned way only where it stops, since that pays minutes per card.
+  ##   seconds, and planned way only where it stops, since that pays minutes per card.
   if question.is_still:
     isHoldingAt(
       HUMAN,

@@ -36,7 +36,7 @@ func oneLink(lead_arm, follow_arm: Arm): seq[Link] =
 
 func twoLinks(lead_first, follow_first, lead_second, follow_second: Arm): seq[Link] =
   ## Join both hands: One's `lead_first` to Two's `follow_first`, One's `lead_second` to
-  ## Two's `follow_second`.
+  ##   Two's `follow_second`.
   @[Link(ends: [(Body.One, lead_first), (Body.Two, follow_first)]),
     Link(ends: [(Body.One, lead_second), (Body.Two, follow_second)])]
 
@@ -87,8 +87,9 @@ func restName(is_away: bool): string =
 
 #[ Rendered Readings ]#
 
-# Hold what render reads and lacks.  Mutable: render reads kept readings and gathers asks it
-# lacks, and report renders through many routines, so each would carry them otherwise.
+# Hold what render reads and lacks.
+#   Mutable: render reads kept readings and gathers asks it lacks, and report renders through
+#     many routines, so each would carry them otherwise.
 var
   READINGS_KEPT*: Readings  ## Hold readings report renders from.
   SWEEPS_WANTED: seq[SweepAsk]  ## List sweeps render asked for and `READINGS_KEPT` lacks, in order.
@@ -336,8 +337,8 @@ proc report(): string =
 
 
 proc render*(): string =
-  ## Write whole report from `READINGS_KEPT`.  Reading it lacks is asked for (`lacking`), and
-  ## rendered blank.
+  ## Write whole report from `READINGS_KEPT`.
+  ##   Reading it lacks is asked for (`lacking`), and rendered blank.
   SWEEPS_WANTED.setLen 0
   RUNGS_WANTED.setLen 0
   KEYS_USED.clear
@@ -363,7 +364,7 @@ proc assembled*(
   sweeps: seq[SweepAsk], sweep_texts: seq[string], rungs: seq[RungAsk], rung_texts: seq[string]
 ): string =
   ## Assemble report from kept readings and those just read (`wanted`), as text; readings file is
-  ## written keeping only what report reads.
+  ##   written keeping only what report reads.
   ##   Text is read back to reading it was written from: numbers are written shortest that
   ##     reads back same, so report is one readings themselves would render.
   READINGS_KEPT = keptReadings()

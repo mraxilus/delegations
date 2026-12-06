@@ -50,10 +50,10 @@ const
   WIDTH = 100
   HEIGHT = 116
     ## Set shape of frame picture's bounds, as everything laid out around one
-    ## measures it: twenty-five wide to twenty-nine tall.
+    ##   measures it: twenty-five wide to twenty-nine tall.
   VIEW = "-45 -52.2 90 104.4"
     ## Set bounds themselves, in drawing's own units, which are centred on
-    ## couple's own middle.
+    ##   couple's own middle.
     ##   Same twenty-five to twenty-nine, so nothing that places
     ##     picture has to move; sized to what drawing actually reaches,
     ##     which is 53.5 across by 98.4 down, measured over all seventeen

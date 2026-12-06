@@ -50,7 +50,7 @@ const
   LABEL_SIZE* = 11  ## Set size name is drawn at, in drawing's own units.
   LEAST_READABLE* = 8
     ## Set smallest name may end up on screen, once drawing has been
-    ## shrunk.
+    ##   shrunk.
     ##   Drawing shrinks to whatever room there is, and whole of it
     ##     shrinks together, names included.  Past this names are shapes
     ##     rather than words, and drawing of your options whose options
@@ -82,7 +82,7 @@ const
   GROW_SPREAD* = 90  ## Set budget for starting one way growing after another.
   LEAF_DELAY* = 100
     ## Wait between branch growing and its own leaf, which is what makes
-    ## drawing read as branches first and leaves after rather than as one bloom.
+    ##   drawing read as branches first and leaves after rather than as one bloom.
   GROW_TIME* = 170  ## Set time of growing one branch, or one leaf once its branch has arrived.
 
 
@@ -311,7 +311,7 @@ func spokeClass(spoke: Spoke, motion: Motion, taken: Option[Frame]): string =
 
 func renderSpokes*(here: Frame, motion = Motion.Still, taken = none(Frame)): string =
   ## Draw frame couple hold, every way out of it, and move being
-  ## made.
+  ##   made.
   ##   While move is being told, this draws frame it is being made
   ##     *from*: whole sentence -- ways not taken folding, mark
   ##     passing along way taken, frame left behind going,

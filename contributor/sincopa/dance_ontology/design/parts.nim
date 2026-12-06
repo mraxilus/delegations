@@ -85,9 +85,9 @@ const
   PIXELS = 1.0  ## Set pixels one unit takes in turn's moving cell.
   STILL_PIXELS = 0.72  ## Set pixels one unit takes in still cell, where figures are smaller.
   WALK_SECONDS = 5.4  ## Set clock one edge of state graph takes, out and back.
-    ## Walk of several edges takes multiple of it, so every animation
-    ##   runs at one pace and length of loop says how far it goes rather
-    ##   than how fast.
+    ##   Walk of several edges takes multiple of it, so every animation
+    ##     runs at one pace and length of loop says how far it goes rather
+    ##     than how fast.
 
 
 func sized(svg, classes: string; half, pixels: float): string =
@@ -108,9 +108,9 @@ const SINGLES*: array[4, tuple[holds: Holds, name: string]] = [
 const
   ABOVE_ONE*: Levels = [some Level.Above, none Level]
     ## Make rule 17's assumption visible on left arm: held arm is
-    ## carried over head, sole level with no lock and no wrap in it
-    ## (rule 8), and one that draws its connection straight over
-    ## everything.
+    ##   carried over head, sole level with no lock and no wrap in it
+    ##   (rule 8), and one that draws its connection straight over
+    ##   everything.
   ABOVE_OTHER*: Levels = [none Level, some Level.Above]
     ## Make rule 17's assumption visible on right arm, as `ABOVE_ONE` does on left.
 
@@ -355,7 +355,7 @@ func singleTurnParts*(): Parts =
 const
   HAND_TO_HAND*: Holds = [some Arm.Right, some Arm.Left]
     ## Name Explorer's own two-hand frame: lead's Left in follow's right
-    ## and lead's Right in follow's left, uncrossed.
+    ##   and lead's Right in follow's left, uncrossed.
   ABOVE_BOTH*: Levels = [some Level.Above, some Level.Above]
     ## Carry both arms over head, this scope's one level (rules 17, 21).
   HALF* = 180.0  ## Set turn between one position and next (rule 28).
@@ -378,7 +378,7 @@ func windTwist*(wind: float): Twists =
 
 func posedAt*(wind, phase: float): Pose =
   ## Get pose hold stands in when it is wound this far from its own
-  ## parallel state, that state being `phase` turns off Face-to-face.
+  ##   parallel state, that state being `phase` turns off Face-to-face.
   ##   Follow's own axis turn is what poses are built from, so
   ##     half turn faces them away where they stand and whole turn brings
   ##     everything back.  Which dancer did turning is not something
@@ -392,7 +392,7 @@ func posedAt*(wind, phase: float): Pose =
 
 func phaseChain*(holds: Holds): float =
   ## Say how far off Face-to-face this hold's two connections run parallel:
-  ## phase of chain it sits on (rule 31).
+  ##   phase of chain it sits on (rule 31).
   ##   Measured, in rule 28's habit: hold is parallel where angle
   ##     its two ends make with pair's axis agree, and `windMeasured` is
   ##     already thing that measures that.
@@ -409,7 +409,7 @@ func phaseChain*(holds: Holds): float =
 
 func facingAt*(holds: Holds, wind: float): Option[Facing] =
   ## Name facing hold's chain stands at `wind` turns from its rest, read off
-  ## pose through model.
+  ##   pose through model.
   facingDrawn(posedAt(wind, phaseChain(holds)))
 
 
@@ -467,7 +467,7 @@ func chainFor*(holds: Holds): seq[Position] =
 const
   HAND_PHASE* = phaseChain(HAND_TO_HAND)
     ## Measure phase: hand to hand runs parallel with partners facing one another, so
-    ## its chain sits at nothing -- measured on every build, not assumed.
+    ##   its chain sits at nothing -- measured on every build, not assumed.
   CHAIN* = chainFor(HAND_TO_HAND)  ## List seven positions of hand-to-hand chain, in chain order.
 
 
@@ -520,8 +520,8 @@ func windSense*(manner: Manner): float =
 
 
 const PAIRED*: Holds = [some Arm.Left, some Arm.Right]
-  ## Name same-name chain: lead's left to follow's left, right to right.  Index is
-  ## lead's arm and value is follow's it joins, as `HAND_TO_HAND` is read.
+  ## Name same-name chain: lead's left to follow's left, right to right.
+  ##   Index is lead's arm and value is follow's it joins, as `HAND_TO_HAND` is read.
   ##   Rests Face-to-back rather than Face-to-face, since Face-to-back its two
   ##     connections run parallel and cross nothing; Face-to-face they cross,
   ##     one over other (rule 31).

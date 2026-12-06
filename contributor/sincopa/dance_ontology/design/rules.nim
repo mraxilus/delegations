@@ -336,7 +336,7 @@ const RULES* = [
   ##       `and the other snaking around it (as that's how it looks in`
   ##       `reality when I tried it). I'm giving it the preliminary name of`
   ##       `swan, as it looks like the necks of two mating swans surrounding`
-  ##       `a center straight connection."`*
+  ##       `a center straight connection."`*.
   ##     Which geometry now does rather than fakes: past whole turn
   ##       pair stops sharing its swing evenly and hands it over, so at
   ##       one and half turns one reach is plain chord between its own
@@ -466,7 +466,7 @@ const FROM_ABOVE*: array[2, tuple[level: Option[Level], modifier: Option[Modifie
   (some Level.High, some Modifier.Wrap),
   (none Level, none Modifier),
 ]  ## List only transitions out of `above`, per rule 8: upper wrap, or back
-  ## to default.
+  ##   to default.
   ##   *Upper wrap* is read as high wrap; that reading is
   ##     implementer's, not rule's, and `design/README.md` says so.
   ##   Ledger data like `RULES`: nothing loads it yet.  Check used to

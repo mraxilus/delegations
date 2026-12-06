@@ -27,8 +27,8 @@ const
 
 type Twists* = array[Arm, float]
   ## Define how far each connection has wound, in turns: what reach swings
-  ## through (rules 27, 28).  Zero draws straight, half draws cross,
-  ## whole draws diamond, one and one-half draws swan.
+  ##   through (rules 27, 28).
+  ##   Zero draws straight, half draws cross, whole draws diamond, one and one-half draws swan.
   ##   It once carried two more channels -- pigtail at lone reach's
   ##     middle and braid across pair -- which retired rotation page
   ##     owned.  Rule 16 took pigtail away, having no block left for
@@ -44,7 +44,7 @@ const NO_TWIST*: Twists = [0.0, 0.0]  ## Leave nothing wound: every figure but t
 func twoTone*(runs: seq[Run]; midpoint: Point; lead_side, follow_side: Arm):
     seq[string] =
   ## Draw one reach in its two hands' own colours, meeting at its middle
-  ## point (rule 9).
+  ##   point (rule 9).
   ##   Each half is exactly mark it ends on: lead's in their arm's
   ##     ink and deep shade, follow's in theirs and plain one.
   ##   So line draws pair of colours that names which hands are joined,
@@ -68,7 +68,7 @@ func ghosts*(holds: Holds, levels: Levels, modifiers: Modifiers):
 
 func settled*(pose: Pose, holds: Holds, levels: Levels, modifiers: Modifiers): Pose =
   ## Get same pose with every hand put in slot its hold settles it
-  ## in.
+  ##   in.
   ##   There is nothing to solve: settled hand is in one of six places, and
   ##     which one is decided by its own side and by level and modifier of
   ##     hold it is part of (rules 2 to 5, and Architect's high lock).
@@ -121,7 +121,7 @@ func isDanceable*(
 
 func clearingMarks*(put: Pose; a, b: Point): seq[Mark] =
   ## List what settled reach between these two hands has to keep out of
-  ## (rule 22).
+  ##   (rule 22).
   ##   Every hand mark but two it joins -- line through one says that
   ##     hand is held -- and both chevrons, which line through hides.
   ##   Each clearance is what that mark actually reaches, so daylight is
@@ -148,7 +148,7 @@ func clearingMarks*(put: Pose; a, b: Point): seq[Mark] =
 
 func axisPair*(put: Pose): tuple[along, across: Point, bearing: float] =
   ## Get pair's own axis: way from lead to follow, way
-  ## square to it, and bearing of first.
+  ##   square to it, and bearing of first.
   let
     lead = put.place[Dancer.Lead]
     follow = put.place[Dancer.Follow]
@@ -181,7 +181,7 @@ func windMeasured*(put: Pose, holds: Holds, arm: Arm): tuple[phi, spread: float]
 
 func diveGap*(under, over: seq[Point]; meeting: Point): tuple[opens, shuts: float] =
   ## Say where moving reach's break for this crossing opens and shuts,
-  ## measured along whole reach.
+  ##   measured along whole reach.
   ##   Same gap still reach is cut by, through same two funcs, so moving
   ##     figure breaks where its still breaks and at same width.
   gapFor(alongAt(under, meeting), polylineLength(under), hidesAt(under, over, meeting))
@@ -189,7 +189,7 @@ func diveGap*(under, over: seq[Point]; meeting: Point): tuple[opens, shuts: floa
 
 func divesPair*(one, other: seq[Point]; turns: float): array[Arm, seq[Point]] =
   ## Divide crossings of two wound reaches: say which of them dives at
-  ## each one.
+  ##   each one.
   ##   Arm on top at first crossing stays on top there, so it is other one
   ##     that dives, and they swap at every crossing after -- which is what
   ##     makes diamond into twist and not overlap (rule 27).
@@ -339,7 +339,7 @@ func renderParts*(
 
 func extent*(pose: Pose, has_captions = true): float =
   ## Measure how far this pose reaches from origin, ring and captions
-  ## included.
+  ##   included.
   let edge = if has_captions: CAPTION_RADIUS + 20 else: BODY_RADIUS + HAND_RADIUS + 2
   for who in Dancer:
     result = max(result, hypot(pose.place[who].x, pose.place[who].y) + edge)
@@ -405,7 +405,7 @@ func series*(steps: seq[string]): string =
 
 func beat*(t: float): string =
   ## Write one moment of animation's clock, finely enough to keep
-  ## frames in order.
+  ##   frames in order.
   ##   Not `numeral`, which writes tenths: whole move is one unit long here, so
   ##     one tenth would collapse whole stages of it into same instant.
   let written = formatFloat(t, ffDecimal, 4)
@@ -417,7 +417,7 @@ func beat*(t: float): string =
 
 func keyed*(times: seq[float], count: int): string =
   ## Say when each frame of animation is due, where they are not evenly
-  ## spread (rule 26).
+  ##   spread (rule 26).
   ##   Evenly spread is what browser assumes, so nothing is written for
   ##     it: move that spends its clock evenly says so by saying nothing,
   ##     and only move that ranks its stages carries extra attribute.
@@ -456,7 +456,7 @@ const GAPS_DRAWN = 2
 func dashedAt*(points: seq[Point], dives: seq[tuple[opens, shuts: float]], starts = 0.0):
     tuple[pattern, offset: string] =
   ## Say moving reach's breaks as dash pattern: run, gap, run, gap, and rest
-  ## of it (rule 29).
+  ##   of it (rule 29).
   ##   Still reach is cut into runs where it dives under its partner, but
   ##     number of runs changes with number of crossings and path
   ##     that changes shape cannot be morphed between frames.  Dash puts
@@ -550,7 +550,7 @@ func dashedAt*(points: seq[Point], dives: seq[tuple[opens, shuts: float]], start
 
 func facings*(poses: seq[Pose], who: Dancer): seq[float] =
   ## Get dancer's facing through cycle, continuous so it turns way
-  ## it turned.
+  ##   it turned.
   ##   Wrapped angles step from 179 to -179 at half turn and are read as
   ##     most of one turn other way -- body spinning backwards while its
   ##     own hands, placed absolutely, travel right way.

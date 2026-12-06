@@ -1,5 +1,5 @@
 ## Hold font faces every page ships to what they claim, and every style sheet to font families
-## it names.
+##   it names.
 ##
 ##   Font faces themselves are fetched, so nothing here reaches network or reads one:
 ##     laws are about which font faces are named, and about where they land in page.
@@ -38,7 +38,7 @@ proc stub(directory: string) =
 
 func styles(markup: string): string =
   ## Join every `<style>` block of markup, comments cut, so no brace of script or comment
-  ## reads as rule.
+  ##   reads as rule.
   var at = 0
   while true:
     let opens = markup.find("<style", at)
@@ -118,10 +118,11 @@ suite "Internal: Font faces":
 
   test "every font face named here is one repository's store declares":
     ## Store holds digest and address, this project holds choice (repository issue 116),
-    ## and pair has to meet somewhere.  It is checked here rather than left to build:
-    ## suite reads no network, so font face named that store lacks fails on checkout, before
-    ## `drive` asks store.  Read as text rather than imported, so this test depends on
-    ## declaration and not on curator's module staying shaped as it is.
+    ##   and pair has to meet somewhere.
+    ##   It is checked here rather than left to build: suite reads no network, so font face named
+    ##     that store lacks fails on checkout, before `drive` asks store.
+    ##   Read as text rather than imported, so this test depends on declaration and not on curator's
+    ##     module staying shaped as it is.
     check fileExists(STORE)
     let declared = readFile(STORE)
     for (file, _, _, _) in font_faces.FONT_FACES:
@@ -192,10 +193,10 @@ suite "Internal: Font faces":
 
   test "dressing is not doubled where it runs twice":
     ## Build dresses every page under `build/`, and not only pages this run wrote,
-    ## so page left there by earlier run is dressed again.  Law is that second
-    ## dressing gives same page, and it was claimed here without ever dressing
-    ## twice: `build/simulation/artifact.html` grew 223 kB on every `pages` run, from
-    ## 10.9 MB toward limit published page has to stay under.
+    ##   so page left there by earlier run is dressed again.
+    ##   Law is that second dressing gives same page, and it was claimed here without ever dressing
+    ##     twice: `build/simulation/artifact.html` grew 223 kB on every `pages` run, from 10.9 MB
+    ##     toward limit published page has to stay under.
     for page in [DOCUMENT, FRAGMENT]:
       let
         once = withFontFaces(page, directory)
@@ -206,9 +207,9 @@ suite "Internal: Font faces":
 
 
   test "every heading takes serif font family":
-    ## Enforce X.8: headings and titles take Noto Serif, and record says pages follow it.  Heading
-    ## rules of Explorer and of shared style sheet of workbench named no font family, so every
-    ## heading took body's Noto Sans (repository issue 391).
+    ## Enforce X.8: headings and titles take Noto Serif, and record says pages follow it.
+    ##   Heading rules of Explorer and of shared style sheet of workbench named no font family, so
+    ##     every heading took body's Noto Sans (repository issue 391).
     for (style_sheet, selectors) in [
       (page.STYLE.styles, @["h1", "h2", "h3"]),
       (readFile(PATH_APP).styles, @["h1", "h2", "h3", "h4"]),

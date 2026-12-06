@@ -56,11 +56,11 @@ type
     Lead, Follow
 
   Level* {.pure.} = enum  ## Define height arm is carried at.
-    ## Every level is height (rule 36 in `design/rules`): low is below
-    ## shoulder about torso, high above it about neck, above is over head.
-    ## Earlier reading had low and high relative -- which arm lies over which
-    ## -- and that was wrong: over-under of two arms is what *wrap* says
-    ## (under other arm low, over it high), not what level says.
+    ##   Every level is height (rule 36 in `design/rules`): low is below
+    ##     shoulder about torso, high above it about neck, above is over head.
+    ##   Earlier reading had low and high relative -- which arm lies over which
+    ##     -- and that was wrong: over-under of two arms is what *wrap* says
+    ##     (under other arm low, over it high), not what level says.
     Low,  ## Carry arm below shoulder, about torso.
     High,  ## Carry arm above shoulder, about neck.
     Above  ## Carry arm above head, on axis couple turns about.
@@ -98,13 +98,13 @@ type
   QuarterTurns* = int  ## Define count of rotation in quarter turns, grain facing needs.
 
   Seen* {.pure.} = enum  ## Define where dancer sees other, from their own front.
-    ## Quarter turns clockwise, so turning on spot steps through them in order.
+    ##   Quarter turns clockwise, so turning on spot steps through them in order.
     Ahead, Right, Behind, Left
 
   Facing* {.pure.} = enum  ## Define sixteen states two dancers stand in to one another.
-    ## One is read off where each sees other (`facing`), which is side each turns
-    ##   to other: face, starboard, back or port.  Name gives Lead's side, then
-    ##   Follow's (`name`), as `GLOSSARY.md` does.
+    ##   One is read off where each sees other (`facing`), which is side each turns
+    ##     to other: face, starboard, back or port.  Name gives Lead's side, then
+    ##     Follow's (`name`), as `GLOSSARY.md` does.
     ##   Lead's side runs slowest, each in order `Seen` runs, so state is its index.
     FaceToFace, FaceToStarboard, FaceToBack, FaceToPort,
     StarboardToFace, StarboardToStarboard, StarboardToBack, StarboardToPort,
@@ -149,8 +149,8 @@ const
     ##     prints its answers in `The floor's claim` and `Both hands held`.  Where
     ##     row disagrees with floor, ruling is Architect's.
   CAPACITY_ARM* = 2
-    ## Hold full turn while arm is anywhere else.  Measured for low lock;
-    ## assumed for two high ones, which is next thing to dance.
+    ## Hold full turn while arm is anywhere else.
+    ##   Measured for low lock; assumed for two high ones, which is next thing to dance.
     ##   Jointed-arm simulation is witness, not derivation: `simulation/verdicts.md` prints
     ##     its answers in `The floor's claim` and `Both hands held`.  Where row disagrees
     ##     with floor, ruling is Architect's.
@@ -165,7 +165,7 @@ func isFacing*(twist: HalfTurns): bool = twist mod 2 == 0
 
 func crossedSite*(side: Side, twist: HalfTurns): Site =
   ## Get follow hand this lead hand reaches only across midline, after
-  ## rotation.
+  ##   rotation.
   ##
   ## This is whole of hand-to-hand model's dependence on rotation.  At half
   ## turn follow has turned their back, so hand that was across midline is
@@ -278,7 +278,7 @@ func fromNeutral*(state: FrameState, twist: HalfTurns): HalfTurns =
 
 func capacity*(state: FrameState): HalfTurns =
   ## Get how far from neutral frame state can stand before couple must change it
-  ## (`fromNeutral`).
+  ##   (`fromNeutral`).
   ##
   ## Hand on follow's body gives no turn away: it is already around them.
   ## This is what closed position is, and it is why follow's turn out of it
@@ -374,7 +374,7 @@ func around*(blocker: Blocker, level: Level): Option[BodySite] =
 
 func rest*(target: Frame): FrameState =
   ## Get frame state of frame that has not turned, which is where hand-to-hand
-  ## ontology lives.
+  ##   ontology lives.
   FrameState(frame: target, level: [Level.Low, Level.Low], contact: none(Contact), twist: 0)
 
 
@@ -472,7 +472,7 @@ func normalised*(state: FrameState): FrameState =
 
 func frameStates*(): seq[FrameState] =
   ## Get every frame state that model derives: frame, heights it is held at, and
-  ## every twist those two can stand at.
+  ##   every twist those two can stand at.
   ##
   ## Hand-to-hand half has `FRAMES`; this is its opposite number, and
   ## rotation views are built on it as frame views are built on that.  Hand

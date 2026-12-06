@@ -3,7 +3,7 @@ action: run
 cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on -d:danger $options $file"
 """
 ## Hold planner to engine it plans for: one body in one place, mirror exact, turn keeping
-## what it claims, and engine following that turn.
+##   what it claims, and engine following that turn.
 ##
 ##   Planner is geometry alone (`simulation/plan`), and engine judges.  Plan placing any
 ##     body other than where engine stands it is plan of some other rig, so first law stands
@@ -32,18 +32,18 @@ const
     ##   stopped by edge alone, connection inside, free couple past and inside.  39, 57, 49 and 15
     ##   on 2026-10-11, of 64 poses; floor is half of fewest.
   PLACED = 1e-4  ## Bound metres engine may stand point from plan's: engine holds single
-                ## precision, and float's own error over one metre is under this.
+                ##   precision, and float's own error over one metre is under this.
   MIRRORED = 1e-9  ## Bound metres reflected point may sit from mirrored plan's: arithmetic alone.
   WINDS = [0.0, 0.3, -0.7, 1.25]  ## List winds mirror law asks: facing, away, and past whole turn.
   HAND_TO_HAND = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Right)]),
                    Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Left)])]
     ## Join hands in cross-name two-hand hold, uncrossed Face-to-face: chain this suite turns.
   CROSS = 0.5  ## Count turns from rest to its cross, Face-to-back: shortest wind of chain that
-              ## lifts hands over crown, where they stay.
+              ##   lifts hands over crown, where they stay.
   JOINED = 1e-3  ## Bound metres planned joined hands may sit apart: `plan.KEPT` is millimetre
-                ## squared over whole violation, so one pair is never further.
+                ##   squared over whole violation, so one pair is never further.
   TIED = 1e-4  ## Bound metres engine may part tie of hands stood where plan joins them: tenth of
-              ## millimetre, which single precision holds over one metre.
+              ##   millimetre, which single precision holds over one metre.
 
 
 func randomPlan(rig: Rig, generator: var Rand): Plan =
@@ -80,7 +80,7 @@ func asVector(vector: engine.Vector): Vector =
 
 proc plainCost(weighing: Weighing, plan: Plan): float =
   ## Compute cost of pose as planner weighed it before it kept any term: every term reckoned whole
-  ## from points, every pair's gap measured.
+  ##   from points, every pair's gap measured.
   let
     problem = weighing.problem
     placed = place(HUMAN, plan, weighing.wind, problem.is_away, problem.turner)
@@ -150,7 +150,7 @@ suite "Internal: Planner and engine are one rig":
 
   test "engine stands every joint where plan places it, and reads plan back":
     ## Fail with collarbone's lift read back with lead's sign on both sides: furthest point
-    ## 164 mm off plan, measured 2026-10-02.
+    ##   164 mm off plan, measured 2026-10-02.
     ##   Stood past rest too, turned by either dancer: plan that turns lead stands follow
     ##     where lead's turn leaves them, and engine must stand it there.  Red with engine's
     ##     bodies placed turning follow whatever plan turns: furthest point 1.25 m off plan,
@@ -402,7 +402,7 @@ suite "Internal: Planned turn":
 
   test "every moment keeps hands joined, capsules apart and no point leaping":
     ## Measure again from points rather than read off planner's own sum: planner that
-    ## miscounted its violation would agree with itself.
+    ##   miscounted its violation would agree with itself.
     ##   Red with joined hands' distance left out of planner's violation, measured
     ##     2026-10-02: every moment past rest parted hands.
     var before: seq[plan.Capsule]
@@ -431,7 +431,7 @@ suite "Internal: Planned turn":
 
   test "engine sprung toward plan follows it to cross and stands there":
     ## Judge as engine judges every still (`rigid.gives`): nothing through anything,
-    ## no joint past its end, hands not parted.
+    ##   no joint past its end, hands not parted.
     ##   Red with shoulder aimed at plan's turn outside its rest frame: Reach at first moment.
     ##     Red with collarbone's lift read back with wrong sign: arm met arm at cross.  Both
     ##     measured 2026-10-02.
@@ -451,7 +451,7 @@ suite "Internal: Planned turn":
 
   test "engine holds each planned moment with every tie whole":
     ## Check that, stood at each moment and sprung toward it for one moment of walk (`walk.BEATS`),
-    ## engine parts no tie: what engine holds of grip, it measures as plan does.
+    ##   engine parts no tie: what engine holds of grip, it measures as plan does.
     ##   Red with tie's twist limited by engine's own measure, twist about second palm after
     ##     swing, where plan reads angle between finger lines: with palms tilted far apart
     ##     those part, and engine dragged joined hands up to 0.8 mm apart, at winds 0.12 to

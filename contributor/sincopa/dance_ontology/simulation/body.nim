@@ -1,5 +1,5 @@
 ## Describe two bodies standing somewhere and facing some way, and where their
-## shoulders are.
+##   shoulders are.
 ##
 ##   Body is rig's stack of cylinders on vertical axis, so all it has of
 ##     its own is plan position and facing.  Facing accumulates: two
@@ -36,7 +36,7 @@ type
 
 func facing*(rig: Rig, apart: float): array[Body, Stance] =
   ## Stand two face to face, `apart` metres axis to axis: One at
-  ## origin facing +y, Two along +y facing back.
+  ##   origin facing +y, Two along +y facing back.
   [Stance(centre: (0.0, 0.0), facing: PI / 2.0),
    Stance(centre: (0.0, apart), facing: -PI / 2.0)]
 
@@ -72,13 +72,13 @@ func twist*(stance: array[Body, Stance]): float =
 
 func turned*(stance: array[Body, Stance], who: Body, turns: float): array[Body, Stance] =
   ## Give stances with one body turned on its spot by `turns` whole turns,
-  ## anticlockwise seen from above.
+  ##   anticlockwise seen from above.
   result = stance
   result[who].facing = result[who].facing + turns * 2.0 * PI
 
 func quartersTo*(stance: array[Body, Stance], who: Body): Option[int] =
   ## Tell where this body sees other, in whole quarter turns clockwise from its own
-  ## front: nought ahead, one at its right, two behind, three at its left.
+  ##   front: nought ahead, one at its right, two behind, three at its left.
   ##   Clockwise, so turning on spot to right steps through them in order.
   ##   None between quarters: body there sees other at no one side.
   let
