@@ -391,8 +391,9 @@ suite "Audit":
   test "Pruned row reaches each prune that row of base reaches":
     # Case held: merge of `main` into `curator/doc-period` kept row of branch, whose chain lost
     #   six lines `main` pruned, while check read only whether row's commit touched record
-    #   (#1208). Domain: commit of branch, commit row of base names, commit after it, base whose
-    #   record holds no row, and base git cannot read.
+    #   (#1208). Domain: commit of branch, commit row of base names, commit after it whose chain
+    #   reaches it or skips it, branch that lacks base, base named in call, base whose record
+    #   holds no row, row of base naming commit git lacks, and base git cannot read.
     let
       root = repoTemp()
       path = DIRECTORY_ALPHA & "/PROVENANCE.md"
@@ -415,12 +416,25 @@ suite "Audit":
     let after = root.git("rev-parse HEAD").strip
     discard root.git("update-ref refs/remotes/origin/main HEAD")
     discard root.git("checkout -q side")
+    check findingsPruned(root, @[entry(path, pruned(side))]).len == 0  # branch lacks base
     discard root.git("merge -q --no-edit main")
     for named in [touched, after]:
       check findingsPruned(root, @[entry(path, pruned(named))]).len == 0  # chain of base kept
-    check findingsPruned(root, @[entry(path, pruned(side))]).mapIt(it.brief) == @[
-      "`Pruned` must name `" & touched[0..7] & "`, which row of `origin/main` names, or " &
-        "commit after it; got `" & side[0..7] & "`",
-    ]  # chain of base lost
+    root.writeInto(path, pruned(side) & "\nUno.\n\nMid.\n")
+    discard root.git("commit -q -am 'docs(alpha): keep row of branch'")
+    let kept = root.git("rev-parse HEAD").strip
+    for named in [side, kept]:
+      check findingsPruned(root, @[entry(path, pruned(named))]).mapIt(it.brief) == @[
+        "`Pruned` must name `" & touched[0..7] & "`, which row of `origin/main` names, or " &
+          "commit whose chain of rows reaches it; got `" & named[0..7] & "`",
+      ]  # chain of base lost
+    root.writeInto(path, pruned(touched) & "\nUno.\n\nMid.\n\nMore.\n")
+    discard root.git("commit -q -am 'docs(alpha): take row of base'")
+    let taken = root.git("rev-parse HEAD").strip
+    check findingsPruned(root, @[entry(path, pruned(taken))]).len == 0  # chain reaches it
+    check findingsPruned(root, @[entry(path, pruned(kept))], side).len == 0  # base named
+    root.writeInto(path, pruned("f".repeat(40)) & "\nUno.\n")
+    discard root.git("commit -q -am 'docs(alpha): name commit git lacks'")
+    check findingsPruned(root, @[entry(path, pruned(taken))], "HEAD").len == 0  # base row lacked
     discard root.git("update-ref -d refs/remotes/origin/main")
     check findingsPruned(root, @[entry(path, pruned(side))]).len == 0  # base unread
