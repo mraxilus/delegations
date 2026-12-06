@@ -57,10 +57,10 @@ the test, the prompt, and the kinds that a critic checks.
 
 ## Carry the unchecked list in the open
 
-Six rules in this repository hold by reading, and a check holds one part of one of them. Each
-one is invisible until after somebody breaks it. So you carry them as a list in the
-conversation, where the Architect sees where you are. This is the only copy, and `CURATOR.md`
-binds a curator to the same six.
+Six rules here hold mostly by reading, and the item of each names the check that holds a part of
+it, where one does. Each one is invisible until after somebody breaks it. So you carry them as a
+list in the conversation, where the Architect sees where you are. This is the only copy, and
+`CURATOR.md` binds a curator to the same six.
 The role line and the label are not on it. The `body` hook reads every post before it lands,
 `check-role` reads every pull request, and the ledger reads what remains.
 
