@@ -278,11 +278,12 @@ func described(text: string): string =
 
 
 func meant(text: string, found: OrderedTable[string, Meaning]): string =
-  ## ciska le ctuca be ro valsi pe le se tcidu pe `text` ta'i pa linji
-  ##   .i lo tabmlu cu sepli le stedu .e le glico valsi pe le pagbu .e le pagbu be le lujvo .e ro
-  ##       smuni
+  ## ciska le karda be ro valsi pe le se tcidu pe `text` ta'i pa linji
+  ##   .i lo tabmlu cu sepli le stedu .e le glico valsi pe le pagbu .e le pagbu be le lujvo .e le
+  ##       smuni pe le liste .e ro smuni pe le karda
   ##   .i le valsi cu du le valsi poi le genturfa'i cu tcidu ke'a ta'i ke'a to `toSpoken` toi
   ##   .i pa valsi poi pa lerfu .a pa sinxa cu sinxa ke'a cu jarco le smuni be ro valsi pe le sinxa
+  ##   .i pa smuni be pa valsi pe pa sinxa cu du le valsi .e le glico valsi
   let occurrences = text.readTextMarked.occurrences
   for occurrence in occurrences:
     let
@@ -295,14 +296,11 @@ func meant(text: string, found: OrderedTable[string, Meaning]): string =
       for other in occurrences:
         if other.sign != occurrence.sign: continue
         let word = other.toSpoken
-        lines.add(if word in found: shownMarker(word, found[word].gloss, found[word].definition)
-            else: word & " · " & LESSON_NONE)
-    elif spoken in found and meaning.definition.len > 0:
-      lines.add meaning.gloss & " · " & meaning.definition
+        lines.add word & " · " & (if word in found: found[word].gloss else: LESSON_NONE)
     else: lines.add gloss
     result.add [if is_signed: text[occurrence.sign.get] else: occurrence.text,
-        if is_signed: spoken & " · " & gloss else: gloss,
-        meaning.parts.replace("+", " + ")].join("\t") & "\t" & lines.join("\t") & "\n"
+        if is_signed: spoken & " · " & gloss else: gloss, meaning.parts.replace("+", " + "),
+        meaning.definition].join("\t") & "\t" & lines.join("\t") & "\n"
 
 
 func kinded(text: string, found: OrderedTable[string, Meaning]): string =
@@ -547,7 +545,8 @@ proc runDrive*(): int =
   for (name, mode) in SUITES: result = max(result, chromium.runSuite(name, mode))
   let suite_page = builtPage(readFile(DIRECTORY_DRIVE / "suite_page.js"), faces)
   for mode in ["", MODE_REFUSED]: result = max(result, chromium.runSuitePage(suite_page, mode))
-  let suite_layers = builtLayers(readFile(DIRECTORY_DRIVE / "suite_layers.js"), faces)
+  let suite_layers = builtLayers(readFile(DIRECTORY_DRIVE / "suite_layers.js"), faces,
+      PATH_SHELL_EDITOR)
   for mode in ["", MODE_REFUSED]: result = max(result, chromium.runSuitePage(suite_layers, mode))
   let suite_editor = builtLayers(readFile(DIRECTORY_DRIVE / "suite_editor.js"), faces,
       PATH_SHELL_EDITOR)

@@ -1043,7 +1043,7 @@ proc entried(card: JsObject, definition: cstring) =
   card.append entry
 
 
-func problems(model: Model): seq[int] =
+func problems*(model: Model): seq[int] =
   ## ro valsi poi srera ta'i le porsi
   ##   .i le valsi poi le gerna cu sisti bu'u ke'a cu srera va'o lo nu le jufra cu mulno
   ##   .i pa valsi poi to'e curmi cu srera va'o lo nu `isProblem` jetnu
