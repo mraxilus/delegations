@@ -65,8 +65,8 @@ suite "Duty 10":
     check checkPrompt("AGENTS.md", "x".repeat(BYTES_PROMPT)).len == 0  # at ceiling
 
 
-  test "constitution over its cap is finding naming size, and ceiling derives from its inputs":
-    # Ceiling is 40,000 tokens, fifth of window, at 54,422 bytes to 18,889 tokens.
+  test "constitution over its cap is finding naming size, and ceiling holds figure its doc states":
+    # Pin ceiling its doc states: 40,000 tokens, fifth of window, at 54,422 bytes to 18,889 tokens.
     let
       long = "# C\n\n" & "x".repeat(BYTES_CONSTITUTION)
       found = checkSizeConstitution(PATH_CONSTITUTION, long)
@@ -81,10 +81,11 @@ suite "Duty 10":
 
 
   test "tree holds constitution over its cap as finding at constitution alone":
+    # Domain: root constitution and copy nested in project, both over cap; root alone is held.
     let grown = treeGood().mapIt(
       if it.path == PATH_CONSTITUTION: entry(it.path, it.content & "x".repeat(BYTES_CONSTITUTION))
       else: it
-    )
+    ) & entry("curator/port/" & PATH_CONSTITUTION, "x".repeat(BYTES_CONSTITUTION + 1))
     check grown.auditTree.filterIt(it.rule == "koch.constitution-size").mapIt(it.path) ==
       @[PATH_CONSTITUTION]  # duty 10
     check treeGood().auditTree.filterIt(it.rule == "koch.constitution-size").len == 0  # duty 10
