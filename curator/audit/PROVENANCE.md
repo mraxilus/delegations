@@ -2696,10 +2696,9 @@ driver alike, with the opening line as an argument. Koch cases over parsed optio
 project driver over its first argument. Cost: a project that spells the verb otherwise is
 passed by in silence, which is why CONTRIBUTOR.md names `drive`, `head` and `system` outright.
 
-**It is a matrix, each project on its own pin, where `check-types` is one plain job.** `drive`
-calls `web`, which runs `nim js` over `bridge.nim`, and that compiles project code and
-everything it imports. So a project whose code only its own pin can compile fails on the
-compiler of koch.
+**It is a matrix, each project on its own pin, where `check-types` is one plain job.** `drive` calls
+`web`, which runs `nim js` over `bridge.nim`, and that compiles project code and everything it
+imports. So a project whose code only its own pin can compile fails on the compiler of koch.
 
 The type check rests on a verb that compiles no project code, and `drive` breaks that condition.
 So `koch drive` is planned like `test`, and `list-projects --drive` filters what `list-projects`
