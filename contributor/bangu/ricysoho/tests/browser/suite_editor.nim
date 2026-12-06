@@ -467,7 +467,18 @@ proc runSuite() {.async.} =
     for k in 0 ..< 3: await nextFrame()
     expectThat namesDrawn().anyIt(it.startsWith("x1 ")),
         "names of places stay once width of text changes: " & $width
-  ended "Change of width of text throws no error, and names of places stay"
+  let resized = wordAt("klama")
+  discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $resized & "\"]")).click()
+  text_column.style.maxWidth = cstring("420px")
+  for k in 0 ..< 3: await nextFrame()
+  expectThat chosenKey() == "w" & $resized and
+      not DOCUMENT.querySelector(cstring("#editor .w.hl[data-w=\"" & $resized & "\"]")).isNull,
+      "card and its word stay once width of text changes"
+  editor.keyed("Escape", "Escape", false, false)
+  expectThat chosenKey() == "", "Escape closes card that width of text kept"
+  text_column.style.maxWidth = cstring("")
+  for k in 0 ..< 3: await nextFrame()
+  ended "Change of width of text throws no error, and keeps names of places and card"
 
   faked(PAUSE_OPEN)
   drawn(cstring(TEXT_PROBLEM).toModel(true), none((int, int, bool)))
