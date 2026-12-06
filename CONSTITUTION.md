@@ -129,7 +129,7 @@ const DIMENSIONS* {.define: "pga.dimensions".} = 4  ## Set dimensions of whole m
 
 
 # Primitive laws -> Cayley table (plain compile-time funcs) -> emitted straight-line kernel.
-defineOperator(symbols = "∧", docs = "...", cayley = CAYLEYS_WEDGE.base)
+defineOperator(symbols = "∧", docs = "Multiply multivectors.", cayley = CAYLEYS_WEDGE.base)
 ```
 
 ## Article III: Notation is the surface
@@ -506,7 +506,7 @@ func `∧`*(s: float, m: Multivector): Multivector {.inline, noinit.} =  # Every
    holds. It is never a diary, so prune it whenever it narrates.
 
 ```nim
-## Heap usage avoided completely so user can fully control memory management.
+## Allocate nothing on heap, so user can fully control memory management.
 ##   NOTE: Partially true in current implementation, but should be at end state.
 
 # TODO: Represent multivector primitives using more compact data types.

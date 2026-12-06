@@ -60,6 +60,7 @@ names are copied, and the comment names the sibling, so that a fix to one reache
 ## III.3: Related glyphs show their relation
 
 ```nim
+## List glyph, name and notation of each operator:
 ##   | ∙   | bulk(Round)   (†) | 𝐦∙          |
 ##   | ∘   | weight(Round) (†) | 𝐦∘          |
 ##   | ■   | bulkFlat       †  | 𝐦■          |
@@ -68,9 +69,10 @@ names are copied, and the comment names the sibling, so that a fix to one reache
 ##   | ☆   | dualWeight        | 𝐦☆          |
 ```
 
-From the operator tables in `pga.nim`, rows from two tables put together. A filled glyph is
-the bulk, and a hollow glyph is its weight. The shape of the pair carries the relation, so
-that a reader learns one rule and not six glyphs.
+From the operator tables in `pga.nim`, rows from two tables put together under a constructed summary
+line, since VI.1 opens each doc with a verb. A filled glyph is the bulk, and a hollow glyph is its
+weight. The shape of the pair carries the relation, so that a reader learns one rule and not six
+glyphs.
 
 ## IV.4 and IV.5: The special case lives in the return type
 
@@ -105,7 +107,7 @@ Pool* = object  ## Define fixed-capacity arena of multivectors, addressed by sta
 ```
 
 ```nim
-## Two lifetimes cover everything this program allocates at runtime:
+## Allocate everything at runtime from two arenas, each with its own lifetime:
 ##
 ##   |--------|--------------------------------|-------------------------------------|
 ##   | Arena  | Reset                          | Backs                               |
@@ -161,7 +163,7 @@ library at `3121342`. The test file carries its word before its name.
 ## VI.7 and VIII.1: A claim names its register
 
 ```nim
-## Heap usage avoided completely so user can fully control memory management.
+## Allocate nothing on heap, so user can fully control memory management.
 ##   NOTE: Partially true in current implementation, but should be at end state.
 ```
 
@@ -171,7 +173,8 @@ library at `3121342`. The test file carries its word before its name.
 ```
 
 From the header of `pga.nim`, and changed from `isNegatedByJoinLexicographic` in `cayleys.nim`,
-where the reference writes "a speed-up" and VI.5 drops the article. Its second line indents two
+where the reference writes "a speed-up" and VI.5 drops the article. The header opens with a verb, as
+VI.1 asks, where the reference writes "Heap usage avoided". The second line of the TODO indents two
 spaces from `TODO:`, as VI.2 asks, where the reference counts from the text after it. The first
 claim is intended, and it says so. The second cost is expected but not measured, and it says so.
 
