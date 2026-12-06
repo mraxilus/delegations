@@ -22,8 +22,8 @@ import ./[conversions {.all.}, reports, rules, spacing, tokens]
 
 type Generation = object  ## Define one dotted call of `define…` or `emit…` routine.
   line: int  ## Locate `.` by zero-based line.
-  first: int  ## Start rewrite at byte offset: receiver, or `.` where none stands on line.
-  after: int  ## Stop rewrite at byte offset: after `(` of call, or after name alone.
+  first: int  ## Locate rewrite by byte offset: receiver, or `.` where none stands on line.
+  after: int  ## Bound rewrite by byte offset: after `(` of call, or after name alone.
   shaped: string  ## Hold text rewrite writes over span; empty where no fixer reaches call.
   got: string  ## Quote call as written, receiver to name.
 

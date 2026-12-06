@@ -94,8 +94,8 @@ import ./[declared, entry, form, reports, tokens, views]
 type  #  TODO: Document.
   SpanImport = object
     ## Define one import statement as code view holds it: lines it spans, what it imports.
-    first: int  ## Mark zero-based line `import` opens.
-    last: int  ## Mark zero-based line statement closes on; bracket spanning lines is read whole.
+    first: int  ## Locate zero-based line `import` opens.
+    last: int  ## Locate zero-based line statement closes on; bracket spanning lines is read whole.
     target: string  ## Hold text after `import`, lines joined.
 
   RunBinding = object  ## Define run of consecutive single bindings sharing keyword and indent.
@@ -131,7 +131,7 @@ type  #  TODO: Document.
     is_entry: bool
       ## Tell whether module is entry, library umbrella or test stub, so carries import.
     anchor: int
-      ## Mark zero-based line of last pragma opening module, import goes after; `-1` none.
+      ## Locate zero-based line of last pragma opening module, import goes after; `-1` none.
 
   Disorder = object  ## Define list language leaves unordered, written out of alphabetical order.
     line: int  ## Locate list by zero-based line it stands on.

@@ -74,7 +74,7 @@ type  #  TODO: Document.
 
   Item = object  ## Define item at level: its lines, form and shape.
     head: int  ## Locate item by zero-based line it opens on.
-    last: int  ## Mark zero-based last line of item, its doc and branches included.
+    last: int  ## Locate zero-based last line of item, its doc and branches included.
     form: Form
     is_one_line: bool  ## Tell whether code stands on head line alone, or routine has no body.
     is_documented: bool  ## Tell whether item holds `##` doc.

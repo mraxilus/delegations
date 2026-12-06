@@ -75,7 +75,7 @@ type  #  TODO: Document.
     starts: seq[int]  ## Locate each line by byte offset it opens at.
     tokens: seq[Token]
     partners: seq[int]  ## Pair each bracket with its partner; `-1` for every other token.
-    lasts: seq[int]  ## Mark zero-based line each token closes on.
+    lasts: seq[int]  ## Locate zero-based line each token closes on.
 
   Item = object
     ## Define one item of bracketed list: token span, comments left out, separator after it.
@@ -86,12 +86,12 @@ type  #  TODO: Document.
   Flat = object
     ## Define tokens rendered on one line, with rune column each token opens and closes at.
     text: string
-    opens: seq[int]  ## Mark rune column of each token's start, by index from first token.
-    closes: seq[int]  ## Mark rune column after each token's end, by same index.
+    opens: seq[int]  ## Locate rune column of each token's start, by index from first token.
+    closes: seq[int]  ## Bound rune column after each token's end, by same index.
 
   Rewrite = object  ## Define lines to replace, lines replacing them, and rule rewrite holds.
-    first: int  ## Mark zero-based first line replaced.
-    last: int  ## Mark zero-based last line replaced.
+    first: int  ## Locate zero-based first line replaced.
+    last: int  ## Locate zero-based last line replaced.
     lines: seq[string]
     rule: Rule
 

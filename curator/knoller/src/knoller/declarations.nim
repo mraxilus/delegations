@@ -286,7 +286,8 @@ type  #  TODO: Document.
     reach: Reach  ## Reach binding takes on keyword's line, which every name of section shares.
     offset: int
       ## Locate comment trailing keyword, its doc at every reach, by byte offset; `-1` for none.
-    joined: int  ## Mark zero-based last line lexer joins to `##` doc trailing keyword; else `line`.
+    joined: int
+      ## Locate zero-based last line lexer joins to `##` doc trailing keyword; else `line`.
     above: int
       ## Locate zero-based first line of comment right above keyword, at its indent;
       ##   `line` for none.

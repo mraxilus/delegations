@@ -36,8 +36,8 @@ import ./[form, outlines, reports, tokens, views]
 type  #  TODO: Document.
   Body = object  ## Define body of routine or test, by lines it spans.
     head: int  ## Locate routine's keyword, or `test`, by zero-based line.
-    first: int  ## Mark zero-based first line below `=` or `:` opening body.
-    last: int  ## Mark zero-based last line of body holding text.
+    first: int  ## Locate zero-based first line below `=` or `:` opening body.
+    last: int  ## Locate zero-based last line of body holding text.
 
   Stage = object  ## Define paragraph that takes stage comment and opens with none.
     line: int  ## Locate paragraph by zero-based first line.

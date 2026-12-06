@@ -29,7 +29,7 @@ const  #  TODO: Document.
   CALL_SKIP = "skip()"  ## Name call marking test skipped, which run prints as `[SKIPPED]`.
   WORD_GAP = "TODO"  ## Name gap of coverage, as word of comment.
   PREFIX_PLACEHOLDER = "TODO:"  ## Open name of placeholder test, which gives its reason.
-  HEAD_GENERATED = "quote do:"  ## End line whose block is generated code.
+  HEAD_GENERATED = "quote do:"  ## Spell ending of line whose block is generated code.
   GUARD_MAIN = "isMainModule"  ## Guard entry block, as condition that names no configuration.
   CHARS_NAME = IdentChars + {'\x80' .. '\xFF'}  ## List bytes Nim reads as part of name.
   BRANCHES = ["if ", "when ", "elif ", "else"]  ## Open head of branch that may skip whole.

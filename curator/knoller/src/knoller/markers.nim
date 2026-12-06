@@ -70,8 +70,8 @@ type  #  TODO: Document.
     line*: int  ## Locate module's name by one-based line.
     column*: int  ## Locate module's name by zero-based byte column.
     names*: seq[string]  ## List names `from … import` lists; empty for `import`.
-    first: int  ## Start span fixer drops at byte offset of space before `{.all.}`.
-    after: int  ## End span at byte offset after `.}`.
+    first: int  ## Locate span fixer drops by byte offset of space before `{.all.}`.
+    after: int  ## Bound span by byte offset after `.}`.
 
 
 const  #  TODO: Document.

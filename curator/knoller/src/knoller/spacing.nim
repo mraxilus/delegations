@@ -92,8 +92,8 @@ type  #  TODO: Document.
     Inner  ## Place no space inside bracket.
 
   Edit = object  ## Define one span of source to rewrite: gap and spaces it takes, or token wrapped.
-    first: int  ## Open span at byte offset.
-    after: int  ## End span at byte offset after it.
+    first: int  ## Locate span by byte offset.
+    after: int  ## Bound span by byte offset after it.
     spaces: int  ## Count spaces span takes.
     text: string  ## Hold text after spaces: bracket of wrapped exponent with its token; else empty.
 

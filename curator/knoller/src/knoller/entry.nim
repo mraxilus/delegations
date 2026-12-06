@@ -34,9 +34,9 @@ type  #  TODO: Document.
   BlockEntry* = object
     ## Define entry block of module, bindings it holds, and why fix cannot move its body (V.10).
     head: int  ## Locate `when isMainModule:` by zero-based line; `-1` where none is read.
-    first: int  ## Mark zero-based first line of body, leading blank lines left out.
+    first: int  ## Locate zero-based first line of body, leading blank lines left out.
     last: int
-      ## Mark zero-based last line of body; comment opening line below it stays below block.
+      ## Locate zero-based last line of body; comment opening line below it stays below block.
     indent: int  ## Count indent of body's first line of code.
     bindings*: seq[(int, string)]  ## List one-based line and name of each binding block holds.
     refusal*: string  ## Say why fix leaves block to hand; empty where body moves into `proc main`.
