@@ -1548,10 +1548,21 @@ The tilde and the hat are spacing marks, ˜ and ˆ, since the font face puts a c
 its letter. Two advances, of the mark and of the letter, set each over or under its letter. The
 tilde under 𝐐 sits lower, to clear its tail.
 
-The map holds eleven blocks, in the order of the groups of the code, under its legend, and each anti
-table stands under its base. Each box holds a symbol alone, and the line into it carries its
-formula, as in Lengyel's figure. Under the line stands the function that builds the table. A
-composite operator builds no table, so its line carries no function.
+The map holds twelve blocks, in the order of the groups of the code, under its legend, and each anti
+table stands under its base. The conformal properties take a block apart from the properties,
+although the code keeps them in one group. The lines of ∧, ∨ and ☆ reach both parts, and each
+layout of one block that a search by hand tried crossed them at least 4 more times.
+
+Each box holds the symbol that the library gives its operator, as ∧★, and the line into it carries
+its formula, as in Lengyel's figure. Where the library gives no symbol, the box holds the name of
+the operation, as central projection, and its line reads 𝐦 onto 𝐧 = 𝐧 ∨ (𝐦 ∧★ 𝐧). The Architect
+ruled so on 2026-12-06. Under the line stands the function that builds the table. A composite
+operator builds no table, so its line carries no function.
+
+Each formula stands inside the group of its route. `checkEquations` finds a route whose formulas
+hold no `=`, and a formula outside every route. It reads the `=` alone, so reading holds that a
+formula names each box that its route uses. Verified by `test_rga4d.nim`, suite
+`Internal: Library map`.
 
 A box from elsewhere is a cell of a dashed box, filled in the colour of its kind, so that no line
 leaves its block. Brown text holds in RGA alone and blue text in CGA alone, so that no formula names
@@ -1560,23 +1571,28 @@ its algebra. The two colours are shell tokens for code, so they follow the theme
 Each box takes its own line from each box that it uses, and no two lines join or fork, as the
 Architect asked on 2026-10-17. Each line turns at right angles. The formulas take the form of the
 maths, as Lengyel writes them. So a unary operator, such as ★ in 𝐮★, stands after its operand. An
-interior product, such as 𝐚 ∨ 𝐛★, is a product with a dual. The code puts a unary operator first and
-spells ∨★ as one operator, as Nim needs.
+interior product is a product with a dual, so its line reads 𝐚 ∨★ 𝐛 = 𝐚 ∨ 𝐛★. The code puts a unary
+operator first and spells ∨★ as one operator, as Nim needs, and the box takes that spelling.
 
-Each block takes the boxes of other blocks on its top row, and it builds downward from them. The
+Each block takes the boxes of other blocks in dashed boxes above the boxes that they feed, and it
+builds downward from them. In most blocks the dashed boxes stand on the top row. In the interior
+products, the metric and the transitional products stand lower, so that the lines from the bases
+pass above them and cross fewer lines. The cost is a block whose inputs do not stand on one row. The
 boxes from one block share one dashed box, with a cell for each box, as the Architect asked on
 2026-10-17. A separate line leaves a dashed box for each box that uses that block. A box of the same
 block is never in a dashed box, since its own line reaches it.
 
-The dashed boxes stand in the order of the blocks. The Architect asked on 2026-12-06 for few
-crossings, so inside a dashed box the cells stand in the order that crosses the fewest lines. The
-cost is that the top row does not show the order in which a block derives its boxes. Where many
+The dashed boxes stand in the order of the blocks, unless another order crosses fewer lines, as in
+the measures. The Architect asked on 2026-12-06 for few crossings, so inside a dashed box the cells
+stand in the order that crosses the fewest lines. The cost is that the top row does not show the
+order in which a block derives its boxes. Where many
 lines leave a cell, the cell is wider, so that its lines leave the cell at least 12 units apart. The
 cost is a top row of uneven cells.
 
-The line of each block that a formula draws on reaches its box, unless the box reaches that operator
-through another input. So ∨ also stands for the ∧ that it derives from, and ★ stands for the 𝐆 that
-it derives from.
+Each box that the formula of a route uses takes a line into that route, as the Architect ruled on
+2026-12-06. That holds also where the route reaches the box through another input. So the
+antisupport, 𝐮∪ = 𝐮 ∧ (𝐞̄ᵒ ∨ 𝐮★), takes a line from ∧ as well as from ∨, though ∨ derives from ∧.
+A reader then checks the lines of a route against its formula alone.
 
 A line that crosses another line passes over it. A hop, a short path in the colour of the page,
 makes a gap in the line under it. The Architect also asked that crossings stand apart and away from
@@ -1588,18 +1604,30 @@ boxes, 34, so that a hop does not read as part of a turn or an arrow.
 crossing, two lines along one another on one axis line, and a line off axis. The Progress page
 counts the crossings. Verified by `test_rga4d.nim`, suite `Internal: Library map`.
 
-The map holds 7 crossings: 1 in the bases block, 4 in the interior products and 2 in the properties.
-In the interior products, the lines from ∨ and ☆ into the weight contraction close a region with the
-top row. The four routes from the transitional products into the bulk contraction, the dot, the
-antidot and the weight expansion each cross into that region.
+The map holds 10 crossings: 2 in the transitional products, 3 in the interior products, 2 in the
+properties and 3 in the conformal properties.
 
-In the properties, the lines from ∨ and ★ into the antisupport close a region with the cell of 𝐞ᵒ
-inside it. The support takes a line from 𝐞ᵒ inside that region and a line from ☆ outside it, so one
-of them crosses. The other crossing of the properties is in its CGA part. There the line from ☆ into
-the container crosses the line from ∨ into the center.
+In the transitional products, ∧, ∨ and 𝐮̱ each feed both ⩓ₖ and ⩔ₖ, and their cells share the top
+row. The top row, those three cells and both boxes then form a K₃,₃, so one line crosses another.
+The line from ★ into ⩓ₖ crosses one more.
 
-A test holds the map to at most 7 crossings. Each count is the fewest that a search by hand found,
-and no proof shows that a layout under these rules cannot cross fewer lines.
+In the interior products, ∧ and ∨ each feed one product with ★ and one with ☆. ★ and ☆ share one
+dashed box, so one line from the bases crosses another. The transitional products feed the bulk
+contraction and the dot on the side of ★, and the weight expansion and the antidot on the side of ☆.
+So the line from ⩓ₖ into the bulk contraction crosses the line from 𝐆, and the line from ⩔ₖ into the
+weight expansion crosses the line from 𝔾.
+
+In the properties, the support and the antisupport each take ∧, ∨ and one cell of the metric, so
+their lines interleave on the top row. The line from ∧ into the antisupport crosses the line from ∨
+into the support. The line from ★ into the antisupport crosses the line from 𝐞ᵒ into the support.
+
+In the conformal properties, the carrier, the container and the partner feed one another, and so
+form a ring. The cocarrier takes 𝐞∞, ∧ and ☆, which reach that ring from three sides. So the line
+from ∧ into the cocarrier crosses the line from 𝐞∞ into the carrier. Both lines from ☆ into the
+cocarrier cross the line from ∨ into the partner.
+
+A test holds each block to its count, and every other block to none. Each count is the fewest that a
+search by hand found, and no proof shows that a layout under these rules cannot cross fewer lines.
 
 The map gives every route to a box that holds at pin, and each route is one group of lines. A solid
 line is the route that the library takes. A dashed line at full opacity is a route that a suite of

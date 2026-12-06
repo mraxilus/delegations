@@ -27,7 +27,7 @@ the other infinity. The right complement of the origin, 𝐞̄ₙ in RGA and �
 which the attitude reads. The parts split by these projective vectors in both algebras.
 
 The [library map](https://claude.ai/artifact/TsUU8dwwthrgRvbAvCeinV) draws this derivation
-after Lengyel's figure 2.16, in eleven blocks in the order of the code. Each box takes the state
+after Lengyel's figure 2.16, in twelve blocks in the order of the code. Each box takes the state
 that the library holds at the pin. The line into a box carries its formula, with the function that
 builds the table under it where it builds one.
 
