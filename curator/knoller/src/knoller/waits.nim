@@ -30,8 +30,8 @@ const  #  TODO: Document.
     ("sleep", "wait on condition, or advance clock check moves"),
     ("sleepAsync", "wait on condition, or advance clock check moves"),
   ]
-    ## Fixed waits, each paired with what replaces it.
-  WAITS_NIM = ["sleep", "sleepAsync"]  ## Names read in Nim source alone.
+    ## Pair each fixed wait with what replaces it.
+  WAITS_NIM = ["sleep", "sleepAsync"]  ## List names read in Nim source alone.
 
 
 func replacement(identifier: string, is_nim: bool): string =

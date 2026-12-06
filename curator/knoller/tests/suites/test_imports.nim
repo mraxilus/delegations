@@ -15,8 +15,8 @@ import std/[os, sequtils, strutils, unittest]
 
 const  #  TODO: Document.
   DIRECTORY_SOURCE = currentSourcePath().parentDir.parentDir.parentDir / "src"
-    ## Package sources every import stays inside.
-  KEYWORDS_IMPORT = ["import ", "include ", "from "]  ## Words opening import statement.
+    ## Locate package sources every import stays inside.
+  KEYWORDS_IMPORT = ["import ", "include ", "from "]  ## List words opening import statement.
 
 
 func splitTop(text: string): seq[string] =

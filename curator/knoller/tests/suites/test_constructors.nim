@@ -12,17 +12,17 @@ import ../../src/knoller/[constructors, reports, rules]
 
 const  #  TODO: Document.
   DECLARING = "func initElement*(b: Basis, scalar = 1.0): Multivector = discard\n"
-    ## Module declaring constructor of package, as `pga/multivectors.nim` does.
+    ## Declare constructor of package in module, as `pga/multivectors.nim` does.
   OPERATORS =
     "const e = initElement(Basis.origin)\n" &
     "let h = g.basis.initElement(if g.is_negated: -1 else: 1)\n" &
     "const f = Basis.infinity.initElement()\n"
-    ## Calls of `pga/operators.nim`: one prefix, two by dot.
+    ## Quote calls of `pga/operators.nim`: one prefix, two by dot.
   SUITES =
     "for b in Basis: elements[b] = b.initElement(1)\n" &
     "let e = Basis.scalar.succ.initElement\n" &
     "check x =~ initElement(Basis.scalar, s / t) + y\n"
-    ## Calls of `tests/suites.nim`: two by dot, one prefix.
+    ## Quote calls of `tests/suites.nim`: two by dot, one prefix.
 
 
 func reported(sources: openArray[string]): seq[(int, int, string)] =

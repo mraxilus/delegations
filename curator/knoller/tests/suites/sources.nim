@@ -40,14 +40,14 @@ func constructTable(
 type Algebra = object
   args*: seq[string]
 """
-    ## Declaration of every kind, with words that break V.3, V.6, V.9 and V.10.
+    ## Declare every kind, with words that break V.3, V.6, V.9 and V.10.
   OPERATORS* = """
 func `∧`*(m, n: Multivector): Multivector = m
 func `[]`*(m: var Multivector, b: Basis): var float = m.elements[b]
 template m: untyped = MULTIVECTORS(i)
 type State {.pure.} = enum Code, Str_Raw
 """
-    ## Operators, routine without parameters, and enum on one line.
+    ## Declare operators, routine without parameters, and enum on one line.
   ENTRY_BINDS* = """
 proc main(): int =
   let inside = 1
@@ -64,13 +64,13 @@ when isMainModule:
 else:
   let SHARED = 1
 """
-    ## Entry block binding by `let`, `for` and `except … as`, and routine declared inside it.
+    ## Hold entry block binding by `let`, `for` and `except … as`, and routine declared inside it.
   ENTRY_CALLS* = """
 when isMainModule:
   doAssert paramCount() == 1, "Usage: marks <dir>; got `" & $paramCount() & "` arguments."
   buildPages(paramStr(1))
 """
-    ## Entry block of plain calls, which binds nothing.
+    ## Hold entry block of plain calls, which binds nothing.
   ALIASES* =
     "when IS_CONFORMAL:\n" &
     "  template infinity*(t: typedesc[Basis]): Basis = t.vectorLast\n" &
@@ -108,5 +108,5 @@ when isMainModule:
     "func horizon(t: typedesc[Basis]): BasisSigned {.compileTime.} =\n" &
     "  ## Alias basis representing horizon (i.e. 𝐞̄ₙ in RGA; 𝐞̄ₙ₋₁ in CGA).\n" &
     "  Basis.origin.complement(Chirality.Right)\n"
-    ## Aliases of `pga/algebra.nim` at `3d9696e`, lines 300 to 337, and `horizon` of
+    ## Quote aliases of `pga/algebra.nim` at `3d9696e`, lines 300 to 337, and `horizon` of
     ##   `pga/cayleys.nim`, line 929.

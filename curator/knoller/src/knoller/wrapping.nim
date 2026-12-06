@@ -72,26 +72,26 @@ type  #  TODO: Document.
     ## Define source as wrapping rules read it: lines, tokens, brackets, line each token ends.
     source: string
     lines: seq[string]
-    starts: seq[int]  ## Byte offset each line opens at.
+    starts: seq[int]  ## Locate each line by byte offset it opens at.
     tokens: seq[Token]
-    partners: seq[int]  ## Partner of each bracket; `-1` for every other token.
-    lasts: seq[int]  ## Zero-based line each token closes on.
+    partners: seq[int]  ## Pair each bracket with its partner; `-1` for every other token.
+    lasts: seq[int]  ## Locate zero-based line each token closes on.
 
   Item = object
     ## Define one item of bracketed list: token span, comments left out, separator after it.
-    first: int  ## Index of first token.
-    last: int  ## Index of last token; closing bracket where item ends in one.
-    separator: int  ## Index of `,` or `;` after item; `-1` where none follows.
+    first: int  ## Locate first token by index.
+    last: int  ## Locate last token by index; closing bracket where item ends in one.
+    separator: int  ## Locate `,` or `;` after item by index; `-1` where none follows.
 
   Flat = object
     ## Define tokens rendered on one line, with rune column each token opens and closes at.
     text: string
-    opens: seq[int]  ## Rune column of each token's start, by index from first token.
-    closes: seq[int]  ## Rune column after each token's end, by same index.
+    opens: seq[int]  ## Locate rune column of each token's start, by index from first token.
+    closes: seq[int]  ## Bound rune column after each token's end, by same index.
 
   Rewrite = object  ## Define lines to replace, lines replacing them, and rule rewrite holds.
-    first: int  ## Zero-based first line replaced.
-    last: int  ## Zero-based last line replaced.
+    first: int  ## Locate zero-based first line replaced.
+    last: int  ## Locate zero-based last line replaced.
     lines: seq[string]
     rule: Rule
 
@@ -101,11 +101,12 @@ type  #  TODO: Document.
 
   Shift = object  ## Define continuation line to re-indent, and spaces it takes past its base.
     rewrite: Rewrite
-    step: int  ## `STEP_CONTINUATION` past statement line, or none past line first piece opens.
+    step: int
+      ## Count `STEP_CONTINUATION` spaces past statement line, or none past line first piece opens.
 
   Lift = object  ## Define continuation line of block head to re-indent, and indent of head.
     rewrite: Rewrite
-    base: int  ## Indent of first line of head.
+    base: int  ## Count indent of first line of head.
 
 
 const  #  TODO: Document.
@@ -113,31 +114,31 @@ const  #  TODO: Document.
     "block", "case", "converter", "do", "for", "func", "if", "iterator", "macro", "method",
     "proc", "template", "try", "when", "while",
   ]
-    ## Keywords opening block; call or list holding one is left as written.
+    ## List keywords opening block; call or list holding one is left as written.
   KEYWORDS_CONDITION = ["case", "elif", "except", "for", "if", "of", "when", "while"]
-    ## Keywords whose `:` ends line after call they hold, so `:` opens no block argument.
+    ## List keywords whose `:` ends line after call they hold, so `:` opens no block argument.
   KEYWORDS_CONTINUING = [
     "and", "div", "in", "is", "isnot", "mod", "notin", "of", "or", "shl", "shr", "xor",
   ]
-    ## Keyword operators line may end on, continuing expression on next line.
-  STEP_INDENT = 2  ## Spaces one level of wrapping indents (Article X.1).
+    ## List keyword operators line may end on, continuing expression on next line.
+  STEP_INDENT = 2  ## Count spaces one level of wrapping indents (Article X.1).
   STEP_CONTINUATION = 4
-    ## Spaces line continuing expression after operator takes beyond line opening it (STYLE.md
+    ## Count spaces line continuing expression after operator takes beyond line opening it (STYLE.md
     ##   §5), so continuation reads apart from block body one level in; none where first piece
     ##   opens its own line, since bracket or comma before it already sets it apart.
   KEYWORDS_UNBROKEN = ["as", "in", "is", "isnot", "notin", "of"]
-    ## Keyword operators no break follows: membership, type test and conversion read as one.
-  KEYWORDS_NAMING = ["const", "let", "var"]  ## Keywords whose name's `:` types binding.
+    ## List keyword operators no break follows: membership, type test and conversion read as one.
+  KEYWORDS_NAMING = ["const", "let", "var"]  ## List keywords whose name's `:` types binding.
   KEYWORDS_HEAD = [
     "block", "case", "elif", "except", "for", "if", "of", "try", "when", "while",
   ]
-    ## Keywords opening block head whose `:` ending line opens body on next line.
+    ## List keywords opening block head whose `:` ending line opens body on next line.
   KEYWORDS_SIGNATURE = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
-    ## Keywords opening routine signature whose `=` ending line opens body on next line.
+    ## List keywords opening routine signature whose `=` ending line opens body on next line.
   OPERATORS_IGNORED = [".", ":", "::", "="]
-    ## Operator tokens ending line that continue no expression: field, type, assignment.
+    ## List operator tokens ending line that continue no expression: field, type, assignment.
   PASSES_MAX = 16
-    ## Passes call fixer takes at most; one rewrite can let call sharing its line be read.
+    ## Bound passes call fixer takes; one rewrite can let call sharing its line be read.
 
 
 func scan(source: string): Scan =
@@ -1164,7 +1165,7 @@ const STEPS_WRAPPING*: array[4, Step] = [
   guarded(fixCalls),
   widening(fixContinuations),
 ]
-  ## Wrapping fixers in order they run. Separators come first, since layouts join groups with
+  ## List wrapping fixers in order they run. Separators come first, since layouts join groups with
   ##   separator they read; continuations come after calls, since hand's line breaks that call
   ##   layout keeps move with their argument, and same round sets their indent.
 

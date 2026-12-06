@@ -17,11 +17,11 @@ const  #  TODO: Document.
     "  left*, right*: T  ## Side.\n\n" &
     "template vector*[G: Grade | GradeAnti](t: typedesc[G]): G = G(1)\n" &
     "  ## Alias grade of vectors.\n"
-    ## Module of package declaring wrapper (V.7) and alias (V.8).
+    ## Declare wrapper (V.7) and alias (V.8) in module of package.
   USES =
     "{.experimental: \"strictFuncs\".}\n\n" &
     "let LEFT_NAME* = Grade(1)  ## Name.\n"
-    ## Module using landmark index bare, whose global opens with axis value.
+    ## Hold module using landmark index bare, whose global opens with axis value.
 
 
 proc writeTree(root: string, files: openArray[(string, string)]) =

@@ -380,12 +380,17 @@ proc runHook(root, event, input: string): int =
         found.add checkSignoffWindow(
           turn.text, branch_root, turn.signoffs_earlier, subjects, turn.signoffs_before, terms
         )
-      let unread = checkSignoffRead(turn.text, turn.calls)
+      let
+        unread = checkSignoffRead(turn.text, turn.calls)
+        unsent = checkSignoffPicture(turn.text, turn.calls)
       # Blocks of subagents hold at end of every model turn, for kinds root names now.
       let blocks = turn.subagents.checkBlocks(kinds)
-      if found.len == 0 and unread.len == 0 and blocks.len == 0: return 0
+      if found.len == 0 and unread.len == 0 and unsent.len == 0 and blocks.len == 0: return 0
       let has_signoff = turn.text.isSignoff
-      echo %*{"decision": "block", "reason": reasonStop(found, unread, has_signoff, blocks)}
+      echo %*{
+        "decision": "block",
+        "reason": reasonStop(found, unread, has_signoff, blocks, unsent),
+      }
       0
   of "prompt":
     # Line names skill of moment message holds; it adds context, and never blocks message.

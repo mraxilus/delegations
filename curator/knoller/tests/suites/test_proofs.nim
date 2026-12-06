@@ -10,8 +10,8 @@ import ../../src/knoller/[chain, parentheses, proofs, reports]
 
 
 const  #  TODO: Document.
-  NIM = getCurrentCompilerExe()  ## Compiler building suite, whose parser answers.
-  HEAD = "{.experimental: \"strictFuncs\".}\n\n"  ## Opening of module chain writes nothing to.
+  NIM = getCurrentCompilerExe()  ## Locate compiler building suite, whose parser answers.
+  HEAD = "{.experimental: \"strictFuncs\".}\n\n"  ## Open module chain writes nothing to.
 
 
 proc provenBy(sources: openArray[string]): seq[seq[int]] =

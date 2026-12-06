@@ -10,8 +10,8 @@ import ../../src/knoller/[blanks, reports]
 
 const  #  TODO: Document.
   PATH_TEST = "curator/audit/tests/suites/test_a.nim"
-    ## Path under `tests/` of its package, where suite and test rules hold.
-  NIMBLE_TEST = "curator/audit/audit.nimble"  ## Nimble file nearest `PATH_TEST`.
+    ## Name path under `tests/` of its package, where suite and test rules hold.
+  NIMBLE_TEST = "curator/audit/audit.nimble"  ## Name nimble file nearest `PATH_TEST`.
 
 
 func fixed(source: string, path = PATH_TEST): string =

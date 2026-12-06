@@ -41,21 +41,21 @@ import ./[declared, entry, names {.all.}, reports, rules, tokens, views]
 
 
 type KindCut {.pure.} = enum  ## Define shape breaking cut of V.2 that words decide alone.
-  None  ## Name passes, or its words leave order to reading.
-  Property  ## Property after its one-letter value: `m_grade`.
-  Anti  ## `anti` glued before word it qualifies: `antibasis`.
-  Axis  ## Axis value before word it qualifies: `left_name`.
+  None  ## Mark name that passes, or whose words leave order to reading.
+  Property  ## Mark property after its one-letter value: `m_grade`.
+  Anti  ## Mark `anti` glued before word it qualifies: `antibasis`.
+  Axis  ## Mark axis value before word it qualifies: `left_name`.
 
 
 const  #  TODO: Document.
   PROPERTIES = ["centroid", "grade", "norm", "order", "parity"]
-    ## Properties that lead name of value they belong to (V.2, V.3, #443).
-  PREFIX_ANTI = "anti"  ## Qualifier domain glues first, which goes after word it qualifies.
-  SUFFIX_WRAPPER = "al"  ## Ending of adjective wrapper of V.7 takes, as `Chiral` and `Spatial`.
+    ## List properties that lead name of value they belong to (V.2, V.3, #443).
+  PREFIX_ANTI = "anti"  ## Spell qualifier domain glues first, which goes after word it qualifies.
+  SUFFIX_WRAPPER = "al"  ## Spell ending adjective wrapper of V.7 takes, as `Chiral` and `Spatial`.
   PRAGMAS_DEFINE = ["booldefine", "define", "intdefine", "strdefine"]
-    ## Pragmas giving constant from define caller passes.
+    ## List pragmas giving constant from define caller passes.
   LENGTH_GLUED_MIN = 3
-    ## Letters word glued after `anti` holds at least, so short word reads as no shape.
+    ## Count letters word glued after `anti` holds at least, so short word reads as no shape.
 
 
 func isLetterOne(word: string): bool =

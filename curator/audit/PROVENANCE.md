@@ -684,12 +684,12 @@ first. A line end reads as a space, and it ends a citation after a whole name.
   quote passes on any text of its document, so a rule that moves to another section keeps its quote.
 - Verified by `suites/test_citations_section.nim`, for Markdown and for each kind of comment.
 
-**An article as VI.5, `duty N`, `section N` and `§N` name no heading, so the check skips them.**
-It also skips a lower-case word after the comma, which continues the prose, and a file name,
-which opens a list of documents. Verified by `suites/test_citations_section.nim`.
-
-**A finding inside a contributor project is held for that project (Branch scope).** So the
-check lands with the rest of the tree clean, and each project clears its finding when it moves.
+**An article as VI.5, `duty N`, `section N` and `§N` name no heading, so the check skips them.** It
+also skips a lower-case word after the comma, which continues the prose, and a file name, which
+opens a list of documents. `citations_rule.nim` holds VI.5 to a rule of the constitution, so a
+renumbering shows each stale citation outside a literal (`D1 a` of #1192). The port keeps the
+numbers of its source, so its files cite them too. A suite holds the literals of this project.
+Verified by `suites/test_citations_section.nim` and `suites/test_citations_rule.nim`.
 
 ## Font faces
 
@@ -1932,9 +1932,8 @@ is the failure it exists to catch.
   So the ledger reads the events of each issue that it would name, at the cost of one read each.
   It passes an issue with a `reopened` event after the merge, and still names one opened again
   before it. Verified by hand through a stub for `gh` and real `jq` 1.7, 2026-10-03.
-- Cost: about 30 runner-minutes a month. Public repositories draw on no allowance, so this is
-  free while the repository is public. A private one pays: 1,909 of 2,000 free minutes were
-  measured used while this repository was private.
+- Cost: about 30 runner-minutes a month, free while the repository is public. A private one
+  pays, and this repository used 1,909 of 2,000 free minutes while it was private.
 
 **The ledger names an issue titled as a commit.** A title is a fact that GitHub records, so the
 convention is a check, and never a carried rule. The convention sits in each issue template,
@@ -2587,7 +2586,8 @@ import list is read from the directory at compile time, so a suite that is added
 The stub leaves out `-d:nimUnittestAbortOnError:on`, so every failure shows in one run.
 
 - Rejected: one stub for each suite. Almost all of their time was compile time, because each
-  suite compiled the same standard library again. The run of all binaries took 2.1 s (Figures).
+  suite compiled the same standard library again. On 2026-09-24 with Nim 2.2.12, the joined
+  program took 3.8 s to 4.2 s warm, against 31.9 s. The run of all binaries took 2.1 s.
 - Rejected: one testament for each suite, four at a time. It took twice as long as the joined
   program on four cores, and its output interleaves.
 - Rejected: the `joinable` megatest of testament. `pattern` never reads that key, and
@@ -3459,11 +3459,12 @@ that holds it. The events, each one a verb argument:
   `coordinator`. It refuses a pull request body out of the form of the template, on each create
   and each update (section Body of a pull request). It refuses a closing keyword before an issue
   outside a line of its own.
-- `stop` refuses the end of a turn that pushed or posted and closes with neither the sign-off
-  nor the working line. At the end of any turn, it refuses a sign-off out of shape. It also
-  refuses one whose group holds fewer items than the last sign-off that passed. And it refuses
-  `#N` outside a link, and an article or a duty cited with no description. At the end of each
-  model turn, it holds some of the steps for a subagent of a kind (section Blocks of subagents).
+- `stop` refuses the end of a turn that pushed or posted and closes with neither the sign-off nor
+  the working line. At the end of any turn, it refuses a sign-off out of shape. It also refuses one
+  whose group holds fewer items than the last sign-off that passed. And it refuses `#N` outside a
+  link, and an article or a duty cited with no description. It refuses a sign-off whose turn read no
+  queue, or sent no picture that a done row names (section Sign-off). At the end of each model turn,
+  it holds some of the steps for a subagent of a kind (section Blocks of subagents).
 - `start` prints the role, the read order, each finding of drift, and each commit of a lock that
   lags `main` (section Dependencies). Then it prints the headings of the record that the branch
   works on, and the carried list. It prints at the start, at resume and after each compaction.
@@ -3958,6 +3959,23 @@ every turn, as the check of `#N` does, because a sign-off can close a turn that 
 - Verified by `suites/test_hooks.nim`: the case as found, each form of read, a closed state and
   another label, the coordinator, and the reason of a refusal.
 
+**A done row of carried rule 4 or 5 that names a picture follows a file sent in the turn of its
+sign-off.** The Architect ruled it on 2026-12-06 (`D2 a` on #1196, and `D1 b` on #1199 for rule 5).
+The picture goes as a file in the message that says the work is ready (`CONTRIBUTOR.md`, Before you
+open a pull request). `stop` reads the second cell of each ✅ row with the tag of rule 4 or 5, since
+that cell names what discharged the row. Where it names a picture, the turn holds a call of
+`SendUserFile` that did not fail.
+
+- A word of `WORDS_PICTURE` counts whole and in any case, as `picture` or `gif`. A denial before
+  it in its clause, or up to two words after it, takes it out. Code and addresses hold no word.
+- A refusal asks for the file and one line, and no diff, unless the row names no real picture.
+- Assumed: a ☑️ row sent its picture with the sign-off that showed it as ✅.
+- Cost: the hook sees that a file went, and never what it shows, nor that it is an image.
+- Cost: a denial before a word reads to the end of its clause, so `no page but one picture` passes.
+- Cost: a file of an earlier turn counts for nothing, since a wake or a compaction starts a turn.
+- Verified by `suites/test_hooks.nim`: words, denials, other rules and states, and earlier turns.
+- Verified by hand through the built hook, at `6acbb4184` and `b49edd9ab` on 2026-12-06 (#1199).
+
 ## Comparison of sign-offs
 
 **A sign-off covers all the work since the last message of the Architect, so the latest one is
@@ -4036,7 +4054,7 @@ where that base sits in that span, and only groups of pull requests elsewhere.
 
 - Rejected: the entry `stop_hook_summary` of a refusal, one more field of the harness to tie to.
 - Cost: the replay reads the block alone. So a sign-off refused only for a bare number, a bare
-  reference or an unread queue still serves as the base. Its rows stand whole.
+  reference, an unread queue or a picture not sent still serves as the base. Its rows stand whole.
 - Cost: a group that names a wrong pull request stays until one sign-off shows it `closed`.
 - Verified by `suites/test_hooks.nim`: a refused sign-off between two that pass, the first
   sign-off of a span, and the table of five columns. It holds a sign-off refused for its shape
@@ -4766,8 +4784,9 @@ the runner rather than by a curator who reads.
   module calls is not one. A suite counts as a caller, because the pure rules here are covered
   by calls from their suites. Mentions are counted as identifier runs rather than as
   whitespace words, because `tree.auditTree` is a call exactly as `auditTree(tree)` is.
-- Each source is counted once, and every export reads those counts. A scan of every source for
-  each export took half of the static pass (Figures).
+- Each source is counted once, and every export reads those counts. Rejected: a scan of every
+  source for each export. Inside koch on 2026-09-24, the static pass took 1.82 s to 1.97 s with
+  it, and 0.98 s to 1.15 s with one read.
 - A routine opens with any keyword of a routine, `method` among them (`ROUTINES`). Verified by
   `suites/test_checker.nim`: an exported routine of each keyword reads, and its `*` drops where
   its own module calls it.
@@ -4815,13 +4834,11 @@ a hand-written copy drifts from it. So `audit.nim` names no module order.
 
 ## Figures
 
-The machine for these figures is a four-core Intel Xeon 2.10 GHz container, on Nim 2.2.12,
-2026-09-24, timed with `date +%s.%N`. Warm means that koch and the test binaries were already
-compiled. Each "before" figure is `origin/main` at `8a05673`, on the same machine and date.
+Warm means that koch and the test binaries were already compiled.
 
 **The static pass costs about twelve seconds.** Warm `nim r koch check-files` took a median of
 11.85 s over five consecutive runs, from 11.46 s to 13.44 s. That was at `7ca14393a` on
-2026-11-12, with Nim 2.4.0, on a four-core Intel Xeon 2.10 GHz container as above. The documents
+2026-11-12, with Nim 2.4.0, on a four-core Intel Xeon 2.10 GHz container. The documents
 name no figure for it. They say that the static checks are cheap next to the jobs that compile
 and test, which is what the order of `koch check` rests on.
 
@@ -4829,9 +4846,6 @@ and test, which is what the order of `koch check` rests on.
   at its first run. So the static pass costs about as much as the suites of the checker itself.
 - Assumed: the suites of `dance_ontology` and `pga_visualiser`, and each driven check, take
   minutes, so the static pass is cheap next to them.
-- The dead-export rule reads each source once. Rejected: a scan of every source for each export.
-  On 2026-09-24 inside koch, the static pass took 0.98 s to 1.15 s with one read, and 1.82 s to
-  1.97 s with the scan.
 
 **The check of citations costs about half a second of the static pass.** Warm
 `nim r koch check-files` took 12.63 s, 12.82 s and 13.14 s at `9445bbdc7`, which holds the check. It
@@ -4852,11 +4866,11 @@ at `b033bae0d`, inside the spread of each set of three runs. The runs alternated
 Nim 2.4.0 on the container above, timed with `date +%s.%N`. Inside one process on 2026-11-15, timed
 with `std/monotimes`, the check of paths took about 180 ms, and that of drivers about 40 ms.
 
-**A branch that changes the checker costs one project, and not every project.** On 2026-09-24,
-warm `nim r koch check` took 5.07 s, 5.07 s and 4.99 s over three consecutive runs. With the
-suite build of `curator/audit` removed first, it took 8.1 s. Before, with one comment added to a
-check module, it took 32.9 s and 32.6 s warm, and 49.2 s cold. `koch list-projects` holds one
-row on such a branch, so the figure covers the suites of `curator/audit` and the static pass.
+**A branch that changes the checker costs one project, and not every project.** `koch
+list-projects` holds one row on such a branch, so `koch check` runs the suites of `curator/audit`
+and the static pass alone. A change to records alone costs the static pass, and a change to one
+project adds its suites. An unscoped run pays every project. On 2026-09-24 with Nim 2.2.12, such a
+branch took 5.07 s warm against 32.9 s unscoped, and no later figure gives the pair.
 
 **The second tree costs a build of koch where the checker moved, and no time that shows warm.**
 Measured on 2026-11-15, in a throwaway clone at `d4e302682`, on the four-core Intel Xeon 2.10 GHz
@@ -4880,20 +4894,9 @@ at a load average from 0.5 to 1.0.
 - Unmeasured: a first run that restores the state of a project in the second tree. It costs once
   what that restore costs in the checkout.
 
-**The suites of `curator/audit` cost their compile, and almost nothing to run.** On 2026-09-24,
-each suite compiled alone in 0.8 s to 1.2 s warm, and the run of every suite binary took 2.1 s.
-Joined, `nim r koch test curator/audit` took 3.8 s to 4.2 s warm, against 31.9 s before.
-
-These two are the pair for scoping. A change to records alone costs the static pass, and a
-change to one project adds the suites of that project. An unscoped run pays every project.
-
-**Matrix jobs run in parallel.** Verified on the runner, 2026-09-06: three `test` jobs started
-within one second, and finished at 16 s, 52 s and 121 s. So the phase took 121 s rather than the 189
-s of their sum. The saving is the sum minus the slowest, so it grows as projects arrive.
-
-Cost from the same run: matrix jobs cannot start until `list-projects` reports. That puts 16 s
-between the start of the run and the first `test` job. That is a floor on every run, and the
-price of a matrix computed in tested Nim rather than in shell.
+**Matrix jobs run in parallel, so the phase costs its slowest job** (Scoped checks, the weekly
+run). Cost: they start once `list-projects` reports, 16 s into a run on the runner on 2026-09-06.
+That floor is the price of a matrix computed in tested Nim rather than in shell.
 
 ## Runner caches
 
@@ -4918,7 +4921,6 @@ SDL3, so `sdl3` clones, configures and builds it from source. That is 55.8 s of 
 - The product is also what makes it safe. A cmake build tree carried over from a configure
   that found no X11 goes on reporting `SDL not configured with OpenGL/GLX support` after the
   headers arrive. Verified by hand on a container, recorded 2026-09-10.
-- A product caches. A build tree remembers what it decided about a machine that has since changed.
 - The key holds the project directory and the hash of the `tools/build.nim` of the project,
   with `restore-keys: sdl3-<os>-<project>-`. That file carries `COMMIT_SDL3` and `SYSTEM`, so
   a moved pin or a changed package list misses the exact key. The partial key then restores
@@ -4933,15 +4935,13 @@ SDL3, so `sdl3` clones, configures and builds it from source. That is 55.8 s of 
 - Verified on the runner, 2026-09-12. The job restored from a key other than the one it saved
   under, and printed `Kept SDL3 3.2.30, already reported by pkg-config`. The SDL3 phase ran in
   about 20 ms, against 55.8 s built, at a restore cost of about 1 s.
-- No whole-job pair is quoted. The jobs on either side ran different driven checks, so the
-  difference of their totals is not a saving.
+- No whole-job pair is quoted, since the jobs on either side ran different driven checks.
 - Cost: most runs stop exercising the SDL3 build. Every cache here trades that. The pin is a commit
   rather than a mutable tag, so what the cache hides is a rebuild, and not an upstream that moved.
 
 **`nimcache` is not cached on the runner.** A cache of it can skip Nim compilation alone: at
 most about 16 s of a 357 s `drive` job. The steps that dominate such a job are the ones it
-cannot serve. Measured from one `drive` job on the runner, recorded 2026-09-10. The figures
-expire with the job they measured.
+cannot serve. Measured from one `drive` job on the runner, recorded 2026-09-10.
 
 - Rejected: a cache of `nimcache`, which costs a key and a step for at most 16 s of 357 s.
 - Staleness is not the reason. A restored `nimcache` does not let a check pass without a

@@ -25,57 +25,58 @@ const  #  TODO: Document.
     "let x = foo(\n  1,\n  2\n)\necho x\n" &
     "let y = @[\n  first_item_named_at_length_so_list_crosses_column,\n" &
     "  second_item_named_at_length_so_list_crosses_column\n]\necho h(q=1)\nexport y, x\n"
-    ## Nim source breaking each layout rule `checkFormatting` holds.
+    ## Hold Nim source breaking each layout rule `checkFormatting` holds.
   ROWS_FENCED =
     "let m = matrix(\n  #!fix off\n  1,  0,\n\n  0,  1,\n  #!fix on\n)\n" &
     "let n = matrix(1+2)\n"
-    ## Nim source whose hand-shaped rows fence keeps, and whose call after fence fix reaches.
+    ## Hold Nim source whose hand-shaped rows fence keeps, and whose call after fence fix reaches.
   LOCK =
     "{\n  \"items\": {},\n  \"nimbleFile\": {\n    \"filename\": \"alpha.nimble\",\n" &
     "    \"content\": []\n  }\n}\n"
-    ## Atlas lock holding copy of nimble file `alpha.nimble`.
+    ## Hold atlas lock with copy of nimble file `alpha.nimble`.
   HEAD = STRICT_FUNCS & "\n\nproc p() =\n  ## Do.\n"
-    ## Opening of each case: module pragma, and routine with its doc.
+    ## Open each case: module pragma, and routine with its doc.
   PICKING =
       "  let\n    lateral = tangent_half_view*hypot(clip_x/depth*float(width)/float(height), " &
       "clip_y/depth)\n"
-    ## Line of 92 runes that spacing takes to 102.
+    ## Hold line of 92 runes that spacing takes to 102.
   GIF =
       "  let compressed = encodeLempelZivWelch(arena, dictionary, indices.toOpenArray(0, " &
       "width*height - 1))\n"
-    ## Line of 100 runes that spacing takes to 102.
+    ## Hold line of 100 runes that spacing takes to 102.
   VERDICTS =
       "var\n  READINGS_KEPT*: Readings  ## Readings report renders from.\n" &
       "  SWEEPS_WANTED: seq[SweepAsk] ## Sweeps render asked for and `READINGS_KEPT` " &
       "lacks, in order asked.\n  RUNGS_WANTED: seq[RungAsk]\n"
-    ## Binding whose doc gap of one space takes line of 100 runes to 101.
+    ## Hold binding whose doc gap of one space takes line of 100 runes to 101.
   CAPTION =
       "  for i, line in lines:\n    if is_caption:\n" &
       "      if not line.namesKey(\"captionWindow\"):\n" &
       "        found.add PATH_DESKTOP_NIM & \":\" & $(i + 1) & \": caption must name " &
       "`captionWindow`; got \" &\n          line.strip\n"
-    ## Message ending on its value, continued by hand two spaces in.
+    ## Hold message ending on its value, continued by hand two spaces in.
   SHOWN =
       "  if found.len > 0:\n    raise newException(\n      OSError,\n" &
       "      \"Shown text belongs in `wording.nim`, named by key; got \" & $found.len & " &
       "\":\\n  \" &\n        found.join(\"\\n  \"),\n    )\n"
-    ## Message argument ending on list, continued by hand two spaces in.
+    ## Hold message argument ending on list, continued by hand two spaces in.
   FACES =
       "  if code != 0:\n    raise newException(OSError,\n" &
       "      \"`koch fetch-assets` would not serve every face; got exit `\" & $code & " &
       "\"` --\\n\" & written)\n"
-    ## Message whose shape takes its argument past `LINE_MAX`.
+    ## Hold message whose shape takes its argument past `LINE_MAX`.
   AIM =
       "  block:\n    block:\n" &
       "      check camera.placed(framed).pivot =~ camera.pivot # Orbit turned; what it " &
       "turns about did not.\n"
-    ## Assertion whose comment gap of one space takes line of 100 runes to 101.
+    ## Hold assertion whose comment gap of one space takes line of 100 runes to 101.
   HELD =
       "  let depth = offset_x*bounds.forward.x + offset_y*bounds.forward.y + " &
       "offset_z*bounds.forward.z\n" &
       "  if flag: total = offset_x*forward_x + offset_y*forward_y + offset_z*forward_z + " &
       "offset_w*forward_w\n"
-    ## Two lines spacing widens: first breaks after `+`; second, `:` before code, breaks nowhere.
+    ## Hold two lines spacing widens: first breaks after `+`; second, `:` before code, breaks
+    ##   nowhere.
   FILTERS =
       "  tag(\n    \"div\",\n    \"class=\\\"filters\\\"\",\n" &
       "    tag(\"div\", \"class=\\\"question\\\"\", tag(\"span\", \"class=\\\"asks\\\"\", " &
@@ -84,13 +85,13 @@ const  #  TODO: Document.
       "\"lead's hand holds\") & lead) &\n" &
       "    tag(\"div\", \"class=\\\"question\\\"\", tag(\"span\", \"class=\\\"asks\\\"\", " &
       "\"follow's hand held\") & follow),\n  )\n"
-    ## Argument hand continued at its own indent, whose lines four spaces in cross `LINE_MAX`.
+    ## Hold argument hand continued at its own indent, whose lines four spaces in cross `LINE_MAX`.
   PACKED =
       "  found.add \"" & "a".repeat(60) & "\" &\n    \"" & "b".repeat(46) & " " &
       "b".repeat(46) & "\"\n"
-    ## Command argument opening mid-line, continued two spaces in on line of 99 runes.
+    ## Hold command argument opening mid-line, continued two spaces in on line of 99 runes.
   NAMES = "  const NAMES =\n    \"" & "a".repeat(45) & "\"&\"" & "b".repeat(45) & "\"\n"
-    ## Value after `=`, one line of 99 runes that spacing takes to 101.
+    ## Hold value after `=`, one line of 99 runes that spacing takes to 101.
   RANGES =
       "const\n  RANGES_COMMIT_MONO =\n" &
       "    \"20-7e a0-17f 192 1fa-1ff 218-21b 237 2c6-2c7 2c9 2d8-2dd 300-301 308 30a 326 " &
@@ -101,16 +102,17 @@ const  #  TODO: Document.
       "2116-2117 2122\"\n" &
     "    ## Codepoints Commit Mono maps: both `woff2` subsets and OpenType file of store map " &
     "one set.\n"
-    ## Value of `assets.nim` of `audit` two spaces in, whose second line is 100 runes, and its doc.
+    ## Quote value of `assets.nim` of `audit` two spaces in, whose second line is 100 runes, and its
+    ##   doc.
   TWIST =
       "  let\n    (lower, upper) =\n      if arm == Arm.Right:\n" &
       "        (twist_range.lower, twist_range.upper)\n      else:\n" &
       "        (-twist_range.upper, -twist_range.lower)\n"
-    ## `if` expression after `=`, one level under its statement, as `rigid.nim` of
+    ## Hold `if` expression after `=`, one level under its statement, as `rigid.nim` of
     ##   `dance_ontology` writes it.
   STACKED =
       "  let\n    distance = (|∙ ⊖(m ∧ n)) div (|∙ (⊖m ∧ ⊖n))\n    negated = - -y\n"
-    ## Prefix operator before operand opening with operator, as line 329 of `suites.nim` of PGA
+    ## Hold prefix operator before operand opening with operator, as line 329 of `suites.nim` of PGA
     ##   library writes it, and ASCII form; glued, each pair lexes one operator.
 
 

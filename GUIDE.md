@@ -657,11 +657,12 @@ brackets, as `Simplified Technical English (STE)`. After it, the short form alon
 message or post. An acronym that the root glossary lists as one a layman knows needs no long form.
 
 **Show the change in that same message, before and after, as whoever meets it sees it.** Where it is
-visual, send the two screenshots with the message as files, as you put the URL of each page
-published again in it. Under Claude Code, the tool `SendUserFile` sends each one. Where it is not
-visual, give a worked example of each, and where there is nothing to show, one sentence that says
-why. No API puts an image into the store of GitHub, and the repository hosts none. So this message
-is the only channel that a picture has (`CONTRIBUTOR.md`, Before you open a pull request).
+visual, send one picture of both with the message, as you put the URL of each page published
+again in it. Under Claude Code, the tool `SendUserFile` sends it, in the form that
+`CONTRIBUTOR.md`, Before you open a pull request, gives. Where it is not visual, give a worked
+example of each, and where there is nothing to show, one sentence that says why. No API puts an
+image into the store of GitHub, and the repository hosts none. So this message is the only channel
+that a picture has.
 
 **Write it for a reader who did not watch.** The Architect sees the result, and not the work.
 What you tried and discarded, what a run answered, and which file you opened first are all
@@ -704,6 +705,10 @@ instead, since no item carries its role. A read is a call of `mcp__github__list_
 `gh issue list` that names that label, or no label. The `stop` hook refuses a sign-off from a
 turn with no such read. Where it refuses, read them, take first what waits, and reply with one
 line that names it, and no diff.
+
+**Send each picture that a done row names in the turn that signs off.** The `stop` hook refuses a
+sign-off whose done row of carried rule 4 or 5 names a picture, where its turn sent no file. Where
+it refuses, send the file, and reply with one line that names it, and no diff.
 
 **Any other turn that ends while your work goes on does not sign off.** A run or a subagent that has
 not reported is such work. Where that turn pushed or posted, its message closes with one line

@@ -11,7 +11,7 @@ import ../../src/knoller/[reports, spacing, tokens]
 const  #  TODO: Document.
   STACKED =
     "let d = (|∙ ⊖(m ∧ n)) div (|∙ (⊖m ∧ ⊖n))\nlet x = - -y\nlet z = -  -y + (+ -1)\n"
-    ## Prefix operator before operand opening with operator character, which glued would merge:
+    ## Hold prefix operator before operand opening with operator character, which glued would merge:
     ##   glyph form of `suites.nim` of PGA library, and ASCII form.
   FIXTURES = [
     "let x = a+b*c  -  d\nlet t = a  and  b\n",
@@ -24,7 +24,7 @@ const  #  TODO: Document.
     "let z = PI*(a + b)\nf(c, d*[1])\n",
     STACKED,
   ]
-    ## Breaches suite fixes, one of each rule, stacked prefix operators among them.
+    ## List breaches suite fixes, one of each rule, stacked prefix operators among them.
 
 
 func fixed(source: string): string =

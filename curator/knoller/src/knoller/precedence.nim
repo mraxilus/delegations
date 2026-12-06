@@ -37,56 +37,56 @@ import ./[form, reports, tokens]
 type  #  TODO: Document.
   KindElement* {.pure.} = enum  ## Define what one element of expression is to its neighbours.
     Operand  ## Name, literal or bracket group, with call, index and field glued after it.
-    Binary  ## Operator between two operands.
-    Prefix  ## Operator before its operand.
-    Delimiter  ## Token ending expression: separator, `:`, `=`, statement keyword.
+    Binary  ## Mark operator between two operands.
+    Prefix  ## Mark operator before its operand.
+    Delimiter  ## Mark token ending expression: separator, `:`, `=`, statement keyword.
 
   Element* = object  ## Define one element of expression: tokens it spans, kind, precedence.
-    first*: int  ## Index of first token.
-    last*: int  ## Index of last token; closing bracket where element ends in one.
+    first*: int  ## Locate first token by index.
+    last*: int  ## Locate last token by index; closing bracket where element ends in one.
     kind*: KindElement
-    precedence*: int  ## Precedence of operator; `-1` for any other kind.
+    precedence*: int  ## Rank operator by precedence; `-1` for any other kind.
 
   Mixture = object  ## Define runs of `and` that one expression mixing `and` with `or` holds.
-    runs: seq[(int, int)]  ## First and last token of each run to parenthesise.
-    got: string  ## Expression as written, cut to `RUNES_EXCERPT`.
+    runs: seq[(int, int)]  ## Bound each run to parenthesise by first and last token.
+    got: string  ## Quote expression as written, cut to `RUNES_EXCERPT`.
 
   Negation = object  ## Define `not` whose operand binary operator follows.
-    line: int  ## Zero-based line of `not`.
-    got: string  ## `not`, operand and operator, as written.
+    line: int  ## Locate `not` by zero-based line.
+    got: string  ## Quote `not`, operand and operator, as written.
 
 
 const  #  TODO: Document.
-  PRECEDENCE_OR = 3  ## Precedence of `or` and `xor` (Nim manual, Operators).
-  PRECEDENCE_AND = 4  ## Precedence of `and`.
-  PRECEDENCE_COMPARISON = 5  ## Precedence of `==`, `in`, `is` and `of`, tightest `not` misleads.
+  PRECEDENCE_OR = 3  ## Rank `or` and `xor` (Nim manual, Operators).
+  PRECEDENCE_AND = 4  ## Rank `and`.
+  PRECEDENCE_COMPARISON = 5  ## Rank `==`, `in`, `is` and `of`, tightest `not` misleads.
   LUT_PRECEDENCE_BY_KEYWORD = [
     ("or", 3), ("xor", 3), ("and", 4), ("in", 5), ("notin", 5), ("is", 5), ("isnot", 5),
     ("of", 5), ("as", 5), ("div", 9), ("mod", 9), ("shl", 9), ("shr", 9),
   ]
-    ## Keywords lexer reads as binary operators, with their precedence.
+    ## List keywords lexer reads as binary operators, with their precedence.
   LUT_PRECEDENCE_BY_FIRST = [
     ('$', 10), ('^', 10), ('*', 9), ('%', 9), ('\\', 9), ('/', 9), ('~', 8), ('+', 8),
     ('-', 8), ('|', 8), ('&', 7), ('.', 6), ('=', 5), ('<', 5), ('>', 5), ('!', 5), ('@', 2),
     (':', 2), ('?', 2),
   ]
-    ## Precedence of symbol operator by its first character (Nim manual, Operators).
-  ARROWS = ["->", "~>", "=>"]  ## Endings of arrow-like operator, which binds loosest.
+    ## Rank symbol operator by its first character (Nim manual, Operators).
+  ARROWS = ["->", "~>", "=>"]  ## List endings of arrow-like operator, which binds loosest.
   GLYPHS_PLUS = ["±", "∨", "∪", "⊔", "⊕", "⊖", "⊞", "⊟"]
-    ## Glyphs lexer files with `+` (`unicodeOprLen`); every other glyph binds as `*`.
-  PRECEDENCE_PLUS = 8  ## Precedence of `+`, and of operator opening with glyph of `GLYPHS_PLUS`.
-  PRECEDENCE_TIMES = 9  ## Precedence of `*`, and of operator opening with any other glyph.
+    ## List glyphs lexer files with `+` (`unicodeOprLen`); every other glyph binds as `*`.
+  PRECEDENCE_PLUS = 8  ## Rank `+`, and operator opening with glyph of `GLYPHS_PLUS`.
+  PRECEDENCE_TIMES = 9  ## Rank `*`, and operator opening with any other glyph.
   COMPARING_FIRST = {'<', '>', '!', '=', '~', '?'}
-    ## First characters whose operator ending with `=` compares rather than assigns.
+    ## List first characters whose operator ending with `=` compares rather than assigns.
   KEYWORDS_STATEMENT = [
     "asm", "bind", "block", "break", "case", "const", "continue", "converter", "defer",
     "discard", "do", "elif", "else", "except", "export", "finally", "for", "from", "func",
     "if", "import", "include", "iterator", "let", "macro", "method", "mixin", "proc", "raise",
     "return", "static", "template", "try", "type", "using", "var", "when", "while", "yield",
   ]
-    ## Keywords opening statement, branch or expression, which bound expression around them.
-  KEYWORDS_OPERAND = ["nil", "true", "false"]  ## Keywords and words standing as operands.
-  RUNES_EXCERPT = 40  ## Runes of expression echoed in finding.
+    ## List keywords opening statement, branch or expression, which bound expression around them.
+  KEYWORDS_OPERAND = ["nil", "true", "false"]  ## List keywords and words standing as operands.
+  RUNES_EXCERPT = 40  ## Bound runes of expression echoed in finding.
 
 
 func precedenceOperator(t: Token, source: string): int =
