@@ -21,12 +21,12 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, jsffi, options, sequtils, sets, sugar, unicode]
-from std/strutils import join, parseEnum, replace
+from std/strutils import find, join, multiReplace, parseEnum, replace, toLowerAscii
 
 import ../ricysoho/[grammar, layers, names, prose, stream]
 from ../ricysoho/nif import spelling, toNif
 from ../ricysoho/places import toPlaces
-from ../ricysoho/tanru import Refusal
+from ../ricysoho/tanru import Reading, Refusal, readWord
 import ./[editor, lessons, samples_layers]
 from ./draw import nil
 
@@ -215,6 +215,10 @@ proc append(parent, child: JsObject) {.importjs: "#.append(#)".}
 proc changedOn(node: JsObject) {.importjs:
   "#.dispatchEvent(new Event('change', { bubbles: true }))".}
   ## rinka pa nu cenba be `node` ta'i le samtci
+proc clipboardWritten(text: cstring) {.importjs: "(function(t) { try { " &
+    "navigator.clipboard.writeText(t).catch(function() {}); } catch (e) {} })(#)".}
+  ## fukpi `text` fi le vreji pe le samtci
+  ##   .i lo samtci poi to'e curmi cu fukpi no da
 proc scrolledIntoView(node: JsObject) {.importjs: "#.scrollIntoView({ block: 'nearest' })".}
   ## muvdu le dacti fi le se viska
 proc prepend(parent, child: JsObject) {.importjs: "#.prepend(#)".}
@@ -308,6 +312,11 @@ var  # lo selra'e pe le papri pe lo nu ciska
     ## le prenu cu sisti lo nu cenba le selci'a ze'a `PAUSE_OPEN`
     ##   .i le papri cu jarco pa jufra poi na mulno va'o la'e di'u po'o
   TIMER_PAUSE = 0  ## le temci poi jarco lo jufra poi na mulno ba lo nu le prenu cu sisti
+  ROWS: seq[proc()]  ## le se zukte pe ro linji be le liste be lo se zukte
+  AT = -1  ## le linji poi se cuxna ne'i le liste be lo se zukte
+  IS_ONLY_NEW = false  ## le glico valsi be ro valsi poi le prenu pu kalri le karda be ke'a cu mipri
+  OPENED = initHashSet[string]()  ## ro valsi poi le prenu pu kalri le karda be ke'a
+  IS_NIF_WANTED = false  ## le papri cu fukpi le selci'a be fi `NIF` ca lo nu ri se tcidu
 
 
 
@@ -571,6 +580,7 @@ proc columns(model: Model, chains: seq[seq[int]], names: seq[cstring]): JsObject
       host = spanned("span", cstring("w ") & CLASS_GROUP[Group(word.group)] & after,
           text.slice(word.s, word.e))
     if IS_EDITOR:
+      host.toggled("seen", $word.spoken in OPENED)
       host.toggled("opened", model.is_open and word.s == model.opened)
       host.toggled("bad", word.refusal >= 0 and Refusal(word.refusal).isProblem)
     host.attribute("data-w", cstring($i))
@@ -1150,6 +1160,12 @@ proc carded(view: View, key: Option[Key]) =
       is_signed = word.sign_s >= 0
       title = spanned("span", cstring("title w " & $CLASS_GROUP[group]),
           if is_signed: model.text.slice(word.sign_s, word.sign_e) else: word.text)
+    # le valsi poi le prenu cu kalri le karda be ke'a cu ganlo le glico valsi va'o `IS_ONLY_NEW`
+    OPENED.incl $word.spoken
+    for k, other in model.words:
+      if other.spoken != word.spoken: continue
+      let node = view.box.querySelector(cstring("[data-w=\"" & $k & "\"]"))
+      if not node.isNull: node.toggled("seen", true)
     title.attribute("data-chosen", cstring("w" & $chosen.index))
     titles.append title.lojbanic
     titles.append spanned("span", "kind",
@@ -2149,6 +2165,9 @@ proc adopted(was: Option[(int, int, bool)]) =
 
 #[ ni'o ni'o ni'o lo nu tcidu ne'i le gunka ]#
 
+proc copied(text: cstring, caption: Caption)
+
+
 proc took(model: Model) =
   ## pixra lo se tcidu pe pa selci'a
   ##   .i pa se tcidu pe pa pu selci'a cu muvdu ja'i ro nu cenba poi ba fasnu
@@ -2161,6 +2180,9 @@ proc took(model: Model) =
     let key = if DRAWING.isNil or CURRENT.is_moved: none(Key) else: DRAWING.clicked
     drawn(model, selectionOffsets())
     if key.isSome and not DRAWING.isNil: DRAWING.picked(key.get)
+    if IS_NIF_WANTED and model.nif.lengthUnits > 0:
+      IS_NIF_WANTED = false
+      copied(model.nif, Caption.CopyNif)
     return
   if not CURRENT.is_moved: return
   let (low, high, inserted) = diff(model.text, CURRENT.text)
@@ -2177,7 +2199,7 @@ proc sent() =
   ask.id = ASKED
   ask.text = WANTED
   ask.is_placed = IS_EDITOR
-  ask.is_structured = IS_STRUCTURE
+  ask.is_structured = IS_STRUCTURE or IS_NIF_WANTED
   WORKER.postMessage(ask)
 
 
@@ -2193,7 +2215,7 @@ proc asked(text: cstring) =
   TIMER = later(proc() =
     if not IS_WANTED: return
     IS_WANTED = false
-    took(WANTED.toModel(IS_EDITOR, IS_STRUCTURE)), PAUSE)
+    took(WANTED.toModel(IS_EDITOR, IS_STRUCTURE or IS_NIF_WANTED)), PAUSE)
 
 
 proc spawnedWorker(script: cstring, name: cstring): JsObject {.importjs:
@@ -2544,6 +2566,9 @@ proc shownInStructure() =
   if not panel.isNull: panel.scrolledIntoView
 
 
+proc paletted(is_shown: bool)
+
+
 proc acted(action: Action) =
   ## zukte le se zukte poi pa batke .a pa nu danre cu cpedu ke'a
   case action
@@ -2557,6 +2582,7 @@ proc acted(action: Action) =
   of Action.Wider: widened()
   of Action.Narrower: narrowed()
   of Action.Next: problemNext()
+  of Action.Palette: paletted(true)
   of Action.Close:
     STACK.setLen 0
     if not DRAWING.isNil: DRAWING.closed
@@ -2591,6 +2617,296 @@ proc wiredEditorPage() =
     node.attribute("aria-keyshortcuts", cstring(ariaKeys(action)))
     node.closest("label,button").attribute("title", cstring(SHORTCUTS[action].shown))
   spoke(toLanguage($stored()), false)
+
+
+
+#[ ni'o ni'o ni'o le liste be lo se zukte to le vomoi pixra toi ]#
+
+proc moved(at: int) =
+  ## cuxna le linji `at` ne'i le liste be lo se zukte
+  AT = at
+  let input = byId("palette-input")
+  if at < 0: input.removeAttribute("aria-activedescendant")
+  for k, node in byId("palette-list").queryAll("[role=option]"):
+    let is_on = k == at
+    node.attribute("aria-selected", if is_on: cstring("true") else: cstring("false"))
+    if not is_on: continue
+    input.attribute("aria-activedescendant", node.id.to(cstring))
+    node.scrolledIntoView
+
+
+proc ran(at: int) =
+  ## zukte le se zukte pe le linji `at` gi'e mipri le liste be lo se zukte
+  if at notin 0 ..< ROWS.len: return
+  let act = ROWS[at]
+  paletted(false)
+  act()
+
+
+proc wentTo(index: int) =
+  ## cuxna le valsi `index` gi'e muvdu ri fi le se viska
+  if DRAWING.isNil: return
+  STACK.setLen 0
+  DRAWING.picked(Key(is_word: true, index: index))
+  let host = DRAWING.box.querySelector(cstring("[data-w=\"" & $index & "\"]"))
+  if not host.isNull: host.scrolledIntoView
+
+
+func placement(model: Model, index: int, language: Language): (string, string) =
+  ## le sumti poi vasru le valsi `index` .e le stuzi poi le sumti cu zvati ke'a
+  ##   .i le cmalu sumti cu se cuxna
+  ##   .i re kunti selci'a va'o lo nu no sumti cu vasru le valsi
+  var best = -1
+  for k, found in model.places:
+    if not found.basis.isBridiPlace or index notin found.first .. found.last: continue
+    if best < 0 or found.last - found.first < model.places[best].last - model.places[best].first:
+      best = k
+  if best < 0: return ("", "")
+  let found = model.places[best]
+  # pa sumti poi pa tcita cu lidne ke'a cu jarco ji'a le tcita to le vomoi pixra toi
+  var first = found.first
+  for bar in model.bars:
+    if Category(bar.category) == Category.Tagged and bar.last == found.last and
+        bar.first < first: first = bar.first
+  ($model.text.slice(model.words[first].s, model.words[found.last].e),
+      asPlace(language, found.place, $model.words[found.head].spoken, found.placeName))
+
+
+proc cardLookedUp(spoken: cstring, found: Found, reading: Reading) =
+  ## ctuca pa valsi poi le se ciska na vasru ke'a ta'i le smuni pe le liste po'o
+  let host = byId("lesson")
+  if host.isNull: return
+  for node in DOCUMENT_PAGE.queryAll(".page"): node.toggled("carded", true)
+  let
+    group = reading.toGroup
+    card = spanned("section", "card")
+    handle = spanned("span", "handle")
+    top = spanned("div", "top")
+    titles = spanned("div", "titles")
+  handle.attribute("aria-hidden", "true")
+  card.append handle
+  titles.append spanned("span", cstring("title w " & $CLASS_GROUP[group]), spoken).lojbanic
+  titles.append spanned("span", "kind", cstring(KINDS[group][LANGUAGE_SHOWN] & " · " &
+      reading.toGloss)).voiced
+  top.append titles
+  top.append closing()
+  card.append top
+  card.append spanned("p", "key meaning", found.gloss)
+  card.entried(found.definition)
+  host.replaced card
+
+
+proc onlyNewFlipped() =
+  ## jarco ja mipri le glico valsi be ro valsi poi le prenu pu kalri le karda be ke'a
+  ##   .i va'o lo nu le glico valsi cu mipri kei le nu jarco cu jarco ji'a ri
+  IS_ONLY_NEW = not IS_ONLY_NEW
+  EDITOR.toggled("only-new", IS_ONLY_NEW)
+  let glosses = byId("show-english")
+  if IS_ONLY_NEW and not glosses.checked.to(bool): glosses.flipped
+
+
+proc copied(text: cstring, caption: Caption) =
+  ## fukpi le selci'a fi le vreji pe le samtci gi'e cusku lo nu fukpi
+  ##   .i lo samtci poi to'e curmi le nu fukpi cu cusku no da
+  clipboardWritten(text)
+  let notice = byId("notice")
+  if notice.isNull: return
+  notice.textContent = said(Caption.Copied, "") & cstring(" · ") & said(caption, "")
+  notice.toggled("shown", false)
+  discard notice.offsetWidth
+  notice.toggled("shown", true)
+
+
+proc nifCopied() =
+  ## fukpi le selci'a be fi `NIF` pe le se ciska
+  ##   .i va'o lo nu le papri na pu tcidu le selci'a be fi `NIF` kei le papri cu cpedu ri
+  if CURRENT.nif.lengthUnits > 0 and not CURRENT.is_moved:
+    copied(CURRENT.nif, Caption.CopyNif)
+    return
+  IS_NIF_WANTED = true
+  asked(CURRENT.text)
+
+
+proc glossCopied() =
+  ## fukpi le selci'a be lo valsi .e lo glico valsi be ri ta'i re linji ro jufra
+  var sentences: seq[seq[(string, string)]]
+  for i, word in CURRENT.words:
+    let sentence = CURRENT.sentenceAt(i)
+    while sentences.len < sentence: sentences.add @[]
+    let found = word.spoken.toMeaning
+    sentences[sentence - 1].add ($word.text, if found.isSome and found.get.gloss.lengthUnits > 0:
+        $found.get.gloss else: $word.gloss)
+  copied(cstring(interlinear(sentences)), Caption.CopyGloss)
+
+
+proc explained() =
+  ## ctuca le jufra poi vasru le valsi pe le korbi .a le se cuxna
+  if DRAWING.isNil: return
+  let word = DRAWING.focusWord
+  if word.isNone: return
+  var top = -1
+  for bar in DRAWING.chains[word.get]:
+    if Category(CURRENT.bars[bar].category) == Category.Bridi and (top < 0 or
+        CURRENT.bars[bar].height > CURRENT.bars[top].height): top = bar
+  if top >= 0:
+    STACK.setLen 0
+    DRAWING.picked(Key(is_word: false, index: top))
+
+
+proc rowed(list: JsObject, label: cstring, state: cstring, act: proc()) : JsObject =
+  ## jmina pa linji be le liste be lo se zukte poi zukte `act` ca lo nu cuxna ke'a
+  ##   .i `state` cu cusku le se zukte mu'u zoi gy. on .gy. .a lo kunti selci'a
+  result = spanned("div", "row")
+  result.attribute("role", "option")
+  result.attribute("id", cstring("palette-row-" & $ROWS.len))
+  result.append spanned("span", "", label).voiced
+  result.append spanned("span", "k", state).voiced
+  ROWS.add act
+  let at = ROWS.high
+  result.listened("click", proc(event: JsObject) =
+    discard event.stopPropagation()
+    ran(at))
+  result.listened("mousemove", proc(event: JsObject) = moved(at))
+  list.append result
+
+
+proc grouped(list: JsObject, caption: Caption) =
+  ## jmina le cmene be pa girzu be lo linji be le liste be lo se zukte
+  let head = spanned("div", "grp", said(caption, ""))
+  head.attribute("role", "presentation")
+  list.append head.voiced
+
+
+proc lookedUp(list: JsObject, query: cstring): bool =
+  ## jmina le valsi poi le se sisku cu du ke'a
+  ##   .i ji'a jmina ro stuzi be le valsi ne'i le se ciska
+  ##   .i le se sisku cu se cenba lo cmalu lerfu gi'e se vimcu `.` .e `,`
+  ##   .i jdice lo du'u le liste cu vasru le valsi
+  let
+    spoken = cstring(($query).strip.toLowerAscii.multiReplace((".", ""), (",", "")))
+    found = spoken.toMeaning
+  if found.isNone: return false
+  result = true
+  let
+    reading = ($spoken).readWord
+    group = reading.toGroup
+    row = spanned("div", "row word")
+    top = spanned("div", "word-top")
+    names = spanned("span", "")
+  list.grouped(Caption.WordGroup)
+  row.attribute("role", "option")
+  row.attribute("id", cstring("palette-row-" & $ROWS.len))
+  names.append spanned("span", cstring("title w " & $CLASS_GROUP[group]), spoken).lojbanic
+  names.append texted(" ")
+  names.append spanned("span", "", found.get.gloss)
+  names.append texted(" ")
+  names.append spanned("span", "k", cstring(reading.toGloss & (if reading.is_word:
+      " · " & ($reading.kind).toLowerAscii.replace("h", "'") else: "")))
+  top.append names
+  top.append spanned("span", "k", cstring("⏎ ") & said(Caption.OpenCard, "")).voiced
+  row.append top
+  if found.get.definition.lengthUnits > 0:
+    row.append spanned("span", "definition", found.get.definition)
+  var seen: seq[int]
+  for i, word in CURRENT.words:
+    if word.spoken == spoken: seen.add i
+  ROWS.add proc() =
+    if seen.len > 0: wentTo(seen[0]) else: cardLookedUp(spoken, found.get, reading)
+  let at = ROWS.high
+  row.listened("click", proc(event: JsObject) =
+    discard event.stopPropagation()
+    ran(at))
+  row.listened("mousemove", proc(event: JsObject) = moved(at))
+  list.append row
+  for i in seen[0 ..< min(seen.len, FOUND_MOST)]:
+    let
+      (phrase, place) = CURRENT.placement(i, LANGUAGE_SHOWN)
+      line = foundLine(LANGUAGE_SHOWN, CURRENT.sentenceAt(i), phrase, place)
+    capture i:
+      let row = list.rowed(cstring(line), said(Caption.GoTo, ""), proc() = wentTo(i))
+      # le sumti cu barda ki'u lo nu le prenu cu sisku ke'a ne'i le se ciska
+      let at = line.find(phrase)
+      if phrase.len > 0 and at >= 0:
+        let label = row.firstElementChild
+        label.textContent = cstring(line[0 ..< at])
+        label.append spanned("b", "", cstring(phrase)).lojbanic
+        label.append texted(cstring(line[at + phrase.len .. ^1]))
+
+
+proc listed(query: cstring) =
+  ## jmina ro linji poi mapti le se sisku le liste be lo se zukte
+  ##   .i le valsi .e ro stuzi pe ke'a cu lidne ro se zukte
+  let list = byId("palette-list")
+  list.emptied
+  ROWS.setLen 0
+  # pa valsi poi se sisku cu lidne ro se zukte to le vomoi pixra toi
+  #   .i pa drata se sisku cu cuxna lo se zukte poi le cmene be ke'a cu vasru ri
+  let
+    filter = if list.lookedUp(query): cstring("") else: query
+    switches = [(Caption.ShowPlaces, "show-places"), (Caption.ShowBars, "show-bars"),
+        (Caption.ShowGlosses, "show-english"), (Caption.ShowClasses, "show-gloss"),
+        (Caption.ShowSentence, "show-structure")]
+  var is_grouped = false
+  for (caption, id) in switches:
+    if not isMatch($said(caption, ""), $filter): continue
+    if not is_grouped: list.grouped(Caption.Show)
+    is_grouped = true
+    let toggle = byId(cstring(id))
+    # ro fancu poi selzba ne'i pa nu rapli cu ralte pa cmima po'o to `capture` toi
+    capture toggle:
+      discard list.rowed(said(caption, ""), said(if toggle.checked.to(bool): Caption.On
+          else: Caption.Off, ""), proc() = toggle.flipped)
+  if isMatch($said(Caption.OnlyNew, ""), $filter):
+    if not is_grouped: list.grouped(Caption.Show)
+    discard list.rowed(said(Caption.OnlyNew, ""), said(if IS_ONLY_NEW: Caption.On
+        else: Caption.Off, ""), proc() = onlyNewFlipped())
+  is_grouped = false
+  for (caption, act) in [(Caption.Explain, explained), (Caption.GoNext, problemNext),
+      (Caption.CopyGloss, glossCopied), (Caption.CopyNif, nifCopied)]:
+    if not isMatch($said(caption, ""), $filter): continue
+    if not is_grouped: list.grouped(Caption.Text)
+    is_grouped = true
+    discard list.rowed(said(caption, ""), "", act)
+  AT = if ROWS.len > 0: 0 else: -1
+  moved(AT)
+
+
+proc paletted(is_shown: bool) =
+  ## jarco ja mipri le liste be lo se zukte
+  ##   .i lo nu mipri cu punji le cuxna ne'i le stuzi be lo nu ciska
+  let back = byId("palette-back")
+  if back.isNull: return
+  back.hidden = not is_shown
+  let input = byId("palette-input")
+  if is_shown:
+    input.value = cstring("")
+    listed("")
+    input.focused
+  else: byId("editor").focused
+
+
+proc wiredPalette() =
+  ## jitro le liste be lo se zukte .e le batke poi kalri ri
+  ##   .i ro nu samcu'a ne'i le liste cu na klama le papri ki'u lo nu ri ganlo le karda
+  let back = byId("palette-back")
+  if back.isNull: return
+  byId("palette-open").listened("click", proc(event: JsObject) =
+    discard event.stopPropagation()
+    paletted(true))
+  back.listened("click", proc(event: JsObject) =
+    discard event.stopPropagation()
+    if event.target == back: paletted(false))
+  let input = byId("palette-input")
+  input.listened("input", proc(event: JsObject) = listed(input.value.to(cstring)))
+  input.listened("keydown", proc(event: JsObject) =
+    let name = event.key.to(cstring)
+    if name == "ArrowDown" and ROWS.len > 0: moved((AT + 1) mod ROWS.len)
+    elif name == "ArrowUp" and ROWS.len > 0: moved((AT + ROWS.len - 1) mod ROWS.len)
+    elif name == "Enter": ran(AT)
+    elif name == "Escape": paletted(false)
+    elif name != "Tab": return
+    event.prevented
+    discard event.stopPropagation())
 
 
 
@@ -2710,10 +3026,20 @@ proc wiredEditor() =
       DRAWING.closed
       return
     if not IS_EDITOR or event.isComposing.to(bool): return
+    # le batke po'u `/` cu kalri le liste be lo se zukte
+    #   .i le lerfu poi le batke cu cupra ke'a cu se cipra
+    #   .i le stuzi be le batke na se cipra
+    #   .i ki'u bo lo drata ganzu be lo batke cu ponse `/` bu'u lo drata stuzi
+    if event.key.to(cstring) == "/" and not (event.altKey.to(bool) or event.ctrlKey.to(bool) or
+        event.metaKey.to(bool)) and byId("palette-back").hidden.to(bool):
+      event.prevented
+      acted(Action.Palette)
+      return
     let code = $event.code.to(cstring)
     for action in Action:
-      if action != Action.Close and action.isShortcut(code, event.altKey.to(bool),
-          event.ctrlKey.to(bool), event.metaKey.to(bool)):
+      if action in {Action.Close, Action.Palette}: continue
+      if action.isShortcut(code, event.altKey.to(bool), event.ctrlKey.to(bool),
+          event.metaKey.to(bool)):
         event.prevented
         acted(action)
         return)
@@ -2786,6 +3112,7 @@ proc wiredPage*() =
   wiredEditor()
   wiredControls()
   wiredStructure()
+  wiredPalette()
   measured()
   DOCUMENT_PAGE.fonts.ready.then(proc() = measured())
   drawn(cstring(SAMPLES[0][1]).toModel(IS_EDITOR, IS_STRUCTURE), none((int, int, bool)))

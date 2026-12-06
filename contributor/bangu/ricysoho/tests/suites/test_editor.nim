@@ -74,10 +74,12 @@ suite "Internal: Editor":
       check Action.toSeq.countIt(SHORTCUTS[it].code == shortcut.code and
           SHORTCUTS[it].is_alt == shortcut.is_alt) == 1
       check not (shortcut.is_alt and shortcut.code in RESERVED)
-      check shortcut.shown.startsWith(if shortcut.is_alt: "Alt+" else: "Esc")
+      check (if shortcut.is_alt: shortcut.shown.startsWith("Alt+")
+          else: shortcut.shown in ["Esc", "/"])
       check "⌘" notin shortcut.shown and "⌥" notin shortcut.shown
-      check ariaKeys(action).startsWith(if shortcut.is_alt: "Alt+" else: "Escape")
-      check ariaKeys(action).allCharsInSet(Letters + {'+'})
+      check (if shortcut.is_alt: ariaKeys(action).startsWith("Alt+")
+          else: ariaKeys(action) in ["Escape", "/"])
+      check ariaKeys(action).allCharsInSet(Letters + {'+', '/'})
       check isShortcut(action, shortcut.code, shortcut.is_alt, false, false)
       check not isShortcut(action, shortcut.code, shortcut.is_alt, true, false)
       check not isShortcut(action, shortcut.code, shortcut.is_alt, false, true)
@@ -259,6 +261,30 @@ suite "Internal: Editor":
         "na mulno · nitcu sumti-tail · ne'i sumti-6"
     check rawLine(some("cu"), [], "sentence") == "srera · cu · ne'i sentence"
 
+  test "Row of word in text names its sentence, phrase and place, in both languages":
+    check asPlace(Language.English, 3, "klama", some("origin")) == "as x3 of klama: the origin"
+    check asPlace(Language.English, 1, "barda", none(string)) == "as x1 of barda"
+    check asPlace(Language.Lojban, 2, "klama", some("destination")) ==
+        "le remoi stuzi be zo klama · le se klama"
+    check foundLine(Language.English, 3, "fi lo zarci", "as x3 of klama: the origin") ==
+        "In this text: sentence 3, in fi lo zarci, as x3 of klama: the origin"
+    check foundLine(Language.English, 2, "", "") == "In this text: sentence 2"
+    check foundLine(Language.Lojban, 1, "lo zarci", "") ==
+        "ne'i le se ciska: le pamoi jufra · lu lo zarci li'u"
+
+  test "Interlinear gloss sets each word over its gloss, and a blank line between sentences":
+    check interlinear([@[("mi", "I"), ("klama", "come")], @[("coi", "hello")]]) ==
+        "mi klama\nI  come\n\ncoi\nhello"
+    check interlinear([@[("lo", "the"), ("zarci", "market")]]) == "lo  zarci\nthe market"
+    for (word, gloss) in [("mi", "I"), ("zarci", "market"), ("ko'a", "")]:
+      let lines = interlinear([@[(word, gloss), ("klama", "come")]]).splitLines
+      check lines[0].find("klama") == lines[1].find("come")
+
+  test "Search matches part of a label in any case, and empty search matches each label":
+    check isMatch("Copy as NIF", "nif")
+    check isMatch("Copy as NIF", "  ")
+    check not isMatch("Copy as NIF", "gloss")
+
   test "Bridi gives its own places by order, tag and link, and no others":
     check Basis.toSeq.filterIt(it.isBridiPlace) == @[Basis.Order, Basis.Tag, Basis.Linked]
     check isBridiPlace(ord(Basis.Tag))
@@ -269,5 +295,6 @@ suite "Internal: Editor":
     check ariaKeys(Action.Wider) == "Alt+ArrowUp"
     check ariaKeys(Action.Places) == "Alt+P"
     check ariaKeys(Action.Close) == "Escape"
+    check ariaKeys(Action.Palette) == "/"
     check toLanguage("jbo") == Language.Lojban
     check toLanguage("en") == Language.English

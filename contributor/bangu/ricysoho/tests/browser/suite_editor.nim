@@ -75,6 +75,23 @@ proc fired(): int {.importjs: "(function() { var ids = Object.keys(window.pauses
     "ids.forEach(function(id) { var f = window.pausesHeld[id]; delete window.pausesHeld[id]; " &
     "f(); }); return ids.length; })()".}
   ## muvdu le temci fi le fanmo be ro temci poi denpa gi'e jarco le klani be ri
+proc searched(input: JsObject, text: cstring) {.importjs: "(function(n, t) { n.value = t; " &
+    "n.dispatchEvent(new Event('input', { bubbles: true })); })(#, #)".}
+  ## ciska `text` ne'i le stuzi be lo nu sisku gi'e rinka pa nu ciska
+proc clipboardFaked() {.importjs: "(function() { window.clipboardHeld = ''; try { " &
+    "Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { " &
+    "writeText: function(t) { window.clipboardHeld = t; return Promise.resolve(); } } }); " &
+    "} catch (e) {} })()".}
+  ## basti le vreji pe le samtci pa vreji poi le cipra cu tcidu ke'a
+proc clipboardHeld(): cstring {.importjs: "String(window.clipboardHeld || '')".}
+  ## le selci'a poi le papri pu fukpi ke'a
+proc cramped(selector, height: cstring): int {.importjs: "(function(s, h) { " &
+    "var box = document.querySelector(s); box.style.maxHeight = h; " &
+    "var n = Array.from(box.querySelectorAll('[role=option], .grp')).filter(function(r) { " &
+    "return r.scrollHeight > r.clientHeight + 1; }).length; box.style.maxHeight = ''; return n; " &
+    "})(#, #)".}
+  ## lo klani be lo pagbu be le liste poi lo se vasru be ke'a cu dukse le ka clani
+  ##   .i le liste cu se cmalu ze'a lo nu kancu
 proc stored(): cstring {.importjs: "(function() { try { return localStorage.getItem(" &
     "'ricysoho-language') || ''; } catch (e) { return ''; } })()".}
   ## le bangu poi le papri cu ralte ke'a
@@ -528,6 +545,62 @@ proc runSuite() {.async.} =
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   editor.keyed("Escape", "Escape", false, false)
   ended "Key of each switch, and structure read anew, keep open card"
+
+  clipboardFaked()
+  drawn(cstring(TEXT_TAG).toModel(true), none((int, int, bool)))
+  await settled()
+  editor.focused
+  editor.keyed("Slash", "/", false, false)
+  let back = DOCUMENT.getElementById("palette-back")
+  expectThat not back.hidden.to(bool) and focusedAction() == "#palette-input",
+      "/ opens palette and puts cursor in its search"
+  expectThat shownAll("#palette-list .grp") == @[CAPTIONS[Caption.Show][Language.English],
+      CAPTIONS[Caption.Text][Language.English]], "empty search lists switches, then text actions"
+  expectThat shownAll("#palette-list [role=option] .k")[0] == "on" and
+      shownAll("#palette-list [role=option] .k")[2] == "off",
+      "each switch says whether it is on"
+  let input = DOCUMENT.getElementById("palette-input")
+  input.keyed("ArrowDown", "ArrowDown", false, false)
+  input.keyed("ArrowDown", "ArrowDown", false, false)
+  expectThat attributed("#palette-list [aria-selected=\"true\"]", "id") ==
+      attributed("#palette-input", "aria-activedescendant") and
+      shown("#palette-list [aria-selected=\"true\"] span") ==
+      CAPTIONS[Caption.ShowGlosses][Language.English], "arrow keys move choice down list"
+  input.keyed("Enter", "Enter", false, false)
+  expectThat back.hidden.to(bool), "Enter closes palette"
+  expectThat DOCUMENT.getElementById("show-english").checked.to(bool), "Enter runs chosen row"
+  discard DOCUMENT.getElementById("show-english").click()
+  expectThat pressed("#palette-open"), "button opens palette"
+  input.searched("zarci")
+  let looked = wordAt("zarci")
+  expectThat shown("#palette-list .word .title") == "zarci" and
+      shown("#palette-list .grp") == CAPTIONS[Caption.WordGroup][Language.English],
+      "search for word gives its row first"
+  expectThat cramped("#palette", "240px") == 0, "short palette scrolls, and no row shrinks"
+  expectThat shownAll("#palette-list [role=option] > span:first-child").anyIt(it == foundLine(
+      Language.English, 1, "fi lo zarci", asPlace(Language.English, 3, "klama", some("origin")))),
+      "row of word in text names sentence, phrase and place"
+  input.keyed("Enter", "Enter", false, false)
+  expectThat chosenKey() == "w" & $looked, "Enter on word opens card of word in text"
+  expectThat pressed("#palette-open"), "button opens palette again"
+  input.searched("explain")
+  input.keyed("Enter", "Enter", false, false)
+  expectThat chosenKey().startsWith("b"), "explain opens card of sentence that holds word"
+  expectThat pressed("#palette-open"), "button opens palette for copy"
+  input.searched("interlinear")
+  input.keyed("Enter", "Enter", false, false)
+  expectThat ($clipboardHeld()).splitLines.len == 5 and "djica" in ($clipboardHeld()).splitLines[0],
+      "interlinear gloss gives two lines for each sentence"
+  expectThat pressed("#palette-open"), "button opens palette for NIF"
+  input.searched("NIF")
+  input.keyed("Enter", "Enter", false, false)
+  await settled()
+  expectThat ($clipboardHeld()) == $current().nif and ($clipboardHeld()).len > 0,
+      "copy as NIF reads NIF and copies it"
+  expectThat pressed("#palette-open"), "button opens palette to close"
+  input.keyed("Escape", "Escape", false, false)
+  expectThat back.hidden.to(bool) and focusedAction() == "#editor", "Escape closes palette"
+  ended "Palette opens with /, finds words and switches, and copies text"
 
   reportEnd(if countFailures() > 0: 1 else: 0)
 

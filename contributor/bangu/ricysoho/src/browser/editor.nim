@@ -30,6 +30,10 @@
 ##   | `waitedLine`     | le selci'a poi cusku le se denpa be le gerna                             |
 ##   | `unfinishedLine` | le selci'a poi cusku pa jufra poi na mulno                               |
 ##   | `rawLine`        | le selci'a pe le gerna poi cusku pa srera                                |
+##   | `asPlace`        | le stuzi poi pa sumti cu zvati ke'a ne'i le liste be lo se zukte         |
+##   | `foundLine`      | le linji poi cusku pa valsi ne'i le se ciska                             |
+##   | `interlinear`    | lo valsi .e lo glico valsi be ri ta'i re linji ro jufra                  |
+##   | `isMatch`        | jdice lo du'u le cmene be pa se zukte cu vasru le se sisku               |
 ##   | `ariaKeys`       | le batke ta'i le javni pe `aria-keyshortcuts`                            |
 ##   |------------------|--------------------------------------------------------------------------|
 ##
@@ -41,6 +45,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, options, strutils]
+from std/unicode import runeLen
 
 import ../ricysoho/[layers, places, selmaho, tanru]
 
@@ -90,6 +95,30 @@ type  # lo klesi pe lo cmene .e lo batke
     NextProblem  ## le batke poi cuxna le bavla'i srera
     Waited  ## le cmene be le se denpa be le gerna ne'i le karda be pa srera
     ShowStructure  ## le batke poi jarco le srera ne'i le tricu
+    PaletteOpen  ## le batke poi kalri le liste be lo se zukte
+    Palette  ## le cmene be le liste be lo se zukte
+    Search  ## le cmene be le stuzi be lo nu sisku
+    WordGroup  ## le cmene be le girzu be lo valsi poi se sisku
+    ShowPlaces  ## le se zukte poi jarco ja mipri lo stuzi
+    ShowBars  ## le se zukte poi jarco ja mipri lo linji
+    ShowGlosses  ## le se zukte poi jarco ja mipri lo glico valsi
+    ShowClasses  ## le se zukte poi jarco ja mipri lo selma'o
+    ShowSentence  ## le se zukte poi jarco ja mipri le tricu
+    OnlyNew  ## le se zukte poi jarco lo glico valsi be lo valsi poi le prenu na pu kalri po'o
+    Explain  ## le se zukte poi ctuca le jufra
+    GoNext  ## le se zukte poi cuxna le bavla'i srera
+    CopyGloss  ## le se zukte poi fukpi lo valsi .e lo glico valsi
+    CopyNif  ## le se zukte poi fukpi le selci'a be fi `NIF`
+    On  ## le cmene be pa batke poi jarco
+    Off  ## le cmene be pa batke poi mipri
+    OpenCard  ## le se zukte pe le linji be pa valsi
+    GoTo  ## le se zukte pe pa linji be pa stuzi ne'i le se ciska
+    Move  ## le dizlo pe lo batke pe lo nu muvdu
+    Run  ## le dizlo pe le batke pe lo nu zukte
+    Shut  ## le dizlo pe le batke pe lo nu ganlo
+    Opens  ## le dizlo pe le batke poi kalri le liste be lo se zukte
+    HintPalette  ## le selci'a pe le dizlo pe le liste be lo se zukte
+    Copied  ## le selci'a poi cusku lo nu fukpi
 
   Action* {.pure.} = enum  ## pa se zukte poi ponse pa batke ja'i `D5`
     Places  ## jarco ja mipri lo stuzi
@@ -101,6 +130,7 @@ type  # lo klesi pe lo cmene .e lo batke
     Wider  ## cuxna le barda pagbu
     Narrower  ## cuxna le cmalu pagbu
     Next  ## cuxna le bavla'i srera
+    Palette  ## kalri le liste be lo se zukte to le vomoi pixra toi
     Close  ## ganlo le ctuca
 
   Shortcut* = object  ## pa batke
@@ -156,6 +186,31 @@ const  # ro cmene .e ro batke
     ["Next problem", "le bavla'i srera"],
     ["The parser waited for", "le gerna cu denpa"],
     ["Show in structure", "jarco fi le tricu"],
+    ["Open the command palette, key /", "kalri le liste be lo se zukte"],
+    ["Command palette", "le liste be lo se zukte"],
+    ["Search words and commands", "sisku lo valsi .e lo se zukte"],
+    ["Word", "valsi"],
+    ["Places under each phrase", "lo stuzi ni'a ro sumti"],
+    ["Bars under each phrase", "lo linji ni'a ro pagbu"],
+    ["Glosses under each word", "lo glico valsi ni'a ro valsi"],
+    ["Word classes", "lo selma'o be ro valsi"],
+    ["Structure of this sentence", "le tricu be le vi jufra"],
+    ["Gloss only the words I have not opened",
+      "lo glico valsi be lo valsi poi mi na pu kalri le karda be ke'a"],
+    ["Explain this sentence", "skicu le vi jufra"],
+    ["Go to next problem", "klama le bavla'i srera"],
+    ["Copy as interlinear gloss", "fukpi ta'i lo glico valsi"],
+    ["Copy as NIF", "fukpi ta'i la .nif."],
+    ["on", "jarco"],
+    ["off", "mipri"],
+    ["open card", "kalri le karda"],
+    ["go to", "klama"],
+    ["move", "muvdu"],
+    ["open", "zukte"],
+    ["close", "ganlo"],
+    ["opens this palette", "kalri le vi liste"],
+    ["commands and look-up", "se zukte .e lo nu sisku"],
+    ["Copied", "se fukpi"],
   ]
     ## ro cmene pe le papri ta'i lo glico .e la lojban.
   SHORTCUTS*: array[Action, Shortcut] = [
@@ -168,6 +223,7 @@ const  # ro cmene .e ro batke
     Shortcut(code: "ArrowUp", is_alt: true, shown: "Alt+↑"),
     Shortcut(code: "ArrowDown", is_alt: true, shown: "Alt+↓"),
     Shortcut(code: "KeyN", is_alt: true, shown: "Alt+N"),
+    Shortcut(code: "Slash", is_alt: false, shown: "/"),
     Shortcut(code: "Escape", is_alt: false, shown: "Esc"),
   ]
     ## le batke be ro se zukte
@@ -230,6 +286,7 @@ const  # ro cmene .e ro batke
   ]
     ## le sampu velski be ro krinu be lo nu to'e curmi pa valsi ta'i re bangu to `tanru.nim` toi
   EXAMPLES_MOST = 5  ## lo klani be lo cmavo poi `examples` cu ciska ke'a
+  FOUND_MOST* = 5  ## lo klani be lo stuzi be pa valsi ne'i le se ciska poi le liste cu jarco ke'a
   PAUSE_OPEN* = 1500
     ## lo ni le papri cu denpa ta'i lo milsnidu pu lo nu jarco pa jufra poi na mulno
     ##   .i le cimoi pixra pe le pixra be le papri cu cusku lo milsnidu be li 1500
@@ -351,7 +408,10 @@ func ariaKeys*(action: Action): string =
   ##   .i le javni cu cpedu le cmene pe `KeyboardEvent.key` gi'e na cpedu lo sinxa po'u `↑`
   let
     shortcut = SHORTCUTS[action]
-    key = if shortcut.code.startsWith("Key"): shortcut.code[3 .. ^1] else: shortcut.code
+    key =
+      if shortcut.code.startsWith("Key"): shortcut.code[3 .. ^1]
+      elif shortcut.code == "Slash": "/"
+      else: shortcut.code
   if shortcut.is_alt: "Alt+" & key else: key
 
 
@@ -468,3 +528,53 @@ func rawLine*(word: Option[string], wanted: openArray[string], rule: string): st
   if wanted.len > 0: parts.add "nitcu " & wanted.join(" ")
   parts.add "ne'i " & rule
   parts.join(" · ")
+
+
+
+#[ ni'o ni'o ni'o le liste be lo se zukte ]#
+
+func asPlace*(language: Language, place: int, spoken: string, name: Option[string]): string =
+  ## le stuzi poi pa sumti cu zvati ke'a ne'i le liste be lo se zukte mu'u `as x3 of klama`
+  ##   .i le namcu cu du le stuzi be le brivla to `Place.place` toi
+  if language == Language.English:
+    result = "as x" & $place & " of " & spoken
+    if name.isSome: result.add ": the " & name.get
+  else:
+    result = "le " & ordinal(place) & " stuzi be zo " & spoken
+    let word = spoken.described(place)
+    if word.isSome: result.add " · " & word.get
+
+
+func foundLine*(language: Language, sentence: int, phrase, place: string): string =
+  ## le linji poi cusku pa valsi ne'i le se ciska mu'u `In this text: sentence 3, in fi lo zarci`
+  ##   .i `phrase` .a `place` cu kunti va'o lo nu no sumti cu vasru le valsi
+  if language == Language.English:
+    result = "In this text: sentence " & $sentence
+    if phrase.len > 0: result.add ", in " & phrase
+    if place.len > 0: result.add ", " & place
+  else:
+    result = "ne'i le se ciska: le " & ordinal(sentence) & " jufra"
+    if phrase.len > 0: result.add " · lu " & phrase & " li'u"
+    if place.len > 0: result.add " · " & place
+
+
+func interlinear*(sentences: openArray[seq[(string, string)]]): string =
+  ## le selci'a be lo valsi .e lo glico valsi ta'i re linji ro jufra
+  ##   .i ro valsi .e le glico valsi be ri cu cfari pa stuzi
+  ##   .i lo kunti linji cu sepli re jufra
+  var blocks: seq[string]
+  for sentence in sentences:
+    var top, bottom: string
+    for (word, gloss) in sentence:
+      let width = max(word.runeLen, gloss.runeLen) + 1
+      top.add word & ' '.repeat(width - word.runeLen)
+      bottom.add gloss & ' '.repeat(width - gloss.runeLen)
+    blocks.add top.strip(leading = false) & "\n" & bottom.strip(leading = false)
+  blocks.join("\n\n")
+
+
+func isMatch*(label, query: string): bool =
+  ## jdice lo du'u le cmene be pa se zukte cu vasru le se sisku
+  ##   .i lo cmalu lerfu .e lo barda lerfu cu mintu
+  ##   .i lo kunti se sisku cu mapti ro cmene
+  query.strip.len == 0 or label.toLowerAscii.contains(query.strip.toLowerAscii)
