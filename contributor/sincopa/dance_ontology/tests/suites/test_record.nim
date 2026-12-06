@@ -13,7 +13,7 @@ import ../../design/record
 const
   STAMPS: array[Recording, string] = ["stamp-of-rig", "stamp-of-modelled", "stamp-of-answers",
                                       "stamp-of-verdicts"]
-    ## Stamp of each recording, as recorder keys its results.
+    ## Name stamp of each recording, as recorder keys its results.
   JOBS_RIG = 6  ## Count rig jobs of stub recording.
   JOBS_MODELLED = 4  ## Count modelled jobs of stub recording.
   WORKERS = 4  ## Count threads queue runs on, as many as machine of record has cores.

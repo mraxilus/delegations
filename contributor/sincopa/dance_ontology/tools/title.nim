@@ -13,4 +13,4 @@
 
 
 const
-  WORK* = "Dance Ontology"  ## Name of body of work, titling every page this project publishes.
+  WORK* = "Dance Ontology"  ## Name body of work, titling every page this project publishes.

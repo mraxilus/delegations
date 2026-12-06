@@ -108,7 +108,7 @@ const
 
 type ArmMoment = object  ## Define one arm at one moment of recording, as law reads it.
   recording: string  ## Name recording: `rig sweep` or `rig still`.
-  card: string  ## Sweep or still it belongs to.
+  card: string  ## Name sweep or still it belongs to.
   who: Body  ## Tell whose arm.
   arm: Arm  ## Tell which of their two.
   at: float  ## Count turns from rest, signed.

@@ -338,7 +338,7 @@ suite "Internal: Planner and engine are one rig":
 
 
   test "mirror image of plan stands every point at its reflection":
-    ## Check that planner answers wind one way from plan of other way seen in mirror
+    ## Check reflection: planner answers wind one way from plan of other way seen in mirror
     ##   (`walk.pathsFor`), so every point of mirrored plan wound other way is reflection of one
     ##   point of plan, on other arm.
     ##   Red with sign of shoulder's second component kept in mirror: furthest point 1.21 m

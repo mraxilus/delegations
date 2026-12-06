@@ -150,8 +150,8 @@ suite "Internal: Font faces":
 
   test "every Noto font face ships whole, as TrueType of its own release":
     ## Enforce Article X.8, which ships Noto whole and never as subset: Noto was chosen so no
-    ##   character of page falls outside its font faces, and subset undoes that.  Commit Mono is no
-    ##   Noto, and keeps its subset.
+    ##   character of page falls outside its font faces, and subset undoes that.
+    ##   Commit Mono is no Noto, and keeps its subset.
     for (file, family, _, _) in font_faces.FONT_FACES:
       if family.startsWith("Noto"):
         checkpoint(file)

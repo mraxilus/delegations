@@ -315,10 +315,10 @@ suite "Internal: Two hands":
 
 
 suite "Internal: How far one connection winds and runs":
-  ## Measure swan: one connection making hoop and other passing straight through it (issue 375).
+  ## Hold each measure to what it claims, over seeded polylines of seven points, as connection is.
+  ##   Swan is one connection making hoop and other passing straight through it (issue 375).
   ##   Reader tells which is which by how far each winds on itself (`vector.writhe`) and runs
-  ##   in plan (`vector.runInPlan`), so each measure is held to what it claims, over seeded
-  ##   polylines of seven points, as connection is.
+  ##     in plan (`vector.runInPlan`).
 
   test "polyline in one plane that crosses itself nowhere winds nowhere":
     ## Take arc of circle short of whole turn, in plane tilted at random: it crosses itself nowhere.

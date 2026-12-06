@@ -23,7 +23,7 @@ const
   GLOSSARY = currentSourcePath().parentDir.parentDir.parentDir / "GLOSSARY.md"
     ## Locate vocabulary this project agreed, beside its code.
   REPORT = currentSourcePath().parentDir.parentDir.parentDir / "simulation" / "verdicts.md"
-    ## Report simulation writes, which is what reader of simulation reads.
+    ## Locate report simulation writes, which is what reader of simulation reads.
   RUNG_AT = {50: "cross", 100: "diamond", 150: "swan"}.toTable
     ## Name glossary's word for each rung of chain, by turns in hundredths.
     ##   Hundredths because report prints turns to two places, and key must

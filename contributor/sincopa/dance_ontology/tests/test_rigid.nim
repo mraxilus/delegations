@@ -98,7 +98,7 @@ type
     moments: int
     deepest: float  ## Hold deepest any link sits in any body, metres; below nought is inside.
     leap: float  ## Hold furthest any point of held arm moves between two moments.
-    leap_at: float  ## Turn where it does.
+    leap_at: float  ## Hold turn where it does.
     peak: float  ## Hold furthest first connection's arms extend, radians.
     at_end: int  ## Count arm-moments of first connection at their swing's end.
 
@@ -136,7 +136,7 @@ proc answered(): Answers =
 
 
 proc live(key: string, is_positive: bool): Went
-  ## Sweep of `SWEEPS` walked live one way, from distance its kept answer chose.
+  ## Walk sweep of `SWEEPS` live one way, from distance its kept answer chose.
 
 proc standLive(question: StillAsked): tuple[is_holding: bool, couple: Couple, links: seq[Link]] =
   ## Stand couple live for still, at distance and way about kept answer gives, and hold
@@ -170,7 +170,7 @@ func carried(walk: Way | Walked | Went): float =
   if not walk.is_holding: -Inf elif walk.is_stopped: walk.at else: Inf
 
 func askedSweep(key: string): SweepAsked =
-  ## Sweep of `SWEEPS` by its key.
+  ## Find sweep of `SWEEPS` by its key.
   for question in SWEEPS:
     if question.key == key: return question
   raiseAssert "No sweep asked by that key; got `" & key & "`."
@@ -495,8 +495,9 @@ suite "Internal: Two dancers in rigid body engine":
 
 
   test "wall's edge is shoulder's but on wedge before seam at 270, climbing from men's at slope":
-    ## Hold that wall holds arm to its own edge (`rigid.edgeWall`), and judge to shoulder's, so arm
-    ##   wall holds within give of its edge lies within give of shoulder's.  At 270 shoulder's edge
+    ## Keep wall's edge within shoulder's: wall holds arm to its own edge (`rigid.edgeWall`), and
+    ##   judge to shoulder's, so arm wall holds within give of its edge lies within give of
+    ##   shoulder's.  At 270 shoulder's edge
     ##   steps 8.6 degrees, adults' to men's, and wall's edge climbs back from men's there at
     ##   `SLOPE_SEAM`, so arm carried across seam meets no step.
     ##   Cost wall states is held too (`rigid.holdSwing`): wall's edge lies inside shoulder's on
@@ -1439,7 +1440,7 @@ suite "Internal: Every still stands at ease":
 
 
   test "still that fixes no way about is wound whichever way sits easier":
-    ## Hold that card whose picture is same turned either way claims position, not path:
+    ## Take easier way: card whose picture is same turned either way claims position, not path:
     ## couple take whichever way there sits easier, and answer is never worse
     ## than way asked alone.
     ##   Both searches' answers are kept; each pose is stood live there.

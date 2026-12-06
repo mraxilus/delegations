@@ -20,7 +20,7 @@ from ../../src/dance_ontology/rotation import Dancer, facing, name, seenAfter
 
 const
   REPORT = currentSourcePath().parentDir.parentDir.parentDir / "simulation" / "verdicts.md"
-    ## Report simulation writes, which opens by printing its translation table.
+    ## Locate report simulation writes, which opens by printing its translation table.
   COLUMNS_AUDIT = 100
     ## Count columns audit holds every line of every committed file to (Article X.1).
 

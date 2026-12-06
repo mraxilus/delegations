@@ -418,7 +418,7 @@ suite "Internal: What each card asks of simulation":
 
 
   test "one picture is one question, whichever section draws it":
-    ## Hold that standard diagram's A16 is hand to hand wound half turn clockwise, which
+    ## Ask A16 as C05: standard diagram's A16 is hand to hand wound half turn clockwise, which
     ## is chain's C05, and A17 is C03.  Asked with opposite signs, simulation stood A16 in
     ## C03's pose and A17 in C05's, mirror of what each card draws.
     ##   Crossed pair is chain's own: A09, left to left over right to right Face-to-face, is
@@ -436,8 +436,8 @@ suite "Internal: What each card asks of simulation":
 
 
   test "page counts clockwise seen from above, and simulation anticlockwise":
-    ## Hold that chain's C05 is wound half turn clockwise, and simulation turns anticlockwise for
-    ## positive turns, so C05 is asked negative.
+    ## Ask C05 negative: chain's C05 is wound half turn clockwise, and simulation turns
+    ##   anticlockwise for positive turns.
     check ask_by_key["C05"].turns == -0.5
     check ask_by_key["C03"].turns == 0.5
     check wayTurn(HalfTurns(1)) == Way.Clockwise
@@ -485,9 +485,10 @@ suite "Internal: What each card asks of simulation":
 
 
   test "every card carries joined hands over crown of dancer who turns":
-    ## Hold that connection goes round dancer whose facing turns against it, and over crown it goes
-    ##   round over their head.  Orbit keeps walker facing centre, so centre dancer turns
-    ##   against connection, and hands go over their crown (`asks.turner`).
+    ## Turn head dancer: connection goes round dancer whose facing turns against it, and over
+    ##   crown it goes round over their head.
+    ##   Orbit keeps walker facing centre, so centre dancer turns against connection, and hands go
+    ##     over their crown (`asks.turner`).
     ##   Red with orbit asked over walker's crown, and every still turned by follow alone,
     ##     measured 2026-10-02.
     for ask in stillAsks():
@@ -499,8 +500,8 @@ suite "Internal: What each card asks of simulation":
 
 
   test "every single-hand move ends where its cell's walk ends":
-    ## Hold that page walks every manner's own dancer clockwise, one quarter per card
-    ##   (`parts.singleTurnParts`), and move ends where next quarter draws couple.
+    ## End move at next quarter: page walks every manner's own dancer clockwise, one quarter
+    ##   per card (`parts.singleTurnParts`), and move ends where next quarter draws couple.
     ##   Red with lead's own turn and lead's orbit turned by chain's sense, measured
     ##     2026-10-02: both went anticlockwise, and every quarter of them ended in mirror image
     ##     of its cell.
@@ -540,9 +541,10 @@ suite "Internal: Each hold rests at named facing":
 
 
   test "simulation is told each card's rest where it stands couple":
-    ## Check that card names its rest from model (`parts.facingRest`), and simulation is told only
-    ##   `away`.  Stance simulation then stands couple in, read by simulation's own words, is
-    ##   what card named.  Distance puts no one at other side of other.
+    ## Check rest told: stance simulation stands couple in, read by simulation's own words, is
+    ##   what card named.
+    ##   Card names its rest from model (`parts.facingRest`), and simulation is told only `away`.
+    ##   Distance puts no one at other side of other.
     for ask in stillAsks():
       checkpoint ask.key
       check facingName(restStance(HUMAN, 1.0, ask.isRestAway)) == some(ask.rest.name)
