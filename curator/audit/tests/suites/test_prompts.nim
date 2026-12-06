@@ -89,3 +89,11 @@ suite "Duty 10":
     check grown.auditTree.filterIt(it.rule == "koch.constitution-size").mapIt(it.path) ==
       @[PATH_CONSTITUTION]  # duty 10
     check treeGood().auditTree.filterIt(it.rule == "koch.constitution-size").len == 0  # duty 10
+
+
+  test "ratio measured serves cap up to nine tenths of ceiling, and past it only near cap":
+    # Domain: cap, ceiling and bytes measured, at each side of nine tenths of ceiling and of cap.
+    check isRatioCurrent(90, 100, 1)  # duty 10
+    check not isRatioCurrent(91, 100, 1)  # duty 10
+    check isRatioCurrent(100, 100, 90)  # duty 10
+    check not isRatioCurrent(100, 100, 89)  # duty 10

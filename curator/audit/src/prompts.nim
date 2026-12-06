@@ -52,15 +52,25 @@ const  #  Name files that open delegates, and what each is held to.
     ##   Tokens are first request after import, less mean of four requests before it.
   BYTES_CEILING* = TOKENS_WINDOW * PERCENT_CEILING div 100 * BYTES_MEASURED div TOKENS_MEASURED
     ## Bound each raise of `BYTES_CONSTITUTION`: 115,245 bytes at ratio measured.
-    ##   Raise past nine tenths of it, 103,720 bytes, measures ratio again.
+    ##   Raise past nine tenths of it, 103,720 bytes, measures ratio again (`isRatioCurrent`).
 
 
-# Hold cap under ceiling, as Architect ruled; ceiling moves only by ruling that moves
-#   `PERCENT_CEILING` or `TOKENS_WINDOW`, or by new measure of ratio.
+func isRatioCurrent*(cap, ceiling, measured: int): bool =
+  ## Decide whether ratio measured still serves cap of constitution.
+  ##   It serves cap up to nine tenths of ceiling; past that, only ratio measured on text within
+  ##     tenth of cap serves, as ruling asks new measure near ceiling.
+  cap * 10 <= ceiling * 9 or measured * 10 >= cap * 9
+
+
+# Hold cap under ceiling, and cap near ceiling to ratio measured near cap, as Architect ruled;
+#   ceiling moves only by ruling that moves `PERCENT_CEILING` or `TOKENS_WINDOW`, or by new measure.
 static:
   doAssert BYTES_CONSTITUTION <= BYTES_CEILING,
-    "Cap of constitution passes its ceiling of " & $BYTES_CEILING & " bytes; got `" &
-      $BYTES_CONSTITUTION & "` for `BYTES_CONSTITUTION`."
+    "Cap of constitution passes ceiling `" & $BYTES_CEILING & "`; got `" & $BYTES_CONSTITUTION &
+      "` for `BYTES_CONSTITUTION`."
+  doAssert isRatioCurrent(BYTES_CONSTITUTION, BYTES_CEILING, BYTES_MEASURED),
+    "Cap past nine tenths of ceiling takes ratio measured within tenth of it; got `" &
+      $BYTES_MEASURED & "` for `BYTES_MEASURED`."
 
 
 func withoutSpans(line: string): string =
