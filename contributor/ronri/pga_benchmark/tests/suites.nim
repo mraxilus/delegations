@@ -4146,14 +4146,15 @@ suiteInProc "Internal: Library map":
     check findings.len == 0  # each line in route, and no dashed route outlives its test
 
 
-  test "library map crosses lines at hops alone, away from elbows, as often as fewest found":
+  test "library map crosses at hops alone, apart from elbows and other crossings, fewest found":
     const svg = staticRead("../pages/derivation-map.svg")
     let findings = checkCrossings(svg, "pages/derivation-map.svg")
     checkpoint findings.mapIt(it.message).join("\n")
     check findings.len == 0
     check countCrossingsByBlock(svg) == {"Transitional products": 2, "Interior products": 3,
       "Properties": 2, "Conformal properties": 3}.toTable
-      # fewest found in each block, and none elsewhere; PROVENANCE.md, Derivation map
+      # fewest found in each block, and none in other blocks; PROVENANCE.md, Derivation map
+    check crossings(svg).len == 10  # sum of blocks, so none in gap between blocks
 
 
   test "each route of library map carries its equation, inside its group":
