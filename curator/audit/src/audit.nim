@@ -19,9 +19,9 @@ import std/[options, os, sequtils, sets, strutils, tables]
 import ../../knoller/src/knoller
 import ./[
   checker, citations_section, claims_prior, coverage, dependencies, domains, duplicates, english,
-  findings, font_families, form, glossary, idioms, imports, justification, kinds, layout, names,
-  packages_node, plan, prompts, prose, prose_own, provenance, record, toolchain, tree, waits,
-  workflows,
+  fences_charter, findings, font_families, form, glossary, idioms, imports, justification, kinds,
+  layout, names, packages_node, plan, prompts, prose, prose_own, provenance, record, toolchain,
+  tree, waits, workflows,
 ]
 from ./claims_log import FILE_LOG
 
@@ -211,6 +211,8 @@ proc auditTree*(tree: Tree): seq[Finding] =
     if e.kind.get == Kind.Markdown:
       documents.add (e.path, e.content)
       result.add checkEnglish(e.path, e.content, e.path.termsPath(terms))
+      # Charter teaches by fences of Nim, so checks of Nim source read each (`D2 a` of #1192).
+      if e.path in RULES: result.add checkFencesCharter(e.path, e.content)
       # Root files and curator records are held to glossary's people words; contributor
       #   prose is its own, and glossary itself lists words it avoids.
       let is_governed = '/' notin e.path or e.path.startsWith(CURATOR & "/")

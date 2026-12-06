@@ -46,6 +46,7 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   LengthParagraph = "paragraph length"  ## Paragraph holds at most `SENTENCES_PARAGRAPH` sentences.
   LengthSentence = "sentence length"  ## Sentence holds at most `WORDS_SENTENCE` words.
   WordApproved = "approved word"  ## Word stands in approved dictionary.
+  FenceCharter = "charter fence"  ## Hold fence of Nim in charter to its mark and its indent.
   NameUnknown = "unknown name"  ## Name given to `fix` matches file git lists.
   NimbleLocked = "locked nimble"  ## Nimble file whose copy lock holds stays as written.
   BackendCompile = "compile backend"  ## File compiles on backend of its pin, for semantic pass.
