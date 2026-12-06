@@ -2127,6 +2127,7 @@ proc spoke(language: Language, is_drawn = true) =
   if is_drawn: redrawn()
 
 
+
 #[ ni'o ni'o ni'o le tricu pe le papri pe lo nu ciska ]#
 
 proc boxNames(model: Model): seq[string] =
@@ -2284,7 +2285,7 @@ proc wiredStructure() =
     structured())
   for tab in DOCUMENT_PAGE.queryAll("[role=tab]"):
     tab.listened("click", proc(event: JsObject) =
-      tabbed(($event.currentTarget.id.to(cstring))[4 .. ^1].cstring))
+      tabbed(cstring(($event.currentTarget.id.to(cstring))[4 .. ^1])))
     tab.listened("keydown", proc(event: JsObject) =
       let
         name = event.key.to(cstring)
@@ -2296,7 +2297,7 @@ proc wiredStructure() =
       elif name == "ArrowLeft": at = (at + tabs.len - 1) mod tabs.len
       else: return
       event.prevented
-      tabbed(($tabs[at].id.to(cstring))[4 .. ^1].cstring)
+      tabbed(cstring(($tabs[at].id.to(cstring))[4 .. ^1]))
       tabs[at].focused)
   # pa nu samcu'a pa tanxe cu na klama le papri
   #   .i ki'u bo le papri cu na ganlo le ctuca poi le nu samcu'a cu cuxna ke'a

@@ -134,8 +134,8 @@ const  # ro cmene .e ro batke
     ["NIF", "le selci'a be fi la .nif."],
     ["Point at a box to mark its words in the text, and move the cursor in the text to mark its " &
       "box. Each box gives its plain name first and its rule of CLL 21.1 after it.",
-      "ko pencu pa tanxe .i ro valsi pe ke'a cu carmi .i ko muvdu le korbi .i le tanxe pe ke'a cu " &
-      "carmi"],
+      "ko pencu pa tanxe .i ro valsi pe ke'a cu carmi .i ko muvdu le korbi .i le tanxe pe ke'a " &
+      "cu carmi"],
     ["sentence", "jufra"],
   ]
     ## ro cmene pe le papri ta'i lo glico .e la lojban.
