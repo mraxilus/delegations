@@ -3830,6 +3830,30 @@ suiteInProc "Internal: Proposal list":
 
 
 
+func countCrossingsByBlock(svg: string): Table[string, int] =
+  ## Count crossings of library map in each block whose frame spans them.
+  const MARK_FRAME = "<rect class=\"block\""
+
+  # Read span and name of each block.
+  var
+    frames: seq[(float, float, string)]
+    at = svg.find(MARK_FRAME)
+  while at >= 0:
+    let
+      tag = svg[at..svg.find('>', at)]
+      top = parseFloat(tag.split("y=\"")[1].split('"')[0])
+      height = parseFloat(tag.split("height=\"")[1].split('"')[0])
+      name_first = svg.find('>', svg.find("class=\"blockname\"", at)) + 1
+    frames.add (top, top + height, svg[name_first..<svg.find('<', name_first)])
+    at = svg.find(MARK_FRAME, at + 1)
+
+  # Count each crossing in block that spans it.
+  for crossing in crossings(svg):
+    for (top, bottom, name) in frames:
+      if crossing.point[1] in top..bottom: result.mgetOrPut(name, 0).inc
+
+
+
 suiteInProc "Internal: Library map":
   const
     svg_fixture = "<rect class=\"block\" x=\"8\" y=\"0\" width=\"864\" height=\"300\"/>\n" &
@@ -4122,12 +4146,14 @@ suiteInProc "Internal: Library map":
     check findings.len == 0  # each line in route, and no dashed route outlives its test
 
 
-  test "library map crosses lines at hops alone, away from elbows and other crossings":
+  test "library map crosses lines at hops alone, away from elbows, as often as fewest found":
     const svg = staticRead("../pages/derivation-map.svg")
     let findings = checkCrossings(svg, "pages/derivation-map.svg")
     checkpoint findings.mapIt(it.message).join("\n")
     check findings.len == 0
-    check crossings(svg).len <= 7  # fewest found; PROVENANCE.md, Derivation map
+    check countCrossingsByBlock(svg) == {"Transitional products": 2, "Interior products": 3,
+      "Properties": 2, "Conformal properties": 3}.toTable
+      # fewest found in each block, and none elsewhere; PROVENANCE.md, Derivation map
 
 
   test "each route of library map carries its equation, inside its group":
