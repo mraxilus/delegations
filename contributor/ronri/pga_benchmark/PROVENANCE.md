@@ -1556,11 +1556,15 @@ The line of each block that a formula draws on reaches its box, unless the box r
 through another input. So ∨ also stands for the ∧ that it derives from, and ★ stands for the 𝐆 that
 it derives from. A line that crosses another line passes over it, and the line under it shows a gap.
 
-The map gives every route to a box that holds at pin, and it fades each route that the code does
-not take. A faded box is an operator with no table, so the map shows what the tables serve. The
-center norm has no formula in the library, so its box has no line. A check by hand on 2026-10-17
-builds each faded route at rga3d, rga4d, cga4d and cga5d, and each gives the table it leads to. Two
-of them hold in RGA alone, so the map writes them in brown.
+The map gives every route to a box that holds at pin. A solid line is the route that the library
+takes. A dashed line at full opacity is a route that a suite of P01 alone builds. That suite
+checks it against the table of the solid line, as the Architect asked on 2026-12-06. Its group
+names that test, and `checkRoutes` finds each name that the change of P01 does not hold. A faded
+line is a route that nothing builds, and a faded box is an operator with no table.
+
+The center norm has no formula in the library, so its box has no line. A check by hand on
+2026-10-17 builds each faded route at rga3d, rga4d, cga4d and cga5d, and each gives the table it
+leads to. Two of them hold in RGA alone, so the map writes them in brown.
 
 The last three blocks hold the measures, the projections and the motion operators. Of the
 operators that Lengyel gives, the map adds the flector, the distance and the angle, as the
