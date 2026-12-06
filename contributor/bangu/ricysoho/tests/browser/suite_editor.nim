@@ -458,6 +458,17 @@ proc runSuite() {.async.} =
   editor.keyed("Escape", "Escape", false, false)
   ended "Structure gives boxes of sentence at word, its trail, tree and NIF, tied to text"
 
+  # pa nu cenba le ni ganra be le se ciska cu rinka lo nu le papri cu pixra le cmene
+  drawn(cstring(TEXT_TAG).toModel(true), none((int, int, bool)))
+  await settled()
+  let text_column = DOCUMENT.querySelector(".text")
+  for width in [cstring("420px"), cstring("")]:
+    text_column.style.maxWidth = width
+    for k in 0 ..< 3: await nextFrame()
+    expectThat namesDrawn().anyIt(it.startsWith("x1 ")),
+        "names of places stay once width of text changes: " & $width
+  ended "Change of width of text throws no error, and names of places stay"
+
   faked(PAUSE_OPEN)
   drawn(cstring(TEXT_PROBLEM).toModel(true), none((int, int, bool)))
   await settled()
