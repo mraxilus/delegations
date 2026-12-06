@@ -78,6 +78,7 @@ that a reader learns one rule and not six glyphs.
 func grade*(b: Basis): Grade {.inline.} =
   ## Count number of vector basis elements present in factorization of basis.
 
+
 func multiplyExterior(
   a, b: BasisSigned
 ): tuple[basis: BasisSigned, is_degenerate: bool] {.compileTime.} =
@@ -164,26 +165,28 @@ library at `3121342`. The test file carries its word before its name.
 ##   NOTE: Partially true in current implementation, but should be at end state.
 ```
 
-```nim
+```nim body
   # TODO: Create LUT for all possible valid basisflags instead of computing each call.
-  #         Not even sure if this will provide speed-up.
+  #   Not even sure if this will provide speed-up.
 ```
 
 From the header of `pga.nim`, and changed from `isNegatedByJoinLexicographic` in `cayleys.nim`,
-where the reference writes "a speed-up" and VI.5 drops the article. The first claim is intended,
-and it says so. The second cost is expected but not measured, and it says so.
+where the reference writes "a speed-up" and VI.5 drops the article. Its second line indents two
+spaces from `TODO:`, as VI.2 asks, where the reference counts from the text after it. The first
+claim is intended, and it says so. The second cost is expected but not measured, and it says so.
 
 ## VIII.2: The convention of the authority, and its cost
 
 ```nim
 func constructAlgebra(dimensions: int): Algebra {.compileTime.} =
+  ## Construct algebra of given dimensions.
   ##   Follow Lengyel's basis convention as opposed to lexicographic ordering.
   ##     For pedagogical interop with standard linear algebra and related math.
   ##   Cost of deviation from lexicographical ordering:
   ##     Exterior product must round-trip bases through lexicographical ordering.
 ```
 
-```nim
+```nim body
   #   I.e. must first map from canonical to lexicographical, compute parity, then map back.
   #   All due to using Lengyel's ordering, chosen for interop with standard linear algebra.
 ```
