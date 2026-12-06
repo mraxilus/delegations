@@ -154,6 +154,7 @@ type  #  TODO: Document.
     has_body*: bool  ## Input carried `body`, so GitHub write posted text.
     labels*: seq[string]  ## Input `labels`, which list of issues filters on.
     state*: string  ## Input `state`, lowercase, which list of issues filters on; empty where none.
+    is_failed*: bool  ## Result of call came back as error, so call did nothing.
 
   Place* = object  ## Define where one item of transcript stands: its model turn, and its order.
     turn*: int  ## Index of model turn holding item, from 0.
@@ -380,13 +381,16 @@ const  #  TODO: Document.
   MARKERS* = ["☑", "✅", MARKER_WAIT, MARKER_HOLD, "⬜", MARKER_UNNEEDED]
     ## State markers in sort order, variation selector stripped; first two mark row done.
   STATES_DONE = 0 .. 1  ## Indices in `MARKERS` of states that mark row done, which fold holds.
-  STATE_DONE_NOW = 1  ## Index in `MARKERS` of ✅, row done since last sign-off.
-  CARRIED_PICTURE = 4  ## Carried rule of each page and picture in message (CONTRIBUTOR.md).
-  WORDS_PICTURE = ["image", "images", "picture", "pictures", "screenshot", "screenshots"]
-    ## Words that name picture in row, lowercase.
-  NEGATIONS = ["neither", "no", "nor", "not", "without"]
-    ## Words that deny each word for picture after them, to end of clause.
-  MARKS_CLAUSE = {',', '.', ':', ';'}  ## Marks that end clause, and so scope of negation.
+  STATE_DONE_NOW = MARKERS.find("✅")  ## Index in `MARKERS` of row done since last sign-off.
+  WORDS_PICTURE = [
+    "capture", "captures", "gif", "image", "images", "jpeg", "jpg", "photo", "photos", "picture",
+    "pictures", "png", "screenshot", "screenshots", "shot", "shots", "snapshot", "snapshots",
+  ]
+    ## Words that name picture in row, lowercase; `render` stays out, as it names act of page too.
+  NEGATIONS = ["never", "neither", "no", "none", "nor", "not", "without"]
+    ## Words that deny word for picture: each one after them in clause, and one just before them.
+  REACH_DENIAL = 2  ## Words after word for picture where denial still reaches it, as `do not`.
+  MARKS_CLAUSE = {',', '.', ';'}  ## Marks that end clause, and so reach of denial before word.
   SELECTOR = "️"  ## Variation selector some markers carry; stripped before match.
   DASHES_FOLD = ["–", "-"]  ## Marks between first and last number of fold, as `☑️ 1–5.`.
   DIGITS_NUMBER = 9  ## Digits number of row or pull request holds at most, so it parses.
@@ -394,6 +398,7 @@ const  #  TODO: Document.
   JOINTS_TAG = [", and ", " and ", ", "]
     ## Words between numbers of one tag, as in `carried 1, 2 and 4`; longest first.
   CARRIED_MAX* = 6  ## Rules on carried list (CONTRIBUTOR.md).
+  CARRIED_PICTURE = 4  ## Carried rule of each page and picture in message (CONTRIBUTOR.md).
   SUBJECT_MERGE = "Merge "  ## Opening of subject git writes for merge commit.
   MARK_CHECK* = "koch-check"
     ## File in git dir where `koch check` writes tree hash it passed on, which `pre-push`
@@ -2329,33 +2334,51 @@ func checkSignoffRead*(message: string, calls: openArray[Call]): seq[Finding] =
   )]
 
 
+func prose(cell: string): string =
+  ## Read cell as words reader takes in: code span, link target and bare address blanked, since
+  ##   path or name of file says nothing of message, as `images/plot.html` does not.
+  result = cell.blankSpansCode
+  var at = result.find("](")
+  while at >= 0:
+    let close = result.find(')', at + 2)
+    if close < 0: break
+    for k in at + 2 ..< close: result[k] = ' '
+    at = result.find("](", close)
+  result = result.splitWhitespace.filterIt("://" notin it).join(" ")
+
+
 func isPictureNamed(cell: string): bool =
   ## Decide whether cell names picture: word of `WORDS_PICTURE`, whole and in any case, that no
-  ##   word of `NEGATIONS` before it in its clause denies.
-  ##   Cost: negation reads to end of clause, so `no page but one picture` names none.
-  for clause in cell.toLowerAscii.split(MARKS_CLAUSE):
+  ##   word of `NEGATIONS` denies, before it in its clause or among `REACH_DENIAL` words after it.
+  ##   Cost: denial before word reads to end of clause, so `no page but one picture` names none.
+  for clause in cell.prose.toLowerAscii.split(MARKS_CLAUSE):
+    let words = clause.split(AllChars - Letters).filterIt(it.len > 0)
     var is_denied = false
-    for word in clause.split(AllChars - Letters):
+    for i, word in words:
       if word in NEGATIONS: is_denied = true
-      elif word in WORDS_PICTURE and not is_denied: return true
+      elif word in WORDS_PICTURE and not is_denied and
+          not words[i + 1 .. min(i + REACH_DENIAL, words.high)].anyIt(it in NEGATIONS):
+        return true
   false
 
 
 func checkSignoffPicture*(message: string, calls: openArray[Call]): seq[Finding] =
   ## Report done row of carried rule 4 that names picture, where turn of sign-off sent no file
   ##   (`D2 a` on #1196).
-  ##   Picture goes as file in message that says work is ready (CONTRIBUTOR.md, Before you open
-  ##     pull request); `SendUserFile` sends it, and transcript records each call.
-  ##   ✅ row alone counts: ☑️ row sent its picture with sign-off that showed it, read then.
+  ##   Picture goes as file in message that says work is ready (`CONTRIBUTOR.md`, section
+  ##     `Before you open a pull request`); `SendUserFile` sends it, and transcript records each
+  ##     call with its result.
+  ##   Second cell alone reads, since it names what discharged row (carried list).
+  ##   ✅ row alone counts. Assumed: ☑️ row sent its picture with sign-off that showed it as ✅.
   ##   Cost: hook sees that file went, and never what it shows, nor that it is image.
   ##   Cost: row that names picture under carried rule 5 alone passes, since tag says what row
   ##     claims, and rule 4 is rule of picture in message.
-  if calls.anyIt(it.name in TOOLS_FILE): return
+  if calls.anyIt(it.name in TOOLS_FILE and not it.is_failed): return
   for g in message.groupsSignoff:
     for row in g.rows:
-      if row.state != STATE_DONE_NOW or row.cells.len == 0: continue
-      if CARRIED_PICTURE notin row.cells[^1].tagsCarried: continue
-      if not row.cells.anyIt(it.isPictureNamed): continue
+      if row.state != STATE_DONE_NOW or row.cells.len < 2: continue
+      if CARRIED_PICTURE notin row.cells[1].tagsCarried: continue
+      if not row.cells[1].isPictureNamed: continue
       result.add finding(
         "",
         0,
@@ -3916,6 +3939,8 @@ proc parseTurn*(transcript: string): Turn =
   ##     window holds whole transcript.
   ##   Each message of Architect opens window, and sign-off before first one sits in window of
   ##     its own; window that holds no sign-off is left out.
+  ##   Call whose result came back as error stays, marked failed, so queue read that `gh`
+  ##     refused still counts, and send that failed carries no picture.
   var entries: seq[JsonNode]
   for line in transcript.splitLines:
     if line.strip.len == 0: continue
@@ -3944,6 +3969,14 @@ proc parseTurn*(transcript: string): Turn =
       start = i
   if not has_origin: window = start
 
+  # Read id of each call whose result came back as error, so failed send carries no picture.
+  var failed: seq[string]
+  for e in entries:
+    if e{"type"}.getStr != "user": continue
+    for item in e{"message", "content"}.getElems:
+      if item{"type"}.getStr == "tool_result" and item{"is_error"}.getBool:
+        failed.add item{"tool_use_id"}.getStr
+
   # Read calls of turn, its last text, and each assistant text that names heading of sign-off.
   var
     at_message = -1
@@ -3964,6 +3997,7 @@ proc parseTurn*(transcript: string): Turn =
           has_body: item{"input", "body"} != nil,
           labels: item{"input", "labels"}.getElems.mapIt(it.getStr),
           state: item{"input", "state"}.getStr.toLowerAscii,
+          is_failed: item{"id"}.getStr in failed,
         )
       of "text": text.add item{"text"}.getStr
       else: discard
