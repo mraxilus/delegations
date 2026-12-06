@@ -892,7 +892,7 @@ proc worded(view: View, index: int): JsObject =
 
 
 proc pathed(view: View, bars: seq[int]): JsObject =
-  ## ro linji poi vasru le se cuxna ku'o ta'i lo porsi poi le traji barda cu pamoi
+  ## ro linji poi vasru le se cuxna ku'o ta'i lo porsi poi le traji cmalu cu pamoi
   ##   .i ro linji cu cuxna vo'a ca lo nu samcu'a
   result = spanned("nav", "path")
   if bars.len == 0: return
@@ -1166,7 +1166,7 @@ proc carded(view: View, key: Option[Key]) =
     while parent >= 0:
       above.add parent
       parent = model.bars[parent].parent
-  above.sort(proc(a, b: int): int = cmp(model.bars[b].height, model.bars[a].height))
+  above.sort(proc(a, b: int): int = cmp(model.bars[a].height, model.bars[b].height))
   handle.attribute("aria-hidden", "true")
   card.append handle
   top.append titles
