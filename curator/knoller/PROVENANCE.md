@@ -3114,8 +3114,8 @@ articles.
   holds for a chain that opens with an empty literal, and for a word behind an escape.
 - Cost: the reader does not know which project keeps its prose in its own language. Its caller
   skips each such project (`prose_own.nim` of `curator/audit`).
-- Cost: the mode of articles (`should_drop_articles`) also drops the verb. A doc of prose in its
-  own language opens with a verb of that language (`D1 a` on #1165). A caller cannot keep one check
+- Cost: the mode of articles (`should_drop_articles`) also drops the verb. VI.1 binds no doc of a
+  project whose prose stays in its own language (`D1 a` on #1165). A caller cannot keep one check
   and drop the other.
 - Cost: no fix writes a verb, since only a reader knows what a declaration exists to do.
 
