@@ -81,8 +81,8 @@ carries. Every walk that stops names what stopped it, as kept and as walked agai
 `seen.still` marks a still that holds at no distance and in no plan as stopped, and names no stop.
 The rig viewer then says that no pose holds at any distance (`design/rig.nim`). No law stands such a
 still, because every still card holds a pose. The law that every card is modelled
-(`suites/test_asks.nim`) leaves out the six moving cards that the edge of the shoulder refuses. No
-still is among them (Planned turn).
+(`suites/test_asks.nim`) leaves out eight moving cards. The edge of the shoulder refuses six
+(Planned turn), and the swan as drawn refuses two (Planned swan). No still is among them.
 
 The agreed words disagree with the code in the places below, recorded rather than acted on. From the
 hand-to-hand half:
@@ -2268,8 +2268,8 @@ aimed outside its rest frame. The last was the bodies placed turning the follow 
 turns, which put a point 1.25 m off the plan.
 
 `suites/test_asks.nim` holds that the simulation models every card that the Reference draws, except
-the six cards that the edge refuses. It also holds that each refused card stays unmodelled, so a
-change that models one lifts its refusal. 223 of 231 are modelled, read 2026-12-03 (Planned swan).
+six that the edge refuses and two of Planned swan. It also holds that each refused card stays
+unmodelled, so a change that models one lifts its refusal. 223 of 231 are modelled, read 2026-12-03.
 
 ## Planned swan
 
@@ -2343,7 +2343,9 @@ the tree.
 
 Cost: the same-name chain swept over the crown stops at 1.6625 of a turn. A plan that names no swan
 carries it to 2.5. The cross-name chain goes to 1.71, where a plan that names no swan stops it at
-1.5275 (Planned sweep). The floor of the same-name chain waits on the Architect (Open questions).
+1.5275 (Planned sweep). The floor of the same-name chain falls to 1.6625, as the Architect ruled on
+#976 (D1). So the law of the floors no longer reads +1.78, the regression of `bc656d30`, as short.
+#1207 seeks a plan past 2 turns.
 
 The search of the planner ends these plans, and no joint does. Past the swan, the furthest plan of
 the same-name chain failed 25 times between +1.57 and +1.67, then stopped (`plan.planPath`). At each
@@ -2385,8 +2387,8 @@ that ends at a swan.
 Of the 24 moving cards that end at a swan, 18 answer yes (`design/modelled.json`). Asked for
 no swan, `pw_la_0` and `pw_fo_0` answer yes too. Each is the first edge of the same-name chain, and
 ends at D01. No walk stands D01 as drawn there, and no plan through it carries the turn. Read
-2026-12-03 in `design/modelled.json`, at its stamp and at the stamp before it. Whether the law of
-every card refuses the two waits on the Architect (Open questions).
+2026-12-03 in `design/modelled.json`, at its stamp and at the stamp before it. So the law of every
+card refuses the two, with a reason of their own, as the Architect ruled on #976 (D2).
 
 ## Planner's cost
 
@@ -2608,7 +2610,7 @@ four cores that one probe shared.
 Cost: the law reads each floor as a figure, and does not plan again. A change that carries a chain
 less far fails the law. A change that carries it further passes, and its floor stays short until
 `floors` runs again. The floor of the same-name chain held above is 1.6625, where a plan that names
-no swan carries it to 2.5. That floor waits on the Architect (Open questions).
+no swan carries it to 2.5. The Architect ruled that floor on #976 (Planned swan).
 
 Cost: the rig plans every sweep in every style (`planAhead`). With them, a full
 `tools/build.nim record` took 20 min 4 s on 2026-10-25 (Figures).
@@ -3528,16 +3530,6 @@ the suites. `result +=` on a float in `limb.comfort`, `plan.comfort`, `plan.cram
   hands at the edge of the band, wraps the arms of the follow round the head instead.
 - **The swans are reached, but not at ease.** In the easiest plan that holds, C01 and C07 read 0.70,
   and D01 and D07 0.68, in `design/rig.json` (Planned swan).
-- **Whether the floor of the same-name chain held above falls from 2.5 to 1.6625.** No plan that
-  winds its swan as drawn carries it further, and none that draws the hoop only up to the swan
-  (Planned swan). So the law of the floors no longer reads +1.78, the regression of `bc656d30`, as
-  short (Planned sweep). The search of the planner ends these plans, and no joint does (Planned
-  swan). The Architect rules whether the floor falls now while a search past 2 turns is sought,
-  or this waits for that search.
-- **Whether the law that every card is modelled refuses `pw_la_0` and `pw_fo_0`.** Each asks for
-  D01 as its card draws it, and reaches it in no walk and no plan (Planned swan). So the law reads
-  both as not modelled, and `koch check` fails on it. The Architect rules whether the law refuses
-  the two, with a reason of their own beside the six that the edge of the shoulder refuses.
 - **D06 crosses four times in plan, where its card draws two.** The left upper arm of the follow
   crosses the right arm of the lead near the shoulders, with the couple 0.36 m apart. No law holds
   the crossings of a position other than a swan. Measured 2026-11-03 from `design/rig.json`.
