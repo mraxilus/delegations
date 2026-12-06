@@ -485,6 +485,28 @@ proc runSuite() {.async.} =
   editor.keyed("Escape", "Escape", false, false)
   ended "Structure gives boxes of sentence at word, its trail, tree and NIF, tied to text"
 
+  # pa mupli poi basti le selci'a ca lo nu le tricu cu se jarco cu rinka lo nu le tricu cu tcidu
+  #     le mupli
+  drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
+  await settled()
+  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  await settled()
+  discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $wordAt("dunda") & "\"]")).click()
+  expectThat shownAll("#trail button")[0] == "sentence 4", "trail opens with sentence of dunda"
+  let sample = queryAll("[data-sample]")[1]
+  discard sample.click()
+  await settled()
+  expectThat $current().text == $sample.getAttribute("data-sample").to(cstring),
+      "sample replaces text"
+  expectThat shownAll("#trail button").len > 0 and shownAll("#trail button")[0] == "sentence 1" and
+      not shown("#view-boxes").contains("dunda"),
+      "structure reads first sentence of sample, and no word of text before it"
+  let column_first = DOCUMENT.querySelector("#editor [data-w=\"0\"]").closest(cstring(".tk"))
+  expectThat not column_first.classList.contains(cstring("away")).to(bool),
+      "first word of sample keeps its bars"
+  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  ended "Sample read while structure shows gives structure of its first sentence"
+
   # pa nu cenba le ni ganra be le se ciska cu rinka lo nu le papri cu pixra le cmene
   drawn(cstring(TEXT_TAG).toModel(true), none((int, int, bool)))
   await settled()
