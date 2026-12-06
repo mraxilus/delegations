@@ -3775,7 +3775,7 @@ ni'o **`names.nim` cu ralte lo glico cmene be ro stuzi be ro gismu to `D3 c` pe 
 
 ## ni'o ni'o ni'o lo linji be lo selci'a
 
-ni'o **le papri po'u `pages/layers.html` cu skari ro valsi ja'i le girzu be le selma'o be ke'a gi'e
+ni'o **le papri po'u `pages/editor.html` cu skari ro valsi ja'i le girzu be le selma'o be ke'a gi'e
     pixra lo linji pe le tricu ne'i le selci'a**
   .i ro linji cu sinxa pa porsi be lo jgena poi pa ckini be lo javni cu cmene ke'a
   .i lo jgena poi vasru re jgena pe le ckini cu cfari pa cnino linji
@@ -4774,10 +4774,8 @@ ni'o lo namcu cu selmre de'i `2026-11-11` sepi'o le stofanva .e `Intel Xeon` noi
   .i de'i `2026-12-05` le selzbapapri cu vasru `4,537,918 bytes` ca `b08e4fe` gi'e go'i ca `03ebbef`
   .i le samtci poi lo minde po'u `javascript` zbasu ke'a vasru `1,146,066 bytes`
   .i le mu lertai pe le papri cu vasru `2,795,916 bytes` ta'i `base64`
-- ny.mai **le papri pe lo linji .e le papri pe lo nu ciska**
-  .i de'i `2026-12-05` le papri po'u `build/layers.html` cu vasru `4,539,533 bytes` ca `b08e4fe`
-      gi'e vasru `4,868,123 bytes` ca `03ebbef` ki'u lo nu `names.nim` cu vasru `179,297 bytes`
-  .i le cnino papri po'u `build/editor.html` cu vasru `4,870,852 bytes` ca `03ebbef`
+- ny.mai **le papri pe lo nu ciska**
+  .i de'i `2026-12-06` le papri po'u `build/editor.html` cu vasru `6,513,825 bytes` ca `ea64014`
   .i le smuni pe le papri cu vasru `405,917 bytes` ta'i `JSON` ca `c81d0633` gi'e vasru
       `179,910 bytes` ca `3d5cf162` noi ca ke'a lo lujvo cu ponse no smuni
 - ny.mai **lo cipra pe lo minde po'u `drive`**
