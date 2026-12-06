@@ -20,7 +20,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[options, strutils, tables]
-import ./[comments, findings, kinds, layout, markdown]
+import ./[citations_section, comments, findings, kinds, layout, markdown]
 
 
 type  #  Define rules each article holds, and citation line holds.
@@ -32,11 +32,10 @@ type  #  Define rules each article holds, and citation line holds.
     text: string  ## Hold citation as written, `Article` out.
 
 
-const  #  Name constitution, numerals of its articles, and words read before them.
+const  #  Name constitution, and words read before numerals of article.
   PATH_CONSTITUTION = "CONSTITUTION.md"  ## Name document whose articles each citation names.
   HEADING_ARTICLE = "## Article "  ## Open heading of article, before its numerals.
   WORD_ARTICLE = "Article "  ## Open citation, before its numerals, where it stands.
-  NUMERALS_ROMAN = {'I', 'V', 'X'}  ## Name numerals articles of constitution are numbered with.
   WORDS_AUTHORITY = [
     "appendix", "book", "chapter", "equation", "figure", "page", "part", "section", "table",
     "volume",
