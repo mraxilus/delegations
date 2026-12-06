@@ -53,6 +53,9 @@ proc inputted(editor: JsObject, kind, text: cstring) {.importjs:
   "#.dispatchEvent(new InputEvent('beforeinput', " &
   "{ inputType: #, data: #, bubbles: true, cancelable: true }))".}
   ## rinka pa nu ciska ta'i lo nu fasnu poi lo jbobatke cu rinka ke'a
+proc hovered(node: JsObject) {.importjs:
+  "#.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))".}
+  ## rinka lo nu le pevycpu cu zvati le dacti
 proc stored(): cstring {.importjs: "(function() { try { return localStorage.getItem(" &
     "'ricysoho-language') || ''; } catch (e) { return ''; } })()".}
   ## le bangu poi le papri cu ralte ke'a
@@ -346,6 +349,47 @@ proc runSuite() {.async.} =
       "switch of glosses shows English gloss under word"
   discard DOCUMENT.getElementById("show-english").click()
   ended "Card gives group, gloss, place tag and path, each sentence opens line, and glosses show"
+
+  expectThat not DOCUMENT.getElementById("show-structure").checked.to(bool) and
+      DOCUMENT.getElementById("structure").hidden.to(bool), "structure is off at first"
+  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  await settled()
+  expectThat not DOCUMENT.getElementById("structure").hidden.to(bool),
+      "Alt+U shows structure"
+  expectThat current().nif.len > 0, "page reads NIF of text once structure shows"
+  let
+    seen = wordAt("mi")
+    second = current().words.len - 1
+  discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $seen & "\"]")).click()
+  expectThat shownAll("#trail button")[0] == "sentence 1", "trail opens with sentence of word"
+  expectThat not DOCUMENT.querySelector("#view-boxes .n.here").isNull, "box of word is marked"
+  expectThat shownAll("#view-boxes .lab").anyIt(it == "x2 of djica"),
+      "box of sumti names its place of brivla"
+  expectThat shownAll("#view-boxes .lf .sm").anyIt(it == "KOhA · x1 of djica"),
+      "leaf of sumti of one word names its place"
+  let place = DOCUMENT.querySelector("#view-boxes .n .n")
+  place.hovered
+  let bar = current().bars[place.getAttribute("data-b").to(cstring).`$`.parseInt]
+  expectThat (bar.first .. bar.last).toSeq.allIt(not DOCUMENT.querySelector(cstring(
+      "#editor .w.pt[data-w=\"" & $it & "\"]")).isNull), "box marks its words in text"
+  discard place.click()
+  expectThat chosenKey() == "b" & $place.getAttribute("data-b").to(cstring),
+      "click on box opens card of its bar"
+  discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $second & "\"]")).click()
+  expectThat shownAll("#trail button")[0] == "sentence 2", "trail follows word into sentence 2"
+  discard DOCUMENT.getElementById("tab-tree").click()
+  expectThat attributed("#tab-tree", "aria-selected") == "true" and
+      not DOCUMENT.getElementById("view-tree").hidden.to(bool) and
+      DOCUMENT.getElementById("view-boxes").hidden.to(bool), "tab of tree shows tree alone"
+  expectThat not DOCUMENT.querySelector("#view-tree svg").isNull,
+      "tree of live page draws text"
+  discard DOCUMENT.getElementById("tab-nif").click()
+  expectThat shown("#view-nif") == $current().nif, "tab of NIF shows NIF that page read"
+  discard DOCUMENT.getElementById("tab-boxes").click()
+  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  expectThat DOCUMENT.getElementById("structure").hidden.to(bool), "Alt+U hides structure"
+  editor.keyed("Escape", "Escape", false, false)
+  ended "Structure gives boxes of sentence at word, its trail, tree and NIF, tied to text"
 
   reportEnd(if countFailures() > 0: 1 else: 0)
 

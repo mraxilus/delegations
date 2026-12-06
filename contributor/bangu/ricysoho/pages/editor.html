@@ -29,7 +29,7 @@
   --bg: #fbfbfa; --surface: #ffffff; --ink: #1a2130; --ink-soft: #3f4859; --muted: #5a6475;
   --rule: #ccd3de; --line: #e6e9ef; --edge: #dde2ea; --wash: #f7f8fa; --note: #f3f6fc;
   --accent: #2650c4; --accent-ink: #1a3a94; --accent-wash: #e5ebfa; --ok: #3d6b2e;
-  --fail: #b3261e; --fail-wash: #fbe8e6;
+  --fail: #b3261e; --fail-wash: #fbe8e6; --open: #8a5a00; --open-wash: #fdf3dc;
   --c-pred: #277c99; --c-sumti: #991451; --c-num: #524806; --c-tag: #418032; --c-link: #513f91;
   --c-bridi: #5a6475; --shadow: rgba(26, 33, 48, .08);
   --serif: "Noto Serif", serif;
@@ -42,7 +42,7 @@
     --bg: #11141a; --surface: #181c24; --ink: #e4e8ef; --ink-soft: #c3cad6; --muted: #98a2b3;
     --rule: #2f3644; --line: #262c37; --edge: #2f3644; --wash: #1d222c; --note: #1c2433;
     --accent: #8aa8ff; --accent-ink: #b9c9ff; --accent-wash: #1c2640; --ok: #8fcf7a;
-    --fail: #ff8b73; --fail-wash: #3a1f1c;
+    --fail: #ff8b73; --fail-wash: #3a1f1c; --open: #f0c060; --open-wash: #3a3018;
     --c-pred: #77d2f5; --c-sumti: #faa9c1; --c-num: #ebd229; --c-tag: #5cbb45; --c-link: #9d95d3;
     --c-bridi: #98a2b3; --shadow: rgba(0, 0, 0, .35);
   }
@@ -52,7 +52,7 @@
   --bg: #11141a; --surface: #181c24; --ink: #e4e8ef; --ink-soft: #c3cad6; --muted: #98a2b3;
   --rule: #2f3644; --line: #262c37; --edge: #2f3644; --wash: #1d222c; --note: #1c2433;
   --accent: #8aa8ff; --accent-ink: #b9c9ff; --accent-wash: #1c2640; --ok: #8fcf7a;
-  --fail: #ff8b73; --fail-wash: #3a1f1c;
+  --fail: #ff8b73; --fail-wash: #3a1f1c; --open: #f0c060; --open-wash: #3a3018;
   --c-pred: #77d2f5; --c-sumti: #faa9c1; --c-num: #ebd229; --c-tag: #5cbb45; --c-link: #9d95d3;
   --c-bridi: #98a2b3; --shadow: rgba(0, 0, 0, .35);
 }
@@ -169,70 +169,71 @@ button, input { font: inherit; color: inherit; }
 
 /* le ctuca */
 .lesson .start { margin: 8px 0 0; font-size: 14px; color: var(--muted); line-height: 1.6; }
-.card { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 14px;
+.side .card { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 14px;
   background: var(--surface); border: 1px solid var(--edge); border-radius: 12px;
   padding: 20px 22px; box-shadow: 0 6px 24px var(--shadow); }
-.card .handle { display: none; }
-.card .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-.card .titles { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.card .title { font: 600 28px/1.25 var(--serif); overflow-wrap: anywhere; quotes: none;
+.side .card .handle { display: none; }
+.side .card .top { display: flex; justify-content: space-between; align-items: flex-start;
+  gap: 12px; }
+.side .card .titles { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.side .card .title { font: 600 28px/1.25 var(--serif); overflow-wrap: anywhere; quotes: none;
   background: none; }
-.card .title.long { font-size: 21px; }
-.card .kind { font-size: 13px; color: var(--muted); }
-.card .close { flex: none; width: 36px; height: 36px; border: 0; border-radius: 8px;
+.side .card .title.long { font-size: 21px; }
+.side .card .kind { font-size: 13px; color: var(--muted); }
+.side .card .close { flex: none; width: 36px; height: 36px; border: 0; border-radius: 8px;
   background: transparent; color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; }
-.card .close:hover { background: var(--wash); }
-.card .key { margin: 0; font: 19px/1.4 var(--serif); }
-.card .key.none { color: var(--muted); font-size: 16px; }
-.card .parts { margin: 0; font-size: 14px; color: var(--muted); }
-.card .parts span { color: var(--ink); }
-.card .heading { font-size: 12px; font-weight: 600; letter-spacing: .06em;
+.side .card .close:hover { background: var(--wash); }
+.side .card .key { margin: 0; font: 19px/1.4 var(--serif); }
+.side .card .key.none { color: var(--muted); font-size: 16px; }
+.side .card .parts { margin: 0; font-size: 14px; color: var(--muted); }
+.side .card .parts span { color: var(--ink); }
+.side .card .heading { font-size: 12px; font-weight: 600; letter-spacing: .06em;
   text-transform: uppercase; color: var(--muted); }
-.card table.places { width: 100%; border-collapse: collapse; font-size: 14px; }
-.card .places caption { text-align: left; padding-bottom: 6px; }
-.card .places th { text-align: left; width: 30px; padding: 4px 8px 4px 0;
+.side .card table.places { width: 100%; border-collapse: collapse; font-size: 14px; }
+.side .card .places caption { text-align: left; padding-bottom: 6px; }
+.side .card .places th { text-align: left; width: 30px; padding: 4px 8px 4px 0;
   font: 12px/1.4 var(--mono); color: var(--muted); vertical-align: baseline;
   border-top: 1px solid var(--line); }
-.card .places td { padding: 4px 8px 4px 0; vertical-align: baseline;
+.side .card .places td { padding: 4px 8px 4px 0; vertical-align: baseline;
   border-top: 1px solid var(--line); }
-.card .places td.name { color: var(--ink-soft); width: 108px; }
-.card .places td.none { color: var(--muted); font-style: italic; }
-.card .places td.filler { font-weight: 600; color: var(--c-sumti); overflow-wrap: anywhere; }
-.card .places td.filler button { font: inherit; color: inherit; background: none; border: 0;
+.side .card .places td.name { color: var(--ink-soft); width: 108px; }
+.side .card .places td.none { color: var(--muted); font-style: italic; }
+.side .card .places td.filler { font-weight: 600; color: var(--c-sumti); overflow-wrap: anywhere; }
+.side .card .places td.filler button { font: inherit; color: inherit; background: none; border: 0;
   padding: 0; cursor: pointer; text-align: left; }
-.card .places td.filler button:hover { text-decoration: underline; }
-.card .note { margin: 0; font-size: 14px; line-height: 1.55; background: var(--note);
+.side .card .places td.filler button:hover { text-decoration: underline; }
+.side .card .note { margin: 0; font-size: 14px; line-height: 1.55; background: var(--note);
   border-radius: 8px; padding: 10px 12px; }
-.card .note p { margin: 0; }
-.card .note p + p { margin-top: 6px; }
-.card ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.card li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 2px 8px;
+.side .card .note p { margin: 0; }
+.side .card .note p + p { margin-top: 6px; }
+.side .card ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.side .card li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 2px 8px;
   align-items: baseline; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px;
   line-height: 1.45; cursor: pointer; }
-.card li:hover .kind, .card li:hover b { text-decoration: underline; }
-.card li .sw { align-self: center; }
-.card li .sw.dotted { width: 5px; height: 5px; border-radius: 50%; background: var(--rule);
+.side .card li:hover .kind, .card li:hover b { text-decoration: underline; }
+.side .card li .sw { align-self: center; }
+.side .card li .sw.dotted { width: 5px; height: 5px; border-radius: 50%; background: var(--rule);
   justify-self: center; }
-.card li .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
-.card li .kind { font-weight: 600; font-size: 14px; color: var(--ink); }
-.card li q { font: 12.5px/1.4 var(--mono); quotes: none; overflow-wrap: anywhere; }
-.card li .sel { font: 12px/1 var(--mono); color: var(--muted); }
-.card li .en, .card li .what { display: block; color: var(--muted); }
-.card li .top .en { display: inline; }
-.card .path { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12px;
+.side .card li .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.side .card li .kind { font-weight: 600; font-size: 14px; color: var(--ink); }
+.side .card li q { font: 12.5px/1.4 var(--mono); quotes: none; overflow-wrap: anywhere; }
+.side .card li .sel { font: 12px/1 var(--mono); color: var(--muted); }
+.side .card li .en, .card li .what { display: block; color: var(--muted); }
+.side .card li .top .en { display: inline; }
+.side .card .path { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12px;
   color: var(--muted); }
-.card .path button { min-height: 26px; padding: 2px 9px; border: 1px solid var(--edge);
+.side .card .path button { min-height: 26px; padding: 2px 9px; border: 1px solid var(--edge);
   border-radius: 999px; background: var(--wash); color: var(--ink); font-size: 12px;
   cursor: pointer; }
-.card .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.card .actions button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px;
+.side .card .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.side .card .actions button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px;
   padding: 8px 12px; border: 1px solid var(--rule); border-radius: 8px;
   background: var(--surface); font-size: 13px; cursor: pointer; }
-.card .actions button:hover { border-color: var(--accent); }
-.card .entry { font-size: 13px; color: var(--muted); }
-.card .entry summary { cursor: pointer; min-height: 28px; }
-.card .entry p { margin: 6px 0 0; line-height: 1.5; }
-.card .entry .credit { font-size: 11px; }
+.side .card .actions button:hover { border-color: var(--accent); }
+.side .card .entry { font-size: 13px; color: var(--muted); }
+.side .card .entry summary { cursor: pointer; min-height: 28px; }
+.side .card .entry p { margin: 6px 0 0; line-height: 1.5; }
+.side .card .entry .credit { font-size: 11px; }
 .sw { width: 18px; height: 6px; border-radius: 3px; display: inline-block; background: var(--k); }
 .sw.dash { background: repeating-linear-gradient(90deg, var(--k) 0 4px, transparent 4px 7px); }
 .sw.half { background: color-mix(in oklab, var(--k) 55%, var(--surface)); }
@@ -240,16 +241,79 @@ button, input { font: inherit; color: inherit; }
 
 /* le cmalu skami: le ctuca cu cpana le dizlo */
 @media (max-width: 760px) {
-  .card { position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 20;
+  .side .card { position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 20;
     max-height: 55vh; overflow-y: auto; overscroll-behavior: contain;
     border-radius: 16px 16px 0 0; border-bottom: 0; gap: 12px;
     padding: 8px 18px calc(20px + env(safe-area-inset-bottom, 0px));
     box-shadow: 0 -8px 30px rgba(26, 33, 48, .16); }
-  .card .handle { display: block; align-self: center; flex: none; width: 40px; height: 5px;
+  .side .card .handle { display: block; align-self: center; flex: none; width: 40px; height: 5px;
     border-radius: 3px; background: var(--edge); }
-  .card .close { width: 44px; height: 44px; }
+  .side .card .close { width: 44px; height: 44px; }
   .page.carded .work { padding-bottom: 58vh; }
 }
+
+/* le tricu: lo tanxe .e le pixra pe `pages/live.html` .e le selci'a be fi `NIF` */
+.structure { align-self: center; width: calc(100% - 32px); max-width: 1100px; margin-top: 8px;
+  display: flex; flex-direction: column; gap: 14px; background: var(--surface);
+  border: 1px solid var(--edge); border-bottom: 0; border-radius: 14px 14px 0 0;
+  padding: 16px 22px 24px; box-shadow: 0 -4px 20px rgba(26, 33, 48, .05); }
+.structure-top { display: flex; flex-wrap: wrap; align-items: center;
+  justify-content: space-between; gap: 10px; }
+.trail { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 13px; }
+.trail button { border: 1px solid var(--edge); border-radius: 999px; padding: 3px 10px;
+  background: var(--surface); color: var(--ink-soft); cursor: pointer; font-size: 13px; }
+.trail button:last-child { border-color: var(--accent); background: var(--accent-wash);
+  color: var(--accent-ink); }
+.trail .sep { color: var(--muted); }
+.tabs { display: flex; gap: 2px; background: var(--wash); border-radius: 8px; padding: 3px; }
+.tabs button { border: 0; background: transparent; border-radius: 6px; padding: 5px 12px;
+  font-size: 13px; min-height: 30px; color: var(--muted); cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
+.view { margin: 0; overflow-x: auto; }
+.boxes .n { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--edge);
+  border-radius: 8px; padding: 6px 8px 8px; background: var(--surface); cursor: pointer; }
+.boxes > .n { background: var(--wash); }
+.boxes .n.on { border-color: var(--k, var(--edge)); }
+.boxes .n.here { border: 2px solid var(--accent); background: var(--note); }
+.boxes .r { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; }
+.boxes .lab { font-size: 12px; color: var(--ink-soft); white-space: nowrap; }
+.boxes .rule, .boxes .sm { font: 10.5px/1.4 var(--mono); color: var(--muted); }
+.boxes .lf { display: flex; flex-direction: column; align-items: flex-start;
+  border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; background: var(--bg);
+  font-size: 16px; cursor: pointer; }
+.boxes .n:focus-visible, .boxes .lf:focus-visible { outline: 2px solid var(--accent);
+  outline-offset: 2px; }
+.tree .part { margin: 0 0 12px; overflow-x: auto; background: var(--surface);
+  border: 1px solid var(--rule); border-radius: 10px; padding: 6px; }
+.tree .part.open { border-style: dashed; border-color: var(--open); background: var(--open-wash); }
+.tree .part svg { display: block; max-width: none; color: var(--muted); }
+/* le pixra pe `src/browser/draw.nim` cu cmene lo klesi po'o .i le vi tarmi cu jarco ri */
+.tree .t { fill: var(--ink); font-family: var(--mono); font-size: 11.5px; font-weight: 400; }
+.tree .t.b { font-weight: 700; font-size: 12.5px; }
+.tree .t.m { fill: var(--muted); }
+.tree .t.s { font-size: 10.5px; }
+.tree .t.err { fill: var(--fail); }
+.tree .box { fill: var(--accent-wash); stroke: var(--accent); stroke-width: 1; }
+.tree .box.err { fill: var(--fail-wash); stroke: var(--fail); }
+.tree .card { fill: var(--surface); stroke: var(--rule); stroke-width: 1; }
+.tree .card.off { fill: var(--bg); stroke-dasharray: 4 3; }
+.tree .card.err { fill: var(--fail-wash); stroke: var(--fail); }
+.tree .edge { stroke: var(--muted); stroke-width: 1.2; fill: none; }
+.tree .part.open .box { fill: var(--open-wash); stroke: var(--open); }
+.tree .t.inc { fill: var(--open); }
+.tree .box.inc, .tree .card.inc, .tree .part.open .box.inc { fill: var(--open-wash);
+  stroke: var(--open); stroke-dasharray: 4 3; }
+.tree .part.open .box.err { fill: var(--fail-wash); stroke: var(--fail); }
+.tree .span polyline { fill: none; stroke: var(--muted); stroke-width: 1.2;
+  stroke-dasharray: 2 3; }
+.tree .span.err polyline { stroke: var(--fail); stroke-dasharray: none; }
+.tree .span.inc polyline { stroke: var(--open); }
+.tree .span.err .t { fill: var(--fail); }
+.tree .span.inc .t { fill: var(--open); }
+.nif { font: 12px/1.5 var(--mono); white-space: pre; color: var(--ink-soft); }
+.structure .hint { margin: 0; font-size: 13px; color: var(--muted); }
+.w.pt { background: var(--accent-wash); }
 
 /* le dizlo: lo batke .e lo mupli .e lo skari .e le ckini */
 .foot { display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--muted);
@@ -285,6 +349,8 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
           <span data-caption="Glosses">Glosses</span></label>
         <label class="chip"><input type="checkbox" id="show-gloss" data-keys="Classes">
           <span data-caption="Classes">Classes</span></label>
+        <label class="chip"><input type="checkbox" id="show-structure" data-keys="Structure">
+          <span data-caption="Structure">Structure</span></label>
       </span>
       <span class="split" aria-hidden="true"></span>
       <span class="state"><svg class="tick" width="14" height="14" viewBox="0 0 16 16"
@@ -313,6 +379,27 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
     </aside>
   </main>
 
+  <section class="structure" id="structure" data-label="Structure" aria-label="Structure"
+    lang="en" hidden>
+    <div class="structure-top">
+      <nav class="trail" id="trail" aria-label="Path to the part under the cursor"></nav>
+      <div class="tabs" role="tablist" aria-label="View">
+        <button type="button" role="tab" id="tab-boxes" aria-selected="true"
+          aria-controls="view-boxes" data-caption="Boxes">Boxes</button>
+        <button type="button" role="tab" id="tab-tree" aria-selected="false"
+          aria-controls="view-tree" data-caption="Tree" tabindex="-1">Tree</button>
+        <button type="button" role="tab" id="tab-nif" aria-selected="false"
+          aria-controls="view-nif" data-caption="Nif" tabindex="-1">NIF</button>
+      </div>
+    </div>
+    <div class="view boxes" id="view-boxes" role="tabpanel" aria-labelledby="tab-boxes"></div>
+    <div class="view tree" id="view-tree" role="tabpanel" aria-labelledby="tab-tree" hidden></div>
+    <pre class="view nif" id="view-nif" role="tabpanel" aria-labelledby="tab-nif" hidden></pre>
+    <p class="hint" data-caption="StructureHint">Point at a box to mark its words in the text,
+      and move the cursor in the text to mark its box. Each box gives its plain name first and its
+      rule of CLL 21.1 after it.</p>
+  </section>
+
   <footer class="foot">
     <div class="row">
       <span class="hint"><span data-caption="HintWord">Click a word: the bars that hold it light
@@ -323,6 +410,7 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
         <span data-caption="HintParts">wider or narrower part</span></span>
       <span class="hint"><kbd data-shortcut="Places"></kbd> <kbd data-shortcut="Bars"></kbd>
         <kbd data-shortcut="Glosses"></kbd> <kbd data-shortcut="Classes"></kbd>
+        <kbd data-shortcut="Structure"></kbd>
         <span data-caption="HintShow">show or hide</span></span>
       <span class="hint"><kbd data-shortcut="Labels"></kbd> <span
         data-caption="Labels">Labels</span></span>

@@ -150,6 +150,21 @@ suite "Internal: Editor":
       check names.allIt(it.len > 0)
       check names.deduplicate.len == names.len
 
+  test "Each category of bar has a plain name in both languages, and no two share one":
+    for language in Language:
+      let names = Category.toSeq.mapIt(PLAINS[it][language])
+      checkpoint $language
+      check names.allIt(it.len > 0)
+      check names.deduplicate.len == names.len
+
+  test "Place of brivla in box names its number and its brivla, in both languages":
+    check ofBrivla(Language.English, 1, "barda") == "x1 of barda"
+    check ofBrivla(Language.Lojban, 1, "barda") == "le pamoi stuzi be zo barda"
+    for place in 1 .. PLACE_MOST:
+      checkpoint $place
+      check ofBrivla(Language.English, place, "klama") == "x" & $place & " of klama"
+      check ofBrivla(Language.Lojban, place, "klama").readOrdinal == some(place)
+
   test "Summary counts sentences and problems, in both languages":
     check summaryLine(Language.English, 4, 0) == "4 sentences · no problems"
     check summaryLine(Language.English, 1, 1) == "1 sentence · 1 problem"

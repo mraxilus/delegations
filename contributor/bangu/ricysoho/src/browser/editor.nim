@@ -12,6 +12,8 @@
 ##   | `CAPTIONS`     | ro cmene ta'i re bangu                                                  |
 ##   | `SHORTCUTS`    | le batke be ro se zukte                                                 |
 ##   | `KINDS`        | le cmene be ro girzu be lo valsi ta'i re bangu                          |
+##   | `PLAINS`       | le sampu cmene be ro klesi be lo linji ta'i re bangu                    |
+##   | `ofBrivla`     | le cmene be pa stuzi be pa brivla ne'i lo tanxe be le tricu             |
 ##   | `described`    | lo jbocme be pa stuzi ja'i `CLL 9.4`                                    |
 ##   | `labeled`      | le cmene be pa stuzi ne'i lo linji                                      |
 ##   | `filled`       | le selci'a poi cusku le stuzi poi pa sumti cu zvati ke'a                |
@@ -68,12 +70,19 @@ type  # lo klesi pe lo cmene .e lo batke
     HintBar  ## le selci'a pe le dizlo poi cusku lo nu samcu'a pa linji
     HintParts  ## le selci'a pe le dizlo poi cusku le batke pe lo barda .a lo cmalu pagbu
     HintShow  ## le selci'a pe le dizlo poi cusku le batke pe lo pagbu be le pixra
+    Structure  ## le batke poi jarco le tricu
+    Boxes  ## le cmene be le tanxe be le tricu
+    Tree  ## le cmene be le pixra be le tricu pe `pages/live.html`
+    Nif  ## le cmene be le selci'a be fi `NIF`
+    StructureHint  ## le selci'a poi skicu le tricu
+    Sentence  ## le cmene be pa jufra ne'i le pluta be le tricu
 
   Action* {.pure.} = enum  ## pa se zukte poi ponse pa batke ja'i `D5`
     Places  ## jarco ja mipri lo stuzi
     Bars  ## jarco ja mipri lo linji
     Glosses  ## jarco ja mipri lo glico valsi
     Classes  ## jarco ja mipri lo selma'o
+    Structure  ## jarco ja mipri le tricu
     Labels  ## cuxna le drata bangu
     Wider  ## cuxna le barda pagbu
     Narrower  ## cuxna le cmalu pagbu
@@ -119,6 +128,15 @@ const  # ro cmene .e ro batke
     ["Click a bar: that part and its pieces", "ko samcu'a pa linji .i le pagbu .e ro pagbu be ri"],
     ["wider or narrower part", "lo barda .a lo cmalu pagbu"],
     ["show or hide", "jarco ja mipri"],
+    ["Structure", "tricu"],
+    ["Boxes", "tanxe"],
+    ["Tree", "pixra be le tricu"],
+    ["NIF", "le selci'a be fi la .nif."],
+    ["Point at a box to mark its words in the text, and move the cursor in the text to mark its " &
+      "box. Each box gives its plain name first and its rule of CLL 21.1 after it.",
+      "ko pencu pa tanxe .i ro valsi pe ke'a cu carmi .i ko muvdu le korbi .i le tanxe pe ke'a cu " &
+      "carmi"],
+    ["sentence", "jufra"],
   ]
     ## ro cmene pe le papri ta'i lo glico .e la lojban.
   SHORTCUTS*: array[Action, Shortcut] = [
@@ -126,6 +144,7 @@ const  # ro cmene .e ro batke
     Shortcut(code: "KeyR", is_alt: true, shown: "Alt+R"),
     Shortcut(code: "KeyG", is_alt: true, shown: "Alt+G"),
     Shortcut(code: "KeyC", is_alt: true, shown: "Alt+C"),
+    Shortcut(code: "KeyU", is_alt: true, shown: "Alt+U"),
     Shortcut(code: "KeyL", is_alt: true, shown: "Alt+L"),
     Shortcut(code: "ArrowUp", is_alt: true, shown: "Alt+↑"),
     Shortcut(code: "ArrowDown", is_alt: true, shown: "Alt+↓"),
@@ -148,6 +167,23 @@ const  # ro cmene .e ro batke
   ]
     ## le cmene be ro girzu be lo valsi ta'i re bangu
     ##   .i lo jbocme cu du le cmene pe lo skari pe le papri
+  PLAINS*: array[Category, array[Language, string]] = [
+    ["sentence", "bridi"],
+    ["predicate", "romoi"],
+    ["argument", "sumti"],
+    ["relation", "selbri"],
+    ["compound relation", "tanru"],
+    ["compound part", "tanru pagbu"],
+    ["relative clause", "poi"],
+    ["abstraction", "nu"],
+    ["link", "be"],
+    ["tagged argument", "tcita sumti"],
+    ["tag", "tcita"],
+    ["number", "namcu"],
+    ["free part", "zifre"],
+  ]
+    ## le sampu cmene be ro klesi be lo linji ta'i re bangu ne'i le tanxe be le tricu
+    ##   .i lo jbocme cu du le cmene pe le ctuca to `lessons.nim` toi
   CONVERSIONS = ["", "se ", "te ", "ve ", "xe "]
     ## le cmavo be `SE` poi galfi ro stuzi le pamoi stuzi to `CLL 9.4` toi
   DIGITS = ["no", "pa", "re", "ci", "vo", "mu", "xa", "ze", "bi", "so"]
@@ -180,6 +216,12 @@ func ordinal(number: int): string =
   ## lo cmavo be `MOI` poi porsi le namcu po'u `number`
   for digit in $number: result.add DIGITS[ord(digit) - ord('0')]
   result.add "moi"
+
+
+func ofBrivla*(language: Language, place: int, spoken: string): string =
+  ## le cmene be pa stuzi be pa brivla ne'i lo tanxe be le tricu mu'u lu x1 of barda li'u
+  if language == Language.English: "x" & $place & " of " & spoken
+  else: "le " & ordinal(place) & " stuzi be zo " & spoken
 
 
 func labeled*(language: Language, place: int, spoken: string, name: Option[string]): string =
