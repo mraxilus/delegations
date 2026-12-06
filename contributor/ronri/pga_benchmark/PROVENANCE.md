@@ -1570,31 +1570,33 @@ block is never in a dashed box, since its own line reaches it.
 
 The dashed boxes stand in the order of the blocks. The Architect asked on 2026-12-06 for few
 crossings, so inside a dashed box the cells stand in the order that crosses the fewest lines. The
-cost is that the top row no longer shows the order in which a block derives its boxes. Where many
-lines leave a cell, the cell is wider, so that its lines stand at least 12 units apart. The cost is
-a top row of uneven cells.
+cost is that the top row does not show the order in which a block derives its boxes. Where many
+lines leave a cell, the cell is wider, so that its lines leave the cell at least 12 units apart. The
+cost is a top row of uneven cells.
 
 The line of each block that a formula draws on reaches its box, unless the box reaches that operator
 through another input. So ∨ also stands for the ∧ that it derives from, and ★ stands for the 𝐆 that
 it derives from.
 
 A line that crosses another line passes over it. A hop, a short path in the colour of the page,
-makes a gap in the line under it. The Architect asked on 2026-12-06 for few crossings, spaced apart
-and away from elbows. So each crossing stands at least 40 units from each elbow and end of both its
-lines, and 60 units from each other crossing. Both figures are set by eye. 40 is more than the
-height of a box, 34, so that a hop does not read as part of a turn or an arrow.
+makes a gap in the line under it. The Architect also asked that crossings stand apart and away from
+elbows. So each crossing stands at least 40 units from each elbow and end of both its lines, and 60
+units from each other crossing. Both figures are set by eye. 40 is more than the height of most
+boxes, 34, so that a hop does not read as part of a turn or an arrow.
 
 `checkCrossings` holds each crossing to its hop and to both figures. It also finds a hop on no
-crossing, and two lines that run along one another. The Progress page counts the crossings. Verified
-by `test_rga4d.nim`, suite `Internal: Library map`.
+crossing, two lines along one another on one axis line, and a line off axis. The Progress page
+counts the crossings. Verified by `test_rga4d.nim`, suite `Internal: Library map`.
 
 The map holds 7 crossings: 1 in the bases block, 4 in the interior products and 2 in the properties.
 In the interior products, the lines from ∨ and ☆ into the weight contraction close a region with the
 top row. The four routes from the transitional products into the bulk contraction, the dot, the
-antidot and the weight expansion each cross into that region. In the properties, the lines from ∨
-and ★ into the antisupport close a region with the cell of 𝐞ᵒ inside it. The support takes a line
-from 𝐞ᵒ inside that region and a line from ☆ outside it, so one of them crosses. In the CGA part,
-the line from ☆ into the container crosses the line from ∨ into the center.
+antidot and the weight expansion each cross into that region.
+
+In the properties, the lines from ∨ and ★ into the antisupport close a region with the cell of 𝐞ᵒ
+inside it. The support takes a line from 𝐞ᵒ inside that region and a line from ☆ outside it, so one
+of them crosses. The other crossing of the properties is in its CGA part. There the line from ☆ into
+the container crosses the line from ∨ into the center.
 
 A test holds the map to at most 7 crossings. Each count is the fewest that a search by hand found,
 and no proof shows that a layout under these rules cannot cross fewer lines.
