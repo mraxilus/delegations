@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 8213426f62361f30 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 91ff094696cf1361093cfe11388989c2a7f8d4d3 |
+| Pruned  | d5c39ecc199a5b41e92680a2417a0d1de6aa129f |
 
 ni'o ni'o ni'o le vi selgu'a cu selgu'a `contributor` gi'e selkra lo selmi'e be `Architect`
   .i le selmi'e cu dunda pa se zukte po'o le vi selgu'a
@@ -3683,9 +3683,6 @@ ni'o **le stuzi be lo nu ciska cu du le se ciska poi skari to `D2` pe `#1055` to
   .i le papri cu pixra lo valsi .e lo linji poi le jbezba cu gunma ke'a
       Verified by `browser/suite_layers.nim`.
 
-ni'o **re batke cu jitro le selma'o .e le linji to `D4` pe `#1055` toi**
-  .i ro batke cu jetnu ca lo nu le papri cu cfari Verified by `browser/suite_layers.nim`.
-
 ni'o **le ctuca poi zvati le cnita be le se ciska cu skicu le valsi .a le linji poi le korbi cu
     pencu ke'a to `D2` .e `D1 c` pe `#1055` toi**
   .i pa nu samcu'a cu rinka lo nu le ctuca cu stali
@@ -3783,8 +3780,7 @@ ni'o **le tricu cu zvati le cnita be le se ciska to le remoi pixra toi**
       Verified by `browser/suite_editor.nim`.
   .i va'o lo nu no karda cu kalri kei le selci'a pe le ctuca cu mipri
   .i le pixra cu punji le se ciska le midju
-  .i ku'i le papri na go'i
-  .i le se ciska cu stali Verified by `browser/suite_editor.nim`.
+  .i ku'i le se ciska pe le papri cu stali Verified by `browser/suite_editor.nim`.
   .i ki'u bo lo cmene pe lo linji cu na srera to `Open questions` toi
 
 ni'o **lo srera .e lo jufra poi na mulno cu se sinxa ne'i le se ciska to le cimoi pixra toi**
@@ -3835,12 +3831,16 @@ ni'o **le papri po'u `pages/editor.html` cu jarco le stuzi poi ro sumti cu zvati
   .i pa linji poi pagbu re linji be le se ciska cu ponse pa cmene po'o bu'u le linji poi le pagbu
       be ke'a cu traji lo ka clani Verified by `browser/suite_editor.nim`.
   .i se ki'u bo lo cmene na se cpana lo cmalu pagbu poi zvati lo fanmo be lo linji
+  .i re cmene poi zvati pa pagbu be lo ni gapru cu jbini su'o li 8 `px` gi'e se fendi `LABELS_APART`
+      Verified by `browser/suite_editor.nim`.
   .i pa pagbu be lo ni gapru cu kalri va'o lo nu pa cmene cu zvati ke'a gi'e ganlo va'o lo drata
       Verified by `browser/suite_editor.nim`.
   .i le papri cu muvdu ro pagbu poi le ni gapru be ke'a cu na du le se troci
   .i se ki'u bo pa nu muvdu poi pa nu pixra cu katna ke'a cu na stali lo ni gapru poi srera
   .i `aria-keyshortcuts` cu zvati le batke poi ka'e ponse le cuxna pe le skami
       Verified by `browser/suite_editor.nim`.
+  .i ca lo nu le papri cu cfari kei le linji .e lo smuni cu se jarco
+  .i le klesi be lo valsi cu mipri to le pamoi pixra toi Verified by `browser/suite_editor.nim`.
   .i ro cmene cu glico ja lojbo to `D2 c` toi
   .i lo jbocme be pa stuzi cu du lo sumti poi le stuzi cu pamoi ne'i ke'a to `CLL 9.4` toi
   .i ro se zukte cu ponse pa batke poi pilno `Alt` gi'e na pilno `Alt+B` .a `Alt+D` .a `Alt+F` noi
