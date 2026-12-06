@@ -1132,6 +1132,13 @@ suite "Hooks":
         ".`"]
     check held(start & lineSaid("Started.") & wake &
       lineSaid("**Working:** builder, about 30 min more.")).len == 0  # call of earlier turn
+    check held(start & lineQueued("builder", "abuilder") &
+      lineSaid("**Working:** CI run 891 on `1a2b3c4`, about 6 min.")).len == 0  # reported in turn
+    let ahead = PREDICTION_TABLES.replace("| 6 | The builder uses",
+      "| 9 | The static pass takes 10 to 15 s at the head. | 10 s | 12 s | 15 s |\n" &
+        "| 6 | The builder uses")
+    check held(asked & lineSaid(ahead) & wake & linesAgent("builder") &
+      lineSaid("**Working:** builder, about 50 min (20 to 120 min).")).len == 0  # last estimate
     let untimed = PREDICTION_TABLES.replace(
       "| 8 | The builder takes 20 to 120 min. | 20 min | 50 min | 120 min |\n", ""
     )
@@ -1160,9 +1167,11 @@ suite "Hooks":
       check held(header & rows & row & "\n" & line).messages == @["row of table of waits gives " &
         "expected time and 90% range, as `9 min` and `4 to 18 min` (GUIDE.md, The sign-off); " &
         "got `" & row & "`"]  # no time, or no range
-    check held(header & rows & "**Working:** two waits, all ended in about 9 min.\n").messages ==
-      @["working line gives time all waits of table end, `13 min` at least (GUIDE.md, The " &
-        "sign-off); got `two waits, all ended in about 9 min.`"]  # before longest ends
+    for named in ["two waits, all ended in about 9 min.",
+        "two waits, all ended in about 9 min (4 to 18 min)."]:
+      check held(header & rows & "**Working:** " & named & "\n").messages == @["working line " &
+        "gives time all waits of table end, `13 min` at least (GUIDE.md, The sign-off); got `" &
+        named & "`"]  # before longest ends, range aside
     check held(header & "| reviewer | 9 min | 4 to 18 min | its prediction |\n" &
       "**Working:** the reviewer, about 9 min.\n").messages == @["table of waits holds two " &
         "waits or more, as one wait takes working line alone (GUIDE.md, The sign-off); got " &
@@ -1170,6 +1179,9 @@ suite "Hooks":
     check held("| Wait | Time |\n| --- | --- |\n| CI | 13 min |\n| reviewer | 9 min |\n" &
       line).messages == @["table of waits takes header `| Wait | Expected | 90% range | Basis |` " &
         "(GUIDE.md, The sign-off); got `| Wait | Time |`"]  # other header
+    check held("| wait | Expected | 90% range | Basis |\n| --- | --- | --- | --- |\n" & rows &
+      line).messages == @["table of waits takes header `| Wait | Expected | 90% range | Basis |` " &
+        "(GUIDE.md, The sign-off); got `| wait | Expected | 90% range | Basis |`"]  # other case
     check heldBlock(PREDICTION_TABLES.replace(
       "**Working:** a timer of 5 s wakes this delegate, and the next turn starts the builder.",
       header & rows & line.strip,
