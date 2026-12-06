@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | fe83f2e8f889cd26 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 6de12bf995ba0f45d6db37c42ebedc2230b6a65e |
+| Pruned  | 4109c1f43b2f0b4eaeb23e496c45fb200c1dc247 |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -2840,8 +2840,7 @@ needs no lock. The record of knoller holds the design of those fixers and checks
   come from `CONSTITUTION.md` and `STYLE.md` alone. So knoller holds them, as D3 a of #548 rules,
   and `knoller --check` reports them on any repository. Fixed waits are the one exception, since
   only a caller names drive code. The static pass calls each of them.
-- Each fence of Nim in the charter takes these checks too (D2 a of #1192). `fences_charter.nim`
-  gives each decision and its cost. Verified by `suites/test_fences_charter.nim`.
+- Verified by `suites/test_fences_charter.nim`: each fence of the charter takes these checks too.
 - Each of those checks names a rule of knoller with an id of its own, and `CITATIONS` holds its
   article. What reads this repository stays here. That is the glossaries, the paths of drive code
   and the define that its stubs pass. It is also the exemption of `LICENSE.md`, machine paths,
