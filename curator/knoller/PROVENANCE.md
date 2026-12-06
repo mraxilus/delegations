@@ -3058,6 +3058,41 @@ cites an article of its own (D1 c of #563).
 - Cost: a generated doc passed by place, and not by name, is unread, and so is its outline past
   the summary.
 
+## Verbs of docs
+
+**Each doc opens with a verb that states the purpose of its declaration, and the doc of a type
+opens with `Define` (VI.1).** `docsUnverbed` of `verbs.nim` reads each doc whose first word breaks
+that. A doc that opens with `TODO:` passes, since `TODO:` stands in place of the verb. No rule
+reports the reading yet. The root curator adds the rule, its citation and its call in the static
+pass, as the Architect ruled on #1165.
+
+- A doc is each comment that `outlines.nim` reads as a doc: a `##` doc, and a doc that Nim does not
+  read, after `#` and two spaces. The header of a module, a field, a member and a section count
+  too. A generated doc counts by the first line of its value (`docsGenerated`).
+- The doc of a type is the doc that `declarations.nim` places in place of a type (`linesDocType`).
+  Only `Define` opens it.
+- The first word is the run of letters, hyphens and apostrophes that opens the first line. A doc
+  that opens with a name in backticks opens with no word, so the reader reports it.
+- The list `VERBS` holds 364 verbs, in lowercase and in order. Its seed is the first word of each
+  of the 14,101 docs of the tree at `815ec08c`, outside `ricysoho`. Each word that is common as a
+  command stays on it.
+- Rejected: a word that opens a noun phrase in most of its docs, as `Help` in 37 of 41 docs,
+  `Index` in 35 of 47 and `Seed` in 27 of 27. A doc that opens with such a word names a value. The
+  count read the word after it, such as `of`.
+- Rejected: a dictionary of verbs from outside the repository. It would be a dependency (II.8),
+  and it would pass each noun that is also a verb.
+- At `815ec08c`, outside `ricysoho`, the reader reports 5,942 docs. That is 1,511 in
+  `dance_ontology`, 1,207 in `knoller`, 1,135 in `audit` and 783 in `rictadni`. It is also 661 in
+  `pga_visualiser`, 567 in `pga_benchmark`, 74 in `assayer` and 4 at the root. 207 of them are
+  docs of types. Measured with the reader of this change, over each `.nim`, `.nims` and `.nimble`
+  file that git lists.
+- Verified by `suites/test_verbs.nim`.
+- Cost: a word that is a verb and a noun passes as either, as `Name` or `Report`. Reading holds
+  that it states a purpose.
+- Cost: a verb that is not on the list is reported. The list grows by a pull request of knoller.
+- Cost: the reader does not know which project keeps its prose in its own language. Its caller
+  skips each such project (`prose_own.nim` of `curator/audit`).
+
 ## Claims
 
 **A comment opens with a capital and closes with a period, and each path, literal and name in it
