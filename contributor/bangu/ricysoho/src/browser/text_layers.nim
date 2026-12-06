@@ -24,8 +24,9 @@ import std/[algorithm, jsffi, options, sequtils, sets, sugar, unicode]
 from std/strutils import join, parseEnum, replace
 
 import ../ricysoho/[grammar, layers, names, prose, stream]
-from ../ricysoho/nif import toNif
+from ../ricysoho/nif import spelling, toNif
 from ../ricysoho/places import toPlaces
+from ../ricysoho/tanru import Refusal
 import ./[editor, lessons, samples_layers]
 from ./draw import nil
 
@@ -72,6 +73,10 @@ type  # lo klesi pe le se tcidu pe le papri
       ## le stuzi pe le pamoi lerfu pe le lerfu .a le sinxa poi sinxa le valsi
       ##   .i li -1 va'o lo nu no lerfu .e no sinxa cu sinxa le valsi
     sign_e*: int  ## le stuzi poi lidne le romoi lerfu pe le sinxa
+    refusal*: int
+      ## le krinu be lo nu le valsi cu to'e curmi to `Refusal` toi
+      ##   .i li -1 va'o lo nu le valsi cu curmi
+    detail*: cstring  ## le lerfu .a le tarmi poi srera to `Reading.detail` toi
 
   BarView* = object  ## pa linji pe lo se tcidu
     category*: int
@@ -104,6 +109,15 @@ type  # lo klesi pe le se tcidu pe le papri
     stop*: int
       ## lo stuzi poi le gerna cu sisti bu'u ke'a
       ##   .i li -1 va'o lo nu le gerna na sisti
+    is_open*: bool
+      ## le gerna cu sisti bu'u le fanmo be le selci'a
+      ##   .i se ki'u bo le jufra na mulno gi'e na srera
+    opened*: int
+      ## le stuzi pe le valsi poi le javni poi ca'o kalri cu krasi bu'u ke'a to `Stop.opened` toi
+      ##   .i li -1 va'o lo nu le gerna na sisti
+    rule*: cstring  ## le javni poi le gerna cu sisti bu'u ke'a
+    wanted*: seq[cstring]  ## ro javni poi le gerna cu denpa ke'a to `Stop.wanted` toi
+    expected*: seq[cstring]  ## ro genvla poi le gerna cu ka'e tcidu ke'a bu'u le stuzi
     is_moved*: bool  ## le se tcidu cu muvdu ja'i pa cenba gi'e na se tcidu
     nif*: cstring
       ## le selci'a be fi `NIF` be'o poi le tricu cu jarco ke'a
@@ -198,6 +212,11 @@ proc texted(text: cstring): JsObject {.importjs: "document.createTextNode(#)".}
   ## zbasu pa dacti pe lo selci'a
 proc append(parent, child: JsObject) {.importjs: "#.append(#)".}
   ## jmina `child` le fanmo be `parent`
+proc changedOn(node: JsObject) {.importjs:
+  "#.dispatchEvent(new Event('change', { bubbles: true }))".}
+  ## rinka pa nu cenba be `node` ta'i le samtci
+proc scrolledIntoView(node: JsObject) {.importjs: "#.scrollIntoView({ block: 'nearest' })".}
+  ## muvdu le dacti fi le se viska
 proc prepend(parent, child: JsObject) {.importjs: "#.prepend(#)".}
   ## jmina `child` le krasi be `parent`
 proc removed(node: JsObject) {.importjs: "#.remove()".}
@@ -285,6 +304,10 @@ var  # lo selra'e pe le papri pe lo nu ciska
   IS_STRUCTURE = false  ## le papri cu jarco le tricu
   TAB_SHOWN = cstring("boxes")  ## le pagbu be le tricu poi se jarco
   STACK: seq[Key]  ## ro cuxna poi pu se cuxna ca lo nu `Alt+↑` cuxna lo barda pagbu
+  IS_PAUSED = false
+    ## le prenu cu sisti lo nu cenba le selci'a ze'a `PAUSE_OPEN`
+    ##   .i le papri cu jarco pa jufra poi na mulno va'o la'e di'u po'o
+  TIMER_PAUSE = 0  ## le temci poi jarco lo jufra poi na mulno ba lo nu le prenu cu sisti
 
 
 
@@ -316,21 +339,30 @@ proc toModel*(text: cstring, is_placed = false, is_structured = false): Model =
   ##   .i va'o lo nu `is_placed` jetnu kei tcidu ji'a le stuzi poi ro sumti cu zvati ke'a
   ##   .i le papri pe lo linji cu jarco no stuzi gi'e se ki'u bo tcidu no stuzi
   ##   .i va'o lo nu `is_structured` jetnu kei ciska ji'a le selci'a be fi `NIF` mu'i le tricu
+  template start(at: int): int =
+    ## le stuzi pe le pamoi valsi pe le pagbu `at` .a le fanmo be le selci'a
+    if at < reading.units.len and reading.units[at].words.len > 0:
+      result.words[reading.units[at].words[0]].s
+    else: text.lengthUnits
   let
     source = $text
     reading = source.readTextMarked
     layers = reading.toLayers
     units = source.unitsByByte
   result = Model(text: text, rows: layers.rows, nodes: reading.tree.counted, stop: -1,
-      nif: if is_structured: cstring(reading.toNif) else: cstring(""))
+      opened: -1, nif: if is_structured: cstring(reading.toNif) else: cstring(""))
   for occurrence in reading.occurrences:
-    let sign = occurrence.sign
+    let
+      sign = occurrence.sign
+      word = occurrence.reading
     result.words.add Word(s: units[min(occurrence.start, source.len)],
-        e: units[min(occurrence.finish, source.len)], group: ord(occurrence.reading.toGroup),
-        gloss: cstring(occurrence.reading.toGloss), text: cstring(occurrence.text),
+        e: units[min(occurrence.finish, source.len)], group: ord(word.toGroup),
+        gloss: cstring(word.toGloss), text: cstring(occurrence.text),
         spoken: cstring(occurrence.toSpoken),
         sign_s: if sign.isSome: units[min(sign.get.a, source.len)] else: -1,
-        sign_e: if sign.isSome: units[min(sign.get.b + 1, source.len)] else: -1)
+        sign_e: if sign.isSome: units[min(sign.get.b + 1, source.len)] else: -1,
+        refusal: if word.is_word: -1 else: ord(word.refusal),
+        detail: if word.is_word: cstring("") else: cstring(word.detail))
   for bar in layers.bars:
     result.bars.add BarView(category: ord(bar.category), first: bar.first, last: bar.last,
         parent: bar.parent, height: bar.height, depth: bar.depth, rule: cstring(bar.rule))
@@ -341,9 +373,14 @@ proc toModel*(text: cstring, is_placed = false, is_structured = false): Model =
         unit_last: found.unit.last, basis: ord(found.basis), name: cstring(
           namePlace(reading.occurrences[found.head].toSpoken, found.place).get(NAME_NONE)))
   if reading.tree.stop.isSome:
-    let at = reading.tree.stop.get.at
-    result.stop = if at < reading.units.len and reading.units[at].words.len > 0:
-        result.words[reading.units[at].words[0]].s else: text.lengthUnits
+    # le gerna cu sisti bu'u le pamoi valsi pe pa pagbu .a le fanmo be le selci'a
+    let stop = reading.tree.stop.get
+    result.stop = start(stop.at)
+    result.is_open = stop.at >= reading.units.len
+    result.opened = start(stop.opened)
+    result.rule = cstring(reading.tree.rule)
+    for rule in stop.wanted: result.wanted.add cstring(rule)
+    for terminal in stop.expected: result.expected.add cstring($terminal)
 
 
 
@@ -524,10 +561,18 @@ proc columns(model: Model, chains: seq[seq[int]], names: seq[cstring]): JsObject
       ann_word = drawn()
       ann_gap = drawn()
     # lo valsi poi le gerna cu sisti pu ke'a zi'e poi no linji cu vasru ke'a cu se tcidu no da
+    #   .i le papri pe lo nu ciska cu sinxa le valsi poi le gerna cu sisti bu'u ke'a ku'o .e le
+    #       valsi poi lo jufra poi na mulno cu krasi bu'u ke'a to le cimoi pixra toi
     let
-      after = if word.s >= cut and chains[i].len == 0: cstring(" tail") else: cstring("")
+      after =
+        if IS_EDITOR and not model.is_open and word.s == model.stop: cstring(" stop")
+        elif word.s >= cut and chains[i].len == 0: cstring(" tail")
+        else: cstring("")
       host = spanned("span", cstring("w ") & CLASS_GROUP[Group(word.group)] & after,
           text.slice(word.s, word.e))
+    if IS_EDITOR:
+      host.toggled("opened", model.is_open and word.s == model.opened)
+      host.toggled("bad", word.refusal >= 0 and Refusal(word.refusal).isProblem)
     host.attribute("data-w", cstring($i))
     host.attribute("data-s", cstring($word.s))
     let tx = spanned("span", "tx")
@@ -988,6 +1033,80 @@ proc entried(card: JsObject, definition: cstring) =
   card.append entry
 
 
+func problems(model: Model): seq[int] =
+  ## ro valsi poi srera ta'i le porsi
+  ##   .i le valsi poi le gerna cu sisti bu'u ke'a cu srera va'o lo nu le jufra cu mulno
+  ##   .i pa valsi poi to'e curmi cu srera va'o lo nu `isProblem` jetnu
+  for i, word in model.words:
+    if (word.s == model.stop and not model.is_open) or
+        (word.refusal >= 0 and Refusal(word.refusal).isProblem): result.add i
+
+
+proc removed(view: View, index: int)
+proc shownInStructure()
+
+
+proc faulted(view: View, index: int): JsObject =
+  ## le karda be pa srera to le cimoi pixra pe `D1 c` toi
+  ##   .i le karda cu cusku le srera ta'i lo sampu valsi .e le se denpa be le gerna
+  ##   .i ji'a le karda cu ponse le batke poi vimcu le valsi ku'o .e le batke poi jarco le tricu
+  let
+    model = view.model
+    word = model.words[index]
+    is_refused = word.refusal >= 0
+    spoken = $word.text
+    title = spanned("span", "title",
+        cstring(problemTitle(LANGUAGE_SHOWN, spoken, is_refused))).voiced
+    handle = spanned("span", "handle")
+    top = spanned("div", "top")
+    row = spanned("div", "actions")
+    remove = spanned("button", "danger",
+        cstring(removeLabel(LANGUAGE_SHOWN, spoken, is_refused))).voiced
+    structure = spanned("button", "", said(Caption.ShowStructure, "")).voiced
+  result = spanned("section", "card problem")
+  title.attribute("data-chosen", cstring("w" & $index))
+  handle.attribute("aria-hidden", "true")
+  result.append handle
+  top.append title
+  top.append closing()
+  result.append top
+  if is_refused:
+    result.append spanned("p", "meaning",
+        cstring(REFUSALS[Refusal(word.refusal)][LANGUAGE_SHOWN])).voiced
+  else:
+    let
+      found = word.spoken.toMeaning
+      meaning = spanned("p", "meaning")
+      waited = spanned("div", "waited")
+    meaning.append spanned("b", "", word.text).lojbanic
+    meaning.append texted(" · ")
+    meaning.append(if found.isSome and found.get.gloss.lengthUnits > 0:
+        spanned("span", "", found.get.gloss)
+      else: spanned("span", "", said(Caption.None, LESSON_NONE)).voiced)
+    result.append meaning
+    waited.append spanned("span", "heading", said(Caption.Waited, "")).voiced
+    waited.append spanned("p", "", cstring(waitedLine(LANGUAGE_SHOWN, model.wanted.mapIt($it),
+        model.expected.mapIt($it)))).voiced
+    result.append waited
+  for button in [remove, structure]:
+    button.attribute("type", "button")
+    row.append button
+  remove.listened("click", proc(event: JsObject) =
+    discard event.stopPropagation()
+    view.removed(index))
+  structure.listened("click", proc(event: JsObject) =
+    discard event.stopPropagation()
+    shownInStructure())
+  result.append row
+  let raw = spanned("p", "raw", cstring(
+    if is_refused:
+      "srera · " & spoken & " · " & Refusal(word.refusal).spelling &
+          (if word.detail.lengthUnits > 0: " · " & $word.detail else: "")
+    else: rawLine(some(spoken), model.wanted.mapIt($it), $model.rule)))
+  raw.attribute("lang", "jbo")
+  result.append raw
+
+
 proc carded(view: View, key: Option[Key]) =
   ## ctuca le se cuxna ne'i pa karda poi zvati le pritu be le se ciska to `D1 c` pe `#1186` toi
   ##   .i le karda cu jarco le se cuxna .e le klesi .e le glico valsi .e ro stuzi
@@ -998,6 +1117,9 @@ proc carded(view: View, key: Option[Key]) =
   for node in DOCUMENT_PAGE.queryAll(".page"): node.toggled("carded", key.isSome)
   if key.isNone:
     host.replaced spanned("p", "start", said(Caption.Start, LESSON_START)).voiced
+    return
+  if key.get.is_word and key.get.index in view.model.problems:
+    host.replaced view.faulted(key.get.index)
     return
   let
     chosen = key.get
@@ -1194,7 +1316,9 @@ proc highlighted(view: View, key: Option[Key]) =
   ## carmi ro linji .e ro valsi poi le cuxna cu vasru ke'a
   let (bars, first, last) = view.reach(key)
   for node in view.box.queryAll(".hl"): node.toggled("hl", false)
-  view.box.toggled("dimmed", key.isSome)
+  # pa srera poi se cuxna cu ganlo no valsi ki'u lo nu le karda cu cusku le jufra poi vasru ke'a
+  view.box.toggled("dimmed", key.isSome and not (key.get.is_word and
+      key.get.index in view.model.problems))
   for bar in bars:
     for node in view.box.queryAll(cstring("[data-b=\"" & $bar & "\"]")): node.toggled("hl", true)
   for word in first .. last:
@@ -1768,7 +1892,10 @@ func shifted*(model: Model, low, high: int, inserted: cstring, text: cstring): M
   result = Model(text: text, rows: model.rows, nodes: model.nodes, sentences: model.sentences,
       stop: (if model.stop < 0: -1 elif model.stop >= high: model.stop + d
         else: min(model.stop, low)),
-      is_moved: true, nif: model.nif)
+      is_open: model.is_open, opened: (if model.opened < 0: -1
+        elif model.opened >= high: model.opened + d else: min(model.opened, low)),
+      rule: model.rule, wanted: model.wanted, expected: model.expected, is_moved: true,
+      nif: model.nif)
   var
     index = newSeq[int](model.words.len)
     after = 0
@@ -1792,7 +1919,8 @@ func shifted*(model: Model, low, high: int, inserted: cstring, text: cstring): M
     result.words.add Word(s: s, e: e, group: word.group, gloss: word.gloss,
         text: text.slice(s, e), spoken: if is_kept: word.spoken else: text.slice(s, e),
         sign_s: if is_kept: word.sign_s + shift else: -1,
-        sign_e: if is_kept: word.sign_e + shift else: -1)
+        sign_e: if is_kept: word.sign_e + shift else: -1, refusal: word.refusal,
+        detail: word.detail)
   var kept = newSeq[int](model.bars.len)
   for k, bar in model.bars:
     kept[k] = -1
@@ -1831,6 +1959,33 @@ func sentenceAt(model: Model, word: int): int =
     if $model.words[k].gloss in ["I", "NIhO"]: inc result
 
 
+proc tallied(model: Model) =
+  ## jarco le klani be lo srera .e le jufra poi na mulno ne'i le sarji to le cimoi pixra toi
+  ##   .i pa jufra poi na mulno cu se jarco va'o lo nu `IS_PAUSED` jetnu po'o
+  ##   .i le linji pe le klani be lo jufra cu se jarco va'o lo nu no srera .e no jufra poi na
+  ##       mulno cu se jarco
+  let group = byId("problems")
+  if group.isNull: return
+  let
+    count = model.problems.len
+    is_open = model.is_open and IS_PAUSED
+  group.hidden = count == 0 and not is_open
+  # le linji pe le klani be lo jufra cu zvati le liste pe le samtci poi tcidu le papri
+  for node in DOCUMENT_PAGE.queryAll(".state"): node.toggled("hidden-text", count > 0 or is_open)
+  byId("count-problems").hidden = count == 0
+  byId("count-problems-text").textContent = cstring(problemsLine(LANGUAGE_SHOWN, count))
+  byId("count-open").hidden = not is_open
+  byId("next-problem").hidden = count == 0
+  for node in DOCUMENT_PAGE.queryAll(".page"): node.toggled("unfinished", is_open)
+  let note = byId("unfinished-text")
+  note.textContent = ""
+  if not is_open: return
+  for word in model.words:
+    if word.s != model.opened: continue
+    note.textContent = cstring(unfinishedLine(LANGUAGE_SHOWN, $word.text, $model.rule,
+        model.wanted.mapIt($it), model.expected.mapIt($it)))
+
+
 proc status(model: Model) =
   ## ciska le linji poi cusku le se tcidu
   let shown = byId("status")
@@ -1842,12 +1997,28 @@ proc status(model: Model) =
       if model.stop >= 0: some(model.stop) else: none(int)))
   # le papri pe lo nu ciska cu cusku lo klani be lo jufra .e lo srera po'o ne'i le sarji
   #   .i le linji poi kancu ro valsi .e ro linji cu se jarco ca lo nu le pevycpu cu zvati le linji
+  #   .i pa jufra poi na mulno cu na srera to le cimoi pixra toi
   if IS_EDITOR:
+    let count = model.problems.len
     shown.textContent = cstring(summaryLine(LANGUAGE_SHOWN, if model.words.len == 0: 0
-        else: model.sentenceAt(model.words.high), refused + ord(model.stop >= 0)))
+        else: model.sentenceAt(model.words.high), count))
     shown.attribute("title", counts)
-  else: shown.textContent = counts
-  shown.toggled("bad", model.stop >= 0 or refused > 0)
+    shown.toggled("bad", count > 0)
+    model.tallied
+  else:
+    shown.textContent = counts
+    shown.toggled("bad", model.stop >= 0 or refused > 0)
+
+
+proc paused() =
+  ## mipri lo jufra poi na mulno gi'e jarco ri ba lo nu le prenu cu sisti lo nu ciska ze'a
+  ##     `PAUSE_OPEN`
+  ##   .i lo selci'a poi ca'o se ciska cu na srera to le cimoi pixra toi
+  IS_PAUSED = false
+  unlater(TIMER_PAUSE)
+  TIMER_PAUSE = later(proc() =
+    IS_PAUSED = true
+    if not CURRENT.is_moved: CURRENT.tallied, PAUSE_OPEN)
 
 
 proc drawn*(model: Model, keep: Option[(int, int, bool)]) =
@@ -1855,7 +2026,9 @@ proc drawn*(model: Model, keep: Option[(int, int, bool)]) =
   if IS_COMPOSING: return
   # pa cnino selci'a cu ponse lo drata valsi .e lo drata linji
   #   .i ki'u bo `narrowed` cu cuxna no pagbu be le pu selci'a
-  if model.text != CURRENT.text: STACK.setLen 0
+  if model.text != CURRENT.text:
+    STACK.setLen 0
+    if IS_EDITOR: paused()
   CURRENT = model
   if not DRAWING.isNil:
     unframed(DRAWING.raf)
@@ -2320,6 +2493,51 @@ proc wiredStructure() =
     boxes.listened(name, proc(event: JsObject) = pointed(nil, false))
 
 
+proc problemNext() =
+  ## cuxna le srera poi lidne le se cuxna .a le pamoi srera
+  ##   .i le cuxna cu jarco le karda be le srera gi'e muvdu le valsi fi le se viska
+  if DRAWING.isNil: return
+  let found = CURRENT.problems
+  if found.len == 0: return
+  let
+    clicked = DRAWING.clicked
+    at = if clicked.isSome and clicked.get.is_word: clicked.get.index else: -1
+  var next = found[0]
+  for index in found:
+    if index > at:
+      next = index
+      break
+  STACK.setLen 0
+  DRAWING.picked(Key(is_word: true, index: next))
+  let host = DRAWING.box.querySelector(cstring("[data-w=\"" & $next & "\"]"))
+  if not host.isNull: host.scrolledIntoView
+
+
+proc removed(view: View, index: int) =
+  ## vimcu pa valsi poi srera .e pa kunti lerfu poi lamji ke'a
+  let
+    word = view.model.words[index]
+    text = view.model.text
+  var (low, high) = (word.s, word.e)
+  if high < text.lengthUnits and text.slice(high, high + 1) == " ": inc high
+  elif low > 0 and text.slice(low - 1, low) == " ": dec low
+  acted(Action.Close)
+  edited(low, high, "", "deleteContent", none((int, int, bool)))
+
+
+proc shownInStructure() =
+  ## jarco le tricu pe le jufra poi vasru le srera poi se cuxna
+  ##   .i pa nu samcu'a le batke pe le tricu cu ganlo le karda
+  ##   .i se ki'u bo le papri cu cenba le batke ta'i pa nu cenba po'o
+  let toggle = byId("show-structure")
+  if not toggle.checked.to(bool):
+    toggle.checked = true
+    toggle.changedOn
+  structured()
+  let panel = byId("structure")
+  if not panel.isNull: panel.scrolledIntoView
+
+
 proc acted(action: Action) =
   ## zukte le se zukte poi pa batke .a pa nu danre cu cpedu ke'a
   case action
@@ -2332,6 +2550,7 @@ proc acted(action: Action) =
     spoke(if LANGUAGE_SHOWN == Language.English: Language.Lojban else: Language.English)
   of Action.Wider: widened()
   of Action.Narrower: narrowed()
+  of Action.Next: problemNext()
   of Action.Close:
     STACK.setLen 0
     if not DRAWING.isNil: DRAWING.closed
@@ -2351,6 +2570,11 @@ proc wiredEditorPage() =
     let code = node.attributeOf("data-language")
     capture code:
       node.listened("click", proc(event: JsObject) = spoke(toLanguage($code)))
+  # le klani be lo srera .e le batke pe le bavla'i srera cu cuxna le bavla'i srera
+  for id in [cstring("count-problems"), cstring("next-problem")]:
+    byId(id).listened("click", proc(event: JsObject) =
+      discard event.stopPropagation()
+      acted(Action.Next))
   # `aria-keyshortcuts` cu zvati le batke poi ka'e ponse le cuxna pe le skami
   #   .i le dizlo cu jarco le batke pe le skami ro prenu
   for node in DOCUMENT_PAGE.queryAll("[data-shortcut]"):

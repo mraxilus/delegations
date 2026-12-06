@@ -12,6 +12,7 @@ import std/[asyncjs, jsffi, options, sequtils, strutils]
 
 import ../../src/browser/[editor, text_layers]
 from ../../src/ricysoho/layers import Group
+from ../../src/ricysoho/tanru import Refusal
 import ./report
 
 
@@ -31,6 +32,13 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   TEXT_TAG = "mi djica lo nu klama fi lo zarci .i mi klama"
     ## le selci'a cu vasru re jufra
     ##   .i lo cmavo be `FA` cu punji lu lo zarci li'u le cimoi stuzi to `CLL 9.3` toi
+  TEXT_PROBLEM = "lo mlatu xyzzq cu cu klama"
+    ## pa valsi poi to'e curmi .e le selci'a pe le cimoi pixra pe le pixra be le papri
+    ##   .i le gerna cu sisti bu'u le remoi valsi po'u zo cu
+  TEXT_CLEAN = "lo mlatu cu klama"  ## le selci'a ba lo nu le papri cu vimcu le srera
+  TEXT_OPEN = "mi klama le"
+    ## pa jufra poi na mulno to le cimoi pixra toi
+    ##   .i zo le cu krasi pa sumti poi na mulno
   WAIT_MOST = 600  ## lo klani be lo nu le cipra cu denpa pa se tcidu ta'i pa pixra
 
 
@@ -56,12 +64,31 @@ proc inputted(editor: JsObject, kind, text: cstring) {.importjs:
 proc hovered(node: JsObject) {.importjs:
   "#.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))".}
   ## rinka lo nu le pevycpu cu zvati le dacti
+proc faked(pause: int) {.importjs: "(function(p) { var real = window.setTimeout, " &
+    "clear = window.clearTimeout; window.pausesHeld = {}; window.pauseNext = 1e9; " &
+    "window.setTimeout = function(f, ms) { if (ms !== p) return real.apply(window, arguments); " &
+    "var id = window.pauseNext++; window.pausesHeld[id] = f; return id; }; " &
+    "window.clearTimeout = function(id) { if (id in window.pausesHeld) " &
+    "delete window.pausesHeld[id]; else clear(id); }; })(#)".}
+  ## basti lo temci poi le cipra cu muvdu ke'a ro temci be `pause` ku'o to `IX.12` toi
+proc fired(): int {.importjs: "(function() { var ids = Object.keys(window.pausesHeld); " &
+    "ids.forEach(function(id) { var f = window.pausesHeld[id]; delete window.pausesHeld[id]; " &
+    "f(); }); return ids.length; })()".}
+  ## muvdu le temci fi le fanmo be ro temci poi denpa gi'e jarco le klani be ri
 proc stored(): cstring {.importjs: "(function() { try { return localStorage.getItem(" &
     "'ricysoho-language') || ''; } catch (e) { return ''; } })()".}
   ## le bangu poi le papri cu ralte ke'a
 proc forgotten() {.importjs: "(function() { try { localStorage.removeItem(" &
     "'ricysoho-language'); } catch (e) {} })()".}
   ## vimcu le bangu poi le papri pu ralte ke'a
+
+
+proc pressed(selector: cstring): bool =
+  ## samcu'a le pamoi dacti poi mapti `selector` gi'e jdice lo du'u le dacti cu zasti
+  let node = DOCUMENT.querySelector(selector)
+  if node.isNull: return false
+  discard node.click()
+  true
 
 
 proc chosenKey(): string =
@@ -390,6 +417,100 @@ proc runSuite() {.async.} =
   expectThat DOCUMENT.getElementById("structure").hidden.to(bool), "Alt+U hides structure"
   editor.keyed("Escape", "Escape", false, false)
   ended "Structure gives boxes of sentence at word, its trail, tree and NIF, tied to text"
+
+  faked(PAUSE_OPEN)
+  drawn(cstring(TEXT_PROBLEM).toModel(true), none((int, int, bool)))
+  await settled()
+  let
+    refused = wordAt("xyzzq")
+    stopped = current().words.len - 2
+  expectThat current().words[stopped].s == current().stop and $current().words[stopped].text ==
+      "cu", "parser stops at second cu"
+  expectThat attributed(cstring("#editor [data-w=\"" & $stopped & "\"]"), "class").contains(
+      "stop") and not attributed(cstring("#editor [data-w=\"" & $(stopped - 1) & "\"]"),
+      "class").contains("stop"), "word where parser stops takes red mark, and no other word"
+  expectThat attributed(cstring("#editor [data-w=\"" & $refused & "\"]"), "class").contains(
+      "bad"), "refused word takes red mark"
+  expectThat not DOCUMENT.getElementById("problems").hidden.to(bool) and
+      shown("#count-problems-text") == problemsLine(Language.English, 2) and
+      DOCUMENT.getElementById("count-open").hidden.to(bool) and
+      attributed(".state", "class").contains("hidden-text"),
+      "bar counts problems in place of sentences"
+  expectThat pressed("#next-problem"), "next problem is there to press"
+  expectThat chosenKey() == "w" & $refused, "next problem opens first problem"
+  expectThat shown("#lesson .card.problem .title") ==
+      problemTitle(Language.English, "xyzzq", true) and shown("#lesson .meaning") ==
+      REFUSALS[Refusal(current().words[refused].refusal)][Language.English],
+      "card of refused word says why parser refuses it"
+  editor.keyed(cstring(SHORTCUTS[Action.Next].code), "", true, false)
+  expectThat chosenKey() == "w" & $stopped, "Alt+N opens next problem"
+  expectThat shown("#lesson .card.problem .title") == problemTitle(Language.English, "cu", false),
+      "card names word that has no place"
+  expectThat shown("#lesson .waited p") == waitedLine(Language.English,
+      current().wanted.mapIt($it), current().expected.mapIt($it)) and
+      shown("#lesson .waited p").startsWith("a predicate: a brivla"),
+      "card says in plain words what parser waited for"
+  expectThat shown("#lesson .raw") == "srera · cu · nitcu bridi-tail · ne'i sentence",
+      "card gives line of parser, as mock-up does"
+  expectThat DOCUMENT.querySelector("#editor .dimmed").isNull, "problem dims no word"
+  editor.keyed(cstring(SHORTCUTS[Action.Next].code), "", true, false)
+  expectThat chosenKey() == "w" & $refused, "next problem after last goes back to first"
+  expectThat pressed("[data-language=\"jbo\"]"),
+      "control is there to press: " & "[data-language=\"jbo\"]"
+  expectThat shown("#count-problems-text") == problemsLine(Language.Lojban, 2),
+      "count of problems takes Lojban"
+  expectThat pressed("[data-language=\"en\"]"),
+      "control is there to press: " & "[data-language=\"en\"]"
+  editor.keyed(cstring(SHORTCUTS[Action.Next].code), "", true, false)
+  expectThat pressed("#lesson .card.problem .actions button:not(.danger)"),
+      "control is there to press: " & "#lesson .card.problem .actions button:not(.danger)"
+  expectThat DOCUMENT.getElementById("show-structure").checked.to(bool) and
+      not DOCUMENT.getElementById("structure").hidden.to(bool),
+      "show in structure opens structure"
+  expectThat pressed("#lesson .card.problem .danger"),
+      "control is there to press: " & "#lesson .card.problem .danger"
+  await settled()
+  expectThat chosenKey() == "" and shown("#count-problems-text") ==
+      problemsLine(Language.English, 1), "remove closes card, and one problem stays"
+  expectThat pressed("#next-problem"), "next problem is there to press"
+  expectThat pressed("#lesson .card.problem .danger"),
+      "control is there to press: " & "#lesson .card.problem .danger"
+  await settled()
+  expectThat $current().text == TEXT_CLEAN, "remove takes each problem word and its space away"
+  expectThat DOCUMENT.getElementById("problems").hidden.to(bool) and
+      not attributed(".state", "class").contains("hidden-text") and
+      shown("#status") == summaryLine(Language.English, 1, 0), "clean text counts no problems"
+  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  await settled()
+  ended "Problems show in red, open card in plain words, and next, remove and structure act"
+
+  drawn(cstring(TEXT_OPEN).toModel(true), none((int, int, bool)))
+  await settled()
+  let opened = wordAt("le")
+  expectThat current().is_open and current().opened == current().words[opened].s,
+      "unfinished sentence opens at le"
+  expectThat DOCUMENT.getElementById("problems").hidden.to(bool) and
+      not attributed(".page", "class").contains("unfinished"),
+      "unfinished sentence shows nothing before pause"
+  expectThat fired() == 1, "text waits for one pause"
+  expectThat not DOCUMENT.getElementById("count-open").hidden.to(bool) and
+      DOCUMENT.getElementById("count-problems").hidden.to(bool) and
+      attributed(".page", "class").contains("unfinished") and attributed(cstring(
+      "#editor [data-w=\"" & $opened & "\"]"), "class").contains("opened"),
+      "pause shows unfinished sentence in amber, and counts no problem"
+  expectThat shown("#unfinished-text") == unfinishedLine(Language.English, "le", $current().rule,
+      current().wanted.mapIt($it), current().expected.mapIt($it)),
+      "note says which word starts what, and what parser waits for"
+  editor.focused
+  let ending = current().text.len
+  selected(ending, ending)
+  editor.inputted("insertText", " ")
+  await settled()
+  expectThat not attributed(".page", "class").contains("unfinished") and
+      DOCUMENT.getElementById("problems").hidden.to(bool), "next edit hides unfinished sentence"
+  expectThat fired() == 1, "edit waits for a new pause"
+  expectThat attributed(".page", "class").contains("unfinished"), "new pause shows it again"
+  ended "Unfinished sentence shows in amber only after pause, and not as problem"
 
   reportEnd(if countFailures() > 0: 1 else: 0)
 

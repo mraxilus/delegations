@@ -8,7 +8,8 @@
 import std/[options, sequtils, strutils, unittest]
 
 import ../../src/browser/editor
-import ../../src/ricysoho/[layers, places, prose]
+import ../../src/ricysoho/[grammar, layers, places, prose, selmaho]
+from ../../src/ricysoho/tanru import Reading, Refusal, readWord
 
 
 const  # lo stodi pe le cipra pe le papri
@@ -24,6 +25,10 @@ const  # lo stodi pe le cipra pe le papri
     ## lo cmavo be `PA` pe ro lerfu pe `0` bi'o `9` to `CLL 18.2` toi
   PLACE_MOST = 12  ## lo traji stuzi .e lo traji namcu poi le cipra cu cipra ke'a
   NAMES = [none(string), some("destination")]  ## lo glico cmene poi le cipra cu cipra ke'a
+  EXAMPLE_LEAD = "a word such as "  ## le selci'a poi lidne lo mupli be lo cmavo ne'i `examples`
+  TEXT_PROBLEM = "lo mlatu cu cu klama"
+    ## le selci'a pe le cimoi pixra pe le pixra be le papri
+    ##   .i le gerna cu sisti bu'u le remoi valsi po'u zo cu
 
 
 func readOrdinal(text: string): Option[int] =
@@ -178,6 +183,81 @@ suite "Internal: Editor":
           checkpoint $language & " " & $sentences & " " & $problems
           check parts.len == 2 and parts[0].startsWith($sentences & " ")
           check parts[1].startsWith(if problems == 0: "no " else: $problems & " ")
+
+  test "Count of problems takes its plural in English, and Lojban counts bare":
+    check problemsLine(Language.English, 1) == "1 problem"
+    check problemsLine(Language.English, 2) == "2 problems"
+    check problemsLine(Language.Lojban, 1) == "1 srera"
+    check problemsLine(Language.Lojban, 2) == "2 srera"
+
+  test "Title and button of problem name its word, and Lojban quotes no refused text":
+    check problemTitle(Language.English, "cu", false) == "This cu has no place here"
+    check problemTitle(Language.Lojban, "cu", false) == "zo cu na mapti le stuzi"
+    check problemTitle(Language.English, "xyzzq", true) == "xyzzq is not a Lojban word"
+    check removeLabel(Language.English, "cu", false) == "Remove this cu"
+    check removeLabel(Language.Lojban, "cu", false) == "vimcu zo cu"
+    check "xyzzq" notin problemTitle(Language.Lojban, "xyzzq", true)
+    check "xyzzq" notin removeLabel(Language.Lojban, "xyzzq", true)
+
+  test "Each refusal has a plain reason in both languages, and only quotation and fa'o pass":
+    for refusal in Refusal:
+      checkpoint $refusal
+      check REFUSALS[refusal][Language.English].endsWith(".")
+      check REFUSALS[refusal][Language.Lojban].len > 0
+      check REFUSALS.toSeq.countIt(it[Language.English] ==
+          REFUSALS[refusal][Language.English]) == 1
+    check Refusal.toSeq.filterIt(not it.isProblem) == @[Refusal.Foreign, Refusal.Faho]
+
+  test "Example of each selma'o reads as a cmavo of that selma'o, by its name":
+    for selmaho in Selmaho:
+      let text = examples(Language.English, [$selmaho])
+      checkpoint $selmaho & ": " & text
+      check text.startsWith(EXAMPLE_LEAD)
+      let reading = text[EXAMPLE_LEAD.len .. ^1].readWord
+      check reading.is_word and reading.selmaho == some(selmaho)
+
+  test "Examples put brivla and names first, then cmavo by group, and stop at five":
+    check examples(Language.English, ["SE", "PU", "NA", "BRIVLA", "GOhA", "JAI", "ME", "NUhA",
+        "COI"]) == "a brivla, or a word such as go'a, jai, me, nu'a, se …"
+    check examples(Language.English, ["LE", "CMENE"]) == "a name, or a word such as le"
+    check examples(Language.English, ["BRIVLA"]) == "a brivla"
+    check examples(Language.English, ["KOhA", "CMENE", "BRIVLA"]) ==
+        "a brivla, a name, or a word such as ko'a"
+    check examples(Language.Lojban, ["SE", "BRIVLA"]) == "lo brivla .a zo se"
+
+  test "Plain name of rule follows its kind, with its article in English":
+    check plain(Language.English, "bridi-tail") == some("a predicate")
+    check plain(Language.English, "sumti-6") == some("an argument")
+    check plain(Language.Lojban, "sumti-6") == some("sumti")
+    check plain(Language.English, "sumti-tail") == none(string)
+
+  test "Waited and unfinished lines name each plain rule once, then words parser can read":
+    check waitedLine(Language.English, ["bridi-tail"], ["BRIVLA", "SE"]) ==
+        "a predicate: a brivla, or a word such as se"
+    check waitedLine(Language.English, ["sumti-tail"], ["BRIVLA"]) == "a brivla"
+    check waitedLine(Language.English, ["bridi-tail", "bridi-tail-1"], ["SE"]) ==
+        "a predicate: a word such as se"
+    check unfinishedLine(Language.English, "le", "sumti-6", ["sumti-tail"], ["BRIVLA"]) ==
+        "Unfinished: le starts an argument and waits for a brivla."
+    check unfinishedLine(Language.English, "lo", "sentence", ["bridi-tail"], ["BAI", "SE", "GOhA",
+        "JAI", "ME", "NUhA"]) ==
+        "Unfinished: lo starts a sentence and waits for a predicate: a word such as go'a, jai, " &
+        "me, nu'a, se …"
+    check unfinishedLine(Language.Lojban, "le", "sumti-6", ["sumti-tail"], ["BRIVLA"]) ==
+        "na mulno: zo le cfagau lo sumti gi'e denpa lo brivla"
+
+  test "Problem of mock-up screen 3 waits for predicate, and raw line names word and rule":
+    let stop = TEXT_PROBLEM.readTextMarked.tree.stop
+    check stop.isSome
+    let expected = stop.get.expected.mapIt($it)
+    check stop.get.wanted == @["bridi-tail"]
+    check waitedLine(Language.English, stop.get.wanted, expected) ==
+        "a predicate: a brivla, or a word such as go'a, jai, me, nu'a, se …"
+    check rawLine(some("cu"), stop.get.wanted, "sentence") ==
+        "srera · cu · nitcu bridi-tail · ne'i sentence"
+    check rawLine(none(string), ["sumti-tail"], "sumti-6") ==
+        "na mulno · nitcu sumti-tail · ne'i sumti-6"
+    check rawLine(some("cu"), [], "sentence") == "srera · cu · ne'i sentence"
 
   test "Bridi gives its own places by order, tag and link, and no others":
     check Basis.toSeq.filterIt(it.isBridiPlace) == @[Basis.Order, Basis.Tag, Basis.Linked]

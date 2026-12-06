@@ -3,25 +3,35 @@
 ##   .i ro se zukte pe le papri cu ponse pa batke ja'i `D5`
 ##   .i no batke cu pilno lo sinxa pe pa samtci po'o mu'u `⌘`
 ##
-##   |----------------|-------------------------------------------------------------------------|
-##   | lo cmene       | lo smuni                                                                |
-##   |----------------|-------------------------------------------------------------------------|
-##   | `Language`     | le bangu pe le cmene pe le papri                                        |
-##   | `Caption`      | pa cmene pe le papri                                                    |
-##   | `Action`       | pa se zukte poi ponse pa batke                                          |
-##   | `CAPTIONS`     | ro cmene ta'i re bangu                                                  |
-##   | `SHORTCUTS`    | le batke be ro se zukte                                                 |
-##   | `KINDS`        | le cmene be ro girzu be lo valsi ta'i re bangu                          |
-##   | `PLAINS`       | le sampu cmene be ro klesi be lo linji ta'i re bangu                    |
-##   | `ofBrivla`     | le cmene be pa stuzi be pa brivla ne'i lo tanxe be le tricu             |
-##   | `described`    | lo jbocme be pa stuzi ja'i `CLL 9.4`                                    |
-##   | `labeled`      | le cmene be pa stuzi ne'i lo linji                                      |
-##   | `filled`       | le selci'a poi cusku le stuzi poi pa sumti cu zvati ke'a                |
-##   | `tagged`       | le selci'a poi cusku lo nu pa cmavo be `FA` cu punji pa sumti pa stuzi  |
-##   | `statusLine`   | le linji poi cusku le se tcidu                                          |
-##   | `summaryLine`  | le linji poi cusku le klani be lo jufra .e lo srera ne'i le sarji       |
-##   | `ariaKeys`     | le batke ta'i le javni pe `aria-keyshortcuts`                           |
-##   |----------------|-------------------------------------------------------------------------|
+##   |------------------|--------------------------------------------------------------------------|
+##   | lo cmene         | lo smuni                                                                 |
+##   |------------------|--------------------------------------------------------------------------|
+##   | `Language`       | le bangu pe le cmene pe le papri                                         |
+##   | `Caption`        | pa cmene pe le papri                                                     |
+##   | `Action`         | pa se zukte poi ponse pa batke                                           |
+##   | `CAPTIONS`       | ro cmene ta'i re bangu                                                   |
+##   | `SHORTCUTS`      | le batke be ro se zukte                                                  |
+##   | `KINDS`          | le cmene be ro girzu be lo valsi ta'i re bangu                           |
+##   | `PLAINS`         | le sampu cmene be ro klesi be lo linji ta'i re bangu                     |
+##   | `ofBrivla`       | le cmene be pa stuzi be pa brivla ne'i lo tanxe be le tricu              |
+##   | `described`      | lo jbocme be pa stuzi ja'i `CLL 9.4`                                     |
+##   | `labeled`        | le cmene be pa stuzi ne'i lo linji                                       |
+##   | `filled`         | le selci'a poi cusku le stuzi poi pa sumti cu zvati ke'a                 |
+##   | `tagged`         | le selci'a poi cusku lo nu pa cmavo be `FA` cu punji pa sumti pa stuzi   |
+##   | `statusLine`     | le linji poi cusku le se tcidu                                           |
+##   | `isProblem`      | jdice lo du'u pa valsi poi to'e curmi cu srera                           |
+##   | `summaryLine`    | le linji poi cusku le klani be lo jufra .e lo srera ne'i le sarji        |
+##   | `REFUSALS`       | le sampu velski be ro krinu be lo nu to'e curmi pa valsi ta'i re bangu   |
+##   | `problemsLine`   | le klani be lo srera ne'i le sarji                                       |
+##   | `problemTitle`   | le cmene be le karda be pa srera                                         |
+##   | `removeLabel`    | le cmene be le batke poi vimcu le valsi poi srera                        |
+##   | `plain`          | le sampu cmene be pa javni pe `CLL 21.1`                                 |
+##   | `examples`       | lo mupli be lo valsi poi le gerna cu ka'e tcidu ke'a                     |
+##   | `waitedLine`     | le selci'a poi cusku le se denpa be le gerna                             |
+##   | `unfinishedLine` | le selci'a poi cusku pa jufra poi na mulno                               |
+##   | `rawLine`        | le selci'a pe le gerna poi cusku pa srera                                |
+##   | `ariaKeys`       | le batke ta'i le javni pe `aria-keyshortcuts`                            |
+##   |------------------|--------------------------------------------------------------------------|
 ##
 ## ni'o lo jbocme be pa stuzi cu du lo sumti poi le stuzi cu pamoi ne'i ke'a
 ##   .i mu'u zo klama .e le remoi stuzi cu jbocme lu le se klama li'u to `CLL 9.4` toi
@@ -30,9 +40,9 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, strutils]
+import std/[algorithm, options, strutils]
 
-import ../ricysoho/[layers, places]
+import ../ricysoho/[layers, places, selmaho, tanru]
 
 
 type  # lo klesi pe lo cmene .e lo batke
@@ -76,6 +86,10 @@ type  # lo klesi pe lo cmene .e lo batke
     Nif  ## le cmene be le selci'a be fi `NIF`
     StructureHint  ## le selci'a poi skicu le tricu
     Sentence  ## le cmene be pa jufra ne'i le pluta be le tricu
+    Unfinished  ## le klani be lo jufra poi na mulno ne'i le sarji
+    NextProblem  ## le batke poi cuxna le bavla'i srera
+    Waited  ## le cmene be le se denpa be le gerna ne'i le karda be pa srera
+    ShowStructure  ## le batke poi jarco le srera ne'i le tricu
 
   Action* {.pure.} = enum  ## pa se zukte poi ponse pa batke ja'i `D5`
     Places  ## jarco ja mipri lo stuzi
@@ -86,6 +100,7 @@ type  # lo klesi pe lo cmene .e lo batke
     Labels  ## cuxna le drata bangu
     Wider  ## cuxna le barda pagbu
     Narrower  ## cuxna le cmalu pagbu
+    Next  ## cuxna le bavla'i srera
     Close  ## ganlo le ctuca
 
   Shortcut* = object  ## pa batke
@@ -137,6 +152,10 @@ const  # ro cmene .e ro batke
       "ko pencu pa tanxe .i ro valsi pe ke'a cu carmi .i ko muvdu le korbi .i le tanxe pe ke'a " &
       "cu carmi"],
     ["sentence", "jufra"],
+    ["1 unfinished", "1 na mulno"],
+    ["Next problem", "le bavla'i srera"],
+    ["The parser waited for", "le gerna cu denpa"],
+    ["Show in structure", "jarco fi le tricu"],
   ]
     ## ro cmene pe le papri ta'i lo glico .e la lojban.
   SHORTCUTS*: array[Action, Shortcut] = [
@@ -148,6 +167,7 @@ const  # ro cmene .e ro batke
     Shortcut(code: "KeyL", is_alt: true, shown: "Alt+L"),
     Shortcut(code: "ArrowUp", is_alt: true, shown: "Alt+↑"),
     Shortcut(code: "ArrowDown", is_alt: true, shown: "Alt+↓"),
+    Shortcut(code: "KeyN", is_alt: true, shown: "Alt+N"),
     Shortcut(code: "Escape", is_alt: false, shown: "Esc"),
   ]
     ## le batke be ro se zukte
@@ -184,6 +204,35 @@ const  # ro cmene .e ro batke
   ]
     ## le sampu cmene be ro klesi be lo linji ta'i re bangu ne'i le tanxe be le tricu
     ##   .i lo jbocme cu du le cmene pe le ctuca to `lessons.nim` toi
+  REFUSALS*: array[Refusal, array[Language, string]] = [
+    ["It holds no letters.", "vasru no lerfu"],
+    ["It holds a letter that Lojban does not use.", "vasru pa lerfu poi na lojbo"],
+    ["Its apostrophe does not stand between two vowels.", "lo denpa bu na jbini re karsna"],
+    ["Its letters make no kind of Lojban word.", "lo lerfu cu mapti no klesi be lo valsi"],
+    ["Its parts join with the wrong hyphen letter.", "lo lerjo'e na drani"],
+    ["It holds a pair of consonants that Lojban does not allow.",
+      "vasru lo zunsna remei poi na curmi"],
+    ["This name holds la, lai or doi with no consonant before it.",
+      "le cmene cu vasru zo la .a zo lai .a zo doi"],
+    ["It splits into smaller words, so it is not one brivla.", "ka'e se fendi lo cmalu valsi"],
+    ["A short word before it joins it into a lujvo.", "lo cmavo cu gunma ri lo lujvo"],
+    ["Its marks of stress or pause do not split the words in one way.",
+      "lo sinxa be lo porsi be lo valsi cu srera"],
+    ["Its capital letters put stress where the word cannot have it.", "lo brale'u cu srera"],
+    ["Its comma does not stand between two syllables.", "lo slaka bu cu srera"],
+    ["It splits into words in two or more ways.", "ka'e se fendi fo su'o re tadji"],
+    ["This zoi or la'o quote has no end, or holds its own end word.", "le koivla cu srera"],
+    ["zoi or la'o quotes this text, so it need not be Lojban.",
+      "zo zoi .a zo la'o sitna le selci'a"],
+    ["fa'o ends the text, so the parser reads no more.", "zo fa'o fanmo le selci'a"],
+    ["This currency sign touches no number, or two numbers.",
+      "le jdini sinxa cu pencu no namcu .a re namcu"],
+  ]
+    ## le sampu velski be ro krinu be lo nu to'e curmi pa valsi ta'i re bangu to `tanru.nim` toi
+  EXAMPLES_MOST = 5  ## lo klani be lo cmavo poi `examples` cu ciska ke'a
+  PAUSE_OPEN* = 1500
+    ## lo ni le papri cu denpa ta'i lo milsnidu pu lo nu jarco pa jufra poi na mulno
+    ##   .i le cimoi pixra pe le pixra be le papri cu cusku lo milsnidu be li 1500
   CONVERSIONS = ["", "se ", "te ", "ve ", "xe "]
     ## le cmavo be `SE` poi galfi ro stuzi le pamoi stuzi to `CLL 9.4` toi
   DIGITS = ["no", "pa", "re", "ci", "vo", "mu", "xa", "ze", "bi", "so"]
@@ -310,3 +359,112 @@ func toLanguage*(text: string): Language =
   ## le bangu poi lo cmene be ke'a cu du `text`
   ##   .i lo glico cu se cuxna va'o lo nu `text` cu cmene no bangu
   if text.toLowerAscii == "jbo": Language.Lojban else: Language.English
+
+
+
+#[ ni'o ni'o ni'o lo srera ]#
+
+func isProblem*(refusal: Refusal): bool = refusal notin {Refusal.Foreign, Refusal.Faho}
+  ## jdice lo du'u pa valsi poi to'e curmi cu srera
+  ##   .i lo selci'a poi zo zoi sitna ke'a .e lo selci'a poi zo fa'o lidne ke'a cu na srera to
+  ##       `draw.nim` toi
+
+
+func problemsLine*(language: Language, problems: int): string =
+  ## le klani be lo srera ne'i le sarji mu'u `2 problems`
+  if language == Language.Lojban: $problems & " srera"
+  elif problems == 1: "1 problem"
+  else: $problems & " problems"
+
+
+func problemTitle*(language: Language, word: string, is_refused: bool): string =
+  ## le cmene be le karda be pa srera mu'u `This cu has no place here`
+  ##   .i pa valsi poi to'e curmi cu se cmene no da ta'i la lojban. ki'u lo nu ke'a na valsi
+  if language == Language.English:
+    if is_refused: word & " is not a Lojban word" else: "This " & word & " has no place here"
+  elif is_refused: "le vi selci'a na lojbo valsi"
+  else: "zo " & word & " na mapti le stuzi"
+
+
+func removeLabel*(language: Language, word: string, is_refused: bool): string =
+  ## le cmene be le batke poi vimcu le valsi poi srera mu'u `Remove this cu`
+  if language == Language.English: "Remove this " & word
+  elif is_refused: "vimcu le vi selci'a"
+  else: "vimcu zo " & word
+
+
+func plain*(language: Language, rule: string): Option[string] =
+  ## le sampu cmene be pa javni pe `CLL 21.1` mu'u `a predicate` pe `bridi-tail`
+  ##   .i pa javni poi no klesi be lo linji cu mapti ke'a cu ponse no sampu cmene
+  let category = rule.toCategory
+  if category.isNone: return none(string)
+  let name = PLAINS[category.get][language]
+  if language == Language.Lojban: some(name)
+  elif name[0] in {'a', 'e', 'i', 'o', 'u'}: some("an " & name)
+  else: some("a " & name)
+
+
+func toExample(name: string): string =
+  ## le cmavo poi le cmene be pa selma'o cu sinxa ke'a mu'u zo go'a pe `GOhA`
+  ##   .i `CLL 20` cu cmene ro selma'o ta'i pa cmavo pe ke'a
+  ##   .i `h` cu sinxa zoi gy. ' .gy.
+  name.toLowerAscii.replace('h', '\'')
+
+
+func examples*(language: Language, expected: openArray[string]): string =
+  ## lo mupli be lo valsi poi le gerna cu ka'e tcidu ke'a mu'u `a brivla, or a word such as se`
+  ##   .i lo brivla .e lo cmene cu lidne ro cmavo
+  ##   .i ro cmavo cu se porsi ja'i le girzu .e le lerfu
+  ##   .i le klani be lo cmavo poi se ciska cu na zmadu `EXAMPLES_MOST`
+  var
+    heads: seq[string]
+    ranked: seq[(int, string)]
+  let is_english = language == Language.English
+  if "BRIVLA" in expected: heads.add(if is_english: "a brivla" else: "lo brivla")
+  if "CMENE" in expected: heads.add(if is_english: "a name" else: "lo cmene")
+  for name in expected:
+    let selmaho = name.toSelmaho
+    if selmaho.isSome: ranked.add (ord(selmaho.get.toGroup), name.toExample)
+  ranked.sort
+  var words: seq[string]
+  for (group, word) in ranked[0 ..< min(ranked.len, EXAMPLES_MOST)]:
+    words.add(if is_english: word else: "zo " & word)
+  let more = if ranked.len > EXAMPLES_MOST: " …" else: ""
+  if not is_english: return (heads & words).join(" .a ") & more
+  if words.len > 0: heads.add "a word such as " & words.join(", ") & more
+  if heads.len <= 1: heads.join("") else: heads[0 ..< ^1].join(", ") & ", or " & heads[^1]
+
+
+func waitedLine*(language: Language, wanted, expected: openArray[string]): string =
+  ## le se denpa be le gerna mu'u `a predicate: a brivla, or a word such as se`
+  ##   .i lo javni poi ponse no sampu cmene cu se ciska no da
+  ##   .i le selci'a pe le gerna cu cusku ri
+  var names: seq[string]
+  for rule in wanted:
+    let name = language.plain(rule)
+    if name.isSome and name.get notin names: names.add name.get
+  let words = language.examples(expected)
+  if names.len == 0: words
+  else: names.join(if language == Language.English: " or " else: " .a ") & ": " & words
+
+
+func unfinishedLine*(language: Language, opened, rule: string,
+    wanted, expected: openArray[string]): string =
+  ## le selci'a poi cusku pa jufra poi na mulno mu'u `Unfinished: le starts an argument and waits`
+  ##   .i `opened` cu du le valsi poi le javni po'u `rule` cu krasi bu'u ke'a
+  let
+    waited = language.waitedLine(wanted, expected)
+    name = language.plain(rule)
+  if language == Language.English:
+    "Unfinished: " & opened & " starts " & name.get("a part") & " and waits for " & waited &
+        (if waited.endsWith("…"): "" else: ".")
+  else: "na mulno: zo " & opened & " cfagau lo " & name.get("pagbu") & " gi'e denpa " & waited
+
+
+func rawLine*(word: Option[string], wanted: openArray[string], rule: string): string =
+  ## le selci'a pe le gerna poi cusku pa srera mu'u `srera · cu · nitcu bridi-tail`
+  ##   .i pa jufra poi na mulno cu ponse no valsi gi'e se cmene zoi gy. na mulno .gy.
+  var parts = @[if word.isSome: "srera · " & word.get else: "na mulno"]
+  if wanted.len > 0: parts.add "nitcu " & wanted.join(" ")
+  parts.add "ne'i " & rule
+  parts.join(" · ")
