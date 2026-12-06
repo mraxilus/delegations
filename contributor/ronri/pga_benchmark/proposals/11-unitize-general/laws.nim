@@ -29,9 +29,9 @@ import pga
 
 type KindObject {.pure.} = enum  ## Define kind of sampled object, as rule must treat it.
   Round  ## Round object, unitized by round weight in CGA.
-  Flat  ## Flat object, unitized by flat weight in CGA and by weight in RGA.
-  Motion  ## Motion operator, motor in RGA: unit where its antidot square is ±𝟙.
-  Reflection  ## Reflection operator, flector in RGA: unit where its antidot square is ±𝟙.
+  Flat  ## Name flat object, unitized by flat weight in CGA and by weight in RGA.
+  Motion  ## Name motion operator, motor in RGA: unit where its antidot square is ±𝟙.
+  Reflection  ## Name reflection operator, flector in RGA: unit where its antidot square is ±𝟙.
 
 when IS_CONFORMAL:
   type Selector {.pure.} = enum  ## Define test that tells round object from any other element.
@@ -42,23 +42,24 @@ when IS_CONFORMAL:
     Relative = "P11, 1e-9 of largest coefficient"  ## Scale by largest coefficient.
 
   type Part {.pure.} = enum  ## Define part of basis, by origin and infinity it holds.
-    BulkRound  ## Neither origin nor infinity.
-    WeightRound  ## Origin, not infinity.
-    BulkFlat  ## Infinity, not origin.
-    WeightFlat  ## Origin and infinity.
+    BulkRound  ## Hold neither origin nor infinity.
+    WeightRound  ## Hold origin, not infinity.
+    BulkFlat  ## Hold infinity, not origin.
+    WeightFlat  ## Hold origin and infinity.
 
 
 const  # Fix samples, scales, steps and sizes of each law, and name algebra.
-  SAMPLES = 2000  ## Samples of each law.
-  SEED = 0  ## Seed of sample generator, so every run reads same elements.
-  SCALES = [1e-100, -1e-8, 3.0, -1e8, 1e100]  ## Factors homogeneity is checked under.
-  TOLERANCE_LAW = TOLERANCE_ABS  ## Largest relative error each law admits.
-  REFLECTIONS_BACK = 10000  ## Planes sent through sphere and back.
-  STEPS_FAMILY = [1.0, 1e-2, 1e-4, 1e-6, 1e-8, 0.0]  ## Weights of sphere in pencil toward plane.
-  SIZES_SCENE = [1.0, 1e8]  ## Deviation of each coordinate in scenes whose objects move.
-  SIZES_FAR = [1e2, 1e3, 1e4, 1e6, 1e8]  ## Deviation of points of far planes through sphere.
-  SAMPLES_MOVED = 256  ## Moved round objects each test reads, at each deviation.
-  SAMPLES_BAND = 20000  ## Rotated round points whose residue lies just past grade tolerance.
+  SAMPLES = 2000  ## Count samples of each law.
+  SEED = 0  ## Fix seed of sample generator, so every run reads same elements.
+  SCALES = [1e-100, -1e-8, 3.0, -1e8, 1e100]  ## List factors homogeneity is checked under.
+  TOLERANCE_LAW = TOLERANCE_ABS  ## Bound largest relative error each law admits.
+  REFLECTIONS_BACK = 10000  ## Count planes sent through sphere and back.
+  STEPS_FAMILY = [1.0, 1e-2, 1e-4, 1e-6, 1e-8, 0.0]
+    ## List weights of sphere in pencil toward plane.
+  SIZES_SCENE = [1.0, 1e8]  ## Set deviation of each coordinate in scenes whose objects move.
+  SIZES_FAR = [1e2, 1e3, 1e4, 1e6, 1e8]  ## Set deviation of points of far planes through sphere.
+  SAMPLES_MOVED = 256  ## Count moved round objects each test reads, at each deviation.
+  SAMPLES_BAND = 20000  ## Count rotated round points whose residue lies just past grade tolerance.
   NAME_ALGEBRA = (when IS_CONFORMAL: "cga" else: "rga") & $DIMENSIONS & "d"
     ## Name algebra of build.
 
