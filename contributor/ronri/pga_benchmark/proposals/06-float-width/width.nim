@@ -18,9 +18,9 @@ import pga
 
 
 const  # Count bases of multivector, and places of tolerance at each width.
-  COUNT_BASES = ord(Basis.high) + 1  ## Size of basis set of multivector, 2^D.
+  COUNT_BASES = ord(Basis.high) + 1  ## Count bases in basis set of multivector, 2^D.
   PLACES = (when FLOAT_WIDTH == 32: 4 else: 9)
-    ## Default comparison tolerance of each width, in places.
+    ## Set default comparison tolerance of each width, in places.
 
 
 proc main() =

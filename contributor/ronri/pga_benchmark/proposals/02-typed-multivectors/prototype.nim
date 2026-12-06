@@ -1,4 +1,4 @@
-## Prototype generated k-vector types over library's derived tables (`typed-multivectors`).
+## Build prototype of generated k-vector types over library's derived tables (`typed-multivectors`).
 ##   Evaluation compiles this against changed library at each algebra its claim names, and exit code
 ##     is verdict: every law below holds, or program stops on assertion.
 ##   One macro call generates one concrete object per grade and per parity from `DIMENSIONS`
@@ -23,8 +23,8 @@ type Parity {.pure.} = enum  ## Define halves of algebra by parity of grade.
 
 
 const  # Fix samples each law checks, and seed that draws them.
-  SAMPLES = 256  ## Seeded samples each law is checked on.
-  SEED = 0  ## Seed of sample generator, so every run checks same samples.
+  SAMPLES = 256  ## Count seeded samples each law is checked on.
+  SEED = 0  ## Fix seed of sample generator, so every run checks same samples.
 
 
 

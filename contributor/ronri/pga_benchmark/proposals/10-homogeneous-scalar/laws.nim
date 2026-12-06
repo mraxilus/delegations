@@ -23,14 +23,14 @@ import pga
 
 
 const  #  Fix samples and floor of laws, seed, terms, vectors, and vector whose roots printed NaN.
-  SAMPLES = 4096  ## Seeded samples each law is checked on.
-  SAMPLES_FLOOR = SAMPLES div 8  ## Fewest samples guarded law passes, so filtering guard fails.
-  SAMPLES_TABLE = 2 * SAMPLES  ## Samples of each round object, so its rarer sign passes floor.
-  SEED = 0  ## Seed of sample generator, so every run checks same samples.
-  TERMS_SERIES = 30  ## Terms of each power series checked against.
+  SAMPLES = 4096  ## Count seeded samples each law is checked on.
+  SAMPLES_FLOOR = SAMPLES div 8  ## Set fewest samples guarded law passes, so filtering guard fails.
+  SAMPLES_TABLE = 2 * SAMPLES  ## Count samples of each round object, so rarer sign passes floor.
+  SEED = 0  ## Fix seed of sample generator, so every run checks same samples.
+  TERMS_SERIES = 30  ## Count terms of each power series checked against.
   SUITE_441 = [
     0.26439620787267393, -0.48037647709926767, 0.38634158509384697, -0.18453193800986453,
-  ]  ## Vector 441 of pool of `tests/suites.nim` at cga4d, whose roots printed NaN.
+  ]  ## Hold vector 441 of pool of `tests/suites.nim` at cga4d, whose roots printed NaN.
 
   #  Choose bases of grade one, so typed radius norm reads table of vector type.
   VECTORS = block:
@@ -66,7 +66,8 @@ func productAnti(m, n: MultivectorScalars): MultivectorScalars =
 func series(
   m: MultivectorScalars, terms: array[TERMS_SERIES, Coefficient], as_anti: static bool
 ): MultivectorScalars =
-  ## Sum power series Σ cₖ 𝐦ᵏ under library's product or antiproduct; independent of closed forms.
+  ## Compute power series Σ cₖ 𝐦ᵏ under library's product or antiproduct.
+  ##   Independent of closed forms.
   var power = when as_anti: initMultivectorScalars(0, 1) else: initMultivectorScalars(1, 0)
   for term in terms:
     result = result + power.scale(term)
@@ -86,9 +87,9 @@ func constructTerms(phase: static int): array[TERMS_SERIES, Coefficient] {.compi
 
 
 const  #  Construct coefficients of power series of exp, sin and cos, once.
-  TERMS_EXP = constructTerms(-1)  ## Coefficients of exp⟑𝐦.
-  TERMS_SIN = constructTerms(1)  ## Coefficients of sin⟑𝐦.
-  TERMS_COS = constructTerms(0)  ## Coefficients of cos⟑𝐦.
+  TERMS_EXP = constructTerms(-1)  ## Hold coefficients of exp⟑𝐦.
+  TERMS_SIN = constructTerms(1)  ## Hold coefficients of sin⟑𝐦.
+  TERMS_COS = constructTerms(0)  ## Hold coefficients of cos⟑𝐦.
 
 
 func size(m: MultivectorScalars): Coefficient =

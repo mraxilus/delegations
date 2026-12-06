@@ -17,8 +17,8 @@ import pga
 
 
 const  # Fix samples each grade checks, and seed that draws them.
-  SAMPLES = 256  ## Seeded samples each grade is checked on.
-  SEED = 0  ## Seed of sample generator, so every run checks same samples.
+  SAMPLES = 256  ## Count seeded samples each grade is checked on.
+  SEED = 0  ## Fix seed of sample generator, so every run checks same samples.
 
 
 proc sample(grade: Grade): Multivector =

@@ -20,7 +20,7 @@ import ./[catalogue, kinds, measurements, pools, report]
 
 
 const NAME_ALGEBRA = (if IS_CONFORMAL: "cga" else: "rga") & $DIMENSIONS & "d"
-  ## Name of algebra this build measures; umbrella spells same, kept here to stay entry.
+  ## Name algebra this build measures; umbrella spells same, kept here to stay entry.
 
 
 func nodeMeasurement(f: Measurement): JsonNode =

@@ -18,9 +18,9 @@ import ./[evaluation, shell]
 
 type ChangeEvaluated* = object
   ## Define one change as marginalia shows it: name, change, and its evaluation where run.
-  name*: string  ## File name under `changes/`, without extension.
-  change*: Change  ## Edits and why.
-  evaluation*: JsonNode  ## Evaluation document; nil where none was run.
+  name*: string  ## Name change by file name under `changes/`, without extension.
+  change*: Change  ## Hold edits and why.
+  evaluation*: JsonNode  ## Hold evaluation document; nil where none was run.
 
 
 func htmlMarginalia*(

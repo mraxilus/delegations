@@ -22,34 +22,34 @@ import std/[json, strutils, tables]
 
 
 const SYMBOL_DRIVER* = "machine_drive"
-  ## C name of driver calling every wrapper, which `machine` exports and reader finds in symbols.
+  ## Name driver calling every wrapper in C, which `machine` exports and reader finds in symbols.
 
 
 type  # Define functions listed and traced, work of each, and state of reader of trace.
   Entry* = object  ## Define one function `machine` lists, at its runtime address.
-    name*: string  ## Id of measurand, or C name of driver.
-    address*: uint  ## Runtime address of its first instruction.
-    is_copy*: bool  ## Whether function is copy of wrapper, later in same C file.
+    name*: string  ## Name measurand by id, or driver by C name.
+    address*: uint  ## Locate its first instruction by runtime address.
+    is_copy*: bool  ## Tell whether function is copy of wrapper, later in same C file.
   Work* = object  ## Define machine's work of one wrapper, as trace lists it.
-    instructions*: int  ## Instructions executed, each trip of `rep` one.
-    bytes_read*: int  ## Bytes loaded, those modify loads among them.
-    bytes_written*: int  ## Bytes stored, those modify stores among them.
+    instructions*: int  ## Count instructions executed, each trip of `rep` one.
+    bytes_read*: int  ## Count bytes loaded, those modify loads among them.
+    bytes_written*: int  ## Count bytes stored, those modify stores among them.
     is_shared_reached*: bool
-      ## Whether any instruction ran outside binary's text, i.e. in shared object.
-    is_copy_apart*: bool  ## Whether copy of wrapper, on same operands, read other counts.
+      ## Tell whether any instruction ran outside binary's text, i.e. in shared object.
+    is_copy_apart*: bool  ## Tell whether copy of wrapper, on same operands, read other counts.
   Symbol* = object  ## Define one function of symbol table, at its address in file.
     address*, size*: uint
     name*: string
   Tally* = object  ## Define reader's state, line by line over trace.
-    entries: Table[uint, string]  ## Runtime entry of each wrapper to id of its measurand.
-    entries_copy: Table[uint, string]  ## Runtime entry of each copy to id of its measurand.
-    ids: seq[string]  ## Ids of measurands in order `machine` listed them.
-    driver: Slice[uint]  ## Runtime extent of driver, last byte inclusive.
-    text: Slice[uint]  ## Runtime extent of binary's text, last byte inclusive.
-    opened: string  ## Id of wrapper whose work is being read; empty between wrappers.
-    is_copy_opened: bool  ## Whether function whose work is being read is copy.
-    works: Table[string, Work]  ## Work of every wrapper entered so far.
-    works_copy: Table[string, Work]  ## Work of every copy entered so far.
+    entries: Table[uint, string]  ## Map runtime entry of each wrapper to id of its measurand.
+    entries_copy: Table[uint, string]  ## Map runtime entry of each copy to id of its measurand.
+    ids: seq[string]  ## List ids of measurands in order `machine` listed them.
+    driver: Slice[uint]  ## Span driver at runtime, last byte inclusive.
+    text: Slice[uint]  ## Span binary's text at runtime, last byte inclusive.
+    opened: string  ## Name wrapper whose work is being read, by id; empty between wrappers.
+    is_copy_opened: bool  ## Tell whether function whose work is being read is copy.
+    works: Table[string, Work]  ## Collect work of every wrapper entered so far.
+    works_copy: Table[string, Work]  ## Collect work of every copy entered so far.
 
 
 func parseEntries*(text: string): seq[Entry] =
@@ -82,7 +82,7 @@ func parseSymbols*(text: string): seq[Symbol] =
 
 
 func initTally*(entries: openArray[Entry]; symbols: openArray[Symbol]): Tally =
-  ## Ready reader for one trace, from entries `machine` wrote and functions of its binary.
+  ## Prime reader for one trace, from entries `machine` wrote and functions of its binary.
   ##   Binary loads at offset, so runtime entry of driver less its address in file gives it.
   if entries.len == 0 or entries[0].name != SYMBOL_DRIVER:
     raise newException(

@@ -40,10 +40,10 @@ type  # Define terms of symbolic multivector, and state of its generation.
 
 
 const  # Number sources of factors, and bound coefficient below which term vanishes.
-  SOURCE_M = 0  ## Source of first operand.
-  SOURCE_N = 1  ## Source of second operand.
-  INDEX_WHOLE = -1  ## Index that reads source whole, as scalar.
-  TOLERANCE_COEFFICIENT = 1e-12  ## Coefficient below which combined term vanishes.
+  SOURCE_M = 0  ## Name source of first operand.
+  SOURCE_N = 1  ## Name source of second operand.
+  INDEX_WHOLE = -1  ## Mark index that reads source whole, as scalar.
+  TOLERANCE_COEFFICIENT = 1e-12  ## Bound coefficient below which combined term vanishes.
 
 
 
@@ -198,8 +198,8 @@ func recipe(emitter: var Emitter; id: string; m, n: Sums): Sums =
     result[b] = @[Term(coefficient: 1.0, factors: @[(root, INDEX_WHOLE)])]
 
   func unitized(emitter: var Emitter, m: Sums, cayley: Cayley2D, b: Basis): Sums =
-    ## Scale operand by reciprocal of root of one coefficient of its product with itself, unless
-    ## zero.
+    ## Scale operand by reciprocal of root of one coefficient of its product with itself.
+    ##   Leave operand unscaled where that root is zero.
     let
       root = ident("t" & $emitter.bindScalar(root(emitter.product(m, m, cayley)[b])))
       reciprocal = emitter.bindScalar(quote do:

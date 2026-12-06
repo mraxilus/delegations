@@ -40,9 +40,9 @@ import pga
 
 
 const  # Fix algebras each set of names stands at, as guards of change give them.
-  HAS_NAMES_RIGID = IS_RIGID and DIMENSIONS in 3..4  ## Rigid names stand: rga3d and rga4d.
-  HAS_NAMES_CONFORMAL = IS_CONFORMAL and DIMENSIONS in 4..5  ## Round names: cga4d and cga5d.
-  HAS_MOTORS = HAS_NAMES_RIGID or HAS_NAMES_CONFORMAL  ## Motor and flector: all four algebras.
+  HAS_NAMES_RIGID = IS_RIGID and DIMENSIONS in 3..4  ## Guard rigid names: rga3d and rga4d.
+  HAS_NAMES_CONFORMAL = IS_CONFORMAL and DIMENSIONS in 4..5  ## Guard round names: cga4d and cga5d.
+  HAS_MOTORS = HAS_NAMES_RIGID or HAS_NAMES_CONFORMAL  ## Guard motor and flector: all four.
 
 static:
   doAssert declared(MultivectorEvenAnti) and declared(MultivectorOddAnti),
@@ -67,8 +67,8 @@ static:
     &"`Sphere` must stand at cga5d alone; got `{DIMENSIONS=}`, `{IS_CONFORMAL=}`."
 
 const  # Fix samples each law checks, and seed that draws them.
-  SAMPLES = 256  ## Seeded samples each law is checked on.
-  SEED = 0  ## Seed of sample generator, so every run checks same samples.
+  SAMPLES = 256  ## Count seeded samples each law is checked on.
+  SEED = 0  ## Fix seed of sample generator, so every run checks same samples.
 
 
 
@@ -143,7 +143,7 @@ when HAS_MOTORS:
     ##     sphere at cga5d. Motor holds even antigrades at each, as book gives it.
     doAssert Motor is MultivectorEvenAnti and Flector is MultivectorOddAnti,
       "Motor must be type of even antigrade, and flector of odd, at every dimension."
-    const coefficients = 1 shl (DIMENSIONS - 1)  #  Coefficients of one parity: half of 2ⁿ.
+    const coefficients = 1 shl (DIMENSIONS - 1)  #  Count coefficients of one parity: half of 2ⁿ.
     doAssert sizeof(Motor) == coefficients * sizeof(Coefficient),
       &"Motor must hold {coefficients} coefficients; got `{sizeof(Motor)}` bytes."
     doAssert sizeof(Flector) == coefficients * sizeof(Coefficient),
@@ -164,12 +164,13 @@ when HAS_NAMES_CONFORMAL and DIMENSIONS == 5:
     ##     sphere flector; rigid motor and flector are rigid ones times e₅.
     const
       rigid_motor = {Basis.E415, Basis.E425, Basis.E435, Basis.E12345, Basis.E235, Basis.E315,
-        Basis.E125, Basis.E5}  #  Equation 5.1.
+        Basis.E125, Basis.E5}  #  Quote Equation 5.1.
       rigid_flector = {Basis.E15, Basis.E25, Basis.E35, Basis.E45, Basis.E4235, Basis.E4315,
-        Basis.E4125, Basis.E3215}  #  Equation 5.2.
-      translation = {Basis.E235, Basis.E315, Basis.E125, Basis.E12345}  #  Equation 5.4.
-      rotation = bases(Circle) + {Basis.E12345}  #  Equations 5.8 to 5.10: circle and 𝟙.
-      dilation = {Basis.E235, Basis.E315, Basis.E125, Basis.E321, Basis.E12345}  #  Equation 5.19.
+        Basis.E4125, Basis.E3215}  #  Quote Equation 5.2.
+      translation = {Basis.E235, Basis.E315, Basis.E125, Basis.E12345}  #  Quote Equation 5.4.
+      rotation = bases(Circle) + {Basis.E12345}  #  Quote Equations 5.8 to 5.10: circle and 𝟙.
+      dilation = {Basis.E235, Basis.E315, Basis.E125, Basis.E321, Basis.E12345}
+        #  Quote Equation 5.19.
     for (name, b) in [("rigid motor", rigid_motor), ("translation", translation),
         ("circle rotation", rotation), ("dilation", dilation)]:
       doAssert b <= bases(Motor), &"Bases of {name} must lie in motor; got `{b - bases(Motor)}`."

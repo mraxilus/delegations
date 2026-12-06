@@ -54,8 +54,8 @@ func widen*(s: float): Multivector =
   result[Basis.scalar] = s
 
 func widen*[B: static Bases](m: MultivectorOf[B]): Multivector =
-  ## Embed multivector over any bases into full one, coefficient for coefficient; full one passes as
-  ## it is.
+  ## Embed multivector over any bases into full one, coefficient for coefficient.
+  ##   Pass full one as it is.
   for b in B: result[b] = m[b]
 
 func toScalar*(m: Multivector): float =

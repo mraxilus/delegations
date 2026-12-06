@@ -55,15 +55,17 @@ type  # Define zero tests laws compare, and kinds of object they build.
     ##   infinity too.
 
 const  # Fix samples, distances, deviations and radii of laws, and name algebra and twin test.
-  SAMPLES = 4096  ## Samples of each rigid law at each distance.
-  DISTANCES = [1.0, 10.0, 100.0, 1e3, 1e4, 1e5, 1e6]  ## Distance of scene from origin, in units.
-  SEED = 0  ## Seed of sample generator, so every run reads same objects.
-  LAWS = ["move_twice", "join_then_move", "meet_then_move"]  ## Laws of equality, in order.
-  SAMPLES_POPULATION = 1024  ## Elements of each population at each deviation.
-  DEVIATIONS = [1.0, 1e2, 1e3, 1e4, 3e4, 1e5, 1e6, 1e8]  ## Deviation of each coordinate, in units.
-  DEVIATIONS_KEPT = [1.0, 1e2, 1e4]  ## Deviations of objects moved from move to move.
-  RADII = [1.0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6]  ## Radius of sphere about its center, in units.
-  MOVES_KEPT = 30  ## Moves of object kept from move to move, unitized after each.
+  SAMPLES = 4096  ## Count samples of each rigid law at each distance.
+  DISTANCES = [1.0, 10.0, 100.0, 1e3, 1e4, 1e5, 1e6]
+    ## Place scene at each distance from origin, in units.
+  SEED = 0  ## Fix seed of sample generator, so every run reads same objects.
+  LAWS = ["move_twice", "join_then_move", "meet_then_move"]  ## Name laws of equality, in order.
+  SAMPLES_POPULATION = 1024  ## Count elements of each population at each deviation.
+  DEVIATIONS = [1.0, 1e2, 1e3, 1e4, 3e4, 1e5, 1e6, 1e8]
+    ## Set deviation of each coordinate, in units.
+  DEVIATIONS_KEPT = [1.0, 1e2, 1e4]  ## Pick deviations of objects moved from move to move.
+  RADII = [1.0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6]  ## Set radius of sphere about its center, in units.
+  MOVES_KEPT = 30  ## Count moves of object kept from move to move, unitized after each.
   NAME_ALGEBRA = (when IS_CONFORMAL: "cga" else: "rga") & $DIMENSIONS & "d"
     ## Name algebra of build.
   TWIN = (when IS_CONFORMAL: Test.Rounding16 else: Test.ScalePart)
