@@ -11,7 +11,7 @@
 import std/[asyncjs, jsffi, options, sequtils, strutils]
 
 import ../../src/browser/[editor, text_layers]
-from ../../src/ricysoho/layers import Group
+from ../../src/ricysoho/layers import Category, Group
 from ../../src/ricysoho/tanru import Refusal
 import ./report
 
@@ -227,6 +227,13 @@ proc chosenSpan(): (int, int) =
   if key[0] == 'w': (index, index) else: (current().bars[index].first, current().bars[index].last)
 
 
+proc labelDrawn(category: Category, first: int): string =
+  ## le cmene poi le se ciska cu jarco ke'a fi le linji be `category` poi krasi le valsi `first`
+  for k, bar in current().bars:
+    if Category(bar.category) == category and bar.first == first:
+      return attributed(cstring("#editor [data-b=\"" & $k & "\"][data-n]"), "data-n")
+
+
 proc wordAt(text: string): int =
   ## le valsi pe le se tcidu poi du `text`
   result = -1
@@ -298,7 +305,9 @@ proc runSuite() {.async.} =
   expectThat shown("h1 .sub") == CAPTIONS[Caption.Title][Language.English], "title is English"
   expectThat attributed("[data-language=\"en\"]", "aria-pressed") == "true",
       "English button is pressed"
-  expectThat DOCUMENT.getElementById("show-places").checked.to(bool), "places are on at first"
+  expectThat attributed("[data-reading=\"meaning\"]", "aria-pressed") == "true" and
+      attributed("[data-reading=\"role\"]", "aria-pressed") == "false",
+      "bars give meaning at first"
   expectThat not DOCUMENT.getElementById("show-gloss").checked.to(bool) and
       editor.classList.contains(cstring("no-gloss")).to(bool), "word classes are off at first"
   expectThat not DOCUMENT.getElementById("show-english").checked.to(bool) and
@@ -306,13 +315,14 @@ proc runSuite() {.async.} =
   for action in Action:
     let selector = cstring("kbd[data-shortcut=\"" & $action & "\"]")
     expectThat shown(selector) == SHORTCUTS[action].shown, "hint shows key: " & $action
-  for (action, selector) in [(Action.Places, "#show-places"), (Action.Bars, "#show-bars"),
+  for (action, selector) in [(Action.Meaning, "[data-reading=\"meaning\"]"),
+      (Action.Meaning, "[data-reading=\"role\"]"), (Action.Bars, "#show-bars"),
       (Action.Glosses, "#show-english"), (Action.Classes, "#show-gloss"),
       (Action.Labels, "[data-language=\"en\"]"), (Action.Labels, "[data-language=\"jbo\"]")]:
     expectThat attributed(cstring(selector), "aria-keyshortcuts") == ariaKeys(action),
         "control that takes focus names key for assistive technology: " & selector
   expectThat languageHeld("#editor") == "jbo", "Lojban of box takes its language on English page"
-  ended "Page starts in English, with places on and word classes off, and a key beside each switch"
+  ended "Page starts in English, with meaning on and word classes off, and a key beside each switch"
 
   drawn(cstring(TEXT_CLL).toModel(true), none((int, int, bool)))
   await settled()
@@ -321,11 +331,11 @@ proc runSuite() {.async.} =
   for label in LABELS_ENGLISH:
     expectThat label in namesDrawn(), "bar of sumti takes name of its place: " & label
     expectThat label in labelsShown(), "name of place shows with no choice: " & label
-  discard DOCUMENT.getElementById("show-places").click()
-  expectThat namesDrawn().allIt(not it.startsWith("x")), "switch of places takes names away"
-  expectThat not DOCUMENT.getElementById("show-places").checked.to(bool), "places are off"
-  discard DOCUMENT.getElementById("show-places").click()
-  expectThat LABELS_ENGLISH.allIt(it in namesDrawn()), "switch of places gives names back"
+  discard DOCUMENT.querySelector("[data-reading=\"role\"]").click()
+  expectThat namesDrawn().allIt(not it.startsWith("x")), "role takes names of places away"
+  expectThat attributed("[data-reading=\"role\"]", "aria-pressed") == "true", "role is pressed"
+  discard DOCUMENT.querySelector("[data-reading=\"meaning\"]").click()
+  expectThat LABELS_ENGLISH.allIt(it in namesDrawn()), "meaning gives names of places back"
   editor.focused
   let last = current().words[^1].e
   selected(last, last)
@@ -423,8 +433,19 @@ proc runSuite() {.async.} =
   editor.keyed("Escape", "Escape", false, false)
   ended "Way back of Alt+ArrowDown holds only parts that Alt+ArrowUp left, in text now read"
 
-  for (action, id, class_name) in [(Action.Places, "show-places", ""),
-      (Action.Bars, "show-bars", "no-bars"), (Action.Glosses, "show-english", "no-english"),
+  let
+    meaning = DOCUMENT.querySelector("[data-reading=\"meaning\"]")
+    code_meaning = cstring(SHORTCUTS[Action.Meaning].code)
+  editor.keyed(code_meaning, "", true, true)
+  expectThat $meaning.getAttribute("aria-pressed").to(cstring) == "true",
+      "Ctrl with key gives role no place"
+  editor.keyed(code_meaning, "", true, false)
+  expectThat $meaning.getAttribute("aria-pressed").to(cstring) == "false", "Alt+M gives role"
+  editor.keyed(code_meaning, "", true, false)
+  expectThat $meaning.getAttribute("aria-pressed").to(cstring) == "true",
+      "Alt+M gives meaning back"
+  for (action, id, class_name) in [(Action.Bars, "show-bars", "no-bars"),
+      (Action.Glosses, "show-english", "no-english"),
       (Action.Classes, "show-gloss", "no-gloss")]:
     let
       toggle = DOCUMENT.getElementById(cstring(id))
@@ -439,7 +460,7 @@ proc runSuite() {.async.} =
           "key shows or hides layer: " & id
     editor.keyed(code, "", true, false)
     expectThat toggle.checked.to(bool) == was, "key flips switch back: " & id
-  ended "Alt+P, Alt+R, Alt+G and Alt+C each flip their switch, and Ctrl with the key flips none"
+  ended "Alt+M, Alt+R, Alt+G and Alt+C each flip their switch, and Ctrl with the key flips none"
 
   discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $klama & "\"]")).click()
   editor.keyed("KeyL", "", true, false)
@@ -613,6 +634,29 @@ proc runSuite() {.async.} =
     editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   ended "Escape while names move after structure reads text closes card and throws no error"
 
+  # ro linji cu jarco le smuni .a le klesi be vo'a to `D1` pe `#1186` toi
+  drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
+  await settled()
+  let
+    labeled = [(Category.Selbri, wordAt("viska"), "see", "selbri"),
+        (Category.Bridi, wordAt("mi"), "see", "bridi"),
+        (Category.Clause, wordAt("poi"), "restrictive clause", "poi"),
+        (Category.Abstraction, wordAt("nu"), "event abstract", "nu"),
+        (Category.Sumti, wordAt("mi"), "x1 seer", "sumti"),
+        (Category.Free, wordAt("coi"), "greetings", "zifre")]
+  for (category, first, gloss, role) in labeled:
+    expectThat labelDrawn(category, first) == gloss,
+        "meaning of bar is its place or gloss: " & gloss
+  expectThat labelsShown().allIt(it.startsWith("x") or it == "addressee"),
+      "with no choice, bars show names of places alone"
+  editor.keyed(cstring(SHORTCUTS[Action.Meaning].code), "", true, false)
+  await settled()
+  for (category, first, gloss, role) in labeled:
+    expectThat labelDrawn(category, first) == role, "role of bar is its role: " & role
+  expectThat labelsShown().len == 0, "with role and no choice, bars show no name"
+  editor.keyed(cstring(SHORTCUTS[Action.Meaning].code), "", true, false)
+  ended "Each bar gives its meaning, or with Alt+M its role, as Architect chose in #1186"
+
   # `Alt+←` .e `Alt+→` cu cuxna lo pagbu poi zvati le re mlana be le se cuxna
   drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
   await settled()
@@ -750,7 +794,7 @@ proc runSuite() {.async.} =
   await settled()
   let kept = current().words.len - 1
   expectThat pressed(cstring("#editor [data-w=\"" & $kept & "\"]")), "last word is there to press"
-  for action in [Action.Places, Action.Bars, Action.Glosses, Action.Classes]:
+  for action in [Action.Meaning, Action.Bars, Action.Glosses, Action.Classes]:
     editor.keyed(cstring(SHORTCUTS[action].code), "", true, false)
     expectThat chosenKey() == "w" & $kept, "key of switch keeps open card: " & $action
     editor.keyed(cstring(SHORTCUTS[action].code), "", true, false)
@@ -789,9 +833,11 @@ proc runSuite() {.async.} =
       "/ opens palette and puts cursor in its search"
   expectThat shownAll("#palette-list .grp") == @[CAPTIONS[Caption.Show][Language.English],
       CAPTIONS[Caption.Text][Language.English]], "empty search lists switches, then text actions"
-  expectThat shownAll("#palette-list [role=option] .k")[0] == "on" and
+  expectThat shownAll("#palette-list [role=option] .k")[0] ==
+      CAPTIONS[Caption.Meaning][Language.English] and
+      shownAll("#palette-list [role=option] .k")[1] == "on" and
       shownAll("#palette-list [role=option] .k")[2] == "off",
-      "each switch says whether it is on"
+      "labels say meaning or role, and each switch says whether it is on"
   let input = DOCUMENT.getElementById("palette-input")
   input.keyed("ArrowDown", "ArrowDown", false, false)
   input.keyed("ArrowDown", "ArrowDown", false, false)

@@ -63,7 +63,9 @@ type  # lo klesi pe lo cmene .e lo batke
     Typed  ## le cmene be le tanxe poi le prenu cu ciska ne'i ke'a
     Samples  ## le cmene be lo mupli
     Show  ## le cmene be lo batke poi jarco lo pagbu be le pixra
-    Places  ## le batke poi jarco lo stuzi
+    Meaning  ## le batke poi jarco lo smuni be ro linji
+    Role  ## le batke poi jarco le klesi be ro linji
+    Readings  ## le cmene be le re batke poi cuxna lo smuni .a lo klesi
     Bars  ## le batke poi jarco lo linji
     Glosses  ## le batke poi jarco lo glico valsi be ro valsi
     Classes  ## le batke poi jarco lo selma'o
@@ -103,7 +105,7 @@ type  # lo klesi pe lo cmene .e lo batke
     Palette  ## le cmene be le liste be lo se zukte
     Search  ## le cmene be le stuzi be lo nu sisku
     WordGroup  ## le cmene be le girzu be lo valsi poi se sisku
-    ShowPlaces  ## le se zukte poi jarco ja mipri lo stuzi
+    ShowMeaning  ## le se zukte poi cuxna lo smuni .a lo klesi be ro linji
     ShowBars  ## le se zukte poi jarco ja mipri lo linji
     ShowGlosses  ## le se zukte poi jarco ja mipri lo glico valsi
     ShowClasses  ## le se zukte poi jarco ja mipri lo selma'o
@@ -128,7 +130,7 @@ type  # lo klesi pe lo cmene .e lo batke
       ##   .i le sumti cu cmene le se tavla to `CLL 6.64` .e `CLL 6.69` toi
 
   Action* {.pure.} = enum  ## pa se zukte poi ponse pa batke ja'i `D5`
-    Places  ## jarco ja mipri lo stuzi
+    Meaning  ## cuxna lo smuni .a lo klesi be ro linji
     Bars  ## jarco ja mipri lo linji
     Glosses  ## jarco ja mipri lo glico valsi
     Classes  ## jarco ja mipri lo selma'o
@@ -159,7 +161,9 @@ const  # ro cmene .e ro batke
     ["Lojban text", "lo jboselci'a"],
     ["Samples", "mupli"],
     ["Show", "viska"],
-    ["Places", "stuzi"],
+    ["Meaning", "smuni"],
+    ["Role", "klesi"],
+    ["Bar labels", "lo cmene be lo linji"],
     ["Bars", "linji"],
     ["Glosses", "glico valsi"],
     ["Classes", "selma'o"],
@@ -202,7 +206,7 @@ const  # ro cmene .e ro batke
     ["Command palette", "le liste be lo se zukte"],
     ["Search words and commands", "sisku lo valsi .e lo se zukte"],
     ["Word", "valsi"],
-    ["Places under each phrase", "lo stuzi ni'a ro sumti"],
+    ["Meaning or role on each bar", "lo smuni .a lo klesi be ro linji"],
     ["Bars under each phrase", "lo linji ni'a ro pagbu"],
     ["Glosses under each word", "lo glico valsi ni'a ro valsi"],
     ["Word classes", "lo selma'o be ro valsi"],
@@ -227,7 +231,7 @@ const  # ro cmene .e ro batke
   ]
     ## ro cmene pe le papri ta'i lo glico .e la lojban.
   SHORTCUTS*: array[Action, Shortcut] = [
-    Shortcut(code: "KeyP", is_alt: true, shown: "Alt+P"),
+    Shortcut(code: "KeyM", is_alt: true, shown: "Alt+M"),
     Shortcut(code: "KeyR", is_alt: true, shown: "Alt+R"),
     Shortcut(code: "KeyG", is_alt: true, shown: "Alt+G"),
     Shortcut(code: "KeyC", is_alt: true, shown: "Alt+C"),

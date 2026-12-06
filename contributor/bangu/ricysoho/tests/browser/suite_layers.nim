@@ -206,6 +206,8 @@ proc runSuite() {.async.} =
 
   wiredPage()
   started(scriptText())
+  # ro linji cu jarco le klesi be vo'a to `writeCasesLayers` toi
+  discard DOCUMENT.querySelector("[data-reading=\"role\"]").click()
   let
     editor = DOCUMENT.getElementById("editor")
     count = readServed(DIRECTORY_CASES & "count.text").strip.parseInt

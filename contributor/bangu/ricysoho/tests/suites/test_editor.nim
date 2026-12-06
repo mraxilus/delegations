@@ -338,7 +338,7 @@ suite "Internal: Editor":
 
   test "Key takes its name for assistive technology, and code of language takes its language":
     check ariaKeys(Action.Wider) == "Alt+ArrowUp"
-    check ariaKeys(Action.Places) == "Alt+P"
+    check ariaKeys(Action.Meaning) == "Alt+M"
     check ariaKeys(Action.Close) == "Escape"
     check ariaKeys(Action.Palette) == "/"
     check toLanguage("jbo") == Language.Lojban

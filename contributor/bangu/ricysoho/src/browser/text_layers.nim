@@ -184,7 +184,7 @@ type  # lo klesi pe le se tcidu pe le papri
     picked: proc(key: Key)  ## cuxna pa valsi .a pa linji poi le ctuca cu jarco ke'a
     always: seq[int]
       ## ro linji poi le cmene be ke'a cu stali
-      ##   .i va'o lo nu `IS_PLACES` jetnu kei ro linji poi pa sumti ke'a cu zvati pa stuzi cu stali
+      ##   .i va'o lo nu `IS_MEANING` jetnu kei ro linji be pa sumti poi zvati pa stuzi cu stali
     width: int
     observer: JsObject
 
@@ -311,7 +311,7 @@ proc plain(event: JsObject): cstring {.importjs:
 var  # lo selra'e pe le papri pe lo nu ciska
   LANGUAGE_SHOWN = Language.Lojban
     ## le bangu pe ro cmene
-  IS_PLACES = false  ## le papri cu jarco ro stuzi ne'i lo linji
+  IS_MEANING = false  ## ro linji cu jarco le smuni be vo'a to `D1` pe `#1186` toi
   IS_STRUCTURE = false  ## le papri cu jarco le tricu
   TAB_SHOWN = cstring("boxes")  ## le pagbu be le tricu poi se jarco
   STACK: seq[Key]  ## ro cuxna poi pu se cuxna ca lo nu `Alt+↑` cuxna lo barda pagbu
@@ -450,10 +450,10 @@ func firstTagged(model: Model, found: PlaceView): int =
 proc placeNames(model: Model): seq[cstring] =
   ## le cmene be ro linji poi pa sumti ke'a cu zvati pa stuzi ne'i le bridi to `isBridiPlace` toi
   ##   .i lo drata linji cu ponse lo kunti selci'a
-  ##   .i ro linji cu go'i va'o lo nu `IS_PLACES` .a `Model.is_placed` na jetnu
+  ##   .i ro linji cu go'i va'o lo nu `IS_MEANING` .a `Model.is_placed` na jetnu
   ##   .i lo cmene be re stuzi pe pa linji cu se fendi fi `·`
   var shown = newSeq[string](model.bars.len)
-  if IS_PLACES and model.is_placed:
+  if IS_MEANING and model.is_placed:
     for found in model.places:
       let bar = model.sumtiBar(found)
       if bar.isNone or not found.basis.isBridiPlace: continue
@@ -521,6 +521,61 @@ proc drawn(): JsObject =
 
 
 proc toMeaning(text: cstring): Option[Found]
+
+
+func headWord(model: Model, kids: seq[seq[int]], bar: int): Option[int] =
+  ## le valsi poi le smuni be ke'a cu smuni le linji `bar`
+  ##   .i lo selbri .a lo tanru .a lo pagbu be lo tanru cu ponse le romoi brivla pe vo'a
+  ##   .i lo bridi .a lo sumti cu ponse le valsi pe le selbri pe vo'a
+  ##   .i pa sumti poi vasru no selbri cu ponse le pamoi sumti valsi pe vo'a
+  ##   .i lo drata linji cu ponse le pamoi valsi pe vo'a mu'u zo poi .e zo nu
+  ##   .i pa namcu cu ponse no valsi
+  func holder(word: int): int =
+    ## le linji poi pagbu `bar` gi'e vasru `word`
+    result = -1
+    for kid in kids[bar]:
+      if model.bars[kid].first <= word and word <= model.bars[kid].last: return kid
+  const heads = {Category.Selbri, Category.Tanru, Category.Unit, Category.Abstraction}
+  let found = model.bars[bar]
+  case Category(found.category)
+  of Category.Selbri, Category.Tanru, Category.Unit:
+    # le romoi pagbu be lo tanru cu stedu to `CLL 5.2` toi
+    for word in countdown(min(found.last, model.words.high), found.first):
+      let kid = holder(word)
+      if kid >= 0:
+        if Category(model.bars[kid].category) in heads: return model.headWord(kids, kid)
+        continue
+      if Group(model.words[word].group) == Group.Predicate: return some(word)
+  of Category.Bridi, Category.Tail, Category.Sumti:
+    for kid in kids[bar]:
+      if Category(model.bars[kid].category) == Category.Tail: return model.headWord(kids, kid)
+    for kid in kids[bar]:
+      if Category(model.bars[kid].category) in heads: return model.headWord(kids, kid)
+    for word in found.first .. min(found.last, model.words.high):
+      if holder(word) < 0 and Group(model.words[word].group) in {Group.Predicate, Group.Sumti}:
+        return some(word)
+  of Category.Number: discard
+  else: return some(found.first)
+  none(int)
+
+
+proc labelNames(model: Model): seq[cstring] =
+  ## le cmene be ro linji poi le se ciska cu jarco ke'a
+  ##   .i va'o lo nu `IS_MEANING` jetnu kei ro linji cu ponse le stuzi be vo'a .a le smuni be
+  ##       le valsi poi `headWord` dunda ke'a
+  ##   .i lo drata linji cu ponse lo kunti selci'a
+  ##   .i se ki'u bo le klesi be ri cu se jarco
+  result = model.placeNames
+  if not IS_MEANING: return
+  var kids = newSeq[seq[int]](model.bars.len)
+  for k, bar in model.bars:
+    if bar.parent >= 0: kids[bar.parent].add k
+  for k in 0 ..< model.bars.len:
+    if result[k].lengthUnits > 0: continue
+    let head = model.headWord(kids, k)
+    if head.isNone: continue
+    let found = toMeaning(model.words[head.get].spoken)
+    if found.isSome and found.get.gloss.lengthUnits > 0: result[k] = found.get.gloss
 
 
 proc columns(model: Model, chains: seq[seq[int]], names: seq[cstring]): JsObject =
@@ -1562,7 +1617,8 @@ proc viewed(host: JsObject, model: Model): View =
   let
     (chains, kids) = model.chained
     names = model.placeNames
-    view = View(box: columns(model, chains, names), model: model, chains: chains, kids: kids)
+    view = View(box: columns(model, chains, model.labelNames), model: model, chains: chains,
+        kids: kids)
   for bar, name in names:
     if name.lengthUnits > 0: view.always.add bar
   host.replaced view.box
@@ -2315,6 +2371,15 @@ proc redrawn() =
   if key.isSome and not DRAWING.isNil: DRAWING.picked(key.get)
 
 
+proc meant(is_meaning: bool) =
+  ## cuxna lo smuni .a lo klesi be ro linji gi'e rapypixra le se tcidu to `D1` pe `#1186` toi
+  IS_MEANING = is_meaning
+  for node in DOCUMENT_PAGE.queryAll("[data-reading]"):
+    node.attribute("aria-pressed", if (node.attributeOf("data-reading") == "meaning") ==
+        is_meaning: cstring("true") else: cstring("false"))
+  redrawn()
+
+
 proc spoke(language: Language, is_drawn = true) =
   ## cuxna le bangu pe ro cmene gi'e ralte ri
   ##   .i ro stuzi poi vasru `data-caption` cu ciska le cmene ta'i le bangu
@@ -2586,7 +2651,7 @@ proc paletted(is_shown: bool)
 proc acted(action: Action) =
   ## zukte le se zukte poi pa batke .a pa nu danre cu cpedu ke'a
   case action
-  of Action.Places: byId("show-places").flipped
+  of Action.Meaning: meant(not IS_MEANING)
   of Action.Bars: byId("show-bars").flipped
   of Action.Glosses: byId("show-english").flipped
   of Action.Classes: byId("show-gloss").flipped
@@ -2605,13 +2670,14 @@ proc acted(action: Action) =
 
 
 proc wiredEditorPage() =
-  ## jitro le batke po'u `show-places` .e le batke pe le bangu .e le cmene be lo batke
-  let places = byId("show-places")
-  if places.isNull: return
-  IS_PLACES = places.checked.to(bool)
-  places.listened("change", proc(event: JsObject) =
-    IS_PLACES = event.target.checked.to(bool)
-    redrawn())
+  ## jitro le re batke pe lo smuni .a lo klesi .e le batke pe le bangu .e le cmene be lo batke
+  let meaning = DOCUMENT_PAGE.querySelector("[data-reading=\"meaning\"]")
+  if meaning.isNull: return
+  IS_MEANING = meaning.attributeOf("aria-pressed") == "true"
+  for node in DOCUMENT_PAGE.queryAll("[data-reading]"):
+    let reading = node.attributeOf("data-reading")
+    capture reading:
+      node.listened("click", proc(event: JsObject) = meant(reading == "meaning"))
   for node in DOCUMENT_PAGE.queryAll("[data-language]"):
     let code = node.attributeOf("data-language")
     capture code:
@@ -2854,10 +2920,14 @@ proc listed(query: cstring) =
   #   .i pa drata se sisku cu cuxna lo se zukte poi le cmene be ke'a cu vasru ri
   let
     filter = if list.lookedUp(query): cstring("") else: query
-    switches = [(Caption.ShowPlaces, "show-places"), (Caption.ShowBars, "show-bars"),
-        (Caption.ShowGlosses, "show-english"), (Caption.ShowClasses, "show-gloss"),
-        (Caption.ShowSentence, "show-structure")]
+    switches = [(Caption.ShowBars, "show-bars"), (Caption.ShowGlosses, "show-english"),
+        (Caption.ShowClasses, "show-gloss"), (Caption.ShowSentence, "show-structure")]
   var is_grouped = false
+  if isMatch($said(Caption.ShowMeaning), $filter):
+    list.grouped(Caption.Show)
+    is_grouped = true
+    discard list.rowed(said(Caption.ShowMeaning), said(if IS_MEANING: Caption.Meaning
+        else: Caption.Role), proc() = meant(not IS_MEANING))
   for (caption, id) in switches:
     if not isMatch($said(caption), $filter): continue
     if not is_grouped: list.grouped(Caption.Show)

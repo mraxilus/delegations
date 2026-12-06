@@ -95,7 +95,7 @@ button, input { font: inherit; color: inherit; }
 .state { display: inline-flex; align-items: center; gap: 6px; color: var(--ok); }
 .state:has(.status.bad) { color: var(--fail); }
 .state:has(.status.bad) .tick { display: none; }
-.languages { display: inline-flex; gap: 4px; margin-left: 6px; }
+.languages, .pair { display: inline-flex; gap: 4px; margin-left: 6px; }
 .problems { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px;
   font-size: 13px; }
 .count { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
@@ -424,8 +424,6 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
     <div class="tools">
       <span class="label" data-caption="Show" id="show">Show</span>
       <span class="tools" role="group" aria-labelledby="show">
-        <label class="chip"><input type="checkbox" id="show-places" data-keys="Places" checked>
-          <span data-caption="Places">Places</span></label>
         <label class="chip"><input type="checkbox" id="show-bars" data-keys="Bars" checked>
           <span data-caption="Bars">Bars</span></label>
         <label class="chip"><input type="checkbox" id="show-english" data-keys="Glosses">
@@ -434,6 +432,13 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
           <span data-caption="Classes">Classes</span></label>
         <label class="chip"><input type="checkbox" id="show-structure" data-keys="Structure">
           <span data-caption="Structure">Structure</span></label>
+      </span>
+      <span class="pair" role="group" aria-labelledby="readings">
+        <span class="hidden-text" id="readings" data-caption="Readings">Bar labels</span>
+        <button type="button" class="chip" data-reading="meaning" data-keys="Meaning"
+          aria-pressed="true"><span data-caption="Meaning">Meaning</span></button>
+        <button type="button" class="chip" data-reading="role" data-keys="Meaning"
+          aria-pressed="false"><span data-caption="Role">Role</span></button>
       </span>
       <span class="split" aria-hidden="true"></span>
       <span class="state"><svg class="tick" width="14" height="14" viewBox="0 0 16 16"
@@ -537,7 +542,9 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
       <span class="hint"><kbd data-shortcut="Wider"></kbd> <kbd data-shortcut="Narrower"></kbd>
         <kbd data-shortcut="Earlier"></kbd> <kbd data-shortcut="Later"></kbd>
         <span data-caption="HintParts">wider, narrower, earlier or later part</span></span>
-      <span class="hint"><kbd data-shortcut="Places"></kbd> <kbd data-shortcut="Bars"></kbd>
+      <span class="hint"><kbd data-shortcut="Meaning"></kbd>
+        <span data-caption="ShowMeaning">Meaning or role on each bar</span></span>
+      <span class="hint"><kbd data-shortcut="Bars"></kbd>
         <kbd data-shortcut="Glosses"></kbd> <kbd data-shortcut="Classes"></kbd>
         <kbd data-shortcut="Structure"></kbd>
         <span data-caption="HintShow">show or hide</span></span>
