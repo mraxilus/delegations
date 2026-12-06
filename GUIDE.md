@@ -304,10 +304,12 @@ Then the subagent runs, and these steps follow:
 - **Each row names its claim by its number, and quotes the text of that claim whole.** The hook
   reads each run of whitespace as one space. A part of a claim quotes no claim.
 - **The cause of each miss, and of each hit at 60% or less, stands under `Cause` in its row.**
-  `Result` gives what the subagent did, and `Cause` says why your forecast was wrong. The log
-  keeps each cause, so that an analysis of the log can find what makes forecasts fail (#1216).
-  The `stop` hook refuses such a row whose cell under `Cause` is empty. Where the report and the
-  critic disagree, the evidence decides, and the reflection says which way and why.
+  `Result` gives what the subagent did, and `Cause` says why the claim missed, or why you doubted
+  a claim that held. The log keeps each cause, so that an analysis can find what lowers the score
+  of a forecast (#1216). The `stop` hook refuses an empty cell or a placeholder, as `-`, and a
+  cause that you add later stays out of the log. A row of `No prediction` keeps its cause under
+  `Result`. Where the report and the critic disagree, the evidence decides, and the reflection says
+  which way and why.
 - **Answer the resolver in the turn that receives its report**, before any sign-off or working
   line. Where its mark of a claim differs from yours, give one line that says which way the
   evidence decides.
@@ -401,7 +403,7 @@ price, 57 calls, 35 min.
 | # | State | % | Judgement | Result | Cause |
 | --- | :---: | :---: | --- | --- | --- |
 | 1 | ✅ | 74% | The race to save one shared key leads the findings. | It leads, as high. | |
-| 2 | ✅ | 93% | The report finds that each failed fetch names its cause. | No such fault. | |
+| 2 | ✅ | 93% | The report finds that each failed fetch names its cause. | No fetch hides it. | |
 | 3 | ⬜ | 58% | The report names a lock as a risk. | It names none. | I read `main`, not the diff. |
 
 **Estimates.** Two results fell inside their 90% range, and the time fell above it: 170k tokens,
