@@ -52,7 +52,8 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   WIDTH_WIDE = "800px"  ## le ni ganra be le korbi ca lo nu le fonxa cu se carna
   FRAMES_STILL = 3  ## lo klani be lo pixra poi le korbi cu na muvdu ze'a ke'a
   MOVES_LEAST = 10
-    ## lo traji cmalu klani be lo valsi poi `Alt+→` cu muvdu ke'a ne'i `TEXT_RELATIVE` to `IX.3` toi
+    ## jdice lo traji cmalu klani be lo valsi poi `Alt+→` cu muvdu ke'a ne'i `TEXT_RELATIVE`
+    ##   .i `IX.3` cu cpedu ri
 
 
 let
@@ -122,7 +123,7 @@ proc barsHidden(): int {.importjs: "Array.from(document.querySelectorAll(" &
     "'.editor [data-b]')).filter(function(n) { var cell = n.closest('.cell'); " &
     "return n.getBoundingClientRect().height === 0 || " &
     "(cell && getComputedStyle(cell).visibility === 'hidden'); }).length".}
-  ## lo klani be lo pagbu be lo linji poi le se ciska cu mipri ke'a
+  ## kancu lo pagbu be lo linji poi le se ciska cu mipri ke'a
 proc visibility(selector: cstring): cstring {.importjs:
     "getComputedStyle(document.querySelector(#)).visibility".}
   ## le selci'a pe `visibility` pe le dacti poi mapti `selector`
@@ -225,7 +226,7 @@ proc labelsShown(): seq[string] =
 
 
 proc chosenSpan(): (int, int) =
-  ## le pamoi .e le romoi valsi pe le se cuxna
+  ## dunda le pamoi .e le romoi valsi pe le se cuxna
   ##   .i ro le namcu cu du li -1 va'o lo nu no da cu se cuxna
   let key = chosenKey()
   if key.len == 0: return (-1, -1)
@@ -234,7 +235,8 @@ proc chosenSpan(): (int, int) =
 
 
 proc labelDrawn(category: Category, first: int): string =
-  ## le cmene poi le se ciska cu jarco ke'a fi le linji be `category` poi krasi le valsi `first`
+  ## dunda le cmene poi le se ciska cu jarco ke'a fi le linji be `category`
+  ##   .i le linji cu krasi le valsi `first`
   for k, bar in current().bars:
     if Category(bar.category) == category and bar.first == first:
       return attributed(cstring("#editor [data-b=\"" & $k & "\"][data-n]"), "data-n")

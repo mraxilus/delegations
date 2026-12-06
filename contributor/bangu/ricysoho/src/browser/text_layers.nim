@@ -311,7 +311,7 @@ proc plain(event: JsObject): cstring {.importjs:
 var  # lo selra'e pe le papri pe lo nu ciska
   LANGUAGE_SHOWN = Language.Lojban
     ## le bangu pe ro cmene
-  IS_MEANING = false  ## ro linji cu jarco le smuni be vo'a to `D1` pe `#1186` toi
+  IS_MEANING = false  ## jdice lo du'u ro linji cu jarco le smuni be vo'a to `D1` pe `#1186` toi
   IS_STRUCTURE = false  ## le papri cu jarco le tricu
   TAB_SHOWN = cstring("boxes")  ## le pagbu be le tricu poi se jarco
   STACK: seq[Key]  ## ro cuxna poi pu se cuxna ca lo nu `Alt+↑` cuxna lo barda pagbu
@@ -524,14 +524,14 @@ proc toMeaning(text: cstring): Option[Found]
 
 
 func headWord(model: Model, kids: seq[seq[int]], bar: int): Option[int] =
-  ## le valsi poi le smuni be ke'a cu smuni le linji `bar`
+  ## facki le valsi poi le smuni be ke'a cu smuni le linji `bar`
   ##   .i lo selbri .a lo tanru .a lo pagbu be lo tanru cu ponse le romoi brivla pe vo'a
   ##   .i lo bridi .a lo sumti cu ponse le valsi pe le selbri pe vo'a
   ##   .i pa sumti poi vasru no selbri cu ponse le pamoi sumti valsi pe vo'a
   ##   .i lo drata linji cu ponse le pamoi valsi pe vo'a mu'u zo poi .e zo nu
   ##   .i pa namcu cu ponse no valsi
   func holder(word: int): int =
-    ## le linji poi pagbu `bar` gi'e vasru `word`
+    ## facki le linji poi pagbu `bar` gi'e vasru `word`
     result = -1
     for kid in kids[bar]:
       if model.bars[kid].first <= word and word <= model.bars[kid].last: return kid
@@ -578,7 +578,7 @@ proc glossNumber(model: Model, bar: int): cstring =
 
 
 proc labelNames(model: Model, kids: seq[seq[int]], names: seq[cstring]): seq[cstring] =
-  ## le cmene be ro linji poi le se ciska cu jarco ke'a
+  ## dunda le cmene be ro linji poi le se ciska cu jarco ke'a
   ##   .i va'o lo nu `IS_MEANING` jetnu kei ro linji cu ponse le stuzi be vo'a .a le smuni be
   ##       le valsi poi `headWord` dunda ke'a
   ##   .i lo drata linji cu ponse lo kunti selci'a
@@ -965,7 +965,7 @@ proc worded(view: View, index: int): JsObject =
 
 
 proc pathed(view: View, bars: seq[int]): JsObject =
-  ## ro linji poi vasru le se cuxna ku'o ta'i lo porsi poi le traji cmalu cu pamoi
+  ## jarco ro linji poi vasru le se cuxna ku'o ta'i lo porsi poi le traji cmalu cu pamoi
   ##   .i ro linji cu cuxna vo'a ca lo nu samcu'a
   result = spanned("nav", "path")
   if bars.len == 0: return
@@ -998,7 +998,7 @@ proc parted(view: View, bar: int): seq[Key] =
 
 
 proc sibling(view: View, key: Key, step: int): Option[Key] =
-  ## le pagbu poi prula'i ja bavla'i `key` ja'i `step`
+  ## facki le pagbu poi prula'i ja bavla'i `key` ja'i `step`
   ##   .i le re pagbu cu pagbu pa linji
   ##   .i va'o lo nu pa linji cu vasru pa pagbu po'o kei le linji cu basti le pagbu
   ##   .i ro linji poi no linji cu vasru ke'a cu pagbu le se ciska

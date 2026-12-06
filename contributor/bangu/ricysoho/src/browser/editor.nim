@@ -63,9 +63,9 @@ type  # lo klesi pe lo cmene .e lo batke
     Typed  ## le cmene be le tanxe poi le prenu cu ciska ne'i ke'a
     Samples  ## le cmene be lo mupli
     Show  ## le cmene be lo batke poi jarco lo pagbu be le pixra
-    Meaning  ## le batke poi jarco lo smuni be ro linji
-    Role  ## le batke poi jarco le klesi be ro linji
-    LabelsBar  ## le cmene be le re batke poi cuxna lo smuni .a lo klesi
+    Meaning  ## cmene le batke poi jarco lo smuni be ro linji
+    Role  ## cmene le batke poi jarco le klesi be ro linji
+    LabelsBar  ## cmene le re batke poi cuxna lo smuni .a lo klesi
     Bars  ## le batke poi jarco lo linji
     Glosses  ## le batke poi jarco lo glico valsi be ro valsi
     Classes  ## le batke poi jarco lo selma'o
@@ -78,8 +78,8 @@ type  # lo klesi pe lo cmene .e lo batke
     None  ## le selci'a va'o lo nu le liste cu vasru no smuni be pa valsi
     Wider  ## le batke poi cuxna le barda pagbu
     Narrower  ## le batke poi cuxna le cmalu pagbu
-    Earlier  ## le batke poi cuxna le pagbu poi prula'i le se cuxna
-    Later  ## le batke poi cuxna le pagbu poi bavla'i le se cuxna
+    Earlier  ## cmene le batke poi cuxna le pagbu poi prula'i le se cuxna
+    Later  ## cmene le batke poi cuxna le pagbu poi bavla'i le se cuxna
     Close  ## le batke poi ganlo le ctuca
     Lesson  ## le cmene be le stuzi be le ctuca
     Colours  ## le cmene be le stuzi be lo skari
@@ -88,8 +88,7 @@ type  # lo klesi pe lo cmene .e lo batke
     HintWord  ## le selci'a pe le dizlo poi cusku lo nu samcu'a pa valsi
     HintBar  ## le selci'a pe le dizlo poi cusku lo nu samcu'a pa linji
     HintParts
-      ## le selci'a pe le dizlo poi cusku le batke pe lo barda .a lo cmalu .a lo prula'i .a lo
-      ##     bavla'i pagbu
+      ## cusku bu'u le dizlo le batke pe lo barda .a lo cmalu .a lo prula'i .a lo bavla'i pagbu
     HintShow  ## le selci'a pe le dizlo poi cusku le batke pe lo pagbu be le pixra
     Structure  ## le batke poi jarco le tricu
     Boxes  ## le cmene be le tanxe be le tricu
@@ -105,7 +104,7 @@ type  # lo klesi pe lo cmene .e lo batke
     Palette  ## le cmene be le liste be lo se zukte
     Search  ## le cmene be le stuzi be lo nu sisku
     WordGroup  ## le cmene be le girzu be lo valsi poi se sisku
-    ShowMeaning  ## le se zukte poi cuxna lo smuni .a lo klesi be ro linji
+    ShowMeaning  ## cmene le se zukte poi cuxna lo smuni .a lo klesi be ro linji
     ShowBars  ## le se zukte poi jarco ja mipri lo linji
     ShowGlosses  ## le se zukte poi jarco ja mipri lo glico valsi
     ShowClasses  ## le se zukte poi jarco ja mipri lo selma'o
