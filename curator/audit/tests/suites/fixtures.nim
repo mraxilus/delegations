@@ -180,25 +180,29 @@ its 90% range.
     "check, 39,100,000 tokens and $14.40 at list price,\n120 calls, 47 min.\n\n" & """
 **Judgements.** All five claims held, the one at 55% too.
 
-| # | State | % | Judgement | Result |
-| --- | :---: | :---: | --- | --- |
+| # | State | % | Judgement | Result | Cause |
+| --- | :---: | :---: | --- | --- | --- |
 """ & "| 1 | ✅ | 80% | Its last commit passes `nim r koch check` with 0 findings. | " &
     "0 findings at `8b5b5a2b`. |\n" & """
 | 2 | ✅ | 80% | Its notice names each of the five contributor projects. | It prints the five pins. |
 | 3 | ✅ | 75% | It adds no network call to the start hook. | `start` reads nimble files alone. |
 | 4 | ✅ | 75% | It tests the search with no network. | 8 tests over 31 releases. |
-| 5 | ✅ | 55% | The critic finds a claim that the evidence does not hold. | It fails two claims. |
+""" & "| 5 | ✅ | 55% | The critic finds a claim that the evidence does not hold. | It fails two " &
+    "claims. | I doubted that the critic checks each claim against its evidence. |\n" & """
 
 **Estimates.** Each result fell inside its 90% range: 39.1 million tokens, $14.40 and 47 minutes.
 
-| # | State | Estimate @ 90% | Result |
-| --- | :---: | --- | --- |
-| 6 | ✅ | The builder uses 5M to 45M tokens. | 39.1M, inside |
-| 7 | ✅ | The builder costs $2.50 to $20.00. | $14.40, inside |
-| 8 | ✅ | The builder takes 20 to 120 min. | 47 min, inside |
+| # | State | Estimate @ 90% | Result | Cause |
+| --- | :---: | --- | --- | --- |
+| 6 | ✅ | The builder uses 5M to 45M tokens. | 39.1M, inside | It read the whole record. |
+| 7 | ✅ | The builder costs $2.50 to $20.00. | $14.40, inside | It read the whole record. |
+| 8 | ✅ | The builder takes 20 to 120 min. | 47 min, inside | It ran the suites twice. |
 """
     ## Hold reflection on `PREDICTION_TABLES` as comment 7200557915 posts it, with line of subagent:
     ##   rows 2, 4 and 5 quote part of their claim.
+    ##   Row 5, hit at 55%, gives its cause under `Cause`, which #1216 adds to that post; rows of
+    ##     no cause end before that cell, which reads as empty. Rows 6 to 8 give one too, as hit
+    ##     may, so test that marks one of them ⬜ needs no cause of its own.
   QUOTES_PART* = [
     ("Its notice names each of the five contributor projects.",
       "Its notice names each of the five contributor projects as lagging 2.4.2."),

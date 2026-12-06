@@ -38,7 +38,7 @@ import ./[figure, pose, route, terms]
 
 
 const HOW_MANY = FRAMES.len * 3
-  ## Every frame, facing and turned each way: whole of what picture can say.
+  ## Count every frame, facing and turned each way: whole of what picture can say.
   ##   Follow's facing is only rotation frame picture carries: its parity, and
   ##     which way follow turned where two connections cross (`renderScene`).
   ##     So half turn and one and one-half turns same way draw alike.
@@ -69,7 +69,7 @@ func toHolds(target: Frame): Holds {.compileTime.} =
 
 func poseFor(is_facing: bool): Pose {.compileTime.} =
   ## Stand couple up: lead facing up page, follow facing them
-  ## or facing away.
+  ##   or facing away.
   ##   Canonicalised like every other pose, though at rest it changes nothing,
   ##     because that is what makes two poses of same configuration
   ##     same picture and this should not be one place it is skipped.
@@ -112,7 +112,7 @@ func buildScenes(): array[HOW_MANY, string] {.compileTime.} =
     result[i*3+2] = renderScene(target, is_facing = false, is_clockwise = false)
 
 
-const SCENES = buildScenes()  ## Every frame picture, drawn in compiler and shipped as text.
+const SCENES = buildScenes()  ## Hold every frame picture, drawn in compiler and shipped as text.
 
 
 func sceneFor*(target: Frame; is_facing, is_clockwise: bool): string =

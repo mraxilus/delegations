@@ -36,21 +36,21 @@ import ../tools/title
 #[ Session ]#
 
 type
-  View {.pure.} = enum  ## Select what page is showing.
-    Atlas,  ## Every frame there is, which is what ontology *is*.
-    Dance,  ## One frame alone, and what can be done from it.
-    Matrix  ## Every move there is, as one table.
+  View {.pure.} = enum  ## Define what page is showing.
+    Atlas,  ## Show every frame there is, which is what ontology *is*.
+    Dance,  ## Show one frame alone, and what can be done from it.
+    Matrix  ## Show every move there is, as one table.
 
-  Drawing {.pure.} = enum  ## Select how frame is drawn while dancing.
-    Dynamic,  ## Frame in middle and every way out of it.
-    Overview  ## Whole ontology, with couple somewhere in it.
+  Drawing {.pure.} = enum  ## Define how frame is drawn while dancing.
+    Dynamic,  ## Draw frame in middle and every way out of it.
+    Overview  ## Draw whole ontology, with couple somewhere in it.
 
-  Filter = object  ## Narrow list of frames to ones worth looking at.
-    holds: Option[int]  ## Number of connections, where that is being asked for.
-    lead: Option[Side]  ## Hand of lead that must be holding something.
-    follow: Option[Site]  ## Hand of follow that must be held.
+  Filter = object  ## Define what narrows list of frames to ones worth looking at.
+    holds: Option[int]  ## Hold number of connections, where that is being asked for.
+    lead: Option[Side]  ## Name hand of lead that must be holding something.
+    follow: Option[Site]  ## Name hand of follow that must be held.
 
-  Step = object  ## Hold one danced move, for history.
+  Step = object  ## Define one danced move, for history.
     phrase: string
     to: Frame
 
@@ -66,20 +66,20 @@ func startFrame(): Frame =
   fromKey("--.").get
 
 
-# Mutable: page's state, which every handler reads and changes.  Browser calls
-# handlers with nothing of their own, so state lives here.
+# Hold page's mutable state, which every handler reads and changes.
+#   Browser calls handlers with nothing of their own, so state lives here.
 var
   ORIGIN = startFrame()
   CURRENT = startFrame()
   VIEW_SHOWN = View.Atlas
   DRAWING_SHOWN = Drawing.Dynamic
-  IS_DRAWING_CHOSEN = false  ## Whether reader has picked drawing themselves.
+  IS_DRAWING_CHOSEN = false  ## Tell whether reader has picked drawing themselves.
   FILTER_APPLIED = Filter()
   HISTORY: seq[Step] = @[]
-  MOTION_NOW = Motion.Still  ## What drawings are doing at this instant.
-  FRAME_TAKEN = none(Frame)  ## Frame being moved to, while couple are leaving.
-  FRAME_QUEUED = none(Frame)  ## Second move of compound move, waiting for first.
-  GENERATION = 0  ## Which move is in flight, so older one can be dropped.
+  MOTION_NOW = Motion.Still  ## Hold what drawings are doing at this instant.
+  FRAME_TAKEN = none(Frame)  ## Hold frame being moved to, while couple are leaving.
+  FRAME_QUEUED = none(Frame)  ## Hold second move of compound move, waiting for first.
+  GENERATION = 0  ## Mark which move is in flight, so older one can be dropped.
 
 
 func tempoDrawing(drawing: Drawing): Tempo =
@@ -602,7 +602,7 @@ const
   HELPER_GLYPHS: array[Helper, string] = [
     Helper.Collect: "&uarr;",
     Helper.Drop: "&darr;",
-  ]  ## Point move way every other drawing points it.
+  ]  ## Draw move pointing way every other drawing points it.
     ##   Collect adds connection and drop takes one away, and both
     ##     map and close drawing say that by direction: up page for
     ##     collect, since collect builds frame up, and down for drop.
@@ -612,7 +612,7 @@ const
     Compound.Place: "&#8644;",
     Compound.Cut: "&times;",
   ]  ## Draw compound move as what it does: place hands hand across, cut
-    ## crosses one arm over other.
+    ##   crosses one arm over other.
 
 
 func tone(side: Side): string =

@@ -1,5 +1,5 @@
 ## Read prose off page, and hold it to two countable rules of Simplified Technical English
-## (`GUIDE.md`, Article VI.8).
+##   (`GUIDE.md`, Article VI.8).
 ##
 ##   Two rules of subset can be counted: sentence's words and paragraph's sentences.  Rest of
 ##     subset, from approved word to active voice, is read rather than counted, so nothing here
@@ -18,9 +18,9 @@ import std/strutils
 
 const
   WORDS* = 25
-    ## Words one sentence of description may hold (`GUIDE.md`, "one instruction in one
+    ## Bound words one sentence of description may hold (`GUIDE.md`, "one instruction in one
     ##   sentence").  Instruction takes 20, which is not counted apart here: page describes.
-  SENTENCES* = 6  ## Sentences one paragraph may hold, opened by one that says topic.
+  SENTENCES* = 6  ## Bound sentences one paragraph may hold, opened by one that says topic.
 
 
 func cut(markup, opens, shuts: string): string =
@@ -35,7 +35,7 @@ func cut(markup, opens, shuts: string): string =
 
 
 func plain(markup: string): string =
-  ## Text of markup: tags out, entities said as what they stand for.
+  ## Read text of markup: tags out, entities said as what they stand for.
   var
     out_text = newStringOfCap(markup.len)
     is_inside = false
@@ -72,7 +72,7 @@ func plain(markup: string): string =
 
 
 func prose*(markup: string): seq[string] =
-  ## Every paragraph of prose on page, as text.
+  ## Read every paragraph of prose on page, as text.
   let body = markup.cut("<script", "</script>").cut("<style", "</style>")
                    .cut("<!--", "-->")
   for kind in ["p", "li"]:
@@ -96,7 +96,7 @@ func prose*(markup: string): seq[string] =
 
 
 func sentences*(paragraph: string): seq[string] =
-  ## Sentences of paragraph, split at full stop, question mark and exclamation.
+  ## Split paragraph into sentences at full stop, question mark and exclamation.
   var said = ""
   for word in paragraph.splitWhitespace:
     said.add (if said.len > 0: " " else: "") & word
@@ -107,14 +107,14 @@ func sentences*(paragraph: string): seq[string] =
 
 
 func longSentences*(markup: string): seq[string] =
-  ## Every sentence of prose over `WORDS` words, whole, so failure names what to split.
+  ## Find every sentence of prose over `WORDS` words, whole, so failure names what to split.
   for paragraph in markup.prose:
     for said in paragraph.sentences:
       if said.splitWhitespace.len > WORDS: result.add said
 
 
 func longParagraphs*(markup: string): seq[string] =
-  ## Every paragraph of prose over `SENTENCES` sentences, by its first sentence.
+  ## Find every paragraph of prose over `SENTENCES` sentences, by its first sentence.
   for paragraph in markup.prose:
     let said = paragraph.sentences
     if said.len > SENTENCES: result.add said[0]
@@ -124,8 +124,8 @@ func longParagraphs*(markup: string): seq[string] =
 #[ Markdown ]#
 
 func isClosing(word: string): bool =
-  ## Whether word closes sentence of Markdown: stop after letter, digit, bracket or mark,
-  ## with closing quote and emphasis stepped over first.
+  ## Tell whether word closes sentence of Markdown: stop after letter, digit, bracket or mark,
+  ##   with closing quote and emphasis stepped over first.
   ##   Test repository's `english` check makes (`isSentenceEnd`), so `**"Stop."**` closes
   ##     sentence here as there.  `sentences` above ends only at bare stop, and read so, two
   ##     sentences run together and paragraph of seven passes as six.
@@ -135,7 +135,7 @@ func isClosing(word: string): bool =
   word[i-1] in Letters + Digits or word[i-1] in {')', ']', '"', '%', '*', '_'}
 
 func markerLength(line: string): int =
-  ## Length of list marker line opens with; nought where it opens none.
+  ## Measure length of list marker line opens with; nought where it opens none.
   if line.len > 1 and line[0] in {'-', '*', '+'} and line[1] == ' ': return 2
   var i = 0
   while i < line.len and line[i] in Digits: inc i
@@ -143,8 +143,8 @@ func markerLength(line: string): int =
   0
 
 func gathered(fragments: openArray[string]): string =
-  ## Lines of one block as one text, each backticked span one word, since reader takes
-  ## `nim r koch check` as one name.
+  ## Join lines of one block as one text, each backticked span one word, since reader takes
+  ##   `nim r koch check` as one name.
   var
     is_in_span = false
     text = ""
@@ -156,7 +156,7 @@ func gathered(fragments: openArray[string]): string =
   text.splitWhitespace.join(" ")
 
 func markdownProse*(document: string): seq[string] =
-  ## Every block of prose in Markdown document, as text.
+  ## Read every block of prose in Markdown document, as text.
   ##   Read as repository's `english` check reads documents it governs
   ##     (`curator/audit/src/english.nim`), so document passing here passes there too.
   ##     Fenced code, table row, heading, rule and `>` quotation carry no prose; blank line
@@ -185,7 +185,7 @@ func markdownProse*(document: string): seq[string] =
   if carried.len > 0: result.add carried.gathered
 
 func markdownSentences*(text: string): seq[string] =
-  ## Sentences of one block of Markdown, split where `closes` says.
+  ## Split one block of Markdown into sentences where `closes` says.
   var words: seq[string]
   for word in text.splitWhitespace:
     words.add word

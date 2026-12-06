@@ -1,4 +1,4 @@
-## Share chrome Reference and rig viewer use: style sheet and wrapper.
+## Hold chrome Reference and rig viewer both use: style sheet and wrapper.
 ##
 ##   What they share is palette and furniture, which is here so it
 ##     cannot drift between them.
@@ -134,9 +134,9 @@ code { font: 0.88em var(--mono); background: var(--wash); padding: 0.1em 0.35em;
     <line x1="0" y1="0" x2="0" y2="3" stroke="var(--right-deep)" stroke-width="1.4"/>
   </pattern>
 </defs></svg>
-""" ## Whole shared style sheet, plus hatch patterns `above`
-    ## fill points at.  Colour values live only here -- `style.nim` names
-    ## custom properties, this defines them.
+""" ## Hold whole shared style sheet, plus hatch patterns `above`
+    ##   fill points at.
+    ##   Colour values live only here -- `style.nim` names custom properties, this defines them.
 
 
 func titled*(name: string): string = WORK & " " & name

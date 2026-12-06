@@ -20,13 +20,14 @@ from ../../src/dance_ontology/rotation import Dancer, facing, name, seenAfter
 
 const
   REPORT = currentSourcePath().parentDir.parentDir.parentDir / "simulation" / "verdicts.md"
-    ## Report simulation writes, which opens by printing its translation table.
-  COLUMNS_AUDIT = 100  ## Columns audit holds every line of every committed file to (Article X.1).
+    ## Locate report simulation writes, which opens by printing its translation table.
+  COLUMNS_AUDIT = 100
+    ## Count columns audit holds every line of every committed file to (Article X.1).
 
 
 func turnedOn(by_lead, by_follow: int; lap = 0.0): array[Body, Stance] =
   ## Stand two face to face, then turn each on spot this many quarters to own
-  ## right, as model counts, and follow `lap` whole turns more.
+  ##   right, as model counts, and follow `lap` whole turns more.
   ##   Simulation turns anticlockwise seen from above, so turn to right is negative.
   turned(
     turned(facing(HUMAN, 1.0), Body.One, -float(by_lead) / 4.0),
@@ -36,8 +37,8 @@ func turnedOn(by_lead, by_follow: int; lap = 0.0): array[Body, Stance] =
 
 
 iterator phrases(): string =
-  ## Every phrase `said` and `facingName` can return, over every reading pose
-  ## can carry and every state on quarter.
+  ## Yield every phrase `said` and `facingName` can return, over every reading pose
+  ##   can carry and every state on quarter.
   for by_lead in 0..3:
     for by_follow in 0..3:
       let named = facingName(turnedOn(by_lead, by_follow))
@@ -107,8 +108,8 @@ suite "Internal: The report shows every word it says":
 
 
 suite "Internal: The simulation names each facing as the model does":
-  ## `words.FACINGS` names state two stand in from where each body sees other,
-  ##   and `rotation.facing` names it from each dancer's turn on spot.  Neither
+  ## Compare `words.FACINGS`, naming state two stand in from where each body sees other,
+  ##   and `rotation.facing`, naming it from each dancer's turn on spot.  Neither
   ##   reads other, so agreement here is evidence and not echo.
   test "each of sixteen states on quarter carries model's name":
     for by_lead in 0..3:
@@ -153,7 +154,7 @@ suite "Internal: The report renders from its kept readings":
 
 
 suite "Internal: Kept readings of other physics are read again":
-  ## `keptReadings` gives readings only where their stamp is tree's (`physics`), and none
+  ## Check that `keptReadings` gives readings only where their stamp is tree's (`physics`), and none
   ##   otherwise, so verb reads them again.
   ##   Stamp is read before shape.  Rename in `simulation/` renames readings' fields and
   ##     changes stamp, so file of other stamp may be of other shape.  Read by shape
@@ -163,7 +164,7 @@ suite "Internal: Kept readings of other physics are read again":
   createDir(directory)
 
   func sample(stamp: string): Readings =
-    ## One sweep and one rung, under `stamp`.
+    ## Build one sweep and one rung, under `stamp`.
     result = Readings(stamp: stamp)
     result.sweeps["sweep"] = SweepRead(found_rest: true)
     result.rungs["rung"] = RungRead(found_pose: true, apart: 0.5)
