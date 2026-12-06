@@ -187,7 +187,7 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
   type  #  Define entry person keeps for each claim.
     Claim* = object  ## Define one claim that evaluation checks.
       kind*: KindClaim
-      path* {.requiresInit.}: string  ## Program that claim runs, relative to its proposal.
+      path* {.requiresInit.}: string  ## Name program that claim runs, relative to its proposal.
 
   const CLAIMS* = [
     Claim(kind: KindClaim.Program, path: "width.nim"),
@@ -242,7 +242,7 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
   above opens the body that holds it, as `if` does. The keyword of a section opens a body too:
 
   ```nim
-  const STEPS_MAX* = 3  ## Count steps of walk at most.
+  const STEPS_MAX* = 3  ## Bound steps of walk.
 
   #  Construct LUT for grade of basis element.
   #    Count set bits of each basis, once at compile time.
@@ -275,9 +275,9 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
       lut
   ```
 
-  A name inside the section needs no doc, and a doc that it holds takes the position of its
-  shape. In the grammar of Nim, a field or a member stands inside its type, in the form
-  `type X = object` too. So neither needs a doc anywhere.
+  A name inside the section needs no doc. A doc that it holds opens with a verb (VI.1), and takes
+  the position of its shape. In the grammar of Nim, a field or a member stands inside its type, in
+  the form `type X = object` too. So neither needs a doc anywhere.
 
   Inside a routine, a block that opens a scope or the entry block, a comment above the keyword
   stays as it stands. A doc after `#` and two spaces there is the doc of the section. A comment

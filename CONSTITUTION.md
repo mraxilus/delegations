@@ -36,10 +36,10 @@ is mandatory. Where it does not hold, to use the mechanism is cargo cult.
 2. Organise by domain concept (`multivectors`, `grammar`, `intervals`), and never by
    architectural role (`ParserManager`, `MultivectorFactory`). Machinery that belongs to no
    concept of the subject is named for what it does, and stays off the exported surface.
-3. Every module opens with a header. Its first line states the purpose, and the lines after
-   it give the design decisions and the cost of each. A decision without its cost is
-   incomplete. A stub that includes its shared suite (IX.7) takes the header of that suite,
-   since the include makes one module of both.
+3. Every module opens with a header. Its first line states the purpose, and opens with a verb as
+   each doc does (VI.1). The lines after it give the design decisions and the cost of each. A
+   decision without its cost is incomplete. A stub that includes its shared suite (IX.7) takes the
+   header of that suite, since the include makes one module of both.
 4. A module that implements an authority (a book, a paper, an RFC) carries aligned plain-text
    tables in its header. They map the code names to the notation of the authority, so that
    book and code read side by side. Its columns align by display width, as the eye reads them.
@@ -331,11 +331,12 @@ CAYLEYS_WEDGE  # module constant
 
 1. Every declaration except a local, a parameter and a placeholder gets a doc comment, public or
    not. Another exception is a one-line mechanical delegation (a borrow, a forward) that stands in
-   a stack under one group comment. A doc is imperative and opens with a verb, and a type opens
-   with "Define …". It holds one summary line that ends in a period, and it cites formal
-   notation inline with `i.e.`. Where you cannot write honest text yet, write the doc
-   `TODO: Document.`, and never leave the doc empty. A generator carries its docs through a
-   required parameter of the emitting helper, so that an undocumented emission cannot compile.
+   a stack under one group comment. Each doc opens with an imperative verb that completes the
+   sentence "This declaration exists to …", and a type opens with "Define …". It holds one summary
+   line that ends in a period, and it cites formal notation inline with `i.e.`. Where you cannot
+   write honest text yet, write the doc `TODO: Document.` in place of the verb, and never leave
+   the doc empty. A generator carries its docs through a required parameter of the emitting
+   helper, so that an undocumented emission cannot compile.
 
    A keyword that declares names, alone on its line, opens a section. The section gets one doc in
    place of the docs of its names, at each reach where a declaration of its kind gets one. So a
@@ -345,7 +346,8 @@ CAYLEYS_WEDGE  # module constant
    reader can miss.
 
    No name below the keyword of a section needs a doc, and nor does a field or a member of a type.
-   A doc that such a name holds is optional, and takes the position of its shape (VI.9).
+   A doc that such a name holds is optional. Where it stands, it opens with a verb as each doc
+   does, and takes the position of its shape (VI.9).
 2. Elaboration is a hanging outline. Each deeper nuance is indented two more spaces under its
    parent, with one claim to a line. Docs render as a tree of claims, and not as a paragraph.
    The two spaces count from where the text of the parent starts, a tag such as `TODO:`

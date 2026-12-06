@@ -78,7 +78,7 @@ type  # Define proposal as read from its directory, its status, and figure it em
     line*: int  ## Line of `proposal.md` figure stands on, for findings.
 
 
-const  # Name kinds of claim, backends, statuses, numbers and sections that proposal holds.
+const  # Name kinds of claim, backends, statuses, numbers, sections and link mark of proposal.
   KINDS_CLAIM* = ["suites", "tables", "program", "count", "build"]
     ## Claim kinds evaluation knows how to check.
   KINDS_DEFINED = ["suites", "program"]  ## Claim kinds whose builds take defines of their own.
@@ -95,6 +95,9 @@ const  # Name kinds of claim, backends, statuses, numbers and sections that prop
     "Problem", "Idea", "Alternatives", "Costs", "Open decisions", "Landing", "Evidence",
   ]  ## Sections `proposal.md` holds after its summary, each once, in order; last two feed
      ##   appendix.
+  MARK_REFERENCE = "]:"
+    ## Mark that closes label of reference link definition, as `[rigid]: https://…`.
+    ##   Cost: renderer reads inline links alone, so such link would show raw; finding names it.
 
 
 func figure*(node: Block, directory: string): Option[Figure] =
@@ -113,6 +116,15 @@ func figure*(node: Block, directory: string): Option[Figure] =
       if parts.len > 0: parts.setLen(parts.len - 1)
     elif part.len > 0 and part != ".": parts.add part
   some(Figure(caption: line[2..<middle], path: parts.join("/"), line: node.line))
+
+
+func isDefinitionReference(text: string): bool =
+  ## Tell whether line defines reference link or footnote, i.e. `[label]: address`.
+  ##   First `]` closes label, label holds one character at least, and address follows colon.
+  ##   Line where `]` first closes link text, as `[a](b) cites x]: y`, defines nothing.
+  let close = text.find(']')
+  text.startsWith('[') and close > 1 and text.continuesWith(MARK_REFERENCE, close) and
+      text[close + MARK_REFERENCE.len .. ^1].strip.len > 0
 
 
 func citation*(proposal: Proposal): string =
@@ -140,6 +152,8 @@ func parseProposal*(
 ): (Proposal, seq[Finding]) =
   ## Read proposal from its directory: argument and change texts and parsed claims.
   ##   `change` is empty where proposal carries none.
+  ##   Definition of reference link is finding, since page renders inline links alone.
+  ##     Finding in list names line list opens on, since block keeps no line of each item.
   ##   `claims` is nil where file is not JSON.
   var
     proposal = Proposal(directory: directory, claims: newJArray())
@@ -208,6 +222,17 @@ func parseProposal*(
         line: line_first,
         message: "Sections must be `" & SECTIONS_PROPOSAL.join("`, `") & "`, each once, in " &
             "order; got `" & headings.join("`, `") & "`.",
+      )
+  # Name each line page would show raw where author meant link.
+  for node in blocks:
+    if node.kind notin {KindBlock.Paragraph, KindBlock.Bullets, KindBlock.Numbers}: continue
+    for k, text in node.lines:
+      if not text.isDefinitionReference: continue
+      findings.add Finding(
+        path: directory & "/proposal.md",
+        line: if node.kind == KindBlock.Paragraph: node.line + k else: node.line,
+        message: "Link needs inline form `[text](address)`, since page renders no " &
+            "reference link or footnote; got `" & text & "`.",
       )
   if change.len > 0:
     let (parsed, why) = parseChange(directory & "/change.md", change)

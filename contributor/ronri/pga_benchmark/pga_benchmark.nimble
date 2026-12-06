@@ -1,6 +1,6 @@
 # Package description read by Atlas and nimble; requirements live here (Article II.8).
 
-version = "0.2.1"
+version = "0.2.2"
 author = "Emmanuel M. Smith"
 description = "Benchmark and gap list of pga against Lengyel's hand-rolled reference."
 license = "Prosperity-3.0.0"
