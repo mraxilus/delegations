@@ -140,6 +140,7 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   ReferenceBare = "bare reference"  ## First citation of article gives its description.
   EndTurn = "turn end"  ## Turn that pushed or posted ends with sign-off or working line.
   ReadIssues = "issue read"  ## Sign-off follows read of open issues of role.
+  PictureSent = "picture sent"  ## Done row of carried rule 4 naming picture follows file sent.
   Prediction = "prediction"  ## Call of subagent follows block of prediction.
   TablesPrediction = "prediction tables"
     ## Tables of prediction give each claim number, text, confidence or rising percentiles, and
