@@ -4393,9 +4393,9 @@ plain or in a bold form of `FORMS_LABEL` (comments 7022872980 and 7027197745). S
   text, and its result alike. So one claim in either form gives one row but its text, with a result
   of the form of the tables. The scorer reads the unit of an older row from its text.
 - A row takes the cause of a miss, or of a hit at 60% or less, under `Cause`, apart from `Result`
-  (XII.14, #1216). The hook refuses an empty cell or a placeholder, as `-` (IV.4).
-- `Cause` stays out of each form, as a table with no such row needs none. Rejected: a table
-  `| # | Cause |`, which the hook reads as claims. Cost: older rows hold no cause.
+  (XII.14, #1216). The hook refuses an empty cell or a placeholder, as `-` (IV.4), also in a row of
+  `No prediction` (comment 7466945693). `Cause` stays out of each form, as a table with no such row
+  needs none. Rejected: a table `| # | Cause |`, read as claims. Cost: older rows hold no cause.
 - Verified by `suites/test_claims_log.nim`, over a `reviewer` and `critic`, a `critic`, three calls
   of one claim, the case as found, and one claim in both forms. By hand on 2026-11-20,
   `koch hook stop` at `176d9e7a` read the input `effort` of a background call on #963. Assumed: so
