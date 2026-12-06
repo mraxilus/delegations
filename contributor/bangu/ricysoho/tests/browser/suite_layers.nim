@@ -18,11 +18,14 @@
 import std/[algorithm, asyncjs, jsffi, options, random, sequtils, strutils]
 
 import ../../src/browser/[lessons, text_layers]
+from ../../src/browser/draw import nil
+from ../../src/browser/editor import CAPTIONS, Caption, KINDS, Language, problemTitle,
+    wordClass
 import ../../src/ricysoho/layers
 import ./report
 
 
-const  # lo stodi pe le cipra pe le papri pe lo linji
+const  # lo stodi pe le cipra pe lo linji
   DIRECTORY_CASES = "/drive/layers/"  ## lo vasru be lo se cipra poi le sabji samtci cu sabji ke'a
   COUNT_CASES_LEAST = 8  ## lo du'u le sabji samtci cu sabji su'o xo kau se cipra
   COUNT_SIGNS_LEAST = 3
@@ -47,6 +50,8 @@ const  # lo stodi pe le cipra pe le papri pe lo linji
   LETTERS = ["a", " ", "'", ".", "\n", "mi", "😀"]
     ## lo pagbu be lo selci'a poi lo nu cenba cu punji ke'a
     ##   .i pa pagbu cu vasru pa lerfu poi zmadu `U+FFFF`
+  TEXT_START = CAPTIONS[Caption.Start][Language.English]
+    ## le selci'a poi le karda cu jarco ke'a pu lo nu le prenu cu cuxna da
   REACH_MOST = 24.0
     ## lo du'u le cuxna cu zvati su'e xo kau `px` lo stuzi poi le cipra cu cpedu ke'a
 
@@ -77,10 +82,13 @@ proc pressed(editor: JsObject, key: cstring) {.importjs:
   ## rinka pa nu danre pa batke
 proc focused(node: JsObject) {.importjs: "#.focus()".}
   ## punji le cuxna ne'i le dacti
-proc hovered(node: JsObject) {.importjs:
-  "#.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))".}
+proc hovered(node: JsObject) {.importjs: "(function(n) { n.dispatchEvent(new PointerEvent(" &
+    "'pointerover', { pointerType: 'mouse', bubbles: true })); n.dispatchEvent(new MouseEvent(" &
+    "'mouseover', { bubbles: true })); })(#)".}
   ## rinka pa nu le korbi cu pencu le dacti
-proc left(node: JsObject) {.importjs: "#.dispatchEvent(new MouseEvent('mouseleave'))".}
+proc left(node: JsObject) {.importjs: "(function(n) { n.dispatchEvent(new PointerEvent(" &
+    "'pointerleave', { pointerType: 'mouse' })); n.dispatchEvent(new MouseEvent('mouseleave')); " &
+    "})(#)".}
   ## rinka pa nu le korbi cu cliva le dacti
 proc caretLeft(): float {.importjs:
   "(function() { var s = getSelection(); var r = document.createRange(); " &
@@ -119,7 +127,7 @@ proc settled() {.async.} =
 
 proc chosenKey(): string =
   ## le valsi .a le linji poi le ctuca cu skicu ke'a ta'i zoi gy. w3 .gy. .a zoi gy. b5 .gy.
-  let head = DOCUMENT.querySelector("#lesson .head")
+  let head = DOCUMENT.querySelector("#lesson [data-chosen]")
   if head.isNull: "" else: $head.getAttribute("data-chosen").to(cstring)
 
 
@@ -188,7 +196,8 @@ proc isSound(model: Model): bool =
 proc runSuite() {.async.} =
   ## cipra le papri ne'i `Chromium`
   let is_refused = DOCUMENT.body.dataset.mode.to(cstring) == MODE_REFUSED
-  report "[Suite] Internal: Page of text layers" & (if is_refused: ", worker refused" else: "")
+  report "[Suite] Internal: Text layers of editor page" &
+      (if is_refused: ", worker refused" else: "")
   var failures = countFailures()
 
   template ended(name: string) =
@@ -197,15 +206,19 @@ proc runSuite() {.async.} =
 
   wiredPage()
   started(scriptText())
+  # ro linji cu jarco le klesi be vo'a to `writeCasesLayers` toi
+  discard DOCUMENT.querySelector("[data-reading=\"role\"]").click()
   let
     editor = DOCUMENT.getElementById("editor")
     count = readServed(DIRECTORY_CASES & "count.text").strip.parseInt
-  var texts, expectations, meanings, kinds: seq[string]
+  var texts, expectations, meanings, kinds, nifs, trees: seq[string]
   for k in 0 ..< count:
     texts.add readServed(DIRECTORY_CASES & $k & ".text")
     expectations.add readServed(DIRECTORY_CASES & $k & ".layers")
     meanings.add readServed(DIRECTORY_CASES & $k & ".meanings")
     kinds.add readServed(DIRECTORY_CASES & $k & ".kinds")
+    nifs.add readServed(DIRECTORY_CASES & $k & ".nif")
+    trees.add readServed(DIRECTORY_CASES & $k & ".tree")
   expectThat count >= COUNT_CASES_LEAST, "backend serves " & $COUNT_CASES_LEAST & " cases"
   for k, text in texts:
     let model = cstring(text).toModel
@@ -225,6 +238,12 @@ proc runSuite() {.async.} =
             "\"]) [data-b=\"" & $b & "\"]"))
         expectThat not piece.isNull, "bar " & $b & " reaches word " & $i & ": " & text
   ended "Page folds each case as native build does, and draws each bar under each word of it"
+
+  for k, text in texts:
+    let nif = $cstring(text).toModel(true, true).nif
+    expectThat nif == nifs[k], "page reads NIF native build gives: " & text
+    expectThat draw.drawn(nif, "").html == trees[k], "tree draws as native build draws: " & text
+  ended "Tree of each case takes NIF and drawing that native build gives"
 
   for text in texts:
     drawn(cstring(text).toModel, none((int, int, bool)))
@@ -276,6 +295,7 @@ proc runSuite() {.async.} =
   expectThat $current().text == TYPED, "page reads text typed"
   expectThat not current().is_moved, "page draws its own reading of text typed"
   expectThat current().bars.len > 0, "text typed takes bars"
+  expectThat current().places.len > 0, "page reads places of text typed, which it shows"
   if is_refused:
     expectThat not isWorking() and answersTaken() == 0, "page reads where it refuses worker"
   else:
@@ -339,30 +359,42 @@ proc runSuite() {.async.} =
   let lesson = DOCUMENT.getElementById("lesson")
   drawn(cstring(texts[0]).toModel, none((int, int, bool)))
   await nextFrame()
-  expectThat $lesson.textContent.to(cstring) == LESSON_START, "lesson opens with its call to point"
+  expectThat $lesson.textContent.to(cstring) == TEXT_START, "lesson opens with its call to point"
   for k, text in texts:
     let
       model = cstring(text).toModel
       found = meanings[k].split('\n')
+      problemed = model.problems
     drawn(model, none((int, int, bool)))
     await nextFrame()
     for i, word in model.words:
       DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $i & "\"]")).hovered
       let expected = found[i].split('\t')
       expectThat chosenKey() == "w" & $i, "lesson takes word under pointer: " & $word.text
-      expectThat shownLesson(".head b") == expected[0] and shownLesson(".head .sel") == $word.gloss,
-          "lesson names word, or digit or sign that stands for it, and its selma'o: " & $word.text
-      expectThat shownLessons(".meaning") == expected[3 .. ^1],
+      # pa valsi poi srera cu kalri le karda be le srera to le cimoi pixra pe `D1 c` toi
+      if i in problemed:
+        expectThat shownLesson(".problem .title") ==
+            problemTitle(Language.English, $word.text, word.refusal >= 0),
+            "problem word opens card of its problem: " & $word.text
+        continue
+      expectThat shownLesson(".titles .title") == expected[0] and shownLesson(".titles .kind") ==
+          KINDS[Group(word.group)][Language.English] & " · " & wordClass($word.gloss),
+          "card names word, or digit or sign that stands for it, its group and class: " &
+          $word.text
+      expectThat shownLessons(".meaning") == expected[4 .. ^1],
           "word takes meaning native build gives it, for each word of its sign: " & $word.text
+      expectThat shownLesson(".entry p:not(.credit)") == expected[3],
+          "entry of word holds definition native build gives it: " & $word.text
       expectThat shownLesson(".parts") ==
-          (if expected[2].len > 0: LESSON_PARTS & " " & expected[2] else: ""),
+          (if expected[2].len > 0: CAPTIONS[Caption.Parts][Language.English] & " " & expected[2]
+          else: ""),
           "lujvo takes parts that list gives it, and other word none: " & $word.text
       var holding: seq[int]
       for b, bar in model.bars:
         if bar.first <= i and i <= bar.last: holding.add b
-      holding.sort(proc(a, b: int): int = cmp(model.bars[b].height, model.bars[a].height))
+      holding.sort(proc(a, b: int): int = cmp(model.bars[a].height, model.bars[b].height))
       expectThat pathBars() == holding,
-          "path names each bar that holds word, largest first: " & $word.text
+          "path names each bar that holds word, from word outward: " & $word.text
       for button in queryAll("#lesson .path button"):
         let bar = parseInt($button.getAttribute("data-b").to(cstring))
         expectThat $button.textContent.to(cstring) == bar.nameDrawn,
@@ -413,11 +445,13 @@ proc runSuite() {.async.} =
         above.add parent
         parent = model.bars[parent].parent
       expectThat chosenKey() == "b" & $b, "lesson takes bar under pointer: " & text
-      expectThat shownLesson(".head .kind") == lesson_kind.lojban and
+      expectThat shownLesson(".titles .kind > span:first-child") == lesson_kind.lojban and
           lesson_kind.lojban == b.nameDrawn, "bar takes Lojban name it takes under text: " & text
-      expectThat shownLesson(".head .en") == expected[0] and shownLesson(".meaning") == expected[1],
+      expectThat shownLesson(".titles .kind > span:last-child") == expected[0] and
+          shownLesson(".meaning") == expected[1],
           "bar takes English name and text native build gives it: " & text
-      expectThat pathBars() == above.reversed, "path names each bar that holds bar: " & text
+      expectThat pathBars() == above, "path names each bar that holds bar, from bar outward: " &
+          text
       expectThat shownLesson("q.words") ==
           $model.text.slice(model.words[bar.first].s, model.words[bar.last].e),
           "lesson quotes words of bar: " & text
@@ -499,8 +533,8 @@ proc runSuite() {.async.} =
   discard DOCUMENT.querySelector(cstring("#editor .cell [data-b=\"" & $inner & "\"]")).click()
   editor.firstElementChild.left
   expectThat chosenKey() == "b" & $inner, "click on bar under text moves lesson to it"
-  for selector in ["#lesson .head .kind", "#lesson .path button", "#lesson li .kind",
-      "#lesson li q", "#lesson q.words"]:
+  for selector in ["#lesson .titles .kind > span:first-child", "#lesson .path button",
+      "#lesson li .kind", "#lesson li q", "#lesson q.words"]:
     let found = queryAll(cstring(selector))
     expectThat found.len > 0 and found.allIt(not it.getAttribute("lang").isNull and
         $it.getAttribute("lang").to(cstring) == "jbo"),
@@ -528,7 +562,7 @@ proc runSuite() {.async.} =
   expectThat chosenKey() == "w1", "lesson stays on word clicked once pointer leaves"
   discard chosen.click()
   editor.firstElementChild.left
-  expectThat $lesson.textContent.to(cstring) == LESSON_START, "second click lets lesson go"
+  expectThat $lesson.textContent.to(cstring) == TEXT_START, "second click lets lesson go"
   let bar = DOCUMENT.querySelector("#editor .cell [data-b=\"0\"]")
   bar.hovered
   discard bar.click()
@@ -536,23 +570,22 @@ proc runSuite() {.async.} =
   expectThat chosenKey() == "b0", "lesson stays on bar clicked once pointer leaves"
   discard bar.click()
   editor.firstElementChild.left
-  expectThat $lesson.textContent.to(cstring) == LESSON_START, "second click on bar lets lesson go"
+  expectThat $lesson.textContent.to(cstring) == TEXT_START, "second click on bar lets lesson go"
   ended "Click keeps lesson on its word or bar once pointer leaves, and second click lets it go"
 
-  let credit = $DOCUMENT.querySelector(".lesson .credit").textContent.to(cstring)
+  let credit = $DOCUMENT.querySelector("footer.foot .credit").textContent.to(cstring)
   for part in CREDIT:
     expectThat part in credit.splitWhitespace.join(" "), "credit holds: " & part
   ended "Credit names group and its address, says lists are preliminary, and names group as source"
 
   for (id, class_name) in [("show-gloss", "no-gloss"), ("show-bars", "no-bars")]:
     let toggle = DOCUMENT.getElementById(cstring(id))
-    expectThat toggle.checked.to(bool), "switch is on at first: " & id
-    discard toggle.click()
+    if toggle.checked.to(bool): discard toggle.click()
     expectThat editor.classList.contains(cstring(class_name)).to(bool), "switch off hides: " & id
     discard toggle.click()
     expectThat not editor.classList.contains(cstring(class_name)).to(bool),
         "switch on shows: " & id
-  ended "Each switch is on at first, and hides its layer when off"
+  ended "Each switch hides its layer when off, and shows it when on"
   reportEnd(if countFailures() > 0: 1 else: 0)
 
 

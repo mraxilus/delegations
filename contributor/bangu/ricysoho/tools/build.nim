@@ -35,7 +35,7 @@
 ##   |                | .i `src/javascript/bridge.nim` dunda le genturfa'i lo drata samtci      |
 ##   |                | .i le xe fanva cu zvati `build/ricysoho.js`                           |
 ##   |                | .i cusku lo judri .e lo ni le datnyvei cu barda                            |
-##   | `page`         | zbasu le papri pe lo mivyselci'a fi `pages/live.html` ne'i `build/`     |
+##   | `page`         | zbasu le papri pe lo nu ciska fi `pages/editor.html` ne'i `build/`      |
 ##   |                | .i le papri cu vasru lo lertai poi lo sorcu cu sabji ke'a             |
 ##   |                | .i le papri cu vasru le samtci ne'i le mintu datnyvei                      |
 ##   |                | .i `tools/page.nim` zbasu le papri                                      |

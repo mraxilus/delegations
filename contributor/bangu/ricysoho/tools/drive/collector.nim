@@ -50,6 +50,8 @@
 
 import std/[asyncjs, jsffi, sets, strutils, unicode]
 
+import ./points
+
 
 const  # lo stodi pe le samtci poi tcidu le papri
   SILENT = "script, style, title, desc, metadata, noscript"
@@ -179,9 +181,9 @@ proc collect(): Future[JsObject] {.async.} =
       seen: HashSet[int]
     # ro lerna'u cu selra'e pa roi
     #   .i lo lerfu pe `ASCII` se ralte ji'a to `D1 b` pe `#751` toi
-    for rune in drawn.runes:
-      if seen.containsOrIncl(int(rune)): continue
-      codepoints.add int(rune)
+    for point in cstring(drawn).codePoints:
+      if seen.containsOrIncl(point): continue
+      codepoints.add point
     if codepoints.len == 0: return
     let run = newJsObject()
     run.element = cstring(element.described & pseudo)
