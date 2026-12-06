@@ -706,8 +706,8 @@ turn with no such read. Where it refuses, read them, take first what waits, and 
 line that names it, and no diff.
 
 **Send each picture that a done row names in the turn that signs off.** The `stop` hook refuses a
-sign-off whose done row of carried rule 4 names a picture, where its turn sent no file. Where it
-refuses, send the file, and reply with one line that names it, and no diff.
+sign-off whose done row of carried rule 4 or 5 names a picture, where its turn sent no file. Where
+it refuses, send the file, and reply with one line that names it, and no diff.
 
 **Any other turn that ends while your work goes on does not sign off.** A run or a subagent that has
 not reported is such work. Where that turn pushed or posted, its message closes with one line

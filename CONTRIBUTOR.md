@@ -79,7 +79,8 @@ The role line and the label are not on it. The `body` hook reads every post befo
 5. **Change ends by showing itself before and after**, as whoever meets it sees it. That is two
    pictures, two worked examples, or one line on why neither fits (Before you open a pull
    request). The `body` hook and `check-role` hold that the Evidence section opens with a
-   summary, and reading holds what it shows.
+   summary. The `stop` hook refuses a done row that names a picture, where its turn sent no file.
+   Reading holds what the picture shows.
 6. **Glossary term or standard proposed, and never written on sight** (`GUIDE.md`, Glossary
    process).
 
@@ -98,8 +99,8 @@ second cell, as `carried 5`.
 - **A row may wait at handover.** A ⏸️ row whose second cell names its decision, such as `D1`,
   is complete and correct. A list that has to come out all ticked is a list that will.
 
-The `stop` hook checks that each sign-off names all six. Past the picture of rule 4, nothing
-checks that a row is true.
+The `stop` hook checks that each sign-off names all six. Past the picture of rules 4 and 5,
+nothing checks that a row is true.
 You show it to a reader who is present, and that reader is the enforcement.
 
 ## Boundaries
