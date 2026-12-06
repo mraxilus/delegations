@@ -1,6 +1,6 @@
 ## Replicate CURATOR.md duty 1 for citation of rule: rule that constitution lacks is finding.
 ##   Ruled as `D1 a` of #1192: articles may be renumbered, as note of Article XII foresees, and
-##   only check then sees each citation left naming nothing.
+##     only check then sees each citation left naming nothing.
 
 {.experimental: "strictFuncs".}
 
@@ -9,17 +9,17 @@ import ../../src/[citations_rule, findings, layout]
 import ./fixtures
 
 
-const  #  TODO: Document.
+const  #  Hold constitutions of fixtures and of tree.
   CONSTITUTION = "# Constitution\n\n## Article XII: Claims and evidence\n\n" &
     "### Before you look\n\n1. **Write down the question.** Text.\n" &
     "2. **Name two causes.** Text.\n\n### While you look\n\n" &
     "3. **Look for what idea forbids.** Text.\n\n## Output contract\n\n4. Return.\n"
-    ## Constitution of fixture: rules 1 to 3 across two subsections of one article, and item 4
+    ## Hold constitution of fixture: rules 1 to 3 across two subsections of one article, and item 4
     ##   under heading that names no article.
   PORTED = "# Port\n\n## Article XII: Claims and evidence\n\n1. **Write down.** Text.\n"
-    ## Port of fixture: same article holding rule 1 alone, and number of its source.
+    ## Hold port of fixture: same article holding rule 1 alone, and number of its source.
   CONSTITUTION_REAL = staticRead("../../../../CONSTITUTION.md")
-    ## Constitution of tree, which table of citations of findings is held to.
+    ## Read constitution of tree, which table of citations of findings is held to.
 
 
 func findingsTree(entries: varargs[Entry]): seq[Finding] =

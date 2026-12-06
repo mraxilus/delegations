@@ -23,25 +23,25 @@ import std/[options, strutils, tables]
 import ./[comments, findings, kinds, layout, markdown]
 
 
-type  #  TODO: Document.
+type  #  Define rules each article holds, and citation line holds.
   Articles = Table[string, seq[int]]  ## Define rules of each article, keyed by its numerals.
 
   Cited = object  ## Define one citation of article or rule, as line writes it.
-    article: string  ## Numerals of article.
-    rule: Option[int]  ## Number of rule; none where citation names article alone.
-    text: string  ## Citation as written, `Article` out.
+    article: string  ## Hold numerals of article.
+    rule: Option[int]  ## Hold number of rule; none where citation names article alone.
+    text: string  ## Hold citation as written, `Article` out.
 
 
-const  #  TODO: Document.
-  PATH_CONSTITUTION = "CONSTITUTION.md"  ## Path of document whose articles each citation names.
-  HEADING_ARTICLE = "## Article "  ## Opening of heading of article, before its numerals.
-  WORD_ARTICLE = "Article "  ## Word that may open citation, before its numerals.
-  NUMERALS_ROMAN = {'I', 'V', 'X'}  ## Numerals article of constitution is numbered with.
+const  #  Name constitution, numerals of its articles, and words read before them.
+  PATH_CONSTITUTION = "CONSTITUTION.md"  ## Name document whose articles each citation names.
+  HEADING_ARTICLE = "## Article "  ## Open heading of article, before its numerals.
+  WORD_ARTICLE = "Article "  ## Open citation, before its numerals, where it stands.
+  NUMERALS_ROMAN = {'I', 'V', 'X'}  ## Name numerals articles of constitution are numbered with.
   WORDS_AUTHORITY = [
     "appendix", "book", "chapter", "equation", "figure", "page", "part", "section", "table",
     "volume",
   ]
-    ## Words naming part of other authority, whose number after them cites that authority.
+    ## Name parts of other authority, whose number after them cites that authority.
 
 
 
@@ -65,7 +65,7 @@ func articles(markdown: string): Articles =
     # Take number of item at line start, as `12. `.
     var k = 0
     while k < line.len and line[k] in Digits: inc k
-    if k > 0 and line.continuesWith(". ", k): result[article].add parseInt(line[0 ..< k])
+    if k > 0 and line.continuesWith(". ", k): result[article].add parseInt(line[0..<k])
 
 
 
@@ -75,7 +75,7 @@ func isCitingAny(text: string): bool =
   ## Decide whether text may hold citation: numeral before stop and digit, or word `Article`.
   if WORD_ARTICLE in text: return true
   for k in 0 ..< text.len - 2:
-    if text[k] in NUMERALS_ROMAN and text[k + 1] == '.' and text[k + 2] in Digits: return true
+    if text[k] in NUMERALS_ROMAN and text[k+1] == '.' and text[k+2] in Digits: return true
   false
 
 
@@ -85,7 +85,7 @@ func wordBefore(line: string, at: int): string =
   while last >= 0 and line[last] == ' ': dec last
   var first = last
   while first >= 0 and line[first] in Letters: dec first
-  line[first + 1 .. last].toLowerAscii
+  line[first+1..last].toLowerAscii
 
 
 func citations(line: string): seq[Cited] =
@@ -93,25 +93,25 @@ func citations(line: string): seq[Cited] =
   ##   Numerals joined to word or stop before them, as in `MIX.2` or `1.X.2`, open none.
   var i = 0
   while i < line.len:
-    if line[i] notin NUMERALS_ROMAN or (i > 0 and line[i - 1] in IdentChars + {'.'}):
+    if line[i] notin NUMERALS_ROMAN or (i > 0 and line[i-1] in IdentChars + {'.'}):
       inc i
       continue
     var k = i
     while k < line.len and line[k] in NUMERALS_ROMAN: inc k
     let
-      numerals = line[i ..< k]
-      is_article = line[0 ..< i].endsWith(WORD_ARTICLE)
+      numerals = line[i..<k]
+      is_article = line[0..<i].endsWith(WORD_ARTICLE)
 
     # Read rule after stop, as `XII.16`, unless word before names other authority.
-    if k + 1 < line.len and line[k] == '.' and line[k + 1] in Digits:
+    if k + 1 < line.len and line[k] == '.' and line[k+1] in Digits:
       var d = k + 1
       while d < line.len and line[d] in Digits: inc d
       let is_joined = d < line.len and line[d] in IdentChars
       if not is_joined and line.wordBefore(i) notin WORDS_AUTHORITY:
         result.add Cited(
           article: numerals,
-          rule: some(parseInt(line[k + 1 ..< d])),
-          text: line[i ..< d],
+          rule: some(parseInt(line[k+1..<d])),
+          text: line[i..<d],
         )
       i = d
       continue
