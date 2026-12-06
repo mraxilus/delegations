@@ -1603,6 +1603,7 @@ var  # lo selra'e pe le se ciska
   COMPOSED: Option[(int, int)]  ## le cuxna ca lo nu le nu basti cu cfari
   GOAL_X = -1.0  ## le stuzi pe le korbi ca lo nu le cuxna cu muvdu gapru ja cnita
   GOAL_AT = -1  ## le stuzi poi le romoi nu muvdu gapru ja cnita cu punji le cuxna bu'u ke'a
+  RAF_REVEAL = 0  ## le nu pixra poi le nu muvdu le valsi fi lo gapru be le karda cu denpa ke'a
   CARET_KEPT = -1
     ## le stuzi pe le korbi ca le romoi nu le korbi cu zvati le selci'a
     ##   .i pa nu samcu'a pa batke cu muvdu le korbi fi lo bartu be le selci'a
@@ -2988,6 +2989,13 @@ proc wiredEditor() =
   EDITOR.listened("input", proc(event: JsObject) =
     if IS_COMPOSING or event.isComposing.to(bool): return
     if readBack()[0] != CURRENT.text: adopted(none((int, int, bool))))
+  # pa nu cenba le ni ganra be le papri cu muvdu le valsi poi se cuxna fi lo gapru be le karda
+  #   .i `reveal` pe le mumoi pixra cu go'i ji'a
+  #   .i lo nu cenba poi fasnu ca pa pixra cu rinka pa nu muvdu po'o
+  SELF.listened("resize", proc(event: JsObject) =
+    unframed(RAF_REVEAL)
+    RAF_REVEAL = framed(proc() =
+      if not DRAWING.isNil and DRAWING.clicked.isSome: DRAWING.revealed(DRAWING.clicked.get)))
   DOCUMENT_PAGE.listened("selectionchange", proc(event: JsObject) =
     if not IS_COMPOSING:
       settled()
