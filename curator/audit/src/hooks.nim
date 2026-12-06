@@ -177,6 +177,8 @@ type  #  TODO: Document.
       ## Name model: `resolvedModel` of result of call, else input `model`; empty where neither
       ##   names one.
     effort*: string  ## Name effort by input `effort`; empty where call names none.
+    agent*: string  ## Hold id of agent that launch notice gives, which its hand-back names.
+    handback*: Option[Place]  ## Locate hand-back of subagent, where one arrived.
 
   Block* = object  ## Define one `## Prediction` or `## Reflection` block of assistant text.
     text*: string  ## Hold lines after heading, to end of block, each fenced line blanked.
@@ -3527,16 +3529,20 @@ func checkWorking*(message: string; subagents: Subagents; kinds: openArray[strin
   ##   Working line is last line holding text, whatever turn did, as sign-off takes shape check.
   ##   Line needs one time at least: reader holds one for each wait it names, as hook cannot tell
   ##     waits apart.
-  ##   Table right above line, whose header opens `Wait`, gives each wait where two or more run:
-  ##     each row its expected time and 90% range, and line time all of them end.
-  ##     Line names longest row at least: waits that run at once end with longest, and waits in
-  ##       row end at sum, so hook reads bound both meet.
+  ##   Table right above line, whose header opens `Wait` in any case, gives each wait where two
+  ##     or more run: each row its expected time and 90% range, and line time all of them end.
+  ##     First time of line, its expected one, is longest row at least: waits that run at once
+  ##       end with longest, and waits in row end at sum, so hook reads bound both meet. Range
+  ##       after it meets no bound.
   ##     Table of one row is finding, as line alone gives one wait. Hook cannot count waits, so
   ##       two waits in line with no table pass, and reader holds that part.
   ##   Call in background of current turn runs past it, so line, or row of table where one
   ##     stands, gives median and range of its estimate of time, as block that call took gives
   ##     them (`blocksTaken`). Foreground call ends inside turn; call of earlier turn waits less
-  ##     than its block says, so delegate gives its own time, with its basis.
+  ##     than its block says, so delegate gives its own time, with its basis. Call that handed
+  ##     back waits no more.
+  ##     Estimate is last of time in block, as its form gives time of subagent last; one before
+  ##       it can be figure subagent measures.
   template report(text: string) =
     ## Add finding of rule of working time, at no line.
     result.add finding("", 0, Check.WorkingTime, text)
@@ -3547,7 +3553,7 @@ func checkWorking*(message: string; subagents: Subagents; kinds: openArray[strin
     named = last[LABEL_WORKING.len .. ^1].strip
     table = message.linesWaits
     is_waits = table.len > 0 and table[0].cellsRow.len > 0 and
-      table[0].cellsRow[0] == HEADER_WAITS[0]
+      cmpIgnoreCase(table[0].cellsRow[0], HEADER_WAITS[0]) == 0
   if named.valuesTime.len == 0:
     report("Working line gives expected time of each wait it names, as `about 6 min` " &
       "(GUIDE.md, The sign-off); got `" & named & "`.")
@@ -3572,8 +3578,10 @@ func checkWorking*(message: string; subagents: Subagents; kinds: openArray[strin
       report("Row of table of waits gives expected time and 90% range, as `9 min` and " &
         "`4 to 18 min` (GUIDE.md, The sign-off); got `" & row & "`.")
     if rows.len > 0:
-      let longest = rows.mapIt(it[1].valuesTime[0].amount).max
-      if not named.valuesTime.anyIt(it.amount >= longest or it.amount.isNearly(longest)):
+      let
+        longest = rows.mapIt(it[1].valuesTime[0].amount).max
+        expected = named.valuesTime[0].amount
+      if not (expected >= longest or expected.isNearly(longest)):
         report("Working line gives time all waits of table end, `" & longest.textTime &
           "` at least (GUIDE.md, The sign-off); got `" & named & "`.")
 
@@ -3582,11 +3590,13 @@ func checkWorking*(message: string; subagents: Subagents; kinds: openArray[strin
     taken = subagents.blocksTaken(kinds)
     current = subagents.turns - 1
   for k, call in subagents.calls:
-    if call.place.turn != current or call.is_foreground or taken[k] < 0: continue
+    if call.place.turn != current or call.is_foreground or call.handback.isSome or
+        taken[k] < 0:
+      continue
     let timed = subagents.predictions[taken[k]].text.forecasts
       .filterIt(it.estimate.isSome and it.estimate.get.unit == UnitNumber.Time)
     if timed.len == 0: continue
-    let estimate = timed[0].estimate.get
+    let estimate = timed[^1].estimate.get
     if is_waits:
       if rows.anyIt(it.isRowEstimate(estimate)): continue
       report("Table of waits gives row with median `" & estimate.median.textTime &
@@ -4044,12 +4054,24 @@ func toSubagents(entries: openArray[JsonNode]): Subagents =
       if rejected.len > 0: result.calls.keepItIf(it.id notin rejected)
       let kind = entries.kindReportEntry(i, result.calls)
       if kind.len > 0: result.reports.add Report(place: Place(turn: turn, at: at), kind: kind)
-      # Result names model harness ran subagent on, which replaces model input asked for.
-      let model = e{"toolUseResult", "resolvedModel"}.getStr
-      if model.len > 0:
+      # Result names model harness ran subagent on, which replaces model input asked for, and
+      #   agent whose hand-back names it as `from`.
+      let
+        model = e{"toolUseResult", "resolvedModel"}.getStr
+        agent = e{"toolUseResult", "agentId"}.getStr
+      if model.len > 0 or agent.len > 0:
         for item in e{"message", "content"}.getElems:
           for call in result.calls.mitems:
-            if call.id.len > 0 and item{"tool_use_id"}.getStr == call.id: call.model = model
+            if call.id.len == 0 or item{"tool_use_id"}.getStr != call.id: continue
+            if model.len > 0: call.model = model
+            if agent.len > 0: call.agent = agent
+      # Hand-back, as entry or queued inside turn, ends wait of call of its agent.
+      let origin =
+        if e{"type"}.getStr == "attachment": e{"attachment", "origin"} else: e{"origin"}
+      if origin{"kind"}.getStr == KIND_PEER and origin{"from"}.getStr.len > 0:
+        for call in result.calls.mitems:
+          if call.agent == origin{"from"}.getStr and call.handback.isNone:
+            call.handback = some(Place(turn: turn, at: at))
       inc at
       continue
     let items = e{"message", "content"}.getElems
