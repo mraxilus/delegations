@@ -37,8 +37,8 @@ import ./[reports, views]
 
 
 const  #  TODO: Document.
-  GUARDS_UNREAD = ["isMainModule", "compileOption"]  ## Words of condition naming no configuration.
-  PRAGMAS_DEFINE = ["booldefine", "define"]  ## Pragmas giving value of constant from define.
+  GUARDS_UNREAD = ["isMainModule", "compileOption"]  ## List words of guard naming no configuration.
+  PRAGMAS_DEFINE = ["booldefine", "define"]  ## List pragmas giving value of constant from define.
   MESSAGE_ORDER = "Configuration build gets by default comes first; got `"
   MESSAGE_JOIN =
     "Definitions of one configuration standing next to each other share one block; got `"
@@ -46,18 +46,18 @@ const  #  TODO: Document.
 
 type  #  TODO: Document.
   KindSite {.pure.} = enum  ## Define how site breaks rule.
-    Join  ## Block of configuration standing next to block of same one.
-    Order  ## Two-way branch putting default last.
-    Pair  ## Block of configuration standing next to block of its complement, default last.
+    Join  ## Mark block of configuration standing next to block of same one.
+    Order  ## Mark two-way branch putting default last.
+    Pair  ## Mark block of configuration standing next to block of its complement, default last.
 
   Site = object  ## Define one place breaking rule, at `when` head.
     kind: KindSite
-    head: int  ## Zero-based line of head reported: second head for join.
-    first: int  ## Zero-based line of first head, for join.
-    other: int  ## Zero-based line of `else:`, for order, or of second head, for pair.
-    last: int  ## Zero-based last line of body of `else:`, for order, or of second block, for pair.
-    complement: string  ## Condition true where head's is false, for order.
-    is_fixable: bool  ## Whether fix may write site; head with trailing comment stays for hand.
+    head: int  ## Locate head reported by zero-based line: second head for join.
+    first: int  ## Locate first head by zero-based line, for join.
+    other: int  ## Locate `else:` by zero-based line, for order, or second head, for pair.
+    last: int  ## End body of `else:` on zero-based line, for order, or second block, for pair.
+    complement: string  ## Hold condition true where head's is false, for order.
+    is_fixable: bool  ## Tell whether fix may write site; head with trailing comment stays for hand.
 
 
 func readConfigurations*(sources: openArray[string]): Configurations =

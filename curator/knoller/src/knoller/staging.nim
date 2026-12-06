@@ -54,28 +54,28 @@ import ./[declared, form, reports, views]
 
 
 const  #  TODO: Document.
-  PRAGMA_STAGE = "compileTime"  ## Pragma each member of compile-time family carries.
+  PRAGMA_STAGE = "compileTime"  ## Name pragma each member of compile-time family carries.
   PRAGMAS_RUNTIME = ["codegenDecl", "inline", "noinit", "noinline"]
-    ## Pragmas acting on generated code alone, which compile-time routine has none of.
-  KEYWORDS_STAGED = ["proc", "func", "converter"]  ## Keywords of routine Nim lets carry pragma.
+    ## List pragmas acting on generated code alone, which compile-time routine has none of.
+  KEYWORDS_STAGED = ["proc", "func", "converter"]  ## List routine keywords Nim lets carry pragma.
   KEYWORDS_EXPANDED = ["iterator", "template"]
-    ## Keywords of routine whose body runs where it is used, so mention there defines type.
-  MODIFIERS_TYPE = ["var", "sink", "lent", "ptr", "ref"]  ## Words standing before type name.
+    ## List keywords of routine whose body runs where it is used, so mention there defines type.
+  MODIFIERS_TYPE = ["var", "sink", "lent", "ptr", "ref"]  ## List words standing before type name.
   WORDS_OPERATOR = [
     "and", "div", "false", "in", "mod", "nil", "not", "notin", "of", "or", "shl", "shr", "true",
     "xor",
   ]
-    ## Words of condition that are operator or literal, which build fixes where operands are.
-  WORDS_TYPE = ["is", "isnot"]  ## Words whose right operand is type, which build fixes.
+    ## List words of condition that are operator or literal, which build fixes where operands are.
+  WORDS_TYPE = ["is", "isnot"]  ## List words whose right operand is type, which build fixes.
   CALLS_BUILD = ["compileOption", "compiles", "declared", "defined", "sizeof"]
-    ## Calls build answers whatever their argument.
+    ## List calls build answers whatever their argument.
   CALLS_VALUE = ["card", "high", "len", "low", "ord"]
-    ## Calls that stay static where their argument is: length, bounds, ordinal, cardinal.
+    ## List calls that stay static where their argument is: length, bounds, ordinal, cardinal.
   KEYWORDS_DECLARING = [
     "const", "converter", "func", "iterator", "let", "macro", "method", "proc", "template", "type",
     "var",
   ]
-    ## Keywords declaring name, which `when` lets reach block around branch.
+    ## List keywords declaring name, which `when` lets reach block around branch.
 
 
 type  #  TODO: Document.
@@ -83,7 +83,7 @@ type  #  TODO: Document.
 
   Member = object  ## Define routine of compile-time family, as check reads it.
     head: Head
-    is_staged: bool  ## Its pragmas hold `compileTime`.
+    is_staged: bool  ## Tell whether its pragmas hold `compileTime`.
 
 
 func keyDictionary(name: string): string =
@@ -433,10 +433,11 @@ func isDeclaring(lines: openArray[string], k: int, tail: string): bool =
 
 type  #  TODO: Document.
   Branch = object  ## Define `if` on what build fixes, as fix reads it.
-    line: int  ## One-based line of `if`.
-    at: int  ## Index of `if` in its line.
-    condition: string  ## Condition, as written.
-    is_declaring: bool  ## One branch declares name, which `when` would reach block around.
+    line: int  ## Locate `if` by one-based line.
+    at: int  ## Locate `if` in its line by index.
+    condition: string  ## Quote condition, as written.
+    is_declaring: bool
+      ## Tell whether one branch declares name, which `when` would reach block around.
 
 
 func branchesStatic(source: string; constants: openArray[string]): seq[Branch] =

@@ -63,27 +63,29 @@ export rules
 
 type  #  TODO: Document.
   Report* = object  ## Define one rewrite or finding, located at path and line.
-    path*: string  ## Path fixer read, `/` separated: repository-relative, or absolute.
-    line*: int  ## One-based line; `0` when report concerns whole file.
-    rule*: Rule  ## Rule rewritten or broken.
-    message*: string  ## Finding's statement, ending with echoed value; empty for rewrite.
-    expected*: Option[string]  ## Value rule asks for, beside sentence; none where check gives none.
-    help*: string  ## What reader does about finding; empty where check gives none.
-    column*: int  ## One-based column, in runes; `0` where check names none.
-    span*: int  ## Runes finding covers from column; `0` where check names none.
+    path*: string  ## Hold path fixer read, `/` separated: repository-relative, or absolute.
+    line*: int  ## Locate report by one-based line; `0` when report concerns whole file.
+    rule*: Rule  ## Name rule rewritten or broken.
+    message*: string  ## State finding, ending with echoed value; empty for rewrite.
+    expected*: Option[string]
+      ## Show value rule asks for, beside sentence; none where check gives none.
+    help*: string  ## Tell what reader does about finding; empty where check gives none.
+    column*: int  ## Locate finding by one-based column, in runes; `0` where check names none.
+    span*: int  ## Count runes finding covers from column; `0` where check names none.
 
   Fix* = object  ## Define source fixer returns, with one report per rewrite.
-    source*: string  ## Text after fix; input itself where nothing broke rule.
-    fixed*: seq[Report]  ## Path and line of input rewritten, with rule fixed.
-    origin*: seq[int]  ## Input line of each output line, `0` where inserted; empty if none moved.
+    source*: string  ## Hold text after fix; input itself where nothing broke rule.
+    fixed*: seq[Report]  ## Record path and line of input rewritten, with rule fixed.
+    origin*: seq[int]
+      ## Map each output line to input line, `0` where inserted; empty if none moved.
     unsettled*: string
-      ## Why fix leaves source as written, as fixers still change it after last round; empty
+      ## Explain why fix leaves source as written, as fixers still change it after last round; empty
       ##   where it settles. No rule names it, since fault is tool's.
-    asked*: seq[string]  ## Source whose rewrite parser must prove and no answer holds yet.
+    asked*: seq[string]  ## List source whose rewrite parser must prove and no answer holds yet.
 
   Held* = object  ## Define lines whose width guard holds: every line, or lines listed.
-    is_every*: bool  ## Every line held, so widener writes no wide line, as fixer before it.
-    lines*: seq[int]  ## One-based lines held, sorted, each once; read where not every.
+    is_every*: bool  ## Mark every line held, so widener writes no wide line, as fixer before it.
+    lines*: seq[int]  ## List one-based lines held, sorted, each once; read where not every.
 
   Fixer* = proc (path, source: string): Fix {.nimcall, noSideEffect.}
     ## Define fixer of one rule: source in, fixed source and its reports out.
@@ -93,7 +95,7 @@ type  #  TODO: Document.
 
   Proofs* = object  ## Define answers of parser of code's compiler, by source it was asked.
     answers*: Table[string, seq[int]]
-      ## Byte offset of `(` of each group whose removal parser reads as same tree.
+      ## List byte offset of `(` of each group whose removal parser reads as same tree.
 
   Proven* = proc (path, source: string; proofs: Proofs): Fix {.nimcall, noSideEffect.}
     ## Define fixer whose rewrite parser must prove: writes what proofs answer, asks for rest.
@@ -105,8 +107,8 @@ type  #  TODO: Document.
 
   Configurations* = object
     ## Define default of each configuration constant of package, as its define gives it.
-    defaults*: Table[string, bool]  ## Value constant takes in build with no define, by name.
-    complements*: Table[string, string]  ## Constant written `not` of other, both ways, by name.
+    defaults*: Table[string, bool]  ## Give value constant takes in build with no define, by name.
+    complements*: Table[string, string]  ## Pair constant written `not` of other both ways, by name.
 
   Configuring* =
     proc (path, source: string; configurations: Configurations): Fix {.nimcall, noSideEffect.}
@@ -115,12 +117,12 @@ type  #  TODO: Document.
   KindStep* {.pure.} = enum
     ## Define how step reads lines held, answers of parser, nimble file nearest file, constants
     ##   of package and defaults of its configurations.
-    Guarded  ## Fixer guarded on every line.
-    Widening  ## Widener, off held lines.
-    Proving  ## Fixer writing what parser proves, guarded on every line.
-    Placing  ## Fixer reading nimble file nearest file, guarded on every line.
-    Reading  ## Fixer reading constants other modules of package export, guarded on every line.
-    Configuring  ## Fixer reading defaults of configurations, guarded on every line.
+    Guarded  ## Guard fixer on every line.
+    Widening  ## Run widener, off held lines.
+    Proving  ## Run fixer writing what parser proves, guarded on every line.
+    Placing  ## Run fixer reading nimble file nearest file, guarded on every line.
+    Reading  ## Run fixer reading constants other modules of package export, guarded on every line.
+    Configuring  ## Run fixer reading defaults of configurations, guarded on every line.
 
   Step* = object  ## Define one fixer of chain, of one kind.
     case kind*: KindStep
@@ -132,21 +134,21 @@ type  #  TODO: Document.
     of KindStep.Configuring: configuring*: Configuring
 
   Dialect* {.pure.} = enum  ## Define which Nim source file holds, which decides fixers it takes.
-    Module  ## `.nim`, which module's idiom checks and fixers read too.
-    Script  ## `.nims`.
-    Package  ## `.nimble`.
+    Module  ## Name `.nim`, which module's idiom checks and fixers read too.
+    Script  ## Name `.nims`.
+    Package  ## Name `.nimble`.
 
 
 const  #  TODO: Document.
-  EVERY* = Held(is_every: true)  ## Held of every line, as each widener's two-argument form.
-  DIRECTORY_SOURCE = "src"  ## Directory of package that nimble puts its umbrella in.
-  DIRECTORY_TESTS = "tests"  ## Directory of package that testament reads its tests from.
-  DIRECTORY_TOOLS = "tools"  ## Directory of package that holds its programs of build and check.
+  EVERY* = Held(is_every: true)  ## Hold every line, as each widener's two-argument form.
+  DIRECTORY_SOURCE = "src"  ## Name directory of package that nimble puts its umbrella in.
+  DIRECTORY_TESTS = "tests"  ## Name directory of package that testament reads its tests from.
+  DIRECTORY_TOOLS = "tools"  ## Name directory of package holding its programs of build and check.
   EXTENSIONS*: array[Dialect, string] = [".nim", ".nims", ".nimble"]
-    ## Extension of file of each dialect.
+    ## Give extension of file of each dialect.
   HEADER_TESTAMENT* = "discard \"\"\""
-    ## Opening of stub's testament header, which stands before module's header docs.
-  PREFIX_GOT = "; got "  ## Text that ends sentence of message, before value it echoes.
+    ## Open stub's testament header, which stands before module's header docs.
+  PREFIX_GOT = "; got "  ## End sentence of message, before value it echoes.
 
 
 func initReport*(
@@ -216,7 +218,7 @@ func sentenceEnd*(message: string): int =
 
 
 func lowercased(sentence: string): string =
-  ## Lowercase first letter of sentence, where its first word is no word in capitals, as `CRLF`.
+  ## Turn sentence's first letter lowercase, where its first word is no word in capitals, as `CRLF`.
   if sentence.len > 1 and sentence[0] in {'A' .. 'Z'} and sentence[1] notin {'A' .. 'Z'}:
     sentence[0].toLowerAscii & sentence[1 .. ^1]
   else: sentence
