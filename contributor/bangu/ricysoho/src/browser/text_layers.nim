@@ -681,6 +681,18 @@ proc phrase(model: Model, bar: int): cstring =
   cstring(strutils.strip(text.runeSubStr(0, PHRASE_MOST - 1)) & MARK_MORE)
 
 
+func sameInside(kids: seq[seq[int]], labels: seq[cstring], bar: int): int =
+  ## facki pa linji poi le linji `bar` cu vasru ke'a gi'e ponse le cmene be `bar` to `#1186` toi
+  ##   .i le linji cu ka'e zvati ro nenri be `bar` gi'e na zvati le panzi po'o
+  ##   .i li -1 va'o lo nu no da go'i
+  var stack = kids[bar]
+  while stack.len > 0:
+    let inside = stack.pop
+    if labels[inside] == labels[bar]: return inside
+    stack.add kids[inside]
+  -1
+
+
 proc labelNames(model: Model, kids: seq[seq[int]], names: seq[cstring]): seq[cstring] =
   ## dunda le cmene be ro linji poi le se ciska cu jarco ke'a
   ##   .i va'o lo nu `IS_MEANING` jetnu kei ro linji cu ponse le stuzi be vo'a .a le smuni be
@@ -718,11 +730,7 @@ proc labelNames(model: Model, kids: seq[seq[int]], names: seq[cstring]): seq[cst
   #   .i se ki'u bo le cmene cu jarco le se vasru be le linji to `B` pe `#1186` toi
   let base = result
   for k in 0..<model.bars.len:
-    if base[k].lengthUnits == 0: continue
-    for kid in kids[k]:
-      if base[kid] == base[k]:
-        result[k] = model.phrase(k)
-        break
+    if base[k].lengthUnits > 0 and kids.sameInside(base, k) >= 0: result[k] = model.phrase(k)
 
 
 func repeated(model: Model, kids: seq[seq[int]], labels: seq[cstring]): seq[int] =
@@ -734,13 +742,8 @@ func repeated(model: Model, kids: seq[seq[int]], labels: seq[cstring]): seq[int]
   result = newSeqWith(model.bars.len, -1)
   for k in countdown(model.bars.high, 0):
     if labels[k].lengthUnits == 0: continue
-    var stack = kids[k]
-    while stack.len > 0:
-      let inside = stack.pop
-      if labels[inside] == labels[k]:
-        result[k] = if result[inside] >= 0: result[inside] else: inside
-        break
-      stack.add kids[inside]
+    let inside = kids.sameInside(labels, k)
+    if inside >= 0: result[k] = if result[inside] >= 0: result[inside] else: inside
 
 
 proc columns(model: Model, chains: seq[seq[int]], names: seq[cstring], same: seq[int]): JsObject =
