@@ -18,13 +18,13 @@ import ../../design/[plain, rules]
 
 
 const
-  WRITTEN = ["simulation/README.md", "design/README.md"]  ## READMEs held so far.
-  RULED = "design/README.md"  ## README quoting ledger, one `### Rule N` heading per rule.
-  HEADING = "### Rule "  ## Opening of heading rule's quotation sits under.
+  WRITTEN = ["simulation/README.md", "design/README.md"]  ## List READMEs held so far.
+  RULED = "design/README.md"  ## Name README quoting ledger, one `### Rule N` heading per rule.
+  HEADING = "### Rule "  ## Open heading rule's quotation sits under.
 
 
 func quoted(document: string): seq[tuple[rule: int, words: string]] =
-  ## Each rule heading with quotation under it, its lines joined by one space.
+  ## Read each rule heading with quotation under it, its lines joined by one space.
   ##   Quotation is first run of `>` lines below heading; heading with none gives empty
   ##     words, so missing quotation fails as wrong one does.
   var is_quoting, is_closed = false
@@ -46,7 +46,7 @@ func quoted(document: string): seq[tuple[rule: int, words: string]] =
 
 suite "Internal: This project's own Markdown":
   test "every README held keeps each sentence and each paragraph to its bound":
-    ## Failure names file and sentence, so it says what to split.
+    ## Report file and sentence on failure, so it says what to split.
     for document in WRITTEN:
       for said in readFile(currentSourcePath.parentDir / ".." / ".." / document).markdownProse:
         let found = said.markdownSentences
@@ -61,7 +61,7 @@ suite "Internal: This project's own Markdown":
 
 
   test "design README quotes every rule of ledger once, in order, word for word":
-    ## Failure names rule and both wordings, so it says which copy moved.
+    ## Report rule and both wordings on failure, so it says which copy moved.
     var numbers: seq[int]
     for (rule, words) in readFile(currentSourcePath.parentDir / ".." / ".." / RULED).quoted:
       numbers.add rule

@@ -277,9 +277,9 @@ func countIntermediates(body: string): int =
 
 const  # Spell text that opens loop and its bound in emitted C.
   OPENING_LOOP = "while (1) {"
-    ## Open every loop compiler emits; bound is tested inside.
+    ## Spell opening of every loop compiler emits; bound is tested inside.
   OPENING_BOUND = "if ((!(("
-    ## Open loop's bound test, e.g. `if ((!((i_1 < ((NI) 16))))) {`.
+    ## Spell opening of loop's bound test, e.g. `if ((!((i_1 < ((NI) 16))))) {`.
   PREFIX_BOUND = "((NI) "
     ## Mark text before literal bound; bound naming variable instead is unknown.
 

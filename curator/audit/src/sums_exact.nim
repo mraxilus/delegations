@@ -3,12 +3,12 @@
 ##     shift into limbs of 32 bits (`LIMBS_SUM`), so each adds exactly, and sum takes no order; sum
 ##     of two parts added equals sum of whole, to last bit.
 ##   Policy for each value of float (Article IV.8):
-##     finite values: exact sum rounds once, to nearest float, half to even, as `math.fsum` and IEEE
+##     Finite values: exact sum rounds once, to nearest float, half to even, as `math.fsum` and IEEE
 ##       754 round; sum at or past `2^1024 − 2^970` rounds to infinity of its sign, as IEEE 754
 ##       rounds value past largest float;
 ##     NaN, or infinity of each sign, gives NaN; infinity of one sign gives itself, whatever finite
 ##       values stand beside it;
-##     exact zero gives `0.0`, as `math.fsum` gives, `-0.0` among values too.
+##     Exact zero gives `0.0`, as `math.fsum` gives, `-0.0` among values too.
 ##   Partials of sum, which prior writes, are canonical: nearest float of what remains, from whole
 ##     sum down, smallest first, and largest float for each part past range (`partials`). So sums
 ##     of same value write same partials, whatever order their values came in.

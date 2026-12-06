@@ -565,7 +565,7 @@ func fixed(path, source: string, is_full: bool): Fix =
 
 func checkClaims*(path, source: string): seq[Report] =
   ## Report claim of comment off its form, and path, literal or name of comment out of backticks.
-  ##   Named by its suite and `chain.nim` alone until static pass calls it (`fixes.nim`).
+  ##   Static pass of `curator/audit` calls it too (`prose.nim` there, `D1 a` on #443).
   let lines = source.split('\n')
   for p in source.prose(is_full = true): result.add reports(path, lines[p.line], p)
 

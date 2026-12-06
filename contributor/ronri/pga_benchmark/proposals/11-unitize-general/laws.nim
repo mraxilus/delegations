@@ -28,7 +28,7 @@ import pga
 
 
 type KindObject {.pure.} = enum  ## Define kind of sampled object, as rule must treat it.
-  Round  ## Round object, unitized by round weight in CGA.
+  Round  ## Name round object, unitized by round weight in CGA.
   Flat  ## Name flat object, unitized by flat weight in CGA and by weight in RGA.
   Motion  ## Name motion operator, motor in RGA: unit where its antidot square is ±𝟙.
   Reflection  ## Name reflection operator, flector in RGA: unit where its antidot square is ±𝟙.

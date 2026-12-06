@@ -40,7 +40,7 @@ type  # Define spread of time ratios, and lines of diff page shows.
   Spread* = object
     ## Define range that holds 99% of time ratios in evaluations over runs in use that change no
     ##   library function.
-    low*, high*: float  ## Bound ratio at half and 99.5th percentile, each measurand alone.
+    low*, high*: float  ## Bound ratio at 0.5th and 99.5th percentile, each measurand alone.
     count*: int  ## Count ratios spread is read from; zero where spread is assumed.
   KindLine {.pure.} = enum  ## Define what edit does to one line of diff.
     Kept, Removed, Added

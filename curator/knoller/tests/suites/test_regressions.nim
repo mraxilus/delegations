@@ -631,8 +631,8 @@ suite "Regressions":
 
   test "14. nuance under tag stands two spaces past where tag starts (#1020)":
     holds PRIMITIVES.replace("\n#   ", "\n#         "), PRIMITIVES
-      # lines 4 to 10 of `pga/multivectors.nim`, six spaces past tag as rule 3 of #443 read it,
-      #   move back to where library writes them
+      # Lines 4 to 10 of `pga/multivectors.nim`, six spaces past tag as rule 3 of #443 read it,
+      #   move back to where library writes them.
 
 
   test "15. paragraph of routine that comments stage takes placeholder (#443)":

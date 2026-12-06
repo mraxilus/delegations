@@ -20,7 +20,7 @@ const  # Fix schema, name build and implementations, and name source of processo
   COMMIT_PGA* {.strdefine: "pga_benchmark.commit_pga".} = "unmeasured"
     ## Name library commit driver reads from `atlas.lock` at build.
   FLAGS* {.strdefine: "pga_benchmark.flags".} = "unrecorded"
-    ## Build flags driver passes, so measurements name their build.
+    ## List build flags driver passes, so measurements name their build.
   IMPLEMENTATIONS* = ["library", "reference", "dense"]
     ## List keys runtime document gives each implementation of measurand.
   PATH_CPUINFO = "/proc/cpuinfo"  ## Locate file Linux describes each processor in, one block each.

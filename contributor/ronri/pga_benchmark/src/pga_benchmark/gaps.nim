@@ -23,7 +23,7 @@ const  # Bound time over reference and width of list, and name kind of docket.
   TOLERANCE* = 1.25
     ## Bound factor library median may exceed reference median by before gap opens on time.
   WIDTH* = 100  ## Bound runes per line rendered list stays within, since form check reads it.
-  KIND_DOCKET = "docket"  ## Document kind of docket file.
+  KIND_DOCKET = "docket"  ## Name kind of docket file.
 
 
 type  # Define gap with its values and verdict, and docket, causes and decisions over gaps.

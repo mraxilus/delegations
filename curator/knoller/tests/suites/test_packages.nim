@@ -106,8 +106,8 @@ suite "Names of package":
 
   test "cut rename goes through semantic pass, joins case rename, and refusal folds into finding":
     # Case held: `𝐦_grade`, `left_name` and `antiscalar`, lines 392 of `tests/suites.nim`, 45 of
-    #   `pga/emitters.nim` and 173 of `tests/suites.nim` of PGA library at `3d9696e` (rule 8 of
-    #   #443); `scalar_anti` reads as template `scalarAnti`, so its rename is refused.
+    #   `pga/emitters.nim` and 173 of `tests/suites.nim` of PGA library at `3d9696e` (rule 8
+    #   of #443); `scalar_anti` reads as template `scalarAnti`, so its rename is refused.
     #   Case of critic of #1127: help named `scalar_anti`, which file does not hold, and finding
     #   expected it, so it asked for rename fix refused (`pga/algebra.nim:190` at `7ef9f4db`).
     let root = createTempDir("knoller_", "_cuts")

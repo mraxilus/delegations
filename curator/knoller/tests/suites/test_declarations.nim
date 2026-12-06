@@ -218,8 +218,8 @@ suite "Declarations":
     check breach.fixed == "const\n  Cayley1D* =  ## Define map.\n" &
       "    array[Basis, seq[BasisSigned]]\n  TABLE = [\n    1,\n  ]  ## Table.\n" &
       "proc f() =\n  ## Do.\n  let pairs = @[\n    (1, 2),\n  ]  #  Pairs.\n  echo pairs\n"
-        # where `nim doc` reads it, as `Cayley1D* =  ## …` of `pga/cayleys.nim` writes it; local
-        #   doc after `#` and two spaces, since `nim doc` reads none (D1 b of #1020)
+        # Where `nim doc` reads it, as `Cayley1D* =  ## …` of `pga/cayleys.nim` writes it; local
+        #   doc after `#` and two spaces, since `nim doc` reads none (D1 b of #1020).
     check breach.fixed.isSettled
 
 
@@ -381,8 +381,8 @@ suite "Declarations":
       "proc f*() =\n  ## Do.\n\n  # Doc,\n  #   of two lines.\n  const c = block:\n    3\n" &
         "  discard c\n",  # local plain comment stays
       "test \"t\":\n  #  Doc of test.\n  let x = block:\n    1\n  check x == 1\n",
-        # doc opening body that call opens is that call's, as above local keyword; change of D1 b
-        #   of #1020 marks it, so `##` there moves to test of call doc
+        # Doc opening body that call opens is that call's, as above local keyword; change of D1 b
+        #   of #1020 marks it, so `##` there moves to test of call doc.
     ]:
       checkpoint kept
       check kept.isSettled
@@ -687,8 +687,8 @@ suite "Declarations":
 
   test "routine as value, whose body opens `block`, takes doc of binding after its `=`":
     # Case held: `let f* = proc(): int =  ## Make one.` over body `block:`, which doc position
-    #   read as `block` below `=`, and missing doc wrote `# TODO: Document.` above (review of
-    #   #1070, probe of `declarations` at `2ed7a769`).
+    #   read as `block` below `=`, and missing doc wrote `# TODO: Document.` above (review
+    #   of #1070, probe of `declarations` at `2ed7a769`).
     #   Domain: routine kind of each lambda, at top level and in routine, with doc and none.
     let found = "let f* = proc(): int =  ## Make one.\n  block:\n    1\n"
     check checkDocs("a.nim", found).len == 0
@@ -1018,11 +1018,11 @@ suite "Declarations":
 
   test "doc of section at any reach stands where global section's does, but comment above stays":
     # Doc of section inside routine, block opening scope or entry block takes position and form of
-    #   global section's (VI.9): `#` and two spaces on keyword line, else above keyword (D1 b of
-    #   #1020, so expectation of `#` and one space moves with D1 b). Comment above local keyword
-    #   stays where it stands, since stage comment (VI.4) or doc of block holding section stands
-    #   there too; `#` and one space there stays plain comment (on keyword line, test below). Case
-    #   held:
+    #   global section's (VI.9): `#` and two spaces on keyword line, else above keyword (D1 b
+    #   of #1020, so expectation of `#` and one space moves with D1 b). Comment above local
+    #   keyword stays where it stands, since stage comment (VI.4) or doc of block holding section
+    #   stands there too; `#` and one space there stays plain comment (on keyword line, test
+    #   below). Case held:
     #   `const` of suite "Internal: Couple stand for sweep" of `tests/test_rigid.nim` of
     #   `dance_ontology` at `3fd4d739`, line 739, whose doc of several lines stands right below
     #   keyword, under doc of suite; and `const  ## Doc.` inside routine, which knoller at
@@ -1350,8 +1350,8 @@ suite "Declarations":
     for kept in [
       "proc f*() =\n  ## Do.\n  type  #  Pair.\n    T = int\n  discard T(1)\n",
       "proc f*() =\n  ## Do.\n  type  # Pair.\n    T = int\n  discard T(1)\n",
-        # old form on keyword line counts, at every reach, and doc position marks it; change of D1
-        #   b of #1020 drops placeholder above keyword that knoller at `05730d88` writes there
+        # Old form on keyword line counts, at every reach, and doc position marks it; change of D1
+        #   b of #1020 drops placeholder above keyword that knoller at `05730d88` writes there.
       "proc f*() =\n  ## Do.\n  type\n    ## Pair.\n    T = int\n  discard T(1)\n",
         # right below counts: doc position moves it
       "proc f*() =\n  ## Do.\n\n  #  Read.\n  type\n    T = int\n  discard T(1)\n",

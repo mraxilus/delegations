@@ -21,7 +21,7 @@
 ##     or opens `{.compileTime.}` before `=` of body. It widens line, so it is widener: off held
 ##     line it writes freely and wrapping lays line out after; on held line it keeps width guard.
 ##   Branch on what build fixes is `if` whose condition, and each `elif` of its chain, read only
-##     literals, operators, type after `is`, constants, static and typedesc parameters and
+##     literals, operators, type after `is`, constants, static and `typedesc` parameters and
 ##     placeholders of routine around it, calls build answers (`CALLS_BUILD`), and `CALLS_VALUE`
 ##     of static value. Constant is name `const` binds at module level of file, local `const`
 ##     above branch in its routine, or name caller passes. Any other name reads as runtime, so

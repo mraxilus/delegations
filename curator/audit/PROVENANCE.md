@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 237d62992298dca8 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 4109c1f43b2f0b4eaeb23e496c45fb200c1dc247 |
+| Pruned  | c8429f9f1917bada8f597879380611e0a79d70ca |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -175,12 +175,19 @@ Whitespace runs collapse, so texts compare stably.
 **The prose check reads each comment of each kind, and knoller finds the articles in it.** Nim
 source takes the check of knoller whole, which reads its comments as the fixer of articles does. The
 comments of every other kind go to that same check, so each kind reports in the same words and cites
-VI.5. The rule, its data and its fixer are in the record of knoller, under Articles. The check also
-reads rule `doc verb` of knoller, the verb that opens each doc of Nim (VI.1). A project that keeps
-its own prose takes none of these (`## Prose in its own language`).
+VI.5. The rule, its data and its fixer are in the record of knoller, under Articles.
+
+**In Nim, the check also reads the verb and the summary of each doc, and the form of each claim.**
+Rules `doc verb` and `doc summary` of knoller hold the doc (VI.1), and `comment form` holds the
+capital, period and backticks of a claim (VI.10). The last two skip fenced lines, as `koch fix`
+does. They stand in the static pass ahead of step 4 of #443 (`D1 a` there), and the outline of a
+doc (VI.2) waits with that step. A project that keeps its own prose takes backticks alone. A file
+whose fence fix cannot read reports that fence in their place, as `koch fix` does.
 
 - Verified by `suites/test_prose.nim`: a line that holds an article is reported in Nim, in cfg and
-  in TypeScript. So is a doc of Nim that opens with a noun, and each finding cites its rule.
+  in TypeScript. So is a doc of Nim that opens with a noun, and each finding cites its rule. A
+  claim with no period and a summary that runs on are reported too, off fenced lines. So is a
+  fence that fix cannot read, in their place.
 
 ## English
 
@@ -248,10 +255,9 @@ of the project that the branch names (`termsBranch`).
 **A project of `bangu` that the Architect approves keeps its records and its comments in its own
 language.** `PROJECTS_PROSE_OWN` in `prose_own.nim` names each such project, as ruling D4 a of #818
 approves `ricyso'o`. The English check reads none of its three records, and the plan reads each of
-them as code. Every other check reads the project, but the checks of articles and of the verb of
-a doc read none of its comments. So `koch fix` deletes no word of them that reads as an article.
-Its comments follow their own language for capitals and periods (VI.10), as the Architect ruled
-(D1 a on #817), and reading alone holds it.
+them as code. Every other check reads the project. Of its comments, the prose check reads
+backticks alone (`## Prose`), and `koch fix` drops no article there (`fixes.nim`). Reading alone
+holds their capitals and periods, which follow their own language (VI.10, ruling D1 a on #817).
 
 **A record or a comment in another language breaks a rule of English with no fault of its own.**
 In lojban, `a` joins two names as "or" does. So the check reads `# la .alis. a la .bob. cu klama`
@@ -4836,16 +4842,16 @@ a hand-written copy drifts from it. So `audit.nim` names no module order.
 
 Warm means that koch and the test binaries were already compiled.
 
-**The static pass costs about twelve seconds.** Warm `nim r koch check-files` took a median of
-11.85 s over five consecutive runs, from 11.46 s to 13.44 s. That was at `7ca14393a` on
-2026-11-12, with Nim 2.4.0, on a four-core Intel Xeon 2.10 GHz container. The documents
-name no figure for it. They say that the static checks are cheap next to the jobs that compile
-and test, which is what the order of `koch check` rests on.
+**The static pass costs about 45 s, and rules `comment-form` and `doc-summary` add about 12 s.**
+Warm `nim r koch check-files` took 44.4 s and 45.8 s at `5e7f20684`, on `main`. It took 53.7 s and
+61.5 s at `78f64f91a`, which reads both rules (`## Prose`). The runs alternated on 2026-12-06, from
+separate worktrees, with Nim 2.4.2 on a four-core Intel Xeon 2.10 GHz container, timed with
+`date +%s.%N`. A second pair on that day gave 42.7 s and 44.9 s, against 55.1 s and 57.5 s.
 
-- Cost: on that machine and date, `nim r koch test curator/audit` took 14.7 s warm, and 22.9 s
-  at its first run. So the static pass costs about as much as the suites of the checker itself.
+- In one debug process, `checkClaims` took 4.6 s and `checkOutlines` 3.8 s. Part of the latter
+  derives the outline of each doc, which the pass drops until step 4 of #443 reads it (VII.3).
 - Assumed: the suites of `dance_ontology` and `pga_visualiser`, and each driven check, take
-  minutes, so the static pass is cheap next to them.
+  minutes, so the static pass is cheap next to them. The order of `koch check` rests on it.
 
 **The check of citations costs about half a second of the static pass.** Warm
 `nim r koch check-files` took 12.63 s, 12.82 s and 13.14 s at `9445bbdc7`, which holds the check. It
@@ -4960,14 +4966,8 @@ beside any job that runs it, as the download of apt archives is. Unverified on t
 
 **GitHub meters one allowance for each account, and every delegate spends it.** Every delegate
 posts as one account, so one allowance covers every delegate that runs at once. No delegate can
-see what the others spent. GitHub meters REST and GraphQL apart, and a refusal on one meter
-says nothing about the other. Measured on this repository, 2026-09-12:
-
-| Meter | Limit | State when a call was refused |
-|-------|-------|-------------------------------|
-| GraphQL | 5,000 points per hour per account | exhausted |
-| REST | 5,000 requests per hour per account | healthy throughout |
-| Secondary, shared | 80 content-creating per minute, 500 per hour | not reached |
+see what the others spent. REST allows 5,000 requests per hour per account. A second meter allows
+80 requests that create content per minute, and 500 per hour, as read on 2026-09-12.
 
 **A delegate reaches GitHub through `gh api` REST alone, so each call takes the REST meter.**
 Verified on 2026-12-05: `gh issue list` returns 403, as the harness closes GraphQL to a delegate.

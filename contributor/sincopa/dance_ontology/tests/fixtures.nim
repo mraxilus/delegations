@@ -10,9 +10,9 @@ import std/math
 
 const
   TOLERANCE_PLACES* {.intdefine: "dance_ontology.tolerance_places".} = 9
-    ## Decimal places two computed floats agree to; build sets it.
+    ## Count decimal places two computed floats agree to; build sets it.
   TOLERANCE_ABS* = 10.0.pow(-float(TOLERANCE_PLACES))
-    ## Absolute floor of tolerance, and its scale per unit of size.
+    ## Set absolute floor of tolerance, and its scale per unit of size.
 
 
 func `=~`*(a, b: float): bool =

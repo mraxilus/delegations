@@ -58,16 +58,16 @@ type  # Define measurement of one measurand, and implementation it belongs to.
     is_measured*: bool
       ## Tell whether implementation has expression; false where it has none.
       ##   Reference has none on general measurand, and dense form has none on typed one.
-    ns_median*, ns_min*: float  ## Measure nanoseconds per object, median and minimum over rounds.
+    ns_median*, ns_min*: float  ## Hold nanoseconds per object, median and minimum over rounds.
     allocations*: int
       ## Count heap allocations over every round; meaningful only when instrument is live.
-    share_nan*: float  ## Measure share of results carrying NaN in any component.
+    share_nan*: float  ## Hold share of results carrying NaN in any component.
 
 
 var  # Hold measurements and fold of results, mutable since bench fills them as it runs.
   MEASUREMENTS*: array[Implementation, array[CATALOGUE.len, Measurement]]
     ## Hold measurements of every measurand, filled by `measureCatalogue`.
-  SINK*: float  ## Fold of every result, printed so no result is dead.
+  SINK*: float  ## Fold every result in, printed so no result is dead.
 
 
 func isAllocationMeasured*(): bool =

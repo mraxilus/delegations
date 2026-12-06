@@ -118,9 +118,10 @@ const  #  TODO: Document.
     ("whilst", "while"),
   ]
     ## Pair each word outside approved dictionary with word STE approves, matched without case.
-    ## Two carry period, since token keeps period STE's own spelling holds.
-    ## Each form of `mend` and `mutant` stands here as Architect ruled on #1149, and its help asks
-    ##   for plain rewording rather than one word in its place, as ruling of 2026-12-02 there says.
+    ##   Two carry period, since token keeps period STE's own spelling holds.
+    ##   Each form of `mend` and `mutant` stands here as Architect ruled on #1149, and its help
+    ##     asks for plain rewording rather than one word in its place, as ruling of 2026-12-02
+    ##     there says.
 
 
 type Block* = object  ## Define one prose block and lines it opens and closes on.

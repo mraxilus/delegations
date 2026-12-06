@@ -310,7 +310,7 @@ suiteInProc "Internal: Configuration":
   test "stub matrix names algebra umbrella reports":
     check DIMENSIONS in 2..6  # library's own bound
     when DIMENSIONS == 4 and IS_RIGID:
-      check NAME_ALGEBRA == "rga4d"  # 3D Euclidean rigid, default of nim.cfg
+      check NAME_ALGEBRA == "rga4d"  # 3D Euclidean rigid, default of `nim.cfg`
     when DIMENSIONS == 5 and IS_CONFORMAL:
       check NAME_ALGEBRA == "cga5d"  # 3D Euclidean conformal
     when DIMENSIONS == 3 and IS_RIGID:
@@ -1335,7 +1335,7 @@ N_NIMCALL(void, inner__u0__m)(tyObject_Multivector__h* m_p0, tyObject_Multivecto
 
 suiteInProc "Internal: Unitized":
   # Program `unitized` times Lengyel's code in homogeneous form against form whose point has
-  #   w = 1; suite holds each form to its pair, and each row of its record to C of its forms.
+  #   unit weight; suite holds each form to its pair, and each row of its record to C of its forms.
 
   test "unitized form agrees with homogeneous form where weight is one":
     when IS_RIGID and DIMENSIONS == 4:
@@ -1627,8 +1627,8 @@ I  0010b004,1
 I  00109020,4
 ==1== Exit
 """
-      ## Trace of driver calling two wrappers: first stores, fills two words by `rep`, and calls
-      ##   function of binary that modifies; second runs one instruction in shared object.
+      ## Hold trace of driver calling two wrappers: first stores, fills two words by `rep`, and
+      ##   calls function of binary that modifies; second runs one instruction in shared object.
 
   func tallied(text: string): Tally =
     ## Read trace text into tally over fixture entries and symbols.
@@ -2684,7 +2684,7 @@ suiteInProc "Internal: Evaluations":
   test "runs of evaluation outvote whole runs that machine slows, at share measured 2026-11-01":
     const
       share_slow = 0.37
-        ## Measure share of runs of one binary 1.2 times its fastest or slower, as whole: 51
+        ## Hold share of runs of one binary 1.2 times its fastest or slower, as whole: 51
         ##   runs on `linux amd64, 4 cores`, 2026-11-01.
       bound = 2.5e-4
         ## Bound chance per measurand: one false median in some 16 evaluations of 246 measurands.
@@ -3871,7 +3871,7 @@ suiteInProc "Internal: Library map":
       "<g class=\"faded\">\n<g data-ids=\"distance\"><rect class=\"fixed\" x=\"0\" y=\"80\"/>\n" &
       "  <text>d</text><text>(a, b)</text></g>\n</g>\n" &
       "<g data-table=\"CAYLEY_M\">\n<rect class=\"input\" x=\"0\" y=\"100\"/></g>\n"
-      ## Map of one block: table alone, table, composite, missing, and input.
+      ## Hold map of one block: table alone, table, composite, missing, and input.
     cayleys = "const\n  CAYLEYS_W* = block:\n    x\n  CAYLEY_M* = y\n  CAYLEY_P = z\n"
       ## Stand in for library declaring two tables, and one table it keeps private.
     operators = "macro defineOperator(symbols: string) = discard\n\ndefineOperator(\n" &

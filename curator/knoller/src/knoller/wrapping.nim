@@ -46,7 +46,7 @@
 ##     `LINE_MAX` that is no call, and argument fitting no line that holds no such call, where
 ##     hand wrapped neither and no operator break fits; line break inside call that follows
 ##     operand and precedes operand or operator, whose joining could move reading.
-##   Bracket spanning lines that no call opens, i.e. hand-shaped array, seq, set or tuple, is
+##   Bracket spanning lines that no call opens, i.e. hand-shaped array, `seq`, set or tuple, is
 ##     never reflowed: it moves with its argument, line breaks kept, re-indented. Argument
 ##     wrapped by hand that fits no line keeps its line breaks in same way.
 ##

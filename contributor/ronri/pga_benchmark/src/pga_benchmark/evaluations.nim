@@ -43,11 +43,11 @@ type  # Define algebra, toolchain and candidate that evaluation reads.
     work*: string  ## Locate directory evaluations build under.
     nim*: string  ## Name compiler commit.
     pga*: string  ## Name library commit: pin.
-    flags*: string  ## Build flags every measured build carries.
+    flags*: string  ## List build flags every measured build carries.
     runs*: int  ## Count timed runs of each binary, alternating.
   Candidate* = object  ## Define what one evaluation tries: edits in order, programs and claims.
     name*: string  ## Name evaluation, as file name of its document.
-    path*: string  ## Change file or proposal directory findings name.
+    path*: string  ## Locate change file or proposal directory findings name.
     changes*: seq[Change]  ## List changes applied in order, base proposal first.
     programs*: seq[string]
       ## Hold text of programs claims of proposal and its bases run, so digest moves when one does.
