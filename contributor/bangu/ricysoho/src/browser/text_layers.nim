@@ -1545,6 +1545,36 @@ func clamped(x, least, most: float): float = min(most, max(least, x))
   ## le namcu poi zvati lo jbini be `least` .e `most`
 
 
+proc lettered(name: JsObject, text: cstring, limit: float) =
+  ## ciska ro lerfu pe `text` ne'i le cmene `name` gi'e katna ri bu'u `limit` to `#1186` toi
+  ##   .i pa cmene poi zmadu cu fanmo fi `MARK_MORE` gi'e vasru no kunti lerfu pu ri
+  ##   .i le papri cu tcidu le stuzi be ro lerfu pa roi
+  ##   .i ba bo le papri cu vimcu lo lerfu
+  ##   .i ki'u bo le papri cu cpacu lo stuzi pa roi po'o
+  ##   .i ro lerfu poi pagbu le krasi pe le pu se ciska .e le cnino se ciska cu stali
+  ##   .i se ki'u bo pa nu cuxna cu na mipri pa lerfu poi se viska
+  let shown = name.queryAll("span[data-c]")
+  var kept = 0
+  while kept < min(shown.len, text.lengthUnits) and
+      shown[kept].attributeOf("data-c") == text.slice(kept, kept + 1): inc kept
+  for k in kept ..< shown.len: shown[k].removed
+  for at in kept ..< text.lengthUnits:
+    let letter = created("span")
+    letter.attribute("data-c", text.slice(at, at + 1))
+    name.append letter
+  if name.rect.right.to(float) <= limit + 0.5: return
+  let mark = created("span")
+  mark.attribute("data-c", MARK_MORE)
+  name.append mark
+  let
+    letters = name.queryAll("span[data-c]")
+    width = mark.rect.width.to(float)
+  var keep = letters.len - 1
+  while keep > 0 and (letters[keep - 1].rect.right.to(float) + width > limit or
+      letters[keep - 1].attributeOf("data-c") == " "): dec keep
+  for k in keep ..< letters.len - 1: letters[k].removed
+
+
 proc named(view: View, key: Option[Key], is_instant = false) =
   ## cmene ro linji poi le cuxna cu vasru ke'a gi'e vimcu ro drata cmene
   ##   .i lo cmene poi vimcu cu pamoi muvdu
@@ -1554,10 +1584,16 @@ proc named(view: View, key: Option[Key], is_instant = false) =
   ##   .i pa linji cu ponse pa cmene po'o bu'u le linji poi le pagbu be ke'a cu traji lo ka clani
   ##   .i ro drata pagbu be le linji cu ponse `MARK_MORE`
   ##   .i pa linji poi `View.same` sinxa ke'a cu ponse no cmene
+  ##   .i pa cmene poi lo bavla'i cmene .a le fanmo be le se ciska cu fendi ke'a cu se katna
+  ##   .i ku'i le cmene be ro linji poi se cuxna gi'a vasru le valsi poi se cuxna cu mulno
   ##   .i va'o lo nu `is_instant` jetnu kei no da cu muvdu
   view.countLines
   view.built
   var bars = view.reach(key)[0].filterIt(view.same[it] < 0)
+  let
+    whole = if key.isNone: @[] elif key.get.is_word: view.chains[key.get.index]
+      else: @[key.get.index]
+    edge = view.box.rect.right.to(float)
   for bar in view.always:
     if bar notin bars: bars.add bar
   var rows_wanted: seq[int]
@@ -1588,8 +1624,9 @@ proc named(view: View, key: Option[Key], is_instant = false) =
     #   .i le ni jbini be pa cmene .e le cmene poi lidne ke'a ne'i pa porsi cu du `LABELS_APART`
     var runs: seq[(float, float)]
     # ro drata pagbu be pa linji poi se cmene cu ponse `MARK_MORE` to `#1186` toi
-    for fill in list:
-      if fill.bar notin bars: continue
+    #   .i pa cmene cu se katna pu le bavla'i cmene .e le fanmo be le se ciska to `#1186` toi
+    let marked = list.filterIt(it.bar in bars)
+    for n, fill in marked:
       let is_new = runs.len == 0 or runs[^1][1] - GAP + LABELS_APART <= fill.left
       if is_new: runs.add (fill.left, fill.left)
       let
@@ -1599,19 +1636,19 @@ proc named(view: View, key: Option[Key], is_instant = false) =
       for known in view.labels:
         if known.key == key_label: label = known
       if label.isNil:
-        let
-          name = spanned("b", "auto hov")
-          letters = if fill.line == lut_line_by_bar[fill.bar]: fill.host.attributeOf("data-n")
-            else: cstring(MARK_MORE)
-        for at in 0 ..< letters.lengthUnits:
-          let letter = created("span")
-          letter.attribute("data-c", letters.slice(at, at + 1))
-          name.append letter
+        let name = spanned("b", "auto hov")
         fill.host.append name
         label = Label(el: name, key: key_label, row: fill.row, line: fill.line)
         view.labels.add label
       label.is_alive = true
       label.el.styled("left", cstring($(start - fill.left) & "px"))
+      let
+        text = if fill.line == lut_line_by_bar[fill.bar]: fill.host.attributeOf("data-n")
+          else: cstring(MARK_MORE)
+        limit = if fill.bar in whole: Inf
+          elif n + 1 < marked.len: min(edge, marked[n + 1].left - LABELS_APART)
+          else: edge
+      label.el.lettered(text, limit)
       runs[^1][1] = label.el.rect.right.to(float) + GAP
     for fill in list:
       fill.target = 0
