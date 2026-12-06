@@ -108,7 +108,8 @@ const  #  TODO: Document.
   CHARS_PATH = CHARS_FOLDER + {'/'}  ## Characters of document path, folders and name.
   CHARS_FILE = CHARS_PATH + {'<', '>'}
     ## Characters of file name listed after comma, placeholder as `<project>.nimble` included.
-  NUMERALS_ROMAN = {'I', 'V', 'X'}  ## Numerals article of constitution is numbered with.
+  NUMERALS_ROMAN* = {'I', 'V', 'X'}
+    ## Name numerals articles of constitution are numbered with; `citations_rule.nim` reads them.
   MARKS_COMMENT = {'#', '[', ']', '/', '*', '<', '!', '-'}
     ## Characters opening comment in each syntax `comments.nim` reads, as `#[`, `//` and `<!--`.
 

@@ -684,12 +684,12 @@ first. A line end reads as a space, and it ends a citation after a whole name.
   quote passes on any text of its document, so a rule that moves to another section keeps its quote.
 - Verified by `suites/test_citations_section.nim`, for Markdown and for each kind of comment.
 
-**An article as VI.5, `duty N`, `section N` and `§N` name no heading, so the check skips them.**
-It also skips a lower-case word after the comma, which continues the prose, and a file name,
-which opens a list of documents. Verified by `suites/test_citations_section.nim`.
-
-**A finding inside a contributor project is held for that project (Branch scope).** So the
-check lands with the rest of the tree clean, and each project clears its finding when it moves.
+**An article as VI.5, `duty N`, `section N` and `§N` name no heading, so the check skips them.** It
+also skips a lower-case word after the comma, which continues the prose, and a file name, which
+opens a list of documents. `citations_rule.nim` holds VI.5 to a rule of the constitution, so a
+renumbering shows each stale citation outside a literal (`D1 a` of #1192). The port keeps the
+numbers of its source, so its files cite them too. A suite holds the literals of this project.
+Verified by `suites/test_citations_section.nim` and `suites/test_citations_rule.nim`.
 
 ## Font faces
 
