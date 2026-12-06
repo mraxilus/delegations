@@ -2225,8 +2225,9 @@ proc structured() =
   let count = if word.isSome: model.sentenceAt(word.get) else: 0
   for n, bar in path:
     if n > 0: trail.append spanned("span", "sep", "›")
-    let button = spanned("button", "", cstring(if n == 0 and Category(model.bars[bar].category) ==
-        Category.Bridi: said(Caption.Sentence, "sentence") & " " & $count else: names[bar]))
+    let button = spanned("button", "", if n == 0 and Category(model.bars[bar].category) ==
+        Category.Bridi: said(Caption.Sentence, "sentence") & cstring(" " & $count)
+        else: cstring(names[bar]))
     button.attribute("type", "button")
     button.attribute("data-b", cstring($bar))
     trail.append button.voiced
