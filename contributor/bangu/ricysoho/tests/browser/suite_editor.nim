@@ -43,11 +43,15 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## vasru ci namcu poi lo valsi be ke'a cu jarco lo glico selci'a pe `cmavo.txt`
   TEXTS_HELD = ["mi klama fe le zarci fa do", "le gerku be le nanmu cu citka",
       "lo nanmu noi ke'a xunre cu klama", "mi viska lo du'u do klama", "mi nelci lo ka xunre",
-      "mi gleki lo ni do klama", "mi klama se pi'o lo karce"]
-    ## lo selci'a poi lo linji be ke'a cu krasi pa cmavo be `FA` .a `BE` .a `NOI` .a `NU` .a `SE`
-  HELD_LEAST = 8
+      "mi gleki lo ni do klama", "mi klama se pi'o lo karce", "le gerku pe le zarci cu citka",
+      "mi klama fi'o pilno fe'u lo karce", "le klama be le zarci bei le zdani cu citka"]
+    ## lo selci'a poi lo linji be ke'a cu krasi pa cmavo be `FA` .a `BE` .a `NOI` .a `GOI` .a `NU`
+    ##     .a `SE` .a `FIhO`
+    ##   .i zo bei cu jmina pa sumti le linji be zo be
+  HELD_LEAST = 11
     ## jdice lo traji cmalu klani be lo linji ne'i `TEXTS_HELD` poi le cipra cu cipra ke'a
     ##   .i `IX.3` cu cpedu ri
+  TEXT_BAI = "mi zvati ne'i lo kumfa"  ## pa sumti poi pa tcita pe `BAI` cu lidne ke'a
   TEXT_VOCATIVE = "coi la .alis. mi klama"
     ## pa sumti cu lidne zo coi to `CLL 6.64` toi
   TEXT_OPEN = "mi klama le"
@@ -59,9 +63,11 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   WIDTH_WIDE = "800px"  ## le ni ganra be le korbi ca lo nu le fonxa cu se carna
   WIDTH_WRAPPED = "320px"
     ## le ni ganra be le se ciska poi su'o pa linji pe `TEXT_RELATIVE` cu pagbu re linji ke'a
-  LABELS_APART_LEAST = 8.0
+  LABELS_APART_LEAST = 9.5
     ## jdice lo traji cmalu ni jbini be re cmene poi zvati pa pagbu be lo ni gapru to `px` toi
     ##   .i se ki'u bo le prenu na viska re cmene ta'i pa cmene po'o
+    ##   .i `LABELS_APART` pe le papri cu du le namcu po'u li 10
+    ##   .i lo nu merli cu facki ji'a le namcu po'u li 10
   WRAPPED_LEAST = 10
     ## jdice lo traji cmalu klani be lo linji poi pagbu re linji bu'u `WIDTH_WRAPPED`
     ##   .i `IX.3` cu cpedu ri
@@ -790,7 +796,7 @@ proc runSuite() {.async.} =
   # ro linji poi ponse lo smuni cu jarco ri ca lo nu no da cu se cuxna to `#1186` toi
   await rowsStilled()
   let bars_named = ($barsNamed("#editor")).split(' ')
-  for k in 0 ..< current().bars.len:
+  for k in 0..<current().bars.len:
     expectThat (labelAt(k).len > 0) == ($k in bars_named),
         "with no choice, bar shows its meaning where it has one: " & $k & ", " & labelAt(k)
   expectThat $labelsCrowded("#editor", LABELS_APART_LEAST) == "",
@@ -818,18 +824,26 @@ proc runSuite() {.async.} =
     let model = current()
     for k, bar in model.bars:
       let (category, word) = (Category(bar.category), $model.words[bar.first].gloss)
-      var held = Category.Sumti
-      if category in {Category.Clause, Category.Abstraction}: held = Category.Bridi
-      elif category != Category.Linked and
-          (category != Category.Tagged or word notin ["FA", "SE"]): continue
+      var held = {Category.Sumti}
+      if category == Category.Clause: held = {Category.Bridi, Category.Sumti}
+      elif category == Category.Abstraction: held = {Category.Bridi}
+      elif category == Category.Linked: held = {Category.Sumti, Category.Tagged}
+      elif category != Category.Tagged or word notin ["FA", "FIhO", "SE"]: continue
+      var labels: seq[string]
       for kid, inside in model.bars:
-        if inside.parent != k or Category(inside.category) != held: continue
-        expectThat labelAt(k).len > 0 and labelAt(k) == labelAt(kid),
-            "bar that structure word heads shows meaning of what it holds: " & text & ", " &
-            labelAt(k) & ", " & labelAt(kid)
-        inc held_checked
+        if inside.parent == k and Category(inside.category) in held and labelAt(kid).len > 0:
+          labels.add labelAt(kid)
+      expectThat labelAt(k).len > 0 and labelAt(k) == labels.join(" · "),
+          "bar that structure word heads shows meaning of what it holds: " & text & ", " &
+          labelAt(k) & ", " & labels.join(" · ")
+      inc held_checked
   expectThat held_checked >= HELD_LEAST,
       "bars that structure word heads meet floor: " & $held_checked
+  # pa tcita pe `BAI` cu jarco le smuni be vo'a ki'u lo nu le smuni na gerna valsi
+  drawn(cstring(TEXT_BAI).toModel(true), none((int, int, bool)))
+  await settled()
+  expectThat labelDrawn(Category.Tagged, wordAt("ne'i")) == "within",
+      "tag of BAI keeps its own gloss: " & labelDrawn(Category.Tagged, wordAt("ne'i"))
   ended "Each bar gives its meaning, or with Alt+M its role, as Architect chose in #1186"
 
   # `Alt+←` .e `Alt+→` cu cuxna lo pagbu poi zvati le re mlana be le se cuxna
