@@ -903,14 +903,30 @@ suite "Hooks":
     check checkSignoffPicture(picture, [])[0].rule == "koch.picture-sent"
     check checkSignoffPicture(picture, [Call(name: "SendUserFile")]).len == 0
     check checkSignoffPicture(picture, [Call(name: "Bash", command: "ls *.png")]).len == 1
+    check checkSignoffPicture(picture, [Call(name: "SendUserFile", is_failed: true)]).len == 1
+    check checkSignoffPicture(picture.replace("✅ 3.", "✅ 3–4."), [])
+      .messages.anyIt("3 names picture" in it)  # fold reads as its first item
 
-    # Each word for picture counts, in either cell and in any case.
-    for word in ["pictures", "screenshot", "Screenshots", "image", "images"]:
-      check checkSignoffPicture(picture.replace("one picture", "one " & word), []).len == 1
+    # Each word for picture that delegate writes counts, in any case.
+    for evidence in [
+      "two pictures in this message",
+      "one Screenshot in this message",
+      "two images in this message",
+      "two screen captures in this message",
+      "before and after shots in this message",
+      "a GIF in this message",
+      "two snapshots in this message",
+      "two photos in this message",
+      "attached as PNG files",
+    ]:
+      check checkSignoffPicture(picture.replace("one picture in this message", evidence), [])
+        .len == 1
+
+    # Second cell alone reads, since it names what discharged row (carried list).
     let claimed = picture
-      .replace("The change is shown", "Picture of the change")
-      .replace("one picture in this message", "in this message")
-    check checkSignoffPicture(claimed, []).len == 1
+      .replace("The change is shown", "The page draws the image of each motor")
+      .replace("one picture in this message", "page published again")
+    check checkSignoffPicture(claimed, []).len == 0
 
     # Negated word, word inside another, row of other rule, and row not done ask nothing.
     for evidence in [
@@ -918,6 +934,13 @@ suite "Hooks":
       "neither picture nor page",
       "without a screenshot",
       "picturesque",
+      "worked example, screenshot not needed",
+      "worked example, pictures: none",
+      "worked example, never a picture",
+      "text change so pictures do not apply",
+      "page at https://x.github.io/images/plot.html",
+      "page [plot](https://x.github.io/images/plot.html)",
+      "file `images/plot.png` changed",
     ]:
       check checkSignoffPicture(picture.replace("one picture in this message", evidence), [])
         .len == 0
@@ -937,7 +960,15 @@ suite "Hooks":
       closing = $(%*{"type": "assistant", "message": {"content": [{
         "type": "text", "text": picture,
       }]}}) & "\n"
-    for (transcript, count) in [(asked & sent & closing, 0), (sent & asked & closing, 1)]:
+      failed = $(%*{"type": "user", "message": {"content": [{
+        "type": "tool_result", "tool_use_id": "toolu_s", "is_error": true,
+        "content": "File not found.",
+      }]}}) & "\n"
+    for (transcript, count) in [
+      (asked & sent & closing, 0),
+      (sent & asked & closing, 1),
+      (asked & sent & failed & closing, 1),  # failed send carries no picture
+    ]:
       let turn = transcript.parseTurn
       check checkSignoffPicture(turn.text, turn.calls).len == count
 
