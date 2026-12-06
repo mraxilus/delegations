@@ -4,7 +4,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, sequtils, strutils, unittest]
-import ../../src/knoller/verbs
+import ../../src/knoller/[reports, rules, verbs]
 
 
 func found(source: string): seq[(int, string, bool)] =
@@ -106,6 +106,29 @@ suite "Verbs of docs":
     check chained.docsUnverbed.mapIt((it.line, it.column, it.word)) ==
       @[(0, 22, "Width"), (2, 22, ""), (3, 22, "")]
       # word outside first literal, or behind escape, takes first byte of literal
+
+
+  test "report names rule, word and column in runes, and doc of type asks `Define`":
+    # Case of #1165: rule `doc verb` reports each place reader gives, as static pass of
+    #   `curator/audit` cites it (VI.1). Domain: value after rune of several bytes, type, doc
+    #   opening with no word, and doc opening with verb.
+    const source =
+      "const 𝐦 = 1  ## Vector of origin.\n" &
+      "type T = int  ## Integer of row.\n" &
+      "const B = 2  ## `B` of row.\n" &
+      "const C = 3  ## Count rows.\n"
+    let found = checkDocsUnverbed("a.nim", source)
+    check found.mapIt((it.line, it.rule, it.column, it.span)) == @[
+      (1, Rule.VerbDoc, 17, 6),  # `𝐦` is one rune of four bytes
+      (2, Rule.VerbDoc, 18, 7),
+      (3, Rule.VerbDoc, 17, 1),  # no word, so marker shows rune at column
+    ]
+    check found.mapIt(it.message) == @[
+      "Doc opens with verb stating purpose of its declaration; got `Vector`.",
+      "Doc of type opens with `Define`; got `Integer`.",
+      "Doc opens with verb stating purpose of its declaration; got ``.",
+    ]  # IV.4: empty word stays visible
+    check found[1].help == "open the doc of the type with `Define`"
 
 
   test "list holds each verb once, in lowercase and in order, and no word opening noun phrase":

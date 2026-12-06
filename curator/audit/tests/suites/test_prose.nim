@@ -1,4 +1,5 @@
-## Replicate Article VI.5: comments are telegraphic, i.e. hold no articles.
+## Replicate Article VI.5: comments are telegraphic, i.e. hold no articles; and VI.1: doc of Nim
+##   opens with verb.
 
 {.experimental: "strictFuncs".}
 
@@ -41,6 +42,22 @@ suite "Article VI":
       check checkProse(DIRECTORY_TAGGER & "/" & file, source, syntax).mapIt(it.brief) ==
         @["comment holds article (VI.5); got `a`; help: drop each article from the " &
         "comment"]  # left out
+
+
+  test "VI.1 doc of Nim opens with verb, outside project keeping its own prose":
+    # Case of #1165: 29 of 42 one-line docs of values opened with noun, and doc of `ricysoho`
+    #   opens with `ro` of lojban (`D1 a`). Domain: Nim in project of English, Nim in listed
+    #   project and in project of same domain list leaves out, and kind holding no doc.
+    const source = "const A = 1  ## Width of row.\nconst B = 2  ## Bound row.\n"
+    check checkProse("x.nim", source, Syntax.Nim).mapIt((it.line, it.brief)) == @[(
+      1,
+      "doc opens with verb stating purpose of its declaration (VI.1); got `Width`; help: open " &
+        "the doc with a verb that completes `This declaration exists to …`, or with `TODO:` " &
+        "while it waits for text",
+    )]  # IV.4 echo value
+    check checkProse(DIRECTORY_PARSER & "/src/a.nim", "## ro lo nu cmene\n", Syntax.Nim).len == 0
+    check checkProse(DIRECTORY_TAGGER & "/src/a.nim", "## ro lo nu cmene\n", Syntax.Nim).len == 1
+    check checkProse("a.ts", "/** Width of row. */\nlet a = 1\n", Syntax.Slash).len == 0
 
 
 

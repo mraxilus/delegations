@@ -317,25 +317,28 @@ suite "Chain":
     check nimblesLocked([("p/alpha/atlas.lock", "{}\n")]).len == 0  # lock holding no copy
 
 
-  test "comment caller keeps in its own language takes no fixer and no check of articles":
+  test "comment caller keeps in its own language takes no fixer and no check of articles or verbs":
     # Case: `a` of lojban joins two names as `or`, so comment reads as one holding article, and
-    #   fixer deleting it changes what comment says. Domain: each dialect, mode off and default,
-    #   in fixer, check and fence warning; every other rule still runs with mode off.
+    #   fixer deleting it changes what comment says; doc there opens with verb of lojban, as `ro`
+    #   (`D1 a` on #1165). Domain: each dialect, mode off and default, in fixer, check and fence
+    #   warning; every other rule still runs with mode off.
     const
       comment = "# la .alis. a la .bob. cu klama\n"  # Lojban, as written.
       comment_dropped = "# la .alis. la .bob. cu klama\n"  # Lojban, once fixer of articles ran.
     for dialect in Dialect:
       let
         path = "a" & EXTENSIONS[dialect]
-        source = comment & "let A = 1+2  ## Sum.\n"
+        source = comment & "let A = 1+2  ## Cmene.\n"
         kept = formatted(path, source, dialect, should_drop_articles = false)
         rules = checkSource(path, source, dialect, should_drop_articles = false).mapIt(it.rule)
       check comment in kept.source  # word of lojban stays
-      check "let A = 1 + 2  ## Sum.\n" in kept.source  # spacing still fixed
+      check "let A = 1 + 2  ## Cmene.\n" in kept.source  # spacing still fixed
       check comment_dropped in formatted(path, source, dialect).source  # default drops it
       check Rule.ArticleInComment notin rules and Rule.SpacingExpression in rules
+      check Rule.VerbDoc notin rules  # `Cmene` of lojban opens doc
       check Rule.ArticleInComment in checkSource(path, source, dialect).mapIt(it.rule)
-      let fenced = FENCE_OFF & "\n" & comment & "let A = 1+2  ## Sum.\n" & FENCE_ON & "\n"
+      check Rule.VerbDoc in checkSource(path, source, dialect).mapIt(it.rule)  # noun opens doc
+      let fenced = FENCE_OFF & "\n" & comment & "let A = 1+2  ## Cmene.\n" & FENCE_ON & "\n"
       check checkFenceHeld(path, fenced, dialect, should_drop_articles = false).mapIt(
         it.brief,
       ) == @[
@@ -343,8 +346,9 @@ suite "Chain":
           "line 3; got lines `1` to `4`",
       ]  # fence counts no article
       check checkFenceHeld(path, fenced, dialect)[0].brief.contains(
-        "inside them article-in-comment breaks once at line 2 and expression-spacing",
-      )  # default counts it
+        "inside them article-in-comment breaks once at line 2, doc-verb once at line 3 and " &
+          "expression-spacing",
+      )  # default counts both
 
 
   test "fixed wait reads where caller says file is drive code, at any path, and nowhere else":
