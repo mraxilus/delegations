@@ -3832,12 +3832,12 @@ suiteInProc "Internal: Proposal list":
 
 func countCrossingsByBlock(svg: string): Table[string, int] =
   ## Count crossings of library map in each block whose frame spans them.
-  const MARK_FRAME = "<rect class=\"block\""
+  const mark_frame = "<rect class=\"block\""
 
   # Read span and name of each block.
   var
     frames: seq[(float, float, string)]
-    at = svg.find(MARK_FRAME)
+    at = svg.find(mark_frame)
   while at >= 0:
     let
       tag = svg[at..svg.find('>', at)]
@@ -3845,7 +3845,7 @@ func countCrossingsByBlock(svg: string): Table[string, int] =
       height = parseFloat(tag.split("height=\"")[1].split('"')[0])
       name_first = svg.find('>', svg.find("class=\"blockname\"", at)) + 1
     frames.add (top, top + height, svg[name_first..<svg.find('<', name_first)])
-    at = svg.find(MARK_FRAME, at + 1)
+    at = svg.find(mark_frame, at + 1)
 
   # Count each crossing in block that spans it.
   for crossing in crossings(svg):
