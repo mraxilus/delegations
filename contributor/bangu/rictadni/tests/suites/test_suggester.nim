@@ -324,7 +324,8 @@ func example(name: string): Example =
 
 func escapedSuite(text: string): string =
   ## Escape text for content of element, as server of tag page escapes it; sibling of
-  ##   `escapeMarkup` of `suggestions.nim`, written apart so test reads no code it tests.
+  ##   `escapeMarkup` of `suggestions.nim`, written apart so test reads no code it tests; copy in
+  ##   `test_page.nim` (II.9).
   text.multiReplace(("&", "&amp;"), ("<", "&lt;"), (">", "&gt;"), ("\"", "&quot;"))
 
 
@@ -998,6 +999,55 @@ suite "Internal: Suggester":
     child.close()
 
 
+  test "server of tag page in live mode gives key of its environment to child of post":
+    # Real server and child, live, against fake service on loopback, so key crosses each process.
+    let
+      text = example("lojban")
+      endpoint = startServer()
+      settings = Service.Claude.toSettings(endpoint.port)
+      path_page = directory / "served_live.html"
+      port = block:
+        let probe = newSocket()  # Free port of loopback, read once and closed.
+        probe.bindAddr(Port(0), "127.0.0.1")
+        let found = int(probe.getLocalAddr[1])
+        probe.close()
+        found
+    endpoint.routes = @[(PATH_SERVICE, toReplyAnswer(Service.Claude, text.answer,
+        settings.model))]
+    writeFile(path_page, "<main>" & MARK_TEXT & MARK_MAIN)
+    let child = startProcess(binary.path, args = ["--serve:" & $port],
+        env = newStringTable(settings.toEnvironment & @[(KEY_PAGE, path_page)]), options = {})
+
+    # Fake service answers in this process, so each wait drives loop by `poll`, never blocks.
+    var is_up = false
+    while not is_up and child.running:
+      try:
+        let probe = newSocket()
+        probe.connect("127.0.0.1", Port(port))
+        probe.close()
+        is_up = true
+      except OSError: poll(MS_POLL)
+    check is_up  # server listens before any request
+    let
+      client = newAsyncHttpClient()
+      posted = client.request(urlLoopback(port, "/"), HttpPost,
+          body = encodeQuery({"text": text.argument}),
+          headers = newHttpHeaders({"Content-Type": "application/x-www-form-urlencoded"}))
+    while not posted.finished: poll(MS_POLL)
+    let body = waitFor posted.read.body
+    check "<pre id=\"served\" hidden data-code=\"0\">" in body  # child ran live, and kept gismu
+    check endpoint.heard.len == 1  # child sent one request
+    if endpoint.heard.len == 1:
+      check endpoint.heard[0].values("authorization") == @["Bearer " & CREDENTIAL_SUITE]
+        # key of server environment, as child of post sent it
+    check CREDENTIAL_SUITE notin body  # key never shown on page
+    client.close()
+    child.kill()
+    discard child.waitForExit
+    child.close()
+    stopServer(endpoint)
+
+
   test "server of tag page exits 2 before it listens where settings, replay or port refuse":
     let
       path_page = directory / "served_refused.html"
@@ -1015,6 +1065,9 @@ suite "Internal: Suggester":
       (@[(KEY_PAGE, path_page), (KEY_SERVICE, $Service.Claude)],
           @["--replay:" & directory_absent, "--serve:" & port],
           "Directory of `--replay:` should exist; got `" & directory_absent & "`."),
+      (@[(KEY_PAGE, path_page), (KEY_SERVICE, $Service.Claude)], @["--serve:" & port],
+          "Credential should be set in `RICTADNI_API_KEY` or `ANTHROPIC_API_KEY`; got ``."),
+          # live mode reads key before it listens, as each post would
       (@[(KEY_PAGE, path_page), (KEY_SERVICE, $Service.Claude)],
           @["--replay:" & directory, "--serve:" & port],
           "Port `" & port & "` of loopback should be free; got `"),
