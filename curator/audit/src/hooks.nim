@@ -251,6 +251,7 @@ type  #  TODO: Document.
     state*: string  ## Hold cell under `State`, collapsed.
     confidence*: string  ## Hold cell under `Confidence` or `%`, collapsed; empty for estimate.
     result*: string  ## Hold cell under `Result`, collapsed.
+    cause*: string  ## Hold cell under `Cause`, collapsed; empty where table has no such column.
 
   Subagents* = object  ## Define what transcript says about subagents, by model turn.
     turns*: int  ## Count model turns; last one is current.
@@ -555,6 +556,9 @@ const  #  TODO: Document.
   COLUMN_CONFIDENCE_PREDICTED* = "Confidence"
     ## Name column of confidence of table with column `Predicted`, as block of bullets takes it.
   COLUMN_RESULT* = "Result"  ## Name column of reflection that gives result of claim.
+  COLUMN_CAUSE* = "Cause"
+    ## Name column of reflection that says why forecast of miss, or of hit at 60% or less, was
+    ##   wrong; table takes it where row needs it, so it stays out of each form (choice).
   COLUMNS_JUDGEMENTS = [COLUMN_NUMBER, COLUMN_CONFIDENCE, COLUMN_JUDGEMENT]
     ## List columns of table of judgements of block, in any order (7196051993).
   COLUMNS_ESTIMATES = [COLUMN_NUMBER, COLUMN_ESTIMATE, COLUMNS_PERCENTILE[0],
@@ -582,6 +586,9 @@ const  #  TODO: Document.
   MARKERS_SCORED = [MARKER_HIT, MARKER_MISS]
     ## List markers under `State` of claim that takes score, hit and miss, so estimate takes
     ##   outcome.
+  CONFIDENCE_CAUSE = 0.6
+    ## Bound confidence of hit whose row gives its cause, bound included, as GUIDE.md asks of
+    ##   hit at 60% or less.
   MARK_COST = '$'  ## Mark value of cost, before it, as `$2.50`.
   WORD_RANGE = " to "
     ## Spell word between 5th and 95th percentiles that text of estimate names (`D1 a` of #1175).
@@ -632,6 +639,10 @@ const  #  TODO: Document.
     "or count " &
     "(GUIDE.md, Prediction, critic and reflection)"
     ## State rule of finding of result of estimate, since log reads its outcome there.
+  RULE_CAUSE = "Row of reflection marked ⬜, or marked ✅ at 60% or less, says under `" &
+    COLUMN_CAUSE & "` why its forecast was wrong, so log keeps cause (GUIDE.md, Prediction, " &
+    "critic and reflection)"
+    ## State rule of finding of row that needs cause, whose cell under `Cause` is empty or missing.
   RULE_ARROW = "Result of estimate marked ✅ lies from its 5th to its 95th percentile and takes " &
     "no arrow, and one marked ⬜ takes `↑` right after its value above its 95th, or `↓` below " &
     "its 5th, and no other arrow (GUIDE.md, Prediction, critic and reflection)"
@@ -3302,6 +3313,7 @@ func rowsTable(table: TableMarkdown): seq[RowReflection] =
       state: row.cellAt(table.header.find(COLUMN_STATE)),
       confidence: row.cellAt(if at_confidence.len > 0: at_confidence[0] else: -1),
       result: row.cellAt(table.header.find(COLUMN_RESULT)),
+      cause: row.cellAt(table.header.find(COLUMN_CAUSE)),
     )
     if is_numbered:
       read.cell_number = row.cellAt(at_number)
@@ -3343,6 +3355,8 @@ func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Findi
   ##     claim of other number quotes none.
   ##   Cell `No prediction` passes too, in that case of letters alone: it counts missing
   ##     prediction in row of its own, with cause of miss under `Result` (7015791554).
+  ##   Row marked miss, or marked hit at `CONFIDENCE_CAUSE` or less, with empty or missing cell
+  ##     under `Cause` is finding (#1216), since log keeps cause from that cell alone.
   let
     tables = text.tablesReflection
     misnamed = text.tablesMarkdown.filterIt(COLUMN_PREDICTED notin it.header and
@@ -3390,6 +3404,11 @@ func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Findi
         forecast = quoting[0]
         got = "; got `" & row.result & "` for claim `" & $forecast.position & "`."
       if not MARKERS_SCORED.anyIt(row.state.startsWith(it)): continue
+      let should_cause = row.state.startsWith(MARKER_MISS) or
+        forecast.confidence.get(1.0) <= CONFIDENCE_CAUSE
+      if should_cause and row.cause.len == 0:
+        result.add finding("", 0, Check.TableReflection, RULE_CAUSE & "; got empty cell under `" &
+          COLUMN_CAUSE & "` for claim `" & $forecast.position & "`.")
       if forecast.estimate.isSome:
         let outcome = row.result.outcomeResult(forecast.estimate.get.unit)
         if outcome.isNone: result.add finding("", 0, Check.TableReflection, RULE_OUTCOME & got)
