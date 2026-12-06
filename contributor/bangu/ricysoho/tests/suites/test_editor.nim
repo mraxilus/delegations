@@ -5,7 +5,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, sequtils, strutils, unittest]
+import std/[options, random, sequtils, strutils, unittest]
 
 import ../../src/browser/editor
 import ../../src/ricysoho/[grammar, layers, places, prose, selmaho]
@@ -29,6 +29,10 @@ const  # lo stodi pe le cipra pe le papri
   TEXT_PROBLEM = "lo mlatu cu cu klama"
     ## le selci'a pe le cimoi pixra pe le pixra be le papri
     ##   .i le gerna cu sisti bu'u le remoi valsi po'u zo cu
+  SEED_SCROLL = 1186  ## lo tsiju be lo cunso stuzi be lo valsi .e lo karda
+  COUNT_SCROLL = 1000  ## lo klani be lo cunso stuzi poi le cipra cu cipra ke'a
+  COUNT_SCROLLED_LEAST = 300
+    ## lo traji cmalu klani be lo cunso stuzi poi le papri cu muvdu ke'a to `IX.3` toi
 
 
 func readOrdinal(text: string): Option[int] =
@@ -157,6 +161,31 @@ suite "Internal: Editor":
     check scrollAbove(380, 400, 400) == some(308.0)
     check scrollAbove(30, 60, 400) == some(-42.0)
     check scrollAbove(63, 90, 400) == some(-9.0)
+
+
+  test "Each word that scrolls reaches one line above sheet and stays, over random places":
+    # ro valsi cu cmalu
+    #   .i ro karda cu dizlo
+    #   .i se ki'u bo ro valsi cu ka'e zvati le gapru be le karda
+    #   .i ro stuzi cu mulno namcu
+    #   .i se ki'u bo le cipra cu ka'e kancu lo du'u dunli
+    var
+      rng = initRand(SEED_SCROLL)
+      lines: seq[float]
+    for k in 0 ..< COUNT_SCROLL:
+      let
+        top = float(rng.rand(-200 .. 900))
+        bottom = top + float(rng.rand(16 .. 40))
+        sheet = float(rng.rand(300 .. 700))
+        shift = scrollAbove(top, bottom, sheet)
+      checkpoint $(top, bottom, sheet)
+      if shift.isNone:
+        check scrollAbove(top, bottom, sheet + float(rng.rand(0 .. 300))).isNone
+        continue
+      lines.add top - shift.get
+      check scrollAbove(top - shift.get, bottom - shift.get, sheet).isNone
+    check lines.len >= COUNT_SCROLLED_LEAST
+    check lines.allIt(it == lines[0])
 
 
   test "Word class of card writes brivla and cmene as words, and keeps each selma'o in capitals":
