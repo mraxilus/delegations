@@ -3949,10 +3949,22 @@ heading is present, and else the last line.
   not reported. That ties the hook to the form of a task notification, which the harness can change.
 - Rejected, by the same choice: no demand, with the shape read only where a sign-off is
   present. Then a delegate can stop with no word to the Architect.
-- Cost: the hook reads that the working line holds text, and never whether anything runs. A
-  delegate that stops behind a working line passes, and only a reader sees it.
+- Cost: the hook reads that the working line holds text and a time, and never whether anything
+  runs. A delegate that stops behind a working line passes, and only a reader sees it.
 - Cost: `stop` asks for a sign-off or a working line only from a turn that pushed or posted. A
   turn that reaches its stop by a change of label or draft alone is not asked for one.
+
+**The working line gives the expected time of each wait, as SI writes it.** The Architect ruled
+this on #1214, with `D1 a` and `D2 a`, since a line with no time hides whether a wait is short.
+`stop` reads the last line that opens `**Working:**`, whatever its turn did, and asks for one
+time at least. A call in the background of that turn can take a prediction with an estimate of
+time. Then the line gives the median and the range of that estimate, as `50 min (20 to 120 min)`.
+
+- Verified by `suites/test_hooks.nim`, for minutes, hours and seconds, and for a call of an earlier
+  turn. `5 seconds` and `12 m` read as no time, and a median or a range that misses is refused.
+- Cost: the hook asks for one time in the line, and never one for each wait that it names.
+- Cost: a call of an earlier turn, or one in the foreground, takes no demand from its prediction.
+  The first has run part of its time, and the second ends inside its turn.
 
 **Each message that holds a sign-off takes the shape check, whatever its turn did.** The
 Architect ruled this on #844, since a sign-off can close a turn that wrote nothing, as one after
@@ -4980,6 +4992,8 @@ Verified on 2026-12-05: `gh issue list` returns 403, as the harness closes Graph
   generated one such as `gaps.md`. On 2026-11-11, three such files of `dance_ontology` in
   `PATHS_ENGLISH` gave 5 findings of `nim r koch check-files`, all in `simulation/verdicts.md`.
   Until duty 3 lets a widening land, that prose holds Article VI.8 by reading alone.
+- Whether the time that a delegate gives for a command counts as a claim of a prediction (D3 of
+  #1214). Until the Architect rules, it is a figure with its basis, and nothing scores it.
 - Whether drift should cover the root `GLOSSARY.md`. The acronym check reads its standards and terms
   as words that a name may take (`exemptions`), so it acts as a rule of content. Neither the stamp
   nor drift reads it, so a standard that `main` drops reaches no older branch before the merge.
