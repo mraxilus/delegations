@@ -377,6 +377,8 @@ const  #  TODO: Document.
   STATES_SIGNOFF = ["done", "waiting", BLOCKED]
     ## List words `**State:**` opens with, before where branch stands; each one is stop.
   LABEL_WORKING* = "**Working:**"  ## Open line closing turn that ends while work runs.
+  HEADER_WAITS = ["Wait", "Expected", "90% range", "Basis"]
+    ## Name columns of table of waits right above working line, in order (`D4 a` of #1214).
   DECISION_NONE = "None."  ## Spell text after `**Decisions:**` where block holds no decision.
   CLASS_BLOCKS = "blocks this delegate"  ## Name class of decision delegate cannot work around.
   CLASS_BLOCKS_OTHERS = CLASS_BLOCKS & " and "
@@ -3487,27 +3489,95 @@ func textRange(estimate: Estimate): string =
   (if high.endsWith(" " & low[1]): low[0] else: low.join(" ")) & WORD_RANGE & high
 
 
+func isRangingTime(text: string): bool =
+  ## Decide whether text names range of time, as `4 to 18 min`: value, then `WORD_RANGE`, then
+  ##   value with symbol of time, each as cell reads it (`valueAt`).
+  for at in 0 ..< text.len:
+    if text[at] notin Digits or
+        (at > 0 and text[at - 1] in Letters + Digits + {MARK_COST, POINT_DECIMAL, ','}):
+      continue
+    let low = text.valueAt(at)
+    if low.isNone or not text.continuesWith(WORD_RANGE, low.get.stop): continue
+    let high = text.valueAt(low.get.stop + WORD_RANGE.len)
+    if high.isSome and high.get.unit == UnitNumber.Time: return true
+
+
+func linesWaits(message: string): seq[string] =
+  ## Read lines of pipe table right above last line of message, blank lines between skipped,
+  ##   header first and separator dropped.
+  let lines = message.strip.splitLines
+  var at = lines.high - 1
+  while at >= 0 and lines[at].strip.len == 0: dec at
+  while at >= 0 and lines[at].strip.startsWith("|"):
+    result.insert(lines[at].strip, 0)
+    dec at
+  result.keepItIf(not it.cellsRow.isRowSeparator)
+
+
+func isRowEstimate(cells: seq[string], estimate: Estimate): bool =
+  ## Decide whether row of table of waits gives median and range of estimate of time.
+  cells[1].valuesTime.anyIt(it.isAmount(estimate.median, estimate.unit)) and
+    cells[2].isRanging(estimate)
+
+
 func checkWorking*(message: string; subagents: Subagents; kinds: openArray[string]): seq[Finding] =
-  ## Report working line that gives no time, or no median and range of time that prediction of
-  ##   call of current model turn estimates (`D1 a` and `D2 a` of #1214).
+  ## Report working line that gives no time, table of waits out of shape, or no median and range
+  ##   of time that prediction of call of current model turn estimates (`D1 a`, `D2 a` and `D4 a`
+  ##   of #1214).
   ##   Working line is last line holding text, whatever turn did, as sign-off takes shape check.
   ##   Line needs one time at least: reader holds one for each wait it names, as hook cannot tell
   ##     waits apart.
-  ##   Call in background of current turn runs past it, so line gives median and range of its
-  ##     estimate of time, as block that call took gives them (`blocksTaken`). Foreground call
-  ##     ends inside turn; call of earlier turn waits less than its block says, so delegate gives
-  ##     its own time, with its basis.
+  ##   Table right above line, whose header opens `Wait`, gives each wait where two or more run:
+  ##     each row its expected time and 90% range, and line time all of them end.
+  ##     Line names longest row at least: waits that run at once end with longest, and waits in
+  ##       row end at sum, so hook reads bound both meet.
+  ##     Table of one row is finding, as line alone gives one wait. Hook cannot count waits, so
+  ##       two waits in line with no table pass, and reader holds that part.
+  ##   Call in background of current turn runs past it, so line, or row of table where one
+  ##     stands, gives median and range of its estimate of time, as block that call took gives
+  ##     them (`blocksTaken`). Foreground call ends inside turn; call of earlier turn waits less
+  ##     than its block says, so delegate gives its own time, with its basis.
+  template report(text: string) =
+    ## Add finding of rule of working time, at no line.
+    result.add finding("", 0, Check.WorkingTime, text)
+
   let last = message.strip.splitLines[^1].strip
   if not last.startsWith(LABEL_WORKING): return
-  let named = last[LABEL_WORKING.len .. ^1].strip
+  let
+    named = last[LABEL_WORKING.len .. ^1].strip
+    table = message.linesWaits
+    is_waits = table.len > 0 and table[0].cellsRow.len > 0 and
+      table[0].cellsRow[0] == HEADER_WAITS[0]
   if named.valuesTime.len == 0:
-    return @[finding(
-      "",
-      0,
-      Check.WorkingTime,
-      "Working line gives expected time of each wait it names, as `about 6 min` (GUIDE.md, " &
-        "The sign-off); got `" & named & "`.",
-    )]
+    report("Working line gives expected time of each wait it names, as `about 6 min` " &
+      "(GUIDE.md, The sign-off); got `" & named & "`.")
+    return
+
+  # Hold each row of table of waits, and time of line against longest row.
+  var rows: seq[seq[string]]
+  if is_waits:
+    if table[0].cellsRow != @HEADER_WAITS:
+      report("Table of waits takes header `| " & HEADER_WAITS.join(" | ") & " |` (GUIDE.md, " &
+        "The sign-off); got `" & table[0] & "`.")
+      return
+    if table.len < 3:
+      report("Table of waits holds two waits or more, as one wait takes working line alone " &
+        "(GUIDE.md, The sign-off); got `" & table[1 .. ^1].join(" ") & "`.")
+      return
+    for row in table[1 .. ^1]:
+      let cells = row.cellsRow
+      if cells.len >= 3 and cells[1].valuesTime.len > 0 and cells[2].isRangingTime:
+        rows.add cells
+        continue
+      report("Row of table of waits gives expected time and 90% range, as `9 min` and " &
+        "`4 to 18 min` (GUIDE.md, The sign-off); got `" & row & "`.")
+    if rows.len > 0:
+      let longest = rows.mapIt(it[1].valuesTime[0].amount).max
+      if not named.valuesTime.anyIt(it.amount >= longest or it.amount.isNearly(longest)):
+        report("Working line gives time all waits of table end, `" & longest.textTime &
+          "` at least (GUIDE.md, The sign-off); got `" & named & "`.")
+
+  # Hold median and range of each prediction of time that background call of turn took.
   let
     taken = subagents.blocksTaken(kinds)
     current = subagents.turns - 1
@@ -3517,17 +3587,17 @@ func checkWorking*(message: string; subagents: Subagents; kinds: openArray[strin
       .filterIt(it.estimate.isSome and it.estimate.get.unit == UnitNumber.Time)
     if timed.len == 0: continue
     let estimate = timed[0].estimate.get
-    if named.valuesTime.anyIt(it.isAmount(estimate.median, estimate.unit)) and
-        named.isRanging(estimate):
-      continue
-    result.add finding(
-      "",
-      0,
-      Check.WorkingTime,
-      "Working line gives median `" & estimate.median.textTime & "` and range `" &
+    if is_waits:
+      if rows.anyIt(it.isRowEstimate(estimate)): continue
+      report("Table of waits gives row with median `" & estimate.median.textTime &
+        "` and range `" & estimate.textRange & "` of time that prediction of `" & call.kind &
+        "` estimates (GUIDE.md, The sign-off); got `" &
+        rows.mapIt(it[1] & ", " & it[2]).join("; ") & "`.")
+    elif not (named.valuesTime.anyIt(it.isAmount(estimate.median, estimate.unit)) and
+        named.isRanging(estimate)):
+      report("Working line gives median `" & estimate.median.textTime & "` and range `" &
         estimate.textRange & "` of time that prediction of `" & call.kind & "` estimates " &
-        "(GUIDE.md, The sign-off); got `" & named & "`.",
-    )
+        "(GUIDE.md, The sign-off); got `" & named & "`.")
 
 
 func checkBlocks*(subagents: Subagents; kinds: openArray[string]): seq[Finding] =
