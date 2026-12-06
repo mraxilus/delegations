@@ -530,7 +530,8 @@ Its `system` verb declares `libbrotli1` where its pages ship `woff2`, because `k
       change, and takes one yellow box around the list on each half.
   - Where it is not visual, give a worked example of each. That is the command and its real
     output, the message that a check gives, or the line whose meaning changed.
-  - Where the change adds a thing that did not exist, the before is its absence, in one line.
+  - Where the change adds a thing that did not exist, the before is its absence, in one line. A
+    view that did not exist takes a picture of its after half alone, with its label and commit.
   - Never give a description of what would happen.
 - **Where there is genuinely nothing to show**, such as a cache key or a stamp, write that, and why.
   A body can show an image only from an address that hosts it. No API puts a screenshot into the
