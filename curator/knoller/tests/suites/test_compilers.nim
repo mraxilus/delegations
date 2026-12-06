@@ -16,7 +16,7 @@ const  #  TODO: Document.
   NIM = getCurrentCompilerExe()
     ## Locate compiler building suite, whose parser fake toolchain runs.
   GROUPED = "let s = @(x) + @(x[0])\n"
-    ## Hold source with group parser proves, and group it refuses.
+    ## Quote source holding group parser proves, and group it refuses.
 
 
 proc captureStreams(action: proc ()): tuple[output, errors: string] =

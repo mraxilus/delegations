@@ -53,9 +53,9 @@ type  #  TODO: Document.
 
   GroupNotice* {.pure.} = enum
     ## Define who acts on finding: person, run of tool, or none; first is default of `Notice`.
-    Manual = "manual"  ## Group finding person fixes: rule has no fix, or its fix is refused there.
-    Auto = "auto"  ## Group finding run of tool fixes.
-    Note = "note"  ## Group finding asking no fix: fence, debug output, or check that could not run.
+    Manual = "manual"  ## Mark finding person fixes: rule has no fix, or its fix is refused there.
+    Auto = "auto"  ## Mark finding run of tool fixes.
+    Note = "note"  ## Mark finding asking no fix: fence, debug output, or check that could not run.
 
   Notice* = object  ## Define finding as renderer reads it, with each part its check holds.
     path*: string  ## Locate file by path, `/` separated; empty where finding names no file.

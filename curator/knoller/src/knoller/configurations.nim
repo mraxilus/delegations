@@ -37,7 +37,8 @@ import ./[reports, views]
 
 
 const  #  TODO: Document.
-  GUARDS_UNREAD = ["isMainModule", "compileOption"]  ## List words of guard naming no configuration.
+  GUARDS_UNREAD = ["isMainModule", "compileOption"]
+    ## List words of condition naming no configuration.
   PRAGMAS_DEFINE = ["booldefine", "define"]  ## List pragmas giving value of constant from define.
   MESSAGE_ORDER = "Configuration build gets by default comes first; got `"
   MESSAGE_JOIN =
@@ -55,7 +56,8 @@ type  #  TODO: Document.
     head: int  ## Locate head reported by zero-based line: second head for join.
     first: int  ## Locate first head by zero-based line, for join.
     other: int  ## Locate `else:` by zero-based line, for order, or second head, for pair.
-    last: int  ## End body of `else:` on zero-based line, for order, or second block, for pair.
+    last: int
+      ## Locate zero-based last line of body of `else:`, for order, or of second block, for pair.
     complement: string  ## Hold condition true where head's is false, for order.
     is_fixable: bool  ## Tell whether fix may write site; head with trailing comment stays for hand.
 

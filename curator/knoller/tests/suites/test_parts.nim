@@ -28,7 +28,7 @@ const  #  TODO: Document.
   COMMENT_ABOVE = "# Orbit turned; what it turns about did not."  ## Quote that trailing comment.
   WIDE = "é ".repeat(49) & "ééé"  ## Hold line of 101 runes, in more bytes.
   GUARD_JOINED = "when compileOption(\"profiler\"): import std/nimprof"
-    ## Join profiler import onto one line.
+    ## Spell profiler import joined onto one line.
   NIMBLE = "a.nimble"  ## Name nimble file above each path of sample, so `tests/` lies in package.
   STAGED = "func anchor(): int {.compileTime.} = 0\n"
     ## Declare member carrying its own `compileTime`, which stages family of its module.

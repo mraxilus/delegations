@@ -32,7 +32,7 @@ const  #  TODO: Document.
   UMBRELLA = "{.experimental: \"strictFuncs\".}\n\nimport ./p/a\n"
     ## Hold library umbrella lacking profiler import.
   GROUPED = "{.experimental: \"strictFuncs\".}\n\nlet S = @(x) + @(x[0])  ## Sequences.\n"
-    ## Hold Nim source with group parser proves needless, and group it refuses.
+    ## Quote Nim source holding group parser proves needless, and group it refuses.
   NIM = getCurrentCompilerExe()  ## Locate compiler building suite, at pin, whose parser answers.
   COMMIT = "27763495bcfe265507ca98aedc1c7064bf1e0e4d"  ## Name full commit of Nim, as pin names it.
   UNSERVED = "Parser proved no removal, since no compiler serves pin; got `"

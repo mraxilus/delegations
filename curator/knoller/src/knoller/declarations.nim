@@ -321,7 +321,7 @@ const  #  TODO: Document.
   ]
     ## List keyword operators line may end on, continuing expression on next line.
   STEP_INDENT = 2  ## Count spaces one level indents (Article X.1).
-  TEXT_EMPTY = "TODO: Document."  ## Fill doc waiting for honest text (Article VI.1).
+  TEXT_EMPTY = "TODO: Document."  ## Spell text of doc waiting for honest text (Article VI.1).
   DOC_EMPTY = "## " & TEXT_EMPTY  ## Hold doc waiting for text, where `nim doc` reads it.
   COMMENT_EMPTY = MARK_UNREAD & TEXT_EMPTY
     ## Hold doc waiting for text where `nim doc` reads none, as of section or of value opening
