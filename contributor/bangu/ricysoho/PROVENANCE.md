@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | a3a3ef5f168c1b68 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 99ae701712a2ce17b4e085973bf54175bc15cd2b |
+| Pruned  | 124cef05766e1bb5bb6fa8896b43a50747e9fe6b |
 
 ni'o ni'o ni'o le vi selgu'a cu selgu'a `contributor` gi'e selkra lo selmi'e be `Architect`
   .i le selmi'e cu dunda pa se zukte po'o le vi selgu'a
@@ -3705,6 +3705,7 @@ ni'o **le ctuca poi zvati le cnita be le se ciska cu skicu le valsi .a le linji 
   .i lo pagbu cu du lo linji poi le linji cu vasru ke'a ku'o .e lo valsi poi no drata linji cu vasru
       ke'a
   .i ro linji poi vasru le se cuxna cu zvati le pritu be le stedu
+  .i le traji cmalu linji cu pamoi ne'i le pritu to `#1186` toi
   .i pa nu samcu'a pa pagbu .a pa linji pe le pritu cu cuxna ri
       Verified by `browser/suite_layers.nim`.
 
@@ -3786,8 +3787,9 @@ ni'o **le ctuca cu cusku le klesi be le valsi .e le sumti pe ro stuzi to le pamo
 ni'o **le tricu cu zvati le cnita be le se ciska to le remoi pixra toi**
   .i le tricu cu jarco lo tanxe .e le pixra pe `draw.nim` .e le selci'a be fi `NIF`
       Verified by `browser/suite_editor.nim`.
-  .i le se ciska cu jarco lo linji pe le jufra pe le tricu po'o
+  .i ro jufra cu jarco lo linji pe vo'a ca lo nu le tricu cu se jarco to `#1186` toi
       Verified by `browser/suite_editor.nim`.
+  .i ku'i le remoi pixra cu jarco lo linji pe le jufra pe le tricu po'o
   .i pa mupli cu rinka lo nu le tricu cu tcidu le pamoi jufra be le mupli
       Verified by `browser/suite_editor.nim`.
   .i va'o lo nu no karda cu kalri kei le selci'a pe le ctuca cu mipri
@@ -3830,6 +3832,13 @@ ni'o **pa nu cenba le ni ganra be le se ciska cu vimcu no se cuxna**
 ni'o **le papri po'u `pages/editor.html` cu jarco le stuzi poi ro sumti cu zvati ke'a to `D1 a` pe
     `#1172` toi**
   .i ro linji pe lo sumti poi zvati pa stuzi pe le bridi cu ponse le cmene be le stuzi
+  .i ro drata linji cu jarco le smuni be le valsi poi `headWord` dunda ke'a to `#1186` toi
+      Verified by `browser/suite_editor.nim`.
+  .i lo cmavo be `SE` na galfi le smuni
+  .i ki'u bo zo klama .e lu se klama li'u cu jarco pa smuni
+  .i le batke po'u `Role` .a `Alt+M` cu rinka lo nu ro linji cu jarco le klesi be vo'a
+  .i lo cmene be lo stuzi po'o cu stali ca lo nu no da cu se cuxna
+  .i ki'u bo lo smuni be ro linji na ganlo le se ciska
   .i ku'i le liste pe le ctuca be pa brivla cu vasru lo sumti pe ro krinu mu'u lu le se klama li'u
   .i `aria-keyshortcuts` cu zvati le batke poi ka'e ponse le cuxna pe le skami
       Verified by `browser/suite_editor.nim`.
@@ -3837,6 +3846,14 @@ ni'o **le papri po'u `pages/editor.html` cu jarco le stuzi poi ro sumti cu zvati
   .i lo jbocme be pa stuzi cu du lo sumti poi le stuzi cu pamoi ne'i ke'a to `CLL 9.4` toi
   .i ro se zukte cu ponse pa batke poi pilno `Alt` gi'e na pilno `Alt+B` .a `Alt+D` .a `Alt+F` noi
       lo samtci poi jarco lo papri cu pilno ke'a to `D5` toi Verified by `suites/test_editor.nim`.
+
+ni'o **`Alt+←` .e `Alt+→` cu cuxna le prula'i .a le bavla'i pagbu be le se cuxna to `#1186` toi**
+  .i le re pagbu cu pagbu pa linji Verified by `browser/suite_editor.nim`.
+  .i pa pagbu poi pagbu pa linji po'o cu muvdu sepi'o le linji
+  .i va'o lo nu no pagbu cu se cuxna kei le re batke cu muvdu le korbi fi pa valsi
+      Verified by `browser/suite_editor.nim`.
+  .i ki'u bo le samtci po'u `macOS` cu pilno `Option+←` mu'i lo nu muvdu fi pa valsi
+  .i le karda cu ponse le re batke po'u `Earlier part` .e `Later part` mu'i lo degji
 
 ni'o **le papri cu vasru lo lertai pe le papri ge'u zi'e noi selcpa fi lo sorcu pe `delegations` to
     `Article X.8` toi**
@@ -4754,12 +4771,7 @@ ni'o lo namcu cu selmre de'i `2026-11-11` sepi'o le stofanva .e `Intel Xeon` noi
 - ny.mai **le papri pe lo nu ciska**
   .i de'i `2026-12-06` le papri po'u `build/editor.html` cu vasru `6,513,147 bytes` ca `effae35`
       sepi'o `Nim 2.4.0`
-  .i le smuni pe le papri cu vasru `405,917 bytes` ta'i `JSON` ca `c81d0633` gi'e vasru
-      `179,910 bytes` ca `3d5cf162` noi ca ke'a lo lujvo cu ponse no smuni
-- ny.mai **lo cipra pe lo minde po'u `drive`**
-  .i de'i `2026-12-05` `nim r tools/build.nim drive` cu gunka ze'a `622.0 s` ca `5880a78`
-      gi'e gunka ze'a `56.9 s` ca `03ebbef` sepi'o `headless shell` pe `Chromium 153.0.8010.12`
-  .i ca `5880a78` le crepu cu tcidu pa papri ze'a lo temci poi zmadu `300 s` gi'e fliba
+  .i le smuni pe le papri cu vasru `405,917 bytes` ta'i `JSON` ca `c81d0633`
 - ny.mai **lo flalu pe lo nu pixra**
   .i `suites/test_draw.nim` tcidu le 243 selci'a poi bimoi ne'i lo bimei gi'e pagbu le 1941
       selci'a pe le selci'agri

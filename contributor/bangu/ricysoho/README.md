@@ -558,6 +558,7 @@ ni'o [`Lojban editor`](https://claude.ai/artifact/HVbw8sfw6yGWs99EPxjBrn) skari 
     girzu be le selma'o be ke'a gi'e pixra lo linji pe le tricu ne'i le selci'a
   .i lo prenu cu ciska ne'i le se ciska poi skari
   .i le papri cu jarco le stuzi poi ro sumti cu zvati ke'a
+  .i ro linji cu jarco le smuni .a le klesi be vo'a
   .i le ctuca be pa brivla cu liste ro stuzi be ri .e lo sumti poi zvati ke'a
   .i pa lujvo cu jarco le glico valsi .e ro pagbu poi le jvoste cu ciska ke'a
   .i le ctuca be pa lerfu .a pa sinxa cu jarco le smuni be ro valsi poi le lerfu .a le sinxa cu
