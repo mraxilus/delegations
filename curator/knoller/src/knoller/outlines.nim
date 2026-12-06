@@ -305,7 +305,7 @@ func unescaped(inner: string): string =
     k += 2
 
 
-func docsGenerated(source: string): seq[tuple[line, first, after: int, texts: seq[string]]] =
+func docsGenerated*(source: string): seq[tuple[line, first, after: int, texts: seq[string]]] =
   ## Read zero-based line and bytes of first literal of each value passed as argument `docs`,
   ##   and lines of value Nim builds: plain literals of `&` chain, joined.
   ##   Chain that joins value other than plain literal gives none, since its text is unknown.

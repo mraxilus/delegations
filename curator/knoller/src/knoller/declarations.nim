@@ -1002,6 +1002,20 @@ func sectionsDoc(source: string; found: seq[Placement]; declaring: seq[string]):
     result.add s
 
 
+func linesDocType*(source: string): seq[int] =
+  ## Read zero-based line opening doc of each type holding doc in its place, and of each section
+  ##   of types, whose doc stands in place of docs of its types; reader of verbs holds that doc to
+  ##   `Define` (VI.1; `verbs.nim`).
+  let found = source.placements
+  for p in found:
+    if p.kind == KindName.Type and p.doc >= 0: result.add p.doc
+  for s in source.sectionsDoc(found, source.sections):
+    if s.keyword != "type": continue
+    if s.offset >= 0: result.add s.line
+    if s.above < s.line: result.add s.above
+    if s.below >= 0: result.add s.below
+
+
 func target(p: Placement, doc: string): (int, ShapeWrite) =
   ## Read line doc of placement takes, and how, where `nim doc` reads it: below routine's
   ##   signature; on declaration's one line, else below it; for value or type over lines, after
