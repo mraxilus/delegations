@@ -2422,6 +2422,47 @@ suiteInProc "Internal: Proposals":
     check broken.len == 1 and broken[0].path == directory_sign & "/claims.json"  # needs object
 
 
+  test "reference link is finding, since page renders it as its raw text":
+    const definitions = [  # Six definitions of P11 before links went inline, as one paragraph.
+      "[rigid]: https://rigidgeometricalgebra.org/wiki/index.php?title=Unitization",
+      "[point]: https://rigidgeometricalgebra.org/wiki/index.php?title=Point",
+      "[hestenes]: https://davidhestenes.net/geocalc/pdf/OldWine.pdf",
+      "[mann]: https://cs.uwaterloo.ca/~smann/Papers/AGACSE12b.pdf",
+      "[keninck]: https://arxiv.org/pdf/2206.07496",
+      "[hitzer]: https://arxiv.org/pdf/1306.1660",
+    ]
+    let
+      claims = %*{"status": "proposed", "builds_on": [], "claims": []}
+      text_p11 = record_sign & "\n" & definitions.join("\n") & "\n"
+      line_first = text_p11.splitLines.find(definitions[0]) + 1
+      (_, findings_p11) = parseProposal(text_p11, "", claims, directory_sign)
+      text_list = record_sign & "\n- [s]: https://x.y/z\n"
+      (_, findings_list) = parseProposal(text_list, "", claims, directory_sign)
+      (_, findings_tight) = parseProposal(
+        record_sign & "\n[s]:https://x.y/z\n", "", claims, directory_sign)
+    check findings_p11.len == definitions.len  # P11 showed all six raw
+    for k, finding in findings_p11:
+      check finding.line == line_first + k  # each definition at its own line
+      check "`" & definitions[k] & "`" in finding.message
+    check findings_list.len == 1 and
+        findings_list[0].line == text_list.splitLines.find("- [s]: https://x.y/z") + 1
+      # list item renders raw too; line list opens on
+    check findings_tight.len == 1  # colon needs no space after it
+
+    # Keep lines page renders as written free of findings: inline link, then near misses.
+    for text in [
+      "See [site](https://x.y/z).",
+      "[site](https://x.y/z) cites x]: y",
+      "[]: https://x.y/z",
+      "[s]:",
+      "See x]: y",
+    ]:
+      checkpoint "text: `" & text & "`"
+      let (_, findings) = parseProposal(
+        record_sign & "\n" & text & "\n", "", claims, directory_sign)
+      check findings.len == 0
+
+
   test "suites or program claim builds with its defines, and defines elsewhere are findings":
     let
       defined = %*{"status": "proposed", "builds_on": [], "claims": [
