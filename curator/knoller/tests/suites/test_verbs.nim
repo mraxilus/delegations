@@ -114,4 +114,6 @@ suite "Verbs of docs":
     check VERBS.len > 0 and VERBS.isSorted and VERBS.deduplicate.len == VERBS.len
     check VERBS.allIt(it == it.toLowerAscii)
     for word in ["help", "index", "seed", "text", "line", "value", "sum"]: check word notin VERBS
+    for word in ["call", "indent", "label", "offset", "rename", "share", "spread", "use", "work"]:
+      check word notin VERBS  # open noun phrase in most of their docs at `815ec08c`, read by hand
     for word in ["read", "define", "report", "decide", "hold", "bound", "name"]: check word in VERBS
