@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 237d62992298dca8 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 9d7db23ffbb1f79a736d2daa3fe1413277060ff6 |
+| Pruned  | 5d224c28a1dc85af24411867bb2e446e07115bac |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -660,6 +660,8 @@ quote passes where the text of its document, outside fences, holds its words one
   heading that it cites, which VI.5 asks for and `koch fix` does.
 - Rejected: a quote that must open a heading or a bold rule. Code in pga_benchmark,
   pga_visualiser and dance_ontology quotes the text of a rule, and that match reports each line.
+- The words of a document are read at its first quote, and not before, since most documents are
+  cited by heading alone (Article VII.3).
 - Verified by `suites/test_citations_section.nim`, for each lenient form that passes or fails.
 
 **A heading is two to six `#` at column one, then a space, outside fences.** `headings` in
@@ -4864,19 +4866,6 @@ separate worktrees, with Nim 2.4.2 on a four-core Intel Xeon 2.10 GHz container,
   derives the outline of each doc, which the pass drops until step 4 of #443 reads it (VII.3).
 - Assumed: the suites of `dance_ontology` and `pga_visualiser`, and each driven check, take
   minutes, so the static pass is cheap next to them. The order of `koch check` rests on it.
-
-**The check of citations costs about half a second of the static pass.** Warm
-`nim r koch check-files` took 12.63 s, 12.82 s and 13.14 s at `9445bbdc7`, which holds the check. It
-took 12.16 s, 12.04 s and 11.86 s at `c2e80da35`, before the check. The runs of the two commits
-alternated, from separate worktrees, each with a cache of its own. All of it was on 2026-11-14, with
-Nim 2.4.0, on a four-core Intel Xeon 2.10 GHz container, timed with `date +%s.%N`.
-
-- A load near 0.9 spreads each set over 0.3 s to 0.5 s, so the gap of 0.78 s holds noise too.
-- At `9445bbdc7`, `checkCitationsSection` took 432 ms to 526 ms in three rounds, timed with
-  `std/monotimes`. The whole static pass then took 11.7 s to 12.0 s.
-- Assumed: most of that time is the scan of the comments of each file whose text holds `.md`.
-  The words of a document are read at its first quote and not before, since most documents are
-  cited by heading alone (Article VII.3).
 
 **The second tree costs a build of koch where the checker moved, and no time that shows warm.**
 Measured on 2026-11-15, in a throwaway clone at `d4e302682`, on the four-core Intel Xeon 2.10 GHz
