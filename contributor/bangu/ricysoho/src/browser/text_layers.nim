@@ -3151,6 +3151,8 @@ proc wiredEditor() =
       acted(Action.Palette)
       return
     # le papri cu rivbi lo nu danre `Alt+←` .a `Alt+→` va'o lo nu pa pagbu cu se cuxna
+    #   .i le papri cu go'i ji'a va'o lo nu no prula'i ja bavla'i pagbu cu zvati
+    #   .i ki'u bo pa nu danre poi dukse cu na rinka lo nu le prenu cu cliva le papri
     #   .i ki'u bo `Alt+←` .e `Alt+→` cu batke lo nu muvdu fi le prula'i .a le bavla'i papri
     #       bu'u `Windows` .e `Linux`
     let
