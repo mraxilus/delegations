@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 237d62992298dca8 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 00f27b00522249d2ddfa6b67fc7b9d0786a5d960 |
+| Pruned  | 8bea56f9414c548580549da1d70756f3cc5160f5 |
 
 ni'o ni'o ni'o le vi selgu'a cu selgu'a `contributor` gi'e selkra lo selmi'e be `Architect`
   .i le selmi'e cu dunda pa se zukte po'o le vi selgu'a
@@ -3410,6 +3410,7 @@ ni'o va'o lo nu ro valsi pe le mupli be `Tatoeba` be'o noi zo .i jorne ro jufra 
   .i va'o lo selci'a poi vasru le mupli bi roi ku'o ge lo cenba poi selfu'i cu klani `15.5 MB` gi lo
       selci'a be fi `NIF` be'o poi ca zasti gi'e selfu'i cu klani `24.0 GB`
   .i lo cipra ta'i lo xance de'i `2026-11-11` pilno pa samtci poi selzba sepi'o `-d:release`
+  .i le cipra cu pilno `Intel Xeon` noi slilu `2.10 GHz` gi'e vasru vo pagbu poi skami
   .i le samtci cu benji ro valsi sepi'o `push` gi'e ba bo kancu ro stuzi pe `text` .e `tail` vu'o pe
       ro cenba
   .i le samtci cu kancu ro stuzi pe `toNif` .e `tail` ba ro nu benji
@@ -3820,13 +3821,18 @@ ni'o **le papri po'u `pages/editor.html` cu jarco le stuzi poi ro sumti cu zvati
       Verified by `browser/suite_editor.nim`.
   .i pa linji be zo be .a pa sumti poi pa cmavo be `FA` .a `FIhO` .a `SE` cu lidne ke'a cu jarco
       le cmene be le sumti pe vo'a Verified by `browser/suite_editor.nim`.
+  .i pa linji poi pa cmavo be `NOI` .a `GOI` .a `NU` cu krasi ke'a cu jarco le smuni be le se vasru
   .i le se zukte cu du lo nu no linji cu jarco pa gerna valsi ca lo nu jarco lo smuni
   .i pa linji poi ponse le cmene be pa linji poi ke'a vasru cu jarco le glico selci'a be ro valsi
       pe vo'a poi smuni da to `B` pe `#1186` toi Verified by `browser/suite_editor.nim`.
   .i lo cmavo be `NU` cu jmina le cmene be le klesi mu'u `event:` .e `fact:`
   .i va'o lo nu ri du le cmene be pa linji poi ke'a vasru kei le linji cu jarco no cmene
   .i le klani be lo lerfu pe pa cmene na zmadu `PHRASE_MOST` Verified by `browser/suite_editor.nim`.
-  .i `C` pe `#1186` cu se cuxna no da ki'u lo nu ri vimcu zo na
+  .i zo ja'a .e pa cmavo be `MOI` poi na lidne pa namcu .e pa cmavo be `BAI` poi zo se lidne ke'a
+      cu jmina no selci'a Verified by `browser/suite_editor.nim`.
+  .i `se pi'o` cu na jarco `using` ki'u lo nu no ma'orgunma cu ponse lo smuni pe le liste
+  .i `A` pe `#1186` cu se cuxna no da ki'u lo nu ri jarco no selci'a
+  .i `C` pe `#1186` cu se cuxna no da ki'u lo nu ri vimcu zo na .e lo bridi poi zo gi'e lidne ke'a
   .i pa namcu cu jarco le selci'a be ro valsi pe vo'a Verified by `browser/suite_editor.nim`.
   .i zo klama .e lu se klama li'u cu jarco pa smuni ki'u lo nu lo cmavo be `SE` na galfi le smuni
   .i le batke po'u `Role` .a `Alt+M` cu rinka lo nu ro linji cu jarco le klesi be vo'a
@@ -3837,6 +3843,10 @@ ni'o **le papri po'u `pages/editor.html` cu jarco le stuzi poi ro sumti cu zvati
       be ke'a cu traji lo ka clani Verified by `browser/suite_editor.nim`.
   .i se ki'u bo lo cmene na se cpana lo cmalu pagbu poi zvati lo fanmo be lo linji
   .i ro drata pagbu be le linji cu ponse `MARK_MORE` Verified by `browser/suite_editor.nim`.
+  .i pa cmene poi lo bavla'i cmene .a le fanmo be le se ciska cu fendi ke'a cu se katna gi'e fanmo
+      fi `MARK_MORE` to `#1186` toi Verified by `browser/suite_editor.nim`.
+  .i le cmene be ro linji poi se cuxna gi'a vasru le valsi poi se cuxna cu mulno
+      Verified by `browser/suite_editor.nim`.
   .i re cmene poi zvati pa pagbu be lo ni gapru cu jbini su'o li 8 `px` gi'e se fendi `LABELS_APART`
       Verified by `browser/suite_editor.nim`.
   .i pa pagbu be lo ni gapru cu kalri va'o lo nu pa cmene cu zvati ke'a gi'e ganlo va'o lo drata
@@ -4751,22 +4761,6 @@ ni'o ro namcu cu jarco lo detri .e lo samtci gi'e selmre sepi'o le stofanva bu'u
   .i le cipra pe lo sresni cu gunka ze'a `25.6 s` .e `25.3 s` ca `1c8422a7` gi'e gunka ze'a `17.2 s`
       .e `16.8 s` ca `041ba600`
   .i lo nu gunka cu dikni lo ka ce'u pilno ma kau kei li 2
-
-## ni'o ni'o ni'o lo namcu pe lo jmive se ciska ne'i lo samtci pe lo papri
-
-ni'o ro namcu cu selmre de'i `2026-11-11` sepi'o le stofanva .e `Intel Xeon` noi slilu `2.10 GHz`
-    gi'e vasru vo pagbu poi skami
-
-- ny.mai **lo fukpi pe lo nupre**
-  .i pa samtci poi selzba sepi'o `-d:release` tcidu le 234 jufra poi pagbu le mupli pe `Tatoeba`
-      gi'e jorne fi zo .i ku'o ta'i lo nu ro valsi cu pagbu
-  .i le samtci cu tcidu le selci'a .e re fukpi be le selci'a be'o .e vo fukpi be le selci'a be'o .e
-      bi fukpi be le selci'a
-  .i lo fukpi pe le cenba cu vasru `1,825,349 bytes` .e `3,751,562 bytes` .e `7,603,988 bytes` .e
-      `15,474,359 bytes`
-  .i va'o lo nu ro pagbu cu dunda le ca selci'a be fi `NIF` kei lo fukpi cu vasru
-      `363,112,382 bytes` .e `1,471,861,190 bytes` .e `5,941,562,258 bytes` .e
-      `23,971,476,851 bytes`
 
 ## ni'o ni'o ni'o lo namcu pe le papri
 
