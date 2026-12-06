@@ -4,15 +4,14 @@
 ##   its check whole, which reads comments as its fixer does; comments of every other syntax are
 ##   read here and passed to same check, so each kind reports in same words, with article
 ##   `toFinding` cites.
-##   Verb of doc is read by knoller (`verbs.nim`), in Nim alone, since no other kind holds docs
-##     that reader places.
+##   Verb of doc is read by knoller (`verbs.nim`) in Nim alone, since it places docs of Nim alone.
 ##   File of project whose prose stays in its own language is read by none of this
 ##     (`prose_own.nim`): word reading as English article is word of that language there, as `a`
-##     of lojban joins two names as `or`, and its doc opens with verb of that language (`D1 a` on
-##     #1165).
+##     of lojban joins two names as `or`, and VI.1 binds no doc there (`D1 a` on #1165).
 ##
 ##   Cost: label `A` (as in "Appendix `A`") is flagged unless written in backticks.
 ##   Cost: only English articles; other languages' articles pass.
+##   Cost: doc of other kind, as `/** */` of TypeScript, is read by none; reading holds VI.1 there.
 
 {.experimental: "strictFuncs".}
 

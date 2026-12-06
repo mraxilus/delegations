@@ -73,7 +73,7 @@ type  #  TODO: Document.
 
   RuleKind* = object  ## Define how one kind is read.
     syntax*: Syntax  ## Name comment syntax scanner applies.
-    is_prose*: bool  ## Tell whether telegraphic check applies to comments.
+    is_prose*: bool  ## Tell whether telegraphic check, and verb of doc in Nim, apply to comments.
     is_gated*: bool
       ## Tell whether language is admitted only where Nim cannot serve, so header must argue.
     has_guide*: bool  ## Tell whether language has style guide, so `koch fix` writes kind.
