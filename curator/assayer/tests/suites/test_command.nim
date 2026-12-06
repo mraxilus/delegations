@@ -9,17 +9,17 @@ import ../../src/assayer/[command, headers, plans]
 
 
 const  #  TODO: Document.
-  QUOTES = "\"\"\""  ## Triple quote closing header, and opening it after `discard `.
-  PIN_FAKE = "9.9.9"  ## Pin compiler cached by suite serves, which no release names.
+  QUOTES = "\"\"\""  ## Spell triple quote closing header, and opening it after `discard `.
+  PIN_FAKE = "9.9.9"  ## Name pin compiler cached by suite serves, which no release names.
   SOURCE_MATRIX =
       "discard " & QUOTES & "\naction: run\ncmd: \"nim c --hints:off $options $file\"\n" &
       "matrix: \"-d:k=1; -d:k=2; -d:k=3\"\n" & QUOTES & "\n" &
       "const k {.intdefine.}: int = 0\ndoAssert k != 2, \"k is two\"\n"
-    ## Test file of three configurations, second of which fails its assertion.
+    ## Hold test file of three configurations, second of which fails its assertion.
   SOURCE_REFUSED = "discard " & QUOTES & "\nexitcode: 1\n" & QUOTES & "\necho 1\n"
-    ## Test file whose header gives key assayer does not read.
-  WORDS_ENVIRONMENT = ["", "1"]  ## Values of `NO_COLOR` and `FORCE_COLOR` law enumerates.
-  TERMS = ["xterm-256color", "dumb"]  ## Values of `TERM` law enumerates.
+    ## Hold test file whose header gives key assayer does not read.
+  WORDS_ENVIRONMENT = ["", "1"]  ## List values of `NO_COLOR` and `FORCE_COLOR` law enumerates.
+  TERMS = ["xterm-256color", "dumb"]  ## List values of `TERM` law enumerates.
 
 
 proc assayed(options: Options, directory: string): tuple[lines: seq[string], code: int] =

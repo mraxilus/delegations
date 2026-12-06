@@ -33,7 +33,7 @@ import ./[headers, plans, reports, runs]
 
 
 const  #  TODO: Document.
-  SYNOPSIS = "Usage: assayer [--jobs:n] [--nim:path] file..."  ## First line of usage.
+  SYNOPSIS = "Usage: assayer [--jobs:n] [--nim:path] file..."  ## Spell first line of usage.
   USAGE = SYNOPSIS & """
 
 
@@ -52,15 +52,15 @@ and 2 on a usage error.
 Example:
   assayer tests/test_*.nim
 """
-    ## Text `--help` prints.
-  EXTENSION_NIMBLE = ".nimble"  ## Extension of nimble file, which names pin of its directory.
+    ## Hold text `--help` prints.
+  EXTENSION_NIMBLE = ".nimble"  ## Name extension of nimble file, which names pin of its directory.
 
 
 type Options* = object  ## Define parsed command line.
-  jobs*: int  ## Runs at once at most; zero: one for each processor.
-  nim*: string  ## Compiler of every run; empty: compiler of pin of each file.
-  paths*: seq[string]  ## Test files, in order given.
-  is_help*: bool  ## `--help` asks for usage alone.
+  jobs*: int  ## Bound runs at once; zero: one for each processor.
+  nim*: string  ## Name compiler of every run; empty: compiler of pin of each file.
+  paths*: seq[string]  ## List test files, in order given.
+  is_help*: bool  ## Tell whether `--help` asks for usage alone.
 
 
 proc parseOptions*(arguments: openArray[string]): tuple[options: Options, failure: string] =

@@ -33,23 +33,23 @@ import ./[plans, runs]
 
 
 const  #  TODO: Document.
-  STATUS_PASS* = "PASS"  ## Status word of run that passed.
-  STATUS_FAIL* = "FAIL"  ## Status word of run that failed.
-  LINES_EXCERPT_MAX* = 20  ## Lines excerpt keeps at most, counted from end of output.
-  WIDTH_DURATION = 5  ## Columns duration takes, right-aligned, as `99.9s`.
-  GAP = "  "  ## Space between two columns of run line.
-  INDENT_EXCERPT = "    "  ## Indent of each line of excerpt, under header of failure.
-  INDENT_NOTE = "  "  ## Indent of command and log, under header of failure.
-  CODE_RESET = "\e[0m"  ## Escape ending color.
-  CODE_BOLD = "\e[1m"  ## Escape opening bold.
-  CODE_DIM = "\e[2m"  ## Escape opening dim text.
-  CODE_RED = "\e[31m"  ## Escape opening red.
-  CODE_GREEN = "\e[32m"  ## Escape opening green.
+  STATUS_PASS* = "PASS"  ## Spell status of run that passed.
+  STATUS_FAIL* = "FAIL"  ## Spell status of run that failed.
+  LINES_EXCERPT_MAX* = 20  ## Bound lines excerpt keeps, counted from end of output.
+  WIDTH_DURATION = 5  ## Count columns duration takes, right-aligned, as `99.9s`.
+  GAP = "  "  ## Separate two columns of run line.
+  INDENT_EXCERPT = "    "  ## Inset each line of excerpt, under header of failure.
+  INDENT_NOTE = "  "  ## Inset command and log, under header of failure.
+  CODE_RESET = "\e[0m"  ## Spell escape ending color.
+  CODE_BOLD = "\e[1m"  ## Spell escape opening bold.
+  CODE_DIM = "\e[2m"  ## Spell escape opening dim text.
+  CODE_RED = "\e[31m"  ## Spell escape opening red.
+  CODE_GREEN = "\e[32m"  ## Spell escape opening green.
 
 
 type Widths* = object  ## Define columns of run line, read from plan, so every line aligns.
-  file*: int  ## Width of widest file, in runes.
-  target*: int  ## Width of widest backend word.
+  file*: int  ## Count runes of widest file.
+  target*: int  ## Count runes of widest backend word.
 
 
 func painted(text, code: string; as_color: bool): string =

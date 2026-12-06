@@ -22,15 +22,16 @@ import std/[options, parsecfg, streams, strutils]
 
 
 const  #  TODO: Document.
-  OPENING = "discard \"\"\""  ## Text opening header.
-  QUOTES = "\"\"\""  ## Text closing header.
-  LINE_OPENING_MAX* = 10  ## Last line header may open on, as testament has it.
-  KEYS = "`action`, `cmd`, `matrix` and `targets`"  ## Keys header may give, as messages list them.
-  ACTIONS = "`compile`, `reject` and `run`"  ## Actions testament reads, as messages list them.
-  TARGETS = "`c`, `cpp`, `c++`, `objc` and `js`"  ## Backend words testament reads, as listed.
+  OPENING = "discard \"\"\""  ## Spell text opening header.
+  QUOTES = "\"\"\""  ## Spell text closing header.
+  LINE_OPENING_MAX* = 10  ## Bound last line header may open on, as testament has it.
+  KEYS = "`action`, `cmd`, `matrix` and `targets`"
+    ## List keys header may give, as messages list them.
+  ACTIONS = "`compile`, `reject` and `run`"  ## List actions testament reads, as messages list them.
+  TARGETS = "`c`, `cpp`, `c++`, `objc` and `js`"  ## List backend words testament reads, as listed.
   COMMAND_DEFAULT* =
     "nim $target --hints:on -d:testing --nimblePath:build/deps/pkgs2 $options $file"
-    ## Compile command testament takes where header names none, word for word.
+    ## Hold compile command testament takes where header names none, word for word.
 
 
 type  #  TODO: Document.
@@ -40,17 +41,17 @@ type  #  TODO: Document.
     Run = "run"  ## Compile, then exit 0.
 
   Target* {.pure.} = enum  ## Define backend run compiles for, named as `nim` command names it.
-    C = "c"  ## C.
-    CPlusPlus = "cpp"  ## C++, which `targets` names `c++` too.
-    ObjectiveC = "objc"  ## Objective-C.
-    JavaScript = "js"  ## JavaScript, which Node.js runs.
+    C = "c"  ## Compile for C.
+    CPlusPlus = "cpp"  ## Compile for C++, which `targets` names `c++` too.
+    ObjectiveC = "objc"  ## Compile for Objective-C.
+    JavaScript = "js"  ## Compile for JavaScript, which Node.js runs.
 
   Header* = object  ## Define what testament header of test file asks.
-    action*: Action = Action.Run  ## What each run must do to pass.
-    command*: string = COMMAND_DEFAULT  ## Template of compile command, as written.
-    matrix*: seq[string] = @[""]  ## Options of each configuration, in order.
-    targets*: set[Target] = {Target.C}  ## Backends, each compiled under every configuration.
-    refusal*: string  ## Why header cannot be read; empty where it can.
+    action*: Action = Action.Run  ## Tell what each run must do to pass.
+    command*: string = COMMAND_DEFAULT  ## Hold template of compile command, as written.
+    matrix*: seq[string] = @[""]  ## List options of each configuration, in order.
+    targets*: set[Target] = {Target.C}  ## Hold backends, each compiled under every configuration.
+    refusal*: string  ## Say why header cannot be read; empty where it can.
 
 
 func toTarget*(word: string): Option[Target] =

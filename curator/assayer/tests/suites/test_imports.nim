@@ -16,15 +16,16 @@ import std/[os, sequtils, strutils, unittest]
 
 const  #  TODO: Document.
   DIRECTORY_PROJECT = currentSourcePath().parentDir.parentDir.parentDir
-    ## Project whose nimble file names each package it requires.
-  DIRECTORY_SOURCE = DIRECTORY_PROJECT / "src"  ## Package sources each import of `src/` stays in.
+    ## Name project whose nimble file names each package it requires.
+  DIRECTORY_SOURCE = DIRECTORY_PROJECT / "src"
+    ## Name folder of package sources each import of `src/` stays in.
   BOUNDS = [(DIRECTORY_SOURCE, DIRECTORY_SOURCE), (DIRECTORY_PROJECT / "tests", DIRECTORY_PROJECT)]
-    ## Each folder read, and folder its imports by path stay inside: tests reach `src/` too.
+    ## Pair each folder read with folder its imports by path stay inside: tests reach `src/` too.
   PREFIX_PATH_DEPENDENCY = "--path:\"dependencies/"
-    ## Opening of each search path of `nim.cfg`, which reads clone that Atlas restores from lock.
-  KEYWORDS_IMPORT = ["import ", "include ", "from "]  ## Words opening import statement.
-  PREFIX_REQUIRES = "requires \""  ## Opening of requirement line of nimble file.
-  CHARS_NAME = {'a' .. 'z', 'A' .. 'Z', '0' .. '9', '_'}  ## Characters of name of package.
+    ## Spell opening of each search path of `nim.cfg`, which reads clone Atlas restores from lock.
+  KEYWORDS_IMPORT = ["import ", "include ", "from "]  ## List words opening import statement.
+  PREFIX_REQUIRES = "requires \""  ## Spell opening of requirement line of nimble file.
+  CHARS_NAME = {'a' .. 'z', 'A' .. 'Z', '0' .. '9', '_'}  ## List characters of name of package.
 
 
 func splitTop(text: string): seq[string] =

@@ -8,11 +8,12 @@ import ../../src/assayer/[headers, plans, reports, runs]
 
 
 const  #  TODO: Document.
-  ROOT = "/work"  ## Working directory each line of suite resolves against.
-  FILE = "tests/test_k.nim"  ## Test file each run of suite names.
-  PROGRAM = ROOT & "/nimcache/assayer/tests/test_k/c_2/test_k"  ## Program of run that failed.
-  RERUN = "/opt/nim/bin/nim c -d:k=2 tests/test_k.nim"  ## Compile, as hand reruns it.
-  COUNT_LINES_LONG = 25  ## Lines of output past what excerpt keeps.
+  ROOT = "/work"  ## Name working directory each line of suite resolves against.
+  FILE = "tests/test_k.nim"  ## Name test file each run of suite names.
+  PROGRAM = ROOT & "/nimcache/assayer/tests/test_k/c_2/test_k"
+    ## Locate program of run that failed.
+  RERUN = "/opt/nim/bin/nim c -d:k=2 tests/test_k.nim"  ## Hold compile, as hand reruns it.
+  COUNT_LINES_LONG = 25  ## Count lines of output past what excerpt keeps.
   OUTPUT_COMPILE = """
 Hint: used config file '/nim/config/nim.cfg' [Conf]
 ........................................
@@ -20,7 +21,7 @@ CC: stdlib_system.nim
 /work/src/a.nim(3, 6) Hint: 'x' is declared but not used [XDeclaredButNotUsed]
 /work/tests/test_k.nim(5, 14) Error: type mismatch
 """
-    ## Compile output of hints, progress, then error.
+    ## Hold compile output of hints, progress, then error.
   OUTPUT_SUITES = """
 
 [Suite] Empty
@@ -32,14 +33,14 @@ CC: stdlib_system.nim
     k was 2
   [FAILED] k is not two
 """
-    ## Program output of `std/unittest`, first suite passing whole.
+    ## Hold program output of `std/unittest`, first suite passing whole.
   OUTPUT_TRACEBACK = """
 /work/tests/test_k.nim(20) test_k
 /nim/lib/system/fatal.nim(62) sysFatal
 /nim/lib/std/assertions.nim(45, 14) failedAssertImpl
 /nim/lib/system/fatal.nim(62, 5) Error: unhandled exception: boom [AssertionDefect]
 """
-    ## Traceback whose frames below `ROOT` explain, and whose frames of standard library do not.
+    ## Hold traceback whose frames below `ROOT` explain and whose frames of standard library do not.
 
 
 func milliseconds(count: int): Duration =
