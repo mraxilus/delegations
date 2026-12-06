@@ -57,9 +57,10 @@ the test, the prompt, and the kinds that a critic checks.
 
 ## Carry the unchecked list in the open
 
-Six rules in this repository hold by reading and nothing else. Each one is invisible until
-after somebody breaks it. So you carry them as a list in the conversation, where the Architect
-sees where you are. This is the only copy, and `CURATOR.md` binds a curator to the same six.
+Six rules in this repository hold by reading, and a check holds one part of one of them. Each
+one is invisible until after somebody breaks it. So you carry them as a list in the
+conversation, where the Architect sees where you are. This is the only copy, and `CURATOR.md`
+binds a curator to the same six.
 The role line and the label are not on it. The `body` hook reads every post before it lands,
 `check-role` reads every pull request, and the ledger reads what remains.
 
@@ -73,7 +74,8 @@ The role line and the label are not on it. The `body` hook reads every post befo
    yours is the intent before the push, and to mark it ready again after. The return to draft
    also takes `architect` off, unless a decision still waits on the item (Boundaries).
 4. **The URL of a published page, and each picture, in the message** (`GUIDE.md`, Output
-   contract). No check reads them, in the message or in the pull request.
+   contract). The `stop` hook refuses a done row that names a picture, where its turn sent no
+   file. Reading holds the rest, in the message and in the pull request.
 5. **Change ends by showing itself before and after**, as whoever meets it sees it. That is two
    pictures, two worked examples, or one line on why neither fits (Before you open a pull
    request). The `body` hook and `check-role` hold that the Evidence section opens with a
@@ -96,7 +98,8 @@ second cell, as `carried 5`.
 - **A row may wait at handover.** A ⏸️ row whose second cell names its decision, such as `D1`,
   is complete and correct. A list that has to come out all ticked is a list that will.
 
-The `stop` hook checks that each sign-off names all six, and nothing checks that a row is true.
+The `stop` hook checks that each sign-off names all six. Past the picture of rule 4, nothing
+checks that a row is true.
 You show it to a reader who is present, and that reader is the enforcement.
 
 ## Boundaries
