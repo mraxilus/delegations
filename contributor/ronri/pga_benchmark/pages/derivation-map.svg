@@ -8,8 +8,9 @@
      cells stand in order that crosses fewest lines. Boxes build downward. Each box takes own
      line from each box it uses, and no two lines join or fork. Box draws only inputs it cannot
      reach through another input. Line crossing another passes over it, with gap in line under
-     it. Formula sits on line, builder of table under it; composite operator builds no table,
-     so its line carries no builder.
+     it; crossing keeps 40 from each elbow and end, and 60 from each other crossing
+     (`checkCrossings`). Formula sits on line, builder of table under it; composite operator
+     builds no table, so its line carries no builder.
      Solid line is route library takes, one to each box. Dashed line at full opacity is route
      suite of P01 alone builds, checked against table of solid line; group `tested` names its
      test in `data-test`. Solid faded line is route library intends into box it lacks, one to

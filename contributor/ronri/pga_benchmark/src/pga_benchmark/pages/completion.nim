@@ -26,6 +26,10 @@
 ##     or box. So line drawn short of its box is finding, and so is box moved without its lines.
 ##   Cost: suite is read from change of P01 while P01 is proposal. Once library adopts P01, its
 ##     own suite holds routes, and check reads that suite instead.
+##   `checkCrossings` holds lines legible where they cross: each crossing takes hop along line over,
+##     and keeps room from each elbow and end, and from each other crossing; no two lines run along
+##     one another. Page counts crossings.
+##   Cost: room is fixed by eye, in units of map, so map drawn at other scale needs other room.
 ##
 ##   Cost: table of operation is read by its symbol, so unary and binary `∙` share one answer;
 ##     library builds both from tables.
@@ -34,7 +38,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[json, sequtils, strutils, tables]
+import std/[json, math, options, sequtils, strutils, tables]
 
 import ../[guard, markdown]
 import ./shell
@@ -71,6 +75,16 @@ type  # Define boxes of map, and operations and library state they stand for.
     starts*: seq[(float, float)]  ## First point of each line, where it leaves box or cell.
     ends*: seq[(float, float)]  ## Last point of each line, where its arrow meets box.
     row*: int  ## Line of file where route opens, counted from one.
+  Crossing* = object  ## Define point where two lines of map cross, and room around it.
+    point*: (float, float)  ## Point where lines cross, in units of map.
+    has_hop*: bool  ## Hop runs along line over on point, between both lines in file.
+    distance_elbow*: float  ## Distance to nearest elbow or end of either line.
+    distance_crossing*: float  ## Distance to nearest other crossing; `Inf` where none.
+    row*: int  ## Line of file of line over, which file draws later.
+  Path = object  ## Define one path of map outside its legend: line, or hop on crossing.
+    place: int  ## Offset in file where path opens.
+    points: seq[(float, float)]  ## Each point of path, in units of map.
+  Segment = ((float, float), (float, float))  ## Define straight piece of line, end to end.
   Operation* = object  ## Define one operation catalogue holds.
     symbol*, alias*: string  ## Library symbol and named alias; either may be empty.
   Library* = object  ## Define what library at pin builds, as map reads it.
@@ -87,12 +101,19 @@ const  # Name library files map reads, and marks of box in map.
   MARK_ROUTE = "<g class=\"route"  ## Group map wraps lines of one route in; kind follows in class.
   MARK_LEGEND = "<g class=\"legend\">"  ## Group map wraps samples of its legend in.
   MARK_LINE = "<path class=\"edge"  ## Line of map, from box it uses to box it reaches.
+  MARK_HOP = "<path class=\"hop\""  ## Hop, which masks line under where line over crosses it.
   CLASSES_FRAME = ["input", "base", "fixed", "anti"]  ## First class of rectangle of box.
   CLASS_CELL = "cell"  ## First class of rectangle of cell of dashed box.
   TOLERANCE_POINT = 3.0
     ## Distance, in units of map, within which point of line meets rectangle; cell sits 2.5
     ##   inside edge of its dashed box, where its lines leave.
   ATTRIBUTES = ["data-ids", "data-table"]  ## Attributes naming what box stands for.
+  DISTANCE_ELBOW_MIN = 40.0
+    ## Distance, in units of map, crossing keeps from each elbow and end of both its lines, so
+    ##   hop never reads as part of turn or arrow; above height of box, 34. Set by eye (intended).
+  DISTANCE_CROSSING_MIN = 60.0
+    ## Distance, in units of map, crossing keeps from each other crossing, so hops stand apart.
+    ##   Set by eye (intended).
 
 
 
@@ -266,6 +287,95 @@ func linesStray*(svg: string): seq[int] =
     if not spans.around(at).anyIt(it.startsWith(MARK_ROUTE) or it.startsWith(MARK_LEGEND)):
       result.add svg.row(at)
     at = svg.find(MARK_LINE, at + 1)
+
+
+func paths(svg, mark: string): seq[Path] =
+  ## Read each path of map that opens with mark, outside its legend, in order of file.
+  let spans = spans(svg)
+  var at = svg.find(mark)
+  while at >= 0:
+    if not spans.around(at).anyIt(it.startsWith(MARK_LEGEND)):
+      result.add Path(place: at, points: points(attribute(svg[at..svg.find('>', at)], "d")))
+    at = svg.find(mark, at + 1)
+
+
+func segments(points: openArray[(float, float)]): seq[Segment] =
+  ## Read each straight piece of line, in order of its points.
+  for index in 1..<points.len: result.add (points[index-1], points[index])
+
+
+func distance(p, q: (float, float)): float =
+  ## Measure distance between points, in units of map.
+  hypot(p[0] - q[0], p[1] - q[1])
+
+
+func centre(hop: Path): (float, float) =
+  ## Read middle of hop, where it stands on crossing.
+  ((hop.points[0][0] + hop.points[^1][0]) / 2, (hop.points[0][1] + hop.points[^1][1]) / 2)
+
+
+func meeting(s, t: Segment): Option[(float, float)] =
+  ## Find point where vertical segment meets horizontal one inside both, in either order.
+  let (vertical, horizontal) = if s[0][0] == s[1][0]: (s, t) else: (t, s)
+  if vertical[0][0] != vertical[1][0] or horizontal[0][1] != horizontal[1][1]: return
+  let (x, y) = (vertical[0][0], horizontal[0][1])
+  if y > min(vertical[0][1], vertical[1][1]) and y < max(vertical[0][1], vertical[1][1]) and
+      x > min(horizontal[0][0], horizontal[1][0]) and x < max(horizontal[0][0], horizontal[1][0]):
+    result = some((x, y))
+
+
+func overlap(s, t: Segment): Option[(float, float)] =
+  ## Find point where two segments on one axis start to run along one another, past tolerance.
+
+  func stretch(a, b, c, d: float): (float, float) =
+    ## Read stretch that ranges `a..b` and `c..d` share, as its low and high end.
+    (max(min(a, b), min(c, d)), min(max(a, b), max(c, d)))
+
+  # Find stretch both segments share on axis they both lie on, where one such axis exists.
+  if s[0][0] == s[1][0] and t[0][0] == t[1][0] and s[0][0] == t[0][0]:
+    let (low, high) = stretch(s[0][1], s[1][1], t[0][1], t[1][1])
+    if high - low > TOLERANCE_POINT: result = some((s[0][0], low))
+  elif s[0][1] == s[1][1] and t[0][1] == t[1][1] and s[0][1] == t[0][1]:
+    let (low, high) = stretch(s[0][0], s[1][0], t[0][0], t[1][0])
+    if high - low > TOLERANCE_POINT: result = some((low, s[0][1]))
+
+
+func crossings*(svg: string): seq[Crossing] =
+  ## Read every point where two lines of map cross outside its legend, with its hop and room.
+  ##   Line runs along axes, so lines cross where vertical segment of one meets horizontal
+  ##     segment of other inside both. Line later in file passes over.
+  ##   Hop counts where it runs along segment over, centred on point, between both lines in
+  ##     file: there it masks line under, and line over draws whole on it.
+
+  # Find each point where segment of later line crosses segment of earlier one.
+  let
+    lines = paths(svg, MARK_LINE)
+    hops = paths(svg, MARK_HOP)
+  for over in 0..<lines.len:
+    for under in 0..<over:
+      for s in segments(lines[over].points):
+        for t in segments(lines[under].points):
+          let point = meeting(s, t)
+          if point.isNone: continue
+          var crossing = Crossing(
+            point: point.get,
+            distance_elbow: (lines[over].points & lines[under].points).mapIt(
+              distance(it, point.get)).min,
+            distance_crossing: Inf,
+            row: svg.row(lines[over].place),
+          )
+          for hop in hops:
+            if hop.place < lines[under].place or hop.place > lines[over].place: continue
+            if (hop.points[0][1] == hop.points[^1][1]) != (s[0][1] == s[1][1]): continue
+            if distance(hop.centre, crossing.point) <= TOLERANCE_POINT: crossing.has_hop = true
+          result.add crossing
+
+  # Measure room from each crossing to nearest other.
+  for index in 0..<result.len:
+    for other in 0..<result.len:
+      if other == index: continue
+      result[index].distance_crossing = min(result[index].distance_crossing,
+        distance(result[index].point, result[other].point))
 
 
 func toLibrary*(files: Table[string, string], catalogues: openArray[JsonNode]): Library =
@@ -492,6 +602,67 @@ func checkRoutes*(svg, suite, path: string): seq[Finding] =
       )
 
 
+func checkCrossings*(svg, path: string): seq[Finding] =
+  ## Hold lines of map legible where they cross: each crossing on its hop, with room from each
+  ##   elbow and end and from each other crossing; each hop on crossing, and no two lines along
+  ##   one another.
+
+  func spelled(point: (float, float)): string =
+    ## Spell point as finding quotes it.
+    "got `" & $point[0] & " " & $point[1] & "`."
+
+  # Hold each crossing to its hop, and to its room.
+  let crossings = crossings(svg)
+  for crossing in crossings:
+    if not crossing.has_hop:
+      result.add Finding(
+        path: path,
+        line: crossing.row,
+        message: "Lines cross with no hop; draw hop along line over, after line under and " &
+            "before line over in file; " & spelled(crossing.point),
+      )
+    if crossing.distance_elbow < DISTANCE_ELBOW_MIN:
+      result.add Finding(
+        path: path,
+        line: crossing.row,
+        message: "Lines cross " & formatFloat(crossing.distance_elbow, ffDecimal, 1) &
+            " from elbow or end, under " & formatFloat(DISTANCE_ELBOW_MIN, ffDecimal, 1) &
+            "; move crossing along its lines; " & spelled(crossing.point),
+      )
+    if crossing.distance_crossing < DISTANCE_CROSSING_MIN:
+      result.add Finding(
+        path: path,
+        line: crossing.row,
+        message: "Lines cross " & formatFloat(crossing.distance_crossing, ffDecimal, 1) &
+            " from other crossing, under " & formatFloat(DISTANCE_CROSSING_MIN, ffDecimal, 1) &
+            "; space crossings apart; " & spelled(crossing.point),
+      )
+
+  # Hold each hop to crossing it masks.
+  for hop in paths(svg, MARK_HOP):
+    if crossings.anyIt(distance(it.point, hop.centre) <= TOLERANCE_POINT): continue
+    result.add Finding(
+      path: path,
+      line: svg.row(hop.place),
+      message: "Hop stands on no crossing; drop it; " & spelled(hop.centre),
+    )
+
+  # Hold lines apart, as no two lines join.
+  let lines = paths(svg, MARK_LINE)
+  for later in 0..<lines.len:
+    for earlier in 0..<later:
+      for s in segments(lines[later].points):
+        for t in segments(lines[earlier].points):
+          let start = overlap(s, t)
+          if start.isNone: continue
+          result.add Finding(
+            path: path,
+            line: svg.row(lines[later].place),
+            message: "Two lines run along one another, where no two lines join; part them; " &
+                spelled(start.get),
+          )
+
+
 func countRoutes*(svg: string): array[KindRoute, int] =
   ## Count routes of map by what builds them.
   for route in routes(svg): result[route.kind] += 1
@@ -551,7 +722,8 @@ func bodyCompletion*(svg: string, library: Library, pin, url_derivation: string)
       "library takes</dd></div><div><dt>" & $counts_route[KindRoute.Tested] & "</dt><dd>" &
       "routes a test builds</dd></div><div><dt>" & $counts_route[KindRoute.Intended] &
       "</dt><dd>routes the library intends</dd></div><div><dt>" &
-      $counts_route[KindRoute.Faded] & "</dt><dd>routes nothing builds</dd></div></dl></section>"
+      $counts_route[KindRoute.Faded] & "</dt><dd>routes nothing builds</dd></div><div><dt>" &
+      $crossings(svg).len & "</dt><dd>places where lines cross</dd></div></dl></section>"
   result.add "<section class=\"block\"><h2>Library map</h2><figure class=\"figure\"><div " &
       "class=\"figure-art\">" & svgStated(svg, library) & "</div><figcaption>Eleven blocks " &
       "follow the groups of the code, and each box holds a symbol. Green boxes are the two " &
