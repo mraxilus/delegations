@@ -25,7 +25,7 @@ proc run(options: Options): int =
   else:
     stderr.write USAGE
 """
-  ## Driver shape: option parser cases over labels before dispatch cases over verbs.
+  ## Hold driver shape: option parser cases over labels before dispatch cases over verbs.
 
 
 

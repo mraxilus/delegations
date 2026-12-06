@@ -16,25 +16,25 @@ import ./fixtures
 
 
 const  #  TODO: Document.
-  SAMPLES_SUM = 200  ## Random lists each law of exact sum reads.
-  MAX = 1.7976931348623157e308  ## Largest float, `(2^53 − 1) × 2^971`.
-  HALF = 9.9792015476736e291  ## Half of last bit of largest float, `2^970`.
-  BIG = 8.98846567431158e307  ## Largest power of two that float holds, `2^1023`.
-  TINY = 5e-324  ## Least float above zero, `2^-1074`.
+  SAMPLES_SUM = 200  ## Count random lists each law of exact sum reads.
+  MAX = 1.7976931348623157e308  ## Hold largest float, `(2^53 − 1) × 2^971`.
+  HALF = 9.9792015476736e291  ## Hold half of last bit of largest float, `2^970`.
+  BIG = 8.98846567431158e307  ## Hold largest power of two that float holds, `2^1023`.
+  TINY = 5e-324  ## Hold least float above zero, `2^-1074`.
   VALUES_SPECIAL = [NaN, Inf, -Inf, MAX, -MAX, BIG, -BIG, HALF, -HALF, 1.0, -1.0, TINY, -TINY, 0.0,
     -0.0]
-    ## Values whose sums meet each policy: NaN, each infinity, overflow, its tie, and each zero.
-  CASES_PAIR = VALUES_SPECIAL.len * VALUES_SPECIAL.len  ## Ordered pairs of `VALUES_SPECIAL`.
-  CASES_TRIPLE = CASES_PAIR * VALUES_SPECIAL.len  ## Ordered triples of `VALUES_SPECIAL`.
+    ## List values whose sums meet each policy: NaN, each infinity, overflow, its tie, each zero.
+  CASES_PAIR = VALUES_SPECIAL.len * VALUES_SPECIAL.len  ## Count ordered pairs of `VALUES_SPECIAL`.
+  CASES_TRIPLE = CASES_PAIR * VALUES_SPECIAL.len  ## Count ordered triples of `VALUES_SPECIAL`.
 
 
 func isSame(value, expected: float): bool =
-  ## Whether floats agree to last bit, or both are NaN, whatever bits NaN carries.
+  ## Decide whether floats agree to last bit, or both are NaN, whatever bits NaN carries.
   (value.isNaN and expected.isNaN) or value.bits == expected.bits
 
 
 func bitLowest(value: float): float =
-  ## Value of lowest bit that float sets: `value = fraction × 2^exponent`, and fraction holds
+  ## Read value of lowest bit that float sets: `value = fraction × 2^exponent`, and fraction holds
   ##   53 bits from 0.5.
   let
     (fraction, exponent) = frexp(abs(value))

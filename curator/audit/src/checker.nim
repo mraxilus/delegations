@@ -42,44 +42,44 @@ import ./[findings, markdown, toolchain]
 
 
 const  #  TODO: Document.
-  PATH_KOCH* = "koch.nim"  ## Driver whose dispatch names every verb.
-  PATH_CURATOR* = "CURATOR.md"  ## Document tabling verbs for curator sessions.
-  DIRECTORY_CHECK* = "curator/audit/src/"  ## Modules these rules cover.
+  PATH_KOCH* = "koch.nim"  ## Name driver whose dispatch names every verb.
+  PATH_CURATOR* = "CURATOR.md"  ## Name document tabling verbs for curator sessions.
+  DIRECTORY_CHECK* = "curator/audit/src/"  ## Locate modules these rules cover.
   DIRECTORY_SUITE* = "curator/audit/tests/suites/"
-    ## Where each module's suite lives; `tests/test_suites.nim` runs them as one program.
+    ## Locate each module's suite; `tests/test_suites.nim` runs them as one program.
   DIRECTORY_KNOLLER_SOURCE = DIRECTORY_KNOLLER & "/src/"
-    ## Modules of package checker imports by path, held to dead-export rule as checker is.
-  DIRECTORY_KNOLLER_SUITE = DIRECTORY_KNOLLER & "/tests/suites/"  ## Where knoller's suites live.
-  EXT_NIM* = ".nim"  ## Extension of module and suite alike.
+    ## Locate modules of package checker imports by path, held to dead-export rule as checker is.
+  DIRECTORY_KNOLLER_SUITE = DIRECTORY_KNOLLER & "/tests/suites/"  ## Locate knoller's suites.
+  EXT_NIM* = ".nim"  ## Name extension of module and suite alike.
   ROUTINES* = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
-    ## Keywords opening routine definition; exported one ends its name with asterisk.
-  MARK_USAGE* = "Usage: koch"  ## Opening of driver's usage text.
+    ## List keywords opening routine definition; exported one ends its name with asterisk.
+  MARK_USAGE* = "Usage: koch"  ## Mark opening of driver's usage text.
   MARK_VERBS* = "Verbs:"
-    ## Line opening usage text's verb list: one indented line per verb, verb first.
-  MARK_DISPATCH* = "of \""  ## Opening of dispatch branch naming one verb.
+    ## Mark line opening usage text's verb list: one indented line per verb, verb first.
+  MARK_DISPATCH* = "of \""  ## Mark opening of dispatch branch naming one verb.
   CASE_COMMAND* = "case options.command"
-    ## Line opening driver's command dispatch. Option parser cases over labels too, so scan
+    ## Mark line opening driver's command dispatch. Option parser cases over labels too, so scan
     ## starts here and ends at that dispatch's `else`, as `KEY_VERSION` names one line of
     ## workflow rather than reading whole file.
   CASE_DRIVER* = "case paramStr(1)"
-    ## Line opening project driver's own dispatch. Same shape one level down, and koch reads
+    ## Mark line opening project driver's own dispatch. Same shape one level down, and koch reads
     ## it to learn which verbs that project carries (`plan.nim`, `directoriesVerb`).
-  CASE_END* = "else:"  ## Line closing dispatch, after which branches belong to something else.
+  CASE_END* = "else:"  ## Mark line closing dispatch, after which branches belong to something else.
   CASE_OPTION* = "case key"
-    ## Line opening driver's option parser, whose branches name one option each, one to line.
+    ## Mark line opening driver's option parser, whose branches name one option each, one to line.
   USAGE_END* = "\"\"\""
-    ## Line closing driver's usage text, after which `--` names prose rather than usage.
-  MARK_OPTION* = "--"  ## Opening of option usage text prints.
-  MARK_KOCH* = "koch "  ## Command name as mention writes it, followed by verb.
+    ## Mark line closing driver's usage text, after which `--` names prose rather than usage.
+  MARK_OPTION* = "--"  ## Mark opening of option usage text prints.
+  MARK_KOCH* = "koch "  ## Mark command name as mention writes it, followed by verb.
   MARK_RUN* = "nim r "
-    ## Compile-and-run form mention may open with, options between it and `koch`.
-  CHARS_VERB = {'a' .. 'z', '-'}  ## Characters verb is spelled with.
+    ## Mark compile-and-run form mention may open with, options between it and `koch`.
+  CHARS_VERB = {'a' .. 'z', '-'}  ## List characters verb is spelled with.
   HEADING_TABLE* = "## Checks reference"
-    ## Heading above table naming verbs; other tables in same document name other things.
+    ## Name heading above table naming verbs; other tables in same document name other things.
   CHARS_IDENT = {'a' .. 'z', 'A' .. 'Z', '0' .. '9', '_'}
-    ## Characters Nim identifier is built from.
+    ## List characters Nim identifier is built from.
   CHARS_OPTION = CHARS_IDENT + {'-'}
-    ## Characters option name is built from, as `--dry-run` spells it.
+    ## List characters option name is built from, as `--dry-run` spells it.
 
 
 func linesQuoted(source: string): seq[bool] =

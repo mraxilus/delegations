@@ -15,11 +15,11 @@ import ./fixtures
 
 
 const  #  TODO: Document.
-  BRANCH_CURATOR = "curator/rules"  ## Curator root branch: every path but contributor code.
+  BRANCH_CURATOR = "curator/rules"  ## Name curator root branch: every path but contributor code.
   BRANCH_CONTRIBUTOR = "contributor/ronri/alpha/work"
-    ## Contributor branch confined to `DIRECTORY_ALPHA`.
+    ## Name contributor branch confined to `DIRECTORY_ALPHA`.
   DIRTY = "## Do.\nimport ./[b, a]\nimport std/os \n\nlet x = 1 # One.\nlet y = 2\n\n\n"
-    ## Nim source breaking every rule with fixer: import, bindings, pragma, gap, ending.
+    ## Hold Nim source breaking every rule with fixer: import, bindings, pragma, gap, ending.
   LAYOUT =
     "## Do.\n\n" & STRICT_FUNCS & "\n\nimport std/os\nimport std/strutils\n\n\n" &
     "#[ Section ]#\n\n" &
@@ -28,18 +28,19 @@ const  #  TODO: Document.
     "let x = foo(\n  1,\n  2\n)\necho x\n" &
     "let y = @[\n  first_item_named_at_length_so_list_crosses_column,\n" &
     "  second_item_named_at_length_so_list_crosses_column\n]\necho h(q=1)\nexport y, x\n"
-    ## Nim source breaking each layout rule `checkFormatting` holds; static pass reads X.2 alone.
+    ## Hold Nim source breaking each layout rule `checkFormatting` holds; static pass reads X.2
+    ##   alone.
   ROWS_FENCED =
     "let m = matrix(\n  #!fix off\n  1,  0,\n\n  0,  1,\n  #!fix on\n)\n" &
     "let n = matrix(1+2)\n"
-    ## Nim source whose hand-shaped rows fence keeps, and whose call after fence fix reaches.
+    ## Hold Nim source whose hand-shaped rows fence keeps, and whose call after fence fix reaches.
   GROUPED = "## Do.\n\n" & STRICT_FUNCS & "\n\nlet s = @(x) + @(x[0])  ## Sequences.\n"
-    ## Nim source holding group parser proves needless, and group it refuses.
+    ## Hold Nim source holding group parser proves needless, and group it refuses.
   LOCK =
     "{\n  \"items\": {},\n  \"nimbleFile\": {\n    \"filename\": \"alpha.nimble\",\n" &
     "    \"content\": []\n  }\n}\n"
-    ## Atlas lock holding copy of nimble file `alpha.nimble`.
-  ASKS_MAX = 8  ## Rounds of asking parser at most, as `fixes.nim` takes.
+    ## Hold Atlas lock with copy of nimble file `alpha.nimble`.
+  ASKS_MAX = 8  ## Bound rounds of asking parser, as `fixes.nim` takes.
 
 
 proc fixEvery(

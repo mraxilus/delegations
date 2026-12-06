@@ -82,75 +82,77 @@ const  #  TODO: Document.
     ("typescript", "type-checks scripts for `types`"),
     ("@types/node", "declares types of Node built-ins to that check, and holds no code"),
   ]
-    ## Packages script may take, each with what base JavaScript cannot do in its place; list grows
-    ##   through process-change issue (CONTRIBUTOR.md, TypeScript and Node).
+    ## List packages script may take, each with what base JavaScript cannot do in its place; list
+    ##   grows through process-change issue (CONTRIBUTOR.md, TypeScript and Node).
   FIELDS_RUNTIME = ["dependencies", "optionalDependencies", "peerDependencies"]
-    ## Fields of manifest naming packages that ship with page or tool.
-  FIELD_DEV = "devDependencies"  ## Field of manifest naming tools of build.
-  PREFIX_BUILTIN = "node:"  ## Prefix naming Node built-in.
+    ## List fields of manifest naming packages that ship with page or tool.
+  FIELD_DEV = "devDependencies"  ## Name field of manifest naming tools of build.
+  PREFIX_BUILTIN = "node:"  ## Mark Node built-in by prefix.
   KEYWORDS_IMPORT = ["from", "import", "require"]
-    ## Words whose quoted operand names module, as `from 'x'`, `import 'x'` and `require('x')`.
-  QUOTES = {'\'', '"', '`'}  ## Marks that open and close specifier.
+    ## List words whose quoted operand names module, as `from 'x'`, `import 'x'` and `require('x')`.
+  QUOTES = {'\'', '"', '`'}  ## List marks that open and close specifier.
   MARKS_BEFORE_EXPRESSION = {
     '(', ',', '=', ':', '[', '!', '&', '|', '?', '{', '}', ';', '+', '-', '*', '%', '<', '>', '~',
     '^',
   }
-    ## Last marks of code after which `/` opens regular expression rather than division.
-  CHARS_WORD = IdentChars + {'$', '#'}  ## Characters of name of script, private name included.
+    ## List last marks of code after which `/` opens regular expression rather than division.
+  CHARS_WORD = IdentChars + {'$', '#'}  ## List characters of name of script, private name included.
   CHARS_PATH = Letters + Digits + {'.', '-', '_', '~', '%', '/'}
-    ## Characters that plain path of project holds, before its query.
-  SPACES_HTML = {' ', '\t', '\n', '\f', '\r'}  ## Spaces that HTML strips at ends of address.
+    ## List characters that plain path of project holds, before its query.
+  SPACES_HTML = {' ', '\t', '\n', '\f', '\r'}  ## List spaces that HTML strips at ends of address.
   SPACES_WIDE = [
     "\xC2\xA0", "\xE1\x9A\x80", "\xE2\x80\x80", "\xE2\x80\x81", "\xE2\x80\x82", "\xE2\x80\x83",
     "\xE2\x80\x84", "\xE2\x80\x85", "\xE2\x80\x86", "\xE2\x80\x87", "\xE2\x80\x88", "\xE2\x80\x89",
     "\xE2\x80\x8A", "\xE2\x80\xAF", "\xE2\x81\x9F", "\xE3\x80\x80", "\xEF\xBB\xBF",
   ]
-    ## Spaces of script outside ASCII in UTF-8, as JavaScript reads `WhiteSpace`: U+00A0, U+1680,
-    ##   U+2000 to U+200A, U+202F, U+205F, U+3000 and U+FEFF.
-  SPACES_LINE = {' ', '\t', '\f', '\v'}  ## Spaces of script in ASCII that end no line.
-  SECONDS_ASK = 60  ## Seconds npm waits on registry at most for one fetch.
+    ## List spaces of script outside ASCII in UTF-8, as JavaScript reads `WhiteSpace`: U+00A0,
+    ##   U+1680, U+2000 to U+200A, U+202F, U+205F, U+3000 and U+FEFF.
+  SPACES_LINE = {' ', '\t', '\f', '\v'}  ## List spaces of script in ASCII that end no line.
+  SECONDS_ASK = 60  ## Bound seconds npm waits on registry for one fetch.
   COMMAND_AUDIT* = "npm audit --package-lock-only --include=dev --json --fetch-retries=1 " &
     "--fetch-timeout=" & $(SECONDS_ASK * 1000)
-    ## Command `askAudit` runs in directory of lock, which reads lock alone; `--include=dev` holds
-    ##   over `NODE_ENV=production` and `omit=dev`, which drop each listed tool from audit.
-  CITE_RULE = " (CONTRIBUTOR.md, TypeScript and Node)"  ## Rule each finding and line cites.
-  EXTENSIONS_JAVASCRIPT = [".js", ".mjs", ".cjs"]  ## Extensions of JavaScript source, lowercase.
-  DIRECTORY_BUILD = "build"  ## Folder, at any depth, that `tsc` emits JavaScript into.
-  PLACEHOLDER_SCRIPT = "@SCRIPT@"  ## Token of page that build fills with compiled TypeScript.
+    ## Name command `askAudit` runs in directory of lock, which reads lock alone; `--include=dev`
+    ##   holds over `NODE_ENV=production` and `omit=dev`, which drop each listed tool from audit.
+  CITE_RULE = " (CONTRIBUTOR.md, TypeScript and Node)"  ## Cite rule in each finding and line.
+  EXTENSIONS_JAVASCRIPT = [".js", ".mjs", ".cjs"]
+    ## List extensions of JavaScript source, lowercase.
+  DIRECTORY_BUILD = "build"  ## Name folder, at any depth, that `tsc` emits JavaScript into.
+  PLACEHOLDER_SCRIPT = "@SCRIPT@"  ## Mark place of page that build fills with compiled TypeScript.
   RUNES_EXCERPT = 60
-    ## Runes of first line of body that finding echoes at most, where excerpt of `commits.nim` cuts
+    ## Bound runes of first line of body that finding echoes, where excerpt of `commits.nim` cuts
     ##   60 bytes; body can run to hundreds of lines.
 
 
 type  #  TODO: Document.
   Advisory* = object  ## Define one package that npm names vulnerable in lock.
-    name*: string  ## Package, as lock keys it.
-    severity*: string  ## Severity npm gives, as `high`.
-    range*: string  ## Versions advisory covers, as `<=4.17.23`.
-    notes*: seq[string]  ## Title and address of each advisory npm names for package.
-    fix*: string  ## Version npm names as fix; empty where it names none.
-    has_fix*: bool  ## Npm names fix, by version or as `true` that `npm audit fix` applies.
+    name*: string  ## Name package, as lock keys it.
+    severity*: string  ## Rank advisory by severity npm gives, as `high`.
+    range*: string  ## Name versions advisory covers, as `<=4.17.23`.
+    notes*: seq[string]  ## List title and address of each advisory npm names for package.
+    fix*: string  ## Name version npm names as fix; empty where it names none.
+    has_fix*: bool
+      ## Tell whether npm names fix, by version or as `true` that `npm audit fix` applies.
 
   Locked* = object  ## Define project carrying node manifest beside its lock.
-    directory*: string  ## Project, repository-relative.
-    manifest*: string  ## Text of `package.json`.
-    lock*: string  ## Text of `package-lock.json`.
+    directory*: string  ## Name directory of project, repository-relative.
+    manifest*: string  ## Hold text of `package.json`.
+    lock*: string  ## Hold text of `package-lock.json`.
 
   Answer* = tuple[code: int, output: string]  ## Define exit and standard output of one ask.
 
   Scope {.pure.} = enum  ## Define what scanner of script stands inside.
-    Code  ## Code, at top or in `${}` of template.
-    Single  ## String that `'` opens.
-    Double  ## String that `"` opens.
-    Template  ## Template that backtick opens.
-    Comment  ## Comment that `/*` opens.
+    Code  ## Mark code, at top or in `${}` of template.
+    Single  ## Mark string that `'` opens.
+    Double  ## Mark string that `"` opens.
+    Template  ## Mark template that backtick opens.
+    Comment  ## Mark comment that `/*` opens.
 
   Tag = object  ## Define one tag of page or SVG, as HTML reads it.
-    name: string  ## Name past any prefix, in lowercase, as `script` of `svg:script`.
-    written: string  ## Name as written, prefix included, in lowercase.
-    line: int  ## One-based line of its `<`.
-    attributes: seq[tuple[name, value: string]]  ## Each attribute, name in lowercase.
-    ending: int  ## Index of `>` that ends it; length of text where none does.
+    name: string  ## Name tag past any prefix, in lowercase, as `script` of `svg:script`.
+    written: string  ## Name tag as written, prefix included, in lowercase.
+    line: int  ## Locate tag by one-based line of its `<`.
+    attributes: seq[tuple[name, value: string]]  ## List each attribute, name in lowercase.
+    ending: int  ## Locate `>` that ends tag by index; length of text where none does.
 
 
 

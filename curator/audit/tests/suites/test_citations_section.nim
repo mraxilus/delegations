@@ -14,13 +14,13 @@ const  #  TODO: Document.
   GUIDE = "# Guide\n\n## Work for subagents\n\nHand work off.\n\n## Output contract\n\n" &
     "### The sign-off\n\n#### The table\n\nRows.\n\n## Provenance guide\n\n" &
     "### Prune, never narrate\n\nCut.\n\n- **Verify by a run.** Claim needs run.\n"
-    ## Guide of fixture: sections at levels two to four, heading holding comma, and bold rule
+    ## Hold guide of fixture: sections at levels two to four, heading holding comma, and bold rule
     ##   inside subsection.
   HELP = "; help: cite heading or bold rule it holds, or quote its text"
-    ## Help that finding of section cited gives beside its sentence.
+    ## Hold help that finding of section cited gives beside its sentence.
   CONTRIBUTOR_NOW = "# Contributor\n\n## TypeScript and Node\n\n" &
     "- **`web` builds it, `types` type-checks it, and `drive` drives it**, as three verbs.\n"
-    ## `CONTRIBUTOR.md` as commit `930ffa742` left it: rule quoted below is gone.
+    ## Quote `CONTRIBUTOR.md` as commit `930ffa742` left it: rule quoted below is gone.
   DRIVER = """
 proc imgui() =
   ## Clone Dear ImGui at pinned commit, unless checkout already stands somewhere.
@@ -29,7 +29,7 @@ proc imgui() =
   ##   (CONTRIBUTOR.md, "One command drives it").
   discard
 """
-    ## Doc of `imgui` in driver of pga_visualiser as found: quote opens on its fifth line.
+    ## Quote doc of `imgui` in driver of pga_visualiser as found: quote opens on its fifth line.
   KOCH = """
 proc runHook() =
   ## Answer one hook event from its stdin facts; dispatch over event name.
@@ -38,7 +38,7 @@ proc runHook() =
   ##     acting in other repository is that repository's, so these three pass it unread.
   discard
 """
-    ## Doc of `runHook` in `koch.nim` as found: citation opens on its fourth line.
+    ## Quote doc of `runHook` in `koch.nim` as found: citation opens on its fourth line.
 
 
 func findingsTree(entries: varargs[Entry]): seq[Finding] =
