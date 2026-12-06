@@ -348,6 +348,9 @@ CAYLEYS_WEDGE  # module constant
    No name below the keyword of a section needs a doc, and nor does a field or a member of a type.
    A doc that such a name holds is optional. Where it stands, it opens with a verb as each doc
    does, and takes the position of its shape (VI.9).
+
+   A project of `bangu` that the Architect approves follows its own language for the verb of a
+   doc, and the checker lists it.
 2. Elaboration is a hanging outline. Each deeper nuance is indented two more spaces under its
    parent, with one claim to a line. Docs render as a tree of claims, and not as a paragraph.
    The two spaces count from where the text of the parent starts, a tag such as `TODO:`
