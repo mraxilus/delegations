@@ -67,9 +67,9 @@ const  #  TODO: Document.
     ("GUIDE.md", "## How to build on a project"),
     ("GUIDE.md", "## Output contract"),
   ]
-    ## Sections of process stamp leaves out, as rules document and heading line; every other
-    ##   section is stamped, every article among them (#1188), and CONSTITUTION.md, STYLE.md and
-    ##   EXAMPLES.md list none.
+    ## List sections of process that stamp leaves out, as rules document and heading line;
+    ##   every other section is stamped, every article among them (#1188), and CONSTITUTION.md,
+    ##   STYLE.md and EXAMPLES.md list none.
   FIELDS* = ["Harness", "Author", "Date", "Style", "Rules", "Review"]
     ## Header rows every PROVENANCE.md carries.
   SOURCES_PORT* = @RULES & @["AGENTS.md", "GLOSSARY.md"]
