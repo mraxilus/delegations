@@ -78,7 +78,7 @@ suite "Audit":
     check "## Article XII" in constitution  # fixture keeps article as found
     check edited.stampRules != good.stampRules  # article is stamped
     check edited.auditTree.countIt("stale" in it.brief) == 3  # every project goes stale
-    # Domain: every article, as no row of list names one.
+    # Domain: every article; static assertion holds it at build, and this line before fix.
     check SECTIONS_PROCESS.allIt(not it[1].startsWith("## Article "))
 
 
