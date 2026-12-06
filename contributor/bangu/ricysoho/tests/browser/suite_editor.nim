@@ -249,6 +249,38 @@ proc wordAt(text: string): int =
     if $word.text == text: return k
 
 
+proc rowsAmiss(selector: cstring): cstring {.importjs:
+    "(function(sel) { var open = {}, named = {}; " &
+    "document.querySelectorAll(sel + ' .cell[data-r]').forEach(function(c) { var r = " &
+    "c.getAttribute('data-r'); open[r] = (open[r] || false) || " &
+    "c.getBoundingClientRect().height >= 13; }); " &
+    "document.querySelectorAll(sel + ' .cell i b').forEach(function(b) { if (Array.from(" &
+    "b.querySelectorAll('span[data-c]')).some(function(s) { " &
+    "return parseFloat(getComputedStyle(s).opacity) > 0.05; })) " &
+    "named[b.closest('.cell').getAttribute('data-r')] = true; }); var out = []; " &
+    "for (var r in open) if (open[r] !== !!named[r]) " &
+    "out.push(r + (open[r] ? ' open' : ' shut')); " &
+    "return out.join(', '); })(#)".}
+  ## facki ro pagbu be lo ni gapru poi kalri gi'e vasru no cmene
+  ##   .i ji'a facki ro pagbu be lo ni gapru poi ganlo gi'e vasru pa cmene
+proc stateBars(selector: cstring): cstring {.importjs: "Array.from(document.querySelectorAll(#))" &
+    ".map(function(n) { return n.matches('.cell') ? " &
+    "n.getBoundingClientRect().height.toFixed(1) : n.matches('.fill') ? n.style.left : " &
+    "getComputedStyle(n).opacity; }).join(' ')".}
+  ## dunda lo ni gapru be ro pagbu be lo linji .e lo stuzi be ro tanxe .e lo ni klina be ro lerfu
+
+
+proc rowsStilled() {.async.} =
+  ## denpa lo nu ro pagbu be lo linji .e ro tanxe .e ro cmene cu sisti lo nu muvdu
+  ##   .i le se denpa cu stali ze'a mu lo nu pixra
+  var (last, same) = (cstring(""), 0)
+  for k in 0..<WAIT_MOST:
+    await nextFrame()
+    let state = stateBars("#editor .cell, #editor .cell i .fill, #editor .cell i b span[data-c]")
+    if state == last: inc same else: (last, same) = (state, 0)
+    if same >= 5: return
+
+
 proc settled() {.async.} =
   ## denpa lo nu le papri cu pixra lo se tcidu pe le ca selci'a
   for k in 0 ..< WAIT_MOST:
@@ -727,6 +759,36 @@ proc runSuite() {.async.} =
       DOCUMENT.body.keyedKept("ArrowRight", "ArrowRight", true),
       "with no part chosen, page leaves Alt+← and Alt+→ to browser, as Back and Forward"
   ended "Alt+← and Alt+→ choose earlier and later part under one parent, by key or button"
+
+  # pa pagbu be lo ni gapru cu kalri ca lo nu pa cmene cu zvati ke'a po'o
+  #   .i ji'a go'i ba lo nu pa nu cuxna cu lidne pa drata ne'i pa nu pixra
+  drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
+  await settled()
+  await rowsStilled()
+  expectThat rowsAmiss("#editor") == "", "at rest, row is open where label stands, and shut " &
+      "elsewhere; got `" & $rowsAmiss("#editor") & "`"
+  # ro valsi cu se cipra
+  var amiss: seq[string]
+  for word in 0..<current().words.len:
+    editor.keyed("Escape", "Escape", false, false)
+    await rowsStilled()
+    discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $word & "\"]")).click()
+    let wider = DOCUMENT.querySelector("#lesson [data-action=\"Wider\"]")
+    if not wider.isNull: discard wider.click()
+    await rowsStilled()
+    let rows = $rowsAmiss("#editor")
+    if rows.len > 0: amiss.add $word & ": " & rows
+    editor.keyed("Escape", "Escape", false, false)
+    await nextFrame()
+    discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $word & "\"]")).click()
+    await nextFrame()
+    editor.keyed("Escape", "Escape", false, false)
+    await rowsStilled()
+    let shut = $rowsAmiss("#editor")
+    if shut.len > 0: amiss.add $word & " after Escape: " & shut
+  expectThat amiss.len == 0, "after two choices in one frame, or Escape while rows move, row is " &
+      "open where label stands, and shut elsewhere; got `" & amiss.join("; ") & "`"
+  ended "Row of bars is open where label stands, and shut elsewhere, whatever cuts its move"
 
   faked(PAUSE_OPEN)
   drawn(cstring(TEXT_PROBLEM).toModel(true), none((int, int, bool)))
