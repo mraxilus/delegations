@@ -560,7 +560,7 @@ suite "Fixes":
         head & "let  #  Points.\n  NORTH* = X.initPoint  ## North.\n" &
         "  SOUTH* = Y.initPoint  ## South.\n" &
         "  WEST* = initPoint(Z)  ## West.\n  FIRST* = Grade(1)  ## First.\n\n" & FENCE_OFF &
-        "\nlet SECOND* = Grade(2)  ## Second.\n" & FENCE_ON & "\n",
+        "\nlet SECOND* = Grade(2)  ## Mark second.\n" & FENCE_ON & "\n",
       )
       tree = @[declaring, calling]
       plan = fixEntries(BRANCH_CURATOR, [calling], context = initContext(tree))
@@ -592,7 +592,7 @@ suite "Fixes":
       calling = entry(
         DIRECTORY_AUDIT & "/src/b.nim",
         head & "let\n  NORTH* = X.initPoint  ## North.\n  SOUTH* = Y.initPoint  ## South.\n\n" &
-        FENCE_OFF & "\nlet WEST* = initPoint(Z)  ## West.\n" & FENCE_ON & "\n",
+        FENCE_OFF & "\nlet WEST* = initPoint(Z)  ## Mark west.\n" & FENCE_ON & "\n",
       )
       plan = fixEntries(BRANCH_CURATOR, [calling], context = initContext(@[declaring, calling]))
     check plan.left.len == 0
