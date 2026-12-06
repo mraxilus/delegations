@@ -9,6 +9,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[asyncjs, jsffi, options, sequtils, strutils]
+from std/unicode import runeLen
 
 import ../../src/browser/[editor, text_layers]
 from ../../src/ricysoho/layers import Category, Group
@@ -52,6 +53,22 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## jdice lo traji cmalu klani be lo linji ne'i `TEXTS_HELD` poi le cipra cu cipra ke'a
     ##   .i `IX.3` cu cpedu ri
   TEXT_BAI = "mi zvati ne'i lo kumfa"  ## pa sumti poi pa tcita pe `BAI` cu lidne ke'a
+  TEXT_PHRASE = "mi ganse lo nu do na se spaji .i mi jinvi lo du'u do pu djuno .i mi pu je ca " &
+      "je ba prami lo pamoi sidbo"
+    ## pa selci'a poi lo linji be ke'a cu ponse le cmene be pa linji poi ke'a vasru to `#1186` toi
+    ##   .i ra vasru zo na .e zo je .e re cmavo be `NU` .e pa namcu .e pa cmavo be `MOI`
+  PHRASES = [(Category.Bridi, "ganse", "me sense event: you not surprise"),
+      (Category.Abstraction, "spaji", "event: you not surprise"),
+      (Category.Bridi, "spaji", "you not surprise"),
+      (Category.Bridi, "jinvi", "me opine fact: you before know"),
+      (Category.Abstraction, "djuno", "fact: you before know"),
+      (Category.Bridi, "djuno", "you before know"),
+      (Category.Bridi, "prami", "me before and during and after love 1st idea")]
+    ## le klesi .e pa valsi .e le cmene be pa linji pe `TEXT_PHRASE`
+    ##   .i le linji cu traji lo ka cmalu ne'i ro linji be le klesi poi vasru le valsi
+  TEXT_LONG = "ca le zi cerni mi viska la .maikl. noi damva'u bu'u le panka ne'i le cmalu " &
+      "daplu ca lo nu mi klama le barda gusta"
+    ## pa selci'a poi le cmene be le jufra pe ke'a cu zmadu `LABEL_MOST`
   TEXT_VOCATIVE = "coi la .alis. mi klama"
     ## pa sumti cu lidne zo coi to `CLL 6.64` toi
   TEXT_OPEN = "mi klama le"
@@ -70,6 +87,12 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i lo nu merli cu facki ji'a le namcu po'u li 10
   WRAPPED_LEAST = 10
     ## jdice lo traji cmalu klani be lo linji poi pagbu re linji bu'u `WIDTH_WRAPPED`
+    ##   .i `IX.3` cu cpedu ri
+  LABEL_MOST = 60
+    ## lo traji klani be lo lerfu pe pa cmene
+    ##   .i `PHRASE_MOST` pe le papri cu du le namcu po'u li 60
+  REPEATS_LEAST = 10
+    ## jdice lo traji cmalu klani be lo linji poi ponse le cmene be pa linji poi ke'a vasru
     ##   .i `IX.3` cu cpedu ri
   FRAMES_STILL = 3  ## lo klani be lo pixra poi le korbi cu na muvdu ze'a ke'a
   MOVES_LEAST = 10
@@ -274,6 +297,31 @@ proc wordAt(text: string): int =
     if $word.text == text: return k
 
 
+proc barInnermost(category: Category, word: int): int =
+  ## le linji be `category` poi vasru le valsi `word` gi'e traji lo ka cmalu
+  ##   .i li -1 va'o lo nu no da go'i
+  result = -1
+  for k, bar in current().bars:
+    if Category(bar.category) != category or word notin bar.first..bar.last: continue
+    if result < 0 or bar.last - bar.first < current().bars[result].last -
+        current().bars[result].first: result = k
+
+
+proc sameAt(bar: int): int =
+  ## le linji poi le linji `bar` cu ponse le cmene be ke'a ja'i `data-same`
+  ##   .i li -1 va'o lo nu no da go'i
+  let same = attributed(cstring("#editor [data-b=\"" & $bar & "\"][data-same]"), "data-same")
+  if same.len == 0: -1 else: parseInt(same)
+
+
+func isInside(model: Model, inside, bar: int): bool =
+  ## jdice lo du'u le linji `bar` cu vasru le linji `inside`
+  var at = model.bars[inside].parent
+  while at >= 0:
+    if at == bar: return true
+    at = model.bars[at].parent
+
+
 proc rowsAmiss(selector: cstring): cstring {.importjs:
     "(function(sel) { var open = {}, named = {}; " &
     "document.querySelectorAll(sel + ' .cell[data-r]').forEach(function(c) { var r = " &
@@ -300,6 +348,14 @@ proc barsNamed(selector: cstring): cstring {.importjs:
     "return parseFloat(getComputedStyle(s).opacity) > 0.05; })) " &
     "out.push(b.parentNode.getAttribute('data-b')); }); return out.join(' '); })(#)".}
   ## dunda le namcu be ro linji poi pa cmene be ke'a cu se viska
+proc labelShown(selector: cstring, bar: int): cstring {.importjs:
+    "(function(sel, k) { var out = ''; " &
+    "document.querySelectorAll(sel + ' .cell i[data-b=\"' + k + '\"] b').forEach(function(b) { " &
+    "var spans = Array.from(b.querySelectorAll('span[data-c]')); " &
+    "if (!spans.some(function(s) { return parseFloat(getComputedStyle(s).opacity) > 0.05; })) " &
+    "return; var name = spans.map(function(s) { return s.getAttribute('data-c'); }).join(''); " &
+    "if (name !== '\\u2026') out = name; }); return out; })(#, #)".}
+  ## dunda le cmene poi le papri cu jarco ke'a fi le linji `bar` gi'e na du `MARK_MORE`
 proc barsWrapped(selector: cstring): cstring {.importjs:
     "(function(sel) { var tops = {}; " &
     "document.querySelectorAll(sel + ' .cell i[data-b]').forEach(function(i) { " &
@@ -309,12 +365,14 @@ proc barsWrapped(selector: cstring): cstring {.importjs:
     ".join(' '); })(#)".}
   ## dunda le namcu be ro linji poi pagbu su'o re linji be le se ciska
 proc labelsAmiss(selector: cstring): cstring {.importjs:
-    "(function(sel) { var out = [], shown = {}; " &
-    "document.querySelectorAll(sel + ' .cell i b').forEach(function(b) { if (Array.from(" &
-    "b.querySelectorAll('span[data-c]')).some(function(s) { " &
-    "return parseFloat(getComputedStyle(s).opacity) > 0.05; })) { var k = " &
-    "b.parentNode.getAttribute('data-b'); (shown[k] = shown[k] || []).push(" &
-    "Math.round(b.parentNode.getBoundingClientRect().top)); } }); " &
+    "(function(sel) { var out = [], shown = {}, more = {}; " &
+    "document.querySelectorAll(sel + ' .cell i b').forEach(function(b) { " &
+    "var spans = Array.from(b.querySelectorAll('span[data-c]')); " &
+    "if (!spans.some(function(s) { return parseFloat(getComputedStyle(s).opacity) > 0.05; })) " &
+    "return; var k = b.parentNode.getAttribute('data-b'), " &
+    "t = Math.round(b.parentNode.getBoundingClientRect().top); " &
+    "if (spans.map(function(s) { return s.getAttribute('data-c'); }).join('') === '\\u2026') " &
+    "(more[k] = more[k] || {})[t] = true; else (shown[k] = shown[k] || []).push(t); }); " &
     "for (var k in shown) { var spans = {}; " &
     "document.querySelectorAll(sel + ' .cell i[data-b=\"' + k + '\"]').forEach(function(i) { " &
     "var r = i.getBoundingClientRect(), t = Math.round(r.top); " &
@@ -323,9 +381,13 @@ proc labelsAmiss(selector: cstring): cstring {.importjs:
     "var most = Math.max.apply(null, Object.keys(spans).map(function(t) { " &
     "return spans[t][1] - spans[t][0]; })), at = spans[shown[k][0]]; " &
     "if (shown[k].length > 1) out.push(k + ': ' + shown[k].length + ' labels'); " &
-    "else if (at[1] - at[0] < most - 0.5) out.push(k + ': narrower line'); } " &
+    "else if (at[1] - at[0] < most - 0.5) out.push(k + ': narrower line'); " &
+    "Object.keys(spans).forEach(function(t) { if (+t !== shown[k][0] && !(more[k] || {})[t]) " &
+    "out.push(k + ': no mark at ' + t); }); } " &
+    "for (var k in more) if (!shown[k]) out.push(k + ': mark with no label'); " &
     "return out.join(', '); })(#)".}
   ## facki ro linji poi ponse su'o re cmene .a pa cmene poi zvati pa linji poi na traji lo ka clani
+  ##   .i ji'a facki ro pagbu be pa linji poi na ponse `MARK_MORE` gi'e na ponse le cmene
 proc labelsCrowded(selector: cstring, least: float): cstring {.importjs:
     "(function(sel, least) { var boxes = [], out = []; " &
     "document.querySelectorAll(sel + ' .cell i b').forEach(function(b) { " &
@@ -744,8 +806,8 @@ proc runSuite() {.async.} =
   expectThat wrapped.len >= WRAPPED_LEAST,
       "bars of sample that wrap at " & WIDTH_WRAPPED & " meet floor: " & $wrapped.len
   expectThat $labelsAmiss("#editor") == "",
-      "with no choice, each bar shows one label, on line of its widest piece: " &
-      $labelsAmiss("#editor")
+      "with no choice, each bar shows one label, on line of its widest piece, and … on each " &
+      "other piece: " & $labelsAmiss("#editor")
   expectThat $labelsCrowded("#editor", LABELS_APART_LEAST) == "",
       "with no choice and lines that wrap, labels of one row stand apart: " &
       $labelsCrowded("#editor", LABELS_APART_LEAST)
@@ -755,11 +817,12 @@ proc runSuite() {.async.} =
     await rowsStilled()
     expectThat $labelsAmiss("#editor") == "",
         "with last word of wrapped bar chosen, each bar shows one label, on line of its widest " &
-        "piece: " & bar & ", " & $labelsAmiss("#editor")
+        "piece, and … on each other piece: " & bar & ", " & $labelsAmiss("#editor")
     editor.keyed("Escape", "Escape", false, false)
   text_column.style.maxWidth = cstring("")
   for k in 0 ..< 3: await nextFrame()
-  ended "Bar that wraps onto two lines shows its label once, on line of its widest piece"
+  ended "Bar that wraps onto two lines shows its label once, on line of its widest piece, and " &
+      "… on each other piece"
 
   # pa nu ganlo le karda ca lo nu le cmene cu muvdu cu rinka no srera
   for wait in [2, 4, 8]:
@@ -778,27 +841,33 @@ proc runSuite() {.async.} =
   # ro linji cu jarco le smuni .a le klesi be vo'a to `D1` pe `#1186` toi
   drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
   await settled()
+  # pa linji poi ponse le cmene be pa linji poi ke'a vasru cu jarco le selci'a be ro valsi pe vo'a
+  #   .i va'o lo nu ri go'i ji'a kei le linji cu jarco no cmene to `#1186` toi
+  #   .i le kunti selci'a cu sinxa lo nu no cmene cu se jarco
   let
     labeled = [(Category.Selbri, wordAt("viska"), "see", "selbri"),
-        (Category.Tanru, wordAt("melbi"), "nest", "tanru"),
+        (Category.Tanru, wordAt("melbi"), "beautiful nest", "tanru"),
         (Category.Unit, wordAt("melbi"), "beautiful", "tanru pagbu"),
-        (Category.Bridi, wordAt("mi"), "see", "bridi"),
-        (Category.Clause, wordAt("poi"), "see", "poi"),
-        (Category.Abstraction, wordAt("nu"), "come", "nu"),
-        (Category.Selbri, wordAt("nu"), "come", "selbri"),
-        (Category.Tagged, wordAt("fi"), "x3 origin", "tcita sumti"),
+        (Category.Bridi, wordAt("mi"), "me see", "bridi"),
+        (Category.Clause, wordAt("poi"), "", "poi"),
+        (Category.Abstraction, wordAt("nu"), "event: come market", "nu"),
+        (Category.Selbri, wordAt("nu"), "", "selbri"),
+        (Category.Tagged, wordAt("fi"), "", "tcita sumti"),
         (Category.Sumti, wordAt("mi"), "x1 seer", "sumti"),
         (Category.Free, wordAt("coi"), "greetings", "zifre"),
         (Category.Number, wordAt("pa"), "1", "namcu")]
-  for (category, first, gloss, role) in labeled:
-    expectThat labelDrawn(category, first) == gloss,
-        "meaning of bar is its place or gloss: " & gloss
-  # ro linji poi ponse lo smuni cu jarco ri ca lo nu no da cu se cuxna to `#1186` toi
   await rowsStilled()
+  for (category, first, gloss, role) in labeled:
+    let bar = barInnermost(category, first)
+    expectThat $labelShown("#editor", bar) == gloss,
+        "meaning of bar is its place, gloss or words, or nothing where it repeats: " & gloss &
+        ", " & $labelShown("#editor", bar)
+  # ro linji poi ponse lo smuni cu jarco ri ca lo nu no da cu se cuxna to `#1186` toi
   let bars_named = ($barsNamed("#editor")).split(' ')
   for k in 0..<current().bars.len:
-    expectThat (labelAt(k).len > 0) == ($k in bars_named),
-        "with no choice, bar shows its meaning where it has one: " & $k & ", " & labelAt(k)
+    expectThat (labelAt(k).len > 0 and sameAt(k) < 0) == ($k in bars_named),
+        "with no choice, bar shows its meaning where it has one that repeats no bar it holds: " &
+        $k & ", " & labelAt(k)
   expectThat $labelsCrowded("#editor", LABELS_APART_LEAST) == "",
       "with no choice, labels of one row stand apart: " &
       $labelsCrowded("#editor", LABELS_APART_LEAST)
@@ -817,6 +886,7 @@ proc runSuite() {.async.} =
   # pa linji poi pa cmavo be lo gerna cu krasi ke'a cu jarco le smuni be le se vasru be vo'a
   #   .i lo jufra .e lo linji be zo nu cu jarco le smuni be le bridi pe vo'a
   #   .i pa sumti poi pa tcita cu lidne ke'a cu jarco le smuni be le sumti pe vo'a
+  #   .i va'o lo nu le smuni cu du le cmene be pa linji poi ke'a vasru kei le linji na jarco ri
   var held_checked = 0
   for text in TEXTS_HELD:
     drawn(cstring(text).toModel(true), none((int, int, bool)))
@@ -833,9 +903,15 @@ proc runSuite() {.async.} =
       for kid, inside in model.bars:
         if inside.parent == k and Category(inside.category) in held and labelAt(kid).len > 0:
           labels.add labelAt(kid)
-      expectThat labelAt(k).len > 0 and labelAt(k) == labels.join(" · "),
-          "bar that structure word heads shows meaning of what it holds: " & text & ", " &
-          labelAt(k) & ", " & labels.join(" · ")
+      let joined = labels.join(" · ")
+      if joined notin labels:
+        expectThat labelAt(k).len > 0 and labelAt(k) == joined,
+            "bar that structure word heads shows meaning of what it holds: " & text & ", " &
+            labelAt(k) & ", " & joined
+      else:
+        expectThat labelAt(k) != joined or sameAt(k) >= 0,
+            "bar that structure word heads repeats no label of bar it holds: " & text & ", " &
+            labelAt(k)
       inc held_checked
   expectThat held_checked >= HELD_LEAST,
       "bars that structure word heads meet floor: " & $held_checked
@@ -845,6 +921,54 @@ proc runSuite() {.async.} =
   expectThat labelDrawn(Category.Tagged, wordAt("ne'i")) == "within",
       "tag of BAI keeps its own gloss: " & labelDrawn(Category.Tagged, wordAt("ne'i"))
   ended "Each bar gives its meaning, or with Alt+M its role, as Architect chose in #1186"
+
+  # pa linji poi ponse le cmene be pa linji poi ke'a vasru cu jarco no cmene to `#1186` toi
+  #   .i le linji poi zvati le traji nenri cu jarco le cmene
+  var repeats_checked = 0
+  for text in @[TEXT_RELATIVE, TEXT_PHRASE, TEXT_LONG] & @TEXTS_HELD:
+    drawn(cstring(text).toModel(true), none((int, int, bool)))
+    await settled()
+    await rowsStilled()
+    let model = current()
+    for k in 0..<model.bars.len:
+      let same = sameAt(k)
+      if same < 0:
+        for inside in 0..<model.bars.len:
+          if not model.isInside(inside, k) or labelAt(k).len == 0: continue
+          expectThat labelAt(inside) != labelAt(k),
+              "bar with no mark of repeat repeats no label of bar it holds: " & text & ", " &
+              labelAt(k)
+        continue
+      inc repeats_checked
+      expectThat $labelShown("#editor", k) == "" and model.isInside(same, k) and
+          labelAt(same) == labelAt(k) and $labelShown("#editor", same) == labelAt(same),
+          "bar that repeats label of bar it holds shows none, and bar it holds shows it: " & text &
+          ", " & labelAt(k)
+  expectThat repeats_checked >= REPEATS_LEAST,
+      "bars that repeat label of bar they hold meet floor: " & $repeats_checked
+  # pa linji poi ponse le cmene be pa linji poi ke'a vasru cu jarco le selci'a be ro valsi pe vo'a
+  #   .i zo nu cu jmina `event:`
+  #   .i zo du'u cu jmina `fact:`
+  drawn(cstring(TEXT_PHRASE).toModel(true), none((int, int, bool)))
+  await settled()
+  await rowsStilled()
+  for (category, word, phrase) in PHRASES:
+    let bar = barInnermost(category, wordAt(word))
+    expectThat $labelShown("#editor", bar) == phrase,
+        "bar that would repeat shows gloss of its words: " & phrase & ", " &
+        $labelShown("#editor", bar)
+  # le klani be lo lerfu pe pa cmene na zmadu `LABEL_MOST`
+  drawn(cstring(TEXT_LONG).toModel(true), none((int, int, bool)))
+  await settled()
+  await rowsStilled()
+  var is_cut = false
+  for k in 0..<current().bars.len:
+    let shown = $labelShown("#editor", k)
+    expectThat shown.runeLen <= LABEL_MOST,
+        "label holds at most " & $LABEL_MOST & " letters: " & shown
+    if shown.endsWith("…"): is_cut = true
+  expectThat is_cut, "label of long sentence stops at cap and ends with …"
+  ended "Bar whose label repeats bar it holds shows gloss of its words, or no label"
 
   # `Alt+←` .e `Alt+→` cu cuxna lo pagbu poi zvati le re mlana be le se cuxna
   drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
