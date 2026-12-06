@@ -775,6 +775,13 @@ func sections(source: string): seq[string] =
     result[d] = section
 
 
+func linesDocType*(source: string): seq[int] =
+  ## Read zero-based line opening doc of each type holding doc in its place, so reader of verbs
+  ##   holds that doc to `Define` (VI.1; `verbs.nim`).
+  for p in source.placements:
+    if p.kind == KindName.Type and p.doc >= 0: result.add p.doc
+
+
 func ownership(source: string, found: seq[Placement]): tuple[owned: seq[bool], heading: int] =
   ## Read each line of `##` doc that declaration of `found` holds in place, or that routine holds,
   ##   operator among them, whose name no declaration reads; and first line holding code or
