@@ -4192,8 +4192,9 @@ suite "Hooks":
 
   test "number under `#` of each table of claims of block is digits alone, from 1 (#1028)":
     # Case as found (finding 5 of critic of follow-up round): row `6.` of criteria beside row `6`,
-    #   and row of criteria with no number, passed, so two criteria could name one claim. Domain:
-    #   each cell that is no digits alone, or 0, under `#` of each table of claims of block.
+    #   and row of criteria with no number, passed, so two criteria could name one claim.
+    #   Domain: each cell that is no digits alone, or 0, under `#` of each table of claims of
+    #   block.
     const
       number = "row of table of judgements or estimates of block opens with number of its own " &
         "under `#`, as digits alone, from 1 (GUIDE.md, Prediction, critic and reflection); got `"

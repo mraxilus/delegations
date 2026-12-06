@@ -269,7 +269,7 @@ proc restoreNode*(root: string, target: Target): seq[Finding] =
   ## Restore project's node tools from its lock, as Atlas restores its Nim ones.
   ##   `npm ci` rather than `install`: it installs exactly what lock names and fails where
   ##   manifest and lock disagree, which is same contract `atlas changed` holds Nim side to.
-  ##   koch resolves Nim compiler it lacks and will not fetch node, so absent npm is finding
+  ##   Koch resolves Nim compiler it lacks and will not fetch node, so absent npm is finding
   ##   naming it rather than skip: check nobody notices doing nothing is worse than none.
   echo "== " & target.directory
   if findExe("npm").len == 0:

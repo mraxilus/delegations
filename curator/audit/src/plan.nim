@@ -45,8 +45,8 @@ import ./[
 const  #  TODO: Document.
   FILES_CHECKER* = ["koch.nim", "koch.nim.cfg"]  ## List root files driving every project's checks.
   DAYS_RECENT* = 7
-    ## Count days `--recent` looks back over, matching weekly cron in `check.yml`. Both are named
-    ## once; changing one means changing other, which CURATOR.md duty 9 says.
+    ## Count days `--recent` looks back over, matching weekly cron in `check.yml`.
+    ##   Both are named once; changing one means changing other, which CURATOR.md duty 9 says.
   DIRECTORY_CHECKER* = DIRECTORY_DRIVER & "/src"
     ## Name folder of check sources driving every project; same folder as driver project, by
     ##   coincidence of koch compiling exactly what it drives.
@@ -203,7 +203,7 @@ proc systemRepository*(
   ##   finding naming each driver that fails.
   ##   Answer to "what must be installed before any of this runs" is one command rather than
   ##   prose somewhere, which is what rule koch enforces asks of every project, koch included.
-  ##   koch's own are unconditional; project's arrive by that project declaring them, so caller
+  ##   Koch's own are unconditional; project's arrive by that project declaring them, so caller
   ##   naming one project gets that project's alone and is served by `packagesSystem`.
   for (package, _) in SYSTEM_KOCH: result.packages.add package
   let (packages, failed) = packagesSystem(root, tree, directories)

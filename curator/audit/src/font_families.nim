@@ -51,9 +51,10 @@ const  #  TODO: Document.
   SANS* = "Noto Sans"  ## Name family X.8 gives body and interface text.
   MONO* = "Commit Mono"  ## Name family X.8 gives code, data and figures.
   FAMILIES* = [SERIF, SANS, MONO]
-    ## List every family X.8 admits, in role order. Match is by prefix, so target's own
-    ## `@font-face` alias -- `Noto Sans UI`, `Noto Sans Math` -- is same family named for
-    ## its subset rather than second family smuggled in.
+    ## List every family X.8 admits, in role order.
+    ##   Match is by prefix, so target's own `@font-face` alias -- `Noto Sans UI`,
+    ##   `Noto Sans Math` -- is same family named for its subset rather than second family
+    ##   smuggled in.
   HOSTS* = [
     "fonts.googleapis.com",
     "fonts.gstatic.com",
@@ -61,20 +62,22 @@ const  #  TODO: Document.
     "fonts.bunny.net",
     "cdnjs.cloudflare.com/ajax/libs/font",
   ]
-    ## List font hosts page must not link. Build fetching font face and embedding it is not here:
-    ## that is build's own business and viewer never reaches it (as with `assets`).
+    ## List font hosts page must not link.
+    ##   Build fetching font face and embedding it is not here: that is build's own business and
+    ##   viewer never reaches it (as with `assets`).
   LIGATURES* = ["font-variant-ligatures", "font-feature-settings"]
     ## List properties that can enable `calt`; either satisfies ligature rule.
   MARK = "font-family"  ## Name declaration naming family list outright.
   SHORTHAND = "font"
-    ## Name declaration naming family list last, after size and line height. `design/page.nim`
-    ## writes every stack this way, and check reading `font-family` alone passed it.
+    ## Name declaration naming family list last, after size and line height.
+    ##   Page of `design/page.nim` writes every stack this way, and check reading `font-family`
+    ##   alone passed it.
   SHAPES = [
     "normal", "italic", "oblique", "bold", "bolder", "lighter", "small-caps", "caption",
     "icon", "menu", "message-box", "small-caption", "status-bar",
   ]
-    ## List shorthand tokens standing before family list; token carrying digit is size or weight
-    ## and is dropped by same rule.
+    ## List shorthand tokens standing before family list.
+    ##   Token carrying digit is size or weight, and is dropped by same rule.
   DEFERS* = ["inherit", "initial", "unset", "revert"]
     ## List values naming no family at all: each defers to what cascade already settled, which
     ##   this check has read where it was set.
@@ -89,8 +92,9 @@ const  #  TODO: Document.
     "serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui",
     "ui-serif", "ui-sans-serif", "ui-monospace", "ui-rounded",
   ]
-    ## List CSS keywords naming no family. First-family rule rejects these too: keyword resolves to
-    ## whatever viewer has, which is precisely what X.8 forbids.
+    ## List CSS keywords naming no family.
+    ##   First-family rule rejects these too: keyword resolves to whatever viewer has, which is
+    ##   precisely what X.8 forbids.
 
 
 func isFamily*(name: string): bool =

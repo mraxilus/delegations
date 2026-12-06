@@ -199,7 +199,7 @@ suite "numbers as Metaculus":
 
   test "floor holds each inner bucket to cap of 0.2, as copy in Python gives it":
     # Step of curve may pass 0.2 and still lie under 0.59 (`validateUserQuantileData`). Copy in
-    #   Python finds 4 buckets at cap, whose mass 0.2 scores near 100 × ln(0.2 / 0.0045) / 2.
+    #   Python finds 4 buckets at cap, whose mass 0.2 scores near `100 × ln(0.2 / 0.0045) / 2`.
     check initNumber(TEXT_COST, 0.40, 0.45, 0.50, 0.45, confidence = 0.9).scoreNumber
       .isNearNumber(189.71200628858753)  # bucket 67, at cap
     check initNumber(TEXT_COST, 0.40, 0.45, 0.50, 0.42, confidence = 0.9).scoreNumber
@@ -609,7 +609,7 @@ suite "spread of each kind":
 suite "figures of tree":
   test "verb and start read each log of tree, and name fault of tree, row or field":
     # `koch figures` prints `linesTree`, and `start` prints `ratesTree`, so suite runs both over
-    #   tree of its own; each band of one claim is Beta(2, 1) or Beta(1, 2), solved by hand.
+    #   tree of its own; each band of one claim is `Beta(2, 1)` or `Beta(1, 2)`, solved by hand.
     let
       root = createTempDir("figures_", "_tree")
       log = root / PATH_LOG_CURATOR
