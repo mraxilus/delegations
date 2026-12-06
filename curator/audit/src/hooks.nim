@@ -3460,6 +3460,76 @@ func checkReflections(subagents: Subagents; kinds: openArray[string]): seq[Findi
     result.add findingsReflection(reflection.text, taken)
 
 
+func valuesTime(text: string): seq[Value] =
+  ## Read each value of time text gives, as cell reads it (`valueAt`), opening after no letter,
+  ##   digit or mark of value; so `5 seconds` and `12 m` give none, as SI writes `5 s`.
+  for at in 0 ..< text.len:
+    if text[at] notin Digits or
+        (at > 0 and text[at - 1] in Letters + Digits + {MARK_COST, POINT_DECIMAL, ','}):
+      continue
+    let value = text.valueAt(at)
+    if value.isSome and value.get.unit == UnitNumber.Time: result.add value.get
+
+
+func textTime(minutes: float): string =
+  ## Write time in minutes as SI writes it: seconds below one minute, else minutes, to one place.
+  let (amount, symbol) = (if minutes < 1: (minutes * 60, "s") else: (minutes, "min"))
+  var digits = amount.formatFloat(ffDecimal, 1)
+  digits.removeSuffix(".0")
+  digits & " " & symbol
+
+
+func textRange(estimate: Estimate): string =
+  ## Write 5th and 95th percentiles of estimate of time as range, symbol once where both share it.
+  let
+    low = estimate.low.textTime.rsplit(' ', maxsplit = 1)
+    high = estimate.high.textTime
+  (if high.endsWith(" " & low[1]): low[0] else: low.join(" ")) & WORD_RANGE & high
+
+
+func checkWorking*(message: string; subagents: Subagents; kinds: openArray[string]): seq[Finding] =
+  ## Report working line that gives no time, or no median and range of time that prediction of
+  ##   call of current model turn estimates (`D1 a` and `D2 a` of #1214).
+  ##   Working line is last line holding text, whatever turn did, as sign-off takes shape check.
+  ##   Line needs one time at least: reader holds one for each wait it names, as hook cannot tell
+  ##     waits apart.
+  ##   Call in background of current turn runs past it, so line gives median and range of its
+  ##     estimate of time, as block that call took gives them (`blocksTaken`). Foreground call
+  ##     ends inside turn; call of earlier turn waits less than its block says, so delegate gives
+  ##     its own time, with its basis.
+  let last = message.strip.splitLines[^1].strip
+  if not last.startsWith(LABEL_WORKING): return
+  let named = last[LABEL_WORKING.len .. ^1].strip
+  if named.valuesTime.len == 0:
+    return @[finding(
+      "",
+      0,
+      Check.WorkingTime,
+      "Working line gives expected time of each wait it names, as `about 6 min` (GUIDE.md, " &
+        "The sign-off); got `" & named & "`.",
+    )]
+  let
+    taken = subagents.blocksTaken(kinds)
+    current = subagents.turns - 1
+  for k, call in subagents.calls:
+    if call.place.turn != current or call.is_foreground or taken[k] < 0: continue
+    let timed = subagents.predictions[taken[k]].text.forecasts
+      .filterIt(it.estimate.isSome and it.estimate.get.unit == UnitNumber.Time)
+    if timed.len == 0: continue
+    let estimate = timed[0].estimate.get
+    if named.valuesTime.anyIt(it.isAmount(estimate.median, estimate.unit)) and
+        named.isRanging(estimate):
+      continue
+    result.add finding(
+      "",
+      0,
+      Check.WorkingTime,
+      "Working line gives median `" & estimate.median.textTime & "` and range `" &
+        estimate.textRange & "` of time that prediction of `" & call.kind & "` estimates " &
+        "(GUIDE.md, The sign-off); got `" & named & "`.",
+    )
+
+
 func checkBlocks*(subagents: Subagents; kinds: openArray[string]): seq[Finding] =
   ## Report what `stop` holds of prediction, critic and reflection at end of each model turn,
   ##   whether or not turn pushed or posted.

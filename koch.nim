@@ -371,6 +371,7 @@ proc runHook(root, event, input: string): int =
       found.add checkReferencesBare(turn.text)
       found.add checkLinksReference(turn.text)
       found.add checkEndTurn(turn.text, branch_root, turn.calls.isTurnWriting, terms)
+      found.add checkWorking(turn.text, turn.subagents, kinds)
       # Merge commit names its pull request, so group of earlier sign-off may drop once main
       #   holds it; first-parent subjects are main's own, and failure of git reads as none.
       if turn.isSignoffEarlier and turn.text.isSignoff:
