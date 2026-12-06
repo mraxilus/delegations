@@ -24,6 +24,7 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   VerbsUsage = "usage verbs"  ## Usage text prints each verb dispatch names.
   TableVerbs = "verbs table"  ## Checks table rows each verb koch dispatches, and no other.
   MentionVerb = "verb mention"  ## Mention of verb names one koch dispatches.
+  RuleCited = "cited rule"  ## Rule cited, as `VI.5`, stands in articles it is held to.
   SectionCited = "cited section"  ## Section cited stands in file cited.
   LengthLog = "log length"  ## Log of claims holds at most `ROWS_LOG` rows.
   FormLog = "log form"  ## Log of claims reads as reader of figures reads it.
