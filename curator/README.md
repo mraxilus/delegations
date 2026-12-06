@@ -8,6 +8,9 @@ project carries README.md, PROVENANCE.md, GLOSSARY.md, `<project>.nimble` and `t
 `knoller` holds the fixers of `koch fix` and the checks of the static pass that read one file
 alone. It holds the compiler that serves each pin too. `audit` imports it by a relative path.
 
+`crier` holds the renderer of findings. It prints each finding of a tool in one of the two forms of
+STYLE.md §3. Knoller, `audit` and `koch.nim` import it by a relative path.
+
 `assayer` runs each test file under each configuration of its testament header, with all the
 runs in parallel. It requires knoller as a package, for the compiler of each pin, and its
 `atlas.lock` pins the commit of knoller that it builds with.

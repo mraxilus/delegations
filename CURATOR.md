@@ -95,6 +95,7 @@ Every rule below serves it:
 | `curator/probe/` | Domain-neutral worked example of the project shape | curator |
 | `curator/knoller/` | Fixers and checks of style, for any repository | curator |
 | `curator/assayer/` | Runner of each test file under each configuration, in parallel | curator |
+| `curator/crier/` | Renderer of each finding, in two forms, for any tool | curator |
 | `curator/<project>/` | Any other curator project, same shape | curator |
 | `contributor/README.md` | Contributor root index | curator |
 | `contributor/<domain>/README.md` | Domain name and theme | curator |
