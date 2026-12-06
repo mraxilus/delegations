@@ -3955,18 +3955,18 @@ heading is present, and else the last line.
   turn that reaches its stop by a change of label or draft alone is not asked for one.
 
 **The working line gives the expected time of each wait, as SI writes it (`D1 a`, `D2 a` and
-`D4 a` of #1214).** A line with no time hides whether a wait is short. `stop` reads the last line
-that opens `**Working:**`, whatever its turn did, and asks for one time at least. Where two or
-more waits run, a table right above the line gives each one, with its expected time and 90% range.
-The line then gives a time no shorter than the longest row, a bound that waits at once and in a
-row both meet. Its line or row gives the median and range of each prediction of time that a call
-in the background of the turn took.
+`D4 a` of #1214).** A line with no time hides whether a wait is short. `stop` asks for one time at
+least in the last line, where it opens `**Working:**`. Where two or more waits run, a table right
+above the line gives each one, with its expected time and 90% range. The first time of the line is
+no shorter than the longest row, a bound that waits at once and in a row both meet. The line or row
+of a background call of the turn gives the median and range of the last time estimate of its block.
 
-- Verified by `suites/test_hooks.nim`, for minutes, hours and seconds, and for a call of an earlier
-  turn. `5 seconds` and `12 m` read as no time, and a table out of shape is refused.
+- Verified by `suites/test_hooks.nim`, for minutes, hours, seconds and tables. `5 seconds` and
+  `12 m` read as no time, and a table out of shape is refused.
 - Cost: the hook cannot count waits, so it asks for one time in the line, and never a table.
-- Cost: a call of an earlier turn, or one in the foreground, takes no demand from its prediction.
-  The first has run part of its time, and the second ends inside its turn.
+- Cost: a call of an earlier turn, in the foreground, or handed back takes no demand, since it
+  ran part of its time or ended.
+- Cost: the hook reads the last line alone, so a working line that wraps ends no turn.
 
 **Each message that holds a sign-off takes the shape check, whatever its turn did.** The
 Architect ruled this on #844, since a sign-off can close a turn that wrote nothing, as one after
