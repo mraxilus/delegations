@@ -4392,10 +4392,10 @@ plain or in a bold form of `FORMS_LABEL` (comments 7022872980 and 7027197745). S
   and the text need not name it. A number of bullets takes the last three numbers and unit of its
   text, and its result alike. So one claim in either form gives one row but its text, with a result
   of the form of the tables. The scorer reads the unit of an older row from its text.
-- A row takes the cause of a miss, or of a hit at 60% or less, from its cell under `Cause`. The hook
-  refuses such a row with no cause, so an analysis can find what makes forecasts fail (#1216).
-- `Cause` stays out of each form. It keeps why the forecast failed apart from `Result` (XII.14).
-  Rejected: a table `| # | Cause |`, which no bullet names. Cost: older rows hold no cause.
+- A row takes the cause of a miss, or of a hit at 60% or less, under `Cause`, apart from `Result`
+  (XII.14, #1216). The hook refuses an empty cell or a placeholder, as `-` (IV.4).
+- `Cause` stays out of each form, as a table with no such row needs none. Rejected: a table
+  `| # | Cause |`, which the hook reads as claims. Cost: older rows hold no cause.
 - Verified by `suites/test_claims_log.nim`, over a `reviewer` and `critic`, a `critic`, three calls
   of one claim, the case as found, and one claim in both forms. By hand on 2026-11-20,
   `koch hook stop` at `176d9e7a` read the input `effort` of a background call on #963. Assumed: so
@@ -4457,10 +4457,10 @@ hook needs no library and no `protoc` at each stop, and one row stays one line, 
   Rejected: tokens summed from the transcript of a subagent, whose cost needs a price in code.
 - Cost: a cell that `stop` refuses gives no row until a reflection quotes its claim whole. A refused
   result keeps its row with no outcome, as the result written again has the same key (by hand,
-  `appendClaims`, 2026-11-27). A claim in blocks of calls of one kind takes the latest, so a replay
-  at another level needs its own reflection. Rows outside the tree are lost if the machine ends
-  before `koch claims`. Whether GitHub merges by `union` is unmeasured, so a branch it refuses
-  merges `main` itself.
+  `appendClaims`, 2026-11-27). So does a refused cause. A claim in blocks of calls of one kind
+  takes the latest, so a replay at another level needs its own reflection. Rows outside the tree are
+  lost if the machine ends before `koch claims`. Whether GitHub merges by `union` is unmeasured, so
+  a branch it refuses merges `main` itself.
 
 **`claimLine` reads each row back by hand, as D1 a of #964 rules (comment 7189788889).** A row that
 names no marker reads as marked by the delegate, and `priorLine` reads a prior the same way.
