@@ -110,6 +110,11 @@ proc cramped(selector, height: cstring): int {.importjs: "(function(s, h) { " &
     "})(#, #)".}
   ## lo klani be lo pagbu be le liste poi lo se vasru be ke'a cu dukse le ka clani
   ##   .i le liste cu se cmalu ze'a lo nu kancu
+proc barsHidden(): int {.importjs: "Array.from(document.querySelectorAll(" &
+    "'.editor [data-b]')).filter(function(n) { var cell = n.closest('.cell'); " &
+    "return n.getBoundingClientRect().height === 0 || " &
+    "(cell && getComputedStyle(cell).visibility === 'hidden'); }).length".}
+  ## lo klani be lo pagbu be lo linji poi le se ciska cu mipri ke'a
 proc visibility(selector: cstring): cstring {.importjs:
     "getComputedStyle(document.querySelector(#)).visibility".}
   ## le selci'a pe `visibility` pe le dacti poi mapti `selector`
@@ -500,15 +505,8 @@ proc runSuite() {.async.} =
     second = current().words.len - 1
   discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $seen & "\"]")).click()
   expectThat shownAll("#trail button")[0] == "sentence 1", "trail opens with sentence of word"
-  let
-    column_seen = DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $seen & "\"]")).closest(
-        cstring(".tk"))
-    column_second = DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $second & "\"]")).closest(
-        cstring(".tk"))
-  expectThat attributed(".page", "class").contains("structured") and
-      column_second.classList.contains(cstring("away")).to(bool) and
-      not column_seen.classList.contains(cstring("away")).to(bool),
-      "text shows bars of sentence of structure alone"
+  expectThat attributed(".page", "class").contains("structured") and barsHidden() == 0,
+      "each sentence keeps its bars while structure shows"
   expectThat not DOCUMENT.querySelector("#view-boxes .n.here").isNull, "box of word is marked"
   expectThat shownAll("#view-boxes .lab").anyIt(it == "x2 of djica"),
       "box of sumti names its place of brivla"
@@ -524,9 +522,7 @@ proc runSuite() {.async.} =
       "click on box opens card of its bar"
   discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $second & "\"]")).click()
   expectThat shownAll("#trail button")[0] == "sentence 2", "trail follows word into sentence 2"
-  expectThat column_seen.classList.contains(cstring("away")).to(bool) and
-      not column_second.classList.contains(cstring("away")).to(bool),
-      "bars follow word into sentence 2"
+  expectThat barsHidden() == 0, "each sentence keeps its bars once word moves into sentence 2"
   discard DOCUMENT.getElementById("tab-tree").click()
   expectThat attributed("#tab-tree", "aria-selected") == "true" and
       not DOCUMENT.getElementById("view-tree").hidden.to(bool) and
@@ -544,7 +540,7 @@ proc runSuite() {.async.} =
       "structure with no card hides hint of card, and text stays where it was"
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   expectThat DOCUMENT.getElementById("structure").hidden.to(bool), "Alt+U hides structure"
-  expectThat visibility(".side") == "visible" and queryAll("#editor .tk.away").len == 0 and
+  expectThat visibility(".side") == "visible" and barsHidden() == 0 and
       not attributed(".page", "class").contains("structured"),
       "text takes back place of card and each bar once structure hides"
   editor.keyed("Escape", "Escape", false, false)
@@ -566,9 +562,7 @@ proc runSuite() {.async.} =
   expectThat shownAll("#trail button").len > 0 and shownAll("#trail button")[0] == "sentence 1" and
       not shown("#view-boxes").contains("dunda"),
       "structure reads first sentence of sample, and no word of text before it"
-  let column_first = DOCUMENT.querySelector("#editor [data-w=\"0\"]").closest(cstring(".tk"))
-  expectThat not column_first.classList.contains(cstring("away")).to(bool),
-      "first word of sample keeps its bars"
+  expectThat barsHidden() == 0, "each word of sample keeps its bars"
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   ended "Sample read while structure shows gives structure of its first sentence"
 
