@@ -14,9 +14,14 @@ func found(source: string): seq[(int, string, bool)] =
 
 func isPlaced(source: string): bool =
   ## Decide whether column of each doc reader reports stands under its word, or, where doc
-  ##   opens with no word, past its marker and spaces.
+  ##   opens with no word, on first character past its marker and spaces, or past its quote.
   let lines = source.split('\n')
-  source.docsUnverbed.allIt(lines[it.line][it.column ..< it.column + it.word.len] == it.word)
+  for d in source.docsUnverbed:
+    let line = lines[d.line]
+    if d.word.len > 0 and line[d.column ..< d.column + d.word.len] != d.word: return false
+    if d.word.len == 0 and (line[d.column - 1] notin {' ', '"'} or line[d.column] == ' '):
+      return false
+  true
 
 
 suite "Verbs of docs":
@@ -79,12 +84,27 @@ suite "Verbs of docs":
     check source.isPlaced
 
 
-  test "generated doc opens with verb too, read from its first line":
+  test "generated doc opens with verb too, read from its first line holding text":
     # Case of #1165: VI.1 has generator carry its docs through required parameter, so emitted doc
-    #   is doc too. Domain: one literal passing, one opening noun phrase.
+    #   is doc too. Domain: plain and triple-quoted literal, each passing and opening noun phrase;
+    #   literal opening with name in backticks; chain opening with empty literal, empty literal
+    #   and escaped quote.
     const source =
-      "emitConst(\"A\", docs = \"Bound width.\")\n" & "emitConst(\"B\", docs = \"Width of row.\")\n"
-    check source.found == @[(1, "Width", false)]
+      "emitConst(\"A\", docs = \"Bound width.\")\n" &
+      "emitConst(\"B\", docs = \"Width of row.\")\n" &
+      "emitConst(\"C\", docs = \"\"\"\nBound height.\"\"\")\n" &
+      "emitConst(\"D\", docs = \"\"\"\nHeight of row.\"\"\")\n" &
+      "emitConst(\"E\", docs = \"`x` of row.\")\n"
+    check source.found == @[(1, "Width", false), (5, "Height", false), (6, "", false)]
+      # triple-quoted literal drops its first newline, so first line holding text is doc's
+    check source.isPlaced
+    const chained =
+      "emitConst(\"F\", docs = \"\" &  # Width of note.\n  \"Width of row.\")\n" &
+      "emitConst(\"G\", docs = \"\")\n" &
+      "emitConst(\"H\", docs = \"\\\"Width\\\" of row.\")\n"
+    check chained.docsUnverbed.mapIt((it.line, it.column, it.word)) ==
+      @[(0, 22, "Width"), (2, 22, ""), (3, 22, "")]
+      # word outside first literal, or behind escape, takes first byte of literal
 
 
   test "list holds each verb once, in lowercase and in order, and no word opening noun phrase":
