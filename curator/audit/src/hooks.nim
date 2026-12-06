@@ -16,8 +16,10 @@
 ##     earlier model turn naming that kind predicts with no subagent started between them,
 ##     report of critic, reviewer, researcher, surveyor or driver with no reflection after it,
 ##     cell of reflection that is neither whole claim of block call took nor `No prediction`,
-##     estimate whose text names no range of its cells, and result of estimate whose state or
-##     arrow differs from side of its value (#1175);
+##     estimate whose text names no range of its cells, result of estimate whose state or
+##     arrow differs from side of its value (#1175), and working line with no time in SI
+##     symbols, table of waits out of shape, or no median and range of prediction of time of
+##     background call of turn (#1214);
 ##     `start` prints role, read order, each finding of drift, headings of record branch works
 ##     on, and carried list; `prompt` reads each message of Architect; `push` and `msg` serve
 ##     git hooks.
@@ -55,7 +57,8 @@
 ##     one.
 ##   Delegate signs off only when done, blocked or waiting, as Architect set (GUIDE.md, Output
 ##     contract). Turn that ends while work runs closes with working line instead, naming what
-##     runs and what wakes delegate, so each state word marks stop and none means work goes on.
+##     runs, how long each wait takes, and what wakes delegate, so each state word marks stop and
+##     none means work goes on.
 ##   Sign-off covers all work since last message of Architect, as Architect ruled on #844, so
 ##     latest one is enough. Each group of pull request in last sign-off that passed comes back,
 ##     with as many items, until `main` holds its merge or sign-off shows it `closed`, whatever
