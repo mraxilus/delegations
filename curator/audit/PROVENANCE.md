@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 8213426f62361f30 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | e1ab8cbef9ae8a297414e939bb4eb66c2298aa98 |
+| Pruned  | 421b465b4de2aae94d40c54854aff952acb8c048 |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -175,12 +175,17 @@ Whitespace runs collapse, so texts compare stably.
 **The prose check reads each comment of each kind, and knoller finds the articles in it.** Nim
 source takes the check of knoller whole, which reads its comments as the fixer of articles does. The
 comments of every other kind go to that same check, so each kind reports in the same words and cites
-VI.5. The rule, its data and its fixer are in the record of knoller, under Articles. The check also
-reads rule `doc verb` of knoller, the verb that opens each doc of Nim (VI.1). A project that keeps
-its own prose takes none of these (`## Prose in its own language`).
+VI.5. The rule, its data and its fixer are in the record of knoller, under Articles.
+
+**In Nim, the check also reads the verb and the summary of each doc, and the form of each claim.**
+Rules `doc verb` and `doc summary` of knoller hold the doc (VI.1), and `comment form` holds the
+capital, period and backticks of a claim (VI.10). The last two skip fenced lines, as `koch fix`
+does. They stand in the static pass ahead of step 4 of #443 (`D1 a` there), and the outline of a
+doc (VI.2) waits with that step. A project that keeps its own prose takes backticks alone.
 
 - Verified by `suites/test_prose.nim`: a line that holds an article is reported in Nim, in cfg and
-  in TypeScript. So is a doc of Nim that opens with a noun, and each finding cites its rule.
+  in TypeScript. So is a doc of Nim that opens with a noun, and each finding cites its rule. A
+  claim with no period and a summary that runs on are reported too, off fenced lines.
 
 ## English
 
@@ -248,10 +253,9 @@ of the project that the branch names (`termsBranch`).
 **A project of `bangu` that the Architect approves keeps its records and its comments in its own
 language.** `PROJECTS_PROSE_OWN` in `prose_own.nim` names each such project, as ruling D4 a of #818
 approves `ricyso'o`. The English check reads none of its three records, and the plan reads each of
-them as code. Every other check reads the project, but the checks of articles and of the verb of
-a doc read none of its comments. So `koch fix` deletes no word of them that reads as an article.
-Its comments follow their own language for capitals and periods (VI.10), as the Architect ruled
-(D1 a on #817), and reading alone holds it.
+them as code. Of its comments, the prose check reads backticks alone (`## Prose`), so `koch fix`
+deletes no word that reads as an article. They follow their own language for capitals and periods
+(VI.10), as the Architect ruled (D1 a on #817), and reading alone holds it.
 
 **A record or a comment in another language breaks a rule of English with no fault of its own.**
 In lojban, `a` joins two names as "or" does. So the check reads `# la .alis. a la .bob. cu klama`
