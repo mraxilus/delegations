@@ -11,8 +11,8 @@ import ./shell
 
 type Card* = object  ## Define one view as home shows it.
   name*, title*, url*: string
-    ## Page name, title, and published URL; empty URL where page is unpublished.
-  figure*, measure*, text*: string  ## Headline figure, what it counts, and what view shows.
+    ## Hold page name, title, and published URL; empty URL where page is unpublished.
+  figure*, measure*, text*: string  ## Hold headline figure, what it counts, and what view shows.
 
 
 func bodyHome*(cards: openArray[Card], pin: string): string =

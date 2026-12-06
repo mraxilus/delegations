@@ -30,11 +30,11 @@ import ./[evaluation, proposal, shell]
 
 
 const  # Size nodes and gaps of graph, and name tabs of page.
-  WIDTH_NODE = 264  ## Width of one node of graph, in px.
-  HEIGHT_NODE = 72  ## Height of one node, in px: citation and two lines of title.
-  GAP_COLUMN = 84  ## Gap between columns, in px, where arrows run.
-  GAP_ROW = 20  ## Gap between rows, in px.
-  MARGIN_GRAPH = 8  ## Margin around graph, in px.
+  WIDTH_NODE = 264  ## Set width of one node of graph, in px.
+  HEIGHT_NODE = 72  ## Set height of one node, in px: citation and two lines of title.
+  GAP_COLUMN = 84  ## Set gap between columns, in px, where arrows run.
+  GAP_ROW = 20  ## Set gap between rows, in px.
+  MARGIN_GRAPH = 8  ## Set margin around graph, in px.
   TABS = [("proposals", "Proposals"), ("marginalia", "Marginalia")]
     ## Name and title of each tab of page, in order shown; first is checked at rest.
 

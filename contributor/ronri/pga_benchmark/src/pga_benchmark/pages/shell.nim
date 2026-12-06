@@ -29,16 +29,16 @@ import ../[changes, markdown]
 
 
 const  # Name tokens, marks, letters and font faces shell fills page with, and its views.
-  TOKEN_TITLE* = "@TITLE@"  ## Token page's title replaces.
-  TOKEN_BODY* = "@BODY@"  ## Token rendered body replaces.
-  TOKEN_EMBED* = "@EMBED:"  ## Opening of token one font face replaces, closed by `@`.
-  MARKS_UNDER = [0x0331, 0x0332]  ## Bar marks font draws under base: macron below, low line.
-  MARKS_OVER = [0x0304, 0x0305]  ## Bar marks font draws over base: macron, overline.
-  BOLD_FIRST = 0x1D400  ## First mathematical bold Latin letter, `𝐀`.
-  BOLD_LAST = 0x1D433  ## Last mathematical bold Latin letter, `𝐳`.
-  BOLD_LOWER = 0x1D41A  ## Mathematical bold small `𝐚`; capitals stand before it.
-  LETTERS_TALL = "bdfhijklt"  ## Small letters whose ascender or dot rises over x-height.
-  ELEMENTS_KEPT = ["svg", "script", "style"]  ## Elements whose content passes unmarked.
+  TOKEN_TITLE* = "@TITLE@"  ## Mark token page's title replaces.
+  TOKEN_BODY* = "@BODY@"  ## Mark token rendered body replaces.
+  TOKEN_EMBED* = "@EMBED:"  ## Open token one font face replaces, closed by `@`.
+  MARKS_UNDER = [0x0331, 0x0332]  ## List bar marks font draws under base: macron below, low line.
+  MARKS_OVER = [0x0304, 0x0305]  ## List bar marks font draws over base: macron, overline.
+  BOLD_FIRST = 0x1D400  ## Mark first mathematical bold Latin letter, `𝐀`.
+  BOLD_LAST = 0x1D433  ## Mark last mathematical bold Latin letter, `𝐳`.
+  BOLD_LOWER = 0x1D41A  ## Mark mathematical bold small `𝐚`; capitals stand before it.
+  LETTERS_TALL = "bdfhijklt"  ## List small letters whose ascender or dot rises over x-height.
+  ELEMENTS_KEPT = ["svg", "script", "style"]  ## List elements whose content passes unmarked.
   FONT_FACES* = [
     "commit-mono-latin-400-normal.woff2",
     "NotoSans-Regular.ttf",
@@ -47,14 +47,14 @@ const  # Name tokens, marks, letters and font faces shell fills page with, and i
     "NotoSansSymbols2-Regular.ttf",
     "NotoSerif-SemiBold.ttf",
   ]
-    ## Font faces pages draw with: Article X.8's three families, plus maths and symbols.
+    ## List font faces pages draw with: Article X.8's three families, plus maths and symbols.
     ##   Maths and symbols are what notation needs (`𝐆`, `⟑`, `★`).
     ##   Each Noto font face ships whole, as TrueType of its own release, never as subset (X.8).
     ##     Commit Mono is no Noto, so its Latin subset stays.
     ##   Same six as `pga_visualiser` page, from same store.
   VIEWS* = [("home", "PGA benchmark"), ("progress", "Progress"), ("docket", "Performance"),
     ("proposals", "Proposals")]
-    ## Page name and title of home and of each view, in order bar shows them.
+    ## Pair page name with title for home and each view, in order bar shows them.
     ##   Performance keeps page name `docket`, and Proposals keeps `proposals`, so URLs stay.
   SKELETON_HOST* = (
     "<!doctype html><html><head><meta charset=\"utf-8\">" &
