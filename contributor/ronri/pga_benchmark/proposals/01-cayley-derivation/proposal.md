@@ -7,7 +7,8 @@ rule, the new `applyMap`, puts a map into one operand of a table.
 **What it is for.** A reader follows one derivation that matches Lengyel's, with two constructors
 fewer. `applyMap` also lets a later change fold a chain of operators into one table.
 
-**What it costs.** It replaces `pga/cayleys.nim` whole, and it keeps two transwedge families.
+**What it costs.** It replaces `pga/cayleys.nim` whole, and it keeps two transwedge families. The
+second family adds about 0.06 s and 1.2 MiB to a build of the library at cga6d.
 
 ## Problem
 
@@ -167,7 +168,7 @@ transwedge cannot drift apart. The same suite holds that the dot equals 𝐚ᵀ�
 | Radius norm by `filterGrades` of ∘ | Removes no cell; ruled on 2026-10-17 to read ∘ whole |
 | RGA parts as 𝐆 and 𝔾 | Built, equal; ruled on 2026-10-16 for one rule in both algebras |
 | `Option` cells in `Cayley1D` | Library before `3121342`; two cell shapes, and no sum of terms |
-| ⟇ from conjugates of base orders, one family | Built, equal, and an open decision |
+| ⟇ from conjugates of base orders, one family | Built, equal; ruled D2 b, measured in Costs |
 | Drop `CAYLEYS_NORM_SQUARED` | Built from parts at pin; outside this idea, so it stays |
 
 ## Costs
@@ -175,10 +176,16 @@ transwedge cannot drift apart. The same suite holds that the dot equals 𝐚ᵀ�
 - **Whole file.** The change replaces `pga/cayleys.nim` whole, from the digest `4aa7a2507c537c06`
   of the file at pin. So each change of that file at head needs the replacement written again.
 - **Two transwedge families.** The library keeps one family for ⟑ and one for ⟇, each N³ at
-  compile time. The conjugate of each base order by complements has the net terms of that anti
-  order in every cell. Only the order of two terms that cancel differs, in 6 cells at cga4d and
-  64 at cga5d, and in no cell at cga3d. With one family, `CAYLEYS_WEDGE_DOT.anti` is equal cell
-  for cell, and the suites pass at rga4d and cga4d.
+  compile time. The second family adds about 0.06 s to a build of 9.3 s at cga6d, by two of three
+  estimates. The copy with one family peaks 1.2 MiB lower, at 595.3 MiB. Evidence gives the
+  measurement at three algebras, and three estimates at cga6d from 0.06 s to 0.15 s.
+- **Tables of one family.** The conjugate of each base order by complements has the net terms of
+  that anti order in every cell. Only the order of two terms that cancel differs, in 6 cells at
+  cga4d and 64 at cga5d. No cell differs at cga3d or rga6d. With one family,
+  `CAYLEYS_WEDGE_DOT.anti` is equal cell for cell, and the suites pass at rga4d and cga4d.
+- **One family needs one function.** Under Nim 2.4.0 at 6D, the compiler stops with "VM problem:
+  stack frame too large" where a constant holds one family alone. The form that builds at 6D
+  writes the base family and the conjugate of each base order into the result of one function.
 - **No gain at run time.** Every exported name, type, table and cell stays as at pin. So no
   operator changes, none runs faster, and no caller must migrate.
 - **Private functions.** The removed and changed functions are private. `pga/operators.nim` and
@@ -186,9 +193,11 @@ transwedge cannot drift apart. The same suite holds that the dot equals 𝐚ᵀ�
 
 ## Open decisions
 
-- Adopt the derivation into the library, or not.
-- Build ⟇ from one transwedge family, with `constructAnti` of each base order, or from two
-  families, as here.
+None. The Architect ruled D1 a and D2 b on
+[the list of decisions (#921)](https://github.com/mraxilus/delegations/issues/921). By D1 a, the
+library adopts this derivation now, and P08 and then P03 land on it. By D2 b, ⟇ keeps a transwedge
+family of its own, as here, and a measurement of what that family costs comes before the library
+takes it. Costs and Evidence give that measurement.
 
 ## Landing
 
@@ -218,6 +227,33 @@ transwedge cannot drift apart. The same suite holds that the dot equals 𝐚ᵀ�
 
 A check by hand on 2026-10-17 builds each faded route of the map at rga3d, rga4d, cga4d and
 cga5d. Each route gives the table that it leads to, and the two brown routes hold in RGA alone.
+
+A measurement by hand on 2026-12-06, on a Xeon of family 6 model 173 with 4 cores, gives the
+cost of the second family. It compiles the library alone to C from the entry `import pga`, with an
+empty cache, `-d:release` and Nim 2.4.0. That is the method of a claim of kind `build`, but no
+claim of P01 checks it. Three copies of the library at pin `7ef9f4d` take turns in each run: pin,
+this change with two families, and this change with one family. In that copy, one function builds
+the base family and the conjugate `constructAnti` of each base order. Each copy builds seven times
+at each algebra, in an order that rotates by run.
+
+| Algebra | Seconds, two over one | Seconds, two over pin | Peak, two | Peak, one | Peak, pin |
+|---------|-----------------------|-----------------------|-----------|-----------|-----------|
+| cga5d | ×1.004 | ×0.986 | 210.5 MiB | 210.5 MiB | 210.6 MiB |
+| rga6d | ×1.034 | ×0.986 | 394.9 MiB | 394.6 MiB | 392.6 MiB |
+| cga6d | ×1.016 | ×0.975 | 596.6 MiB | 595.3 MiB | 615.5 MiB |
+
+Each ratio is the median of seven paired builds, and single pairs of two over one at the three
+algebras spread from ×0.897 to ×1.065. The peak of each copy repeats to 0.01 MiB in each run. At
+cga6d, three estimates give the time of the second family, and each lies inside that spread. The
+median of two families less the median of one is 0.056 s, and ×1.016 of 9.2 s is 0.15 s. In five
+more pairs, ten more families add 0.27 s to 0.94 s, so one family costs about 0.066 s at the
+median. At rga6d, ×1.034 of 6.6 s gives 0.22 s, and pin builds slower than this change at each
+algebra.
+
+Those five pairs raise the peak by 0.05 MiB alone. So most of the 1.2 MiB between the copies likely
+comes from how each copy builds its tables, and not from the second family. A program also compares
+the tables of the two copies at cga4d, cga5d and rga6d. The anti orders hold equal net terms, and
+both sides of `CAYLEYS_WEDGE_DOT` are equal cell for cell.
 
 A census by hand on 2026-10-12 checks chirality and the family count at nine algebras: rga2d to
 rga6d, and cga3d to cga6d. It calls `constructProductsTransitional` with each strip product, dual,
