@@ -546,9 +546,7 @@ func headWord(model: Model, kids: seq[seq[int]], bar: int): Option[int] =
         if Category(model.bars[kid].category) in heads: return model.headWord(kids, kid)
         continue
       if Group(model.words[word].group) == Group.Predicate: return some(word)
-  of Category.Bridi, Category.Tail, Category.Sumti:
-    for kid in kids[bar]:
-      if Category(model.bars[kid].category) == Category.Tail: return model.headWord(kids, kid)
+  of Category.Bridi, Category.Sumti:
     for kid in kids[bar]:
       if Category(model.bars[kid].category) in heads: return model.headWord(kids, kid)
     for word in found.first .. min(found.last, model.words.high):
