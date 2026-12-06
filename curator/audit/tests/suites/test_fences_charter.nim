@@ -56,7 +56,7 @@ suite "Duty 1":
   test "mark other than body is finding at fence, and fence goes unread":
     let found = fenced(UNDOCUMENTED, mark = "bdy")
     check found.mapIt(it.line) == @[3]  # duty 1
-    check found[0].rule == Check.FenceCharter.id  # duty 1
+    check found[0].rule == "koch.charter-fence"  # duty 1
     check "`bdy`" in found[0].message  # duty 1
 
 
