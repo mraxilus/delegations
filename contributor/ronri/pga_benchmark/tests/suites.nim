@@ -23,7 +23,7 @@ import ../src/pga_benchmark/pages/[
 ]
 from ../src/pga_benchmark/evaluations import
   ENTRY_LIBRARY, RUNS_EVALUATION, algebrasEvaluated, digestEdits, functionsChanged, compareNan,
-  readLibrary, compileCost, pairTimes
+  readLibrary, compileCost, pairTimes, termsSorted
 from ../src/pga_benchmark/catalogue {.all.} import isTypingSound
 from ../src/pga_benchmark/inspect {.all.} import
   keyLibrary, keyReference, keyedCatalogue, stemLibrary
@@ -2481,6 +2481,22 @@ suiteInProc "Internal: Proposals":
     check parseProposal(record_sign, "", unformed, directory_sign)[1].len == 2  # each form
 
 
+  test "tables claim compares terms in order or sorted, and terms elsewhere are findings":
+    let
+      named = %*{"status": "proposed", "builds_on": [], "claims": [
+        {"kind": "tables", "pairs": [], "algebras": ["rga4d"], "terms": "sorted"},
+        {"kind": "tables", "pairs": [], "algebras": ["rga4d"], "terms": "order"}]}
+      (proposal, findings) = parseProposal(record_sign, "", named, directory_sign)
+      misplaced = %*{"status": "proposed", "builds_on": [], "claims": [
+        {"kind": "suites", "terms": "sorted"}]}
+      unformed = %*{"status": "proposed", "builds_on": [], "claims": [
+        {"kind": "tables", "pairs": [], "algebras": ["rga4d"], "terms": "net"},
+        {"kind": "tables", "pairs": [], "algebras": ["rga4d"], "terms": 1}]}
+    check findings.len == 0 and proposal.claims.len == 2  # both ways known
+    check parseProposal(record_sign, "", misplaced, directory_sign)[1].len == 1  # other kind
+    check parseProposal(record_sign, "", unformed, directory_sign)[1].len == 2  # each form
+
+
   test "program claim spells command and extension of its backend, JS for Node; no other kind":
     let
       named = %*{"status": "proposed", "builds_on": [], "claims": [
@@ -2615,6 +2631,22 @@ suiteInProc "Internal: Evaluations":
     result = %*{"measurands": {}}
     for (id, time, nan) in ns:
       result["measurands"][id] = %*{"library": {"ns_median": time, "share_nan": nan}}
+
+
+  test "sorted terms compare each cell as multiset, so order drops out and every term counts":
+    let
+      table = %*{"E1,E2": [{"to": "E12", "neg": false}, {"to": "E1", "neg": true}]}
+      reordered = %*{"E1,E2": [{"to": "E1", "neg": true}, {"to": "E12", "neg": false}]}
+      cancelled = %*{"E1,E2": [{"to": "E12", "neg": false}, {"to": "E1", "neg": true},
+        {"to": "E3", "neg": false}, {"to": "E3", "neg": true}]}
+      doubled = %*{"E1,E2": [{"to": "E12", "neg": false}, {"to": "E12", "neg": false},
+        {"to": "E1", "neg": true}]}
+    check table != reordered  # JSON counts order
+    check termsSorted(table) == termsSorted(reordered)  # sorted does not
+    check termsSorted(cancelled) != termsSorted(table)  # cancelling pair is work, so counts
+    check termsSorted(doubled) != termsSorted(table)  # term twice counts twice
+    check termsSorted(%*{"E1": [{"to": "E1", "neg": true}]}) !=
+        termsSorted(%*{"E1": [{"to": "E1", "neg": false}]})  # sign counts
 
 
   test "evaluation measures 3D algebras, and all four only when thorough":
@@ -2774,6 +2806,32 @@ suiteInProc "Internal: Figures":
     check ("changed library, with " & code("pga.float_width=32")) in body  # define named
     check ("runs clean at rga4d</li>") in body  # claim naming none reads as before
     check ("runs clean on JS at rga4d</li>") in body  # backend named where claim names JS
+
+
+  test "proposal page says whether tables claim compares terms in order or sorted":
+    let
+      record = Proposal(number: 1, name: "p", directory: "proposals/01-p", title: "P",
+        claims: newJArray())
+      evaluation = %*{"algebras": {}, "claims": [
+        {"kind": "tables", "pairs": [["A", "A"]], "algebras": ["rga4d"], "passed": true,
+          "detail": []},
+        {"kind": "tables", "pairs": [["B", "B"]], "algebras": ["cga5d"], "terms": "sorted",
+          "passed": true, "detail": []}]}
+      body = bodyProposal(
+        record,
+        [record],
+        evaluation,
+        initTable[string, string](),
+        initTable[string, string](),
+        initTable[string, JsonNode](),
+        Spread(),
+        initTable[string, string](),
+        "bd6b23c590d7",
+        "",
+      )
+    check "1 tables equal pristine ones cell for cell at rga4d" in body  # in order by default
+    check "1 tables equal pristine ones cell for cell at cga5d, terms of each cell in any order" in
+      body
 
 
   test "proposal page embeds SVG figure names, with caption beneath":
