@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 8213426f62361f30 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | a3cf72c3c74bce1076d50ea84ad9c7ae40bba7c8 |
+| Pruned  | e1ab8cbef9ae8a297414e939bb4eb66c2298aa98 |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -4960,14 +4960,8 @@ beside any job that runs it, as the download of apt archives is. Unverified on t
 
 **GitHub meters one allowance for each account, and every delegate spends it.** Every delegate
 posts as one account, so one allowance covers every delegate that runs at once. No delegate can
-see what the others spent. GitHub meters REST and GraphQL apart, and a refusal on one meter
-says nothing about the other. Measured on this repository, 2026-09-12:
-
-| Meter | Limit | State when a call was refused |
-|-------|-------|-------------------------------|
-| GraphQL | 5,000 points per hour per account | exhausted |
-| REST | 5,000 requests per hour per account | healthy throughout |
-| Secondary, shared | 80 content-creating per minute, 500 per hour | not reached |
+see what the others spent. REST allows 5,000 requests per hour per account. A second meter allows
+80 requests that create content per minute, and 500 per hour, as read on 2026-09-12.
 
 **A delegate reaches GitHub through `gh api` REST alone, so each call takes the REST meter.**
 Verified on 2026-12-05: `gh issue list` returns 403, as the harness closes GraphQL to a delegate.
