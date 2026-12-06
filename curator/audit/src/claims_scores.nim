@@ -62,8 +62,8 @@ type  #  TODO: Document.
     hits*: int  ## Count claims of band that hold.
     confidence*: float  ## Average confidence of claims of band.
     share*: float  ## Give share of claims of band that hold.
-    share_low*: float  ## Bound share below by its 5th percentile, of its Beta posterior.
-    share_high*: float  ## Bound share above by its 95th percentile, of its Beta posterior.
+    share_low*: float  ## Hold 5th percentile of share, of its Beta posterior.
+    share_high*: float  ## Hold 95th percentile of share, of its Beta posterior.
 
   Figures* = object  ## Define figures of claims: their scores and their track record.
     count*: int  ## Count claims that take score: hits and misses.
@@ -108,7 +108,7 @@ const  #  TODO: Document.
   SCALE_SCORE = 100.0  ## Scale baseline score by points for each bit above coin (#964).
   BANDS_PERCENT = [(51, 60), (61, 70), (71, 80), (81, 90), (91, 98)]
     ## List bands of confidence of track record, in percent, each bound inside (#964).
-  PERCENT = 100.0  ## Scale confidence of one to percentage.
+  PERCENT = 100.0  ## Scale confidence of one to percentage, and hold whole mass of curve.
   PERCENT_MEDIAN = 50.0  ## Locate median of number by percent of mass at or below it.
   MASS_CREDIBLE = 0.9  ## Hold mass of credible band of share (#964).
   PRIOR_HITS = 1.0  ## Count hits of uniform prior of share, `Beta(1, 1)`.

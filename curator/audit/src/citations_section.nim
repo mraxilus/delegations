@@ -112,7 +112,8 @@ const  #  TODO: Document.
   NUMERALS_ROMAN* = {'I', 'V', 'X'}
     ## Name numerals articles of constitution are numbered with; `citations_rule.nim` reads them.
   MARKS_COMMENT = {'#', '[', ']', '/', '*', '<', '!', '-'}
-    ## List marks opening comment in each syntax `comments.nim` reads, as `#[`, `//` and `<!--`.
+    ## List characters of marks opening comment in each syntax `comments.nim` reads, as `#[`, `//`
+    ##   and `<!--`.
 
 
 

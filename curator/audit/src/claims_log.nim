@@ -75,9 +75,9 @@ type  #  TODO: Document.
     Resolver  ## Mark resolver as marker, in table of its report.
 
   Number* = object  ## Define number claim: its percentiles, value its result gives, and its unit.
-    low*: float  ## Bound claim below by lowest percentile: 5th at confidence 0.9, 10th at 0.8.
+    low*: float  ## Hold lowest percentile: 5th at confidence 0.9, 10th at 0.8.
     median*: float  ## Hold 50th percentile.
-    high*: float  ## Bound claim above by highest percentile: 95th at confidence 0.9, 90th at 0.8.
+    high*: float  ## Hold highest percentile: 95th at confidence 0.9, 90th at 0.8.
     outcome*: Option[float]  ## Hold value cell under `Result` opens with; none where it holds none.
     unit*: UnitNumber
       ## Name unit cells of estimate or text of bullet name; unspecified where none.

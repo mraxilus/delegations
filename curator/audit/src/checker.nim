@@ -58,12 +58,13 @@ const  #  TODO: Document.
     ## Mark line opening usage text's verb list: one indented line per verb, verb first.
   MARK_DISPATCH* = "of \""  ## Mark opening of dispatch branch naming one verb.
   CASE_COMMAND* = "case options.command"
-    ## Mark line opening driver's command dispatch. Option parser cases over labels too, so scan
-    ## starts here and ends at that dispatch's `else`, as `KEY_VERSION` names one line of
-    ## workflow rather than reading whole file.
+    ## Mark line opening driver's command dispatch.
+    ##   Option parser cases over labels too, so scan starts here and ends at `else` of that
+    ##     dispatch, as `KEY_VERSION` names one line of workflow rather than reading whole file.
   CASE_DRIVER* = "case paramStr(1)"
-    ## Mark line opening project driver's own dispatch. Same shape one level down, and koch reads
-    ## it to learn which verbs that project carries (`plan.nim`, `directoriesVerb`).
+    ## Mark line opening project driver's own dispatch.
+    ##   Same shape one level down, and koch reads it to learn which verbs that project
+    ##     carries (`plan.nim`, `directoriesVerb`).
   CASE_END* = "else:"  ## Mark line closing dispatch, after which branches belong to something else.
   CASE_OPTION* = "case key"
     ## Mark line opening driver's option parser, whose branches name one option each, one to line.
