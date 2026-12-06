@@ -41,10 +41,10 @@ type  #  TODO: Document.
     Run = "run"  ## Compile, then exit 0.
 
   Target* {.pure.} = enum  ## Define backend run compiles for, named as `nim` command names it.
-    C = "c"  ## Compile for C.
-    CPlusPlus = "cpp"  ## Compile for C++, which `targets` names `c++` too.
-    ObjectiveC = "objc"  ## Compile for Objective-C.
-    JavaScript = "js"  ## Compile for JavaScript, which Node.js runs.
+    C = "c"  ## Mark C.
+    CPlusPlus = "cpp"  ## Mark C++, which `targets` names `c++` too.
+    ObjectiveC = "objc"  ## Mark Objective-C.
+    JavaScript = "js"  ## Mark JavaScript, which Node.js runs.
 
   Header* = object  ## Define what testament header of test file asks.
     action*: Action = Action.Run  ## Tell what each run must do to pass.

@@ -12,7 +12,7 @@ const  #  TODO: Document.
   FILE = "tests/test_k.nim"  ## Name test file each run of suite names.
   PROGRAM = ROOT & "/nimcache/assayer/tests/test_k/c_2/test_k"
     ## Locate program of run that failed.
-  RERUN = "/opt/nim/bin/nim c -d:k=2 tests/test_k.nim"  ## Hold compile, as hand reruns it.
+  RERUN = "/opt/nim/bin/nim c -d:k=2 tests/test_k.nim"  ## Hold compile command, as hand reruns it.
   COUNT_LINES_LONG = 25  ## Count lines of output past what excerpt keeps.
   OUTPUT_COMPILE = """
 Hint: used config file '/nim/config/nim.cfg' [Conf]

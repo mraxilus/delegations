@@ -49,7 +49,7 @@ const  #  TODO: Document.
 
 type Widths* = object  ## Define columns of run line, read from plan, so every line aligns.
   file*: int  ## Count runes of widest file.
-  target*: int  ## Count runes of widest backend word.
+  target*: int  ## Count bytes of widest backend word, one to each rune, since each is ASCII.
 
 
 func painted(text, code: string; as_color: bool): string =

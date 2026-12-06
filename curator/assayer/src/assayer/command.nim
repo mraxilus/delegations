@@ -58,7 +58,7 @@ Example:
 
 type Options* = object  ## Define parsed command line.
   jobs*: int  ## Bound runs at once; zero: one for each processor.
-  nim*: string  ## Name compiler of every run; empty: compiler of pin of each file.
+  nim*: string  ## Locate compiler of every run; empty: compiler of pin of each file.
   paths*: seq[string]  ## List test files, in order given.
   is_help*: bool  ## Tell whether `--help` asks for usage alone.
 
