@@ -18,7 +18,8 @@
 ##   Cost: label `A` (as in "Appendix `A`") is flagged unless written in backticks.
 ##   Cost: only English articles; other languages' articles pass.
 ##   Cost: doc of other kind, as `/** */` of TypeScript, is read by none; reading holds VI.1 there.
-##   Cost: file whose fence fix cannot read takes no check of form; `koch fix` reports that fault.
+##   File whose fence fix cannot read takes neither check of form: it reports fence alone, as
+##     `koch fix` and knoller do (`checkFence`), so broken fence hides no comment from check.
 
 {.experimental: "strictFuncs".}
 
@@ -31,8 +32,9 @@ import ./[comments, findings, kinds, prose_own]
 func checkSentences(path, source: string; is_own: bool): seq[Report] =
   ## Report each claim of comment off its form (VI.10), and each summary of doc running on with no
   ##   period (VI.1), off fenced lines; backticks alone where comments keep their own language.
+  ##   Fence fix cannot read is reported in their place.
   let fence = source.fence
-  if fence.fault >= 0: return
+  if fence.fault >= 0: return checkFence(path, fence)
   let
     view = source.masked(fence)
     found =
