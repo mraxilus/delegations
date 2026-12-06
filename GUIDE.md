@@ -662,7 +662,7 @@ again in it. Under Claude Code, the tool `SendUserFile` sends it, in the form th
 `CONTRIBUTOR.md`, Before you open a pull request, gives. Where it is not visual, give a worked
 example of each, and where there is nothing to show, one sentence that says why. No API puts an
 image into the store of GitHub, and the repository hosts none. So this message is the only channel
-that a picture has (`CONTRIBUTOR.md`, Before you open a pull request).
+that a picture has.
 
 **Write it for a reader who did not watch.** The Architect sees the result, and not the work.
 What you tried and discarded, what a run answered, and which file you opened first are all
