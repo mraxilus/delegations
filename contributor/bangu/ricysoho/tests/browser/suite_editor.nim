@@ -41,6 +41,13 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## le selci'a pe le pamoi .e le remoi pixra pe le pixra be le papri
   TEXT_NUMBER = "lo pa re plise .e lo ci pi mu plise .e lo ro plise cu xunre"
     ## vasru ci namcu poi lo valsi be ke'a cu jarco lo glico selci'a pe `cmavo.txt`
+  TEXTS_HELD = ["mi klama fe le zarci fa do", "le gerku be le nanmu cu citka",
+      "lo nanmu noi ke'a xunre cu klama", "mi viska lo du'u do klama", "mi nelci lo ka xunre",
+      "mi gleki lo ni do klama", "mi klama se pi'o lo karce"]
+    ## lo selci'a poi lo linji be ke'a cu krasi pa cmavo be `FA` .a `BE` .a `NOI` .a `NU` .a `SE`
+  HELD_LEAST = 8
+    ## jdice lo traji cmalu klani be lo linji ne'i `TEXTS_HELD` poi le cipra cu cipra ke'a
+    ##   .i `IX.3` cu cpedu ri
   TEXT_VOCATIVE = "coi la .alis. mi klama"
     ## pa sumti cu lidne zo coi to `CLL 6.64` toi
   TEXT_OPEN = "mi klama le"
@@ -234,12 +241,16 @@ proc chosenSpan(): (int, int) =
   if key[0] == 'w': (index, index) else: (current().bars[index].first, current().bars[index].last)
 
 
+proc labelAt(bar: int): string =
+  ## dunda le cmene poi le se ciska cu jarco ke'a fi le linji `bar`
+  attributed(cstring("#editor [data-b=\"" & $bar & "\"][data-n]"), "data-n")
+
+
 proc labelDrawn(category: Category, first: int): string =
   ## dunda le cmene poi le se ciska cu jarco ke'a fi le linji be `category`
   ##   .i le linji cu krasi le valsi `first`
   for k, bar in current().bars:
-    if Category(bar.category) == category and bar.first == first:
-      return attributed(cstring("#editor [data-b=\"" & $k & "\"][data-n]"), "data-n")
+    if Category(bar.category) == category and bar.first == first: return labelAt(k)
 
 
 proc wordAt(text: string): int =
@@ -682,8 +693,10 @@ proc runSuite() {.async.} =
         (Category.Tanru, wordAt("melbi"), "nest", "tanru"),
         (Category.Unit, wordAt("melbi"), "beautiful", "tanru pagbu"),
         (Category.Bridi, wordAt("mi"), "see", "bridi"),
-        (Category.Clause, wordAt("poi"), "restrictive clause", "poi"),
-        (Category.Abstraction, wordAt("nu"), "event abstract", "nu"),
+        (Category.Clause, wordAt("poi"), "see", "poi"),
+        (Category.Abstraction, wordAt("nu"), "come", "nu"),
+        (Category.Selbri, wordAt("nu"), "come", "selbri"),
+        (Category.Tagged, wordAt("fi"), "x3 origin", "tcita sumti"),
         (Category.Sumti, wordAt("mi"), "x1 seer", "sumti"),
         (Category.Free, wordAt("coi"), "greetings", "zifre"),
         (Category.Number, wordAt("pa"), "1", "namcu")]
@@ -704,6 +717,28 @@ proc runSuite() {.async.} =
   for (first, gloss) in [("pa", "12"), ("ci", "3 decimal point 5"), ("ro", "each")]:
     expectThat labelDrawn(Category.Number, wordAt(first)) == gloss,
         "number shows gloss of each word, with digits joined: " & gloss
+  # pa linji poi pa cmavo be lo gerna cu krasi ke'a cu jarco le smuni be le se vasru be vo'a
+  #   .i lo jufra .e lo linji be zo nu cu jarco le smuni be le bridi pe vo'a
+  #   .i pa sumti poi pa tcita cu lidne ke'a cu jarco le smuni be le sumti pe vo'a
+  var held_checked = 0
+  for text in TEXTS_HELD:
+    drawn(cstring(text).toModel(true), none((int, int, bool)))
+    await settled()
+    let model = current()
+    for k, bar in model.bars:
+      let (category, word) = (Category(bar.category), $model.words[bar.first].gloss)
+      var held = Category.Sumti
+      if category in {Category.Clause, Category.Abstraction}: held = Category.Bridi
+      elif category != Category.Linked and
+          (category != Category.Tagged or word notin ["FA", "SE"]): continue
+      for kid, inside in model.bars:
+        if inside.parent != k or Category(inside.category) != held: continue
+        expectThat labelAt(k).len > 0 and labelAt(k) == labelAt(kid),
+            "bar that structure word heads shows meaning of what it holds: " & text & ", " &
+            labelAt(k) & ", " & labelAt(kid)
+        inc held_checked
+  expectThat held_checked >= HELD_LEAST,
+      "bars that structure word heads meet floor: " & $held_checked
   ended "Each bar gives its meaning, or with Alt+M its role, as Architect chose in #1186"
 
   # `Alt+←` .e `Alt+→` cu cuxna lo pagbu poi zvati le re mlana be le se cuxna
