@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 22c5b5a0a491829c |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | c64ad8cafd6d7f11b56d326c6538bd9d07ff4de6 |
+| Pruned  | fde9c8eb3da11590d3da8bc61d7e527dccf588ca |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -687,9 +687,6 @@ first. A line end reads as a space, and it ends a citation after a whole name.
 **An article as VI.5, `duty N`, `section N` and `§N` name no heading, so the check skips them.**
 It also skips a lower-case word after the comma, which continues the prose, and a file name,
 which opens a list of documents. Verified by `suites/test_citations_section.nim`.
-
-**A finding inside a contributor project is held for that project (Branch scope).** So the
-check lands with the rest of the tree clean, and each project clears its finding when it moves.
 
 ## Font faces
 
@@ -2696,10 +2693,9 @@ driver alike, with the opening line as an argument. Koch cases over parsed optio
 project driver over its first argument. Cost: a project that spells the verb otherwise is
 passed by in silence, which is why CONTRIBUTOR.md names `drive`, `head` and `system` outright.
 
-**It is a matrix, each project on its own pin, where `check-types` is one plain job.** `drive`
-calls `web`, which runs `nim js` over `bridge.nim`, and that compiles project code and
-everything it imports. So a project whose code only its own pin can compile fails on the
-compiler of koch.
+**It is a matrix, each project on its own pin, where `check-types` is one plain job.** `drive` calls
+`web`, which runs `nim js` over `bridge.nim`, and that compiles project code and everything it
+imports. So a project whose code only its own pin can compile fails on the compiler of koch.
 
 The type check rests on a verb that compiles no project code, and `drive` breaks that condition.
 So `koch drive` is planned like `test`, and `list-projects --drive` filters what `list-projects`
@@ -2841,6 +2837,10 @@ needs no lock. The record of knoller holds the design of those fixers and checks
   come from `CONSTITUTION.md` and `STYLE.md` alone. So knoller holds them, as D3 a of #548 rules,
   and `knoller --check` reports them on any repository. Fixed waits are the one exception, since
   only a caller names drive code. The static pass calls each of them.
+- Each fence of Nim in the charter takes these checks too, as a module does (D2 a of #1192). A
+  fence marked `body` reads inside a routine, and indents two spaces past its fence (D1 a). The
+  header of `fences_charter.nim` gives each other decision and its cost. Verified by
+  `suites/test_fences_charter.nim`.
 - Each of those checks names a rule of knoller with an id of its own, and `CITATIONS` holds its
   article. What reads this repository stays here. That is the glossaries, the paths of drive code
   and the define that its stubs pass. It is also the exemption of `LICENSE.md`, machine paths,
