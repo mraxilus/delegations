@@ -284,12 +284,12 @@ spells. A language with no style file waits for the Architect.
 
 ## Article VI: Documentation is an outline
 
-1. Every declaration except a local, a parameter and a placeholder gets a doc, public or not. A
-   doc is imperative and opens with a verb, and the doc of a type opens with "Define". It holds
-   one summary line that ends with a period, and cites notation inline with `i.e.`. Where you
-   cannot write honest text yet, write `TODO: Document.`, and never leave a doc empty. A group
-   of declarations under one keyword takes one doc for all its names (`STYLE.md`, Docs and
-   comments).
+1. Every declaration except a local, a parameter and a placeholder gets a doc, public or not. Each
+   doc opens with an imperative verb that completes the sentence "This declaration exists to …",
+   and the doc of a type opens with "Define". It holds one summary line that ends with a period,
+   and cites notation inline with `i.e.`. Where you cannot write honest text yet, write
+   `TODO: Document.`, and never leave a doc empty. A group of declarations under one keyword takes
+   one doc for all its names (`STYLE.md`, Docs and comments).
 2. Elaboration is a hanging outline. Each deeper nuance stands two spaces deeper than the text
    of its parent, with one claim to a line.
 3. The length of a doc follows the weight of the concept, and not the size of the body. A façade
