@@ -390,9 +390,9 @@ proc runSuite() {.async.} =
       var holding: seq[int]
       for b, bar in model.bars:
         if bar.first <= i and i <= bar.last: holding.add b
-      holding.sort(proc(a, b: int): int = cmp(model.bars[b].height, model.bars[a].height))
+      holding.sort(proc(a, b: int): int = cmp(model.bars[a].height, model.bars[b].height))
       expectThat pathBars() == holding,
-          "path names each bar that holds word, largest first: " & $word.text
+          "path names each bar that holds word, from word outward: " & $word.text
       for button in queryAll("#lesson .path button"):
         let bar = parseInt($button.getAttribute("data-b").to(cstring))
         expectThat $button.textContent.to(cstring) == bar.nameDrawn,
@@ -448,7 +448,8 @@ proc runSuite() {.async.} =
       expectThat shownLesson(".titles .kind > span:last-child") == expected[0] and
           shownLesson(".meaning") == expected[1],
           "bar takes English name and text native build gives it: " & text
-      expectThat pathBars() == above.reversed, "path names each bar that holds bar: " & text
+      expectThat pathBars() == above, "path names each bar that holds bar, from bar outward: " &
+          text
       expectThat shownLesson("q.words") ==
           $model.text.slice(model.words[bar.first].s, model.words[bar.last].e),
           "lesson quotes words of bar: " & text
