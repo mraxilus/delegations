@@ -308,7 +308,8 @@ proc labelsAmiss(selector: cstring): cstring {.importjs:
     "Math.round(b.parentNode.getBoundingClientRect().top)); } }); " &
     "for (var k in shown) { var spans = {}; " &
     "document.querySelectorAll(sel + ' .cell i[data-b=\"' + k + '\"]').forEach(function(i) { " &
-    "var r = i.getBoundingClientRect(), t = Math.round(r.top), w = spans[t] || [r.left, r.right]; " &
+    "var r = i.getBoundingClientRect(), t = Math.round(r.top); " &
+    "var w = spans[t] || [r.left, r.right]; " &
     "spans[t] = [Math.min(w[0], r.left), Math.max(w[1], r.right)]; }); " &
     "var most = Math.max.apply(null, Object.keys(spans).map(function(t) { " &
     "return spans[t][1] - spans[t][0]; })), at = spans[shown[k][0]]; " &
