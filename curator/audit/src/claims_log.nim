@@ -24,7 +24,9 @@
 ##     that opens its cell under `Result`, bare in that unit or marked in it (`outcomeBullets`),
 ##     which hook reads too; so one claim in either form gives same row but its text.
 ##   Cause is cell under `Cause` of row, which hook asks of miss and of hit at 60% or less
-##     (#1216); row of table with no such column takes none.
+##     (#1216); placeholder (`isPlaceholderCause`) and table with no such column give none.
+##     Refused row keeps its first write, as its key holds no cause, so cause that reply alone
+##     adds reaches no log.
 ##   Date, delegate and address come from entry of reflection: `timestamp`, `sessionId`, `uuid`.
 ##   Key is delegate, id of call, number or position of claim in its block, and state:
 ##     reflection written again adds no row, and later mark of claim that waits adds one
@@ -326,7 +328,7 @@ func claimsTurn*(
         key: [reflection.delegate, call.id, $forecast.position, NAMES_STATE[state]].join("/"),
         number: forecast.numberForecast(row),
         result: row.result,
-        cause: row.cause,
+        cause: (if row.cause.isPlaceholderCause: "" else: row.cause),
       )
 
 
