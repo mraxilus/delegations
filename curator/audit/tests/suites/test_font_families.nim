@@ -18,7 +18,7 @@ const KEEPING = """
   code { font-family: var(--mono); font-variant-ligatures: contextual; }
 </style>
 """
-  ## Page keeping every rule: three families, headings serif, ligatures on, no host.
+  ## Hold page keeping every rule: three families, headings serif, ligatures on, no host.
 
 
 

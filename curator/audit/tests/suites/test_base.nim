@@ -10,17 +10,17 @@ import ./fixtures
 const  #  TODO: Document.
   GUIDE = "# Guide\n\nSteps.\n\n## Names\n\nWords.\n\n## Toolchain\n\nPin.\n\n" &
     "## Output contract\n\nSign off.\n"
-    ## Guide holding sections of content, then one of process, as `GUIDE.md` does.
+    ## Hold guide with sections of content, then one of process, as `GUIDE.md` does.
   STAMP = DIRECTORY_CHECKER & "/provenance.nim"
-    ## Module holding `RULES`, `SECTIONS_PROCESS` and digest of stamp.
+    ## Locate module holding `RULES`, `SECTIONS_PROCESS` and digest of stamp.
   HELP_MOVED = "; help: read `git diff 3f2a9c1..origin/main -- GUIDE.md`, merge base, re-audit " &
     "against each change, then re-stamp, as /sync says"
-    ## Help of drift of fixture whose change moves stamp.
+    ## Hold help of drift of fixture whose change moves stamp.
   HELP_PROCESS = "; help: read `git diff 3f2a9c1..origin/main -- GUIDE.md`, then merge base, as " &
     "/sync says; sections of process move no stamp"
-    ## Help of drift of fixture whose change reaches section of process alone.
+    ## Hold help of drift of fixture whose change reaches section of process alone.
   HELP_STAMP = "; help: merge base, then check again, as /sync says"
-    ## Help of drift of code of stamp.
+    ## Hold help of drift of code of stamp.
 
 
 func drifted(fork, base: string; path = "GUIDE.md"): Drift =

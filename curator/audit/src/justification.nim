@@ -25,8 +25,9 @@ import ./[comments, findings, kinds]
 
 
 const  #  TODO: Document.
-  MARKER* = "not Nim because"  ## Phrase header of gated file must carry, followed by its reason.
-  GAP_MAX = 2  ## Widest line step keeping header run whole; `2` admits one blank line.
+  MARKER* = "not Nim because"
+    ## Spell phrase header of gated file must carry, followed by its reason.
+  GAP_MAX = 2  ## Bound line step keeping header run whole; `2` admits one blank line.
 
 
 func header*(found: seq[Comment]): string =

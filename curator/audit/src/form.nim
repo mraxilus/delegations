@@ -33,7 +33,7 @@ from ./claims_log import FILE_LOG
 
 
 const WIDTH_EXEMPT = ["LICENSE.md"]
-  ## Root paths whose width goes unchecked: third-party text kept verbatim.
+  ## List root paths whose width goes unchecked: third-party text kept verbatim.
 
 
 

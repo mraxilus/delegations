@@ -55,7 +55,7 @@ import ./[findings, markdown]
 
 const  #  TODO: Document.
   RULES* = ["CONSTITUTION.md", "STYLE.md", "CONTRIBUTOR.md", "EXAMPLES.md", "GUIDE.md"]
-    ## Documents stamp covers, in digest order; CURATOR.md is excluded as curator-only.
+    ## List documents stamp covers, in digest order; CURATOR.md is excluded as curator-only.
   SECTIONS_PROCESS* = [
     ("CONTRIBUTOR.md", "## Read first, in this order"),
     ("CONTRIBUTOR.md", "## Every delegate begins here"),
@@ -71,14 +71,15 @@ const  #  TODO: Document.
     ##   every other section is stamped, every article among them (#1188), and CONSTITUTION.md,
     ##   STYLE.md and EXAMPLES.md list none.
   FIELDS* = ["Harness", "Author", "Date", "Style", "Rules", "Review"]
-    ## Header rows every PROVENANCE.md carries.
+    ## List header rows every PROVENANCE.md carries.
   SOURCES_PORT* = @RULES & @["AGENTS.md", "GLOSSARY.md"]
-    ## Root files project distilling them reads whole, in digest order: rules documents, then
+    ## List root files project distilling them reads whole, in digest order: rules documents, then
     ##   entry file and root glossary.
-  PORTED* = "Ported"  ## Optional header row naming stamp of `SOURCES_PORT` project last ported.
+  PORTED* = "Ported"
+    ## Name optional header row naming stamp of `SOURCES_PORT` project last ported.
   CITATION* = "verified by `"
-    ## Opening of claim naming test that repeats it; matched without case.
-  EXT_NIM* = ".nim"  ## Extension citation must carry to be read as file rather than command.
+    ## Spell opening of claim naming test that repeats it; matched without case.
+  EXT_NIM* = ".nim"  ## Name extension citation must carry to be read as file rather than command.
   FNV_OFFSET = 0xcbf29ce484222325'u64
   FNV_PRIME = 0x100000001b3'u64
 

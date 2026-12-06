@@ -14,41 +14,44 @@ import ./fixtures
 
 
 const  #  TODO: Document.
-  SAMPLES_LOG = 40  ## Random logs that law of rows prior holds reads.
+  SAMPLES_LOG = 40  ## Count random logs that law of rows prior holds reads.
   SAMPLES_FIGURES = 10
-    ## Random logs that each law of figures reads: each takes 16 sets of fields at 4 states, and
-    ##   Beta of each band of each group costs most of suite, about 0.3 s each log.
-  ROWS_SAMPLE = 150  ## Rows of each random log.
-  CASES_HELD = 375  ## Cases of rule of row that stays: 5 states, 5 others, 5 days, 3 prefixes.
-  CASES_DAY = 2772  ## Cases of day in form of date: 6 years, 14 months from 0, 33 days from 0.
+    ## Count random logs that each law of figures reads: each takes 16 sets of fields at 4 states,
+    ##   and Beta of each band of each group costs most of suite, about 0.3 s each log.
+  ROWS_SAMPLE = 150  ## Count rows of each random log.
+  CASES_HELD = 375
+    ## Count cases of rule of row that stays: 5 states, 5 others, 5 days, 3 prefixes.
+  CASES_DAY = 2772
+    ## Count cases of day in form of date: 6 years, 14 months from 0, 33 days from 0.
   DAYS_REAL = 366 + 365 + 366 + 366 + 365 + 365
-    ## Of those, days calendar holds: 0000, 2000 and 2024 are leap.
-  DAYS_LATEST = 365 + 366 + 365 + 365  ## Latest days that law of cutoff reads: 2023 to 2026.
-  PROJECT = "contributor/bangu/rictadni"  ## Project whose log suite rolls.
-  BRANCH = PROJECT & "/roll"  ## Branch that owns log of `PROJECT`.
-  PATH_LOG = PROJECT & "/" & FILE_LOG  ## Log branch rolls.
-  DAY_FIRST = "2026-08-01"  ## First day of random log.
-  DAYS_SPAN = 120  ## Days random log spans.
-  CUTOFF = "2026-10-01"  ## Cutoff of rule of row that stays.
-  DELEGATES = ["s1", "s2", "s3", "s4"]  ## Sessions of random rows.
-  MODELS = ["", "model-a", "model-b"]  ## Models of random rows; `stop` writes none.
-  EFFORTS = ["", "low", "high", "max"]  ## Efforts of random rows.
-  PROJECTS = ["curator", "curator/audit", PROJECT]  ## Projects of random rows.
-  KINDS = ["", "reviewer", "critic", "builder"]  ## Kinds of random rows; empty for call of none.
+    ## Count days of those that calendar holds: 0000, 2000 and 2024 are leap.
+  DAYS_LATEST = 365 + 366 + 365 + 365  ## Count latest days that law of cutoff reads: 2023 to 2026.
+  PROJECT = "contributor/bangu/rictadni"  ## Name project whose log suite rolls.
+  BRANCH = PROJECT & "/roll"  ## Name branch that owns log of `PROJECT`.
+  PATH_LOG = PROJECT & "/" & FILE_LOG  ## Name log branch rolls.
+  DAY_FIRST = "2026-08-01"  ## Name first day of random log.
+  DAYS_SPAN = 120  ## Count days random log spans.
+  CUTOFF = "2026-10-01"  ## Name cutoff of rule of row that stays.
+  DELEGATES = ["s1", "s2", "s3", "s4"]  ## List sessions of random rows.
+  MODELS = ["", "model-a", "model-b"]  ## List models of random rows; `stop` writes none.
+  EFFORTS = ["", "low", "high", "max"]  ## List efforts of random rows.
+  PROJECTS = ["curator", "curator/audit", PROJECT]  ## List projects of random rows.
+  KINDS = ["", "reviewer", "critic", "builder"]
+    ## List kinds of random rows; empty for call of none.
   CONFIDENCES = [0.0, 0.2, 0.45, 0.5, 0.51, 0.55, 0.6, 0.65, 0.7, 0.8, 0.85, 0.9, 0.98, 0.99, 1.0]
-    ## Confidences of random rows: each band, each side of 50%, and each bound of none.
+    ## List confidences of random rows: each band, each side of 50%, and each bound of none.
   FIELDS_GROUP = [Field.Model, Field.Effort, Field.Project, Field.Kind]
-    ## Fields each subset of which, with marker, groups figures; delegate is cost of roll.
+    ## List fields each subset of which, with marker, groups figures; delegate is cost of roll.
 
 
 proc dayAfter(first: string, days: int): string =
-  ## Day `days` after first, as `2026-08-03`.
+  ## Find day `days` after first, as `2026-08-03`.
   (first.parse("yyyy-MM-dd", utc()) + initDuration(days = days)).format("yyyy-MM-dd")
 
 
 proc claimRandom(at: int): Claim =
-  ## Random row at position of log: fields of small sets, state of each kind, and number of tokens
-  ##   or cost one row in four, whose outcome falls on either side of its percentiles.
+  ## Draw random row at position of log: fields of small sets, state of each kind, and number of
+  ##   tokens or cost one row in four, whose outcome falls on either side of its percentiles.
   let
     delegate = DELEGATES.sample
     call = "toolu_" & $rand(0 .. 30)
@@ -85,8 +88,8 @@ proc claimRandom(at: int): Claim =
 
 
 proc textRandom(rows = ROWS_SAMPLE): string =
-  ## Text of random log of rows, as `stop` writes it: each key once, since `stop` writes no row
-  ##   whose key log holds; row of key drawn before stays out.
+  ## Write text of random log of rows, as `stop` writes it: each key once, since `stop` writes no
+  ##   row whose key log holds; row of key drawn before stays out.
   var keys: HashSet[string]
   result = HEADER_LOG
   for at in 0 ..< rows:
@@ -97,9 +100,9 @@ proc textRandom(rows = ROWS_SAMPLE): string =
 
 
 func linesPrinted(texts: openArray[string]): seq[string] =
-  ## Key and figures to last bit of each group of logs of texts, for each subset of `FIELDS_GROUP`
-  ##   with marker, then base rates, as `start` prints them; line that verb `figures` prints reads
-  ##   key and figures alone (`linesFigures`).
+  ## Format key and figures to last bit of each group of logs of texts, for each subset of
+  ##   `FIELDS_GROUP` with marker, then base rates, as `start` prints them; line that verb `figures`
+  ##   prints reads key and figures alone (`linesFigures`).
   var
     claims: seq[Claim]
     tallies: seq[Tally]
@@ -116,14 +119,15 @@ func linesPrinted(texts: openArray[string]): seq[string] =
 
 
 func rowsHeld(text: string): int =
-  ## Rows log text holds, in its rows and in tallies of its prior.
+  ## Count rows log text holds, in its rows and in tallies of its prior.
   let log = text.logText
   log.claims.len + (if log.prior.isSome: log.prior.get.tallies.mapIt(it.rows).foldl(a + b, 0)
     else: 0)
 
 
 proc repoLog(rows: openArray[Claim]): string =
-  ## Repository on `BRANCH` whose log of `PROJECT` holds rows, committed, with `union` for each log.
+  ## Build repository on `BRANCH` whose log of `PROJECT` holds rows, committed, with `union` for
+  ##   each log.
   result = repoTemp()
   discard result.git("checkout -q -b " & BRANCH)
   result.writeInto(".gitattributes", "claims.txtpb merge=union\n")
@@ -133,7 +137,7 @@ proc repoLog(rows: openArray[Claim]): string =
 
 
 func rowDated(date: string, state = State.Hit, key = "s1/toolu_1/1/STATE_HIT"): Claim =
-  ## Row of reviewer on day, in state, under key.
+  ## Build row of reviewer on day, in state, under key.
   Claim(date: date, delegate: key.split('/')[0], kind: "reviewer", confidence: 0.7, state: state,
     marker: Marker.Delegate, key: key)
 

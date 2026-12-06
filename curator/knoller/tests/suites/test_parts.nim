@@ -12,7 +12,7 @@ import ../../src/knoller/[
   articles, blanks, chain, claims, commands, configurations, constructors, conversions, cuts,
   declarations, entry, fences, form, generations, idioms, landmarks, markers, messages, names,
   outlines, parentheses, precedence, prefixes, purity, reports, skips, spacing, stages, staging,
-  symbols, targets, waits, wrapping,
+  symbols, targets, verbs, waits, wrapping,
 ]
 import ./sources
 
@@ -202,6 +202,7 @@ func found(rule: Rule): seq[Report] =
       const grouped = "let c = (m) * n\n"
       checkParentheses("a.nim", grouped, Proofs(answers: {grouped: @[8]}.toTable))
     of Rule.DocMissing: checkDocsMissing("a.nim", "proc f() = discard\n")
+    of Rule.VerbDoc: checkDocsUnverbed("a.nim", "const 𝐦 = 1  ## Vector of origin.\n")
     of Rule.PositionDoc:
       checkDocs("a.nim", "import std/math\n\n## Define order.\ntype Order = int\n")
     of Rule.DefaultLiteral: checkDefaults("a.nim", "proc f(n: int = 1) = discard\n")
@@ -444,6 +445,8 @@ suite "Parts":
       @[(0, 0, NONE, "write a doc that says what the declaration is or does")]
     check Rule.PositionDoc.found.mapIt(it.parts) ==
       @[(0, 0, NONE, "move the doc to the place that the message names")]
+    check Rule.VerbDoc.found.mapIt(it.parts) == @[(17, 6, NONE, "open the doc with a verb that " &
+      "completes `This declaration exists to …`, or with `TODO:` while it waits for text")]
     check Rule.DefaultLiteral.found.mapIt(it.parts) ==
       @[(9, 6, some("n = 1"), "drop the type of the parameter, since its default fixes it")]
     check Rule.OutlineDoc.found.mapIt(it.parts) == @[(2, 7, some("3"),

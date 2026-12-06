@@ -60,58 +60,60 @@ import ./[comments, findings, kinds, layout, markdown]
 
 type  #  TODO: Document.
   KindToken {.pure.} = enum  ## Define what one token of text is.
-    Word  ## Run of letters and digits; apostrophe, hyphen, stop or slash between two joins it.
-    Mark  ## Character of punctuation, alone.
-    Break  ## Line end inside joined text.
+    Word  ## Mark run of letters and digits; apostrophe, hyphen, stop or slash between two joins it.
+    Mark  ## Mark character of punctuation, alone.
+    Break  ## Mark line end inside joined text.
 
   Token = object  ## Define one token, and where text holds it.
-    kind: KindToken  ## Word, mark or line end.
-    text: string  ## Spelling as written.
-    at: int  ## Offset of first byte in text.
+    kind: KindToken  ## Mark token as word, mark or line end.
+    text: string  ## Hold spelling as written.
+    at: int  ## Locate token by offset of its first byte in text.
 
   Target = object  ## Define one section citation may name: heading, or bold rule.
-    level: int  ## Level of heading; bold rule takes `LEVEL_BOLD`, under every heading.
-    name: seq[string]  ## Tokens as compared: words in lower case and marks; articles, markup out.
-    after: int  ## Index of first target past section this one opens.
+    level: int  ## Rank heading by level; bold rule takes `LEVEL_BOLD`, under every heading.
+    name: seq[string]
+      ## Hold tokens as compared: words in lower case and marks; articles, markup out.
+    after: int  ## Bound section this one opens by index of first target past it.
 
   Document = object  ## Define what citation of one document is held to.
-    targets: seq[Target]  ## Headings and bold rules, in order of line.
-    shown: string  ## Text outside fences, line count kept.
+    targets: seq[Target]  ## List headings and bold rules, in order of line.
+    shown: string  ## Hold text outside fences, line count kept.
     words: Option[seq[string]]
-      ## Words of shown text as quote compares them; none until first quote of document reads
+      ## List words of shown text as quote compares them; none until first quote of document reads
       ##   them, since most documents are cited by heading alone.
 
   Unit = object  ## Define text read whole: Markdown paragraph, or block of comment lines.
-    text: string  ## Lines joined by line end.
-    starts: seq[int]  ## Offset each line opens at in text.
-    lines: seq[int]  ## One-based line of each in file.
+    text: string  ## Hold lines joined by line end.
+    starts: seq[int]  ## Locate each line by offset it opens at in text.
+    lines: seq[int]  ## Locate each line by its one-based line in file.
 
   Citation = object  ## Define one citation as text writes it.
-    name_document: string  ## Document name as written, backticks out.
-    at: int  ## Offset of document name in text.
-    rest: int  ## Offset of section after comma.
+    name_document: string  ## Name document as written, backticks out.
+    at: int  ## Locate document name by offset in text.
+    rest: int  ## Locate section after comma by offset.
 
 
 const  #  TODO: Document.
-  EXTENSION_MARKDOWN = ".md"  ## Extension of document citation names.
-  SUFFIX_PLURAL = "s"  ## Suffix that names folder of variants after lower case name, as `styles`.
-  MARK_VARIANT = "_"  ## Mark between name of document and name of variant, as `STYLE_NIM.md`.
-  ARTICLES = ["a", "an", "the"]  ## Words comparison leaves out, as telegraphic comment does.
-  MARKUP = {'`', '*'}  ## Marks of code span and emphasis, which comparison passes over.
-  JOINERS = {'\'', '-', '.', '/'}  ## Characters joining two runs of word into one.
-  LEVEL_BOLD = 7  ## Level of bold rule: under every heading, so it opens no section of its own.
-  WORD_SECOND = "and"  ## Word joining second section to first.
-  WORDS_QUOTE = ["section ", "under "]  ## Words quote may follow, as `under "Carry …"`.
-  LETTERS_CAPITAL = {'A' .. 'Z'}  ## Letters document name and section open with.
+  EXTENSION_MARKDOWN = ".md"  ## Name extension of document citation names.
+  SUFFIX_PLURAL = "s"  ## Name folder of variants by suffix after lower case name, as `styles`.
+  MARK_VARIANT = "_"  ## Separate name of document from name of variant, as `STYLE_NIM.md`.
+  ARTICLES = ["a", "an", "the"]  ## List words comparison leaves out, as telegraphic comment does.
+  MARKUP = {'`', '*'}  ## List marks of code span and emphasis, which comparison passes over.
+  JOINERS = {'\'', '-', '.', '/'}  ## List characters joining two runs of word into one.
+  LEVEL_BOLD = 7  ## Rank bold rule under every heading, so it opens no section of its own.
+  WORD_SECOND = "and"  ## Join second section to first.
+  WORDS_QUOTE = ["section ", "under "]  ## List words quote may follow, as `under "Carry …"`.
+  LETTERS_CAPITAL = {'A' .. 'Z'}  ## List letters document name and section open with.
   CHARS_FOLDER = {'a' .. 'z', 'A' .. 'Z', '0' .. '9', '_', '-', '.'}
-    ## Characters of folder in document path, `..` and `.` among them.
-  CHARS_PATH = CHARS_FOLDER + {'/'}  ## Characters of document path, folders and name.
+    ## List characters of folder in document path, `..` and `.` among them.
+  CHARS_PATH = CHARS_FOLDER + {'/'}  ## List characters of document path, folders and name.
   CHARS_FILE = CHARS_PATH + {'<', '>'}
-    ## Characters of file name listed after comma, placeholder as `<project>.nimble` included.
+    ## List characters of file name listed after comma, placeholder as `<project>.nimble` included.
   NUMERALS_ROMAN* = {'I', 'V', 'X'}
     ## Name numerals articles of constitution are numbered with; `citations_rule.nim` reads them.
   MARKS_COMMENT = {'#', '[', ']', '/', '*', '<', '!', '-'}
-    ## Characters opening comment in each syntax `comments.nim` reads, as `#[`, `//` and `<!--`.
+    ## List characters of marks opening comment in each syntax `comments.nim` reads, as `#[`, `//`
+    ##   and `<!--`.
 
 
 

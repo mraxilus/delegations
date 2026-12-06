@@ -12,14 +12,14 @@ import ./fixtures
 
 const  #  TODO: Document.
   MARKER = "<!-- ccr-projects-attribution: {\"github_login\":\"octocat\"} -->"
-    ## Marker line of block Claude Code writes above role line, as it writes it.
+    ## Hold marker line of block Claude Code writes above role line, as it writes it.
   CREDIT =
     "_Requested by **Octocat** · [project thread](https://claude.ai/code/project/p?thread=t)_"
-    ## Credit line of block Claude Code writes above role line, as it writes it.
+    ## Hold credit line of block Claude Code writes above role line, as it writes it.
   TEMPLATE_PULL = staticRead("../../../../.github/pull_request_template.md")
-    ## Template of pull request body, as tree holds it.
+    ## Hold template of pull request body, as tree holds it.
   EXPECT_ROLE = "; expect `**Role:** curator`"
-    ## Expected value that finding of role line gives on branch of curator.
+    ## Hold expected value that finding of role line gives on branch of curator.
 
 
 

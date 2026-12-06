@@ -8,7 +8,7 @@ import ./fixtures
 
 
 const HEADER = "discard \"\"\"\naction: run\ncmd: \"nim c --hints:off $options $file\"\n\"\"\"\n"
-  ## Testament header of fixture tests.
+  ## Hold testament header of fixture tests.
 
 
 

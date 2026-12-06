@@ -21,13 +21,13 @@ import std/[sequtils, strutils]
 
 type  #  TODO: Document.
   Section* = object  ## Define one part of document, cut at `## ` line outside fenced code.
-    heading*: string  ## Heading line, line end cut; empty for part before first heading.
-    text*: string  ## Every line of part, heading included, line ends kept.
+    heading*: string  ## Hold heading line, line end cut; empty for part before first heading.
+    text*: string  ## Hold every line of part, heading included, line ends kept.
 
   Heading* = object  ## Define one heading of section: two to six `#`, space, then its text.
-    level*: int  ## Count of `#` heading opens with, two to six.
-    text*: string  ## Text after `#` run and its space, ends stripped.
-    line*: int  ## One-based line heading stands on.
+    level*: int  ## Count `#` heading opens with, two to six.
+    text*: string  ## Hold text after `#` run and its space, ends stripped.
+    line*: int  ## Locate heading by one-based line it stands on.
 
 
 func isRowSeparator(cells: seq[string]): bool =
@@ -71,7 +71,7 @@ func firstNonBlank*(markdown: string): string =
 
 
 func fencedOut*(markdown: string): string =
-  ## Blank every line of fenced code, fences included, keeping line count and endings.
+  ## Clear every line of fenced code, fences included, keeping line count and endings.
   ##   Fence is line opening with three backticks after optional indent; next such line
   ##   closes it, and fence left open blanks to end of document.
   var is_inside = false
@@ -83,7 +83,7 @@ func fencedOut*(markdown: string): string =
 
 
 func blankSpansCode*(line: string): string =
-  ## Blank each code span of line: run of backticks opens it, next run of same length closes
+  ## Clear each code span of line: run of backticks opens it, next run of same length closes
   ##   it, and run left open stays text, as CommonMark reads it.
   var i = 0
   while i < line.len:

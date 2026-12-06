@@ -19,11 +19,11 @@ import ./findings
 
 const  #  TODO: Document.
   PATHS_MACHINE* = ["/home/", "/Users/", "C:\\"]
-    ## Prefixes naming paths of one machine (CONTRIBUTOR.md, System).
+    ## List prefixes naming paths of one machine (CONTRIBUTOR.md, System).
   CHARS_RUNNING = {'a'..'z', 'A'..'Z', '0'..'9', '_', '.', '~'}
-    ## Characters word or path ends on, so prefix after one runs on, never opens path.
+    ## List characters word or path ends on, so prefix after one runs on, never opens path.
   FLAGS_TYPESCRIPT* = ["exactOptionalPropertyTypes", "noUncheckedIndexedAccess", "strict"]
-    ## Compiler options `tsconfig.json` sets to `true` (CONTRIBUTOR.md, TypeScript).
+    ## List compiler options `tsconfig.json` sets to `true` (CONTRIBUTOR.md, TypeScript).
 
 
 func isOpening(line: string, at: int): bool =
