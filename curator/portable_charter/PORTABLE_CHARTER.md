@@ -141,8 +141,9 @@ spells. A language with no style file waits for the Architect.
 2. Organise by domain concept (`multivectors`, `grammar`), and never by architectural role
    (`ParserManager`). Name machinery that belongs to no concept for what it does, and do not
    export it.
-3. Every module opens with a header. Its first line states the purpose. The lines after it give
-   each design decision and its cost. A decision without its cost is incomplete.
+3. Every module opens with a header. Its first line states the purpose, and opens with a verb as
+   each doc does (VI.1). The lines after it give each design decision and its cost. A decision
+   without its cost is incomplete.
 4. A module that implements an authority, such as a book, a paper or a standard, carries aligned
    plain-text tables in its header. They map the names of the code to the notation of the
    authority. Where a table and a declaration disagree, the declaration wins.
@@ -285,11 +286,11 @@ spells. A language with no style file waits for the Architect.
 ## Article VI: Documentation is an outline
 
 1. Every declaration except a local, a parameter and a placeholder gets a doc, public or not. Each
-   doc opens with an imperative verb that completes the sentence "This declaration exists to …",
-   and the doc of a type opens with "Define". It holds one summary line that ends with a period,
-   and cites notation inline with `i.e.`. Where you cannot write honest text yet, write
-   `TODO: Document.`, and never leave a doc empty. A group of declarations under one keyword takes
-   one doc for all its names (`STYLE.md`, Docs and comments).
+   doc opens with an imperative verb that completes the sentence "This declaration exists to …", and
+   the doc of a type opens with "Define". It holds one summary line that ends with a period, and
+   cites notation inline with `i.e.`. Where you cannot write honest text yet, write
+   `TODO: Document.` in place of the verb, and never leave a doc empty. A group of declarations
+   under one keyword takes one doc for all its names (`STYLE.md`, Docs and comments).
 2. Elaboration is a hanging outline. Each deeper nuance stands two spaces deeper than the text
    of its parent, with one claim to a line.
 3. The length of a doc follows the weight of the concept, and not the size of the body. A façade
