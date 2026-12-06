@@ -586,9 +586,12 @@ const  #  TODO: Document.
   MARKERS_SCORED = [MARKER_HIT, MARKER_MISS]
     ## List markers under `State` of claim that takes score, hit and miss, so estimate takes
     ##   outcome.
-  CONFIDENCE_CAUSE = 0.6
-    ## Bound confidence of hit whose row gives its cause, bound included, as GUIDE.md asks of
-    ##   hit at 60% or less.
+  PERCENT_CAUSE = 60
+    ## Bound percent of hit whose row gives its cause, bound included, as GUIDE.md asks of hit at
+    ##   60% or less.
+  CONFIDENCE_CAUSE = PERCENT_CAUSE / 100
+    ## Bound confidence of hit whose row gives its cause, from `PERCENT_CAUSE`, so rule that
+    ##   finding states and bound that hook holds take one figure.
   PLACEHOLDERS_CAUSE = ["", "-", "–", "—", "n/a", "none"]
     ## List cells under `Cause` that give no cause, read in lower case and with no full stop at
     ##   either end; each is sentinel of absence (IV.4), so hook refuses it and log keeps none.
@@ -642,9 +645,9 @@ const  #  TODO: Document.
     "or count " &
     "(GUIDE.md, Prediction, critic and reflection)"
     ## State rule of finding of result of estimate, since log reads its outcome there.
-  RULE_CAUSE = "Row of reflection marked ⬜, or marked ✅ at 60% or less, says under `" &
-    COLUMN_CAUSE & "` why claim missed, or why delegate doubted it, so log keeps cause " &
-    "(GUIDE.md, Prediction, critic and reflection)"
+  RULE_CAUSE = "Row of reflection marked ⬜, or marked ✅ at " & $PERCENT_CAUSE & "% or less, " &
+    "says under `" & COLUMN_CAUSE & "` why claim missed, or why delegate doubted it, so log " &
+    "keeps cause (GUIDE.md, Prediction, critic and reflection)"
     ## State rule of finding of row that needs cause, whose cell gives none (`isPlaceholderCause`).
   RULE_ARROW = "Result of estimate marked ✅ lies from its 5th to its 95th percentile and takes " &
     "no arrow, and one marked ⬜ takes `↑` right after its value above its 95th, or `↓` below " &
