@@ -4392,12 +4392,14 @@ plain or in a bold form of `FORMS_LABEL` (comments 7022872980 and 7027197745). S
   and the text need not name it. A number of bullets takes the last three numbers and unit of its
   text, and its result alike. So one claim in either form gives one row but its text, with a result
   of the form of the tables. The scorer reads the unit of an older row from its text.
-- The key is the `sessionId`, the call, the number or position of the claim in its block, and the
-  state. So a later mark of a claim that waits adds a row, and the same mark adds none.
+- A row takes the cause of a miss, or of a hit at 60% or less, from its cell under `Cause`. The hook
+  refuses such a row with no cause, so an analysis can find what makes forecasts fail (#1216).
+- `Cause` stays out of each form. It keeps why the forecast failed apart from `Result` (XII.14).
+  Rejected: a table `| # | Cause |`, which no bullet names. Cost: older rows hold no cause.
 - Verified by `suites/test_claims_log.nim`, over a `reviewer` and `critic`, a `critic`, three calls
   of one claim, the case as found, and one claim in both forms. By hand on 2026-11-20,
   `koch hook stop` at `176d9e7a` read the input `effort` of a background call on #963. Assumed: so
-  does a foreground call. Cost: a number of bullets in a table of estimates takes no confidence.
+  does a foreground call. Both suites hold the cause, and `suites/test_hooks.nim` its refusal.
 
 **The branch of the checkout names the log, in the scope that its role may write.**
 `contributor/<domain>/<project>/<name>` and `curator/<project>/<name>` write `claims.txtpb` at the
@@ -4460,11 +4462,9 @@ hook needs no library and no `protoc` at each stop, and one row stays one line, 
   before `koch claims`. Whether GitHub merges by `union` is unmeasured, so a branch it refuses
   merges `main` itself.
 
-**`claimLine` reads each row back by hand, as D1 a of #964 rules (comment 7189788889).** It reads
-each field by its name, undoes each escape of `lineClaim`, and refuses a field that the schema
-lacks. A row that names no marker reads as marked by the delegate, and `priorLine` reads a prior the
-same way. Verified by `suites/test_claims_log.nim`: `protoc` and the reader read the same value of
-each field. Rejected: `protobuf_serialization`, the first dependency that the audit would take.
+**`claimLine` reads each row back by hand, as D1 a of #964 rules (comment 7189788889).** A row that
+names no marker reads as marked by the delegate, and `priorLine` reads a prior the same way.
+Verified by `suites/test_claims_log.nim`: `protoc` and the reader read the same value of each field.
 
 **`nim r koch roll` rolls each row that can change no more into the prior at the head of the log.**
 The role that writes a log rolls it, as D2 a of #1049 rules (comment 7200192998). The prior names
