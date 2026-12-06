@@ -30,6 +30,9 @@
 ##     and keeps room from each elbow and end, and from each other crossing. Each line runs along
 ##     axes, and no two lines run along one another on one axis line. Page counts crossings.
 ##   Cost: room is fixed by eye, in units of map, so map drawn at other scale needs other room.
+##   `checkEquations` holds each route to its equation: some formula in its group holds `=`, and
+##     each label stands in some route. Cost: check reads `=` alone, so reading holds that formula
+##     names each operator route takes line from.
 ##
 ##   Cost: table of operation is read by its symbol, so unary and binary `∙` share one answer;
 ##     library builds both from tables.
@@ -74,6 +77,7 @@ type  # Define boxes of map, and operations and library state they stand for.
     test*: string  ## Test that builds route; empty unless tested.
     starts*: seq[(float, float)]  ## First point of each line, where it leaves box or cell.
     ends*: seq[(float, float)]  ## Last point of each line, where its arrow meets box.
+    formulas*: seq[string]  ## Hold text of each formula on line, tags dropped; builder is none.
     row*: int  ## Line of file where route opens, counted from one.
   Crossing* = object  ## Define point where two lines of map cross, and room around it.
     point*: (float, float)  ## Locate where lines cross, in units of map.
@@ -102,6 +106,9 @@ const  # Name library files map reads, and marks of box in map.
   MARK_LEGEND = "<g class=\"legend\">"  ## Group map wraps samples of its legend in.
   MARK_LINE = "<path class=\"edge"  ## Line of map, from box it uses to box it reaches.
   MARK_HOP = "<path class=\"hop\""  ## Find hop, which masks line under where line over crosses it.
+  MARK_TEXT = "<text"  ## Find text of map, as formula on line or title of box.
+  CLASS_LABEL = "lab"  ## Mark text that stands on line: formula, or builder under it.
+  CLASS_CODE = "code"  ## Mark text of label that names builder, which is no formula.
   CLASSES_FRAME = ["input", "base", "fixed", "anti"]  ## First class of rectangle of box.
   CLASS_CELL = "cell"  ## First class of rectangle of cell of dashed box.
   TOLERANCE_POINT = 3.0
@@ -257,6 +264,17 @@ func frames*(svg: string, kind: KindFrame = KindFrame.Box): seq[Frame] =
     result.add frame
 
 
+func labels(svg: string): seq[(int, int, seq[string])] =
+  ## Read each label of map as its opening, end of its closing tag, and its classes.
+  var at = svg.find(MARK_TEXT)
+  while at >= 0:
+    let
+      classes = attribute(svg[at..svg.find('>', at)], "class").splitWhitespace
+      closing = svg.find("</text>", at) + "</text>".len - 1
+    if CLASS_LABEL in classes: result.add (at, closing, classes)
+    at = svg.find(MARK_TEXT, closing)
+
+
 func routes*(svg: string): seq[Route] =
   ## Read every route of map outside its legend, in order of file.
   let spans = spans(svg)
@@ -279,6 +297,9 @@ func routes*(svg: string): seq[Route] =
       route.starts.add points[0]
       route.ends.add points[^1]
       at = svg.find(MARK_LINE, at + 1)
+    for (opening, closing, classes) in labels(svg):
+      if opening > first and closing < last and CLASS_CODE notin classes:
+        route.formulas.add stripTags(svg[opening..closing])
     result.add route
 
 
@@ -683,6 +704,33 @@ func checkCrossings*(svg, path: string): seq[Finding] =
         line: svg.row(line.place),
         message: "Line runs off axis; turn it at right angles; " & spell(s[0]),
       )
+
+
+func checkEquations*(svg, path: string): seq[Finding] =
+  ## Hold each route of map to its equation: some formula in its group holds `=`, and no label
+  ##   stands outside every route.
+
+  # Hold each route to formula with `=`; builder under line counts for none.
+  for route in routes(svg):
+    if route.formulas.anyIt('=' in it): continue
+    result.add Finding(
+      path: path,
+      line: route.row,
+      message: "Route carries no equation; write its formula on its line, inside its group; " &
+          "got `" & route.formulas.join(" ") & "`.",
+    )
+
+  # Hold each label to some route, so check of route reads it.
+  let spans = spans(svg)
+  for (opening, closing, classes) in labels(svg):
+    let tags = spans.around(opening)
+    if tags.anyIt(it.startsWith(MARK_ROUTE) or it.startsWith(MARK_LEGEND)): continue
+    result.add Finding(
+      path: path,
+      line: svg.row(opening),
+      message: "Formula stands in no route; move it into group of route it labels; got `" &
+          stripTags(svg[opening..closing]) & "`.",
+    )
 
 
 func countRoutes*(svg: string): array[KindRoute, int] =
