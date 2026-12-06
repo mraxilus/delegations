@@ -673,6 +673,8 @@ suite "Log of claims":
     let claims = transcriptOne(PREDICTION_TABLES, "builder", whole).claimsRead
     check claims.mapIt(it.cause) == @["", "", "", "", cause, "It read the whole record.",
       "It read the whole record.", "It ran the suites twice."]
+    check transcriptOne(PREDICTION_TABLES, "builder", whole.replace(cause, "None."))
+      .claimsRead[4].cause.len == 0  # placeholder gives none (`isPlaceholderCause`)
     check not claims[0].lineClaim.contains(" cause: ")
     let line = claims[4].lineClaim
     check line.endsWith(" result: \"It fails two claims.\" cause: \"" & cause & "\" }")

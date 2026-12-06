@@ -3016,7 +3016,7 @@ suite "Hooks":
 
     # Row whose cell is `-` is row: separator holds dashes or colons in each cell, not in one.
     check reflected(header & "| ⬜ | - | the race to save one shared key leads the findings | - " &
-      "| - |").len == 0
+      "| it ran long |").len == 0
 
     # Each reflection of turn takes quote check, also one below sign-off or working line, which
     #   answers no report.
@@ -4361,16 +4361,17 @@ suite "Hooks":
 
   test "miss, and hit at 60% or less, says under `Cause` why claim missed or was doubted (#1216)":
     # Case as found (review of #1218): rule said cause tells why forecast was wrong, which hit at
-    #   55% was not. Domain: hit at 55% of fixture, and at each side of bound of 60%, miss of
-    #   judgement above bound and of estimate, each with cause, with empty cell and with no cell
-    #   or column; hit above bound, claim that waits and claim annulled need none, as GUIDE.md
-    #   asks cause of miss and of hit at 60% or less alone.
+    #   55% was not, and `-` passed as cause, which log kept. Domain: hit at 55% of fixture, and
+    #   at each side of bound of 60%, miss of judgement above bound and of estimate, each with
+    #   cause, with empty cell, placeholder, and no cell or column; hit above bound, claim that
+    #   waits and claim annulled need none, as GUIDE.md asks cause of miss and of hit at 60% or
+    #   less alone.
     let whole = REFLECTION_TABLES_POSTED.fixed
-    func refusal(number: string): string =
-      ## Write finding of row that needs cause, whose cell under `Cause` is empty or missing.
+    func refusal(number: string, cell = ""): string =
+      ## Write finding of row that needs cause, whose cell under `Cause` gives none.
       "row of reflection marked ⬜, or marked ✅ at 60% or less, says under `Cause` why claim " &
         "missed, or why delegate doubted it, so log keeps cause (GUIDE.md, Prediction, critic " &
-        "and reflection); got empty cell under `Cause` for claim `" & number & "`"
+        "and reflection); got `" & cell & "` under `Cause` for claim `" & number & "`"
     const cause = "I doubted that the critic checks each claim against its evidence."
     let
       five = whole.splitLines.filterIt(it.startsWith("| 5 |"))[0]
@@ -4383,6 +4384,11 @@ suite "Hooks":
     check heldReflection(PREDICTION_TABLES, short) == @[refusal("5")]  # row ends before cell
     check unheaded != short
     check heldReflection(PREDICTION_TABLES, unheaded) == @[refusal("5")]  # table of no column
+
+    # Placeholder gives no cause, in either case and with full stop, as sentinel of absence (IV.4).
+    for placeholder in ["-", "—", "N/A", "None."]:
+      check heldReflection(PREDICTION_TABLES, whole.replace(cause, placeholder)) ==
+        @[refusal("5", placeholder)]
 
     # Bound holds itself, by confidence that block states.
     for (stated, found) in [("60%", @[refusal("5")]), ("61%", newSeq[string]())]:
