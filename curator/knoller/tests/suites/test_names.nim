@@ -753,3 +753,13 @@ suite "Names":
     const node = "type Node = ref object of JsRoot\n  Child_count: int\n"
     check renamesCase(node, []).mapIt((it.name, it.refusal)) ==
       @[("Child_count", "foreign code reads name through `JsRoot`")]  # root of JavaScript object
+
+
+  test "case rename refused for its new name itself clashes, and one refused for its site does not":
+    # Case of critic of fixes of #1137 (#1138): new name reading as acronym, or naming routine of
+    #   entry block, was refused, yet its finding expected it. Domain: each refusal of new name
+    #   itself, beside refusal of site that holds old one.
+    const source = "proc do_x_y() = discard\nvar counter {.exportc.}: cint\n" &
+      "when isMainModule:\n  let MAIN = 1\n  echo MAIN\n"
+    check renamesCase(source, []).mapIt((it.name, it.refusal.len > 0, it.is_clash)) ==
+      @[("do_x_y", true, true), ("counter", true, false), ("MAIN", true, true)]

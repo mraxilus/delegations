@@ -26,10 +26,12 @@
 ##     renamed too, so comment still names what code does.
 ##   Refusal names its reason, and rule's finding stays for hand. Rule choosing new name is
 ##     `names.nim`'s: V.6 abbreviation, and V.1 and V.11 case of each kind.
-##   New name standing in file, or shadowing global, clashes (`Plan.is_clash`): fix refuses that
-##     very name, so help asks for another (`helpRefused`), and no finding expects it
-##     (`expectedRefused`). Refusal names spelling file holds, as `scalarAnti`, which Nim reads
-##     as `scalar_anti`, since name rule gives may stand nowhere as spelled.
+##   New name fix refuses itself clashes (`Plan.is_clash`): one standing in file, shadowing
+##     global, or keyword or `result`, and one case rename refuses for new name, as acronym
+##     (`CaseRename.is_clash`). Fix refuses that very name, so help asks for another
+##     (`helpRefused`), and no finding expects it (`expectedRefused`). Refusal names spelling
+##     file holds, as `scalarAnti`, which Nim reads as `scalar_anti`, since name rule gives may
+##     stand nowhere as spelled.
 ##   Refusal text decides comes before pass (`planText`): rename whose new name stands in its
 ##     declaring file, first of scope to name old name, asks no compiler, as pass would refuse it
 ##     there for that reason once file compiles and resolves its declaration to itself.
@@ -64,14 +66,14 @@ type  #  TODO: Document.
     lines*: seq[(string, int)]  ## Path and one-based line of each edit, for reports.
     refusal*: string  ## Why rename is refused; empty where planned.
     is_clash*: bool
-      ## Whether new name clashes with name that stands, so fix refuses that very name.
+      ## Whether fix refuses new name itself: it stands, shadows global, or no rename may take it.
 
 
 const  #  TODO: Document.
   NAME_RESULT = "result"  ## Name compiler declares in each routine returning value.
   HELP_REFUSED = "rename by hand, since "  ## Help of finding whose rename fix refuses, before why.
   HELP_CLASH = "rename by hand to another name, since "
-    ## Help of finding whose new name clashes with name that stands, before why.
+    ## Help of finding whose new name fix refuses itself, before why.
   KIND_MEMBER = "skEnumField"  ## Kind of enum member, which bare name reaches unless enum is pure.
 
 
@@ -198,7 +200,9 @@ func planText*(rename: Rename, files: openArray[(string, string)]): Plan =
   ##     refuses first with that reason, and text gives its own (#1128).
   result.rename = rename
   result.refusal = rename.refusalName
-  if result.refusal.len > 0: return
+  if result.refusal.len > 0:
+    result.is_clash = true
+    return
   for (path, source) in files:
     let interpolated = rename.refusalInterpolated(path, source)
     if path != rename.path:
@@ -244,7 +248,7 @@ func planRename*(
 
   result.rename = rename
   let named = rename.refusalName
-  if named.len > 0: refuse named
+  if named.len > 0: refuse named, is_clashing = true
   if rename.path notin answers or answers[rename.path].reason.len > 0:
     refuse "declaring file does not compile on its pin"
   let declaring = answers[rename.path]

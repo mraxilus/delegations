@@ -169,6 +169,7 @@ func renamesCut*(source: string; axes, words, exempt: openArray[string]): seq[Ca
   ## Read rename each declaration needs to put its words in order of cut, as `checkCuts` reports
   ##   it, in case of its kind, each coined abbreviation spelled out (V.1, V.6). Rename fix leaves
   ##   to hand carries refusal, as `renamesCase` gives it, or where define names constant.
+  ##   Refusal of new name itself clashes, as there.
   let
     tokens = source.tokens
     partners = tokens.partners
@@ -220,19 +221,23 @@ func renamesCut*(source: string; axes, words, exempt: openArray[string]): seq[Ca
       rename.refusal = "`$` of member reads its name"
     elif acronyms.len > 0:
       rename.refusal = "`" & renamed & "` reads `" & acronyms[0] & "` as acronym"
+      rename.is_clash = true
     elif d.reach == Reach.Entry and renamed.identity == ROUTINE_ENTRY:
       rename.refusal = "`" & renamed & "` names routine of entry block"
+      rename.is_clash = true
     result.add rename
 
 
 func composed*(recased, cut: openArray[CaseRename]): seq[CaseRename] =
   ## Join case rename and cut rename one declaration asks into one rename, whose new name settles
   ##   both and whose rule is case's; cut rename of other declaration joins as it stands. Cut
-  ##   rename refused leaves case rename alone, and stays beside it, so its refusal warns.
+  ##   rename refused leaves case rename alone, and stays beside it, so its refusal warns. Case
+  ##   rename refused for its new name itself keeps that name, so no finding expects it.
   for r in recased:
     var each = r
     for c in cut:
-      if c.line == r.line and c.column == r.column and c.refusal.len == 0: each.renamed = c.renamed
+      let is_same = c.line == r.line and c.column == r.column
+      if is_same and c.refusal.len == 0 and not r.is_clash: each.renamed = c.renamed
     result.add each
   for c in cut:
     let is_joined = c.refusal.len == 0 and
