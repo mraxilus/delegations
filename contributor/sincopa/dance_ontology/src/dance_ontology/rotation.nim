@@ -547,8 +547,24 @@ func turnsOffered*(state: FrameState): seq[Offer] =
 
 #[ Naming ]#
 
-const TURN_NAMES* = ["", "half a turn", "one turn", "one and a half turns"]
-  ## Name each size of turn as workbook's sheets name it.
+const COUNT_WORDS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
+  ## Spell each count of whole turns up to nine; larger counts read as digits.
+
+
+func sizeName*(amount: HalfTurns): string =
+  ## Name size of turn alone, as workbook's sheets name it: `half a turn`, `one turn`,
+  ##   `one and a half turns`, and on by halves.
+  ##   Size reads in unsigned, so lowest int keeps its size.
+  let
+    size = if amount < 0: 0'u - cast[uint](amount) else: cast[uint](amount)
+    whole = size div 2
+    half = if size mod 2 == 1: " and a half" else: ""
+  if whole == 0:
+    return if half.len > 0: "half a turn" else: "no turn"
+  if whole == 1 and half.len == 0:
+    return "one turn"
+  let count = if whole <= COUNT_WORDS.len.uint: COUNT_WORDS[int(whole) - 1] else: $whole
+  count & half & " turns"
 
 
 func wayTurn*(amount: HalfTurns): Way =
@@ -571,14 +587,13 @@ func turnName*(amount: HalfTurns): string =
   ## Name turn by its size and way it goes.
   if amount == 0:
     return "no turn"
-  TURN_NAMES[min(abs(amount), TURN_NAMES.high)] & " " & wayName(wayTurn(amount))
+  sizeName(amount) & " " & wayName(wayTurn(amount))
 
 
 func turnNameKept*(state: FrameState, amount: HalfTurns): string =
   ## Name turn as frame state keeps it: by size and way, or for hold that keeps orientation
   ##   alone, by size alone, since either way reaches it (`isKeepingTwist`).
-  if state.isKeepingTwist or amount == 0: turnName(amount)
-  else: TURN_NAMES[min(abs(amount), TURN_NAMES.high)]
+  if state.isKeepingTwist: turnName(amount) else: sizeName(amount)
 
 
 func aboutName*(about: About): string =
