@@ -81,10 +81,13 @@ proc pressed(editor: JsObject, key: cstring) {.importjs:
   ## rinka pa nu danre pa batke
 proc focused(node: JsObject) {.importjs: "#.focus()".}
   ## punji le cuxna ne'i le dacti
-proc hovered(node: JsObject) {.importjs:
-  "#.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))".}
+proc hovered(node: JsObject) {.importjs: "(function(n) { n.dispatchEvent(new PointerEvent(" &
+    "'pointerover', { pointerType: 'mouse', bubbles: true })); n.dispatchEvent(new MouseEvent(" &
+    "'mouseover', { bubbles: true })); })(#)".}
   ## rinka pa nu le korbi cu pencu le dacti
-proc left(node: JsObject) {.importjs: "#.dispatchEvent(new MouseEvent('mouseleave'))".}
+proc left(node: JsObject) {.importjs: "(function(n) { n.dispatchEvent(new PointerEvent(" &
+    "'pointerleave', { pointerType: 'mouse' })); n.dispatchEvent(new MouseEvent('mouseleave')); " &
+    "})(#)".}
   ## rinka pa nu le korbi cu cliva le dacti
 proc caretLeft(): float {.importjs:
   "(function() { var s = getSelection(); var r = document.createRange(); " &

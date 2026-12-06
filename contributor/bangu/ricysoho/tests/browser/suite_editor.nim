@@ -61,9 +61,15 @@ proc inputted(editor: JsObject, kind, text: cstring) {.importjs:
   "#.dispatchEvent(new InputEvent('beforeinput', " &
   "{ inputType: #, data: #, bubbles: true, cancelable: true }))".}
   ## rinka pa nu ciska ta'i lo nu fasnu poi lo jbobatke cu rinka ke'a
-proc hovered(node: JsObject) {.importjs:
-  "#.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))".}
-  ## rinka lo nu le pevycpu cu zvati le dacti
+proc crossed(node: JsObject, pointer: cstring) {.importjs: "(function(n, p) { " &
+    "['pointerover', 'pointermove'].forEach(function(t) { n.dispatchEvent(new PointerEvent(t, " &
+    "{ pointerType: p, bubbles: true })); }); ['mouseover', 'mousemove'].forEach(function(t) { " &
+    "n.dispatchEvent(new MouseEvent(t, { bubbles: true })); }); })(#, #)".}
+  ## rinka ro nu fasnu poi `Chromium` cu rinka ke'a ca lo nu `pointer` cu klama le dacti
+proc clickedMouse(node: JsObject) {.importjs: "(function(n) { " &
+    "getSelection().collapse(n.firstChild || n, 0); n.click(); })(#)".}
+  ## samcu'a le dacti ta'i pa pevycpu
+  ##   .i le cuxna cu klama le dacti pa moi to'i le nu samcu'a toi
 proc faked(pause: int) {.importjs: "(function(p) { var real = window.setTimeout, " &
     "clear = window.clearTimeout; window.pausesHeld = {}; window.pauseNext = 1e9; " &
     "window.setTimeout = function(f, ms) { if (ms !== p) return real.apply(window, arguments); " &
@@ -98,6 +104,13 @@ proc stored(): cstring {.importjs: "(function() { try { return localStorage.getI
 proc forgotten() {.importjs: "(function() { try { localStorage.removeItem(" &
     "'ricysoho-language'); } catch (e) {} })()".}
   ## vimcu le bangu poi le papri pu ralte ke'a
+
+
+proc hovered(node: JsObject) = node.crossed("mouse")
+  ## rinka lo nu le pevycpu cu zvati le dacti
+proc touched(node: JsObject) = node.crossed("touch")
+  ## rinka lo nu pa degji cu pencu le dacti
+  ##   .i `Chromium` cu na samcu'a va'o lo nu le papri cu cenba ca lo nu le degji cu klama
 
 
 proc pressed(selector: cstring): bool =
@@ -544,7 +557,23 @@ proc runSuite() {.async.} =
   expectThat shownAll("#trail button")[0] == "sentence 2", "structure shows sentence of card"
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   editor.keyed("Escape", "Escape", false, false)
-  ended "Key of each switch, and structure read anew, keep open card"
+  expectThat pressed(cstring("#editor [data-w=\"" & $kept & "\"]")),
+      "last word is there to press again"
+  for chip in queryAll("header.bar label.chip:not(:has(#show-structure))"):
+    chip.clickedMouse
+    expectThat chosenKey() == "w" & $kept,
+        "click on switch keeps open card: " & strip($chip.textContent.to(cstring))
+    chip.clickedMouse
+  editor.keyed("Escape", "Escape", false, false)
+  selected(current().words[kept].s, current().words[kept].s)
+  await nextFrame()
+  let chip = DOCUMENT.getElementById("show-structure").closest("label")
+  chip.clickedMouse
+  await settled()
+  expectThat shownAll("#trail button")[0] == "sentence 2",
+      "click on structure shows sentence of cursor, which click took from text"
+  chip.clickedMouse
+  ended "Key or click of each switch, and structure read anew, keep open card and cursor"
 
   clipboardFaked()
   drawn(cstring(TEXT_TAG).toModel(true), none((int, int, bool)))
@@ -601,6 +630,38 @@ proc runSuite() {.async.} =
   input.keyed("Escape", "Escape", false, false)
   expectThat back.hidden.to(bool) and focusedAction() == "#editor", "Escape closes palette"
   ended "Palette opens with /, finds words and switches, and copies text"
+
+  drawn(cstring(TEXT_TAG).toModel(true), none((int, int, bool)))
+  await settled()
+  let
+    over = DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $wordAt("zarci") & "\"]"))
+    held = $editor.innerHTML.to(cstring)
+  over.touched
+  expectThat $editor.innerHTML.to(cstring) == held, "touch over word changes no text"
+  over.hovered
+  expectThat $editor.innerHTML.to(cstring) != held, "mouse over word marks it"
+  expectThat pressed("#palette-open"), "button opens palette for touch"
+  let
+    row = queryAll("#palette-list [role=option]")[2]
+    was = attributed("#palette-list [aria-selected=\"true\"]", "id")
+  row.touched
+  expectThat attributed("#palette-list [aria-selected=\"true\"]", "id") == was,
+      "touch over row moves no choice"
+  row.hovered
+  expectThat attributed("#palette-list [aria-selected=\"true\"]", "id") == $row.id.to(cstring),
+      "mouse over row moves choice to it"
+  input.keyed("Escape", "Escape", false, false)
+  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  await settled()
+  let
+    box = DOCUMENT.querySelector("#view-boxes .n .n")
+    marked = $editor.innerHTML.to(cstring)
+  box.touched
+  expectThat $editor.innerHTML.to(cstring) == marked, "touch over box marks no word"
+  box.hovered
+  expectThat $editor.innerHTML.to(cstring) != marked, "mouse over box marks its words"
+  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  ended "Touch over word, row or box changes nothing, so tap acts, and mouse over each marks it"
 
   reportEnd(if countFailures() > 0: 1 else: 0)
 
