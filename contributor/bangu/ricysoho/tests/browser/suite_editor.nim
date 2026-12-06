@@ -57,6 +57,11 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   WIDTH_PHONE = "390px"  ## le ni ganra be le korbi pe le fonxa to le mumoi pixra toi
   HEIGHT_PHONE = "734px"  ## le ni clani be le korbi pe le fonxa to le mumoi pixra toi
   WIDTH_WIDE = "800px"  ## le ni ganra be le korbi ca lo nu le fonxa cu se carna
+  WIDTH_WRAPPED = "320px"
+    ## le ni ganra be le se ciska poi su'o pa linji pe `TEXT_RELATIVE` cu pagbu re linji ke'a
+  WRAPPED_LEAST = 10
+    ## jdice lo traji cmalu klani be lo linji poi pagbu re linji bu'u `WIDTH_WRAPPED`
+    ##   .i `IX.3` cu cpedu ri
   FRAMES_STILL = 3  ## lo klani be lo pixra poi le korbi cu na muvdu ze'a ke'a
   MOVES_LEAST = 10
     ## jdice lo traji cmalu klani be lo valsi poi `Alt+→` cu muvdu ke'a ne'i `TEXT_RELATIVE`
@@ -286,6 +291,31 @@ proc barsNamed(selector: cstring): cstring {.importjs:
     "return parseFloat(getComputedStyle(s).opacity) > 0.05; })) " &
     "out.push(b.parentNode.getAttribute('data-b')); }); return out.join(' '); })(#)".}
   ## dunda le namcu be ro linji poi pa cmene be ke'a cu se viska
+proc barsWrapped(selector: cstring): cstring {.importjs:
+    "(function(sel) { var tops = {}; " &
+    "document.querySelectorAll(sel + ' .cell i[data-b]').forEach(function(i) { " &
+    "var k = i.getAttribute('data-b'); (tops[k] = tops[k] || {})[" &
+    "Math.round(i.getBoundingClientRect().top)] = true; }); " &
+    "return Object.keys(tops).filter(function(k) { return Object.keys(tops[k]).length > 1; })" &
+    ".join(' '); })(#)".}
+  ## dunda le namcu be ro linji poi pagbu su'o re linji be le se ciska
+proc labelsAmiss(selector: cstring): cstring {.importjs:
+    "(function(sel) { var out = [], shown = {}; " &
+    "document.querySelectorAll(sel + ' .cell i b').forEach(function(b) { if (Array.from(" &
+    "b.querySelectorAll('span[data-c]')).some(function(s) { " &
+    "return parseFloat(getComputedStyle(s).opacity) > 0.05; })) { var k = " &
+    "b.parentNode.getAttribute('data-b'); (shown[k] = shown[k] || []).push(" &
+    "Math.round(b.parentNode.getBoundingClientRect().top)); } }); " &
+    "for (var k in shown) { var spans = {}; " &
+    "document.querySelectorAll(sel + ' .cell i[data-b=\"' + k + '\"]').forEach(function(i) { " &
+    "var r = i.getBoundingClientRect(), t = Math.round(r.top), w = spans[t] || [r.left, r.right]; " &
+    "spans[t] = [Math.min(w[0], r.left), Math.max(w[1], r.right)]; }); " &
+    "var most = Math.max.apply(null, Object.keys(spans).map(function(t) { " &
+    "return spans[t][1] - spans[t][0]; })), at = spans[shown[k][0]]; " &
+    "if (shown[k].length > 1) out.push(k + ': ' + shown[k].length + ' labels'); " &
+    "else if (at[1] - at[0] < most - 0.5) out.push(k + ': narrower line'); } " &
+    "return out.join(', '); })(#)".}
+  ## facki ro linji poi ponse su'o re cmene .a pa cmene poi zvati pa linji poi na traji lo ka clani
 
 
 proc rowsStilled() {.async.} =
@@ -677,6 +707,30 @@ proc runSuite() {.async.} =
   text_column.style.maxWidth = cstring("")
   for k in 0 ..< 3: await nextFrame()
   ended "Change of width of text throws no error, and keeps names of places and card"
+
+  # pa linji poi pagbu re linji be le se ciska cu ponse pa cmene po'o to `#1186` toi
+  #   .i le cmene cu zvati le linji poi le pagbu be le linji cu traji lo ka clani bu'u ke'a
+  drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
+  text_column.style.maxWidth = cstring(WIDTH_WRAPPED)
+  await settled()
+  await rowsStilled()
+  let wrapped = ($barsWrapped("#editor")).split(' ').filterIt(it.len > 0)
+  expectThat wrapped.len >= WRAPPED_LEAST,
+      "bars of sample that wrap at " & WIDTH_WRAPPED & " meet floor: " & $wrapped.len
+  expectThat $labelsAmiss("#editor") == "",
+      "with no choice, each bar shows one label, on line of its widest piece: " &
+      $labelsAmiss("#editor")
+  for bar in wrapped:
+    let chosen = current().bars[parseInt(bar)].last
+    discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $chosen & "\"]")).click()
+    await rowsStilled()
+    expectThat $labelsAmiss("#editor") == "",
+        "with last word of wrapped bar chosen, each bar shows one label, on line of its widest " &
+        "piece: " & bar & ", " & $labelsAmiss("#editor")
+    editor.keyed("Escape", "Escape", false, false)
+  text_column.style.maxWidth = cstring("")
+  for k in 0 ..< 3: await nextFrame()
+  ended "Bar that wraps onto two lines shows its label once, on line of its widest piece"
 
   # pa nu ganlo le karda ca lo nu le cmene cu muvdu cu rinka no srera
   for wait in [2, 4, 8]:
