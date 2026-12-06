@@ -4055,6 +4055,34 @@ suiteInProc "Internal: Library map":
     check findings[10].line == 20 and findings[10].message.startsWith("Line runs off axis")
 
 
+  test "route is read with its formulas, and check names route with no equation and stray one":
+    const map = "<g class=\"legend\"><g class=\"route\"><path class=\"edge\" d=\"M0 0L9 0\"/>" &
+      "</g><text class=\"lab\">sample</text></g>\n" &
+      "<g class=\"route\"><path class=\"edge\" d=\"M25 0L25 100\"/>\n" &
+      "<text class=\"lab\" x=\"0\" y=\"0\">𝐚 ∨ 𝐛 = <tspan>𝐮</tspan></text>\n" &
+      "<text class=\"code edgecode lab\">constructAnti</text></g>\n" &
+      "<g class=\"route\"><path class=\"edge\" d=\"M30 0L30 100\"/>\n" &
+      "<text class=\"lab\">with 𝐛★ for 𝐛</text>\n" &
+      "<text class=\"code edgecode lab\">applyMap</text></g>\n" &
+      "<g class=\"route intended\"><path class=\"edge\" d=\"M35 0L35 100\"/></g>\n" &
+      "<text class=\"lab\">𝐞ᵒ = 𝐞ₙ</text>\n" &
+      "<g class=\"route\"><path class=\"edge\" d=\"M40 0L40 100\"/>\n" &
+      "<text class=\"code edgecode lab\">x = y</text></g>\n"
+      ## Hold legend sample, route with equation, route with phrase, route with no text, formula
+      ##   outside every route, and route whose `=` stands in its builder alone.
+    let
+      routes = routes(map)
+      findings = checkEquations(map, "m.svg")
+    check routes.mapIt(it.formulas) == @[@["𝐚 ∨ 𝐛 = 𝐮"], @["with 𝐛★ for 𝐛"],
+        newSeq[string](), newSeq[string]()]  # legend skipped, builder no formula
+    checkpoint findings.mapIt(it.message).join("\n")
+    check findings.len == 4
+    check findings[0].line == 5 and findings[0].message.endsWith("got `with 𝐛★ for 𝐛`.")
+    check findings[1].line == 8 and findings[1].message.endsWith("got ``.")  # no text at all
+    check findings[2].line == 10 and findings[2].message.startsWith("Route carries no equation")
+    check findings[3].line == 9 and findings[3].message.endsWith("got `𝐞ᵒ = 𝐞ₙ`.")  # stray
+
+
   test "page writes state on each box, and counts boxes by state":
     let body = bodyCompletion(svg_fixture, library, "bd6b23c590d7", "https://x/p01")
     check "<g data-ids=\"distance\" data-state=\"missing\">" in body  # state on box
@@ -4100,6 +4128,13 @@ suiteInProc "Internal: Library map":
     checkpoint findings.mapIt(it.message).join("\n")
     check findings.len == 0
     check crossings(svg).len <= 7  # fewest found; PROVENANCE.md, Derivation map
+
+
+  test "each route of library map carries its equation, inside its group":
+    const svg = staticRead("../pages/derivation-map.svg")
+    let findings = checkEquations(svg, "pages/derivation-map.svg")
+    checkpoint findings.mapIt(it.message).join("\n")
+    check findings.len == 0
 
 
 
