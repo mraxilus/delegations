@@ -246,6 +246,9 @@ Each claim follows these rules for forecasting:
 - **A number is three percentiles: the 5th, the 50th and the 95th.** Its confidence is 90%, the
   mass between its 5th and 95th percentiles, as the header `Estimate @ 90%` says. Its state is ✅
   where the result falls between them, and a result on either percentile counts as inside.
+- **Start each range from the past spread of your kind, then adjust it for this case.** The start
+  hook gives the 5th, 50th and 95th percentiles of the tokens, cost and time of past calls of each
+  kind (#1179). A spread of few calls says little, so weigh your case more there.
 - **Set the 5th and the 95th percentile each on its own.** For each, name what would put the
   result past it. A range set out from the 50th alone runs narrow (#1119).
 - **The cell under `Result` of a number opens with its value in the unit of its cells**, as

@@ -411,7 +411,8 @@ proc runHook(root, event, input: string): int =
     try: notices.add noticesPin(readPins(root))
     except CatchableError: discard
     # Past figures of each kind come from logs of tree; log that reads no row names its fault.
-    let rates = root.ratesTree
+    #   Spread of each kind follows its base rates (#1179).
+    let rates = root.ratesTree & root.spreadTree
     # Record branch works on is read where it exists; new project has none until it writes one.
     #   File of role is read same way, in `readPrompt`, where suite reaches it.
     let record = branch_root.pathRecord
@@ -628,7 +629,7 @@ proc run(options: Options): int =
     if not options.isReadAll({Root}, has_project = true): return options.refused
     var lines: seq[string]
     # Row or field that reads no way, and root that holds no repository, each name fault.
-    try: lines = linesTree(options.root, options.project)
+    try: lines = linesTree(options.root, options.project) & options.root.spreadTree
     except CatchableError as error:
       stderr.writeLine error.msg
       return 1
