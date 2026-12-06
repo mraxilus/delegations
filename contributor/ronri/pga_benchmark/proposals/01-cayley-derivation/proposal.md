@@ -173,7 +173,7 @@ transwedge cannot drift apart. The same suite holds that the dot equals 𝐚ᵀ�
 
 ## Costs
 
-- **Whole file.** The change replaces `pga/cayleys.nim` whole, from the digest `4aa7a2507c537c06`
+- **Whole file.** The change replaces `pga/cayleys.nim` whole, from the digest `03a2b64417638c94`
   of the file at pin. So each change of that file at head needs the replacement written again.
 - **Two transwedge families.** The library keeps one family for ⟑ and one for ⟇, each N³ at
   compile time. The second family adds about 0.06 s to a build of 9.3 s at cga6d, by two of three
