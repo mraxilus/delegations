@@ -3132,9 +3132,15 @@ proc wiredEditor() =
       event.prevented
       acted(Action.Palette)
       return
-    let code = $event.code.to(cstring)
+    # le papri cu rivbi lo nu danre `Alt+←` .a `Alt+→` va'o lo nu pa pagbu cu se cuxna
+    #   .i ki'u bo `Alt+←` .e `Alt+→` cu batke lo nu muvdu fi le prula'i .a le bavla'i papri
+    #       bu'u `Windows` .e `Linux`
+    let
+      code = $event.code.to(cstring)
+      is_chosen = not DRAWING.isNil and DRAWING.clicked.isSome
     for action in Action:
       if action in {Action.Close, Action.Palette}: continue
+      if action in {Action.Earlier, Action.Later} and not is_chosen: continue
       if action.isShortcut(code, event.altKey.to(bool), event.ctrlKey.to(bool),
           event.metaKey.to(bool)):
         event.prevented
