@@ -219,7 +219,7 @@ func ordinal(number: int): string =
 
 
 func ofBrivla*(language: Language, place: int, spoken: string): string =
-  ## le cmene be pa stuzi be pa brivla ne'i lo tanxe be le tricu mu'u lu x1 of barda li'u
+  ## le cmene be pa stuzi be pa brivla ne'i lo tanxe be le tricu mu'u `x1 of barda`
   if language == Language.English: "x" & $place & " of " & spoken
   else: "le " & ordinal(place) & " stuzi be zo " & spoken
 

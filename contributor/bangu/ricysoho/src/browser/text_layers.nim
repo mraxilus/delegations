@@ -2132,8 +2132,7 @@ proc spoke(language: Language, is_drawn = true) =
 
 proc boxNames(model: Model): seq[string] =
   ## le cmene be ro linji ne'i le tanxe be le tricu
-  ##   .i pa sumti poi zvati pa stuzi pe le bridi cu ponse le cmene be le stuzi mu'u lu x1 of barda
-  ##       li'u
+  ##   .i pa sumti poi zvati pa stuzi pe le bridi cu ponse le cmene be le stuzi mu'u `x1 of barda`
   ##   .i pa drata linji cu ponse le sampu cmene be le klesi be ri to `PLAINS` toi
   result = newSeq[string](model.bars.len)
   for found in model.places:
@@ -2155,7 +2154,7 @@ proc leafRoles(model: Model): seq[string] =
 
 proc boxed(view: View, bar: int, names, roles: seq[string], path: seq[int]): JsObject =
   ## pa tanxe be pa linji .e ro pagbu be ri
-  ##   .i ro tanxe cu jarco le sampu cmene ba bo le javni pe `CLL 21.1`
+  ##   .i ro tanxe cu jarco le sampu cmene .e le javni pe `CLL 21.1`
   let
     model = view.model
     seen = model.bars[bar]
@@ -2192,7 +2191,9 @@ proc boxed(view: View, bar: int, names, roles: seq[string], path: seq[int]): JsO
 
 proc focusWord(view: View): Option[int] =
   ## le valsi poi le tricu cu jarco le jufra pe ke'a
-  ##   .i le se cuxna cu pamoi .i ba bo le valsi pe le korbi .i ba bo le pamoi valsi
+  ##   .i va'o lo nu pa da se cuxna kei le valsi cu pagbu le se cuxna
+  ##   .i va'o lo nu no da se cuxna kei le valsi cu zvati le korbi
+  ##   .i va'o lo nu no korbi cu zvati kei le valsi cu du le pamoi valsi
   if view.clicked.isSome:
     let chosen = view.clicked.get
     return some(if chosen.is_word: chosen.index else: view.model.bars[chosen.index].first)
@@ -2234,7 +2235,8 @@ proc structured() =
 
 
 proc pointed(node: JsObject, is_on: bool) =
-  ## carmi ja na carmi ro valsi pe le tanxe .a le valsi poi `node` cu pagbu ke'a
+  ## rinka lo nu ro valsi pe le tanxe poi `node` cu pagbu ke'a cu carmi
+  ##   .i va'o lo nu `is_on` na jetnu kei no valsi cu carmi
   if DRAWING.isNil: return
   for word in DRAWING.box.queryAll(".w.pt"): word.toggled("pt", false)
   if not is_on or node.isNull: return
