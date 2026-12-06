@@ -281,7 +281,7 @@ func labels(svg: string): seq[(int, int, seq[string])] =
 
 func routes*(svg: string): seq[Route] =
   ## Read every route of map outside its legend, in order of file.
-  let spans = spans(svg)
+  let (spans, labels) = (spans(svg), labels(svg))
   for (first, last, tag) in spans:
     if not tag.startsWith(MARK_ROUTE): continue
     if spans.around(first).anyIt(it.startsWith(MARK_LEGEND)): continue
@@ -301,7 +301,7 @@ func routes*(svg: string): seq[Route] =
       route.starts.add points[0]
       route.ends.add points[^1]
       at = svg.find(MARK_LINE, at + 1)
-    for (opening, closing, classes) in labels(svg):
+    for (opening, closing, classes) in labels:
       if closing >= 0 and opening > first and closing < last and CLASS_CODE notin classes:
         route.formulas.add stripTags(svg[opening..closing])
     result.add route
