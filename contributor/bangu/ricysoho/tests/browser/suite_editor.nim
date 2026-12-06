@@ -877,7 +877,8 @@ proc runSuite() {.async.} =
   ended "Bar that wraps onto two lines shows its label once, on line of its widest piece, and " &
       "… on each other piece"
 
-  # pa cmene poi lo bavla'i cmene .a le fanmo be le se ciska cu fendi ke'a cu se katna to `#1186` toi
+  # pa cmene poi lo bavla'i cmene .a le fanmo be le se ciska cu fendi ke'a cu se katna
+  #     to `#1186` toi
   #   .i le se katna cmene cu fanmo fi `MARK_MORE`
   #   .i le cmene be ro linji poi se cuxna gi'a vasru le valsi poi se cuxna cu mulno
   drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
