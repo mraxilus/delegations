@@ -887,7 +887,7 @@ proc tried(
 proc evaluate(which: string, is_thorough: bool) =
   ## Try one change or proposal at pin, and write each evaluation document.
   ##   `all` tries every one, and `stale` tries those `drive` would name.
-  ##   rga4d and cga5d alone, or all four when thorough.
+  ##   Evaluate rga4d and cga5d alone, or all four algebras when thorough.
   var findings: seq[Finding]
   let
     changes = readChanges(findings)

@@ -310,7 +310,7 @@ suiteInProc "Internal: Configuration":
   test "stub matrix names algebra umbrella reports":
     check DIMENSIONS in 2..6  # library's own bound
     when DIMENSIONS == 4 and IS_RIGID:
-      check NAME_ALGEBRA == "rga4d"  # 3D Euclidean rigid, default of nim.cfg
+      check NAME_ALGEBRA == "rga4d"  # 3D Euclidean rigid, default of `nim.cfg`
     when DIMENSIONS == 5 and IS_CONFORMAL:
       check NAME_ALGEBRA == "cga5d"  # 3D Euclidean conformal
     when DIMENSIONS == 3 and IS_RIGID:
@@ -1335,7 +1335,7 @@ N_NIMCALL(void, inner__u0__m)(tyObject_Multivector__h* m_p0, tyObject_Multivecto
 
 suiteInProc "Internal: Unitized":
   # Program `unitized` times Lengyel's code in homogeneous form against form whose point has
-  #   w = 1; suite holds each form to its pair, and each row of its record to C of its forms.
+  #   unit weight; suite holds each form to its pair, and each row of its record to C of its forms.
 
   test "unitized form agrees with homogeneous form where weight is one":
     when IS_RIGID and DIMENSIONS == 4:
