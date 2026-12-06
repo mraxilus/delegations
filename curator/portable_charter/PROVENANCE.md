@@ -6,8 +6,8 @@
 | Author  | Claude |
 | Date    | 2026-12-04 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 32d8620e4f7836eb |
-| Ported  | 63d7f491e7f26ae9 |
+| Rules   | 344fb498784c85a6 |
+| Ported  | 8c29f95742b3b9a2 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from a request of the Architect in a review of the charter. The
