@@ -273,6 +273,13 @@ proc unlater(id: int) {.importjs: "clearTimeout(#)".}
 proc isStill(): bool {.importjs:
   "!!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)".}
   ## jdice lo du'u le prenu cu cpedu lo nu no da muvdu
+proc isNarrow(): bool {.importjs:
+  "!!(window.matchMedia && matchMedia('(max-width: 760px)').matches)".}
+  ## jdice lo du'u le karda cu cpana le dizlo be le papri
+  ##   .i li 760 cu mintu le namcu pe `pages/editor.html`
+proc scrolledBy(shift: float, is_still: bool) {.importjs:
+  "window.scrollBy({ top: #, behavior: # ? 'auto' : 'smooth' })".}
+  ## muvdu le papri gi'e pilno `shift`
 proc selection(): JsObject {.importjs: "getSelection()".}
   ## dunda le cuxna pe le papri
 proc range(): JsObject {.importjs: "document.createRange()".}
@@ -1483,6 +1490,20 @@ proc closed(view: View) =
     view.highlighted(view.hovered)
 
 
+proc revealed(view: View, key: Key) =
+  ## muvdu le papri lo nu le valsi pe `key` cu zvati lo gapru be le karda ne'i lo cmalu skami
+  ##   .i le karda cu cpana le dizlo be le papri ne'i lo cmalu skami po'o to le mumoi pixra toi
+  if not isNarrow(): return
+  let
+    word = if key.is_word: key.index else: view.model.bars[key.index].first
+    node = view.box.querySelector(cstring("[data-w=\"" & $word & "\"]"))
+    card = DOCUMENT_PAGE.querySelector("#lesson .card")
+  if node.isNull or card.isNull: return
+  let shift = scrollAbove(node.rect.top.to(float), node.rect.bottom.to(float),
+      card.rect.top.to(float))
+  if shift.isSome: scrolledBy(shift.get, isStill())
+
+
 proc reset(view: View) =
   ## vimcu ro cmene .e ro tanxe pe lo linji ca lo nu le ni ganra cu cenba
   unframed(view.raf)
@@ -1533,12 +1554,14 @@ proc viewed(host: JsObject, model: Model): View =
     STACK.setLen 0
     view.clicked = if key == view.clicked: none(Key) else: key
     if not host.hasClass("no-bars"): view.named(view.clicked)
-    view.highlighted(if view.hovered.isSome: view.hovered else: view.clicked))
+    view.highlighted(if view.hovered.isSome: view.hovered else: view.clicked)
+    if view.clicked.isSome: view.revealed(view.clicked.get))
   view.picked = proc(key: Key) =
     view.hovered = none(Key)
     view.clicked = some(key)
     if not host.hasClass("no-bars"): view.named(view.clicked)
     view.highlighted(view.clicked)
+    view.revealed(key)
   view.width = int(view.box.rect.width.to(float))
   view.observer = view.box.observed(proc() =
     let width = int(view.box.rect.width.to(float))

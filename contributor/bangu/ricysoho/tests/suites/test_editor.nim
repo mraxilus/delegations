@@ -150,6 +150,15 @@ suite "Internal: Editor":
         "le gerna cu sisti bu'u le 7moi lerfu · 1 valsi cu srera · 4 valsi · 1 bridi · " &
         "9 jgena · 5 linji"
 
+  test "Word between top bar and sheet stays, and other word scrolls to 72 px under top":
+    check scrollAbove(100, 130, 400).isNone
+    check scrollAbove(64, 384, 400).isNone
+    check scrollAbove(500, 530, 400) == some(428.0)
+    check scrollAbove(380, 400, 400) == some(308.0)
+    check scrollAbove(30, 60, 400) == some(-42.0)
+    check scrollAbove(63, 90, 400) == some(-9.0)
+
+
   test "Word class of card writes brivla and cmene as words, and keeps each selma'o in capitals":
     check wordClass("BRIVLA") == "brivla"
     check wordClass("CMENE") == "cmene"
