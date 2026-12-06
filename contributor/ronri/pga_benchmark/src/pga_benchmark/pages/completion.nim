@@ -27,8 +27,8 @@
 ##   Cost: suite is read from change of P01 while P01 is proposal. Once library adopts P01, its
 ##     own suite holds routes, and check reads that suite instead.
 ##   `checkCrossings` holds lines legible where they cross: each crossing takes hop along line over,
-##     and keeps room from each elbow and end, and from each other crossing; no two lines run along
-##     one another. Page counts crossings.
+##     and keeps room from each elbow and end, and from each other crossing. Each line runs along
+##     axes, and no two lines run along one another on one axis line. Page counts crossings.
 ##   Cost: room is fixed by eye, in units of map, so map drawn at other scale needs other room.
 ##
 ##   Cost: table of operation is read by its symbol, so unary and binary `∙` share one answer;
@@ -364,6 +364,7 @@ func crossings*(svg: string): seq[Crossing] =
             row: svg.row(lines[over].place),
           )
           for hop in hops:
+            if hop.points.len < 2: continue
             if hop.place < lines[under].place or hop.place > lines[over].place: continue
             if (hop.points[0][1] == hop.points[^1][1]) != (s[0][1] == s[1][1]): continue
             if distance(hop.centre, crossing.point) <= TOLERANCE_POINT: crossing.has_hop = true
@@ -604,8 +605,8 @@ func checkRoutes*(svg, suite, path: string): seq[Finding] =
 
 func checkCrossings*(svg, path: string): seq[Finding] =
   ## Hold lines of map legible where they cross: each crossing on its hop, with room from each
-  ##   elbow and end and from each other crossing; each hop on crossing, and no two lines along
-  ##   one another.
+  ##   elbow and end and from each other crossing; each hop of two points on crossing, no two
+  ##   lines along one another on one axis line, and each line along axes.
 
   func spelled(point: (float, float)): string =
     ## Spell point as finding quotes it.
@@ -638,8 +639,16 @@ func checkCrossings*(svg, path: string): seq[Finding] =
             "; space crossings apart; " & spelled(crossing.point),
       )
 
-  # Hold each hop to crossing it masks.
+  # Hold each hop to crossing it masks, along line of two points at least.
   for hop in paths(svg, MARK_HOP):
+    if hop.points.len < 2:
+      result.add Finding(
+        path: path,
+        line: svg.row(hop.place),
+        message: "Hop holds fewer than two points; draw it along line over; got `" &
+            $hop.points.len & "`.",
+      )
+      continue
     if crossings.anyIt(distance(it.point, hop.centre) <= TOLERANCE_POINT): continue
     result.add Finding(
       path: path,
@@ -661,6 +670,16 @@ func checkCrossings*(svg, path: string): seq[Finding] =
             message: "Two lines run along one another, where no two lines join; part them; " &
                 spelled(start.get),
           )
+
+  # Hold each line to axes, as every line turns at right angles.
+  for line in lines:
+    for s in segments(line.points):
+      if s[0][0] == s[1][0] or s[0][1] == s[1][1]: continue
+      result.add Finding(
+        path: path,
+        line: svg.row(line.place),
+        message: "Line runs off axis; turn it at right angles; " & spelled(s[0]),
+      )
 
 
 func countRoutes*(svg: string): array[KindRoute, int] =
