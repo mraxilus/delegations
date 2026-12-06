@@ -1,4 +1,4 @@
-## What pose says about itself, still in body's own words.
+## Read what pose says about itself, still in body's own words.
 ##
 ##   Where held arm lies on its own body -- across front or behind
 ##     back, at chest or neck, pressing or merely carried there --
@@ -16,45 +16,45 @@ import ./[body, contact, hold, limb, rig, vector]
 
 
 type
-  Aspect* {.pure.} = enum  ## Which face of its own body hand is carried to.
-    Fore,  ## Across front: past midline, on other arm's side.
-    Aft  ## Behind back.
+  Aspect* {.pure.} = enum  ## Define which face of its own body hand is carried to.
+    Fore,  ## Mark across front: past midline, on other arm's side.
+    Aft  ## Mark behind back.
 
-  Lying* = object  ## Where one held arm lies on its own body.
+  Lying* = object  ## Define where one held arm lies on its own body.
     aspect*: Aspect
     band*: Band
-    is_pressing*: bool  ## Forearm or hand on torso or neck.
-    is_elbow_fore*: bool  ## Elbow in front of body: arm folded forward.
+    is_pressing*: bool  ## Tell whether forearm or hand is on torso or neck.
+    is_elbow_fore*: bool  ## Tell whether elbow is in front of body: arm folded forward.
 
-  Crossing* = object  ## Where two connections cross in plan.
+  Crossing* = object  ## Define where two connections cross in plan.
     at*: Vector
-    along*: float  ## How far along first connection, nought to six.
-    across*: float  ## Same along second, which says whether crossing sits
+    along*: float  ## Measure how far along first connection, nought to six.
+    across*: float  ## Measure same along second, which says whether crossing sits
                    ## where it can slide off that one's end.
-    over*: int  ## Which connection is higher there, 0 or 1.
-    sense*: int  ## +1 where second crosses first left to right
+    over*: int  ## Name which connection is higher there, 0 or 1.
+    sense*: int  ## Hold +1 where second crosses first left to right
                 ## looking along it, else -1.
 
-  Arms* = seq[array[2, ArmPose]]  ## Every connection's two arms, as `walk.Moment`
+  Arms* = seq[array[2, ArmPose]]  ## Define every connection's two arms, as `walk.Moment`
                                  ## and `rigid.Pose` both hand them over.
 
-  Tight* = object  ## Joint nearest its edge across every held arm.
+  Tight* = object  ## Define joint nearest its edge across every held arm.
     room*: float
-      ## `margin` of that joint: nought at edge, one ease in, negative past; `Inf` where no arm
+      ## Hold `margin` of that joint: nought at edge, one ease in, negative past; `Inf` where no arm
       ## is held, bound of empty set.
     at*: Option[tuple[dof: Dof, whose: Hand]]
-      ## Which joint, of whose held arm; none where no arm is held.
+      ## Name which joint, of whose held arm; none where no arm is held.
 
 
 func endOwn*(links: seq[Link], i: int, who: Body): int =
-  ## Which end of connection `i` is `who`'s.
+  ## Find which end of connection `i` is `who`'s.
   if links[i].ends[0].body == who: 0 else: 1
 
 
 func lyingOn*(
   rig: Rig, band: Band, links: seq[Link], stance: array[Body, Stance], arms: Arms, i: int, who: Body
 ): Option[Lying] =
-  ## Where `who`'s arm in connection `i` lies on `who`'s own body; none where
+  ## Find where `who`'s arm in connection `i` lies on `who`'s own body; none where
   ## it is out in front, or carried over crown.
   if band == Band.Crown:
     return none(Lying)
@@ -85,28 +85,28 @@ func lyingOn*(
 
 
 func polyline*(arms: Arms, i: int): array[7, Vector] =
-  ## One connection as seven points: shoulder to shoulder through join.
+  ## Trace one connection as seven points: shoulder to shoulder through join.
   let
     arm_a = arms[i][0]
     arm_b = arms[i][1]
   [arm_a.shoulder, arm_a.elbow, arm_a.wrist, arm_a.join, arm_b.wrist, arm_b.elbow, arm_b.shoulder]
 
 func writhe*(arms: Arms, i: int): float = writhe(polyline(arms, i))
-  ## Turns one connection winds on itself, shoulder to shoulder (`vector.writhe`): swan's hoop
-  ## winds, and pair that runs straight through it barely does.
+  ## Measure turns one connection winds on itself, shoulder to shoulder (`vector.writhe`): swan's
+  ##   hoop winds, and pair that runs straight through it barely does.
 
 func runInPlan*(arms: Arms, i: int): float = runInPlan(polyline(arms, i))
-  ## How far one connection runs in plan, in lengths of straight line between its shoulders
+  ## Measure how far one connection runs in plan, in lengths of straight line between its shoulders
   ## there (`vector.runInPlan`).
 
 
 const ON_LINE = 1e-9
-  ## Metres within which point counts as lying on segment's line in plan: below
+  ## Hold metres within which point counts as lying on segment's line in plan: below
   ## anything pose carries, above float noise, so answer is same for two poses
   ## that differ by less than float carries.
 
 func sideLine(a, b, p: Vector): int =
-  ## Which side of line through `a` and `b` point `p` lies on in plan: one either
+  ## Tell which side of line through `a` and `b` point `p` lies on in plan: one either
   ## way, nought within `ON_LINE`, nought for segment too short to have line.
   let
     delta_x = b.x - a.x
@@ -118,7 +118,7 @@ func sideLine(a, b, p: Vector): int =
   if offset > ON_LINE: 1 elif offset < -ON_LINE: -1 else: 0
 
 func lifted(side: int): int =
-  ## Point on line counts as on its positive side.  One rule for every point on line,
+  ## Count point on line as on its positive side.  One rule for every point on line,
   ## so vertex two segments share is counted for exactly one of them, and arm lying
   ## along other crosses it once where it leaves to far side and never inside
   ## overlap.  Simulation of simplicity, with point on line set by `ON_LINE` rather
@@ -126,7 +126,7 @@ func lifted(side: int): int =
   if side == 0: 1 else: side
 
 func crossings*(arms: Arms): seq[Crossing] =
-  ## Where two connections cross in plan, and which is over at each.
+  ## Find where two connections cross in plan, and which is over at each.
   ##   Two segments cross where each has other's ends on opposite sides of its
   ##     line, sides read with points on line lifted.  Read as parametric intersection
   ##     alone, crossing at vertex of both polylines was counted four times and
@@ -180,7 +180,8 @@ func crossings*(arms: Arms): seq[Crossing] =
 
 
 func tightest*(rig: Rig, stance: array[Body, Stance], links: seq[Link], arms: Arms): Tight =
-  ## Which joint of which held arm is nearest its edge, and how near; none where no arm is held.
+  ## Find which joint of which held arm is nearest its edge, and how near; none where no arm
+  ##   is held.
   ##   Read off pose by `joints`, so it says same thing whichever model posed it.
   ##   `joints` reads left arm in mirror, so rig's own ranges serve both arms as
   ##     they stand: twist's ends are swapped only for engine's own reading
@@ -204,5 +205,5 @@ func tightest*(rig: Rig, stance: array[Body, Stance], links: seq[Link], arms: Ar
           result = Tight(room: room[dof], at: some((dof: dof, whose: hand)))
 
 func strain*(tight: Tight): float =
-  ## How far into last stretch before edge tightest joint is: one is edge.
+  ## Measure how far into last stretch before edge tightest joint is: one is edge.
   clamp(1.0 - tight.room, 0.0, 1.0)

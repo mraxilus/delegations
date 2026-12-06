@@ -1,4 +1,4 @@
-## One arm: where its joints are for given hand, and what each joint reads.
+## Lay one arm: where its joints are for given hand, and what each joint reads.
 ##
 ##   Arm is three rigid links -- upper arm, forearm, hand -- on shoulder
 ##     that swings and twists, elbow that bends, and wrist that bends any
@@ -29,47 +29,47 @@ import ./[body, rig, vector]
 
 
 type
-  ArmPose* = object  ## Four points of one arm, in world.
+  ArmPose* = object  ## Define four points of one arm, in world.
     shoulder*, elbow*, wrist*, join*: Vector
-      ## Shoulder, elbow, wrist, and join: where hand meets partner's.
+      ## Locate shoulder, elbow, wrist, and join: where hand meets partner's.
 
-  Joints* = object  ## What each joint reads, radians, in body's own terms.
-    extend*, across*, elevation*: float  ## Upper arm: behind, across, up.
+  Joints* = object  ## Define what each joint reads, radians, in body's own terms.
+    extend*, across*, elevation*: float  ## Hold upper arm's reading: behind, across, up.
     twist*, bend*, wrist*: float
 
-  Chain* = object  ## What laying out arm to join found.
+  Chain* = object  ## Define what laying out arm to join found.
     pose*: ArmPose
-    stretch*: float  ## Shoulder to wrist: over `upper + fore` is out of reach.
+    stretch*: float  ## Measure shoulder to wrist: over `upper + fore` is out of reach.
 
-  Circle* = object  ## Circle elbow can sit on for one join and hand.
+  Circle* = object  ## Define circle elbow can sit on for one join and hand.
     ##   Everything `posed` works out that does not depend on swivel; `posed`
     ##     alone builds it, once for each arm it lays.
-    shoulder*, wrist*: Vector  ## Shoulder and wrist.
-    stretch*: float  ## Shoulder to wrist.
-    axis*: Vector  ## Unit, shoulder towards wrist; zero where two coincide.
-    along*, radius*: float  ## Circle's centre along `axis`, and its radius.
-    down*, side*: Vector  ## Its basis: lowest point's direction, and across.
+    shoulder*, wrist*: Vector  ## Locate shoulder and wrist.
+    stretch*: float  ## Measure shoulder to wrist.
+    axis*: Vector  ## Hold unit direction, shoulder towards wrist; zero where two coincide.
+    along*, radius*: float  ## Hold circle's centre along `axis`, and its radius.
+    down*, side*: Vector  ## Hold its basis: lowest point's direction, and across.
 
-  Swing* = object  ## Joints read before twist, and what twist needs.
-    joints*: Joints  ## Everything but `twist`, which is nought here.
-    upper*, fore*: Vector  ## Unit: upper arm and forearm, in body's mirrored terms.
+  Swing* = object  ## Define joints read before twist, and what twist needs.
+    joints*: Joints  ## Hold everything but `twist`, which is nought here.
+    upper*, fore*: Vector  ## Hold unit directions: upper arm and forearm, in body's mirrored terms.
 
 const
-  REST_DOWN = (0.0, 0.0, -1.0)  ## Upper arm hanging: swing's rest.
-  REST_PLANE = (1.0, 0.0, 0.0)  ## Its elbow plane's normal at rest: bending
+  REST_DOWN = (0.0, 0.0, -1.0)  ## Hold direction of upper arm hanging: swing's rest.
+  REST_PLANE = (1.0, 0.0, 0.0)  ## Hold its elbow plane's normal at rest: bending
                                ## forward, with arm read as right arm.
-  STRAIGHT = 5.0 * PI / 180.0  ## Under this bend elbow has no plane, so
+  STRAIGHT = 5.0 * PI / 180.0  ## Bound bend below which elbow has no plane, so
                                ## no twist is read off it.
 
 
 func shoulderLocal*(rig: Rig): Vector = (rig.shoulder_out, 0.0, rig.shoulder_up)
-  ## Shoulder in body's mirrored terms: always right arm here.
+  ## Locate shoulder in body's mirrored terms: always right arm here.
 
 
 func initCircle*(
   rig: Rig; shoulder_point, join_point, hand_direction: Vector; depth: float
 ): Circle =
-  ## Elbow's circle for arm from shoulder `shoulder_point` to join `join_point` with
+  ## Find elbow's circle for arm from shoulder `shoulder_point` to join `join_point` with
   ## hand pointing along unit `hand_direction`, holding `depth` past wrist.
   result.shoulder = shoulder_point
   result.wrist = join_point - hand_direction * depth
@@ -169,7 +169,7 @@ func placed*(
 
 
 func pointCarried*(rig: Rig, pose: ArmPose): Vector =
-  ## Where hand is carried, which band is asked of: `rig.carry` past wrist, on hand's own
+  ## Locate where hand is carried, which band is asked of: `rig.carry` past wrist, on hand's own
   ## line from wrist through join.
   ##   Between join of palm grip and that of finger grip, since neither serves.  Asked of
   ##     fingertips, wrist and elbow passed under crown band at head's height: left to right
@@ -181,7 +181,7 @@ func pointCarried*(rig: Rig, pose: ArmPose): Vector =
 
 
 func ownTerms*(axes: Axes, arm: Arm, point: Vector): Vector =
-  ## World point in body's mirrored terms: right arm's, always.
+  ## Put world point in body's mirrored terms: right arm's, always.
   let body_point = toBody(axes, point)
   if arm == Arm.Left: mirrored(body_point) else: body_point
 
@@ -206,7 +206,7 @@ func swing*(axes: Axes, arm: Arm, pose: ArmPose): Swing =
   result.joints.wrist = angleBetween(fore_direction, hand_direction)
 
 func twistShoulder*(arm_swing: Swing): float =
-  ## Shoulder's twist, read off elbow's plane; nought where
+  ## Get shoulder's twist, read off elbow's plane; nought where
   ## elbow is too straight to have one.
   if arm_swing.joints.bend > STRAIGHT:
     let
@@ -229,7 +229,7 @@ func joints*(stance: Stance, arm: Arm, pose: ArmPose): Joints =
 
 
 func reading*(arm_joints: Joints, dof: Dof): float =
-  ## One value of joints that range applies to.
+  ## Get one value of joints that range applies to.
   case dof
   of Dof.Extend: arm_joints.extend
   of Dof.Across: arm_joints.across
@@ -238,12 +238,12 @@ func reading*(arm_joints: Joints, dof: Dof): float =
   of Dof.Wrist: arm_joints.wrist
 
 func margins*(rig: Rig, arm_joints: Joints): array[Dof, float] =
-  ## Each freedom's distance inside its range, in its ease.
+  ## Measure each freedom's distance inside its range, in its ease.
   for dof in Dof:
     result[dof] = margin(rig.range[dof], reading(arm_joints, dof))
 
 func strain*(rig: Rig, arm_joints: Joints): tuple[most: float, dof: Dof] =
-  ## How far into last stretch before edge arm is: nought well
+  ## Measure how far into last stretch before edge arm is: nought well
   ## inside, one at edge, more past it; and which joint that is.
   result = (0.0, Dof.Extend)
   var least = Inf
@@ -255,7 +255,7 @@ func strain*(rig: Rig, arm_joints: Joints): tuple[most: float, dof: Dof] =
   result.most = max(0.0, 1.0 - least)
 
 func room*(rig: Rig, arm_joints: Joints): float =
-  ## How far nearest joint is from *either* end of its range, in that
+  ## Measure how far nearest joint is from *either* end of its range, in that
   ## end's ease: freedom arm has to move any way at all.
   ##   Unlike `margin`, stop with no ease counts as end here --
   ##     straight elbow cannot straighten further, however painless it is.
@@ -275,7 +275,7 @@ func room*(rig: Rig, arm_joints: Joints): float =
       result = min(result, (value - joint_range.lower) / unit_lower)
 
 func comfort*(rig: Rig, arm_joints: Joints): float =
-  ## Smooth cost of pose: how far every joint sits from its rest,
+  ## Compute smooth cost of pose: how far every joint sits from its rest,
   ## squared and summed, with arm's lift counted too.
   ##   Nothing calls it.  Planner's cost of comfort is its own routine,
   ##     `plan.comfort`.

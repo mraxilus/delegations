@@ -1,4 +1,4 @@
-## Every measurement simulation is built from, each with where it came from.
+## List every measurement simulation is built from, each with where it came from.
 ##
 ##   Rig is tape's numbers: rounds of torso, neck and head,
 ##     lengths of arm's three links, and how far each joint will go before
@@ -56,56 +56,57 @@ import std/math
 
 
 type
-  Part* {.pure.} = enum  ## Three cylinders body is made of, floor upward.
+  Part* {.pure.} = enum  ## Define three cylinders body is made of, floor upward.
     Torso, Neck, Head
 
-  Band* {.pure.} = enum  ## Where pair of joined hands is carried.
+  Band* {.pure.} = enum  ## Define where pair of joined hands is carried.
     ##   Named for body part, not for word of dance: which of
     ##     these is "low" is put on outside simulation.
-    Torso,  ## About chest, below shoulder line.
-    Neck,  ## About neck, between shoulders and chin.
-    Crown  ## Over head, clear of it.
+    Torso,  ## Mark band about chest, below shoulder line.
+    Neck,  ## Mark band about neck, between shoulders and chin.
+    Crown  ## Mark band over head, clear of it.
 
-  Dof* {.pure.} = enum  ## Freedoms of arm that have ends.
-    Extend,  ## Upper arm behind frontal plane, in degrees of angle.
-    Across,  ## Upper arm across body, past sagittal plane.
-    Twist,  ## Upper arm turned about its own length: in is negative.
-    Bend,  ## Elbow, nought when straight.
-    Wrist  ## Hand off line of forearm, whichever way.
+  Dof* {.pure.} = enum  ## Define freedoms of arm that have ends.
+    Extend,  ## Mark upper arm behind frontal plane, in degrees of angle.
+    Across,  ## Mark upper arm across body, past sagittal plane.
+    Twist,  ## Mark upper arm turned about its own length: in is negative.
+    Bend,  ## Mark elbow, nought when straight.
+    Wrist  ## Mark hand off line of forearm, whichever way.
 
-  Collar* {.pure.} = enum  ## Freedoms of shoulder girdle on its collarbone, at breastbone.
-    Fore,  ## Girdle swung about trunk's up: protraction positive, retraction negative.
-    Up  ## Girdle swung about trunk's fore: elevation positive, depression negative.
+  Collar* {.pure.} = enum  ## Define freedoms of shoulder girdle on its collarbone, at breastbone.
+    Fore,  ## Mark girdle swung about trunk's up: protraction positive, retraction negative.
+    Up  ## Mark girdle swung about trunk's fore: elevation positive, depression negative.
 
-  Range* = object  ## How far one freedom goes, and where it starts to strain.
-    lower*, upper*: float  ## Ends, radians.  Past either is refused.
-    ease_lower*, ease_upper*: float  ## How far short of each end strain begins;
+  Range* = object  ## Define how far one freedom goes, and where it starts to strain.
+    lower*, upper*: float  ## Hold ends, radians.  Past either is refused.
+    ease_lower*, ease_upper*: float  ## Measure how far short of each end strain begins;
                         ## nought where end is stop that can be leant on.
-    neutral*: float  ## Where joint rests; elbow's is where `rigid` springs held arm's elbow.
+    neutral*: float  ## Locate where joint rests; elbow's is where `rigid` springs held arm's elbow.
 
-  Rig* = object  ## Tape's numbers, and joints' ranges.
-    round*: array[Part, float]  ## Circumferences, metres.
-    flat*: array[Part, float]  ## Depth over breadth of section: one is
+  Rig* = object  ## Define tape's numbers, and joints' ranges.
+    round*: array[Part, float]  ## Hold circumferences, metres.
+    flat*: array[Part, float]  ## Hold depth over breadth of section: one is
                                ## round; chest is about three quarters.
-    top*: array[Part, float]  ## Height each part stops at.  Torso
+    top*: array[Part, float]  ## Hold height each part stops at.  Torso
                                ## stops under shoulder joints by slope
                                ## of shoulders, so raised arm clears it.
-    hip*: float  ## Where torso starts.
-    shoulder_out*: float  ## Each shoulder joint from axis, sideways.
-    shoulder_up*: float  ## And its height.
-    upper*, fore*, hand*: float  ## Shoulder to elbow, elbow to wrist, wrist to fingertip.
-    palm*: float  ## Wrist to knuckles.
-    carry*: float  ## Wrist to where hand is carried, which band is asked of.
-    relaxed*: float  ## Wrist to fingertip of free hand, hanging relaxed with fingers half curled.
-    curled*: float  ## How far that fingertip lies off hand's own line toward palm, radians.
-    hand_round*: float  ## Hand's girth round knuckles, thumb left out.
-    hand_broad*: float  ## Hand's breadth across knuckles.
-    limb*: float  ## Half of arm's thickness.
+    hip*: float  ## Locate where torso starts.
+    shoulder_out*: float  ## Measure each shoulder joint from axis, sideways.
+    shoulder_up*: float  ## Measure its height.
+    upper*, fore*, hand*: float  ## Measure shoulder to elbow, elbow to wrist, wrist to fingertip.
+    palm*: float  ## Measure wrist to knuckles.
+    carry*: float  ## Measure wrist to where hand is carried, which band is asked of.
+    relaxed*: float
+      ## Measure wrist to fingertip of free hand, hanging relaxed with fingers half curled.
+    curled*: float  ## Measure how far that fingertip lies off hand's own line toward palm, radians.
+    hand_round*: float  ## Measure hand's girth round knuckles, thumb left out.
+    hand_broad*: float  ## Measure hand's breadth across knuckles.
+    limb*: float  ## Measure half of arm's thickness.
     range*: array[Dof, Range]
-    waist*: Range  ## Thoracic rotation: shoulders yawing on hips.
-    collar*: array[Collar, Range]  ## Girdle's two swings about where collarbone
+    waist*: Range  ## Bound thoracic rotation: shoulders yawing on hips.
+    collar*: array[Collar, Range]  ## Bound girdle's two swings about where collarbone
                                ## meets breastbone, each with its ease.
-    band*: array[Band, tuple[lower, upper: float]]  ## Hand heights offered per band.
+    band*: array[Band, tuple[lower, upper: float]]  ## Bound hand heights offered per band.
 
 
 func toRadians(degrees: float): float = degrees * PI / 180.0
@@ -113,7 +114,7 @@ func toRadians(degrees: float): float = degrees * PI / 180.0
 
 const
   ACROSS_UPPER = toRadians(130)
-    ## Adduction at clinical *horizontal* adduction, not hanging arm's.  Forty
+    ## Bound adduction at clinical *horizontal* adduction, not hanging arm's.  Forty
     ## five is how far arm goes across with arm hanging, and what stops it there
     ## is belly; raised, arm passes in front of chest to about hundred and
     ## thirty, and what stops it then is chest.  Either way limit is trunk, which
@@ -123,7 +124,7 @@ const
     ##     go from 18 to 47 of 56 questions and Reference from 193 to 223 of 231,
     ##     with nothing lost; every law holds, and mirror law was corrected on way.
   WRIST_UPPER = toRadians(60)
-    ## Cone under clinical flexion and extension, which are seventy to eighty.
+    ## Bound cone under clinical flexion and extension, which are seventy to eighty.
     ## Widened to seventy five and measured: chains carry 47 of 56 questions
     ## either way, gaining one manner and losing another, so it is not what
     ## binds and is left where tape had it until something shows it does.
@@ -202,7 +203,7 @@ const HUMAN* = Rig(
   ],
   band: [(1.00, 1.35), (1.40, 1.50), (1.735, 2.00)],
 )
-  ## Average adult.  Crown band starts limb's radius over head
+  ## Describe average adult.  Crown band starts limb's radius over head
   ## so hand carried there clears it by construction.
   ##   Waist is thoracic rotation, forty degrees each way, clinical; its ease is
   ##     assumed at fifteen, since tables give end and not where end starts to
@@ -217,63 +218,63 @@ const HUMAN* = Rig(
 
 
 func halfBreadth*(rig: Rig, part: Part): float =
-  ## Side to side, from axis: what tape's round makes ellipse of
+  ## Measure side to side, from axis: what tape's round makes ellipse of
   ## part's flatness (Ramanujan's perimeter, inverted).
   let flatness = rig.flat[part]
   rig.round[part] / (PI * (3.0 * (1.0 + flatness) -
                            sqrt((3.0 + flatness) * (1.0 + 3.0 * flatness))))
 
 func halfDepth*(rig: Rig, part: Part): float =
-  ## Front to back, from axis.
+  ## Measure front to back, from axis.
   halfBreadth(rig, part) * rig.flat[part]
 
 func radius*(rig: Rig, part: Part): float = rig.round[part] / (2.0 * PI)
-  ## Round as one number: radius of circle of that round.
+  ## Give round as one number: radius of circle of that round.
 
 func bottom*(rig: Rig, part: Part): float =
-  ## Height part starts at: hip, or top of part below.
+  ## Find height part starts at: hip, or top of part below.
   case part
   of Part.Torso: rig.hip
   of Part.Neck: rig.top[Part.Torso]
   of Part.Head: rig.top[Part.Neck]
 
 func handThick*(rig: Rig): float = (rig.hand_round - 2.0 * rig.hand_broad) / (PI - 2.0)
-  ## Hand's thickness, from its round and breadth.
+  ## Derive hand's thickness, from its round and breadth.
   ##   Hand's section is stadium: flat palm and back, round edges.  Its round is two flats
   ##     and one circle of thickness, so tape's 0.20 and 0.083 give 0.030.
 
 func gripAtPalm*(rig: Rig): float = rig.palm / 2.0
-  ## How far past wrist hands meet held palm to palm: full handshake holds partner's hand
+  ## Measure how far past wrist hands meet held palm to palm: full handshake holds partner's hand
   ## across middle of palm.
 
 func gripAtTips*(rig: Rig): float = rig.hand - handThick(rig) / 2.0
-  ## How far past wrist hands meet held by fingertips: hooked fingers hold at hand's end.
+  ## Measure how far past wrist hands meet held by fingertips: hooked fingers hold at hand's end.
 
 func handLong*(rig: Rig, depth: float): float = min(rig.hand, depth + handThick(rig))
-  ## How far past wrist hand that holds `depth` deep reaches: fingers past join curl round
+  ## Measure how far past wrist hand that holds `depth` deep reaches: fingers past join curl round
   ## partner's hand, about one thickness deep.  Hand held at fingertips is whole hand.  Free
   ## hand holds nothing, and hangs relaxed instead (`rigid.relaxedCapsules`).
 
 func span*(rig: Rig): float = rig.upper + rig.fore + gripAtTips(rig)
-  ## Shoulder to join with everything straight and hands held by fingertips: as far as
+  ## Measure shoulder to join with everything straight and hands held by fingertips: as far as
   ## hand goes.
 
 const
   GRIP_CONE_PALM* = toRadians(30)
-    ## How far two palms held palm to palm tilt off facing each other.  Derived, since no
+    ## Set how far two palms held palm to palm tilt off facing each other.  Derived, since no
     ##   study measures it: slip limit of dry palm skin pressed flat, arctan of its friction
     ##   of 0.5 to 0.62 (Derler and Gerhardt 2012; Zhang and Mak 1999), 27 to 32 degrees.
     ##   Each hand presses along its own palm's normal onto partner's palm, so angle between
     ##   palms is angle of that press.
   GRIP_TWIST_PALM* = toRadians(60)
-    ## How far two hands held palm to palm turn off fingers opposed, where they meet: stop,
+    ## Set how far two hands held palm to palm turn off fingers opposed, where they meet: stop,
     ##   and not comfort.  Derived, since no study measures it.  Arms turn hands by their own
     ##   joints, so this is skin alone: finger pad twisted on glass slips whole at 16 to 59
     ##   degrees, mean of each person (du Bois de Dunilac et al. 2023).  Comfort of forearm
     ##   and wrist ends near 30 degrees (Kee and Karwowski 2001; Khan et al. 2009).
 
 func gripFreedom*(rig: Rig, depth: float): tuple[cone, twist: float] =
-  ## How far two joined hands turn against each other, when they meet this far past wrist.
+  ## Measure how far two joined hands turn against each other, when they meet this far past wrist.
   ##   Palm to palm, hands lock; by fingertips, hooked fingers turn freely.  So straight
   ##     connection holds anywhere from fingertips to full handshake, and connection that
   ##     curls holds at fingertips alone (Architect, issue 375).  Between, freedom grows in
@@ -284,15 +285,15 @@ func gripFreedom*(rig: Rig, depth: float): tuple[cone, twist: float] =
 
 
 func touching*(rig: Rig): float = 2.0 * halfDepth(rig, Part.Torso)
-  ## Closest two bodies stand: chest to chest.
+  ## Give closest two bodies stand: chest to chest.
 
 const SLACK* = toRadians(0.5)
-  ## Past stop that has no ease by less than this is at that stop: engine solves
+  ## Set slack: past stop that has no ease by less than this is at that stop: engine solves
   ## its limits rather than clamping them, so joint leant on its stop reads hair
   ## past it.
 
 func strainRange*(range: Range, value: float): float =
-  ## How far into ease before either end `value` sits: nought outside every
+  ## Measure how far into ease before either end `value` sits: nought outside every
   ## ease, one at end, more past it.  Stop with no ease costs nothing to lean
   ## on, and counts only once value is past it by more than `SLACK`, in units of
   ## whole range.
@@ -309,7 +310,7 @@ func strainRange*(range: Range, value: float): float =
   max(0.0, worst)
 
 func margin*(range: Range, value: float): float =
-  ## How far `value` is inside range, in units of ease at nearer
+  ## Measure how far `value` is inside range, in units of ease at nearer
   ## end: one and more is comfortable, nought is edge, negative is past it.
   ##   End with no ease is stop that costs nothing to lean on, so
   ##     margin there is counted in other end's ease and is only ever
@@ -329,7 +330,7 @@ func margin*(range: Range, value: float): float =
   min(margin_lower, margin_upper)
 
 func eased*(range: Range, value: float): float =
-  ## Distance from joint's neutral, as fraction of way to
+  ## Measure distance from joint's neutral, as fraction of way to
   ## farther end: smooth cost `limb.comfort` sums, which nothing calls.
   let width = max(range.upper - range.neutral, range.neutral - range.lower)
   (value - range.neutral) / width
