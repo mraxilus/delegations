@@ -51,15 +51,15 @@ func basesEvenAnti(): Bases {.compileTime.} =
 
 const  # Size pools and rounds, and name bases and stems of multivector and motor.
   OBJECTS* {.define: "pga_benchmark.objects".} = (when defined(testing): 64 else: 1024)
-    ## Objects per sample pool; small under `-d:testing` so suites stay quick.
+    ## Count objects per sample pool; small under `-d:testing` so suites stay quick.
   ROUNDS* {.define: "pga_benchmark.rounds".} = (when defined(testing): 3 else: 40)
-    ## Timed rounds per measurand; median and minimum over rounds are measurements reported.
+    ## Count timed rounds per measurand; median and minimum over rounds are measurements reported.
   SIZE_MULTIVECTOR* = sizeof(Multivector)
-    ## Bytes one dense multivector occupies, i.e. 8 × 2^DIMENSIONS.
+    ## Count bytes one dense multivector occupies, i.e. 8 × 2^DIMENSIONS.
   BASES_MOTOR* = basesEvenAnti()
-    ## Bases of motor, of even antigrade; transform reads motor at this type where library can.
+    ## List bases of motor, of even antigrade; transform reads motor at this type where library can.
   STEM_MOTOR* = "MultivectorMotor"
-    ## Stem inspector gives typed motor by its count, half of every basis; model sizes it so.
+    ## Name stem inspector gives typed motor by its count, half of every basis; model sizes it so.
   STEMS_MULTIVECTOR* = [
     (sizeof(Multivector) div sizeof(Coefficient), "Multivector"),
     (sizeof(MultivectorScalars) div sizeof(Coefficient), "MultivectorScalars"),

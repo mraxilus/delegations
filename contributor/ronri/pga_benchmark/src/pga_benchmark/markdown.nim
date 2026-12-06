@@ -25,20 +25,20 @@ type  # Define block of Markdown file, and kinds it can be.
   KindBlock* {.pure.} = enum  ## Define kinds of block file holds.
     Heading, Paragraph, Bullets, Numbers, Tasks, Table, Fence
   Block* = object  ## Define one block of file, with line it opens on for findings.
-    kind*: KindBlock  ## What block is.
-    level*: int  ## Heading level, one to six; zero for other kinds.
+    kind*: KindBlock  ## Tell what block is.
+    level*: int  ## Give heading level, one to six; zero for other kinds.
     lines*: seq[string]
-      ## Text lines: heading text, paragraph lines, list items, table rows, or fence body.
+      ## Hold text lines: heading text, paragraph lines, list items, table rows, or fence body.
     language*: string
-      ## Language fence names after its opening run, as `nim`; empty for other kinds.
-    line*: int  ## Line block opens on, counted from one.
+      ## Hold language fence names after its opening run, as `nim`; empty for other kinds.
+    line*: int  ## Locate line block opens on, counted from one.
 
 
 const  # Spell marks of fences and tasks, and keywords of Nim that fence marks.
-  MARK_FENCE = '`'  ## Character fence is run of.
-  LENGTH_FENCE_MIN = 3  ## Shortest run opening fence.
-  MARK_TASK_OPEN = "[ ] "  ## Marker of open task item.
-  MARK_TASK_DONE = "[x] "  ## Marker of done task item.
+  MARK_FENCE = '`'  ## Mark fence by run of this character.
+  LENGTH_FENCE_MIN = 3  ## Bound shortest run opening fence.
+  MARK_TASK_OPEN = "[ ] "  ## Mark open task item.
+  MARK_TASK_DONE = "[x] "  ## Mark done task item.
   KEYWORDS_NIM = [
     "addr", "and", "as", "asm", "bind", "block", "break", "case", "cast", "concept", "const",
     "continue", "converter", "defer", "discard", "distinct", "div", "do", "elif", "else", "end",
@@ -46,10 +46,10 @@ const  # Spell marks of fences and tasks, and keywords of Nim that fence marks.
     "interface", "is", "isnot", "iterator", "let", "macro", "method", "mixin", "mod", "nil", "not",
     "notin", "object", "of", "or", "out", "proc", "ptr", "raise", "ref", "return", "shl", "shr",
     "static", "template", "try", "tuple", "type", "using", "var", "when", "while", "xor", "yield",
-  ]  ## Keywords of Nim, which fence of Nim marks.
+  ]  ## List keywords of Nim, which fence of Nim marks.
   KEYWORDS_DECLARING = [
     "converter", "func", "iterator", "macro", "method", "proc", "template", "type",
-  ]  ## Keywords whose next name fence of Nim marks as declared.
+  ]  ## List keywords whose next name fence of Nim marks as declared.
 
 
 

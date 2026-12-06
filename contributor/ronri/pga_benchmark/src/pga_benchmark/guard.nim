@@ -25,30 +25,30 @@ import ./report
 
 
 const BOUNDED* = ["multiplies", "adds", "divides", "roots", "bytes_moved"]
-  ## Lower bound fields gate holds.
+  ## List lower bound fields gate holds.
   ##   Bound is derived rather than measured, so gate holds it to equality.
   ##   It moves only where derivation moves, which is change to read, not drift.
 
 
 type  # Define finding of gate, and verdict of one comparison.
   Finding* = object  ## Define one gate failure, located at file and line.
-    path*: string  ## File failing, project-relative.
-    line*: int  ## Line failing, counted from one; zero where whole document fails.
-    message*: string  ## Statement ending with value got.
+    path*: string  ## Locate file failing, project-relative.
+    line*: int  ## Locate line failing, counted from one; zero where whole document fails.
+    message*: string  ## State failure, ending with value got.
   Verdict* = object  ## Define outcome of one comparison.
-    findings*: seq[Finding]  ## Growths and mismatches; any one fails gate.
-    improvements*: seq[string]  ## Shrinks, reported and never failing.
+    findings*: seq[Finding]  ## List growths and mismatches; any one fails gate.
+    improvements*: seq[string]  ## List shrinks, reported and never failing.
 
 
 const  # Name fields both documents must agree on, and counts gate holds.
   HEADER_CONFIG = ["name", "dimensions", "is_conformal", "sizeof_multivector"]
-    ## Fields of `algebra` both documents must agree on.
+    ## List fields of `algebra` both documents must agree on.
   HEADER_TAKEN = ["nim", "flags"]
-    ## Fields of `taken` both static documents must agree on; others describe run, not build.
+    ## List fields of `taken` both static documents must agree on; others describe run, not build.
   HEADER_MACHINE = ["nim", "flags", "flags_machine", "compiler_c", "tracer"]
-    ## Fields of `taken` both machine documents must agree on: build whole, and tool counting.
+    ## List fields of `taken` both machine documents must agree on: build whole, and tool counting.
   WORKS* = ["instructions", "bytes_read", "bytes_written"]
-    ## Counts of machine's work gate holds, each with zero band.
+    ## List counts of machine's work gate holds, each with zero band.
 
 
 func render*(f: Finding): string =
