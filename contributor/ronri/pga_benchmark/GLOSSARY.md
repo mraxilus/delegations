@@ -242,12 +242,13 @@ multivector that holds only them. A reflection operator has odd antigrade at eve
 _Avoid_: antiodd
 
 **Motion operator**:
-An even product of reflections in planes or spheres, taken as one element. It acts by the
-sandwich 𝐕 ⟇ 𝐮 ⟇ 𝐕̰. In the rigid algebra it is Lengyel's motor. In the conformal algebra it
-covers translation, rotation, transversion and dilation.
+An even product of reflections in lines, planes, circles or spheres, taken as one element. It
+acts by the sandwich 𝐕 ⟇ 𝐮 ⟇ 𝐕̰. It is Lengyel's motor, in the rigid and the conformal algebra.
+In the conformal algebra it covers translation, rotation, transversion and dilation.
 _Avoid_: versor, even versor, rotor, spinor
 
 **Reflection operator**:
-An odd product of reflections in planes or spheres, applied the same way. In the rigid algebra
-it is Lengyel's flector. In the conformal algebra it covers the inversion `RoundSphere`.
+An odd product of reflections in lines, planes, circles or spheres, taken as one element. It acts
+by the sandwich −𝐅 ⟇ 𝐮 ⟇ 𝐅̰. It is Lengyel's flector, in the rigid and the conformal algebra. In
+the conformal algebra it covers the inversion in a sphere, or in a circle at cga4d.
 _Avoid_: versor, odd versor

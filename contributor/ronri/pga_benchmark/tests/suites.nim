@@ -477,9 +477,9 @@ suiteInProc "Internal: Dense forms":
 
 
 suiteInProc "Internal: Measurements":
-  test "typed pool of motors holds antieven part of each widened motor, which holds nothing else":
+  test "typed pool holds part of even antigrade of each widened motor, which holds nothing else":
     # Law: library reads motor of transform at its own type where it can, so typed image must
-    #   lose no coefficient of widened one; motor is motion operator, antieven alone.
+    #   lose no coefficient of widened one; motor is motion operator, of even antigrade alone.
     when declared(POOL_MOTOR_TYPED):
       for i in 0..<OBJECTS:
         for b in Basis:
