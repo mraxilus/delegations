@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 8213426f62361f30 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 882a9e47d316b5c32dfee05253a9d30730845f8c |
+| Pruned  | a3cf72c3c74bce1076d50ea84ad9c7ae40bba7c8 |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -584,14 +584,11 @@ line of Claude Code, `@` and a path alone on a line, is skipped too, because it 
 that names a date, `#N`, `issue N`, `pull request N` or `run N` is a finding. An incident belongs in
 this file or in the log, and only the rule belongs in a prompt. A prompt over `BYTES_PROMPT`,
 40,000, is a finding, so runaway growth is caught while an ordinary addition is not. Code spans and
-fences pass, which keeps the carried-list example legal.
+fences pass, which keeps the carried-list example legal. Verified by `suites/test_prompts.nim`.
 
-- `CLAUDE.md` imports `CONSTITUTION.md`, so `BYTES_CONSTITUTION` caps it apart, as a ratchet
-  (#1192). It starts at 55,000, the size rounded up, since no size is right in advance. No raise
-  passes `BYTES_CEILING`, a fifth of 200,000 tokens at 54,422 bytes to 18,889 tokens, from first
-  requests of subagents on 2026-12-06. A raise past nine tenths of it measures again.
+- `CLAUDE.md` imports `CONSTITUTION.md`, so `BYTES_CONSTITUTION` caps it, as a ratchet under
+  `BYTES_CEILING` (#1192). The header of `prompts.nim` gives each constant with its reason.
 - Cost: `II.9`, `duty 10` and a bare year pass by shape, so only a whole date is diary here.
-- Verified by `suites/test_prompts.nim`.
 
 **The entry file is a prompt, and each role file holds its reading order under one heading.**
 `PATHS_PROMPT` lists `AGENTS.md` beside the three role files, because each harness reads it at each
