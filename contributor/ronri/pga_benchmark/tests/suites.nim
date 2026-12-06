@@ -4107,6 +4107,19 @@ suiteInProc "Internal: Library map":
     check findings[3].line == 9 and findings[3].message.endsWith("got `𝐞ᵒ = 𝐞ₙ`.")  # stray
 
 
+  test "label left open is named, and reading of labels goes on at next text":
+    const map = "<text class=\"lab\">𝐜 = 𝐝\n" &
+      "<g class=\"route\"><path class=\"edge\" d=\"M25 0L25 100\"/>\n" &
+      "<text class=\"lab\">𝐚 = 𝐛</text></g>\n"
+      ## Hold label left open, then route whose formula closes.
+    let findings = checkEquations(map, "m.svg")
+    checkpoint findings.mapIt(it.message).join("\n")
+    check findings.len == 1
+    check findings[0].line == 1 and findings[0].message.startsWith("Label never closes")
+    check findings[0].message.endsWith("got `𝐜 = 𝐝`.")
+    check routes(map).mapIt(it.formulas) == @[@["𝐚 = 𝐛"]]  # open label joins no route
+
+
   test "page writes state on each box, and counts boxes by state":
     let body = bodyCompletion(svg_fixture, library, "bd6b23c590d7", "https://x/p01")
     check "<g data-ids=\"distance\" data-state=\"missing\">" in body  # state on box
