@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 237d62992298dca8 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 6b6b8e5fcb524636defca06427a816ddbe958e59 |
+| Pruned  | 9d7db23ffbb1f79a736d2daa3fe1413277060ff6 |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -2371,8 +2371,7 @@ package and the module that imports it.
 - Verified by `suites/test_imports.nim`, for the case as found and its domain. The domain is the
   standard library, and modules of the project by path, by bare name and by `include`. It is also a
   cycle, a name of a package, a `pkg/` name, a file the tree lacks, and a module of another project.
-- Cost: inside one process, the check of drivers took 47 ms, 40 ms and 40 ms over the tree, as
-  Figures gives. Figures also gives the pair for the static pass.
+- Cost: inside one process, the check of drivers took 47 ms, 40 ms and 40 ms over the tree.
 
 ## Scoped checks
 
@@ -4869,18 +4868,6 @@ Nim 2.4.0, on a four-core Intel Xeon 2.10 GHz container, timed with `date +%s.%N
 - Assumed: most of that time is the scan of the comments of each file whose text holds `.md`.
   The words of a document are read at its first quote and not before, since most documents are
   cited by heading alone (Article VII.3).
-
-**The checks of imports cost about a fifth of a second of the static pass.** Warm
-`koch check-files` took a median of 12.60 s at `22dd79185`, which holds the checks. It took 12.47 s
-at `b033bae0d`, inside the spread of each set of three runs. The runs alternated on 2026-11-16, with
-Nim 2.4.0 on the container above, timed with `date +%s.%N`. Inside one process on 2026-11-15, timed
-with `std/monotimes`, the check of paths took about 180 ms, and that of drivers about 40 ms.
-
-**A branch that changes the checker costs one project, and not every project.** `koch
-list-projects` holds one row on such a branch, so `koch check` runs the suites of `curator/audit`
-and the static pass alone. A change to records alone costs the static pass, and a change to one
-project adds its suites. An unscoped run pays every project. On 2026-09-24 with Nim 2.2.12, such a
-branch took 5.07 s warm against 32.9 s unscoped, and no later figure gives the pair.
 
 **The second tree costs a build of koch where the checker moved, and no time that shows warm.**
 Measured on 2026-11-15, in a throwaway clone at `d4e302682`, on the four-core Intel Xeon 2.10 GHz
