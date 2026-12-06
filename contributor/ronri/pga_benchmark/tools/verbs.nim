@@ -1047,7 +1047,7 @@ proc pinnedChecked(pin: string, built: OrderedTable[string, string]): seq[Findin
     if fileExists(path): catalogues.add readDocument(path)
   let svg = readFile(PATH_MAP)
   result.add checkMap(boxes(svg), toLibrary(files, catalogues), PATH_MAP)
-  result.add checkRoutes(routesTested(svg), readFile(PATH_ROUTES), PATH_MAP)
+  result.add checkRoutes(svg, readFile(PATH_ROUTES), PATH_MAP)
   var digests: Table[string, string]
   for name, page in built.pairs: digests[name] = digestPage(page)
   result.add checkPublished(digests, publications(), readFile(PATH_README), PATH_PUBLICATIONS)

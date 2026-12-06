@@ -7,14 +7,21 @@
 ##   Operation has table where `defineOperator` call in `pga/operators.nim` names its symbol;
 ##     table alone has one where `pga/cayleys.nim` declares its constant; library offers
 ##     operation that catalogue holds at any algebra, as `baseline/static_*.json` records it.
-##   SVG fades each box with no table, so file reads alone on any page. `checkMap` holds fade to
+##   SVG fades each box library lacks, so file reads alone on any page. `checkMap` holds fade to
 ##     state read, and holds each table library builds to some box, so map that lags library is
 ##     finding. Page writes state on each box, and missing box takes dashed edge.
 ##   Lines, formulas and builders under them follow P01; states follow pin.
-##   Solid line is route library takes. Dashed line at full opacity is route that suite of P01
-##     alone builds and checks against table library takes; its group names that test in
-##     `data-test`, and `checkRoutes` holds each name to test of P01's change. Faded line is
-##     route nothing builds.
+##   Each route groups its lines in `<g class="route">`, with its kind as second class: none
+##     where library takes route, `tested` where suite of P01 alone builds it and checks it
+##     against route library takes, `faded` where nothing builds it. Tested route names its
+##     test in `data-test`. Page counts routes of each kind.
+##   `checkRoutes` holds goal Architect set: every route and box opaque in end, and one route
+##     library takes into each box. Each line stands in one route, each route ends on one box,
+##     each opaque box that route reaches takes one route library takes, faded box takes none,
+##     and change of P01 holds each test named. Cell of dashed box is faded where every route
+##     leaving it is faded, and feeds some line.
+##   Cost: route is read by geometry, as first and last point of each line on rectangle of cell
+##     or box. So line drawn short of its box is finding, and so is box moved without its lines.
 ##   Cost: suite is read from change of P01 while P01 is proposal. Once library adopts P01, its
 ##     own suite holds routes, and check reads that suite instead.
 ##
@@ -43,6 +50,24 @@ type  # Define boxes of map, and operations and library state they stand for.
     section*: string  ## Name of block box stands in, as `Interior products`.
     is_faded*: bool  ## Map draws box faded.
     is_input*: bool  ## Box is input of derivation, which holds no state.
+  KindRoute* {.pure.} = enum  ## Define what builds route into box.
+    Taken = "route"  ## Library.
+    Tested = "tested"  ## Suite of P01 alone, checked against route library takes.
+    Faded = "faded"  ## Nothing.
+  KindFrame* {.pure.} = enum  ## Define which rectangles of map frames read.
+    Box = "box"  ## Box, which line may reach.
+    Cell = "cell"  ## Cell of dashed box, which line may leave.
+  Frame* = object  ## Define rectangle of one box or cell of map, where line may end or start.
+    title*: string  ## Text box shows, as `Box.title` reads it.
+    left*, top*, right*, bottom*: float  ## Edges of rectangle, in units of map.
+    is_faded*: bool  ## Map draws box faded.
+    row*: int  ## Line of file where rectangle stands, counted from one.
+  Route* = object  ## Define one route into box: what builds it, and end of each of its lines.
+    kind*: KindRoute
+    test*: string  ## Test that builds route; empty unless tested.
+    starts*: seq[(float, float)]  ## First point of each line, where it leaves box or cell.
+    ends*: seq[(float, float)]  ## Last point of each line, where its arrow meets box.
+    row*: int  ## Line of file where route opens, counted from one.
   Operation* = object  ## Define one operation catalogue holds.
     symbol*, alias*: string  ## Library symbol and named alias; either may be empty.
   Library* = object  ## Define what library at pin builds, as map reads it.
@@ -56,7 +81,14 @@ const  # Name library files map reads, and marks of box in map.
   PATH_CAYLEYS* = "pga/cayleys.nim"  ## Library file declaring tables.
   PATH_OPERATORS* = "pga/operators.nim"  ## Library file building operators.
   MARK_FADED = "<g class=\"faded\">"  ## Group map wraps faded box in.
-  MARK_TESTED = "<g class=\"tested\""  ## Group map wraps line of route that suite alone builds in.
+  MARK_ROUTE = "<g class=\"route"  ## Group map wraps lines of one route in; kind follows in class.
+  MARK_LEGEND = "<g class=\"legend\">"  ## Group map wraps samples of its legend in.
+  MARK_LINE = "<path class=\"edge"  ## Line of map, from box it uses to box it reaches.
+  CLASSES_FRAME = ["input", "base", "fixed", "anti"]  ## First class of rectangle of box.
+  CLASS_CELL = "cell"  ## First class of rectangle of cell of dashed box.
+  TOLERANCE_POINT = 3.0
+    ## Distance, in units of map, within which point of line meets rectangle; cell sits 2.5
+    ##   inside edge of its dashed box, where its lines leave.
   ATTRIBUTES = ["data-ids", "data-table"]  ## Attributes naming what box stands for.
 
 
@@ -124,13 +156,112 @@ func boxes*(svg: string): seq[Box] =
     at = svg.find("<g data-", ending)
 
 
-func routesTested*(svg: string): seq[string] =
-  ## Read test that each dashed line at full opacity names, in order of file; empty where none.
-  var at = svg.find(MARK_TESTED)
+func spans(svg: string): seq[(int, int, string)] =
+  ## Read each group of map as its opening, its closing and its opening tag, in order of opening.
+  var
+    groups_open: seq[int]
+    at = 0
+  while true:
+    var first = svg.find("<g", at)
+    while first >= 0 and first + 2 < svg.len and svg[first+2] notin {' ', '>'}:
+      first = svg.find("<g", first + 2)
+    let last = svg.find("</g>", at)
+    if last < 0: break
+    if first >= 0 and first < last:
+      result.add (first, svg.len, svg[first..svg.find('>', first)])
+      groups_open.add result.high
+      at = first + 2
+      continue
+    if groups_open.len > 0: result[groups_open.pop()][1] = last
+    at = last + 4
+
+
+func around(spans: openArray[(int, int, string)], at: int): seq[string] =
+  ## Read opening tag of each group that holds position, outermost first.
+  for (first, last, tag) in spans:
+    if first < at and at < last: result.add tag
+
+
+func points(data: string): seq[(float, float)] =
+  ## Read each point of path of straight segments, as `M0 0L0 9`.
+  let numbers = data.multiReplace(("M", " "), ("L", " "), (",", " ")).splitWhitespace
+  for index in countup(0, numbers.len - 2, 2):
+    result.add (parseFloat(numbers[index]), parseFloat(numbers[index+1]))
+
+
+func row(svg: string, at: int): int =
+  ## Read line of file that holds position, counted from one.
+  svg[0..<at].count('\n') + 1
+
+
+func frames*(svg: string, kind: KindFrame = KindFrame.Box): seq[Frame] =
+  ## Read rectangle of every box of map outside its legend, or of every cell, in order of file.
+  ##   Title of cell is text after its rectangle, since no group of its own holds it.
+  let spans = spans(svg)
+  var at = svg.find("<rect ")
   while at >= 0:
-    let close = svg.find('>', at)
-    result.add attribute(svg[at..close], "data-test")
-    at = svg.find(MARK_TESTED, close)
+    let
+      tag_at = at
+      close = svg.find('>', at)
+      tag = svg[at..close]
+      classes = attribute(tag, "class").splitWhitespace
+      groups = spans.around(at)
+    at = svg.find("<rect ", close)
+    if classes.len == 0: continue
+    if kind == KindFrame.Box and classes[0] notin CLASSES_FRAME: continue
+    if kind == KindFrame.Cell and classes[0] != CLASS_CELL: continue
+    if groups.anyIt(it.startsWith(MARK_LEGEND)): continue
+    var frame = Frame(
+      left: parseFloat(attribute(tag, "x")),
+      top: parseFloat(attribute(tag, "y")),
+      is_faded: groups.anyIt("faded" in attribute(it, "class").splitWhitespace),
+      row: svg.row(tag_at),
+    )
+    frame.right = frame.left + parseFloat(attribute(tag, "width"))
+    frame.bottom = frame.top + parseFloat(attribute(tag, "height"))
+    let holding = spans.filterIt(it[0] < close and close < it[1])
+    if kind == KindFrame.Cell:
+      let first = svg.find("<text", close)
+      frame.title = stripTags(svg[first..<svg.find("</text>", first)])
+    elif holding.len > 0:
+      let group = holding[^1]
+      frame.title = svg[svg.find('>', group[0]) + 1 ..< group[1]].split("</text>").mapIt(
+        stripTags(it)).filterIt(it.len > 0).join(", ")
+    result.add frame
+
+
+func routes*(svg: string): seq[Route] =
+  ## Read every route of map outside its legend, in order of file.
+  let spans = spans(svg)
+  for (first, last, tag) in spans:
+    if not tag.startsWith(MARK_ROUTE): continue
+    if spans.around(first).anyIt(it.startsWith(MARK_LEGEND)): continue
+    let classes = attribute(tag, "class").splitWhitespace
+    var route = Route(
+      kind:
+        if "tested" in classes: KindRoute.Tested
+        elif "faded" in classes: KindRoute.Faded
+        else: KindRoute.Taken,
+      test: attribute(tag, "data-test"),
+      row: svg.row(first),
+    )
+    var at = svg.find(MARK_LINE, first)
+    while at >= 0 and at < last:
+      let points = points(attribute(svg[at..svg.find('>', at)], "d"))
+      route.starts.add points[0]
+      route.ends.add points[^1]
+      at = svg.find(MARK_LINE, at + 1)
+    result.add route
+
+
+func linesStray*(svg: string): seq[int] =
+  ## Read line of file of each line of map that stands in no route and outside legend.
+  let spans = spans(svg)
+  var at = svg.find(MARK_LINE)
+  while at >= 0:
+    if not spans.around(at).anyIt(it.startsWith(MARK_ROUTE) or it.startsWith(MARK_LEGEND)):
+      result.add svg.row(at)
+    at = svg.find(MARK_LINE, at + 1)
 
 
 func toLibrary*(files: Table[string, string], catalogues: openArray[JsonNode]): Library =
@@ -206,7 +337,7 @@ func state*(box: Box, library: Library): StateBox =
 #[ Checking ]#
 
 func checkMap*(boxes: openArray[Box], library: Library, path: string): seq[Finding] =
-  ## Hold map to library at pin: fade of each box to its state, each table to some box.
+  ## Hold map to library at pin: fade of each box to whether library lacks it, each table to box.
   ##   Table is on map where box names its constant, or where box stands for operation built
   ##     from it; operation built from table is on map where box stands for its symbol.
   var
@@ -219,7 +350,7 @@ func checkMap*(boxes: openArray[Box], library: Library, path: string): seq[Findi
       if symbol.len > 0: symbols.add symbol
     if box.is_input: continue
     let state = box.state(library)
-    if box.is_faded != (state != StateBox.Tabled):
+    if box.is_faded != (state == StateBox.Missing):
       result.add Finding(
         path: path,
         message: "Box `" & box.title & "` is drawn " & (if box.is_faded: "faded" else: "solid") &
@@ -242,16 +373,100 @@ func checkMap*(boxes: openArray[Box], library: Library, path: string): seq[Findi
 
 
 
-func checkRoutes*(tests: openArray[string], suite, path: string): seq[Finding] =
-  ## Hold each dashed line at full opacity of map to test of that name in suite.
-  ##   Line whose test is gone reads as route nothing builds, so it is drawn faded again.
-  for name in tests:
-    if name.len > 0 and "test \"" & name & "\":" in suite: continue
+func checkRoutes*(svg, suite, path: string): seq[Finding] =
+  ## Hold routes of map to goal: each line in route, each route into one box, one route library
+  ##   takes into each opaque box that route reaches, none into faded box, each test in suite.
+
+  func meets(frame: Frame, point: (float, float)): bool =
+    ## Tell whether point lies on rectangle, within tolerance.
+    point[0] >= frame.left - TOLERANCE_POINT and point[0] <= frame.right + TOLERANCE_POINT and
+        point[1] >= frame.top - TOLERANCE_POINT and point[1] <= frame.bottom + TOLERANCE_POINT
+
+  # Read boxes and routes once, and hold each line to route.
+  let
+    frames = frames(svg)
+    routes = routes(svg)
+  for row in linesStray(svg):
     result.add Finding(
       path: path,
-      message: "Line drawn as route that test builds names no test of suite; add test, or " &
-          "draw line faded; got `" & name & "`.",
+      line: row,
+      message: "Line stands in no route; wrap it in `<g class=\"route\">` with its kind; got " &
+          "line `" & $row & "`.",
     )
+
+  # Hold each route to one box, and count routes library takes into each box.
+  var
+    taken = newSeq[int](frames.len)
+    reached = newSeq[bool](frames.len)
+  for route in routes:
+    var targets: seq[int]
+    for point in route.ends:
+      let hits = toSeq(0..<frames.len).filterIt(frames[it].meets(point))
+      if hits.len == 0:
+        result.add Finding(
+          path: path,
+          line: route.row,
+          message: "Line of route ends on no box; got `" & $point[0] & " " & $point[1] & "`.",
+        )
+      for index in hits:
+        if index notin targets: targets.add index
+    if targets.len > 1:
+      result.add Finding(
+        path: path,
+        line: route.row,
+        message: "Route ends on more than one box; part it; got `" &
+            targets.mapIt(frames[it].title).join("`, `") & "`.",
+      )
+    for index in targets:
+      reached[index] = true
+      if route.kind == KindRoute.Taken: taken[index] += 1
+    if route.kind == KindRoute.Tested and "test \"" & route.test & "\":" notin suite:
+      result.add Finding(
+        path: path,
+        line: route.row,
+        message: "Route drawn as one that test builds names no test of suite; add test, or " &
+            "draw route faded; got `" & route.test & "`.",
+      )
+
+  # Hold each box to one route library takes, or none where faded.
+  for index, frame in frames:
+    if frame.is_faded and taken[index] > 0:
+      result.add Finding(
+        path: path,
+        line: frame.row,
+        message: "Box library lacks takes route library takes; draw box opaque, or route " &
+            "faded; got `" & frame.title & "`.",
+      )
+    elif not frame.is_faded and reached[index] and taken[index] != 1:
+      result.add Finding(
+        path: path,
+        line: frame.row,
+        message: "Box takes " & $taken[index] & " routes library takes, where it takes one; " &
+            "got `" & frame.title & "`.",
+      )
+
+  # Hold each cell to routes leaving it: faded where each is faded, and feeding some line.
+  for cell in frames(svg, kind = KindFrame.Cell):
+    let leaving = routes.filterIt(it.starts.anyIt(cell.meets(it)))
+    if leaving.len == 0:
+      result.add Finding(
+        path: path,
+        line: cell.row,
+        message: "Cell feeds no line; drop it, or draw line from it; got `" & cell.title & "`.",
+      )
+    elif cell.is_faded != leaving.allIt(it.kind == KindRoute.Faded):
+      result.add Finding(
+        path: path,
+        line: cell.row,
+        message: "Cell is drawn " & (if cell.is_faded: "faded" else: "opaque") & ", where " &
+            "routes leaving it are " & (if cell.is_faded: "not all faded" else: "all faded") &
+            "; got `" & cell.title & "`.",
+      )
+
+
+func countRoutes*(svg: string): array[KindRoute, int] =
+  ## Count routes of map by what builds them.
+  for route in routes(svg): result[route.kind] += 1
 
 
 
@@ -293,6 +508,7 @@ func bodyCompletion*(svg: string, library: Library, pin, url_derivation: string)
     count_tabled = states.countIt(it == StateBox.Tabled)
     count_composed = states.countIt(it == StateBox.Composed)
     count_missing = states.countIt(it == StateBox.Missing)
+    counts_route = countRoutes(svg)
   result = "<div class=\"page\"><header><h1>Progress</h1><p class=\"meta\">pga " &
       code(pin[0..<min(7, pin.len)]) & " · state of each box read from library at pin" &
       "</p><p>The map derives every Cayley table of the library from two inputs, the metric " &
@@ -303,7 +519,10 @@ func bodyCompletion*(svg: string, library: Library, pin, url_derivation: string)
       $count_tabled & "/" & $boxes.len & "</dt><dd>boxes the library builds from a table of " &
       "their own</dd></div><div><dt>" & $count_composed & "</dt><dd>boxes it builds from other " &
       "operators</dd></div><div><dt>" & $count_missing & "</dt><dd>boxes not in the " &
-      "library</dd></div></dl></section>"
+      "library</dd></div><div><dt>" & $counts_route[KindRoute.Taken] & "</dt><dd>routes the " &
+      "library takes</dd></div><div><dt>" & $counts_route[KindRoute.Tested] & "</dt><dd>" &
+      "routes a test builds</dd></div><div><dt>" & $counts_route[KindRoute.Faded] & "</dt>" &
+      "<dd>routes nothing builds</dd></div></dl></section>"
   result.add "<section class=\"block\"><h2>Library map</h2><figure class=\"figure\"><div " &
       "class=\"figure-art\">" & svgStated(svg, library) & "</div><figcaption>Eleven blocks " &
       "follow the groups of the code, and each box holds a symbol. Green boxes are the two " &
@@ -311,11 +530,11 @@ func bodyCompletion*(svg: string, library: Library, pin, url_derivation: string)
       "under their blue tables. A dashed box on the top row of a block brings in the boxes of " &
       "one other block, one cell for each box, and each block builds downward. Each box takes " &
       "its own line from each box that it uses, so no two lines join or fork. Each line " &
-      "carries its formula, with the function that builds the table under it, as " &
-      derivation & " names it. A solid line is the route that the library takes. A dashed " &
+      "carries its formula, with the function that builds its table under it where it builds " &
+      "one, as " & derivation & " names it. A solid line is the route that the library takes. A dashed " &
       "line is a route that a test alone builds, and checks equal to the table of the solid " &
-      "line. A faded line is a route that nothing builds. A faded box has no table of its " &
-      "own, and a faded box with a dashed edge is not in the library. " &
+      "line. A faded line is a route that nothing builds, and a faded box is not in the " &
+      "library. The goal is a map with nothing faded, and one solid route into each box. " &
       "Brown text holds in RGA alone, and blue text in CGA alone.</figcaption></figure>" &
       "</section>"
   result.add "<section class=\"block\"><h2>Every box</h2><div class=\"table\"><table " &

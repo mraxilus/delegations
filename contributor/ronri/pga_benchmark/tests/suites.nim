@@ -3779,7 +3779,7 @@ suiteInProc "Internal: Library map":
       "<g data-table=\"CAYLEYS_W.base\"><rect class=\"fixed\" x=\"0\" y=\"20\"/>\n" &
       "  <text>w</text></g>\n" &
       "<g data-ids=\"wedge\"><rect class=\"fixed\" x=\"0\" y=\"40\"/><text>∧</text></g>\n" &
-      "<g class=\"faded\">\n<g data-ids=\"support\"><rect class=\"fixed\" x=\"0\" y=\"60\"/>\n" &
+      "<g>\n<g data-ids=\"support\"><rect class=\"fixed\" x=\"0\" y=\"60\"/>\n" &
       "  <text>∩</text></g>\n</g>\n" &
       "<g class=\"faded\">\n<g data-ids=\"distance\"><rect class=\"fixed\" x=\"0\" y=\"80\"/>\n" &
       "  <text>d</text><text>(a, b)</text></g>\n</g>\n" &
@@ -3810,7 +3810,7 @@ suiteInProc "Internal: Library map":
     let boxes = boxes(svg_fixture)
     check boxes.mapIt(it.state(library)) == @[StateBox.Tabled, StateBox.Tabled,
         StateBox.Composed, StateBox.Missing, StateBox.Tabled]
-    check boxes.mapIt(it.is_faded) == @[false, false, true, true, false]  # wrapper read
+    check boxes.mapIt(it.is_faded) == @[false, false, false, true, false]  # missing alone faded
     check boxes[3].title == "d, (a, b)" and boxes[3].section == "Products"  # lines parted
     check boxes[4].is_input  # input holds no state of its own
     check checkMap(boxes, library, "m.svg").len == 0  # drawn as library holds it
@@ -3818,8 +3818,8 @@ suiteInProc "Internal: Library map":
 
   test "check names box drawn against its state, and table or operation no box stands for":
     let
-      drawn = svg_fixture.replace("<g class=\"faded\">\n<g data-ids=\"support\"",
-        "<g>\n<g data-ids=\"support\"")
+      drawn = svg_fixture.replace("<g>\n<g data-ids=\"support\"",
+        "<g class=\"faded\">\n<g data-ids=\"support\"")
       grown = toLibrary(
         {PATH_CAYLEYS: cayleys & "  CAYLEYS_X* = q\n", PATH_OPERATORS: operators &
           "defineOperator(\n  symbols = r\"∨\",\n  cayley = CAYLEYS_W.anti,\n)\n"}.toTable,
@@ -3827,27 +3827,81 @@ suiteInProc "Internal: Library map":
       )
       findings = checkMap(boxes(drawn), grown, "m.svg").mapIt(it.message)
     check findings.len == 3
-    check "Box `∩` is drawn solid, where library at pin holds it as composite" in findings[0]
+    check "Box `∩` is drawn faded, where library at pin holds it as composite" in findings[0]
     check findings[1].endsWith("got `∨`.")  # raw literal read, and no box stands for it
     check findings[2].endsWith("got `CAYLEYS_X`.")  # table no box or operator names
 
 
-  test "dashed line names test that suite holds, and line whose test is gone is finding":
+  test "route of each kind is read and counted, and map that meets goal passes check":
     const
-      lines = "<g class=\"tested\" data-test=\"dual by its own constructor\">\n" &
-        "<path class=\"edge\" d=\"M0 0L0 9\"/></g>\n<g class=\"tested\">\n" &
-        "<path class=\"edge\" d=\"M9 0L9 9\"/></g>\n<g class=\"faded\">\n" &
-        "<path class=\"edge\" d=\"M5 0L5 9\"/></g>\n"
-        ## Two dashed lines, one naming no test, and one faded line.
-      suite = "suite \"Internal: Routes\":\n  test \"dual by its own constructor\":\n" &
-        "    check true\n"
-        ## Suite holding test of first line alone.
+      map = "<g class=\"legend\"><path class=\"edge\" d=\"M0 0L9 0\"/><g class=\"faded\">" &
+        "<rect class=\"fixed\" x=\"0\" y=\"0\" width=\"9\" height=\"9\"/></g></g>\n" &
+        "<rect class=\"cell fixed\" x=\"100\" y=\"-25\" width=\"50\" height=\"22\"/>" &
+        "<text>★</text><g class=\"faded\"><rect class=\"cell anti\" x=\"200\" y=\"-25\" " &
+        "width=\"50\" height=\"22\"/><text>☆</text></g>\n" &
+        "<g data-ids=\"wedge\"><rect class=\"fixed\" x=\"0\" y=\"100\" width=\"50\" " &
+        "height=\"20\"/><text>∧</text></g>\n<g data-ids=\"dot\"><rect class=\"fixed\" " &
+        "x=\"100\" y=\"100\" width=\"50\" height=\"20\"/><text>∙</text></g>\n" &
+        "<g class=\"faded\">\n<g data-ids=\"distance\"><rect class=\"fixed\" x=\"200\" " &
+        "y=\"100\" width=\"50\" height=\"20\"/><text>d</text></g>\n</g>\n" &
+        "<g class=\"route\"><path class=\"edge\" d=\"M25 0L25 100\"/></g>\n" &
+        "<g class=\"route\"><path class=\"edge\" d=\"M110 0L110 100\"/>\n" &
+        "<path class=\"edge\" d=\"M140 0L140 50L140 100\"/></g>\n" &
+        "<g class=\"route tested\" data-test=\"dot by metric\">\n" &
+        "<path class=\"edge\" d=\"M120 0L120 100\"/></g>\n" &
+        "<g class=\"route faded\"><path class=\"edge\" d=\"M130 0L130 100\"/></g>\n" &
+        "<g class=\"route faded\"><path class=\"edge\" d=\"M225 0L225 100\"/></g>\n"
+        ## Legend, two cells, two boxes and one box library lacks; route of each kind into dot.
+      suite = "suite \"Internal: Routes\":\n  test \"dot by metric\":\n    check true\n"
+        ## Suite holding test of tested route.
     let
-      names = routesTested(lines)
-      findings = checkRoutes(names, suite, "m.svg").mapIt(it.message)
-    check names == @["dual by its own constructor", ""]  # faded line is no route of test
-    check findings.len == 1 and findings[0].endsWith("got ``.")  # line naming no test
-    check checkRoutes(names[0..0], suite.replace("own", "first"), "m.svg").len == 1  # test gone
+      frames = frames(map)
+      routes = routes(map)
+    check frames.mapIt(it.title) == @["∧", "∙", "d"]  # legend skipped
+    check frames.mapIt(it.is_faded) == @[false, false, true]
+    check routes.mapIt(it.kind) == @[KindRoute.Taken, KindRoute.Taken, KindRoute.Tested,
+        KindRoute.Faded, KindRoute.Faded]
+    check routes[1].ends == @[(110.0, 100.0), (140.0, 100.0)]  # last point of each line
+    check routes[1].starts == @[(110.0, 0.0), (140.0, 0.0)]  # first point of each line
+    check frames(map, kind = KindFrame.Cell).mapIt((it.title, it.is_faded)) == @[("★", false),
+        ("☆", true)]
+    check routes[2].test == "dot by metric" and routes[2].row == 11
+    check countRoutes(map) == [KindRoute.Taken: 2, KindRoute.Tested: 1, KindRoute.Faded: 2]
+    check linesStray(map).len == 0  # legend sample is no route
+    check checkRoutes(map, suite, "m.svg").len == 0  # one route library takes into each box
+
+
+  test "check names each break of goal: line, box, route, test and cell":
+    const
+      map = "<g data-ids=\"wedge\"><rect class=\"fixed\" x=\"0\" y=\"100\" width=\"50\" " &
+        "height=\"20\"/><text>∧</text></g>\n<g class=\"faded\">\n<g data-ids=\"distance\">" &
+        "<rect class=\"fixed\" x=\"200\" y=\"100\" width=\"50\" height=\"20\"/>" &
+        "<text>d</text></g>\n</g>\n" &
+        "<g class=\"route\"><path class=\"edge\" d=\"M25 0L25 100\"/></g>\n" &
+        "<g class=\"route\"><path class=\"edge\" d=\"M30 0L30 100\"/></g>\n" &
+        "<g class=\"route\"><path class=\"edge\" d=\"M225 0L225 100\"/></g>\n" &
+        "<g class=\"route faded\"><path class=\"edge\" d=\"M400 0L400 50\"/></g>\n" &
+        "<g class=\"route faded\"><path class=\"edge\" d=\"M35 0L35 100\"/>\n" &
+        "<path class=\"edge\" d=\"M230 0L230 100\"/></g>\n" &
+        "<g class=\"route tested\" data-test=\"gone\">\n" &
+        "<path class=\"edge\" d=\"M40 0L40 100\"/></g>\n" &
+        "<path class=\"edge\" d=\"M45 0L45 100\"/>\n" &
+        "<g class=\"faded\"><rect class=\"cell fixed\" x=\"20\" y=\"-25\" width=\"30\" " &
+        "height=\"22\"/><text>∧</text></g>\n<rect class=\"cell anti\" x=\"500\" " &
+        "y=\"-25\" width=\"20\" height=\"22\"/><text>☆</text>\n"
+        ## Map breaking each rule once.
+    let findings = checkRoutes(map, "", "m.svg")
+    checkpoint findings.mapIt(it.message).join("\n")
+    check findings.len == 8
+    check findings[0].line == 13 and findings[0].message.startsWith("Line stands in no route")
+    check findings[1].message.endsWith("ends on no box; got `400.0 50.0`.")
+    check findings[2].message.endsWith("got `∧`, `d`.")  # route on two boxes
+    check findings[3].message.endsWith("names no test of suite; add test, or draw route " &
+        "faded; got `gone`.")
+    check findings[4].message.startsWith("Box takes 2 routes library takes")  # second route
+    check findings[5].message.startsWith("Box library lacks takes route library takes")
+    check findings[6].message.endsWith("routes leaving it are not all faded; got `∧`.")
+    check findings[7].message.startsWith("Cell feeds no line")
 
 
   test "page writes state on each box, and counts boxes by state":
@@ -3878,13 +3932,13 @@ suiteInProc "Internal: Library map":
     check findings.len == 0  # map lags no table, and fades each box as library builds it
 
 
-  test "each dashed line of library map names test that change of P01 holds":
+  test "library map holds one route library takes into each box, and each test of P01":
     const
       svg = staticRead("../pages/derivation-map.svg")
       change = staticRead("../proposals/01-cayley-derivation/change.md")
-    let findings = checkRoutes(routesTested(svg), change, "pages/derivation-map.svg")
+    let findings = checkRoutes(svg, change, "pages/derivation-map.svg")
     checkpoint findings.mapIt(it.message).join("\n")
-    check findings.len == 0  # no dashed line outlives its test
+    check findings.len == 0  # each line in route, and no dashed route outlives its test
 
 
 
