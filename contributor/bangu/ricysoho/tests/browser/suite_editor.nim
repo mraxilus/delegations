@@ -59,6 +59,9 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   WIDTH_WIDE = "800px"  ## le ni ganra be le korbi ca lo nu le fonxa cu se carna
   WIDTH_WRAPPED = "320px"
     ## le ni ganra be le se ciska poi su'o pa linji pe `TEXT_RELATIVE` cu pagbu re linji ke'a
+  LABELS_APART_LEAST = 8.0
+    ## jdice lo traji cmalu ni jbini be re cmene poi zvati pa pagbu be lo ni gapru to `px` toi
+    ##   .i se ki'u bo le prenu na viska re cmene ta'i pa cmene po'o
   WRAPPED_LEAST = 10
     ## jdice lo traji cmalu klani be lo linji poi pagbu re linji bu'u `WIDTH_WRAPPED`
     ##   .i `IX.3` cu cpedu ri
@@ -317,6 +320,22 @@ proc labelsAmiss(selector: cstring): cstring {.importjs:
     "else if (at[1] - at[0] < most - 0.5) out.push(k + ': narrower line'); } " &
     "return out.join(', '); })(#)".}
   ## facki ro linji poi ponse su'o re cmene .a pa cmene poi zvati pa linji poi na traji lo ka clani
+proc labelsCrowded(selector: cstring, least: float): cstring {.importjs:
+    "(function(sel, least) { var boxes = [], out = []; " &
+    "document.querySelectorAll(sel + ' .cell i b').forEach(function(b) { " &
+    "var spans = Array.from(b.querySelectorAll('span[data-c]')); " &
+    "if (!spans.some(function(s) { return parseFloat(getComputedStyle(s).opacity) > 0.05; })) " &
+    "return; var rs = spans.map(function(s) { return s.getBoundingClientRect(); }); " &
+    "boxes.push({ text: spans.map(function(s) { return s.getAttribute('data-c'); }).join(''), " &
+    "left: Math.min.apply(null, rs.map(function(r) { return r.left; })), " &
+    "right: Math.max.apply(null, rs.map(function(r) { return r.right; })), " &
+    "top: Math.round(Math.min.apply(null, rs.map(function(r) { return r.top; }))) }); }); " &
+    "boxes.forEach(function(a, i) { boxes.slice(i + 1).forEach(function(c) { " &
+    "if (Math.abs(a.top - c.top) > 1) return; " &
+    "var gap = Math.max(c.left - a.right, a.left - c.right); " &
+    "if (gap < least) out.push(a.text + ' | ' + c.text + ' ' + gap.toFixed(1)); }); }); " &
+    "return out.join(', '); })(#, #)".}
+  ## facki ro re cmene poi zvati pa pagbu be lo ni gapru gi'e jbini lo ni mleca `least`
 
 
 proc rowsStilled() {.async.} =
@@ -721,6 +740,9 @@ proc runSuite() {.async.} =
   expectThat $labelsAmiss("#editor") == "",
       "with no choice, each bar shows one label, on line of its widest piece: " &
       $labelsAmiss("#editor")
+  expectThat $labelsCrowded("#editor", LABELS_APART_LEAST) == "",
+      "with no choice and lines that wrap, labels of one row stand apart: " &
+      $labelsCrowded("#editor", LABELS_APART_LEAST)
   for bar in wrapped:
     let chosen = current().bars[parseInt(bar)].last
     discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $chosen & "\"]")).click()
@@ -771,6 +793,9 @@ proc runSuite() {.async.} =
   for k in 0 ..< current().bars.len:
     expectThat (labelAt(k).len > 0) == ($k in bars_named),
         "with no choice, bar shows its meaning where it has one: " & $k & ", " & labelAt(k)
+  expectThat $labelsCrowded("#editor", LABELS_APART_LEAST) == "",
+      "with no choice, labels of one row stand apart: " &
+      $labelsCrowded("#editor", LABELS_APART_LEAST)
   editor.keyed(cstring(SHORTCUTS[Action.Meaning].code), "", true, false)
   await settled()
   for (category, first, gloss, role) in labeled:
