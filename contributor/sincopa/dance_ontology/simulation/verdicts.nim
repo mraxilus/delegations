@@ -35,8 +35,8 @@ func oneLink(lead_arm, follow_arm: Arm): seq[Link] =
   @[Link(ends: [(Body.One, lead_arm), (Body.Two, follow_arm)])]
 
 func twoLinks(lead_first, follow_first, lead_second, follow_second: Arm): seq[Link] =
-  ## Join both hands: One's `lead_first` to Two's `follow_first`, One's `lead_second` to
-  ##   Two's `follow_second`.
+  ## Join both hands: One's `lead_first` to Two's `follow_first`, One's `lead_second`
+  ##   to Two's `follow_second`.
   @[Link(ends: [(Body.One, lead_first), (Body.Two, follow_first)]),
     Link(ends: [(Body.One, lead_second), (Body.Two, follow_second)])]
 
