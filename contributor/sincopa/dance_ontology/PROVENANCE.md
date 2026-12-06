@@ -2323,7 +2323,9 @@ the way that turns positive, through the swan of C01 or D01 (Planned sweep). Its
 hoop past a whole turn (`walk.plannedWay`). Each moment at the wind nearest the swan must stand the
 swan as its card draws it (`walk.isSwanDrawn`). A path is cut before the first such moment that
 does not (`walk.replayedWay`), because a still of that card holds no such pose. So the furthest way
-that the rig keeps winds the swan of the card.
+that the rig keeps winds the swan of the card. The rig names the swan of each chain by its hold
+alone (`rig.sweptSwan`), so the chains held high and low name it too. They stop at 0.65 to 0.865
+of a turn, before their swan.
 
 | Sweep over the crown | Turn | Crossings in plan | Straight pair: writhe, run | Hoop: writhe, run |
 | --- | --- | --- | --- | --- |
@@ -2333,7 +2335,7 @@ that the rig keeps winds the swan of the card.
 | Same name | +1.4925 | 3 | -0.15, 1.55 | -0.40, 1.75 |
 
 Read from `design/rig.json` by the law in `test_asks.nim`, "every chain rig sweeps over crown winds
-its swan as card draws it". The law asks each sweep to pass its swan, and reads each moment at the
+its swan as card draws it". The law asks each sweep to reach its swan, and reads each moment at the
 wind nearest it. It read the rows before on the recording of `40bee07a`, where it fails, on
 2026-11-19.
 
@@ -2343,14 +2345,14 @@ the tree.
 
 Cost: the same-name chain swept over the crown stops at 1.6625 of a turn. A plan that names no swan
 carries it to 2.5. The cross-name chain goes to 1.71, where a plan that names no swan stops it at
-1.5275 (Planned sweep). The floor of the same-name chain falls to 1.6625, as the Architect ruled on
-#976 (D1). So the law of the floors no longer reads +1.78, the regression of `bc656d30`, as short.
+1.5275 (Planned sweep). The floor of the same-name chain is 1.6625, as the Architect ruled on #976
+(D1). So the law of the floors does not read +1.78, the regression of `bc656d30`, as short.
 #1207 seeks a plan past 2 turns.
 
-The search of the planner ends these plans, and no joint does. Past the swan, the furthest plan of
-the same-name chain failed 25 times between +1.57 and +1.67, then stopped (`plan.planPath`). At each
-failure of that plan, every joint stayed inside its margin. Above the limit of 1 mm² (`plan.KEPT`)
-stayed joined hands up to 11 mm apart, parts inside their clearance, and hands out of band.
+The search of the planner ends the furthest plan of the same-name chain, and no joint does. Past
+the swan, that plan failed 25 times between +1.57 and +1.67, then stopped (`plan.planPath`). At
+each failure of that plan, every joint stayed inside its margin. Joined hands up to 11 mm apart,
+parts inside their clearance and hands out of band stayed above the limit of 1 mm² (`plan.KEPT`).
 
 More search does not carry it further. With 200 failures allowed, that plan ended at 0.665 and the
 next at 1.0675, since each back-off removes more moments as failures add up. Measured 2026-11-27 by
@@ -2380,15 +2382,16 @@ on the spot to D07, which draws the right pair of the lead straight:
 | Walk from 0.64 m | 76 | +0.79, 1.84 | +0.03, 1.20 | No: the right pair makes the hoop |
 | Plan through the swan | 125 | +0.17, 1.70 | +0.46, 1.88 | Yes |
 
-Measured 2026-11-26 by a probe outside the tree. Verified by `suites/test_asks.nim`, in the law
-"every moving card that ends at swan asks for swan its card draws". The law also counts each card
-that ends at a swan.
+Measured 2026-11-26 by a probe outside the tree, and the table is the probe's alone. The law
+"every moving card that ends at swan asks for swan its card draws" reads the pair that each card
+names. It also reads the turns of each card where the follow turns, and counts each card that ends
+at a swan. Verified by `suites/test_asks.nim`, in that law.
 
 Of the 24 moving cards that end at a swan, 18 answer yes (`design/modelled.json`). Asked for
 no swan, `pw_la_0` and `pw_fo_0` answer yes too. Each is the first edge of the same-name chain, and
 ends at D01. No walk stands D01 as drawn there, and no plan through it carries the turn. Read
-2026-12-03 in `design/modelled.json`, at its stamp and at the stamp before it. So the law of every
-card refuses the two, with a reason of their own, as the Architect ruled on #976 (D2).
+2026-12-03 in `design/modelled.json`. So the law of every card refuses the two, with a reason of
+their own, as the Architect ruled on #976 (D2).
 
 ## Planner's cost
 
@@ -2544,7 +2547,7 @@ blocks both pairs held low between 0.48 and 0.80 of a turn. The Architect rules 
 
 **Each chain held above ends soon past its swan.** No plan that winds the swan as drawn carries the
 cross-name chain past 1.71 of a turn, or the same-name chain past 1.6625 (Planned swan). What ends
-each there is unmeasured.
+the cross-name chain there is unmeasured. Planned swan measures the same-name chain.
 
 Rejected: a plan that names no swan. It crosses twice at the swan of the cross-name chain (Planned
 swan). The edge of the shoulder stops it near 1.53 turns there, measured 2026-10-12 by probes
@@ -2604,8 +2607,8 @@ path. Its rows come in the order of `design/rig.SHOWN`.
 
 The table holds the values that `floors` printed on 2026-11-19, on the physics of `032503f2`. For
 the six sweeps other than the chains held above, these are the rows, styles and starts that it
-printed on 2026-10-29. The run of 2026-11-19 took 15 min 36 s, and 42 min 24 s of user time, on
-four cores that one probe shared.
+printed on 2026-10-29. Its time on an idle machine is unmeasured, since the run of 2026-11-19
+shared four cores with one probe.
 
 Cost: the law reads each floor as a figure, and does not plan again. A change that carries a chain
 less far fails the law. A change that carries it further passes, and its floor stays short until
