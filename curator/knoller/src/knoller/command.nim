@@ -171,7 +171,7 @@ type  #  TODO: Document.
     ##   check of module with hints. Neither reads answer of other, so pool runs both at once.
     case is_check: bool  ## Tell whether job checks module with hints.
     of true: hints: JobHints  ## Hold module checked with hints.
-    of false: run: Run  ## Run of `nimsuggest` of importer.
+    of false: run: Run  ## Hold run of `nimsuggest` of importer.
 
   AnswerAsked = object  ## Define what one `JobAsked` answers.
     written: Written  ## Hold what run of `nimsuggest` wrote; empty for check.
@@ -228,7 +228,7 @@ type  #  TODO: Document.
     is_check: bool  ## Report changes due and write none.
     directory: string  ## Name directory path is named from.
     proofs: ptr Proofs  ## Refer to answers of parser of batch holding file.
-    answer: Answer  ## Answer of semantic pass for file.
+    answer: Answer  ## Hold answer of semantic pass for file.
     uses: Uses  ## Hold use of each private symbol and `{.all.}` of file.
     pures: Pures  ## List each `proc` compiler checks as `func` in file.
     plans: ptr seq[Plan]  ## Refer to rename of each declaration of run, planned or refused.

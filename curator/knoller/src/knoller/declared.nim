@@ -105,7 +105,7 @@ type  #  TODO: Document.
     line*: int  ## Locate routine's keyword by one-based line.
     last*: int  ## Mark one-based line signature ends on: its pragmas, else `)` closing parameters.
     keyword*: string  ## Name keyword declaring routine, e.g. `func`.
-    is_operator*: bool  ## Name stands in backticks, so no use spells it as word.
+    is_operator*: bool  ## Tell whether name stands in backticks, so no use spells it as word.
     is_exported*: bool  ## Tell whether `*` follows name, so other module may call it.
     is_compile_time*: bool  ## Mark compile-time routine, as `Declared.is_compile_time` reads it.
     pragmas*: seq[string]  ## List words among its pragmas, values included (`wordsPragma`).

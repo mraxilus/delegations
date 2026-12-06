@@ -39,10 +39,10 @@ import ./[edits, form, reports, rules, tokens, views]
 
 type  #  TODO: Document.
   Alias = object  ## Define template or routine naming landmark of type by its one `typedesc`.
-    name: string  ## Name of alias, as `vector`.
+    name: string  ## Name alias, as `vector`.
     types: seq[string]  ## List each type it applies to: placeholder's constraint, or type itself.
     placeholder: string  ## Name placeholder `typedesc` takes, as `G`; empty where type is named.
-    parameter: string  ## Name of its parameter, as `t`.
+    parameter: string  ## Name its parameter, as `t`.
     body: string  ## Hold its one expression, as code reads it.
     line: int  ## Locate body by one-based line.
 

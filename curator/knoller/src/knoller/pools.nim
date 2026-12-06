@@ -28,7 +28,7 @@ import std/[atomics, cpuinfo, typedthreads]
 
 type Pool[T, U] = object  ## Define jobs, answers and counter threads of pool share.
   jobs: ptr UncheckedArray[T]  ## Reach jobs caller holds.
-  answers: ptr UncheckedArray[U]  ## Answer of each job, at its index.
+  answers: ptr UncheckedArray[U]  ## Hold answer of each job, at its index.
   raised: ptr UncheckedArray[bool]  ## Record whether each job raised.
   failures: ptr UncheckedArray[string]  ## Record message of exception each job raised.
   count: int  ## Count jobs in all.

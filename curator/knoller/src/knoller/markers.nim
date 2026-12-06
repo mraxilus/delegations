@@ -66,7 +66,7 @@ type  #  TODO: Document.
 
   ImportAll* = object  ## Define item of import that opens it with `{.all.}`.
     module*: string  ## Name module as import names it, as `./algebra`.
-    item: string  ## Name of item as written, as `algebra`.
+    item: string  ## Name item as written, as `algebra`.
     line*: int  ## Locate module's name by one-based line.
     column*: int  ## Locate module's name by zero-based byte column.
     names*: seq[string]  ## List names `from … import` lists; empty for `import`.
@@ -81,7 +81,7 @@ const  #  TODO: Document.
   WORDS_CHAIN = ["elif", "else", "when"]  ## List words opening branch of `when` chain.
   PRAGMA_USED = "used"  ## Name pragma marking symbol another module uses.
   PRAGMA_ALL = "all"  ## Name pragma of import opening private symbols.
-  ENTRY = "isMainModule"  ## Name whose `when` opens entry block, which import never runs.
+  ENTRY = "isMainModule"  ## Spell name whose `when` opens entry block, which import never runs.
   FOLDER_TESTS = "tests"  ## Name folder of package holding suites, whose reach makes no sibling.
 
 

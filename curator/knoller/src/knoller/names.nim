@@ -115,7 +115,7 @@ type CaseRename* = object
   line*: int  ## Locate declared name by one-based line.
   column*: int  ## Locate declared name by zero-based byte column.
   name*: string  ## Name as declared.
-  renamed*: string  ## Name in case of its kind, each coined abbreviation spelled out (V.6).
+  renamed*: string  ## Spell name in case of its kind, each coined abbreviation spelled out (V.6).
   rule*: Rule  ## Name rule rename fixes: case of name, or of member (V.1, V.11).
   refusal*: string
     ## Say why fix leaves rename to hand before semantic pass reads it; empty if none.

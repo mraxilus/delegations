@@ -29,12 +29,12 @@ import ./views
 type  #  TODO: Document.
   KindToken* {.pure.} = enum  ## Define what one token is, as layout rules tell tokens apart.
     Word  ## Mark identifier or keyword, e.g. `proc`, `x`.
-    Quoted  ## Name in backticks, e.g. `` `+` ``.
+    Quoted  ## Mark name in backticks, e.g. `` `+` ``.
     Number  ## Mark numeric literal, sign and suffix included, e.g. `-1`, `0xFF'u8`.
     Text  ## Mark string literal of any form, e.g. `"a"`, `r"a"`, `"""a"""`.
     Character  ## Mark character literal, e.g. `'a'`.
     Comment  ## Mark line, doc or block comment.
-    Operator  ## Run of operator characters, `=`, `:`, `.` and `..` among them.
+    Operator  ## Mark run of operator characters, `=`, `:`, `.` and `..` among them.
     Open  ## Mark opening bracket: `(`, `[`, `{`, `{.`, `[.`, `(.`, `[:`.
     Close  ## Mark closing bracket: `)`, `]`, `}`, `.}`, `.]`, `.)`.
     Comma  ## Mark separator `,`.

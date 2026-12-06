@@ -41,12 +41,13 @@ import ./[reports, tokens, views]
 
 type  #  TODO: Document.
   Target {.pure.} = enum  ## Define what run stands beside, which decides its count and its message.
-    Suite  ## Run before suite.
-    Test  ## Run before test.
-    Child  ## Run before first child of its opener.
-    Banner  ## Run after banner, before suite or test.
-    Helper  ## Run on either side of nested helper.
-    Stacked  ## Run before one-line routine after owner's head, its doc or another such routine.
+    Suite  ## Mark run before suite.
+    Test  ## Mark run before test.
+    Child  ## Mark run before first child of its opener.
+    Banner  ## Mark run after banner, before suite or test.
+    Helper  ## Mark run on either side of nested helper.
+    Stacked
+      ## Mark run before one-line routine after owner's head, its doc or another such routine.
 
   Run = object  ## Define run of blank lines whose count rule reads otherwise.
     first: int  ## Locate run by zero-based line it opens on.

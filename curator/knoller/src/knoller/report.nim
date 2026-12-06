@@ -73,7 +73,7 @@ type  #  TODO: Document.
 
 const  #  TODO: Document.
   COLOR_LOCATION = "\e[1m"  ## Show location, and path and lines of row, bold in default color.
-  COLOR_RULE = "\e[2m"  ## Dim, of rule.
+  COLOR_RULE = "\e[2m"  ## Tint rule dim.
   COLOR_SUMMARY = "\e[1m"  ## Show summary bold.
   COLOR_GUTTER = "\e[34m"  ## Tint number of source line and its bar blue.
   COLOR_ACTUAL = "\e[31m"  ## Tint value source holds and its span in source line red.
@@ -83,17 +83,17 @@ const  #  TODO: Document.
   COLOR_HELP = "\e[1;36m"  ## Tint label `help` bold cyan.
   COLOR_NOTE = "\e[1;33m"  ## Tint mark of note bold yellow.
   COLOR_TOTAL = "\e[1m"  ## Show total row of table, and count of closing sentence, bold.
-  COLOR_RESET = "\e[0m"  ## Reset of each color.
+  COLOR_RESET = "\e[0m"  ## Reset each color.
   WIDTH_GUTTER = 4  ## Count runes gutter gives number of source line at least, right-aligned.
   WIDTH_SOURCE = 80  ## Bound runes of source line terminal form shows at most.
   WIDTH_BEFORE = 20  ## Count runes window shows before span, where line runs on past window.
-  MARK_CUT = "…"  ## Mark of edge where window cuts source line.
+  MARK_CUT = "…"  ## Mark edge where window cuts source line.
   WIDTH_LINES = 22
     ## Bound runes list of lines of row takes at most before it wraps, as mock of PGA library ruled
     ##   on #1127 wraps it; row of path of 20 runes and longest rule stays under 80 runes.
   INDENT_LINES = "  "  ## Pad each line list of row wraps onto, under its `:`.
-  MARK_NOTE = "note"  ## Mark after rule of note.
-  MARK_EMPTY = "·"  ## Mark of cell of table that holds no finding.
+  MARK_NOTE = "note"  ## Spell mark after rule of note.
+  MARK_EMPTY = "·"  ## Mark cell of table that holds no finding.
   RULE_TABLE = "─"  ## Draw rule under rows of table, above its total.
   WORD_TOTAL = "total"  ## Name total row of table.
   WORD_FIXED = "fixed"  ## Name group `auto` after run that writes its fixes.

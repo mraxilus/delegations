@@ -127,7 +127,7 @@ type  #  TODO: Document.
   Profiler = object
     ## Define profiler import as module holds it: joined forms, presence, and where one goes.
     lines_joined: seq[int]  ## Locate each import joined onto one line, by zero-based line.
-    is_present: bool  ## Import stands at module level, on two lines or one.
+    is_present: bool  ## Tell whether import stands at module level, on two lines or one.
     is_entry: bool
       ## Tell whether module is entry, library umbrella or test stub, so carries import.
     anchor: int

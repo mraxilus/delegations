@@ -97,7 +97,7 @@ type  #  TODO: Document.
     wanted: int  ## Count blank lines X.2 asks.
     banner: int  ## Locate banner run stands beside by zero-based line.
     tier: int  ## Give tier of that banner.
-    is_before: bool  ## Run stands before banner, else after it.
+    is_before: bool  ## Tell whether run stands before banner, else after it.
 
 
 func tierOfBanner(line: string): int =

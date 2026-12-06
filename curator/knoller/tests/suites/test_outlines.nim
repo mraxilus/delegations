@@ -83,9 +83,9 @@ const  #  TODO: Document.
     ## Quote lines 224 to 230 of `pga/operators.nim` at `7ef9f4db`, under `when` that holds them:
     ##   check joins literals of chain, as Nim builds value, so summary ends in period.
   CHAIN_OPEN = "defineOperator(\n  docs = \"Get x, \" &\n    \"and y\",\n)\n"
-    ## Chain of literals whose joined summary ends in no period.
+    ## Quote chain of literals whose joined summary ends in no period.
   CHAIN_VALUED = "defineOperator(\n  docs = \"Get \" & name & \" once\",\n)\n"
-    ## Chain that joins value, so check knows no summary.
+    ## Quote chain that joins value, so check knows no summary.
   ESCAPED = "emitFunc(name = \"f\", docs = \"Get x,\\nand y.\")\n"
     ## Hold literal whose escape `\n` ends summary line before its period.
 

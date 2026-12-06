@@ -41,7 +41,7 @@ import ./[declared, entry, names {.all.}, reports, rules, tokens, views]
 
 
 type KindCut {.pure.} = enum  ## Define shape breaking cut of V.2 that words decide alone.
-  None  ## Name passes, or its words leave order to reading.
+  None  ## Mark name that passes, or whose words leave order to reading.
   Property  ## Mark property after its one-letter value: `m_grade`.
   Anti  ## Mark `anti` glued before word it qualifies: `antibasis`.
   Axis  ## Mark axis value before word it qualifies: `left_name`.

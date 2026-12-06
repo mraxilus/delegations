@@ -167,7 +167,7 @@ type  #  TODO: Document.
     Below  ## Place doc on own line below line `at`, one level in.
     Note  ## Mark doc on line `at` holding design note: note moves above, and doc waits for text.
     Hand  ## Leave doc of several lines for hand, since it opens with design note.
-    Forward  ## Forward declaration with no doc, whose routine follows: move stays for hand.
+    Forward  ## Mark forward declaration with no doc, whose routine follows: move stays for hand.
     Above  ## Place doc above declaration, after `#` and two spaces, where value opens `block`.
     Keyword  ## Join doc of section to its keyword line, after `#` and two spaces.
 
@@ -201,7 +201,8 @@ type  #  TODO: Document.
       ##   field, enum member, or name inside section; members keyword line lists share its doc.
     is_above: bool
       ## Mark doc on line above, at declaration's indent, that neither block above nor module owns.
-    is_forward: bool  ## Forward declaration with no body, whose routine follows.
+    is_forward: bool
+      ## Tell whether declaration is forward one, with no body, whose routine follows.
     is_block: bool
       ## Tell whether value of binding opens `block`, on declaration's line or on line below `=`.
     is_equals: bool
@@ -256,7 +257,7 @@ type  #  TODO: Document.
     ## Define binding whose value opens `block`, and where its doc stands: own lines above its
     ##   declaration, after `#` and two spaces, blank line above them (D1 b and D1 c of #1020).
     line: int  ## Locate declaration by zero-based line.
-    reach: Reach  ## Reach of binding, so plain comment above it inside body is no doc (VI.4).
+    reach: Reach  ## Mark reach of binding, so plain comment above it inside body is no doc (VI.4).
     is_below: bool  ## Tell whether `block` opens on line below `=`, so body takes two indents.
     above: int
       ## Locate zero-based first line of comment right above declaration, at its indent;

@@ -44,7 +44,7 @@ type Rule* {.pure.} = enum  ## Define one rule knoller fixes or reports, in orde
   CommentTrailing = "trailing comment"  ## Ask for two spaces before trailing comment's marker.
   SpacingBanner = "banner spacing"  ## Ask that blank lines beside banner follow its tier.
   BlockEntry = "entry block"  ## Ask that entry block holds no binding; body moves into `proc main`.
-  Abbreviation = "abbreviation"  ## Name coins no abbreviation; its full word stands.
+  Abbreviation = "abbreviation"  ## Ask that name coins no abbreviation; its full word stands.
   VerbAction = "action verb"  ## Ask that action is imperative verb, and property is bare noun.
   NameBoolean = "boolean name"
     ## Ask that boolean opens `is_` or its siblings; predicate opens `is`.
@@ -56,8 +56,8 @@ type Rule* {.pure.} = enum  ## Define one rule knoller fixes or reports, in orde
   Notation = "notation"  ## Ask that notation of source holds over case only for immutable global.
   WordGlobal = "global word"  ## Ask that global shares no word with type.
   HeadRepresentation = "representation head"
-    ## Name holding value in another representation leads with that value.
-  CutName = "name cut"  ## Name opens with its head where words decide order of cut.
+    ## Ask that name holding value in another representation leads with that value.
+  CutName = "name cut"  ## Ask that name opens with its head where words decide order of cut.
   SuffixRoutine = "routine suffix"
     ## Ask that routine closes with `Of` only where its name spells generic type.
   SuffixGeneric = "generic suffix"
@@ -95,7 +95,7 @@ type Rule* {.pure.} = enum  ## Define one rule knoller fixes or reports, in orde
   BindingsSingle = "single bindings"  ## Ask that consecutive single bindings share one keyword.
   StrictFuncs = "strictFuncs"  ## Ask that module carries `strictFuncs` before its imports.
   ImportProfiler = "profiler import"  ## Ask that entry module imports profiler on two lines.
-  KeysStub = "stub keys"  ## Test stub leaves out `-r`, `batchable` and `joinable`.
+  KeysStub = "stub keys"  ## Ask that test stub leaves out `-r`, `batchable` and `joinable`.
   ConsumerUsed = "used consumer"  ## Ask that `{.used.}` carries comment naming its consumer.
   PushForeign = "push foreign"
     ## Ask that `{.push.}` stands only over foreign bindings `{.pop.}` closes.
@@ -104,11 +104,13 @@ type Rule* {.pure.} = enum  ## Define one rule knoller fixes or reports, in orde
     ##   runtime pragma.
   StaticWhen = "when static"  ## Ask that branch on what build fixes is `when`, never `if`.
   SeedRandom = "random seed"  ## Ask that suite importing `std/random` seeds it.
-  HeaderStub = "stub header"  ## Test stub carries testament header.
-  OutputDebug = "debug output"  ## Test leaves no unlabelled `echo`; other debug output warns.
-  ReasonSkip = "skip reason"  ## Skip gives reason, gap skips, and no test leaves run.
-  WaitFixed = "fixed wait"  ## Drive code waits on condition or clock, never span of real time.
-  ListUnordered = "unordered list"  ## List language leaves unordered is alphabetised.
+  HeaderStub = "stub header"  ## Ask that test stub carries testament header.
+  OutputDebug = "debug output"
+    ## Ask that test leaves no unlabelled `echo`; other debug output warns.
+  ReasonSkip = "skip reason"  ## Ask that skip gives reason, gap skips, and no test leaves run.
+  WaitFixed = "fixed wait"
+    ## Ask that drive code waits on condition or clock, never span of real time.
+  ListUnordered = "unordered list"  ## Ask that list language leaves unordered is alphabetised.
   BlockConfiguration = "configuration block"
     ## Ask that adjacent blocks of one configuration share one, and default configuration comes
     ##   first.
