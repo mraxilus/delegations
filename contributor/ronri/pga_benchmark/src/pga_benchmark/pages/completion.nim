@@ -57,10 +57,10 @@ type  # Define boxes of map, and operations and library state they stand for.
     is_faded*: bool  ## Map draws box faded.
     is_input*: bool  ## Box is input of derivation, which holds no state.
   KindRoute* {.pure.} = enum  ## Define what builds route into box.
-    Taken = "route"  ## Library.
-    Tested = "tested"  ## Suite of P01 alone, checked against route library takes.
-    Intended = "intended"  ## Nothing yet; library intends it, into box it lacks.
-    Faded = "faded"  ## Nothing.
+    Taken = "route"  ## Mark route library takes.
+    Tested = "tested"  ## Mark route suite of P01 alone builds, checked against route library takes.
+    Intended = "intended"  ## Mark route library intends into box it lacks; nothing builds it yet.
+    Faded = "faded"  ## Mark route nothing builds.
   KindFrame* {.pure.} = enum  ## Define which rectangles of map frames read.
     Box = "box"  ## Box, which line may reach.
     Cell = "cell"  ## Cell of dashed box, which line may leave.
@@ -76,14 +76,14 @@ type  # Define boxes of map, and operations and library state they stand for.
     ends*: seq[(float, float)]  ## Last point of each line, where its arrow meets box.
     row*: int  ## Line of file where route opens, counted from one.
   Crossing* = object  ## Define point where two lines of map cross, and room around it.
-    point*: (float, float)  ## Point where lines cross, in units of map.
-    has_hop*: bool  ## Hop runs along line over on point, between both lines in file.
-    distance_elbow*: float  ## Distance to nearest elbow or end of either line.
-    distance_crossing*: Option[float]  ## Distance to nearest other crossing; none where alone.
-    row*: int  ## Line of file of line over, which file draws later.
+    point*: (float, float)  ## Locate where lines cross, in units of map.
+    has_hop*: bool  ## Tell whether hop runs along line over on point, between both lines in file.
+    distance_elbow*: float  ## Measure distance to nearest elbow or end of either line.
+    distance_crossing*: Option[float]  ## Measure distance to nearest other crossing; none alone.
+    row*: int  ## Locate line of file of line over, which file draws later.
   Path = object  ## Define one path of map outside its legend: line, or hop on crossing.
-    place: int  ## Offset in file where path opens.
-    points: seq[(float, float)]  ## Each point of path, in units of map.
+    place: int  ## Locate offset in file where path opens.
+    points: seq[(float, float)]  ## List each point of path, in units of map.
   Segment = ((float, float), (float, float))  ## Define straight piece of line, end to end.
   Operation* = object  ## Define one operation catalogue holds.
     symbol*, alias*: string  ## Library symbol and named alias; either may be empty.
@@ -101,18 +101,21 @@ const  # Name library files map reads, and marks of box in map.
   MARK_ROUTE = "<g class=\"route"  ## Group map wraps lines of one route in; kind follows in class.
   MARK_LEGEND = "<g class=\"legend\">"  ## Group map wraps samples of its legend in.
   MARK_LINE = "<path class=\"edge"  ## Line of map, from box it uses to box it reaches.
-  MARK_HOP = "<path class=\"hop\""  ## Hop, which masks line under where line over crosses it.
+  MARK_HOP = "<path class=\"hop\""  ## Find hop, which masks line under where line over crosses it.
   CLASSES_FRAME = ["input", "base", "fixed", "anti"]  ## First class of rectangle of box.
   CLASS_CELL = "cell"  ## First class of rectangle of cell of dashed box.
   TOLERANCE_POINT = 3.0
     ## Distance, in units of map, within which point of line meets rectangle; cell sits 2.5
     ##   inside edge of its dashed box, where its lines leave.
+    ##   Also distance within which hop stands on crossing, and length past which two lines on one
+    ##     axis line run along one another.
   ATTRIBUTES = ["data-ids", "data-table"]  ## Attributes naming what box stands for.
   DISTANCE_ELBOW_MIN = 40.0
-    ## Distance, in units of map, crossing keeps from each elbow and end of both its lines, so
-    ##   hop never reads as part of turn or arrow; above height of box, 34. Set by eye (intended).
+    ## Keep crossing this far, in units of map, from each elbow and end of both its lines, so hop
+    ##   never reads as part of turn or arrow; above height of most boxes, 34. Set by eye
+    ##   (intended).
   DISTANCE_CROSSING_MIN = 60.0
-    ## Distance, in units of map, crossing keeps from each other crossing, so hops stand apart.
+    ## Keep crossing this far, in units of map, from each other crossing, so hops stand apart.
     ##   Set by eye (intended).
 
 
@@ -608,7 +611,7 @@ func checkCrossings*(svg, path: string): seq[Finding] =
   ##   elbow and end and from each other crossing; each hop of two points on crossing, no two
   ##   lines along one another on one axis line, and each line along axes.
 
-  func spelled(point: (float, float)): string =
+  func spell(point: (float, float)): string =
     ## Spell point as finding quotes it.
     "got `" & $point[0] & " " & $point[1] & "`."
 
@@ -620,7 +623,7 @@ func checkCrossings*(svg, path: string): seq[Finding] =
         path: path,
         line: crossing.row,
         message: "Lines cross with no hop; draw hop along line over, after line under and " &
-            "before line over in file; " & spelled(crossing.point),
+            "before line over in file; " & spell(crossing.point),
       )
     if crossing.distance_elbow < DISTANCE_ELBOW_MIN:
       result.add Finding(
@@ -628,7 +631,7 @@ func checkCrossings*(svg, path: string): seq[Finding] =
         line: crossing.row,
         message: "Lines cross " & formatFloat(crossing.distance_elbow, ffDecimal, 1) &
             " from elbow or end, under " & formatFloat(DISTANCE_ELBOW_MIN, ffDecimal, 1) &
-            "; move crossing along its lines; " & spelled(crossing.point),
+            "; move crossing along its lines; " & spell(crossing.point),
       )
     if crossing.distance_crossing.isSome and crossing.distance_crossing.get < DISTANCE_CROSSING_MIN:
       result.add Finding(
@@ -636,7 +639,7 @@ func checkCrossings*(svg, path: string): seq[Finding] =
         line: crossing.row,
         message: "Lines cross " & formatFloat(crossing.distance_crossing.get, ffDecimal, 1) &
             " from other crossing, under " & formatFloat(DISTANCE_CROSSING_MIN, ffDecimal, 1) &
-            "; space crossings apart; " & spelled(crossing.point),
+            "; space crossings apart; " & spell(crossing.point),
       )
 
   # Hold each hop to crossing it masks, along line of two points at least.
@@ -653,7 +656,7 @@ func checkCrossings*(svg, path: string): seq[Finding] =
     result.add Finding(
       path: path,
       line: svg.row(hop.place),
-      message: "Hop stands on no crossing; drop it; " & spelled(hop.centre),
+      message: "Hop stands on no crossing; drop it; " & spell(hop.centre),
     )
 
   # Hold lines apart, as no two lines join.
@@ -668,7 +671,7 @@ func checkCrossings*(svg, path: string): seq[Finding] =
             path: path,
             line: svg.row(lines[later].place),
             message: "Two lines run along one another, where no two lines join; part them; " &
-                spelled(start.get),
+                spell(start.get),
           )
 
   # Hold each line to axes, as every line turns at right angles.
@@ -678,7 +681,7 @@ func checkCrossings*(svg, path: string): seq[Finding] =
       result.add Finding(
         path: path,
         line: svg.row(line.place),
-        message: "Line runs off axis; turn it at right angles; " & spelled(s[0]),
+        message: "Line runs off axis; turn it at right angles; " & spell(s[0]),
       )
 
 
