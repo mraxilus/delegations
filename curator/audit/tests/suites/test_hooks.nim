@@ -1139,6 +1139,61 @@ suite "Hooks":
       lineSaid("**Working:** builder, about 1 h.")).len == 0  # no estimate of time
 
 
+  test "table of waits above working line gives each wait, and line when all end (D4 a of #1214)":
+    # Case: Architect read times of several waits in one line poorly, so ruled table right above
+    #   working line where two or more waits run, and time all of them end in line. Domain: table
+    #   that holds, row with no time or no range, line before longest row ends, table of one row,
+    #   other header, table inside block of prediction, and row of subagent against its prediction.
+    const
+      header = "| Wait | Expected | 90% range | Basis |\n| --- | ---: | ---: | --- |\n"
+      rows = "| reviewer | 9 min | 4 to 18 min | its prediction |\n" &
+        "| CI on `c9cbf940e` | 13 min | 10 to 20 min | its last 3 runs |\n"
+      line = "**Working:** two waits, all ended in about 13 min (10 to 20 min).\n"
+    proc held(text: string): seq[Finding] =
+      ## Read findings of working line of message that pushed, with no call of subagent.
+      checkWorking("Pushed.\n\n" & text, Subagents(), KINDS)
+
+    check held(header & rows & "\n" & line).len == 0  # table holds
+    check held(header & rows & line).len == 0  # no blank line between
+    for row in ["| CI | soon | 10 to 20 min | its last 3 runs |",
+        "| CI | 13 min | 10 or 20 min | its last 3 runs |"]:
+      check held(header & rows & row & "\n" & line).messages == @["row of table of waits gives " &
+        "expected time and 90% range, as `9 min` and `4 to 18 min` (GUIDE.md, The sign-off); " &
+        "got `" & row & "`"]  # no time, or no range
+    check held(header & rows & "**Working:** two waits, all ended in about 9 min.\n").messages ==
+      @["working line gives time all waits of table end, `13 min` at least (GUIDE.md, The " &
+        "sign-off); got `two waits, all ended in about 9 min.`"]  # before longest ends
+    check held(header & "| reviewer | 9 min | 4 to 18 min | its prediction |\n" &
+      "**Working:** the reviewer, about 9 min.\n").messages == @["table of waits holds two " &
+        "waits or more, as one wait takes working line alone (GUIDE.md, The sign-off); got " &
+        "`| reviewer | 9 min | 4 to 18 min | its prediction |`"]  # one wait
+    check held("| Wait | Time |\n| --- | --- |\n| CI | 13 min |\n| reviewer | 9 min |\n" &
+      line).messages == @["table of waits takes header `| Wait | Expected | 90% range | Basis |` " &
+        "(GUIDE.md, The sign-off); got `| Wait | Time |`"]  # other header
+    check heldBlock(PREDICTION_TABLES.replace(
+      "**Working:** a timer of 5 s wakes this delegate, and the next turn starts the builder.",
+      header & rows & line.strip,
+    )).len == 0  # table inside block of prediction
+
+    let
+      asked = lineUser("Build the check.", "human")
+      wake = lineUser("<task-notification>timer</task-notification>", "task-notification")
+      start = asked & lineSaid(PREDICTION_TABLES) & wake & linesAgent("builder")
+      ci = "| CI on `c9cbf940e` | 13 min | 10 to 20 min | its last 3 runs |\n"
+    proc heldCall(text: string): seq[Finding] =
+      ## Read findings of working line of last message, after call that took prediction.
+      let turn = (start & lineSaid(text)).parseTurn
+      checkWorking(turn.text, turn.subagents, KINDS)
+
+    check heldCall(header & "| builder | 50 min | 20 to 120 min | its prediction |\n" & ci &
+      "**Working:** two waits, all ended in about 50 min (20 to 120 min).").len == 0  # row holds
+    check heldCall(header & "| builder | 40 min | 20 to 120 min | its prediction |\n" & ci &
+      "**Working:** two waits, all ended in about 50 min (20 to 120 min).").messages == @[
+        "table of waits gives row with median `50 min` and range `20 to 120 min` of time that " &
+          "prediction of `builder` estimates (GUIDE.md, The sign-off); got `40 min, 20 to 120 " &
+          "min; 13 min, 10 to 20 min`"]  # median missing
+
+
   test "sign-off takes shape check whatever its turn did, and one quoted in fence is none (#844)":
     # Ruling on #844: each message that holds sign-off takes shape check, and not only message of
     #   turn that pushed or posted, since sign-off can close turn that wrote nothing.
