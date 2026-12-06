@@ -69,6 +69,10 @@ proc keyed(node: JsObject, code, key: cstring, is_alt, is_control: bool) {.impor
   "#.dispatchEvent(new KeyboardEvent('keydown', { code: #, key: #, altKey: #, ctrlKey: #, " &
   "bubbles: true, cancelable: true }))".}
   ## rinka pa nu danre pa batke ta'i `code` .e `key`
+proc keyedKept(node: JsObject, code, key: cstring, is_alt: bool): bool {.importjs:
+  "#.dispatchEvent(new KeyboardEvent('keydown', { code: #, key: #, altKey: #, " &
+  "bubbles: true, cancelable: true }))".}
+  ## rinka pa nu danre pa batke gi'e jdice lo du'u no fancu cu rivbi le nu danre
 proc focused(node: JsObject) {.importjs: "#.focus()".}
   ## punji le cuxna ne'i le dacti
 proc inputted(editor: JsObject, kind, text: cstring) {.importjs:
@@ -694,6 +698,14 @@ proc runSuite() {.async.} =
   editor.keyed("ArrowRight", "ArrowRight", true, false)
   expectThat chosenKey() == "" and caret.isSome and selectionOffsets().isSome and
       selectionOffsets().get[1] > caret.get[1], "with no card, Alt+→ moves caret by word"
+  # le papri cu rivbi lo nu danre `Alt+←` .a `Alt+→` va'o lo nu pa pagbu cu se cuxna
+  discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $seeing & "\"]")).click()
+  expectThat not editor.keyedKept("ArrowRight", "ArrowRight", true),
+      "with part chosen, page takes Alt+→ from browser"
+  editor.keyed("Escape", "Escape", false, false)
+  expectThat DOCUMENT.body.keyedKept("ArrowLeft", "ArrowLeft", true) and
+      DOCUMENT.body.keyedKept("ArrowRight", "ArrowRight", true),
+      "with no part chosen, page leaves Alt+← and Alt+→ to browser, as Back and Forward"
   ended "Alt+← and Alt+→ choose earlier and later part under one parent, by key or button"
 
   faked(PAUSE_OPEN)
