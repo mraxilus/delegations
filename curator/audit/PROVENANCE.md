@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | a3a3ef5f168c1b68 |
+| Rules   | 65b35076bf27c476 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | c64ad8cafd6d7f11b56d326c6538bd9d07ff4de6 |
 
@@ -443,11 +443,11 @@ and heading line. A section of process says what a delegate does, and never what
 holds. So its edit binds no project, and moves no `Rules` row. `check-drift` still names it to
 each older branch, because a delegate forgets (Drift).
 
-The list names the process, and not the content, so it fails closed. A new or renamed heading
-stays stamped until a curator lists it. Boundaries and Glossary process stay stamped whole,
-because each holds rules of content beside its process. A listed heading that its document
-lacks is a finding at that document, so a rename leaves no dead row. A static assertion holds
-each row to a rules document and a `## ` heading.
+The list names the process, and not the content, so it fails closed. A new or renamed heading stays
+stamped until a curator lists it. Boundaries and Glossary process stay stamped whole, because each
+holds rules of content beside its process. A listed heading that its document lacks is a finding at
+that document, so a rename leaves no dead row. A static assertion holds each row to a rules document
+and a `## ` heading. It refuses an article too, as no check exempts one (#1188).
 
 - The stamp cuts each document through `sections` in `markdown.nim`, which skips fenced code.
   Fences in GUIDE.md quote `## Standards`, `## Language` and `## Sign-off`, so a reader blind to

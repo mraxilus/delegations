@@ -57,7 +57,6 @@ const  #  TODO: Document.
   RULES* = ["CONSTITUTION.md", "STYLE.md", "CONTRIBUTOR.md", "EXAMPLES.md", "GUIDE.md"]
     ## Documents stamp covers, in digest order; CURATOR.md is excluded as curator-only.
   SECTIONS_PROCESS* = [
-    ("CONSTITUTION.md", "## Article XII: Claims and evidence"),
     ("CONTRIBUTOR.md", "## Read first, in this order"),
     ("CONTRIBUTOR.md", "## Every delegate begins here"),
     ("CONTRIBUTOR.md", "## Carry the unchecked list in the open"),
@@ -68,8 +67,9 @@ const  #  TODO: Document.
     ("GUIDE.md", "## How to build on a project"),
     ("GUIDE.md", "## Output contract"),
   ]
-    ## Sections of process stamp leaves out, as rules document and heading line; every other
-    ##   section is stamped, and STYLE.md and EXAMPLES.md list none.
+    ## List sections of process that stamp leaves out, as rules document and heading line;
+    ##   every other section is stamped, every article among them (#1188), and CONSTITUTION.md,
+    ##   STYLE.md and EXAMPLES.md list none.
   FIELDS* = ["Harness", "Author", "Date", "Style", "Rules", "Review"]
     ## Header rows every PROVENANCE.md carries.
   SOURCES_PORT* = @RULES & @["AGENTS.md", "GLOSSARY.md"]
@@ -85,12 +85,15 @@ const  #  TODO: Document.
 
 static:
   # Row outside rules documents, or off `##` heading, matches no section, so stamp would read
-  #   that section whole while list claims it left out.
+  #   that section whole while list claims it left out. Article is never row, as no check
+  #   exempts article (#1188).
   for (document, heading) in SECTIONS_PROCESS:
     doAssert document in RULES, "Section of process lies in rules document; got `" & document &
       "`."
     doAssert heading.startsWith("## "), "Section of process opens at `## ` line; got `" &
       heading & "`."
+    doAssert not heading.startsWith("## Article "), "Section of process is never article, as " &
+      "no check exempts one (#1188); got `" & heading & "`."
 
 
 func digest(data: openArray[string]): uint64 =
