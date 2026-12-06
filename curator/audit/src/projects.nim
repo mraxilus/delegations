@@ -36,9 +36,9 @@ const  #  TODO: Document.
     ##   `directoriesVerb`).
   VERB_HEAD* = "head"
     ## Name verb holding project's pin to outside reference that moves without commit here.
-    ##   Such reference is head of library repository. Its verdict varies with that reference, so
-    ##   it runs daily in `head.yml` and never where merge waits (CONTRIBUTOR.md, Tests are
-    ##   paramount).
+    ##   One such reference is head of library repository.
+    ##   Its verdict varies with that reference, so it runs daily in `head.yml` and never where
+    ##     merge waits (CONTRIBUTOR.md, Tests are paramount).
   VERB_SYSTEM* = "system"
     ## Name verb printing system packages project needs, one bare name per line.
     ##   Caller installs them. Named here and in CONTRIBUTOR.md, "System dependencies".

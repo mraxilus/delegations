@@ -7,13 +7,16 @@
 ##   `toFinding` cites.
 ##   Verb of doc is read by knoller (`verbs.nim`) in Nim alone, since it places docs of Nim alone.
 ##   Form of comment and summary of doc are read by knoller (`claims.nim`, `outlines.nim`) in Nim
-##     alone, off fenced lines, as `koch fix` reads them. Architect wired both ahead of rest of
-##     step 4 of #443 (`D1 a` there); outline of doc (VI.2), which `checkOutlines` reports beside
-##     summary, waits with that step.
+##     alone, off fenced lines, as `koch fix` reads them. Both join ahead of rest of step 4 of
+##     issue #443, as Architect ruled (`D1 a` there); outline of doc (VI.2), which
+##     `checkOutlines` reports beside summary, waits with that step.
+##     Step 4 runs `checkFormatting` of tree, which reads both rules and fence; it drops
+##       `checkSentences` then, or each finding of both reports twice.
 ##   File of project whose prose stays in its own language is read by none of this but backticks
-##     (`prose_own.nim`): word reading as English article is word of that language there, as `a`
-##     of lojban joins two names as `or`; VI.1 binds no doc there (`D1 a` on #1165), and its own
-##     language decides capitals and periods (VI.10), while backticks bind it as every comment.
+##     of Nim comment (`prose_own.nim`): word reading as English article is word of that language
+##     there, as `a` of lojban joins two names as `or`; VI.1 binds no doc there (`D1 a` on
+##     issue #1165), and its own language decides capitals and periods (VI.10), while backticks
+##     bind it as every comment.
 ##
 ##   Cost: label `A` (as in "Appendix `A`") is flagged unless written in backticks.
 ##   Cost: only English articles; other languages' articles pass.

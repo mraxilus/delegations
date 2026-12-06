@@ -70,7 +70,7 @@ const  #  TODO: Document.
   MARK = "font-family"  ## Name declaration naming family list outright.
   SHORTHAND = "font"
     ## Name declaration naming family list last, after size and line height.
-    ##   Page of `design/page.nim` writes every stack this way, and check reading `font-family`
+    ##   Module `design/page.nim` writes every stack this way, and check reading `font-family`
     ##   alone passed it.
   SHAPES = [
     "normal", "italic", "oblique", "bold", "bolder", "lighter", "small-caps", "caption",
