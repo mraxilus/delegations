@@ -899,7 +899,7 @@ suite "Hooks":
       .replace("carried 1, 2, 4 and 6", "carried 1, 2 and 6")
     check checkSignoff(picture, BRANCH).len == 0  # fixture keeps shape
     check checkSignoffPicture(picture, [])
-      .messages.anyIt("`SendUserFile`" in it and "carried rule 4" in it)
+      .messages.anyIt("`SendUserFile`" in it and "carried rule 4 or 5" in it)
     check checkSignoffPicture(picture, [])[0].rule == "koch.picture-sent"
     check checkSignoffPicture(picture, [Call(name: "SendUserFile")]).len == 0
     check checkSignoffPicture(picture, [Call(name: "Bash", command: "ls *.png")]).len == 1
@@ -944,9 +944,14 @@ suite "Hooks":
     ]:
       check checkSignoffPicture(picture.replace("one picture in this message", evidence), [])
         .len == 0
-    let other = picture
-      .replace("carried 4 and 5", "carried 5")
-      .replace("carried 1, 2 and 6", "carried 1, 2, 4 and 6")
+    let
+      alone = picture  # rule 5 sends its picture in same message (`D1 b` on #1199)
+        .replace("carried 4 and 5", "carried 5")
+        .replace("carried 1, 2 and 6", "carried 1, 2, 4 and 6")
+      other = picture
+        .replace("carried 4 and 5", "carried 3")
+        .replace("carried 1, 2 and 6", "carried 1, 2, 4, 5 and 6")
+    check checkSignoffPicture(alone, []).messages.anyIt("carried rule 4 or 5" in it)
     check checkSignoffPicture(other, []).len == 0
     for state in ["☑️", "⬜"]:
       check checkSignoffPicture(picture.replace("✅ 3.", state & " 3."), []).len == 0
