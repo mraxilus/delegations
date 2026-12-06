@@ -58,9 +58,10 @@
 ##     `tests/` and `tools/` of each project (`waits.isCodeDrive`), so fence note counts them
 ##     where static pass reads them.
 ##   `checkFormatting` holds every check whose findings these fixers clear and static pass
-##     does not run yet; pull request wiring its tree form, one line in `auditTree`, lands once
-##     rest of tree is clean (CURATOR.md, duty 3); exact banners it holds, static pass reads
-##     already (`form.nim`), since no project breaks them.
+##     does not run yet, but for `comment-form` and `doc-summary`, which static pass reads off
+##     fenced lines already (`prose.nim`); pull request wiring its tree form, one line in
+##     `auditTree`, lands once rest of tree is clean (CURATOR.md, duty 3); exact banners it
+##     holds, static pass reads already (`form.nim`), since no project breaks them.
 ##   Fix takes every rule but experimental one (`RULES_LIBRARY`, ruling 7258512260 of #1130):
 ##     pass of rule it leaves out asks nothing, edit and fixer of it write nothing, and its
 ##     report renders as no finding (`toFindings`), so experimental rule gates no push. Each

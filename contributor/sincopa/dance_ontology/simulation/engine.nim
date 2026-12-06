@@ -22,7 +22,7 @@ import std/os
 
 const
   HERE = currentSourcePath().parentDir.parentDir
-    ## Project directory, which every path below is relative to.
+    ## Name project directory, which every path below is relative to.
   LIBRARY = HERE / "binaries" / "libbox3d.a"
   INCLUDE = HERE / "dependencies" / "box3d" / "include"
 
@@ -49,20 +49,20 @@ type
     world0*, generation*: uint16
   JointId* {.bycopy, importc: "b3JointId".} = object
 
-  Vector* {.bycopy, importc: "b3Vec3".} = object  ## Direction or offset, in metres.
+  Vector* {.bycopy, importc: "b3Vec3".} = object  ## Define direction or offset, in metres.
     x*, y*, z*: cfloat
-  Position* {.bycopy, importc: "b3Pos".} = object  ## Place, which engine keeps wider.
+  Position* {.bycopy, importc: "b3Pos".} = object  ## Define place, which engine keeps wider.
     x*, y*, z*: cdouble
   Quaternion* {.bycopy, importc: "b3Quat".} = object
     vector* {.importc: "v".}: Vector
     scalar* {.importc: "s".}: cfloat
-  Frame* {.bycopy, importc: "b3Transform".} = object  ## Joint's own axes on one body.
+  Frame* {.bycopy, importc: "b3Transform".} = object  ## Define joint's own axes on one body.
     origin* {.importc: "p".}: Vector
     rotation* {.importc: "q".}: Quaternion
 
   WorldDefinition* {.bycopy, importc: "b3WorldDef".} = object
     gravity* {.importc.}: Vector
-    contact_hertz* {.importc: "contactHertz".}: cfloat  ## How stiffly overlap is pushed apart.
+    contact_hertz* {.importc: "contactHertz".}: cfloat  ## Set how stiffly overlap is pushed apart.
     should_sleep* {.importc: "enableSleep".}: bool
     should_collide_continuously* {.importc: "enableContinuous".}: bool
   BodyDefinition* {.bycopy, importc: "b3BodyDef".} = object
@@ -81,13 +81,13 @@ type
     filter* {.importc.}: Filter
     should_report_contacts* {.importc: "enableContactEvents".}: bool
   Filter* {.bycopy, importc: "b3Filter".} = object
-    ## Which shapes meet which.  Negative `group_index` shared by two shapes
-    ## keeps them apart whatever bits say: how neighbouring links of one arm
-    ## are stopped from colliding at joint they share.
+    ## Define which shapes meet which.
+    ##   Negative `group_index` shared by two shapes keeps them apart whatever bits say: how
+    ##     neighbouring links of one arm are stopped from colliding at joint they share.
     category_bits* {.importc: "categoryBits".}: uint64
     mask_bits* {.importc: "maskBits".}: uint64
     group_index* {.importc: "groupIndex".}: cint
-  Capsule* {.bycopy, importc: "b3Capsule".} = object  ## Segment with radius round it.
+  Capsule* {.bycopy, importc: "b3Capsule".} = object  ## Define segment with radius round it.
     center1*, center2*: Vector
     radius*: cfloat
   JointDefinition* {.bycopy, importc: "b3JointDef".} = object
@@ -96,7 +96,7 @@ type
     local_frame_a* {.importc: "localFrameA".}: Frame
     local_frame_b* {.importc: "localFrameB".}: Frame
     constraint_hertz* {.importc: "constraintHertz".}: cfloat
-      ## How stiffly joint holds its bodies together.
+      ## Set how stiffly joint holds its bodies together.
     constraint_damping_ratio* {.importc: "constraintDampingRatio".}: cfloat
     should_collide_connected* {.importc: "collideConnected".}: bool
   BallDefinition* {.bycopy, importc: "b3SphericalJointDef".} = object
@@ -111,7 +111,7 @@ type
     lower_twist_angle* {.importc: "lowerTwistAngle".}: cfloat
     upper_twist_angle* {.importc: "upperTwistAngle".}: cfloat
   HingeDefinition* {.bycopy, importc: "b3RevoluteJointDef".} = object
-    ## Joint with one axis: elbow.
+    ## Define joint with one axis: elbow.
     base* {.importc.}: JointDefinition
     target_angle* {.importc: "targetAngle".}: cfloat
     should_spring* {.importc: "enableSpring".}: bool
@@ -121,34 +121,35 @@ type
     lower_angle* {.importc: "lowerAngle".}: cfloat
     upper_angle* {.importc: "upperAngle".}: cfloat
   TouchPoint* {.bycopy, importc: "b3ManifoldPoint".} = object
-    ## One contact point: how deep, negative where shapes overlap.
+    ## Define one contact point: how deep, negative where shapes overlap.
     separation* {.importc.}: cfloat
   Manifold* {.bycopy, importc: "b3Manifold".} = object
-    ## Contact points of one touching pair, one to four of them.
+    ## Define contact points of one touching pair, one to four of them.
     points* {.importc.}: array[4, TouchPoint]
     point_count* {.importc: "pointCount".}: cint
   WeldDefinition* {.bycopy, importc: "b3WeldJointDef".} = object
-    ## Joint holding two bodies as one, or as one on spring.
+    ## Define joint holding two bodies as one, or as one on spring.
     base* {.importc.}: JointDefinition
-    linear_hertz* {.importc: "linearHertz".}: cfloat  ## Nought is rigid.
+    linear_hertz* {.importc: "linearHertz".}: cfloat  ## Set linear hertz; nought is rigid.
     angular_hertz* {.importc: "angularHertz".}: cfloat
     linear_damping_ratio* {.importc: "linearDampingRatio".}: cfloat
     angular_damping_ratio* {.importc: "angularDampingRatio".}: cfloat
   DistanceDefinition* {.bycopy, importc: "b3DistanceJointDef".} = object
-    ## Joint holding two points within some distance of each other.
+    ## Define joint holding two points within some distance of each other.
     base* {.importc.}: JointDefinition
     length* {.importc.}: cfloat
     should_spring* {.importc: "enableSpring".}: bool
-      ## Off, joint is rigid rod and limit is ignored.
-    hertz* {.importc.}: cfloat  ## Nought with spring on is rope: free to its limit.
+      ## Tell whether joint springs; off, joint is rigid rod and limit is ignored.
+    hertz* {.importc.}: cfloat  ## Set hertz; nought with spring on is rope: free to its limit.
     damping_ratio* {.importc: "dampingRatio".}: cfloat
     should_limit* {.importc: "enableLimit".}: bool
     min_length* {.importc: "minLength".}: cfloat
     max_length* {.importc: "maxLength".}: cfloat
-  Touch* {.bycopy, importc: "b3ContactData".} = object  ## One pair of shapes engine found touching.
+  Touch* {.bycopy, importc: "b3ContactData".} = object
+    ## Define one pair of shapes engine found touching.
     shape_id_a* {.importc: "shapeIdA".}: ShapeId
     shape_id_b* {.importc: "shapeIdB".}: ShapeId
-    manifolds* {.importc.}: ptr Manifold  ## Engine's own, valid until next step.
+    manifolds* {.importc.}: ptr Manifold  ## Hold pointer to engine's own, valid until next step.
     manifold_count* {.importc: "manifoldCount".}: cint
 
 
@@ -191,7 +192,7 @@ proc setDrift*(body: BodyId, drift: Vector) {.importc: "b3Body_SetLinearVelocity
 proc driftOf*(body: BodyId): Vector {.importc: "b3Body_GetLinearVelocity".}
 proc bodyOf*(shape: ShapeId): BodyId {.importc: "b3Shape_GetBody".}
 proc touchRoom*(body: BodyId): cint {.importc: "b3Body_GetContactCapacity".}
-  ## How many contacts body may have now: room `touches` needs to report all.
+  ## Count how many contacts body may have now: room `touches` needs to report all.
 proc touches*(body: BodyId, into: ptr Touch, room: cint): cint {.importc: "b3Body_GetContactData".}
   ## Copy up to `room` of body's contacts into `into`, and count them.
 proc partedBy*(joint: JointId): cfloat {.importc: "b3Joint_GetLinearSeparation".}
@@ -212,9 +213,9 @@ proc coneBall*(joint: JointId, angle: cfloat) {.importc: "b3SphericalJoint_SetCo
 {.pop.}
 
 const
-  BODY_STATIC* = cint(0)  ## No mass, no motion, moved by hand alone.
-  BODY_KINEMATIC* = cint(1)  ## No mass, motion set by caller; what turns dancer.
-  BODY_DYNAMIC* = cint(2)  ## Mass from its shapes, motion from forces; what arms are.
+  BODY_STATIC* = cint(0)  ## Name body of no mass, no motion, moved by hand alone.
+  BODY_KINEMATIC* = cint(1)  ## Name body of no mass, motion set by caller; what turns dancer.
+  BODY_DYNAMIC* = cint(2)  ## Name body of mass from its shapes, motion from forces; what arms are.
   IDENTITY* = Quaternion(vector: Vector(x: 0, y: 0, z: 0), scalar: 1.0)
 
 func initVector*(x, y, z: float): Vector =

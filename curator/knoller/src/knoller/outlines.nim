@@ -396,7 +396,8 @@ func outlines(source: string): tuple[found: seq[Report], fixable: seq[bool], lin
 func checkOutlines*(path, source: string): seq[Report] =
   ## Report each nuance off its step (VI.2), and each summary of doc that is not one line whose
   ##   sentence ends in period (VI.1).
-  ##   Named by its suite and `chain.nim` alone until static pass calls it (`fixes.nim`).
+  ##   Static pass of `curator/audit` calls it too, for summary alone (`prose.nim` there, `D1 a`
+  ##     on #443).
   for report in source.outlines.found:
     var located = report
     located.path = path

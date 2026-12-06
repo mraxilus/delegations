@@ -316,8 +316,8 @@ suite "Internal: The drawing":
     # line has to carry arm's ink and not quiet ink of background.
     # And *deep* shade of it: line is lead acting, and deep is theirs
     # wherever two dancers are told apart.
-    #   Checked for deep shade by name rather than by hue alone, which
-    #   is how plain one went unnoticed here for as long as it did:
+    #   Checked for deep shade by name rather than by hue alone, which is
+    #   how plain one went unnoticed here for as long as it did:
     #   `var(--left` matches `var(--left-deep` just as happily.
     let picture = renderMap(none(Frame))
     var lines = 0

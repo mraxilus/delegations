@@ -125,8 +125,8 @@ suite "Stages":
     let code = "proc p() =\n  ## Do.\n  # Read.\n  let a = 1\n\n  #  let b = a\n  let c = a\n" &
       "  let d = c\n  echo d\n"
     check code.isSettled
-      # text after mark that reads as code (`isCode`) is commented code, and so stage comment, as
-      #   `#` comment is, by change of D1 b of #1020
+      # Text after mark that reads as code (`isCode`) is commented code, and so stage comment, as
+      #   `#` comment is, by change of D1 b of #1020.
 
 
   test "paragraph at any depth counts, and trailing comment on its first line is none":

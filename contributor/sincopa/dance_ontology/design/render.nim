@@ -1,5 +1,5 @@
 ## Wrap each page `drive` renders in skeleton publish host serves it in, so charset and viewport
-## are what viewer gets.
+##   are what viewer gets.
 ##   Host's style sheet is left out: its body stack leads with font families of system, which no
 ##     file here may name (X.8). Nothing is lost: element that inherits no stack from page takes
 ##     browser's default, also font family of system, so `koch drive` finds it either way.

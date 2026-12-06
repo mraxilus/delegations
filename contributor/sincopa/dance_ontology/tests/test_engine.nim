@@ -22,14 +22,14 @@ import ../simulation/engine
 
 
 proc world(): WorldId =
-  ## World with no gravity and nothing asleep: every question here is about contact.
+  ## Make world with no gravity and nothing asleep: every question here is about contact.
   var definition = defaultWorld()
   definition.gravity = initVector(0, 0, 0)
   definition.should_sleep = false
   createWorld(addr definition)
 
 proc capsule(world_id: WorldId, x: float): BodyId =
-  ## Upright limb-thick capsule, standing where told.
+  ## Make upright limb-thick capsule, standing where told.
   var body_definition = defaultBody()
   body_definition.kind = BODY_DYNAMIC
   body_definition.position = Position(x: x, y: 0.0, z: 0.0)
@@ -47,7 +47,7 @@ proc capsule(world_id: WorldId, x: float): BodyId =
 
 suite "Internal: The engine this project turns couples with":
   test "engine runs, and a body falls as far as gravity says":
-    ## Cheapest proof binding is right: struct laid out wrong gives wrong figure here
+    ## Give cheapest proof binding is right: struct laid out wrong gives wrong figure here
     ##   rather than failing to link.
     var definition = defaultWorld()
     definition.should_sleep = false
@@ -75,7 +75,7 @@ suite "Internal: The engine this project turns couples with":
 
 
   test "two arms cannot stand inside one another":
-    ## Reason engine is here at all.  Two capsules are started deep inside each other
+    ## Test reason engine is here at all.  Two capsules are started deep inside each other
     ##   and must part: arms of this project are capsules of this thickness, and pose
     ##   search that came before let them lie through one another unremarked.
     let
@@ -92,10 +92,10 @@ suite "Internal: The engine this project turns couples with":
 
 
   test "body given angular velocity reads it back, and keeps it with nothing on it":
-    ## Wall of shoulder's edge damps upper arm by its angular velocity (`rigid.holdSwing`):
-    ##   read wrong, it damps arm toward nothing, or throws it.  About capsule's own length,
-    ##   axis it keeps steadily, capsule keeps angular velocity through step with no damping
-    ##   set.
+    ## Guard wall of shoulder's edge, which damps upper arm by its angular velocity
+    ##   (`rigid.holdSwing`): read wrong, it damps arm toward nothing, or throws it.  About
+    ##   capsule's own length, axis it keeps steadily, capsule keeps angular velocity through step
+    ##   with no damping set.
     let
       world_id = world()
       body = capsule(world_id, 0.0)
@@ -114,7 +114,7 @@ suite "Internal: The engine this project turns couples with":
 
 
   test "body touched by more things than eight reports every one":
-    ## Contacts are read into room caller gives, and rest are dropped unsaid.
+    ## Guard against loss: contacts are read into room caller gives, and rest are dropped unsaid.
     ##   Forearm wound into chain touches nine things at once, and asked with room
     ##   for eight it lost its deepest: two forearms stood 22 mm through each other
     ##   with nothing said.  Engine says how much room body needs, and that is what

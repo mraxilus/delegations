@@ -23,53 +23,54 @@ import ./[answers, body, hold, limb, read, rig, rigid, walk]
 
 const
   KEPT_READINGS* = HERE / "simulation" / "verdicts.json"
-    ## Where readings are kept, beside report they render.
+    ## Locate where readings are kept, beside report they render.
   LEAVING* = ["verdicts.nim", "words.nim", "answers.nim"]
-    ## Files stamp leaves out: report's words, words themselves, and laws' questions.
-  HALVES* = [-4, -3, -2, -1, 0, 1, 2, 3, 4]  ## Turns report reads each sweep at, in halves.
-  CROSSED = 8  ## Crossings one moment keeps, at most: two turns wound make four.
+    ## List files stamp leaves out: report's words, words themselves, and laws' questions.
+  HALVES* = [-4, -3, -2, -1, 0, 1, 2, 3, 4]  ## List turns report reads each sweep at, in halves.
+  CROSSED = 8  ## Bound crossings one moment keeps, at most: two turns wound make four.
 
 
 type
-  Glance* = object  ## One moment of sweep, as report reads it.
-    is_reached*: bool  ## Whether sweep reached this moment at all.
+  Glance* = object  ## Define one moment of sweep, as report reads it.
+    is_reached*: bool  ## Tell whether sweep reached this moment at all.
     lies*: array[2, array[Body, Option[Lying]]]
-      ## Where each connection's arm lies on its own body, by body.
-    strain*: float  ## Of tightest joint (`tightest`).
-    hand_height*: float  ## Height first connection's hand is carried at (`pointCarried`), metres.
-    crossed*: int  ## How many times connections cross in plan.
-    over*: array[CROSSED, int]  ## Which connection is over, at each crossing.
+      ## Locate where each connection's arm lies on its own body, by body.
+    strain*: float  ## Hold strain of tightest joint (`tightest`).
+    hand_height*: float
+      ## Hold height first connection's hand is carried at (`pointCarried`), metres.
+    crossed*: int  ## Count how many times connections cross in plan.
+    over*: array[CROSSED, int]  ## Name which connection is over, at each crossing.
 
-  WayRead* = object  ## One way of sweep, as report reads it.
+  WayRead* = object  ## Define one way of sweep, as report reads it.
     is_stopped*: bool
     at*, apart*: float
     why*: Stop
-    whose*: Option[Hand]  ## Whose hand it gave at, or none where nothing gave.
+    whose*: Option[Hand]  ## Name whose hand it gave at, or none where nothing gave.
 
-  SweepRead* = object  ## Sweep of one hold, as report reads it.
+  SweepRead* = object  ## Define sweep of one hold, as report reads it.
     found_rest*: bool
     negative*, positive*: WayRead
     glances*: array[HALVES.len, Glance]
 
-  RungRead* = object  ## One rung of chain asked still, as report reads it.
-    found_pose*: bool  ## Whether pose holds there from any distance.
-    apart*: float  ## First distance it holds from.
+  RungRead* = object  ## Define one rung of chain asked still, as report reads it.
+    found_pose*: bool  ## Tell whether pose holds there from any distance.
+    apart*: float  ## Hold first distance it holds from.
     strain*: float
     crossed*: int
 
-  SweepAsk* = object  ## Sweep report asks for, as plain values.
+  SweepAsk* = object  ## Define sweep report asks for, as plain values.
     band*: Band
     links*: array[2, Link]
-    count*: int  ## How many of `links` hold.
+    count*: int  ## Count how many of `links` hold.
     who*: Body
     is_away*: bool
     apart*: float
 
-  RungAsk* = object  ## Rung of cross-name chain report asks for.
+  RungAsk* = object  ## Define rung of cross-name chain report asks for.
     band*: Band
     turn*: float
 
-  Readings* = object  ## Every reading kept, by what it is of, and stamp of physics.
+  Readings* = object  ## Define every reading kept, by what it is of, and stamp of physics.
     stamp*: string
     sweeps*: OrderedTable[string, SweepRead]
     rungs*: OrderedTable[string, RungRead]
@@ -77,15 +78,15 @@ type
 
 const CHAIN* = [Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Right)]),
                 Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Left)])]
-  ## Cross-name chain, L-r.R-l, whose rungs report asks still.
+  ## Name cross-name chain, L-r.R-l, whose rungs report asks still.
 
 
 func linksAsked*(ask: SweepAsk): seq[Link] =
-  ## Connections sweep asks for.
+  ## List connections sweep asks for.
   for i in 0..<ask.count: result.add ask.links[i]
 
 func initSweepAsk*(band: Band, links: seq[Link], who: Body, is_away: bool, apart: float): SweepAsk =
-  ## Sweep ask as plain values.
+  ## Build sweep ask as plain values.
   result = SweepAsk(band: band, count: links.len, who: who, is_away: is_away, apart: apart)
   for i, link in links: result.links[i] = link
 
@@ -103,7 +104,7 @@ func key*(ask: RungAsk): string = $ord(ask.band) & "|" & $ask.turn
 #[ Single Reading ]#
 
 func momentAt*(sweep: Swept, at: float): Option[Moment] =
-  ## Moment nearest `at` turns, from whichever way reaches it; none where neither does.
+  ## Find moment nearest `at` turns, from whichever way reaches it; none where neither does.
   let way = (if at < 0.0: sweep.negative else: sweep.positive)
   var best: Option[Moment]
   for moment in way.moments:
@@ -153,10 +154,10 @@ proc readSweep*(ask: SweepAsk): SweepRead =
     let moment = momentAt(sweep, float(half_turns) / 2.0)
     if moment.isSome: result.glances[i] = readGlance(ask.band, links, moment.get)
 
-type RungTry = tuple[band: Band, turn, apart: float]  ## Rung stood from one distance.
+type RungTry = tuple[band: Band, turn, apart: float]  ## Define rung stood from one distance.
 
 proc rungAt(ask: RungTry): RungRead {.gcsafe, nimcall.} =
-  ## Rung as stood from one distance: what report reads of it, where pose holds there.
+  ## Read rung as stood from one distance: what report reads of it, where pose holds there.
   {.cast(gcsafe).}:
     let
       links = @CHAIN
@@ -173,7 +174,7 @@ proc rungAt(ask: RungTry): RungRead {.gcsafe, nimcall.} =
     couple.free()
 
 proc readRung*(ask: RungAsk): RungRead =
-  ## Rung from first distance pose holds at, of every distance couple may stand at.
+  ## Read rung from first distance pose holds at, of every distance couple may stand at.
   ##   Distances are stood on every core at once, batch by batch, and taken in their order.
   var tries: seq[RungTry]
   for apart in stands(HUMAN): tries.add (ask.band, ask.turn, apart)
@@ -189,10 +190,10 @@ proc readRung*(ask: RungAsk): RungRead =
 #[ Kept Readings ]#
 
 proc physics*(directory = HERE): string = stamp(directory, LEAVING)
-  ## Stamp of what readings depend on.
+  ## Stamp what readings depend on.
 
 proc keptReadings*(path = KEPT_READINGS): Readings =
-  ## Readings as kept, or none where file is missing or stamp is other.
+  ## Load readings as kept, or none where file is missing or stamp is other.
   ##   Stamp is read before shape: readings of other physics may be of other shape.
   if not fileExists(path): return
   let node = parseFile(path)

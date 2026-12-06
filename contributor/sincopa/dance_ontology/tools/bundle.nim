@@ -17,7 +17,7 @@ import ./title
 
 
 const TITLE_PREFIX = WORK & " "
-  ## Prefix published page's title carries, so gallery sorts body of work together.
+  ## Hold prefix published page's title carries, so gallery sorts body of work together.
   ##   Same form `page.document` gives: name of work, space, then page's own name.
 
 

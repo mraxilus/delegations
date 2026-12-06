@@ -25,18 +25,18 @@ const
     ##   Once said `X`, which sits on avoid line of **Cross**, while
     ##     `design/parts` named same rung right: two namings of one chain, and
     ##     only one of them correct.  `tests/suites/test_glossary` now reads both.
-  WIDTH = 100  ## Columns report's prose wraps at.
+  WIDTH = 100  ## Set columns report's prose wraps at.
   SEEN = ["ahead", "at right", "behind", "at left"]
     ## Say where one has other, by quarters clockwise (`body.quartersTo`).
 
 
 func oneLink(lead_arm, follow_arm: Arm): seq[Link] =
-  ## One connection, One's `lead_arm` to Two's `follow_arm`.
+  ## Build one connection, One's `lead_arm` to Two's `follow_arm`.
   @[Link(ends: [(Body.One, lead_arm), (Body.Two, follow_arm)])]
 
 func twoLinks(lead_first, follow_first, lead_second, follow_second: Arm): seq[Link] =
-  ## Both hands held: One's `lead_first` to Two's `follow_first`, One's `lead_second` to
-  ## Two's `follow_second`.
+  ## Join both hands: One's `lead_first` to Two's `follow_first`, One's `lead_second`
+  ##   to Two's `follow_second`.
   @[Link(ends: [(Body.One, lead_first), (Body.Two, follow_first)]),
     Link(ends: [(Body.One, lead_second), (Body.Two, follow_second)])]
 
@@ -87,16 +87,17 @@ func restName(is_away: bool): string =
 
 #[ Rendered Readings ]#
 
-# Mutable: render reads kept readings and gathers asks it lacks, and report renders
-# through many routines, so each would carry them otherwise.
+# Hold what render reads and lacks.
+#   Mutable: render reads kept readings and gathers asks it lacks, and report renders through
+#     many routines, so each would carry them otherwise.
 var
-  READINGS_KEPT*: Readings  ## Readings report renders from.
-  SWEEPS_WANTED: seq[SweepAsk]  ## Sweeps render asked for and `READINGS_KEPT` lacks, in order.
+  READINGS_KEPT*: Readings  ## Hold readings report renders from.
+  SWEEPS_WANTED: seq[SweepAsk]  ## List sweeps render asked for and `READINGS_KEPT` lacks, in order.
   RUNGS_WANTED: seq[RungAsk]
-  KEYS_USED: HashSet[string]  ## Keys render read, so file keeps nothing no render reads.
+  KEYS_USED: HashSet[string]  ## Collect keys render read, so file keeps nothing no render reads.
 
 proc sweepReading(band: Band, links: seq[Link], is_away = false, apart = 0.0): SweepRead =
-  ## Kept reading of sweep, follow turning; lacking it, ask for it and render blank for now.
+  ## Get kept reading of sweep, follow turning; lacking it, ask for it and render blank for now.
   let
     ask = initSweepAsk(band, links, Body.Two, is_away, apart)
     key = key(ask)
@@ -105,7 +106,7 @@ proc sweepReading(band: Band, links: seq[Link], is_away = false, apart = 0.0): S
   if ask notin SWEEPS_WANTED: SWEEPS_WANTED.add ask
 
 proc rungReading(band: Band, turn: float): RungRead =
-  ## Kept reading of rung; lacking it, ask for it and render blank for now.
+  ## Get kept reading of rung; lacking it, ask for it and render blank for now.
   let
     ask = RungAsk(band: band, turn: turn)
     key = key(ask)
@@ -336,19 +337,19 @@ proc report(): string =
 
 
 proc render*(): string =
-  ## Write whole report from `READINGS_KEPT`.  Reading it lacks is asked for (`lacking`), and
-  ## rendered blank.
+  ## Write whole report from `READINGS_KEPT`.
+  ##   Reading it lacks is asked for (`lacking`), and rendered blank.
   SWEEPS_WANTED.setLen 0
   RUNGS_WANTED.setLen 0
   KEYS_USED.clear
   report().strip(leading = false) & "\n"
 
 proc lacking*(): int = SWEEPS_WANTED.len + RUNGS_WANTED.len
-  ## How many readings last render lacked.
+  ## Count how many readings last render lacked.
 
 
 proc wanted*(): tuple[sweeps: seq[SweepAsk], rungs: seq[RungAsk]] =
-  ## Every reading report lacks, as kept readings stand: render asks for each one missing.
+  ## List every reading report lacks, as kept readings stand: render asks for each one missing.
   READINGS_KEPT = keptReadings()
   discard render()
   (SWEEPS_WANTED, RUNGS_WANTED)
@@ -362,8 +363,8 @@ proc rungText*(ask: RungAsk): string = $readRung(ask).toJson
 proc assembled*(
   sweeps: seq[SweepAsk], sweep_texts: seq[string], rungs: seq[RungAsk], rung_texts: seq[string]
 ): string =
-  ## Report from kept readings and those just read (`wanted`), as text; readings file is
-  ## written keeping only what report reads.
+  ## Assemble report from kept readings and those just read (`wanted`), as text; readings file is
+  ##   written keeping only what report reads.
   ##   Text is read back to reading it was written from: numbers are written shortest that
   ##     reads back same, so report is one readings themselves would render.
   READINGS_KEPT = keptReadings()

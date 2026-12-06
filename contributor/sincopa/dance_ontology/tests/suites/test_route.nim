@@ -1,5 +1,5 @@
 ## Test laws of finding where reaches cross, of breaking one under other,
-## and of length drawn run reports.
+##   and of length drawn run reports.
 ##   Break says which connection is under (rule 14), and it is only
 ##     reading of picture that says so.  So it has two jobs at once: it
 ##     must fall where lines cross, and it must leave reach still
@@ -19,13 +19,13 @@ import ../fixtures
 
 
 const
-  STEP = 2.0  ## Spacing of sampled line, close to what reach uses.
-  POINT_COUNT = 33  ## Points in it, which is `ROUTE_COUNT`.
+  STEP = 2.0  ## Set spacing of sampled line, close to what reach uses.
+  POINT_COUNT = 33  ## Count points in it, which is `ROUTE_COUNT`.
 
 let
   LINE_SAMPLED = (0..<POINT_COUNT).mapIt((x: float(it) * STEP, y: 0.0))
-    ## Straight sampled line standing in for reach: laws below are about
-    ## where gap falls along line, and shape of line does not enter them.
+    ## Stand in for reach with straight sampled line: laws below are about
+    ##   where gap falls along line, and shape of line does not enter them.
   REACH_SQUARE = @[(x: 0.0, y: -20.0), (x: 0.0, y: 20.0)]
     ## Reach crossing it square on, so gap it asks for is plain shadow.
 
@@ -36,14 +36,14 @@ proc crossingAt(where: float): seq[Point] =
 
 
 const
-  WAVE_HEIGHT = 8.0  ## How far waved reach swings either side of `LINE_SAMPLED`.
-  SPAN = float(POINT_COUNT - 1) * STEP  ## Length `LINE_SAMPLED` runs over.
-  ON_ZEROS = 4 * STEP  ## Wavelength whose zeros land on sampled points.
-    ## Cosine of this wavelength is nought at every second sample, so each
-    ##   crossing sits on vertex and is met by both segments sharing it --
-    ##   which is duplicate fold exists to drop.
+  WAVE_HEIGHT = 8.0  ## Set how far waved reach swings either side of `LINE_SAMPLED`.
+  SPAN = float(POINT_COUNT - 1) * STEP  ## Measure length `LINE_SAMPLED` runs over.
+  ON_ZEROS = 4 * STEP  ## Set wavelength whose zeros land on sampled points.
+    ##   Cosine of this wavelength is nought at every second sample, so each
+    ##     crossing sits on vertex and is met by both segments sharing it --
+    ##     which is duplicate fold exists to drop.
   WAVELENGTHS = [ON_ZEROS, 12.0, 16.0, 24.0]
-    ## Wavelengths laws below are stated over: first meets every crossing
+    ## List wavelengths laws below are stated over: first meets every crossing
     ##   twice, rest meet each once, and spacing runs from under stroke's
     ##   width to well over `BREAK`.
 
@@ -167,9 +167,9 @@ suite "Internal: Crossings found":
 
 const
   SQUARE: seq[Point] = @[(0.0, 0.0), (3.0, 0.0), (3.0, 4.0)]
-    ## Three corners: three-four-five triangle's two short sides.
+    ## Hold three corners: three-four-five triangle's two short sides.
   WALKED = polylineLength(SQUARE)
-    ## Taken in compiler's virtual machine, which is what this suite is for.
+    ## Take length in compiler's virtual machine, which is what this suite is for.
     ##   Scene table is built as `const` (`draw/scene.nim`), so length runs there,
     ##     on path ordinary call at run time never touches.  Nim 2.2.8 to 2.2.12
     ##     crashed there on float `result` nothing assigned first (issue 106).

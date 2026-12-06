@@ -1,4 +1,4 @@
-## What couple is asked to do: which hands are joined, and what may stop turn.
+## Say what couple is asked to do: which hands are joined, and what may stop turn.
 ##
 ##   Kept apart from anything that answers it, so question outlives whichever
 ##     engine answers.  Solver this project began with is gone; these words are
@@ -11,24 +11,25 @@ import ./body
 
 
 type
-  Link* = object  ## One connection: which two hands it joins.
+  Link* = object  ## Define one connection: which two hands it joins.
     ends*: array[2, Hand]
 
-  Stop* {.pure.} = enum  ## What ends turn, one thing at once.
-    None,  ## Nothing: it holds.
-    Span,  ## Hands drew apart with every joint still inside its range.
-    Twist,  ## Upper arm turned about its own length as far as it goes.
-    Elbow,  ## Elbow at its bend.
-    Wrist,  ## Hand as far off forearm as it goes.
-    Swing,  ## Upper arm too far behind or across body, or past shoulder's edge.
-    Through,  ## Arm against body.
-    Arms,  ## Arm against arm.
-    Crossed,  ## Dancer's own arms cross above elbow: elbows out of order, or upper arm on arm.
-    Band  ## Joined hand off its band: under it once risen, or over it facing.
+  Stop* {.pure.} = enum  ## Define what ends turn, one thing at once.
+    None,  ## Mark nothing: it holds.
+    Span,  ## Mark that hands drew apart with every joint still inside its range.
+    Twist,  ## Mark upper arm turned about its own length as far as it goes.
+    Elbow,  ## Mark elbow at its bend.
+    Wrist,  ## Mark hand as far off forearm as it goes.
+    Swing,  ## Mark upper arm too far behind or across body, or past shoulder's edge.
+    Through,  ## Mark arm against body.
+    Arms,  ## Mark arm against arm.
+    Crossed,
+      ## Mark that dancer's own arms cross above elbow: elbows out of order, or upper arm on arm.
+    Band  ## Mark joined hand off its band: under it once risen, or over it facing.
 
 
 func says*(stop: Stop): string =
-  ## What to tell reader when turn ends this way.
+  ## Give what to tell reader when turn ends this way.
   case stop
   of Stop.None: "nothing gives"
   of Stop.Span: "hands pull apart: arms are not long enough"

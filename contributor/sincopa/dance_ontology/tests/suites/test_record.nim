@@ -1,5 +1,5 @@
 ## Hold recorder's one queue to what its header claims: restart asks only jobs with no result,
-## slowest job goes first, and recording made in two parts is recording made in one.
+##   slowest job goes first, and recording made in two parts is recording made in one.
 ##   Jobs are stubs that answer at once, so laws read queue and its files, and never wait on
 ##     simulation: real job takes seconds to hours, and queue is same either way.
 
@@ -13,13 +13,13 @@ import ../../design/record
 const
   STAMPS: array[Recording, string] = ["stamp-of-rig", "stamp-of-modelled", "stamp-of-answers",
                                       "stamp-of-verdicts"]
-    ## Stamp of each recording, as recorder keys its results.
-  JOBS_RIG = 6  ## Rig jobs of stub recording.
-  JOBS_MODELLED = 4  ## Modelled jobs of stub recording.
-  WORKERS = 4  ## Threads queue runs on, as many as machine of record has cores.
+    ## Name stamp of each recording, as recorder keys its results.
+  JOBS_RIG = 6  ## Count rig jobs of stub recording.
+  JOBS_MODELLED = 4  ## Count modelled jobs of stub recording.
+  WORKERS = 4  ## Count threads queue runs on, as many as machine of record has cores.
 
 # Mutable: workers count every job they ask, from every thread.
-var CALLS: Atomic[int]  ## Jobs stub answered since law began.
+var CALLS: Atomic[int]  ## Count jobs stub answered since law began.
 
 
 proc stub(task: Task): string {.gcsafe, nimcall.} =
@@ -32,12 +32,12 @@ proc stubOrdered(task: Task): string {.gcsafe, nimcall.} =
   &"{CALLS.fetchAdd(1)}"
 
 func tasksAll(): seq[Task] =
-  ## Every job of stub recording: rig's first, then modelled's.
+  ## List every job of stub recording: rig's first, then modelled's.
   for i in 0..<JOBS_RIG: result.add (Recording.Rig, i)
   for i in 0..<JOBS_MODELLED: result.add (Recording.Modelled, i)
 
 proc rootFresh(name: string): string =
-  ## Empty directory for one law's results.
+  ## Clear directory for one law's results.
   result = getTempDir() / &"test_record_{getCurrentProcessId()}_{name}"
   removeDir(result)
 
