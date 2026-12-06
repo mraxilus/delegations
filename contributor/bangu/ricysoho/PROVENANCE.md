@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 65b35076bf27c476 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | b1fc88d80c89747666a8431f6cdff2c084a0a41b |
+| Pruned  | e7bcaa5522d9f205439003eddceed5fa15eeb5c9 |
 
 ni'o ni'o ni'o le vi selgu'a cu selgu'a `contributor` gi'e selkra lo selmi'e be `Architect`
   .i le selmi'e cu dunda pa se zukte po'o le vi selgu'a
@@ -3821,8 +3821,7 @@ ni'o **le ctuca cu cpana le dizlo be le papri ne'i lo cmalu skami to le mumoi pi
   .i pa nu degji cu cenba no da pu lo nu samcu'a Verified by `browser/suite_editor.nim`.
   .i se ki'u bo `Chromium` cu samcu'a gi'e kalri le ctuca
   .i ta'i lo xance de'i `2026-12-06` le papri cu se cipra ne'i `headless Chromium` poi ganra li 390
-  .i ca `cb6cfa9` no le vo valsi poi pa degji cu pencu ke'a cu kalri le ctuca
-  .i ca `d31b43c` ro le vo valsi cu go'i
+  .i ca `d31b43c` ro le vo valsi poi pa degji cu pencu ke'a cu kalri le ctuca
   .i le cipra na ka'e pencu le papri ki'u lo nu `koch drive` na pilno `DevTools` to `#859` toi
 
 ni'o **pa nu cenba le ni ganra be le se ciska cu vimcu no se cuxna**
@@ -3834,8 +3833,8 @@ ni'o **le papri po'u `pages/editor.html` cu jarco le stuzi poi ro sumti cu zvati
   .i ro linji pe lo sumti poi zvati pa stuzi pe le bridi cu ponse le cmene be le stuzi
   .i ro drata linji cu jarco le smuni be le valsi poi `headWord` dunda ke'a to `#1186` toi
       Verified by `browser/suite_editor.nim`.
-  .i lo cmavo be `SE` na galfi le smuni
-  .i ki'u bo zo klama .e lu se klama li'u cu jarco pa smuni
+  .i pa namcu cu jarco le selci'a be ro valsi pe vo'a Verified by `browser/suite_editor.nim`.
+  .i zo klama .e lu se klama li'u cu jarco pa smuni ki'u lo nu lo cmavo be `SE` na galfi le smuni
   .i le batke po'u `Role` .a `Alt+M` cu rinka lo nu ro linji cu jarco le klesi be vo'a
   .i lo cmene be lo stuzi po'o cu stali ca lo nu no da cu se cuxna
   .i ki'u bo lo smuni be ro linji na ganlo le se ciska
@@ -3853,9 +3852,10 @@ ni'o **`Alt+←` .e `Alt+→` cu cuxna le prula'i .a le bavla'i pagbu be le se c
   .i va'o lo nu no pagbu cu se cuxna kei le re batke cu muvdu le korbi fi pa valsi
       Verified by `browser/suite_editor.nim`.
   .i ki'u bo le samtci po'u `macOS` cu pilno `Option+←` mu'i lo nu muvdu fi pa valsi
-  .i ganai le papri cu rivbi le re batke gi le papri cu pilno ri
+  .i go le papri cu rivbi le re batke bu'u lo drata be le se ciska gi pa pagbu cu se cuxna
       Verified by `browser/suite_editor.nim`.
   .i ki'u bo le re batke cu rinka lo nu le prula'i papri cu se jarco bu'u `Windows` .e `Linux`
+  .i ki'u bo pa nu danre poi dukse cu na rinka lo nu le prenu cu cliva le papri
   .i le karda cu ponse le re batke po'u `Earlier part` .e `Later part` mu'i lo degji
 
 ni'o **le papri cu vasru lo lertai pe le papri ge'u zi'e noi selcpa fi lo sorcu pe `delegations` to
