@@ -2907,6 +2907,12 @@ func isAmount(value: Value, amount: float, unit: UnitNumber): bool =
   value.unit == marked and value.amount.isNearly(amount)
 
 
+func isValueOpening(text: string, at: int): bool =
+  ## Decide whether value can open at index of text: no letter, digit or mark of value stands
+  ##   before it, so `5` inside `25 min` or `a5` opens none.
+  at == 0 or text[at - 1] notin Letters + Digits + {MARK_COST, POINT_DECIMAL, ','}
+
+
 func isRanging(text: string, estimate: Estimate): bool =
   ## Decide whether text names 5th and 95th percentiles of estimate as range (`D1 a` of #1175):
   ##   value that opens after no letter, digit or mark of value, then `WORD_RANGE`, then value,
@@ -2915,9 +2921,7 @@ func isRanging(text: string, estimate: Estimate): bool =
   ##     `5 to 30 min` or `0.40 to $2.00`; second takes its own, as text names unit once (choice).
   ##   Text that names its 50th too passes, as check reads range alone (choice).
   for at in 0 ..< text.len:
-    if text[at] notin Digits + {MARK_COST} or
-        (at > 0 and text[at - 1] in Letters + Digits + {MARK_COST, POINT_DECIMAL, ','}):
-      continue
+    if text[at] notin Digits + {MARK_COST} or not text.isValueOpening(at): continue
     let low = text.valueAt(at)
     if low.isNone or not text.continuesWith(WORD_RANGE, low.get.stop): continue
     let
@@ -3471,9 +3475,7 @@ func valuesTime(text: string): seq[Value] =
   ## Read each value of time text gives, as cell reads it (`valueAt`), opening after no letter,
   ##   digit or mark of value; so `5 seconds` and `12 m` give none, as SI writes `5 s`.
   for at in 0 ..< text.len:
-    if text[at] notin Digits or
-        (at > 0 and text[at - 1] in Letters + Digits + {MARK_COST, POINT_DECIMAL, ','}):
-      continue
+    if text[at] notin Digits or not text.isValueOpening(at): continue
     let value = text.valueAt(at)
     if value.isSome and value.get.unit == UnitNumber.Time: result.add value.get
 
@@ -3498,9 +3500,7 @@ func isRangingTime(text: string): bool =
   ## Decide whether text names range of time, as `4 to 18 min`: value, then `WORD_RANGE`, then
   ##   value with symbol of time, each as cell reads it (`valueAt`).
   for at in 0 ..< text.len:
-    if text[at] notin Digits or
-        (at > 0 and text[at - 1] in Letters + Digits + {MARK_COST, POINT_DECIMAL, ','}):
-      continue
+    if text[at] notin Digits or not text.isValueOpening(at): continue
     let low = text.valueAt(at)
     if low.isNone or not text.continuesWith(WORD_RANGE, low.get.stop): continue
     let high = text.valueAt(low.get.stop + WORD_RANGE.len)
