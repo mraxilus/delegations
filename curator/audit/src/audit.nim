@@ -69,8 +69,9 @@ proc writeRowsRules*(root: string, tree: Tree): seq[string] =
         result.add path
 
 
-proc findingsPruned*(root: string, tree: Tree): seq[Finding] =
-  ## Report `Pruned` row naming commit that never touched its record, read from git log.
+proc findingsPruned*(root: string, tree: Tree; base: string = "origin/" & MAIN): seq[Finding] =
+  ## Report `Pruned` row naming commit that never touched its record, or commit before one row
+  ##   of base names, read from git.
   ##   Lives beside static pass rather than in it, since form of row is pure check's and
   ##   existence of commit is git's; koch runs both under `check-files` and `check`.
   ##   Needs full log: shallow clone reports true row as missing, so `check-files` job fetches
@@ -80,6 +81,11 @@ proc findingsPruned*(root: string, tree: Tree): seq[Finding] =
   ##     record and history with it (#631), but `--follow` drops such merge commit.
   ##     Cost: git pairs delete with similar add as rename, so such record inherits history.
   ##     Cost: second log for each row plain log misses, which true row reaches only after move.
+  ##   Row of base bounds row of tree: commit row names is one row of base names, or descends from
+  ##     it, so chain from row passes each prune of base. Merge of base that keeps row of branch
+  ##     fails it, since its chain skips what base pruned since fork (#1208). Base git cannot
+  ##     read, or whose record holds no row, bounds nothing.
+  ##     Cost: one `git show` and one `merge-base` for each record holding row.
   proc isLogged(path, named: string; should_follow: bool): bool =
     ## Tell whether log of record holds named commit, following renames on request.
     var arguments = @["log", "-z", "--format=%H"]
@@ -93,13 +99,23 @@ proc findingsPruned*(root: string, tree: Tree): seq[Finding] =
       if e.path != path: continue
       let named = e.content.pruned
       if not named.isIdCommit: continue
-      if isLogged(path, named, should_follow = false): continue
-      if isLogged(path, named, should_follow = true): continue
+      if not isLogged(path, named, should_follow = false) and
+          not isLogged(path, named, should_follow = true):
+        result.add finding(
+          path,
+          0,
+          Check.RowPruned,
+          "`" & PRUNED & "` must name commit that touched this record; got `" & named & "`.",
+        )
+        continue
+      let earlier = root.textAt(base, path).pruned
+      if not earlier.isIdCommit or root.isAfter(named, earlier): continue
       result.add finding(
         path,
         0,
         Check.RowPruned,
-        "`" & PRUNED & "` must name commit that touched this record; got `" & named & "`.",
+        "`" & PRUNED & "` must name `" & earlier & "`, which row of `" & base &
+          "` names, or commit after it; got `" & named & "`.",
       )
 
 
