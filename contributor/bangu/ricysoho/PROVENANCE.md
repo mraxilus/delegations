@@ -3818,7 +3818,7 @@ ni'o **le papri po'u `pages/editor.html` cu jarco le stuzi poi ro sumti cu zvati
   .i ro linji pe lo sumti poi zvati pa stuzi pe le bridi cu ponse le cmene be le stuzi
   .i ro drata linji cu jarco le smuni be le valsi poi `headWord` dunda ke'a to `#1186` toi
       Verified by `browser/suite_editor.nim`.
-  .i pa linji poi zo poi .a zo nu krasi ke'a cu jarco le smuni be le bridi pe vo'a
+  .i pa linji poi pa cmavo be `NOI` .a `GOI` .a `NU` cu krasi ke'a cu jarco le smuni be le se vasru
   .i pa linji be zo be .a pa sumti poi pa cmavo be `FA` .a `FIhO` .a `SE` cu lidne ke'a cu jarco
       le cmene be le sumti pe vo'a Verified by `browser/suite_editor.nim`.
   .i le se zukte cu du lo nu no linji cu jarco pa gerna valsi ca lo nu jarco lo smuni
