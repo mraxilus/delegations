@@ -124,7 +124,7 @@ proc fontFaces*(): Table[string, string] =
 
 
 proc compiledLayers*(): string =
-  ## fanva le samtci pe le papri pe lo linji to `src/browser/text_layers.nim` toi gi'e dunda le
+  ## fanva le samtci pe le papri pe lo nu ciska to `src/browser/text_layers.nim` toi gi'e dunda le
   ##     selci'a pe le samtci
   if compileJs(PATH_ENTRY_LAYERS, PATH_COMPILED_LAYERS) != 0:
     raise newException(OSError, "Script of page should compile; got `" & PATH_ENTRY_LAYERS & "`.")

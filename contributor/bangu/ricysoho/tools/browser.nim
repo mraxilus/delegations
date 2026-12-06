@@ -79,7 +79,7 @@ const  # lo stodi pe le sabji samtci .e le cipra pe le papri
     ## lo vasru be lo selci'a pe le cipra pe lo mivyselci'a ge'u ge'u .e le selci'a be fi `NIF` be'o
     ##     pe ro le selci'a
   DIRECTORY_LAYERS = DIRECTORY_DRIVE / "layers"
-    ## lo vasru be lo se cipra pe le cipra pe le papri pe lo linji
+    ## lo vasru be lo se cipra pe le cipra pe lo linji
   TEXTS_LAYERS = [
     "mi klama le",  # le gerna cu sisti bu'u le fanmo
     "mi klama le zarci .i do kla",  # pa valsi cu srera
@@ -94,7 +94,7 @@ const  # lo stodi pe le sabji samtci .e le cipra pe le papri
     "lo badgai cu cimnalsra",  # lo lujvo poi lo glikikyvla cu ciska le pagbu .e lo lujvo poi kunti
     "",
   ]
-    ## lo selci'a poi le cipra pe le papri pe lo linji cu cipra ke'a ku'o jmina lo mupli pe le papri
+    ## lo selci'a poi le cipra pe lo linji cu cipra ke'a ku'o jmina lo mupli pe le papri
   MODE_REFUSED = "refused"
     ## lo tadji be lo papri poi lo javni pe lo selvau be ke'a cu to'e curmi ro gunka
   POLICY_REFUSED = ("Content-Security-Policy", "worker-src 'none'")
@@ -255,7 +255,7 @@ func kinded(text: string, found: OrderedTable[string, Meaning]): string =
 
 
 proc writeCasesLayers() =
-  ## ciska ro se cipra pe le cipra pe le papri pe lo linji
+  ## ciska ro se cipra pe le cipra pe lo linji
   ##   .i ciska le selci'a .e ro valsi .e ro linji poi le jbezba cu gunma ke'a
   ##   .i ciska ji'a le smuni be ro valsi .e le ctuca be ro linji ja'i le liste
   ##   .i ciska ji'a le selci'a be fi `NIF` .e le pixra be ri poi le papri cu jarco ke'a

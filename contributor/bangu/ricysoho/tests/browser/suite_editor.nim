@@ -1,5 +1,5 @@
 ## cipra le papri pe lo nu ciska ne'i `Chromium` to `#1172` .e `editor.nim` toi
-##   .i le papri cu pilno le samtci pe le papri pe lo linji gi'e ponse le calku po'u
+##   .i le papri cu pilno le samtci po'u `text_layers.nim` gi'e ponse le calku po'u
 ##       `pages/editor.html`
 ##   .i le ctuca be pa brivla cu jarco ro stuzi be ri .e le sumti poi zvati ke'a to `CLL 9.18` toi
 ##   .i ro linji poi pa sumti ke'a cu zvati pa stuzi cu ponse le cmene be le stuzi
@@ -532,7 +532,7 @@ proc runSuite() {.async.} =
       not DOCUMENT.getElementById("view-tree").hidden.to(bool) and
       DOCUMENT.getElementById("view-boxes").hidden.to(bool), "tab of tree shows tree alone"
   expectThat not DOCUMENT.querySelector("#view-tree svg").isNull,
-      "tree of live page draws text"
+      "tree of structure draws text"
   discard DOCUMENT.getElementById("tab-nif").click()
   expectThat shown("#view-nif") == $current().nif, "tab of NIF shows NIF that page read"
   discard DOCUMENT.getElementById("tab-boxes").click()
