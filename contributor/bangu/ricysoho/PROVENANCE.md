@@ -3765,6 +3765,55 @@ ni'o **le papri po'u `pages/editor.html` cu du le papri po'o pe le vi selgu'a to
     toi**
   .i le papri cu ponse no batke poi pa drata papri pu ponse ke'a po'o
 
+ni'o **le papri cu pilno ro le mu pixra be le papri to `D1 c` pe `#1186` toi**
+  .i ki'u lo nu no sorcu cu dunda kei le papri na vasru lo glico selsku be pa jufra .e lo cmene be
+      pa datnyvei .e lo valsi poi ba se ciska
+
+ni'o **le ctuca cu cusku le klesi be le valsi .e le sumti pe ro stuzi to le pamoi pixra toi**
+  .i zo brivla .e zo cmene cu se ciska ta'i lo cmalu lerfu
+  .i ro selma'o cu se ciska ta'i lo barda lerfu Verified by `suites/test_editor.nim`.
+  .i ro sumti pe pa stuzi cu jarco le tcita poi punji ke'a le stuzi mu'u lu fi lo zarci li'u
+      Verified by `browser/suite_editor.nim`.
+  .i pa sumti poi lidne zo coi .a zo doi cu ponse le cmene po'u `addressee` ge'u to `CLL 6.64` toi
+      Verified by `browser/suite_editor.nim`.
+
+ni'o **le tricu cu zvati le cnita be le se ciska to le remoi pixra toi**
+  .i le tricu cu jarco lo tanxe .e le pixra pe `draw.nim` .e le selci'a be fi `NIF`
+      Verified by `browser/suite_editor.nim`.
+  .i le se ciska cu jarco lo linji pe le jufra pe le tricu po'o
+      Verified by `browser/suite_editor.nim`.
+  .i va'o lo nu no karda cu kalri kei le selci'a pe le ctuca cu mipri
+  .i le pixra cu punji le se ciska le midju
+  .i ku'i le papri na go'i
+  .i le se ciska cu stali Verified by `browser/suite_editor.nim`.
+  .i ki'u bo lo cmene pe lo linji cu na srera to `Open questions` toi
+
+ni'o **lo srera .e lo jufra poi na mulno cu se sinxa ne'i le se ciska to le cimoi pixra toi**
+  .i pa srera cu xunre gi'e kalri pa karda poi cusku le krinu ta'i lo sampu valsi
+      Verified by `browser/suite_editor.nim`.
+  .i pa jufra poi na mulno cu se jarco ba lo nu le prenu cu sisti ze'a `PAUSE_OPEN`
+      Verified by `browser/suite_editor.nim`.
+  .i le pixra .e `PAUSE_OPEN` cu cusku lo milsnidu be li 1500
+
+ni'o **le liste be lo se zukte cu se kalri sepi'o `/` to le vomoi pixra toi**
+  .i le liste cu sisku lo valsi .e lo batke .e lo se zukte pe le se ciska
+      Verified by `browser/suite_editor.nim`.
+  .i va'o lo nu le liste cu cmalu kei no linji cu cmalu Verified by `browser/suite_editor.nim`.
+  .i le sinxa po'u `⏎` cu du `U+23CE` noi `Commit Mono` cu vasru ke'a
+
+ni'o **le ctuca cu cpana le dizlo be le papri ne'i lo cmalu skami to le mumoi pixra toi**
+  .i le skami cu cmalu va'o lo nu le ni ganra cu mleca li 761
+  .i le namcu cu mintu le namcu pe `pages/editor.html`
+  .i pa valsi poi se cuxna cu muvdu fi lo gapru be le ctuca Verified by `suites/test_editor.nim`.
+  .i pa nu degji cu cenba no da pu lo nu samcu'a Verified by `browser/suite_editor.nim`.
+  .i se ki'u bo `Chromium` cu samcu'a gi'e kalri le ctuca
+  .i ta'i lo xance de'i `2026-12-06` le papri cu se cipra ne'i `headless Chromium` poi ganra li 390
+  .i ro valsi poi pa degji cu pencu ke'a cu kalri le ctuca ca le cipra
+
+ni'o **pa nu cenba le ni ganra be le se ciska cu vimcu no se cuxna**
+  .i lo cmene pe lo linji cu se pixra ca le bavla'i nu pixra Verified by `browser/suite_editor.nim`.
+  .i se ki'u bo `ResizeObserver` cu jarco no srera
+
 ni'o **le papri po'u `pages/editor.html` cu jarco le stuzi poi ro sumti cu zvati ke'a to `D1 a` pe
     `#1172` toi**
   .i ro linji pe lo sumti poi zvati pa stuzi pe le bridi cu ponse le cmene be le stuzi
@@ -4904,6 +4953,16 @@ ni'o ro namcu cu selmre de'i `2026-11-19` sepi'o `Nim 2.4.0` .e `gcc 13.3.0` .e 
       namcu poi jorne lo cmavo pe `MOI`
   .i le tricu pe `CLL 21.1` vasru le remei
   .i `places.nim` po'o cu tcidu lo selsmu fi le tricu
+- ny.mai **pa nu muvdu le se ciska ca lo nu lo cmene cu muvdu**
+  .i `built` cu ralte le stuzi be ro linji ca lo nu zbasu
+  .i pa nu muvdu le se ciska poi na cenba le ni ganra cu galfi no stuzi
+  .i se ki'u bo `named` cu ka'e tcidu pa kunti liste gi'e srera
+  .i pa xance cipra ne'i `Chromium` cu viska le srera de'i `2026-12-06` ca lo nu le se ciska cu
+      muvdu fi le midju
+  .i le cipra pe `browser/suite_editor.nim` cu na viska le srera
+  .i lo cumki cu du lo nu ralte le stuzi ta'i le tanxe be le se ciska .a lo nu rapli merli ca ro nu
+      muvdu
+  .i lo nu cuxna cu nitcu pa cipra poi rinka le srera
 - ny.mai **zo zo poi lidne lo sinxa poi sinxa so'i valsi**
   .i zo zo sitna zo lo noi krasi le jdini klani
   .i ji'a zo zo sitna le pamoi valsi pe zoi gy. ½ .gy.
