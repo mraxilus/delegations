@@ -371,7 +371,8 @@ proc runSuite() {.async.} =
       expectThat shownLesson(".entry p:not(.credit)") == expected[3],
           "entry of word holds definition native build gives it: " & $word.text
       expectThat shownLesson(".parts") ==
-          (if expected[2].len > 0: LESSON_PARTS & " " & expected[2] else: ""),
+          (if expected[2].len > 0: CAPTIONS[Caption.Parts][Language.English] & " " & expected[2]
+          else: ""),
           "lujvo takes parts that list gives it, and other word none: " & $word.text
       var holding: seq[int]
       for b, bar in model.bars:
