@@ -3959,17 +3959,17 @@ every turn, as the check of `#N` does, because a sign-off can close a turn that 
 - Verified by `suites/test_hooks.nim`: the case as found, each form of read, a closed state and
   another label, the coordinator, and the reason of a refusal.
 
-**A done row of carried rule 4 that names a picture follows a file sent in the turn of its
-sign-off.** The Architect ruled it on 2026-12-06 (`D2 a` on #1196). The picture goes as a file in
-the message that says the work is ready (`CONTRIBUTOR.md`, Before you open a pull request). `stop`
-reads the second cell of each ✅ row with the tag of rule 4, since that cell names what discharged
-the row. Where it names a picture, the turn holds a call of `SendUserFile` that did not fail.
+**A done row of carried rule 4 or 5 that names a picture follows a file sent in the turn of its
+sign-off.** The Architect ruled it on 2026-12-06 (`D2 a` on #1196, and `D1 b` on #1199 for rule 5).
+The picture goes as a file in the message that says the work is ready (`CONTRIBUTOR.md`, Before you
+open a pull request). `stop` reads the second cell of each ✅ row with the tag of rule 4 or 5, since
+that cell names what discharged the row. Where it names a picture, the turn holds a call of
+`SendUserFile` that did not fail.
 
 - A word of `WORDS_PICTURE` counts whole and in any case, as `picture` or `gif`. A denial before
   it in its clause, or up to two words after it, takes it out. Code and addresses hold no word.
 - A refusal asks for the file and one line, and no diff, unless the row names no real picture.
 - Assumed: a ☑️ row sent its picture with the sign-off that showed it as ✅.
-- Rejected: rows of rule 5 too, since the tag says what a row claims.
 - Cost: the hook sees that a file went, and never what it shows, nor that it is an image.
 - Cost: a denial before a word reads to the end of its clause, so `no page but one picture` passes.
 - Cost: a file of an earlier turn counts for nothing, since a wake or a compaction starts a turn.
