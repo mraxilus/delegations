@@ -520,16 +520,26 @@ narrates, and the length of a section does.
 **The header may carry a `Pruned` row that names the commit before the last prune.** The check
 reads the form of that row, 7 to 40 hex digits. Koch reads its existence from `git log` on the
 file itself, under `check-files` and `check`. A shallow clone has no such log, so the
-`check-files` job fetches every commit. The row also names the commit that the row of the base
-names, or one after it. So its chain passes each prune of the base (#1208).
+`check-files` job fetches every commit. Where the branch holds its base, the chain of rows from the
+row must reach the commit that the row of the base names. So it passes each prune of the base
+(#1208).
 
+- Rejected: a bound by ancestry alone. A later edit that keeps the row of the branch passes it,
+  and its chain skips each prune of the base.
+- A branch that lacks its base takes no bound. It has lost nothing yet, and the row of the base is
+  not in its log. `koch check` judges its merge with the base before each push.
 - Rejected: a split of a long provenance file into files by subsystem. The checker names one
   `PROVENANCE.md` for each project, and the stamp lives in its header. History is git's, and
   the row says where.
 - Cost: line forms, and never a Markdown parse. A heading inside an HTML comment counts, and
   front matter is not skipped. No governed provenance file carries either.
-- Cost: one `git show` and one `merge-base` for each row. A commit that a shallow clone lacks
-  passes that bound.
+- Cost: one `git show` and two `merge-base` for each step of the chain, and one `merge-base` for
+  HEAD. A commit that a shallow clone lacks passes that bound.
+- Cost: a branch that prunes lines that its base lacks, and then merges a base that pruned too,
+  holds no chain that reaches both prunes. So such a branch makes its prune after the merge.
+- Verified by `suites/test_audit.nim` on a throwaway repository. After the base prunes, a row that
+  a merge of the base keeps from its branch is a finding. So is a later edit that keeps that row.
+  A row whose chain reaches the row of the base passes, and so does a branch that lacks its base.
 
 **The log of a record follows renames where the plain log misses the row.** A move of a project
 carries its records to a new path, and a `Pruned` row may name a commit from before the move. So
@@ -542,8 +552,7 @@ koch reads the plain log first, and `git log --follow` only where the plain log 
 - Cost: a second log for each row that the plain log misses.
 - Verified by `suites/test_audit.nim` on a throwaway repository. A row that names the commit before
   a move, the move itself, or an edit after it passes. So does a row that names a merge commit, or
-  a commit of either side of it. A commit beside the record is still a finding, and so is a row
-  that a merge of the base keeps from its branch.
+  a commit of either side of it. A commit beside the record is still a finding.
 
 **A number written before `files`, `suites`, `checks` or `tests` in the prose of a record is a
 finding.** A count goes stale by the next commit, and nothing here reads it again, so the guide
