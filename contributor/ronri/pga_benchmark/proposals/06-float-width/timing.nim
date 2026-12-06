@@ -1,4 +1,4 @@
-## Time library operations at width of this build, as caller holding them in `seq` would
+## Measure time of library operations at width of this build, as caller holding them in `seq` would
 ##   (`float-width`).
 ##   Evaluation compiles this against changed library at each algebra its claim names, at default
 ##     width and at 32 bits; exit code says it ran, and figures it prints are evidence that never
@@ -21,9 +21,9 @@ import pga
 
 
 const  # Fix objects each round walks, rounds timed, and seed that draws objects.
-  OBJECTS = 1024  ## Objects each round walks.
-  ROUNDS = 41  ## Rounds timed; median is reported.
-  SEED = 0  ## Seed of sample generator, so every run reads same objects.
+  OBJECTS = 1024  ## Count objects each round walks.
+  ROUNDS = 41  ## Count rounds timed; median is reported.
+  SEED = 0  ## Fix seed of sample generator, so every run reads same objects.
 
 
 template timeRounds(label: string, loop: untyped) =
@@ -38,10 +38,10 @@ template timeRounds(label: string, loop: untyped) =
 
 
 template timeLibrary(label: string, body: untyped) =
-  ## Time one library operation over `seq` of multivectors, element i paired with (7i + 3).
+  ## Measure one library operation over `seq` of multivectors, element i paired with (7i + 3).
   block:
     proc run(pool: seq[Multivector], results: var seq[Multivector]) {.noinline.} =
-      ## Time operation in procedure of its own.
+      ## Measure time of operation in procedure of its own.
       timeRounds("library " & label):
         for i in 0..<OBJECTS:
           let j = (i * 7 + 3) mod OBJECTS

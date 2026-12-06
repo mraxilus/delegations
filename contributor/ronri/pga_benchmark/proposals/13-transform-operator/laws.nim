@@ -22,9 +22,9 @@ import pga
 
 
 const  # Bound samples, seed and tolerance of each law.
-  SAMPLES = 256  ## Seeded samples each law is checked on, for each pair of types.
-  SEED = 0  ## Seed of sample generator, so every run checks same samples.
-  TOLERANCE_ZERO = 1e-12  ## Magnitude below which coefficient of chain counts as unreached.
+  SAMPLES = 256  ## Count seeded samples each law is checked on, for each pair of types.
+  SEED = 0  ## Fix seed of sample generator, so every run checks same samples.
+  TOLERANCE_ZERO = 1e-12  ## Bound magnitude below which coefficient of chain counts as unreached.
 
 
 func basesEvenAnti(): Bases {.compileTime.} =

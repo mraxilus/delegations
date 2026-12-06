@@ -1,4 +1,4 @@
-## Time point operations of Lengyel's code in homogeneous form against unitized form:
+## Measure time of point operations of Lengyel's code in homogeneous form against unitized form:
 ##   `unitized <output.json>`, run by driver's `unitized` verb.
 ##   Lengyel's `Unitize` divides point by signed weight and returns `Point3D`, three floats with
 ##     implicit w = 1, and his operations on that type skip each product with w. Library keeps
@@ -28,11 +28,12 @@ import ./report
 
 
 const  # Fix passes, seed, sizes, rounds and alignment of pools timed.
-  PASSES = 7  ## Alternating passes per pair; median of passes is figure.
-  SEED = 0  ## Seed of pools, so every run times same operands.
-  SIZES = [1024, 1_048_576]  ## Objects per pool: cache-resident, then streamed from memory.
-  ROUNDS_FEWEST = 5  ## Rounds of largest pool; smaller pools take more, to time similar spans.
-  ALIGNMENT = 64  ## Bytes of cache line each pool starts on.
+  PASSES = 7  ## Count alternating passes per pair; median of passes is figure.
+  SEED = 0  ## Fix seed of pools, so every run times same operands.
+  SIZES = [1024, 1_048_576]  ## Count objects per pool: cache-resident, then streamed from memory.
+  ROUNDS_FEWEST = 5
+    ## Count rounds of largest pool; smaller pools take more, to time similar spans.
+  ALIGNMENT = 64  ## Count bytes of cache line each pool starts on.
 
 
 type  # Define each layout of point, and line, plane and motor that operations read.
@@ -248,7 +249,7 @@ type  # Define layouts each row times, and row of one operation.
 
 
 template timed(count, rounds: int, body: untyped): float =
-  ## Time body over every element of pool `rounds` times; median nanoseconds per object.
+  ## Measure time of body over every element of pool `rounds` times; median nanoseconds per object.
   ##   Operands pair element i with element j = (7i + 3) mod count, as bench pairs them.
   var spans = newSeq[int64](rounds)
   for round in 0..<rounds:
@@ -262,9 +263,9 @@ template timed(count, rounds: int, body: untyped): float =
 
 
 proc pass(operands: Operands, results: var Results, count, rounds, order: int, rows: var seq[Row]) =
-  ## Time every operation once in each layout, layouts rotated by order.
+  ## Measure time of every operation once in each layout, layouts rotated by order.
   template each(index: int, name_row: string, saved_row: int, h, u, p: untyped) =
-    ## Time operation in each layout, rotated by order, and add figures to its row.
+    ## Measure time of operation in each layout, rotated by order, and add figures to its row.
     if rows.len <= index: rows.add Row(name: name_row, saved: saved_row)
     for step in 0..3:
       case Layout((step + order) mod 4)
@@ -309,7 +310,7 @@ func median(figures: seq[float]): float =
 #[ Entry Point ]#
 
 proc take*(count, rounds, passes: int, sink: var float): JsonNode =
-  ## Time every pair at one size, print medians and ratios, and get them as JSON.
+  ## Measure time of every pair at one size, print medians and ratios, and get them as JSON.
   ##   Exported, so suites run one small take and read C of its timed loops.
   let operands = initOperands(count)
   var
@@ -339,7 +340,7 @@ proc take*(count, rounds, passes: int, sink: var float): JsonNode =
 
 
 proc main(): int =
-  ## Time every pair at every size, write takes as JSON, then print sink.
+  ## Measure time of every pair at every size, write takes as JSON, then print sink.
   randomize(SEED)
   var
     sink = 0.0

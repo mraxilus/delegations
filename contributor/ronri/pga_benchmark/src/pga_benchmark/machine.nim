@@ -1,4 +1,4 @@
-## Call every measurand's library expression once, each in function of its own, so tracer counts
+## Run every measurand's library expression once, each in function of its own, so tracer counts
 ##   machine's work per measurand: `machine <entries.tsv>`.
 ##   Run under valgrind's `lackey` by `inspect`, which reads trace with `trace.nim`. Writes
 ##     runtime entry of every wrapper, and of driver calling them, so reader knows where each
@@ -35,7 +35,7 @@ import ./[catalogue, kinds, pools, trace]
 
 
 const DECLARATION = "__attribute__((noinline, noipa)) $1 $2$3"
-  ## C declaration of wrapper and driver: return type, name, parameters, behind boundary.
+  ## Declare wrapper and driver in C: return type, name, parameters, behind boundary.
 
 
 macro defineWrapper(name: untyped; measurand: static Measurand): untyped =
@@ -94,7 +94,7 @@ macro defineWrappers(): untyped =
   let symbol = newLit(SYMBOL_DRIVER)
   result.add quote do:
     proc drive() {.exportc: `symbol`, codegenDecl: DECLARATION.} =
-      ## Call every wrapper once, then every copy; results are dropped, and boundary keeps each.
+      ## Run every wrapper once, then every copy; results are dropped, and boundary keeps each.
       `calls`
 
     proc entries*(): seq[Entry] =

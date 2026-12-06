@@ -12,7 +12,7 @@ import std/macros
 import pga
 
 
-var COPIES {.exportc: "copiesCounted".}: int  ## Count of `nimCopy` calls since last reset.
+var COPIES {.exportc: "copiesCounted".}: int  ## Count `nimCopy` calls since last reset.
 
 {.emit: """
 if (typeof nimCopy === "function") {
@@ -25,11 +25,11 @@ if (typeof nimCopy === "function") {
 const NAMES = ["Multivector", "MultivectorEven", "MultivectorOdd", "MultivectorScalars",
   "Multivector0", "Multivector1", "Multivector2", "Multivector3", "Multivector4", "Multivector5",
   "Multivector6"]
-  ## Named types of any algebra; each one algebra lacks is skipped.
+  ## List named types of any algebra; each one algebra lacks is skipped.
 
 var  # Collect each operation that copies more than assignment, and count those held.
-  FAILURES: seq[string]  ## Label of each operation that copies more than assignment.
-  HELD = 0  ## Count of operations held.
+  FAILURES: seq[string]  ## Collect label of each operation that copies more than assignment.
+  HELD = 0  ## Count operations held.
 
 
 proc sample[B: static Bases](t: typedesc[MultivectorOf[B]]): MultivectorOf[B] =

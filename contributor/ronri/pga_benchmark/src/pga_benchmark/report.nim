@@ -14,18 +14,18 @@ import ./[inspector, model]
 
 
 const  # Fix schema, name build and implementations, and name source of processor and its fallback.
-  SCHEMA* = 1  ## Schema version written into every document; reader refuses another.
+  SCHEMA* = 1  ## Mark schema version written into every document; reader refuses another.
   COMMIT_NIM* {.strdefine: "pga_benchmark.commit_nim".} = "unmeasured"
-    ## Compiler commit driver passes at build; "unmeasured" where built by hand.
+    ## Name compiler commit driver passes at build; "unmeasured" where built by hand.
   COMMIT_PGA* {.strdefine: "pga_benchmark.commit_pga".} = "unmeasured"
-    ## Library commit driver reads from `atlas.lock` at build.
+    ## Name library commit driver reads from `atlas.lock` at build.
   FLAGS* {.strdefine: "pga_benchmark.flags".} = "unrecorded"
-    ## Build flags driver passes, so measurements name their build.
+    ## List build flags driver passes, so measurements name their build.
   IMPLEMENTATIONS* = ["library", "reference", "dense"]
-    ## Keys runtime document gives each implementation of measurand.
-  PATH_CPUINFO = "/proc/cpuinfo"  ## File Linux describes each processor in, one block each.
+    ## List keys runtime document gives each implementation of measurand.
+  PATH_CPUINFO = "/proc/cpuinfo"  ## Locate file Linux describes each processor in, one block each.
   PROCESSOR_UNRECORDED* = "processor unrecorded"
-    ## Processor part of machine where host describes none, as macOS and Windows do.
+    ## Fill processor part of machine where host describes none, as macOS and Windows do.
 
 
 func processor*(cpuinfo: string): string =

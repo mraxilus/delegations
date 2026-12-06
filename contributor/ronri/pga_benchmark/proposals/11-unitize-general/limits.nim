@@ -26,16 +26,17 @@ import pga
 
 
 const  # Fix chains, tolerances, depths and frames of each limit, and name algebra.
-  MOVES = 1_000_000  ## Moves in each chain.
-  CHAINS = 4  ## Chains of each kind, each from its own objects.
-  SEED = 0  ## Seed of sample generator, so every run reads same moves.
-  TOLERANCES = [1e-13, 1e-12, 1e-11, 1e-10, 1e-9]  ## Tolerances of grade test, relative.
-  TOLERANCE_GRADE = TOLERANCE_ABS  ## Tolerance P11 sets: chains must stay under it.
-  STEP = 0.01  ## Size of each move: distance between its two reflections.
-  DEPTHS = [1, 16, 64, 256]  ## Depths of hierarchy composed in one frame.
-  FRAMES_HOUR = 216_000  ## Frames in one hour at 60 frames each second.
-  FRAMES_POSE = [3_600, 216_000, 1_296_000]  ## One minute, one hour and six hours at 60 fps.
-  OBJECTS_FRAME = 16  ## Objects each frame moves.
+  MOVES = 1_000_000  ## Count moves in each chain.
+  CHAINS = 4  ## Count chains of each kind, each from its own objects.
+  SEED = 0  ## Fix seed of sample generator, so every run reads same moves.
+  TOLERANCES = [1e-13, 1e-12, 1e-11, 1e-10, 1e-9]  ## List tolerances of grade test, relative.
+  TOLERANCE_GRADE = TOLERANCE_ABS  ## Hold tolerance P11 sets: chains must stay under it.
+  STEP = 0.01  ## Set size of each move: distance between its two reflections.
+  DEPTHS = [1, 16, 64, 256]  ## List depths of hierarchy composed in one frame.
+  FRAMES_HOUR = 216_000  ## Count frames in one hour at 60 frames each second.
+  FRAMES_POSE = [3_600, 216_000, 1_296_000]
+    ## Count frames of one minute, one hour and six hours at 60 fps.
+  OBJECTS_FRAME = 16  ## Count objects each frame moves.
   NAME_ALGEBRA = (when IS_CONFORMAL: "cga" else: "rga") & $DIMENSIONS & "d"
     ## Name algebra of build.
 

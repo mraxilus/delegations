@@ -34,74 +34,76 @@ import ./[body, hold, rig, walk]
 
 const
   HERE* = currentSourcePath().parentDir.parentDir
-    ## Project directory, which every path below is relative to.
-  KEPT* = HERE / "simulation" / "answers.json"  ## Where answers are kept.
+    ## Name project directory, which every path below is relative to.
+  KEPT* = HERE / "simulation" / "answers.json"  ## Locate where answers are kept.
   HASH_OFFSET = 0xcbf29ce484222325'u64
   HASH_PRIME = 0x100000001b3'u64
 
   SHAKE* = @[Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Left)])]
-    ## Plainest hold there is: one hand each, face to face.
-  ASK* = 0.6  ## Turn laws put to that hold, in turns, turning her negative way.
-    ## Chosen to make search work for its answer: measured 2026-09-13 with bodies
-    ## solid, that hold carries 0.28 that way from first distance couple may stand
-    ## at and 0.64 only from 0.70 to 0.72 m, so this is reached only by looking
-    ## past first.  Turning her other way first distance carries most, 0.64, and
-    ## search that gave up after one distance would answer correctly.  Before
-    ## bodies were solid it carried 1.04, arm through torso.
+    ## Name plainest hold there is: one hand each, face to face.
+  ASK* = 0.6  ## Set turn laws put to that hold, in turns, turning her negative way.
+    ##   Chosen to make search work for its answer: measured 2026-09-13 with bodies
+    ##     solid, that hold carries 0.28 that way from first distance couple may stand
+    ##     at and 0.64 only from 0.70 to 0.72 m, so this is reached only by looking
+    ##     past first.
+    ##   Turning her other way first distance carries most, 0.64, and search that gave up after one
+    ##     distance would answer correctly.
+    ##   Before bodies were solid it carried 1.04, arm through torso.
   CHAIN* = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Left)]),
              Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Right)])]
-    ## Same-name chain, built Face-to-back: hold that stops from every distance at
-    ## torso height.  Turn no distance carries has to be asked of hold that has one.
-  BEYOND* = 1.2  ## Turn no distance carries that chain; best of them is 0.92, measured
-                ## 2026-09-13 with shoulder girdles giving, against 0.42 before them.
+    ## Name same-name chain, built Face-to-back: hold that stops from every distance at
+    ##   torso height.
+    ##   Turn no distance carries has to be asked of hold that has one.
+  BEYOND* = 1.2  ## Set turn no distance carries that chain; best of them is 0.92, measured
+                ##   2026-09-13 with shoulder girdles giving, against 0.42 before them.
   WOUND* = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Right)]),
              Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Left)])]
-    ## Cross-name chain, whose stills Reference draws wound to turn and half.
-  FREE*: seq[Link] = @[]  ## No hands joined.
+    ## Name cross-name chain, whose stills Reference draws wound to turn and half.
+  FREE*: seq[Link] = @[]  ## Name hold with no hands joined.
   LEFT_TO_LEFT* = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Left)])]
-    ## Single hold, left to left.
+    ## Name single hold, left to left.
   RIGHT_TO_LEFT* = @[Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Left)])]
-    ## Single hold, right to left: standard diagram's A04 wound half.
+    ## Name single hold, right to left: standard diagram's A04 wound half.
   LEFT_TO_RIGHT* = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Right)])]
-    ## Single hold, left to right.
+    ## Name single hold, left to right.
   RIGHT_TO_RIGHT* = @[Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Right)])]
-    ## Single hold, right to right: left to left seen in mirror.
+    ## Name single hold, right to right: left to left seen in mirror.
 
 
 type
   SweepAsked* = tuple[key: string, band: Band, links: seq[Link], most: float, is_raw: bool]
-    ## Hold swept both ways, each from distance that carries it furthest.  Raw sweep is
-    ## engine's own, where simulation answers mirror twin as other twin reflected
-    ## (`walk.swept`).
+    ## Define ask of hold swept both ways, each from distance that carries it furthest.
+    ##   Raw sweep is engine's own, where simulation answers mirror twin as other twin reflected
+    ##     (`walk.swept`).
   WalkAsked* = tuple[key: string, band: Band, links: seq[Link], most, step: float]
-    ## Hold walked one way from every distance, to hold search to argument maximum.
+    ## Define ask of hold walked one way from every distance, to hold search to argument maximum.
   ReachAsked* = tuple[key: string, band: Band, links: seq[Link], turns: float, is_away: bool]
-    ## Whether any distance carries hold that far.
+    ## Define ask whether any distance carries hold that far.
   StillAsked* = tuple[key: string, links: seq[Link], turns: float, is_away, is_either_way: bool]
-    ## Still over crown, and distance couple stand at for it.
+    ## Define ask of still over crown, and distance couple stand at for it.
 
-  Way* = object  ## One way of sweep, from distance search chose.
-    is_holding*: bool  ## Whether hold stood at rest from any distance.
-    apart*: float  ## Distance chosen, metres axis to axis.
+  Way* = object  ## Define one way of sweep, from distance search chose.
+    is_holding*: bool  ## Tell whether hold stood at rest from any distance.
+    apart*: float  ## Hold distance chosen, metres axis to axis.
     is_stopped*: bool
-    at*: float  ## Turns reached when something gave.
+    at*: float  ## Hold turns reached when something gave.
     why*: Stop
 
-  Ways* = object  ## Both ways of one sweep.
+  Ways* = object  ## Define both ways of one sweep.
     negative*, positive*: Way
 
-  Walked* = object  ## One walk from one distance, in numbers alone.
+  Walked* = object  ## Define one walk from one distance, in numbers alone.
     apart*: float
-    is_holding*: bool  ## Whether hold stood at rest there.
+    is_holding*: bool  ## Tell whether hold stood at rest there.
     is_stopped*: bool
     at*: float
 
-  Stand* = object  ## Where couple stand for one still.
+  Stand* = object  ## Define where couple stand for one still.
     is_holding*: bool
     apart*: float
-    turns*: float  ## Way couple were wound there, signed.
+    turns*: float  ## Hold way couple were wound there, signed.
 
-  Answers* = object  ## Every search answered, and stamp of what answered it.
+  Answers* = object  ## Define every search answered, and stamp of what answered it.
     stamp*: string
     sweeps*: OrderedTable[string, Ways]
     walks*: OrderedTable[string, seq[Walked]]
@@ -109,7 +111,7 @@ type
     stills*: OrderedTable[string, Stand]
 
   Job* = enum Sweep, WalkFrom, Reach, Still
-  Task* = tuple[job: Job, index, far: int]  ## One search, or one walk from one distance.
+  Task* = tuple[job: Job, index, far: int]  ## Define one search, or one walk from one distance.
 
 const
   SWEEPS*: array[7, SweepAsked] = [
@@ -120,18 +122,18 @@ const
     ("left to right over crown", Band.Crown, LEFT_TO_RIGHT, 1.0, false),
     ("left to right at torso", Band.Torso, LEFT_TO_RIGHT, 1.0, false),
     ("left to right at torso, as far as shake", Band.Torso, LEFT_TO_RIGHT, 1.6, false),
-  ]  ## Every sweep laws stand couple for.
+  ]  ## List every sweep laws stand couple for.
     ##   Right to right is raw, so law of mirror holds engine's own search to that of left
     ##     to left.  Left to right as far as shake is shake's twin, which law of twins reads.
   WALKS*: array[3, WalkAsked] = [
     ("shake at torso, negative", Band.Torso, SHAKE, 1.6, -STEP),
     ("shake at torso, positive", Band.Torso, SHAKE, 1.6, STEP),
     ("shake at torso, asked", Band.Torso, SHAKE, ASK, -STEP),
-  ]  ## Every walk laws read from every distance.
+  ]  ## List every walk laws read from every distance.
   REACHES*: array[2, ReachAsked] = [
     ("shake asked", Band.Torso, SHAKE, -ASK, false),
     ("chain beyond", Band.Torso, CHAIN, BEYOND, true),
-  ]  ## Every `reaches` laws ask.
+  ]  ## List every `reaches` laws ask.
   STILLS*: array[11, StillAsked] = [
     ("cross-name at -0.5", WOUND, -0.5, false, false),
     ("cross-name at +0.0", WOUND, 0.0, false, false),
@@ -144,8 +146,9 @@ const
     ("same-name at half", CHAIN, -0.5, true, false),
     ("right to left at half", RIGHT_TO_LEFT, 0.5, false, false),
     ("right to left at half, either way", RIGHT_TO_LEFT, 0.5, false, true),
-  ]  ## Every still laws stand couple for.
-  CORPUS* = 8  ## First stills of `STILLS`, which every still law reads; rest answer one law each.
+  ]  ## List every still laws stand couple for.
+  CORPUS* = 8
+    ## Count first stills of `STILLS`, which every still law reads; rest answer one law each.
 
 
 
@@ -158,9 +161,9 @@ func feed(digest: var uint64, text: string) =
   digest = digest * HASH_PRIME
 
 func engineCommit*(build: string): string =
-  ## Engine's pinned commit, read from `tools/build.nim` as text: first quoted forty
-  ## hex digits after engine's name.  Empty where none is found, which stamp law
-  ## refuses.
+  ## Get engine's pinned commit, read from `tools/build.nim` as text: first quoted forty
+  ##   hex digits after engine's name.
+  ##   Empty where none is found, which stamp law refuses.
   const name = "\"box3d\""
   let at = build.find(name)
   if at < 0: return
@@ -173,8 +176,9 @@ func engineCommit*(build: string): string =
     opens = build.find('"', shut + 1)
 
 proc stamp*(directory = HERE, leaving: openArray[string] = []): string =
-  ## Digest of what answers depend on: every `simulation/*.nim` by name, in name order, and
-  ## engine's pinned commit.  `leaving` names files it passes over.
+  ## Digest what answers depend on: every `simulation/*.nim` by name, in name order, and
+  ##   engine's pinned commit.
+  ##   `leaving` names files it passes over.
   var files: seq[string]
   for path in walkFiles(directory / "simulation" / "*.nim"):
     if path.extractFilename notin leaving: files.add path
@@ -191,30 +195,30 @@ proc stamp*(directory = HERE, leaving: openArray[string] = []): string =
 #[ Reading ]#
 
 proc kept*(path = KEPT): Answers =
-  ## Answers as kept.
+  ## Read answers as kept.
   let node = parseFile(path)
   node.to(Answers)
 
 proc sweepKept*(answers: Answers, key: string): Ways =
-  ## Kept sweep, or failure naming verb that answers it.
+  ## Get kept sweep, or failure naming verb that answers it.
   doAssert key in answers.sweeps, "No sweep answered; run `nim r tools/build.nim answers`: got `" &
       key & "`."
   answers.sweeps[key]
 
 proc walksKept*(answers: Answers, key: string): seq[Walked] =
-  ## Kept walks from every distance, nearest first.
+  ## Get kept walks from every distance, nearest first.
   doAssert key in answers.walks, "No walks answered; run `nim r tools/build.nim answers`: got `" &
       key & "`."
   answers.walks[key]
 
 proc isReaching*(answers: Answers, key: string): bool =
-  ## Kept answer of `reaches`.
+  ## Get kept answer of `reaches`.
   doAssert key in answers.reaches, "No reach answered; run `nim r tools/build.nim answers`: got `" &
       key & "`."
   answers.reaches[key]
 
 proc stillKept*(answers: Answers, key: string): Stand =
-  ## Kept distance couple stand at for still.
+  ## Get kept distance couple stand at for still.
   doAssert key in answers.stills, "No still answered; run `nim r tools/build.nim answers`: got `" &
       key & "`."
   answers.stills[key]
@@ -235,13 +239,13 @@ func toWay(walk: Walk): Way =
 
 
 proc fars(): seq[float] =
-  ## Every distance couple may stand at.
+  ## List every distance couple may stand at.
   for far in stands(HUMAN): result.add far
 
 proc tasks*(): seq[Task] =
-  ## Every task, in order asked: searches first and single walks last, so walks fill cores
-  ## that searches leave idle at end.  `reaches` of hold no distance carries walks every
-  ## distance, so it is taken first of all.
+  ## List every task, in order asked: searches first and single walks last, so walks fill cores
+  ##   that searches leave idle at end.
+  ##   `reaches` of hold no distance carries walks every distance, so it is taken first of all.
   for i in 0..<REACHES.len: result.add (Reach, i, 0)
   for i in 0..<SWEEPS.len: result.add (Sweep, i, 0)
   for i in 0..<STILLS.len: result.add (Still, i, 0)
@@ -295,7 +299,7 @@ proc taskText*(task: Task): string =
     $(%Stand(is_holding: got.is_holding, apart: got.apart, turns: got.turns))
 
 proc assembled*(texts: seq[string]): string =
-  ## Whole kept file from each task's text, in order of `tasks`.
+  ## Assemble whole kept file from each task's text, in order of `tasks`.
   ##   Text is read back to answer it was written from: numbers are written shortest that
   ##     reads back same, so file is one that answers themselves would make.
   var

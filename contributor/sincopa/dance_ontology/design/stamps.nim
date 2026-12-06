@@ -1,5 +1,5 @@
 ## Stamp each recording with what gave it: physics of simulation, questions asked of it, and verb
-## that asked them.
+##   that asked them.
 ##
 ##   `design/modelled.json` and `design/rig.json` are recorded by verbs of their own, which take
 ##     minutes each, and pages read what was last recorded.  So recording carries stamp, and
@@ -22,7 +22,7 @@ const
 
 
 func digest(parts: openArray[string]): string =
-  ## FNV-1a over every part, with NUL after each so no two run together.
+  ## Digest every part by FNV-1a, with NUL after each so no two run together.
   var hash = HASH_OFFSET
   for part in parts:
     for character in part:
@@ -32,7 +32,7 @@ func digest(parts: openArray[string]): string =
 
 proc stampRecording*(verb: string, questions: openArray[string]): string =
   ## Stamp of recording `verb` makes of `questions`: physics, verb's source, then each
-  ## question.
+  ##   question.
   var parts = @[physics(), readFile(verb)]
   for question in questions: parts.add question
   digest(parts)

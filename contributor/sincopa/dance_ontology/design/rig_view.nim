@@ -1,4 +1,4 @@
-## Viewer for sweeps and stills `design/rig` recorded: draws what engine collides.
+## View sweeps and stills `design/rig` recorded: draw what engine collides.
 ##
 ##   Debug view, not illustration.  Every capsule engine was handed is drawn, at
 ##     world ends engine reports, at radius engine collides on.  Nothing is added
@@ -32,7 +32,7 @@ const VERDICTS* = [
   "No pose holds, at any distance the couple can stand.",
   "Nothing stops the turn inside the range this sweep tried.",
 ]
-  ## Every whole sentence viewer shows as its verdict, in one table.
+  ## List every whole sentence viewer shows as its verdict, in one table.
   ##   Still that holds says how simulation reached it, as recording marks it (`planned`):
   ##     wound from rest by walk (`walk.stood`), or planned arm by arm (`walk.plannedStill`).
   ##   Page is built in browser, so no page on disk carries these sentences and
@@ -60,45 +60,47 @@ func joined(a, b: JsObject): JsObject {.importjs: "(#).concat(#)".}
 func entriesOn(event: Event): cstring {.importjs:
   "(#).currentTarget.getAttribute('data-entries')".}
   ## Read off card clicked at time of click: closure made in loop over cards
-  ## saw every card's number as last one's, and every click chose D07.
+  ##   saw every card's number as last one's, and every click chose D07.
 
 
 func styleComputed(name: cstring): cstring {.importjs:
   "getComputedStyle(document.documentElement).getPropertyValue(#).trim()".}
-  ## Colours come from page's own custom properties rather than being written
-  ## twice.  `draw/style` names same four for arms, so arm here and arm on
-  ## Reference are one arm to reader, and dark scheme moves both together.
+  ## Read colours from page's own custom properties rather than writing them
+  ##   twice.
+  ##   `draw/style` names same four for arms, so arm here and arm on Reference are one arm to
+  ##     reader, and dark scheme moves both together.
 
 proc inkArm(side, who: int): cstring =
-  ## Hue is side, shade is whose: plain for follow, deep for lead.
+  ## Colour arm with hue of side and shade of whose: plain for follow, deep for lead.
   const names = [[cstring"--left-deep", cstring"--left"],
                  [cstring"--right-deep", cstring"--right"]]
   styleComputed(names[side][who])
 
 const
-  NEAR = 5.0 * PI / 180.0  ## Within this of either end, joint reads as strained.
+  NEAR = 5.0 * PI / 180.0  ## Set margin: within this of either end, joint reads as strained.
   DOFS = [cstring"extend", cstring"across", cstring"twist",
           cstring"bend", cstring"wrist"]
   SIDES = [cstring"left", cstring"right"]
   WHOSE = [cstring"lead", cstring"follow"]
-  AZIMUTH_START = 0.6  ## Camera round world's up at start, radians.
-  ELEVATION_START = 0.18  ## And tilt above floor.
+  AZIMUTH_START = 0.6  ## Turn camera round world's up at start, radians.
+  ELEVATION_START = 0.18  ## Set camera's tilt above floor at start.
 
-# Mutable: viewer's state, which every handler reads and changes.  Browser calls
-# handlers with nothing of their own, so state lives here.
+# Hold viewer's mutable state, which every handler reads and changes.
+#   Browser calls handlers with nothing of their own, so state lives here.
 var
   AZIMUTH = AZIMUTH_START
   ELEVATION = ELEVATION_START
   ZOOM = 1.0
   FRAMING_SHOWN: Framing = ([0.0, 0.0, 0.95], 1.2)
-  ENTRIES_ALL: JsObject  ## Every still, then every sweep.
-  PICK = 0  ## Which entry.
-  MOMENT_SHOWN = 0  ## Which moment of it.
+  ENTRIES_ALL: JsObject  ## List every still, then every sweep.
+  PICK = 0  ## Hold which entry is shown.
+  MOMENT_SHOWN = 0  ## Hold which moment of it is shown.
   IS_PLAYING = true
   IS_DRAGGING = false
   X_PREV, Y_PREV = 0.0
-  LUT_ID_BY_ENTRY: seq[cstring]  ## Identifier of Reference card each entry belongs to, or empty.
-  LUT_CARD_BY_ENTRY: seq[Option[Element]]  ## And card itself, or none.
+  LUT_ID_BY_ENTRY: seq[cstring]
+    ## Name identifier of Reference card each entry belongs to, or empty.
+  LUT_CARD_BY_ENTRY: seq[Option[Element]]  ## Hold card itself, or none.
 
 
 # Entries of recording, read as viewer reads them.
@@ -110,7 +112,7 @@ proc isStill(recording: JsObject): bool = has(recording, "key")
 
 
 proc ends(recording: JsObject; i, at: int): tuple[a, z: Spot] =
-  ## Capsule `i`'s two world ends at moment `at` of entry `recording`.
+  ## Read capsule `i`'s two world ends at moment `at` of entry `recording`.
   let
     row = recording.points[at]
     k = i * 6
@@ -263,7 +265,7 @@ proc paint() =
 
 
 proc readout() =
-  ## Every joint of every arm, beside range it is held between.
+  ## Show every joint of every arm, beside range it is held between.
   let sweep_shown = sweep()
   var html = cstring""
   if moments() > 0:
@@ -297,7 +299,7 @@ proc readout() =
 
 
 proc apartAt(recording: JsObject, at: int): float =
-  ## Metres between two dancers' axes at moment `at` of entry, as recording has each stand.
+  ## Measure metres between two dancers' axes at moment `at` of entry, as recording has each stand.
   ##   Read off each moment, not off `apart`: planned sweep moves couple as plan has them
   ##     (`walk.swept`), and its `apart` is where its path starts.
   let look = recording.faces[at]
@@ -335,8 +337,8 @@ proc caption() =
 
 
 proc framingEntry(recording: JsObject): Framing =
-  ## Frame one entry to what it holds, over every moment of it, so view does
-  ## not jump as couple turn and nothing wanders off edge part way through.
+  ## Fit frame of one entry to what it holds, over every moment of it, so view does
+  ##   not jump as couple turn and nothing wanders off edge part way through.
   var
     lower = [1e9, 1e9, 1e9]
     upper = [-1e9, -1e9, -1e9]
@@ -347,22 +349,22 @@ proc framingEntry(recording: JsObject): Framing =
         let coordinate = row[k*3+axis].toFloat
         lower[axis] = min(lower[axis], coordinate)
         upper[axis] = max(upper[axis], coordinate)
-  ## Framed to capsules, not to floor.  Rig is trunk upward and has no legs, so
-  ## forcing floor into frame spends half of it on gap where legs would be;
-  ## grid is still drawn at nought and comes into view on zooming out.
+  ## Fit frame to capsules, not to floor.
+  ##   Rig is trunk upward and has no legs, so forcing floor into frame spends half of it on gap
+  ##     where legs would be; grid is still drawn at nought and comes into view on zooming out.
   for axis in 0..2:
     result.middle[axis] = (lower[axis] + upper[axis]) / 2.0
   result.reach =
     max(max(upper[0] - lower[0], upper[1] - lower[1]), upper[2] - lower[2]) / 2.0 + 0.15
 
 proc fit() =
-  ## Frame camera to entry chosen, where it has any moment.
+  ## Fit camera to entry chosen, where it has any moment.
   if moments() > 0:
     FRAMING_SHOWN = framingEntry(sweep())
 
 
 proc reference() =
-  ## Reference's own drawing of this entry's card beside stage, and card marked.
+  ## Show Reference's own drawing of this entry's card beside stage, and mark card.
   for held in LUT_CARD_BY_ENTRY:
     if held.isSome:
       held.get.classList.remove(cstring"picked")
@@ -396,7 +398,7 @@ proc size() =
 
 
 proc thumbs() =
-  ## Every still drawn small beside its own card, from one fixed place.
+  ## Draw every still small beside its own card, from one fixed place.
   for node in document.querySelectorAll("canvas.thumb"):
     let
       canvas = node.toJs

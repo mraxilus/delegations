@@ -114,7 +114,7 @@ proc checkFrame*() =
   # to its spot wrong way round still puts it in right place, but leaves stretch running
   # through it, and tiling above cannot see that, since it asks nothing of where hands are.
   const written = radToDeg(arcsin(0.05 * sqrt(2.0) / BODY_RADIUS))
-    ## Furthest one decimal of markup moves end of stretch round rim, in degrees.
+    ## Compute furthest one decimal of markup moves end of stretch round rim, in degrees.
   var
     rims_settled = 0
     clear_least = Inf
@@ -572,7 +572,7 @@ proc checkSingleTurns*(built: Parts) =
 
   func reachesDrawn(figure: string, holds: Holds, arm: Arm): seq[seq[Point]] =
     ## Read back reach of held `arm` as figure draws it, frame by frame: one frame of still
-    ## figure, and one for each value moving figure animates its line through.
+    ##   figure, and one for each value moving figure animates its line through.
     ##   Lead's half is drawn in deep shade and follow's in plain, and two share point where
     ##     they meet (`figure.twoTone`), so each frame joins them there.
     ##   Path is read as `inkLength` reads it: `M`, each `Q`'s control and closing `L` give
@@ -935,9 +935,9 @@ proc checkSingleTurns*(built: Parts) =
   #     that route within `written`.  Daylight and crest are places, which one decimal moves
   #     no further than that, so they are read off drawn line itself.
   const
-    crest_seen = 0.1  ## Least offset counted as shape rather than as noise.
-    crest_in_floor = 0.25  ## How far in from either hand crest has to stand.
-    written = 0.05 * sqrt(2.0)  ## Furthest one decimal of markup moves drawn point.
+    crest_seen = 0.1  ## Set least offset counted as shape rather than as noise.
+    crest_in_floor = 0.25  ## Set how far in from either hand crest has to stand.
+    written = 0.05 * sqrt(2.0)  ## Compute furthest one decimal of markup moves drawn point.
   var
     turns: array[4, int]
     bought = 0.0
@@ -1311,9 +1311,9 @@ proc checkHandTurns*(built: Parts) =
   # into short stub and swan is built again rather than one opening into
   # other.  Architect danced it and called that out, 2026-09-08.
   const
-    holds_its_bend = 1.2  ## Turns of wind by which straight one must still
-                         ## carry most of its swing.
-    most_of_it = 0.5  ## What most of it is, as share.
+    holds_its_bend = 1.2  ## Set turns of wind by which straight one must still
+                         ##   carry most of its swing.
+    most_of_it = 0.5  ## Set what most of it is, as share.
   # This chain's swans stand Face-to-back, where arm over at first crossing runs straight
   # (Architect, 2026-10-06, issue #375).
   doAssert windShare(holds_its_bend, overArm(holds_its_bend), true) > most_of_it,
@@ -1601,8 +1601,8 @@ proc checkHandTurns*(built: Parts) =
   # measured here is that dash is really there, on right arm, at
   # right place, on every frame.
   func gapsIn(figure, shade: string): seq[seq[tuple[opens, shuts: float]]] =
-    ## Where breaks fall along one shade of one connection, frame by
-    ## frame, read back off dash pattern that drawing wrote.
+    ## Find where breaks fall along one shade of one connection, frame by
+    ##   frame, read back off dash pattern that drawing wrote.
     ##   Read as places rather than counted, because break that lands on
     ##     join between two shades is drawn as piece of each and
     ##     is one break, not two.
@@ -1633,7 +1633,7 @@ proc checkHandTurns*(built: Parts) =
           along += run
         result.add here
 
-  const written = 0.15  ## Slack markup's own one decimal leaves in sum.
+  const written = 0.15  ## Allow slack markup's own one decimal leaves in sum.
   var gaps = 0
   # One loop for each axis of data: manner, edge of chain, frame, arm, end, mark, piece.
   # Split would hide its shape.

@@ -36,13 +36,13 @@ import ../src/dance_ontology
 
 const
   KEPT_RIG = currentSourcePath().parentDir.parentDir / "design" / "rig.json"
-    ## Recording viewer plays (`design/rig.KEPT_RIG`), read where this file was compiled.
+    ## Locate recording viewer plays (`design/rig.KEPT_RIG`), read where this file was compiled.
   FLOOR_MOMENTS = 394
-    ## Least moments read: half of 788, every still's and sweep's, read 2026-10-12.  Reader that
-    ##   loses its way, by wrong file or wrong keys, reads nearly none.
+    ## Set floor of moments read: half of 788, every still's and sweep's, read 2026-10-12.  Reader
+    ##   that loses its way, by wrong file or wrong keys, reads nearly none.
   FLOOR_STILLS_PLANNED = 4
-    ## Least planned stills read that hold: half of nine, rounded down, read 2026-10-23.
-  FLOOR_STILLS_WOUND = 43  ## Least wound stills read that hold: half of 86, read 2026-10-23.
+    ## Set floor of planned stills read that hold: half of nine, rounded down, read 2026-10-23.
+  FLOOR_STILLS_WOUND = 43  ## Set floor of wound stills read that hold: half of 86, read 2026-10-23.
 
 
 proc readText(path: cstring): cstring {.importjs: "require('fs').readFileSync(#, 'utf8')".}
@@ -52,7 +52,7 @@ func parsed(text: cstring): JsObject {.importjs: "JSON.parse(#)".}
 
 
 func pages(): seq[(string, string)] =
-  ## Every markup Explorer builds, named, over states that carry its prose.
+  ## List every markup Explorer builds, named, over states that carry its prose.
   let
     start = startFrame()
     still = default(Motion)
@@ -116,8 +116,8 @@ suite "Internal: The rig viewer says its prose in few words":
 
 suite "Internal: The rig viewer says where couple stand":
   test "every moment of every entry says how far apart couple stand at that moment":
-    ## Viewer's line of where couple stand (`rig_view.where`) names metres between two dancers'
-    ##   axes at moment shown, to two places, as recording has each stand there (`faces`).
+    ## Check that viewer's line of where couple stand (`rig_view.where`) names metres between two
+    ##   dancers' axes at moment shown, to two places, as recording has each stand there (`faces`).
     ##   Walk keeps one distance through sweep, and planned sweep moves couple as plan has them.
     ##   Domain: every moment of every entry of rig's recording, stills and sweeps; still that
     ##     holds no pose keeps no moment, and says so instead.
@@ -154,9 +154,9 @@ suite "Internal: The rig viewer says where couple stand":
 
 suite "Internal: The rig viewer says how the simulation reached each still":
   test "every still that holds is said to be planned or wound, as the recording marks it":
-    ## Viewer's verdict on still that holds (`rig_view.caption`) says how simulation reached it:
-    ##   wound from rest and let settle (`walk.stood`), or planned arm by arm, engine standing
-    ##   each moment of plan (`walk.plannedStill`), as recording marks it (`planned`).
+    ## Check that viewer's verdict on still that holds (`rig_view.caption`) says how simulation
+    ##   reached it: wound from rest and let settle (`walk.stood`), or planned arm by arm, engine
+    ##   standing each moment of plan (`walk.plannedStill`), as recording marks it (`planned`).
     ##   Domain: every still page shows (`twins.stillsShown`), twin card as still it names,
     ##     mirrored, so C06 and C07 keep mark of C02 and C01.  Still that holds no pose keeps no
     ##     moment and is passed over; recording keeps none now.

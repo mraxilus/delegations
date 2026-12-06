@@ -69,10 +69,10 @@ import std/[os, osproc]
 
 const  # Name program of verbs, configuration, browser, system dependencies and usage.
   PATH_VERBS = "tools" / "verbs.nim"
-    ## Program every verb but `types` and `system` runs in, on compiler on PATH.
-  PATH_TSCONFIG = "tsconfig.json"  ## Type-checker configuration of harness.
+    ## Locate program every verb but `types` and `system` runs in, on compiler on PATH.
+  PATH_TSCONFIG = "tsconfig.json"  ## Locate type-checker configuration of harness.
   VARIABLE_CHROMIUM = "PGA_CHROMIUM"
-    ## Environment variable naming Chromium to drive; empty fetches Playwright's own.
+    ## Name environment variable that names Chromium to drive; empty fetches Playwright's own.
   SYSTEM = [
     ("git", "read library head and trees `drive` holds pin to"),
     ("curl", "fetch font faces asked of shared store, one level down through `koch fetch-assets`"),
@@ -83,7 +83,7 @@ const  # Name program of verbs, configuration, browser, system dependencies and 
     ("nodejs", "run type-checker `types` drives and harness `drive` runs"),
     ("libbrotli1", "`koch drive` decodes Commit Mono, which pages ship as `woff2`, through Brotli"),
   ]
-    ## System packages build needs beyond compiler.
+    ## List system packages build needs beyond compiler.
     ##   Compiler is toolchain, pinned in nimble file.
     ##   Library is Atlas checkout, pinned in lock.
     ##   Font faces come from repository's store.
@@ -93,7 +93,7 @@ const  # Name program of verbs, configuration, browser, system dependencies and 
   USAGE = "Usage: nim r tools/build.nim " &
       "<inspect|bench|baseline|guard|evaluate|restamp|pages|types|published|drive|head|gaps|show|" &
       "sweep|unitized|system|clean> [name|symbol] [url|algebra|--thorough]\n"
-    ## Text printed on usage error; trailing words serve `evaluate`, `published` and `show`.
+    ## Spell text printed on usage error; trailing words serve `evaluate`, `published` and `show`.
   FLAG_THOROUGH = "--thorough"  ## Flag after `evaluate <name>` that measures 2D algebras too.
 
 

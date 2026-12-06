@@ -44,19 +44,19 @@ import ./frame
 #[ Concepts ]#
 
 type
-  Helper* {.pure.} = enum  ## Name move: way one connection of frame changes.
+  Helper* {.pure.} = enum  ## Define move: way one connection of frame changes.
     Collect,  ## Form connection with free hand.
     Drop  ## Break connection, releasing hand.
 
-  Compound* {.pure.} = enum  ## Name compound move: pair of moves lead leads as one.
-    Place,  ## Hand one connection over to other lead hand.
+  Compound* {.pure.} = enum  ## Define compound move: pair of moves lead leads as one.
+    Place,  ## Move one connection over to other lead hand.
     Cut  ## Re-route arm around arm in its way.
 
-  Move* = object  ## Hold one move: change of one connection of frame.
-    helper*: Helper  ## Helper that carries change.
-    side*: Side  ## Lead hand that acts: receiver for pass, arm that ends on
-                    ## top for cut.
-    to*: Frame  ## Frame couple arrives in.
+  Move* = object  ## Define one move: change of one connection of frame.
+    helper*: Helper  ## Name helper that carries change.
+    side*: Side  ## Name lead hand that acts: receiver for pass, arm that ends on
+                    ##   top for cut.
+    to*: Frame  ## Hold frame couple arrives in.
 
 
 const HELPER_SYNONYMS*: array[Helper, string] = [

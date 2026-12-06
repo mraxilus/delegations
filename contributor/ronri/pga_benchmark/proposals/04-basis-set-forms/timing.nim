@@ -1,4 +1,5 @@
-## Time stand-ins of basis-set types as caller holding them in `seq` would (`basis-set-forms`).
+## Measure time of stand-ins of basis-set types as caller holding them in `seq` would
+##   (`basis-set-forms`).
 ##   Evaluation compiles this against changed library at each algebra its claim names; exit code
 ##     says it ran, and figures it prints are evidence that never gates.
 ##   Stand-ins hold 3 to 16 floats, counts that basis-set types reach from rga3d to cga5d, under
@@ -23,9 +24,9 @@ import std/[algorithm, monotimes, random, strutils, times]
 
 
 const  # Fix objects each round walks, rounds timed, and seed that draws objects.
-  OBJECTS = 1024  ## Objects each round walks.
-  ROUNDS = 41  ## Rounds timed; median is reported.
-  SEED = 0  ## Seed of sample generator, so every run reads same objects.
+  OBJECTS = 1024  ## Count objects each round walks.
+  ROUNDS = 41  ## Count rounds timed; median is reported.
+  SEED = 0  ## Fix seed of sample generator, so every run reads same objects.
 
 
 template timeRounds(label: string, loop: untyped) =
@@ -62,10 +63,10 @@ template declareStandIn(name: untyped; count, alignment: static int) =
 
 
 template timeStandIn(T: typedesc, label: string) =
-  ## Time sum and negation of stand-in `T` over `seq`, element i paired with (7i + 3).
+  ## Measure time of sum and negation of stand-in `T` over `seq`, element i paired with (7i + 3).
   block:
     proc run(pool: seq[T], results: var seq[T]) {.noinline.} =
-      ## Time both operations in procedure of their own.
+      ## Measure time of both operations in procedure of their own.
       timeRounds("stand-in " & label & " size " & $sizeof(T) & " add"):
         for i in 0..<OBJECTS:
           let j = (i * 7 + 3) mod OBJECTS
@@ -107,7 +108,7 @@ declareStandIn(StandIn16Aligned64, 16, 64)
 
 
 proc main() =
-  ## Time each stand-in at each alignment.
+  ## Measure time of each stand-in at each alignment.
   randomize(SEED)
   timeStandIn(StandIn3Natural, "3 natural")
   timeStandIn(StandIn3Aligned16, "3 align16")

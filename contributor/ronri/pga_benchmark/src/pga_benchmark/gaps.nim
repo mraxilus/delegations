@@ -21,9 +21,9 @@ import ./report
 
 const  # Bound time over reference and width of list, and name kind of docket.
   TOLERANCE* = 1.25
-    ## Factor library median may exceed reference median by before gap opens on time.
-  WIDTH* = 100  ## Runes per line rendered list stays within, since form check reads it.
-  KIND_DOCKET = "docket"  ## Document kind of docket file.
+    ## Bound factor library median may exceed reference median by before gap opens on time.
+  WIDTH* = 100  ## Bound runes per line rendered list stays within, since form check reads it.
+  KIND_DOCKET = "docket"  ## Name kind of docket file.
 
 
 type  # Define gap with its values and verdict, and docket, causes and decisions over gaps.
@@ -32,32 +32,33 @@ type  # Define gap with its values and verdict, and docket, causes and decisions
   Values* = object
     ## Define one implementation's values of one gap; each absent where it or instrument is absent.
     multiplies*, divides*, bytes*, fills_zero*, intermediates*, checks*, allocations*: Option[int]
-      ## Static measurements: counts read from emitted C; bytes are modelled movement.
-    ns*, share_nan*: Option[float]  ## Runtime measurements, absent where none is recorded.
+      ## Hold static measurements: counts read from emitted C; bytes are modelled movement.
+    ns*, share_nan*: Option[float]  ## Hold runtime measurements, absent where none is recorded.
   Gap* = object  ## Define one measurand of one algebra with both implementations' values.
-    key*: string  ## `<algebra>/<measurand id>`, docket key.
-    id*: string  ## Docket identifier, e.g. `G017`.
-    algebra*, measurand*: string  ## Algebra name and measurand id.
-    library*, reference*: Values  ## Both implementations.
+    key*: string  ## Spell docket key, as `<algebra>/<measurand id>`.
+    id*: string  ## Name gap by docket identifier, e.g. `G017`.
+    algebra*, measurand*: string  ## Name algebra, and measurand by id.
+    library*, reference*: Values  ## Hold values of both implementations.
     bound*: Values
-      ## Multivector lower bound, derived from algebra and never measured.
+      ## Hold multivector lower bound, derived from algebra and never measured.
       ##   Absent where no rule is derived for measurand's shape.
-    metrics_over*: seq[string]  ## Metrics library exceeds target on.
-    status*: Status  ## Verdict.
+    metrics_over*: seq[string]  ## List metrics library exceeds target on.
+    status*: Status  ## Give verdict.
   Algebra* = object  ## Define one algebra's documents as read from `baseline/`.
-    name*: string  ## Algebra name, e.g. `rga4d`.
-    measurements_static*: JsonNode  ## Static measurements document.
-    measurements_runtime*: JsonNode  ## Runtime measurements document; nil where none is recorded.
+    name*: string  ## Name algebra, e.g. `rga4d`.
+    measurements_static*: JsonNode  ## Hold static measurements document.
+    measurements_runtime*: JsonNode
+      ## Hold runtime measurements document; nil where none is recorded.
   Docket* = object  ## Define identifier docket: next number and every key allotted so far.
-    next*: int  ## Next number to allot.
-    ids*: Table[string, string]  ## Identifier per gap key.
+    next*: int  ## Hold next number to allot.
+    ids*: Table[string, string]  ## Map each gap key to its identifier.
   Rule* {.pure.} = enum  ## Define how cause is decided from documents.
     Terms, Time, FillsZero, Intermediates, Checks, Inline, Nan, Compound, Missing, Cayley
   Cause* = object  ## Define one design-level gap.
-    id*: string  ## Stable identifier, `D01` onward, never renumbered.
-    title*: string  ## What gap is, one sentence.
-    rule*: Rule  ## How documents decide it.
-    closes_when*: string  ## Condition closing it, in words.
+    id*: string  ## Name cause by stable identifier, `D01` onward, never renumbered.
+    title*: string  ## Say what gap is, in one sentence.
+    rule*: Rule  ## Name rule by which documents decide it.
+    closes_when*: string  ## State condition closing it, in words.
   Decision* = object  ## Define cause with its verdict and evidence.
     cause*: Cause
     status*: Status

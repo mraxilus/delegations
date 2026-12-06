@@ -23,6 +23,10 @@
 ##     end it, takes last three numbers of its text, unit its text names (`unitText`), and value
 ##     that opens its cell under `Result`, bare in that unit or marked in it (`outcomeBullets`),
 ##     which hook reads too; so one claim in either form gives same row but its text.
+##   Cause is cell under `Cause` of row, which hook asks of miss and of hit at 60% or less
+##     (#1216); placeholder (`isPlaceholderCause`) and table with no such column give none.
+##     Refused row keeps its first write, as its key holds no cause, so cause that reply alone
+##     adds reaches no log.
 ##   Date, delegate and address come from entry of reflection: `timestamp`, `sessionId`, `uuid`.
 ##   Key is delegate, id of call, number or position of claim in its block, and state:
 ##     reflection written again adds no row, and later mark of claim that waits adds one
@@ -102,6 +106,7 @@ type  #  TODO: Document.
       ## Name row by delegate, call, number or position of claim in its block, and state, by `/`.
     number*: Option[Number]  ## Hold percentiles and outcome; none where claim is no number.
     result*: string  ## Quote cell under `Result`.
+    cause*: string  ## Quote cell under `Cause`: why claim missed, or why delegate doubted it.
 
   Tally* = object
     ## Define tally of prior: sums of rolled rows whose model, effort, project, kind, marker and
@@ -155,7 +160,8 @@ const  #  TODO: Document.
   FIELD_KEY = "key: \""  ## Mark opening of key of row, as `lineClaim` writes it.
   FIELD_NUMBER = "number"  ## Name field of `Claim` that holds message `Number`.
   FIELDS_CLAIM* = ["date", "delegate", "project", "kind", "call", "model", "effort", "text",
-    "confidence", "state", "marker", "tokens", "cost", "address", "key", FIELD_NUMBER, "result"]
+    "confidence", "state", "marker", "tokens", "cost", "address", "key", FIELD_NUMBER, "result",
+    "cause"]
     ## List fields of message `Claim` of `claims.proto` that reader of row knows.
   FIELDS_NUMBER* = ["low", "median", "high", "outcome", "unit"]
     ## List fields of message `Number` of `claims.proto` that reader of row knows.
@@ -322,6 +328,7 @@ func claimsTurn*(
         key: [reflection.delegate, call.id, $forecast.position, NAMES_STATE[state]].join("/"),
         number: forecast.numberForecast(row),
         result: row.result,
+        cause: (if row.cause.isPlaceholderCause: "" else: row.cause),
       )
 
 
@@ -373,6 +380,7 @@ func lineClaim*(claim: Claim): string =
     if number.unit != UnitNumber.Unspecified: inside.add "unit: " & NAMES_UNIT[number.unit]
     fields.add FIELD_NUMBER & " { " & inside.join(" ") & " }"
   if claim.result.len > 0: put "result", claim.result.quotedText
+  if claim.cause.len > 0: put "cause", claim.cause.quotedText
   FIELD_LOG & " { " & fields.join(" ") & " }"
 
 
@@ -532,6 +540,7 @@ func claimLine*(line: string): Claim =
     of "address": result.address = value
     of "key": result.key = value
     of "result": result.result = value
+    of "cause": result.cause = value
     else: raise newException(ValueError, &"Row of log holds unknown field; got `{name}`.")
 
 
