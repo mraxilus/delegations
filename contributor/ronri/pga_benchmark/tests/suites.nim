@@ -3908,8 +3908,9 @@ suiteInProc "Internal: Library map":
         "<g class=\"route tested\" data-test=\"dot by metric\">\n" &
         "<path class=\"edge\" d=\"M120 0L120 100\"/></g>\n" &
         "<g class=\"route faded\"><path class=\"edge\" d=\"M130 0L130 100\"/></g>\n" &
-        "<g class=\"route faded\"><path class=\"edge\" d=\"M225 0L225 100\"/></g>\n"
-        ## Legend, two cells, two boxes and one box library lacks; route of each kind into dot.
+        "<g class=\"route intended\"><path class=\"edge\" d=\"M225 0L225 100\"/></g>\n"
+        ## Legend, two cells, two boxes and one box library lacks; route of three kinds into dot,
+        ##   and route library intends into box it lacks.
       suite = "suite \"Internal: Routes\":\n  test \"dot by metric\":\n    check true\n"
         ## Suite holding test of tested route.
     let
@@ -3918,15 +3919,16 @@ suiteInProc "Internal: Library map":
     check frames.mapIt(it.title) == @["∧", "∙", "d"]  # legend skipped
     check frames.mapIt(it.is_faded) == @[false, false, true]
     check routes.mapIt(it.kind) == @[KindRoute.Taken, KindRoute.Taken, KindRoute.Tested,
-        KindRoute.Faded, KindRoute.Faded]
+        KindRoute.Faded, KindRoute.Intended]
     check routes[1].ends == @[(110.0, 100.0), (140.0, 100.0)]  # last point of each line
     check routes[1].starts == @[(110.0, 0.0), (140.0, 0.0)]  # first point of each line
     check frames(map, kind = KindFrame.Cell).mapIt((it.title, it.is_faded)) == @[("★", false),
         ("☆", true)]
     check routes[2].test == "dot by metric" and routes[2].row == 11
-    check countRoutes(map) == [KindRoute.Taken: 2, KindRoute.Tested: 1, KindRoute.Faded: 2]
+    check countRoutes(map) == [KindRoute.Taken: 2, KindRoute.Tested: 1, KindRoute.Intended: 1,
+        KindRoute.Faded: 1]
     check linesStray(map).len == 0  # legend sample is no route
-    check checkRoutes(map, suite, "m.svg").len == 0  # one route library takes into each box
+    check checkRoutes(map, suite, "m.svg").len == 0  # one solid route into each box
 
 
   test "check names each break of goal: line, box, route, test and cell":
@@ -3962,12 +3964,39 @@ suiteInProc "Internal: Library map":
     check findings[7].message.startsWith("Cell feeds no line")
 
 
+  test "route library intends goes into box it lacks alone, one to each, and no test reaches it":
+    const
+      map = "<g data-ids=\"wedge\"><rect class=\"fixed\" x=\"0\" y=\"100\" width=\"50\" " &
+        "height=\"20\"/><text>∧</text></g>\n<g class=\"faded\">\n<g data-ids=\"distance\">" &
+        "<rect class=\"fixed\" x=\"200\" y=\"100\" width=\"50\" height=\"20\"/>" &
+        "<text>d</text></g>\n</g>\n<g class=\"faded\">\n<g data-ids=\"angle\">" &
+        "<rect class=\"fixed\" x=\"300\" y=\"100\" width=\"50\" height=\"20\"/>" &
+        "<text>φ</text></g>\n</g>\n" &
+        "<g class=\"route\"><path class=\"edge\" d=\"M25 0L25 100\"/></g>\n" &
+        "<g class=\"route intended\"><path class=\"edge\" d=\"M30 0L30 100\"/></g>\n" &
+        "<g class=\"route intended\"><path class=\"edge\" d=\"M210 0L210 100\"/></g>\n" &
+        "<g class=\"route intended\"><path class=\"edge\" d=\"M220 0L220 100\"/></g>\n" &
+        "<g class=\"route tested\" data-test=\"t\">\n" &
+        "<path class=\"edge\" d=\"M325 0L325 100\"/></g>\n"
+        ## Box library holds with route it intends, box it lacks with two, box it lacks with test.
+      suite = "suite \"Internal: Routes\":\n  test \"t\":\n    check true\n"
+        ## Suite holding test of tested route.
+    let findings = checkRoutes(map, suite, "m.svg")
+    checkpoint findings.mapIt(it.message).join("\n")
+    check findings.len == 4
+    check findings[0].message.startsWith("Route that test builds ends on box library lacks")
+    check findings[1].message.endsWith("draw it solid or dashed; got `∧`.")  # opaque box
+    check findings[2].message.startsWith("Box library lacks takes 2 routes library intends")
+    check findings[3].message.startsWith("Box library lacks takes 0 routes library intends")
+
+
   test "page writes state on each box, and counts boxes by state":
     let body = bodyCompletion(svg_fixture, library, "bd6b23c590d7", "https://x/p01")
     check "<g data-ids=\"distance\" data-state=\"missing\">" in body  # state on box
     check "<g data-ids=\"support\" data-state=\"composite\">" in body
     check "<dt>2/4</dt>" in body  # input not counted
     check "as <a href=\"https://x/p01\">P01</a> lays them out" in body  # P01 linked
+    check "</dt><dd>routes the library intends</dd>" in body  # each kind of route counted
     check "<td>Products</td><td>∩</td><td><code>∩</code></td><td><span class=\"chip " &
         "status\">from other operators</span></td>" in body  # row of composite box
 
