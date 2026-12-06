@@ -716,18 +716,32 @@ instead. The line opens `**Working:**`, then names what runs, how long you expec
 take, and what wakes you:
 
 ```md
-**Working:** the reviewer of #1208, about 9 min (4 to 20 min, claim 7 of its prediction), and run
-890 of `check` on `55e6ffd`, about 6 min (from its last 3 runs). Their ends wake this delegate.
+**Working:** run 890 of `check` on `55e6ffd`, about 6 min (from its last 3 runs), whose result
+wakes this delegate.
 ```
 
 The `stop` hook refuses a turn that pushed or posted and closes with neither.
 
-**Give each time in the working line as SI writes it, as `6 min`, `1 h` or `5 s`.** A subagent
-that the turn starts in the background can take a prediction with an estimate of time. Then the
-line gives the median and the range of that estimate, as `about 9 min (4 to 20 min)`. Where no
-prediction stands, as for a command, give your own estimate, with its basis in brackets. The
-`stop` hook refuses a working line that gives no time. It also refuses one that misses the median
-or the range of such a prediction.
+**Where two or more waits run, a table right above the line gives each one.** Each row gives its
+wait, its expected time, its 90% range and its basis. The line then gives the time when all of
+them end. Waits that run at once end with the longest, and waits in a row end at the sum. A table
+of one row repeats the line, so one wait takes the line alone.
+
+```md
+| Wait | Expected | 90% range | Basis |
+| --- | ---: | ---: | --- |
+| reviewer of `curator/asset-fetch` | 9 min | 4 to 18 min | claim 7 of its prediction |
+| run 890 of `check` on `55e6ffd` | 13 min | 10 to 20 min | its last 3 runs |
+
+**Working:** two waits, all ended in about 13 min (10 to 20 min). Each end wakes this delegate.
+```
+
+**Give each time as SI writes it, as `6 min`, `1 h` or `5 s`.** A subagent that the turn starts in
+the background can take a prediction with an estimate of time. Then its line or its row gives the
+median and the range of that estimate, as `about 9 min (4 to 20 min)`. Where no prediction stands,
+as for a command, give your own estimate, with its basis. The `stop` hook refuses a working line
+that gives no time, and one that misses the median or the range of such a prediction. It also
+refuses a table out of this shape, and a line that ends before the longest row.
 
 **Where the `stop` hook refuses a message, reply with a diff of each error alone.** The hook reads
 the message once it is on screen, and the message stands there. So write one `diff` block. Put
