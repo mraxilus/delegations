@@ -13,7 +13,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, options, os, strutils, tables, unittest]
+import std/[math, options, os, sequtils, strutils, tables, unittest]
 
 import ../../design/[parts, rules]
 from ../../src/dance_ontology/rotation import nil
@@ -54,6 +54,20 @@ const
   RIG_VIEWER = "rig viewer"
     ## Hold project's own name for third page, which keeps `viewer` that glossary rejects for
     ##   Explorer (Architect, 2026-10-21); taken out of string before its words are read.
+  SAMPLE = """
+let quote = '"'
+let hash = '#'
+let size = 0'u
+let tail = r"step\"
+let shown = fmt"<g class=""turn"">"
+#[ "quote
+   in block comment" ]#
+case shape
+of "Cross": discard
+let pair = {"lead": "Swan"}
+"""
+    ## Hold each form of Nim source that reader must take as Nim takes it: quote and hash as
+    ##   characters, suffix of number, raw strings, block comment, label of case branch, key.
 
 
 func replaced(source, term: string): seq[string] =
@@ -204,6 +218,15 @@ suite "Internal: Pages speak of the lead and the follow":
   var gendered: seq[string]
   for _, words in rejected:
     for word in words: gendered.add word
+
+
+  test "reader takes each literal of source as Nim reads it, and no code between them":
+    # Character literal of quote put reader out of phase in eight files, read 2026-12-06:
+    #   `draw/figure.nim` gave 89 literals where Nim reads 59, so code read as text and text
+    #   went unread.
+    const taken = literals(SAMPLE)
+    check taken.mapIt(it.said) == @["step\\", "<g class=\"turn\">", "Cross", "lead", "Swan"]
+    check taken.filterIt(it.next == ':').mapIt(it.said) == @["lead"]
 
 
   test "no string a page shows says a gendered word":
