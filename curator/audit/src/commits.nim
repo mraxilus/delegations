@@ -42,26 +42,26 @@ import ./[domains, findings]
 
 type  #  TODO: Document.
   Subject* = object  ## Define parsed commit subject.
-    kind*: string  ## Commit type, member of `TYPES`.
-    scope*: string  ## Project name or `curator`.
-    summary*: string  ## Lowercase imperative summary without final period.
+    kind*: string  ## Name commit type, member of `TYPES`.
+    scope*: string  ## Name project or `curator`.
+    summary*: string  ## Hold lowercase imperative summary without final period.
 
   Commit* = object  ## Define one commit of branch as check reads it.
-    subject*: string  ## First line of message.
-    body*: string  ## Message after subject, trailers included.
-    paths*: seq[string]  ## Paths commit touches.
+    subject*: string  ## Hold first line of message.
+    body*: string  ## Hold message after subject, trailers included.
+    paths*: seq[string]  ## List paths commit touches.
 
 
 const  #  TODO: Document.
   TYPES* = [
     "build", "chore", "ci", "docs", "feat", "fix", "perf", "refactor", "revert", "style", "test",
   ]
-    ## Commit types accepted, alphabetical.
+    ## List commit types accepted, alphabetical.
   SUBJECT_MAX* = LINE_MAX
-    ## Widest commit subject allowed, in runes: same limit as line of source (Article XI.1).
-  FILE_RECORD* = "PROVENANCE.md"  ## Record that travels in commit of its own.
+    ## Bound width of commit subject, in runes: same limit as line of source (Article XI.1).
+  FILE_RECORD* = "PROVENANCE.md"  ## Name record that travels in commit of its own.
   TERMINALS = {'.', '!', '?', ':'}
-    ## Characters body line may end on: sentence end, or colon opening list.
+    ## List characters body line may end on: sentence end, or colon opening list.
 
 
 func parseSubject*(subject: string): Option[Subject] =

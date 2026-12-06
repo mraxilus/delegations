@@ -14,12 +14,12 @@ import ./[findings, markdown]
 
 
 const WORDS_PARAGRAPH* = 25
-  ## Words paragraph must hold before second copy is finding; shorter one is phrase.
+  ## Count words paragraph must hold before second copy is finding; shorter one is phrase.
 
 
 type Paragraph* = object  ## Define one prose paragraph and where it starts.
-  text*: string  ## Words joined by single space.
-  line*: int  ## Line paragraph opens on, 1-based.
+  text*: string  ## Hold words joined by single space.
+  line*: int  ## Locate paragraph by line it opens on, 1-based.
 
 
 func paragraphs*(markdown: string): seq[Paragraph] =

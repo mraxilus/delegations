@@ -37,27 +37,27 @@ import ./[layout, tree]
 
 const  #  TODO: Document.
   ADDRESS_REPOSITORY* = "https://github.com/mraxilus/delegations"
-    ## Address of this repository, as lock names package that one of its folders holds.
-  KEY_FOLDER = "subdir="  ## Key of query naming folder of repository that package stands in.
-  MAGIC_EXCLUDE = ":(exclude)"  ## Magic of git pathspec leaving path out of what others name.
-  WIDTH_COMMIT = 9  ## Characters of commit that line shows, as records of this repository do.
+    ## Locate this repository, as lock names package that one of its folders holds.
+  KEY_FOLDER = "subdir="  ## Spell key of query naming folder of repository that package stands in.
+  MAGIC_EXCLUDE = ":(exclude)"  ## Spell magic of git pathspec leaving path out of what others name.
+  WIDTH_COMMIT = 9  ## Count characters of commit that line shows, as records of this repository do.
 
 
 type  #  TODO: Document.
   Locked* = object  ## Define one item of lock that names folder of this repository.
-    lock*: string  ## Lock holding item, repository-relative.
-    name*: string  ## Name of item, as lock keys it.
-    folder*: string  ## Folder of this repository item names, from `subdir` of its address.
-    commit*: string  ## Commit item holds, as lock writes it.
+    lock*: string  ## Locate lock holding item, repository-relative.
+    name*: string  ## Name item, as lock keys it.
+    folder*: string  ## Name folder of this repository item names, from `subdir` of its address.
+    commit*: string  ## Name commit item holds, as lock writes it.
 
   Lag* = object  ## Define what base did to folder of locked item since its commit.
-    locked*: Locked  ## Item of lock.
+    locked*: Locked  ## Hold item of lock.
     count*: Option[int]
-      ## Commits of base that changed folder outside its records since commit of item; none
+      ## Count commits of base that changed folder outside its records since commit of item; none
       ##   where git cannot count.
-    is_held*: bool  ## Base holds folder.
+    is_held*: bool  ## Tell whether base holds folder.
     gone*: Option[string]
-      ## Last commit of base that changed folder it no longer holds, short; none where base
+      ## Name last commit of base that changed folder it no longer holds, short; none where base
       ##   holds folder, or git names none.
 
 

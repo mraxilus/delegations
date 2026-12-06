@@ -9,12 +9,12 @@ import ./fixtures
 
 const  #  TODO: Document.
   FONT_FACE = "@font-face { src: url(NotoSans-Regular.ttf); }"
-    ## Page line naming one store font face, Noto Sans, which maps no arrow.
+    ## Hold page line naming one store font face, Noto Sans, which maps no arrow.
   MATH = "@font-face { src: url(NotoSansMath-Regular.ttf); }"
-    ## Page line naming Noto Sans Math, which maps arrows Noto Sans lacks.
-  PAGE = DIRECTORY_ALPHA & "/pages/index.html"  ## Page fixture project carries.
+    ## Hold page line naming Noto Sans Math, which maps arrows Noto Sans lacks.
+  PAGE = DIRECTORY_ALPHA & "/pages/index.html"  ## Locate page fixture project carries.
   SAMPLES_FLOOR = 100
-    ## Fewest range bounds law below must sample; guard skipping nearly all of them fails.
+    ## Count fewest range bounds law below must sample; guard skipping nearly all of them fails.
 
 
 func ranges(file: string): seq[Slice[int]] =

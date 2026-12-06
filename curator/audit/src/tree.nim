@@ -58,7 +58,7 @@ proc checkoutAt*(root, directory: string): Option[string] =
 
 
 proc setPathHooks*(root: string) =
-  ## Point `core.hooksPath` of checkout at `DIRECTORY_HOOKS` where git names other path or none.
+  ## Set `core.hooksPath` of checkout to `DIRECTORY_HOOKS` where git names other path or none.
   ##   Each verb of koch calls it, so each harness running koch gets git hooks, and none has to
   ##     remember step, as Architect ruled on #891.
   ##   Read comes first, and write only where value differs, so hooks running at once take no

@@ -20,20 +20,20 @@ import ./[findings, markdown, provenance, record]
 
 const  #  TODO: Document.
   PATHS_PROMPT* = ["AGENTS.md", "CONTRIBUTOR.md", "COORDINATOR.md", "CURATOR.md"]
-    ## Files that open new delegates: entry file each harness reads first, and file of each role.
+    ## List files opening new delegates: entry file each harness reads first, and file of each role.
   PATHS_ROLE* = ["CONTRIBUTOR.md", "COORDINATOR.md", "CURATOR.md"]
-    ## Files of roles, each holding reading order of its role under `HEADING_READ`.
+    ## List files of roles, each holding reading order of its role under `HEADING_READ`.
   HEADING_READ* = "## Read first, in this order"
-    ## Heading of reading order of each role file; `start` prints that section from there.
+    ## Spell heading of reading order of each role file; `start` prints that section from there.
   BYTES_PROMPT* = 40_000
-    ## Bytes prompt may hold; ceiling guards runaway growth, never trims by length alone.
+    ## Bound bytes prompt may hold; ceiling guards runaway growth, never trims by length alone.
     ## Number is Architect's.
   WORDS_DIARY* = ["issue", "issues", "pull request", "pull requests", "run", "runs"]
-    ## Words that, followed by number, name one incident rather than rule.
+    ## List words that, followed by number, name one incident rather than rule.
 
 
 func withoutSpans(line: string): string =
-  ## Blank backticked spans, so example in code passes.
+  ## Clear backticked spans, so example in code passes.
   var is_inside = false
   for c in line:
     if c == '`': is_inside = not is_inside

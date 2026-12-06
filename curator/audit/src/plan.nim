@@ -43,20 +43,20 @@ import ./[
 
 
 const  #  TODO: Document.
-  FILES_CHECKER* = ["koch.nim", "koch.nim.cfg"]  ## Root files driving every project's checks.
+  FILES_CHECKER* = ["koch.nim", "koch.nim.cfg"]  ## List root files driving every project's checks.
   DAYS_RECENT* = 7
-    ## Window `--recent` looks back over, matching weekly cron in `check.yml`. Both are named
+    ## Count days `--recent` looks back over, matching weekly cron in `check.yml`. Both are named
     ## once; changing one means changing other, which CURATOR.md duty 9 says.
   DIRECTORY_CHECKER* = DIRECTORY_DRIVER & "/src"
-    ## Check sources driving every project; same folder as driver project, by coincidence
-    ## of koch compiling exactly what it drives.
+    ## Name folder of check sources driving every project; same folder as driver project, by
+    ## coincidence of koch compiling exactly what it drives.
   FILES_KNOLLER* = [DIRECTORY_KNOLLER & "/src", DIRECTORY_KNOLLER & "/knoller.nimble"]
-    ## Sources and nimble file of package driver imports by path; folder covers what it holds.
+    ## List sources and nimble file of package driver imports by path; folder covers what it holds.
 
 
 type Job* = object  ## Define one project to compile, with compiler it pins.
-  directory*: string  ## Project directory, repository-relative.
-  pin*: string  ## Exact Nim version, or commit, from project's nimble file.
+  directory*: string  ## Name project directory, repository-relative.
+  pin*: string  ## Name exact Nim version, or commit, from project's nimble file.
 
 
 func kind*(job: Job): string =
