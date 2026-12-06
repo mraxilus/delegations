@@ -85,6 +85,7 @@ const CITATIONS*: array[Rule, string] = [
   Rule.FormComment: "VI.10",
   Rule.OutlineDoc: "VI.2",
   Rule.SummaryDoc: "VI.1",
+  Rule.VerbDoc: "VI.1",
   Rule.ValueMessage: "IV.4",
   Rule.BracesInterpolation: "STYLE.md §3",
   Rule.EchoMessage: "IV.4",
