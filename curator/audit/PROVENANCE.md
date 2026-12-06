@@ -1932,9 +1932,8 @@ is the failure it exists to catch.
   So the ledger reads the events of each issue that it would name, at the cost of one read each.
   It passes an issue with a `reopened` event after the merge, and still names one opened again
   before it. Verified by hand through a stub for `gh` and real `jq` 1.7, 2026-10-03.
-- Cost: about 30 runner-minutes a month. Public repositories draw on no allowance, so this is
-  free while the repository is public. A private one pays: 1,909 of 2,000 free minutes were
-  measured used while this repository was private.
+- Cost: about 30 runner-minutes a month, free while the repository is public. A private one
+  pays, and this repository used 1,909 of 2,000 free minutes while it was private.
 
 **The ledger names an issue titled as a commit.** A title is a fact that GitHub records, so the
 convention is a check, and never a carried rule. The convention sits in each issue template,
@@ -4766,8 +4765,9 @@ the runner rather than by a curator who reads.
   module calls is not one. A suite counts as a caller, because the pure rules here are covered
   by calls from their suites. Mentions are counted as identifier runs rather than as
   whitespace words, because `tree.auditTree` is a call exactly as `auditTree(tree)` is.
-- Each source is counted once, and every export reads those counts. A scan of every source for
-  each export took half of the static pass (Figures).
+- Each source is counted once, and every export reads those counts. Rejected: a scan of every
+  source for each export. Inside koch on 2026-09-24, the static pass took 1.82 s to 1.97 s with
+  it, and 0.98 s to 1.15 s with one read.
 - A routine opens with any keyword of a routine, `method` among them (`ROUTINES`). Verified by
   `suites/test_checker.nim`: an exported routine of each keyword reads, and its `*` drops where
   its own module calls it.
@@ -4815,13 +4815,11 @@ a hand-written copy drifts from it. So `audit.nim` names no module order.
 
 ## Figures
 
-The machine for these figures is a four-core Intel Xeon 2.10 GHz container, on Nim 2.2.12,
-2026-09-24, timed with `date +%s.%N`. Warm means that koch and the test binaries were already
-compiled. Each "before" figure is `origin/main` at `8a05673`, on the same machine and date.
+Warm means that koch and the test binaries were already compiled.
 
 **The static pass costs about twelve seconds.** Warm `nim r koch check-files` took a median of
 11.85 s over five consecutive runs, from 11.46 s to 13.44 s. That was at `7ca14393a` on
-2026-11-12, with Nim 2.4.0, on a four-core Intel Xeon 2.10 GHz container as above. The documents
+2026-11-12, with Nim 2.4.0, on a four-core Intel Xeon 2.10 GHz container. The documents
 name no figure for it. They say that the static checks are cheap next to the jobs that compile
 and test, which is what the order of `koch check` rests on.
 
@@ -4829,9 +4827,6 @@ and test, which is what the order of `koch check` rests on.
   at its first run. So the static pass costs about as much as the suites of the checker itself.
 - Assumed: the suites of `dance_ontology` and `pga_visualiser`, and each driven check, take
   minutes, so the static pass is cheap next to them.
-- The dead-export rule reads each source once. Rejected: a scan of every source for each export.
-  On 2026-09-24 inside koch, the static pass took 0.98 s to 1.15 s with one read, and 1.82 s to
-  1.97 s with the scan.
 
 **The check of citations costs about half a second of the static pass.** Warm
 `nim r koch check-files` took 12.63 s, 12.82 s and 13.14 s at `9445bbdc7`, which holds the check. It
@@ -4852,11 +4847,10 @@ at `b033bae0d`, inside the spread of each set of three runs. The runs alternated
 Nim 2.4.0 on the container above, timed with `date +%s.%N`. Inside one process on 2026-11-15, timed
 with `std/monotimes`, the check of paths took about 180 ms, and that of drivers about 40 ms.
 
-**A branch that changes the checker costs one project, and not every project.** On 2026-09-24,
-warm `nim r koch check` took 5.07 s, 5.07 s and 4.99 s over three consecutive runs. With the
-suite build of `curator/audit` removed first, it took 8.1 s. Before, with one comment added to a
-check module, it took 32.9 s and 32.6 s warm, and 49.2 s cold. `koch list-projects` holds one
-row on such a branch, so the figure covers the suites of `curator/audit` and the static pass.
+**A branch that changes the checker costs one project, and not every project.** `koch
+list-projects` holds one row on such a branch, so `koch check` runs the suites of `curator/audit`
+and the static pass alone. A change to records alone costs the static pass, and a change to one
+project adds its suites. An unscoped run pays every project, and no current figure gives it.
 
 **The second tree costs a build of koch where the checker moved, and no time that shows warm.**
 Measured on 2026-11-15, in a throwaway clone at `d4e302682`, on the four-core Intel Xeon 2.10 GHz
@@ -4880,20 +4874,9 @@ at a load average from 0.5 to 1.0.
 - Unmeasured: a first run that restores the state of a project in the second tree. It costs once
   what that restore costs in the checkout.
 
-**The suites of `curator/audit` cost their compile, and almost nothing to run.** On 2026-09-24,
-each suite compiled alone in 0.8 s to 1.2 s warm, and the run of every suite binary took 2.1 s.
-Joined, `nim r koch test curator/audit` took 3.8 s to 4.2 s warm, against 31.9 s before.
-
-These two are the pair for scoping. A change to records alone costs the static pass, and a
-change to one project adds the suites of that project. An unscoped run pays every project.
-
-**Matrix jobs run in parallel.** Verified on the runner, 2026-09-06: three `test` jobs started
-within one second, and finished at 16 s, 52 s and 121 s. So the phase took 121 s rather than the 189
-s of their sum. The saving is the sum minus the slowest, so it grows as projects arrive.
-
-Cost from the same run: matrix jobs cannot start until `list-projects` reports. That puts 16 s
-between the start of the run and the first `test` job. That is a floor on every run, and the
-price of a matrix computed in tested Nim rather than in shell.
+**Matrix jobs run in parallel, so the phase costs its slowest job** (Scoped checks, the weekly
+run). Cost: they start once `list-projects` reports, 16 s into a run on the runner on 2026-09-06.
+That floor is the price of a matrix computed in tested Nim rather than in shell.
 
 ## Runner caches
 
