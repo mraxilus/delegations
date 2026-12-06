@@ -45,9 +45,16 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## pa jufra poi na mulno to le cimoi pixra toi
     ##   .i zo le cu krasi pa sumti poi na mulno
   WAIT_MOST = 600  ## lo klani be lo nu le cipra cu denpa pa se tcidu ta'i pa pixra
+  WIDTH_PHONE = "390px"  ## le ni ganra be le korbi pe le fonxa to le mumoi pixra toi
+  HEIGHT_PHONE = "734px"  ## le ni clani be le korbi pe le fonxa to le mumoi pixra toi
+  WIDTH_WIDE = "800px"  ## le ni ganra be le korbi ca lo nu le fonxa cu se carna
+  FRAMES_STILL = 3  ## lo klani be lo pixra poi le korbi cu na muvdu ze'a ke'a
 
 
-let DOCUMENT {.nodecl, importc: "document".}: JsObject
+let
+  DOCUMENT {.nodecl, importc: "document".}: JsObject
+  SELF {.nodecl, importc: "self".}: JsObject
+    ## le stuzi pe le papri ge'u zi'e poi le papri pe le korbi cu jarco re fancu ne'i ke'a
 
 
 proc queryAll(selector: cstring): seq[JsObject]
@@ -112,6 +119,26 @@ proc stored(): cstring {.importjs: "(function() { try { return localStorage.getI
 proc forgotten() {.importjs: "(function() { try { localStorage.removeItem(" &
     "'ricysoho-language'); } catch (e) {} })()".}
   ## vimcu le bangu poi le papri pu ralte ke'a
+proc isFramed(): bool {.importjs: "(window.parent !== window)".}
+  ## jdice lo du'u le papri cu zvati pa korbi pe le cipra
+proc isReadyFramed(frame: JsObject): bool {.importjs: "(function(f) { " &
+    "var w = f.contentWindow; return !!(w && w.isSettled && w.isSettled()); })(#)".}
+  ## jdice lo du'u le papri pe le korbi cu pixra lo se tcidu pe le ca selci'a
+proc drawnFramed(frame: JsObject, text: cstring) {.importjs: "#.contentWindow.drawnText(#)".}
+  ## pixra `text` ne'i le papri pe le korbi
+proc wordFramed(frame: JsObject, text: cstring): JsObject {.importjs: "(function(f, t) { " &
+    "return Array.from(f.contentDocument.getElementById('editor').querySelectorAll(" &
+    "'[data-w]')).find(" &
+    "function(n) { return n.textContent === t; }) || null; })(#, #)".}
+  ## le valsi pe le papri pe le korbi poi du `text`
+proc scrolledFramed(frame: JsObject, top: int) {.importjs: "#.contentWindow.scrollTo(0, #)".}
+  ## muvdu le papri pe le korbi fi `top`
+proc scrollFramed(frame: JsObject): float {.importjs: "#.contentWindow.scrollY".}
+  ## le ni le papri pe le korbi cu muvdu
+proc positionFramed(frame: JsObject, selector: cstring): cstring {.importjs: "(function(f, s) { " &
+    "var n = f.contentDocument.querySelector(s); " &
+    "return n ? f.contentWindow.getComputedStyle(n).position : ''; })(#, #)".}
+  ## le selci'a pe `position` pe le dacti poi mapti `selector` ne'i le korbi
 
 
 proc hovered(node: JsObject) = node.crossed("mouse")
@@ -196,6 +223,44 @@ proc settled() {.async.} =
   for k in 0 ..< WAIT_MOST:
     if not isAsking() and not current().is_moved: return
     await nextFrame()
+
+
+proc settledFramed(frame: JsObject) {.async.} =
+  ## denpa lo nu le papri pe le korbi cu pixra lo se tcidu pe le ca selci'a
+  for k in 0 ..< WAIT_MOST:
+    if frame.isReadyFramed: return
+    await nextFrame()
+
+
+proc stilled(frame: JsObject) {.async.} =
+  ## denpa lo nu le papri pe le korbi cu sisti lo nu muvdu
+  ##   .i le cipra cu denpa ji'a lo nu le papri cu cfari lo nu muvdu
+  var (last, same) = (-1.0, 0)
+  for k in 0 ..< WAIT_MOST:
+    await nextFrame()
+    let scroll = frame.scrollFramed
+    if scroll == last: inc same else: same = 0
+    last = scroll
+    if k >= FRAMES_STILL * 2 and same >= FRAMES_STILL: return
+
+
+proc isAboveFramed(frame: JsObject, text: cstring): bool =
+  ## jdice lo du'u le valsi poi du `text` cu zvati lo gapru be le karda ne'i le korbi
+  let
+    node = frame.wordFramed(text)
+    card = frame.contentDocument.querySelector("#lesson .card")
+  if node.isNull or card.isNull: return false
+  let (word, sheet) = (node.getBoundingClientRect(), card.getBoundingClientRect())
+  scrollAbove(word.top.to(float), word.bottom.to(float), sheet.top.to(float)).isNone
+
+
+proc runFramed() =
+  ## pilno le papri ne'i pa korbi pe le cipra gi'e jarco re fancu le cipra
+  ##   .i le cipra pe le korbi cu pilno `drawnText` .e `isSettled`
+  wiredPage()
+  started(scriptText())
+  SELF.drawnText = proc(text: cstring) = drawn(text.toModel(true), none((int, int, bool)))
+  SELF.isSettled = proc(): bool = not isAsking() and not current().is_moved
 
 
 proc runSuite() {.async.} =
@@ -758,6 +823,33 @@ proc runSuite() {.async.} =
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   ended "Touch over word, row or box changes nothing, so tap acts, and mouse over each marks it"
 
+  # le papri cu zvati pa korbi poi mintu le fonxa pe le mumoi pixra
+  let frame = DOCUMENT.createElement("iframe")
+  frame.style.width = cstring(WIDTH_PHONE)
+  frame.style.height = cstring(HEIGHT_PHONE)
+  frame.src = cstring("/")
+  DOCUMENT.body.append(frame)
+  await frame.settledFramed
+  frame.drawnFramed(cstring(TEXT_RELATIVE))
+  await frame.settledFramed
+  expectThat not frame.wordFramed("plise").isNull, "page in frame of phone reads text"
+  frame.scrolledFramed(0)
+  discard frame.wordFramed("plise").click()
+  await frame.stilled
+  expectThat frame.positionFramed("#lesson .card") == "fixed", "card of phone is sheet"
+  expectThat frame.isAboveFramed("plise"), "tap on low word scrolls it above sheet"
+  frame.style.width = cstring(WIDTH_WIDE)
+  await frame.stilled
+  frame.scrolledFramed(0)
+  await frame.stilled
+  expectThat frame.positionFramed("#lesson .card") != "fixed",
+      "card of wide page stands beside text"
+  frame.style.width = cstring(WIDTH_PHONE)
+  await frame.stilled
+  expectThat frame.isAboveFramed("plise"), "turn of phone back to narrow scrolls word above sheet"
+  frame.remove()
+  ended "On phone, tap and turn of phone each bring chosen word above sheet"
+
   reportEnd(if countFailures() > 0: 1 else: 0)
 
 
@@ -765,4 +857,5 @@ proc runSuite() {.async.} =
 #   .i le gunka noi selkra le vi samtci cu spuda le papri po'o to `text_layers.nim` toi
 if DOCUMENT.jsTypeOf != "undefined":
   initReporter()
-  discard runSuite()
+  if isFramed(): runFramed()
+  else: discard runSuite()
