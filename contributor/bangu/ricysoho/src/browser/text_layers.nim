@@ -2155,7 +2155,12 @@ proc took(model: Model) =
   ##   .i ku'i ri na basti pa se tcidu poi na muvdu
   if IS_COMPOSING: return
   if model.text == CURRENT.text:
+    # pa se tcidu pe le mintu selci'a cu ralte le se cuxna mu'u lo nu tcidu fi `NIF` mu'i le tricu
+    #   .i le se tcidu pe pa muvdu selci'a cu cenba lo stuna'u
+    #   .i se ki'u bo ri ralte no da
+    let key = if DRAWING.isNil or CURRENT.is_moved: none(Key) else: DRAWING.clicked
     drawn(model, selectionOffsets())
+    if key.isSome and not DRAWING.isNil: DRAWING.picked(key.get)
     return
   if not CURRENT.is_moved: return
   let (low, high, inserted) = diff(model.text, CURRENT.text)
@@ -2221,8 +2226,6 @@ proc started*(script: cstring) =
 
 #[ ni'o ni'o ni'o lo se zukte pe le papri pe lo nu ciska ]#
 
-proc clickedOn(node: JsObject) {.importjs: "#.click()".}
-  ## samcu'a `node` ta'i le samtci
 proc stored(): cstring {.importjs: "(function() { try { return localStorage.getItem(" &
     "'ricysoho-language') || ''; } catch (e) { return ''; } })()".}
   ## le bangu poi le papri pu cuxna ke'a .a lo kunti selci'a
@@ -2493,6 +2496,13 @@ proc wiredStructure() =
     boxes.listened(name, proc(event: JsObject) = pointed(nil, false))
 
 
+proc flipped(toggle: JsObject) =
+  ## cenba le batke ta'i pa nu cenba po'o gi'e na samcu'a ke'a
+  ##   .i pa nu samcu'a poi zvati lo bartu be le karda cu ganlo le karda to `wiredControls` toi
+  toggle.checked = not toggle.checked.to(bool)
+  toggle.changedOn
+
+
 proc problemNext() =
   ## cuxna le srera poi lidne le se cuxna .a le pamoi srera
   ##   .i le cuxna cu jarco le karda be le srera gi'e muvdu le valsi fi le se viska
@@ -2527,12 +2537,8 @@ proc removed(view: View, index: int) =
 
 proc shownInStructure() =
   ## jarco le tricu pe le jufra poi vasru le srera poi se cuxna
-  ##   .i pa nu samcu'a le batke pe le tricu cu ganlo le karda
-  ##   .i se ki'u bo le papri cu cenba le batke ta'i pa nu cenba po'o
   let toggle = byId("show-structure")
-  if not toggle.checked.to(bool):
-    toggle.checked = true
-    toggle.changedOn
+  if not toggle.checked.to(bool): toggle.flipped
   structured()
   let panel = byId("structure")
   if not panel.isNull: panel.scrolledIntoView
@@ -2541,11 +2547,11 @@ proc shownInStructure() =
 proc acted(action: Action) =
   ## zukte le se zukte poi pa batke .a pa nu danre cu cpedu ke'a
   case action
-  of Action.Places: byId("show-places").clickedOn
-  of Action.Bars: byId("show-bars").clickedOn
-  of Action.Glosses: byId("show-english").clickedOn
-  of Action.Classes: byId("show-gloss").clickedOn
-  of Action.Structure: byId("show-structure").clickedOn
+  of Action.Places: byId("show-places").flipped
+  of Action.Bars: byId("show-bars").flipped
+  of Action.Glosses: byId("show-english").flipped
+  of Action.Classes: byId("show-gloss").flipped
+  of Action.Structure: byId("show-structure").flipped
   of Action.Labels:
     spoke(if LANGUAGE_SHOWN == Language.English: Language.Lojban else: Language.English)
   of Action.Wider: widened()
