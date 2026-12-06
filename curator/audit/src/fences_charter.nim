@@ -15,6 +15,8 @@
 ##
 ##   Cost: finding of body that rule reports at line of routine drops with wrapper.
 ##   Cost: checks of audit alone, as acronyms, read no fence; checks here are those of knoller.
+##   Cost: fence takes X.9 through `checkFormatting` of knoller, which static pass runs on no
+##     module yet (`form.nim`), so example of charter meets rule before code that copies it.
 ##   Cost: fence of Nim outside charter, as in change of project, stays unread, since ruling
 ##     covers charter alone, and such fence may show code before change on purpose.
 
