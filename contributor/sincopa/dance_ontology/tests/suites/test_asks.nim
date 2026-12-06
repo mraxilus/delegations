@@ -700,6 +700,9 @@ suite "Internal: Simulation against Reference":
     #      two end edges end at swan: 24 cards.
     #    Red as asked before, read 2026-11-26: no moving card named its swan.  Red too with pair
     #      read off turn of manner's own dancer, on 12 cards, read same day.
+    #    Turns of each card where follow turns are held to its swan's own, so law reads sign of
+    #      swan too.
+    #    Red with those turns negated, read 2026-12-06: 12 cards failed.
     var
       question_by_key = initTable[string, Question]()
       swans, others = 0
@@ -721,6 +724,7 @@ suite "Internal: Simulation against Reference":
           let swan = ask_by_key[&"{still}{STEPS.find(wind) + 1:02}"]
           check swan.straight.isSome
           check question.straight == swan.straight
+          if question.who == Body.Two: check question.turns == swan.turns
           inc swans
     check swans == 24
     check others == 32
