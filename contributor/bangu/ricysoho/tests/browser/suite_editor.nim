@@ -643,6 +643,8 @@ proc runSuite() {.async.} =
   await settled()
   let
     labeled = [(Category.Selbri, wordAt("viska"), "see", "selbri"),
+        (Category.Tanru, wordAt("melbi"), "nest", "tanru"),
+        (Category.Unit, wordAt("melbi"), "beautiful", "tanru pagbu"),
         (Category.Bridi, wordAt("mi"), "see", "bridi"),
         (Category.Clause, wordAt("poi"), "restrictive clause", "poi"),
         (Category.Abstraction, wordAt("nu"), "event abstract", "nu"),
@@ -676,8 +678,11 @@ proc runSuite() {.async.} =
       "last part of bridi offers no later part"
   editor.keyed("ArrowRight", "ArrowRight", true, false)
   expectThat chosenSpan() == (sighted, sighted), "Alt+→ on last part keeps it"
+  expectThat not editor.keyedKept("ArrowRight", "ArrowRight", true),
+      "on last part, page still takes Alt+→ from browser, so one press too many stays on page"
   discard DOCUMENT.querySelector("#lesson [data-action=\"Earlier\"]").click()
-  expectThat chosenSpan() == (seeing, seeing), "button of earlier part goes back to viska"
+  expectThat chosenSpan() == (seeing, seeing) and chosenKey().startsWith("b"),
+      "button of earlier part goes back to bar that holds viska alone"
   # ro valsi cu se cipra
   var moves = 0
   for word in 0 ..< current().words.len:
@@ -690,6 +695,10 @@ proc runSuite() {.async.} =
     expectThat later[0] > part[1], "later part starts after part of word " & $word
     editor.keyed("ArrowLeft", "ArrowLeft", true, false)
     expectThat chosenSpan() == part, "earlier part of later part is part of word " & $word
+    let back = chosenKey()
+    editor.keyed("ArrowRight", "ArrowRight", true, false)
+    editor.keyed("ArrowLeft", "ArrowLeft", true, false)
+    expectThat chosenKey() == back, "Alt+→ then Alt+← gives back same key, from word " & $word
   expectThat moves >= MOVES_LEAST, "Alt+→ moves from enough words; got " & $moves
   let first = DOCUMENT.querySelector("#editor [data-w=\"0\"]")
   first.clickedMouse
