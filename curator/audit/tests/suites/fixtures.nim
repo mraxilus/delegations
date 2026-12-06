@@ -171,7 +171,7 @@ its 90% range.
 | 7 | The cost on the line `**Subagent:**` of the reflection. |
 | 8 | The minutes on the line `**Subagent:**` of the reflection. |
 
-**Working:** a timer of 5 seconds wakes this delegate, and the next turn starts the builder.
+**Working:** a timer of 5 s wakes this delegate, and the next turn starts the builder.
 """
     ## Hold block of builder of #1050 in layout of comment 7200557915 on #1028, which design of
     ##   tables rules, word for word, with lines of subagent and basis that its example leaves out;
