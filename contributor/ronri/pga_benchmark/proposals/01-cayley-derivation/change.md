@@ -164,10 +164,10 @@ func constructInner(cayley: Cayley2D): Cayley2D {.compileTime.} =
       if m.grade == n.grade: result[m][n] = cayley[m][n]
 
 
-func constructProductExteriorAtPin(
+func constructProductExteriorDirect(
   complements: Chiral[Cayley1D], spatiality: Spatiality
 ): Cayley2D {.compileTime.} =
-  ## Construct Cayley table for exterior/(anti)wedge product, as constructor at pin.
+  ## Construct Cayley table for exterior/(anti)wedge product directly, as reference for its route.
   for m in Basis:
     for n in Basis:
       # Retrieve product reduction if not degenerate.
@@ -191,13 +191,13 @@ func constructProductExteriorAtPin(
       )
 
 
-func constructDualAtPin(
+func constructDualDirect(
   exomorphisms: Spatial[Cayley1D],
   complements: Chiral[Cayley1D],
   spatiality: Spatiality,
   chirality: Chirality,
 ): Cayley1D {.compileTime.} =
-  ## Construct Cayley table for left/right (anti)dual, as constructor at pin.
+  ## Construct Cayley table for left/right (anti)dual directly, as reference for its route.
   let
     exomorphism = case spatiality
       of Spatiality.Base: exomorphisms.base
@@ -218,26 +218,26 @@ func constructDualAtPin(
     )]
 
 
-func constructDualsAtPin(spatiality: Spatiality): Chiral[Cayley1D] {.compileTime.} =
-  ## Construct left and right (anti)dual by constructor at pin, one call each.
+func constructDualsDirect(spatiality: Spatiality): Chiral[Cayley1D] {.compileTime.} =
+  ## Construct left and right (anti)dual by direct constructor, one call each.
   Chiral[Cayley1D](
-    left: constructDualAtPin(
+    left: constructDualDirect(
       CAYLEYS_EXOMORPHISM_METRIC, CAYLEYS_COMPLEMENT, spatiality, Chirality.Left
     ),
-    right: constructDualAtPin(
+    right: constructDualDirect(
       CAYLEYS_EXOMORPHISM_METRIC, CAYLEYS_COMPLEMENT, spatiality, Chirality.Right
     ),
   )
 
 
-func constructProductTransitionalAtPin(
+func constructProductTransitionalDirect(
   order: Order;
   complement, dual: Cayley1D;
   wedges: Spatial[Cayley2D];
   chirality: Chirality;
   spatiality: Spatiality
 ): Cayley2D {.compileTime.} =
-  ## Construct Cayley table for selected order of transitional product, as direct sum at pin.
+  ## Construct Cayley table for selected order of transitional product, as direct sum.
   ##   I.e. 𝐚 ⩓ₖ 𝐛 = Σ (𝐜̲ ∨ 𝐚) ∧ (𝐛 ∨ 𝐜★) where gr 𝐜 = k,
   ##     and 𝐚 ⩔ₖ 𝐛 = Σ (𝐜̲ ∧ 𝐚) ∨ (𝐛 ∧ 𝐜☆) where n − gr 𝐜 = k.
 
@@ -299,13 +299,13 @@ func constructProductTransitionalAtPin(
         result[m][n].add BasisSigned(basis: product_center.basis, is_negated: is_negated)
 
 
-func constructProductInteriorAtPin(
+func constructProductInteriorDirect(
   duals: Spatial[Chiral[Cayley1D]];
   wedges: Spatial[Cayley2D];
   space_dual, space_wedge: Spatiality;
   chirality: Chirality
 ): Cayley2D {.compileTime.} =
-  ## Construct Cayley table for specific interior product, as constructor at pin.
+  ## Construct Cayley table for specific interior product directly, as reference for its route.
   let
     dual = case space_dual
       of Spatiality.Base:
@@ -346,10 +346,10 @@ func constructProductInteriorAtPin(
         )
 
 
-func constructProductInteriorAtPin(
+func constructProductInteriorDirect(
   wedges_trans: array[Order, Cayley2D], spatiality: Spatiality, as_inner = false
 ): Cayley2D {.compileTime.} =
-  ## Construct interior or inner product from transwedge, as constructor at pin.
+  ## Construct interior or inner product from transwedge directly, as reference for its route.
   ##   I.e. 𝐚 ∨ 𝐛★ = 𝐛 ⩓ₖ 𝐚 where k = gr 𝐛, or 𝐚 ∙ 𝐛 = 𝐚 ⩓ₖ 𝐛 where k = gr 𝐚 = gr 𝐛.
   ##   Space must agree with transwedges, by antigrade for ⩔ₖ.
   for k in Order:
@@ -369,22 +369,22 @@ func constructProductInteriorAtPin(
           result[n][m].add(wedges_trans[k][m][n])
 
 
-func constructProductsInteriorAtPin(
+func constructProductsInteriorDirect(
   space_dual, space_wedge: Spatiality
 ): Chiral[Cayley2D] {.compileTime.} =
-  ## Construct left and right interior product by constructor at pin, one call each.
+  ## Construct left and right interior product by direct constructor, one call each.
   Chiral[Cayley2D](
-    left: constructProductInteriorAtPin(
+    left: constructProductInteriorDirect(
       CAYLEYS_DUAL, CAYLEYS_WEDGE, space_dual, space_wedge, Chirality.Left
     ),
-    right: constructProductInteriorAtPin(
+    right: constructProductInteriorDirect(
       CAYLEYS_DUAL, CAYLEYS_WEDGE, space_dual, space_wedge, Chirality.Right
     ),
   )
 
 
-func constructReverseAtPin(spatiality: Spatiality): Cayley1D {.compileTime.} =
-  ## Construct Cayley table for (anti)reverse, as constructor at pin.
+func constructReverseDirect(spatiality: Spatiality): Cayley1D {.compileTime.} =
+  ## Construct Cayley table for (anti)reverse directly, as reference for its route.
   ##   I.e. (−1)^(k(k−1)/2) 𝐮 where k = gr 𝐮, or k = n − gr 𝐮 for antireverse.
   for b in Basis:
     let
@@ -474,13 +474,13 @@ func constructPartsByFactors(): Partial[Formal[Cayley1D]] {.compileTime.} =
 
 
 func countCellsDifferingTranswedges(spatiality: Spatiality): int {.compileTime.} =
-  ## Count cells whose net terms differ between each order of library and direct sum at pin.
+  ## Count cells whose net terms differ between each order of library and direct sum.
   ##   Compares order by order, since Nim 2.4.0 at 6D stops on constant of one family alone.
   let dual = case spatiality
     of Spatiality.Base: CAYLEYS_DUAL.base.right
     of Spatiality.Anti: CAYLEYS_DUAL.anti.right
   for order in Order:
-    let reference = constructProductTransitionalAtPin(
+    let reference = constructProductTransitionalDirect(
       order,
       CAYLEYS_COMPLEMENT.left,
       dual,
@@ -522,10 +522,10 @@ func constructDotByMetric(exomorphism: Cayley1D, unit: Basis): Cayley2D {.compil
 
 
 func constructProductGeometricBySum(
-  spatiality: Spatiality, as_pin = false
+  spatiality: Spatiality, as_direct = false
 ): Cayley2D {.compileTime.} =
   ## Construct (anti)product as signed sum of transwedge orders, i.e. Σ (−1)^(k(k−1)/2) 𝐚 ⩓ₖ 𝐛.
-  ##   Reads orders of library, or direct sums at pin where `as_pin`.
+  ##   Reads orders of library, or direct sums where `as_direct`.
   let dual = case spatiality
     of Spatiality.Base: CAYLEYS_DUAL.base.right
     of Spatiality.Anti: CAYLEYS_DUAL.anti.right
@@ -534,8 +534,8 @@ func constructProductGeometricBySum(
       k = int(order)
       is_negated = (k * (k - 1) div 2 and 1) == 1
       cayley =
-        if as_pin:
-          constructProductTransitionalAtPin(
+        if as_direct:
+          constructProductTransitionalDirect(
             order,
             CAYLEYS_COMPLEMENT.left,
             dual,
@@ -559,7 +559,6 @@ func constructProductGeometricBySum(
 func constructNormsSquaredByPart(): Partial[Formal[Cayley2D]] {.compileTime.} =
   ## Construct each squared norm as its part times itself, i.e. ‖𝐮‖●² = 𝐮●ᵀ𝐮●.
   ##   Bulk norms land on 𝟏, weight norms on 𝟙.
-
   func constructNormSquared(part: Cayley1D, unit: Basis): Cayley2D {.compileTime.} =
     ## Construct squared norm of one part, over each pair of operands it maps onto one basis.
     var preimages: array[Basis, seq[BasisSigned]]
@@ -610,9 +609,10 @@ func constructReverseByWedge(): Cayley1D {.compileTime.} =
 
 suite "Internal: Cayley routes":
   #  Hold each route of library map into each Cayley table, one test for each route.
-  #    Route at pin is constructor this change replaces, held as test code.
+  #    Direct constructor builds table by its own rule, as reference for library's route.
   #    Compare by net terms of each cell, i.e. same bases with signs summed, zero sums dropped.
-  #      Conjugate ⩔ₖ keeps pairs of cancelling terms in other order than direct sum at pin.
+  #      Two routes can hold terms in other order, or pairs of terms that cancel.
+  #      Conjugate ⩔ₖ holds terms of direct sum in other order, in some cells of CGA.
   #    Compare in compile-time functions, as count of differing cells.
   #      Nim 2.4.0 at 6D stops on constant of one transwedge family alone.
   #    Route that holds in one algebra alone skips in other, as map colours it.
@@ -647,12 +647,12 @@ suite "Internal: Cayley routes":
     check differing == 0  # 2.25
 
 
-  test "Antiwedge equals exterior constructor at pin":
+  test "Antiwedge equals direct exterior constructor":
     const differing = countCellsDiffering(
-      constructProductExteriorAtPin(CAYLEYS_COMPLEMENT, Spatiality.Anti),
+      constructProductExteriorDirect(CAYLEYS_COMPLEMENT, Spatiality.Anti),
       CAYLEYS_WEDGE.anti,
     )
-    check differing == 0  # 𝐚 ∨ 𝐛 = ⟨𝐚̄ ∧ 𝐛̄⟩̲, by complements of each pair of factors at pin
+    check differing == 0  # 𝐚 ∨ 𝐛 = ⟨𝐚̄ ∧ 𝐛̄⟩̲, by complements of each pair of factors
 
 
   test "𝐆 equals wedge of metric on each vector factor":
@@ -679,9 +679,9 @@ suite "Internal: Cayley routes":
     check differing == 0  # figure 2.16
 
 
-  test "Bulk duals equal dual constructor at pin":
-    const differing = countCellsDiffering(constructDualsAtPin(Spatiality.Base), CAYLEYS_DUAL.base)
-    check differing == 0  # 𝐮★ = ⟨𝐆𝐮⟩̄, one call for each side at pin
+  test "Bulk duals equal direct dual constructor":
+    const differing = countCellsDiffering(constructDualsDirect(Spatiality.Base), CAYLEYS_DUAL.base)
+    check differing == 0  # 𝐮★ = ⟨𝐆𝐮⟩̄, one call for each side
 
 
   test "Weight duals equal complement of 𝔾𝐮":
@@ -692,9 +692,9 @@ suite "Internal: Cayley routes":
     check differing == 0  # figure 2.16
 
 
-  test "Weight duals equal dual constructor at pin":
-    const differing = countCellsDiffering(constructDualsAtPin(Spatiality.Anti), CAYLEYS_DUAL.anti)
-    check differing == 0  # 𝐮☆ = ⟨𝔾𝐮⟩̄, one call for each side at pin
+  test "Weight duals equal direct dual constructor":
+    const differing = countCellsDiffering(constructDualsDirect(Spatiality.Anti), CAYLEYS_DUAL.anti)
+    check differing == 0  # 𝐮☆ = ⟨𝔾𝐮⟩̄, one call for each side
 
 
   test "Parts equal identity, split by projective vectors":
@@ -733,7 +733,7 @@ suite "Internal: Cayley routes":
     check differing == 0  # 𝐚 ⩔ₖ 𝐛 = ⟨𝐚̄ ⩓ₖ 𝐛̄⟩̲
 
 
-  test "Antitranswedge equals direct sum at pin, order by order":
+  test "Antitranswedge equals direct sum, order by order":
     const differing = countCellsDifferingTranswedges(Spatiality.Anti)
     check differing == 0  # 𝐚 ⩔ₖ 𝐛 = Σ (𝐜̲ ∧ 𝐚) ∨ (𝐛 ∧ 𝐜☆) where n − gr 𝐜 = k
 
@@ -770,41 +770,41 @@ suite "Internal: Cayley routes":
     check differing == 0  # 𝐚 ∨ 𝐛☆, and 𝐚☆ ∨ 𝐛 by left dual
 
 
-  test "Bulk expansion equals interior constructor at pin":
+  test "Bulk expansion equals direct interior constructor":
     const differing = countCellsDiffering(
-      constructProductsInteriorAtPin(Spatiality.Base, Spatiality.Base),
+      constructProductsInteriorDirect(Spatiality.Base, Spatiality.Base),
       CAYLEYS_INTERIOR.base.bulk,
     )
-    check differing == 0  # 𝐚 ∧ 𝐛★, one call for each side at pin
+    check differing == 0  # 𝐚 ∧ 𝐛★, one call for each side
 
 
-  test "Weight expansion equals interior constructor at pin":
+  test "Weight expansion equals direct interior constructor":
     const differing = countCellsDiffering(
-      constructProductsInteriorAtPin(Spatiality.Anti, Spatiality.Base),
+      constructProductsInteriorDirect(Spatiality.Anti, Spatiality.Base),
       CAYLEYS_INTERIOR.base.weight,
     )
-    check differing == 0  # 𝐚 ∧ 𝐛☆, one call for each side at pin
+    check differing == 0  # 𝐚 ∧ 𝐛☆, one call for each side
 
 
-  test "Bulk contraction equals interior constructor at pin":
+  test "Bulk contraction equals direct interior constructor":
     const differing = countCellsDiffering(
-      constructProductsInteriorAtPin(Spatiality.Base, Spatiality.Anti),
+      constructProductsInteriorDirect(Spatiality.Base, Spatiality.Anti),
       CAYLEYS_INTERIOR.anti.bulk,
     )
-    check differing == 0  # 𝐚 ∨ 𝐛★, one call for each side at pin
+    check differing == 0  # 𝐚 ∨ 𝐛★, one call for each side
 
 
-  test "Weight contraction equals interior constructor at pin":
+  test "Weight contraction equals direct interior constructor":
     const differing = countCellsDiffering(
-      constructProductsInteriorAtPin(Spatiality.Anti, Spatiality.Anti),
+      constructProductsInteriorDirect(Spatiality.Anti, Spatiality.Anti),
       CAYLEYS_INTERIOR.anti.weight,
     )
-    check differing == 0  # 𝐚 ∨ 𝐛☆, one call for each side at pin
+    check differing == 0  # 𝐚 ∨ 𝐛☆, one call for each side
 
 
   test "Bulk contraction equals transwedge with operands swapped":
     const differing = countCellsDiffering(
-      constructProductInteriorAtPin(CAYLEYS_WEDGES_TRANS.base, Spatiality.Base),
+      constructProductInteriorDirect(CAYLEYS_WEDGES_TRANS.base, Spatiality.Base),
       CAYLEYS_INTERIOR.anti.bulk.right,
     )
     check differing == 0  # 𝐚 ∨ 𝐛★ = 𝐛 ⩓ₖ 𝐚 where k = gr 𝐛
@@ -812,7 +812,7 @@ suite "Internal: Cayley routes":
 
   test "Weight expansion equals antitranswedge with operands swapped":
     const differing = countCellsDiffering(
-      constructProductInteriorAtPin(CAYLEYS_WEDGES_TRANS.anti, Spatiality.Anti),
+      constructProductInteriorDirect(CAYLEYS_WEDGES_TRANS.anti, Spatiality.Anti),
       CAYLEYS_INTERIOR.base.weight.right,
     )
     check differing == 0  # 𝐚 ∧ 𝐛☆ = 𝐛 ⩔ₖ 𝐚 where k = n − gr 𝐛
@@ -820,7 +820,7 @@ suite "Internal: Cayley routes":
 
   test "Dot equals transwedge at equal grades":
     const differing = countCellsDiffering(
-      constructProductInteriorAtPin(CAYLEYS_WEDGES_TRANS.base, Spatiality.Base, as_inner = true),
+      constructProductInteriorDirect(CAYLEYS_WEDGES_TRANS.base, Spatiality.Base, as_inner = true),
       CAYLEYS_DOT.base,
     )
     check differing == 0  # 𝐚 ∙ 𝐛 = 𝐚 ⩓ₖ 𝐛 where k = gr 𝐚 = gr 𝐛
@@ -865,7 +865,7 @@ suite "Internal: Cayley routes":
 
   test "Antidot equals antitranswedge at equal grades":
     const differing = countCellsDiffering(
-      constructProductInteriorAtPin(CAYLEYS_WEDGES_TRANS.anti, Spatiality.Anti, as_inner = true),
+      constructProductInteriorDirect(CAYLEYS_WEDGES_TRANS.anti, Spatiality.Anti, as_inner = true),
       CAYLEYS_DOT.anti,
     )
     check differing == 0  # 𝐚 ∘ 𝐛 = 𝐚 ⩔ₖ 𝐛 where k = n − gr 𝐚 = n − gr 𝐛
@@ -895,12 +895,12 @@ suite "Internal: Cayley routes":
     check differing == 0  # figure 2.16
 
 
-  test "Geometric antiproduct equals signed sum of direct antitranswedge at pin":
+  test "Geometric antiproduct equals signed sum of direct antitranswedge":
     const differing = countCellsDiffering(
-      constructProductGeometricBySum(Spatiality.Anti, as_pin = true),
+      constructProductGeometricBySum(Spatiality.Anti, as_direct = true),
       CAYLEYS_WEDGE_DOT.anti,
     )
-    check differing == 0  # 𝐚 ⟇ 𝐛 = Σ (−1)^(k(k−1)/2) 𝐚 ⩔ₖ 𝐛, with ⩔ₖ by direct sum at pin
+    check differing == 0  # 𝐚 ⟇ 𝐛 = Σ (−1)^(k(k−1)/2) 𝐚 ⩔ₖ 𝐛, with ⩔ₖ by direct sum
 
 
   test "Squared norms equal each part times itself":
@@ -925,14 +925,14 @@ suite "Internal: Cayley routes":
       check differing == 0  # ‖𝐮‖⊘² = 𝐮 ∘ 𝐮
 
 
-  test "Squared radius norm equals antidot filtered to antiscalar at pin in CGA":
+  test "Squared radius norm equals antidot filtered to antiscalar in CGA":
     when IS_RIGID: skip()  # RGA holds no round object, so no radius norm.
     else:
       const differing = block:
         var cayley = CAYLEYS_DOT.anti
         cayley.filterGrades(products = @[Grade.high])
         countCellsDiffering(cayley, CAYLEYS_NORM_SQUARED_RADIUS)
-      check differing == 0  # ‖𝐮‖⊘² = 𝐮 ∘ 𝐮, kept where it lands on 𝟙 at pin
+      check differing == 0  # ‖𝐮‖⊘² = 𝐮 ∘ 𝐮, kept where it lands on 𝟙
 
 
   test "Reverse equals vector factors wedged in reverse order":
@@ -948,9 +948,9 @@ suite "Internal: Cayley routes":
     check differing == 0  # figure 2.16
 
 
-  test "Antireverse equals sign by antigrade at pin":
+  test "Antireverse equals sign by antigrade":
     const differing = countCellsDiffering(
-      constructReverseAtPin(Spatiality.Anti),
+      constructReverseDirect(Spatiality.Anti),
       CAYLEYS_REVERSE.anti,
     )
     check differing == 0  # 𝐮̰ = (−1)^(k(k−1)/2) 𝐮 where k = n − gr 𝐮
@@ -964,13 +964,13 @@ suite "Internal: Cayley routes":
     check differing == 0  # 2.73
 
 
-  test "Attitude equals filtered and sliced antiwedge at pin":
+  test "Attitude equals filtered and sliced antiwedge":
     const differing = block:
       var cayley = CAYLEYS_WEDGE.anti
       cayley.filterBases(operands_n = @[Basis.horizon.basis])
       if Basis.horizon.is_negated: cayley.negate()
       countCellsDiffering(cayley.slice(Basis.horizon.basis, Chirality.Right), CAYLEY_ATTITUDE)
-    check differing == 0  # 𝐮⊖ = 𝐮 ∨ 𝐞̄ᵒ, by filter, negate and slice at pin
+    check differing == 0  # 𝐮⊖ = 𝐮 ∨ 𝐞̄ᵒ, by filter, negate and slice
 
 
   test "Carrier equals wedge with 𝐞∞ in CGA":

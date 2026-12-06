@@ -360,7 +360,7 @@
 <path class="edge" d="M375 1459L375 1563" marker-end="url(#map-arrow)"/>
 <path class="edge" d="M590 1459L590 1500L425 1500L425 1563" marker-end="url(#map-arrow)"/>
 </g>
-<g class="route tested" data-test="Antitranswedge equals direct sum at pin, order by order">
+<g class="route tested" data-test="Antitranswedge equals direct sum, order by order">
 <path class="edge" d="M345 1459L345 1474L285 1474L285 1690L375 1690L375 1713"
     marker-end="url(#map-arrow)"/>
 <path class="edge" d="M660 1459L660 1690L425 1690L425 1713" marker-end="url(#map-arrow)"/>
@@ -710,7 +710,7 @@
 <g data-ids="support_anti"><rect class="anti" x="580" y="3710" width="80" height="34" rx="7"/>
   <text class="title" x="620" y="3732.76" text-anchor="middle"><tspan class="rga">∪</tspan></text>
 </g>
-<g class="route tested" data-test="Antireverse equals sign by antigrade at pin">
+<g class="route tested" data-test="Antireverse equals sign by antigrade">
 <path class="edge" d="M22 3593L22 4175L90 4175L90 4144" marker-end="url(#map-arrow)"/>
 </g>
 <text class="lab" x="100" y="4182" text-anchor="start">𝐮<tspan dx="-6.70" dy="10.5">˜</tspan><tspan
