@@ -104,7 +104,7 @@ type  #  TODO: Document.
       ## Name row by delegate, call, number or position of claim in its block, and state, by `/`.
     number*: Option[Number]  ## Hold percentiles and outcome; none where claim is no number.
     result*: string  ## Quote cell under `Result`.
-    cause*: string  ## Quote cell under `Cause`: why forecast of miss, or of low hit, was wrong.
+    cause*: string  ## Quote cell under `Cause`: why claim missed, or why delegate doubted it.
 
   Tally* = object
     ## Define tally of prior: sums of rolled rows whose model, effort, project, kind, marker and

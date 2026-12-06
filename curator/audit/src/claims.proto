@@ -67,7 +67,7 @@ message Claim {
   string key = 15;  // Delegate, call, number or position of claim in its block, and state, by `/`.
   Number number = 16;  // Percentiles and outcome of claim that is number; absent otherwise.
   string result = 17;  // Cell under `Result`.
-  string cause = 18;  // Cell under `Cause`: why forecast of miss, or of hit at 60% or less, failed.
+  string cause = 18;  // Cell under `Cause`: why claim missed, or why delegate doubted it.
 }
 
 // Define number claim: its three percentiles, value its result gives, and unit that fixes range.

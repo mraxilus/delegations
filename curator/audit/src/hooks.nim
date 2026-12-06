@@ -557,8 +557,8 @@ const  #  TODO: Document.
     ## Name column of confidence of table with column `Predicted`, as block of bullets takes it.
   COLUMN_RESULT* = "Result"  ## Name column of reflection that gives result of claim.
   COLUMN_CAUSE* = "Cause"
-    ## Name column of reflection that says why forecast of miss, or of hit at 60% or less, was
-    ##   wrong; table takes it where row needs it, so it stays out of each form (choice).
+    ## Name column of reflection that says why claim missed, or why delegate doubted hit at 60% or
+    ##   less; table takes it where row needs it, so it stays out of each form (choice).
   COLUMNS_JUDGEMENTS = [COLUMN_NUMBER, COLUMN_CONFIDENCE, COLUMN_JUDGEMENT]
     ## List columns of table of judgements of block, in any order (7196051993).
   COLUMNS_ESTIMATES = [COLUMN_NUMBER, COLUMN_ESTIMATE, COLUMNS_PERCENTILE[0],
@@ -640,8 +640,8 @@ const  #  TODO: Document.
     "(GUIDE.md, Prediction, critic and reflection)"
     ## State rule of finding of result of estimate, since log reads its outcome there.
   RULE_CAUSE = "Row of reflection marked ⬜, or marked ✅ at 60% or less, says under `" &
-    COLUMN_CAUSE & "` why its forecast was wrong, so log keeps cause (GUIDE.md, Prediction, " &
-    "critic and reflection)"
+    COLUMN_CAUSE & "` why claim missed, or why delegate doubted it, so log keeps cause " &
+    "(GUIDE.md, Prediction, critic and reflection)"
     ## State rule of finding of row that needs cause, whose cell under `Cause` is empty or missing.
   RULE_ARROW = "Result of estimate marked ✅ lies from its 5th to its 95th percentile and takes " &
     "no arrow, and one marked ⬜ takes `↑` right after its value above its 95th, or `↓` below " &
