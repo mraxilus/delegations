@@ -114,9 +114,9 @@ The gap list reads the baseline of each algebra.
 
 **Next step:** Architect: merge #331.
 """
-    ## Sign-off in form of `GUIDE.md` before #844: one table of five columns, which phone cuts.
+    ## Hold sign-off in form of `GUIDE.md` before #844: one table of five columns, which phone cuts.
   KINDS = ["builder", "critic", "resolver", "reviewer"]
-    ## Kinds of subagent templates name, as `readKinds` reads them.
+    ## List kinds of subagent templates name, as `readKinds` reads them.
   PREDICTION = """
 ## Prediction
 
@@ -128,7 +128,7 @@ The gap list reads the baseline of each algebra.
 
 **Working:** a timer of 5 seconds wakes this delegate, and the next turn starts the builder.
 """
-    ## Block that predicts subagent, as last message of turn of its own (6980006567).
+    ## Hold block that predicts subagent, as last message of turn of its own (6980006567).
   REFLECTION = """
 ## Reflection
 
@@ -142,36 +142,36 @@ The gap list reads the baseline of each algebra.
 
 - **Cause of each miss:** the diff was smaller than the delegate read.
 """
-    ## Block that answers report of critic, each cell under `Predicted` quoting `PREDICTION`.
+    ## Hold block that answers report of critic, each cell under `Predicted` quoting `PREDICTION`.
   RULE_CELL = "cell under `Predicted` is one whole claim of `## Prediction` block that call " &
     "took, up to its confidence, percentiles or resolution criterion, or before final full " &
     "stop of bullet with none, with or without its label of one word that opens with capital, " &
     "or `No prediction` (curator/audit/PROVENANCE.md, Quotes of claims)"
-    ## Rule that finding of each cell under `Predicted` states, as rules of D2 c, D5 b,
+    ## State rule of finding of each cell under `Predicted`, as rules of D2 c, D5 b,
     ##   7017902016, 7018501890 and 7022872980 of #969 give it; record states it, since GUIDE.md
     ##   states tables alone (#1028).
   REFUSAL_NO_TABLE = "reflection holds table of claims: table whose header holds `#`, " &
     "`Judgement` or `Estimate @ 90%`, in form of judgements or estimates (GUIDE.md, Prediction, " &
     "critic and reflection), or table whose header holds `Predicted`, as block of bullets takes " &
     "it (curator/audit/PROVENANCE.md, Quotes of claims)"
-    ## Finding of reflection with no table of claims: each form cites text that states it.
+    ## Hold finding of reflection with no table of claims: each form cites text that states it.
   REFUSAL_OUTCOME_BULLETS = "cell under `Result` of number of bullets marked ✅ or ⬜ opens with " &
     "its value, bare in unit its text names, with no scale for cost or time, or with mark of " &
     "that unit: `$` for cost, `s`, `min` or `h` after space for time " &
     "(curator/audit/PROVENANCE.md, Quotes of claims); got `"
-    ## Start of finding of result of number of bullets that reads no value in unit of its text.
+    ## Open finding of result of number of bullets that reads no value in unit of its text.
   REFUSAL_OUTCOME = "cell under `Result` of estimate marked ✅ or ⬜ opens with its value in unit " &
     "of its cells: `$` for cost, `s`, `min` or `h` after space for time, bare number for tokens " &
     "or count (GUIDE.md, Prediction, critic and reflection); got `"
-    ## Start of finding of result of estimate of table that reads no value in unit of its cells.
+    ## Open finding of result of estimate of table that reads no value in unit of its cells.
   REFUSAL_RANGE = "estimate names its 5th and 95th percentiles in its text as range, as " &
     "`100k to 300k` or `5 to 30 min`, each equal to its cell, in place of its 50th (GUIDE.md, " &
     "Prediction, critic and reflection); got `"
-    ## Start of finding of estimate whose text names no range of its cells (`D1 a` of #1175).
+    ## Open finding of estimate whose text names no range of its cells (`D1 a` of #1175).
   REFUSAL_ARROW = "result of estimate marked ✅ lies from its 5th to its 95th percentile and " &
     "takes no arrow, and one marked ⬜ takes `↑` right after its value above its 95th, or `↓` " &
     "below its 5th, and no other arrow (GUIDE.md, Prediction, critic and reflection); got `"
-    ## Start of finding of result of estimate whose state or arrow differs from its side (`D2 b`
+    ## Open finding of result of estimate whose state or arrow differs from its side (`D2 b`
     ##   of #1175).
   NUMBERS_BULLETS = "## Prediction\n\n**Subagent:** builder of the fix, fresh context.\n\n" &
     "- Work: tokens summed over its requests: 100,000, 160,000 and 300,000, as the 5th, 50th " &
@@ -179,11 +179,11 @@ The gap list reads the baseline of each algebra.
     "50th and 95th percentiles.\n- Time: time to its report, in minutes: 5, 12 and 30, as the " &
     "5th, 50th and 95th percentiles.\n- Count: findings that the report ranks: 3, 6 and 11, as " &
     "the 5th, 50th and 95th percentiles.\n"
-    ## Block of bullets of number of each unit, as GUIDE.md wrote it before tables.
+    ## Hold block of bullets of number of each unit, as GUIDE.md wrote it before tables.
   CLAIMS_BULLETS = ["tokens summed over its requests: 100,000, 160,000 and 300,000",
     "cost at list price: $0.40, $0.90 and $2.00", "time to its report, in minutes: 5, 12 and 30",
     "Count: findings that the report ranks: 3, 6 and 11"]
-    ## Claim of each number of `NUMBERS_BULLETS`, in order, as cell quotes it.
+    ## List claim of each number of `NUMBERS_BULLETS`, in order, as cell quotes it.
 
 
 func messages(found: seq[Finding]): seq[string] =
@@ -2346,8 +2346,8 @@ suite "Hooks":
     const
       header = "| State | Confidence | Predicted | Result |\n| --- | --- | --- | --- |\n"
       layouts = 48
-        #  Cases of law of nearest turn: each layout of one or two blocks to turn, over two or
-        #    three turns, with each count of calls up to count of blocks.
+        #  Count cases of law of nearest turn: each layout of one or two blocks to turn, over
+        #    two or three turns, with each count of calls up to count of blocks.
     func predictedProbe(kind, claim: string): string =
       ## Write block of probe for subagent of kind, holding one claim, with its working line.
       "## Prediction\n\n**Subagent:** " & kind & " of the fix, fresh context.\n**Basis:** what " &
@@ -2586,14 +2586,14 @@ suite "Hooks":
     #   label in each case, with colon inside or outside bold (7022770415, 7027197745).
     const
       wraps = ["", "`", "*", "**", "***", "_", "__"]
-        #  Marks that word may stand inside: none, code, italic, bold, and both.
+        #  List marks that word may stand inside: none, code, italic, bold, and both.
       ends = [",", ".", ":"]
-        #  Marks after word that match drops, once, outside or inside marks.
+        #  List marks after word that match drops, once, outside or inside marks.
       labels = ["**Subagent:**", "**subagent:**", "**SUBAGENT:**", "**Subagent**:",
         "**sUbAgEnT**:"]
-        ## Forms of label: cases of letters, with colon inside or outside bold.
+        ## List forms of label: cases of letters, with colon inside or outside bold.
       forms = 816
-        #  Cases of law: kinds of `KINDS` in four cases, each in 46 forms of marks after first
+        #  Count cases of law: kinds of `KINDS` in four cases, each in 46 forms of marks after first
         #    label, and plain after each of five labels.
     var lenient = 0
     for kind in KINDS:
@@ -3058,16 +3058,16 @@ suite "Hooks":
 
 **Working:** a timer of 5 seconds wakes this delegate, and the next turn starts the reviewer.
 """
-        ## Block in form of `GUIDE.md`, with each mark that ends claim, and bullet with none.
+        ## Hold block in form of `GUIDE.md`, with each mark that ends claim, and bullet with none.
       claims = [
         ("Judgement: ", "the race leads the findings"),
         ("Work: ", "tokens summed over its requests: 100,000, 160,000 and 300,000"),
         ("Calls: ", "10th 150, 50th 260, 90th 420"),
         ("Judgement: ", "no test is weakened"),
       ]
-        ## Label and claim of each bullet of `predicted`, as rulings cut them.
+        ## List label and claim of each bullet of `predicted`, as rulings cut them.
       fragments = 111
-        #  Runs of words of `claims` that are neither claim nor claim without its label.
+        #  Count runs of words of `claims` that are neither claim nor claim without its label.
     let
       asked = lineUser("Review the diff.", "human")
       wake = lineUser("<task-notification>timer</task-notification>", "task-notification")
@@ -3315,9 +3315,9 @@ suite "Hooks":
     #   to them and keeps each percentage (7023048202), so each cut before them is refused.
     const
       ends = ["", ".", ". Resolution criterion: z.", ", as the 10th z."]
-        #  Ends of bullet after its words: none, full stop, and each mark.
+        #  List ends of bullet after its words: none, full stop, and each mark.
       layouts = 24
-        #  Bullets of law: three counts of percentages, two tails, and each end.
+        #  Count bullets of law: three counts of percentages, two tails, and each end.
     var laid = 0
     for count in 1 .. 3:
       for tail in ["", " y"]:
@@ -3471,13 +3471,13 @@ suite "Hooks":
     const
       cases = ["Resolution criterion", "resolution criterion", "Resolution Criterion",
         "RESOLUTION CRITERION", "rEsOlUtIoN cRiTeRiOn"]
-        ## Cases of letters of words of criterion.
+        ## List cases of letters of words of criterion.
       wraps = [("*", "*"), ("_", "_"), ("**", "**"), ("__", "__"), ("***", "***"),
         ("_**", "**_"), ("**_", "_**"), ("*__", "__*"), ("__*", "*__"), ("___", "___")]
-        ## Opening and closing of each form of italics, bold, and both.
+        ## List opening and closing of each form of italics, bold, and both.
       marks = 210
-        #  Bullets of law: each case, plain and in twenty forms of marks, with confidence before
-        #    or none.
+        #  Count bullets of law: each case, plain and in twenty forms of marks, with confidence
+        #    before or none.
     var laid = 0
     for words in cases:
       var forms = @[words & ":"]
@@ -3578,9 +3578,9 @@ suite "Hooks":
     # Cell that differs from claim only in case of one letter is refused, with label or without.
     const
       claimed = "- Judgement: the Race leads (70%)."
-        #  Bullet whose claim holds letters of each case, in its label and after it.
+        #  Hold bullet whose claim holds letters of each case, in its label and after it.
       letters = 33
-        #  Letters of `Judgement: the Race leads` and of `the Race leads`, each flipped once.
+        #  Count letters of `Judgement: the Race leads` and of `the Race leads`, each flipped once.
     var flipped = 0
     for claim in ["Judgement: the Race leads", "the Race leads"]:
       check quoted(claimed, claim).len == 0
@@ -3604,7 +3604,7 @@ suite "Hooks":
     #   it and without it; part after first `: ` of rest, label with no bold or no colon, and
     #   claim that drops label but keeps its marks are refused.
     const forms = [("**", ":**"), ("**", "**:"), ("__", ":__"), ("***", ":***")]
-      #  Opening and closing of each form of bold label, with colon inside or outside bold.
+      #  List opening and closing of each form of bold label, with colon inside or outside bold.
     for (opening, closing) in forms:
       for label in ["Judgement", "Work", "Result", "Cost", "A", "NOTE", "WorK", "Q1", "Follow-up"]:
         let
@@ -3654,11 +3654,11 @@ suite "Hooks":
     #   (7027197745); run that opens with other character, or holds space, is none.
     const
       tails = ["", "1", "bc", "-up", "'s", ".", "_b", "/b", "(b)", "#2", "`b`", "*b", ":"]
-        #  Rest of run after its capital: none, digit, letters, and each mark.
+        #  List rest of run after its capital: none, digit, letters, and each mark.
       openings = ["a1", "1a", "-a", "'a", ".a", "_a", "`a`", "(a)", "#a", "R b", "R1 b"]
-        #  Runs that open with no capital, or hold space.
+        #  List runs that open with no capital, or hold space.
       laws = 120
-        #  Bullets of law: each tail and each opening, plain and in four forms of bold.
+        #  Count bullets of law: each tail and each opening, plain and in four forms of bold.
     var laid = 0
     for (runs, is_label) in [(tails.mapIt("R" & it), true), (openings.toSeq, false)]:
       for run in runs:
@@ -3680,7 +3680,7 @@ suite "Hooks":
     const
       header = "| State | Confidence | Predicted | Result |\n| --- | --- | --- | --- |\n"
       missing = "| ⬜ | - | No prediction | it never ran |\n"
-        #  Row of missing prediction, which passes wherever its reflection stands.
+        #  Hold row of missing prediction, which passes wherever its reflection stands.
     let
       asked = lineUser("Build the check.", "human")
       wake = lineUser("<task-notification>timer</task-notification>", "task-notification")
@@ -3720,7 +3720,7 @@ suite "Hooks":
 
     # Law: each count of pipes up to three, each one bare or escaped in block, quotes as cell that
     #   escapes each one, and refuses cell that escapes any one twice.
-    const pipes = 14  #  Bullets of law: two forms of each of one, two and three pipes.
+    const pipes = 14  #  Count bullets of law: two forms of each of one, two and three pipes.
     var laid = 0
     for count in 1 .. 3:
       for mask in 0 ..< (1 shl count):  # Pipe `n` is escaped in block where bit `n` is set.
@@ -3766,19 +3766,19 @@ suite "Hooks":
     #   its breaks X9 and X2, which no test caught: wrapped claim, and colon after number.
     const
       indents = ["", " ", "  ", "   ", "    ", "\t", "     "]
-        #  Indents of zero to five columns, tab as four.
+        #  List indents of zero to five columns, tab as four.
       forms = [("1. c", true), ("1) c", true), ("1.\tc", true), ("-\tc", true), ("*\tc", true),
         ("+\tc", true), ("- c", true), ("* c", true), ("01. c", true), ("001) c", true),
         ("2. c", false), ("10) c", false), ("123456789. c", false), ("2.\tc", false),
         ("0. c", false), ("02. c", false), ("1.", false), ("2)", false), ("*", false),
         ("+", false), ("1. ", false)]
-        ## Lines that open item below two columns, and whether they open one from two columns.
+        ## List lines that open item below two columns, and whether they open one from two columns.
       texts = ["1234567890. c", "1.c", "1: c", "c", "c (70%)"]
-        #  Lines that open no item: ten digits, no space after mark, colon, and text.
+        #  List lines that open no item: ten digits, no space after mark, colon, and text.
       openers = [("- a b\n", "a b"), ("- a b\n  d\n", "a b d")]
-        #  Claims above each line: on one line, and wrapped once.
+        #  List claims above each line: on one line, and wrapped once.
       lines = 364
-        #  Cases of law: each form and each text at each indent, under each claim.
+        #  Count cases of law: each form and each text at each indent, under each claim.
     var laid = 0
     for (opener, claim) in openers:
       for indent in indents:
@@ -4633,9 +4633,9 @@ suite "Hooks":
     #   places of cost whose row of #963 logged cents, and hook refuses these, as label, marker
     #   or word before value, or no value, as `r01: $0.16`, `✅ $0.35` or `⬜`.
     const
-      read_same = 148  #  Results that read value row logged.
-      read_other = 17  #  Results that read value of four places, where row logged cents.
-      refused_logged = 186  #  Results that hook refuses, as they read no value.
+      read_same = 148  #  Count results that read value row logged.
+      read_other = 17  #  Count results that read value of four places, where row logged cents.
+      refused_logged = 186  #  Count results that hook refuses, as they read no value.
     var same, other, refused = 0
     for (text, cell, logged) in RESULTS_LOGGED:
       let
@@ -5004,7 +5004,7 @@ suite "Hooks":
     #   in bold, as line of critic; line that runs on past bold that is no label, not into bullet.
     const
       guide = staticRead("../../../../GUIDE.md")
-      spaces = 17  #  Places where sample line wraps, one at each space.
+      spaces = 17  #  Count places where sample line wraps, one at each space.
     let
       start = guide.find("```md\n" & HEADING_PREDICTION & "\n")
       prediction = guide[start + "```md\n".len ..< guide.find("\n```", start)] & "\n"
