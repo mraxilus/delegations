@@ -181,11 +181,13 @@ VI.5. The rule, its data and its fixer are in the record of knoller, under Artic
 Rules `doc verb` and `doc summary` of knoller hold the doc (VI.1), and `comment form` holds the
 capital, period and backticks of a claim (VI.10). The last two skip fenced lines, as `koch fix`
 does. They stand in the static pass ahead of step 4 of #443 (`D1 a` there), and the outline of a
-doc (VI.2) waits with that step. A project that keeps its own prose takes backticks alone.
+doc (VI.2) waits with that step. A project that keeps its own prose takes backticks alone. A file
+whose fence fix cannot read reports that fence in their place, as `koch fix` does.
 
 - Verified by `suites/test_prose.nim`: a line that holds an article is reported in Nim, in cfg and
   in TypeScript. So is a doc of Nim that opens with a noun, and each finding cites its rule. A
-  claim with no period and a summary that runs on are reported too, off fenced lines.
+  claim with no period and a summary that runs on are reported too, off fenced lines. So is a
+  fence that fix cannot read, in their place.
 
 ## English
 
@@ -253,9 +255,9 @@ of the project that the branch names (`termsBranch`).
 **A project of `bangu` that the Architect approves keeps its records and its comments in its own
 language.** `PROJECTS_PROSE_OWN` in `prose_own.nim` names each such project, as ruling D4 a of #818
 approves `ricyso'o`. The English check reads none of its three records, and the plan reads each of
-them as code. Of its comments, the prose check reads backticks alone (`## Prose`), so `koch fix`
-deletes no word that reads as an article. They follow their own language for capitals and periods
-(VI.10), as the Architect ruled (D1 a on #817), and reading alone holds it.
+them as code. Every other check reads the project. Of its comments, the prose check reads
+backticks alone (`## Prose`), and `koch fix` drops no article there (`fixes.nim`). Reading alone
+holds their capitals and periods, which follow their own language (VI.10, ruling D1 a on #817).
 
 **A record or a comment in another language breaks a rule of English with no fault of its own.**
 In lojban, `a` joins two names as "or" does. So the check reads `# la .alis. a la .bob. cu klama`
@@ -4840,16 +4842,16 @@ a hand-written copy drifts from it. So `audit.nim` names no module order.
 
 Warm means that koch and the test binaries were already compiled.
 
-**The static pass costs about twelve seconds.** Warm `nim r koch check-files` took a median of
-11.85 s over five consecutive runs, from 11.46 s to 13.44 s. That was at `7ca14393a` on
-2026-11-12, with Nim 2.4.0, on a four-core Intel Xeon 2.10 GHz container. The documents
-name no figure for it. They say that the static checks are cheap next to the jobs that compile
-and test, which is what the order of `koch check` rests on.
+**The static pass costs about 45 s, and rules `comment-form` and `doc-summary` add about 12 s.**
+Warm `nim r koch check-files` took 44.4 s and 45.8 s at `5e7f20684`, on `main`. It took 53.7 s and
+61.5 s at `78f64f91a`, which reads both rules (`## Prose`). The runs alternated on 2026-12-06, from
+separate worktrees, with Nim 2.4.2 on a four-core Intel Xeon 2.10 GHz container, timed with
+`date +%s.%N`. A second pair on that day gave 42.7 s and 44.9 s, against 55.1 s and 57.5 s.
 
-- Cost: on that machine and date, `nim r koch test curator/audit` took 14.7 s warm, and 22.9 s
-  at its first run. So the static pass costs about as much as the suites of the checker itself.
+- In one debug process, `checkClaims` took 4.6 s and `checkOutlines` 3.8 s. Part of the latter
+  derives the outline of each doc, which the pass drops until step 4 of #443 reads it (VII.3).
 - Assumed: the suites of `dance_ontology` and `pga_visualiser`, and each driven check, take
-  minutes, so the static pass is cheap next to them.
+  minutes, so the static pass is cheap next to them. The order of `koch check` rests on it.
 
 **The check of citations costs about half a second of the static pass.** Warm
 `nim r koch check-files` took 12.63 s, 12.82 s and 13.14 s at `9445bbdc7`, which holds the check. It
