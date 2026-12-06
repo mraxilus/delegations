@@ -519,14 +519,17 @@ narrates, and the length of a section does.
 
 **The header may carry a `Pruned` row that names the commit before the last prune.** The check
 reads the form of that row, 7 to 40 hex digits. Koch reads its existence from `git log` on the
-file itself, under `check-files` and `check`. That needs a full clone. A shallow one has no
-such log, so the `check-files` job fetches every commit.
+file itself, under `check-files` and `check`. A shallow clone has no such log, so the
+`check-files` job fetches every commit. The row also names the commit that the row of the base
+names, or one after it. So its chain passes each prune of the base (#1208).
 
 - Rejected: a split of a long provenance file into files by subsystem. The checker names one
   `PROVENANCE.md` for each project, and the stamp lives in its header. History is git's, and
   the row says where.
 - Cost: line forms, and never a Markdown parse. A heading inside an HTML comment counts, and
   front matter is not skipped. No governed provenance file carries either.
+- Cost: one `git show` and one `merge-base` for each row. A commit that a shallow clone lacks
+  passes that bound.
 
 **The log of a record follows renames where the plain log misses the row.** A move of a project
 carries its records to a new path, and a `Pruned` row may name a commit from before the move. So
@@ -539,7 +542,8 @@ koch reads the plain log first, and `git log --follow` only where the plain log 
 - Cost: a second log for each row that the plain log misses.
 - Verified by `suites/test_audit.nim` on a throwaway repository. A row that names the commit before
   a move, the move itself, or an edit after it passes. So does a row that names a merge commit, or
-  a commit of either side of it. A commit beside the record is still a finding.
+  a commit of either side of it. A commit beside the record is still a finding, and so is a row
+  that a merge of the base keeps from its branch.
 
 **A number written before `files`, `suites`, `checks` or `tests` in the prose of a record is a
 finding.** A count goes stale by the next commit, and nothing here reads it again, so the guide
