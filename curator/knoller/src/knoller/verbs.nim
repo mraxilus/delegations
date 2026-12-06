@@ -12,8 +12,8 @@
 ##     `815ec08c`, in lowercase, sorted, so lookup halves it. Word opening noun phrase in most of
 ##     its docs stays off, as `Help`, `Index` and `Seed`, which open `Help of …`: doc opening
 ##     with it names value, and reader reports it.
-##   No rule reports reading yet: root curator adds rule, its row of citation and its call in
-##     static pass, as Architect ruled on #1165; until then reader returns places alone.
+##   Reader returns places alone: rule reporting them, its row of citation and its call in static
+##     pass are root curator's, as Architect ruled on #1165.
 ##
 ##   Cost: word both verb and noun passes as either, as `Name` or `Report`; reading holds that it
 ##     states purpose.
