@@ -32,7 +32,6 @@ type Fence = object  ## Define one fence of Nim in document.
   lines: seq[string]  ## Hold each line between opening and closing, less spaces cut.
   spaces_cut: seq[int]  ## Count spaces cut from each line, at most `indent`.
 
-
 const  #  Name marks of fence, wrapper of body, and rules no fence holds.
   BACKTICKS_FENCE = "```"  ## Open and close fence of code, as `markdown.nim` reads it.
   LANGUAGE = "nim"  ## Name language of fence check reads.
@@ -113,11 +112,11 @@ func checkFencesCharter*(path, markdown: string): seq[Finding] =
     let offset = if is_body: WRAPPER.len else: 0
     var reports: seq[Report]
     for report in checkSource(path, fence.toSource, Dialect.Module):
-      if report.rule in RULES_MODULE or report.line in 1 .. offset: continue
+      if report.rule in RULES_MODULE or report.line in 1..offset: continue
       let line_fence = report.line - offset
       var moved = report
       moved.line = fence.line + max(line_fence, 0)
-      if report.column > 0 and line_fence in 1 .. fence.spaces_cut.len:
-        moved.column += fence.spaces_cut[line_fence - 1]
+      if report.column > 0 and line_fence in 1..fence.spaces_cut.len:
+        moved.column += fence.spaces_cut[line_fence-1]
       reports.add moved
     result.add reports.toFindings
