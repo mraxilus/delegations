@@ -68,6 +68,20 @@ suite "Audit":
     check crlf.auditTree.allIt("Section of process" notin it.brief)  # and finds each heading
 
 
+  test "edit of article moves every Rules row (D1 a of #1188)":
+    # Case as found: Article XII stood in `SECTIONS_PROCESS`, so its edit moved no stamp and bound
+    #   no project.
+    let
+      good = treeGood()
+      constitution = TEXT_RULES[0] & TEXT_PROCESS[0]
+      edited = good.replaced("CONSTITUTION.md", constitution.replace("Weigh.", "Weigh twice."))
+    check "## Article XII" in constitution  # fixture keeps article as found
+    check edited.stampRules != good.stampRules  # article is stamped
+    check edited.auditTree.countIt("stale" in it.brief) == 3  # every project goes stale
+    # Domain: every article; static assertion holds it at build, and this line before fix.
+    check SECTIONS_PROCESS.allIt(not it[1].startsWith("## Article "))
+
+
   test "opening, section of content and heading list does not name stay stamped":
     # New or renamed heading stays stamped until list names it, so list fails closed; mixed
     #   section, as Boundaries or Glossary process, is no row of it.

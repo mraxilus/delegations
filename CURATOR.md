@@ -161,8 +161,9 @@ and the shared allowance. This section adds only what differs for a curator.
    and `check-drift` still names it to each older branch.
 
    A new or renamed `##` heading stays stamped until you list it. List a section of process in
-   the pull request that writes it. A listed heading that its document lacks is a finding. A
-   citation of a section that its document lacks is a finding too.
+   the pull request that writes it. Never list an article: a static assertion refuses one
+   (Checks reference). A listed heading that its document lacks is a finding. A citation of a
+   section that its document lacks is a finding too.
 
    Do all of this in the same pull request. Read the diff, and re-audit every project
    against each changed rule. Apply what the rule now demands in the records, which duty 11
@@ -455,7 +456,8 @@ merged with `main`, as the runner does.
 build it once with `nim c koch` and then run `./koch <verb>`. `./koch` alone lists every
 verb and option with its effect. Every check is a module
 under `curator/audit/src/`, tested under `curator/audit/tests/`. Koch holds the dispatch
-alone.
+alone. No check exempts an article of the constitution, so each edit of an article re-stamps
+every record (duty 1).
 
 | Verb | Reads | Does |
 |------|-------|------|
