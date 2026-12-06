@@ -9,21 +9,21 @@ import ../../src/knoller/[chain, command, reports, staging]
 
 
 const  #  TODO: Document.
-  LINES_HEAD = 4  ## Lines `module` puts before body: doc, blank, pragma, blank.
+  LINES_HEAD = 4  ## Count lines `module` puts before body: doc, blank, pragma, blank.
   STAGED = "func anchor(): int {.compileTime.} = 0\n"
-    ## Member carrying its own `compileTime`, which stages family of its module.
+    ## Declare member carrying its own `compileTime`, which stages family of its module.
   PRAGMAS_RUNTIME = ["inline", "noinit", "noinline", "codegenDecl: \"$# $#$#\""]
-    ## Each pragma that acts only on generated code, which compile-time routine has none of.
+    ## List each pragma that acts only on generated code, which compile-time routine has none of.
   MESSAGE_MEMBER = "routine compile time alone runs carries `compileTime`, as its family does; got "
-    ## Opening of message of member lacking `compileTime`.
+    ## Open message of member lacking `compileTime`.
   MESSAGE_BRANCH = "branch on static distinction is `when`; got "
-    ## Opening of message of `if` on what build fixes.
+    ## Open message of `if` on what build fixes.
   HELP_MEMBER = "; help: add `compileTime` to the pragmas of the routine"
-    ## Help of member lacking `compileTime`.
+    ## Give help of member lacking `compileTime`.
   HELP_RUNTIME = "; help: remove each runtime pragma from the routine"
-    ## Help of compile-time routine carrying runtime pragma.
+    ## Give help of compile-time routine carrying runtime pragma.
   CONSTANTS = @["DIMENSIONS", "IS_RIGID", "X", "Y"]
-    ## Constants other modules of package export, as caller reads them.
+    ## List constants other modules of package export, as caller reads them.
 
 
 func module(body: string): string =

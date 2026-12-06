@@ -10,9 +10,9 @@ import ../../src/knoller/[edits, rewrites, rules, symbols, tokens]
 
 const  #  TODO: Document.
   DECLARING = "proc f*(ctx: int): int =\n  ## Read `ctx` back.\n  ctx + 1\n"
-    ## File declaring parameter `ctx`, and naming it in its doc.
+    ## Declare parameter `ctx` in file, and name it in its doc.
   USING = "import ./a\nlet ctx = 2\necho f(ctx)\n"
-    ## File naming other symbol `ctx`, which rename leaves.
+    ## Name other symbol `ctx` in file, which rename leaves.
   RENAME = Rename(
     path: "p/a.nim",
     line: 1,
@@ -21,7 +21,7 @@ const  #  TODO: Document.
     renamed: "context",
     rule: Rule.Abbreviation,
   )
-    ## Rename of parameter `ctx` to `context`.
+    ## Hold rename of parameter `ctx` to `context`.
 
 
 func answers(): Table[string, Answer] =

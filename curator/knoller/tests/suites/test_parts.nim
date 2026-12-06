@@ -22,39 +22,39 @@ type Parts = tuple[column, span: int, expected: Option[string], help: string]
 
 
 const  #  TODO: Document.
-  NONE = none(string)  ## Value of finding whose rule asks for none.
+  NONE = none(string)  ## Give value of finding whose rule asks for none.
   CODE_ABOVE = "      check camera.placed(framed).pivot =~ camera.pivot"
-    ## Code of line whose trailing comment widens it, as `test_form.nim` holds it.
-  COMMENT_ABOVE = "# Orbit turned; what it turns about did not."  ## That trailing comment.
-  WIDE = "é ".repeat(49) & "ééé"  ## Line of 101 runes, in more bytes.
+    ## Quote code of line whose trailing comment widens it, as `test_form.nim` holds it.
+  COMMENT_ABOVE = "# Orbit turned; what it turns about did not."  ## Quote that trailing comment.
+  WIDE = "é ".repeat(49) & "ééé"  ## Hold line of 101 runes, in more bytes.
   GUARD_JOINED = "when compileOption(\"profiler\"): import std/nimprof"
-    ## Profiler import joined onto one line.
-  NIMBLE = "a.nimble"  ## Nimble file above each path of sample, so `tests/` lies in package.
+    ## Join profiler import onto one line.
+  NIMBLE = "a.nimble"  ## Name nimble file above each path of sample, so `tests/` lies in package.
   STAGED = "func anchor(): int {.compileTime.} = 0\n"
-    ## Member carrying its own `compileTime`, which stages family of its module.
+    ## Declare member carrying its own `compileTime`, which stages family of its module.
   ALGEBRA =
     "const\n  IS_CONFORMAL* {.define: \"pga.is_conformal\".} = false\n" &
     "  IS_RIGID* = not IS_CONFORMAL\n"
-    ## Configuration constants of PGA library, as `test_configurations.nim` holds them.
+    ## Quote configuration constants of PGA library, as `test_configurations.nim` holds them.
   HELP_STRICT = "put `" & STRICT_FUNCS & "` before the imports of the module"
-    ## Help of module whose `strictFuncs` stands late or nowhere.
+    ## Give help of module whose `strictFuncs` stands late or nowhere.
   DECLARING = "func initElement*(b: Basis, scalar = 1.0): Multivector = discard\n"
-    ## Module declaring constructor of package, as `test_constructors.nim` holds it.
+    ## Declare constructor of package in module, as `test_constructors.nim` holds it.
   CALLING = "let a = b.initElement\nlet c = d.initElement\nlet e = initElement(f)\n"
-    ## Calls of that constructor: two by dot, one prefix.
+    ## Hold calls of that constructor: two by dot, one prefix.
   MARKED = "import ./[algebra {.all.}]\n\nfunc twice(n: int): int = n * 2\n"
-    ## Module whose `{.all.}` reaches nothing, and whose private routine sibling reaches.
+    ## Hold module whose `{.all.}` reaches nothing, and whose private routine sibling reaches.
   GENERATED =
     "when IS_CONFORMAL:\n  defineOperator(\n    symbols = \"|∘²\",\n" &
     "    docs = \"\"\"Get round weight squared norm of multivector,\n" &
     "    as squared size of round weight components.\"\"\",\n" &
     "    cayley = CAYLEYS_NORM_SQUARED.weight.round,\n    as_unary = true,\n  )\n"
-    ## Generated doc whose summary runs on, as `test_outlines.nim` holds `pga/operators.nim`.
+    ## Quote generated doc whose summary runs on, as `test_outlines.nim` holds `pga/operators.nim`.
   SUM = "  let depth = offset_x * bounds.forward.x + offset_y * bounds.forward.y + " &
     "offset_z * bounds.forward.z\n"
-    ## Line of 101 runes that no call split fits, as `test_wrapping.nim` holds it.
+    ## Quote line of 101 runes that no call split fits, as `test_wrapping.nim` holds it.
   RULES_WITHOUT_FINDING = {Rule.TabInString}
-    ## Rule whose fixer writes what finding of other rule names: tab in string is `tab`.
+    ## Mark rule whose fixer writes what finding of other rule names: tab in string is `tab`.
 
 
 func parts(report: Report): Parts =

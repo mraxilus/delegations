@@ -9,12 +9,12 @@ import ../../src/knoller/[articles, reports]
 
 const  #  TODO: Document.
   TELEGRAPHIC = ["Order", "files", "for", "reader", "learning", "subject,", "not", "compiler."]
-    ## Word pool without articles.
-  SAMPLES = 300  ## Random comments drawn per property.
+    ## List word pool without articles.
+  SAMPLES = 300  ## Count random comments drawn per property.
   NOUNS = ["Order", "files", "reader", "learning", "subject,", "compiler."]
-    ## Words of pool that open noun phrase, so article before one goes.
-  APPLIED_MIN = 150  ## Samples that must reach article law; six of eight pool words do.
-  HELP = "; help: drop each article from the comment"  ## Help each finding of article gives.
+    ## List words of pool that open noun phrase, so article before one goes.
+  APPLIED_MIN = 150  ## Bound samples that must reach article law; six of eight pool words do.
+  HELP = "; help: drop each article from the comment"  ## Hold help each finding of article gives.
 
 
 

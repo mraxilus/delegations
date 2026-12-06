@@ -18,28 +18,29 @@ import ./stubs
 
 const  #  TODO: Document.
   DIRTY = "let X = a+b ## Sum.\nproc f(a: int; b: string) = discard\n  ## Do.\n"
-    ## Nim source breaking spacing, doc gap and separators, and lacking `strictFuncs`.
-  CLEAN = "{.experimental: \"strictFuncs\".}\n\nlet X = a + b  ## Sum.\n"  ## Nim source fix leaves.
+    ## Hold Nim source breaking spacing, doc gap and separators, and lacking `strictFuncs`.
+  CLEAN = "{.experimental: \"strictFuncs\".}\n\nlet X = a + b  ## Sum.\n"
+    ## Hold Nim source fix leaves.
   README = currentSourcePath().parentDir.parentDir.parentDir / "README.md"
     ## Record listing every rule id output cites.
   SUITES =
       "{.experimental: \"strictFuncs\".}\n\nimport std/unittest\n" &
       "suite \"A\":\n  test \"a\":\n    check true\n  test \"b\":\n    check true\n"
-    ## Suites of test file, each run of blank lines short.
+    ## Hold suites of test file, each run of blank lines short.
   STUB = "discard \"\"\"\naction: run\ncmd: \"nim c -r $file\"\n\"\"\"\ninclude \"suites.nim\"\n"
-    ## Testament stub whose `cmd` holds `-r`.
+    ## Hold Testament stub whose `cmd` holds `-r`.
   UMBRELLA = "{.experimental: \"strictFuncs\".}\n\nimport ./p/a\n"
-    ## Library umbrella lacking profiler import.
+    ## Hold library umbrella lacking profiler import.
   GROUPED = "{.experimental: \"strictFuncs\".}\n\nlet S = @(x) + @(x[0])  ## Sequences.\n"
-    ## Nim source holding group parser proves needless, and group it refuses.
-  NIM = getCurrentCompilerExe()  ## Compiler building suite, at pin, whose parser answers.
-  COMMIT = "27763495bcfe265507ca98aedc1c7064bf1e0e4d"  ## Full commit of Nim, as pin names it.
+    ## Hold Nim source with group parser proves needless, and group it refuses.
+  NIM = getCurrentCompilerExe()  ## Locate compiler building suite, at pin, whose parser answers.
+  COMMIT = "27763495bcfe265507ca98aedc1c7064bf1e0e4d"  ## Name full commit of Nim, as pin names it.
   UNSERVED = "Parser proved no removal, since no compiler serves pin; got `"
-    ## Opening of warning of pin no compiler serves, as `proversPin` writes it.
+    ## Open warning of pin no compiler serves, as `proversPin` writes it.
   UNSETTLED =
     "File still changes after 3 rounds of fixers, so fix leaves it as written; got `3` rounds."
-    ## Message of file fixers do not settle, as `chain.nim` writes it.
-  HEAD_EXPENSIVE = "## Do.\n\n{.experimental: \"strictFuncs\".}\n\n"  ## Head of each module below.
+    ## Spell message of file fixers do not settle, as `chain.nim` writes it.
+  HEAD_EXPENSIVE = "## Do.\n\n{.experimental: \"strictFuncs\".}\n\n"  ## Open each module below.
   PACKAGE_EXPENSIVE = [
     ("p/p.nimble", "version = \"0.1.0\"\n"),
     ("p/a.nim", HEAD_EXPENSIVE & "func helper(x: int): int = x + 1\n  ## Add one.\n\n" &
@@ -47,15 +48,16 @@ const  #  TODO: Document.
       "const ANTISCALAR* = 2  ## Two.\n"),
     ("p/b.nim", HEAD_EXPENSIVE & "import ./a {.all.}\n\nlet ONE* = helper(0)  ## One.\n"),
   ]
-    ## Package breaking each expensive rule alone, as PGA library breaks it: private symbol sibling
-    ##   reaches, `proc` compiler proves pure, and glued `anti` words of package decide.
+    ## Lay out package breaking each expensive rule alone, as PGA library breaks it: private symbol
+    ##   sibling reaches, `proc` compiler proves pure, and glued `anti` words of package decide.
   TREE_MARKERS = [
     ("top.nim", "{.experimental: \"strictFuncs\".}\n\nlet one* = 1  ## One.\n"),
     ("p/a.nim", "{.experimental: \"strictFuncs\".}\n\nfunc helper(x: int): int = x + 1\n"),
     ("p/b.nim", "{.experimental: \"strictFuncs\".}\n\nimport ./a {.all.}\n\necho helper(1)\n"),
   ]
-    ## Root of no nimble file, holding module beside folder `p`, as PGA library at `7ef9f4db`
-    ##   holds `pga.nim` beside `pga/`: each folder is project, and root project lists `p` too.
+    ## Lay out root of no nimble file, holding module beside folder `p`, as PGA library at
+    ##   `7ef9f4db` holds `pga.nim` beside `pga/`: each folder is project, and root project lists
+    ##   `p` too.
 
 
 proc writeTree(root: string, files: openArray[(string, string)]) =

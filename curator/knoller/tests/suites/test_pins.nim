@@ -7,11 +7,11 @@ import ../../src/knoller/pins
 
 
 const  #  TODO: Document.
-  PIN = "2.2.4"  ## Compiler version nimble text pins.
+  PIN = "2.2.4"  ## Name compiler version nimble text pins.
   COMMIT = "295bafc0d7e9a0c9a3ba0d9b39b5b0b6a4c1d2e3"
-    ## Compiler commit, forty lowercase hex, standing where nimble text pins commit.
+    ## Name compiler commit, forty lowercase hex, standing where nimble text pins commit.
   TEXT_NIMBLE = "version = \"0.1.0\"\nsrcDir = \"src\"\n\nrequires \"nim == " & PIN & "\"\n"
-    ## Nimble text pinning compiler exactly and requiring no package.
+    ## Hold nimble text pinning compiler exactly and requiring no package.
 
 
 

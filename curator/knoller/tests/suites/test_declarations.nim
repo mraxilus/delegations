@@ -14,17 +14,17 @@ import ../../src/knoller/[declarations, reports, tokens]
 
 const  #  TODO: Document.
   HELP_POSITION = "; help: move the doc to the place that the message names"
-    ## Help of doc off its place.
+    ## Give help of doc off its place.
   HELP_DOC = "; help: write a doc that says what the declaration is or does"
-    ## Help of declaration with no doc.
+    ## Give help of declaration with no doc.
   HELP_KEYWORD = "; help: write the doc of the section on its keyword line, after `#` and two " &
     "spaces"
-    ## Help of section with bare keyword.
+    ## Give help of section with bare keyword.
   HELP_NOTE = "; help: move the design note out of the doc, and write the doc in place of " &
     "`TODO: Document.`"
-    ## Help of doc holding design note.
+    ## Give help of doc holding design note.
   HELP_FORWARD = "; help: move the doc of the routine to its forward declaration"
-    ## Help of forward declaration with no doc.
+    ## Give help of forward declaration with no doc.
 
 
 func fixed(source: string): string =
@@ -181,8 +181,8 @@ suite "Declarations":
         "\n## Size.\nconst N* = 3  ## TODO: Document.\n",
       ),  # under blank line alone
     ]
-      ## Source opening with doc of module, line of declaration below it, and source missing doc
-      ##   writes.
+      ## List source opening with doc of module, line of declaration below it, and source missing
+      ##   doc writes.
     for (source, line, documented) in opening:
       checkpoint source
       check source.isSettled  # doc position moves nothing, and fix writes nothing

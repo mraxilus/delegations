@@ -14,14 +14,14 @@ const  #  TODO: Document.
     "  cayley: var Cayley1D, factors: seq[Basis], as_exclusions = false\n" &
     ") {.compileTime.} =\n" &
     "  discard\n"
-    ## STYLE.md §5, first signature example, as written there.
+    ## Quote STYLE.md §5, first signature example, as written there.
   EXAMPLE_GROUPS =
     "func constructProductsTransitional(\n" &
     "  complement, dual: Cayley1D; wedges: Spatial[Cayley2D]; chirality: Chirality; " &
     "space: Space\n" &
     "): array[Order, Cayley2D] {.compileTime.} =\n" &
     "  discard\n"
-    ## STYLE.md §5, second signature example, as written there.
+    ## Quote STYLE.md §5, second signature example, as written there.
   EXAMPLE_CALL =
     "const\n" &
     "  CAYLEY_EXPAND_BULK_RIGHT* = constructProductInterior(\n" &
@@ -29,14 +29,14 @@ const  #  TODO: Document.
     "    CAYLEYS_WEDGE.base,\n" &
     "    Chirality.Right\n" &
     "  )\n"
-    ## STYLE.md §5 call example, as written there.
+    ## Quote STYLE.md §5 call example, as written there.
   EXAMPLE_DECLARATIVE =
     "defineOperator(\n" &
     "  symbols = \"∧\",\n" &
     "  docs = \"Multiply multivectors through exterior product, i.e. 𝐦 ∧ 𝐧.\",\n" &
     "  cayley = CAYLEYS_WEDGE.base\n" &
     ")\n"
-    ## Article X example of declarative call, as written there.
+    ## Quote Article X example of declarative call, as written there.
   EXAMPLE_CONTINUATION =
     "result.add BasisSigned(\n" &
     "  basis: product.basis,\n" &
@@ -46,7 +46,7 @@ const  #  TODO: Document.
     "    term.is_negated\n" &
     "  )\n" &
     ")\n"
-    ## STYLE.md §5 example of call whose argument opens its own line, as written there.
+    ## Quote STYLE.md §5 example of call whose argument opens its own line, as written there.
   NAME_LONG = "constructProductsAcrossEveryOrderOfGradeAndChirality"
     ## Name long enough to push signature or call past `LINE_MAX`.
 
