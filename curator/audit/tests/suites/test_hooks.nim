@@ -4359,17 +4359,18 @@ suite "Hooks":
     check heldReflection(mixed, bullet).len == 0
 
 
-  test "miss, and hit at 60% or less, says under `Cause` why its forecast was wrong (#1216)":
-    # Domain: hit at 55% of fixture, and at each side of bound of 60%, miss of judgement above
-    #   bound and of estimate, each with cause, with empty cell and with no cell or column; hit
-    #   above bound, claim that waits and claim annulled need none, as GUIDE.md asks cause of miss
-    #   and of hit at 60% or less alone.
+  test "miss, and hit at 60% or less, says under `Cause` why claim missed or was doubted (#1216)":
+    # Case as found (review of #1218): rule said cause tells why forecast was wrong, which hit at
+    #   55% was not. Domain: hit at 55% of fixture, and at each side of bound of 60%, miss of
+    #   judgement above bound and of estimate, each with cause, with empty cell and with no cell
+    #   or column; hit above bound, claim that waits and claim annulled need none, as GUIDE.md
+    #   asks cause of miss and of hit at 60% or less alone.
     let whole = REFLECTION_TABLES_POSTED.fixed
     func refusal(number: string): string =
       ## Write finding of row that needs cause, whose cell under `Cause` is empty or missing.
-      "row of reflection marked ⬜, or marked ✅ at 60% or less, says under `Cause` why its " &
-        "forecast was wrong, so log keeps cause (GUIDE.md, Prediction, critic and reflection); " &
-        "got empty cell under `Cause` for claim `" & number & "`"
+      "row of reflection marked ⬜, or marked ✅ at 60% or less, says under `Cause` why claim " &
+        "missed, or why delegate doubted it, so log keeps cause (GUIDE.md, Prediction, critic " &
+        "and reflection); got empty cell under `Cause` for claim `" & number & "`"
     const cause = "I doubted that the critic checks each claim against its evidence."
     let
       five = whole.splitLines.filterIt(it.startsWith("| 5 |"))[0]
