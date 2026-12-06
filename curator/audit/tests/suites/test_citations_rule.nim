@@ -71,6 +71,34 @@ suite "Duty 1":
     check cite("GUIDE.md", "# Guide\n\nAs output asks (XII.4).\n").len == 1  # duty 1
 
 
+  test "heading of level one closes article above it":
+    let
+      closed = "# Constitution\n\n## Article XII: Claims\n\n1. Rule.\n\n# Appendix\n\n2. Item.\n"
+      found = findingsTree(
+        entry("CONSTITUTION.md", closed), entry("GUIDE.md", "# Guide\n\nAs item asks (XII.2).\n")
+      )
+    check found.len == 1  # duty 1
+
+
+  test "heading inside fence of constitution closes no article":
+    let
+      fenced = CONSTITUTION.replace("3. **Look", "```md\n## Example\n```\n\n3. **Look")
+      found = findingsTree(
+        entry("CONSTITUTION.md", fenced), entry("GUIDE.md", "# Guide\n\nAs looks ask (XII.3).\n")
+      )
+    check found.len == 0  # duty 1
+
+
+  test "number at line start without stop and space is no rule":
+    let
+      constitution = "# Constitution\n\n## Article XII: Claims\n\n1. Rule.\n2 rules follow.\n"
+      found = findingsTree(
+        entry("CONSTITUTION.md", constitution),
+        entry("GUIDE.md", "# Guide\n\nAs two ask (XII.2).\n"),
+      )
+    check found.len == 1  # duty 1
+
+
   test "citation inside fence passes unread":
     let fenced = "# Guide\n\n```md\nAs stale rule says (XII.23).\n```\n"
     check cite("GUIDE.md", fenced).len == 0  # duty 1
