@@ -1031,11 +1031,13 @@ beside its claim. Rejected: a claim kind of its own for JS. It would repeat each
 claim, and add only the command and the extension of its output.
 
 **A tables claim may name `terms`**, `order` or `sorted`, and order is its default. A sorted claim
-compares each cell as a multiset of terms, so the order of terms counts for nothing. Each term,
-its sign and its count still count, so a pair of terms that cancel stays a difference. P01 needs
-it, since its antitranswedge holds the terms of the pin in another order in some cells. The page
-says which way each tables claim compares. Rejected: net terms, the sum of signs on each basis.
-A pair of terms that cancel would then pass, where the emitter spends two products on it.
+compares each cell as a multiset of terms, so the order of terms counts for nothing. Each term, its
+sign and its count still count, so a pair of terms that cancel stays a difference. P01 needs it,
+since its antitranswedge holds the terms of the pin in another order in some cells. The page says
+which way each tables claim compares.
+
+Rejected: net terms, the sum of signs on each basis. A pair of terms that cancel would then pass,
+where the emitter spends two products on it.
 
 Verified by `test_rga4d.nim`, suites `Internal: Proposals` and `Internal: Evaluations`.
 
@@ -1549,10 +1551,11 @@ tilde under 𝐐 sits lower, to clear its tail.
 The map holds eleven blocks, in the order of the groups of the code, under its legend, and each anti
 table stands under its base. Each box holds a symbol alone, and the line into it carries its
 formula, as in Lengyel's figure. Under the line stands the function that builds the table. A
-composite operator builds no table, so its line carries no function. A box from elsewhere is a cell
-of a dashed box, filled in the colour of its kind, so that no line leaves its block. Brown text
-holds in RGA alone and blue text in CGA alone, so that no formula names its algebra. The two colours
-are shell tokens for code, so they follow the theme.
+composite operator builds no table, so its line carries no function.
+
+A box from elsewhere is a cell of a dashed box, filled in the colour of its kind, so that no line
+leaves its block. Brown text holds in RGA alone and blue text in CGA alone, so that no formula names
+its algebra. The two colours are shell tokens for code, so they follow the theme.
 
 Each box takes its own line from each box that it uses, and no two lines join or fork, as the
 Architect asked on 2026-10-17. Each line turns at right angles. The formulas take the form of the
@@ -1562,54 +1565,59 @@ spells ∨★ as one operator, as Nim needs.
 
 Each block takes the boxes of other blocks on its top row, and it builds downward from them. The
 boxes from one block share one dashed box, with a cell for each box, as the Architect asked on
-2026-10-17. A separate line leaves a dashed box for each box that uses that block. The dashed boxes
-stand in the order of the blocks. The Architect asked on 2026-12-06 for few crossings, so inside a
-dashed box the cells stand in the order that crosses the fewest lines. The cost is that the top row
-no longer shows the order in which a block derives its boxes. A box of the same block is never in a
-dashed box, since its own line reaches it.
+2026-10-17. A separate line leaves a dashed box for each box that uses that block. A box of the same
+block is never in a dashed box, since its own line reaches it.
+
+The dashed boxes stand in the order of the blocks. The Architect asked on 2026-12-06 for few
+crossings, so inside a dashed box the cells stand in the order that crosses the fewest lines. The
+cost is that the top row no longer shows the order in which a block derives its boxes. Where many
+lines leave a cell, the cell is wider, so that its lines stand at least 12 units apart. The cost is
+a top row of uneven cells.
 
 The line of each block that a formula draws on reaches its box, unless the box reaches that operator
 through another input. So ∨ also stands for the ∧ that it derives from, and ★ stands for the 𝐆 that
 it derives from.
 
-A line that crosses another line passes over it, and a hop, a short path in the colour of the page,
+A line that crosses another line passes over it. A hop, a short path in the colour of the page,
 makes a gap in the line under it. The Architect asked on 2026-12-06 for few crossings, spaced apart
 and away from elbows. So each crossing stands at least 40 units from each elbow and end of both its
-lines, and at least 60 units from each other crossing. Both figures are set by eye. 40 is more than
-the height of a box, 34, so that a hop does not read as part of a turn or an arrow. `checkCrossings`
-holds each crossing to its hop and to both figures. It also finds a hop on no crossing, and two
-lines that run along one another. The Progress page counts the crossings. Verified by
-`test_rga4d.nim`, suite `Internal: Library map`.
+lines, and 60 units from each other crossing. Both figures are set by eye. 40 is more than the
+height of a box, 34, so that a hop does not read as part of a turn or an arrow.
 
-The map holds 7 crossings: 1 in the bases block, 4 in the interior products and 2 in the
-properties. In the interior products, the lines from ∨ and ☆ into the weight contraction close a
-region with the top row. The four routes from the transitional products into the bulk contraction,
-the dot, the antidot and the weight expansion each cross into that region. In the properties, the
-lines from ∨ and ★ into the antisupport close a region round the cell of 𝐞ᵒ. The support takes a
-line from 𝐞ᵒ inside that region and a line from ☆ outside it, so one of them crosses. In the CGA
-part, the line from ☆ into the container crosses the line from ∨ into the center. A test holds the
-map to at most 7 crossings. Each count is the fewest that a search by hand found, and no proof shows
-that a layout under these rules cannot cross fewer lines. Where many lines leave a cell, the cell is
-wider, so that its lines stand at least 12 units apart. The cost is a top row of uneven cells.
+`checkCrossings` holds each crossing to its hop and to both figures. It also finds a hop on no
+crossing, and two lines that run along one another. The Progress page counts the crossings. Verified
+by `test_rga4d.nim`, suite `Internal: Library map`.
+
+The map holds 7 crossings: 1 in the bases block, 4 in the interior products and 2 in the properties.
+In the interior products, the lines from ∨ and ☆ into the weight contraction close a region with the
+top row. The four routes from the transitional products into the bulk contraction, the dot, the
+antidot and the weight expansion each cross into that region. In the properties, the lines from ∨
+and ★ into the antisupport close a region with the cell of 𝐞ᵒ inside it. The support takes a line
+from 𝐞ᵒ inside that region and a line from ☆ outside it, so one of them crosses. In the CGA part,
+the line from ☆ into the container crosses the line from ∨ into the center.
+
+A test holds the map to at most 7 crossings. Each count is the fewest that a search by hand found,
+and no proof shows that a layout under these rules cannot cross fewer lines.
 
 The map gives every route to a box that holds at pin, and each route is one group of lines. A solid
 line is the route that the library takes. A dashed line at full opacity is a route that a suite of
-P01 alone builds, and that suite checks it against the table of the solid line. Its group names
-that test, and `checkRoutes` finds each name that the change of P01 does not hold. A solid faded
-line is the route that the library intends into a box that it lacks. A dashed faded line is a route
-that nothing builds. A faded box is an operator that the library does not hold, and a faded cell
-feeds faded lines alone. The Architect set these kinds on 2026-12-06, and the goal with them:
-nothing faded, and one solid route into each box. `checkRoutes` holds each box that the library
-holds to one route that the library takes. It holds each box that the library lacks to one route
-that the library intends. No test reaches a box that the library lacks, since no table there can be
-checked. The Progress page counts the routes of each kind. Verified by `test_rga4d.nim`, suite
-`Internal: Library map`.
+P01 alone builds. That suite checks it against the table of the solid line. Its group names that
+test, and `checkRoutes` finds each name that the change of P01 does not hold.
+
+A solid faded line is the route that the library intends into a box that it lacks. A dashed faded
+line is a route that nothing builds. A faded box is an operator that the library does not hold, and
+a faded cell feeds faded lines alone. The Architect set these kinds on 2026-12-06, and the goal with
+them: nothing faded, and one solid route into each box.
+
+`checkRoutes` holds each box that the library holds to one route that the library takes. It holds
+each box that the library lacks to one route that the library intends. No test reaches a box that
+the library lacks, since no table there can be checked. The Progress page counts the routes of each
+kind. Verified by `test_rga4d.nim`, suite `Internal: Library map`.
 
 The center norm has no formula in the library, so its box has no line. The cocarrier as the carrier
 of the antidual, (𝐮☆)⊟, has no test yet, so its route stays dashed and faded. The library does not
-hold the angle, the distance, the motor and the flector, so the route into each is the one that the
-library intends. A dashed route
-that holds in RGA alone has its formula in brown.
+hold the angle, the distance, the motor or the flector. So the route into each of them is the route
+that the library intends. A dashed route that holds in RGA alone has its formula in brown.
 
 The last three blocks hold the measures, the projections and the motion operators. Of the
 operators that Lengyel gives, the map adds the flector, the distance and the angle, as the
