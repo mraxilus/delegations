@@ -132,16 +132,16 @@ Options:
   --dry-run        fix prints each change it would make, writes none, exits 1 where any
   --form:<form>    finding form, `terminal` or `line` (default terminal at terminal, else line)
 """
-  ## Text `./koch` prints alone and on usage error; `checker.nim` reads verbs and options here.
+  ## Hold text `./koch` prints alone and on usage error; `checker.nim` reads verbs and options here.
 
 
 const  #  TODO: Document.
-  FORM_TERMINAL = "terminal"  ## Value of `--form` that prints each finding in terminal form.
-  FORM_LINE = "line"  ## Value of `--form` that prints each finding on one line.
+  FORM_TERMINAL = "terminal"  ## Spell value of `--form` that prints each finding in terminal form.
+  FORM_LINE = "line"  ## Spell value of `--form` that prints each finding on one line.
 
 
 type  #  TODO: Document.
-  Flag = enum  ## Name option verb may read.
+  Flag = enum  ## Define option verb may read.
     Root, Branch, Base, All, Recent, Drive, Head, Node, Write, DryRun, FormFinding
 
   Options = object  ## Define parsed command line.
@@ -158,7 +158,7 @@ type  #  TODO: Document.
     is_node: bool
     is_write: bool
     is_dry_run: bool
-    form: string  ## Form `--form` names, as given; empty where none.
+    form: string  ## Hold form `--form` names, as given; empty where none.
 
 
 proc parseOptions(): Option[Options] =
