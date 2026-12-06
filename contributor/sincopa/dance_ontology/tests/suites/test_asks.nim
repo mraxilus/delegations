@@ -72,9 +72,9 @@ const
     ##   Each chain above stops soon past swan, since no plan that winds swan as card draws it
     ##     carries chain further.  Plan that draws hoop only up to swan carries same-name chain
     ##     to 1.6675 and cross-name chain to 1.6988, measured 2026-11-19 by probe outside tree.
-    ##     Cost: same-name chain's floor falls from 2.5 to 1.6625, which waits on Architect in
-    ##       open questions of `PROVENANCE.md`.  Plan that names no swan carries that chain on
-    ##       to 2.5, winding swan otherwise than drawn.
+    ##     Cost: same-name chain's floor falls from 2.5 to 1.6625, as Architect ruled on pull
+    ##       request 976, 2026-12-06, D1.  Plan that names no swan carries that chain on to 2.5,
+    ##       winding swan otherwise than drawn.  Issue 1207 seeks plan past 2 turns.
     ##     Rejected: plan that names no swan, which edge stops near 1.53 of turn on cross-name
     ##       chain, and which crosses twice at its swan.
   REASON_WHOLE = "lead's turn of same-name chain held above, from Face-to-back, to whole " &
@@ -85,6 +85,10 @@ const
       "and half: plans that reach it lift follow's upper arms behind head, up to 90 degrees past " &
       "shoulder's edge, and none inside edge passes 0.71 of turn"
     ## Why shoulder's edge refuses turn and half of same-name chain held above.
+  REASON_SWAN = "lead's turn of same-name chain held above, from Face-to-back, to turn and " &
+      "half that ends at D01: no walk stands D01 as its card draws it, and no plan through it " &
+      "carries turn"
+    ## Say why swan as drawn refuses turn and half of same-name chain held above, to D01.
   CARDS_REFUSED = [
     (key: "pw_la_4", reason: REASON_WHOLE),
     (key: "pw_fo_4", reason: REASON_WHOLE),
@@ -92,12 +96,16 @@ const
     (key: "pw_la_5", reason: REASON_HALF_MORE),
     (key: "pc_fo", reason: REASON_HALF_MORE),
     (key: "pw_fo_5", reason: REASON_HALF_MORE),
+    (key: "pw_la_0", reason: REASON_SWAN),
+    (key: "pw_fo_0", reason: REASON_SWAN),
   ]
-    ## Cards shoulder's edge refuses, each with its reason (Architect, issue 611, 2026-10-11,
-    ##   D1): first wall tried for two at whole turn, then each card still failing named here.
+    ## List cards that law of every card refuses, each with its reason.
+    ##   Shoulder's edge refuses six (Architect, issue 611, 2026-10-11, D1): first wall tried for
+    ##     two at whole turn, then each card still failing named here.  Measured 2026-10-11 and
+    ##     2026-10-12 by probes outside tree (`PROVENANCE.md`, Planned turn, and Open questions).
+    ##   Swan as drawn refuses two (Architect, pull request 976, 2026-12-06, D2): neither reaches
+    ##     D01 as its card draws it, read 2026-12-03 (`PROVENANCE.md`, Planned swan).
     ##   `la` is lead's turn and `fo` follow's orbit, which asks same (`asks.turner`).
-    ##   Measured 2026-10-11 and 2026-10-12 by probes outside tree (`PROVENANCE.md`, Planned
-    ##     turn, and Open questions).
 
 
 type Lifted = tuple[card: string, at: float, who: Body, arm: Arm, z: float]
@@ -1167,14 +1175,18 @@ suite "Internal: Simulation against Reference":
     check crossed.len == 0
 
 
-  test "simulation models every card Reference draws, but cards shoulder's edge refuses":
-    ## Every position and movement Reference draws is one dancers take with ease, so card
-    ##   simulation cannot reach is fault of simulation, never of card.
-    ##   Red with arms carried by pulls on hands alone: 33 of 231 cards unmodelled, all four
-    ##     swans and every whole chain among them, measured 2026-10-02.
-    ##   Card shoulder's edge stops is refused (Architect, issue 611, 2026-10-11, D1): law names
-    ##     each with its reason (`CARDS_REFUSED`), and Reference shows it not modelled.  Each
-    ##     stays unmodelled, so change that models one fails here and lifts its refusal.
+  test "simulation models every card Reference draws, but cards it refuses":
+    #  Hold that simulation models every card Reference draws, but cards it refuses.
+    #    Every position and movement Reference draws is one dancers take with ease, so card
+    #      simulation cannot reach is fault of simulation, never of card.
+    #    Red with arms carried by pulls on hands alone: 33 of 231 cards unmodelled, all four
+    #      swans and every whole chain among them, measured 2026-10-02.
+    #    Card shoulder's edge stops is refused (Architect, issue 611, 2026-10-11, D1), and so is
+    #      card that reaches no swan as its card draws it (Architect, pull request 976,
+    #      2026-12-06, D2).  Law names each with its reason (`CARDS_REFUSED`), and Reference
+    #      shows it not modelled.
+    #    Each refused card stays unmodelled, so change that models one fails here and lifts its
+    #      refusal.
     let answers = parseFile(KEPT_MODELLED)["answers"]
     var unmodelled, modelled_refused: seq[string]
     for key, answer in answers.pairs:
@@ -1182,7 +1194,7 @@ suite "Internal: Simulation against Reference":
       if is_refused and answer.getBool: modelled_refused.add key
       elif not is_refused and not answer.getBool: unmodelled.add key
     checkpoint "unmodelled: " & unmodelled.join(" ")
-    checkpoint "refused by shoulder's edge, yet modelled: " & modelled_refused.join(" ")
+    checkpoint "refused, yet modelled: " & modelled_refused.join(" ")
     check answers.len == questions().len
     for refused in CARDS_REFUSED:
       checkpoint &"`{refused.key}` refused: {refused.reason}"
