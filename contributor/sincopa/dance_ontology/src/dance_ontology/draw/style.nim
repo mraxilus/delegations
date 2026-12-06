@@ -21,22 +21,22 @@ import ./terms
 
 
 const
-  QUIET* = "var(--rule-strong, #c2bbb0)"  ## Neutral stroke: rims, chevrons, rings.
-  FAINT* = "var(--faint, #948d85)"  ## Caption text.
+  QUIET* = "var(--rule-strong, #c2bbb0)"  ## Colour neutral stroke: rims, chevrons, rings.
+  FAINT* = "var(--faint, #948d85)"  ## Colour caption text.
 
 const
   INK*: array[Arm, string] = [
     "var(--left, #3d7fd0)", "var(--right, #d0763d)"]
-    ## Plain shade of each side's hue: follow's.
+    ## Hold plain shade of each side's hue: follow's.
   DEEP*: array[Arm, string] = [
     "var(--left-deep, #133a72)", "var(--right-deep, #723a13)"]
-    ## Deep shade of each side's hue: lead's.
+    ## Hold deep shade of each side's hue: lead's.
 
 const
-  LINK_WIDTH* = 3.4  ## Connection's stroke width.
-  SEEN_RUN* = LINK_WIDTH  ## Least piece of connection that reads as line.
+  LINK_WIDTH* = 3.4  ## Set connection's stroke width.
+  SEEN_RUN* = LINK_WIDTH  ## Set least piece of connection that reads as line.
     ## Stroke is drawn with round cap, so piece of no length at all is
     ##   still drawn -- as disc as wide as line.  Piece shorter than line
     ##   is wide reads as dot rather than as line, and dot sitting in
     ##   middle of break reads as connection coming through it.
-  CAP* = LINK_WIDTH / 2  ## How far round cap reaches past endpoint.
+  CAP* = LINK_WIDTH / 2  ## Measure how far round cap reaches past endpoint.

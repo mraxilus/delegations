@@ -28,12 +28,12 @@ import ./[diagram, map, motion, rotation]
 #[ Layout ]#
 
 const
-  AXLE_HEIGHT* = 360  ## Height axle drawing asks its viewBox for.
-  NODE_WIDTH = 84  ## Width frame state is drawn at along axle.
-  STEP = 132  ## Distance along axle between one half turn and next.
-  AXLE_Y = 250  ## Row frame states are drawn in, under their arcs.
-  NAME_RISE = 14  ## Distance from top of picture up to its name.
-  ARC_RISE = 100  ## How far above axle shortest turn's arc reaches.
+  AXLE_HEIGHT* = 360  ## Set height axle drawing asks its viewBox for.
+  NODE_WIDTH = 84  ## Set width frame state is drawn at along axle.
+  STEP = 132  ## Set distance along axle between one half turn and next.
+  AXLE_Y = 250  ## Set row frame states are drawn in, under their arcs.
+  NAME_RISE = 14  ## Set distance from top of picture up to its name.
+  ARC_RISE = 100  ## Set how far above axle shortest turn's arc reaches.
   LABEL_FONT = "font: 11px 'Noto Sans', ui-sans-serif, system-ui, sans-serif"
 
 

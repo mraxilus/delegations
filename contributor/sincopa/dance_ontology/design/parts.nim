@@ -19,16 +19,16 @@ export Facing, name
 
 
 type
-  Parts* = OrderedTable[string, string]  ## Every placed figure, in order it was built.
+  Parts* = OrderedTable[string, string]  ## Define every placed figure, in order it was built.
 
-  Round* {.pure.} = enum  ## Which round of positions one manner of turn walks.
+  Round* {.pure.} = enum  ## Define which round of positions one manner of turn walks.
     FollowFacing,  ## Follow comes round where they stand.
-    PairSwung  ## Axis swings and follow's facing with it.
-  Manner* {.pure.} = enum  ## Four manners of turn couple can take.
+    PairSwung  ## Turn axis, and follow's facing with it.
+  Manner* {.pure.} = enum  ## Define four manners of turn couple can take.
     FollowAxis, LeadAxis, FollowOrbit, LeadOrbit
 
   Position* = tuple[wind: float, name, note: string]
-    ## One place on chain: how far it is wound, and how page says so.
+    ## Define one place on chain: how far it is wound, and how page says so.
 
 
 func onQuarter(degrees: float): Option[int] =
@@ -58,7 +58,8 @@ func turnedFacing*(lead_turn, follow_turn: float): Option[Facing] =
   )
 
 
-const HOLD*: Holds = [some Arm.Left, none Arm]  ## Workhorse hold: lead's Left to follow's left.
+const HOLD*: Holds = [some Arm.Left, none Arm]
+  ## Name workhorse hold: lead's Left to follow's left.
 
 
 func said*(level: Option[Level], arm = Arm.Left): Levels =
@@ -81,9 +82,9 @@ func replaceFirst(text, pattern, by: string): string =
 #[ Single-Hand Turns ]#
 
 const
-  PIXELS = 1.0  ## Pixels one unit takes in turn's moving cell.
-  STILL_PIXELS = 0.72  ## And in still one, where figures are smaller.
-  WALK_SECONDS = 5.4  ## Clock one edge of state graph takes, out and back.
+  PIXELS = 1.0  ## Set pixels one unit takes in turn's moving cell.
+  STILL_PIXELS = 0.72  ## Set pixels one unit takes in still cell, where figures are smaller.
+  WALK_SECONDS = 5.4  ## Set clock one edge of state graph takes, out and back.
     ## Walk of several edges takes multiple of it, so every animation
     ##   runs at one pace and length of loop says how far it goes rather
     ##   than how fast.
@@ -102,19 +103,20 @@ const SINGLES*: array[4, tuple[holds: Holds, name: string]] = [
   ([some Arm.Right, none Arm], "Left to right"),
   ([none Arm, some Arm.Left], "Right to left"),
   ([none Arm, some Arm.Right], "Right to right"),
-]  ## Explorer's four single-hand frames, named as workbook names them.
+]  ## List Explorer's four single-hand frames, named as workbook names them.
 
 const
   ABOVE_ONE*: Levels = [some Level.Above, none Level]
-    ## Rule 17's assumption made visible on left arm: held arm is
+    ## Make rule 17's assumption visible on left arm: held arm is
     ## carried over head, sole level with no lock and no wrap in it
     ## (rule 8), and one that draws its connection straight over
     ## everything.
-  ABOVE_OTHER*: Levels = [none Level, some Level.Above]  ## Same assumption, for hold on other arm.
+  ABOVE_OTHER*: Levels = [none Level, some Level.Above]
+    ## Make same assumption visible, for hold on other arm.
 
 const
-  QUARTERS_ROUND* = 4  ## Quarter turns in round, and so positions.
-  QUARTER* = 90.0  ## Degrees in one of them.
+  QUARTERS_ROUND* = 4  ## Count quarter turns in round, and so positions.
+  QUARTER* = 90.0  ## Count degrees in one of them.
 
 
 const MANNERS*: array[Manner, tuple[tag, title: string, who: Dancer, about: About]] = [
@@ -122,13 +124,13 @@ const MANNERS*: array[Manner, tuple[tag, title: string, who: Dancer, about: Abou
   (tag: "la", title: "The lead turns on the spot", who: Dancer.Lead, about: About.Axis),
   (tag: "fo", title: "The follow orbits the lead", who: Dancer.Follow, about: About.Orbit),
   (tag: "lo", title: "The lead orbits the follow", who: Dancer.Lead, about: About.Orbit),
-]  ## What each manner of turn is called, who dances it, and about what.
+]  ## List what each manner of turn is called, who dances it, and about what.
   ##   Which round it walks is not restated here: `LUT_ROUND_BY_MANNER` carries that, measured.
 
 const LUT_ROUND_BY_MANNER*: array[Manner, Round] = [
   Round.FollowFacing, Round.PairSwung, Round.PairSwung,
   Round.FollowFacing,
-]  ## Which round each manner walks, measured and asserted below.
+]  ## List which round each manner walks, measured and asserted below.
   ##   Orbit that faces centre turns walker as far as it carries
   ##     them (rule 32), so it comes to same thing as their partner's
   ##     axis turn other way: two rounds between four manners, each
@@ -352,14 +354,14 @@ func singleTurnParts*(): Parts =
 
 const
   HAND_TO_HAND*: Holds = [some Arm.Right, some Arm.Left]
-    ## Explorer's own two-hand frame: lead's Left in follow's right
+    ## Name Explorer's own two-hand frame: lead's Left in follow's right
     ## and lead's Right in follow's left, uncrossed.
   ABOVE_BOTH*: Levels = [some Level.Above, some Level.Above]
-    ## Both arms over head, this scope's one level (rules 17, 21).
+    ## Carry both arms over head, this scope's one level (rules 17, 21).
   HALF* = 180.0  ## Turn between one position and next (rule 28).
 
 const STEPS* = [-1.5, -1.0, -0.5, 0.0, 0.5, 1.0, 1.5]
-  ## One chain, in turns of wind from hold's own parallel state (rule 31).
+  ## List one chain, in turns of wind from hold's own parallel state (rule 31).
   ##   Seven positions half turn apart: hold's own frame in middle,
   ##     rule 28's cross either side of it, rule 27's diamond beyond each
   ##     of those, and rule 13's extra arm twist -- **swan** -- at each end.
@@ -464,9 +466,9 @@ func chainFor*(holds: Holds): seq[Position] =
 
 const
   HAND_PHASE* = phaseChain(HAND_TO_HAND)
-    ## Hand to hand runs parallel with partners facing one another, so
+    ## Measure phase: hand to hand runs parallel with partners facing one another, so
     ## its chain sits at nothing -- measured on every build, not assumed.
-  CHAIN* = chainFor(HAND_TO_HAND)  ## Seven positions of hand-to-hand chain, in chain order.
+  CHAIN* = chainFor(HAND_TO_HAND)  ## List seven positions of hand-to-hand chain, in chain order.
 
 
 func handPose*(wind = 0.0): Pose =
@@ -475,7 +477,7 @@ func handPose*(wind = 0.0): Pose =
 
 
 func pairAt*(holds: Holds; wind, phase: float): array[Arm, seq[Point]] =
-  ## Two reaches position draws, made as drawing makes them.
+  ## Make two reaches position draws, as drawing makes them.
   let
     put = settled(posedAt(wind, phase), holds, ABOVE_BOTH, default(Modifiers))
     hands = handPoints(put)
@@ -518,7 +520,7 @@ func windSense*(manner: Manner): float =
 
 
 const PAIRED*: Holds = [some Arm.Left, some Arm.Right]
-  ## Same-name chain: lead's left to follow's left, right to right.  Index is
+  ## Name same-name chain: lead's left to follow's left, right to right.  Index is
   ## lead's arm and value is follow's it joins, as `HAND_TO_HAND` is read.
   ##   Rests Face-to-back rather than Face-to-face, since Face-to-back its two
   ##     connections run parallel and cross nothing; Face-to-face they cross,
@@ -687,7 +689,7 @@ func chainTurnParts*(holds: Holds, key: string): Parts =
 
 
 func handTurnParts*(): Parts = chainTurnParts(HAND_TO_HAND, "h")
-  ## Hand-to-hand chain: sections C and F.
+  ## Build hand-to-hand chain: sections C and F.
 
 func pairTurnParts*(): Parts = chainTurnParts(PAIRED, "p")
-  ## Same-name pair's chain: sections D and G.
+  ## Build same-name pair's chain: sections D and G.

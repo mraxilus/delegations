@@ -1,4 +1,4 @@
-## Ship font faces every page draws with, inlined, so page names none viewer may lack.
+## Embed font faces every page draws with, inlined, so page names none viewer may lack.
 ##
 ##   Article X.8 asks presentation target to ship its font faces.  Pages here are opened
 ##     from `build/`, from published artefact and from file, none of which can be
@@ -28,7 +28,7 @@ import std/[base64, os, strutils]
 
 const
   DIRECTORY_FONTS* = "build" / "fonts"
-    ## Directory `assets` writes font faces into, read from project directory.
+    ## Name directory `assets` writes font faces into, read from project directory.
   FONT_FACES* = [
     ("NotoSerif-Regular.ttf", "Noto Serif", "400", "normal"),
     ("NotoSerif-SemiBold.ttf", "Noto Serif", "600", "normal"),
@@ -39,7 +39,7 @@ const
     ("commit-mono-latin-700-normal.woff2", "Commit Mono", "700", "normal"),
     ("NotoSansMath-Regular.ttf", "Noto Sans Math", "400", "normal"),
   ]
-    ## Each font face with family, weight and style it answers to.  Repository's store pins
+    ## List each font face with family, weight and style it answers to.  Repository's store pins
     ##   bytes of each file by digest (`curator/audit/src/assets.nim`), and verb `assets`
     ##   of `tools/build.nim` fetches every row: row here is what to add to ship font face.
     ##   Noto Sans Math draws arrows, which neither text font family holds, and every stack names
@@ -49,26 +49,26 @@ const
     ##     Rejected: Commit Mono alone, which draws no `⇄`; another mark for `place`, which
     ##       would change design.
   LUT_FORMAT_BY_EXTENSION* = [(".ttf", "font/ttf", "truetype"), (".woff2", "font/woff2", "woff2")]
-    ## Media type and CSS format that each kind of font face file declares, by its extension.
+    ## List media type and CSS format that each kind of font face file declares, by its extension.
   FONT_FACES_MARK* = "<style data-font-faces>"
-    ## Opening tag of font face block, which names block so later run can find it.
+    ## Spell opening tag of font face block, which names block so later run can find it.
     ##   Build dresses every page under `build/`, and not only pages it wrote, so
     ##     page earlier run left there arrives already dressed.  Marked block is
     ##     what lets dressing take old one out before it puts new one in.
   SERIF* = "\"Noto Serif\", \"Noto Sans Math\", \"Commit Mono\", Georgia, " &
       "\"Times New Roman\", serif"
-    ## Titles.  Fallback is only for font face that failed to load, never for one absent.
+    ## Set titles.  Fallback is only for font face that failed to load, never for one absent.
     ##   Noto Sans Math draws arrows, and Commit Mono marks such as `✓` that both lack.
   SANS_SERIF* = "\"Noto Sans\", \"Noto Sans Math\", \"Commit Mono\", ui-sans-serif, " &
       "system-ui, sans-serif"
-    ## Body text, with same two font families after it as titles.
+    ## Set body text, with same two font families after it as titles.
   MONOSPACE* = "\"Commit Mono\", \"Noto Sans Math\", ui-monospace, SFMono-Regular, " &
       "Menlo, monospace"
-    ## Code, data and figures, with Noto Sans Math for `⇄`, which Commit Mono lacks.
+    ## Set code, data and figures, with Noto Sans Math for `⇄`, which Commit Mono lacks.
 
 
 func formatDeclared*(file: string): tuple[media, format: string] =
-  ## Media type and CSS format that font face `file` declares, read off its extension.
+  ## Find media type and CSS format that font face `file` declares, read off its extension.
   ##   Raises for kind no row names, rather than declare bytes browser cannot read.
   for (extension, media, format) in LUT_FORMAT_BY_EXTENSION:
     if file.endsWith(extension):

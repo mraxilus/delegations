@@ -24,14 +24,14 @@ import std/[asyncjs, jsffi]
 
 
 const
-  PLAYWRIGHT = "playwright"  ## Module node resolves for itself, where environment names none.
+  PLAYWRIGHT = "playwright"  ## Name module node resolves for itself, where environment names none.
   VARIABLE_PLAYWRIGHT = "DANCE_PLAYWRIGHT"
-    ## Names playwright outright, for install node cannot resolve -- global
+    ## Name playwright outright, for install node cannot resolve -- global
     ##   one, which is where package manager puts it.
   VARIABLE_CHROMIUM = "DANCE_CHROMIUM"
-    ## Names browser outright, for chromium other than playwright's own.
+    ## Name browser outright, for chromium other than playwright's own.
   VARIABLE_BROWSERS = "PLAYWRIGHT_BROWSERS_PATH"
-    ## Playwright's own store, which usually holds `chromium` beside its
+    ## Name playwright's own store, which usually holds `chromium` beside its
     ##   numbered builds.  Where it does not, playwright resolves its own
     ##   from that same variable, so nothing here knows its layout.
 
@@ -40,7 +40,8 @@ proc require(module: cstring): JsObject {.importjs: "require(#)".}
   ## Load node module; compiler has no reason to know what is inside.
 
 # Declared `var` because `importjs` binds node's own global object; nothing here writes it.
-var PROCESS_NODE {.nodecl, importjs: "process".}: JsObject  ## Node process, for its command line.
+var PROCESS_NODE {.nodecl, importjs: "process".}: JsObject
+  ## Bind node process, for its command line.
 
 proc resolve(path: cstring): cstring {.importjs: "require('path').resolve(#)".}
   ## Make path absolute, as file url needs.

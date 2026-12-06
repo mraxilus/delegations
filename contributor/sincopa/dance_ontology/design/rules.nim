@@ -150,7 +150,7 @@ const RULES* = [
   "for a single person are excluded, until deemed necessary",
   "half-closed, Left to left held low: wrap at left@0.5, lock at right@1",
   "that applies to everything but high lock",
-]  ## Each rule verbatim, one-indexed in prose as `RULES[i - 1]`.
+]  ## List each rule verbatim, one-indexed in prose as `RULES[i - 1]`.
   ##   Rules 10 to 14 name rotation page, which is retired: rotation as edges
   ##     over Explorer's eight frames, everything held high.
   ##     `design/README.md` says where each stands: 10 and 12 replaced, 11 and
@@ -465,7 +465,7 @@ const RULES* = [
 const FROM_ABOVE*: array[2, tuple[level: Option[Level], modifier: Option[Modifier]]] = [
   (some Level.High, some Modifier.Wrap),
   (none Level, none Modifier),
-]  ## Only transitions out of `above`, per rule 8: upper wrap, or back
+]  ## List only transitions out of `above`, per rule 8: upper wrap, or back
   ## to default.
   ##   *Upper wrap* is read as high wrap; that reading is
   ##     implementer's, not rule's, and `design/README.md` says so.

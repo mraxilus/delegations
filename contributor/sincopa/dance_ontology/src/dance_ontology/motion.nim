@@ -37,16 +37,16 @@
 #[ Phases ]#
 
 type
-  Motion* {.pure.} = enum  ## Name what drawing is doing at one instant.
-    Still,  ## Nothing is moving; drawing shows frame couple hold.
+  Motion* {.pure.} = enum  ## Define what drawing is doing at one instant.
+    Still,  ## Hold still: nothing is moving; drawing shows frame couple hold.
     Leaving,  ## Move is chosen, and drawing is telling whole of it.
-    Arriving  ## Frame reached is held, and its own ways are growing.
+    Arriving  ## Hold frame reached, and grow its own ways.
 
-  Tempo* = object  ## Say when drawing moves, and for how long.
-    pass_at*: int  ## When mark leaves frame held, from move being asked for.
-    pass*: int  ## How long mark takes to reach frame chosen.
-    settle*: int  ## How long after that before drawing may be replaced.
-    grown*: int  ## How long after *that* before drawing has finished moving.
+  Tempo* = object  ## Define when drawing moves, and for how long.
+    pass_at*: int  ## Hold when mark leaves frame held, from move being asked for.
+    pass*: int  ## Hold how long mark takes to reach frame chosen.
+    settle*: int  ## Hold how long after that before drawing may be replaced.
+    grown*: int  ## Hold how long after *that* before drawing has finished moving.
 
 
 func phase*(motion: Motion): string =
@@ -82,7 +82,7 @@ func passStyle*(tempo: Tempo): string =
 
 
 const SEAM_MARGIN* = 60
-  ## Room every drawing leaves between its last movement ending and page
+  ## Set room every drawing leaves between its last movement ending and page
   ## replacing it.
   ##   Animation's clock starts when browser first draws element, frame or
   ##     two after page asked for phase, so anything timed to end exactly

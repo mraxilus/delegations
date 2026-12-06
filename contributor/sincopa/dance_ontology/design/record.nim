@@ -40,19 +40,19 @@ import ./[modelled, rig]
 
 
 type
-  Recording* {.pure.} = enum  ## Kept file one job belongs to.
+  Recording* {.pure.} = enum  ## Define kept file one job belongs to.
     Rig, Modelled, Answers, Verdicts
 
   Task* = tuple[recording: Recording, index: int]
-    ## One job, by its recording and its place in that recording's own list.
+    ## Define one job, by its recording and its place in that recording's own list.
 
   Ask* = proc(task: Task): string {.gcsafe, nimcall.}
-    ## Answer one job as text: what its result file keeps.
+    ## Define how one job is answered as text: what its result file keeps.
 
 
 const SLOWEST* = ["rig D01", "modelled hc_la", "rig C01", "rig C02", "modelled hw_la_0",
                   "modelled pc_la", "modelled pw_la_0"]
-  ## Jobs slowest first, by their times in full run of 2026-10-04 that set this order, four at
+  ## List jobs slowest first, by their times in full run of 2026-10-04 that set this order, four at
   ##   once: rig D01 391 s, modelled hc_la 379 s, rig C01 365 s and C02 227 s, modelled hw_la_0
   ##   152 s, modelled pc_la 88 s and pw_la_0 76 s.  Each still plans 32 paths on every core
   ##   (`walk.planAhead`), which modelled's planned questions find kept.  C07 and C06 take C01
@@ -60,24 +60,24 @@ const SLOWEST* = ["rig D01", "modelled hc_la", "rig C01", "rig C02", "modelled h
   ##   in order of `wanted`, as every other job does: report first, whose sweeps walk every
   ##   distance.
 
-# Mutable and global: thread takes one argument, so workers read queue and what answers it here.
+# Keep mutable and global: thread takes one argument, so workers read queue and what answers it.
 var
-  QUEUE: seq[Task]  ## Every job to ask, in order asked.
+  QUEUE: seq[Task]  ## List every job to ask, in order asked.
   NEXT: Atomic[int]  ## Place in `QUEUE` of next job to take.
-  ROOT: string  ## Directory results are kept under.
+  ROOT: string  ## Name directory results are kept under.
   STAMPS: array[Recording, string]  ## Stamp of each recording: results of other stamp are other.
-  ASKED: Ask  ## What answers one job.
+  ASKED: Ask  ## Hold what answers one job.
 
 
 
 #[ Queue ]#
 
 func pathResult*(root: string, stamps: array[Recording, string], task: Task): string =
-  ## Where one job's result is kept: under its recording and that recording's stamp.
+  ## Name where one job's result is kept: under its recording and that recording's stamp.
   root / &"{task.recording}-{stamps[task.recording]}" / &"{task.index}.txt"
 
 func ordered*(tasks: seq[Task], names: seq[string], slowest: openArray[string]): seq[Task] =
-  ## Same jobs, those named in `slowest` first in its order, then every other in order given.
+  ## Sort jobs, those named in `slowest` first in its order, then every other in order given.
   ##   `names[i]` names `tasks[i]`.
   var first: seq[(int, Task)]
   for i, task in tasks:
@@ -120,10 +120,10 @@ proc runQueue*(
 
 #[ Every Recording ]#
 
-# Mutable and global: report's readings are listed once, by render, before any thread starts.
+# Keep mutable and global: report's readings are listed once, by render, before any thread starts.
 var
-  READ_SWEEPS: seq[SweepAsk]  ## Sweeps report lacks, plain values each worker copies.
-  READ_RUNGS: seq[RungAsk]  ## Rungs report lacks; their jobs come first.
+  READ_SWEEPS: seq[SweepAsk]  ## List sweeps report lacks, plain values each worker copies.
+  READ_RUNGS: seq[RungAsk]  ## List rungs report lacks; their jobs come first.
 
 proc nameTask(task: Task): string =
   ## Name of one job, as `SLOWEST` names it.
@@ -155,7 +155,7 @@ proc answerTask(task: Task): string =
     echo &"{nameTask(task)}: {result.len} bytes ({epochTime() - start:.0f} s)"
 
 proc isKept(path, stamp: string): bool =
-  ## Whether kept file already carries this stamp, so nothing need be asked again.
+  ## Tell whether kept file already carries this stamp, so nothing need be asked again.
   fileExists(path) and parseFile(path){"stamp"}.getStr == stamp
 
 

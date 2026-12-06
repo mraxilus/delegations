@@ -32,47 +32,47 @@ import ./[geometry, pose, style, terms]
 
 
 const
-  BODY_RADIUS* = 20.0  ## Dancer, seen from above; their hands sit on it.
-  RIM_WIDTH* = 2.2  ## One width for whole boundary.
+  BODY_RADIUS* = 20.0  ## Set radius of dancer, seen from above; their hands sit on its rim.
+  RIM_WIDTH* = 2.2  ## Set one width for whole boundary.
 
 const
-  CHEVRON_OUT* = 7.0  ## How far centred chevron reaches forward.
-  CHEVRON_BACK = 1.0  ## And how little it reaches back.
-  CHEVRON_HALF = 5.0  ## Half its width, well inside rim.
-  CHEVRON_WIDTH = 1.6  ## Width its two legs are drawn at.
+  CHEVRON_OUT* = 7.0  ## Set how far centred chevron reaches forward.
+  CHEVRON_BACK = 1.0  ## Set how little chevron reaches back.
+  CHEVRON_HALF = 5.0  ## Set half chevron's width, well inside rim.
+  CHEVRON_WIDTH = 1.6  ## Set width chevron's two legs are drawn at.
 
 const
-  RIM_STEP* = 3.0  ## Degrees between samples when route walks rim.
-  ARM_REST* = 90.0  ## Resting hand, one quarter of rim from front.
-  HAND_RADIUS* = 6.0  ## Hand mark's radius, or half its side.
-  CAPTION_RADIUS* = BODY_RADIUS + HAND_RADIUS + 2  ## Just past hand that caption names.
-  FREE_FADE = 0.5  ## How far hand nobody holds fades, keeping its hue.
+  RIM_STEP* = 3.0  ## Set degrees between samples when route walks rim.
+  ARM_REST* = 90.0  ## Place resting hand one quarter of rim from front.
+  HAND_RADIUS* = 6.0  ## Set hand mark's radius, or half its side.
+  CAPTION_RADIUS* = BODY_RADIUS + HAND_RADIUS + 2  ## Place caption just past hand that it names.
+  FREE_FADE = 0.5  ## Set how far hand nobody holds fades, keeping its hue.
 
 const SLOT_OFFSET = 44.0
-  ## How far round rim `front` and `back` sit from side.
+  ## Set how far round rim `front` and `back` sit from side.
   ##   Wide enough that no two marks ever touch -- two need 34.9 degrees on
   ##     this rim -- and narrow enough that spot still belongs to its own
   ##     side.  Drawn convention, not something dance says;
   ##     `PROVENANCE.md` keeps it on open list.
 
 const HAND_GAP* = radToDeg(arcsin((HAND_RADIUS + CAP) / BODY_RADIUS))
-  ## Rim's clearance around hand mark: same reach connection
+  ## Set rim's clearance around hand mark: same reach connection
   ## keeps, turned into arc, so boundary and reach stop at one border.
 
 const
-  MARK_STROKE* = 1.5  ## Width hand mark is outlined at.
-  SEEN_GAP* = 1.2  ## Plain daylight between reach and what it clears.
-  CHEVRON_STEPS* = 6  ## Discs along one leg of chevron, so V is kept
+  MARK_STROKE* = 1.5  ## Set width hand mark is outlined at.
+  SEEN_GAP* = 1.2  ## Leave plain daylight between reach and what it clears.
+  CHEVRON_STEPS* = 6  ## Count discs along one leg of chevron, so V is kept
                        ## clear as shape it is.
 
 const
   LEAD_CLEAR* = HAND_RADIUS * sqrt(2.0) + MARK_STROKE / 2 + CAP + SEEN_GAP
-    ## How far settled reach stays off lead's hand: their mark is
+    ## Set how far settled reach stays off lead's hand: their mark is
     ## square, so its corner is far part of it (rule 22).
   FOLLOW_CLEAR* = HAND_RADIUS + MARK_STROKE / 2 + CAP + SEEN_GAP
-    ## And off follow's, whose mark is circle.
+    ## Set how far settled reach stays off follow's hand, whose mark is circle.
   CHEVRON_CLEAR* = CHEVRON_WIDTH / 2 + CAP + SEEN_GAP
-    ## And off chevron's stroke.
+    ## Set how far settled reach stays off chevron's stroke.
     ##   Chevron is kept clear along its own two legs rather than as one
     ##     disc over whole of it: it is thin V pointing forward, and
     ##     disc that covered its apex would swallow middle of body and
@@ -80,9 +80,9 @@ const
     ##     rule 14 forbids.  So shape is cleared as it is drawn.
 
 
-type Free* {.pure.} = enum  ## Say how hand nobody holds is drawn.
-  Fade,  ## Half strength, keeping its hue: free hand.
-  Grey  ## Quiet outline: ghost of place hand left.
+type Free* {.pure.} = enum  ## Define way hand nobody holds is drawn.
+  Fade,  ## Draw at half strength, keeping its hue: free hand.
+  Grey  ## Draw quiet outline: ghost of place hand left.
 
 
 

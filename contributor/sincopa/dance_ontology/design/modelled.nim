@@ -38,31 +38,32 @@ import ./[asks, parts, stamps]
 
 
 const KEPT_MODELLED* = currentSourcePath().parentDir / "modelled.json"
-  ## Where answers are kept, with their stamp.
+  ## Name file where answers are kept, with their stamp.
 
 
 const CROWN = Band.Crown
-  ## Sections `B` to `G` are drawn over crown: `design/parts` picks `ABOVE_BOTH` for
-  ## chains and `ABOVE_ONE`/`ABOVE_OTHER` for singles.  Section `A` draws no level, and
-  ## is asked over crown too, so no card asks about any other band.
+  ## Ask every card over crown band.
+  ##   Sections `B` to `G` are drawn over crown: `design/parts` picks `ABOVE_BOTH` for
+  ##     chains and `ABOVE_ONE`/`ABOVE_OTHER` for singles.  Section `A` draws no level, and
+  ##     is asked over crown too, so no card asks about any other band.
 
 
-type Question* = object  ## One card's question, as data, so threads may share it.
+type Question* = object  ## Define one card's question, as data, so threads may share it.
   key*: string
   links*: seq[Link]
   is_away*: bool
-  is_still*: bool  ## Still card: whether pose holds; else whether couple carry.
-  turns*: float  ## How far `who` turns, simulation's own sense: to still, or carried.
-  is_either_way*: bool  ## Still that fixes no way about: wound either way.
-  who*, head*: Body  ## Who turns, and whose crown hands go over: one dancer.
-  over*: Option[Arm]  ## Lead's arm still card lays over, or none.
-  straight*: Option[Arm]  ## Lead's arm swan's card draws straight, or none.
+  is_still*: bool  ## Mark still card: whether pose holds; else whether couple carry.
+  turns*: float  ## Hold how far `who` turns, simulation's own sense: to still, or carried.
+  is_either_way*: bool  ## Mark still that fixes no way about: wound either way.
+  who*, head*: Body  ## Name who turns, and whose crown hands go over: one dancer.
+  over*: Option[Arm]  ## Name lead's arm still card lays over, or none.
+  straight*: Option[Arm]  ## Name lead's arm swan's card draws straight, or none.
 
 
 func moving(
   key: string, links: seq[Link], is_away: bool, manner: Manner, amount: float, straight = none(Arm)
 ): Question =
-  ## Whether this hold carries this far under this manner, page turning manner's own
+  ## Ask whether this hold carries this far under this manner, page turning manner's own
   ## dancer `amount` turns clockwise (`asks.turner`).
   ##   Couple stand for turn they are about to take, so question goes straight to
   ##     `walk.reaches`, which asks it of every distance couple may stand at and
@@ -93,7 +94,7 @@ func straightAtSwan(holds: Holds, wind: float): Option[Arm] =
   else: none(Arm)
 
 func questions*(): seq[Question] =
-  ## Every card simulation can be asked about, keyed as page keys its own pictures, in
+  ## List every card simulation can be asked about, keyed as page keys its own pictures, in
   ## page's own order.
   # Every still, as `asks` lists them: wound to its facing and asked whether
   # pose holds there.
@@ -165,7 +166,7 @@ func questions*(): seq[Question] =
 
 # Mutable and global: thread takes one argument, so workers write into slots allotted here.
 proc answered*(question: Question): bool =
-  ## Whether simulation models one card: carried walk first, since it answers most cards in
+  ## Tell whether simulation models one card: carried walk first, since it answers most cards in
   ## seconds, and planned way only where it stops, since that pays minutes per card.
   if question.is_still:
     isHoldingAt(
@@ -222,7 +223,7 @@ proc modelledStamp*(): string = stampRecording(currentSourcePath(), questions().
 
 
 func kept*(stamp: string, told: OrderedTable[string, bool]): string =
-  ## Recording as file keeps it: stamp, then each card's answer in page's order.
+  ## Format recording as file keeps it: stamp, then each card's answer in page's order.
   var said = newJObject()
   for id, is_modelled in told:
     said[id] = %is_modelled

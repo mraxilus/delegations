@@ -1,4 +1,4 @@
-## How what engine holds is put on canvas: where each world point lands on
+## Describe how what engine holds is put on canvas: where each world point lands on
 ## screen, in what order capsules are painted, and what each capsule is put
 ## down as -- stroke between its ends with round caps, so its outline is
 ## stadium, or disc where it has no length.
@@ -19,17 +19,18 @@
 import std/[algorithm, math, strutils]
 
 
-const DAB* = 0.04  ## Longest dab one capsule is painted in, metres: torso in
+const DAB* = 0.04  ## Set longest dab one capsule is painted in, metres: torso in
                   ## eight, upper arm in six, sphere in one.
 
 type
-  Spot* = tuple[x, y, z: float]  ## One point in world, metres, z up.
+  Spot* = tuple[x, y, z: float]  ## Define one point in world, metres, z up.
   Framing* = tuple[middle: array[3, float], reach: float]
-    ## Middle of what one entry covers, and half of how far it spreads.
-  Seen* = tuple[x, y, depth: float]  ## On screen: across, down, and depth toward eye.
-  Drawn* = enum  ## What one capsule is put on canvas as.
+    ## Define middle of what one entry covers, and half of how far it spreads.
+  Seen* = tuple[x, y, depth: float]  ## Define point on screen: across, down, and depth toward eye.
+  Drawn* = enum  ## Define what one capsule is put on canvas as.
     Stroke, Disc
-  Piece* = tuple[capsule: int, a, z: Spot]  ## Part of capsule `capsule` put down as one stroke.
+  Piece* = tuple[capsule: int, a, z: Spot]
+    ## Define part of capsule `capsule` put down as one stroke.
 
 
 func seen*(point: Spot; azimuth, elevation: float; framing: Framing): Seen =
@@ -60,7 +61,7 @@ func along(a, z: Spot; t: float): Spot =
 func drawOrder*(
   capsules: openArray[tuple[a, z: Spot]]; azimuth, elevation: float; framing: Framing
 ): seq[Piece] =
-  ## Every capsule in pieces no longer than `DAB`, painter's order: furthest
+  ## Cut every capsule in pieces no longer than `DAB`, painter's order: furthest
   ## first, by depth of each piece's middle, equal depths in engine's order.
   ##   Whole capsule by depth of its nearer end painted upper arm hanging from
   ##     shoulder above torso's top over torso all way down, lower half showing
@@ -86,7 +87,7 @@ func drawOrder*(
   for entry in keyed: result.add entry[1]
 
 func litAt*(fore: Seen, s: float): float =
-  ## How lit one body's side is at offset `s` across it, -1 at its back edge to
+  ## Measure how lit one body's side is at offset `s` across it, -1 at its back edge to
   ## 1 at its front edge, given where it faces on screen: 0 dark, 1 light.
   ##   Each dancer is lit from their own front, as if they carried lamp on
   ##     their chest: side of body toward where they face is light, other side
@@ -98,7 +99,7 @@ func litAt*(fore: Seen, s: float): float =
   clamp(0.5 + 0.5 * (s * across + sqrt(max(0.0, 1.0 - s * s)) * fore.depth), 0.0, 1.0)
 
 func lightAcross*(fore, axis: Seen): Seen =
-  ## Facing's image on screen as light runs across one piece whose screen
+  ## Find facing's image on screen as light runs across one piece whose screen
   ## axis is `axis`: its part along piece dropped, so gradient runs square to
   ## piece and one piece meets next without seam.  Lit along facing as it
   ## fell, torso showed bands, each piece's gradient centred on its own

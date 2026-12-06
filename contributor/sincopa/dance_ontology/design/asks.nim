@@ -1,4 +1,4 @@
-## What each still card of Reference asks of body simulation: which hands are joined, who
+## List what each still card of Reference asks of body simulation: which hands are joined, who
 ## turns and how far from rest, and so whose crown joined hands are carried over.
 ##
 ##   One list, read by `design/modelled` (which answers each) and by `design/rig`
@@ -20,26 +20,27 @@ from ../src/dance_ontology/rotation import HalfTurns
 import ./parts
 
 
-type StillAsk* = object  ## One still card, as simulation is asked it.
-  key*: string  ## Question's key, as page keys its own pictures.
+type StillAsk* = object  ## Define one still card, as simulation is asked it.
+  key*: string  ## Hold question's key, as page keys its own pictures.
   links*: seq[Link]
-  turns*: float  ## How far `who` turns from where hold rests, simulation's own sense.
-  rest*: Facing  ## Facing hold rests at (`parts.facingRest`).
-  who*: Body  ## Who simulation turns: dancer at centre of turn.
-  head*: Body  ## Whose crown joined hands go over: one who turns, since connection goes
+  turns*: float  ## Hold how far `who` turns from where hold rests, simulation's own sense.
+  rest*: Facing  ## Name facing hold rests at (`parts.facingRest`).
+  who*: Body  ## Name who simulation turns: dancer at centre of turn.
+  head*: Body  ## Name whose crown joined hands go over: one who turns, since connection goes
                   ## round dancer whose facing turns against it.
-  is_either_way*: bool  ## Whether couple may be wound to this facing either way about:
+  is_either_way*: bool  ## Tell whether couple may be wound to this facing either way about:
                   ## card that draws same picture turned either way fixes neither.
-  over*: Option[body.Arm]  ## Lead's arm card lays over at lead's crossing, or none: still
+  over*: Option[body.Arm]  ## Name lead's arm card lays over at lead's crossing, or none: still
                            ## holds only where pose lays it so (`walk.standsAt`).
   straight*: Option[body.Arm]
-    ## Lead's arm swan's card draws straight through other's hoop, or none: still holds only
+    ## Name lead's arm swan's card draws straight through other's hoop, or none: still holds only
     ##   where pose winds hoop so, and plan draws it there (`walk.standsAt`, `plan`).
 
 
 func toBodySimulation*(who: terms.Dancer): Body =
-  ## Two enums are named `Dancer` in this tree, `terms`' and `rotation`'s.
-  ## `parts.MANNERS` carries `terms`' one, beside `rotation`'s `About`.
+  ## Convert `terms`' `Dancer` to dancer of body simulation.
+  ##   Two enums are named `Dancer` in this tree, `terms`' and `rotation`'s.
+  ##   `parts.MANNERS` carries `terms`' one, beside `rotation`'s `About`.
   if ord(who) == ord(terms.Dancer.Lead): Body.One else: Body.Two
 
 func otherThan*(who: Body): Body =
@@ -57,7 +58,7 @@ func toLinks*(holds: Holds): seq[Link] =
       result.add Link(ends: [(Body.One, terms.Arm(lead).toArm), (Body.Two, follow.get.toArm)])
 
 func toHolds*(target: Frame): Holds =
-  ## Which hands this frame joins, in `parts`'s own terms.
+  ## Read which hands this frame joins, in `parts`'s own terms.
   for side in Side:
     if target.hold[side].isSome:
       let
@@ -67,7 +68,7 @@ func toHolds*(target: Frame): Holds =
       result[lead] = some follow
 
 func asked*(wind: float): float = -wind
-  ## Page's turn as simulation's.  Page counts clockwise seen from above
+  ## Read page's turn as simulation's.  Page counts clockwise seen from above
   ## (`rotation.wayTurn`, "how drawings see couple"); simulation counts anticlockwise
   ## (`body.turned`).  Every wind is flipped here, in one place, before it is
   ## asked: flipped for chains alone, A16 was stood in C03's pose and A17 in
@@ -91,7 +92,7 @@ func isRestAway*(ask: StillAsk): bool = isRestAway(ask.rest)
 
 
 func turner*(manner: Manner, amount: float): tuple[who: Body, turns: float] =
-  ## Who simulation turns for this manner, and how far in its own sense, where page turns
+  ## Find who simulation turns for this manner, and how far in its own sense, where page turns
   ## manner's own dancer `amount` turns clockwise.
   ##   Axis turn is walker's own: they turn on spot, and partner stays where they stand.
   ##   Orbit keeps walker facing centre (rule 32), so walker's relation to connection never
@@ -105,7 +106,7 @@ func turner*(manner: Manner, amount: float): tuple[who: Body, turns: float] =
 
 
 func stillAsks*(): seq[StillAsk] =
-  ## Every still card, in page's own order: standard diagram, single-hand
+  ## List every still card, in page's own order: standard diagram, single-hand
   ## positions, then both chains.
 
   # `A`. Standard diagram: eight frames, each drawn at two facings.

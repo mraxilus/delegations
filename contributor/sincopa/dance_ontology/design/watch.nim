@@ -23,11 +23,11 @@ import ./twins
 
 const
   WATCHED* = ["C01", "C02", "C03", "C04", "C05", "C06", "C07"]
-    ## Cards watched: those Architect left standing (issue 611).
+    ## List cards watched: those Architect left standing (issue 611).
   KEPT_WATCHED* = currentSourcePath().parentDir / "watched-fixtures.json"
-    ## Where fixture is kept, beside recording it is written from.
+    ## Name file where fixture is kept, beside recording it is written from.
   MOVE_WATCHED* = 0.001
-    ## Metres capsule end of watched still may move and pass unreported (issue 611).
+    ## Bound metres capsule end of watched still may move and pass unreported (issue 611).
 
 
 func watchedIn*(recording: JsonNode): string =

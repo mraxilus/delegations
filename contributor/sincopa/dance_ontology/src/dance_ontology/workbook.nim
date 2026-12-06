@@ -48,23 +48,23 @@ import ./[frame, transition]
 #[ Transcription ]#
 
 type
-  Cell* = object  ## Hold one filled cell of workbook's transition matrix.
-    source*, destination*: string  ## Workbook names of row and column.
-    text*: string  ## Helpers that cell names, in cell's words.
+  Cell* = object  ## Define one filled cell of workbook's transition matrix.
+    source*, destination*: string  ## Hold workbook names of row and column.
+    text*: string  ## Hold helpers that cell names, in cell's words.
 
-  FindingKind* {.pure.} = enum  ## Name way workbook and model relate.
+  FindingKind* {.pure.} = enum  ## Define way workbook and model relate.
     StateDeferred,  ## State that rests hand on body, outside this model.
-    FrameAbsent,  ## Frame that model derives and workbook has no row for.
-    EdgeAbsent,  ## Single move between two checkable states, cell empty.
-    ReverseAbsent,  ## Filled cell whose mirror cell is empty, though moves reverse.
-    EdgeCompound,  ## Cell naming sequence, so transition rather than move.
-    HelperDiffers,  ## Cell naming helper other than derived one.
-    EdgeUnsupported  ## Filled cell that model gives no single move for.
+    FrameAbsent,  ## Report frame that model derives and workbook has no row for.
+    EdgeAbsent,  ## Report single move between two checkable states, cell empty.
+    ReverseAbsent,  ## Report filled cell whose mirror cell is empty, though moves reverse.
+    EdgeCompound,  ## Report cell naming sequence, so transition rather than move.
+    HelperDiffers,  ## Report cell naming helper other than derived one.
+    EdgeUnsupported  ## Report filled cell that model gives no single move for.
 
-  Finding* = object  ## Hold one thing audit has to say about workbook.
+  Finding* = object  ## Define one thing audit has to say about workbook.
     kind*: FindingKind
-    subject*: string  ## Frame, state or pair of states finding concerns.
-    detail*: string  ## What model says, in ontology's vocabulary.
+    subject*: string  ## Name frame, state or pair of states finding concerns.
+    detail*: string  ## Hold what model says, in ontology's vocabulary.
 
 
 const WORKBOOK_STATES*: array[9, string] = [

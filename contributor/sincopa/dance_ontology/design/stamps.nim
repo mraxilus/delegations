@@ -22,7 +22,7 @@ const
 
 
 func digest(parts: openArray[string]): string =
-  ## FNV-1a over every part, with NUL after each so no two run together.
+  ## Digest every part by FNV-1a, with NUL after each so no two run together.
   var hash = HASH_OFFSET
   for part in parts:
     for character in part:

@@ -1,4 +1,4 @@
-## Model frame two dancers hold, and name it in vocabulary of dance.
+## Describe frame two dancers hold, and name it in vocabulary of dance.
 ##
 ## *Frame* is everything two bodies hold at one instant: which hand of lead
 ## holds which hand of follow, and how arms lie where they overlap.
@@ -38,24 +38,24 @@ import std/options
 #[ Concepts ]#
 
 type
-  Side* {.pure.} = enum  ## Name side of body, and so one hand of lead.
+  Side* {.pure.} = enum  ## Define side of body, and so one hand of lead.
     Left, Right
 
-  Site* {.pure.} = enum  ## Name hand of follow that one lead hand can hold.
+  Site* {.pure.} = enum  ## Define hand of follow that one lead hand can hold.
     LeftHand, RightHand
 
-  Frame* = object  ## Hold every connection between two bodies at one instant.
-    hold*: array[Side, Option[Site]]  ## Hand each lead hand holds, where it holds one.
+  Frame* = object  ## Define every connection between two bodies at one instant.
+    hold*: array[Side, Option[Site]]  ## Name hand each lead hand holds, where it holds one.
     over*: Option[Side]  ## Lead arm lying over other, where they overlap.
 
   # At most one of two hands is ever filled, and which one is whole of what
   # drawing needs to know to ink word: model's own two types are what keep
   # dancers' hands apart, so they are what this hands back rather than one
   # side and flag beside it.
-  Named* = tuple  ## One stretch of name, and hand it names.
-    text: string  ## Letters, as they were written.
-    lead: Option[Side]  ## Lead's hand, where this stretch names one.
-    follow: Option[Site]  ## Follow's hand, where this stretch names one.
+  Named* = tuple  ## Define one stretch of name, and hand it names.
+    text: string  ## Hold letters, as they were written.
+    lead: Option[Side]  ## Name lead's hand, where this stretch names one.
+    follow: Option[Site]  ## Name follow's hand, where this stretch names one.
 
 
 const SITE_OPTIONS = [

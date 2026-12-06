@@ -22,11 +22,11 @@ import ./[body, geometry, pose, route, style, terms]
 
 
 const
-  WIDE = 160.0  ## Bounds picture with captions needs.
-  SIZE = 116.0  ## And bounds it needs without them.
+  WIDE = 160.0  ## Set bounds picture with captions needs.
+  SIZE = 116.0  ## Set bounds picture needs without captions.
 
 type Twists* = array[Arm, float]
-  ## How far each connection has wound, in turns: what reach swings
+  ## Define how far each connection has wound, in turns: what reach swings
   ## through (rules 27, 28).  Zero draws straight, half draws cross,
   ## whole draws diamond, one and one-half draws swan.
   ##   It once carried two more channels -- pigtail at lone reach's
@@ -35,7 +35,7 @@ type Twists* = array[Arm, float]
   ##     it to mark, and rule 28's measured winding replaced braid with
   ##     geometry.  Neither has had caller since.
 
-const NO_TWIST*: Twists = [0.0, 0.0]  ## Nothing wound: every figure but turn figures.
+const NO_TWIST*: Twists = [0.0, 0.0]  ## Leave nothing wound: every figure but turn figures.
 
 
 
@@ -87,7 +87,7 @@ func settled*(pose: Pose, holds: Holds, levels: Levels, modifiers: Modifiers): P
 
 
 func toBodies(pose: Pose): tuple[lead, follow: route.Body] =
-  ## See couple as routing does.
+  ## View couple as routing does.
   ((pose.place[Dancer.Lead], pose.facing[Dancer.Lead]),
    (pose.place[Dancer.Follow], pose.facing[Dancer.Follow]))
 
@@ -188,7 +188,7 @@ func diveGap*(under, over: seq[Point]; meeting: Point): tuple[opens, shuts: floa
 
 
 func divesPair*(one, other: seq[Point]; turns: float): array[Arm, seq[Point]] =
-  ## Share crossings of two wound reaches out: say which of them dives at
+  ## Divide crossings of two wound reaches: say which of them dives at
   ## each one.
   ##   Arm on top at first crossing stays on top there, so it is other one
   ##     that dives, and they swap at every crossing after -- which is what
@@ -447,7 +447,7 @@ func paired*(markup, inner: string): string =
 const LONG_ENOUGH = 999.0  ## Dash long enough to be rest of any reach on any page.
 
 const GAPS_DRAWN = 2
-  ## Breaks moving reach has room for, whether it uses them or not.
+  ## Count breaks moving reach has room for, whether it uses them or not.
   ##   Two, because swan crosses three times and alternation puts two
   ##     of those on one connection (rule 31).  Every frame writes same
   ##     number of them, which is what lets pattern be animated at all.
