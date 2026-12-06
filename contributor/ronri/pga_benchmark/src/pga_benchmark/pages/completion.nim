@@ -266,13 +266,17 @@ func frames*(svg: string, kind: KindFrame = KindFrame.Box): seq[Frame] =
 
 func labels(svg: string): seq[(int, int, seq[string])] =
   ## Read each label of map as its opening, end of its closing tag, and its classes.
+  ##   Label left open, with next text or end of map before its closing tag, ends at `-1`.
   var at = svg.find(MARK_TEXT)
   while at >= 0:
     let
       classes = attribute(svg[at..svg.find('>', at)], "class").splitWhitespace
-      closing = svg.find("</text>", at) + "</text>".len - 1
-    if CLASS_LABEL in classes: result.add (at, closing, classes)
-    at = svg.find(MARK_TEXT, closing)
+      next = svg.find(MARK_TEXT, at + MARK_TEXT.len)
+      closing_tag = svg.find("</text>", at)
+      is_open = closing_tag < 0 or (next >= 0 and next < closing_tag)
+    if CLASS_LABEL in classes:
+      result.add (at, if is_open: -1 else: closing_tag + "</text>".len - 1, classes)
+    at = next
 
 
 func routes*(svg: string): seq[Route] =
@@ -298,7 +302,7 @@ func routes*(svg: string): seq[Route] =
       route.ends.add points[^1]
       at = svg.find(MARK_LINE, at + 1)
     for (opening, closing, classes) in labels(svg):
-      if opening > first and closing < last and CLASS_CODE notin classes:
+      if closing >= 0 and opening > first and closing < last and CLASS_CODE notin classes:
         route.formulas.add stripTags(svg[opening..closing])
     result.add route
 
@@ -720,9 +724,22 @@ func checkEquations*(svg, path: string): seq[Finding] =
           "got `" & route.formulas.join(" ") & "`.",
     )
 
+  # Hold each label to its closing tag, before next text opens.
+  let labels = labels(svg)
+  for (opening, closing, classes) in labels:
+    if closing >= 0: continue
+    let ending = svg.find(MARK_TEXT, opening + MARK_TEXT.len)
+    result.add Finding(
+      path: path,
+      line: svg.row(opening),
+      message: "Label never closes; close it with `</text>` before next text; got `" &
+          stripTags(svg[opening..<(if ending < 0: svg.len else: ending)]).strip & "`.",
+    )
+
   # Hold each label to some route, so check of route reads it.
   let spans = spans(svg)
-  for (opening, closing, classes) in labels(svg):
+  for (opening, closing, classes) in labels:
+    if closing < 0: continue  # Named above.
     let tags = spans.around(opening)
     if tags.anyIt(it.startsWith(MARK_ROUTE) or it.startsWith(MARK_LEGEND)): continue
     result.add Finding(
