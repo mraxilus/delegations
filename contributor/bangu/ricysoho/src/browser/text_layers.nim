@@ -577,17 +577,14 @@ proc glossNumber(model: Model, bar: int): cstring =
   cstring(text)
 
 
-proc labelNames(model: Model): seq[cstring] =
+proc labelNames(model: Model, kids: seq[seq[int]], names: seq[cstring]): seq[cstring] =
   ## le cmene be ro linji poi le se ciska cu jarco ke'a
   ##   .i va'o lo nu `IS_MEANING` jetnu kei ro linji cu ponse le stuzi be vo'a .a le smuni be
   ##       le valsi poi `headWord` dunda ke'a
   ##   .i lo drata linji cu ponse lo kunti selci'a
   ##   .i se ki'u bo le klesi be ri cu se jarco
-  result = model.placeNames
+  result = names
   if not IS_MEANING: return
-  var kids = newSeq[seq[int]](model.bars.len)
-  for k, bar in model.bars:
-    if bar.parent >= 0: kids[bar.parent].add k
   for k in 0 ..< model.bars.len:
     if result[k].lengthUnits > 0: continue
     if Category(model.bars[k].category) == Category.Number:
@@ -1638,8 +1635,8 @@ proc viewed(host: JsObject, model: Model): View =
   let
     (chains, kids) = model.chained
     names = model.placeNames
-    view = View(box: columns(model, chains, model.labelNames), model: model, chains: chains,
-        kids: kids)
+    view = View(box: columns(model, chains, model.labelNames(kids, names)), model: model,
+        chains: chains, kids: kids)
   for bar, name in names:
     if name.lengthUnits > 0: view.always.add bar
   host.replaced view.box
