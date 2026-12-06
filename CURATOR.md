@@ -298,10 +298,10 @@ and the shared allowance. This section adds only what differs for a curator.
     re-stamps every project (duty 1).
 
     `CLAUDE.md` imports `CONSTITUTION.md`, so each start of a delegate or a subagent also reads
-    every article. `BYTES_CONSTITUTION` caps it as a ratchet: a pull request that grows it past the
-    cap raises the cap, and says what the new text buys. No raise passes `BYTES_CEILING`, a fifth of
-    a window of 200,000 tokens. A raise past nine tenths of the ceiling measures the bytes per token
-    again.
+    every article. `BYTES_CONSTITUTION` caps it as a ratchet. A pull request that grows it past the
+    cap raises the cap, and says what the new text is for. No raise passes `BYTES_CEILING`, the
+    bytes of a fifth of a window of 200,000 tokens. A raise past nine tenths of the ceiling measures
+    the bytes per token again.
 
 11. **Never** write code inside a contributor project, create a contributor project, or
     resolve a contributor's open question by an edit to their project. Answer it by a change
