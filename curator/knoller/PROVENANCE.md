@@ -3058,6 +3058,54 @@ cites an article of its own (D1 c of #563).
 - Cost: a generated doc passed by place, and not by name, is unread, and so is its outline past
   the summary.
 
+## Verbs of docs
+
+**Each doc opens with a verb that states the purpose of its declaration, and the doc of a type
+opens with `Define` (VI.1).** `docsUnverbed` of `verbs.nim` reads each doc whose first word breaks
+that. A doc that opens with `TODO:` passes, since `TODO:` stands in place of the verb. The reader
+returns the places alone. The rule that reports them, its citation and its call in the static pass
+belong to the root curator, as the Architect ruled on #1165.
+
+- A doc is each comment that `outlines.nim` reads as a doc. That is a `##` doc, or a doc that Nim
+  does not read, after `#` and two spaces. The header of a module, a field, a member and a section
+  count too.
+- A generated doc counts by the first line of its value that holds text (`docsGenerated`). A
+  triple-quoted literal drops its first newline, so its first line can be empty. Its column is
+  where its first word stands inside its first literal.
+- The doc of a type is the doc that `declarations.nim` places in place of a type, or of a section
+  of types (`linesDocType`). Only `Define` opens it. The doc of a section stands in place of the
+  docs of its types (VI.1).
+- The first word is the run of letters, hyphens and apostrophes that opens the first line. A doc
+  that opens with a name in backticks opens with no word, so the reader reports it.
+- The list `VERBS` holds verbs, in lowercase and in order. Its seed is the first word of each of
+  the 14,101 docs of the tree at `815ec08c`, outside `ricysoho`. Each word that is common as a
+  command stays on it. A scratch program read the seed on 2026-12-06, over the files that git
+  lists.
+- Rejected: a word that opens a noun phrase in most of its docs. A doc that opens with such a word
+  names a value. At `815ec08c`, `Help` does so in 37 of 41 docs, `Index` in 35 of 47 and `Seed`
+  in 27 of 27. A scratch program counted them on 2026-12-06.
+- That count takes a doc as a noun phrase where its second word is a preposition or a relative
+  word. These words are `of`, `for`, `that`, `which`, `whose`, `where`, `when`, `to`, `in`, `on`,
+  `at`, `from`, `by`, `with`, `between` and `per`.
+- Rejected for the same reason: `Call`, `Indent`, `Label`, `Offset`, `Rename`, `Share`, `Spread`,
+  `Use` and `Work`. Their docs at `815ec08c`, read by hand on 2026-12-06, open a noun phrase in
+  most cases. The count of the second word finds fewer, as 4 of 16 for `Call`.
+- Rejected: a dictionary of verbs from outside the repository. It would be a dependency (II.8),
+  and it would pass each noun that is also a verb.
+- At `042fa0c56`, outside `ricysoho`, the reader reports 6,008 docs. That is 1,515 in
+  `dance_ontology`, 1,226 in `knoller`, 1,148 in `audit` and 789 in `rictadni`. It is also 671 in
+  `pga_visualiser`, 579 in `pga_benchmark`, 76 in `assayer` and 4 at the root. 210 of them are docs
+  of types. A scratch program measured it on 2026-12-06 with `docsUnverbed` at that commit. It read
+  each `.nim`, `.nims` and `.nimble` file that git lists.
+- Verified by `suites/test_verbs.nim`.
+- Cost: a word that is a verb and a noun passes as either, as `Name` or `Report`. Reading holds
+  that it states a purpose.
+- Cost: a verb that is not on the list is reported. The list grows by a pull request of knoller.
+- Cost: a word outside the first literal takes the column of the first byte of that literal. That
+  holds for a chain that opens with an empty literal, and for a word behind an escape.
+- Cost: the reader does not know which project keeps its prose in its own language. Its caller
+  skips each such project (`prose_own.nim` of `curator/audit`).
+
 ## Claims
 
 **A comment opens with a capital and closes with a period, and each path, literal and name in it
