@@ -49,13 +49,14 @@ import ./shell
 
 type  # Define boxes of map, and operations and library state they stand for.
   StateBox* {.pure.} = enum  ## Define how library at pin builds what box stands for.
-    Tabled = "table"  ## From table of its own.
-    Composed = "composite"  ## From other operators, with no table of its own.
-    Missing = "missing"  ## Not at all.
+    Tabled = "table"  ## Mark box built from table of its own.
+    Composed = "composite"  ## Mark box built from other operators, with no table of its own.
+    Missing = "missing"  ## Mark box not built at all.
   Box* = object  ## Define one box of map that stands for table or operation.
-    ids*: seq[string]  ## Catalogue ids of operations box stands for; empty on box of table alone.
-    table*: string  ## Constant box stands for, as `CAYLEY_METRIC`; empty on box of operation.
-    title*: string  ## Text box shows, tags dropped, its lines parted by comma.
+    ids*: seq[string]
+      ## List catalogue ids of operations box stands for; empty on box of table alone.
+    table*: string  ## Name constant box stands for, as `CAYLEY_METRIC`; empty on box of operation.
+    title*: string  ## Hold text box shows, tags dropped, its lines parted by comma.
     section*: string  ## Name of block box stands in, as `Interior products`.
     is_faded*: bool  ## Map draws box faded.
     is_input*: bool  ## Box is input of derivation, which holds no state.
@@ -90,33 +91,35 @@ type  # Define boxes of map, and operations and library state they stand for.
     points: seq[(float, float)]  ## List each point of path, in units of map.
   Segment = ((float, float), (float, float))  ## Define straight piece of line, end to end.
   Operation* = object  ## Define one operation catalogue holds.
-    symbol*, alias*: string  ## Library symbol and named alias; either may be empty.
+    symbol*, alias*: string  ## Name library symbol and named alias; either may be empty.
   Library* = object  ## Define what library at pin builds, as map reads it.
-    tables*: seq[string]  ## Table constants `pga/cayleys.nim` declares.
-    symbols*: seq[string]  ## Symbols `defineOperator` builds from table.
-    served*: seq[string]  ## Table constants some `defineOperator` reads.
-    operations*: Table[string, Operation]  ## Catalogue id to operation, over every algebra.
+    tables*: seq[string]  ## List table constants `pga/cayleys.nim` declares.
+    symbols*: seq[string]  ## List symbols `defineOperator` builds from table.
+    served*: seq[string]  ## List table constants some `defineOperator` reads.
+    operations*: Table[string, Operation]  ## Map catalogue id to operation, over every algebra.
 
 
 const  # Name library files map reads, and marks of box in map.
-  PATH_CAYLEYS* = "pga/cayleys.nim"  ## Library file declaring tables.
-  PATH_OPERATORS* = "pga/operators.nim"  ## Library file building operators.
+  PATH_CAYLEYS* = "pga/cayleys.nim"  ## Locate library file declaring tables.
+  PATH_OPERATORS* = "pga/operators.nim"  ## Locate library file building operators.
   MARK_FADED = "<g class=\"faded\">"  ## Group map wraps faded box in.
-  MARK_ROUTE = "<g class=\"route"  ## Group map wraps lines of one route in; kind follows in class.
-  MARK_LEGEND = "<g class=\"legend\">"  ## Group map wraps samples of its legend in.
-  MARK_LINE = "<path class=\"edge"  ## Line of map, from box it uses to box it reaches.
+  MARK_ROUTE = "<g class=\"route"
+    ## Find group map wraps lines of one route in; kind follows in class.
+  MARK_LEGEND = "<g class=\"legend\">"  ## Find group map wraps samples of its legend in.
+  MARK_LINE = "<path class=\"edge"  ## Find line of map, from box it uses to box it reaches.
   MARK_HOP = "<path class=\"hop\""  ## Find hop, which masks line under where line over crosses it.
   MARK_TEXT = "<text"  ## Find text of map, as formula on line or title of box.
   CLASS_LABEL = "lab"  ## Mark text that stands on line: formula, or builder under it.
   CLASS_CODE = "code"  ## Mark text of label that names builder, which is no formula.
-  CLASSES_FRAME = ["input", "base", "fixed", "anti"]  ## First class of rectangle of box.
-  CLASS_CELL = "cell"  ## First class of rectangle of cell of dashed box.
+  CLASSES_FRAME = ["input", "base", "fixed", "anti"]
+    ## Name first class of rectangle of each kind of box.
+  CLASS_CELL = "cell"  ## Name first class of rectangle of cell of dashed box.
   TOLERANCE_POINT = 3.0
-    ## Distance, in units of map, within which point of line meets rectangle; cell sits 2.5
-    ##   inside edge of its dashed box, where its lines leave.
-    ##   Also distance within which hop stands on crossing, and length past which two lines on one
-    ##     axis line run along one another.
-  ATTRIBUTES = ["data-ids", "data-table"]  ## Attributes naming what box stands for.
+    ## Bound distance, in units of map, within which point of line meets rectangle; cell sits
+    ##   2.5 inside edge of its dashed box, where its lines leave.
+    ##   Also bound distance within which hop stands on crossing, and length past which two lines
+    ##     on one axis line run along one another.
+  ATTRIBUTES = ["data-ids", "data-table"]  ## List attributes naming what box stands for.
   DISTANCE_ELBOW_MIN = 40.0
     ## Keep crossing this far, in units of map, from each elbow and end of both its lines, so hop
     ##   never reads as part of turn or arrow; above height of most boxes, 34. Set by eye

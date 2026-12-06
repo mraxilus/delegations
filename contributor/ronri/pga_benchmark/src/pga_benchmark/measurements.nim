@@ -1,4 +1,4 @@
-## Time and count every catalogued measurand in every implementation, from one entry.
+## Measure time and counts of every catalogued measurand in every implementation, from one entry.
 ##   Each measurand becomes one timed loop over its pool, `ROUNDS` times, median and minimum
 ##   nanoseconds per object reported. Around every timed run, allocation counters are read
 ##   so any heap use shows as count, and every result is folded into one sink after timing
@@ -46,7 +46,7 @@ import ./[catalogue, kinds, pools, widening]
 
 
 const HAS_FORMS_DENSE* {.booldefine: "pga_benchmark.has_forms_dense".} = true
-  ## Whether build emits and times dense forms; evaluation compares library with pin alone.
+  ## Tell whether build emits and times dense forms; evaluation compares library with pin alone.
 
 when HAS_FORMS_DENSE: import ./dense
 
@@ -56,17 +56,17 @@ type  # Define measurement of one measurand, and implementation it belongs to.
     Library, Reference, Dense
   Measurement* = object  ## Define measurements of one measurand in one implementation.
     is_measured*: bool
-      ## False where implementation has no expression.
+      ## Tell whether implementation has expression; false where it has none.
       ##   Reference has none on general measurand, and dense form has none on typed one.
-    ns_median*, ns_min*: float  ## Nanoseconds per object, median and minimum over rounds.
+    ns_median*, ns_min*: float  ## Measure nanoseconds per object, median and minimum over rounds.
     allocations*: int
-      ## Heap allocations counted over every round; meaningful only when instrument is live.
-    share_nan*: float  ## Share of results carrying NaN in any component.
+      ## Count heap allocations over every round; meaningful only when instrument is live.
+    share_nan*: float  ## Measure share of results carrying NaN in any component.
 
 
 var  # Hold measurements and fold of results, mutable since bench fills them as it runs.
   MEASUREMENTS*: array[Implementation, array[CATALOGUE.len, Measurement]]
-    ## Measurements of every measurand, filled by `measureCatalogue`.
+    ## Hold measurements of every measurand, filled by `measureCatalogue`.
   SINK*: float  ## Fold of every result, printed so no result is dead.
 
 
@@ -245,7 +245,8 @@ macro defineCatalogue(): untyped =
       calls.add newCall(name)
   result.add quote do:
     proc measureCatalogue*() =
-      ## Time and count every measurand in every implementation; pools must be filled first.
+      ## Measure time and counts of every measurand in every implementation; pools must be
+      ##   filled first.
       ##   First recorded round warms caches; median over rounds discounts it, minimum shows
       ##   warmed cost.
       `calls`

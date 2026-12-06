@@ -24,27 +24,27 @@ import pga/multivectors {.all.}  # Private `alignment`, which laws hold.
 
 
 const  # Fix samples, sweep and alignments of laws, and operators and aliases they reach.
-  SAMPLES = 256  ## Seeded samples each law is checked on.
-  SEED = 0  ## Seed of sample generator, so every run checks same samples.
+  SAMPLES = 256  ## Count seeded samples each law is checked on.
+  SEED = 0  ## Fix seed of sample generator, so every run checks same samples.
   DIMENSIONS_SWEPT = 5
-    ## Highest dimension laws hold each product at every pair of types at; past it, vector pairs
-    ##   with each type, either side. Every pair at cga6d builds and runs in 7 minutes, peaking
-    ##   at 4 831 MiB; vector pairs there take 2 minutes and 1 458 MiB.
+    ## Bound highest dimension laws hold each product at every pair of types at; past it,
+    ##   vector pairs with each type, either side. Every pair at cga6d builds and runs in 7
+    ##   minutes, peaking at 4 831 MiB; vector pairs there take 2 minutes and 1 458 MiB.
   ALIGNMENTS_NAMED = [(3, 8), (4, 16), (5, 8), (6, 16), (8, 16), (10, 16), (16, 16)]
     ## Count of coefficients of each named basis-set type, rga3d to cga5d, aligned at 64 bits.
   OPERATORS_MAPS = ["∙", "∘", "/", "\\", "~", "~∘", "★", "☆", "⊖", "|∙²", "|∘²"]
-    ## Operators of one operand that every algebra builds from one table, squared norms last.
+    ## List operators of one operand that every algebra builds from one table, squared norms last.
   OPERATORS_MAPS_CONFORMAL = ["■", "□", "⊟", "|■²", "|□²", "|⊘²"]
-    ## Operators of one operand that conformal metric adds.
+    ## List operators of one operand that conformal metric adds.
   OPERATORS_NORMS = ["|∙", "|∘", "|", "^∙", "^∘", "^"]
-    ## Norms and unitizing of every algebra, each read from squared norm of its form.
-  OPERATORS_NORMS_CONFORMAL = ["|■", "|□", "|⊘"]  ## Norms that conformal metric adds.
+    ## List norms and unitizing of every algebra, each read from squared norm of its form.
+  OPERATORS_NORMS_CONFORMAL = ["|■", "|□", "|⊘"]  ## List norms that conformal metric adds.
   OPERATORS_COMPOSED = when IS_RIGID: @["∩", "∪"] else: @["⊞", "⊙", "⊡"]
-    ## Operators that metric builds from others; partner, which reads grade, stands apart.
+    ## List operators that metric builds from others; partner, which reads grade, stands apart.
   OPERATORS_PRODUCTS = ["∧", "∨", "⟑", "⟇", "∙", "∘", "∧★", "∧☆", "∨★", "∨☆"]
-    ## Operators of two operands that every algebra builds from one table.
+    ## List operators of two operands that every algebra builds from one table.
   OPERATORS_SCALED = ["*", "∧"]
-    ## Operators of scalar and multivector, which hold scalar on either side.
+    ## List operators of scalar and multivector, which hold scalar on either side.
   ALIASES = [
     ("attitude(m)", "⊖m"), ("complementLeft(m)", "\\m"), ("complementRight(m)", "/m"),
     ("dualBulk(m)", "★m"), ("dualWeight(m)", "☆m"), ("negate(m)", "-m"), ("reverse(m)", "~m"),
@@ -59,7 +59,7 @@ const  # Fix samples, sweep and alignments of laws, and operators and aliases th
     ("expandWeight(m, n)", "m ∧☆ n"), ("projectCentral(m, n)", "n ∨ (m ∧★ n)"),
     ("projectCentralAnti(m, n)", "n ∧ (m ∨★ n)"), ("projectOrthogonal(m, n)", "n ∨ (m ∧☆ n)"),
     ("projectOrthogonalAnti(m, n)", "n ∧ (m ∨☆ n)"),
-  ]  ## Call of each alias that takes any type, beside its operator over same operands.
+  ]  ## Pair call of each alias that takes any type, beside its operator over same operands.
   ALIASES_METRIC =
     when IS_RIGID:
       @[
@@ -74,7 +74,7 @@ const  # Fix samples, sweep and alignments of laws, and operators and aliases th
         ("normBulkRound(m)", "|∙m"), ("normWeightRound(m)", "|∘m"), ("normBulkFlat(m)", "|■m"),
         ("normWeightFlat(m)", "|□m"), ("normRadius(m)", "|⊘m"),
       ]
-    ## Call of each alias that metric names, beside its operator.
+    ## Pair call of each alias that metric names, beside its operator.
 
 
 

@@ -64,41 +64,42 @@ type  # Define proposal as read from its directory, its status, and figure it em
   StatusProposal* {.pure.} = enum  ## Define where proposal stands.
     Proposed, Implemented, Withdrawn, Deferred
   Proposal* = object  ## Define one proposal exploration as read from its directory.
-    number*: int  ## Number path and title carry, as `2`; zero where path gives none.
-    name*: string  ## Directory name after number, as `typed-multivectors`.
-    directory*: string  ## Project-relative directory, as `proposals/02-typed-multivectors`.
-    title*: string  ## Heading of `proposal.md` after its citation.
-    status*: StatusProposal  ## Where proposal stands.
-    implemented_in*: string  ## Library commit that implements proposal; empty unless implemented.
-    body*: seq[Block]  ## Blocks of `proposal.md` after title.
-    change*: Change  ## Candidate edits; none where proposal carries no `change.md`.
-    builds_on*: seq[string]  ## Names of proposals whose changes apply first; empty where none.
-    claims*: JsonNode  ## Claims evaluation checks, in order.
+    number*: int  ## Hold number path and title carry, as `2`; zero where path gives none.
+    name*: string  ## Name proposal by directory name after number, as `typed-multivectors`.
+    directory*: string  ## Locate directory, project-relative, as `proposals/02-typed-multivectors`.
+    title*: string  ## Hold heading of `proposal.md` after its citation.
+    status*: StatusProposal  ## Tell where proposal stands.
+    implemented_in*: string  ## Name library commit implementing it; empty unless implemented.
+    body*: seq[Block]  ## Hold blocks of `proposal.md` after title.
+    change*: Change  ## Hold candidate edits; none where proposal carries no `change.md`.
+    builds_on*: seq[string]  ## Name proposals whose changes apply first; empty where none.
+    claims*: JsonNode  ## List claims evaluation checks, in order.
   Figure* = object  ## Define one figure proposal embeds.
-    caption*: string  ## Text under figure, as image alternative gives it.
-    path*: string  ## Project-relative path of SVG, as `pages/derivation-map.svg`.
-    line*: int  ## Line of `proposal.md` figure stands on, for findings.
+    caption*: string  ## Hold text under figure, as image alternative gives it.
+    path*: string  ## Locate SVG by project-relative path, as `pages/derivation-map.svg`.
+    line*: int  ## Locate line of `proposal.md` figure stands on, for findings.
 
 
 const  # Name kinds of claim, backends, statuses, numbers, sections and link mark of proposal.
   KINDS_CLAIM* = ["suites", "tables", "program", "count", "build"]
-    ## Claim kinds evaluation knows how to check.
-  KINDS_DEFINED = ["suites", "program"]  ## Claim kinds whose builds take defines of their own.
-  BACKENDS = ["c", "js"]  ## Backends `program` claim can build on; C where it names none.
+    ## List claim kinds evaluation knows how to check.
+  KINDS_DEFINED = ["suites", "program"]  ## List kinds whose builds take defines of their own.
+  BACKENDS = ["c", "js"]  ## List backends `program` claim can build on; C where it names none.
   TERMS_COMPARED = ["order", "sorted"]
-    ## How `tables` claim compares cells: terms in order, or terms sorted; in order where it
+    ## Name how `tables` claim compares cells: terms in order, or terms sorted; in order where it
     ##   names neither.
-  WIDTH_NUMBER = 2  ## Digits number is written with, zero-padded, in path and citation.
+  WIDTH_NUMBER = 2  ## Count digits number is written with, zero-padded, in path and citation.
   WORDS_STATUS* = ["proposed", "implemented", "withdrawn", "deferred"]
-    ## Status as `claims.json` spells it, in `StatusProposal` order.
+    ## Spell each status as `claims.json` does, in `StatusProposal` order.
   NUMBERS_TOP* = 90..99
-    ## Numbers of block that counts down from P99, for proposal that waits on outside release.
+    ## Reserve numbers of block that counts down from P99, for proposal that waits on outside
+    ##   release.
     ##   Cost: running block holds 89 proposals before it meets this block.
   LABELS_SUMMARY* = ["What it is", "What it is for", "What it costs"]
-    ## Labels of three paragraphs that open `proposal.md`, each in bold, in order.
+    ## List labels of three paragraphs that open `proposal.md`, each in bold, in order.
   SECTIONS_PROPOSAL* = [
     "Problem", "Idea", "Alternatives", "Costs", "Open decisions", "Landing", "Evidence",
-  ]  ## Sections `proposal.md` holds after its summary, each once, in order; last two feed
+  ]  ## List sections `proposal.md` holds after its summary, each once, in order; last two feed
      ##   appendix.
   MARK_REFERENCE = "]:"
     ## Mark that closes label of reference link definition, as `[rigid]: https://…`.

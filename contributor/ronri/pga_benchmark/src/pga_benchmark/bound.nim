@@ -31,48 +31,51 @@ type  # Define blade, algebra and shape of operation, and lower bound derived fr
   Metric* = object  ## Define which algebra lower bound is derived for.
     dimensions*: int  ## Count of basis vectors.
     is_conformal*: bool
-      ## Conformal algebra pairs last two vectors; rigid algebra degenerates last one.
+      ## Mark conformal algebra, which pairs last two vectors; rigid algebra degenerates last one.
   Shape* {.pure.} = enum
     ## Define arithmetic shape of one operation, i.e. which rule derives its bound.
-    Unknown  ## No rule derived yet; bound is absent rather than wrong.
-    Wedge  ## Exterior product over dense operands, i.e. terms whose factors are disjoint.
-    Geometric  ## Geometric product over dense operands, i.e. terms whose shared factors have image.
-    FormScalar  ## Bilinear form landing in one coefficient, e.g. inner product.
-    NormSquared  ## Bilinear form of operand with itself, landing in one coefficient.
-    Norm  ## Squared norm and one root.
-    NormPartSquared  ## Sum of squares of one part's components, landing in one coefficient.
-    NormPart  ## Squared norm of one part and one root.
-    Componentwise  ## Coefficient-by-coefficient sum or difference.
+    Unknown  ## Mark shape with no rule derived yet; bound is absent rather than wrong.
+    Wedge  ## Name exterior product over dense operands, i.e. terms whose factors are disjoint.
+    Geometric
+      ## Name geometric product over dense operands, i.e. terms whose shared factors have image.
+    FormScalar  ## Name bilinear form landing in one coefficient, e.g. inner product.
+    NormSquared  ## Name bilinear form of operand with itself, landing in one coefficient.
+    Norm  ## Name squared norm and one root.
+    NormPartSquared  ## Name sum of squares of one part's components, landing in one coefficient.
+    NormPart  ## Name squared norm of one part and one root.
+    Componentwise  ## Name coefficient-by-coefficient sum or difference.
     Permutation  ## Sign and reorder only, i.e. no multiply and no add.
-    Scale  ## Every coefficient times one scalar.
-    Unitize  ## Norm of one part, one reciprocal, every coefficient scaled by it.
-    ProductConstant  ## Product against constant carrying one unit component, i.e. signed reads.
-    ContractBulk  ## Antiwedge against bulk dual of second operand.
-    ContractWeight  ## Antiwedge against weight dual of second operand.
-    ExpandBulk  ## Wedge against bulk dual of second operand.
-    ExpandWeight  ## Wedge against weight dual of second operand.
+    Scale  ## Name scaling of every coefficient by one scalar.
+    Unitize  ## Name norm of one part, one reciprocal, every coefficient scaled by it.
+    ProductConstant
+      ## Name product against constant carrying one unit component, i.e. signed reads.
+    ContractBulk  ## Name antiwedge against bulk dual of second operand.
+    ContractWeight  ## Name antiwedge against weight dual of second operand.
+    ExpandBulk  ## Name wedge against bulk dual of second operand.
+    ExpandWeight  ## Name wedge against weight dual of second operand.
     Support
-      ## Antiwedge of operand with wedge of origin against its weight dual, i.e.
+      ## Name antiwedge of operand with wedge of origin against its weight dual, i.e.
       ##   `m ∨ (𝐞ₙ ∧ m☆)`, counted from one folded table rather than as sum of steps.
     SupportAnti
       ## Wedge of operand with antiwedge of horizon against its bulk dual, i.e.
       ##   `m ∧ (𝐞̄ₙ ∨ m★)`, counted from one folded table.
-    Center  ## Antiwedge of cocarrier with operand, i.e. `(m☆ ∧ 𝐞∞) ∨ m`, counted from one table.
+    Center
+      ## Name antiwedge of cocarrier with operand, i.e. `(m☆ ∧ 𝐞∞) ∨ m`, counted from one table.
     Container
       ## Wedge of operand with weight dual of its carrier, i.e. `m ∧ (m ∧ 𝐞∞)☆`.
       ##   Counted from one folded table.
     JoinCarrier
-      ## Antiwedge of one operand with carrier of other, i.e. `t ∨ (m ∧ 𝐞∞)`.
+      ## Name antiwedge of one operand with carrier of other, i.e. `t ∨ (m ∧ 𝐞∞)`.
       ##   Counted from one folded table; second step of partner.
   BoundLower* = object
     ## Define multivector lower bound of one operation, i.e. what algebra demands.
     is_derived*: bool
-      ## False where shape carries no rule yet; every count below is then meaningless.
+      ## Tell whether shape carries rule yet; where not, every count below is meaningless.
     is_chain*: bool
-      ## True where bound sums steps of library's own definition rather than one rule.
-    multiplies*, adds*, divides*, roots*: int  ## Arithmetic that survives.
+      ## Tell whether bound sums steps of library's own definition rather than one rule.
+    multiplies*, adds*, divides*, roots*: int  ## Count arithmetic that survives.
     bytes_read*, bytes_written*: int
-      ## Operands read once, result written once; no fill, no copy, no intermediate.
+      ## Count bytes of operands read once, result written once; no fill, no copy, no intermediate.
 
 
 func countCoefficients*(m: Metric): int =
@@ -313,7 +316,7 @@ func boundLower*(shape: Shape, m: Metric, arity: range[1..2]): BoundLower =
 
 
 func boundLowerOfChain*(parts: openArray[Shape], m: Metric, arity: range[1..2]): BoundLower =
-  ## Sum what each step of operation's own definition demands, where library composes it.
+  ## Add what each step of operation's own definition demands, where library composes it.
   ##   Arithmetic is sum over steps, and step carrying no rule adds nothing. Movement stays
   ##   operands read once and final result written once, since chain needs no intermediate
   ##   in memory to be correct.

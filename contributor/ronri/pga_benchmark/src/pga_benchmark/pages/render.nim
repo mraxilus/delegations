@@ -33,16 +33,16 @@ from ./shell import VIEWS
 
 
 type CardControl* = object  ## Define one card of control page.
-  id*: string  ## Id harness names card by, as `details#<id>.card`.
-  is_crowded*: bool  ## Second block of card sits on first, so pair must raise finding.
+  id*: string  ## Name card by id, as harness selects it: `details#<id>.card`.
+  is_crowded*: bool  ## Tell whether second block of card sits on first, so pair must raise finding.
 
 
 const  # Name control page, and options page harness reads.
   CONTROL* = "control_render"  ## Name control page renders under, beside every page.
   FLAG_LAYOUT_ONLY = "--layout-only"
-    ## Option naming page harness reads for layout alone; twin in `tools/drive/main.ts`.
+    ## Flag page harness reads for layout alone; twin in `tools/drive/main.ts`.
   FLAG_TEXT_ONLY = "--text-only"
-    ## Option naming page harness reads for text alone; twin in `tools/drive/main.ts`.
+    ## Flag page harness reads for text alone; twin in `tools/drive/main.ts`.
 
 
 

@@ -34,22 +34,22 @@ type  # Define edit of library file, and change that holds edits in order.
     Quote, Replace, Add
   Edit* = object  ## Define one edit to one library file.
     kind*: KindEdit  ## Quote replaced in place, whole file replaced, or file added.
-    path*: string  ## Library-relative path, as `pga/operators.nim`.
-    quote*: string  ## Text at pin edit replaces; empty unless quote edit.
-    replacement*: string  ## Text put in its place, whole file in its place, or new file.
+    path*: string  ## Locate file by library-relative path, as `pga/operators.nim`.
+    quote*: string  ## Quote text at pin edit replaces; empty unless quote edit.
+    replacement*: string  ## Hold text put in its place, whole file in its place, or new file.
     digest*: string  ## Digest file at pin must have, for whole-file replacement; empty otherwise.
-    line*: int  ## Line of change file edit's section opens on, for findings.
+    line*: int  ## Locate line of change file edit's section opens on, for findings.
   Change* = object  ## Define one proposed change: title, why, and edits in order.
-    title*: string  ## Heading of change file.
-    why*: seq[Block]  ## Blocks between title and first edit.
-    edits*: seq[Edit]  ## Edits applied in order.
+    title*: string  ## Hold heading of change file.
+    why*: seq[Block]  ## Give reason, as blocks between title and first edit.
+    edits*: seq[Edit]  ## List edits applied in order.
 
 
 const  # Spell openings of headings that name each kind of edit.
-  OPENING_EDIT = "Edit `"  ## Opening of heading naming quote edit.
-  OPENING_REPLACE = "Replace `"  ## Opening of heading naming whole-file replacement.
-  OPENING_ADD = "Add `"  ## Opening of heading naming new file.
-  SEPARATOR_DIGEST = "` from `"  ## Text between path and digest in replacement heading.
+  OPENING_EDIT = "Edit `"  ## Open heading naming quote edit.
+  OPENING_REPLACE = "Replace `"  ## Open heading naming whole-file replacement.
+  OPENING_ADD = "Add `"  ## Open heading naming new file.
+  SEPARATOR_DIGEST = "` from `"  ## Separate path and digest in replacement heading.
 
 
 

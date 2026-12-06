@@ -1,4 +1,4 @@
-## Model bytes one call moves, from counts read out of C and sizes of what it reads and writes.
+## Derive bytes one call moves, from counts read out of C and sizes of what it reads and writes.
 ##   Movement is what memory sees: operands read, result written, whole-object zero fills,
 ##   whole-object copies and intermediates materialised. Sizes come from type stems C names:
 ##   library's dense multivector is 8 × 2^dimensions, its typed motor half that, typed reference
@@ -17,12 +17,14 @@ import ./reference/[conformal2, conformal3, rigid2, rigid3]
 
 
 type Movement* = object  ## Define bytes one call moves, by cause.
-  bytes_read*: int  ## Operands read, i.e. sum of parameter sizes.
-  bytes_written*: int  ## Result written once.
-  bytes_zeroed*: int  ## Whole-object zero fills, i.e. `nimZeroMem` calls times result size.
-  bytes_copied*: int  ## Whole-object copies times result size.
-  bytes_intermediates*: int  ## Local multivector intermediates times multivector size.
-  bytes_moved*: int  ## Sum of every cause.
+  bytes_read*: int  ## Count bytes of operands read, i.e. sum of parameter sizes.
+  bytes_written*: int  ## Count bytes of result written once.
+  bytes_zeroed*: int
+    ## Count bytes of whole-object zero fills, i.e. `nimZeroMem` calls times result size.
+  bytes_copied*: int  ## Count bytes of whole-object copies, i.e. copies times result size.
+  bytes_intermediates*: int
+    ## Count bytes of local multivector intermediates, i.e. intermediates times multivector size.
+  bytes_moved*: int  ## Add bytes of every cause.
 
 
 func sizeOfStem*(stem: string, size_multivector: int, module = ""): int =
@@ -70,7 +72,7 @@ func sizeOfStem*(stem: string, size_multivector: int, module = ""): int =
 
 
 func movement*(function: FunctionC, counts: Counts, size_multivector: int): Movement =
-  ## Model bytes one call of function moves, given its counts.
+  ## Derive bytes one call of function moves, given its counts.
   var read = 0
   for stem in function.parameters: read += sizeOfStem(stem, size_multivector, function.module)
   let written = sizeOfStem(function.stem_result, size_multivector, function.module)

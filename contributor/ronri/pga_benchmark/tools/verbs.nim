@@ -41,20 +41,21 @@ from ../src/pga_benchmark/evaluations import
 
 const  # Name directories, paths, entries, flags and titles every verb reads.
   BUILD = "build"
-    ## Directory caches, binaries and fresh documents land in; root `.gitignore` covers it.
-  BASELINE = "baseline"  ## Directory committed documents live in.
-  PATH_GAPS = "gaps.md"  ## Rendered list, committed.
-  PATH_DOCKET = BASELINE / "docket.json"  ## Identifier docket, committed.
-  PATH_SWEEP = BASELINE / "sweep.json"  ## Medians of last sweep, committed and stamped with pin.
+    ## Name directory caches, binaries and fresh documents land in; root `.gitignore` covers it.
+  BASELINE = "baseline"  ## Name directory committed documents live in.
+  PATH_GAPS = "gaps.md"  ## Locate rendered list, committed.
+  PATH_DOCKET = BASELINE / "docket.json"  ## Locate identifier docket, committed.
+  PATH_SWEEP = BASELINE / "sweep.json"
+    ## Locate medians of last sweep, committed and stamped with pin.
   PATH_UNITIZED = BASELINE / "unitized.json"
-    ## Medians of last two takes of `unitized`, committed; stamped with no library commit.
+    ## Locate medians of last two takes of `unitized`, committed; stamped with no library commit.
   PATH_LOCK = "atlas.lock"  ## Lock naming library commit.
   ENTRY_BENCH = "src/pga_benchmark/bench.nim"
-    ## Entry reaching every measurand; its cache is what inspect reads.
+    ## Locate entry reaching every measurand; its cache is what inspect reads.
   ENTRY_INSPECT = "src/pga_benchmark/inspect.nim"
-    ## Entry reading cache, compiled per algebra for its catalogue.
+    ## Locate entry reading cache, compiled per algebra for its catalogue.
   ENTRY_MACHINE = "src/pga_benchmark/machine.nim"
-    ## Entry calling every measurand once in wrapper of its own, which tracer counts.
+    ## Locate entry calling every measurand once in wrapper of its own, which tracer counts.
   FLAGS_MACHINE = [
     "-d:pga_benchmark.objects=2",
     "--cc:gcc",
@@ -62,69 +63,73 @@ const  # Name directories, paths, entries, flags and titles every verb reads.
     "--passC:--param=large-unit-insns=1000000000",
     "--passC:--param=ipa-cp-unit-growth=1000000",
   ]
-    ## Flags machine build adds, which its documents name (VII.11): pools of `m` and `n` alone, C
-    ##   compiler `noipa` needs, and no limit gcc sets over whole C file.
+    ## List flags machine build adds, which its documents name (VII.11): pools of `m` and `n`
+    ##   alone, C compiler `noipa` needs, and no limit gcc sets over whole C file.
     ##   Every wrapper shares one C file. gcc inlines callee called once, and stops inlining and
     ##     cloning where file has grown by its limit; either makes count of one wrapper move with
     ##     others. Without these flags, wrappers of identical C read other counts, and dropping
     ##     half of wrappers moved 5 counts at rga4d and 10 at cga5d.
   TRACER = ["--tool=lackey", "--trace-mem=yes"]
-    ## Arguments of valgrind tracing every instruction and access of machine build.
+    ## List arguments of valgrind tracing every instruction and access of machine build.
   ENTRY_UNITIZED = "src/pga_benchmark/unitized.nim"
-    ## Program timing point operations of Lengyel's code, homogeneous against unitized.
+    ## Locate program timing point operations of Lengyel's code, homogeneous against unitized.
   ENTRY_FIND = "src/pga_benchmark/pages/find.nim"
-    ## Script of docket's search box, compiled to JavaScript for page.
+    ## Locate script of docket's search box, compiled to JavaScript for page.
   FLAGS = "-d:release"  ## Build flags every measured build carries; documents name them.
   CONFIGS = [("rga4d", 4, false), ("cga5d", 5, true), ("rga3d", 3, false), ("cga4d", 4, true)]
-    ## Algebras driven, typed ones first: name, dimensions, conformal.
-  SWEEP = 2..6  ## Dimensions swept, rigid metric, general measurands only.
+    ## List algebras driven, typed ones first: name, dimensions, conformal.
+  SWEEP = 2..6  ## Span dimensions swept, rigid metric, general measurands only.
   USAGE = "Usage: nim r tools/build.nim <verb> [arguments]; this file runs through it alone.\n"
-    ## Text printed where verb is unknown here; dispatcher's own usage names every verb.
+    ## Spell text printed where verb is unknown here; dispatcher's own usage names every verb.
   CHECKOUT = "dependencies" / "replications.mraxilus.gitlab.com"
-    ## Atlas checkout of library's repository.
+    ## Locate Atlas checkout of library's repository.
   DIRECTORY_LIBRARY = "lengyel/projective_geometric_algebra_illuminated"
-    ## Library's directory inside its repository, as git names trees.
-  LIBRARY = CHECKOUT / DIRECTORY_LIBRARY  ## Library at pin, as `nim.cfg` names it.
-  DIRECTORY_CHANGES = "changes"  ## Changes, one Markdown file each (`changes.nim`).
-  DIRECTORY_PROPOSALS = "proposals"  ## Proposal explorations, one directory each (`proposals.nim`).
+    ## Locate library's directory inside its repository, as git names trees.
+  LIBRARY = CHECKOUT / DIRECTORY_LIBRARY  ## Locate library at pin, as `nim.cfg` names it.
+  DIRECTORY_CHANGES = "changes"  ## Locate changes, one Markdown file each (`changes.nim`).
+  DIRECTORY_PROPOSALS = "proposals"
+    ## Locate proposal explorations, one directory each (`proposals.nim`).
   DIRECTORY_EVALUATIONS = "evaluations"
-    ## Evaluation documents, one per change or proposal, committed.
-  PATH_NOTES = "marginalia" / "notes.md"  ## Notes on library source (`notes.nim`).
-  PATH_SHELL = "pages" / "shell.html"  ## Shell every page is assembled in.
+    ## Locate evaluation documents, one per change or proposal, committed.
+  PATH_NOTES = "marginalia" / "notes.md"  ## Locate notes on library source (`notes.nim`).
+  PATH_SHELL = "pages" / "shell.html"  ## Locate shell every page is assembled in.
   PATH_MAP = "pages" / "derivation-map.svg"
-    ## Library map of Progress page, laid out by hand; its boxes name what they stand for
-    ##   (`completion.nim`).
+    ## Locate library map of Progress page, laid out by hand; its boxes name what they stand
+    ##   for (`completion.nim`).
   PATH_ROUTES = DIRECTORY_PROPOSALS / "01-cayley-derivation" / "change.md"
-    ## Change of P01, whose suite builds each route that map draws dashed (`completion.nim`).
+    ## Locate change of P01, whose suite builds each route that map draws dashed
+    ##   (`completion.nim`).
   PATH_PUBLICATIONS = "pages" / "published.json"
-    ## Publications: page name to URL and digest at its last publish.
-  PATH_README = "README.md"  ## File that must name every published URL.
-  PATH_KOCH = ".." / ".." / ".." / "koch.nim"  ## Repository driver, asked for font faces.
-  PATH_HARNESS = "tools" / "drive" / "main.ts"  ## Harness source, where its finding points.
+    ## Locate publications: page name to URL and digest at its last publish.
+  PATH_README = "README.md"  ## Locate file that must name every published URL.
+  PATH_KOCH = ".." / ".." / ".." / "koch.nim"  ## Locate repository driver, asked for font faces.
+  PATH_HARNESS = "tools" / "drive" / "main.ts"  ## Locate harness source, where its finding points.
   ENTRY_HARNESS = BUILD / "drive" / "main.js"
-    ## Harness as dispatcher's `types` emits it, run by node.
+    ## Locate harness as dispatcher's `types` emits it, run by node.
   BUILD_HOSTED = BUILD / "hosted"
-    ## Directory each page lands in as publish host serves it, for harness to render.
+    ## Name directory each page lands in as publish host serves it, for harness to render.
   PATH_CROWDED = BUILD / "crowded.json"
-    ## Pairs of blocks of card harness found too close, page by page, as data (`render.nim`).
+    ## Store pairs of blocks of card harness found too close, page by page, as data (`render.nim`).
   BUILD_FONT_FACES = BUILD / "font-faces"
-    ## Directory `koch drive` writes its control page into, and resolves what harness writes
+    ## Name directory `koch drive` writes its control page into, and resolves what harness writes
     ##   there; twin of `DIRECTORY_FONT_FACES` in `curator/audit/src/font_stacks.nim`, as are
     ##   names of both files below.
   PATH_CONTROL_FONT_FACES = BUILD_FONT_FACES / "control.html"
-    ## Control page of font faces `koch drive` writes before `drive`; absent outside it.
+    ## Locate control page of font faces `koch drive` writes before `drive`; absent outside it.
   PATH_WRITTEN = BUILD_FONT_FACES / "written.json"
-    ## What harness read of each page, in shape `koch drive` resolves.
+    ## Store what harness read of each page, in shape `koch drive` resolves.
   PATH_CONTROL = "tests" / "fixtures" / "control_render.json"
-    ## Fixture control page of layout is built from; under `tests/`, as `render.nim` says why.
+    ## Locate fixture control page of layout is built from; under `tests/`, as `render.nim`
+    ##   says why.
   RUNS_BENCH = 5
-    ## Timed runs of each algebra's bench, and of each swept dimension, alternating algebras, so
-    ##   drift lands on all alike.
+    ## Count timed runs of each algebra's bench, and of each swept dimension, alternating
+    ##   algebras, so drift lands on all alike.
   TITLES = {"rga4d": "Rigid 4D", "cga5d": "Conformal 5D", "rga3d": "Rigid 3D",
     "cga4d": "Conformal 4D"}.toTable
-    ## Tab title of each algebra on docket.
-  LINES_SHOWN = 40  ## Lines of one function this driver prints before naming file rest sits in.
-  WIDTH_SHOWN = 150  ## Characters of one line this driver prints before cutting it.
+    ## Name tab of each algebra on docket.
+  LINES_SHOWN = 40
+    ## Count lines of one function this driver prints before naming file rest sits in.
+  WIDTH_SHOWN = 150  ## Count characters of one line this driver prints before cutting it.
 
 
 
@@ -471,7 +476,7 @@ proc readProposals(findings: var seq[Finding]): seq[Proposal] =
 proc candidates(
   changes: seq[(string, Change)], proposals: seq[Proposal], findings: var seq[Finding]
 ): seq[Candidate] =
-  ## Shape one evaluation candidate per change and per proposed proposal.
+  ## Build one evaluation candidate per change and per proposed proposal.
   ##   Proposal carries changes of what it builds on first, less any library already implements.
   ##   Candidate's programs are program texts, its bases' first, so digest moves when one does;
   ##     program may import program of base.
@@ -610,7 +615,7 @@ proc pagesBuilt(font_faces: Table[string, string]): OrderedTable[string, string]
   ##   per proposal. Each page opens with bar linking home and every view (`htmlViews`).
 
   func titled(name: string): string =
-    ## Title proposal page by its name, as `Cayley Derivation`.
+    ## Give title of proposal page from its name, as `Cayley Derivation`.
     name.split('-').mapIt(it.capitalizeAscii).join(" ")
 
   var ignored: seq[Finding]
@@ -1082,8 +1087,8 @@ proc drive() =
 
 
 proc sweep() =
-  ## Time general measurands at every swept dimension, rigid metric, print medians, and record
-  ##   them in `PATH_SWEEP`, stamped as bench stamps its own.
+  ## Measure time of general measurands at every swept dimension, rigid metric, print medians,
+  ##   and record them in `PATH_SWEEP`, stamped as bench stamps its own.
   ##   Run binaries in turn, dimension after dimension, `RUNS_BENCH` times, as bench runs
   ##     algebras, and keep median of run medians.
   let
@@ -1265,8 +1270,8 @@ proc showFunction(symbol, algebra: string) =
 
 
 proc unitized() =
-  ## Time point operations of Lengyel's code, homogeneous against unitized, in two takes, and
-  ##   record both in `PATH_UNITIZED`; Article VII.9 takes each pair twice.
+  ## Measure time of point operations of Lengyel's code, homogeneous against unitized, in two
+  ##   takes, and record both in `PATH_UNITIZED`; Article VII.9 takes each pair twice.
   ##   Program imports no library code, so record carries no library commit, and pin never
   ##     moves it; it never runs in CI.
   let

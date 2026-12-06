@@ -40,10 +40,10 @@ type  # Define terms of symbolic multivector, and state of its generation.
 
 
 const  # Number sources of factors, and bound coefficient below which term vanishes.
-  SOURCE_M = 0  ## Source of first operand.
-  SOURCE_N = 1  ## Source of second operand.
-  INDEX_WHOLE = -1  ## Index that reads source whole, as scalar.
-  TOLERANCE_COEFFICIENT = 1e-12  ## Coefficient below which combined term vanishes.
+  SOURCE_M = 0  ## Name source of first operand.
+  SOURCE_N = 1  ## Name source of second operand.
+  INDEX_WHOLE = -1  ## Mark index that reads source whole, as scalar.
+  TOLERANCE_COEFFICIENT = 1e-12  ## Bound coefficient below which combined term vanishes.
 
 
 

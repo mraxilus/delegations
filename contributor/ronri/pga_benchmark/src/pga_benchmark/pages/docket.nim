@@ -44,28 +44,29 @@ type  # Define rows of docket with their figures, and parts of page that shows t
   Row = object  ## Define one measurand as docket shows it.
     id, measurand, symbol, expression, cite: string
     operation: string
-      ## Operation measurand applies: own id on general row, id less its operand kinds on typed.
+      ## Name operation measurand applies: own id on general row, id less operand kinds on typed.
     operands: seq[string]
-      ## Operand kinds of typed row as id spells them, as `round_point`; empty on general row.
+      ## List operand kinds of typed row as id spells them, as `round_point`; empty on general row.
     is_general: bool
     library, reference, dense: Option[Figures]
     bound: Option[FiguresBound]
     ns_library, ns_against, share_nan: float
-      ## Library time, and time of what row is timed against.
+      ## Measure library time, and time of what row is timed against.
       ##   Typed row is timed against reference, and general row against dense form.
     ns_runs_library, ns_runs_against: seq[float]
-      ## Median of each run, in run order, paired by index.
+      ## List median of each run, in run order, paired by index.
   Axis = object
     ## Define log axis every deviation bar on page shares: whole powers of two, low to high.
     exponent_low, exponent_high: int
   Deviation = object
     ## Define one deviation bar: library over lower bound it is measured against, and its marks.
     name_measure: string  ## Measure bar shows: multiplies, bytes or time.
-    ratio: float  ## Library over lower bound; zero where none reads.
-    is_over_zero: bool  ## Lower bound is zero and library spends above it, so bar runs to axis end.
-    tick: float  ## Where multivector lower bound stands, as ratio; zero where none is marked.
-    runs: seq[float]  ## Ratio of each run, in run order; empty where runs are not recorded.
-    label, tip: string  ## Text beside bar, and text on hover.
+    ratio: float  ## Give ratio of library over lower bound; zero where none reads.
+    is_over_zero: bool
+      ## Tell whether lower bound is zero and library spends above it, so bar runs to axis end.
+    tick: float  ## Mark where multivector lower bound stands, as ratio; zero where none is marked.
+    runs: seq[float]  ## List ratio of each run, in run order; empty where runs are not recorded.
+    label, tip: string  ## Hold text beside bar, and text on hover.
   Tally = object  ## Define counts of one population of rows against bound.
     bounded, at_multiplies, at_bytes, chains: int
     sums_library, sums_bound, sums_reference: array[2, int]
@@ -74,23 +75,24 @@ type  # Define rows of docket with their figures, and parts of page that shows t
     ## Define operations at multivector lower bound on one count, now against one proposal.
     ##   Each operation counts once, so each segment of its bar is exact, never difference of sums.
     bounded, bounded_proposal: int
-      ## Operations bounded now, and with proposal, less any whose function proposal drops.
-    kept, gained, lost: int  ## At bound now and with proposal, with proposal alone, and now alone.
+      ## Count operations bounded now, and with proposal, less any whose function proposal drops.
+    kept, gained, lost: int
+      ## Count operations at bound now and with proposal, with proposal alone, and now alone.
   Sheet* = object  ## Define one algebra's documents docket reads.
-    name*, title*: string  ## Short name and title, as `rga4d` and `Rigid 4D`.
-    dimensions*: int  ## Vector space dimensions.
-    measurements_static*, measurements_runtime*: JsonNode  ## Committed baselines at pin.
+    name*, title*: string  ## Name algebra briefly and in full, as `rga4d` and `Rigid 4D`.
+    dimensions*: int  ## Count vector space dimensions.
+    measurements_static*, measurements_runtime*: JsonNode  ## Hold committed baselines at pin.
   Overlay* = object  ## Define one proposal's changed functions per algebra, and where its page is.
     name*, title*, url*: string
-      ## Proposal name, title and published URL; empty URL where unpublished.
+      ## Hold proposal name, title and published URL; empty URL where unpublished.
     functions*: Table[string, JsonNode]
-      ## Algebra name to changed functions, as evaluation records them.
+      ## Map algebra name to changed functions, as evaluation records them.
 
 
 const  # List operand kinds, sorts and filters that docket page offers.
   KINDS = ["point", "line", "plane", "motor", "flector", "round_point", "dipole", "circle",
     "sphere", "flat_point", "flat_line", "flat_plane", "scalar"]
-    ## Operand kinds as typed measurand's id spells them, in order operand dropdown lists them.
+    ## List operand kinds as typed measurand's id spells them, in order operand dropdown lists them.
   SORTS = [("bytes", "bytes moved, furthest over lower bound"),
     ("multiplies", "multiplies, furthest over lower bound"), ("time", "time ratio, greatest"),
     ("spread", "spread of run ratios, widest"), ("divides", "divides, most"),
@@ -103,7 +105,7 @@ const  # List operand kinds, sorts and filters that docket page offers.
     ("at-bound", "at lower bound on both counts", false), ("chain", "chains", false),
     ("checks", "with error checks", false), ("fills", "with zero fills", false),
     ("nan", "returns NaN", false), ("typed", "typed measurands only", true)]
-    ## Row class, its option, and whether option shows only beside typed measurands.
+    ## Pair row class with its option, and whether option shows only beside typed measurands.
 
 
 
@@ -640,7 +642,7 @@ against, log scale</span><span class="mark-origin typed-off">×1: multivector lo
 counts, dense form for time</span><span class="mark-origin typed-only">×1: reference on typed
 rows; multivector lower bound and dense form on general ones</span><span class="mark-tick
 typed-only">multivector lower bound</span><span class="mark-runs">each run</span></div>"""
-    ## Legend of deviation bars, same for every algebra.
+    ## Draw legend of deviation bars, same for every algebra.
   METHOD = """<section class="block"><details><summary>How each figure is computed</summary>
 <pre class="formula">W = sizeof(Multivector) = 2^D × 8 bytes
 
@@ -669,7 +671,7 @@ dense form    = each coefficient once, as sum of terms library's tables keep: no
 <p class="note">Bytes are modelled from the C, not measured. They rank two versions of one
 operation, and do not predict time across different operations. Inspect one yourself with
 <code>nim r tools/build.nim show ∧</code>.</p></details></section>"""
-    ## Method, same for every algebra.
+    ## Explain method, same for every algebra.
   STYLE = """
 .overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
   gap: 20px 32px; padding-block: 18px; align-items: start; }
@@ -700,7 +702,7 @@ operation, and do not predict time across different operations. Inspect one your
   .parity .count .k { display: block; color: var(--muted); font-size: 0.8rem; }
 }
 """
-    ## Rules docket alone draws with, carried in its body.
+    ## Hold rules docket alone draws with, carried in its body.
     ##   Parity bars grey what proposal leaves, so blue gain and orange loss stand out.
     ##     Blue and orange measured 24.7 apart to colour-blind eye, green and red 3.8 (ΔE in
     ##     OKLab ×100, palette validator of `dataviz` skill, light theme, 2026-10-19).

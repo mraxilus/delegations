@@ -18,12 +18,12 @@ import pga
 
 
 const  # Fix samples and seed of laws, and named types they hold.
-  SAMPLES = 256  ## Seeded samples each law is checked on.
-  SEED = 0  ## Seed of sample generator, so every run checks same samples.
+  SAMPLES = 256  ## Count seeded samples each law is checked on.
+  SEED = 0  ## Fix seed of sample generator, so every run checks same samples.
   NAMES = ["Multivector0", "Multivector1", "Multivector2", "Multivector3", "Multivector4",
     "Multivector5", "Multivector6", "MultivectorEven", "MultivectorOdd", "MultivectorScalars",
     "Multivector"]
-    ## Named types of any algebra, in order library lists them; each algebra lacks is skipped.
+    ## List named types of any algebra, in order library lists them; each algebra lacks is skipped.
 
 
 func basesType[B: static Bases](t: typedesc[MultivectorOf[B]]): Bases =

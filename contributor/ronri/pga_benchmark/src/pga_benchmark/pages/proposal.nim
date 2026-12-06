@@ -39,7 +39,7 @@ import ./[evaluation, shell]
 
 
 const TEXT_DEFERRED* = "deferred, tested apart"
-  ## Chip text of deferred proposal where evaluation would stand: it waits on release outside
+  ## Fill chip of deferred proposal where evaluation would stand: it waits on release outside
   ##   project, so general evaluation leaves it out.
 
 
@@ -201,7 +201,7 @@ func htmlProposal*(
   const shown = [
     ("1", "Problem"), ("2", "Idea"), ("3", "Alternatives"), ("4", "Costs"),
     ("5", "Open decisions"), ("A", "Code"), ("B", "Evidence"),
-  ]  ## Sections page shows, in order, each with its mark; appendix is lettered.
+  ]  ## List sections page shows, in order, each with its mark; appendix is lettered.
   result.add "<nav class=\"contents\">"
   for (mark, name) in shown:
     result.add "<a href=\"#" & anchor & name.toLowerAscii.replace(' ', '-') &
