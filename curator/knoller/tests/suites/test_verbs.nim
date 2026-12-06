@@ -141,3 +141,17 @@ suite "Verbs of docs":
     for word in ["call", "indent", "label", "offset", "rename", "share", "spread", "use", "work"]:
       check word notin VERBS  # open noun phrase in most of their docs at `815ec08c`, read by hand
     for word in ["read", "define", "report", "decide", "hold", "bound", "name"]: check word in VERBS
+
+
+  test "doc opening with verb of examples of charter passes":
+    # Case of review of #1202: examples of VI.1 open docs with `Normalize` and `Perform`, and
+    #   example of `EXAMPLES.md` with `Transform`; list held none, so each was reported.
+    #   Domain: each such verb, in doc of routine below its signature.
+    const source =
+      "func unitize(m: float): float = m\n" &
+      "  ## Normalize multivector so weight norm has unit antiscalar magnitude.\n" &
+      "func multiplyExterior(a, b: int): int = a\n" &
+      "  ## Perform exterior product of two bases.\n" &
+      "func transform(m, n: float): float = m\n" &
+      "  ## Transform 𝐦 by 𝐧, each of any type.\n"
+    check source.found.len == 0
