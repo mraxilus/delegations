@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 8213426f62361f30 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | e7bcaa5522d9f205439003eddceed5fa15eeb5c9 |
+| Pruned  | 91ff094696cf1361093cfe11388989c2a7f8d4d3 |
 
 ni'o ni'o ni'o le vi selgu'a cu selgu'a `contributor` gi'e selkra lo selmi'e be `Architect`
   .i le selmi'e cu dunda pa se zukte po'o le vi selgu'a
@@ -203,13 +203,6 @@ ni'o `hyphensRafsi` .e `score` pilno le mitpau
 
 ni'o le cipra cu tcidu lo mupli poi lo tsiju cu jdice ke'a
   .i ne'i pa le mupli `step 5` punji `y` lo pamoi te jorne ne'i ji'i pa fi'u ci lo porsi
-
-ni'o le pagbu cu dunda lo lerjo'e .e lo namcu vu'o poi lo pu samtci cu dunda ke'a
-  .i lo xancipra be di'u de'i li 2026 pi'e 11 pi'e 8 cu pilno lo samtci poi vasru lo fukpi be
-      lo pu fancu po'u `hyphensRafsi` .e `score`
-  .i le samtci cu facki no da poi frica ne'i lo ji'i 95 ki'o 600 ki'o porsi
-  .i le porsi cu vasru ro boi remei be lo rafsi be'o .e lo porsi be lo rafsi poi seltai `CVC` be'o
-      .e lo cunpoi poi lo tsiju cu jdice ke'a
 
 ni'o **le nu fendi cu tugni lo te karbi genturfa'i poi satci**
   .i ne'i lo 41 valsi go le nu fendi cu facki pa lujvo gi `CLL` zbasu pa lujvo
@@ -3693,9 +3686,6 @@ ni'o **le stuzi be lo nu ciska cu du le se ciska poi skari to `D2` pe `#1055` to
 ni'o **re batke cu jitro le selma'o .e le linji to `D4` pe `#1055` toi**
   .i ro batke cu jetnu ca lo nu le papri cu cfari Verified by `browser/suite_layers.nim`.
 
-ni'o pa sarji pe ro papri cu jorne le re papri to `D5` pe `#1055` toi
-  .i le sarji cu cmene ro papri gi'e sinxa le papri poi ca zvati
-
 ni'o **le ctuca poi zvati le cnita be le se ciska cu skicu le valsi .a le linji poi le korbi cu
     pencu ke'a to `D2` .e `D1 c` pe `#1055` toi**
   .i pa nu samcu'a cu rinka lo nu le ctuca cu stali
@@ -3764,7 +3754,6 @@ ni'o **le ctuca be pa lerfu .a pa sinxa cu jarco le smuni be ro valsi poi le ler
 
 ni'o **le papri po'u `pages/editor.html` cu du le papri po'o pe le vi selgu'a to `D1` pe `#1186`
     toi**
-  .i le papri cu ponse no batke poi pa drata papri pu ponse ke'a po'o
 
 ni'o **le papri cu pilno ro le mu pixra be le papri to `D1 c` pe `#1186` toi**
   .i ki'u lo nu no sorcu cu dunda kei le papri na vasru lo glico selsku be pa jufra .e lo cmene be
@@ -3833,12 +3822,23 @@ ni'o **le papri po'u `pages/editor.html` cu jarco le stuzi poi ro sumti cu zvati
   .i ro linji pe lo sumti poi zvati pa stuzi pe le bridi cu ponse le cmene be le stuzi
   .i ro drata linji cu jarco le smuni be le valsi poi `headWord` dunda ke'a to `#1186` toi
       Verified by `browser/suite_editor.nim`.
+  .i pa linji poi zo poi .a zo nu krasi ke'a cu jarco le smuni be le bridi pe vo'a
+  .i pa linji be zo be .a pa sumti poi pa cmavo be `FA` .a `FIhO` .a `SE` cu lidne ke'a cu jarco
+      le cmene be le sumti pe vo'a Verified by `browser/suite_editor.nim`.
+  .i le se zukte cu du lo nu no linji cu jarco pa gerna valsi ca lo nu jarco lo smuni
   .i pa namcu cu jarco le selci'a be ro valsi pe vo'a Verified by `browser/suite_editor.nim`.
   .i zo klama .e lu se klama li'u cu jarco pa smuni ki'u lo nu lo cmavo be `SE` na galfi le smuni
   .i le batke po'u `Role` .a `Alt+M` cu rinka lo nu ro linji cu jarco le klesi be vo'a
-  .i lo cmene be lo stuzi po'o cu stali ca lo nu no da cu se cuxna
-  .i ki'u bo lo smuni be ro linji na ganlo le se ciska
-  .i ku'i le liste pe le ctuca be pa brivla cu vasru lo sumti pe ro krinu mu'u lu le se klama li'u
+  .i ro linji poi ponse lo smuni cu jarco ri ca lo nu no da cu se cuxna to `#1186` toi
+  .i ku'i va'o lo nu ro linji cu jarco le klesi be vo'a kei no linji cu go'i
+      Verified by `browser/suite_editor.nim`.
+  .i pa linji poi pagbu re linji be le se ciska cu ponse pa cmene po'o bu'u le linji poi le pagbu
+      be ke'a cu traji lo ka clani Verified by `browser/suite_editor.nim`.
+  .i se ki'u bo lo cmene na se cpana lo cmalu pagbu poi zvati lo fanmo be lo linji
+  .i pa pagbu be lo ni gapru cu kalri va'o lo nu pa cmene cu zvati ke'a gi'e ganlo va'o lo drata
+      Verified by `browser/suite_editor.nim`.
+  .i le papri cu muvdu ro pagbu poi le ni gapru be ke'a cu na du le se troci
+  .i se ki'u bo pa nu muvdu poi pa nu pixra cu katna ke'a cu na stali lo ni gapru poi srera
   .i `aria-keyshortcuts` cu zvati le batke poi ka'e ponse le cuxna pe le skami
       Verified by `browser/suite_editor.nim`.
   .i ro cmene cu glico ja lojbo to `D2 c` toi
