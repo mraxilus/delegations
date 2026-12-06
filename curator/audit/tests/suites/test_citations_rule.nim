@@ -60,6 +60,13 @@ suite "Duty 1":
     check "`XIII`" in found[0].message  # duty 1
 
 
+  test "range cites each rule from its first to its last":
+    check cite("GUIDE.md", "# Guide\n\nAs looks ask (XII.1-3).\n").len == 0  # duty 1
+    let found = cite("GUIDE.md", "# Guide\n\nAs rules ask (XII.2-4).\n")
+    check found.len == 1  # duty 1
+    check "`XII.2-4`" in found[0].message  # duty 1
+
+
   test "numbered item under heading of no article is no rule":
     check cite("GUIDE.md", "# Guide\n\nAs output asks (XII.4).\n").len == 1  # duty 1
 
