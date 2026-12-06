@@ -36,6 +36,9 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## pa valsi poi to'e curmi .e le selci'a pe le cimoi pixra pe le pixra be le papri
     ##   .i le gerna cu sisti bu'u le remoi valsi po'u zo cu
   TEXT_CLEAN = "lo mlatu cu klama"  ## le selci'a ba lo nu le papri cu vimcu le srera
+  TEXT_RELATIVE = "coi la .alis. .i lo melbi zdani poi mi viska ke'a cu barda .i mi djica " &
+      "lo nu klama fi lo zarci kei ui .i ko'a pu dunda lo pa plise do"
+    ## le selci'a pe le pamoi .e le remoi pixra pe le pixra be le papri
   TEXT_VOCATIVE = "coi la .alis. mi klama"
     ## pa sumti cu lidne zo coi to `CLL 6.64` toi
   TEXT_OPEN = "mi klama le"
@@ -100,6 +103,9 @@ proc cramped(selector, height: cstring): int {.importjs: "(function(s, h) { " &
     "})(#, #)".}
   ## lo klani be lo pagbu be le liste poi lo se vasru be ke'a cu dukse le ka clani
   ##   .i le liste cu se cmalu ze'a lo nu kancu
+proc visibility(selector: cstring): cstring {.importjs:
+    "getComputedStyle(document.querySelector(#)).visibility".}
+  ## le selci'a pe `visibility` pe le dacti poi mapti `selector`
 proc stored(): cstring {.importjs: "(function() { try { return localStorage.getItem(" &
     "'ricysoho-language') || ''; } catch (e) { return ''; } })()".}
   ## le bangu poi le papri cu ralte ke'a
@@ -429,6 +435,15 @@ proc runSuite() {.async.} =
     second = current().words.len - 1
   discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $seen & "\"]")).click()
   expectThat shownAll("#trail button")[0] == "sentence 1", "trail opens with sentence of word"
+  let
+    column_seen = DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $seen & "\"]")).closest(
+        cstring(".tk"))
+    column_second = DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $second & "\"]")).closest(
+        cstring(".tk"))
+  expectThat attributed(".page", "class").contains("structured") and
+      column_second.classList.contains(cstring("away")).to(bool) and
+      not column_seen.classList.contains(cstring("away")).to(bool),
+      "text shows bars of sentence of structure alone"
   expectThat not DOCUMENT.querySelector("#view-boxes .n.here").isNull, "box of word is marked"
   expectThat shownAll("#view-boxes .lab").anyIt(it == "x2 of djica"),
       "box of sumti names its place of brivla"
@@ -444,6 +459,9 @@ proc runSuite() {.async.} =
       "click on box opens card of its bar"
   discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $second & "\"]")).click()
   expectThat shownAll("#trail button")[0] == "sentence 2", "trail follows word into sentence 2"
+  expectThat column_seen.classList.contains(cstring("away")).to(bool) and
+      not column_second.classList.contains(cstring("away")).to(bool),
+      "bars follow word into sentence 2"
   discard DOCUMENT.getElementById("tab-tree").click()
   expectThat attributed("#tab-tree", "aria-selected") == "true" and
       not DOCUMENT.getElementById("view-tree").hidden.to(bool) and
@@ -453,8 +471,17 @@ proc runSuite() {.async.} =
   discard DOCUMENT.getElementById("tab-nif").click()
   expectThat shown("#view-nif") == $current().nif, "tab of NIF shows NIF that page read"
   discard DOCUMENT.getElementById("tab-boxes").click()
+  let text_left = DOCUMENT.querySelector(".text").getBoundingClientRect().left.to(float)
+  expectThat visibility(".side") == "visible", "structure with card keeps card beside text"
+  editor.keyed("Escape", "Escape", false, false)
+  expectThat visibility(".side") == "hidden" and
+      DOCUMENT.querySelector(".text").getBoundingClientRect().left.to(float) == text_left,
+      "structure with no card hides hint of card, and text stays where it was"
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   expectThat DOCUMENT.getElementById("structure").hidden.to(bool), "Alt+U hides structure"
+  expectThat visibility(".side") == "visible" and queryAll("#editor .tk.away").len == 0 and
+      not attributed(".page", "class").contains("structured"),
+      "text takes back place of card and each bar once structure hides"
   editor.keyed("Escape", "Escape", false, false)
   ended "Structure gives boxes of sentence at word, its trail, tree and NIF, tied to text"
 
@@ -479,6 +506,20 @@ proc runSuite() {.async.} =
   text_column.style.maxWidth = cstring("")
   for k in 0 ..< 3: await nextFrame()
   ended "Change of width of text throws no error, and keeps names of places and card"
+
+  # pa nu ganlo le karda ca lo nu le cmene cu muvdu cu rinka no srera
+  for wait in [2, 4, 8]:
+    drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
+    await settled()
+    discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $wordAt("poi") & "\"]")).click()
+    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    await settled()
+    for k in 0 ..< wait: await nextFrame()
+    editor.keyed("Escape", "Escape", false, false)
+    for k in 0 ..< 3: await nextFrame()
+    expectThat chosenKey() == "", "Escape while names move closes card: " & $wait
+    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  ended "Escape while names move after structure reads text closes card and throws no error"
 
   faked(PAUSE_OPEN)
   drawn(cstring(TEXT_PROBLEM).toModel(true), none((int, int, bool)))

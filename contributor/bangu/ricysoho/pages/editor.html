@@ -114,6 +114,9 @@ button.count:hover { text-decoration: underline; }
 @media (min-width: 761px) { .work { padding-inline: 32px; } }
 .text { flex: 999 1 560px; max-width: 700px; min-width: 0; }
 .side { flex: 1 1 320px; max-width: 390px; min-width: 0; }
+/* le tricu poi no karda cu kansa ke'a cu mipri le selci'a pe le ctuca to le remoi pixra toi
+   .i le stuzi be le ctuca cu stali gi'e le se ciska cu na muvdu */
+.page.structured:not(.carded) .side { visibility: hidden; }
 .editor { position: relative; min-height: 64px; padding-top: 4px; cursor: text;
   overflow-x: auto; border-radius: 6px; }
 .editor:focus, .editor:focus-visible { outline: none; }
@@ -176,6 +179,7 @@ button.count:hover { text-decoration: underline; }
 .no-english { --gl-g: 0px; } .no-english .ann .gl.g { display: none; }
 .no-gloss.no-english .col { min-width: 0; }
 .no-bars { --bars: 0; } .no-bars .cell { display: none; }
+.tk.away { --bars: 0; } .tk.away .cell { visibility: hidden; }
 .cell i b { position: absolute; top: -5px; left: 0; font: 600 10px/13px var(--sans);
   letter-spacing: .02em; color: var(--k); white-space: pre; z-index: 1; pointer-events: none; }
 .cell i.thin b, .cell i.dot b { top: -5.5px; }

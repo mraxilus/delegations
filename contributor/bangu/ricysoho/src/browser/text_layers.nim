@@ -2376,7 +2376,11 @@ proc structured() =
   let panel = byId("structure")
   if panel.isNull: return
   panel.hidden = not IS_STRUCTURE
-  if not IS_STRUCTURE or DRAWING.isNil: return
+  for node in DOCUMENT_PAGE.queryAll(".page"): node.toggled("structured", IS_STRUCTURE)
+  if DRAWING.isNil: return
+  if not IS_STRUCTURE:
+    for column in DRAWING.box.queryAll(".tk.away"): column.toggled("away", false)
+    return
   let
     view = DRAWING
     model = view.model
@@ -2387,6 +2391,11 @@ proc structured() =
     trail = byId("trail")
   var path = if word.isSome: view.chains[word.get] else: @[]
   path.sort(proc(a, b: int): int = cmp(model.bars[b].height, model.bars[a].height))
+  # le se ciska cu jarco lo linji pe le jufra pe le pluta po'o to `only` pe le remoi pixra toi
+  for column in view.box.queryAll(".tk"):
+    let host = column.querySelector(".w[data-w]")
+    column.toggled("away", path.len > 0 and not host.isNull and host.attributeInt("data-w") notin
+        model.bars[path[0]].first .. model.bars[path[0]].last)
   if path.len > 0: boxes.replaced view.boxed(path[0], names, roles, path)
   else: boxes.emptied
   trail.emptied
@@ -2986,11 +2995,12 @@ proc wiredEditor() =
       if chosen.isSome: CARET_KEPT = chosen.get[1]
       if IS_STRUCTURE and DOCUMENT_PAGE.activeElement == EDITOR: structured())
   DOCUMENT_PAGE.listened("click", proc(event: JsObject) =
-    # pa nu samcu'a ne'i le ctuca .a le stedu be le papri .a le liste be lo se zukte cu na vimcu
-    #     le cuxna
+    # pa nu samcu'a ne'i le ctuca .a le stedu be le papri .a le tricu .a le liste be lo se zukte
+    #     cu na vimcu le cuxna
     #   .i ki'u bo pa nu samcu'a pa batke cu simsa pa nu danre le batke pe `Alt`
     if not DRAWING.isNil and not DRAWING.box.contains(event.target).to(bool) and
-        event.target.closest(".lesson, header.bar, .palette-back").isNull: DRAWING.closed)
+        event.target.closest(".lesson, header.bar, .structure, .palette-back").isNull:
+      DRAWING.closed)
   DOCUMENT_PAGE.listened("keydown", proc(event: JsObject) =
     if event.key.to(cstring) == "Escape" and not DRAWING.isNil:
       STACK.setLen 0
