@@ -80,8 +80,8 @@ func facingRest*(target: Frame): Facing = facingRest(target.toHolds)
   ##   Same reading `reference_page` makes, by `parts.facingRest`, and never written down.
 
 func isRestAway*(rest: Facing): bool =
-  ## Say rest as simulation is told it: Face-to-face, or follow turned half, which is
-  ##   Face-to-back and which simulation calls `away`.
+  ## Say rest as simulation is told it: Face-to-face, or follow turned half, which
+  ##   is Face-to-back and which simulation calls `away`.
   ##   Simulation stands couple at no other rest, and no card asks one.
   case rest
   of Facing.FaceToFace: false

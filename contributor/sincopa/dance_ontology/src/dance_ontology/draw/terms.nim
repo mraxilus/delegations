@@ -64,8 +64,8 @@ type
 
 
 func settleHold*(level: Option[Level], modifier: Option[Modifier]): Option[Settle] =
-  ## Get what this hold does to its hand and its line, where rules 4 and 5, or
-  ##   Architect's high lock, say anything.
+  ## Get what this hold does to its hand and its line, where rules 4 and 5, or Architect's
+  ##   high lock, say anything.
   ##   Rules 4 and 5 name *other* hand.  High lock folds arm in front, hand on top
   ##     of same shoulder, so its hand settles in front slot of its own side, and
   ##     no rule sends its line (Architect, 2026-10-22).  Rule 6, which sent it

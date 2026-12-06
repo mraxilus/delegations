@@ -476,8 +476,8 @@ const RULED: array[Seen, array[Seen, string]] = [
   ["Starboard-to-face", "Starboard-to-starboard", "Starboard-to-back", "Starboard-to-port"],
   ["Back-to-face", "Back-to-starboard", "Back-to-back", "Back-to-port"],
   ["Port-to-face", "Port-to-starboard", "Port-to-back", "Port-to-port"]]
-  ## Hold Architect's table of sixteen names (issue #289): row is where Lead sees
-  ##   Follow, column where Follow sees Lead.
+  ## Hold Architect's table of sixteen names (issue #289): row is where Lead sees Follow,
+  ##   column where Follow sees Lead.
   ##   Written out, not built, so law holds model to ruling rather than to itself.
 
 

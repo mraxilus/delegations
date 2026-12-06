@@ -1,5 +1,4 @@
-## Lay out every frame state this project draws, card by card, for
-##   Architect to rule on.
+## Lay out every frame state this project draws, card by card, for Architect to rule on.
 ##
 ##   Page exists to be argued with: each card carries identifier to quote
 ##     back, and mark saying whether it has been kept, dropped, or sent back
