@@ -126,7 +126,10 @@ func htmlProposal*(
         if names.len == 0: "" else: ", with " & names.join(" and ")
       case claim{"kind"}.getStr
       of "suites": "library's own suites pass on changed library" & defined
-      of "tables": $claim{"pairs"}.len & " tables equal pristine ones cell for cell at " & algebras
+      of "tables":
+        let order =
+          if claim{"terms"}.getStr == "sorted": ", terms of each cell in any order" else: ""
+        $claim{"pairs"}.len & " tables equal pristine ones cell for cell at " & algebras & order
       of "program":
         let backend = if claim{"backend"}.getStr == "js": " on JS" else: ""
         code(claim{"path"}.getStr) & " compiles and runs clean" & backend & " at " & algebras &

@@ -3,12 +3,19 @@
      Box names what it stands for: catalogue ids in `data-ids`, or table constant alone in
      `data-table`. Page writes state library holds at pin on each box, and `drive` holds fade
      of each box to that state (`src/pga_benchmark/pages/completion.nim`).
-     Eleven blocks, in order of code; box holds symbol alone. Inputs from other blocks sit on top
-     row of each block, one dashed box per source block, cell per box, in order of blocks and
-     of derivation; boxes build downward. Each box takes own line from each box it uses, and no
-     two lines join or fork. Box draws only inputs it cannot reach through another input. Line
-     crossing another passes over it, with gap in line under it. Formula sits on line, builder
-     under. Faded line is route code does not take; faded box is operator with no table.
+     Eleven blocks, in order of code; box holds symbol alone. Inputs from other blocks sit on
+     top row of each block, one dashed box per source block, in order of blocks, cell per box;
+     cells stand in order that crosses fewest lines. Boxes build downward. Each box takes own
+     line from each box it uses, and no two lines join or fork. Box draws only inputs it cannot
+     reach through another input. Line crossing another passes over it, with gap in line under
+     it; crossing keeps 40 from each elbow and end, and 60 from each other crossing
+     (`checkCrossings`). Formula sits on line, builder of table under it; composite operator
+     builds no table, so its line carries no builder.
+     Solid line is route library takes, one to each box. Dashed line at full opacity is route
+     suite of P01 alone builds, checked against table of solid line; group `tested` names its
+     test in `data-test`. Solid faded line is route library intends into box it lacks, one to
+     each such box; dashed faded line is route nothing builds. Faded box is operator library
+     lacks; cell is faded where every line leaving it is faded.
      Brown text holds in RGA alone, blue in CGA alone, in place of written algebra names.
      Bar under or over bold letter is decoration, mark kept at size zero: font face gives no anchor.
      Bar over group of signs is decoration alone. Tilde and hat are spacing marks, set by width. -->
@@ -20,9 +27,11 @@
   interior products, geometric products, norms, properties, measures, projections and motion
   operators. Each block takes its inputs from other blocks on a top row, in one box for each
   block that they come from, and builds downward. Each box takes its own line from each box that
-  it uses, and holds a symbol. Each line carries its formula and the function that builds the
-  table. Faded lines are routes that the code does not take, and faded boxes are operators with
-  no table.</desc>
+  it uses, and holds a symbol. Each line carries its formula, and the function that builds its
+  table where it builds one. Solid lines are the routes that the library takes, and dashed lines
+  are routes that a test alone builds. Faded boxes are operators that the library does not
+  hold. A solid faded line is the route that the library intends into such a box, and a dashed
+  faded line is a route that nothing builds.</desc>
 <style>
 .map text { font-family: var(--sans, sans-serif); font-size: 12px; fill: var(--ink-2, #465262); }
 .map .title { font-size: 16px; fill: var(--ink, #16202c); }
@@ -43,7 +52,7 @@
 .map .cga { fill: var(--name, #1d5fa8); }
 .map .edge { fill: none; stroke: var(--muted, #667384); stroke-width: 1.25; }
 .map .head { fill: var(--muted, #667384); }
-.map .faded { opacity: 0.45; }
+.map .faded, .map .intended { opacity: 0.45; }
 .map path.bracket { fill: none; stroke-width: 1.2; }
 .map .hop { fill: none; stroke: var(--bg, #f5f7f9); stroke-width: 7; }
 .map .lab { paint-order: stroke; stroke: var(--bg, #f5f7f9); stroke-width: 4px;
@@ -51,7 +60,7 @@
 .map .dot { fill: var(--muted, #667384); }
 .map path.bracket.rga { stroke: var(--literal, #8a4a12); }
 .map path.bracket.cga { stroke: var(--name, #1d5fa8); }
-.map .faded .edge { stroke-dasharray: 4 3; }
+.map .faded .edge, .map .tested .edge { stroke-dasharray: 4 3; }
 .map .group { fill: var(--surface, #ffffff); stroke: var(--muted, #667384); stroke-width: 1.25;
   stroke-dasharray: 4 3; }
 .map rect.cell { stroke: none; }
@@ -83,6 +92,7 @@
 <text class="blockname" x="22" y="4567">Projections</text>
 <rect class="block" x="8" y="5116" width="864" height="266" rx="10"/>
 <text class="blockname" x="22" y="5135">Motion operators</text>
+<g class="legend">
 <rect class="input" x="20" y="12" width="14" height="14" rx="3"/>
 <text class="quiet" x="40" y="23">input</text>
 <rect class="base" x="95.5" y="12" width="14" height="14" rx="3"/>
@@ -95,11 +105,19 @@
 <path class="sep" d="M485.5 14L485.5 24"/>
 <text class="quiet" x="506.5" y="23">boxes from one other block</text>
 <g class="faded"><rect class="fixed" x="20" y="36" width="14" height="14" rx="3"/></g>
-<text class="quiet" x="40" y="47">operator with no table</text>
-<g class="faded"><path class="edge" d="M200 43L234 43" marker-end="url(#map-arrow)"/></g>
-<text class="quiet" x="242" y="47">route the code does not take</text>
-<text class="quiet" x="440" y="47"><tspan class="rga">RGA only</tspan>, <tspan
+<text class="quiet" x="40" y="47">not in library</text>
+<path class="edge" d="M140 43L164 43" marker-end="url(#map-arrow)"/>
+<text class="quiet" x="170" y="47">route the library takes</text>
+<g class="route tested"><path class="edge" d="M314 43L338 43" marker-end="url(#map-arrow)"/></g>
+<text class="quiet" x="344" y="47">route a test builds</text>
+<g class="route intended"><path class="edge" d="M466 43L490 43" marker-end="url(#map-arrow)"/>
+</g>
+<text class="quiet" x="496" y="47">route the library intends</text>
+<g class="route faded"><path class="edge" d="M652 43L676 43" marker-end="url(#map-arrow)"/></g>
+<text class="quiet" x="682" y="47">route nothing builds</text>
+<text class="quiet" x="700" y="23"><tspan class="rga">RGA only</tspan>, <tspan
     class="cga">CGA only</tspan></text>
+</g>
 <g><rect class="input" x="65" y="99" width="150" height="34" rx="7"/>
   <text class="title" x="140" y="121.76" text-anchor="middle">𝟙 = 𝐞<tspan dy="4"
     font-size="11">12…n</tspan></text>
@@ -133,45 +151,57 @@
   <text class="title" x="700" y="571.76" text-anchor="middle"><tspan
     text-decoration="overline">𝐞ᵒ</tspan></text>
 </g>
+<g class="route">
 <path class="edge" d="M140 213L140 299" marker-end="url(#map-arrow)"/>
+</g>
 <text class="lab" x="150" y="245" text-anchor="start">𝐞ᵢ ∧ 𝐞ⱼ = −𝐞ⱼ ∧ 𝐞ᵢ</text>
 <text class="lab" x="150" y="260" text-anchor="start">so 𝐞ᵢ ∧ 𝐞ᵢ = 0</text>
 <text class="code edgecode lab" x="150" y="275" text-anchor="start">constructProductExterior</text>
+<g class="route">
 <path class="edge" d="M215 190L700 190L700 299" marker-end="url(#map-arrow)"/>
+</g>
 <text class="lab" x="710" y="236.5" text-anchor="start"><tspan class="rga">𝐞ᵒ = 𝐞ₙ</tspan></text>
 <text class="lab" x="710" y="251.5" text-anchor="start"><tspan class="cga">𝐞ᵒ = 𝐞ₙ₋₁</tspan></text>
 <text class="code edgecode lab" x="710" y="266.5" text-anchor="start">Basis.origin</text>
+<g class="route">
 <path class="edge" d="M215 202L440 202L440 299" marker-end="url(#map-arrow)"/>
+</g>
 <text class="lab" x="450" y="247" text-anchor="start"><tspan class="cga">𝐞<tspan dy="-5"
     font-size="8.5">∞</tspan><tspan dy="5"> = 𝐞ₙ</tspan></tspan></text>
 <text class="code edgecode lab" x="450" y="262" text-anchor="start">Basis.infinity</text>
-<path class="edge" d="M65 116L24 116L24 446L65 446" marker-end="url(#map-arrow)"/>
 <path class="hop" d="M570 185L570 195"/>
-<path class="edge" d="M215 116L570 116L570 446L515 446" marker-end="url(#map-arrow)"/>
+<g class="route">
+<path class="edge" d="M65 116L24 116L24 446L65 446" marker-end="url(#map-arrow)"/>
 <path class="edge" d="M140 333L140 429" marker-end="url(#map-arrow)"/>
+</g>
+<g class="route">
+<path class="edge" d="M215 116L570 116L570 446L515 446" marker-end="url(#map-arrow)"/>
 <path class="edge" d="M170 333L170 406L440 406L440 429" marker-end="url(#map-arrow)"/>
+</g>
 <text class="lab" x="180" y="366" text-anchor="start"><tspan
     text-decoration="underline">𝐮</tspan><tspan font-size="0">̱</tspan> ∧ 𝐮 = 𝟙 = 𝐮 ∧ <tspan
     text-decoration="overline">𝐮</tspan><tspan font-size="0">̄</tspan></text>
 <text class="code edgecode lab" x="180" y="381" text-anchor="start">constructComplement</text>
-<g class="faded">
+<g class="route tested" data-test="Left complement equals right complement signed by grade">
 <path class="edge" d="M365 446L215 446" marker-end="url(#map-arrow)"/>
 </g>
-<g class="faded">
 <text class="lab" x="290" y="438" text-anchor="middle">where k = gr 𝐮</text>
 <text class="lab" x="290" y="424" text-anchor="middle"><tspan
     text-decoration="underline">𝐮</tspan><tspan font-size="0">̱</tspan> = (−1)<tspan dy="-5"
     font-size="8.5">k(n−k)</tspan><tspan dy="5"> </tspan><tspan
     text-decoration="overline">𝐮</tspan><tspan font-size="0">̄</tspan></text>
-</g>
-<path class="edge" d="M140 463L140 549" marker-end="url(#map-arrow)"/>
 <text class="lab" x="150" y="502.5" text-anchor="start">𝐚 ∨ 𝐛 = <tspan
     text-decoration="underline"><tspan text-decoration="overline">𝐚</tspan> ∧ <tspan
     text-decoration="overline">𝐛</tspan></tspan></text>
 <text class="code edgecode lab" x="150" y="517.5" text-anchor="start">constructAnti</text>
+<g class="route">
+<path class="edge" d="M140 463L140 549" marker-end="url(#map-arrow)"/>
 <path class="edge" d="M410 463L410 566L215 566" marker-end="url(#map-arrow)"/>
+</g>
+<g class="route">
 <path class="edge" d="M470 463L470 566L625 566" marker-end="url(#map-arrow)"/>
 <path class="edge" d="M700 333L700 549" marker-end="url(#map-arrow)"/>
+</g>
 <text class="lab" x="710" y="437.5" text-anchor="start"><tspan
     text-decoration="overline">𝐮</tspan><tspan font-size="0">̄</tspan> where 𝐮 = 𝐞ᵒ</text>
 <text class="code edgecode lab" x="710" y="452.5" text-anchor="start">Basis.horizon</text>
@@ -242,35 +272,43 @@
   <text class="title" x="330" y="939.76" text-anchor="middle">𝐆</text>
 </g>
 <g data-table="CAYLEYS_EXOMORPHISM_METRIC.anti">
-<rect class="anti" x="265.0" y="1037" width="130" height="34" rx="7"/>
-  <text class="title" x="330" y="1059.76" text-anchor="middle">𝔾</text>
+<rect class="anti" x="545.0" y="917" width="130" height="34" rx="7"/>
+  <text class="title" x="610" y="939.76" text-anchor="middle">𝔾</text>
 </g>
-<g data-ids="dual_bulk"><rect class="fixed" x="725.0" y="917" width="130" height="34" rx="7"/>
-  <text class="title" x="790" y="939.76" text-anchor="middle">★</text>
+<g data-ids="dual_weight"><rect class="anti" x="545.0" y="1004" width="130" height="34" rx="7"/>
+  <text class="title" x="610" y="1026.76" text-anchor="middle">☆</text>
 </g>
-<g data-ids="dual_weight"><rect class="anti" x="725.0" y="1037" width="130" height="34" rx="7"/>
-  <text class="title" x="790" y="1059.76" text-anchor="middle">☆</text>
+<g data-ids="dual_bulk"><rect class="fixed" x="265.0" y="1050" width="130" height="34" rx="7"/>
+  <text class="title" x="330" y="1072.76" text-anchor="middle">★</text>
 </g>
+<g class="route">
 <path class="edge" d="M210 824L305 824L305 917" marker-end="url(#map-arrow)"/>
 <path class="edge" d="M510 693L510 824L355 824L355 917" marker-end="url(#map-arrow)"/>
+</g>
 <text class="lab" x="365" y="867" text-anchor="start">𝐆(𝐚 ∧ 𝐛) = 𝐆𝐚 ∧ 𝐆𝐛</text>
 <text class="code edgecode lab" x="365" y="882"
     text-anchor="start">constructExomorphismMetric</text>
-<path class="edge" d="M395 934L725 934" marker-end="url(#map-arrow)"/>
-<text class="lab" x="470" y="926" text-anchor="middle">𝐮★ = <tspan
-    text-decoration="overline">𝐆𝐮</tspan></text>
-<text class="code edgecode lab" x="470" y="949" text-anchor="middle">applyMap</text>
-<path class="edge" d="M610 693L610 889L765 889L765 917" marker-end="url(#map-arrow)"/>
-<path class="edge" d="M330 951L330 1037" marker-end="url(#map-arrow)"/>
-<text class="lab" x="340" y="990.5" text-anchor="start">𝔾𝐮 = <tspan
+<g class="route">
+<path class="edge" d="M395 934L545 934" marker-end="url(#map-arrow)"/>
+<path class="edge" d="M560 693L560 917" marker-end="url(#map-arrow)"/>
+<path class="edge" d="M592 693L592 917" marker-end="url(#map-arrow)"/>
+</g>
+<text class="lab" x="470" y="926" text-anchor="middle">𝔾𝐮 = <tspan
     text-decoration="underline">𝐆<tspan text-decoration="overline">𝐮</tspan></tspan></text>
-<text class="code edgecode lab" x="340" y="1005.5" text-anchor="start">constructAnti</text>
-<path class="hop" d="M560 929L560 939"/>
-<path class="edge" d="M560 693L560 1014L370 1014L370 1037" marker-end="url(#map-arrow)"/>
-<path class="edge" d="M395 1054L725 1054" marker-end="url(#map-arrow)"/>
-<text class="lab" x="560" y="1046" text-anchor="middle">𝐮☆ = <tspan
+<text class="code edgecode lab" x="470" y="949" text-anchor="middle">constructAnti</text>
+<g class="route">
+<path class="edge" d="M610 951L610 1004" marker-end="url(#map-arrow)"/>
+</g>
+<text class="lab" x="620" y="976" text-anchor="start">𝐮☆ = <tspan
     text-decoration="overline">𝔾𝐮</tspan></text>
-<text class="code edgecode lab" x="560" y="1069" text-anchor="middle">applyMap</text>
+<text class="code edgecode lab" x="620" y="991" text-anchor="start">applyMap</text>
+<g class="route">
+<path class="edge" d="M330 951L330 1050" marker-end="url(#map-arrow)"/>
+<path class="edge" d="M610 693L610 885L740 885L740 1067L395 1067" marker-end="url(#map-arrow)"/>
+</g>
+<text class="lab" x="340" y="1000" text-anchor="start">𝐮★ = <tspan
+    text-decoration="overline">𝐆𝐮</tspan></text>
+<text class="code edgecode lab" x="340" y="1015" text-anchor="start">applyMap</text>
 <rect class="group" x="360" y="1161" width="80" height="30" rx="7"/>
 <text class="groupname" x="363" y="1156">Bases</text>
 <rect class="cell base" x="362.5" y="1163.5" width="35" height="25" rx="5"/>
@@ -281,30 +319,29 @@
 <path class="sep" d="M400 1166L400 1186"/>
 <rect class="group" x="770" y="1161" width="40" height="30" rx="7"/>
 <text class="groupname" x="773" y="1156">Metric</text>
-<g class="faded">
 <rect class="cell anti" x="772.5" y="1163.5" width="35" height="25" rx="5"/>
 <text class="title" x="790" y="1181.76" text-anchor="middle">𝔾</text>
-</g>
 <g data-ids="bulk weight bulk_flat weight_flat">
 <rect class="fixed" x="325" y="1292" width="150" height="60" rx="7"/>
   <text class="title" x="400" y="1327.76" text-anchor="middle">𝐮●, 𝐮○, <tspan
     class="cga">𝐮■, 𝐮□</tspan></text>
 </g>
-<path class="edge" d="M400 1191L400 1292" marker-end="url(#map-arrow)"/>
-<text class="lab" x="410" y="1224.5" text-anchor="start">𝐮 = 𝐮● + 𝐮○<tspan
+<g class="route">
+<path class="edge" d="M380 1191L380 1292" marker-end="url(#map-arrow)"/>
+<path class="edge" d="M420 1191L420 1292" marker-end="url(#map-arrow)"/>
+</g>
+<text class="lab" x="430" y="1224.5" text-anchor="start">𝐮 = 𝐮● + 𝐮○<tspan
     class="cga"> + 𝐮■ + 𝐮□</tspan></text>
-<text class="lab" x="410" y="1238.5" text-anchor="start">where 𝐞ᵒ is in 𝐮○<tspan
+<text class="lab" x="430" y="1238.5" text-anchor="start">where 𝐞ᵒ is in 𝐮○<tspan
     class="cga">, 𝐮□</tspan></text>
-<text class="lab" x="410" y="1252.5" text-anchor="start"><tspan class="cga">and 𝐞<tspan dy="-5"
+<text class="lab" x="430" y="1252.5" text-anchor="start"><tspan class="cga">and 𝐞<tspan dy="-5"
     font-size="8.5">∞</tspan><tspan dy="5"> is in 𝐮■, 𝐮□</tspan></tspan></text>
-<text class="code edgecode lab" x="410" y="1266.5" text-anchor="start">constructParts</text>
-<g class="faded">
+<text class="code edgecode lab" x="430" y="1266.5" text-anchor="start">constructParts</text>
+<g class="route tested" data-test="Parts equal 𝐆 and 𝔾 in RGA">
 <path class="edge" d="M790 1191L790 1322L475 1322" marker-end="url(#map-arrow)"/>
 </g>
-<g class="faded">
 <text class="lab" x="632.5" y="1314" text-anchor="middle"><tspan
     class="rga">𝐮● = 𝐆𝐮, 𝐮○ = 𝔾𝐮</tspan></text>
-</g>
 <rect class="group" x="330" y="1429" width="60" height="30" rx="7"/>
 <text class="groupname" x="333" y="1424">Bases</text>
 <rect class="cell anti" x="332.5" y="1431.5" width="55" height="25" rx="5"/>
@@ -324,151 +361,148 @@
 <rect class="anti" x="325" y="1713" width="150" height="34" rx="7"/>
   <text class="title" x="400" y="1737.2" text-anchor="middle" style="font-size: 20px">⩔ₖ</text>
 </g>
+<g class="route">
 <path class="edge" d="M375 1459L375 1563" marker-end="url(#map-arrow)"/>
 <path class="edge" d="M590 1459L590 1500L425 1500L425 1563" marker-end="url(#map-arrow)"/>
+</g>
+<g class="route tested" data-test="Antitranswedge equals direct sum, order by order">
 <path class="edge" d="M345 1459L345 1474L285 1474L285 1690L375 1690L375 1713"
     marker-end="url(#map-arrow)"/>
 <path class="edge" d="M660 1459L660 1690L425 1690L425 1713" marker-end="url(#map-arrow)"/>
+</g>
+<g class="route">
+<path class="edge" d="M400 1597L400 1713" marker-end="url(#map-arrow)"/>
+</g>
 <text class="lab" x="435" y="1520.5" text-anchor="start">𝐚 ⩓ₖ 𝐛 = Σ (<tspan
     text-decoration="underline">𝐜</tspan><tspan font-size="0">̱</tspan> ∨ 𝐚) ∧ (𝐛 ∨ 𝐜★)</text>
 <text class="lab" x="435" y="1535.5" text-anchor="start">where gr 𝐜 = k</text>
 <text class="code edgecode lab" x="435" y="1550.5"
     text-anchor="start">constructProductsTransitional</text>
-<text class="lab" x="410" y="1632.5" text-anchor="start">𝐚 ⩔ₖ 𝐛 = Σ (<tspan
+<text class="lab" x="410" y="1651.5" text-anchor="start">𝐚 ⩔ₖ 𝐛 = <tspan
+    text-decoration="underline">𝐮</tspan><tspan font-size="0">̱</tspan> where 𝐮 = <tspan
+    text-decoration="overline">𝐚</tspan><tspan font-size="0">̄</tspan> ⩓ₖ <tspan
+    text-decoration="overline">𝐛</tspan><tspan font-size="0">̄</tspan></text>
+<text class="code edgecode lab" x="410" y="1666.5" text-anchor="start">constructAnti</text>
+<text class="lab" x="275" y="1574.5" text-anchor="end">𝐚 ⩔ₖ 𝐛 = Σ (<tspan
     text-decoration="underline">𝐜</tspan><tspan font-size="0">̱</tspan> ∧ 𝐚) ∨ (𝐛 ∧ 𝐜☆)</text>
-<text class="lab" x="410" y="1647.5" text-anchor="start">where n − gr 𝐜 = k</text>
-<text class="code edgecode lab" x="410" y="1662.5"
-    text-anchor="start">constructProductsTransitional</text>
-<rect class="group" x="12" y="1827" width="60" height="30" rx="7"/>
+<text class="lab" x="275" y="1589.5" text-anchor="end">where n − gr 𝐜 = k</text>
+<rect class="group" x="12" y="1827" width="90" height="30" rx="7"/>
 <text class="groupname" x="15" y="1822">Bases</text>
-<rect class="cell anti" x="14.5" y="1829.5" width="55" height="25" rx="5"/>
-<text class="title" x="42" y="1847.76" text-anchor="middle">∨</text>
-<rect class="group" x="235" y="1827" width="144" height="30" rx="7"/>
-<text class="groupname" x="238" y="1822">Metric</text>
-<g class="faded">
-<rect class="cell fixed" x="237.5" y="1829.5" width="31" height="25" rx="5"/>
-<text class="title" x="253" y="1847.76" text-anchor="middle">𝐆</text>
+<rect class="cell anti" x="14.5" y="1829.5" width="85" height="25" rx="5"/>
+<text class="title" x="57" y="1847.76" text-anchor="middle">∨</text>
+<rect class="group" x="250" y="1827" width="162" height="30" rx="7"/>
+<text class="groupname" x="253" y="1822">Metric</text>
+<rect class="cell fixed" x="252.5" y="1829.5" width="31" height="25" rx="5"/>
+<text class="title" x="268" y="1847.76" text-anchor="middle">★</text>
+<rect class="cell fixed" x="288.5" y="1829.5" width="31" height="25" rx="5"/>
+<text class="title" x="304" y="1847.76" text-anchor="middle">𝐆</text>
+<path class="sep" d="M286 1832L286 1852"/>
+<rect class="cell anti" x="324.5" y="1829.5" width="31" height="25" rx="5"/>
+<text class="title" x="340" y="1847.76" text-anchor="middle">𝔾</text>
+<path class="sep" d="M322 1832L322 1852"/>
+<rect class="cell anti" x="360.5" y="1829.5" width="49" height="25" rx="5"/>
+<text class="title" x="385" y="1847.76" text-anchor="middle">☆</text>
+<path class="sep" d="M358 1832L358 1852"/>
+<rect class="group" x="746" y="1827" width="122" height="30" rx="7"/>
+<text class="groupname" x="749" y="1822">Transitional products</text>
+<rect class="cell anti" x="748.5" y="1829.5" width="64" height="25" rx="5"/>
+<text class="title" x="780.5" y="1849.2" text-anchor="middle" style="font-size: 20px">⩔ₖ</text>
+<rect class="cell fixed" x="817.5" y="1829.5" width="48" height="25" rx="5"/>
+<text class="title" x="841.5" y="1849.2" text-anchor="middle" style="font-size: 20px">⩓ₖ</text>
+<path class="sep" d="M815 1832L815 1852"/>
+<g data-ids="expand_bulk"><rect class="fixed" x="105" y="1930" width="90" height="34" rx="7"/>
+  <text class="title" x="150" y="1952.76" text-anchor="middle">𝐚 ∧ 𝐛★</text>
 </g>
-<rect class="cell fixed" x="273.5" y="1829.5" width="31" height="25" rx="5"/>
-<text class="title" x="289" y="1847.76" text-anchor="middle">★</text>
-<path class="sep" d="M271 1832L271 1852"/>
-<g class="faded">
-<rect class="cell anti" x="309.5" y="1829.5" width="31" height="25" rx="5"/>
-<text class="title" x="325" y="1847.76" text-anchor="middle">𝔾</text>
+<g data-ids="expand_weight"><rect class="fixed" x="565" y="1990" width="90" height="34" rx="7"/>
+  <text class="title" x="610" y="2012.76" text-anchor="middle">𝐚 ∧ 𝐛☆</text>
 </g>
-<path class="sep" d="M307 1832L307 1852"/>
-<rect class="cell anti" x="345.5" y="1829.5" width="31" height="25" rx="5"/>
-<text class="title" x="361" y="1847.76" text-anchor="middle">☆</text>
-<path class="sep" d="M343 1832L343 1852"/>
-<rect class="group" x="640" y="1827" width="100" height="30" rx="7"/>
-<text class="groupname" x="643" y="1822">Transitional products</text>
-<rect class="cell fixed" x="642.5" y="1829.5" width="45" height="25" rx="5"/>
-<text class="title" x="665" y="1849.2" text-anchor="middle" style="font-size: 20px">⩓ₖ</text>
-<rect class="cell anti" x="692.5" y="1829.5" width="45" height="25" rx="5"/>
-<text class="title" x="715" y="1849.2" text-anchor="middle" style="font-size: 20px">⩔ₖ</text>
-<path class="sep" d="M690 1832L690 1852"/>
-<g data-ids="expand_bulk"><rect class="fixed" x="75" y="1981" width="150" height="34" rx="7"/>
-  <text class="title" x="150" y="2003.76" text-anchor="middle">𝐚 ∧ 𝐛★</text>
+<g data-ids="contract_bulk"><rect class="anti" x="70" y="2000" width="90" height="34" rx="7"/>
+  <text class="title" x="115" y="2022.76" text-anchor="middle">𝐚 ∨ 𝐛★</text>
 </g>
-<g data-ids="expand_weight"><rect class="fixed" x="375" y="1981" width="150" height="34" rx="7"/>
-  <text class="title" x="450" y="2003.76" text-anchor="middle">𝐚 ∧ 𝐛☆</text>
+<g data-ids="contract_weight"><rect class="anti" x="330" y="2430" width="90" height="34" rx="7"/>
+  <text class="title" x="375" y="2452.76" text-anchor="middle">𝐚 ∨ 𝐛☆</text>
 </g>
-<g data-ids="contract_bulk"><rect class="anti" x="75" y="2131" width="150" height="34" rx="7"/>
-  <text class="title" x="150" y="2153.76" text-anchor="middle">𝐚 ∨ 𝐛★</text>
+<g data-ids="dot"><rect class="fixed" x="260" y="2090" width="90" height="34" rx="7"/>
+  <text class="title" x="305" y="2118.52" text-anchor="middle" style="font-size: 32px">∙</text>
 </g>
-<g data-ids="contract_weight"><rect class="anti" x="375" y="2131" width="150" height="34" rx="7"/>
-  <text class="title" x="450" y="2153.76" text-anchor="middle">𝐚 ∨ 𝐛☆</text>
+<g data-ids="dot_anti"><rect class="anti" x="450" y="2190" width="90" height="34" rx="7"/>
+  <text class="title" x="495" y="2218.52" text-anchor="middle" style="font-size: 32px">∘</text>
 </g>
-<g data-ids="dot"><rect class="fixed" x="635" y="2281" width="150" height="34" rx="7"/>
-  <text class="title" x="710" y="2309.52" text-anchor="middle" style="font-size: 32px">∙</text>
+<g class="route tested" data-test="Antidot equals (𝐚ᵀ𝔾𝐛)𝟙">
+<path class="edge" d="M340 1857L340 1891L495 1891L495 2190" marker-end="url(#map-arrow)"/>
 </g>
-<g data-ids="dot_anti"><rect class="anti" x="635" y="2421" width="150" height="34" rx="7"/>
-  <text class="title" x="710" y="2449.52" text-anchor="middle" style="font-size: 32px">∘</text>
+<text class="lab" x="505" y="2140" text-anchor="start">𝐚 ∘ 𝐛 =</text>
+<text class="lab" x="505" y="2155" text-anchor="start">(𝐚ᵀ𝔾𝐛)𝟙</text>
+<g class="route tested" data-test="Dot equals 𝐚ᵀ𝐆𝐛">
+<path class="edge" d="M304 1857L304 2090" marker-end="url(#map-arrow)"/>
 </g>
-<g class="faded">
-<path class="edge" d="M370 1857L370 1867L860 1867L860 2438L785 2438" marker-end="url(#map-arrow)"/>
+<text class="lab" x="314" y="2040" text-anchor="start">𝐚 ∙ 𝐛 =</text>
+<text class="lab" x="314" y="2055" text-anchor="start">𝐚ᵀ𝐆𝐛</text>
+<g class="route">
+<path class="edge" d="M260 1857L260 1880L150 1880L150 1930" marker-end="url(#map-arrow)"/>
 </g>
-<g class="faded">
-<text class="lab" x="822.5" y="2430" text-anchor="middle">(𝐚ᵀ𝔾𝐛)𝟙</text>
-<text class="lab" x="822.5" y="2416" text-anchor="middle">𝐚 ∘ 𝐛 =</text>
+<text class="lab" x="160" y="1902" text-anchor="start">with 𝐛★ for 𝐛</text>
+<text class="code edgecode lab" x="160" y="1917" text-anchor="start">applyMap</text>
+<g class="route">
+<path class="edge" d="M88 1857L88 2000" marker-end="url(#map-arrow)"/>
+<path class="edge" d="M276 1857L276 2017L160 2017" marker-end="url(#map-arrow)"/>
 </g>
-<g class="faded">
-<path class="edge" d="M350 1857L350 1875L840 1875L840 2298L785 2298" marker-end="url(#map-arrow)"/>
+<text class="lab" x="170" y="1992" text-anchor="start">with 𝐛★ for 𝐛</text>
+<text class="code edgecode lab" x="170" y="2007" text-anchor="start">applyMap</text>
+<g class="route">
+<path class="edge" d="M372 1857L372 1879L610 1879L610 1990" marker-end="url(#map-arrow)"/>
 </g>
-<g class="faded">
-<text class="lab" x="812.5" y="2290" text-anchor="middle">𝐚ᵀ𝐆𝐛</text>
-<text class="lab" x="812.5" y="2276" text-anchor="middle">𝐚 ∙ 𝐛 =</text>
+<text class="lab" x="600" y="1940" text-anchor="end">with 𝐛☆ for 𝐛</text>
+<text class="code edgecode lab" x="600" y="1955" text-anchor="end">applyMap</text>
+<g class="route">
+<path class="edge" d="M24 1857L24 2447L330 2447" marker-end="url(#map-arrow)"/>
+<path class="edge" d="M398 1857L398 1867L730 1867L730 2447L420 2447" marker-end="url(#map-arrow)"/>
 </g>
-<path class="hop" d="M650 1862L650 1872"/>
-<path class="hop" d="M650 1870L650 1880"/>
-<g class="faded">
-<path class="edge" d="M650 1857L650 1990L525 1990" marker-end="url(#map-arrow)"/>
+<text class="lab" x="440" y="2420" text-anchor="start">with 𝐛☆ for 𝐛</text>
+<text class="code edgecode lab" x="440" y="2435" text-anchor="start">applyMap</text>
+<g class="route tested" data-test="Dot equals bulk contraction at equal grades">
+<path class="edge" d="M115 2034L115 2100L260 2100" marker-end="url(#map-arrow)"/>
 </g>
-<g class="faded">
-<text class="lab" x="587.5" y="1982" text-anchor="middle">where k = n − gr 𝐛</text>
-<text class="lab" x="587.5" y="1968" text-anchor="middle">𝐚 ∧ 𝐛☆ = 𝐛 ⩔ₖ 𝐚</text>
+<text class="lab" x="125" y="2075" text-anchor="start">𝐚 ∙ 𝐛 = 𝐚 ∨ 𝐛★</text>
+<text class="lab" x="125" y="2090" text-anchor="start">where gr 𝐚 = gr 𝐛</text>
+<g class="route">
+<path class="edge" d="M330 2124L330 2207L450 2207" marker-end="url(#map-arrow)"/>
 </g>
-<g class="faded">
-<path class="edge" d="M525 2006L550 2006L550 2468L710 2468L710 2455" marker-end="url(#map-arrow)"/>
-</g>
-<g class="faded">
-<text class="lab" x="630" y="2486" text-anchor="middle">𝐚 ∘ 𝐛 = 𝐚 ∧ 𝐛☆, where gr 𝐚 = gr 𝐛</text>
-</g>
-<path class="hop" d="M690 1862L690 1872"/>
-<path class="hop" d="M690 1870L690 1880"/>
-<g class="faded">
-<path class="edge" d="M690 1857L690 2253L590 2253L590 2438L635 2438" marker-end="url(#map-arrow)"/>
-</g>
-<g class="faded">
-<text class="lab" x="600" y="2365.5" text-anchor="start">𝐚 ∘ 𝐛 = 𝐚 ⩔ₖ 𝐛</text>
-<text class="lab" x="600" y="2380.5" text-anchor="start">where k = n − gr 𝐚</text>
-<text class="lab" x="600" y="2395.5" text-anchor="start">= n − gr 𝐛</text>
-</g>
-<path class="hop" d="M670 1862L670 1872"/>
-<path class="hop" d="M670 1870L670 1880"/>
-<path class="hop" d="M545 2193L555 2193"/>
-<g class="faded">
-<path class="edge" d="M670 1857L670 2193L190 2193L190 2165" marker-end="url(#map-arrow)"/>
-</g>
-<g class="faded">
-<text class="lab" x="350" y="2211" text-anchor="middle">𝐚 ∨ 𝐛★ = 𝐛 ⩓ₖ 𝐚</text>
-<text class="lab" x="350" y="2225" text-anchor="middle">where k = gr 𝐛</text>
-</g>
-<path class="hop" d="M545 2298L555 2298"/>
-<path class="hop" d="M585 2298L595 2298"/>
-<g class="faded">
-<path class="edge" d="M150 2165L150 2298L635 2298" marker-end="url(#map-arrow)"/>
-</g>
-<g class="faded">
-<text class="lab" x="160" y="2245.5" text-anchor="start">𝐚 ∙ 𝐛 = 𝐚 ∨ 𝐛★</text>
-<text class="lab" x="160" y="2260.5" text-anchor="start">where gr 𝐚 = gr 𝐛</text>
-</g>
-<path class="edge" d="M245 1857L245 1887L150 1887L150 1981" marker-end="url(#map-arrow)"/>
-<text class="lab" x="160" y="1930.5" text-anchor="start">with 𝐛★ for 𝐛</text>
-<text class="code edgecode lab" x="160" y="1945.5" text-anchor="start">applyMap</text>
-<path class="edge" d="M330 1857L330 1887L450 1887L450 1981" marker-end="url(#map-arrow)"/>
-<text class="lab" x="460" y="1930.5" text-anchor="start">with 𝐛☆ for 𝐛</text>
-<text class="code edgecode lab" x="460" y="1945.5" text-anchor="start">applyMap</text>
-<path class="edge" d="M270 1857L270 2148L225 2148" marker-end="url(#map-arrow)"/>
-<text class="lab" x="260" y="2050.5" text-anchor="end">with 𝐛★ for 𝐛</text>
-<text class="code edgecode lab" x="260" y="2065.5" text-anchor="end">applyMap</text>
-<path class="edge" d="M300 1857L300 2093L480 2093L480 2131" marker-end="url(#map-arrow)"/>
-<text class="lab" x="310" y="2045.5" text-anchor="start">with 𝐛☆ for 𝐛</text>
-<text class="code edgecode lab" x="310" y="2060.5" text-anchor="start">applyMap</text>
-<path class="edge" d="M30 1857L30 2148L75 2148" marker-end="url(#map-arrow)"/>
-<path class="hop" d="M265 2103L275 2103"/>
-<path class="edge" d="M55 1857L55 2103L420 2103L420 2131" marker-end="url(#map-arrow)"/>
-<path class="hop" d="M710 1862L710 1872"/>
-<path class="hop" d="M710 1870L710 1880"/>
-<path class="edge" d="M710 1857L710 2281" marker-end="url(#map-arrow)"/>
-<text class="lab" x="720" y="2203.5" text-anchor="start">𝐚 ∙ 𝐛 = 𝐚 ⩓ₖ 𝐛</text>
-<text class="lab" x="720" y="2218.5" text-anchor="start">where k = gr 𝐚 = gr 𝐛</text>
-<text class="code edgecode lab" x="720" y="2233.5" text-anchor="start">constructDot</text>
-<path class="edge" d="M710 2315L710 2421" marker-end="url(#map-arrow)"/>
-<text class="lab" x="720" y="2364.5" text-anchor="start">𝐚 ∘ 𝐛 = <tspan
+<text class="lab" x="340" y="2183" text-anchor="start">𝐚 ∘ 𝐛 = <tspan
     text-decoration="underline"><tspan text-decoration="overline">𝐚</tspan> ∙ <tspan
     text-decoration="overline">𝐛</tspan></tspan></text>
-<text class="code edgecode lab" x="720" y="2379.5" text-anchor="start">constructAnti</text>
+<text class="code edgecode lab" x="340" y="2198" text-anchor="start">constructAnti</text>
+<path class="hop" d="M725 2007L735 2007"/>
+<g class="route tested" data-test="Weight expansion equals antitranswedge with operands swapped">
+<path class="edge" d="M790 1857L790 2007L655 2007" marker-end="url(#map-arrow)"/>
+</g>
+<text class="lab" x="595" y="2045" text-anchor="start">𝐚 ∧ 𝐛☆ = 𝐛 ⩔ₖ 𝐚</text>
+<text class="lab" x="595" y="2060" text-anchor="start">where k = n − gr 𝐛</text>
+<g class="route tested" data-test="Antidot equals weight expansion at equal grades">
+<path class="edge" d="M585 2024L585 2200L540 2200" marker-end="url(#map-arrow)"/>
+</g>
+<text class="lab" x="595" y="2100" text-anchor="start">𝐚 ∘ 𝐛 = 𝐚 ∧ 𝐛☆</text>
+<text class="lab" x="595" y="2115" text-anchor="start">where gr 𝐚 = gr 𝐛</text>
+<path class="hop" d="M725 2217L735 2217"/>
+<g class="route tested" data-test="Antidot equals antitranswedge at equal grades">
+<path class="edge" d="M806 1857L806 2217L540 2217" marker-end="url(#map-arrow)"/>
+</g>
+<text class="lab" x="600" y="2170" text-anchor="start">𝐚 ∘ 𝐛 = 𝐚 ⩔ₖ 𝐛</text>
+<text class="lab" x="600" y="2185" text-anchor="start">where k = n − gr 𝐚</text>
+<text class="lab" x="600" y="2200" text-anchor="start">= n − gr 𝐛</text>
+<path class="hop" d="M725 2300L735 2300"/>
+<g class="route">
+<path class="edge" d="M830 1857L830 2300L225 2300L225 2117L260 2117" marker-end="url(#map-arrow)"/>
+</g>
+<text class="lab" x="215" y="2150" text-anchor="end">𝐚 ∙ 𝐛 = 𝐚 ⩓ₖ 𝐛</text>
+<text class="lab" x="215" y="2165" text-anchor="end">where k = gr 𝐚 = gr 𝐛</text>
+<text class="code edgecode lab" x="215" y="2180" text-anchor="end">constructDot</text>
+<path class="hop" d="M725 2380L735 2380"/>
+<g class="route tested" data-test="Bulk contraction equals transwedge with operands swapped">
+<path class="edge" d="M852 1857L852 2380L47 2380L47 2024L70 2024" marker-end="url(#map-arrow)"/>
+</g>
+<text class="lab" x="57" y="2240" text-anchor="start">𝐚 ∨ 𝐛★ = 𝐛 ⩓ₖ 𝐚</text>
+<text class="lab" x="57" y="2255" text-anchor="start">where k = gr 𝐛</text>
 <rect class="group" x="156" y="2567" width="88" height="30" rx="7"/>
 <text class="groupname" x="159" y="2562">Transitional products</text>
 <rect class="cell fixed" x="158.5" y="2569.5" width="39" height="25" rx="5"/>
@@ -482,24 +516,26 @@
 <g data-ids="wedge_dot_anti"><rect class="anti" x="125" y="2821" width="150" height="34" rx="7"/>
   <text class="title" x="200" y="2845.92" text-anchor="middle" style="font-size: 22px">⟇</text>
 </g>
-<path class="edge" d="M200 2597L200 2691" marker-end="url(#map-arrow)"/>
+<g class="route">
+<path class="edge" d="M178 2597L178 2691" marker-end="url(#map-arrow)"/>
+</g>
 <text class="lab" x="210" y="2646.5" text-anchor="start">𝐚 ⟑ 𝐛 = Σ (−1)<tspan dy="-5"
     font-size="8.5">k(k−1)/2</tspan><tspan dy="5"> </tspan>𝐚 ⩓ₖ 𝐛</text>
 <text class="code edgecode lab" x="210" y="2661.5"
     text-anchor="start">constructProductGeometric</text>
+<g class="route">
 <path class="edge" d="M232 2597L232 2609L560 2609L560 2838L275 2838" marker-end="url(#map-arrow)"/>
+</g>
 <text class="lab" x="417.5" y="2830" text-anchor="middle">𝐚 ⟇ 𝐛 = Σ (−1)<tspan dy="-5"
     font-size="8.5">k(k−1)/2</tspan><tspan dy="5"> </tspan>𝐚 ⩔ₖ 𝐛</text>
 <text class="code edgecode lab" x="417.5" y="2853"
     text-anchor="middle">constructProductGeometric</text>
-<g class="faded">
+<g class="route tested" data-test="Geometric antiproduct equals conjugate of geometric product">
 <path class="edge" d="M200 2725L200 2821" marker-end="url(#map-arrow)"/>
 </g>
-<g class="faded">
 <text class="lab" x="210" y="2777" text-anchor="start">𝐚 ⟇ 𝐛 = <tspan
     text-decoration="underline"><tspan text-decoration="overline">𝐚</tspan> ⟑ <tspan
     text-decoration="overline">𝐛</tspan></tspan></text>
-</g>
 <rect class="group" x="125" y="2935" width="150" height="30" rx="7"/>
 <text class="groupname" x="128" y="2930">Parts</text>
 <rect class="cell fixed" x="127.5" y="2937.5" width="145" height="25" rx="5"/>
@@ -516,87 +552,74 @@
   <text class="title" x="200" y="3111.26" text-anchor="middle"><tspan
     class="cga">‖𝐮‖■², ‖𝐮‖□²</tspan></text>
 </g>
+<g class="route">
 <path class="edge" d="M200 2965L200 3070" marker-end="url(#map-arrow)"/>
+</g>
 <text class="lab" x="210" y="3006.5" text-anchor="start">‖𝐮‖●² = 𝐮●ᵀ𝐮●</text>
 <text class="lab" x="210" y="3021.5" text-anchor="start">as for ○<tspan
     class="cga">, ■ and □</tspan></text>
 <text class="code edgecode lab" x="210" y="3036.5" text-anchor="start">constructNormsSquared</text>
-<g class="faded">
+<g class="route tested"
+    data-test="Squared norms equal dot and antidot of operand with itself in RGA">
 <path class="edge" d="M662 2965L662 2977L560 2977L560 3096L275 3096" marker-end="url(#map-arrow)"/>
 </g>
-<g class="faded">
 <text class="lab" x="417.5" y="3088" text-anchor="middle"><tspan
     class="rga">‖𝐮‖●² = 𝐮 ∙ 𝐮, ‖𝐮‖○² = 𝐮 ∘ 𝐮</tspan></text>
-</g>
-<g class="faded">
 <g data-ids="norm_bulk norm_weight norm_bulk_flat norm_weight_flat">
 <rect class="fixed" x="125" y="3209.5" width="150" height="53" rx="7"/>
   <text class="title" x="200" y="3232.26" text-anchor="middle">‖𝐮‖●, ‖𝐮‖○</text>
   <text class="title" x="200" y="3251.26" text-anchor="middle"><tspan
     class="cga">‖𝐮‖■, ‖𝐮‖□</tspan></text>
 </g>
-</g>
-<g class="faded">
+<g class="route">
 <path class="edge" d="M200 3122L200 3210" marker-end="url(#map-arrow)"/>
 </g>
-<g class="faded">
 <text class="lab" x="190" y="3162.5" text-anchor="end">‖𝐮‖● = √‖𝐮‖●²</text>
 <text class="lab" x="190" y="3177.5" text-anchor="end">as for ○<tspan
     class="cga">, ■ and □</tspan></text>
-</g>
-<g class="faded">
 <g data-ids="normalize_bulk normalize_weight">
 <rect class="fixed" x="125" y="3349" width="150" height="34" rx="7"/>
   <text class="title" x="200" y="3371.76" text-anchor="middle">𝐮<tspan dx="-8.70"
     dy="-1.33333">ˆ</tspan><tspan dx="1.99" dy="1.33333">●, </tspan>𝐮<tspan dx="-8.70"
     dy="-1.33333">ˆ</tspan><tspan dx="1.99" dy="1.33333">○</tspan></text>
 </g>
-</g>
-<g class="faded">
+<g class="route">
 <path class="edge" d="M200 3262L200 3349" marker-end="url(#map-arrow)"/>
 </g>
-<g class="faded">
 <text class="lab" x="210" y="3302" text-anchor="start">𝐮<tspan dx="-6.53" dy="-1">ˆ</tspan><tspan
     dx="1.49" dy="1">● = 𝐮 ÷ ‖𝐮‖●</tspan></text>
 <text class="lab" x="210" y="3317" text-anchor="start">𝐮<tspan dx="-6.53" dy="-1">ˆ</tspan><tspan
     dx="1.49" dy="1">○ = 𝐮 ÷ ‖𝐮‖○</tspan></text>
-</g>
-<g class="faded">
 <g data-ids="norm"><rect class="fixed" x="365" y="3349" width="150" height="34" rx="7"/>
   <text class="title" x="440" y="3371.76" text-anchor="middle">‖𝐮‖</text>
 </g>
-</g>
-<g class="faded">
+<g class="route">
 <path class="edge" d="M275 3236L440 3236L440 3349" marker-end="url(#map-arrow)"/>
 </g>
-<g class="faded">
 <text class="lab" x="450" y="3289" text-anchor="start"><tspan
     class="rga">‖𝐮‖ = ‖𝐮‖● + ‖𝐮‖○</tspan></text>
 <text class="lab" x="450" y="3304" text-anchor="start"><tspan
     class="cga">‖𝐮‖ = ‖𝐮‖■ + ‖𝐮‖□</tspan></text>
-</g>
 <g data-ids="norm_radius_squared">
 <rect class="anti" x="605" y="3219" width="150" height="34" rx="7"/>
   <text class="title" x="680" y="3241.76" text-anchor="middle"><tspan
     class="cga">‖𝐮‖⊘²</tspan></text>
 </g>
+<g class="route">
 <path class="edge" d="M680 2965L680 3219" marker-end="url(#map-arrow)"/>
+</g>
 <text class="lab" x="690" y="3154" text-anchor="start"><tspan
     class="cga">‖𝐮‖⊘² = 𝐮 ∘ 𝐮</tspan></text>
 <text class="code edgecode lab" x="690" y="3169" text-anchor="start">CAYLEYS_DOT.anti</text>
-<g class="faded">
 <g data-ids="norm_radius"><rect class="anti" x="605" y="3349" width="150" height="34" rx="7"/>
   <text class="title" x="680" y="3371.76" text-anchor="middle"><tspan
     class="cga">‖𝐮‖⊘</tspan></text>
 </g>
-</g>
-<g class="faded">
+<g class="route">
 <path class="edge" d="M680 3253L680 3349" marker-end="url(#map-arrow)"/>
 </g>
-<g class="faded">
 <text class="lab" x="690" y="3305" text-anchor="start"><tspan
     class="cga">‖𝐮‖⊘ = √‖𝐮‖⊘²</tspan></text>
-</g>
 <g class="faded">
 <g data-ids="norm_center"><rect class="fixed" x="605" y="3449" width="150" height="34" rx="7"/>
   <text class="title" x="680" y="3471.76" text-anchor="middle"><tspan
@@ -607,199 +630,165 @@
 <text class="quiet" x="595" y="3470" text-anchor="end"><tspan
     class="cga">no formula in library</tspan></text>
 </g>
-<rect class="group" x="12" y="3563" width="348" height="30" rx="7"/>
+<rect class="group" x="12" y="3563" width="475" height="30" rx="7"/>
 <text class="groupname" x="15" y="3558">Bases</text>
-<rect class="cell base" x="14.5" y="3565.5" width="91" height="25" rx="5"/>
-<text class="title" x="60" y="3583.76" text-anchor="middle">𝐞₁, …, 𝐞ₙ</text>
-<rect class="cell fixed" x="110.5" y="3565.5" width="31" height="25" rx="5"/>
-<text class="title" x="126" y="3583.76" text-anchor="middle">∧</text>
-<path class="sep" d="M108 3568L108 3588"/>
-<rect class="cell base" x="146.5" y="3565.5" width="31" height="25" rx="5"/>
-<text class="title" x="162" y="3583.76" text-anchor="middle"><tspan class="cga">𝐞<tspan dy="-6"
-    font-size="10.5">∞</tspan></tspan></text>
-<path class="sep" d="M144 3568L144 3588"/>
-<g class="faded">
-<rect class="cell base" x="182.5" y="3565.5" width="31" height="25" rx="5"/>
-<text class="title" x="198" y="3583.76" text-anchor="middle">𝐞ᵒ</text>
-</g>
-<path class="sep" d="M180 3568L180 3588"/>
-<rect class="cell fixed" x="218.5" y="3565.5" width="31" height="25" rx="5"/>
-<text class="title" x="234" y="3583.76" text-anchor="middle"><tspan
+<rect class="cell base" x="14.5" y="3565.5" width="151" height="25" rx="5"/>
+<text class="title" x="90" y="3583.76" text-anchor="middle">𝐞₁, …, 𝐞ₙ</text>
+<rect class="cell fixed" x="170.5" y="3565.5" width="31" height="25" rx="5"/>
+<text class="title" x="186" y="3583.76" text-anchor="middle"><tspan
     text-decoration="underline">𝐮</tspan><tspan font-size="0">̱</tspan></text>
-<path class="sep" d="M216 3568L216 3588"/>
-<rect class="cell fixed" x="254.5" y="3565.5" width="31" height="25" rx="5"/>
-<text class="title" x="270" y="3583.76" text-anchor="middle"><tspan
+<path class="sep" d="M168 3568L168 3588"/>
+<rect class="cell fixed" x="206.5" y="3565.5" width="31" height="25" rx="5"/>
+<text class="title" x="222" y="3583.76" text-anchor="middle"><tspan
     text-decoration="overline">𝐮</tspan><tspan font-size="0">̄</tspan></text>
-<path class="sep" d="M252 3568L252 3588"/>
-<rect class="cell anti" x="290.5" y="3565.5" width="31" height="25" rx="5"/>
-<text class="title" x="306" y="3583.76" text-anchor="middle">∨</text>
-<path class="sep" d="M288 3568L288 3588"/>
-<rect class="cell base" x="326.5" y="3565.5" width="31" height="25" rx="5"/>
-<text class="title" x="342" y="3583.76" text-anchor="middle"><tspan
+<path class="sep" d="M204 3568L204 3588"/>
+<rect class="cell base" x="242.5" y="3565.5" width="49" height="25" rx="5"/>
+<text class="title" x="267" y="3583.76" text-anchor="middle"><tspan class="cga">𝐞<tspan dy="-6"
+    font-size="10.5">∞</tspan></tspan></text>
+<path class="sep" d="M240 3568L240 3588"/>
+<rect class="cell fixed" x="296.5" y="3565.5" width="31" height="25" rx="5"/>
+<text class="title" x="312" y="3583.76" text-anchor="middle">∧</text>
+<path class="sep" d="M294 3568L294 3588"/>
+<rect class="cell anti" x="332.5" y="3565.5" width="70" height="25" rx="5"/>
+<text class="title" x="367.5" y="3583.76" text-anchor="middle">∨</text>
+<path class="sep" d="M330 3568L330 3588"/>
+<rect class="cell base" x="407.5" y="3565.5" width="41" height="25" rx="5"/>
+<text class="title" x="428" y="3583.76" text-anchor="middle"><tspan
     text-decoration="overline">𝐞ᵒ</tspan></text>
-<path class="sep" d="M324 3568L324 3588"/>
-<rect class="group" x="806" y="3563" width="60" height="30" rx="7"/>
-<text class="groupname" x="809" y="3558">Metric</text>
-<g class="faded">
-<rect class="cell fixed" x="808.5" y="3565.5" width="25" height="25" rx="5"/>
-<text class="title" x="821" y="3583.76" text-anchor="middle">★</text>
-</g>
-<g class="faded">
-<rect class="cell anti" x="838.5" y="3565.5" width="25" height="25" rx="5"/>
-<text class="title" x="851" y="3583.76" text-anchor="middle">☆</text>
-</g>
-<path class="sep" d="M836 3568L836 3588"/>
-<g data-ids="reverse"><rect class="fixed" x="60.0" y="3707" width="100" height="34" rx="7"/>
-  <text class="title" x="110" y="3729.76" text-anchor="middle">𝐮<tspan dx="-8.93"
+<path class="sep" d="M405 3568L405 3588"/>
+<rect class="cell base" x="453.5" y="3565.5" width="31" height="25" rx="5"/>
+<text class="title" x="469" y="3583.76" text-anchor="middle">𝐞ᵒ</text>
+<path class="sep" d="M451 3568L451 3588"/>
+<rect class="group" x="776" y="3563" width="90" height="30" rx="7"/>
+<text class="groupname" x="779" y="3558">Metric</text>
+<rect class="cell fixed" x="778.5" y="3565.5" width="31" height="25" rx="5"/>
+<text class="title" x="794" y="3583.76" text-anchor="middle">★</text>
+<rect class="cell anti" x="814.5" y="3565.5" width="49" height="25" rx="5"/>
+<text class="title" x="839" y="3583.76" text-anchor="middle">☆</text>
+<path class="sep" d="M812 3568L812 3588"/>
+<g data-ids="reverse"><rect class="fixed" x="40" y="3690" width="64" height="34" rx="7"/>
+  <text class="title" x="72" y="3712.76" text-anchor="middle">𝐮<tspan dx="-8.93"
     dy="-1.33333">˜</tspan><tspan dx="1.76" dy="1.33333"></tspan></text>
 </g>
-<g data-ids="reverse_anti"><rect class="anti" x="60.0" y="3917" width="100" height="34" rx="7"/>
-  <text class="title" x="110" y="3939.76" text-anchor="middle">𝐮<tspan dx="-8.93"
+<g data-ids="reverse_anti"><rect class="anti" x="40" y="3790" width="64" height="34" rx="7"/>
+  <text class="title" x="72" y="3812.76" text-anchor="middle">𝐮<tspan dx="-8.93"
     dy="14">˜</tspan><tspan dx="1.76" dy="-14"></tspan></text>
 </g>
-<g data-ids="attitude"><rect class="fixed" x="220.0" y="3707" width="100" height="34" rx="7"/>
-  <text class="title" x="270" y="3729.76" text-anchor="middle">⊖</text>
+<g data-ids="attitude"><rect class="fixed" x="488" y="3668" width="64" height="34" rx="7"/>
+  <text class="title" x="520" y="3690.76" text-anchor="middle">⊖</text>
 </g>
-<g data-ids="carrier"><rect class="fixed" x="410.0" y="3707" width="100" height="34" rx="7"/>
-  <text class="title" x="460" y="3729.76" text-anchor="middle"><tspan class="cga">⊟</tspan></text>
+<g data-ids="carrier"><rect class="fixed" x="266" y="3884" width="64" height="34" rx="7"/>
+  <text class="title" x="298" y="3906.76" text-anchor="middle"><tspan class="cga">⊟</tspan></text>
 </g>
-<g class="faded">
-<g data-ids="carrier_co"><rect class="fixed" x="410.0" y="3917" width="100" height="34" rx="7"/>
-  <text class="title" x="460" y="3939.76" text-anchor="middle"><tspan class="cga">⊞</tspan></text>
+<g data-ids="carrier_co"><rect class="fixed" x="236" y="4114" width="64" height="54" rx="7"/>
+  <text class="title" x="268" y="4146.76" text-anchor="middle"><tspan class="cga">⊞</tspan></text>
 </g>
+<g data-ids="center"><rect class="fixed" x="544" y="4100" width="64" height="34" rx="7"/>
+  <text class="title" x="576" y="4122.76" text-anchor="middle"><tspan class="cga">⊙</tspan></text>
 </g>
-<g class="faded">
-<g data-ids="center"><rect class="fixed" x="410.0" y="4127" width="100" height="34" rx="7"/>
-  <text class="title" x="460" y="4149.76" text-anchor="middle"><tspan class="cga">⊙</tspan></text>
+<g data-ids="container"><rect class="fixed" x="296" y="3964" width="64" height="44" rx="7"/>
+  <text class="title" x="328" y="3991.76" text-anchor="middle"><tspan class="cga">⊡</tspan></text>
 </g>
+<g data-ids="partner"><rect class="fixed" x="430" y="3946" width="64" height="34" rx="7"/>
+  <text class="title" x="462" y="3968.76" text-anchor="middle"><tspan class="cga">⊛</tspan></text>
 </g>
-<g class="faded">
-<g data-ids="container"><rect class="fixed" x="570.0" y="3917" width="100" height="34" rx="7"/>
-  <text class="title" x="620" y="3939.76" text-anchor="middle"><tspan class="cga">⊡</tspan></text>
+<g data-ids="support"><rect class="fixed" x="700" y="3790" width="64" height="34" rx="7"/>
+  <text class="title" x="732" y="3812.76" text-anchor="middle"><tspan class="rga">∩</tspan></text>
 </g>
+<g data-ids="support_anti"><rect class="anti" x="600" y="3722" width="64" height="34" rx="7"/>
+  <text class="title" x="632" y="3744.76" text-anchor="middle"><tspan class="rga">∪</tspan></text>
 </g>
-<g class="faded">
-<g data-ids="partner"><rect class="fixed" x="570.0" y="4127" width="100" height="34" rx="7"/>
-  <text class="title" x="620" y="4149.76" text-anchor="middle"><tspan class="cga">⊛</tspan></text>
+<g class="route tested" data-test="Antireverse equals sign by antigrade">
+<path class="edge" d="M22 3593L22 3807L40 3807" marker-end="url(#map-arrow)"/>
 </g>
-</g>
-<g class="faded">
-<g data-ids="support"><rect class="fixed" x="760.0" y="3917" width="90" height="34" rx="7"/>
-  <text class="title" x="805" y="3939.76" text-anchor="middle"><tspan class="rga">∩</tspan></text>
-</g>
-</g>
-<g class="faded">
-<g data-ids="support_anti"><rect class="anti" x="760.0" y="4127" width="90" height="34" rx="7"/>
-  <text class="title" x="805" y="4149.76" text-anchor="middle"><tspan class="rga">∪</tspan></text>
-</g>
-</g>
-<g class="faded">
-<path class="edge" d="M460 3741L460 3917" marker-end="url(#map-arrow)"/>
-</g>
-<g class="faded">
-<path class="edge" d="M510 3724L590 3724L590 3917" marker-end="url(#map-arrow)"/>
-</g>
-<g class="faded">
-<path class="edge" d="M460 3951L460 4127" marker-end="url(#map-arrow)"/>
-</g>
-<g class="faded">
-<path class="edge" d="M620 3951L620 4127" marker-end="url(#map-arrow)"/>
-</g>
-<g class="faded">
-<path class="edge" d="M22 3593L22 3974L110 3974L110 3951" marker-end="url(#map-arrow)"/>
-</g>
-<g class="faded">
-<text class="lab" x="96" y="3992" text-anchor="middle">𝐮<tspan dx="-6.70" dy="10.5">˜</tspan><tspan
+<text class="lab" x="30" y="3846" text-anchor="start">𝐮<tspan dx="-6.70" dy="10.5">˜</tspan><tspan
     dx="1.32" dy="-10.5"> = </tspan>(−1)<tspan dy="-5" font-size="8.5">k(k−1)/2</tspan><tspan
     dy="5"> </tspan>𝐮</text>
-<text class="lab" x="96" y="4006" text-anchor="middle">where k = n − gr 𝐮</text>
+<text class="lab" x="30" y="3861" text-anchor="start">where k = n − gr 𝐮</text>
+<g class="route faded">
+<path class="edge" d="M276 3918L276 4114" marker-end="url(#map-arrow)"/>
+<path class="edge" d="M858 3593L858 4156L300 4156" marker-end="url(#map-arrow)"/>
 </g>
 <g class="faded">
-<path class="edge" d="M285 3593L285 3635L395 3635L395 4070L430 4070L430 4127"
-    marker-end="url(#map-arrow)"/>
+<text class="lab" x="286" y="4044" text-anchor="start"><tspan class="cga">𝐮⊞ = (𝐮☆)⊟</tspan></text>
 </g>
-<g class="faded">
-<path class="edge" d="M319 3593L319 3619L690 3619L690 4058L650 4058L650 4127"
-    marker-end="url(#map-arrow)"/>
+<g class="route">
+<path class="edge" d="M55 3724L55 3790" marker-end="url(#map-arrow)"/>
+<path class="edge" d="M186 3593L186 3801L104 3801" marker-end="url(#map-arrow)"/>
+<path class="edge" d="M222 3593L222 3813L104 3813" marker-end="url(#map-arrow)"/>
 </g>
-<g class="faded">
-<path class="edge" d="M336 3593L336 3611L715 3611L715 4082L775 4082L775 4127"
-    marker-end="url(#map-arrow)"/>
-</g>
-<g class="faded">
-<path class="edge" d="M353 3593L353 3603L735 3603L735 3872L775 3872L775 3917"
-    marker-end="url(#map-arrow)"/>
-</g>
-<path class="hop" d="M585 3848L595 3848"/>
-<path class="hop" d="M685 3848L695 3848"/>
-<path class="hop" d="M710 3848L720 3848"/>
-<path class="hop" d="M730 3848L740 3848"/>
-<g class="faded">
-<path class="edge" d="M812 3593L812 3848L490 3848L490 3917" marker-end="url(#map-arrow)"/>
-</g>
-<path class="hop" d="M685 3860L695 3860"/>
-<path class="hop" d="M710 3860L720 3860"/>
-<path class="hop" d="M730 3860L740 3860"/>
-<g class="faded">
-<path class="edge" d="M826 3593L826 3860L650 3860L650 3917" marker-end="url(#map-arrow)"/>
-</g>
-<g class="faded">
-<path class="edge" d="M840 3593L840 3917" marker-end="url(#map-arrow)"/>
-</g>
-<g class="faded">
-<path class="edge" d="M862 3593L862 4104L832 4104L832 4127" marker-end="url(#map-arrow)"/>
-</g>
-<path class="edge" d="M110 3593L110 3707" marker-end="url(#map-arrow)"/>
-<text class="lab" x="120" y="3639" text-anchor="start">𝐮<tspan dx="-6.70" dy="-1">˜</tspan><tspan
-    dx="1.32" dy="1"> = </tspan>(−1)<tspan dy="-5" font-size="8.5">k(k−1)/2</tspan><tspan
-    dy="5"> </tspan>𝐮</text>
-<text class="lab" x="120" y="3654" text-anchor="start">where k = gr 𝐮</text>
-<text class="code edgecode lab" x="120" y="3669" text-anchor="start">constructReverse</text>
-<path class="edge" d="M40 3593L40 3872L80 3872L80 3917" marker-end="url(#map-arrow)"/>
-<path class="edge" d="M110 3741L110 3917" marker-end="url(#map-arrow)"/>
-<text class="lab" x="120" y="3818" text-anchor="start">𝐮<tspan dx="-6.70" dy="10.5">˜</tspan><tspan
+<text class="lab" x="65" y="3745" text-anchor="start">𝐮<tspan dx="-6.70" dy="10.5">˜</tspan><tspan
     dx="1.32" dy="-10.5"> = </tspan><tspan text-decoration="underline">𝐱</tspan><tspan
     font-size="0">̱</tspan> where</text>
-<text class="lab" x="120" y="3833" text-anchor="start">𝐱 = 𝐲<tspan dx="-6.70"
-    dy="-1">˜</tspan><tspan dx="1.32" dy="1">, </tspan>𝐲 = <tspan
-    text-decoration="overline">𝐮</tspan><tspan font-size="0">̄</tspan></text>
-<text class="code edgecode lab" x="120" y="3848" text-anchor="start">constructAnti</text>
-<path class="edge" d="M270 3593L270 3707" marker-end="url(#map-arrow)"/>
-<text class="lab" x="280" y="3671.5" text-anchor="start">𝐮⊖ = 𝐮 ∨ <tspan
+<text class="lab" x="65" y="3760" text-anchor="start">𝐱 = 𝐲<tspan dx="-6.70" dy="-1">˜</tspan><tspan
+    dx="1.32" dy="1">, </tspan>𝐲 = <tspan text-decoration="overline">𝐮</tspan><tspan
+    font-size="0">̄</tspan></text>
+<text class="code edgecode lab" x="65" y="3775" text-anchor="start">constructAnti</text>
+<g class="route">
+<path class="edge" d="M55 3593L55 3690" marker-end="url(#map-arrow)"/>
+</g>
+<text class="lab" x="65" y="3640" text-anchor="start">𝐮<tspan dx="-6.70" dy="-1">˜</tspan><tspan
+    dx="1.32" dy="1"> = </tspan>(−1)<tspan dy="-5" font-size="8.5">k(k−1)/2</tspan><tspan
+    dy="5"> </tspan>𝐮</text>
+<text class="lab" x="65" y="3655" text-anchor="start">where k = gr 𝐮</text>
+<text class="code edgecode lab" x="65" y="3670" text-anchor="start">constructReverse</text>
+<g class="route">
+<path class="edge" d="M418 3593L418 3627L500 3627L500 3668" marker-end="url(#map-arrow)"/>
+<path class="edge" d="M390 3593L390 3690L488 3690" marker-end="url(#map-arrow)"/>
+</g>
+<text class="lab" x="400" y="3664" text-anchor="start">𝐮⊖ = 𝐮 ∨ <tspan
     text-decoration="overline">𝐞ᵒ</tspan></text>
-<text class="code edgecode lab" x="280" y="3686.5" text-anchor="start">applyConstant</text>
-<path class="edge" d="M302 3593L302 3627L460 3627L460 3707" marker-end="url(#map-arrow)"/>
-<text class="lab" x="470" y="3667.5" text-anchor="start"><tspan class="cga">𝐮⊟ = 𝐮 ∧ 𝐞<tspan
-    dy="-5" font-size="8.5">∞</tspan><tspan dy="5"></tspan></tspan></text>
-<text class="code edgecode lab" x="470" y="3682.5" text-anchor="start">applyConstant</text>
-<g class="faded">
-<text class="lab" x="500" y="3879" text-anchor="start"><tspan class="cga">𝐮⊞ =</tspan></text>
-<text class="lab" x="500" y="3894" text-anchor="start"><tspan class="cga">(𝐮☆)⊟</tspan></text>
+<text class="code edgecode lab" x="400" y="3679" text-anchor="start">applyConstant</text>
+<g class="route">
+<path class="edge" d="M438 3593L438 3615L632 3615L632 3722" marker-end="url(#map-arrow)"/>
+<path class="edge" d="M376 3593L376 3739L600 3739" marker-end="url(#map-arrow)"/>
+<path class="edge" d="M794 3593L794 3739L664 3739" marker-end="url(#map-arrow)"/>
 </g>
-<g class="faded">
-<text class="lab" x="580" y="3788" text-anchor="end"><tspan class="cga">𝐮⊡ = 𝐮 ∧</tspan></text>
-<text class="lab" x="580" y="3803" text-anchor="end"><tspan class="cga">(𝐮⊟)☆</tspan></text>
-</g>
-<g class="faded">
-<text class="lab" x="470" y="4007" text-anchor="start"><tspan class="cga">𝐮⊙ =</tspan></text>
-<text class="lab" x="470" y="4022" text-anchor="start"><tspan class="cga">𝐮⊞ ∨ 𝐮</tspan></text>
-</g>
-<g class="faded">
-<text class="lab" x="580" y="4178" text-anchor="start"><tspan class="cga">𝐮⊛ = (−1)<tspan dy="-5"
-    font-size="8.5">k+1</tspan><tspan dy="5"> </tspan></tspan></text>
-<text class="lab" x="580" y="4193" text-anchor="start"><tspan class="cga">(𝐮☆)⊡ ∨ 𝐮⊟</tspan></text>
-<text class="lab" x="580" y="4208" text-anchor="start"><tspan
-    class="cga">where k = gr 𝐮</tspan></text>
-</g>
-<g class="faded">
-<text class="lab" x="770" y="3974" text-anchor="start"><tspan class="rga">𝐮∩ = 𝐮 ∨</tspan></text>
-<text class="lab" x="770" y="3989" text-anchor="start"><tspan class="rga">(𝐞ᵒ ∧ 𝐮☆)</tspan></text>
-</g>
-<g class="faded">
-<text class="lab" x="770" y="4185.5" text-anchor="start"><tspan class="rga">𝐮∪ = 𝐮 ∧</tspan></text>
-<text class="lab" x="770" y="4200.5" text-anchor="start"><tspan class="rga">(<tspan
+<text class="lab" x="400" y="3714" text-anchor="start"><tspan class="rga">𝐮∪ = 𝐮 ∧</tspan></text>
+<text class="lab" x="400" y="3728" text-anchor="start"><tspan class="rga">(<tspan
     text-decoration="overline">𝐞ᵒ</tspan> ∨ 𝐮★)</tspan></text>
+<path class="hop" d="M732 3734L732 3744"/>
+<g class="route">
+<path class="edge" d="M469 3593L469 3603L732 3603L732 3790" marker-end="url(#map-arrow)"/>
+<path class="edge" d="M364 3593L364 3807L700 3807" marker-end="url(#map-arrow)"/>
+<path class="edge" d="M822 3593L822 3807L764 3807" marker-end="url(#map-arrow)"/>
 </g>
+<text class="lab" x="560" y="3783" text-anchor="start"><tspan class="rga">𝐮∩ = 𝐮 ∨</tspan></text>
+<text class="lab" x="560" y="3797" text-anchor="start"><tspan class="rga">(𝐞ᵒ ∧ 𝐮☆)</tspan></text>
+<g class="route">
+<path class="edge" d="M282 3593L282 3884" marker-end="url(#map-arrow)"/>
+<path class="edge" d="M312 3593L312 3884" marker-end="url(#map-arrow)"/>
+</g>
+<text class="lab" x="322" y="3856" text-anchor="start"><tspan class="cga">𝐮⊟ = 𝐮 ∧ 𝐞<tspan dy="-5"
+    font-size="8.5">∞</tspan><tspan dy="5"></tspan></tspan></text>
+<text class="code edgecode lab" x="322" y="3871" text-anchor="start">applyConstant</text>
+<g class="route">
+<path class="edge" d="M316 3918L316 3964" marker-end="url(#map-arrow)"/>
+<path class="edge" d="M834 3593L834 3994L360 3994" marker-end="url(#map-arrow)"/>
+</g>
+<text class="lab" x="326" y="3937" text-anchor="start"><tspan class="cga">𝐮⊡ = 𝐮 ∧</tspan></text>
+<text class="lab" x="326" y="3952" text-anchor="start"><tspan class="cga">(𝐮⊟)☆</tspan></text>
+<g class="route">
+<path class="edge" d="M360 3972L430 3972" marker-end="url(#map-arrow)"/>
+<path class="edge" d="M340 3593L340 3831L462 3831L462 3946" marker-end="url(#map-arrow)"/>
+</g>
+<text class="lab" x="472" y="3872" text-anchor="start"><tspan class="cga">𝐮⊛ = (−1)<tspan dy="-5"
+    font-size="8.5">k+1</tspan><tspan dy="5"> </tspan></tspan></text>
+<text class="lab" x="472" y="3887" text-anchor="start"><tspan class="cga">(𝐮☆)⊡ ∨ 𝐮⊟</tspan></text>
+<text class="lab" x="472" y="3902" text-anchor="start"><tspan
+    class="cga">where k = gr 𝐮</tspan></text>
+<g class="route">
+<path class="edge" d="M250 3593L250 4114" marker-end="url(#map-arrow)"/>
+<path class="edge" d="M846 3593L846 4146L300 4146" marker-end="url(#map-arrow)"/>
+</g>
+<text class="lab" x="242" y="4074" text-anchor="end"><tspan class="cga">𝐮⊞ = 𝐮☆ ∧ 𝐞<tspan dy="-5"
+    font-size="8.5">∞</tspan><tspan dy="5"></tspan></tspan></text>
+<path class="hop" d="M576 3989L576 3999"/>
+<g class="route">
+<path class="edge" d="M300 4122L544 4122" marker-end="url(#map-arrow)"/>
+<path class="edge" d="M352 3593L352 3819L576 3819L576 4100" marker-end="url(#map-arrow)"/>
+</g>
+<text class="lab" x="320" y="4114" text-anchor="start"><tspan class="cga">𝐮⊙ = 𝐮⊞ ∨ 𝐮</tspan></text>
 <rect class="group" x="40" y="4311" width="40" height="30" rx="7"/>
 <text class="groupname" x="43" y="4306">Bases</text>
 <g class="faded">
@@ -836,19 +825,13 @@
     class="rga">d(𝐚, 𝐛)</tspan></text>
 </g>
 </g>
-<g class="faded">
+<g class="route intended">
 <path class="edge" d="M140 4341L140 4386L250 4386L250 4455" marker-end="url(#map-arrow)"/>
-</g>
-<g class="faded">
 <path class="edge" d="M60 4341L60 4398L210 4398L210 4455" marker-end="url(#map-arrow)"/>
-</g>
-<g class="faded">
 <path class="edge" d="M380 4341L380 4410L290 4410L290 4455" marker-end="url(#map-arrow)"/>
 </g>
-<g class="faded">
+<g class="route intended">
 <path class="edge" d="M420 4341L420 4410L610 4410L610 4455" marker-end="url(#map-arrow)"/>
-</g>
-<g class="faded">
 <path class="edge" d="M660 4341L660 4455" marker-end="url(#map-arrow)"/>
 </g>
 <g class="faded">
@@ -867,102 +850,61 @@
 <g class="faded">
 <text class="quiet" x="640" y="4504" text-anchor="middle">not in library</text>
 </g>
-<rect class="group" x="40" y="4593" width="80" height="30" rx="7"/>
+<rect class="group" x="40" y="4593" width="40" height="30" rx="7"/>
 <text class="groupname" x="43" y="4588">Bases</text>
-<g class="faded">
-<rect class="cell fixed" x="42.5" y="4595.5" width="35" height="25" rx="5"/>
-<text class="title" x="60" y="4613.76" text-anchor="middle">∧</text>
-</g>
-<g class="faded">
-<rect class="cell anti" x="82.5" y="4595.5" width="35" height="25" rx="5"/>
-<text class="title" x="100" y="4613.76" text-anchor="middle">∨</text>
-</g>
-<path class="sep" d="M80 4598L80 4618"/>
+<rect class="cell anti" x="42.5" y="4595.5" width="35" height="25" rx="5"/>
+<text class="title" x="60" y="4613.76" text-anchor="middle">∨</text>
 <rect class="group" x="560" y="4593" width="300" height="30" rx="7"/>
 <text class="groupname" x="563" y="4588">Interior products</text>
-<g class="faded">
 <rect class="cell fixed" x="562.5" y="4595.5" width="70" height="25" rx="5"/>
 <text class="title" x="597.5" y="4613.76" text-anchor="middle">𝐚 ∧ 𝐛★</text>
-</g>
-<g class="faded">
 <rect class="cell fixed" x="637.5" y="4595.5" width="70" height="25" rx="5"/>
 <text class="title" x="672.5" y="4613.76" text-anchor="middle">𝐚 ∧ 𝐛☆</text>
-</g>
 <path class="sep" d="M635 4598L635 4618"/>
-<g class="faded">
 <rect class="cell anti" x="712.5" y="4595.5" width="70" height="25" rx="5"/>
 <text class="title" x="747.5" y="4613.76" text-anchor="middle">𝐚 ∨ 𝐛★</text>
-</g>
 <path class="sep" d="M710 4598L710 4618"/>
-<g class="faded">
 <rect class="cell anti" x="787.5" y="4595.5" width="70" height="25" rx="5"/>
 <text class="title" x="822.5" y="4613.76" text-anchor="middle">𝐚 ∨ 𝐛☆</text>
-</g>
 <path class="sep" d="M785 4598L785 4618"/>
-<g class="faded">
 <g data-ids="project_central"><rect class="fixed" x="365" y="4697" width="150" height="34" rx="7"/>
   <text class="title" x="440" y="4719.76" text-anchor="middle">𝐧 ∨ (𝐦 ∧ 𝐧★)</text>
 </g>
-</g>
-<g class="faded">
 <text class="lab" x="440" y="4689" text-anchor="middle">central projection of 𝐦 onto 𝐧</text>
+<g class="route">
+<path class="edge" d="M70 4623L70 4714L365 4714" marker-end="url(#map-arrow)"/>
+<path class="edge" d="M597 4623L597 4714L515 4714" marker-end="url(#map-arrow)"/>
 </g>
-<g class="faded">
-<path class="edge" d="M110 4623L110 4714L365 4714" marker-end="url(#map-arrow)"/>
-</g>
-<g class="faded">
-<path class="edge" d="M580 4623L580 4714L515 4714" marker-end="url(#map-arrow)"/>
-</g>
-<g class="faded">
-<g data-ids="project_central_anti">
-<rect class="anti" x="365" y="4807" width="150" height="34" rx="7"/>
-  <text class="title" x="440" y="4829.76" text-anchor="middle">𝐧 ∧ (𝐦 ∨ 𝐧★)</text>
-</g>
-</g>
-<g class="faded">
-<text class="lab" x="440" y="4799" text-anchor="middle">central antiprojection of 𝐦 onto 𝐧</text>
-</g>
-<g class="faded">
-<path class="edge" d="M90 4623L90 4824L365 4824" marker-end="url(#map-arrow)"/>
-</g>
-<g class="faded">
-<path class="edge" d="M600 4623L600 4824L515 4824" marker-end="url(#map-arrow)"/>
-</g>
-<g class="faded">
 <g data-ids="project_orthogonal">
-<rect class="fixed" x="365" y="4917" width="150" height="34" rx="7"/>
-  <text class="title" x="440" y="4939.76" text-anchor="middle">𝐧 ∨ (𝐦 ∧ 𝐧☆)</text>
+<rect class="fixed" x="365" y="4807" width="150" height="34" rx="7"/>
+  <text class="title" x="440" y="4829.76" text-anchor="middle">𝐧 ∨ (𝐦 ∧ 𝐧☆)</text>
 </g>
+<text class="lab" x="440" y="4799" text-anchor="middle">orthogonal projection of 𝐦 onto 𝐧</text>
+<g class="route">
+<path class="edge" d="M55 4623L55 4824L365 4824" marker-end="url(#map-arrow)"/>
+<path class="edge" d="M672 4623L672 4824L515 4824" marker-end="url(#map-arrow)"/>
 </g>
-<g class="faded">
-<text class="lab" x="440" y="4909" text-anchor="middle">orthogonal projection of 𝐦 onto 𝐧</text>
+<g data-ids="project_central_anti">
+<rect class="anti" x="365" y="4917" width="150" height="34" rx="7"/>
+  <text class="title" x="440" y="4939.76" text-anchor="middle">𝐧 ∧ (𝐦 ∨ 𝐧★)</text>
 </g>
-<g class="faded">
-<path class="edge" d="M70 4623L70 4934L365 4934" marker-end="url(#map-arrow)"/>
+<text class="lab" x="440" y="4909" text-anchor="middle">central antiprojection of 𝐦 onto 𝐧</text>
+<g class="route">
+<path class="edge" d="M747 4623L747 4934L515 4934" marker-end="url(#map-arrow)"/>
 </g>
-<g class="faded">
-<path class="edge" d="M620 4623L620 4934L515 4934" marker-end="url(#map-arrow)"/>
-</g>
-<g class="faded">
 <g data-ids="project_orthogonal_anti">
 <rect class="anti" x="365" y="5027" width="150" height="34" rx="7"/>
   <text class="title" x="440" y="5049.76" text-anchor="middle">𝐧 ∧ (𝐦 ∨ 𝐧☆)</text>
 </g>
-</g>
-<g class="faded">
 <text class="lab" x="440" y="5019" text-anchor="middle">orthogonal antiprojection of 𝐦 onto 𝐧</text>
+<g class="route">
+<path class="edge" d="M822 4623L822 5044L515 5044" marker-end="url(#map-arrow)"/>
 </g>
+<rect class="group" x="220" y="5161" width="50" height="30" rx="7"/>
+<text class="groupname" x="223" y="5156">Geometric products</text>
 <g class="faded">
-<path class="edge" d="M50 4623L50 5044L365 5044" marker-end="url(#map-arrow)"/>
-</g>
-<g class="faded">
-<path class="edge" d="M640 4623L640 5044L515 5044" marker-end="url(#map-arrow)"/>
-</g>
-<rect class="group" x="260" y="5161" width="50" height="30" rx="7"/>
-<text class="groupname" x="263" y="5156">Geometric products</text>
-<g class="faded">
-<rect class="cell anti" x="262.5" y="5163.5" width="45" height="25" rx="5"/>
-<text class="title" x="285" y="5183.92" text-anchor="middle" style="font-size: 22px">⟇</text>
+<rect class="cell anti" x="222.5" y="5163.5" width="45" height="25" rx="5"/>
+<text class="title" x="245" y="5183.92" text-anchor="middle" style="font-size: 22px">⟇</text>
 </g>
 <rect class="group" x="400" y="5161" width="50" height="30" rx="7"/>
 <text class="groupname" x="403" y="5156">Properties</text>
@@ -972,42 +914,37 @@
     dy="14">˜</tspan><tspan dx="1.76" dy="-14"></tspan></text>
 </g>
 <g class="faded">
-<g data-ids="transform_motor"><rect class="fixed" x="225" y="5292" width="150" height="40" rx="7"/>
-  <text class="title" x="300" y="5317.76" text-anchor="middle">𝐐 ⟇ 𝐮 ⟇ 𝐐<tspan dx="-9.89"
+<g data-ids="transform_motor"><rect class="fixed" x="200" y="5232" width="150" height="40" rx="7"/>
+  <text class="title" x="275" y="5257.76" text-anchor="middle">𝐐 ⟇ 𝐮 ⟇ 𝐐<tspan dx="-9.89"
     dy="18">˜</tspan><tspan dx="2.71" dy="-18"></tspan></text>
 </g>
 </g>
 <g class="faded">
 <g data-ids="transform_flector">
-<rect class="fixed" x="485" y="5292" width="150" height="40" rx="7"/>
-  <text class="title" x="560" y="5317.76" text-anchor="middle">−𝐅 ⟇ 𝐮 ⟇ 𝐅<tspan dx="-8.56"
+<rect class="fixed" x="420" y="5300" width="150" height="40" rx="7"/>
+  <text class="title" x="495" y="5325.76" text-anchor="middle">−𝐅 ⟇ 𝐮 ⟇ 𝐅<tspan dx="-8.56"
     dy="14">˜</tspan><tspan dx="1.39" dy="-14"></tspan></text>
 </g>
 </g>
-<g class="faded">
-<path class="edge" d="M275 5191L275 5292" marker-end="url(#map-arrow)"/>
+<g class="route intended">
+<path class="edge" d="M255 5191L255 5232" marker-end="url(#map-arrow)"/>
+<path class="edge" d="M412 5191L412 5210L320 5210L320 5232" marker-end="url(#map-arrow)"/>
+</g>
+<g class="route intended">
+<path class="edge" d="M437 5191L437 5300" marker-end="url(#map-arrow)"/>
+<path class="edge" d="M235 5191L235 5204L180 5204L180 5320L420 5320" marker-end="url(#map-arrow)"/>
 </g>
 <g class="faded">
-<path class="edge" d="M410 5191L410 5206L325 5206L325 5292" marker-end="url(#map-arrow)"/>
+<text class="lab" x="170" y="5257" text-anchor="end">where 𝐐 is a motor</text>
 </g>
 <g class="faded">
-<path class="edge" d="M440 5191L440 5216L585 5216L585 5292" marker-end="url(#map-arrow)"/>
-</g>
-<path class="hop" d="M320 5236L330 5236"/>
-<g class="faded">
-<path class="edge" d="M300 5191L300 5236L535 5236L535 5292" marker-end="url(#map-arrow)"/>
+<text class="lab" x="580" y="5325" text-anchor="start">where 𝐅 is a flector</text>
 </g>
 <g class="faded">
-<text class="lab" x="265" y="5273" text-anchor="end">where 𝐐 is a motor</text>
+<text class="quiet" x="275" y="5288" text-anchor="middle">not in library</text>
 </g>
 <g class="faded">
-<text class="lab" x="595" y="5263" text-anchor="start">where 𝐅 is a flector</text>
-</g>
-<g class="faded">
-<text class="quiet" x="300" y="5348" text-anchor="middle">not in library</text>
-</g>
-<g class="faded">
-<text class="quiet" x="560" y="5348" text-anchor="middle">not in library</text>
+<text class="quiet" x="495" y="5356" text-anchor="middle">not in library</text>
 </g>
 <g><rect class="emission" x="8" y="5394" width="864" height="34" rx="8"/>
   <text x="440" y="5415"

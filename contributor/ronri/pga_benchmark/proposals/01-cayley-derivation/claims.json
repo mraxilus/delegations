@@ -40,28 +40,49 @@
         ["CAYLEYS_WEDGE.anti", "CAYLEYS_WEDGE.anti"],
         ["CAYLEY_METRIC", "CAYLEY_METRIC"],
         ["CAYLEYS_WEDGES_TRANS.base[Order(0)]", "CAYLEYS_WEDGES_TRANS.base[Order(0)]"],
-        ["CAYLEYS_WEDGES_TRANS.anti[Order(0)]", "CAYLEYS_WEDGES_TRANS.anti[Order(0)]"],
         ["CAYLEYS_WEDGES_TRANS.base[Order(1)]", "CAYLEYS_WEDGES_TRANS.base[Order(1)]"],
-        ["CAYLEYS_WEDGES_TRANS.anti[Order(1)]", "CAYLEYS_WEDGES_TRANS.anti[Order(1)]"],
         ["CAYLEYS_WEDGES_TRANS.base[Order(2)]", "CAYLEYS_WEDGES_TRANS.base[Order(2)]"],
-        ["CAYLEYS_WEDGES_TRANS.anti[Order(2)]", "CAYLEYS_WEDGES_TRANS.anti[Order(2)]"],
-        ["CAYLEYS_WEDGES_TRANS.base[Order(3)]", "CAYLEYS_WEDGES_TRANS.base[Order(3)]"],
-        ["CAYLEYS_WEDGES_TRANS.anti[Order(3)]", "CAYLEYS_WEDGES_TRANS.anti[Order(3)]"]
+        ["CAYLEYS_WEDGES_TRANS.base[Order(3)]", "CAYLEYS_WEDGES_TRANS.base[Order(3)]"]
       ]
     },
     {
       "kind": "tables",
       "algebras": ["rga4d", "cga4d", "cga5d"],
       "pairs": [
-        ["CAYLEYS_WEDGES_TRANS.base[Order(4)]", "CAYLEYS_WEDGES_TRANS.base[Order(4)]"],
-        ["CAYLEYS_WEDGES_TRANS.anti[Order(4)]", "CAYLEYS_WEDGES_TRANS.anti[Order(4)]"]
+        ["CAYLEYS_WEDGES_TRANS.base[Order(4)]", "CAYLEYS_WEDGES_TRANS.base[Order(4)]"]
       ]
     },
     {
       "kind": "tables",
       "algebras": ["cga5d"],
       "pairs": [
-        ["CAYLEYS_WEDGES_TRANS.base[Order(5)]", "CAYLEYS_WEDGES_TRANS.base[Order(5)]"],
+        ["CAYLEYS_WEDGES_TRANS.base[Order(5)]", "CAYLEYS_WEDGES_TRANS.base[Order(5)]"]
+      ]
+    },
+    {
+      "kind": "tables",
+      "terms": "sorted",
+      "algebras": ["rga3d", "rga4d", "cga4d", "cga5d"],
+      "pairs": [
+        ["CAYLEYS_WEDGES_TRANS.anti[Order(0)]", "CAYLEYS_WEDGES_TRANS.anti[Order(0)]"],
+        ["CAYLEYS_WEDGES_TRANS.anti[Order(1)]", "CAYLEYS_WEDGES_TRANS.anti[Order(1)]"],
+        ["CAYLEYS_WEDGES_TRANS.anti[Order(2)]", "CAYLEYS_WEDGES_TRANS.anti[Order(2)]"],
+        ["CAYLEYS_WEDGES_TRANS.anti[Order(3)]", "CAYLEYS_WEDGES_TRANS.anti[Order(3)]"]
+      ]
+    },
+    {
+      "kind": "tables",
+      "terms": "sorted",
+      "algebras": ["rga4d", "cga4d", "cga5d"],
+      "pairs": [
+        ["CAYLEYS_WEDGES_TRANS.anti[Order(4)]", "CAYLEYS_WEDGES_TRANS.anti[Order(4)]"]
+      ]
+    },
+    {
+      "kind": "tables",
+      "terms": "sorted",
+      "algebras": ["cga5d"],
+      "pairs": [
         ["CAYLEYS_WEDGES_TRANS.anti[Order(5)]", "CAYLEYS_WEDGES_TRANS.anti[Order(5)]"]
       ]
     },

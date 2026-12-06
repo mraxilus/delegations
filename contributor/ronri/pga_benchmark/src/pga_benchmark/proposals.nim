@@ -34,6 +34,8 @@
 ##     as `-d:`, so claim holds at build option other than library's default.
 ##   `program` claim may name `backend`, `c` or `js`; JS builds for Node, which `-r` runs, so
 ##     program can count what JS backend does, such as its copies.
+##   `tables` claim may name `terms`, `order` or `sorted`; sorted compares terms of each cell in
+##     any order, so change that only reorders terms of table can still claim equal tables.
 ##
 ##   Argument has one shape, so every page reads in same order: summary of three labelled
 ##     paragraphs, what it is, is for and costs; then sections Problem, Idea, Alternatives,
@@ -83,6 +85,9 @@ const  # Name kinds of claim, backends, statuses, numbers, sections and link mar
     ## Claim kinds evaluation knows how to check.
   KINDS_DEFINED = ["suites", "program"]  ## Claim kinds whose builds take defines of their own.
   BACKENDS = ["c", "js"]  ## Backends `program` claim can build on; C where it names none.
+  TERMS_COMPARED = ["order", "sorted"]
+    ## How `tables` claim compares cells: terms in order, or terms sorted; in order where it
+    ##   names neither.
   WIDTH_NUMBER = 2  ## Digits number is written with, zero-padded, in path and citation.
   WORDS_STATUS* = ["proposed", "implemented", "withdrawn", "deferred"]
     ## Status as `claims.json` spells it, in `StatusProposal` order.
@@ -298,6 +303,14 @@ func parseProposal*(
       findings.add Finding(
         path: directory & "/claims.json",
         message: "Backend needs `program` claim, and `c` or `js`; got `" & $backend & "`.",
+      )
+      continue
+    let terms = claim{"terms"}
+    if not terms.isNil and (kind != "tables" or terms.kind != JString or
+        terms.getStr notin TERMS_COMPARED):
+      findings.add Finding(
+        path: directory & "/claims.json",
+        message: "Terms need `tables` claim, and `order` or `sorted`; got `" & $terms & "`.",
       )
       continue
     proposal.claims.add claim
