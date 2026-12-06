@@ -43,15 +43,27 @@ suite "Verbs of docs":
 
   test "doc of type opens with `Define`, and doc holding `TODO:` passes in place of verb":
     # Case of #1165: VI.1 asks doc of type to open with `Define`, and `TODO: Document.` stands in
-    #   place of verb. Domain: type in section and alone, doc trailing and on line below; value
+    #   place of verb. Domain: type in section and alone, doc trailing and on line below; `ref`
+    #   and `distinct` type; section of types, its doc trailing, above and below keyword; value
     #   and type waiting for text.
     const source =
       "type\n  A = object  ## Hold pair.\n  B = enum  ## Define kind.\n    x  ## Mark first.\n" &
       "  C = int\n    ## Name alias.\n" &
       "const N = 1  ## TODO: Document.\n" &
       "type D = object  ## TODO: Document.\n" &
-      "type  #  TODO: Document.\n  E = int  ## Define count.\n"
-    check source.found == @[(1, "Hold", true), (5, "Name", true)]  # verb, but not `Define`
+      "type  #  TODO: Document.\n  E = int  ## Define count.\n" &
+      "type  #  Hold pairs.\n  F = int\n" &
+      "type R = ref object  ## Hold reference.\n" &
+      "type G = distinct int  ## Count steps.\n" &
+      "type H = object  ## Define pair.\n" &
+      "## Hold module's types.\n\n" &
+      "#  Hold above.\ntype\n  I = int\n" &
+      "type\n  ## Hold below.\n  J = int\n"
+    check source.found == @[
+      (1, "Hold", true), (5, "Name", true), (10, "Hold", true), (12, "Hold", true),
+      (13, "Count", true), (17, "Hold", true), (21, "Hold", true),
+    ]  # verb, but not `Define`; section of types stands in place of docs of its types, and doc
+      #   below type at its indent is no doc of type
     check source.isPlaced
 
 
