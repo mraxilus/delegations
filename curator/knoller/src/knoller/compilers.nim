@@ -185,7 +185,8 @@ proc runAside(directory, program: string; arguments: openArray[string]): int =
 
 proc fetchRelease(version, platform, directory: string): bool =
   ## Fetch published tarball, check it against its digest, and unpack it as `directory`.
-  ##   Digest is one published beside tarball; false when any step fails.
+  ##   Digest is one published beside tarball.
+  ##   Return false where any step fails.
   ##   Tarball holds one top folder, `nim-<version>`, which becomes `directory` itself so every
   ##   pin has same shape whether fetched or built.
   ##   Digest is fetched from same host over same TLS as tarball, so what it defends against
