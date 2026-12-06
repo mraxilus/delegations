@@ -3095,8 +3095,11 @@ belong to the root curator, as the Architect ruled on #1165.
 - At `e32717c8d`, outside `ricysoho`, the reader reports 4,782 docs, and none in `knoller`. That
   is 1,515 in `dance_ontology`, 1,148 in `audit`, 789 in `rictadni` and 671 in `pga_visualiser`.
   It is also 579 in `pga_benchmark`, 76 in `assayer` and 4 at the root. 210 of them are docs of
-  types. A scratch program measured it on 2026-12-06 with `docsUnverbed` at that commit. It read
-  each `.nim`, `.nims` and `.nimble` file that git lists.
+  types.
+- A scratch program measured these figures on 2026-12-06 with `docsUnverbed` at that commit. It
+  read each `.nim`, `.nims` and `.nimble` file that git lists. It counts a file under
+  `contributor/<domain>/<project>` or `curator/<project>` for that project, and any other file for
+  the root.
 - No check holds the docs of knoller to the reader. So the figure of none in `knoller` is
   measured, and nothing guarantees it.
 - Verified by `suites/test_verbs.nim`.
