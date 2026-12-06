@@ -6,9 +6,9 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 8213426f62361f30 |
+| Rules   | 237d62992298dca8 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | a3cf72c3c74bce1076d50ea84ad9c7ae40bba7c8 |
+| Pruned  | 4109c1f43b2f0b4eaeb23e496c45fb200c1dc247 |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -688,9 +688,8 @@ first. A line end reads as a space, and it ends a citation after a whole name.
 **An article as VI.5, `duty N`, `section N` and `§N` name no heading, so the check skips them.** It
 also skips a lower-case word after the comma, which continues the prose, and a file name, which
 opens a list of documents. `citations_rule.nim` holds VI.5 to a rule of the constitution, so a
-renumbering shows each stale citation outside a literal (`D1 a` of #1192). The port keeps the
-numbers of its source, so its files cite them too. A suite holds the literals of this project.
-Verified by `suites/test_citations_section.nim` and `suites/test_citations_rule.nim`.
+renumbering shows each stale citation outside a literal (`D1 a` of #1192). Verified by
+`suites/test_citations_section.nim` and `suites/test_citations_rule.nim`.
 
 ## Font faces
 
@@ -2841,6 +2840,7 @@ needs no lock. The record of knoller holds the design of those fixers and checks
   come from `CONSTITUTION.md` and `STYLE.md` alone. So knoller holds them, as D3 a of #548 rules,
   and `knoller --check` reports them on any repository. Fixed waits are the one exception, since
   only a caller names drive code. The static pass calls each of them.
+- Verified by `suites/test_fences_charter.nim`: each fence of the charter takes these checks too.
 - Each of those checks names a rule of knoller with an id of its own, and `CITATIONS` holds its
   article. What reads this repository stays here. That is the glossaries, the paths of drive code
   and the define that its stubs pass. It is also the exemption of `LICENSE.md`, machine paths,
