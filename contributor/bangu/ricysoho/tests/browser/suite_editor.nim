@@ -11,6 +11,7 @@
 import std/[asyncjs, jsffi, options, sequtils, strutils]
 
 import ../../src/browser/[editor, text_layers]
+from ../../src/ricysoho/layers import Group
 import ./report
 
 
@@ -27,6 +28,9 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## le cmene be le re linji pe lo sumti ne'i `TEXT_CLL` ta'i la lojban.
   FILLED_DESTINATION = "fills x1 of se klama, x2 of klama, the destination"
     ## le selci'a pe le linji pe lu la bastn. li'u
+  TEXT_TAG = "mi djica lo nu klama fi lo zarci .i mi klama"
+    ## le selci'a cu vasru re jufra
+    ##   .i lo cmavo be `FA` cu punji lu lo zarci li'u le cimoi stuzi to `CLL 9.3` toi
   WAIT_MOST = 600  ## lo klani be lo nu le cipra cu denpa pa se tcidu ta'i pa pixra
 
 
@@ -59,7 +63,7 @@ proc forgotten() {.importjs: "(function() { try { localStorage.removeItem(" &
 
 proc chosenKey(): string =
   ## le valsi .a le linji poi le ctuca cu skicu ke'a ta'i zoi gy. w3 .gy. .a zoi gy. b5 .gy.
-  let head = DOCUMENT.querySelector("#lesson .head")
+  let head = DOCUMENT.querySelector("#lesson [data-chosen]")
   if head.isNull: "" else: $head.getAttribute("data-chosen").to(cstring)
 
 
@@ -142,18 +146,20 @@ proc runSuite() {.async.} =
   let editor = DOCUMENT.getElementById("editor")
 
   expectThat attributed(".page", "lang") == "en", "page starts in English"
-  expectThat shown("h1") == CAPTIONS[Caption.Title][Language.English], "title is English"
+  expectThat shown("h1 .sub") == CAPTIONS[Caption.Title][Language.English], "title is English"
   expectThat attributed("[data-language=\"en\"]", "aria-pressed") == "true",
       "English button is pressed"
   expectThat DOCUMENT.getElementById("show-places").checked.to(bool), "places are on at first"
   expectThat not DOCUMENT.getElementById("show-gloss").checked.to(bool) and
       editor.classList.contains(cstring("no-gloss")).to(bool), "word classes are off at first"
-  for action in [Action.Places, Action.Bars, Action.Glosses, Action.Labels]:
+  expectThat not DOCUMENT.getElementById("show-english").checked.to(bool) and
+      editor.classList.contains(cstring("no-english")).to(bool), "glosses are off at first"
+  for action in Action:
     let selector = cstring("kbd[data-shortcut=\"" & $action & "\"]")
     expectThat shown(selector) == SHORTCUTS[action].shown, "hint shows key: " & $action
   for (action, selector) in [(Action.Places, "#show-places"), (Action.Bars, "#show-bars"),
-      (Action.Glosses, "#show-gloss"), (Action.Labels, "[data-language=\"en\"]"),
-      (Action.Labels, "[data-language=\"jbo\"]")]:
+      (Action.Glosses, "#show-english"), (Action.Classes, "#show-gloss"),
+      (Action.Labels, "[data-language=\"en\"]"), (Action.Labels, "[data-language=\"jbo\"]")]:
     expectThat attributed(cstring(selector), "aria-keyshortcuts") == ariaKeys(action),
         "control that takes focus names key for assistive technology: " & selector
   expectThat languageHeld("#editor") == "jbo", "Lojban of box takes its language on English page"
@@ -230,8 +236,10 @@ proc runSuite() {.async.} =
     let button = cstring("#lesson [data-action=\"" & $action & "\"]")
     expectThat attributed(button, "aria-keyshortcuts") == ariaKeys(action),
         "button of card names its key: " & $action
-    expectThat shown(cstring($button & " kbd")) == SHORTCUTS[action].shown,
-        "button of card shows its key: " & $action
+  expectThat shown("#lesson [data-action=\"Wider\"] kbd") == SHORTCUTS[Action.Wider].shown,
+      "button of wider part shows its key"
+  expectThat attributed("#lesson [data-action=\"Close\"]", "title") ==
+      SHORTCUTS[Action.Close].shown, "close button names its key on hover"
   editor.keyed("Escape", "Escape", false, false)
   expectThat shown("#lesson") == CAPTIONS[Caption.Start][Language.English], "Escape closes card"
   ended "Alt+ArrowUp and Alt+ArrowDown pick wider and narrower parts from caret, and Escape closes"
@@ -261,7 +269,8 @@ proc runSuite() {.async.} =
   ended "Way back of Alt+ArrowDown holds only parts that Alt+ArrowUp left, in text now read"
 
   for (action, id, class_name) in [(Action.Places, "show-places", ""),
-      (Action.Bars, "show-bars", "no-bars"), (Action.Glosses, "show-gloss", "no-gloss")]:
+      (Action.Bars, "show-bars", "no-bars"), (Action.Glosses, "show-english", "no-english"),
+      (Action.Classes, "show-gloss", "no-gloss")]:
     let
       toggle = DOCUMENT.getElementById(cstring(id))
       code = cstring(SHORTCUTS[action].code)
@@ -275,13 +284,13 @@ proc runSuite() {.async.} =
           "key shows or hides layer: " & id
     editor.keyed(code, "", true, false)
     expectThat toggle.checked.to(bool) == was, "key flips switch back: " & id
-  ended "Alt+P, Alt+R and Alt+G each flip their switch, and Ctrl with the key flips none"
+  ended "Alt+P, Alt+R, Alt+G and Alt+C each flip their switch, and Ctrl with the key flips none"
 
   discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $klama & "\"]")).click()
   editor.keyed("KeyL", "", true, false)
   expectThat attributed(".page", "lang") == "jbo", "Alt+L marks page as Lojban"
   expectThat $stored() == "jbo", "page remembers Lojban"
-  expectThat shown("h1") == CAPTIONS[Caption.Title][Language.Lojban], "title is Lojban"
+  expectThat shown("h1 .sub") == CAPTIONS[Caption.Title][Language.Lojban], "title is Lojban"
   expectThat attributed("[data-language=\"jbo\"]", "aria-pressed") == "true",
       "Lojban button is pressed"
   expectThat attributed("#editor", "aria-label") == CAPTIONS[Caption.Typed][Language.Lojban],
@@ -296,12 +305,47 @@ proc runSuite() {.async.} =
   expectThat shown("#lesson td.none") == CAPTIONS[Caption.NotSaid][Language.Lojban],
       "table says not said in Lojban"
   expectThat LABELS_LOJBAN.allIt(it in namesDrawn()), "bars take Lojban names of places"
-  expectThat shown("#status").startsWith("6 valsi"), "status is Lojban"
+  expectThat shown("#status") == "1 jufra · no srera", "status is Lojban"
+  expectThat attributed("#status", "title").startsWith("6 valsi"), "counts of status are Lojban"
   discard DOCUMENT.querySelector("[data-language=\"en\"]").click()
   expectThat attributed(".page", "lang") == "en" and $stored() == "en",
       "English button gives English back"
-  expectThat shown("#status").startsWith("6 words"), "status is English"
+  expectThat shown("#status") == "1 sentence · no problems", "status is English"
+  expectThat attributed("#status", "title").startsWith("6 words"), "counts of status are English"
   ended "Switch of labels writes each caption in Lojban, keeps card, and remembers choice"
+
+  drawn(cstring(TEXT_TAG).toModel(true), none((int, int, bool)))
+  await settled()
+  let
+    verb = wordAt("klama")
+    market = wordAt("zarci")
+    breaks = queryAll("#editor .brk")
+  expectThat breaks.len == 1, "second sentence opens its own line"
+  if breaks.len == 1:
+    expectThat $breaks[0].nextElementSibling.textContent.to(cstring) == ".",
+        "pause before .i moves to line of its sentence"
+  expectThat $current().text == TEXT_TAG, "line of sentence leaves text as it was"
+  discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $verb & "\"]")).click()
+  expectThat shown("#lesson .kind") == KINDS[Group.Predicate][Language.English] & " · BRIVLA",
+      "card names group and selma'o of word"
+  expectThat shown("#lesson .key") == "come", "card gives English gloss of word"
+  expectThat shown("#lesson .note") ==
+      tagged(Language.English, "fi", "lo zarci", 3, "klama", some("origin")),
+      "card says which place tag puts sumti in"
+  expectThat shownAll("#lesson .path button").anyIt(it.startsWith("sumti · x2 ")),
+      "path names place of sumti that holds word"
+  expectThat attributed(".page", "class").contains("carded"), "page marks card as open"
+  discard DOCUMENT.querySelector("#lesson .close").click()
+  expectThat chosenKey() == "" and not attributed(".page", "class").contains("carded"),
+      "close button closes card"
+  discard DOCUMENT.getElementById("show-english").click()
+  let column = DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $market & "\"]")).closest(
+      cstring(".col"))
+  expectThat not editor.classList.contains(cstring("no-english")).to(bool) and
+      $column.querySelector(".gl.g").getAttribute("data-gl").to(cstring) == "market",
+      "switch of glosses shows English gloss under word"
+  discard DOCUMENT.getElementById("show-english").click()
+  ended "Card gives group, gloss, place tag and path, each sentence opens line, and glosses show"
 
   reportEnd(if countFailures() > 0: 1 else: 0)
 

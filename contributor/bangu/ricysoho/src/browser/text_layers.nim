@@ -441,6 +441,9 @@ proc drawn(): JsObject =
   result.attribute("aria-hidden", "true")
 
 
+proc toMeaning(text: cstring): Option[Found]
+
+
 proc columns(model: Model, chains: seq[seq[int]], names: seq[cstring]): JsObject =
   ## pixra ro valsi ta'i pa stuzi be lo selci'a be'o .e lo cmene be le selma'o .e lo linji
   ##   .i ro lerfu pe le selci'a cu zvati pa stuzi pe le papri
@@ -528,16 +531,51 @@ proc columns(model: Model, chains: seq[seq[int]], names: seq[cstring]): JsObject
     tk.append col_word
     tk.append col_gap
     box.append tk
-    between(word.e, if i + 1 < model.words.len: model.words[i + 1].s else: text.lengthUnits,
-        col_gap)
-    let gloss_word = spanned("span", "gl")
+    # le papri pe lo nu ciska cu cfari pa cnino linji be lo selci'a ca ro jufra to `D1 c` toi
+    #   .i le selci'a na cenba
+    #   .i le denpa sinxa poi lidne zo .i cu zvati le cnino linji
+    let next_s = if i + 1 < model.words.len: model.words[i + 1].s else: text.lengthUnits
+    var cut = next_s
+    let is_broken = IS_EDITOR and i + 1 < model.words.len and
+        $model.words[i + 1].gloss in ["I", "NIhO"] and text.slice(word.e, next_s).lines.len == 1
+    if is_broken:
+      while cut > word.e and not text.isSpace(cut - 1): dec cut
+    between(word.e, cut, col_gap)
+    if is_broken:
+      let gap = spanned("span", "brk")
+      gap.contentEditable = cstring("false")
+      gap.attribute("aria-hidden", "true")
+      box.append gap
+      if cut < next_s:
+        let
+          lead = spanned("span", "tk")
+          alone = spanned("span", "col")
+        for host in pieces(cut, next_s): alone.append host
+        lead.append alone
+        box.append lead
+    let gloss_word = spanned("span", "gl c")
     gloss_word.attribute("data-gl", word.gloss)
     ann_word.append gloss_word
-    let gloss_gap = spanned("span", "gl")
+    let gloss_gap = spanned("span", "gl c")
     gloss_gap.attribute("data-gl", " ")
     ann_gap.append gloss_gap
+    var width = word.gloss.lengthUnits
+    if IS_EDITOR:
+      # le papri pe lo nu ciska cu jarco ji'a le glico valsi be ro valsi ne'i pa drata linji
+      let
+        found = word.spoken.toMeaning
+        english = if found.isSome: found.get.gloss else: cstring("")
+        english_word = spanned("span", "gl g")
+        english_gap = spanned("span", "gl g")
+        editor = byId("editor")
+      english_word.attribute("data-gl", english)
+      english_gap.attribute("data-gl", " ")
+      ann_word.append english_word
+      ann_gap.append english_gap
+      width = max(if editor.hasClass("no-gloss"): 0 else: word.gloss.lengthUnits,
+          if editor.hasClass("no-english"): 0 else: english.lengthUnits)
     let padding = cstring("calc(") & rowsAbove(per.len) & cstring(")")
-    col_word.styled("--n", cstring($word.gloss.lengthUnits))
+    col_word.styled("--n", cstring($width))
     col_word.styled("--pb", padding)
     col_gap.styled("--n", "1")
     col_gap.styled("--pb", padding)
@@ -771,13 +809,16 @@ proc worded(view: View, index: int): JsObject =
 proc pathed(view: View, bars: seq[int]): JsObject =
   ## ro linji poi vasru le se cuxna ku'o ta'i lo porsi poi le traji barda cu pamoi
   ##   .i ro linji cu cuxna vo'a ca lo nu samcu'a
-  result = spanned("span", "path")
+  result = spanned(if IS_EDITOR: cstring("nav") else: cstring("span"), "path")
   if bars.len == 0: return
   result.append spanned("span", "", said(Caption.In, LESSON_IN)).voiced
+  # le papri pe lo nu ciska cu ciska le stuzi be pa sumti ne'i le batke be ri
+  let names = if IS_EDITOR: view.model.placeNames else: @[]
   for n, bar in bars:
-    if n > 0: result.append spanned("span", "", "›")
-    let button = spanned("button", "",
-        cstring(LESSON_KIND[Category(view.model.bars[bar].category)].lojban))
+    if n > 0 and not IS_EDITOR: result.append spanned("span", "", "›")
+    var text = LESSON_KIND[Category(view.model.bars[bar].category)].lojban
+    if bar < names.len and names[bar].lengthUnits > 0: text.add " · " & $names[bar]
+    let button = spanned("button", "", cstring(text))
     button.attribute("type", "button")
     button.attribute("data-b", cstring($bar))
     view.picking(button, Key(is_word: false, index: bar))
@@ -816,7 +857,7 @@ proc tabled(view: View, sheet: JsObject, index: int) =
     if found.head == index: count = max(count, found.place)
   if count == 0: return
   let table = spanned("table", "places")
-  table.append spanned("caption", "", said(Caption.Here, "")).voiced
+  table.append spanned("caption", "heading", said(Caption.Here, "")).voiced
   for place in 1 .. count:
     let
       row = created("tr")
@@ -865,8 +906,7 @@ proc acting(sheet: JsObject) =
   ##   .i ji'a jmina le batke poi ganlo le ctuca
   ##   .i ro batke cu jarco le batke pe le skami poi zukte ri
   let row = spanned("div", "actions")
-  for (action, caption) in [(Action.Wider, Caption.Wider), (Action.Narrower, Caption.Narrower),
-      (Action.Close, Caption.Close)]:
+  for (action, caption) in [(Action.Wider, Caption.Wider), (Action.Narrower, Caption.Narrower)]:
     if action == Action.Narrower and STACK.len == 0: continue
     let button = spanned("button", "")
     button.attribute("type", "button")
@@ -889,11 +929,163 @@ proc acting(sheet: JsObject) =
   sheet.append row
 
 
+proc closing(): JsObject =
+  ## le batke poi ganlo le ctuca gi'e punji le cuxna ne'i le stuzi be lo nu ciska
+  result = spanned("button", "close", "×")
+  result.attribute("type", "button")
+  result.attribute("data-action", cstring($Action.Close))
+  result.attribute("aria-label", said(Caption.Close, ""))
+  result.attribute("aria-keyshortcuts", cstring(ariaKeys(Action.Close)))
+  result.attribute("title", cstring(SHORTCUTS[Action.Close].shown))
+  result.listened("click", proc(event: JsObject) =
+    discard event.stopPropagation()
+    acted(Action.Close)
+    byId("editor").focused)
+  discard result.voiced
+
+
+proc noted(view: View, card: JsObject, index: int) =
+  ## jmina lo selci'a poi cusku lo nu pa cmavo be `FA` cu punji pa sumti pa stuzi be le brivla
+  ##     po'u le valsi `index` to `CLL 9.3` toi
+  let model = view.model
+  var lines: seq[string]
+  for found in model.places:
+    if found.head != index or found.basis != ord(places.Basis.Tag) or found.first == 0: continue
+    let tag = model.words[found.first - 1]
+    if $tag.gloss != "FA": continue
+    let line = tagged(LANGUAGE_SHOWN, $tag.text,
+        $model.text.slice(model.words[found.first].s, model.words[found.last].e), found.position,
+        $model.text.slice(model.words[found.unit_first].s, model.words[found.unit_last].e),
+        found.placeName)
+    if line notin lines: lines.add line
+  if lines.len == 0: return
+  let note = spanned("div", "note")
+  for line in lines: note.append spanned("p", "", cstring(line)).voiced
+  card.append note
+
+
+proc entried(card: JsObject, definition: cstring) =
+  ## jmina le smuni pe le liste poi se mipri ca lo nu le prenu cu na cpedu ke'a
+  if definition.lengthUnits == 0: return
+  let
+    entry = spanned("details", "entry")
+    credit = spanned("p", "credit", "From the word lists of the Logical Language Group, Inc. " &
+        "The lists are preliminary.")
+  entry.append spanned("summary", "", said(Caption.Entry, "")).voiced
+  entry.append spanned("p", "", definition)
+  credit.attribute("lang", "en")
+  entry.append credit
+  card.append entry
+
+
+proc carded(view: View, key: Option[Key]) =
+  ## ctuca le se cuxna ne'i pa karda poi zvati le pritu be le se ciska to `D1 c` pe `#1186` toi
+  ##   .i le karda cu jarco le se cuxna .e le klesi .e le glico valsi .e ro stuzi
+  ##   .i ji'a le karda cu jarco ro linji poi vasru le se cuxna .e le batke pe lo barda pagbu
+  ##   .i le smuni pe le liste cu se mipri ca lo nu le prenu cu na cpedu ke'a
+  let host = byId("lesson")
+  if host.isNull: return
+  for node in DOCUMENT_PAGE.queryAll(".page"): node.toggled("carded", key.isSome)
+  if key.isNone:
+    host.replaced spanned("p", "start", said(Caption.Start, LESSON_START)).voiced
+    return
+  let
+    chosen = key.get
+    model = view.model
+    card = spanned("section", "card")
+    handle = spanned("span", "handle")
+    top = spanned("div", "top")
+    titles = spanned("div", "titles")
+  var above: seq[int]
+  if chosen.is_word:
+    above = view.chains[chosen.index]
+  else:
+    var parent = model.bars[chosen.index].parent
+    while parent >= 0:
+      above.add parent
+      parent = model.bars[parent].parent
+  above.sort(proc(a, b: int): int = cmp(model.bars[b].height, model.bars[a].height))
+  handle.attribute("aria-hidden", "true")
+  card.append handle
+  top.append titles
+  top.append closing()
+  card.append top
+  if chosen.is_word:
+    let
+      word = model.words[chosen.index]
+      group = Group(word.group)
+      found = word.spoken.toMeaning
+      is_signed = word.sign_s >= 0
+      title = spanned("span", cstring("title w " & $CLASS_GROUP[group]),
+          if is_signed: model.text.slice(word.sign_s, word.sign_e) else: word.text)
+    title.attribute("data-chosen", cstring("w" & $chosen.index))
+    titles.append title.lojbanic
+    titles.append spanned("span", "kind",
+        cstring(KINDS[group][LANGUAGE_SHOWN] & " · " & $word.gloss)).voiced
+    if is_signed:
+      # ro valsi poi le sinxa cu sinxa ke'a cu ponse pa smuni to `D3 a` pe `#1101` toi
+      for other in model.words:
+        if other.sign_s != word.sign_s or other.sign_e != word.sign_e: continue
+        let meaning = other.spoken.toMeaning
+        card.append spanned("p", cstring(if meaning.isSome: "key meaning" else: "key meaning none"),
+            if meaning.isSome: other.spoken & cstring(" · ") & meaning.get.gloss
+            else: other.spoken & cstring(" · " & LESSON_NONE))
+    elif found.isSome and found.get.gloss.lengthUnits > 0:
+      card.append spanned("p", "key meaning", found.get.gloss)
+    else: card.append spanned("p", "key meaning none", said(Caption.None, LESSON_NONE)).voiced
+    if found.isSome and found.get.parts.lengthUnits > 0:
+      # pa lujvo cu jarco ro pagbu pe vo'a ta'i le selci'a pe `lujvo.txt`
+      let
+        parts = spanned("p", "parts", said(Caption.Parts, LESSON_PARTS).join(" ")).voiced
+        written = spanned("span", "", cstring(($found.get.parts).replace("+", " + ")))
+      if found.get.is_english: written.attribute("lang", "en")
+      parts.append(if found.get.is_english: written else: written.lojbanic)
+      card.append parts
+    view.tabled(card, chosen.index)
+    view.noted(card, chosen.index)
+    card.append view.pathed(above)
+    card.acting
+    if found.isSome: card.entried(found.get.definition)
+  else:
+    let
+      seen = model.bars[chosen.index]
+      category = Category(seen.category)
+      (english, text) = view.taughtKind(chosen.index)
+      words = model.text.slice(model.words[seen.first].s, model.words[seen.last].e)
+      title = spanned("q", "title words", words)
+      kind = spanned("span", "kind")
+      list = created("ol")
+    title.attribute("data-chosen", cstring("b" & $chosen.index))
+    title.styled("color", HUE_CATEGORY[category])
+    title.toggled("long", seen.last - seen.first >= 4)
+    titles.append title.lojbanic
+    kind.append spanned("span", "", cstring(LESSON_KIND[category].lojban)).lojbanic
+    kind.append texted(" · ")
+    kind.append spanned("span", "", english)
+    titles.append kind
+    card.append spanned("p", "meaning", text)
+    let fills = spanned("div", "note")
+    view.located(fills, chosen.index)
+    if fills.childElementCount.to(int) > 0: card.append fills
+    let parts = view.parted(chosen.index)
+    if parts.len > 0:
+      card.append spanned("span", "heading", said(Caption.Parts, LESSON_PARTS)).voiced
+      for part in parts:
+        list.append(if part.is_word: view.worded(part.index) else: view.listed(part.index))
+      card.append list
+    card.append view.pathed(above)
+    card.acting
+  host.replaced card
+
+
 proc taught(view: View, key: Option[Key]) =
   ## ctuca le valsi .a le linji poi le cuxna cu sinxa ke'a to `D1 c` .e `D2 a` pe `#1055` toi
   ##   .i le stedu cu jarco le se cuxna gi'e jarco ro linji poi vasru ke'a ne'i le pritu
   ##   .i pa valsi cu jarco le glico smuni
   ##   .i pa linji cu jarco le glico selci'a .e ro pagbu be vo'a
+  if IS_EDITOR:
+    view.carded(key)
+    return
   let host = byId("lesson")
   if host.isNull: return
   if key.isNone:
@@ -1623,9 +1815,16 @@ proc status(model: Model) =
   var refused = 0
   for word in model.words:
     if Group(word.group) == Group.Refused: inc refused
-  shown.textContent = cstring(statusLine(LANGUAGE_SHOWN, model.words.len, model.sentences,
+  let counts = cstring(statusLine(LANGUAGE_SHOWN, model.words.len, model.sentences,
       model.nodes, model.bars.len, refused,
       if model.stop >= 0: some(model.stop) else: none(int)))
+  # le papri pe lo nu ciska cu cusku lo klani be lo jufra .e lo srera po'o ne'i le sarji
+  #   .i le linji poi kancu ro valsi .e ro linji cu se jarco ca lo nu le pevycpu cu zvati le linji
+  if IS_EDITOR:
+    shown.textContent = cstring(summaryLine(LANGUAGE_SHOWN, model.sentences,
+        refused + ord(model.stop >= 0)))
+    shown.attribute("title", counts)
+  else: shown.textContent = counts
   shown.toggled("bad", model.stop >= 0 or refused > 0)
 
 
@@ -1910,7 +2109,8 @@ proc acted(action: Action) =
   case action
   of Action.Places: byId("show-places").clickedOn
   of Action.Bars: byId("show-bars").clickedOn
-  of Action.Glosses: byId("show-gloss").clickedOn
+  of Action.Glosses: byId("show-english").clickedOn
+  of Action.Classes: byId("show-gloss").clickedOn
   of Action.Labels:
     spoke(if LANGUAGE_SHOWN == Language.English: Language.Lojban else: Language.English)
   of Action.Wider: widened()
@@ -1935,16 +2135,14 @@ proc wiredEditorPage() =
     capture code:
       node.listened("click", proc(event: JsObject) = spoke(toLanguage($code)))
   # `aria-keyshortcuts` cu zvati le batke poi ka'e ponse le cuxna pe le skami
-  #   .i ki'u bo `label` .e `[role=group]` cu ponse no ri
+  #   .i le dizlo cu jarco le batke pe le skami ro prenu
   for node in DOCUMENT_PAGE.queryAll("[data-shortcut]"):
-    let
-      action = parseEnum[Action]($node.attributeOf("data-shortcut"))
-      control = node.closest("label,[role=group]")
-    node.textContent = cstring(SHORTCUTS[action].shown)
-    if control.isNull: continue
-    for target in control.queryAll("input,button"):
-      target.attribute("aria-keyshortcuts", cstring(ariaKeys(action)))
-      node.attribute("aria-hidden", "true")
+    node.textContent = cstring(SHORTCUTS[parseEnum[Action]($node.attributeOf(
+        "data-shortcut"))].shown)
+  for node in DOCUMENT_PAGE.queryAll("[data-keys]"):
+    let action = parseEnum[Action]($node.attributeOf("data-keys"))
+    node.attribute("aria-keyshortcuts", cstring(ariaKeys(action)))
+    node.closest("label,button").attribute("title", cstring(SHORTCUTS[action].shown))
   spoke(toLanguage($stored()), false)
 
 
@@ -2076,7 +2274,8 @@ proc wiredControls() =
   ## jitro lo mupli .e le re batke po'u `Show`
   let chips = byId("samples")
   for (name, text) in SAMPLES:
-    let button = spanned("button", "chip-btn", cstring(name))
+    let button = spanned("button", if IS_EDITOR: cstring("chip") else: cstring("chip-btn"),
+        cstring(name))
     button.attribute("type", "button")
     button.attribute("data-sample", cstring(text))
     chips.append button
@@ -2091,8 +2290,9 @@ proc wiredControls() =
         IS_WANTED = false
         drawn(sample.toModel(IS_EDITOR), none((int, int, bool))))
   for (id, class_name) in [(cstring("show-gloss"), cstring("no-gloss")),
-      (cstring("show-bars"), cstring("no-bars"))]:
+      (cstring("show-bars"), cstring("no-bars")), (cstring("show-english"), cstring("no-english"))]:
     let toggle = byId(id)
+    if toggle.isNull: continue
     capture class_name:
       toggle.listened("change", proc(event: JsObject) =
         EDITOR.toggled(class_name, not event.target.checked.to(bool))

@@ -8,7 +8,7 @@
 import std/[options, sequtils, strutils, unittest]
 
 import ../../src/browser/editor
-import ../../src/ricysoho/[places, prose]
+import ../../src/ricysoho/[layers, places, prose]
 
 
 const  # lo stodi pe le cipra pe le papri
@@ -113,6 +113,21 @@ suite "Internal: Editor":
     check filled(Language.Lojban, 12, 12, "zbasai", "zbasai", none(string)) ==
         "le paremoi stuzi be lu zbasai li'u"
 
+  test "Tag of place puts its sumti in the place it names, in both languages":
+    check tagged(Language.English, "fi", "lo zarci", 3, "klama", some("origin")) ==
+        "fi puts lo zarci in place 3 of klama: the origin."  # `CLL 9.3`
+    check tagged(Language.Lojban, "fi", "lo zarci", 3, "klama", some("origin")) ==
+        "zo fi punji lu lo zarci li'u le cimoi stuzi be lu klama li'u"
+    for position in 1 .. PLACE_MOST:
+      for name in NAMES:
+        let
+          english = tagged(Language.English, "fi", "lo zarci", position, "klama", name)
+          lojban = tagged(Language.Lojban, "fi", "lo zarci", position, "klama", name)
+        checkpoint english & " / " & lojban
+        check english.startsWith("fi puts lo zarci in place " & $position & " of klama")
+        check english.endsWith(": the destination.") == name.isSome
+        check lojban.readOrdinal == some(position)
+
   test "Status counts words, bridi, nodes and bars, after refusals and stop, in both languages":
     for language in Language:
       for refused in [0, 3]:
@@ -127,6 +142,27 @@ suite "Internal: Editor":
     check statusLine(Language.Lojban, 4, 1, 9, 5, 1, some(6)) ==
         "le gerna cu sisti bu'u le 7moi lerfu · 1 valsi cu srera · 4 valsi · 1 bridi · " &
         "9 jgena · 5 linji"
+
+  test "Each group of words has a name in both languages, and no two groups share one":
+    for language in Language:
+      let names = Group.toSeq.mapIt(KINDS[it][language])
+      checkpoint $language
+      check names.allIt(it.len > 0)
+      check names.deduplicate.len == names.len
+
+  test "Summary counts sentences and problems, in both languages":
+    check summaryLine(Language.English, 4, 0) == "4 sentences · no problems"
+    check summaryLine(Language.English, 1, 1) == "1 sentence · 1 problem"
+    check summaryLine(Language.English, 2, 3) == "2 sentences · 3 problems"
+    check summaryLine(Language.Lojban, 4, 0) == "4 jufra · no srera"
+    check summaryLine(Language.Lojban, 2, 3) == "2 jufra · 3 srera"
+    for language in Language:
+      for sentences in 0 .. 3:
+        for problems in 0 .. 3:
+          let parts = summaryLine(language, sentences, problems).split(" · ")
+          checkpoint $language & " " & $sentences & " " & $problems
+          check parts.len == 2 and parts[0].startsWith($sentences & " ")
+          check parts[1].startsWith(if problems == 0: "no " else: $problems & " ")
 
   test "Bridi gives its own places by order, tag and link, and no others":
     check Basis.toSeq.filterIt(it.isBridiPlace) == @[Basis.Order, Basis.Tag, Basis.Linked]

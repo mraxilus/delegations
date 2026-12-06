@@ -11,10 +11,13 @@
 ##   | `Action`       | pa se zukte poi ponse pa batke                                          |
 ##   | `CAPTIONS`     | ro cmene ta'i re bangu                                                  |
 ##   | `SHORTCUTS`    | le batke be ro se zukte                                                 |
+##   | `KINDS`        | le cmene be ro girzu be lo valsi ta'i re bangu                          |
 ##   | `described`    | lo jbocme be pa stuzi ja'i `CLL 9.4`                                    |
 ##   | `labeled`      | le cmene be pa stuzi ne'i lo linji                                      |
 ##   | `filled`       | le selci'a poi cusku le stuzi poi pa sumti cu zvati ke'a                |
+##   | `tagged`       | le selci'a poi cusku lo nu pa cmavo be `FA` cu punji pa sumti pa stuzi  |
 ##   | `statusLine`   | le linji poi cusku le se tcidu                                          |
+##   | `summaryLine`  | le linji poi cusku le klani be lo jufra .e lo srera ne'i le sarji       |
 ##   | `ariaKeys`     | le batke ta'i le javni pe `aria-keyshortcuts`                           |
 ##   |----------------|-------------------------------------------------------------------------|
 ##
@@ -27,7 +30,7 @@
 
 import std/[options, strutils]
 
-import ../ricysoho/places
+import ../ricysoho/[layers, places]
 
 
 type  # lo klesi pe lo cmene .e lo batke
@@ -45,7 +48,8 @@ type  # lo klesi pe lo cmene .e lo batke
     Show  ## le cmene be lo batke poi jarco lo pagbu be le pixra
     Places  ## le batke poi jarco lo stuzi
     Bars  ## le batke poi jarco lo linji
-    Glosses  ## le batke poi jarco lo selma'o
+    Glosses  ## le batke poi jarco lo glico valsi be ro valsi
+    Classes  ## le batke poi jarco lo selma'o
     Labels  ## le batke poi cuxna le bangu pe lo cmene
     Start  ## le selci'a pe le ctuca pu lo nu le prenu cu cuxna da
     Here  ## le cmene be le liste be ro stuzi be pa brivla
@@ -59,11 +63,17 @@ type  # lo klesi pe lo cmene .e lo batke
     Lesson  ## le cmene be le stuzi be le ctuca
     Colours  ## le cmene be le stuzi be lo skari
     Words  ## le cmene be lo skari be lo valsi
+    Entry  ## le cmene be le smuni pe le liste
+    HintWord  ## le selci'a pe le dizlo poi cusku lo nu samcu'a pa valsi
+    HintBar  ## le selci'a pe le dizlo poi cusku lo nu samcu'a pa linji
+    HintParts  ## le selci'a pe le dizlo poi cusku le batke pe lo barda .a lo cmalu pagbu
+    HintShow  ## le selci'a pe le dizlo poi cusku le batke pe lo pagbu be le pixra
 
   Action* {.pure.} = enum  ## pa se zukte poi ponse pa batke ja'i `D5`
     Places  ## jarco ja mipri lo stuzi
     Bars  ## jarco ja mipri lo linji
-    Glosses  ## jarco ja mipri lo selma'o
+    Glosses  ## jarco ja mipri lo glico valsi
+    Classes  ## jarco ja mipri lo selma'o
     Labels  ## cuxna le drata bangu
     Wider  ## cuxna le barda pagbu
     Narrower  ## cuxna le cmalu pagbu
@@ -88,9 +98,10 @@ const  # ro cmene .e ro batke
     ["Show", "viska"],
     ["Places", "stuzi"],
     ["Bars", "linji"],
-    ["Word classes", "selma'o"],
+    ["Glosses", "glico valsi"],
+    ["Classes", "selma'o"],
     ["Labels", "cmene"],
-    ["Choose a word or a bar to learn what it does here.", "ko cuxna pa valsi .a pa linji"],
+    ["Click a word or a bar to see what it means here.", "ko cuxna pa valsi .a pa linji"],
     ["Here, in this sentence", "ne'i le vi bridi"],
     ["not said", "na se cusku"],
     ["Made of", "pagbu"],
@@ -102,12 +113,19 @@ const  # ro cmene .e ro batke
     ["Lesson", "le ctuca"],
     ["Colours", "lo skari"],
     ["Words", "valsi"],
+    ["Dictionary entry", "le smuni pe le liste"],
+    ["Click a word: the bars that hold it light up and name themselves",
+      "ko samcu'a pa valsi .i ro linji poi vasru ke'a cu carmi gi'e cusku le cmene"],
+    ["Click a bar: that part and its pieces", "ko samcu'a pa linji .i le pagbu .e ro pagbu be ri"],
+    ["wider or narrower part", "lo barda .a lo cmalu pagbu"],
+    ["show or hide", "jarco ja mipri"],
   ]
     ## ro cmene pe le papri ta'i lo glico .e la lojban.
   SHORTCUTS*: array[Action, Shortcut] = [
     Shortcut(code: "KeyP", is_alt: true, shown: "Alt+P"),
     Shortcut(code: "KeyR", is_alt: true, shown: "Alt+R"),
     Shortcut(code: "KeyG", is_alt: true, shown: "Alt+G"),
+    Shortcut(code: "KeyC", is_alt: true, shown: "Alt+C"),
     Shortcut(code: "KeyL", is_alt: true, shown: "Alt+L"),
     Shortcut(code: "ArrowUp", is_alt: true, shown: "Alt+↑"),
     Shortcut(code: "ArrowDown", is_alt: true, shown: "Alt+↓"),
@@ -118,6 +136,18 @@ const  # ro cmene .e ro batke
     ##   .i ki'u bo no batke cu pilno `⌘` .a `⌥`
     ##   .i lo samtci poi jarco lo papri cu pilno `Alt+B` .e `Alt+D` .e `Alt+F`
     ##   .i se ki'u bo le batke pe lo linji cu du `Alt+R`
+  KINDS*: array[Group, array[Language, string]] = [
+    ["predicate word", "selbri"],
+    ["sumti word", "sumti"],
+    ["number word", "namcu"],
+    ["tag", "tcita"],
+    ["link word", "jorne"],
+    ["free word", "zifre"],
+    ["structure word", "morna"],
+    ["refused word", "srera"],
+  ]
+    ## le cmene be ro girzu be lo valsi ta'i re bangu
+    ##   .i lo jbocme cu du le cmene pe lo skari pe le papri
   CONVERSIONS = ["", "se ", "te ", "ve ", "xe "]
     ## le cmavo be `SE` poi galfi ro stuzi le pamoi stuzi to `CLL 9.4` toi
   DIGITS = ["no", "pa", "re", "ci", "vo", "mu", "xa", "ze", "bi", "so"]
@@ -177,6 +207,19 @@ func filled*(language: Language, position, place: int, unit, spoken: string,
     if word.isSome: result.add " · " & word.get
 
 
+func tagged*(language: Language, tag, sumti: string, position: int, unit: string,
+    name: Option[string]): string =
+  ## le selci'a poi cusku lo nu pa cmavo be `FA` cu punji pa sumti pa stuzi to `CLL 9.3` toi
+  ##   .i `unit` cu du le valsi pe le pagbu poi galfi le brivla mu'u lu se klama li'u
+  if language == Language.English:
+    result = tag & " puts " & sumti & " in place " & $position & " of " & unit
+    if name.isSome: result.add ": the " & name.get
+    result.add "."
+  else:
+    result = "zo " & tag & " punji lu " & sumti & " li'u le " & ordinal(position) &
+        " stuzi be lu " & unit & " li'u"
+
+
 func statusLine*(language: Language, words, sentences, nodes, bars, refused: int,
     stop: Option[int]): string =
   ## le linji poi cusku le se tcidu
@@ -192,6 +235,17 @@ func statusLine*(language: Language, words, sentences, nodes, bars, refused: int
     if refused > 0: result = $refused & " valsi cu srera · " & result
     if stop.isSome:
       result = "le gerna cu sisti bu'u le " & $(stop.get + 1) & "moi lerfu · " & result
+
+
+func summaryLine*(language: Language, sentences, problems: int): string =
+  ## le linji poi cusku le klani be lo jufra .e lo srera ne'i le sarji
+  ##   .i lo glico cu pilno lo pa namcu .a lo so'i namcu ja'i le klani
+  if language == Language.English:
+    result = $sentences & (if sentences == 1: " sentence · " else: " sentences · ")
+    result.add(if problems == 0: "no problems" elif problems == 1: "1 problem"
+        else: $problems & " problems")
+  else:
+    result = $sentences & " jufra · " & (if problems == 0: "no srera" else: $problems & " srera")
 
 
 func isShortcut*(action: Action, code: string, is_alt, is_control, is_meta: bool): bool =
