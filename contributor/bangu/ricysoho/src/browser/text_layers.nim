@@ -1392,12 +1392,6 @@ func clamped(x, least, most: float): float = min(most, max(least, x))
   ## le namcu poi zvati lo jbini be `least` .e `most`
 
 
-proc isOpen(view: View, row: int): bool =
-  ## jdice lo du'u pa cmene cu zvati le pagbu be lo ni gapru
-  let cell = view.box.query(cstring(".cell[data-r=\"" & $row & "\"]"))
-  not cell.isNull and cell.hasClass("open")
-
-
 proc named(view: View, key: Option[Key], is_instant = false) =
   ## cmene ro linji poi le cuxna cu vasru ke'a gi'e vimcu ro drata cmene
   ##   .i lo cmene poi vimcu cu pamoi muvdu
@@ -1489,10 +1483,16 @@ proc named(view: View, key: Option[Key], is_instant = false) =
   var leave = 0.0
   for segment in moving:
     if segment.goal < segment.source: leave = max(leave, segment.duration)
-  var rows_moving: seq[int]
-  for row in 0 ..< view.model.rows:
-    if (row in rows_wanted) != view.isOpen(row): rows_moving.add row
-  let time_rows = if rows_moving.len > 0 and not is_still: TIME_ROWS else: 0.0
+  # pa pagbu be lo ni gapru cu muvdu va'o lo nu le ni gapru be ke'a cu na du le se troci
+  #   .i ki'u bo pa nu muvdu poi pa nu pixra cu katna ke'a cu na stali lo ni gapru poi srera
+  #   .i pa pagbu poi na se pixra cu ponse no ni gapru gi'e na muvdu
+  var row_moves: seq[(int, float, float)]
+  for row in 0..<view.model.rows:
+    let cell = view.box.query(cstring(".cell[data-r=\"" & $row & "\"]"))
+    if cell.isNull: continue
+    let (source, goal) = (cell.rect.height.to(float), if row in rows_wanted: ROW_OPEN else: ROW)
+    if source > 0 and abs(source - goal) > 0.5: row_moves.add (row, source, goal)
+  let time_rows = if row_moves.len > 0 and not is_still: TIME_ROWS else: 0.0
   for segment in moving:
     segment.length = segment.duration
     segment.start = if segment.goal < segment.source: 0.0 else: leave + time_rows
@@ -1516,13 +1516,6 @@ proc named(view: View, key: Option[Key], is_instant = false) =
         for (moved, _) in segment.letters:
           if moved == letter: is_moving = true
       if not is_moving: letter.styled("opacity", "1")
-  var row_moves: seq[(int, float, float)]
-  for row in rows_moving:
-    let
-      cells = view.box.queryAll(cstring(".cell[data-r=\"" & $row & "\"]"))
-      source = cells[0].rect.height.to(float)
-    for cell in cells: cell.toggled("open", row in rows_wanted)
-    row_moves.add (row, source, if row in rows_wanted: ROW_OPEN else: ROW)
   proc rowSet(row: int, height: float) =
     view.box.styled(cstring("--h" & $row), cstring($height & "px"))
   for (row, source, _) in row_moves: rowSet(row, source)
@@ -1617,7 +1610,6 @@ proc reset(view: View) =
   for fill in view.fills: fill.el.removed
   view.fills.setLen 0
   for node in view.box.queryAll(".solo"): node.toggled("solo", false)
-  for node in view.box.queryAll(".cell.open"): node.toggled("open", false)
   for row in 0 ..< view.model.rows: view.box.unstyled(cstring("--h" & $row))
 
 
