@@ -79,7 +79,7 @@ type  # Define boxes of map, and operations and library state they stand for.
     point*: (float, float)  ## Point where lines cross, in units of map.
     has_hop*: bool  ## Hop runs along line over on point, between both lines in file.
     distance_elbow*: float  ## Distance to nearest elbow or end of either line.
-    distance_crossing*: float  ## Distance to nearest other crossing; `Inf` where none.
+    distance_crossing*: Option[float]  ## Distance to nearest other crossing; none where alone.
     row*: int  ## Line of file of line over, which file draws later.
   Path = object  ## Define one path of map outside its legend: line, or hop on crossing.
     place: int  ## Offset in file where path opens.
@@ -361,7 +361,6 @@ func crossings*(svg: string): seq[Crossing] =
             point: point.get,
             distance_elbow: (lines[over].points & lines[under].points).mapIt(
               distance(it, point.get)).min,
-            distance_crossing: Inf,
             row: svg.row(lines[over].place),
           )
           for hop in hops:
@@ -370,12 +369,13 @@ func crossings*(svg: string): seq[Crossing] =
             if distance(hop.centre, crossing.point) <= TOLERANCE_POINT: crossing.has_hop = true
           result.add crossing
 
-  # Measure room from each crossing to nearest other.
+  # Measure room from each crossing to nearest other, where another stands.
   for index in 0..<result.len:
     for other in 0..<result.len:
       if other == index: continue
-      result[index].distance_crossing = min(result[index].distance_crossing,
-        distance(result[index].point, result[other].point))
+      let room = distance(result[index].point, result[other].point)
+      if result[index].distance_crossing.isNone or room < result[index].distance_crossing.get:
+        result[index].distance_crossing = some(room)
 
 
 func toLibrary*(files: Table[string, string], catalogues: openArray[JsonNode]): Library =
@@ -629,11 +629,11 @@ func checkCrossings*(svg, path: string): seq[Finding] =
             " from elbow or end, under " & formatFloat(DISTANCE_ELBOW_MIN, ffDecimal, 1) &
             "; move crossing along its lines; " & spelled(crossing.point),
       )
-    if crossing.distance_crossing < DISTANCE_CROSSING_MIN:
+    if crossing.distance_crossing.isSome and crossing.distance_crossing.get < DISTANCE_CROSSING_MIN:
       result.add Finding(
         path: path,
         line: crossing.row,
-        message: "Lines cross " & formatFloat(crossing.distance_crossing, ffDecimal, 1) &
+        message: "Lines cross " & formatFloat(crossing.distance_crossing.get, ffDecimal, 1) &
             " from other crossing, under " & formatFloat(DISTANCE_CROSSING_MIN, ffDecimal, 1) &
             "; space crossings apart; " & spelled(crossing.point),
       )

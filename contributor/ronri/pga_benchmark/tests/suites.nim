@@ -4002,7 +4002,9 @@ suiteInProc "Internal: Library map":
     check crossings.mapIt(it.point) == @[(100.0, 100.0), (200.0, 100.0)]  # legend skipped
     check crossings.allIt(it.has_hop)
     check crossings.mapIt(it.distance_elbow) == @[100.0, 50.0]  # inner point of line is elbow
-    check crossings.mapIt(it.distance_crossing) == @[100.0, 100.0]
+    check crossings.mapIt(it.distance_crossing) == @[some(100.0), some(100.0)]
+    check crossings("<path class=\"edge\" d=\"M0 100L300 100\"/>\n<path class=\"edge\" " &
+        "d=\"M100 0L100 200\"/>\n")[0].distance_crossing.isNone  # crossing alone
     check crossings.mapIt(it.row) == @[4, 6]  # line over
     check checkCrossings(map, "m.svg").len == 0
 
