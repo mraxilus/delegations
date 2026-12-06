@@ -125,7 +125,8 @@ type  #  Define one representation of basis for each job.
   BasisFlags = distinct uint  # Bitwise membership and parity.
   Basis = enum  # Dense runtime index.
 
-const DIMENSIONS* {.define: "pga.dimensions".} = 4  # Whole-module static configuration.
+const DIMENSIONS* {.define: "pga.dimensions".} = 4  ## Set dimensions of whole module at build time.
+
 
 # Primitive laws -> Cayley table (plain compile-time funcs) -> emitted straight-line kernel.
 defineOperator(symbols = "∧", docs = "...", cayley = CAYLEYS_WEDGE.base)
@@ -401,6 +402,7 @@ func unitize*(m: Multivector): Multivector {.inline.} = ^m
   ##   Projects higher-dimensional representations of objects into Euclidean space.
   ##     By scaling weight of 𝐦 to unit magnitude.
 
+
 func multiplyExterior(a, b: BasisSigned): ... =
   ## Perform exterior product of two bases, reducing to its standard basis form.
 
@@ -462,16 +464,20 @@ func multiplyExterior(a, b: BasisSigned): ... =
     the spread of unchanged code, and is a budget otherwise.
 
 ```nim
-template m: untyped = MULTIVECTORS[i]  # Alias; `let m = MULTIVECTORS[i]` deep-copies on JS backend.
-
 func elements*(m: Multivector): lent array[Basis, float] = m.elements
   ## Read elements of multivector.
   ##   `lent` saves copy only when read inline; `let e = m.elements` copies again (read in
   ##   emitted JS).
 
-func `∧`*(s: float, m: Multivector): Multivector {.inline, noinit.} =  # Every element written.
 
-if is_tallying: cost.mark = cpuTime()  # Instrument runs only while report reads it.
+func `∧`*(s: float, m: Multivector): Multivector {.inline, noinit.} =  # Every element written.
+```
+
+```nim body
+  template m: untyped = MULTIVECTORS[i]
+    ## Alias multivector `i`, since `let m = MULTIVECTORS[i]` deep-copies on JS backend.
+
+  if is_tallying: cost.mark = cpuTime()  # Instrument runs only while report reads it.
 ```
 
 ## Article VIII: The notebook is honest
@@ -678,9 +684,11 @@ defineOperator(
   docs = "Multiply multivectors through exterior product, i.e. 𝐦 ∧ 𝐧.",
   cayley = CAYLEYS_WEDGE.base
 )
+```
 
-let (a_flags, b_flags) = (a.basis.toFlags, b.basis.toFlags)
-if product.is_degenerate: continue
+```nim body
+  let (a_flags, b_flags) = (a.basis.toFlags, b.basis.toFlags)
+  if product.is_degenerate: continue
 ```
 
 ## Article XI: The record
