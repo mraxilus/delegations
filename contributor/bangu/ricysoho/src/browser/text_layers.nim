@@ -1418,6 +1418,7 @@ proc named(view: View, key: Option[Key], is_instant = false) =
   ##   .i ba bo ro pagbu be lo ni gapru cu muvdu ta'i pa nu muvdu
   ##   .i ba bo lo cnino cmene cu muvdu
   ##   .i ro linji pe `always` cu se cmene ji'a
+  ##   .i pa linji cu ponse pa cmene po'o bu'u le linji poi le pagbu be ke'a cu traji lo ka clani
   ##   .i va'o lo nu `is_instant` jetnu kei no da cu muvdu
   view.countLines
   view.built
@@ -1434,6 +1435,15 @@ proc named(view: View, key: Option[Key], is_instant = false) =
     for k, group in groups:
       if group[0].row == fill.row and group[0].line == fill.line: found = k
     if found < 0: groups.add @[fill] else: groups[found].add fill
+  # pa linji poi pagbu su'o re linji be le se ciska cu ponse pa cmene po'o to `#1186` toi
+  #   .i le cmene cu zvati le linji poi le pagbu be le linji cu traji lo ka clani bu'u ke'a
+  #   .i ki'u bo lo cmene na se cpana lo cmalu pagbu poi zvati lo fanmo be lo linji
+  var
+    lut_line_by_bar = newSeqWith(view.model.bars.len, -1)
+    lut_width_by_bar = newSeq[float](view.model.bars.len)
+  for fill in view.fills:
+    if lut_line_by_bar[fill.bar] < 0 or fill.width > lut_width_by_bar[fill.bar] + 0.5:
+      (lut_line_by_bar[fill.bar], lut_width_by_bar[fill.bar]) = (fill.line, fill.width)
   for label in view.labels: label.is_alive = false
   for list in groups.mitems:
     for a in 0 ..< list.len:
@@ -1442,7 +1452,7 @@ proc named(view: View, key: Option[Key], is_instant = false) =
     # lo cmene cu zvati lo pritu be lo cmene poi lidne ke'a
     var runs: seq[(float, float)]
     for fill in list:
-      if fill.bar notin bars: continue
+      if fill.bar notin bars or fill.line != lut_line_by_bar[fill.bar]: continue
       if runs.len == 0 or runs[^1][1] <= fill.left: runs.add (fill.left, fill.left)
       let
         start = max(fill.left, runs[^1][1])
