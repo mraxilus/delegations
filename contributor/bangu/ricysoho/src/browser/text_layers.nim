@@ -178,6 +178,7 @@ type  # lo klesi pe le se tcidu pe le papri
     labels: seq[Label]
     lines: seq[float]
     raf: int
+    raf_width: int  ## le nu pixra poi `observed` cu denpa ke'a ba lo nu le ni ganra cu cenba
     hovered: Option[Key]
     clicked: Option[Key]
     picked: proc(key: Key)  ## cuxna pa valsi .a pa linji poi le ctuca cu jarco ke'a
@@ -1563,12 +1564,16 @@ proc viewed(host: JsObject, model: Model): View =
     view.highlighted(view.clicked)
     view.revealed(key)
   view.width = int(view.box.rect.width.to(float))
+  # le cmene cu se pixra ca le bavla'i nu pixra
+  #   .i ki'u bo le nu jitro cu cenba no ni ganra gi'e na rinka pa srera pe `ResizeObserver`
   view.observer = view.box.observed(proc() =
-    let width = int(view.box.rect.width.to(float))
-    if width != view.width:
-      view.width = width
-      view.reset
-      if view.always.len > 0 and not host.hasClass("no-bars"): view.named(none(Key), true))
+    unframed(view.raf_width)
+    view.raf_width = framed(proc() =
+      let width = int(view.box.rect.width.to(float))
+      if width != view.width:
+        view.width = width
+        view.reset
+        if view.always.len > 0 and not host.hasClass("no-bars"): view.named(none(Key), true)))
   view.carded(none(Key))
   if view.always.len > 0 and not host.hasClass("no-bars"): view.named(none(Key), true)
   view
@@ -2008,6 +2013,7 @@ proc drawn*(model: Model, keep: Option[(int, int, bool)]) =
   CURRENT = model
   if not DRAWING.isNil:
     unframed(DRAWING.raf)
+    unframed(DRAWING.raf_width)
     DRAWING.observer.unobserved
   DRAWING = EDITOR.viewed(model)
   EDITOR.toggled("empty", model.text.lengthUnits == 0)
