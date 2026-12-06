@@ -21,7 +21,8 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, jsffi, options, sequtils, sets, sugar, unicode]
-from std/strutils import find, join, multiReplace, parseEnum, replace, toLowerAscii
+from std/strutils import find, join, multiReplace, parseEnum, replace, splitWhitespace, strip,
+  toLowerAscii
 
 import ../ricysoho/[grammar, layers, names, prose, stream]
 from ../ricysoho/nif import spelling, toNif
@@ -44,6 +45,13 @@ const  # lo stodi pe le papri
     ## lo ni jbini be re cmene poi zvati pa pagbu be lo ni gapru to `px` toi
     ##   .i le ni jbini cu zmadu le ni jbini be re valsi pe pa cmene
     ##   .i se ki'u bo le prenu na viska re cmene ta'i pa cmene po'o
+  PHRASE_MOST = 60
+    ## lo traji klani be lo lerfu pe pa cmene poi jorne lo selci'a be lo valsi to `#1186` toi
+    ##   .i pa cmene poi zmadu cu se katna gi'e fanmo fi `MARK_MORE`
+    ##   .i ki'u bo le cmene be pa jufra na zmadu le ni ganra be pa fonxa poi ganra li 390
+  MARK_MORE = "…"
+    ## le cmene be ro pagbu be pa linji poi na traji lo ka clani to `#1186` toi
+    ##   .i ri sinxa lo du'u le cmene cu zvati pa drata linji be le se ciska
   PAUSE = 250
     ## lo temci poi le papri cu denpa pu lo nu tcidu to `ms` toi
     ##   .i le papri cu denpa va'o lo nu le papri cu ponse no gunka
@@ -189,6 +197,9 @@ type  # lo klesi pe le se tcidu pe le papri
     always: seq[int]
       ## ro linji poi le cmene be ke'a cu stali
       ##   .i va'o lo nu `IS_MEANING` jetnu kei ro linji poi ponse lo smuni cu stali to `#1186` toi
+    same: seq[int]
+      ## le linji poi ro linji cu ponse le cmene be ke'a ja'i `repeated`
+      ##   .i pa linji poi ponse pa se cmene cu jarco no cmene
     width: int
     observer: JsObject
 
@@ -588,12 +599,90 @@ proc glossNumber(model: Model, bar: int): cstring =
   cstring(text)
 
 
+func cleaned(gloss: string): string =
+  ## vimcu ro se vasru be lo kurfa be'o pe pa selci'a to `[` .e `]` .e `(` .e `)` toi
+  var (text, depth) = ("", 0)
+  for c in gloss:
+    if c in {'[', '('}: inc depth
+    elif c in {']', ')'}: dec depth
+    elif depth == 0: text.add c
+  strutils.splitWhitespace(text).join(" ")
+
+
+func ordinal(number: string): string =
+  ## dunda le glico fanmo be pa namcu poi pa cmavo be `MOI` cu lidne ke'a
+  ##   .i le fanmo be li 11 .e li 12 .e li 13 cu du `th`
+  if number.len > 1 and number[^2] == '1': return "th"
+  case number[^1]
+  of '1': "st"
+  of '2': "nd"
+  of '3': "rd"
+  else: "th"
+
+
+proc phrase(model: Model, bar: int): cstring =
+  ## jorne le glico selci'a be ro valsi poi smuni da ne'i le linji `bar` to `B` pe `#1186` toi
+  ##   .i lo gerna valsi .e lo zifre valsi .e zo ke'a cu jmina no selci'a
+  ##   .i lo cmavo be `NU` cu jmina le cmene be le klesi be le se vasru mu'u `event:`
+  ##   .i zo du'u cu jmina `fact:` ki'u lo nu le selci'a po'u `bridi abstract` cu gerna valsi
+  ##   .i lo cmavo be `A` .a `JA` .a `GIhA` .a `GA` .a `GUhA` cu jmina le romoi valsi be le
+  ##       selci'a mu'u `and`
+  ##   .i lo cmavo be `NA` .a `NAI` cu jmina `not`
+  ##   .i lo namcu valsi cu jorne pa namcu
+  ##   .i pa cmavo be `MOI` cu jmina lo fanmo be le namcu mu'u `1st`
+  ##   .i pa cmene poi zmadu `PHRASE_MOST` cu se katna
+  var
+    parts: seq[string]
+    is_digit = false
+  let found = model.bars[bar]
+  for i in found.first..min(found.last, model.words.high):
+    let
+      word = model.words[i]
+      selmaho = $word.gloss
+      meaning = toMeaning(word.spoken)
+      gloss = if meaning.isSome: cleaned($meaning.get.gloss) else: ""
+    var part = ""
+    case Group(word.group)
+    of Group.Predicate:
+      if selmaho == "BRIVLA": part = if gloss.len > 0: gloss else: $word.text
+      elif selmaho == "GOhA": part = gloss
+    of Group.Sumti:
+      if selmaho == "CMENE": part = ($word.text).replace(".", "")
+      elif selmaho == "KOhA" and $word.spoken != "ke'a": part = gloss
+    of Group.Number:
+      # lo namcu valsi cu jorne pa namcu to `glossNumber` toi
+      if selmaho == "MOI" and is_digit:
+        parts[^1].add parts[^1].ordinal
+        is_digit = false
+        continue
+      if is_digit and gloss.len == 1:
+        parts[^1].add gloss
+        continue
+      part = gloss
+    of Group.Tag:
+      if selmaho in ["NA", "NAI"]: part = "not"
+      elif selmaho notin ["FA", "FIhO"]: part = gloss
+    of Group.Link:
+      if selmaho == "NU":
+        part = (if $word.spoken == "du'u": "fact" else: gloss.replace(" abstract", "")) & ":"
+      elif selmaho in ["A", "JA", "GIhA", "GA", "GUhA"] and gloss.len > 0:
+        part = strutils.splitWhitespace(gloss)[^1]
+      elif selmaho == "JOI": part = gloss
+    else: discard
+    is_digit = Group(word.group) == Group.Number and part.len == 1 and part[0] in '0'..'9'
+    if part.len > 0: parts.add part
+  let text = parts.join(" ")
+  if text.runeLen <= PHRASE_MOST: return cstring(text)
+  cstring(strutils.strip(text.runeSubStr(0, PHRASE_MOST - 1)) & MARK_MORE)
+
+
 proc labelNames(model: Model, kids: seq[seq[int]], names: seq[cstring]): seq[cstring] =
   ## dunda le cmene be ro linji poi le se ciska cu jarco ke'a
   ##   .i va'o lo nu `IS_MEANING` jetnu kei ro linji cu ponse le stuzi be vo'a .a le smuni be
   ##       le valsi poi `headWord` dunda ke'a
   ##   .i pa linji be zo be .a pa sumti poi pa cmavo be `FA` .a `FIhO` .a `SE` cu lidne ke'a cu
   ##       ponse le cmene be le sumti pe vo'a to `#1186` toi
+  ##   .i pa linji poi ponse le cmene be pa linji poi ke'a vasru cu ponse le se dunda be `phrase`
   ##   .i lo drata linji cu ponse lo kunti selci'a
   ##   .i se ki'u bo le klesi be ri cu se jarco
   result = names
@@ -620,11 +709,39 @@ proc labelNames(model: Model, kids: seq[seq[int]], names: seq[cstring]): seq[cst
       if Category(model.bars[kid].category) in {Category.Sumti, Category.Tagged} and
           result[kid].lengthUnits > 0: held.add $result[kid]
     result[k] = cstring(held.join(" · "))
+  # pa linji poi ponse le cmene be pa linji poi ke'a vasru cu jarco le selci'a be ro valsi pe vo'a
+  #   .i se ki'u bo le cmene cu jarco le se vasru be le linji to `B` pe `#1186` toi
+  let base = result
+  for k in 0..<model.bars.len:
+    if base[k].lengthUnits == 0: continue
+    for kid in kids[k]:
+      if base[kid] == base[k]:
+        result[k] = model.phrase(k)
+        break
 
 
-proc columns(model: Model, chains: seq[seq[int]], names: seq[cstring]): JsObject =
+func repeated(model: Model, kids: seq[seq[int]], labels: seq[cstring]): seq[int] =
+  ## facki le linji poi ro linji cu vasru ke'a gi'e ponse le cmene be ro linji to `#1186` toi
+  ##   .i le linji poi zvati le traji nenri cu jarco le cmene
+  ##   .i li -1 va'o lo nu no da go'i
+  ##   .i `Model.bars` cu porsi ro mamta pu ro panzi be vo'a to `layers.nim` toi
+  ##   .i se ki'u bo `countdown` cu facki le se dunda be ro panzi pu le se dunda be le mamta
+  result = newSeqWith(model.bars.len, -1)
+  for k in countdown(model.bars.high, 0):
+    if labels[k].lengthUnits == 0: continue
+    var stack = kids[k]
+    while stack.len > 0:
+      let inside = stack.pop
+      if labels[inside] == labels[k]:
+        result[k] = if result[inside] >= 0: result[inside] else: inside
+        break
+      stack.add kids[inside]
+
+
+proc columns(model: Model, chains: seq[seq[int]], names: seq[cstring], same: seq[int]): JsObject =
   ## pixra ro valsi ta'i pa stuzi be lo selci'a be'o .e lo cmene be le selma'o .e lo linji
   ##   .i ro lerfu pe le selci'a cu zvati pa stuzi pe le papri
+  ##   .i `data-same` pe pa linji cu sinxa le linji poi `repeated` dunda ke'a
   let
     box = spanned("div", "flow named anim")
     text = model.text
@@ -784,6 +901,7 @@ proc columns(model: Model, chains: seq[seq[int]], names: seq[cstring]): JsObject
         piece.attribute("data-b", cstring($k))
         piece.attribute("data-n", if names[k].lengthUnits > 0: names[k]
             else: cstring(LESSON_KIND[category].lojban))
+        if same[k] >= 0: piece.attribute("data-same", cstring($same[k]))
         cell_word.append piece
         if bar.last > i and row < next.len and next[row] == k:
           let joint = spanned("i", CLASS_MARK[category])
@@ -1425,10 +1543,12 @@ proc named(view: View, key: Option[Key], is_instant = false) =
   ##   .i ba bo lo cnino cmene cu muvdu
   ##   .i ro linji pe `always` cu se cmene ji'a
   ##   .i pa linji cu ponse pa cmene po'o bu'u le linji poi le pagbu be ke'a cu traji lo ka clani
+  ##   .i ro drata pagbu be le linji cu ponse `MARK_MORE`
+  ##   .i pa linji poi `View.same` sinxa ke'a cu ponse no cmene
   ##   .i va'o lo nu `is_instant` jetnu kei no da cu muvdu
   view.countLines
   view.built
-  var bars = view.reach(key)[0]
+  var bars = view.reach(key)[0].filterIt(view.same[it] < 0)
   for bar in view.always:
     if bar notin bars: bars.add bar
   var rows_wanted: seq[int]
@@ -1458,8 +1578,9 @@ proc named(view: View, key: Option[Key], is_instant = false) =
     # lo cmene cu zvati lo pritu be lo cmene poi lidne ke'a
     #   .i le ni jbini be pa cmene .e le cmene poi lidne ke'a ne'i pa porsi cu du `LABELS_APART`
     var runs: seq[(float, float)]
+    # ro drata pagbu be pa linji poi se cmene cu ponse `MARK_MORE` to `#1186` toi
     for fill in list:
-      if fill.bar notin bars or fill.line != lut_line_by_bar[fill.bar]: continue
+      if fill.bar notin bars: continue
       let is_new = runs.len == 0 or runs[^1][1] - GAP + LABELS_APART <= fill.left
       if is_new: runs.add (fill.left, fill.left)
       let
@@ -1471,7 +1592,8 @@ proc named(view: View, key: Option[Key], is_instant = false) =
       if label.isNil:
         let
           name = spanned("b", "auto hov")
-          letters = fill.host.attributeOf("data-n")
+          letters = if fill.line == lut_line_by_bar[fill.bar]: fill.host.attributeOf("data-n")
+            else: cstring(MARK_MORE)
         for at in 0 ..< letters.lengthUnits:
           let letter = created("span")
           letter.attribute("data-c", letters.slice(at, at + 1))
@@ -1665,9 +1787,11 @@ proc viewed(host: JsObject, model: Model): View =
   let
     (chains, kids) = model.chained
     labels = model.labelNames(kids, model.placeNames)
-    view = View(box: columns(model, chains, labels), model: model, chains: chains, kids: kids)
+    same = if IS_MEANING: model.repeated(kids, labels) else: newSeqWith(model.bars.len, -1)
+    view = View(box: columns(model, chains, labels, same), model: model, chains: chains,
+        kids: kids, same: same)
   for bar, label in labels:
-    if label.lengthUnits > 0: view.always.add bar
+    if label.lengthUnits > 0 and same[bar] < 0: view.always.add bar
   host.replaced view.box
   view.box.listened("pointerover", proc(event: JsObject) =
     if event.isTouch: return
