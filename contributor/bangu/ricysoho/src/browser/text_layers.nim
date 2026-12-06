@@ -2378,10 +2378,7 @@ proc structured() =
   if panel.isNull: return
   panel.hidden = not IS_STRUCTURE
   for node in DOCUMENT_PAGE.queryAll(".page"): node.toggled("structured", IS_STRUCTURE)
-  if DRAWING.isNil: return
-  if not IS_STRUCTURE:
-    for column in DRAWING.box.queryAll(".tk.away"): column.toggled("away", false)
-    return
+  if DRAWING.isNil or not IS_STRUCTURE: return
   let
     view = DRAWING
     model = view.model
@@ -2392,11 +2389,6 @@ proc structured() =
     trail = byId("trail")
   var path = if word.isSome: view.chains[word.get] else: @[]
   path.sort(proc(a, b: int): int = cmp(model.bars[b].height, model.bars[a].height))
-  # le se ciska cu jarco lo linji pe le jufra pe le pluta po'o to `only` pe le remoi pixra toi
-  for column in view.box.queryAll(".tk"):
-    let host = column.querySelector(".w[data-w]")
-    column.toggled("away", path.len > 0 and not host.isNull and host.attributeInt("data-w") notin
-        model.bars[path[0]].first .. model.bars[path[0]].last)
   if path.len > 0: boxes.replaced view.boxed(path[0], names, roles, path)
   else: boxes.emptied
   trail.emptied
