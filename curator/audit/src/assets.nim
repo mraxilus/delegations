@@ -217,9 +217,9 @@ const  #  TODO: Document.
       CHROME_FOR_TESTING & "153.0.8010.12/linux64/chrome-headless-shell-linux64.zip",
       "a9da028861a0cf789ff25c2fed45f5f1aaf969ed9247835b6a7821a4f7af9d1d"),
   ]
-    ## List every archive fetched at build time: name store gives it, whole address it is fetched
-    ## from, and digest of its bytes. Archive maps no codepoints, so it takes no font face row,
-    ## and no check of font faces reads it.
+    ## List every archive fetched at build time: name store gives it, address and digest.
+    ##   Address is whole address archive is fetched from, and digest is of its bytes. Archive
+    ##   maps no codepoints, so it takes no font face row, and no check of font faces reads it.
     ##   Name carries version, since each release keeps one upstream file name; address is
     ##   whole for that reason, where font face row appends its name to prefix.
     ##   Project unpacks archive, so store holds its bytes alone, keyed by digest as every

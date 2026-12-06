@@ -11,6 +11,7 @@
 ##   Rejected: fixer told of fence, i.e. each rewrite tested against fenced lines. Every fixer
 ##     would carry fence; masking holds it in one place, at cost of skipping fixer whole.
 ##   Cost: line reading exactly `FENCED` outside fence would be restored as fenced line, so
+##     file holding one is left as written, like fence crossing bracket.
 
 {.experimental: "strictFuncs".}
 

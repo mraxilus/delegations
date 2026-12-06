@@ -10,16 +10,16 @@
 ##   Rolled claim weighs as new one (`D4 a`); prior keeps first and last day it covers, for decay
 ##     of old claims that #1051 adds.
 ##   Row stays in log where it can still change, or where prior could name it no way (`isHeld`):
-##     claim that waits, until row of log before cutoff marks same claim, by same marker, in other
+##     Claim that waits, until row of log before cutoff marks same claim, by same marker, in other
 ##       state; and each mark of claim whose waiting row stays, so that rows of one claim roll
 ##       together, and later roll still finds mark that settles it;
-##     row of no key, since prior names each row it holds by hash of its key;
-##     row of cutoff or later: first day of month that holds day `DAYS_OPEN` before latest day of
+##     Row of no key, since prior names each row it holds by hash of its key;
+##     Row of cutoff or later: first day of month that holds day `DAYS_OPEN` before latest day of
 ##       log (`dateCutoff`), since its delegate may write its reflection again, or replay of its
 ##       transcript may feed `stop` again, and `stop` writes each row whose key log lacks;
-##     row of no day, whose age reads no way, as day in form of date that calendar lacks, as
+##     Row of no day, whose age reads no way, as day in form of date that calendar lacks, as
 ##       `2026-13-45` (`isDay`);
-##     row whose key opens with prefix verb names, as delegate of study that still reads its rows.
+##     Row whose key opens with prefix verb names, as delegate of study that still reads its rows.
 ##   Two branches that roll same rows write same line of prior, so git merges two rolls as one
 ##     change: cutoff falls on first day of month, and so does each branch whose latest day falls
 ##     in one span of month; rule of row that stays reads rows before cutoff alone; prior names no
