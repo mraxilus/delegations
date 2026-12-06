@@ -4007,9 +4007,11 @@ suiteInProc "Internal: Library map":
         "d=\"M100 0L100 200\"/>\n")[0].distance_crossing.isNone  # crossing alone
     check crossings.mapIt(it.row) == @[4, 6]  # line over
     check checkCrossings(map, "m.svg").len == 0
+    check "<dt>2</dt><dd>places where lines cross</dd>" in bodyCompletion(map, library,
+        "bd6b23c590d7", "")  # page counts both
 
 
-  test "check names each fault of crossing: hop, elbow, other crossing, stray hop and overlap":
+  test "check names each fault of lines: hop, elbow, other crossing, stray hop, overlap and axis":
     const map = "<path class=\"edge\" d=\"M0 100L400 100\"/>\n" &
       "<path class=\"hop\" d=\"M30 95L30 105\"/>\n" &
       "<path class=\"edge\" d=\"M30 0L30 200\"/>\n" &
@@ -4021,20 +4023,36 @@ suiteInProc "Internal: Library map":
       "<path class=\"edge\" d=\"M340 0L340 200\"/>\n" &
       "<path class=\"hop\" d=\"M500 495L500 505\"/>\n" &
       "<path class=\"edge\" d=\"M600 0L600 100\"/>\n" &
-      "<path class=\"edge\" d=\"M600 50L600 150L700 150\"/>\n"
+      "<path class=\"edge\" d=\"M600 50L600 150L700 150\"/>\n" &
+      "<path class=\"hop\" d=\"M300 695L300 705\"/>\n" &
+      "<path class=\"edge\" d=\"M0 700L400 700\"/>\n" &
+      "<path class=\"hop\" d=\"M95 700L105 700\"/>\n" &
+      "<path class=\"edge\" d=\"M100 600L100 800\"/>\n" &
+      "<path class=\"edge\" d=\"M300 600L300 800\"/>\n" &
+      "<path class=\"edge\" d=\"M0 900L100 900\"/>\n" &
+      "<path class=\"edge\" d=\"M50 900L150 900\"/>\n" &
+      "<path class=\"edge\" d=\"M500 600L600 700\"/>\n" &
+      "<path class=\"hop\" d=\"M700 700\"/>\n"
       ## Line under four lines over: one near its end, one whose hop follows it, two close
-      ##   together; then hop on no crossing, and two lines along one another.
+      ##   together; then hop on no crossing, and two lines along one another. Second line under
+      ##   two lines over: one whose hop runs along line under, one whose hop comes before line
+      ##   under. Then two horizontal lines along one another, line off axis, and hop of one point.
     let findings = checkCrossings(map, "m.svg")
     checkpoint findings.mapIt(it.message).join("\n")
-    check findings.len == 6
+    check findings.len == 11
     check findings[0].line == 3 and findings[0].message.startsWith("Lines cross 30.0 from " &
         "elbow or end, under 40.0")
     check findings[1].line == 4 and findings[1].message.startsWith("Lines cross with no hop")
     check findings[2].line == 7 and findings[2].message.startsWith("Lines cross 40.0 from " &
         "other crossing, under 60.0")
     check findings[3].line == 9  # both crossings of close pair
-    check findings[4].line == 10 and findings[4].message.endsWith("got `500.0 500.0`.")
-    check findings[5].line == 12 and findings[5].message.startsWith("Two lines run along")
+    check findings[4].line == 16 and findings[4].message.startsWith("Lines cross with no hop")
+    check findings[5].line == 17 and findings[5].message.startsWith("Lines cross with no hop")
+    check findings[6].line == 10 and findings[6].message.endsWith("got `500.0 500.0`.")
+    check findings[7].line == 21 and findings[7].message.startsWith("Hop holds fewer than two")
+    check findings[8].line == 12 and findings[8].message.startsWith("Two lines run along")
+    check findings[9].line == 19 and findings[9].message.endsWith("got `50.0 900.0`.")
+    check findings[10].line == 20 and findings[10].message.startsWith("Line runs off axis")
 
 
   test "page writes state on each box, and counts boxes by state":
