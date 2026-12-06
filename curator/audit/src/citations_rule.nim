@@ -2,6 +2,7 @@
 ##   Citation is run of numerals `I`, `V` and `X`, stop, then digits, as `XII.16`; `Article` may
 ##     open it, and `Article XII` alone cites article. Renumbered or removed rule leaves citation
 ##     naming nothing, and only check sees it, since reader trusts citation (`D1 a` of #1192).
+##   Range, as `IX.5-6`, cites each rule from its first to its last.
 ##   Articles are `## Article` headings of document, and rules are numbered items at line start
 ##     under each, as constitution writes them; subsection of article continues its numbering.
 ##   Citation is held to CONSTITUTION.md at root, in every file: port of charter keeps number of
@@ -26,9 +27,9 @@ import ./[citations_section, comments, findings, kinds, layout, markdown]
 type  #  Define rules each article holds, and citation line holds.
   Articles = Table[string, seq[int]]  ## Define rules of each article, keyed by its numerals.
 
-  Cited = object  ## Define one citation of article or rule, as line writes it.
+  Cited = object  ## Define one citation of article or its rules, as line writes it.
     article: string  ## Hold numerals of article.
-    rule: Option[int]  ## Hold number of rule; none where citation names article alone.
+    rules: Option[Slice[int]]  ## Hold rules from first to last; none where article stands alone.
     text: string  ## Hold citation as written, `Article` out.
 
 
@@ -88,7 +89,7 @@ func wordBefore(line: string, at: int): string =
 
 
 func citations(line: string): seq[Cited] =
-  ## Read each citation of rule or article in line, as `XII.16` or `Article XII`.
+  ## Read each citation of rule, range or article in line, as `XII.16`, `IX.5-6` or `Article XII`.
   ##   Numerals joined to word or stop before them, as in `MIX.2` or `1.X.2`, open none.
   var i = 0
   while i < line.len:
@@ -101,29 +102,41 @@ func citations(line: string): seq[Cited] =
       numerals = line[i..<k]
       is_article = line[0..<i].endsWith(WORD_ARTICLE)
 
-    # Read rule after stop, as `XII.16`, unless word before names other authority.
+    # Read rule after stop, as `XII.16`, and last rule of range after hyphen, as `IX.5-6`, unless
+    #   word before names other authority.
     if k + 1 < line.len and line[k] == '.' and line[k+1] in Digits:
       var d = k + 1
       while d < line.len and line[d] in Digits: inc d
-      let is_joined = d < line.len and line[d] in IdentChars
+      var last = d
+      if last + 1 < line.len and line[last] == '-' and line[last+1] in Digits:
+        inc last
+        while last < line.len and line[last] in Digits: inc last
+      let is_joined = last < line.len and line[last] in IdentChars
       if not is_joined and line.wordBefore(i) notin WORDS_AUTHORITY:
+        let
+          rule_first = parseInt(line[k+1..<d])
+          rule_last = if last > d: parseInt(line[d+1..<last]) else: rule_first
         result.add Cited(
           article: numerals,
-          rule: some(parseInt(line[k+1..<d])),
-          text: line[i..<d],
+          rules: some(rule_first..rule_last),
+          text: line[i..<last],
         )
-      i = d
+      i = last
       continue
 
     # Read article alone after its word, as `Article XII`.
     if is_article and (k == line.len or line[k] notin IdentChars):
-      result.add Cited(article: numerals, rule: none(int), text: numerals)
+      result.add Cited(article: numerals, rules: none(Slice[int]), text: numerals)
     i = k
 
 
 func isHeld(cited: Cited, held: Articles): bool =
-  ## Decide whether articles hold article cited, and its rule where citation names one.
-  cited.article in held and (cited.rule.isNone or cited.rule.get in held[cited.article])
+  ## Decide whether articles hold article cited, and each rule where citation names some.
+  if cited.article notin held: return false
+  if cited.rules.isNone: return true
+  for rule in cited.rules.get:
+    if rule notin held[cited.article]: return false
+  true
 
 
 
