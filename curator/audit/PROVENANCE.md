@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 237d62992298dca8 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | c8429f9f1917bada8f597879380611e0a79d70ca |
+| Pruned  | 6b6b8e5fcb524636defca06427a816ddbe958e59 |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -4893,10 +4893,6 @@ at a load average from 0.5 to 1.0.
 
 - The warm rounds alternated, each form with a cache of its own. The gap between the two forms
   lies inside the spread of each.
-- The build of koch alone took 8.9 s with an empty cache, and 4.0 s with a warm one.
-- The git steps of the merge took 0.02 s to 0.03 s in three runs, on a second tree that exists.
-  They are `merge-tree`, `commit-tree`, the forced checkout and the clean. `worktree add` took
-  0.29 s to 0.38 s in three runs.
 - Unmeasured: a first run that restores the state of a project in the second tree. It costs once
   what that restore costs in the checkout.
 
