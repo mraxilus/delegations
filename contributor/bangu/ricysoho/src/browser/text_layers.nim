@@ -1507,8 +1507,8 @@ proc revealed(view: View, key: Key) =
 
 proc reset(view: View) =
   ## vimcu ro cmene .e ro tanxe pe lo linji ca lo nu le ni ganra cu cenba
+  ##   .i le se cuxna cu stali ki'u lo nu le karda cu stali
   unframed(view.raf)
-  view.clicked = none(Key)
   for label in view.labels: label.el.removed
   view.labels.setLen 0
   for fill in view.fills: fill.el.removed
@@ -1573,7 +1573,8 @@ proc viewed(host: JsObject, model: Model): View =
       if width != view.width:
         view.width = width
         view.reset
-        if view.always.len > 0 and not host.hasClass("no-bars"): view.named(none(Key), true)))
+        if (view.clicked.isSome or view.always.len > 0) and not host.hasClass("no-bars"):
+          view.named(view.clicked, true)))
   view.carded(none(Key))
   if view.always.len > 0 and not host.hasClass("no-bars"): view.named(none(Key), true)
   view
