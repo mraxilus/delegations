@@ -813,8 +813,10 @@ func bodyCompletion*(svg: string, library: Library, pin, url_derivation: string)
       $crossings(svg).len & "</dt><dd>places where lines cross</dd></div></dl></section>"
   result.add "<section class=\"block\"><h2>Library map</h2><figure class=\"figure\"><div " &
       "class=\"figure-art\">" & svgStated(svg, library) & "</div><figcaption>Twelve blocks " &
-      "follow the groups of the code. Each box holds the symbol of the library, or a name where " &
-      "the library has no symbol. Green boxes are the two inputs, grey boxes are basis and " &
+      "follow the order of the code, and the conformal properties stand apart from the " &
+      "properties. Each box holds the notation of its operator, as Lengyel writes it. Where the " &
+      "book writes a formula alone, the box holds the symbol of the library, or a name where the " &
+      "library has none. Green boxes are the two inputs, grey boxes are basis and " &
       "projective elements, and purple anti tables stand under their blue tables. A dashed box " &
       "brings in the boxes of one other block, one cell for each box, above the boxes that it " &
       "feeds, and each block builds downward. Each box takes its own line from each box that " &
