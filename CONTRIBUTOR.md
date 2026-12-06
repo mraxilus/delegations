@@ -76,8 +76,8 @@ The role line and the label are not on it. The `body` hook reads every post befo
 4. **The URL of a published page, and each picture, in the message** (`GUIDE.md`, Output
    contract). The `stop` hook refuses a done row that names a picture, where its turn sent no
    file. Reading holds the rest, in the message and in the pull request.
-5. **Change ends by showing itself before and after**, as whoever meets it sees it. That is two
-   pictures, two worked examples, or one line on why neither fits (Before you open a pull
+5. **Change ends by showing itself before and after**, as whoever meets it sees it. That is one
+   picture of both, two worked examples, or one line on why neither fits (Before you open a pull
    request). The `body` hook and `check-role` hold that the Evidence section opens with a
    summary. The `stop` hook refuses a done row that names a picture, where its turn sent no file.
    Reading holds what the picture shows.
@@ -519,18 +519,28 @@ Its `system` verb declares `libbrotli1` where its pages ship `woff2`, because `k
   not up now.
 - **Show the change before and after, as whoever meets it sees it, and not by a count alone.**
   That is a person who opens a page, a person at a terminal, or a delegate that reads a hook.
-  One picture proves that a thing exists, and two prove that it changed.
+  One screenshot proves that a thing exists, and two prove that it changed.
   - Where it is visual, give two screenshots of the same view, at the same size and with the
     same data. Take the before from `main`, and the after from the commit you ask to merge. A
     `driver` can take both.
+    - Join them in one picture, side by side or one above the other. Each half opens with its
+      label and its short commit, as `Before, c79b317` and `After, b1fc88d`.
+    - A box marks each thing that differs, so that the eye finds each difference at once. A
+      change holds the same place in both halves in another form, and takes a yellow box on
+      each half. A deletion has nothing in its place after, and takes a red box on the before
+      half. An addition has nothing in its place before, and takes a green box on the after
+      half.
+    - A thing that only moved on the screen takes no box. A list that took a new order is a
+      change, and takes one yellow box around the list on each half.
   - Where it is not visual, give a worked example of each. That is the command and its real
     output, the message that a check gives, or the line whose meaning changed.
-  - Where the change adds a thing that did not exist, the before is its absence, in one line.
+  - Where the change adds a thing that did not exist, the before is its absence, in one line. A
+    view that did not exist takes a picture of its after half alone, with its label and commit.
   - Never give a description of what would happen.
 - **Where there is genuinely nothing to show**, such as a cache key or a stamp, write that, and why.
   A body can show an image only from an address that hosts it. No API puts a screenshot into the
-  store of GitHub, and Pages and assets keeps binaries out of the repository. So both pictures go as
-  files in the message that says the work is ready. The pull request carries the figures and the
+  store of GitHub, and Pages and assets keeps binaries out of the repository. So the picture goes as
+  a file in the message that says the work is ready. The pull request carries the figures and the
   link of each page.
 - **Open it as a draft; mark it ready only when it is, and put it back the moment you intend another
   commit.** Ready means a `reviewer` read its diff, CI green on the runner, every review comment
