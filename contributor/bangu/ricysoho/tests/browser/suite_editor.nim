@@ -12,6 +12,7 @@ import std/[asyncjs, jsffi, options, sequtils, strutils]
 from std/unicode import runeLen
 
 import ../../src/browser/[editor, text_layers]
+from ../../src/browser/lessons import LESSON_KIND
 from ../../src/ricysoho/layers import Category, Group
 from ../../src/ricysoho/tanru import Refusal
 import ./report
@@ -54,21 +55,34 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i `IX.3` cu cpedu ri
   TEXT_BAI = "mi zvati ne'i lo kumfa"  ## pa sumti poi pa tcita pe `BAI` cu lidne ke'a
   TEXT_PHRASE = "mi ganse lo nu do na se spaji .i mi jinvi lo du'u do pu djuno .i mi pu je ca " &
-      "je ba prami lo pamoi sidbo"
+      "je ba prami lo pamoi sidbo .i mi ja'a klama .i do cadzu se pi'o lo karce .i lo romoi cu " &
+      "xunre .i lo pa re moi cu barda .i ko'a pu dunda lo pa plise do"
     ## pa selci'a poi lo linji be ke'a cu ponse le cmene be pa linji poi ke'a vasru to `#1186` toi
-    ##   .i ra vasru zo na .e zo je .e re cmavo be `NU` .e pa namcu .e pa cmavo be `MOI`
+    ##   .i ra vasru zo na .e zo ja'a .e zo je .e re cmavo be `NU` .e zo ko'a
+    ##   .i ra vasru ji'a `se pi'o` .e `pamoi` .e `romoi` .e `pa re moi`
   PHRASES = [(Category.Bridi, "ganse", "me sense event: you not surprise"),
       (Category.Abstraction, "spaji", "event: you not surprise"),
       (Category.Bridi, "spaji", "you not surprise"),
       (Category.Bridi, "jinvi", "me opine fact: you before know"),
       (Category.Abstraction, "djuno", "fact: you before know"),
       (Category.Bridi, "djuno", "you before know"),
-      (Category.Bridi, "prami", "me before and during and after love 1st idea")]
+      (Category.Bridi, "prami", "me before and during and after love 1st idea"),
+      (Category.Bridi, "klama", "me come"), (Category.Bridi, "cadzu", "you walk car"),
+      (Category.Tagged, "pi'o", ""), (Category.Bridi, "xunre", "each red"),
+      (Category.Bridi, "barda", "12th big"),
+      (Category.Bridi, "dunda", "it-1 before give 1 apple you")]
     ## le klesi .e pa valsi .e le cmene be pa linji pe `TEXT_PHRASE`
     ##   .i le linji cu traji lo ka cmalu ne'i ro linji be le klesi poi vasru le valsi
+    ##   .i zo ja'a .e lo cmavo be `MOI` poi na lidne pa namcu cu jmina no selci'a
+    ##   .i pa cmavo be `BAI` poi pa cmavo be `SE` cu lidne ke'a cu jmina no selci'a
+    ##   .i lo kunti selci'a cu sinxa lo nu le linji cu ponse le cmene be pa linji poi ke'a vasru
   TEXT_LONG = "ca le zi cerni mi viska la .maikl. noi damva'u bu'u le panka ne'i le cmalu " &
       "daplu ca lo nu mi klama le barda gusta"
     ## pa selci'a poi le cmene be le jufra pe ke'a cu zmadu `LABEL_MOST`
+  WORDS_GRAMMAR = ["abstract", "affirmer", "bridi", "conversion", "joiner", "negator", "ordinal",
+      "selbri", "sumti"]
+    ## lo glico valsi poi zvati lo selci'a be lo gerna valsi po'o
+    ##   .i no cmene cu vasru pa ri to `#1186` toi
   TEXT_VOCATIVE = "coi la .alis. mi klama"
     ## pa sumti cu lidne zo coi to `CLL 6.64` toi
   TEXT_OPEN = "mi klama le"
@@ -305,6 +319,13 @@ proc barInnermost(category: Category, word: int): int =
     if Category(bar.category) != category or word notin bar.first..bar.last: continue
     if result < 0 or bar.last - bar.first < current().bars[result].last -
         current().bars[result].first: result = k
+
+
+proc meaningAt(bar: int): string =
+  ## dunda le smuni pe le linji `bar` poi le se ciska cu jarco ke'a
+  ##   .i va'o lo nu `data-n` cu ponse le klesi be le linji kei dunda lo kunti selci'a
+  let label = labelAt(bar)
+  if label == $LESSON_KIND[Category(current().bars[bar].category)].lojban: "" else: label
 
 
 proc sameAt(bar: int): int =
@@ -862,6 +883,9 @@ proc runSuite() {.async.} =
     expectThat $labelShown("#editor", bar) == gloss,
         "meaning of bar is its place, gloss or words, or nothing where it repeats: " & gloss &
         ", " & $labelShown("#editor", bar)
+    if gloss.len == 0:
+      expectThat bar >= 0 and sameAt(bar) >= 0,
+          "bar that shows no label repeats label of bar it holds: " & role & ", " & $bar
   # ro linji poi ponse lo smuni cu jarco ri ca lo nu no da cu se cuxna to `#1186` toi
   let bars_named = ($barsNamed("#editor")).split(' ')
   for k in 0..<current().bars.len:
@@ -901,17 +925,18 @@ proc runSuite() {.async.} =
       elif category != Category.Tagged or word notin ["FA", "FIhO", "SE"]: continue
       var labels: seq[string]
       for kid, inside in model.bars:
-        if inside.parent == k and Category(inside.category) in held and labelAt(kid).len > 0:
-          labels.add labelAt(kid)
+        if inside.parent == k and Category(inside.category) in held and meaningAt(kid).len > 0:
+          labels.add meaningAt(kid)
       let joined = labels.join(" · ")
       if joined notin labels:
-        expectThat labelAt(k).len > 0 and labelAt(k) == joined,
+        expectThat meaningAt(k).len > 0 and meaningAt(k) == joined,
             "bar that structure word heads shows meaning of what it holds: " & text & ", " &
-            labelAt(k) & ", " & joined
+            meaningAt(k) & ", " & joined
       else:
-        expectThat labelAt(k) != joined or sameAt(k) >= 0,
-            "bar that structure word heads repeats no label of bar it holds: " & text & ", " &
-            labelAt(k)
+        expectThat (meaningAt(k).len > 0 or sameAt(k) >= 0) and
+            (meaningAt(k) != joined or sameAt(k) >= 0),
+            "bar that structure word heads shows gloss of its words in place of label of bar " &
+            "it holds, or no label: " & text & ", " & meaningAt(k)
       inc held_checked
   expectThat held_checked >= HELD_LEAST,
       "bars that structure word heads meet floor: " & $held_checked
@@ -932,12 +957,14 @@ proc runSuite() {.async.} =
     let model = current()
     for k in 0..<model.bars.len:
       let same = sameAt(k)
+      expectThat not meaningAt(k).splitWhitespace.anyIt(it in WORDS_GRAMMAR),
+          "label holds no gloss of grammar word: " & text & ", " & meaningAt(k)
       if same < 0:
         for inside in 0..<model.bars.len:
-          if not model.isInside(inside, k) or labelAt(k).len == 0: continue
-          expectThat labelAt(inside) != labelAt(k),
+          if not model.isInside(inside, k) or meaningAt(k).len == 0: continue
+          expectThat meaningAt(inside) != meaningAt(k),
               "bar with no mark of repeat repeats no label of bar it holds: " & text & ", " &
-              labelAt(k)
+              meaningAt(k)
         continue
       inc repeats_checked
       expectThat $labelShown("#editor", k) == "" and model.isInside(same, k) and
@@ -957,6 +984,9 @@ proc runSuite() {.async.} =
     expectThat $labelShown("#editor", bar) == phrase,
         "bar that would repeat shows gloss of its words: " & phrase & ", " &
         $labelShown("#editor", bar)
+    if phrase.len == 0:
+      expectThat bar >= 0 and sameAt(bar) >= 0,
+          "bar whose gloss of words repeats bar it holds shows no label: " & word & ", " & $bar
   # le klani be lo lerfu pe pa cmene na zmadu `LABEL_MOST`
   drawn(cstring(TEXT_LONG).toModel(true), none((int, int, bool)))
   await settled()
