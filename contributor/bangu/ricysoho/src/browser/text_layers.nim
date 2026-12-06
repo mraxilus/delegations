@@ -45,10 +45,11 @@ const  # lo stodi pe le papri
     ## lo ni jbini be re cmene poi zvati pa pagbu be lo ni gapru to `px` toi
     ##   .i le ni jbini cu zmadu le ni jbini be re valsi pe pa cmene
     ##   .i se ki'u bo le prenu na viska re cmene ta'i pa cmene po'o
-  PHRASE_MOST = 60
+  PHRASE_MOST* = 60
     ## lo traji klani be lo lerfu pe pa cmene poi jorne lo selci'a be lo valsi to `#1186` toi
     ##   .i pa cmene poi zmadu cu se katna gi'e fanmo fi `MARK_MORE`
     ##   .i ki'u bo le cmene be pa jufra na zmadu le ni ganra be pa fonxa poi ganra li 390
+    ##   .i le cipra po'u `browser/suite_editor.nim` cu pilno ri
   MARK_MORE = "…"
     ## le cmene be ro pagbu be pa linji poi na traji lo ka clani to `#1186` toi
     ##   .i ri sinxa lo du'u le cmene cu zvati pa drata linji be le se ciska

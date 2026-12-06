@@ -78,7 +78,7 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i lo kunti selci'a cu sinxa lo nu le linji cu ponse le cmene be pa linji poi ke'a vasru
   TEXT_LONG = "ca le zi cerni mi viska la .maikl. noi damva'u bu'u le panka ne'i le cmalu " &
       "daplu ca lo nu mi klama le barda gusta"
-    ## pa selci'a poi le cmene be le jufra pe ke'a cu zmadu `LABEL_MOST`
+    ## pa selci'a poi le cmene be le jufra pe ke'a cu zmadu `PHRASE_MOST`
   WORDS_GRAMMAR = ["abstract", "affirmer", "bridi", "conversion", "joiner", "negator", "ordinal",
       "selbri", "sumti"]
     ## lo glico valsi poi zvati lo selci'a be lo gerna valsi po'o
@@ -102,9 +102,6 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   WRAPPED_LEAST = 10
     ## jdice lo traji cmalu klani be lo linji poi pagbu re linji bu'u `WIDTH_WRAPPED`
     ##   .i `IX.3` cu cpedu ri
-  LABEL_MOST = 60
-    ## lo traji klani be lo lerfu pe pa cmene
-    ##   .i `PHRASE_MOST` pe le papri cu du le namcu po'u li 60
   REPEATS_LEAST = 10
     ## jdice lo traji cmalu klani be lo linji poi ponse le cmene be pa linji poi ke'a vasru
     ##   .i `IX.3` cu cpedu ri
@@ -987,15 +984,15 @@ proc runSuite() {.async.} =
     if phrase.len == 0:
       expectThat bar >= 0 and sameAt(bar) >= 0,
           "bar whose gloss of words repeats bar it holds shows no label: " & word & ", " & $bar
-  # le klani be lo lerfu pe pa cmene na zmadu `LABEL_MOST`
+  # le klani be lo lerfu pe pa cmene na zmadu `PHRASE_MOST`
   drawn(cstring(TEXT_LONG).toModel(true), none((int, int, bool)))
   await settled()
   await rowsStilled()
   var is_cut = false
   for k in 0..<current().bars.len:
     let shown = $labelShown("#editor", k)
-    expectThat shown.runeLen <= LABEL_MOST,
-        "label holds at most " & $LABEL_MOST & " letters: " & shown
+    expectThat shown.runeLen <= PHRASE_MOST,
+        "label holds at most " & $PHRASE_MOST & " letters: " & shown
     if shown.endsWith("…"): is_cut = true
   expectThat is_cut, "label of long sentence stops at cap and ends with …"
   ended "Bar whose label repeats bar it holds shows gloss of its words, or no label"
