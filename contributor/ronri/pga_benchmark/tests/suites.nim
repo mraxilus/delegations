@@ -3938,10 +3938,10 @@ suiteInProc "Internal: Library map":
         "<path class=\"edge\" d=\"M120 0L120 100\"/></g>\n" &
         "<g class=\"route faded\"><path class=\"edge\" d=\"M130 0L130 100\"/></g>\n" &
         "<g class=\"route intended\"><path class=\"edge\" d=\"M225 0L225 100\"/></g>\n"
-        ## Legend, two cells, two boxes and one box library lacks; route of three kinds into dot,
-        ##   and route library intends into box it lacks.
+        ## Hold legend, two cells, two boxes and one box library lacks; route of three kinds into
+        ##   dot, and route library intends into box it lacks.
       suite = "suite \"Internal: Routes\":\n  test \"dot by metric\":\n    check true\n"
-        ## Suite holding test of tested route.
+        ## Hold suite with test of tested route.
     let
       frames = frames(map)
       routes = routes(map)
@@ -4009,7 +4009,7 @@ suiteInProc "Internal: Library map":
         "<path class=\"edge\" d=\"M325 0L325 100\"/></g>\n"
         ## Box library holds with route it intends, box it lacks with two, box it lacks with test.
       suite = "suite \"Internal: Routes\":\n  test \"t\":\n    check true\n"
-        ## Suite holding test of tested route.
+        ## Hold suite with test of tested route.
     let findings = checkRoutes(map, suite, "m.svg")
     checkpoint findings.mapIt(it.message).join("\n")
     check findings.len == 4
@@ -4026,7 +4026,7 @@ suiteInProc "Internal: Library map":
       "<path class=\"edge\" d=\"M100 0L100 200\"/>\n" &
       "<path class=\"hop\" d=\"M200 95L200 105\"/>\n" &
       "<path class=\"edge\" d=\"M200 0L200 50L200 200\"/>\n"
-      ## Legend sample, and line under two lines that pass over it, each with its hop.
+      ## Hold legend sample, and line under two lines that pass over it, each with its hop.
     let crossings = crossings(map)
     check crossings.mapIt(it.point) == @[(100.0, 100.0), (200.0, 100.0)]  # legend skipped
     check crossings.allIt(it.has_hop)
@@ -4062,7 +4062,7 @@ suiteInProc "Internal: Library map":
       "<path class=\"edge\" d=\"M50 900L150 900\"/>\n" &
       "<path class=\"edge\" d=\"M500 600L600 700\"/>\n" &
       "<path class=\"hop\" d=\"M700 700\"/>\n"
-      ## Line under four lines over: one near its end, one whose hop follows it, two close
+      ## Hold line under four lines over: one near its end, one whose hop follows it, two close
       ##   together; then hop on no crossing, and two lines along one another. Second line under
       ##   two lines over: one whose hop runs along line under, one whose hop comes before line
       ##   under. Then two horizontal lines along one another, line off axis, and hop of one point.

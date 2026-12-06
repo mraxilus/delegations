@@ -66,20 +66,20 @@ type  # Define boxes of map, and operations and library state they stand for.
     Intended = "intended"  ## Mark route library intends into box it lacks; nothing builds it yet.
     Faded = "faded"  ## Mark route nothing builds.
   KindFrame* {.pure.} = enum  ## Define which rectangles of map frames read.
-    Box = "box"  ## Box, which line may reach.
-    Cell = "cell"  ## Cell of dashed box, which line may leave.
+    Box = "box"  ## Mark box, which line may reach.
+    Cell = "cell"  ## Mark cell of dashed box, which line may leave.
   Frame* = object  ## Define rectangle of one box or cell of map, where line may end or start.
-    title*: string  ## Text box shows, as `Box.title` reads it.
-    left*, top*, right*, bottom*: float  ## Edges of rectangle, in units of map.
-    is_faded*: bool  ## Map draws box faded.
-    row*: int  ## Line of file where rectangle stands, counted from one.
+    title*: string  ## Hold text box shows, as `Box.title` reads it.
+    left*, top*, right*, bottom*: float  ## Bound rectangle, in units of map.
+    is_faded*: bool  ## Tell whether map draws box faded.
+    row*: int  ## Locate line of file where rectangle stands, counted from one.
   Route* = object  ## Define one route into box: what builds it, and end of each of its lines.
     kind*: KindRoute
-    test*: string  ## Test that builds route; empty unless tested.
-    starts*: seq[(float, float)]  ## First point of each line, where it leaves box or cell.
-    ends*: seq[(float, float)]  ## Last point of each line, where its arrow meets box.
+    test*: string  ## Name test that builds route; empty unless tested.
+    starts*: seq[(float, float)]  ## Locate first point of each line, where it leaves box or cell.
+    ends*: seq[(float, float)]  ## Locate last point of each line, where its arrow meets box.
     formulas*: seq[string]  ## Hold text of each formula on line, tags dropped; builder is none.
-    row*: int  ## Line of file where route opens, counted from one.
+    row*: int  ## Locate line of file where route opens, counted from one.
   Crossing* = object  ## Define point where two lines of map cross, and room around it.
     point*: (float, float)  ## Locate where lines cross, in units of map.
     has_hop*: bool  ## Tell whether hop runs along line over on point, between both lines in file.
