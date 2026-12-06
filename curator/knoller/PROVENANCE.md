@@ -375,8 +375,8 @@ Each check of knoller that the static pass of `curator/audit` reads counts too, 
 - Rejected: a fence as a finding that fails the run. A generated file would then fail every run,
   though its fence is allowed.
 - A fence keeps its lines from the fixers and from the checks of `checkFormatting`. It never keeps
-  them from a check that the static pass reads, since the static pass reads no fence. So a finding
-  of such a check inside a fence fails the run, as it fails the static pass.
+  them from a check of `checkStatic`, since the static pass reads every line for those checks. So
+  a finding of such a check inside a fence fails the run, as it fails the static pass.
 - Rules `comment-form` and `doc-summary` stay checks of `checkFormatting`. The static pass of
   `curator/audit` reads them off fenced lines too (`D1 a` on #443), so a fence keeps its lines.
 - A tab in a string counts as `tab`, since that check reads every tab, and `tab-in-string` names
