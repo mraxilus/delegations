@@ -1550,12 +1550,12 @@ tilde under 𝐐 sits lower, to clear its tail.
 
 The map holds twelve blocks, in the order of the groups of the code, under its legend, and each anti
 table stands under its base. The conformal properties take a block apart from the properties,
-although the code keeps them in one group. The lines of ∧, ∨ and ☆ reach both parts, and each
-layout of one block that a search by hand tried crossed them at least 4 more times.
+although the code keeps them in one group. The lines of ∧, ∨ and ☆ reach both parts. Each layout
+of one block that a search by hand tried crossed these lines at least 4 more times.
 
 Each box holds the symbol that the library gives its operator, as ∧★, and the line into it carries
 its formula, as in Lengyel's figure. Where the library gives no symbol, the box holds the name of
-the operation, as central projection, and its line reads 𝐦 onto 𝐧 = 𝐧 ∨ (𝐦 ∧★ 𝐧). The Architect
+the operation, as central projection. Its line then reads 𝐦 onto 𝐧 = 𝐧 ∨ (𝐦 ∧★ 𝐧). The Architect
 ruled so on 2026-12-06. Under the line stands the function that builds the table. A composite
 operator builds no table, so its line carries no function.
 
@@ -1571,28 +1571,29 @@ its algebra. The two colours are shell tokens for code, so they follow the theme
 Each box takes its own line from each box that it uses, and no two lines join or fork, as the
 Architect asked on 2026-10-17. Each line turns at right angles. The formulas take the form of the
 maths, as Lengyel writes them. So a unary operator, such as ★ in 𝐮★, stands after its operand. An
-interior product is a product with a dual, so its line reads 𝐚 ∨★ 𝐛 = 𝐚 ∨ 𝐛★. The code puts a unary
-operator first and spells ∨★ as one operator, as Nim needs, and the box takes that spelling.
+interior product is a product with a dual, so 𝐚 ∨★ 𝐛 = 𝐚 ∨ 𝐛★ is the formula on its line. The code
+puts a unary operator first and spells ∨★ as one operator, as Nim needs, and the box takes that
+spelling.
 
 Each block takes the boxes of other blocks in dashed boxes above the boxes that they feed, and it
 builds downward from them. In most blocks the dashed boxes stand on the top row. In the interior
-products, the metric and the transitional products stand lower, so that the lines from the bases
-pass above them and cross fewer lines. The cost is a block whose inputs do not stand on one row. The
-boxes from one block share one dashed box, with a cell for each box, as the Architect asked on
+products, the metric and the transitional products stand lower. The lines from the bases then pass
+above them, and cross fewer lines. The cost is a block whose inputs do not stand on one row.
+
+The boxes from one block share one dashed box, with a cell for each box, as the Architect asked on
 2026-10-17. A separate line leaves a dashed box for each box that uses that block. A box of the same
 block is never in a dashed box, since its own line reaches it.
 
 The dashed boxes stand in the order of the blocks, unless another order crosses fewer lines, as in
 the measures. The Architect asked on 2026-12-06 for few crossings, so inside a dashed box the cells
 stand in the order that crosses the fewest lines. The cost is that the top row does not show the
-order in which a block derives its boxes. Where many
-lines leave a cell, the cell is wider, so that its lines leave the cell at least 12 units apart. The
-cost is a top row of uneven cells.
+order in which a block derives its boxes. Where many lines leave a cell, the cell is wider, so that
+its lines leave the cell at least 12 units apart. The cost is a top row of uneven cells.
 
 Each box that the formula of a route uses takes a line into that route, as the Architect ruled on
 2026-12-06. That holds also where the route reaches the box through another input. So the
-antisupport, 𝐮∪ = 𝐮 ∧ (𝐞̄ᵒ ∨ 𝐮★), takes a line from ∧ as well as from ∨, though ∨ derives from ∧.
-A reader then checks the lines of a route against its formula alone.
+antisupport takes a line from ∧ as well as from ∨, though ∨ derives from ∧ in the map. Its formula
+is 𝐮∪ = 𝐮 ∧ (𝐞̄ᵒ ∨ 𝐮★). A reader then checks the lines of a route against its formula alone.
 
 A line that crosses another line passes over it. A hop, a short path in the colour of the page,
 makes a gap in the line under it. The Architect also asked that crossings stand apart and away from
@@ -1611,13 +1612,14 @@ In the transitional products, ∧, ∨ and 𝐮̱ each feed both ⩓ₖ and ⩔�
 row. The top row, those three cells and both boxes then form a K₃,₃, so one line crosses another.
 The line from ★ into ⩓ₖ crosses one more.
 
-In the interior products, ∧ and ∨ each feed one product with ★ and one with ☆. ★ and ☆ share one
-dashed box, so one line from the bases crosses another. The transitional products feed the bulk
-contraction and the dot on the side of ★, and the weight expansion and the antidot on the side of ☆.
-So the line from ⩓ₖ into the bulk contraction crosses the line from 𝐆, and the line from ⩔ₖ into the
-weight expansion crosses the line from 𝔾.
+In the interior products, ∧ and ∨ each feed one product with ★ and one with ☆, four products in
+all. The duals ★ and ☆ share one dashed box, so one line from the bases crosses another. On the side
+of ★, the transitional products feed the bulk contraction and the dot. On the side of ☆, they feed
+the weight expansion and the antidot. So one line that leaves 𝐆 crosses the line from ⩓ₖ into the
+bulk contraction. In the same way, one line that leaves 𝔾 crosses the line from ⩔ₖ into the weight
+expansion.
 
-In the properties, the support and the antisupport each take ∧, ∨ and one cell of the metric, so
+In the properties, the support and the antisupport each take ∧, ∨ and one cell of the metric. So
 their lines interleave on the top row. The line from ∧ into the antisupport crosses the line from ∨
 into the support. The line from ★ into the antisupport crosses the line from 𝐞ᵒ into the support.
 
