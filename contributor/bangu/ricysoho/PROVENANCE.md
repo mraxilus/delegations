@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | a3a3ef5f168c1b68 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 124cef05766e1bb5bb6fa8896b43a50747e9fe6b |
+| Pruned  | b1fc88d80c89747666a8431f6cdff2c084a0a41b |
 
 ni'o ni'o ni'o le vi selgu'a cu selgu'a `contributor` gi'e selkra lo selmi'e be `Architect`
   .i le selmi'e cu dunda pa se zukte po'o le vi selgu'a
@@ -3853,6 +3853,9 @@ ni'o **`Alt+←` .e `Alt+→` cu cuxna le prula'i .a le bavla'i pagbu be le se c
   .i va'o lo nu no pagbu cu se cuxna kei le re batke cu muvdu le korbi fi pa valsi
       Verified by `browser/suite_editor.nim`.
   .i ki'u bo le samtci po'u `macOS` cu pilno `Option+←` mu'i lo nu muvdu fi pa valsi
+  .i ganai le papri cu rivbi le re batke gi le papri cu pilno ri
+      Verified by `browser/suite_editor.nim`.
+  .i ki'u bo le re batke cu rinka lo nu le prula'i papri cu se jarco bu'u `Windows` .e `Linux`
   .i le karda cu ponse le re batke po'u `Earlier part` .e `Later part` mu'i lo degji
 
 ni'o **le papri cu vasru lo lertai pe le papri ge'u zi'e noi selcpa fi lo sorcu pe `delegations` to
@@ -4771,7 +4774,6 @@ ni'o lo namcu cu selmre de'i `2026-11-11` sepi'o le stofanva .e `Intel Xeon` noi
 - ny.mai **le papri pe lo nu ciska**
   .i de'i `2026-12-06` le papri po'u `build/editor.html` cu vasru `6,513,147 bytes` ca `effae35`
       sepi'o `Nim 2.4.0`
-  .i le smuni pe le papri cu vasru `405,917 bytes` ta'i `JSON` ca `c81d0633`
 - ny.mai **lo flalu pe lo nu pixra**
   .i `suites/test_draw.nim` tcidu le 243 selci'a poi bimoi ne'i lo bimei gi'e pagbu le 1941
       selci'a pe le selci'agri
