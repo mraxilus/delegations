@@ -36,6 +36,8 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## pa valsi poi to'e curmi .e le selci'a pe le cimoi pixra pe le pixra be le papri
     ##   .i le gerna cu sisti bu'u le remoi valsi po'u zo cu
   TEXT_CLEAN = "lo mlatu cu klama"  ## le selci'a ba lo nu le papri cu vimcu le srera
+  TEXT_VOCATIVE = "coi la .alis. mi klama"
+    ## pa sumti cu lidne zo coi to `CLL 6.64` toi
   TEXT_OPEN = "mi klama le"
     ## pa jufra poi na mulno to le cimoi pixra toi
     ##   .i zo le cu krasi pa sumti poi na mulno
@@ -244,7 +246,13 @@ proc runSuite() {.async.} =
   await settled()
   expectThat current().places.len > 0 and LABELS_ENGLISH.allIt(it in namesDrawn()),
       "text read after edit keeps names of places"
-  ended "Each bar of sumti in place of bridi carries name of place, and switch takes names away"
+  drawn(cstring(TEXT_VOCATIVE).toModel(true), none((int, int, bool)))
+  await settled()
+  expectThat CAPTIONS[Caption.Addressee][Language.English] in namesDrawn() and
+      LABELS_ENGLISH[0] in namesDrawn(), "sumti after coi names addressee, and bridi keeps places"
+  drawn(cstring(TEXT_CLL).toModel(true), none((int, int, bool)))
+  await settled()
+  ended "Each bar of sumti in place of bridi or after coi carries its name, and switch hides names"
 
   discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $klama & "\"]")).click()
   expectThat chosenKey() == "w" & $klama, "click on klama moves lesson to it"
@@ -386,8 +394,10 @@ proc runSuite() {.async.} =
         "pause before .i moves to line of its sentence"
   expectThat $current().text == TEXT_TAG, "line of sentence leaves text as it was"
   discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $verb & "\"]")).click()
-  expectThat shown("#lesson .kind") == KINDS[Group.Predicate][Language.English] & " · BRIVLA",
-      "card names group and selma'o of word"
+  expectThat shown("#lesson .kind") == KINDS[Group.Predicate][Language.English] & " · brivla",
+      "card names group and class of word"
+  expectThat shown("#lesson tr[data-place=\"3\"] td.filler") == "fi lo zarci",
+      "place keeps tag that puts its sumti there"
   expectThat shown("#lesson .key") == "come", "card gives English gloss of word"
   expectThat shown("#lesson .note") ==
       tagged(Language.English, "fi", "lo zarci", 3, "klama", some("origin")),

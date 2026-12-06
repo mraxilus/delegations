@@ -119,6 +119,9 @@ type  # lo klesi pe lo cmene .e lo batke
     Opens  ## le dizlo pe le batke poi kalri le liste be lo se zukte
     HintPalette  ## le selci'a pe le dizlo pe le liste be lo se zukte
     Copied  ## le selci'a poi cusku lo nu fukpi
+    Addressee
+      ## le cmene be le linji be pa sumti poi lidne pa valsi be `COI` .a `DOI`
+      ##   .i le sumti cu cmene le se tavla to `CLL 6.64` .e `CLL 6.69` toi
 
   Action* {.pure.} = enum  ## pa se zukte poi ponse pa batke ja'i `D5`
     Places  ## jarco ja mipri lo stuzi
@@ -211,6 +214,7 @@ const  # ro cmene .e ro batke
     ["opens this palette", "kalri le vi liste"],
     ["commands and look-up", "se zukte .e lo nu sisku"],
     ["Copied", "se fukpi"],
+    ["addressee", "le se tavla"],
   ]
     ## ro cmene pe le papri ta'i lo glico .e la lojban.
   SHORTCUTS*: array[Action, Shortcut] = [
@@ -328,6 +332,16 @@ func ofBrivla*(language: Language, place: int, spoken: string): string =
   ## le cmene be pa stuzi be pa brivla ne'i lo tanxe be le tricu mu'u `x1 of barda`
   if language == Language.English: "x" & $place & " of " & spoken
   else: "le " & ordinal(place) & " stuzi be zo " & spoken
+
+
+func wordClass*(selmaho: string): string =
+  ## le klesi be pa valsi ne'i le karda to le pamoi pixra toi
+  ##   .i zo brivla .e zo cmene cu valsi gi'e se ciska ta'i lo cmalu lerfu
+  ##   .i ro selma'o cu se ciska ta'i lo barda lerfu to `CLL 2.2` toi
+  case selmaho
+  of "BRIVLA": "brivla"
+  of "CMENE": "cmene"
+  else: selmaho
 
 
 func labeled*(language: Language, place: int, spoken: string, name: Option[string]): string =

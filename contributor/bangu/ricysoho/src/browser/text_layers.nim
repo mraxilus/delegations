@@ -103,6 +103,9 @@ type  # lo klesi pe le se tcidu pe le papri
     words*: seq[Word]
     bars*: seq[BarView]
     places*: seq[PlaceView]  ## ro stuzi poi pa sumti cu zvati ke'a
+    is_placed*: bool
+      ## le se tcidu cu tcidu le stuzi
+      ##   .i va'o lo nu na go'i kei no linji cu ponse lo cmene be lo stuzi
     rows*: int
     nodes*: int  ## lo klani be lo jgena pe le tricu poi na genvla
     sentences*: int  ## lo klani be lo bridi poi no linji cu vasru ke'a
@@ -371,6 +374,7 @@ proc toModel*(text: cstring, is_placed = false, is_structured = false): Model =
     result.bars.add BarView(category: ord(bar.category), first: bar.first, last: bar.last,
         parent: bar.parent, height: bar.height, depth: bar.depth, rule: cstring(bar.rule))
     if bar.category == Category.Bridi and bar.parent < 0: inc result.sentences
+  result.is_placed = is_placed
   for found in (if is_placed: reading.toPlaces else: @[]):
     result.places.add PlaceView(first: found.first, last: found.last, head: found.head,
         place: found.place, position: found.position, unit_first: found.unit.first,
@@ -425,19 +429,36 @@ func placeName(found: PlaceView): Option[string] =
   if found.name == NAME_NONE: none(string) else: some($found.name)
 
 
+func firstTagged(model: Model, found: PlaceView): int =
+  ## le pamoi valsi pe le sumti `found` .e le tcita poi lidne ke'a
+  ##   .i le tcita cu punji le sumti le stuzi mu'u lu fi lo zarci li'u to le pamoi .e le vomoi pixra
+  ##       toi
+  result = found.first
+  for bar in model.bars:
+    if Category(bar.category) == Category.Tagged and bar.last == found.last and
+        bar.first < result: result = bar.first
+
+
 proc placeNames(model: Model): seq[cstring] =
   ## le cmene be ro linji poi pa sumti ke'a cu zvati pa stuzi ne'i le bridi to `isBridiPlace` toi
   ##   .i lo drata linji cu ponse lo kunti selci'a
-  ##   .i ro linji cu go'i va'o lo nu `IS_PLACES` na jetnu
+  ##   .i ro linji cu go'i va'o lo nu `IS_PLACES` .a `Model.is_placed` na jetnu
   ##   .i lo cmene be re stuzi pe pa linji cu se fendi fi `·`
   var shown = newSeq[string](model.bars.len)
-  if IS_PLACES:
+  if IS_PLACES and model.is_placed:
     for found in model.places:
       let bar = model.sumtiBar(found)
       if bar.isNone or not found.basis.isBridiPlace: continue
       let text = labeled(LANGUAGE_SHOWN, found.place, $model.words[found.head].spoken,
           found.placeName)
       shown[bar.get] = if shown[bar.get].len == 0: text else: shown[bar.get] & " · " & text
+    # pa sumti poi lidne pa valsi be `COI` .a `DOI` cu cmene le se tavla to `CLL 6.64` toi
+    for k, bar in model.bars:
+      if Category(bar.category) != Category.Sumti or bar.parent < 0 or shown[k].len > 0: continue
+      let free = model.bars[bar.parent]
+      if Category(free.category) == Category.Free and
+          $model.words[free.first].gloss in ["COI", "DOI"]:
+        shown[k] = CAPTIONS[Caption.Addressee][LANGUAGE_SHOWN]
   for text in shown: result.add cstring(text)
 
 
@@ -927,7 +948,8 @@ proc tabled(view: View, sheet: JsObject, index: int) =
       bar = none(int)
     for found in model.places:
       if found.head != index or found.place != place: continue
-      let text = $model.text.slice(model.words[found.first].s, model.words[found.last].e)
+      let text = $model.text.slice(model.words[model.firstTagged(found)].s,
+          model.words[found.last].e)
       if text notin fillers: fillers.add text
       if bar.isNone: bar = model.sumtiBar(found)
     if fillers.len == 0: row.append spanned("td", "none", said(Caption.NotSaid)).voiced
@@ -1159,7 +1181,7 @@ proc carded(view: View, key: Option[Key]) =
     title.attribute("data-chosen", cstring("w" & $chosen.index))
     titles.append title.lojbanic
     titles.append spanned("span", "kind",
-        cstring(KINDS[group][LANGUAGE_SHOWN] & " · " & $word.gloss)).voiced
+        cstring(KINDS[group][LANGUAGE_SHOWN] & " · " & wordClass($word.gloss))).voiced
     if is_signed:
       # ro valsi poi le sinxa cu sinxa ke'a cu ponse pa smuni to `D3 a` pe `#1101` toi
       for other in model.words:
@@ -1830,7 +1852,7 @@ func shifted*(model: Model, low, high: int, inserted: cstring, text: cstring): M
       is_open: model.is_open, opened: (if model.opened < 0: -1
         elif model.opened >= high: model.opened + d else: min(model.opened, low)),
       rule: model.rule, wanted: model.wanted, expected: model.expected, is_moved: true,
-      nif: model.nif)
+      nif: model.nif, is_placed: model.is_placed)
   var
     index = newSeq[int](model.words.len)
     after = 0
@@ -2581,12 +2603,7 @@ func placement(model: Model, index: int, language: Language): (string, string) =
       best = k
   if best < 0: return ("", "")
   let found = model.places[best]
-  # pa sumti poi pa tcita cu lidne ke'a cu jarco ji'a le tcita to le vomoi pixra toi
-  var first = found.first
-  for bar in model.bars:
-    if Category(bar.category) == Category.Tagged and bar.last == found.last and
-        bar.first < first: first = bar.first
-  ($model.text.slice(model.words[first].s, model.words[found.last].e),
+  ($model.text.slice(model.words[model.firstTagged(found)].s, model.words[found.last].e),
       asPlace(language, found.place, $model.words[found.head].spoken, found.placeName))
 
 

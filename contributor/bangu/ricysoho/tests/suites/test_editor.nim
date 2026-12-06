@@ -150,6 +150,13 @@ suite "Internal: Editor":
         "le gerna cu sisti bu'u le 7moi lerfu · 1 valsi cu srera · 4 valsi · 1 bridi · " &
         "9 jgena · 5 linji"
 
+  test "Word class of card writes brivla and cmene as words, and keeps each selma'o in capitals":
+    check wordClass("BRIVLA") == "brivla"
+    check wordClass("CMENE") == "cmene"
+    check wordClass("KOhA") == "KOhA"
+    check wordClass("LE") == "LE"
+
+
   test "Each group of words has a name in both languages, and no two groups share one":
     for language in Language:
       let names = Group.toSeq.mapIt(KINDS[it][language])

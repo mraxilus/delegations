@@ -19,7 +19,8 @@ import std/[algorithm, asyncjs, jsffi, options, random, sequtils, strutils]
 
 import ../../src/browser/[lessons, text_layers]
 from ../../src/browser/draw import nil
-from ../../src/browser/editor import CAPTIONS, Caption, KINDS, Language, problemTitle
+from ../../src/browser/editor import CAPTIONS, Caption, KINDS, Language, problemTitle,
+    wordClass
 import ../../src/ricysoho/layers
 import ./report
 
@@ -375,8 +376,8 @@ proc runSuite() {.async.} =
             "problem word opens card of its problem: " & $word.text
         continue
       expectThat shownLesson(".titles .title") == expected[0] and shownLesson(".titles .kind") ==
-          KINDS[Group(word.group)][Language.English] & " · " & $word.gloss,
-          "card names word, or digit or sign that stands for it, its group and selma'o: " &
+          KINDS[Group(word.group)][Language.English] & " · " & wordClass($word.gloss),
+          "card names word, or digit or sign that stands for it, its group and class: " &
           $word.text
       expectThat shownLessons(".meaning") == expected[4 .. ^1],
           "word takes meaning native build gives it, for each word of its sign: " & $word.text
