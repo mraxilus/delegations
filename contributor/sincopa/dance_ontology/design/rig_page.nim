@@ -31,7 +31,7 @@ import ./[font_faces, page, twins]
 
 
 const TITLE* = "Simulation"
-  ## Page's own name, after work's name: what browser tab, gallery and heading show.
+  ## Hold page's own name, after work's name: what browser tab, gallery and heading show.
 
 
 const HEAD_BODY = """
@@ -160,12 +160,12 @@ figure.pic.picked { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 
 type
-  Card = object  ## One still card of Reference, as built page holds it.
+  Card = object  ## Define one still card of Reference, as built page holds it.
     id: string
-    asks: seq[string]  ## Questions it stands for, as `design/asks` keys them.
-    classes: string  ## Its own classes, carrying kept and modelled.
-    art: string  ## Inner markup of its drawing, badges and all.
-    caption: string  ## Its caption, whole.
+    asks: seq[string]  ## List questions it stands for, as `design/asks` keys them.
+    classes: string  ## Hold its own classes, carrying kept and modelled.
+    art: string  ## Hold inner markup of its drawing, badges and all.
+    caption: string  ## Hold its caption, whole.
 
 
 func escaped(text: string): string =
@@ -173,7 +173,7 @@ func escaped(text: string): string =
   text.multiReplace(("&", "&amp;"), ("<", "&lt;"), (">", "&gt;"))
 
 func between(text, opener, closer: string; start: int): Option[tuple[at, stop: int]] =
-  ## Where text between one opener and closer after it lies, or none.
+  ## Find where text between one opener and closer after it lies, or none.
   let opener_at = text.find(opener, start)
   if opener_at < 0: return
   let closer_at = text.find(closer, opener_at + opener.len)
@@ -181,13 +181,13 @@ func between(text, opener, closer: string; start: int): Option[tuple[at, stop: i
   some((at: opener_at + opener.len, stop: closer_at))
 
 func attribute(tag, name: string): string =
-  ## One attribute's value off one opening tag.
+  ## Read one attribute's value off one opening tag.
   let span = between(tag, name & "=\"", "\"", 0)
   if span.isNone: "" else: tag[span.get.at..<span.get.stop]
 
 
 func toCards(html: string): Table[string, seq[Card]] =
-  ## Every still card of Reference, by section letter, in page's order.
+  ## Read every still card of Reference, by section letter, in page's order.
   ##   Cards are cut from built page, since drawing there is what was ruled on.
   var
     section = ""
@@ -227,7 +227,7 @@ func toCards(html: string): Table[string, seq[Card]] =
     result.mgetOrPut(section, @[]).add card
 
 func styleSheetReference(html: string): string =
-  ## Reference's own style, so its cards look here as they do there.
+  ## Extract Reference's own style, so its cards look here as they do there.
   var at = 0
   while true:
     let span = between(html, "<style>", "</style>", at)
@@ -285,8 +285,8 @@ proc cardsBody(reference: string, data: JsonNode): string =
 
 
 func folded*(recording: JsonNode): JsonNode =
-  ## Recording as page folds it in: stamp left out, and each twin card as still it names,
-  ## mirrored.
+  ## Read recording as page folds it in: stamp left out, and each twin card as still it names,
+  ##   mirrored.
   result = recording.copy
   if result.hasKey("stamp"): result.delete("stamp")
   result["stills"] = %stillsShown(recording)

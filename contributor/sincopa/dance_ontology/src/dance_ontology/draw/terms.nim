@@ -26,45 +26,46 @@ import std/options
 
 
 type
-  Dancer* {.pure.} = enum  ## Name one of couple.
+  Dancer* {.pure.} = enum  ## Define one of couple.
     Lead, Follow
-  Arm* {.pure.} = enum  ## Name side of body, and so one hand of dancer.
-    Left = "L", Right = "R"  ## Letter is markup's own key: `$` gives it.
-  Level* {.pure.} = enum  ## Name height connection is held at.
-    ## Every level is height (rule 36); which arm passes over which is
-    ##   wrap's business, not level's (rule 38).
-    Low,  ## Below shoulder, about torso.
-    High,  ## Above shoulder, about neck.
-    Above  ## Above head.
-  Modifier* {.pure.} = enum  ## Name what held arm does at its level.
-    Lock,  ## Arm bent behind back (low), or folded at elbow, elbow in front of
-          ## shoulder and hand on top of same shoulder (high; Architect, 2026-10-22).
-    Wrap  ## Arm crossed round front of body, under (low) or
-          ## over (high) dancer's other arm (rule 38).
-  Slot* {.pure.} = enum  ## Name one of three spots hand can settle on side.
-    Front,  ## Slightly towards dancer's own front.
-    Default,  ## Where arm hangs.
-    Back  ## Slightly towards dancer's own back.
-  Whose* {.pure.} = enum  ## Say which dancer's side settling hand lands on.
+  Arm* {.pure.} = enum  ## Define side of body, and so one hand of dancer.
+    Left = "L", Right = "R"  ## Spell each side as markup's own key letter: `$` gives it.
+  Level* {.pure.} = enum  ## Define height connection is held at.
+    ##   Every level is height (rule 36); which arm passes over which is
+    ##     wrap's business, not level's (rule 38).
+    Low,  ## Hold connection below shoulder, about torso.
+    High,  ## Hold connection above shoulder, about neck.
+    Above  ## Hold connection above head.
+  Modifier* {.pure.} = enum  ## Define what held arm does at its level.
+    Lock,  ## Mark arm bent behind back (low), or folded at elbow, elbow in front of
+          ##   shoulder and hand on top of same shoulder (high; Architect, 2026-10-22).
+    Wrap  ## Mark arm crossed round front of body, under (low) or
+          ##   over (high) dancer's other arm (rule 38).
+  Slot* {.pure.} = enum  ## Define one of three spots hand can settle on side.
+    Front,  ## Settle hand slightly towards dancer's own front.
+    Default,  ## Settle hand where arm hangs.
+    Back  ## Settle hand slightly towards dancer's own back.
+  Whose* {.pure.} = enum  ## Define which dancer's side settling hand lands on.
     Own, Other
-  Sends* {.pure.} = enum  ## Say which way round body hold sends its line.
+  Sends* {.pure.} = enum  ## Define which way round body hold sends its line.
     FrontWay, BackWay
-  Settle* = tuple  ## Hold what one lock or wrap does to its hand and its line.
-    whose: Whose  ## Whose side hand settles on.
-    slot: Slot  ## How far round that side it sits.
-    sends: Option[Sends]  ## Which way round body line goes; none where no rule sends it,
-                          ## and line takes short way.
+  Settle* = tuple  ## Define what one lock or wrap does to its hand and its line.
+    whose: Whose  ## Hold whose side hand settles on.
+    slot: Slot  ## Hold how far round that side it sits.
+    sends: Option[Sends]  ## Hold which way round body line goes; none where no rule sends it,
+                          ##   and line takes short way.
 
   Holds* = array[Arm, Option[Arm]]
-    ## What each lead hand holds: follow's own side, where one is held.
-  Levels* = array[Arm, Option[Level]]  ## Level of each held connection, where one has been said.
+    ## Define what each lead hand holds: follow's own side, where one is held.
+  Levels* = array[Arm, Option[Level]]
+    ## Define level of each held connection, where one has been said.
   Modifiers* = array[Arm, Option[Modifier]]
-    ## Whether each connection locks or wraps, where that has been said.
+    ## Define whether each connection locks or wraps, where that has been said.
 
 
 func settleHold*(level: Option[Level], modifier: Option[Modifier]): Option[Settle] =
-  ## Get what this hold does to its hand and its line, where rules 4 and 5, or
-  ## Architect's high lock, say anything.
+  ## Get what this hold does to its hand and its line, where rules 4 and 5, or Architect's
+  ##   high lock, say anything.
   ##   Rules 4 and 5 name *other* hand.  High lock folds arm in front, hand on top
   ##     of same shoulder, so its hand settles in front slot of its own side, and
   ##     no rule sends its line (Architect, 2026-10-22).  Rule 6, which sent it
@@ -91,15 +92,15 @@ func settleHold*(level: Option[Level], modifier: Option[Modifier]): Option[Settl
 
 func isMadeRoundBody*(level: Option[Level], modifier: Option[Modifier]): bool =
   ## Test whether this lock or wrap is made by its line going round body, which rule 7
-  ## asks of every lock and wrap but high lock (rule 41).
+  ##   asks of every lock and wrap but high lock (rule 41).
   ##   High lock folds arm at elbow, elbow in front of shoulder and hand on top of same
   ##     shoulder (Architect, 2026-10-22), so no line round body makes it.
   settleHold(level, modifier).isSome and
     not (level == some(Level.High) and modifier == some(Modifier.Lock))
 
 
-const WRAP_MIN* = 170  ## Least degrees line must hug body for lock or
-                      ## wrap to be one at all.
+const WRAP_MIN* = 170  ## Set least degrees line must hug body for lock or
+                      ##   wrap to be one at all.
   ##   Rule 7 asks for `"no less than just under 1/2 of the circumference"`, of every lock
   ##     and wrap but high lock (rule 41, `isMadeRoundBody`).
   ##   Larger arc of each single hold at each quarter turn of follow falls at 0, 51, 90,

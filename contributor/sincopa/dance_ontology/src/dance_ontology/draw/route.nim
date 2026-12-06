@@ -21,9 +21,9 @@ import ./[body, geometry, style, terms]
 
 
 const
-  ROUTE_COUNT* = 33  ## Points in every emitted reach, so frames can morph.
+  ROUTE_COUNT* = 33  ## Count points in every emitted reach, so frames can morph.
   PASSES_MAX = 240
-    ## Passes walk round both rims may take, for drawing (`taut`) and for rule 7's measure
+    ## Bound passes walk round both rims may take, for drawing (`taut`) and for rule 7's measure
     ##   (`wrapArc`) alike.  Each pass slides each end `RIM_STEP` round its rim, if straight
     ##   stretch still cuts its body.
     ##   One limit, so every lock or wrap that measure admits is one drawing can route.  Longest
@@ -31,92 +31,91 @@ const
     ##     turned 85 degrees, where two ends slide mostly in turn.
 
 type
-  Body* = tuple  ## One dancer, as routing sees them.
+  Body* = tuple  ## Define one dancer, as routing sees them.
     centre: Point
     facing: float
-  WayRound* = tuple  ## How reach sets off round each body: one side or
-                    ## other.
+  WayRound* = tuple  ## Define how reach sets off round each body: one side or
+                    ##   other.
     a, b: float
-  Run* = seq[Point]  ## One unbroken stretch of drawn reach.
-  Ends* = tuple  ## One connection, as routing takes it.
+  Run* = seq[Point]  ## Define one unbroken stretch of drawn reach.
+  Ends* = tuple  ## Define one connection, as routing takes it.
     a, b: Point
     body_a, body_b: Body
 
-  Mark* = tuple  ## Something settled reach must not run through.
+  Mark* = tuple  ## Define something settled reach must not run through.
     centre: Point
     clear: float
 
 const WAYS*: array[4, WayRound] = [
   (1.0, 1.0), (1.0, -1.0), (-1.0, 1.0), (-1.0, -1.0),
-]  ## Four ways reach can set off.  Which one whole move uses is
-  ## settled once, before any of it is drawn -- see `oneWayRound`.
+]  ## List four ways reach can set off.
+  ##   Which one whole move uses is settled once, before any of it is drawn -- see `oneWayRound`.
 
-const BREAK* = 11.0  ## Margin checks and tests allow round break.
-  ## No drawing code reads it: `hidesAt` sizes each gap as shadow of crossing line, about
-  ##   9.5 square on and up to 19.7 at `GRAZING`, and `gapFor` narrows it near hand.
+const BREAK* = 11.0  ## Set margin checks and tests allow round break.
+  ##   No drawing code reads it: `hidesAt` sizes each gap as shadow of crossing line, about
+  ##     9.5 square on and up to 19.7 at `GRAZING`, and `gapFor` narrows it near hand.
 
-const SAME_SPOT* = 0.1  ## Apart from which two meetings are one meeting.
-  ## Point is written to one decimal (`geometry.numeral`), so two meetings this
-  ##   close emit as one place and no picture can tell them apart.
-  ## Duplicate this drops is exact: vertex of one reach lying on other is
-  ##   met by both segments sharing it, at that vertex both times.
-
-const
-  DIAMOND_ROOM* = 24.0  ## How wide diamond that wound pair holds opens at
-                       ## its middle.
-  WIND_NIP = 0.4  ## How far wound pair draws together between its
-                      ## hands, by whole turn.
-    ## Two strands wound round each other pull in where they are wound and
-    ##   are held apart only at their ends, so pair nips in at its middle
-    ##   -- which is also what turns wide flat lens into diamond.  At no
-    ##   wind there is nothing to pull, so it comes on with winding.
-  WIND_NIP_MORE = 0.2  ## And how much further by turn and half.
-    ## Pull does not stop growing at whole turn; only this number's cap
-    ##   did, which left pair drawn as though winding had stopped.
-    ## What it buys is room between two connections where they run
-    ##   alongside each other short of swan: they touched at 1.37 turns,
-    ##   3.35 between their middles where line is 3.4 wide, and Architect
-    ##   read Right as running into other rather than crossing it.
-  BAND_STEPS = 120  ## Points along reach relaxed past marks, before it.
+const SAME_SPOT* = 0.1  ## Set how far apart two meetings may lie and still be one meeting.
+  ##   Point is written to one decimal (`geometry.numeral`), so two meetings this
+  ##     close emit as one place and no picture can tell them apart.
+  ##   Duplicate this drops is exact: vertex of one reach lying on other is
+  ##     met by both segments sharing it, at that vertex both times.
 
 const
-  SWAN_FROM = 1.0  ## Turns of wind past which pair stops sharing its
-                      ## swing evenly between two connections.
-  SWAN_EASE = 7.0  ## How quickly it hands over, as power of way
-                      ## through.
-    ## Well over one, so hand-over is slow at start and quick at end:
-    ##   connection that ends up straight keeps its bend nearly all
-    ##   way to swan, and only gives it up at last.
-    ## It was under one, on grounds that third crossing wanted to arrive
-    ##   early.  Measured, it does not: it arrives at swan either way, and
-    ##   quick hand-over instead collapsed that connection to short stub
-    ##   through middle of walk -- diamond fell apart and swan was built
-    ##   again rather than one opening into other.  Architect called that
-    ##   out, 2026-09-08, and named bend as what was missing.
-  SWAN_DRAW_IN* = 0.65  ## How far snake pulls in against its partner
-                       ## before it opens, as multiple of one connection's own.
-    ## Wind two strands past whole turn and they pull tight on each other
-    ##   before either can wrap other, which is what `WIND_NIP` already
-    ##   says of pair's middle.  Snake does it as whole.
-  SWAN_DRAWS_AT = 3.0  ## How quickly it pulls in, as power of way through.
-  SWAN_SWING* = 1.50  ## And how much swing it carries once opened, on
-                      ## same scale.
-    ## Over one, so snake plainly goes *round* straight connection rather
-    ##   than wobbling beside it (rule 31).
-    ## Width is Architect's, and this is width they had: snake bows 21.9
-    ##   where it bowed 22.0 before this stretch was mended, and 12.8 while
-    ##   it carried no opening at all.
-  SWAN_OPENS_AT = 20.0  ## How late it opens, as power of way through.
-    ## Late, and that is what buys width.  Snake must stay in close where
-    ##   third crossing runs near hand -- around 1.42 turns -- or that
-    ##   crossing is cut by trim and count of them falls.  Opening after
-    ##   that leaves crossing clear of every hand by more than trim reaches,
-    ##   so it is drawn every step of way.
-    ## Cost: snake gains 0.26 of its swing over last hundredth of turn,
-    ##   which is 5.2 of line.  Looked at frame by frame and it reads as
-    ##   loops opening, not as jump.
+  DIAMOND_ROOM* = 24.0  ## Set how wide diamond that wound pair holds opens at
+                       ##   its middle.
+  WIND_NIP = 0.4  ## Set how far wound pair draws together between its
+                      ##   hands, by whole turn.
+    ##   Two strands wound round each other pull in where they are wound and
+    ##     are held apart only at their ends, so pair nips in at its middle
+    ##     -- which is also what turns wide flat lens into diamond.  At no
+    ##     wind there is nothing to pull, so it comes on with winding.
+  WIND_NIP_MORE = 0.2  ## Set how much further it draws together by turn and half.
+    ##   Pull does not stop growing at whole turn; only this number's cap
+    ##     did, which left pair drawn as though winding had stopped.
+    ##   What it buys is room between two connections where they run
+    ##     alongside each other short of swan: they touched at 1.37 turns,
+    ##     3.35 between their middles where line is 3.4 wide, and Architect
+    ##     read Right as running into other rather than crossing it.
+  BAND_STEPS = 120  ## Count points along reach relaxed past marks, before it.
 
-## Five knobs above, `SWAN_EASE` to `SWAN_OPENS_AT`, move where two reaches
+const
+  SWAN_FROM = 1.0  ## Set turns of wind past which pair stops sharing its
+                      ##   swing evenly between two connections.
+  SWAN_EASE = 7.0  ## Set how quickly it hands over, as power of way
+                      ##   through.
+    ##   Well over one, so hand-over is slow at start and quick at end:
+    ##     connection that ends up straight keeps its bend nearly all
+    ##     way to swan, and only gives it up at last.
+    ##   It was under one, on grounds that third crossing wanted to arrive
+    ##     early.  Measured, it does not: it arrives at swan either way, and
+    ##     quick hand-over instead collapsed that connection to short stub
+    ##     through middle of walk -- diamond fell apart and swan was built
+    ##     again rather than one opening into other.  Architect called that
+    ##     out, 2026-09-08, and named bend as what was missing.
+  SWAN_DRAW_IN* = 0.65  ## Set how far snake pulls in against its partner
+                       ##   before it opens, as multiple of one connection's own.
+    ##   Wind two strands past whole turn and they pull tight on each other
+    ##     before either can wrap other, which is what `WIND_NIP` already
+    ##     says of pair's middle.  Snake does it as whole.
+  SWAN_DRAWS_AT = 3.0  ## Set how quickly it pulls in, as power of way through.
+  SWAN_SWING* = 1.50  ## Set how much swing it carries once opened, on
+                      ##   same scale.
+    ##   Over one, so snake plainly goes *round* straight connection rather
+    ##     than wobbling beside it (rule 31).
+    ##   Width is Architect's, and this is width they had: snake bows 21.9
+    ##     where it bowed 22.0 before this stretch was mended, and 12.8 while
+    ##     it carried no opening at all.
+  SWAN_OPENS_AT = 20.0  ## Set how late it opens, as power of way through.
+    ##   Late, and that is what buys width.
+    ##   Snake must stay in close where third crossing runs near hand -- around 1.42 turns -- or
+    ##     that crossing is cut by trim and count of them falls.  Opening after that leaves crossing
+    ##     clear of every hand by more than trim reaches, so it is drawn every step of way.
+    ##   Cost: snake gains 0.26 of its swing over last hundredth of turn,
+    ##     which is 5.2 of line.  Looked at frame by frame and it reads as
+    ##     loops opening, not as jump.
+
+## Note five knobs above, `SWAN_EASE` to `SWAN_OPENS_AT`, move where two reaches
 ##   cross, and they are chosen for that rather than for width alone.
 ##   Short argument says they cannot: it compares two reaches at same
 ##     point along each.  They cross where they hold same *place*, at their
@@ -137,7 +136,7 @@ const
 
 func overArm*(turns: float): Arm =
   ## Get which of lead's arms wound pair keeps on top at first
-  ## crossing, from sign of wind (rules 27, 29).
+  ##   crossing, from sign of wind (rules 27, 29).
   if turns >= 0: Arm.Left else: Arm.Right
 
 
@@ -151,7 +150,7 @@ func isSwanFaceToBack*(holds: Holds): bool =
 
 func straightArm*(turns: float, is_face_to_back: bool): Arm =
   ## Get which connection runs straight through middle of swan while
-  ## other snakes round it (rule 31).
+  ##   other snakes round it (rule 31).
   ##   Loop sets which one, and facing at swan sets loop (Architect, 2026-10-06, issue
   ##     #375).  Face-to-face, pair over at first crossing loops down round arm under, so
   ##     arm under runs straight, as ruled 2026-10-05.  Face-to-back, pair under loops up
@@ -164,19 +163,19 @@ func straightArm*(turns: float, is_face_to_back: bool): Arm =
 
 func wayThrough*(turns: float): float =
   ## Measure how far pair is from whole turn to turn and half: nought at
-  ## one, one at other, so nothing below whole turn is touched.
+  ##   one, one at other, so nothing below whole turn is touched.
   clamp((abs(turns) - SWAN_FROM) / 0.5, 0.0, 1.0)
 
 
 func swanning*(turns: float): float =
   ## Measure how far pair is through hand-over to swan: none up to
-  ## whole turn, all of it at one and one-half turns (rule 31).
+  ##   whole turn, all of it at one and one-half turns (rule 31).
   pow(wayThrough(turns), SWAN_EASE)
 
 
 func windShare*(turns: float, arm: Arm, is_face_to_back: bool): float =
   ## Measure how much of wound pair's swing this connection carries
-  ## (rule 31).
+  ##   (rule 31).
   ##   Evenly to whole turn, so frame, cross and diamond are drawn
   ##     exactly as they were.  Past that, pair cannot keep swinging
   ##     symmetrically -- wind two strands far enough and one pulls taut
@@ -194,40 +193,40 @@ func windShare*(turns: float, arm: Arm, is_face_to_back: bool): float =
       (SWAN_SWING - SWAN_DRAW_IN) * pow(u, SWAN_OPENS_AT)
 
 const
-  BAND_PASSES = 240  ## Turns of pulling tight and pushing clear.
-    ## Enough for band round marks that figure holds to stop moving:
-    ##   pull travels one point per pass, so band of `BAND_STEPS` needs
-    ##   several times its own length to settle end to end.
-  SHOVES = 8  ## Shoves point gets per pass to leave every mark.
-  BAND_PULL = 0.5  ## How far point goes towards its neighbours' middle.
-    ## Half way is most that stays steady; further and band shivers
-    ##   instead of settling.
-  CLEAR_PASSES = 12  ## Times band may be widened to what it left clear.
-    ## Widening mark moves band, which can hand shortfall to
-    ##   mark next door, so settling takes some goes; `checks` measures
-    ##   line that comes out rather than trusting that it did.
-  CLEAR_ENOUGH = 0.01  ## Shortfall small enough to stop widening at.
-    ## One hundredth of unit is one fiftieth of thinnest thing drawn, so
-    ##   band that is this close is as clear as picture can show.
+  BAND_PASSES = 240  ## Count turns of pulling tight and pushing clear.
+    ##   Enough for band round marks that figure holds to stop moving:
+    ##     pull travels one point per pass, so band of `BAND_STEPS` needs
+    ##     several times its own length to settle end to end.
+  SHOVES = 8  ## Count shoves point gets per pass to leave every mark.
+  BAND_PULL = 0.5  ## Set how far point goes towards its neighbours' middle.
+    ##   Half way is most that stays steady; further and band shivers
+    ##     instead of settling.
+  CLEAR_PASSES = 12  ## Bound times band may be widened to what it left clear.
+    ##   Widening mark moves band, which can hand shortfall to
+    ##     mark next door, so settling takes some goes; `checks` measures
+    ##     line that comes out rather than trusting that it did.
+  CLEAR_ENOUGH = 0.01  ## Set shortfall small enough to stop widening at.
+    ##   One hundredth of unit is one fiftieth of thinnest thing drawn, so
+    ##     band that is this close is as clear as picture can show.
 
 const
-  BOW_SWELL = 2.0  ## Where bezier's control point starts, in apexes.
-    ## Twice apex is what puts bezier's own middle on it, so this is
-    ##   least swelling that could clear what hull touched.
-  BOW_MORE = 0.35  ## And how much further out each try reaches.
-  BOW_TRIES = 12  ## Tries before hull is kept after all.
+  BOW_SWELL = 2.0  ## Set where bezier's control point starts, in apexes.
+    ##   Twice apex is what puts bezier's own middle on it, so this is
+    ##     least swelling that could clear what hull touched.
+  BOW_MORE = 0.35  ## Set how much further out each try reaches.
+  BOW_TRIES = 12  ## Count tries before hull is kept after all.
 
 const
-  BEND_MIN = 12.0  ## Degrees turn must add up to before it is bend.
-    ## Under this is wander of curve drawn as `ROUTE_COUNT` straight bits,
-    ##   which nobody reads as change of direction.
-  BEND_COST* = 14.0  ## Line second bend must save to be worth making.
-    ## About width of hand mark: turn reader has to follow should
-    ##   buy at least as much as thing it is going round.
-  SHARP_MAX* = 15.0  ## Degrees at one corner past which bend is break.
-    ## Curve sampled at `ROUTE_COUNT` turns few degrees per corner however far
-    ##   round it goes, so anything this sharp is change of direction made
-    ##   at one point -- which is what rule 24 rules out.
+  BEND_MIN = 12.0  ## Set degrees turn must add up to before it is bend.
+    ##   Under this is wander of curve drawn as `ROUTE_COUNT` straight bits,
+    ##     which nobody reads as change of direction.
+  BEND_COST* = 14.0  ## Set line second bend must save to be worth making.
+    ##   About width of hand mark: turn reader has to follow should
+    ##     buy at least as much as thing it is going round.
+  SHARP_MAX* = 15.0  ## Set degrees at one corner past which bend is break.
+    ##   Curve sampled at `ROUTE_COUNT` turns few degrees per corner however far
+    ##     round it goes, so anything this sharp is change of direction made
+    ##     at one point -- which is what rule 24 rules out.
 
 
 
@@ -289,7 +288,7 @@ func polylineLength*(points: seq[Point]): float =
 
 func trimEnd(points: seq[Point], centre: Point, reach: float): seq[Point] =
   ## Cut path where it leaves hand's own mark, so ink starts on
-  ## mark's border rather than under its middle.
+  ##   mark's border rather than under its middle.
   for i, point in points:
     let curr_distance = distance(point, centre)
     if curr_distance >= reach:
@@ -315,7 +314,7 @@ func reversed(points: seq[Point]): seq[Point] =
 
 func resample*(points: seq[Point], count: int): seq[Point] =
   ## Say same path as `count` evenly spaced points -- one shape for every
-  ## frame of animation, so route can morph instead of jumping.
+  ##   frame of animation, so route can morph instead of jumping.
   var cumulative = @[0.0]
   for i in 0..<points.high:
     cumulative.add cumulative[^1] + distance(points[i], points[i+1])
@@ -339,7 +338,7 @@ func resample*(points: seq[Point], count: int): seq[Point] =
 
 func front*(hand: Point, body: Body): Option[float] =
   ## Get way round rim, from this hand, that heads for its own
-  ## dancer's front.
+  ##   dancer's front.
   ##   Hand's own side turns "front" or "back" into direction by itself,
   ##     so this is whole of what rule naming one has to work out.
   ##   Nothing where hand is dead ahead or dead behind and neither way
@@ -401,7 +400,7 @@ func wrapArc*(ends: Ends, way: WayRound): Option[tuple[a, b: float]] =
 
 func isWrappingEnough*(ends: Ends, level: Option[Level], modifier: Option[Modifier]): bool =
   ## Test whether this hold's line really does go round body far enough to
-  ## be lock or wrap it claims to be (rule 7).
+  ##   be lock or wrap it claims to be (rule 7).
   let asked = wayFor(ends, level, modifier)
   if asked.isNone:
     return false
@@ -426,7 +425,7 @@ func straightReach*(a, b: Point): seq[Point] =
 #[ Settling Past Marks ]#
 
 func alongAt*(points: seq[Point], q: Point): float =
-  ## How far along line point nearest `q` lies.
+  ## Measure how far along line point nearest `q` lies.
   ##   Distance along, not distance away: line that comes back on itself
   ##     passes near same place twice, so nearness alone cannot say
   ##     where on line something is -- which is exactly what snaking
@@ -461,7 +460,7 @@ func nearestOn*(points: seq[Point], q: Point): float =
 
 func bendsIn*(points: seq[Point]): int =
   ## Count separate turns drawn line makes -- what it asks reader to
-  ## follow, rather than how many corners it happens to be drawn from.
+  ##   follow, rather than how many corners it happens to be drawn from.
   ##   Bend is sustained turn one way round: it counts once its corners
   ##     have added up to `BEND_MIN`, however many of them there were, so
   ##     long smooth arc is one bend and not thirty.
@@ -504,7 +503,7 @@ func bendsIn*(points: seq[Point]): int =
 
 func sharpestIn*(points: seq[Point]): float =
   ## Measure worst break in drawn line: most it turns at any one
-  ## of its corners (rule 24).
+  ##   of its corners (rule 24).
   ##   Curve drawn as `ROUTE_COUNT` straight bits turns slightly at every one
   ##     of them; corner turns much at one.  So sharpest corner, and
   ##     not total turning, is what tells break from bend.
@@ -519,7 +518,7 @@ func sharpestIn*(points: seq[Point]): float =
 
 func crestReach*(points: seq[Point]): tuple[at, offset: float] =
   ## Say where drawn reach stands furthest off its own chord, and how far
-  ## (rule 24).
+  ##   (rule 24).
   ##   `at` is fraction of chord that happens at, `offset` is how far off it
   ##     reach has got there.
   ##   Sharpest corner says how hard reach turns at one place.  This says
@@ -553,7 +552,7 @@ func readingCost*(points: seq[Point]): float =
 
 func letGo*(a, b: Point; marks: seq[Mark]; side: float): seq[Point] =
   ## Route settled reach as string pulled taut past marks in its
-  ## way, and straight everywhere else (rule 22).
+  ##   way, and straight everywhere else (rule 22).
   ##   Line through hand cell it does not end on says that hand is
   ##     held; line through chevron hides facing.  So line is
   ##     band, pinned at two hands, that no mark may be inside.
@@ -586,9 +585,9 @@ func letGo*(a, b: Point; marks: seq[Mark]; side: float): seq[Point] =
     across = (-along[1], along[0])
 
   func asDrawn(points: seq[Point]): seq[Point] =
-    ## One way past marks, cut back to hands' own edges and sampled
-    ## as every reach is, so any two of them can be compared -- and so
-    ## animation can morph between one and wrapping reach.
+    ## Cut one way past marks back to hands' own edges and sample it
+    ##   as every reach is, so any two of them can be compared -- and so
+    ##   animation can morph between one and wrapping reach.
     let reach = min(HAND_RADIUS + CAP, span / 3)
     var cut = trimEnd(points, a, reach)
     cut = reversed(trimEnd(reversed(cut), b, reach))
@@ -596,12 +595,12 @@ func letGo*(a, b: Point; marks: seq[Mark]; side: float): seq[Point] =
 
   func placed(x, y: float): Point =
     ## Put point back where it belongs: so far along chord, so far off
-    ## it.
+    ##   it.
     (a.x + along[0] * x + across[0] * y, a.y + along[1] * x + across[1] * y)
 
   func bowedPast(asked: seq[Mark], side: float): seq[Point] =
-    ## One-bend way past everything: single curve pinned at two
-    ## hands and held to one side of chord (rules 23 and 24).
+    ## Draw one-bend way past everything: single curve pinned at two
+    ##   hands and held to one side of chord (rules 23 and 24).
     ##   Marks are read as sky-line first: how far out string would
     ##     have to be at each step to clear everything reaching that far.
     ##     Its upper hull is taut string on that side -- shortest
@@ -658,7 +657,7 @@ func letGo*(a, b: Point; marks: seq[Mark]; side: float): seq[Point] =
     let at = span * float(apex) / float(BAND_STEPS)
 
     func curveWith(swell: float): seq[Point] =
-      ## Bezier from hand to hand over control point this far out.
+      ## Draw bezier from hand to hand over control point this far out.
       let hold = placed(at, side * swell * sky[apex])
       for step in 0..BAND_STEPS:
         let
@@ -680,8 +679,8 @@ func letGo*(a, b: Point; marks: seq[Mark]; side: float): seq[Point] =
         return curve
 
   func drawnOver(asked: seq[Mark]): seq[Point] =
-    ## Shortest way past marks: band let go from straight line
-    ## and left to settle.
+    ## Find shortest way past marks: band let go from straight line
+    ##   and left to settle.
     var band: seq[Point]
     for step in 0..BAND_STEPS:
       band.add placed(span * float(step) / float(BAND_STEPS), 0.0)
@@ -725,7 +724,7 @@ func letGo*(a, b: Point; marks: seq[Mark]; side: float): seq[Point] =
     band
 
   func sagged(asked: seq[Mark], length: float): seq[Mark] =
-    ## Same marks, each grown by how deep drawn chord across it cuts.
+    ## Grow each mark by how deep drawn chord across it cuts.
     let step = length / float(ROUTE_COUNT - 1)
     for mark in asked:
       result.add (mark.centre, mark.clear + step * step / (8 * mark.clear))
@@ -751,7 +750,7 @@ func letGo*(a, b: Point; marks: seq[Mark]; side: float): seq[Point] =
 
 
 const SIDES* = [0.0, 1.0, -1.0]
-  ## Where settled reach may be let go from, shortest first (rule 23).
+  ## List where settled reach may be let go from, shortest first (rule 23).
 
 
 
@@ -761,7 +760,7 @@ func wound*(
   a, b: Point; across: Point; phi_a, sweep: float; radius = BODY_RADIUS; share = 1.0
 ): seq[Point] =
   ## Route one reach of wound pair: shadow wound arm casts from
-  ## above (rules 27 and 28).
+  ##   above (rules 27 and 28).
   ##   Two held hands sit on their own bodies' rims, one body's radius off
   ##     pair's axis, and winding pair carries them round that axis.
   ##     From above all that is left of going round is how far off axis
@@ -810,7 +809,7 @@ func wound*(
 
 func clearedReach*(a, b: Point; marks: seq[Mark]): seq[Point] =
   ## Route settled reach plainest way past marks it does not join
-  ## (rules 22 and 23).
+  ##   (rules 22 and 23).
   ##   Band let go from straight line finds *shortest* way past
   ##     marks -- which can be weave, one mark passed on left and
   ##     next on right, and reader has to follow every one of
@@ -881,19 +880,19 @@ func crossings*(one, other: seq[Point]): seq[Point] =
 
 
 const
-  DAYLIGHT = LINK_WIDTH * 2 / 5  ## Space left between cut end and what it
-                            ## passes under.
-    ## Two fifths of stroke either side.  At none, cut ends sit against
-    ##   thing they pass beneath and break reads as touch rather than as
-    ##   clearance; at half stroke or more, gap opens past what it hides
-    ##   and reads as hole in line again.
-    ## Settled by looking (rules 33 to 35): swan and diamond were drawn
-    ##   side by side at four clearances and Architect chose between
-    ##   third of stroke and half of it.
-  GRAZING = 0.25  ## Least sine of crossing angle break is sized from.
-    ## Two reaches meeting almost head on hide unbounded length of one
-    ##   another; gap that long is hole in picture, so angle is floored
-    ##   and grazing pair takes widest break drawing will draw.
+  DAYLIGHT = LINK_WIDTH * 2 / 5  ## Leave space between cut end and what it
+                            ##   passes under.
+    ##   Two fifths of stroke either side.
+    ##   At none, cut ends sit against thing they pass beneath and break reads as touch rather than
+    ##     as clearance; at half stroke or more, gap opens past what it hides and reads as hole in
+    ##     line again.
+    ##   Settled by looking (rules 33 to 35): swan and diamond were drawn
+    ##     side by side at four clearances and Architect chose between
+    ##     third of stroke and half of it.
+  GRAZING = 0.25  ## Set least sine of crossing angle break is sized from.
+    ##   Two reaches meeting almost head on hide unbounded length of one
+    ##     another; gap that long is hole in picture, so angle is floored
+    ##     and grazing pair takes widest break drawing will draw.
 
 func headingAt(points: seq[Point], at: Point): float =
   ## Say which way reach is going where it passes nearest this point.
@@ -967,7 +966,7 @@ func alongPoints(points: seq[Point]): seq[float] =
 
 func atAlong(points: seq[Point], along: seq[float], want: float): Point =
   ## Get point this far along reach, reading between two samples where it
-  ## falls between them.
+  ##   falls between them.
   for i in 0..<points.high:
     if along[i+1] >= want:
       let step = along[i+1] - along[i]
@@ -1084,7 +1083,7 @@ func oneWayRound*(frames: seq[Ends]): WayRound =
 
 func splitAt*(runs: seq[Run], midpoint: Point): tuple[near, far: seq[Run]] =
   ## Cut reach in two at point nearest `midpoint`, so it can be drawn in two
-  ## shades that meet there.
+  ##   shades that meet there.
   ##   Two halves share that point, so join is join and not gap;
   ##     and any break over-and-under crossing has already cut stays cut,
   ##     because runs are split rather than rebuilt.
@@ -1107,7 +1106,7 @@ func splitAt*(runs: seq[Run], midpoint: Point): tuple[near, far: seq[Run]] =
 
 func smoothed*(run: Run): string =
   ## Say run of points as one smooth curve instead of chain of straight
-  ## bits (rule 35).
+  ##   bits (rule 35).
   ##   Reach is stored as `ROUTE_COUNT` points because that is what lets it
   ##     morph, and drawn between them it is polygon.  Where it hardly
   ##     turns nobody can tell; where it turns hard -- swan's lobes, which

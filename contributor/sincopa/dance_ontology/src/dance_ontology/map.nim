@@ -1,5 +1,5 @@
 ## Draw whole ontology as one picture: frames as places, moves as
-## ways between them.
+##   ways between them.
 ##
 ##   Graph is laid out in rows by how many connections frame carries,
 ##     which makes direction of move readable from drawing alone:
@@ -40,23 +40,23 @@ import ./draw/[style, terms]
 
 const
   MAP_WIDTH* = 780
-    ## Width map's `viewBox` asks for.
+    ## Set width map's `viewBox` asks for.
     ##   `--wide` in Explorer's style sheet (`pages/app/index.html`) is not derived from it:
     ##     it is least width style sheet keeps for `.map`, 620px, plus page's margins.
   MAP_HEIGHT* = 570
-    ## Measured, not chosen: tallest drawing gets in any of
-    ## states it can be read in.
+    ## Set height, measured, not chosen: tallest drawing gets in any of
+    ##   states it can be read in.
     ##   Compound moves hang below their own row, and row that has none
     ##     of them is now bottom one, so turning tower up right
     ##     way left old height carrying eighty pixels of nothing.
   MARGIN = 44
   ROW_Y = [510, 265, 70]
-    ## Row for each number of connections frame can carry.
+    ## Place row for each number of connections frame can carry.
     ##   Descending, because tower is built upwards: hold nothing and
     ##     you are at bottom, hold both hands and you are at top.
-  NODE_WIDTH* = 74  ## Width frame's picture is drawn at on map.
-  NAME_RISE = 12  ## Distance from top of picture up to its name.
-  ARC_DIP = 100  ## How far curve of compound move hangs below row it joins.
+  NODE_WIDTH* = 74  ## Set width frame's picture is drawn at on map.
+  NAME_RISE = 12  ## Set distance from top of picture up to its name.
+  ARC_DIP = 100  ## Set how far curve of compound move hangs below row it joins.
 
 
 const NODE_ORDER* = ["--.", "-r.", "l-.", "-l.", "r-.", "lrL", "lrR", "rl."]
@@ -69,7 +69,7 @@ const NODE_ORDER* = ["--.", "-r.", "l-.", "-l.", "r-.", "lrL", "lrR", "rl."]
 
 
 type
-  Bounds* = tuple[x, y, width, height: int]  ## Room something takes up in drawing.
+  Bounds* = tuple[x, y, width, height: int]  ## Define room something takes up in drawing.
 
 
 func rowFrame(target: Frame): int = target.countHolds
@@ -125,7 +125,7 @@ const
   COLOUR_INK = "var(--ink, #1a1f1e)"
   COLOUR_DIM = "var(--dim, #6b716e)"
   LABEL_FONT = "font: 11px 'Noto Sans', ui-sans-serif, system-ui, sans-serif"
-  LINE_HEIGHT* = 12  ## Height of one line of stacked name.
+  LINE_HEIGHT* = 12  ## Set height of one line of stacked name.
   NAME_FONT = "font: 11px 'Noto Sans', ui-sans-serif, system-ui, sans-serif"
 
 
@@ -271,9 +271,9 @@ func frameBounds*(): seq[Bounds] =
 
 const
   LABEL_ALONGS = [62, 44, 76, 34, 86, 26, 53, 69, 39, 81, 30, 90]
-    ## Places along line where name will sit, in hundredths, in order of preference.
+    ## List places along line where name will sit, in hundredths, in order of preference.
   LABEL_ASIDES = [0, -26, 26, -48, 48, -72, 72, -96, 96]
-    ## Distances name may be nudged off its line, if nowhere on it is clear.
+    ## List distances name may be nudged off its line, if nowhere on it is clear.
     ##   Naming every line rather than only ones underfoot means ten
     ##     names in drawing that used to hold three, and at one fixed
     ##     place along they land on top of each other where lines
@@ -285,13 +285,13 @@ const
 
 
 const
-  LABEL_AIR = 5  ## Daylight between line's cut end and bounds of name that cut it.
-  LONG_ENOUGH = 999  ## Dash longer than any line on map, for stretch after gap.
+  LABEL_AIR = 5  ## Leave daylight between line's cut end and bounds of name that cut it.
+  LONG_ENOUGH = 999  ## Set dash longer than any line on map, for stretch after gap.
 
 
 func gapAt(start_x, start_y, end_x, end_y: int; bounds: Bounds): Option[(int, int)] =
   ## Get where name's bounds cross its own line: how far line runs before
-  ## break, and how long break is.
+  ##   break, and how long break is.
   ##   Nothing, where name sits clear of line -- which is what
   ##     `placeLabel` arranges whenever it can find room -- and typed
   ##     absence rather than zero reader must know to test for.
@@ -454,7 +454,7 @@ func edge(
 
 func arcName(a, b: Frame; standing: Option[Frame]): string =
   ## Name compound move that curve stands for, and hand it moves where it
-  ## can.
+  ##   can.
   ##   Stood on one end, curve has direction like any other line, so it
   ##     can be named for move away from reader -- hand and all.
   ##   Stood on neither, it is one drawing of move that can be led either
@@ -502,7 +502,7 @@ func arc(
     halfway_y = (first_control_y + second_control_y) div 2
 
   func ink(side: Option[Side]): string =
-    ## Half's own arm's ink, or quiet ink where no arm acts.
+    ## Pick half's own arm's ink, or quiet ink where no arm acts.
     if side.isSome: armColour(side.get) else: COLOUR_DIM
 
   var curve = "<g class=\"join" & lit & "\">" &
@@ -607,7 +607,7 @@ const WIDE_TEMPO* = Tempo(
 
 func renderMap*(here: Option[Frame], motion = Motion.Still, taken = none(Frame)): string =
   ## Draw graph, with couple standing on one frame if they are
-  ## dancing.
+  ##   dancing.
   ##   While move is being made this is drawn as frame being *reached*
   ##     will have it, with whatever that changes fading from how frame
   ##     being left had it.  Mark is exception: it starts where

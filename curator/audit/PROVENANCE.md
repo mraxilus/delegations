@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 237d62992298dca8 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | c8429f9f1917bada8f597879380611e0a79d70ca |
+| Pruned  | 9d7db23ffbb1f79a736d2daa3fe1413277060ff6 |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -519,14 +519,27 @@ narrates, and the length of a section does.
 
 **The header may carry a `Pruned` row that names the commit before the last prune.** The check
 reads the form of that row, 7 to 40 hex digits. Koch reads its existence from `git log` on the
-file itself, under `check-files` and `check`. That needs a full clone. A shallow one has no
-such log, so the `check-files` job fetches every commit.
+file itself, under `check-files` and `check`. A shallow clone has no such log, so the
+`check-files` job fetches every commit. Where the branch holds its base, the chain of rows from the
+row must reach the commit that the row of the base names. So it passes each prune of the base
+(#1208).
 
+- Rejected: a bound by ancestry alone. A later edit that keeps the row of the branch passes it,
+  and its chain skips each prune of the base.
+- A branch that lacks its base takes no bound. It has lost nothing yet, and the row of the base is
+  not in its log. `koch check` judges its merge with the base before each push.
 - Rejected: a split of a long provenance file into files by subsystem. The checker names one
   `PROVENANCE.md` for each project, and the stamp lives in its header. History is git's, and
   the row says where.
 - Cost: line forms, and never a Markdown parse. A heading inside an HTML comment counts, and
   front matter is not skipped. No governed provenance file carries either.
+- Cost: one `git show` and two `merge-base` for each step of the chain, and one `merge-base` for
+  HEAD. A commit that a shallow clone lacks passes that bound.
+- Cost: a branch that prunes lines that its base lacks, and then merges a base that pruned too,
+  holds no chain that reaches both prunes. So such a branch makes its prune after the merge.
+- Verified by `suites/test_audit.nim` on a throwaway repository. After the base prunes, a row that
+  a merge of the base keeps from its branch is a finding. So is a later edit that keeps that row.
+  A row whose chain reaches the row of the base passes, and so does a branch that lacks its base.
 
 **The log of a record follows renames where the plain log misses the row.** A move of a project
 carries its records to a new path, and a `Pruned` row may name a commit from before the move. So
@@ -2367,8 +2380,7 @@ package and the module that imports it.
 - Verified by `suites/test_imports.nim`, for the case as found and its domain. The domain is the
   standard library, and modules of the project by path, by bare name and by `include`. It is also a
   cycle, a name of a package, a `pkg/` name, a file the tree lacks, and a module of another project.
-- Cost: inside one process, the check of drivers took 47 ms, 40 ms and 40 ms over the tree, as
-  Figures gives. Figures also gives the pair for the static pass.
+- Cost: inside one process, the check of drivers took 47 ms, 40 ms and 40 ms over the tree.
 
 ## Scoped checks
 
@@ -4866,18 +4878,6 @@ Nim 2.4.0, on a four-core Intel Xeon 2.10 GHz container, timed with `date +%s.%N
   The words of a document are read at its first quote and not before, since most documents are
   cited by heading alone (Article VII.3).
 
-**The checks of imports cost about a fifth of a second of the static pass.** Warm
-`koch check-files` took a median of 12.60 s at `22dd79185`, which holds the checks. It took 12.47 s
-at `b033bae0d`, inside the spread of each set of three runs. The runs alternated on 2026-11-16, with
-Nim 2.4.0 on the container above, timed with `date +%s.%N`. Inside one process on 2026-11-15, timed
-with `std/monotimes`, the check of paths took about 180 ms, and that of drivers about 40 ms.
-
-**A branch that changes the checker costs one project, and not every project.** `koch
-list-projects` holds one row on such a branch, so `koch check` runs the suites of `curator/audit`
-and the static pass alone. A change to records alone costs the static pass, and a change to one
-project adds its suites. An unscoped run pays every project. On 2026-09-24 with Nim 2.2.12, such a
-branch took 5.07 s warm against 32.9 s unscoped, and no later figure gives the pair.
-
 **The second tree costs a build of koch where the checker moved, and no time that shows warm.**
 Measured on 2026-11-15, in a throwaway clone at `d4e302682`, on the four-core Intel Xeon 2.10 GHz
 container, with Nim 2.4.0 and `date +%s.%N`. The branch changed one record, so no suite ran.
@@ -4893,10 +4893,6 @@ at a load average from 0.5 to 1.0.
 
 - The warm rounds alternated, each form with a cache of its own. The gap between the two forms
   lies inside the spread of each.
-- The build of koch alone took 8.9 s with an empty cache, and 4.0 s with a warm one.
-- The git steps of the merge took 0.02 s to 0.03 s in three runs, on a second tree that exists.
-  They are `merge-tree`, `commit-tree`, the forced checkout and the clean. `worktree add` took
-  0.29 s to 0.38 s in three runs.
 - Unmeasured: a first run that restores the state of a project in the second tree. It costs once
   what that restore costs in the checkout.
 

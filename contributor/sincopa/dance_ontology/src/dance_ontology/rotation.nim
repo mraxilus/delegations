@@ -1,4 +1,4 @@
-## Model rotation axis of ontology, which is not finished.
+## Describe rotation axis of ontology, which is not finished.
 ##
 ## Workbook has twelve turn sheets, one for each combination of who turns
 ## (lead or follow), which way (left or right) and how far (half, one, or
@@ -52,74 +52,74 @@ import ./frame
 #[ Concepts ]#
 
 type
-  Dancer* {.pure.} = enum  ## Name two roles, which rotate independently.
+  Dancer* {.pure.} = enum  ## Define two roles, which rotate independently.
     Lead, Follow
 
-  Level* {.pure.} = enum  ## Name height arm is carried at.
-    ## Every level is height (rule 36 in `design/rules`): low is below
-    ## shoulder about torso, high above it about neck, above is over head.
-    ## Earlier reading had low and high relative -- which arm lies over which
-    ## -- and that was wrong: over-under of two arms is what *wrap* says
-    ## (under other arm low, over it high), not what level says.
-    Low,  ## Below shoulder, about torso.
-    High,  ## Above shoulder, about neck.
-    Above  ## Above head, on axis couple turns about.
+  Level* {.pure.} = enum  ## Define height arm is carried at.
+    ##   Every level is height (rule 36 in `design/rules`): low is below
+    ##     shoulder about torso, high above it about neck, above is over head.
+    ##   Earlier reading had low and high relative -- which arm lies over which
+    ##     -- and that was wrong: over-under of two arms is what *wrap* says
+    ##     (under other arm low, over it high), not what level says.
+    Low,  ## Carry arm below shoulder, about torso.
+    High,  ## Carry arm above shoulder, about neck.
+    Above  ## Carry arm above head, on axis couple turns about.
 
-  Way* {.pure.} = enum  ## Name which way dancer turns, seen from above.
+  Way* {.pure.} = enum  ## Define which way dancer turns, seen from above.
     Clockwise,
     Anticlockwise
 
-  About* {.pure.} = enum  ## Name what dancer turns around.
-    Axis,  ## Their own, so their facing changes where they stand.
-    Orbit  ## Couple's centre of mass, so they travel around it.
+  About* {.pure.} = enum  ## Define what dancer turns around.
+    Axis,  ## Turn around their own axis, so their facing changes where they stand.
+    Orbit  ## Turn around couple's centre of mass, so they travel around it.
 
-  BodySite* {.pure.} = enum  ## Name place on body arm rests on or wraps around.
+  BodySite* {.pure.} = enum  ## Define place on body arm rests on or wraps around.
     Waist, Torso, Shoulder, Neck
 
-  Blocker* {.pure.} = enum  ## Name what stops arm carrying any more twist.
-    Wrap,  ## Arm is carried across front of body.
-    Lock  ## Arm is carried behind line of body.
+  Blocker* {.pure.} = enum  ## Define what stops arm carrying any more twist.
+    Wrap,  ## Mark arm carried across front of body.
+    Lock  ## Mark arm carried behind line of body.
 
-  HalfTurns* = int  ## Count rotation in half turns, granularity workbook uses.
+  HalfTurns* = int  ## Define count of rotation in half turns, granularity workbook uses.
 
-  Turn* = object  ## Hold one rotation of couple, one entry for each dancer.
-    turns*: array[Dancer, HalfTurns]  ## Half turns, positive to that dancer's right.
+  Turn* = object  ## Define one rotation of couple, one entry for each dancer.
+    turns*: array[Dancer, HalfTurns]  ## Count half turns, positive to that dancer's right.
 
-  Contact* = object  ## Hold one lead hand resting on follow's body.
-    side*: Side  ## Lead hand that rests.
-    where*: BodySite  ## Place it rests on.
+  Contact* = object  ## Define one lead hand resting on follow's body.
+    side*: Side  ## Name lead hand that rests.
+    where*: BodySite  ## Name place it rests on.
 
-  FrameState* = object  ## Hold frame together with rotation stored in it.
+  FrameState* = object  ## Define frame together with rotation stored in it.
     frame*: Frame
-    level*: array[Side, Level]  ## Height each arm is carried at.
-    contact*: Option[Contact]  ## Hand resting on follow's body, which stops turn.
-    twist*: HalfTurns  ## Follow's rotation less lead's, in half turns.
+    level*: array[Side, Level]  ## Hold height each arm is carried at.
+    contact*: Option[Contact]  ## Hold hand resting on follow's body, which stops turn.
+    twist*: HalfTurns  ## Hold follow's rotation less lead's, in half turns.
 
-  QuarterTurns* = int  ## Count rotation in quarter turns, grain facing needs.
+  QuarterTurns* = int  ## Define count of rotation in quarter turns, grain facing needs.
 
-  Seen* {.pure.} = enum  ## Name where dancer sees other, from their own front.
-    ## Quarter turns clockwise, so turning on spot steps through them in order.
+  Seen* {.pure.} = enum  ## Define where dancer sees other, from their own front.
+    ##   Quarter turns clockwise, so turning on spot steps through them in order.
     Ahead, Right, Behind, Left
 
-  Facing* {.pure.} = enum  ## Name sixteen states two dancers stand in to one another.
-    ## One is read off where each sees other (`facing`), which is side each turns
-    ##   to other: face, starboard, back or port.  Name gives Lead's side, then
-    ##   Follow's (`name`), as `GLOSSARY.md` does.
+  Facing* {.pure.} = enum  ## Define sixteen states two dancers stand in to one another.
+    ##   One is read off where each sees other (`facing`), which is side each turns
+    ##     to other: face, starboard, back or port.  Name gives Lead's side, then
+    ##     Follow's (`name`), as `GLOSSARY.md` does.
     ##   Lead's side runs slowest, each in order `Seen` runs, so state is its index.
     FaceToFace, FaceToStarboard, FaceToBack, FaceToPort,
     StarboardToFace, StarboardToStarboard, StarboardToBack, StarboardToPort,
     BackToFace, BackToStarboard, BackToBack, BackToPort,
     PortToFace, PortToStarboard, PortToBack, PortToPort
 
-  Refusal* {.pure.} = enum  ## Say what stops turn that cannot be taken.
-    Hold,  ## What joins couple cannot give that much turn away.
-    Arm  ## Arm cannot carry that much, wherever it has wound up.
+  Refusal* {.pure.} = enum  ## Define what stops turn that cannot be taken.
+    Hold,  ## Refuse turn, since what joins couple cannot give that much turn away.
+    Arm  ## Refuse turn, since arm cannot carry that much, wherever it has wound up.
 
-  Offer* = object  ## Hold one turn out of frame state, taken or refused.
-    who*: Dancer  ## Dancer who turns; other holds their facing.
-    amount*: HalfTurns  ## Half turns, positive to that dancer's right.
-    to*: FrameState  ## Where it lands, or would land if it could.
-    refused*: Option[Refusal]  ## Why it cannot be taken, where it cannot.
+  Offer* = object  ## Define one turn out of frame state, taken or refused.
+    who*: Dancer  ## Name dancer who turns; other holds their facing.
+    amount*: HalfTurns  ## Count half turns, positive to that dancer's right.
+    to*: FrameState  ## Hold where it lands, or would land if it could.
+    refused*: Option[Refusal]  ## Say why it cannot be taken, where it cannot.
 
 
 const
@@ -149,8 +149,8 @@ const
     ##     prints its answers in `The floor's claim` and `Both hands held`.  Where
     ##     row disagrees with floor, ruling is Architect's.
   CAPACITY_ARM* = 2
-    ## Hold full turn while arm is anywhere else.  Measured for low lock;
-    ## assumed for two high ones, which is next thing to dance.
+    ## Hold full turn while arm is anywhere else.
+    ##   Measured for low lock; assumed for two high ones, which is next thing to dance.
     ##   Jointed-arm simulation is witness, not derivation: `simulation/verdicts.md` prints
     ##     its answers in `The floor's claim` and `Both hands held`.  Where row disagrees
     ##     with floor, ruling is Architect's.
@@ -165,7 +165,7 @@ func isFacing*(twist: HalfTurns): bool = twist mod 2 == 0
 
 func crossedSite*(side: Side, twist: HalfTurns): Site =
   ## Get follow hand this lead hand reaches only across midline, after
-  ## rotation.
+  ##   rotation.
   ##
   ## This is whole of hand-to-hand model's dependence on rotation.  At half
   ## turn follow has turned their back, so hand that was across midline is
@@ -183,7 +183,7 @@ func parallelSite*(side: Side, twist: HalfTurns): Site =
 #[ Facings ]#
 
 const SIDES: array[Seen, string] = ["Face", "Starboard", "Back", "Port"]
-  ## Glossary's word for side dancer turns to other, by where they see other.
+  ## Hold glossary's word for side dancer turns to other, by where they see other.
   ##   Port and starboard name sides of body, so facing never reads as hold,
   ##     such as `Right-to-left`.
 
@@ -278,7 +278,7 @@ func fromNeutral*(state: FrameState, twist: HalfTurns): HalfTurns =
 
 func capacity*(state: FrameState): HalfTurns =
   ## Get how far from neutral frame state can stand before couple must change it
-  ## (`fromNeutral`).
+  ##   (`fromNeutral`).
   ##
   ## Hand on follow's body gives no turn away: it is already around them.
   ## This is what closed position is, and it is why follow's turn out of it
@@ -374,12 +374,12 @@ func around*(blocker: Blocker, level: Level): Option[BodySite] =
 
 func rest*(target: Frame): FrameState =
   ## Get frame state of frame that has not turned, which is where hand-to-hand
-  ## ontology lives.
+  ##   ontology lives.
   FrameState(frame: target, level: [Level.Low, Level.Low], contact: none(Contact), twist: 0)
 
 
 func rests*(state: FrameState, side: Side, where: BodySite): FrameState =
-  ## Rest one lead hand on follow's body, which takes turn away.
+  ## Lay one lead hand on follow's body, which takes turn away.
   result = state
   result.contact = some(Contact(side: side, where: where))
 
@@ -451,11 +451,11 @@ func turn*(state: FrameState, motion: Turn): Option[FrameState] =
 
 const
   MOST_TURN* = 3
-    ## Largest turn workbook's sheets record, in half turns.
+    ## Set largest turn workbook's sheets record, in half turns.
     ##
     ## One-and-a-half turns.  Not claim that nothing larger is dancable, only
     ## that nothing larger is written down, so it is where enumerating stops.
-  TURN_WAYS* = [1, -1]  ## To turning dancer's right, then to their left.
+  TURN_WAYS* = [1, -1]  ## List ways to turn: to turning dancer's right, then to their left.
 
 
 func normalised*(state: FrameState): FrameState =
@@ -472,7 +472,7 @@ func normalised*(state: FrameState): FrameState =
 
 func frameStates*(): seq[FrameState] =
   ## Get every frame state that model derives: frame, heights it is held at, and
-  ## every twist those two can stand at.
+  ##   every twist those two can stand at.
   ##
   ## Hand-to-hand half has `FRAMES`; this is its opposite number, and
   ## rotation views are built on it as frame views are built on that.  Hand

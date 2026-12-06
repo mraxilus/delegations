@@ -34,18 +34,18 @@ when compileOption("profiler"): import std/nimprof
 import std/[math, options, os, sequtils, strformat, strutils]
 
 import ../simulation/[body, hold, rig, seen]
-from ../simulation/walk import mirrored, twinAnswering
+from ../simulation/walk import mirrored, Swan, twinAnswering
 import ./[asks, stamps]
 
 
 const KEPT_RIG* = currentSourcePath().parentDir / "rig.json"
-  ## Where recording is kept, with its stamp.
+  ## Name file where recording is kept, with its stamp.
 
 
 type
   Cut = tuple[name: string, arms: seq[(Arm, Arm)], is_away: bool, band: Band]
 
-  Job* = object  ## One recording: sweep by its place in `SHOWN`, or still by its ask.
+  Job* = object  ## Define one recording: sweep by its place in `SHOWN`, or still by its ask.
     cut: int
     ask: StillAsk
     is_still: bool
@@ -65,21 +65,23 @@ const SHOWN: seq[Cut] = @[
    false, Band.Torso),
   ("Chain, same name", @[(Arm.Left, Arm.Left), (Arm.Right, Arm.Right)],
    true, Band.Torso)]
-  ## Eight sweeps worth watching: four holds above, and two chains at each lower level,
-  ## where floor and engine still argue.  Above is where sections `B` to `G` are drawn,
-  ## and where section `A`, which draws no level, is asked.
+  ## List eight sweeps worth watching: four holds above, and two chains at each lower level,
+  ##   where floor and engine still argue.
+  ##   Above is where sections `B` to `G` are drawn, and where section `A`, which draws no level, is
+  ##     asked.
   ##   Reached by `design/floors`, which plans each at band of its hold, and by
   ##     `tests/suites/test_asks`, which counts them.
 
 const
-  PLACE = 4  ## Decimal places kept.  Tenth of millimetre on lengths, and finer
-            ## than any reading on angles; more is noise from solver's own jitter.
+  PLACE = 4  ## Count decimal places kept.
+            ##   Tenth of millimetre on lengths, and finer than any reading on angles; more is noise
+            ##     from solver's own jitter.
   BANDS = ["low", "high", "above"]
-    ## Level each band holds, as pages and record say it: viewer and its picker show these.
+    ## Name level each band holds, as pages and record say it: viewer and its picker show these.
 
 
 func figure(value: float): string =
-  ## Shortest text that still says figure to `PLACE`, with no trailing nought.
+  ## Write shortest text that still says figure to `PLACE`, with no trailing nought.
   ##   Nought is written `0` rather than `0.0000`: file holds tens of thousands
   ##     of them and page reads both same way.
   if value == 0.0 or abs(value) < 0.5 / (10.0^PLACE):
@@ -95,11 +97,11 @@ func jsonArray(values: seq[float]): string =
   "[" & bits.join(",") & "]"
 
 func wrapped(text: string, width = 96): string =
-  ## Whole field is wrapped, name and all: wrapped after its name, first line
-  ## ran to 102 once shoulders were capsules too.
-  ## Break long run of figures across lines after commas.  Charter holds every
-  ## committed file to hundred columns, and one sweep's points on one line runs
-  ## to hundreds of thousands.
+  ## Wrap whole field, name and all: wrapped after its name, first line
+  ##   ran to 102 once shoulders were capsules too.
+  ##   Break long run of figures across lines after commas.
+  ##   Charter holds every committed file to hundred columns, and one sweep's points on one line
+  ##     runs to hundreds of thousands.
   ##   Break is decided before piece is written, not after: deciding after lets
   ##     line run one whole figure past width, which is how first try still left
   ##     twenty one lines over hundred.
@@ -122,17 +124,17 @@ func wrapped(text: string, width = 96): string =
 
 
 func flat(moment: Still): seq[float] =
-  ## Every capsule's two ends, one after another.
+  ## List every capsule's two ends, one after another.
   for bar in moment.bars:
     result.add [bar.a.x, bar.a.y, bar.a.z, bar.z.x, bar.z.y, bar.z.z]
 
 func angles(moment: Still): seq[float] =
-  ## Every arm's five joints, one arm after another.
+  ## List every arm's five joints, one arm after another.
   for arm in moment.arms:
     for dof in Dof: result.add arm.read[dof]
 
 func looking(moment: Still): seq[float] =
-  ## Each dancer's axis and which way they look, one after other.
+  ## List each dancer's axis and which way they look, one after other.
   for who in Body:
     result.add [moment.faces[who].at.x, moment.faces[who].at.y,
                 moment.faces[who].fore.x, moment.faces[who].fore.y]
@@ -143,7 +145,7 @@ func joined(moment: Still): seq[float] =
 
 
 proc bodyOfSweep(recording: Shown, key = "", mirror = ""): string =
-  ## One sweep as page reads it, or one still, keyed by question it answers.
+  ## Write one sweep as page reads it, or one still, keyed by question it answers.
   ##   Twin card that keeps its own answer names itself as `mirror`.
   var bits: seq[string]
   if key.len > 0:
@@ -210,9 +212,18 @@ proc bodyOfSweep(recording: Shown, key = "", mirror = ""): string =
 
 
 func jobs*(): seq[Job] =
-  ## Every recording, sweeps first then every still card in page's own order.
+  ## List every recording, sweeps first then every still card in page's own order.
   for i in 0..<SHOWN.len: result.add Job(cut: i, is_still: false)
   for ask in stillAsks(): result.add Job(ask: ask, is_still: true)
+
+func sweptSwan(links: seq[Link]): Option[Swan] =
+  ## Name swan of hold on way rig sweeps it, which turns positive (`shown`): pair its card
+  ##   draws straight, and turns it stands at (`asks.StillAsk`), or none where no card draws
+  ##   swan.
+  ##   Read off card, so sweep and still cannot wind two different swans.
+  for ask in stillAsks():
+    if ask.straight.isSome and ask.turns > 0.0 and ask.links == links:
+      return some((ask.straight.get, ask.turns))
 
 func nameJob*(job: Job): string =
   ## Name of one job: still by its card's key, sweep by its hold and band.
@@ -220,8 +231,8 @@ func nameJob*(job: Job): string =
   else: &"{SHOWN[job.cut].name}, {BANDS[ord(SHOWN[job.cut].band)]}"
 
 func keeperTwin(ask: StillAsk, links: seq[Link], turns: float): string =
-  ## Card that keeps answer to reflected twin `ask`: first card that asks it unreflected,
-  ## or `ask` itself where none does.
+  ## Find card that keeps answer to reflected twin `ask`: first card that asks it unreflected,
+  ##   or `ask` itself where none does.
   for other in stillAsks():
     if not twinAnswering(other.links, other.turns, other.isRestAway).is_reflected and
         other.links == links and other.turns == turns and
@@ -269,7 +280,8 @@ proc recorded*(job: Job): tuple[note, text: string] =
     var links: seq[Link] = @[]
     for (lead_arm, follow_arm) in cut.arms:
       links.add Link(ends: [(Body.One, lead_arm), (Body.Two, follow_arm)])
-    let recording = shown(HUMAN, cut.band, links, cut.name, is_away = cut.is_away)
+    let recording = shown(HUMAN, cut.band, links, cut.name, is_away = cut.is_away,
+                          swan = sweptSwan(links))
     result.note = &"{cut.name}, {BANDS[ord(cut.band)]}: stood {recording.apart:.2f}, " &
         &"{recording.stills.len} moments, {recording.turns:.2f} {recording.why}"
     result.text = bodyOfSweep(recording)
@@ -282,7 +294,7 @@ proc rigStamp*(): string =
 
 
 func assembled*(stamp: string, texts: seq[string]): string =
-  ## Whole recording as file keeps it: stamp, rig's measures, then each job's text.
+  ## Assemble whole recording as file keeps it: stamp, rig's measures, then each job's text.
   # Every still card, wound to its facing from distance that sits easiest.
   #   Recorded whole, one moment each, so viewer can lay simulation's answer beside
   #   each cell of Reference; card no distance holds is recorded with no moment.

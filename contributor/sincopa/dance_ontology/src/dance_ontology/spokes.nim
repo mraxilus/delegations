@@ -38,51 +38,52 @@ const
   CENTRE_X = 330
   CENTRE_Y = 268
   NODE_WIDTH = 112
-    ## Width every frame in drawing is drawn at, one held included.
+    ## Set width every frame in drawing is drawn at, one held included.
     ##   One size for all of them, because frame chosen stays on
     ##     screen across moment drawing is replaced: drawn at two
     ##     sizes it would have to be scaled from one to other, and
     ##     node's plate and its name do not scale with its width, so two
     ##     would never quite line up.  Which frame is held is said by
     ##     mark around it instead of by its size.
-  SPOKE_RADIUS = 240  ## Length of lone spoke; crowded one reaches further.
-  SPOKE_STEP = 40.0  ## Angle between two spokes of same kind, in degrees.
-  LABEL_SIZE* = 11  ## Size name is drawn at, in drawing's own units.
+  SPOKE_RADIUS = 240  ## Set length of lone spoke; crowded one reaches further.
+  SPOKE_STEP = 40.0  ## Set angle between two spokes of same kind, in degrees.
+  LABEL_SIZE* = 11  ## Set size name is drawn at, in drawing's own units.
   LEAST_READABLE* = 8
-    ## Smallest name may end up on screen, once drawing has been
-    ## shrunk.
+    ## Set smallest name may end up on screen, once drawing has been
+    ##   shrunk.
     ##   Drawing shrinks to whatever room there is, and whole of it
     ##     shrinks together, names included.  Past this names are shapes
     ##     rather than words, and drawing of your options whose options
     ##     cannot be read is not worth fitting: below it drawing keeps
     ##     its size and scrolls instead.
-  NAME_ROOM = 24  ## Room frame's own name takes above it.
-  LABEL_DROP = 6  ## Gap between frame and name of move that reaches it.
+  NAME_ROOM = 24  ## Set room frame's own name takes above it.
+  LABEL_DROP = 6  ## Leave gap between frame and name of move that reaches it.
   ##   Move is named under frame it arrives in rather than along
   ##     line that leads there.  Along line, four names leaving one
   ##     middle crowd each other however far out they are put; under
   ##     frames, they are as far apart as frames are.
-  UP = 270.0  ## Direction collect points, in degrees clockwise from east.
-  DOWN = 90.0  ## Direction drop points.
-  ASIDE = 0.0  ## Direction compound move points.
+  UP = 270.0  ## Set direction collect points, in degrees clockwise from east.
+  DOWN = 90.0  ## Set direction drop points.
+  ASIDE = 0.0  ## Set direction compound move points.
 
 
 
 #[ Tempo ]#
 
 const
-  FOLD_SPREAD* = 60  ## Budget for starting one way folding after another, in milliseconds.
-  FOLD_LAG* = 50  ## How far behind its own leaf branch begins to fold.
-  FOLD_LEAF* = 120  ## Folding one leaf away: leaf growing, run backwards.
-  FOLD_BRANCH* = 110  ## Folding one branch back into middle: branch growing, run backwards.
-  SHRINK_TIME* = 140  ## Shrinking away frame left behind, once mark has left it.
-  CENTRE_TIME* = 340  ## Recentring drawing on frame reached, which is now all there is.
+  FOLD_SPREAD* = 60  ## Set budget for starting one way folding after another, in milliseconds.
+  FOLD_LAG* = 50  ## Set how far behind its own leaf branch begins to fold.
+  FOLD_LEAF* = 120  ## Set time of folding one leaf away: leaf growing, run backwards.
+  FOLD_BRANCH* = 110  ## Set time of folding one branch back into middle: branch growing,
+                      ##   run backwards.
+  SHRINK_TIME* = 140  ## Set time of shrinking away frame left behind, once mark has left it.
+  CENTRE_TIME* = 340  ## Set time of recentring drawing on frame reached, which is now all there is.
   GROW_DELAY* = 50  ## Wait after drawing is replaced before first new way grows.
-  GROW_SPREAD* = 90  ## Budget for starting one way growing after another.
+  GROW_SPREAD* = 90  ## Set budget for starting one way growing after another.
   LEAF_DELAY* = 100
     ## Wait between branch growing and its own leaf, which is what makes
-    ## drawing read as branches first and leaves after rather than as one bloom.
-  GROW_TIME* = 170  ## Growing one branch, or one leaf once its branch has arrived.
+    ##   drawing read as branches first and leaves after rather than as one bloom.
+  GROW_TIME* = 170  ## Set time of growing one branch, or one leaf once its branch has arrived.
 
 
 const CLOSE_TEMPO* = Tempo(
@@ -100,20 +101,21 @@ const CLOSE_TEMPO* = Tempo(
 
 const
   SHRINK_AT* = CLOSE_TEMPO.pass_at + CLOSE_TEMPO.pass
-    ## When frame left behind starts to go, which is once mark has left.
-  CENTRE_AT* = SHRINK_AT + SHRINK_TIME  ## When drawing starts recentring on one frame left in it.
+    ## Compute when frame left behind starts to go, which is once mark has left.
+  CENTRE_AT* = SHRINK_AT + SHRINK_TIME
+    ## Compute when drawing starts recentring on one frame left in it.
 
 
 type
-  Spoke* = object  ## Hold one way out of frame couple are holding.
-    to*: Frame  ## Frame it arrives in.
-    side*: Side  ## Arm that acts, which is ink it is drawn in.
-    lines*: seq[string]  ## Name of move, line by line.
-    is_compound*: bool  ## Whether it is two moves rather than one.
-    back*: Option[Side]  ## Arm that acts coming other way, where they differ.
-    angle*: float  ## Direction it leaves middle, in degrees.
-    radius*: int  ## How far out it puts frame it arrives in.
-    turn*: int  ## Its place in order ways grow and fold.
+  Spoke* = object  ## Define one way out of frame couple are holding.
+    to*: Frame  ## Hold frame it arrives in.
+    side*: Side  ## Name arm that acts, which is ink it is drawn in.
+    lines*: seq[string]  ## Hold name of move, line by line.
+    is_compound*: bool  ## Tell whether it is two moves rather than one.
+    back*: Option[Side]  ## Name arm that acts coming other way, where they differ.
+    angle*: float  ## Hold direction it leaves middle, in degrees.
+    radius*: int  ## Hold how far out it puts frame it arrives in.
+    turn*: int  ## Hold its place in order ways grow and fold.
 
 
 func closeStyle*(): string =
@@ -203,7 +205,7 @@ func labelAt*(spoke: Spoke): (int, int) =
 
 const
   COLOUR_QUIET = "var(--dim, #6b716e)"
-    ## Ink for name whose line has no one ink of its own to lend it.
+    ## Colour name whose line has no one ink of its own to lend it.
   LABEL_FONT = "font: " & $LABEL_SIZE & "px 'Noto Sans', ui-sans-serif, system-ui, sans-serif"
 
   # Arm inks come from `map.armColour` and label plates from
@@ -309,7 +311,7 @@ func spokeClass(spoke: Spoke, motion: Motion, taken: Option[Frame]): string =
 
 func renderSpokes*(here: Frame, motion = Motion.Still, taken = none(Frame)): string =
   ## Draw frame couple hold, every way out of it, and move being
-  ## made.
+  ##   made.
   ##   While move is being told, this draws frame it is being made
   ##     *from*: whole sentence -- ways not taken folding, mark
   ##     passing along way taken, frame left behind going,
