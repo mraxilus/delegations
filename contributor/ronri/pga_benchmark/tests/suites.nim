@@ -3990,6 +3990,51 @@ suiteInProc "Internal: Library map":
     check findings[3].message.startsWith("Box library lacks takes 0 routes library intends")
 
 
+  test "crossing is read with its hop and room, and map that spaces crossings passes check":
+    const map = "<g class=\"legend\"><path class=\"edge\" d=\"M50 0L50 300\"/></g>\n" &
+      "<path class=\"edge\" d=\"M0 100L300 100\"/>\n" &
+      "<path class=\"hop\" d=\"M100 95L100 105\"/>\n" &
+      "<path class=\"edge\" d=\"M100 0L100 200\"/>\n" &
+      "<path class=\"hop\" d=\"M200 95L200 105\"/>\n" &
+      "<path class=\"edge\" d=\"M200 0L200 50L200 200\"/>\n"
+      ## Legend sample, and line under two lines that pass over it, each with its hop.
+    let crossings = crossings(map)
+    check crossings.mapIt(it.point) == @[(100.0, 100.0), (200.0, 100.0)]  # legend skipped
+    check crossings.allIt(it.has_hop)
+    check crossings.mapIt(it.distance_elbow) == @[100.0, 50.0]  # inner point of line is elbow
+    check crossings.mapIt(it.distance_crossing) == @[100.0, 100.0]
+    check crossings.mapIt(it.row) == @[4, 6]  # line over
+    check checkCrossings(map, "m.svg").len == 0
+
+
+  test "check names each fault of crossing: hop, elbow, other crossing, stray hop and overlap":
+    const map = "<path class=\"edge\" d=\"M0 100L400 100\"/>\n" &
+      "<path class=\"hop\" d=\"M30 95L30 105\"/>\n" &
+      "<path class=\"edge\" d=\"M30 0L30 200\"/>\n" &
+      "<path class=\"edge\" d=\"M200 0L200 200\"/>\n" &
+      "<path class=\"hop\" d=\"M200 95L200 105\"/>\n" &
+      "<path class=\"hop\" d=\"M300 95L300 105\"/>\n" &
+      "<path class=\"edge\" d=\"M300 0L300 200\"/>\n" &
+      "<path class=\"hop\" d=\"M340 95L340 105\"/>\n" &
+      "<path class=\"edge\" d=\"M340 0L340 200\"/>\n" &
+      "<path class=\"hop\" d=\"M500 495L500 505\"/>\n" &
+      "<path class=\"edge\" d=\"M600 0L600 100\"/>\n" &
+      "<path class=\"edge\" d=\"M600 50L600 150L700 150\"/>\n"
+      ## Line under four lines over: one near its end, one whose hop follows it, two close
+      ##   together; then hop on no crossing, and two lines along one another.
+    let findings = checkCrossings(map, "m.svg")
+    checkpoint findings.mapIt(it.message).join("\n")
+    check findings.len == 6
+    check findings[0].line == 3 and findings[0].message.startsWith("Lines cross 30.0 from " &
+        "elbow or end, under 40.0")
+    check findings[1].line == 4 and findings[1].message.startsWith("Lines cross with no hop")
+    check findings[2].line == 7 and findings[2].message.startsWith("Lines cross 40.0 from " &
+        "other crossing, under 60.0")
+    check findings[3].line == 9  # both crossings of close pair
+    check findings[4].line == 10 and findings[4].message.endsWith("got `500.0 500.0`.")
+    check findings[5].line == 12 and findings[5].message.startsWith("Two lines run along")
+
+
   test "page writes state on each box, and counts boxes by state":
     let body = bodyCompletion(svg_fixture, library, "bd6b23c590d7", "https://x/p01")
     check "<g data-ids=\"distance\" data-state=\"missing\">" in body  # state on box
@@ -3997,6 +4042,7 @@ suiteInProc "Internal: Library map":
     check "<dt>2/4</dt>" in body  # input not counted
     check "as <a href=\"https://x/p01\">P01</a> lays them out" in body  # P01 linked
     check "</dt><dd>routes the library intends</dd>" in body  # each kind of route counted
+    check "<dt>0</dt><dd>places where lines cross</dd>" in body  # crossings counted
     check "<td>Products</td><td>∩</td><td><code>∩</code></td><td><span class=\"chip " &
         "status\">from other operators</span></td>" in body  # row of composite box
 
@@ -4026,6 +4072,14 @@ suiteInProc "Internal: Library map":
     let findings = checkRoutes(svg, change, "pages/derivation-map.svg")
     checkpoint findings.mapIt(it.message).join("\n")
     check findings.len == 0  # each line in route, and no dashed route outlives its test
+
+
+  test "library map crosses lines at hops alone, away from elbows and other crossings":
+    const svg = staticRead("../pages/derivation-map.svg")
+    let findings = checkCrossings(svg, "pages/derivation-map.svg")
+    checkpoint findings.mapIt(it.message).join("\n")
+    check findings.len == 0
+    check crossings(svg).len <= 7  # fewest found; PROVENANCE.md, Derivation map
 
 
 
