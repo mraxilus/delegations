@@ -28,6 +28,7 @@
 
 import std/[options, strutils, tables]
 import ./[citations_section, comments, findings, kinds, layout, markdown]
+from ./prompts import PATH_CONSTITUTION
 
 
 type  #  Define rules each article holds, and citation line holds.
@@ -39,8 +40,7 @@ type  #  Define rules each article holds, and citation line holds.
     text: string  ## Hold citation as written, `Article` out.
 
 
-const  #  Name constitution, and words read before numerals of article.
-  PATH_CONSTITUTION = "CONSTITUTION.md"  ## Name document whose articles each citation names.
+const  #  Name words read before numerals of article.
   HEADING_ARTICLE = "## Article "  ## Open heading of article, before its numerals.
   WORD_ARTICLE = "Article "  ## Open citation, before its numerals, where it stands.
   WORDS_AUTHORITY = [

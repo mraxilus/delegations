@@ -35,16 +35,16 @@ import ./[commits, findings, markdown, tree]
 
 type  #  Define each merge of branch as check reads it, with each record at each side.
   RecordSides* = object  ## Define record as merge, each parent and each merge base hold it.
-    path*: string  ## Path of record from root.
-    merge*: Option[string]  ## Text merge holds; none where merge lacks record.
-    parents*: seq[Option[string]]  ## Text each parent holds, in order of parents.
-    bases*: seq[Option[string]]  ## Text each merge base holds.
+    path*: string  ## Locate record by path from root.
+    merge*: Option[string]  ## Hold text merge holds; none where merge lacks record.
+    parents*: seq[Option[string]]  ## Hold text each parent holds, in order of parents.
+    bases*: seq[Option[string]]  ## Hold text each merge base holds.
 
   CommitMerge* = object  ## Define one merge of branch, with each record check reads.
-    commit*: string  ## Abbreviated object id of merge, as `%h` of git gives it.
-    parents*: seq[string]  ## Abbreviated object id of each parent, in order.
+    commit*: string  ## Name merge by abbreviated object id, as `%h` of git gives it.
+    parents*: seq[string]  ## Name each parent by abbreviated object id, in order.
     records*: seq[RecordSides]
-      ## Each record one parent changed since merge base and merge changed from that parent.
+      ## List each record one parent changed since merge base and merge changed from that parent.
 
 
 func isRecord(path: string): bool =

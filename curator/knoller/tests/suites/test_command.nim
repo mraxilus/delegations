@@ -17,9 +17,9 @@ import ./stubs
 
 
 const  #  TODO: Document.
-  DIRTY = "let X = a+b ## Sum.\nproc f(a: int; b: string) = discard\n  ## Do.\n"
+  DIRTY = "let X = a+b ## Add.\nproc f(a: int; b: string) = discard\n  ## Run.\n"
     ## Hold Nim source breaking spacing, doc gap and separators, and lacking `strictFuncs`.
-  CLEAN = "{.experimental: \"strictFuncs\".}\n\nlet X = a + b  ## Sum.\n"
+  CLEAN = "{.experimental: \"strictFuncs\".}\n\nlet X = a + b  ## Add.\n"
     ## Hold Nim source fix leaves.
   README = currentSourcePath().parentDir.parentDir.parentDir / "README.md"
     ## Record listing every rule id output cites.
@@ -31,7 +31,7 @@ const  #  TODO: Document.
     ## Hold Testament stub whose `cmd` holds `-r`.
   UMBRELLA = "{.experimental: \"strictFuncs\".}\n\nimport ./p/a\n"
     ## Hold library umbrella lacking profiler import.
-  GROUPED = "{.experimental: \"strictFuncs\".}\n\nlet S = @(x) + @(x[0])  ## Sequences.\n"
+  GROUPED = "{.experimental: \"strictFuncs\".}\n\nlet S = @(x) + @(x[0])  ## Join.\n"
     ## Quote Nim source holding group parser proves needless, and group it refuses.
   NIM = getCurrentCompilerExe()  ## Locate compiler building suite, at pin, whose parser answers.
   COMMIT = "27763495bcfe265507ca98aedc1c7064bf1e0e4d"  ## Name full commit of Nim, as pin names it.
@@ -40,18 +40,18 @@ const  #  TODO: Document.
   UNSETTLED =
     "File still changes after 3 rounds of fixers, so fix leaves it as written; got `3` rounds."
     ## Spell message of file fixers do not settle, as `chain.nim` writes it.
-  HEAD_EXPENSIVE = "## Do.\n\n{.experimental: \"strictFuncs\".}\n\n"  ## Open each module below.
+  HEAD_EXPENSIVE = "## Run.\n\n{.experimental: \"strictFuncs\".}\n\n"  ## Open each module below.
   PACKAGE_EXPENSIVE = [
     ("p/p.nimble", "version = \"0.1.0\"\n"),
     ("p/a.nim", HEAD_EXPENSIVE & "func helper(x: int): int = x + 1\n  ## Add one.\n\n" &
-      "proc twice*(x: int): int = x * 2\n  ## Double.\n\nfunc scalar*(): int = 1\n  ## One.\n\n" &
-      "const ANTISCALAR* = 2  ## Two.\n"),
-    ("p/b.nim", HEAD_EXPENSIVE & "import ./a {.all.}\n\nlet ONE* = helper(0)  ## One.\n"),
+      "proc twice*(x: int): int = x * 2\n  ## Scale.\n\nfunc scalar*(): int = 1\n  ## Set.\n\n" &
+      "const ANTISCALAR* = 2  ## Tag.\n"),
+    ("p/b.nim", HEAD_EXPENSIVE & "import ./a {.all.}\n\nlet ONE* = helper(0)  ## Set.\n"),
   ]
     ## Lay out package breaking each expensive rule alone, as PGA library breaks it: private symbol
     ##   sibling reaches, `proc` compiler proves pure, and glued `anti` words of package decide.
   TREE_MARKERS = [
-    ("top.nim", "{.experimental: \"strictFuncs\".}\n\nlet one* = 1  ## One.\n"),
+    ("top.nim", "{.experimental: \"strictFuncs\".}\n\nlet one* = 1  ## Set.\n"),
     ("p/a.nim", "{.experimental: \"strictFuncs\".}\n\nfunc helper(x: int): int = x + 1\n"),
     ("p/b.nim", "{.experimental: \"strictFuncs\".}\n\nimport ./a {.all.}\n\necho helper(1)\n"),
   ]
@@ -375,7 +375,7 @@ suite "Command line":
 
   test "finding left prints at its line in file as given, as each rewrite does":
     let
-      source = "let A = 1  ## One.\nlet B = not x == y  ## Same.\n"
+      source = "let A = 1  ## Set.\nlet B = not x == y  ## Keep.\n"
       outcome = outcome([("a.nim", source)], [], is_check = true)
     check outcome.lines.len == 5
     check outcome.lines[0..2] == @[
@@ -465,7 +465,7 @@ suite "Command line":
     #   (D2 of #572).
     let source =
         "import std/json\n\nfunc toJSON*(text: string): JsonNode = parseJson(text)\n" &
-        "  ## Parse.\n\ntype GLContext* = object  ## Context.\n"
+        "  ## Parse.\n\ntype GLContext* = object  ## Define context.\n"
     for path in ["a.nim", "a.nims", "a.nimble"]:
       let
         given = if path.endsWith(".nim"): "{.experimental: \"strictFuncs\".}\n\n" & source
@@ -486,7 +486,7 @@ suite "Command line":
 
   test "each fence prints as note naming what breaks inside it, and changes no exit code":
     let
-      fenced = "let A = 1  ## One.\n#!fix off\nlet B = 1+2  ## Sum.\n#!fix on\n"
+      fenced = "let A = 1  ## Set.\n#!fix off\nlet B = 1+2  ## Add.\n#!fix on\n"
       outcome = outcome([("a.nims", fenced)], [], is_check = true)
     check outcome.lines == @[
       "a.nims:2: fence-held note: actual=\"lines `2` to `4`\" message=\"fence keeps its " &
@@ -520,7 +520,7 @@ suite "Command line":
       let left = outcome(alone.written, [], is_check = true).lines
       for other in broken:
         check left.anyIt(it.isNaming(other)) == (other != rule)  # each other rule still due
-    let fenced = "let A = 1  ## One.\n#!fix off\nlet B = 1+2  ## Sum.\n#!fix on\n"
+    let fenced = "let A = 1  ## Set.\n#!fix off\nlet B = 1+2  ## Add.\n#!fix on\n"
     check outcome(
       [("a.nims", fenced)], [], is_check = true, rules = RULES_EVERY - {Rule.SpacingExpression}
     ).lines[0].endsWith(
@@ -542,10 +542,10 @@ suite "Command line":
     answer.symbols[(3, 28)] = Symbol(kind: "skParam")
     uses.privates[(3, 6)] = UsePrivate(siblings: @["b.nim"])
     let
-      converting = pragma & "func twice(x: int): float = x.float * 2\n  ## Double.\n"
+      converting = pragma & "func twice(x: int): float = x.float * 2\n  ## Scale.\n"
       marking = pragma & "const LIMIT = 3  ## Limit.\n"
-      purifying = pragma & "proc twice*(x: int): int = x * 2\n  ## Double.\n"
-      renaming = pragma & "func twice(Count: int): int = Count * 2\n  ## Double.\n"
+      purifying = pragma & "proc twice*(x: int): int = x * 2\n  ## Scale.\n"
+      renaming = pragma & "func twice(Count: int): int = Count * 2\n  ## Scale.\n"
       rename = Rename(
         path: "a.nim", line: 3, column: 11, name: "Count", renamed: "count", rule: Rule.CaseName
       )
@@ -657,7 +657,7 @@ suite "Command line":
       clone = root / "clone"  # folder named apart from package
       binary = root / "knoller".addFileExt(ExeExt)
       source = currentSourcePath().parentDir.parentDir.parentDir / "src" / "knoller.nim"
-      head = "## Do.\n\n{.experimental: \"strictFuncs\".}\n\nimport std/os\n\n"
+      head = "## Run.\n\n{.experimental: \"strictFuncs\".}\n\nimport std/os\n\n"
     defer: removeDir(root)
     clone.writeTree([
       ("foo.nimble", "version = \"0.1.0\"\nsrcDir = \"src\"\n"),
@@ -889,7 +889,7 @@ suite "Command line":
 
   test "conversion semantic pass settles is fixed first, and pass that resolves none warns":
     const source =
-      "{.experimental: \"strictFuncs\".}\n\nfunc twice(x: int): float = x.float * 2\n  ## Double.\n"
+      "{.experimental: \"strictFuncs\".}\n\nfunc twice(x: int): float = x.float * 2\n  ## Scale.\n"
     var answer = Answer(path: "a.nim")
     answer.symbols[(3, 30)] = Symbol(kind: "skType")
     answer.symbols[(3, 28)] = Symbol(kind: "skParam")
@@ -918,7 +918,7 @@ suite "Command line":
   test "pass of markers or of pure routines that resolves none warns, and changes no exit code":
     # Case of review of record of rules 7 and 11: each warning of `part` stood with no test.
     const source =
-      "{.experimental: \"strictFuncs\".}\n\nfunc twice(x: int): int = x * 2\n  ## Double.\n"
+      "{.experimental: \"strictFuncs\".}\n\nfunc twice(x: int): int = x * 2\n  ## Scale.\n"
     let failed = outcome(
       [("a.nim", source)],
       [],
@@ -1185,7 +1185,7 @@ suite "Command line":
           "  let buffer = 2\n  buf * buffer\n"
       for (before, runs, refusal, is_clash) in [
         ("", 0, "`buffer` already stands in `b.nim`", true),  # as real compiler reads it
-        ("let buf* = 1  ## One.\n", 2, "declaration resolves to no symbol", false),  # stub
+        ("let buf* = 1  ## Set.\n", 2, "declaration resolves to no symbol", false),  # stub
       ]:
         let
           root = createTempDir("knoller_", "_clash")
@@ -1245,7 +1245,7 @@ suite "Command line":
         stubs = createTempDir("knoller_", "_stubs")
         files = [
           ("p/a.nim", "func scaled*(buf: int): int = buf * 2\n  ## Scale.\n"),
-          ("p/b.nim", "func doubled*(ctx: int): int = ctx * 2\n  ## Double.\n"),
+          ("p/b.nim", "func doubled*(ctx: int): int = ctx * 2\n  ## Scale.\n"),
         ]
         meeting = files.mapIt("nimsuggest " & root / "p" & " " & root / it[0])
       defer:
@@ -1265,7 +1265,7 @@ suite "Command line":
 
   test "rename planned is written first, and rename refused folds into finding where declared":
     const source =
-      "{.experimental: \"strictFuncs\".}\n\nfunc twice(Count: int): int = Count * 2\n  ## Double.\n"
+      "{.experimental: \"strictFuncs\".}\n\nfunc twice(Count: int): int = Count * 2\n  ## Scale.\n"
     let
       rename = Rename(
         path: "a.nim", line: 3, column: 11, name: "Count", renamed: "count", rule: Rule.CaseName
@@ -1313,7 +1313,7 @@ suite "Command line":
     #   folded into finding, and standing alone.
     const head =
       "{.experimental: \"strictFuncs\".}\n\nfunc twice(Line_count: int): int = Line_count * 2\n" &
-      "  ## Double.\n"
+      "  ## Scale.\n"
     let
       rename = Rename(
         path: "a.nim",
@@ -1366,7 +1366,7 @@ suite "Command line":
       (head & "proc p() =\n  ## Run.\n  let Result = 1\n  discard Result\n",
        local & "Result\" message=\"local is `snake_case`\"",
        "`result` names implicit result of routine"),
-      (head & "proc do_x_y*() = discard\n  ## Do.\n",
+      (head & "proc do_x_y*() = discard\n  ## Run.\n",
        "a.nim:3:6: name-case: actual=\"do_x_y\" message=\"routine is `lowerCamelCase`\"",
        "`doXY` reads `XY` as acronym"),
       (head & "when isMainModule:\n  let MAIN = 1\n  echo MAIN\n",
@@ -1398,7 +1398,7 @@ suite "Command line":
     #   gave its reason to each name of its rule on its line. Domain: two names on one line, one
     #   refused beside one no plan reaches, and each refused with reason of its own.
     const source = "{.experimental: \"strictFuncs\".}\n\nfunc twice(Count, Other: int): int =" &
-      " Count * Other\n  ## Double.\n"
+      " Count * Other\n  ## Scale.\n"
     let
       count = Plan(
         rename: Rename(path: "a.nim", line: 3, column: 11, name: "Count", renamed: "count",
@@ -1472,7 +1472,7 @@ suite "Command line":
       check outcome.lines.len == 2 and outcome.lines[^1] == "1 finding: 1 note."  # names no file
       check outcome.lines[0].startsWith("needless-parentheses note: ")  # one line, before sentence
     let dirty = outcomeProven(
-      [("a.nim", DIRTY & "let S = @(x) + 1  ## One.\n")], [], true, "/", proverFailing
+      [("a.nim", DIRTY & "let S = @(x) + 1  ## Set.\n")], [], true, "/", proverFailing
     )
     check dirty.code == 1 and dirty.lines[^1] == "7 findings in 1 file: 6 auto, 1 note."
       # other rules still due

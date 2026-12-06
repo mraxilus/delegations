@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 8213426f62361f30 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | c64ad8cafd6d7f11b56d326c6538bd9d07ff4de6 |
+| Pruned  | a3cf72c3c74bce1076d50ea84ad9c7ae40bba7c8 |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -173,14 +173,14 @@ Whitespace runs collapse, so texts compare stably.
 ## Prose
 
 **The prose check reads each comment of each kind, and knoller finds the articles in it.** Nim
-source takes the check of knoller whole, which reads its comments as the fixer of articles reads
-them. The comments of every other kind are read here, and their lines go to that same check. So
-each kind reports in the same words, and each finding cites VI.5. The rule, its data and its fixer
-are in the record of knoller, under Articles. A file of a project that keeps its own prose takes
-neither the check nor the fixer (`## Prose in its own language`).
+source takes the check of knoller whole, which reads its comments as the fixer of articles does. The
+comments of every other kind go to that same check, so each kind reports in the same words and cites
+VI.5. The rule, its data and its fixer are in the record of knoller, under Articles. The check also
+reads rule `doc verb` of knoller, the verb that opens each doc of Nim (VI.1). A project that keeps
+its own prose takes none of these (`## Prose in its own language`).
 
 - Verified by `suites/test_prose.nim`: a line that holds an article is reported in Nim, in cfg and
-  in TypeScript. Each finding names the article, and cites VI.5 where koch prints it.
+  in TypeScript. So is a doc of Nim that opens with a noun, and each finding cites its rule.
 
 ## English
 
@@ -246,12 +246,12 @@ of the project that the branch names (`termsBranch`).
 ## Prose in its own language
 
 **A project of `bangu` that the Architect approves keeps its records and its comments in its own
-language.** `PROJECTS_PROSE_OWN` in `prose_own.nim` names each such project, as ruling D4 a of
-#818 approves `ricyso'o`. The English check reads none of its three records, and the check
-of articles reads none of its comments. `koch fix` deletes no word of those comments that reads as
-an article, and the plan reads each of those records as code. Every other check reads the
-project. Its comments follow their own language for capitals and periods too (VI.10), as the
-Architect ruled (D1 a on #817). No check reads VI.10, so reading holds that rule for each project.
+language.** `PROJECTS_PROSE_OWN` in `prose_own.nim` names each such project, as ruling D4 a of #818
+approves `ricyso'o`. The English check reads none of its three records, and the plan reads each of
+them as code. Every other check reads the project, but the checks of articles and of the verb of
+a doc read none of its comments. So `koch fix` deletes no word of them that reads as an article.
+Its comments follow their own language for capitals and periods (VI.10), as the Architect ruled
+(D1 a on #817), and reading alone holds it.
 
 **A record or a comment in another language breaks a rule of English with no fault of its own.**
 In lojban, `a` joins two names as "or" does. So the check reads `# la .alis. a la .bob. cu klama`
@@ -274,8 +274,8 @@ project. So a branch of that project clears it, as duty 3 says.
 
 **Knoller holds no list, since a policy of this repository has no place in a tool that runs on
 any.** `koch fix` passes knoller `should_drop_articles = false` for each file of a listed project,
-and the note of each fence of that file takes the same mode. The record of knoller describes the
-mode as the policy of its caller, under Articles.
+and the note of each fence of that file takes the same mode. That mode drops the verb of a doc too.
+The record of knoller describes the mode as the policy of its caller, under Articles.
 
 - Rejected: the list in knoller, which would put a policy of this repository into a tool that runs
   on any repository.
@@ -580,14 +580,15 @@ line of Claude Code, `@` and a path alone on a line, is skipped too, because it 
 
 ## Prompts
 
-**The opening prompts are held to duty 10 by a diary form and a size ceiling.** A prose line
-that names a date, `#N`, `issue N`, `pull request N` or `run N` is a finding. An incident
-belongs in this file or in the log, and only the rule belongs in a prompt. A prompt over
-`BYTES_PROMPT`, 40,000, is a finding, so runaway growth is caught while an ordinary addition is
-not. Code spans and fences pass, which keeps the carried-list example legal.
+**The opening prompts are held to duty 10 by a diary form, a size ceiling and a cap.** A prose line
+that names a date, `#N`, `issue N`, `pull request N` or `run N` is a finding. An incident belongs in
+this file or in the log, and only the rule belongs in a prompt. A prompt over `BYTES_PROMPT`,
+40,000, is a finding, so runaway growth is caught while an ordinary addition is not. Code spans and
+fences pass, which keeps the carried-list example legal. Verified by `suites/test_prompts.nim`.
 
+- `CLAUDE.md` imports `CONSTITUTION.md`, so `BYTES_CONSTITUTION` caps it, as a ratchet under
+  `BYTES_CEILING` (#1192). The header of `prompts.nim` gives each constant with its reason.
 - Cost: `II.9`, `duty 10` and a bare year pass by shape, so only a whole date is diary here.
-- Verified by `suites/test_prompts.nim`.
 
 **The entry file is a prompt, and each role file holds its reading order under one heading.**
 `PATHS_PROMPT` lists `AGENTS.md` beside the three role files, because each harness reads it at each
@@ -2696,10 +2697,9 @@ driver alike, with the opening line as an argument. Koch cases over parsed optio
 project driver over its first argument. Cost: a project that spells the verb otherwise is
 passed by in silence, which is why CONTRIBUTOR.md names `drive`, `head` and `system` outright.
 
-**It is a matrix, each project on its own pin, where `check-types` is one plain job.** `drive`
-calls `web`, which runs `nim js` over `bridge.nim`, and that compiles project code and
-everything it imports. So a project whose code only its own pin can compile fails on the
-compiler of koch.
+**It is a matrix, each project on its own pin, where `check-types` is one plain job.** `drive` calls
+`web`, which runs `nim js` over `bridge.nim`, and that compiles project code and everything it
+imports. So a project whose code only its own pin can compile fails on the compiler of koch.
 
 The type check rests on a verb that compiles no project code, and `drive` breaks that condition.
 So `koch drive` is planned like `test`, and `list-projects --drive` filters what `list-projects`

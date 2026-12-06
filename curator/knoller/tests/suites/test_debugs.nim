@@ -10,7 +10,7 @@ import ../../src/knoller/[command, idioms, reports]
 
 
 const  #  TODO: Document.
-  CLEAN = "## Do.\n\n{.experimental: \"strictFuncs\".}\n\nexpandMacros:\n  defineMultivectors()\n"
+  CLEAN = "## Run.\n\n{.experimental: \"strictFuncs\".}\n\nexpandMacros:\n  defineMultivectors()\n"
     ## Hold module whose build-time printer breaks no rule of knoller but debug output.
   MULTIVECTORS = "\nexpandMacros:\n  defineMultivectors()\n"
     ## Quote lines 82 to 84 of `pga/multivectors.nim` of PGA library at `3d9696e`: each build prints

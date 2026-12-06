@@ -305,6 +305,7 @@ each rule where the sentence ends, as in
 | `comment-form` | A claim takes a capital and a period. A path, literal or name takes backticks. |
 | `doc-outline` | A nuance stands two spaces past where the text of its parent starts. |
 | `doc-summary` | A doc holds one summary line, whose sentence ends in a period. |
+| `doc-verb` | A doc opens with a verb that states its purpose. No fix reaches it. |
 | `message-value` | A message echoes its value in backticks. |
 | `interpolation-braces` | An interpolated string takes each value in braces, never by `&`. |
 | `message-echo` | A message echoes each value in backticks, wherever it stands. |

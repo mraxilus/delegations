@@ -8,7 +8,7 @@ import ./fixtures
 
 
 const PATH_OTHER = ".github/workflows/role.yml"
-  ## Second workflow installing compiler; driver's own is `PATH_WORKFLOW`.
+  ## Locate second workflow installing compiler; driver's own is `PATH_WORKFLOW`.
 
 
 

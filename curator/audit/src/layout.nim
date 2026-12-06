@@ -40,40 +40,42 @@ import ./[dependencies, domains, findings, kinds, markdown, toolchain]
 
 type  #  TODO: Document.
   Entry* = object  ## Define one file git reports: path, kind when registered, content when read.
-    path*: string  ## Repository-relative, `/` separated.
-    kind*: Option[Kind]  ## Registered kind; `none` leaves content unread.
-    content*: string  ## File text; empty for unregistered kinds.
+    path*: string  ## Hold path, repository-relative, `/` separated.
+    kind*: Option[Kind]  ## Name registered kind; `none` leaves content unread.
+    content*: string  ## Hold file text; empty for unregistered kinds.
 
   Tree* = seq[Entry]  ## Define whole repository as git sees it.
 
 
 const  #  TODO: Document.
   FILE_README* = "README.md"
-    ## Index every root, every domain and every project carries, named once for all three.
-  FILE_ENTRY = "AGENTS.md"  ## Entry file: one file at root each harness reads first.
-  FILE_CLAUDE = "CLAUDE.md"  ## File Claude Code reads on its own, which imports entry file.
-  IMPORT_ENTRY = "@" & FILE_ENTRY  ## Line of `FILE_CLAUDE` that imports entry file, alone.
+    ## Name index every root, every domain and every project carries, named once for all three.
+  FILE_ENTRY = "AGENTS.md"  ## Name entry file: one file at root each harness reads first.
+  FILE_CLAUDE = "CLAUDE.md"  ## Name file Claude Code reads on its own, which imports entry file.
+  IMPORT_ENTRY = "@" & FILE_ENTRY  ## Spell line of `FILE_CLAUDE` that imports entry file, alone.
   FILES_ROOT* = [
     FILE_README, "LICENSE.md", "CONSTITUTION.md", "STYLE.md", "EXAMPLES.md", "CURATOR.md",
     "COORDINATOR.md", "CONTRIBUTOR.md", "GUIDE.md", FILE_ENTRY, FILE_CLAUDE, "GLOSSARY.md",
     "koch.nim", "koch.nim.cfg", ".gitignore", ".gitattributes",
   ]
-    ## Files allowed directly at root.
+    ## List files allowed directly at root.
   DIRECTORY_HOOKS* = ".githooks"
-    ## Directory of git's own hooks, which `core.hooksPath` names from top of each worktree.
+    ## Name directory of git's own hooks, which `core.hooksPath` names from top of each worktree.
   DIRECTORIES_ROOT* = [".github", ".claude", DIRECTORY_HOOKS]
-    ## Root directories unchecked inside; project roots are `ROOTS`. `.claude` holds hooks,
-    ## permissions, skills and agents Claude Code loads; `.githooks` holds git's own hooks.
+    ## List root directories unchecked inside; project roots are `ROOTS`.
+    ##   `.claude` holds hooks, permissions, skills and agents Claude Code loads; `.githooks`
+    ##     holds git's own hooks.
   FILES_PROJECT* = [FILE_README, "PROVENANCE.md", "GLOSSARY.md"]
+    ## List files every project directory must hold, besides its nimble file.
   DIRECTORIES_UNTRACKED* = ["build", "dependencies", "node_modules"]
-    ## Directories holding build output or vendored source, never tracked (Article XI.3).
-    ## Files every project directory must hold, besides its nimble file.
-  DIRECTORY_TESTS* = "tests"  ## Directory every project must populate.
+    ## List directories holding build output or vendored source, never tracked (Article XI.3).
+  DIRECTORY_TESTS* = "tests"  ## Name directory every project must populate.
   DIRECTORIES_PAGE* = ["pages", "mockups"]
-    ## Directories committed pages live in: kept pages, then one-off mock-ups.
+    ## List directories committed pages live in: kept pages, then one-off mock-ups.
   DIRECTORIES_SHELL* = [".claude", DIRECTORY_HOOKS]
-    ## Root directories Shell may live in: command Claude Code runs, and hooks git runs.
-  KINDS_PATH = "curator/audit/src/kinds.nim"  ## Registry named in finding for unregistered kind.
+    ## List root directories Shell may live in: command Claude Code runs, and hooks git runs.
+  KINDS_PATH = "curator/audit/src/kinds.nim"
+    ## Locate registry named in finding for unregistered kind.
 
 
 func nameProject*(directory: string): string =

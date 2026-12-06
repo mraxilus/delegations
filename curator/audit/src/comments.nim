@@ -21,8 +21,8 @@ import ./kinds
 
 type  #  TODO: Document.
   Comment* = object  ## Define comment text found on one line, markers stripped.
-    line*: int  ## One-based line of text.
-    text*: string  ## Comment text, markers removed, whitespace collapsed to single spaces.
+    line*: int  ## Locate text by one-based line.
+    text*: string  ## Hold comment text, markers removed, whitespace collapsed to single spaces.
 
   Scan = object  ## Define scanner accumulator: current line, pending text, emitted comments.
     line: int
@@ -31,7 +31,7 @@ type  #  TODO: Document.
 
 
 const CHARS_IDENT = {'a' .. 'z', 'A' .. 'Z', '0' .. '9', '_'}
-  ## Characters that may precede quote in Nim generalized raw string literal.
+  ## List characters that may precede quote in Nim generalized raw string literal.
 
 
 func flush(scan: var Scan) =

@@ -51,26 +51,29 @@ import ./[base, checker, compilers, findings, hooks, layout, plan, projects, too
 
 const  #  TODO: Document.
   DIRECTORY_MERGE* = "koch-merge"
-    ## Second tree, in git dir of checkout, where `koch check` judges branch as merged with base.
+    ## Name second tree, in git dir of checkout, where `koch check` judges branch merged with base.
   DIRECTORY_MERGE_BUILD = "koch-merge-build"
-    ## Koch of merge, its key and its cache, beside second tree in git dir.
-  NAME_KOCH = "koch"  ## Binary of koch of merge; its key sits beside it, with `.key` added.
-  MESSAGE_MERGE = "Merge base, for koch check"  ## Subject of merge commit, which no branch holds.
+    ## Name folder holding koch of merge, its key and its cache, beside second tree in git dir.
+  NAME_KOCH = "koch"  ## Name binary of koch of merge; its key sits beside it, with `.key` added.
+  MESSAGE_MERGE = "Merge base, for koch check"
+    ## Spell subject of merge commit, which no branch holds.
   IDENTITY_MERGE = ["-c", "user.name=koch", "-c", "user.email=koch@example.invalid"]
-    ## Author of merge commit, which never leaves second tree.
+    ## Name author of merge commit, which never leaves second tree.
 
 
 type  #  TODO: Document.
   Merge* = object  ## Define merge of branch with base, as second tree holds it.
-    directory*: string  ## Top of second tree, in git dir of checkout.
-    base*: string  ## Commit of base, second parent of merge; koch of merge compares with it.
-    tree*: string  ## Tree of branch at HEAD, which mark records once merge passes.
-    findings*: seq[Finding]  ## What stops judgement, such as conflict; second tree stays as it was.
+    directory*: string  ## Locate top of second tree, in git dir of checkout.
+    base*: string  ## Name commit of base, second parent of merge; koch of merge compares with it.
+    tree*: string  ## Name tree of branch at HEAD, which mark records once merge passes.
+    findings*: seq[Finding]
+      ## List what stops judgement, such as conflict; second tree stays as it was.
 
   Verdict* = object  ## Define what judgement of checkout as merged with base gives `koch check`.
-    is_merged*: bool  ## Whether second tree judged checkout; else checkout is judged in place.
-    code*: int  ## Exit code of `koch check`: that of koch of merge, else 1 where findings stop it.
-    findings*: seq[Finding]  ## Drift, conflict, compiler or build that stops judgement.
+    is_merged*: bool  ## Tell whether second tree judged checkout; else checkout is judged in place.
+    code*: int
+      ## Hold exit code of `koch check`: that of koch of merge, else 1 where findings stop it.
+    findings*: seq[Finding]  ## List drift, conflict, compiler or build that stops judgement.
 
 
 proc fileMark*(root: string): string =

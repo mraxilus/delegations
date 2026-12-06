@@ -32,15 +32,16 @@ import ./[domains, findings, layout]
 
 type ProjectProseOwn* = object
   ## Define one project whose prose stays in its own language, and what holds it there.
-  directory* {.requiresInit.}: string  ## Project directory, repository-relative.
-  issue* {.requiresInit.}: int  ## Number of issue where Architect approves project.
-  suite* {.requiresInit.}: string  ## Suite holding its prose, relative to project directory.
-  should_demand_suite* {.requiresInit.}: bool  ## Audit reports suite where tree lacks it.
+  directory* {.requiresInit.}: string  ## Name project directory, repository-relative.
+  issue* {.requiresInit.}: int  ## Cite issue where Architect approves project, by number.
+  suite* {.requiresInit.}: string  ## Name suite holding its prose, relative to project directory.
+  should_demand_suite* {.requiresInit.}: bool
+    ## Tell whether audit reports suite where tree lacks it.
 
 
 const  #  TODO: Document.
   DOMAIN_PROSE_OWN* = "bangu"
-    ## Folder of domain whose project alone may keep its own prose, since its subject is language.
+    ## Name domain whose project alone may keep its own prose, since its subject is language.
   PROJECTS_PROSE_OWN* = [
     ProjectProseOwn(
       directory: "contributor/bangu/ricysoho",
@@ -49,9 +50,9 @@ const  #  TODO: Document.
       should_demand_suite: true,
     ),
   ]
-    ## Projects whose records and comments stay in their own language, each by Architect's ruling.
+    ## List projects keeping records and comments in their own language, each by Architect's ruling.
   PATH_PROSE_OWN* = "curator/audit/src/prose_own.nim"
-    ## This module, which finding on project tree lacks names, since entry is what to change.
+    ## Locate this module, which finding on project tree lacks names, since entry is what to change.
 
 
 static:

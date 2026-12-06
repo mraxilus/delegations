@@ -1,4 +1,4 @@
-## Audit repository against charter and CONTRIBUTOR.md; library umbrella.
+## Check repository against charter and CONTRIBUTOR.md; library umbrella.
 ##   Command line lives in root `koch.nim`, as Nim's own koch drives its repository; this
 ##   module composes static checks so koch holds dispatch only.
 ##   Module order is read from each module's own `import` line, never restated here: copy of
@@ -219,6 +219,8 @@ proc auditTree*(tree: Tree): seq[Finding] =
       if is_governed and not e.path.endsWith("GLOSSARY.md"):
         result.add checkWordsPeople(e.path, e.content)
     if e.path in PATHS_PROMPT: result.add checkPrompt(e.path, e.content)
+    # Constitution opens each start through import of `CLAUDE.md`, so it holds cap of its own.
+    if e.path == PATH_CONSTITUTION: result.add checkSizeConstitution(e.path, e.content)
     # Each log of claims holds at most its cap, which role that writes log clears by roll, and reads
     #   as figures read it (#1049).
     if e.path.extractFilename == FILE_LOG:

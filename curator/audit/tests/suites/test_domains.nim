@@ -8,7 +8,7 @@ import ./fixtures
 
 
 const TABLE = staticRead("../../src/domains.nim").tableHeader
-  ## Heading row, then one row per domain, as `domains.nim` header holds them.
+  ## Hold heading row, then one row per domain, as `domains.nim` header holds them.
 
 
 

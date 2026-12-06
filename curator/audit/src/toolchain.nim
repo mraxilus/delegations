@@ -39,12 +39,12 @@ import ./findings
 
 const  #  TODO: Document.
   DIRECTORY_DRIVER* = "curator/audit"
-    ## Project whose pin is driver version, since koch compiles its modules.
+    ## Name project whose pin is driver version, since koch compiles its modules.
   DIRECTORY_KNOLLER* = "curator/knoller"
-    ## Project driver imports by path, so koch compiles it and it pins driver version.
+    ## Name project driver imports by path, so koch compiles it and it pins driver version.
   PATH_WORKFLOW* = ".github/workflows/check.yml"
-    ## Driver's own workflow, which must name driver version; others must agree where they do.
-  KEY_VERSION* = "NIM_VERSION:"  ## Key workflow states driver version under.
+    ## Name driver's own workflow, which must name driver version; others must agree where they do.
+  KEY_VERSION* = "NIM_VERSION:"  ## Spell key workflow states driver version under.
 
 
 func checkPin*(path, nimble: string): seq[Finding] =
