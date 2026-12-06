@@ -18,10 +18,10 @@ when compileOption("profiler"):
 import std/[options, os, sequtils, sets, strutils, tables]
 import ../../knoller/src/knoller
 import ./[
-  checker, citations_section, claims_prior, coverage, dependencies, domains, duplicates, english,
-  fences_charter, findings, font_families, form, glossary, idioms, imports, justification, kinds,
-  layout, names, packages_node, plan, prompts, prose, prose_own, provenance, record, toolchain,
-  tree, waits, workflows,
+  checker, citations_rule, citations_section, claims_prior, coverage, dependencies, domains,
+  duplicates, english, fences_charter, findings, font_families, form, glossary, idioms, imports,
+  justification, kinds, layout, names, packages_node, plan, prompts, prose, prose_own, provenance,
+  record, toolchain, tree, waits, workflows,
 ]
 from ./claims_log import FILE_LOG
 
@@ -178,6 +178,8 @@ proc auditTree*(tree: Tree): seq[Finding] =
   for k, document in tree.documentsRules: result.add checkSectionsProcess(RULES[k], document)
   # Each citation of section names section its document holds, in every file audit reads.
   result.add tree.checkCitationsSection
+  # Each citation of rule, as `VI.5`, names rule its articles hold (`D1 a` of #1192).
+  result.add tree.checkCitationsRule
   # Each project list of own prose names stands in tree, and so does each suite its entry demands.
   result.add tree.checkProjectsProseOwn(PROJECTS_PROSE_OWN)
   # Import by path stays inside its project, but among projects of checker, and driver reaches

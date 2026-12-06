@@ -541,13 +541,12 @@ top of their modules. Change the data, and never a special case.
 
 ## What no check can reach
 
-The carried list holds the rules that only reading holds. `CONTRIBUTOR.md` lists them once,
-under "Carry the unchecked list in the open", and a curator carries the same list. The test
-for the addition of a rule is not whether a check would be awkward. It is whether the thing
-the rule asks about is a fact that something already writes down. The conclusion of a run is
-such a fact, so `watch.yml` holds it; the agreement of a glossary term is not. Each addition
-dilutes the others, because a document whose rules are mostly unenforced trains its readers
-to skim.
+The carried list holds the rules that reading holds, in whole or in most part. `CONTRIBUTOR.md`
+lists them once, under "Carry the unchecked list in the open", and a curator carries the same list.
+The test for the addition of a rule is not whether a check would be awkward. It is whether the thing
+the rule asks about is a fact that something already writes down. The conclusion of a run is such a
+fact, so `watch.yml` holds it; the agreement of a glossary term is not. Each addition dilutes the
+others, because a document whose rules are mostly unenforced trains its readers to skim.
 
 Prefer a check wherever one can be written, and say plainly in the rule where none can. The
 test for taking one off is that same fact read the other way. When the platform gains a way
