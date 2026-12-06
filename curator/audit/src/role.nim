@@ -72,7 +72,7 @@ const  #  TODO: Document.
     ##   Claude Code writes marker naming who asked, then credit line linking its thread.
   ECHO_MAX* = 72
     ## Bound runes echoed back from opening line: it is whatever somebody typed, and body opening
-    ## with whole paragraph would otherwise print that paragraph as finding.
+    ##   with whole paragraph would otherwise print that paragraph as finding.
 
   #  Bound lines above role line finding quotes: twice block of longest listed harness, so
   #    block of new harness shows whole, and body whose role line stands low prints no whole

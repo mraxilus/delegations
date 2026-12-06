@@ -134,7 +134,7 @@ type  #  TODO: Document.
   Group = object  ## Define one group of sign-off: pull request and its table, or work outside one.
     line: string  ## Hold bold line opening group; empty where table opens with none.
     number: int
-      ## Hold number of pull request bold line links; 0 outside pull request; -1 where none reads.
+      ## Hold number of pull request that bold line links; 0 outside pull request; -1 where none.
     state: string  ## Hold word after link, such as `draft`; empty where none reads.
     header: string  ## Hold first line of table under bold line; empty where none.
     rows: seq[Row]  ## List rows under header, separator dropped.
@@ -210,7 +210,7 @@ type  #  TODO: Document.
     line*: string
       ## Hold first line that opens with label, and each line that continues it, each stripped
       ##   and joined by one space; empty where text holds none.
-    tokens*: Option[int]  ## Count tokens right before ` tokens`; none where no value or two read.
+    tokens*: Option[int]  ## Hold value right before ` tokens`; none where no value or two read.
     cost*: Option[float]  ## Hold dollars at `$` after space; none where no value or two read.
 
   Estimate* = object  ## Define percentiles of estimate, in base unit its cells give.
@@ -290,7 +290,8 @@ type  #  TODO: Document.
     is_input*: bool
       ## Tell whether `path` is `--input` JSON, whose `body`, `title` and `labels` it sends.
     expansion*: string
-      ## Name first field `body`, `title` or `labels[]` holding shell expansion; empty where none.
+      ## Hold first argument `body=…`, `title=…` or `labels[]=…` whose value expands in shell;
+      ##   empty where none.
     title*: string  ## Hold field `title`.
     labels*: seq[string]  ## List each field `labels[]`, in order.
 
@@ -508,8 +509,8 @@ const  #  TODO: Document.
     ##   (7023048202).
   OPENING_CRITERION = ". "  ## Open resolution criterion of claim, as full stop and space.
   WORDS_CRITERION = "resolution criterion"
-    ## List words opening resolution criterion of claim, as samples of GUIDE.md write them, in lower
-    ##   case: claim reads them in any case of letters (choice), after `OPENING_CRITERION` and
+    ## Spell words opening resolution criterion of claim, as samples of GUIDE.md write them, in
+    ##   lower case: claim reads them in any case of letters (choice), after `OPENING_CRITERION` and
     ##   marks of emphasis, so criterion in such form makes no later percentage confidence.
     ##   Where they are first mark, claim ends at them (7016134603), or at confidence before them
     ##   (7018501890).

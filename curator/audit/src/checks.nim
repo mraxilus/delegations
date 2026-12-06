@@ -25,7 +25,7 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   OptionsUsage = "usage options"
     ## Ask that usage text prints each option parser takes, and no other.
   VerbsUsage = "usage verbs"  ## Ask that usage text prints each verb dispatch names.
-  TableVerbs = "verbs table"  ## Ask that checks table rows each verb koch dispatches, and no other.
+  TableVerbs = "verbs table"  ## Ask that table of checks rows each dispatched verb, and no other.
   MentionVerb = "verb mention"  ## Ask that mention of verb names one koch dispatches.
   RuleCited = "cited rule"
     ## Ask that each rule cited, as `VI.5`, stands in articles of constitution.
