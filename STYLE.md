@@ -117,7 +117,7 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
   result:
 
   ```nim
-  #  Construct LUT of grade of each basis.
+  #  Construct LUT for grade of basis element.
   const LUT_GRADE_BY_BASIS = block:
     var lut: array[Basis, Grade]
     for b in Basis: lut[b] = Grade(b.toFlags.countSetBits)
@@ -225,9 +225,11 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
   which `nim check` defines:
 
   ```nim
-  const PROTOC = gorgeEx("protoc --encode=Scene scene.proto < tour.txtpb > ../build/tour.binpb")
+  const ENCODING = gorgeEx("protoc --encode=Scene scene.proto < tour.txtpb > ../build/tour.binpb")
     ## Encode text format file of tour into build, as compile runs.
-  static: doAssert PROTOC.exitCode == 0, "Text format file refused; got `" & PROTOC.output & "`."
+  static:
+    doAssert ENCODING.exitCode == 0,
+      "Text format file refused; got `" & ENCODING.output & "`."
   const TOUR = when defined(nimcheck): "" else: staticRead("../build/tour.binpb")
     ## Read bytes of tour; empty under `nim check`, which runs no command.
   ```

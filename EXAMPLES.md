@@ -171,8 +171,9 @@ library at `3121342`. The test file carries its word before its name.
 ```
 
 From the header of `pga.nim`, and changed from `isNegatedByJoinLexicographic` in `cayleys.nim`,
-where the reference writes "a speed-up" and VI.5 drops the article. The first claim is intended,
-and it says so. The second cost is expected but not measured, and it says so.
+where the reference writes "a speed-up" and VI.5 drops the article. Its second line indents two
+spaces from `TODO:`, as VI.2 asks, where the reference counts from the text after it. The first
+claim is intended, and it says so. The second cost is expected but not measured, and it says so.
 
 ## VIII.2: The convention of the authority, and its cost
 

@@ -226,8 +226,11 @@ func normCenter*(m: Multivector): Multivector {.inline, error: "TODO:  |⊙ m".}
 static:
   doAssert DIMENSIONS in 2..6,
     &"Dimensionality should be in the range 2..6; got `{DIMENSIONS}`."
+```
 
-for slot in 0..<pool.bound:  # Bound, never `HANDLES_MAX`.
+```nim body
+  for slot in 0..<pool.bound:  # Bound, never `HANDLES_MAX`.
+    ...
 ```
 
 ## Article V: Names form an ordered system
