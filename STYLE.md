@@ -187,7 +187,7 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
   type  #  Define entry person keeps for each claim.
     Claim* = object  ## Define one claim that evaluation checks.
       kind*: KindClaim
-      path* {.requiresInit.}: string  ## Program that claim runs, relative to its proposal.
+      path* {.requiresInit.}: string  ## Name program that claim runs, relative to its proposal.
 
   const CLAIMS* = [
     Claim(kind: KindClaim.Program, path: "width.nim"),
@@ -242,7 +242,7 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
   above opens the body that holds it, as `if` does. The keyword of a section opens a body too:
 
   ```nim
-  const STEPS_MAX* = 3  ## Count steps of walk at most.
+  const STEPS_MAX* = 3  ## Bound steps of walk.
 
   #  Construct LUT for grade of basis element.
   #    Count set bits of each basis, once at compile time.

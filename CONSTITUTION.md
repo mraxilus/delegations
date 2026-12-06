@@ -331,11 +331,12 @@ CAYLEYS_WEDGE  # module constant
 
 1. Every declaration except a local, a parameter and a placeholder gets a doc comment, public or
    not. Another exception is a one-line mechanical delegation (a borrow, a forward) that stands in
-   a stack under one group comment. A doc is imperative and opens with a verb, and a type opens
-   with "Define …". It holds one summary line that ends in a period, and it cites formal
-   notation inline with `i.e.`. Where you cannot write honest text yet, write the doc
-   `TODO: Document.`, and never leave the doc empty. A generator carries its docs through a
-   required parameter of the emitting helper, so that an undocumented emission cannot compile.
+   a stack under one group comment. Each doc opens with an imperative verb that completes the
+   sentence "This declaration exists to …", and a type opens with "Define …". It holds one summary
+   line that ends in a period, and it cites formal notation inline with `i.e.`. Where you cannot
+   write honest text yet, write the doc `TODO: Document.`, and never leave the doc empty. A
+   generator carries its docs through a required parameter of the emitting helper, so that an
+   undocumented emission cannot compile.
 
    A keyword that declares names, alone on its line, opens a section. The section gets one doc in
    place of the docs of its names, at each reach where a declaration of its kind gets one. So a
@@ -345,7 +346,8 @@ CAYLEYS_WEDGE  # module constant
    reader can miss.
 
    No name below the keyword of a section needs a doc, and nor does a field or a member of a type.
-   A doc that such a name holds is optional, and takes the position of its shape (VI.9).
+   A doc that such a name holds is optional. Where it stands, it opens with a verb as each doc
+   does, and takes the position of its shape (VI.9).
 2. Elaboration is a hanging outline. Each deeper nuance is indented two more spaces under its
    parent, with one claim to a line. Docs render as a tree of claims, and not as a paragraph.
    The two spaces count from where the text of the parent starts, a tag such as `TODO:`

@@ -98,9 +98,9 @@ third returns an `Option`.
 
 ```nim
 Pool* = object  ## Define fixed-capacity arena of multivectors, addressed by stable handle.
-  elements: array[HANDLES_MAX, Multivector]  ## Per-handle geometry.
-  grades: array[HANDLES_MAX, Option[Grade]]  ## Per-handle grade, derived once per revision.
-  bound: int  ## Live extent; every walk stops here, never at `HANDLES_MAX`.
+  elements: array[HANDLES_MAX, Multivector]  ## Hold geometry of each handle.
+  grades: array[HANDLES_MAX, Option[Grade]]  ## Cache grade of each handle, once per revision.
+  bound: int  ## Stop every walk here, never at `HANDLES_MAX`.
 ```
 
 ```nim
