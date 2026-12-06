@@ -69,8 +69,9 @@ proc writeRowsRules*(root: string, tree: Tree): seq[string] =
         result.add path
 
 
-proc findingsPruned*(root: string, tree: Tree): seq[Finding] =
-  ## Report `Pruned` row naming commit that never touched its record, read from git log.
+proc findingsPruned*(root: string, tree: Tree; base: string = "origin/" & MAIN): seq[Finding] =
+  ## Report `Pruned` row naming commit that never touched its record, or whose chain of rows
+  ##   misses one row of base names, read from git.
   ##   Lives beside static pass rather than in it, since form of row is pure check's and
   ##   existence of commit is git's; koch runs both under `check-files` and `check`.
   ##   Needs full log: shallow clone reports true row as missing, so `check-files` job fetches
@@ -80,6 +81,17 @@ proc findingsPruned*(root: string, tree: Tree): seq[Finding] =
   ##     record and history with it (#631), but `--follow` drops such merge commit.
   ##     Cost: git pairs delete with similar add as rename, so such record inherits history.
   ##     Cost: second log for each row plain log misses, which true row reaches only after move.
+  ##   Row of base bounds row of tree where HEAD holds base: chain of rows from row of tree
+  ##     reaches commit row of base names, so it passes each prune of base. Merge of base that
+  ##     keeps row of branch fails it, since its chain skips what base pruned since fork (#1208).
+  ##     Walk follows rows while they stay after that commit, so later edit keeping such row
+  ##     fails too. Rejected: ancestry of commit alone, which that edit passes.
+  ##     Branch lacking base bounds nothing, since it lost nothing yet and row of base fails its
+  ##       log; `koch check` judges merge before push. Base git cannot read, or whose record holds
+  ##       no row, bounds nothing.
+  ##     Cost: one `git show` and two `merge-base` for each step of chain, and one for HEAD.
+  ##     Cost: prune of branch before merge, of lines base lacks, has no chain reaching both
+  ##       prunes; such prune runs again after merge.
   proc isLogged(path, named: string; should_follow: bool): bool =
     ## Tell whether log of record holds named commit, following renames on request.
     var arguments = @["log", "-z", "--format=%H"]
@@ -87,19 +99,37 @@ proc findingsPruned*(root: string, tree: Tree): seq[Finding] =
     arguments.add ["--", path]
     fieldsGit(root, arguments).anyIt(it.strip.startsWith(named))
 
+  proc isReaching(path, named, earlier: string): bool =
+    ## Tell whether chain of rows from named commit reaches `earlier`, or commit git cannot read.
+    var step = named
+    while step.isIdCommit and root.isAfter(step, earlier):
+      if root.isAfter(earlier, step): return true  # Same commit.
+      step = root.textAt(step, path).pruned
+
+  let is_holding_base = root.isAfter("HEAD", base)
   for directory in tree.directoriesProject:
     let path = directory & "/PROVENANCE.md"
     for e in tree:
       if e.path != path: continue
       let named = e.content.pruned
       if not named.isIdCommit: continue
-      if isLogged(path, named, should_follow = false): continue
-      if isLogged(path, named, should_follow = true): continue
+      if not isLogged(path, named, should_follow = false) and
+          not isLogged(path, named, should_follow = true):
+        result.add finding(
+          path,
+          0,
+          Check.RowPruned,
+          "`" & PRUNED & "` must name commit that touched this record; got `" & named & "`.",
+        )
+        continue
+      let earlier = if is_holding_base: root.textAt(base, path).pruned else: ""
+      if not earlier.isIdCommit or isReaching(path, named, earlier): continue
       result.add finding(
         path,
         0,
         Check.RowPruned,
-        "`" & PRUNED & "` must name commit that touched this record; got `" & named & "`.",
+        "`" & PRUNED & "` must name `" & earlier & "`, which row of `" & base &
+          "` names, or commit whose chain of rows reaches it; got `" & named & "`.",
       )
 
 
