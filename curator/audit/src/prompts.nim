@@ -27,7 +27,7 @@ const  #  TODO: Document.
     ## Spell heading of reading order of each role file; `start` prints that section from there.
   BYTES_PROMPT* = 40_000
     ## Bound bytes prompt may hold; ceiling guards runaway growth, never trims by length alone.
-    ## Number is Architect's.
+    ##   Number is Architect's.
   WORDS_DIARY* = ["issue", "issues", "pull request", "pull requests", "run", "runs"]
     ## List words that, followed by number, name one incident rather than rule.
 

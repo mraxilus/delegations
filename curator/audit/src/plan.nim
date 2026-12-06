@@ -49,7 +49,7 @@ const  #  TODO: Document.
     ## once; changing one means changing other, which CURATOR.md duty 9 says.
   DIRECTORY_CHECKER* = DIRECTORY_DRIVER & "/src"
     ## Name folder of check sources driving every project; same folder as driver project, by
-    ## coincidence of koch compiling exactly what it drives.
+    ##   coincidence of koch compiling exactly what it drives.
   FILES_KNOLLER* = [DIRECTORY_KNOLLER & "/src", DIRECTORY_KNOLLER & "/knoller.nimble"]
     ## List sources and nimble file of package driver imports by path; folder covers what it holds.
 

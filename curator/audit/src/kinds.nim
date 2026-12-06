@@ -59,13 +59,13 @@ from ../../knoller/src/knoller import Dialect
 
 type  #  TODO: Document.
   Syntax* {.pure.} = enum  ## Define how comments are found in file kind.
-    None  ## Find none, as in JSON, or in prose document (Markdown).
-    Nim  ## Find `#` line, `#[ ]#` nesting block, outside string and char literals.
-    Hash  ## Find `#` anywhere unless escaped as `\#` (cfg).
-    HashSpaced  ## Find `#` at line start or after whitespace, outside quotes (YAML).
-    HashLeading  ## Find `#` as first non-blank character only (.gitignore).
-    Slash  ## Find `//` line and `/* */` block, outside string and template literals.
-    Xml  ## Find `<!-- -->` block, spanning lines (HTML, SVG).
+    None  ## Mark kind holding no comments, as JSON, or prose document (Markdown).
+    Nim  ## Mark comments as `#` line, `#[ ]#` nesting block, outside string and char literals.
+    Hash  ## Mark comments as `#` anywhere unless escaped as `\#` (cfg).
+    HashSpaced  ## Mark comments as `#` at line start or after whitespace, outside quotes (YAML).
+    HashLeading  ## Mark comments as `#` as first non-blank character only (.gitignore).
+    Slash  ## Mark comments as `//` line and `/* */` block, outside string and template literals.
+    Xml  ## Mark comments as `<!-- -->` block, spanning lines (HTML, SVG).
 
   Kind* {.pure.} = enum  ## Define file kinds checker reads.
     Nim, NimScript, Nimble, Configuration, Markdown, Yaml, GitIgnore, GitAttributes, TypeScript,

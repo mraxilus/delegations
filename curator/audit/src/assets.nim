@@ -202,8 +202,9 @@ const  #  TODO: Document.
       RANGES_COMMIT_MONO),
   ]
     ## List every font face fetched at build time: its name, address prefix it is fetched from,
-    ## digest of its bytes, and codepoints its `cmap` maps to glyph. Licence of each is
-    ## in PROVENANCE.md, where CONTRIBUTOR.md already asks for it, rather than in column here.
+    ##   digest of its bytes, and codepoints its `cmap` maps to glyph.
+    ##   Licence of each is in PROVENANCE.md, where CONTRIBUTOR.md already asks for it, rather
+    ##     than in column here.
     ##   Each file any project pins stands here once: where several pin one file they share
     ##   its row and so its digest, and that agreement is what makes one table safe.
     ##   Version lives in address and bytes live in digest, so both move together or neither.

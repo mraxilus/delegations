@@ -38,9 +38,10 @@ const  #  TODO: Document.
     ("pull-requests", "gh pr "),
     ("contents", MARK_CHECKOUT),
   ]
-    ## Pair text step uses scope by with scope it then needs. Endpoint path is what `gh api`
-    ## spells; `gh run`, `gh issue` and `gh pr` are same reach through subcommand.
-    ## Scope missing here goes unchecked, so step reaching new scope adds its mark here first.
+    ## Pair text step uses scope by with scope it then needs.
+    ##   Endpoint path is what `gh api` spells; `gh run`, `gh issue` and `gh pr` are same reach
+    ##     through subcommand.
+    ##   Scope missing here goes unchecked, so step reaching new scope adds its mark here first.
   MARKS_TOKEN_RUN* = ["${{ github.token }}", "secrets.GITHUB_TOKEN"]
     ## List each text that hands run token to step.
   KEY_TOKEN* = "GH_TOKEN: ${{"

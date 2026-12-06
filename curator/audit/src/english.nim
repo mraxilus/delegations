@@ -57,9 +57,9 @@ const  #  TODO: Document.
     "STYLE.md",
   ]
     ## List root documents and templates this check reads, which no rule derives.
-    ## Records joined governed set once every one was written in this register, which was
-    ## cheapest moment: widening costs more with every line of prose written after it. They
-    ## are derived rather than listed since then, so next project pays that cost at birth.
+    ##   Records joined governed set once every one was written in this register, which was
+    ##     cheapest moment: widening costs more with every line of prose written after it.
+    ##   They are derived rather than listed since then, so next project pays that cost at birth.
   WORDS_SENTENCE* = 25
     ## Bound words one sentence may hold, which is STE's limit for descriptive writing.
   SENTENCES_PARAGRAPH* = 6  ## Bound sentences one paragraph may hold.

@@ -52,7 +52,7 @@ const  #  TODO: Document.
     "version: v2\nbreaking:\n  use:\n    - WIRE_JSON\n    - FIELD_SAME_CARDINALITY\n"
     ## Hold config each module carries: category holding bytes and JSON text, never file layout,
     ##   and rule holding presence of each field.
-  CODE_BREAKING = 100  ## Name exit code of `buf` where it found breaking change or compile error.
+  CODE_BREAKING = 100  ## Hold exit code of `buf` where it found breaking change or compile error.
   EXT_IMAGE = ".json"  ## Name extension of image that `buf build` writes of side; it selects JSON.
   NAME_ANY = ".google.protobuf.Any"  ## Spell full name of type whose data names message it holds.
   SIDES = ["before", "after"]  ## List module folders under work: shipped, then branch.

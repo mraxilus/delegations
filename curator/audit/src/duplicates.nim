@@ -14,7 +14,7 @@ import ./[findings, markdown]
 
 
 const WORDS_PARAGRAPH* = 25
-  ## Count words paragraph must hold before second copy is finding; shorter one is phrase.
+  ## Bound words paragraph must hold before second copy is finding; shorter one is phrase.
 
 
 type Paragraph* = object  ## Define one prose paragraph and where it starts.

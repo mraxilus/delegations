@@ -38,7 +38,7 @@ const WORDS_PEOPLE* = [
   "assistant", "admin", "director", "reviewer", "persona",
 ]
   ## List words glossary avoids for people, matched whole and without case, plural included.
-  ## `identity`, avoided under Role, is left out: it is algebra's word in `curator/probe`.
+  ##   `identity`, avoided under Role, is left out: it is algebra's word in `curator/probe`.
 
 
 func isLineTerm*(line: string): bool =

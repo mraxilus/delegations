@@ -14,7 +14,7 @@ const  #  TODO: Document.
     ## Hold page line naming Noto Sans Math, which maps arrows Noto Sans lacks.
   PAGE = DIRECTORY_ALPHA & "/pages/index.html"  ## Locate page fixture project carries.
   SAMPLES_FLOOR = 100
-    ## Count fewest range bounds law below must sample; guard skipping nearly all of them fails.
+    ## Bound range bounds law below must sample from below; guard skipping nearly all fails.
 
 
 func ranges(file: string): seq[Slice[int]] =

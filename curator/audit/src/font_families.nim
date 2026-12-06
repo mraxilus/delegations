@@ -77,13 +77,14 @@ const  #  TODO: Document.
     ## and is dropped by same rule.
   DEFERS* = ["inherit", "initial", "unset", "revert"]
     ## List values naming no family at all: each defers to what cascade already settled, which
-    ## this check has read where it was set. Reporting them would be reporting twice.
+    ##   this check has read where it was set.
+    ##   Reporting them would be reporting twice.
   CLOSERS_LITERAL = ["\"\"\" &", "\" &"]
     ## List each line end that closes Nim string literal and continues it with `&`; triple quote
-    ## first, since it also ends in single one.
+    ##   first, since it also ends in single one.
   OPENERS_LITERAL = ["&\"\"\"", "fmt\"\"\"", "\"\"\"", "&\"", "fmt\"", "\""]
     ## List each line start that opens literal continuing previous one; longer forms first, since
-    ## each shorter one is prefix of one before it.
+    ##   each shorter one is prefix of one before it.
   GENERICS = [
     "serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui",
     "ui-serif", "ui-sans-serif", "ui-monospace", "ui-rounded",

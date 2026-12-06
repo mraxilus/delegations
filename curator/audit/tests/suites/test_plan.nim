@@ -9,8 +9,8 @@ import ./fixtures
 
 const  #  TODO: Document.
   DIRECTORIES = [DIRECTORY_ALPHA, DIRECTORY_AUDIT]
-    ## List unlisted project directories fixture tree holds, in sorted order selection returns them:
-    ## `contributor` sorts before `curator`.
+    ## List unlisted project directories fixture tree holds, in sorted order selection returns them,
+    ##   since `contributor` sorts before `curator`.
   DIRECTORY_IMPORTING = CURATOR & "/assayer"
     ## Name curator project of fixture that imports knoller, besides driver, by path or as package.
   DIRECTORY_PROBE = CURATOR & "/probe"  ## Name curator project importing no knoller.
