@@ -1,4 +1,4 @@
-## Points and directions in space, and few things done with them.
+## Define points and directions in space, and few things done with them.
 ##
 ##   Three numbers and no more.  Simulation's whole geometry is capsules against
 ##     cylinders and against each other, which needs distances, projections
@@ -16,7 +16,7 @@
 import std/math
 
 
-type Vector* = tuple[x, y, z: float]  ## Point or direction, in metres.
+type Vector* = tuple[x, y, z: float]  ## Define point or direction, in metres.
 
 
 # Arithmetic of vectors, one operation to line.
@@ -44,7 +44,7 @@ func unit*(a: Vector): Vector =
 
 func spunBy*(v, axis: Vector; c, s: float): Vector =
   ## Turn `v` about unit `axis` by angle whose cosine and sine are
-  ## `c` and `s`, anticlockwise looking down axis (Rodrigues).
+  ##   `c` and `s`, anticlockwise looking down axis (Rodrigues).
   ##   Form `carried` wants, for arm's forward kinematics and joint readings
   ##     that reader and laws take (`limb`): swing is known by dot and
   ##     cross of two directions, which are that cosine and sine already, so
@@ -62,7 +62,7 @@ func spun*(v, axis: Vector; by: float): Vector =
 
 func carried*(v, from_direction, to_direction: Vector): Vector =
   ## Move `v` by least rotation that takes unit `from_direction` to unit
-  ## `to_direction`: swing of joint, with no twist in it.
+  ##   `to_direction`: swing of joint, with no twist in it.
   ##   Singular only where two are opposite, where "least" is not one
   ##     rotation; any axis across them is taken, and law keeps model
   ##     off that line.
@@ -83,25 +83,25 @@ func carried*(v, from_direction, to_direction: Vector): Vector =
   spunBy(v, (axis.x / s, axis.y / s, axis.z / s), c / hypotenuse, s / hypotenuse)
 
 func perpendicular*(a: Vector): Vector =
-  ## Some unit direction at right angles to `a`, chosen same way each time.
+  ## Pick some unit direction at right angles to `a`, chosen same way each time.
   var b = cross(a, (0.0, 0.0, 1.0))
   if norm(b) < 1e-6:
     b = cross(a, (1.0, 0.0, 0.0))
   unit(b)
 
 func angleBetween*(a, b: Vector): float =
-  ## Unsigned angle between two unit vectors, safe at ends.
+  ## Measure unsigned angle between two unit vectors, safe at ends.
   arccos(clamp(dot(a, b), -1.0, 1.0))
 
 func signedAngle*(a, b, about: Vector): float =
-  ## Angle from `a` to `b` turning anticlockwise about unit `about`,
-  ## both at right angles to it.
+  ## Measure angle from `a` to `b` turning anticlockwise about unit `about`,
+  ##   both at right angles to it.
   arctan2(dot(cross(a, b), about), dot(a, b))
 
 
 func closest*(a, b, c, d: Vector): tuple[t, u, gap: float] =
-  ## Where two segments come nearest: fraction along each, and how far
-  ## apart they are there.
+  ## Find where two segments come nearest: fraction along each, and how far
+  ##   apart they are there.
   ##   Written out in scalars: this is arm-against-arm test.
   let
     first_x = b.x - a.x
@@ -149,10 +149,10 @@ func closest*(a, b, c, d: Vector): tuple[t, u, gap: float] =
 
 
 func axisNear*(a, b: Vector; bottom, top: float): tuple[distance, near_x, near_y: float] =
-  ## Least horizontal distance from part of segment `a`-`b` that lies
-  ## between heights `bottom` and `top` to vertical axis through origin,
-  ## and plan offset of nearest point; infinite if none of
-  ## segment is between them.
+  ## Measure least horizontal distance from part of segment `a`-`b` that lies
+  ##   between heights `bottom` and `top` to vertical axis through origin,
+  ##   and plan offset of nearest point; infinite if none of
+  ##   segment is between them.
   ##   This is whole of cylinder test: caller has already widened
   ##     height band by limb's radius, so caps are covered too.
   let delta_z = b.z - a.z
@@ -188,7 +188,7 @@ func axisNear*(a, b: Vector; bottom, top: float): tuple[distance, near_x, near_y
   (sqrt(near_x * near_x + near_y * near_y), near_x, near_y)
 
 func axisGap*(a, b: Vector; centre_x, centre_y, bottom, top: float): float =
-  ## `axisNear` about axis through (`centre_x`, `centre_y`), distance alone.
+  ## Apply `axisNear` about axis through (`centre_x`, `centre_y`), distance alone.
   axisNear(
     (a.x - centre_x, a.y - centre_y, a.z),
     (b.x - centre_x, b.y - centre_y, b.z),
@@ -199,8 +199,8 @@ func axisGap*(a, b: Vector; centre_x, centre_y, bottom, top: float): float =
 
 # Polylines: how far one winds on itself, and how far it runs in plan.
 func linkedBy(a, b, c, d: Vector): float =
-  ## Turns segment `a` to `b` and segment `c` to `d` wind round each other: solid angle each
-  ## sees other through, over four pi, signed by which way round (Klenin and Langowski 2000).
+  ## Measure turns segment `a` to `b` and segment `c` to `d` wind round each other: solid angle each
+  ##   sees other through, over four pi, signed by which way round (Klenin and Langowski 2000).
   ##   Nought where four ends lie in one plane, or two of them meet.
   let
     from_a = c - a
@@ -218,16 +218,17 @@ func linkedBy(a, b, c, d: Vector): float =
   if way == 0.0: 0.0 else: copySign(solid, way) / (4.0 * PI)
 
 func writhe*(points: openArray[Vector]): float =
-  ## Turns polyline winds on itself: twice `linkedBy` of every two of its segments that share
-  ## no end.  Nought where it lies in one plane, and other way round in mirror.
+  ## Measure turns polyline winds on itself: twice `linkedBy` of every two of its segments that
+  ##   share no end.
+  ##   Nought where it lies in one plane, and other way round in mirror.
   ##   Coil that hoop makes round straight line, as swan's (`read.writhe`, `plan`).
   for i in 0 ..< points.high:
     for j in i + 2 ..< points.high:
       result += 2.0 * linkedBy(points[i], points[i + 1], points[j], points[j + 1])
 
 func runInPlan*(points: openArray[Vector]): float =
-  ## How far polyline runs in plan, in lengths of straight line in plan between its ends: one
-  ## where it runs straight there, and more as it bends.
+  ## Measure how far polyline runs in plan, in lengths of straight line in plan between its ends:
+  ##   one where it runs straight there, and more as it bends.
   for i in 0 ..< points.high:
     result += hypot(points[i + 1].x - points[i].x, points[i + 1].y - points[i].y)
   result /= hypot(points[^1].x - points[0].x, points[^1].y - points[0].y)

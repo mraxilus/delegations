@@ -28,22 +28,22 @@ import ./[checks, parts, reference_page]
 
 # Mutable: filled as parts build, one run long.
 var LUT_PARTS_BY_NAME: Table[string, Parts]
-  ## Parts built so far, by name, so none is routed twice.
+  ## Hold parts built so far, by name, so none is routed twice.
 
 proc once(name: string, build: proc (): Parts {.nimcall.}): Parts =
-  ## Parts named `name`, built on first asking and kept.
+  ## Build parts named `name` on first asking, and keep them.
   if name notin LUT_PARTS_BY_NAME:
     LUT_PARTS_BY_NAME[name] = build()
   LUT_PARTS_BY_NAME[name]
 
 proc singleParts*(): Parts = once("single", singleTurnParts)
-  ## Single-hand turns' parts, built once; `tests/suites/test_marks.nim` reads them too.
+  ## Build single-hand turns' parts once; `tests/suites/test_marks.nim` reads them too.
 
 proc handParts(): Parts = once("hand", handTurnParts)
-  ## Hand-to-hand chain's parts, built once.
+  ## Build hand-to-hand chain's parts once.
 
 proc reference(): Parts = referenceParts(singleParts(), handParts())
-  ## Reference's parts, from both chains' own.
+  ## Build Reference's parts from both chains' own.
 
 
 proc checkReference() =
@@ -62,7 +62,7 @@ const PAGES* = [
    parts_of: proc (): Parts {.nimcall.} = once("reference.html", reference),
    check: proc (parts: Parts) {.nimcall.} = checkReference(),
    render: proc (parts: Parts): string {.nimcall.} = reference_page.render(parts)),
-]  ## Each page: its file, its figures, its checks, its layout.
+]  ## List each page: its file, its figures, its checks, its layout.
 
 
 proc buildPage*(page_index: int, directory_out: string) =

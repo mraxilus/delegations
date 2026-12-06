@@ -1,4 +1,4 @@
-## Model frames couple can hold in partner dance and moves between them.
+## Describe frames couple can hold in partner dance and moves between them.
 ##
 ## Ontology has one state, `Frame`, and one relation, move between two
 ## frames.
@@ -18,16 +18,16 @@
 ##   frame -> [transition, rotation]
 ##   [frame, transition] -> workbook
 ##   draw/terms -> draw/style
-##   draw/[geometry, terms] -> draw/pose
-##   draw/[geometry, pose, style, terms] -> draw/body
-##   draw/[body, geometry, style, terms] -> draw/route
-##   draw/[body, geometry, pose, route, style, terms] -> draw/figure
+##   `draw/[geometry, terms]` -> draw/pose
+##   `draw/[geometry, pose, style, terms]` -> draw/body
+##   `draw/[body, geometry, style, terms]` -> draw/route
+##   `draw/[body, geometry, pose, route, style, terms]` -> draw/figure
 ##   [draw/[figure, pose, route, terms], frame] -> draw/scene
 ##   [draw/scene, frame, rotation] -> diagram
 ##   [diagram, draw/[style, terms], frame, motion, transition] -> map
 ##   [diagram, frame, map, motion, transition] -> spokes
 ##   [diagram, map, motion, rotation] -> axle
-##   draw/ chain is indexed by its own umbrella-less imports: it serves pages
+##   `draw/` chain is indexed by its own umbrella-less imports: it serves pages
 ##     and Explorer directly and is not re-exported here.
 
 {.experimental: "strictFuncs".}
@@ -44,13 +44,13 @@ import ./dance_ontology/frame
 import ./dance_ontology/map
 ## Say when drawing moves, so picture and page agree about it.
 import ./dance_ontology/motion
-## Model unfinished rotation axis: twist, capacity, wraps and locks.
+## Describe unfinished rotation axis: twist, capacity, wraps and locks.
 import ./dance_ontology/rotation
 ## Draw only where couple are and where they can go next.
 import ./dance_ontology/spokes
-## Relation: moves, compound moves, and transitions between frames.
+## Define relation: moves, compound moves, and transitions between frames.
 import ./dance_ontology/transition
-## `base` sheet held as data, and its audit against derived model.
+## Hold `base` sheet as data, and audit it against derived model.
 import ./dance_ontology/workbook
 
 ## Re-export whole surface, so one import serves caller.

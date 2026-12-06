@@ -1,5 +1,4 @@
-## Lay out every frame state this project draws, card by card, for
-## Architect to rule on.
+## Lay out every frame state this project draws, card by card, for Architect to rule on.
 ##
 ##   Page exists to be argued with: each card carries identifier to quote
 ##     back, and mark saying whether it has been kept, dropped, or sent back
@@ -25,10 +24,10 @@ import ../src/dance_ontology/draw/[figure, terms]
 
 
 const FIXTURES = staticRead("review-fixtures.json")
-  ## What every ruled card's drawing was when it was ruled on.
+  ## Hold what every ruled card's drawing was when it was ruled on.
 
 const MODELLED = staticRead("modelled.json")
-  ## Which cards body simulation reaches, written by `design/modelled`.
+  ## Hold which cards body simulation reaches, written by `design/modelled`.
   ##   Second badge each cell carries.  `kept` is Architect's, by eye on floor;
   ##     `modelled` is simulation's answer confirmed by Architect against their own body,
   ##     and goal is both at hundred per cent.  Simulation reaching card is not enough:
@@ -40,14 +39,14 @@ const MODELLED = staticRead("modelled.json")
   ##     reads as unasked rather than as disagreement.
 
 const CONFIRMED_FIXTURES = staticRead("confirmed-fixtures.json")
-  ## What every confirmed card's still was when Architect confirmed it.
+  ## Hold what every confirmed card's still was when Architect confirmed it.
 
 const RIG_RECORDING = staticRead("rig.json")
-  ## Stills of rig viewer, which Architect confirms against their own body.
+  ## Hold stills of rig viewer, which Architect confirms against their own body.
 
 const LUT_STILL_BY_ASK = block:
-  ## Fixture of each still rig recording keeps, by question; reflected twin by still it
-  ## mirrors, since viewer shows that one.
+  ## Hold fixture of each still rig recording keeps, by question; reflected twin by still it
+  ##   mirrors, since viewer shows that one.
   var
     held: Table[string, string]
     mirrors: seq[(string, string)]
@@ -61,14 +60,14 @@ const LUT_STILL_BY_ASK = block:
   held
 
 const LUT_STILLS_BY_CARD = block:
-  ## Fixture of every confirmed card, as `confirmed-fixtures.json` holds it.
+  ## Hold fixture of every confirmed card, as `confirmed-fixtures.json` holds it.
   var held: Table[string, string]
   for pair in CONFIRMED_FIXTURES.parseJson.pairs:
     held[pair.key] = pair.val.getStr
   held
 
 func stillsFixture(asks: seq[string]): string =
-  ## Fixture of stills card stands for, one per question, in card's order.
+  ## Read fixture of stills card stands for, one per question, in card's order.
   asks.mapIt(LUT_STILL_BY_ASK.getOrDefault(it, "none")).join(" ")
 
 const LUT_FIXTURE_BY_CARD = block:
@@ -96,19 +95,20 @@ const
           "E09", "E10", "E11", "E12", "E13", "E14", "E15", "E16",
           "E17", "E18", "E19", "E20", "E21", "E22", "E23", "E24",
           "E25", "E26", "E27", "E28", "E29", "E30", "E31", "E32"]
-    ## Ids Architect has kept: drawn right.  Added as they are ruled on.
+    ## List ids Architect has kept: drawn right.  Added as they are ruled on.
     ##   Card that later ruling redraws leaves until Architect looks again: C01, C07, F01
     ##     and F02 draw swans of cross-name chain, whose loop goes up (issue #375).
-  DROPPED: seq[string] = @[]  ## Ids Architect has ruled out.
+  DROPPED: seq[string] = @[]  ## List ids Architect has ruled out.
   CONFIRMED*: seq[string] = @[]
-    ## Ids whose simulation still Architect has confirmed against their own body, on
-    ## rig viewer, which lays each beside its cell.  Added as they are confirmed.
+    ## List ids whose simulation still Architect has confirmed against their own body, on
+    ##   rig viewer, which lays each beside its cell.
+    ##   Added as they are confirmed.
     ##   Confirmation is of one still, so each confirmed card is held to its still
     ##     (`confirmed-fixtures.json`), as each ruled card is held to its drawing.  When
     ##     still moves, build stops, and name comes out of here until it is confirmed
     ##     again.
   FLAWED = initTable[string, string]()
-    ## Frame state is right, drawing is not: kept, with what to mend.
+    ## List cards whose frame state is right and drawing is not: kept, with what to mend.
 
 func escaped(text: string): string =
   ## Escape text for markup: ampersand and angle brackets.
@@ -117,14 +117,14 @@ func escaped(text: string): string =
 const
   MANNER_SAID = {"fa": "follow turns", "la": "lead turns",
               "fo": "follow orbits", "lo": "lead orbits"}.toTable
-    ## Workbench's tags said in words, since page is read by eye.
+    ## Say workbench's tags in words, since page is read by eye.
   QUARTER_SAID = ["none", "a quarter", "a half", "three quarters"]
-    ## How far round that manner has gone, counted in quarter turns.
+    ## Say how far round that manner has gone, counted in quarter turns.
   QUARTER_FROM = ["the start", "a quarter", "a half", "three quarters"]
-    ## Same, worded for move that sets off from it.
+    ## Say same, worded for move that sets off from it.
 
 const QUARTER_WAY = wayName(wayTurn(HalfTurns(QUARTER)))
-  ## Which way round every quarter on this page turns.
+  ## Name which way round every quarter on this page turns.
   ##   Read off turn itself rather than written down, so label cannot
   ##     outlive sign it describes.
 
@@ -135,7 +135,7 @@ func said(tag: string, quarter: int): string =
 
 func unpinned(svg: string): string =
   ## Take off pixel size workbench pins each figure to for its own rows, so
-  ## card decides how big picture is drawn: inline style would beat style sheet.
+  ##   card decides how big picture is drawn: inline style would beat style sheet.
   result = svg
   const opening = " style=\"width: "
   let at = result.find(opening)
@@ -163,7 +163,7 @@ proc checkRulings*() =
 
 func referenceParts*(single, hand: Parts): Parts =
   ## Collect every figure this page places: single-hand and hand-to-hand chains'
-  ## parts, which it draws again at its own size, and crossed pair's.
+  ##   parts, which it draws again at its own size, and crossed pair's.
   ##   Both chains' parts are handed in, as `marks` built them once, rather
   ##     than routed again here.
   result = single
@@ -174,7 +174,7 @@ func referenceParts*(single, hand: Parts): Parts =
 
 
 const TITLE = "Reference"
-  ## Page's own name, after work's name: what browser tab, gallery and heading show.
+  ## Hold page's own name, after work's name: what browser tab, gallery and heading show.
 
 
 func pageBody(parts: Parts): string =
@@ -184,7 +184,7 @@ func pageBody(parts: Parts): string =
     id: string, steps: seq[tuple[pick, note, svg: string]], asks: seq[string] = @[]
   ): string =
     ## Stack several drawings in one cell, one shown at time, with button
-    ## apiece.
+    ##   apiece.
     ##   Each step carries simulation's own badge, not cell.  Cell that folds six edges
     ##     together and is marked by worst of them paints five reachable edges
     ##     red for sake of sixth, and reader asking why easy one is refused is
@@ -219,7 +219,8 @@ func pageBody(parts: Parts): string =
     asks: seq[string] = @[];
   ): string =
     ## Set one cell beside its identifier, carrying whatever has been ruled
-    ## on it.  Unmarked is unreviewed, not approved.
+    ##   on it.
+    ##   Unmarked is unreviewed, not approved.
     let
       is_flawed = id in FLAWED
       is_kept = id in KEPT
@@ -324,7 +325,7 @@ func pageBody(parts: Parts): string =
     if side == Side.Left: Arm.Left else: Arm.Right
 
   func armFor(site: Site): Arm =
-    ## Same for hand of follow.
+    ## Say which drawn arm this hand of follow is.
     if site == Site.LeftHand: Arm.Left else: Arm.Right
 
   func facingRest(target: Frame): Facing =
@@ -411,7 +412,7 @@ func pageBody(parts: Parts): string =
 
   func windNote(note: string, wind: float, zero = ""): string =
     ## Say how far frame state stands from where its chain rests, and which way
-    ## round.
+    ##   round.
     ##   Way comes from `wayTurn`, so page and vocabulary cannot drift apart on
     ##     which sign is which.
     ##   `zero` replaces resting note for chain whose rest is not Explorer's frame,
@@ -464,7 +465,7 @@ func pageBody(parts: Parts): string =
 
 
   # `D`. Dual chain: same hold, follow starting away.
-  let  # Paired hold is this section's hold.
+  let  # Name facings of paired hold, this section's hold.
     paired_rest = facingRest(PAIRED).name
     paired_whole = facingAt(PAIRED, 1.0).get.name
     paired_half = facingAt(PAIRED, 0.5).get.name
@@ -624,7 +625,7 @@ func pageBody(parts: Parts): string =
   body.add "</div></section>"
 
   const switching = block:
-    ## Rules that show one step of switching cell and light its button.
+    ## Hold rules that show one step of switching cell and light its button.
     ##   Written out per step rather than by script: page is markup browser
     ##     draws with nothing running, and it stays that way.
     ##   Count follows longest walk on page, so cell of six steps cannot
@@ -751,7 +752,7 @@ func render*(parts: Parts): string =
 
 func drawing(html, id: string): string =
   ## Cut this card's drawings back out of built page, joined as card holds
-  ## them.
+  ##   them.
   ##   Card opens with its own `figure`, so its slice runs from last of
   ##     those before its identifier up to identifier itself.
   ##   Cell that switches between several drawings carries all of them, and
@@ -776,7 +777,7 @@ func drawing(html, id: string): string =
 
 
 func asksCard(html, id: string): seq[string] =
-  ## Questions this card stands for, read off built page, as viewer reads them.
+  ## List questions this card stands for, read off built page, as viewer reads them.
   let names = html.find(&"<code>{id}</code>")
   doAssert names > 0, &"A confirmed card is not on the page: got `{id}`."
   const opening = "data-asks=\""
@@ -787,7 +788,7 @@ func asksCard(html, id: string): seq[string] =
 
 func confirmedIn*(html: string): string =
   ## Read back which still every confirmed card stands for, as `confirmed-fixtures.json`
-  ## holds it.
+  ##   holds it.
   var held = newJObject()
   for id in CONFIRMED:
     held[id] = %stillsFixture(asksCard(html, id))
@@ -795,7 +796,7 @@ func confirmedIn*(html: string): string =
 
 func fixturesIn*(html: string): string =
   ## Read back what every card on this page is drawn as, as `review-fixtures.json`
-  ## holds it.
+  ##   holds it.
   ##   Read off page rather than kept while building it, so what is held
   ##     is what was published and nothing beside it.
   var held = newJObject()

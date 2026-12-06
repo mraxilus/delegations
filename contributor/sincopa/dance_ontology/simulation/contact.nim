@@ -1,4 +1,4 @@
-## Arms against bodies.
+## Test arms against bodies.
 ##
 ##   Every link of arm is capsule: segment with limb's radius round
 ##     it.  Body is its rig's cylinders.  Test between them is exact on
@@ -25,22 +25,22 @@ import ./[body, rig, vector]
 
 
 type
-  Touch* = object  ## Nearest link comes to body, and to which part.
+  Touch* = object  ## Define nearest link comes to body, and to which part.
     part*: Part
-    gap*: float  ## Clearance in metres; negative is through skin.
+    gap*: float  ## Hold clearance in metres; negative is through skin.
 
-  PartShape* = object  ## One part's section and band, ready for test.
-    half_breadth*: float  ## Half its breadth.
-    flat*: float  ## Depth over breadth.
-    bottom*, top*: float  ## Band, widened by limb's radius each way.
+  PartShape* = object  ## Define one part's section and band, ready for test.
+    half_breadth*: float  ## Hold half its breadth.
+    flat*: float  ## Hold depth over breadth.
+    bottom*, top*: float  ## Hold band, widened by limb's radius each way.
 
-  BodyShape* = object  ## One body as contact test sees it.
+  BodyShape* = object  ## Define one body as contact test sees it.
     axes*: Axes
     parts*: array[Part, PartShape]
 
 
 func toBodyShape*(rig: Rig, stance: Stance): BodyShape =
-  ## Body's shape at stance.
+  ## Build body's shape at stance.
   result.axes = stance.toAxes
   for part in Part:
     result.parts[part] = PartShape(
@@ -52,8 +52,8 @@ func toBodyShape*(rig: Rig, stance: Stance): BodyShape =
 
 
 func partGap*(axes: Axes; part_shape: PartShape; a, b: Vector): float =
-  ## Clearance of link `a`-`b` from one part of body whose axes these
-  ## are, before any pad; infinite where link is not at its height.
+  ## Measure clearance of link `a`-`b` from one part of body whose axes these
+  ##   are, before any pad; infinite where link is not at its height.
   ##   Section is ellipse, so link is taken into body's own
   ##     terms and its depth scaled up until section is circle;
   ##     nearest approach is found there, and clearance read back along
@@ -84,7 +84,7 @@ func partGap*(axes: Axes; part_shape: PartShape; a, b: Vector): float =
   (near.distance - part_shape.half_breadth) * k
 
 func partGap*(rig: Rig; axes: Axes; part: Part; a, b: Vector): float =
-  ## Same, with part's shape worked out here.
+  ## Measure same clearance, with part's shape worked out here.
   let shape = PartShape(
     half_breadth: halfBreadth(rig, part),
     flat: rig.flat[part],
@@ -95,7 +95,7 @@ func partGap*(rig: Rig; axes: Axes; part: Part; a, b: Vector): float =
 
 
 func bodyGap*(rig: Rig; shape: BodyShape; a, b: Vector; is_own: bool): Touch =
-  ## Least clearance of link `a`-`b` from one body's three parts.
+  ## Find least clearance of link `a`-`b` from one body's three parts.
   result = Touch(part: Part.Torso, gap: Inf)
   let pad = if is_own: 0.0 else: rig.limb
   for part in Part:
@@ -106,12 +106,12 @@ func bodyGap*(rig: Rig; shape: BodyShape; a, b: Vector; is_own: bool): Touch =
         result = Touch(part: part, gap: gap)
 
 func bodyGap*(rig: Rig; stance: Stance; a, b: Vector; is_own: bool): Touch =
-  ## Same, from stance.
+  ## Find same least clearance, from stance.
   bodyGap(rig, toBodyShape(rig, stance), a, b, is_own)
 
 
 func isPressingBody*(rig: Rig, stance: Stance, pose: tuple[elbow, wrist, join: Vector]): bool =
-  ## Whether forearm or hand lies on its own torso or neck.
+  ## Decide whether forearm or hand lies on its own torso or neck.
   ##   Upper arm always hangs against flank, so it is not asked;
   ##     what says arm is wound rather than merely led there is part
   ##     of it past elbow.
