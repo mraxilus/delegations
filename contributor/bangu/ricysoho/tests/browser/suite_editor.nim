@@ -694,7 +694,7 @@ proc runSuite() {.async.} =
       "button of earlier part goes back to bar that holds viska alone"
   # ro valsi cu se cipra
   var moves = 0
-  for word in 0 ..< current().words.len:
+  for word in 0..<current().words.len:
     discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $word & "\"]")).click()
     let part = chosenSpan()
     editor.keyed("ArrowRight", "ArrowRight", true, false)

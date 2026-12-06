@@ -549,7 +549,7 @@ func headWord(model: Model, kids: seq[seq[int]], bar: int): Option[int] =
   of Category.Bridi, Category.Sumti:
     for kid in kids[bar]:
       if Category(model.bars[kid].category) in heads: return model.headWord(kids, kid)
-    for word in found.first .. min(found.last, model.words.high):
+    for word in found.first..min(found.last, model.words.high):
       if holder(word) < 0 and Group(model.words[word].group) in {Group.Predicate, Group.Sumti}:
         return some(word)
   of Category.Number: discard
@@ -585,7 +585,7 @@ proc labelNames(model: Model, kids: seq[seq[int]], names: seq[cstring]): seq[cst
   ##   .i se ki'u bo le klesi be ri cu se jarco
   result = names
   if not IS_MEANING: return
-  for k in 0 ..< model.bars.len:
+  for k in 0..<model.bars.len:
     if result[k].lengthUnits > 0: continue
     if Category(model.bars[k].category) == Category.Number:
       result[k] = model.glossNumber(k)
