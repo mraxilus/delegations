@@ -275,9 +275,9 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
       lut
   ```
 
-  A name inside the section needs no doc, and a doc that it holds takes the position of its
-  shape. In the grammar of Nim, a field or a member stands inside its type, in the form
-  `type X = object` too. So neither needs a doc anywhere.
+  A name inside the section needs no doc. A doc that it holds opens with a verb (VI.1), and takes
+  the position of its shape. In the grammar of Nim, a field or a member stands inside its type, in
+  the form `type X = object` too. So neither needs a doc anywhere.
 
   Inside a routine, a block that opens a scope or the entry block, a comment above the keyword
   stays as it stands. A doc after `#` and two spaces there is the doc of the section. A comment

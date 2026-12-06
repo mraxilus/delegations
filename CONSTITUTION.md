@@ -36,10 +36,10 @@ is mandatory. Where it does not hold, to use the mechanism is cargo cult.
 2. Organise by domain concept (`multivectors`, `grammar`, `intervals`), and never by
    architectural role (`ParserManager`, `MultivectorFactory`). Machinery that belongs to no
    concept of the subject is named for what it does, and stays off the exported surface.
-3. Every module opens with a header. Its first line states the purpose, and the lines after
-   it give the design decisions and the cost of each. A decision without its cost is
-   incomplete. A stub that includes its shared suite (IX.7) takes the header of that suite,
-   since the include makes one module of both.
+3. Every module opens with a header. Its first line states the purpose, and opens with a verb as
+   each doc does (VI.1). The lines after it give the design decisions and the cost of each. A
+   decision without its cost is incomplete. A stub that includes its shared suite (IX.7) takes the
+   header of that suite, since the include makes one module of both.
 4. A module that implements an authority (a book, a paper, an RFC) carries aligned plain-text
    tables in its header. They map the code names to the notation of the authority, so that
    book and code read side by side. Its columns align by display width, as the eye reads them.
@@ -334,9 +334,9 @@ CAYLEYS_WEDGE  # module constant
    a stack under one group comment. Each doc opens with an imperative verb that completes the
    sentence "This declaration exists to …", and a type opens with "Define …". It holds one summary
    line that ends in a period, and it cites formal notation inline with `i.e.`. Where you cannot
-   write honest text yet, write the doc `TODO: Document.`, and never leave the doc empty. A
-   generator carries its docs through a required parameter of the emitting helper, so that an
-   undocumented emission cannot compile.
+   write honest text yet, write the doc `TODO: Document.` in place of the verb, and never leave
+   the doc empty. A generator carries its docs through a required parameter of the emitting
+   helper, so that an undocumented emission cannot compile.
 
    A keyword that declares names, alone on its line, opens a section. The section gets one doc in
    place of the docs of its names, at each reach where a declaration of its kind gets one. So a

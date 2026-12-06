@@ -100,7 +100,7 @@ third returns an `Option`.
 Pool* = object  ## Define fixed-capacity arena of multivectors, addressed by stable handle.
   elements: array[HANDLES_MAX, Multivector]  ## Hold geometry of each handle.
   grades: array[HANDLES_MAX, Option[Grade]]  ## Cache grade of each handle, once per revision.
-  bound: int  ## Stop every walk here, never at `HANDLES_MAX`.
+  bound: int  ## Mark live extent, where every walk stops, never at `HANDLES_MAX`.
 ```
 
 ```nim
