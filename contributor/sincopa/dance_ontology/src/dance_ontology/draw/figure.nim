@@ -444,7 +444,7 @@ func paired*(markup, inner: string): string =
   markup[0 .. ^3] & ">" & inner & "</" & tag & ">"
 
 
-const LONG_ENOUGH = 999.0  ## Dash long enough to be rest of any reach on any page.
+const LONG_ENOUGH = 999.0  ## Set dash long enough to be rest of any reach on any page.
 
 const GAPS_DRAWN = 2
   ## Count breaks moving reach has room for, whether it uses them or not.

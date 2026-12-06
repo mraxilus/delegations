@@ -109,10 +109,10 @@ const
 type
   Spoke* = object  ## Define one way out of frame couple are holding.
     to*: Frame  ## Hold frame it arrives in.
-    side*: Side  ## Arm that acts, which is ink it is drawn in.
-    lines*: seq[string]  ## Name of move, line by line.
+    side*: Side  ## Name arm that acts, which is ink it is drawn in.
+    lines*: seq[string]  ## Hold name of move, line by line.
     is_compound*: bool  ## Tell whether it is two moves rather than one.
-    back*: Option[Side]  ## Arm that acts coming other way, where they differ.
+    back*: Option[Side]  ## Name arm that acts coming other way, where they differ.
     angle*: float  ## Hold direction it leaves middle, in degrees.
     radius*: int  ## Hold how far out it puts frame it arrives in.
     turn*: int  ## Hold its place in order ways grow and fold.

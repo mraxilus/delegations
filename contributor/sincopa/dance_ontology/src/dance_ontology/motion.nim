@@ -39,7 +39,7 @@
 type
   Motion* {.pure.} = enum  ## Define what drawing is doing at one instant.
     Still,  ## Hold still: nothing is moving; drawing shows frame couple hold.
-    Leaving,  ## Move is chosen, and drawing is telling whole of it.
+    Leaving,  ## Mark move as chosen, with drawing telling whole of it.
     Arriving  ## Hold frame reached, and grow its own ways.
 
   Tempo* = object  ## Define when drawing moves, and for how long.

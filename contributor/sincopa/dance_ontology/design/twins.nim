@@ -84,7 +84,7 @@ func mirrored*(kept: JsonNode; key: string; marks, dofs: seq[string]): JsonNode 
   let
     twist = dofs.find("twist")
     arms = kept["arm"].getElems
-  var image: seq[int]  ## Place of each arm's other side, in `arm`.
+  var image: seq[int]  ## Hold place of each arm's other side, in `arm`.
   for owner in arms:
     for j, other in arms:
       if other[0].getInt == owner[0].getInt and other[1].getInt == 1 - owner[1].getInt:

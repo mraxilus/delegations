@@ -46,7 +46,7 @@ type
 
   Frame* = object  ## Define every connection between two bodies at one instant.
     hold*: array[Side, Option[Site]]  ## Name hand each lead hand holds, where it holds one.
-    over*: Option[Side]  ## Lead arm lying over other, where they overlap.
+    over*: Option[Side]  ## Name lead arm lying over other, where they overlap.
 
   # At most one of two hands is ever filled, and which one is whole of what
   # drawing needs to know to ink word: model's own two types are what keep

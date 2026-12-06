@@ -37,7 +37,7 @@ type
     place*: array[Dancer, Point]  ## Hold world position of each dancer.
     facing*: array[Dancer, float]  ## Hold bearing each dancer faces, degrees.
     wind*: Winds  ## Hold how far each arm is carried round.
-    ring*: Option[Ring]  ## Orbit ring, where one is happening.
+    ring*: Option[Ring]  ## Name orbit ring, where one is happening.
 
   Anchor* {.pure.} = enum  ## Define what picture is framed on.
     Pair,  ## Pin picture on couple's midpoint: they sit in middle.

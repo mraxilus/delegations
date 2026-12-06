@@ -327,7 +327,7 @@ func faceCapsule*(rig: Rig): tuple[a, z: Vector, radius: float] =
   (centre, centre, FACE_RADIUS)
 
 const
-  HANG_BEND = 10.0 * PI / 180.0  ## Set elbow of arm hanging free at side: relaxed arm
+  HANG_BEND = 10.0 * PI / 180.0  ## Set bend of elbow hanging free at side: relaxed arm
                    ## hangs near straight.  Assumed.
   GIRDLE_RADIUS* = 0.06  ## Set radius of shoulder's capsule, neck's side to shoulder joint:
                    ## deltoid and trapezius, estimate and not tape.  Architect's
@@ -1495,7 +1495,7 @@ func transposed(a: Matrix): Matrix {.used.} =  # Used in `plan.nim`.
       result[i][j] = a[j][i]
 
 func turnAbout(v: array[3, float]): Matrix {.used.} =  # Used in `plan.nim`.
-  ## Apply Rodrigues: turn about `v` by its length.
+  ## Build Rodrigues matrix: turn about `v` by its length.
   let angle = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
   result = [[1.0, 0, 0], [0.0, 1, 0], [0.0, 0, 1]]
   if angle < 1e-12: return

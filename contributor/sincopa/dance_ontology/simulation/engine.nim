@@ -149,7 +149,7 @@ type
     ## Define one pair of shapes engine found touching.
     shape_id_a* {.importc: "shapeIdA".}: ShapeId
     shape_id_b* {.importc: "shapeIdB".}: ShapeId
-    manifolds* {.importc.}: ptr Manifold  ## Locate engine's own, valid until next step.
+    manifolds* {.importc.}: ptr Manifold  ## Hold pointer to engine's own, valid until next step.
     manifold_count* {.importc: "manifoldCount".}: cint
 
 

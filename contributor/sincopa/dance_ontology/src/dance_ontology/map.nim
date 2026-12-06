@@ -286,7 +286,7 @@ const
 
 const
   LABEL_AIR = 5  ## Leave daylight between line's cut end and bounds of name that cut it.
-  LONG_ENOUGH = 999  ## Dash longer than any line on map, for stretch after gap.
+  LONG_ENOUGH = 999  ## Set dash longer than any line on map, for stretch after gap.
 
 
 func gapAt(start_x, start_y, end_x, end_y: int; bounds: Bounds): Option[(int, int)] =

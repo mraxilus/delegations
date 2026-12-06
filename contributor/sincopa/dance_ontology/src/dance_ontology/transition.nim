@@ -54,7 +54,7 @@ type
 
   Move* = object  ## Define one move: change of one connection of frame.
     helper*: Helper  ## Name helper that carries change.
-    side*: Side  ## Lead hand that acts: receiver for pass, arm that ends on
+    side*: Side  ## Name lead hand that acts: receiver for pass, arm that ends on
                     ## top for cut.
     to*: Frame  ## Hold frame couple arrives in.
 

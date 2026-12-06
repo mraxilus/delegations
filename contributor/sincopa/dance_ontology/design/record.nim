@@ -63,9 +63,10 @@ const SLOWEST* = ["rig D01", "modelled hc_la", "rig C01", "rig C02", "modelled h
 # Keep mutable and global: thread takes one argument, so workers read queue and what answers it.
 var
   QUEUE: seq[Task]  ## List every job to ask, in order asked.
-  NEXT: Atomic[int]  ## Place in `QUEUE` of next job to take.
+  NEXT: Atomic[int]  ## Hold place in `QUEUE` of next job to take.
   ROOT: string  ## Name directory results are kept under.
-  STAMPS: array[Recording, string]  ## Stamp of each recording: results of other stamp are other.
+  STAMPS: array[Recording, string]
+    ## Hold stamp of each recording: results of other stamp are other.
   ASKED: Ask  ## Hold what answers one job.
 
 

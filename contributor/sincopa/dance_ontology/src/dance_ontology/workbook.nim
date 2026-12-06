@@ -53,7 +53,7 @@ type
     text*: string  ## Hold helpers that cell names, in cell's words.
 
   FindingKind* {.pure.} = enum  ## Define way workbook and model relate.
-    StateDeferred,  ## State that rests hand on body, outside this model.
+    StateDeferred,  ## Mark state that rests hand on body, outside this model.
     FrameAbsent,  ## Report frame that model derives and workbook has no row for.
     EdgeAbsent,  ## Report single move between two checkable states, cell empty.
     ReverseAbsent,  ## Report filled cell whose mirror cell is empty, though moves reverse.

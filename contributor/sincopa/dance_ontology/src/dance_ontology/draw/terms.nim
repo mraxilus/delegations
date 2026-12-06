@@ -37,9 +37,9 @@ type
     High,  ## Hold connection above shoulder, about neck.
     Above  ## Hold connection above head.
   Modifier* {.pure.} = enum  ## Define what held arm does at its level.
-    Lock,  ## Arm bent behind back (low), or folded at elbow, elbow in front of
+    Lock,  ## Mark arm bent behind back (low), or folded at elbow, elbow in front of
           ## shoulder and hand on top of same shoulder (high; Architect, 2026-10-22).
-    Wrap  ## Arm crossed round front of body, under (low) or
+    Wrap  ## Mark arm crossed round front of body, under (low) or
           ## over (high) dancer's other arm (rule 38).
   Slot* {.pure.} = enum  ## Define one of three spots hand can settle on side.
     Front,  ## Settle hand slightly towards dancer's own front.

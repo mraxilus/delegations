@@ -22,7 +22,7 @@ type
   Parts* = OrderedTable[string, string]  ## Define every placed figure, in order it was built.
 
   Round* {.pure.} = enum  ## Define which round of positions one manner of turn walks.
-    FollowFacing,  ## Follow comes round where they stand.
+    FollowFacing,  ## Mark follow coming round where they stand.
     PairSwung  ## Turn axis, and follow's facing with it.
   Manner* {.pure.} = enum  ## Define four manners of turn couple can take.
     FollowAxis, LeadAxis, FollowOrbit, LeadOrbit
@@ -112,7 +112,7 @@ const
     ## (rule 8), and one that draws its connection straight over
     ## everything.
   ABOVE_OTHER*: Levels = [none Level, some Level.Above]
-    ## Make same assumption visible, for hold on other arm.
+    ## Make rule 17's assumption visible on right arm, as `ABOVE_ONE` does on left.
 
 const
   QUARTERS_ROUND* = 4  ## Count quarter turns in round, and so positions.
@@ -358,7 +358,7 @@ const
     ## and lead's Right in follow's left, uncrossed.
   ABOVE_BOTH*: Levels = [some Level.Above, some Level.Above]
     ## Carry both arms over head, this scope's one level (rules 17, 21).
-  HALF* = 180.0  ## Turn between one position and next (rule 28).
+  HALF* = 180.0  ## Set turn between one position and next (rule 28).
 
 const STEPS* = [-1.5, -1.0, -0.5, 0.0, 0.5, 1.0, 1.5]
   ## List one chain, in turns of wind from hold's own parallel state (rule 31).

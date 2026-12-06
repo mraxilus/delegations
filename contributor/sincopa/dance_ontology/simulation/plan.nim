@@ -282,7 +282,7 @@ func toCapsules*(placed: Placed): seq[Capsule] =
 func initProblem*(
   rig: Rig, band: Band, links: seq[Link], is_away: bool, turner = Body.Two
 ): Problem =
-  ## Set hold at its band, and every pair of capsules engine collides, by its own filters.
+  ## Build problem: hold at its band, and every pair of capsules engine collides, by its filters.
   result = Problem(links: links, is_away: is_away, turner: turner, band: band, lower: 0.0,
                    upper: 3.0)
   for who in Body:
@@ -1087,7 +1087,7 @@ func spread(x: float): float = x - floor(x)
   ## Take fractional part: deterministic scatter for starts and nudges.
 
 func hanging*(apart: float): Plan =
-  ## Hang every arm, elbow soft, couple `apart` metres axis to axis.
+  ## Make plan that hangs every arm, elbow soft, couple `apart` metres axis to axis.
   result[0] = apart
   for i in 0..3: result[4+PER_ARM*i+5] = 30.0 * PI / 180.0
 

@@ -77,8 +77,8 @@ type
     Waist, Torso, Shoulder, Neck
 
   Blocker* {.pure.} = enum  ## Define what stops arm carrying any more twist.
-    Wrap,  ## Arm is carried across front of body.
-    Lock  ## Arm is carried behind line of body.
+    Wrap,  ## Mark arm carried across front of body.
+    Lock  ## Mark arm carried behind line of body.
 
   HalfTurns* = int  ## Define count of rotation in half turns, granularity workbook uses.
 
@@ -86,8 +86,8 @@ type
     turns*: array[Dancer, HalfTurns]  ## Count half turns, positive to that dancer's right.
 
   Contact* = object  ## Define one lead hand resting on follow's body.
-    side*: Side  ## Lead hand that rests.
-    where*: BodySite  ## Place it rests on.
+    side*: Side  ## Name lead hand that rests.
+    where*: BodySite  ## Name place it rests on.
 
   FrameState* = object  ## Define frame together with rotation stored in it.
     frame*: Frame
@@ -113,7 +113,7 @@ type
 
   Refusal* {.pure.} = enum  ## Define what stops turn that cannot be taken.
     Hold,  ## Refuse turn, since what joins couple cannot give that much turn away.
-    Arm  ## Arm cannot carry that much, wherever it has wound up.
+    Arm  ## Refuse turn, since arm cannot carry that much, wherever it has wound up.
 
   Offer* = object  ## Define one turn out of frame state, taken or refused.
     who*: Dancer  ## Name dancer who turns; other holds their facing.

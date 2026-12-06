@@ -62,7 +62,7 @@ type
   Moment* = object  ## Define one moment of turn, all page needs to draw it.
     at*: float  ## Hold turns from rest, signed.
     stance*: array[Body, Stance]
-    arms*: seq[array[2, ArmPose]]  ## List arms, one per connection.
+    arms*: seq[array[2, ArmPose]]  ## List arms each connection joins, as one pair per connection.
     trunks*: array[Body, seq[Capsule]]  ## List every trunk capsule where engine has it.
     girdles*: array[Body, array[Arm, Capsule]]  ## Hold each shoulder's capsule.
     hands*: seq[array[2, array[3, Capsule]]]
@@ -626,7 +626,7 @@ proc standsAt(
   over = none(Arm),
   straight = none(Arm),
 ): Stood =
-  ## Tell whether pose holds at this facing from this one distance, and how it sits.
+  ## Find whether pose holds at this facing from this one distance, and how it sits.
   ##   Card that draws crossing (`over`) holds only where pose lays its connection over: pose
   ##     that crosses nothing, or crosses other way, is another position than one card draws.
   ##   Swan (`straight`) holds only where pose winds hoop round pair card draws straight.
@@ -1029,7 +1029,7 @@ type Followed* = tuple[is_holding: bool, at: float, why: Stop]
 proc follow(
   rig: Rig, band: Band, links: seq[Link], is_away: bool, head: Body, path: Path, should_stand: bool
 ): tuple[followed: Followed, couple: Couple] =
-  ## Decide whether engine, every joint sprung toward plan and nothing else steering, holds every
+  ## Find whether engine, every joint sprung toward plan and nothing else steering, holds every
   ## moment of reached path, and stands at its end where `should_stand`; couple as left.
   ##   Turns plan's turner and steps follow toward lead, as plan does.
   var stance = restStance(rig, path.plans[0][0], is_away)
@@ -1112,7 +1112,7 @@ proc replay*(
 proc replayed*(
   rig: Rig, band: Band, links: seq[Link], is_away: bool, head: Body, path: Path, should_stand: bool
 ): Followed =
-  ## Decide whether engine stands every moment of plan, and at its end where `should_stand`
+  ## Find whether engine stands every moment of plan, and at its end where `should_stand`
   ## (`replay`).
   if not path.is_reached or path.plans.len == 0: return (false, 0.0, Stop.None)
   let (said, couple) = replay(rig, band, links, is_away, head, path, should_stand)
@@ -1122,7 +1122,7 @@ proc replayed*(
 proc followed*(
   rig: Rig, band: Band, links: seq[Link], is_away: bool, head: Body, path: Path, should_stand: bool
 ): Followed =
-  ## Decide whether engine follows plan through every moment of path, and stands at its end
+  ## Find whether engine follows plan through every moment of path, and stands at its end
   ## where `should_stand` (`follow`).
   if not path.is_reached or path.plans.len == 0: return (false, 0.0, Stop.None)
   let (said, couple) = follow(rig, band, links, is_away, head, path, should_stand)
