@@ -3,7 +3,7 @@
   "kind": "evaluation",
   "name": "object-names",
   "path": "proposals/09-object-names",
-  "edits_digest": "d9e04d21af5ac226",
+  "edits_digest": "6a05ea9ff0a95083",
   "taken": {
     "date": "2026-12-05",
     "machine": "linux amd64, 4 cores, Intel(R) Xeon(R) Processor @ 2.10GHz, family 6 model 207",
