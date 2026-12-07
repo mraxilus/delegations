@@ -90,6 +90,10 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   CUTS_LEAST = 1
     ## jdice lo traji cmalu klani be lo cmene poi se katna bu'u `WIDTH_WRAPPED`
     ##   .i `IX.3` cu cpedu ri
+  TEXT_NEAR = "mi dunda ti do .i ko'a dunda ta ko'e .i do dunda ti mi .i mi klama le zarci le " &
+      "zdani le dargu le karce"
+    ## pa selci'a poi lo cmene be lo stuzi pe ke'a cu jbini bu'u `WIDTH_WRAPPED` to `#1186` toi
+    ##   .i le cmene be lo stuzi cu clani zmadu lo sumti poi zo ti .a zo do .a zo le zarci
   PUSHES_LEAST = 3
     ## jdice lo traji cmalu klani be lo cmene poi muvdu fi lo pritu bu'u `WIDTH_WRAPPED`
     ##   .i `IX.3` cu cpedu ri
@@ -863,7 +867,7 @@ proc runSuite() {.async.} =
   #   .i le se katna cmene cu fanmo fi `MARK_MORE`
   #   .i pa cmene poi lo bavla'i cmene cu fendi ke'a cu mulno gi'e muvdu le bavla'i fi lo pritu
   #   .i le cmene be ro linji poi se cuxna gi'a vasru le valsi poi se cuxna cu mulno
-  drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
+  drawn(cstring(TEXT_NEAR).toModel(true), none((int, int, bool)))
   text_column.style.maxWidth = cstring(WIDTH_WRAPPED)
   await settled()
   await rowsStilled()
@@ -871,6 +875,12 @@ proc runSuite() {.async.} =
   expectThat pushes.len >= PUSHES_LEAST,
       "with no choice, label that meets one before it moves right, and pushes meet floor: " &
       $pushes.len
+  expectThat $labelsPast("#editor") == "",
+      "with no choice and names of places near, no label passes right edge of text: " &
+      $labelsPast("#editor")
+  drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
+  await settled()
+  await rowsStilled()
   expectThat $labelsPast("#editor") == "",
       "with no choice, no label passes right edge of text: " & $labelsPast("#editor")
   let cuts = ($labelsCut("#editor")).split('\n').filterIt(it.len > 0)
