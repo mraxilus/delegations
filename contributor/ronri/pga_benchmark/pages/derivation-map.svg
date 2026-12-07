@@ -457,7 +457,7 @@
 <path class="edge" d="M380 1742L380 1848" marker-end="url(#map-arrow)"/>
 <path class="edge" id="map-line-transwedge-anti" d="M124 1578L124 1783L315 1783L315 1848"
   marker-end="url(#map-arrow-half)"/>
-<path class="edge" d="M78 1578L78 1865L270 1865" marker-end="url(#map-arrow)"/>
+<path class="edge" d="M78 1578L78 1800L300 1800L300 1848" marker-end="url(#map-arrow)"/>
 <text class="lab" x="390" y="1783" text-anchor="start">𝐚 ⩔ₖ 𝐛 = <tspan
     text-decoration="underline">𝐮</tspan><tspan font-size="0">̱</tspan> where 𝐮 = <tspan
     text-decoration="overline">𝐚</tspan><tspan font-size="0">̄</tspan> ⩓ₖ <tspan
@@ -592,8 +592,8 @@
 </g>
 <g class="route">
 <path class="edge" d="M400 2622L560 2622" marker-end="url(#map-arrow)"/>
-<path class="edge" d="M478 1990L478 2043L831 2043L831 2622L690 2622" marker-end="url(#map-arrow)"/>
-<path class="edge" d="M514 1990L514 2026L844 2026L844 2660L650 2660L650 2639"
+<path class="edge" d="M478 1990L478 2043L831 2043L831 2614L690 2614" marker-end="url(#map-arrow)"/>
+<path class="edge" d="M514 1990L514 2026L844 2026L844 2630L690 2630"
     marker-end="url(#map-arrow)"/>
 <text class="lab" x="410" y="2595" text-anchor="start">𝐚 ∘ 𝐛 = <tspan
     text-decoration="underline">𝐮</tspan><tspan font-size="0">̱</tspan> where 𝐮 = <tspan
@@ -914,8 +914,8 @@
 </g>
 <text class="quiet fail" x="670" y="4262" text-anchor="end">wrong at pin</text>
 <g class="route intended" data-shares="map-line-norm-radius">
-<path class="edge" d="M817 3907L817 4308L755 4308" marker-end="url(#map-arrow)"/>
-<text class="lab" x="690" y="4247" text-anchor="start"><tspan
+<path class="edge" d="M817 3907L817 4235L700 4235L700 4291" marker-end="url(#map-arrow)"/>
+<text class="lab" x="710" y="4265" text-anchor="start"><tspan
     class="cga">‖𝐮‖⊘ = ⟇√‖𝐮‖⊘²</tspan></text>
 </g>
 <g class="faded">
@@ -1157,7 +1157,7 @@
 <text class="lab" x="390" y="5584" text-anchor="start"><tspan class="rga">+ ‖𝐚‖○‖𝐛‖○</tspan></text>
 </g>
 <g class="route intended">
-<path class="edge" d="M60 5459L60 5691L330 5691" marker-end="url(#map-arrow)"/>
+<path class="edge" d="M60 5459L60 5650L370 5650L370 5674" marker-end="url(#map-arrow)"/>
 <path class="edge" d="M160 5459L160 5634L400 5634L400 5674" marker-end="url(#map-arrow)"/>
 <path class="edge" d="M560 5459L560 5691L480 5691" marker-end="url(#map-arrow)"/>
 <text class="lab" x="570" y="5666" text-anchor="start"><tspan
