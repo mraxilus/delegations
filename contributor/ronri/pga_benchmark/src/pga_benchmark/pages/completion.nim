@@ -149,7 +149,7 @@ const  # Name library files map reads, and marks of box in map.
     ## Count Latin letters in row that make name in box, one above Lengyel's abbreviations, as
     ##   `att(𝐦)` and `cos φ`.
   NAMES_BOOK = ["cosh", "sinh", "tanh"]
-    ## Pass function of book whose name reaches `LETTERS_NAME_MIN`, as Table 3.4 writes it.
+    ## List functions of book that check passes, though name reaches `LETTERS_NAME_MIN`.
 
 
 
