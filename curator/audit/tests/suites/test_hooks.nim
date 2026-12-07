@@ -126,7 +126,7 @@ The gap list reads the baseline of each algebra.
 - Judgement: the race to save one shared key leads the findings (70%).
 - Work: four to eight findings, each with `file:line` (60%).
 
-**Working:** a timer of 5 seconds wakes this delegate, and the next turn starts the builder.
+**Working:** a timer of 5 s wakes this delegate, and the next turn starts the builder.
 """
     ## Hold block that predicts subagent, as last message of turn of its own (6980006567).
   REFLECTION = """
@@ -1075,7 +1075,8 @@ suite "Hooks":
 
   test "turn ends with sign-off once delegate stops, else with working line":
     # Sign-off only when done, blocked or waiting; working line while work runs (GUIDE.md).
-    const working = "Pushed.\n\n**Working:** run 890 of `check`, whose result wakes me.\n"
+    const working =
+      "Pushed.\n\n**Working:** run 890 of `check`, about 6 min, whose result wakes me.\n"
     check checkEndTurn(SIGNOFF, BRANCH, is_writing = true).len == 0
     check checkEndTurn(working, BRANCH, is_writing = true).len == 0
     check checkEndTurn("Pushed.\n", BRANCH, is_writing = true).messages.anyIt("turn that" in it)
@@ -1088,6 +1089,121 @@ suite "Hooks":
     let working_state = PLAIN.replace("**State:** done", "**State:** working")
     check checkEndTurn(working_state, BRANCH, is_writing = true)
       .messages.anyIt("got `working`" in it and "**Working:**" in it)  # no state for work
+
+
+  test "working line gives expected time of each wait, as SI writes it (D1 a and D2 a of #1214)":
+    # Case: working line named what runs and what wakes delegate, and no time, so Architect could
+    #   not tell wait of 3 min from one of 30 min. Domain: minutes, hours and seconds as symbols,
+    #   word of time and metre that read as none, label alone, and turn that wrote nothing.
+    for line in ["run 890 of `check`, about 6 min (from its last 3 runs)", "builder, about 1 h",
+        "a timer of 5 s wakes this delegate"]:
+      check checkWorking("Pushed.\n\n**Working:** " & line & ".\n", Subagents(), KINDS).len ==
+        0  # time given
+    for line in ["run 890 of `check`, whose result wakes me", "a timer of 5 seconds",
+        "a walk of 12 m"]:
+      let found = checkWorking("Pushed.\n\n**Working:** " & line & ".\n", Subagents(), KINDS)
+      check found.mapIt(it.rule) == @["koch.working-time"]  # no time read
+      check found.messages == @["working line gives expected time of each wait it names, as " &
+        "`about 6 min` (GUIDE.md, The sign-off); got `" & line & ".`"]
+    check checkWorking("Read.\n\n**Working:** run 890 of `check`.\n", Subagents(), KINDS)
+      .mapIt(it.rule) == @["koch.working-time"]  # whatever turn did
+    check checkWorking("Done.\n", Subagents(), KINDS).len == 0  # no working line
+
+
+  test "working line gives median and range of time of prediction its call took (D1 a of #1214)":
+    # Case: builder of `PREDICTION_TABLES` takes 20 to 120 min, 50 min at median, so working line
+    #   of turn of its call gives both. Domain: both given, median or range missing, call of
+    #   earlier turn, and block with no estimate of time.
+    let
+      asked = lineUser("Build the check.", "human")
+      wake = lineUser("<task-notification>timer</task-notification>", "task-notification")
+      start = asked & lineSaid(PREDICTION_TABLES) & wake & linesAgent("builder")
+    proc held(transcript: string): seq[Finding] =
+      ## Read findings of time that working line of last message gives against its prediction.
+      let turn = transcript.parseTurn
+      checkWorking(turn.text, turn.subagents, KINDS)
+
+    check held(start & lineSaid("**Working:** builder, about 50 min (20 to 120 min).")).len == 0
+    for line in ["builder, about 40 min (20 to 120 min)", "builder, about 50 min"]:
+      let found = held(start & lineSaid("**Working:** " & line & "."))
+      check found.mapIt(it.rule) == @["koch.working-time"]  # median or range missing
+      check found.messages == @["working line gives median `50 min` and range `20 to 120 min` " &
+        "of time that prediction of `builder` estimates (GUIDE.md, The sign-off); got `" & line &
+        ".`"]
+    check held(start & lineSaid("Started.") & wake &
+      lineSaid("**Working:** builder, about 30 min more.")).len == 0  # call of earlier turn
+    check held(start & lineQueued("builder", "abuilder") &
+      lineSaid("**Working:** CI run 891 on `1a2b3c4`, about 6 min.")).len == 0  # reported in turn
+    let ahead = PREDICTION_TABLES.replace("| 6 | The builder uses",
+      "| 9 | The static pass takes 10 to 15 s at the head. | 10 s | 12 s | 15 s |\n" &
+        "| 6 | The builder uses")
+    check held(asked & lineSaid(ahead) & wake & linesAgent("builder") &
+      lineSaid("**Working:** builder, about 50 min (20 to 120 min).")).len == 0  # last estimate
+    let untimed = PREDICTION_TABLES.replace(
+      "| 8 | The builder takes 20 to 120 min. | 20 min | 50 min | 120 min |\n", ""
+    )
+    check held(asked & lineSaid(untimed) & wake & linesAgent("builder") &
+      lineSaid("**Working:** builder, about 1 h.")).len == 0  # no estimate of time
+
+
+  test "table of waits above working line gives each wait, and line when all end (D4 a of #1214)":
+    # Case: Architect read times of several waits in one line poorly, so ruled table right above
+    #   working line where two or more waits run, and time all of them end in line. Domain: table
+    #   that holds, row with no time or no range, line before longest row ends, table of one row,
+    #   other header, table inside block of prediction, and row of subagent against its prediction.
+    const
+      header = "| Wait | Expected | 90% range | Basis |\n| --- | ---: | ---: | --- |\n"
+      rows = "| reviewer | 9 min | 4 to 18 min | its prediction |\n" &
+        "| CI on `c9cbf940e` | 13 min | 10 to 20 min | its last 3 runs |\n"
+      line = "**Working:** two waits, all ended in about 13 min (10 to 20 min).\n"
+    proc held(text: string): seq[Finding] =
+      ## Read findings of working line of message that pushed, with no call of subagent.
+      checkWorking("Pushed.\n\n" & text, Subagents(), KINDS)
+
+    check held(header & rows & "\n" & line).len == 0  # table holds
+    check held(header & rows & line).len == 0  # no blank line between
+    for row in ["| CI | soon | 10 to 20 min | its last 3 runs |",
+        "| CI | 13 min | 10 or 20 min | its last 3 runs |"]:
+      check held(header & rows & row & "\n" & line).messages == @["row of table of waits gives " &
+        "expected time and 90% range, as `9 min` and `4 to 18 min` (GUIDE.md, The sign-off); " &
+        "got `" & row & "`"]  # no time, or no range
+    for named in ["two waits, all ended in about 9 min.",
+        "two waits, all ended in about 9 min (4 to 18 min)."]:
+      check held(header & rows & "**Working:** " & named & "\n").messages == @["working line " &
+        "gives time all waits of table end, `13 min` at least (GUIDE.md, The sign-off); got `" &
+        named & "`"]  # before longest ends, range aside
+    check held(header & "| reviewer | 9 min | 4 to 18 min | its prediction |\n" &
+      "**Working:** the reviewer, about 9 min.\n").messages == @["table of waits holds two " &
+        "waits or more, as one wait takes working line alone (GUIDE.md, The sign-off); got " &
+        "`| reviewer | 9 min | 4 to 18 min | its prediction |`"]  # one wait
+    check held("| Wait | Time |\n| --- | --- |\n| CI | 13 min |\n| reviewer | 9 min |\n" &
+      line).messages == @["table of waits takes header `| Wait | Expected | 90% range | Basis |` " &
+        "(GUIDE.md, The sign-off); got `| Wait | Time |`"]  # other header
+    check held("| wait | Expected | 90% range | Basis |\n| --- | --- | --- | --- |\n" & rows &
+      line).messages == @["table of waits takes header `| Wait | Expected | 90% range | Basis |` " &
+        "(GUIDE.md, The sign-off); got `| wait | Expected | 90% range | Basis |`"]  # other case
+    check heldBlock(PREDICTION_TABLES.replace(
+      "**Working:** a timer of 5 s wakes this delegate, and the next turn starts the builder.",
+      header & rows & line.strip,
+    )).len == 0  # table inside block of prediction
+
+    let
+      asked = lineUser("Build the check.", "human")
+      wake = lineUser("<task-notification>timer</task-notification>", "task-notification")
+      start = asked & lineSaid(PREDICTION_TABLES) & wake & linesAgent("builder")
+      ci = "| CI on `c9cbf940e` | 13 min | 10 to 20 min | its last 3 runs |\n"
+    proc heldCall(text: string): seq[Finding] =
+      ## Read findings of working line of last message, after call that took prediction.
+      let turn = (start & lineSaid(text)).parseTurn
+      checkWorking(turn.text, turn.subagents, KINDS)
+
+    check heldCall(header & "| builder | 50 min | 20 to 120 min | its prediction |\n" & ci &
+      "**Working:** two waits, all ended in about 50 min (20 to 120 min).").len == 0  # row holds
+    check heldCall(header & "| builder | 40 min | 20 to 120 min | its prediction |\n" & ci &
+      "**Working:** two waits, all ended in about 50 min (20 to 120 min).").messages == @[
+        "table of waits gives row with median `50 min` and range `20 to 120 min` of time that " &
+          "prediction of `builder` estimates (GUIDE.md, The sign-off); got `40 min, 20 to 120 " &
+          "min; 13 min, 10 to 20 min`"]  # median missing
 
 
   test "sign-off takes shape check whatever its turn did, and one quoted in fence is none (#844)":
@@ -2352,7 +2468,7 @@ suite "Hooks":
       ## Write block of probe for subagent of kind, holding one claim, with its working line.
       "## Prediction\n\n**Subagent:** " & kind & " of the fix, fresh context.\n**Basis:** what " &
         "this delegate knows, with no new read.\n\n- Judgement: " & claim & " (60%). " &
-        "Resolution criterion: the report says so.\n\n**Working:** a timer of 5 seconds wakes " &
+        "Resolution criterion: the report says so.\n\n**Working:** a timer of 5 s wakes " &
         "this delegate, and the next turn starts it."
 
     func reflectedProbe(cells: varargs[string]): string =
@@ -3059,7 +3175,7 @@ suite "Hooks":
 - Calls: 10th 150, 50th 260, 90th 420. Resolution criterion: the count of its calls.
 - Judgement: no test is weakened.
 
-**Working:** a timer of 5 seconds wakes this delegate, and the next turn starts the reviewer.
+**Working:** a timer of 5 s wakes this delegate, and the next turn starts the reviewer.
 """
         ## Hold block in form of `GUIDE.md`, with each mark that ends claim, and bullet with none.
       claims = [
