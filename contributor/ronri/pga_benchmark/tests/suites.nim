@@ -4014,6 +4014,10 @@ suiteInProc "Internal: Library map":
     let solid = checkHeads(map.replace("url(#map-arrow-open)", "url(#map-arrow)"), "m.svg")
     check solid.len == 1  # line of other route alone is hollow
     check solid[0].message.endsWith("draw `url(#map-arrow-open)`; got `url(#map-arrow)`.")
+    let main = map.replace("route tested\" data-test=\"t\"", "route intended")
+      ## Hold route library intends in place of tested route, as main path not yet built.
+    check checkHeads(main, "m.svg").mapIt(it.message.split("; ")[1]) == @["draw `url(#map-arrow)`"]
+    check checkHeads(main.replace("url(#map-arrow-open)", "url(#map-arrow)"), "m.svg").len == 0
     let unshared = checkHeads(map.replace(" data-shares=\"map-line-wedge\"", ""), "m.svg")
     check unshared.len == 1  # half head on line one route alone takes
     check unshared[0].message.endsWith("draw `url(#map-arrow)`; got `url(#map-arrow-half)`.")
