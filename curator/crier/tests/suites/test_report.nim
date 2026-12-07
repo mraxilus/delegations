@@ -77,6 +77,8 @@ const  #  TODO: Document.
     "38 findings in 6 files: 33 auto, 5 manual.",
   ]
     ## Spell table and sentence that mock prints, as ruled on #1127.
+  COUNT_PAIRS_SPAN = 21 * 21
+    ## Count pairs of primary and second span inside line of 6 runes: 21 spans each.
 
 
 func bare(text: string): string =
@@ -289,6 +291,107 @@ suite "Report":
     check Notice(rule: "r", summary: "s", actual: some("")).brief == "s; got ``"  # empty shows
     check Notice(rule: "r", summary: "s", actual: some("it below `x`")).brief ==
       "s; got it below `x`"  # value holding code span of its own prints bare
+
+
+
+suite "Optional parts":
+  test "second span prints dim marker under its span, and its label dim below, at its column":
+    let opened = Notice(
+      path: "a.nim", line: 1, column: 13, span: 2, rule: "r", summary: "s",
+      source: some("lo mlatu cu cu klama"),
+      spans_secondary: @[Span(column: 1, span: 11, label: "opened")],
+    )
+    check opened.render(Form.Terminal).splitLines[^3 .. ^1] == @[
+      "     1 │ lo mlatu cu cu klama",
+      "       │ ┄┄┄┄┄┄┄┄┄┄┄ ──",
+      "       │ opened",
+    ]
+    let colored = opened.render(Form.Terminal, is_colored = true)
+    check "\e[2m┄┄┄┄┄┄┄┄┄┄┄\e[0m \e[1;31m──\e[0m" in colored  # second dim, primary bold red
+    check "\e[34m│\e[0m \e[2mopened\e[0m" in colored  # label dim
+    check "lo mlatu cu \e[31mcu\e[0m klama" in colored  # primary alone takes red in source line
+    check colored.bare == opened.render(Form.Terminal)
+    check opened.render(Form.Line) == "a.nim:1:13: r: message=\"s\""  # no marker in line form
+
+
+  test "each rune under primary span takes `─`, each other under second span `┄`, and none else":
+    # Domain: line of 6 runes, primary and second span each at every column and every width
+    #   that stays inside line.
+    const text = "abcdef"
+    var count = 0
+    for p in 1 .. text.len:
+      for p_span in 1 .. text.len - p + 1:
+        for s in 1 .. text.len:
+          for s_span in 1 .. text.len - s + 1:
+            let notice = Notice(
+              path: "a.nim", line: 1, column: p, span: p_span, rule: "r", summary: "s",
+              source: some(text), spans_secondary: @[Span(column: s, span: s_span)],
+            )
+            var glyphs = ""
+            for i in 0 ..< text.len:
+              glyphs.add(
+                if i >= p - 1 and i < p - 1 + p_span: "─"
+                elif i >= s - 1 and i < s - 1 + s_span: "┄"
+                else: " "
+              )
+            check notice.render(Form.Terminal).splitLines[^1] ==
+              "       │ " & glyphs.strip(leading = false)  # primary drawn over second
+            inc count
+    check count == COUNT_PAIRS_SPAN  # walk reached each pair
+
+
+  test "second span takes one rune where its width is zero or it opens past end of line":
+    let past = Notice(
+      path: "a.nim", line: 1, column: 1, rule: "r", summary: "s", source: some("ab"),
+      spans_secondary: @[Span(column: 3, label: "end"), Span(column: 9)],
+    )
+    check past.render(Form.Terminal).splitLines[^2 .. ^1] == @[
+      "       │ ─ ┄", "       │   end"
+    ]  # column past end stands one rune past line, as primary does
+
+
+  test "each label takes its own line, in order finding gives spans, and unlabelled span none":
+    let spans = Notice(
+      path: "a.nim", line: 1, column: 7, span: 1, rule: "r", summary: "s",
+      source: some("ab cd ef"),
+      spans_secondary: @[
+        Span(column: 4, span: 2, label: "second"), Span(column: 1, span: 2),
+        Span(column: 1, span: 1, label: "first"),
+      ],
+    )
+    check spans.render(Form.Terminal).splitLines[^3 .. ^1] == @[
+      "       │ ┄┄ ┄┄ ─", "       │    second", "       │ first"
+    ]
+
+
+  test "window keeps primary, cuts second span at its edge, and drops one outside it whole":
+    let
+      text = "x".repeat(100) & "y" & "z".repeat(50)
+      cut = Notice(
+        path: "a.nim", line: 1, column: 101, span: 1, rule: "r", summary: "s", source: some(text),
+        spans_secondary: @[
+          Span(column: 1, span: 80, label: "cut"), Span(column: 1, span: 10, label: "out"),
+        ],
+      )
+    check cut.render(Form.Terminal).splitLines[^3 .. ^1] == @[
+      "     1 │ …" & "x".repeat(29) & "y" & "z".repeat(50),
+      "       │  " & "┄".repeat(9) & ' '.repeat(20) & "─",
+      "       │  cut",
+    ]  # window opens at rune 72, so 9 runes of first span show, and second span none
+
+
+  test "second span marks nothing beside finding of no column, or where it names no column":
+    let
+      bare = Notice(
+        path: "a.nim", line: 1, rule: "r", summary: "s", source: some("ab"),
+        spans_secondary: @[Span(column: 1, label: "x")],
+      )
+      unplaced = Notice(
+        path: "a.nim", line: 1, column: 2, rule: "r", summary: "s", source: some("ab"),
+        spans_secondary: @[Span(column: 0, span: 2, label: "x")],
+      )
+    check bare.render(Form.Terminal).splitLines[^1] == "     1 │ ab"  # no marker line
+    check unplaced.render(Form.Terminal).splitLines[^1] == "       │  ─"  # no label line
 
 
 
