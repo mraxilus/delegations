@@ -470,20 +470,13 @@ suite "Internal: What there is":
           check abs(over) > stood.armsCapacity(over)
 
 
-  test "held low on one hand, it is the arm that refuses first":
-    # Finding, read back out of offers: from `Left to left` held low
-    # turn is never refused by hold before arm has already had its say.
-    let low = fromKey("l-.").get.rest
-    var arm_first = 0
-    for offer in turnsOffered(low):
-      if offer.refused == some(Refusal.Arm):
-        inc arm_first
-    check arm_first == 0
-    # Because arm's block is not refusal here -- it is what makes full
-    # turn into lock.  What refuses is hold, at one-and-a-half.
-    for offer in turnsOffered(low):
-      if abs(offer.to.twist) == 3:
-        check offer.refused == some(Refusal.Hold)
+  test "held low on one hand, the hold refuses and the arm never does":
+    # Finding, read back out of offers from `Left to left` held low: arm's block makes full turn
+    #   into lock, not refusal, so arm refuses nothing.  What refuses is hold, at three halves.
+    let offers = turnsOffered(fromKey("l-.").get.rest)
+    check offers.allIt(it.refused != some(Refusal.Arm))
+    let widest = offers.filterIt(abs(it.to.twist) == 3)
+    check widest.len > 0 and widest.allIt(it.refused == some(Refusal.Hold))
 
 
 const RULED: array[Seen, array[Seen, string]] = [
