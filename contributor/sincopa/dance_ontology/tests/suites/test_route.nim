@@ -212,3 +212,10 @@ suite "Internal: Angles of the drawing":
     check not compiles(overArm(0.5)) and compiles(overArm(0.5'turns))
     check not compiles(1'turns == 1'turns) and not compiles(1'turns + 1.0)
     check degrees(0.25'turns) =~ 90'deg and turns(90'deg) =~ 0.25'turns
+
+  test "a wound reach takes its angles in degrees, and refuses radians as a plain number":
+    # Article IV.2: `sin` takes radians and drawing bears in degrees, so radians passed as
+    #   plain number read 57 times too short.  `wound` reads radians only inside itself.
+    let (a, b) = ((x: 0.0, y: 0.0), (x: 10.0, y: 0.0))
+    check not compiles(wound(a, b, b, 0.5, PI)) and not compiles(wound(a, b, b, 30'deg, PI))
+    check compiles(wound(a, b, b, 30'deg, 180'deg))

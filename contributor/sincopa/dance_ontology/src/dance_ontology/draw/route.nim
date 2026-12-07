@@ -751,7 +751,7 @@ const SIDES* = [0.0, 1.0, -1.0]
 #[ Winding And Crossings ]#
 
 func wound*(
-  a, b: Point; across: Point; phi_a, sweep: float; radius = BODY_RADIUS; share = 1.0
+  a, b: Point; across: Point; start, swept: Degrees; radius = BODY_RADIUS; share = 1.0
 ): seq[Point] =
   ## Route one reach of wound pair: shadow wound arm casts from
   ##   above (rules 27 and 28).
@@ -777,14 +777,15 @@ func wound*(
   ##     straight connection swan is built round.
   var points: seq[Point]
   let
+    (phi_a, sweep) = (radians(start), radians(swept))
     swing = radius * share
     offset_a = swing * sin(phi_a)
     offset_b = swing * sin(phi_a + sweep)
     # Wound strands pull in on each other where they are wound, and are
     # held apart only where they are held: at hands.
-    turns = Turns(sweep / (2 * PI))
-    nip = WIND_NIP * min(abs(turns) / 1'turns, 1.0) +
-        WIND_NIP_MORE * wayThrough(turns)
+    wind = turns(swept)
+    nip = WIND_NIP * min(abs(wind) / 1'turns, 1.0) +
+        WIND_NIP_MORE * wayThrough(wind)
   for step in 0..BAND_STEPS:
     let
       t = float(step) / float(BAND_STEPS)

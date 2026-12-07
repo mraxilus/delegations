@@ -267,8 +267,8 @@ func renderParts*(
             ends.a,
             ends.b,
             axisPair(put).across,
-            radians(windMeasured(put, holds, arm).phi),
-            radians(twist[arm]),
+            windMeasured(put, holds, arm).phi,
+            degrees(twist[arm]),
             share = windShare(twist[arm], arm, holds.isSwanFaceToBack),
           )
         elif should_clear_marks:
@@ -671,8 +671,8 @@ func animatedPoses*(
             ends.a,
             ends.b,
             axisPair(poses[i]).across,
-            radians(windMeasured(poses[i], holds, arm).phi),
-            radians(winds[arm][i]),
+            windMeasured(poses[i], holds, arm).phi,
+            winds[arm][i],
             share = windShare(turns(winds[arm][i]), arm, holds.isSwanFaceToBack),
           )
       else:

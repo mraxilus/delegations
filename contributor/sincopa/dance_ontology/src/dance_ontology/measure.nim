@@ -123,8 +123,6 @@ func degrees*(amount: Turns): Degrees = float(amount) * 360'deg
   ## Read turns as angle, since drawing bears hand round rim in degrees.
 func turns*(angle: Degrees): Turns = Turns(angle / 360'deg)
   ## Read angle as turns, since check holds measured wind against workbench's.
-func radians*(amount: Turns): float = 2 * PI * float(amount)
-  ## Read turns in radians, since sweep of wound reach is taken in them.
 
 
 func `+`*(a, b: Turns): Turns {.borrow.}

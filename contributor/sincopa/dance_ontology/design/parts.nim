@@ -486,8 +486,8 @@ func pairAt*(holds: Holds; wind, phase: Turns): array[Arm, seq[Point]] =
       hands[Dancer.Lead][arm],
       hands[Dancer.Follow][holds[arm].get],
       axisPair(put).across,
-      radians(windMeasured(put, holds, arm).phi),
-      radians(wind),
+      windMeasured(put, holds, arm).phi,
+      degrees(wind),
       share = windShare(wind, arm, holds.isSwanFaceToBack),
     )
 
