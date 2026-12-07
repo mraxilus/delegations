@@ -241,9 +241,9 @@ func marked(start, span, count: int; shown: Slice[int]): Slice[int] =
   let
     first = max(start, shown.a)
     stop = min(start + max(span, 1), shown.b + 1)
-  if first < stop: first ..< stop
-  elif start == count and count == shown.b + 1: start .. start
-  else: start ..< start
+  if first < stop: first..<stop
+  elif start == count and count == shown.b + 1: start..start
+  else: start..<start
 
 
 func colors(notice: Notice): tuple[value, marker: string] =
@@ -260,7 +260,7 @@ func markers(glyphs: openArray[string], color_primary: string, is_colored: bool)
   while first < glyphs.len:
     var stop = first
     while stop < glyphs.len and glyphs[stop] == glyphs[first]: inc stop
-    let run = glyphs[first ..< stop].join
+    let run = glyphs[first..<stop].join
     result.add(
       if glyphs[first] == GLYPH_PRIMARY: run.painted(color_primary, is_colored)
       elif glyphs[first] == GLYPH_SECONDARY: run.painted(COLOR_RULE, is_colored)
