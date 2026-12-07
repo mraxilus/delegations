@@ -73,7 +73,8 @@ type  #  TODO: Document.
     Line  ## Print one line, for pipe or log, each value quoted.
 
   GroupNotice* {.pure.} = enum
-    ## Define who acts on finding: person, run of tool, or none; first is default of `Notice`.
+    ## Define who acts on finding: person, run of tool, none, or none yet; first is default of
+    ##   `Notice`.
     Manual = "manual"  ## Mark finding person fixes: rule has no fix, or its fix is refused there.
     Auto = "auto"  ## Mark finding run of tool fixes.
     Note = "note"  ## Mark finding asking no fix: fence, debug output, or check that could not run.
@@ -98,7 +99,7 @@ type  #  TODO: Document.
     expected_noun*: Noun  ## Name items of `expected` after their count; count alone where empty.
     help*: string  ## Tell what reader does about finding; empty where it gives none.
     source*: Option[string]  ## Quote text of line finding names; none where caller read none.
-    group*: GroupNotice  ## Name who acts on finding; `note` follows rule of note in both forms.
+    group*: GroupNotice  ## Name who acts on finding; `note` and `incomplete` follow rule, as mark.
 
   Span* = object  ## Define span of line of finding beside primary one, as where sentence opened.
     column*: int  ## Locate span by one-based column, in runes; `0` where it names none.
