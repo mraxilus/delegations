@@ -3957,6 +3957,11 @@ suiteInProc "Internal: Library map":
     checkpoint findings.mapIt(it.message).join("\n")
     check findings.len == 1
     check findings[0].message.startsWith("Box wrong at pin takes route library takes")
+    let doubled = checkRoutes(map & "<g class=\"route intended\"><path class=\"edge\" " &
+        "d=\"M40 0L40 100\"/></g>\n", "", "m.svg")
+    checkpoint doubled.mapIt(it.message).join("\n")
+    check doubled.len == 1
+    check doubled[0].message.startsWith("Box wrong at pin takes 2 routes library intends")
 
 
   test "page writes box wrong at pin as such, and counts it":
