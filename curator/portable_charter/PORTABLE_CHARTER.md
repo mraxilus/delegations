@@ -76,9 +76,9 @@ Before you stop, or say that work is ready:
 Before any code:
 
 1. Write `PROVENANCE.md` first, with the header table of The record.
-2. Write `GLOSSARY.md`: a `# <project>` heading, one sentence on what the project is, then
-   `## Standards`, then `## Language`. Both sections stay empty until the Architect selects an
-   entry.
+2. Write `GLOSSARY.md`: a `# <project>` heading, one or two sentences on what the project is,
+   then `## Standards`, then `## Language`. Both sections stay empty until the Architect selects
+   an entry.
 3. Write `README.md`. It gives the purpose, the authority that the project replicates where it
    has one, and the commands to build and test. It says where the pages of the project are
    published, and it holds `## Status`.
@@ -99,9 +99,9 @@ The verb `check` is the gate. It runs these steps in order, and stops at the fir
 4. The verb `drive`, where the project builds a page.
 
 The gate needs no network and no other repository, because a project can have neither. So a
-formatter that the gate runs comes with the toolchain. A checker that `STYLE.md`, Gate, names
-can hold some rules of names, docs, comments and form. Your reading holds each other rule, before
-each commit and again over the whole diff before you stop.
+formatter that the gate runs comes with the toolchain, or is a tool that the lock pins. A checker
+that `STYLE.md`, Gate, names can hold some rules of names, docs, comments and form. Your reading
+holds each other rule, before each commit and again over the whole diff before you stop.
 
 ## The style file
 
@@ -412,8 +412,9 @@ each commit, and the gate runs its mode that only checks.
 
    In a test file, three blank lines stand before a suite and two before a test. None stands
    where a first child follows its opener, as the first test of a suite does. A suite after a
-   banner takes the one blank line of the banner. One blank line stands above a doc on its own
-   lines, except where the doc opens the file or a body.
+   banner takes the one blank line of the banner. Where a doc stands on its own lines above its
+   definition, the blank lines before that definition stand above the doc. None stands where the
+   doc opens the file or a body.
 3. A call stays on one line where it fits. A signature that does not fit puts its parameters on
    one line of their own. Where that line does not fit either, it puts one parameter, or one
    group of one type, on each line. `STYLE.md`, Form, says where a long expression breaks.
@@ -489,9 +490,10 @@ each commit, and the gate runs its mode that only checks.
   `.proto` schema. Add a field under a new number. Never renumber, retype or rename a field, and
   reserve the number and the name of a field that you delete. A field whose default is not zero
   is `optional`. Value zero of each enum is `<ENUM>_UNSPECIFIED`, and the code never writes it.
-- Commit a message as a text format file (`.txtpb`), and never as binary. A file that a person
-  keeps opens with a format line that names its format and version. The length and the
-  checksum of its message follow that line.
+- Commit a message as a text format file (`.txtpb`), and never as binary. A message that the
+  repository does not hold is binary. A binary file that a person keeps opens with a format line
+  that names its format and version. The length and the checksum of its message follow that
+  line, and the reader checks all three before it decodes.
 - Use JSON only where a tool or a service forces it. No untyped JSON value leaves the module
   that speaks to that service.
 - Never commit binaries, font faces or images. A build writes each artifact under `build/`, and
@@ -562,8 +564,8 @@ _Avoid_: <rejected synonyms, comma separated>
   Architect selects.
 - Where the Architect or the code uses a term that conflicts with an entry, say so at once, and
   ask which meaning holds.
-- Hold only the terms specific to the project. A name in code is no term, so this file alone
-  governs it.
+- Hold only the terms specific to the project. A name in code is no term. Article V and
+  `STYLE.md`, Names, govern it, and it needs no proposal.
 
 The queue is the open issues of the repository, where it has a tracker. Without a tracker, the
 queue is `QUEUE.md` at the root, which is not part of the record. Each item says what it is, why

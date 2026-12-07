@@ -80,8 +80,8 @@ that it spells, as (VI.9).
   - `/** */` marks a doc, which the editor shows at each use, and which documentation tools read;
   - `//` and one space mark a comment, which no tool reads as a doc. No tool reads a doc of a
     module, so the header of a module is a comment.
-- A run of bindings shares one `const` (X.5). That `const` takes one doc for all its names on the
-  line before it, and each binding takes its own doc on the line before it too (VI.1).
+- A run of bindings shares one `const` (X.5). That `const` takes one doc for all its names, on the
+  line before it (VI.1). A binding may also take its own doc, on the line before the binding.
 - A doc of one line stays on one line, as `/** Name identity step. */`. Each deeper nuance of an
   outline stands two spaces deeper, after its mark (VI.2).
 - `tsc` reads no doc, so reading holds each one.
@@ -144,8 +144,9 @@ that it spells, as (VI.9).
   other value type takes a method `equals`, and reading refuses `===` on it.
 - **Build-time option:** an environment variable `<LIBRARY>_<OPTION>`, read once at load into a
   `const` global with a default (II.5). Validate it at load, with one `throw` for each reason to
-  fail, as the worked example does. No routine branches on it. A page reads no environment, so
-  its option is a `const` of a module that the build writes.
+  fail, as the worked example does. No routine branches on it. The one exception is the option of
+  assertions (Assertions below), which costs one test of a constant at each check. A page reads
+  no environment, so its option is a `const` of a module that the build writes.
 - **Distinct type:** a class with a `private` constructor wraps a primitive, and its static
   `from<Source>` refuses each value outside its domain (IV.2, IV.8). Define only the operations
   that the domain has.
@@ -166,7 +167,7 @@ that it spells, as (VI.9).
 - **Signatures:** annotate each parameter, each return and each exported binding, so that `tsc`
   checks each call. A routine of several parameters of one type takes one object of named
   fields, so each call names its arguments (X.3). A wrapper of one primitive converts by a
-  positional call, as `new Step(n)` does.
+  positional call, as `Step.fromPosition(n)` does.
 - **Fields:** a field with no default is required. An optional field takes `?`, and
   `exactOptionalPropertyTypes` refuses an `undefined` written into it.
 - **Profiler:** profile from outside, as `node --cpu-prof`, so no module imports an instrument
