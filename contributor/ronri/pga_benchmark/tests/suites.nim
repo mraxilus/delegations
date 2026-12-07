@@ -3877,9 +3877,12 @@ suiteInProc "Internal: Library map":
     operators = "macro defineOperator(symbols: string) = discard\n\ndefineOperator(\n" &
       "  symbols = \"∧\",\n  cayley = CAYLEYS_W.base,\n)\n"
       ## Stand in for library building wedge alone from table.
-    suites = "suite \"Chapter 4\":\n  test \"Equation 4.45\":\n    skip()\n    # TODO: x\n\n\n" &
-      "  test \"Equation 4.46\":\n    when IS_CONFORMAL: skip()\n    check true\n"
-      ## Stand in for library suite that skips one test, and skips other under one metric alone.
+    suites = "suite \"Chapter 4\":\n  test \"Equation 4.45\":\n\n    skip()\n    # TODO: x\n\n\n" &
+      "  test \"Equation 4.46\":\n    when IS_CONFORMAL: skip()\n    check true\n" &
+      "  test \"Equation 4.47\":\n    skip()  # algebra holds no motor\n" &
+      "  when IS_RIGID:\n    test \"Equation 4.48\":\n      skip()\n"
+      ## Stand in for library suite that skips one test after blank line and one with its reason,
+      ##   skips other under one metric alone, and holds test under `when` that skips it.
     marked = svg_fixture.replace("<g data-ids=\"support\"",
       "<g data-ids=\"support\" data-wrong=\"Equation 4.45\"")
       ## Mark composite box wrong at pin by test that library skips.
@@ -3931,7 +3934,7 @@ suiteInProc "Internal: Library map":
 
   test "box marked wrong reads wrong while library skips its test, and check names stale mark":
     let boxes = boxes(marked)
-    check skipping.skipped == @["Equation 4.45"]  # skip under one metric alone is no skip
+    check skipping.skipped == @["Equation 4.45", "Equation 4.47"]  # skip under metric is no skip
     check boxes[2].wrong == "Equation 4.45"
     check boxes[2].state(skipping) == StateBox.Wrong
     check boxes[2].state(library) == StateBox.Composed  # library that holds test holds box
