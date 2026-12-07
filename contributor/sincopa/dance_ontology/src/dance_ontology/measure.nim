@@ -8,11 +8,13 @@
 ##     are only read, so they are granted their literal alone.
 ##   Cost: explicit conversion, as `HalfTurns(x)`, still takes float or count of quarters, since
 ##     Nim lets distinct type refuse no conversion.
-##   Drawing measures each bearing and wind in degrees, where workbench winds in whole turns, and
-##     both were plain `float`.  `Degrees` and `Turns` are distinct, so turn read as angle is
-##     refused, and exact `==` on either fails at build time, since what drawing computes carries
-##     rounding: each compares through `=~`.
+##   Drawing bears in degrees, drawing and workbench wind in whole turns, and both were plain
+##     `float`.  `Degrees` and `Turns` are distinct, so turn read as angle is refused, and exact
+##     `==` on either fails at build time, since what drawing computes carries rounding: each
+##     compares through `=~`.
 ##   `degrees` and `turns` cross between two, with arithmetic each crossing had as plain float.
+##   Cost: explicit conversion, as `Turns(angle)`, still crosses and reads 360 times off, since
+##     Nim lets distinct type refuse no conversion.
 ##   Tolerance is library's, since checks of pages compare computed angles through it.  Count
 ##     of decimal places comes from build, so one figure sets checks and tests alike.
 ##   `=~` on plain floats is tests' alone, so it lives in `tests/fixtures.nim` (Article IX.11).
