@@ -273,7 +273,7 @@ suite "Internal: The moving":
 
 
 
-suite "Internal: The drawing":
+suite "Internal: The close drawing":
   test "only the frame held and the frames it reaches are drawn":
     for here in FRAMES:
       let picture = renderSpokes(here)

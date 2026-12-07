@@ -123,7 +123,7 @@ suite "Internal: The layout":
 
 
 
-suite "Internal: The drawing":
+suite "Internal: The map's drawing":
   test "every move is one line and every compound move is one curve":
     let picture = renderMap(none(Frame))
     var moved, joined = 0
