@@ -160,13 +160,16 @@ stays the column and the span of the notice, so each caller builds a notice as b
 - The window keeps the primary span, as before. A span that the window cuts shows its part
   inside. A span outside the window shows no marker and no label.
 - The line form shows no marker, so it shows no such span either.
+- The primary span takes a label too, in `label`. The ruling gives each span a label, and names
+  the first one primary. So its label stands first, in the color of its marker. An empty label
+  prints no line, as the ruling draws the primary.
 - Rejected: one list of spans, whose first member is primary. Each caller in knoller and the audit
   sets `column` and `span`, so the list would hold the primary span a second time.
 - Cost: a span lies on the line of the finding alone. So a sentence that opened on an earlier
   line shows no marker where it opened.
 - Verified by `suites/test_report.nim`: each pair of a primary span and one more span inside a
-  line of 6 runes. It also holds a width of zero, a span past the end of the line, and each cut of
-  the window.
+  line of 6 runes. It also holds a width of zero, and a span past the end of the line. It holds
+  the left and the right cut of the window, and the label of the primary span.
 
 **A finding that is not finished yet takes the mark `incomplete` after its rule, and a soft
 block.** `GroupNotice.Incomplete` holds this state. The mark prints in both forms, in bold yellow,
@@ -178,8 +181,9 @@ as the mark `note` does.
   as a note too, so the sentence and the table agree. It takes no row, which holds `auto` alone.
 - Rejected: a flag beside the group. A flag beside `manual` or `auto` would make a state that the
   ruling does not define.
-- Cost: `GroupNotice` gains a member. So a `case` or an array of a caller over its members breaks,
-  and the version rises in `Y`. No caller in this repository has one.
+- Cost: `GroupNotice` gains a member. So a `case` over its members with no `else` breaks, and so
+  does an array literal over them. The version rises in `Y`, and no caller in this repository
+  has either.
 - Verified by `suites/test_report.nim`: the mark in both forms, each color, and the count in the
   table and the sentence.
 
@@ -198,6 +202,7 @@ count after the summary, dim, as `bridi-tail (43 word classes)`.
 - Cost: a noun holds two numbers, as English counts. A language with more numbers waits for the
   catalog of messages.
 - Cost: a tool that reads the line form gets the summary alone.
+- Cost: the list joins items with `, `, so an item that holds `, ` reads as two items there.
 - Verified by `suites/test_report.nim`: the count in each number, each color, the line form, and
   the wrap of each list of 1 to 60 items.
 
