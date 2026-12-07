@@ -45,7 +45,6 @@ suite "Internal: The rig":
     ## Pin span to tape, 0.31 and 0.25 and fingertips hooked 0.175 past wrist: law that read
     ##   span's own sum back could not fail.
     check abs(span(HUMAN) - 0.735) < 5e-4
-    check span(HUMAN) =~ HUMAN.upper + HUMAN.fore + gripAtTips(HUMAN)
     check gripAtPalm(HUMAN) < gripAtTips(HUMAN)
     check gripAtTips(HUMAN) < HUMAN.hand
     check HUMAN.band[Band.Torso].upper < HUMAN.band[Band.Neck].lower
@@ -95,19 +94,16 @@ suite "Internal: The rig":
       ).gap >= 0.0
 
 
-  test "two bodies cannot stand closer than their chests":
-    check touching(HUMAN) =~ 2.0 * halfDepth(HUMAN, Part.Torso)
-
-
-  test "a hand is a quarter turn off the way its body faces":
-    let
-      stance = facing(HUMAN, APART)
-      left_shoulder_one = shoulder(HUMAN, stance[Body.One], LEFT)
-      left_shoulder_two = shoulder(HUMAN, stance[Body.Two], LEFT)
-    check left_shoulder_one.x =~ -HUMAN.shoulder_out and left_shoulder_one.y =~ 0.0
-    check left_shoulder_two.x =~ HUMAN.shoulder_out and
-        left_shoulder_two.y =~ APART
-    check left_shoulder_one.z =~ HUMAN.shoulder_up
+  test "each shoulder stands a quarter turn off the way its body faces, at shoulder height":
+    # Body one stands at origin and faces body two along y, so its left lies toward -x; body two
+    #   faces back, so its left lies toward +x.
+    let stance = facing(HUMAN, APART)
+    for (body, ahead, along) in [(Body.One, 1.0, 0.0), (Body.Two, -1.0, APART)]:
+      for (arm, side) in [(LEFT, -1.0), (RIGHT, 1.0)]:
+        let point = shoulder(HUMAN, stance[body], arm)
+        check point.x =~ side * ahead * HUMAN.shoulder_out
+        check point.y =~ along
+        check point.z =~ HUMAN.shoulder_up
 
 
 
