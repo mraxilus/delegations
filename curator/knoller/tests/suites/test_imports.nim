@@ -89,6 +89,11 @@ func pathsImported(source: string): seq[string] =
     statement = ""
 
 
+func isReachable(module: string): bool =
+  ## Tell whether import may reach module: one inside package, or umbrella of crier alone.
+  module.startsWith(DIRECTORY_SOURCE & DirSep) or module == UMBRELLA_CRIER
+
+
 
 suite "Imports":
   test "import paths read from statement, bracket group expanded":
@@ -110,6 +115,13 @@ suite "Imports":
     check pathsImported("when x:\n  proc f() =\n    import ./a\n").len == 0  # routine in block
 
 
+  test "import of module of crier past its umbrella, or of other sibling, leaves package":
+    check isReachable(UMBRELLA_CRIER)
+    check isReachable(DIRECTORY_SOURCE / "knoller" / "chain")
+    check not isReachable(UMBRELLA_CRIER / "report")  # module of crier past its umbrella
+    check not isReachable(UMBRELLA_CRIER.parentDir.parentDir.parentDir / "audit" / "src" / "audit")
+
+
   test "every import is standard library, module inside src, or umbrella of crier":
     var count = 0
     for path in walkDirRec(DIRECTORY_SOURCE):
@@ -118,6 +130,6 @@ suite "Imports":
         inc count
         if imported.startsWith("std/"): continue
         let module = (path.parentDir / imported).normalizedPath
-        check module.startsWith(DIRECTORY_SOURCE & DirSep) or module == UMBRELLA_CRIER
+        check module.isReachable
         check fileExists(if module.endsWith(".nim"): module else: module & ".nim")
     check count > 0  # walk read imports, so check above is not vacuous
