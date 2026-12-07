@@ -1813,21 +1813,21 @@ proc checkHandTurns*(built: Parts) =
           let last = degrees(abs(STEPS[^1]))
           doAssert abs(turned_by) <= last or abs(turned_by) =~ last,
             &"An animation winds past the end of the chain; got " &
-            &"`{decimal(turned_by / 360'deg, 2)}` turns at frame `{i}` of " &
+            &"`{decimal(float(turns(turned_by)), 2)}` turns at frame `{i}` of " &
             &"`{manner}` edge `{edge}`."
         # And it starts and turns where chain says, so edges are
         # chain: out to next position along, and back as it came.
         doAssert spun[0] =~ degrees(CHAIN[edge].wind) and
             spun[^1] =~ degrees(CHAIN[edge].wind),
           &"An edge does not start and end on its own position; got " &
-          &"`{decimal(spun[0] / 360'deg, 2)}` to `{decimal(spun[^1] / 360'deg, 2)}` in " &
+          &"`{decimal(float(turns(spun[0])), 2)}` to `{decimal(float(turns(spun[^1])), 2)}` in " &
           &"`{manner}` edge `{edge}`."
         let far = spun[spun.mapIt(abs(it)).maxIndex]
         if not (abs(far) =~ abs(degrees(CHAIN[edge].wind))):
           is_winding_at_all = true
           doAssert far =~ degrees(CHAIN[edge+1].wind),
             &"An edge turns away from the next position instead of " &
-            &"towards it; got `{decimal(far / 360'deg, 2)}` for " &
+            &"towards it; got `{decimal(float(turns(far)), 2)}` for " &
             &"`{CHAIN[edge + 1].name}` in `{manner}` edge `{edge}`."
         reach = max(reach, abs(far))
       # And it really travels, or sense that was measured for it has
@@ -1842,7 +1842,7 @@ proc checkHandTurns*(built: Parts) =
   told.add &"the chain has ends and they hold: {winding} of " &
       &"{Manner.toSeq.len} manners wind, every edge rocks out to the next " &
       &"position along and back, and nothing anywhere is drawn past " &
-      &"{decimal(reach / 360'deg, 2)} of a turn -- the swans, which are the ends"
+      &"{decimal(float(turns(reach)), 2)} of a turn -- the swans, which are the ends"
   told.add &"and the two patterns are one chain read half a turn apart: " &
       &"hand to hand runs parallel with the partners facing one another, " &
       &"measured at a phase of {decimal(float(HAND_PHASE), 2)} of a turn, and its " &
