@@ -1678,8 +1678,8 @@ proc checkHandTurns*(built: Parts) =
             hands[Dancer.Lead][arm],
             hands[Dancer.Follow][HAND_TO_HAND[arm].get],
             axisPair(put[i]).across,
-            radians(windMeasured(put[i], HAND_TO_HAND, arm).phi),
-            radians(spun[arm]),
+            windMeasured(put[i], HAND_TO_HAND, arm).phi,
+            spun[arm],
             share = windShare(turns(spun[arm]), arm, true),
           )
         # Drawing reads wind off Left connection to say which arm is on
