@@ -378,8 +378,9 @@ func numbered*(place: int): string =
   "x" & $place
 
 
-func called*(language: Language, place: int, spoken: string, name: Option[string]):
-    Option[string] =
+func called*(
+  language: Language, place: int, spoken: string, name: Option[string]
+): Option[string] =
   ## le cmene be pa stuzi be lo brivla poi na vasru le namcu to `#1186` toi
   ##   .i lo glico cmene cu krasi `names.nim`
   ##   .i lo jbocme cu krasi `described`
