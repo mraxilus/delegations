@@ -16,17 +16,21 @@ func drawn(picture, tag: string): seq[string] =
   ## Collect each element of one kind that picture draws, whole.
   var at = picture.find(tag)
   while at >= 0:
-    result.add picture[at .. picture.find('>', at)]
-    at = picture.find(tag, at + 1)
+    let shut = picture.find('>', at)
+    doAssert shut > at, "Element should close; got `" & picture[at .. ^1] & "`."
+    result.add picture[at .. shut]
+    at = picture.find(tag, shut)
 
 
-func number(element, name: string): float =
-  ## Read one attribute of drawn element as number; NaN, which no comparison holds, where absent.
+func number(element, name: string): Option[float] =
+  ## Read one attribute of drawn element as number, where element carries it.
   let
     key = " " & name & "=\""
     at = element.find(key)
-  if at < 0: NaN
-  else: parseFloat(element[at + key.len ..< element.find('"', at + key.len)])
+  if at >= 0:
+    let shut = element.find('"', at + key.len)
+    doAssert shut >= 0, "Attribute should close its quote; got `" & element & "`."
+    result = some(parseFloat(element[at + key.len ..< shut]))
 
 
 
@@ -49,9 +53,11 @@ suite "Internal: The picture":
         circles = picture.drawn("<circle")
       check squares.len == 2 and circles.len == 2
       for square in squares:
-        check square.number("y") > 0 and "-deep" in square
+        let y = square.number("y")
+        check y.isSome and y.get > 0 and "-deep" in square
       for circle in circles:
-        check circle.number("cy") < 0 and "-deep" notin circle
+        let y = circle.number("cy")
+        check y.isSome and y.get < 0 and "-deep" notin circle
 
 
   test "a free hand fades and a held one does not":

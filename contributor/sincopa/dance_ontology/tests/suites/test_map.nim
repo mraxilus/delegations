@@ -40,16 +40,21 @@ func attribute(chunk, name: string): int =
 func halves(picture: string): seq[tuple[start, finish: (int, int), ink: string]] =
   ## Read each half of compound curve in drawing, in order drawn: where it starts and ends, and
   ##   its ink.
-  const opens = "<path class=\"arc\" d=\"M"
+  const
+    opens = "<path class=\"arc\" d=\"M"
+    stroke = "\" style=\"stroke: "
   var at = picture.find(opens)
   while at >= 0:
+    let shuts = picture.find('"', at + opens.len)
+    doAssert shuts >= 0 and picture.continuesWith(stroke, shuts),
+      "Half should give its ink as stroke after its path; got `" & picture[at .. ^1] & "`."
     let
-      shuts = picture.find('"', at + opens.len)
       points = picture[at + opens.len ..< shuts].replace("Q", " ").splitWhitespace.map(parseInt)
-      inked = shuts + "\" style=\"stroke: ".len
-    result.add ((points[0], points[1]), (points[^2], points[^1]),
-                picture[inked ..< picture.find('"', inked)])
-    at = picture.find(opens, shuts)
+      inked = shuts + stroke.len
+      ends = picture.find('"', inked)
+    doAssert ends >= 0, "Ink should close its quote; got `" & picture[at .. ^1] & "`."
+    result.add ((points[0], points[1]), (points[^2], points[^1]), picture[inked ..< ends])
+    at = picture.find(opens, ends)
 
 
 func halfInk(picture: string, here, there: Frame): Option[string] =

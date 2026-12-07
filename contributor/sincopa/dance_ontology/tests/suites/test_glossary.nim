@@ -100,7 +100,7 @@ func avoided(source: string, terms: openArray[string]): Table[string, seq[string
         result.mgetOrPut(term, @[]).add word.strip.toLowerAscii
 
 
-proc literals(source: string): seq[tuple[said: string, is_key: bool]] {.compileTime.} =
+func literals(source: string): seq[tuple[said: string, is_key: bool]] {.compileTime.} =
   ## Read every string literal of Nim source as Nim's own parser reads it, and whether it keys
   ##   table.
   ##   Key is data, not text page shows: writer of sweep data holds `"him":` as key, and

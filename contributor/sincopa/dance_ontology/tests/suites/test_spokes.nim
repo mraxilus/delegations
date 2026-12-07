@@ -168,13 +168,17 @@ suite "Internal: The moving":
     # Floor is tied to size name is drawn at, so two cannot drift.
     #   Read back off style sheet, so floor page applies is checked, not formula that writes it.
     check LEAST_READABLE < LABEL_SIZE
+    const key = "--least-unit: "
     let
       style = closeStyle()
-      key = "--least-unit: "
       at = style.find(key)
-    check at >= 0
-    let unit = parseFloat(style[at + key.len ..< style.find("px", at)])
-    check abs(unit * LABEL_SIZE - LEAST_READABLE) <= 0.0005 * LABEL_SIZE  # Three places written.
+    require at >= 0
+    let shuts = style.find("px", at)
+    require shuts > at
+    let
+      unit = parseFloat(style[at + key.len ..< shuts])
+      rounding = 0.5 * pow(10.0, -float(UNIT_PLACES))  # Most that writing to its places moves it.
+    check abs(unit * LABEL_SIZE - LEAST_READABLE) <= rounding * LABEL_SIZE
 
 
   test "the map says a move in less time, having less to say":
