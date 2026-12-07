@@ -25,10 +25,11 @@
      Red route is route library takes, wrong at pin: `data-wrong` names test of authority that
      suite of library skips at pin (`checkWrong`). Its box keeps state, and takes route it should
      take as intended; that route may share red line.
-     Head says which routes take line (`checkHeads`): filled for route library takes alone,
-     hollow for other route alone, half for both, red where route library takes is wrong. Line two
-     routes take from one cell into one box is drawn once, in route library takes, and other route
-     names its id in `data-shares`; id names box line goes into.
+     Head says which routes take line (`checkHeads`): filled for main path alone, as route library
+     takes or intends, hollow for route test builds or nothing builds, half for line two routes
+     share, red where route library takes is wrong. Line two routes take from one cell into one box
+     is drawn once, in route library takes, and other route names its id in `data-shares`; id names
+     box line goes into.
      Brown text holds in RGA alone, blue in CGA alone, in place of written algebra names.
      Bar under or over bold letter is decoration, mark kept at size zero: font face gives no anchor.
      Bar over group of signs is decoration alone. Tilde and hat are spacing marks, set by width. -->
@@ -50,11 +51,12 @@
   that the library takes, and dashed lines are routes that a test alone builds. Faded boxes are
   operators that the library does not hold. A solid faded line is the route that the library intends
   into such a box, and a dashed faded line is a route that nothing builds. Where the library gives
-  no formula, that route takes the formula of the book. A filled head ends a line that the route of
-  the library takes alone. A hollow head ends a line of another route alone, and a half head a line
-  that both take. A red line is a route that the library takes wrongly at its pin, because its own
-  suite skips the test that the route fails. Its box also takes the route that it should take, as an
-  intended route.</desc>
+  no formula, that route takes the formula of the book. A filled head ends a line that the main path
+  takes alone, as the route that the library takes or intends. A hollow head ends a line of a route
+  that a test builds or that nothing builds. A half head ends a line that two routes share. A red
+  line is a route that the library takes wrongly at its pin, because its own suite skips the test
+  that the route fails. Its box also takes the route that it should take, as an intended
+  route.</desc>
 <style>
 .map text { font-family: var(--sans, sans-serif); font-size: 12px; fill: var(--ink-2, #465262); }
 .map .title { font-size: 16px; fill: var(--ink, #16202c); }

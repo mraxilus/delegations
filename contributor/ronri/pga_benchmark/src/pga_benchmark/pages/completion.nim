@@ -1111,8 +1111,9 @@ func bodyCompletion*(svg: string, library: Library, pin, url_derivation: string)
       "table of the solid line. A faded box is not in the library, and its solid faded line " &
       "is the route that the library intends. Where the library gives no formula, the line " &
       "takes the formula of the book. A dashed faded line is a route that nothing builds. A " &
-      "filled head ends a line that the route of the library takes alone. A hollow head ends " &
-      "a line of another route alone, and a half head a line that both take. A red line is a " &
+      "filled head ends a line that the main path takes alone, as the route that the library " &
+      "takes or intends. A hollow head ends a line of a route that a test builds or that " &
+      "nothing builds. A half head ends a line that two routes share. A red line is a " &
       "route that the library takes wrongly at the pin, because the suite of the library " &
       "skips its test. Its box takes the route that the library intends too. " &
       "The goal is a map with nothing faded or red, and one solid route into each box. " &
