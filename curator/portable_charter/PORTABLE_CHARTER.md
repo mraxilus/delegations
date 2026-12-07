@@ -300,8 +300,9 @@ A language with no style file waits for the Architect.
 9. A doc takes one position for each shape of declaration, so that a reader finds each doc where
    the last one was. Its mark says whether the compiler reads it as a doc, and tells it apart
    from a plain comment. `STYLE.md`, Docs and comments, gives each position and each mark.
-10. A comment opens with a capital letter and closes with a period. A citation, a bare name and a
-    table cell take neither. An identifier, a literal or a path in a comment takes backticks.
+10. A comment opens with a capital letter and closes with a period. A citation, a label that trails
+    code, a bare name and a table cell take neither. An identifier, a literal or a path in a
+    comment takes backticks.
 
 ## Article VII: Cost is read, not assumed
 
