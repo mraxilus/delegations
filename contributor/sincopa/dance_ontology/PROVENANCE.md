@@ -3377,9 +3377,10 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
   counts those blank lines.
 - IV.5: `==` is poisoned on the angles (`Degrees`) and the winds (`Turns`) of the drawing, and on no
   other float. The lengths of the drawing and the floats of the simulation, the turns it is asked
-  among them, are plain `float`. The radians that `route.nim` winds through, as in `wound` and
-  `hidesAt`, are plain `float` too. So is the degree key of `relative` that `onQuarter` reads. Cost:
-  a routine can compare two such computed floats exactly, and no check stops it.
+  among them, are plain `float`. The radians of `headingAt` and `hidesAt`, which never leave those
+  two functions of `route.nim`, are plain `float` too. So is the degree key of `relative` that
+  `onQuarter` reads. Cost: a routine can compare two such computed floats exactly, and no check
+  stops it.
 - STYLE.md §4: the `=~` of an angle takes a floor of 360, where §4 gives a floor of 1. A bearing is
   taken modulo the round, so the round is the scale that a zero test of an angle tests (Article
   IV.5). Cost: two angles within 3.6e-7 degrees of each other near nought compare equal at 9 places.
@@ -3498,7 +3499,8 @@ and printed the same lines. Cost: an angle read as a plain number takes a conver
 message of a check does. Cost: the law holds that `==` does not compile, and not its message, since
 a distinct float has no `==` of its own.
 The key of `relative` stays `float`, since it rounds to six places so that two poses compare as one
-key.
+key. `wound` takes each angle in degrees, and reads it in radians only inside itself, so no caller
+passes radians as a plain number.
 
 **A wind of the drawing is a type of its own, apart from its angles (Articles IV.2 and IV.5).**
 `Turns` holds each wind and twist of the drawing and the workbench: a position of a chain, its
