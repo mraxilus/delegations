@@ -437,7 +437,8 @@ func crossings*(svg: string): seq[Crossing] =
 
 func toLibrary*(files: Table[string, string], catalogues: openArray[JsonNode]): Library =
   ## Read what library at pin builds, from its source, its suite and catalogue of each algebra.
-  ##   Test skips whole where `skip()` opens its body; skip under one metric alone is no skip.
+  ##   Test skips whole where `skip()` opens its body and suite holds test itself; skip under one
+  ##     metric alone is no skip, and nor is test under `when`.
 
   func literalAt(text: string, at: int): string =
     ## Read string literal opening at `at`, raw where `r` leads it; empty where none opens.
@@ -486,10 +487,16 @@ func toLibrary*(files: Table[string, string], catalogues: openArray[JsonNode]): 
   for index, line in suite:
     let opening = line.strip
     if not (opening.startsWith("test \"") and opening.endsWith("\":")): continue
-    var next = index + 1
+    var (next, parent) = (index + 1, index - 1)
     while next < suite.len and suite[next].strip.len == 0: inc next
-    if next < suite.len and suite[next].strip == "skip()":
-      result.skipped.add opening["test \"".len ..< opening.len - "\":".len]
+    if next == suite.len: continue
+    let body = suite[next].strip
+    if not (body == "skip()" or body.startsWith("skip()  #")): continue
+    while parent >= 0 and (suite[parent].strip.len == 0 or suite[parent].strip.startsWith("#") or
+        suite[parent].indentation >= line.indentation):
+      dec parent
+    if parent < 0 or not suite[parent].strip.startsWith("suite"): continue  # `when` holds test
+    result.skipped.add opening["test \"".len ..< opening.len - "\":".len]
 
 
 func spelling*(operation: Operation): string =
