@@ -380,6 +380,30 @@ suite "Optional parts":
     check opened.render(Form.Line) == "a.nim:1:13: r: message=\"s\""  # no marker in line form
 
 
+  test "primary span takes its label first, in color of its marker, above each other label":
+    let found = Notice(
+      path: "a.nim", line: 1, column: 13, span: 2, label: "found cu", rule: "r", summary: "s",
+      source: some("lo mlatu cu cu klama"),
+      spans_secondary: @[Span(column: 1, span: 11, label: "opened")],
+    )
+    check found.render(Form.Terminal).splitLines[^4 .. ^1] == @[
+      "     1 │ lo mlatu cu cu klama",
+      "       │ ┄┄┄┄┄┄┄┄┄┄┄ ──",
+      "       │             found cu",
+      "       │ opened",
+    ]
+    let colored = found.render(Form.Terminal, is_colored = true)
+    check "\e[34m│\e[0m             \e[1;31mfound cu\e[0m" in colored  # bold red, as its marker
+    check colored.bare == found.render(Form.Terminal)
+    var waiting = found
+    waiting.group = GroupNotice.Incomplete
+    check "\e[33mfound cu\e[0m" in waiting.render(Form.Terminal, is_colored = true)  # soft
+    check found.render(Form.Line) == "a.nim:1:13: r: message=\"s\""  # no label in line form
+    var unplaced = found
+    unplaced.column = 0
+    check "found cu" notin unplaced.render(Form.Terminal)  # no column, so no marker to label
+
+
   test "each rune under primary span takes `─`, each other under second span `┄`, and none else":
     # Domain: line of 6 runes, primary and second span each at every column and every width
     #   that stays inside line.
