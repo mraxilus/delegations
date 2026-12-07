@@ -25,7 +25,8 @@ its own, where it needs nothing from this one.
 the twelve articles, condensed, with the numbers of the source, so that a citation in code matches
 the source. Two sections hold Article XI: The record, and Commits and branches. Article XII keeps
 each rule, and drops its pointer to the rules of prediction, since the core drops the log of claims.
-A rule that the core folds into another leaves a gap in the numbers.
+A rule that the core folds into another leaves a gap in the numbers. The core names no source,
+and says only that a citation names a rule by its number (D15 a of #1228).
 
 It keeps the tests, the record, the commits, the toolchain, the data and the prose. It drops the
 roles, the labels, the carried list and the sign-off tables. It also drops the subagents, the
@@ -51,13 +52,28 @@ marks, the banners, the indent, the idioms, the toolchain and the worked example
   citations of that section.
 - The core is `PORTABLE_CHARTER.md` and not `AGENTS.md`, so that no harness reads it as the entry
   file of this folder. A project copies it as `AGENTS.md`.
-- Each file names its version in its first line, and the core also names the date of the charter
-  that it distils. A style names the version of the core that it spells. The `Rules` row of a
-  project names both versions.
 - Cost: a project reads two files and keeps them in step. Where they disagree, the core wins
   until the Architect rules, and the delegate reports it. A style file for another language
   waits for the Architect.
 - The `Ported` row ties the core to the charter (Port of the charter).
+
+**A copy stands alone, so the core and its styles name no source, version, date or commit of this
+repository.** The Architect asked for it, and ruled D14 a to D18 a of
+[the standalone copy (#1228)](https://github.com/mraxilus/delegations/issues/1228). A project can
+lack the network and this repository, so such a name sends its reader where the reader cannot go.
+This record, `README.md` and the `Ported` row hold the provenance instead.
+
+- Each example of the core and of the styles takes neutral names (D16 a). So no name from a
+  project of this repository reaches a copy.
+- The `Rules` row of a project names the last commit of its own repository that changed
+  `AGENTS.md` or `STYLE.md` (D18 a). Git gives that commit in any repository.
+- Each worked example names the commands of the gate that it passes. This record says where and
+  with which tools each one passed (Worked example, Python style, TypeScript style).
+- Rejected: a version line in each file. A copy can do nothing with a version of this repository.
+  The `Ported` row holds the state of the root files that the core distils.
+- Rejected: numbers without gaps. Each port would then map each number of the source by hand.
+- Cost: a copy cannot tell which state of this folder it came from. Compare it with each state
+  that `README.md`, Status, says how to list.
 
 ## Port of the charter
 
@@ -136,12 +152,15 @@ dependency until the Architect acts.
 
 **The code of this project is the worked example of `styles/STYLE_NIM.md`, byte for byte.**
 `src/ring.nim`, `tests/suites.nim` and `tests/test_modulus_4.nim` equal the code blocks of that
-file, and `tests/test_modulus_5.nim` is the twin that it names. So the tests of this repository
-run the example. The module is `ring` and not `portable_charter`, to match the example, so the
-project has no umbrella named after it. Verified by `test_modulus_4.nim` and `test_modulus_5.nim`,
-over every pair and triple of each ring size: commutativity, associativity, identity, inverse and
-involution. Cost: only reading holds the equality of the code blocks and the files (Open
-questions).
+file, and `tests/test_modulus_5.nim` is the twin that it names. So the tests of this repository run
+the example, and `nim r koch check` reads its form as it reads each project. The module is `ring`
+and not `portable_charter`, to match the example, so the project has no umbrella named after it.
+Verified by `test_modulus_4.nim` and `test_modulus_5.nim`, over every pair and triple of each ring
+size: commutativity, associativity, identity, inverse and involution. Cost: only reading holds the
+equality of the code blocks and the files (Open questions).
+
+The command that the style names, `testament pattern 'tests/test_*.nim'`, passes both stubs in a
+copy of this project. Verified by hand on 2026-12-07, with Nim 2.4.2 on `PATH`.
 
 ## Toolchain
 
@@ -152,10 +171,10 @@ holds the version that builds koch. Verified by `test_modulus_4.nim` and `test_m
 
 ## Python style
 
-**`styles/STYLE_PYTHON.md` spells version 8 of `PORTABLE_CHARTER.md` in Python, with uv, ruff, ty,
-pytest and hypothesis.** The Architect named uv, ruff and hypothesis, and ruled ty the checker of
-types (D6 b of #1170). This delegate chose pytest. The file has the sections of
-`PORTABLE_CHARTER.md`, The style file, in order.
+**`styles/STYLE_PYTHON.md` spells `PORTABLE_CHARTER.md` in Python, with uv, ruff, ty, pytest and
+hypothesis.** The Architect named uv, ruff and hypothesis, and ruled ty the checker of types (D6 b
+of #1170). This delegate chose pytest. The file has the sections of `PORTABLE_CHARTER.md`, The style
+file, in order.
 
 - The example pins Python 3.15.2, uv 0.13.12, ruff 0.17.6, ty 1.1.0, pytest 9.2.0 and
   hypothesis 6.170.27. Each was the newest release that uv and PyPI listed on 2026-12-03.
@@ -188,7 +207,7 @@ refuses each kind of file that it does not read, such as `.py` and `.toml` (chec
 Architect ruled that the example stays checked by hand (D7 a of #1170). A test here would need the
 repository to admit Python for one example.
 
-Verified by hand on 2026-12-05, in a copy outside this repository. A script wrote each code block
+Verified by hand on 2026-12-07, in a copy outside this repository. A script wrote each code block
 of `styles/STYLE_PYTHON.md` into an empty folder, so the files are the blocks, byte for byte. The
 cache of uv held each package, `.venv` was absent, and each request to the network was refused.
 Each command of the Worked example then passed.
@@ -221,16 +240,16 @@ Verified on 2026-12-03: two runs of one stub drew identical samples, and two run
 `derandomize` did not. The profile also turns off the deadline, which reads the clock.
 
 Cost: the audit reads only the sections of the Python style that the core cites, and runs none of
-its code. So a change of the core can leave its rules behind in silence, and only its version
-line says which core it spells.
+its code. So a change of the core can leave its rules behind in silence, and only a read of both
+files finds it.
 
 ## TypeScript style
 
-**`styles/STYLE_TYPESCRIPT.md` spells version 8 of `PORTABLE_CHARTER.md` in TypeScript, on Node,
-with `tsc` and the test runner of Node.** The Architect asked for it, and ruled that it lands
-with the move of the styles (D12 a of #1171). It keeps the packages that this repository allows:
-`typescript`, `@types/node`, and `@playwright/test` for a page (`CONTRIBUTOR.md`, TypeScript and
-Node). So the suite samples from a generator of its own, and reading holds form.
+**`styles/STYLE_TYPESCRIPT.md` spells `PORTABLE_CHARTER.md` in TypeScript, on Node, with `tsc` and
+the test runner of Node.** The Architect asked for it, and ruled that it lands with the move of the
+styles (D12 a of #1171). It keeps the packages that this repository allows: `typescript`,
+`@types/node`, and `@playwright/test` for a page (`CONTRIBUTOR.md`, TypeScript and Node). So the
+suite samples from a generator of its own, and reading holds form.
 
 - The example pins Node 22.23.5, TypeScript 7.0.2 and `@types/node` 22.20.2. TypeScript and the
   types are the pins of the projects of this repository, and Node is the one of this container.
@@ -242,12 +261,12 @@ Node). So the suite samples from a generator of its own, and reading holds form.
 - Cost: Node 22 is the version that this container holds. A newer release waits for a check of
   the example on it.
 
-Verified by hand on 2026-12-05, in a copy outside this repository. A script wrote the files of
-the example into the style, so the blocks are the files, byte for byte. The cache of npm held
-each package, `node_modules/` was absent, and each request to the network was refused. Each
-command of the Worked example then passed, and `node --test` reported no failure at either size.
-Two faults put in on purpose each failed the suite at both sizes: a guard that skipped each draw,
-and a `Step` without `valueOf`.
+Verified by hand on 2026-12-07, in a copy outside this repository. A script wrote each code block of
+`styles/STYLE_TYPESCRIPT.md` into an empty folder, so the files are the blocks, byte for byte. The
+cache of npm held each package, `node_modules/` was absent, and each request to the network was
+refused. Each command of the Worked example then passed, and `node --test` reported no failure at
+either size. Two faults put in on purpose each failed the suite at both sizes, on 2026-12-05. They
+were a guard that skipped each draw, and a `Step` without `valueOf`.
 
 **`tsc` lets `<` and unary `-` through on objects, so the order and the negation of a value type
 are poisoned at run alone.** `valueOf(): never` throws a message that names each alternative:
@@ -277,8 +296,8 @@ process, under `--experimental-test-isolation=none`, the second stub failed with
   it. Verified on 2026-12-05 on Node 22.23.5, where `tsc` typed it too.
 - `rewriteRelativeImportExtensions` writes the import of `./tool.ts` as `./tool.js` at emit, for a
   page. Verified on 2026-12-05 with `tsc` 7.0.2.
-- JavaScript folds no name, so `𝐦` and `m` are two names, and a variable keeps the glyph of its
-  equation (III.5). Verified on 2026-12-05 with `tsc` 7.0.2 and Node 22.23.5. Python folds both
+- JavaScript folds no name, so `𝐱` and `x` are two names, and a variable keeps the glyph of its
+  equation (III.5). Verified on 2026-12-07 with `tsc` 7.0.2 and Node 22.23.5. Python folds both
   into one name, so its style keeps each name in ASCII.
 - A brace takes one space inside, as `{ length: MODULUS }`. That exception to X.9 follows the
   TypeScript of this repository, as `contributor/ronri/pga_visualiser/tools/drive/view.ts` writes.
