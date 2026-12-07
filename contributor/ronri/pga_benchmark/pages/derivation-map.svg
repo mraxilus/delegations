@@ -5,7 +5,8 @@
      of each box to that state (`src/pga_benchmark/pages/completion.nim`).
      Twelve blocks, in order of code; conformal properties stand apart from properties, which
      code keeps in one group. Box holds Lengyel's notation of its operator; where book writes
-     formula alone, library's symbol, or name where library has none. Inputs from other blocks
+     formula alone, library's symbol, which joins symbols of formula in order, as ∨∧★ for
+     𝐧 ∨ (𝐦 ∧★ 𝐧); never name (`checkNotation`). Inputs from other blocks
      sit in dashed boxes, one per source block, cell per box, above boxes they feed; cells
      stand in order that crosses fewest lines. Boxes build downward. Each box takes own line
      from each box its formula uses, and no two lines join or fork. Line crossing another
@@ -959,7 +960,7 @@
 <rect class="cell anti" x="787.5" y="5056.5" width="70" height="25" rx="5"/>
 <text class="title" x="822.5" y="5074.76" text-anchor="middle">∨☆</text>
 <g data-ids="project_central"><rect class="fixed" x="330" y="5158" width="220" height="34" rx="7"/>
-  <text class="title" x="440" y="5180.76" text-anchor="middle">central projection</text>
+  <text class="title" x="440" y="5180.76" text-anchor="middle">∨∧★</text>
 </g>
 <g class="route">
 <path class="edge" d="M108 5084L108 5175L330 5175" marker-end="url(#map-arrow)"/>
@@ -968,7 +969,7 @@
 </g>
 <g data-ids="project_orthogonal"><rect class="fixed" x="330" y="5268" width="220" height="34"
     rx="7"/>
-  <text class="title" x="440" y="5290.76" text-anchor="middle">orthogonal projection</text>
+  <text class="title" x="440" y="5290.76" text-anchor="middle">∨∧☆</text>
 </g>
 <g class="route">
 <path class="edge" d="M92 5084L92 5285L330 5285" marker-end="url(#map-arrow)"/>
@@ -977,7 +978,7 @@
 </g>
 <g data-ids="project_central_anti"><rect class="anti" x="330" y="5378" width="220" height="34"
     rx="7"/>
-  <text class="title" x="440" y="5400.76" text-anchor="middle">central antiprojection</text>
+  <text class="title" x="440" y="5400.76" text-anchor="middle">∧∨★</text>
 </g>
 <g class="route">
 <path class="edge" d="M68 5084L68 5395L330 5395" marker-end="url(#map-arrow)"/>
@@ -986,7 +987,7 @@
 </g>
 <g data-ids="project_orthogonal_anti"><rect class="anti" x="330" y="5488" width="220" height="34"
     rx="7"/>
-  <text class="title" x="440" y="5510.76" text-anchor="middle">orthogonal antiprojection</text>
+  <text class="title" x="440" y="5510.76" text-anchor="middle">∧∨☆</text>
 </g>
 <g class="route">
 <path class="edge" d="M50 5084L50 5505L330 5505" marker-end="url(#map-arrow)"/>
@@ -1008,13 +1009,13 @@
 </g>
 <g class="faded">
 <g data-ids="transform_motor"><rect class="fixed" x="185" y="5693" width="180" height="34" rx="7"/>
-  <text class="title" x="275" y="5715.76" text-anchor="middle">transform by motor</text>
+  <text class="title" x="275" y="5715.92" text-anchor="middle" style="font-size: 22px">⟇⟇~∘</text>
 </g>
 </g>
 <g class="faded">
 <g data-ids="transform_flector"><rect class="fixed" x="420" y="5761" width="180" height="34"
     rx="7"/>
-  <text class="title" x="510" y="5783.76" text-anchor="middle">transform by flector</text>
+  <text class="title" x="510" y="5783.92" text-anchor="middle" style="font-size: 22px">-⟇⟇~∘</text>
 </g>
 </g>
 <g class="route intended">
