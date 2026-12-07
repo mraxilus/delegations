@@ -1556,9 +1556,18 @@ holds only for the layouts that it tried.
 
 Each box holds the notation of its operator, as Lengyel writes it, and the line into it carries its
 formula, as in Lengyel's figure. Where the book writes an operator only as a formula, the box holds
-the symbol of the library, as ∧★ for the bulk expansion. Where the library has no symbol either, the
-box holds the name of the operation, as central projection. Its line then reads
-𝐦 onto 𝐧 = 𝐧 ∨ (𝐦 ∧★ 𝐧). The Architect ruled so on 2026-12-06.
+the symbol of the library, as ∧★ for the bulk expansion. No box holds a name. The Architect ruled
+so on 2026-12-06 and 2026-12-07.
+
+The library makes the symbol of a composite operator from the symbols of its formula, in order. So
+the central projection takes ∨∧★, and its line reads 𝐦 onto 𝐧 = 𝐧 ∨ (𝐦 ∧★ 𝐧). The header of
+`pga.nim` lists the four symbols of the projections, though no code declares them. The transform
+by motor takes ⟇⟇~∘ by the same rule, and the transform by flector takes -⟇⟇~∘, because its
+formula opens with the negation.
+
+`checkNotation` finds a box whose title is Latin letters and spaces alone, which is a name. It reads
+no order of symbols, so reading holds that each symbol stands where its formula puts it. Verified
+by `test_rga4d.nim`, suite `Internal: Library map`.
 
 Under the line stands the function that builds the table. A composite operator builds no table, so
 its line carries no function.
