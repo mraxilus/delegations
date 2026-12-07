@@ -410,15 +410,15 @@ func pageBody(parts: Parts): string =
     body.add "</div>"
   body.add "</section>"
 
-  func windNote(note: string, wind: float, zero = ""): string =
+  func windNote(note: string, wind: Turns, zero = ""): string =
     ## Say how far frame state stands from where its chain rests, and which way
     ##   round.
     ##   Way comes from `wayTurn`, so page and vocabulary cannot drift apart on
     ##     which sign is which.
     ##   `zero` replaces resting note for chain whose rest is not Explorer's frame,
     ##     which `chainFor` names for hand-to-hand chain it was written for.
-    if abs(wind) < 1e-9: (if zero.len > 0: zero else: note)
-    else: note & " " & wayName(wayTurn(sgn(wind) * HALF_TURN))
+    if wind =~ 0'turns: (if zero.len > 0: zero else: note)
+    else: note & " " & wayName(wayTurn(sgn(float(wind)) * HALF_TURN))
 
   # `C`. Chain section `F` walks.
   let chains = parts
@@ -435,8 +435,8 @@ func pageBody(parts: Parts): string =
   # Each facing named here is read off pose through model, never written down.
   let
     hand_rest = facingRest(HAND_TO_HAND).name
-    whole = facingAt(HAND_TO_HAND, 1.0).get.name
-    halves = facingAt(HAND_TO_HAND, 0.5).get.name
+    whole = facingAt(HAND_TO_HAND, 1'turns).get.name
+    halves = facingAt(HAND_TO_HAND, 0.5'turns).get.name
   body.add &"""<section id="chain"><h2>C &middot; The cross-name chain, {hand_rest} at rest</h2>
   <p class="lede">The chain stands in seven places, half a turn apart, and section F walks
   along it. Each place carries a twist as a real number rather than a count of half turns,
@@ -467,8 +467,8 @@ func pageBody(parts: Parts): string =
   # `D`. Dual chain: same hold, follow starting away.
   let  # Name facings of paired hold, this section's hold.
     paired_rest = facingRest(PAIRED).name
-    paired_whole = facingAt(PAIRED, 1.0).get.name
-    paired_half = facingAt(PAIRED, 0.5).get.name
+    paired_whole = facingAt(PAIRED, 1'turns).get.name
+    paired_half = facingAt(PAIRED, 0.5'turns).get.name
   body.add &"""<section id="paired"><h2>D &middot; The same-name chain, {paired_rest} at rest</h2>
   <p class="lede">This hold joins the left of the lead to the left of the follow, and right to
   right. It walks the chain of section C, read half a turn along. So it runs parallel

@@ -20,6 +20,7 @@ import ../../src/dance_ontology/rotation
 from ../../src/dance_ontology/draw/pose import relative
 from ../../src/dance_ontology/draw/route import isSwanFaceToBack, overArm, straightArm
 import ../../src/dance_ontology/frame
+import ../../src/dance_ontology/measure
 
 
 const
@@ -538,7 +539,7 @@ suite "Internal: Each hold rests at named facing":
                                  (PAIRED, Facing.FaceToBack, Facing.FaceToFace)]:
       check facingRest(holds) == rest
       for wind in STEPS:
-        let is_whole = abs(wind - round(wind)) < 1e-9
+        let is_whole = abs(float(wind) - round(float(wind))) < 1e-9
         check facingAt(holds, wind) == some(if is_whole: rest else: other)
 
 
@@ -588,7 +589,7 @@ suite "Internal: Simulation against Reference":
           named.add (key, (if target.over.get == Side.Left: Arm.Left else: Arm.Right))
     for (tag, arms) in [("C", HAND_TO_HAND), ("D", PAIRED)]:
       for i, wind in STEPS:
-        if wind != 0.0: named.add (&"{tag}{i + 1:02}", overArm(wind).toArm)
+        if not (wind =~ 0'turns): named.add (&"{tag}{i + 1:02}", overArm(wind).toArm)
     let chains = named
     for (frame, chain) in [("A16", "C05"), ("A17", "C03")]:
       for (key, arm) in chains:
@@ -710,18 +711,21 @@ suite "Internal: Simulation against Reference":
     for (key, still) in [("h", "C"), ("p", "D")]:
       for manner in Manner:
         let tag = MANNERS[manner].tag
-        var ends = @[(&"{key}c_{tag}", STEPS[^1])]
+        var ends = @[(&"{key}c_{tag}", STEPS.len - 1)]
         for i in 0 ..< STEPS.len - 1:
-          let far = (if abs(STEPS[i]) > abs(STEPS[i+1]): STEPS[i] else: STEPS[i+1])
+          let far = (if abs(STEPS[i]) > abs(STEPS[i+1]): i else: i + 1)
           ends.add (&"{key}w_{tag}_{i}", far)
-        for (card, wind) in ends:
-          let question = question_by_key[card]
-          checkpoint &"`{card}` ends at page's wind `{wind:+.1f}`, and names `{question.straight}`."
-          if abs(wind) != abs(STEPS[^1]):
+        for (card, step) in ends:
+          let
+            question = question_by_key[card]
+            wind = STEPS[step]
+          checkpoint &"`{card}` ends at page's wind `{float(wind):+.1f}`, and names " &
+              &"`{question.straight}`."
+          if not (abs(wind) =~ abs(STEPS[^1])):
             check question.straight.isNone
             inc others
             continue
-          let swan = ask_by_key[&"{still}{STEPS.find(wind) + 1:02}"]
+          let swan = ask_by_key[&"{still}{step + 1:02}"]
           check swan.straight.isSome
           check question.straight == swan.straight
           if question.who == Body.Two: check question.turns == swan.turns
