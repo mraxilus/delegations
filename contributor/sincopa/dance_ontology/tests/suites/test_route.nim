@@ -103,11 +103,13 @@ suite "Internal: Reach breaks":
 
   test "a reach that is crossed is broken where it is crossed":
     let
-      across = @[(x: 30.0, y: -20.0), (x: 30.0, y: 20.0)]
+      crossing = 30.0
+      across = @[(x: crossing, y: -20.0), (x: crossing, y: 20.0)]
       runs = cutGap(LINE_SAMPLED, across)
     check runs.len == 2
     check runs[0][0] == LINE_SAMPLED[0]
     check runs[^1][^1] == LINE_SAMPLED[^1]
+    check runs[0][^1].x < crossing and runs[1][0].x > crossing  # Gap spans crossing.
 
 
   test "a break sits on its crossing, not beside it":
