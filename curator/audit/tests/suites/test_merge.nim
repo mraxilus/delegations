@@ -304,13 +304,20 @@ suite "Merge":
       ("curator/audit/src/checks.nim", "discard\n"),
       ("curator/knoller/src/knoller.nim", "discard\n"),
       ("curator/knoller/knoller.nimble", "requires \"nim == 0.0.1\"\n"),
+      ("curator/crier/src/crier.nim", "discard\n"),
+      ("curator/crier/crier.nimble", "requires \"nim == 0.0.1\"\n"),
     ]
     for (path, content) in keyed:
       root.moveOnBase(path, content)
       check runMerge(writeMerge(root, "main"), "curator/older", toolchains).code == 3
       builds += 1
       check lines(toolchain / "builds.log").len == builds  # path is keyed
-    for path in ["notes.md", "curator/audit/tests/test_checks.nim", "curator/knoller/README.md"]:
+    for path in [
+      "notes.md",
+      "curator/audit/tests/test_checks.nim",
+      "curator/knoller/README.md",
+      "curator/crier/README.md",
+    ]:
       root.moveOnBase(path, "Moved.\n")
       check runMerge(writeMerge(root, "main"), "curator/older", toolchains).code == 3
       check lines(toolchain / "builds.log").len == builds  # path is no source of koch

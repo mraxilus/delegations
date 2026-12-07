@@ -15,9 +15,10 @@
 #   with base).
 #   `check-schemas` holds each folder of protobuf schemas branch changed to version base
 #   shipped, through `buf`; weekly run skips it, since it names no base.
-#   `test-windows` runs suites of knoller on Windows, whenever `list-projects` names knoller,
-#   since knoller runs there and koch does not: it compiles and runs suite file itself, with
-#   options its testament header names. `summarize` reads verdicts of `list-projects`,
+#   `test-windows` runs suites of knoller on Windows, and those of crier, which knoller prints
+#   through, whenever `list-projects` names knoller or crier; change to suite of crier names crier
+#   alone. Knoller runs there and koch does not: job compiles and runs each suite file itself,
+#   with options its testament header names. `summarize` reads verdicts of `list-projects`,
 #   `check-files`, `test`, `test-windows`, `drive`, `check-types`, `check-drift` and
 #   `check-schemas`, and is gate branch protection requires, since matrix job names vary;
 #   `check-scope` and `check-commits` are required by name (CURATOR.md, repository settings
@@ -222,7 +223,9 @@ jobs:
 
   test-windows:
     needs: list-projects
-    if: contains(needs.list-projects.outputs.projects, '"curator/knoller"')
+    if: >-
+      contains(needs.list-projects.outputs.projects, '"curator/knoller"')
+      || contains(needs.list-projects.outputs.projects, '"curator/crier"')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
@@ -233,6 +236,9 @@ jobs:
       - run: >-
           nim c -r --hints:off -d:testing -d:nimUnittestOutputLevel:PRINT_FAILURES
           curator/knoller/tests/test_suites.nim
+      - run: >-
+          nim c -r --hints:off -d:testing -d:nimUnittestOutputLevel:PRINT_FAILURES
+          curator/crier/tests/test_suites.nim
 
   drive:
     needs: list-projects

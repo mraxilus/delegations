@@ -44,6 +44,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[options, os, sequtils, strutils]
+import ../../crier/src/crier
 from ../../knoller/src/knoller/command import runGit
 import ../../knoller/src/knoller
 import ./[base, checker, compilers, findings, hooks, layout, plan, projects, toolchain, tree]
@@ -158,8 +159,8 @@ proc keyKoch(directory: string): string =
   ##   `.claude/hooks.sh` keys built koch with; empty where HEAD holds none, so build runs.
   ##   `ls-tree` lists each path HEAD holds and skips one it lacks, where `rev-parse` stops at
   ##     first path HEAD lacks, so no path that exists drops out of key.
-  let paths =
-    @FILES_CHECKER & @[DIRECTORY_DRIVER.pathNimble, DIRECTORY_CHECKER] & @FILES_KNOLLER
+  let paths = @FILES_CHECKER & @[DIRECTORY_DRIVER.pathNimble, DIRECTORY_CHECKER] &
+    @FILES_KNOLLER & @FILES_CRIER
   fieldsGit(directory, @["ls-tree", "-z", "HEAD", "--"] & paths).join("\n")
 
 

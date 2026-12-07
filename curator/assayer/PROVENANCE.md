@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-10-10 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 237d62992298dca8 |
+| Rules   | 34add37fbc34d4fb |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from the brief of the Architect. It runs each test file under each
@@ -26,8 +26,8 @@ command that testament builds by default. Read in `testament/testament.nim` of N
 **Assayer requires knoller as a package, at one commit of `main` that `atlas.lock` pins.**
 Knoller holds the toolchain that serves each pin (`compilers.nim`) and the reader of a pin
 (`pins.nim`). Assayer imports `compilers` and `pins` by the name of the package, and no import leads
-into this repository. So assayer builds wherever Atlas can fetch that commit, and needs no checkout
-of this repository, as knoller needs none.
+into this repository. So assayer builds wherever Atlas can fetch that commit, from the clone of
+this repository that Atlas makes. From knoller 0.7.0, that clone holds crier beside knoller too.
 
 - Origin: this repository on GitHub, `https://github.com/mraxilus/delegations`, in the folder
   `curator/knoller`. The commit is `11403468a97c0d3ae922182d894606e2688504e9`, the merge of #899.

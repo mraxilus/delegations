@@ -173,7 +173,8 @@ proc auditTree*(tree: Tree): seq[Finding] =
     for e in tree:
       if e.path.startsWith(DIRECTORY_WORKFLOW):
         result.add checkDriver(e.path, e.content, driver.get)
-  result.add checkKnoller(DIRECTORY_KNOLLER.pathNimble, tree.pin(DIRECTORY_KNOLLER), driver)
+  for directory in PROJECTS_IMPORTED:
+    result.add checkPinImported(directory.pathNimble, tree.pin(directory), driver)
 
   # Every workflow, not just driver's: grant its steps outrun is `403` on runner and nothing
   #   readable here.

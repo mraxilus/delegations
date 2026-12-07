@@ -8,6 +8,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[options, os, sequtils, strutils, tables, unittest]
+import ../../../crier/src/crier
 import ../../../knoller/src/knoller
 from ../../../knoller/src/knoller/command import Listings, planRenames
 import ../../src/[findings, fixes, form, glossary, kinds, symbols, tree]

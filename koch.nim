@@ -25,7 +25,7 @@
 ##     whose code changed against base. Verb refuses option or argument it does not read, with
 ##     usage and exit 2, so typo never passes as input nothing reads.
 ##     Exit: 0 clean, 1 findings, 2 usage error.
-##   Each verb that reports prints each finding and note through renderer of knoller
+##   Each verb that reports prints each finding and note through renderer of crier
 ##     (STYLE.md §3): terminal form, with text of its line from disk, where stdout is terminal,
 ##     else one line each; `--form` forces either, and koch of merge takes it too. Color shows at
 ##     terminal alone, and `NO_COLOR` set to any text drops it (`output`). Rewrite of `fix`
@@ -88,6 +88,7 @@ import ./curator/audit/src/[
   symbols,
   tree,
 ]
+import ./curator/crier/src/crier
 import ./curator/knoller/src/knoller
 
 
