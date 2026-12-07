@@ -1102,16 +1102,18 @@ func bodyCompletion*(svg: string, library: Library, pin, url_derivation: string)
       "projective elements, and purple anti tables stand under their blue tables. A dashed box " &
       "brings in the boxes of one other block, one cell for each box, above the boxes that it " &
       "feeds, and each block builds downward. Each box takes its own line from each box that " &
-      "its formula uses, so no two lines join or fork. Each line " &
+      "its formula uses, so no two lines join or fork. Two routes that take one line draw it " &
+      "once. Each line " &
       "carries its formula, with the function that builds its table under it where it builds " &
       "one, as " & derivation & " names it. A solid line is the route that the library " &
       "takes. A dashed line is a route that a test alone builds, and checks equal to the " &
       "table of the solid line. A faded box is not in the library, and its solid faded line " &
-      "is the route that the library intends. A dashed faded line is a route that nothing " &
-      "builds. A filled head ends a line of the route that the library takes, a hollow head a " &
-      "line of another route, and a half head a line that both routes take, drawn once. A " &
-      "red line is a route that the library takes wrongly at the pin, because the suite of " &
-      "the library skips its test, and its box takes the route that the library intends too. " &
+      "is the route that the library intends. Where the library gives no formula, the line " &
+      "takes the formula of the book. A dashed faded line is a route that nothing builds. A " &
+      "filled head ends a line that the route of the library takes alone. A hollow head ends " &
+      "a line of another route alone, and a half head a line that both take. A red line is a " &
+      "route that the library takes wrongly at the pin, because the suite of the library " &
+      "skips its test. Its box takes the route that the library intends too. " &
       "The goal is a map with nothing faded or red, and one solid route into each box. " &
       "Brown text holds in RGA alone, and blue text in CGA alone.</figcaption></figure>" &
       "</section>"

@@ -12,18 +12,19 @@
      P10 under ⟑ and ⟇; its line carries ⟑ form, as `defineAnti` derives ⟇ form by swap of 𝟏 and 𝟙.
      Inputs from other blocks sit in dashed boxes, one per source block, cell per box, above boxes
      they feed; cells stand in order that crosses fewest lines. Boxes build downward. Each box takes
-     own line from each box its formula uses, and no two lines join or fork. Line crossing another
-     passes over it, with gap in line under it; crossing keeps 40 from each elbow and end, and 60
-     from each other crossing (`checkCrossings`). Formula sits on line, inside group of its route,
-     builder of table under it (`checkEquations`); composite operator builds no table, so its line
-     carries no builder. Solid line is route library takes, one to each box. Dashed line at full
-     opacity is route suite of P01 alone builds, checked against table of solid line; group `tested`
-     names its test in `data-test`. Solid faded line is route library intends into box it lacks, one
-     to each such box; dashed faded line is route nothing builds. Faded box is operator library
+     own line from each box its formula uses, and no two lines join or fork; line two routes take is
+     drawn once (below). Line crossing another passes over it, with gap in line under it; crossing
+     keeps 40 from each elbow and end, and 60 from each other crossing (`checkCrossings`). Formula
+     sits on line, inside group of its route, builder of table under it (`checkEquations`);
+     composite operator builds no table, so its line carries no builder. Solid line is route library
+     takes, one to each box. Dashed line at full opacity is route suite of P01 alone builds, checked
+     against table of solid line; group `tested` names its test in `data-test`. Solid faded line is
+     route library intends into box it lacks, one to each such box, with formula of book where
+     library gives none; dashed faded line is route nothing builds. Faded box is operator library
      lacks; cell is faded where every line leaving it is faded.
      Red route is route library takes, wrong at pin: `data-wrong` names test of authority that
      suite of library skips at pin (`checkWrong`). Its box keeps state, and takes route it should
-     take beside it, as intended.
+     take as intended; that route may share red line.
      Head says which routes take line (`checkHeads`): filled for route library takes alone,
      hollow for other route alone, half for both, red where route library takes is wrong. Line two
      routes take from one cell into one box is drawn once, in route library takes, and other route
@@ -44,15 +45,16 @@
   writes a formula alone, the box holds the symbols of the formula, joined in order, as the library
   makes a symbol. A box of homogeneous scalars holds one function under the geometric product and
   under the antiproduct, and its line carries the first form. Each box takes its own line from each
-  box that its formula uses. Each line carries its formula, and the function that builds its table
-  where it builds one. Solid lines are the routes that the library takes, and dashed lines are
-  routes that a test alone builds. Faded boxes are operators that the library does not hold. A solid
-  faded line is the route that the library intends into such a box, and a dashed faded line is a
-  route that nothing builds. A filled head ends a line of the route that the library takes, a
-  hollow head a line of another route, and a half head a line that both routes take, drawn once. A
-  red line is a route that the library takes wrongly at its pin, because its own suite skips the
-  test that the route fails. Its box also takes the route that it should take, as an intended
-  route.</desc>
+  box that its formula uses. Two routes that take one line draw it once. Each line carries its
+  formula, and the function that builds its table where it builds one. Solid lines are the routes
+  that the library takes, and dashed lines are routes that a test alone builds. Faded boxes are
+  operators that the library does not hold. A solid faded line is the route that the library intends
+  into such a box, and a dashed faded line is a route that nothing builds. Where the library gives
+  no formula, that route takes the formula of the book. A filled head ends a line that the route of
+  the library takes alone. A hollow head ends a line of another route alone, and a half head a line
+  that both take. A red line is a route that the library takes wrongly at its pin, because its own
+  suite skips the test that the route fails. Its box also takes the route that it should take, as an
+  intended route.</desc>
 <style>
 .map text { font-family: var(--sans, sans-serif); font-size: 12px; fill: var(--ink-2, #465262); }
 .map .title { font-size: 16px; fill: var(--ink, #16202c); }
