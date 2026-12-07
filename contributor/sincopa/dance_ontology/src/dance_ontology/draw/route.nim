@@ -80,7 +80,7 @@ const
   BAND_STEPS = 120  ## Count points along reach relaxed past marks, before it.
 
 const
-  SWAN_FROM = 1.0  ## Set turns of wind past which pair stops sharing its
+  SWAN_FROM = 1'turns  ## Set wind past which pair stops sharing its
                       ##   swing evenly between two connections.
   SWAN_EASE = 7.0  ## Set how quickly it hands over, as power of way
                       ##   through.
@@ -134,10 +134,10 @@ const
 
 #[ Swan Hand-Over ]#
 
-func overArm*(turns: float): Arm =
+func overArm*(turns: Turns): Arm =
   ## Get which of lead's arms wound pair keeps on top at first
   ##   crossing, from sign of wind (rules 27, 29).
-  if turns >= 0: Arm.Left else: Arm.Right
+  if turns >= 0'turns: Arm.Left else: Arm.Right
 
 
 func isSwanFaceToBack*(holds: Holds): bool =
@@ -148,7 +148,7 @@ func isSwanFaceToBack*(holds: Holds): bool =
   holds[Arm.Left] == some(Arm.Right) and holds[Arm.Right] == some(Arm.Left)
 
 
-func straightArm*(turns: float, is_face_to_back: bool): Arm =
+func straightArm*(turns: Turns, is_face_to_back: bool): Arm =
   ## Get which connection runs straight through middle of swan while
   ##   other snakes round it (rule 31).
   ##   Loop sets which one, and facing at swan sets loop (Architect, 2026-10-06, issue
@@ -161,19 +161,13 @@ func straightArm*(turns: float, is_face_to_back: bool): Arm =
   if is_face_to_back: overArm(turns) else: other(overArm(turns))
 
 
-func wayThrough*(turns: float): float =
+func wayThrough*(turns: Turns): float =
   ## Measure how far pair is from whole turn to turn and half: nought at
   ##   one, one at other, so nothing below whole turn is touched.
-  clamp((abs(turns) - SWAN_FROM) / 0.5, 0.0, 1.0)
+  clamp((abs(turns) - SWAN_FROM) / 0.5'turns, 0.0, 1.0)
 
 
-func swanning*(turns: float): float =
-  ## Measure how far pair is through hand-over to swan: none up to
-  ##   whole turn, all of it at one and one-half turns (rule 31).
-  pow(wayThrough(turns), SWAN_EASE)
-
-
-func windShare*(turns: float, arm: Arm, is_face_to_back: bool): float =
+func windShare*(turns: Turns, arm: Arm, is_face_to_back: bool): float =
   ## Measure how much of wound pair's swing this connection carries
   ##   (rule 31).
   ##   Evenly to whole turn, so frame, cross and diamond are drawn
@@ -788,8 +782,8 @@ func wound*(
     offset_b = swing * sin(phi_a + sweep)
     # Wound strands pull in on each other where they are wound, and are
     # held apart only where they are held: at hands.
-    turns = sweep / (2 * PI)
-    nip = WIND_NIP * min(abs(turns), 1.0) +
+    turns = Turns(sweep / (2 * PI))
+    nip = WIND_NIP * min(abs(turns) / 1'turns, 1.0) +
         WIND_NIP_MORE * wayThrough(turns)
   for step in 0..BAND_STEPS:
     let

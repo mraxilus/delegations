@@ -8,9 +8,13 @@
 ##     are only read, so they are granted their literal alone.
 ##   Cost: explicit conversion, as `HalfTurns(x)`, still takes float or count of quarters, since
 ##     Nim lets distinct type refuse no conversion.
-##   Drawing measures each bearing and wind in degrees, where workbench winds in turns, and both
-##     were plain `float`.  `Degrees` is distinct, and its exact `==` fails at build time, since
-##     angle drawing computes carries rounding: it compares through `=~`.
+##   Drawing bears in degrees, drawing and workbench wind in whole turns, and both were plain
+##     `float`.  `Degrees` and `Turns` are distinct, so turn read as angle is refused, and exact
+##     `==` on either fails at build time, since what drawing computes carries rounding: each
+##     compares through `=~`.
+##   `degrees` and `turns` cross between two, with arithmetic each crossing had as plain float.
+##   Cost: explicit conversion, as `Turns(angle)`, still crosses and reads 360 times off, since
+##     Nim lets distinct type refuse no conversion.
 ##   Tolerance is library's, since checks of pages compare computed angles through it.  Count
 ##     of decimal places comes from build, so one figure sets checks and tests alike.
 ##   `=~` on plain floats is tests' alone, so it lives in `tests/fixtures.nim` (Article IX.11).
@@ -29,6 +33,7 @@ const
 
 type
   Degrees* = distinct float  ## Define angle in degrees, as drawing measures bearing and wind.
+  Turns* = distinct float  ## Define wind and twist in whole turns, as workbench counts them.
   HalfTurns* = distinct int  ## Define count of rotation in half turns, grain workbook uses.
   QuarterTurns* = distinct int  ## Define count of rotation in quarter turns, grain facing needs.
 
@@ -107,3 +112,41 @@ func `=~`*(a, b: Degrees): bool =
   abs(float(a) - float(b)) <= TOLERANCE_ABS * max(360.0, max(abs(float(a)), abs(float(b))))
 func `==`*(a, b: Degrees): bool {.error: "compare computed angles through `=~` (Article IV.5)".}
   ## Refuse exact equality, since computed angle carries rounding.
+
+
+func `'turns`*(digits: string): Turns {.compileTime.} =
+  ## Read literal count of whole turns, as `1.5'turns`.
+  Turns(parseFloat(digits))
+
+
+func degrees*(amount: Turns): Degrees = float(amount) * 360'deg
+  ## Read turns as angle, since drawing bears hand round rim in degrees.
+func turns*(angle: Degrees): Turns = Turns(angle / 360'deg)
+  ## Read angle as turns, since check holds measured wind against workbench's.
+func radians*(amount: Turns): float = 2 * PI * float(amount)
+  ## Read turns in radians, since sweep of wound reach is taken in them.
+
+
+func `+`*(a, b: Turns): Turns {.borrow.}
+  ## Add two winds, since phase adds to wind.
+func `-`*(a, b: Turns): Turns {.borrow.}
+  ## Subtract wind from wind, since edge of chain is how far one position lies from next.
+func `-`*(a: Turns): Turns {.borrow.}
+  ## Negate wind, since each way round mirrors other.
+func `*`*(by: float, amount: Turns): Turns = Turns(by * float(amount))
+  ## Scale wind by ratio or sign, since frames of motion are fractions of whole.
+func `/`*(a, b: Turns): float = float(a) / float(b)
+  ## Read ratio of two winds, since part of swan is fraction of half turn.
+func `<`*(a, b: Turns): bool {.borrow.}
+  ## Order winds, since chain bounds wind.
+func `<=`*(a, b: Turns): bool {.borrow.}
+  ## Order winds, since chain bounds wind.
+func abs*(amount: Turns): Turns {.borrow.}
+  ## Measure size of wind, since bound holds either way.
+func `$`*(amount: Turns): string {.borrow.}
+  ## Write wind, since message of check names what it measured.
+func `=~`*(a, b: Turns): bool =
+  ## Compare winds through tolerance, with floor of one turn, as STYLE.md §4 gives.
+  abs(float(a) - float(b)) <= TOLERANCE_ABS * max(1.0, max(abs(float(a)), abs(float(b))))
+func `==`*(a, b: Turns): bool {.error: "compare computed winds through `=~` (Article IV.5)".}
+  ## Refuse exact equality, since computed wind carries rounding.

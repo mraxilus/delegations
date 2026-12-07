@@ -201,7 +201,7 @@ suite "Internal: Chain speaks glossary":
     for holds in HOLDS:
       var seen: seq[int]
       for position in chainFor(holds):
-        let tenths = int(round(abs(position.wind) * 10))
+        let tenths = int(round(abs(float(position.wind)) * 10))
         if tenths in SHAPE_AT:
           check position.name.toLowerAscii.isSaying(SHAPE_AT[tenths].toLowerAscii)
           if tenths notin seen: seen.add tenths
