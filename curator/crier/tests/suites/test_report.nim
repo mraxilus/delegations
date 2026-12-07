@@ -429,6 +429,58 @@ suite "Optional parts":
     check [waiting].renderRows.len == 0  # row holds `auto` alone
 
 
+  test "expect with items prints its summary and their count, and lists them where verbose":
+    let wanted = Notice(
+      rule: "r", summary: "s", expected: some("bridi-tail"), expected_items: @["BAI", "CU", "KE"],
+      expected_noun: Noun(singular: "word class", plural: "word classes"),
+    )
+    check wanted.render(Form.Terminal).splitLines[^1] == "  expect  bridi-tail (3 word classes)"
+    check wanted.render(Form.Terminal, is_verbose = true).splitLines[^2 .. ^1] == @[
+      "  expect  bridi-tail (3 word classes)", "          BAI, CU, KE"
+    ]
+    var one = wanted
+    one.expected_items = @["CU"]
+    check one.render(Form.Terminal).splitLines[^1] == "  expect  bridi-tail (1 word class)"
+    var unnamed = wanted
+    unnamed.expected_noun = Noun()
+    check unnamed.render(Form.Terminal).splitLines[^1] == "  expect  bridi-tail (3)"  # count alone
+    let colored = wanted.render(Form.Terminal, is_colored = true, is_verbose = true)
+    check "\e[32mbridi-tail\e[0m \e[2m(3 word classes)\e[0m" in colored  # count dim
+    check colored.splitLines[^1] == "          \e[32mBAI, CU, KE\e[0m"  # items green, as value
+    check colored.bare == wanted.render(Form.Terminal, is_verbose = true)
+    for is_verbose in [false, true]:
+      check wanted.render(Form.Line, is_verbose = is_verbose) ==
+        "r: expect=\"bridi-tail\" message=\"s\""  # line form gives summary alone
+    check wanted.brief == "s; expect `bridi-tail`"
+    check Notice(rule: "r", summary: "s", expected_items: @["CU"]).render(
+      Form.Terminal, is_verbose = true
+    ) == "r\n\n  s"  # items belong to `expect`, so none print without it
+
+
+  test "verbose list wraps under value at 80 runes, each item once and in order, never cut":
+    # Domain: lists of 1 to 60 items of 1 to 12 runes, then item longer than line, and items
+    #   that blank would hide.
+    for count in 1 .. 60:
+      let
+        items = toSeq(1 .. count).mapIt("w".repeat(1 + it * 7 mod 12))
+        notice = Notice(rule: "r", summary: "s", expected: some("x"), expected_items: items)
+        lines = notice.render(Form.Terminal, is_verbose = true).splitLines
+        listed = lines[lines.find("  expect  x (" & $count & ")") + 1 .. ^1]
+      check listed.join(" ").replace(",", "").splitWhitespace == items  # each once, in order
+      for line in listed:
+        check line.startsWith(' '.repeat(10)) and line[10] != ' '  # under value of `expect`
+        check line.runeLen <= 80
+    let long = Notice(
+      rule: "r", summary: "s", expected: some("x"), expected_items: @["a", "b".repeat(90), "c"]
+    )
+    check long.render(Form.Terminal, is_verbose = true).splitLines[^3 .. ^1] == @[
+      "          a,", "          " & "b".repeat(90) & ",", "          c"
+    ]  # item longer than line stands alone, whole
+    let hidden = Notice(rule: "r", summary: "s", expected: some("x"), expected_items: @["", " y"])
+    check hidden.render(Form.Terminal, is_verbose = true).splitLines[^1] ==
+      "          \"\", \" y\""  # each item stays visible (IV.4)
+
+
 
 suite "Run":
   test "findings of `auto` join into one row for each file and rule, as mock of #1127 draws it":
