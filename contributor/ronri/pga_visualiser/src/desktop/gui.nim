@@ -58,10 +58,10 @@ const
 
 type RoleFontFace* {.pure, size: sizeof(cint).} = enum  ## Define role whose font face sets text.
   ##   Ordinal is what `guiFontFaceHasGlyph` reads, so order here is order there.
-  Interface,  ## Every text no other role takes.
-  Label,  ## Selected object's name, over scene.
-  Title,  ## Every panel heading.
-  Mono,  ## Notation, and figures whose columns line up.
+  Interface,  ## Set every text no other role takes.
+  Label,  ## Set selected object's name, over scene.
+  Title,  ## Set every panel heading.
+  Mono,  ## Set notation, and figures whose columns line up.
 
 
 
@@ -104,7 +104,7 @@ proc hasGlyph*(
   ## Report whether `role`'s font face draws `codepoint` from glyph of its own, never `.notdef`.
 
 proc processEvent*(event: ptr Event): bool {.discardable, sideEffect, importc: "guiProcessEvent".}
-  ## Hand SDL event to Dear ImGui, reporting whether it wanted it.
+  ## Forward SDL event to Dear ImGui, reporting whether it wanted it.
 
 proc wantsMouse*(): bool {.sideEffect, importc: "guiWantsMouse".}
   ## Report whether pointer is over Dear ImGui window rather than 3D view.
@@ -251,7 +251,7 @@ proc inputSearch*(label, hint, buffer: cstring; capacity: cint): bool
   ##   Escape clears it, then leaves it, as page's field does.
 
 proc focusNext*() {.sideEffect, importc: "guiFocusNext".}
-  ## Hand keyboard to next widget drawn.
+  ## Give keyboard to next widget drawn.
 
 proc openNext*() {.sideEffect, importc: "guiOpenNext".}
   ## Open next collapsing header drawn, whatever reader left it at.

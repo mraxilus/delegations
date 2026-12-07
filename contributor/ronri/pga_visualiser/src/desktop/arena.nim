@@ -47,7 +47,7 @@ type  #  Define arena, and two frame arenas that turn over each frame.
     buffer: ptr UncheckedArray[byte]
     capacity: int
     used: int
-    peak_used: int  ## Highest `used` has ever reached; never falls back on `reset`.
+    peak_used: int  ## Track highest `used` has ever reached; never falls back on `reset`.
       ##   Lets live display show what arena's activity looks like.
       ##     `used` alone reads near zero wherever sampled, since carving and reset both happen
       ##       within one frame.
@@ -62,7 +62,7 @@ type  #  Define arena, and two frame arenas that turn over each frame.
     ##     arena holding nothing.
     ##     Reclaiming on way in leaves block written last frame intact until needed again.
     blocks: array[2, Arena]
-    index_current: int  ## Which of `blocks` this frame carves from; other is last frame's.
+    index_current: int  ## Tell which of `blocks` this frame carves from; other is last frame's.
 
 
 
@@ -80,7 +80,7 @@ func initArena*(backing: var openArray[byte]): Arena =
 
 
 func reset*(arena: var Arena) =
-  ## Reclaim everything carved from `arena` so far, in one step.
+  ## Release everything carved from `arena` so far, in one step.
   ##   Nothing is freed individually.
   ##   `peak_used` is untouched: it tracks high-water mark across whole lifetime.
   arena.used = 0
