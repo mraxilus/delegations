@@ -45,8 +45,8 @@
   routes that a test alone builds. Faded boxes are operators that the library does not hold. A solid
   faded line is the route that the library intends into such a box, and a dashed faded line is a
   route that nothing builds. A red line is a route that the library takes wrongly at its pin,
-  because its own suite skips the test of that route. Beside it, the box takes the route that it
-  should take, as an intended route.</desc>
+  because its own suite skips the test that the route fails. Beside it, the box takes the route
+  that it should take, as an intended route.</desc>
 <style>
 .map text { font-family: var(--sans, sans-serif); font-size: 12px; fill: var(--ink-2, #465262); }
 .map .title { font-size: 16px; fill: var(--ink, #16202c); }
@@ -129,15 +129,18 @@
 <text class="quiet" x="506.5" y="23">boxes from one other block</text>
 <g class="faded"><rect class="fixed" x="20" y="36" width="14" height="14" rx="3"/></g>
 <text class="quiet" x="40" y="47">not in library</text>
-<path class="edge" d="M140 43L164 43" marker-end="url(#map-arrow)"/>
-<text class="quiet" x="170" y="47">route the library takes</text>
-<g class="route tested"><path class="edge" d="M314 43L338 43" marker-end="url(#map-arrow)"/></g>
-<text class="quiet" x="344" y="47">route a test builds</text>
-<g class="route intended"><path class="edge" d="M466 43L490 43" marker-end="url(#map-arrow)"/>
+<path class="edge" d="M125 43L149 43" marker-end="url(#map-arrow)"/>
+<text class="quiet" x="155" y="47">route the library takes</text>
+<g class="route tested"><path class="edge" d="M290 43L314 43" marker-end="url(#map-arrow)"/></g>
+<text class="quiet" x="320" y="47">route a test builds</text>
+<g class="route intended"><path class="edge" d="M434 43L458 43" marker-end="url(#map-arrow)"/>
 </g>
-<text class="quiet" x="496" y="47">route the library intends</text>
-<g class="route faded"><path class="edge" d="M652 43L676 43" marker-end="url(#map-arrow)"/></g>
-<text class="quiet" x="682" y="47">route nothing builds</text>
+<text class="quiet" x="464" y="47">route the library intends</text>
+<g class="route faded"><path class="edge" d="M611 43L635 43" marker-end="url(#map-arrow)"/></g>
+<text class="quiet" x="641" y="47">route nothing builds</text>
+<g class="route" data-wrong=""><path class="edge" d="M767 43L791 43"
+  marker-end="url(#map-arrow-fail)"/></g>
+<text class="quiet" x="797" y="47">wrong at pin</text>
 <text class="quiet" x="700" y="23"><tspan class="rga">RGA only</tspan>, <tspan
     class="cga">CGA only</tspan></text>
 </g>
