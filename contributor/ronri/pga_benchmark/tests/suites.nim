@@ -4216,7 +4216,7 @@ suiteInProc "Internal: Library map":
     check findings.len == 0
 
 
-  test "each box of library map holds notation, never name alone":
+  test "each box of library map holds notation, and no name":
     const svg = staticRead("../pages/derivation-map.svg")
     let findings = checkNotation(svg, "pages/derivation-map.svg")
     checkpoint findings.mapIt(it.message).join("\n")

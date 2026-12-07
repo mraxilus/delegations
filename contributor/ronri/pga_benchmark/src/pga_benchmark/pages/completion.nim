@@ -33,9 +33,11 @@
 ##   `checkEquations` holds each route to its equation: some formula in its group holds `=`, and
 ##     each label stands in some route. Cost: check reads `=` alone, so reading holds that formula
 ##     names each operator route takes line from.
-##   `checkNotation` holds each box to notation: box that holds name alone is finding, since
-##     library combines symbols of formula in order. Cost: check reads Latin letters alone, so
-##     reading holds that symbols stand in order of formula.
+##   `checkNotation` holds each box to notation: box that holds name is finding, alone or beside
+##     symbols, since library joins symbols of formula in order. Name is run of four or more Latin
+##     letters, one above Lengyel's abbreviations, as `att` and `cos`.
+##   Cost: name of three letters or fewer passes, and so do symbols out of order of formula;
+##     reading holds both, and placeholder test reports order as unheld.
 ##
 ##   Cost: table of operation is read by its symbol, so unary and binary `∙` share one answer;
 ##     library builds both from tables.
@@ -45,6 +47,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[json, math, options, sequtils, strutils, tables]
+from std/unicode import Rune, runes
 
 import ../[guard, markdown]
 import ./shell
@@ -130,6 +133,9 @@ const  # Name library files map reads, and marks of box in map.
   DISTANCE_CROSSING_MIN = 60.0
     ## Keep crossing this far, in units of map, from each other crossing, so hops stand apart.
     ##   Set by eye (intended).
+  LETTERS_NAME_MIN = 4
+    ## Count Latin letters in row that make name in box, one above Lengyel's abbreviations, as
+    ##   `att(𝐦)` and `cos φ`.
 
 
 
@@ -756,21 +762,31 @@ func checkEquations*(svg, path: string): seq[Finding] =
     )
 
 
-func checkNotation*(svg, path: string): seq[Finding] =
-  ## Hold each box of map to notation: box that holds name alone takes symbols of its formula, in
-  ##   order, as library combines them.
+func isLetterLatin(r: Rune): bool =
+  ## Tell Latin letter, accented one included, from symbol, digit and letter of mathematics.
+  let code = int(r)
+  code in 0x41..0x5A or code in 0x61..0x7A or (code in 0xC0..0x24F and code notin [0xD7, 0xF7])
 
-  # Name box whose title is Latin letters and spaces alone, in step with reading of boxes.
+
+func checkNotation*(svg, path: string): seq[Finding] =
+  ## Name box of map that holds name, i.e. run of `LETTERS_NAME_MIN` Latin letters, alone or
+  ##   beside symbols; order of symbols is held by reading.
+
+  # Name box whose title holds name, in step with reading of boxes.
   var at = svg.find("<g data-")
   for box in boxes(svg):
     let row = svg.row(at)
     at = svg.find("<g data-", at + 1)
-    if box.title.len == 0 or not box.title.allCharsInSet(Letters + {' '}): continue
+    var run = 0
+    for r in box.title.runes:
+      run = if r.isLetterLatin: run + 1 else: 0
+      if run >= LETTERS_NAME_MIN: break
+    if run < LETTERS_NAME_MIN: continue
     result.add Finding(
       path: path,
       line: row,
-      message: "Box holds name alone; write symbols of its formula in order, as library " &
-          "combines them; got `" & box.title & "`.",
+      message: "Box holds name; write symbols of its formula in order, as library joins " &
+          "them; got `" & box.title & "`.",
     )
 
 
