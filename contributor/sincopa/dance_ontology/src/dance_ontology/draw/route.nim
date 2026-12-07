@@ -167,12 +167,6 @@ func wayThrough*(turns: Turns): float =
   clamp((abs(turns) - SWAN_FROM) / 0.5'turns, 0.0, 1.0)
 
 
-func swanning*(turns: Turns): float =
-  ## Measure how far pair is through hand-over to swan: none up to
-  ##   whole turn, all of it at one and one-half turns (rule 31).
-  pow(wayThrough(turns), SWAN_EASE)
-
-
 func windShare*(turns: Turns, arm: Arm, is_face_to_back: bool): float =
   ## Measure how much of wound pair's swing this connection carries
   ##   (rule 31).
