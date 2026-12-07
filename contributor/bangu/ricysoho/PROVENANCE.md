@@ -198,8 +198,7 @@ ni'o `hyphensRafsi` .e `score` pilno le mitpau
   .i se ki'u bo ro javni cu pa roi selci'a
   .i le pagbu cu stali lo ka sivni
   .i `tanru.nim` .e lo cipra cu cpacu ro sinxa `lujvo.nim` mu'i lo nu pilno le pagbu
-  .i se ki'u bo le ralju samtci pagbu cu dunda no nincme lo pilno
-      Verified by `suites/test_lujvo.nim`.
+  .i se ki'u bo le ralju samtci pagbu cu dunda no nincme Verified by `suites/test_lujvo.nim`.
 
 ni'o le cipra cu tcidu lo mupli poi lo tsiju cu jdice ke'a
   .i ne'i pa le mupli `step 5` punji `y` lo pamoi te jorne ne'i ji'i pa fi'u ci lo porsi
@@ -1128,8 +1127,7 @@ ni'o **slaka bu cu ka'e zvati lo jbini be re valsi
 
 ni'o jdima fa lo nu slaka bu poi lamji ly .a my .a ny .a ry cu ka'e rinka lo nu le zunsna cu slaka
   .i `CLL 3.4` curmi lo nu le zunsna cu slaka kei ja'i lo jicmu
-  .i se ki'u bo le genturfa'i cu curmi lo nu le zunsna cu slaka
-      Verified by `suites/test_stream.nim`.
+  .i se ki'u bo le genturfa'i cu curmi lo slaka zunsna Verified by `suites/test_stream.nim`.
   .i ne'i `CLL 3.4`
   .i cipra ji'a fa le flalu pe ro stuzi
 
@@ -1360,8 +1358,7 @@ ni'o **pa namcu po'o cu sinxa ro cmima pe `seen` .e ro jvasni .e lo kraselcmi pe
   .i le namcu cu selzba sepi'o lo nu pilji ki'u lo nu `shl` cu katna lo namcu ne'i `JavaScript`
   .i `Completions` .e `Chart.choices` cu fendi lo cmima ja'i le fanmo selcmi
   .i ne'i ro selcmi le namcu cu pilno `WIDTH_KEY` gi'e na pilno le klani be le pagbu
-  .i se ki'u bo ro namcu cu stali va'o lo nu le pagbu cu zenba
-      Verified by `suites/test_grammar.nim`.
+  .i se ki'u bo ro namcu cu stali va'o lo zenba be le pagbu Verified by `suites/test_grammar.nim`.
   .i ro namcu pe `keyCompleted` cu mleca li 2 te'a 31 va'o lo nu lo te kancu be lo genvla pe ro
       pagbu cu mleca `WIDTH_KEY`
   .i `fillSets` cu cipra di'u
@@ -3695,8 +3692,7 @@ ni'o **le ctuca poi zvati le cnita be le se ciska cu skicu le valsi .a le linji 
       ke'a
   .i ro linji poi vasru le se cuxna cu zvati le pritu be le stedu
   .i le traji cmalu linji cu pamoi ne'i le pritu to `#1186` toi
-  .i pa nu samcu'a pa pagbu .a pa linji pe le pritu cu cuxna ri
-      Verified by `browser/suite_layers.nim`.
+  .i pa nu samcu'a pa pagbu ja linji pe le pritu cu cuxna ri Verified by `browser/suite_layers.nim`.
 
 ni'o **le ctuca cu glico gi'e pilno lo smuni pe le liste ge'u va'o lo nu le liste cu vasru ke'a to
     le romoi `D1 c` pe `#1055` toi**
@@ -3819,12 +3815,14 @@ ni'o **le papri po'u `pages/editor.html` cu jarco le stuzi poi ro sumti cu zvati
     `#1172` toi**
   .i ro linji pe lo sumti poi zvati pa stuzi pe le bridi cu ponse le cmene be le stuzi
   .i pa tanru cu jarco le selci'a be ro pagbu be vo'a Verified by `browser/suite_editor.nim`.
-  .i zo se cu jmina no selci'a ki'u lo nu ri galfi le stuzi gi'e na galfi le smuni
-  .i pa jorne valsi cu jmina le romoi valsi be le selci'a be vo'a
-  .i pa tcita pe `FA` cu jarco le namcu be le stuzi mu'u `x3` to `#1186` toi
-      Verified by `browser/suite_editor.nim`.
-  .i le sumti poi le tcita cu lidne ke'a cu jarco le cmene be le stuzi po'o mu'u `origin`
-      Verified by `browser/suite_editor.nim`.
+  .i zo se .e zo je'a cu jmina no selci'a ki'u lo nu ri na galfi le smuni
+  .i lo cmavo be `A` .a `JA` .a `NAhE` cu jmina le romoi valsi be le selci'a
+  .i pa cmavo be `JOI` cu jmina le mulno selci'a be vo'a Verified by `browser/suite_editor.nim`.
+  .i zo nai cu jmina `not` Verified by `browser/suite_editor.nim`.
+  .i zo na pe pa jorne valsi cu jmina `not` pu le traji clani linji poi fanmo pu ke'a
+  .i zo moi po'o cu jmina le fanmo be le namcu poi lidne ke'a mu'u `1st`
+  .i pa tcita pe `FA` cu jarco le namcu mu'u `x3` Verified by `browser/suite_editor.nim`.
+  .i le sumti cu jarco le cmene po'o mu'u `origin` Verified by `browser/suite_editor.nim`.
   .i se ki'u bo le cmene be le stuzi cu se jarco pa roi ne'i pa linji be lo linji
   .i le tcita cu mamta le linji be le sumti Verified by `browser/suite_editor.nim`.
   .i pa sumti poi zvati re stuzi cu jarco re cmene Verified by `browser/suite_editor.nim`.
@@ -4040,8 +4038,7 @@ ni'o **ro pinka cu se tcidu ta'i pa selci'a gi'e selpau lo lamli'i noi ro ke'a s
       fanmo be pa linji
   .i ro pagbu be ro linji pe lo cartu poi zvati pa pinka cu se tcidu ta'i pa selci'a ki'u lo nu le
       cipra be lo gadri cu tcidu ji'a le linji
-  .i lo stesni poi krasi pa linji pe lo pinka cu na se tcidu
-      Verified by `suites/test_prose_own.nim`.
+  .i lo stesni poi krasi pa pinka linji cu na se tcidu Verified by `suites/test_prose_own.nim`.
 
 ni'o **ro samtci pagbu cu se tcidu ta'i pa cmene**
   .i le cipra cu sitna le samtci pagbu sepi'o zo la'o .e le pamoi valsi pe lo porsi be `gy` .e `ky`
@@ -4952,6 +4949,7 @@ ni'o ro namcu cu selmre de'i `2026-11-19` sepi'o `Nim 2.4.0` .e `gcc 13.3.0` .e 
   .i le papri cu pixra pa selbri poi zo je jorne re pagbu be ke'a ta'i pa tanru
   .i se ki'u bo le ctuca cu jarco le smuni be zo tanru pe le liste
   .i ku'i lo selbri poi lo jorne cu jorne ke'a cu na tanru
+  .i ji'a le selbri cu jarco pa selci'a be pa tanru mu'u `blue and red`
   .i `Architect` jdice no da
 - ny.mai **zoi gy. brod .gy. noi rafsi gi'e vasru vo lerfu**
   .i mu gismu cu ponse zoi gy. brod .gy.

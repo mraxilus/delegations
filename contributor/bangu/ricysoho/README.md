@@ -561,7 +561,8 @@ ni'o [`Lojban editor`](https://claude.ai/artifact/HVbw8sfw6yGWs99EPxjBrn) skari 
   .i pa sumti cu jarco le cmene be le stuzi be vo'a
   .i pa tcita pe `FA` cu jarco le namcu be le stuzi
   .i le sumti poi le tcita cu lidne ke'a cu jarco le cmene be le stuzi po'o
-  .i pa tanru cu jarco le selci'a be ro pagbu be vo'a
+  .i pa tanru cu jarco le selci'a be ro pagbu be vo'a mu'u `beautiful nest`
+  .i pa jorne valsi .e pa cmavo poi natfe cu jmina lo glico valsi mu'u `and` .e `not`
   .i ro drata linji cu jarco le klesi be vo'a
   .i le ctuca be pa brivla cu liste ro stuzi be ri .e lo sumti poi zvati ke'a
   .i pa lujvo cu jarco le glico valsi .e ro pagbu poi le jvoste cu ciska ke'a
