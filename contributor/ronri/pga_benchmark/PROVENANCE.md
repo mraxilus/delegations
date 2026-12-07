@@ -1571,12 +1571,10 @@ The four functions that P10 does not hold yet take names of the same form. The c
 of them at pin, so each box is faded, and so is ε².
 
 Each formula of the block names its operands 𝐮, 𝐚 and 𝐛, as the Architect ruled on 2026-12-07. The
-parts of 𝐮 = s𝟏 + t𝟙 are s and t. The root names its parts p and q, as P10 does, so the exponent of
-the power is x. The note of the block defines the modulus ρ = √(s² − ε²t²) of P10. It also defines
-the angle φ by C(φ) = s/ρ and S(φ) = t/ρ for the power.
-
-The line of the inverse root carries (p𝟏 + q𝟙)⟑⁻¹, the inverse of the root. That box takes lines
-from the root and the inverse alone, so ε² is not in its formula.
+root names its parts p and q, as P10 does, so the exponent of the power is x. The note of the block
+defines the modulus ρ = √(s² − ε²t²) of P10. It also defines the angle φ by C(φ) = s/ρ and S(φ) =
+t/ρ for the power. The line of the inverse root carries (p𝟏 + q𝟙)⟑⁻¹, the inverse of the root. That
+box takes lines from the root and the inverse alone, so ε² is not in its formula.
 
 Each box holds the notation of its operator, as Lengyel writes it, and the line into it carries its
 formula, as in Lengyel's figure. Where the book writes an operator only as a formula, the box holds
@@ -1592,21 +1590,17 @@ transform by flector takes -⟇⟇~∘, because its formula opens with the negat
 22 px, since the font face draws ⟇ small.
 
 `checkNotation` finds a box that holds a name, alone or beside symbols. A name is a run of four or
-more Latin letters. That length is one above the abbreviations of Lengyel, as att and cos. A closed
-list, `NAMES_BOOK`, holds the functions of the book with four letters, as sinh, and the check passes
-them. So a name of three letters or fewer passes, and so does a name in the list. A list passes only
-the names that it holds, where a longer run would pass every word of four letters, as norm.
-
-No test holds the order of the symbols, and a placeholder test reports that gap. Verified by
-`test_rga4d.nim`, suite `Internal: Library map`.
+more Latin letters, one above the abbreviations of Lengyel, as att and cos. A closed list,
+`NAMES_BOOK`, holds the functions of the book with four letters, as sinh, and the check passes them.
+A list passes only the names that it holds, where a longer run would pass every word of four
+letters, as norm. No test holds the order of the symbols, and a placeholder test reports that gap.
+Verified by `test_rga4d.nim`, suite `Internal: Library map`.
 
 Under the line stands the function that builds the table. A composite operator builds no table, so
-its line carries no function.
-
-Each formula stands inside the group of its route. `checkEquations` finds a route whose formulas
-hold no `=`, a formula outside every route, and a label with no closing tag before the next text. It
-reads the `=` alone, so reading holds that a formula names each box that its route uses. Verified by
-`test_rga4d.nim`, suite `Internal: Library map`.
+its line carries no function. Each formula stands inside the group of its route. `checkEquations`
+finds a route whose formulas hold no `=`, a formula outside every route, and a label with no closing
+tag before the next text. It reads the `=` alone, so reading holds that a formula names each box
+that its route uses. Verified by `test_rga4d.nim`, suite `Internal: Library map`.
 
 A box from elsewhere is a cell of a dashed box, filled in the colour of its kind, so that no line
 leaves its block. Brown text holds in RGA alone and blue text in CGA alone, so that no formula names
@@ -1664,12 +1658,11 @@ bulk contraction. In the same way, one line that leaves 𝔾 crosses the line fr
 expansion.
 
 In the homogeneous scalars, four lines close a ring around ε². They run from ⟑ and from the inverse
-into each of the two tangents. Each block builds downward, so ε² stands inside the ring. It feeds
-sin, cos, sinh and cosh, which stand above both tangents.
-
-The cell ⟇ stands beside ⟑, and feeds ε² and the division, which takes the inverse. No region beside
-⟑ holds both ε² and the inverse. So one line from ⟇ crosses a line of the ring. In the map, the line
-from ⟇ into ε² crosses the line from ⟑ into the hyperbolic tangent.
+into each of the two tangents. Each block builds downward, so ε², which feeds sin, cos, sinh and
+cosh above both tangents, stands inside the ring. The cell ⟇ stands beside ⟑, and feeds ε² and the
+division, which takes the inverse. No region beside ⟑ holds both ε² and the inverse. So one line
+from ⟇ crosses the ring, and here the line into ε² crosses the line from ⟑ into the hyperbolic
+tangent.
 
 In the properties, the support and the antisupport each take ∧, ∨ and one cell of the metric. So
 their lines interleave on the top row. The line from ∧ into the antisupport crosses the line from ∨
