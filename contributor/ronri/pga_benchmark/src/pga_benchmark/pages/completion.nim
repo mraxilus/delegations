@@ -38,10 +38,12 @@
 ##     each label stands in some route. Cost: check reads `=` alone, so reading holds that formula
 ##     names each operator route takes line from.
 ##   `checkNotation` holds each box to notation: box that holds name is finding, alone or beside
-##     symbols, since library joins symbols of formula in order. Name is run of five or more Latin
-##     letters, one above functions of book, as `sinh`, and Lengyel's abbreviations, as `att`.
-##   Cost: name of four letters or fewer passes, and so do symbols out of order of formula;
-##     reading holds both, and placeholder test reports order as unheld.
+##     symbols, since library joins symbols of formula in order. Name is run of four or more Latin
+##     letters, one above Lengyel's abbreviations, as `att` and `cos`, and outside closed list of
+##     functions of book, as `sinh`.
+##   Cost: name of three letters or fewer passes, and so do symbols out of order of formula;
+##     reading holds both, and placeholder test reports order as unheld. Function of book of four
+##     letters or more passes only once list holds it.
 ##
 ##   Cost: table of operation is read by its symbol, so unary and binary `∙` share one answer;
 ##     library builds both from tables.
@@ -51,7 +53,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[json, math, options, sequtils, strutils, tables]
-from std/unicode import Rune, runes
+from std/unicode import Rune, add, runeLen, runes
 
 import ../[guard, markdown]
 import ./shell
@@ -143,9 +145,11 @@ const  # Name library files map reads, and marks of box in map.
   DISTANCE_CROSSING_MIN = 60.0
     ## Keep crossing this far, in units of map, from each other crossing, so hops stand apart.
     ##   Set by eye (intended).
-  LETTERS_NAME_MIN = 5
-    ## Count Latin letters in row that make name in box, one above functions of book, as `sinh`
-    ##   and `cos`, and Lengyel's abbreviations, as `att(𝐦)`.
+  LETTERS_NAME_MIN = 4
+    ## Count Latin letters in row that make name in box, one above Lengyel's abbreviations, as
+    ##   `att(𝐦)` and `cos φ`.
+  NAMES_BOOK = ["cosh", "sinh", "tanh"]
+    ## Pass function of book whose name reaches `LETTERS_NAME_MIN`, as Table 3.4 writes it.
 
 
 
@@ -808,20 +812,28 @@ func isLetterLatin(r: Rune): bool =
   code in 0x41..0x5A or code in 0x61..0x7A or (code in 0xC0..0x24F and code notin [0xD7, 0xF7])
 
 
+func isName(word: string): bool =
+  ## Tell run of Latin letters that makes name in box from abbreviation and function of book.
+  word.runeLen >= LETTERS_NAME_MIN and word notin NAMES_BOOK
+
+
 func checkNotation*(svg, path: string): seq[Finding] =
-  ## Name box of map that holds name, i.e. run of `LETTERS_NAME_MIN` Latin letters, alone or
-  ##   beside symbols; order of symbols is held by reading.
+  ## Name box of map that holds name, i.e. run of `LETTERS_NAME_MIN` Latin letters outside
+  ##   `NAMES_BOOK`, alone or beside symbols; order of symbols is held by reading.
 
   # Name box whose title holds name, in step with reading of boxes.
   var at = svg.find("<g data-")
   for box in boxes(svg):
     let row = svg.row(at)
     at = svg.find("<g data-", at + 1)
-    var run = 0
+    var word = ""
     for r in box.title.runes:
-      run = if r.isLetterLatin: run + 1 else: 0
-      if run >= LETTERS_NAME_MIN: break
-    if run < LETTERS_NAME_MIN: continue
+      if r.isLetterLatin:
+        word.add r
+        continue
+      if word.isName: break
+      word = ""
+    if not word.isName: continue
     result.add Finding(
       path: path,
       line: row,
