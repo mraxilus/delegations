@@ -4757,10 +4757,10 @@ and impossible to see afterwards.
 and on pushes to `main`, each against its own base. The weekly run skips it, because that run names
 no base. `koch` fetches `buf` only where a folder needs it. The gate reads its verdict.
 
-**`test-windows` runs the suites of knoller, then of crier, on Windows, whenever `list-projects`
-names knoller.** Knoller runs on Windows and koch does not, and knoller prints through crier. So
+**`test-windows` runs the suites of knoller and crier on Windows, whenever `list-projects` names
+knoller or crier.** Knoller runs on Windows and koch does not, and knoller prints through crier. So
 the job compiles and runs each suite file itself, with the options of its testament header, on the
-pin of `curator/audit`. The gate reads its verdict, and a run that names no knoller skips it.
+pin of `curator/audit`. The gate reads its verdict, and a run that names neither skips it.
 
 - Rejected: `koch test` on Windows, which would port koch as well, where knoller alone runs there.
 - Cost: the job runs no `koch check-files`, so a rule of the static pass is held on Linux alone.
