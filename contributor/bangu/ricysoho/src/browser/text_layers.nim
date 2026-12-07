@@ -1588,7 +1588,8 @@ proc named(view: View, key: Option[Key], is_instant = false) =
   ##   .i pa linji cu ponse pa cmene po'o bu'u le linji poi le pagbu be ke'a cu traji lo ka clani
   ##   .i ro drata pagbu be le linji cu ponse `MARK_MORE`
   ##   .i pa linji poi `View.same` sinxa ke'a cu ponse no cmene
-  ##   .i pa cmene poi lo bavla'i cmene .a le fanmo be le se ciska cu fendi ke'a cu se katna
+  ##   .i pa cmene poi le fanmo be le se ciska cu fendi ke'a cu se katna to `#1186` toi
+  ##   .i pa cmene poi lo bavla'i cmene cu fendi ke'a cu mulno gi'e muvdu le bavla'i fi lo pritu
   ##   .i ku'i le cmene be ro linji poi se cuxna gi'a vasru le valsi poi se cuxna cu mulno
   ##   .i va'o lo nu `is_instant` jetnu kei no da cu muvdu
   view.countLines
@@ -1628,9 +1629,9 @@ proc named(view: View, key: Option[Key], is_instant = false) =
     #   .i le ni jbini be pa cmene .e le cmene poi lidne ke'a ne'i pa porsi cu du `LABELS_APART`
     var runs: seq[(float, float)]
     # ro drata pagbu be pa linji poi se cmene cu ponse `MARK_MORE` to `#1186` toi
-    #   .i pa cmene cu se katna pu le bavla'i cmene .e le fanmo be le se ciska to `#1186` toi
+    #   .i pa cmene cu se katna pu le fanmo be le se ciska po'o to `#1186` toi
     let marked = list.filterIt(it.bar in bars)
-    for n, fill in marked:
+    for fill in marked:
       let is_new = runs.len == 0 or runs[^1][1] - GAP + LABELS_APART <= fill.left
       if is_new: runs.add (fill.left, fill.left)
       let
@@ -1649,9 +1650,7 @@ proc named(view: View, key: Option[Key], is_instant = false) =
       let
         text = if fill.line == lut_line_by_bar[fill.bar]: fill.host.attributeOf("data-n")
           else: cstring(MARK_MORE)
-        limit = if fill.bar in whole: Inf
-          elif n + 1 < marked.len: min(edge, marked[n + 1].left - LABELS_APART)
-          else: edge
+        limit = if fill.bar in whole: Inf else: edge
       label.el.lettered(text, limit)
       runs[^1][1] = label.el.rect.right.to(float) + GAP
     for fill in list:
