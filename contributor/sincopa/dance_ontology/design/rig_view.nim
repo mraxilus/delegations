@@ -12,8 +12,8 @@
 ##     own card of Reference, and clicking card puts it on stage.  Architect: lay
 ##     Reference and simulation side by side, with next and previous.
 ##   Data is read in place through `jsffi`, never copied into Nim values: every
-##     copy on JS backend is deep (STYLE.md), and this is read on each tick (`TICK`), and
-##     on each drag.
+##     copy on JS backend is deep (STYLE.md), and this is read each time stage is drawn: each
+##     step of play (`TICK`), and each drag, zoom, scrub and choice of entry.
 
 {.experimental: "strictFuncs".}
 
