@@ -33,7 +33,8 @@ const ORIENTATIONS: array[Facing, tuple[lead_turn, follow_turn: Degrees]] =
     var each: array[Facing, tuple[lead_turn, follow_turn: Degrees]]
     for named in Facing:
       doAssert found[named].isSome, &"No turn on the spot reaches `{named.name}`."
-      each[named] = (float(found[named].get.lead) * QUARTER, float(found[named].get.follow) * QUARTER)
+      let (lead, follow) = found[named].get
+      each[named] = (float(lead) * QUARTER, float(follow) * QUARTER)
     each
   ## Hold sixteen ways couple can face, each reached by fewest dancers turning on spot.
   ##   Derived from model's facings (`rotation.Facing`), not listed: quarter
