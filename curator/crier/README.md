@@ -23,5 +23,6 @@ None. Crier publishes no page.
 
 ## Status
 
-The project holds the renderer of knoller, with its suite and the suite of its imports.
+The project holds the renderer that knoller, audit and koch print each finding through, with its
+suite and the suite of its imports.
 Unreviewed by a human.
