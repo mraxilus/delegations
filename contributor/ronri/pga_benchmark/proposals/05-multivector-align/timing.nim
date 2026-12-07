@@ -1,4 +1,4 @@
-## Time library operations as caller holding them in `seq` would (`multivector-align`).
+## Measure time of library operations as caller holding them in `seq` would (`multivector-align`).
 ##   Evaluation compiles this against changed library at each algebra its claim names; exit code
 ##     says it ran, and figures it prints are evidence that never gates.
 ##   Built against pin and against changed library, one program gives each pair proposal reports.
@@ -19,9 +19,9 @@ import pga
 
 
 const  # Fix objects each round walks, rounds timed, and seed that draws objects.
-  OBJECTS = 1024  ## Objects each round walks.
-  ROUNDS = 41  ## Rounds timed; median is reported.
-  SEED = 0  ## Seed of sample generator, so every run reads same objects.
+  OBJECTS = 1024  ## Count objects each round walks.
+  ROUNDS = 41  ## Count rounds timed; median is reported.
+  SEED = 0  ## Fix seed of sample generator, so every run reads same objects.
 
 
 template timeRounds(label: string, loop: untyped) =
@@ -36,10 +36,10 @@ template timeRounds(label: string, loop: untyped) =
 
 
 template timeLibrary(label: string, body: untyped) =
-  ## Time one library operation over `seq` of multivectors, element i paired with (7i + 3).
+  ## Measure one library operation over `seq` of multivectors, element i paired with (7i + 3).
   block:
     proc run(pool: seq[Multivector], results: var seq[Multivector]) {.noinline.} =
-      ## Time operation in procedure of its own.
+      ## Measure time of operation in procedure of its own.
       timeRounds("library " & label):
         for i in 0..<OBJECTS:
           let j = (i * 7 + 3) mod OBJECTS
@@ -57,7 +57,7 @@ template timeLibrary(label: string, body: untyped) =
 
 
 proc main() =
-  ## Time library operations at this algebra.
+  ## Measure time of library operations at this algebra.
   randomize(SEED)
   timeLibrary("add", m + n)
   timeLibrary("negate", -m)

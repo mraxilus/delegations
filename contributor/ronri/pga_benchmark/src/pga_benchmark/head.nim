@@ -33,7 +33,7 @@ import ./guard
 from ./changes import digest
 
 
-const SHORT = 7  ## Digits of commit findings name, as `git log --oneline` prints.
+const SHORT = 7  ## Count digits of commit findings name, as `git log --oneline` prints.
 
 
 

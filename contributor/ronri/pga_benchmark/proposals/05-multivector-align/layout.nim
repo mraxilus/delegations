@@ -19,12 +19,12 @@ import pga
 
 
 const  # Size cache line and multivector, and derive alignment proposed from both.
-  LINE = 64  ## Bytes of one cache line.
+  LINE = 64  ## Count bytes of one cache line.
   SIZE = sizeof(default(Multivector)[Basis.scalar]) * (ord(Basis.high) + 1)
-    ## Bytes of 2^D coefficients at width library gives them, multivector unpadded.
-  ALIGNMENT = min(LINE, SIZE)  ## Alignment proposed: one line, or own size where smaller.
+    ## Count bytes of 2^D coefficients at width library gives them, multivector unpadded.
+  ALIGNMENT = min(LINE, SIZE)  ## Set alignment proposed: one line, or own size where smaller.
 
-var MULTIVECTORS_GLOBAL: array[3, Multivector]  ## Global storage, which linker lays out.
+var MULTIVECTORS_GLOBAL: array[3, Multivector]  ## Place multivectors where linker lays them out.
 
 
 proc main() =

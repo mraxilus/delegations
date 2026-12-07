@@ -7,7 +7,7 @@ conformal algebra by its round weight norm, and any other element by √|𝐮 �
 with no sign of it. Here every element whose divisor is not 0 comes back with unit weight.
 
 **What it costs.** Conformal unitize is much slower than at pin. A rigid unitize costs one call
-more, ×1.08 to ×1.12 at rga4d. The test of a round object has edges at a huge sphere, a small
+more, ×1.06 to ×1.09 at rga4d. The test of a round object has edges at a huge sphere, a small
 sphere, a far plane, a far transversion and 32 bits.
 
 ## Problem
@@ -198,7 +198,7 @@ reading holds at a probability of about 0.8.
   sphere too, at a probability of 0.75 to 0.8.
 - **`inline`.** The guide of the language inlines a large body only where a measurement shows
   the gain (`STYLE.md`, section 2). No pair of runs at cga5d shows one, as Evidence states, so
-  `^∘` drops `inline`. At rga4d the call costs ×1.08 to ×1.12 on each unitize measurand, and
+  `^∘` drops `inline`. At rga4d the call costs ×1.06 to ×1.09 on each unitize measurand, and
   Open decisions holds that choice.
 
 ## Costs
@@ -207,7 +207,7 @@ reading holds at a probability of about 0.8.
   only where the round weight passes, and stops at a second grade. Most of the rest is calls and
   error checks, which the library's operators carry everywhere, and which the gap list holds as
   causes D02 and D05. The rigid branch is the rule at pin, and costs one call more, as the next
-  item gives: ×1.08 to ×1.12 at rga4d.
+  item gives: ×1.06 to ×1.09 at rga4d.
 - **One call.** Since `^∘` is not inline, each call to `unitize` or `normalizeWeight` calls it, in
   the rigid algebras too.
 - **Callers.** No caller changes its text, and in the library `^` and `^∘` reach callers through
@@ -302,7 +302,7 @@ kind is in hand.
 - Whether a grade test exists that no motor changes, and that keeps the results of this rule. The
   probability is about 0.6. That figure is an estimate, and nothing here measures it.
 - `^∘` without `inline`, as here, or with it. Without it, each rigid unitize at rga4d costs
-  ×1.08 to ×1.12. With it, each caller at cga5d can take in the 1 411 lines of C of `^∘`.
+  ×1.06 to ×1.09. With it, each caller at cga5d can take in the 1 411 lines of C of `^∘`.
 - The table of norm operators gives 𝐦 ÷ W(𝐦) for `^∘` in its column Lengyel, as here, or
   𝐦 ÷ ‖𝐦‖∘, as at pin. Lengyel gives no W(𝐦).
 
@@ -463,10 +463,10 @@ The form here, without `inline`, ran under Nim 2.4.0 on 2026-11-05 in 86.05 ns, 
 pin `3d9696e`, so at ×8.15. That ratio lies inside their range, so no pair of runs at cga5d
 separates a gain of `inline` from noise.
 
-The evaluation of 2026-11-26 names its processor, a Xeon of family 6 model 207. There the median
-of the paired ratios is ×10.29, and the median times are 8.86 ns of pin `7ef9f4d` and 91.37 ns of
+The evaluation of 2026-12-06 names its processor, a Xeon of family 6 model 173. There the median
+of the paired ratios is ×11.10, and the median times are 6.29 ns of pin `7ef9f4d` and 69.43 ns of
 the form. The two runs differ in their pin, and no stamp of 2026-11-05 names a processor. So the
-two ratios do not compare. At rga4d each unitize measurand reads ×1.08 to ×1.12 there, without
+two ratios do not compare. At rga4d each unitize measurand reads ×1.06 to ×1.09 there, without
 `inline`, and no function there changes.
 
 ### Lengyel's sources

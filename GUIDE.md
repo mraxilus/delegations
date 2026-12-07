@@ -274,7 +274,8 @@ Then the subagent runs, and these steps follow:
 - **The prediction of a critic is optional, and a resolver takes none.**
 - **A missing prediction is a miss.** Name it in your reply, and count it as a miss in the
   reflection, with its cause. Write no block after its call. Its row in the table of judgements
-  holds exactly `No prediction` under `Judgement`, and the cause of the miss under `Result`.
+  holds exactly `No prediction` under `Judgement`. That row gives what the subagent did under
+  `Result`, and the cause of the miss under `Cause`.
 - **A change to the prompt of a running subagent takes no new prediction.** The reflection
   counts each change as a miss, and names its cause.
 - **A critic runs after a builder, an investigator or a measurer, whose reports others build on,
@@ -296,15 +297,19 @@ Then the subagent runs, and these steps follow:
   write, cache read and output tokens. Each request counts once, by its `requestId`.
 - **The reflection holds two tables, each with its bold label and one sentence.**
   `**Judgements.**` takes the columns `#`, `State`, `%`, `Judgement` and `Result`, and
-  `**Estimates.**` takes `#`, `State`, `Estimate @ 90%` and `Result`.
+  `**Estimates.**` takes `#`, `State`, `Estimate @ 90%` and `Result`. A table where a row needs a
+  cause also takes the column `Cause`, after `Result`.
 - **The states are ✅ a hit, ⬜ a miss, and ⏸️ a claim that waits on a later event.** The state
   ➖ marks a claim that is ambiguous or annulled, and the row gives its cause. A claim that holds
   only in part is a miss.
 - **Each row names its claim by its number, and quotes the text of that claim whole.** The hook
   reads each run of whitespace as one space. A part of a claim quotes no claim.
-- **The reflection gives the cause of each miss, and of each hit at 60% or less.** Where the
-  report and the critic disagree, the evidence decides, and the reflection says which way and
-  why.
+- **The cause of each miss, and of each hit at 60% or less, stands under `Cause` in its row.**
+  `Result` gives what the subagent did, and `Cause` says why the claim missed, or why you doubted
+  a claim that held. The log keeps the cause of each claim, so that an analysis can find what
+  lowers the score of a forecast (#1216). The `stop` hook refuses an empty cell or a placeholder,
+  as `-`, and a cause that you add later stays out of the log. Where the report and the critic
+  disagree, the evidence decides, and the reflection says which way and why.
 - **Answer the resolver in the turn that receives its report**, before any sign-off or working
   line. Where its mark of a claim differs from yours, give one line that says which way the
   evidence decides.
@@ -363,7 +368,7 @@ diff, with no new read.
 | --- | :---: | --- |
 | 1 | 74% | The race to save one shared key leads the findings. |
 | 2 | 93% | The report finds that each failed fetch names its cause. |
-| 3 | 58% | The report names the lock of the store as a second risk. |
+| 3 | 58% | The report names a lock as a risk. |
 
 **Estimates.** The size of the review, 100k to 300k tokens, $0.40 to $2.00 and 5 to 30 min.
 
@@ -379,12 +384,12 @@ diff, with no new read.
 | --- | --- |
 | 1 | The race is the first finding of the report. |
 | 2 | No finding of the report says that a failed fetch hides its cause. |
-| 3 | A finding of the report names the lock. |
+| 3 | A finding of the report names a lock. |
 | 4 | The tokens on the line `**Subagent:**` of the reflection. |
 | 5 | The cost on the line `**Subagent:**` of the reflection. |
 | 6 | The minutes on the line `**Subagent:**` of the reflection. |
 
-**Working:** a timer of 5 seconds wakes this delegate, and the next turn starts the reviewer.
+**Working:** a timer of 5 s wakes this delegate, and the next turn starts the reviewer.
 ```
 
 ```md
@@ -395,26 +400,23 @@ price, 57 calls, 35 min.
 
 **Judgements.** Two of the three claims held, and the report names no lock.
 
-| # | State | % | Judgement | Result |
-| --- | :---: | :---: | --- | --- |
-| 1 | ✅ | 74% | The race to save one shared key leads the findings. | It leads, as high. |
-| 2 | ✅ | 93% | The report finds that each failed fetch names its cause. | It names no such fault. |
-| 3 | ⬜ | 58% | The report names the lock of the store as a second risk. | It names no lock. |
+| # | State | % | Judgement | Result | Cause |
+| --- | :---: | :---: | --- | --- | --- |
+| 1 | ✅ | 74% | The race to save one shared key leads the findings. | It leads, as high. | |
+| 2 | ✅ | 93% | The report finds that each failed fetch names its cause. | No fetch hides it. | |
+| 3 | ⬜ | 58% | The report names a lock as a risk. | It names none. | I read `main`, not the diff. |
 
 **Estimates.** Two results fell inside their 90% range, and the time fell above it: 170k tokens,
 $1.10 and 35 min.
 
-| # | State | Estimate @ 90% | Result |
-| --- | :---: | --- | --- |
-| 4 | ✅ | The reviewer uses 100k to 300k tokens. | 170k |
-| 5 | ✅ | The reviewer costs $0.40 to $2.00. | $1.10 |
-| 6 | ⬜ | The reviewer takes 5 to 30 min. | 35 min ↑ |
+| # | State | Estimate @ 90% | Result | Cause |
+| --- | :---: | --- | --- | --- |
+| 4 | ✅ | The reviewer uses 100k to 300k tokens. | 170k | |
+| 5 | ✅ | The reviewer costs $0.40 to $2.00. | $1.10 | |
+| 6 | ⬜ | The reviewer takes 5 to 30 min. | 35 min ↑ | I counted one run of the suites, not two. |
 
 - **Not predicted:** the line of the log that no test reads.
 - **Disagreement:** none.
-- **Cause of each miss:** the lock: I read the store of `main`, which takes no lock. The time: the
-  reviewer ran the suites twice, which I did not count.
-- **Cause of each hit at 60% or less:** none.
 - **Change:** none.
 ```
 
@@ -712,13 +714,35 @@ it refuses, send the file, and reply with one line that names it, and no diff.
 
 **Any other turn that ends while your work goes on does not sign off.** A run or a subagent that has
 not reported is such work. Where that turn pushed or posted, its message closes with one line
-instead. The line opens `**Working:**`, then names what runs and what wakes you:
+instead. The line opens `**Working:**`, then names what runs, how long you expect each wait to
+take, and what wakes you:
 
 ```md
-**Working:** run 890 of `check` on `55e6ffd`, whose result wakes this delegate.
+**Working:** run 890 of `check`, about 6 min (its last 3 runs), whose end wakes this delegate.
 ```
 
 The `stop` hook refuses a turn that pushed or posted and closes with neither.
+
+**Where two or more waits run, a table right above the line gives each one.** Each row gives its
+wait, its expected time, its 90% range and its basis. The line then gives the time when all of
+them end. Waits that run at once end with the longest, and waits in a row end at the sum. A table
+of one row repeats the line, so one wait takes the line alone.
+
+```md
+| Wait | Expected | 90% range | Basis |
+| --- | ---: | ---: | --- |
+| reviewer of `curator/asset-fetch` | 9 min | 4 to 18 min | claim 7 of its prediction |
+| run 890 of `check` on `55e6ffd` | 13 min | 10 to 20 min | its last 3 runs |
+
+**Working:** two waits, all ended in about 13 min (10 to 20 min). Each end wakes this delegate.
+```
+
+**Give each time as SI writes it, as `6 min`, `1 h` or `5 s`.** A subagent that the turn starts in
+the background can take a prediction with an estimate of time. Then its line or its row gives the
+median and the range of that estimate, as `about 9 min (4 to 18 min)`. Where no prediction stands,
+as for a command, give your own estimate, with its basis. The `stop` hook refuses a working line
+that gives no time, and one that misses the median or the range of such a prediction. It also
+refuses a table out of this shape, and a line that ends before the longest row.
 
 **Where the `stop` hook refuses a message, reply with a diff of each error alone.** The hook reads
 the message once it is on screen, and the message stands there. So write one `diff` block. Put

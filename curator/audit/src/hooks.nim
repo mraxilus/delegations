@@ -16,8 +16,10 @@
 ##     earlier model turn naming that kind predicts with no subagent started between them,
 ##     report of critic, reviewer, researcher, surveyor or driver with no reflection after it,
 ##     cell of reflection that is neither whole claim of block call took nor `No prediction`,
-##     estimate whose text names no range of its cells, and result of estimate whose state or
-##     arrow differs from side of its value (#1175);
+##     estimate whose text names no range of its cells, result of estimate whose state or
+##     arrow differs from side of its value (#1175), and working line with no time in SI
+##     symbols, table of waits out of shape, or no median and range of prediction of time of
+##     background call of turn (#1214);
 ##     `start` prints role, read order, each finding of drift, headings of record branch works
 ##     on, and carried list; `prompt` reads each message of Architect; `push` and `msg` serve
 ##     git hooks.
@@ -55,7 +57,8 @@
 ##     one.
 ##   Delegate signs off only when done, blocked or waiting, as Architect set (GUIDE.md, Output
 ##     contract). Turn that ends while work runs closes with working line instead, naming what
-##     runs and what wakes delegate, so each state word marks stop and none means work goes on.
+##     runs, how long each wait takes, and what wakes delegate, so each state word marks stop and
+##     none means work goes on.
 ##   Sign-off covers all work since last message of Architect, as Architect ruled on #844, so
 ##     latest one is enough. Each group of pull request in last sign-off that passed comes back,
 ##     with as many items, until `main` holds its merge or sign-off shows it `closed`, whatever
@@ -177,6 +180,8 @@ type  #  TODO: Document.
       ## Name model: `resolvedModel` of result of call, else input `model`; empty where neither
       ##   names one.
     effort*: string  ## Name effort by input `effort`; empty where call names none.
+    agent*: string  ## Hold id of agent that launch notice gives, which its hand-back names.
+    handback*: Option[Place]  ## Locate hand-back of subagent, where one arrived.
 
   Block* = object  ## Define one `## Prediction` or `## Reflection` block of assistant text.
     text*: string  ## Hold lines after heading, to end of block, each fenced line blanked.
@@ -251,6 +256,7 @@ type  #  TODO: Document.
     state*: string  ## Hold cell under `State`, collapsed.
     confidence*: string  ## Hold cell under `Confidence` or `%`, collapsed; empty for estimate.
     result*: string  ## Hold cell under `Result`, collapsed.
+    cause*: string  ## Hold cell under `Cause`, collapsed; empty where table has no such column.
 
   Subagents* = object  ## Define what transcript says about subagents, by model turn.
     turns*: int  ## Count model turns; last one is current.
@@ -377,6 +383,8 @@ const  #  TODO: Document.
   STATES_SIGNOFF = ["done", "waiting", BLOCKED]
     ## List words `**State:**` opens with, before where branch stands; each one is stop.
   LABEL_WORKING* = "**Working:**"  ## Open line closing turn that ends while work runs.
+  HEADER_WAITS = ["Wait", "Expected", "90% range", "Basis"]
+    ## Name columns of table of waits right above working line, in order (`D4 a` of #1214).
   DECISION_NONE = "None."  ## Spell text after `**Decisions:**` where block holds no decision.
   CLASS_BLOCKS = "blocks this delegate"  ## Name class of decision delegate cannot work around.
   CLASS_BLOCKS_OTHERS = CLASS_BLOCKS & " and "
@@ -555,6 +563,9 @@ const  #  TODO: Document.
   COLUMN_CONFIDENCE_PREDICTED* = "Confidence"
     ## Name column of confidence of table with column `Predicted`, as block of bullets takes it.
   COLUMN_RESULT* = "Result"  ## Name column of reflection that gives result of claim.
+  COLUMN_CAUSE* = "Cause"
+    ## Name column of reflection that says why claim missed, or why delegate doubted hit at 60% or
+    ##   less; table takes it where row needs it, so it stays out of each form (choice).
   COLUMNS_JUDGEMENTS = [COLUMN_NUMBER, COLUMN_CONFIDENCE, COLUMN_JUDGEMENT]
     ## List columns of table of judgements of block, in any order (7196051993).
   COLUMNS_ESTIMATES = [COLUMN_NUMBER, COLUMN_ESTIMATE, COLUMNS_PERCENTILE[0],
@@ -582,6 +593,15 @@ const  #  TODO: Document.
   MARKERS_SCORED = [MARKER_HIT, MARKER_MISS]
     ## List markers under `State` of claim that takes score, hit and miss, so estimate takes
     ##   outcome.
+  PERCENT_CAUSE = 60
+    ## Bound percent of hit whose row gives its cause, bound included, as GUIDE.md asks of hit at
+    ##   60% or less.
+  CONFIDENCE_CAUSE = PERCENT_CAUSE / 100
+    ## Bound confidence of hit whose row gives its cause, from `PERCENT_CAUSE`, so rule that
+    ##   finding states and bound that hook holds take one figure.
+  PLACEHOLDERS_CAUSE = ["", "-", "–", "—", "n/a", "none"]
+    ## List cells under `Cause` that give no cause, read in lower case and with no full stop at
+    ##   either end; each is sentinel of absence (IV.4), so hook refuses it and log keeps none.
   MARK_COST = '$'  ## Mark value of cost, before it, as `$2.50`.
   WORD_RANGE = " to "
     ## Spell word between 5th and 95th percentiles that text of estimate names (`D1 a` of #1175).
@@ -632,6 +652,10 @@ const  #  TODO: Document.
     "or count " &
     "(GUIDE.md, Prediction, critic and reflection)"
     ## State rule of finding of result of estimate, since log reads its outcome there.
+  RULE_CAUSE = "Row of reflection marked ⬜, or marked ✅ at " & $PERCENT_CAUSE & "% or less, " &
+    "says under `" & COLUMN_CAUSE & "` why claim missed, or why delegate doubted it, so log " &
+    "keeps cause (GUIDE.md, Prediction, critic and reflection)"
+    ## State rule of finding of row that needs cause, whose cell gives none (`isPlaceholderCause`).
   RULE_ARROW = "Result of estimate marked ✅ lies from its 5th to its 95th percentile and takes " &
     "no arrow, and one marked ⬜ takes `↑` right after its value above its 95th, or `↓` below " &
     "its 5th, and no other arrow (GUIDE.md, Prediction, critic and reflection)"
@@ -2900,6 +2924,12 @@ func isAmount(value: Value, amount: float, unit: UnitNumber): bool =
   value.unit == marked and value.amount.isNearly(amount)
 
 
+func isValueOpening(text: string, at: int): bool =
+  ## Decide whether value can open at index of text: no letter, digit or mark of value stands
+  ##   before it, so `5` inside `25 min` or `a5` opens none.
+  at == 0 or text[at - 1] notin Letters + Digits + {MARK_COST, POINT_DECIMAL, ','}
+
+
 func isRanging(text: string, estimate: Estimate): bool =
   ## Decide whether text names 5th and 95th percentiles of estimate as range (`D1 a` of #1175):
   ##   value that opens after no letter, digit or mark of value, then `WORD_RANGE`, then value,
@@ -2908,9 +2938,7 @@ func isRanging(text: string, estimate: Estimate): bool =
   ##     `5 to 30 min` or `0.40 to $2.00`; second takes its own, as text names unit once (choice).
   ##   Text that names its 50th too passes, as check reads range alone (choice).
   for at in 0 ..< text.len:
-    if text[at] notin Digits + {MARK_COST} or
-        (at > 0 and text[at - 1] in Letters + Digits + {MARK_COST, POINT_DECIMAL, ','}):
-      continue
+    if text[at] notin Digits + {MARK_COST} or not text.isValueOpening(at): continue
     let low = text.valueAt(at)
     if low.isNone or not text.continuesWith(WORD_RANGE, low.get.stop): continue
     let
@@ -3284,6 +3312,12 @@ func tablesReflection(text: string): seq[TableMarkdown] =
     elif table.header.isFormedReflection: result.add table
 
 
+func isPlaceholderCause*(cell: string): bool =
+  ## Decide whether cell under `Cause` gives no cause, as each of `PLACEHOLDERS_CAUSE` does;
+  ##   `claims_log.nim` reaches it, so log keeps no placeholder.
+  cell.strip(chars = Whitespace + {'.'}).toLowerAscii in PLACEHOLDERS_CAUSE
+
+
 func rowsTable(table: TableMarkdown): seq[RowReflection] =
   ## Read each row of table of claims of reflection, its cells collapsed: claim under
   ##   `Predicted`, else `Judgement`, else `Estimate @ 90%`, and confidence under `Confidence`,
@@ -3302,6 +3336,7 @@ func rowsTable(table: TableMarkdown): seq[RowReflection] =
       state: row.cellAt(table.header.find(COLUMN_STATE)),
       confidence: row.cellAt(if at_confidence.len > 0: at_confidence[0] else: -1),
       result: row.cellAt(table.header.find(COLUMN_RESULT)),
+      cause: row.cellAt(table.header.find(COLUMN_CAUSE)),
     )
     if is_numbered:
       read.cell_number = row.cellAt(at_number)
@@ -3342,7 +3377,12 @@ func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Findi
   ##   Row of table with column `#` names its claim by number too (`isQuoting`), so text of
   ##     claim of other number quotes none.
   ##   Cell `No prediction` passes too, in that case of letters alone: it counts missing
-  ##     prediction in row of its own, with cause of miss under `Result` (7015791554).
+  ##     prediction in row of its own (7015791554).
+  ##   Row marked miss, or marked hit at `CONFIDENCE_CAUSE` or less, whose cell under `Cause` is
+  ##     missing or gives no cause (`isPlaceholderCause`) is finding (#1216), since log keeps
+  ##     cause from that cell alone.
+  ##     Row of `No prediction` marked miss is finding alike, as its cause stands under `Cause`
+  ##       too (7466945693 of #1216), though log keeps no row of it.
   let
     tables = text.tablesReflection
     misnamed = text.tablesMarkdown.filterIt(COLUMN_PREDICTED notin it.header and
@@ -3379,7 +3419,12 @@ func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Findi
           rule & "; got empty cell in row `" & $(n + 1) & "`.",
         )
         continue
-      if row.quoted == NO_PREDICTION: continue
+      if row.quoted == NO_PREDICTION:
+        if row.state.startsWith(MARKER_MISS) and row.cause.isPlaceholderCause:
+          result.add finding("", 0, Check.TableReflection, RULE_CAUSE & "; got `" & row.cause &
+            "` under `" & COLUMN_CAUSE & "` for `" & NO_PREDICTION & "` in row `" & $(n + 1) &
+            "`.")
+        continue
       let quoting = forecasts.filterIt(row.isQuoting(it))
       if quoting.len == 0:
         let got = (if row.is_numbered: "`" & row.cell_number & "` and `" & row.quoted & "`"
@@ -3390,6 +3435,11 @@ func findingsReflection(text: string, forecasts: openArray[Forecast]): seq[Findi
         forecast = quoting[0]
         got = "; got `" & row.result & "` for claim `" & $forecast.position & "`."
       if not MARKERS_SCORED.anyIt(row.state.startsWith(it)): continue
+      let should_cause = row.state.startsWith(MARKER_MISS) or
+        forecast.confidence.get(1.0) <= CONFIDENCE_CAUSE
+      if should_cause and row.cause.isPlaceholderCause:
+        result.add finding("", 0, Check.TableReflection, RULE_CAUSE & "; got `" & row.cause &
+          "` under `" & COLUMN_CAUSE & "` for claim `" & $forecast.position & "`.")
       if forecast.estimate.isSome:
         let outcome = row.result.outcomeResult(forecast.estimate.get.unit)
         if outcome.isNone: result.add finding("", 0, Check.TableReflection, RULE_OUTCOME & got)
@@ -3458,6 +3508,148 @@ func checkReflections(subagents: Subagents; kinds: openArray[string]): seq[Findi
     if reflection.place.turn != current: continue
     result.add reflection.text.findingsLine
     result.add findingsReflection(reflection.text, taken)
+
+
+func valuesTime(text: string): seq[Value] =
+  ## Read each value of time text gives, as cell reads it (`valueAt`), opening after no letter,
+  ##   digit or mark of value; so `5 seconds` and `12 m` give none, as SI writes `5 s`.
+  for at in 0 ..< text.len:
+    if text[at] notin Digits or not text.isValueOpening(at): continue
+    let value = text.valueAt(at)
+    if value.isSome and value.get.unit == UnitNumber.Time: result.add value.get
+
+
+func textTime(minutes: float): string =
+  ## Write time in minutes as SI writes it: seconds below one minute, else minutes, to one place.
+  let (amount, symbol) = (if minutes < 1: (minutes * 60, "s") else: (minutes, "min"))
+  var digits = amount.formatFloat(ffDecimal, 1)
+  digits.removeSuffix(".0")
+  digits & " " & symbol
+
+
+func textRange(estimate: Estimate): string =
+  ## Write 5th and 95th percentiles of estimate of time as range, symbol once where both share it.
+  let
+    low = estimate.low.textTime.rsplit(' ', maxsplit = 1)
+    high = estimate.high.textTime
+  (if high.endsWith(" " & low[1]): low[0] else: low.join(" ")) & WORD_RANGE & high
+
+
+func isRangingTime(text: string): bool =
+  ## Decide whether text names range of time, as `4 to 18 min`: value, then `WORD_RANGE`, then
+  ##   value with symbol of time, each as cell reads it (`valueAt`).
+  for at in 0 ..< text.len:
+    if text[at] notin Digits or not text.isValueOpening(at): continue
+    let low = text.valueAt(at)
+    if low.isNone or not text.continuesWith(WORD_RANGE, low.get.stop): continue
+    let high = text.valueAt(low.get.stop + WORD_RANGE.len)
+    if high.isSome and high.get.unit == UnitNumber.Time: return true
+
+
+func linesWaits(message: string): seq[string] =
+  ## Read lines of pipe table right above last line of message, blank lines between skipped,
+  ##   header first and separator dropped.
+  let lines = message.strip.splitLines
+  var at = lines.high - 1
+  while at >= 0 and lines[at].strip.len == 0: dec at
+  while at >= 0 and lines[at].strip.startsWith("|"):
+    result.insert(lines[at].strip, 0)
+    dec at
+  result.keepItIf(not it.cellsRow.isRowSeparator)
+
+
+func isRowEstimate(cells: seq[string], estimate: Estimate): bool =
+  ## Decide whether row of table of waits gives median and range of estimate of time.
+  cells[1].valuesTime.anyIt(it.isAmount(estimate.median, estimate.unit)) and
+    cells[2].isRanging(estimate)
+
+
+func checkWorking*(message: string; subagents: Subagents; kinds: openArray[string]): seq[Finding] =
+  ## Report working line that gives no time, table of waits out of shape, or no median and range
+  ##   of time that prediction of call of current model turn estimates (`D1 a`, `D2 a` and `D4 a`
+  ##   of #1214).
+  ##   Working line is last line holding text, whatever turn did, as sign-off takes shape check.
+  ##   Line needs one time at least: reader holds one for each wait it names, as hook cannot tell
+  ##     waits apart.
+  ##   Table right above line, whose header opens `Wait` in any case, gives each wait where two
+  ##     or more run: each row its expected time and 90% range, and line time all of them end.
+  ##     First time of line, its expected one, is longest row at least: waits that run at once
+  ##       end with longest, and waits in row end at sum, so hook reads bound both meet. Range
+  ##       after it meets no bound.
+  ##     Table of one row is finding, as line alone gives one wait. Hook cannot count waits, so
+  ##       two waits in line with no table pass, and reader holds that part.
+  ##   Call in background of current turn runs past it, so line, or row of table where one
+  ##     stands, gives median and range of its estimate of time, as block that call took gives
+  ##     them (`blocksTaken`). Foreground call ends inside turn; call of earlier turn waits less
+  ##     than its block says, so delegate gives its own time, with its basis. Call that handed
+  ##     back waits no more.
+  ##     Estimate is last of time in block, as its form gives time of subagent last; one before
+  ##       it can be figure subagent measures.
+  template report(text: string) =
+    ## Add finding of rule of working time, at no line.
+    result.add finding("", 0, Check.WorkingTime, text)
+
+  let last = message.strip.splitLines[^1].strip
+  if not last.startsWith(LABEL_WORKING): return
+  let
+    named = last[LABEL_WORKING.len .. ^1].strip
+    table = message.linesWaits
+    is_waits = table.len > 0 and table[0].cellsRow.len > 0 and
+      cmpIgnoreCase(table[0].cellsRow[0], HEADER_WAITS[0]) == 0
+  if named.valuesTime.len == 0:
+    report("Working line gives expected time of each wait it names, as `about 6 min` " &
+      "(GUIDE.md, The sign-off); got `" & named & "`.")
+    return
+
+  # Hold each row of table of waits, and time of line against longest row.
+  var rows: seq[seq[string]]
+  if is_waits:
+    if table[0].cellsRow != @HEADER_WAITS:
+      report("Table of waits takes header `| " & HEADER_WAITS.join(" | ") & " |` (GUIDE.md, " &
+        "The sign-off); got `" & table[0] & "`.")
+      return
+    if table.len < 3:
+      report("Table of waits holds two waits or more, as one wait takes working line alone " &
+        "(GUIDE.md, The sign-off); got `" & table[1 .. ^1].join(" ") & "`.")
+      return
+    for row in table[1 .. ^1]:
+      let cells = row.cellsRow
+      if cells.len >= 3 and cells[1].valuesTime.len > 0 and cells[2].isRangingTime:
+        rows.add cells
+        continue
+      report("Row of table of waits gives expected time and 90% range, as `9 min` and " &
+        "`4 to 18 min` (GUIDE.md, The sign-off); got `" & row & "`.")
+    if rows.len > 0:
+      let
+        longest = rows.mapIt(it[1].valuesTime[0].amount).max
+        expected = named.valuesTime[0].amount
+      if not (expected >= longest or expected.isNearly(longest)):
+        report("Working line gives time all waits of table end, `" & longest.textTime &
+          "` at least (GUIDE.md, The sign-off); got `" & named & "`.")
+
+  # Hold median and range of each prediction of time that background call of turn took.
+  let
+    taken = subagents.blocksTaken(kinds)
+    current = subagents.turns - 1
+  for k, call in subagents.calls:
+    if call.place.turn != current or call.is_foreground or call.handback.isSome or
+        taken[k] < 0:
+      continue
+    let timed = subagents.predictions[taken[k]].text.forecasts
+      .filterIt(it.estimate.isSome and it.estimate.get.unit == UnitNumber.Time)
+    if timed.len == 0: continue
+    let estimate = timed[^1].estimate.get
+    if is_waits:
+      if rows.anyIt(it.isRowEstimate(estimate)): continue
+      report("Table of waits gives row with median `" & estimate.median.textTime &
+        "` and range `" & estimate.textRange & "` of time that prediction of `" & call.kind &
+        "` estimates (GUIDE.md, The sign-off); got `" &
+        rows.mapIt(it[1] & ", " & it[2]).join("; ") & "`.")
+    elif not (named.valuesTime.anyIt(it.isAmount(estimate.median, estimate.unit)) and
+        named.isRanging(estimate)):
+      report("Working line gives median `" & estimate.median.textTime & "` and range `" &
+        estimate.textRange & "` of time that prediction of `" & call.kind & "` estimates " &
+        "(GUIDE.md, The sign-off); got `" & named & "`.")
 
 
 func checkBlocks*(subagents: Subagents; kinds: openArray[string]): seq[Finding] =
@@ -3904,12 +4096,24 @@ func toSubagents(entries: openArray[JsonNode]): Subagents =
       if rejected.len > 0: result.calls.keepItIf(it.id notin rejected)
       let kind = entries.kindReportEntry(i, result.calls)
       if kind.len > 0: result.reports.add Report(place: Place(turn: turn, at: at), kind: kind)
-      # Result names model harness ran subagent on, which replaces model input asked for.
-      let model = e{"toolUseResult", "resolvedModel"}.getStr
-      if model.len > 0:
+      # Result names model harness ran subagent on, which replaces model input asked for, and
+      #   agent whose hand-back names it as `from`.
+      let
+        model = e{"toolUseResult", "resolvedModel"}.getStr
+        agent = e{"toolUseResult", "agentId"}.getStr
+      if model.len > 0 or agent.len > 0:
         for item in e{"message", "content"}.getElems:
           for call in result.calls.mitems:
-            if call.id.len > 0 and item{"tool_use_id"}.getStr == call.id: call.model = model
+            if call.id.len == 0 or item{"tool_use_id"}.getStr != call.id: continue
+            if model.len > 0: call.model = model
+            if agent.len > 0: call.agent = agent
+      # Hand-back, as entry or queued inside turn, ends wait of call of its agent.
+      let origin =
+        if e{"type"}.getStr == "attachment": e{"attachment", "origin"} else: e{"origin"}
+      if origin{"kind"}.getStr == KIND_PEER and origin{"from"}.getStr.len > 0:
+        for call in result.calls.mitems:
+          if call.agent == origin{"from"}.getStr and call.handback.isNone:
+            call.handback = some(Place(turn: turn, at: at))
       inc at
       continue
     let items = e{"message", "content"}.getElems

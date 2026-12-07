@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 34add37fbc34d4fb |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 9d7db23ffbb1f79a736d2daa3fe1413277060ff6 |
+| Pruned  | 5d224c28a1dc85af24411867bb2e446e07115bac |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -660,6 +660,8 @@ quote passes where the text of its document, outside fences, holds its words one
   heading that it cites, which VI.5 asks for and `koch fix` does.
 - Rejected: a quote that must open a heading or a bold rule. Code in pga_benchmark,
   pga_visualiser and dance_ontology quotes the text of a rule, and that match reports each line.
+- The words of a document are read at its first quote, and not before, since most documents are
+  cited by heading alone (Article VII.3).
 - Verified by `suites/test_citations_section.nim`, for each lenient form that passes or fails.
 
 **A heading is two to six `#` at column one, then a space, outside fences.** `headings` in
@@ -3949,10 +3951,25 @@ heading is present, and else the last line.
   not reported. That ties the hook to the form of a task notification, which the harness can change.
 - Rejected, by the same choice: no demand, with the shape read only where a sign-off is
   present. Then a delegate can stop with no word to the Architect.
-- Cost: the hook reads that the working line holds text, and never whether anything runs. A
-  delegate that stops behind a working line passes, and only a reader sees it.
+- Cost: the hook reads that the working line holds text and a time, and never whether anything
+  runs. A delegate that stops behind a working line passes, and only a reader sees it.
 - Cost: `stop` asks for a sign-off or a working line only from a turn that pushed or posted. A
   turn that reaches its stop by a change of label or draft alone is not asked for one.
+
+**The working line gives the expected time of each wait, as SI writes it (`D1 a`, `D2 a` and
+`D4 a` of #1214).** A line with no time hides whether a wait is short. `stop` asks for one time at
+least in the last line, where it opens `**Working:**`. Where two or more waits run, a table right
+above the line gives each one, with its expected time and 90% range. The first time of the line is
+no shorter than the longest row, a bound that waits at once and in a row both meet. The line or row
+of a background call of the turn gives the median and range of the last time estimate of its block.
+
+- Verified by `suites/test_hooks.nim`, for minutes, hours, seconds and tables. `5 seconds` and
+  `12 m` read as no time, and a table out of shape is refused.
+- Cost: the hook cannot count waits, so it asks for one time in the line, and never a table.
+- Rejected by `D3 a` of #1214: a scored claim for the time of each command.
+- Cost: a call of an earlier turn, in the foreground, or handed back takes no demand, since it
+  ran part of its time or ended.
+- Cost: the hook reads the last line alone, so a working line that wraps ends no turn.
 
 **Each message that holds a sign-off takes the shape check, whatever its turn did.** The
 Architect ruled this on #844, since a sign-off can close a turn that wrote nothing, as one after
@@ -4406,12 +4423,14 @@ plain or in a bold form of `FORMS_LABEL` (comments 7022872980 and 7027197745). S
   and the text need not name it. A number of bullets takes the last three numbers and unit of its
   text, and its result alike. So one claim in either form gives one row but its text, with a result
   of the form of the tables. The scorer reads the unit of an older row from its text.
-- The key is the `sessionId`, the call, the number or position of the claim in its block, and the
-  state. So a later mark of a claim that waits adds a row, and the same mark adds none.
+- A row takes the cause of a miss, or of a hit at 60% or less, under `Cause`, apart from `Result`
+  (XII.14, #1216). The hook refuses an empty cell or a placeholder, as `-` (IV.4), also in a row of
+  `No prediction` (comment 7466945693). `Cause` stays out of each form, as a table with no such row
+  needs none. Rejected: a table `| # | Cause |`, read as claims. Cost: older rows hold no cause.
 - Verified by `suites/test_claims_log.nim`, over a `reviewer` and `critic`, a `critic`, three calls
   of one claim, the case as found, and one claim in both forms. By hand on 2026-11-20,
   `koch hook stop` at `176d9e7a` read the input `effort` of a background call on #963. Assumed: so
-  does a foreground call. Cost: a number of bullets in a table of estimates takes no confidence.
+  does a foreground call. Both suites hold the cause, and `suites/test_hooks.nim` its refusal.
 
 **The branch of the checkout names the log, in the scope that its role may write.**
 `contributor/<domain>/<project>/<name>` and `curator/<project>/<name>` write `claims.txtpb` at the
@@ -4469,16 +4488,14 @@ hook needs no library and no `protoc` at each stop, and one row stays one line, 
   Rejected: tokens summed from the transcript of a subagent, whose cost needs a price in code.
 - Cost: a cell that `stop` refuses gives no row until a reflection quotes its claim whole. A refused
   result keeps its row with no outcome, as the result written again has the same key (by hand,
-  `appendClaims`, 2026-11-27). A claim in blocks of calls of one kind takes the latest, so a replay
-  at another level needs its own reflection. Rows outside the tree are lost if the machine ends
-  before `koch claims`. Whether GitHub merges by `union` is unmeasured, so a branch it refuses
-  merges `main` itself.
+  `appendClaims`, 2026-11-27). So does a refused cause. A claim in blocks of calls of one kind
+  takes the latest, so a replay at another level needs its own reflection. Rows outside the tree are
+  lost if the machine ends before `koch claims`. Whether GitHub merges by `union` is unmeasured, so
+  a branch it refuses merges `main` itself.
 
-**`claimLine` reads each row back by hand, as D1 a of #964 rules (comment 7189788889).** It reads
-each field by its name, undoes each escape of `lineClaim`, and refuses a field that the schema
-lacks. A row that names no marker reads as marked by the delegate, and `priorLine` reads a prior the
-same way. Verified by `suites/test_claims_log.nim`: `protoc` and the reader read the same value of
-each field. Rejected: `protobuf_serialization`, the first dependency that the audit would take.
+**`claimLine` reads each row back by hand, as D1 a of #964 rules (comment 7189788889).** A row that
+names no marker reads as marked by the delegate, and `priorLine` reads a prior the same way.
+Verified by `suites/test_claims_log.nim`: `protoc` and the reader read the same value of each field.
 
 **`nim r koch roll` rolls each row that can change no more into the prior at the head of the log.**
 The role that writes a log rolls it, as D2 a of #1049 rules (comment 7200192998). The prior names
@@ -4866,19 +4883,6 @@ separate worktrees, with Nim 2.4.2 on a four-core Intel Xeon 2.10 GHz container,
   derives the outline of each doc, which the pass drops until step 4 of #443 reads it (VII.3).
 - Assumed: the suites of `dance_ontology` and `pga_visualiser`, and each driven check, take
   minutes, so the static pass is cheap next to them. The order of `koch check` rests on it.
-
-**The check of citations costs about half a second of the static pass.** Warm
-`nim r koch check-files` took 12.63 s, 12.82 s and 13.14 s at `9445bbdc7`, which holds the check. It
-took 12.16 s, 12.04 s and 11.86 s at `c2e80da35`, before the check. The runs of the two commits
-alternated, from separate worktrees, each with a cache of its own. All of it was on 2026-11-14, with
-Nim 2.4.0, on a four-core Intel Xeon 2.10 GHz container, timed with `date +%s.%N`.
-
-- A load near 0.9 spreads each set over 0.3 s to 0.5 s, so the gap of 0.78 s holds noise too.
-- At `9445bbdc7`, `checkCitationsSection` took 432 ms to 526 ms in three rounds, timed with
-  `std/monotimes`. The whole static pass then took 11.7 s to 12.0 s.
-- Assumed: most of that time is the scan of the comments of each file whose text holds `.md`.
-  The words of a document are read at its first quote and not before, since most documents are
-  cited by heading alone (Article VII.3).
 
 **The second tree costs a build of koch where the checker moved, and no time that shows warm.**
 Measured on 2026-11-15, in a throwaway clone at `d4e302682`, on the four-core Intel Xeon 2.10 GHz

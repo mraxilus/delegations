@@ -170,6 +170,8 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   LinkReference = "reference link"  ## Ask that link stands inline, never by reference.
   ReferenceBare = "bare reference"  ## Ask that first citation of article gives its description.
   EndTurn = "turn end"  ## Ask that turn that pushed or posted ends with sign-off or working line.
+  WorkingTime = "working time"
+    ## Ask that working line gives expected time of each wait, from prediction where call took one.
   ReadIssues = "issue read"  ## Ask that sign-off follows read of open issues of role.
   PictureSent = "picture sent"
     ## Ask that done row of carried rule 4 naming picture follows file sent.
