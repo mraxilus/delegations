@@ -3,16 +3,16 @@
      Box names what it stands for: catalogue ids in `data-ids`, or table constant alone in
      `data-table`. Page writes state library holds at pin on each box, and `drive` holds fade
      of each box to that state (`src/pga_benchmark/pages/completion.nim`).
-     Twelve blocks, in order of code; conformal properties stand apart from properties, which
-     code keeps in one group. Box holds Lengyel's notation of its operator; where book writes
-     formula alone, library's symbol, which joins symbols of formula in order, as ∨∧★ for
-     𝐧 ∨ (𝐦 ∧★ 𝐧); never name (`checkNotation`). Inputs from other blocks
-     sit in dashed boxes, one per source block, cell per box, above boxes they feed; cells
-     stand in order that crosses fewest lines. Boxes build downward. Each box takes own line
-     from each box its formula uses, and no two lines join or fork. Line crossing another
-     passes over it, with gap in line under it; crossing keeps 40 from each elbow and end, and
-     60 from each other crossing (`checkCrossings`). Formula sits on line, inside group of its
-     route, builder of table under it (`checkEquations`); composite operator builds no table,
+     Twelve blocks, in order of code; conformal properties stand apart from properties, which code
+     keeps in one group. Box holds Lengyel's notation of its operator; where book writes formula
+     alone, symbols of formula joined in order, as library makes symbol, as ∨∧★ for 𝐧 ∨ (𝐦 ∧★ 𝐧);
+     run of four Latin letters fails `checkNotation`. Symbol of ⟇ takes 22 px, since font face draws
+     ⟇ small. Inputs from other blocks sit in dashed boxes, one per source block, cell per box,
+     above boxes they feed; cells stand in order that crosses fewest lines. Boxes build downward.
+     Each box takes own line from each box its formula uses, and no two lines join or fork. Line
+     crossing another passes over it, with gap in line under it; crossing keeps 40 from each elbow
+     and end, and 60 from each other crossing (`checkCrossings`). Formula sits on line, inside group
+     of its route, builder of table under it (`checkEquations`); composite operator builds no table,
      so its line carries no builder.
      Solid line is route library takes, one to each box. Dashed line at full opacity is route
      suite of P01 alone builds, checked against table of solid line; group `tested` names its
@@ -31,8 +31,8 @@
   measures, projections and motion operators. Each block takes the boxes of other blocks in dashed
   boxes above the boxes that they feed, one dashed box for each block that they come from, and
   builds downward. Each box holds the notation of its operator, as Lengyel writes it. Where the book
-  writes a formula alone, the box holds the symbol of the library, which joins the symbols of the
-  formula in order. Each box takes its own line from each box that its formula uses. Each line
+  writes a formula alone, the box holds the symbols of the formula, joined in order, as the
+  library makes a symbol. Each box takes its own line from each box that its formula uses. Each line
   carries its formula, and the function that builds its table where it builds one. Solid lines are
   the routes that the library takes, and dashed lines are routes that a test alone builds. Faded
   boxes are operators that the library does not hold. A solid faded line is the route that the

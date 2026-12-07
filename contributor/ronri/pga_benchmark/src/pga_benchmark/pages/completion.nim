@@ -855,8 +855,8 @@ func bodyCompletion*(svg: string, library: Library, pin, url_derivation: string)
       "class=\"figure-art\">" & svgStated(svg, library) & "</div><figcaption>Twelve blocks " &
       "follow the order of the code, and the conformal properties stand apart from the " &
       "properties. Each box holds the notation of its operator, as Lengyel writes it. Where the " &
-      "book writes a formula alone, the box holds the symbol of the library, which joins the " &
-      "symbols of the formula in order. Green boxes are the two inputs, grey boxes are basis and " &
+      "book writes a formula alone, the box holds the symbols of the formula, joined in order, " &
+      "as the library makes a symbol. Green boxes are the two inputs, grey boxes are basis and " &
       "projective elements, and purple anti tables stand under their blue tables. A dashed box " &
       "brings in the boxes of one other block, one cell for each box, above the boxes that it " &
       "feeds, and each block builds downward. Each box takes its own line from each box that " &
