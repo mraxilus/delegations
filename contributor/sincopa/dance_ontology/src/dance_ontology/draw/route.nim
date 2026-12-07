@@ -87,7 +87,7 @@ const
     ##   Well over one, so hand-over is slow at start and quick at end:
     ##     connection that ends up straight keeps its bend nearly all
     ##     way to swan, and only gives it up at last.
-    ##   Rejected: under one, so third crossing arrives early.  Measured, it arrives at swan
+    ##   Rejected: under one, meant to bring third crossing early.  Measured, it arrives at swan
     ##     either way, and quick hand-over collapses that connection to short stub through middle
     ##     of walk, so diamond falls apart and swan is built again rather than one opening into
     ##     other.
