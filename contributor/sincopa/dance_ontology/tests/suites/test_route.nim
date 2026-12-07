@@ -217,4 +217,5 @@ suite "Internal: Angles of the drawing":
     # Article IV.2: `sin` takes radians and drawing bears in degrees, so radians passed as
     #   plain number read 57 times too short.  `wound` reads radians only inside itself.
     let (a, b) = ((x: 0.0, y: 0.0), (x: 10.0, y: 0.0))
-    check not compiles(wound(a, b, b, 0.5, PI)) and compiles(wound(a, b, b, 30'deg, 180'deg))
+    check not compiles(wound(a, b, b, 0.5, PI)) and not compiles(wound(a, b, b, 30'deg, PI))
+    check compiles(wound(a, b, b, 30'deg, 180'deg))
