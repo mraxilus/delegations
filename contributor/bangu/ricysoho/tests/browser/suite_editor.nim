@@ -91,11 +91,32 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
       ("mi klama lo melbi ke barda zdani", "barda", "big nest"),
       ("mi blanu je xunre", "blanu", "blue and red"),
       ("lo se klama zdani cu barda", "zdani", "come nest"),
-      ("lo pamoi sidbo cu xunre", "sidbo", "1st idea")]
+      ("lo pamoi sidbo cu xunre", "sidbo", "1st idea"),
+      ("lo paremoi sidbo cu xunre", "sidbo", "12th idea"),
+      ("lo romoi sidbo cu xunre", "sidbo", "idea"), ("lo pamei sidbo cu xunre", "sidbo", "idea"),
+      ("lo barda melbi bo zdani cu xunre", "barda", "big beautiful nest"),
+      ("mi blanu joi xunre", "blanu", "blue in a mass with red"),
+      ("mi blanu jenai xunre", "blanu", "blue and not red"),
+      ("mi blanu naje xunre", "blanu", "not blue and red"),
+      ("mi barda blanu naje xunre", "barda", "big not blue and red"),
+      ("mi ke barda melbi ke'e naje xunre", "xunre", "not big beautiful and red"),
+      ("lo to'e melbi zdani cu xunre", "zdani", "opposite beautiful nest"),
+      ("lo na'e melbi zdani cu xunre", "zdani", "contrary beautiful nest"),
+      ("lo je'a melbi zdani cu xunre", "zdani", "beautiful nest"),
+      ("lo melbi barzda cu xunre", "barzda", "beautiful barzda"),
+      ("lo barda berpau cu xunre", "berpau", "big northern part of something")]
     ## pa selci'a .e pa valsi .e le cmene be le traji cmalu tanru poi vasru le valsi to `#1186` toi
     ##   .i ro gerna valsi mu'u zo ke .e zo se cu jmina no selci'a
     ##   .i pa jorne valsi cu jmina le romoi valsi be le selci'a be vo'a
     ##   .i pa namcu poi lidne zo moi cu jmina le fanmo be vo'a mu'u `1st`
+    ##   .i pa namcu poi lidne pa drata cmavo be `MOI` cu jmina no selci'a
+    ##   .i pa cmavo be `NAhE` cu jmina le romoi valsi be le selci'a be vo'a mu'u `opposite`
+    ##   .i ku'i zo je'a cu jmina no selci'a ki'u lo nu ri na galfi le smuni
+    ##   .i zo nai cu jmina `not`
+    ##   .i zo na poi lidne pa jorne valsi cu jmina `not` pu le pagbu poi lidne zo na
+    ##   .i le pagbu cu du le traji clani linji poi fanmo pu zo na mu'u lu ke barda melbi ke'e li'u
+    ##   .i pa brivla poi ponse no selci'a cu jmina vo'a
+    ##   .i ro se vasru be lo kurfa pe pa selci'a cu se vimcu mu'u `(e.g. territory)`
   TANRU_LEAST = 2
     ## jdice lo traji cmalu klani be lo tanru poi jarco le selci'a be lo pagbu be vo'a
     ##   .i le tanru cu zvati le selci'a pe le cipra be lo klesi .e lo stuzi
@@ -734,6 +755,11 @@ proc runSuite() {.async.} =
   expectThat labelAt(barInnermost(Category.Tagged, wordAt("fi"))) == "x3" and
       labelAt(barInnermost(Category.Sumti, wordAt("zarci"))) == described("klama", 3).get,
       "tag of FA names number in Lojban, and its sumti Lojban name of place"
+  # le selci'a be pa tanru cu glico ki'u lo nu le liste cu ponse lo glico smuni po'o to `#1186` toi
+  drawn(cstring(TANRU_GLOSSES[0][0]).toModel(true), none((int, int, bool)))
+  await settled()
+  expectThat labelAt(barInnermost(Category.Tanru, wordAt(TANRU_GLOSSES[0][1]))) ==
+      TANRU_GLOSSES[0][2], "tanru names English glosses of its parts on Lojban page"
   drawn(cstring(TEXT_CLL).toModel(true), none((int, int, bool)))
   await settled()
   discard DOCUMENT.querySelector("[data-language=\"en\"]").click()
@@ -990,14 +1016,15 @@ proc runSuite() {.async.} =
   for (category, first, place, role) in labeled:
     let bar = barInnermost(category, first)
     expectThat bar >= 0 and labelAt(bar) == (if place.len > 0: place else: role),
-        "sumti names its place, tag of FA its number, and each other bar its role: " & role &
-        ", " & place & ", " & labelAt(bar)
-  # va'o lo nu no da cu se cuxna kei pa sumti .a pa tcita pe `FA` po'o cu jarco pa cmene
+        "sumti names its place, tag of FA its number, tanru gloss of its parts, and each other " &
+        "bar its role: " & role & ", " & place & ", " & labelAt(bar)
+  # va'o lo nu no da cu se cuxna kei pa sumti .a pa tcita pe `FA` .a pa tanru po'o cu jarco pa
+  #     cmene
   let bars_named = ($barsNamed("#editor")).split(' ')
   for k in 0..<current().bars.len:
     expectThat (meaningAt(k).len > 0) == ($k in bars_named),
-        "with no choice, bar shows its name where it names place of sumti or its number, and " &
-        "else none: " &
+        "with no choice, bar shows its name where it names place of sumti, its number or gloss " &
+        "of tanru, and else none: " &
         $k & ", " & labelAt(k)
   expectThat $labelsCrowded("#editor", LABELS_APART_LEAST) == "",
       "with no choice, labels of one row stand apart: " &
@@ -1019,8 +1046,8 @@ proc runSuite() {.async.} =
       wanted = if meaningAt(k).len > 0: meaningAt(k) else: ""
       kept = if shown.endsWith("…"): shown[0 ..< shown.len - "…".len] else: shown
     expectThat shown == wanted or (kept != shown and wanted.startsWith(kept)),
-        "with word chosen, each other sumti shows its place, cut with … at right edge, and " &
-        "each other bar no name: " & wanted & ", " & shown
+        "with word chosen, each other sumti, tag of place and tanru shows its name, cut with … " &
+        "at right edge, and each other bar no name: " & wanted & ", " & shown
   expectThat holders >= HOLDERS_LEAST,
       "bars that hold viska meet floor: " & $holders
   editor.keyed("Escape", "Escape", false, false)
@@ -1042,8 +1069,8 @@ proc runSuite() {.async.} =
       kept = if shown.endsWith("…"): shown[0 ..< shown.len - "…".len] else: shown
     if at >= 0: inc inside
     expectThat shown == wanted or (k != clause and kept != shown and wanted.startsWith(kept)),
-        "with bar chosen, it and each bar inside it show place or role, each other sumti its " &
-        "place, and each other bar no name: " & wanted & ", " & shown
+        "with bar chosen, it and each bar inside it show its name or role, each other sumti, " &
+        "tag of place and tanru its name, and each other bar no name: " & wanted & ", " & shown
   expectThat inside >= INSIDE_LEAST, "bars inside chosen clause meet floor: " & $inside
   editor.keyed("Escape", "Escape", false, false)
   await settled()
@@ -1138,8 +1165,8 @@ proc runSuite() {.async.} =
   expectThat labelAt(barInnermost(Category.Tagged, wordAt("fa"))) == "x1 · x1" and
       labelAt(barInnermost(Category.Sumti, wordAt("mi"))) == "goer · eater",
       "tag of sumti in two places names each number, and sumti each name, in one order"
-  ended "Each sumti names its place or its role, tag of FA its number, tanru gloss of its parts, " &
-      "and each other bar its role"
+  ended "Each sumti names its place or its role, tag of FA its number, tanru gloss of its " &
+      "parts, and each other bar its role"
 
   # `Alt+←` .e `Alt+→` cu cuxna lo pagbu poi zvati le re mlana be le se cuxna
   drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
