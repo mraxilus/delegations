@@ -43,7 +43,8 @@
 ##     on other mark or on `e.g.`, and lowercase line after sentence end, are cut: they stay for
 ##     hand, since fix would hide cut. Backticks and period that would widen line past `LINE_MAX`
 ##     stay for hand too; capital widens nothing, so it is written. Fix of `#` line that reads as
-##     code yet holds prose stays for hand, since hand may have left code under unclosed line.
+##     code yet holds prose stays for hand, and so does fix of rest of its claim, since hand may
+##     have left code under unclosed line; article fixer reads same lines (`linesHeld`).
 ##   Where comments keep their own language, names alone are read (`checkBackticks`), since VI.10
 ##     lets that language set capitals and periods; caller decides (`chain.nim`).
 ##   Check and fixer share one reading (`prose`), so rule is written once (Article II.1).
@@ -88,7 +89,13 @@ type  #  TODO: Document.
     text: string  ## Hold text after marker and step.
     spans: seq[Span]
     faults: seq[Fault]
-    is_code: bool  ## Tell whether line reads as code (`isCode`) yet holds prose.
+    is_held: bool  ## Tell whether fix of line stays for hand (`linesHeld`).
+
+  Reading = object  ## Define what comment form reads of each line of one comment, read once.
+    code: seq[bool]  ## Tell whether line holds commented code (`linesCode`).
+    held: seq[bool]  ## Tell whether fix of line stays for hand (`linesHeld`).
+    runs: seq[int]  ## Count backticks of span line opens inside (`linesRun`).
+    stepless: seq[bool]  ## Tell whether line holds no prose: no step, aligned column or code.
 
   Names = object  ## Define names file declares, each sorted.
     alone: seq[string]  ## List names that take backticks alone: every kind but enum member.
@@ -397,26 +404,59 @@ func linesAligned(c: Comment, runs: seq[int]): seq[bool] =
       (i > 0 and result[i - 1] and l.step > c.lines[i - 1].step)
 
 
+func reading(c: Comment): Reading =
+  ## Read each line of comment once, as comment form reads it: span it opens inside, commented
+  ##   code, line holding no prose, and line whose fix stays for hand.
+  ##   `#` line that reads as code holds prose where it continues claim of prose line above it that
+  ##     runs on, at its step or deeper (#1213). Its fix stays for hand, and so does fix of each
+  ##     line after it in its claim, to sentence end, since hand may have left code there.
+  let
+    n = c.lines.len
+    first = c.lines.mapIt(it.text.strip.len > 0).find(true)
+  result = Reading(
+    code: newSeq[bool](n),
+    held: newSeq[bool](n),
+    runs: c.linesRun,
+    stepless: c.lines.isStepless,
+  )
+  let aligned = c.linesAligned(result.runs)
+
+  # Read commented code: whole `#` comment that opens so, else each `#` line continuing no claim.
+  if c.kind == KindComment.Plain and first >= 0 and
+      (c.lines[first].step mod 2 == 0 or c.lines[first].text.isCode):
+    result.code = newSeqWith(n, true)
+  elif c.kind == KindComment.Plain:
+    for i, l in c.lines:
+      let
+        is_code = l.text.isCode(result.runs[i])
+        is_wrap = i > 0 and
+          not (result.code[i - 1] or result.stepless[i - 1] or aligned[i - 1]) and
+          l.step >= c.lines[i - 1].step and not c.lines[i - 1].text.isClosed(is_listed = false)
+      result.code[i] = is_code and not is_wrap
+      result.held[i] = is_code and is_wrap
+  for i in 0 ..< n:
+    if aligned[i] or result.code[i]: result.stepless[i] = true
+
+  # Hold fix of each line after held line in its claim, to sentence end or bullet.
+  for i in 1 ..< n:
+    let above = c.lines[i - 1]
+    if result.stepless[i] or not result.held[i - 1] or c.lines[i].step < above.step: continue
+    if c.lines[i].text.isBullet or above.text.isSentenceEnd: continue
+    result.held[i] = true
+
+
 func linesCode*(c: Comment): seq[bool] =
   ## Decide of each line of comment whether it holds commented code, which holds no prose: every
   ##   line of `#` comment whose first line stands at even step or reads as code (`isCode`), else
-  ##   each `#` line that reads as code and continues no claim. Doc holds none.
-  ##   Line continues claim of prose line above it that runs on, where it stands at its step or
-  ##     deeper (#1213).
-  result = newSeq[bool](c.lines.len)
-  if c.kind != KindComment.Plain: return
-  let first = c.lines.mapIt(it.text.strip.len > 0).find(true)
-  if first < 0: return
-  if c.lines[first].step mod 2 == 0 or c.lines[first].text.isCode:
-    return newSeqWith(c.lines.len, true)
-  let
-    runs = c.linesRun
-    stepless = c.lines.isStepless
-    aligned = c.linesAligned(runs)
-  for i, l in c.lines:
-    let is_wrap = i > 0 and not (result[i - 1] or stepless[i - 1] or aligned[i - 1]) and
-      l.step >= c.lines[i - 1].step and not c.lines[i - 1].text.isClosed(is_listed = false)
-    result[i] = l.text.isCode(runs[i]) and not is_wrap
+  ##   each `#` line that reads as code and continues no claim (`reading`). Doc holds none.
+  c.reading.code
+
+
+func linesHeld*(c: Comment): seq[bool] =
+  ## Decide of each line of comment whether its fix stays for hand: `#` line that reads as code
+  ##   yet holds prose, and each line after it in its claim (`reading`). Article fixer reads it
+  ##   too (`articles.nim`).
+  c.reading.held
 
 
 func isClosable(text: string): bool =
@@ -489,19 +529,15 @@ func prose(source: string, is_full: bool): seq[Prose] =
     lines = source.split('\n')
   for c in source.comments:
     if c.lines.allIt(it.text.strip.len == 0): continue
-    let code = c.linesCode
-    if code.allIt(it): continue
-    let runs = c.linesRun
-    var stepless = c.lines.isStepless
-    for i, is_aligned in c.linesAligned(runs):
-      if is_aligned or code[i]: stepless[i] = true
+    let r = c.reading
+    if r.code.allIt(it): continue
     let
-      spans = toSeq(0 ..< c.lines.len).mapIt(c.lines[it].text.spans(names, runs[it]))
+      spans = toSeq(0 ..< c.lines.len).mapIt(c.lines[it].text.spans(names, r.runs[it]))
       faults =
-        if is_full and not c.isLabel(lines): c.faults(stepless, spans)
+        if is_full and not c.isLabel(lines): c.faults(r.stepless, spans)
         else: newSeq[seq[Fault]](c.lines.len)
     for i, l in c.lines:
-      let found = if stepless[i]: @[] else: spans[i]
+      let found = if r.stepless[i]: @[] else: spans[i]
       if found.len == 0 and faults[i].len == 0: continue
       result.add Prose(
         line: l.line,
@@ -509,7 +545,7 @@ func prose(source: string, is_full: bool): seq[Prose] =
         text: l.text,
         spans: found,
         faults: faults[i],
-        is_code: c.kind == KindComment.Plain and l.text.isCode(runs[i]),
+        is_held: r.held[i],
       )
 
 
@@ -591,7 +627,7 @@ func fixed(path, source: string, is_full: bool): Fix =
       given = lines[p.line]
       tail = given[p.start + p.text.len .. ^1]
       is_wide = (given[0 ..< p.start] & p.shaped(false)[0] & tail).isWide and not given.isWide
-      (text, count) = p.shaped(is_wide or p.is_code)
+      (text, count) = p.shaped(is_wide or p.is_held)
     lines[p.line] = given[0 ..< p.start] & text & tail
     for _ in 1 .. count: result.fixed.add initReport(path, p.line + 1, Rule.FormComment)
   result.source = lines.join("\n")
