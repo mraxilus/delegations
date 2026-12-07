@@ -109,9 +109,9 @@ func closer(text: string, at, run: int): int =
     if text[k] != '`':
       inc k
       continue
-    let found = text.runAt(k)
-    if found == run: return k
-    k += found
+    let width = text.runAt(k)
+    if width == run: return k
+    k += width
   -1
 
 
@@ -136,11 +136,11 @@ func scanQuotes(text: string, run: int): (seq[Slice[int]], int) =
       k = close + 1
     of '`':
       let
-        found = text.runAt(k)
-        close = text.closer(k + found, found)
-      if close < 0: return (spans & @[k .. text.high], found)
-      spans.add k .. close + found - 1
-      k = close + found
+        width = text.runAt(k)
+        close = text.closer(k + width, width)
+      if close < 0: return (spans & @[k .. text.high], width)
+      spans.add k .. close + width - 1
+      k = close + width
     else: inc k
   (spans, 0)
 
