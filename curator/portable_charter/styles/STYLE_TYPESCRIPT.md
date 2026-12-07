@@ -291,7 +291,10 @@ export const MODULUS: number = Number(process.env['RING_MODULUS'] ?? '4');
 
 // Validate ring size within library scope.
 //   Suites enumerate every triple, so 16 keeps them under one second; sample to lift bound.
-if (!Number.isInteger(MODULUS) || MODULUS < 2 || MODULUS > 16) {
+if (!Number.isInteger(MODULUS)) {
+  throw new TypeError(`Modulus should be integer; got \`${process.env['RING_MODULUS']}\`.`);
+}
+if (MODULUS < 2 || MODULUS > 16) {
   throw new RangeError(`Modulus should be in range 2..16; got \`${MODULUS}\`.`);
 }
 
