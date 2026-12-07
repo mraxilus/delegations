@@ -458,10 +458,10 @@ proc checkRules*() =
     doAssert arc <= 141 or arc >= 180,
       &"An arc falls between the quanta; got `{arc}`."
   doAssert 141'deg < WRAP_MIN and WRAP_MIN < 180'deg,
-    &"The threshold left the gap; got `{WRAP_MIN}`."
+    &"The threshold left the gap; got `{decimal(float(WRAP_MIN), 0)}`."
   let quanta = arc_seen.toSeq.sorted
-  told.add &"a lock or wrap but a high lock needs {WRAP_MIN} degrees of wrap; the arcs " &
-      &"single holds make at quarter turns are [{quanta.mapIt($it).join(\", \")}]"
+  told.add &"a lock or wrap but a high lock needs {decimal(float(WRAP_MIN), 0)} degrees of wrap; " &
+      &"the arcs single holds make at quarter turns are [{quanta.mapIt($it).join(\", \")}]"
 
   # RULE 8.  `"above has no locks/wraps and can only transition to upper wrap`
   # `or back to default (physical restrictions)."`  `upper wrap` is read as
@@ -526,8 +526,8 @@ proc checkRules*() =
     "No high lock hugs less than rule 7 asks, so nothing here tests rule 41."
   let shorts = short_seen.toSeq.sorted
   told.add &"a high lock stands whatever its line hugs: {drawn_freed} drawn, every single " &
-      &"hold at every quarter turn, {short_freed} of them short of {WRAP_MIN} degrees, " &
-      &"at [{shorts.mapIt($it).join(\", \")}]"
+      &"hold at every quarter turn, {short_freed} of them short of " &
+      &"{decimal(float(WRAP_MIN), 0)} degrees, at [{shorts.mapIt($it).join(\", \")}]"
 
   # RULES 7 AND 41, between quarter turns.  Each lock or wrap that drawing allows is one
   # it draws: route found at every whole degree of follow's turn, on each single hold.
