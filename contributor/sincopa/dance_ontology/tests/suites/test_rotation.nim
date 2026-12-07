@@ -72,6 +72,14 @@ suite "Internal: Twist":
           sizeName(HalfTurns(2 * whole)).replace(" turns", " and a half turns")
 
 
+  test "a count of quarters, or a plain integer, is refused where a count of halves is meant":
+    # Article IV.2: one grain does not pass for other, and literal says its grain.  Calls that
+    #   compile stand beside each refusal, so refusal is of grain, and not of call.
+    check not compiles(isFacing(1'qt)) and not compiles(isFacing(1))
+    check not compiles(seenAfter([NO_TURN, HALF_TURN]))
+    check compiles(isFacing(1'ht)) and compiles(seenAfter([0'qt, 2'qt]))
+
+
 
 suite "Internal: Capacity":
   test "one full turn is comfortable on one hand-to-hand connection":
@@ -518,6 +526,14 @@ proc glossarySides(): seq[string] =
 
 
 
+func inHalves(quarters: array[Dancer, QuarterTurns]): Turn =
+  ## Get turn of each dancer in half turns, from its count in quarter turns.
+  for who in Dancer:
+    doAssert int(quarters[who]) mod 2 == 0, "Turn of quarters reads in halves only when even."
+    result.turns[who] = HalfTurns(int(quarters[who]) div 2)
+
+
+
 suite "Internal: Facings":
   test "each of the sixteen states carries the name the Architect ruled":
     for lead in Seen:
@@ -567,8 +583,7 @@ suite "Internal: Facings":
   test "twist cannot tell Face-to-face from Back-to-back, so a facing needs both turns":
     # Twist is follow's turn less lead's, so half turn each stores same twist as none.
     let (face, back) = ([0'qt, 0'qt], [2'qt, 2'qt])  # Quarter turns of each, from Face-to-face.
-    check FRAMES[0].rest.stored(Turn(turns: [NO_TURN, NO_TURN])) ==  # Same turns, in halves.
-        FRAMES[0].rest.stored(Turn(turns: [HALF_TURN, HALF_TURN]))
+    check FRAMES[0].rest.stored(inHalves(face)) == FRAMES[0].rest.stored(inHalves(back))
     check FRAMES[0].rest.stored(Turn(turns: [NO_TURN, HALF_TURN])) !=
         FRAMES[0].rest.stored(Turn(turns: [NO_TURN, NO_TURN]))
     check facing(seenAfter(face)) != facing(seenAfter(back))
