@@ -3818,33 +3818,20 @@ ni'o **pa nu cenba le ni ganra be le se ciska cu vimcu no se cuxna**
 ni'o **le papri po'u `pages/editor.html` cu jarco le stuzi poi ro sumti cu zvati ke'a to `D1 a` pe
     `#1172` toi**
   .i ro linji pe lo sumti poi zvati pa stuzi pe le bridi cu ponse le cmene be le stuzi
-  .i ro drata linji cu jarco le smuni be le valsi poi `headWord` dunda ke'a to `#1186` toi
+  .i ro drata linji cu jarco le klesi be vo'a to `#1186` toi Verified by `browser/suite_editor.nim`.
+  .i se ki'u bo no linji cu jarco lo selci'a be lo valsi
+  .i lo selci'a be lo valsi pe lo linji cu se cuxna no da ki'u lo nu ri na sampu to `#1186` toi
+  .i pa sumti poi pa tcita cu lidne ke'a cu jarco le cmene be le stuzi be vo'a
       Verified by `browser/suite_editor.nim`.
-  .i pa linji be zo be .a pa sumti poi pa cmavo be `FA` .a `FIhO` .a `SE` cu lidne ke'a cu jarco
-      le cmene be le sumti pe vo'a Verified by `browser/suite_editor.nim`.
-  .i pa linji poi pa cmavo be `NOI` .a `GOI` .a `NU` cu krasi ke'a cu jarco le smuni be le se vasru
+  .i le linji pe le tcita cu jarco le klesi be vo'a po'o
+  .i va'o lo nu no da cu se cuxna kei pa sumti po'o cu jarco le cmene be vo'a to `#1186` toi
       Verified by `browser/suite_editor.nim`.
-  .i le se zukte cu du lo nu no linji cu jarco pa gerna valsi ca lo nu jarco lo smuni
-  .i pa linji poi ponse le cmene be pa linji poi ke'a vasru cu jarco le glico selci'a be ro valsi
-      pe vo'a poi smuni da to `B` pe `#1186` toi Verified by `browser/suite_editor.nim`.
-  .i lo cmavo be `NU` cu jmina le cmene be le klesi mu'u `event:` .e `fact:`
-  .i va'o lo nu ri du le cmene be pa linji poi ke'a vasru kei le linji cu jarco no cmene
-  .i le klani be lo lerfu pe pa cmene na zmadu `PHRASE_MOST` Verified by `browser/suite_editor.nim`.
-  .i zo ja'a .e pa cmavo be `MOI` poi na lidne pa namcu .e pa cmavo be `BAI` poi pa cmavo be
-      `SE` cu lidne ke'a cu jmina no selci'a Verified by `browser/suite_editor.nim`.
-  .i pa namcu valsi poi lidne pa cmavo be `MOI` gi'e na namcu lerfu cu jmina no selci'a ki'u lo nu
-      `each` pe `romoi` na smuni `last` Verified by `browser/suite_editor.nim`.
-  .i `se pi'o` cu na jarco `using` ki'u lo nu no ma'orgunma cu ponse lo smuni pe le liste
-  .i ro jorne valsi cu jmina le romoi valsi be le selci'a be vo'a mu'u `iff` to `#1186` toi
-  .i pa cmavo be `JOI` cu jmina le mulno selci'a be vo'a Verified by `browser/suite_editor.nim`.
-  .i `A` pe `#1186` cu se cuxna no da ki'u lo nu ri jarco no selci'a
-  .i `C` pe `#1186` cu se cuxna no da ki'u lo nu ri vimcu zo na .e lo bridi poi zo gi'e lidne ke'a
-  .i pa namcu cu jarco le selci'a be ro valsi pe vo'a Verified by `browser/suite_editor.nim`.
-  .i zo klama .e lu se klama li'u cu jarco pa smuni ki'u lo nu lo cmavo be `SE` na galfi le smuni
+  .i ro linji poi vasru le se cuxna cu jarco le klesi .a le cmene be vo'a
+      Verified by `browser/suite_editor.nim`.
+  .i pa klesi cu stali ro linji poi ponse ke'a ki'u lo nu ri jarco lo klesi be pa linji po'o
   .i le batke po'u `Role` .a `Alt+M` cu rinka lo nu ro linji cu jarco le klesi be vo'a
-  .i ro linji poi ponse lo smuni cu jarco ri ca lo nu no da cu se cuxna to `#1186` toi
-  .i ku'i va'o lo nu ro linji cu jarco le klesi be vo'a kei no linji cu go'i
-      Verified by `browser/suite_editor.nim`.
+  .i ku'i va'o lo nu ro linji cu jarco le klesi be vo'a kei no linji cu jarco pa cmene ca lo nu no
+      da cu se cuxna Verified by `browser/suite_editor.nim`.
   .i pa linji poi pagbu re linji be le se ciska cu ponse pa cmene po'o bu'u le linji poi le pagbu
       be ke'a cu traji lo ka clani Verified by `browser/suite_editor.nim`.
   .i se ki'u bo lo cmene na se cpana lo cmalu pagbu poi zvati lo fanmo be lo linji
