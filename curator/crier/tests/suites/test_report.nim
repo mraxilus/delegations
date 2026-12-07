@@ -446,6 +446,30 @@ suite "Optional parts":
     ]  # window opens at rune 72, so 9 runes of first span show, and second span none
 
 
+  test "window cuts each span at its right edge, and drops other span past it whole":
+    let
+      long = "x".repeat(100) & "y" & "z".repeat(100)
+      right = Notice(
+        path: "a.nim", line: 1, column: 101, span: 1, rule: "r", summary: "s", source: some(long),
+        spans_secondary: @[
+          Span(column: 150, span: 40, label: "right"), Span(column: 170, span: 5, label: "past"),
+        ],
+      )
+      wide = Notice(
+        path: "a.nim", line: 1, column: 101, span: 100, rule: "r", summary: "s",
+        source: some("x".repeat(100) & "y".repeat(100) & "z".repeat(100)),
+      )
+    check right.render(Form.Terminal).splitLines[^3 .. ^1] == @[
+      "     1 │ …" & "x".repeat(20) & "y" & "z".repeat(59) & "…",
+      "       │ " & ' '.repeat(21) & "─" & ' '.repeat(48) & "┄".repeat(11),
+      "       │ " & ' '.repeat(70) & "right",
+    ]  # window shows runes 81 to 160, so 11 runes of first span show, and second span none
+    check wide.render(Form.Terminal).splitLines[^2 .. ^1] == @[
+      "     1 │ …" & "x".repeat(20) & "y".repeat(60) & "…",
+      "       │ " & ' '.repeat(21) & "─".repeat(60),
+    ]  # primary of 100 runes stops at right edge of window
+
+
   test "second span marks nothing beside finding of no column, or where it names no column":
     let
       bare = Notice(
