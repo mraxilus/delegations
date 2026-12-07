@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 237d62992298dca8 |
+| Rules   | 34add37fbc34d4fb |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | 5d224c28a1dc85af24411867bb2e446e07115bac |
 
@@ -2130,7 +2130,7 @@ So `nim r koch check` stays green as one command over a changed set that spans p
   compiler. CI installs the pin of each project in a job of its own.
 
 - What stays in audit is the policy of this repository (CURATOR.md duty 8). That is
-  `checkPin`, `checkDriver`, `checkKnoller` and `versionWorkflow`, with the constants of the
+  `checkPin`, `checkDriver`, `checkPinImported` and `versionWorkflow`, with the constants of the
   driver and of the workflow. `missing` stays too, because it returns the `Finding` of audit, and
   knoller returns none.
 - Resolution lives in knoller, because the `knoller` command takes the compiler of a pin as well.
@@ -2346,9 +2346,9 @@ passes. The compiler tries a bare name in the folder of its source first, so onl
 `./` or `../` leaves a project.
 
 - The checker is the one exception, as the Architect ruled on D1 of #927. Root `koch.nim`,
-  `curator/audit` and `curator/knoller` build as one program from each checkout, and the audit
-  imports knoller by path. An import between those two projects stands (`PROJECTS_CHECKER`). An
-  import from either into any other project is a finding, as any other.
+  `curator/audit`, `curator/knoller` and `curator/crier` build as one program from each checkout.
+  An import by path among them stands (`PROJECTS_CHECKER`). An import from any of them into
+  another project is a finding, as any other.
 - A line takes one finding for each project that it reaches, so a bracket of modules is one.
 - Verified by `nim r koch check-files` over the whole tree at `853a986af`, 2026-11-15: 0 findings.
   On a copy of `d565311c8^1`, which is `main` before #905, the check named 2 imports of knoller in
@@ -2917,30 +2917,30 @@ it gives no value (D2 a of #505). `toFinding` puts the article of the rule where
   `member-case` and `placeholder-letter`, and each cites one article.
 - Each message of the static pass cites its article, as `Line holds tab (X.1).` does.
 
-**The checker holds knoller as it holds itself, because koch compiles it.**
+**The checker holds knoller and crier as it holds itself, because koch compiles both.**
 
-- The rebuild key of `.claude/hooks.sh` holds the source and the nimble file of knoller. `git
-  rev-parse` prints the first path that HEAD lacks and then stops. So knoller comes last, its
-  source before its nimble file, and an older branch keeps a stable key. Verified by
-  `suites/test_hooks.nim`: a commit of the source of knoller alone builds the binary again. The
-  key of the koch of the merge holds the same paths (Merge with base).
-- A change to the source or the nimble file of knoller is a change of the checker. So it
-  reaches a branch through the merge that `koch check` judges, and drift names it not. It
-  selects knoller for test, and each project that imports knoller, as a folder that another
-  project imports does (Scoped checks). A change to a suite of knoller selects knoller alone.
-  Verified by `suites/test_plan.nim` and `suites/test_base.nim`.
-- Knoller pins the driver version, and `checkKnoller` reports a pin that differs. Verified by
-  `suites/test_toolchain.nim`.
-- The rule on dead exports reads the modules and suites of knoller too. Verified by
-  `suites/test_checker.nim`.
+- The rebuild key of `.claude/hooks.sh` holds the source and the nimble file of knoller, then of
+  crier. `git rev-parse` prints the first path that HEAD lacks and then stops. So the newest
+  project comes last, each source before its nimble file, and an older branch keeps a stable key.
+  Verified by `suites/test_hooks.nim`: a commit of the source of either alone builds the binary
+  again. The key of the koch of the merge holds the same paths (Merge with base).
+- A change to the source or the nimble file of either is a change of the checker. So it reaches a
+  branch through the merge that `koch check` judges, and drift names it not. It selects that
+  project for test, and each project that imports it, as a folder that another project imports
+  does (Scoped checks). So a change to crier selects audit and knoller too. A change to a suite
+  selects its own project alone. Verified by `suites/test_plan.nim` and `suites/test_base.nim`.
+- Each pins the driver version, and `checkPinImported` reports a pin that differs, as
+  `koch.imported-pin`. Verified by `suites/test_toolchain.nim`.
+- The rule on dead exports reads the modules and suites of each too. Both rules read one list,
+  `PROJECTS_IMPORTED`. Verified by `suites/test_checker.nim`.
 
 ## Findings
 
 **Each check of koch names its rule by an id, and each finding prints through the renderer of
-knoller.** `checks.nim` names each check, and its id is `koch.` and the slug of its name, as
+crier.** `checks.nim` names each check, and its id is `koch.` and the slug of its name, as
 `koch.commit-subject-width` (D4 a of #1002). One check holds one id, whatever messages it gives.
 A report of knoller keeps the id of its own rule (`toFinding`). `toNotice` reads a finding as a
-notice, which the renderer cuts into summary and actual (Renderer, in the record of knoller).
+notice, and `initNotice` cuts it into summary and actual (Renderer, in the record of knoller).
 
 - Each verb of koch that reports takes the terminal form at a terminal, and else the line form.
   `--form` forces either one, and `koch check` passes it on to the koch of the merge.
@@ -4757,10 +4757,10 @@ and impossible to see afterwards.
 and on pushes to `main`, each against its own base. The weekly run skips it, because that run names
 no base. `koch` fetches `buf` only where a folder needs it. The gate reads its verdict.
 
-**`test-windows` runs the suites of knoller on Windows, whenever `list-projects` names knoller.**
-Knoller runs on Windows and koch does not. So the job compiles and runs the suite file itself,
-with the options of its testament header, on the pin of `curator/audit`. The gate reads its
-verdict, and a run that names no knoller skips it.
+**`test-windows` runs the suites of knoller and crier on Windows, whenever `list-projects` names
+knoller or crier.** Knoller runs on Windows and koch does not, and knoller prints through crier. So
+the job compiles and runs each suite file itself, with the options of its testament header, on the
+pin of `curator/audit`. The gate reads its verdict, and a run that names neither skips it.
 
 - Rejected: `koch test` on Windows, which would port koch as well, where knoller alone runs there.
 - Cost: the job runs no `koch check-files`, so a rule of the static pass is held on Linux alone.

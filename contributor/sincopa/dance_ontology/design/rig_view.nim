@@ -12,8 +12,8 @@
 ##     own card of Reference, and clicking card puts it on stage.  Architect: lay
 ##     Reference and simulation side by side, with next and previous.
 ##   Data is read in place through `jsffi`, never copied into Nim values: every
-##     copy on JS backend is deep (STYLE.md), and this is read sixty times per
-##     second.
+##     copy on JS backend is deep (STYLE.md), and this is read each time stage is drawn: each
+##     step of play (`TICK`), and each drag, zoom, scrub and choice of entry.
 
 {.experimental: "strictFuncs".}
 
@@ -84,6 +84,7 @@ const
   WHOSE = [cstring"lead", cstring"follow"]
   AZIMUTH_START = 0.6  ## Turn camera round world's up at start, radians.
   ELEVATION_START = 0.18  ## Set camera's tilt above floor at start.
+  TICK = 40  ## Set milliseconds between two steps of play, which draw stage again.
 
 # Hold viewer's mutable state, which every handler reads and changes.
 #   Browser calls handlers with nothing of their own, so state lives here.
@@ -506,7 +507,7 @@ proc start() =
   window.addEventListener("resize", proc (event: Event) =
     size()
     thumbs())
-  discard window.setInterval(proc () = tick(), 40)
+  discard window.setInterval(proc () = tick(), TICK)
   choose(0)
   size()
   thumbs()

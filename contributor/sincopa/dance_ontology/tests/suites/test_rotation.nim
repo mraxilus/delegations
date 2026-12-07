@@ -10,6 +10,10 @@ import std/[options, os, sequtils, strutils, unittest]
 
 import ../../src/dance_ontology/[frame, rotation]
 
+const HALVES_NAMED = 4 * MOST_TURN
+  ## Bound sizes of turn naming law reads: twice widest landing, which is turn of `MOST_TURN` from
+  ##   stored twist of `MOST_TURN`.
+
 
 
 suite "Internal: Twist":
@@ -40,6 +44,31 @@ suite "Internal: Twist":
       turned = pair.turn(rotates(Dancer.Follow, 1))
     check turned.isSome
     check turned.get.turn(rotates(Dancer.Follow, -1)) == some(pair)
+
+
+  test "each size of turn takes a name of its own, with a half only where it has one":
+    # Landing of turn from stored twist of three halves reaches six halves, and page names it.
+    #   Red with sizes past three named as three, read 2026-12-06: four, five and six halves
+    #     each read `one and a half turns`.
+    var names: seq[string] = @[]
+    for size in 0..HALVES_NAMED:
+      for way in [1, -1]:
+        let name = turnName(size * way)
+        check name notin names or size == 0
+        check ("half" in name) == (size mod 2 == 1)
+        names.add name
+
+
+  test "a turn is named by its count of whole turns, then its half":
+    # Workbook's names to `MOST_TURN`, same form past it, digits past nine whole turns, and both
+    #   ends of `int`.
+    check sizeName(1) == "half a turn" and sizeName(2) == "one turn"
+    check sizeName(3) == "one and a half turns" and sizeName(4) == "two turns"
+    check sizeName(18) == "nine turns" and sizeName(20) == "10 turns"
+    check sizeName(low(int)) == "4611686018427387904 turns"
+    check sizeName(high(int)) == "4611686018427387903 and a half turns"
+    for whole in 2..HALVES_NAMED:
+      check sizeName(2 * whole + 1) == sizeName(2 * whole).replace(" turns", " and a half turns")
 
 
 
@@ -455,20 +484,13 @@ suite "Internal: What there is":
           check abs(over) > stood.armsCapacity(over)
 
 
-  test "held low on one hand, it is the arm that refuses first":
-    # Finding, read back out of offers: from `Left to left` held low
-    # turn is never refused by hold before arm has already had its say.
-    let low = fromKey("l-.").get.rest
-    var arm_first = 0
-    for offer in turnsOffered(low):
-      if offer.refused == some(Refusal.Arm):
-        inc arm_first
-    check arm_first == 0
-    # Because arm's block is not refusal here -- it is what makes full
-    # turn into lock.  What refuses is hold, at one-and-a-half.
-    for offer in turnsOffered(low):
-      if abs(offer.to.twist) == 3:
-        check offer.refused == some(Refusal.Hold)
+  test "held low on one hand, the hold refuses and the arm never does":
+    # Finding, read back out of offers from `Left to left` held low: arm's block makes full turn
+    #   into lock, not refusal, so arm refuses nothing.  What refuses is hold, at three halves.
+    let offers = turnsOffered(fromKey("l-.").get.rest)
+    check offers.allIt(it.refused != some(Refusal.Arm))
+    let widest = offers.filterIt(abs(it.to.twist) == 3)
+    check widest.len > 0 and widest.allIt(it.refused == some(Refusal.Hold))
 
 
 const RULED: array[Seen, array[Seen, string]] = [
@@ -542,7 +564,9 @@ suite "Internal: Facings":
 
 
   test "twist cannot tell Face-to-face from Back-to-back, so a facing needs both turns":
-    # Twist is follow's turn less lead's: same for both states below.
-    let (face, back) = ([0, 0], [2, 2])
-    check face[1] - face[0] == back[1] - back[0]
+    # Twist is follow's turn less lead's, so half turn each stores same twist as none.
+    let (face, back) = ([0, 0], [2, 2])  # Quarter turns of each, from Face-to-face.
+    check FRAMES[0].rest.stored(Turn(turns: [face[0] div 2, face[1] div 2])) ==
+        FRAMES[0].rest.stored(Turn(turns: [back[0] div 2, back[1] div 2]))
+    check FRAMES[0].rest.stored(Turn(turns: [0, 1])) != FRAMES[0].rest.stored(Turn(turns: [0, 0]))
     check facing(seenAfter(face)) != facing(seenAfter(back))

@@ -95,6 +95,7 @@ Every rule below serves it:
 | `curator/probe/` | Domain-neutral worked example of the project shape | curator |
 | `curator/knoller/` | Fixers and checks of style, for any repository | curator |
 | `curator/assayer/` | Runner of each test file under each configuration, in parallel | curator |
+| `curator/crier/` | Renderer of each finding, in two forms, for any tool | curator |
 | `curator/<project>/` | Any other curator project, same shape | curator |
 | `contributor/README.md` | Contributor root index | curator |
 | `contributor/<domain>/README.md` | Domain name and theme | curator |
@@ -192,8 +193,8 @@ and the shared allowance. This section adds only what differs for a curator.
 
 2. **Merge-process change.** Anything that a pull request passes through is the merge
    process. That is the workflows, `koch.nim`, `.gitignore`, `.gitattributes`,
-   `curator/audit/src/`, `curator/knoller/src/`, the branch grammar in `domains.nim`, the
-   stamp, and the matrices that `list-projects` emits.
+   `curator/audit/src/`, `curator/knoller/src/`, `curator/crier/src/`, the branch grammar in
+   `domains.nim`, the stamp, and the matrices that `list-projects` emits.
 
    Test it on the process itself, in three legs:
 
@@ -245,7 +246,7 @@ and the shared allowance. This section adds only what differs for a curator.
    `curator/<project>/<name>`, with the full project shape from `CONTRIBUTOR.md`.
    `curator/probe` is the worked example. A project that opens by moving code out of another
    project opens on a root branch, `curator/<name>`, because the move writes outside the new
-   folder. `curator/knoller` opened that way.
+   folder. `curator/knoller` and `curator/crier` opened that way.
 
 8. **Toolchain.** Each project pins its own compiler, and a bump of that pin is the work of
    that project. `NIM_VERSION` in each workflow that installs a compiler is the version that
@@ -260,13 +261,17 @@ and the shared allowance. This section adds only what differs for a curator.
    project then reads its lag in `koch check`, and moves its own pin as `GUIDE.md`, Toolchain,
    asks.
 
-   `curator/knoller` pins the same version, because the checker imports it by path, and
-   `toolchain.nim` fails the audit where it disagrees. A sibling imported by path is not a
-   package, so it needs no lock. Its pin moves with the pin of `curator/audit`.
+   `curator/knoller` and `curator/crier` pin the same version, because the checker imports each
+   by path, and `toolchain.nim` fails the audit where one disagrees. A sibling imported by path is
+   not a package, so it needs no lock. Each pin moves with the pin of `curator/audit`.
 
-   Knoller and assayer serve other repositories too. So no rule of either reads a detail of this
-   repository, and neither needs a checkout of it to build. Koch passes in what a rule needs, as
-   it passes the words of the glossaries.
+   Knoller, crier and assayer serve other repositories too. So no rule of any of them reads a
+   detail of this repository. Koch passes in what a rule needs, as it passes the words of the
+   glossaries.
+
+   Crier needs no checkout of this repository to build. Knoller reaches the umbrella of crier by
+   a relative path. So knoller and assayer build from a clone of the whole repository, as Atlas
+   makes it. A copy of the folder of knoller alone does not build.
 
    `curator/audit/PROVENANCE.md`, Toolchain, says how koch serves every other pin. What koch
    does not serve, `nim r koch list-packages` prints: the packages of koch itself, and those
@@ -516,10 +521,12 @@ and the mark of the `pre-push` hook read the checkout itself. `curator/audit/PRO
 Merge with base, gives the design.
 
 `check` costs minutes whenever a changed project carries a `drive` verb. It then builds the
-page of that project and drives a real browser, exactly as the runner does. A change to
-`koch.nim`, to `koch.nim.cfg` or to `curator/audit/src/` selects `curator/audit` alone,
-because its suites are what read them.
-A change to the source or the nimble file of `curator/knoller` selects `curator/audit` too.
+page of that project and drives a real browser, exactly as the runner does.
+
+A change to `koch.nim`, to `koch.nim.cfg` or to `curator/audit/src/` selects `curator/audit`
+alone, because its suites are what read them.
+A change to the source or the nimble file of `curator/knoller` or `curator/crier` selects
+`curator/audit` too. A change to crier also selects knoller, which imports it.
 So a change to the checker never compiles a contributor project. Budget for the projects your
 branch touches, and for no others.
 
@@ -527,7 +534,7 @@ The checker holds itself to rules of its own, in `checker.nim`, because it check
 project and nothing checked it:
 
 - A routine exported and named by no other module and no suite is a finding. This holds in
-  `curator/knoller` too, because the checker imports it.
+  `curator/knoller` and `curator/crier` too, because the checker imports them.
 - A check module without `tests/suites/test_<module>.nim` is a finding.
 - The verbs that koch dispatches, the verbs that its usage text lists, and the rows of the
   table above are one set named three times. Any two that differ are a finding.
@@ -536,7 +543,7 @@ project and nothing checked it:
 - A `koch <verb>` written as a command, outside contributor code, must name a verb that koch
   dispatches. A stale one is a finding.
 
-A finding prints through `knoller/report`, in the two forms of STYLE.md §3, and the exit code
+A finding prints through `crier`, in the two forms of STYLE.md §3, and the exit code
 is 1. A hook and a log take the line form, where help stands last:
 
 ```text

@@ -2,7 +2,7 @@
 #   Standard library only: model derives what project exists to understand (II.8), and body
 #   simulation shares nothing with it on purpose.
 
-version = "0.1.2"
+version = "0.1.3"
 author = "Emmanuel M. Smith"
 description = "Executable ontology of partner dance frames, with drawings, the Explorer and body " &
     "simulation."

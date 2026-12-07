@@ -107,16 +107,19 @@ suite "Imports by path":
 
 
   test "import among projects of checker stands, and checker reaching any other is finding":
-    # Root `koch.nim`, audit and knoller build as one program from each checkout, and audit
-    #   imports knoller by path; each other path stays finding, from checker too.
+    # Root `koch.nim`, audit, knoller and crier build as one program from each checkout; audit
+    #   imports knoller, and both import crier, by path; each other path stays finding, from
+    #   checker too.
     let tree = @[
       entry(SOURCE_CHECKER & "/plan.nim", "import ../../knoller/src/knoller\n"),
       entry(DIRECTORY_AUDIT & "/tests/suites/test_x.nim", "import ../../../knoller/src/knoller\n"),
       entry(DIRECTORY_KNOLLER & "/src/knoller/x.nim", "import ../../../audit/src/findings\n"),
+      entry(SOURCE_CHECKER & "/findings.nim", "import ../../crier/src/crier\n"),
+      entry(DIRECTORY_KNOLLER & "/src/knoller/y.nim", "import ../../../crier/src/crier\n"),
       entry(SOURCE_CHECKER & "/probing.nim", "import ../../probe/src/probe\n"),
       entry("koch.nim", "import ./curator/audit/src/audit\nimport ./curator/probe/src/probe\n"),
     ]
-    check PROJECTS_CHECKER == [DIRECTORY_DRIVER, DIRECTORY_KNOLLER]
+    check PROJECTS_CHECKER == @[DIRECTORY_DRIVER, DIRECTORY_KNOLLER, DIRECTORY_CRIER]
     check tree.found == @[(SOURCE_CHECKER & "/probing.nim", 1)]  # `koch.nim` is in no project
     check tree.checkImportsProject[0].brief.endsWith("got `" & PROBE & "`" & HELP)
     check tree.checkImportsProject.anyIt(it.rule == "koch.project-import")

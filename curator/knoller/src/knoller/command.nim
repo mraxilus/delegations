@@ -13,9 +13,9 @@
 ##     its stderr read apart from paths, so warning never glues to first of them (`runGit`).
 ##   Nimble file whose copy `atlas.lock` beside it holds is passed over (`nimblesLocked`).
 ##   Fix writes only file that changes; `--check` writes none, and reports each change due.
-##   Each finding takes one group (`report.nim`, #1127): rewrite is `auto`; finding left, as
-##     every check of knoller reads fixed text (`checkSource`), static pass's among them, is
-##     `manual`; fence naming each rule broken inside it with count and first line, so no fenced
+##   Each finding takes one group (`report.nim` of crier, #1127): rewrite is `auto`; finding
+##     left, as every check of knoller reads fixed text (`checkSource`), static pass's among them,
+##     is `manual`; fence naming each rule broken inside it with count and first line, so no fenced
 ##     line goes unseen (`checkFenceHeld`), debug output, which no fix removes (`warnDebug`),
 ##     and pass or prover that resolved none, are `note`. Rename refused folds into finding of
 ##     its rule at its line, reason as its help, so problem prints once and counts once.
@@ -81,10 +81,11 @@ import std/[
   algorithm, options, os, osproc, parseopt, sequtils, sets, streams, strutils, tables, terminal,
 ]
 from std/unicode import runeSubStr
+import ../../../crier/src/crier
 import ./[
   chain, compilers, configurations, conversions, cuts, edits, fences, idioms, landmarks, markers,
-  messages, names, packages, parentheses, pins, pools, proofs, purity, report, reports, rewrites,
-  rules, staging, symbols, views,
+  messages, names, packages, parentheses, pins, pools, proofs, purity, reports, rewrites, rules,
+  staging, symbols, views,
 ]
 
 

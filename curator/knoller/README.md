@@ -208,11 +208,12 @@ N findings in M files: A fixed, B manual, C notes; U files unsettled.
 
 With `--check`, each `fixed` reads `to fix` in a row, and `auto` in the sentence.
 
-A finding prints through the renderer `report.nim`, in a form of STYLE.md §3. The terminal form
-shows the line as given, and the line form takes one line for each finding. `--form:terminal` or
-`--form:line` forces one form. Color shows at a terminal alone, and `NO_COLOR` set to any text
-turns it off. The location is bold, the rule is dim, `actual` is red and `expect` green, and the
-label `help` is cyan. One finding reads as follows in the terminal form:
+A finding prints through the renderer of `curator/crier`, in a form of STYLE.md §3. The terminal
+form shows the line as given, and the line form takes one line for each finding.
+`--form:terminal` or `--form:line` forces one form. Color shows at a terminal alone, and
+`NO_COLOR` set to any text turns it off. The location is bold, the rule is dim, `actual` is red
+and `expect` green, and the label `help` is cyan. One finding reads as follows in the terminal
+form:
 
 ```text
 a.nim:8:101  line-width

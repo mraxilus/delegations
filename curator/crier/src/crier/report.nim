@@ -27,8 +27,9 @@
 ##   Rewrite is no finding of line form, so its caller keeps its one line there.
 ##   Renderer stays pure: caller reads terminal, flag and `NO_COLOR`, and passes what they say
 ##     (`formOutput`, `isColored`), as color shows in terminal form on terminal alone.
-##   Column and span count runes, as width of line counts them (`form.nim`); control character
-##     of source line prints as its picture, one rune wide, so marker stays under its rune.
+##   Column and span count runes, as width of line counts them (`form.nim` of knoller);
+##     control character of source line prints as its picture, one rune wide, so marker stays
+##     under its rune.
 ##   Source line past `WIDTH_SOURCE` runes shows window around span, each cut edge marked `…`,
 ##     since finding of width names line of hundreds of runes, and terminal wraps it.
 ##   Terminal form quotes value that is empty, or whose edge or control character would hide in

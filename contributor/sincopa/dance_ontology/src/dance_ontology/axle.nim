@@ -54,7 +54,7 @@ func centre*(stood: FrameState, twist: HalfTurns): (int, int) =
   (axleWidth() div 2 + twist * STEP, AXLE_Y)
 
 
-func placed(stood: FrameState, twist: HalfTurns): HalfTurns =
+func placed*(stood: FrameState, twist: HalfTurns): HalfTurns =
   ## Get where twist from this frame stands along axle.
   ##   Twist itself, but for hold that keeps orientation alone (`isKeepingTwist`), which
   ##     stands at orientation it keeps: couple who turn for ever stand at two places.

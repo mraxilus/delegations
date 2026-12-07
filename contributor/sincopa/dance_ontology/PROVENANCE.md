@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 237d62992298dca8 |
+| Rules   | 34add37fbc34d4fb |
 | Pruned  | f07b7566aac6619f19090f8341936158bf0e9800 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
@@ -614,6 +614,16 @@ drawn element with such a tag, as `path` and `line`. A reader that takes one for
 for its closing tag. It finds the closing tag of the next paragraph, and so skips that paragraph.
 Verified by `suites/test_plain.nim`, which reads prose off markup with a known count.
 
+**A sentence of a page closes where a sentence of Markdown closes.** One rule, `isClosing`, reads
+both. A stop after a letter, a digit, a bracket or a mark closes. The rule steps over a closing
+quote and emphasis first. A reader that closes at a bare stop alone runs a quoted rule and the
+sentence after it together.
+
+The tag of an element inside a line (`INLINE`) reads as no space. Any other tag reads as a space, as
+a browser lays them out. So a stop after `</b>` closes the word it follows, and never counts as a
+word. Verified by `suites/test_plain.nim`. It fails on a quoted rule read as one sentence. It also
+fails on `b`, `code`, `i` or `span` read as a space, and on `<br>` read as none.
+
 **The sentences that the Explorer and the rig viewer write in the browser are counted.** No page on
 disk carries those sentences as prose, so `test_marks` reaches none of them. `test_said.nim` reaches
 both, on the JS target, because both pages import `std/dom`.
@@ -659,8 +669,9 @@ changed word, a missing rule and a missing quotation.
 **The reader of Markdown is copied from the check, and not imported.** A suite compiled against the
 check of the curator would break whenever the curator changed that check. Duty 3 forbids the
 curator to do that to a project. The cost is two copies that must agree. Verified against the check
-on nine documents of the repository: the two agree on all 1158 blocks and all 2746 sentences. Six
-laws in `test_plain.nim` hold the copy, and each was broken on purpose and caught its own break.
+on nine documents of the repository: the two agree on all 1158 blocks and all 2746 sentences. The
+laws of the suite `Internal: Prose off Markdown` in `test_plain.nim` hold the copy, and each was
+broken on purpose and caught its own break.
 
 **`simulation/README.md` points at this record and at `rig.nim`, and does not say the model again.**
 A second account of the model goes stale when the design moves. Verified by reading each claim that
@@ -669,9 +680,13 @@ A second account of the model goes stale when the design moves. Verified by read
 **No string a page shows says a gendered word for a dancer.** The glossary rejects one for each
 dancer, and `test_glossary.nim` reads that ruling rather than restates it. It holds every string
 literal of `design`, `app`, `simulation` and `src`, and the page this project writes by hand, the
-shell of the Explorer. A literal that a colon follows is a key of recorded data, so the check steps
-over it. Verified by `suites/test_glossary.nim`, which fails on a page string such as `her arm` or
-`his reach`.
+shell of the Explorer. The suite fails where one of those folders is missing, so it cannot pass on
+no literals. Verified by `suites/test_glossary.nim`, which fails on a page string such as `her arm`
+or `his reach`.
+
+The suite reads each literal as Nim's own parser does, and takes the label of a case branch as text.
+A literal that opens a pair of a table, as `{"stamp": …}`, is a key, so the check steps over it. The
+cost: a gendered word written as a key passes.
 
 **No string a page shows calls a page by a word that the glossary rejects for it.** The glossary
 rejects validator, app, demo and viewer for the Explorer, and card review and review page for the
