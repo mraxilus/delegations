@@ -46,8 +46,8 @@ suite "Internal: The axle":
           (curr_x, curr_y) = centre(stood, places[i])
         check curr_x > prev_x  # Laid out in order they are turned into.
         check prev_y == curr_y  # One line, one row.
-        if gap == 0: gap = (curr_x - prev_x) div (places[i] - places[i-1])
-        check curr_x - prev_x == gap * (places[i] - places[i-1])
+        if gap == 0: gap = (curr_x - prev_x) div int(places[i] - places[i-1])
+        check curr_x - prev_x == gap * int(places[i] - places[i-1])
 
 
   test "the couple stand on one frame state, and each landing is drawn as its turns say":
@@ -103,7 +103,7 @@ suite "Internal: The axle":
         if name notin told:
           told.add name
     let ways = told.filterIt(it.split(' ')[^1] in ["clockwise", "anticlockwise"])
-    check ways.len == 2 * MOST_TURN  # Every size of turn, either way.
+    check ways.len == 2 * int(MOST_TURN)  # Every size of turn, either way.
     check told.filterIt(it notin ways) == @["half a turn"]
     for name in told:
       let words = name.split(' ')
@@ -120,6 +120,6 @@ suite "Internal: The axle":
       let stood = target.heldAbove
       checkpoint stood.key
       case target.countHolds
-      of 1: check standing(stood) == @[0, 1]
+      of 1: check standing(stood) == @[0'ht, 1'ht]
       of 2: check standing(stood).len == (if target.isOverlapping: 6 else: 7)
       else: discard

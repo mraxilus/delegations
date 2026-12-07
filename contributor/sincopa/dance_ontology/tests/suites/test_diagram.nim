@@ -102,17 +102,17 @@ suite "Internal: The picture":
     for target in FRAMES:
       if target.countHolds == 0:
         continue
-      let facing = renderFrame(target, 0)
-      check renderFrame(target, 2) == facing
-      check renderFrame(target, -2) == facing
-      check renderFrame(target, 1) != facing
+      let facing = renderFrame(target, 0'ht)
+      check renderFrame(target, 2'ht) == facing
+      check renderFrame(target, -2'ht) == facing
+      check renderFrame(target, 1'ht) != facing
       # Half turn each way lands follow in same place, so two pictures
       # agree wherever nothing crosses.  Frame holding both hands and
       # saying nothing about over and under is one case they cannot:
       # turning makes its two connections cross, and which of them ends
       # up over is exactly what direction of that turn leaves behind.
       let is_undecided = target.countHolds == 2 and target.over.isNone
-      check (renderFrame(target, 1) != renderFrame(target, -1)) == is_undecided
+      check (renderFrame(target, 1'ht) != renderFrame(target, -1'ht)) == is_undecided
 
 
   test "a connection is drawn in its two hands' own colours":
@@ -152,11 +152,11 @@ suite "Internal: The picture":
     # their orientation, and what varies is where it points rather than
     # whether it is there.  Both dancers get one, always.
     for target in FRAMES:
-      for twist in [-3, -2, -1, 0, 1, 2, 3]:
+      for twist in -3'ht..3'ht:
         check renderFrame(target, twist).count("<polyline") == 2
       # And turning shows, in every frame -- including `free`, which
       # old drawing could not tell apart from itself turned.
-      check renderFrame(target, 1) != renderFrame(target, 0)
+      check renderFrame(target, 1'ht) != renderFrame(target, 0'ht)
 
 
   test "the pictures fix no colour of their own":

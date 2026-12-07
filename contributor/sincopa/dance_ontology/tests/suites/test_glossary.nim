@@ -346,7 +346,8 @@ suite "Internal: The report speaks glossary":
     ##     where model counts quarters to dancer's right.
     for (wound, _, said) in rungs:
       let
-        turned = [rotation.Dancer.Lead: 0, rotation.Dancer.Follow: -(wound div 25)]
+        turned = [rotation.Dancer.Lead: rotation.QuarterTurns(0),
+            rotation.Dancer.Follow: rotation.QuarterTurns(-(wound div 25))]
         want = rotation.facing(rotation.seenAfter(turned))
       check said == want.name
 
