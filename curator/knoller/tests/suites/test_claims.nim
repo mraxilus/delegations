@@ -473,6 +473,19 @@ suite "Claims":
     ]
 
 
+  test "backtick run that no line of its paragraph closes masks rest of its own line alone":
+    # Case as found (review of #1213): `` `` `` reads empty; `` at line 229 of `reports.nim`, and
+    #   `` `Verified by \`x.nim\`` `` at line 41 of `provenance.nim` of `curator/audit`, at
+    #   `6644fee7f`, each open run no line closes, which then hid each line after it.
+    check "## Keep ``a and\n##   b.nim then\n##   c.nim now.\n".found == @[
+      (2, bare("path", "b.nim")),
+      (3, bare("path", "c.nim")),
+    ]
+    check "## Skip '`' char of literal.\n##   Read b.nim then.\n".found == @[
+      (2, bare("path", "b.nim")),
+    ]
+
+
   test "run of backticks closes at next run of its length, as CommonMark reads it":
     check "## Keep ``# Used in `x.nim` and y.nim`` as is.\n".isSettled
     check "## Keep ``a`` and b.nim.\n".found == @[
