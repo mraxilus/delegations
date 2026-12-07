@@ -96,13 +96,13 @@ type  #  Define label and handle of object, scene, operation, preview, saved obj
     geometries: array[OBJECTS_MAX, Multivector]  ## Store per-handle geometry.
     labels: array[OBJECTS_MAX, Label]  ## Store per-handle display label.
     inks: array[OBJECTS_MAX, Ink]  ## Store per-handle palette entry.
-    radii: array[OBJECTS_MAX, float]  ## Store per-handle drawn radius, in world units;
-      ##   see `radiusAt`.
+    radii: array[OBJECTS_MAX, float]  ## Store per-handle drawn radius, in world units.
+      ##   See `radiusAt`.
       ##   Read only for point: line and plane take their size from camera and horizon.
     are_visible: array[OBJECTS_MAX, bool]  ## Mark per-handle visibility.
     are_alive: array[OBJECTS_MAX, bool]  ## Mark per-handle occupancy; false where handle is free.
-    borns: array[OBJECTS_MAX, float]  ## Store per-handle moment object was added,
-      ##   for appear animation.
+    borns: array[OBJECTS_MAX, float]  ## Store per-handle moment object was added.
+      ##   Appear animation reads it.
       ##   Not written to scene file, since clock reading means nothing across runs.
       ##   Loaded object is stamped all same, so file replays own construction.
       ##     See `bornReplaying`.
@@ -171,10 +171,10 @@ type  #  Define label and handle of object, scene, operation, preview, saved obj
     ##   build can make yet.
     ink_ordinal*: int  ## Give palette index, as writing version's `Ink` numbered it.
     is_visible*: bool  ## Tell whether object was hidden when saved.
-    label*: string  ## Display label, decoded from file's UTF-8 bytes.
+    label*: string  ## Give display label, decoded from file's UTF-8 bytes.
     geometry*: Multivector  ## Hold object itself, one coefficient per basis term.
-    radius*: float  ## Carry drawn radius, in world units; `RADIUS_OBJECT_DEFAULT`
-      ##   before version 4.
+    radius*: float  ## Carry drawn radius, in world units.
+      ##   `RADIUS_OBJECT_DEFAULT` before version 4.
 
   OperationMemory* = object  ## Define memory of operation last applied, one per arity.
     ##   Picker opens on what reader last reached for.

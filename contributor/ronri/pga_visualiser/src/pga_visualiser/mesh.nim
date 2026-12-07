@@ -182,7 +182,7 @@ const  #  Convert configured extent of plane and length of animation to floats.
   ANIMATION_SECONDS* = float(ANIMATION_MILLISECONDS) / 1000.0
     ## Convert configured duration to seconds `animationProgress` works in.
 
-const  #  Scale lattice and horizon, cut ribbons at guard, and fix opacity and mute of colour.
+const  #  Set size of lattice and horizon, cut ribbons at guard, and fix opacity and mute of colour.
   SIZE_CELL_GRID* = 10.0
     ## Set lattice's cell size, in world units, at every reach.
     ##   One size: grid stepping its cell with reach re-scaled plane silently under
@@ -381,7 +381,7 @@ type  #  Define palette, outcome, uploaded records and their meshes, and scale o
     corner_min*, corner_max*: (float, float)
       ## Place opposite corners, in fractions of turned view's own half extents, across and up.
     step_across*, step_up*: (float, float)
-      ## View fractions one turned fraction across, or up, moves by; they place box on view.
+      ## Give view fractions one turned fraction across, or up, moves by; they place box on view.
 
   DomeRecord* = object  ## Define one whole-sky sphere exactly as it is uploaded.
     ##   Dome vertex shader's input, not vertex.
@@ -465,7 +465,7 @@ type  #  Define palette, outcome, uploaded records and their meshes, and scale o
     extent_furniture*: float  ## Measure how far lattices and world axes extend.
       ##   Tied to orbit distance via `extentFurnitureFor`, twenty of them, so furniture reads
       ##     as reaching indefinitely at any zoom and its cell follows reader, not scene.
-    origin*: Position  ## View origin, as world position: point every place of frame is about.
+    origin*: Position  ## Give view origin, as world position: point every place of frame is about.
       ##   Camera's own, which follows eye every frame; see `camera.moveOriginView`.
       ##   Reader of world place reads it about this, once (`euclid.toView`).
     eye*: Position  ## Place camera's eye position about `origin`, horizon geometry is anchored to.
@@ -480,7 +480,7 @@ type  #  Define palette, outcome, uploaded records and their meshes, and scale o
     depth_near*: float  ## Give camera's near clip distance, depth is clamped at.
       ##   Nothing nearer is drawn, and without clamp segment past eye reads negative depth and
       ##     turns ribbon inside out.
-    depth_log*: float  ## Scale depth's logarithm maps by; see `camera.depthClip`.
+    depth_log*: float  ## Give scale depth's logarithm maps by; see `camera.depthClip`.
 
   RibbonPiece* = object
     ## Define one ribbon segment, fully resolved: where it runs, and colour of each end.

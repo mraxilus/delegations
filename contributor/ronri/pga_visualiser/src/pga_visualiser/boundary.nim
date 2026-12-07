@@ -78,7 +78,7 @@ type  #  Define rigid motion, and what crossing tally counts.
 
 #[ Read Tally ]#
 
-var  #  Guard and count points read back out of algebra, and motors lifted into it.
+var  #  Count points read back out of algebra, and motors lifted into it, behind gate.
   IS_COUNTING_POINTS_READ = false
     ## Say whether anyone reads how many points `pointFrom` reads back out of algebra.
     ##   Mutable global because it is instrument, as `timings.IS_TALLYING` is: gated on its
@@ -121,7 +121,7 @@ proc countLifts*(): int = COUNT_LIFTS
 
 #[ Crossing Tally ]#
 
-var  #  Guard and count values crossing boundary each way.
+var  #  Count values crossing boundary each way, behind gate.
   IS_COUNTING_CROSSINGS = false
     ## Say whether anyone reads how many values cross boundary each way.
     ##   Instrument, gated on its reader as `IS_COUNTING_POINTS_READ` is, at same closed cost.

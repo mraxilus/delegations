@@ -98,7 +98,7 @@ func isRounding*(m: Multivector, scale: float): bool =
 
 #[ Classification Tally ]#
 
-var  #  Guard and count classifications, and horizon tests of watched multivector.
+var  #  Count classifications, and horizon tests of watched multivector, behind gate.
   IS_COUNTING_KINDS = false
     ## Say whether anyone reads how many times `kindInto` classifies multivector.
     ##   Mutable global because it is instrument, as `boundary.IS_COUNTING_POINTS_READ` is:

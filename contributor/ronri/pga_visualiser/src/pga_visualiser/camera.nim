@@ -164,7 +164,7 @@ const  #  Fix reference stance, and bounds of distance, lens, clip and framing.
 const
   TURN_SECOND* = 1.4  ## Set azimuth held arrow turns through per second, in radians.
   RISE_SECOND* = 1.1  ## Set elevation held arrow rises through per second, in radians.
-  FACTOR_DOLLY_SECOND* = 4.0  ## Orbit distance held key scales by per second, dollying out.
+  FACTOR_DOLLY_SECOND* = 4.0  ## Scale orbit distance by this per second of held key, dollying out.
     ##   Reciprocal dollies in, so second each way returns exactly.
     ##   Compounded as power of elapsed seconds, never multiplied per frame.
     ##     Per-frame scale would move 144 Hz reader more than twice as far as 60 Hz one.
@@ -218,7 +218,7 @@ type  #  Define matrix, camera with its frame, and aim, stance and ease that mov
     ##     Pivot is read off sight line at `depth_pivot`.
     ##     Orbit angles are read out rather than stored; see `azimuth` and `elevation`.
     ##     Rotor has no pole, so nothing clamps.
-    origin_view: Position  ## Place view origin, as world position, that `motor` is held about.
+    origin_view: Position  ## Give view origin, as world position, that `motor` is held about.
       ##   Private: `moveOriginView` and `placed` alone write it, and `originView` reads it.
       ##   World origin until first frame moves it, so camera built from world points reads
       ##     as world reads.
@@ -886,7 +886,7 @@ func lookCarrying*(camera: var Camera; held, under: Direction) =
 
 
 func radiusHeld*(camera: Camera; width, height: int; reach_selection: float): float =
-  ## Scale sphere about pivot that finger's orbit holds.
+  ## Set radius of sphere about pivot that finger's orbit holds.
   ##   Selection's own reach from pivot, so what is picked follows finger over its extent;
   ##   no smaller than `FRACTION_HELD_CANVAS` of short side at pivot's depth, so single
   ##   point still gives finger something to hold; inside `FRACTION_HELD_INSIDE` of

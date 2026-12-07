@@ -87,7 +87,7 @@ type  #  Define camera in both languages, kind and placement of drawable, and vi
   ViewBounds* = object  ## Define frustum points are tested against before emitting.
     ##   Everything `isPointInView` reads, derived once per frame by `camera.viewBoundsFor`.
     ##     Scalars and directions alone, so test allocates nothing per point (Art. VII.1).
-    origin*: Position  ## View origin, as world position, that `eye` is held about.
+    origin*: Position  ## Give view origin, as world position, that `eye` is held about.
       ##   Placement is world's, and test reads it about this; see `isPointInView`.
     eye*: Position  ## Mark where depth is measured from, about `origin`.
     forward*: Direction  ## Give sight axis, depth is measured along.

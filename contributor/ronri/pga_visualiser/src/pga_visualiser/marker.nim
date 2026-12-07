@@ -1265,7 +1265,7 @@ func markerRails(
 func radiusMarkerLoop*(
   centre: Position, scale: DrawExtent, placement: Camera, height: int, clearance = 0.0
 ): float =
-  ## Scale plane's marker circle so gap reads as `GAP_MARKER` pixels at disc's depth.
+  ## Set radius of plane's marker circle so gap reads as `GAP_MARKER` pixels at disc's depth.
   ##   Circle lies on plane, so clearance is world distance worth one pixel count at one
   ##   depth, disc's centre.
   ##     Elsewhere gap foreshortens as disc does; constant pixel ring would sit off plane
@@ -1636,7 +1636,7 @@ func markerFrame(width, height: int; progress, clearance: float; marker: var Mar
 
 #[ Shape Tally ]#
 
-var  #  Guard and count markers shaped.
+var  #  Count markers shaped, behind gate.
   IS_COUNTING_SHAPED = false
     ## Say whether anyone reads how many markers `markerFor` shapes.
     ##   Mutable global because it is instrument, as `boundary.IS_COUNTING_POINTS_READ` is:

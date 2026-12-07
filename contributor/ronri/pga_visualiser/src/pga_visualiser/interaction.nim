@@ -120,7 +120,7 @@ const  #  Fix timings, slops, wheel notch and reach of menu, for pointer and tou
     ##   Expected, not measured, as `PIXELS_NOTCH` is: three lines is usual scroll of one notch.
 
   PIXELS_MENU_REACH* = 76.0
-    ## Reach from menu's centre to centre of each of its four wedges.
+    ## Set reach from menu's centre to centre of each of its four wedges.
     ##   Wide enough that wedge clears cursor and object under it, and each is past WCAG
     ##   2.5.8's 24-pixel pivot once `PIXELS_MENU_DEADZONE` is subtracted.
     ##   Short enough to stay one wrist movement, since menu opens mid-drag.
@@ -323,13 +323,13 @@ type  #  Define words of drag, key and button, and state interaction holds betwe
     middle_last*: ScreenPosition  ## Record fingers' middle as orbit last carried it.
     reach*: float  ## Measure length one unit of free flight's slide stands for: mean reach of
       ##   places held.
-    solution*: array[4, float]  ## Free flight's last answer, which next solve starts from.
+    solution*: array[4, float]  ## Keep free flight's last answer, which next solve starts from.
     is_retaken*: bool  ## Tell whether fingers have passed slop, and places were held at reach.
       ##   Once, as fingers first close or part past slop; see `retakeClosing`.
 
   Interaction* = object  ## Define cursor, drag and press state held between frames.
-    is_enabled*: bool  ## Tell whether picking and overlay run at all;
-      ##   off during storyboard capture.
+    is_enabled*: bool  ## Tell whether picking and overlay run at all.
+      ##   Off during storyboard capture.
     cursor*: ScreenPosition  ## Record last known cursor position, in window pixels.
     index_hover*: Option[int]  ## Name object nearest cursor this frame, regardless of dragging.
     is_hover_backdrop*: bool  ## Tell whether hovered object is backdrop: horizon plane,
@@ -363,7 +363,7 @@ type  #  Define words of drag, key and button, and state interaction holds betwe
       ##     dragged.
       ##   Stated as still so default is false: press that never went through `beginPress` is
       ##     never mistaken for click.
-    hold*: Option[Hold]  ## Press maturing into selection, if one is in progress.
+    hold*: Option[Hold]  ## Track press maturing into selection, if one is in progress.
     is_over_target*: bool  ## Tell whether drag points at object that is not its source.
       ##   Distinct from `proposal` being none, which it also is over pair making nothing.
       ##     Those two want opposite feedback, neutral versus warning.
@@ -406,7 +406,7 @@ type  #  Define words of drag, key and button, and state interaction holds betwe
       ##   None in free flight.
     grip*: Option[GripFingers]  ## Hold two fingers' grip on what they touched, while both are down.
       ##   Taken by `gripFingers` as second lands, carried by `carryGrip`, dropped at lift.
-    origin_pan*: Position  ## View origin `point_pan` is held about, as world position.
+    origin_pan*: Position  ## Give view origin `point_pan` is held about, as world position.
       ##   View origin follows camera every frame while drag moves it, and point held about
       ##     world origin would land on world's step far out.
     speed_ship*: float  ## Set ship's own speed key flight climbs toward, in units per second.
@@ -425,8 +425,7 @@ type  #  Define words of drag, key and button, and state interaction holds betwe
       ##   Set so two keys held together compose without enumerating pairs.
       ##   Emptied by `releaseKeysAll` whenever view stops receiving key releases.
       ##     Key left here moves camera forever.
-    index_disengaged*: Option[int]  ## Pivot menu was let go of, while cursor is still over
-      ##   it.
+    index_disengaged*: Option[int]  ## Name pivot menu let go of while cursor is still over it.
       ##   Without it wheel re-opens on same object next frame, since `MenuArming.Always` is due
       ##     every frame over pivot.
       ##   Cleared moment hover reports anything else.
@@ -677,7 +676,7 @@ func ink*(choice: DragChoice): Ink =
 
 
 func offset(compass: Compass): tuple[x, y: float] =
-  ## Aim from menu's centre toward one wedge, one reach away, in screen pixels.
+  ## Give offset from menu's centre toward one wedge, one reach away, in screen pixels.
   ##   Screen y grows downward, so south is positive.
   case compass
   of Compass.North: (0.0, -PIXELS_MENU_REACH)

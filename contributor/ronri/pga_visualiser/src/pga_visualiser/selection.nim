@@ -24,8 +24,8 @@ import ./[marker, scene]
 
 type  #  Define picked handles, and clock of each selected object's pulse.
   Selection* = object  ## Define handles picked, in order they were picked.
-    handles: array[OBJECTS_MAX, int]  ## List picked handles, oldest pick first;
-      ##   first `count` are live.
+    handles: array[OBJECTS_MAX, int]  ## List picked handles, oldest pick first.
+      ##   First `count` are live.
     count: int  ## Count handles picked so far, <= `OBJECTS_MAX`.
     count_changes: int  ## Count how many times membership or order has changed; see `revision`.
 
