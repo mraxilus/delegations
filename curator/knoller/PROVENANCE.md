@@ -1979,8 +1979,9 @@ stands (`target`). So each doc that the fixer of one writes, the check of the ot
 - A next-line doc of several lines, or below a line that holds a `#` comment, stands one level in
   too. A trailing doc keeps the lines below it that continue it, at the column that the hand gave.
   The lexer joins each `##` line right below a doc into that doc, at any indent. So no move splits
-  such a doc, and that holds on the first line of a value over lines too. Verified by
-  `suites/test_declarations.nim`, with `nim jsondoc` of the compiler that builds it.
+  such a doc, and that holds on the first line of a value over lines too. Inside a body, such a
+  doc takes the next line whole (Marks of docs). Verified by `suites/test_declarations.nim`, with
+  `nim jsondoc` of the compiler that builds it.
 - A doc above a type, a field, a global binding or an enum member moves where missing doc writes
   it. It joins the line where it fits, else it takes the next line, one level in. A value over
   brackets takes it after its close.
@@ -2195,11 +2196,19 @@ place.
   body open no such body. The block of a call opens one, as `reach` reads it as a scope. Verified
   by `suites/test_declared.nim`.
 - Inside a body, the doc of a binding, a type, a field or an enum member takes the mark in the
-  position of its shape. Doc position gives the mark to a `##` doc there, with each line that the
-  lexer joins to it. Each move of such a doc writes the mark. Missing doc counts a doc after
-  the mark there, and writes `#  TODO: Document.` for a local type. Verified by
-  `suites/test_declarations.nim`, whose case is `read_other` of `tests/suites/test_hooks.nim` of
-  `audit`.
+  position of its shape. Doc position gives the mark to a one-line `##` doc there, where it stands.
+  Each move of such a doc writes the mark. Missing doc counts a doc after the mark there, and
+  writes `#  TODO: Document.` for a local type. Verified by `suites/test_declarations.nim`, whose
+  case is `read_other` of `tests/suites/test_hooks.nim` of `audit`.
+- A trailing doc of several lines there takes the next line, one level in, marked. STYLE.md §5
+  puts a doc there where the joined line does not fit. A `#` line below a trailing comment does not
+  join it, so a doc marked where it stood would read as two comments. Comment form would then close
+  its first line inside its sentence, as at line 1314 of `design/checks.nim` of `dance_ontology` at
+  `664bb39ab` (#1221). Verified by `suites/test_declarations.nim` and `suites/test_chain.nim`.
+  - On a line that opens a value over lines, the doc takes the first lines of that value. The
+    compiler accepts that source, as `nim jsondoc` shows in the test.
+  - A move whose doc line would pass `LINE_MAX` stays for hand. A code line already past it only
+    narrows, so its doc moves.
 - A `##` right below the doc of a routine joins that doc, and `nim doc` reads it there. So it stays
   the doc of the routine, and the hand splits it where it means another doc. Rejected: a move of
   it, which would change the page of the routine.
@@ -2989,6 +2998,18 @@ cites an article of its own (D1 c of #563).
 - In the first paragraph of a doc, a line at the summary step after a line that closes a sentence
   is a second summary. It moves two spaces past where the text of the summary starts, with the
   lines below it.
+- A line at the summary step after a second summary, while its sentence runs on, wraps that
+  sentence. It moves with the second summary, and so do the nuances below it. Left at the summary
+  step, it would read as a summary that runs on, and comment form would cut the sentence (#1221).
+- Verified by `suites/test_outlines.nim` and `suites/test_chain.nim`, and on a copy of
+  `dance_ontology` at `664bb39ab`, 2026-12-07. There `knoller --check` with `comment-form` and
+  `doc-summary` printed `606 findings in 69 files: 75 auto, 531 manual; 5 files unsettled` with
+  knoller 0.7.0. With knoller 0.7.1, it printed `571 findings in 69 files: 69 auto, 502 manual`.
+- On that copy, a driver reads each `.nim` file once. It prints each report of `checkClaims`, and
+  each `doc-summary` report of `checkOutlines`. It gives 581 findings with 0.7.0 and 571 with
+  0.7.1, and none that 0.7.0 does not give. The 10 dropped stand at a summary that ends its
+  sentence, as at line 58 of `rotation.nim`. Of the 500 summaries that still run on, none ends its
+  sentence.
 - After a line that runs on, the summary wraps at its own step. It stays for hand, since the hand
   alone knows where the sentence ends.
 - A paragraph after a blank `##` line can hold lines at the summary step. The header of a module
