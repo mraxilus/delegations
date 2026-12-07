@@ -434,6 +434,21 @@ suite "Claims":
       check kept.isSettled
 
 
+  test "backtick span left open runs on to next line of its paragraph":
+    check "## Hold cases in `curator/knoller/tests/\n##   test_names.nim`; read them.\n".isSettled
+    check "## Read `a`.\n##   Name `x\n##\n## Read b.nim.\n".found == @[
+      (2, period("`x")),
+      (4, bare("path", "b.nim")),
+    ]
+
+
+  test "run of backticks closes at next run of its length, as CommonMark reads it":
+    check "## Keep ``# Used in `x.nim` and y.nim`` as is.\n".isSettled
+    check "## Keep ``a`` and b.nim.\n".found == @[
+      (1, bare("path", "b.nim")),
+    ]
+
+
   test "comment in its own language reads names alone":
     let own = "## convert seq once\n"
     check checkBackticks("a.nim", own).mapIt((it.line, it.brief)) == @[
