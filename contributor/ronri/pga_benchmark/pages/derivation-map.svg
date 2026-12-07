@@ -670,7 +670,7 @@
 <g class="faded">
 <g data-ids="power power_anti"><rect class="fixed" x="520" y="3575" width="90" height="34" rx="7"/>
   <text class="title" x="565" y="3597.76" text-anchor="middle">𝐮<tspan
-    style="font-size: 20px">⟑</tspan>ᵖ, 𝐮<tspan style="font-size: 20px">⟇</tspan>ᵖ</text>
+    style="font-size: 20px">⟑</tspan>ˣ, 𝐮<tspan style="font-size: 20px">⟇</tspan>ˣ</text>
 </g>
 </g>
 <g class="faded">
@@ -739,7 +739,7 @@
 </g>
 <g class="route intended">
 <path class="edge" d="M474 3274L474 3545L565 3545L565 3575" marker-end="url(#map-arrow)"/>
-<text class="lab" x="484" y="3538" text-anchor="start">𝐮⟑ᵖ = ρᵖ(C(pφ)𝟏 + S(pφ)𝟙)</text>
+<text class="lab" x="484" y="3538" text-anchor="start">𝐮⟑ˣ = ρˣ(C(xφ)𝟏 + S(xφ)𝟙)</text>
 </g>
 <g class="route intended">
 <path class="edge" d="M458 3274L458 3605" marker-end="url(#map-arrow)"/>
@@ -749,8 +749,8 @@
 <g class="route intended">
 <path class="edge" d="M330 3519L330 3605" marker-end="url(#map-arrow)"/>
 <path class="edge" d="M410 3622L375 3622" marker-end="url(#map-arrow)"/>
-<text class="lab" x="320" y="3565" text-anchor="end">(⟑√𝐮)⟑⁻¹ = 𝐯⟑⁻¹</text>
-<text class="lab" x="320" y="3580" text-anchor="end">where 𝐯 = ⟑√𝐮</text>
+<text class="lab" x="320" y="3565" text-anchor="end">(⟑√𝐮)⟑⁻¹</text>
+<text class="lab" x="320" y="3580" text-anchor="end">= (p𝟏 + q𝟙)⟑⁻¹</text>
 </g>
 <g class="route intended">
 <path class="edge" d="M100 3409L100 3675" marker-end="url(#map-arrow)"/>
@@ -773,9 +773,10 @@
 <text class="lab" x="520" y="3755" text-anchor="start">𝐚 / 𝐛 = 𝐚 ⟇ 𝐛⟇⁻¹</text>
 </g>
 <g class="faded">
-<text class="quiet" x="22" y="3805">Not in library. 𝐮 = s𝟏 + t𝟙. C and S are even and odd parts of
-    exp⟑(t𝟙) under ε²; C₋ and S₋ under −ε². Each ⟇ form swaps 𝟏 and 𝟙 of its ⟑ form, by <tspan
-    class="code">defineAnti</tspan>.</text>
+<text class="quiet" x="22" y="3796">Not in library. 𝐮 = s𝟏 + t𝟙. C and S are even and odd parts of
+    exp⟑(t𝟙) under ε²; C₋ and S₋ under −ε².</text>
+<text class="quiet" x="22" y="3811">ρ = √(s² − ε²t²), C(φ) = s/ρ and S(φ) = t/ρ; exponent x is real.
+    Each ⟇ form swaps 𝟏 and 𝟙 of its ⟑ form, by <tspan class="code">defineAnti</tspan>.</text>
 </g>
 <rect class="group" x="125" y="3877" width="150" height="30" rx="7"/>
 <text class="groupname" x="128" y="3872">Parts</text>
