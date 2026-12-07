@@ -103,9 +103,8 @@ func avoided(source: string, terms: openArray[string]): Table[string, seq[string
 func literals(source: string): seq[tuple[said: string, is_key: bool]] {.compileTime.} =
   ## Read every string literal of Nim source as Nim's own parser reads it, and whether it keys
   ##   table.
-  ##   Key is data, not text page shows: writer of sweep data holds `"him":` as key, and
-  ##     browser reads it back by that name.  Cost: gendered word used as key passes this
-  ##     check, and rename of those keys waits on rewrite of recorded sweeps.
+  ##   Key is data, not text page shows: recorded answers hold `"stamp":` as key, and are read
+  ##     back by that name.  Cost: gendered word written as key passes this check.
   var pending = @[(parseStmt(source), false)]
   while pending.len > 0:
     let (node, is_key) = pending.pop
@@ -117,11 +116,15 @@ func literals(source: string): seq[tuple[said: string, is_key: bool]] {.compileT
 
 proc saidIn(): seq[tuple[file, said: string, is_key: bool]] {.compileTime.} =
   ## Read every string literal of every source whose literals reach reader (`SAID_IN`).
+  ##   Folder that holds no Nim source fails build, so misnamed folder cannot pass on nothing.
   for directory in SAID_IN:
+    var read = 0
     for path in walkDirRec(ROOT / directory):
       if path.splitFile.ext == ".nim":
+        read += 1
         for (said, is_key) in staticRead(path).literals:
           result.add (path.extractFilename, said, is_key)
+    doAssert read > 0, "Folder `" & directory & "` should hold Nim source that reaches reader."
 
 
 const SAID = saidIn()
