@@ -7,7 +7,7 @@
 ##     library builds it, and its own suite skips test of authority that box names in
 ##     `data-wrong`, as `Equation 4.45`; map draws it red.
 ##   Cost: map marks box wrong by hand, so wrong box left unmarked passes; mark that outlives
-##     skip of library is finding, so red clears once library holds test.
+##     skip of library is finding until hand takes mark out, and red stays until then.
 ##   Operation has table where `defineOperator` call in `pga/operators.nim` names its symbol;
 ##     table alone has one where `pga/cayleys.nim` declares its constant; library offers
 ##     operation that catalogue holds at any algebra, as `baseline/static_*.json` records it.
