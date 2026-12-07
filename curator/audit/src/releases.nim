@@ -49,6 +49,7 @@ const  #  TODO: Document.
     ##   ends at `1.6.20`, so host answering published past bound answers for what it lacks.
   MISSES_SERIES = 2
     ## Count patch numbers in row read missing that end series; series leaves out one at most.
+  EXIT_UNFOUND = 127  ## Spell exit of shell that finds no command; curl gives none so high.
   SECONDS_ASK = 30
     ## Bound seconds one ask waits; HEAD answers in under half second, so this marks host
     ##   that does not answer.
@@ -72,7 +73,9 @@ type  #  TODO: Document.
 
   Answer* = object  ## Define what one ask of nim-lang.org returned, and what it says of release.
     presence*: Presence  ## Read what answer says of release.
-    reply*: string  ## Spell status host gave, or exit of curl that failed before any status.
+    reply*: string
+      ## Spell status host gave, or exit of curl where curl failed, before or after any status;
+      ##   or say curl never ran.
 
   Search* = object  ## Define what asks read of releases after pin.
     latest*: string  ## Name latest release of series of pin; pin itself where none is later.
@@ -156,7 +159,10 @@ func presence*(code: int, status: string): Presence =
 func answer*(code: int, status: string): Answer =
   ## Read what one ask returned, from exit of curl and status it printed; output of curl that
   ##   failed holds its error too, so reply names exit alone.
-  let reply = if code != 0: "exit " & $code & " of curl" else: status.strip
+  let reply =
+    if code == EXIT_UNFOUND: "no curl on PATH"
+    elif code != 0: "exit " & $code & " of curl"
+    else: status.strip
   Answer(presence: presence(code, status), reply: reply)
 
 
@@ -172,7 +178,7 @@ proc askRelease*(version: string): Answer =
     quoteShell("%{http_code}") & " " & quoteShell(urlRelease(version, PLATFORM_ASK))
   let (output, code) =
     try: execCmdEx(command)
-    except OSError: ("", 1)
+    except OSError: return Answer(presence: Presence.Unread, reply: "curl did not start")
   answer(code, output)
 
 
