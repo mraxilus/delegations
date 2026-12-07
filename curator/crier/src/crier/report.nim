@@ -45,6 +45,9 @@
 ##     Expect may sum up items (`expected_items`), as rule sums up word classes: terminal form
 ##       prints their count after it, dim, with noun in its number (`Noun`), as `bridi-tail (43
 ##       word classes)`, and lists them under its value where verbose; line form keeps summary.
+##     Source that is no file takes its name (`source_name`), which location prints in angle
+##       brackets, as `<live text>`, line and column after it, as after path; sentence counts it
+##       as no file.
 ##
 ##   Cost: marker counts each rune as one column, so wide glyph, as of East Asian text or emoji,
 ##     shifts marker right of its span.
@@ -52,6 +55,8 @@
 ##     opening; window keeps primary, so other span cuts at its edge, or shows none past it.
 ##   Cost: noun of items holds two numbers, as English counts them; language of more numbers
 ##     waits on catalog of messages. Line form drops items, so pipe reads summary alone.
+##   Cost: renderer adds angle brackets, so name given in them prints in two pairs; path wins
+##     where finding names both, so name of source then shows nowhere.
 ##   Cost: path and rule print bare in line form, so path holding `: ` reads ambiguously there.
 ##   Cost: summary is bold too, so location and summary differ by place alone.
 ##   Cost: table names group `auto` after run that fixes too, where row and sentence read
@@ -78,6 +83,9 @@ type  #  TODO: Document.
 
   Notice* = object  ## Define finding as renderer reads it, with each part its check holds.
     path*: string  ## Locate file by path, `/` separated; empty where finding names no file.
+    source_name*: string
+      ## Name source that is no file, as `live text`, which location prints in angle brackets
+      ##   where finding names no path; empty where it names none.
     line*: int  ## Locate finding by one-based line; `0` where finding names none.
     column*: int  ## Locate finding by one-based column, in runes; `0` where finding names none.
     span*: int  ## Count runes marker underlines from column; one where `0`.
@@ -197,12 +205,19 @@ func pictured(runes: openArray[Rune]): string =
 
 #[ Forms ]#
 
+func place(notice: Notice): string =
+  ## Read where finding stands: its path, else name of its source in angle brackets, as
+  ##   `<live text>`, since file locates more exactly; empty where it names neither.
+  if notice.path.len > 0: notice.path
+  elif notice.source_name.len > 0: "<" & notice.source_name & ">"
+  else: ""
+
+
 func location(notice: Notice): string =
-  ## Join parts of location finding holds: path, then line, then column, each only behind part
-  ##   before it.
-  if notice.path.len == 0: return ""
-  result = notice.path
-  if notice.line == 0: return
+  ## Join parts of location finding holds: path or name of source (`place`), then line, then
+  ##   column, each only behind part before it.
+  result = notice.place
+  if result.len == 0 or notice.line == 0: return
   result.add ":" & $notice.line
   if notice.column > 0: result.add ":" & $notice.column
 
@@ -372,7 +387,7 @@ func renderLine(notice: Notice): string =
 #[ Runs ]#
 
 type Row = object  ## Define findings of group `auto` of one rule in one file, as row shows them.
-  path: string  ## Locate file by path.
+  path: string  ## Locate file by path, or source that is no file by its name (`place`).
   rule: string  ## Name rule by id.
   first: int  ## Order rows of file by least line of findings; `0` where one names whole file.
   lines: seq[int]  ## List each line findings name, sorted, once each; whole file names none.
@@ -391,14 +406,15 @@ func aligned(text: string, width: int): string =
 
 func rows(notices: openArray[Notice]): seq[Row] =
   ## Join each finding of group `auto` into row of its file and rule: files in order of path,
-  ##   rows of one file in order of first line, then id of rule.
+  ##   rows of one file in order of first line, then id of rule. Source that is no file takes
+  ##   row by its name (`place`).
   var at: Table[(string, string), int]
   for notice in notices:
     if notice.group != GroupNotice.Auto: continue
-    let key = (notice.path, notice.rule)
+    let key = (notice.place, notice.rule)
     if key notin at:
       at[key] = result.len
-      result.add Row(path: notice.path, rule: notice.rule, first: notice.line)
+      result.add Row(path: notice.place, rule: notice.rule, first: notice.line)
     let k = at[key]
     result[k].first = min(result[k].first, notice.line)
     if notice.line > 0 and notice.line notin result[k].lines: result[k].lines.add notice.line
