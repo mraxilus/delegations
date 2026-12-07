@@ -557,7 +557,9 @@ func renderSentence*(
       case group
       of GroupNotice.Auto: $count & " " & is_fixed.wordAuto
       of GroupNotice.Manual: $count & " " & $group
-      of GroupNotice.Note, GroupNotice.Incomplete: counted(count, $group.column)
+      of GroupNotice.Note: counted(count, $group)
+      of GroupNotice.Incomplete:
+        raiseAssert "`GROUPS_TABLE` holds no `incomplete`, since `column` folds it into note"
     )
   let place = if files == 0: "" else: " in " & counted(files, "file")
   head & place & ": " & groups.join(", ") & tail
