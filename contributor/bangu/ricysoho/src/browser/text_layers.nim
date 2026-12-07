@@ -448,24 +448,30 @@ func placeName(found: PlaceView): Option[string] =
 
 
 func firstTagged(model: Model, found: PlaceView): int =
-  ## le pamoi valsi pe le sumti `found` .e le tcita poi lidne ke'a
+  ## le pamoi valsi pe le sumti `found` .e ro tcita poi lidne ke'a
   ##   .i le tcita cu punji le sumti le stuzi mu'u lu fi lo zarci li'u to le pamoi .e le vomoi pixra
   ##       toi
+  ##   .i pa tcita cu mamta le linji be le sumti .a pa drata tcita poi lidne le sumti
+  ##   .i se ki'u bo pa tcita poi lidne pa drata sumti poi vasru `found` cu na go'i to `#1186` toi
   result = found.first
-  for bar in model.bars:
-    if Category(bar.category) == Category.Tagged and bar.last == found.last and
-        bar.first < result: result = bar.first
+  var at = model.sumtiBar(found)
+  while at.isSome:
+    let parent = model.bars[at.get].parent
+    if parent < 0 or Category(model.bars[parent].category) != Category.Tagged or
+        model.bars[parent].last != found.last: break
+    (result, at) = (model.bars[parent].first, some(parent))
 
 
 func tagBar(model: Model, found: PlaceView): Option[int] =
   ## le linji pe le tcita pe `FA` poi punji le sumti `found` le stuzi to `CLL 9.3` toi
+  ##   .i le tcita cu mamta le linji be le sumti
   ##   .i lo drata tcita cu punji le sumti no stuzi poi ponse pa namcu
-  let first = model.firstTagged(found)
-  if first == found.first or $model.words[first].gloss != "FA": return none(int)
-  for k, bar in model.bars:
-    if Category(bar.category) == Category.Tagged and bar.first == first and
-        bar.last == found.last: return some(k)
-  none(int)
+  let bar = model.sumtiBar(found)
+  if bar.isNone: return none(int)
+  let parent = model.bars[bar.get].parent
+  if parent < 0 or Category(model.bars[parent].category) != Category.Tagged or
+      $model.words[model.bars[parent].first].gloss != "FA": return none(int)
+  some(parent)
 
 
 proc placeNames(model: Model): seq[cstring] =
