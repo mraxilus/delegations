@@ -1693,23 +1693,27 @@ each box that the library lacks to one route that the library intends. No test r
 the library lacks, since no table there can be checked. The Progress page counts the routes of each
 kind. Verified by `test_rga4d.nim`, suite `Internal: Library map`.
 
-A red box is an operator that the library builds wrongly at its pin. Its group names the test of the
-authority in `data-wrong`, as Equation 4.45 for the radius norm. The box is wrong while the suite of
-the library skips that test whole, with `skip()` as the first statement of the test. A comment can
-follow the skip. A test under `when` holds under some metrics, so it is no whole skip.
+A red line is a route that the library takes wrongly at its pin. Its group names the test of the
+authority in `data-wrong`, as Equation 4.45 for the radius norm. The route is wrong while the suite
+of the library skips that test whole, with `skip()` as the first statement of the test. A comment
+can follow the skip. A test under `when` holds under some metrics, so it is no whole skip.
 
-When the library holds the test, `checkMap` names the stale mark, and the red stays until a hand
-takes the mark out. A red box takes one route that the library intends, and no route that the
-library takes, as a faded box does. The Architect ruled so on 2026-12-07.
+When the library holds the test, `checkWrong` names the stale mark, and the red stays until a hand
+takes the mark out. Only a route that the library takes carries the mark. Its box keeps the state
+that the library holds, and takes one route that the library intends beside the red one. The
+Architect ruled so on 2026-12-07, since the step down from the square is what fails.
 
-The cost is a mark by hand. A test that the library skips colours no box until the map names it.
-Rejected: a mark by hand that no check reads, which stays red after the library fixes the operator.
+The cost is a mark by hand. A test that the library skips colours no route until the map names it.
+Rejected: a red box, since the library holds the operator, and only the route into it is wrong.
+Rejected: a mark by hand that no check reads, which stays red after the library fixes the route.
 Verified by `test_rga4d.nim`, suite `Internal: Library map`.
 
-The radius norm takes the route of P10, ‖𝐮‖⊘ = ⟇√‖𝐮‖⊘², the root under ⟇ of its square. At pin the
-library takes a float root of one coefficient. Its suite skips Equation 4.45 under the TODO
-"Implement correct versions of dual number operators". So its box is red, and the cell ⟑√𝐮, ⟇√𝐮 of
-the homogeneous scalars feeds it.
+The radius norm takes the route of P10, ‖𝐮‖⊘ = ⟇√‖𝐮‖⊘², the root under ⟇ of its square, as
+intended. At pin the library takes a float root of the antiscalar coefficient, and that route is
+red. Where the square is negative, as for an imaginary object, that root is NaN. The root under ⟇
+gives a value on 𝟏 there, where ε² = −1 holds. The suite skips Equation 4.45 under the TODO
+"Implement correct versions of dual number operators". The box is composite, and the cell ⟑√𝐮, ⟇√𝐮
+of the homogeneous scalars feeds the intended route.
 
 The center norm has no formula in the library, so its box has no line. The cocarrier as the carrier
 of the antidual, (𝐮☆)⊟, has no test yet, so its route stays dashed and faded. The library does not
