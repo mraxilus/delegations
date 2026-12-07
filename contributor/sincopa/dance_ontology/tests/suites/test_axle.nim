@@ -13,6 +13,15 @@ import ../../src/dance_ontology
 
 
 
+func attribute(element, name: string): int =
+  ## Read one whole-number attribute of drawn element, which law cannot read without.
+  let
+    key = " " & name & "=\""
+    at = element.find(key)
+  doAssert at >= 0, "Element should carry `" & name & "`; got `" & element & "`."
+  parseInt(element[at + key.len ..< element.find('"', at + key.len)])
+
+
 func heldAbove(target: Frame): FrameState =
   ## Get frame at rest, each arm that holds carried above.
   result = target.rest
@@ -64,10 +73,18 @@ suite "Internal: The axle":
 
 
   test "every frame state on the axle stands inside its width":
+    # Read off drawing, its width and each plate, so axle that cuts off its end node fails.
+    const plate = "<rect class=\"node-plate\""
     for stood in frameStates():
-      for place in standing(stood):
-        let (x, _) = centre(stood, place)
-        check x - NODE_WIDTH div 2 >= 0 and x + NODE_WIDTH div 2 <= axleWidth()
+      let drawn = renderAxle(stood)
+      check ("viewBox=\"0 0 " & $axleWidth() & " ") in drawn
+      var at = drawn.find(plate)
+      check at >= 0
+      while at >= 0:
+        let element = drawn[at .. drawn.find('>', at)]
+        check element.attribute("x") >= 0
+        check element.attribute("x") + element.attribute("width") <= axleWidth()
+        at = drawn.find(plate, at + 1)
 
 
   test "an arc names its turn clockwise or anticlockwise, and never right or left":
