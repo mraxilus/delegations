@@ -25,7 +25,8 @@ its own, where it needs nothing from this one.
 the twelve articles, condensed, with the numbers of the source, so that a citation in code matches
 the source. Two sections hold Article XI: The record, and Commits and branches. Article XII keeps
 each rule, and drops its pointer to the rules of prediction, since the core drops the log of claims.
-A rule that the core folds into another leaves a gap in the numbers.
+A rule that the core folds into another leaves a gap in the numbers. The core names no source,
+and says only that a citation names a rule by its number (D15 a of #1228).
 
 It keeps the tests, the record, the commits, the toolchain, the data and the prose. It drops the
 roles, the labels, the carried list and the sign-off tables. It also drops the subagents, the
@@ -51,13 +52,28 @@ marks, the banners, the indent, the idioms, the toolchain and the worked example
   citations of that section.
 - The core is `PORTABLE_CHARTER.md` and not `AGENTS.md`, so that no harness reads it as the entry
   file of this folder. A project copies it as `AGENTS.md`.
-- Each file names its version in its first line, and the core also names the date of the charter
-  that it distils. A style names the version of the core that it spells. The `Rules` row of a
-  project names both versions.
 - Cost: a project reads two files and keeps them in step. Where they disagree, the core wins
   until the Architect rules, and the delegate reports it. A style file for another language
   waits for the Architect.
 - The `Ported` row ties the core to the charter (Port of the charter).
+
+**A copy stands alone, so the core and its styles name no source, version, date or commit of this
+repository.** The Architect asked for it, and ruled D14 a to D18 a of
+[the standalone copy (#1228)](https://github.com/mraxilus/delegations/issues/1228). A project can
+lack the network and this repository, so such a name sends its reader where the reader cannot go.
+This record, `README.md` and the `Ported` row hold the provenance instead.
+
+- Each example of the core and of the styles takes neutral names (D16 a). So no name from a
+  project of this repository reaches a copy.
+- The `Rules` row of a project names the last commit of its own repository that changed
+  `AGENTS.md` or `STYLE.md` (D18 a). Git gives that commit in any repository.
+- Each worked example names the commands of the gate that it passes. This record says where and
+  with which tools each one passed (Worked example, Python style, TypeScript style).
+- Rejected: a version line in each file. A copy can do nothing with a version of this repository.
+  The `Ported` row holds the state of the root files that the core distils.
+- Rejected: numbers without gaps. Each port would then map each number of the source by hand.
+- Cost: a copy cannot tell which state of this folder it came from. Compare it with this folder
+  at each commit of this repository.
 
 ## Port of the charter
 
@@ -137,7 +153,8 @@ dependency until the Architect acts.
 **The code of this project is the worked example of `styles/STYLE_NIM.md`, byte for byte.**
 `src/ring.nim`, `tests/suites.nim` and `tests/test_modulus_4.nim` equal the code blocks of that
 file, and `tests/test_modulus_5.nim` is the twin that it names. So the tests of this repository
-run the example. The module is `ring` and not `portable_charter`, to match the example, so the
+run the example, and `nim r koch check` reads its form as it reads each project. The module is
+`ring` and not `portable_charter`, to match the example, so the
 project has no umbrella named after it. Verified by `test_modulus_4.nim` and `test_modulus_5.nim`,
 over every pair and triple of each ring size: commutativity, associativity, identity, inverse and
 involution. Cost: only reading holds the equality of the code blocks and the files (Open
@@ -152,7 +169,7 @@ holds the version that builds koch. Verified by `test_modulus_4.nim` and `test_m
 
 ## Python style
 
-**`styles/STYLE_PYTHON.md` spells version 8 of `PORTABLE_CHARTER.md` in Python, with uv, ruff, ty,
+**`styles/STYLE_PYTHON.md` spells `PORTABLE_CHARTER.md` in Python, with uv, ruff, ty,
 pytest and hypothesis.** The Architect named uv, ruff and hypothesis, and ruled ty the checker of
 types (D6 b of #1170). This delegate chose pytest. The file has the sections of
 `PORTABLE_CHARTER.md`, The style file, in order.
@@ -221,12 +238,12 @@ Verified on 2026-12-03: two runs of one stub drew identical samples, and two run
 `derandomize` did not. The profile also turns off the deadline, which reads the clock.
 
 Cost: the audit reads only the sections of the Python style that the core cites, and runs none of
-its code. So a change of the core can leave its rules behind in silence, and only its version
-line says which core it spells.
+its code. So a change of the core can leave its rules behind in silence, and only a read of both
+files finds it.
 
 ## TypeScript style
 
-**`styles/STYLE_TYPESCRIPT.md` spells version 8 of `PORTABLE_CHARTER.md` in TypeScript, on Node,
+**`styles/STYLE_TYPESCRIPT.md` spells `PORTABLE_CHARTER.md` in TypeScript, on Node,
 with `tsc` and the test runner of Node.** The Architect asked for it, and ruled that it lands
 with the move of the styles (D12 a of #1171). It keeps the packages that this repository allows:
 `typescript`, `@types/node`, and `@playwright/test` for a page (`CONTRIBUTOR.md`, TypeScript and
