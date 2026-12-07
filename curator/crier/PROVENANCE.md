@@ -217,8 +217,12 @@ as after a path.
 - A path wins where a finding names both, since a file locates a finding more exactly.
 - The sentence counts files by path alone, so a source that is no file counts no file. A row of
   `auto` names the source by its name.
-- The caller gives the line and the column, as before. A tool that holds a byte offset finds them
-  in its own text. The ruling reads two ways here, and Open questions holds the other reading.
+- The caller gives the line and the column, as before. A tool that holds a byte offset counts
+  them in its own text, as the Architect ruled on #1236 (D1 a, 2026-12-07).
+- Rejected: the renderer counts them from a byte offset. The notice would hold the whole text,
+  where it holds one line now, and only ricysoho holds an offset.
+- Rejected: crier exports a helper that counts them. It would serve one tool, so it waits for a
+  second tool that holds byte offsets.
 - Cost: a name that the tool gives in brackets prints in two pairs. Where a finding names a path
   too, the name shows nowhere.
 - Verified by `suites/test_report.nim`: the location in both forms, a path beside a name, the
@@ -240,7 +244,3 @@ as after a path.
 - Should the line form give the items of `expect`? A key such as `expect_items` could hold them,
   with a line break between two items, which `quoted` escapes.
   - The question waits on a tool that reads the items from a pipe.
-- Should the renderer find the line and the column from a byte offset? The ruling says "line and
-  column from the bytes, as now", and the design of ricysoho on #1124 lets each renderer find
-  them. The notice would then hold the offset and the whole text, where it holds one line now.
-  - The question waits on a ruling of the Architect, as D2 of #1236.
