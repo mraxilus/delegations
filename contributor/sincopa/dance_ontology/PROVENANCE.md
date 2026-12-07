@@ -617,10 +617,12 @@ Verified by `suites/test_plain.nim`, which reads prose off markup with a known c
 **A sentence of a page closes where a sentence of Markdown closes.** One rule, `isClosing`, reads
 both. A stop after a letter, a digit, a bracket or a mark closes, with a closing quote and emphasis
 stepped over first. A reader that closes at a bare stop alone runs a quoted rule and the sentence
-after it together. The tag of an element inside a line (`INLINE`) reads as no space, and any other
-tag as a space, as a browser lays them out. So a stop after `</b>` closes the word it follows, and
-never counts as a word. Verified by `suites/test_plain.nim`, which fails on a quoted rule read as
-one sentence, on each name of `INLINE` read as a space, and on `<br>` read as none.
+after it together.
+
+The tag of an element inside a line (`INLINE`) reads as no space. Any other tag reads as a space,
+as a browser lays them out. So a stop after `</b>` closes the word it follows, and never counts as
+a word. Verified by `suites/test_plain.nim`. It fails on a quoted rule read as one sentence. It also
+fails on each inline name of the pages read as a space, and on `<br>` read as none.
 
 **The sentences that the Explorer and the rig viewer write in the browser are counted.** No page on
 disk carries those sentences as prose, so `test_marks` reaches none of them. `test_said.nim` reaches
@@ -677,10 +679,10 @@ A second account of the model goes stale when the design moves. Verified by read
 **No string a page shows says a gendered word for a dancer.** The glossary rejects one for each
 dancer, and `test_glossary.nim` reads that ruling rather than restates it. It holds every string
 literal of `design`, `app`, `simulation` and `src`, and the page this project writes by hand, the
-shell of the Explorer. Each literal is read as Nim's own parser reads it. A literal that opens a pair
-of a table, as `{"him": …}`, is a key of recorded data, so the check steps over it. The label of a
-case branch is read as text. Verified by `suites/test_glossary.nim`, which fails on a page string such as `her arm` or
-`his reach`.
+shell of the Explorer. Each literal is read as Nim's own parser reads it, and the label of a case
+branch is read as text. A literal that opens a pair of a table, as `{"him": …}`, is a key of
+recorded data, so the check steps over it. Verified by `suites/test_glossary.nim`, which fails on a
+page string such as `her arm` or `his reach`.
 
 **No string a page shows calls a page by a word that the glossary rejects for it.** The glossary
 rejects validator, app, demo and viewer for the Explorer, and card review and review page for the
