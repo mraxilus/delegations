@@ -3478,7 +3478,8 @@ IV.5).** `Degrees` holds each bearing, facing and wind that `draw/` and the chec
 compute. The workbench winds in turns, as a plain `float`, so an angle in a slot of turns reads 360
 times too far. Exact `==` on `Degrees` fails at build time, since a computed angle carries rounding.
 No operation divides an angle by a plain number, since `spun / 360` would stay degrees where turns
-are meant: a ratio takes an angle under it.
+are meant: a ratio takes an angle under it. Each check of an angle uses `=~`, and none chooses a
+bound of its own, such as 1e-6 degrees.
 
 The tolerance of an angle scales with the whole round, and not with one degree. A bearing is taken
 modulo the round, so an angle that two bearings give carries their rounding even near nought.
