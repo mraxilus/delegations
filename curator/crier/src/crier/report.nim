@@ -205,7 +205,7 @@ func pictured(runes: openArray[Rune]): string =
 
 #[ Forms ]#
 
-func place(notice: Notice): string =
+func origin(notice: Notice): string =
   ## Read where finding stands: its path, else name of its source in angle brackets, as
   ##   `<live text>`, since file locates more exactly; empty where it names neither.
   if notice.path.len > 0: notice.path
@@ -214,9 +214,9 @@ func place(notice: Notice): string =
 
 
 func location(notice: Notice): string =
-  ## Join parts of location finding holds: path or name of source (`place`), then line, then
+  ## Join parts of location finding holds: path or name of source (`origin`), then line, then
   ##   column, each only behind part before it.
-  result = notice.place
+  result = notice.origin
   if result.len == 0 or notice.line == 0: return
   result.add ":" & $notice.line
   if notice.column > 0: result.add ":" & $notice.column
@@ -387,7 +387,7 @@ func renderLine(notice: Notice): string =
 #[ Runs ]#
 
 type Row = object  ## Define findings of group `auto` of one rule in one file, as row shows them.
-  path: string  ## Locate file by path, or source that is no file by its name (`place`).
+  path: string  ## Locate file by path, or source that is no file by its name (`origin`).
   rule: string  ## Name rule by id.
   first: int  ## Order rows of file by least line of findings; `0` where one names whole file.
   lines: seq[int]  ## List each line findings name, sorted, once each; whole file names none.
@@ -407,14 +407,14 @@ func aligned(text: string, width: int): string =
 func rows(notices: openArray[Notice]): seq[Row] =
   ## Join each finding of group `auto` into row of its file and rule: files in order of path,
   ##   rows of one file in order of first line, then id of rule. Source that is no file takes
-  ##   row by its name (`place`).
+  ##   row by its name (`origin`).
   var at: Table[(string, string), int]
   for notice in notices:
     if notice.group != GroupNotice.Auto: continue
-    let key = (notice.place, notice.rule)
+    let key = (notice.origin, notice.rule)
     if key notin at:
       at[key] = result.len
-      result.add Row(path: notice.place, rule: notice.rule, first: notice.line)
+      result.add Row(path: notice.origin, rule: notice.rule, first: notice.line)
     let k = at[key]
     result[k].first = min(result[k].first, notice.line)
     if notice.line > 0 and notice.line notin result[k].lines: result[k].lines.add notice.line
