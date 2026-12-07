@@ -633,12 +633,15 @@ proc phrase(model: Model, bar: int): cstring =
   ##   .i lo namcu valsi cu jorne pa namcu
   ##   .i pa cmavo be `MOI` cu jmina lo fanmo be le namcu mu'u `1st`
   ##   .i pa cmavo be `MOI` poi na lidne pa namcu cu jmina no selci'a
+  ##   .i pa namcu valsi poi lidne pa cmavo be `MOI` gi'e na namcu lerfu cu jmina no selci'a
+  ##   .i se ki'u bo `romoi` na jarco `each` noi na smuni `last`
   ##   .i pa cmavo be `BAI` poi pa cmavo be `SE` cu lidne ke'a cu jmina no selci'a
   ##   .i ki'u bo le selci'a be le cmavo be `BAI` cu smuni le fatne be le se smuni
   ##   .i pa cmene poi zmadu `PHRASE_MOST` cu se katna
   var
     parts: seq[string]
     is_digit = false
+    is_number = false
   let found = model.bars[bar]
   for i in found.first..min(found.last, model.words.high):
     let
@@ -658,7 +661,8 @@ proc phrase(model: Model, bar: int): cstring =
       # lo namcu valsi cu jorne pa namcu to `glossNumber` toi
       if selmaho == "MOI":
         if is_digit: parts[^1].add parts[^1].ordinal
-        is_digit = false
+        elif is_number: parts.setLen(parts.len - 1)
+        (is_digit, is_number) = (false, false)
         continue
       if is_digit and gloss.len == 1:
         parts[^1].add gloss
@@ -676,6 +680,7 @@ proc phrase(model: Model, bar: int): cstring =
       elif selmaho == "JOI": part = gloss
     else: discard
     is_digit = Group(word.group) == Group.Number and part.len == 1 and part[0] in '0'..'9'
+    is_number = Group(word.group) == Group.Number and part.len > 0
     if part.len > 0: parts.add part
   let text = parts.join(" ")
   if text.runeLen <= PHRASE_MOST: return cstring(text)
