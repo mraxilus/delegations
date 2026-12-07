@@ -10,7 +10,9 @@ import std/[options, os, sequtils, strutils, unittest]
 
 import ../../src/dance_ontology/[frame, rotation]
 
-const HALVES_NAMED = 12  ## Bound sizes of turn naming law reads: twice six halves landing reaches.
+const HALVES_NAMED = 4 * MOST_TURN
+  ## Bound sizes of turn naming law reads: twice widest landing, which is turn of `MOST_TURN` from
+  ##   stored twist of `MOST_TURN`.
 
 
 
@@ -55,6 +57,18 @@ suite "Internal: Twist":
         check name notin names or size == 0
         check ("half" in name) == (size mod 2 == 1)
         names.add name
+
+
+  test "a turn is named by its count of whole turns, then its half":
+    # Workbook's names to `MOST_TURN`, same form past it, digits past nine whole turns, and both
+    #   ends of `int`.
+    check sizeName(1) == "half a turn" and sizeName(2) == "one turn"
+    check sizeName(3) == "one and a half turns" and sizeName(4) == "two turns"
+    check sizeName(18) == "nine turns" and sizeName(20) == "10 turns"
+    check sizeName(low(int)) == "4611686018427387904 turns"
+    check sizeName(high(int)) == "4611686018427387903 and a half turns"
+    for whole in 2..HALVES_NAMED:
+      check sizeName(2 * whole + 1) == sizeName(2 * whole).replace(" turns", " and a half turns")
 
 
 
@@ -554,4 +568,5 @@ suite "Internal: Facings":
     let (face, back) = ([0, 0], [2, 2])  # Quarter turns of each, from Face-to-face.
     check FRAMES[0].rest.stored(Turn(turns: [face[0] div 2, face[1] div 2])) ==
         FRAMES[0].rest.stored(Turn(turns: [back[0] div 2, back[1] div 2]))
+    check FRAMES[0].rest.stored(Turn(turns: [0, 1])) != FRAMES[0].rest.stored(Turn(turns: [0, 0]))
     check facing(seenAfter(face)) != facing(seenAfter(back))
