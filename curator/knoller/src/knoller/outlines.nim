@@ -21,10 +21,11 @@
 ##     `#` comment whose first line stands at even step is commented code, as `#func` is, so it
 ##     holds no outline.
 ##   Doc holds one summary line (VI.1): in first paragraph, line at summary step after line that
-##     closes sentence is second summary, which moves two spaces past summary's sentence; after
-##     line that runs on, summary wraps at its own step, and stays for hand, since hand alone knows
-##     where it ends. Paragraph after blank `##` line takes lines at summary step, as header of
-##     module does.
+##     closes sentence is second summary, which moves two spaces past summary's sentence; line at
+##     summary step after it, while its sentence runs on, wraps that sentence, so it moves with
+##     it, and so do nuances below (#1221). After summary that runs on, summary wraps at its own
+##     step, and stays for hand, since hand alone knows where it ends. Paragraph after blank `##`
+##     line takes lines at summary step, as header of module does.
 ##   Generated doc: string literal passed as argument `docs`, by name. Its first line is its
 ##     summary, which ends in period, or wraps two spaces deeper to line that does; else it stays
 ##     for hand, since fix of string changes its value.
@@ -222,12 +223,15 @@ func outline(c: Comment; given: openArray[string]): Outline =
   var
     is_first_paragraph = true
     is_run_on = false
+    is_moved = false  # Line above is second summary that moves, or line wrapping one.
     previous = -1  # Last line above that holds step.
   for i in 0 ..< n:
     if i > summary and c.lines[i].text.strip.len == 0: is_first_paragraph = false
     if stepless[i]: continue
 
     # Nuance stands two spaces past sentence of nearest line above it at smaller step.
+    let is_moved_above = is_moved
+    is_moved = false
     var parent = -1
     for j in countdown(i - 1, 0):
       if not stepless[j] and c.lines[j].step < c.lines[i].step:
@@ -271,6 +275,10 @@ func outline(c: Comment; given: openArray[string]): Outline =
           span = span,
         )
         result.fixable.add true
+        is_moved = true
+      elif is_moved_above:
+        result.steps[i] = result.steps[previous]  # Wrap moves with sentence it continues.
+        is_moved = true
       elif not is_run_on:
         is_run_on = true
         let (column, span) = c.lines[summary].placedText(given)
