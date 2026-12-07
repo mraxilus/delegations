@@ -913,7 +913,7 @@ proc runSuite() {.async.} =
         "with bar chosen, it shows its label in full: " & cut & ", " & $labelShown("#editor", bar)
     editor.keyed("Escape", "Escape", false, false)
   text_column.style.maxWidth = cstring("")
-  for k in 0 ..< 3: await nextFrame()
+  for k in 0..<3: await nextFrame()
   ended "Label that runs into next label or past edge ends in …, and chosen label shows in full"
 
   # pa nu ganlo le karda ca lo nu le cmene cu muvdu cu rinka no srera

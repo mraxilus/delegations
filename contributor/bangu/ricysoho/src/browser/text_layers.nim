@@ -1562,8 +1562,8 @@ proc lettered(name: JsObject, text: cstring, limit: float) =
   var kept = 0
   while kept < min(shown.len, text.lengthUnits) and
       shown[kept].attributeOf("data-c") == text.slice(kept, kept + 1): inc kept
-  for k in kept ..< shown.len: shown[k].removed
-  for at in kept ..< text.lengthUnits:
+  for k in kept..<shown.len: shown[k].removed
+  for at in kept..<text.lengthUnits:
     let letter = created("span")
     letter.attribute("data-c", text.slice(at, at + 1))
     name.append letter
