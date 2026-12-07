@@ -49,6 +49,6 @@ func `<`*(a, b: HalfTurns): bool {.borrow.}
 func `<=`*(a, b: HalfTurns): bool {.borrow.}
   ## Order turns, since hold and arm each bound twist.
 func abs*(amount: HalfTurns): HalfTurns {.borrow.}
-  ## Size turn, since bound holds either way.
+  ## Measure size of turn, since bound holds either way.
 func `$`*(amount: HalfTurns): string {.borrow.}
   ## Write count, since key of frame state and name of turn carry it.
