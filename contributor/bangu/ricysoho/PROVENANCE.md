@@ -3411,6 +3411,7 @@ ni'o va'o lo nu ro valsi pe le mupli be `Tatoeba` be'o noi zo .i jorne ro jufra 
       selci'a be fi `NIF` be'o poi ca zasti gi'e selfu'i cu klani `24.0 GB`
   .i lo cipra ta'i lo xance de'i `2026-11-11` pilno pa samtci poi selzba sepi'o `-d:release`
   .i le cipra cu pilno `Intel Xeon` noi slilu `2.10 GHz` gi'e vasru vo pagbu poi skami
+  .i le mupli cu vasru 234 jufra
   .i le samtci cu benji ro valsi sepi'o `push` gi'e ba bo kancu ro stuzi pe `text` .e `tail` vu'o pe
       ro cenba
   .i le samtci cu kancu ro stuzi pe `toNif` .e `tail` ba ro nu benji
@@ -3822,14 +3823,17 @@ ni'o **le papri po'u `pages/editor.html` cu jarco le stuzi poi ro sumti cu zvati
   .i pa linji be zo be .a pa sumti poi pa cmavo be `FA` .a `FIhO` .a `SE` cu lidne ke'a cu jarco
       le cmene be le sumti pe vo'a Verified by `browser/suite_editor.nim`.
   .i pa linji poi pa cmavo be `NOI` .a `GOI` .a `NU` cu krasi ke'a cu jarco le smuni be le se vasru
+      Verified by `browser/suite_editor.nim`.
   .i le se zukte cu du lo nu no linji cu jarco pa gerna valsi ca lo nu jarco lo smuni
   .i pa linji poi ponse le cmene be pa linji poi ke'a vasru cu jarco le glico selci'a be ro valsi
       pe vo'a poi smuni da to `B` pe `#1186` toi Verified by `browser/suite_editor.nim`.
   .i lo cmavo be `NU` cu jmina le cmene be le klesi mu'u `event:` .e `fact:`
   .i va'o lo nu ri du le cmene be pa linji poi ke'a vasru kei le linji cu jarco no cmene
   .i le klani be lo lerfu pe pa cmene na zmadu `PHRASE_MOST` Verified by `browser/suite_editor.nim`.
-  .i zo ja'a .e pa cmavo be `MOI` poi na lidne pa namcu .e pa cmavo be `BAI` poi zo se lidne ke'a
-      cu jmina no selci'a Verified by `browser/suite_editor.nim`.
+  .i zo ja'a .e pa cmavo be `MOI` poi na lidne pa namcu .e pa cmavo be `BAI` poi pa cmavo be
+      `SE` cu lidne ke'a cu jmina no selci'a Verified by `browser/suite_editor.nim`.
+  .i pa namcu valsi poi lidne pa cmavo be `MOI` gi'e na namcu lerfu cu jmina no selci'a ki'u lo nu
+      `each` pe `romoi` na smuni `last` Verified by `browser/suite_editor.nim`.
   .i `se pi'o` cu na jarco `using` ki'u lo nu no ma'orgunma cu ponse lo smuni pe le liste
   .i `A` pe `#1186` cu se cuxna no da ki'u lo nu ri jarco no selci'a
   .i `C` pe `#1186` cu se cuxna no da ki'u lo nu ri vimcu zo na .e lo bridi poi zo gi'e lidne ke'a
