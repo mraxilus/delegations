@@ -15,7 +15,7 @@ func comeIn(camera: var Camera, step: float) =
 
 suite "Camera Aim":
   const
-    (width_aim, height_aim) = (1440, 900)  #  Frame centred box is measured in.
+    (width_aim, height_aim) = (1440, 900)  #  Set frame centred box is measured in.
     out_to_aim = [
       Direction(x: 3, y: 0, z: -2),
       Direction(x: 5, y: 0, z: 1),
@@ -44,7 +44,7 @@ suite "Camera Aim":
       Direction(x: -11, y: 10, z: 3),
       Direction(x: -19, y: 1, z: 4),
     ]
-      ## Same five bearings, from just above.
+      ## Sweep same five bearings, from just above.
     out_to_aim_raised = [
       Direction(x: 10, y: 0, z: 3),
       Direction(x: 12, y: 10, z: 5),
@@ -52,7 +52,7 @@ suite "Camera Aim":
       Direction(x: -12, y: 11, z: 5),
       Direction(x: -19, y: 1, z: 6),
     ]
-      ## Same five bearings, from little higher.
+      ## Sweep same five bearings, from little higher.
     share_pivot_off_max = 1.0e-6
       #  Hold pivot of settled pick this share of distance to pivot off object picked, at most.
       #    Pick that missed by rounding far out stood it 2.7e-2 off, and star swung 15 px.
@@ -99,7 +99,7 @@ suite "Camera Aim":
 
 
   test "on screen is not in view: the box is two thirds of the frame, not all of it":
-    # What whole rule rests on. Object clinging to edge is visible without.
+    # What whole rule rests on. Object clinging to edge is visible without
     #   being what view is about, and this is case that says so.
     let
       point = Position(x: 9.0, y: -7.0, z: 4.0).toMultivector
@@ -129,7 +129,7 @@ suite "Camera Aim":
 
 
   test "a wider window does not widen what counts as in view":
-    # Defect box's shape exists to prevent. Field of view is vertical, so.
+    # Defect box's shape exists to prevent. Field of view is vertical, so
     #   fraction of frame's *width* is `aspect` times as much world: on shipped
     #   build box reached 23.9 degrees off sight axis across 1440x900 window
     #   against 15.4 down, and 7.3 across 390x844 phone. Picking object on desktop
@@ -146,7 +146,7 @@ suite "Camera Aim":
 
 
   test "the box never reaches further across than it reaches down":
-    # Property that makes one above true of *every* frame rather than of wide ones.
+    # Property that makes one above true of *every* frame rather than of wide ones
     #   only: tall frame keeps its own narrower reach across -- phone held upright is
     #   deliberately left as it was -- so rule is implication, not equality.
     for (width, height) in [(height_aim, height_aim), (width_aim, height_aim), (390, 844)]:
@@ -159,7 +159,7 @@ suite "Camera Aim":
 
 
   test "on a wide frame the box is as far across as it is down, to the pixel":
-    # Kind itself, measured rather than asserted: walk point out sideways until it.
+    # Kind itself, measured rather than asserted: walk point out sideways until it
     #   leaves box and check where it went. Edge stands at frame's *height*,
     #   not its width -- 300 px from middle of 1440x900 frame rather than 480 -- less
     #   room drawn dot takes.
@@ -202,7 +202,7 @@ suite "Camera Aim":
 
 
   test "a previewed construction carries where it is drawn and what it came from":
-    # One statement of construction not yet committed, shared by drag's own.
+    # One statement of construction not yet committed, shared by drag's own
     #   rubber-band answer and both apply pickers. Line joined with point is case
     #   that exercises every field at once: it makes plane, and that plane's disc is
     #   centred on construction's own point rather than on its closest approach to
@@ -220,14 +220,14 @@ suite "Camera Aim":
         creationAnchor(Operation.Wedge, line, point, previewed.get.geometry).get
     check not (previewed.get.anchor.get =~ positionAnchor(previewed.get.geometry).get)
 
-    # Nothing drawable, nothing previewed -- one test that covers pair of wrong.
+    # Nothing drawable, nothing previewed -- one test that covers pair of wrong
     #   grades and pair already lying on each other alike.
     check scene.previewApplying(Operation.WedgeAnti, handle_point, handle_point).isNone
     # And nothing at all where picker is left open across delete.
     scene.removeObject(handle_point)
     check scene.previewApplying(Operation.Wedge, handle_line, handle_point).isNone
 
-    # Edit session's own staged geometry is same type with neither field, which is.
+    # Edit session's own staged geometry is same type with neither field, which is
     #   what keeps it out of framing rule below.
     check previewStaging(line, RADIUS_OBJECT_DEFAULT).anchor.isNone
     check previewStaging(line, RADIUS_OBJECT_DEFAULT).operands.isNone
@@ -237,7 +237,7 @@ suite "Camera Aim":
 
 
   test "a staged preview is framed with the operands it names; an edit stands alone":
-    # What reader is judging when picker previews operation is *result beside.
+    # What reader is judging when picker previews operation is *result beside
     #   its inputs*: plane that fits frame while two points that made it sit off
     #   edge answers nothing. Edit session is opposite case and must stay that
     #   way -- its staged geometry replaces very object it would be framed against.
@@ -269,7 +269,7 @@ suite "Camera Aim":
         # Two points that far apart cannot both be framed by panning alone.
         check framed.distance > camera.distance
 
-    # Edit-session case, over same pair: staging one of those points names no.
+    # Edit-session case, over same pair: staging one of those points names no
     #   operands, so other is left out and no pull-back is owed.
     let
       alone = some(previewStaging(scene.geometryAt(handle_first), RADIUS_OBJECT_DEFAULT))
@@ -282,7 +282,7 @@ suite "Camera Aim":
 
 
   test "a plane is centred by its middle and bounded by its rim, against two bounds":
-    # Two questions disc's own size forces apart. Its centre says whether plane is.
+    # Two questions disc's own size forces apart. Its centre says whether plane is
     #   what view is about, so it answers to centred box like any other position;
     #   its rim says only whether whole circle can be seen, so it answers to frame.
     #   Holding rim to box as well is what made picking demo's ground plane
@@ -322,14 +322,14 @@ suite "Camera Aim":
     check not spread.is_off_frame
     check isShownCentrally(ground, camera, width_aim, height_aim)
 
-    # Now far enough back that whole disc fits well inside frame, and walk where it.
+    # Now far enough back that whole disc fits well inside frame, and walk where it
     #   is drawn out sideways until its own centre leaves centred box. Rim is still
     #   wholly on screen there, so what refuses it is centre alone -- half
     #   rim-only test would miss.
     var afar = camera
     afar = afar.placedAtDistance(40.0)
     let projection_afar = afar.initMatrixViewProjection(width_aim / height_aim)
-    # Sideways along camera's own right, which at any elevation lies flat in plane.
+    # Sideways along camera's own right, which at any elevation lies flat in plane
     #   disc is drawn in -- so this walks where circle is centred without lifting it
     #   off its own plane, and moves it across screen rather than into distance.
     let across = afar.frame.axis_right
@@ -354,7 +354,7 @@ suite "Camera Aim":
 
 
   test "a plane filling the frame is not in view; framing pulls its whole disc in":
-    # Complaint this rule was rewritten for: disc wide enough to cover box was.
+    # Complaint this rule was rewritten for: disc wide enough to cover box was
     #   read as in view -- sight axis struck it, so picking it moved camera not at
     #   all -- while reader could see no edge of circle anywhere.
     # Sized by sphere holding its disc now, so it lands further out than its own pixel
@@ -443,12 +443,12 @@ suite "Camera Aim":
     #   disc. Stance whose share stands within `slack_share` of bound is left out, since
     #   two grids may part there.
     const
-      share_backdrop = 0.9  #  Nine tenths of frame, as issue 758 sets it.
-      count_stances = 96  #  Stances sampled, at two frames.
-      count_kept_least = 64  #  Least stances clear of bound, so law holds over most.
-      count_side_least = 16  #  Least stances kept on each side of bound.
-      slack_share = 0.03  #  Band about bound that two grids may disagree in.
-      columns_pick = 48  #  Columns pick reads share on; rows follow frame's shape.
+      share_backdrop = 0.9  #  Bound backdrop at nine tenths of frame, as issue 758 sets it.
+      count_stances = 96  #  Count stances sampled, at two frames.
+      count_kept_least = 64  #  Bound stances clear of bound from below, so law holds over most.
+      count_side_least = 16  #  Bound stances kept on each side of bound from below.
+      slack_share = 0.03  #  Span band about bound that two grids may disagree in.
+      columns_pick = 48  #  Count columns pick reads share on; rows follow frame's shape.
       seed_stances = 2026_10_25
     proc sharePicked(scene: Scene; camera: Camera; width, height: int): float =
       ## Read share of grid's pixels that pick finds plane under.
@@ -588,13 +588,13 @@ suite "Camera Aim":
         Position(x: 0.0, y: 1.0, z: 0.0).toMultivector
     var camera = stanceAim(Direction(x: 4, y: 0, z: 5))
     camera = camera.placedAtDistance(32.0)
-    # Fits about its own support at this distance, and does not once disc is drawn.
+    # Fits about its own support at this distance, and does not once disc is drawn
     #   long way off along plane instead.
     check isShownCentrally(ground, camera, width_aim, height_aim)
     check not isShownCentrally(
       ground, camera, width_aim, height_aim, some(Position(x: 14.0, y: 0.0, z: 0.0))
     )
-    # And framing rule follows same anchor, object by object: same plane in.
+    # And framing rule follows same anchor, object by object: same plane in
     #   same scene at same camera costs nothing without one and moves view with it.
     let (scene_support, picked_support) = initScenePicked(ground)
     check framedFor(scene_support, picked_support, camera) =~ camera.stance
@@ -618,7 +618,7 @@ suite "Camera Aim":
 
 
   test "a bound grows to hold a whole disc, and a disc swallowing it takes over":
-    # `widened` over balls rather than points, which is what lets distance search.
+    # `widened` over balls rather than points, which is what lets distance search
     #   bracket plane at all: bounding plane by its anchor alone leaves search
     #   starting from sphere of radius nothing and never reaching far enough.
     let
@@ -628,7 +628,7 @@ suite "Camera Aim":
     check held.centre =~ Position(x: 3.0, y: 0.0, z: 0.0)
     # Point is reach-nothing case, unchanged.
     check bound.widened(Position(x: 5.0, y: 0.0, z: 0.0), 0.0).radius =~ 3.0
-    # Contained outright, either way round, including concentric -- where there is no.
+    # Contained outright, either way round, including concentric -- where there is no
     #   direction to slide centre along at all.
     check bound.widened(Position(x: 0.5, y: 0.0, z: 0.0), 0.25) == bound
     let swallowed = bound.widened(ORIGIN, 9.0)
@@ -637,13 +637,13 @@ suite "Camera Aim":
 
 
   test "a point fits with its drawn dot inside the box, not only its middle":
-    # `INSET_POINT_SHOWN`, stated as property it exists for: point whose centre lands.
+    # `INSET_POINT_SHOWN`, stated as property it exists for: point whose centre lands
     #   pixel inside box is not in view, because half its dot is not.
     let
       camera = stanceAim(Direction(x: 1, y: 0, z: 0))
       margin_y = 0.5 * (1.0 - FRACTION_VIEW_CENTRED) * float(height_aim)
     var found_edge = false
-    # Walk point down frame until it crosses inset edge, then check that bare.
+    # Walk point down frame until it crosses inset edge, then check that bare
     #   centre test would have admitted it little sooner.
     for step in 0..400:
       let
@@ -661,7 +661,7 @@ suite "Camera Aim":
 
 
   test "every selected object is brought into view, not merely the first":
-    # Rule, over orientations. Two points wide apart cannot both be framed by panning.
+    # Rule, over orientations. Two points wide apart cannot both be framed by panning
     #   alone, so this is also where pull-back earns its keep.
     let (scene, picked) = initScenePicked(
       Position(x: 14.0, y: -11.0, z: 3.0).toMultivector,
@@ -676,7 +676,7 @@ suite "Camera Aim":
 
 
   test "a selection already in view keeps the reader's own framing, and re-centres":
-    # Least-movement rule, judged where camera *is*: judging it at centred.
+    # Least-movement rule, judged where camera *is*: judging it at centred
     #   placement instead was bug that pulled view about on every pick of
     #   something already plainly visible. What survives of that is reader's own
     #   framing -- **distance and orbit do not move at all** -- while pivot
@@ -687,7 +687,7 @@ suite "Camera Aim":
       Position(x: -2.0, y: 0.0, z: 0.0).toMultivector,
       Position(x: 0.0, y: 2.0, z: 0.0).toMultivector,
     )
-    # Mean of three, computed here classical way: algebra's answer is what.
+    # Mean of three, computed here classical way: algebra's answer is what
     #   is under test, so arithmetic it is held against lives in test.
     let middle = Position(x: (2.0 - 2.0 + 0.0) / 3.0, y: (0.0 + 0.0 + 2.0) / 3.0, z: 0.0)
     for out_to in out_to_aim:
@@ -715,7 +715,7 @@ suite "Camera Aim":
 
 
   test "an object picked on its own is carried to the middle, and nothing else moves":
-    # Single pick has one middle and it is object itself, so pivot lands on it.
+    # Single pick has one middle and it is object itself, so pivot lands on it
     #   exactly -- and once it is centred there is nothing left for zoom or turn to
     #   fix, which is least-movement rule holding over everything reader set.
     let
@@ -733,7 +733,7 @@ suite "Camera Aim":
 
 
   test "a finite selection never turns the orbit":
-    # Preference for pan and zoom over orbit, stated as property it is: finite.
+    # Preference for pan and zoom over orbit, stated as property it is: finite
     #   selection's move carries no turn at all, so no fraction of it does either.
     let scenes = [
       initScenePicked(Position(x: 9.0, y: -7.0, z: 4.0).toMultivector),
@@ -890,7 +890,7 @@ suite "Camera Aim":
 
 
   test "a selection tight enough to fit already keeps the reader's own scale":
-    # Half of "only when it must" that spread selection cannot show: distance left.
+    # Half of "only when it must" that spread selection cannot show: distance left
     #   exactly alone, not merely one that did not grow much.
     let (scene, picked) = initScenePicked(
       Position(x: 0.7, y: 0.4, z: 0.2).toMultivector,
@@ -904,7 +904,7 @@ suite "Camera Aim":
 
 
   test "a line's own support never drags the view off the point beside it":
-    # Line has only to cross box, so where it stands is not where camera should.
+    # Line has only to cross box, so where it stands is not where camera should
     #   centre: support forty units away would pull view off point picked with
     #   it and force pull-back to drag that support back into frame, for nothing.
     let
@@ -1004,7 +1004,7 @@ suite "Camera Aim":
 
 
   test "a horizon object is turned toward only as far as it takes":
-    # Star is drawn fixed to eye, so pan and zoom cannot bring it into view and.
+    # Star is drawn fixed to eye, so pan and zoom cannot bring it into view and
     #   move is turn -- one place orbit is allowed, cut short like every other move.
     let star = attitude(
       Position(x: 4.0, y: 4.0, z: 1.0).toMultivector ∧
@@ -1040,7 +1040,7 @@ suite "Camera Aim":
       stanceFor(aim_faced, faced, width_aim, height_aim),
     ).frame.forward =~ forward_own
 
-    # Beside anything finite, finite framing wins outright and angles stand: star.
+    # Beside anything finite, finite framing wins outright and angles stand: star
     #   behind reader and point in front have no one placement showing both.
     let
       (scene_both, picked_both) =
@@ -1084,7 +1084,7 @@ suite "Camera Aim":
 
 
   test "the whole selection is framed end to end, through the standing offer":
-    # Driving rule way front-end does, rather than calling `stanceFor`.
+    # Driving rule way front-end does, rather than calling `stanceFor`
     #   directly: offer, ease, and arrival, over whole animation.
     const duration = 0.35
     var
@@ -1532,7 +1532,7 @@ suite "Camera Aim":
         tween.advance(camera, duration * float(step) / 5.0, easeOutCubic)
       tween.is_arrived
 
-    const distances = [9.4e-8, 1.0e-6, 12.0]  #  Wheeled in under fit, just past it, opening's.
+    const distances = [9.4e-8, 1.0e-6, 12.0]  #  Dolly in under fit, just past it, opening's.
     let centres = [
       Position(x: 1.0, y: 0.0, z: 0.0),
       Position(x: 698390.5004, y: -953804.3279, z: -2043454.915),
@@ -1609,7 +1609,7 @@ suite "Camera Aim":
     #   as each front-end moves it (`moveOriginView`).
     const
       duration = 0.35
-      reaches = [40.0, 1.0e3, 1.0e5, 3.19e6]  #  Star's reach from eye as pick is made.
+      reaches = [40.0, 1.0e3, 1.0e5, 3.19e6]  #  Sweep star's reach from eye as pick is made.
     let centres = [
       Position(x: 1.0, y: 0.0, z: 0.0),
       Position(x: 698390.5004, y: -953804.3279, z: -2043454.915),
@@ -1829,7 +1829,7 @@ suite "Camera Aim":
 
 
   test "a pointer re-pick of an object the camera already holds aims afresh":
-    # Standing offer ignores goal it holds, so same object picked again after wheel took.
+    # Standing offer ignores goal it holds, so same object picked again after wheel took
     #   reader off went nowhere: "sometimes it doesn't zoom in".
     const duration = 0.35
     var camera = stanceAim(Direction(x: 12, y: 10, z: 3))
@@ -2026,11 +2026,11 @@ suite "Camera Aim":
     let aim_two = aim_one.aimIncluding(b.toMultivector)
     check aim_two.get.sphere.get.centre =~ ORIGIN
     check aim_two.get.sphere.get.radius =~ 3.0
-    # Bound cannot be widened by ball it already holds, so folding one in twice leaves.
+    # Bound cannot be widened by ball it already holds, so folding one in twice leaves
     #   it exactly as it was: as *bound*, aim is set and not tally.
     check aim_two.aimIncluding(a.toMultivector).get.sphere.get ==
         aim_two.get.sphere.get
-    # Its **middle** is tally, because middle is: fold `a` again and mean of.
+    # Its **middle** is tally, because middle is: fold `a` again and mean of
     #   three leans back toward it. That is why `framing.watched` yields each object once
     #   -- unary preview naming its own operand twice must not weigh it twice.
     check aim_two.get.centroid.get =~ ORIGIN
@@ -2081,7 +2081,7 @@ suite "Camera Aim":
 
     tween.advance(camera, duration, easeOutCubic)
     check camera.pivot.x =~ arrival.x
-    # Arrived, so nothing left to carry -- but goal is kept, not dropped, so.
+    # Arrived, so nothing left to carry -- but goal is kept, not dropped, so
     #   caller still offering it every frame is recognised rather than re-armed.
     check tween.is_arrived
     check tween.goal.isSome
@@ -2146,7 +2146,7 @@ suite "Camera Aim":
     let arrival = Position(x: 10.0, y: 0, z: 0)
     tween.aimAt(camera, aimOn(arrival), camera.placeOn(arrival), 0.0, duration)
     tween.advance(camera, duration * 0.5, easeOutCubic)
-    # Same goal, offered again -- and with destination read off camera as it now.
+    # Same goal, offered again -- and with destination read off camera as it now
     #   stands, exactly as standing offer would recompute it.
     tween.aimAt(camera, aimOn(arrival), camera.placeOn(arrival), duration * 0.5, duration)
     check tween.started == 0.0  # Clock untouched, so ease still ends on time.
@@ -2183,7 +2183,7 @@ suite "Camera Aim":
 
 
   test "an arrived tween stops writing, so the user's own camera move survives":
-    # Bug this pins: aim rule offers selection's goal every frame. While.
+    # Bug this pins: aim rule offers selection's goal every frame. While
     #   tween cleared its goal on arrival, that standing offer re-armed ease each frame
     #   from wherever user had just panned to, and dragged camera straight back --
     #   panning was dead for as long as anything stayed selected.
@@ -2210,7 +2210,7 @@ suite "Camera Aim":
 
   test "halt hands the camera to the user without re-arming the standing offer":
     # Pan places pivot itself, so ease stops outright and pivot stays where reader put it.
-    #   `release` here would be actively wrong, and was: it clears goal, so aim.
+    #   `release` here would be actively wrong, and was: it clears goal, so aim
     #   rule's own standing offer is seen as new on very next frame and takes
     #   camera straight back. Keeping goal and marking it done is what makes that
     #   offer read as already answered.
@@ -2275,7 +2275,7 @@ suite "Camera Aim":
 
 
   test "release lets the same goal aim the camera again":
-    # Withdrawing offer is what makes picking same object twice work: second.
+    # Withdrawing offer is what makes picking same object twice work: second
     #   pick must aim afresh, not be recognised as one already delivered.
     var
       camera = cameraAround(ORIGIN, 12.0, Direction(x: 7, y: 0, z: 3))

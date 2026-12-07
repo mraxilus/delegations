@@ -14,7 +14,7 @@ import ../../src/pga_visualiser/[
   neighbourhood, objects, orrery, picking, scene, selection, shown, starfield, storyboard,
   tessellate, wording,
 ]
-# Arena, PNG encoder and GIF encoder are desktop-only: each binds C entry.
+# Arena, PNG encoder and GIF encoder are desktop-only: each binds C entry
 #   point JS backend has none of. Their own suites are guarded to match, below.
 #   `std/endians` joins them because only desktop cases build scene-file bytes by
 #   hand, and they write format's own byte order rather than host's.
@@ -44,7 +44,7 @@ const  #  Fix sample count and extent, tolerance of comparison, and frame suites
     ##   so comparing them against double-precision geometry at full tolerance is wrong.
   WIDTH_OPENED* = 1200
   HEIGHT_OPENED* = 800
-    ## Frame most suites open camera on: wide enough that opening stands its least, 19 units.
+    ## Set frame most suites open camera on: wide enough that opening stands its least, 19 units.
 
 
 let ORIGIN* = Position(x: 0, y: 0, z: 0)  ## Hold world origin, as position.
@@ -104,8 +104,8 @@ func generalPlace*(index: int): Position =
 
 var  #  Hold points in general position, and two disjoint triples of shapes built of them.
   GENERAL_POINTS*: array[COUNT_GENERAL, Multivector]
-  GENERAL_FIRST*: array[3, Multivector]  ## Point, line, plane, in grade order.
-  GENERAL_SECOND*: array[3, Multivector]  ## Second such triple, sharing no point with
+  GENERAL_FIRST*: array[3, Multivector]  ## List point, line, plane, in grade order.
+  GENERAL_SECOND*: array[3, Multivector]  ## List second such triple, sharing no point with
     ##   first -- so test walking every ordered pair of shapes crosses two *different*
     ##   objects even on diagonal.
     ##   Kept separate from random `POINTS`, `LINES` and `PLANES` above.
@@ -131,7 +131,7 @@ GENERAL_SECOND = [
 var MESHES_SCENE*: Meshes  ## Hold every mesh suite assembles into.
 
 # Where tessellation step assembles its ribbon pieces before emitting them.
-#   application carves this from frame arena on desktop and holds fixed buffer on
+#   Application carves this from frame arena on desktop and holds fixed buffer on
 #   browser; suite has neither, and one shared array is same shape as both.
 var SCRATCH*: DrawScratch  ## Hold ribbon pieces tessellation step assembles before emitting.
 

@@ -243,7 +243,7 @@ suite "Objects":
       while norm(d) < 0.1: d = Direction(x: pseudo(), y: pseudo(), z: pseudo())
       normalize(d).get
 
-    # One fixed pin first: point one unit along plane's own construction.
+    # One fixed pin first: point one unit along plane's own construction
     #   direction reads exactly +1 -- `plane ∨ point`, in that order; other order
     #   negates and must not be what ships.
     let plane_pin = planeThrough(
@@ -253,7 +253,7 @@ suite "Objects":
     check depthAgainst(plane_pin, Position(x: 0, y: 0, z: 3).toMultivector) =~ 1.0
     check depthAgainst(plane_pin, Position(x: 0, y: 0, z: 2).toMultivector) =~ 0.0
     check depthAgainst(plane_pin, Position(x: 5, y: -4, z: 1).toMultivector) =~ -1.0
-    # Doubled construction direction must change nothing: `planeThrough` unitizes, so.
+    # Doubled construction direction must change nothing: `planeThrough` unitizes, so
     #   depth read is metric whatever length caller's direction happened to have.
     let plane_doubled = planeThrough(
       Position(x: 0, y: 0, z: 2).toMultivector,
@@ -280,14 +280,14 @@ suite "Objects":
     let level = levelPlaneThrough(Position(x: 1, y: 2, z: 4).toMultivector)
     check depthAgainst(level, Position(x: -9, y: 6, z: 7).toMultivector) =~ 3.0
 
-    # Centroid, folded one place at time, against mean written out here. Sum.
+    # Centroid, folded one place at time, against mean written out here. Sum
     #   of unit-weight points carries weight n and total of coordinates, so
     #   division `position` already does *is* averaging -- which is claim.
     let places = [
       Position(x: 3.0, y: -1.0, z: 2.0), Position(x: -5.0, y: 4.0, z: 0.5),
       Position(x: 1.0, y: 9.0, z: -3.5), Position(x: 8.0, y: -2.0, z: 6.0),
     ]
-    # Fold starts from first point itself -- one place is its own middle -- and.
+    # Fold starts from first point itself -- one place is its own middle -- and
     #   carries running sum as multivector, so nothing has to be told count.
     var middle = places[0].toMultivector
     check position(middle).get =~ places[0]
@@ -298,14 +298,14 @@ suite "Objects":
         sum_x += places[i].x
         sum_y += places[i].y
         sum_z += places[i].z
-      # Every prefix, not only whole: incremental fold that is right at end and.
+      # Every prefix, not only whole: incremental fold that is right at end and
       #   wrong halfway is right by luck, and camera reads it at every length.
       check position(middle).get =~ Position(
         x: sum_x / float(counted + 1),
         y: sum_y / float(counted + 1),
         z: sum_z / float(counted + 1),
       )
-      # And sum's own weight *is* how many places it is middle of -- which is what.
+      # And sum's own weight *is* how many places it is middle of -- which is what
       #   lets running total stand in for count nobody carries.
       check middle[Basis.E4] =~ float(counted + 1)
 

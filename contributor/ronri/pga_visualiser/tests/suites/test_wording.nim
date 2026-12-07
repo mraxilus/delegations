@@ -135,7 +135,7 @@ suite "Wording":
 
 
   test "a search says how many objects it shows, of how many the scene holds":
-    # Same line on both builds: window writes it every frame and page reads it through bridge,.
+    # Same line on both builds: window writes it every frame and page reads it through bridge,
     #   so integer formatting has branch per backend and this holds them to one answer.
     var
       line: array[32, char]

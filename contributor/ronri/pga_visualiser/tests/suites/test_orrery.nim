@@ -9,7 +9,7 @@ import ./fixtures
 import ../../src/pga_visualiser/orrery {.all.}
 
 
-# Orrery needs room for its default size, and one configuration here deliberately compiles.
+# Orrery needs room for its default size, and one configuration here deliberately compiles
 #   much smaller pool to exercise pool's own limits. Guarded rather than shrunk:
 #   arrangement scaled down would no longer be stress case these cases exist to check.
 when OBJECTS_MAX >= countObjects(SCALE_ORRERY_DEFAULT):
@@ -56,7 +56,7 @@ when OBJECTS_MAX >= countObjects(SCALE_ORRERY_DEFAULT):
 
 
     test "every size fills its own target exactly, and the largest leaves two handles":
-      # **Walk lands on count rather than near it.** It passes over system too.
+      # **Walk lands on count rather than near it.** It passes over system too
       #   large for room left instead of stopping on it, which is only reason three
       #   unrelated pivots can each come out exact; when it stopped, size hit its pivot
       #   only where object counts happened to sum to it. Checked at every size, because
@@ -74,7 +74,7 @@ when OBJECTS_MAX >= countObjects(SCALE_ORRERY_DEFAULT):
 
 
     test "every object it builds draws something":
-      # Three collinear points wedge to multivector of no clean grade, which takes handle.
+      # Three collinear points wedge to multivector of no clean grade, which takes handle
       #   and renders nothing while scene still counts it. Seven objects did that across
       #   two earlier rounds, so this counts *shapes* rather than objects.
       var scene = initScene()
@@ -87,7 +87,7 @@ when OBJECTS_MAX >= countObjects(SCALE_ORRERY_DEFAULT):
 
 
     test "every size carries every drawable kind, in horizon as well as in the finite world":
-      # **Property that makes smallest size usable check at all.** Quick pass.
+      # **Property that makes smallest size usable check at all.** Quick pass
       #   over 60 objects is only worth running if it exercises what big one does, and
       #   block in horizon is fragile part -- it is built from attitudes of Sol's own
       #   objects and `addHorizon` refuses pair spanning nothing, so size too small to
@@ -110,7 +110,7 @@ when OBJECTS_MAX >= countObjects(SCALE_ORRERY_DEFAULT):
         checkpoint(&"{scale}: {tally[Kind.Point]} points, {tally[Kind.Line]} lines, " &
           &"{tally[Kind.Plane]} planes")
         for kind in Kind: check tally[kind] > 0
-        # **Ceiling as well as floor, and lines are only kind with one.** They are cut.
+        # **Ceiling as well as floor, and lines are only kind with one.** They are cut
         #   to three that mean something -- two in Sol and one in horizon -- because
         #   line is infinite and crosses whole frame whatever it joins. Floor alone
         #   would let them creep back one edit at time. Same three at every size, since
@@ -120,7 +120,7 @@ when OBJECTS_MAX >= countObjects(SCALE_ORRERY_DEFAULT):
         check at_horizon[Kind.Line] == 1
         check at_horizon[Kind.Plane] == 1
         counted[scale] = (tally[Kind.Point], tally[Kind.Plane])
-      # Points and planes are what bigger size buys, so both have to rise with it. Stated.
+      # Points and planes are what bigger size buys, so both have to rise with it. Stated
       #   as slope rather than as floor per size: three sets of magic numbers would be
       #   three things to keep true, and what is actually being claimed is that reaching
       #   further into catalogue reaches more stars and more of systems that earn
@@ -133,7 +133,7 @@ when OBJECTS_MAX >= countObjects(SCALE_ORRERY_DEFAULT):
 
 
     test "the stars stand where the catalogue says they stand, turned into the ecliptic":
-      # **Claim this arrangement makes about world.** Every object after Sol is real.
+      # **Claim this arrangement makes about world.** Every object after Sol is real
       #   star placed from its real right ascension, declination and distance, so thing
       #   worth checking is conversion -- not that layout looks spread out. Measured
       #   against `starfield.STARS` itself, which is shipped snapshot and one layer
@@ -156,7 +156,7 @@ when OBJECTS_MAX >= countObjects(SCALE_ORRERY_DEFAULT):
         worst_name = ""
         worst_turn = 0.0
         seen = 0
-      # Catalogue carries more stars than scene has room for, so what is checked is.
+      # Catalogue carries more stars than scene has room for, so what is checked is
       #   every star that *was* placed -- and, below, that ones placed are nearest.
       for star in STARS:
         if star.name notin placed: continue
@@ -195,10 +195,10 @@ when OBJECTS_MAX >= countObjects(SCALE_ORRERY_DEFAULT):
       # And they really are ordered outward, which is what nearest-first fill relies on.
       for index in 1..<len(STARS):
         check STARS[index].parsecs >= STARS[index-1].parsecs
-      # **Nearest-first, and no longer strict prefix -- by bounded amount.** Walk.
+      # **Nearest-first, and no longer strict prefix -- by bounded amount.** Walk
       #   passes over system too large for room left rather than stopping on it, which
       #   is only reason three unrelated sizes can each land on their count exactly.
-      #   price is that right at end nearer multi-object system can give way to further
+      #   Price is that right at end nearer multi-object system can give way to further
       #   single star. Slack is bounded and bound is derived: once system needing
       #   `k` objects is passed over there are fewer than `k` handles left, and every star costs
       #   at least one, so at most `k - 1` stars can follow it in.
@@ -218,7 +218,7 @@ when OBJECTS_MAX >= countObjects(SCALE_ORRERY_DEFAULT):
 
 
     test "the star catalogue is a snapshot, and holds together as one":
-      # Everything about shipped table that can be checked without network. It is.
+      # Everything about shipped table that can be checked without network. It is
       #   generated, so what is worth asserting is that generator's own claims survive:
       #   bound it queried to, order fill relies on, no star listed twice, and
       #   every planet range landing inside `neighbourhood.PLANETS` exactly once.
@@ -281,7 +281,7 @@ when OBJECTS_MAX >= countObjects(SCALE_ORRERY_DEFAULT):
 
 
     test "no point in it is a hub for the rest of the scene":
-      # Fault that broke arrangement before this one: every line and plane joined.
+      # Fault that broke arrangement before this one: every line and plane joined
       #   through single star, so scene drew as starburst. Counted, because "it looks
       #   like starburst" is not something suite can see.
       #   Gather joiners once instead of re-reading whole pool for every point. Ten
@@ -351,8 +351,8 @@ when OBJECTS_MAX >= countObjects(SCALE_ORRERY_DEFAULT):
 
 
     test "every planet rings Sol at its real semi-major axis, in the ecliptic":
-      # Distances are real, so what is pinned is that table's astronomical units are.
-      #   radii ring is drawn at, unsquashed, and that ring lies in z = 0 ground grid is
+      # Distances are real, so what is pinned is that table's astronomical units are
+      #   radii ring is drawn at, unsquashed, and that ring lies in `z = 0` ground grid is
       #   ruled on, which is what makes ecliptic ground.
       var scene = initScene()
       addOrrery(scene)
@@ -545,7 +545,7 @@ when OBJECTS_MAX >= countObjects(SCALE_ORRERY_DEFAULT):
 
 
     test "every object wears its own type's colour, and no two types share one":
-      # Moon and planet are two identical dots and hue is only thing separating.
+      # Moon and planet are two identical dots and hue is only thing separating
       #   them, so role collapsing onto another's handle is silent loss of their one signal.
       var scene = initScene()
       addOrrery(scene)
@@ -620,7 +620,7 @@ when OBJECTS_MAX >= countObjects(SCALE_ORRERY_DEFAULT):
 
 
     test "of the two points in horizon, only the one off the ecliptic makes the plane":
-      # **Why there are two.** Earth lies in Sol's ecliptic, so direction Sol-to-Earth.
+      # **Why there are two.** Earth lies in Sol's ecliptic, so direction Sol-to-Earth
       #   lies along that plane and therefore *on* horizon line it gives -- wedging it
       #   back with that line adds nothing. Luna's ring is tipped out, so its direction is off
       #   line and spans plane with it. Both halves are checked, because whole
@@ -662,7 +662,7 @@ when OBJECTS_MAX >= countObjects(SCALE_ORRERY_DEFAULT):
 
 
     test "the preset both front-ends open on is one preset":
-      # `showOrrery` is whole thing demo button loads -- arrangement, its replayed.
+      # `showOrrery` is whole thing demo button loads -- arrangement, its replayed
       #   arrival and camera that holds it -- and browser's bridge and desktop's
       #   `--demo` both call it. It used to live inline in bridge, where desktop
       #   could not reach it and nothing could check it, so camera half of preset
@@ -678,13 +678,13 @@ when OBJECTS_MAX >= countObjects(SCALE_ORRERY_DEFAULT):
       check camera.pivot =~ POSITION_ORRERY
       check camera.elevation =~ arctan(RISE_ORRERY_SHOWN)
       check camera.azimuth =~ bearing
-      # Standing back far enough to hold arrangement is point of solve, and.
+      # Standing back far enough to hold arrangement is point of solve, and
       #   standing *inside* it is failure it exists to prevent -- opening camera,
       #   placed for seed scene, sits within this one.
       check camera.distance > RADIUS_ORRERY
       check camera.distance =~
           distanceFitting(RADIUS_ORRERY, camera, 1440, 900, INSET_ORRERY_SHOWN)
-      # Narrower window has to stand further back, since fit is bounded by whichever.
+      # Narrower window has to stand further back, since fit is bounded by whichever
       #   of two axes runs out first.
       var camera_narrow = initCameraDefault(WIDTH_OPENED, HEIGHT_OPENED)
       showOrrery(scene, camera_narrow, 640, 900)
