@@ -9,7 +9,8 @@
 ##     comment included, so rule reports only routines nothing outside their module names.
 ##     Fixer (`koch fix`) drops `*` where module itself calls routine; routine nothing calls
 ##     keeps its finding, since to delete it is choice.
-##     Knoller is held to it as check module is: audit imports it by path, and its suites call.
+##     Knoller and crier are held to it as check module is: driver imports each by path, and its
+##     suites call (`PROJECTS_IMPORTED`).
 ##   Missing suite: check module without `tests/suites/t<module>.nim`.
 ##   Verb mismatch: verbs koch dispatches, verbs its usage text lists, and verbs CURATOR.md
 ##     tables are one set named three times.
@@ -47,9 +48,10 @@ const  #  TODO: Document.
   DIRECTORY_CHECK* = "curator/audit/src/"  ## Locate modules these rules cover.
   DIRECTORY_SUITE* = "curator/audit/tests/suites/"
     ## Locate each module's suite; `tests/test_suites.nim` runs them as one program.
-  DIRECTORY_KNOLLER_SOURCE = DIRECTORY_KNOLLER & "/src/"
-    ## Locate modules of package checker imports by path, held to dead-export rule as checker is.
-  DIRECTORY_KNOLLER_SUITE = DIRECTORY_KNOLLER & "/tests/suites/"  ## Locate knoller's suites.
+  FOLDER_SOURCE = "/src/"
+    ## Name folder of modules of each project checker imports by path, held to dead-export rule as
+    ##   checker is.
+  FOLDER_SUITE = "/tests/suites/"  ## Name folder of suites of each such project.
   EXT_NIM* = ".nim"  ## Name extension of module and suite alike.
   ROUTINES* = ["converter", "func", "iterator", "macro", "method", "proc", "template"]
     ## List keywords opening routine definition; exported one ends its name with asterisk.
@@ -126,13 +128,14 @@ func identifiers(source: string): CountTable[string] =
 
 func isExporting*(path: string): bool =
   ## Decide whether dead-export rule reads exports of path: check module, `koch.nim`, or module
-  ##   of knoller.
-  path.startsWith(DIRECTORY_CHECK) or path.startsWith(DIRECTORY_KNOLLER_SOURCE) or path == PATH_KOCH
+  ##   of project driver imports by path, knoller or crier.
+  path.startsWith(DIRECTORY_CHECK) or path == PATH_KOCH or
+    PROJECTS_IMPORTED.anyIt(path.startsWith(it & FOLDER_SOURCE))
 
 
 func isCalling*(path: string): bool =
-  ## Decide whether path is suite whose calls keep export alive: audit's or knoller's.
-  path.startsWith(DIRECTORY_SUITE) or path.startsWith(DIRECTORY_KNOLLER_SUITE)
+  ## Decide whether path is suite whose calls keep export alive: audit's, knoller's or crier's.
+  path.startsWith(DIRECTORY_SUITE) or PROJECTS_IMPORTED.anyIt(path.startsWith(it & FOLDER_SUITE))
 
 
 func exportsDead*(paths, sources, suites: openArray[string]): seq[(string, string)] =

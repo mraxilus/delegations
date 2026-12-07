@@ -173,6 +173,19 @@ suite "Plan":
       @[DIRECTORY_KNOLLER]  # folder sharing prefix is no source
 
 
+  test "crier source selects driver's project and knoller, which import it, and crier itself":
+    let directories = [DIRECTORY_ALPHA, DIRECTORY_AUDIT, DIRECTORY_CRIER, DIRECTORY_KNOLLER]
+    check projectsTest(directories, [FILES_CRIER[0] & "/crier/report.nim"]) ==
+      @[DIRECTORY_AUDIT, DIRECTORY_CRIER, DIRECTORY_KNOLLER]  # source each reads
+    check projectsTest(directories, [FILES_CRIER[1]]) ==
+      @[DIRECTORY_AUDIT, DIRECTORY_CRIER, DIRECTORY_KNOLLER]  # nimble file names pin
+    check projectsTest(directories, [DIRECTORY_CRIER & "/tests/suites/test_report.nim"]) ==
+      @[DIRECTORY_CRIER]  # crier's suite alone, which no importer reads
+    check projectsTest(directories, [DIRECTORY_CRIER & "/PROVENANCE.md"]).len == 0  # record
+    check projectsTest(directories, [FILES_KNOLLER[0] & "/knoller/tokens.nim"]) ==
+      @[DIRECTORY_AUDIT, DIRECTORY_KNOLLER]  # importer of crier reaches no crier
+
+
   test "knoller source selects each project importing it by path, as its source reads":
     let
       directories = [DIRECTORY_IMPORTING, DIRECTORY_AUDIT, DIRECTORY_KNOLLER, DIRECTORY_PROBE]

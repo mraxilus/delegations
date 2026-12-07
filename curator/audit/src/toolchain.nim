@@ -10,8 +10,9 @@
 ##     `curator/audit`'s pin, since koch compiles that project's modules. Every workflow
 ##     installing compiler names it as `NIM_VERSION`, and check below demands agreement, as
 ##     `layout.nim` demands agreement between `DOMAINS` and README tables.
-##   `curator/knoller` pins driver version too: audit imports it by path, so koch compiles it.
-##     Sibling imported by path is no package, so it carries no lock.
+##   `curator/knoller` and `curator/crier` pin driver version too: driver imports each by path, so
+##     koch compiles it (`PROJECTS_IMPORTED`). Sibling imported by path is no package, so it carries
+##     no lock.
 ##
 ##   Pin is exact version, or exact commit of compiler itself where project follows
 ##     dependency onto `devel` and no release carries what it needs. Commit records what was
@@ -42,6 +43,11 @@ const  #  TODO: Document.
     ## Name project whose pin is driver version, since koch compiles its modules.
   DIRECTORY_KNOLLER* = "curator/knoller"
     ## Name project driver imports by path, so koch compiles it and it pins driver version.
+  DIRECTORY_CRIER* = "curator/crier"
+    ## Name renderer driver and knoller import by path, so koch compiles it and it pins driver
+    ##   version.
+  PROJECTS_IMPORTED* = [DIRECTORY_KNOLLER, DIRECTORY_CRIER]
+    ## List projects driver imports by path, each of which koch compiles and pins driver version.
   PATH_WORKFLOW* = ".github/workflows/check.yml"
     ## Name driver's own workflow, which must name driver version; others must agree where they do.
   KEY_VERSION* = "NIM_VERSION:"  ## Spell key workflow states driver version under.
@@ -108,13 +114,14 @@ func checkDriver*(path, workflow, pin: string): seq[Finding] =
     )
 
 
-func checkKnoller*(path: string; pin, driver: Option[string]): seq[Finding] =
-  ## Report knoller pinning other than driver version; absent pin is `layout.nim`'s to report.
+func checkPinImported*(path: string; pin, driver: Option[string]): seq[Finding] =
+  ## Report project driver imports by path pinning other than driver version; absent pin is
+  ##   `layout.nim`'s to report.
   if pin.isNone or driver.isNone or pin == driver: return
   result.add finding(
     path,
     0,
-    Check.PinKnoller,
+    Check.PinImported,
     "Project driver imports by path pins driver version `" & driver.get & "`, since koch " &
       "compiles it; got `" & pin.get & "`.",
     expected = some(driver.get),

@@ -1997,6 +1997,19 @@ suite "Hooks":
     check runHook(root, toolchain, "path") == "built from b"
     check readFile(toolchain / "builds.log").countLines == built + 1  # knoller source moved key
 
+    # Crier, which checker and knoller import by path, comes after knoller, so its source moves
+    #   key where each path before it stands.
+    root.writeInto("curator/knoller/knoller.nimble", "requires \"nim == 0.0.1\"\n")
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'chore(curator): nimble file of knoller'")
+    check runHook(root, toolchain, "path") == "built from b"
+    check readFile(toolchain / "builds.log").countLines == built + 2  # knoller nimble moved key
+    root.writeInto("curator/crier/src/crier.nim", "discard\n")
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'chore(curator): source of crier'")
+    check runHook(root, toolchain, "path") == "built from b"
+    check readFile(toolchain / "builds.log").countLines == built + 3  # crier source moved key
+
 
   test "each hook that sees moment of skill names that skill (D2 a of #870)":
     # Description of skill leaves model to notice moment; hook sees it, so names skill.
