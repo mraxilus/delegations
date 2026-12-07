@@ -1555,7 +1555,6 @@ proc lettered(name: JsObject, text: cstring, limit: float) =
   ##   .i pa cmene poi zmadu cu fanmo fi `MARK_MORE` gi'e vasru no kunti lerfu pu ri
   ##   .i le papri cu tcidu le stuzi be ro lerfu pa roi
   ##   .i ba bo le papri cu vimcu lo lerfu
-  ##   .i ki'u bo le papri cu cpacu lo stuzi pa roi po'o
   ##   .i ro lerfu poi pagbu le krasi pe le pu se ciska .e le cnino se ciska cu stali
   ##   .i se ki'u bo pa nu cuxna cu na mipri pa lerfu poi se viska
   let shown = name.queryAll("span[data-c]")
