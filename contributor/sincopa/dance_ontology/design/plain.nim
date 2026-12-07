@@ -21,7 +21,7 @@ const
     ## Bound words one sentence of description may hold (`GUIDE.md`, "one instruction in one
     ##   sentence").  Instruction takes 20, which is not counted apart here: page describes.
   SENTENCES* = 6  ## Bound sentences one paragraph may hold, opened by one that says topic.
-  INLINE = ["a", "abbr", "b", "cite", "code", "em", "i", "kbd", "mark", "q", "s", "small", "span",
+  INLINE* = ["a", "abbr", "b", "cite", "code", "em", "i", "kbd", "mark", "q", "s", "small", "span",
             "strong", "sub", "sup", "u", "var"]
     ## Name each element that sits inside line of text, whose tags stand for no space.
 

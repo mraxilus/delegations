@@ -108,6 +108,14 @@ suite "Internal: Prose off Markdown":
     ##     quoted rule and sentence after it as one, so seven sentences would pass as six.
     check "**\"Stop here.\"** Next one.".sentences.len == 2
     check "<p>Sign reads \"Stop here.\" Couple stops.</p>".prose[0].sentences.len == 2
-    # Inline tag stands for no space, so stop after it closes word it follows.
+
+
+  test "tag of element inside line reads as no space, and any other tag as space":
+    # Stop after inline tag closes word it follows, and `br` parts two words, as browser lays
+    #   them out.  Names pages put inside prose are listed apart from `INLINE`, read off built
+    #   pages 2026-12-07, so list cut short fails.
+    for name in @["b", "code", "i", "span"] & @INLINE:
+      check ("<p>Stops after <" & name & ">it</" & name & ">.</p>").prose[0] == "Stops after it."
     check "<p>Stops after <b>bold</b>. Then on.</p>".prose[0].sentences ==
         @["Stops after bold.", "Then on."]
+    check "<p>One<br>two.</p>".prose[0] == "One two."
