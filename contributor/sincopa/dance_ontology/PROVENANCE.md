@@ -3464,11 +3464,13 @@ diff on 2026-10-11.
 **A count of turns is a type of its own (Article IV.2).** `measure.nim` defines two. `HalfTurns` is
 the grain of the workbook and of twist, and `QuarterTurns` is the grain that a facing needs. A count
 of quarters in the slot of halves reads twice as far, so no operation crosses between them. Each
-operation that a type is granted is one that a routine uses, and its doc gives its reason. Quarter
-turns are only read, so they are granted none.
+operation that `HalfTurns` is granted is one that a routine uses, and its doc gives its reason.
+Quarter turns are only read, so they are granted their literal alone.
 
-Verified by the compiler, which builds each suite and each page with them. Cost: a literal count
-takes its suffix, as `3'ht`, and a count read as a plain integer takes a conversion.
+Verified by `suites/test_rotation.nim`, which holds that a count of quarters and a plain integer are
+each refused where halves are meant. Cost: an explicit conversion, as `HalfTurns(x)`, still takes a
+float or a count of quarters, since Nim lets a distinct type refuse no conversion. Cost: a literal
+count takes its suffix, as `3'ht`, and a count read as a plain integer takes a conversion.
 
 **A page reads the way of a turn from its sign.** The Reference names the way of a quarter, a wind
 and a manner through `wayTurn`, which reads the sign alone. So each passes the sign of its float
