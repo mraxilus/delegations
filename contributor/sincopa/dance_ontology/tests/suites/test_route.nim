@@ -206,7 +206,7 @@ suite "Internal: Angles of the drawing":
 
   test "a wind in turns is refused where an angle or a plain number is meant":
     # Article IV.2: workbench winds in whole turns and drawing bears in degrees, so wind read
-    #   as angle reads 360 times too far.  `degrees` and `turns` are the one crossing.
+    #   as angle reads 360 times too short.  `degrees` and `turns` are one crossing.
     #   Calls that compile stand beside each refusal, so refusal is of type, and not of call.
     check not compiles(polar(0.0, 0.0, 1.0, 0.25'turns)) and compiles(polar(0.0, 0.0, 1.0, 90'deg))
     check not compiles(overArm(0.5)) and compiles(overArm(0.5'turns))
