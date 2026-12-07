@@ -86,6 +86,20 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i re le tcita cu fanmo bu'u zo zarci
   TEXT_TWO_PLACES = "fa mi klama gi'e citka"
     ## pa sumti poi pa tcita pe `FA` cu lidne ke'a cu zvati re stuzi to `#1186` toi
+  TANRU_GLOSSES = [("lo barda melbi zdani cu xunre", "barda", "big beautiful nest"),
+      ("mi klama lo melbi ke barda zdani", "melbi", "beautiful big nest"),
+      ("mi klama lo melbi ke barda zdani", "barda", "big nest"),
+      ("mi blanu je xunre", "blanu", "blue and red"),
+      ("lo se klama zdani cu barda", "zdani", "come nest"),
+      ("lo pamoi sidbo cu xunre", "sidbo", "1st idea")]
+    ## pa selci'a .e pa valsi .e le cmene be le traji cmalu tanru poi vasru le valsi to `#1186` toi
+    ##   .i ro gerna valsi mu'u zo ke .e zo se cu jmina no selci'a
+    ##   .i pa jorne valsi cu jmina le romoi valsi be le selci'a be vo'a
+    ##   .i pa namcu poi lidne zo moi cu jmina le fanmo be vo'a mu'u `1st`
+  TANRU_LEAST = 2
+    ## jdice lo traji cmalu klani be lo tanru poi jarco le selci'a be lo pagbu be vo'a
+    ##   .i le tanru cu zvati le selci'a pe le cipra be lo klesi .e lo stuzi
+    ##   .i `IX.3` cu cpedu ri
   PLACES_LEAST = 30
     ## jdice lo traji cmalu klani be lo sumti poi jarco le cmene be le stuzi be vo'a
     ##   .i le sumti cu zvati le selci'a pe le cipra be lo klesi .e lo stuzi
@@ -951,13 +965,14 @@ proc runSuite() {.async.} =
   ended "Escape while names move after structure reads text closes card and throws no error"
 
   # pa sumti cu jarco le cmene be le stuzi be vo'a to `#1186` toi
+  #   .i pa tanru cu jarco le selci'a be ro pagbu be vo'a
   #   .i ro drata linji cu jarco le klesi be vo'a
   #   .i le kunti selci'a cu sinxa lo nu le linji cu jarco le klesi be vo'a po'o
   drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
   await settled()
   let
     labeled = [(Category.Selbri, wordAt("viska"), "", "selbri"),
-        (Category.Tanru, wordAt("melbi"), "", "tanru"),
+        (Category.Tanru, wordAt("melbi"), "beautiful nest", "tanru"),
         (Category.Unit, wordAt("melbi"), "", "tanru pagbu"),
         (Category.Bridi, wordAt("mi"), "", "bridi"),
         (Category.Clause, wordAt("poi"), "", "poi"),
@@ -1041,12 +1056,12 @@ proc runSuite() {.async.} =
   ended "Each sumti names its place and each other bar its role, and with Alt+M each bar its " &
       "role, as Architect chose in #1186"
 
-  # ro linji poi na sumti cu jarco le klesi be vo'a to `#1186` toi
+  # ro linji poi na sumti gi'e na tanru cu jarco le klesi be vo'a to `#1186` toi
   #   .i pa sumti cu jarco le cmene be le stuzi be vo'a .a le klesi be vo'a
   #   .i pa tcita pe `FA` cu jarco le namcu be le stuzi
   #   .i le sumti poi le tcita cu lidne ke'a cu jarco le cmene be le stuzi po'o
-  #   .i se ki'u bo no linji cu jarco lo selci'a be lo valsi
-  var (places_checked, tags_checked) = (0, 0)
+  #   .i pa tanru po'o cu jarco lo selci'a be lo valsi
+  var (places_checked, tags_checked, tanru_checked) = (0, 0, 0)
   for text in @[TEXT_RELATIVE, TEXT_STRUCTURE, TEXT_NUMBER, TEXT_BAI, TEXT_VOCATIVE, TEXT_TAG,
       TEXT_SE_TAG, TEXT_NESTED, TEXT_TWO_PLACES] & @TEXTS_HELD:
     drawn(cstring(text).toModel(true), none((int, int, bool)))
@@ -1070,10 +1085,15 @@ proc runSuite() {.async.} =
         inc tags_checked
         inc places_checked
         continue
+      if category == Category.Tanru:
+        expectThat labelAt(k).len > 0 and labelAt(k) != role and not labelAt(k).isPlace,
+            "tanru names gloss of its parts: " & text & ", " & labelAt(k)
+        inc tanru_checked
+        continue
       if category != Category.Sumti or labelAt(k) == role:
         expectThat labelAt(k) == role,
-            "bar names its role where it is no sumti or tag of place: " & text & ", " & role &
-            ", " & labelAt(k)
+            "bar names its role where it is no sumti, tag of place or tanru: " & text & ", " &
+            role & ", " & labelAt(k)
         continue
       if model.isSplit(bar.parent): continue
       expectThat labelAt(k).isPlace,
@@ -1082,6 +1102,15 @@ proc runSuite() {.async.} =
   expectThat places_checked >= PLACES_LEAST,
       "sumti that name their place meet floor: " & $places_checked
   expectThat tags_checked >= TAGS_LEAST, "tags of FA that name number meet floor: " & $tags_checked
+  expectThat tanru_checked >= TANRU_LEAST, "tanru that name gloss meet floor: " & $tanru_checked
+  # pa tanru cu jarco le selci'a be ro pagbu be vo'a ta'i le porsi be le se ciska to `#1186` toi
+  for (text, word, gloss) in TANRU_GLOSSES:
+    drawn(cstring(text).toModel(true), none((int, int, bool)))
+    await settled()
+    let tanru = barInnermost(Category.Tanru, wordAt(word))
+    expectThat tanru >= 0 and labelAt(tanru) == gloss,
+        "tanru names gloss of each part in order of text: " & text & ", " & gloss & ", " &
+        labelAt(tanru)
   # le namcu cu du le stuzi be le brivla
   #   .i se ki'u bo zo fe cu jarco `x1` ne'i `TEXT_SE_TAG`
   drawn(cstring(TEXT_SE_TAG).toModel(true), none((int, int, bool)))
@@ -1109,7 +1138,8 @@ proc runSuite() {.async.} =
   expectThat labelAt(barInnermost(Category.Tagged, wordAt("fa"))) == "x1 · x1" and
       labelAt(barInnermost(Category.Sumti, wordAt("mi"))) == "goer · eater",
       "tag of sumti in two places names each number, and sumti each name, in one order"
-  ended "Each sumti names its place or its role, tag of FA its number, and each other bar its role"
+  ended "Each sumti names its place or its role, tag of FA its number, tanru gloss of its parts, " &
+      "and each other bar its role"
 
   # `Alt+←` .e `Alt+→` cu cuxna lo pagbu poi zvati le re mlana be le se cuxna
   drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
