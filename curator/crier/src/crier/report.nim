@@ -93,7 +93,6 @@ const  #  TODO: Document.
     ## Bound runes list of lines of row takes at most before it wraps, as mock of PGA library ruled
     ##   on #1127 wraps it; row of path of 20 runes and longest rule stays under 80 runes.
   INDENT_LINES = "  "  ## Pad each line list of row wraps onto, under its `:`.
-  MARK_NOTE = "note"  ## Spell mark after rule of note.
   MARK_EMPTY = "·"  ## Mark cell of table that holds no finding.
   RULE_TABLE = "─"  ## Draw rule under rows of table, above its total.
   WORD_TOTAL = "total"  ## Name total row of table.
@@ -209,9 +208,9 @@ func blockSource(notice: Notice, is_colored: bool): seq[string] =
 
 
 func ruled(notice: Notice, is_colored: bool): string =
-  ## Render rule of finding, with `note` after it where finding is note.
+  ## Render rule of finding, with name of its group after it where finding is note.
   let mark =
-    if notice.group == GroupNotice.Note: MARK_NOTE.painted(COLOR_NOTE, is_colored) else: ""
+    if notice.group == GroupNotice.Note: ($notice.group).painted(COLOR_NOTE, is_colored) else: ""
   [notice.rule.painted(COLOR_RULE, is_colored), mark].filterIt(it.len > 0).join(" ")
 
 
