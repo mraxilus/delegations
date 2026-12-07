@@ -16,7 +16,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[hashes, json, options, sequtils, strformat, strutils, tables]
+import std/[hashes, json, math, options, sequtils, strformat, strutils, tables]
 
 import ./[page, parts]
 import ../src/dance_ontology
@@ -123,7 +123,7 @@ const
   QUARTER_FROM = ["the start", "a quarter", "a half", "three quarters"]
     ## Say same, worded for move that sets off from it.
 
-const QUARTER_WAY = wayName(wayTurn(HalfTurns(QUARTER)))
+const QUARTER_WAY = wayName(wayTurn(sgn(QUARTER) * HALF_TURN))
   ## Name which way round every quarter on this page turns.
   ##   Read off turn itself rather than written down, so label cannot
   ##     outlive sign it describes.
@@ -348,7 +348,7 @@ func pageBody(parts: Parts): string =
 
   func isTurnShown(target: Frame): bool =
     ## Say whether turning one way draws anything other way does not.
-    renderFrame(target, HalfTurns(1)) != renderFrame(target, HalfTurns(-1))
+    renderFrame(target, HALF_TURN) != renderFrame(target, -HALF_TURN)
 
   for i, target in FRAMES:
     for twist in [0, 1]:
@@ -364,8 +364,8 @@ func pageBody(parts: Parts): string =
   # still names picture it was ruled on.
   var also = FRAMES.len * 2
   for target in FRAMES:
-    let widdershins = renderFrame(target, HalfTurns(-1))
-    if widdershins == renderFrame(target, HalfTurns(1)):
+    let widdershins = renderFrame(target, -HALF_TURN)
+    if widdershins == renderFrame(target, HALF_TURN):
       continue
     inc also
     body.add card(
@@ -418,7 +418,7 @@ func pageBody(parts: Parts): string =
     ##   `zero` replaces resting note for chain whose rest is not Explorer's frame,
     ##     which `chainFor` names for hand-to-hand chain it was written for.
     if abs(wind) < 1e-9: (if zero.len > 0: zero else: note)
-    else: note & " " & wayName(wayTurn(HalfTurns(wind * 2)))
+    else: note & " " & wayName(wayTurn(sgn(wind) * HALF_TURN))
 
   # `C`. Chain section `F` walks.
   let chains = parts
@@ -545,7 +545,7 @@ func pageBody(parts: Parts): string =
     ##   Not same for all four: positive turn by lead unwinds what positive
     ##     turn by follow winds (rule 30), so each manner turns whichever way
     ##     carries pair inward along chain, and that sense is measured.
-    wayName(wayTurn(HalfTurns(HALF * windSense(manner))))
+    wayName(wayTurn(sgn(windSense(manner)) * HALF_TURN))
 
   # `F`. Every chain edge animated.
   body.add """<section id="chain-moving"><h2>F &middot; The cross-name chain, moving</h2>

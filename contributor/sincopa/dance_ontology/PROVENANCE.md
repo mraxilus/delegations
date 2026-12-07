@@ -3461,6 +3461,23 @@ Verified for the rename of `Stop.Reach` to `Stop.Span`, with jq 1.7 and GNU diff
 same. A change of docs alone keeps every kept file to the last bit but its stamp, verified by git
 diff on 2026-10-11.
 
+**A count of turns is a type of its own (Article IV.2).** `measure.nim` defines two. `HalfTurns` is
+the grain of the workbook and of twist, and `QuarterTurns` is the grain that a facing needs. A count
+of quarters in the slot of halves reads twice as far, so no operation crosses between them. Each
+operation that `HalfTurns` is granted is one that a routine uses, and its doc gives its reason.
+Quarter turns are only read, so they are granted their literal alone.
+
+Verified by `suites/test_rotation.nim`, which holds that a count of quarters and a plain integer are
+each refused where halves are meant. Cost: an explicit conversion, as `HalfTurns(x)`, still takes a
+float or a count of quarters, since Nim lets a distinct type refuse no conversion. Cost: a literal
+count takes its suffix, as `3'ht`, and a count read as a plain integer takes a conversion.
+
+**A page reads the way of a turn from its sign.** The Reference names the way of a quarter, a wind
+and a manner through `wayTurn`, which reads the sign alone. So each passes the sign of its float
+times one half turn (`sgn`). A float cut to a whole count reads a wind of a negative quarter turn as
+clockwise. Verified by builds of the Reference with `design/marks.nim` before and after, on
+2026-12-07, which wrote the same 10,248,093 bytes.
+
 **A value that may be missing is a type that its reader unwraps.** IV.4 and STYLE ask it of
 expected absence, and an empty unwrap fails at once. So each of these is an `Option`: the arm that
 a card lays over (`over`), and the connection that gave (`Walk.which`). The distance that the

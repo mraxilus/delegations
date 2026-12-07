@@ -16,7 +16,7 @@ import ../src/dance_ontology/[diagram, frame]
 import ../src/dance_ontology/draw/terms
 from ../src/dance_ontology/draw/pose import About
 from ../src/dance_ontology/draw/route import isSwanFaceToBack, overArm, straightArm
-from ../src/dance_ontology/rotation import HalfTurns
+from ../src/dance_ontology/rotation import HALF_TURN, `-`
 import ./parts
 
 
@@ -127,7 +127,7 @@ func stillAsks*(): seq[StillAsk] =
 
   func isDrawnEitherWay(target: Frame): bool =
     ## Decide whether frame draws same picture wound either way about.
-    renderFrame(target, HalfTurns(1)) == renderFrame(target, HalfTurns(-1))
+    renderFrame(target, HALF_TURN) == renderFrame(target, -HALF_TURN)
 
   #   Frame that names one connection over turns whichever way puts that one over, as
   #     chain names its positions (`route.overArm`): left over at positive wind.  So it

@@ -442,7 +442,7 @@ suite "Internal: What each card asks of simulation":
     ##   anticlockwise for positive turns.
     check ask_by_key["C05"].turns == -0.5
     check ask_by_key["C03"].turns == 0.5
-    check wayTurn(HalfTurns(1)) == Way.Clockwise
+    check wayTurn(HALF_TURN) == Way.Clockwise
 
 
   test "every single-hand card stands where its cell draws follow, facing as drawn":

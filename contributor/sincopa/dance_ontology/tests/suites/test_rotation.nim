@@ -21,29 +21,29 @@ suite "Internal: Twist":
     # Couple travels round floor without unwinding, so shared rotation
     # cannot be counted as turn of each dancer in turn.
     let pair = fromKey("rl.").get.rest
-    check pair.turn(together(2)) == some(pair)
-    check pair.turn(together(-3)) == some(pair)
+    check pair.turn(together(2'ht)) == some(pair)
+    check pair.turn(together(-3'ht)) == some(pair)
 
 
   test "a turn one dancer takes alone is stored as twist":
     let hand_to_hand = fromKey("l-.").get.rest
-    check hand_to_hand.turn(rotates(Dancer.Follow, 1)).get.twist == 1
-    check hand_to_hand.turn(rotates(Dancer.Lead, 1)).get.twist == -1
+    check hand_to_hand.turn(rotates(Dancer.Follow, 1'ht)).get.twist == 1'ht
+    check hand_to_hand.turn(rotates(Dancer.Lead, 1'ht)).get.twist == -1'ht
 
 
   test "a turn beyond what the arms hold is refused":
     let hand_to_hand = fromKey("l-.").get.rest
-    check hand_to_hand.turn(rotates(Dancer.Follow, 2)).isSome
-    check hand_to_hand.turn(rotates(Dancer.Follow, 3)).isNone
-    check hand_to_hand.turn(rotates(Dancer.Lead, 3)).isNone
+    check hand_to_hand.turn(rotates(Dancer.Follow, 2'ht)).isSome
+    check hand_to_hand.turn(rotates(Dancer.Follow, 3'ht)).isNone
+    check hand_to_hand.turn(rotates(Dancer.Lead, 3'ht)).isNone
 
 
   test "turning is reversible inside the capacity":
     let
       pair = fromKey("rl.").get.rest
-      turned = pair.turn(rotates(Dancer.Follow, 1))
+      turned = pair.turn(rotates(Dancer.Follow, 1'ht))
     check turned.isSome
-    check turned.get.turn(rotates(Dancer.Follow, -1)) == some(pair)
+    check turned.get.turn(rotates(Dancer.Follow, -1'ht)) == some(pair)
 
 
   test "each size of turn takes a name of its own, with a half only where it has one":
@@ -51,10 +51,10 @@ suite "Internal: Twist":
     #   Red with sizes past three named as three, read 2026-12-06: four, five and six halves
     #     each read `one and a half turns`.
     var names: seq[string] = @[]
-    for size in 0..HALVES_NAMED:
+    for size in NO_TURN..HALVES_NAMED:
       for way in [1, -1]:
-        let name = turnName(size * way)
-        check name notin names or size == 0
+        let name = turnName(way * size)
+        check name notin names or size == NO_TURN
         check ("half" in name) == (size mod 2 == 1)
         names.add name
 
@@ -62,48 +62,57 @@ suite "Internal: Twist":
   test "a turn is named by its count of whole turns, then its half":
     # Workbook's names to `MOST_TURN`, same form past it, digits past nine whole turns, and both
     #   ends of `int`.
-    check sizeName(1) == "half a turn" and sizeName(2) == "one turn"
-    check sizeName(3) == "one and a half turns" and sizeName(4) == "two turns"
-    check sizeName(18) == "nine turns" and sizeName(20) == "10 turns"
-    check sizeName(low(int)) == "4611686018427387904 turns"
-    check sizeName(high(int)) == "4611686018427387903 and a half turns"
-    for whole in 2..HALVES_NAMED:
-      check sizeName(2 * whole + 1) == sizeName(2 * whole).replace(" turns", " and a half turns")
+    check sizeName(1'ht) == "half a turn" and sizeName(2'ht) == "one turn"
+    check sizeName(3'ht) == "one and a half turns" and sizeName(4'ht) == "two turns"
+    check sizeName(18'ht) == "nine turns" and sizeName(20'ht) == "10 turns"
+    check sizeName(low(HalfTurns)) == "4611686018427387904 turns"
+    check sizeName(high(HalfTurns)) == "4611686018427387903 and a half turns"
+    for whole in 2..int(HALVES_NAMED):
+      check sizeName(HalfTurns(2 * whole + 1)) ==
+          sizeName(HalfTurns(2 * whole)).replace(" turns", " and a half turns")
+
+
+  test "a count of quarters, or a plain integer, is refused where a count of halves is meant":
+    # Article IV.2: one grain does not pass for other, and literal says its grain.  Calls that
+    #   compile stand beside each refusal, so refusal is of grain, and not of call.
+    check not compiles(isFacing(1'qt)) and not compiles(isFacing(1))
+    check not compiles(seenAfter([NO_TURN, HALF_TURN]))
+    check compiles(isFacing(1'ht)) and compiles(seenAfter([0'qt, 2'qt]))
 
 
 
 suite "Internal: Capacity":
   test "one full turn is comfortable on one hand-to-hand connection":
-    check fromKey("l-.").get.rest.capacity == 2
-    check fromKey("-r.").get.rest.capacity == 2
+    check fromKey("l-.").get.rest.capacity == 2'ht
+    check fromKey("-r.").get.rest.capacity == 2'ht
 
 
   test "held low, a pair of connections binds at half a turn":
-    check fromKey("rl.").get.rest.capacity == 1
-    check fromKey("lrL").get.rest.capacity == 1
+    check fromKey("rl.").get.rest.capacity == 1'ht
+    check fromKey("lrL").get.rest.capacity == 1'ht
 
 
   test "a hand resting on the body gives no turn away":
     # This is what closed position is, and why turn out of it needs lead's
     # right hand to leave follow's back first.
     let closed = fromKey("r-.").get.rest.rests(Side.Right, BodySite.Torso)
-    check closed.capacity == 0
-    check closed.turn(rotates(Dancer.Follow, 1)).isNone
-    check closed.turn(together(2)) == some(closed)
+    check closed.capacity == 0'ht
+    check closed.turn(rotates(Dancer.Follow, 1'ht)).isNone
+    check closed.turn(together(2'ht)) == some(closed)
 
 
 
 suite "Internal: Geometry":
   test "half a turn exchanges the crossed and the parallel hand":
     for side in Side:
-      check crossedSite(side, 0) == crossedSite(side)
-      check parallelSite(side, 0) == parallelSite(side)
-      check crossedSite(side, 1) == parallelSite(side)
-      check parallelSite(side, 1) == crossedSite(side)
-      check crossedSite(side, 2) == crossedSite(side)
-      check crossedSite(side, -1) == parallelSite(side)
-    check isFacing(0) and isFacing(2) and isFacing(-2)
-    check not isFacing(1) and not isFacing(-1)
+      check crossedSite(side, 0'ht) == crossedSite(side)
+      check parallelSite(side, 0'ht) == parallelSite(side)
+      check crossedSite(side, 1'ht) == parallelSite(side)
+      check parallelSite(side, 1'ht) == crossedSite(side)
+      check crossedSite(side, 2'ht) == crossedSite(side)
+      check crossedSite(side, -1'ht) == parallelSite(side)
+    check isFacing(0'ht) and isFacing(2'ht) and isFacing(-2'ht)
+    check not isFacing(1'ht) and not isFacing(-1'ht)
 
 
 
@@ -111,17 +120,17 @@ suite "Internal: What the arm can carry":
   test "the measured table is reproduced, cell by cell":
     # `Left to left`, one hand, danced.  Low wrap holds half turn; low
     # lock, high wrap and high lock each hold full one.
-    check armCapacity(some(Blocker.Wrap), Level.Low) == 1  # rotations: low wrap, half turn
-    check armCapacity(some(Blocker.Lock), Level.Low) == 2  # rotations: low lock, full turn
-    check armCapacity(some(Blocker.Wrap), Level.High) == 2  # assumed, see `CAPACITY_ARM`
-    check armCapacity(some(Blocker.Lock), Level.High) == 2  # assumed, see `CAPACITY_ARM`
+    check armCapacity(some(Blocker.Wrap), Level.Low) == 1'ht  # rotations: low wrap, half turn
+    check armCapacity(some(Blocker.Lock), Level.Low) == 2'ht  # rotations: low lock, full turn
+    check armCapacity(some(Blocker.Wrap), Level.High) == 2'ht  # assumed, see `CAPACITY_ARM`
+    check armCapacity(some(Blocker.Lock), Level.High) == 2'ht  # assumed, see `CAPACITY_ARM`
 
 
   test "a low wrap is the one thing that binds tighter than its hold":
     # Which is whole finding: limit is not property of what joins
     # couple, it is property of what arm is doing.
     let low = fromKey("l-.").get.rest
-    for twist in -2..2:
+    for twist in -2'ht..2'ht:
       let arm = armCapacity(blocker(twist), low.level[Side.Left])
       if blocker(twist) == some(Blocker.Wrap):
         check arm < low.capacity
@@ -133,7 +142,7 @@ suite "Internal: What the arm can carry":
     # And not because rule says so: low wrap cannot hold full turn, so
     # arm carried low that has turned that far has gone behind back.
     let low = fromKey("l-.").get.rest
-    for way in [1, -1]:
+    for way in [HALF_TURN, -HALF_TURN]:
       let half = low.turn(rotates(Dancer.Follow, way))
       check half.isSome
       check blocker(half.get.twist) == some(Blocker.Wrap)
@@ -144,11 +153,11 @@ suite "Internal: What the arm can carry":
 
   test "one and a half turns is refused, and the hold is what refuses it":
     let low = fromKey("l-.").get.rest
-    for way in [1, -1]:
+    for way in [HALF_TURN, -HALF_TURN]:
       check low.turn(rotates(Dancer.Follow, 3 * way)).isNone
       # Past hold's block, which is one that binds there: arm is
       # lock by then, and lock is roomier of two.
-      check 3 > low.capacity
+      check 3'ht > low.capacity
       check armCapacity(blocker(3 * way), Level.Low) == CAPACITY_ARM
 
 
@@ -158,7 +167,7 @@ suite "Internal: What the arm can carry":
       for level in [Level.Low, Level.High]:
         var state = target.rest
         state.level = [level, level]
-        for twist in -4..4:
+        for twist in -4'ht..4'ht:
           let is_within_both = abs(twist) <= state.capacity and
               abs(twist) <= state.armsCapacity(twist)
           check state.isHolding(twist) == is_within_both
@@ -175,14 +184,14 @@ suite "Internal: What the arm can carry":
           lowered = target.rest
           raised = target.rest
         raised.level[side] = Level.High
-        for twist in -4..4:
+        for twist in -4'ht..4'ht:
           check lowered.isHolding(twist) == raised.isHolding(twist)
 
 
   test "with nobody holding, nothing limits the turn":
     # Two people who are not touching can each face wherever they like.
     let apart = fromKey("--.").get.rest
-    for twist in -6..6:
+    for twist in -6'ht..6'ht:
       check apart.isHolding(twist)
 
 
@@ -210,7 +219,7 @@ func written(state: FrameState): FrameState =
   ##   One arrangement has one frame state, so mirror twin is compared as model writes it:
   ##     neutral of same-name pair above is one frame state, reached from either cross.
   var rested = state
-  rested.twist = 0
+  rested.twist = NO_TURN
   rested.turn(rotates(Dancer.Follow, state.twist)).get
 
 
@@ -229,9 +238,9 @@ func reflect(state: FrameState): FrameState =
 suite "Internal: Modifiers":
   test "the two filled cells of the rotations sheet are reproduced":
     # `Left to left` held low: half turn left wraps, full turn right locks.
-    check blocker(0).isNone
-    check blocker(-1) == some(Blocker.Wrap)  # rotations: half turn left wraps
-    check blocker(2) == some(Blocker.Lock)  # rotations: full turn right locks
+    check blocker(0'ht).isNone
+    check blocker(-1'ht) == some(Blocker.Wrap)  # rotations: half turn left wraps
+    check blocker(2'ht) == some(Blocker.Lock)  # rotations: full turn right locks
 
 
   test "a wrap is reachable from a pair and a lock is not":
@@ -253,7 +262,7 @@ suite "Internal: Modifiers":
     # its hold, not of its arm (suite `Above`).
     for what in Blocker:
       check around(what, Level.Above).isNone
-    for twist in -6..6:
+    for twist in -6'ht..6'ht:
       check blockerArm(twist, Level.Above).isNone
       check armCapacity(blockerArm(twist, Level.Above), Level.Above) ==
           UNBOUNDED_TURNS
@@ -301,7 +310,7 @@ suite "Internal: Above":
         continue
       let stood = target.heldAbove
       checkpoint stood.key
-      for twist in -6..6:
+      for twist in -6'ht..6'ht:
         check stood.isHolding(twist)
       for offer in turnsOffered(stood):
         check offer.refused.isNone
@@ -317,10 +326,10 @@ suite "Internal: Above":
       let stood = target.heldAbove
       checkpoint stood.key
       for who in Dancer:
-        for way in [1, -1]:
+        for way in [HALF_TURN, -HALF_TURN]:
           check stood.turn(rotates(who, 2 * way)) == some(stood)
           check stood.turn(rotates(who, 3 * way)) == stood.turn(rotates(who, way))
-      check stood.turn(rotates(Dancer.Follow, 1)) == stood.turn(rotates(Dancer.Follow, -1))
+      check stood.turn(rotates(Dancer.Follow, 1'ht)) == stood.turn(rotates(Dancer.Follow, -1'ht))
       check frameStates().countIt(it.frame == target and it.level == stood.level) == 2
 
 
@@ -334,9 +343,9 @@ suite "Internal: Above":
       check frameStates().countIt(it.frame.key in keys and
           it.level == [Level.Above, Level.Above]) == 7
     let hand = fromKey("rl.").get.heldAbove
-    for twist in -3..3:
+    for twist in -3'ht..3'ht:
       check hand.isHolding(twist)
-    for twist in [-4, 4]:
+    for twist in [-4'ht, 4'ht]:
       check not hand.isHolding(twist)
 
 
@@ -349,14 +358,14 @@ suite "Internal: Above":
     let
       left_over = fromKey("lrL").get.heldAbove
       right_over = fromKey("lrR").get.heldAbove
-      neutral = left_over.turn(rotates(Dancer.Follow, -1))
+      neutral = left_over.turn(rotates(Dancer.Follow, -1'ht))
     check neutral.isSome
-    check neutral == right_over.turn(rotates(Dancer.Follow, 1))
-    check left_over.turn(rotates(Dancer.Follow, -2)) == some(right_over)
-    check right_over.turn(rotates(Dancer.Follow, 2)) == some(left_over)
+    check neutral == right_over.turn(rotates(Dancer.Follow, 1'ht))
+    check left_over.turn(rotates(Dancer.Follow, -2'ht)) == some(right_over)
+    check right_over.turn(rotates(Dancer.Follow, 2'ht)) == some(left_over)
     # Wound on past each cross to its diamond and its swan, and no further; back past
     # neutral to other diamond.
-    for (stood, way) in [(left_over, 1), (right_over, -1)]:
+    for (stood, way) in [(left_over, HALF_TURN), (right_over, -HALF_TURN)]:
       checkpoint stood.key
       check stood.turn(rotates(Dancer.Follow, way)).isSome
       check stood.turn(rotates(Dancer.Follow, 2 * way)).isSome
@@ -451,7 +460,7 @@ suite "Internal: What there is":
       checkpoint stood.key
       check landings.len == (if stood.isOneHandAbove: 2 else: 6)
     let lone = fromKey("l-.").get.rest
-    for size in 1..MOST_TURN:
+    for size in HALF_TURN..MOST_TURN:
       check lone.turn(rotates(Dancer.Lead, size)) ==
           lone.turn(rotates(Dancer.Follow, -size))
 
@@ -489,7 +498,7 @@ suite "Internal: What there is":
     #   into lock, not refusal, so arm refuses nothing.  What refuses is hold, at three halves.
     let offers = turnsOffered(fromKey("l-.").get.rest)
     check offers.allIt(it.refused != some(Refusal.Arm))
-    let widest = offers.filterIt(abs(it.to.twist) == 3)
+    let widest = offers.filterIt(abs(it.to.twist) == 3'ht)
     check widest.len > 0 and widest.allIt(it.refused == some(Refusal.Hold))
 
 
@@ -514,6 +523,14 @@ proc glossarySides(): seq[string] =
     opens = said.find(':', said.find("to the other", entry)) + 1
   for word in said[opens..<said.find('.', opens)].replace(" or ", ", ").split(','):
     result.add word.strip
+
+
+
+func inHalves(quarters: array[Dancer, QuarterTurns]): Turn =
+  ## Get turn of each dancer in half turns, from its count in quarter turns.
+  for who in Dancer:
+    doAssert int(quarters[who]) mod 2 == 0, "Turn of quarters reads in halves only when even."
+    result.turns[who] = HalfTurns(int(quarters[who]) div 2)
 
 
 
@@ -550,23 +567,23 @@ suite "Internal: Facings":
   test "a dancer who turns on the spot shows the side the name gives":
     # Quarter to one's right puts what was ahead at one's left: port.
     for who in Dancer:
-      for (way, side) in [(1, Seen.Left), (-1, Seen.Right), (2, Seen.Behind)]:
+      for (way, side) in [(1'qt, Seen.Left), (-1'qt, Seen.Right), (2'qt, Seen.Behind)]:
         var turned: array[Dancer, QuarterTurns]
         turned[who] = way
         let seen = facing(seenAfter(turned)).sides
         check seen[who] == side
         check seen[if who==Dancer.Lead: Dancer.Follow else: Dancer.Lead] == Seen.Ahead
     # Ruling's own examples (issue #289).
-    check facing(seenAfter([0, 2])).name == "Face-to-back"  # Lead behind Follow.
-    check facing(seenAfter([0, 1])).name == "Face-to-port"  # Lead at Follow's left.
-    check facing(seenAfter([-1, 1])).name == "Starboard-to-port"  # Side by side, one way.
-    check facing(seenAfter([2, 1])).name == "Back-to-port"  # Lead's back at Follow's left.
+    check facing(seenAfter([0'qt, 2'qt])).name == "Face-to-back"  # Lead behind Follow.
+    check facing(seenAfter([0'qt, 1'qt])).name == "Face-to-port"  # Lead at Follow's left.
+    check facing(seenAfter([-1'qt, 1'qt])).name == "Starboard-to-port"  # Side by side, one way.
+    check facing(seenAfter([2'qt, 1'qt])).name == "Back-to-port"  # Lead's back at Follow's left.
 
 
   test "twist cannot tell Face-to-face from Back-to-back, so a facing needs both turns":
     # Twist is follow's turn less lead's, so half turn each stores same twist as none.
-    let (face, back) = ([0, 0], [2, 2])  # Quarter turns of each, from Face-to-face.
-    check FRAMES[0].rest.stored(Turn(turns: [face[0] div 2, face[1] div 2])) ==
-        FRAMES[0].rest.stored(Turn(turns: [back[0] div 2, back[1] div 2]))
-    check FRAMES[0].rest.stored(Turn(turns: [0, 1])) != FRAMES[0].rest.stored(Turn(turns: [0, 0]))
+    let (face, back) = ([0'qt, 0'qt], [2'qt, 2'qt])  # Quarter turns of each, from Face-to-face.
+    check FRAMES[0].rest.stored(inHalves(face)) == FRAMES[0].rest.stored(inHalves(back))
+    check FRAMES[0].rest.stored(Turn(turns: [NO_TURN, HALF_TURN])) !=
+        FRAMES[0].rest.stored(Turn(turns: [NO_TURN, NO_TURN]))
     check facing(seenAfter(face)) != facing(seenAfter(back))
