@@ -2917,9 +2917,7 @@ it gives no value (D2 a of #505). `toFinding` puts the article of the rule where
   `member-case` and `placeholder-letter`, and each cites one article.
 - Each message of the static pass cites its article, as `Line holds tab (X.1).` does.
 
-**The checker holds knoller and crier as it holds itself, because koch compiles both.** Knoller
-and the audit import crier, the renderer, by path. `PROJECTS_IMPORTED` lists both projects, so
-the pin rule and the rule on dead exports read one list.
+**The checker holds knoller and crier as it holds itself, because koch compiles both.**
 
 - The rebuild key of `.claude/hooks.sh` holds the source and the nimble file of knoller, then of
   crier. `git rev-parse` prints the first path that HEAD lacks and then stops. So the newest
@@ -2933,8 +2931,8 @@ the pin rule and the rule on dead exports read one list.
   selects its own project alone. Verified by `suites/test_plan.nim` and `suites/test_base.nim`.
 - Each pins the driver version, and `checkPinImported` reports a pin that differs, as
   `koch.imported-pin`. Verified by `suites/test_toolchain.nim`.
-- The rule on dead exports reads the modules and suites of each too. Verified by
-  `suites/test_checker.nim`.
+- The rule on dead exports reads the modules and suites of each too. Both rules read one list,
+  `PROJECTS_IMPORTED`. Verified by `suites/test_checker.nim`.
 
 ## Findings
 
