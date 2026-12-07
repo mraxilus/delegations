@@ -3883,9 +3883,9 @@ suiteInProc "Internal: Library map":
       "  when IS_RIGID:\n    test \"Equation 4.48\":\n      skip()\n"
       ## Stand in for library suite that skips one test after blank line and one with its reason,
       ##   skips other under one metric alone, and holds test under `when` that skips it.
-    marked = svg_fixture.replace("<g data-ids=\"support\"",
-      "<g data-ids=\"support\" data-wrong=\"Equation 4.45\"")
-      ## Mark composite box wrong at pin by test that library skips.
+    marked = svg_fixture & "<g class=\"route\" data-wrong=\"Equation 4.45\"><path " &
+      "class=\"edge\" d=\"M5 0L5 60\"/></g>\n"
+      ## Mark route library takes into composite box wrong at pin, by test that library skips.
   let
     catalogue = %*{"measurands": {"wedge": {"symbol": "∧", "alias": "wedge"},
       "support": {"symbol": "∩", "alias": "support"}}, "missing": {}}
@@ -3932,43 +3932,49 @@ suiteInProc "Internal: Library map":
     check findings[2].endsWith("got `CAYLEYS_X`.")  # table no box or operator names
 
 
-  test "box marked wrong reads wrong while library skips its test, and check names stale mark":
-    let boxes = boxes(marked)
+  test "route marked wrong reads wrong while library skips its test, and check names stale mark":
     check skipping.skipped == @["Equation 4.45", "Equation 4.47"]  # skip under metric is no skip
-    check boxes[2].wrong == "Equation 4.45"
-    check boxes[2].state(skipping) == StateBox.Wrong
-    check boxes[2].state(library) == StateBox.Composed  # library that holds test holds box
-    check checkMap(boxes, skipping, "m.svg").len == 0  # wrong box drawn opaque
-    let findings = checkMap(boxes, library, "m.svg").mapIt(it.message)
+    check routes(marked).mapIt(it.wrong) == @["Equation 4.45"]
+    check boxes(marked)[2].state(skipping) == StateBox.Composed  # box keeps state library holds
+    check checkWrong(marked, skipping, "m.svg").len == 0
+    let findings = checkWrong(marked, library, "m.svg").mapIt(it.message)
     check findings.len == 1
-    check findings[0].startsWith("Box `∩` is marked wrong at pin")
+    check findings[0].startsWith("Route is marked wrong at pin by test that library holds")
     check findings[0].endsWith("got `Equation 4.45`.")
 
 
-  test "box wrong at pin takes one route library intends, and none library takes":
-    const map = "<g data-ids=\"norm_radius\" data-wrong=\"Equation 4.45\"><rect class=\"fixed\" " &
-      "x=\"0\" y=\"100\" width=\"50\" height=\"20\"/><text>‖𝐮‖⊘</text></g>\n" &
-      "<g class=\"route intended\"><path class=\"edge\" d=\"M25 0L25 100\"/></g>\n"
-      ## Hold box wrong at pin, and route library intends into it.
-    check frames(map).mapIt(it.is_wrong) == @[true]
+  test "route wrong at pin is one library takes, and its box takes one route library intends":
+    const map = "<g data-ids=\"norm_radius\"><rect class=\"anti\" x=\"0\" y=\"100\" " &
+      "width=\"50\" height=\"20\"/><text>‖𝐮‖⊘</text></g>\n" &
+      "<g class=\"route\" data-wrong=\"Equation 4.45\"><path class=\"edge\" " &
+      "d=\"M10 0L10 100\"/></g>\n" &
+      "<g class=\"route intended\"><path class=\"edge\" d=\"M40 0L40 100\"/></g>\n"
+      ## Hold box library takes wrong route into, and route library intends beside it.
     check checkRoutes(map, "", "m.svg").len == 0
-    let findings = checkRoutes(map & "<g class=\"route\"><path class=\"edge\" " &
-        "d=\"M40 0L40 100\"/></g>\n", "", "m.svg")
-    checkpoint findings.mapIt(it.message).join("\n")
-    check findings.len == 1
-    check findings[0].message.startsWith("Box wrong at pin takes route library takes")
+    let lacking = checkRoutes(map.replace("route intended", "route faded"), "", "m.svg")
+    checkpoint lacking.mapIt(it.message).join("\n")
+    check lacking.len == 1
+    check lacking[0].message.startsWith("Box whose route is wrong at pin takes 0 routes library " &
+        "intends")
     let doubled = checkRoutes(map & "<g class=\"route intended\"><path class=\"edge\" " &
-        "d=\"M40 0L40 100\"/></g>\n", "", "m.svg")
+        "d=\"M30 0L30 100\"/></g>\n", "", "m.svg")
     checkpoint doubled.mapIt(it.message).join("\n")
     check doubled.len == 1
-    check doubled[0].message.startsWith("Box wrong at pin takes 2 routes library intends")
+    check doubled[0].message.startsWith("Box whose route is wrong at pin takes 2 routes library " &
+        "intends")
+    let misplaced = checkRoutes(map.replace("<g class=\"route\" data-wrong",
+        "<g class=\"route intended\" data-wrong"), "", "m.svg")
+    checkpoint misplaced.mapIt(it.message).join("\n")
+    check misplaced.anyIt(it.message.startsWith("Route marked wrong at pin is no route library " &
+        "takes"))
 
 
-  test "page writes box wrong at pin as such, and counts it":
+  test "page draws route wrong at pin as library takes it, and counts it":
     let body = bodyCompletion(marked, skipping, "bd6b23c590d7", "")
-    check "<g data-ids=\"support\" data-wrong=\"Equation 4.45\" data-state=\"wrong\">" in body
-    check "<span class=\"chip fail\">wrong at pin</span>" in body
-    check "<dt>1</dt><dd>boxes wrong at pin</dd>" in body
+    check "<g class=\"route\" data-wrong=\"Equation 4.45\">" in body  # route kept as drawn
+    check "<g data-ids=\"support\" data-state=\"composite\">" in body  # box keeps its state
+    check "<dt>1</dt><dd>routes wrong at pin</dd>" in body
+    check "boxes wrong at pin" notin body
 
 
   test "route of each kind is read and counted, and map that meets goal passes check":
@@ -4245,8 +4251,11 @@ suiteInProc "Internal: Library map":
       findings = checkMap(boxes(svg), pinned, "pages/derivation-map.svg")
     checkpoint findings.mapIt(it.message).join("\n")
     check findings.len == 0  # map lags no table, and fades each box as library builds it
-    check boxes(svg).filterIt(it.state(pinned) == StateBox.Wrong).mapIt(it.title) ==
-        @["‖𝐮‖⊘"]  # library suite skips Equation 4.45, its root of homogeneous scalar
+    check checkWrong(svg, pinned, "pages/derivation-map.svg").len == 0  # mark names skipped test
+    # Float root of square reads wrong, since library suite skips Equation 4.45.
+    check routes(svg).filterIt(it.wrong.len > 0).mapIt(it.formulas) == @[@["‖𝐮‖⊘ = √‖𝐮‖⊘²"]]
+    check boxes(svg).filterIt(it.ids == @["norm_radius"]).mapIt(it.state(pinned)) ==
+        @[StateBox.Composed]  # box keeps state library holds
     check boxes(svg).filterIt(it.section == "Homogeneous scalars").len == 13  # ε² and twelve
 
 
