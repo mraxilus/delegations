@@ -5,7 +5,9 @@
 ##     `int`, so count of quarters passed where count of halves was meant reads twice as far, and
 ##     nothing refused it.  Each is now `distinct`, and no operation crosses between them.
 ##   Each operation granted is one some routine uses, with its reason beside it.  Quarter turns
-##     are only read, so they are granted none.
+##     are only read, so they are granted their literal alone.
+##   Cost: explicit conversion, as `HalfTurns(x)`, still takes float or count of quarters, since
+##     Nim lets distinct type refuse no conversion.
 
 {.experimental: "strictFuncs".}
 
