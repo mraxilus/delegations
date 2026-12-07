@@ -4125,6 +4125,21 @@ suiteInProc "Internal: Library map":
     check routes(map).mapIt(it.formulas) == @[@["𝐚 = 𝐛"]]  # open label joins no route
 
 
+  test "box holds notation, and check names box that holds name alone":
+    const map = "<g data-ids=\"angle\"><rect class=\"fixed\" y=\"0\"/>\n" &
+      "<text class=\"title\">cos φ(𝐚, 𝐛)</text></g>\n" &
+      "<g data-ids=\"project_central\"><rect class=\"fixed\" y=\"40\"/>\n" &
+      "<text class=\"title\">central projection</text></g>\n" &
+      "<g data-ids=\"project_orthogonal\"><rect class=\"fixed\" y=\"80\"/>\n" &
+      "<text class=\"title\">∨∧☆</text></g>\n"
+      ## Hold box of Lengyel's notation, whose function stands in letters beside his symbols, box
+      ##   that holds name alone, and box that holds symbols of its formula in order.
+    let findings = checkNotation(map, "m.svg")
+    checkpoint findings.mapIt(it.message).join("\n")
+    check findings.len == 1
+    check findings[0].line == 3 and findings[0].message.endsWith("got `central projection`.")
+
+
   test "page writes state on each box, and counts boxes by state":
     let body = bodyCompletion(svg_fixture, library, "bd6b23c590d7", "https://x/p01")
     check "<g data-ids=\"distance\" data-state=\"missing\">" in body  # state on box
@@ -4180,6 +4195,13 @@ suiteInProc "Internal: Library map":
     let findings = checkEquations(svg, "pages/derivation-map.svg")
     checkpoint findings.mapIt(it.message).join("\n")
     check findings.len == 0
+
+
+  test "each box of library map holds notation, never name alone":
+    const svg = staticRead("../pages/derivation-map.svg")
+    let findings = checkNotation(svg, "pages/derivation-map.svg")
+    checkpoint findings.mapIt(it.message).join("\n")
+    check findings.len == 0  # composite takes symbols of its formula in order, as library does
 
 
 
