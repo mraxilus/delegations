@@ -39,6 +39,7 @@ const  # lo stodi pe le cipra pe lo linji
     ## lo klesi pe `CSS` pe ro girzu be lo valsi to `text_layers.nim` toi
   SEED = 1055  ## lo tsiju be lo nu cenba poi selzba
   COUNT_EDITS = 60  ## lo klani be lo nu cenba poi selzba ku'o pe ro se cipra
+  TEXT_CONVERTED = "mi se klama"  ## pa brivla poi zo se cu galfi ke'a to `D3 b` pe `#1186` toi
   CREDIT = ["Meanings come from the word lists of Logical Language Group, Inc.",
       "Logical Language Group, Inc., 2904 Beau Lane, Fairfax VA 22031 USA",
       "The lists are preliminary.",
@@ -279,6 +280,23 @@ proc runSuite() {.async.} =
             kept[0].sign_e == word.sign_e + shift and kept[0].spoken == word.spoken,
             "edit keeps sign and spoken word of each word it leaves: " & $goal
   ended "Each edit keeps each word on its letters and each bar on its words"
+
+  # pa cenba cu stali le cmavo be `SE` pe pa brivla va'o lo nu ri stali ro valsi pe ke'a
+  #   .i pa cenba poi vimcu le cmavo be `SE` cu vimcu ri
+  let converted = cstring(TEXT_CONVERTED).toModel(true)
+  expectThat converted.converted.len == 1, "model holds se of klama"
+  for (low, high, put) in [(0, 0, cstring("do ")), (11, 11, cstring(" do"))]:
+    let
+      goal = cstring(TEXT_CONVERTED).slice(0, low) & put &
+          cstring(TEXT_CONVERTED).slice(high, TEXT_CONVERTED.len)
+      moved = converted.shifted(low, high, put, goal)
+    expectThat moved.converted.len == 1 and
+        $moved.words[moved.converted[0].first].spoken == "se" and
+        $moved.words[moved.converted[0].head].spoken == "klama" and
+        moved.converted[0].conversions == @[2], "edit keeps se of klama on its words: " & $goal
+  let gone = converted.shifted(3, 6, cstring(""), cstring("mi klama"))
+  expectThat gone.converted.len == 0, "edit that takes se away takes its conversion away"
+  ended "Each edit keeps conversion of each brivla while its words stay"
 
   drawn(cstring("").toModel, none((int, int, bool)))
   editor.focused

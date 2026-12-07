@@ -138,6 +138,9 @@ const  # lo stodi pe le cipra pe lo stuzi
   PHRASES: array[Basis, string] = ["by order", "by its `FA` tag", "after `be`",
       "as a description", "through `ke'a`", "through a presumed `ke'a`"]
     ## le glico selci'a pe ro krinu
+  COUNT_CONVERTED_LEAST = 400
+    ## lo klani be lo stuzi poi lo cmavo be `SE` cu galfi ke'a ne'i le selci'agri
+    ##   .i ca lo nu le cipra cu se jmina kei le klani cu du li 437
   COUNT_PLACES_LEAST = 7000
     ## lo klani be lo stuzi poi le cipra cu facki ke'a ne'i le selci'agri
     ##   .i ca lo nu le cipra cu se jmina kei le klani cu du li 7459
@@ -264,6 +267,7 @@ suite "Chapter 9":
       checkpoint "CLL " & number & ": " & TEXTS[number]
       check TEXTS[number].placed(true) == PLACES_DESCRIBED.expected(number)  # `CLL 9.4`
     check TEXTS["9.18"].converted == @["`klama` 2"]  # `CLL 9.4`
+    check TEXTS["9.25"].converted == @["`zdani` 2"]  # `CLL 9.4`
     for (position, place) in [(1, 2), (2, 1), (3, 3)]:
       check position.toPlace(@[2]) == place  # `CLL 9.4`
     for (position, place) in [(1, 3), (2, 2), (3, 1), (4, 4)]:
@@ -297,29 +301,29 @@ suite "Internal: Places":
       check text.placed(false) == places.sorted
 
   test "SE before seltau converts that seltau alone, and two SE words compose from outside in":
-    check "lo se klama zdani cu barda".converted == @["`klama` 2"]
-    check "mi se te klama".converted == @["`klama` 2 3"]
+    check "lo se klama zdani cu barda".converted == @["`klama` 2"]  # `CLL 5.7`
+    check "mi se te klama".converted == @["`klama` 2 3"]  # `CLL 9.4`
     # le pamoi stuzi be lu se te klama li'u cu du le remoi stuzi be lu te klama li'u
     #   .i ri du le remoi stuzi be zo klama
     for (position, place) in [(1, 2), (2, 3), (3, 1), (4, 4)]:
-      check position.toPlace(@[2, 3]) == place
-    check "mi klama".converted.len == 0
+      check position.toPlace(@[2, 3]) == place  # `CLL 9.4`
+    check "mi klama".converted.len == 0  # `CLL 9.4`
 
-  test "Each place of brivla follows from its place in selbri through SE words before it":
+  test "Conversions of each head match the conversions that its places took, over corpora":
     var count = 0
     for (name, text) in textsCorpora():
       let
         reading = text.readTextMarked
         converted = reading.toConverted
       for place in reading.toPlaces:
-        inc count
         let
           found = converted.filterIt(it.head == place.head)
           conversions = if found.len > 0: found[0].conversions else: @[]
         if place.position.toPlace(conversions) != place.place:
           checkpoint name & ": " & text & ", " & reading.shown(place)
         check place.position.toPlace(conversions) == place.place
-    check count >= COUNT_PLACES_LEAST
+        if place.place != place.position: inc count
+    check count >= COUNT_CONVERTED_LEAST
 
   test "No two untagged sumti fill one place, and each place lies inside its text":
     var count = 0

@@ -24,10 +24,10 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   PLACES_KLAMA = [("destination", "la bastn"), ("goer", "mi"), ("origin", ""), ("route", ""),
       ("means", "")]
     ## le glico cmene .e le sumti pe ro stuzi be zo klama ne'i `TEXT_CLL`
-    ##   .i le liste cu porsi ja'i le stuzi be lu se klama li'u to `D3 b` toi
+    ##   .i le liste cu porsi ja'i le stuzi be lu se klama li'u to `D3 b` pe `#1186` toi
   LABELS_ENGLISH = ["x1 destination", "x2 goer"]
     ## le cmene be le re linji pe lo sumti ne'i `TEXT_CLL` ta'i lo glico
-    ##   .i le namcu cu namcu le stuzi be lu se klama li'u to `D3 b` toi
+    ##   .i le namcu cu namcu le stuzi be lu se klama li'u to `D3 b` pe `#1186` toi
   LABELS_LOJBAN = ["x1 le se klama", "x2 le klama"]
     ## le cmene be le re linji pe lo sumti ne'i `TEXT_CLL` ta'i la lojban.
   LABEL_VOCATIVE = "x1 goer"  ## le cmene be le linji pe zo mi ne'i `TEXT_VOCATIVE`
@@ -84,10 +84,15 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## pa sumti poi zo fe cu lidne ke'a gi'e zvati le pamoi stuzi be zo klama to `#1186` toi
     ##   .i zo fe cu punji zo do le remoi stuzi be lu se klama li'u
   TEXT_SE_SELTAU = "lo se klama zdani cu barda"
-    ## pa tanru poi zo se cu galfi le seltau be ke'a to `D3 b` toi
+    ## pa tanru poi zo se cu galfi le seltau be ke'a to `D3 b` pe `#1186` toi
     ##   .i no sumti cu zvati pa stuzi be zo klama
-  NAMES_SE_KLAMA = ["destination", "goer", "origin", "route", "means"]
-    ## le glico cmene be ro stuzi be lu se klama li'u ta'i le porsi be ri
+  ROWS_SE_KLAMA = ["x1 destination", "x2 goer", "x3 origin", "x4 route", "x5 means"]
+    ## le namcu .e le glico cmene be ro stuzi be lu se klama li'u ta'i le porsi be ri
+  TEXT_XE = "mi xe prami do"
+    ## pa cmavo be `SE` cu galfi pa stuzi poi le liste be lo cmene cu na vasru ke'a
+    ##   .i zo prami cu ponse re cmene po'o to `names.nim` toi
+  NAMES_XE_PRAMI = ["", "beloved", "", "", "lover"]
+    ## le glico cmene be ro stuzi be lu xe prami li'u ta'i le porsi be ri
   TEXT_NESTED = "mi djica fe lo nu do klama fi lo zarci"
     ## pa sumti poi pa tcita pe `FA` cu lidne ke'a cu zvati pa drata sumti poi pa tcita cu lidne
     ##     ke'a to `#1186` toi
@@ -1146,7 +1151,7 @@ proc runSuite() {.async.} =
     expectThat tanru >= 0 and labelAt(tanru) == gloss,
         "tanru names gloss of each part in order of text: " & text & ", " & gloss & ", " &
         labelAt(tanru)
-  # le namcu cu namcu le stuzi be le selbri poi zo se cu galfi ke'a to `D3 b` toi
+  # le namcu cu namcu le stuzi be le selbri poi zo se cu galfi ke'a to `D3 b` pe `#1186` toi
   #   .i se ki'u bo zo fe cu jarco `x2` ne'i `TEXT_SE_TAG`
   #   .i le cmene cu cmene le stuzi be zo klama
   drawn(cstring(TEXT_SE_TAG).toModel(true), none((int, int, bool)))
@@ -1179,15 +1184,22 @@ proc runSuite() {.async.} =
   ended "Each sumti names its place or its role, tag of FA its number, tanru gloss of its " &
       "parts, and each other bar its role"
 
-  # le liste be ro stuzi cu porsi ja'i le selbri poi zo se cu galfi ke'a to `D3 b` toi
+  # le liste be ro stuzi cu porsi ja'i le selbri poi zo se cu galfi ke'a to `D3 b` pe `#1186` toi
   #   .i le liste cu go'i ji'a va'o lo nu no sumti cu zvati pa stuzi be le brivla
   drawn(cstring(TEXT_SE_SELTAU).toModel(true), none((int, int, bool)))
   await settled()
   discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $wordAt("klama") & "\"]")).click()
-  expectThat shownAll("#lesson td.name") == @NAMES_SE_KLAMA,
-      "card of seltau after se lists places of converted selbri"
-  expectThat shownAll("#lesson table.places th") == (1 .. NAMES_SE_KLAMA.len).mapIt("x" & $it),
-      "card numbers each place in converted selbri"
+  let rows_converted = zip(shownAll("#lesson table.places th"), shownAll("#lesson td.name")).mapIt(
+      it[0] & " " & it[1])
+  expectThat rows_converted == @ROWS_SE_KLAMA,
+      "card of seltau after se numbers and names each place of converted selbri"
+  # pa stuzi poi le brivla cu ponse no cmene be ke'a cu se jarco ji'a
+  drawn(cstring(TEXT_XE).toModel(true), none((int, int, bool)))
+  await settled()
+  discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $wordAt("prami") & "\"]")).click()
+  expectThat shownAll("#lesson td.name") == @NAMES_XE_PRAMI and
+      shown("#lesson tr[data-place=\"1\"] td.filler") == "mi",
+      "card after xe lists five places of converted selbri, though brivla names two"
   ended "Card of brivla after SE lists places of converted selbri, also where no sumti fills them"
 
   # `Alt+←` .e `Alt+→` cu cuxna lo pagbu poi zvati le re mlana be le se cuxna
