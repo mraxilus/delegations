@@ -1707,9 +1707,10 @@ a faded cell feeds faded lines alone. The Architect set these kinds on 2026-12-0
 them: nothing faded, and one solid route into each box.
 
 `checkRoutes` holds each box that the library holds to one route that the library takes. It holds
-each box that the library lacks to one route that the library intends. No test reaches a box that
-the library lacks, since no table there can be checked. The Progress page counts the routes of each
-kind. Verified by `test_rga4d.nim`, suite `Internal: Library map`.
+each box that the library lacks to one route that the library intends, even where no line reaches
+the box. No test reaches a box that the library lacks, since no table there can be checked. The
+Progress page counts the routes of each kind. Verified by `test_rga4d.nim`, suite
+`Internal: Library map`.
 
 The head of each line says which routes take it, as the Architect ruled on 2026-12-07. A filled
 head ends a line that the route of the library takes alone. A hollow head ends a line that another
@@ -1718,11 +1719,12 @@ of a route that is wrong at pin is red. The dashes and the fading stay, so that 
 still says who builds its route.
 
 Where two routes into one box take a line from one cell, the map draws that line once, in the route
-that the library takes. The other route names its id in `data-shares`, and `checkHeads` finds two
-routes that draw one line twice. So the lines into ⩔ₖ, ‖𝐮‖⊘ and ⊞ are shared, and the map holds 140
-lines. The cost is a half head of about 9 units, so its halves read best when the page is zoomed.
-Rejected: a second copy of the line under the first, which the reader cannot see and
-`checkCrossings` finds as an overlap. Verified by `test_rga4d.nim`, suite `Internal: Library map`.
+that the library takes. The other route names its id in `data-shares`, so the lines into ⩔ₖ, ‖𝐮‖⊘
+and ⊞ are shared, and the map holds 141 lines. `checkHeads` finds a line drawn twice, and a route
+that shares its own line, a line into another box, or one line twice. The cost is a larger head,
+from 6 to 7 units of its marker, and a half head of about 9 units reads best zoomed. Rejected: a
+second copy of the line under the first, which the reader cannot see and `checkCrossings` finds as
+an overlap. Verified by `test_rga4d.nim`, suite `Internal: Library map`.
 
 A red line is a route that the library takes wrongly at its pin. Its group names the test of the
 authority in `data-wrong`, as Equation 4.45 for the radius norm. The route is wrong while the suite
@@ -1747,10 +1749,11 @@ Where the square is negative, as for an imaginary object, that root is NaN. The 
 a value on 𝟏 there, where ε² = −1 holds. The suite skips Equation 4.45 under the TODO "Implement
 correct versions of dual number operators".
 
-The center norm has no formula in the library, so its box has no line. The cocarrier as the carrier
-of the antidual, (𝐮☆)⊟, has no test yet, so its route stays dashed and faded. The library does not
-hold the angle, the distance, the motor or the flector. So the route into each of them is the route
-that the library intends. A dashed route that holds in RGA alone has its formula in brown.
+The library declares the center norm with no formula, so its intended route takes 4.43 of the book:
+‖𝐮‖⊙ = √(‖𝐮‖●² + ‖𝐮‖□²). The cocarrier as the carrier of the antidual, (𝐮☆)⊟, has no test yet, so
+its route stays dashed and faded. The library does not hold the angle, the distance, the motor or
+the flector. So the route into each of them is the route that the library intends. A dashed route
+that holds in RGA alone has its formula in brown.
 
 ## Proposal pages and code
 
