@@ -1643,8 +1643,8 @@ boxes, 34, so that a hop does not read as part of a turn or an arrow.
 crossing, two lines along one another on one axis line, and a line off axis. The Progress page
 counts the crossings. Verified by `test_rga4d.nim`, suite `Internal: Library map`.
 
-The map holds 11 crossings. The transitional products hold 2, the interior products 3 and the
-homogeneous scalars 1. The properties hold 2, and the conformal properties 3.
+The map holds 10 crossings. The transitional products hold 2, the interior products 3 and the
+homogeneous scalars 1. The properties hold 2, and the conformal properties 2.
 
 In the transitional products, ∧, ∨ and 𝐮̱ each feed both ⩓ₖ and ⩔ₖ, and their cells share the top
 row. The top row, those three cells and both boxes then form a K₃,₃, so one line crosses another.
@@ -1670,55 +1670,13 @@ into the support. The line from ★ into the antisupport crosses the line from �
 
 In the conformal properties, the carrier feeds the container and the partner, and the container
 feeds the partner. The cocarrier takes 𝐞∞, ∧ and ☆, which reach these three boxes from three sides.
-So the line from ∧ into the cocarrier crosses the line from 𝐞∞ into the carrier. Both lines from ☆
-into the cocarrier cross the line from ∨ into the partner. One of them is the faded route through
-the carrier, which nothing builds.
+So the line from ∧ into the cocarrier crosses the line from 𝐞∞ into the carrier. The line from ☆
+into the cocarrier crosses the line from ∨ into the partner. The route of the library and the
+faded route, which nothing builds, share that line.
 
 A test holds each block to its count, and every other block and each gap between blocks to none.
 Each count is the fewest that a search by hand found, and no proof shows that a layout under these
 rules cannot cross fewer lines. Verified by `test_rga4d.nim`, suite `Internal: Library map`.
-
-The map gives every route to a box that holds at pin, and each route is one group of lines. A solid
-line is the route that the library takes. A dashed line at full opacity is a route that a suite of
-P01 alone builds. That suite checks it against the table of the solid line. Its group names that
-test, and `checkRoutes` finds each name that the change of P01 does not hold.
-
-A solid faded line is the route that the library intends into a box that it lacks. A dashed faded
-line is a route that nothing builds. A faded box is an operator that the library does not hold, and
-a faded cell feeds faded lines alone. The Architect set these kinds on 2026-12-06, and the goal with
-them: nothing faded, and one solid route into each box.
-
-`checkRoutes` holds each box that the library holds to one route that the library takes. It holds
-each box that the library lacks to one route that the library intends. No test reaches a box that
-the library lacks, since no table there can be checked. The Progress page counts the routes of each
-kind. Verified by `test_rga4d.nim`, suite `Internal: Library map`.
-
-A red line is a route that the library takes wrongly at its pin. Its group names the test of the
-authority in `data-wrong`, as Equation 4.45 for the radius norm. The route is wrong while the suite
-of the library skips that test whole, with `skip()` as the first statement of the test. A comment
-can follow the skip. A test under `when` holds under some metrics, so it is no whole skip.
-
-When the library holds the test, `checkWrong` names the stale mark, and the red stays until a hand
-takes the mark out. Only a route that the library takes carries the mark, and `checkWrong` names a
-mark that stands on no route, since it draws nothing. The box of a red route keeps the state that
-the library holds, and takes one route that the library intends beside the red one. The Architect
-ruled so on 2026-12-07, since the step down from the square is what fails.
-
-The cost is a mark by hand. A test that the library skips colours no route until the map names it.
-Rejected: a red box, since the library holds the operator, and only the route into it is wrong.
-Rejected: a mark by hand that no check reads, which stays red after the library fixes the route.
-Verified by `test_rga4d.nim`, suite `Internal: Library map`.
-
-The library intends the route of P10 into the radius norm, ‖𝐮‖⊘ = ⟇√‖𝐮‖⊘², the root under ⟇ of
-its square. At pin the library takes a float root of the antiscalar coefficient, and that route is
-red. Where the square is negative, as for an imaginary object, that root is NaN. The root under ⟇
-gives a value on 𝟏 there, where ε² = −1 holds. The suite skips Equation 4.45 under the TODO
-"Implement correct versions of dual number operators". The box is composite.
-
-The center norm has no formula in the library, so its box has no line. The cocarrier as the carrier
-of the antidual, (𝐮☆)⊟, has no test yet, so its route stays dashed and faded. The library does not
-hold the angle, the distance, the motor or the flector. So the route into each of them is the route
-that the library intends. A dashed route that holds in RGA alone has its formula in brown.
 
 The last three blocks hold the measures, the projections and the motion operators. Of the
 operators that Lengyel gives, the map adds the flector, the distance and the angle, as the
@@ -1735,6 +1693,64 @@ The metric shows as its matrix in each algebra, with ellipses for the rows that 
 writes the origin as 𝐞ᵒ and infinity as 𝐞 with ∞ raised, so that neither reads as 𝐞₀ or as
 another basis vector. A comma or a word parts two formulas or two signs, so the sign ∙ in the map
 is always the dot product.
+
+## Map routes and heads
+
+The map gives every route to a box that holds at pin, and each route is one group of lines. A solid
+line is the route that the library takes. A dashed line at full opacity is a route that a suite of
+P01 alone builds. That suite checks it against the table of the solid line. Its group names that
+test, and `checkRoutes` finds each name that the change of P01 does not hold.
+
+A solid faded line is the route that the library intends into a box that it lacks. A dashed faded
+line is a route that nothing builds. A faded box is an operator that the library does not hold, and
+a faded cell feeds faded lines alone. The Architect set these kinds on 2026-12-06, and the goal with
+them: nothing faded, and one solid route into each box.
+
+`checkRoutes` holds each box that the library holds to one route that the library takes. It holds
+each box that the library lacks to one route that the library intends. No test reaches a box that
+the library lacks, since no table there can be checked. The Progress page counts the routes of each
+kind. Verified by `test_rga4d.nim`, suite `Internal: Library map`.
+
+The head of each line says which routes take it, as the Architect ruled on 2026-12-07. A filled
+head ends a line that the route of the library takes alone. A hollow head ends a line that another
+route takes alone, as a route that a test builds. A half head ends a line that both take. The head
+of a route that is wrong at pin is red. The dashes and the fading stay, so that the style of a line
+still says who builds its route.
+
+Where two routes into one box take a line from one cell, the map draws that line once, in the route
+that the library takes. The other route names its id in `data-shares`, and `checkHeads` finds two
+routes that draw one line twice. So the lines into ⩔ₖ, ‖𝐮‖⊘ and ⊞ are shared, and the map holds 140
+lines. The cost is a half head of about 9 units, so its halves read best when the page is zoomed.
+Rejected: a second copy of the line under the first, which the reader cannot see and
+`checkCrossings` finds as an overlap. Verified by `test_rga4d.nim`, suite `Internal: Library map`.
+
+A red line is a route that the library takes wrongly at its pin. Its group names the test of the
+authority in `data-wrong`, as Equation 4.45 for the radius norm. The route is wrong while the suite
+of the library skips that test whole, with `skip()` as the first statement of the test. A comment
+can follow the skip. A test under `when` holds under some metrics, so it is no whole skip.
+
+When the library holds the test, `checkWrong` names the stale mark, and the red stays until a hand
+takes the mark out. Only a route that the library takes carries the mark, and `checkWrong` names a
+mark that stands on no route, since it draws nothing. The box of a red route keeps the state that
+the library holds. It also takes one route that the library intends, which shares the red line. The
+Architect ruled so on 2026-12-07, since the step down from the square is what fails.
+
+The cost is a mark by hand. A test that the library skips colours no route until the map names it.
+Rejected: a red box, since the library holds the operator, and only the route into it is wrong.
+Rejected: a mark by hand that no check reads, which stays red after the library fixes the route.
+Verified by `test_rga4d.nim`, suite `Internal: Library map`.
+
+The library intends the route of P10 into the radius norm, ‖𝐮‖⊘ = ⟇√‖𝐮‖⊘², the root under ⟇ of its
+square. At pin the library takes a float root of the antiscalar coefficient, and that route is red.
+The box is composite, and both routes share the line from the square, so its head is half and red.
+Where the square is negative, as for an imaginary object, that root is NaN. The root under ⟇ gives
+a value on 𝟏 there, where ε² = −1 holds. The suite skips Equation 4.45 under the TODO "Implement
+correct versions of dual number operators".
+
+The center norm has no formula in the library, so its box has no line. The cocarrier as the carrier
+of the antidual, (𝐮☆)⊟, has no test yet, so its route stays dashed and faded. The library does not
+hold the angle, the distance, the motor or the flector. So the route into each of them is the route
+that the library intends. A dashed route that holds in RGA alone has its formula in brown.
 
 ## Proposal pages and code
 
