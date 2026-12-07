@@ -16,9 +16,10 @@ the compiler stay in `curator/audit`. There is no vendored source.
 
 ## Package
 
-**Knoller is a nimble package that requires its compiler and nothing else.** `src/knoller.nim`
-is the umbrella, and the modules sit under `src/knoller/`. So a repository other than this one
-can install it, and no rule of knoller reads the layout of this repository.
+**Knoller is a nimble package whose nimble file requires its compiler alone.** `src/knoller.nim`
+is the umbrella, and the modules sit under `src/knoller/`. No rule of knoller reads the layout of
+this repository. Its source also reaches the umbrella of crier beside it, so another repository
+installs knoller from a clone of this one, as Atlas makes it.
 
 **Atlas installs knoller by its name, through an override that gives its address and folder.**
 Knoller sits in the folder `curator/knoller` of this repository. So a project that requires it maps
@@ -46,9 +47,9 @@ project imported by its path is not a package, so it needs no requirement and no
 **Each import of knoller is the standard library, a module inside `src/`, or the umbrella of
 crier.** An import that leaves `src/` reaches a sibling project, which an install of the package
 does not carry. Crier is the one sibling that knoller reaches, by a relative import, as `audit`
-reaches knoller. Koch compiles both as one program, and Atlas clones the whole repository, so
-crier stands beside knoller wherever knoller builds. Verified by `suites/test_imports.nim`, which
-reads each import of each module under `src/`.
+reaches knoller. Koch compiles both as one program, and Atlas clones the whole repository. So
+crier stands beside knoller in this repository and in each clone that Atlas makes. Verified by
+`suites/test_imports.nim`, which reads each import of each module under `src/`.
 
 - The suite takes the umbrella of crier alone, so no module of crier is reached by a wider path
   (Article I.6). The umbrella of knoller exports none of crier, so each caller imports crier too.
