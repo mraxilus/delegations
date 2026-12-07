@@ -159,6 +159,17 @@ suite "Article VI.8":
     check not isGoverned("koch.nim")
 
 
+  test "charter text that other repositories copy is governed whole, below its directory too":
+    # Case: core and styles of portable charter reach copy whole, and no check of copy reads them,
+    #   as Architect ruled on D3 of #1238. Domain: each Markdown file below `DIRECTORIES_CHARTER`.
+    check isGoverned("curator/portable_charter/PORTABLE_CHARTER.md")
+    check isGoverned("curator/portable_charter/styles/STYLE_NIM.md")
+    check isGoverned("curator/portable_charter/styles/STYLE_GO.md")  # no such style today
+    check not isGoverned("curator/portable_charter/src/ring.nim")  # code, which other checks read
+    let prose = "word ".repeat(WORDS_SENTENCE + 1) & "end."
+    check checkEnglish("curator/portable_charter/styles/STYLE_PYTHON.md", prose).len == 1
+
+
   test "derived path is read, and not merely listed":
     let prose = "Ensure " & "word ".repeat(WORDS_SENTENCE + 1) & "end."
     check checkEnglish("curator/README.md", prose).len == 2  # word, then sentence
