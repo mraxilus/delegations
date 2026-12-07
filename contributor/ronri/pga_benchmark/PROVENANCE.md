@@ -1643,6 +1643,12 @@ boxes, 34, so that a hop does not read as part of a turn or an arrow.
 crossing, two lines along one another on one axis line, and a line off axis. The Progress page
 counts the crossings. Verified by `test_rga4d.nim`, suite `Internal: Library map`.
 
+The Architect ruled on 2026-12-07 that the lines of one route run side by side where that adds no
+crossing. So two lines of one route that come from one side enter one side of their box, as into ∘,
+⩔ₖ, ‖𝐮‖⊘ and d(𝐚, 𝐛). Where the lines of a route come from opposite sides, as in the projections,
+each keeps its own side. The cost is that no check holds the rule, so reading holds it. Rejected: a
+second line on top of 𝐮̱, where the corner of the box leaves no room beside the line from ∧.
+
 The map holds 10 crossings. The transitional products hold 2, the interior products 3 and the
 homogeneous scalars 1. The properties hold 2, and the conformal properties 2.
 
