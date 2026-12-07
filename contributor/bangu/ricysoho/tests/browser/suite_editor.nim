@@ -56,10 +56,12 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   TEXT_BAI = "mi zvati ne'i lo kumfa"  ## pa sumti poi pa tcita pe `BAI` cu lidne ke'a
   TEXT_PHRASE = "mi ganse lo nu do na se spaji .i mi jinvi lo du'u do pu djuno .i mi pu je ca " &
       "je ba prami lo pamoi sidbo .i mi ja'a klama .i do cadzu se pi'o lo karce .i lo romoi cu " &
-      "xunre .i lo pa re moi cu barda .i ko'a pu dunda lo pa plise do"
+      "xunre .i lo pa re moi cu barda .i ko'a pu dunda lo pa plise do .i mi sipna gi'o citka " &
+      ".i mi blanu ju crino .i ko'e joi ko'i bajra"
     ## pa selci'a poi lo linji be ke'a cu ponse le cmene be pa linji poi ke'a vasru to `#1186` toi
     ##   .i ra vasru zo na .e zo ja'a .e zo je .e re cmavo be `NU` .e zo ko'a
     ##   .i ra vasru ji'a `se pi'o` .e `pamoi` .e `romoi` .e `pa re moi`
+    ##   .i ra vasru ji'a zo gi'o .e zo ju .e zo joi
   PHRASES = [(Category.Bridi, "ganse", "me sense event: you not surprise"),
       (Category.Abstraction, "spaji", "event: you not surprise"),
       (Category.Bridi, "spaji", "you not surprise"),
@@ -70,13 +72,18 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
       (Category.Bridi, "klama", "me come"), (Category.Bridi, "cadzu", "you walk car"),
       (Category.Tagged, "pi'o", ""), (Category.Bridi, "xunre", ""),
       (Category.Bridi, "barda", "12th big"),
-      (Category.Bridi, "dunda", "it-1 before give 1 apple you")]
+      (Category.Bridi, "dunda", "it-1 before give 1 apple you"),
+      (Category.Bridi, "sipna", "me sleep iff eat"),
+      (Category.Bridi, "blanu", "me blue whether green"),
+      (Category.Bridi, "bajra", "it-2 in a mass with it-3 run")]
     ## le klesi .e pa valsi .e le cmene be pa linji pe `TEXT_PHRASE`
     ##   .i le linji cu traji lo ka cmalu ne'i ro linji be le klesi poi vasru le valsi
     ##   .i zo ja'a .e lo cmavo be `MOI` poi na lidne pa namcu cu jmina no selci'a
     ##   .i pa namcu valsi poi lidne pa cmavo be `MOI` gi'e na namcu lerfu cu jmina no selci'a
     ##   .i pa cmavo be `BAI` poi pa cmavo be `SE` cu lidne ke'a cu jmina no selci'a
     ##   .i lo kunti selci'a cu sinxa lo nu le linji cu ponse le cmene be pa linji poi ke'a vasru
+    ##   .i ro jorne valsi cu jmina le romoi valsi be le selci'a be vo'a to `#1186` toi
+    ##   .i pa cmavo be `JOI` cu jmina le mulno selci'a be vo'a
   TEXT_LONG = "ca le zi cerni mi viska la .maikl. noi damva'u bu'u le panka ne'i le cmalu " &
       "daplu ca lo nu mi klama le barda gusta"
     ## pa selci'a poi le cmene be le jufra pe ke'a cu zmadu `PHRASE_MOST`
