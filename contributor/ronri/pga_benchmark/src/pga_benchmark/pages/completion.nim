@@ -8,6 +8,7 @@
 ##     names in `data-wrong`, as `Equation 4.45`; map draws it red, and its box keeps state.
 ##   Cost: map marks route wrong by hand, so wrong route left unmarked passes; mark that
 ##     outlives skip of library is finding until hand takes mark out, and red stays until then.
+##     Mark that stands on no route draws nothing, so it is finding too.
 ##   Operation has table where `defineOperator` call in `pga/operators.nim` names its symbol;
 ##     table alone has one where `pga/cayleys.nim` declares its constant; library offers
 ##     operation that catalogue holds at any algebra, as `baseline/static_*.json` records it.
@@ -562,7 +563,7 @@ func checkMap*(boxes: openArray[Box], library: Library, path: string): seq[Findi
 
 
 func checkWrong*(svg: string, library: Library, path: string): seq[Finding] =
-  ## Hold mark of each route wrong at pin to test that suite of library skips.
+  ## Hold mark of each route wrong at pin to test library skips, and each such mark to route.
   for route in routes(svg):
     if route.wrong.len == 0 or route.wrong in library.skipped: continue
     result.add Finding(
@@ -571,6 +572,20 @@ func checkWrong*(svg: string, library: Library, path: string): seq[Finding] =
       message: "Route is marked wrong at pin by test that library holds; drop mark, and draw " &
           "routes as library builds them; got `" & route.wrong & "`.",
     )
+
+  # Name mark that no route carries, since it draws and counts nothing.
+  let (spans, mark) = (spans(svg), ATTRIBUTE_WRONG & "=\"")
+  var at = svg.find(mark)
+  while at >= 0:
+    let tag = svg[svg.rfind('<', last = at)..svg.find('>', at)]
+    if not tag.startsWith(MARK_ROUTE) and not spans.around(at).anyIt(it.startsWith(MARK_LEGEND)):
+      result.add Finding(
+        path: path,
+        line: svg.row(at),
+        message: "Mark wrong at pin stands on no route, so nothing reads it; move it onto route " &
+            "library takes, or drop it; got `" & attribute(tag, ATTRIBUTE_WRONG) & "`.",
+      )
+    at = svg.find(mark, at + mark.len)
 
 
 func checkRoutes*(svg, suite, path: string): seq[Finding] =
