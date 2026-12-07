@@ -68,8 +68,7 @@ suite "Internal: Prose off markup":
 
   test "sentence ends at stop, and its words are counted whole":
     let markup = "<p>One sentence here. Two sentences now!  Three?</p>"
-    check markup.prose[0].sentences.len == 3
-    check markup.prose[0].sentences[0] == "One sentence here."
+    check markup.prose[0].sentences == @["One sentence here.", "Two sentences now!", "Three?"]
 
 
 

@@ -550,7 +550,8 @@ suite "Internal: Facings":
 
 
   test "twist cannot tell Face-to-face from Back-to-back, so a facing needs both turns":
-    # Twist is follow's turn less lead's: same for both states below.
-    let (face, back) = ([0, 0], [2, 2])
-    check face[1] - face[0] == back[1] - back[0]
+    # Twist is follow's turn less lead's, so half turn each stores same twist as none.
+    let (face, back) = ([0, 0], [2, 2])  # Quarter turns of each, from Face-to-face.
+    check FRAMES[0].rest.stored(Turn(turns: [face[0] div 2, face[1] div 2])) ==
+        FRAMES[0].rest.stored(Turn(turns: [back[0] div 2, back[1] div 2]))
     check facing(seenAfter(face)) != facing(seenAfter(back))

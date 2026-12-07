@@ -194,11 +194,15 @@ suite "Internal: Chain speaks glossary":
 
 
   test "every position carries glossary's own word":
+    # Wind rounded to tenths, and each step of chain counted, so law cannot pass on none.
     for holds in HOLDS:
+      var seen: seq[int]
       for position in chainFor(holds):
-        let tenths = int(abs(position.wind) * 10)
+        let tenths = int(round(abs(position.wind) * 10))
         if tenths in SHAPE_AT:
           check position.name.toLowerAscii.isSaying(SHAPE_AT[tenths].toLowerAscii)
+          if tenths notin seen: seen.add tenths
+      check seen.len == SHAPE_AT.len
 
 
 

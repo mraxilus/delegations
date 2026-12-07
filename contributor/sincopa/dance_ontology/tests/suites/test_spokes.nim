@@ -109,7 +109,7 @@ suite "Internal: The space and the window":
 
 
 suite "Internal: The moving":
-  test "the times the drawing declares are the times the page waits on":
+  test "the style sheet declares each time of the drawing":
     let declared = closeStyle()
     for (name, time) in {"--pass-at": CLOSE_TEMPO.pass_at,
         "--pass": CLOSE_TEMPO.pass, "--fold-spread": FOLD_SPREAD,
@@ -166,10 +166,15 @@ suite "Internal: The moving":
     # Whole drawing shrinks together, names included, so fitting it into any
     # room at all would mean fitting it into room where it says nothing.
     # Floor is tied to size name is drawn at, so two cannot drift.
+    #   Read back off style sheet, so floor page applies is checked, not formula that writes it.
     check LEAST_READABLE < LABEL_SIZE
-    check closeStyle().contains(
-      "--least-unit: " & formatFloat(LEAST_READABLE / LABEL_SIZE, ffDecimal, 3) & "px",
-    )
+    let
+      style = closeStyle()
+      key = "--least-unit: "
+      at = style.find(key)
+    check at >= 0
+    let unit = parseFloat(style[at + key.len ..< style.find("px", at)])
+    check abs(unit * LABEL_SIZE - LEAST_READABLE) <= 0.0005 * LABEL_SIZE  # Three places written.
 
 
   test "the map says a move in less time, having less to say":

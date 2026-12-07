@@ -108,6 +108,7 @@ suite "Internal: Reach breaks":
     check runs.len == 2
     check runs[0][0] == LINE_SAMPLED[0]
     check runs[^1][^1] == LINE_SAMPLED[^1]
+    check runs[0][^1].x < 30.0 and runs[1][0].x > 30.0  # Gap spans crossing at 30.
 
 
   test "a break sits on its crossing, not beside it":
