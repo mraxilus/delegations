@@ -38,9 +38,9 @@
 ##     each label stands in some route. Cost: check reads `=` alone, so reading holds that formula
 ##     names each operator route takes line from.
 ##   `checkNotation` holds each box to notation: box that holds name is finding, alone or beside
-##     symbols, since library joins symbols of formula in order. Name is run of four or more Latin
-##     letters, one above Lengyel's abbreviations, as `att` and `cos`.
-##   Cost: name of three letters or fewer passes, and so do symbols out of order of formula;
+##     symbols, since library joins symbols of formula in order. Name is run of five or more Latin
+##     letters, one above functions of book, as `sinh`, and Lengyel's abbreviations, as `att`.
+##   Cost: name of four letters or fewer passes, and so do symbols out of order of formula;
 ##     reading holds both, and placeholder test reports order as unheld.
 ##
 ##   Cost: table of operation is read by its symbol, so unary and binary `∙` share one answer;
