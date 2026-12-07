@@ -127,7 +127,7 @@ that it spells, as (VI.9).
   table as a `const` block, with a local `var` and an immutable result. Branch on configuration
   or type with `when`, and never take a runtime branch on what the build fixes.
 - **Absence and floats:** return `Option[T]` for absence, and never `-1` or `NaN` (IV.4). Define
-  `=~` as `abs(a - b) <= TOLERANCE_ABS * max([1.0, abs(a), abs(b)])`, and poison `==` on floats
+  `=~` as `abs(a - b) <= TOLERANCE_ABS * max(1.0, max(abs(a), abs(b)))`, and poison `==` on floats
   (IV.5). Put an expensive check under `when compileOption("assertions"):`.
 - **Messages:** a message states its claim first, then quotes each value in backticks, as the
   `static` check of the worked example does (IV.4). Write `{x=}` where the value alone would not
