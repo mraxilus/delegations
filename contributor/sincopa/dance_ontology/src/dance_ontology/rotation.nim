@@ -552,8 +552,9 @@ const COUNT_WORDS = ["one", "two", "three", "four", "five", "six", "seven", "eig
 
 
 func sizeName*(amount: HalfTurns): string =
-  ## Name size of turn alone, as workbook's sheets name it: `half a turn`, `one turn`,
-  ##   `one and a half turns`, and on by halves.
+  ## Name size of turn alone: `half a turn`, `one turn` and `one and a half turns` to `MOST_TURN`,
+  ##   as workbook's sheets name them.  Past it, same form by halves, with digits past nine whole
+  ##   turns, which is project's own form.
   ##   Size reads in unsigned, so lowest `int` keeps its size.
   let
     size = if amount < 0: 0'u - cast[uint](amount) else: cast[uint](amount)
