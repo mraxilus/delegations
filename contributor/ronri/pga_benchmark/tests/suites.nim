@@ -4125,19 +4125,38 @@ suiteInProc "Internal: Library map":
     check routes(map).mapIt(it.formulas) == @[@["𝐚 = 𝐛"]]  # open label joins no route
 
 
-  test "box holds notation, and check names box that holds name alone":
+  test "box holds notation, and check names box that holds name, alone or beside symbols":
     const map = "<g data-ids=\"angle\"><rect class=\"fixed\" y=\"0\"/>\n" &
       "<text class=\"title\">cos φ(𝐚, 𝐛)</text></g>\n" &
       "<g data-ids=\"project_central\"><rect class=\"fixed\" y=\"40\"/>\n" &
       "<text class=\"title\">central projection</text></g>\n" &
       "<g data-ids=\"project_orthogonal\"><rect class=\"fixed\" y=\"80\"/>\n" &
-      "<text class=\"title\">∨∧☆</text></g>\n"
-      ## Hold box of Lengyel's notation, whose function stands in letters beside his symbols, box
-      ##   that holds name alone, and box that holds symbols of its formula in order.
+      "<text class=\"title\">∨∧☆</text></g>\n" &
+      "<g data-ids=\"project_central_anti\"><rect class=\"anti\" y=\"120\"/>\n" &
+      "<text class=\"title\">anti-projection 2</text></g>\n" &
+      "<g data-ids=\"project_orthogonal_anti\"><rect class=\"anti\" y=\"160\"/>\n" &
+      "<text class=\"title\">∧∨ projeção</text></g>\n" &
+      "<g data-ids=\"transform_motor\"><rect class=\"fixed\" y=\"200\"/>\n" &
+      "<text class=\"title\">★∧∨</text></g>\n"
+      ## Hold box of Lengyel's notation, as `cos φ(𝐚, 𝐛)`, with letters beside symbols, box that
+      ##   holds name alone, box that holds symbols of its formula in order, name with hyphen and
+      ##   digit, name of accented letters beside symbols, and symbols out of order.
     let findings = checkNotation(map, "m.svg")
     checkpoint findings.mapIt(it.message).join("\n")
-    check findings.len == 1
+    check findings.len == 3  # order of symbols is reading's, so `★∧∨` passes
     check findings[0].line == 3 and findings[0].message.endsWith("got `central projection`.")
+    check findings[1].line == 7 and findings[1].message.endsWith("got `anti-projection 2`.")
+    check findings[2].line == 9 and findings[2].message.endsWith("got `∧∨ projeção`.")
+
+
+  test "each composite box holds symbols of its formula, in order":
+    skip()
+    # TODO: Derive symbol of composite box from operators of formula on its line.
+    #   Approach: strip operands from right side of formula, then spell each operator as library
+    #     does, as `˜` under bold letter to `~∘` and `−` to `-`, and compare with title of box.
+    #   Benefit: check holds whole ruling, where `checkNotation` holds names alone.
+    #   Cost: map draws tilde and bar as decoration of letter, so reading needs their position.
+    #   Evidence needed: six boxes of map, and box of each symbol out of order in fixture.
 
 
   test "page writes state on each box, and counts boxes by state":
