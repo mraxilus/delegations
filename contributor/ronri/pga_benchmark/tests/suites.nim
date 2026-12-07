@@ -4123,23 +4123,27 @@ suiteInProc "Internal: Library map":
         "<rect class=\"fixed\" x=\"200\" y=\"100\" width=\"50\" height=\"20\"/>" &
         "<text>d</text></g>\n</g>\n<g class=\"faded\">\n<g data-ids=\"angle\">" &
         "<rect class=\"fixed\" x=\"300\" y=\"100\" width=\"50\" height=\"20\"/>" &
-        "<text>φ</text></g>\n</g>\n" &
+        "<text>φ</text></g>\n</g>\n<g class=\"faded\">\n<g data-ids=\"norm_center\">" &
+        "<rect class=\"fixed\" x=\"400\" y=\"100\" width=\"50\" height=\"20\"/>" &
+        "<text>⊙</text></g>\n</g>\n" &
         "<g class=\"route\"><path class=\"edge\" d=\"M25 0L25 100\"/></g>\n" &
         "<g class=\"route intended\"><path class=\"edge\" d=\"M30 0L30 100\"/></g>\n" &
         "<g class=\"route intended\"><path class=\"edge\" d=\"M210 0L210 100\"/></g>\n" &
         "<g class=\"route intended\"><path class=\"edge\" d=\"M220 0L220 100\"/></g>\n" &
         "<g class=\"route tested\" data-test=\"t\">\n" &
         "<path class=\"edge\" d=\"M325 0L325 100\"/></g>\n"
-        ## Box library holds with route it intends, box it lacks with two, box it lacks with test.
+        ## Box library holds with route it intends, box it lacks with two, with test, with none.
       suite = "suite \"Internal: Routes\":\n  test \"t\":\n    check true\n"
         ## Hold suite with test of tested route.
     let findings = checkRoutes(map, suite, "m.svg")
     checkpoint findings.mapIt(it.message).join("\n")
-    check findings.len == 4
+    check findings.len == 5
     check findings[0].message.startsWith("Route that test builds ends on box library lacks")
     check findings[1].message.endsWith("draw it solid or dashed; got `∧`.")  # opaque box
     check findings[2].message.startsWith("Box library lacks takes 2 routes library intends")
     check findings[3].message.startsWith("Box library lacks takes 0 routes library intends")
+    check findings[4].message.endsWith("takes 0 routes library intends, where it takes one; " &
+        "got `⊙`.")  # box no line reaches
 
 
   test "crossing is read with its hop and room, and map that spaces crossings passes check":
