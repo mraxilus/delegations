@@ -108,12 +108,12 @@ that it spells, as (VI.9).
 - A signature or a call that does not fit puts its items on one line of their own. Where that line
   does not fit either, it puts one item on each line, with a comma after the last (X.3). A comma
   after the last item keeps one item to a line, even where they fit. An expression that does not fit
-  breaks after a binary operator, and each line after the first takes four spaces more than the line
+  breaks after a binary operator. Each line after the first takes four spaces more than the line
   where the statement opens.
 - A guard clause that continues, breaks or returns may stand on one line, with no brace (X.4).
   Each `&&` beside a `||` takes parentheses, and so does `!` over a binary expression.
 - Imports come in the three groups of X.5: the built-ins of Node, then packages, then modules of
-  the project, with no blank line between the groups. Each group is in alphabetical order of its
+  the project. No blank line stands between the groups. Each group is in alphabetical order of its
   source, and the names inside each brace too (X.10). A type alone takes `import type`, as
   `verbatimModuleSyntax` asks.
 - A relative import names its `.ts` file, as `'../src/ring.ts'`, since Node adds no extension.
@@ -131,7 +131,7 @@ that it spells, as (VI.9).
   a class. A function comes before a generator, a generator before a class with state, and that
   class before a decorator.
 - **Order:** a function may call a function declared below it, since JavaScript hoists each
-  declaration of a function. A `const` or a class is in its dead zone until its line runs, so a
+  declaration of a function. A `const` or a class is in its dead zone until its line runs. So a
   statement at module level that uses one comes after it (I.1).
 - **Poison:** TypeScript overloads no operator (IV.1). `tsc` refuses `+` and each other binary
   operator of arithmetic on an object, and lets `<` and unary `-` through. So a value type takes

@@ -225,7 +225,7 @@ A language with no style file waits for the Architect.
    relative tolerance with an absolute floor, and poison exact equality on them. A
    build-configurable count of decimal places sets the tolerance.
 6. **Storage gate.** A small, closed domain that the build knows gets fixed storage, indexed by
-   an enumeration, which carries a live bound. At runtime, use no growing heap structure. Dynamic
+   an enumeration, which carries a live bound. At runtime, use no growing heap structure: dynamic
    data takes an arena that owns its lifetime, and a temporary takes a scratch arena. Each walk
    runs to the bound, and never to the capacity. Prefer a flat value over a reference, so that
    the caller controls the memory, at the copy cost that Article VII makes visible. Where identity
@@ -683,14 +683,18 @@ code keeps the telegraphic register instead (VI.5).
   Report the verification that you did: what ran, and on which build.
 - Write for a reader who did not watch. Say what changed, what it cost, what you verified and
   how, and what you left undone and why. Do not replay the order of your work.
-- Show each change before and after, as whoever meets it sees it. Where it is visual, give two
-  screenshots of the same view, at the same size and with the same data. Join them in one picture,
-  and open each half with its label and its short commit, as `Before, a1b2c3d`. Mark a change yellow
-  on both halves, a deletion red on the before half, and an addition green on the after half. A
-  change holds the same place in both halves in another form. A thing that only moved takes no box,
-  and a list in a new order is a change. A view that did not exist takes its after half alone, and
-  one line says so. Otherwise give a worked example of each, as a command and its real output. Where
-  nothing can show, say why in one sentence. Never describe what would happen.
+- Show each change before and after, as whoever meets it sees it. Never describe what would
+  happen.
+  - Where it is visual, give two screenshots of the same view, at the same size and with the same
+    data. Join them in one picture, and open each half with its label and its short commit, as
+    `Before, a1b2c3d`.
+  - A box marks each difference. A change holds the same place on both halves in another form,
+    and takes a yellow box on each half. A deletion takes a red box on the before half, and an
+    addition a green box on the after half. A thing that only moved takes no box, and a list in
+    a new order is a change. A view that did not exist takes its after half alone, and one line
+    says so.
+  - Otherwise give a worked example of each, as a command and its real output.
+  - Where nothing can show, say why in one sentence.
 - Put the URL of each published page in the message.
 - Cite a rule by a short description and its number at first mention, as "names read head first
   (V.2)".
