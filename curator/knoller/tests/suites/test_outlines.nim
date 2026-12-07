@@ -184,6 +184,22 @@ suite "Outlines":
       check kept.isSettled
 
 
+  test "second summary moves with each line that wraps its sentence, and nuance below it too":
+    # Case as found (#1221): doc at line 620 of `tests/test_rigid.nim` of `dance_ontology` at
+    #   `664bb39ab`, whose wrap of second summary stayed at summary step, so summary read as run
+    #   on, and comment form cut sentence of second summary.
+    let wrapped = "proc f() =\n  ## Pin chest.\n  ## Hold within step.  Chest is dynamic and\n" &
+      "  ## mirrors at rest and\n  ## at full swing.\n  ##   In parts.\n  discard\n"
+    check checkOutlines("a.nim", wrapped).mapIt((it.line, it.rule, it.brief)) == @[
+      (3, Rule.SummaryDoc, "doc holds one summary line, so next claim indents two spaces; " &
+        "got `Hold within step.  Chest is dynamic and`" & HELP_SECOND),
+    ]
+    check wrapped.fixed == "proc f() =\n  ## Pin chest.\n" &
+      "  ##   Hold within step.  Chest is dynamic and\n  ##   mirrors at rest and\n" &
+      "  ##   at full swing.\n  ##     In parts.\n  discard\n"
+    check wrapped.fixed.isSettled
+
+
   test "header of module takes paragraphs, and table, diagram and code hold no step":
     check HEADER.isSettled  # lines 1 to 12 and 35 to 37 of `pga.nim`
     check "## Do.\n##   ```nim\n##   let x =\n##       f(1)\n##   ```\n".isSettled
