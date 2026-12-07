@@ -45,15 +45,16 @@ template suiteInProc(name: static string, body: untyped) =
 const  # Name library checkout and sources suites read, and floors that laws hold.
   LIBRARY =
     "../dependencies/replications.mraxilus.gitlab.com/lengyel/projective_geometric_algebra_illuminated"
-    ## Library checkout Atlas restores, relative to this file.
-  SOURCE_UMBRELLA = staticRead(LIBRARY & "/pga.nim")  ## Library umbrella, holding named aliases.
+    ## Locate library checkout Atlas restores, relative to this file.
+  SOURCE_UMBRELLA = staticRead(LIBRARY & "/pga.nim")
+    ## Read library umbrella, which holds named aliases.
   FLOOR_FUNCTIONS_REFERENCE =
     when DIMENSIONS == 4 and IS_RIGID: 73
     elif DIMENSIONS == 5 and IS_CONFORMAL: 84
     elif DIMENSIONS == 3 and IS_RIGID: 50
     elif DIMENSIONS == 4 and IS_CONFORMAL: 66
     else: 1
-    ## Reference functions own nimcache holds at pin, which optimality law must read.
+    ## Bound count of reference functions own nimcache holds at pin, which optimality law must read.
     ##   Fewer means guard skips one, or reference turned template; either moves floor by choice.
   FLOOR_ROWS_BOUND =
     when DIMENSIONS == 4 and IS_RIGID: 107
@@ -61,26 +62,29 @@ const  # Name library checkout and sources suites read, and floors that laws hol
     elif DIMENSIONS == 3 and IS_RIGID: 39
     elif DIMENSIONS == 4 and IS_CONFORMAL: 46
     else: 1
-    ## Measurands with derived bound and emitted function at pin, which soundness law must read.
+    ## Bound count of measurands with derived bound and emitted function at pin, which soundness
+    ##   law must read.
   FLOOR_OBJECTS_REAL = 4
-    ## Objects of each radius row whose square is not negative, so root on 𝟙 equals library's.
+    ## Bound count of objects of each radius row whose square is not negative, so root on 𝟙
+    ##   equals library's.
     ##   Fewest at pin is round point at cga5d, 10 of 64.
   FLOOR_OBJECTS_IMAGINARY = 4
-    ## Objects of each radius row whose square is negative, so reference roots its negation on 𝟏.
+    ## Bound count of objects of each radius row whose square is negative, so reference roots its
+    ##   negation on 𝟏.
     ##   Fewest at pin is sphere at cga5d, 5 of 64.
   SOURCE_OPERATORS = staticRead(LIBRARY & "/pga/operators.nim")
-    ## Library operators, generated and hand-written.
+    ## Read library operators, generated and hand-written.
   SOURCE_MULTIVECTORS = staticRead(LIBRARY & "/pga/multivectors.nim")
-    ## Library arithmetic and accessors.
+    ## Read library arithmetic and accessors.
   SOURCES_REFERENCE = [
     ("reference/rigid2", staticRead("../src/pga_benchmark/reference/rigid2.nim")),
     ("reference/rigid3", staticRead("../src/pga_benchmark/reference/rigid3.nim")),
     ("reference/conformal2", staticRead("../src/pga_benchmark/reference/conformal2.nim")),
     ("reference/conformal3", staticRead("../src/pga_benchmark/reference/conformal3.nim")),
   ]
-    ## Typed reference modules by tail of module path, whose docs state counts of each form.
+    ## Read typed reference modules by tail of module path, whose docs state counts of each form.
   SYMBOLS_EXCLUDED = ["==", "=~", "$", "*"]
-    ## Exported symbols catalogue leaves out on purpose.
+    ## List exported symbols catalogue leaves out on purpose.
     ##   Poisoned equality, approximate comparison and display are predicates or text.
     ##   `*` is template forwarding to scalar `∧`, which catalogue measures once as `scale`.
 
@@ -306,7 +310,7 @@ suiteInProc "Internal: Configuration":
   test "stub matrix names algebra umbrella reports":
     check DIMENSIONS in 2..6  # library's own bound
     when DIMENSIONS == 4 and IS_RIGID:
-      check NAME_ALGEBRA == "rga4d"  # 3D Euclidean rigid, default of nim.cfg
+      check NAME_ALGEBRA == "rga4d"  # 3D Euclidean rigid, default of `nim.cfg`
     when DIMENSIONS == 5 and IS_CONFORMAL:
       check NAME_ALGEBRA == "cga5d"  # 3D Euclidean conformal
     when DIMENSIONS == 3 and IS_RIGID:
@@ -716,7 +720,7 @@ suiteInProc "Internal: Lower bound":
 
 
 const CACHE = querySetting(SingleValueSetting.nimcacheDir)
-  ## Nimcache of this test binary, which inspector suites read back.
+  ## Locate nimcache of this test binary, which inspector suites read back.
 let INSPECTED = inspectCache(CACHE, STEMS_MULTIVECTOR)
   ## Read once: walking cache costs seconds, and two suites read same functions.
 
@@ -1331,7 +1335,7 @@ N_NIMCALL(void, inner__u0__m)(tyObject_Multivector__h* m_p0, tyObject_Multivecto
 
 suiteInProc "Internal: Unitized":
   # Program `unitized` times Lengyel's code in homogeneous form against form whose point has
-  #   w = 1; suite holds each form to its pair, and each row of its record to C of its forms.
+  #   unit weight; suite holds each form to its pair, and each row of its record to C of its forms.
 
   test "unitized form agrees with homogeneous form where weight is one":
     when IS_RIGID and DIMENSIONS == 4:
@@ -1400,8 +1404,9 @@ suiteInProc "Internal: Unitized":
     #   `pass` of `unitized.nim` passed; code's unitize spares one multiply, so row saves 1.
     when IS_RIGID and DIMENSIONS == 4:
       const
-        record = staticRead("../baseline/unitized.json")  ## Takes of `unitized`, as committed.
-        rows_recorded = 2 * 2 * 6  ## Rows record holds: two takes of two sizes, six operations.
+        record = staticRead("../baseline/unitized.json")  ## Read takes of `unitized`, as committed.
+        rows_recorded = 2 * 2 * 6
+          ## Count rows record holds: two takes of two sizes, six operations.
         lut_forms_by_row = {
           "join two points": (
             "join(PointHomogeneous,PointHomogeneous,Line)",
@@ -1421,7 +1426,7 @@ suiteInProc "Internal: Unitized":
             "unitizeCode(PointHomogeneous,PointUnitized)",
           ),
         }.toTable
-          ## Homogeneous form and unitized form each row times, keyed as inspector keys them.
+          ## Pair homogeneous form and unitized form each row times, keyed as inspector keys them.
       var multiplies: Table[string, int]
       for f in INSPECTED: multiplies[f.key] = count(f.body).multiplies
       var rows_read = 0
@@ -1453,8 +1458,8 @@ suiteInProc "Internal: Unitized":
     when IS_RIGID and DIMENSIONS == 4:
       const
         forms = ["join", "meet", "antisupport", "transform", "unitizeBook", "unitizeCode"]
-          ## Forms that timed loops call, as C names them before overload index.
-        calls_timed = 6 * 4  ## Calls that timed loops make: six rows, four layouts each.
+          ## List forms that timed loops call, as C names them before overload index.
+        calls_timed = 6 * 4  ## Count calls that timed loops make: six rows, four layouts each.
       var sink = 0.0
       let timing = unitized.take(16, 1, 1, sink)  # reaches `pass`, so its C is read
       check timing["rows"].len == 6  # one row for each operation
@@ -1589,9 +1594,9 @@ suiteInProc "Internal: Machine":
 0000000000004020 0000000000000000 t sizeless
                  U sqrt@GLIBC_2.2.5
 """
-      ## Symbols as `nm -S` prints them: driver, two wrappers, callee, data, sizeless, foreign.
+      ## List symbols as `nm -S` prints them: driver, two wrappers, callee, data, sizeless, foreign.
     written = "machine_drive\t109000\nadd\t10a000\nunitize\t10b000\n"
-      ## Entries as `machine` writes them, binary loaded `0x108000` past its file addresses.
+      ## List entries as `machine` writes them, binary loaded `0x108000` past its file addresses.
     trace = """
 ==1== Lackey, an example Valgrind tool
 I  00109000,4
@@ -1622,8 +1627,8 @@ I  0010b004,1
 I  00109020,4
 ==1== Exit
 """
-      ## Trace of driver calling two wrappers: first stores, fills two words by `rep`, and calls
-      ##   function of binary that modifies; second runs one instruction in shared object.
+      ## Hold trace of driver calling two wrappers: first stores, fills two words by `rep`, and
+      ##   calls function of binary that modifies; second runs one instruction in shared object.
 
   func tallied(text: string): Tally =
     ## Read trace text into tally over fixture entries and symbols.
@@ -1658,7 +1663,7 @@ I  00109020,4
       "total": {"fills_zero": 1, "copies": 0}, "movement": {"bytes_moved": 512},
     }},
   }
-    ## Static document beside machine one: `add` names library function, `sandwich` composes.
+    ## Hold static document beside machine one: `add` names library function, `sandwich` composes.
 
 
   test "symbols keep functions of binary with size, and skip data and foreign ones":
@@ -2349,7 +2354,7 @@ suiteInProc "Internal: Proposals":
     shape = "\n**What it is.** It.\n\n**What it is for.** For.\n\n**What it costs.** Cost.\n" &
       "\n## Problem\n\n## Idea\n\n## Alternatives\n\n## Costs\n\n## Open decisions\n" &
       "\n## Landing\n\n## Evidence\n"
-      ## Argument of standard shape, after its title.
+      ## Hold argument of standard shape, after its title.
     record_sign = "# P01: Sign\n" & shape
 
   func numbered(number: int, status = "proposed", bases: seq[int] = @[]): Proposal =
@@ -2647,10 +2652,10 @@ suiteInProc "Internal: Evaluations":
   test "runs of evaluation outvote whole runs that machine slows, at share measured 2026-11-01":
     const
       share_slow = 0.37
-        ## Share of runs of one binary 1.2 times its fastest or slower, as whole: 51 runs on
-        ##   `linux amd64, 4 cores`, 2026-11-01.
+        ## Hold share of runs of one binary 1.2 times its fastest or slower, as whole: 51
+        ##   runs on `linux amd64, 4 cores`, 2026-11-01.
       bound = 2.5e-4
-        ## Chance per measurand: one false median in some 16 evaluations of 246 measurands.
+        ## Bound chance per measurand: one false median in some 16 evaluations of 246 measurands.
     let side = share_slow * (1.0 - share_slow)  # pair whose ratio leaves 1 upward, as downward
     var off = 0.0  # chance that more than half of pairs leave 1 on one side
     for k in RUNS_EVALUATION div 2 + 1 .. RUNS_EVALUATION:
@@ -2870,7 +2875,7 @@ suiteInProc "Internal: Figures":
 suiteInProc "Internal: Edits":
   const source_pin = "func outer*(a: int;\n    b: int): int {.inline.} =\n  ## Doc.\n" &
       "  for x in 0 ..< a:\n    result += x\n\nimport std/math\n"
-    ## Library file at pin: routine whose signature spans two lines, then top-level import.
+    ## Hold library file at pin: routine whose signature spans two lines, then top-level import.
 
   func edit(quote, replacement: string; digest = ""): Change =
     ## Build change of one edit to `pga/a.nim`: whole-file replacement where digest is given.
@@ -2879,7 +2884,7 @@ suiteInProc "Internal: Edits":
       digest: digest)])
 
   let files = {"pga/a.nim": source_pin}.toTable
-    ## Library files edits read their line and context from.
+    ## Hold library files edits read their line and context from.
 
 
   test "edit renders open as diff under list of files, naming routine it sits in at pin":
@@ -3070,7 +3075,7 @@ suiteInProc "Internal: Search":
 
 
 type CellFixed = object
-  ## Fixture cell that holds its terms in place with their count, as P12 proposes.
+  ## Define fixture cell that holds its terms in place with their count, as P12 proposes.
   terms: array[2, BasisSigned]
   count: range[0..2]
 
@@ -3106,7 +3111,7 @@ suiteInProc "Internal: Cells":
 
 suiteInProc "Internal: Pages":
   let ids_docket = %*{"ids": {"rga4d/wedge": "G001", "rga4d/wedge_point_point": "G002"}}
-    ## Docket file allotting both rows of `sheetDocket`.
+    ## Hold docket file allotting both rows of `sheetDocket`.
 
   func sheetDocket(multiplies_library, multiplies_reference: int; runtime: JsonNode): Sheet =
     ## Build one algebra: general and typed wedge over one library function, bound of 54.
@@ -3784,16 +3789,16 @@ suiteInProc "Internal: Library map":
       "<g class=\"faded\">\n<g data-ids=\"distance\"><rect class=\"fixed\" x=\"0\" y=\"80\"/>\n" &
       "  <text>d</text><text>(a, b)</text></g>\n</g>\n" &
       "<g data-table=\"CAYLEY_M\">\n<rect class=\"input\" x=\"0\" y=\"100\"/></g>\n"
-      ## Map of one block: table alone, table, composite, missing, and input.
+      ## Hold map of one block: table alone, table, composite, missing, and input.
     cayleys = "const\n  CAYLEYS_W* = block:\n    x\n  CAYLEY_M* = y\n  CAYLEY_P = z\n"
-      ## Library declaring two tables, and one table it keeps private.
+      ## Stand in for library declaring two tables, and one table it keeps private.
     operators = "macro defineOperator(symbols: string) = discard\n\ndefineOperator(\n" &
       "  symbols = \"∧\",\n  cayley = CAYLEYS_W.base,\n)\n"
-      ## Library building wedge alone from table.
+      ## Stand in for library building wedge alone from table.
   let
     catalogue = %*{"measurands": {"wedge": {"symbol": "∧", "alias": "wedge"},
       "support": {"symbol": "∩", "alias": "support"}}, "missing": {}}
-      ## Catalogue holding wedge and support; distance it lacks.
+      ## Stand in for catalogue holding wedge and support; distance it lacks.
     library = toLibrary(
       {PATH_CAYLEYS: cayleys, PATH_OPERATORS: operators}.toTable,
       [catalogue],
@@ -3862,7 +3867,7 @@ suiteInProc "Internal: Library map":
 
 
 suiteInProc "Internal: Render":
-  const fixture = staticRead("fixtures/control_render.json")  ## Control page of layout.
+  const fixture = staticRead("fixtures/control_render.json")  ## Read control page of layout.
 
 
   test "control fixture expects one crowded card, and its page writes each card it names":
@@ -3937,8 +3942,8 @@ suiteInProc "Internal: Render":
 
 suiteInProc "Internal: Driver":
   const
-    driver = staticRead("../tools/build.nim")  ## Dispatcher: header table, usage and packages.
-    verbs = staticRead("../tools/verbs.nim")  ## Program every verb compiling project code runs.
+    driver = staticRead("../tools/build.nim")  ## Read dispatcher: header table, usage and packages.
+    verbs = staticRead("../tools/verbs.nim")  ## Read program each verb compiling project code runs.
 
   func dispatched(source: string): seq[string] =
     ## Read verbs driver's dispatch answers to: quoted labels of `of` branches after case.

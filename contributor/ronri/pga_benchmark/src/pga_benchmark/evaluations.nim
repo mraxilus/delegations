@@ -33,33 +33,35 @@ from ./proposals import commandBackend, extensionBackend, flagsDefine
 
 type  # Define algebra, toolchain and candidate that evaluation reads.
   Algebra* = object  ## Define algebra evaluation measures: name, dimensions, metric.
-    name*: string  ## Short name, as `rga4d`.
-    dimensions*: int  ## Vector space dimensions.
-    is_conformal*: bool  ## Metric: conformal where true, rigid else.
+    name*: string  ## Name algebra briefly, as `rga4d`.
+    dimensions*: int  ## Count vector space dimensions.
+    is_conformal*: bool  ## Tell metric: conformal where true, rigid else.
   Toolchain* = object  ## Define where evaluation reads and writes, and what build it names.
-    library*: string  ## Library checkout at pin.
-    work*: string  ## Directory evaluations build under.
-    nim*: string  ## Compiler commit.
-    pga*: string  ## Library commit: pin.
-    flags*: string  ## Build flags every measured build carries.
-    runs*: int  ## Timed runs of each binary, alternating.
+    library*: string  ## Locate library checkout at pin.
+    work*: string  ## Locate directory evaluations build under.
+    nim*: string  ## Name compiler commit.
+    pga*: string  ## Name library commit: pin.
+    flags*: string  ## List build flags every measured build carries.
+    runs*: int  ## Count timed runs of each binary, alternating.
   Candidate* = object  ## Define what one evaluation tries: edits in order, programs and claims.
-    name*: string  ## Evaluation name, file name of its document.
-    path*: string  ## Change file or proposal directory findings name.
-    changes*: seq[Change]  ## Changes applied in order, base proposal first.
+    name*: string  ## Name evaluation, as file name of its document.
+    path*: string  ## Locate change file or proposal directory findings name.
+    changes*: seq[Change]  ## List changes applied in order, base proposal first.
     programs*: seq[string]
-      ## Text of programs claims of proposal and of its bases run, so digest moves when one does.
-    claims*: JsonNode  ## Claims proposal makes; empty array for change.
+      ## Hold text of programs claims of proposal and its bases run, so digest moves when one does.
+    claims*: JsonNode  ## List claims proposal makes; empty array for change.
 
 
 const  # Fix runs, entries and metrics of evaluation, and algebras it measures.
   RUNS_EVALUATION* = 41
-    ## Timed runs of each binary per evaluation, alternating; ratio is median of paired ratios.
+    ## Count timed runs of each binary per evaluation, alternating; ratio is median of paired
+    ##   ratios.
     ##   Enough that run machine slows as whole seldom moves median (`Internal: Evaluations`).
-  ENTRY_BENCH = "src/pga_benchmark/bench.nim"  ## Entry reaching every measurand.
+  ENTRY_BENCH = "src/pga_benchmark/bench.nim"  ## Locate entry reaching every measurand.
   ENTRY_LIBRARY* = "import pga\n"
-    ## Text of entry build claim compiles: library alone, so no module of harness sets peak.
-  ENTRY_INSPECT = "src/pga_benchmark/inspect.nim"  ## Entry reading cache into static measurements.
+    ## Hold text of entry build claim compiles: library alone, so no module of harness sets peak.
+  ENTRY_INSPECT = "src/pga_benchmark/inspect.nim"
+    ## Locate entry reading cache into static measurements.
   METRICS_COUNTED = [
     "multiplies",
     "adds",
@@ -72,14 +74,15 @@ const  # Fix runs, entries and metrics of evaluation, and algebras it measures.
     "calls",
     "lines",
   ]
-    ## Totals evaluation reports where they differ from pin.
+    ## List totals evaluation reports where they differ from pin.
   METRICS_MOVED = ["bytes_moved", "bytes_zeroed", "bytes_intermediates"]
-    ## Movement evaluation reports where it differs from pin.
+    ## List movement evaluation reports where it differs from pin.
   PATH_STUB = "tests" / "$1" / "test_$1.nim"
-    ## Library's own stub per algebra, relative to checkout.
+    ## Locate library's own stub per algebra, relative to checkout.
   ALGEBRAS_EVALUATED* = ["rga4d", "cga5d"]
-    ## Algebras every evaluation measures: 3D Euclidean ones; each more costs builds and runs.
-  ALGEBRAS_THOROUGH* = ["rga3d", "cga4d"]  ## Algebras thorough evaluation adds: 2D Euclidean ones.
+    ## List algebras every evaluation measures: 3D Euclidean ones; each more costs builds and runs.
+  ALGEBRAS_THOROUGH* = ["rga3d", "cga4d"]
+    ## List algebras thorough evaluation adds: 2D Euclidean ones.
 
 
 func algebrasEvaluated*(is_thorough: bool): seq[string] =
@@ -384,7 +387,7 @@ var tables = newJArray()
 $1
 echo tables
 """
-  ## Program printing tables as JSON, one `tables.add cells(<expression>)` line per table.
+  ## Hold program printing tables as JSON, one `tables.add cells(<expression>)` line per table.
   ##   Serialiser is `cells.nim`, which suites run against pin, so it reads both cell types
   ##   and program itself holds nothing to test.
 

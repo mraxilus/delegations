@@ -27,14 +27,14 @@ import ./[bound, catalogue, inspector, kinds, report]
 
 const  # Name algebra this build inspects, its metric, and keys each pair of functions shares.
   NAME_ALGEBRA = (if IS_CONFORMAL: "cga" else: "rga") & $DIMENSIONS & "d"
-    ## Name of algebra this build inspects; umbrella spells same, kept here to stay entry.
+    ## Name algebra this build inspects; umbrella spells same, kept here to stay entry.
   METRIC = Metric(dimensions: DIMENSIONS, is_conformal: IS_CONFORMAL)
-    ## Algebra lower bounds are derived for, spelled from same build definitions library reads.
+    ## Name algebra lower bounds are derived for, spelled from same build definitions library reads.
   KEY_SELECT = "{}(Multivector,int)"
-    ## Key both grade selections share.
+    ## Spell key both grade selections share.
     ##   Antigrade's instantiation, second declared, takes key numbered by its overload index.
   KEY_PART = "[](Multivector,Basis)"
-    ## Key component read shares with its `var` twin; read is declared first.
+    ## Spell key component read shares with its `var` twin; read is declared first.
 
 
 func stemLibrary(k: Kind, is_typed: bool): string =
@@ -137,7 +137,7 @@ func nodeMissing(): JsonNode =
 
 
 func keyedCatalogue*(functions: seq[FunctionC]): seq[(string, FunctionC)] =
-  ## Key functions inspector keeps, by heads of catalogue's measurands, as `main` writes them.
+  ## Tag functions inspector keeps, by heads of catalogue's measurands, as `main` writes them.
   functions.keyed(CATALOGUE.heads)
 
 

@@ -18,22 +18,22 @@ import std/strutils
 
 type  # Define definition of Nim source, and one definition as two versions hold it.
   Definition* = object  ## Define one definition of Nim source.
-    kind*: string  ## Word opening it, as `func` or `type`; `statement` for any other.
+    kind*: string  ## Name word opening it, as `func` or `type`; `statement` for any other.
     name*: string  ## Name it declares, as `⊛`; head of statement for any other.
-    context*: string  ## `when` and `suite` lines it sits under, joined by ` / `.
-    first*: int  ## Index of its first line in file, from zero.
-    head*, doc*, body*: seq[string]  ## Signature, doc comment lines after it, and rest.
+    context*: string  ## List `when` and `suite` lines it sits under, joined by ` / `.
+    first*: int  ## Locate its first line in file, by index from zero.
+    head*, doc*, body*: seq[string]  ## Hold signature, doc comment lines after it, and rest.
   Paired* = object  ## Define one definition as two versions hold it.
-    before*, after*: int  ## Index in each version; -1 where version lacks it.
+    before*, after*: int  ## Locate definition in each version by index; -1 where version lacks it.
 
 
 const  # List words that open routines, sections, imports and blocks of definitions.
   KEYWORDS_ROUTINE = ["func", "proc", "iterator", "template", "macro", "method", "converter"]
-    ## Words opening routine.
-  KEYWORDS_SECTION = ["type", "const", "let", "var"]  ## Words opening section of members.
-  KEYWORDS_IMPORT = ["import", "export", "include", "from"]  ## Words opening import.
+    ## List words opening routine.
+  KEYWORDS_SECTION = ["type", "const", "let", "var"]  ## List words opening section of members.
+  KEYWORDS_IMPORT = ["import", "export", "include", "from"]  ## List words opening import.
   KEYWORDS_CONTAINER = ["when", "elif", "else", "suite"]
-    ## Words opening block whose children are definitions of their own.
+    ## List words opening block whose children are definitions of their own.
 
 
 func spacesLeading(line: string): int =

@@ -26,27 +26,28 @@ import std/[algorithm, os, strutils, tables]
 
 type  # Define function read from emitted C, and what its text spends.
   FunctionC* = object  ## Define one function read from emitted C.
-    name*: string  ## Mangled name as emitted.
-    symbol*: string  ## Demangled head, e.g. `∧`, `|∙`, `wedge`, `{}`.
+    name*: string  ## Hold mangled name as emitted.
+    symbol*: string  ## Spell demangled head, e.g. `∧`, `|∙`, `wedge`, `{}`.
     module*: string
-      ## Module suffix after last `__`, e.g. `referenceZrigid3`; empty where name has none.
-    overload*: int  ## Overload index `_u<n>`, `-1` where name carries none.
+      ## Hold module suffix after last `__`, e.g. `referenceZrigid3`; empty where name has none.
+    overload*: int  ## Hold overload index `_u<n>`, `-1` where name carries none.
     parameters*: seq[string]
-      ## Parameter type stems in order, e.g. `Multivector`, `Point`, `float`; `Result` excluded.
+      ## List parameter type stems in order, e.g. `Multivector`, `Point`, `float`; `Result`
+      ##   excluded.
     stem_result*: string
-      ## Type stem of what call writes: `Result` parameter's, else return type's; `void` if none.
-    is_inline*: bool  ## True for `static N_INLINE`, false for `N_NIMCALL`.
-    body*: string  ## Text between function's braces.
+      ## Give stem of type call writes: `Result` parameter's, else return type's; `void` if none.
+    is_inline*: bool  ## Mark function inline: true for `static N_INLINE`, false for `N_NIMCALL`.
+    body*: string  ## Hold text between function's braces.
   Counts* = object  ## Define what one function's text spends.
     multiplies*, adds*, subtractions*, divides*: int
-      ## Floating operations spelled as terms; divisions cost several multiplies each.
-    fills_zero*: int  ## `nimZeroMem` calls, i.e. whole-object zero fills.
-    intermediates*: int  ## Local multivector objects declared.
-    copies*: int  ## Whole-object assignments and memory copies.
-    checks*: int  ## Error-flag branches after calls.
-    calls*: int  ## Call sites of other Nim functions, accessor reads excluded.
-    allocations*: int  ## Heap allocation calls.
-    lines*: int  ## Lines of body.
+      ## Count floating operations spelled as terms; divisions cost several multiplies each.
+    fills_zero*: int  ## Count `nimZeroMem` calls, i.e. whole-object zero fills.
+    intermediates*: int  ## Count local multivector objects declared.
+    copies*: int  ## Count whole-object assignments and memory copies.
+    checks*: int  ## Count error-flag branches after calls.
+    calls*: int  ## Count call sites of other Nim functions, accessor reads excluded.
+    allocations*: int  ## Count heap allocation calls.
+    lines*: int  ## Count lines of body.
 
 
 const  # Spell names compiler gives operators, types and modules in emitted C.
@@ -56,21 +57,23 @@ const  # Spell names compiler gives operators, types and modules in emitted C.
     ("star", "*"), ("plus", "+"), ("amp", "&"), ("bar", "|"), ("dot", "."), ("at", "@"),
     ("eq", "="), ("lt", "<"), ("gt", ">"),
   ]
-    ## Words compiler spells ASCII operator characters with, longest first.
-  STEM_MULTIVECTOR* = "tyObject_Multivector"  ## Type stem of library's dense object in emitted C.
+    ## List words compiler spells ASCII operator characters with, longest first.
+  STEM_MULTIVECTOR* = "tyObject_Multivector"
+    ## Spell type stem of library's dense object in emitted C.
   PREFIX_INSTANCE = "tyObject_MultivectorOf__"
-    ## C name every instance of library's `MultivectorOf` opens with, hash after it.
+    ## Spell C name every instance of library's `MultivectorOf` opens with, hash after it.
   ACCESSOR = "X5BX5D_"
-    ## Mangled head of `[]`, whose calls are element reads and not counted as calls.
+    ## Spell mangled head of `[]`, whose calls are element reads and not counted as calls.
   MARK_LIBRARY = "illuminatedZpga"
-    ## Substring of module suffix of every library module, from its checkout path.
+    ## Mark every library module by substring of its module suffix, from its checkout path.
   MARK_REFERENCE = "referenceZ"
-    ## Prefix of module suffix of every typed reference module, as `bench` builds it.
+    ## Mark every typed reference module by prefix of its module suffix, as `bench` builds it.
   MODULE_DENSE = "dense"
-    ## Module suffix of dense form module, as bench entry beside it names it.
+    ## Name module suffix of dense form module, as bench entry beside it names it.
     ##   Build from elsewhere spells path before it, ending `Zdense`.
   MODULE_TIMED = "measurements"
-    ## Module suffix of timed calls, where library generic instantiates first unless library does.
+    ## Name module suffix of timed calls, where library generic instantiates first unless
+    ##   library does.
 
 
 
@@ -157,7 +160,7 @@ func overloadIndex*(name: string): int =
 #[ Functions ]#
 
 func named(source: string, stems: openArray[(int, string)]): string =
-  ## Rename each `MultivectorOf` instance C source defines after library type of its count.
+  ## Name each `MultivectorOf` instance C source defines after library type of its count.
   ##   C names every instance `tyObject_MultivectorOf__<hash>`, so element count tells them
   ##     apart: `struct <name> {` holds `<array> elements;`, and `typedef NF <array>[<n>];`.
   ##     Field that carries alignment opens with `NIM_ALIGN(<bytes>)`, which is skipped.
@@ -274,10 +277,11 @@ func countIntermediates(body: string): int =
 
 const  # Spell text that opens loop and its bound in emitted C.
   OPENING_LOOP = "while (1) {"
-    ## Text every loop compiler emits opens with; bound is tested inside.
+    ## Spell opening of every loop compiler emits; bound is tested inside.
   OPENING_BOUND = "if ((!(("
-    ## Text loop's bound test opens with, e.g. `if ((!((i_1 < ((NI) 16))))) {`.
-  PREFIX_BOUND = "((NI) "  ## Text before literal bound; bound naming variable instead is unknown.
+    ## Spell opening of loop's bound test, e.g. `if ((!((i_1 < ((NI) 16))))) {`.
+  PREFIX_BOUND = "((NI) "
+    ## Mark text before literal bound; bound naming variable instead is unknown.
 
 
 func startCounter(context, counter: string): int =
@@ -328,7 +332,7 @@ func plain(body: string): Counts =
 
 
 func `+`*(a, b: Counts): Counts =
-  ## Sum counts field by field.
+  ## Add counts field by field.
   Counts(
     multiplies: a.multiplies + b.multiplies,
     adds: a.adds + b.adds,
@@ -435,7 +439,7 @@ func count*(body: string): Counts =
 #[ Totals ]#
 
 func key*(f: FunctionC): string =
-  ## Key function by symbol and parameter stems, e.g. `∧(Multivector,Multivector)`.
+  ## Spell key of function by symbol and parameter stems, e.g. `∧(Multivector,Multivector)`.
   f.symbol & "(" & f.parameters.join(",") & ")"
 
 
@@ -459,7 +463,7 @@ func isKept*(f: FunctionC, heads: openArray[string]): bool =
 
 
 func keyed*(functions: seq[FunctionC], heads: openArray[string]): seq[(string, FunctionC)] =
-  ## Key functions `isKept` keeps, numbering those sharing stems by overload index.
+  ## Tag functions `isKept` keeps, numbering those sharing stems by overload index.
   ##   Key then holds whatever order compiler emits them in: lowest index keeps bare key,
   ##     others append `#u<n>`.
   ##   `{}` over grade and antigrade, and `[]` read beside its `var` twin, collide.

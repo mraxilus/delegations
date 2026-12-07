@@ -9,7 +9,7 @@ bases that the terms reach. A full operator takes the three steps of pin, whatev
 **What it is for.** At pin a transform spells three steps, two antiproducts and an antireverse,
 which is gap cause D08. With this proposal the transform by a motor type is one function. At rga4d
 it spends 82 multiplies and 113 adds and subtractions, where the chain spends 384 and 352. Each
-transform there then runs at ×0.26 to ×0.27 of pin. A typed point and line at rga3d spend the
+transform there then runs at ×0.27 of pin. A typed point and line at rga3d spend the
 multiplies and adds of Lengyel's code. At rga4d a typed point and plane spend his multiplies and 3
 adds more, and a line 1 multiply and 16 adds more.
 
@@ -90,8 +90,8 @@ is counted from its two tables, and the operator as the evaluation reads its C:
 
 | Algebra | Chain | This proposal | Reference, point | Time of transforms, of pin |
 |---------|-------|---------------|------------------|----------------------------|
-| rga3d | 96 and 80 | 23 and 16 | 14 and 10 | ×0.28 |
-| rga4d | 384 and 352 | 82 and 113 | 35 and 40 | ×0.26 to ×0.27 |
+| rga3d | 96 and 80 | 23 and 16 | 14 and 10 | ×0.27 |
+| rga4d | 384 and 352 | 82 and 113 | 35 and 40 | ×0.27 |
 
 ## Alternatives
 
@@ -120,9 +120,9 @@ is counted from its two tables, and the operator as the evaluation reads its C:
   2.9 s to the build of a program, and 86 MiB to the peak of the compiler. The three forms add
   3.6 s and 123 MiB there, on the same machine. At rga4d the call moves the build by less than the
   spread of the builds.
-- **Build of `import pga`.** It builds no sum. In the evaluation, it takes 14.67 s at cga6d against
-  15.13 s at pin, with P04 and P14 under it. At cga5d it peaks at 210.6 MiB, against 210.5 MiB at
-  pin.
+- **Build of `import pga`.** It builds no sum. In the evaluation, it takes 10.32 s at cga6d against
+  9.51 s at pin, so ×1.09, with P04 and P14 under it. P14 alone reads ×1.03 there, and the claim
+  holds the build to ×1.2. At cga5d it peaks at 210.7 MiB, against 210.5 MiB at pin.
 - **Size.** At rga4d the function holds 134 lines of C, inline in each caller. The macro holds
   142 lines of Nim, and runs only when the code compiles.
 - **Lengyel's five.** The two orders spend more adds than three of the transforms of Lengyel's
@@ -192,11 +192,11 @@ type to full. Ten count claims hold the multiplies and the adds of each transfor
 82 and 113 at rga4d, and 23 and 16 at rga3d. The operator spends no zero fill, intermediate or
 error check there.
 
-Its evaluation of 2026-12-05 times the transforms at ×0.26 to ×0.27 of pin at rga4d, 25.41 to 25.52
-ns against 97.12 to 97.38 ns. At rga3d they take ×0.28, 6.19 to 6.21 ns against 22.36 to 22.39 ns.
-The other measurands read ×0.96 to ×1.08. The suites pass at the four algebras, with the two tests
-of this proposal. It ran on the Xeon of family 6 model 207, and pin ran in the same run, so each
-ratio compares one machine.
+Its evaluation of 2026-12-06 times the transforms at ×0.27 of pin at rga4d, 19.06 ns against 71.61
+to 71.64 ns. At rga3d they take ×0.27, 4.79 to 4.85 ns against 17.87 to 17.93 ns. The other
+measurands read ×0.94 to ×1.09. The suites pass at the four algebras, with the two tests of this
+proposal. It ran on the Xeon of family 6 model 173, and pin ran in the same run, so each ratio
+compares one machine.
 
 **One example, from the macro to the assembly.** A point by a motor at rga3d is the smallest
 transform of Lengyel's reference. The motor 𝐧 = 0.25𝐞₁ + 0.5𝐞₂ + 0.6𝐞₃ + 0.8𝐞₃₂₁ rotates about a

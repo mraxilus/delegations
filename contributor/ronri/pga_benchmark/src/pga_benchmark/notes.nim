@@ -24,18 +24,18 @@ import ./[changes, guard, markdown]
 
 type  # Define note on library source, and whole notes file.
   Note* = object  ## Define one note on library source.
-    title*: string  ## Heading of section.
-    path*: string  ## Library-relative file quoted, as `pga/multivectors.nim`.
-    status*: string  ## Short verdict after file, as `decide`; empty where file gives none.
-    quote*: string  ## Lines of library note is about, verbatim at pin.
-    body*: seq[Block]  ## Blocks after quote.
-    line*: int  ## Line of notes file section opens on, for findings.
+    title*: string  ## Hold heading of section.
+    path*: string  ## Locate file quoted by library-relative path, as `pga/multivectors.nim`.
+    status*: string  ## Give short verdict after file, as `decide`; empty where file gives none.
+    quote*: string  ## Quote lines of library note is about, verbatim at pin.
+    body*: seq[Block]  ## Hold blocks after quote.
+    line*: int  ## Locate line of notes file section opens on, for findings.
   Notes* = object  ## Define whole notes file: blocks before first note, then notes in order.
-    lead*: seq[Block]  ## Blocks before first note, title included.
-    items*: seq[Note]  ## Notes in file order.
+    lead*: seq[Block]  ## Hold blocks before first note, title included.
+    items*: seq[Note]  ## List notes in file order.
 
 
-const STATUS_JOIN = " · "  ## Text between quoted file and status in note's first line.
+const STATUS_JOIN = " · "  ## Join quoted file and status in note's first line.
 
 
 

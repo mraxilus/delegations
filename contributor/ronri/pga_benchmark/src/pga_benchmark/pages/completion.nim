@@ -27,30 +27,31 @@ import ./shell
 
 type  # Define boxes of map, and operations and library state they stand for.
   StateBox* {.pure.} = enum  ## Define how library at pin builds what box stands for.
-    Tabled = "table"  ## From table of its own.
-    Composed = "composite"  ## From other operators, with no table of its own.
-    Missing = "missing"  ## Not at all.
+    Tabled = "table"  ## Mark box built from table of its own.
+    Composed = "composite"  ## Mark box built from other operators, with no table of its own.
+    Missing = "missing"  ## Mark box not built at all.
   Box* = object  ## Define one box of map that stands for table or operation.
-    ids*: seq[string]  ## Catalogue ids of operations box stands for; empty on box of table alone.
-    table*: string  ## Constant box stands for, as `CAYLEY_METRIC`; empty on box of operation.
-    title*: string  ## Text box shows, tags dropped, its lines parted by comma.
-    section*: string  ## Name of block box stands in, as `Interior products`.
+    ids*: seq[string]
+      ## List catalogue ids of operations box stands for; empty on box of table alone.
+    table*: string  ## Name constant box stands for, as `CAYLEY_METRIC`; empty on box of operation.
+    title*: string  ## Hold text box shows, tags dropped, its lines parted by comma.
+    section*: string  ## Name block box stands in, as `Interior products`.
     is_faded*: bool  ## Map draws box faded.
     is_input*: bool  ## Box is input of derivation, which holds no state.
   Operation* = object  ## Define one operation catalogue holds.
-    symbol*, alias*: string  ## Library symbol and named alias; either may be empty.
+    symbol*, alias*: string  ## Name library symbol and named alias; either may be empty.
   Library* = object  ## Define what library at pin builds, as map reads it.
-    tables*: seq[string]  ## Table constants `pga/cayleys.nim` declares.
-    symbols*: seq[string]  ## Symbols `defineOperator` builds from table.
-    served*: seq[string]  ## Table constants some `defineOperator` reads.
-    operations*: Table[string, Operation]  ## Catalogue id to operation, over every algebra.
+    tables*: seq[string]  ## List table constants `pga/cayleys.nim` declares.
+    symbols*: seq[string]  ## List symbols `defineOperator` builds from table.
+    served*: seq[string]  ## List table constants some `defineOperator` reads.
+    operations*: Table[string, Operation]  ## Map catalogue id to operation, over every algebra.
 
 
 const  # Name library files map reads, and marks of box in map.
-  PATH_CAYLEYS* = "pga/cayleys.nim"  ## Library file declaring tables.
-  PATH_OPERATORS* = "pga/operators.nim"  ## Library file building operators.
+  PATH_CAYLEYS* = "pga/cayleys.nim"  ## Locate library file declaring tables.
+  PATH_OPERATORS* = "pga/operators.nim"  ## Locate library file building operators.
   MARK_FADED = "<g class=\"faded\">"  ## Group map wraps faded box in.
-  ATTRIBUTES = ["data-ids", "data-table"]  ## Attributes naming what box stands for.
+  ATTRIBUTES = ["data-ids", "data-table"]  ## List attributes naming what box stands for.
 
 
 

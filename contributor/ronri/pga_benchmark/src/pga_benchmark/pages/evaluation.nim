@@ -40,21 +40,21 @@ type  # Define spread of time ratios, and lines of diff page shows.
   Spread* = object
     ## Define range that holds 99% of time ratios in evaluations over runs in use that change no
     ##   library function.
-    low*, high*: float  ## Half and 99.5th percentile of ratio, each measurand alone.
-    count*: int  ## Ratios spread is read from; zero where spread is assumed.
+    low*, high*: float  ## Bound ratio at 0.5th and 99.5th percentile, each measurand alone.
+    count*: int  ## Count ratios spread is read from; zero where spread is assumed.
   KindLine {.pure.} = enum  ## Define what edit does to one line of diff.
     Kept, Removed, Added
   LineDiffed = object  ## Define one line of diff, numbered on each side it stands on.
-    kind: KindLine  ## Kept on both sides, removed from before, or added after.
-    text: string  ## Line as written.
-    number_before: int  ## Line in file before edit; zero where line is added.
-    number_after: int  ## Line in file after edit; zero where line is removed.
+    kind: KindLine  ## Mark line kept on both sides, removed from before, or added after.
+    text: string  ## Hold line as written.
+    number_before: int  ## Locate line in file before edit; zero where line is added.
+    number_after: int  ## Locate line in file after edit; zero where line is removed.
 
 
 const  # Assume spread where few evaluations change nothing, and fix context of diff.
   SPREAD_ASSUMED = Spread(low: 0.92, high: 1.08, count: 0)
-    ## Spread assumed where too few evaluations change nothing; page states it as assumed.
-  CONTEXT = 3  ## Unchanged lines diff keeps beside each change; longer run folds.
+    ## Set spread assumed where too few evaluations change nothing; page states it as assumed.
+  CONTEXT = 3  ## Count unchanged lines diff keeps beside each change; longer run folds.
 
 
 
@@ -254,7 +254,7 @@ func htmlEvidence*(
     (now / was, textRatio(now / was), tip)
 
   func titleAlgebra(algebra: string): string =
-    ## Title algebra, as `Conformal 5D` for `cga5d`.
+    ## Name algebra in full, as `Conformal 5D` for `cga5d`.
     (if algebra.startsWith("cga"): "Conformal " else: "Rigid ") & algebra[3 .. ^1].toUpperAscii
 
   if evaluation.isNil: return "<p class=\"note\">No evaluation yet; nothing is measured.</p>"
@@ -323,11 +323,11 @@ func htmlEvidence*(
 
 
 func diffLines(before, after: seq[string]; first_before, first_after: int): seq[LineDiffed] =
-  ## Diff lines through longest common subsequence; removal stands before addition it pairs with.
+  ## Compare lines through longest common subsequence; removal stands before addition it pairs with.
   ##   `first_before` and `first_after` number first line of each side; zero leaves side bare.
 
   func lineNumber(first, index: int): int =
-    ## Number line `index` of side opening at `first`; zero where side is bare.
+    ## Give number of line `index` of side opening at `first`; zero where side is bare.
     if first > 0: first + index else: 0
 
   # Trim head and tail both sides share, so table spans changed middle alone.
@@ -456,7 +456,7 @@ func htmlEdits*(change: Change, files: Table[string, string]): string =
   ##   Summary names signatures edit defines or sits in.
   const declarations = ["func ", "proc ", "iterator ", "template ", "macro ", "method ",
     "converter ", "suite ", "test "]
-    ## Words opening declaration whose signature summary shows.
+    ## List words opening declaration whose signature summary shows.
 
   func spacesLeading(line: string): int =
     ## Count spaces line opens with.

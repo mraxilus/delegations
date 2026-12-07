@@ -1,5 +1,5 @@
-## Time comparison and grade under rule of P07 against rule of pin, at width of this build
-##   (`part-scale`).
+## Measure time of comparison and grade under rule of P07 against rule of pin, at width of
+##   this build (`part-scale`).
 ##   Evaluation compiles this against changed library at rga4d, cga4d and cga5d, at default width
 ##     and at 32 bits; exit code says it ran, and figures it prints are evidence that never gates.
 ##   Rule of pin is copied here, since claim builds against changed library alone.
@@ -30,9 +30,9 @@ import pga
 
 
 const  # Fix pairs each round walks, rounds timed, and seed that draws objects.
-  OBJECTS = 1024  ## Pairs each round walks.
-  ROUNDS = 41  ## Rounds timed; median is reported.
-  SEED = 0  ## Seed of sample generator, so every run reads same objects.
+  OBJECTS = 1024  ## Count pairs each round walks.
+  ROUNDS = 41  ## Count rounds timed; median is reported.
+  SEED = 0  ## Fix seed of sample generator, so every run reads same objects.
 
 
 func isEqualPin(m, n: Multivector): bool =
@@ -81,7 +81,7 @@ template timeRounds(label: string, loop: untyped) =
 
 
 proc timeEqual(label: string; left, right: seq[Multivector]) {.noinline.} =
-  ## Time both comparisons over pairs, counting equal ones so no loop folds away.
+  ## Measure both comparisons over pairs, counting equal ones so no loop folds away.
   var count_pin, count_p07 = 0
   timeRounds(label & " pin"):
     for i in 0..<OBJECTS:
@@ -93,7 +93,8 @@ proc timeEqual(label: string; left, right: seq[Multivector]) {.noinline.} =
 
 
 proc timeEqualScalar(label: string, objects: seq[Multivector]) {.noinline.} =
-  ## Time both comparisons with scalar zero over objects, counting equal ones so no loop folds away.
+  ## Measure both comparisons with scalar zero over objects, counting equal ones so no loop
+  ##   folds away.
   var count_pin, count_p07 = 0
   timeRounds(label & " pin"):
     for i in 0..<OBJECTS:
@@ -105,7 +106,7 @@ proc timeEqualScalar(label: string, objects: seq[Multivector]) {.noinline.} =
 
 
 proc timeGrade(label: string, objects: seq[Multivector]) {.noinline.} =
-  ## Time both grades over objects, counting grades found so no loop folds away.
+  ## Measure both grades over objects, counting grades found so no loop folds away.
   var count_pin, count_p07 = 0
   timeRounds(label & " pin"):
     for i in 0..<OBJECTS:

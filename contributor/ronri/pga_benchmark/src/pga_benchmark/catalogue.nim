@@ -1,4 +1,4 @@
-## Catalogue every library operation as data: which expression, on what, against which reference.
+## List every library operation as data: which expression, on what, against which reference.
 ##   One `Measurand` per operation per algebra, built at compile time under `when`, so every
 ##   later instrument (timing, C inspection, gap list) walks one list and nothing is
 ##   benchmarked by hand. Expression is library code over `m` and `n`, fully parenthesised
@@ -26,22 +26,24 @@ import ./[bound, kinds]
 type  # Define measurand, and row each kind of measurand is listed by.
   Arity* = range[1..2]  ## Define operand count of measurand.
   Measurand* = object  ## Define one catalogued operation under measurement.
-    id*: string  ## Stable ASCII key, e.g. `wedge_point_point`; keys JSON, docket and gaps.
-    symbol*: string  ## Library symbol, e.g. `∧`; empty where operation is alias-only compound.
-    alias*: string  ## Library named alias from `pga.nim`, e.g. `wedge`; empty where none exists.
+    id*: string  ## Hold stable ASCII key, e.g. `wedge_point_point`; keys JSON, docket and gaps.
+    symbol*: string
+      ## Spell library symbol, e.g. `∧`; empty where operation is alias-only compound.
+    alias*: string  ## Name library alias from `pga.nim`, e.g. `wedge`; empty where none exists.
     expression*: string
-      ## Library expression over `m` and `n`, fully parenthesised, e.g. `(m ∧ n)`.
-    arity*: Arity = 1  ## Operand count expression reads; defaulted so object has valid zero value.
+      ## Spell library expression over `m` and `n`, fully parenthesised, e.g. `(m ∧ n)`.
+    arity*: Arity = 1  ## Count operands expression reads; defaulted so object has valid zero value.
     operands*: array[2, Kind]
-      ## Kind of `m` and of `n`; second is `General` and unread for unary measurand.
+      ## Give kind of `m` and of `n`; second is `General` and unread for unary measurand.
     grade*: Option[int]
-      ## Grade `General` operands are drawn at, where operation needs k-vector; none = mixed.
+      ## Set grade `General` operands are drawn at, where operation needs k-vector; none = mixed.
     typed*: set[0..1]
-      ## Operands library reads at their own type, not widened; motor of transform alone, where
-      ##   library declares its typed form.
+      ## Mark operands library reads at their own type, not widened; motor of transform alone,
+      ##   where library declares its typed form.
     reference*: string
-      ## Reference expression over same names, e.g. `wedge(m, n)`; empty where none.
-    cite*: string  ## Book equation, e.g. `2.17`, or `wiki:<Page>` where library suites cite none.
+      ## Spell reference expression over same names, e.g. `wedge(m, n)`; empty where none.
+    cite*: string
+      ## Cite book equation, e.g. `2.17`, or `wiki:<Page>` where library suites cite none.
   RowGeneral = tuple[id, symbol, alias, expression: string, arity: int, cite: string]
     ## Define one catalogue row of measurand over dense operands, read by `addGeneral`.
   RowTyped = tuple[
@@ -56,22 +58,27 @@ type  # Define measurand, and row each kind of measurand is listed by.
 
 const  # Name aliases of library that metric changes, and form of transform library declares.
   ALIAS_BULK = when IS_RIGID: "bulk" else: "bulkRound"
-    ## Library's name for `∙ m`, which conformal umbrella qualifies as round.
-  ALIAS_WEIGHT = when IS_RIGID: "weight" else: "weightRound"  ## Library's name for `∘ m`.
-  ALIAS_NORM_BULK = when IS_RIGID: "normBulk" else: "normBulkRound"  ## Library's name for `|∙ m`.
+    ## Spell library's name for `∙ m`, which conformal umbrella qualifies as round.
+  ALIAS_WEIGHT = when IS_RIGID: "weight" else: "weightRound"  ## Spell library's name for `∘ m`.
+  ALIAS_NORM_BULK = when IS_RIGID: "normBulk" else: "normBulkRound"
+    ## Spell library's name for `|∙ m`.
   ALIAS_NORM_WEIGHT = when IS_RIGID: "normWeight" else: "normWeightRound"
-    ## Library's name for `|∘ m`.
+    ## Spell library's name for `|∘ m`.
   IS_TRANSFORM_TYPED =
     when IS_RIGID: compiles(default(Multivector) ⟇⟇~∘ default(MultivectorOf[BASES_MOTOR]))
     else: false
-    ## Library's transform takes motor at its own type, as P13 by type adds; motor then stays so.
+    ## Tell whether library's transform takes motor at its own type, as P13 by type adds; motor
+    ##   then stays so.
     ##   Probed under rigid metric alone, which alone holds transforms, since probe builds table.
   IS_TRANSFORM_DECLARED = declared(`⟇⟇~∘`)
-    ## Library declares sandwich operator, as `transform-operator` adds; transforms then time it.
-  SYMBOL_TRANSFORM = when IS_TRANSFORM_DECLARED: "⟇⟇~∘" else: ""  ## Library's transform symbol.
-  ALIAS_TRANSFORM = when IS_TRANSFORM_DECLARED: "transform" else: ""  ## Library's transform alias.
+    ## Tell whether library declares sandwich operator, as `transform-operator` adds; transforms
+    ##   then time it.
+  SYMBOL_TRANSFORM = when IS_TRANSFORM_DECLARED: "⟇⟇~∘" else: ""
+    ## Spell library's transform symbol.
+  ALIAS_TRANSFORM = when IS_TRANSFORM_DECLARED: "transform" else: ""
+    ## Name library's transform alias.
   EXPRESSION_TRANSFORM = when IS_TRANSFORM_DECLARED: "(m ⟇⟇~∘ n)" else: "((n ⟇ m) ⟇ (~∘ n))"
-    ## Library's spelling of transform: its operator where declared, else chain of three steps.
+    ## Spell transform as library does: its operator where declared, else chain of three steps.
 
 
 func addGeneral(catalogue: var seq[Measurand], rows: openArray[RowGeneral]) {.compileTime.} =
@@ -863,7 +870,7 @@ const MISSING* = block:
 
 
 const TEMPLATES* = [("^", "^∘")]
-  ## Symbols library spells as template over another.
+  ## List symbols library spells as template over another.
   ##   C carries only second's function; suite holds each pair to library source.
 
 const SHAPES* = [
@@ -888,7 +895,7 @@ const SHAPES* = [
   ("■", Shape.Permutation), ("□", Shape.Permutation),
   ("{}", Shape.Permutation),
 ]
-  ## Arithmetic shape of each library symbol, i.e. which rule derives its lower bound.
+  ## Map each library symbol to its arithmetic shape, i.e. which rule derives its lower bound.
   ##   Symbol absent here carries no lower bound, and gap list shows dash rather than
   ##   number without ground. Binary `∙` and `∘` stand apart, since library spells same
   ##   symbol for bilinear form and for unary part.
@@ -909,7 +916,7 @@ const CHAINS* = [
   # Sandwich reverses one operand, then takes two geometric antiproducts.
   ("((n ⟇ m) ⟇ (~∘ n))", @[Shape.Permutation, Shape.Geometric, Shape.Geometric]),
 ]
-  ## Steps of each measurand library composes from several operators, keyed by expression.
+  ## List steps of each measurand library composes from several operators, keyed by expression.
   ##   Expression is what distinguishes compound measurand, since such measurand spells no
   ##   symbol of its own and typed rows repeat general row's expression. Bound of chain is
   ##   sum over steps, and record marks it as estimate rather than proved minimum.
@@ -978,7 +985,7 @@ func stepsNamed*(p: Measurand): seq[string] =
 
 
 const INLINED* = ["[]"]
-  ## Symbols library spells as template over field read, so C carries no function at all.
+  ## List symbols library spells as template over field read, so C carries no function at all.
   ##   Head made component accessor template, where it was `func` with `{.inline.}`, so
   ##   emission suite passes over these rather than demanding function that cannot exist.
   ##   Suite holds each one to library source.

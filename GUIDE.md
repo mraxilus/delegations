@@ -389,7 +389,7 @@ diff, with no new read.
 | 5 | The cost on the line `**Subagent:**` of the reflection. |
 | 6 | The minutes on the line `**Subagent:**` of the reflection. |
 
-**Working:** a timer of 5 seconds wakes this delegate, and the next turn starts the reviewer.
+**Working:** a timer of 5 s wakes this delegate, and the next turn starts the reviewer.
 ```
 
 ```md
@@ -714,13 +714,35 @@ it refuses, send the file, and reply with one line that names it, and no diff.
 
 **Any other turn that ends while your work goes on does not sign off.** A run or a subagent that has
 not reported is such work. Where that turn pushed or posted, its message closes with one line
-instead. The line opens `**Working:**`, then names what runs and what wakes you:
+instead. The line opens `**Working:**`, then names what runs, how long you expect each wait to
+take, and what wakes you:
 
 ```md
-**Working:** run 890 of `check` on `55e6ffd`, whose result wakes this delegate.
+**Working:** run 890 of `check`, about 6 min (its last 3 runs), whose end wakes this delegate.
 ```
 
 The `stop` hook refuses a turn that pushed or posted and closes with neither.
+
+**Where two or more waits run, a table right above the line gives each one.** Each row gives its
+wait, its expected time, its 90% range and its basis. The line then gives the time when all of
+them end. Waits that run at once end with the longest, and waits in a row end at the sum. A table
+of one row repeats the line, so one wait takes the line alone.
+
+```md
+| Wait | Expected | 90% range | Basis |
+| --- | ---: | ---: | --- |
+| reviewer of `curator/asset-fetch` | 9 min | 4 to 18 min | claim 7 of its prediction |
+| run 890 of `check` on `55e6ffd` | 13 min | 10 to 20 min | its last 3 runs |
+
+**Working:** two waits, all ended in about 13 min (10 to 20 min). Each end wakes this delegate.
+```
+
+**Give each time as SI writes it, as `6 min`, `1 h` or `5 s`.** A subagent that the turn starts in
+the background can take a prediction with an estimate of time. Then its line or its row gives the
+median and the range of that estimate, as `about 9 min (4 to 18 min)`. Where no prediction stands,
+as for a command, give your own estimate, with its basis. The `stop` hook refuses a working line
+that gives no time, and one that misses the median or the range of such a prediction. It also
+refuses a table out of this shape, and a line that ends before the longest row.
 
 **Where the `stop` hook refuses a message, reply with a diff of each error alone.** The hook reads
 the message once it is on screen, and the message stands there. So write one `diff` block. Put

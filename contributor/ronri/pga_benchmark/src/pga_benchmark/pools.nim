@@ -29,82 +29,93 @@ export widening
 
 var  # Hold dense pools of every algebra, mutable since sampling fills them at start.
   POOL_GENERAL* {.align(64).}: array[OBJECTS, Multivector]
-    ## Dense multivectors, every component Gaussian.
+    ## Hold dense multivectors, every component Gaussian.
   POOL_GRADED* {.align(64).}: array[0..DIMENSIONS, array[OBJECTS, Multivector]]
-    ## Dense multivectors holding one grade each.
-  POOL_SCALAR* {.align(64).}: array[OBJECTS, float]  ## Scalars, Gaussian.
+    ## Hold dense multivectors of one grade each.
+  POOL_SCALAR* {.align(64).}: array[OBJECTS, float]  ## Hold scalars, Gaussian.
 
 when IS_RIGID and DIMENSIONS == 4:
   var  # Hold pools of objects at rga4d, and their dense and typed images.
-    POOL_POINT* {.align(64).}: array[OBJECTS, Point]  ## Points with weight near one.
-    POOL_LINE* {.align(64).}: array[OBJECTS, Line]  ## Lines joining two points.
-    POOL_PLANE* {.align(64).}: array[OBJECTS, Plane]  ## Planes joining line and point.
+    POOL_POINT* {.align(64).}: array[OBJECTS, Point]  ## Hold points with weight near one.
+    POOL_LINE* {.align(64).}: array[OBJECTS, Line]  ## Hold lines joining two points.
+    POOL_PLANE* {.align(64).}: array[OBJECTS, Plane]  ## Hold planes joining line and point.
     POOL_MOTOR* {.align(64).}: array[OBJECTS, Motor]
-      ## Unit motors, translation composed with rotation.
-    POOL_POINT_WIDENED* {.align(64).}: array[OBJECTS, Multivector]  ## Dense images of `POOL_POINT`.
-    POOL_LINE_WIDENED* {.align(64).}: array[OBJECTS, Multivector]  ## Dense images of `POOL_LINE`.
-    POOL_PLANE_WIDENED* {.align(64).}: array[OBJECTS, Multivector]  ## Dense images of `POOL_PLANE`.
-    POOL_MOTOR_WIDENED* {.align(64).}: array[OBJECTS, Multivector]  ## Dense images of `POOL_MOTOR`.
+      ## Hold unit motors, translation composed with rotation.
+    POOL_POINT_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
+      ## Hold dense images of `POOL_POINT`.
+    POOL_LINE_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
+      ## Hold dense images of `POOL_LINE`.
+    POOL_PLANE_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
+      ## Hold dense images of `POOL_PLANE`.
+    POOL_MOTOR_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
+      ## Hold dense images of `POOL_MOTOR`.
     POOL_MOTOR_TYPED* {.align(64).}: array[OBJECTS, MultivectorOf[BASES_MOTOR]]
-      ## Images of `POOL_MOTOR` at library's type of motor, its part of even antigrade.
+      ## Hold images of `POOL_MOTOR` at library's type of motor, its part of even antigrade.
 
 when IS_CONFORMAL and DIMENSIONS == 5:
   var  # Hold pools of round and flat objects at cga5d, and their dense images.
     POOL_POINTROUND* {.align(64).}: array[OBJECTS, PointRound]
-      ## Round points with weight near one and Gaussian flat bulk.
-    POOL_DIPOLE* {.align(64).}: array[OBJECTS, Dipole]  ## Dipoles joining two round points.
-    POOL_CIRCLE* {.align(64).}: array[OBJECTS, Circle]  ## Circles joining dipole and round point.
-    POOL_SPHERE* {.align(64).}: array[OBJECTS, Sphere]  ## Spheres joining circle and round point.
+      ## Hold round points with weight near one and Gaussian flat bulk.
+    POOL_DIPOLE* {.align(64).}: array[OBJECTS, Dipole]  ## Hold dipoles joining two round points.
+    POOL_CIRCLE* {.align(64).}: array[OBJECTS, Circle]
+      ## Hold circles joining dipole and round point.
+    POOL_SPHERE* {.align(64).}: array[OBJECTS, Sphere]
+      ## Hold spheres joining circle and round point.
     POOL_POINTROUND_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
-      ## Dense images of `POOL_POINTROUND`.
+      ## Hold dense images of `POOL_POINTROUND`.
     POOL_DIPOLE_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
-      ## Dense images of `POOL_DIPOLE`.
+      ## Hold dense images of `POOL_DIPOLE`.
     POOL_CIRCLE_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
-      ## Dense images of `POOL_CIRCLE`.
+      ## Hold dense images of `POOL_CIRCLE`.
     POOL_SPHERE_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
-      ## Dense images of `POOL_SPHERE`.
+      ## Hold dense images of `POOL_SPHERE`.
     POOL_POINTFLAT* {.align(64).}: array[OBJECTS, PointFlat]
-      ## Flat points, each carrier of round point, i.e. 𝐚 ∧ 𝐞₅.
-    POOL_LINEFLAT* {.align(64).}: array[OBJECTS, LineFlat]  ## Lines, each carrier of dipole.
-    POOL_PLANEFLAT* {.align(64).}: array[OBJECTS, PlaneFlat]  ## Planes, each carrier of circle.
+      ## Hold flat points, each carrier of round point, i.e. 𝐚 ∧ 𝐞₅.
+    POOL_LINEFLAT* {.align(64).}: array[OBJECTS, LineFlat]  ## Hold lines, each carrier of dipole.
+    POOL_PLANEFLAT* {.align(64).}: array[OBJECTS, PlaneFlat]
+      ## Hold planes, each carrier of circle.
     POOL_POINTFLAT_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
-      ## Dense images of `POOL_POINTFLAT`.
+      ## Hold dense images of `POOL_POINTFLAT`.
     POOL_LINEFLAT_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
-      ## Dense images of `POOL_LINEFLAT`.
+      ## Hold dense images of `POOL_LINEFLAT`.
     POOL_PLANEFLAT_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
-      ## Dense images of `POOL_PLANEFLAT`.
+      ## Hold dense images of `POOL_PLANEFLAT`.
 
 when IS_RIGID and DIMENSIONS == 3:
   var  # Hold pools of objects at rga3d, and their dense and typed images.
-    POOL_POINT* {.align(64).}: array[OBJECTS, Point]  ## Points with weight near one.
-    POOL_LINE* {.align(64).}: array[OBJECTS, Line]  ## Lines joining two points.
+    POOL_POINT* {.align(64).}: array[OBJECTS, Point]  ## Hold points with weight near one.
+    POOL_LINE* {.align(64).}: array[OBJECTS, Line]  ## Hold lines joining two points.
     POOL_MOTOR* {.align(64).}: array[OBJECTS, Motor]
-      ## Unit motors, translation composed with rotation.
-    POOL_POINT_WIDENED* {.align(64).}: array[OBJECTS, Multivector]  ## Dense images of `POOL_POINT`.
-    POOL_LINE_WIDENED* {.align(64).}: array[OBJECTS, Multivector]  ## Dense images of `POOL_LINE`.
-    POOL_MOTOR_WIDENED* {.align(64).}: array[OBJECTS, Multivector]  ## Dense images of `POOL_MOTOR`.
+      ## Hold unit motors, translation composed with rotation.
+    POOL_POINT_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
+      ## Hold dense images of `POOL_POINT`.
+    POOL_LINE_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
+      ## Hold dense images of `POOL_LINE`.
+    POOL_MOTOR_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
+      ## Hold dense images of `POOL_MOTOR`.
     POOL_MOTOR_TYPED* {.align(64).}: array[OBJECTS, MultivectorOf[BASES_MOTOR]]
-      ## Images of `POOL_MOTOR` at library's type of motor, its part of even antigrade.
+      ## Hold images of `POOL_MOTOR` at library's type of motor, its part of even antigrade.
 
 when IS_CONFORMAL and DIMENSIONS == 4:
   var  # Hold pools of round and flat objects at cga4d, and their dense images.
     POOL_POINTROUND* {.align(64).}: array[OBJECTS, PointRound]
-      ## Round points with weight near one and Gaussian flat bulk.
-    POOL_DIPOLE* {.align(64).}: array[OBJECTS, Dipole]  ## Dipoles joining two round points.
-    POOL_CIRCLE* {.align(64).}: array[OBJECTS, Circle]  ## Circles joining dipole and round point.
+      ## Hold round points with weight near one and Gaussian flat bulk.
+    POOL_DIPOLE* {.align(64).}: array[OBJECTS, Dipole]  ## Hold dipoles joining two round points.
+    POOL_CIRCLE* {.align(64).}: array[OBJECTS, Circle]
+      ## Hold circles joining dipole and round point.
     POOL_POINTROUND_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
-      ## Dense images of `POOL_POINTROUND`.
+      ## Hold dense images of `POOL_POINTROUND`.
     POOL_DIPOLE_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
-      ## Dense images of `POOL_DIPOLE`.
+      ## Hold dense images of `POOL_DIPOLE`.
     POOL_CIRCLE_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
-      ## Dense images of `POOL_CIRCLE`.
+      ## Hold dense images of `POOL_CIRCLE`.
     POOL_POINTFLAT* {.align(64).}: array[OBJECTS, PointFlat]
-      ## Flat points, each carrier of round point, i.e. 𝐚 ∧ 𝐞₄.
-    POOL_LINEFLAT* {.align(64).}: array[OBJECTS, LineFlat]  ## Lines, each carrier of dipole.
+      ## Hold flat points, each carrier of round point, i.e. 𝐚 ∧ 𝐞₄.
+    POOL_LINEFLAT* {.align(64).}: array[OBJECTS, LineFlat]  ## Hold lines, each carrier of dipole.
     POOL_POINTFLAT_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
-      ## Dense images of `POOL_POINTFLAT`.
+      ## Hold dense images of `POOL_POINTFLAT`.
     POOL_LINEFLAT_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
-      ## Dense images of `POOL_LINEFLAT`.
+      ## Hold dense images of `POOL_LINEFLAT`.
 
 
 func toUpperAscii(s: string): string {.compileTime.} =
