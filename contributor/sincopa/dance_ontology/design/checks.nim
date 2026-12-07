@@ -1255,8 +1255,9 @@ proc checkHandTurns*(built: Parts) =
     # another where wind is whole number of turns and same way
     # where it is half of one, which is what makes cross what it is and is
     # half turn of offset at which other pattern is read (rule 31).
-    let facing_apart = abs(wrap180(put.facing[Dancer.Follow] - put.facing[Dancer.Lead]))
-    let is_half = int(abs(position.wind) / 0.5'turns) mod 2 == 1
+    let
+      facing_apart = abs(wrap180(put.facing[Dancer.Follow] - put.facing[Dancer.Lead]))
+      is_half = int(abs(position.wind) / 0.5'turns) mod 2 == 1
     doAssert facing_apart =~ (if is_half: 0'deg else: 180'deg),
       &"A position faces the wrong way about; got `{position.name}`."
   told.add &"{CHAIN.len} positions, a half turn apart, each wound exactly " &
