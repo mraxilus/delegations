@@ -4254,9 +4254,9 @@ suiteInProc "Internal: Library map":
     checkpoint findings.mapIt(it.message).join("\n")
     check findings.len == 0
     check countCrossingsByBlock(svg) == {"Transitional products": 2, "Interior products": 3,
-      "Properties": 2, "Conformal properties": 3}.toTable
+      "Homogeneous scalars": 1, "Properties": 2, "Conformal properties": 3}.toTable
       # fewest found in each block, and none in other blocks; PROVENANCE.md, Derivation map
-    check crossings(svg).len == 10  # sum of blocks, so none in gap between blocks
+    check crossings(svg).len == 11  # sum of blocks, so none in gap between blocks
 
 
   test "each route of library map carries its equation, inside its group":
