@@ -1713,8 +1713,7 @@ The library intends the route of P10 into the radius norm, ‖𝐮‖⊘ = ⟇�
 its square. At pin the library takes a float root of the antiscalar coefficient, and that route is
 red. Where the square is negative, as for an imaginary object, that root is NaN. The root under ⟇
 gives a value on 𝟏 there, where ε² = −1 holds. The suite skips Equation 4.45 under the TODO
-"Implement correct versions of dual number operators". The box is composite, and the cell ⟑√𝐮, ⟇√𝐮
-of the homogeneous scalars feeds the intended route.
+"Implement correct versions of dual number operators". The box is composite.
 
 The center norm has no formula in the library, so its box has no line. The cocarrier as the carrier
 of the antidual, (𝐮☆)⊟, has no test yet, so its route stays dashed and faded. The library does not
