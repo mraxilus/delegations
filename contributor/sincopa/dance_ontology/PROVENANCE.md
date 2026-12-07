@@ -3523,16 +3523,21 @@ message. Cost: a wind written in a message takes a conversion, as `decimal(float
 **A zero test takes the scale of what it tests (Article IV.5).** `isNought` tests a length of the
 drawing at the radius of one body, and a run on the map at its own length. `isNoughtSquare` tests a
 square as `isNought` tests its root, so `nearestOn` and `crossings` take no root. A square tested at
-the tolerance times its scale would pass a root about 31,600 times longer, at 9 places. Each zero
-test and compare of `draw/`, the map and the checks of the Reference takes the tolerance, but for
-`onQuarter` (Rules deferred).
+the tolerance times its scale would pass a root about 31,600 times longer, at 9 places. The floor
+that `axisPair` divides by is that tolerance at the scale of one body. Each zero test and compare
+of `draw/`, the map and the checks of the Reference takes the tolerance, but for `onQuarter` (Rules
+deferred).
 
-Verified by `suites/test_route.nim`, which fails where `isNought` drops its scale, or where
-`isNoughtSquare` takes the tolerance once. Builds of the Reference with `design/marks.nim` at `main`
-and on this branch, on 2026-12-07, wrote the same 10,248,093 bytes and printed the same lines.
+Verified by `suites/test_route.nim`. Its law stands each length half the tolerance inside its bound
+and twice outside, so it passes at 2, 3, 7 and 9 places. It fails where `isNought` drops its scale,
+or where `isNoughtSquare` takes the tolerance once. Builds of the Reference with `design/marks.nim`
+at `73f41151d` and `510df792b`, on 2026-12-07, wrote the same 10,248,093 bytes and printed the same
+lines.
+
 Rejected: a distinct type for the lengths of the drawing. Each coordinate of a point would take it,
 so each formula of `draw/` would cross a conversion. Cost: the lengths stay plain `float`, so `==`
-on two of them compiles.
+on two of them compiles. Cost: a stretch of the rim narrower than 0.01 degrees now draws, and no
+figure of the Reference holds one.
 
 **A page reads the way of a turn from its sign.** The Reference names the way of a quarter, a wind
 and a manner through `wayTurn`, which reads the sign alone. So each passes the sign of its float
