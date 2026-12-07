@@ -1699,17 +1699,18 @@ of the library skips that test whole, with `skip()` as the first statement of th
 can follow the skip. A test under `when` holds under some metrics, so it is no whole skip.
 
 When the library holds the test, `checkWrong` names the stale mark, and the red stays until a hand
-takes the mark out. Only a route that the library takes carries the mark. Its box keeps the state
-that the library holds, and takes one route that the library intends beside the red one. The
-Architect ruled so on 2026-12-07, since the step down from the square is what fails.
+takes the mark out. Only a route that the library takes carries the mark, and `checkWrong` names a
+mark that stands on no route, since it draws nothing. The box of a red route keeps the state that
+the library holds, and takes one route that the library intends beside the red one. The Architect
+ruled so on 2026-12-07, since the step down from the square is what fails.
 
 The cost is a mark by hand. A test that the library skips colours no route until the map names it.
 Rejected: a red box, since the library holds the operator, and only the route into it is wrong.
 Rejected: a mark by hand that no check reads, which stays red after the library fixes the route.
 Verified by `test_rga4d.nim`, suite `Internal: Library map`.
 
-The radius norm takes the route of P10, ‖𝐮‖⊘ = ⟇√‖𝐮‖⊘², the root under ⟇ of its square, as
-intended. At pin the library takes a float root of the antiscalar coefficient, and that route is
+The library intends the route of P10 into the radius norm, ‖𝐮‖⊘ = ⟇√‖𝐮‖⊘², the root under ⟇ of
+its square. At pin the library takes a float root of the antiscalar coefficient, and that route is
 red. Where the square is negative, as for an imaginary object, that root is NaN. The root under ⟇
 gives a value on 𝟏 there, where ε² = −1 holds. The suite skips Equation 4.45 under the TODO
 "Implement correct versions of dual number operators". The box is composite, and the cell ⟑√𝐮, ⟇√𝐮
