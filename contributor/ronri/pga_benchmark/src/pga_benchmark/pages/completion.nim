@@ -3,7 +3,11 @@
 ##     every table of library. Box of operation names catalogue ids it stands for in `data-ids`,
 ##     and box of table alone names its constant in `data-table`, as `CAYLEYS_WEDGES_TRANS.base`.
 ##   State of box is read, never drawn. Table: library builds box from table of its own.
-##     Composite: library builds it from other operators. Missing: library lacks it.
+##     Composite: library builds it from other operators. Missing: library lacks it. Wrong:
+##     library builds it, and its own suite skips test of authority that box names in
+##     `data-wrong`, as `Equation 4.45`; map draws it red.
+##   Cost: map marks box wrong by hand, so wrong box left unmarked passes; mark that outlives
+##     skip of library is finding, so red clears once library holds test.
 ##   Operation has table where `defineOperator` call in `pga/operators.nim` names its symbol;
 ##     table alone has one where `pga/cayleys.nim` declares its constant; library offers
 ##     operation that catalogue holds at any algebra, as `baseline/static_*.json` records it.
@@ -19,9 +23,9 @@
 ##   `checkRoutes` holds goal Architect set: every route and box opaque in end, and one solid
 ##     route into each box. Each line stands in one route, each route ends on one box, each box
 ##     that route reaches takes one solid route, taken where library holds box and intended
-##     where it lacks it, no test reaches box library lacks, and change of P01 holds each test
-##     named. Cell of dashed box is faded where every route leaving it is faded or intended, and
-##     feeds some line.
+##     where it lacks it or is wrong at pin, no test reaches box library lacks, and change of
+##     P01 holds each test named. Cell of dashed box is faded where every route leaving it is
+##     faded or intended, and feeds some line.
 ##   Cost: route is read by geometry, as first and last point of each line on rectangle of cell
 ##     or box. So line drawn short of its box is finding, and so is box moved without its lines.
 ##   Cost: suite is read from change of P01 while P01 is proposal. Once library adopts P01, its
@@ -57,6 +61,7 @@ type  # Define boxes of map, and operations and library state they stand for.
   StateBox* {.pure.} = enum  ## Define how library at pin builds what box stands for.
     Tabled = "table"  ## Mark box built from table of its own.
     Composed = "composite"  ## Mark box built from other operators, with no table of its own.
+    Wrong = "wrong"  ## Mark box built, whose test of authority suite of library skips at pin.
     Missing = "missing"  ## Mark box not built at all.
   Box* = object  ## Define one box of map that stands for table or operation.
     ids*: seq[string]
@@ -64,6 +69,7 @@ type  # Define boxes of map, and operations and library state they stand for.
     table*: string  ## Name constant box stands for, as `CAYLEY_METRIC`; empty on box of operation.
     title*: string  ## Hold text box shows, tags dropped, its lines parted by comma.
     section*: string  ## Name block box stands in, as `Interior products`.
+    wrong*: string  ## Name test of library box fails at pin, as `Equation 4.45`; empty where none.
     is_faded*: bool  ## Map draws box faded.
     is_input*: bool  ## Box is input of derivation, which holds no state.
   KindRoute* {.pure.} = enum  ## Define what builds route into box.
@@ -78,6 +84,7 @@ type  # Define boxes of map, and operations and library state they stand for.
     title*: string  ## Hold text box shows, as `Box.title` reads it.
     left*, top*, right*, bottom*: float  ## Bound rectangle, in units of map.
     is_faded*: bool  ## Tell whether map draws box faded.
+    is_wrong*: bool  ## Tell whether map marks box wrong at pin.
     row*: int  ## Locate line of file where rectangle stands, counted from one.
   Route* = object  ## Define one route into box: what builds it, and end of each of its lines.
     kind*: KindRoute
@@ -102,12 +109,14 @@ type  # Define boxes of map, and operations and library state they stand for.
     tables*: seq[string]  ## List table constants `pga/cayleys.nim` declares.
     symbols*: seq[string]  ## List symbols `defineOperator` builds from table.
     served*: seq[string]  ## List table constants some `defineOperator` reads.
+    skipped*: seq[string]  ## List tests suite of library skips whole, by name.
     operations*: Table[string, Operation]  ## Map catalogue id to operation, over every algebra.
 
 
 const  # Name library files map reads, and marks of box in map.
   PATH_CAYLEYS* = "pga/cayleys.nim"  ## Locate library file declaring tables.
   PATH_OPERATORS* = "pga/operators.nim"  ## Locate library file building operators.
+  PATH_SUITES* = "tests/suites.nim"  ## Locate suite of library, whose skipped tests mark box wrong.
   MARK_FADED = "<g class=\"faded\">"  ## Group map wraps faded box in.
   MARK_ROUTE = "<g class=\"route"
     ## Find group map wraps lines of one route in; kind follows in class.
@@ -126,6 +135,7 @@ const  # Name library files map reads, and marks of box in map.
     ##   Also bound distance within which hop stands on crossing, and length past which two lines
     ##     on one axis line run along one another.
   ATTRIBUTES = ["data-ids", "data-table"]  ## List attributes naming what box stands for.
+  ATTRIBUTE_WRONG = "data-wrong"  ## Name attribute naming test of library box fails at pin.
   DISTANCE_ELBOW_MIN = 40.0
     ## Keep crossing this far, in units of map, from each elbow and end of both its lines, so hop
     ##   never reads as part of turn or arrow; above height of most boxes, 34. Set by eye
@@ -133,9 +143,9 @@ const  # Name library files map reads, and marks of box in map.
   DISTANCE_CROSSING_MIN = 60.0
     ## Keep crossing this far, in units of map, from each other crossing, so hops stand apart.
     ##   Set by eye (intended).
-  LETTERS_NAME_MIN = 4
-    ## Count Latin letters in row that make name in box, one above Lengyel's abbreviations, as
-    ##   `att(𝐦)` and `cos φ`.
+  LETTERS_NAME_MIN = 5
+    ## Count Latin letters in row that make name in box, one above functions of book, as `sinh`
+    ##   and `cos`, and Lengyel's abbreviations, as `att(𝐦)`.
 
 
 
@@ -193,6 +203,7 @@ func boxes*(svg: string): seq[Box] =
       ids: attribute(tag, ATTRIBUTES[0]).splitWhitespace,
       table: attribute(tag, ATTRIBUTES[1]),
       title: inner.split("</text>").mapIt(stripTags(it)).filterIt(it.len > 0).join(", "),
+      wrong: attribute(tag, ATTRIBUTE_WRONG),
       is_faded: svg[0..<at].strip(leading = false).endsWith(MARK_FADED),
       is_input: attribute(rect, "class") == "input",
     )
@@ -261,6 +272,7 @@ func frames*(svg: string, kind: KindFrame = KindFrame.Box): seq[Frame] =
       left: parseFloat(attribute(tag, "x")),
       top: parseFloat(attribute(tag, "y")),
       is_faded: groups.anyIt("faded" in attribute(it, "class").splitWhitespace),
+      is_wrong: groups.anyIt(attribute(it, ATTRIBUTE_WRONG).len > 0),
       row: svg.row(tag_at),
     )
     frame.right = frame.left + parseFloat(attribute(tag, "width"))
@@ -420,7 +432,8 @@ func crossings*(svg: string): seq[Crossing] =
 
 
 func toLibrary*(files: Table[string, string], catalogues: openArray[JsonNode]): Library =
-  ## Read what library at pin builds, from its source and catalogue of each algebra.
+  ## Read what library at pin builds, from its source, its suite and catalogue of each algebra.
+  ##   Test skips whole where `skip()` opens its body; skip under one metric alone is no skip.
 
   func literalAt(text: string, at: int): string =
     ## Read string literal opening at `at`, raw where `r` leads it; empty where none opens.
@@ -465,6 +478,14 @@ func toLibrary*(files: Table[string, string], catalogues: openArray[JsonNode]): 
         symbol: measurand{"symbol"}.getStr,
         alias: measurand{"alias"}.getStr,
       )
+  let suite = files.getOrDefault(PATH_SUITES).splitLines
+  for index, line in suite:
+    let opening = line.strip
+    if not (opening.startsWith("test \"") and opening.endsWith("\":")): continue
+    var next = index + 1
+    while next < suite.len and suite[next].strip.len == 0: inc next
+    if next < suite.len and suite[next].strip == "skip()":
+      result.skipped.add opening["test \"".len ..< opening.len - "\":".len]
 
 
 func spelling*(operation: Operation): string =
@@ -475,17 +496,20 @@ func spelling*(operation: Operation): string =
 func state*(box: Box, library: Library): StateBox =
   ## Read state of box: weakest over operations it stands for, or of its table alone.
   ##   Operation catalogue holds by neither symbol nor alias is no operation of library.
+  ##   Box library builds is wrong where its mark names test suite of library skips.
   if box.table.len > 0:
-    return if box.table.split('.')[0] in library.tables: StateBox.Tabled else: StateBox.Missing
-  result = StateBox.Tabled
-  for id in box.ids:
-    let
-      operation = library.operations.getOrDefault(id)
-      state =
-        if operation.spelling.len == 0: StateBox.Missing
-        elif operation.symbol in library.symbols: StateBox.Tabled
-        else: StateBox.Composed
-    result = max(result, state)
+    result = if box.table.split('.')[0] in library.tables: StateBox.Tabled else: StateBox.Missing
+  else:
+    result = StateBox.Tabled
+    for id in box.ids:
+      let
+        operation = library.operations.getOrDefault(id)
+        state =
+          if operation.spelling.len == 0: StateBox.Missing
+          elif operation.symbol in library.symbols: StateBox.Tabled
+          else: StateBox.Composed
+      result = max(result, state)
+  if box.wrong.len > 0 and box.wrong in library.skipped: result = max(result, StateBox.Wrong)
 
 
 
@@ -493,6 +517,7 @@ func state*(box: Box, library: Library): StateBox =
 
 func checkMap*(boxes: openArray[Box], library: Library, path: string): seq[Finding] =
   ## Hold map to library at pin: fade of each box to whether library lacks it, each table to box.
+  ##   Mark of box wrong at pin names test suite of library skips.
   ##   Table is on map where box names its constant, or where box stands for operation built
   ##     from it; operation built from table is on map where box stands for its symbol.
   var
@@ -505,6 +530,12 @@ func checkMap*(boxes: openArray[Box], library: Library, path: string): seq[Findi
       if symbol.len > 0: symbols.add symbol
     if box.is_input: continue
     let state = box.state(library)
+    if box.wrong.len > 0 and box.wrong notin library.skipped:
+      result.add Finding(
+        path: path,
+        message: "Box `" & box.title & "` is marked wrong at pin by test that library holds; " &
+            "drop mark, and draw route library takes; got `" & box.wrong & "`.",
+      )
     if box.is_faded != (state == StateBox.Missing):
       result.add Finding(
         path: path,
@@ -531,7 +562,7 @@ func checkMap*(boxes: openArray[Box], library: Library, path: string): seq[Findi
 func checkRoutes*(svg, suite, path: string): seq[Finding] =
   ## Hold routes of map to goal: each line in route, each route into one box, one solid route
   ##   into each box that route reaches, taken or intended as library holds box, each test in
-  ##   suite, and no test into box library lacks.
+  ##   suite, and no test into box library lacks; box wrong at pin takes route as box it lacks.
 
   func isOn(point: (float, float), frame: Frame): bool =
     ## Tell whether point lies on rectangle, within tolerance.
@@ -578,7 +609,7 @@ func checkRoutes*(svg, suite, path: string): seq[Finding] =
       reached[index] = true
       if route.kind == KindRoute.Taken: taken[index] += 1
       if route.kind == KindRoute.Intended: intended[index] += 1
-      if route.kind == KindRoute.Tested and frames[index].is_faded:
+      if route.kind == KindRoute.Tested and (frames[index].is_faded or frames[index].is_wrong):
         result.add Finding(
           path: path,
           line: route.row,
@@ -593,30 +624,39 @@ func checkRoutes*(svg, suite, path: string): seq[Finding] =
             "draw route faded; got `" & route.test & "`.",
       )
 
-  # Hold each box to one solid route: taken where library holds box, intended where it lacks it.
+  # Hold each box to one solid route: taken where library holds box, intended where it lacks it
+  #   or is wrong at pin.
   for index, frame in frames:
-    if frame.is_faded and taken[index] > 0:
+    let is_lacking = frame.is_faded or frame.is_wrong
+    if frame.is_wrong and taken[index] > 0:
+      result.add Finding(
+        path: path,
+        line: frame.row,
+        message: "Box wrong at pin takes route library takes; draw route it should take as " &
+            "intended; got `" & frame.title & "`.",
+      )
+    elif frame.is_faded and taken[index] > 0:
       result.add Finding(
         path: path,
         line: frame.row,
         message: "Box library lacks takes route library takes; draw box opaque, or route " &
             "intended; got `" & frame.title & "`.",
       )
-    elif frame.is_faded and reached[index] and intended[index] != 1:
+    elif is_lacking and reached[index] and intended[index] != 1:
       result.add Finding(
         path: path,
         line: frame.row,
         message: "Box library lacks takes " & $intended[index] & " routes library intends, " &
             "where it takes one; got `" & frame.title & "`.",
       )
-    elif not frame.is_faded and intended[index] > 0:
+    elif not is_lacking and intended[index] > 0:
       result.add Finding(
         path: path,
         line: frame.row,
         message: "Box library holds takes route library intends; route it builds is no longer " &
             "intended, so draw it solid or dashed; got `" & frame.title & "`.",
       )
-    elif not frame.is_faded and reached[index] and taken[index] != 1:
+    elif not is_lacking and reached[index] and taken[index] != 1:
       result.add Finding(
         path: path,
         line: frame.row,
@@ -819,6 +859,7 @@ func chipState(state: StateBox): string =
   case state
   of StateBox.Tabled: chip("table", "pass")
   of StateBox.Composed: chip("from other operators", "status")
+  of StateBox.Wrong: chip("wrong at pin", "fail")
   of StateBox.Missing: chip("not in library", "")
 
 
@@ -833,6 +874,7 @@ func bodyCompletion*(svg: string, library: Library, pin, url_derivation: string)
     states = boxes.mapIt(it.state(library))
     count_tabled = states.countIt(it == StateBox.Tabled)
     count_composed = states.countIt(it == StateBox.Composed)
+    count_wrong = states.countIt(it == StateBox.Wrong)
     count_missing = states.countIt(it == StateBox.Missing)
     counts_route = countRoutes(svg)
   result = "<div class=\"page\"><header><h1>Progress</h1><p class=\"meta\">pga " &
@@ -844,7 +886,8 @@ func bodyCompletion*(svg: string, library: Library, pin, url_derivation: string)
   result.add "<section class=\"block\"><h2>Completion at pin</h2><dl class=\"facts\"><div><dt>" &
       $count_tabled & "/" & $boxes.len & "</dt><dd>boxes the library builds from a table of " &
       "their own</dd></div><div><dt>" & $count_composed & "</dt><dd>boxes it builds from other " &
-      "operators</dd></div><div><dt>" & $count_missing & "</dt><dd>boxes not in the " &
+      "operators</dd></div><div><dt>" & $count_wrong & "</dt><dd>boxes wrong at pin</dd>" &
+      "</div><div><dt>" & $count_missing & "</dt><dd>boxes not in the " &
       "library</dd></div><div><dt>" & $counts_route[KindRoute.Taken] & "</dt><dd>routes the " &
       "library takes</dd></div><div><dt>" & $counts_route[KindRoute.Tested] & "</dt><dd>" &
       "routes a test builds</dd></div><div><dt>" & $counts_route[KindRoute.Intended] &
