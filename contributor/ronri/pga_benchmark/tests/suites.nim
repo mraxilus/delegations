@@ -4040,6 +4040,34 @@ suiteInProc "Internal: Library map":
     checkpoint borrowed.mapIt(it.message).join("\n")
     check borrowed.anyIt(it.message.startsWith("Route library takes shares line that other " &
         "route draws"))
+    let itself = checkHeads(map.replace(" data-shares=\"map-line-wedge\"><path ", "><path ")
+        .replace("<g class=\"route\">", "<g class=\"route\" data-shares=\"map-line-wedge\">"),
+        "m.svg")
+    checkpoint itself.mapIt(it.message).join("\n")
+    check itself.len == 2  # route shares its own line, so half head stands where one route takes
+    check itself[0].message == "Route shares its own line; drop id; got `map-line-wedge`."
+    check itself[1].message.endsWith("draw `url(#map-arrow)`; got `url(#map-arrow-half)`.")
+    let elsewhere = checkHeads(map.replace("d=\"M60 0L60 100\"", "d=\"M210 0L210 100\"") &
+        "<g data-ids=\"dot\"><rect class=\"fixed\" x=\"200\" y=\"100\" width=\"80\" " &
+        "height=\"20\"/><text>∙</text></g>\n", "m.svg")
+    checkpoint elsewhere.mapIt(it.message).join("\n")
+    check elsewhere.len == 1  # tested route into ∙ shares line into ∧
+    check elsewhere[0].message == "Route shares line that ends on other box; share line into " &
+        "its own box alone, or drop id; got `map-line-wedge`."
+    let marked = checkHeads(map.replace("data-test=\"t\"", "data-test=\"t\" data-wrong=\"Eq\""),
+        "m.svg")
+    check marked.len == 0  # mark off route library takes is for `checkRoutes`, and head stays
+    let early = checkHeads(map.replace("<rect class=\"fixed\" x=\"0\"",
+        "<rect class=\"fixed\" id=\"map-line-wedge\" x=\"0\""), "m.svg")
+    check early.len == 0  # id on box before line, and share still finds line
+    let boxed = checkHeads(map.replace(" id=\"map-line-wedge\"", "").replace(
+        "<rect class=\"fixed\" x=\"0\"", "<rect class=\"fixed\" id=\"map-line-wedge\" x=\"0\""),
+        "m.svg")
+    check boxed.len == 2 and boxed[0].message.startsWith("Route shares line that map lacks")
+    let repeated = checkHeads(map.replace("data-shares=\"map-line-wedge\"",
+        "data-shares=\"map-line-wedge map-line-wedge\""), "m.svg")
+    check repeated.mapIt(it.message) == @["Route shares one line twice; drop second id; got " &
+        "`map-line-wedge`."]
 
 
   test "route of each kind is read and counted, and map that meets goal passes check":
