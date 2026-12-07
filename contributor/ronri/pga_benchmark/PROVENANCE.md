@@ -1548,11 +1548,22 @@ The tilde and the hat are spacing marks, ˜ and ˆ, since the font face puts a c
 its letter. Two advances, of the mark and of the letter, set each over or under its letter. The
 tilde under 𝐐 sits lower, to clear its tail.
 
-The map holds twelve blocks, in the order of the code, under its legend, and each anti table stands
-under its base. The conformal properties take a block apart from the properties, although the code
-keeps them in one group. The lines of ∧, ∨ and ☆ reach both parts. Each layout of one block that a
-search by hand tried crossed these lines at least 4 more times. The search ran on 2026-12-06, and
-holds only for the layouts that it tried.
+The map holds thirteen blocks, in the order of the code, under its legend, and each anti table
+stands under its base. The conformal properties take a block apart from the properties, although the
+code keeps them in one group. The lines of ∧, ∨ and ☆ reach both parts. Each layout of one block
+that a search by hand tried crossed these lines at least 4 more times. The search ran on 2026-12-06,
+and holds only for the layouts that it tried.
+
+The block of homogeneous scalars holds twelve functions of the pair s𝟏 + t𝟙 under each product. It
+also holds ε², the square of 𝟙, which each function uses. Eight functions come from P10, and Table
+3.4 of the book adds the general power and the three hyperbolic functions. The Architect ruled so on
+2026-12-07. One box holds the form of a function under ⟑ and its form under ⟇, and its line carries
+the first form. `defineAnti` derives the other form by the swap of 𝟏 and 𝟙, so no line stands for
+it.
+
+Each box of the block names its functions in the snake case of their names in P10, as `inverse
+inverse_anti`. The four functions that P10 does not hold yet take names of the same form. The
+catalogue holds none of them at pin, so each box is faded, and so is ε².
 
 Each box holds the notation of its operator, as Lengyel writes it, and the line into it carries its
 formula, as in Lengyel's figure. Where the book writes an operator only as a formula, the box holds
@@ -1567,10 +1578,11 @@ the central projection takes ∨∧★, and its line reads 𝐦 onto 𝐧 = 𝐧
 transform by flector takes -⟇⟇~∘, because its formula opens with the negation. A symbol of ⟇ takes
 22 px, since the font face draws ⟇ small.
 
-`checkNotation` finds a box that holds a name, alone or beside symbols. A name is a run of four or
-more Latin letters, one above the abbreviations of Lengyel, as att and cos. So a name of three
-letters or fewer passes. No test holds the order of the symbols, and a placeholder test reports
-that gap. Verified by `test_rga4d.nim`, suite `Internal: Library map`.
+`checkNotation` finds a box that holds a name, alone or beside symbols. A name is a run of five or
+more Latin letters. That length is one above the functions of the book, as sinh, and the
+abbreviations of Lengyel, as att. So a name of four letters or fewer passes. No test holds the order
+of the symbols, and a placeholder test reports that gap. Verified by `test_rga4d.nim`, suite
+`Internal: Library map`.
 
 Under the line stands the function that builds the table. A composite operator builds no table, so
 its line carries no function.
@@ -1621,8 +1633,8 @@ boxes, 34, so that a hop does not read as part of a turn or an arrow.
 crossing, two lines along one another on one axis line, and a line off axis. The Progress page
 counts the crossings. Verified by `test_rga4d.nim`, suite `Internal: Library map`.
 
-The map holds 10 crossings: 2 in the transitional products, 3 in the interior products, 2 in the
-properties and 3 in the conformal properties.
+The map holds 11 crossings. The transitional products hold 2, the interior products 3 and the
+homogeneous scalars 1. The properties hold 2, and the conformal properties 3.
 
 In the transitional products, ∧, ∨ and 𝐮̱ each feed both ⩓ₖ and ⩔ₖ, and their cells share the top
 row. The top row, those three cells and both boxes then form a K₃,₃, so one line crosses another.
@@ -1634,6 +1646,12 @@ of ★, the transitional products feed the bulk contraction and the dot. On the 
 the weight expansion and the antidot. So one line that leaves 𝐆 crosses the line from ⩓ₖ into the
 bulk contraction. In the same way, one line that leaves 𝔾 crosses the line from ⩔ₖ into the weight
 expansion.
+
+In the homogeneous scalars, four lines close a ring around ε². They run from ⟑ and from the inverse
+into each of the two tangents. The cell ⟇ stands beside ⟑, and feeds ε² and the division, which
+takes the inverse. No region beside ⟑ holds both ε² and the inverse. So one line from ⟇ crosses a
+line of the ring. In the map, the line from ⟇ into ε² crosses the line from ⟑ into the hyperbolic
+tangent.
 
 In the properties, the support and the antisupport each take ∧, ∨ and one cell of the metric. So
 their lines interleave on the top row. The line from ∧ into the antisupport crosses the line from ∨
@@ -1663,6 +1681,22 @@ them: nothing faded, and one solid route into each box.
 each box that the library lacks to one route that the library intends. No test reaches a box that
 the library lacks, since no table there can be checked. The Progress page counts the routes of each
 kind. Verified by `test_rga4d.nim`, suite `Internal: Library map`.
+
+A red box is an operator that the library builds wrongly at its pin. Its group names the test of
+the authority in `data-wrong`, as Equation 4.45 for the radius norm. The box is wrong while the
+suite of the library skips that test whole, with `skip()` as the first statement of the test. So
+the red clears when the library holds the test, and `checkMap` then names the stale mark. A red box
+takes one route that the library intends, and no route that the library takes, as a faded box does.
+The Architect ruled so on 2026-12-07.
+
+The cost is a mark by hand. A test that the library skips colours no box until the map names it.
+Rejected: a mark by hand alone, which stays red after the library fixes the operator. Verified by
+`test_rga4d.nim`, suite `Internal: Library map`.
+
+The radius norm takes the route of P10, ‖𝐮‖⊘ = ⟇√‖𝐮‖⊘², the root under ⟇ of its square. At pin the
+library takes a float root of one coefficient. Its suite skips Equation 4.45 under the TODO
+"Implement correct versions of dual number operators". So its box is red, and the cell ⟑√𝐮, ⟇√𝐮 of
+the homogeneous scalars feeds it.
 
 The center norm has no formula in the library, so its box has no line. The cocarrier as the carrier
 of the antidual, (𝐮☆)⊟, has no test yet, so its route stays dashed and faded. The library does not
