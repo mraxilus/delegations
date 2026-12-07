@@ -3821,9 +3821,14 @@ ni'o **le papri po'u `pages/editor.html` cu jarco le stuzi poi ro sumti cu zvati
   .i ro drata linji cu jarco le klesi be vo'a to `#1186` toi Verified by `browser/suite_editor.nim`.
   .i se ki'u bo no linji cu jarco lo selci'a be lo valsi
   .i lo selci'a be lo valsi pe lo linji cu se cuxna no da ki'u lo nu ri na sampu to `#1186` toi
-  .i pa sumti poi pa tcita cu lidne ke'a cu jarco le cmene be le stuzi be vo'a
+  .i pa tcita pe `FA` cu jarco le namcu be le stuzi mu'u `x3` to `#1186` toi
       Verified by `browser/suite_editor.nim`.
-  .i le linji pe le tcita cu jarco le klesi be vo'a po'o
+  .i le sumti poi le tcita cu lidne ke'a cu jarco le cmene be le stuzi po'o mu'u `origin`
+      Verified by `browser/suite_editor.nim`.
+  .i se ki'u bo le cmene be le stuzi cu se jarco pa roi ne'i pa linji be lo linji
+  .i le namcu cu du le stuzi be le brivla Verified by `browser/suite_editor.nim`.
+  .i se ki'u bo zo fe pe lu mi se klama fe do li'u cu jarco `x1`
+  .i lo drata tcita cu jarco le klesi be vo'a po'o
   .i va'o lo nu no da cu se cuxna kei pa sumti po'o cu jarco le cmene be vo'a to `#1186` toi
       Verified by `browser/suite_editor.nim`.
   .i ro linji poi vasru le valsi poi se cuxna cu jarco le klesi .a le cmene be vo'a
