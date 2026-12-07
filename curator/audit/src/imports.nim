@@ -14,9 +14,9 @@
 ##     that project is package that `atlas.lock` pins (CONTRIBUTOR.md, Dependencies). Importer
 ##     by path compiles whatever checkout holds, and move of either folder breaks it. Path into
 ##     clone under `dependencies/` stays inside its own project, so it passes.
-##   Checker is one exception: root `koch.nim`, audit and knoller build as one program from each
-##     checkout, and audit imports knoller by path. Import among them stands, and import from
-##     them into any other project is finding, as any other.
+##   Checker is one exception: root `koch.nim`, audit, knoller and crier build as one program from
+##     each checkout; audit imports knoller, and both import crier, by path. Import among them
+##     stands, and import from them into any other project is finding, as any other.
 ##
 ##   Driver compiles before any restore, since `koch list-packages` runs its `system` verb before
 ##     runner restores `dependencies/` (#934). So each import of driver is followed through modules
@@ -58,7 +58,7 @@ const  #  TODO: Document.
   STRING_LONG = "\"\"\""  ## Spell delimiter of string spanning lines.
   MARKS_ALONE = {',', '[', ']'}  ## List characters of statement that stand as words of their own.
   LETTERS_OPENING = {'f', 'i', 'w'}  ## List first letters of each keyword and of `when` guard.
-  PROJECTS_CHECKER* = [DIRECTORY_DRIVER, DIRECTORY_KNOLLER]
+  PROJECTS_CHECKER* = @[DIRECTORY_DRIVER] & @PROJECTS_IMPORTED
     ## List projects building with `koch.nim` as one program from each checkout, so import by path
     ##   among them stands (D1 of #927).
 

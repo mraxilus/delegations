@@ -42,6 +42,8 @@ suite "Base":
     check not (DIRECTORY_CHECKER & "/layout.nim").isGoverning
     check not (FILES_KNOLLER[0] & "/knoller/tokens.nim").isGoverning  # checker imports it by path
     check not (FILES_KNOLLER[1]).isGoverning  # its nimble file
+    check not (FILES_CRIER[0] & "/crier/report.nim").isGoverning  # checker imports crier too
+    check not (FILES_CRIER[1]).isGoverning  # nimble file of crier
     check not "curator/knoller/tests/suites/test_tokens.nim".isGoverning  # its suites do not
     # Project's own code, records and suites do not.
     check not "contributor/ronri/alpha/src/alpha.nim".isGoverning

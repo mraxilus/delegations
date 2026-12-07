@@ -16,8 +16,8 @@
 ##     folder of project that Nim source of other project imports or includes by relative
 ##     path, as `src` or `tools`, or to its nimble file, selects that importer, then importers
 ##     of those until none is added, since each compiles what it imports (`importersByFolder`).
-##     Knoller is one such project, driver's among its importers; folder no importer
-##     imports, as its suites, reaches none. Nothing selects
+##     Knoller and crier are such projects: driver imports both, and knoller imports crier;
+##     folder no importer imports, as its suites, reaches none. Nothing selects
 ##     every project: push run on `main` plans against push's own base and weekly run
 ##     against its window, so each compiles what changed and nothing else (CURATOR.md duty
 ##     11). Contributor suite is contributor's to run, and static pass reads every project
@@ -52,6 +52,8 @@ const  #  TODO: Document.
     ##   coincidence of koch compiling exactly what it drives.
   FILES_KNOLLER* = [DIRECTORY_KNOLLER & "/src", DIRECTORY_KNOLLER & "/knoller.nimble"]
     ## List sources and nimble file of package driver imports by path; folder covers what it holds.
+  FILES_CRIER* = [DIRECTORY_CRIER & "/src", DIRECTORY_CRIER & "/crier.nimble"]
+    ## List sources and nimble file of renderer driver and knoller import by path.
 
 
 type Job* = object  ## Define one project to compile, with compiler it pins.
@@ -111,13 +113,16 @@ func importersByFolder*(
 
 func projectsTest*(
   directories, paths: openArray[string];
-  importers = {DIRECTORY_KNOLLER & "/src": @[DIRECTORY_DRIVER]}.toTable,
+  importers = {
+    DIRECTORY_KNOLLER & "/src": @[DIRECTORY_DRIVER],
+    DIRECTORY_CRIER & "/src": @[DIRECTORY_DRIVER, DIRECTORY_KNOLLER],
+  }.toTable,
 ): seq[string] =
   ## Select projects one change asks to compile, sorted: each whose code changed, driver's
   ##   project when driver's root files did, and each project importing folder that changed,
   ##   or folder of project whose nimble file did, then importers of those until none is added.
-  ##   `importers` defaults to driver importing knoller alone; caller holding tree reads them
-  ##     from it (`importersByFolder`).
+  ##   `importers` defaults to driver importing knoller, and both importing crier; caller holding
+  ##     tree reads them from it (`importersByFolder`).
   for directory in directories:
     for path in paths:
       if isCode(directory, path) or (directory == DIRECTORY_DRIVER and path in FILES_CHECKER):

@@ -20,8 +20,8 @@
 ##   Cost: empty path marks branch-level findings (scope, commits) with no file to open.
 ##   Propagation flag marks finding that rules change leaves for curator wherever it lands,
 ##     such as stale stamp in contributor record; `scope.isHeld` never holds it.
-##   Finding prints through renderer of knoller (`report.nim`, STYLE.md §3), in form caller asks:
-##     message cut where its sentence ends, as each report of knoller is (`initNotice`), so
+##   Finding prints through renderer of crier (`report.nim` there, STYLE.md §3), in form caller
+##     asks: message cut where its sentence ends, as each report of knoller is (`initNotice`), so
 ##     summary keeps its article (D1 of #1002). Rule, expected value, help, column and span
 ##     print where check gives them; report of knoller gives each of its own (`toFinding`).
 ##     Short text of those parts is what each suite compares (`brief`, D3 of #1002).
@@ -34,6 +34,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, options, sequtils, strutils, tables]
+import ../../crier/src/crier
 import ../../knoller/src/knoller
 import ./checks
 

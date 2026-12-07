@@ -12,6 +12,27 @@ import std/[options, sequtils, strutils, unittest]
 import ../../src/dance_ontology
 
 
+func drawn(picture, tag: string): seq[string] =
+  ## Collect each element of one kind that picture draws, whole.
+  var at = picture.find(tag)
+  while at >= 0:
+    let shut = picture.find('>', at)
+    doAssert shut > at, "Element should close; got `" & picture[at .. ^1] & "`."
+    result.add picture[at .. shut]
+    at = picture.find(tag, shut)
+
+
+func number(element, name: string): Option[float] =
+  ## Read one attribute of drawn element as number, where element carries it.
+  let
+    key = " " & name & "=\""
+    at = element.find(key)
+  if at >= 0:
+    let shut = element.find('"', at + key.len)
+    doAssert shut >= 0, "Attribute should close its quote; got `" & element & "`."
+    result = some(parseFloat(element[at + key.len ..< shut]))
+
+
 
 suite "Internal: The picture":
   test "the lead's hands are squares and the follow's are circles":
@@ -22,10 +43,21 @@ suite "Internal: The picture":
     # mark itself, not by word beside it.  Nothing else in drawing may
     # be rect or circle, which is why count is exact -- bodies are
     # arcs and chevrons are polylines.
+    #   Owner read off each shape twice, as picture says it: lead stands below middle in deep
+    #     shade, follow above it in plain.  Count alone held with shapes swapped, read
+    #     2026-12-07.
     for target in FRAMES:
-      let picture = renderFrame(target)
-      check picture.count("<rect") == 2
-      check picture.count("<circle") == 2
+      let
+        picture = renderFrame(target)
+        squares = picture.drawn("<rect")
+        circles = picture.drawn("<circle")
+      check squares.len == 2 and circles.len == 2
+      for square in squares:
+        let y = square.number("y")
+        check y.isSome and y.get > 0 and "-deep" in square
+      for circle in circles:
+        let y = circle.number("cy")
+        check y.isSome and y.get < 0 and "-deep" notin circle
 
 
   test "a free hand fades and a held one does not":

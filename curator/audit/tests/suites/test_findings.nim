@@ -1,6 +1,6 @@
 ## Replicate finding record of `findings.nim` header: its order, how it renders, and how
 ##   report of knoller renders as finding, article where sentence of its message ends.
-##   Each finding prints through renderer of knoller in form asked, summary keeping its article
+##   Each finding prints through renderer of crier in form asked, summary keeping its article
 ##     (D1 of #1002), and its short text is what each suite compares (D3 of #1002).
 ##   Every check reports through these, so they are held here, not only through checks.
 ##   Messages of knoller's checks name no article, so each text koch prints with article is held
@@ -9,6 +9,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, options, sequtils, strutils, tables, unittest]
+import ../../../crier/src/crier
 import ../../../knoller/src/knoller
 import ../../src/findings
 

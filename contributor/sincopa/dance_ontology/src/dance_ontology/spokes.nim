@@ -51,6 +51,7 @@ const
   LEAST_READABLE* = 8
     ## Set smallest name may end up on screen, once drawing has been
     ##   shrunk.
+  UNIT_PLACES* = 3  ## Count decimal places style sheet writes least unit to.
     ##   Drawing shrinks to whatever room there is, and whole of it
     ##     shrinks together, names included.  Past this names are shapes
     ##     rather than words, and drawing of your options whose options
@@ -130,7 +131,7 @@ func closeStyle*(): string =
     # Drawing is laid out in numbers rather than lengths so that
     # style sheet can divide room it has by them; these are what it
     # multiplies them back up by, and how far down it may go.
-    "; --least-unit: " & formatFloat(LEAST_READABLE / LABEL_SIZE, ffDecimal, 3) &
+    "; --least-unit: " & formatFloat(LEAST_READABLE / LABEL_SIZE, ffDecimal, UNIT_PLACES) &
     "px"
 
 

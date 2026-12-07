@@ -131,7 +131,7 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
   join of plain literals and values stays `&`, since interpolation costs more at runtime. A long
   interpolated string breaks over lines, as literals joined by `&`, only where its text does
   not fit on one line.
-- A tool reports each finding through `knoller/report`, in one of two forms. On a terminal, a
+- A tool reports each finding through `crier`, in one of two forms. On a terminal, a
   lowercase summary follows the location and the rule. Then come the source line with a marker,
   the `actual` and `expect` values in two columns, and a `help:` line. In a pipe or a log, one
   line reads ``path:line:column: rule: actual="…" expect="…" message="…" help="…"``, with each

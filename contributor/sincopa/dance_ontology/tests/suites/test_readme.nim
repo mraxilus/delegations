@@ -49,7 +49,7 @@ suite "Internal: This project's own Markdown":
     ## Report file and sentence on failure, so it says what to split.
     for document in WRITTEN:
       for said in readFile(currentSourcePath.parentDir / ".." / ".." / document).markdownProse:
-        let found = said.markdownSentences
+        let found = said.sentences
         if found.len > SENTENCES:
           echo "    ", document, ": paragraph of ", found.len, " sentences, from: ", found[0]
         check found.len <= SENTENCES
