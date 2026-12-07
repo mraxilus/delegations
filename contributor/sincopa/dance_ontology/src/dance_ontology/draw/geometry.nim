@@ -46,7 +46,7 @@ func polar*(centre_x, centre_y, radius: float; along: Degrees): Point =
 
 func bearing*(delta_x, delta_y: float): Degrees =
   ## Get bearing of vector, in same clockwise-from-up convention.
-  degrees(arctan2(delta_x, -delta_y))
+  fromRadians(arctan2(delta_x, -delta_y))
 
 
 func distance*(a, b: Point): float =

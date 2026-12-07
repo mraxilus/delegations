@@ -55,7 +55,7 @@ const SLOT_OFFSET = 44'deg
   ##     side.  Drawn convention, not something dance says;
   ##     `PROVENANCE.md` keeps it on open list.
 
-const HAND_GAP* = degrees(arcsin((HAND_RADIUS + CAP) / BODY_RADIUS))
+const HAND_GAP* = fromRadians(arcsin((HAND_RADIUS + CAP) / BODY_RADIUS))
   ## Set rim's clearance around hand mark: same reach connection
   ##   keeps, turned into arc, so boundary and reach stop at one border.
 

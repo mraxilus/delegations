@@ -479,7 +479,7 @@ func bendsIn*(points: seq[Point]): int =
       away = (x: points[i+1].x - points[i].x, y: points[i+1].y - points[i].y)
       cross = into.x * away.y - into.y * away.x
       dot = into.x * away.x + into.y * away.y
-      corner = degrees(arctan2(cross, dot))
+      corner = fromRadians(arctan2(cross, dot))
     if corner =~ 0'deg:
       continue
     if way == 0:
@@ -513,7 +513,7 @@ func sharpestIn*(points: seq[Point]): Degrees =
       away = (x: points[i+1].x - points[i].x, y: points[i+1].y - points[i].y)
       cross = into.x * away.y - into.y * away.x
       dot = into.x * away.x + into.y * away.y
-    result = max(result, abs(degrees(arctan2(cross, dot))))
+    result = max(result, abs(fromRadians(arctan2(cross, dot))))
 
 
 func crestReach*(points: seq[Point]): tuple[at, offset: float] =

@@ -77,8 +77,9 @@ func `'deg`*(digits: string): Degrees {.compileTime.} =
 
 func radians*(angle: Degrees): float = degToRad(float(angle))
   ## Read angle in radians, since `sin` and `cos` take them.
-func degrees*(radians: float): Degrees = Degrees(radToDeg(radians))
+func fromRadians*(radians: float): Degrees = Degrees(radToDeg(radians))
   ## Read angle that `arctan2` gives in radians as degrees.
+  ##   Named for what it takes, since `degrees(90.0)` would read as angle already in degrees.
 
 
 func `+`*(a, b: Degrees): Degrees {.borrow.}

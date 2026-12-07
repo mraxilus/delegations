@@ -114,7 +114,7 @@ proc checkFrame*() =
   # stays hand-gap off both of their hands.  Read off rim as drawn: winding that carries hand
   # to its spot wrong way round still puts it in right place, but leaves stretch running
   # through it, and tiling above cannot see that, since it asks nothing of where hands are.
-  const written = degrees(arcsin(0.05 * sqrt(2.0) / BODY_RADIUS))
+  const written = fromRadians(arcsin(0.05 * sqrt(2.0) / BODY_RADIUS))
     ## Compute furthest one decimal of markup moves end of stretch round rim, in degrees.
   var
     rims_settled = 0
@@ -345,7 +345,7 @@ proc checkRules*() =
     for b in places[i+1 .. ^1]:
       apart = min(apart, abs(wrap180(a - b)))
   doAssert places.len == 6, &"Six spots expected; got `{places.len}`."
-  doAssert apart > 2 * degrees(arcsin(HAND_RADIUS / BODY_RADIUS)),
+  doAssert apart > 2 * fromRadians(arcsin(HAND_RADIUS / BODY_RADIUS)),
     &"Two spots touch; got `{apart}` degrees apart."
   # And they turn with dancer: settle hold, turn follow, and every
   # hand is still exactly where its spot says relative to its own facing.
