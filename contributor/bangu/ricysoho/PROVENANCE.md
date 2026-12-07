@@ -3835,6 +3835,8 @@ ni'o **le papri po'u `pages/editor.html` cu jarco le stuzi poi ro sumti cu zvati
   .i pa namcu valsi poi lidne pa cmavo be `MOI` gi'e na namcu lerfu cu jmina no selci'a ki'u lo nu
       `each` pe `romoi` na smuni `last` Verified by `browser/suite_editor.nim`.
   .i `se pi'o` cu na jarco `using` ki'u lo nu no ma'orgunma cu ponse lo smuni pe le liste
+  .i ro jorne valsi cu jmina le romoi valsi be le selci'a be vo'a mu'u `iff` to `#1186` toi
+  .i pa cmavo be `JOI` cu jmina le mulno selci'a be vo'a Verified by `browser/suite_editor.nim`.
   .i `A` pe `#1186` cu se cuxna no da ki'u lo nu ri jarco no selci'a
   .i `C` pe `#1186` cu se cuxna no da ki'u lo nu ri vimcu zo na .e lo bridi poi zo gi'e lidne ke'a
   .i pa namcu cu jarco le selci'a be ro valsi pe vo'a Verified by `browser/suite_editor.nim`.
