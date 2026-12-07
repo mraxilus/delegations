@@ -94,6 +94,16 @@ suite "Internal: The rig":
       ).gap >= 0.0
 
 
+  test "two bodies stand no closer than chest to chest":
+    # At `touching` apart, front of second chest, at middle height of torso, lies on first chest;
+    #   nearer, it would lie inside it.
+    let
+      apart = touching(HUMAN)
+      height = (rig.bottom(HUMAN, Part.Torso) + HUMAN.top[Part.Torso]) / 2.0
+      chest: Vector = (x: 0.0, y: apart - halfDepth(HUMAN, Part.Torso), z: height)
+    check bodyGap(HUMAN, facing(HUMAN, apart)[Body.One], chest, chest, is_own = true).gap =~ 0.0
+
+
   test "each shoulder stands a quarter turn off the way its body faces, at shoulder height":
     # Body one stands at origin and faces body two along y, so its left lies toward -x; body two
     #   faces back, so its left lies toward +x.
