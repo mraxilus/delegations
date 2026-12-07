@@ -1,6 +1,9 @@
-## Hold every import of knoller to standard library or module inside `src/`.
+## Hold every import of knoller to standard library, module inside `src/`, or umbrella of crier.
 ##   Import leaving `src/` reaches sibling project, which install of package lacks; import of
 ##   package needs requirement and lock, and `knoller.nimble` requires compiler alone.
+##   Crier is one sibling knoller reaches: koch compiles both as one program, and Atlas clones
+##     whole repository, so crier stands beside knoller wherever it builds (`PROVENANCE.md`,
+##     Package). Umbrella alone, so no module of crier is reached by wider path (Article I.6).
 ##   Copied as `curator/assayer/tests/suites/test_imports.nim`, which adds packages its nimble
 ##     file requires and files under `tests/`, and as `curator/crier/tests/suites/test_imports.nim`;
 ##     fix to one is finished only when each other is checked (Article II.9).
@@ -16,6 +19,8 @@ import std/[os, sequtils, strutils, unittest]
 const  #  TODO: Document.
   DIRECTORY_SOURCE = currentSourcePath().parentDir.parentDir.parentDir / "src"
     ## Locate package sources every import stays inside.
+  UMBRELLA_CRIER = DIRECTORY_SOURCE.parentDir.parentDir / "crier" / "src" / "crier"
+    ## Locate umbrella of crier, as import names it, which is one path leaving package.
   KEYWORDS_IMPORT = ["import ", "include ", "from "]  ## List words opening import statement.
 
 
@@ -103,7 +108,7 @@ suite "Imports":
     check pathsImported("when x:\n  proc f() =\n    import ./a\n").len == 0  # routine in block
 
 
-  test "every import is standard library or module inside src":
+  test "every import is standard library, module inside src, or umbrella of crier":
     var count = 0
     for path in walkDirRec(DIRECTORY_SOURCE):
       if not path.endsWith(".nim"): continue
@@ -111,6 +116,6 @@ suite "Imports":
         inc count
         if imported.startsWith("std/"): continue
         let module = (path.parentDir / imported).normalizedPath
-        check module.startsWith(DIRECTORY_SOURCE & DirSep)  # leaves package otherwise
+        check module.startsWith(DIRECTORY_SOURCE & DirSep) or module == UMBRELLA_CRIER
         check fileExists(if module.endsWith(".nim"): module else: module & ".nim")
     check count > 0  # walk read imports, so check above is not vacuous
