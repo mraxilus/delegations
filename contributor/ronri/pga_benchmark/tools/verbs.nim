@@ -1050,8 +1050,11 @@ proc pinnedChecked(pin: string, built: OrderedTable[string, string]): seq[Findin
   for (name, _, _) in CONFIGS:
     let path = BASELINE / "static_" & name & ".json"
     if fileExists(path): catalogues.add readDocument(path)
-  let svg = readFile(PATH_MAP)
-  result.add checkMap(boxes(svg), toLibrary(files, catalogues), PATH_MAP)
+  let
+    svg = readFile(PATH_MAP)
+    library = toLibrary(files, catalogues)
+  result.add checkMap(boxes(svg), library, PATH_MAP)
+  result.add checkWrong(svg, library, PATH_MAP)
   result.add checkRoutes(svg, readFile(PATH_ROUTES), PATH_MAP)
   result.add checkCrossings(svg, PATH_MAP)
   result.add checkEquations(svg, PATH_MAP)

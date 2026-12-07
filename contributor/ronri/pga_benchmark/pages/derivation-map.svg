@@ -21,8 +21,9 @@
      names its test in `data-test`. Solid faded line is route library intends into box it lacks, one
      to each such box; dashed faded line is route nothing builds. Faded box is operator library
      lacks; cell is faded where every line leaving it is faded.
-     Red box is wrong at pin: `data-wrong` names test of authority that suite of library skips
-     at pin (`checkMap`), and box takes route it should take, as intended.
+     Red route is route library takes, wrong at pin: `data-wrong` names test of authority that
+     suite of library skips at pin (`checkWrong`). Its box keeps state, and takes route it should
+     take beside it, as intended.
      Brown text holds in RGA alone, blue in CGA alone, in place of written algebra names.
      Bar under or over bold letter is decoration, mark kept at size zero: font face gives no anchor.
      Bar over group of signs is decoration alone. Tilde and hat are spacing marks, set by width. -->
@@ -43,9 +44,9 @@
   where it builds one. Solid lines are the routes that the library takes, and dashed lines are
   routes that a test alone builds. Faded boxes are operators that the library does not hold. A solid
   faded line is the route that the library intends into such a box, and a dashed faded line is a
-  route that nothing builds. A red box is an operator that the library builds wrongly at its pin,
-  because its own suite skips the test of that operator. A red box takes the route that it should
-  take, as an intended route.</desc>
+  route that nothing builds. A red line is a route that the library takes wrongly at its pin,
+  because its own suite skips the test of that route. Beside it, the box takes the route that it
+  should take, as an intended route.</desc>
 <style>
 .map text { font-family: var(--sans, sans-serif); font-size: 12px; fill: var(--ink-2, #465262); }
 .map .title { font-size: 16px; fill: var(--ink, #16202c); }
@@ -80,11 +81,13 @@
 .map rect.cell { stroke: none; }
 .map .sep { stroke: var(--rule-strong, #c6ced8); stroke-width: 1.25; }
 .map .groupname { font-size: 10.5px; fill: var(--muted, #667384); }
-.map [data-wrong] > rect { fill: var(--fail-wash, #fbe9eb); stroke: var(--fail, #b3303b); }
+.map [data-wrong] .edge { stroke: var(--fail, #b3303b); }
 .map .fail { fill: var(--fail, #b3303b); }
 </style>
 <defs><marker id="map-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6"
   markerHeight="6" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/>
+</marker><marker id="map-arrow-fail" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6"
+  markerHeight="6" orient="auto-start-reverse"><path class="head fail" d="M0 0L10 5L0 10z"/>
 </marker></defs>
 <rect class="block" x="8" y="66" width="864" height="625" rx="10"/>
 <text class="blockname" x="22" y="85">Bases</text>
@@ -848,9 +851,9 @@
 </g>
 <g class="route">
 <path class="edge" d="M275 4178L440 4178L440 4291" marker-end="url(#map-arrow)"/>
-<text class="lab" x="450" y="4231" text-anchor="start"><tspan
+<text class="lab" x="450" y="4206" text-anchor="start"><tspan
     class="rga">‖𝐮‖ = ‖𝐮‖● + ‖𝐮‖○</tspan></text>
-<text class="lab" x="450" y="4246" text-anchor="start"><tspan
+<text class="lab" x="450" y="4221" text-anchor="start"><tspan
     class="cga">‖𝐮‖ = ‖𝐮‖■ + ‖𝐮‖□</tspan></text>
 </g>
 <g data-ids="norm_radius_squared">
@@ -864,16 +867,20 @@
     class="cga">‖𝐮‖⊘² = 𝐮 ∘ 𝐮</tspan></text>
 <text class="code edgecode lab" x="690" y="4111" text-anchor="start">CAYLEYS_DOT.anti</text>
 </g>
-<g data-ids="norm_radius" data-wrong="Equation 4.45"><rect class="anti" x="605" y="4291"
-    width="150" height="34" rx="7"/>
+<g data-ids="norm_radius"><rect class="anti" x="605" y="4291" width="150" height="34" rx="7"/>
   <text class="title" x="680" y="4313.76" text-anchor="middle"><tspan
     class="cga">‖𝐮‖⊘</tspan></text>
 </g>
-<text class="quiet fail" x="597" y="4312" text-anchor="end">wrong at pin</text>
+<g class="route" data-wrong="Equation 4.45">
+<path class="edge" d="M640 4195L640 4291" marker-end="url(#map-arrow-fail)"/>
+<text class="lab" x="630" y="4262" text-anchor="end"><tspan
+    class="cga">‖𝐮‖⊘ = √‖𝐮‖⊘²</tspan></text>
+</g>
+<text class="quiet fail" x="630" y="4277" text-anchor="end">wrong at pin</text>
 <g class="route intended">
-<path class="edge" d="M680 4195L680 4291" marker-end="url(#map-arrow)"/>
+<path class="edge" d="M695 4195L695 4291" marker-end="url(#map-arrow)"/>
 <path class="edge" d="M817 3907L817 4308L755 4308" marker-end="url(#map-arrow)"/>
-<text class="lab" x="690" y="4247" text-anchor="start"><tspan
+<text class="lab" x="703" y="4247" text-anchor="start"><tspan
     class="cga">‖𝐮‖⊘ = ⟇√‖𝐮‖⊘²</tspan></text>
 </g>
 <g class="faded">
