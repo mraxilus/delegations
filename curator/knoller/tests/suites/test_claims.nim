@@ -449,6 +449,15 @@ suite "Claims":
       (2, period("f(y)")),
     ]
     check code.fixed == code
+    check "#   Read row\n# let x = f(y)\n".found == @[
+      (1, period("row")),
+    ]  # code line shallower than claim above ends it
+    check "# Read row\n#\n#   f(x) = 1\n".found == @[
+      (1, period("row")),
+    ]  # blank line ends paragraph, so code below it continues nothing
+    check "# Name  Value\n# f(x) = 1\n".found.len == 0  # aligned column holds no claim
+    check "## Score near\n##   ln(x) by hand\n".fixed == "## Score near\n##   ln(x) by hand.\n"
+      # doc holds no commented code, so its line reading as code takes its fix
 
 
   test "fix leaves rest of claim holding line that reads as code to hand, up to its sentence end":
@@ -471,6 +480,21 @@ suite "Claims":
       (2, period("`x")),
       (4, bare("path", "b.nim")),
     ]
+
+
+  test "paragraph whose spans close reads same bare spans wherever it wraps":
+    const paragraph = "Read `curator/knoller/tests/` and cayleys.nim, then ``a `b` c.nim`` and " &
+      "d.nim, with `x y.nim` beside e.nim."
+    let one = checkBackticks("a.nim", "## " & paragraph & "\n").mapIt(it.brief)
+    check one == @[bare("path", "cayleys.nim"), bare("path", "d.nim"), bare("path", "e.nim")]
+    for k, c in paragraph:
+      if c != ' ': continue
+      let wrapped = "## " & paragraph[0 ..< k] & "\n##   " & paragraph[k + 1 .. ^1] & "\n"
+      checkpoint wrapped
+      check checkBackticks("a.nim", wrapped).mapIt(it.brief) == one
+    check "# Read `a.\n#   #b` reads cayleys.nim here.\n".found == @[
+      (2, bare("path", "cayleys.nim")),
+    ]  # `#` inside span that line above opened marks no nested comment
 
 
   test "backtick run that no line of its paragraph closes masks rest of its own line alone":
