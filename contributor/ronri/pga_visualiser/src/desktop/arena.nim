@@ -80,7 +80,7 @@ func initArena*(backing: var openArray[byte]): Arena =
 
 
 func reset*(arena: var Arena) =
-  ## Release everything carved from `arena` so far, in one step.
+  ## Recover everything carved from `arena` so far, in one step.
   ##   Nothing is freed individually.
   ##   `peak_used` is untouched: it tracks high-water mark across whole lifetime.
   arena.used = 0

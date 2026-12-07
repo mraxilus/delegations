@@ -410,7 +410,7 @@ type  #  Define options of command line, and state of each scripted drive.
     is_menu_driven: bool  ## Tell whether to open top menu at startup, with no click.
       ##   Headless run has no pointer to press `☰` with, exactly as it has none for help's tabs.
       ##     Verdict then reads what menu laid out.
-    is_font_faces_driven: bool  ## Flag asking each role's font face for every codepoint shown.
+    is_font_faces_driven: bool  ## Tell whether to ask each role's font face per codepoint shown.
       ##   Headless run then shows no text drawn falls to `.notdef`; see `shown`.
     is_edit_driven: bool  ## Tell whether to open edit on object far out and save it unchanged.
       ##   Headless run then shows what staging keeps of it; see `driveEdit`.
@@ -1975,7 +1975,7 @@ proc driveSelect(
 
 
 const  #  Fix label, notches and inset that `--drive-wheel` uses.
-  LABEL_WHEEL_DRIVEN = "b"  ## Name object `--drive-wheel` picks, as page's `wheel.ts` does.
+  LABEL_WHEEL_DRIVEN = "b"  ## Spell label of object `--drive-wheel` picks, as `wheel.ts` does.
   NOTCHES_WHEEL_DRIVEN = 3  ## Count notches `--drive-wheel` turns over menu, as page's drive does.
   PIXELS_INSIDE_MENU = 12.0'f32
     ## Aim this far inside menu's top-left corner, past its border and onto its first button.

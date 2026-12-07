@@ -58,10 +58,10 @@ const
 
 type RoleFontFace* {.pure, size: sizeof(cint).} = enum  ## Define role whose font face sets text.
   ##   Ordinal is what `guiFontFaceHasGlyph` reads, so order here is order there.
-  Interface,  ## Set every text no other role takes.
-  Label,  ## Set selected object's name, over scene.
-  Title,  ## Set every panel heading.
-  Mono,  ## Set notation, and figures whose columns line up.
+  Interface,  ## Mark every text no other role takes.
+  Label,  ## Mark selected object's name, over scene.
+  Title,  ## Mark every panel heading.
+  Mono,  ## Mark notation, and figures whose columns line up.
 
 
 
