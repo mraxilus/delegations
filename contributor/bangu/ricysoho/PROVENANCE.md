@@ -3849,8 +3849,8 @@ ni'o **le papri po'u `pages/editor.html` cu jarco le stuzi poi ro sumti cu zvati
       be ke'a cu traji lo ka clani Verified by `browser/suite_editor.nim`.
   .i se ki'u bo lo cmene na se cpana lo cmalu pagbu poi zvati lo fanmo be lo linji
   .i ro drata pagbu be le linji cu ponse `MARK_MORE` Verified by `browser/suite_editor.nim`.
-  .i pa cmene poi lo bavla'i cmene .a le fanmo be le se ciska cu fendi ke'a cu se katna gi'e fanmo
-      fi `MARK_MORE` to `#1186` toi Verified by `browser/suite_editor.nim`.
+  .i pa cmene cu se katna bu'u le fanmo be le se ciska po'o gi'e fanmo fi `MARK_MORE` to `#1186`
+      toi Verified by `browser/suite_editor.nim`.
   .i le cmene be ro linji poi se cuxna gi'a vasru le valsi poi se cuxna cu mulno
       Verified by `browser/suite_editor.nim`.
   .i re cmene poi zvati pa pagbu be lo ni gapru cu jbini su'o li 8 `px` gi'e se fendi `LABELS_APART`
