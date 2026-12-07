@@ -21,13 +21,16 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   MODE_REFUSED = "refused"
     ## lo tadji be lo papri poi lo javni pe lo selvau be ke'a cu to'e curmi ro gunka
   TEXT_CLL = "la bastn. cu se klama mi"  ## le mupli pe `CLL 9.18`
-  PLACES_KLAMA = [("goer", "mi"), ("destination", "la bastn"), ("origin", ""), ("route", ""),
+  PLACES_KLAMA = [("destination", "la bastn"), ("goer", "mi"), ("origin", ""), ("route", ""),
       ("means", "")]
     ## le glico cmene .e le sumti pe ro stuzi be zo klama ne'i `TEXT_CLL`
-  LABELS_ENGLISH = ["x1 goer", "x2 destination"]
+    ##   .i le liste cu porsi ja'i le stuzi be lu se klama li'u to `D3 b` toi
+  LABELS_ENGLISH = ["x1 destination", "x2 goer"]
     ## le cmene be le re linji pe lo sumti ne'i `TEXT_CLL` ta'i lo glico
-  LABELS_LOJBAN = ["x1 le klama", "x2 le se klama"]
+    ##   .i le namcu cu namcu le stuzi be lu se klama li'u to `D3 b` toi
+  LABELS_LOJBAN = ["x1 le se klama", "x2 le klama"]
     ## le cmene be le re linji pe lo sumti ne'i `TEXT_CLL` ta'i la lojban.
+  LABEL_VOCATIVE = "x1 goer"  ## le cmene be le linji pe zo mi ne'i `TEXT_VOCATIVE`
   FILLED_DESTINATION = "fills x1 of se klama, x2 of klama, the destination"
     ## le selci'a pe le linji pe lu la bastn. li'u
   TEXT_TAG = "mi djica lo nu klama fi lo zarci .i mi klama"
@@ -80,6 +83,11 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   TEXT_SE_TAG = "mi se klama fe do"
     ## pa sumti poi zo fe cu lidne ke'a gi'e zvati le pamoi stuzi be zo klama to `#1186` toi
     ##   .i zo fe cu punji zo do le remoi stuzi be lu se klama li'u
+  TEXT_SE_SELTAU = "lo se klama zdani cu barda"
+    ## pa tanru poi zo se cu galfi le seltau be ke'a to `D3 b` toi
+    ##   .i no sumti cu zvati pa stuzi be zo klama
+  NAMES_SE_KLAMA = ["destination", "goer", "origin", "route", "means"]
+    ## le glico cmene be ro stuzi be lu se klama li'u ta'i le porsi be ri
   TEXT_NESTED = "mi djica fe lo nu do klama fi lo zarci"
     ## pa sumti poi pa tcita pe `FA` cu lidne ke'a cu zvati pa drata sumti poi pa tcita cu lidne
     ##     ke'a to `#1186` toi
@@ -612,7 +620,7 @@ proc runSuite() {.async.} =
   drawn(cstring(TEXT_VOCATIVE).toModel(true), none((int, int, bool)))
   await settled()
   expectThat CAPTIONS[Caption.Addressee][Language.English] in namesDrawn() and
-      LABELS_ENGLISH[0] in namesDrawn(), "sumti after coi names addressee, and bridi keeps places"
+      LABEL_VOCATIVE in namesDrawn(), "sumti after coi names addressee, and bridi keeps places"
   drawn(cstring(TEXT_CLL).toModel(true), none((int, int, bool)))
   await settled()
   ended "Each bar of sumti in place of bridi or after coi carries its name, and switch hides names"
@@ -635,7 +643,7 @@ proc runSuite() {.async.} =
     else:
       expectThat $row.querySelector("td.none").textContent.to(cstring) ==
           CAPTIONS[Caption.NotSaid][Language.English], "row says place is not said: x" & $(k + 1)
-  discard DOCUMENT.querySelector("#lesson tr[data-place=\"2\"] td.filler button").click()
+  discard DOCUMENT.querySelector("#lesson tr[data-place=\"1\"] td.filler button").click()
   expectThat chosenKey().startsWith("b") and shown("#lesson q.words") == "la bastn",
       "click on sumti of place moves lesson to its bar"
   expectThat shown("#lesson .fills") == FILLED_DESTINATION, "lesson of sumti names its place"
@@ -738,8 +746,8 @@ proc runSuite() {.async.} =
   expectThat attributed("#editor", "aria-label") == CAPTIONS[Caption.Typed][Language.Lojban],
       "box takes Lojban name"
   expectThat chosenKey() == "w" & $klama, "switch of language keeps card"
-  expectThat shownAll("#lesson td.name") == (1 .. 5).mapIt(described("klama", it).get),
-      "table names each place in Lojban"
+  expectThat shownAll("#lesson td.name") == [2, 1, 3, 4, 5].mapIt(described("klama", it).get),
+      "table names each place in Lojban, in order of converted selbri"
   expectThat attributed("#lesson table.places caption", "lang") == "jbo",
       "Lojban caption of card takes its language"
   expectThat languageHeld("#lesson .meaning") == "en",
@@ -1138,13 +1146,16 @@ proc runSuite() {.async.} =
     expectThat tanru >= 0 and labelAt(tanru) == gloss,
         "tanru names gloss of each part in order of text: " & text & ", " & gloss & ", " &
         labelAt(tanru)
-  # le namcu cu du le stuzi be le brivla
-  #   .i se ki'u bo zo fe cu jarco `x1` ne'i `TEXT_SE_TAG`
+  # le namcu cu namcu le stuzi be le selbri poi zo se cu galfi ke'a to `D3 b` toi
+  #   .i se ki'u bo zo fe cu jarco `x2` ne'i `TEXT_SE_TAG`
+  #   .i le cmene cu cmene le stuzi be zo klama
   drawn(cstring(TEXT_SE_TAG).toModel(true), none((int, int, bool)))
   await settled()
-  expectThat labelAt(barInnermost(Category.Tagged, wordAt("fe"))) == "x1" and
+  expectThat labelAt(barInnermost(Category.Tagged, wordAt("fe"))) == "x2" and
       labelAt(barInnermost(Category.Sumti, wordAt("do"))) == "goer",
-      "tag after se names place of brivla, and its sumti name of that place"
+      "tag after se names place of converted selbri, and its sumti name of that place"
+  expectThat labelAt(barInnermost(Category.Sumti, wordAt("mi"))) == "x1 destination",
+      "sumti before se klama names x1 of converted selbri"
   # pa tcita cu jarco le namcu be le stuzi po'u le stuzi be le sumti poi ri lidne ke'a
   #   .i le tcita poi vasru ri cu go'i fi le sumti poi ke'a lidne ke'a po'o
   drawn(cstring(TEXT_NESTED).toModel(true), none((int, int, bool)))
@@ -1167,6 +1178,17 @@ proc runSuite() {.async.} =
       "tag of sumti in two places names each number, and sumti each name, in one order"
   ended "Each sumti names its place or its role, tag of FA its number, tanru gloss of its " &
       "parts, and each other bar its role"
+
+  # le liste be ro stuzi cu porsi ja'i le selbri poi zo se cu galfi ke'a to `D3 b` toi
+  #   .i le liste cu go'i ji'a va'o lo nu no sumti cu zvati pa stuzi be le brivla
+  drawn(cstring(TEXT_SE_SELTAU).toModel(true), none((int, int, bool)))
+  await settled()
+  discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $wordAt("klama") & "\"]")).click()
+  expectThat shownAll("#lesson td.name") == @NAMES_SE_KLAMA,
+      "card of seltau after se lists places of converted selbri"
+  expectThat shownAll("#lesson table.places th") == (1 .. NAMES_SE_KLAMA.len).mapIt("x" & $it),
+      "card numbers each place in converted selbri"
+  ended "Card of brivla after SE lists places of converted selbri, also where no sumti fills them"
 
   # `Alt+←` .e `Alt+→` cu cuxna lo pagbu poi zvati le re mlana be le se cuxna
   drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))

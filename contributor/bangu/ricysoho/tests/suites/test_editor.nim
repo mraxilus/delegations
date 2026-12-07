@@ -88,20 +88,25 @@ suite "Internal: Editor":
       check not isShortcut(action, shortcut.code, shortcut.is_alt, true, false)
       check not isShortcut(action, shortcut.code, shortcut.is_alt, false, true)
 
-  test "Place takes its English name, or its Lojban name, after its number in brivla, and each " &
-      "part stands alone":
-    check labeled(Language.English, 2, "klama", some("destination")) == "x2 destination"
-    check labeled(Language.Lojban, 2, "klama", some("destination")) == "x2 le se klama"
+  test "Place takes its number in converted selbri, then its English or Lojban name in brivla, " &
+      "and each part stands alone":
+    # le namcu cu namcu le stuzi be lu se klama li'u to `D3 b` toi
+    #   .i le cmene cu cmene le stuzi be zo klama
+    check labeled(Language.English, 1, 2, "klama", some("destination")) ==
+        "x1 destination"  # `CLL 9.18`
+    check labeled(Language.Lojban, 1, 2, "klama", some("destination")) ==
+        "x1 le se klama"  # `CLL 9.18`
     for language in Language:
-      for place in 1 .. PLACE_MOST:
-        for name in NAMES:
-          let
-            word = if language == Language.English: name else: described("klama", place)
-            label = labeled(language, place, "klama", name)
-          checkpoint $language & " x" & $place & ": " & label
-          check label == "x" & $place & (if word.isSome: " " & word.get else: "")
-          check numbered(place) == "x" & $place  # `#1186`
-          check called(language, place, "klama", name) == word  # `#1186`
+      for position in 1 .. PLACE_MOST:
+        for place in 1 .. PLACE_MOST:
+          for name in NAMES:
+            let
+              word = if language == Language.English: name else: described("klama", place)
+              label = labeled(language, position, place, "klama", name)
+            checkpoint $language & " x" & $position & " of x" & $place & ": " & label
+            check label == "x" & $position & (if word.isSome: " " & word.get else: "")
+            check numbered(position) == "x" & $position  # `#1186`
+            check called(language, place, "klama", name) == word  # `#1186`
 
   test "Sumti names its place in converted selbri, then in brivla, in both languages":
     check filled(Language.English, 1, 2, "se klama", "klama", some("destination")) ==

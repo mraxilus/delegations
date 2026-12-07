@@ -167,6 +167,13 @@ func placed(text: string, is_described: bool): seq[string] =
   result.sort
 
 
+func converted(text: string): seq[string] =
+  ## ro brivla poi lo cmavo be `SE` cu galfi ke'a .e le stuzi poi ri galfi ke'a mu'u `klama 2`
+  let reading = text.readTextMarked
+  for found in reading.toConverted:
+    result.add "`" & reading.occurrences[found.head].text & "` " & found.conversions.join(" ")
+
+
 func expected(rows: openArray[(string, seq[string])], key: string): seq[string] =
   ## lo stuzi pe `key` ne'i `rows` ta'i lo selci'a poi porsi
   for (number, places) in rows:
@@ -215,6 +222,9 @@ suite "Chapter 5":
     for number in ["5.112", "5.113", "5.114"]:
       checkpoint "CLL " & number & ": " & TEXTS[number]
       check TEXTS[number].placed(false) == PLACES_BRIDI.expected(number)  # `CLL 5.11`
+    # zo se cu galfi le stuzi be le pagbu poi zo ke krasi ke'a po'o
+    #   .i se ki'u bo zo se cu galfi zo klama gi'e na galfi zo cadzu
+    check TEXTS["5.112"].converted == @["`klama` 2"]  # `CLL 5.11`
 
 
 suite "Chapter 6":
@@ -253,6 +263,11 @@ suite "Chapter 9":
     for number in ["9.20", "9.21", "9.22", "9.23", "9.24"]:
       checkpoint "CLL " & number & ": " & TEXTS[number]
       check TEXTS[number].placed(true) == PLACES_DESCRIBED.expected(number)  # `CLL 9.4`
+    check TEXTS["9.18"].converted == @["`klama` 2"]  # `CLL 9.4`
+    for (position, place) in [(1, 2), (2, 1), (3, 3)]:
+      check @[2].toPlace(position) == place  # `CLL 9.4`
+    for (position, place) in [(1, 3), (2, 2), (3, 1), (4, 4)]:
+      check @[3].toPlace(position) == place  # `CLL 9.4`
 
   test "Section 9.12":
     # lo selbri poi zo jai cu galfi cu ponse no stuzi ne'i `places.nim`
@@ -280,6 +295,31 @@ suite "Internal: Places":
     for (text, places) in PLACES_OWN:
       checkpoint text
       check text.placed(false) == places.sorted
+
+  test "SE before seltau converts that seltau alone, and two SE words compose from outside in":
+    check "lo se klama zdani cu barda".converted == @["`klama` 2"]
+    check "mi se te klama".converted == @["`klama` 2 3"]
+    # le pamoi stuzi be lu se te klama li'u cu du le remoi stuzi be lu te klama li'u
+    #   .i ri du le remoi stuzi be zo klama
+    for (position, place) in [(1, 2), (2, 3), (3, 1), (4, 4)]:
+      check @[2, 3].toPlace(position) == place
+    check "mi klama".converted.len == 0
+
+  test "Each place of brivla follows from its place in selbri through SE words before it":
+    var count = 0
+    for (name, text) in textsCorpora():
+      let
+        reading = text.readTextMarked
+        converted = reading.toConverted
+      for place in reading.toPlaces:
+        inc count
+        let
+          found = converted.filterIt(it.head == place.head)
+          conversions = if found.len > 0: found[0].conversions else: @[]
+        if conversions.toPlace(place.position) != place.place:
+          checkpoint name & ": " & text & ", " & reading.shown(place)
+        check conversions.toPlace(place.position) == place.place
+    check count >= COUNT_PLACES_LEAST
 
   test "No two untagged sumti fill one place, and each place lies inside its text":
     var count = 0
