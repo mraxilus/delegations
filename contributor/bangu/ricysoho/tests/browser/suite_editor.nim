@@ -49,9 +49,6 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## lo selci'a poi lo linji be ke'a cu krasi pa cmavo be `FA` .a `BE` .a `NOI` .a `GOI` .a `NU`
     ##     .a `SE` .a `FIhO`
     ##   .i zo bei cu jmina pa sumti le linji be zo be
-  HELD_LEAST = 11
-    ## jdice lo traji cmalu klani be lo linji ne'i `TEXTS_HELD` poi le cipra cu cipra ke'a
-    ##   .i `IX.3` cu cpedu ri
   TEXT_BAI = "mi zvati ne'i lo kumfa"  ## pa sumti poi pa tcita pe `BAI` cu lidne ke'a
   TEXT_STRUCTURE = "mi ganse lo nu do na se spaji .i mi jinvi lo du'u do pu djuno .i mi pu je " &
       "ca je ba prami lo pamoi sidbo .i mi ja'a klama .i do cadzu se pi'o lo karce .i lo romoi " &
@@ -86,6 +83,9 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i `IX.3` cu cpedu ri
   HOLDERS_LEAST = 4
     ## jdice lo traji cmalu klani be lo linji poi vasru zo viska ne'i `TEXT_RELATIVE`
+    ##   .i `IX.3` cu cpedu ri
+  INSIDE_LEAST = 4
+    ## jdice lo traji cmalu klani be lo linji poi zvati le linji be zo poi ne'i `TEXT_RELATIVE`
     ##   .i `IX.3` cu cpedu ri
   CUTS_LEAST = 1
     ## jdice lo traji cmalu klani be lo cmene poi se katna bu'u `WIDTH_WRAPPED`
@@ -287,13 +287,6 @@ proc chosenSpan(): (int, int) =
 proc labelAt(bar: int): string =
   ## dunda le cmene poi le se ciska cu jarco ke'a fi le linji `bar`
   attributed(cstring("#editor [data-b=\"" & $bar & "\"][data-n]"), "data-n")
-
-
-proc labelDrawn(category: Category, first: int): string =
-  ## dunda le cmene poi le se ciska cu jarco ke'a fi le linji be `category`
-  ##   .i le linji cu krasi le valsi `first`
-  for k, bar in current().bars:
-    if Category(bar.category) == category and bar.first == first: return labelAt(k)
 
 
 proc wordAt(text: string): int =
@@ -983,6 +976,28 @@ proc runSuite() {.async.} =
         "each other bar no name: " & wanted & ", " & shown
   expectThat holders >= HOLDERS_LEAST,
       "bars that hold viska meet floor: " & $holders
+  editor.keyed("Escape", "Escape", false, false)
+  await settled()
+  # pa linji poi se cuxna .e ro linji poi le se cuxna cu vasru ke'a cu jarco le klesi .a le cmene
+  #     be vo'a to `#1186` toi
+  #   .i le klesi pe le se cuxna cu mulno
+  #   .i ro drata sumti cu jarco le cmene be le stuzi be vo'a po'o
+  let clause = barInnermost(Category.Clause, wordAt("poi"))
+  discard DOCUMENT.querySelector(cstring("#editor .cell i[data-b=\"" & $clause & "\"]")).click()
+  await rowsStilled()
+  var inside = 0
+  for k in 0..<current().bars.len:
+    var at = k
+    while at >= 0 and at != clause: at = current().bars[at].parent
+    let
+      shown = $labelShown("#editor", k)
+      wanted = if at >= 0: labelAt(k) elif meaningAt(k).len > 0: meaningAt(k) else: ""
+      kept = if shown.endsWith("…"): shown[0 ..< shown.len - "…".len] else: shown
+    if at >= 0: inc inside
+    expectThat shown == wanted or (k != clause and kept != shown and wanted.startsWith(kept)),
+        "with bar chosen, it and each bar inside it show place or role, each other sumti its " &
+        "place, and each other bar no name: " & wanted & ", " & shown
+  expectThat inside >= INSIDE_LEAST, "bars inside chosen clause meet floor: " & $inside
   editor.keyed("Escape", "Escape", false, false)
   await settled()
   editor.keyed(cstring(SHORTCUTS[Action.Meaning].code), "", true, false)
