@@ -17,7 +17,12 @@
 ##     Nim lets distinct type refuse no conversion.
 ##   Tolerance is library's, since checks of pages compare computed angles through it.  Count
 ##     of decimal places comes from build, so one figure sets checks and tests alike.
-##   `=~` on plain floats is tests' alone, so it lives in `tests/fixtures.nim` (Article IX.11).
+##   `=~` on plain floats is library's too, since drawing and checks compare lengths and
+##     fractions through it.
+##   Zero test takes scale of what it tests (`isNought`), as radius of one body for length of
+##     drawing, since floor of one unit is no scale there.  Square tests as its root does
+##     (`isNoughtSquare`), since tolerance times square passes root about 31,600 times longer, at
+##     9 places.
 
 {.experimental: "strictFuncs".}
 
@@ -41,6 +46,18 @@ const
   NO_TURN* = HalfTurns(0)  ## Count rotation of nothing at all.
   HALF_TURN* = HalfTurns(1)  ## Count rotation of half turn, grain of workbook.
   WHOLE_TURN* = HalfTurns(2)  ## Count rotation of one whole turn.
+
+
+func `=~`*(a, b: float): bool =
+  ## Compare computed scalars through tolerance, with floor of one, as STYLE.md §4 gives.
+  ##   Near nought, tolerance falls to its absolute floor.
+  abs(a - b) <= TOLERANCE_ABS * max(1.0, max(abs(a), abs(b)))
+
+
+func isNought*(value, scale: float): bool = abs(value) <= TOLERANCE_ABS * scale
+  ## Test computed value against nought at scale of what it measures, as radius of one body.
+func isNoughtSquare*(square, scale_square: float): bool = square <= TOLERANCE_ABS^2 * scale_square
+  ## Test computed square against nought as `isNought` tests its root, so no root is taken.
 
 
 func `'ht`*(digits: string): HalfTurns {.compileTime.} =
@@ -143,8 +160,7 @@ func abs*(amount: Turns): Turns {.borrow.}
   ## Measure size of wind, since bound holds either way.
 func `$`*(amount: Turns): string {.borrow.}
   ## Write wind, since message of check names what it measured.
-func `=~`*(a, b: Turns): bool =
-  ## Compare winds through tolerance, with floor of one turn, as STYLE.md §4 gives.
-  abs(float(a) - float(b)) <= TOLERANCE_ABS * max(1.0, max(abs(float(a)), abs(float(b))))
+func `=~`*(a, b: Turns): bool = float(a) =~ float(b)
+  ## Compare winds through tolerance of scalars, with its floor of one turn.
 func `==`*(a, b: Turns): bool {.error: "compare computed winds through `=~` (Article IV.5)".}
   ## Refuse exact equality, since computed wind carries rounding.

@@ -446,7 +446,7 @@ func nearestOn*(points: seq[Point], q: Point): float =
       (a, b) = (points[i], points[i+1])
       run = (x: b.x - a.x, y: b.y - a.y)
       square = run.x * run.x + run.y * run.y
-      along = if square < 1e-12: 0.0
+      along = if isNoughtSquare(square, BODY_RADIUS^2): 0.0
               else: clamp(((q.x - a.x) * run.x + (q.y - a.y) * run.y) / square, 0.0, 1.0)
       near: Point = (a.x + run.x * along, a.y + run.y * along)
     result = min(result, distance(near, q))
@@ -525,7 +525,7 @@ func crestReach*(points: seq[Point]): tuple[at, offset: float] =
     a = points[0]
     b = points[^1]
     span = distance(a, b)
-  if span < 1e-9:
+  if isNought(span, BODY_RADIUS):
     return
   let along = ((b.x - a.x) / span, (b.y - a.y) / span)
   for point in points:
@@ -572,7 +572,7 @@ func letGo*(a, b: Point; marks: seq[Mark]; side: float): seq[Point] =
   ##     for slightly more than it needs, by exactly that depth, and
   ##     drawn line is then measured against what marks really are.
   let span = distance(a, b)
-  if marks.len == 0 or span < 1e-9:
+  if marks.len == 0 or isNought(span, BODY_RADIUS):
     return straightReach(a, b)
   let
     along = ((b.x - a.x) / span, (b.y - a.y) / span)
@@ -646,7 +646,7 @@ func letGo*(a, b: Point; marks: seq[Mark]; side: float): seq[Point] =
     for i in hull:
       if sky[i] > sky[apex]:
         apex = i
-    if sky[apex] < 1e-9:
+    if isNought(sky[apex], BODY_RADIUS):
       return
     let at = span * float(apex) / float(BAND_STEPS)
 
@@ -708,7 +708,7 @@ func letGo*(a, b: Point; marks: seq[Mark]; side: float): seq[Point] =
           # mark's centre has no way of its own, so it takes band's.
           var away = (x: band[i].x - mark.centre.x,
                       y: band[i].y - mark.centre.y)
-          if hypot(away.x, away.y) < 1e-9:
+          if isNought(hypot(away.x, away.y), BODY_RADIUS):
             let run = (x: band[i+1].x - band[i-1].x,
                        y: band[i+1].y - band[i-1].y)
             away = (x: -run.y, y: run.x)
@@ -853,7 +853,7 @@ func crossings*(one, other: seq[Point]): seq[Point] =
         r = (x: one[i+1].x - p.x, y: one[i+1].y - p.y)
         s = (x: other[j+1].x - q.x, y: other[j+1].y - q.y)
         turn_of = r.x * s.y - r.y * s.x
-      if abs(turn_of) < 1e-12:
+      if isNoughtSquare(turn_of^2, (r.x^2 + r.y^2) * (s.x^2 + s.y^2)):
         continue  # running parallel, never meeting
       let
         gap = (x: q.x - p.x, y: q.y - p.y)

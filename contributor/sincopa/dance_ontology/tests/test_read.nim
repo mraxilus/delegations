@@ -18,7 +18,7 @@ import std/[algorithm, atomics, cpuinfo, math, options, random, strformat, table
             unittest]
 
 import ../simulation/[body, hold, limb, read, rig, rigid, vector]
-import ./fixtures
+from ../src/dance_ontology/measure import `=~`
 
 
 const

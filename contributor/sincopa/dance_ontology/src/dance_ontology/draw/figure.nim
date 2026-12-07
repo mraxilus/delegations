@@ -152,7 +152,7 @@ func axisPair*(put: Pose): tuple[along, across: Point, bearing: Degrees] =
   let
     lead = put.place[Dancer.Lead]
     follow = put.place[Dancer.Follow]
-    span = max(distance(lead, follow), 1e-9)
+    span = max(distance(lead, follow), TOLERANCE_ABS * BODY_RADIUS)
     along: Point = ((follow.x - lead.x) / span, (follow.y - lead.y) / span)
   (along, (-along.y, along.x), bearing(follow.x - lead.x, follow.y - lead.y))
 
@@ -424,7 +424,7 @@ func keyed*(times: seq[float], count: int): string =
   if times.len != count or count < 2:
     return ""
   for i, t in times:
-    if abs(t - float(i) / float(count - 1)) > 1e-9:
+    if not (t =~ float(i) / float(count - 1)):
       return &""" keyTimes="{times.mapIt(beat(it)).join(";")}""""
   ""
 
