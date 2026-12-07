@@ -3495,8 +3495,8 @@ Rejected: a floor of one degree. At 15 places it refuses the phase at which a ho
 Verified by `suites/test_route.nim`, which holds both refusals. Builds of the Reference with
 `design/marks.nim` at `main` and on this branch, on 2026-12-07, wrote the same 10,248,093 bytes
 and printed the same lines. Cost: an angle read as a plain number takes a conversion, as each
-message of a check does. Cost: the law holds that `==` does not compile, and not the message that
-names `=~`, since a distinct float has no `==` of its own.
+message of a check does. Cost: the law holds that `==` does not compile, and not its message, since
+a distinct float has no `==` of its own.
 The key of `relative` stays `float`, since it rounds to six places so that two poses compare as one
 key. The whole turns of the workbench stay `float`, since `design/modelled.nim` passes them, and an
 edit there records again.
