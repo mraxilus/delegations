@@ -92,6 +92,7 @@ groups and their words on 2026-11-29.
   person fixes, since its rule has no fix, or its fix is refused there. `note` asks for no fix.
 - `GroupNotice` holds the group on `Notice`, and `Manual` is its first member. So a notice of a
   check, and a notice that a caller builds by hand, is `manual` unless the caller says otherwise.
+  Its member `Incomplete` counts under `note`, as Optional parts says.
 - A note takes the mark `note` after its rule, in both forms, in bold yellow. The mark names its
   group, so a reader of either form sees that no fix is asked. It replaces the mark `warning` of
   D2 a of #1002. Each reader of the mark in knoller, the audit and koch reads `note`.
@@ -133,6 +134,91 @@ table and the sentence. The caller prints them in that order, as `joined` of kno
 - Cost: the table names its column `auto` after a run that fixes, where the rows and the sentence
   read `fixed`. Its columns name the groups that the Architect ruled.
 
+## Optional parts
+
+**Each need of ricysoho is an optional part of a finding, in the style of the core.** The
+Architect ruled it on 2026-11-30, on #1016. The core is the form of knoller, as this renderer
+prints it. A finding that holds none of the new parts prints exactly as before. Two more needs of
+that ruling wait for a later step: the message as a key of a catalog, and the identity of a card.
+
+- Verified by `suites/test_report.nim`: both examples of the ruling, line for line, with color
+  aside. Each earlier case of the suite keeps its text.
+- The examples differ from crier in the gutter alone. The ruling draws the number of the line two
+  runes further left. Crier keeps its gutter, which indents two runes as each block does. It
+  aligns the number in `WIDTH_GUTTER` runes, as the example of #1002 draws it.
+
+**A finding marks each span beside its primary span, with a broken dim marker and a label.**
+`spans_secondary` holds each `Span`, with its column, its width and its label. The primary span
+stays the column and the span of the notice, so each caller builds a notice as before.
+
+- The marker of each such span is `┄`, dim. The marker of the primary span is drawn over it, so
+  the primary stays whole where two spans overlap.
+- Each label takes a line of its own below the markers, at the column of its span, in the order
+  that the finding gives. So no two labels overlap, and each label costs a line.
+- Such a span shows only beside a primary column, since the ruling sets it beside the word that
+  stops the sentence.
+- The window keeps the primary span, as before. A span that the window cuts shows its part
+  inside. A span outside the window shows no marker and no label.
+- The line form shows no marker, so it shows no such span either.
+- Rejected: one list of spans, whose first member is primary. Each caller in knoller and the audit
+  sets `column` and `span`, so the list would hold the primary span a second time.
+- Cost: a span lies on the line of the finding alone. So a sentence that opened on an earlier
+  line shows no marker where it opened.
+- Verified by `suites/test_report.nim`: each pair of a primary span and one more span inside a
+  line of 6 runes. It also holds a width of zero, a span past the end of the line, and each cut of
+  the window.
+
+**A finding that is not finished yet takes the mark `incomplete` after its rule, and a soft
+block.** `GroupNotice.Incomplete` holds this state. The mark prints in both forms, in bold yellow,
+as the mark `note` does.
+
+- The block is soft: the span, the marker and `actual` take yellow where a wrong finding takes red.
+  No other part changes its color. So without color, the mark alone sets the block apart.
+- The table counts each incomplete under `note`, since it asks no fix yet. The sentence counts it
+  as a note too, so the sentence and the table agree. It takes no row, which holds `auto` alone.
+- Rejected: a flag beside the group. A flag beside `manual` or `auto` would make a state that the
+  ruling does not define.
+- Cost: `GroupNotice` gains a member. So a `case` or an array of a caller over its members breaks,
+  and the version rises in `Y`. No caller in this repository has one.
+- Verified by `suites/test_report.nim`: the mark in both forms, each color, and the count in the
+  table and the sentence.
+
+**`expect` can sum up items, as a rule of grammar sums up its word classes.** `expected_items`
+lists each item, and `expected_noun` names them after their count. The terminal form prints the
+count after the summary, dim, as `bridi-tail (43 word classes)`.
+
+- The count comes from the list, so the two cannot disagree. `Noun` holds a word for a count of
+  one and a word for each other count, as English needs. A count with no noun prints alone.
+- `render` takes `is_verbose`, which a tool sets from its `--verbose`. Then the terminal form lists
+  each item under the value of `expect`. The list wraps after a comma at 80 runes, and never cuts
+  an item.
+- The items belong to `expect`, so none print where a finding holds no expected value.
+- The line form keeps `expect` as the summary, and gives no items. The ruling lists them on a page
+  or under `--verbose`, and the design of ricysoho on #1124 gives none in its line.
+- Cost: a noun holds two numbers, as English counts. A language with more numbers waits for the
+  catalog of messages.
+- Cost: a tool that reads the line form gets the summary alone.
+- Verified by `suites/test_report.nim`: the count in each number, each color, the line form, and
+  the wrap of each list of 1 to 60 items.
+
+**A finding can name a source that is no file.** `source_name` holds the name, as `live text`.
+The location prints it in angle brackets, as `<live text>`, with the line and the column after it,
+as after a path.
+
+- The renderer adds the brackets. So no name of a source reads as a path, and each tool writes
+  such names alike.
+- A path wins where a finding names both, since a file locates a finding more exactly.
+- The sentence counts files by path alone, so a source that is no file counts no file. A row of
+  `auto` names the source by its name.
+- The caller gives the line and the column, as before. A tool that holds a byte offset finds them
+  in its own text.
+- Rejected: a byte offset in the notice, which the renderer turns into a line and a column. The
+  renderer would then need the whole text, where it reads one line now.
+- Cost: a name that the tool gives in brackets prints in two pairs. Where a finding names a path
+  too, the name shows nowhere.
+- Verified by `suites/test_report.nim`: the location in both forms, a path beside a name, the
+  sentence, and the row.
+
 ## Open questions
 
 - Does the reading of a message as a notice belong here? `initNotice` and `sentenceEnd` of
@@ -142,3 +228,10 @@ table and the sentence. The caller prints them in that order, as `joined` of kno
   logic. A move would let a tool other than knoller read its messages without knoller. Knoller
   and the audit would then import them from crier.
   - The question waits on such a tool. The doc of `initNotice` asks it too.
+- Should a span reach a line other than the line of the finding? A sentence of ricysoho can open
+  on an earlier line. A `Span` could hold its line and the text of that line, and the renderer
+  would print each line in order.
+  - The question waits on ricysoho, whose live text needs one line now.
+- Should the line form give the items of `expect`? A key such as `expect_items` could hold them,
+  with a line break between two items, which `quoted` escapes.
+  - The question waits on a tool that reads the items from a pipe.
