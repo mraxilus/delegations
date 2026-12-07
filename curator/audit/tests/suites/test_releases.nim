@@ -246,6 +246,8 @@ suite "Ask":
     check answer(0, "503") == Answer(presence: Presence.Unread, reply: "503")
     check answer(6, "000") == Answer(presence: Presence.Unread, reply: "exit 6 of curl")
     check answer(28, "200") == Answer(presence: Presence.Unread, reply: "exit 28 of curl")
+    check answer(127, "sh: curl: not found") ==  # shell found no curl, so curl gave no exit
+      Answer(presence: Presence.Unread, reply: "no curl on PATH")
 
 
 
@@ -309,13 +311,16 @@ suite "Verb":
   test "search that cannot stand is failure rather than finding, so issue names lag alone":
     # Domain: host of no tarball at all, host answering neither way.
     let driver = [Pinned(path: PATH_DRIVER, pin: "2.4.2")]
-    for ask in [
-      hostServing([]),
-      proc(version: string): Answer = answer(28, ""),
+    for (ask, tail) in [
+      (hostServing([]), "got `2.4.2`."),
+      (
+        proc(version: string): Answer = answer(28, ""),
+        "for `2.4.2`, so search stops; got `exit 28 of curl`.",
+      ),
     ]:
       let (lines, found, failure) = checkReleases(driver, ask)
       check lines.len == 0 and found.len == 0
-      check "`2.4.2`" in failure
+      check failure.endsWith(tail)
 
 
   test "driver of no release pin is finding, and asks nothing":
