@@ -39,6 +39,9 @@
 ##     Other span of line (`spans_secondary`) prints broken marker `┄` under its span, dim, with
 ##       primary drawn over it, and its label dim on line of its own, at its column, in order
 ##       given; line form shows no marker, so no other span either.
+##     Incomplete, finding not finished yet, takes its name after rule in both forms, as note
+##       does, and soft block, yellow where wrong finding takes red; it asks no fix yet, so table
+##       and sentence count it under `note`.
 ##
 ##   Cost: marker counts each rune as one column, so wide glyph, as of East Asian text or emoji,
 ##     shifts marker right of its span.
@@ -64,6 +67,9 @@ type  #  TODO: Document.
     Manual = "manual"  ## Mark finding person fixes: rule has no fix, or its fix is refused there.
     Auto = "auto"  ## Mark finding run of tool fixes.
     Note = "note"  ## Mark finding asking no fix: fence, debug output, or check that could not run.
+    Incomplete = "incomplete"
+      ## Mark finding not finished yet, in place of wrong: more text can complete it, so it asks
+      ##   no fix yet, and table counts it under `note`.
 
   Notice* = object  ## Define finding as renderer reads it, with each part its check holds.
     path*: string  ## Locate file by path, `/` separated; empty where finding names no file.
@@ -95,7 +101,10 @@ const  #  TODO: Document.
   COLOR_EXPECTED = "\e[32m"  ## Tint value rule asks for green.
   COLOR_LABEL_EXPECTED = "\e[1;32m"  ## Tint label `expect` bold green.
   COLOR_HELP = "\e[1;36m"  ## Tint label `help` bold cyan.
-  COLOR_NOTE = "\e[1;33m"  ## Tint mark of note bold yellow.
+  COLOR_NOTE = "\e[1;33m"  ## Tint mark of note, and of incomplete, bold yellow.
+  COLOR_SOFT = "\e[33m"
+    ## Tint span, marker and `actual` of incomplete yellow, where wrong finding takes red, so its
+    ##   block reads soft.
   COLOR_TOTAL = "\e[1m"  ## Show total row of table, and count of closing sentence, bold.
   COLOR_RESET = "\e[0m"  ## Reset each color.
   WIDTH_GUTTER = 4  ## Count runes gutter gives number of source line at least, right-aligned.
@@ -112,6 +121,8 @@ const  #  TODO: Document.
   RULE_TABLE = "─"  ## Draw rule under rows of table, above its total.
   WORD_TOTAL = "total"  ## Name total row of table.
   WORD_FIXED = "fixed"  ## Name group `auto` after run that writes its fixes.
+  GROUPS_MARKED = {GroupNotice.Note, GroupNotice.Incomplete}
+    ## Name each group whose name follows rule in both forms, as asking no fix.
   GROUPS_TABLE = [GroupNotice.Auto, GroupNotice.Manual, GroupNotice.Note]
     ## Order columns of table by who acts: run of tool, person, none.
   PICTURE_DELETE = "␡"  ## Show delete, `\x7F`, as control picture.
@@ -203,16 +214,23 @@ func marked(start, span, count: int; shown: Slice[int]): Slice[int] =
   else: start ..< start
 
 
-func markers(glyphs: openArray[string], is_colored: bool): string =
+func colors(notice: Notice): tuple[value, marker: string] =
+  ## Pick colors of span, marker and `actual`: red where finding is wrong, and soft yellow where it
+  ##   is incomplete, so nothing in its block reads wrong.
+  if notice.group == GroupNotice.Incomplete: (COLOR_SOFT, COLOR_SOFT)
+  else: (COLOR_ACTUAL, COLOR_MARKER)
+
+
+func markers(glyphs: openArray[string], color_primary: string, is_colored: bool): string =
   ## Render glyph under each rune as line of markers, each run of one glyph colored once: primary
-  ##   bold red, other span dim, blank plain.
+  ##   in its color, other span dim, blank plain.
   var first = 0
   while first < glyphs.len:
     var stop = first
     while stop < glyphs.len and glyphs[stop] == glyphs[first]: inc stop
     let run = glyphs[first ..< stop].join
     result.add(
-      if glyphs[first] == GLYPH_PRIMARY: run.painted(COLOR_MARKER, is_colored)
+      if glyphs[first] == GLYPH_PRIMARY: run.painted(color_primary, is_colored)
       elif glyphs[first] == GLYPH_SECONDARY: run.painted(COLOR_RULE, is_colored)
       else: run
     )
@@ -220,9 +238,9 @@ func markers(glyphs: openArray[string], is_colored: bool): string =
 
 
 func blockSource(notice: Notice, is_colored: bool): seq[string] =
-  ## Render source line of finding under gutter of its number, its span red, and marker under
-  ##   span where finding holds column, with each other span it marks and their labels; none where
-  ##   it holds no line or no text of line.
+  ## Render source line of finding under gutter of its number, its span red, or soft where
+  ##   incomplete, and marker under span where finding holds column, with each other span it marks
+  ##   and their labels; none where it holds no line or no text of line.
   if notice.line == 0 or notice.source.isNone: return
   let
     number = $notice.line
@@ -240,7 +258,7 @@ func blockSource(notice: Notice, is_colored: bool): seq[string] =
   let
     stop = min(start + max(notice.span, 1), shown.b + 1)
     text = runes[shown.a ..< start].pictured &
-      runes[start ..< stop].pictured.painted(COLOR_ACTUAL, is_colored) &
+      runes[start ..< stop].pictured.painted(notice.colors.value, is_colored) &
       runes[stop .. shown.b].pictured
     margin = "  " & ' '.repeat(cell.len) & " " & bar & " "
     cut = if shown.a > 0: 1 else: 0
@@ -262,22 +280,22 @@ func blockSource(notice: Notice, is_colored: bool): seq[string] =
     if span.label.len == 0: continue
     labels.add margin & ' '.repeat(under.a - shown.a + cut) &
       span.label.pictured.painted(COLOR_RULE, is_colored)
-  result.add margin & glyphs.markers(is_colored)
+  result.add margin & glyphs.markers(notice.colors.marker, is_colored)
   result.add labels
 
 
 func ruled(notice: Notice, is_colored: bool): string =
-  ## Render rule of finding, with name of its group after it where finding is note.
+  ## Render rule of finding, with name of its group after it where finding is note or incomplete.
   let mark =
-    if notice.group == GroupNotice.Note: ($notice.group).painted(COLOR_NOTE, is_colored) else: ""
+    if notice.group in GROUPS_MARKED: ($notice.group).painted(COLOR_NOTE, is_colored) else: ""
   [notice.rule.painted(COLOR_RULE, is_colored), mark].filterIt(it.len > 0).join(" ")
 
 
 func blockValues(notice: Notice, is_colored: bool): seq[string] =
   ## Render `actual` and `expect` finding holds, in two columns; none where it holds neither.
   if notice.actual.isSome:
-    result.add "  " & "actual".painted(COLOR_MARKER, is_colored) & "  " &
-      notice.actual.get.shown.painted(COLOR_ACTUAL, is_colored)
+    result.add "  " & "actual".painted(notice.colors.marker, is_colored) & "  " &
+      notice.actual.get.shown.painted(notice.colors.value, is_colored)
   if notice.expected.isSome:
     result.add "  " & "expect".painted(COLOR_LABEL_EXPECTED, is_colored) & "  " &
       notice.expected.get.shown.painted(COLOR_EXPECTED, is_colored)
@@ -403,18 +421,24 @@ func renderRows*(notices: openArray[Notice], is_fixed = false, is_colored = fals
       result.add ' '.repeat(width_path + 2) & piece.painted(COLOR_LOCATION, is_colored)
 
 
+func column(group: GroupNotice): GroupNotice =
+  ## Read group whose column of table and sentence counts finding of group: `note` for
+  ##   incomplete, which asks no fix yet, and group itself for each other.
+  if group == GroupNotice.Incomplete: GroupNotice.Note else: group
+
+
 func renderTable(notices: openArray[Notice], is_colored: bool): seq[string] =
   ## Render count of findings of each rule in each group (`GROUPS_TABLE`), head and rule names
   ##   dim, empty cell dim `·`, then rule and total row, bold where it counts any.
   ##   Rules holding findings of group `auto` come first, most first, then `manual`, then
-  ##   `note`; ties take order of id.
+  ##   `note`; ties take order of id. Incomplete counts under `note` (`column`).
   var
     counts: Table[string, array[GroupNotice, int]]
     total: array[GroupNotice, int]
     keys: seq[(int, int, string)]  # First group holding findings of rule, most first, then id.
   for notice in notices:
-    counts.mgetOrPut(notice.rule, default(array[GroupNotice, int]))[notice.group] += 1
-    total[notice.group] += 1
+    counts.mgetOrPut(notice.rule, default(array[GroupNotice, int]))[notice.group.column] += 1
+    total[notice.group.column] += 1
   for rule, each in counts:
     for k, group in GROUPS_TABLE:
       if each[group] == 0: continue
@@ -456,7 +480,8 @@ func renderSentence*(
   ## Render closing sentence of run in either form: findings in files, then count of each group
   ##   that holds any, as `38 findings in 6 files: 33 auto, 5 manual.`; files count paths alone,
   ##   and run of no finding reads `0 findings.`. Count of files fixers do not settle closes it, as
-  ##   `0 findings; 1 file unsettled.`, so no clean count stands beside exit 1.
+  ##   `0 findings; 1 file unsettled.`, so no clean count stands beside exit 1. Incomplete counts
+  ##   as note, as table counts it (`column`).
   let
     files = notices.mapIt(it.path).filterIt(it.len > 0).deduplicate.len
     head = counted(notices.len, "finding").painted(COLOR_TOTAL, is_colored)
@@ -464,13 +489,13 @@ func renderSentence*(
   if notices.len == 0: return head & tail
   var groups: seq[string]
   for group in GROUPS_TABLE:
-    let count = notices.countIt(it.group == group)
+    let count = notices.countIt(it.group.column == group)
     if count == 0: continue
     groups.add(
       case group
       of GroupNotice.Auto: $count & " " & is_fixed.wordAuto
       of GroupNotice.Manual: $count & " " & $group
-      of GroupNotice.Note: counted(count, $group)
+      of GroupNotice.Note, GroupNotice.Incomplete: counted(count, $group.column)
     )
   let place = if files == 0: "" else: " in " & counted(files, "file")
   head & place & ": " & groups.join(", ") & tail
