@@ -255,6 +255,8 @@ func initNotice*(
   ##   gives: summary, sentence of message with first letter lowercase; actual, value after
   ##   `; got `, out of code span it stands in whole; text of its line where caller read it.
   ##   Check of any tool whose message reads `<sentence>; got <value>.` reads so, as of koch.
+  ##   TODO: Move to crier, with `sentenceEnd`, so tool other than knoller reads its messages
+  ##     without knoller? Waits on such tool (crier `PROVENANCE.md`, Open questions).
   let
     at = message.sentenceEnd
     rest = message[at .. ^1]
