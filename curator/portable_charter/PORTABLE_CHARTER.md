@@ -188,7 +188,8 @@ A language with no style file waits for the Architect.
 1. **Notation gate.** Where the domain has a canonical notation, that notation is the canonical
    spelling. Use Unicode for an operator, and for a variable that an equation names, where the
    language allows it, and the closest faithful rendering otherwise. Every other identifier is
-   ASCII. Where the domain has no notation, use plain names only.
+   American Standard Code for Information Interchange (ASCII). Where the domain has no notation,
+   use plain names only.
 2. Each symbolic operator has exactly one named alias: a verb for an operation, and the bare noun
    for a property. The alias forwards, and never implements the operation again. Symbols are for
    equations, and names are for callers. A second common name for the operation goes in the doc,
@@ -207,7 +208,8 @@ A language with no style file waits for the Architect.
 ## Article IV: Misuse fails at build time
 
 1. Poison an operation that tempts and is wrong, so that it fails at build time and names the
-   right alternative. Declare a planned API the same way, with its TODO.
+   right alternative. Declare a planned application programming interface (API) the same way,
+   with its TODO.
 2. Wrap a primitive in a distinct type where interchange is a plausible error. Borrow the
    minimal set of operations, each with its reason. Write no wrapper that prevents no realistic
    mistake.
@@ -496,8 +498,8 @@ each commit, and the gate runs its mode that only checks.
   git never keeps it. Each fetched file carries its address and its digest. The record gives its
   origin, version and licence.
 - A page that the project stands behind lives in `pages/`, and an exploration kept for reference
-  lives in `mockups/`. Hand-written HTML and SVG follow every rule of form, with telegraphic
-  comments.
+  lives in `mockups/`. Hand-written HyperText Markup Language (HTML) and Scalable Vector Graphics
+  (SVG) follow every rule of form, with telegraphic comments.
 
 ## The record
 
@@ -670,7 +672,8 @@ code keeps the telegraphic register instead (VI.5).
 - Write the articles. Keep the punctuation simple, with no dash and no slash.
 - Write `for example` and `that is` in place of their abbreviations. Name what you mean in place
   of `etc.`.
-- Spell out an acronym at its first use, with the short form after it in brackets.
+- Spell out an acronym at its first use, with the short form after it in brackets. An acronym
+  that V.9 lists as one that a layman knows needs no long form.
 - Set a list out vertically where it holds more than two items, or where each item is a step.
 
 ## How to report

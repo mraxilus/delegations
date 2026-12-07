@@ -23,8 +23,8 @@ that it spells, as (VI.9).
 - The source of a module lives in `src/<module>/__init__.py`, with an empty `py.typed` beside it,
   as `uv init --lib` writes them. `.gitignore` holds `__pycache__/` and `build/`. The folders of
   uv, ruff, pytest and hypothesis each tell git to ignore them, and ty writes none.
-- A licence that SPDX does not list takes the prefix `LicenseRef-`, because `uv_build` refuses an
-  unknown term.
+- A licence that the list of the Software Package Data Exchange (SPDX) does not hold takes the
+  prefix `LicenseRef-`, because `uv_build` refuses an unknown term.
 
 ## Gate
 
@@ -49,7 +49,8 @@ that it spells, as (VI.9).
   - a callable: `lowerCamelCase`;
   - a local, a parameter and a field: `snake_case`;
   - a global: `SCREAMING_SNAKE_CASE`.
-- PEP 8 spells a callable as a local, and a member of an enum as a global. This file follows V.1
+- Python Enhancement Proposal (PEP) 8 spells a callable as a local, and a member of an enum as a
+  global. This file follows V.1
   instead, so that the case tells a callable from a local. A call of a library keeps the
   spelling of that library, as `os.environ.get` does.
 - A name that Python or a library calls by its spelling keeps that spelling. So a special method
@@ -71,9 +72,10 @@ that it spells, as (VI.9).
 - A boolean opens with `is_`, `as_`, `should_`, `found_` or `has_`, since a local is in snake
   case (V.4). A mode is a parameter after `*`, which each call must name (`as_net=True`). A
   predicate is `is…`, since it is a callable.
-- Python folds each identifier by NFKC (PEP 3131), so `𝐱` and `x` name one binding. Python also
-  spells no operator in Unicode. So each name is ASCII, as `ruff check` holds, and the header
-  table keeps each glyph of the notation (III.1, III.5).
+- Python folds each identifier by Normalization Form KC (NFKC) of Unicode (PEP 3131), so `𝐱` and
+  `x` name one binding. Python also spells no operator in Unicode. So each name is American
+  Standard Code for Information Interchange (ASCII), as `ruff check` holds. The header table
+  keeps each glyph of the notation (III.1, III.5).
 - The entry block of a program is `if __name__ == "__main__":`. It holds no binding, and calls
   `main()` (V.10).
 

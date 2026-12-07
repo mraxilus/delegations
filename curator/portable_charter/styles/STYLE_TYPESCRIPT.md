@@ -13,7 +13,8 @@ that it spells, as (VI.9).
   `.ts` file into one of its `.js` file.
 - The manifest is `package.json`, as the worked example shows. It holds `name`, `version`,
   `description`, `private`, `license`, `"type": "module"`, the pins of Node and npm under `engines`,
-  and `devDependencies`. A licence that SPDX does not list takes the prefix `LicenseRef-`.
+  and `devDependencies`. A licence that the list of the Software Package Data Exchange (SPDX)
+  does not hold takes the prefix `LicenseRef-`.
 - `.npmrc` sets `engine-strict=true`, so `npm ci` refuses each other version of Node or npm. It
   also sets `save-exact=true`, so `npm install` writes no range.
 - The package manager is npm. Run `npm install --save-dev <package>` for a tool, and
