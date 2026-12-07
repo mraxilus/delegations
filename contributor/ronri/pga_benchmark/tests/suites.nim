@@ -3990,6 +3990,58 @@ suiteInProc "Internal: Library map":
     check "boxes wrong at pin" notin body
 
 
+  test "head of each line says which routes take it, and route shares line by its id":
+    const map = "<g data-ids=\"wedge\"><rect class=\"fixed\" x=\"0\" y=\"100\" width=\"80\" " &
+      "height=\"20\"/><text>∧</text></g>\n" &
+      "<rect class=\"cell fixed\" x=\"0\" y=\"-25\" width=\"20\" height=\"22\"/><text>★</text>" &
+      "<rect class=\"cell anti\" x=\"25\" y=\"-25\" width=\"20\" height=\"22\"/><text>☆</text>" &
+      "<rect class=\"cell fixed\" x=\"50\" y=\"-25\" width=\"20\" height=\"22\"/><text>∘</text>\n" &
+      "<g class=\"route\"><path class=\"edge\" id=\"map-line-wedge\" d=\"M10 0L10 100\" " &
+      "marker-end=\"url(#map-arrow-half)\"/>\n<path class=\"edge\" d=\"M35 0L35 100\" " &
+      "marker-end=\"url(#map-arrow)\"/></g>\n" &
+      "<g class=\"route tested\" data-test=\"t\" data-shares=\"map-line-wedge\"><path " &
+      "class=\"edge\" d=\"M60 0L60 100\" marker-end=\"url(#map-arrow-open)\"/></g>\n"
+      ## Hold box that route library takes and tested route reach, sharing line from one cell.
+    let routes = routes(map)
+    check routes[1].starts == @[(60.0, 0.0), (10.0, 0.0)]  # own line, then line it shares
+    check routes[1].ends == @[(60.0, 100.0), (10.0, 100.0)]
+    check routes[1].shares == @["map-line-wedge"] and routes[0].shares.len == 0
+    check checkHeads(map, "m.svg").len == 0  # filled, half and hollow as routes give
+    let filled = checkHeads(map.replace("url(#map-arrow-half)", "url(#map-arrow)"), "m.svg")
+    check filled.len == 1
+    check filled[0].message.startsWith("Line takes head that its routes do not give")
+    check filled[0].message.endsWith("draw `url(#map-arrow-half)`; got `url(#map-arrow)`.")
+    let solid = checkHeads(map.replace("url(#map-arrow-open)", "url(#map-arrow)"), "m.svg")
+    check solid.len == 1  # line of other route alone is hollow
+    check solid[0].message.endsWith("draw `url(#map-arrow-open)`; got `url(#map-arrow)`.")
+    let unshared = checkHeads(map.replace(" data-shares=\"map-line-wedge\"", ""), "m.svg")
+    check unshared.len == 1  # half head on line one route alone takes
+    check unshared[0].message.endsWith("draw `url(#map-arrow)`; got `url(#map-arrow-half)`.")
+    let lost = checkHeads(map.replace("data-shares=\"map-line-wedge\"",
+        "data-shares=\"map-line-other\""), "m.svg")
+    checkpoint lost.mapIt(it.message).join("\n")
+    check lost.len == 2  # id names no line, and half head is no longer shared
+    check lost[0].message.startsWith("Route shares line that map lacks")
+    check lost[0].message.endsWith("got `map-line-other`.")
+    let twice = checkHeads(map.replace("url(#map-arrow-half)", "url(#map-arrow)").replace(
+        " data-shares=\"map-line-wedge\"><path ", "><path class=\"edge\" d=\"M12 0L12 100\" " &
+        "marker-end=\"url(#map-arrow-open)\"/><path "), "m.svg")
+    checkpoint twice.mapIt(it.message).join("\n")
+    check twice.len == 1  # tested route draws line route library takes draws already
+    check twice[0].message.startsWith("Two routes draw line from one cell into one box")
+    check twice[0].message.endsWith("got `★` into `∧`.")
+    let wrong = checkHeads(map.replace("<g class=\"route\">",
+        "<g class=\"route\" data-wrong=\"Equation 4.45\">"), "m.svg")
+    check wrong.mapIt(it.message.split("; ")[1]) == @["draw `url(#map-arrow-half-fail)`",
+        "draw `url(#map-arrow-fail)`"]  # red head on each line of route wrong at pin
+    let borrowed = checkHeads(map.replace(" id=\"map-line-wedge\"", "").replace(
+        "<g class=\"route\">", "<g class=\"route\" data-shares=\"map-line-tested\">").replace(
+        "d=\"M60 0L60 100\"", "id=\"map-line-tested\" d=\"M60 0L60 100\""), "m.svg")
+    checkpoint borrowed.mapIt(it.message).join("\n")
+    check borrowed.anyIt(it.message.startsWith("Route library takes shares line that other " &
+        "route draws"))
+
+
   test "route of each kind is read and counted, and map that meets goal passes check":
     const
       map = "<g class=\"legend\"><path class=\"edge\" d=\"M0 0L9 0\"/><g class=\"faded\">" &
@@ -4279,6 +4331,13 @@ suiteInProc "Internal: Library map":
     let findings = checkRoutes(svg, change, "pages/derivation-map.svg")
     checkpoint findings.mapIt(it.message).join("\n")
     check findings.len == 0  # each line in route, and no dashed route outlives its test
+    let heads = checkHeads(svg, "pages/derivation-map.svg")
+    checkpoint heads.mapIt(it.message).join("\n")
+    check heads.len == 0  # each head as routes give, and each line two routes take drawn once
+    check routes(svg).filterIt(it.shares.len > 0).mapIt(it.formulas[0]) == @[
+        "𝐚 ⩔ₖ 𝐛 = Σ (𝐜̱ ∧ 𝐚) ∨ (𝐛 ∧ 𝐜☆)", "‖𝐮‖⊘ = ⟇√‖𝐮‖⊘²", "𝐮⊞ = (𝐮☆)⊟"]
+      # line into ⩔ₖ, ‖𝐮‖⊘ and ⊞, each drawn once in route library takes
+    check routes(svg).mapIt(it.starts.len - it.shares.len).foldl(a + b) == 140  # lines drawn
 
 
   test "library map crosses at hops alone, apart from elbows and other crossings, fewest found":
@@ -4287,9 +4346,9 @@ suiteInProc "Internal: Library map":
     checkpoint findings.mapIt(it.message).join("\n")
     check findings.len == 0
     check countCrossingsByBlock(svg) == {"Transitional products": 2, "Interior products": 3,
-      "Homogeneous scalars": 1, "Properties": 2, "Conformal properties": 3}.toTable
+      "Homogeneous scalars": 1, "Properties": 2, "Conformal properties": 2}.toTable
       # fewest found in each block, and none in other blocks; PROVENANCE.md, Derivation map
-    check crossings(svg).len == 11  # sum of blocks, so none in gap between blocks
+    check crossings(svg).len == 10  # sum of blocks, so none in gap between blocks
 
 
   test "each route of library map carries its equation, inside its group":
