@@ -1056,6 +1056,7 @@ proc pinnedChecked(pin: string, built: OrderedTable[string, string]): seq[Findin
   result.add checkMap(boxes(svg), library, PATH_MAP)
   result.add checkWrong(svg, library, PATH_MAP)
   result.add checkRoutes(svg, readFile(PATH_ROUTES), PATH_MAP)
+  result.add checkHeads(svg, PATH_MAP)
   result.add checkCrossings(svg, PATH_MAP)
   result.add checkEquations(svg, PATH_MAP)
   result.add checkNotation(svg, PATH_MAP)

@@ -39,6 +39,12 @@
 ##   `checkEquations` holds each route to its equation: some formula in its group holds `=`, and
 ##     each label stands in some route. Cost: check reads `=` alone, so reading holds that formula
 ##     names each operator route takes line from.
+##   `checkHeads` holds head of each line to routes that take it, as Architect ruled: filled where
+##     route library takes holds line alone, hollow where other route alone holds it, half where
+##     both hold it, and red where route library takes is wrong at pin. Route shares line of other
+##     route into its box by id in `data-shares`, so two routes never draw one line twice.
+##   Cost: line is one route's alone unless some route shares it, so two routes drawing line from
+##     one cell into one box is finding, and reading holds that line ends on same point.
 ##   `checkNotation` holds each box to notation: box that holds name is finding, alone or beside
 ##     symbols, since library joins symbols of formula in order. Name is run of four or more Latin
 ##     letters, one above Lengyel's abbreviations, as `att` and `cos`, and outside closed list of
@@ -79,6 +85,10 @@ type  # Define boxes of map, and operations and library state they stand for.
     Tested = "tested"  ## Mark route suite of P01 alone builds, checked against route library takes.
     Intended = "intended"  ## Mark route library intends into box it lacks; nothing builds it yet.
     Faded = "faded"  ## Mark route nothing builds.
+  Head* {.pure.} = enum  ## Define arrow head of line, by routes that take it.
+    Filled = "map-arrow"  ## Mark line route library takes holds alone.
+    Open = "map-arrow-open"  ## Mark line other route alone holds.
+    Half = "map-arrow-half"  ## Mark line route library takes and other route both hold.
   KindFrame* {.pure.} = enum  ## Define which rectangles of map frames read.
     Box = "box"  ## Mark box, which line may reach.
     Cell = "cell"  ## Mark cell of dashed box, which line may leave.
@@ -93,8 +103,11 @@ type  # Define boxes of map, and operations and library state they stand for.
     wrong*: string
       ## Name test of authority route library takes fails at pin, as `Equation 4.45`; empty
       ##   where none.
-    starts*: seq[(float, float)]  ## Locate first point of each line, where it leaves box or cell.
+    starts*: seq[(float, float)]
+      ## Locate first point of each line, where it leaves box or cell; own lines first, then
+      ##   each line route shares.
     ends*: seq[(float, float)]  ## Locate last point of each line, where its arrow meets box.
+    shares*: seq[string]  ## Name id of each line route shares from other route, as map holds it.
     formulas*: seq[string]  ## Hold text of each formula on line, tags dropped; builder is none.
     row*: int  ## Locate line of file where route opens, counted from one.
   Crossing* = object  ## Define point where two lines of map cross, and room around it.
@@ -140,6 +153,9 @@ const  # Name library files map reads, and marks of box in map.
     ##     on one axis line run along one another.
   ATTRIBUTES = ["data-ids", "data-table"]  ## List attributes naming what box stands for.
   ATTRIBUTE_WRONG = "data-wrong"  ## Name attribute naming test route library takes fails at pin.
+  ATTRIBUTE_SHARES = "data-shares"  ## Name attribute listing ids of lines route shares.
+  ATTRIBUTE_HEAD = "marker-end"  ## Name attribute of line naming its head.
+  SUFFIX_FAIL = "-fail"  ## Mark head of line of route wrong at pin, drawn red.
   DISTANCE_ELBOW_MIN = 40.0
     ## Keep crossing this far, in units of map, from each elbow and end of both its lines, so hop
     ##   never reads as part of turn or arrow; above height of most boxes, 34. Set by eye
@@ -307,19 +323,31 @@ func labels(svg: string): seq[(int, int, seq[string])] =
     at = next
 
 
+func kindRoute(tag: string): KindRoute =
+  ## Read kind of route from classes of its opening tag.
+  let classes = attribute(tag, "class").splitWhitespace
+  if "tested" in classes: KindRoute.Tested
+  elif "intended" in classes: KindRoute.Intended
+  elif "faded" in classes: KindRoute.Faded
+  else: KindRoute.Taken
+
+
+func place(svg, id: string): Option[int] =
+  ## Locate offset where line of map that holds id opens; none where no line holds it.
+  let at = svg.find("id=\"" & id & "\"")
+  if at < 0: return none(int)
+  let opening = svg.rfind('<', last = at)
+  if svg.continuesWith(MARK_LINE, opening): some(opening) else: none(int)
+
+
 func routes*(svg: string): seq[Route] =
   ## Read every route of map outside its legend, in order of file.
   let (spans, labels) = (spans(svg), labels(svg))
   for (first, last, tag) in spans:
     if not tag.startsWith(MARK_ROUTE): continue
     if spans.around(first).anyIt(it.startsWith(MARK_LEGEND)): continue
-    let classes = attribute(tag, "class").splitWhitespace
     var route = Route(
-      kind:
-        if "tested" in classes: KindRoute.Tested
-        elif "intended" in classes: KindRoute.Intended
-        elif "faded" in classes: KindRoute.Faded
-        else: KindRoute.Taken,
+      kind: kindRoute(tag),
       test: attribute(tag, "data-test"),
       wrong: attribute(tag, ATTRIBUTE_WRONG),
       row: svg.row(first),
@@ -330,6 +358,13 @@ func routes*(svg: string): seq[Route] =
       route.starts.add points[0]
       route.ends.add points[^1]
       at = svg.find(MARK_LINE, at + 1)
+    for id in attribute(tag, ATTRIBUTE_SHARES).splitWhitespace:
+      let place = svg.place(id)
+      if place.isNone: continue
+      let points = points(attribute(svg[place.get..svg.find('>', place.get)], "d"))
+      route.starts.add points[0]
+      route.ends.add points[^1]
+      route.shares.add id
     for (opening, closing, classes) in labels:
       if closing >= 0 and opening > first and closing < last and CLASS_CODE notin classes:
         route.formulas.add stripTags(svg[opening..closing])
@@ -588,16 +623,17 @@ func checkWrong*(svg: string, library: Library, path: string): seq[Finding] =
     at = svg.find(mark, at + mark.len)
 
 
+func isOn(point: (float, float), frame: Frame): bool =
+  ## Tell whether point lies on rectangle, within tolerance.
+  point[0] >= frame.left - TOLERANCE_POINT and point[0] <= frame.right + TOLERANCE_POINT and
+      point[1] >= frame.top - TOLERANCE_POINT and point[1] <= frame.bottom + TOLERANCE_POINT
+
+
 func checkRoutes*(svg, suite, path: string): seq[Finding] =
   ## Hold routes of map to goal: each line in route, each route into one box, one solid route
   ##   into each box that route reaches, taken or intended as library holds box, each test in
   ##   suite, and no test into box library lacks; box whose route is wrong at pin also takes one
   ##   intended route, and only route library takes carries mark.
-
-  func isOn(point: (float, float), frame: Frame): bool =
-    ## Tell whether point lies on rectangle, within tolerance.
-    point[0] >= frame.left - TOLERANCE_POINT and point[0] <= frame.right + TOLERANCE_POINT and
-        point[1] >= frame.top - TOLERANCE_POINT and point[1] <= frame.bottom + TOLERANCE_POINT
 
   # Read boxes and routes once, and hold each line to route.
   let
@@ -721,6 +757,83 @@ func checkRoutes*(svg, suite, path: string): seq[Finding] =
             "routes leaving it are " & (if cell.is_faded: "not all faded" else: "all faded") &
             "; got `" & cell.title & "`.",
       )
+
+
+func checkHeads*(svg, path: string): seq[Finding] =
+  ## Hold head of each line to routes that take it, and line two routes take from one cell into
+  ##   one box to one drawing that both share.
+  let spans = spans(svg)
+
+  # Hold each id route shares to line of map, and gather ids that some route shares.
+  var shared: seq[string]
+  for (first, last, tag) in spans:
+    if not tag.startsWith(MARK_ROUTE) or spans.around(first).anyIt(it.startsWith(MARK_LEGEND)):
+      continue
+    for id in attribute(tag, ATTRIBUTE_SHARES).splitWhitespace:
+      let place = svg.place(id)
+      if place.isNone:
+        result.add Finding(
+          path: path,
+          line: svg.row(first),
+          message: "Route shares line that map lacks; give line that id, or drop id; got `" & id &
+              "`.",
+        )
+        continue
+      let owners = spans.around(place.get).filterIt(it.startsWith(MARK_ROUTE))
+      if kindRoute(tag) == KindRoute.Taken and owners.len > 0 and
+          kindRoute(owners[^1]) != KindRoute.Taken:
+        result.add Finding(
+          path: path,
+          line: svg.row(first),
+          message: "Route library takes shares line that other route draws; draw line in route " &
+              "library takes, and share it from other; got `" & id & "`.",
+        )
+      shared.add id
+
+  # Hold head of each line: filled, hollow or half by routes that hold it, red where wrong.
+  for (first, last, tag) in spans:
+    if not tag.startsWith(MARK_ROUTE) or spans.around(first).anyIt(it.startsWith(MARK_LEGEND)):
+      continue
+    let suffix = if attribute(tag, ATTRIBUTE_WRONG).len > 0: SUFFIX_FAIL else: ""
+    var at = svg.find(MARK_LINE, first)
+    while at >= 0 and at < last:
+      let
+        line = svg[at..svg.find('>', at)]
+        head =
+          if kindRoute(tag) != KindRoute.Taken: Head.Open
+          elif attribute(line, "id") in shared: Head.Half
+          else: Head.Filled
+        expected = "url(#" & $head & suffix & ")"
+      if attribute(line, ATTRIBUTE_HEAD) != expected:
+        result.add Finding(
+          path: path,
+          line: svg.row(at),
+          message: "Line takes head that its routes do not give; draw `" & expected & "`; got `" &
+              attribute(line, ATTRIBUTE_HEAD) & "`.",
+        )
+      at = svg.find(MARK_LINE, at + 1)
+
+  # Hold each line two routes draw from one cell into one box to one drawing that both share.
+  let
+    boxes = frames(svg)
+    sources = boxes & frames(svg, kind = KindFrame.Cell)
+  var drawn: seq[(int, int, int)]  # Hold box, source and route of each line route draws.
+  for index, route in routes(svg):
+    let own = route.starts.len - route.shares.len
+    if own == 0: continue
+    let targets = toSeq(0..<boxes.len).filterIt(route.ends[0].isOn(boxes[it]))
+    if targets.len == 0: continue
+    for point in route.starts[0..<own]:
+      for source in toSeq(0..<sources.len).filterIt(point.isOn(sources[it])):
+        if drawn.anyIt(it[0] == targets[0] and it[1] == source and it[2] != index):
+          result.add Finding(
+            path: path,
+            line: route.row,
+            message: "Two routes draw line from one cell into one box; draw it once, and share " &
+                "it by its id; got `" & sources[source].title & "` into `" &
+                boxes[targets[0]].title & "`.",
+          )
+        drawn.add (targets[0], source, index)
 
 
 func checkCrossings*(svg, path: string): seq[Finding] =
@@ -958,10 +1071,11 @@ func bodyCompletion*(svg: string, library: Library, pin, url_derivation: string)
       "takes. A dashed line is a route that a test alone builds, and checks equal to the " &
       "table of the solid line. A faded box is not in the library, and its solid faded line " &
       "is the route that the library intends. A dashed faded line is a route that nothing " &
-      "builds. A red line is a route that the library takes wrongly at the pin, because the " &
-      "suite of the library skips its test. The faded line beside it is the route that the " &
-      "library intends. The goal is a map with nothing faded or red, and one solid route into " &
-      "each box. " &
+      "builds. A filled head ends a line of the route that the library takes, a hollow head a " &
+      "line of another route, and a half head a line that both routes take, drawn once. A " &
+      "red line is a route that the library takes wrongly at the pin, because the suite of " &
+      "the library skips its test, and its box takes the route that the library intends too. " &
+      "The goal is a map with nothing faded or red, and one solid route into each box. " &
       "Brown text holds in RGA alone, and blue text in CGA alone.</figcaption></figure>" &
       "</section>"
   result.add "<section class=\"block\"><h2>Every box</h2><div class=\"table\"><table " &
