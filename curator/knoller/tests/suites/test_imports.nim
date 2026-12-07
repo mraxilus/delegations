@@ -2,11 +2,13 @@
 ##   Import leaving `src/` reaches sibling project, which install of package lacks; import of
 ##   package needs requirement and lock, and `knoller.nimble` requires compiler alone.
 ##   Crier is one sibling knoller reaches: koch compiles both as one program, and Atlas clones
-##     whole repository, so crier stands beside knoller wherever it builds (`PROVENANCE.md`,
-##     Package). Umbrella alone, so no module of crier is reached by wider path (Article I.6).
+##     whole repository, so crier stands beside knoller here and in each such clone; copy of
+##     folder of knoller alone does not build (`PROVENANCE.md`, Package). Umbrella alone, so no
+##     module of crier is reached by wider path (Article I.6).
 ##   Copied as `curator/assayer/tests/suites/test_imports.nim`, which adds packages its nimble
-##     file requires and files under `tests/`, and as `curator/crier/tests/suites/test_imports.nim`;
-##     fix to one is finished only when each other is checked (Article II.9).
+##     file requires and files under `tests/`, and as `curator/crier/tests/suites/test_imports.nim`,
+##     which reaches no sibling; fix to one is finished only when each other is checked
+##     (Article II.9).
 ##   Cost: statement is read by line, not by token: import opening line at column zero, after
 ##     `when …:` there, or two spaces deep in block of such `when`, outside triple-quoted string.
 ##     Import inside routine is unread.
