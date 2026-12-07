@@ -93,21 +93,23 @@ type  #  Define label and handle of object, scene, operation, preview, saved obj
     handle: int
 
   Scene* = object  ## Define fixed-capacity arena of objects, addressed by stable handle.
-    geometries: array[OBJECTS_MAX, Multivector]  ## Per-handle geometry.
-    labels: array[OBJECTS_MAX, Label]  ## Per-handle display label.
-    inks: array[OBJECTS_MAX, Ink]  ## Per-handle palette entry.
-    radii: array[OBJECTS_MAX, float]  ## Per-handle drawn radius, in world units; see `radiusAt`.
+    geometries: array[OBJECTS_MAX, Multivector]  ## Store per-handle geometry.
+    labels: array[OBJECTS_MAX, Label]  ## Store per-handle display label.
+    inks: array[OBJECTS_MAX, Ink]  ## Store per-handle palette entry.
+    radii: array[OBJECTS_MAX, float]  ## Store per-handle drawn radius, in world units;
+      ##   see `radiusAt`.
       ##   Read only for point: line and plane take their size from camera and horizon.
-    are_visible: array[OBJECTS_MAX, bool]  ## Per-handle visibility.
-    are_alive: array[OBJECTS_MAX, bool]  ## Per-handle occupancy; false where handle is free.
-    borns: array[OBJECTS_MAX, float]  ## Per-handle moment object was added, for appear animation.
+    are_visible: array[OBJECTS_MAX, bool]  ## Mark per-handle visibility.
+    are_alive: array[OBJECTS_MAX, bool]  ## Mark per-handle occupancy; false where handle is free.
+    borns: array[OBJECTS_MAX, float]  ## Store per-handle moment object was added,
+      ##   for appear animation.
       ##   Not written to scene file, since clock reading means nothing across runs.
       ##   Loaded object is stamped all same, so file replays own construction.
       ##     See `bornReplaying`.
-    revisions_placing: array[OBJECTS_MAX, int]  ## Per-handle revision at which handle's placing
-      ##   inputs last changed; see `revisionPlacingAt`.
+    revisions_placing: array[OBJECTS_MAX, int]  ## Store per-handle revision at which handle's
+      ##   placing inputs last changed; see `revisionPlacingAt`.
       ##   Placing inputs are geometry and anchor override.
-    orders: array[OBJECTS_MAX, uint32]  ## Per-handle creation ordinal.
+    orders: array[OBJECTS_MAX, uint32]  ## Store per-handle creation ordinal.
       ##   How many objects scene had ever been given when this one arrived.
       ##   Separate from `borns` because clock reading cannot answer this.
       ##     Two objects added in one frame share reading, loaded readings are stamped for replay,
@@ -116,19 +118,19 @@ type  #  Define label and handle of object, scene, operation, preview, saved obj
       ##     object sequence is this order.
       ##     Buys `saveScene` writing objects in order built, so reload replays construction
       ##       even after removals scrambled handle order.
-    anchor_overrides: array[OBJECTS_MAX, Option[Position]]  ## Where plane's circle should
+    anchor_overrides: array[OBJECTS_MAX, Option[Position]]  ## Mark where plane's circle should
       ##   centre, for object whose construction fixes that more specifically than its
       ##   closest-to-origin support; see `creationAnchor`.
       ##   None for anything else.
       ##   Not saved or loaded: rendering hint recomputed from how object was built.
     next_free: array[OBJECTS_MAX, Option[int]]  ## Link to next free handle; intrusive free list.
-    handle_free_first: Option[int]  ## Head of free list; none where scene is full.
-    count_live: int  ## Number of occupied handles, so `len` need not rescan `are_alive`.
-    handle_live_last: int  ## One past highest handle ever occupied; see `bound`.
-    count_created: uint32  ## Ordinals handed out so far, and next one to hand out.
+    handle_free_first: Option[int]  ## Name head of free list; none where scene is full.
+    count_live: int  ## Count occupied handles, so `len` need not rescan `are_alive`.
+    handle_live_last: int  ## Mark one past highest handle ever occupied; see `bound`.
+    count_created: uint32  ## Count ordinals handed out so far, and next one to hand out.
       ##   Counts additions over scene's whole life, never removals.
-    count_edits: int  ## How many times scene's drawn content has changed; see `revision`.
-    index_ink: int  ## How far categorical cycle has been walked; next hue to hand out.
+    count_edits: int  ## Count how many times scene's drawn content has changed; see `revision`.
+    index_ink: int  ## Track how far categorical cycle has been walked; next hue to hand out.
       ##   Own counter rather than `len`, because drag that built nothing still steps palette.
       ##     Reader watched colour on band and it should not be offered again.
       ##   Undo restores it with rest of scene.
@@ -150,15 +152,15 @@ type  #  Define label and handle of object, scene, operation, preview, saved obj
   Preview* = object  ## Define what applying operation would build, ready to draw and frame.
     ##   One statement of uncommitted construction, shared by every path offering one.
     ##     Drag's rubber-band answer and both apply pickers.
-    geometry*: Multivector  ## What operation makes of its operands.
-    anchor*: Option[Position]  ## Where plane's disc should centre, from `creationAnchor`.
+    geometry*: Multivector  ## Hold what operation makes of its operands.
+    anchor*: Option[Position]  ## Mark where plane's disc should centre, from `creationAnchor`.
       ##   None for every other kind.
       ##   Carried so previewed plane is drawn exactly where commit will put it.
-    operands*: Option[(int, int)]  ## Handles this was derived from.
+    operands*: Option[(int, int)]  ## Name handles this was derived from.
       ##   For camera framing preview to keep in view beside it.
       ##   None where there are none to name: staged edit replaces very object it would be
       ##     framed against.
-    radius*: float  ## Drawn radius preview takes, where it is point; see `radiusAt`.
+    radius*: float  ## Carry drawn radius preview takes, where it is point; see `radiusAt`.
       ##   Staged session's own, so editing moon previews moon-sized.
       ##   Derived preview takes `RADIUS_OBJECT_DEFAULT`, what commit gives it.
 
@@ -167,11 +169,12 @@ type  #  Define label and handle of object, scene, operation, preview, saved obj
     ##   Kind reading works in, and thing `upgradedFrom<n>` carries between versions.
     ##   Distinct from `Object`: value read off bytes that may not describe anything this
     ##   build can make yet.
-    ink_ordinal*: int  ## Palette index, as writing version's `Ink` numbered it.
-    is_visible*: bool  ## Whether object was hidden when saved.
+    ink_ordinal*: int  ## Give palette index, as writing version's `Ink` numbered it.
+    is_visible*: bool  ## Tell whether object was hidden when saved.
     label*: string  ## Display label, decoded from file's UTF-8 bytes.
-    geometry*: Multivector  ## Object itself, one coefficient per basis term.
-    radius*: float  ## Drawn radius, in world units; `RADIUS_OBJECT_DEFAULT` before version 4.
+    geometry*: Multivector  ## Hold object itself, one coefficient per basis term.
+    radius*: float  ## Carry drawn radius, in world units; `RADIUS_OBJECT_DEFAULT`
+      ##   before version 4.
 
   OperationMemory* = object  ## Define memory of operation last applied, one per arity.
     ##   Picker opens on what reader last reached for.
@@ -180,7 +183,7 @@ type  #  Define label and handle of object, scene, operation, preview, saved obj
     ##   Plain value type with no refs, like `Selection`, so GUI holds one by value.
     unary: Operation
     binary: Operation
-    is_started: bool  ## Whether two above have been set; false leaves defaults below.
+    is_started: bool  ## Tell whether two above have been set; false leaves defaults below.
 
 
 
@@ -311,7 +314,7 @@ const  #  List operators as templates write them, and sign of negation.
     ##   Products are associative too, but chain of them is rare and brackets cost nothing.
   SYMBOLS_OPERATOR_POSTFIX = ["⊖", "★", "☆", "¯", "˜", "˷", "ˆ", "ˍ"]
     ## List unary operators templates write after operand, binding tighter than any binary.
-  SYMBOL_NEGATE = "−"  ## Unary operator templates write before operand, U+2212.
+  SYMBOL_NEGATE = "−"  ## Name unary operator templates write before operand, U+2212.
 
 
 func operatorsOutermost(name: string): seq[string] =
@@ -743,7 +746,7 @@ func toChars*(text: string, storage: var openArray[char]) =
 
 when not defined(js):
   template toCstring*(storage: untyped): cstring = cast[cstring](unsafeAddr storage[0])
-    ## Point at fixed char storage, for handing to GUI as pointer C expects.
+    ## Refer to fixed char storage, for handing to GUI as pointer C expects.
     ##   Template rather than function, so address is taken of caller's own storage.
     ##   Desktop-only, guarded rather than policed by comment.
     ##     Address is meaningless on JS backend, so shared module reading storage as text
@@ -1244,7 +1247,7 @@ func removeObject*(scene: var Scene, handle: int) =
 
 ## Define binary format project invents for itself.
 ##   Every multi-byte field is little-endian, rule rather than habit.
-##     browser scripts writes and reads same file through `DataView`, which demands explicit
+##     Browser scripts writes and reads same file through `DataView`, which demands explicit
 ##     order and is given `true`.
 ##     Host-native layout leaves two agreeing only while every machine is little-endian;
 ##     on big-endian one desktop would write file its own browser build could not read.
@@ -1319,7 +1322,7 @@ const  #  Name magic, extension and versions of scene file.
     ##   Version 3 began writing objects in creation order.
     ##     Bytes are shaped identically, so this number alone says whether sequence is
     ##     build order or handle order.
-    ##   Version 4 appended one float64 radius to each object, after its geometry.
+    ##   Version 4 appended one `float64` radius to each object, after its geometry.
     ##   Version 5 appended one shines byte to each object, after its radius.
     ##   Version 7 dropped it: nothing shines, every point is shaded from world's up.
   VERSION_SCENE_RADIUS* = 4'u8
@@ -1490,9 +1493,9 @@ func objectUpgraded*(saved: ObjectSaved, version: uint8): Option[ObjectSaved] =
   some(carried)
 
 
-const  #  Space appearance of loaded objects, and bound whole replay.
+const  #  Schedule appearance of loaded objects, and bound whole replay.
   SECONDS_REPLAY_STEP* = 0.12
-    ## Space one loaded object's appearance from next by this beat.
+    ## Separate one loaded object's appearance from next by this beat.
     ##   Shorter than `tessellate.ANIMATION_SECONDS`, so each object is still growing as
     ##   next arrives: replay reads as one construction unfolding.
   SECONDS_REPLAY_WHOLE* = 2.5

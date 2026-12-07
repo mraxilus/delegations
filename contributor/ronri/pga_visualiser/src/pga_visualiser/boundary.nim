@@ -68,17 +68,17 @@ type  #  Define rigid motion, and what crossing tally counts.
       ##     Zeroed motor would carry no weight at all, which names no motion.
 
   Crossing* {.pure.} = enum  ## Define what crossing tally counts, frames first.
-    Frames,  ## Frames drained while tally was open, one for each `drainCrossings`.
-    ToAlgebra,  ## Euclidean values lifted into algebra: positions, directions and motors.
-    ToEuclidean  ## Multivectors read back out as positions, directions and motors.
+    Frames,  ## Mark frames drained while tally was open, one for each `drainCrossings`.
+    ToAlgebra,  ## Mark Euclidean values lifted into algebra: positions, directions and motors.
+    ToEuclidean  ## Mark multivectors read back out as positions, directions and motors.
 
-  CountsCrossing* = array[Crossing, int]  ## Count frames, and values crossing each way.
+  CountsCrossing* = array[Crossing, int]  ## Define counts of frames, and values crossing each way.
 
 
 
 #[ Read Tally ]#
 
-var  #  Gate and count points read back out of algebra, and motors lifted into it.
+var  #  Guard and count points read back out of algebra, and motors lifted into it.
   IS_COUNTING_POINTS_READ = false
     ## Say whether anyone reads how many points `pointFrom` reads back out of algebra.
     ##   Mutable global because it is instrument, as `timings.IS_TALLYING` is: gated on its
@@ -121,7 +121,7 @@ proc countLifts*(): int = COUNT_LIFTS
 
 #[ Crossing Tally ]#
 
-var  #  Gate and count values crossing boundary each way.
+var  #  Guard and count values crossing boundary each way.
   IS_COUNTING_CROSSINGS = false
     ## Say whether anyone reads how many values cross boundary each way.
     ##   Instrument, gated on its reader as `IS_COUNTING_POINTS_READ` is, at same closed cost.
@@ -362,10 +362,10 @@ func directionNormal*(m: Multivector, scale = 0.0): Option[Direction] =
   directionNormal(m, m.isHorizon, scale)
 
 
-type ReadingLine* {.pure.} = enum  ## Name which reads of line hold, after one horizon test.
-  Through  ## Line has weight: its anchor and unit direction were written.
-  Across  ## Horizon line: unit normal of its pencil was written.
-  Nothing  ## Neither read holds.
+type ReadingLine* {.pure.} = enum  ## Define which reads of line hold, after one horizon test.
+  Through  ## Mark line with weight: its anchor and unit direction were written.
+  Across  ## Mark horizon line: unit normal of its pencil was written.
+  Nothing  ## Mark that neither read holds.
 
 
 func readLineInto*(m: Multivector; at: var Position; toward, normal: var Direction): ReadingLine =

@@ -72,19 +72,19 @@ type  #  Define path of help, and one entry of help.
   HelpPath* {.pure.} = enum  ## Define which way of working entries belong to.
     ##   What reader is in middle of when opening help.
     ##     Ordered as reader meets them: drag is what visualiser is for, keys are accelerator.
-    Drag,  ## Building one object out of two by dragging between them.
-    Select,  ## Saying which objects to work on.
-    Menu,  ## What menu beside selection offers.
-    Panel,  ## Panel and buttons above it.
-    Camera,  ## Moving view.
-    Keys,  ## Keyboard.
-    Operations,  ## What every operation in catalogue is called.
+    Drag,  ## Mark building one object out of two by dragging between them.
+    Select,  ## Mark saying which objects to work on.
+    Menu,  ## Mark what menu beside selection offers.
+    Panel,  ## Mark panel and buttons above it.
+    Camera,  ## Mark moving view.
+    Keys,  ## Mark keyboard.
+    Operations,  ## Mark what every operation in catalogue is called.
 
   HelpEntry* = object  ## Define one thing reader can do and what it does.
-    path*: HelpPath  ## Way of working it belongs to, and so tab it appears under.
-    action*: string  ## What reader does.
-    outcome*: string  ## What happens when they do it.
-    is_touch*: bool  ## Whether this is touch way rather than pointer way.
+    path*: HelpPath  ## Name way of working it belongs to, and so tab it appears under.
+    action*: string  ## Say what reader does.
+    outcome*: string  ## Say what happens when they do it.
+    is_touch*: bool  ## Tell whether this is touch way rather than pointer way.
       ##   Both always listed: laptop with touchscreen is one device, and hiding either behind
       ##     guess about hardware leaves reader believing gesture does not exist.
 
@@ -236,7 +236,7 @@ const HELP_ENTRIES* = block:
     HelpSlideSideways,
   )
   add(HelpPath.Camera, HelpWheel, HelpMoveToward)
-  # Say `empty space or a crowd`, not just `with one finger`: finger starting on *lone*.
+  # Say `empty space or a crowd`, not just `with one finger`: finger starting on *lone*
   #   object builds; over several it moves, and zooming in separates them.
   add(HelpPath.Camera, HelpDragEmptyOrCrowd, HelpOrbit, is_touch = true)
   add(HelpPath.Camera, HelpPinch, HelpMoveCloser, is_touch = true)

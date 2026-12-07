@@ -1,4 +1,4 @@
-## Frame whatever is being worked on: point camera so every selected object is in view.
+## Keep whatever is being worked on in frame: point camera so every selected object is in view.
 ##
 ## One rule, applied once per frame by both front-ends rather than at each event, so no
 ## path changing scene has to know camera exists. What it watches, in order:
@@ -68,7 +68,7 @@ type PointerPick* = object  ## Define pick made by pointer, awaiting camera's ai
   ##   Front-end records it beside selection change; `offerAim` consumes it next frame.
   ##   What pointer picked is centred as camera comes in; see `stanceApproaching`.
   ##     Where pointer stood is not held: aim reads object's own anchor, not clicked pixel.
-  handle*: int  ## Object clicked or tapped.
+  handle*: int  ## Name object clicked or tapped.
 
 
 
@@ -789,7 +789,7 @@ proc addLatticesPicked*(
   picked: Selection,
   placed: PlacementsHeld = PlacementsNone(),
 ) =
-  ## Rule lattice on every visible finite plane picked; see `tessellate.addLattice`.
+  ## Draw lattice on every visible finite plane picked; see `tessellate.addLattice`.
   ##   One loop both front-ends' furniture runs, so which plane is ruled is decided once.
   ##   Here rather than in `tessellate`, which holds no scene: selection is what asks.
   ##   `placed` is frame's placements, where caller has them: plane is read as placed, and

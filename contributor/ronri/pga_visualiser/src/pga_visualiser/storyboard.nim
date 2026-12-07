@@ -31,12 +31,12 @@ import ./[boundary, scene, tessellate]
 #[ Type Definitions ]#
 
 type Step* = object  ## Define one scripted construction step.
-  stem*: string  ## File name stem frame after this step is written under.
+  stem*: string  ## Give file name stem frame after this step is written under.
   label*: string  ## Name derived object carries in scene.
-  operation*: Operation  ## Operation applied to operands below.
-  index_first*: int  ## Scene index of left operand.
-  index_second*: int  ## Scene index of right operand; ignored where operation is unary.
-  ink*: Ink  ## Palette index derived object is drawn with.
+  operation*: Operation  ## Name operation applied to operands below.
+  index_first*: int  ## Give scene index of left operand.
+  index_second*: int  ## Give scene index of right operand; ignored where operation is unary.
+  ink*: Ink  ## Give palette index derived object is drawn with.
 
 
 
@@ -71,7 +71,7 @@ const STEPS*: array[11, Step] = [
     operation: Operation.Wedge, index_first: 0, index_second: 4, ink: Ink.Copper),
   Step(stem: "11_attitude_plane_horizon", label: "Ph = att(a ∧ ground)",
     operation: Operation.Attitude, index_first: 14, index_second: 0, ink: Ink.Cobalt),
-]  ## Script of every step, in order.
+]  ## List every step of script, in order.
   ##   Line from two points, plane from that line, then meet, measure and project.
   ##   Closes with attitude taken down to line, then plane, in horizon.
 

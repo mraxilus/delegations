@@ -85,14 +85,14 @@ const  #  Fix reference stance, and bounds of distance, lens, clip and framing.
     ##     every direction `frame` derives collapses.
     ##   Tiny, not small: 1.5 cm at astronomical unit, so object metre wide fills frame.
     ##     Stance, records and transform are all held about view origin, near eye, so
-    ##     doubles and float32 hold this close-up wherever eye stands; see `moveOriginView`.
+    ##     doubles and `float32` hold this close-up wherever eye stands; see `moveOriginView`.
     ##     Near clip is four-hundredth of it, and logarithmic depth spans it to far bound
     ##     millions of units out; suite holds both ends.
     ##   No far bound: nothing downstream needs ceiling.
     ##     Clip planes are fractions of orbit distance (`FACTOR_CLIP_NEAR`,
     ##     `FACTOR_CLIP_FAR`), so frustum keeps shape, and grid bounds own line count
     ##     (`tessellate.CELLS_GRID_HALF_MAX`).
-    ##     What degrades far out is float32 in what stands far from eye: object million
+    ##     What degrades far out is `float32` in what stands far from eye: object million
     ##     units from it carries under tenth of unit, which is invisible at that reach.
   DEGREES_FIELD_OF_VIEW_LEAST* = 10.0
     ## Bound how narrow vertical field of view may be set, through `fieldOfViewHeld`.
@@ -106,7 +106,7 @@ const  #  Fix reference stance, and bounds of distance, lens, clip and framing.
     ##   Depth buffer takes fragment's logarithm (`depthClip`), so projective depth only
     ##   clips, and slack costs nothing.
     ##   Not `(far + near)/(far - near)` at stars' reach: GPU rounding clips stars within two ulps.
-    ##   Suite reads flattened float32 matrix for farthest star and dome at four orbit
+    ##   Suite reads flattened `float32` matrix for farthest star and dome at four orbit
     ##   distances and holds margin over half of this.
   FACTOR_CLIP_FAR* = 20.0
     ## Set far bound this many orbit distances out, or at scene's reach where farther.
@@ -162,8 +162,8 @@ const  #  Fix reference stance, and bounds of distance, lens, clip and framing.
 #    Sized so reader crosses useful range in second or two of holding, while still
 #      controllable in short taps.
 const
-  TURN_SECOND* = 1.4  ## Azimuth held arrow turns through per second, in radians.
-  RISE_SECOND* = 1.1  ## Elevation held arrow rises through per second, in radians.
+  TURN_SECOND* = 1.4  ## Set azimuth held arrow turns through per second, in radians.
+  RISE_SECOND* = 1.1  ## Set elevation held arrow rises through per second, in radians.
   FACTOR_DOLLY_SECOND* = 4.0  ## Orbit distance held key scales by per second, dollying out.
     ##   Reciprocal dollies in, so second each way returns exactly.
     ##   Compounded as power of elapsed seconds, never multiplied per frame.
@@ -171,7 +171,7 @@ const
   FACTOR_HASTE* = 4.0  ## Multiply every rate above by this while shift is held.
     ##   Shift means *faster* on every movement key rather than something different on each:
     ##     what Blender, Unity, Unreal and Godot all do.
-  ROLL_SECOND* = 1.4  ## Angle held roll key turns sight axis through per second, in radians.
+  ROLL_SECOND* = 1.4  ## Set angle held roll key turns sight axis through per second, in radians.
     ##   Same rate as `TURN_SECOND`: both are turns of whole view, and reader learns one feel.
 
 #  Fix speed curve key flight accelerates along while movement key is held.
@@ -185,11 +185,11 @@ const
     ##   Sized so tap of quarter second still moves camera about third of that rate,
     ##   while hold of two seconds is at full rate.
   SPEED_CEILING* = 300_000.0
-    ## Cap ship's own speed at this many units per second, however long plus is held.
+    ## Bound ship's own speed at this many units per second, however long plus is held.
     ##   Crosses star field's reach of about 6.5 million units in about 22 seconds, so
     ##   farthest catalogued star is minute away and nothing is unreachable.
   SPEED_FLOOR* = DISTANCE_LIMIT_NEAR
-    ## Floor ship's own speed at this many units per second, however long minus is held.
+    ## Bound ship's own speed from below at this many units per second, however long minus is held.
     ##   Near floor of every distance to pivot each second. Held off zero, so plus climbs back
     ##   from it by factor, as it climbs from anywhere.
   SPEED_LIGHT* = 1.0 / 499.0
@@ -218,26 +218,26 @@ type  #  Define matrix, camera with its frame, and aim, stance and ease that mov
     ##     Pivot is read off sight line at `depth_pivot`.
     ##     Orbit angles are read out rather than stored; see `azimuth` and `elevation`.
     ##     Rotor has no pole, so nothing clamps.
-    origin_view: Position  ## View origin, as world position, that `motor` is held about.
+    origin_view: Position  ## Place view origin, as world position, that `motor` is held about.
       ##   Private: `moveOriginView` and `placed` alone write it, and `originView` reads it.
       ##   World origin until first frame moves it, so camera built from world points reads
       ##     as world reads.
-    motor*: Motor  ## Rigid motion carrying reference stance to this one, about view origin.
+    motor*: Motor  ## Carry reference stance to this one by rigid motion, about view origin.
       ##   Reference stance places eye at view origin, facing `FORWARD_REFERENCE`,
       ##     with `RIGHT_REFERENCE` across and `UP_REFERENCE` up; see `motorFacing`.
-    depth_pivot: float  ## How far along sight line pivot stands from eye.
+    depth_pivot: float  ## Measure how far along sight line pivot stands from eye.
       ##   Private, and read through `distance`.
       ##     Pivot is derived here where it was stored before, so assignment to it would move
       ##       pivot while eye stood, where it once moved eye while pivot stood.
       ##     Opposite readings of one spelling, so spelling is withdrawn and `dolly`, `dollyTo`
       ##       and `repivotToDepth` say which is meant.
-    degrees_field_of_view*: float  ## Vertical field of view, in degrees.
-    point_taken: Position  ## World point free flight's zoom out reads its reach from.
+    degrees_field_of_view*: float  ## Set vertical field of view, in degrees.
+    point_taken: Position  ## Place world point free flight's zoom out reads its reach from.
       ##   What last zoom took, or pivot where camera was last placed; see `pointTaken`.
       ##     Flight, turns and pans leave it, as they leave what reader zoomed toward.
       ##       Not pivot, which held key carries along: after flight out, zoom out read reach
       ##         home left, and crawled (repository issue 846).
-    reach_near*: float  ## How far nearest drawn object stands ahead of eye, along sight.
+    reach_near*: float  ## Measure how far nearest drawn object stands ahead of eye, along sight.
       ##   Scale frustum and furniture take, in place of distance to pivot; see `scaleLocal`.
       ##     Zero where nothing is drawn ahead, which hands scale back to distance to pivot.
       ##     Stamped by whoever owns scene, once for each frame, from that frame's placements.
@@ -245,15 +245,15 @@ type  #  Define matrix, camera with its frame, and aim, stance and ease that mov
       ##       What reader turned away from is not drawn, and scale read off it would follow that.
 
   FrameCamera* = object  ## Define orthonormal directions of camera's own axes.
-    axis_right*: Direction  ## Unit direction of view's +x.
-    axis_up*: Direction  ## Unit direction of view's +y.
-    forward*: Direction  ## Unit direction eye looks along.
+    axis_right*: Direction  ## Give unit direction of view's +x.
+    axis_up*: Direction  ## Give unit direction of view's +y.
+    forward*: Direction  ## Give unit direction eye looks along.
 
   SphereWorld* = object  ## Define bound of world points by centre and radius.
     ##   What selection means to camera framing it: everything finite it was asked to show
     ##     sits inside, so distance fitting sphere fits every one.
-    centre*: Position  ## Point orbit should turn about.
-    radius*: float  ## How far furthest object stands from `centre`. Zero for one point.
+    centre*: Position  ## Place point orbit should turn about.
+    radius*: float  ## Measure how far furthest object stands from `centre`. Zero for one point.
 
   CameraAim* = object  ## Define what camera has been asked to bring into view.
     ##   Not stance: *requirement*, derived from geometry alone and nothing about where camera
@@ -265,8 +265,8 @@ type  #  Define matrix, camera with its frame, and aim, stance and ease that mov
     ##       several fit.
     ##     Horizon object is only direction, drawn fixed to eye, so camera turns to face
     ##       along it and leaves pivot and distance alone.
-    sphere*: Option[SphereWorld]  ## Finite objects to frame, or none where there are none.
-    is_bound_by_fitted*: bool  ## Whether `sphere` is over objects that have to *fit* alone.
+    sphere*: Option[SphereWorld]  ## Bound finite objects to frame, or none where there are none.
+    is_bound_by_fitted*: bool  ## Tell whether `sphere` is over objects that have to *fit* alone.
       ##   Point and finite plane are drawn at size camera does not set, so each fits inside
       ##     centred box.
       ##   Line is drawn out to horizon and has only to cross it.
@@ -274,19 +274,19 @@ type  #  Define matrix, camera with its frame, and aim, stance and ease that mov
       ##     Otherwise line whose support stands hundred units away drags view off point
       ##       beside it.
       ##   Where nothing has to fit (lines alone) sphere falls back to their support points.
-    heading*: Option[Direction]  ## Direction of horizon points to face, or none.
+    heading*: Option[Direction]  ## Give direction of horizon points to face, or none.
       ##   Merged where several were asked for: sum of unit directions is nearest thing to
       ##     one facing two stars.
       ##   Binds two degrees of freedom: star has to be on screen, so sight has to come
       ##     within centred box's own half-angle of it.
-    normal_crossing*: Option[Direction]  ## Normal of horizon lines' great circle, or none.
+    normal_crossing*: Option[Direction]  ## Give normal of horizon lines' great circle, or none.
       ##   Horizon line is drawn as whole great circle, and seeing it means that circle
       ##     crossing frame, which binds one degree of freedom rather than two.
       ##     Circle crosses centred box exactly where sight stands within that box's half-angle
       ##       of that circle's own plane; see `framing.holdHorizon`.
       ##   Merged as headings are, and kept apart from them.
       ##     Point is stricter, so where both were asked for point is what binds.
-    centroid_sum*: Option[Multivector]  ## Middle of same finite objects `sphere` is over.
+    centroid_sum*: Option[Multivector]  ## Locate middle of same finite objects `sphere` is over.
       ##   Carried as sum algebra makes it out of, rather than as place.
       ##     Sum's weight is how many places it is middle of, and `centroid` reads mean
       ##       straight out: division reading point out *is* averaging.
@@ -305,12 +305,12 @@ type  #  Define matrix, camera with its frame, and aim, stance and ease that mov
     ##     nothing it carried.
     ##     Four turntable numbers carry no roll: rolling and then framing snapped view upright.
     ##     `stanceFacing` builds one from eye and pivot.
-    origin*: Position  ## Origin `motor` is held about, as world position.
+    origin*: Position  ## Place origin `motor` is held about, as world position.
       ##   Camera's view origin where stance was read off camera, and world origin where it
       ##     was stored; see `stanceWorld`.
       ##   Zero by default, so stance built from world points reads as world reads.
-    motor*: Motor  ## Rigid motion carrying reference stance to this one, about `origin`.
-    distance*: float  ## Eye's distance to pivot.
+    motor*: Motor  ## Carry reference stance to this one by rigid motion, about `origin`.
+    distance*: float  ## Measure eye's distance to pivot.
 
   CameraTween* = object  ## Define ease carrying camera from where it was toward its goal.
     ##   Eased over `duration`, so camera jumping to freshly built object is followed rather
@@ -318,32 +318,32 @@ type  #  Define matrix, camera with its frame, and aim, stance and ease that mov
     ##     Repivoting captures wherever tween had reached as new start (see `aimAt`), which lets
     ##       goal moving every frame (staged geometry of open edit session) read as one chase.
     ##   Empty until something aims it.
-    goal*: Option[CameraAim]  ## What camera is watching, or has settled on.
+    goal*: Option[CameraAim]  ## Name what camera is watching, or has settled on.
       ##   None only while nothing is aimed at all.
       ##   *Requirement*, not stance: derived from selected geometry alone, so re-offer
       ##     compares equal every frame.
       ##     Ignore rule in `aimAt` and standing-offer rule in `abandon` both rest on it.
       ##       Where ease ends is kept separately below.
-    destination*: CameraStance  ## Where ease ends.
+    destination*: CameraStance  ## Mark where ease ends.
       ##   Goal resolved against camera as it stood when goal was armed.
       ##     See `framing.stanceFor` and `framing.offerAim`.
       ##   Meaningless while `goal` is none; set beside it and never alone.
-    is_arrived*: bool  ## Whether `destination` has been reached.
+    is_arrived*: bool  ## Tell whether `destination` has been reached.
       ##   Set once ease runs out, stopping `advance` writing camera from then on.
       ##     Caller offering same goal every frame must not keep holding camera there, or
       ##       user's own orbit, pan and dolly are overridden.
       ##   `goal` is kept rather than cleared, so same offer is recognised as delivered instead
       ##     of re-arming ease.
-    started*: float  ## Clock reading `goal` was last set or repivoted at.
-    duration*: float  ## Seconds ease takes, end to end.
-    stance_from*: CameraStance  ## Where current ease began.
-    progress_last*: float  ## Eased progress `advance` last carried camera to.
+    started*: float  ## Record clock reading `goal` was last set or repivoted at.
+    duration*: float  ## Count seconds ease takes, end to end.
+    stance_from*: CameraStance  ## Mark where current ease began.
+    progress_last*: float  ## Record eased progress `advance` last carried camera to.
       ##   What next step is measured from once reader holds camera; see `is_yielded`.
-    is_yielded*: bool  ## Whether reader has taken camera mid-ease; see `abandon`.
+    is_yielded*: bool  ## Tell whether reader has taken camera mid-ease; see `abandon`.
       ##   Ease then carries pivot alone, by each frame's own share of its path, and way round
       ##     and distance stay reader's.
-    is_adopting*: bool  ## Whether next offer takes its aim as delivered; see `adoptNext`.
-    revision_offered*: int  ## `Selection.revision` last offer was made for.
+    is_adopting*: bool  ## Tell whether next offer takes its aim as delivered; see `adoptNext`.
+    revision_offered*: int  ## Record `Selection.revision` last offer was made for.
       ##   Revision changed since is pick, by list as by pointer, and `framing.offerAim` reads
       ##     eye for line only then; same selection offered again reads pivot.
 
@@ -356,7 +356,7 @@ func at*(matrix: Matrix4; row, column: int): float = matrix.elements[4*column+ro
 
 
 func flattened*(matrix: Matrix4): array[16, float32] =
-  ## Copy matrix into float32 in GPU's own order, for uniform upload on either front-end.
+  ## Copy matrix into `float32` in GPU's own order, for uniform upload on either front-end.
   for index in 0..15: result[index] = float32(matrix.elements[index])
 
 
@@ -886,7 +886,7 @@ func lookCarrying*(camera: var Camera; held, under: Direction) =
 
 
 func radiusHeld*(camera: Camera; width, height: int; reach_selection: float): float =
-  ## Size sphere about pivot that finger's orbit holds.
+  ## Scale sphere about pivot that finger's orbit holds.
   ##   Selection's own reach from pivot, so what is picked follows finger over its extent;
   ##   no smaller than `FRACTION_HELD_CANVAS` of short side at pivot's depth, so single
   ##   point still gives finger something to hold; inside `FRACTION_HELD_INSIDE` of
@@ -1708,7 +1708,7 @@ func release*(tween: var CameraTween) =
 
 
 func abandon*(tween: var CameraTween) =
-  ## Hand camera to reader mid-ease, and let pivot alone finish arriving.
+  ## Yield camera to reader mid-ease, and let pivot alone finish arriving.
   ##   For path turning or scaling camera about pivot it already has: orbit, look, roll,
   ##   plain dolly, keys, and selection's wheel, right drag and two fingers; see
   ##   `interaction.yieldOrHalt`. Reader wins way round and distance outright, and `advance`

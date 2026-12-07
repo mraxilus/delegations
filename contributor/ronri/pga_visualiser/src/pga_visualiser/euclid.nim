@@ -40,7 +40,7 @@ type  #  Define Euclidean position and direction, frame of plane, and angle of r
 
   FramePlane* = object  ## Define orthonormal pair of directions spanning plane.
     axis_first*, axis_second*: Direction
-    normal*: Direction  ## Unit direction perpendicular to plane; same as `directionNormal(m)`.
+    normal*: Direction  ## Give unit direction perpendicular to plane; same as `directionNormal(m)`.
 
   RingAngle* = tuple[cos_angle, sin_angle: float]
     ## Define one entry of fixed ring of angles: cosine and sine caller weights two arms by.
@@ -69,14 +69,14 @@ func `==`*(d, e: Direction): bool {.error:
 #   Same float operations in same order, so results stay bit-identical.
 #   Cost: three statements where one constructor named each field.
 func `+`*(p: Position, d: Direction): Position {.noinit.} =
-  ## Offset position by direction.
+  ## Move position by direction.
   result.x = p.x + d.x
   result.y = p.y + d.y
   result.z = p.z + d.z
 
 
 func `-`*(p: Position, d: Direction): Position {.noinit.} =
-  ## Offset position against direction.
+  ## Move position against direction.
   result.x = p.x - d.x
   result.y = p.y - d.y
   result.z = p.z - d.z

@@ -70,41 +70,41 @@ import ./[boundary, camera, euclid, motors, neighbourhood, objects, scene, starf
 
 type  #  Define role, body, moon and system of arrangement, and its scale.
   Role* {.pure.} = enum  ## Define what object in arrangement is.
-    Sun,  ## Body at system's own centre.
-    Planet,  ## Body ringing its sun.
-    Moon,  ## Body ringing planet.
-    Derived,  ## Anything joined or taken attitude of: every line, every plane.
+    Sun,  ## Mark body at system's own centre.
+    Planet,  ## Mark body ringing its sun.
+    Moon,  ## Mark body ringing planet.
+    Derived,  ## Mark anything joined or taken attitude of: every line, every plane.
 
   SolBody* = object  ## Define one body of modelled solar system.
-    name*: string  ## What it is called, also label it carries in scene.
-    role*: Role  ## What kind of body it is.
-    distance*: float  ## How far it really stands from Sol, in astronomical units.
-    kilometres_radius*: float  ## Real mean radius, in kilometres; see `radiusDrawn`.
+    name*: string  ## Say what it is called, also label it carries in scene.
+    role*: Role  ## Say what kind of body it is.
+    distance*: float  ## Measure how far it really stands from Sol, in astronomical units.
+    kilometres_radius*: float  ## Give real mean radius, in kilometres; see `radiusDrawn`.
 
   SolMoon* = object  ## Define one real moon of modelled solar system.
-    name*: string  ## What it is called, also label it carries in scene.
-    parent*: int  ## Which entry of `SOL` it rings.
-    kilometres_orbit*: float  ## Real semi-major axis about that parent, in kilometres.
-    kilometres_radius*: float  ## Real mean radius, in kilometres; see `radiusDrawn`.
-    inclination*: float  ## Real inclination of its orbit to its reference plane, in degrees.
-    node*: float  ## Real longitude of its ascending node on that plane, in degrees.
-    pole_ascension*: float  ## Right ascension of reference plane's pole, in degrees, J2000.
-    pole_declination*: float  ## Declination of reference plane's pole, in degrees, J2000.
+    name*: string  ## Say what it is called, also label it carries in scene.
+    parent*: int  ## Say which entry of `SOL` it rings.
+    kilometres_orbit*: float  ## Give real semi-major axis about that parent, in kilometres.
+    kilometres_radius*: float  ## Give real mean radius, in kilometres; see `radiusDrawn`.
+    inclination*: float  ## Give real inclination of its orbit to its reference plane, in degrees.
+    node*: float  ## Give real longitude of its ascending node on that plane, in degrees.
+    pole_ascension*: float  ## Give right ascension of reference plane's pole, in degrees, J2000.
+    pole_declination*: float  ## Give declination of reference plane's pole, in degrees, J2000.
 
   System* = object  ## Define where one system stands and which way its ring is spun.
-    reach*: float  ## How far its sun stands from `POSITION_ORRERY`, in world units.
-    toward*: Direction  ## Which way it lies from that centre, unit, in ecliptic frame.
-    spin*: float  ## Where first planet stands on its ring, in radians.
+    reach*: float  ## Measure how far its sun stands from `POSITION_ORRERY`, in world units.
+    toward*: Direction  ## Say which way it lies from that centre, unit, in ecliptic frame.
+    spin*: float  ## Set where first planet stands on its ring, in radians.
 
   ScaleOrrery* {.pure.} = enum
-    ## Name how deep into catalogue one build of arrangement reaches.
+    ## Define how deep into catalogue one build of arrangement reaches.
     ##   Three sizes of same scene, not three scenes: Sol entire, then real stars outward,
     ##   then four objects in horizon, truncated at different depth.
     ##   They exist to be *benchmarked against each other*, so cost of change reads as
     ##   slope.
-    Nearest  ## Sol entire, and about dozen of its nearest real neighbours.
-    Neighbourhood  ## Default everywhere: scene worth looking at, quick to build.
-    Catalogue  ## Load case, two handles short of pool.
+    Nearest  ## Mark Sol entire, and about dozen of its nearest real neighbours.
+    Neighbourhood  ## Mark default everywhere: scene worth looking at, quick to build.
+    Catalogue  ## Mark load case, two handles short of pool.
 
 
 
@@ -149,7 +149,7 @@ const  #  Fix origin, units and ecliptic of arrangement, and Sol's bodies and mo
     SolBody(name: "saturn", role: Role.Planet, distance: 9.58, kilometres_radius: 58_232.0),
     SolBody(name: "uranus", role: Role.Planet, distance: 19.20, kilometres_radius: 25_362.0),
     SolBody(name: "neptune", role: Role.Planet, distance: 30.05, kilometres_radius: 24_622.0),
-  ]  ## One system modelling real one: ours, to scale.
+  ]  ## Describe one system modelling real one: ours, to scale.
     ##   Distances are real semi-major axes in astronomical units, and are radii planets
     ##   ring Sol at: one unit is one astronomical unit.
     ##   Sol and eight planets, nothing else: moons are table of own, since moon's
@@ -221,7 +221,7 @@ const  #  Fix origin, units and ecliptic of arrangement, and Sol's bodies and mo
     SolMoon(name: "nereid", parent: 8, kilometres_orbit: 5_513_800.0,
       kilometres_radius: 170.0, inclination: 5.1, node: 319.5,
       pole_ascension: ASCENSION_POLE_ECLIPTIC, pole_declination: DECLINATION_POLE_ECLIPTIC),
-  ]  ## Major named satellites of modelled system, real semi-major axes and radii in km,
+  ]  ## List major named satellites of modelled system, real semi-major axes and radii in km,
     ##   real orbit orientation.
     ##   Major ones, not all: some three hundred are known, most unnamed rocks.
     ##     These are ones reader recognises, stated here so what is drawn is what is written

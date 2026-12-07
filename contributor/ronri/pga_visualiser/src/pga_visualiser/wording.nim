@@ -58,7 +58,7 @@ const RUNES_LABEL_MOST* = 24
 #[ Keys ]#
 
 type Wording* = enum
-  ## Name one piece of shown text, by what it is and where reader meets it.
+  ## Define name of one piece of shown text, by what it is and where reader meets it.
   ##   First word is kind: `Tip` for tooltip, `Name` for words control itself wears, `Note`
   ##   for sentence shown in place, `Help` for cell of help table, which is fragment reader
   ##   reads across row rather than sentence or label.

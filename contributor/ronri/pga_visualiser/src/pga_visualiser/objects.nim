@@ -36,9 +36,9 @@ static:
 
 type  #  Define kind of geometry k-vector stands for.
   Kind* {.pure.} = enum  ## Define geometry k-vector stands for in 4D RGA.
-    Point,  ## Grade 1.
-    Line,  ## Grade 2.
-    Plane,  ## Grade 3.
+    Point,  ## Mark grade 1.
+    Line,  ## Mark grade 2.
+    Plane,  ## Mark grade 3.
 
 
 
@@ -98,7 +98,7 @@ func isRounding*(m: Multivector, scale: float): bool =
 
 #[ Classification Tally ]#
 
-var  #  Gate and count classifications, and horizon tests of watched multivector.
+var  #  Guard and count classifications, and horizon tests of watched multivector.
   IS_COUNTING_KINDS = false
     ## Say whether anyone reads how many times `kindInto` classifies multivector.
     ##   Mutable global because it is instrument, as `boundary.IS_COUNTING_POINTS_READ` is:
