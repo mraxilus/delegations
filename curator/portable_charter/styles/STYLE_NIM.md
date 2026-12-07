@@ -41,7 +41,7 @@ that it spells, as (VI.9).
   - `init…`: a constructor of a value at runtime, and `new…` never appears;
   - `to<Target>`: a change of representation, with its subject first.
 - A boolean opens with `is_`, `as_`, `should_`, `found_` or `has_`, since a local is in snake
-  case (V.4). A mode passes as a named argument (`as_weight = true`). A predicate is `is…`.
+  case (V.4). A mode passes as a named argument (`as_net = true`). A predicate is `is…`.
 - The entry block of a program is `when isMainModule:`. It holds no binding, and calls
   `proc main` (V.10).
 
@@ -68,10 +68,10 @@ that it spells, as (VI.9).
   (VIII.3):
 
   ```nim
-  # TODO: Cache unitized forms by revision, not once per draw.
-  #   Expected: draw loop skips one division per object (unmeasured).
+  # TODO: Cache totals by revision, not once per report.
+  #   Expected: report loop skips one sum per invoice (unmeasured).
   #   Cost: one more cache that each restore must invalidate (II.6).
-  #   Evidence needed: frame time before and after, on largest scene.
+  #   Evidence needed: report time before and after, on largest batch.
   ```
 
 ## Form
@@ -98,7 +98,7 @@ that it spells, as (VI.9).
 - Pragmas are a list that the language does not order (X.10). The pragmas without an argument
   come first, then those with one.
 - The block of one configuration is `when` (X.11).
-- A parameter with a literal default states no type (`as_exclusions = false`). A default from a
+- A parameter with a literal default states no type (`as_drafts = false`). A default from a
   named constant states its type, and a field always states its type.
 
 ## Idioms
@@ -143,8 +143,8 @@ that it spells, as (VI.9).
   for an early exit, so never end with `return result`. Put `*` on each intentional export, and
   on nothing else.
 - **Calls:** use the dotted call where the first argument is plainly the subject
-  (`b.toDigits.toFlags`). Use a prefix call for `define…`, `emit…` and a type conversion, as
-  `Grade(x)` and never `x.Grade`. A dotted call that is a whole statement drops its outer
+  (`amount.toCents.toText`). Use a prefix call for `define…`, `emit…` and a type conversion, as
+  `Cents(x)` and never `x.Cents`. A dotted call that is a whole statement drops its outer
   brackets where its one argument is a call, as `result.add Step(n)`. So does one whose argument
   is an expression in brackets.
 - **Targets:** on the C backend, a `let` of an object copies it, and `lent` and `var` are
@@ -166,8 +166,14 @@ that it spells, as (VI.9).
 
 ## Worked example
 
-The example below follows each rule of form of `AGENTS.md` and of this file. Both stubs pass
-under testament on Nim 2.4.2. Copy its shape, and not its domain.
+The example below follows each rule of form of `AGENTS.md` and of this file. With Nim 2.4.2 on
+`PATH`, this command passes both stubs:
+
+```sh
+testament pattern 'tests/test_*.nim'
+```
+
+Copy its shape, and not its domain.
 
 `src/ring.nim`:
 

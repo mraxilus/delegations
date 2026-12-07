@@ -62,9 +62,9 @@ that it spells, as (VI.9).
   - `to<Target>`: a change of representation, with its subject first.
 - A boolean opens with `is_`, `as_`, `should_`, `found_` or `has_`, since a local is in snake
   case (V.4). A mode is a field of an object of options, which each call names
-  (`{ as_weight: true }`). A predicate is `is…`, since it is a callable.
+  (`{ as_net: true }`). A predicate is `is…`, since it is a callable.
 - JavaScript reads each Unicode letter of a name as written, so a variable that an equation names
-  takes its glyph, as `𝐦` (III.5). TypeScript overloads no operator, so each operator of the
+  takes its glyph, as `𝐱` (III.5). TypeScript overloads no operator, so each operator of the
   notation is its named method, and the header table maps each glyph to it (III.1, III.2).
 - The entry block of a program is `if (import.meta.main) {`, at the end of the module that
   defines `main`. It holds no binding, and calls `main()` (V.10).
@@ -88,10 +88,10 @@ that it spells, as (VI.9).
   (VIII.3):
 
   ```ts
-  // TODO: Cache unitized forms by revision, not once per draw.
-  //   Expected: draw loop skips one division per object (unmeasured).
+  // TODO: Cache totals by revision, not once per report.
+  //   Expected: report loop skips one sum per invoice (unmeasured).
   //   Cost: one more cache that each restore must invalidate (II.6).
-  //   Evidence needed: frame time before and after, on largest scene.
+  //   Evidence needed: report time before and after, on largest batch.
   ```
 
 ## Form
@@ -216,7 +216,7 @@ Copy its shape, and not its domain. Beside the files below, `.gitignore` holds `
   "version": "0.1.0",
   "description": "Advance steps around a ring of a fixed count of steps.",
   "private": true,
-  "license": "LicenseRef-Prosperity-3.0.0",
+  "license": "LicenseRef-Proprietary",
   "type": "module",
   "engines": {
     "node": "22.23.5",

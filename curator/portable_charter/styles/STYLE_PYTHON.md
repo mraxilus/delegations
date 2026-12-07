@@ -68,9 +68,9 @@ that it spells, as (VI.9).
     `new…` never appears;
   - `to<Target>`: a change of representation, with its subject first.
 - A boolean opens with `is_`, `as_`, `should_`, `found_` or `has_`, since a local is in snake
-  case (V.4). A mode is a parameter after `*`, which each call must name (`as_weight=True`). A
+  case (V.4). A mode is a parameter after `*`, which each call must name (`as_net=True`). A
   predicate is `is…`, since it is a callable.
-- Python folds each identifier by NFKC (PEP 3131), so `𝐦` and `m` name one binding. Python also
+- Python folds each identifier by NFKC (PEP 3131), so `𝐱` and `x` name one binding. Python also
   spells no operator in Unicode. So each name is ASCII, as `ruff check` holds, and the header
   table keeps each glyph of the notation (III.1, III.5).
 - The entry block of a program is `if __name__ == "__main__":`. It holds no binding, and calls
@@ -95,10 +95,10 @@ that it spells, as (VI.9).
   (VIII.3):
 
   ```python
-  # TODO: Cache unitized forms by revision, not once per draw.
-  #   Expected: draw loop skips one division per object (unmeasured).
+  # TODO: Cache totals by revision, not once per report.
+  #   Expected: report loop skips one sum per invoice (unmeasured).
   #   Cost: one more cache that each restore must invalidate (II.6).
-  #   Evidence needed: frame time before and after, on largest scene.
+  #   Evidence needed: report time before and after, on largest batch.
   ```
 
 ## Form
@@ -222,7 +222,7 @@ Copy its shape, and not its domain. Beside the files below, `.python-version` ho
 name = "ring"
 version = "0.1.0"
 description = "Advance steps around a ring of a fixed count of steps."
-license = "LicenseRef-Prosperity-3.0.0"
+license = "LicenseRef-Proprietary"
 requires-python = "==3.15.2"
 dependencies = []
 

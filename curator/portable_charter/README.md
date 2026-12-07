@@ -56,8 +56,9 @@ A change that the core does not carry, such as a rule of coordination, needs ste
 ## Status
 
 The core and its styles name no source, no version and no date, so each copy stands alone
-(`PROVENANCE.md`, The core and the style). Every ring law of the Nim example is
-verified by exhaustive enumeration, in both ring sizes. The Python and TypeScript examples passed
-their gates outside this repository (`PROVENANCE.md`, Python style and TypeScript style).
-The `Ported` row names the stamp of the root files that the core distils, as they stand. Unreviewed
-by a human.
+(`PROVENANCE.md`, The core and the style). Each state of them is a commit of this repository, and
+`git log -- curator/portable_charter/PORTABLE_CHARTER.md curator/portable_charter/styles` lists each
+one. Every ring law of the Nim example is verified by exhaustive enumeration, in both ring sizes.
+The Python and TypeScript examples passed their gates outside this repository (`PROVENANCE.md`,
+Python style and TypeScript style). The `Ported` row names the stamp of the root files that the core
+distils, as they stand. Unreviewed by a human.
