@@ -167,6 +167,8 @@ stays the column and the span of the notice, so each caller builds a notice as b
   sets `column` and `span`, so the list would hold the primary span a second time.
 - Cost: a span lies on the line of the finding alone. So a sentence that opened on an earlier
   line shows no marker where it opened.
+- Cost: a span that lies wholly under the primary span shows no `┄`. Its label still prints at
+  its column, under a marker of the primary.
 - Verified by `suites/test_report.nim`: each pair of a primary span and one more span inside a
   line of 6 runes. It also holds a width of zero, and a span past the end of the line. It holds
   the left and the right cut of the window, and the label of the primary span.
@@ -216,9 +218,7 @@ as after a path.
 - The sentence counts files by path alone, so a source that is no file counts no file. A row of
   `auto` names the source by its name.
 - The caller gives the line and the column, as before. A tool that holds a byte offset finds them
-  in its own text.
-- Rejected: a byte offset in the notice, which the renderer turns into a line and a column. The
-  renderer would then need the whole text, where it reads one line now.
+  in its own text. The ruling reads two ways here, and Open questions holds the other reading.
 - Cost: a name that the tool gives in brackets prints in two pairs. Where a finding names a path
   too, the name shows nowhere.
 - Verified by `suites/test_report.nim`: the location in both forms, a path beside a name, the
@@ -240,3 +240,7 @@ as after a path.
 - Should the line form give the items of `expect`? A key such as `expect_items` could hold them,
   with a line break between two items, which `quoted` escapes.
   - The question waits on a tool that reads the items from a pipe.
+- Should the renderer find the line and the column from a byte offset? The ruling says "line and
+  column from the bytes, as now", and the design of ricysoho on #1124 lets each renderer find
+  them. The notice would then hold the offset and the whole text, where it holds one line now.
+  - The question waits on a ruling of the Architect, as D2 of #1236.
