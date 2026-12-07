@@ -77,9 +77,15 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   WRAPPED_LEAST = 10
     ## jdice lo traji cmalu klani be lo linji poi pagbu re linji bu'u `WIDTH_WRAPPED`
     ##   .i `IX.3` cu cpedu ri
+  TEXT_SE_TAG = "mi se klama fe do"
+    ## pa sumti poi zo fe cu lidne ke'a gi'e zvati le pamoi stuzi be zo klama to `#1186` toi
+    ##   .i zo fe cu punji zo do le remoi stuzi be lu se klama li'u
   PLACES_LEAST = 30
     ## jdice lo traji cmalu klani be lo sumti poi jarco le cmene be le stuzi be vo'a
     ##   .i le sumti cu zvati le selci'a pe le cipra be lo klesi .e lo stuzi
+    ##   .i `IX.3` cu cpedu ri
+  TAGS_LEAST = 4
+    ## jdice lo traji cmalu klani be lo tcita pe `FA` poi jarco le namcu be pa stuzi
     ##   .i `IX.3` cu cpedu ri
   HOLDERS_LEAST = 4
     ## jdice lo traji cmalu klani be lo linji poi vasru zo viska ne'i `TEXT_RELATIVE`
@@ -311,6 +317,11 @@ proc meaningAt(bar: int): string =
   ##   .i va'o lo nu `data-n` cu ponse le klesi be le linji kei dunda lo kunti selci'a
   let label = labelAt(bar)
   if label == $LESSON_KIND[Category(current().bars[bar].category)].lojban: "" else: label
+
+
+func isNumber(label: string): bool =
+  ## jdice lo du'u `label` cu namcu pa stuzi po'o mu'u `x3` to `#1186` toi
+  label.split(" · ").allIt(it.len >= 2 and it[0] == 'x' and it[1..^1].allCharsInSet(Digits))
 
 
 func isPlace(label: string): bool =
@@ -691,6 +702,14 @@ proc runSuite() {.async.} =
   expectThat LABELS_LOJBAN.allIt(it in namesDrawn()), "bars take Lojban names of places"
   expectThat shown("#status") == "1 jufra · no srera", "status is Lojban"
   expectThat attributed("#status", "title").startsWith("6 valsi"), "counts of status are Lojban"
+  # pa sumti poi pa tcita pe `FA` cu lidne ke'a cu jarco le jbocme be le stuzi po'o to `#1186` toi
+  drawn(cstring(TEXT_TAG).toModel(true), none((int, int, bool)))
+  await settled()
+  expectThat labelAt(barInnermost(Category.Tagged, wordAt("fi"))) == "x3" and
+      labelAt(barInnermost(Category.Sumti, wordAt("zarci"))) == described("klama", 3).get,
+      "tag of FA names number in Lojban, and its sumti Lojban name of place"
+  drawn(cstring(TEXT_CLL).toModel(true), none((int, int, bool)))
+  await settled()
   discard DOCUMENT.querySelector("[data-language=\"en\"]").click()
   expectThat attributed(".page", "lang") == "en" and $stored() == "en",
       "English button gives English back"
@@ -932,11 +951,11 @@ proc runSuite() {.async.} =
         (Category.Clause, wordAt("poi"), "", "poi"),
         (Category.Abstraction, wordAt("nu"), "", "nu"),
         (Category.Selbri, wordAt("nu"), "", "selbri"),
-        (Category.Tagged, wordAt("fi"), "", "tcita sumti"),
+        (Category.Tagged, wordAt("fi"), "x3", "tcita sumti"),
         (Category.Sumti, wordAt("mi"), "x1 seer", "sumti"),
         (Category.Sumti, wordAt("ke'a"), "x2 seen thing", "sumti"),
         (Category.Sumti, wordAt("lo"), "x1 big thing", "sumti"),
-        (Category.Sumti, wordAt("zarci"), "x3 origin", "sumti"),
+        (Category.Sumti, wordAt("zarci"), "origin", "sumti"),
         (Category.Free, wordAt("coi"), "", "zifre"),
         (Category.Number, wordAt("pa"), "", "namcu")]
     viska = wordAt("viska")
@@ -944,8 +963,8 @@ proc runSuite() {.async.} =
   for (category, first, place, role) in labeled:
     let bar = barInnermost(category, first)
     expectThat bar >= 0 and labelAt(bar) == (if place.len > 0: place else: role),
-        "sumti names its place, and each other bar its role: " & role & ", " & place & ", " &
-        labelAt(bar)
+        "sumti names its place, tag of FA its number, and each other bar its role: " & role &
+        ", " & place & ", " & labelAt(bar)
   # va'o lo nu no da cu se cuxna kei pa sumti po'o cu jarco le cmene be le stuzi be vo'a
   let bars_named = ($barsNamed("#editor")).split(' ')
   for k in 0..<current().bars.len:
@@ -1011,26 +1030,53 @@ proc runSuite() {.async.} =
 
   # ro linji poi na sumti cu jarco le klesi be vo'a to `#1186` toi
   #   .i pa sumti cu jarco le cmene be le stuzi be vo'a .a le klesi be vo'a
+  #   .i pa tcita pe `FA` cu jarco le namcu be le stuzi
+  #   .i le sumti poi le tcita cu lidne ke'a cu jarco le cmene be le stuzi po'o
   #   .i se ki'u bo no linji cu jarco lo selci'a be lo valsi
-  var places_checked = 0
-  for text in @[TEXT_RELATIVE, TEXT_STRUCTURE, TEXT_NUMBER, TEXT_BAI, TEXT_VOCATIVE, TEXT_TAG] &
-      @TEXTS_HELD:
+  var (places_checked, tags_checked) = (0, 0)
+  for text in @[TEXT_RELATIVE, TEXT_STRUCTURE, TEXT_NUMBER, TEXT_BAI, TEXT_VOCATIVE, TEXT_TAG,
+      TEXT_SE_TAG] & @TEXTS_HELD:
     drawn(cstring(text).toModel(true), none((int, int, bool)))
     await settled()
-    for k, bar in current().bars:
+    let model = current()
+    proc isSplit(k: int): bool =
+      ## jdice lo du'u le linji `k` cu tcita pe `FA` gi'e jarco le namcu be pa stuzi
+      k >= 0 and Category(model.bars[k].category) == Category.Tagged and
+          $model.words[model.bars[k].first].gloss == "FA" and labelAt(k).isNumber
+    for k, bar in model.bars:
       let
         category = Category(bar.category)
         role = $LESSON_KIND[category].lojban
+      if k.isSplit:
+        let inner = toSeq(0..<model.bars.len).filterIt(model.bars[it].parent == k and
+            Category(model.bars[it].category) == Category.Sumti)
+        expectThat inner.len == 1 and not labelAt(inner[0]).isPlace and
+            (labelAt(k) & " " & labelAt(inner[0])).isPlace,
+            "tag of FA names number of place, and its sumti name of place alone: " & text &
+            ", " & labelAt(k)
+        inc tags_checked
+        inc places_checked
+        continue
       if category != Category.Sumti or labelAt(k) == role:
         expectThat labelAt(k) == role,
-            "bar names its role where it is no sumti: " & text & ", " & role & ", " & labelAt(k)
+            "bar names its role where it is no sumti or tag of place: " & text & ", " & role &
+            ", " & labelAt(k)
         continue
+      if bar.parent.isSplit: continue
       expectThat labelAt(k).isPlace,
           "sumti names its place, or else its role: " & text & ", " & labelAt(k)
       inc places_checked
   expectThat places_checked >= PLACES_LEAST,
       "sumti that name their place meet floor: " & $places_checked
-  ended "Each sumti names its place or its role, and each other bar its role and no gloss"
+  expectThat tags_checked >= TAGS_LEAST, "tags of FA that name number meet floor: " & $tags_checked
+  # le namcu cu du le stuzi be le brivla
+  #   .i se ki'u bo zo fe cu jarco `x1` ne'i `TEXT_SE_TAG`
+  drawn(cstring(TEXT_SE_TAG).toModel(true), none((int, int, bool)))
+  await settled()
+  expectThat labelAt(barInnermost(Category.Tagged, wordAt("fe"))) == "x1" and
+      labelAt(barInnermost(Category.Sumti, wordAt("do"))) == "goer",
+      "tag after se names place of brivla, and its sumti name of that place"
+  ended "Each sumti names its place or its role, tag of FA its number, and each other bar its role"
 
   # `Alt+←` .e `Alt+→` cu cuxna lo pagbu poi zvati le re mlana be le se cuxna
   drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))

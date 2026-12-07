@@ -88,7 +88,8 @@ suite "Internal: Editor":
       check not isShortcut(action, shortcut.code, shortcut.is_alt, true, false)
       check not isShortcut(action, shortcut.code, shortcut.is_alt, false, true)
 
-  test "Place takes its English name, or its Lojban name, after its number in brivla":
+  test "Place takes its English name, or its Lojban name, after its number in brivla, and each " &
+      "part stands alone":
     check labeled(Language.English, 2, "klama", some("destination")) == "x2 destination"
     check labeled(Language.Lojban, 2, "klama", some("destination")) == "x2 le se klama"
     for language in Language:
@@ -99,6 +100,8 @@ suite "Internal: Editor":
             label = labeled(language, place, "klama", name)
           checkpoint $language & " x" & $place & ": " & label
           check label == "x" & $place & (if word.isSome: " " & word.get else: "")
+          check numbered(place) == "x" & $place  # `#1186`
+          check called(language, place, "klama", name) == word  # `#1186`
 
   test "Sumti names its place in converted selbri, then in brivla, in both languages":
     check filled(Language.English, 1, 2, "se klama", "klama", some("destination")) ==
