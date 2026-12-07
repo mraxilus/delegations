@@ -98,6 +98,7 @@ const  #  TODO: Document.
     ## Spell table and sentence that mock prints, as ruled on #1127.
   COUNT_PAIRS_SPAN = 21 * 21
     ## Count pairs of primary and second span inside line of 6 runes: 21 spans each.
+  COUNT_ITEMS_MAX = 60  ## Bound lists verbose wrap is walked over, so lists span several lines.
 
 
 func bare(text: string): string =
@@ -438,6 +439,11 @@ suite "Optional parts":
     check past.render(Form.Terminal).splitLines[^2 .. ^1] == @[
       "       │ ─ ┄", "       │   end"
     ]  # column past end stands one rune past line, as primary does
+    let inside = Notice(
+      path: "a.nim", line: 1, column: 2, rule: "r", summary: "s", source: some("ab"),
+      spans_secondary: @[Span(column: 1)],
+    )
+    check inside.render(Form.Terminal).splitLines[^1] == "       │ ┄─"  # width zero inside line
 
 
   test "each label takes its own line, in order finding gives spans, and unlabelled span none":
@@ -483,6 +489,10 @@ suite "Optional parts":
         path: "a.nim", line: 1, column: 101, span: 100, rule: "r", summary: "s",
         source: some("x".repeat(100) & "y".repeat(100) & "z".repeat(100)),
       )
+      beyond = Notice(
+        path: "a.nim", line: 1, column: 1, rule: "r", summary: "s", source: some("x".repeat(81)),
+        spans_secondary: @[Span(column: 83)],
+      )
     check right.render(Form.Terminal).splitLines[^3 .. ^1] == @[
       "     1 │ …" & "x".repeat(20) & "y" & "z".repeat(59) & "…",
       "       │ " & ' '.repeat(21) & "─" & ' '.repeat(48) & "┄".repeat(11),
@@ -492,6 +502,7 @@ suite "Optional parts":
       "     1 │ …" & "x".repeat(20) & "y".repeat(60) & "…",
       "       │ " & ' '.repeat(21) & "─".repeat(60),
     ]  # primary of 100 runes stops at right edge of window
+    check beyond.render(Form.Terminal).splitLines[^1] == "       │ ─"  # past cut end, no marker
 
 
   test "second span marks nothing beside finding of no column, or where it names no column":
@@ -572,9 +583,9 @@ suite "Optional parts":
 
 
   test "verbose list wraps under value at 80 runes, each item once and in order, never cut":
-    # Domain: lists of 1 to 60 items of 1 to 12 runes, then item longer than line, and items
-    #   that blank would hide.
-    for count in 1 .. 60:
+    # Domain: lists of 1 to `COUNT_ITEMS_MAX` items of 1 to 12 runes, then list that fills line
+    #   exactly, item longer than line, and items that blank would hide.
+    for count in 1 .. COUNT_ITEMS_MAX:
       let
         items = toSeq(1 .. count).mapIt("w".repeat(1 + it * 7 mod 12))
         notice = Notice(rule: "r", summary: "s", expected: some("x"), expected_items: items)
@@ -584,6 +595,14 @@ suite "Optional parts":
       for line in listed:
         check line.startsWith(' '.repeat(10)) and line[10] != ' '  # under value of `expect`
         check line.runeLen <= 80
+      for i in 0 ..< listed.high:
+        check (listed[i] & " " & listed[i+1].strip.split(' ')[0]).runeLen > 80  # wraps only full
+    let full = Notice(
+      rule: "r", summary: "s", expected: some("x"),
+      expected_items: @["w".repeat(34), "w".repeat(34)],
+    )
+    check full.render(Form.Terminal, is_verbose = true).splitLines[^1] ==
+      ' '.repeat(10) & "w".repeat(34) & ", " & "w".repeat(34)  # line of 80 runes stays whole
     let long = Notice(
       rule: "r", summary: "s", expected: some("x"), expected_items: @["a", "b".repeat(90), "c"]
     )
