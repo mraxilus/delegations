@@ -26,7 +26,7 @@ from std/strutils import find, join, multiReplace, parseEnum, replace, splitWhit
 
 import ../ricysoho/[grammar, layers, names, prose, stream]
 from ../ricysoho/nif import spelling, toNif
-from ../ricysoho/places import toPlaces
+from ../ricysoho/places import toConverted, toPlace, toPlaces
 from ../ricysoho/tanru import Reading, Refusal, readWord
 import ./[editor, lessons, samples_layers]
 from ./draw import nil
@@ -106,11 +106,17 @@ type  # lo klesi pe le se tcidu pe le papri
     basis*: int  ## le krinu be lo nu le sumti cu zvati le stuzi to `places.Basis` toi
     name*: cstring  ## le glico cmene be le stuzi to `names.nim` toi
 
+  ConvertedView* = object  ## pa brivla poi lo cmavo be `SE` cu galfi ke'a to `places.Converted` toi
+    first*: int  ## le stuna'u pe le bartu cmavo be `SE`
+    head*: int  ## le stuna'u pe le brivla
+    conversions*: seq[int]  ## lo stuzi poi lo cmavo be `SE` cu galfi ke'a ta'i le porsi
+
   Model* = object  ## lo se tcidu pe pa selci'a
     text*: cstring
     words*: seq[Word]
     bars*: seq[BarView]
     places*: seq[PlaceView]  ## ro stuzi poi pa sumti cu zvati ke'a
+    converted*: seq[ConvertedView]  ## ro brivla poi lo cmavo be `SE` cu galfi ke'a
     is_placed*: bool
       ## le se tcidu cu tcidu le stuzi
       ##   .i va'o lo nu na go'i kei no linji cu ponse lo cmene be lo stuzi
@@ -399,6 +405,9 @@ proc toModel*(text: cstring, is_placed = false, is_structured = false): Model =
         place: found.place, position: found.position, unit_first: found.unit.first,
         unit_last: found.unit.last, basis: ord(found.basis), name: cstring(
           namePlace(reading.occurrences[found.head].toSpoken, found.place).get(NAME_NONE)))
+  for found in (if is_placed: reading.toConverted else: @[]):
+    result.converted.add ConvertedView(first: found.first, head: found.head,
+        conversions: found.conversions)
   if reading.tree.stop.isSome:
     # le gerna cu sisti bu'u le pamoi valsi pe pa pagbu .a le fanmo be le selci'a
     let stop = reading.tree.stop.get
@@ -475,8 +484,16 @@ func tagBar(model: Model, found: PlaceView): Option[int] =
   some(parent)
 
 
+func conversions(model: Model, word: int): seq[int] =
+  ## lo stuzi poi lo cmavo be `SE` cu galfi ke'a pe le brivla `word` to `CLL 9.4` toi
+  ##   .i lo kunti liste va'o lo nu no cmavo be `SE` cu galfi le brivla
+  for found in model.converted:
+    if found.head == word: return found.conversions
+
+
 proc placeNames(model: Model): seq[cstring] =
   ## le cmene be ro linji poi pa sumti ke'a cu zvati pa stuzi ne'i le bridi to `isBridiPlace` toi
+  ##   .i ro namcu cu namcu le stuzi be le selbri poi lo cmavo be `SE` cu galfi ke'a to `D3 b` toi
   ##   .i pa tcita pe `FA` cu ponse le namcu be le stuzi to `#1186` toi
   ##   .i le sumti poi le tcita cu lidne ke'a cu ponse le cmene be le stuzi po'o
   ##   .i lo drata linji cu ponse lo kunti selci'a
@@ -491,11 +508,12 @@ proc placeNames(model: Model): seq[cstring] =
         spoken = $model.words[found.head].spoken
         tag = model.tagBar(found)
       if tag.isNone:
-        shown[bar.get].add labeled(LANGUAGE_SHOWN, found.place, spoken, found.placeName)
+        shown[bar.get].add labeled(LANGUAGE_SHOWN, found.position, found.place, spoken,
+            found.placeName)
         continue
       # le namcu .e le cmene be le stuzi cu zvati re linji to `#1186` toi
       #   .i se ki'u bo le cmene be le stuzi cu se jarco pa roi ne'i pa linji be lo linji
-      shown[tag.get].add numbered(found.place)
+      shown[tag.get].add numbered(found.position)
       let word = called(LANGUAGE_SHOWN, found.place, spoken, found.placeName)
       if word.isSome: shown[bar.get].add word.get
     # pa sumti poi lidne pa valsi be `COI` .a `DOI` cu cmene le se tavla to `CLL 6.64` toi
@@ -1106,32 +1124,37 @@ proc acted(action: Action)
 proc tabled(view: View, sheet: JsObject, index: int) =
   ## jmina le liste be ro stuzi be le brivla po'u le valsi `index` le ctuca
   ##   .i ro linji pe le liste cu cusku pa stuzi .e lo sumti poi zvati ke'a
+  ##   .i le liste cu porsi ja'i le selbri poi lo cmavo be `SE` cu galfi ke'a to `D3 b` toi
+  ##   .i ku'i ro cmene cu cmene lo stuzi be le brivla
   ##   .i le linji cu cusku `NotSaid` va'o lo nu no sumti cu zvati le stuzi
   ##   .i lo nu cuxna pa linji cu cuxna le sumti
   let
     model = view.model
     spoken = $model.words[index].spoken
     names = namesPlaces(spoken)
+    conversions = model.conversions(index)
   var count = names.len
+  for conversion in conversions: count = max(count, conversion)
   for found in model.places:
-    if found.head == index: count = max(count, found.place)
+    if found.head == index: count = max(count, max(found.place, found.position))
   if count == 0: return
   let table = spanned("table", "places")
   table.append spanned("caption", "heading", said(Caption.Here)).voiced
-  for place in 1 .. count:
+  for position in 1 .. count:
     let
+      place = conversions.toPlace(position)
       row = created("tr")
       name = if LANGUAGE_SHOWN == Language.Lojban: spoken.described(place)
         elif place <= names.len: some(names[place - 1]) else: none(string)
       cell = spanned("td", "name", cstring(name.get("")))
-    row.attribute("data-place", cstring($place))
-    row.append spanned("th", "", cstring("x" & $place))
+    row.attribute("data-place", cstring($position))
+    row.append spanned("th", "", cstring(numbered(position)))
     row.append cell.voiced
     var
       fillers: seq[string]
       bar = none(int)
     for found in model.places:
-      if found.head != index or found.place != place: continue
+      if found.head != index or found.position != position: continue
       let text = $model.text.slice(model.words[model.firstTagged(found)].s,
           model.words[found.last].e)
       if text notin fillers: fillers.add text
@@ -2157,6 +2180,13 @@ func shifted*(model: Model, low, high: int, inserted: cstring, text: cstring): M
     moved.unit_first = index[found.unit_first]
     moved.unit_last = index[found.unit_last]
     result.places.add moved
+  # pa brivla cu stali le cmavo be `SE` va'o lo nu ro valsi pe ke'a cu stali
+  for found in model.converted:
+    if [found.first, found.head].anyIt(it notin 0 ..< index.len or index[it] < 0): continue
+    var moved = found
+    moved.first = index[found.first]
+    moved.head = index[found.head]
+    result.converted.add moved
 
 
 func sentenceAt(model: Model, word: int): int =

@@ -1,13 +1,16 @@
 ## facki lo stuzi poi ro sumti cu zvati ke'a ne'i lo selbri to `D1 b` pe `#1172` toi
 ##   .i pa stuzi cu du lo namcu pe pa sumti be pa brivla ja'i lo liste
 ##
-##   |------------|--------------------------------------------------------------------------------|
-##   | lo cmene   | lo smuni                                                                       |
-##   |------------|--------------------------------------------------------------------------------|
-##   | `Basis`    | lo krinu be lo nu pa sumti cu zvati pa stuzi                                   |
-##   | `Place`    | pa sumti .e pa stuzi poi le sumti cu zvati ke'a                                |
-##   | `toPlaces` | ro stuzi poi lo sumti pe lo se tcidu cu zvati ke'a                             |
-##   |------------|--------------------------------------------------------------------------------|
+##   |---------------|-----------------------------------------------------------------------------|
+##   | lo cmene      | lo smuni                                                                    |
+##   |---------------|-----------------------------------------------------------------------------|
+##   | `Basis`       | lo krinu be lo nu pa sumti cu zvati pa stuzi                                |
+##   | `Converted`   | pa brivla .e ro cmavo be `SE` poi galfi le stuzi be ke'a                    |
+##   | `Place`       | pa sumti .e pa stuzi poi le sumti cu zvati ke'a                             |
+##   | `toConverted` | ro brivla poi lo cmavo be `SE` cu galfi ke'a ne'i lo se tcidu               |
+##   | `toPlace`     | le stuzi pe le brivla poi pa stuzi pe le selbri cu mintu ke'a               |
+##   | `toPlaces`    | ro stuzi poi lo sumti pe lo se tcidu cu zvati ke'a                          |
+##   |---------------|-----------------------------------------------------------------------------|
 ##
 ## ni'o lo sumti poi na se tcita cu zvati lo stuzi ja'i le porsi to `CLL 9.2` toi
 ##   .i va'o lo nu no sumti cu zvati le pamoi stuzi ca lo nu le selbri cu se tcidu kei le pamoi
@@ -42,7 +45,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, strutils]
+import std/[options, sequtils, strutils]
 
 import ./[grammar, prose, selmaho]
 
@@ -68,6 +71,13 @@ type  # lo klesi pe lo stuzi
       ## le pamoi valsi .e le romoi valsi pe le pagbu poi `position` cu stuzi ke'a
       ##   .i le pagbu cu vasru le brivla .e ro cmavo be `SE` poi galfi ke'a
     basis*: Basis
+
+  Converted* = object  ## pa brivla .e ro cmavo be `SE` poi galfi le stuzi be ke'a to `CLL 9.4` toi
+    first*: int  ## lo stuna'u pe le bartu cmavo be `SE` ne'i `occurrences`
+    head*: int  ## lo stuna'u pe le brivla ne'i `occurrences`
+    conversions*: seq[int]
+      ## lo stuzi poi lo cmavo be `SE` cu galfi ke'a .e le pamoi stuzi
+      ##   .i lo bartu cu pamoi
 
   Span = tuple[first, last: int]  ## le pamoi valsi .e le romoi valsi pe pa sumti
 
@@ -191,11 +201,12 @@ func heads(reading: ReadingMarked, node: Node, conversions: seq[int],
   for i in kids: result.add reading.heads(node.children[i], conversions, outer)
 
 
-func defined(head: Head, position: int): int =
+func toPlace*(conversions: seq[int], position: int): int =
   ## le stuzi pe le brivla ja'i lo liste poi `position` pe le selbri cu mintu ke'a
+  ##   .i `conversions` cu du lo stuzi poi lo cmavo be `SE` cu galfi ke'a
   ##   .i le bartu cmavo be `SE` cu galfi pu le drata to `CLL 9.4` toi
   result = position
-  for conversion in head.conversions:
+  for conversion in conversions:
     if result == 1: result = conversion elif result == conversion: result = 1
 
 
@@ -264,7 +275,7 @@ func added(places: var seq[Place], reading: ReadingMarked, state: State, keha: O
   ##       stuzi ji'a
   for term in state.terms:
     for head in state.heads:
-      let place = head.defined(term.position)
+      let place = head.conversions.toPlace(term.position)
       places.add Place(first: term.span.first, last: term.span.last, head: head.word, place: place,
           position: term.position, unit: head.unit, basis: term.basis)
       if keha.isSome and reading.isKeha(term.span):
@@ -346,7 +357,7 @@ func bridi(places: var seq[Place], reading: ReadingMarked, sentence: Node,
     if clause.isNone or leaf.part == Part.Seltau or leaf.isFilled(1): continue
     for head in leaf.heads:
       places.add Place(first: clause.get.first, last: clause.get.last, head: head.word,
-          place: head.defined(1), position: 1, unit: head.unit, basis: Basis.Presumed)
+          place: head.conversions.toPlace(1), position: 1, unit: head.unit, basis: Basis.Presumed)
 
 
 func linked(places: var seq[Place], reading: ReadingMarked, unit: Node, keha: Option[Span]) =
@@ -365,7 +376,8 @@ func describedBy(places: var seq[Place], reading: ReadingMarked, span: Span, hol
   for i in holder.picked(["selbri"], false):
     for head in reading.heads(holder.children[i], @[]):
       places.add Place(first: span.first, last: span.last, head: head.word,
-          place: head.defined(1), position: 1, unit: head.unit, basis: Basis.Description)
+          place: head.conversions.toPlace(1), position: 1, unit: head.unit,
+          basis: Basis.Description)
 
 
 func described(places: var seq[Place], reading: ReadingMarked, sumti: Node) =
@@ -428,3 +440,23 @@ func toPlaces*(reading: ReadingMarked): seq[Place] =
   ##   .i lo jgena poi le gerna cu sisti bu'u ke'a cu ponse no stuzi
   ##   .i ku'i lo jgena poi ri vasru ke'a cu ponse lo stuzi
   result.visited(reading, reading.tree, (-1, -1), none(Span), none(Span), false)
+
+
+func convertedAll(converted: var seq[Converted], reading: ReadingMarked, node: Node) =
+  ## jmina ro brivla poi pa cmavo be `SE` ne'i `node` cu galfi ke'a `converted`
+  ##   .i le bartu cmavo be `SE` cu se tcidu pu ro drata gi'e jmina ro le drata
+  ##   .i se ki'u bo pa brivla cu se jmina pa roi po'o
+  if node.is_terminal: return
+  if node.stop.isNone and node.rule == "tanru-unit-2" and
+      reading.isSelmaho(node.children[0], Selmaho.Se):
+    for head in reading.heads(node, @[]):
+      if converted.allIt(it.head != head.word):
+        converted.add Converted(first: head.unit.first, head: head.word,
+            conversions: head.conversions)
+  for child in node.children: converted.convertedAll(reading, child)
+
+
+func toConverted*(reading: ReadingMarked): seq[Converted] =
+  ## ro brivla poi lo cmavo be `SE` cu galfi le stuzi be ke'a ne'i `reading` to `CLL 9.4` toi
+  ##   .i pa cmavo be `SE` poi lidne pa seltau cu galfi le seltau po'o to `CLL 5.7` toi
+  result.convertedAll(reading, reading.tree)
