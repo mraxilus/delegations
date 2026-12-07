@@ -225,10 +225,12 @@ suite "Internal: Lengths of the drawing":
   test "a length is nought within tolerance of one body, and a reach of none is its point":
     # Article IV.5: zero test of drawing takes radius of one body as its scale, so tolerance grows
     #   with what drawing measures, and reach of nought length takes distance to its one point.
+    #   Each length stands half or twice tolerance off bound, since rounding decides length on it.
     let
       edge = TOLERANCE_ABS * BODY_RADIUS
+      (inside, outside) = (0.5 * edge, 2 * edge)
       (p, q) = ((x: 3.0, y: 4.0), (x: 0.0, y: 0.0))
-    check isNought(edge, BODY_RADIUS) and isNought(-edge, BODY_RADIUS)
-    check not isNought(2 * edge, BODY_RADIUS)
-    check isNoughtSquare(edge^2, BODY_RADIUS^2) and not isNoughtSquare((2 * edge)^2, BODY_RADIUS^2)
+    check isNought(inside, BODY_RADIUS) and isNought(-inside, BODY_RADIUS)
+    check not isNought(outside, BODY_RADIUS)
+    check isNoughtSquare(inside^2, BODY_RADIUS^2) and not isNoughtSquare(outside^2, BODY_RADIUS^2)
     check nearestOn(@[p, p], q) =~ 5.0
