@@ -44,7 +44,8 @@
 ##   `checkHeads` holds head of each line to routes that take it, as Architect ruled: filled where
 ##     route library takes holds line alone, hollow where other route alone holds it, half where
 ##     both hold it, and red where route library takes is wrong at pin. Route shares line of other
-##     route into its box by id in `data-shares`, so two routes never draw one line twice.
+##     route into its box by id in `data-shares`, so two routes never draw one line twice. Share
+##     of route's own line, of line into other box, or of one line twice is finding.
 ##   Cost: line is one route's alone unless some route shares it, so two routes drawing line from
 ##     one cell into one box is finding, and reading holds that line ends on same point.
 ##   `checkNotation` holds each box to notation: box that holds name is finding, alone or beside
@@ -336,10 +337,13 @@ func kindRoute(tag: string): KindRoute =
 
 func place(svg, id: string): Option[int] =
   ## Locate offset where line of map that holds id opens; none where no line holds it.
-  let at = svg.find("id=\"" & id & "\"")
-  if at < 0: return none(int)
-  let opening = svg.rfind('<', last = at)
-  if svg.continuesWith(MARK_LINE, opening): some(opening) else: none(int)
+  let needle = "id=\"" & id & "\""
+  var at = svg.find(needle)
+  while at >= 0:
+    let opening = svg.rfind('<', last = at)
+    if svg.continuesWith(MARK_LINE, opening): return some(opening)
+    at = svg.find(needle, at + 1)
+  none(int)
 
 
 func routes*(svg: string): seq[Route] =
@@ -361,9 +365,9 @@ func routes*(svg: string): seq[Route] =
       route.ends.add points[^1]
       at = svg.find(MARK_LINE, at + 1)
     for id in attribute(tag, ATTRIBUTE_SHARES).splitWhitespace:
-      let place = svg.place(id)
-      if place.isNone: continue
-      let points = points(attribute(svg[place.get..svg.find('>', place.get)], "d"))
+      let opening = svg.place(id)
+      if opening.isNone: continue
+      let points = points(attribute(svg[opening.get..svg.find('>', opening.get)], "d"))
       route.starts.add points[0]
       route.ends.add points[^1]
       route.shares.add id
@@ -765,16 +769,26 @@ func checkRoutes*(svg, suite, path: string): seq[Finding] =
 func checkHeads*(svg, path: string): seq[Finding] =
   ## Hold head of each line to routes that take it, and line two routes take from one cell into
   ##   one box to one drawing that both share.
+  ##   Route shares line of other route into its own box, once.
   let spans = spans(svg)
 
-  # Hold each id route shares to line of map, and gather ids that some route shares.
+  # Hold each id route shares to line of other route, once, and gather ids that some route shares.
   var shared: seq[string]
   for (first, last, tag) in spans:
     if not tag.startsWith(MARK_ROUTE) or spans.around(first).anyIt(it.startsWith(MARK_LEGEND)):
       continue
+    var seen: seq[string]
     for id in attribute(tag, ATTRIBUTE_SHARES).splitWhitespace:
-      let place = svg.place(id)
-      if place.isNone:
+      if id in seen:
+        result.add Finding(
+          path: path,
+          line: svg.row(first),
+          message: "Route shares one line twice; drop second id; got `" & id & "`.",
+        )
+        continue
+      seen.add id
+      let opening = svg.place(id)
+      if opening.isNone:
         result.add Finding(
           path: path,
           line: svg.row(first),
@@ -782,7 +796,14 @@ func checkHeads*(svg, path: string): seq[Finding] =
               "`.",
         )
         continue
-      let owners = spans.around(place.get).filterIt(it.startsWith(MARK_ROUTE))
+      if opening.get > first and opening.get < last:
+        result.add Finding(
+          path: path,
+          line: svg.row(first),
+          message: "Route shares its own line; drop id; got `" & id & "`.",
+        )
+        continue
+      let owners = spans.around(opening.get).filterIt(it.startsWith(MARK_ROUTE))
       if kindRoute(tag) == KindRoute.Taken and owners.len > 0 and
           kindRoute(owners[^1]) != KindRoute.Taken:
         result.add Finding(
@@ -797,7 +818,11 @@ func checkHeads*(svg, path: string): seq[Finding] =
   for (first, last, tag) in spans:
     if not tag.startsWith(MARK_ROUTE) or spans.around(first).anyIt(it.startsWith(MARK_LEGEND)):
       continue
-    let suffix = if attribute(tag, ATTRIBUTE_WRONG).len > 0: SUFFIX_FAIL else: ""
+    let suffix =  # Mark off route library takes is for `checkRoutes` to name.
+      if attribute(tag, ATTRIBUTE_WRONG).len > 0 and kindRoute(tag) == KindRoute.Taken:
+        SUFFIX_FAIL
+      else:
+        ""
     var at = svg.find(MARK_LINE, first)
     while at >= 0 and at < last:
       let
@@ -816,16 +841,25 @@ func checkHeads*(svg, path: string): seq[Finding] =
         )
       at = svg.find(MARK_LINE, at + 1)
 
-  # Hold each line two routes draw from one cell into one box to one drawing that both share.
+  # Hold each line route shares to its own box, and each line two routes draw from one cell into
+  #   one box to one drawing that both share.
   let
     boxes = frames(svg)
     sources = boxes & frames(svg, kind = KindFrame.Cell)
   var drawn: seq[(int, int, int)]  # Hold box, source and route of each line route draws.
   for index, route in routes(svg):
-    let own = route.starts.len - route.shares.len
-    if own == 0: continue
+    if route.ends.len == 0: continue
     let targets = toSeq(0..<boxes.len).filterIt(route.ends[0].isOn(boxes[it]))
     if targets.len == 0: continue
+    let own = route.starts.len - route.shares.len
+    for order, id in route.shares:
+      if route.ends[own + order].isOn(boxes[targets[0]]): continue
+      result.add Finding(
+        path: path,
+        line: route.row,
+        message: "Route shares line that ends on other box; share line into its own box alone, " &
+            "or drop id; got `" & id & "`.",
+      )
     for point in route.starts[0..<own]:
       for source in toSeq(0..<sources.len).filterIt(point.isOn(sources[it])):
         if drawn.anyIt(it[0] == targets[0] and it[1] == source and it[2] != index):
