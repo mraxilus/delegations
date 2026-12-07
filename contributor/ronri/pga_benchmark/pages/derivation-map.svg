@@ -31,12 +31,12 @@
   measures, projections and motion operators. Each block takes the boxes of other blocks in dashed
   boxes above the boxes that they feed, one dashed box for each block that they come from, and
   builds downward. Each box holds the notation of its operator, as Lengyel writes it. Where the book
-  writes a formula alone, the box holds the symbol of the library, or a name where the library has
-  none. Each box takes its own line from each box that its formula uses. Each line carries its
-  formula, and the function that builds its table where it builds one. Solid lines are the routes
-  that the library takes, and dashed lines are routes that a test alone builds. Faded boxes are
-  operators that the library does not hold. A solid faded line is the route that the library intends
-  into such a box, and a dashed faded line is a route that nothing builds.</desc>
+  writes a formula alone, the box holds the symbol of the library, which joins the symbols of the
+  formula in order. Each box takes its own line from each box that its formula uses. Each line
+  carries its formula, and the function that builds its table where it builds one. Solid lines are
+  the routes that the library takes, and dashed lines are routes that a test alone builds. Faded
+  boxes are operators that the library does not hold. A solid faded line is the route that the
+  library intends into such a box, and a dashed faded line is a route that nothing builds.</desc>
 <style>
 .map text { font-family: var(--sans, sans-serif); font-size: 12px; fill: var(--ink-2, #465262); }
 .map .title { font-size: 16px; fill: var(--ink, #16202c); }
