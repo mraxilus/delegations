@@ -42,10 +42,11 @@
 ##     each label stands in some route. Cost: check reads `=` alone, so reading holds that formula
 ##     names each operator route takes line from.
 ##   `checkHeads` holds head of each line to routes that take it, as Architect ruled: filled where
-##     route library takes holds line alone, hollow where other route alone holds it, half where
-##     both hold it, and red where route library takes is wrong at pin. Route shares line of other
-##     route into its box by id in `data-shares`, so two routes never draw one line twice. Share
-##     of route's own line, of line into other box, or of one line twice is finding.
+##     main path holds line alone, as route library takes or intends, hollow where route of test
+##     or route nothing builds holds it alone, half where two routes share it, and red where route
+##     library takes is wrong at pin. Route shares line of other route into its box by id in
+##     `data-shares`, so two routes never draw one line twice. Share of route's own line, of line
+##     into other box, or of one line twice is finding.
 ##   Cost: line is one route's alone unless some route shares it, so two routes drawing line from
 ##     one cell into one box is finding, and reading holds that line ends on same point.
 ##   `checkNotation` holds each box to notation: box that holds name is finding, alone or beside
@@ -89,9 +90,9 @@ type  # Define boxes of map, and operations and library state they stand for.
     Intended = "intended"  ## Mark route library intends into box it lacks; nothing builds it yet.
     Faded = "faded"  ## Mark route nothing builds.
   Head* {.pure.} = enum  ## Define arrow head of line, by routes that take it.
-    Filled = "map-arrow"  ## Mark line route library takes holds alone.
-    Open = "map-arrow-open"  ## Mark line other route alone holds.
-    Half = "map-arrow-half"  ## Mark line route library takes and other route both hold.
+    Filled = "map-arrow"  ## Mark line main path holds alone: route library takes or intends.
+    Open = "map-arrow-open"  ## Mark line route of test, or route nothing builds, holds alone.
+    Half = "map-arrow-half"  ## Mark line two routes share.
   KindFrame* {.pure.} = enum  ## Define which rectangles of map frames read.
     Box = "box"  ## Mark box, which line may reach.
     Cell = "cell"  ## Mark cell of dashed box, which line may leave.
@@ -828,7 +829,7 @@ func checkHeads*(svg, path: string): seq[Finding] =
       let
         line = svg[at..svg.find('>', at)]
         head =
-          if kindRoute(tag) != KindRoute.Taken: Head.Open
+          if kindRoute(tag) notin {KindRoute.Taken, KindRoute.Intended}: Head.Open
           elif attribute(line, "id") in shared: Head.Half
           else: Head.Filled
         expected = "url(#" & $head & suffix & ")"
