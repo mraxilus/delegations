@@ -266,8 +266,12 @@ and the shared allowance. This section adds only what differs for a curator.
    not a package, so it needs no lock. Each pin moves with the pin of `curator/audit`.
 
    Knoller, crier and assayer serve other repositories too. So no rule of any of them reads a
-   detail of this repository, and none needs a checkout of it to build. Koch passes in what a
-   rule needs, as it passes the words of the glossaries.
+   detail of this repository. Koch passes in what a rule needs, as it passes the words of the
+   glossaries.
+
+   Crier needs no checkout of this repository to build. Knoller reaches the umbrella of crier by
+   a relative path. So knoller and assayer build from a clone of the whole repository, as Atlas
+   makes it. A copy of the folder of knoller alone does not build.
 
    `curator/audit/PROVENANCE.md`, Toolchain, says how koch serves every other pin. What koch
    does not serve, `nim r koch list-packages` prints: the packages of koch itself, and those
