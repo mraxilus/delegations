@@ -6,7 +6,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, strutils, unittest]
+import std/[options, sequtils, strutils, unittest]
 
 import ../../src/dance_ontology
 
@@ -35,6 +35,33 @@ func attribute(chunk, name: string): int =
     return 0
   let rest = chunk[at+key.len .. ^1]
   parseInt(rest[0..<rest.find('"')])
+
+
+func halves(picture: string): seq[tuple[start, finish: (int, int), ink: string]] =
+  ## Read each half of compound curve in drawing, in order drawn: where it starts and ends, and
+  ##   its ink.
+  const opens = "<path class=\"arc\" d=\"M"
+  var at = picture.find(opens)
+  while at >= 0:
+    let
+      shuts = picture.find('"', at + opens.len)
+      points = picture[at + opens.len ..< shuts].replace("Q", " ").splitWhitespace.map(parseInt)
+      inked = shuts + "\" style=\"stroke: ".len
+    result.add ((points[0], points[1]), (points[^2], points[^1]),
+                picture[inked ..< picture.find('"', inked)])
+    at = picture.find(opens, shuts)
+
+
+func halfInk(picture: string, here, there: Frame): Option[string] =
+  ## Get ink of half that touches `here`, of curve that joins it to `there`.
+  ##   Curve is drawn as two halves in turn, from one end to other.
+  let found = picture.halves
+  for at in countup(0, found.high - 1, 2):
+    let (first, second) = (found[at], found[at + 1])
+    if first.start == centreFrame(here) and second.finish == centreFrame(there):
+      return some(first.ink)
+    if first.start == centreFrame(there) and second.finish == centreFrame(here):
+      return some(second.ink)
 
 
 
@@ -289,11 +316,12 @@ suite "Internal: The drawing":
           far = compoundSide(a, b)
         check near.isSome and far.isSome
         check near.get != far.get
-        # Both inks are on drawing, and neither is quiet ink that would
-        # say line belongs to no arm at all.
-        for side in [near.get, far.get]:
-          let ink = (if side == Side.Left: "var(--left" else: "var(--right")
-          check picture.contains("class=\"arc\" d=\"M") and picture.contains(ink)
+        # Half that touches each end carries arm that acts travelling into that end, and
+        #   neither is quiet ink that would say line belongs to no arm at all.
+        #   Read from that half, since whole picture holds both inks wherever any line is drawn:
+        #     law over whole picture held with two halves swapped, read 2026-12-07.
+        check picture.halfInk(a, b) == some(armColour(near.get))
+        check picture.halfInk(b, a) == some(armColour(far.get))
 
 
   test "every frame's name has a plate to keep the lines off it":
