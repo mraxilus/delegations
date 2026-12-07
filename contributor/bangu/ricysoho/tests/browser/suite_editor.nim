@@ -68,12 +68,13 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
       (Category.Bridi, "djuno", "you before know"),
       (Category.Bridi, "prami", "me before and during and after love 1st idea"),
       (Category.Bridi, "klama", "me come"), (Category.Bridi, "cadzu", "you walk car"),
-      (Category.Tagged, "pi'o", ""), (Category.Bridi, "xunre", "each red"),
+      (Category.Tagged, "pi'o", ""), (Category.Bridi, "xunre", ""),
       (Category.Bridi, "barda", "12th big"),
       (Category.Bridi, "dunda", "it-1 before give 1 apple you")]
     ## le klesi .e pa valsi .e le cmene be pa linji pe `TEXT_PHRASE`
     ##   .i le linji cu traji lo ka cmalu ne'i ro linji be le klesi poi vasru le valsi
     ##   .i zo ja'a .e lo cmavo be `MOI` poi na lidne pa namcu cu jmina no selci'a
+    ##   .i pa namcu valsi poi lidne pa cmavo be `MOI` gi'e na namcu lerfu cu jmina no selci'a
     ##   .i pa cmavo be `BAI` poi pa cmavo be `SE` cu lidne ke'a cu jmina no selci'a
     ##   .i lo kunti selci'a cu sinxa lo nu le linji cu ponse le cmene be pa linji poi ke'a vasru
   TEXT_LONG = "ca le zi cerni mi viska la .maikl. noi damva'u bu'u le panka ne'i le cmalu " &
