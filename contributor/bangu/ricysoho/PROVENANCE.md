@@ -3818,10 +3818,9 @@ ni'o **pa nu cenba le ni ganra be le se ciska cu vimcu no se cuxna**
 ni'o **le papri po'u `pages/editor.html` cu jarco le stuzi poi ro sumti cu zvati ke'a to `D1 a` pe
     `#1172` toi**
   .i ro linji pe lo sumti poi zvati pa stuzi pe le bridi cu ponse le cmene be le stuzi
-  .i ro linji poi na sumti gi'e na du lo tcita pe `FA` cu jarco le klesi be vo'a to `#1186` toi
-      Verified by `browser/suite_editor.nim`.
-  .i se ki'u bo no linji cu jarco lo selci'a be lo valsi
-  .i lo selci'a be lo valsi pe lo linji cu se cuxna no da ki'u lo nu ri na sampu to `#1186` toi
+  .i pa tanru cu jarco le selci'a be ro pagbu be vo'a Verified by `browser/suite_editor.nim`.
+  .i zo se cu jmina no selci'a ki'u lo nu ri galfi le stuzi gi'e na galfi le smuni
+  .i pa jorne valsi cu jmina le romoi valsi be le selci'a be vo'a
   .i pa tcita pe `FA` cu jarco le namcu be le stuzi mu'u `x3` to `#1186` toi
       Verified by `browser/suite_editor.nim`.
   .i le sumti poi le tcita cu lidne ke'a cu jarco le cmene be le stuzi po'o mu'u `origin`
@@ -3831,9 +3830,10 @@ ni'o **le papri po'u `pages/editor.html` cu jarco le stuzi poi ro sumti cu zvati
   .i pa sumti poi zvati re stuzi cu jarco re cmene Verified by `browser/suite_editor.nim`.
   .i le tcita cu jarco re namcu ta'i le porsi be le cmene
   .i le namcu cu du le stuzi be le brivla Verified by `browser/suite_editor.nim`.
-  .i se ki'u bo zo fe pe lu mi se klama fe do li'u cu jarco `x1`
   .i lo drata tcita cu jarco le klesi be vo'a po'o Verified by `browser/suite_editor.nim`.
-  .i va'o lo nu no da cu se cuxna kei pa sumti .a pa tcita pe `FA` po'o cu jarco pa cmene
+  .i ro drata linji cu jarco le klesi be vo'a ki'u lo nu lo selci'a be lo valsi cu na sampu
+      Verified by `browser/suite_editor.nim`.
+  .i ca lo nu no da cu se cuxna kei pa sumti .a pa tcita pe `FA` .a pa tanru po'o cu jarco pa cmene
       Verified by `browser/suite_editor.nim`.
   .i ro linji poi vasru le valsi poi se cuxna cu jarco le klesi .a le cmene be vo'a
       Verified by `browser/suite_editor.nim`.
