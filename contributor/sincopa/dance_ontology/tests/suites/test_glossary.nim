@@ -13,16 +13,18 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, options, os, sequtils, strutils, tables, unittest]
+import std/[macros, math, options, os, sequtils, strutils, tables, unittest]
 
 import ../../design/[parts, rules]
 from ../../src/dance_ontology/rotation import nil
 
 
 const
-  GLOSSARY = currentSourcePath().parentDir.parentDir.parentDir / "GLOSSARY.md"
+  ROOT = currentSourcePath().parentDir.parentDir.parentDir
+    ## Locate project, whose sources and documents these laws read.
+  GLOSSARY = ROOT / "GLOSSARY.md"
     ## Locate vocabulary this project agreed, beside its code.
-  REPORT = currentSourcePath().parentDir.parentDir.parentDir / "simulation" / "verdicts.md"
+  REPORT = ROOT / "simulation" / "verdicts.md"
     ## Locate report simulation writes, which is what reader of simulation reads.
   RUNG_AT = {50: "cross", 100: "diamond", 150: "swan"}.toTable
     ## Name glossary's word for each rung of chain, by turns in hundredths.
@@ -98,32 +100,32 @@ func avoided(source: string, terms: openArray[string]): Table[string, seq[string
         result.mgetOrPut(term, @[]).add word.strip.toLowerAscii
 
 
-func literals(source: string): seq[tuple[said: string, next: char]] =
-  ## Read every string literal of Nim source, with character that follows it.
-  ##   Follower tells key of object, which is data, from text page shows: writer
-  ##     of sweep data holds `"him":` as key, and browser reads it back by that
-  ##     name.  Cost: gendered word used as key passes this check, and rename of
-  ##     those keys waits on rewrite of recorded sweeps.
-  var i = 0
-  while i < source.len:
-    if source[i] == '#':
-      while i < source.len and source[i] != '\n': i += 1
-    elif source.continuesWith("\"\"\"", i):
-      let opens = i + 3
-      var shuts = source.find("\"\"\"", opens)
-      if shuts < 0: shuts = source.len
-      result.add (source[opens..<shuts], (if shuts + 3 < source.len: source[shuts+3] else: ' '))
-      i = shuts + 3
-    elif source[i] == '\"':
-      var j = i + 1
-      while j < source.len and source[j] != '\"':
-        if source[j] == '\\': j += 1
-        j += 1
-      result.add (source[i+1..<min(j, source.len)],
-                  (if j + 1 < source.len: source[j+1] else: ' '))
-      i = j + 1
-    else:
-      i += 1
+proc literals(source: string): seq[tuple[said: string, is_key: bool]] {.compileTime.} =
+  ## Read every string literal of Nim source as Nim's own parser reads it, and whether it keys
+  ##   table.
+  ##   Key is data, not text page shows: writer of sweep data holds `"him":` as key, and
+  ##     browser reads it back by that name.  Cost: gendered word used as key passes this
+  ##     check, and rename of those keys waits on rewrite of recorded sweeps.
+  var pending = @[(parseStmt(source), false)]
+  while pending.len > 0:
+    let (node, is_key) = pending.pop
+    if node.kind in {nnkStrLit, nnkRStrLit, nnkTripleStrLit}:
+      result.add (node.strVal, is_key)
+    for at in countdown(node.len - 1, 0):
+      pending.add (node[at], node.kind == nnkExprColonExpr and at == 0)
+
+
+proc saidIn(): seq[tuple[file, said: string, is_key: bool]] {.compileTime.} =
+  ## Read every string literal of every source whose literals reach reader (`SAID_IN`).
+  for directory in SAID_IN:
+    for path in walkDirRec(ROOT / directory):
+      if path.splitFile.ext == ".nim":
+        for (said, is_key) in staticRead(path).literals:
+          result.add (path.extractFilename, said, is_key)
+
+
+const SAID = saidIn()
+  ## Hold every string literal that reaches reader, by file it stands in.
 
 
 func readRungs(report: string): seq[tuple[turns: int, said, facing: string]] =
@@ -207,7 +209,6 @@ suite "Internal: Pages speak of the lead and the follow":
   let
     source = readFile(GLOSSARY)
     rejected = source.avoided(DANCER_TERMS)
-    root = currentSourcePath().parentDir.parentDir.parentDir
 
 
   test "glossary still rejects a gendered word for each dancer":
@@ -226,19 +227,16 @@ suite "Internal: Pages speak of the lead and the follow":
     #   went unread.
     const taken = literals(SAMPLE)
     check taken.mapIt(it.said) == @["step\\", "<g class=\"turn\">", "Cross", "lead", "Swan"]
-    check taken.filterIt(it.next == ':').mapIt(it.said) == @["lead"]
+    check taken.filterIt(it.is_key).mapIt(it.said) == @["lead"]
 
 
   test "no string a page shows says a gendered word":
-    for directory in SAID_IN:
-      for path in walkDirRec(root / directory):
-        if path.splitFile.ext != ".nim": continue
-        for (said, next) in readFile(path).literals:
-          if next == ':': continue  # key of object, read back by that name
-          for word in gendered:
-            if said.toLowerAscii.isSaying(word):
-              checkpoint path.extractFilename & " says `" & word & "`: " & said
-              fail()
+    for (file, said, is_key) in SAID:
+      if is_key: continue  # read back by that name
+      for word in gendered:
+        if said.toLowerAscii.isSaying(word):
+          checkpoint file & " says `" & word & "`: " & said
+          fail()
 
 
   test "no string a page shows names a facing by name glossary replaced":
@@ -247,24 +245,21 @@ suite "Internal: Pages speak of the lead and the follow":
     ##     which no page shows.
     let names = source.replaced(FACING_TERM)
     check names.len > 0
-    for directory in SAID_IN:
-      for path in walkDirRec(root / directory):
-        if path.splitFile.ext != ".nim": continue
-        for (said, _) in readFile(path).literals:
-          for word in names:
-            if said.toLowerAscii.isSaying(word):
-              checkpoint path.extractFilename & " says `" & word & "`: " & said
-              fail()
+    for (file, said, _) in SAID:
+      for word in names:
+        if said.toLowerAscii.isSaying(word):
+          checkpoint file & " says `" & word & "`: " & said
+          fail()
     for name in DOCUMENTS:
       for word in names:
-        if readFile(root / name).toLowerAscii.isSaying(word):
+        if readFile(ROOT / name).toLowerAscii.isSaying(word):
           checkpoint name & " says `" & word & "`"
           fail()
 
 
   test "no page written by hand says a gendered word":
     for name in DOCUMENTS:
-      let said = readFile(root / name).toLowerAscii
+      let said = readFile(ROOT / name).toLowerAscii
       for word in gendered:
         if said.isSaying(word):
           checkpoint name & " says `" & word & "`"
@@ -278,7 +273,6 @@ suite "Internal: Pages name each page by glossary's own word":
   let
     source = readFile(GLOSSARY)
     rejected = source.avoided(PAGE_TERMS)
-    root = currentSourcePath().parentDir.parentDir.parentDir
 
 
   test "glossary still rejects a word for each page":
@@ -292,17 +286,14 @@ suite "Internal: Pages name each page by glossary's own word":
     ##   and no reader reads it.
     ##   Cost: shell of Explorer is not read; its markup names element `app` and script
     ##     `app.js`, and its one line of text is its title.
-    for directory in SAID_IN:
-      for path in walkDirRec(root / directory):
-        if path.splitFile.ext != ".nim": continue
-        for (said, next) in readFile(path).literals:
-          if next == ':' or ' ' notin said: continue  # key, or name of element
-          let words = said.toLowerAscii.replace(RIG_VIEWER, "")
-          for term, rejects in rejected:
-            for word in rejects:
-              if words.isSaying(word):
-                checkpoint path.extractFilename & " calls " & term & " `" & word & "`: " & said
-                fail()
+    for (file, said, is_key) in SAID:
+      if is_key or ' ' notin said: continue  # key, or name of element
+      let words = said.toLowerAscii.replace(RIG_VIEWER, "")
+      for term, rejects in rejected:
+        for word in rejects:
+          if words.isSaying(word):
+            checkpoint file & " calls " & term & " `" & word & "`: " & said
+            fail()
 
 
 
