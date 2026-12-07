@@ -884,7 +884,7 @@ suite "Picking":
     #   what makes *sign* subject, and either alone passes on coin flip.
     for facing in [1.0, -1.0]:
       var scene = initScene()
-      # Three points spanning x = 0. Ordered by `facing`, so two runs differ in.
+      # Three points spanning `x = 0`. Ordered by `facing`, so two runs differ in
       #   nothing but orientation of very same plane.
       let corners = [
         Position(x: 0, y: -3 * facing, z: -3).toMultivector,
@@ -940,8 +940,8 @@ suite "Picking":
 
 
   test "nearer plane wins over a farther one behind it":
-    # Eye sits at (10, 0, 0) looking toward origin along -x, so plane at x=6 stands
-    #   nearer eye (distance 4) than one at x=3 (distance 7).
+    # Eye sits at (10, 0, 0) looking toward origin along `-x`, so plane at `x = 6` stands
+    #   nearer eye (distance 4) than one at `x = 3` (distance 7).
     var scene = initScene()
     let far_plane = (
       Position(x: 3, y: -3, z: -3).toMultivector ∧

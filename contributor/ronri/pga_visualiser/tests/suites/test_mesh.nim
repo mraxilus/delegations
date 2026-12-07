@@ -559,7 +559,7 @@ suite "Mesh":
     #   horizon half million units out (repository issue 930). Here it must stand 0.1 px.
     #   Holds reference alone: no kept check reads shaders' own `float32` arithmetic here.
     const
-      distances_orbit = [1.0e-3, 1.0e-4, 1.0e-5, 1.0e-6]  #  Orbit distances inside body.
+      distances_orbit = [1.0e-3, 1.0e-4, 1.0e-5, 1.0e-6]  #  List orbit distances inside body.
       outs_orbit = [
         Direction(x: 0.3, y: -1.0, z: 0.2), Direction(x: -1.0, y: 0.4, z: 0.5),
         Direction(x: 0.1, y: 0.2, z: 1.0), Direction(x: 0.7, y: 0.7, z: -0.2),
@@ -605,9 +605,9 @@ suite "Mesh":
     #   Holds reference alone; shaders carry same arithmetic and are read by driven check
     #   `driveLineCrossing`.
     const
-      reach_vanishing = 530_000.0  #  Reach orrery draws line to, its farthest star's own distance.
+      reach_vanishing = 530_000.0  #  Set reach orrery draws line to: its farthest star's distance.
       distance_close = 1.0e-7
-        #  Orbit distance of close-up on moon, well over `camera.DISTANCE_LIMIT_NEAR`.
+        #  Set orbit distance of close-up on moon, well over `camera.DISTANCE_LIMIT_NEAR`.
     let
       eye_close = ORIGIN
       forward_close = Direction(x: 1.0, y: 0.0, z: 0.0)
@@ -828,7 +828,7 @@ suite "Mesh":
       samples_views = 256  #  Count views drawn, each with plane, eye and sight of its own.
       spots_side = 25  #  Count spots along each side of view, at centres of equal cells.
       views_crossed_least = 64  #  Bound views whose vanishing line crosses view itself, from below.
-      spots_on_disc_least = 20_000  #  Bound spots landing on disc from below, over every view.
+      spots_on_disc_least = 20_000  #  Bound below how many spots land on disc, over every view.
       tolerance_side = 1.0e-9  #  Allow slack on either test, against `float` rounding alone.
 
     func turn(a, b, c: (float, float)): float =
@@ -947,8 +947,8 @@ suite "Mesh":
       samples_views = 256  #  Count views drawn, each with plane, eye and sight of its own.
       views_ahead_least = 128  #  Bound views with whole rim ahead by `lead_least`, from below.
       lead_least = 1.0e-3
-        #  Bound lead of rim's nearest point ahead of eye from below, over rim's depth swing
-        #    either side of its centre's.
+        #  Bound below lead of rim's nearest point ahead of eye.
+        #    Lead holds over rim's depth swing, either side of its centre's.
         #    Nearer, rim's picture runs toward infinity and `float32` closed form loses precision,
         #      so box may keep sphere's.
       steps_rim = 360  #  Count steps of walk round rim, before search about best of them.

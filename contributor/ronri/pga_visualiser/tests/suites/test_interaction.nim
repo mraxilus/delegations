@@ -408,7 +408,7 @@ suite "Interaction":
     scene.addObject(POINTS[1], "b", Ink.Rose)
     var interaction = Interaction(is_enabled: true)
     interaction.index_hover = some(0)
-    discard interaction.beginDrag(arming = MenuArming.OnDwell, now = 0.0)  # index_source = 0.
+    discard interaction.beginDrag(arming = MenuArming.OnDwell, now = 0.0)  # `index_source = 0`.
     scene.removeObject(0)  # Source vanishes mid-drag -- e.g. removed by another input path.
     interaction.index_hover = some(1)
     let outcome = interaction.endDrag(scene)
@@ -424,7 +424,7 @@ suite "Interaction":
     scene.addObject(POINTS[1], "b", Ink.Rose)
     var interaction = Interaction(is_enabled: true)
     interaction.index_hover = some(0)
-    discard interaction.beginDrag(arming = MenuArming.OnDwell, now = 0.0)  # index_source = 0.
+    discard interaction.beginDrag(arming = MenuArming.OnDwell, now = 0.0)  # `index_source = 0`.
     scene.removeObject(1)
     interaction.index_hover = some(1)  # Still reports now-dead handle as hovered.
     let outcome = interaction.endDrag(scene)

@@ -105,9 +105,9 @@ func generalPlace*(index: int): Position =
 var  #  Hold points in general position, and two disjoint triples of shapes built of them.
   GENERAL_POINTS*: array[COUNT_GENERAL, Multivector]
   GENERAL_FIRST*: array[3, Multivector]  ## List point, line, plane, in grade order.
-  GENERAL_SECOND*: array[3, Multivector]  ## List second such triple, sharing no point with
-    ##   first -- so test walking every ordered pair of shapes crosses two *different*
-    ##   objects even on diagonal.
+  GENERAL_SECOND*: array[3, Multivector]  ## List second such triple, sharing no point with first.
+    ##   Test walking every ordered pair of shapes thus crosses two *different* objects
+    ##     even on diagonal.
     ##   Kept separate from random `POINTS`, `LINES` and `PLANES` above.
     ##     Each of `LINES` is built out of neighbouring `POINTS`, so every one lies on points suite
     ##       would otherwise pair it against.

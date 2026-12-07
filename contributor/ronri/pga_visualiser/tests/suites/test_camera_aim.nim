@@ -443,11 +443,11 @@ suite "Camera Aim":
     #   disc. Stance whose share stands within `slack_share` of bound is left out, since
     #   two grids may part there.
     const
-      share_backdrop = 0.9  #  Bound backdrop at nine tenths of frame, as issue 758 sets it.
+      share_backdrop = 0.9  #  Bound below backdrop's share of frame, as issue 758 sets it.
       count_stances = 96  #  Count stances sampled, at two frames.
-      count_kept_least = 64  #  Bound stances clear of bound from below, so law holds over most.
-      count_side_least = 16  #  Bound stances kept on each side of bound from below.
-      slack_share = 0.03  #  Span band about bound that two grids may disagree in.
+      count_kept_least = 64  #  Bound below how many stances clear bound, so law holds over most.
+      count_side_least = 16  #  Bound below how many stances stand on each side of bound.
+      slack_share = 0.03  #  Set band about bound that two grids may disagree in.
       columns_pick = 48  #  Count columns pick reads share on; rows follow frame's shape.
       seed_stances = 2026_10_25
     proc sharePicked(scene: Scene; camera: Camera; width, height: int): float =
@@ -1532,7 +1532,7 @@ suite "Camera Aim":
         tween.advance(camera, duration * float(step) / 5.0, easeOutCubic)
       tween.is_arrived
 
-    const distances = [9.4e-8, 1.0e-6, 12.0]  #  Dolly in under fit, just past it, opening's.
+    const distances = [9.4e-8, 1.0e-6, 12.0]  #  Dolly to each: under fit, just past it, opening's.
     let centres = [
       Position(x: 1.0, y: 0.0, z: 0.0),
       Position(x: 698390.5004, y: -953804.3279, z: -2043454.915),
@@ -1662,7 +1662,7 @@ suite "Camera Aim":
 
 
   test "a depth spanning a fraction of the frame is read off the lens":
-    # Two units across at half of 45-degree frame: 2/(2*0.5*tan 22.5) = 4.83.
+    # Two units across at half of 45-degree frame: `2/(2*0.5*tan 22.5) = 4.83`.
     let camera = stanceAim(Direction(x: 1, y: 0, z: 0))
     check abs(depthSpanning(2.0, 0.5, camera) - 2.0 / (2.0 * 0.5 * tan(degToRad(22.5)))) < 1.0e-9
     check depthSpanning(0.0, 0.5, camera) == DISTANCE_LIMIT_NEAR
