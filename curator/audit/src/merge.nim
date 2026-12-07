@@ -44,6 +44,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[options, os, sequtils, strutils]
+import ../../crier/src/crier
 from ../../knoller/src/knoller/command import runGit
 import ../../knoller/src/knoller
 import ./[base, checker, compilers, findings, hooks, layout, plan, projects, toolchain, tree]

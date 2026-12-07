@@ -8,8 +8,9 @@
 {.experimental: "strictFuncs".}
 
 import std/[importutils, options, os, osproc, sequtils, sets, strutils, tables, tempfiles, unittest]
+import ../../../crier/src/crier
 import ../../src/knoller/[
-  command, compilers, edits, markers, proofs, purity, report, reports, rewrites, rules, symbols,
+  command, compilers, edits, markers, proofs, purity, reports, rewrites, rules, symbols,
 ]
 from ../../src/knoller/command {.all.} import
   joined, nimblesNearest, Part, resolveMarkers, resolvePures, USAGE

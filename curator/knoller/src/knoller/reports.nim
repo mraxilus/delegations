@@ -56,7 +56,8 @@
 
 import std/[algorithm, options, sequtils, strutils, tables]
 from std/unicode import runeLen
-import ./[report, rules]
+import ../../../crier/src/crier
+import ./rules
 
 export rules
 

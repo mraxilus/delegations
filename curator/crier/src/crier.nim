@@ -9,3 +9,7 @@
 
 when compileOption("profiler"):
   import std/nimprof
+
+import ./crier/report
+
+export report
