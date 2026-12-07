@@ -20,7 +20,8 @@
 ##     part take one pair. Name is Nim type that is no English word, as `seq` (`TYPES_BARE`), or
 ##     identifier file declares in shape no English word takes: `_`, digit after letter, or inner
 ##     capital, so capitals alone take `_` or digit. Dotted name takes backticks where file
-##     declares one of its parts.
+##     declares one of its parts. Backtick span is as `quotes` of `outlines.nim` reads it, so
+##     span that line leaves open runs on to next line of its paragraph (`linesRun`).
 ##   Span stays bare where reader cannot tell it from word: lowercase word, as `sqrt`, capitalised
 ##     word, as `Basis`, enum member alone, and word with letter outside ASCII, i.e. formal
 ##     notation. Citation stays bare, i.e. Markdown file named in capitals alone, as STYLE.md §5,
@@ -238,15 +239,17 @@ func names(source: string): Names =
   result.every = result.every.deduplicate.sorted
 
 
-func masks(text: string): (seq[bool], seq[Span]) =
+func masks(text: string, run: int): (seq[bool], seq[Span]) =
   ## Mark each byte of text that no span reads, i.e. backtick span and quoted text (`quotes` of
-  ##   `outlines.nim`); and read each path in double quotes, as span its quotes hold.
+  ##   `outlines.nim`), where text opens inside span of `run` backticks; and read each path in
+  ##   double quotes, as span its quotes hold.
   var
     masked = newSeq[bool](text.len)
     quoted: seq[Span]
-  for span in text.quotes:
+  for k, span in text.quotes(run):
     for j in span: masked[j] = true
-    if text[span.a] == '"' and span.b > span.a and text[span.b] == '"' and
+    let is_carried = k == 0 and run > 0  # Backtick span of line above, whatever its first byte.
+    if not is_carried and text[span.a] == '"' and span.b > span.a and text[span.b] == '"' and
         text[span.a + 1 ..< span.b].isPath:
       quoted.add Span(kind: KindSpan.Path, first: span.a, after: span.b + 1, is_quoted: true)
   (masked, quoted)
@@ -271,10 +274,11 @@ func words(text: string, masked: seq[bool]): seq[Word] =
     k = after
 
 
-func spans(text: string, names: Names): seq[Span] =
-  ## Read each bare span of text that takes backticks, in order.
+func spans(text: string, names: Names, run: int): seq[Span] =
+  ## Read each bare span of text that takes backticks, in order, where text opens inside span of
+  ##   `run` backticks.
   let
-    (masked, quoted) = text.masks
+    (masked, quoted) = text.masks(run)
     found = text.words(masked)
   result = quoted
   var k = 0
@@ -301,10 +305,11 @@ func spans(text: string, names: Names): seq[Span] =
   result = result.sortedByIt(it.first)
 
 
-func isAligned(text: string): bool =
+func isAligned(text: string, run: int): bool =
   ## Decide whether text holds aligned column: two spaces or more between words, outside
-  ##   backticks and quotes, after no closing mark, comma or semicolon, which space prose.
-  let (masked, _) = text.masks
+  ##   backticks and quotes, after no closing mark, comma or semicolon, which space prose; text
+  ##   opens inside span of `run` backticks.
+  let (masked, _) = text.masks(run)
   var k = 0
   while k < text.len:
     if text[k] != ' ' or masked[k]:
@@ -371,6 +376,24 @@ func wordLast(text: string): string =
   text[text.rfind(' ') + 1 .. ^1]
 
 
+func linesRun(c: Comment): seq[int] =
+  ## Count backticks of span each line of comment opens inside, which line above leaves open
+  ##   (`runOpen` of `outlines.nim`); `0` below line without step, so span ends with paragraph.
+  result = newSeq[int](c.lines.len)
+  let stepless = c.lines.isStepless
+  for i in 1 ..< c.lines.len:
+    if not stepless[i - 1]: result[i] = c.lines[i - 1].text.runOpen(result[i - 1])
+
+
+func linesAligned(c: Comment, runs: seq[int]): seq[bool] =
+  ## Decide of each line of comment whether it is aligned column, or deeper line that continues
+  ##   one, which holds no prose.
+  result = newSeq[bool](c.lines.len)
+  for i, l in c.lines:
+    result[i] = l.text.isAligned(runs[i]) or
+      (i > 0 and result[i - 1] and l.step > c.lines[i - 1].step)
+
+
 func linesCode*(c: Comment): seq[bool] =
   ## Decide of each line of comment whether it holds commented code, which holds no prose: every
   ##   line of `#` comment whose first line stands at even step or reads as code (`isCode`), else
@@ -381,7 +404,8 @@ func linesCode*(c: Comment): seq[bool] =
   if first < 0: return
   if c.lines[first].step mod 2 == 0 or c.lines[first].text.isCode:
     return newSeqWith(c.lines.len, true)
-  for i, l in c.lines: result[i] = l.text.isCode
+  let runs = c.linesRun
+  for i, l in c.lines: result[i] = l.text.isCode(runs[i])
 
 
 func isClosable(text: string): bool =
@@ -456,14 +480,12 @@ func prose(source: string, is_full: bool): seq[Prose] =
     if c.lines.allIt(it.text.strip.len == 0): continue
     let code = c.linesCode
     if code.allIt(it): continue
-    var
-      stepless = c.lines.isStepless
-      is_aligned = false  # Line above is aligned column, or deeper line that continues one.
-    for i, l in c.lines:
-      is_aligned = l.text.isAligned or (is_aligned and l.step > c.lines[i - 1].step)
+    let runs = c.linesRun
+    var stepless = c.lines.isStepless
+    for i, is_aligned in c.linesAligned(runs):
       if is_aligned or code[i]: stepless[i] = true
     let
-      spans = c.lines.mapIt(it.text.spans(names))
+      spans = toSeq(0 ..< c.lines.len).mapIt(c.lines[it].text.spans(names, runs[it]))
       faults =
         if is_full and not c.isLabel(lines): c.faults(stepless, spans)
         else: newSeq[seq[Fault]](c.lines.len)
