@@ -4341,7 +4341,7 @@ suiteInProc "Internal: Library map":
     check routes(svg).filterIt(it.shares.len > 0).mapIt(it.formulas[0]) == @[
         "𝐚 ⩔ₖ 𝐛 = Σ (𝐜̱ ∧ 𝐚) ∨ (𝐛 ∧ 𝐜☆)", "‖𝐮‖⊘ = ⟇√‖𝐮‖⊘²", "𝐮⊞ = (𝐮☆)⊟"]
       # line into ⩔ₖ, ‖𝐮‖⊘ and ⊞, each drawn once in route library takes
-    check routes(svg).mapIt(it.starts.len - it.shares.len).foldl(a + b) == 140  # lines drawn
+    check routes(svg).mapIt(it.starts.len - it.shares.len).foldl(a + b) == 141  # lines drawn
 
 
   test "library map crosses at hops alone, apart from elbows and other crossings, fewest found":

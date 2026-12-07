@@ -25,9 +25,11 @@
 ##     route into each box. Each line stands in one route, each route ends on one box, each box
 ##     that route reaches takes one solid route, taken where library holds box and intended
 ##     where it lacks it, no test reaches box library lacks, and change of P01 holds each test
-##     named. Box whose route library takes is wrong at pin also takes one intended route. Cell
-##     of dashed box is faded where every route leaving it is faded or intended, and feeds some
-##     line.
+##     named. Box library lacks takes one intended route where no line reaches it too, with
+##     formula of book where library gives none. Cost: operator with no known formula cannot
+##     stand on map. Box whose route library takes is wrong at pin also takes one intended
+##     route. Cell of dashed box is faded where every route leaving it is faded or intended, and
+##     feeds some line.
 ##   Cost: route is read by geometry, as first and last point of each line on rectangle of cell
 ##     or box. So line drawn short of its box is finding, and so is box moved without its lines.
 ##   Cost: suite is read from change of P01 while P01 is proposal. Once library adopts P01, its
@@ -632,8 +634,9 @@ func isOn(point: (float, float), frame: Frame): bool =
 func checkRoutes*(svg, suite, path: string): seq[Finding] =
   ## Hold routes of map to goal: each line in route, each route into one box, one solid route
   ##   into each box that route reaches, taken or intended as library holds box, each test in
-  ##   suite, and no test into box library lacks; box whose route is wrong at pin also takes one
-  ##   intended route, and only route library takes carries mark.
+  ##   suite, and no test into box library lacks; box library lacks takes one intended route
+  ##   where no line reaches it, box whose route is wrong at pin also takes one intended route,
+  ##   and only route library takes carries mark.
 
   # Read boxes and routes once, and hold each line to route.
   let
@@ -710,7 +713,7 @@ func checkRoutes*(svg, suite, path: string): seq[Finding] =
         message: "Box library lacks takes route library takes; draw box opaque, or route " &
             "intended; got `" & frame.title & "`.",
       )
-    elif frame.is_faded and reached[index] and intended[index] != 1:
+    elif frame.is_faded and intended[index] != 1:
       result.add Finding(
         path: path,
         line: frame.row,
