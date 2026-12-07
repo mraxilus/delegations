@@ -92,6 +92,13 @@ suite "Article VI":
       @[1]  # prose above code still reports
     check checkArticles("a.nim", "# Score near\n#   ln(x) of the row.\n").mapIt(it.line) ==
       @[2]  # line reading as code that continues claim holds prose, as comment form reads it
+    for held in [
+      "proc f() =\n  # Read row\n  #   let x = a value\n",
+      "# Old\n#   draw(x, the line)\n",
+    ]:
+      checkpoint held
+      check checkArticles("a.nim", held).len == 1  # reported, as prose
+      check fixArticles("a.nim", held).source == held  # fix stays for hand, as comment form's does
 
 
   test "VI.5 doc Nim reads not holds prose, so its article reports, as D1 b of #1020 marks it":

@@ -451,6 +451,20 @@ suite "Claims":
     check code.fixed == code
 
 
+  test "fix leaves rest of claim holding line that reads as code to hand, up to its sentence end":
+    # Case as found (review of #1213): code of several lines below prose that runs on, whose last
+    #   line took period, as `#   echo y.`, since hold of fix reached first line alone.
+    for code in [
+      "# Disabled until fix lands\n#   let y = compute(x)\n#   echo y\n",
+      "# Fallback kept\n#   if x > 0:\n#     echo x\n",  # deeper line continues claim too
+    ]:
+      checkpoint code
+      check code.found.len == 1  # claim end, which hand closes
+      check code.fixed == code
+    check "# Score near\n#   ln(x), by hand.\n#   Read row\n".fixed ==
+      "# Score near\n#   ln(x), by hand.\n#   Read row.\n"  # sentence after it takes its fix
+
+
   test "backtick span left open runs on to next line of its paragraph":
     check "## Hold cases in `curator/knoller/tests/\n##   test_names.nim`; read them.\n".isSettled
     check "## Read `a`.\n##   Name `x\n##\n## Read b.nim.\n".found == @[
