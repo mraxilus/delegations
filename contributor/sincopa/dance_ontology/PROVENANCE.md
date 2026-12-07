@@ -3319,9 +3319,11 @@ Cost: a suite under `tests/suites/` is not run alone by testament. It runs as pa
 **Computed floats compare through `=~` (Article IV.5).** `measure.nim` defines it as STYLE.md §4
 does: a relative tolerance with an absolute floor. It is the library's, since the checks of the
 Reference compare computed angles as the tests do. `-d:dance_ontology.tolerance_places` sets the
-count of places, and the default is 9. Verified by runs of `test_suites.nim` on 2026-12-07. At 9
-places every suite passes. At 15, `Equation 3.5.1` of `suites/test_shoulder.nim` fails, as it does
-on `main`, and at 16, under the precision of a double, seven fail.
+count of places, and the default is 9.
+
+Verified by runs of `test_suites.nim` on 2026-12-07. At 9 places every suite passes. At 15,
+`Equation 3.5.1` of `suites/test_shoulder.nim` fails, as it does on `main`, and at 16, under the
+precision of a double, seven fail.
 
 A bound with a physical margin, such as 0.05 m, ten degrees or 1 mm of a measured girth, stays a
 bound. It is a law of its own, and not an equality. A value that a clamp, an empty sum or a stored
@@ -3483,9 +3485,9 @@ modulo the round, so an angle that two bearings give carries their rounding even
 Rejected: a floor of one degree, which at 15 places refuses orbits that face their centre to within
 1e-14 degrees.
 
-Verified by `suites/test_route.nim`, which holds both refusals, and by builds of the Reference with
-`design/marks.nim` at `main` and on this branch, on 2026-12-07, which wrote the same 10,248,093
-bytes. Cost: an angle read as a plain number takes a conversion, as each message of a check does.
+Verified by `suites/test_route.nim`, which holds both refusals. Builds of the Reference with
+`design/marks.nim` at `main` and on this branch, on 2026-12-07, wrote the same 10,248,093 bytes.
+Cost: an angle read as a plain number takes a conversion, as each message of a check does.
 The key of `relative` stays `float`, since it rounds to six places so that two poses compare as one
 key. The whole turns of the workbench stay `float`, since `design/modelled.nim` passes them, and an
 edit there records again.
