@@ -1549,10 +1549,14 @@ its letter. Two advances, of the mark and of the letter, set each over or under 
 tilde under 𝐐 sits lower, to clear its tail.
 
 The map holds thirteen blocks, in the order of the code, under its legend, and each anti table
-stands under its base. The conformal properties take a block apart from the properties, although the
-code keeps them in one group. The lines of ∧, ∨ and ☆ reach both parts. Each layout of one block
-that a search by hand tried crossed these lines at least 4 more times. The search ran on 2026-12-06,
-and holds only for the layouts that it tried.
+stands under its base. The homogeneous scalars are the exception. P10 puts them in
+`pga/scalars.nim`, which imports `pga/operators.nim`, where the norms stand. But the map builds
+downward, and the radius norm takes their root, so they stand above the norms.
+
+The conformal properties take a block apart from the properties, although the code keeps them in one
+group. The lines of ∧, ∨ and ☆ reach both parts. Each layout of one block that a search by hand
+tried crossed these lines at least 4 more times. The search ran on 2026-12-06, and holds only for
+the layouts that it tried.
 
 The block of homogeneous scalars holds twelve functions of the pair s𝟏 + t𝟙 under each product. It
 also holds ε², the square of 𝟙, which each function uses. Eight functions come from P10, and Table
@@ -1562,8 +1566,17 @@ the first form. `defineAnti` derives the other form by the swap of 𝟏 and 𝟙
 it.
 
 Each box of the block names its functions in the snake case of their names in P10, as `inverse
-inverse_anti`. The four functions that P10 does not hold yet take names of the same form. The
-catalogue holds none of them at pin, so each box is faded, and so is ε².
+inverse_anti`. The division is the exception. P10 names it `/`, so its box takes the word `divide`.
+The four functions that P10 does not hold yet take names of the same form. The catalogue holds none
+of them at pin, so each box is faded, and so is ε².
+
+Each formula of the block names its operands 𝐮, 𝐚 and 𝐛, as the Architect ruled on 2026-12-07. The
+parts of 𝐮 = s𝟏 + t𝟙 are s and t. The root names its parts p and q, as P10 does, so the exponent of
+the power is x. The note of the block defines the modulus ρ = √(s² − ε²t²) of P10. It also defines
+the angle φ by C(φ) = s/ρ and S(φ) = t/ρ for the power.
+
+The line of the inverse root carries (p𝟏 + q𝟙)⟑⁻¹, the inverse of the root. That box takes lines
+from the root and the inverse alone, so ε² is not in its formula.
 
 Each box holds the notation of its operator, as Lengyel writes it, and the line into it carries its
 formula, as in Lengyel's figure. Where the book writes an operator only as a formula, the box holds
@@ -1578,11 +1591,14 @@ the central projection takes ∨∧★, and its line reads 𝐦 onto 𝐧 = 𝐧
 transform by flector takes -⟇⟇~∘, because its formula opens with the negation. A symbol of ⟇ takes
 22 px, since the font face draws ⟇ small.
 
-`checkNotation` finds a box that holds a name, alone or beside symbols. A name is a run of five or
-more Latin letters. That length is one above the functions of the book, as sinh, and the
-abbreviations of Lengyel, as att. So a name of four letters or fewer passes. No test holds the order
-of the symbols, and a placeholder test reports that gap. Verified by `test_rga4d.nim`, suite
-`Internal: Library map`.
+`checkNotation` finds a box that holds a name, alone or beside symbols. A name is a run of four or
+more Latin letters. That length is one above the abbreviations of Lengyel, as att and cos. A closed
+list, `NAMES_BOOK`, holds the functions of the book with four letters, as sinh, and the check passes
+them. So a name of three letters or fewer passes, and so does a name in the list. A list passes only
+the names that it holds, where a longer run would pass every word of four letters, as norm.
+
+No test holds the order of the symbols, and a placeholder test reports that gap. Verified by
+`test_rga4d.nim`, suite `Internal: Library map`.
 
 Under the line stands the function that builds the table. A composite operator builds no table, so
 its line carries no function.
@@ -1648,10 +1664,12 @@ bulk contraction. In the same way, one line that leaves 𝔾 crosses the line fr
 expansion.
 
 In the homogeneous scalars, four lines close a ring around ε². They run from ⟑ and from the inverse
-into each of the two tangents. The cell ⟇ stands beside ⟑, and feeds ε² and the division, which
-takes the inverse. No region beside ⟑ holds both ε² and the inverse. So one line from ⟇ crosses a
-line of the ring. In the map, the line from ⟇ into ε² crosses the line from ⟑ into the hyperbolic
-tangent.
+into each of the two tangents. Each block builds downward, so ε² stands inside the ring. It feeds
+sin, cos, sinh and cosh, which stand above both tangents.
+
+The cell ⟇ stands beside ⟑, and feeds ε² and the division, which takes the inverse. No region beside
+⟑ holds both ε² and the inverse. So one line from ⟇ crosses a line of the ring. In the map, the line
+from ⟇ into ε² crosses the line from ⟑ into the hyperbolic tangent.
 
 In the properties, the support and the antisupport each take ∧, ∨ and one cell of the metric. So
 their lines interleave on the top row. The line from ∧ into the antisupport crosses the line from ∨
@@ -1682,16 +1700,18 @@ each box that the library lacks to one route that the library intends. No test r
 the library lacks, since no table there can be checked. The Progress page counts the routes of each
 kind. Verified by `test_rga4d.nim`, suite `Internal: Library map`.
 
-A red box is an operator that the library builds wrongly at its pin. Its group names the test of
-the authority in `data-wrong`, as Equation 4.45 for the radius norm. The box is wrong while the
-suite of the library skips that test whole, with `skip()` as the first statement of the test. So
-the red clears when the library holds the test, and `checkMap` then names the stale mark. A red box
-takes one route that the library intends, and no route that the library takes, as a faded box does.
-The Architect ruled so on 2026-12-07.
+A red box is an operator that the library builds wrongly at its pin. Its group names the test of the
+authority in `data-wrong`, as Equation 4.45 for the radius norm. The box is wrong while the suite of
+the library skips that test whole, with `skip()` as the first statement of the test. A comment can
+follow the skip. A test under `when` holds under some metrics, so it is no whole skip.
+
+When the library holds the test, `checkMap` names the stale mark, and the red stays until a hand
+takes the mark out. A red box takes one route that the library intends, and no route that the
+library takes, as a faded box does. The Architect ruled so on 2026-12-07.
 
 The cost is a mark by hand. A test that the library skips colours no box until the map names it.
-Rejected: a mark by hand alone, which stays red after the library fixes the operator. Verified by
-`test_rga4d.nim`, suite `Internal: Library map`.
+Rejected: a mark by hand that no check reads, which stays red after the library fixes the operator.
+Verified by `test_rga4d.nim`, suite `Internal: Library map`.
 
 The radius norm takes the route of P10, ‖𝐮‖⊘ = ⟇√‖𝐮‖⊘², the root under ⟇ of its square. At pin the
 library takes a float root of one coefficient. Its suite skips Equation 4.45 under the TODO
