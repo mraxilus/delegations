@@ -895,11 +895,13 @@ func bodyCompletion*(svg: string, library: Library, pin, url_derivation: string)
       $counts_route[KindRoute.Faded] & "</dt><dd>routes nothing builds</dd></div><div><dt>" &
       $crossings(svg).len & "</dt><dd>places where lines cross</dd></div></dl></section>"
   result.add "<section class=\"block\"><h2>Library map</h2><figure class=\"figure\"><div " &
-      "class=\"figure-art\">" & svgStated(svg, library) & "</div><figcaption>Twelve blocks " &
+      "class=\"figure-art\">" & svgStated(svg, library) & "</div><figcaption>Thirteen blocks " &
       "follow the order of the code, and the conformal properties stand apart from the " &
       "properties. Each box holds the notation of its operator, as Lengyel writes it. Where the " &
       "book writes a formula alone, the box holds the symbols of the formula, joined in order, " &
-      "as the library makes a symbol. Green boxes are the two inputs, grey boxes are basis and " &
+      "as the library makes a symbol. A box of homogeneous scalars holds one function under " &
+      "the geometric product and under the antiproduct, and its line carries the first form. " &
+      "Green boxes are the two inputs, grey boxes are basis and " &
       "projective elements, and purple anti tables stand under their blue tables. A dashed box " &
       "brings in the boxes of one other block, one cell for each box, above the boxes that it " &
       "feeds, and each block builds downward. Each box takes its own line from each box that " &
@@ -909,7 +911,9 @@ func bodyCompletion*(svg: string, library: Library, pin, url_derivation: string)
       "takes. A dashed line is a route that a test alone builds, and checks equal to the " &
       "table of the solid line. A faded box is not in the library, and its solid faded line " &
       "is the route that the library intends. A dashed faded line is a route that nothing " &
-      "builds. The goal is a map with nothing faded, and one solid route into each box. " &
+      "builds. A red box is wrong at the pin, because the suite of the library skips its " &
+      "test. Its faded line is the route that it should take. The goal is a map with nothing " &
+      "faded or red, and one solid route into each box. " &
       "Brown text holds in RGA alone, and blue text in CGA alone.</figcaption></figure>" &
       "</section>"
   result.add "<section class=\"block\"><h2>Every box</h2><div class=\"table\"><table " &
