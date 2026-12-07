@@ -3501,8 +3501,8 @@ The key of `relative` stays `float`, since it rounds to six places so that two p
 key.
 
 **A wind of the drawing is a type of its own, apart from its angles (Articles IV.2 and IV.5).**
-`Turns` holds each wind and twist that the workbench counts in whole turns: a position of a chain,
-its phase and the twist of a figure. A wind read as an angle reads 360 times too short. `degrees`
+`Turns` holds each wind and twist of the workbench, as a position of a chain, its phase and the
+twist of a figure. A wind read as an angle reads 360 times too short. `degrees`
 and `turns` are the one crossing, with the arithmetic that each crossing had as a plain float. Exact
 `==` on `Turns` fails at build time, and its `=~` takes the floor of one turn that STYLE.md §4
 gives. The turns that the simulation is asked stay `float`, and `asks.asked` is where a wind of the
