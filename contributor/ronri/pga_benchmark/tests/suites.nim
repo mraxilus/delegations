@@ -4183,17 +4183,20 @@ suiteInProc "Internal: Library map":
       "<g data-ids=\"transform_motor\"><rect class=\"fixed\" y=\"200\"/>\n" &
       "<text class=\"title\">★∧∨</text></g>\n" &
       "<g data-ids=\"scalar_sinh\"><rect class=\"fixed\" y=\"240\"/>\n" &
-      "<text class=\"title\">sinh⟑𝐮, sinh⟇𝐮</text></g>\n"
+      "<text class=\"title\">sinh⟑𝐮, cosh⟇𝐮</text></g>\n" &
+      "<g data-ids=\"norm_bulk\"><rect class=\"fixed\" y=\"280\"/>\n" &
+      "<text class=\"title\">norm 𝐮</text></g>\n"
       ## Hold box of Lengyel's notation, as `cos φ(𝐚, 𝐛)`, with letters beside symbols, box that
       ##   holds name alone, box that holds symbols of its formula in order, name with hyphen and
-      ##   digit, name of accented letters beside symbols, symbols out of order, and function of
-      ##   four letters in notation of book.
+      ##   digit, name of accented letters beside symbols, symbols out of order, functions of
+      ##   four letters in notation of book, and name of four letters outside book.
     let findings = checkNotation(map, "m.svg")
     checkpoint findings.mapIt(it.message).join("\n")
-    check findings.len == 3  # order of symbols is reading's, so `★∧∨` passes
+    check findings.len == 4  # order of symbols is reading's, so `★∧∨` passes
     check findings[0].line == 3 and findings[0].message.endsWith("got `central projection`.")
     check findings[1].line == 7 and findings[1].message.endsWith("got `anti-projection 2`.")
     check findings[2].line == 9 and findings[2].message.endsWith("got `∧∨ projeção`.")
+    check findings[3].line == 15 and findings[3].message.endsWith("got `norm 𝐮`.")  # not of book
 
 
   test "each composite box holds symbols of its formula, in order":
