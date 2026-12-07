@@ -563,7 +563,7 @@ func sizeName*(amount: HalfTurns): string =
     return if half.len > 0: "half a turn" else: "no turn"
   if whole == 1 and half.len == 0:
     return "one turn"
-  let count = if whole <= COUNT_WORDS.len.uint: COUNT_WORDS[int(whole) - 1] else: $whole
+  let count = if whole <= uint(COUNT_WORDS.len): COUNT_WORDS[int(whole) - 1] else: $whole
   count & half & " turns"
 
 
