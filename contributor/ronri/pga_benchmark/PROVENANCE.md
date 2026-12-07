@@ -1556,18 +1556,21 @@ holds only for the layouts that it tried.
 
 Each box holds the notation of its operator, as Lengyel writes it, and the line into it carries its
 formula, as in Lengyel's figure. Where the book writes an operator only as a formula, the box holds
-the symbol of the library, as ∧★ for the bulk expansion. No box holds a name. The Architect ruled
-so on 2026-12-06 and 2026-12-07.
+the symbol of the library, as ∧★ for the bulk expansion, as the Architect ruled on 2026-12-06. No
+box holds a name, as the Architect ruled on 2026-12-07. Rejected: the name of the operation, as
+central projection, which no notation holds.
 
 The library makes the symbol of a composite operator from the symbols of its formula, in order. So
 the central projection takes ∨∧★, and its line reads 𝐦 onto 𝐧 = 𝐧 ∨ (𝐦 ∧★ 𝐧). The header of
-`pga.nim` lists the four symbols of the projections, though no code declares them. The transform
-by motor takes ⟇⟇~∘ by the same rule, and the transform by flector takes -⟇⟇~∘, because its
-formula opens with the negation.
+`pga.nim` lists the four symbols of the projections. Its code declares their named functions, as
+`projectCentral`, and no operator. The transform by motor takes ⟇⟇~∘ by the same rule, and the
+transform by flector takes -⟇⟇~∘, because its formula opens with the negation. A symbol of ⟇ takes
+22 px, since the font face draws ⟇ small.
 
-`checkNotation` finds a box whose title is Latin letters and spaces alone, which is a name. It reads
-no order of symbols, so reading holds that each symbol stands where its formula puts it. Verified
-by `test_rga4d.nim`, suite `Internal: Library map`.
+`checkNotation` finds a box that holds a name, alone or beside symbols. A name is a run of four or
+more Latin letters, one above the abbreviations of Lengyel, as att and cos. So a name of three
+letters or fewer passes. No test holds the order of the symbols, and a placeholder test reports
+that gap. Verified by `test_rga4d.nim`, suite `Internal: Library map`.
 
 Under the line stands the function that builds the table. A composite operator builds no table, so
 its line carries no function.
