@@ -397,10 +397,10 @@ The rules that hold these:
 Read each changed line against this article, and against `STYLE.md`, Form, before each commit.
 The worked example of `STYLE.md` follows each rule.
 
-Where the language has a standard formatter, `STYLE.md`, Form, may name it. Its output then
-replaces each rule of this article that it settles, such as the breaks, the spaces and the blank
-lines. Each rule that it does not settle stands, and reading holds it. Run the formatter before
-each commit, and the gate runs its mode that only checks.
+Where the language has a standard formatter, or the Architect chooses one, `STYLE.md`, Form, may
+name it. Its output then replaces each rule of this article that it settles, such as the breaks,
+the spaces and the blank lines. Each rule that it does not settle stands, and reading holds it.
+Run the formatter before each commit, and the gate runs its mode that only checks.
 
 1. A line holds at most 100 characters, counted as characters and not as bytes. Each line ends
    in a line feed alone, and never in a space or a tab. A file ends in exactly one newline.
