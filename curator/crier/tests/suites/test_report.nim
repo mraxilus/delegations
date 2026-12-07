@@ -2,6 +2,9 @@
 ##   their color, and pick of form by terminal and flag.
 ##   Case held: both findings of example of #1002, drawn by hand from ruled design (2026-11-22),
 ##     each text as that example prints it.
+##   Case held: both examples of ruling of 2026-11-30 on #1016, each line as it prints them, color
+##     aside, in gutter of crier: ruling draws number of line two runes left of where crier
+##     indents it, as each block, and right-aligns it in `WIDTH_GUTTER` runes (example of #1002).
 ##   Reading of report of knoller, or of message of any check, as finding is knoller's, and its
 ##     suite holds it (`curator/knoller/tests/suites/test_reports.nim`).
 
@@ -27,6 +30,22 @@ const  #  TODO: Document.
     help: "move the detail of the subject into the body of the commit",
   )
     ## Hold finding of koch with no file or line, second of example of #1002.
+  STOP_CU = Notice(
+    source_name: "live text", line: 1, column: 13, span: 2,
+    spans_secondary: @[Span(column: 1, span: 11, label: "opened")], rule: "sentence",
+    summary: "found `cu` where a bridi-tail must come", actual: some("cu"),
+    expected: some("bridi-tail"), expected_items: toSeq(1 .. 43).mapIt("class " & $it),
+    expected_noun: Noun(singular: "word class", plural: "word classes"),
+    source: some("lo mlatu cu cu klama"),
+  )
+    ## Hold parse error of `lo mlatu cu cu klama`, first example of ruling of 2026-11-30 on #1016.
+    ##   Items stand in for its 43 word classes, since their count alone prints.
+  WAITING_LE = Notice(
+    source_name: "live text", line: 1, column: 10, span: 2, rule: "sumti-6",
+    summary: "`le` opened a sumti-6, which waits for a sumti-tail", expected: some("sumti-tail"),
+    source: some("mi klama le"), group: GroupNotice.Incomplete,
+  )
+    ## Hold `mi klama le` while writer still types, second example of that ruling.
   PGA_AUTO = [
     ("pga.nim", "doc-outline", @[122]),
     ("pga/algebra.nim", "doc-position", @[77, 111, 116, 348]),
@@ -295,6 +314,53 @@ suite "Report":
 
 
 suite "Optional parts":
+  test "both examples of ruling of 2026-11-30 on #1016 print line for line, color aside":
+    check STOP_CU.render(Form.Terminal) == [
+      "<live text>:1:13  sentence",
+      "",
+      "  found `cu` where a bridi-tail must come",
+      "",
+      "     1 │ lo mlatu cu cu klama",
+      "       │ ┄┄┄┄┄┄┄┄┄┄┄ ──",
+      "       │ opened",
+      "",
+      "  actual  cu",
+      "  expect  bridi-tail (43 word classes)",
+    ].join("\n")
+    check WAITING_LE.render(Form.Terminal) == [
+      "<live text>:1:10  sumti-6 incomplete",
+      "",
+      "  `le` opened a sumti-6, which waits for a sumti-tail",
+      "",
+      "     1 │ mi klama le",
+      "       │          ──",
+      "",
+      "  expect  sumti-tail",
+    ].join("\n")
+    for notice in [STOP_CU, WAITING_LE]:
+      check notice.render(Form.Terminal, is_colored = true).bare == notice.render(Form.Terminal)
+    check STOP_CU.render(Form.Line) == "<live text>:1:13: sentence: actual=\"cu\" " &
+      "expect=\"bridi-tail\" message=\"found `cu` where a bridi-tail must come\""
+    check WAITING_LE.render(Form.Line) == "<live text>:1:10: sumti-6 incomplete: " &
+      "expect=\"sumti-tail\" message=\"`le` opened a sumti-6, which waits for a sumti-tail\""
+
+
+  test "name of source that is no file locates finding in angle brackets, line and column after":
+    let live = Notice(source_name: "live text", line: 1, column: 13, rule: "r", summary: "s")
+    check live.render(Form.Terminal).splitLines[0] == "<live text>:1:13  r"
+    check live.render(Form.Line) == "<live text>:1:13: r: message=\"s\""
+    check Notice(source_name: "live text", rule: "r", summary: "s").render(Form.Line) ==
+      "<live text>: r: message=\"s\""  # name alone, as path alone prints
+    check "\e[1m<live text>:1:13\e[0m" in live.render(Form.Terminal, is_colored = true)
+    var both = live
+    both.path = "a.nim"
+    check both.render(Form.Line) == "a.nim:1:13: r: message=\"s\""  # path wins, as file is exact
+    check [live].renderTally[^1] == "1 finding: 1 manual."  # source that is no file counts none
+    var fixed = live
+    fixed.group = GroupNotice.Auto
+    check [fixed].renderRows == @["<live text>  :1  r  1 auto"]  # row names source as location
+
+
   test "second span prints dim marker under its span, and its label dim below, at its column":
     let opened = Notice(
       path: "a.nim", line: 1, column: 13, span: 2, rule: "r", summary: "s",
