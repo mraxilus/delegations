@@ -7,6 +7,9 @@
 ##     document derives from layout: README of each project root and each domain, and three
 ##     records of each project. Project or domain added later is read from its first line,
 ##     rather than when curator remembers to widen list.
+##   Charter text that other repositories copy is data too, in `DIRECTORIES_CHARTER`: each
+##     Markdown file below such directory, nested style included, since no check of copy reads it.
+##     Cost: list names each directory, so project that starts to distil charter joins by hand.
 ##   Record nested below project directory is not governed yet. Widening to prose under
 ##     `simulation/` or `design/` reddens such project, so it lands as duty 3 says; record
 ##     holds it as open question.
@@ -60,6 +63,9 @@ const  #  TODO: Document.
     ##   Records joined governed set once every one was written in this register, which was
     ##     cheapest moment: widening costs more with every line of prose written after it.
     ##   They are derived rather than listed since then, so next project pays that cost at birth.
+  DIRECTORIES_CHARTER* = ["curator/portable_charter"]
+    ## List project directories whose every Markdown file is charter text other repositories copy.
+    ##   Copy holds core and style alone, with no checker, so this check reads them here (#1238).
   WORDS_SENTENCE* = 25
     ## Bound words one sentence may hold, which is STE's limit for descriptive writing.
   SENTENCES_PARAGRAPH* = 6  ## Bound sentences one paragraph may hold.
@@ -253,11 +259,13 @@ func tokenised(text: string): string =
 
 func isGoverned*(path: string): bool =
   ## Decide whether this check reads document at path.
+  ##   Data above names root documents and templates, and directories of charter text.
   ##   Three arms beyond data above: README of project root, README of registered domain,
   ##     and record sitting directly in project directory. Each derives from layout, so
   ##     nothing has to be added by hand when project or domain arrives.
   ##   Record of project whose prose stays in its own language is none of them (`isProseOwn`).
   if path in PATHS_ENGLISH: return true
+  if path.endsWith(".md") and DIRECTORIES_CHARTER.anyIt(path.startsWith(it & "/")): return true
   let parts = path.split('/')
   if parts[^1] == FILE_README:
     if parts.len == 2 and parts[0] in ROOTS: return true
