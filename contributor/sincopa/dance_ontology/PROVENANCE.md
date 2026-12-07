@@ -3501,9 +3501,9 @@ The key of `relative` stays `float`, since it rounds to six places so that two p
 key.
 
 **A wind of the drawing is a type of its own, apart from its angles (Articles IV.2 and IV.5).**
-`Turns` holds each wind and twist of the workbench, as a position of a chain, its phase and the
-twist of a figure. A wind read as an angle reads 360 times too short. `degrees`
-and `turns` are the one crossing, with the arithmetic that each crossing had as a plain float. Exact
+`Turns` holds each wind and twist of the drawing and the workbench, as a position of a chain, its
+phase and the twist of a figure. A wind read as an angle reads 360 times too short. `degrees` and
+`turns` cross between the two, with the arithmetic that each crossing had as a plain float. Exact
 `==` on `Turns` fails at build time, and its `=~` takes the floor of one turn that STYLE.md §4
 gives. The turns that the simulation is asked stay `float`, and `asks.asked` is where a wind of the
 page becomes one.
@@ -3513,7 +3513,10 @@ The law fails where a converter lets a float pass as a wind, or a wind as an ang
 Reference with `design/marks.nim` at `main` and on this branch, on 2026-12-07, wrote the same
 10,248,093 bytes and printed the same lines. The stamp of `design/modelled.nim` moved, so the record
 ran again on 2026-12-07, in 694 s on this machine. It changed the stamp of the cards and no answer.
-Cost: a wind written in a message takes a conversion, as `decimal(float(wind), 2)` does.
+
+Cost: `Turns(angle)` and `Degrees(wind)` still compile and read 360 times off, since Nim lets a
+distinct type refuse no conversion. Cost: the law holds that `==` does not compile, and not its
+message. Cost: a wind written in a message takes a conversion, as `decimal(float(wind), 2)` does.
 
 **A page reads the way of a turn from its sign.** The Reference names the way of a quarter, a wind
 and a manner through `wayTurn`, which reads the sign alone. So each passes the sign of its float
