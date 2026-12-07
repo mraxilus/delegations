@@ -319,7 +319,9 @@ proc plain(event: JsObject): cstring {.importjs:
 var  # lo selra'e pe le papri pe lo nu ciska
   LANGUAGE_SHOWN = Language.Lojban
     ## le bangu pe ro cmene
-  IS_MEANING = false  ## jdice lo du'u ro linji cu jarco le smuni be vo'a to `D1` pe `#1186` toi
+  IS_MEANING = false
+    ## jdice lo du'u ro sumti cu jarco le cmene be le stuzi be vo'a to `#1186` toi
+    ##   .i ro drata linji cu jarco le klesi be vo'a
   IS_STRUCTURE = false  ## le papri cu jarco le tricu
   TAB_SHOWN = cstring("boxes")  ## le pagbu be le tricu poi se jarco
   STACK: seq[Key]  ## ro cuxna poi pu se cuxna ca lo nu `Alt+↑` cuxna lo barda pagbu
@@ -2366,7 +2368,7 @@ proc redrawn() =
 
 
 proc meant(is_meaning: bool) =
-  ## cuxna lo smuni .a lo klesi be ro linji gi'e rapypixra le se tcidu to `D1` pe `#1186` toi
+  ## cuxna lo cmene be lo stuzi .a lo klesi be ro sumti gi'e rapypixra le se tcidu to `#1186` toi
   IS_MEANING = is_meaning
   for node in DOCUMENT_PAGE.queryAll("[data-reading]"):
     node.attribute("aria-pressed", if (node.attributeOf("data-reading") == "meaning") ==
