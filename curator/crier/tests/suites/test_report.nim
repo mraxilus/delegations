@@ -394,6 +394,41 @@ suite "Optional parts":
     check unplaced.render(Form.Terminal).splitLines[^1] == "       │  ─"  # no label line
 
 
+  test "incomplete prints its mark after rule in both forms, and soft block where wrong is red":
+    let waiting = Notice(
+      path: "a.nim", line: 1, column: 10, span: 2, rule: "sumti-6", summary: "s",
+      actual: some("le"), source: some("mi klama le"), group: GroupNotice.Incomplete,
+    )
+    check waiting.render(Form.Terminal).splitLines[0] == "a.nim:1:10  sumti-6 incomplete"
+    check waiting.render(Form.Line) ==
+      "a.nim:1:10: sumti-6 incomplete: actual=\"le\" message=\"s\""
+    let colored = waiting.render(Form.Terminal, is_colored = true)
+    check "\e[2msumti-6\e[0m \e[1;33mincomplete\e[0m" in colored  # bold yellow, as mark of note
+    check "mi klama \e[33mle\e[0m" in colored  # span soft yellow
+    check "\e[33m──\e[0m" in colored  # marker soft yellow
+    check "\e[33mactual\e[0m  \e[33mle\e[0m" in colored
+    check "\e[31m" notin colored and "\e[1;31m" notin colored  # no red, since nothing is wrong yet
+    check colored.bare == waiting.render(Form.Terminal)
+    for group in [GroupNotice.Manual, GroupNotice.Auto]:
+      var wrong = waiting
+      wrong.group = group
+      check waiting.render(Form.Terminal).replace(" incomplete", "") ==
+        wrong.render(Form.Terminal)  # mark alone differs, color aside
+
+
+  test "table and sentence count incomplete under note, and it takes no row, as no fix is asked":
+    let
+      waiting = Notice(path: "a.nim", line: 1, rule: "sumti-6", group: GroupNotice.Incomplete)
+      note = Notice(path: "a.nim", line: 2, rule: "sumti-6", group: GroupNotice.Note)
+    check [waiting].renderTally == @[
+      "         auto  manual  note", "sumti-6     ·       ·     1", "─".repeat(27),
+      "total       0       0     1", "", "1 finding in 1 file: 1 note.",
+    ]
+    check [waiting, note].renderTally[1] == "sumti-6     ·       ·     2"  # one row, one column
+    check [waiting, note].renderTally[^1] == "2 findings in 1 file: 2 notes."
+    check [waiting].renderRows.len == 0  # row holds `auto` alone
+
+
 
 suite "Run":
   test "findings of `auto` join into one row for each file and rule, as mock of #1127 draws it":
