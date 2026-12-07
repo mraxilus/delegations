@@ -21,7 +21,7 @@ const SMALL = ["a", "an", "and", "as", "at", "but", "by", "for", "from", "in", "
                "nor", "of", "on", "or", "over", "so", "the", "to", "up", "with", "yet"]
   ## List words title case leaves lowercase where they fall inside title.
 
-const ORIENTATIONS: array[Facing, tuple[lead_turn, follow_turn: float]] =
+const ORIENTATIONS: array[Facing, tuple[lead_turn, follow_turn: Degrees]] =
   block:
     var found: array[Facing, Option[tuple[lead, follow: int]]]
     for movers in 0..2:
@@ -30,10 +30,10 @@ const ORIENTATIONS: array[Facing, tuple[lead_turn, follow_turn: float]] =
           let named = facing(seenAfter([QuarterTurns(lead), QuarterTurns(follow)]))
           if ord(lead != 0) + ord(follow != 0) == movers and found[named].isNone:
             found[named] = some((lead, follow))
-    var each: array[Facing, tuple[lead_turn, follow_turn: float]]
+    var each: array[Facing, tuple[lead_turn, follow_turn: Degrees]]
     for named in Facing:
       doAssert found[named].isSome, &"No turn on the spot reaches `{named.name}`."
-      each[named] = (90.0 * float(found[named].get.lead), 90.0 * float(found[named].get.follow))
+      each[named] = (float(found[named].get.lead) * QUARTER, float(found[named].get.follow) * QUARTER)
     each
   ## Hold sixteen ways couple can face, each reached by fewest dancers turning on spot.
   ##   Derived from model's facings (`rotation.Facing`), not listed: quarter

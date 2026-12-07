@@ -123,7 +123,7 @@ const
   QUARTER_FROM = ["the start", "a quarter", "a half", "three quarters"]
     ## Say same, worded for move that sets off from it.
 
-const QUARTER_WAY = wayName(wayTurn(sgn(QUARTER) * HALF_TURN))
+const QUARTER_WAY = wayName(wayTurn(sgn(float(QUARTER)) * HALF_TURN))
   ## Name which way round every quarter on this page turns.
   ##   Read off turn itself rather than written down, so label cannot
   ##     outlive sign it describes.
@@ -340,7 +340,7 @@ func pageBody(parts: Parts): string =
     ## Say which facing this picture draws, and what it is turned from.
     ##   Standard diagram turns follow alone, by half turns (`twist`).
     let
-      drawn = turnedFacing(0.0, 180.0 * float(twist)).get.name
+      drawn = turnedFacing(0'deg, float(twist) * HALF).get.name
       rest = facingRest(target).name
     if drawn == rest: &"{drawn}, at rest"
     elif way.len > 0: &"{drawn}, half a turn {way} from {rest}"

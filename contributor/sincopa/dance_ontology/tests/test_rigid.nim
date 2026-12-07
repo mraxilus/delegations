@@ -28,7 +28,7 @@ import std/[atomics, cpuinfo, math, options, os, random, strformat, strutils, ta
           unittest]
 
 import ../simulation/[answers, body, hold, limb, read, rig, rigid, vector, walk]
-import ./fixtures
+from ../src/dance_ontology/measure import `=~`
 from ../simulation/engine import nil
 from ../simulation/rigid {.all.} import edgeWall, inertiaUpper, SLOPE_SEAM
 from ../simulation/shoulder import edge, edgeMen, GIVE_EDGE, Polar, SPAN_ADULTS, toPolar
