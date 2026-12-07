@@ -58,7 +58,7 @@ proc checkFrame*() =
   let hands = handPoints(rest())
   for (who, arm, at) in want:
     let got = hands[who][arm]
-    doAssert abs(got.x - at[0]) < 0.01 and abs(got.y - at[1]) < 0.01,
+    doAssert got.x =~ at[0] and got.y =~ at[1],
       &"A hand at rest sits off its column; got `{got}` for `{who}` `{arm}`."
 
   # Collapse: orbit lands where axis turn lands.  Follow who
@@ -1015,7 +1015,7 @@ proc checkSingleTurns*(built: Parts) =
               &"A drawn reach has lost its shape; got `{drawn.len}` points in `{key}`."
             for i, point in drawn:
               drift = max(drift, distance(point, stored[i]))
-            doAssert drift <= written or drift =~ written,
+            doAssert drift <= written or isNought(drift - written, BODY_RADIUS),
               &"A drawn reach is not line routed for its place; got `{decimal(drift, 2)}` " &
               &"apart in `{key}`."
           # And move that sets off from here, at its first frame: rule's own exemption.
@@ -1410,7 +1410,7 @@ proc checkHandTurns*(built: Parts) =
     if int(abs(position.wind) / 0.5'turns) != 3:
       # Everything short of swan shares evenly, so neither reach is
       # straight one and pair stays symmetric.
-      doAssert bowed[Arm.Left] =~ bowed[Arm.Right],
+      doAssert isNought(bowed[Arm.Left] - bowed[Arm.Right], BODY_RADIUS),
         &"A pair short of a swan drew lopsided; got `{position.name}`."
       continue
     # Which connection runs straight is set by loop, and loop by facing at swan

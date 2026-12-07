@@ -142,7 +142,7 @@ func clearingMarks*(put: Pose; a, b: Point): seq[Mark] =
                     CHEVRON_CLEAR)
     for side in Arm:
       let hand_centre = hands[who][side]
-      if min(distance(hand_centre, a), distance(hand_centre, b)) > 0.01:
+      if not isNought(min(distance(hand_centre, a), distance(hand_centre, b)), BODY_RADIUS):
         result.add (hand_centre, (if who == Dancer.Lead: LEAD_CLEAR else: FOLLOW_CLEAR))
 
 

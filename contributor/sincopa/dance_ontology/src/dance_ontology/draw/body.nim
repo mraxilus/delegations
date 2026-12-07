@@ -238,7 +238,7 @@ func border*(pose: Pose, who: Dancer): string =
       (360'deg - left + HAND_GAP, 360'deg + right - HAND_GAP),  # across front
     ]
   for (start, stop) in stretches:
-    if stop - start > 0.01'deg:
+    if stop > start and not (stop =~ start):
       result.add rim(centre, facing, facing + start, facing + stop)
 
 
