@@ -90,6 +90,8 @@ suite "Article VI":
       check fixArticles("a.nim", code).source == code  # fixer reads code as check does
     check checkArticles("a.nim", "# Read the row.\n#   let x = a value\n").mapIt(it.line) ==
       @[1]  # prose above code still reports
+    check checkArticles("a.nim", "# Score near\n#   ln(x) of the row.\n").mapIt(it.line) ==
+      @[2]  # line reading as code that continues claim holds prose, as comment form reads it
 
 
   test "VI.5 doc Nim reads not holds prose, so its article reports, as D1 b of #1020 marks it":

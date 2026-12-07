@@ -434,6 +434,23 @@ suite "Claims":
       check kept.isSettled
 
 
+  test "line that reads as code below claim that runs on continues it, and fix leaves it to hand":
+    # Case as found (#1213): wrap opening with issue number, wrap holding call, and wrap opening
+    #   with keyword and ending in `:` read as code, so claim above ended there, cut short.
+    for kept in [
+      "# Name rule (critic of\n#   #1017). Domain: every rule.\n",
+      "# Score near\n#   100 × ln(0.2 / 0.0045) / 2, by hand.\n",
+      "# Row passed,\n#   and so two rows could name one claim. Domain:\n#   each cell.\n",
+    ]:
+      checkpoint kept
+      check kept.isSettled
+    let code = "# Old form\n#   let x = f(y)\n"  # code below prose that runs on, as hand slipped
+    check code.found == @[
+      (2, period("f(y)")),
+    ]
+    check code.fixed == code
+
+
   test "backtick span left open runs on to next line of its paragraph":
     check "## Hold cases in `curator/knoller/tests/\n##   test_names.nim`; read them.\n".isSettled
     check "## Read `a`.\n##   Name `x\n##\n## Read b.nim.\n".found == @[
