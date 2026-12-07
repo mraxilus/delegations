@@ -1,8 +1,7 @@
 # Nim style
 
-Version 5. This file spells version 8 of `AGENTS.md` in Nim. Each rule below names the decision
-of `AGENTS.md` that it spells, as (VI.9). Copy this file into a project as `STYLE.md`, beside
-`AGENTS.md`.
+This file spells each decision of `AGENTS.md` in Nim. Each rule below names the decision
+that it spells, as (VI.9).
 
 ## Language and toolchain
 
@@ -167,9 +166,8 @@ of `AGENTS.md` that it spells, as (VI.9). Copy this file into a project as `STYL
 
 ## Worked example
 
-This project follows each rule of form of `AGENTS.md` and of this file. The checker of the
-source charter found no fault in it at `d44ba6f`, with every rule on. Both stubs pass under
-testament on Nim 2.4.2. Copy its shape, and not its domain.
+The example below follows each rule of form of `AGENTS.md` and of this file. Both stubs pass
+under testament on Nim 2.4.2. Copy its shape, and not its domain.
 
 `src/ring.nim`:
 

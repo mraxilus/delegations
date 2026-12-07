@@ -1,8 +1,7 @@
 # TypeScript style
 
-Version 2. This file spells version 8 of `AGENTS.md` in TypeScript. Each rule below names the
-decision of `AGENTS.md` that it spells, as (VI.9). Copy this file into a project as `STYLE.md`,
-beside `AGENTS.md`.
+This file spells each decision of `AGENTS.md` in TypeScript. Each rule below names the decision
+that it spells, as (VI.9).
 
 ## Language and toolchain
 
@@ -197,11 +196,8 @@ beside `AGENTS.md`.
 
 ## Worked example
 
-This project follows each rule of form of `AGENTS.md` and of this file. The repository that holds
-this file admits TypeScript only where JavaScript is forced, so the example was checked in a copy
-outside it, on 2026-12-05. That check used Node 22.23.5, npm 10.9.9 and TypeScript 7.0.2. The
-cache of npm held each package, `node_modules/` did not exist, and the network was refused. Each
-command below then passed:
+The example below follows each rule of form of `AGENTS.md` and of this file. With each package
+in the cache of npm, and with no network, each command below passes:
 
 ```sh
 npm ci --offline

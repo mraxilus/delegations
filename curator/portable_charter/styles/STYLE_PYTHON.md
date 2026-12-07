@@ -1,8 +1,7 @@
 # Python style
 
-Version 5. This file spells version 8 of `AGENTS.md` in Python. Each rule below names the
-decision of `AGENTS.md` that it spells, as (VI.9). Copy this file into a project as `STYLE.md`,
-beside `AGENTS.md`.
+This file spells each decision of `AGENTS.md` in Python. Each rule below names the decision
+that it spells, as (VI.9).
 
 ## Language and toolchain
 
@@ -55,7 +54,7 @@ beside `AGENTS.md`.
 - A name that Python or a library calls by its spelling keeps that spelling. So a special method
   stays `__add__`, and a hook of pytest stays `pytest_configure`. A test opens with `test`, so
   that pytest finds it.
-- A property is a routine, so it takes the case of a callable, as `normBulk` does.
+- A property is a routine, so it takes the case of a callable, as `inverse` does in the example.
 - A name that its module does not export opens with `_`. That mark is not a case, so V.1 holds.
 - `ruff check` holds the case of a type, a parameter and a local. It refuses `mixedCase` in a
   field, a member of an enum and a global, and reading holds the rest of their case. Its rule
@@ -200,10 +199,8 @@ beside `AGENTS.md`.
 
 ## Worked example
 
-This project follows each rule of form of `AGENTS.md` and of this file. Python cannot live in the
-repository that holds this file, so the example was checked in a copy outside it, on 2026-12-05.
-That check used uv 0.13.12 and Python 3.15.2. The cache of uv held each package, `.venv` did not
-exist, and the network was refused. Each command below then passed:
+The example below follows each rule of form of `AGENTS.md` and of this file. With each package
+in the cache of uv, and with no network, each command below passes:
 
 ```sh
 uv sync --locked --offline
