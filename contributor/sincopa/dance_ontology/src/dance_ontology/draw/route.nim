@@ -87,12 +87,10 @@ const
     ##   Well over one, so hand-over is slow at start and quick at end:
     ##     connection that ends up straight keeps its bend nearly all
     ##     way to swan, and only gives it up at last.
-    ##   It was under one, on grounds that third crossing wanted to arrive
-    ##     early.  Measured, it does not: it arrives at swan either way, and
-    ##     quick hand-over instead collapsed that connection to short stub
-    ##     through middle of walk -- diamond fell apart and swan was built
-    ##     again rather than one opening into other.  Architect called that
-    ##     out, 2026-09-08, and named bend as what was missing.
+    ##   Rejected: under one, so third crossing arrives early.  Measured, it arrives at swan
+    ##     either way, and quick hand-over collapses that connection to short stub through middle
+    ##     of walk, so diamond falls apart and swan is built again rather than one opening into
+    ##     other.
   SWAN_DRAW_IN* = 0.65  ## Set how far snake pulls in against its partner
                        ##   before it opens, as multiple of one connection's own.
     ##   Wind two strands past whole turn and they pull tight on each other
@@ -103,9 +101,7 @@ const
                       ##   same scale.
     ##   Over one, so snake plainly goes *round* straight connection rather
     ##     than wobbling beside it (rule 31).
-    ##   Width is Architect's, and this is width they had: snake bows 21.9
-    ##     where it bowed 22.0 before this stretch was mended, and 12.8 while
-    ##     it carried no opening at all.
+    ##   Width is Architect's: snake bows 21.9, and 12.8 with no opening at all.
   SWAN_OPENS_AT = 20.0  ## Set how late it opens, as power of way through.
     ##   Late, and that is what buys width.
     ##   Snake must stay in close where third crossing runs near hand -- around 1.42 turns -- or
