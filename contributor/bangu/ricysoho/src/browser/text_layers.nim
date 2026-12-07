@@ -493,7 +493,8 @@ func conversions(model: Model, word: int): seq[int] =
 
 proc placeNames(model: Model): seq[cstring] =
   ## le cmene be ro linji poi pa sumti ke'a cu zvati pa stuzi ne'i le bridi to `isBridiPlace` toi
-  ##   .i ro namcu cu namcu le stuzi be le selbri poi lo cmavo be `SE` cu galfi ke'a to `D3 b` toi
+  ##   .i ro namcu cu namcu le stuzi be le selbri poi lo cmavo be `SE` cu galfi ke'a
+  ##       to `D3 b` pe `#1186` toi
   ##   .i pa tcita pe `FA` cu ponse le namcu be le stuzi to `#1186` toi
   ##   .i le sumti poi le tcita cu lidne ke'a cu ponse le cmene be le stuzi po'o
   ##   .i lo drata linji cu ponse lo kunti selci'a
@@ -1124,7 +1125,8 @@ proc acted(action: Action)
 proc tabled(view: View, sheet: JsObject, index: int) =
   ## jmina le liste be ro stuzi be le brivla po'u le valsi `index` le ctuca
   ##   .i ro linji pe le liste cu cusku pa stuzi .e lo sumti poi zvati ke'a
-  ##   .i le liste cu porsi ja'i le selbri poi lo cmavo be `SE` cu galfi ke'a to `D3 b` toi
+  ##   .i le liste cu porsi ja'i le selbri poi lo cmavo be `SE` cu galfi ke'a
+  ##       to `D3 b` pe `#1186` toi
   ##   .i ku'i ro cmene cu cmene lo stuzi be le brivla
   ##   .i le linji cu cusku `NotSaid` va'o lo nu no sumti cu zvati le stuzi
   ##   .i lo nu cuxna pa linji cu cuxna le sumti
@@ -1142,7 +1144,7 @@ proc tabled(view: View, sheet: JsObject, index: int) =
   table.append spanned("caption", "heading", said(Caption.Here)).voiced
   for position in 1 .. count:
     let
-      place = conversions.toPlace(position)
+      place = position.toPlace(conversions)
       row = created("tr")
       name = if LANGUAGE_SHOWN == Language.Lojban: spoken.described(place)
         elif place <= names.len: some(names[place - 1]) else: none(string)

@@ -388,10 +388,11 @@ func called*(
   if language == Language.English: name else: spoken.described(place)
 
 
-func labeled*(language: Language, position, place: int, spoken: string,
-    name: Option[string]): string =
+func labeled*(
+  language: Language, position, place: int, spoken: string, name: Option[string]
+): string =
   ## le cmene be pa stuzi ne'i lo linji
-  ##   .i le namcu cu du le stuzi be le selbri to `Place.position` .e `D3 b` toi
+  ##   .i le namcu cu du le stuzi be le selbri to `Place.position` .e `D3 b` pe `#1186` toi
   ##   .i le cmene cu cmene le stuzi be le brivla to `Place.place` toi
   ##   .i ki'u bo le linji .e le liste pe le ctuca cu cusku pa namcu
   result = numbered(position)

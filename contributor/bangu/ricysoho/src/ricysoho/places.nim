@@ -201,7 +201,7 @@ func heads(reading: ReadingMarked, node: Node, conversions: seq[int],
   for i in kids: result.add reading.heads(node.children[i], conversions, outer)
 
 
-func toPlace*(conversions: seq[int], position: int): int =
+func toPlace*(position: int, conversions: seq[int]): int =
   ## le stuzi pe le brivla ja'i lo liste poi `position` pe le selbri cu mintu ke'a
   ##   .i `conversions` cu du lo stuzi poi lo cmavo be `SE` cu galfi ke'a
   ##   .i le bartu cmavo be `SE` cu galfi pu le drata to `CLL 9.4` toi
@@ -275,7 +275,7 @@ func added(places: var seq[Place], reading: ReadingMarked, state: State, keha: O
   ##       stuzi ji'a
   for term in state.terms:
     for head in state.heads:
-      let place = head.conversions.toPlace(term.position)
+      let place = term.position.toPlace(head.conversions)
       places.add Place(first: term.span.first, last: term.span.last, head: head.word, place: place,
           position: term.position, unit: head.unit, basis: term.basis)
       if keha.isSome and reading.isKeha(term.span):
@@ -357,7 +357,7 @@ func bridi(places: var seq[Place], reading: ReadingMarked, sentence: Node,
     if clause.isNone or leaf.part == Part.Seltau or leaf.isFilled(1): continue
     for head in leaf.heads:
       places.add Place(first: clause.get.first, last: clause.get.last, head: head.word,
-          place: head.conversions.toPlace(1), position: 1, unit: head.unit, basis: Basis.Presumed)
+          place: toPlace(1, head.conversions), position: 1, unit: head.unit, basis: Basis.Presumed)
 
 
 func linked(places: var seq[Place], reading: ReadingMarked, unit: Node, keha: Option[Span]) =
@@ -376,7 +376,7 @@ func describedBy(places: var seq[Place], reading: ReadingMarked, span: Span, hol
   for i in holder.picked(["selbri"], false):
     for head in reading.heads(holder.children[i], @[]):
       places.add Place(first: span.first, last: span.last, head: head.word,
-          place: head.conversions.toPlace(1), position: 1, unit: head.unit,
+          place: toPlace(1, head.conversions), position: 1, unit: head.unit,
           basis: Basis.Description)
 
 
@@ -447,8 +447,7 @@ func convertedAll(converted: var seq[Converted], reading: ReadingMarked, node: N
   ##   .i le bartu cmavo be `SE` cu se tcidu pu ro drata gi'e jmina ro le drata
   ##   .i se ki'u bo pa brivla cu se jmina pa roi po'o
   if node.is_terminal: return
-  if node.stop.isNone and node.rule == "tanru-unit-2" and
-      reading.isSelmaho(node.children[0], Selmaho.Se):
+  if node.rule == "tanru-unit-2" and reading.isSelmaho(node.children[0], Selmaho.Se):
     for head in reading.heads(node, @[]):
       if converted.allIt(it.head != head.word):
         converted.add Converted(first: head.unit.first, head: head.word,

@@ -265,9 +265,9 @@ suite "Chapter 9":
       check TEXTS[number].placed(true) == PLACES_DESCRIBED.expected(number)  # `CLL 9.4`
     check TEXTS["9.18"].converted == @["`klama` 2"]  # `CLL 9.4`
     for (position, place) in [(1, 2), (2, 1), (3, 3)]:
-      check @[2].toPlace(position) == place  # `CLL 9.4`
+      check position.toPlace(@[2]) == place  # `CLL 9.4`
     for (position, place) in [(1, 3), (2, 2), (3, 1), (4, 4)]:
-      check @[3].toPlace(position) == place  # `CLL 9.4`
+      check position.toPlace(@[3]) == place  # `CLL 9.4`
 
   test "Section 9.12":
     # lo selbri poi zo jai cu galfi cu ponse no stuzi ne'i `places.nim`
@@ -302,7 +302,7 @@ suite "Internal: Places":
     # le pamoi stuzi be lu se te klama li'u cu du le remoi stuzi be lu te klama li'u
     #   .i ri du le remoi stuzi be zo klama
     for (position, place) in [(1, 2), (2, 3), (3, 1), (4, 4)]:
-      check @[2, 3].toPlace(position) == place
+      check position.toPlace(@[2, 3]) == place
     check "mi klama".converted.len == 0
 
   test "Each place of brivla follows from its place in selbri through SE words before it":
@@ -316,9 +316,9 @@ suite "Internal: Places":
         let
           found = converted.filterIt(it.head == place.head)
           conversions = if found.len > 0: found[0].conversions else: @[]
-        if conversions.toPlace(place.position) != place.place:
+        if place.position.toPlace(conversions) != place.place:
           checkpoint name & ": " & text & ", " & reading.shown(place)
-        check conversions.toPlace(place.position) == place.place
+        check place.position.toPlace(conversions) == place.place
     check count >= COUNT_PLACES_LEAST
 
   test "No two untagged sumti fill one place, and each place lies inside its text":
