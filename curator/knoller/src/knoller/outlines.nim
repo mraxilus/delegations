@@ -22,7 +22,8 @@
 ##     holds no outline.
 ##   Run of backticks closes at next run of its length, as CommonMark reads it (`quotes`), so
 ##     ``# Used in `x.nim`.`` is one span. Span that line leaves open runs on to next line of its
-##     paragraph (`runOpen`), so path in backticks may wrap.
+##     paragraph, where later line of it closes run (`runOpen`, `isClosingSpan`), so path in
+##     backticks may wrap.
 ##   Doc holds one summary line (VI.1): in first paragraph, line at summary step after line that
 ##     closes sentence is second summary, which moves two spaces past summary's sentence; after
 ##     line that runs on, summary wraps at its own step, and stays for hand, since hand alone knows
@@ -42,6 +43,8 @@
 ##   Cost: line of table, diagram or code stays where its parent moves.
 ##   Cost: double-quoted text that wraps opens outside its quotes on next line, as quote left open
 ##     runs to end of its line alone.
+##   Cost: run of backticks that no line of its paragraph closes masks rest of its own line, where
+##     CommonMark reads it as literal backticks.
 
 {.experimental: "strictFuncs".}
 
@@ -153,6 +156,11 @@ func runOpen*(text: string, run = 0): int =
   ## Count backticks of span text leaves open at its end, which next line opens inside; `0` where
   ##   none stands. Text opens inside span of `run` backticks, as `quotes` reads it.
   text.scanQuotes(run)[1]
+
+
+func isClosingSpan*(text: string, run: int): bool =
+  ## Decide whether text holds run of `run` backticks, which closes span line above leaves open.
+  text.closer(0, run) >= 0
 
 
 func isCode*(text: string, run = 0): bool =

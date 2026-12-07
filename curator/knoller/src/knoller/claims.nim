@@ -22,7 +22,8 @@
 ##     identifier file declares in shape no English word takes: `_`, digit after letter, or inner
 ##     capital, so capitals alone take `_` or digit. Dotted name takes backticks where file
 ##     declares one of its parts. Backtick span is as `quotes` of `outlines.nim` reads it, so
-##     span that line leaves open runs on to next line of its paragraph (`linesRun`).
+##     span that line leaves open runs on to next line of its paragraph, where later line of it
+##     closes run (`linesRun`).
 ##   Span stays bare where reader cannot tell it from word: lowercase word, as `sqrt`, capitalised
 ##     word, as `Basis`, enum member alone, and word with letter outside ASCII, i.e. formal
 ##     notation. Citation stays bare, i.e. Markdown file named in capitals alone, as STYLE.md §5,
@@ -388,11 +389,19 @@ func wordLast(text: string): string =
 
 func linesRun(c: Comment): seq[int] =
   ## Count backticks of span each line of comment opens inside, which line above leaves open
-  ##   (`runOpen` of `outlines.nim`); `0` below line without step, so span ends with paragraph.
+  ##   (`runOpen` of `outlines.nim`) and line of its paragraph closes (`isClosingSpan`); else `0`,
+  ##   so run that no line closes masks rest of its own line alone, and span ends with paragraph.
   result = newSeq[int](c.lines.len)
   let stepless = c.lines.isStepless
   for i in 1 ..< c.lines.len:
-    if not stepless[i - 1]: result[i] = c.lines[i - 1].text.runOpen(result[i - 1])
+    if stepless[i - 1]: continue
+    let run = c.lines[i - 1].text.runOpen(result[i - 1])
+    if run == 0: continue
+    var close = i  # First line of paragraph, from line `i` on, that closes run.
+    while close < c.lines.len and not stepless[close] and
+        not c.lines[close].text.isClosingSpan(run):
+      inc close
+    if close < c.lines.len and not stepless[close]: result[i] = run
 
 
 func linesAligned(c: Comment, runs: seq[int]): seq[bool] =
