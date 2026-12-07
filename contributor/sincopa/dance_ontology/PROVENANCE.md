@@ -3375,10 +3375,10 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
 - VI.1: some declarations in `simulation/verdicts.nim` carry no doc. Cost: a reader opens the body.
 - X.2: many routines of several lines stand one blank line apart, where X.2 asks two. No check
   counts those blank lines.
-- IV.5: `==` is poisoned on the angles of the drawing (`Degrees`), and on no other float. The
-  lengths of the drawing, the turns of the workbench and the floats of the simulation are plain
-  `float`. The radians that `route.nim` winds through, as in `wound` and `hidesAt`, and the radians
-  of a twist are plain `float` too. So is the degree key of `relative` that `onQuarter` reads. Cost:
+- IV.5: `==` is poisoned on the angles (`Degrees`) and the winds (`Turns`) of the drawing, and on no
+  other float. The lengths of the drawing and the floats of the simulation, the turns it is asked
+  among them, are plain `float`. The radians that `route.nim` winds through, as in `wound` and
+  `hidesAt`, are plain `float` too. So is the degree key of `relative` that `onQuarter` reads. Cost:
   a routine can compare two such computed floats exactly, and no check stops it.
 - STYLE.md §4: the `=~` of an angle takes a floor of 360, where §4 gives a floor of 1. A bearing is
   taken modulo the round, so the round is the scale that a zero test of an angle tests (Article
@@ -3481,7 +3481,7 @@ count takes its suffix, as `3'ht`, and a count read as a plain integer takes a c
 
 **An angle of the drawing is a type of its own, and compares through `=~` alone (Articles IV.2 and
 IV.5).** `Degrees` holds each bearing, facing and wind that `draw/` and the checks of the Reference
-compute. The workbench winds in turns, as a plain `float`, so an angle in a slot of turns reads 360
+compute. The workbench winds in whole turns (`Turns`), so an angle in a slot of turns reads 360
 times too far. Exact `==` on `Degrees` fails at build time, since a computed angle carries rounding.
 No operation divides an angle by a plain number, since `spun / 360` would stay degrees where turns
 are meant: a ratio takes an angle under it. Each check of an angle uses `=~`, and none chooses a
@@ -3498,8 +3498,22 @@ and printed the same lines. Cost: an angle read as a plain number takes a conver
 message of a check does. Cost: the law holds that `==` does not compile, and not its message, since
 a distinct float has no `==` of its own.
 The key of `relative` stays `float`, since it rounds to six places so that two poses compare as one
-key. The whole turns of the workbench stay `float`, since `design/modelled.nim` passes them, and an
-edit there records again.
+key.
+
+**A wind of the drawing is a type of its own, apart from its angles (Articles IV.2 and IV.5).**
+`Turns` holds each wind and twist that the workbench counts in whole turns: a position of a chain,
+its phase and the twist of a figure. A wind read as an angle reads 360 times too short. `degrees`
+and `turns` are the one crossing, with the arithmetic that each crossing had as a plain float. Exact
+`==` on `Turns` fails at build time, and its `=~` takes the floor of one turn that STYLE.md §4
+gives. The turns that the simulation is asked stay `float`, and `asks.asked` is where a wind of the
+page becomes one.
+
+Verified by `suites/test_route.nim`, which refuses a wind where an angle or a plain number is meant.
+The law fails where a converter lets a float pass as a wind, or a wind as an angle. Builds of the
+Reference with `design/marks.nim` at `main` and on this branch, on 2026-12-07, wrote the same
+10,248,093 bytes and printed the same lines. The stamp of `design/modelled.nim` moved, so the record
+ran again on 2026-12-07, in 694 s on this machine. It changed the stamp of the cards and no answer.
+Cost: a wind written in a message takes a conversion, as `decimal(float(wind), 2)` does.
 
 **A page reads the way of a turn from its sign.** The Reference names the way of a quarter, a wind
 and a manner through `wayTurn`, which reads the sign alone. So each passes the sign of its float
