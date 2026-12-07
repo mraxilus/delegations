@@ -1556,7 +1556,7 @@ holds only for the layouts that it tried.
 
 Each box holds the notation of its operator, as Lengyel writes it, and the line into it carries its
 formula, as in Lengyel's figure. Where the book writes an operator only as a formula, the box holds
-the symbol of the library, as ∧★ for the bulk expansion, as the Architect ruled on 2026-12-06. No
+the symbol of the library, as ∧★ for the bulk expansion. The Architect ruled so on 2026-12-06. No
 box holds a name, as the Architect ruled on 2026-12-07. Rejected: the name of the operation, as
 central projection, which no notation holds.
 
