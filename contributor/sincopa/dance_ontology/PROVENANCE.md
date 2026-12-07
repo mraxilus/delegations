@@ -3316,10 +3316,11 @@ STYLE.md §6 asks, so a failing check does not stop the suites after it.
 Cost: a suite under `tests/suites/` is not run alone by testament. It runs as part of
 `test_suites.nim`, or alone by name as an argument to that binary.
 
-**Computed floats compare through `=~` (Article IV.5).** `measure.nim` defines it as STYLE.md §4
-does: a relative tolerance with an absolute floor. It is the library's, since the checks of the
-Reference compare computed angles as the tests do. `-d:dance_ontology.tolerance_places` sets the
-count of places, and the default is 9.
+**Computed floats compare through `=~` (Article IV.5).** `tests/fixtures.nim` defines it as
+STYLE.md §4 does: a relative tolerance with an absolute floor. The library has no use for it, so it
+lives with the tests (Article IX.11). The name of the file does not open with `t`, so testament does
+not run it. The tolerance is the library's, in `measure.nim`, since the `=~` of an angle takes the
+same one. `-d:dance_ontology.tolerance_places` sets the count of places, and the default is 9.
 
 Verified by runs of `test_suites.nim` on 2026-12-07. At 9 places every suite passes. At 15,
 `Equation 3.5.1` of `suites/test_shoulder.nim` fails, as it does on `main`, and at 16, under the
@@ -3376,7 +3377,12 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
   counts those blank lines.
 - IV.5: `==` is poisoned on the angles of the drawing (`Degrees`), and on no other float. The
   lengths of the drawing, the turns of the workbench and the floats of the simulation are plain
-  `float`. Cost: a routine can compare two such computed floats exactly, and no check stops it.
+  `float`. The radians that `route.nim` winds through, as in `wound` and `hidesAt`, and the radians
+  of a twist are plain `float` too. So is the degree key of `relative` that `onQuarter` reads. Cost:
+  a routine can compare two such computed floats exactly, and no check stops it.
+- STYLE.md §4: the `=~` of an angle takes a floor of 360, where §4 gives a floor of 1. A bearing is
+  taken modulo the round, so the round is the scale that a zero test of an angle tests (Article
+  IV.5). Cost: two angles within 3.6e-7 degrees of each other near nought compare equal at 9 places.
 - VII.1: no reading of emitted code exists. The binding shapes of the Explorer and the viewer are
   unread. Cost: a copy in a hot path may hide there.
 
@@ -3483,12 +3489,14 @@ bound of its own, such as 1e-6 degrees.
 
 The tolerance of an angle scales with the whole round, and not with one degree. A bearing is taken
 modulo the round, so an angle that two bearings give carries their rounding even near nought.
-Rejected: a floor of one degree, which at 15 places refuses orbits that face their centre to within
-1e-14 degrees.
+Rejected: a floor of one degree. At 15 places it refuses the phase at which a hold runs parallel
+(`phaseChain`), and orbits that face their centre to within 1e-14 degrees.
 
 Verified by `suites/test_route.nim`, which holds both refusals. Builds of the Reference with
-`design/marks.nim` at `main` and on this branch, on 2026-12-07, wrote the same 10,248,093 bytes.
-Cost: an angle read as a plain number takes a conversion, as each message of a check does.
+`design/marks.nim` at `main` and on this branch, on 2026-12-07, wrote the same 10,248,093 bytes
+and printed the same lines. Cost: an angle read as a plain number takes a conversion, as each
+message of a check does. Cost: the law holds that `==` does not compile, and not the message that
+names `=~`, since a distinct float has no `==` of its own.
 The key of `relative` stays `float`, since it rounds to six places so that two poses compare as one
 key. The whole turns of the workbench stay `float`, since `design/modelled.nim` passes them, and an
 edit there records again.
