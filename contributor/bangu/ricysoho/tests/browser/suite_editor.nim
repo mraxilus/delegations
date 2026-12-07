@@ -113,9 +113,15 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   REPEATS_LEAST = 10
     ## jdice lo traji cmalu klani be lo linji poi ponse le cmene be pa linji poi ke'a vasru
     ##   .i `IX.3` cu cpedu ri
-  CUTS_LEAST = 3
+  CUTS_LEAST = 1
     ## jdice lo traji cmalu klani be lo cmene poi se katna bu'u `WIDTH_WRAPPED`
     ##   .i `IX.3` cu cpedu ri
+  PUSHES_LEAST = 3
+    ## jdice lo traji cmalu klani be lo cmene poi muvdu fi lo pritu bu'u `WIDTH_WRAPPED`
+    ##   .i `IX.3` cu cpedu ri
+  EDGE_NEAR = 20.0
+    ## lo traji ni jbini be pa se katna cmene .e le fanmo be le se ciska to `px` toi
+    ##   .i pa cmene cu se katna bu'u pa lerfu .e pa kunti lerfu pu le fanmo
   FRAMES_STILL = 3  ## lo klani be lo pixra poi le korbi cu na muvdu ze'a ke'a
   MOVES_LEAST = 10
     ## jdice lo traji cmalu klani be lo valsi poi `Alt+→` cu muvdu ke'a ne'i `TEXT_RELATIVE`
@@ -461,9 +467,11 @@ proc labelsCut(selector: cstring): cstring {.importjs:
     "return; var text = spans.map(function(s) { return s.getAttribute('data-c'); }).join(''), " &
     "full = b.parentNode.getAttribute('data-n'); " &
     "if (text !== full && text !== '\\u2026') out.push(b.parentNode.getAttribute('data-b') + " &
-    "'|' + text + '|' + full); }); return out.join('\\n'); })(#)".}
-  ## dunda le namcu .e le se jarco .e le mulno cmene be ro cmene poi se katna
-  ##   .i ro le ci pagbu cu se fendi `|`
+    "'|' + text + '|' + full + '|' + (document.querySelector(sel + ' .flow')" &
+    ".getBoundingClientRect().right - Math.max.apply(null, spans.map(function(s) { " &
+    "return s.getBoundingClientRect().right; })))); }); return out.join('\\n'); })(#)".}
+  ## dunda le namcu .e le se jarco .e le mulno cmene .e le ni jbini be le fanmo be ro se katna cmene
+  ##   .i ro le vo pagbu cu se fendi `|`
   ##   .i ro cmene cu se fendi pa cnino linji
 
 
@@ -885,16 +893,18 @@ proc runSuite() {.async.} =
   ended "Bar that wraps onto two lines shows its label once, on line of its widest piece, and " &
       "… on each other piece"
 
-  # pa cmene poi lo bavla'i cmene .a le fanmo be le se ciska cu fendi ke'a cu se katna
-  #     to `#1186` toi
+  # pa cmene poi le fanmo be le se ciska cu fendi ke'a cu se katna to `#1186` toi
   #   .i le se katna cmene cu fanmo fi `MARK_MORE`
+  #   .i pa cmene poi lo bavla'i cmene cu fendi ke'a cu mulno gi'e muvdu le bavla'i fi lo pritu
   #   .i le cmene be ro linji poi se cuxna gi'a vasru le valsi poi se cuxna cu mulno
   drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
   text_column.style.maxWidth = cstring(WIDTH_WRAPPED)
   await settled()
   await rowsStilled()
-  expectThat $labelsPushed("#editor") == "",
-      "with no choice, each label starts at start of its bar: " & $labelsPushed("#editor")
+  let pushes = ($labelsPushed("#editor")).split(", ").filterIt(it.len > 0)
+  expectThat pushes.len >= PUSHES_LEAST,
+      "with no choice, label that meets one before it moves right, and pushes meet floor: " &
+      $pushes.len
   expectThat $labelsPast("#editor") == "",
       "with no choice, no label passes right edge of text: " & $labelsPast("#editor")
   let cuts = ($labelsCut("#editor")).split('\n').filterIt(it.len > 0)
@@ -907,6 +917,8 @@ proc runSuite() {.async.} =
       bar = parseInt(parts[0])
     expectThat parts[1].endsWith("…") and parts[2].startsWith(kept),
         "cut label ends in … and keeps start of its text: " & cut
+    expectThat parseFloat(parts[3]) < EDGE_NEAR,
+        "label is cut only at right edge, and never where it meets next label: " & cut
     discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $current().bars[bar].first &
         "\"]")).click()
     await rowsStilled()
@@ -921,7 +933,8 @@ proc runSuite() {.async.} =
     editor.keyed("Escape", "Escape", false, false)
   text_column.style.maxWidth = cstring("")
   for k in 0..<3: await nextFrame()
-  ended "Label that runs into next label or past edge ends in …, and chosen label shows in full"
+  ended "Label past right edge ends in …, label that meets next one moves it right, and " &
+      "chosen label shows in full"
 
   # pa nu ganlo le karda ca lo nu le cmene cu muvdu cu rinka no srera
   for wait in [2, 4, 8]:
