@@ -116,6 +116,8 @@ table and the sentence. The caller prints them in that order, as `joined` of kno
 - The sentence reads `37 findings in 6 files: 33 auto, 4 manual.` It counts each finding of each
   group, and each file that holds one. It leaves out each group that holds none. A run of no
   finding prints `0 findings.` alone, with no table.
+- Verified by hand: the run on the PGA library that `curator/knoller/PROVENANCE.md`, Renderer,
+  records gives 33 rewrites in 11 rows, and the sentence above.
 - Each file that the fixers do not settle counts last, as `0 findings; 1 file unsettled.`. Such a
   file is no finding, since the fault is in the tool, but it fails the run. So `0 findings.` never
   stands beside exit 1.
