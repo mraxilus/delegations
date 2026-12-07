@@ -3316,11 +3316,11 @@ STYLE.md §6 asks, so a failing check does not stop the suites after it.
 Cost: a suite under `tests/suites/` is not run alone by testament. It runs as part of
 `test_suites.nim`, or alone by name as an argument to that binary.
 
-**Computed floats compare through `=~` (Article IV.5).** `tests/fixtures.nim` defines it as
-STYLE.md §4 does: a relative tolerance with an absolute floor. The library has no use for it, so it
-lives with the tests (Article IX.11). The name of the file does not open with `t`, so testament does
-not run it. The tolerance is the library's, in `measure.nim`, since the `=~` of an angle takes the
-same one. `-d:dance_ontology.tolerance_places` sets the count of places, and the default is 9.
+**Computed floats compare through `=~` (Article IV.5).** `measure.nim` defines it as STYLE.md §4
+does: a relative tolerance with an absolute floor. The drawing and the checks of the Reference
+compare lengths and fractions through it, and each test imports it from there. The `=~` of an angle
+and of a wind take the same tolerance. `-d:dance_ontology.tolerance_places` sets the count of
+places, and the default is 9.
 
 Verified by runs of `test_suites.nim` on 2026-12-07. At 9 places every suite passes. At 15,
 `Equation 3.5.1` of `suites/test_shoulder.nim` fails, as it does on `main`, and at 16, under the
@@ -3379,8 +3379,9 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
   other float. The lengths of the drawing and the floats of the simulation, the turns it is asked
   among them, are plain `float`. The radians of `headingAt` and `hidesAt`, which never leave those
   two functions of `route.nim`, are plain `float` too. So is the degree key of `relative` that
-  `onQuarter` reads. Cost: a routine can compare two such computed floats exactly, and no check
-  stops it.
+  `onQuarter` reads, to 1e-6 of a quarter, a bound of its own. `design/drawn.nim` and
+  `design/rig_view.nim` bound the rig at 1e-12 and 1e-9, and go with the simulation. Cost: a routine
+  can compare two such computed floats exactly, and no check stops it.
 - STYLE.md §4: the `=~` of an angle takes a floor of 360, where §4 gives a floor of 1. A bearing is
   taken modulo the round, so the round is the scale that a zero test of an angle tests (Article
   IV.5). Cost: two angles within 3.6e-7 degrees of each other near nought compare equal at 9 places.
@@ -3518,6 +3519,20 @@ ran again on 2026-12-07, in 694 s on this machine. It changed the stamp of the c
 Cost: `Turns(angle)` and `Degrees(wind)` still compile and read 360 times off, since Nim lets a
 distinct type refuse no conversion. Cost: the law holds that `==` does not compile, and not its
 message. Cost: a wind written in a message takes a conversion, as `decimal(float(wind), 2)` does.
+
+**A zero test takes the scale of what it tests (Article IV.5).** `isNought` tests a length of the
+drawing at the radius of one body, and a run on the map at its own length. `isNoughtSquare` tests a
+square as `isNought` tests its root, so `nearestOn` and `crossings` take no root. A square tested at
+the tolerance times its scale would pass a root about 31,600 times longer, at 9 places. Each zero
+test and compare of `draw/`, the map and the checks of the Reference takes the tolerance, but for
+`onQuarter` (Rules deferred).
+
+Verified by `suites/test_route.nim`, which fails where `isNought` drops its scale, or where
+`isNoughtSquare` takes the tolerance once. Builds of the Reference with `design/marks.nim` at `main`
+and on this branch, on 2026-12-07, wrote the same 10,248,093 bytes and printed the same lines.
+Rejected: a distinct type for the lengths of the drawing. Each coordinate of a point would take it,
+so each formula of `draw/` would cross a conversion. Cost: the lengths stay plain `float`, so `==`
+on two of them compiles.
 
 **A page reads the way of a turn from its sign.** The Reference names the way of a quarter, a wind
 and a manner through `wayTurn`, which reads the sign alone. So each passes the sign of its float
