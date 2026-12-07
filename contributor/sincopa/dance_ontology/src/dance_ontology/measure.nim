@@ -56,6 +56,7 @@ func `=~`*(a, b: float): bool =
 
 func isNought*(value, scale: float): bool = abs(value) <= TOLERANCE_ABS * scale
   ## Test computed value against nought at scale of what it measures, as radius of one body.
+
 func isNoughtSquare*(square, scale_square: float): bool = square <= TOLERANCE_ABS^2 * scale_square
   ## Test computed square against nought as `isNought` tests its root, so no root is taken.
 
