@@ -39,6 +39,8 @@
 ##     Other span of line (`spans_secondary`) prints broken marker `┄` under its span, dim, with
 ##       primary drawn over it, and its label dim on line of its own, at its column, in order
 ##       given; line form shows no marker, so no other span either.
+##     Primary span takes label too (`label`), first of labels and in color of its marker, so
+##       each span holds label, as ruling gives; empty one prints none, as ruling draws primary.
 ##     Incomplete, finding not finished yet, takes its name after rule in both forms, as note
 ##       does, and soft block, yellow where wrong finding takes red; it asks no fix yet, so table
 ##       and sentence count it under `note`.
@@ -90,6 +92,7 @@ type  #  TODO: Document.
     line*: int  ## Locate finding by one-based line; `0` where finding names none.
     column*: int  ## Locate finding by one-based column, in runes; `0` where finding names none.
     span*: int  ## Count runes marker underlines from column; one where `0`.
+    label*: string  ## Name what primary span holds, as `found cu`; empty where it names nothing.
     spans_secondary*: seq[Span]  ## Mark each span of its line beside primary, in order given.
     rule*: string  ## Name rule broken by id, as `name-cut`, or `koch.line-width` of check of koch.
     summary*: string  ## State in lowercase what breaks rule.
@@ -269,7 +272,7 @@ func markers(glyphs: openArray[string], color_primary: string, is_colored: bool)
 func blockSource(notice: Notice, is_colored: bool): seq[string] =
   ## Render source line of finding under gutter of its number, its span red, or soft where
   ##   incomplete, and marker under span where finding holds column, with each other span it marks
-  ##   and their labels; none where it holds no line or no text of line.
+  ##   and label of each span; none where it holds no line or no text of line.
   if notice.line == 0 or notice.source.isNone: return
   let
     number = $notice.line
@@ -292,7 +295,7 @@ func blockSource(notice: Notice, is_colored: bool): seq[string] =
     margin = "  " & ' '.repeat(cell.len) & " " & bar & " "
     cut = if shown.a > 0: 1 else: 0
     spans = notice.spans_secondary.filterIt(it.column > 0).mapIt((it, GLYPH_SECONDARY)) &
-      @[(Span(column: notice.column, span: notice.span), GLYPH_PRIMARY)]
+      @[(Span(column: notice.column, span: notice.span, label: notice.label), GLYPH_PRIMARY)]
   result.add gutter & cut_left & text & cut_right
 
   # Draw each other span, then primary over it, so each rune under window takes one glyph.
@@ -307,8 +310,12 @@ func blockSource(notice: Notice, is_colored: bool): seq[string] =
       while glyphs.len <= offset: glyphs.add " "
       glyphs[offset] = glyph
     if span.label.len == 0: continue
-    labels.add margin & ' '.repeat(under.a - shown.a + cut) &
-      span.label.pictured.painted(COLOR_RULE, is_colored)
+    let
+      is_primary = glyph == GLYPH_PRIMARY
+      color = if is_primary: notice.colors.marker else: COLOR_RULE
+      label = margin & ' '.repeat(under.a - shown.a + cut) &
+        span.label.pictured.painted(color, is_colored)
+    labels.insert(label, if is_primary: 0 else: labels.len)  # Primary drawn last, labelled first.
   result.add margin & glyphs.markers(notice.colors.marker, is_colored)
   result.add labels
 
