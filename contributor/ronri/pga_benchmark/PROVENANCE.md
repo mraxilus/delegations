@@ -1712,11 +1712,11 @@ the box. No test reaches a box that the library lacks, since no table there can 
 Progress page counts the routes of each kind. Verified by `test_rga4d.nim`, suite
 `Internal: Library map`.
 
-The head of each line says which routes take it, as the Architect ruled on 2026-12-07. A filled
-head ends a line that the route of the library takes alone. A hollow head ends a line that another
-route takes alone, as a route that a test builds. A half head ends a line that both take. The head
-of a route that is wrong at pin is red. The dashes and the fading stay, so that the style of a line
-still says who builds its route.
+The head of each line says which routes take it, as the Architect ruled on 2026-12-07. A filled head
+ends a line that the main path takes alone: the route that the library takes, or the route that it
+intends. A hollow head ends a line of a route that a test builds or that nothing builds. A half head
+ends a line that two routes share. The head of a route that is wrong at pin is red. The dashes and
+the fading stay, so that the style of a line still says who builds its route.
 
 Where two routes into one box take a line from one cell, the map draws that line once, in the route
 that the library takes. The other route names its id in `data-shares`, so the lines into ⩔ₖ, ‖𝐮‖⊘
