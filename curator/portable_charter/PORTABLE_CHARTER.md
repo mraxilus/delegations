@@ -269,8 +269,8 @@ A language with no style file waits for the Architect.
    collection takes the plural of its member (`Invoices`).
 7. Name each distinction. An axis that code selects at compile time is a closed enumeration. A
    pair that several types carry is a small generic wrapper. It takes the adjective of its axis
-   that closes with `-al`, as `Directional[T]` for `Direction`. Such wrappers nest, and never
-   multiply into new names. An axis that code walks over is an array that an enumeration indexes.
+   that closes with `-al`, as `Regional[T]` for `Region`. Such wrappers nest, and never multiply
+   into new names. An axis that code walks over is an array that an enumeration indexes.
 8. Name each landmark index as an alias on its type (`Channel.alpha`), and never write a bare
    index.
 9. Spell out each acronym in a name, except one that the glossary defines or one that a layman
