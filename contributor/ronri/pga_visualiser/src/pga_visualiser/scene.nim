@@ -170,7 +170,7 @@ type  #  Define label and handle of object, scene, operation, preview, saved obj
     ##   Distinct from `Object`: value read off bytes that may not describe anything this
     ##   build can make yet.
     ink_ordinal*: int  ## Give palette index, as writing version's `Ink` numbered it.
-    is_visible*: bool  ## Tell whether object was hidden when saved.
+    is_visible*: bool  ## Tell whether object was visible when saved.
     label*: string  ## Give display label, decoded from file's UTF-8 bytes.
     geometry*: Multivector  ## Hold object itself, one coefficient per basis term.
     radius*: float  ## Carry drawn radius, in world units.
