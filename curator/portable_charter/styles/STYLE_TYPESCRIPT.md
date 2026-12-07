@@ -261,7 +261,7 @@ save-exact=true
     "types": ["node"],
     "verbatimModuleSyntax": true
   },
-  "include": ["src", "tests"]
+  "include": ["src", "tests", "tools"]
 }
 ```
 

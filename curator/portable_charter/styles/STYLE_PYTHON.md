@@ -11,7 +11,11 @@ that it spells, as (VI.9).
   value stays in Python, and reaches the page as a Protocol Buffers message. `tsconfig.json` sets
   `strict`, `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`. Scripts take base
   JavaScript, Node built-ins in their `node:` form, `typescript`, `@types/node` and
-  `@playwright/test`, and nothing else.
+  `@playwright/test`, and nothing else. A codec of Protocol Buffers waits for the Architect, as
+  each other package does.
+- The TypeScript of a project takes npm. `package.json` pins Node and npm exactly under
+  `engines`, and `.npmrc` sets `engine-strict=true` and `save-exact=true`. Commit
+  `package-lock.json`, and never `node_modules/`.
 - The manifest is `pyproject.toml`, as the worked example shows. It holds `name`, `version`,
   `description`, `license`, the pin `requires-python = "==3.15.2"` and `dependencies`. It also
   holds the group `dev`, the build backend `uv_build`, and the configuration of each tool.
@@ -359,6 +363,8 @@ class Step:
 
 ZERO: Final = Step(0)
 """Name identity step."""
+
+__all__ = ["MODULUS", "Step", "ZERO"]
 ```
 
 `tests/suites.py`:

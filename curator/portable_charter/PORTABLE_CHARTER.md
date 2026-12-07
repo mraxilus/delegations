@@ -42,12 +42,15 @@ mandatory. Where it does not hold, the mechanism is cargo cult.
 
 ## The loop of work
 
+In a repository with no driver yet, do How to start a project first.
+
 Each time you start, and after each compaction of your context:
 
 1. Read this file and `STYLE.md`. Then read `README.md`, `GLOSSARY.md`, the headings of
    `PROVENANCE.md`, each section that your work touches, and `## Open questions`. Read the
    record before the code, and fix the record where the code disagrees.
-2. Read the code in the order that the bootstrap diagram of the umbrella module gives.
+2. Read the code in the order that the bootstrap diagram of the umbrella module gives. Where no
+   diagram exists, read it in the order of the umbrella module.
 3. Run the gate (`STYLE.md`, Gate). It must pass before you start. If it fails, that failure is
    your first work.
 4. Read the queue (The record). Take what the Architect asked for first.
