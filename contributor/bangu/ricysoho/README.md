@@ -565,6 +565,8 @@ ni'o [`Lojban editor`](https://claude.ai/artifact/HVbw8sfw6yGWs99EPxjBrn) skari 
   .i pa jorne valsi .e pa cmavo poi natfe cu jmina lo glico valsi mu'u `and` .e `not`
   .i ro drata linji cu jarco le klesi be vo'a
   .i le ctuca be pa brivla cu liste ro stuzi be ri .e lo sumti poi zvati ke'a
+  .i pa cmavo be `SE` cu galfi le porsi .e le namcu be ro stuzi mu'u `x1 destination` pe zo mi
+      ne'i lu mi se klama li'u
   .i pa lujvo cu jarco le glico valsi .e ro pagbu poi le jvoste cu ciska ke'a
   .i le ctuca be pa lerfu .a pa sinxa cu jarco le smuni be ro valsi poi le lerfu .a le sinxa cu
       sinxa ke'a

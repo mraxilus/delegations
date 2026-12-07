@@ -3635,6 +3635,7 @@ ni'o **`places.nim` cu facki lo stuzi poi lo sumti cu zvati ke'a to `D1 b` pe `#
   .i `place` cu stuzi le brivla ja'i lo liste
   .ije `position` cu stuzi le selbri poi lo cmavo be `SE` cu galfi ke'a to `CLL 9.4` toi
   .i `unit` cu vasru le valsi pe le pagbu poi `position` cu stuzi ke'a mu'u zo se .e zo klama
+  .i `toConverted` .e `toPlace` cu facki `place` fi `position` Verified by `suites/test_places.nim`.
   .i zo be .e lo cmavo be `LE` .e zo ke'a cu cusku lo stuzi ji'a to `CLL 5.7` .e `CLL 8.1` toi
   .i lo sumti poi le selbri pe zo co cu purla'i ke'a cu zvati lo stuzi pe le seltau to `CLL 5.8` toi
   .i lo sumti poi purla'i lo jorne selbri cu zvati ro le selbri to `CLL 14.9` .e `CLL 14.10` toi
@@ -3767,6 +3768,7 @@ ni'o **le ctuca cu cusku le klesi be le valsi .e le sumti pe ro stuzi to le pamo
       Verified by `browser/suite_editor.nim`.
   .i pa sumti poi lidne zo coi .a zo doi cu ponse le cmene po'u `addressee` ge'u to `CLL 6.64` toi
       Verified by `browser/suite_editor.nim`.
+  .i ro stuzi cu porsi ja'i le selbri to `D3 b` toi Verified by `browser/suite_editor.nim`.
 
 ni'o **le tricu cu zvati le cnita be le se ciska to le remoi pixra toi**
   .i le tricu cu jarco lo tanxe .e le pixra pe `draw.nim` .e le selci'a be fi `NIF`
@@ -3827,7 +3829,7 @@ ni'o **le papri po'u `pages/editor.html` cu jarco le stuzi poi ro sumti cu zvati
   .i le tcita cu mamta le linji be le sumti Verified by `browser/suite_editor.nim`.
   .i pa sumti poi zvati re stuzi cu jarco re cmene Verified by `browser/suite_editor.nim`.
   .i le tcita cu jarco re namcu ta'i le porsi be le cmene
-  .i le namcu cu du le stuzi be le brivla Verified by `browser/suite_editor.nim`.
+  .i le namcu cu namcu le stuzi be le selbri to `D3 b` toi Verified by `browser/suite_editor.nim`.
   .i lo drata tcita cu jarco le klesi be vo'a po'o Verified by `browser/suite_editor.nim`.
   .i ro drata linji cu jarco le klesi be vo'a ki'u lo nu lo selci'a be lo valsi cu na sampu
       Verified by `browser/suite_editor.nim`.
