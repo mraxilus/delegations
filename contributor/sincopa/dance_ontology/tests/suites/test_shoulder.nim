@@ -16,7 +16,7 @@ import std/[algorithm, json, math, options, random, strformat, strutils, tables,
 from ../../design/rig as recording import KEPT_RIG
 import ../../simulation/[body, limb, rig, shoulder, vector]
 from ../../simulation/rigid import Mark
-from ../../src/dance_ontology/measure import `=~`, TOLERANCE_ABS
+import ../fixtures
 
 
 const

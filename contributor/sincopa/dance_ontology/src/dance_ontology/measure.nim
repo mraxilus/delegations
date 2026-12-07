@@ -1,5 +1,5 @@
 ## Name each measure of rotation this project keeps, so value of one unit cannot reach slot of
-##   another (Article IV.2), and compare computed floats through one tolerance (Article IV.5).
+##   another (Article IV.2), and compare computed angles through one tolerance (Article IV.5).
 ##
 ##   Half turn is grain of workbook, and quarter turn is grain facing needs.  Both were plain
 ##     `int`, so count of quarters passed where count of halves was meant reads twice as far, and
@@ -11,8 +11,9 @@
 ##   Drawing measures each bearing and wind in degrees, where workbench winds in turns, and both
 ##     were plain `float`.  `Degrees` is distinct, and its exact `==` fails at build time, since
 ##     angle drawing computes carries rounding: it compares through `=~`.
-##   Tolerance is library's, since checks of pages compare computed angles as tests do.  Count
-##     of decimal places comes from build, so one figure sets both.
+##   Tolerance is library's, since checks of pages compare computed angles through it.  Count
+##     of decimal places comes from build, so one figure sets checks and tests alike.
+##   `=~` on plain floats is tests' alone, so it lives in `tests/fixtures.nim` (Article IX.11).
 
 {.experimental: "strictFuncs".}
 
@@ -67,12 +68,6 @@ func abs*(amount: HalfTurns): HalfTurns {.borrow.}
   ## Measure size of turn, since bound holds either way.
 func `$`*(amount: HalfTurns): string {.borrow.}
   ## Write count, since key of frame state and name of turn carry it.
-
-
-func `=~`*(a, b: float): bool =
-  ## Compare approximate equality between scalars.
-  ##   Near zero, tolerance falls to its absolute floor.
-  abs(a - b) <= TOLERANCE_ABS * max(1.0, max(abs(a), abs(b)))
 
 
 func `'deg`*(digits: string): Degrees {.compileTime.} =

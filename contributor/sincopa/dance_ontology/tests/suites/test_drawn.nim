@@ -5,7 +5,7 @@
 import std/unittest
 
 import ../../design/drawn
-from ../../src/dance_ontology/measure import `=~`
+import ../fixtures
 
 
 

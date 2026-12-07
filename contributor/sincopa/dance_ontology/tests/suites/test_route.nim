@@ -15,7 +15,7 @@
 import std/[math, sequtils, unittest]
 
 import ../../src/dance_ontology/draw/[geometry, route]
-from ../../src/dance_ontology/measure import `=~`
+import ../fixtures
 
 
 const

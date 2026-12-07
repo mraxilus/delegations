@@ -20,7 +20,7 @@ when compileOption("profiler"): import std/nimprof
 import std/[math, options, random, strformat, unittest]
 
 import ../simulation/[body, hold, limb, plan {.all.}, rig, rigid, vector, walk]
-from ../src/dance_ontology/measure import `=~`
+import ./fixtures
 from ../simulation/engine import nil
 from ../simulation/shoulder import GIVE_EDGE, outside
 

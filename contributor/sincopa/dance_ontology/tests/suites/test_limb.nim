@@ -10,7 +10,7 @@
 import std/[math, random, unittest]
 
 import ../../simulation/[body, contact, limb, rig, vector]
-from ../../src/dance_ontology/measure import `=~`
+import ../fixtures
 
 
 const
