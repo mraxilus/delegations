@@ -24,36 +24,50 @@ func heldAbove(target: Frame): FrameState =
 
 suite "Internal: The axle":
   test "the axle is one line: a twist's place is affine in the twist":
-    # Placed by twist itself rather than by index, so distance
-    # between two frame states on drawing is size of turn between
-    # them, wherever it is taken.
-    let
-      stood = FRAMES[1].rest
-      places = standing(stood)
-    check places.len > 1
+    # Placed by twist itself rather than by index, so distance between two frame states on
+    #   drawing is size of turn between them, wherever it is taken.
+    #   Read over every frame state, since there are few of them (`frameStates`).
     var gap = 0
-    for i in 1..<places.len:
-      let
-        (prev_x, prev_y) = centre(stood, places[i-1])
-        (curr_x, curr_y) = centre(stood, places[i])
-      check curr_x > prev_x  # laid out in order they are turned into
-      check prev_y == curr_y  # one line, one row
-      let step = (curr_x - prev_x) div (places[i] - places[i-1])
-      if gap == 0: gap = step
-      check step == gap
+    for stood in frameStates():
+      let places = standing(stood)
+      check places.len > 1
+      for i in 1..<places.len:
+        let
+          (prev_x, prev_y) = centre(stood, places[i-1])
+          (curr_x, curr_y) = centre(stood, places[i])
+        check curr_x > prev_x  # Laid out in order they are turned into.
+        check prev_y == curr_y  # One line, one row.
+        if gap == 0: gap = (curr_x - prev_x) div (places[i] - places[i-1])
+        check curr_x - prev_x == gap * (places[i] - places[i-1])
 
 
-  test "the couple stand on one frame state, and a refusal is drawn refused":
-    # Header's claim: drawing can show turn and refuse it in
-    # same breath, so refused arcs are present and marked.
-    let drawn = renderAxle(FRAMES[1].rest)
-    check drawn.count("class=\"node here\"") == 1
-    check "class=\"turn refused\"" in drawn
-    check "class=\"node reachable\"" in drawn
+  test "the couple stand on one frame state, and each landing is drawn as its turns say":
+    # Header's claim: drawing can show turn and refuse it in same breath.  One arc stands for
+    #   every turn that lands at its place, so those turns agree, and arc says what they say.
+    #   Read over every frame state; count of refused places keeps law from passing on none.
+    var refused_seen = 0
+    for stood in frameStates():
+      var refused, open: seq[HalfTurns]
+      for offer in turnsOffered(stood):
+        let place = placed(stood, stood.stored(rotates(offer.who, offer.amount)))
+        if place == stood.twist: continue
+        if offer.refused.isSome:
+          if place notin refused: refused.add place
+        elif place notin open: open.add place
+      check not refused.anyIt(it in open)
+      let drawn = renderAxle(stood)
+      check drawn.count("class=\"node here\"") == 1
+      check drawn.count("class=\"turn refused\"") == refused.len
+      check drawn.count("class=\"turn\"") == open.len
+      refused_seen += refused.len
+    check refused_seen > 0
 
 
-  test "the axle is as wide as it says it is":
-    check ("viewBox=\"0 0 " & $axleWidth() & " ") in renderAxle(FRAMES[1].rest)
+  test "every frame state on the axle stands inside its width":
+    for stood in frameStates():
+      for place in standing(stood):
+        let (x, _) = centre(stood, place)
+        check x - NODE_WIDTH div 2 >= 0 and x + NODE_WIDTH div 2 <= axleWidth()
 
 
   test "an arc names its turn clockwise or anticlockwise, and never right or left":
