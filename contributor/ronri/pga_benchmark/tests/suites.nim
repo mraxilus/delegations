@@ -3941,6 +3941,16 @@ suiteInProc "Internal: Library map":
     check findings.len == 1
     check findings[0].startsWith("Route is marked wrong at pin by test that library holds")
     check findings[0].endsWith("got `Equation 4.45`.")
+    let stray = checkWrong(marked.replace("<g data-ids=\"support\"",
+        "<g data-ids=\"support\" data-wrong=\"Equation 4.47\""), skipping, "m.svg")
+    checkpoint stray.mapIt(it.message).join("\n")
+    check stray.len == 1  # mark on box draws and counts nothing
+    check stray[0].message.startsWith("Mark wrong at pin stands on no route, so nothing reads it")
+    check stray[0].message.endsWith("got `Equation 4.47`.")
+    check stray[0].line == 7
+    let sample = "<g class=\"legend\"><g class=\"route\" data-wrong=\"\"><path class=\"edge\" " &
+      "d=\"M0 0L9 0\"/></g></g>\n"
+    check checkWrong(sample & marked, skipping, "m.svg").len == 0  # legend sample is no mark
 
 
   test "route wrong at pin is one library takes, and its box takes one route library intends":
@@ -3965,12 +3975,15 @@ suiteInProc "Internal: Library map":
     let misplaced = checkRoutes(map.replace("<g class=\"route\" data-wrong",
         "<g class=\"route intended\" data-wrong"), "", "m.svg")
     checkpoint misplaced.mapIt(it.message).join("\n")
-    check misplaced.anyIt(it.message.startsWith("Route marked wrong at pin is no route library " &
-        "takes"))
+    check misplaced.len == 2
+    check misplaced[0].message.startsWith("Route marked wrong at pin is no route library takes")
+    check misplaced[1].message.startsWith("Box library holds takes route library intends")
 
 
   test "page draws route wrong at pin as library takes it, and counts it":
     let body = bodyCompletion(marked, skipping, "bd6b23c590d7", "")
+    check "<dt>0</dt><dd>routes wrong at pin</dd>" in bodyCompletion(marked, library,
+        "bd6b23c590d7", "")  # stale mark counts no route
     check "<g class=\"route\" data-wrong=\"Equation 4.45\">" in body  # route kept as drawn
     check "<g data-ids=\"support\" data-state=\"composite\">" in body  # box keeps its state
     check "<dt>1</dt><dd>routes wrong at pin</dd>" in body
