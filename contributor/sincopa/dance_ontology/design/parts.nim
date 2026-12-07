@@ -402,7 +402,7 @@ func phaseChain*(holds: Holds): float =
   ##     same chain read half turn apart.
   for phase in [0.0, 0.5]:
     let put = settled(posedAt(0.0, phase), holds, ABOVE_BOTH, default(Modifiers))
-    if abs(windMeasured(put, holds, Arm.Left).spread) < 1e-6'deg:
+    if windMeasured(put, holds, Arm.Left).spread =~ 0'deg:
       return phase
   raise newException(Defect, &"A hold runs parallel at neither phase; got `{holds}`.")
 
@@ -516,7 +516,7 @@ func windSense*(manner: Manner): float =
     ).spread
     if abs(spread) > abs(turned_by):
       turned_by = spread
-  if turned_by < -1e-9'deg: -1.0 else: 1.0
+  if turned_by < 0'deg and not (turned_by =~ 0'deg): -1.0 else: 1.0
 
 
 const PAIRED*: Holds = [some Arm.Left, some Arm.Right]

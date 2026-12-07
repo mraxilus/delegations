@@ -1248,7 +1248,7 @@ proc checkHandTurns*(built: Parts) =
     let put = settled(handPose(position.wind), HAND_TO_HAND, ABOVE_BOTH, default(Modifiers))
     for arm in Arm:
       let turned_by = windMeasured(put, HAND_TO_HAND, arm).spread / 360'deg
-      doAssert abs(wrap180((turned_by - position.wind) * 360'deg)) < 1e-6'deg,
+      doAssert wrap180((turned_by - position.wind) * 360'deg) =~ 0'deg,
         &"A position is not wound what it says; got " &
         &"`{decimal(turned_by, 2)}` for `{position.name}`."
     # And facing alternates down chain: partners face one
@@ -1256,8 +1256,7 @@ proc checkHandTurns*(built: Parts) =
     # where it is half of one, which is what makes cross what it is and is
     # half turn of offset at which other pattern is read (rule 31).
     let facing_apart = abs(wrap180(put.facing[Dancer.Follow] - put.facing[Dancer.Lead]))
-    doAssert abs(facing_apart - (if int(abs(position.wind) * 2) mod 2 == 1:
-                                   0'deg else: 180'deg)) < 1e-6'deg,
+    doAssert facing_apart =~ (if int(abs(position.wind) * 2) mod 2 == 1: 0'deg else: 180'deg),
       &"A position faces the wrong way about; got `{position.name}`."
   told.add &"{CHAIN.len} positions, a half turn apart, each wound exactly " &
       "what it claims -- measured as the angle each held hand makes with the " &
@@ -1586,7 +1585,7 @@ proc checkHandTurns*(built: Parts) =
       put = settled(landed, HAND_TO_HAND, ABOVE_BOTH, default(Modifiers))
       spun = windMeasured(put, HAND_TO_HAND, Arm.Left).spread
     # Half turn of wind, whichever way round it went.
-    doAssert abs(abs(wrap180(spun)) - HALF) < 1e-6'deg,
+    doAssert abs(wrap180(spun)) =~ HALF,
       &"A manner of turn did not wind a half turn; got " &
       &"`{decimal(float(spun), 1)}` for `{manner}`."
     winders.add description.title.toLowerAscii
@@ -1809,21 +1808,22 @@ proc checkHandTurns*(built: Parts) =
           spun = seen.mapIt(it + CHAIN[edge].wind * 360'deg - seen[0])
         # Rule itself: nowhere past end of chain, on any frame.
         for i, turned_by in spun:
-          doAssert abs(turned_by) < abs(STEPS[^1]) * 360'deg + 1e-6'deg,
+          let last = abs(STEPS[^1]) * 360'deg
+          doAssert abs(turned_by) <= last or abs(turned_by) =~ last,
             &"An animation winds past the end of the chain; got " &
             &"`{decimal(turned_by / 360'deg, 2)}` turns at frame `{i}` of " &
             &"`{manner}` edge `{edge}`."
         # And it starts and turns where chain says, so edges are
         # chain: out to next position along, and back as it came.
-        doAssert abs(spun[0] - CHAIN[edge].wind * 360'deg) < 1e-6'deg and
-            abs(spun[^1] - CHAIN[edge].wind * 360'deg) < 1e-6'deg,
+        doAssert spun[0] =~ CHAIN[edge].wind * 360'deg and
+            spun[^1] =~ CHAIN[edge].wind * 360'deg,
           &"An edge does not start and end on its own position; got " &
           &"`{decimal(spun[0] / 360'deg, 2)}` to `{decimal(spun[^1] / 360'deg, 2)}` in " &
           &"`{manner}` edge `{edge}`."
         let far = spun[spun.mapIt(abs(it)).maxIndex]
-        if abs(abs(far) - abs(CHAIN[edge].wind * 360'deg)) > 1e-6'deg:
+        if not (abs(far) =~ abs(CHAIN[edge].wind * 360'deg)):
           is_winding_at_all = true
-          doAssert abs(far - CHAIN[edge+1].wind * 360'deg) < 1e-6'deg,
+          doAssert far =~ CHAIN[edge+1].wind * 360'deg,
             &"An edge turns away from the next position instead of " &
             &"towards it; got `{decimal(far / 360'deg, 2)}` for " &
             &"`{CHAIN[edge + 1].name}` in `{manner}` edge `{edge}`."
