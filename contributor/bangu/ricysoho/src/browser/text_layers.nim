@@ -566,7 +566,7 @@ func cleaned(gloss: string): string =
   var (text, depth) = ("", 0)
   for c in gloss:
     if c in {'[', '('}: inc depth
-    elif c in {']', ')'}: dec depth
+    elif c in {']', ')'}: depth = max(depth - 1, 0)
     elif depth == 0: text.add c
   strutils.splitWhitespace(text).join(" ")
 
@@ -582,6 +582,14 @@ func ordinal(number: string): string =
   else: "th"
 
 
+func startOperand(model: Model, found: BarView, negator: int): int =
+  ## le stuna'u be le pamoi valsi be le pagbu be le tanru `found` poi lidne zo na pe `negator`
+  ##   .i le pagbu cu du le linji poi traji le ka clani gi'e fanmo pu `negator`
+  result = negator - 1
+  for bar in model.bars:
+    if bar.last == negator - 1 and bar.first >= found.first: result = min(result, bar.first)
+
+
 proc glossTanru(model: Model, bar: int): cstring =
   ## jorne le glico selci'a be ro pagbu be le tanru `bar` ta'i le porsi be ri to `#1186` toi
   ##   .i pa brivla poi ponse no selci'a cu jmina vo'a
@@ -591,11 +599,17 @@ proc glossTanru(model: Model, bar: int): cstring =
   ##   .i ki'u bo pa tanru poi jorne re pagbu cu na jarco pa pagbu po'o
   ##   .i pa cmavo be `JOI` cu jmina le mulno selci'a be vo'a
   ##   .i lo namcu valsi cu jorne pa namcu
-  ##   .i pa cmavo be `MOI` cu jmina lo fanmo be le namcu mu'u `1st`
+  ##   .i zo moi cu jmina lo fanmo be le namcu mu'u `1st`
   ##   .i pa namcu valsi poi lidne pa cmavo be `MOI` gi'e na namcu lerfu cu jmina no selci'a
   ##   .i se ki'u bo `romoi` na jarco `each` noi na smuni `last`
+  ##   .i pa namcu valsi poi lidne pa drata cmavo be `MOI` cu jmina no selci'a mu'u `pamei`
+  ##   .i pa cmavo be `NAhE` cu jmina le romoi valsi be le selci'a mu'u `opposite`
+  ##   .i zo je'a cu jmina no selci'a
+  ##   .i zo nai cu jmina `not`
+  ##   .i zo na poi lidne pa cmavo be `JA` cu jmina `not` pu le pagbu poi lidne zo na
   var
     parts: seq[string]
+    starts: seq[int]  # le stuna'u be le pamoi valsi pe ro pagbu be `parts`
     is_digit = false
     is_number = false
   let found = model.bars[bar]
@@ -612,8 +626,10 @@ proc glossTanru(model: Model, bar: int): cstring =
     of Group.Number:
       # lo namcu valsi cu jorne pa namcu gi'e lidne le fanmo poi pa cmavo be `MOI` cu jmina ke'a
       if selmaho == "MOI":
-        if is_digit: parts[^1].add parts[^1].ordinal
-        elif is_number: parts.setLen(parts.len - 1)
+        if is_digit and $word.spoken == "moi": parts[^1].add parts[^1].ordinal
+        elif is_number:
+          parts.setLen(parts.len - 1)
+          starts.setLen(starts.len - 1)
         (is_digit, is_number) = (false, false)
         continue
       if is_digit and gloss.len == 1:
@@ -623,10 +639,24 @@ proc glossTanru(model: Model, bar: int): cstring =
     of Group.Link:
       if selmaho in ["A", "JA"] and gloss.len > 0: part = strutils.splitWhitespace(gloss)[^1]
       elif selmaho == "JOI": part = gloss
+    of Group.Tag:
+      # lo cmavo poi natfe cu jmina `not` .a lo romoi valsi be le selci'a be vo'a
+      if selmaho == "NAhE" and $word.spoken != "je'a" and gloss.len > 0:
+        part = strutils.splitWhitespace(gloss)[^1]
+      elif selmaho == "NAI": part = "not"
+      elif selmaho == "NA" and $word.spoken == "na":
+        let
+          start = model.startOperand(found, i)
+          at = starts.lowerBound(start)
+        parts.insert("not", at)
+        starts.insert(start, at)
+        continue
     else: discard
     is_digit = Group(word.group) == Group.Number and part.len == 1 and part[0] in '0'..'9'
     is_number = Group(word.group) == Group.Number and part.len > 0
-    if part.len > 0: parts.add part
+    if part.len > 0:
+      parts.add part
+      starts.add i
   cstring(parts.join(" "))
 
 
