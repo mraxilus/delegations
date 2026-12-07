@@ -9,7 +9,6 @@
 {.experimental: "strictFuncs".}
 
 import std/[asyncjs, jsffi, options, sequtils, strutils]
-from std/unicode import runeLen
 
 import ../../src/browser/[editor, text_layers]
 from ../../src/browser/lessons import LESSON_KIND
@@ -54,43 +53,14 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## jdice lo traji cmalu klani be lo linji ne'i `TEXTS_HELD` poi le cipra cu cipra ke'a
     ##   .i `IX.3` cu cpedu ri
   TEXT_BAI = "mi zvati ne'i lo kumfa"  ## pa sumti poi pa tcita pe `BAI` cu lidne ke'a
-  TEXT_PHRASE = "mi ganse lo nu do na se spaji .i mi jinvi lo du'u do pu djuno .i mi pu je ca " &
-      "je ba prami lo pamoi sidbo .i mi ja'a klama .i do cadzu se pi'o lo karce .i lo romoi cu " &
-      "xunre .i lo pa re moi cu barda .i ko'a pu dunda lo pa plise do .i mi sipna gi'o citka " &
-      ".i mi blanu ju crino .i ko'e joi ko'i bajra"
-    ## pa selci'a poi lo linji be ke'a cu ponse le cmene be pa linji poi ke'a vasru to `#1186` toi
+  TEXT_STRUCTURE = "mi ganse lo nu do na se spaji .i mi jinvi lo du'u do pu djuno .i mi pu je " &
+      "ca je ba prami lo pamoi sidbo .i mi ja'a klama .i do cadzu se pi'o lo karce .i lo romoi " &
+      "cu xunre .i lo pa re moi cu barda .i ko'a pu dunda lo pa plise do .i mi sipna gi'o " &
+      "citka .i mi blanu ju crino .i ko'e joi ko'i bajra"
+    ## pa selci'a poi vasru lo gerna valsi .e lo jorne valsi .e lo namcu to `#1186` toi
     ##   .i ra vasru zo na .e zo ja'a .e zo je .e re cmavo be `NU` .e zo ko'a
     ##   .i ra vasru ji'a `se pi'o` .e `pamoi` .e `romoi` .e `pa re moi`
     ##   .i ra vasru ji'a zo gi'o .e zo ju .e zo joi
-  PHRASES = [(Category.Bridi, "ganse", "me sense event: you not surprise"),
-      (Category.Abstraction, "spaji", "event: you not surprise"),
-      (Category.Bridi, "spaji", "you not surprise"),
-      (Category.Bridi, "jinvi", "me opine fact: you before know"),
-      (Category.Abstraction, "djuno", "fact: you before know"),
-      (Category.Bridi, "djuno", "you before know"),
-      (Category.Bridi, "prami", "me before and during and after love 1st idea"),
-      (Category.Bridi, "klama", "me come"), (Category.Bridi, "cadzu", "you walk car"),
-      (Category.Tagged, "pi'o", ""), (Category.Bridi, "xunre", ""),
-      (Category.Bridi, "barda", "12th big"),
-      (Category.Bridi, "dunda", "it-1 before give 1 apple you"),
-      (Category.Bridi, "sipna", "me sleep iff eat"),
-      (Category.Bridi, "blanu", "me blue whether green"),
-      (Category.Bridi, "bajra", "it-2 in a mass with it-3 run")]
-    ## le klesi .e pa valsi .e le cmene be pa linji pe `TEXT_PHRASE`
-    ##   .i le linji cu traji lo ka cmalu ne'i ro linji be le klesi poi vasru le valsi
-    ##   .i zo ja'a .e lo cmavo be `MOI` poi na lidne pa namcu cu jmina no selci'a
-    ##   .i pa namcu valsi poi lidne pa cmavo be `MOI` gi'e na namcu lerfu cu jmina no selci'a
-    ##   .i pa cmavo be `BAI` poi pa cmavo be `SE` cu lidne ke'a cu jmina no selci'a
-    ##   .i lo kunti selci'a cu sinxa lo nu le linji cu ponse le cmene be pa linji poi ke'a vasru
-    ##   .i ro jorne valsi cu jmina le romoi valsi be le selci'a be vo'a to `#1186` toi
-    ##   .i pa cmavo be `JOI` cu jmina le mulno selci'a be vo'a
-  TEXT_LONG = "ca le zi cerni mi viska la .maikl. noi damva'u bu'u le panka ne'i le cmalu " &
-      "daplu ca lo nu mi klama le barda gusta"
-    ## pa selci'a poi le cmene be le jufra pe ke'a cu zmadu `PHRASE_MOST`
-  WORDS_GRAMMAR = ["abstract", "affirmer", "bridi", "conversion", "joiner", "negator", "ordinal",
-      "selbri", "sumti"]
-    ## lo glico valsi poi zvati lo selci'a be lo gerna valsi po'o
-    ##   .i no cmene cu vasru pa ri to `#1186` toi
   TEXT_VOCATIVE = "coi la .alis. mi klama"
     ## pa sumti cu lidne zo coi to `CLL 6.64` toi
   TEXT_OPEN = "mi klama le"
@@ -110,8 +80,12 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   WRAPPED_LEAST = 10
     ## jdice lo traji cmalu klani be lo linji poi pagbu re linji bu'u `WIDTH_WRAPPED`
     ##   .i `IX.3` cu cpedu ri
-  REPEATS_LEAST = 10
-    ## jdice lo traji cmalu klani be lo linji poi ponse le cmene be pa linji poi ke'a vasru
+  PLACES_LEAST = 30
+    ## jdice lo traji cmalu klani be lo sumti poi jarco le cmene be le stuzi be vo'a
+    ##   .i le sumti cu zvati le selci'a pe le cipra be lo klesi .e lo stuzi
+    ##   .i `IX.3` cu cpedu ri
+  HOLDERS_LEAST = 4
+    ## jdice lo traji cmalu klani be lo linji poi vasru zo viska ne'i `TEXT_RELATIVE`
     ##   .i `IX.3` cu cpedu ri
   CUTS_LEAST = 1
     ## jdice lo traji cmalu klani be lo cmene poi se katna bu'u `WIDTH_WRAPPED`
@@ -342,19 +316,11 @@ proc meaningAt(bar: int): string =
   if label == $LESSON_KIND[Category(current().bars[bar].category)].lojban: "" else: label
 
 
-proc sameAt(bar: int): int =
-  ## le linji poi le linji `bar` cu ponse le cmene be ke'a ja'i `data-same`
-  ##   .i li -1 va'o lo nu no da go'i
-  let same = attributed(cstring("#editor [data-b=\"" & $bar & "\"][data-same]"), "data-same")
-  if same.len == 0: -1 else: parseInt(same)
-
-
-func isInside(model: Model, inside, bar: int): bool =
-  ## jdice lo du'u le linji `bar` cu vasru le linji `inside`
-  var at = model.bars[inside].parent
-  while at >= 0:
-    if at == bar: return true
-    at = model.bars[at].parent
+func isPlace(label: string): bool =
+  ## jdice lo du'u `label` cu cmene pa stuzi .a le se tavla to `#1186` toi
+  ##   .i lo cmene be re stuzi cu se fendi fi `·`
+  label.split(" · ").allIt(it == CAPTIONS[Caption.Addressee][Language.English] or
+      (it.len > 3 and it[0] == 'x' and it[1] in '1'..'5' and it[2] == ' '))
 
 
 proc rowsAmiss(selector: cstring): cstring {.importjs:
@@ -950,151 +916,96 @@ proc runSuite() {.async.} =
     editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   ended "Escape while names move after structure reads text closes card and throws no error"
 
-  # ro linji cu jarco le smuni .a le klesi be vo'a to `D1` pe `#1186` toi
+  # pa sumti cu jarco le cmene be le stuzi be vo'a to `#1186` toi
+  #   .i ro drata linji cu jarco le klesi be vo'a
+  #   .i le kunti selci'a cu sinxa lo nu le linji cu jarco le klesi be vo'a po'o
   drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
   await settled()
-  # pa linji poi ponse le cmene be pa linji poi ke'a vasru cu jarco le selci'a be ro valsi pe vo'a
-  #   .i va'o lo nu ri go'i ji'a kei le linji cu jarco no cmene to `#1186` toi
-  #   .i le kunti selci'a cu sinxa lo nu no cmene cu se jarco
   let
-    labeled = [(Category.Selbri, wordAt("viska"), "see", "selbri"),
-        (Category.Tanru, wordAt("melbi"), "beautiful nest", "tanru"),
-        (Category.Unit, wordAt("melbi"), "beautiful", "tanru pagbu"),
-        (Category.Bridi, wordAt("mi"), "me see", "bridi"),
+    labeled = [(Category.Selbri, wordAt("viska"), "", "selbri"),
+        (Category.Tanru, wordAt("melbi"), "", "tanru"),
+        (Category.Unit, wordAt("melbi"), "", "tanru pagbu"),
+        (Category.Bridi, wordAt("mi"), "", "bridi"),
         (Category.Clause, wordAt("poi"), "", "poi"),
-        (Category.Abstraction, wordAt("nu"), "event: come market", "nu"),
+        (Category.Abstraction, wordAt("nu"), "", "nu"),
         (Category.Selbri, wordAt("nu"), "", "selbri"),
         (Category.Tagged, wordAt("fi"), "", "tcita sumti"),
         (Category.Sumti, wordAt("mi"), "x1 seer", "sumti"),
-        (Category.Free, wordAt("coi"), "greetings", "zifre"),
-        (Category.Number, wordAt("pa"), "1", "namcu")]
+        (Category.Sumti, wordAt("ke'a"), "x2 seen thing", "sumti"),
+        (Category.Sumti, wordAt("lo"), "x1 big thing", "sumti"),
+        (Category.Sumti, wordAt("zarci"), "x3 origin", "sumti"),
+        (Category.Free, wordAt("coi"), "", "zifre"),
+        (Category.Number, wordAt("pa"), "", "namcu")]
+    viska = wordAt("viska")
   await rowsStilled()
-  for (category, first, gloss, role) in labeled:
-    let
-      bar = barInnermost(category, first)
-      shown = $labelShown("#editor", bar)
-      kept = if shown.endsWith("…"): shown[0 ..< shown.len - "…".len] else: shown
-    expectThat meaningAt(bar) == gloss or gloss.len == 0,
-        "meaning of bar is its place, gloss or words: " & gloss & ", " & meaningAt(bar)
-    expectThat (shown == gloss) or (kept != shown and gloss.startsWith(kept)),
-        "bar shows its meaning, cut with … where next label is near, or nothing where it " &
-        "repeats: " & gloss & ", " & shown
-    if gloss.len == 0:
-      expectThat bar >= 0 and sameAt(bar) >= 0,
-          "bar that shows no label repeats label of bar it holds: " & role & ", " & $bar
-  # ro linji poi ponse lo smuni cu jarco ri ca lo nu no da cu se cuxna to `#1186` toi
+  for (category, first, place, role) in labeled:
+    let bar = barInnermost(category, first)
+    expectThat bar >= 0 and labelAt(bar) == (if place.len > 0: place else: role),
+        "sumti names its place, and each other bar its role: " & role & ", " & place & ", " &
+        labelAt(bar)
+  # va'o lo nu no da cu se cuxna kei pa sumti po'o cu jarco le cmene be le stuzi be vo'a
   let bars_named = ($barsNamed("#editor")).split(' ')
   for k in 0..<current().bars.len:
-    expectThat (labelAt(k).len > 0 and sameAt(k) < 0) == ($k in bars_named),
-        "with no choice, bar shows its meaning where it has one that repeats no bar it holds: " &
+    expectThat (meaningAt(k).len > 0) == ($k in bars_named),
+        "with no choice, bar shows its name where it names place of sumti, and else none: " &
         $k & ", " & labelAt(k)
   expectThat $labelsCrowded("#editor", LABELS_APART_LEAST) == "",
       "with no choice, labels of one row stand apart: " &
       $labelsCrowded("#editor", LABELS_APART_LEAST)
+  # le cuxna cu jarco le klesi be ro linji poi vasru le valsi poi se cuxna
+  #   .i ro drata sumti cu jarco le cmene be le stuzi be vo'a
+  discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $viska & "\"]")).click()
+  await rowsStilled()
+  var holders = 0
+  for k, bar in current().bars:
+    let shown = $labelShown("#editor", k)
+    if viska in bar.first..bar.last:
+      inc holders
+      expectThat shown == labelAt(k),
+          "with word chosen, each bar that holds it shows its place or role in full: " &
+          labelAt(k) & ", " & shown
+      continue
+    let
+      wanted = if meaningAt(k).len > 0: meaningAt(k) else: ""
+      kept = if shown.endsWith("…"): shown[0 ..< shown.len - "…".len] else: shown
+    expectThat shown == wanted or (kept != shown and wanted.startsWith(kept)),
+        "with word chosen, each other sumti shows its place, cut with … at right edge, and " &
+        "each other bar no name: " & wanted & ", " & shown
+  expectThat holders >= HOLDERS_LEAST,
+      "bars that hold viska meet floor: " & $holders
+  editor.keyed("Escape", "Escape", false, false)
+  await settled()
   editor.keyed(cstring(SHORTCUTS[Action.Meaning].code), "", true, false)
   await settled()
-  for (category, first, gloss, role) in labeled:
-    expectThat labelDrawn(category, first) == role, "role of bar is its role: " & role
+  for (category, first, place, role) in labeled:
+    expectThat labelAt(barInnermost(category, first)) == role, "role of bar is its role: " & role
   expectThat labelsShown().len == 0, "with role and no choice, bars show no name"
   editor.keyed(cstring(SHORTCUTS[Action.Meaning].code), "", true, false)
-  # pa namcu cu jarco le smuni be ro valsi pe vo'a
-  drawn(cstring(TEXT_NUMBER).toModel(true), none((int, int, bool)))
-  await settled()
-  for (first, gloss) in [("pa", "12"), ("ci", "3 decimal point 5"), ("ro", "each")]:
-    expectThat labelDrawn(Category.Number, wordAt(first)) == gloss,
-        "number shows gloss of each word, with digits joined: " & gloss
-  # pa linji poi pa cmavo be lo gerna cu krasi ke'a cu jarco le smuni be le se vasru be vo'a
-  #   .i lo jufra .e lo linji be zo nu cu jarco le smuni be le bridi pe vo'a
-  #   .i pa sumti poi pa tcita cu lidne ke'a cu jarco le smuni be le sumti pe vo'a
-  #   .i va'o lo nu le smuni cu du le cmene be pa linji poi ke'a vasru kei le linji na jarco ri
-  var held_checked = 0
-  for text in TEXTS_HELD:
-    drawn(cstring(text).toModel(true), none((int, int, bool)))
-    await settled()
-    let model = current()
-    for k, bar in model.bars:
-      let (category, word) = (Category(bar.category), $model.words[bar.first].gloss)
-      var held = {Category.Sumti}
-      if category == Category.Clause: held = {Category.Bridi, Category.Sumti}
-      elif category == Category.Abstraction: held = {Category.Bridi}
-      elif category == Category.Linked: held = {Category.Sumti, Category.Tagged}
-      elif category != Category.Tagged or word notin ["FA", "FIhO", "SE"]: continue
-      var labels: seq[string]
-      for kid, inside in model.bars:
-        if inside.parent == k and Category(inside.category) in held and meaningAt(kid).len > 0:
-          labels.add meaningAt(kid)
-      let joined = labels.join(" · ")
-      if joined notin labels:
-        expectThat meaningAt(k).len > 0 and meaningAt(k) == joined,
-            "bar that structure word heads shows meaning of what it holds: " & text & ", " &
-            meaningAt(k) & ", " & joined
-      else:
-        expectThat (meaningAt(k).len > 0 or sameAt(k) >= 0) and
-            (meaningAt(k) != joined or sameAt(k) >= 0),
-            "bar that structure word heads shows gloss of its words in place of label of bar " &
-            "it holds, or no label: " & text & ", " & meaningAt(k)
-      inc held_checked
-  expectThat held_checked >= HELD_LEAST,
-      "bars that structure word heads meet floor: " & $held_checked
-  # pa tcita pe `BAI` cu jarco le smuni be vo'a ki'u lo nu le smuni na gerna valsi
-  drawn(cstring(TEXT_BAI).toModel(true), none((int, int, bool)))
-  await settled()
-  expectThat labelDrawn(Category.Tagged, wordAt("ne'i")) == "within",
-      "tag of BAI keeps its own gloss: " & labelDrawn(Category.Tagged, wordAt("ne'i"))
-  ended "Each bar gives its meaning, or with Alt+M its role, as Architect chose in #1186"
+  ended "Each sumti names its place and each other bar its role, and with Alt+M each bar its " &
+      "role, as Architect chose in #1186"
 
-  # pa linji poi ponse le cmene be pa linji poi ke'a vasru cu jarco no cmene to `#1186` toi
-  #   .i le linji poi zvati le traji nenri cu jarco le cmene
-  var repeats_checked = 0
-  for text in @[TEXT_RELATIVE, TEXT_PHRASE, TEXT_LONG] & @TEXTS_HELD:
+  # ro linji poi na sumti cu jarco le klesi be vo'a to `#1186` toi
+  #   .i pa sumti cu jarco le cmene be le stuzi be vo'a .a le klesi be vo'a
+  #   .i se ki'u bo no linji cu jarco lo selci'a be lo valsi
+  var places_checked = 0
+  for text in @[TEXT_RELATIVE, TEXT_STRUCTURE, TEXT_NUMBER, TEXT_BAI, TEXT_VOCATIVE, TEXT_TAG] &
+      @TEXTS_HELD:
     drawn(cstring(text).toModel(true), none((int, int, bool)))
     await settled()
-    await rowsStilled()
-    let model = current()
-    for k in 0..<model.bars.len:
-      let same = sameAt(k)
-      expectThat not meaningAt(k).splitWhitespace.anyIt(it in WORDS_GRAMMAR),
-          "label holds no gloss of grammar word: " & text & ", " & meaningAt(k)
-      if same < 0:
-        for inside in 0..<model.bars.len:
-          if not model.isInside(inside, k) or meaningAt(k).len == 0: continue
-          expectThat meaningAt(inside) != meaningAt(k),
-              "bar with no mark of repeat repeats no label of bar it holds: " & text & ", " &
-              meaningAt(k)
+    for k, bar in current().bars:
+      let
+        category = Category(bar.category)
+        role = $LESSON_KIND[category].lojban
+      if category != Category.Sumti or labelAt(k) == role:
+        expectThat labelAt(k) == role,
+            "bar names its role where it is no sumti: " & text & ", " & role & ", " & labelAt(k)
         continue
-      inc repeats_checked
-      expectThat $labelShown("#editor", k) == "" and model.isInside(same, k) and
-          labelAt(same) == labelAt(k) and $labelShown("#editor", same) == labelAt(same),
-          "bar that repeats label of bar it holds shows none, and bar it holds shows it: " & text &
-          ", " & labelAt(k)
-  expectThat repeats_checked >= REPEATS_LEAST,
-      "bars that repeat label of bar they hold meet floor: " & $repeats_checked
-  # pa linji poi ponse le cmene be pa linji poi ke'a vasru cu jarco le selci'a be ro valsi pe vo'a
-  #   .i zo nu cu jmina `event:`
-  #   .i zo du'u cu jmina `fact:`
-  drawn(cstring(TEXT_PHRASE).toModel(true), none((int, int, bool)))
-  await settled()
-  await rowsStilled()
-  for (category, word, phrase) in PHRASES:
-    let bar = barInnermost(category, wordAt(word))
-    expectThat $labelShown("#editor", bar) == phrase,
-        "bar that would repeat shows gloss of its words: " & phrase & ", " &
-        $labelShown("#editor", bar)
-    if phrase.len == 0:
-      expectThat bar >= 0 and sameAt(bar) >= 0,
-          "bar whose gloss of words repeats bar it holds shows no label: " & word & ", " & $bar
-  # le klani be lo lerfu pe pa cmene na zmadu `PHRASE_MOST`
-  drawn(cstring(TEXT_LONG).toModel(true), none((int, int, bool)))
-  await settled()
-  await rowsStilled()
-  var is_cut = false
-  for k in 0..<current().bars.len:
-    let shown = $labelShown("#editor", k)
-    expectThat shown.runeLen <= PHRASE_MOST,
-        "label holds at most " & $PHRASE_MOST & " letters: " & shown
-    if shown.endsWith("…"): is_cut = true
-  expectThat is_cut, "label of long sentence stops at cap and ends with …"
-  ended "Bar whose label repeats bar it holds shows gloss of its words, or no label"
+      expectThat labelAt(k).isPlace,
+          "sumti names its place, or else its role: " & text & ", " & labelAt(k)
+      inc places_checked
+  expectThat places_checked >= PLACES_LEAST,
+      "sumti that name their place meet floor: " & $places_checked
+  ended "Each sumti names its place or its role, and each other bar its role and no gloss"
 
   # `Alt+←` .e `Alt+→` cu cuxna lo pagbu poi zvati le re mlana be le se cuxna
   drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
