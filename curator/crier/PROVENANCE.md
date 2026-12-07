@@ -139,3 +139,4 @@ table and the sentence. The caller prints them in that order, as `joined` of kno
   renderer prints it. They stay in knoller, since this project opened by a move that changes no
   logic. A move would let a tool other than knoller read its messages without knoller. Knoller
   and the audit would then import them from crier.
+  - The question waits on such a tool. The doc of `initNotice` asks it too.
