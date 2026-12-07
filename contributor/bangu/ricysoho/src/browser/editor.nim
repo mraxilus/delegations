@@ -373,14 +373,25 @@ func wordClass*(selmaho: string): string =
   else: selmaho
 
 
+func numbered*(place: int): string =
+  ## le namcu be pa stuzi be lo brivla mu'u `x2` to `Place.place` toi
+  "x" & $place
+
+
+func called*(language: Language, place: int, spoken: string, name: Option[string]):
+    Option[string] =
+  ## le cmene be pa stuzi be lo brivla poi na vasru le namcu to `#1186` toi
+  ##   .i lo glico cmene cu krasi `names.nim`
+  ##   .i lo jbocme cu krasi `described`
+  if language == Language.English: name else: spoken.described(place)
+
+
 func labeled*(language: Language, place: int, spoken: string, name: Option[string]): string =
   ## le cmene be pa stuzi be lo brivla ne'i lo linji
   ##   .i le namcu cu du le stuzi be lo brivla to `Place.place` toi
   ##   .i ki'u bo le linji .e le liste pe le ctuca cu cusku pa namcu
-  ##   .i lo glico cmene cu krasi `names.nim`
-  ##   .i lo jbocme cu krasi `described`
-  result = "x" & $place
-  let word = if language == Language.English: name else: spoken.described(place)
+  result = numbered(place)
+  let word = called(language, place, spoken, name)
   if word.isSome: result.add " " & word.get
 
 

@@ -457,27 +457,48 @@ func firstTagged(model: Model, found: PlaceView): int =
         bar.first < result: result = bar.first
 
 
+func tagBar(model: Model, found: PlaceView): Option[int] =
+  ## le linji pe le tcita pe `FA` poi punji le sumti `found` le stuzi to `CLL 9.3` toi
+  ##   .i lo drata tcita cu punji le sumti no stuzi poi ponse pa namcu
+  let first = model.firstTagged(found)
+  if first == found.first or $model.words[first].gloss != "FA": return none(int)
+  for k, bar in model.bars:
+    if Category(bar.category) == Category.Tagged and bar.first == first and
+        bar.last == found.last: return some(k)
+  none(int)
+
+
 proc placeNames(model: Model): seq[cstring] =
   ## le cmene be ro linji poi pa sumti ke'a cu zvati pa stuzi ne'i le bridi to `isBridiPlace` toi
+  ##   .i pa tcita pe `FA` cu ponse le namcu be le stuzi to `#1186` toi
+  ##   .i le sumti poi le tcita cu lidne ke'a cu ponse le cmene be le stuzi po'o
   ##   .i lo drata linji cu ponse lo kunti selci'a
   ##   .i ro linji cu go'i va'o lo nu `IS_MEANING` .a `Model.is_placed` na jetnu
   ##   .i lo cmene be re stuzi pe pa linji cu se fendi fi `·`
-  var shown = newSeq[string](model.bars.len)
+  var shown = newSeq[seq[string]](model.bars.len)
   if IS_MEANING and model.is_placed:
     for found in model.places:
       let bar = model.sumtiBar(found)
       if bar.isNone or not found.basis.isBridiPlace: continue
-      let text = labeled(LANGUAGE_SHOWN, found.place, $model.words[found.head].spoken,
-          found.placeName)
-      shown[bar.get] = if shown[bar.get].len == 0: text else: shown[bar.get] & " · " & text
+      let
+        spoken = $model.words[found.head].spoken
+        tag = model.tagBar(found)
+      if tag.isNone:
+        shown[bar.get].add labeled(LANGUAGE_SHOWN, found.place, spoken, found.placeName)
+        continue
+      # le namcu .e le cmene be le stuzi cu zvati re linji to `#1186` toi
+      #   .i se ki'u bo le cmene be le stuzi cu se jarco pa roi ne'i pa linji be lo linji
+      shown[tag.get].add numbered(found.place)
+      let word = called(LANGUAGE_SHOWN, found.place, spoken, found.placeName)
+      if word.isSome: shown[bar.get].add word.get
     # pa sumti poi lidne pa valsi be `COI` .a `DOI` cu cmene le se tavla to `CLL 6.64` toi
     for k, bar in model.bars:
       if Category(bar.category) != Category.Sumti or bar.parent < 0 or shown[k].len > 0: continue
       let free = model.bars[bar.parent]
       if Category(free.category) == Category.Free and
           $model.words[free.first].gloss in ["COI", "DOI"]:
-        shown[k] = CAPTIONS[Caption.Addressee][LANGUAGE_SHOWN]
-  for text in shown: result.add cstring(text)
+        shown[k] = @[CAPTIONS[Caption.Addressee][LANGUAGE_SHOWN]]
+  for texts in shown: result.add cstring(texts.join(" · "))
 
 
 proc said(caption: Caption): cstring =
