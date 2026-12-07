@@ -358,8 +358,7 @@ ni'o **lo cmavo poi se tcidu ta'i lo nu mulno cu bevri lo selma'o be vo'a**
 ni'o **le re vlaste cu tugni le liste pe `CLL 20`**
   .i ro selma'o pe le liste pe `CLL 20` vasru su'o cmavo pe le ma'oste
   .i ro cmavo pe le gimste cu zvati le ma'oste
-  .i lo cipra pe `dictionary.nim` ca lo nu fanva cu xusra di'u
-      Verified by `suites/test_selmaho.nim`.
+  .i lo cipra pe `dictionary.nim` ca lo fanva cu xusra di'u Verified by `suites/test_selmaho.nim`.
 
 ni'o **ro linji pe `cmavo.txt` se tcidu**
   .i lo linji poi vasru pa cmavo po'o cu se tcidu
@@ -3070,8 +3069,7 @@ ni'o **zo fa'o poi fanmo lo selci'a cu rinka lo nu ro spisa cu sisti bu'u zo fa'
   .i no termre cu merli la'e di'u
   .i lo famvla pe pa zo zoi poi lidne zo fa'o vimcu le nu sisti
   .i ki'u bo zo zoi sitna zo fa'o
-  .i ca lo fanmo le selci'a cu selraptcidu bu'u le jgena pe zo fa'o
-      Verified by `suites/test_live.nim`
+  .i ca lo fanmo le selci'a cu selraptcidu bu'u zo fa'o Verified by `suites/test_live.nim`.
   .i le cipra cu tcidu lo selci'a poi selzba .e lo selci'a poi lo cuncipra pe le flalu cu facki ke'a
 
 ni'o **jdima fa lo nu lo stuzi poi ro nu tcidu cu tcidu ke'a zenba ca lo nu le selci'a cu zmadu lo
@@ -3611,8 +3609,7 @@ ni'o **ro selci'a poi le pixra cu ciska ke'a cu jboselci'a**
   .i ro notci pe lo nu to'e curmi pe `nif_read.nim` cu jboselci'a ja'i `D1 a` pe `#987`
       Verified by `suites/test_nif.nim`.
   .i le notci cu cusku le stuzi pe le ralju bridi Verified by `suites/test_nif.nim`.
-  .i ro notci pe lo nu to'e curmi pe `merge.nim` cu jboselci'a ji'a
-      Verified by `suites/test_merge.nim`.
+  .i ro notci pe lo nu to'e curmi pe `merge.nim` cu jboselci'a Verified by `suites/test_merge.nim`.
   .i lo kunti cmene .e lo cmene poi pa samtci pagbu na ka'e vasru ke'a cu se skicu ta'i lo
       jboselci'a Verified by `suites/test_merge.nim`.
   .i le notci cu cusku le stuzi ta'i lo lerfu pe `0` bi'o `9`
@@ -3768,7 +3765,8 @@ ni'o **le ctuca cu cusku le klesi be le valsi .e le sumti pe ro stuzi to le pamo
       Verified by `browser/suite_editor.nim`.
   .i pa sumti poi lidne zo coi .a zo doi cu ponse le cmene po'u `addressee` ge'u to `CLL 6.64` toi
       Verified by `browser/suite_editor.nim`.
-  .i ro stuzi cu porsi ja'i le selbri to `D3 b` toi Verified by `browser/suite_editor.nim`.
+  .i ro stuzi cu porsi ja'i le selbri to `D3 b` pe `#1186` toi
+      Verified by `browser/suite_editor.nim`.
 
 ni'o **le tricu cu zvati le cnita be le se ciska to le remoi pixra toi**
   .i le tricu cu jarco lo tanxe .e le pixra pe `draw.nim` .e le selci'a be fi `NIF`
@@ -3829,7 +3827,9 @@ ni'o **le papri po'u `pages/editor.html` cu jarco le stuzi poi ro sumti cu zvati
   .i le tcita cu mamta le linji be le sumti Verified by `browser/suite_editor.nim`.
   .i pa sumti poi zvati re stuzi cu jarco re cmene Verified by `browser/suite_editor.nim`.
   .i le tcita cu jarco re namcu ta'i le porsi be le cmene
-  .i le namcu cu namcu le stuzi be le selbri to `D3 b` toi Verified by `browser/suite_editor.nim`.
+  .i le namcu cu namcu le stuzi be le selbri gi'e na namcu le stuzi be le brivla
+      to `D3 b` pe `#1186` toi
+  .i se ki'u bo re le namcu cu du mu'u `x1 · x1` Verified by `browser/suite_editor.nim`.
   .i lo drata tcita cu jarco le klesi be vo'a po'o Verified by `browser/suite_editor.nim`.
   .i ro drata linji cu jarco le klesi be vo'a ki'u lo nu lo selci'a be lo valsi cu na sampu
       Verified by `browser/suite_editor.nim`.
