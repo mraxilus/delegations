@@ -1,4 +1,4 @@
-## Hold OpenGL resources, and draw meshes through them.
+## Create OpenGL resources, and draw meshes through them.
 ##
 ## One program per record kind, and plain one for points.
 ##   Each record type in `mesh` has vertex shader here that widens it over static corner

@@ -789,7 +789,7 @@ proc addLatticesPicked*(
   picked: Selection,
   placed: PlacementsHeld = PlacementsNone(),
 ) =
-  ## Draw lattice on every visible finite plane picked; see `tessellate.addLattice`.
+  ## Lay lattice on every visible finite plane picked; see `tessellate.addLattice`.
   ##   One loop both front-ends' furniture runs, so which plane is ruled is decided once.
   ##   Here rather than in `tessellate`, which holds no scene: selection is what asks.
   ##   `placed` is frame's placements, where caller has them: plane is read as placed, and

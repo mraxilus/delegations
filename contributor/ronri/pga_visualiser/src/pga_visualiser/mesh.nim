@@ -588,7 +588,7 @@ func radiusHorizonFor*(distance_far: float): float =
 
 
 func alphaGridFade*(radius, radius_fade_start, radius_end: float): float =
-  ## Dim from full alpha at `radius_fade_start` to none at `radius_end`.
+  ## Give grid's alpha, fading from full at `radius_fade_start` to none at `radius_end`.
   ##   Past fade start grid cells crowd into few pixels under perspective, and fading
   ##   them trades aliasing noise for clean horizon.
   ##   `radius` is distance from eye, bounds from `fogFurnitureFor`.

@@ -43,7 +43,7 @@ const  #  Fix floor and fast mark of frame rate, and spans of history and exceed
     ## Bound how many recent frame times each front-end's plot keeps: `SECONDS_HISTORY` at floor.
     ##   Machine faster than floor fills it in less time.
   SECONDS_EXCEEDANCE = 17.0
-    ## Span page's exceedance curve summarises.
+    ## Set span page's exceedance curve summarises, in seconds.
     ##   Long enough to hold stall, short enough that one ages out again rather than flattening
     ##   curve for minute.
   FRAMES_EXCEEDANCE* = int(SECONDS_EXCEEDANCE * RATE_FRAME_LEAST)

@@ -32,7 +32,7 @@ import ./[boundary, scene, tessellate]
 
 type Step* = object  ## Define one scripted construction step.
   stem*: string  ## Give file name stem frame after this step is written under.
-  label*: string  ## Name derived object carries in scene.
+  label*: string  ## Spell name derived object carries in scene.
   operation*: Operation  ## Name operation applied to operands below.
   index_first*: int  ## Give scene index of left operand.
   index_second*: int  ## Give scene index of right operand; ignored where operation is unary.

@@ -886,7 +886,7 @@ func lookCarrying*(camera: var Camera; held, under: Direction) =
 
 
 func radiusHeld*(camera: Camera; width, height: int; reach_selection: float): float =
-  ## Set radius of sphere about pivot that finger's orbit holds.
+  ## Choose radius of sphere about pivot that finger's orbit holds.
   ##   Selection's own reach from pivot, so what is picked follows finger over its extent;
   ##   no smaller than `FRACTION_HELD_CANVAS` of short side at pivot's depth, so single
   ##   point still gives finger something to hold; inside `FRACTION_HELD_INSIDE` of

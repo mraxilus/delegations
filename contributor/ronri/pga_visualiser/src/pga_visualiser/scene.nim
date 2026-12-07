@@ -1247,7 +1247,7 @@ func removeObject*(scene: var Scene, handle: int) =
 
 ## Define binary format project invents for itself.
 ##   Every multi-byte field is little-endian, rule rather than habit.
-##     Browser scripts writes and reads same file through `DataView`, which demands explicit
+##     Browser script writes and reads same file through `DataView`, which demands explicit
 ##     order and is given `true`.
 ##     Host-native layout leaves two agreeing only while every machine is little-endian;
 ##     on big-endian one desktop would write file its own browser build could not read.

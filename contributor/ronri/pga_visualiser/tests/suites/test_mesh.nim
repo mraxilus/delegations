@@ -947,8 +947,8 @@ suite "Mesh":
       samples_views = 256  #  Count views drawn, each with plane, eye and sight of its own.
       views_ahead_least = 128  #  Bound views with whole rim ahead by `lead_least`, from below.
       lead_least = 1.0e-3
-        #  Bound below lead of rim's nearest point ahead of eye.
-        #    Lead holds over rim's depth swing, either side of its centre's.
+        #  Bound below lead of rim's nearest point ahead of eye, as share of rim's depth swing.
+        #    Swing runs either side of its centre's depth.
         #    Nearer, rim's picture runs toward infinity and `float32` closed form loses precision,
         #      so box may keep sphere's.
       steps_rim = 360  #  Count steps of walk round rim, before search about best of them.

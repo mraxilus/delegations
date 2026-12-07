@@ -97,7 +97,7 @@ type  #  Define flat buffers, keys of overlay, results of apply and drag, and fr
       ##   shaping it replaces; behind ref, one copy at store, none at read.
 
   OperationResult = object  ## Define what applying catalogue operation produced.
-    created_handle: cint  ## Handle derived object was added at.
+    created_handle: cint  ## Name handle derived object was added at.
     message: cstring  ## Report outcome, for display as desktop panel's status line.
     kind_word: cstring  ## Name what derived object turned out to be.
 
@@ -2273,7 +2273,7 @@ proc nimAnchorWorld(handle: cint): FlatBuffer {.exportc.} =
 proc nimSelectionMarker(
   handle, width, height: cint; progress: cfloat; is_touch: bool; swell: cfloat = 0.0
 ): seq[float32] {.exportc.} =
-  ## Build this object's selection/hover marker and report it flat, for SVG overlay to stroke.
+  ## Form this object's selection/hover marker and report it flat, for SVG overlay to stroke.
   ##   `[kind, first, second, third, x0, y0, x1, y1, ...]`.
   ##   `kind` is `marker.MarkerKind`'s ordinal; three header handles after it mean whatever
   ##   that kind needs, so overlay reads fixed prefix then points:
@@ -2387,7 +2387,7 @@ proc nimSelectionLabelAt(handle, width, height: cint): FlatBuffer {.exportc.} =
     return FLAT_LABEL.fill6(0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32)
   placeEdited()
   ensureViewOverlay(int(width), int(height))
-  let at = int(handle)  #  Handle as scene indexes it, read once for every reader below.
+  let at = int(handle)  #  Hold handle as scene indexes it, read once for every reader below.
   var held = (ref Marker)(nil)
   if MARKER_SHAPED.isSome:
     let stored = MARKER_SHAPED.get
@@ -2464,7 +2464,7 @@ proc nimSelectionPulse(
   ensureViewOverlay(int(width), int(height))
   let
     travel = CLOCK_PULSE.travelAt(int(handle))
-    at = int(handle)  #  Handle as scene indexes it, read once for every reader below.
+    at = int(handle)  #  Hold handle as scene indexes it, read once for every reader below.
   var held = (ref Marker)(nil)
   if MARKER_SHAPED.isSome:
     let stored = MARKER_SHAPED.get

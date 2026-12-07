@@ -1265,7 +1265,7 @@ func markerRails(
 func radiusMarkerLoop*(
   centre: Position, scale: DrawExtent, placement: Camera, height: int, clearance = 0.0
 ): float =
-  ## Set radius of plane's marker circle so gap reads as `GAP_MARKER` pixels at disc's depth.
+  ## Choose radius of plane's marker circle so gap reads as `GAP_MARKER` pixels at disc's depth.
   ##   Circle lies on plane, so clearance is world distance worth one pixel count at one
   ##   depth, disc's centre.
   ##     Elsewhere gap foreshortens as disc does; constant pixel ring would sit off plane
