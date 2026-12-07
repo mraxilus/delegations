@@ -34,9 +34,16 @@
 ##     since finding of width names line of hundreds of runes, and terminal wraps it.
 ##   Terminal form quotes value that is empty, or whose edge or control character would hide in
 ##     column, as line form quotes it, so each value stays visible (Article IV.4).
+##   Each need of ricysoho takes optional part, in same style, so finding holding none prints as
+##     before (ruling of 2026-11-30 on #1016).
+##     Other span of line (`spans_secondary`) prints broken marker `┄` under its span, dim, with
+##       primary drawn over it, and its label dim on line of its own, at its column, in order
+##       given; line form shows no marker, so no other span either.
 ##
 ##   Cost: marker counts each rune as one column, so wide glyph, as of East Asian text or emoji,
 ##     shifts marker right of its span.
+##   Cost: other span lies on line of finding alone, so sentence opened on earlier line marks no
+##     opening; window keeps primary, so other span cuts at its edge, or shows none past it.
 ##   Cost: path and rule print bare in line form, so path holding `: ` reads ambiguously there.
 ##   Cost: summary is bold too, so location and summary differ by place alone.
 ##   Cost: table names group `auto` after run that fixes too, where row and sentence read
@@ -63,6 +70,7 @@ type  #  TODO: Document.
     line*: int  ## Locate finding by one-based line; `0` where finding names none.
     column*: int  ## Locate finding by one-based column, in runes; `0` where finding names none.
     span*: int  ## Count runes marker underlines from column; one where `0`.
+    spans_secondary*: seq[Span]  ## Mark each span of its line beside primary, in order given.
     rule*: string  ## Name rule broken by id, as `name-cut`, or `koch.line-width` of check of koch.
     summary*: string  ## State in lowercase what breaks rule.
     actual*: Option[string]  ## Show value in source, empty one too; none where finding names none.
@@ -70,6 +78,11 @@ type  #  TODO: Document.
     help*: string  ## Tell what reader does about finding; empty where it gives none.
     source*: Option[string]  ## Quote text of line finding names; none where caller read none.
     group*: GroupNotice  ## Name who acts on finding; `note` follows rule of note in both forms.
+
+  Span* = object  ## Define span of line of finding beside primary one, as where sentence opened.
+    column*: int  ## Locate span by one-based column, in runes; `0` where it names none.
+    span*: int  ## Count runes marker underlines from column; one where `0`.
+    label*: string  ## Name what span holds, as `opened`; empty where it names nothing.
 
 
 const  #  TODO: Document.
@@ -89,6 +102,8 @@ const  #  TODO: Document.
   WIDTH_SOURCE = 80  ## Bound runes of source line terminal form shows at most.
   WIDTH_BEFORE = 20  ## Count runes window shows before span, where line runs on past window.
   MARK_CUT = "…"  ## Mark edge where window cuts source line.
+  GLYPH_PRIMARY = "─"  ## Draw marker of primary span.
+  GLYPH_SECONDARY = "┄"  ## Draw marker of each other span, broken, so it reads apart from primary.
   WIDTH_LINES = 22
     ## Bound runes list of lines of row takes at most before it wraps, as mock of PGA library ruled
     ##   on #1127 wraps it; row of path of 20 runes and longest rule stays under 80 runes.
@@ -177,9 +192,37 @@ func window(count, start: int): Slice[int] =
   first ..< first + WIDTH_SOURCE
 
 
+func marked(start, span, count: int; shown: Slice[int]): Slice[int] =
+  ## Pick runes of source line marker of span stands under: span cut to window, or one rune past
+  ##   end of line where span opens there; empty where span lies outside window.
+  let
+    first = max(start, shown.a)
+    stop = min(start + max(span, 1), shown.b + 1)
+  if first < stop: first ..< stop
+  elif start == count and count == shown.b + 1: start .. start
+  else: start ..< start
+
+
+func markers(glyphs: openArray[string], is_colored: bool): string =
+  ## Render glyph under each rune as line of markers, each run of one glyph colored once: primary
+  ##   bold red, other span dim, blank plain.
+  var first = 0
+  while first < glyphs.len:
+    var stop = first
+    while stop < glyphs.len and glyphs[stop] == glyphs[first]: inc stop
+    let run = glyphs[first ..< stop].join
+    result.add(
+      if glyphs[first] == GLYPH_PRIMARY: run.painted(COLOR_MARKER, is_colored)
+      elif glyphs[first] == GLYPH_SECONDARY: run.painted(COLOR_RULE, is_colored)
+      else: run
+    )
+    first = stop
+
+
 func blockSource(notice: Notice, is_colored: bool): seq[string] =
   ## Render source line of finding under gutter of its number, its span red, and marker under
-  ##   span where finding holds column; none where it holds no line or no text of line.
+  ##   span where finding holds column, with each other span it marks and their labels; none where
+  ##   it holds no line or no text of line.
   if notice.line == 0 or notice.source.isNone: return
   let
     number = $notice.line
@@ -199,12 +242,28 @@ func blockSource(notice: Notice, is_colored: bool): seq[string] =
     text = runes[shown.a ..< start].pictured &
       runes[start ..< stop].pictured.painted(COLOR_ACTUAL, is_colored) &
       runes[stop .. shown.b].pictured
-    offset = start - shown.a + (if shown.a > 0: 1 else: 0)
-    marker = "─".repeat(max(stop - start, 1)).painted(COLOR_MARKER, is_colored)
-  @[
-    gutter & cut_left & text & cut_right,
-    "  " & ' '.repeat(cell.len) & " " & bar & " " & ' '.repeat(offset) & marker,
-  ]
+    margin = "  " & ' '.repeat(cell.len) & " " & bar & " "
+    cut = if shown.a > 0: 1 else: 0
+    spans = notice.spans_secondary.filterIt(it.column > 0).mapIt((it, GLYPH_SECONDARY)) &
+      @[(Span(column: notice.column, span: notice.span), GLYPH_PRIMARY)]
+  result.add gutter & cut_left & text & cut_right
+
+  # Draw each other span, then primary over it, so each rune under window takes one glyph.
+  var
+    glyphs: seq[string]
+    labels: seq[string]
+  for (span, glyph) in spans:
+    let under = marked(min(span.column - 1, runes.len), span.span, runes.len, shown)
+    if under.len == 0: continue
+    for i in under:
+      let offset = i - shown.a + cut  # Column of rune, past cut mark.
+      while glyphs.len <= offset: glyphs.add " "
+      glyphs[offset] = glyph
+    if span.label.len == 0: continue
+    labels.add margin & ' '.repeat(under.a - shown.a + cut) &
+      span.label.pictured.painted(COLOR_RULE, is_colored)
+  result.add margin & glyphs.markers(is_colored)
+  result.add labels
 
 
 func ruled(notice: Notice, is_colored: bool): string =
