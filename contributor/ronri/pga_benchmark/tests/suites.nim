@@ -3877,12 +3877,22 @@ suiteInProc "Internal: Library map":
     operators = "macro defineOperator(symbols: string) = discard\n\ndefineOperator(\n" &
       "  symbols = \"∧\",\n  cayley = CAYLEYS_W.base,\n)\n"
       ## Stand in for library building wedge alone from table.
+    suites = "suite \"Chapter 4\":\n  test \"Equation 4.45\":\n    skip()\n    # TODO: x\n\n\n" &
+      "  test \"Equation 4.46\":\n    when IS_CONFORMAL: skip()\n    check true\n"
+      ## Stand in for library suite that skips one test, and skips other under one metric alone.
+    marked = svg_fixture.replace("<g data-ids=\"support\"",
+      "<g data-ids=\"support\" data-wrong=\"Equation 4.45\"")
+      ## Mark composite box wrong at pin by test that library skips.
   let
     catalogue = %*{"measurands": {"wedge": {"symbol": "∧", "alias": "wedge"},
       "support": {"symbol": "∩", "alias": "support"}}, "missing": {}}
       ## Stand in for catalogue holding wedge and support; distance it lacks.
     library = toLibrary(
       {PATH_CAYLEYS: cayleys, PATH_OPERATORS: operators}.toTable,
+      [catalogue],
+    )
+    skipping = toLibrary(
+      {PATH_CAYLEYS: cayleys, PATH_OPERATORS: operators, PATH_SUITES: suites}.toTable,
       [catalogue],
     )
 
@@ -3917,6 +3927,40 @@ suiteInProc "Internal: Library map":
     check "Box `∩` is drawn faded, where library at pin holds it as composite" in findings[0]
     check findings[1].endsWith("got `∨`.")  # raw literal read, and no box stands for it
     check findings[2].endsWith("got `CAYLEYS_X`.")  # table no box or operator names
+
+
+  test "box marked wrong reads wrong while library skips its test, and check names stale mark":
+    let boxes = boxes(marked)
+    check skipping.skipped == @["Equation 4.45"]  # skip under one metric alone is no skip
+    check boxes[2].wrong == "Equation 4.45"
+    check boxes[2].state(skipping) == StateBox.Wrong
+    check boxes[2].state(library) == StateBox.Composed  # library that holds test holds box
+    check checkMap(boxes, skipping, "m.svg").len == 0  # wrong box drawn opaque
+    let findings = checkMap(boxes, library, "m.svg").mapIt(it.message)
+    check findings.len == 1
+    check findings[0].startsWith("Box `∩` is marked wrong at pin")
+    check findings[0].endsWith("got `Equation 4.45`.")
+
+
+  test "box wrong at pin takes one route library intends, and none library takes":
+    const map = "<g data-ids=\"norm_radius\" data-wrong=\"Equation 4.45\"><rect class=\"fixed\" " &
+      "x=\"0\" y=\"100\" width=\"50\" height=\"20\"/><text>‖𝐮‖⊘</text></g>\n" &
+      "<g class=\"route intended\"><path class=\"edge\" d=\"M25 0L25 100\"/></g>\n"
+      ## Hold box wrong at pin, and route library intends into it.
+    check frames(map).mapIt(it.is_wrong) == @[true]
+    check checkRoutes(map, "", "m.svg").len == 0
+    let findings = checkRoutes(map & "<g class=\"route\"><path class=\"edge\" " &
+        "d=\"M40 0L40 100\"/></g>\n", "", "m.svg")
+    checkpoint findings.mapIt(it.message).join("\n")
+    check findings.len == 1
+    check findings[0].message.startsWith("Box wrong at pin takes route library takes")
+
+
+  test "page writes box wrong at pin as such, and counts it":
+    let body = bodyCompletion(marked, skipping, "bd6b23c590d7", "")
+    check "<g data-ids=\"support\" data-wrong=\"Equation 4.45\" data-state=\"wrong\">" in body
+    check "<span class=\"chip fail\">wrong at pin</span>" in body
+    check "<dt>1</dt><dd>boxes wrong at pin</dd>" in body
 
 
   test "route of each kind is read and counted, and map that meets goal passes check":
@@ -4137,10 +4181,13 @@ suiteInProc "Internal: Library map":
       "<g data-ids=\"project_orthogonal_anti\"><rect class=\"anti\" y=\"160\"/>\n" &
       "<text class=\"title\">∧∨ projeção</text></g>\n" &
       "<g data-ids=\"transform_motor\"><rect class=\"fixed\" y=\"200\"/>\n" &
-      "<text class=\"title\">★∧∨</text></g>\n"
+      "<text class=\"title\">★∧∨</text></g>\n" &
+      "<g data-ids=\"scalar_sinh\"><rect class=\"fixed\" y=\"240\"/>\n" &
+      "<text class=\"title\">sinh⟑𝐮, sinh⟇𝐮</text></g>\n"
       ## Hold box of Lengyel's notation, as `cos φ(𝐚, 𝐛)`, with letters beside symbols, box that
       ##   holds name alone, box that holds symbols of its formula in order, name with hyphen and
-      ##   digit, name of accented letters beside symbols, and symbols out of order.
+      ##   digit, name of accented letters beside symbols, symbols out of order, and function of
+      ##   four letters in notation of book.
     let findings = checkNotation(map, "m.svg")
     checkpoint findings.mapIt(it.message).join("\n")
     check findings.len == 3  # order of symbols is reading's, so `★∧∨` passes
@@ -4175,18 +4222,21 @@ suiteInProc "Internal: Library map":
     const
       svg = staticRead("../pages/derivation-map.svg")
       sources = [staticRead(LIBRARY & "/" & PATH_CAYLEYS),
-        staticRead(LIBRARY & "/" & PATH_OPERATORS)]
+        staticRead(LIBRARY & "/" & PATH_OPERATORS), staticRead(LIBRARY & "/" & PATH_SUITES)]
       catalogues = [staticRead("../baseline/static_rga4d.json"),
         staticRead("../baseline/static_cga5d.json"), staticRead("../baseline/static_rga3d.json"),
         staticRead("../baseline/static_cga4d.json")]
     let
       pinned = toLibrary(
-        {PATH_CAYLEYS: sources[0], PATH_OPERATORS: sources[1]}.toTable,
+        {PATH_CAYLEYS: sources[0], PATH_OPERATORS: sources[1], PATH_SUITES: sources[2]}.toTable,
         catalogues.mapIt(parseJson(it)),
       )
       findings = checkMap(boxes(svg), pinned, "pages/derivation-map.svg")
     checkpoint findings.mapIt(it.message).join("\n")
     check findings.len == 0  # map lags no table, and fades each box as library builds it
+    check boxes(svg).filterIt(it.state(pinned) == StateBox.Wrong).mapIt(it.title) ==
+        @["‖𝐮‖⊘"]  # library suite skips Equation 4.45, its root of homogeneous scalar
+    check boxes(svg).filterIt(it.section == "Homogeneous scalars").len == 13  # ε² and twelve
 
 
   test "library map holds one route library takes into each box, and each test of P01":
