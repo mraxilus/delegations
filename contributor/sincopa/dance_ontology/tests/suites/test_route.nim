@@ -192,3 +192,14 @@ suite "Internal: Drawn run":
     check polylineLength(@[(1.0, 2.0)]) == 0.0
     const nothing = polylineLength(@[])
     check nothing == 0.0
+
+
+
+suite "Internal: Angles of the drawing":
+  test "an angle compares only through tolerance, and divides only by an angle":
+    # Article IV.5: computed angle carries rounding, so exact `==` fails at build time.  Angle over
+    #   plain number would stay degrees where turns are meant, so ratio takes angle under it.
+    #   Calls that compile stand beside each refusal, so refusal is of operation, and not of call.
+    check not compiles(90'deg == 90'deg) and not compiles(90'deg / 360.0)
+    check not compiles(90'deg + 1.0)
+    check compiles(90'deg =~ 90'deg) and 90'deg / 360'deg =~ 0.25

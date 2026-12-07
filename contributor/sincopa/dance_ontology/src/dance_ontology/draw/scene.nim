@@ -33,7 +33,7 @@
 
 import std/[options, strutils]
 
-import ../frame
+import ../[frame, measure]
 import ./[figure, pose, route, terms]
 
 
@@ -73,7 +73,7 @@ func poseFor(is_facing: bool): Pose {.compileTime.} =
   ##   Canonicalised like every other pose, though at rest it changes nothing,
   ##     because that is what makes two poses of same configuration
   ##     same picture and this should not be one place it is skipped.
-  canonicalise(spinAbout(rest(), Dancer.Follow, if is_facing: 0.0 else: 180.0))
+  canonicalise(spinAbout(rest(), Dancer.Follow, if is_facing: 0'deg else: 180'deg))
 
 
 func renderScene(target: Frame; is_facing, is_clockwise: bool): string {.compileTime.} =

@@ -16,6 +16,7 @@ import ../src/dance_ontology/[diagram, frame]
 import ../src/dance_ontology/draw/terms
 from ../src/dance_ontology/draw/pose import About
 from ../src/dance_ontology/draw/route import isSwanFaceToBack, overArm, straightArm
+from ../src/dance_ontology/measure import `'deg`, `*`
 from ../src/dance_ontology/rotation import HALF_TURN, `-`
 import ./parts
 
@@ -123,7 +124,7 @@ func stillAsks*(): seq[StillAsk] =
   #     draw frame turned other way at all (A17).
   func amountFor(target: Frame, twist: int): float =
     ## Say how far frame winds from its rest to facing `twist` draws: nought or half turn.
-    if turnedFacing(0.0, 180.0 * float(twist)) == some(facingRest(target)): 0.0 else: 0.5
+    if turnedFacing(0'deg, float(twist) * HALF) == some(facingRest(target)): 0.0 else: 0.5
 
   func isDrawnEitherWay(target: Frame): bool =
     ## Decide whether frame draws same picture wound either way about.
