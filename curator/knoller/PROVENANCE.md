@@ -43,10 +43,23 @@ project imported by its path is not a package, so it needs no requirement and no
 - Cost: koch compiles knoller, so the pin of knoller is the pin of `audit`. The `toolchain.nim`
   of `audit` reports a pin that differs.
 
-**Each import of knoller is the standard library, or a module inside `src/`.** An import that
-leaves `src/` reaches a sibling project, which an install of the package does not carry.
-Verified by `suites/test_imports.nim`, which reads each import of each module under `src/`. Each
-path must name the standard library or a file inside `src/`.
+**Each import of knoller is the standard library, a module inside `src/`, or the umbrella of
+crier.** An import that leaves `src/` reaches a sibling project, which an install of the package
+does not carry. Crier is the one sibling that knoller reaches, by a relative import, as `audit`
+reaches knoller. Koch compiles both as one program, and Atlas clones the whole repository, so
+crier stands beside knoller wherever knoller builds. Verified by `suites/test_imports.nim`, which
+reads each import of each module under `src/`.
+
+- The suite takes the umbrella of crier alone, so no module of crier is reached by a wider path
+  (Article I.6). The umbrella of knoller exports none of crier, so each caller imports crier too.
+- Rejected: crier as a package that `knoller.nimble` requires. Koch compiles knoller, so koch and
+  the suites of `audit` would each need a `--path` to its clone (`curator/crier/PROVENANCE.md`,
+  Package).
+- Verified by hand with Nim 2.4.2, 2026-12-07, in a scratch project outside this repository. The
+  whole tree lay under `dependencies/knoller`, as Atlas lays out its clone. A program that imports
+  `knoller` built there, and printed the short text of a report through crier.
+- Cost: an install that copies the folder of knoller alone lacks crier. Verified by hand in the
+  same scratch project: a copy of `src/` of knoller alone fails to open `../../../crier/src/crier`.
 
 **Each build of knoller fails on an unused import.** `nim.cfg` at the root of the package makes
 the warning `UnusedImport` an error. The compiler reads `nim.cfg` in each directory above its
