@@ -217,12 +217,14 @@ as after a path.
 - A path wins where a finding names both, since a file locates a finding more exactly.
 - The sentence counts files by path alone, so a source that is no file counts no file. A row of
   `auto` names the source by its name.
-- The caller gives the line and the column, as before. A tool that holds a byte offset counts
-  them in its own text, as the Architect ruled on #1236 (D1 a, 2026-12-07).
+- The caller gives the line and the column. A tool that holds a byte offset counts them in its
+  own text, as the Architect ruled on #1236 (D1 a, 2026-12-07).
 - Rejected: the renderer counts them from a byte offset. The notice would hold the whole text,
   where it holds one line now, and only ricysoho holds an offset.
-- Rejected: crier exports a helper that counts them. It would serve one tool, so it waits for a
-  second tool that holds byte offsets.
+- Rejected: crier exports a helper that counts them. One tool alone would call it. A second tool
+  that holds byte offsets would give it a second caller.
+- Cost: each tool that holds a byte offset writes its own count of the line and the column. A
+  second such tool repeats that code.
 - Cost: a name that the tool gives in brackets prints in two pairs. Where a finding names a path
   too, the name shows nowhere.
 - Verified by `suites/test_report.nim`: the location in both forms, a path beside a name, the
