@@ -33,6 +33,9 @@
 ##   `checkEquations` holds each route to its equation: some formula in its group holds `=`, and
 ##     each label stands in some route. Cost: check reads `=` alone, so reading holds that formula
 ##     names each operator route takes line from.
+##   `checkNotation` holds each box to notation: box that holds name alone is finding, since
+##     library combines symbols of formula in order. Cost: check reads Latin letters alone, so
+##     reading holds that symbols stand in order of formula.
 ##
 ##   Cost: table of operation is read by its symbol, so unary and binary `∙` share one answer;
 ##     library builds both from tables.
@@ -750,6 +753,24 @@ func checkEquations*(svg, path: string): seq[Finding] =
       line: svg.row(opening),
       message: "Formula stands in no route; move it into group of route it labels; got `" &
           stripTags(svg[opening..closing]) & "`.",
+    )
+
+
+func checkNotation*(svg, path: string): seq[Finding] =
+  ## Hold each box of map to notation: box that holds name alone takes symbols of its formula, in
+  ##   order, as library combines them.
+
+  # Name box whose title is Latin letters and spaces alone, in step with reading of boxes.
+  var at = svg.find("<g data-")
+  for box in boxes(svg):
+    let row = svg.row(at)
+    at = svg.find("<g data-", at + 1)
+    if box.title.len == 0 or not box.title.allCharsInSet(Letters + {' '}): continue
+    result.add Finding(
+      path: path,
+      line: row,
+      message: "Box holds name alone; write symbols of its formula in order, as library " &
+          "combines them; got `" & box.title & "`.",
     )
 
 
