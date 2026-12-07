@@ -16,9 +16,9 @@
 #   `check-schemas` holds each folder of protobuf schemas branch changed to version base
 #   shipped, through `buf`; weekly run skips it, since it names no base.
 #   `test-windows` runs suites of knoller on Windows, and those of crier, which knoller prints
-#   through, whenever `list-projects` names knoller, as it does for each change to crier. Knoller
-#   runs there and koch does not: job compiles and runs each suite file itself, with options its
-#   testament header names. `summarize` reads verdicts of `list-projects`,
+#   through, whenever `list-projects` names knoller or crier; change to suite of crier names crier
+#   alone. Knoller runs there and koch does not: job compiles and runs each suite file itself,
+#   with options its testament header names. `summarize` reads verdicts of `list-projects`,
 #   `check-files`, `test`, `test-windows`, `drive`, `check-types`, `check-drift` and
 #   `check-schemas`, and is gate branch protection requires, since matrix job names vary;
 #   `check-scope` and `check-commits` are required by name (CURATOR.md, repository settings
@@ -223,7 +223,9 @@ jobs:
 
   test-windows:
     needs: list-projects
-    if: contains(needs.list-projects.outputs.projects, '"curator/knoller"')
+    if: >-
+      contains(needs.list-projects.outputs.projects, '"curator/knoller"')
+      || contains(needs.list-projects.outputs.projects, '"curator/crier"')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
