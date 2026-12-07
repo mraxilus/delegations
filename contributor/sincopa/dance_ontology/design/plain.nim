@@ -21,6 +21,9 @@ const
     ## Bound words one sentence of description may hold (`GUIDE.md`, "one instruction in one
     ##   sentence").  Instruction takes 20, which is not counted apart here: page describes.
   SENTENCES* = 6  ## Bound sentences one paragraph may hold, opened by one that says topic.
+  INLINE = ["a", "abbr", "b", "cite", "code", "em", "i", "kbd", "mark", "q", "s", "small", "span",
+            "strong", "sub", "sup", "u", "var"]
+    ## Name each element that sits inside line of text, whose tags stand for no space.
 
 
 func cut(markup, opens, shuts: string): string =
@@ -36,15 +39,27 @@ func cut(markup, opens, shuts: string): string =
 
 func plain(markup: string): string =
   ## Read text of markup: tags out, entities said as what they stand for.
+  ##   Tag of element inside line (`INLINE`) stands for nothing, and any other tag for space, as
+  ##     browser lays them out: stop after `</b>` closes word it follows.
   var
     out_text = newStringOfCap(markup.len)
     is_inside = false
+    is_named = false
+    name = ""
   for character in markup:
     case character
-    of '<': is_inside = true
-    of '>': is_inside = false; out_text.add ' '
+    of '<':
+      is_inside = true
+      is_named = false
+      name = ""
+    of '>':
+      is_inside = false
+      if name notin INLINE: out_text.add ' '
     else:
       if not is_inside: out_text.add character
+      elif not is_named:
+        if character in Letters + Digits: name.add character.toLowerAscii
+        elif character != '/' or name.len > 0: is_named = true
   out_text.multiReplace(
     ("&mdash;", "-"),
     ("&nbsp;", " "),
@@ -95,15 +110,26 @@ func prose*(markup: string): seq[string] =
       if said.len > 0: result.add said
 
 
-func sentences*(paragraph: string): seq[string] =
-  ## Split paragraph into sentences at full stop, question mark and exclamation.
-  var said = ""
-  for word in paragraph.splitWhitespace:
-    said.add (if said.len > 0: " " else: "") & word
-    if word.len > 0 and word[^1] in {'.', '!', '?'} and not word.endsWith("..."):
-      result.add said
-      said = ""
-  if said.strip.len > 0: result.add said
+func isClosing(word: string): bool =
+  ## Tell whether word closes sentence: stop after letter, digit, bracket or mark, with closing
+  ##   quote and emphasis stepped over first.
+  ##   Test repository's `english` check makes (`isSentenceEnd`), so `**"Stop."**` closes
+  ##     sentence here as there, on page and in Markdown alike.  Ellipsis closes none.
+  var i = word.high
+  while i >= 0 and word[i] in {'"', '*', '_', '\''}: dec i
+  if i < 1 or word[i] notin {'.', '!', '?'}: return false
+  word[i-1] in Letters + Digits or word[i-1] in {')', ']', '"', '%', '*', '_'}
+
+
+func sentences*(text: string): seq[string] =
+  ## Split paragraph of page, or block of Markdown, into sentences where `isClosing` says.
+  var words: seq[string]
+  for word in text.splitWhitespace:
+    words.add word
+    if word.isClosing:
+      result.add words.join(" ")
+      words = @[]
+  if words.len > 0: result.add words.join(" ")
 
 
 func longSentences*(markup: string): seq[string] =
@@ -122,17 +148,6 @@ func longParagraphs*(markup: string): seq[string] =
 
 
 #[ Markdown ]#
-
-func isClosing(word: string): bool =
-  ## Tell whether word closes sentence of Markdown: stop after letter, digit, bracket or mark,
-  ##   with closing quote and emphasis stepped over first.
-  ##   Test repository's `english` check makes (`isSentenceEnd`), so `**"Stop."**` closes
-  ##     sentence here as there.  `sentences` above ends only at bare stop, and read so, two
-  ##     sentences run together and paragraph of seven passes as six.
-  var i = word.high
-  while i >= 0 and word[i] in {'"', '*', '_', '\''}: dec i
-  if i < 1 or word[i] notin {'.', '!', '?'}: return false
-  word[i-1] in Letters + Digits or word[i-1] in {')', ']', '"', '%', '*', '_'}
 
 func markerLength(line: string): int =
   ## Measure length of list marker line opens with; nought where it opens none.
@@ -183,13 +198,3 @@ func markdownProse*(document: string): seq[string] =
       carried = @[]
     if is_prose: carried.add line[marker .. ^1]
   if carried.len > 0: result.add carried.gathered
-
-func markdownSentences*(text: string): seq[string] =
-  ## Split one block of Markdown into sentences where `closes` says.
-  var words: seq[string]
-  for word in text.splitWhitespace:
-    words.add word
-    if word.isClosing:
-      result.add words.join(" ")
-      words = @[]
-  if words.len > 0: result.add words.join(" ")
