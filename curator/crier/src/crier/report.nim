@@ -42,11 +42,16 @@
 ##     Incomplete, finding not finished yet, takes its name after rule in both forms, as note
 ##       does, and soft block, yellow where wrong finding takes red; it asks no fix yet, so table
 ##       and sentence count it under `note`.
+##     Expect may sum up items (`expected_items`), as rule sums up word classes: terminal form
+##       prints their count after it, dim, with noun in its number (`Noun`), as `bridi-tail (43
+##       word classes)`, and lists them under its value where verbose; line form keeps summary.
 ##
 ##   Cost: marker counts each rune as one column, so wide glyph, as of East Asian text or emoji,
 ##     shifts marker right of its span.
 ##   Cost: other span lies on line of finding alone, so sentence opened on earlier line marks no
 ##     opening; window keeps primary, so other span cuts at its edge, or shows none past it.
+##   Cost: noun of items holds two numbers, as English counts them; language of more numbers
+##     waits on catalog of messages. Line form drops items, so pipe reads summary alone.
 ##   Cost: path and rule print bare in line form, so path holding `: ` reads ambiguously there.
 ##   Cost: summary is bold too, so location and summary differ by place alone.
 ##   Cost: table names group `auto` after run that fixes too, where row and sentence read
@@ -81,6 +86,8 @@ type  #  TODO: Document.
     summary*: string  ## State in lowercase what breaks rule.
     actual*: Option[string]  ## Show value in source, empty one too; none where finding names none.
     expected*: Option[string]  ## Show value rule asks for; none where finding names none.
+    expected_items*: seq[string]  ## List each item `expected` sums up; empty where it sums none.
+    expected_noun*: Noun  ## Name items of `expected` after their count; count alone where empty.
     help*: string  ## Tell what reader does about finding; empty where it gives none.
     source*: Option[string]  ## Quote text of line finding names; none where caller read none.
     group*: GroupNotice  ## Name who acts on finding; `note` follows rule of note in both forms.
@@ -89,6 +96,10 @@ type  #  TODO: Document.
     column*: int  ## Locate span by one-based column, in runes; `0` where it names none.
     span*: int  ## Count runes marker underlines from column; one where `0`.
     label*: string  ## Name what span holds, as `opened`; empty where it names nothing.
+
+  Noun* = object  ## Define noun in each number, so count of one and of several each reads right.
+    singular*: string  ## Spell noun after count of one, as `word class`.
+    plural*: string  ## Spell noun after each other count, as `word classes`.
 
 
 const  #  TODO: Document.
@@ -113,6 +124,8 @@ const  #  TODO: Document.
   MARK_CUT = "…"  ## Mark edge where window cuts source line.
   GLYPH_PRIMARY = "─"  ## Draw marker of primary span.
   GLYPH_SECONDARY = "┄"  ## Draw marker of each other span, broken, so it reads apart from primary.
+  WIDTH_ITEMS = 80  ## Bound runes of each line listing items, indent included, as terminal of 80.
+  INDENT_ITEMS = ' '.repeat("  expect  ".len)  ## Pad each line listing items under its value.
   WIDTH_LINES = 22
     ## Bound runes list of lines of row takes at most before it wraps, as mock of PGA library ruled
     ##   on #1127 wraps it; row of path of 20 runes and longest rule stays under 80 runes.
@@ -291,23 +304,48 @@ func ruled(notice: Notice, is_colored: bool): string =
   [notice.rule.painted(COLOR_RULE, is_colored), mark].filterIt(it.len > 0).join(" ")
 
 
-func blockValues(notice: Notice, is_colored: bool): seq[string] =
+func listed(items: openArray[string]): seq[string] =
+  ## Join items as `a, b, c`, each shown as value is, in lines of at most `WIDTH_ITEMS` runes under
+  ##   `INDENT_ITEMS`, wrapping after comma, so no item is cut; item longer than line stands alone.
+  var line = ""
+  for k, item in items:
+    let word = item.shown & (if k < items.high: "," else: "")
+    if line.len == 0: line = word
+    elif (INDENT_ITEMS & line & " " & word).runeLen <= WIDTH_ITEMS: line.add " " & word
+    else:
+      result.add line
+      line = word
+  if line.len > 0: result.add line
+
+
+func blockValues(notice: Notice, is_colored, is_verbose: bool): seq[string] =
   ## Render `actual` and `expect` finding holds, in two columns; none where it holds neither.
+  ##   Expect that sums up items shows their count dim, with noun in its number, and lists them
+  ##   under its value where verbose.
   if notice.actual.isSome:
     result.add "  " & "actual".painted(notice.colors.marker, is_colored) & "  " &
       notice.actual.get.shown.painted(notice.colors.value, is_colored)
-  if notice.expected.isSome:
-    result.add "  " & "expect".painted(COLOR_LABEL_EXPECTED, is_colored) & "  " &
-      notice.expected.get.shown.painted(COLOR_EXPECTED, is_colored)
+  if notice.expected.isNone: return
+  let
+    count = notice.expected_items.len
+    noun = if count == 1: notice.expected_noun.singular else: notice.expected_noun.plural
+    phrase = [$count, noun].filterIt(it.len > 0).join(" ")
+    suffix = if count == 0: "" else: " " & ("(" & phrase & ")").painted(COLOR_RULE, is_colored)
+  result.add "  " & "expect".painted(COLOR_LABEL_EXPECTED, is_colored) & "  " &
+    notice.expected.get.shown.painted(COLOR_EXPECTED, is_colored) & suffix
+  if not is_verbose: return
+  for line in notice.expected_items.listed:
+    result.add INDENT_ITEMS & line.painted(COLOR_EXPECTED, is_colored)
 
 
-func renderTerminal(notice: Notice, is_colored: bool): string =
-  ## Render finding in terminal form: each block it holds, blank line between two.
+func renderTerminal(notice: Notice, is_colored, is_verbose: bool): string =
+  ## Render finding in terminal form: each block it holds, blank line between two; items of
+  ##   `expect` listed where verbose.
   var blocks: seq[seq[string]]
   let head = [notice.location.painted(COLOR_LOCATION, is_colored), notice.ruled(is_colored)]
   blocks.add @[head.filterIt(it.len > 0).join("  ")]
   blocks.add @["  " & notice.summary.painted(COLOR_SUMMARY, is_colored)]
-  for lines in [notice.blockSource(is_colored), notice.blockValues(is_colored)]:
+  for lines in [notice.blockSource(is_colored), notice.blockValues(is_colored, is_verbose)]:
     if lines.len > 0: blocks.add lines
   if notice.help.len > 0:
     blocks.add @["  " & "help".painted(COLOR_HELP, is_colored) & ": " & notice.help]
@@ -514,18 +552,21 @@ func renderTally*(
 
 #[ Output ]#
 
-func render*(notice: Notice, form: Form, is_colored = false): string =
-  ## Render finding in form: terminal form colored where `is_colored`, and line form never.
+func render*(notice: Notice, form: Form, is_colored = false, is_verbose = false): string =
+  ## Render finding in form: terminal form colored where `is_colored`, and line form never; items
+  ##   of `expect` listed in terminal form where `is_verbose`, as `--verbose` of tool asks.
   case form
-  of Form.Terminal: notice.renderTerminal(is_colored)
+  of Form.Terminal: notice.renderTerminal(is_colored, is_verbose)
   of Form.Line: notice.renderLine
 
 
-func render*(notices: openArray[Notice], form: Form, is_colored = false): string =
+func render*(
+  notices: openArray[Notice], form: Form, is_colored = false, is_verbose = false
+): string =
   ## Render findings in form, in order given: blank line between two in terminal form, and line
   ##   break alone in line form.
   let gap = if form == Form.Terminal: "\n\n" else: "\n"
-  notices.mapIt(it.render(form, is_colored)).join(gap)
+  notices.mapIt(it.render(form, is_colored, is_verbose)).join(gap)
 
 
 func spanned(value: string): string =
