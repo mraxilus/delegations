@@ -234,7 +234,9 @@ A language with no style file waits for the Architect.
    that it carried for each state: visibility, enablement, position and timing. A request that
    names one behaviour to keep is no licence to drop the rest.
 8. Make each routine correct for each value of each type that it takes. A fast form that is
-   right for some values only takes a type that holds those values and no other.
+   right for some values only takes a type that holds those values and no other. Where no type
+   can hold those values, a test at runtime selects the form. An empty input is such a case, and
+   so is an operation that a person picks at runtime.
 
 ## Article V: Names form an ordered system
 
@@ -263,8 +265,9 @@ A language with no style file waits for the Architect.
    are exempt too. A plural holds a collection, and its singular holds one member. A type of a
    collection takes the plural of its member (`Invoices`).
 7. Name each distinction. An axis that code selects at compile time is a closed enumeration. A
-   pair that several types carry is a small generic wrapper, as `Interval[T]`. An axis that code
-   walks over is an array that an enumeration indexes.
+   pair that several types carry is a small generic wrapper. It takes the adjective of its axis
+   that closes with `-al`, as `Directional[T]` for `Direction`. Such wrappers nest, and never
+   multiply into new names. An axis that code walks over is an array that an enumeration indexes.
 8. Name each landmark index as an alias on its type (`Channel.alpha`), and never write a bare
    index.
 9. Spell out each acronym in a name, except one that the glossary defines or one that a layman

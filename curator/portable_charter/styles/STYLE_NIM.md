@@ -162,7 +162,8 @@ that it spells, as (VI.9).
   `joinable`, which `testament pattern` does not read.
 - A placeholder test calls `skip()` and never `discard`, and its reason trails it (IX.9).
 - A suite that samples seeds `std/random` with `randomize(0)` (IX.3).
-- A test that cannot run under one configuration puts its body in the other branch of `when`.
+- A test that cannot run under one configuration calls `skip()` there, with its reason, and puts
+  its body in the other branch of `when` (IX.9).
 
 ## Worked example
 
