@@ -1750,10 +1750,16 @@ a value on 𝟏 there, where ε² = −1 holds. The suite skips Equation 4.45 un
 correct versions of dual number operators".
 
 The library declares the center norm with no formula, so its intended route takes 4.43 of the book:
-‖𝐮‖⊙ = √(‖𝐮‖●² + ‖𝐮‖□²). The cocarrier as the carrier of the antidual, (𝐮☆)⊟, has no test yet, so
-its route stays dashed and faded. The library does not hold the angle, the distance, the motor or
-the flector. So the route into each of them is the route that the library intends. A dashed route
-that holds in RGA alone has its formula in brown.
+‖𝐮‖⊙ = √(‖𝐮‖●² + ‖𝐮‖□²). Its root is the real root of the sum of the coefficients, which suite
+`Wiki: Center norm` holds against Table 4.13. So the route takes no line from ⟑√ or ⟇√ of
+homogeneous scalars. A quiet note on the line says that the sum adds a coefficient on 𝟙 to one on 𝟏,
+as the Architect ruled on 2026-12-07. Rejected: ⟑√ of the homogeneous sum, since by hand ⟑√(3𝟏 + 𝟙)
+is about 1.755𝟏 + 0.285𝟙 where Table 4.13 gives 2.
+
+The cocarrier as the carrier of the antidual, (𝐮☆)⊟, has no test yet, so its route stays dashed and
+faded. The library does not hold the angle, the distance, the motor or the flector. So the route
+into each of them is the route that the library intends. A dashed route that holds in RGA alone has
+its formula in brown.
 
 ## Proposal pages and code
 
