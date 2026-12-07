@@ -924,8 +924,10 @@
 </g>
 <g class="route intended">
 <path class="edge" d="M125 4038L60 4038L60 4408L605 4408" marker-end="url(#map-arrow-open)"/>
-<text class="lab" x="595" y="4396" text-anchor="end"><tspan
+<text class="lab" x="595" y="4381" text-anchor="end"><tspan
     class="cga">‖𝐮‖⊙ = √(‖𝐮‖●² + ‖𝐮‖□²)</tspan></text>
+<text class="quiet" x="595" y="4396" text-anchor="end"><tspan
+    class="cga">real root of coefficients, on 𝟏</tspan></text>
 </g>
 <rect class="group" x="12" y="4505" width="425" height="30" rx="7"/>
 <text class="groupname" x="15" y="4500">Bases</text>
