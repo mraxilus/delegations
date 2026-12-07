@@ -14,7 +14,7 @@
 
 import std/[math, sequtils, unittest]
 
-import ../../src/dance_ontology/draw/[geometry, route]
+import ../../src/dance_ontology/draw/[body, geometry, route]
 
 
 const
@@ -218,3 +218,17 @@ suite "Internal: Angles of the drawing":
     let (a, b) = ((x: 0.0, y: 0.0), (x: 10.0, y: 0.0))
     check not compiles(wound(a, b, b, 0.5, PI)) and not compiles(wound(a, b, b, 30'deg, PI))
     check compiles(wound(a, b, b, 30'deg, 180'deg))
+
+
+
+suite "Internal: Lengths of the drawing":
+  test "a length is nought within tolerance of one body, and a reach of none is its point":
+    # Article IV.5: zero test of drawing takes radius of one body as its scale, so tolerance grows
+    #   with what drawing measures, and reach of nought length takes distance to its one point.
+    let
+      edge = TOLERANCE_ABS * BODY_RADIUS
+      (p, q) = ((x: 3.0, y: 4.0), (x: 0.0, y: 0.0))
+    check isNought(edge, BODY_RADIUS) and isNought(-edge, BODY_RADIUS)
+    check not isNought(2 * edge, BODY_RADIUS)
+    check isNoughtSquare(edge^2, BODY_RADIUS^2) and not isNoughtSquare((2 * edge)^2, BODY_RADIUS^2)
+    check nearestOn(@[p, p], q) =~ 5.0
