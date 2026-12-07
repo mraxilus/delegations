@@ -3093,6 +3093,11 @@ bare. The rule reads no string that a generator passes as a doc.
 - A line without a step holds no prose, as the outline reads it (`isStepless`). Nor does an
   aligned column, that is two spaces or more between words outside backticks and quotes. Nor does
   a deeper line that continues one, or a `#` line that reads as code.
+- A `#` line that reads as code still holds prose where it continues a claim, as #1213 asks. The
+  line above it holds prose and ends with no closing mark, and the line stands at its step or
+  deeper. Such a wrap may open with an issue number, as `#1017).`, or hold a call or math, as
+  `ln(0.2 / 0.0045)`. It may also open with a keyword and end with `:`, as `and so … Domain:`.
+  Read as code, each such line would end the claim above it, which would then read as cut short.
 - Two spaces after a closing mark, a comma or a semicolon stand between the clauses of a sentence,
   and align no column. The header of `simulation/rig.nim` of `dance_ontology` writes them so, and
   `suites/test_claims.nim` quotes it as found at `e9ac1be1`.
@@ -3117,6 +3122,24 @@ bare. The rule reads no string that a generator passes as a doc.
 - Cost: a name that another file declares stays bare, since a check of knoller reads one file.
 - Verified by `suites/test_claims.nim`. Its cases quote each library line that a report names, and
   each case names its cut.
+
+**A backtick span is as CommonMark reads it, and runs on across the lines of its paragraph.** A
+run of backticks closes at the next run of the same length, so ``# Used in `x.nim`.`` is one
+span. A span that a line leaves open runs on to the next line. It does so where a later line of
+its paragraph closes its run (`runOpen` and `isClosingSpan` of `outlines.nim`). So a path in
+backticks may wrap. A line without a step ends the span, so a span ends with its paragraph.
+
+- A word inside a span that the reader reads takes no report, so the fixer writes no backticks
+  there.
+- `reading` reads the lines of one comment in order, once. `linesRun` gives each line the run
+  that it opens inside, and the check of commented code and the aligned column read it too.
+- Cost: double-quoted text that wraps opens outside its quotes on the next line. A quote left open
+  runs to the end of its own line alone.
+- Cost: a run that no line of its paragraph closes masks the rest of its own line. CommonMark
+  reads such a run as literal backticks.
+- Verified by `suites/test_claims.nim`, with a path that wraps, a span that a blank line ends, and
+  a run of two backticks that holds single ones. A law wraps one paragraph at each space, and the
+  bare spans stay those of the paragraph on one line.
 
 **A claim ends where its sentence must close, and a wrap reads no end.** A claim ends at the last
 line of a comment, before a shallower line, before a line without a step, and before a bullet.
@@ -3144,6 +3167,10 @@ that would widen a line past `LINE_MAX` stay for hand too. A capital widens noth
 writes it.
 
 - The check and the fixer share one reading (`prose`), so one place holds the rule (Article II.1).
+- The fix of a `#` line that reads as code and yet holds prose stays for hand too. So does the
+  fix of each line after it in its claim, up to the end of its sentence. Code that the hand left
+  under a line that runs on reads as such lines, and a fix would change that code. The fixer of
+  articles reads the same lines (`linesHeld`), and both checks still report them.
 - The fixer runs after the fixer of articles, so a claim whose article goes takes its capital
   after (`chain.nim`).
 - Verified by hand with knoller at `048c3c36` on the PGA library at `3d9696e`, 2026-11-20. A driver
@@ -3153,8 +3180,17 @@ writes it.
   `knoller --check` keeps the count of each other rule.
 - Cost: two spaces between words, outside backticks and quotes and after no closing mark, comma or
   semicolon, read as an aligned column. So a sentence with two such spaces holds no prose.
+- Verified over the tree at `e1ab8cbef` and at `6644fee7f`, 2026-12-07. A driver calls
+  `checkClaims`, `checkArticles`, `fixClaims` and `fixArticles` on each of the 601 Nim files of an
+  archive of each commit. It is built once with the sources of knoller at `6644fee7f`, and once
+  with the sources of knoller 0.7.1. The sources of 0.7.1 give no report and no fix that the older
+  ones do not. At `e1ab8cbef`, they drop 16 reports and 9 fixes, and at `6644fee7f`, 3 reports and
+  2 fixes. Each one dropped is a wrap or a span that the older sources read wrongly.
+- The driver reads `ricysoho` by the full rule, though the chain reads its comments by names
+  alone. No report or fix that changes falls there.
 - Cost: a `#` comment of code at an odd step that reads as no code, as `# echo x`, reads as prose.
-  A `#` line of prose that holds a call glued to a name reads as code, so it takes no report.
+  A `#` line of prose that opens a claim and reads as code, as a call glued to a name does, takes
+  no report.
 
 **A comment in its own language reads names alone.** Where the caller says that the comments of a
 file keep their articles, the chain runs `checkBackticks` and `fixBackticks` in place of the full
