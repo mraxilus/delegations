@@ -657,8 +657,9 @@ func checkRoutes*(svg, suite, path: string): seq[Finding] =
       result.add Finding(
         path: path,
         line: frame.row,
-        message: "Box library lacks takes " & $intended[index] & " routes library intends, " &
-            "where it takes one; got `" & frame.title & "`.",
+        message: (if frame.is_wrong: "Box wrong at pin takes " else: "Box library lacks takes ") &
+            $intended[index] & " routes library intends, where it takes one; got `" &
+            frame.title & "`.",
       )
     elif not is_lacking and intended[index] > 0:
       result.add Finding(
