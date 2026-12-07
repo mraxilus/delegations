@@ -32,11 +32,11 @@ func versionsServed(): seq[string] =
     for patch in patches: result.add series & "." & $patch
 
 
-proc hostServing(served: openArray[string]): proc(version: string): Presence =
+proc hostServing(served: openArray[string]): proc(version: string): Answer =
   ## Construct ask of host serving each version of `served`, and holding none of any other.
   let held = served.toHashSet
-  result = proc(version: string): Presence =
-    if version in held: Presence.Published else: Presence.Missing
+  result = proc(version: string): Answer =
+    if version in held: answer(0, "200") else: answer(0, "404")
 
 
 proc searchLogged(
@@ -47,12 +47,12 @@ proc searchLogged(
   var asked: seq[string]
   let (held, silent) = (served.toHashSet, unread.toHashSet)
 
-  proc ask(version: string): Presence =
+  proc ask(version: string): Answer =
     ## Answer for host, and log version asked.
     asked.add version
-    if version in silent: Presence.Unread
-    elif version in held: Presence.Published
-    else: Presence.Missing
+    if version in silent: answer(0, "503")
+    elif version in held: answer(0, "200")
+    else: answer(0, "404")
 
   let search = searchReleases(pin, ask)
   (search, asked)
@@ -184,14 +184,15 @@ suite "Search":
     check search.latest == "2.4.2"
 
 
-  test "ask answering neither way stops search at that version, wherever it falls":
+  test "ask answering neither way stops search at that version, and names version and answer":
     # Domain: pin, each patch, and each newer series.
     for (unread, asks) in [
       ("2.4.2", 1), ("2.4.3", 2), ("2.4.4", 3), ("2.5.0", 4), ("2.6.0", 5), ("3.0.0", 6)
     ]:
       let (search, asked) = searchLogged("2.4.2", ["2.4.2", "2.6.0"], [unread])
       check asked.len == asks and asked[^1] == unread  # nothing asked after it
-      check search.failure.endsWith("got `" & unread & "`.")
+      check ("for `" & unread & "`") in search.failure
+      check search.failure.endsWith("got `503`.")  # status fake host gave
       check search.newer.len == 0
 
 
@@ -199,10 +200,10 @@ suite "Search":
     # Domain: captive page or proxy that answers 200 for each address.
     var count = 0
 
-    proc ask(version: string): Presence =
+    proc ask(version: string): Answer =
       ## Answer published for each version, and count asks.
       inc count
-      Presence.Published
+      answer(0, "200")
 
     let search = searchReleases("2.4.2", ask)
     check count == 1 + ASKS_SERIES_MAX  # pin, then each patch up to bound
@@ -237,6 +238,14 @@ suite "Ask":
       check presence(0, status) == Presence.Unread
     check presence(6, "000") == Presence.Unread  # host not resolved
     check presence(28, "200") == Presence.Unread  # time out after status
+
+
+  test "answer names status host gave, or exit of curl that failed, beside what it reads":
+    # Domain: status served, status of neither kind, exits of curl before and after status.
+    check answer(0, "200\n") == Answer(presence: Presence.Published, reply: "200")
+    check answer(0, "503") == Answer(presence: Presence.Unread, reply: "503")
+    check answer(6, "000") == Answer(presence: Presence.Unread, reply: "exit 6 of curl")
+    check answer(28, "200") == Answer(presence: Presence.Unread, reply: "exit 28 of curl")
 
 
 
@@ -302,20 +311,20 @@ suite "Verb":
     let driver = [Pinned(path: PATH_DRIVER, pin: "2.4.2")]
     for ask in [
       hostServing([]),
-      proc(version: string): Presence = Presence.Unread,
+      proc(version: string): Answer = answer(28, ""),
     ]:
       let (lines, found, failure) = checkReleases(driver, ask)
       check lines.len == 0 and found.len == 0
-      check failure.endsWith("got `2.4.2`.")
+      check "`2.4.2`" in failure
 
 
   test "driver of no release pin is finding, and asks nothing":
     var count = 0
 
-    proc ask(version: string): Presence =
+    proc ask(version: string): Answer =
       ## Count asks, and answer published.
       inc count
-      Presence.Published
+      answer(0, "200")
 
     let (lines, found, failure) = checkReleases([Pinned(path: PATH_RICTADNI, pin: "2.4.0")], ask)
     check lines.len == 0 and count == 0 and failure == ""
