@@ -34,8 +34,9 @@
 ##     since finding of width names line of hundreds of runes, and terminal wraps it.
 ##   Terminal form quotes value that is empty, or whose edge or control character would hide in
 ##     column, as line form quotes it, so each value stays visible (Article IV.4).
-##   Each need of ricysoho takes optional part, in same style, so finding holding none prints as
-##     before (ruling of 2026-11-30 on #1016); each earlier case of suite holds its text.
+##   Four needs of ricysoho take optional part, in same style, so finding holding none prints as
+##     before (ruling of 2026-11-30 on #1016); each earlier case of suite holds its text. Catalog
+##     of messages and identity of card, two more needs of that ruling, wait.
 ##     Other span of line (`spans_secondary`) prints broken marker `┄` under its span, dim, with
 ##       primary drawn over it, and its label dim on line of its own, at its column, in order
 ##       given; line form shows no marker, so no other span either.
