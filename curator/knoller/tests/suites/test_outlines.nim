@@ -150,7 +150,7 @@ suite "Outlines":
 
 
   test "continuation of sentence stands four spaces past text of its first line, nuance two":
-    # Ruling D1 a of #1235: line that continues sentence stands four spaces past where text of
+    # Ruling `D1 a` of #1235: line that continues sentence stands four spaces past where text of
     #     its first line starts, and nuance two; knoller at `cdb3759af` read both at two.
     #   Case as found: line 347 of `pga/operators.nim` at `3d9696e` continues its sentence two
     #       spaces past where `I.e.` starts (`GEONORM`).
