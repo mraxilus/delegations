@@ -11,10 +11,14 @@
 ##     comment, so it keeps its form (`isDocUnread`); `claims.nim` and `stages.nim` read it so.
 ##   Step of line: spaces between its marker and its text. Text of line starts past its step,
 ##     leading tag as `TODO:`, `Cost:` or `Rejected:` included, as Architect ruled on #1020.
-##   Parent of line: nearest line above it in its comment at smaller step. Nuance stands two spaces
-##     past where text of parent starts (VI.2), so line below `# TODO: Implement …` stands two
-##     spaces past where `TODO:` starts. Wrap of sentence stands so too, since summary may wrap
-##     two spaces deeper.
+##   Parent of line: nearest line above it in its comment at smaller step that opens its sentence.
+##     Nuance stands two spaces past where text of its parent starts (VI.2).
+##     So line below `# TODO: Implement …` stands two spaces past where `TODO:` starts.
+##   Continuation of sentence stands four spaces past where text of its first line starts, so eye
+##       tells it from nuance, as Architect ruled (D1 of #1235); it is parent of no line.
+##     Line right below line of parent's sentence that runs on may continue it (`isContinuation`).
+##     Cost: continuation written at step of line above reads as its sibling, and one at nuance's
+##         step that opens with no lowercase below `:` or `…` reads as nuance; neither moves.
 ##   Line holds no step where it is table row (`|`), diagram, or code between fences of three
 ##     backticks; blank line holds none. Diagram stands one item each side of each arrow `->`,
 ##     outside backticks (`isDiagram`), so arrow that prose quotes or writes marks none. Other
@@ -29,13 +33,14 @@
 ##     line that runs on, summary wraps at its own step, and stays for hand, since hand alone knows
 ##     where it ends. Paragraph after blank `##` line takes lines at summary step, as header of
 ##     module does.
-##   Generated doc: string literal passed as argument `docs`, by name. Its first line is its
-##     summary, which ends in period, or wraps two spaces deeper to line that does; else it stays
-##     for hand, since fix of string changes its value.
-##   Fixer sets each line two spaces past where text of its parent starts, as parent stands once
-##     moved, so lines below moved line move with it. Comment whose move would widen line past
-##     `LINE_MAX` stays for hand, whole. Checks and fixer share one reading (`outline`), so rule is
-##     written once (Article II.1), and `claims.nim` reads comments as `comments` gives them.
+##   Generated doc: string literal passed as argument `docs`, by name.
+##     Its first line is its summary, which ends in period, or wraps four spaces deeper to line
+##         that does; else it stays for hand, since fix of string changes its value.
+##   Fixer sets each line two or four spaces past where text of its parent starts, as parent
+##       stands once moved, so lines below moved line move with it.
+##     Comment whose move would widen line past `LINE_MAX` stays for hand, whole.
+##     Checks and fixer share one reading (`outline`), so rule is written once (Article II.1), and
+##         `claims.nim` reads comments as `comments` gives them.
 ##
 ##   Rejected: nuance past tag, as rule 3 of #443 read it, since nuance then hung off width of tag,
 ##     and Architect wants one step under any line.
@@ -81,7 +86,10 @@ type  #  TODO: Document.
 const  #  TODO: Document.
   MARKS_CLOSING* = {'.', '?', '!'}  ## Mark end of sentence (VIII.2 asks question as one).
   STEP_NUANCE = 2  ## Count spaces nuance stands past where text of its parent starts (VI.2).
-  STEP_WRAP_GENERATED = 2  ## Count spaces wrap of generated summary stands past it.
+  STEP_WRAP = 4
+    ## Count spaces continuation of sentence stands past where text of its first line starts, so
+    ##     eye tells it from nuance (D1 of #1235).
+  ENDS_LISTING = [":", "…"]  ## List ends of line after which claim may open, as list does.
   OPERATORS_CODE = [" != ", " &= ", " *= ", " += ", " -= ", " /= ", " = ", " == ", " =~ "]
     ## List operators between spaces that make `#` line code, where name or bracket stands before.
   CHARS_NAMING = {
@@ -108,6 +116,17 @@ func opening(text: string): int =
 func isBullet*(text: string): bool =
   ## Decide whether text opens with bullet marker, as `- ` or `1. `; `claims.nim` reads it too.
   text.opening > 0
+
+
+func isContinuation(text, above: string, is_wrap_step: bool): bool =
+  ## Decide whether line deeper than its parent continues sentence of line above, which runs on.
+  ##   Bullet never does, and line at step of continuation does, as hand wrote it.
+  ##   Elsewhere text decides: lowercase continues (VI.2), and so does each other opening but `.`
+  ##       below line that ends in no `:` or `…`.
+  ##     Claim may open after those ends, as list does, and lojban opens sentence with `.i`.
+  if text.isBullet: return false
+  if is_wrap_step or text[0] in {'a' .. 'z'}: return true
+  not (ENDS_LISTING.anyIt(above.endsWith(it)) or text.startsWith('.'))
 
 
 func runAt(text: string, at: int): int =
@@ -296,32 +315,47 @@ func outline(c: Comment; given: openArray[string]): Outline =
     is_first_paragraph = true
     is_run_on = false
     previous = -1  # Last line above that holds step.
+    heads = toSeq(0 ..< n)  # Line opening sentence of each line.
   for i in 0 ..< n:
     if i > summary and c.lines[i].text.strip.len == 0: is_first_paragraph = false
     if stepless[i]: continue
 
-    # Nuance stands two spaces past sentence of nearest line above it at smaller step.
+    # Find parent: nearest line above at smaller step that opens its sentence (VI.2).
     var parent = -1
     for j in countdown(i - 1, 0):
-      if not stepless[j] and c.lines[j].step < c.lines[i].step:
+      if not stepless[j] and heads[j] == j and c.lines[j].step < c.lines[i].step:
         parent = j
         break
+
+    # Place continuation of parent's sentence four spaces past parent's text, and nuance two.
     if parent >= 0:
-      let start = c.lines[parent].step
-      result.steps[i] = result.steps[parent] + STEP_NUANCE
-      if c.lines[i].step != start + STEP_NUANCE:
+      let
+        start = c.lines[parent].step
+        above = c.lines[i - 1].text
+        is_wrap = heads[i - 1] == parent and not above.isClosing and
+          c.lines[i].text.isContinuation(above, is_wrap_step = c.lines[i].step == start + STEP_WRAP)
+        depth = if is_wrap: STEP_WRAP else: STEP_NUANCE
+      if is_wrap: heads[i] = parent
+      result.steps[i] = result.steps[parent] + depth
+      if c.lines[i].step != start + depth:
         let
           spaces = c.lines[i].marker + c.lines[i].width
           (column, span) = given[c.lines[i].line].placed(spaces, spaces + c.lines[i].step)
+          got = "; got `" & $c.lines[i].step & "` spaces after `" & marker & "`, "
         result.found.add initReport(
           "",
           c.lines[i].line + 1,
           Rule.OutlineDoc,
-          "Nuance indents two spaces past where its parent's text starts; got `" &
-            $c.lines[i].step & "` spaces after `" & marker & "`, parent's text at `" & $start &
-            "`.",
-          expected = some($(start + STEP_NUANCE)),
-          help = "indent the nuance two spaces past where the text of its parent starts",
+          if is_wrap:
+            "Line that continues sentence indents four spaces past where its sentence's text " &
+              "starts" & got & "sentence's text at `" & $start & "`."
+          else:
+            "Nuance indents two spaces past where its parent's text starts" & got &
+              "parent's text at `" & $start & "`.",
+          expected = some($(start + depth)),
+          help =
+            if is_wrap: "indent the line four spaces past where the text of its sentence starts"
+            else: "indent the nuance two spaces past where the text of its parent starts",
           column = column,
           span = span,
         )
@@ -351,9 +385,9 @@ func outline(c: Comment; given: openArray[string]): Outline =
           "",
           c.lines[summary].line + 1,
           Rule.SummaryDoc,
-          "Summary line of doc ends its sentence, or wraps two spaces deeper; got `" &
+          "Summary line of doc ends its sentence, or wraps four spaces deeper; got `" &
             c.lines[summary].text & "`.",
-          help = "end the sentence of the summary line, or wrap it two spaces deeper",
+          help = "end the sentence of the summary line, or wrap it four spaces deeper",
           column = column,
           span = span,
         )
@@ -445,11 +479,11 @@ func outlines(source: string): tuple[found: seq[Report], fixable: seq[bool], lin
     result.found.add o.found
     result.fixable.add o.fixable.mapIt(it and not is_wide)
 
-  # Summary of generated doc ends in period, or wraps two spaces deeper to line that does.
+  # Summary of generated doc ends in period, or wraps four spaces deeper to line that does.
   for (line, first, after, texts) in source.docsGenerated:
     var k = 0
     while not texts[k].isClosing and k + 1 < texts.len and
-        texts[k + 1].len - texts[k + 1].strip(trailing = false).len == STEP_WRAP_GENERATED:
+        texts[k + 1].len - texts[k + 1].strip(trailing = false).len == STEP_WRAP:
       inc k
     if texts[k].isClosing: continue
     let (column, span) = source.placedIn(first, after)  # first line of literal, quotes and all
@@ -458,7 +492,7 @@ func outlines(source: string): tuple[found: seq[Report], fixable: seq[bool], lin
       line + 1,
       Rule.SummaryDoc,
       "Summary line of generated doc ends in period; got `" & texts[0].strip & "`.",
-      help = "end the summary line of `docs` with `.`, or wrap it two spaces deeper inside one " &
+      help = "end the summary line of `docs` with `.`, or wrap it four spaces deeper inside one " &
         "`\"\"\"` string",
       column = column,
       span = span,

@@ -1,6 +1,9 @@
 ## Hold that each comment is hanging outline (Article VI.2), and doc holds one summary line
-##   (VI.1): nuance stands two spaces past where text of its parent starts, its leading tag such
-##   as `TODO:` included, as Architect ruled on #1020, so summary may wrap so too.
+##     (VI.1).
+##   Nuance stands two spaces past where text of its parent starts, its leading tag such as
+##       `TODO:` included, as Architect ruled on #1020.
+##   Continuation of sentence stands four spaces past where text of its first line starts, as
+##       Architect ruled (D1 of #1235), so summary may wrap so too.
 ##   Fix moves each line at wrong step with lines below it, and nothing second time.
 
 {.experimental: "strictFuncs".}
@@ -12,9 +15,9 @@ import ../../src/knoller/[outlines, reports, tokens]
 const  #  TODO: Document.
   HELP_SECOND = "; help: indent the next claim two spaces deeper than the summary line"
     ## Give help of second summary line.
-  HELP_RUN_ON = "; help: end the sentence of the summary line, or wrap it two spaces deeper"
+  HELP_RUN_ON = "; help: end the sentence of the summary line, or wrap it four spaces deeper"
     ## Give help of summary run on.
-  HELP_GENERATED = "; help: end the summary line of `docs` with `.`, or wrap it two spaces " &
+  HELP_GENERATED = "; help: end the summary line of `docs` with `.`, or wrap it four spaces " &
     "deeper inside one `\"\"\"` string"
     ## Give help of summary of generated doc.
   PRIMITIVES =
@@ -74,7 +77,7 @@ const  #  TODO: Document.
     "    as squared size of round weight components.\"\"\",\n" &
     "    cayley = CAYLEYS_NORM_SQUARED.weight.round,\n    as_unary = true,\n  )\n"
     ## Quote lines 220 to 226 of `pga/operators.nim` at `3d9696e`, under `when` that holds them:
-    ##   summary runs on to line four spaces deeper in its string, so no wrap.
+    ##     summary wraps four spaces deeper in its string, as continuation stands (D1 of #1235).
   CHAIN =
     "when IS_CONFORMAL:\n  defineOperator(\n    symbols = \"|∘²\",\n" &
     "    docs = \"Get round weight squared norm of multivector, \" &\n" &
@@ -130,7 +133,8 @@ func spellingsCode(source: string): seq[string] =
 suite "Outlines":
   test "nuance stands two spaces past text of its parent, its tag included, and moves with it":
     check PRIMITIVES.isSettled  # lines 1 to 11 of `pga/multivectors.nim`, as library writes them
-    check GEONORM.isSettled  # lines 345 to 360 of `pga/operators.nim`
+    check GEONORM.replace("  ##     or for", "  ##       or for").isSettled
+      # lines 345 to 360 of `pga/operators.nim`, continuation on line 347 four spaces deep
     check checkOutlines("a.nim", UNARY).mapIt((it.line, it.rule, it.brief)) == @[
       (4, Rule.OutlineDoc, "nuance indents two spaces past where its parent's text starts; " &
         "got `9` spaces after `#`, parent's text at `1`" & nuance(3)),
@@ -209,19 +213,19 @@ suite "Outlines":
     check wide.fixed == wide
 
 
-  test "tag is text of its line, so nuance and second summary stand two spaces past tag":
+  test "tag is text of its line, so lines below stand past tag, nuance two and continuation four":
     for kept in [
-      "# Cost: one fetch,\n#   paid once.\n",
-      "# Rejected: nimpretty,\n#   which sets one space.\n",
+      "# Cost: one fetch,\n#     paid once.\n",
+      "# Rejected: nimpretty,\n#     which sets one space.\n",
       "## Note: returns range.\n##   Since int checks.\n",
-      "# TODO: Note: split,\n#   since it grows.\n",  # each leading tag
-      "# E.g. point, line,\n#   plane.\n",  # no colon
-      "# Order of bootstrapping: types,\n#   then tables.\n",  # word before colon
-      "# TODO:mixed\n#   wrap.\n",
+      "# TODO: Note: split,\n#     since it grows.\n",  # each leading tag
+      "# E.g. point, line,\n#     plane.\n",  # no colon
+      "# Order of bootstrapping: types,\n#     then tables.\n",  # word before colon
+      "# TODO:mixed\n#     wrap.\n",
     ]:
       check kept.isSettled
     check "# Cost: one fetch,\n#         paid once.\n".fixed ==
-      "# Cost: one fetch,\n#   paid once.\n"  # two spaces past where `Cost:` starts
+      "# Cost: one fetch,\n#     paid once.\n"  # four spaces past where `Cost:` starts
     check "## Cost: reads twice.\n## Second claim.\n".fixed ==
       "## Cost: reads twice.\n##   Second claim.\n"  # second summary, past where `Cost:` starts
 
@@ -235,7 +239,7 @@ suite "Outlines":
     let trailing = "type O = object\n  count*: int  ## Count of items,\n" &
       "                ##       read once.\n"
     check trailing.fixed == "type O = object\n  count*: int  ## Count of items,\n" &
-      "                ##   read once.\n"  # column of marker stays, as lexer joins doc
+      "                ##     read once.\n"  # column of marker stays, as lexer joins doc
     check trailing.fixed.isSettled
 
 
@@ -250,12 +254,12 @@ suite "Outlines":
       "  ##     In parts.\n  discard\n"  # lines below it move with it
     let runs = "proc f() =\n  ## Do one thing and\n  ## other thing.\n  discard\n"
     check checkOutlines("a.nim", runs).mapIt((it.line, it.rule, it.brief)) == @[
-      (2, Rule.SummaryDoc, "summary line of doc ends its sentence, or wraps two spaces " &
+      (2, Rule.SummaryDoc, "summary line of doc ends its sentence, or wraps four spaces " &
         "deeper; got `Do one thing and`" & HELP_RUN_ON),
     ]
     check runs.fixed == runs  # hand alone knows where summary ends
     for kept in [
-      "proc f() =\n  ## Do one thing and\n  ##   other thing.\n  discard\n",  # wrap ruling lets
+      "proc f() =\n  ## Do one thing and\n  ##     other thing.\n  discard\n",  # wrap ruling lets
       "## Do.\n##\n## Paragraph one.\n## Paragraph two.\n",  # paragraphs after blank line
       "# Do one thing.\n# Do other thing.\n",  # comment holds no summary
     ]:
@@ -270,12 +274,12 @@ suite "Outlines":
 
 
   test "arrow inside backticks or between words of prose marks no diagram":
-    let quoted = "## Diagram (`->`) holds no step,\n##     past summary.\n"
+    let quoted = "## Diagram (`->`) holds no step,\n##   past summary.\n"
     check checkOutlines("a.nim", quoted).mapIt(it.line) == @[2]  # summary is line 1
-    check quoted.fixed == "## Diagram (`->`) holds no step,\n##   past summary.\n"
-    let prose = "## Neck round 0.39 -> 0.37,\n##     so torso takes it.\n"
+    check quoted.fixed == "## Diagram (`->`) holds no step,\n##     past summary.\n"
+    let prose = "## Neck round 0.39 -> 0.37,\n##   so torso takes it.\n"
     check checkOutlines("a.nim", prose).mapIt(it.line) == @[2]  # arrow of measure, not of diagram
-    check prose.fixed == "## Neck round 0.39 -> 0.37,\n##   so torso takes it.\n"
+    check prose.fixed == "## Neck round 0.39 -> 0.37,\n##     so torso takes it.\n"
 
 
   test "backtick run closes at next run of its length, and run left open carries its length":
@@ -311,18 +315,17 @@ suite "Outlines":
     #   Domain: doc above value opening `block`, inside routine, and on keyword line; nuance off
     #   its step, second summary, and summary run on.
     for kept in [
-      "#  Doc,\n#    of two lines.\nconst B* = block:\n  2\n",
-      "proc f*() =\n  ## Do.\n  #  Doc,\n  #    of two lines.\n  let b = block:\n    2\n" &
+      "#  Doc,\n#      of two lines.\nconst B* = block:\n  2\n",
+      "proc f*() =\n  ## Do.\n  #  Doc,\n  #      of two lines.\n  let b = block:\n    2\n" &
         "  discard b\n",
       "const  #  Sizes.\n  N* = 3\n",
     ]:
       check kept.isSettled
     let off = "#  Doc,\n#   of two lines.\nconst B* = block:\n  2\n"
     check checkOutlines("a.nim", off).mapIt((it.line, it.rule, it.brief)) == @[
-      (2, Rule.OutlineDoc, "nuance indents two spaces past where its parent's text starts; " &
-        "got `3` spaces after `#`, parent's text at `2`" & nuance(4)),
+      (2, Rule.OutlineDoc, continuation(3, 2, 6)),
     ]
-    check off.fixed == "#  Doc,\n#    of two lines.\nconst B* = block:\n  2\n"
+    check off.fixed == "#  Doc,\n#      of two lines.\nconst B* = block:\n  2\n"
     check off.fixed.isSettled
     let second = "#  Doc.\n#  Other doc.\nconst B* = block:\n  2\n"
     check checkOutlines("a.nim", second).mapIt((it.line, it.rule)) == @[(2, Rule.SummaryDoc)]
@@ -332,12 +335,14 @@ suite "Outlines":
     check runs.fixed == runs  # hand alone knows where summary ends
 
 
-  test "summary of generated doc ends in period, or wraps two spaces deeper to one that does":
-    check checkOutlines("a.nim", NORM).mapIt((it.line, it.rule, it.brief)) == @[
+  test "summary of generated doc ends in period, or wraps four spaces deeper to one that does":
+    check NORM.isSettled  # line 222 of `pga/operators.nim`, four spaces deeper
+    let shallow = NORM.replace("    as squared", "  as squared")  # two spaces deeper
+    check checkOutlines("a.nim", shallow).mapIt((it.line, it.rule, it.brief)) == @[
       (4, Rule.SummaryDoc, "summary line of generated doc ends in period; got `Get round " &
         "weight squared norm of multivector,`" & HELP_GENERATED),
-    ]  # line 222 of `pga/operators.nim`
-    check NORM.fixed == NORM  # string holds doc, so hand writes it
+    ]
+    check shallow.fixed == shallow  # string holds doc, so hand writes it
     check CHAIN.isSettled  # line 226 of `pga/operators.nim`
     check checkOutlines("a.nim", CHAIN_OPEN).mapIt((it.line, it.rule, it.brief)) == @[
       (2, Rule.SummaryDoc, "summary line of generated doc ends in period; got `Get x, and y`" &
@@ -353,7 +358,7 @@ suite "Outlines":
     check "emitFunc(name = \"f\", docs = \"Get x.\\t\")\n".isSettled  # `\t` is space after period
     for kept in [
       "emitFunc(name = \"f\", docs = \"Do.\")\n",
-      "defineOperator(\n  docs = \"\"\"Do one thing and\n  other thing.\"\"\",\n)\n",
+      "defineOperator(\n  docs = \"\"\"Do one thing and\n    other thing.\"\"\",\n)\n",
       "emitFunc(name = \"f\", docs = &\"Do {b} once.\")\n",
       "let docs = \"Not passed\"\n",
     ]:

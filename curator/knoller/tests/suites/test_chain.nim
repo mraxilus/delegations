@@ -285,7 +285,7 @@ suite "Chain":
 
   test "missing strictFuncs goes above doc of first line of code, so chain writes no second doc":
     let
-      doc = "#  Construct table of probe,\n#    once at compile time.\n"
+      doc = "#  Construct table of probe,\n#      once at compile time.\n"
       value = "const TABLE = block:\n  var t = 1\n  t\n"
     check fixed("## Probe.\n\n" & doc & value) ==
       "## Probe.\n\n" & STRICT_FUNCS & "\n\n" & doc & value  # case of #1109

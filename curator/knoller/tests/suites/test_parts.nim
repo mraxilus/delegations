@@ -47,9 +47,10 @@ const  #  TODO: Document.
   GENERATED =
     "when IS_CONFORMAL:\n  defineOperator(\n    symbols = \"|∘²\",\n" &
     "    docs = \"\"\"Get round weight squared norm of multivector,\n" &
-    "    as squared size of round weight components.\"\"\",\n" &
+    "  as squared size of round weight components.\"\"\",\n" &
     "    cayley = CAYLEYS_NORM_SQUARED.weight.round,\n    as_unary = true,\n  )\n"
-    ## Quote generated doc whose summary runs on, as `test_outlines.nim` holds `pga/operators.nim`.
+    ## Quote generated doc of `pga/operators.nim` that `test_outlines.nim` holds, its wrap two
+    ##     spaces deep, so summary runs on (D1 of #1235).
   SUM = "  let depth = offset_x * bounds.forward.x + offset_y * bounds.forward.y + " &
     "offset_z * bounds.forward.z\n"
     ## Quote line of 101 runes that no call split fits, as `test_wrapping.nim` holds it.
@@ -453,8 +454,8 @@ suite "Parts":
       "indent the nuance two spaces past where the text of its parent starts")]  # its spaces
     check Rule.SummaryDoc.found.mapIt(it.parts) == @[
       (6, 15, NONE, "indent the next claim two spaces deeper than the summary line"),
-      (6, 16, NONE, "end the sentence of the summary line, or wrap it two spaces deeper"),
-      (12, 48, NONE, "end the summary line of `docs` with `.`, or wrap it two spaces deeper " &
+      (6, 16, NONE, "end the sentence of the summary line, or wrap it four spaces deeper"),
+      (12, 48, NONE, "end the summary line of `docs` with `.`, or wrap it four spaces deeper " &
         "inside one `\"\"\"` string"),
     ]  # text of second summary, of summary run on, and first literal of generated doc
     check Rule.SeparatorsParameter.found.mapIt(it.parts) == @[(14, 1, some(","), "write `,` there")]
