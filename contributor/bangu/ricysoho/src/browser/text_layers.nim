@@ -3112,7 +3112,8 @@ proc listed(query: cstring) =
   ## jmina ro linji poi mapti le se sisku le liste be lo se zukte
   ##   .i lo girzu cu porsi ta'i le traji vajni linji be ri
   ##   .i lo linji cu porsi ta'i lo ni vajni
-  ##   .i lo kunti se sisku cu jarco ro se zukte ta'i le porsi be le vomoi pixra
+  ##   .i lo kunti se sisku .e pa se sisku poi du pa valsi cu jarco ro se zukte ta'i le porsi be le
+  ##       vomoi pixra
   let list = byId("palette-list")
   list.emptied
   ROWS.setLen 0
@@ -3141,22 +3142,26 @@ proc listed(query: cstring) =
     acts.add act
 
   # cuxna ro valsi .e ro se zukte poi mapti gi'e porsi lo girzu ta'i le traji vajni linji
+  #   .i pa se sisku poi du pa valsi cu jarco ro se zukte ta'i le porsi be le vomoi pixra
+  #       to `D2 b` pe `#1254` toi
   let
-    is_blank = ($query).normal.len == 0
     words = wordsFound(query)
+    is_word = words.len > 0 and $words[0][0] == ($query).normal
+    is_fixed = is_word or ($query).normal.len == 0
+    filter = if is_word: "" else: $query
     groups_all = [Caption.WordGroup, Caption.Show, Caption.Text]
   var matches, groups: seq[(Match, int)]
   for k, (group, caption, state) in commands:
-    let found = matched($query, $said(caption), Field.Command)
+    let found = matched(filter, $said(caption), Field.Command)
     if found.isSome: matches.add (found.get, k)
-  if not is_blank: matches.sort(ordered)
+  if not is_fixed: matches.sort(ordered)
   if words.len > 0: groups.add (words[0][1], 0)
   for g in 1 .. groups_all.high:
     for (match, k) in matches:
       if commands[k][0] != groups_all[g]: continue
       groups.add (match, g)
       break
-  if not is_blank: groups.sort(ordered)
+  if not is_fixed: groups.sort(ordered)
 
   # jmina lo girzu .e lo linji be ri
   for (best, g) in groups:
