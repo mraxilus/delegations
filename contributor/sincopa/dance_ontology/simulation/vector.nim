@@ -12,7 +12,8 @@
 ##       are three, and each is few lines.
 ##   Zero test of length takes one metre as its scale, and of square its square, through tolerance
 ##     of `measure.nim` (Article IV.5): order of one body, and floor of tolerance.
-##     Cost: length of hand, or of breadth, is tested at scale some five times its own.
+##     Cost: hand is tested at scale some five times its length, and half thickness of arm at 22
+##       times its own.
 ##   Two directions whose sine falls under `SINE_PARALLEL` count as one line, so axis across them
 ##     is taken another way.  Bound is chosen, and not tolerance: it keeps axis to ten digits.
 ##   Three guards keep their first bounds, under tolerance (`LENGTH_LEAST`, `DENOMINATOR_PARALLEL`,
@@ -28,7 +29,7 @@ from ../src/dance_ontology/measure import isNought, isNoughtSquare
 
 type Vector* = tuple[x, y, z: float]  ## Define point or direction, in metres.
 
-const
+const  #  Set scale of zero test, and bounds under which direction, pair or face degenerates.
   SCALE_BODY* = 1.0
     ## Set metres zero test of length takes as its scale: order of one body.
     ##   Arm reaches 0.75 and crown stands 1.69 (`rig.HUMAN`).

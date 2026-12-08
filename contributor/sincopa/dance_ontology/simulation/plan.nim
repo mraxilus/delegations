@@ -887,7 +887,7 @@ proc weigh(r: var Reckoning, rig: Rig, weighing: Weighing, plan: Plan): float =
   r.total(rig, weighing, plan)
 
 
-const
+const  #  Set numerics of `solve`: step of gradient, line search, kept pairs and stop.
   STEP_GRADIENT = 1e-7
     ## Set step of forward difference that reads gradient, in each freedom's own unit.
     ##   Near square root of float's precision, 1.5e-8, where error of truncation and of rounding
@@ -895,9 +895,11 @@ const
   DECREASE_SUFFICIENT = 1e-4
     ## Set share of decrease that slope promises and step must give, for line search to take it.
     ##   Armijo's condition, small, so step that lowers cost at all is mostly taken.
+    ##   Chosen, and unmeasured.
   CURVATURE_LEAST = 1e-12
     ## Bound curvature of step against change of gradient, under which pair is not kept.
     ##   Kept pair needs it above nought, or search direction leaves descent.
+    ##   Chosen, and unmeasured.
   IMPROVEMENT_LEAST = 1e-12
     ## Bound improvement of one step, relative to cost, under which search stops.
     ##   Chosen; what looser bound costs answers is unmeasured.

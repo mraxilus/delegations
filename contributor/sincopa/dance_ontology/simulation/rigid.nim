@@ -1334,7 +1334,7 @@ proc holdSwing(couple: Couple) =
           true,
         )
 
-const
+const  #  Set torque that turns elbow down, and bounds under which arm gives it no turn.
   ELBOW_DOWN = 1.0  ## Set newton metres elbow is turned down by: upper arm's
     ##   weight about that line at half its lever, two kilograms at five centimetres.
     ##   Measured: at nought, elbow crossed 280 mm between moments and arms rested

@@ -107,7 +107,7 @@ func key*(ask: RungAsk): string = $ord(ask.band) & "|" & $ask.turn
 func momentAt*(sweep: Swept, at: float): Option[Moment] =
   ## Find moment nearest `at` turns, from whichever way reaches it; none where neither does.
   ##   Way that passes `at` holds moment within half of walk's step of it, since walk steps
-  ##     and plan strides at most that far.
+  ##     and plan strides at most one step.
   let way = (if at < 0.0: sweep.negative else: sweep.positive)
   var best: Option[Moment]
   for moment in way.moments:

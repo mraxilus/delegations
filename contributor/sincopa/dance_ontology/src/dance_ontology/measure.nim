@@ -27,7 +27,8 @@
 ##   Count of turns reaches its bound through `isAtLeast`, one-sided, at scale of bound alone: `=~`
 ##     holds infinity near every finite value, and walk holds infinity as turns of no rest.
 ##   Each test is inline, since planner tests every near pair of capsules through them each time it
-##     weighs pose, and build joins no two modules: C read, 2026-12-08, calls none from `closest`.
+##     weighs pose, and build joins no two modules.  Object code of `closest` read, 2026-12-08, at
+##     `-d:danger` with Nim 2.4.0 and 2.4.2 and gcc 13.3: it calls `clamp` alone.
 ##     Square of tolerance is product, which compiler folds, and not `^`, which C calls in
 ##       `std/math` each time.
 ##     Cost: each module that calls one compiles its own copy.
