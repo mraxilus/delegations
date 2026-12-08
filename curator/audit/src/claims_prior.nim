@@ -4,9 +4,9 @@
 ##     that branch of checkout writes (`pathLog`), as `koch claims` moves rows into it, so no branch
 ##     rolls log of other project. Figures read prior of each log (`logsTree`), so priors of tree
 ##     sum to one prior of repository.
-##   Prior holds one tally for each model, effort, project, kind, marker and band (`toTally`), and
-##     each sum of tally is exact; so each figure of each group but `delegate` reads same after
-##     roll, to last bit, since exact sum takes no order.
+##   Prior holds one tally for each model, effort, project, kind, marker, band and doubt
+##     (`talliesMarked`), and each sum of tally is exact; so each figure of each group but
+##     `delegate` reads same after roll, to last bit, since exact sum takes no order.
 ##   Prior keeps apart tallies of doubted claims, which roll marks over rows of log that count, as
 ##     table of base rates marks them (`talliesMarked`, #1191); rows of one call roll together, so
 ##     no roll splits call whose lowest figure names its doubted claim.
@@ -50,7 +50,8 @@
 ##   Cost: row stays from `DAYS_OPEN` days to `DAYS_OPEN` and month after its day, and two branches
 ##     whose latest days fall on each side of month roll at two cutoffs.
 ##   Cost: row of call stays while any row of that call stays, as later mark of resolver or claim
-##     that waits; so prior can take call some months later than its own day.
+##     that waits; so call rolls only once each of its rows can, and never while one stays for
+##     good, as row of no key.
 ##   Cost: prior names one key for each row it holds, 20 digits at most in text; and two rolls
 ##     whose rows neither holds other's merge into log that reader refuses, finding at its path.
 

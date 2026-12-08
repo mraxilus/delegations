@@ -26,14 +26,15 @@
 ##   Each band gives count, share of hits, and 90% credible band of share: 5th and 95th
 ##     percentiles of Beta posterior from uniform prior, `Beta(hits + 1, misses + 1)`.
 ##   Table of base rates gives doubted claim of each call column of own, and no level counts it,
-##     as `D1 d` of #1191 rules (comment 7517679076): one lowest figure of call of two judgements or
-##     more, by whole percent on side of band, from marks of delegate. Level 51% to 60% of reviewer
-##     mixed 89 doubted claims, which held 72% at 56% stated, with 71 others, which held 56% at
-##     58%, at `1554d7e4d` (#1191).
+##     as `D1 d` of #1191 rules (comment 7517679076): one lowest of two judgements or more of call
+##     that held or missed, by whole percent on side of band, from marks of delegate.
+##       Level 51% to 60% of reviewer mixed 89 doubted claims, which held 72% at 56% stated,
+##         with 71 others, which held 56% at 58%, at `1554d7e4d`.
 ##   Doubted claim is marked within its log, as roll marks it there, and prior keeps mark of each
 ##     tally (`claims_prior.nim`); so table reads same after roll, to last bit.
 ##   Cost: rank by figure stands in for doubt that delegate names; tie at lowest figure, call of
 ##     one judgement and claim of no call give none; verb `figures` keeps doubted claim in level.
+##   Cost: claim that waits takes no rank until it settles, so mark of its call can move then.
 ##   Group holds claims whose named fields agree, sorted by key; each figure names its count.
 ##   Mass of Beta comes from continued fraction of incomplete Beta (Numerical Recipes, 3rd
 ##     edition, 6.4), by modified Lentz method, and percentile from bisection on that mass.
@@ -620,7 +621,8 @@ func value*(claim: Claim, field: Field): string =
 
 
 func value*(tally: Tally, field: Field): string =
-  ## Read value of field of tally of prior; delegate is `DELEGATE_PRIOR`, as prior keeps no session.
+  ## Read value of field of tally, of prior or of row; delegate is `DELEGATE_PRIOR`, as tally keeps
+  ##   no session.
   case field
   of Field.Delegate: DELEGATE_PRIOR
   of Field.Model: tally.model
@@ -633,8 +635,8 @@ func value*(tally: Tally, field: Field): string =
 func groups*(
   claims: openArray[Claim], fields: set[Field], tallies: openArray[Tally] = []
 ): seq[Group] =
-  ## Group claims and tallies of prior whose named fields agree, sorted by key; one group of
-  ##   all where no field is named.
+  ## Group claims and tallies, of prior or of rows, whose named fields agree, sorted by key; one
+  ##   group of all where no field is named.
   var by_key: Table[string, Group]
   for claim in claims:
     let key = fields.toSeq.mapIt(claim.value(it)).join(SEPARATOR_KEY)
