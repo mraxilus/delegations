@@ -563,7 +563,10 @@ ni'o [`Lojban editor`](https://claude.ai/artifact/HVbw8sfw6yGWs99EPxjBrn) skari 
   .i le sumti poi le tcita cu lidne ke'a cu jarco le cmene be le stuzi po'o
   .i pa tanru cu jarco le selci'a be ro pagbu be vo'a mu'u `beautiful nest`
   .i pa jorne valsi .e pa cmavo poi natfe cu jmina lo glico valsi mu'u `and` .e `not`
-  .i ro drata linji cu jarco le klesi be vo'a
+  .i pa selbri .e pa tcita .e pa namcu cu jarco le glico selci'a .a le namcu be vo'a
+  .i pa bridi cu jarco le selbri .e pa sinxa ro stuzi mu'u `claim › see ●●○`
+  .i le se cuxna bridi cu jarco ro stuzi pa roi ta'i le sinxa .e le namcu .e le cmene mu'u
+      `● x1 seer ○ x3 conditions`
   .i le ctuca be pa brivla cu liste ro stuzi be ri .e lo sumti poi zvati ke'a
   .i pa cmavo be `SE` cu galfi le porsi .e le namcu be ro stuzi mu'u `x1 destination` pe zo mi
       ne'i lu mi se klama li'u

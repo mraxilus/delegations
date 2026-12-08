@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 79afd43f889811e2 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 7b25bf35b2a15806a81ad8e74df632da4fb8f653 |
+| Pruned  | c3e2c781743817360a70df7dba507bf73fe972d4 |
 
 ni'o ni'o ni'o le vi selgu'a cu selgu'a `contributor` gi'e selkra lo selmi'e be `Architect`
   .i le selmi'e cu dunda pa se zukte po'o le vi selgu'a
@@ -3443,8 +3443,6 @@ ni'o **pa papri cu cusku sepi'o lo nu cpedu pe vo'a
   .i `POST` fi ro datyjudri cu benji pa datnyvei poi selcme le judri
   .i se ki'u bo no tarmi be lo datni cu zvati lo jbini be le papri ce le samtci pe `Nim` to
       `CONTRIBUTOR.md, Data` toi
-  .i `nim r tools/build.nim drive` cipra di'u de'i `2026-11-11` gi'e ciska ro linji poi ro cipra cu
-      cusku ke'a
 
 ni'o **lo nu cipra poi cusku no fanmo pu `300 s` fliba mu'u lo papri poi renro lo srera pu lo nu le
     cusku pe ke'a selcpa**
@@ -3461,8 +3459,6 @@ ni'o **lo nu cipra cu sisti ro pruce pe `Chromium` gi'e cpacu lo fanmo be ro pru
   .i se ki'u bo lo nu vimcu le vreji pu lo nu ro pruce cu morsi cu fliba gi'e jarco
       `Directory not empty` Verified by `suites/test_drive.nim`.
   .i le cipra cu fliba va'o lo nu le cikre cu na zvati
-  .i lo minde po'u `drive` cipra di'u ji'a ne'i `Chrome` noi mulno ku'o .e `headless shell` pe
-      `Chrome` de'i `2026-11-11`
 
 ni'o le samtci pe `Nim` kurji ro pruce poi selkra le samtci ta'i `subreaper` to `prctl(2)` toi
   .i se ki'u bo ro pruce pe `Chromium` ge'u zi'e poi lo rirni be ke'a cu morsi cu klama le samtci
@@ -3471,8 +3467,6 @@ ni'o le samtci pe `Nim` kurji ro pruce poi selkra le samtci ta'i `subreaper` to 
 
 ni'o se to'e cuxna fa `SIGTERM`
   .i ki'u bo le vreji cu selvi'u va'o ro da
-  .i ta'i lo xance pa roi de'i `2026-11-11` `Chrome` noi mulno gi'e tcidu `about:blank` cu ca'o
-      gunka ca lo nu pa mentu cu mulno ba lo nu benji `SIGTERM`
   .i se to'e cuxna fa lo nu raptoi lo nu vimcu ba pa denpa
   .i ki'u bo lo seljdi be le cipra cu ba jalge lo ni le skami cu sutra
 
@@ -3496,14 +3490,8 @@ ni'o **le cusku cu kancu ro cipra poi fliba ki'u lo nu `unittest` jdice no famna
   .i se ki'u bo le cusku pe `tests/browser/report.nim` kancu ro cipra poi fliba gi'e sisti le nu
       cipra sepi'o lo famna'u poi du li 1
 
-ni'o lo cipra ta'i lo xance de'i `2026-11-11` jarco di'e
-  .i pa fukpi be `browser/suite_script.nim` be'o poi vasru pa xusra poi na drani cu fliba bu'u lo
-      linji pe le xusra
-  .i lo minde po'u `drive` sisti sepi'o li 1
-
 ni'o **lo crepu be lo pixra pe pa papri cu selci'a fi `Nim` gi'e fasnu ne'i le papri**
-  .i le crepu cu fukpi fi `Nim` fe lo crepu pe `pga_benchmark` ge'u zi'e po'u `tools/drive/text.ts`
-      ge'u zi'e noi pu tcidu le papri sepi'o `Playwright`
+  .i le crepu cu fukpi fi `Nim` fe `tools/drive/text.ts` pe `pga_benchmark`
   .i vi ro selci'a poi fasnu ne'i le papri cu selci'a fi `Nim` gi'e te cipra fi le fanva
   .i le crepu cu tcidu ro lerna'u pe pa selci'a sepi'o `Array.from` ta'i pa nu tcidu
   .i se to'e cuxna fa `runes` noi fukpi le selci'a ca ro lerfu ne'i `JavaScript`
@@ -3513,7 +3501,6 @@ ni'o **lo crepu be lo pixra pe pa papri cu selci'a fi `Nim` gi'e fasnu ne'i le p
 
 ni'o le crepu cu tcidu le papri po'u `pages/editor.html` ge'u .e le tropapri
   .i `koch drive` jdice fi lo selci'a be le crepu sepi'o `font_stacks.nim` pe `curator`
-  .i `koch drive` cipra di'u de'i `2026-11-11`
   .i le crepu cu tcidu ro na'usni pe le tropapri ge'u .e ro porsi be lo lerfu pe le papri
   .i le seljdi cu jarco no selfa'i
 
@@ -3833,16 +3820,10 @@ ni'o **le papri po'u `pages/editor.html` cu jarco le stuzi poi ro sumti cu zvati
       to `D3 b` .e `D4 b` pe `#1186` toi Verified by `browser/suite_editor.nim`.
   .i se ki'u bo ro namcu be pa tcita cu mintu gi'e se jarco pa roi to `D1 b` pe `#1186` toi
       Verified by `browser/suite_editor.nim`.
-  .i lo drata tcita cu jarco le klesi be vo'a po'o Verified by `browser/suite_editor.nim`.
-  .i ro drata linji cu jarco le klesi be vo'a ki'u lo nu lo selci'a be lo valsi cu na sampu
+  .i ro linji poi vasru le valsi poi se cuxna .e pa linji poi se cuxna cu jarco le mulno selci'a
+      be vo'a to `#1256` toi Verified by `browser/suite_editor.nim`.
+  .i ro linji poi le se cuxna linji cu vasru ke'a cu jarco le selci'a .a le klesi be vo'a
       Verified by `browser/suite_editor.nim`.
-  .i ca lo nu no da cu se cuxna kei pa sumti .a pa tcita pe `FA` .a pa tanru po'o cu jarco pa cmene
-      Verified by `browser/suite_editor.nim`.
-  .i ro linji poi vasru le valsi poi se cuxna cu jarco le klesi .a le cmene be vo'a
-      Verified by `browser/suite_editor.nim`.
-  .i pa linji poi se cuxna .e ro linji poi le se cuxna cu vasru ke'a cu jarco le klesi .a le cmene
-      be vo'a Verified by `browser/suite_editor.nim`.
-  .i le papri cu go'i ji'a va'o lo nu ro linji cu jarco le klesi be vo'a to `#1186` toi
   .i pa klesi cu stali ro linji poi ponse ke'a ki'u lo nu ri jarco lo klesi be pa linji po'o
       Verified by `browser/suite_editor.nim`.
   .i le batke po'u `Role` .a `Alt+M` cu rinka lo nu ro linji cu jarco le klesi be vo'a
@@ -3871,6 +3852,25 @@ ni'o **le papri po'u `pages/editor.html` cu jarco le stuzi poi ro sumti cu zvati
   .i ro se zukte cu ponse pa batke poi pilno `Alt` gi'e na pilno `Alt+B` .a `Alt+D` .a `Alt+F` noi
       lo samtci poi jarco lo papri cu pilno ke'a to `D5` toi Verified by `suites/test_editor.nim`.
 
+ni'o **ro linji cu jarco pa selci'a ja'i le klesi be vo'a to `#1256` toi**
+  .i pa selbri cu jarco le glico selci'a be vo'a po'o mu'u `see` to `D1 b` toi
+  .i pa bridi cu jarco le selci'a be le selbri .e pa sinxa ro stuzi mu'u `see ●●○`
+  .i pa jufra po'o cu jmina le klesi .e `›` noi na simsa lo sinxa ku'o pu ri to `D3 b` toi
+  .i le se cuxna selbri .e le se cuxna bridi cu jarco ro stuzi pa roi ta'i le sinxa .e le namcu
+      .e le cmene mu'u `● x1 seer ○ x3 conditions` Verified by `suites/test_editor.nim`.
+  .i le bridi cu go'i ji'a va'o lo nu ri mapti le linji be vo'a po'o
+  .i lo cmene be lo culno stuzi cu se vimcu pu lo drata va'o lo nu le linji cu cmalu
+  .i va'o lo nu no cmene cu mapti kei le bridi cu jarco le sinxa po'o to `#1256D4` toi
+      Verified by `browser/suite_editor.nim`.
+  .i zo pu .a zo ca .a zo ba poi tcita no sumti cu jarco le temci poi le smuni be ri cu cmene ke'a
+  .i le sumti be pa cmavo be `BAI` cu jarco le stuzi poi le smuni be le cmavo cu cmene ke'a
+      Verified by `suites/test_meanings.nim`.
+  .i pa linji pe `NU` cu jarco le klesi poi le jatna cu cuxna Verified by `suites/test_editor.nim`.
+  .i ro glico selci'a cu jarco le pamoi smuni po'o mu'u `tomorrow` pe zo bavlamdei
+  .i le klesi be le jufra .e lo glico selci'a cu glico ne'i le lojbo papri
+  .i pa bridi poi ponse su'o re selbri mu'u lu mi sipna gi'o citka li'u cu jarco le pamoi po'o
+  .i le cmene be lo linji cu pilno `Commit Mono` fi `●` .e `○` noi `Noto Sans` na vasru ri
+
 ni'o **`Alt+←` .e `Alt+→` cu cuxna le prula'i .a le bavla'i pagbu be le se cuxna to `#1186` toi**
   .i le re pagbu cu pagbu pa linji Verified by `browser/suite_editor.nim`.
   .i pa pagbu poi pagbu pa linji po'o cu muvdu sepi'o le linji
@@ -3896,7 +3896,7 @@ ni'o ro le lertai cu seljva `SIL Open Font License 1.1` to lo vreji pe `pga_visu
 
 ni'o ro lertai poi le papri cu cusku ke'a selci'a le crepu fi pa datnyvei pe vo'a ge'u zi'e noi
     selcme lo snina'u pe ke'a
-  .i `koch drive` cipra di'u de'i `2026-11-11` gi'e jarco no selfa'i
+  .i ca `d134597` `found.json` pe `koch drive` cu liste no lerfu poi no lertai cu vasru ke'a
 
 ni'o **le papri cu se gubgau
   .i `README` cusku `URL` pe le papri**
