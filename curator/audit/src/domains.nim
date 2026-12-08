@@ -22,6 +22,7 @@
 ##     curator/<name>                         rules and root work, every path allowed
 ##     curator/<project>/<name>               confined to curator/<project>/
 ##     contributor/<domain>/<project>/<name>  confined to contributor/<domain>/<project>/
+##     contributor/<domain>/<project>         rest branch, outside grammar: no work, no commit
 ##     <project> ::= [a-z][a-z0-9_]*     <name> ::= [a-z0-9][a-z0-9_-]*
 ##   Commit scope is `curator` for root work, else <project>.
 ##
@@ -107,6 +108,25 @@ func parseBranch*(branch: string): Option[Branch] =
       parts[2].isNameProject:
     return some(Branch(role: Role.Contributor, domain: parts[1], project: parts[2], name: tail))
   none(Branch)
+
+
+func parseBranchRest*(branch: string): Option[Branch] =
+  ## Parse rest branch of contributor, i.e. `contributor/<domain>/<project>`, which delegate
+  ##   holds once its work is clean (#1248); `none` for any other name.
+  ##   Grammar rejects it, so each hook refuses commit and push there. Name is project, since role
+  ##     line of sign-off names last part of branch.
+  ##   Cost: git holds no branch beside branch under it, so rest branch exists only while role
+  ##     holds no other local branch.
+  let parts = branch.split('/')
+  if parts.len != 3 or parts[0] != CONTRIBUTOR: return none(Branch)
+  if parts[1].findDomain.isNone or not parts[2].isNameProject: return none(Branch)
+  some(Branch(role: Role.Contributor, domain: parts[1], project: parts[2], name: parts[2]))
+
+
+func parseBranchRole*(branch: string): Option[Branch] =
+  ## Parse branch that names role: branch of grammar, else rest branch of contributor.
+  result = branch.parseBranch
+  if result.isNone: result = branch.parseBranchRest
 
 
 func prefix*(b: Branch): string =
