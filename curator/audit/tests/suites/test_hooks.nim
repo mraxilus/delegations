@@ -1928,12 +1928,15 @@ suite "Hooks":
     check pathRecord(rest) == "curator/audit/PROVENANCE.md"
 
     # Refuse commit and push there under each harness, with same step.
-    let refused = checkBash(rest, "git commit -m x", false)
+    let
+      refused = checkBash(rest, "git commit -m x", false)
+      pushed = checkBash(rest, "git push -u origin curator", false)
+      committed = checkMessage(rest, "docs(knoller): probe\n", [], [])
     check refused.len == 1 and refused.messages[0].contains("rest branch")
     check refused[0].help.contains(leave)
-    check checkBash(rest, "git push -u origin curator", false).len == 1
-    check checkMessage(rest, "docs(knoller): probe\n", [], [])
-      .anyIt(it.rule == "koch.commit-to-main")
+    check pushed.len == 1 and pushed[0].help.contains(leave)
+    check committed.len == 1 and committed[0].rule == "koch.commit-to-main"
+    check committed[0].help.contains(leave)
 
     # Sign off as role of project, since name of branch holds none.
     let signoff = SIGNOFF.replace(
