@@ -99,6 +99,8 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i re le tcita cu fanmo bu'u zo zarci
   TEXT_TWO_PLACES = "fa mi klama gi'e citka"
     ## pa sumti poi pa tcita pe `FA` cu lidne ke'a cu zvati re stuzi to `#1186` toi
+  TEXT_TWO_PLACES_CONVERTED = "fe do se klama gi'e citka"
+    ## pa sumti poi zo fe cu lidne ke'a cu zvati le remoi stuzi be lu se klama li'u .e zo citka
   TANRU_GLOSSES = [("lo barda melbi zdani cu xunre", "barda", "big beautiful nest"),
       ("mi klama lo melbi ke barda zdani", "melbi", "beautiful big nest"),
       ("mi klama lo melbi ke barda zdani", "barda", "big nest"),
@@ -1103,7 +1105,7 @@ proc runSuite() {.async.} =
   #   .i pa tanru po'o cu jarco lo selci'a be lo valsi
   var (places_checked, tags_checked, tanru_checked) = (0, 0, 0)
   for text in @[TEXT_RELATIVE, TEXT_STRUCTURE, TEXT_NUMBER, TEXT_BAI, TEXT_VOCATIVE, TEXT_TAG,
-      TEXT_SE_TAG, TEXT_NESTED, TEXT_TWO_PLACES] & @TEXTS_HELD:
+      TEXT_SE_TAG, TEXT_NESTED, TEXT_TWO_PLACES, TEXT_TWO_PLACES_CONVERTED] & @TEXTS_HELD:
     drawn(cstring(text).toModel(true), none((int, int, bool)))
     await settled()
     let model = current()
@@ -1118,10 +1120,11 @@ proc runSuite() {.async.} =
           numbers = labelAt(k).split(" · ")
           names = if inner.len == 1: labelAt(inner[0]).split(" · ") else: @[]
         expectThat inner.len == 1 and not labelAt(inner[0]).isPlace and
-            (names == @[$LESSON_KIND[Category.Sumti].lojban] or (names.len == numbers.len and
-            toSeq(0..<names.len).allIt((numbers[it] & " " & names[it]).isPlace))),
-            "tag of FA names number of each place, and its sumti name of each place alone, in " &
-            "one order: " & text & ", " & labelAt(k)
+            numbers.deduplicate.len == numbers.len and
+            (names == @[$LESSON_KIND[Category.Sumti].lojban] or (names.len >= numbers.len and
+            names.allIt((let name = it; numbers.anyIt((it & " " & name).isPlace))))),
+            "tag of FA names each different number once, and its sumti name of each place " &
+            "alone: " & text & ", " & labelAt(k)
         inc tags_checked
         inc places_checked
         continue
@@ -1175,12 +1178,17 @@ proc runSuite() {.async.} =
   editor.keyed("Escape", "Escape", false, false)
   await settled()
   # pa sumti poi zvati re stuzi cu jarco re cmene
-  #   .i le tcita cu jarco re namcu ta'i le porsi be le cmene
+  #   .i le tcita cu jarco ro namcu pa roi po'o to `D1 b` pe `#1186` toi
   drawn(cstring(TEXT_TWO_PLACES).toModel(true), none((int, int, bool)))
   await settled()
-  expectThat labelAt(barInnermost(Category.Tagged, wordAt("fa"))) == "x1 · x1" and
+  expectThat labelAt(barInnermost(Category.Tagged, wordAt("fa"))) == "x1" and
       labelAt(barInnermost(Category.Sumti, wordAt("mi"))) == "goer · eater",
-      "tag of sumti in two places names each number, and sumti each name, in one order"
+      "tag of sumti in two places names its number once, and sumti each name in order"
+  drawn(cstring(TEXT_TWO_PLACES_CONVERTED).toModel(true), none((int, int, bool)))
+  await settled()
+  expectThat labelAt(barInnermost(Category.Tagged, wordAt("fe"))) == "x2" and
+      labelAt(barInnermost(Category.Sumti, wordAt("do"))) == "goer · food",
+      "tag before se names number of converted selbri once, and sumti each name in order"
   ended "Each sumti names its place or its role, tag of FA its number, tanru gloss of its " &
       "parts, and each other bar its role"
 
