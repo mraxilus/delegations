@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 79afd43f889811e2 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 5d224c28a1dc85af24411867bb2e446e07115bac |
+| Pruned  | 7aebc3cc5555ffc99658b24b0eac33a3fac2a46b |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -2329,11 +2329,8 @@ while the keyword stands alone. A module is each word between commas, or the pre
 bracket joined to each member. A comment, a string outside such a statement, and each line inside
 a long string name nothing.
 
-- Rejected: the tokens of knoller. Over each Nim file of the tree at `eace8f13c`, `tokens` took
-  1.43 s, 1.41 s and 1.43 s in three rounds. Over the same tree, the check of paths took 173 ms,
-  198 ms and 169 ms by line. Both ran inside one process, built as `nim r koch` builds, and each
-  round was timed with `std/monotimes`. That was on the four-core Intel Xeon 2.10 GHz container of
-  Figures, with Nim 2.4.0, on 2026-11-16.
+- Rejected: the tokens of knoller, which took about eight times as long as the read by line. Both
+  read each Nim file of `eace8f13c`, timed with Nim 2.4.0 on 2026-11-16.
 - Cost: a block comment, and `"""` inside a string of one line, mislead the reader. A path that a
   macro builds names nothing.
 - Verified by `suites/test_imports.nim`, for each form of statement, and each text that names none.
@@ -4882,23 +4879,7 @@ separate worktrees, with Nim 2.4.2 on a four-core Intel Xeon 2.10 GHz container,
 - Assumed: the suites of `dance_ontology` and `pga_visualiser`, and each driven check, take
   minutes, so the static pass is cheap next to them. The order of `koch check` rests on it.
 
-**The second tree costs a build of koch where the checker moved, and no time that shows warm.**
-Measured on 2026-11-15, in a throwaway clone at `d4e302682`, on the four-core Intel Xeon 2.10 GHz
-container, with Nim 2.4.0 and `date +%s.%N`. The branch changed one record, so no suite ran.
-`--base:main` named the base, so no fetch ran. Other builds ran on the machine at the same time,
-at a load average from 0.5 to 1.0.
-
-| Run of `koch check` | Wall |
-|---------------------|------|
-| second tree added, and koch of merge built with an empty cache | 20.8 s |
-| koch of merge built again, after a change of the checker on the base | 17.8 s |
-| second tree warm, in three rounds | 14.2 s, 12.2 s, 14.0 s |
-| in place and warm, after a merge of the base, in three rounds | 14.4 s, 14.7 s, 14.1 s |
-
-- The warm rounds alternated, each form with a cache of its own. The gap between the two forms
-  lies inside the spread of each.
-- Unmeasured: a first run that restores the state of a project in the second tree. It costs once
-  what that restore costs in the checkout.
+**The second tree costs a build of koch where the checker moved, and its warm time is unmeasured.**
 
 **Matrix jobs run in parallel, so the phase costs its slowest job** (Scoped checks, the weekly
 run). Cost: they start once `list-projects` reports, 16 s into a run on the runner on 2026-09-06.
