@@ -19,6 +19,9 @@ const  #  TODO: Document.
     ## Count random logs that each law of figures reads: each takes 16 sets of fields at 4 states,
     ##   and Beta of each band of each group costs most of suite, about 0.3 s each log.
   ROWS_SAMPLE = 150  ## Count rows of each random log.
+  CLAIMS_DOUBTED_MIN = 30
+    ## Bound below count of doubted claims that rolled logs of law of figures hold, so law reads
+    ##   column `doubted` of start (#1191); seed 1049 gives 69.
   CASES_HELD = 375
     ## Count cases of rule of row that stays: 5 states, 5 others, 5 days, 3 prefixes.
   CASES_DAY = 2772
@@ -101,21 +104,23 @@ proc textRandom(rows = ROWS_SAMPLE): string =
 
 func linesPrinted(texts: openArray[string]): seq[string] =
   ## Format key and figures to last bit of each group of logs of texts, for each subset of
-  ##   `FIELDS_GROUP` with marker, then base rates, as `start` prints them; line that verb `figures`
-  ##   prints reads key and figures alone (`linesFigures`).
+  ##   `FIELDS_GROUP` with marker, then base rates, as `start` prints them: doubted claim of each
+  ##   call marked within its log (`ratesTree`); line that verb `figures` prints reads key and
+  ##   figures alone (`linesFigures`).
   var
     claims: seq[Claim]
-    tallies: seq[Tally]
+    marked, tallies: seq[Tally]
   for text in texts:
     let log = text.logText
     claims.add log.claimsCounted
+    marked.add log.claimsCounted.talliesMarked
     if log.prior.isSome: tallies.add log.prior.get.tallies
   for mask in 0 ..< 1 shl FIELDS_GROUP.len:
     var fields = {Field.Marker}
     for i, field in FIELDS_GROUP:
       if (mask and (1 shl i)) != 0: fields.incl field
     result.add claims.groups(fields, tallies).mapIt(it.key & ": " & $it.figures)  # each bit
-  result.add claims.linesBase(tallies)
+  result.add (marked & tallies).linesBase
 
 
 func rowsHeld(text: string): int =
@@ -140,6 +145,13 @@ func rowDated(date: string, state = State.Hit, key = "s1/toolu_1/1/STATE_HIT"): 
   ## Build row of reviewer on day, in state, under key.
   Claim(date: date, delegate: key.split('/')[0], kind: "reviewer", confidence: 0.7, state: state,
     marker: Marker.Delegate, key: key)
+
+
+func rowCall(date, delegate, call: string; position: int; confidence = 0.7): Claim =
+  ## Build row of reviewer on day, held, at confidence, as delegate writes it at position of its
+  ##   call.
+  result = rowDated(date, key = [delegate, call, $position, "STATE_HIT"].join("/"))
+  (result.call, result.confidence) = (call, confidence)
 
 
 
@@ -181,6 +193,32 @@ suite "Rows that stay":
     check @[waiting, waiting].isHeld(CUTOFF, []) == @[true, true]  # wait twice settles none
 
 
+  test "each row of call stays where one row of that call stays, by delegate and id of call":
+    # Roll splits no call, so doubted claim of call, its one lowest figure, reads same after roll
+    #   (#1191); same id of call of other delegate, and row of no call, roll on their own. Claim
+    #   that waits and row of no key stay, so each holds its call, as review of #1258 asks.
+    var
+      waiting = rowDated("2026-01-01", State.Waiting, "s3/toolu_3/1/STATE_WAITING")
+      keyless = rowCall("2026-01-01", "s4", "toolu_4", 1)
+    (waiting.call, keyless.key) = ("toolu_3", "")
+    let rows = [
+      rowCall("2026-01-01", "s1", "toolu_1", 1),
+      rowCall(CUTOFF, "s1", "toolu_1", 2),  # stays by its day, so holds row above
+      rowCall("2026-01-01", "s2", "toolu_1", 1),
+      rowCall("2026-01-01", "s1", "toolu_2", 1),
+      rowCall("2026-01-01", "s1", "toolu_2", 2),
+      rowDated("2026-01-01", key = "s1/c/1/STATE_HIT"),
+      waiting,  # no row settles it
+      rowCall("2026-01-01", "s3", "toolu_3", 2),
+      keyless,
+      rowCall("2026-01-01", "s4", "toolu_4", 2),
+    ]
+    check rows.isHeld(CUTOFF, []) ==
+      @[true, true, false, false, false, false, true, true, true, true]
+    check rows.isHeld(CUTOFF, ["s1/toolu_2/1"]) ==
+      @[true, true, false, true, true, false, true, true, true, true]
+
+
   test "row whose day has form of date but names no day of calendar stays, as row of no day":
     # Case as found on #1049: `2026-13-45` reads as date, so it rolled, or raised as latest day.
     #   Then critic of #1049 found year `0000`, which pattern `yyyy` refuses, so roll raised.
@@ -207,13 +245,38 @@ suite "Prior":
     # Done of #1049: figures that `koch figures` and `start` print stay same after roll, over each
     #   of three rolls of growing cutoff, beside log of other project that rolls none.
     randomize(1049)
+    var doubted = 0  # Doubted claims of logs that roll, as each log marks them.
     for sample in 0 ..< SAMPLES_FIGURES:
       let other = textRandom()
       var text = textRandom()
+      doubted += text.logText.claimsCounted.marksDoubted.countIt(it)
       let before = linesPrinted([text, other])
       for cutoff in ["2026-09-01", "2026-10-15", "2026-12-31"]:
         text = textRolled(text, cutoff, []).text
         check linesPrinted([text, other]) == before
+    check doubted >= CLAIMS_DOUBTED_MIN
+
+
+  test "prior keeps mark of doubted claim of each call, so table of base rates reads same":
+    # Roll marks rows of log before it rolls them, and rolls each call whole (#1191).
+    let
+      text = HEADER_LOG & [
+        rowCall("2026-01-01", "s1", "toolu_1", 1, 0.55),  # one lowest of call: doubted, rolls
+        rowCall("2026-01-01", "s1", "toolu_1", 2),
+        rowCall(CUTOFF, "s2", "toolu_1", 1, 0.6),  # doubted, and stays by its day
+        rowCall(CUTOFF, "s2", "toolu_1", 2),
+        rowCall("2026-01-01", "s3", "toolu_1", 1, 0.8),  # stays, as other row of call stays
+        rowCall(CUTOFF, "s3", "toolu_1", 2, 0.55),  # doubted, and holds row above
+      ].mapIt(it.lineClaim & "\n").join
+      rolled = textRolled(text, CUTOFF, [])
+      log = rolled.text.logText
+    check rolled.rolled == 2
+    check log.prior.get.tallies.mapIt((it.rows, it.is_doubted)).sorted == @[(1, false), (1, true)]
+    check log.claims.mapIt(it.delegate) == @["s2", "s2", "s3", "s3"]
+    check linesPrinted([rolled.text]) == linesPrinted([text])
+    check linesPrinted([text])[^1] ==
+      "| reviewer | -      | 100% of 2 | 100% of 1 | -      | -      | 100% of 3 | 6 of 6 | " &
+        "36.4        | -       | -            |"
 
 
   test "prior holds each rolled row once, and spans first and last day rolled":

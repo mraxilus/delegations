@@ -17,16 +17,25 @@
 ##     on it, and macOS stores such name as NFD, which is different bytes for same folder.
 ##   Domain folders live under `contributor/`; curator projects live under `curator/`.
 ##     Root README.md repeats domain table by hand; layout check verifies copy against data.
+##   Curator projects stand in `PROJECTS_CURATOR` too, so `curator/<project>` reads as rest
+##     branch of project; layout check reports folder under `curator/` that list lacks.
+##     Cost: new curator project adds its name here first, on root branch, since branch of
+##       project writes only inside its folder (CURATOR.md duty 7).
 ##
 ##   Branch grammar mirrors paths:
 ##     curator/<name>                         rules and root work, every path allowed
 ##     curator/<project>/<name>               confined to curator/<project>/
 ##     contributor/<domain>/<project>/<name>  confined to contributor/<domain>/<project>/
+##     curator                                rest branch of root curator, outside grammar
+##     curator/<project>                      rest branch of curator project, outside grammar
+##     contributor/<domain>/<project>         rest branch, outside grammar: no work, no commit
 ##     <project> ::= [a-z][a-z0-9_]*     <name> ::= [a-z0-9][a-z0-9_-]*
 ##   Commit scope is `curator` for root work, else <project>.
 ##
 ##   Cost of fixed segment counts: `curator/audit/feature/x` is rejected; flat names only.
 ##   Cost: grammar never checks project exists; scope check then flags every path.
+##   Cost: root curator never names work branch after curator project, as `curator/<project>`
+##     is rest branch of that project (#1248).
 
 {.experimental: "strictFuncs".}
 
@@ -63,6 +72,8 @@ const  #  TODO: Document.
       theme: "Game development across every other domain.",
     ),
   ]
+  PROJECTS_CURATOR* = ["assayer", "audit", "crier", "knoller", "portable_charter", "probe"]
+    ## List folders of curator projects, so `curator/<project>` reads as rest branch (#1248).
   CURATOR* = "curator"  ## Name root of curator projects; head of curator branches.
   CONTRIBUTOR* = "contributor"  ## Name root of domain folders; head of contributor branches.
   ROOTS* = [CURATOR, CONTRIBUTOR]  ## List project roots; each holds README.md and folders only.
@@ -86,6 +97,8 @@ static:
   #   rather than suite, and never reaches path git must quote.
   for d in DOMAINS:
     doAssert d.folder.isNameProject, "Domain folder must be slug; got `" & d.folder & "`."
+  for project in PROJECTS_CURATOR:
+    doAssert project.isNameProject, "Curator project must be slug; got `" & project & "`."
 
 
 func isBranchTail(s: string): bool =
@@ -100,6 +113,7 @@ func parseBranch*(branch: string): Option[Branch] =
   if parts.len < 2 or not parts[^1].isBranchTail: return none(Branch)
   let tail = parts[^1]
   if parts.len == 2 and parts[0] == CURATOR:
+    if tail in PROJECTS_CURATOR: return none(Branch)  # Rest branch of project (#1248).
     return some(Branch(role: Role.Curator, name: tail))
   if parts.len == 3 and parts[0] == CURATOR and parts[1].isNameProject:
     return some(Branch(role: Role.CuratorProject, project: parts[1], name: tail))
@@ -107,6 +121,29 @@ func parseBranch*(branch: string): Option[Branch] =
       parts[2].isNameProject:
     return some(Branch(role: Role.Contributor, domain: parts[1], project: parts[2], name: tail))
   none(Branch)
+
+
+func parseBranchRest*(branch: string): Option[Branch] =
+  ## Parse rest branch, i.e. role string alone, which delegate holds once its work is clean
+  ##   (#1248): `curator` of root curator, `curator/<project>` of curator project, and
+  ##   `contributor/<domain>/<project>` of contributor; `none` for any other name.
+  ##   Grammar rejects each, so each hook refuses commit and push there. Name is last part,
+  ##     since role line of sign-off names it.
+  ##   Cost: git holds no branch beside branch under it, so rest branch exists only while clone
+  ##     holds no branch under it; `curator` waits for every branch under `curator/`.
+  let parts = branch.split('/')
+  if parts == @[CURATOR]: return some(Branch(role: Role.Curator, name: CURATOR))
+  if parts.len == 2 and parts[0] == CURATOR and parts[1] in PROJECTS_CURATOR:
+    return some(Branch(role: Role.CuratorProject, project: parts[1], name: parts[1]))
+  if parts.len != 3 or parts[0] != CONTRIBUTOR: return none(Branch)
+  if parts[1].findDomain.isNone or not parts[2].isNameProject: return none(Branch)
+  some(Branch(role: Role.Contributor, domain: parts[1], project: parts[2], name: parts[2]))
+
+
+func parseBranchRole*(branch: string): Option[Branch] =
+  ## Parse branch that names role: branch of grammar, else rest branch.
+  result = branch.parseBranch
+  if result.isNone: result = branch.parseBranchRest
 
 
 func prefix*(b: Branch): string =

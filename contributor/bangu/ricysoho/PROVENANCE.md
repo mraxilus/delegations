@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 79afd43f889811e2 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 5b4bbe4a475e45eed01e3618604c6a24a27dc55e |
+| Pruned  | 7b25bf35b2a15806a81ad8e74df632da4fb8f653 |
 
 ni'o ni'o ni'o le vi selgu'a cu selgu'a `contributor` gi'e selkra lo selmi'e be `Architect`
   .i le selmi'e cu dunda pa se zukte po'o le vi selgu'a
@@ -3749,10 +3749,8 @@ ni'o **le papri po'u `pages/editor.html` cu du le papri po'o pe le vi selgu'a to
     toi**
 
 ni'o **le papri cu pilno ro le mu pixra be le papri to `D1 c` pe `#1186` toi**
-  .i ki'u lo nu no sorcu cu dunda kei le papri na vasru lo glico selsku be pa jufra .e lo cmene be
-      pa datnyvei .e lo valsi poi ba se ciska
-  .i ki'u le go'i le papri na vasru lo glico selsku be lo sumti .e lo tanxe pe le tricu
-  .i ki'u le go'i le papri na vasru lo notci poi lo prenu cu ciska ke'a fi lo valsi
+  .i ki'u lo nu no sorcu cu dunda kei le papri na vasru lo glico selsku be lo jufra .a lo sumti .e
+      lo cmene be pa datnyvei .e lo valsi poi ba se ciska .e lo tanxe pe le tricu .e lo notci
   .i le karda cu vasru lo smuni pe le liste .e lo se denpa be le gerna ne'i le go'i
   .i lo cmene be lo stuzi cu se cpacu le liste pe le vi selgu'a to `D3` toi
   .i se ki'u bo pa cmene be pa stuzi ka'e na mintu le cmene pe le pixra
@@ -3794,6 +3792,13 @@ ni'o **le liste be lo se zukte cu se kalri sepi'o `/` to le vomoi pixra toi**
   .i va'o lo nu le liste cu cmalu kei no linji cu cmalu Verified by `browser/suite_editor.nim`.
   .i le sinxa po'u `⏎` cu du `U+23CE` noi `Commit Mono` cu vasru ke'a
 
+ni'o **le se sisku cu mapti pa valsi sepi'o ro lerfu be ri ta'i le porsi .a le glico valsi .a le
+    smuni to `#1245` toi** Verified by `suites/test_search.nim`.
+  .i lo cmene be lo se zukte cu lidne lo glico valsi Verified by `browser/suite_editor.nim`.
+  .i lo smuni cu mapti va'o lo nu le se sisku cu krasi pa valsi po'o to `search.nim` toi
+  .i pa se sisku poi du pa valsi cu jarco ro se zukte to le vomoi pixra .e `D2 b` pe `#1254` toi
+  .i ca `12640c1` ro batke cu temci lo temci poi jbini `9 ms` ce `29 ms` ne'i `headless Chromium`
+
 ni'o **le ctuca cu cpana le dizlo be le papri ne'i lo cmalu skami to le mumoi pixra toi**
   .i le skami cu cmalu va'o lo nu le ni ganra cu mleca li 761
   .i le namcu cu mintu le namcu pe `pages/editor.html`
@@ -3802,9 +3807,7 @@ ni'o **le ctuca cu cpana le dizlo be le papri ne'i lo cmalu skami to le mumoi pi
   .i pa nu samcu'a .e pa nu cenba le ni ganra be le papri cu muvdu le valsi
       Verified by `browser/suite_editor.nim`.
   .i pa nu degji cu cenba no da pu lo nu samcu'a Verified by `browser/suite_editor.nim`.
-  .i se ki'u bo `Chromium` cu samcu'a gi'e kalri le ctuca
-  .i ta'i lo xance de'i `2026-12-06` le papri cu se cipra ne'i `headless Chromium` poi ganra li 390
-  .i ca `d31b43c` ro le vo valsi poi pa degji cu pencu ke'a cu kalri le ctuca
+  .i se ki'u bo `Chromium` cu samcu'a gi'e kalri le ctuca ca `d31b43c` po'o to lo xance cipra toi
   .i le cipra na ka'e pencu le papri ki'u lo nu `koch drive` na pilno `DevTools` to `#859` toi
 
 ni'o **pa nu cenba le ni ganra be le se ciska cu vimcu no se cuxna**
@@ -3885,14 +3888,11 @@ ni'o **le papri cu vasru lo lertai pe le papri ge'u zi'e noi selcpa fi lo sorcu 
   .i le papri cu pilno `Noto Serif 400` .e `Noto Serif 600` .e `Noto Sans 400` .e `Noto Sans 600`
       .e `Commit Mono 400` .e `Commit Mono 700`
 
-ni'o `TrueType` tarmi `Noto`
-  .i lo favna'u pe `Noto` du `2.013`
-  .i `woff2` pe lo la'orle'u pe `@fontsource/commit-mono` tarmi `Commit Mono`
-  .i lo favna'u pe `@fontsource/commit-mono` du `5.3.0`
+ni'o `TrueType` tarmi `Noto` noi se favna'u `2.013`
+  .i `woff2` pe `@fontsource/commit-mono` noi se favna'u `5.3.0` cu tarmi `Commit Mono`
   .i ro lertai cu selsku `curator/audit/src/assets.nim` ta'i di'u
 
-ni'o ro le lertai cu seljva `SIL Open Font License 1.1`
-  .i lo vreji pe `pga_visualiser` cusku di'u
+ni'o ro le lertai cu seljva `SIL Open Font License 1.1` to lo vreji pe `pga_visualiser` toi
 
 ni'o ro lertai poi le papri cu cusku ke'a selci'a le crepu fi pa datnyvei pe vo'a ge'u zi'e noi
     selcme lo snina'u pe ke'a

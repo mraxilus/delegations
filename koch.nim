@@ -452,7 +452,8 @@ proc runHook(root, event, input: string): int =
     let
       earlier = subjects(root, getEnv("BASE", "origin/" & MAIN))
       staged = fieldsGit(root, ["diff", "--cached", "-z", "--name-only"])
-    refuse(checkMessage(branch_root, input, earlier, staged), 1)
+    # Branch of commit is one rebase rewrites where head is detached for reword (#1253).
+    refuse(checkMessage(root.branchCommitting, input, earlier, staged), 1)
   else:
     stderr.write "koch hook: unknown event `" & event & "`.\n"
     2
