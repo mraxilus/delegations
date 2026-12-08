@@ -284,12 +284,14 @@ suite "Internal: Tolerance of the simulation":
     check closest(origin, (outside, 0.0, 0.0), far, far).t == 1.0
 
 
-  test "a count of turns reaches its bound within tolerance, and an infinite one only upward":
-    # Walk reads turns held through `isAtLeast`, whose scale is bound's alone, floor one turn:
-    #   `=~` holds infinity near every bound, and walk reads negative infinity where none is held.
+  test "a value reaches its bound within tolerance at scale of bound, and infinity only upward":
+    # Law of `isAtLeast`, through which walk and plan read turns held; kept answers hold their
+    #   calls.  Scale is bound's alone, floor one turn.  Walk reads negative infinity where no turn
+    #   is held, and `=~` holds it near every bound, so count of turns never reaches bound by `=~`.
     for bound in [0.5, 2.0]:
       let edge = TOLERANCE_ABS * max(1.0, bound)
       check isAtLeast(bound - 0.5 * edge, bound) and isAtLeast(bound + 1.0, bound)
       check not isAtLeast(bound - 2 * edge, bound)
     check isAtLeast(Inf, 0.5) and not isAtLeast(-Inf, 0.5)
-    check -Inf =~ 0.5
+    check isAtLeast(Inf, Inf) and not isAtLeast(1e300, Inf)
+    check -Inf =~ 0.5  # Trap `isAtLeast` exists for.
