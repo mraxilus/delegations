@@ -242,6 +242,9 @@ let  # lo dacti pe le samtci
     ## `document` pe le papri
     ##   .i `null` ne'i le gunka
   SELF {.nodecl, importc: "self".}: JsObject  ## le gunka .a le papri
+  IS_DRIVEN {.nodecl, importc: "(self.navigator.webdriver === true)".}: bool
+    ## jetnu va'o lo nu pa samtci mu'u `Playwright` cu jitro le papri to `VII.4` toi
+    ##   .i le papri cu tcidu ri ca ro nu pilno
 
 proc emptyObject(): JsObject {.importjs: "({})".}
   ## zbasu pa kunti dacti pe `JS`
@@ -1881,6 +1884,7 @@ proc named(view: View, key: Option[Key], is_instant = false) =
       #   .i ji'a ri jbini le bavla'i cmene lo ni zmadu `LABELS_APART`
       #   .i va'o lo nu no da mapti kei le bridi cu jarco `data-n`
       #   .i `data-x` pe ro pagbu be le linji cu liste le cmene mu'i le cipra
+      #   .i le papri cu ciska ri va'o lo nu pa samtci cu jitro le papri po'o to `VII.4` toi
       #   .i ca ro nu le papri cu pilno `named` kei ro bridi cu troci su'o ci cmene
       #   .i ro nu troci cu zbasu pa cnino selci'a gi'e tcidu pa `rect`
       #   .i le temci cu na se merli to `VII.2` toi
@@ -1889,8 +1893,9 @@ proc named(view: View, key: Option[Key], is_instant = false) =
         let
           next = if at + 1 < marked.len: marked[at + 1].left else: Inf
           forms = view.formsRest(fill.bar)
-        for piece in view.box.queryAll(cstring("i[data-b=\"" & $fill.bar & "\"]")):
-          piece.attribute("data-x", cstring(forms.join("\n")))
+        if IS_DRIVEN:
+          for piece in view.box.queryAll(cstring("i[data-b=\"" & $fill.bar & "\"]")):
+            piece.attribute("data-x", cstring(forms.join("\n")))
         for form in forms:
           label.el.lettered(cstring(form), Inf)
           let right = label.el.rect.right.to(float)
