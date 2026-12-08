@@ -30,6 +30,7 @@ when compileOption("profiler"): import std/nimprof
 import std/[algorithm, json, os, strutils, tables]
 
 import ./[body, hold, rig, walk]
+from ../src/dance_ontology/measure import `'turns`, `-`, Turns
 
 
 const
@@ -41,7 +42,7 @@ const
 
   SHAKE* = @[Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Left)])]
     ## Name plainest hold there is: one hand each, face to face.
-  ASK* = 0.6  ## Set turn laws put to that hold, in turns, turning her negative way.
+  ASK* = 0.6'turns  ## Set turn laws put to that hold, in turns, turning her negative way.
     ##   Chosen to make search work for its answer: measured 2026-09-13 with bodies
     ##     solid, that hold carries 0.28 that way from first distance couple may stand
     ##     at and 0.64 only from 0.70 to 0.72 m, so this is reached only by looking
@@ -54,8 +55,8 @@ const
     ## Name same-name chain, built Face-to-back: hold that stops from every distance at
     ##   torso height.
     ##   Turn no distance carries has to be asked of hold that has one.
-  BEYOND* = 1.2  ## Set turn no distance carries that chain; best of them is 0.92, measured
-                ##   2026-09-13 with shoulder girdles giving, against 0.42 before them.
+  BEYOND* = 1.2'turns  ## Set turn no distance carries that chain; best of them is 0.92, measured
+                      ##   2026-09-13 with shoulder girdles giving, against 0.42 before them.
   WOUND* = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Right)]),
              Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Left)])]
     ## Name cross-name chain, whose stills Reference draws wound to turn and half.
@@ -71,22 +72,22 @@ const
 
 
 type
-  SweepAsked* = tuple[key: string, band: Band, links: seq[Link], most: float, is_raw: bool]
+  SweepAsked* = tuple[key: string, band: Band, links: seq[Link], most: Turns, is_raw: bool]
     ## Define ask of hold swept both ways, each from distance that carries it furthest.
     ##   Raw sweep is engine's own, where simulation answers mirror twin as other twin reflected
     ##     (`walk.swept`).
-  WalkAsked* = tuple[key: string, band: Band, links: seq[Link], most, step: float]
+  WalkAsked* = tuple[key: string, band: Band, links: seq[Link], most, step: Turns]
     ## Define ask of hold walked one way from every distance, to hold search to argument maximum.
-  ReachAsked* = tuple[key: string, band: Band, links: seq[Link], turns: float, is_away: bool]
+  ReachAsked* = tuple[key: string, band: Band, links: seq[Link], turns: Turns, is_away: bool]
     ## Define ask whether any distance carries hold that far.
-  StillAsked* = tuple[key: string, links: seq[Link], turns: float, is_away, is_either_way: bool]
+  StillAsked* = tuple[key: string, links: seq[Link], turns: Turns, is_away, is_either_way: bool]
     ## Define ask of still over crown, and distance couple stand at for it.
 
   Way* = object  ## Define one way of sweep, from distance search chose.
     is_holding*: bool  ## Tell whether hold stood at rest from any distance.
     apart*: float  ## Hold distance chosen, metres axis to axis.
     is_stopped*: bool
-    at*: float  ## Hold turns reached when something gave.
+    at*: Turns  ## Hold turns reached when something gave.
     why*: Stop
 
   Ways* = object  ## Define both ways of one sweep.
@@ -96,12 +97,12 @@ type
     apart*: float
     is_holding*: bool  ## Tell whether hold stood at rest there.
     is_stopped*: bool
-    at*: float
+    at*: Turns
 
   Stand* = object  ## Define where couple stand for one still.
     is_holding*: bool
     apart*: float
-    turns*: float  ## Hold way couple were wound there, signed.
+    turns*: Turns  ## Hold way couple were wound there, signed.
 
   Answers* = object  ## Define every search answered, and stamp of what answered it.
     stamp*: string
@@ -115,19 +116,19 @@ type
 
 const
   SWEEPS*: array[7, SweepAsked] = [
-    ("shake at torso", Band.Torso, SHAKE, 1.6, false),
-    ("left to left at torso", Band.Torso, LEFT_TO_LEFT, 0.8, false),
-    ("right to right at torso", Band.Torso, RIGHT_TO_RIGHT, 0.8, true),
-    ("left to left over crown", Band.Crown, LEFT_TO_LEFT, 1.0, false),
-    ("left to right over crown", Band.Crown, LEFT_TO_RIGHT, 1.0, false),
-    ("left to right at torso", Band.Torso, LEFT_TO_RIGHT, 1.0, false),
-    ("left to right at torso, as far as shake", Band.Torso, LEFT_TO_RIGHT, 1.6, false),
+    ("shake at torso", Band.Torso, SHAKE, 1.6'turns, false),
+    ("left to left at torso", Band.Torso, LEFT_TO_LEFT, 0.8'turns, false),
+    ("right to right at torso", Band.Torso, RIGHT_TO_RIGHT, 0.8'turns, true),
+    ("left to left over crown", Band.Crown, LEFT_TO_LEFT, 1'turns, false),
+    ("left to right over crown", Band.Crown, LEFT_TO_RIGHT, 1'turns, false),
+    ("left to right at torso", Band.Torso, LEFT_TO_RIGHT, 1'turns, false),
+    ("left to right at torso, as far as shake", Band.Torso, LEFT_TO_RIGHT, 1.6'turns, false),
   ]  ## List every sweep laws stand couple for.
     ##   Right to right is raw, so law of mirror holds engine's own search to that of left
     ##     to left.  Left to right as far as shake is shake's twin, which law of twins reads.
   WALKS*: array[3, WalkAsked] = [
-    ("shake at torso, negative", Band.Torso, SHAKE, 1.6, -STEP),
-    ("shake at torso, positive", Band.Torso, SHAKE, 1.6, STEP),
+    ("shake at torso, negative", Band.Torso, SHAKE, 1.6'turns, -STEP),
+    ("shake at torso, positive", Band.Torso, SHAKE, 1.6'turns, STEP),
     ("shake at torso, asked", Band.Torso, SHAKE, ASK, -STEP),
   ]  ## List every walk laws read from every distance.
   REACHES*: array[2, ReachAsked] = [
@@ -135,17 +136,17 @@ const
     ("chain beyond", Band.Torso, CHAIN, BEYOND, true),
   ]  ## List every `reaches` laws ask.
   STILLS*: array[11, StillAsked] = [
-    ("cross-name at -0.5", WOUND, -0.5, false, false),
-    ("cross-name at +0.0", WOUND, 0.0, false, false),
-    ("cross-name at +0.5", WOUND, 0.5, false, false),
-    ("same-name at rest", CHAIN, 0.0, true, false),
-    ("same-name at half, either way", CHAIN, -0.5, true, true),
-    ("free, Face-to-back", FREE, 0.5, false, false),
-    ("left to left at quarter", LEFT_TO_LEFT, 0.25, false, false),
-    ("left to left at half", LEFT_TO_LEFT, 0.5, false, false),
-    ("same-name at half", CHAIN, -0.5, true, false),
-    ("right to left at half", RIGHT_TO_LEFT, 0.5, false, false),
-    ("right to left at half, either way", RIGHT_TO_LEFT, 0.5, false, true),
+    ("cross-name at -0.5", WOUND, -0.5'turns, false, false),
+    ("cross-name at +0.0", WOUND, 0'turns, false, false),
+    ("cross-name at +0.5", WOUND, 0.5'turns, false, false),
+    ("same-name at rest", CHAIN, 0'turns, true, false),
+    ("same-name at half, either way", CHAIN, -0.5'turns, true, true),
+    ("free, Face-to-back", FREE, 0.5'turns, false, false),
+    ("left to left at quarter", LEFT_TO_LEFT, 0.25'turns, false, false),
+    ("left to left at half", LEFT_TO_LEFT, 0.5'turns, false, false),
+    ("same-name at half", CHAIN, -0.5'turns, true, false),
+    ("right to left at half", RIGHT_TO_LEFT, 0.5'turns, false, false),
+    ("right to left at half, either way", RIGHT_TO_LEFT, 0.5'turns, false, true),
   ]  ## List every still laws stand couple for.
   CORPUS* = 8
     ## Count first stills of `STILLS`, which every still law reads; rest answer one law each.
@@ -226,6 +227,9 @@ proc stillKept*(answers: Answers, key: string): Stand =
 
 
 #[ Parallel Answers ]#
+
+func `%`(amount: Turns): JsonNode = %float(amount)
+  ## Write count of turns as JSON number, as its float is written.
 
 func toWay(walk: Walk): Way =
   ## Strip walk to numbers laws read.

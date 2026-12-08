@@ -284,10 +284,8 @@ any.** `koch fix` passes knoller `should_drop_articles = false` for each file of
 and the note of each fence of that file takes the same mode. That mode drops the verb of a doc too.
 The record of knoller describes the mode as the policy of its caller, under Articles.
 
-- Rejected: the list in knoller, which would put a policy of this repository into a tool that runs
-  on any repository.
-- Rejected: a list of directories with no suite. The prose of each such project would then have no
-  reader at all.
+- Rejected: the list in knoller, a tool for any repository, so it would hold a policy of this one.
+- Rejected: a list of directories with no suite. The prose of each such project then has no reader.
 - Cost: the bare `knoller` command knows no list, so it deletes `a` from a comment of lojban. A
   delegate of a listed project runs `koch fix`, and not `knoller` alone.
 - Cost: an entry that demands no suite gives no finding where the tree lacks its suite. So an
@@ -772,8 +770,7 @@ viewer may lack.
 - Cost: a codepoint that draws nothing, such as `U+FE0F`, is still reported where no font face maps
   it. Verified by a search on 2026-10-04 at `de0c189`, of each file that the check reads. None
   holds `U+FE0F`, as the character or as a reference.
-- Verified by `suites/test_coverage.nim`: each rule, and the law at every bound of the ranges of
-  Noto Sans.
+- Verified by `suites/test_coverage.nim`: each rule, and the law at every bound of Noto Sans ranges.
 
 **The check decides coverage over the whole source before it scans the comments.** The font faces
 cover almost every character, and the comment scan is most of the cost. So only a source that
@@ -2950,7 +2947,8 @@ notice, and `initNotice` cuts it into summary and actual (Renderer, in the recor
 - Each hook prints each finding in the line form, help last (`toLine`), as ruling 7197275206 on
   #1002 asks. So a refusal, the stop reason and the start context keep its remedy.
 - A finding that asks no fix prints with the mark `note` after its rule, in both forms (#1127).
-- A tool prints a refused rename once, with its reason as help. Verified by `suites/test_fixes.nim`.
+- A tool prints a refused rename once, with its reason as help. It expects no name where the fix
+  refuses the new name itself (`Plan.is_clash`, #1138). Verified by `suites/test_fixes.nim`.
 - Verified by `suites/test_findings.nim`, `suites/test_merge.nim` and `suites/test_hooks.nim`.
 
 **A check gives its remedy as help, and its expected value apart from its sentence.** The article
@@ -3279,8 +3277,8 @@ and its indent, since a routine and a block indent a body alike. Each program of
 - A binding of the block that breaks the case of a local takes that case in the same run
   (`## Semantic pass`). Otherwise a second run would rename it.
 
-**The move is refused where a routine would read the body otherwise.** The refusal prints with its
-reason, and the finding stays for the hand.
+**The move is refused where a routine would read the body otherwise.** The finding stays for the
+hand, with the reason as help in the words of the report of knoller (`checkBlockEntry`, #1138).
 
 - A guard other than `isMainModule` alone, such as `isMainModule and defined(js)`. A routine at
   module level compiles where that guard fails.
@@ -3886,9 +3884,13 @@ refuses work before the context, a state before the summary, and a block with no
   brief until the Architect trials the coordinator. No check refuses an extra line above the
   rule line, so reading holds this rule. Verified by hand through the built hook, 2026-11-14: a
   sign-off with a brief line under its role line passes.
-- Decisions take numbers one apart, from `D1` or one past the highest decision of an open pull
-  request (#1240), which reading holds. Each names its class and where its ruling goes. With no
-  decision, the label reads `**Decisions:** None.`, and over its blocks it stands alone.
+- A decision takes a name that holds its home, as `#1138D2`, so an answer fits one decision. A fact
+  takes a home too (`#1255D3 a`, `#1255D4 c`, `#1255D5 a`). The hook refuses a bare `D2`, a name
+  that two blocks share, and a `Where:` that names no `#<home>` or `/<home>`. Reading holds the
+  number, one past the highest of its home. The label reads `**Decisions:** None.` with no
+  decision, and stands alone over its blocks.
+- Rejected: numbers across open items (#1240), as a delegate read each to number one. Rejected by
+  the Architect: a hyphen, as `#1138-D2`. Cost: a name carries the digits of its home.
 - A class is `blocks this delegate`, that class with `and` and the role strings that wait too,
   `has a workaround:` with the workaround, or `fact`.
 - A `fact` offers no option and picks none. Every other decision asks a question that ends with
@@ -3898,9 +3900,8 @@ refuses work before the context, a state before the summary, and a block with no
   them. The check reads each item with bold taken out, since bold changes no word that it reads.
 - Rejected: a fenced block of YAML, which renders as no table and skips the `english` check.
 - Cost: the check reads shape, and never whether a decision says anything or an option is honest.
-- Cost: `stop` cannot tell the coordinator, which holds no branch, from a delegate. Where it
-  runs for the coordinator, whose message is the digest, a turn that posted is asked once for a
-  sign-off. The second stop passes.
+- Cost: `stop` cannot tell the coordinator, with no branch, from a delegate. A turn of the
+  coordinator that posted, whose message is the digest, is asked once for a sign-off, then passes.
 - Verified by `suites/test_hooks.nim`: one assertion for each rule above that a check holds,
   and the order as the paragraph above names it. The fixtures take the form of #844. The suite
   also holds the example of `GUIDE.md` to the hook, read as committed.
@@ -3916,7 +3917,7 @@ closes the work of each sign-off, even where the ➖ row is its only row (#844, 
 - Rows number from 1 across the tables, and sort by state inside each table, as
   `☑️ ✅ ⚠️ ⏸️ ⬜ ➖`. A first cell that opens with no state is named with the six states. The
   second cell of each row holds text. A ⚠️ row opens it with a role string or `outside`, after
-  any carried tag. A ⏸️ row names a decision that the block holds.
+  any carried tag. A ⏸️ row names a decision that the block holds, by its whole name.
 - The tag of a carried rule stands in the second cell, as `carried 5` or `carried 3 and 4`.
   Each of the six rules stands beside an item or in the one ➖ row, and never in both. A rule
   may stand beside two items, since one rule can concern two pull requests.
@@ -3924,9 +3925,8 @@ closes the work of each sign-off, even where the ➖ row is its only row (#844, 
 - Past twelve rows, the done rows of one pull request fold into one row that names its first and
   last item, as `☑️ 1–5.`. A fold holds done rows alone. No check holds the ceiling, since rows
   that wait cannot fold, and a cap would refuse a sign-off that no fold can bring under it.
-- A table whose header is out of shape is named once. Then the check reads no row of any table,
-  and no carried rule. So the table of five columns gives one finding for its header, and none
-  for its rows.
+- A table with a header out of shape is named once. Then the check reads no row of any table and
+  no carried rule. So the table of five columns gives one finding, for its header alone.
 - Rejected, by the choice of the Architect: the pull request as the header of its table, or in a
   quote block. The rule line after the context reads clearest.
 - Cost: the bold line is read for its link and its state, and never for its run or what the
@@ -4629,10 +4629,10 @@ ruled on #870. So a skill keeps its moment, its pointers, and only the steps tha
 #870.** A description leaves the model to notice the moment, and the hook sees it. The line
 is a hint, and it refuses nothing.
 
-- `prompt` reads each message of the Architect. A token `D<n>`, or one option letter alone,
-  names `rule`. A word of status, duty or merge order names `triage`, and `merged` names
-  `merged`. A notice of the harness opens with a tag, as the end of a background task does.
-  It takes no line, since the Architect asked nothing in it.
+- `prompt` reads each message of the Architect. A name of a decision, as `#1138D2`, `38D2` or `D2`,
+  or one option letter alone, names `rule`. A word of status, duty or merge order names `triage`,
+  and `merged` names `merged`. A notice of the harness opens with a tag, as the end of a background
+  task does. It takes no line, since the Architect asked nothing in it.
 - `stop` names `sign-off` where it refuses a message that holds a sign-off.
 - `start` names `sync` in its drift line, and `triage` under the carried list.
 - `edit` names `propose-term` after a write to a glossary, and `record` after a write to a record.

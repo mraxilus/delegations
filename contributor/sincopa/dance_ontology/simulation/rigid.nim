@@ -35,7 +35,7 @@
 import std/[locks, math, options]
 
 import ./[body, hold, limb, rig, vector]
-from ../src/dance_ontology/measure import isNought
+from ../src/dance_ontology/measure import `'turns`, `/`, isNought, radians, Turns
 from ./engine import nil
 from ./shoulder import AXES_MEAN, edge, edgeMen, GIVE_EDGE, outside, SPAN_ADULTS, toPolar
 
@@ -962,7 +962,7 @@ proc free*(couple: Couple) =
 
 const
   LIFT = 400.0  ## Set newtons per metre couple carry joined hands toward their band by.
-  RAISE = 0.25  ## Set turns over which hands rise from where they rest to their band.
+  RAISE = 0.25'turns  ## Set turns over which hands rise from where they rest to their band.
     ##   Hands go up before head passes under, which is at quarter turn, and they
     ##     go up as arm moves and not as switch is thrown: asked for band's edge
     ##     outright, hand crossed 359 mm in first fiftieth of turn, which page draws
@@ -1005,17 +1005,19 @@ const
     ##     wall at 0.24 of cross-name crown turn and stopped there; at this, follow's extension
     ##     peaks at 27 and turn is free.
 
-func awayFrom*(couple: Couple): float =
+func awayFrom*(couple: Couple): Turns =
   ## Measure how far couple are from face to face, in turns, nought to half: whole
   ##   turns are not counted, since face to face is facing and not winding.
+  ##   Twist is radians, read as turns once here.
   var angle = twist(couple.stance) mod (2.0 * PI)
   if angle > PI: angle -= 2.0 * PI
   elif angle <= -PI: angle += 2.0 * PI
-  abs(angle) / (2.0 * PI)
+  Turns(abs(angle) / (2.0 * PI))
 
-func wound*(couple: Couple): float =
+func wound*(couple: Couple): Turns =
   ## Measure how far couple have wound from their rest, in turns, whole turns and all.
-  abs(twist(couple.stance) - couple.rest_twist) / (2.0 * PI)
+  ##   Twist is radians, read as turns once here.
+  Turns(abs(twist(couple.stance) - couple.rest_twist) / (2.0 * PI))
 
 func risen*(couple: Couple): float =
   ## Measure how far joined hands have risen from where they rest toward their band,
@@ -1048,9 +1050,9 @@ func isLeavingCrown*(couple: Couple): bool =
   ##   Let down straight from over follow's crown as follow came back to face to face,
   ##     hands passed through follow's head; coming back they first come forward
   ##     off follow's crown to between two bodies, at crown height, then down.
-  var fraction = (twist(couple.stance) / (2.0 * PI)) mod 1.0
-  if fraction < 0.0: fraction += 1.0
-  let direction = twist(couple.stance) - couple.rest_twist
+  let
+    fraction = floorMod(twist(couple.stance) / (2.0 * PI), 1.0)
+    direction = twist(couple.stance) - couple.rest_twist
   if direction == 0.0: return true
   (fraction < 0.5) == (direction > 0.0)
 
@@ -1781,12 +1783,12 @@ proc settle*(couple: var Couple) =
       tip[k] = pointCarried(couple, link.ends[k].body, link.ends[k].arm).z
     couple.rest_tip.add tip
 
-proc turn*(couple: var Couple, who: Body, by: float, steps: int) =
+proc turn*(couple: var Couple, who: Body, by: Turns, steps: int) =
   ## Turn one dancer on their own spot, anticlockwise seen from above.
   ##   Stance is carried along step by step rather than set at end: swing is read
   ##     in dancer's own terms, so leaving stance behind for whole move judges
   ##     every arm against frame dancer has already left.
-  let rate = by * 2.0 * PI * HERTZ / float(steps)
+  let rate = radians(by) * HERTZ / float(steps)
   engine.setSpin(couple.who[who].trunk, asEngine((0.0, 0.0, rate)))
   for _ in 1..steps:
     if not couple.is_steered:
@@ -1802,7 +1804,7 @@ proc turn*(couple: var Couple, who: Body, by: float, steps: int) =
 proc turnStepping*(
   couple: var Couple,
   who: Body,
-  by: float,
+  by: Turns,
   mover: Body,
   step: Vector,
   steps: int,
@@ -1817,7 +1819,7 @@ proc turnStepping*(
   ##   Who turns and who steps are two: plan stands lead still and steps follow toward
   ##     them, whichever of two turns.
   let
-    rate = by * 2.0 * PI * HERTZ / float(steps)
+    rate = radians(by) * HERTZ / float(steps)
     speed = step * (HERTZ / float(steps))
     is_blending = start.len == finish.len and finish.len > 0
   engine.setSpin(couple.who[who].trunk, asEngine((0.0, 0.0, rate)))
@@ -1973,7 +1975,7 @@ func restStance*(rig: Rig, apart: float, is_away = false): array[Body, Stance] =
   ##   Same-name pair is built Face-to-back, where its two connections run parallel and cross
   ##     nothing; face to face they cross, one over other (rule 31).
   result = facing(rig, apart)
-  if is_away: result = turned(result, Body.Two, 0.5)
+  if is_away: result = turned(result, Body.Two, 0.5'turns)
 
 func isPastEdge(stance: Stance, arm: Arm, pose: ArmPose): bool =
   ## Decide whether upper arm lies past shoulder's edge by more than its give, `GIVE_EDGE`.
