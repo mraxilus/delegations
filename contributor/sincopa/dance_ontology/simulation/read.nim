@@ -13,6 +13,7 @@
 import std/[math, options]
 
 import ./[body, contact, hold, limb, rig, vector]
+from ../src/dance_ontology/measure import isNought, isNoughtSquare, TOLERANCE_ABS
 
 
 type
@@ -100,9 +101,9 @@ func runInPlan*(arms: Arms, i: int): float = runInPlan(polyline(arms, i))
   ##   there (`vector.runInPlan`).
 
 
-const ON_LINE = 1e-9
-  ## Hold metres within which point counts as lying on segment's line in plan: below
-  ##   anything pose carries, above float noise, so answer is same for two poses
+const ON_LINE = TOLERANCE_ABS * SCALE_BODY
+  ## Hold metres within which point counts as lying on segment's line in plan: tolerance at scale
+  ##   of body, below anything pose carries and above float noise, so answer is same for two poses
   ##   that differ by less than float carries.
 
 func sideLine(a, b, p: Vector): int =
@@ -112,7 +113,7 @@ func sideLine(a, b, p: Vector): int =
     delta_x = b.x - a.x
     delta_y = b.y - a.y
     run = sqrt(delta_x * delta_x + delta_y * delta_y)
-  if run < 1e-18:
+  if isNought(run, SCALE_BODY):
     return 0
   let offset = (delta_x * (p.y - a.y) - delta_y * (p.x - a.x)) / run
   if offset > ON_LINE: 1 elif offset < -ON_LINE: -1 else: 0
@@ -148,18 +149,18 @@ func crossings*(arms: Arms): seq[Crossing] =
         continue
       if lifted(sideLine(c, d, a)) == lifted(sideLine(c, d, b)):
         continue
-      let denominator = (b.x - a.x) * (d.y - c.y) - (b.y - a.y) * (d.x - c.x)
+      let
+        (delta_x, delta_y) = (b.x - a.x, b.y - a.y)
+        (other_x, other_y) = (d.x - c.x, d.y - c.y)
+        denominator = delta_x * other_y - delta_y * other_x
+        run = delta_x * delta_x + delta_y * delta_y
       var t, u: float
-      if abs(denominator) < 1e-18:
-        # Sides differ only where point sits on line: segments run along one another
-        # and one end sits on other's line.  Crossing is that end.
+      if isNoughtSquare(denominator * denominator, run * (other_x * other_x + other_y * other_y)):
+        # Sides differ only where point sits on line: segments run along one another, sine
+        # between them within tolerance, and one end sits on other's line.  Crossing is that end.
         if sideLine(a, b, c) == 0: u = 0.0 else: u = 1.0
-        let
-          end_point = (if u == 0.0: c else: d)
-          delta_x = b.x - a.x
-          delta_y = b.y - a.y
-          run = delta_x * delta_x + delta_y * delta_y
-        t = (if run < 1e-18: 0.0
+        let end_point = (if u == 0.0: c else: d)
+        t = (if isNoughtSquare(run, SCALE_BODY * SCALE_BODY): 0.0
              else: clamp(
                ((end_point.x - a.x) * delta_x + (end_point.y - a.y) * delta_y) / run,
                0.0,

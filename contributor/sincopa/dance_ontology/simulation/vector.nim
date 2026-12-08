@@ -10,13 +10,28 @@
 ##     save there over operators is unmeasured.
 ##     Cost: two spellings of same arithmetic.  Accepted -- scalar ones
 ##       are three, and each is few lines.
+##   Zero test of length takes one metre as its scale, and of square its square, through tolerance
+##     of `measure.nim` (Article IV.5): order of one body, and floor of tolerance.
+##     Cost: length of hand, or of breadth, is tested at scale some five times its own.
+##   Two directions whose sine falls under `SINE_PARALLEL` count as one line, so axis across them
+##     is taken another way.  Bound is chosen, and not tolerance: it keeps axis to ten digits.
 
 {.experimental: "strictFuncs".}
 
 import std/math
 
+from ../src/dance_ontology/measure import isNought, isNoughtSquare
+
 
 type Vector* = tuple[x, y, z: float]  ## Define point or direction, in metres.
+
+const
+  SCALE_BODY* = 1.0
+    ## Set metres zero test of length takes as its scale: order of one body.
+    ##   Arm reaches 0.75 and crown stands 1.69 (`rig.HUMAN`).
+  SINE_PARALLEL* = 1e-6
+    ## Bound sine under which two directions count as one line.
+    ##   Cross of unit directions rounds to some 1e-16, so axis across them keeps ten digits.
 
 
 # Arithmetic of vectors, one operation to line.
@@ -40,7 +55,7 @@ func distance*(a, b: Vector): float =
 func unit*(a: Vector): Vector =
   ## Scale to length one; zero vector stays zero rather than becoming NaN.
   let n = norm(a)
-  if n < 1e-12: (0.0, 0.0, 0.0) else: (a.x / n, a.y / n, a.z / n)
+  if isNought(n, SCALE_BODY): (0.0, 0.0, 0.0) else: (a.x / n, a.y / n, a.z / n)
 
 func spunBy*(v, axis: Vector; c, s: float): Vector =
   ## Turn `v` about unit `axis` by angle whose cosine and sine are
@@ -70,11 +85,11 @@ func carried*(v, from_direction, to_direction: Vector): Vector =
     axis = cross(from_direction, to_direction)
     s = norm(axis)
     c = dot(from_direction, to_direction)
-  if s < 1e-9:
+  if isNought(s, 1.0):  # Sine of unit directions, whose scale is one.
     if c > 0.0:
       return v
     var across = cross(from_direction, (1.0, 0.0, 0.0))
-    if norm(across) < 1e-6:
+    if norm(across) < SINE_PARALLEL:
       across = cross(from_direction, (0.0, 1.0, 0.0))
     return spun(v, unit(across), PI)
   # Angle is atan2(s, c); its cosine and sine are c and s over their
@@ -85,7 +100,7 @@ func carried*(v, from_direction, to_direction: Vector): Vector =
 func perpendicular*(a: Vector): Vector =
   ## Pick some unit direction at right angles to `a`, chosen same way each time.
   var b = cross(a, (0.0, 0.0, 1.0))
-  if norm(b) < 1e-6:
+  if norm(b) < SINE_PARALLEL:
     b = cross(a, (1.0, 0.0, 0.0))
   unit(b)
 
@@ -119,8 +134,9 @@ func closest*(a, b, c, d: Vector): tuple[t, u, gap: float] =
     first_dot_offset = first_x * offset_x + first_y * offset_y + first_z * offset_z
     second_dot_offset = second_x * offset_x + second_y * offset_y + second_z * offset_z
     denominator = first_squared * second_squared - first_dot_second * first_dot_second
+    is_first_point = isNoughtSquare(first_squared, SCALE_BODY * SCALE_BODY)
   var s, t: float
-  if denominator < 1e-12:
+  if isNoughtSquare(denominator, first_squared * second_squared):  # Square of sine between two.
     s = 0.0
   else:
     s = clamp(
@@ -128,18 +144,18 @@ func closest*(a, b, c, d: Vector): tuple[t, u, gap: float] =
       0.0,
       1.0,
     )
-  if second_squared < 1e-12:
+  if isNoughtSquare(second_squared, SCALE_BODY * SCALE_BODY):
     # Second is point, as face is: nearest point of first is its foot, not its start.
     t = 0.0
-    s = if first_squared < 1e-12: 0.0 else: clamp(-first_dot_offset / first_squared, 0.0, 1.0)
+    s = if is_first_point: 0.0 else: clamp(-first_dot_offset / first_squared, 0.0, 1.0)
   else:
     t = (first_dot_second * s + second_dot_offset) / second_squared
   if t < 0.0:
     t = 0.0
-    s = if first_squared < 1e-12: 0.0 else: clamp(-first_dot_offset / first_squared, 0.0, 1.0)
+    s = if is_first_point: 0.0 else: clamp(-first_dot_offset / first_squared, 0.0, 1.0)
   elif t > 1.0:
     t = 1.0
-    s = if first_squared < 1e-12: 0.0
+    s = if is_first_point: 0.0
         else: clamp((first_dot_second - first_dot_offset) / first_squared, 0.0, 1.0)
   let
     gap_x = a.x + first_x * s - (c.x + second_x * t)
@@ -157,7 +173,7 @@ func axisNear*(a, b: Vector; bottom, top: float): tuple[distance, near_x, near_y
   ##     height band by limb's radius, so caps are covered too.
   let delta_z = b.z - a.z
   var lower, upper: float
-  if abs(delta_z) < 1e-12:
+  if isNought(delta_z, SCALE_BODY):
     if a.z < bottom or a.z > top:
       return (Inf, 0.0, 0.0)
     lower = 0.0
@@ -180,7 +196,7 @@ func axisNear*(a, b: Vector; bottom, top: float): tuple[distance, near_x, near_y
     piece_y = upper_y - lower_y
     piece_squared = piece_x * piece_x + piece_y * piece_y
   var t = 0.0
-  if piece_squared > 1e-16:
+  if not isNoughtSquare(piece_squared, SCALE_BODY * SCALE_BODY):
     t = clamp(-(lower_x * piece_x + lower_y * piece_y) / piece_squared, 0.0, 1.0)
   let
     near_x = lower_x + piece_x * t
@@ -210,7 +226,7 @@ func linkedBy(a, b, c, d: Vector): float =
   var faces = [cross(from_a, from_a_far), cross(from_a_far, from_b_far),
                cross(from_b_far, from_b), cross(from_b, from_a)]
   for face in faces:
-    if norm(face) < 1e-12: return 0.0
+    if isNought(norm(face), SCALE_BODY * SCALE_BODY): return 0.0
   for face in faces.mitems: face = unit(face)
   var solid = 0.0
   for k in 0..3: solid += arcsin(clamp(dot(faces[k], faces[(k + 1) mod 4]), -1.0, 1.0))

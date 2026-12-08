@@ -35,6 +35,7 @@
 import std/[locks, math, options]
 
 import ./[body, hold, limb, rig, vector]
+from ../src/dance_ontology/measure import isNought
 from ./engine import nil
 from ./shoulder import AXES_MEAN, edge, edgeMen, GIVE_EDGE, outside, SPAN_ADULTS, toPolar
 
@@ -1306,7 +1307,7 @@ proc holdSwing(couple: Couple) =
         give_extend = GIVE * extend_range.ease_upper
         held = SWING_LEAN * (extend_range.ease_upper + give_extend) + SHOULDER_BACK * give_extend
         toward_pole = cross(direction, AXES_MEAN[2])
-      if out_edge > 0.0 and dot(toward_pole, toward_pole) > 1e-12:
+      if out_edge > 0.0 and dot(toward_pole, toward_pole) > SINE_PARALLEL * SINE_PARALLEL:
         # Damped critically on upper arm's own inertia, so arm meeting wall comes to rest on it
         # and is not thrown back.  Angular velocity is pseudovector, so left arm's is mirrored as
         # torque is below.
@@ -1333,12 +1334,20 @@ proc holdSwing(couple: Couple) =
           true,
         )
 
-const ELBOW_DOWN = 1.0  ## Set newton metres elbow is turned down by: upper arm's
-  ##   weight about that line at half its lever, two kilograms at five centimetres.
-  ##   Measured: at nought, elbow crossed 280 mm between moments and arms rested
-  ##     twisted fifty four degrees to keep wrists straight; at two, wrists rested
-  ##     seventeen degrees twisted; at this, four, and no point of any held arm
-  ##     crossed 71 mm over three low and crown walks.
+const
+  ELBOW_DOWN = 1.0  ## Set newton metres elbow is turned down by: upper arm's
+    ##   weight about that line at half its lever, two kilograms at five centimetres.
+    ##   Measured: at nought, elbow crossed 280 mm between moments and arms rested
+    ##     twisted fifty four degrees to keep wrists straight; at two, wrists rested
+    ##     seventeen degrees twisted; at this, four, and no point of any held arm
+    ##     crossed 71 mm over three low and crown walks.
+  LINE_SHORTEST = 0.01
+    ## Bound metres under which arm gives elbow no line to turn about, or no way off it: wrist that
+    ##   near shoulder, or elbow that near their line, leaves elbow as it is.
+    ##   Chosen, and unmeasured.
+  SINE_UPRIGHT = 0.01
+    ## Bound sine of that line off vertical under which down gives elbow no way to turn.
+    ##   Chosen, and unmeasured.
 
 proc elbowDown(couple: Couple) =
   ## Turn each elbow toward hanging below line from shoulder to wrist.
@@ -1367,13 +1376,14 @@ proc elbowDown(couple: Couple) =
           engine.pointOf(arm_rig.link[Limb.Fore], engine.initVector(0, 0, cfloat(couple.rig.fore))),
         )
         line = wrist_point - shoulder_point
-      if dot(line, line) < 1e-4: continue
+      if dot(line, line) < LINE_SHORTEST * LINE_SHORTEST: continue
       let
         axis = unit(line)
         offset = (elbow_point - shoulder_point) - axis * dot(elbow_point - shoulder_point, axis)
         down: Vector = (0.0, 0.0, -1.0)
         under = down - axis * dot(down, axis)
-      if dot(offset, offset) < 1e-4 or dot(under, under) < 1e-4: continue
+      if dot(offset, offset) < LINE_SHORTEST * LINE_SHORTEST: continue
+      if dot(under, under) < SINE_UPRIGHT * SINE_UPRIGHT: continue
       let turn = cross(unit(offset), unit(under))
       engine.twistBy(arm_rig.link[Limb.Upper], asEngine(turn * ELBOW_DOWN), true)
 
@@ -1392,6 +1402,9 @@ const
                      ##   thousandths, so this rings at six hertz there, well
                      ##   inside step.
                      ##   Assumed.
+  SINE_PLANE = 1e-3
+    ## Bound sine between two links under which they span no plane for torque to turn in.
+    ##   Chosen, and unmeasured.
 
 proc easeOff(couple: Couple) =
   ## Turn each joint engine holds back out of its ease, as `holdSwing` turns
@@ -1478,7 +1491,7 @@ proc easeOff(couple: Couple) =
             (couple.rig.range[Dof.Bend].upper - couple.rig.range[Dof.Bend].ease_upper)
       if over_bend > 0.0:
         let normal = cross(upper_direction, fore_direction)
-        if dot(normal, normal) > 1e-6:
+        if dot(normal, normal) > SINE_PLANE * SINE_PLANE:
           let torque = unit(normal) * (ELBOW_LEAN * over_bend)
           engine.twistBy(arm_rig.link[Limb.Fore], asEngine(torque * -1.0), true)
           engine.twistBy(arm_rig.link[Limb.Upper], asEngine(torque), true)
@@ -1489,7 +1502,7 @@ proc easeOff(couple: Couple) =
                            couple.rig.range[Dof.Wrist].ease_upper)
       if over_cone > 0.0:
         let normal = cross(fore_direction, hand_direction)
-        if dot(normal, normal) > 1e-6:
+        if dot(normal, normal) > SINE_PLANE * SINE_PLANE:
           let torque = unit(normal) * (WRIST_LEAN * over_cone)
           engine.twistBy(arm_rig.link[Limb.Palm], asEngine(torque * -1.0), true)
           engine.twistBy(arm_rig.link[Limb.Fore], asEngine(torque), true)
@@ -1513,7 +1526,7 @@ func turnAbout(v: array[3, float]): Matrix {.used.} =  # Used in `plan.nim`.
   ## Build Rodrigues matrix: turn about `v` by its length.
   let angle = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
   result = [[1.0, 0, 0], [0.0, 1, 0], [0.0, 0, 1]]
-  if angle < 1e-12: return
+  if isNought(angle, TAU): return
   let
     k = [v[0] / angle, v[1] / angle, v[2] / angle]
     skew: Matrix = [[0.0, -k[2], k[1]], [k[2], 0.0, -k[0]], [-k[1], k[0], 0.0]]
@@ -1597,8 +1610,8 @@ func turnVector(r: Matrix): array[3, float] =
   let
     cosine = clamp((r[0][0] + r[1][1] + r[2][2] - 1.0) / 2.0, -1.0, 1.0)
     angle = arccos(cosine)
-  if angle < 1e-9: return [0.0, 0.0, 0.0]
-  if angle > PI - 1e-6:
+  if isNought(angle, TAU): return [0.0, 0.0, 0.0]
+  if angle > PI - SINE_PARALLEL:  # Sine of angle there is under bound of one line.
     # Half turn: axis from diagonal.
     let axis = [sqrt(max(0.0, (r[0][0] + 1.0) / 2.0)),
                 sqrt(max(0.0, (r[1][1] + 1.0) / 2.0)),

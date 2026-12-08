@@ -22,6 +22,7 @@ when compileOption("profiler"): import std/nimprof
 import std/[dom, jsffi, math, options, strutils]
 
 import ./drawn
+from ../src/dance_ontology/measure import isNought
 
 
 const VERDICTS* = [
@@ -285,7 +286,7 @@ proc readout() =
           angle = angles[k].toFloat
           lower = sweep_shown.lower[k].toFloat
           upper = sweep_shown.upper[k].toFloat
-          width = (if upper - lower > 1e-9: upper - lower else: 1.0)
+          width = (if isNought(upper - lower, TAU): 1.0 else: upper - lower)  # Radians.
           at = (angle - lower) / width
           is_strained = angle <= lower + NEAR or angle >= upper - NEAR
         html = html & cstring"<div class='dof" &

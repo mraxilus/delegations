@@ -18,6 +18,7 @@
 import std/[bitops, math, options]
 
 import ./[body, hold, rig, vector]
+from ../src/dance_ontology/measure import `=~`, isAtLeast, TOLERANCE_ABS
 from ./shoulder import outside
 from ./rigid {.all.} import ArmPlacing, ELBOW_END, ELBOWS_APART, faceCapsule, GIRDLE_RADIUS,
   DEPTHS, handCapsules, Matrix, MATRIX_REST, ON_UPPER, relaxedCapsules, times, transposed,
@@ -558,10 +559,10 @@ func clamped(plan: Plan, bounds: Bounds): Plan =
 
 #[ Reckoning ]#
 
-const FAR_SLOP = 1e-6
+const FAR_SLOP = TOLERANCE_ABS * SCALE_BODY
   ## Hold metres by which two capsules' balls must clear every threshold before their gap is
-  ##   left unreckoned: rounding of bound and of gap are some 1e-15 metre, so pair left out
-  ##   is one whose term no sum would add.
+  ##   left unreckoned: tolerance at scale of body, while rounding of bound and of gap are some
+  ##   1e-15 metre, so pair left out is one whose term no sum would add.
 
 type
   Ball = tuple[centre: Vector, reach: float]  ## Define ball holding one capsule whole.
@@ -885,6 +886,23 @@ proc weigh(r: var Reckoning, rig: Rig, weighing: Weighing, plan: Plan): float =
   r.reckon(rig, weighing.problem, plan, weighing.wind, weighing.before)
   r.total(rig, weighing, plan)
 
+
+const
+  STEP_GRADIENT = 1e-7
+    ## Set step of forward difference that reads gradient, in each freedom's own unit.
+    ##   Near square root of float's precision, 1.5e-8, where error of truncation and of rounding
+    ##     balance.
+  DECREASE_SUFFICIENT = 1e-4
+    ## Set share of decrease that slope promises and step must give, for line search to take it.
+    ##   Armijo's condition, small, so step that lowers cost at all is mostly taken.
+  CURVATURE_LEAST = 1e-12
+    ## Bound curvature of step against change of gradient, under which pair is not kept.
+    ##   Kept pair needs it above nought, or search direction leaves descent.
+  IMPROVEMENT_LEAST = 1e-12
+    ## Bound improvement of one step, relative to cost, under which search stops.
+    ##   Chosen; what looser bound costs answers is unmeasured.
+
+
 proc stepped(
   here: var Reckoning,
   held: var Held,
@@ -902,7 +920,7 @@ proc stepped(
   for k in 0..<SIZE:
     if bounds[k][0] == bounds[k][1]: continue
     var z = plan
-    z[k] += 1e-7
+    z[k] += STEP_GRADIENT
     if k < 4:
       let moved = moving.bodies[bodyMoving(k)]
       here.stepBody(held_body, rig, weighing.problem, z, weighing.wind, k, moved, weighing.before)
@@ -952,7 +970,7 @@ proc solve*(
       let costs = stepped(here, held, held_body, rig, weighing, y, bounds, moving)
       for k in 0..<SIZE:
         if bounds[k][0] == bounds[k][1]: continue
-        result[k] = (costs[k] - at) / 1e-7
+        result[k] = (costs[k] - at) / STEP_GRADIENT
     const memory = 8
     var
       steps: seq[Plan]
@@ -996,7 +1014,7 @@ proc solve*(
         for k in 0..<SIZE: slope -= g[k] * g[k]
       # Backtracking line search.
       var
-        length = (if steps.len == 0: min(1.0, 0.1 / max(1e-12, sqrt(-slope))) else: 1.0)
+        length = (if steps.len == 0: 0.1 / max(sqrt(-slope), 0.1) else: 1.0)
         is_accepted = false
         y: Plan
         cost_y: float
@@ -1004,7 +1022,7 @@ proc solve*(
         for k in 0..<SIZE: y[k] = x[k] - length * q[k]
         y = clamped(y, bounds)
         cost_y = cost(there, y)
-        if cost_y <= cost_x + 1e-4 * length * slope:
+        if cost_y <= cost_x + DECREASE_SUFFICIENT * length * slope:
           is_accepted = true
           break
         length *= 0.5
@@ -1018,7 +1036,7 @@ proc solve*(
         step[k] = y[k] - x[k]
         change[k] = gradient_y[k] - g[k]
         curvature += step[k] * change[k]
-      if curvature > 1e-12:
+      if curvature > CURVATURE_LEAST:
         steps.add step
         changes.add change
         if steps.len > memory:
@@ -1028,7 +1046,7 @@ proc solve*(
       x = y
       cost_x = cost_y
       g = gradient_y
-      if improvement < 1e-12 * max(1.0, abs(cost_x)): break
+      if improvement < IMPROVEMENT_LEAST * max(1.0, abs(cost_x)): break
   result.plan = x
   let placed = place(rig, x, wind, problem.is_away, problem.turner)
   result.broken = violation(rig, problem, placed, before)
@@ -1075,7 +1093,7 @@ func bandAt*(rig: Rig; band: Band; wind, direction: float; is_away: bool; room: 
     high_crown = crown.upper - room
     up = min(1.0, away(wind, is_away) / 0.25)
     turned = floorMod(wind + (if is_away: 0.5 else: 0.0), 1.0)
-    is_leaving = abs(wind) < 1e-9 or ((turned < 0.5) == (direction > 0.0))
+    is_leaving = wind =~ 0.0 or ((turned < 0.5) == (direction > 0.0))
   const window = FACE_WINDOW
   if up <= window: return (low_torso, high_torso)
   if is_leaving:
@@ -1142,7 +1160,7 @@ proc planPath*(
     failures = 0
     bias: Plan
     biased = 0
-  while abs(result.winds[^1]) < abs(turns) - 1e-9:
+  while not isAtLeast(abs(result.winds[^1]), abs(turns)):
     if biased > 0:
       dec biased
       if biased == 0: bias = default(Plan)

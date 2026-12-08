@@ -19,6 +19,7 @@
 import std/[algorithm, json, jsonutils, options, os, sequtils, tables]
 
 import ./[answers, body, hold, limb, read, rig, rigid, walk]
+from ../src/dance_ontology/measure import isAtLeast
 
 
 const
@@ -105,10 +106,13 @@ func key*(ask: RungAsk): string = $ord(ask.band) & "|" & $ask.turn
 
 func momentAt*(sweep: Swept, at: float): Option[Moment] =
   ## Find moment nearest `at` turns, from whichever way reaches it; none where neither does.
+  ##   Way that passes `at` holds moment within half of walk's step of it, since walk steps
+  ##     and plan strides at most that far.
   let way = (if at < 0.0: sweep.negative else: sweep.positive)
   var best: Option[Moment]
   for moment in way.moments:
-    if abs(moment.at - at) < 0.011 and (best.isNone or abs(moment.at - at) < abs(best.get.at - at)):
+    let off = abs(moment.at - at)
+    if isAtLeast(STEP / 2, off) and (best.isNone or off < abs(best.get.at - at)):
       best = some moment
   best
 
