@@ -8,7 +8,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, os, random, sequtils, strutils, tables, unittest]
+import std/[algorithm, options, os, random, sequtils, strutils, tables, unittest]
 
 import ../../src/browser/search
 import ../../tools/[lists, meanings]
@@ -87,6 +87,24 @@ func bestReference(query: string, entry: Entry): Option[Match] =
     if found.isSome and (result.isNone or found.get < result.get): result = found
 
 
+func rankedReference(query: string, entries: openArray[Entry], most: int): seq[(int, Match)] =
+  ## ro valsi poi le se sisku cu mapti ke'a sepi'o lo nu porsi ro se facki gi'e katna le liste
+  ##   .i le porsi cu se jdice le klesi .e le selci'a .e lo kunti .e le stuzi .e le klani .e le
+  ##       valsi
+  let query = query.normal
+  if query.len == 0: return
+  var keyed: seq[(Kind, Field, int, int, int, string, int)]
+  for k, entry in entries:
+    let found = query.bestReference(entry)
+    if found.isNone: continue
+    let m = found.get
+    keyed.add (m.kind, m.field, m.gaps, m.at, m.length, entry.word, k)
+  keyed.sort
+  for key in keyed[0..<min(keyed.len, most)]:
+    result.add (key[6], Match(kind: key[0], field: key[1], gaps: key[2], at: key[3],
+        length: key[4]))
+
+
 proc isInstalled(name, pin: string): bool =
   ## jdice lo du'u `lojban-common` cu zvati gi'e ponse lo liste poi mapti le stosni
   fileExists(getEnv(KEY_LISTS, DIRECTORY_LISTS) / name) and readSource(name).digest == pin
@@ -115,6 +133,18 @@ suite "Internal: Search":
       check not (matches[k] < matches[k - 1])
 
 
+  test "Rank breaks tie of kind, field and gaps by earlier place, then by shorter text":
+    let
+      early = matched("go", "go far", Gloss).get
+      late = matched("go", "to go", Gloss).get
+      short = matched("go", "go", Gloss).get
+    check (early.kind, early.gaps, late.kind, late.gaps) == (Exact, 0, Exact, 0)
+    check early < late
+    check not (late < early)
+    check short < early
+    check not (early < short)
+
+
   test "Normal form drops case, stops, commas and runs of whitespace, and holds again":
     check normal("  Copy as NIF. ") == "copy as nif"
     check normal("ko'a,\t \nmi") == "ko'a mi"
@@ -134,7 +164,7 @@ suite "Internal: Search":
     for k in 0 ..< COUNT_SEARCH:
       let
         text = newSeqWith(rng.rand(0 .. TEXT_LONGEST), rng.sample("ab '")).join.normal
-        query = newSeqWith(rng.rand(1 .. QUERY_LONGEST), rng.sample("ab ")).join.normal
+        query = newSeqWith(rng.rand(1 .. QUERY_LONGEST), rng.sample("ab '")).join.normal
         field = if k mod 4 == 0: Definition else: Lojban
         found = matched(query, text, field)
       checkpoint $(query, text, field)
@@ -163,25 +193,19 @@ suite "Internal: Search":
     check ranked("xwx", entries(), MOST).len == 0
 
 
-  test "Ranked list holds at most its bound, in rank order, then by word":
+  test "Ranked list equals sort of every match by rank then word, cut to its bound":
     let words = entries()
     var
       rng = initRand(SEED_SEARCH)
-      count_full = 0
-    for k in 0 ..< COUNT_SEARCH:
+      count_cut = 0
+    for k in 0..<COUNT_SEARCH:
       let
-        query = newSeqWith(rng.rand(1 .. QUERY_LONGEST), rng.sample("acikmolr ")).join
+        query = newSeqWith(rng.rand(1..QUERY_LONGEST), rng.sample("acikmolr ")).join
         found = ranked(query, words, MOST)
       checkpoint query
-      check found.len <= MOST
-      if found.len == MOST: count_full += 1
-      for (word, match) in found:
-        check some(match) == query.normal.bestReference(words[word])
-      for n in 1 ..< found.len:
-        let (a, b) = (found[n - 1], found[n])
-        check not (b[1] < a[1])
-        if not (a[1] < b[1]): check words[a[0]].word < words[b[0]].word
-    check count_full >= COUNT_KIND_LEAST
+      check found == rankedReference(query, words, MOST)
+      if rankedReference(query, words, words.len).len > MOST: count_cut += 1
+    check count_cut >= COUNT_KIND_LEAST
 
 
   test "Blank search finds no word":

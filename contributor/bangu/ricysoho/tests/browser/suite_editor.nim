@@ -1515,8 +1515,9 @@ proc runSuite() {.async.} =
   input.searched("come")
   expectThat shown("#palette-list .word .title") == "klama", "English gloss finds its word"
   input.searched("a")
-  expectThat queryAll("#palette-list .word").len == WORDS_FOUND_MOST,
-      "search that many words match lists only best of them"
+  expectThat queryAll("#palette-list .word").len == WORDS_FOUND_MOST and
+      shown("#palette-list .word .title") == "a",
+      "search that many words match lists word that is whole search first, and no more than bound"
   input.searched("glsundr")
   expectThat shown("#palette-list [role=option] > span:first-child") ==
       CAPTIONS[Caption.ShowGlosses][Language.English] and
