@@ -56,6 +56,9 @@
 ##     block onto card unchanged. So shape check holds what Architect decides on: state word,
 ##     class and place of each decision, two to four short options, and recommendation naming
 ##     one.
+##   Each decision takes name that holds its home, as `#1138D2`, and `Where:` names that home,
+##     so answer fits one decision (`#1255D3 a` and `#1255D5 a`); home numbers its own decisions,
+##     one past highest it ever held, which reading holds, since hook reads no issue.
 ##   Delegate signs off only when done, blocked or waiting, as Architect set (GUIDE.md, Output
 ##     contract). Turn that ends while work runs closes with working line instead, naming what
 ##     runs, how long each wait takes, and what wakes delegate, so each state word marks stop and
@@ -144,7 +147,8 @@ type  #  TODO: Document.
     rows: seq[Row]  ## List rows under header, separator dropped.
 
   Decision = object  ## Define one decision block of sign-off, as its shape check reads it.
-    number: int  ## Hold `n` of `**D<n>.**`; zero where not digits.
+    home: int  ## Hold number of issue or pull request `#<home>D<n>` names; 0 for bare `D<n>`.
+    number: int  ## Hold `n` of `**#<home>D<n>.**`.
     question: string  ## Hold text after number, on its first line.
     class: string  ## Hold text after `Class:`; empty where block lacks item.
     where: string  ## Hold text after `Where:`; empty where block lacks item.
@@ -396,7 +400,6 @@ const  #  TODO: Document.
   OPTIONS_MAX = 4  ## Bound options decision offers from above, which is what decision card holds.
   WORDS_OPTION = 3  ## Bound words label of option holds.
   BOLD = "**"  ## Open and close bold text.
-  DECISION_OPENING = "**D"  ## Open decision line, before its number.
   DECISION_CLOSING = ".**"  ## Close decision number, before question.
   ITEM_CLASS = "- Class:"  ## Open item naming class of decision.
   ITEM_WHERE = "- Where:"  ## Open item naming issue or pull request where ruling goes.
@@ -1414,23 +1417,54 @@ func actorRow(cell: string): string =
   if text.len == 0: "" else: text.splitWhitespace[0].strip(chars = {',', ':'})
 
 
+func nameAt(text: string, at: int): tuple[home, number, stop: int] =
+  ## Read name of decision whose text opens at byte `at`, as `#1138D2` or bare `D2`, and index
+  ##   past it; `stop` is `at` where no name opens there. Bare name reads home 0, so check names it.
+  result.stop = at
+  var i = at
+  if i < text.len and text[i] == '#':
+    let (home, after) = text.numberAt(i + 1)
+    if after == i + 1: return
+    (result.home, i) = (home, after)
+  if i >= text.len or text[i] != 'D': return
+  let (number, after) = text.numberAt(i + 1)
+  if after == i + 1: return
+  (result.number, result.stop) = (number, after)
+
+
+func name(d: Decision): string =
+  ## Spell name of decision as delegate writes it, `#<home>D<n>`, or bare `D<n>` it read.
+  (if d.home > 0: "#" & $d.home else: "") & "D" & $d.number
+
+
+func isNamingItem(text: string, number: int): bool =
+  ## Decide whether text names issue or pull request `number`, as `#1255` or link path `/1255`.
+  let digits = $number
+  var at = text.find(digits)
+  while at >= 0:
+    let stop = at + digits.len
+    if at > 0 and text[at-1] in {'#', '/'} and (stop == text.len or text[stop] notin Digits):
+      return true
+    at = text.find(digits, stop)
+
+
 func decisionsIn(lines: openArray[string]): seq[Decision] =
-  ## Read each `**D<n>.**` block of lines, with items under it, in order.
+  ## Read each `**#<home>D<n>.**` block of lines, and bare `**D<n>.**`, with items under it.
   ##   Option is item opening `- <letter>.` below `Options:`, at any indent, so flat list
   ##     reads as nested one does.
   ##   Item is read with bold taken out, since card sets label of each option and letter of
   ##     pick in bold (#844), and bold changes no word that shape check reads.
   for line in lines:
-    let raw = line.strip
-    if raw.startsWith(DECISION_OPENING) and raw.len > DECISION_OPENING.len and
-        raw[DECISION_OPENING.len] in Digits:
-      var close = DECISION_OPENING.len
-      while close < raw.len and raw[close] in Digits: inc close
+    let
+      raw = line.strip
+      opening = if raw.startsWith(BOLD): raw.nameAt(BOLD.len) else: (0, 0, 0)
+    if opening.stop > BOLD.len:
       result.add Decision(
-        number: raw[DECISION_OPENING.len ..< close].parseInt,
+        home: opening.home,
+        number: opening.number,
         question:
-          if raw.continuesWith(DECISION_CLOSING, close):
-            raw[close + DECISION_CLOSING.len .. ^1].strip
+          if raw.continuesWith(DECISION_CLOSING, opening.stop):
+            raw[opening.stop + DECISION_CLOSING.len .. ^1].strip
           else: "",
       )
       continue
@@ -1449,25 +1483,33 @@ func decisionsIn(lines: openArray[string]): seq[Decision] =
       result[^1].options.add (letter: s[2], label: if colon < 0: "" else: item[0 ..< colon].strip)
 
 
-func findingsDecision(d: Decision, number_expected: int): seq[Finding] =
-  ## Report decision block out of shape: number, class, place, options, pick and question.
-  ##   Caller gives number expected: any from 1 for first, one past decision before it for rest.
+func findingsDecision(d: Decision): seq[Finding] =
+  ## Report decision block out of shape: name, class, place, options, pick and question.
+  ##   Name holds home, and `Where:` names that home, so answer fits one decision; fact takes
+  ##     home it concerns too.
   ##   Class `fact` asks nothing, so it offers no option and picks none; every other class
   ##     asks question with two to four options, and names pick among them.
-  let name = "`D" & $d.number & "`"
-  if d.number != number_expected:
+  let quoted = "`" & d.name & "`"
+  if d.home == 0:
     result.add finding(
       "",
       0,
       Check.Decision,
-      "Decisions are numbered in order, by one, from D1 or on from decision of open pull " &
-        "request; got `D" & $d.number & "`.",
-      expected = some("D" & $number_expected),
+      "Decision names its home first, as `#1138D2`; got " & quoted & ".",
+      help = "write number of issue or pull request where its ruling goes before `D`",
     )
   if d.class.len == 0:
-    result.add finding("", 0, Check.Decision, "Decision " & name & " lacks `Class:`.")
+    result.add finding("", 0, Check.Decision, "Decision " & quoted & " lacks `Class:`.")
   if d.where.len == 0:
-    result.add finding("", 0, Check.Decision, "Decision " & name & " lacks `Where:`.")
+    result.add finding("", 0, Check.Decision, "Decision " & quoted & " lacks `Where:`.")
+  elif d.home > 0 and not d.where.isNamingItem(d.home):
+    result.add finding(
+      "",
+      0,
+      Check.Decision,
+      "`Where:` of " & quoted & " names its home `#" & $d.home & "`; got `" &
+        d.where.shortened & "`.",
+    )
   if d.class.startsWith(CLASS_BLOCKS_OTHERS):
     let roles = d.class[CLASS_BLOCKS_OTHERS.len .. ^1].replace(" and ", ",").split(',')
     for r in roles:
@@ -1493,8 +1535,8 @@ func findingsDecision(d: Decision, number_expected: int): seq[Finding] =
         "",
         0,
         Check.Decision,
-        "Decision of class `fact` offers no option; got `" & $d.options.len & "` in `" & name &
-          "`.",
+        "Decision of class `fact` offers no option; got `" & $d.options.len & "` in " & quoted &
+          ".",
       )
     if d.recommends.len > 0:
       result.add finding(
@@ -1509,7 +1551,7 @@ func findingsDecision(d: Decision, number_expected: int): seq[Finding] =
       "",
       0,
       Check.Decision,
-      "Decision " & name & " offers " & $OPTIONS_MIN & " to " & $OPTIONS_MAX & " options; got `" &
+      "Decision " & quoted & " offers " & $OPTIONS_MIN & " to " & $OPTIONS_MAX & " options; got `" &
         $d.options.len & "`.",
     )
   for o in d.options:
@@ -1518,8 +1560,8 @@ func findingsDecision(d: Decision, number_expected: int): seq[Finding] =
         "",
         0,
         Check.Decision,
-        "Option reads `<letter>. <label>: <consequence>`; got `" & o.letter & "` in `" & name &
-          "`.",
+        "Option reads `<letter>. <label>: <consequence>`; got `" & o.letter & "` in " & quoted &
+          ".",
       )
     elif o.label.splitWhitespace.len > WORDS_OPTION:
       result.add finding(
@@ -1534,29 +1576,29 @@ func findingsDecision(d: Decision, number_expected: int): seq[Finding] =
       "",
       0,
       Check.Decision,
-      "Decision " & name & " lacks `Recommends:`.",
+      "Decision " & quoted & " lacks `Recommends:`.",
     )
   elif pick.len != 1 or pick[0] notin d.options.mapIt(it.letter):
     result.add finding(
       "",
       0,
       Check.Decision,
-      "Recommends names letter of one option of " & name & "; got `" & pick & "`.",
+      "Recommends names letter of one option of " & quoted & "; got `" & pick & "`.",
     )
   if not d.question.endsWith("?"):
     result.add finding(
       "",
       0,
       Check.Decision,
-      "Question of " & name & " ends with `?`; got `" & d.question.shortened & "`.",
+      "Question of " & quoted & " ends with `?`; got `" & d.question.shortened & "`.",
     )
 
 
-func numbersDecision(cell: string): seq[int] =
-  ## Read every `D<n>` word of cell as n.
+func namesDecision(cell: string): seq[string] =
+  ## Read every word of cell that is name of decision, as `#1138D2`, or bare `D2`.
   for word in cell.split({' ', ',', '.', ';', ':', '(', ')'}):
-    if word.len > 1 and word[0] == 'D' and word[1 .. ^1].allCharsInSet(Digits):
-      result.add word[1 .. ^1].parseInt
+    let opening = word.nameAt(0)
+    if opening.stop == word.len and word.len > 0: result.add word
 
 
 func toRow(cells: seq[string]): Row =
@@ -1641,7 +1683,7 @@ func linesWork(lines: seq[string], starts: array[Part, int]): seq[string] =
   lines[opening + 1 ..< starts[Part.Summary]]
 
 
-func findingsRows(groups: seq[Group], numbers: openArray[int]): seq[Finding] =
+func findingsRows(groups: seq[Group], names: openArray[string]): seq[Finding] =
   ## Report rows out of shape: cells, state, number, order, evidence, who acts, fold and tag.
   ##   Rows number from 1 across tables, and sort by state inside each table. ⚠️ row opens
   ##     second cell with role that acts, or `outside`, so coordinator sees which delegate
@@ -1739,14 +1781,14 @@ func findingsRows(groups: seq[Group], numbers: openArray[int]): seq[Finding] =
           "Sign-off ⚠️ row opens second cell with role string or `" & OUTSIDE & "`, after any " &
             "carried tag; got `" & actor & "` in row `" & name & "`.",
         )
-      let named = evidence.numbersDecision
-      if marker == MARKER_HOLD and (named.len == 0 or named.anyIt(it notin numbers)):
+      let named = evidence.namesDecision
+      if marker == MARKER_HOLD and (named.len == 0 or named.anyIt(it notin names)):
         result.add finding(
           "",
           0,
           Check.RowsSignoff,
-          "Sign-off ⏸️ row names decision it waits on as `D<n>`; got `" & evidence & "` in row `" &
-            name & "`.",
+          "Sign-off ⏸️ row names decision it waits on by its whole name, as `#1138D2`; got `" &
+            evidence & "` in row `" & name & "`.",
         )
       if marker == MARKER_UNNEEDED:
         inc unneeded
@@ -1815,7 +1857,7 @@ func findingsCarried(groups: seq[Group]): seq[Finding] =
     )
 
 
-func findingsWork(groups: seq[Group], numbers: openArray[int]): seq[Finding] =
+func findingsWork(groups: seq[Group], names: openArray[string]): seq[Finding] =
   ## Report work of sign-off out of shape: its groups, then rows and carried rules of its tables.
   ##   Each pull request takes one group, whose bold line links it and gives its state, and work
   ##     outside one takes last table, once, even where ➖ row is its only row (#844).
@@ -1874,7 +1916,7 @@ func findingsWork(groups: seq[Group], numbers: openArray[int]): seq[Finding] =
       "Sign-off holds table `" & LABEL_OUTSIDE & "` once, even where ➖ row is its only row; " &
         "got `" & $outside & "`.",
     )
-  result.add findingsRows(groups, numbers)
+  result.add findingsRows(groups, names)
   result.add findingsCarried(groups)
 
 
@@ -2010,10 +2052,16 @@ func checkSignoff*(message, branch: string; terms: openArray[string] = []): seq[
       "Decisions label stands alone over its blocks; got `" & Part.Decisions.rest.shortened & "`.",
     )
   for i, d in decisions:
-    # First takes any number from D1, so sign-off numbers on past decision of open pull request.
-    let number_expected = if i == 0: max(d.number, 1) else: decisions[i-1].number + 1
-    result.add findingsDecision(d, number_expected)
-  result.add findingsWork(after.linesWork(starts).groupsIn, decisions.mapIt(it.number))
+    result.add findingsDecision(d)
+    # Name stays one decision across sign-offs, so second block under it is error, not ask.
+    if decisions[0 ..< i].anyIt(it.name == d.name):
+      result.add finding(
+        "",
+        0,
+        Check.Decision,
+        "Each decision block takes name of its own; got `" & d.name & "` twice.",
+      )
+  result.add findingsWork(after.linesWork(starts).groupsIn, decisions.mapIt(it.name))
   var k = starts[Part.Next] + 1
   while k < after.len and after[k].strip.len > 0: inc k
   for line in after[k .. ^1]:
@@ -3998,10 +4046,19 @@ func wordsPrompt(message: string): seq[string] =
       word = ""
 
 
+func isNamingDecision(word: string): bool =
+  ## Decide whether lowercase word opens with name of decision, as `d2`, `38d2` or `1138d2`.
+  ##   `wordsPrompt` drops `#` of whole name, and letter of ruling may follow glued, as `d1a`.
+  var at = 0
+  while at < word.len and word[at] in Digits: inc at
+  at + 1 < word.len and word[at] == 'd' and word[at + 1] in Digits
+
+
 func isRuling(words: openArray[string]): bool =
-  ## Decide whether message rules on decision: it names `D<n>`, or is one option letter alone.
+  ## Decide whether message rules on decision: it names one, in any form Architect may type, or
+  ##   is one option letter alone.
   if words.len == 1 and words[0].len == 1 and words[0][0] in LETTERS_OPTION: return true
-  words.anyIt(it.len >= 2 and it[0] == 'd' and it[1] in Digits)
+  words.anyIt(it.isNamingDecision)
 
 
 func contextPrompt*(message: string): string =
