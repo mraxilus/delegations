@@ -783,9 +783,13 @@ turn did. Its parts come in this order:
    Each word is a stop, or a pull request gone ready. Other work that goes on takes the
    working line, and no sign-off.
 6. **Decisions.** Each question for the Architect, as a block. The blocks take numbers in order,
-   one apart, from `D1`. Where the pull request of an earlier decision of yours is still open,
-   the first block takes the number after the highest such decision instead. So no answer fits
-   two decisions of open pull requests (#1240). Write `**Decisions:** None.` where there is none.
+   one apart, from `D1`. Write `**Decisions:** None.` where there is none. The first block takes
+   a higher number in two cases, so that no answer fits two decisions (#1240):
+   - Where the pull request of an earlier decision of yours is still open, it takes the number
+     after the highest such decision.
+   - Where the issue that a block names under Where holds other decisions, it takes a number past
+     the highest of them. So one issue never holds two decisions under one number. Reading holds
+     this case, since the `stop` hook reads no issue.
 7. **Next step.** One sentence, the actor first: `Architect`, `this delegate`, or a role
    string. No forecast.
 
