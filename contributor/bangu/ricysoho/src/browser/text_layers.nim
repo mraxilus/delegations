@@ -3053,7 +3053,8 @@ proc wordsFound(query: cstring): seq[(cstring, Match)] =
 
 proc wordRowed(list: JsObject, spoken: cstring, found: Found, should_list_seen: bool) =
   ## jmina le linji be pa valsi pe le liste
-  ##   .i va'o lo nu `should_list_seen` kei ji'a jmina ro stuzi be le valsi ne'i le se ciska
+  ##   .i va'o lo nu `should_list_seen` cu jetnu kei ji'a jmina ro stuzi be le valsi ne'i le se
+  ##       ciska
   let
     reading = ($spoken).readWord
     group = reading.toGroup
@@ -3102,13 +3103,15 @@ proc wordRowed(list: JsObject, spoken: cstring, found: Found, should_list_seen: 
 
 
 func ordered(a, b: (Match, int)): int =
-  ## jdice le porsi be re linji ta'i le ni vajni ba bo le stuzi
+  ## jdice le porsi be re linji ta'i lo ni vajni
+  ##   .i le stuzi cu jdice va'o lo nu le ni vajni cu mintu
   if a[0] < b[0]: -1 elif b[0] < a[0]: 1 else: cmp(a[1], b[1])
 
 
 proc listed(query: cstring) =
   ## jmina ro linji poi mapti le se sisku le liste be lo se zukte
-  ##   .i lo girzu cu porsi ta'i le traji vajni linji be ri .i lo linji cu porsi ta'i lo ni vajni
+  ##   .i lo girzu cu porsi ta'i le traji vajni linji be ri
+  ##   .i lo linji cu porsi ta'i lo ni vajni
   ##   .i lo kunti se sisku cu jarco ro se zukte ta'i le porsi be le vomoi pixra
   let list = byId("palette-list")
   list.emptied
