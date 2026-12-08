@@ -743,7 +743,7 @@ func linesBase*(tallies: openArray[Tally]): seq[string] =
   ##   level counts (`D1 d` of #1191). Table is Markdown (`linesMarkdown`).
   let delegate = tallies.filterIt(it.marker != Marker.Resolver)
   var rows: seq[seq[string]]
-  for group in newSeq[Claim]().groups({Field.Kind}, delegate):
+  for group in groups([], {Field.Kind}, delegate):  # Tallies alone: each row is tally of one.
     let figures = group.tallies.figuresSummed
     if figures.count + figures.count_number == 0: continue
     let levels = group.tallies.filterIt(not it.is_doubted).bands
