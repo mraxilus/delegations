@@ -91,6 +91,8 @@ const
     ## Hold turns of wind past which plan draws hoop: swan is wound beyond whole turn.
     ##   Compared exactly: bound is choice, and planner is chaotic, so tolerance there is expected,
     ##     unmeasured, to move which moment weighs hoop near whole turn, and every plan after it.
+    ##   Rounding places wind of whole turn either side: 50 full strides sum to 1.0000000000000004,
+    ##     past bound, so that moment weighs hoop.
   FACE_WINDOW = 0.1
     ## Bound fraction of way up within which plan holds hands at torso band: twice judge's
     ##   `rigid.FACING`, so engine following plan has hands down when judged.

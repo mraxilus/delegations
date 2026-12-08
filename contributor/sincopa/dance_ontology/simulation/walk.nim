@@ -110,7 +110,7 @@ func isPlanned*(walk: Walk): bool = walk.path.plans.len > 0
 
 func nearestWithin*[T: Moment | Turns](items: openArray[T]; target, window: Turns): Option[int] =
   ## Find place of wind nearest `target` of those within `window` of it, or none; earlier of two
-  ##   as near is kept.
+  ##   exactly as near is kept.
   ##   Wind is item itself, or turns of moment (`Moment.at`), so walk's moments are read in place.
   ##   Window is reached within tolerance at its own scale (`isAtLeast`), so wind one step off by
   ##     rounding is within step.
@@ -779,7 +779,7 @@ proc isReachingSearched(
   ##   Sweep is asked for no more than card wants, so distance that gets there is
   ##     not walked further to find out how much further it would go.
   ##   Card that ends at `swan` counts only walk that stands it as card draws it (`isSwanStood`).
-  # Nought asked is reached at rest, at scale of one turn.
+  # Answer nought at once, since rest reaches it, at scale of one turn.
   if turns =~ 0'turns: return true
 
   # Walk distances on every core at once, batch by batch, and take them in their order.
@@ -851,7 +851,7 @@ func chosen*(walks: openArray[Carry]): Option[int] =
   ##     stood L-l at 0.42 for 1.00 and R-r at 0.38 for 0.98, two steps apart.
   var
     is_any_free = false
-    far = Turns(-Inf)  ## Hold furthest turn that stopped: bound of empty set where none stopped.
+    far = Turns(-Inf)  #  Hold furthest turn that stopped: bound of empty set where none stopped.
   for carry in walks:
     if carry.is_free: is_any_free = true
     else: far = max(far, carry.got)
@@ -888,7 +888,7 @@ proc furthest(
   var
     walks: seq[Walk]
     carries: seq[Carry]
-    free = Inf  ## Hold first distance turn ran free from.
+    free = Inf  #  Hold first distance turn ran free from.
     asks: seq[WalkAsk]
   for apart in stands(rig):
     asks.add (rig, band, links, who, apart, most, step, is_away, head, is_raw)
