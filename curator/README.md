@@ -1,9 +1,11 @@
 # curator
 
-Curator projects: one folder for each project directly under this one, with any name that
-matches `[a-z][a-z0-9_]*`. `audit` is the tooling that checks the whole repository. `probe`
-is the domain-neutral test project that exercises every mechanism the audit enforces. Each
-project carries README.md, PROVENANCE.md, GLOSSARY.md, `<project>.nimble` and `tests/`.
+Curator projects: one folder for each project directly under this one, with any name that matches
+`[a-z][a-z0-9_]*`. Each name also stands in `PROJECTS_CURATOR` of `audit/src/domains.nim`, so that
+`curator/<project>` reads as the rest branch of the project. `audit` is the tooling that checks the
+whole repository. `probe` is the domain-neutral test project that exercises every mechanism the
+audit enforces. Each project carries README.md, PROVENANCE.md, GLOSSARY.md, `<project>.nimble` and
+`tests/`.
 
 `knoller` holds the fixers of `koch fix` and the checks of the static pass that read one file
 alone. It holds the compiler that serves each pin too. `audit` imports it by a relative path.
@@ -15,5 +17,6 @@ STYLE.md §3. Knoller, `audit` and `koch.nim` import it by a relative path.
 runs in parallel. It requires knoller as a package, for the compiler of each pin, and its
 `atlas.lock` pins the commit of knoller that it builds with.
 
-Work on a project from branch `curator/<project>/<name>`. Work on the rules and the root
-files from `curator/<name>`. See [CURATOR.md](../CURATOR.md).
+Work on a project from branch `curator/<project>/<name>`, and rest on `curator/<project>`. Work on
+the rules and the root files from `curator/<name>`, and rest on `curator`. See
+[CURATOR.md](../CURATOR.md).

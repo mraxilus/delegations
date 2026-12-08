@@ -22,7 +22,8 @@
 ##     background call of turn (#1214);
 ##     `start` prints role, read order, each finding of drift, headings of record branch works
 ##     on, and carried list, and reads checkout detached at commit of `main` as curator root
-##     (#1246); `prompt` reads each message of Architect; `push` and `msg` serve git hooks.
+##     (#1246), and rest branch as role of its project (#1248); `prompt` reads each message of
+##     Architect; `push` and `msg` serve git hooks, and `msg` refuses commit where `bash` does.
 ##   Each finding hook names prints in line form of renderer, help last (`toLine`), so reader of
 ##     hook, model or person, gets remedy too (ruling 7197275206 of #1002).
 ##   `path` and `edit` judge file inside repository alone: file outside it reaches no commit,
@@ -921,19 +922,45 @@ func directoryCommand*(command, directory: string): string =
     return
 
 
+func stepLeave(rest: string): string =
+  ## Spell step that leaves rest branch before first work: rename to work branch, or for
+  ##   `curator`, detach at `main` and delete it.
+  ##   Root curator keeps checkout detached at `main` and works in worktrees (CURATOR.md, Branch
+  ##     and commits), so rename never serves it.
+  ##   Git adds no worktree branch `curator/<name>` beside `curator`, so step deletes it; `-d`
+  ##     drops no commit that `main` lacks.
+  if rest == CURATOR: "git switch --detach origin/main && git branch -d curator"
+  else: "git branch -m " & rest & " " & rest & "/<name>"
+
+
+func findingsCommitBranch(branch: string): seq[Finding] =
+  ## Report commit or push on branch that takes none, each with its remedy: `main`, rest branch
+  ##   (`parseBranchRest`), or other branch outside grammar, detached checkout among them.
+  ##   `bash` and `msg` both call it, so harness without hooks of Claude Code holds it too (#1248).
+  if branch.parseBranch.isSome: return
+  let (message, help) =
+    if branch == MAIN:
+      ("Never commit to `main` (AGENTS.md); got `" & branch & "`.", "push to branch inside grammar")
+    elif branch.parseBranchRest.isSome:
+      (
+        "Rest branch takes no commit or push (`/merged`); got `" & branch & "`.",
+        "leave it before first work: `" & branch.stepLeave & "`",
+      )
+    else:
+      (
+        "Commit and push only on branch inside grammar (AGENTS.md); got `" & branch & "`.",
+        "check out branch inside grammar",
+      )
+  @[finding("", 0, Check.MainCommit, message, help = help)]
+
+
 func checkBash*(branch, command: string; is_head_pushed: bool): seq[Finding] =
-  ## Report commit or push on `main` or outside grammar, and rewrite of pushed history.
+  ## Report commit or push on branch that takes none (`findingsCommitBranch`), and rewrite of
+  ##   pushed history.
   for arguments in command.commandsGit:
     if arguments.len == 0: continue
     let sub = arguments[0]
-    if sub in ["commit", "push"] and (branch == MAIN or branch.parseBranch.isNone):
-      result.add finding(
-        "",
-        0,
-        Check.MainCommit,
-        "Never commit to `main` (AGENTS.md); got `" & branch & "`.",
-        help = "push to branch inside grammar",
-      )
+    if sub in ["commit", "push"]: result.add findingsCommitBranch(branch)
     let is_forced = arguments.anyIt(it == "--force" or it == "-f" or it.startsWith("--force-"))
     if sub == "push" and is_forced:
       result.add finding(
@@ -1918,7 +1945,7 @@ func checkSignoff*(message, branch: string; terms: openArray[string] = []): seq[
   let
     rest_role = Part.Role.rest
     text_role = rest_role.split(',')[0].strip
-    parsed = branch.parseBranch
+    parsed = branch.parseBranchRole
     rest_state = Part.State.rest
     word_state = rest_state.split({',', ' '})[0]
     decisions = decisionsIn(after[starts[Part.Decisions] + 1 ..< starts[Part.Next]])
@@ -3734,7 +3761,11 @@ func checkMessage*(
   ##   Earlier subjects give ladder context alone: finding of theirs is `check-commits`' to
   ##     report, and `--amend` keeps old head among them. One earlier finding cancels one same
   ##     finding, so bad subject written again still reports.
+  ##   Commit on branch that takes none fails first, merge too, as `bash` refuses it
+  ##     (`findingsCommitBranch`); its subject then goes unread.
   ##   Cost: under `--amend`, ladder reads old head as commit before new one.
+  result = findingsCommitBranch(branch)
+  if result.len > 0: return
   var
     lines_subject, body: seq[string]
     is_subject_read = false
@@ -3759,20 +3790,21 @@ func checkMessage*(
 
 func parseBranchStart(branch: string; is_detached_main: bool): Option[Branch] =
   ## Parse branch whose role `start` gives: curator root where checkout is detached at commit of
-  ##   `main`, as root curator keeps it (CURATOR.md, Branch and commits); else branch as grammar
-  ##   reads it.
+  ##   `main`, as root curator keeps it (CURATOR.md, Branch and commits); else branch of grammar,
+  ##   or rest branch (`parseBranchRole`).
   ##   Cost: coordinator, fresh clone, or rebase stopped at commit of `main` reads as curator
   ##     root too; role line of `start` sends delegate whose opening prompt names other role to
   ##     that prompt.
   ##   Question: may coordinator detached at `main` get read order of curator, which ruling on
   ##     #891 withholds until trial of coordinator (#1246)?
-  if is_detached_main: some(Branch(role: Role.Curator)) else: branch.parseBranch
+  if is_detached_main: some(Branch(role: Role.Curator)) else: branch.parseBranchRole
 
 
 func pathRecord*(branch: string; is_detached_main = false): string =
   ## Read path of record branch works on: its project's, or audit's on curator root branch,
   ##   whose work is checker and charter; empty outside grammar.
-  ##   Checkout detached at `main` reads as curator root (`parseBranchStart`).
+  ##   Checkout detached at `main` reads as curator root, and rest branch as its role
+  ##     (`parseBranchStart`).
   let parsed = parseBranchStart(branch, is_detached_main)
   if parsed.isNone: return ""
   case parsed.get.role
@@ -3784,7 +3816,8 @@ func pathPrompt*(branch: string; is_detached_main = false): string =
   ## Read path of file of role branch names, whose reading order `start` prints; empty outside
   ##   grammar.
   ##   Curator root and one curator project read CURATOR.md, and contributor CONTRIBUTOR.md.
-  ##   Checkout detached at `main` reads as curator root (`parseBranchStart`).
+  ##   Checkout detached at `main` reads as curator root, and rest branch as its role
+  ##     (`parseBranchStart`).
   ##   Coordinator holds no branch, so it reads as branch outside grammar and gets no reading
   ##     order until its trial, as Architect ruled on #891; detached at `main`, role line sends
   ##     it to its own prompt.
@@ -3798,6 +3831,7 @@ func pathPrompt*(branch: string; is_detached_main = false): string =
 proc readPrompt*(root, branch: string; is_detached_main = false): string =
   ## Read text of file of role branch names (`pathPrompt`), as `start` passes it to
   ##   `contextStart`; empty outside grammar, or where root holds no such file.
+  ##   Rest branches and checkout detached at `main` read as in `pathPrompt`.
   ##   Read lives here and not in koch, since no suite runs `main` of koch, and suite reads it
   ##     over scratch root.
   let path = pathPrompt(branch, is_detached_main)
@@ -3814,6 +3848,27 @@ proc isDetachedMain*(root: string): bool =
     discard fieldsGit(root, ["merge-base", "--is-ancestor", "HEAD", "origin/" & MAIN])
     true
   except IOError: false
+
+
+proc branchCommitting*(root: string): string =
+  ## Read branch commit of `msg` lands on: branch checked out, else branch that rebase in progress
+  ##   rewrites, as `head-name` of its folder names it; else `HEAD`.
+  ##   Reword of rebase runs `commit-msg` on detached head, so branch of grammar reads as its own
+  ##     and passes, while plain detached checkout stays refused (`findingsCommitBranch`).
+  ##   Git that fails reads as `HEAD`, so commit is refused rather than passed.
+  const prefix_heads = "refs/heads/"  ## Spell prefix git writes before name of branch.
+  try:
+    let branch = fieldsGit(root, ["rev-parse", "--abbrev-ref", "HEAD"])[0].strip
+    if branch != "HEAD": return branch
+    for folder in ["rebase-merge", "rebase-apply"]:
+      let
+        path = fieldsGit(root, ["rev-parse", "--git-path", folder & "/head-name"])[0].strip
+        full = if path.isAbsolute: path else: root / path
+      if not fileExists(full): continue
+      let name = readFile(full).strip
+      return if name.startsWith(prefix_heads): name[prefix_heads.len .. ^1] else: name
+  except IOError: discard
+  "HEAD"
 
 
 func valueMatter(text, key: string): string =
@@ -3870,6 +3925,7 @@ func contextStart*(
   ##   lock that lag `main`, headings of record, list.
   ##   Checkout detached at commit of `main` reads as curator root (`parseBranchStart`), so root
   ##     curator gets its read order at each compaction (#1246); detached elsewhere, it warns.
+  ##   Rest branch reads as its role, with step to leave it (#1248).
   ##   Prompt is text of file `pathPrompt` names; empty outside grammar. Read order is its section
   ##     under `HEADING_READ`, whole, so list lives in file of role alone. Line naming file opens
   ##     it, since item `This file to the end` names no file out of its document.
@@ -3895,6 +3951,9 @@ func contextStart*(
     lines.add "Role: " & parsed.get.nameRole & ", on checkout detached at commit of `main`, as " &
       "root curator keeps it (CURATOR.md, Branch and commits); delegate whose opening prompt " &
       "names other role follows that prompt."
+  elif branch.parseBranch.isNone:
+    lines.add "Role: " & parsed.get.nameRole & ", on rest branch `" & branch & "`, which takes " &
+      "no work; leave it before first work: `" & branch.stepLeave & "` (`/merged`)."
   else:
     lines.add "Role: " & parsed.get.nameRole & ", on branch `" & branch & "`."
   if parsed.isSome:

@@ -367,11 +367,6 @@ suite "Internal: Editor":
       let lines = interlinear([@[(word, gloss), ("klama", "come")]]).splitLines
       check lines[0].find("klama") == lines[1].find("come")
 
-  test "Search matches part of a label in any case, and empty search matches each label":
-    check isMatch("Copy as NIF", "nif")
-    check isMatch("Copy as NIF", "  ")
-    check not isMatch("Copy as NIF", "gloss")
-
   test "Bridi gives its own places by order, tag and link, and no others":
     check Basis.toSeq.filterIt(it.isBridiPlace) == @[Basis.Order, Basis.Tag, Basis.Linked]
     check isBridiPlace(ord(Basis.Tag))

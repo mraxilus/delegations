@@ -90,6 +90,7 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   KindFile = "file kind"  ## Ask that kind of each file is one checker reads.
   LayoutRoot = "root layout"  ## Ask that root holds files and folders of layout alone.
   RegistryDomain = "domain registry"  ## Ask that domain folder stands in registry.
+  RegistryCurator = "curator registry"  ## Ask that curator project stands in registry (#1248).
   FilesProject = "project files"  ## Ask that project holds its file, tests and nimble file.
   LockMissing = "missing lock"  ## Ask that project requiring packages holds lock.
   ViewsRoot = "root views"  ## Ask that root holds its glossary and README of each root folder.
