@@ -84,7 +84,7 @@ through an internal of the compiler.
   compile-time evaluator holds a value as nodes, and an empty `seq` is expected to be one node. A
   cell of this form is several nodes, empty or not, and most cells are empty.
 - **Suites.** The suites of the library build and run in ×2.2 of the time of the base at rga6d,
-  and ×3.0 at cga6d, in one build of each side (Evidence).
+  and in ×3.0 at cga6d. One build of each side gives each figure (Evidence).
 - **Run time.** None at rga4d and cga5d, where the C of the bench entry is the same as on the base
   (Evidence). It is expected at the other seven algebras too, since macros alone read the tables.
 - **Calls of `seq`.** A caller that reads a cell through another call of `seq`, such as `high` or a
@@ -200,8 +200,9 @@ margin on the time is 15% or more, since the ratios of seconds spread by 16% at 
 
 - **C of the operators.** A build of the bench entry to C against each side, from one path, ran at
   rga4d and cga5d, as the evaluation builds it. It gives 33 files of C at rga4d and 34 at cga5d.
-  They differ in two ways alone: the command of the C compiler in the head of each file, and the
-  number in the name of one instance of `formatValue`. So no operator emits other C there.
+  They differ in two ways alone. The head of each file names another command of the C compiler,
+  and one instance of `formatValue` takes another number in its name. So no operator emits other
+  C there.
 - **Builds of the suites and of tables.** One build of each side shows two other costs, beside
   other builds, so each is rough. The suites build and run in 95 s at rga6d and 176 s at cga6d,
   where the base takes 43 s and 58 s. A program that prints every table builds in 12 s at rga6d,

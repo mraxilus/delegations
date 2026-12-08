@@ -156,6 +156,7 @@ func delete(cell: var BasesSigned, i: Natural) {.compileTime.} =
 
 func toBasesSigned(term: BasisSigned): BasesSigned {.compileTime.} =
   ## Convert signed basis to singleton cayley product cell.
+  ##   `scalars.nim` reaches it through `{.all.}`, for cells of homogeneous scalar.
   result.add(term)
 ```
 

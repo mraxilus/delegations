@@ -28,7 +28,7 @@ import pga/[algebra, cayleys {.all.}]
 privateAccess(BasesSigned)
 
 
-const  # Fix terms that laws of writers build cells from.
+const  #  Fix terms that laws of writers build cells from.
   TERM_FIRST = BasisSigned(basis: Basis.scalarAnti, is_negated: true)
     ## Fix first term, unlike default term, so slot that keeps it reads stale.
   TERM_SECOND = BasisSigned(basis: Basis.vectorLast)
