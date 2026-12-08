@@ -3338,15 +3338,17 @@ body give values to `simulation/rig.nim`, and no suite mirrors a chapter of them
 law there reads those names off the file and holds them to `PAGES`, so a new page cannot go
 unbuilt. It failed when the law of one page was taken out.
 
-A law that reads a page builds it once a run, through `writtenPage`, so it runs alone by name. It
-never reads a page of an earlier run. A helper of a suite fails where a value is missing, and never
-reads a value in range. So `attribute` of `suites/test_map.nim` asserts, and `nearestOn` of
-`test_read.nim` folds from `Inf`.
+A law that reads a page builds it once a run, through `pageWritten`, so it runs alone by name. It
+never reads a page of an earlier run. A helper of a suite never returns a value in range for a
+missing one. `attribute` of `suites/test_map.nim` asserts, and `nearestOn` of `test_read.nim` folds
+from `Inf`.
 
 The law of the frame states holds `isHolding` to a literal bound for each count of holds, so it
-reads no block that `isHolding` reads. The bound of a pair is the model's own, since no cell
-measures it. The mirror law reads each field of `joints` on both arms, over 200 seeded placings.
-Each assertion of `suites/test_workbook.nim` cites the base sheet.
+reads no block that `isHolding` reads. The bound of one hand is measured low and assumed high
+(`CAPACITY_ARM`). The bound of a pair is the model's own, since no cell measures it. The arm block
+never binds alone there, so the law catches it tightened and never loosened. The mirror law reads
+each field of `joints` on both arms, over `SAMPLES_MIRROR` seeded placings. Each assertion of
+`suites/test_workbook.nim` cites its source, the base sheet or the vocabulary.
 
 Test binaries inherit the working directory of testament. So `build/suites/design`, where
 `test_marks` writes, resolves only from the project directory. The runner of koch runs testament
@@ -3661,7 +3663,8 @@ and for the strain of a still that no distance holds. IV.5 lets a module decide 
 The crest of a drawn reach is an `Option` too (`crestReach`). It is none where the chord has no
 length, or where no point stands off the chord at the scale of a body. Verified by builds of the
 Reference with `design/marks.nim` at `main` and on this branch, on 2026-12-08. They wrote the same
-10,248,093 bytes and printed the same 38 lines.
+10,248,093 bytes and printed the same 38 lines. `suites/test_route.nim` holds each case: a crest, an
+offset that rounding could give, and a chord of no length.
 
 **An impossibility is an assertion that names its value (Article IV.4).** A manner that winds
 nothing fails `windSense`, since each manner winds after rule 32. A default sense would hide such a
@@ -3669,9 +3672,9 @@ manner. A mark that `tools/bundle.nim` finds nowhere in the markup fails by its 
 slice. A static check reads each file of `FONT_FACES` through `formatDeclared`, so a font face of a
 kind that no row declares fails the build.
 
-Verified by a build with a row of `.otf`, which stopped and named its file. Verified by `bundle` on
-markup with no `</style>` too, which stopped and named that mark. `main` stopped there with a range
-error that names no mark. `bundle` writes the same 356,713 bytes of the Explorer as `main` does.
+Verified by hand on 2026-12-08. A build with a row of `.otf` stopped and named its file. `bundle` on
+markup with no `</style>` stopped and named that mark. `bundle` writes the same 356,713 bytes of the
+Explorer as `main` does.
 
 ## Toolchain
 
