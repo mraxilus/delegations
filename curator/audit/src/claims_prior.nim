@@ -7,6 +7,9 @@
 ##   Prior holds one tally for each model, effort, project, kind, marker and band (`toTally`), and
 ##     each sum of tally is exact; so each figure of each group but `delegate` reads same after
 ##     roll, to last bit, since exact sum takes no order.
+##   Prior keeps apart tallies of doubted claims, which roll marks over rows of log that count, as
+##     table of base rates marks them (`talliesMarked`, #1191); rows of one call roll together, so
+##     no roll splits call whose lowest figure names its doubted claim.
 ##   Rolled claim weighs as new one (`D4 a`); prior keeps first and last day it covers, for decay
 ##     of old claims that #1051 adds.
 ##   Row stays in log where it can still change, or where prior could name it no way (`isHeld`):
@@ -19,7 +22,8 @@
 ##       transcript may feed `stop` again, and `stop` writes each row whose key log lacks;
 ##     Row of no day, whose age reads no way, as day in form of date that calendar lacks, as
 ##       `2026-13-45` (`isDay`);
-##     Row whose key opens with prefix verb names, as delegate of study that still reads its rows.
+##     Row whose key opens with prefix verb names, as delegate of study that still reads its rows;
+##     Each row of call whose other row stays, by delegate and id of call (`keyCall`, #1191).
 ##   Two branches that roll same rows write same line of prior, so git merges two rolls as one
 ##     change: cutoff falls on first day of month, and so does each branch whose latest day falls
 ##     in one span of month; rule of row that stays reads rows before cutoff alone; prior names no
@@ -45,6 +49,8 @@
 ##     session; rolled row stays in git, in each commit before roll that took it.
 ##   Cost: row stays from `DAYS_OPEN` days to `DAYS_OPEN` and month after its day, and two branches
 ##     whose latest days fall on each side of month roll at two cutoffs.
+##   Cost: row of call stays while any row of that call stays, as later mark of resolver or claim
+##     that waits; so prior can take call some months later than its own day.
 ##   Cost: prior names one key for each row it holds, 20 digits at most in text; and two rolls
 ##     whose rows neither holds other's merge into log that reader refuses, finding at its path.
 
@@ -99,9 +105,10 @@ func isHeld*(claims: openArray[Claim]; cutoff: string; prefixes: openArray[strin
   ## Decide whether each row stays in log, since it can still change, or since prior could name it
   ##   no way: row of no key; row of no day that calendar holds (`isDay`), or of day `cutoff` or
   ##   later; row whose key opens with one of prefixes; claim that waits, until row before cutoff
-  ##   marks same claim by same marker in other state; and each row of claim whose waiting row
-  ##   stays.
-  ##   So rows of one claim roll together, in any order of log, and rows before cutoff decide.
+  ##   marks same claim by same marker in other state; each row of claim whose waiting row
+  ##   stays; and each row of call whose other row stays (#1191).
+  ##   So rows of one claim, and of one call, roll together, in any order of log, and rows before
+  ##   cutoff decide.
   var
     own: seq[bool]  # Whether row stays for reason of its own.
     settled: HashSet[string]  # Claims and markers that row before cutoff marks.
@@ -116,6 +123,13 @@ func isHeld*(claims: openArray[Claim]; cutoff: string; prefixes: openArray[strin
     if claim.state == State.Waiting and (own[k] or claim.key.claimMarked notin settled):
       waiting.incl claim.key.claimMarked
   for k, claim in claims: result.add own[k] or claim.key.claimMarked in waiting
+
+  # Keep each row of call that stays, so roll splits no call whose lowest figure names its doubt.
+  var staying: HashSet[string]  # Calls of which some row stays.
+  for k, claim in claims:
+    if result[k] and claim.call.len > 0: staying.incl claim.keyCall
+  for k, claim in claims:
+    if claim.call.len > 0 and claim.keyCall in staying: result[k] = true
 
 
 func textRolled*(
@@ -153,19 +167,22 @@ func textRolled*(
   if result.rolled == 0 and counted.len == log.claims.len and priors <= 1 and not is_moved:
     return (text, 0)
 
-  # Sum tally of each rolled row into tally of prior whose fields and band agree, and name its key.
+  # Sum tally of each rolled row into tally of prior whose fields, band and doubt agree, and name
+  #   its key; doubt reads each row that counts, as table of base rates reads log (#1191).
+  let marked = counted.mapIt(log.claims[it]).talliesMarked
   var
     prior = log.prior.get(Prior())
     tallies = prior.tallies
-    by_key: Table[(string, string, string, string, Marker, int), Tally]
+    by_key: Table[(string, string, string, string, Marker, int, bool), Tally]
     hashes = prior.keys.toHashSet
   for i, k in counted:
     if held[i]: continue
-    tallies.add log.claims[k].toTally
+    tallies.add marked[i]
     hashes.incl log.claims[k].key.hashKey
   prior.keys = hashes.toSeq.sorted
   for tally in tallies:
-    let key = (tally.model, tally.effort, tally.project, tally.kind, tally.marker, tally.band)
+    let key = (tally.model, tally.effort, tally.project, tally.kind, tally.marker, tally.band,
+      tally.is_doubted)
     if key in by_key: by_key[key].add tally
     else: by_key[key] = tally
   var keys = by_key.keys.toSeq

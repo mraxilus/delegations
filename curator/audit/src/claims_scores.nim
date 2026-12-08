@@ -25,6 +25,15 @@
 ##     above 98% falls in nearest band.
 ##   Each band gives count, share of hits, and 90% credible band of share: 5th and 95th
 ##     percentiles of Beta posterior from uniform prior, `Beta(hits + 1, misses + 1)`.
+##   Table of base rates gives doubted claim of each call column of own, and no level counts it,
+##     as `D1 d` of #1191 rules (comment 7517679076): one lowest figure of call of two judgements or
+##     more, by whole percent on side of band, from marks of delegate. Level 51% to 60% of reviewer
+##     mixed 89 doubted claims, which held 72% at 56% stated, with 71 others, which held 56% at
+##     58%, at `1554d7e4d` (#1191).
+##   Doubted claim is marked within its log, as roll marks it there, and prior keeps mark of each
+##     tally (`claims_prior.nim`); so table reads same after roll, to last bit.
+##   Cost: rank by figure stands in for doubt that delegate names; tie at lowest figure, call of
+##     one judgement and claim of no call give none; verb `figures` keeps doubted claim in level.
 ##   Group holds claims whose named fields agree, sorted by key; each figure names its count.
 ##   Mass of Beta comes from continued fraction of incomplete Beta (Numerical Recipes, 3rd
 ##     edition, 6.4), by modified Lentz method, and percentile from bisection on that mass.
@@ -88,7 +97,7 @@ type  #  TODO: Document.
   Group* = object  ## Define claims, and tallies of prior, whose named fields agree.
     key*: string  ## Name group by values of named fields, in order of `Field`, by `SEPARATOR_KEY`.
     claims*: seq[Claim]  ## List claims of group, in order of log.
-    tallies*: seq[Tally]  ## List tallies of prior of group, in order of tree.
+    tallies*: seq[Tally]  ## List tallies of group, of prior or of rows tallied first, in order.
 
   Spread* = object  ## Define spread of figure over past calls: count and percentiles (#1179).
     count*: int  ## Count calls that give figure.
@@ -123,8 +132,11 @@ const  #  TODO: Document.
   MARK_HIGHER = "↑"  ## Mark level whose credible band lies above it, so state higher (#1119).
   MARK_LOWER = "↓"  ## Mark level whose credible band lies below it, so state lower (#1119).
   CELL_NONE = "-"  ## Fill cell of table of base rates that no claim fills.
+  HEAD_DOUBTED = "doubted"
+    ## Name column of doubted claim of each call, between levels and `HEADS_BASE` (#1191).
   LINE_LEGEND = "Share of claims held at each level stated, of how many. ↑: state higher " &
-    "there, as its 90% band lies above it. ↓: state lower."
+    "there, as its 90% band lies above it. ↓: state lower. " & HEAD_DOUBTED & ": one lowest " &
+    "claim of each call of two or more, which no level counts."
     ## Open table of base rates with line that reads its marks (#1119).
   HEADS_BASE = ["held", "claim score", "numbers", "number score"]
     ## Name columns of table of base rates after its levels: claims held, their mean baseline
@@ -423,6 +435,11 @@ func indexBand(confidence: float): int =
   BANDS_PERCENT.high
 
 
+func confidenceSide(claim: Claim): float =
+  ## Read confidence of claim on side of band: one minus it under 50%, as `D3 c` of #964 turns it.
+  if claim.confidence < CONFIDENCE_EVEN: 1 - claim.confidence else: claim.confidence
+
+
 func toTally*(claim: Claim): Tally =
   ## Tally claim as one row: its fields, and its band, count, hits and sums where it takes
   ##   baseline score (#964); claim under 50% turns to its other side for its band, at one minus its
@@ -439,7 +456,7 @@ func toTally*(claim: Claim): Tally =
   if score.isSome:
     let
       is_turned = claim.confidence < CONFIDENCE_EVEN
-      confidence = (if is_turned: 1 - claim.confidence else: claim.confidence)
+      confidence = claim.confidenceSide
     result.band = BANDS_PERCENT[confidence.indexBand][0]
     result.count = 1
     result.hits = ord(claim.state == State.Hit)
@@ -464,6 +481,63 @@ func add*(tally: var Tally, other: Tally) =
   tally.score_number.add other.score_number
 
 
+func keyCall*(claim: Claim): string =
+  ## Read key of call of claim: its delegate and id of call, so rows of delegate and of resolver
+  ##   give one call.
+  claim.delegate & SEPARATOR_KEY & claim.call
+
+
+func isRanked(claim: Claim): bool =
+  ## Decide whether claim ranks for doubted claim of its call: judgement of call that takes
+  ##   baseline score, marked by delegate (#1191).
+  claim.call.len > 0 and claim.marker != Marker.Resolver and claim.scoreBaseline.isSome
+
+
+func marksDoubted*(claims: openArray[Claim]): seq[bool] =
+  ## Mark doubted claim of each call: one lowest figure, by whole percent on side of band, of call
+  ##   of two ranked claims or more (`isRanked`, #1191); tie at lowest figure marks none.
+  ##   Whole percent compares as integer, so no tie hangs on last bits of float.
+  result = newSeq[bool](claims.len)
+  var by_call: Table[string, seq[int]]
+  for i, claim in claims:
+    if claim.isRanked: by_call.mgetOrPut(claim.keyCall, @[]).add i
+  for members in by_call.values:
+    if members.len < 2: continue
+    let
+      percents = members.mapIt(int(round(claims[it].confidenceSide * PERCENT)))
+      lowest = percents.min
+    if percents.count(lowest) == 1: result[members[percents.find(lowest)]] = true
+
+
+func talliesMarked*(claims: openArray[Claim]): seq[Tally] =
+  ## Tally each claim as one row (`toTally`), with doubted claim of each call marked (#1191);
+  ##   claims are rows of one log, as roll marks them there.
+  let marks = claims.marksDoubted
+  for i, claim in claims:
+    var tally = claim.toTally
+    tally.is_doubted = marks[i]
+    result.add tally
+
+
+func toBand(sum: Tally, low, high: int): Band =
+  ## Compute band between percentages from summed tally: share of hits on side of band, and its
+  ##   credible band (#964).
+  let
+    tail = (1 - MASS_CREDIBLE) / 2
+    a = float(sum.hits_band) + PRIOR_HITS
+    b = float(sum.count - sum.hits_band) + PRIOR_MISSES
+  Band(
+    low: low,
+    high: high,
+    count: sum.count,
+    hits: sum.hits_band,
+    confidence: sum.confidence.toFloat / float(sum.count),
+    share: float(sum.hits_band) / float(sum.count),
+    share_low: percentileBeta(tail, a, b),
+    share_high: percentileBeta(1 - tail, a, b),
+  )
+
+
 func bands*(tallies: openArray[Tally]): seq[Band] =
   ## List bands of confidence of tallies that take score, each that holds claim, from lowest, with
   ##   share of hits on side of band and its credible band (#964); band of no lowest percentage of
@@ -471,23 +545,17 @@ func bands*(tallies: openArray[Tally]): seq[Band] =
   var sums: array[BANDS_PERCENT.len, Tally]
   for tally in tallies:
     if tally.count > 0: sums[indexBand(float(tally.band) / PERCENT)].add tally
-  let tail = (1 - MASS_CREDIBLE) / 2
   for i, (low, high) in BANDS_PERCENT:
-    let (count, hits) = (sums[i].count, sums[i].hits_band)
-    if count == 0: continue
-    let
-      a = float(hits) + PRIOR_HITS
-      b = float(count - hits) + PRIOR_MISSES
-    result.add Band(
-      low: low,
-      high: high,
-      count: count,
-      hits: hits,
-      confidence: sums[i].confidence.toFloat / float(count),
-      share: float(hits) / float(count),
-      share_low: percentileBeta(tail, a, b),
-      share_high: percentileBeta(1 - tail, a, b),
-    )
+    if sums[i].count > 0: result.add sums[i].toBand(low, high)
+
+
+func bandWhole(tallies: openArray[Tally]): Option[Band] =
+  ## Compute one band of tallies that take score, across each level, as cell of doubted claims
+  ##   reads it (#1191); none where none takes score.
+  var sum: Tally
+  for tally in tallies: sum.add tally
+  if sum.count == 0: return none(Band)
+  some(sum.toBand(BANDS_PERCENT[0][0], BANDS_PERCENT[^1][1]))
 
 
 func bands*(claims: openArray[Claim]): seq[Band] =
@@ -605,14 +673,18 @@ func cellBand(band: Band): string =
   elif band.share_high < band.confidence: result.add " " & MARK_LOWER
 
 
-func rowBase(name: string, figures: Figures): seq[string] =
-  ## Format row of kind in table of base rates: name, cell of each band of `BANDS_PERCENT`, then
-  ##   claims held, their mean baseline score, numbers and their mean score; `-` where no claim
-  ##   fills it.
+func rowBase(
+  name: string, figures: Figures, levels: openArray[Band], doubted: Option[Band]
+): seq[string] =
+  ## Format row of kind in table of base rates: name, cell of each band of `BANDS_PERCENT` from
+  ##   levels, cell of doubted claims, then claims held, their mean baseline score, numbers and
+  ##   their mean score from figures; `-` where no claim fills it. Levels leave doubted claims out,
+  ##   and figures count each (#1191).
   result.add name
   for (low, _) in BANDS_PERCENT:
-    let found = figures.bands.filterIt(it.low == low)
+    let found = levels.filterIt(it.low == low)
     result.add (if found.len > 0: found[0].cellBand else: CELL_NONE)
+  result.add (if doubted.isSome: doubted.get.cellBand else: CELL_NONE)
   let (has_claim, has_number) = (figures.count > 0, figures.count_number > 0)
   result.add (if has_claim: $figures.hits & " of " & $figures.count else: CELL_NONE)
   result.add (if has_claim: figures.score.formatFloat(ffDecimal, 1) else: CELL_NONE)
@@ -638,26 +710,34 @@ func linesMarkdown(heads: openArray[string], rows: openArray[seq[string]]): seq[
     result.add line
 
 
-func linesBase*(claims: openArray[Claim], tallies: openArray[Tally] = []): seq[string] =
+func linesBase*(tallies: openArray[Tally]): seq[string] =
   ## Format lines of table of base rates, as start hook prints it (GUIDE.md): legend, heads, then
-  ##   one row for each kind whose claims or numbers take score, from marks of delegate: rows `stop`
-  ##   writes, one for each claim, and tallies of prior of such rows. Call whose input names no
-  ##   `subagent_type` gives kind of none. Each kind keeps row of own, as calibration feeds back by
-  ##   kind and transfers little to other tasks (Lichtenstein and Fischhoff 1980, Kelly and Mandel
-  ##   2024; #1119). Table is Markdown (`linesMarkdown`).
-  let
-    delegate = claims.filterIt(it.marker != Marker.Resolver)
-    prior = tallies.filterIt(it.marker != Marker.Resolver)
+  ##   one row for each kind whose claims or numbers take score, from marks of delegate: tally of
+  ##   each row `stop` writes, one for each claim, and tallies of prior of such rows. Call whose
+  ##   input names no `subagent_type` gives kind of none. Each kind keeps row of own, as calibration
+  ##   feeds back by kind and transfers little to other tasks (Lichtenstein and Fischhoff 1980,
+  ##   Kelly and Mandel 2024; #1119). Doubted claim of each call takes column of own, which no
+  ##   level counts (`D1 d` of #1191). Table is Markdown (`linesMarkdown`).
+  let delegate = tallies.filterIt(it.marker != Marker.Resolver)
   var rows: seq[seq[string]]
-  for group in delegate.groups({Field.Kind}, prior):
-    let figures = group.figures
+  for group in newSeq[Claim]().groups({Field.Kind}, delegate):
+    let figures = group.tallies.figures
     if figures.count + figures.count_number == 0: continue
-    rows.add rowBase((if group.key.len > 0: group.key else: KIND_NONE), figures)
+    let levels = group.tallies.filterIt(not it.is_doubted).bands
+    rows.add rowBase((if group.key.len > 0: group.key else: KIND_NONE), figures, levels,
+      group.tallies.filterIt(it.is_doubted).bandWhole)
   if rows.len == 0: return
   var heads = @["kind"]
   for (low, high) in BANDS_PERCENT: heads.add $low & "-" & $high & "%"
+  heads.add HEAD_DOUBTED
   heads.add HEADS_BASE
   @[LINE_LEGEND] & linesMarkdown(heads, rows)
+
+
+func linesBase*(claims: openArray[Claim], tallies: openArray[Tally] = []): seq[string] =
+  ## Format lines of table of base rates of claims of one log, each call marked (`talliesMarked`),
+  ##   and of tallies.
+  (claims.talliesMarked & @tallies).linesBase
 
 
 func percentile(sorted: openArray[float], fraction: float): float =
@@ -690,7 +770,7 @@ func calls(claims: openArray[Claim]): seq[Call] =
   ##   and cost.
   var at: Table[string, int]
   for claim in claims:
-    let key = claim.delegate & SEPARATOR_KEY & claim.call
+    let key = claim.keyCall
     if key notin at:
       at[key] = result.len
       result.add Call(kind: claim.kind)
@@ -779,9 +859,14 @@ proc linesTree*(root, names: string): seq[string] =
 proc ratesTree*(root: string): seq[string] =
   ## Compute base rate of each kind over logs of tree at root, prior of each included, as `start`
   ##   prints it (`linesBase`); one line that names fault where tree or its log reads no way.
+  ##   Doubted claim of each call is marked within its log, as roll marks it, so roll leaves table
+  ##   to last bit (#1191).
   try:
-    let (claims, tallies) = root.readLogs
-    claims.linesBase(tallies)
+    var tallies: seq[Tally]
+    for log in root.logsTree:
+      tallies.add log.claimsCounted.talliesMarked
+      if log.prior.isSome: tallies.add log.prior.get.tallies
+    tallies.linesBase
   except CatchableError as error: @[LINE_NO_RATE & error.msg]
 
 

@@ -109,8 +109,8 @@ type  #  TODO: Document.
     cause*: string  ## Quote cell under `Cause`: why claim missed, or why delegate doubted it.
 
   Tally* = object
-    ## Define tally of prior: sums of rolled rows whose model, effort, project, kind, marker and
-    ##   band agree, as message `Tally` of `claims.proto`.
+    ## Define tally of prior: sums of rolled rows whose model, effort, project, kind, marker, band
+    ##   and doubt agree, as message `Tally` of `claims.proto`.
     model*: string  ## Name model of call of each row.
     effort*: string  ## Name effort of call of each row.
     project*: string  ## Name role string of branch that wrote each row.
@@ -125,6 +125,8 @@ type  #  TODO: Document.
     score*: SumExact  ## Hold exact sum of baseline score.
     count_number*: int  ## Count numbers that take score as continuous question.
     score_number*: SumExact  ## Hold exact sum of score of those numbers.
+    is_doubted*: bool
+      ## Tell whether each row is doubted claim of its call: its one lowest figure (#1191).
 
   Prior* = object
     ## Define prior at head of log: tallies of rows rolled out of it (#1049); no field names branch,
@@ -170,7 +172,7 @@ const  #  TODO: Document.
   FIELDS_PRIOR* = ["date_first", "date_last", "keys", FIELD_TALLIES]
     ## List fields of message `Prior` of `claims.proto` that reader of prior knows.
   FIELDS_TALLY* = ["model", "effort", "project", "kind", "marker", "band", "rows", "count", "hits",
-    "hits_band", "confidence", "score", "count_number", "score_number"]
+    "hits_band", "confidence", "score", "count_number", "score_number", "doubted"]
     ## List fields of message `Tally` of `claims.proto` that reader of prior knows.
   OPENING_PRIOR* = FIELD_PRIOR & " { "  ## Open line of prior, as `linePrior` writes it.
   OPENING_ROW* = FIELD_LOG & " { "  ## Open each row, as `lineClaim` writes it.
@@ -414,6 +416,7 @@ func lineTally(tally: Tally): string =
   for partial in tally.score.partials: put "score", $partial
   if tally.count_number != 0: put "count_number", $tally.count_number
   for partial in tally.score_number.partials: put "score_number", $partial
+  if tally.is_doubted: put "doubted", "true"
   FIELD_TALLIES & " { " & fields.join(" ") & " }"
 
 
@@ -569,6 +572,7 @@ func priorLine*(line: string): Prior =
       of "score": tally.score.add value.parseFloat
       of "count_number": tally.count_number = value.parseInt
       of "score_number": tally.score_number.add value.parseFloat
+      of "doubted": tally.is_doubted = value.parseBool
       else: raise newException(ValueError, &"Tally of prior holds unknown field; got `{name}`.")
       continue
     case name
