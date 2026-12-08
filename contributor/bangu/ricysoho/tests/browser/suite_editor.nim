@@ -1164,12 +1164,16 @@ proc runSuite() {.async.} =
               Category(model.bars[it].category) == Category.Sumti)
           numbers = labelAt(k).split(" · ")
           names = if inner.len == 1: labelAt(inner[0]).split(" · ") else: @[]
+          filled = if inner.len == 1: model.places.countIt(it.basis.isBridiPlace and
+              it.first == model.bars[inner[0]].first and it.last == model.bars[inner[0]].last)
+              else: 0
         expectThat inner.len == 1 and not labelAt(inner[0]).isPlace and
             numbers.deduplicate.len == numbers.len and
-            (names == @[$LESSON_KIND[Category.Sumti].lojban] or (names.len >= numbers.len and
-            names.allIt((let name = it; numbers.anyIt((it & " " & name).isPlace))))),
-            "tag of FA names each different number once, and its sumti name of each place " &
-            "alone: " & text & ", " & labelAt(k)
+            (names == @[$LESSON_KIND[Category.Sumti].lojban] or (names.len == filled and
+            names.allIt((let name = it; numbers.anyIt((it & " " & name).isPlace))) and
+            numbers.allIt((let number = it; names.anyIt((number & " " & it).isPlace))))),
+            "tag of FA names each different number once, each a place, and its sumti name of " &
+            "each place alone: " & text & ", " & labelAt(k) & ", " & labelAt(inner[0])
         inc tags_checked
         inc places_checked
         continue
