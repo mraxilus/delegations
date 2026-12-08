@@ -19,16 +19,16 @@ suite "the base sheet":
     var seen: seq[Frame] = @[]
     for name in WORKBOOK_STATES:
       if name.isDeferred:
-        check workbookFrame(name).isNone
+        check workbookFrame(name).isNone  # base: "closed" and "half-closed" rest hand on body
         continue
       let target = workbookFrame(name)
-      check target.isSome
-      check target.get.isValid
-      check target.get notin seen
-      check workbookName(target.get) == some(name)
+      check target.isSome  # base: row of its name
+      check target.get.isValid  # base: row of its name
+      check target.get notin seen  # base: nine rows, each its own state
+      check workbookName(target.get) == some(name)  # base: row of its name
       seen.add target.get
     check seen.len == 7  # base: nine states, two of them deferred
-    check workbookFrame("shine").isNone
+    check workbookFrame("shine").isNone  # base: no row named "shine"
 
 
   test "the two deferred states are the ones that rest on the body":
@@ -40,13 +40,13 @@ suite "the base sheet":
   test "each of the 27 filled cells names a known pair of states, once":
     check CELLS.len == 27  # base: 27 filled cells, read row by row
     for index, cell in CELLS:
-      check cell.source in WORKBOOK_STATES
-      check cell.destination in WORKBOOK_STATES
-      check cell.source != cell.destination
-      check cellText(cell.source, cell.destination) == some(cell.text)
+      check cell.source in WORKBOOK_STATES  # base: row of cell
+      check cell.destination in WORKBOOK_STATES  # base: column of cell
+      check cell.source != cell.destination  # base: no cell on its diagonal
+      check cellText(cell.source, cell.destination) == some(cell.text)  # base: cell's own words
       for other in CELLS[index+1 .. ^1]:
         check not (other.source == cell.source and
-          other.destination == cell.destination)
+          other.destination == cell.destination)  # base: one cell for each row and column
 
 
   test "every cell naming a slide reaches a deferred state":
@@ -58,14 +58,14 @@ suite "the base sheet":
 
 
   test "the helper words of the ontology are read, including its synonyms":
-    check readHelper("collect") == some(Helper.Collect)
+    check readHelper("collect") == some(Helper.Collect)  # base: "collect", as its cells write it
     check readHelper("drop") == readHelper("flick")  # vocabulary: "flick", drop with momentum
-    check readHelper("pass").isNone
-    check readHelper("slide").isNone
-    check readHelper("dip").isNone
-    check readCompound(" cut ") == some(Compound.Cut)
+    check readHelper("pass").isNone  # base: "pass" names compound, not helper
+    check readHelper("slide").isNone  # base: "slide" cells, which reach deferred states
+    check readHelper("dip").isNone  # base: no cell writes "dip"
+    check readCompound(" cut ") == some(Compound.Cut)  # base: its two "cut" cells
     check readCompound("pass") == readCompound("place")  # base: writes both words
-    check readCompound("collect").isNone
+    check readCompound("collect").isNone  # base: "collect" names helper, not compound
     check readCell("place, drop, collect").len == 3  # base: its longest cell, into "half-closed"
 
 
@@ -82,15 +82,15 @@ suite "the audit of the base sheet":
         named = readCompound(cell.text)
       if named.isSome:
         inc compounds
-        check compound(source, destination) == named
-        check route(source, destination).len == 2
+        check compound(source, destination) == named  # base: "pass" or "cut" cell
+        check route(source, destination).len == 2  # base: cell of compound names two moves
         continue
       inc moves_named
-      check classify(source, destination) == readHelper(cell.text)
-      check readHelper(cell.text).isSome
+      check classify(source, destination) == readHelper(cell.text)  # base: "collect" or "drop" cell
+      check readHelper(cell.text).isSome  # base: cell names one helper
     check moves_named == 12  # base: six "collect" and six "drop" cells
     check compounds == 6  # base: four "pass" cells and two "cut" cells
-    check moves_named + compounds == 18
+    check moves_named + compounds == 18  # base: its 18 hand-to-hand cells
 
 
   test "the checkable cells are every move between the states they name":
@@ -115,7 +115,7 @@ suite "the audit of the base sheet":
         FindingKind.EdgeCompound,
         FindingKind.HelperDiffers,
         FindingKind.EdgeUnsupported,
-      }
+      }  # base: none of its 18 hand-to-hand cells disagrees
 
 
   test "what is left is two deferred states and one missing frame":
@@ -124,7 +124,7 @@ suite "the audit of the base sheet":
       inc counted[finding.kind]
     check counted[FindingKind.StateDeferred] == 2  # base: "closed" and "half-closed"
     check counted[FindingKind.FrameAbsent] == 1  # base: no row for free frame
-    check audit().len == 3
+    check audit().len == 3  # base: two deferred states, and no row for free frame
 
 
   test "the missing frame is the one where nobody is holding on":
