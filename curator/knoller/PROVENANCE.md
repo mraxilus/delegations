@@ -2937,11 +2937,16 @@ alone (`## Claims`). Every other rule runs.
 
 ## Outlines
 
-**A nuance stands two spaces past where the text of its parent starts (VI.2).** A tag such as
-`TODO:`, `Cost:` or `Rejected:` is text of its line. So a line below `# TODO: Implement …` stands
-two spaces past where `TODO:` starts, as the Architect ruled on #1020. A summary may wrap two
-spaces deeper.
+**A nuance stands two spaces past where the text of its parent starts (VI.2). A line that
+continues a sentence stands four spaces past where the text of the first line of that sentence
+starts.** The Architect ruled so in D1 a on #1235, so that the eye tells a continuation from a
+nuance by the indent alone. The charter text of VI.2 takes that ruling through #1264. A tag such as
+`TODO:`, `Cost:` or `Rejected:` is text of its line, as the Architect ruled on #1020. So a nuance
+below `# TODO: Implement …` stands two spaces past where `TODO:` starts, and a continuation four.
 
+- By the same ruling, a sentence fits within 100 characters where it can, so that a continuation
+  stays rare. That is a rule of the charter, and no check reads it. Where a move would widen a line
+  past `LINE_MAX`, the fixer leaves the comment for the hand, and the hand splits the sentence.
 - Rejected: a nuance past each leading tag, as the ruling on tags of rule 3 of #443 read it. A
   nuance then hung off the width of its tag, and the Architect wants one step under any line.
 
@@ -2950,7 +2955,8 @@ spaces deeper.
   comment is also a run of own-line `#` lines at one column, or a trailing `#` comment alone. A
   block comment, a fence marker and a shebang (`#!`) are none.
 - The step of a line is the count of spaces between its marker and its text. The parent of a line
-  is the nearest line above it in its comment at a smaller step.
+  is the nearest line above it in its comment at a smaller step that opens its sentence. A
+  continuation is no claim (VI.2), so it is the parent of no line.
 - A table row (`|`), a diagram and code between fences of three backticks hold no step. So does a
   blank line. A `#` comment whose first line stands at an even step is commented code, as `#func`
   is, so it holds no outline. One at two spaces is so only where its text reads as code (`isCode`).
@@ -2960,26 +2966,50 @@ spaces deeper.
   backticks. A bracket group alone above an arrow is a line of it too. So an arrow that prose
   quotes in backticks, or writes between measures, marks no diagram (`isDiagram`). Verified by
   `suites/test_outlines.nim`, with the diagram of `pga.nim` at `3d9696e`.
-- The fixer sets each line two spaces past where the text of its parent starts, as the parent stands
-  once moved. So the lines below a moved line move with it. A comment whose move would widen a line
-  past `LINE_MAX` stays for hand, whole, and its reports stay.
+
+**A line continues the sentence of its parent only right below a line of that sentence that runs
+on.** That line above is the parent or a continuation of it, and closes no sentence with `.`, `?`
+or `!`. A blank line, a table row or a diagram between them ends the run.
+
+- A line four spaces past the text of its parent continues the sentence, as the new form writes
+  it. So the hand can write each continuation that the reading below misses, and the check keeps
+  it.
+- At any other step, the text decides (`isContinuation`). A line that opens in lowercase
+  continues, as VI.2 says. A bullet never does, since a claim ends before a bullet (`## Claims`).
+  `isBullet` stands in `outlines.nim`, and `claims.nim` reads it there.
+- After a line that ends in `:` or `…`, a claim may open, as a list does. So there, only a line in
+  lowercase continues. `PRIMITIVES` and `GEONORM` of `suites/test_outlines.nim` hold lists so.
+- There, a line that opens with `.` never continues, since lojban opens each sentence with `.i`.
+  `ricysoho` writes its comments in lojban, with no `.` at the end of a sentence.
+- Each other line continues, so a line that opens with a backtick, a bracket, a digit or a capital
+  does. `claims.nim` reads a wrap the same way (`## Claims`).
+- Rejected: a continuation wherever the line above runs on. It read each list after `:` as a
+  continuation, and each `.i` line of `ricysoho`, and it read through a blank line.
+- Rejected: a continuation only where the line opens in lowercase, as VI.2 words it. On the tree at
+  `cdb3759af` it leaves 1,991 continuations at two spaces that the reading here moves. A line that
+  opens with a backtick, a bracket, a digit or a capital stays there. So does each line after it in
+  its sentence.
+- Cost: a continuation at the step of the line above reads as its sibling, so it stays at that
+  step. A paragraph whose lines all stand at one step keeps that form.
+- Cost: a continuation at two spaces that opens with no lowercase below `:` or `…` reads as a
+  nuance, and stays there. So does one that opens with `.`.
+- Cost: a sentence that closes inside emphasis or quotes reads as one that runs on. Line 404 of
+  `design/rules.nim` of `dance_ontology` closes so, and the line below it moves as a continuation.
 - Verified by `suites/test_outlines.nim`. Its cases quote `pga/multivectors.nim`,
-  `pga/operators.nim`, `pga/algebra.nim` and `pga.nim` of the PGA library at `3d9696e`, and each
-  case names its cut.
-- Verified by run of `knoller --check --form:line .` on the PGA library at `3d9696e`, 2026-11-27.
-  Knoller built at `8a7b2f61` gives 10 reports of this rule, and built at `4d7f3815` gives 2. The
-  9 that go are lines under tags, as the library writes them. Line 354 of `pga/algebra.nim` stays,
-  a nuance one space short. Line 4 of `pga/operators.nim` comes, since it stands two spaces past
-  `Implement`.
-- Verified by run of `knoller --check --form:line contributor curator koch.nim` over the
-  repository at `5cd47d47`, 2026-11-27. The two builds give 2,296 and 1,468 reports of this rule.
-  By path and line, 835 go and 7 come. The rules differ only in the width of a tag. So each line
-  that goes or comes stands under a tag.
-- The 7 that come stood in curator code, which now holds each of them two spaces past its tag.
-- Line 29 of `design/record.nim` of `dance_ontology` takes a report with both builds. The first
-  leaves it for hand, and the second fixes it. It stays for its contributor.
-- Each report of another rule is the same with both builds, in each run. No check of `koch check`
-  reads this rule yet.
+  `pga/operators.nim`, `pga/algebra.nim` and `pga.nim` of the PGA library at `3d9696e`, and
+  `src/browser/draw.nim` of `ricysoho` at `cdb3759af`. Each case names its cut. A script in
+  scratch broke each condition of `isContinuation`, the step of a continuation and the skip of a
+  continuation as parent, 2026-12-08. Each break fails a case of the test of continuations.
+- Verified by run of `knoller --check --form:line --rules:doc-outline contributor curator koch.nim`
+  over the repository at `4686e2149`, 2026-12-08. Knoller built at `cdb3759af` gives 1,496 reports
+  of this rule outside knoller, 1,494 of them in `ricysoho`. Built at `4686e2149` it gives 9,744
+  there, 9 of them in `ricysoho`, and 916 stay for the hand. Of 40 moves drawn at random, each
+  continues its sentence, read by hand.
+- No check of `koch check` reads this rule yet. The static pass reads the summary alone, and the
+  outline waits with step 4 of #443 (`prose.nim` of `curator/audit`).
+- The fixer sets each line two or four spaces past where the text of its parent starts, as the
+  parent stands once moved. So the lines below a moved line move with it. A comment whose move
+  would widen a line past `LINE_MAX` stays for hand, whole, and its reports stay.
 - Cost: a line of a table, a diagram or code stays where its parent moves.
 
 **A doc holds one summary line, and its sentence ends in a period (VI.1).** The first line of a
@@ -2997,16 +3027,16 @@ cites an article of its own (D1 c of #563).
   reads the value that Nim builds from it (`docsGenerated`), by the ruling of the Architect on
   #443. It joins each plain literal of an `&` chain, and resolves the escapes `\n`, `\l`, `\t`,
   `\\`, `\"` and `\'`. The first line of that value is the summary. It ends in a period, or wraps
-  two spaces deeper to a line that does. Else it stays for hand, since a fix of its string changes
-  its value.
+  four spaces deeper to a line that does, as a continuation stands. Else it stays for hand, since a
+  fix of its string changes its value.
 - A chain that joins any other operand, as a name or a call, gives no finding. Its text is known
   only when the program runs.
-- The help names both fixes: end the summary line with a period, or wrap it two spaces deeper
+- The help names both fixes: end the summary line with a period, or wrap it four spaces deeper
   inside one string of `"""`.
 - The generated doc of line 226 of `pga/operators.nim` at `7ef9f4db` is a chain of two literals.
   Their joined summary ends in a period, so it gives no finding. At `3d9696e`, the doc of line 222
-  stays for hand, since its string runs on to a line four spaces deeper. Verified by
-  `suites/test_outlines.nim`, for both.
+  wraps four spaces deeper, so it gives none either. With that wrap two spaces deep, it stays for
+  hand. Verified by `suites/test_outlines.nim`, for each.
 - Cost: a generated doc passed by place, and not by name, is unread, and so is its outline past
   the summary.
 
