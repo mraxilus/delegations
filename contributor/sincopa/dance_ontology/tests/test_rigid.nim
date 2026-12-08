@@ -29,7 +29,9 @@ import std/[atomics, cpuinfo, math, options, os, random, strformat, strutils, ta
 
 import ../simulation/[answers, body, hold, limb, read, rig, rigid, vector, walk]
 from ../simulation/engine import nil
+from ../simulation/plan import Path, STRIDE
 from ../simulation/rigid {.all.} import edgeWall, inertiaUpper, SLOPE_SEAM
+from ../simulation/walk {.all.} import atSwan, cut
 from ../simulation/shoulder import edge, edgeMen, GIVE_EDGE, Polar, SPAN_ADULTS, toPolar
 from ../src/dance_ontology/measure import `=~`
 
@@ -81,6 +83,10 @@ const
                                      ##   near half turn away.
   SLACK = 3.0 * PI / 180.0  ## Allow slack: engine's limits are solved, not clamped, so joint may
                            ##   stand this far past its end for one step and come back.
+  STEPS_WALKED = 15
+    ## Count steps walk law walks to, each count in turn: ten to fourteen steps sum under bound
+    ##   each is asked as, 2026-12-08.
+  STRIDES_WINDOW = 125  ## Count strides swan's window law winds to, each count in turn: `MOST`.
   TWINS_SWEPT = 1  ## Count pairs of `SWEEPS` that are each other's mirror twin: shake, and left
                    ##   to right as far.
   WEDGE_READ = 0.05
@@ -387,6 +393,41 @@ suite "Internal: Two dancers in rigid body engine":
           check why != Stop.None
           stops += 1
     check stops >= FLOOR_STOPS
+
+
+  test "walk asked whole count of steps stops at last of them, cut there too":
+    ## Check walk to `k` steps of turn, either way, holds rest and `k` moments past it, as walk
+    ##   cut to `k` steps from longer one does (`walk.cut`): bound is reached within tolerance.
+    ##   Free couple, so nothing stops walk short of its bound.
+    ##   Red with bound read exactly: ten steps of 0.02 sum to 0.19999999999999998, under 0.2,
+    ##     so walk asked 0.2 took eleventh step to 0.22, and so did its cut, 2026-12-08.
+    for step in [STEP, -STEP]:
+      let long = walkedRaw(HUMAN, Band.Torso, FREE, Body.Two, APART, float(STEPS_WALKED) * STEP,
+                           step, false, Body.Two)
+      check long.found_rest and not long.is_stopped
+      for k in 1..STEPS_WALKED:
+        let most = float(k) * STEP
+        for (name, walk) in [
+          ("walked", walkedRaw(HUMAN, Band.Torso, FREE, Body.Two, APART, most, step, false,
+                               Body.Two)),
+          ("cut", cut(long, most)),
+        ]:
+          checkpoint &"{name} to {most} turns, step {step}: {walk.moments.len - 1} steps"
+          check not walk.is_stopped
+          check walk.moments.len == k + 1
+
+
+  test "wind one stride short of swan is within stride of it":
+    ## Check swan's window holds wind one stride off swan (`walk.atSwan`), since plan strides at
+    ##   most one stride: path wound `n` strides, swan at `n + 1`.
+    ##   Red with window read exactly: wind of ten strides of 0.02 sums under 0.2, so swan at
+    ##     0.22 had no wind within stride, 2026-12-08.
+    var path = Path(winds: @[0.0])
+    for n in 1..STRIDES_WINDOW:
+      path.winds.add path.winds[^1] + STRIDE
+      let swan = some((straight: Arm.Left, turns: float(n + 1) * STRIDE))
+      checkpoint &"{n} strides, wound {path.winds[^1]}, swan at {swan.get.turns}"
+      check path.atSwan(swan) == some(path.winds[^1])
 
 
   test "at rest every joint is free to move either way":
