@@ -288,14 +288,19 @@ save-exact=true
 //   Cost: each sort of steps names its key, and `−s` is `inverse`; no comparison ignores wrap.
 // Cost model unread: no hot path; each operation is one addition and one remainder (unmeasured).
 
+/** Hold ring size as text that caller set, so each message echoes it unchanged. */
+const TEXT_MODULUS: string = process.env['RING_MODULUS'] ?? '4';
+
+// Refuse ring size that is not decimal digits, since `Number` reads empty text as 0, `1e1` as 10.
+if (!/^[0-9]+$/.test(TEXT_MODULUS)) {
+  throw new TypeError(`Modulus should be integer; got \`${TEXT_MODULUS}\`.`);
+}
+
 /** Count steps of ring; validated below. */
-export const MODULUS: number = Number(process.env['RING_MODULUS'] ?? '4');
+export const MODULUS: number = Number(TEXT_MODULUS);
 
 // Validate ring size within library scope.
 //   Suites enumerate every triple, so 16 keeps them under one second; sample to lift bound.
-if (!Number.isInteger(MODULUS)) {
-  throw new TypeError(`Modulus should be integer; got \`${process.env['RING_MODULUS']}\`.`);
-}
 if (MODULUS < 2 || MODULUS > 16) {
   throw new RangeError(`Modulus should be in range 2..16; got \`${MODULUS}\`.`);
 }

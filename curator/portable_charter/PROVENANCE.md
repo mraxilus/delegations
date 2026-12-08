@@ -226,8 +226,9 @@ Each command of the Worked example then passed.
 - The manifest turns off INP001, S603 and T201 for `tools/`, so the driver that the style asks for
   passes `ruff check`. Verified on 2026-12-07 with ruff 0.17.6: a minimal driver gave those three
   findings, and none once the manifest turned them off.
-- The ring size fails with a message for each reason. Verified on 2026-12-07: `abc` gave the
-  message of an integer, which shows `abc`, and `1` gave the message of the range.
+- The ring size fails with a message for each reason. Its text must be decimal digits, since `int`
+  also reads a sign, spaces and `_`. Verified on 2026-12-08: an empty size, `+4` and `1_0` each
+  gave the message of an integer, which shows the text. `1` gave the message of the range.
 
 **ty checks the types, as the Architect ruled (D6 b of #1170), so a tempting operator takes a
 parameter of type `Never`.** ty does not see a deprecated operator method through its operator. A
@@ -287,8 +288,10 @@ were a guard that skipped each draw, and a `Step` without `valueOf`.
 
 - `tsc` reads `tools/`, so a type error in the driver fails the gate. Verified on 2026-12-07 with
   `tsc` 7.0.2: a driver that gave a string to a number failed with TS2322.
-- The ring size fails with a message for each reason. Verified on 2026-12-07: `abc` threw a
-  `TypeError` that shows `abc`, and `1` threw a `RangeError` that names the range.
+- The ring size fails with a message for each reason. Its text must be decimal digits, since
+  `Number` reads empty text as 0 and `1e1` as 10. Verified on 2026-12-08: an empty size, `0x10`
+  and `1e1` each threw a `TypeError` that shows the text. `1` threw a `RangeError` that names the
+  range.
 
 **`tsc` lets `<` and unary `-` through on objects, so the order and the negation of a value type
 are poisoned at run alone.** `valueOf(): never` throws a message that names each alternative:

@@ -313,11 +313,15 @@ from dataclasses import dataclass
 import os
 from typing import Final, Never
 
-try:
-    MODULUS: Final = int(os.environ.get("RING_MODULUS", "4"))
-    """Count steps of ring; validated below."""
-except ValueError as error:
-    raise ValueError(f"Modulus should be integer; got `{os.environ['RING_MODULUS']}`.") from error
+_TEXT_MODULUS: Final = os.environ.get("RING_MODULUS", "4")
+"""Hold ring size as text that caller set, so each message echoes it unchanged."""
+
+# Refuse ring size that is not decimal digits, since `int` also reads sign, spaces and `_`.
+if not (_TEXT_MODULUS.isascii() and _TEXT_MODULUS.isdigit()):
+    raise ValueError(f"Modulus should be integer; got `{_TEXT_MODULUS}`.")
+
+MODULUS: Final = int(_TEXT_MODULUS)
+"""Count steps of ring; validated below."""
 
 # Validate ring size within library scope.
 #   Suites enumerate every triple, so 16 keeps them under one second; sample to lift bound.
