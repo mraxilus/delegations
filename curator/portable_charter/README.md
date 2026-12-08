@@ -18,8 +18,9 @@ Python and TypeScript examples live only in their style files.
 
 1. Copy `PORTABLE_CHARTER.md` into the root of the new repository, as `AGENTS.md`.
 2. Copy the style file of the language from `styles/` beside it, as `STYLE.md`, as
-   `styles/STYLE_PYTHON.md` for Python. For another language, write a style file with the
-   sections that `PORTABLE_CHARTER.md`, The style file, lists, and add it to `styles/`.
+   `styles/STYLE_PYTHON.md` for Python. Write a style file for another language only when the
+   Architect asks for one. It holds the sections that `PORTABLE_CHARTER.md`, The style file, lists,
+   and goes in `styles/`.
 3. Add `CLAUDE.md` beside them, with the lines `@AGENTS.md` and `@STYLE.md`, for a harness that
    reads `CLAUDE.md`.
 4. Start the delegate. The section "How to start a project" of `AGENTS.md` says what it does
@@ -39,8 +40,8 @@ the ring run as a matrix over `-d:ring.modulus=4` and `-d:ring.modulus=5`.
 
 ## Follow the charter
 
-The core and its styles distil seven root files, which `SOURCES_PORT` in
-`curator/audit/src/provenance.nim` lists. These are the five documents of the charter (duty 1 of
+The core and its styles distil the root files that `SOURCES_PORT` in
+`curator/audit/src/provenance.nim` lists. They are the documents of the charter (duty 1 of
 `CURATOR.md`), `AGENTS.md` and `GLOSSARY.md`. The `Ported` row of `PROVENANCE.md` names the stamp
 of those files that the core last ported. Where any of them changed since, `nim r koch check` gives
 a finding at that row. Then do these steps, on the branch that changed the file:

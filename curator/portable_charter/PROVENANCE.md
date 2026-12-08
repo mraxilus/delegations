@@ -84,10 +84,10 @@ root file, and a finding inside a curator project blocks it (`curator/audit/src/
 change of a root file cannot merge before that branch ports it. `CURATOR.md`, duty 1, binds that
 branch, and `README.md`, Follow the charter, gives the steps.
 
-The stamp reads seven root files whole, which `SOURCES_PORT` in `curator/audit/src/provenance.nim`
-lists. These are the five documents of the charter (`CURATOR.md`, duty 1), `AGENTS.md` and
-`GLOSSARY.md`. Each of them is a source of the core. The five documents say that `PROVENANCE.md`
-never narrates, and `AGENTS.md` alone says it of the whole record. `GLOSSARY.md` alone lists the
+The stamp reads each root file that `SOURCES_PORT` in `curator/audit/src/provenance.nim` lists,
+whole: the documents of the charter (`CURATOR.md`, duty 1), `AGENTS.md` and `GLOSSARY.md`. Each of
+them is a source of the core. The documents of the charter say that `PROVENANCE.md` never
+narrates, and `AGENTS.md` alone says it of the whole record. `GLOSSARY.md` alone lists the
 acronyms that a layman knows.
 
 Sections of process count, because the core carries rules from several of them. Its rules of
@@ -117,25 +117,37 @@ the tests, the commit rules, and the drive of a page where one exists.
 
 Rejected: knoller from a clone of this repository at a fixed commit, and knoller from `PATH`,
 since each needs access that a project can lack. Cost: layout holds by reading alone. Under
-that condition, the probe drifted by 10 findings of knoller, measured with `knoller --check`
-on 2026-12-03.
+that condition, the worked example drifted by 10 findings of knoller, measured with
+`knoller --check` on 2026-12-03.
 
 Two rules of form of the Nim style follow what knoller reads, rather than the wider text of the
 root `STYLE.md`. The count of blank lines holds between two definitions alone, since knoller reads
-no other gap. Import groups keep their order, with no blank line asked between them, since the
-repository splits on that blank line and the probe has none.
+no other gap. Import groups keep their order, with no blank line asked between them. The
+repository splits them on that blank line, and the worked example has none.
 
-**A style file may name the standard formatter of its language, and its output then wins.** The
-Architect ruled this, as D5 a of #1170. A language with a standard formatter, such as Go or Rust,
-would otherwise fight the core at each run of that formatter. The output replaces each rule of
-Article X that the formatter settles, and the rest of the article stands. The gate runs the mode of
-the formatter that only checks, since the formatter comes with the toolchain and needs no network.
+**A style file may name the standard formatter of its language, or one that the Architect chose,
+and its output then wins.** The Architect ruled this, as D5 a of #1170, and chose ruff for Python
+(Python style). A language with a standard formatter, such as Go or Rust, would otherwise fight
+the core at each run of that formatter. The output replaces each rule of Article X that the
+formatter settles, and the rest of the article stands. The gate runs the mode of the formatter
+that only checks, with no network, since the formatter comes with the toolchain or the lock.
 Cost: two projects in two languages can differ in layout.
 
 The Nim style names no formatter, so each rule of Article X holds there. `nimpretty` ships with
 Nim 2.4.2, but it drops one of the two spaces before a trailing doc, which X.9 asks for. Verified
 by a run of `nimpretty` on a copy of `src/ring.nim`, 2026-12-03: it rewrote three lines, each in
 that way.
+
+**A label that trails code takes no capital and no period.** The Architect ruled this, as D2 a of
+[the review of the portable charter (#1238)](https://github.com/mraxilus/delegations/issues/1238).
+The source exempts a citation, a bare name and a table cell, and the checker of this repository
+also passes a label (`curator/knoller/PROVENANCE.md`, Claims). Each worked example writes such a
+label on a loop of its suite, as `` `MODULUS`² pairs ``. Cost: the core states a rule that the root
+text does not.
+
+**The English check of the audit reads the core and each style.** The Architect ruled this, as D3
+a of #1238. A copy has no checker, so its prose rule holds there by reading alone. Here the check
+holds it before each merge (`curator/audit/PROVENANCE.md`, English).
 
 ## Branch and missing network
 
@@ -196,7 +208,7 @@ states the case of each kind again, with that sentence, and each style follows i
   passed, and `darkGreen` and `modulusDefault` failed.
 - A name that Python or a library calls by its spelling keeps that spelling, as `__add__` does.
   pytest collects each method whose name opens with `test`. Verified on 2026-12-05: it collected
-  the five tests of the example, each in `lowerCamelCase`.
+  each test of the example, all in `lowerCamelCase`.
 - Cost: a call of a library keeps the `snake_case` of that library, so a file shows two cases of
   callable. A reader of Python meets a look that PEP 8 does not give.
 - Rejected: the cases of PEP 8, with an exception in the core for Python (D11 b). Rust also
@@ -211,6 +223,13 @@ Verified by hand on 2026-12-07, in a copy outside this repository. A script wrot
 of `styles/STYLE_PYTHON.md` into an empty folder, so the files are the blocks, byte for byte. The
 cache of uv held each package, `.venv` was absent, and each request to the network was refused.
 Each command of the Worked example then passed.
+
+- The manifest turns off INP001, S603 and T201 for `tools/`, so the driver that the style asks for
+  passes `ruff check`. Verified on 2026-12-07 with ruff 0.17.6: a minimal driver gave those three
+  findings, and none once the manifest turned them off.
+- The ring size fails with a message for each reason. Its text must be decimal digits, since `int`
+  also reads a sign, spaces and `_`. Verified on 2026-12-08: an empty size, `+4` and `1_0` each
+  gave the message of an integer, which shows the text. `1` gave the message of the range.
 
 **ty checks the types, as the Architect ruled (D6 b of #1170), so a tempting operator takes a
 parameter of type `Never`.** ty does not see a deprecated operator method through its operator. A
@@ -267,6 +286,13 @@ cache of npm held each package, `node_modules/` was absent, and each request to 
 refused. Each command of the Worked example then passed, and `node --test` reported no failure at
 either size. Two faults put in on purpose each failed the suite at both sizes, on 2026-12-05. They
 were a guard that skipped each draw, and a `Step` without `valueOf`.
+
+- `tsc` reads `tools/`, so a type error in the driver fails the gate. Verified on 2026-12-07 with
+  `tsc` 7.0.2: a driver that gave a string to a number failed with TS2322.
+- The ring size fails with a message for each reason. Its text must be decimal digits, since
+  `Number` reads empty text as 0 and `1e1` as 10. Verified on 2026-12-08: an empty size, `0x10`
+  and `1e1` each threw a `TypeError` that shows the text. `1` threw a `RangeError` that names the
+  range.
 
 **`tsc` lets `<` and unary `-` through on objects, so the order and the negation of a value type
 are poisoned at run alone.** `valueOf(): never` throws a message that names each alternative:
