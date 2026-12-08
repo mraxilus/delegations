@@ -200,6 +200,17 @@ suite "Outlines":
     check prose.fixed == "## Neck round 0.39 -> 0.37,\n##   so torso takes it.\n"
 
 
+  test "backtick run closes at next run of its length, and run left open carries its length":
+    check "a ``b `c` d`` e".quotes == @[2 .. 12]
+    check "a `b` c".quotes == @[2 .. 4]
+    check "x\"q\" `y".quotes == @[1 .. 3, 5 .. 6]  # quote, then run open to end of text
+    check "b`` c".quotes(run = 2) == @[0 .. 2]  # opens inside span of line above
+    check "a ``b".runOpen == 2
+    check "a ``b`` c".runOpen == 0
+    check "b c".runOpen(run = 1) == 1  # carried span runs through line holding no closer
+    check "b`` c".isClosingSpan(2) and not "b` c".isClosingSpan(2)
+
+
   test "comment whose first line stands at even step is commented code, so no outline":
     # Ruling D1 b of #1020 gives step two to doc Nim reads not (below), so step two is code where
     #   its text reads as code (`isCode`), as probe of knoller at `05730d88` found it rewritten;

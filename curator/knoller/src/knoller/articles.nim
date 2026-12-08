@@ -16,7 +16,8 @@
 ##     reads as code (`linesCode` of `claims.nim`): hand comments it with no space after
 ##     marker, and tool with one, as Architect ruled (#980, `D3 a` on commented code). So
 ##     `#func <=(a, b)` names value `a`, never article. Doc Nim reads not, after `#` and two
-##     spaces, holds prose, so its articles report (D1 b of #1020).
+##     spaces, holds prose, so its articles report (D1 b of #1020). Line comment form reads as
+##     code yet holding prose reports, but fixer leaves it, as comment form does (`linesHeld`).
 ##
 ##   Cost: variable named `a` before noun stays article to fixer, as in `scale a vector`; fix
 ##     deletes it, and reading holds that case, which VI.10 asks in backticks anyway.
@@ -127,6 +128,15 @@ func linesCode(source: string): seq[int] =
       if is_code: result.add c.lines[i].line + 1
 
 
+func linesHeld(source: string): seq[int] =
+  ## Read one-based line of each comment line of source whose fix stays for hand, as comment form
+  ##   reads it (`linesHeld` of `claims.nim`): it reads as code yet holds prose, or continues claim
+  ##   of such line.
+  for c in source.comments:
+    for i, is_held in c.linesHeld:
+      if is_held: result.add c.lines[i].line + 1
+
+
 func checkArticles*(path, source: string): seq[Report] =
   ## Report each line whose comments in Nim source hold article (VI.5), commented code aside.
   let code = source.linesCode
@@ -177,11 +187,11 @@ func cutsArticle(source: string): seq[(int, int)] =
 
 
 func fixArticles*(path, source: string): Fix =
-  ## Delete each article `cutsArticle` finds outside commented code, last first, so earlier
-  ##   offsets hold.
+  ## Delete each article `cutsArticle` finds outside commented code and lines whose fix stays for
+  ##   hand (`linesHeld`), last first, so earlier offsets hold.
   let
-    code = source.linesCode
-    cuts = source.cutsArticle.filterIt(source[0 ..< it[0]].count('\n') + 1 notin code)
+    skipped = source.linesCode & source.linesHeld
+    cuts = source.cutsArticle.filterIt(source[0 ..< it[0]].count('\n') + 1 notin skipped)
   result.source = source
   var reported: seq[int]
   for (first, after) in cuts.reversed:
