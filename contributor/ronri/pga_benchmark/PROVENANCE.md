@@ -1103,24 +1103,29 @@ the harness moves it again.
 **A tables or build claim may name `against`**, `pin` or `base`, and pin is its default. Against
 pin, its pristine side is the library at pin, so a claim of a proposal that builds on others bounds
 the whole stack. Against base, its pristine side is the library at pin with the base of the
-candidate applied. The base is every change of the candidate but its own last one. So the claim
-bounds the own change alone, and a tables claim can compare a table that a base adds.
+candidate applied. The base is every change of the candidate but the last, which is its own. So
+the claim bounds its own change alone, and a tables claim can compare a table that a base adds.
 
-P12 needs it. Its bases alone build `import pga` at ×1.24 of pin at cga5d, 262.3 against 210.7
-MiB. At cga6d they build it at ×1.21, 742.5 against 615.6 MiB. Measured by one build of each
-under Nim 2.4.0 on 2026-12-08, on a Xeon of family 6 model 207, with the bases at `cdb3759af`.
+P12 needs it. Against pin, its build claims would read ×1.48 of the peak at cga5d and ×1.50 at
+cga6d, and its bases give most of that. The evaluation of P12 gives its bases 262.3 MiB at cga5d
+and 742.5 MiB at cga6d. One build of pin, as a build claim runs it, gives 210.7 and 615.6 MiB. So
+the bases alone take ×1.24 and ×1.21. Measured under Nim 2.4.0 on 2026-12-08, on a Xeon of family
+6 model 207.
 
 The evaluation copies the base once for each candidate, beside the changed copy. It copies nothing
 where no claim names base. It copies nothing where the base is empty either, as for a change of
-`changes/` or a proposal on no other. The library at pin then serves. The builds of the base take
-caches of their own, apart from those of pin. The page names base where a claim compares against it.
+`changes/` or a proposal on no other. The library at pin then serves.
+
+The builds of the base take caches of their own, apart from those of pin, since each cache takes
+the name of its side. No test holds that name. The page names base where a claim compares against
+it.
 
 Rejected: a base side for each claim kind. A suites, program or count claim reads the changed
 library alone, so it has no pristine side to choose.
 
 Verified by `test_rga4d.nim`, suites `Internal: Proposals`, `Internal: Evaluations` and
 `Internal: Figures`. On a fixture library, the base copy holds the edits of the bases and none of
-the own change. A claim against base reads the cell and the build cost that the own change moves.
+its own change. A claim against base reads the cell and the build cost that its own change moves.
 A claim against pin cannot build the table and the umbrella that the base adds.
 
 The evaluation then checks the claims. The document names the pin and a digest of what it
@@ -1136,11 +1141,13 @@ Verified by hand on 2026-10-24: the laws of P10 ran on a copy of P10 with that f
 `proposals/11-unitize-general/laws.nim` holds the laws of its rule, and `limits.nim` its limits
 over long chains and frames, at rga3d, rga4d, cga4d and cga5d.
 
-`proposals/12-cayley-cells/laws.nim` holds the size, order, equality, `$` and exports of the cell
-of P12 at the nine algebras. A cell of three terms under the conformal metric fails it at cga3d,
-and a cell of one term stops the build. A `delete` that keeps the term of a freed slot fails it at
-rga2d. Verified by hand on 2026-12-08 on its base, with the other faults that the Evidence of P12
-names.
+`proposals/12-cayley-cells/laws.nim` holds the size, equality, `$` and exports of the cell of P12
+at the nine algebras. It holds the order of the rest after a `delete` at the conformal algebras
+alone, since a rigid cell holds one term. The program claim of P12 runs it at the nine algebras,
+and the evaluation of 2026-12-08 holds it. A cell of three terms under the conformal metric fails
+it at cga3d, and a cell of one term there stops the build at cga3d. A `delete` that keeps the term
+of a freed slot fails it at rga2d and cga3d. Verified by hand under Nim 2.4.0 on 2026-12-08 on its
+base, with the other faults that the Evidence of P12 names.
 
 A basis-set form of P04 that reaches no basis returns the type of no bases. At each type and pair
 that they sweep, its laws hold each value to the library, which gives zero there. They hold each
