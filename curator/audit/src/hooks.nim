@@ -21,8 +21,8 @@
 ##     symbols, table of waits out of shape, or no median and range of prediction of time of
 ##     background call of turn (#1214);
 ##     `start` prints role, read order, each finding of drift, headings of record branch works
-##     on, and carried list; `prompt` reads each message of Architect; `push` and `msg` serve
-##     git hooks.
+##     on, and carried list, and reads checkout detached at commit of `main` as curator root
+##     (#1246); `prompt` reads each message of Architect; `push` and `msg` serve git hooks.
 ##   Each finding hook names prints in line form of renderer, help last (`toLine`), so reader of
 ##     hook, model or person, gets remedy too (ruling 7197275206 of #1002).
 ##   `path` and `edit` judge file inside repository alone: file outside it reaches no commit,
@@ -3757,36 +3757,60 @@ func checkMessage*(
   result.add checkCommitRecord(subject, staged)
 
 
-func pathRecord*(branch: string): string =
+func parseBranchStart(branch: string; is_detached_main: bool): Option[Branch] =
+  ## Parse branch whose role `start` gives: curator root where checkout is detached at commit of
+  ##   `main`, as root curator keeps it (CURATOR.md, Branch and commits); else branch as grammar
+  ##   reads it.
+  ##   Cost: coordinator, or fresh clone, detached at `main` reads as curator root too; role line
+  ##     of `start` sends delegate whose opening prompt names other role to that prompt.
+  if is_detached_main: some(Branch(role: Role.Curator)) else: branch.parseBranch
+
+
+func pathRecord*(branch: string; is_detached_main = false): string =
   ## Read path of record branch works on: its project's, or audit's on curator root branch,
   ##   whose work is checker and charter; empty outside grammar.
-  let parsed = branch.parseBranch
+  ##   Checkout detached at `main` reads as curator root (`parseBranchStart`).
+  let parsed = parseBranchStart(branch, is_detached_main)
   if parsed.isNone: return ""
   case parsed.get.role
   of Role.Curator: DIRECTORY_DRIVER & "/" & FILE_RECORD
   of Role.CuratorProject, Role.Contributor: parsed.get.prefix & FILE_RECORD
 
 
-func pathPrompt*(branch: string): string =
+func pathPrompt*(branch: string; is_detached_main = false): string =
   ## Read path of file of role branch names, whose reading order `start` prints; empty outside
   ##   grammar.
   ##   Curator root and one curator project read CURATOR.md, and contributor CONTRIBUTOR.md.
+  ##   Checkout detached at `main` reads as curator root (`parseBranchStart`).
   ##   Coordinator holds no branch, so it reads as branch outside grammar and gets no reading
-  ##     order until its trial, as Architect ruled on #891.
-  let parsed = branch.parseBranch
+  ##     order until its trial, as Architect ruled on #891; detached at `main`, role line sends
+  ##     it to its own prompt.
+  let parsed = parseBranchStart(branch, is_detached_main)
   if parsed.isNone: return ""
   case parsed.get.role
   of Role.Curator, Role.CuratorProject: "CURATOR.md"
   of Role.Contributor: "CONTRIBUTOR.md"
 
 
-proc readPrompt*(root, branch: string): string =
+proc readPrompt*(root, branch: string; is_detached_main = false): string =
   ## Read text of file of role branch names (`pathPrompt`), as `start` passes it to
   ##   `contextStart`; empty outside grammar, or where root holds no such file.
   ##   Read lives here and not in koch, since no suite runs `main` of koch, and suite reads it
   ##     over scratch root.
-  let path = branch.pathPrompt
+  let path = pathPrompt(branch, is_detached_main)
   if path.len > 0 and fileExists(root / path): readFile(root / path) else: ""
+
+
+proc isDetachedMain*(root: string): bool =
+  ## Decide whether checkout is detached at commit `origin/main` holds, as root curator keeps its
+  ##   primary checkout (CURATOR.md, Branch and commits).
+  ##   Older commit of `main` counts, so checkout stays on it once fetch of `start` moves `main`.
+  ##   Git that fails, or reads either commit as none, decides false, so start keeps warning.
+  try:
+    if fieldsGit(root, ["rev-parse", "--abbrev-ref", "HEAD"])[0].strip != "HEAD": return false
+    discard fieldsGit(root, ["merge-base", "--is-ancestor", "HEAD", "origin/" & MAIN])
+    true
+  except IOError: false
 
 
 func valueMatter(text, key: string): string =
@@ -3837,9 +3861,12 @@ func contextStart*(
   drift: seq[Finding];
   lags: openArray[string] = [];
   rates: openArray[string] = [];
+  is_detached_main = false;
 ): string =
   ## Compose text `start` adds to context: role, read order, grammar warning, drift, commits of
   ##   lock that lag `main`, headings of record, list.
+  ##   Checkout detached at commit of `main` reads as curator root (`parseBranchStart`), so root
+  ##     curator gets its read order at each compaction (#1246); detached elsewhere, it warns.
   ##   Prompt is text of file `pathPrompt` names; empty outside grammar. Read order is its section
   ##     under `HEADING_READ`, whole, so list lives in file of role alone. Line naming file opens
   ##     it, since item `This file to the end` names no file out of its document.
@@ -3850,18 +3877,26 @@ func contextStart*(
   ##     Toolchain).
   ##   Rates are lines `linesBase` of `claims_scores.nim` renders from logs of claims: past
   ##     figures of each kind, as base rate (GUIDE.md, Prediction, critic and reflection).
-  ##   Record is text of file `pathRecord` names; empty where branch has none yet. Delegate
-  ##     reads its headings, then each section work touches, and Open questions (GUIDE.md); line
-  ##     each heading opens on lets it read that section alone.
-  let parsed = branch.parseBranch
+  ##   Record is text of file `pathRecord` names; empty where branch has none yet, and unread
+  ##     where branch names no record. Delegate reads its headings, then each section work
+  ##     touches, and Open questions (GUIDE.md); line each heading opens on lets it read that
+  ##     section alone.
+  let
+    parsed = parseBranchStart(branch, is_detached_main)
+    path_record = pathRecord(branch, is_detached_main)
   var lines: seq[string]
   if parsed.isNone:
     lines.add "Branch `" & branch & "` is outside grammar; push to `curator/<name>`, " &
       "`curator/<project>/<name>` or `contributor/<domain>/<project>/<name>` (AGENTS.md)."
+  elif is_detached_main:
+    lines.add "Role: " & parsed.get.nameRole & ", on checkout detached at commit of `main`, as " &
+      "root curator keeps it (CURATOR.md, Branch and commits); delegate whose opening prompt " &
+      "names other role follows that prompt."
   else:
     lines.add "Role: " & parsed.get.nameRole & ", on branch `" & branch & "`."
+  if parsed.isSome:
     lines.add ""
-    lines.add "Read first, from `" & branch.pathPrompt & "`:"
+    lines.add "Read first, from `" & pathPrompt(branch, is_detached_main) & "`:"
     lines.add prompt.section(HEADING_READ).strip
     lines.add ""
   if drift.len > 0:
@@ -3875,11 +3910,10 @@ func contextStart*(
     for line in rates: lines.add "  " & line
   lines.add "Turn that pushed or posted ends with `" & HEADING_SIGNOFF & "` once done, " &
     "blocked or waiting, else with line `" & LABEL_WORKING & "` (GUIDE.md, Output contract)."
-  if record.len > 0:
+  if record.len > 0 and path_record.len > 0:
     lines.add ""
-    lines.add "Record `" & branch.pathRecord & "`: read each section that your work touches, " &
-      "and Open questions, from line where its heading opens (GUIDE.md, How to build on a " &
-      "project)."
+    lines.add "Record `" & path_record & "`: read each section that your work touches, and " &
+      "Open questions, from line where its heading opens (GUIDE.md, How to build on a project)."
     var line = 1
     for part in record.sections:
       if part.heading.len > 0: lines.add $line & ": " & part.heading
