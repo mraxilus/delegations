@@ -6,9 +6,12 @@
 {.experimental: "strictFuncs".}
 
 import std/[options, random, sequtils, strutils, unittest]
+from std/unicode import runeLen
 
 import ../../src/browser/editor
 import ../../src/ricysoho/[grammar, layers, places, prose, selmaho]
+from ../../src/ricysoho/lists/cmavo import LIST_CMAVO
+from ../../src/ricysoho/names import namePlace
 from ../../src/ricysoho/tanru import Reading, Refusal, readWord
 
 
@@ -33,6 +36,29 @@ const  # lo stodi pe le cipra pe le papri
   COUNT_SCROLL = 1000  ## lo klani be lo cunso stuzi poi le cipra cu cipra ke'a
   COUNT_SCROLLED_LEAST = 300
     ## lo traji cmalu klani be lo cunso stuzi poi le papri cu muvdu ke'a to `IX.3` toi
+  GLOSSES_SPLIT = ["we, not you", "beef, steak, beefsteak", "carrier; waiter; porter (etc.)",
+      "nursery; growth/colony of germs", "see", " big ", ""]
+    ## lo glico selci'a pe `lujvo.txt` .e `cmavo.txt` .e `gismu.txt` poi ka'e vasru su'o re smuni
+  DEFINITION_PU = "time tense relation/direction: did [selbri]; before/prior to [sumti]; " &
+      "default past tense"
+    ## le smuni be zo pu ne'i `cmavo.txt`
+  DEFINITION_CA = "time tense relation/direction: is [selbri]; during/simultaneous with [sumti]; " &
+      "present tense"
+    ## le smuni be zo ca ne'i `cmavo.txt`
+  DEFINITION_BA = "time tense relation/direction: will [selbri]; after [sumti]; " &
+      "default future tense"
+    ## le smuni be zo ba ne'i `cmavo.txt`
+  DEFINITION_ROI = "quantified tense; defaults to time tense"
+    ## le smuni be zo roi ne'i `cmavo.txt` poi cmene no temci
+    ##   .i le romoi pagbu be ri cu fanmo fi `tense` ji'a
+  DEFINITION_TIHU = "tcika modal, 1st place (for letters)              " &
+      "associated with time ... ; attach time stamp"
+    ## le smuni be zo ti'u ne'i `cmavo.txt`
+  DEFINITION_DOHE = "elliptical/unspecified modal"
+    ## le smuni be zo do'e ne'i `cmavo.txt` poi cmene no brivla
+  ABSTRACTORS_COUNT = 12
+    ## lo klani be lo cmavo be `NU` ne'i `cmavo.txt` .e lo cmene poi le jatna cu cuxna ke'a
+    ##     to `#1256` toi
 
 
 func readOrdinal(text: string): Option[int] =
@@ -380,3 +406,104 @@ suite "Internal: Editor":
     check ariaKeys(Action.Palette) == "/"
     check toLanguage("jbo") == Language.Lojban
     check toLanguage("en") == Language.English
+
+  test "First gloss stops at first comma or semicolon of gloss, and gloss with one meaning stays":
+    check glossFirst("tomorrow, the next day") == "tomorrow"
+    check glossFirst("nursery; growth/colony of germs") == "nursery"
+    check glossFirst("see") == "see"
+    check glossFirst("") == ""
+    for gloss in GLOSSES_SPLIT:
+      let first = glossFirst(gloss)
+      checkpoint gloss
+      check ',' notin first and ';' notin first and gloss.strip.startsWith(first)
+      check first == first.strip
+
+  test "Dots mark each place of selbri in order, and arity takes most of names, SE and sumti":
+    check arity("klama", [], [1]) == 5
+    check arity("viska", [], [1, 2]) == 3
+    check arity("prami", [5], []) == 5  # zo prami cu ponse re cmene po'o
+    check arity("bavlamdei", [], [2]) == 2  # pa lujvo poi ponse no cmene
+    check arity("bavlamdei", [], []) == 0
+    check dots(3, [1, 2]) == "●●○"
+    check dots(5, [3]) == "○○●○○"
+    check dots(0, []) == ""
+    for count in 0..PLACE_MOST:
+      for filled in [@[1], @[2, 3], @[1, 3, 5], @[count], @[]]:
+        let shown = dots(count, filled)
+        checkpoint $count & " " & $filled
+        check shown.runeLen == count
+        check shown.count(DOT_FILLED) == filled.countIt(it in 1..count)
+        check shown.count(DOT_UNSAID) == count - filled.countIt(it in 1..count)
+
+  test "Spelled places give dot, number and name of each place, and drop names by level":
+    check placesSpelled(Language.English, "viska", @[], 3, [1, 2], Spelling.Whole) ==
+        "● x1 seer ● x2 seen thing ○ x3 conditions"
+    check placesSpelled(Language.English, "viska", @[], 3, [1, 2], Spelling.Unsaid) ==
+        "● x1 ● x2 ○ x3 conditions"
+    check placesSpelled(Language.English, "viska", @[], 3, [1, 2], Spelling.Numbers) ==
+        "● x1 ● x2 ○ x3"
+    check placesSpelled(Language.English, "klama", @[2], 5, [1, 2], Spelling.Whole) ==
+        "● x1 destination ● x2 goer ○ x3 origin ○ x4 route ○ x5 means"
+    check placesSpelled(Language.English, "klama", @[3], 5, [1, 2], Spelling.Unsaid) ==
+        "● x1 ● x2 ○ x3 goer ○ x4 route ○ x5 means"
+    check placesSpelled(Language.Lojban, "klama", @[], 5, [1, 3], Spelling.Unsaid) ==
+        "● x1 ○ x2 le se klama ● x3 ○ x4 le ve klama ○ x5 le xe klama"
+    check placesSpelled(Language.English, "bavlamdei", @[], 2, [2], Spelling.Whole) == "○ x1 ● x2"
+    check placesSpelled(Language.English, "viska", @[], 0, [], Spelling.Whole) == ""
+    for language in Language:
+      for count in 0..PLACE_MOST:
+        let filled = toSeq(1..count).filterIt(it mod 2 == 0)
+        var last = high(int)
+        for spelling in Spelling:
+          let spelled = placesSpelled(language, "klama", @[], count, filled, spelling)
+          checkpoint $language & " " & $count & " " & $spelling
+          check spelled.count(DOT_FILLED) == filled.len
+          check spelled.count(DOT_UNSAID) == count - filled.len
+          check spelled.runeLen <= last
+          last = spelled.runeLen
+        let numbers = toSeq(1..count).mapIt(
+            (if it in filled: DOT_FILLED else: DOT_UNSAID) & " " & numbered(it))
+        check placesSpelled(language, "klama", @[], count, filled, Spelling.Numbers) ==
+            numbers.join(" ")
+
+  test "Tense names past, present or future from definition of pu, ca or ba, and no other":
+    check tense(DEFINITION_PU) == some("past")
+    check tense(DEFINITION_CA) == some("present")
+    check tense(DEFINITION_BA) == some("future")
+    check tense(DEFINITION_ROI).isNone
+    check tense(DEFINITION_TIHU).isNone
+    check tense("").isNone
+
+  test "BAI names its brivla and place from definition, and SE word names place it converts":
+    check placeModal(DEFINITION_TIHU) == some(("tcika", 1))
+    check placeModal(DEFINITION_DOHE).isNone
+    check placeModal(DEFINITION_PU).isNone
+    check placeModal("").isNone
+    check conversion("se") == some(2)
+    check conversion("te") == some(3)
+    check conversion("xe") == some(5)
+    check conversion("pi'o").isNone
+    check conversion("").isNone
+    check namePlace("pilno", 1.toPlace(@[conversion("se").get])) == some("tool")
+    check namePlace("tcika", 1.toPlace(@[])) == some("time of day")
+
+  test "Each abstractor of NU names its kind as Architect chose, and no other word does":
+    var nouns: seq[string]
+    for entry in LIST_CMAVO:
+      let noun = nounAbstraction(entry.word)
+      checkpoint entry.word
+      check noun.isSome == (entry.selmaho == Selmaho.Nu)
+      if noun.isSome: nouns.add noun.get
+    check nouns.len == ABSTRACTORS_COUNT
+    check nouns.deduplicate.len == nouns.len
+    check nounAbstraction("nu") == some("event")
+    check nounAbstraction("du'u") == some("fact")
+    check nounAbstraction("su'u") == some("abstraction")
+
+  test "Sentence is question where a gloss asks, else command where ko stands, else claim":
+    check mood(["true-false ?", "you", "come"]) == Mood.Question
+    check mood(["imperative", "come"]) == Mood.Command
+    check mood(["imperative", "come", "sumti ?"]) == Mood.Question
+    check mood(["I", "come"]) == Mood.Claim
+    check mood([]) == Mood.Claim
+    check [$Mood.Claim, $Mood.Question, $Mood.Command] == ["claim", "question", "command"]
