@@ -181,8 +181,8 @@ doc of the type there names the pair the homogeneous scalar, and no longer dual 
 - **Callers of `|⊘`.** No function of the library calls it, except its alias `normRadius`. Two
   tests do: the test of (4.45), and P04's test of typed norms. The catalogue of this project
   measures `|⊘`, and the bench folds the value of an `Option` where it has one.
-- **Time of the radius norm.** In the evaluation, `|⊘` takes 15.59 ns at cga4d against 4.79 ns at
-  pin, and 20.56 ns at cga5d against 9.52 ns. The median of the paired ratios is ×3.3 at cga4d and
+- **Time of the radius norm.** In the evaluation, `|⊘` takes 15.02 ns at cga4d against 4.87 ns at
+  pin, and 20.97 ns at cga5d against 9.25 ns. The median of the paired ratios is ×3.1 at cga4d and
   ×2.2 at cga5d. In the change, the root of the pair takes a `hypot`, a float root, a divide and 2
   tests on each path, where pin takes one float root. In return its share of NaN falls from 0.53
   to 0 at cga4d, and from 0.50 to 0 at cga5d. The evaluation ran on 2026-12-08, on a Xeon of family
