@@ -181,11 +181,12 @@ doc of the type there names the pair the homogeneous scalar, and no longer dual 
 - **Callers of `|⊘`.** No function of the library calls it, except its alias `normRadius`. Two
   tests do: the test of (4.45), and P04's test of typed norms. The catalogue of this project
   measures `|⊘`, and the bench folds the value of an `Option` where it has one.
-- **Time of the radius norm.** In the evaluation, `|⊘` takes 10.96 ns at cga4d against 3.30 ns at
-  pin, and 16.49 ns at cga5d against 7.06 ns. The median of the paired ratios is ×3.4 at cga4d and
-  ×2.3 at cga5d. There the root of the pair takes a `hypot`, a float root, a divide and 2 tests on
-  each path. Pin takes one float root. In return its share of NaN falls from 0.53 to 0 at cga4d,
-  and from 0.50 to 0 at cga5d.
+- **Time of the radius norm.** In the evaluation, `|⊘` takes 15.59 ns at cga4d against 4.79 ns at
+  pin, and 20.56 ns at cga5d against 9.52 ns. The median of the paired ratios is ×3.3 at cga4d and
+  ×2.2 at cga5d. In the change, the root of the pair takes a `hypot`, a float root, a divide and 2
+  tests on each path. Pin takes one float root. In return its share of NaN falls from 0.53 to 0 at
+  cga4d, and from 0.50 to 0 at cga5d. The evaluation ran on 2026-12-08, on a Xeon of family 6 model
+  207 at 2.10 GHz.
 - **An unwrap where a root always exists.** At cga4d and cga5d the root is never none, yet the
   caller unwraps it, since each function has one type in every algebra.
 - **Split-complex root.** At cga3d and cga6d no pair squares to a negative value under ⟇. So there
@@ -326,7 +327,7 @@ A copy whose power multiplies on each clear bit of n fails (3.25) at rga4d, for 
 copy whose hyperbolic sine takes −ε² fails its series under ⟇ at cga4d, for 1𝟏. Both ran on
 2026-12-08.
 
-The laws hold at each of the nine algebras in the evaluation of 2026-12-06. The table comes from a
+The laws hold at each of the nine algebras in the evaluation of 2026-12-08. The table comes from a
 run of `laws.nim` at library commit `7ef9f4d`, on 2026-11-29. It ran on `linux amd64, 4 cores`, a
 Xeon of family 6 model 173. It counts the pairs with a root, of 4 114. It also counts the
 multivectors whose 𝐦 ∘ 𝐦 is negative, of 4 096, where the float root of pin is NaN. For each of
