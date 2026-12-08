@@ -31,8 +31,8 @@ import ../simulation/[answers, body, hold, limb, read, rig, rigid, vector, walk]
 from ../simulation/engine import nil
 from ../simulation/plan import Path, STRIDE
 from ../simulation/rigid {.all.} import edgeWall, inertiaUpper, SLOPE_SEAM
-from ../simulation/walk {.all.} import atSwan, cut
 from ../simulation/shoulder import edge, edgeMen, GIVE_EDGE, Polar, SPAN_ADULTS, toPolar
+from ../simulation/walk {.all.} import atSwan, cut
 import ../src/dance_ontology/measure
 
 
@@ -86,7 +86,8 @@ const
   STEPS_WALKED = 15
     ## Count steps walk law walks to, each count in turn: ten to fourteen steps sum under bound
     ##   each is asked as, 2026-12-08.
-  STRIDES_WINDOW = 125  ## Count strides swan's window law winds to, each count in turn: `MOST`.
+  STRIDES_WINDOW = int(round(MOST / STRIDE))
+    ## Count strides swan's window law winds to, each count in turn: `MOST`.
   TWINS_SWEPT = 1  ## Count pairs of `SWEEPS` that are each other's mirror twin: shake, and left
                    ##   to right as far.
   WEDGE_READ = 0.05
@@ -169,8 +170,8 @@ func asked(key: string): StillAsked =
   raiseAssert "No still asked by that key; got `" & key & "`."
 
 func carried(walk: Walk): Turns =
-  ## Measure how far this walk went, counting one that never stopped as further than any
-  ##   that did: bound of empty set either side.
+  ## Measure how far this walk went, ranking one that never stopped over any that did (`Inf`),
+  ##   and one with no rest under all, as bound of empty set (`-Inf`).
   if not walk.found_rest: Turns(-Inf) elif walk.is_stopped: walk.at else: Turns(Inf)
 
 func carried(walk: Way | Walked | Went): Turns =
@@ -730,7 +731,8 @@ suite "Internal: Two dancers in rigid body engine":
       let twin = twinAnswering(question.links, 1'turns, false)
       if question.is_raw or not twin.is_reflected: continue
       for other in SWEEPS:
-        if other.band != question.band or not (other.most =~ question.most) or
+        # Exact: one ask, as `SWEEPS` spells it.
+        if other.band != question.band or float(other.most) != float(question.most) or
             other.links.len != twin.links.len: continue
         var is_same = true
         for k in 0..<other.links.len:
