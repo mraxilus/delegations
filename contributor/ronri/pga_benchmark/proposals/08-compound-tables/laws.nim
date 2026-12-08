@@ -162,7 +162,8 @@ proc main(): int =
   var held_forms, held_aliases = 0
   holdForms(held_forms)
   holdAliases(held_aliases)
-  echo "compound-tables: typed forms hold at ", held_forms, " types, aliases at ", held_aliases
+  echo "compound-tables: typed forms hold at ", held_forms, " pairs of operator and type, ",
+    "aliases at ", held_aliases
   echo "compound-tables: laws hold at ", DIMENSIONS, "D, conformal ", IS_CONFORMAL
   0
 
