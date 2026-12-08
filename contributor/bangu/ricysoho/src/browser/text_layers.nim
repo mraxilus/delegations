@@ -514,7 +514,9 @@ proc placeNames(model: Model): seq[cstring] =
         continue
       # le namcu .e le cmene be le stuzi cu zvati re linji to `#1186` toi
       #   .i se ki'u bo le cmene be le stuzi cu se jarco pa roi ne'i pa linji be lo linji
-      shown[tag.get].add numbered(found.position)
+      # pa tcita cu jarco ro namcu pa roi po'o to `D1 b` pe `#1186` toi
+      #   .i se ki'u bo zo fa cu jarco `x1` ne'i lu fa mi klama gi'e citka li'u
+      if numbered(found.position) notin shown[tag.get]: shown[tag.get].add numbered(found.position)
       let word = called(LANGUAGE_SHOWN, found.place, spoken, found.placeName)
       if word.isSome: shown[bar.get].add word.get
     # pa sumti poi lidne pa valsi be `COI` .a `DOI` cu cmene le se tavla to `CLL 6.64` toi
