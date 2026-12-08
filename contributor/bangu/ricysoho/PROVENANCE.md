@@ -3859,9 +3859,9 @@ ni'o **ro linji cu jarco pa selci'a ja'i le klesi be vo'a to `#1256` toi**
   .i le se cuxna selbri .e le se cuxna bridi cu jarco ro stuzi pa roi ta'i le sinxa .e le namcu
       .e le cmene mu'u `● x1 seer ○ x3 conditions` Verified by `suites/test_editor.nim`.
   .i le bridi cu go'i ji'a va'o lo nu ri mapti le linji be vo'a po'o
-  .i lo cmene be lo culno stuzi cu se vimcu pu lo drata va'o lo nu le linji cu cmalu
-  .i va'o lo nu no cmene cu mapti kei le bridi cu jarco le sinxa po'o to `#1256D4` toi
-      Verified by `browser/suite_editor.nim`.
+  .i va'o lo nu le linji cu cmalu kei ro culno stuzi cu jarco le sinxa po'o to `#1256D4` toi
+  .i ro sinxa po'o cu jorne mu'u `see ●● ○ x3 conditions` Verified by `browser/suite_editor.nim`.
+  .i va'o lo nu no cmene cu mapti kei le bridi cu jarco le sinxa po'o mu'u `see ●●○`
   .i zo pu .a zo ca .a zo ba poi tcita no sumti cu jarco le temci poi le smuni be ri cu cmene ke'a
   .i le sumti be pa cmavo be `BAI` cu jarco le stuzi poi le smuni be le cmavo cu cmene ke'a
       Verified by `suites/test_meanings.nim`.
@@ -3896,7 +3896,7 @@ ni'o ro le lertai cu seljva `SIL Open Font License 1.1` to lo vreji pe `pga_visu
 
 ni'o ro lertai poi le papri cu cusku ke'a selci'a le crepu fi pa datnyvei pe vo'a ge'u zi'e noi
     selcme lo snina'u pe ke'a
-  .i ca `d134597` `found.json` pe `koch drive` cu liste no lerfu poi no lertai cu vasru ke'a
+  .i ca `992c196` `found.json` pe `koch drive` cu liste no lerfu poi no lertai cu vasru ke'a
 
 ni'o **le papri cu se gubgau
   .i `README` cusku `URL` pe le papri**
