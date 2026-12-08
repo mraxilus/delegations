@@ -907,13 +907,13 @@ passes, because a push to it is a merge that the Architect approved.
 - Verified by `suites/test_scope.nim` over each branch form and rejected forms. `test_domains.nim`
   covers the rejected forms of the branch grammar.
 
-**Once its work is clean, a contributor rests on `contributor/<domain>/<project>`, and a delegate of
-a curator project on `curator` (#1248).** `parseBranchRole` reads the name of a contributor for
-`start` and the sign-off check, and each other hook refuses work on both. `start` alone reads
-`curator`, so its delegate gets the audit record. It signs as `curator/<project>`, since the
-sign-off check reads no role there. Cost: git holds no branch beside one under it, as `curator`
-beside `curator/x`, and rows of claims there reach no log. Verified by `suites/test_domains.nim` and
-`suites/test_hooks.nim`.
+**Once its work is clean, a delegate rests on its role string (#1248):** `curator`,
+`curator/<project>` or `contributor/<domain>/<project>`. `parseBranchRole` reads each for `start`
+and the sign-off check, and each other hook refuses work there. `PROJECTS_CURATOR` tells
+`curator/<project>` from a work branch of the root curator, and the layout check holds it to the
+folders. Cost: git holds no branch beside one under it, as `curator` beside `curator/x`, and rows of
+claims there reach no log. The root curator leaves `curator` by a detach and a delete, since it
+works in worktrees. Verified by `suites/test_domains.nim`, `test_hooks.nim` and `test_layout.nim`.
 
 **The reach of a curator into a contributor project stops at its records.** Under
 `contributor/`, the only writable paths on a curator branch are `README.md`, `PROVENANCE.md`
@@ -3880,7 +3880,7 @@ rule line that opens the work on #844. The work opens with that line, `---`, and
 refuses work before the context, a state before the summary, and a block with no rule line.
 
 - The role line gives the role string, then the word `branch` and the last part of the branch. A
-  rest branch of a contributor gives its project. No other branch outside the grammar fixes a role.
+  rest branch gives the last part of its role. No other branch outside the grammar fixes a role.
 - The state opens with `done`, `waiting` or `blocked`, and it is `blocked` exactly when a
   decision blocks this delegate. Then the line gives the short head and `pushed` or
   `not pushed`, and nothing more. The bold line of each pull request gives its state and its run.
