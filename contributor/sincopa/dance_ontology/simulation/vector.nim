@@ -37,7 +37,7 @@ const
     ##   Cross of unit directions rounds to some 1e-16, so axis across them keeps ten digits.
   LENGTH_LEAST = 1e-12  ## Bound metres under which vector has no direction, so `unit` gives nought.
   DENOMINATOR_PARALLEL = 1e-12
-    ## Bound `|a|²|b|² - (a·b)²` of two segments, in metres to fourth, under which they run parallel.
+    ## Bound `|a|²|b|² - (a·b)²` of two segments, metres to fourth, under which they run parallel.
   FACE_LEAST = 1e-12
     ## Bound square metres of face under which `linkedBy` reads four ends as one plane.
 
