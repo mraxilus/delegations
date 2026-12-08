@@ -1508,8 +1508,26 @@ proc runSuite() {.async.} =
       "row of word in text names sentence, phrase and place"
   input.keyed("Enter", "Enter", false, false)
   expectThat chosenKey() == "w" & $looked, "Enter on word opens card of word in text"
+  expectThat pressed("#palette-open"), "button opens palette for letters in order"
+  input.searched("klm")
+  expectThat shown("#palette-list .word .title") == "klama",
+      "letters of search in order find word, as Architect chose in #1245"
+  input.searched("come")
+  expectThat shown("#palette-list .word .title") == "klama", "English gloss finds its word"
+  input.searched("a")
+  expectThat queryAll("#palette-list .word").len == WORDS_FOUND_MOST,
+      "search that many words match lists only best of them"
+  input.searched("glsundr")
+  expectThat shown("#palette-list [role=option] > span:first-child") ==
+      CAPTIONS[Caption.ShowGlosses][Language.English] and
+      shown("#palette-list .grp") == CAPTIONS[Caption.Show][Language.English],
+      "letters in order of command name find command before words"
+  input.keyed("Escape", "Escape", false, false)
   expectThat pressed("#palette-open"), "button opens palette again"
   input.searched("explain")
+  expectThat shownAll("#palette-list .grp") == @[CAPTIONS[Caption.Text][Language.English],
+      CAPTIONS[Caption.WordGroup][Language.English]],
+      "command whose name holds search comes before word whose gloss holds it"
   input.keyed("Enter", "Enter", false, false)
   expectThat chosenKey().startsWith("b"), "explain opens card of sentence that holds word"
   expectThat pressed("#palette-open"), "button opens palette for copy"
