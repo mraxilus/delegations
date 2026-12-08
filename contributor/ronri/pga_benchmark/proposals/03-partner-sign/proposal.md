@@ -140,9 +140,9 @@ Xeon at 2.10GHz, with Nim 2.4.0, at commit `034a84a40`:
 The bench inlines the partner into the loop of its measurand. So a call that does not inline can
 pay another cost, and no figure here measures that call.
 
-With the check, the partner runs at ×0.465 of pin at cga5d and at ×0.43 at cga4d. The evaluation
-before it, on the same machine, read ×0.474 and ×0.39, so one evaluation spreads by about a tenth
-at cga4d.
+With the check, the partner runs at ×0.47 of pin at cga5d and at ×0.39 at cga4d. Another
+evaluation of the same library, on the same machine, read ×0.465 and ×0.43. So one evaluation
+spreads by about a tenth at cga4d.
 
 Two calls at cga5d show the change before and after. Before is this proposal as `main` holds it,
 on the same stack of P14, P04, P01 and P08:
