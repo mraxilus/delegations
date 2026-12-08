@@ -138,8 +138,8 @@ table and the sentence. The caller prints them in that order, as `joined` of kno
 
 **Each need of ricysoho is an optional part of a finding, in the style of the core.** The
 Architect ruled it on 2026-11-30, on #1016. The core is the form of knoller, as this renderer
-prints it. A finding that holds none of the new parts prints exactly as before. Two more needs of
-that ruling wait for a later step: the message as a key of a catalog, and the identity of a card.
+prints it. A finding that holds none of the new parts prints exactly as before. One more need of
+that ruling waits for a later step: the message as a key of a catalog.
 
 - Verified by `suites/test_report.nim`: both examples of the ruling, line for line, with color
   aside. Each earlier case of the suite keeps its text.
@@ -229,6 +229,20 @@ as after a path.
   too, the name shows nowhere.
 - Verified by `suites/test_report.nim`: the location in both forms, a path beside a name, the
   sentence, and the row.
+
+**A finding can hold an identity, which the line form prints after its message.** `identity`
+holds a hash that the caller gives. A log then drops a duplicate, and a page keeps a card in place
+as the text grows. The ruling makes it a hash of the rule, the part, the offset in that part, and
+`actual`.
+
+- The terminal form shows none, since a person reads no hash. The short text leaves it out, since
+  it names the finding and is no part of its message.
+- The caller hashes the parts, as it counts the line and the column, by ruling D1 a of #1236.
+- Rejected: crier hashes the parts. Only ricysoho holds a part and an offset now, so a helper
+  would serve one tool.
+- Cost: each tool hashes its own parts, so two tools can form an identity in two ways.
+- Verified by `suites/test_report.nim`: the key in the line form, its quote, no key where empty,
+  the terminal form in both modes, and the short text.
 
 ## Open questions
 
