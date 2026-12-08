@@ -8,7 +8,11 @@ generated tables, read in a chain, and its sign reads no grade.
 A mixed grade has no defined partner, and the sign of the tables is exact for one grade alone.
 So under assertions, the partner scans the grade of its operand. Where the operand has more than
 one grade, the partner stops with a message that shows the operand (D4 a). A build without
-assertions does no scan.
+assertions does no scan, and there a mixed operand gets a value that means nothing.
+
+The message prints the operand, so the partner calls `$` on the path where the check fails. A
+count of the emitted C folds each callee, so the count of the partner under assertions holds that
+`$` too, although it runs only on a stop.
 
 P04 gives the partner a typed form for each basis-set type. Here that form reads the same two
 tables, through typed forms of the two steps. The typed steps stay private, as the whole steps
@@ -198,6 +202,7 @@ call that is the operand of a second call, and the variable takes no such fill.
     ## Get partner of multivector, i.e. (-1)^(grade(𝐦)+1) (𝐦☆)⊡ ∨ 𝐦⊟.
     ##   Sign follows grade of each term, so operand must have single grade.
     ##   Mixed grade has no defined partner; assertions stop on it, at cost of one grade scan.
+    ##   Without assertions, mixed grade gets value with no meaning.
     when compileOption("assertions"):
       doAssert not m.isMixed, "Partner requires multivector of single grade; got `" & $m & "`."
     var container {.noinit.} = partnerContainer(m)  # Compiler zero-fills nested call result.
@@ -305,6 +310,7 @@ when IS_CONFORMAL:
   func `⊛`*[B: static Bases](m: MultivectorOf[B]): auto {.inline, noinit.} =
     ## Get partner of multivector of any type, i.e. (-1)^(grade(𝐦)+1) (𝐦☆)⊡ ∨ 𝐦⊟.
     ##   Type of one grade holds no mixed-grade value, so it runs no check.
+    ##     Read in emitted C of `Multivector2` at cga5d: no scan, and no fill of `container`.
     ##   Type of several grades stops on mixed grade under assertions, as full form does.
     func isMixed(bases: Bases): bool {.compileTime.} =
       ## Determine if bases hold more than one grade, so their type can hold mixed-grade value.
