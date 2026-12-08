@@ -5,6 +5,9 @@
 ## ni'o le klesi be le nu mapti cu pamoi jdice le porsi be ro se facki
 ##   .i le klesi be le selci'a cu remoi jdice
 ##   .i le klani be lo kunti lerfu cu cimoi jdice
+##   .i le stuzi be le pamoi lerfu poi mapti cu vomoi jdice
+##   .i le klani be le selci'a cu mumoi jdice
+##   .i le valsi cu xamoi jdice to `ranked` toi
 ##   .i pa nu mapti cu me `Exact` va'o lo nu le se sisku cu du le selci'a .a pa mulno valsi be ri
 ##   .i pa nu mapti cu me `Start` va'o lo nu le se sisku cu krasi pa valsi be le selci'a
 ##   .i pa nu mapti cu me `Letters` va'o lo nu ro lerfu be le se sisku cu zvati le selci'a ta'i le
@@ -83,7 +86,8 @@ func lettered(letters, text: string): Option[(int, int)] =
   ##   .i `letters` cu vasru no kunti
   ##   .i dunda le stuzi be le pamoi lerfu .e le klani be lo kunti lerfu
   ##   .i ro krasi cu se troci
-  ##   .i le temci cu na zmadu lo pilji be le klani be `text` bei le klani be `text`
+  ##   .i mi kanpe lo du'u le temci cu na zmadu lo pilji be le klani be `text` bei le klani be
+  ##       `text`
   if letters.len == 0: return none((int, int))
   for first in 0 ..< text.len:
     if text[first] != letters[0]: continue
@@ -129,6 +133,8 @@ func `<`*(a, b: Match): bool =
   ##   .i le klesi cu pamoi
   ##   .i le selci'a cu remoi
   ##   .i le klani be lo kunti lerfu cu cimoi
+  ##   .i le stuzi be le pamoi lerfu poi mapti cu vomoi
+  ##   .i le klani be le selci'a cu mumoi
   (a.kind, a.field, a.gaps, a.at, a.length) < (b.kind, b.field, b.gaps, b.at, b.length)
 
 
@@ -157,7 +163,7 @@ func best(query, letters: string, entry: Entry): Option[Match] =
 
 func isBefore(entries: openArray[Entry], a, b: (int, Match)): bool =
   ## jdice lo du'u le se facki `a` cu lidne `b` ta'i lo ni vajni .e le valsi .e le stuzi
-  ##   .i lo valsi cu se kancu ne'i `entries` ki'u lo nu pa remei cu fukpi re valsi bu'u
+  ##   .i lo valsi cu se karbi ne'i `entries` ki'u lo nu pa liste be re valsi cu fukpi ri bu'u
   ##       `JavaScript`
   if a[1] < b[1]: return true
   if b[1] < a[1]: return false
@@ -171,8 +177,9 @@ func ranked*(query: string, entries: openArray[Entry], most: int): seq[(int, Mat
   ##   .i lo kunti se sisku cu facki no valsi
   ##   .i pa valsi poi mintu le ni vajni cu porsi ja'i le lerfu
   ##   .i ro se facki cu se jmina le liste ta'i le porsi
-  ##   .i se ki'u bo le temci cu na zmadu lo pilji be le klani be `entries` bei `most`
-  ##   .i no valsi cu se fukpi ki'u lo nu lo nu fukpi cu masno bu'u `JavaScript`
+  ##   .i pa nu jmina cu karbi lo se facki poi zvati le liste
+  ##   .i mi kanpe lo du'u le temci be ro valsi cu sumji le temci be `best` ku le klani be `most`
+  ##   .i no valsi cu se fukpi to le se zbasu be `nim js` noi mi tcidu ke'a toi
   let query = query.normal
   if query.len == 0 or most <= 0: return
   let letters = query.replace(" ", "")
