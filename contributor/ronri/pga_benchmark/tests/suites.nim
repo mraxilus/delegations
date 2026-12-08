@@ -2668,8 +2668,10 @@ suiteInProc "Internal: Evaluations":
   proc writeLibrary(name: string): Toolchain =
     ## Write library at pin into temporary directory of `name` and this algebra; toolchain on it.
     ##   Pin holds types and modules that table program imports, and no umbrella or table.
+    ##   Directory names process too, so two checks at once never remove each other's library.
     let
-      root = getTempDir() / "pga_benchmark_" & name & "_" & NAME_ALGEBRA
+      root = getTempDir() / ("pga_benchmark_" & name & "_" & NAME_ALGEBRA & "_" &
+          $getCurrentProcessId())
       library = root / "library" / "pga_checkout"
     removeDir root
     createDir library / "pga"
