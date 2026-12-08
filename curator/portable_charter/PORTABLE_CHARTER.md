@@ -238,7 +238,7 @@ A language with no style file waits for the Architect.
    names one behaviour to keep is no licence to drop the rest.
 8. Make each routine correct for each value of each type that it takes. A fast form that is
    right for some values only takes a type that holds those values and no other. Where no type
-   can hold those values, a test at runtime selects the form. An empty input is such a case, and
+   can hold those values, a test at runtime can select the form. An empty input is such a case, and
    so is an operation that a person picks at runtime.
 
 ## Article V: Names form an ordered system
