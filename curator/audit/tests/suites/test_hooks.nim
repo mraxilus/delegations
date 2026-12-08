@@ -1370,6 +1370,8 @@ suite "Hooks":
     check checkSignoff(SIGNOFF, BRANCH).messages == newSeq[string]()  # #310D1, then #331D1.
     let late = SIGNOFF.replace("#310D1", "#310D7")
     check checkSignoff(late, BRANCH).messages == newSeq[string]()  # home past six rulings
+    check checkSignoff(SIGNOFF.replace("#310D1", "#310D0"), BRANCH)
+      .messages.anyIt("numbers its decisions from 1; got `#310D0`" in it)  # below first
     check checkSignoff(SIGNOFF.replace("**#331D1.**", "**D2.**"), BRANCH)
       .messages.anyIt("names its home first" in it and "got `D2`" in it)  # fact takes home too
     check checkSignoff(SIGNOFF.replace("- Where: #310\n", "- Where: #311\n"), BRANCH)
@@ -1444,6 +1446,10 @@ suite "Hooks":
       checkpoint short
       check checkSignoff(SIGNOFF.replace(waits, "carried 6, " & short & " |"), BRANCH)
         .messages.anyIt("by its whole name" in it)  # Architect may type short form, delegate never
+    for written in ["`#310D1`", "[#310D1](https://github.com/mraxilus/delegations/issues/310)"]:
+      checkpoint written
+      check checkSignoff(SIGNOFF.replace(waits, "carried 6, " & written & " |"), BRANCH)
+        .messages == newSeq[string]()  # whole name in code span, or as link
     check checkSignoff(SIGNOFF.replace("contributor/ronri/pga_visualiser, fix", "they fix"), BRANCH)
       .messages.anyIt("opens second cell with role string" in it)
     check checkSignoff(
