@@ -184,3 +184,15 @@ func `=~`*(a, b: Turns): bool = float(a) =~ float(b)
   ## Compare winds through tolerance of scalars, with its floor of one turn.
 func `==`*(a, b: Turns): bool {.error: "compare computed winds through `=~` (Article IV.5)".}
   ## Refuse exact equality, since computed wind carries rounding.
+func isAtLeast*(value, bound: Turns): bool {.inline.} = isAtLeast(float(value), float(bound))
+  ## Test count of turns against bound it should reach, since walk and plan stop there.
+func `+=`*(amount: var Turns, by: Turns) {.inline.} = amount = amount + by
+  ## Step wind on, since walk turns couple step by step.
+func `/`*(amount: Turns, by: float): Turns {.inline.} = Turns(float(amount) / by)
+  ## Divide wind by number, since plan halves stride that fails, and moment's window is half step.
+func min*(a, b: Turns): Turns {.borrow.}
+  ## Take nearer wind, since plan strides no further than turn left.
+func max*(a, b: Turns): Turns {.borrow.}
+  ## Take further wind, since stance search keeps furthest turn carried.
+func radians*(amount: Turns): float {.inline.} = 2.0 * PI * float(amount)
+  ## Read wind in radians, since facing of simulation and `sin` take them.
