@@ -59,6 +59,26 @@ suite "Branch grammar":
       check branch.parseBranch.isNone  # mirrors paths, fixed segment counts
 
 
+  test "rest branch of contributor parses apart from grammar, project as last part (#1248)":
+    # Case as found: delegate rested on `contributor/ronri/pga_visualiser` once its work was
+    #   clean, and start printed grammar warning alone. Domain: rest form for each domain, work
+    #   branch, other roles and deviations, each of which is no rest branch.
+    for d in DOMAINS:  # 5 domains, exhaustive
+      let parsed = ("contributor/" & d.folder & "/alpha").parseBranchRest
+      check parsed.isSome and parsed.get.role == Role.Contributor  # three segments
+      check parsed.get.nameRole == "contributor/" & d.folder & "/alpha"  # role of project
+      check parsed.get.name == "alpha"  # last part, as role line of sign-off names it
+    for branch in [
+      "main", "claude/setup", "contributor/ronri/alpha/x", "contributor/alpha/x",
+      "contributor/nowhere/alpha", "contributor/ronri/Alpha", "contributor/ronri/1a",
+      "contributor/ronri/", "curator/alpha", "curator/alpha/x", "contributor/x", "",
+    ]:  # 12 cases
+      check branch.parseBranchRest.isNone  # work branch, other role, or out of grammar
+    check "contributor/ronri/alpha/x".parseBranchRole.get.name == "x"  # work branch first
+    check "contributor/ronri/alpha".parseBranchRole.get.name == "alpha"  # then rest branch
+    check "claude/setup".parseBranchRole.isNone
+
+
   test "project names are lowercase snake_case":
     for name in ["a", "alpha", "alpha_2", "a1b2"]: check name.isNameProject  # [a-z][a-z0-9_]*
     for name in ["", "1a", "Alpha", "a-b", "a b", "_a", "síncopa"]:

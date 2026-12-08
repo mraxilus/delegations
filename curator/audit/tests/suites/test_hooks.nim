@@ -627,6 +627,29 @@ suite "Hooks":
     check refused(root, branch, lock, "Edit", edit_name).len == 0
 
 
+  test "commit and push refusals name rest branch, and `main` only on `main` (#1248)":
+    # Case as found: on rest branch `contributor/ronri/pga_visualiser`, refusal said "never commit
+    #   to `main`", and `commit-msg` of git let commit through. Domain: rest branch, branch outside
+    #   grammar, detached checkout, `main`, and work branch.
+    const rest = "contributor/ronri/pga_benchmark"
+    let refused = checkBash(rest, "git commit -m x", false)
+    check refused.len == 1 and refused[0].rule == "koch.commit-to-main"
+    check refused.messages[0].contains("rest branch") and "`main`" notin refused.messages[0]
+    check refused[0].help.contains("git branch -m " & rest & " " & rest & "/<name>")
+    check checkBash(rest, "git push -u origin " & rest, false).len == 1
+    let tool = checkBash("claude/x", "git commit -m x", false).messages
+    check tool[0].contains("inside grammar") and "`main`" notin tool[0]
+    check checkBash("HEAD", "git commit -m x", false).len == 1  # detached checkout
+
+    # Hold same refusal in `commit-msg` of git, so harness without hooks of Claude Code holds it.
+    for branch in [rest, "claude/x", "HEAD", "main"]:
+      check checkMessage(branch, "chore(pga_benchmark): probe\n", [], [])
+        .anyIt(it.rule == "koch.commit-to-main")
+      check checkMessage(branch, "Merge branch 'main' into " & branch, [], [])
+        .anyIt(it.rule == "koch.commit-to-main")  # merge too
+    check checkMessage(BRANCH, "chore(pga_benchmark): probe\n", [], []).len == 0
+
+
   test "git commands read through shell operators and options":
     check commandsGit("git -c a=b push -u origin x && echo ok") == @[@["push", "-u", "origin", "x"]]
     check commandsGit("cd x; git commit -m 'a' | cat") == @[@["commit", "-m", "'a'"]]
@@ -803,6 +826,12 @@ suite "Hooks":
     check checkSignoff(SIGNOFF.replace("**Summary:**", "**Gist:**"), BRANCH)
       .messages.anyIt("lacks `**Summary:**`" in it)
     check checkSignoff(SIGNOFF.replace("**Role:** contributor/ronri", "**Role:** curator"), BRANCH)
+      .messages.anyIt("role must be" in it)
+    # Rest branch names its project as last part (#1248), and role line holds to it.
+    const rest = "contributor/ronri/pga_benchmark"
+    check checkSignoff(SIGNOFF.replace("`gap-list`", "`pga_benchmark`"), rest).len == 0
+    check checkSignoff(SIGNOFF, rest).messages.anyIt("last part of branch" in it)
+    check checkSignoff(SIGNOFF.replace("**Role:** contributor/ronri", "**Role:** curator"), rest)
       .messages.anyIt("role must be" in it)
     check checkSignoff(SIGNOFF & "\nTrailing.\n", BRANCH)
       .messages.anyIt("nothing follows Next step" in it)
@@ -1827,6 +1856,27 @@ suite "Hooks":
     check readPrompt(root, "claude/x").len == 0  # outside grammar, though root holds both
     removeFile(root / "CONTRIBUTOR.md")
     check readPrompt(root, BRANCH).len == 0  # root lacking file of role
+
+
+  test "start prints role, read order and record of project on its rest branch (#1248)":
+    # Case as found: delegate rested on `contributor/ronri/pga_visualiser` once its work was
+    #   clean, and each resume printed grammar warning alone.
+    const
+      rest = "contributor/ronri/pga_benchmark"
+      heading = "## Read first, in this order"  # `HEADING_READ` of `prompts.nim`
+      contributor = "# Contributor\n\n" & heading & "\n\n1. Charter.\n\n## List\n\n1. one\n"
+    let text = contextStart(rest, contributor, contributor, "## List", "## Build\n", @[])
+    check text.startsWith("Role: contributor/ronri/pga_benchmark, on rest branch `" & rest & "`")
+    check "git branch -m" in text  # step to leave it
+    check "\n\nRead first, from `CONTRIBUTOR.md`:\n1. Charter.\n\n" in text
+    check "Record `contributor/ronri/pga_benchmark/PROVENANCE.md`" in text
+    check "outside grammar" notin text
+    check pathPrompt(rest) == "CONTRIBUTOR.md"
+    check pathRecord(rest) == "contributor/ronri/pga_benchmark/PROVENANCE.md"
+    let root = createTempDir("delegations_", "_rest")
+    defer: removeDir(root)
+    writeFile(root / "CONTRIBUTOR.md", contributor)
+    check readPrompt(root, rest) == contributor
 
 
   test "start prints role and read order of curator where checkout is detached at main (#1246)":
