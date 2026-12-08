@@ -13,6 +13,7 @@
 ##   | `SHORTCUTS`      | le batke be ro se zukte                                                  |
 ##   | `KINDS`          | le cmene be ro girzu be lo valsi ta'i re bangu                           |
 ##   | `PLAINS`         | le sampu cmene be ro klesi be lo linji ta'i re bangu                     |
+##   | `selbri`         | le valsi be le selbri poi lo cmavo be `SE` cu galfi pa brivla            |
 ##   | `ofSelbri`       | le cmene be pa stuzi be pa selbri ne'i lo tanxe be le tricu              |
 ##   | `described`      | lo jbocme be pa stuzi ja'i `CLL 9.4`                                     |
 ##   | `labeled`        | le cmene be pa stuzi ne'i lo linji                                       |
@@ -340,6 +341,15 @@ func described*(spoken: string, place: int): Option[string] =
   ##   .i dunda no da va'o lo nu ga le stuzi cu zmadu li 5 gi le brivla cu kunti
   if place notin 1 .. CONVERSIONS.len or spoken.len == 0: return none(string)
   some("le " & CONVERSIONS[place - 1] & spoken)
+
+
+func selbri*(spoken: string, conversions: openArray[int]): string =
+  ## le valsi be le selbri poi lo cmavo be `SE` cu galfi le brivla `spoken` mu'u lu se klama li'u
+  ##   .i ro cmavo be `SE` cu zvati ta'i le porsi be `conversions` to `CLL 9.4` toi
+  ##   .i le brivla cu se ciska ta'i le tarmi poi le genturfa'i cu tcidu ke'a to `Word.spoken` toi
+  ##   .i se ki'u bo lo barda lerfu .e lo cmavo be `UI` .a `SEI` .a `KE` cu na pagbu le selbri
+  for conversion in conversions: result.add CONVERSIONS[conversion - 1]
+  result.add spoken
 
 
 func ordinal(number: int): string =

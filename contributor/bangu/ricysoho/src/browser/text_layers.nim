@@ -484,17 +484,17 @@ func tagBar(model: Model, found: PlaceView): Option[int] =
   some(parent)
 
 
-func unit(model: Model, found: PlaceView): string =
-  ## le valsi pe le pagbu poi galfi le brivla poi le sumti `found` cu zvati pa stuzi be ke'a
-  ##   .i ji'a ro cmavo be `SE` poi galfi ke'a to `places.Place.unit` toi
-  $model.text.slice(model.words[found.unit_first].s, model.words[found.unit_last].e)
-
-
 func conversions(model: Model, word: int): seq[int] =
   ## lo stuzi poi lo cmavo be `SE` cu galfi ke'a pe le brivla `word` to `CLL 9.4` toi
   ##   .i lo kunti liste va'o lo nu no cmavo be `SE` cu galfi le brivla
   for found in model.converted:
     if found.head == word: return found.conversions
+
+
+func selbri(model: Model, found: PlaceView): string =
+  ## le valsi be le selbri poi le sumti `found` cu zvati pa stuzi be ke'a mu'u lu se klama li'u
+  ##   .i ro valsi cu se ciska ta'i le tarmi poi le genturfa'i cu tcidu ke'a to `editor.selbri` toi
+  selbri($model.words[found.head].spoken, model.conversions(found.head))
 
 
 proc placeNames(model: Model): seq[cstring] =
@@ -1191,7 +1191,7 @@ proc located(view: View, sheet: JsObject, bar: int) =
   for found in model.places:
     if not found.basis.isBridiPlace or model.sumtiBar(found) != some(bar): continue
     sheet.append spanned("p", "fills", cstring(filled(LANGUAGE_SHOWN, found.position, found.place,
-        model.unit(found), $model.words[found.head].spoken, found.placeName))).voiced
+        model.selbri(found), $model.words[found.head].spoken, found.placeName))).voiced
 
 
 proc acting(view: View, sheet: JsObject, key: Key) =
@@ -1251,7 +1251,7 @@ proc noted(view: View, card: JsObject, index: int) =
     if $tag.gloss != "FA": continue
     let line = tagged(LANGUAGE_SHOWN, $tag.text,
         $model.text.slice(model.words[found.first].s, model.words[found.last].e), found.position,
-        model.unit(found), found.placeName)
+        model.selbri(found), found.placeName)
     if line notin lines: lines.add line
   if lines.len == 0: return
   let note = spanned("div", "note")
@@ -2587,7 +2587,7 @@ proc boxNames(model: Model): seq[string] =
   for found in model.places:
     let bar = model.sumtiBar(found)
     if bar.isNone or not found.basis.isBridiPlace: continue
-    let text = ofSelbri(LANGUAGE_SHOWN, found.position, model.unit(found),
+    let text = ofSelbri(LANGUAGE_SHOWN, found.position, model.selbri(found),
         $model.words[found.head].spoken)
     result[bar.get] = if result[bar.get].len == 0: text else: result[bar.get] & " · " & text
   for k, bar in model.bars:
@@ -2599,7 +2599,7 @@ proc leafRoles(model: Model): seq[string] =
   result = newSeq[string](model.words.len)
   for found in model.places:
     if found.first != found.last or not found.basis.isBridiPlace: continue
-    result[found.first] = ofSelbri(LANGUAGE_SHOWN, found.position, model.unit(found),
+    result[found.first] = ofSelbri(LANGUAGE_SHOWN, found.position, model.selbri(found),
         $model.words[found.head].spoken)
 
 
@@ -2921,7 +2921,7 @@ func placement(model: Model, index: int, language: Language): (string, string) =
   if best < 0: return ("", "")
   let found = model.places[best]
   ($model.text.slice(model.words[model.firstTagged(found)].s, model.words[found.last].e),
-      asPlace(language, found.position, found.place, model.unit(found),
+      asPlace(language, found.position, found.place, model.selbri(found),
           $model.words[found.head].spoken, found.placeName))
 
 
