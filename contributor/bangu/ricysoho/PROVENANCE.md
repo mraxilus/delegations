@@ -3826,10 +3826,10 @@ ni'o **le papri po'u `pages/editor.html` cu jarco le stuzi poi ro sumti cu zvati
   .i se ki'u bo le cmene be le stuzi cu se jarco pa roi ne'i pa linji be lo linji
   .i le tcita cu mamta le linji be le sumti Verified by `browser/suite_editor.nim`.
   .i pa sumti poi zvati re stuzi cu jarco re cmene Verified by `browser/suite_editor.nim`.
-  .i le tcita cu jarco re namcu ta'i le porsi be le cmene
-  .i le namcu cu namcu le stuzi be le selbri gi'e na namcu le stuzi be le brivla
-      to `D3 b` pe `#1186` toi
-  .i se ki'u bo re le namcu cu du mu'u `x1 · x1` Verified by `browser/suite_editor.nim`.
+  .i ro namcu be lo cmene .e lo tanxe .e le liste cu namcu le stuzi be le selbri
+      to `D3 b` .e `D4 b` pe `#1186` toi Verified by `browser/suite_editor.nim`.
+  .i pa tcita cu jarco ro namcu pa roi po'o mu'u `x1` to `D1 b` pe `#1186` toi
+      Verified by `browser/suite_editor.nim`.
   .i lo drata tcita cu jarco le klesi be vo'a po'o Verified by `browser/suite_editor.nim`.
   .i ro drata linji cu jarco le klesi be vo'a ki'u lo nu lo selci'a be lo valsi cu na sampu
       Verified by `browser/suite_editor.nim`.
