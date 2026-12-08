@@ -1790,6 +1790,8 @@ proc formsRest(view: View, bridi: int): seq[string] =
   ##   .i no cmene cu du le cmene po'u `Spelling.compact`
   ##   .i ro linji be lo sumti cu pamoi se cmene ki'u lo nu `named` cu cmene ro ni gapru ta'i le
   ##       porsi
+  ##   .i no batke cu mipri le cmene be lo sumti po'o
+  ##   .i va'o lo nu pa batke ba go'i kei ri sarcu lo nu le cmene be ri na jmive
   let spelling = view.spellings[bridi].get
   var kept = spelling.filled
   for (position, bar, name) in spelling.names:
@@ -1885,7 +1887,7 @@ proc named(view: View, key: Option[Key], is_instant = false) =
       #   .i va'o lo nu no da mapti kei le bridi cu jarco `data-n`
       #   .i `data-x` pe ro pagbu be le linji cu liste le cmene mu'i le cipra
       #   .i le papri cu ciska ri va'o lo nu pa samtci cu jitro le papri po'o to `VII.4` toi
-      #   .i ca ro nu le papri cu pilno `named` kei ro bridi cu troci su'o ci cmene
+      #   .i ca ro nu le papri cu pilno `named` kei ro bridi cu troci su'e ci cmene
       #   .i ro nu troci cu zbasu pa cnino selci'a gi'e tcidu pa `rect`
       #   .i le temci cu na se merli to `VII.2` toi
       var found_fitted = false
