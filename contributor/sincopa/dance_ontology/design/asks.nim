@@ -24,7 +24,7 @@ import ./parts
 type StillAsk* = object  ## Define one still card, as simulation is asked it.
   key*: string  ## Hold question's key, as page keys its own pictures.
   links*: seq[Link]
-  turns*: float  ## Hold how far `who` turns from where hold rests, simulation's own sense.
+  turns*: Turns  ## Hold how far `who` turns from where hold rests, simulation's own sense.
   rest*: Facing  ## Name facing hold rests at (`parts.facingRest`).
   who*: Body  ## Name who simulation turns: dancer at centre of turn.
   head*: Body  ## Name whose crown joined hands go over: one who turns, since connection goes
@@ -68,7 +68,7 @@ func toHolds*(target: Frame): Holds =
                   else: terms.Arm.Right)
       result[lead] = some follow
 
-func asked*(wind: Turns): float = -float(wind)
+func asked*(wind: Turns): Turns = -wind
   ## Read page's turn as simulation's.
   ##   Page counts clockwise seen from above (`rotation.wayTurn`, "how drawings see couple");
   ##     simulation counts anticlockwise (`body.turned`).
@@ -93,7 +93,7 @@ func isRestAway*(ask: StillAsk): bool = isRestAway(ask.rest)
   ## Say card's rest as simulation is told it.
 
 
-func turner*(manner: Manner, amount: Turns): tuple[who: Body, turns: float] =
+func turner*(manner: Manner, amount: Turns): tuple[who: Body, turns: Turns] =
   ## Find who simulation turns for this manner, and how far in its own sense, where page turns
   ##   manner's own dancer `amount` turns clockwise.
   ##   Axis turn is walker's own: they turn on spot, and partner stays where they stand.

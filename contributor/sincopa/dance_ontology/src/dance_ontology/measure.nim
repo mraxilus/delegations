@@ -8,11 +8,12 @@
 ##     are only read, so they are granted their literal alone.
 ##   Cost: explicit conversion, as `HalfTurns(x)`, still takes float or count of quarters, since
 ##     Nim lets distinct type refuse no conversion.
-##   Drawing bears in degrees, drawing and workbench wind in whole turns, and both were plain
-##     `float`.  `Degrees` and `Turns` are distinct, so turn read as angle is refused, and exact
-##     `==` on either fails at build time, since what drawing computes carries rounding: each
-##     compares through `=~`.
+##   Drawing bears in degrees, and drawing, workbench and simulation wind in whole turns.
+##     `Degrees` and `Turns` are distinct, so turn read as angle is refused, and exact `==` on
+##     either fails at build time, since what each computes carries rounding: each compares
+##     through `=~`, or reaches its bound through `isAtLeast`.
 ##   `degrees` and `turns` cross between two, with arithmetic each crossing had as plain float.
+##     `radians` reads wind as angle simulation faces by, as `2.0 * PI * wind` read it as float.
 ##   Cost: explicit conversion, as `Turns(angle)`, still crosses and reads 360 times off, since
 ##     Nim lets distinct type refuse no conversion.
 ##   Tolerance is library's, since checks of pages compare computed angles through it, and
