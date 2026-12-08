@@ -24,7 +24,7 @@ Use this after a pull request of yours merges, before you take your next item.
    The root curator removes the local branch at once. Until its clone holds no branch under
    `curator/`, it keeps `main` detached (`CURATOR.md`, Branch and commits). It works in
    worktrees, so its next item leaves `curator` by a detach and a delete:
-   `git switch --detach origin/main && git branch -D curator`.
+   `git switch --detach origin/main && git branch -d curator`.
 4. A curator also reads each branch on GitHub for one that is merged and not deleted, as
    `CURATOR.md`, duty 12, says.
 5. If the merge changed the charter or the code of the stamp, run `/sync` on each of your open
