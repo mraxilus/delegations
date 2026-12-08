@@ -3,8 +3,8 @@
 ##   Evaluation compiles this against library with change applied, at each algebra its claim
 ##     names, and exit code is verdict: every law below holds, or program stops on assertion.
 ##   Each law compares against product, complement or norm of library, or against authority:
-##     Lengyel's `DualNum` under rigid metric, `std/complex` where ε² = -1, and idempotents where
-##     ε² = +1, for 𝟙 ⟑ 𝟙 = ε²𝟏.
+##     Lengyel's `DualNum` and book's Table 3.4 under rigid metric, `std/complex` where ε² = -1,
+##     and idempotents where ε² = +1, for 𝟙 ⟑ 𝟙 = ε²𝟏.
 ##   Samples cover zero, basis elements and edges of each domain, then seeded pairs and
 ##     multivectors with each coefficient in [-1, 1].
 ##   Radius norm `|⊘`, typed and whole, and its alias `normRadius` hold one root of 𝐦∘𝐦 under ⟇.
@@ -22,12 +22,14 @@ import std/[complex, fenv, math, options, random, strformat]
 import pga
 
 
-const  #  Fix samples and floor of laws, seed, terms, vectors, and vector whose roots printed NaN.
+const  #  Fix samples and floor of laws, seed, terms, exponents, vectors, and NaN vector.
   SAMPLES = 4096  ## Count seeded samples each law is checked on.
   SAMPLES_FLOOR = SAMPLES div 8  ## Set fewest samples guarded law passes, so filtering guard fails.
   SAMPLES_TABLE = 2 * SAMPLES  ## Count samples of each round object, so rarer sign passes floor.
   SEED = 0  ## Fix seed of sample generator, so every run checks same samples.
   TERMS_SERIES = 30  ## Count terms of each power series checked against.
+  EXPONENTS = 12  ## Count whole exponents, from zero, that pairs take in turn.
+  EXPONENT_LARGE = 97  ## Set exponent of seven bits that authority checks, short of float range.
   SUITE_441 = [
     0.26439620787267393, -0.48037647709926767, 0.38634158509384697, -0.18453193800986453,
   ]  ## Hold vector 441 of pool of `tests/suites.nim` at cga4d, whose roots printed NaN.
@@ -74,22 +76,27 @@ func series(
     power = when as_anti: productAnti(power, m) else: product(power, m)
 
 
-func constructTerms(phase: static int): array[TERMS_SERIES, Coefficient] {.compileTime.} =
-  ## Construct coefficients of exponential, or of sine or cosine where phase is 1 or 0.
-  ##   Exponential takes phase -1: every term 1 / k!; sine and cosine keep alternating odd or even.
+func constructTerms(
+  phase: static int, as_circular: static bool
+): array[TERMS_SERIES, Coefficient] {.compileTime.} =
+  ## Construct coefficients of exponential, or of odd or even part where phase is 1 or 0.
+  ##   Exponential takes phase -1: every term 1 / k!.
+  ##   Circular sine and cosine alternate signs; hyperbolic ones keep every sign positive.
   var factorial = 1.0
   for k in 0..<TERMS_SERIES:
     if k > 0: factorial *= float(k)
     result[k] =
-      if phase < 0: 1 / factorial
-      elif k mod 2 != phase: 0.0
-      else: (if (k div 2) mod 2 == 0: 1.0 else: -1.0) / factorial
+      if phase >= 0 and k mod 2 != phase: 0.0
+      elif as_circular and (k div 2) mod 2 == 1: -1 / factorial
+      else: 1 / factorial
 
 
-const  #  Construct coefficients of power series of exp, sin and cos, once.
-  TERMS_EXP = constructTerms(-1)  ## Hold coefficients of exp⟑𝐦.
-  TERMS_SIN = constructTerms(1)  ## Hold coefficients of sin⟑𝐦.
-  TERMS_COS = constructTerms(0)  ## Hold coefficients of cos⟑𝐦.
+const  #  Construct coefficients of power series of exp, sin, cos, sinh and cosh, once.
+  TERMS_EXP = constructTerms(-1, as_circular = false)  ## Hold coefficients of exp⟑𝐦.
+  TERMS_SIN = constructTerms(1, as_circular = true)  ## Hold coefficients of sin⟑𝐦.
+  TERMS_COS = constructTerms(0, as_circular = true)  ## Hold coefficients of cos⟑𝐦.
+  TERMS_SINH = constructTerms(1, as_circular = false)  ## Hold coefficients of sinh⟑𝐦.
+  TERMS_COSH = constructTerms(0, as_circular = false)  ## Hold coefficients of cosh⟑𝐦.
 
 
 func size(m: MultivectorScalars): Coefficient =
@@ -142,6 +149,14 @@ func idempotent(
   initMultivectorScalars((plus + minus) / 2, (plus - minus) / 2)
 
 
+func idempotentPower(m: MultivectorScalars, exponent: Natural): MultivectorScalars =
+  ## Raise split-complex pair to whole power on each idempotent, as `idempotent` applies function.
+  let
+    (s, t) = (m[Basis.scalar], m[Basis.scalarAnti])
+    (plus, minus) = ((s + t)^exponent, (s - t)^exponent)
+  initMultivectorScalars((plus + minus) / 2, (plus - minus) / 2)
+
+
 
 #[ Lengyel's Dual Number ]#
 
@@ -186,6 +201,33 @@ func tanLengyel(s, t: Coefficient): MultivectorScalars =
 
 
 
+#[ Book's Dual Number Operations ]#
+
+# Transcribe column of geometric product of Table 3.4, page 126, which `DualNum` lacks.
+#   Column of antiproduct is complement of this column with s and t swapped.
+
+func powerBook(s, t: Coefficient, exponent: Positive): MultivectorScalars =
+  ## Transcribe power, Equation 3.25: (sⁿ, n sⁿ⁻¹ t), for positive whole n alone.
+  initMultivectorScalars(s^exponent, float(exponent) * s^(exponent - 1) * t)
+
+
+func sinhBook(s, t: Coefficient): MultivectorScalars =
+  ## Transcribe hyperbolic sine: (sinh s, t cosh s).
+  initMultivectorScalars(math.sinh(s), t * math.cosh(s))
+
+
+func coshBook(s, t: Coefficient): MultivectorScalars =
+  ## Transcribe hyperbolic cosine: (cosh s, t sinh s).
+  initMultivectorScalars(math.cosh(s), t * math.sinh(s))
+
+
+func tanhBook(s, t: Coefficient): MultivectorScalars =
+  ## Transcribe hyperbolic tangent: (tanh s, t (1 − tanh² s)).
+  let a = math.tanh(s)
+  initMultivectorScalars(a, t * (1 - a * a))
+
+
+
 #[ Laws ]#
 
 proc holdTables() =
@@ -203,7 +245,7 @@ proc holdTables() =
     doAssert (m ⟇ n) =~ productAnti(m, n), "Pair ⟇ must equal library's."
 
 
-proc holdFunctions(pairs: openArray[MultivectorScalars]): array[8, int] =
+proc holdFunctions(pairs: openArray[MultivectorScalars]): array[9, int] =
   ## Hold law of each function and its anti form on pairs; count samples each guarded law passed.
   let (unit, unit_anti) = (initMultivectorScalars(1, 0), initMultivectorScalars(0, 1))
   for i, m in pairs:
@@ -249,15 +291,19 @@ proc holdFunctions(pairs: openArray[MultivectorScalars]): array[8, int] =
       doAssert productAnti(square_anti, m).isNear(unit_anti, square_anti.size * m.size),
         &"Square of (⟇√𝐦)⟇⁻¹, times 𝐦, must be 𝟙; got `{m=}`."
 
-    # Hold exponential, sine and cosine against power series, and their addition laws.
+    # Hold exponential, circular and hyperbolic sine and cosine against power series, and laws.
     if is_small:
       inc result[3]
       doAssert exp(m) =~ series(m, TERMS_EXP, as_anti = false), &"exp⟑ is series; got `{m=}`."
       doAssert sin(m) =~ series(m, TERMS_SIN, as_anti = false), &"sin⟑ is series; got `{m=}`."
       doAssert cos(m) =~ series(m, TERMS_COS, as_anti = false), &"cos⟑ is series; got `{m=}`."
+      doAssert sinh(m) =~ series(m, TERMS_SINH, as_anti = false), &"sinh⟑ is series; got `{m=}`."
+      doAssert cosh(m) =~ series(m, TERMS_COSH, as_anti = false), &"cosh⟑ is series; got `{m=}`."
       doAssert expAnti(m) =~ series(m, TERMS_EXP, as_anti = true), &"exp⟇ is series; got `{m=}`."
       doAssert sinAnti(m) =~ series(m, TERMS_SIN, as_anti = true), &"sin⟇ is series; got `{m=}`."
       doAssert cosAnti(m) =~ series(m, TERMS_COS, as_anti = true), &"cos⟇ is series; got `{m=}`."
+      doAssert sinhAnti(m) =~ series(m, TERMS_SINH, as_anti = true), &"sinh⟇ series; got `{m=}`."
+      doAssert coshAnti(m) =~ series(m, TERMS_COSH, as_anti = true), &"cosh⟇ series; got `{m=}`."
     let n = pairs[(i+1) mod pairs.len]
     doAssert exp(n + m) =~ product(exp(n), exp(m)), &"exp⟑ of sum is product; got `{m=}`."
     doAssert expAnti(n + m) =~ productAnti(expAnti(n), expAnti(m)), &"Same under ⟇; got `{m=}`."
@@ -266,6 +312,13 @@ proc holdFunctions(pairs: openArray[MultivectorScalars]): array[8, int] =
     doAssert productAnti(sinAnti(m), sinAnti(m)) + productAnti(cosAnti(m), cosAnti(m)) =~
         unit_anti,
       &"Squares of sin⟇𝐦 and cos⟇𝐦 must sum to 𝟙; got `{m=}`."
+    doAssert exp(m) =~ cosh(m) + sinh(m), &"exp⟑𝐦 must be cosh⟑𝐦 + sinh⟑𝐦; got `{m=}`."
+    doAssert expAnti(m) =~ coshAnti(m) + sinhAnti(m), &"Same under ⟇; got `{m=}`."
+    doAssert product(cosh(m), cosh(m)) + product(sinh(m), sinh(m)).scale(-1) =~ unit,
+      &"Squares of cosh⟑𝐦 and sinh⟑𝐦 must differ by 𝟏; got `{m=}`."
+    doAssert productAnti(coshAnti(m), coshAnti(m)) +
+        productAnti(sinhAnti(m), sinhAnti(m)).scale(-1) =~ unit_anti,
+      &"Squares of cosh⟇𝐦 and sinh⟇𝐦 must differ by 𝟙; got `{m=}`."
 
     # Hold tangent: tan⟑𝐦 ⟑ cos⟑𝐦 = sin⟑𝐦, and none exactly where cosine has no inverse.
     let (tangent, tangent_anti) = (tan(m), tanAnti(m))
@@ -280,6 +333,43 @@ proc holdFunctions(pairs: openArray[MultivectorScalars]): array[8, int] =
       let scale_anti = tangent_anti.get.size * cosAnti(m).size
       doAssert productAnti(tangent_anti.get, cosAnti(m)).isNear(sinAnti(m), scale_anti),
         &"tan⟇𝐦 ⟇ cos⟇𝐦 must be sin⟇𝐦; got `{m=}`."
+
+    # Hold hyperbolic tangent: tanh⟑𝐦 ⟑ cosh⟑𝐦 = sinh⟑𝐦, none exactly where cosh⟑𝐦 lacks inverse.
+    let (tangent_hyperbolic, tangent_hyperbolic_anti) = (tanh(m), tanhAnti(m))
+    doAssert tangent_hyperbolic.isSome == isInvertible(cosh(m)),
+      &"Hyperbolic tangent exists by hyperbolic cosine; got `{m=}`."
+    doAssert tangent_hyperbolic_anti.isSome == isInvertible(complement(coshAnti(m))),
+      &"Hyperbolic antitangent exists by hyperbolic anticosine; got `{m=}`."
+    if tangent_hyperbolic.isSome:
+      inc result[8]
+      let scale_hyperbolic = tangent_hyperbolic.get.size * cosh(m).size
+      doAssert product(tangent_hyperbolic.get, cosh(m)).isNear(sinh(m), scale_hyperbolic),
+        &"tanh⟑𝐦 ⟑ cosh⟑𝐦 must be sinh⟑𝐦; got `{m=}`."
+    if tangent_hyperbolic_anti.isSome:
+      let scale_hyperbolic_anti = tangent_hyperbolic_anti.get.size * coshAnti(m).size
+      doAssert productAnti(tangent_hyperbolic_anti.get, coshAnti(m)).isNear(
+        sinhAnti(m), scale_hyperbolic_anti
+      ), &"tanh⟇𝐦 ⟇ cosh⟇𝐦 must be sinh⟇𝐦; got `{m=}`."
+
+    # Hold power: 𝐦⟑ⁿ is n-fold product of library, and sum of exponents is product of powers.
+    #   Exponent zero gives unit, zero pair included, as empty product.
+    let exponent = i mod EXPONENTS
+    var (repeated, repeated_anti) = (unit, unit_anti)
+    for _ in 1..exponent:
+      repeated = product(repeated, m)
+      repeated_anti = productAnti(repeated_anti, m)
+    let
+      (raised, raised_anti) = (power(m, exponent), powerAnti(m, exponent))
+      part = exponent div 3
+    doAssert raised.isNear(repeated, repeated.size),
+      &"𝐦⟑ⁿ must be n-fold ⟑; got `{raised.toMultivector}` for `{m=}`, `{exponent=}`."
+    doAssert raised_anti.isNear(repeated_anti, repeated_anti.size),
+      &"𝐦⟇ⁿ must be n-fold ⟇; got `{raised_anti.toMultivector}` for `{m=}`, `{exponent=}`."
+    doAssert raised.isNear(product(power(m, part), power(m, exponent - part)), raised.size),
+      &"𝐦⟑ᵃ⁺ᵇ must be 𝐦⟑ᵃ ⟑ 𝐦⟑ᵇ; got `{m=}`, `{exponent=}`."
+    doAssert raised_anti.isNear(
+      productAnti(powerAnti(m, part), powerAnti(m, exponent - part)), raised_anti.size
+    ), &"𝐦⟇ᵃ⁺ᵇ must be 𝐦⟇ᵃ ⟇ 𝐦⟇ᵇ; got `{m=}`, `{exponent=}`."
 
     # Hold division: (𝐧 / 𝐦) ⟇ 𝐦 = 𝐧, for pair and for multivector.
     let quotient = n / m
@@ -312,6 +402,22 @@ proc holdFunctions(pairs: openArray[MultivectorScalars]): array[8, int] =
         doAssert tangent.get =~ tanLengyel(s, t), &"`Tan` of Lengyel; got `{m=}`."
       if tangent_anti.isSome:
         doAssert tangent_anti.get =~ complement(tanLengyel(t, s)), "`AntiTan` of Lengyel."
+      doAssert sinh(m) =~ sinhBook(s, t), &"sinh⟑ of Table 3.4; got `{m=}`."
+      doAssert cosh(m) =~ coshBook(s, t), &"cosh⟑ of Table 3.4; got `{m=}`."
+      doAssert sinhAnti(m) =~ complement(sinhBook(t, s)), &"sinh⟇ of Table 3.4; got `{m=}`."
+      doAssert coshAnti(m) =~ complement(coshBook(t, s)), &"cosh⟇ of Table 3.4; got `{m=}`."
+      if tangent_hyperbolic.isSome:
+        doAssert tangent_hyperbolic.get =~ tanhBook(s, t), &"tanh⟑ of Table 3.4; got `{m=}`."
+      if tangent_hyperbolic_anti.isSome:
+        doAssert tangent_hyperbolic_anti.get =~ complement(tanhBook(t, s)),
+          &"tanh⟇ of Table 3.4; got `{m=}`."
+      for exponent_authority in [max(exponent, 1), EXPONENT_LARGE]:
+        let (expected, expected_anti) =
+          (powerBook(s, t, exponent_authority), complement(powerBook(t, s, exponent_authority)))
+        doAssert power(m, exponent_authority).isNear(expected, expected.size),
+          &"Equation 3.25; got `{m=}`, `{exponent_authority=}`."
+        doAssert powerAnti(m, exponent_authority).isNear(expected_anti, expected_anti.size),
+          &"Equation 3.25 under ⟇; got `{m=}`, `{exponent_authority=}`."
     elif SQUARES_WEDGE_DOT.base == -1:
       inc result[6]
       doAssert root.get =~ sqrt(m.toComplex).toScalars, &"Principal complex root; got `{m=}`."
@@ -322,10 +428,28 @@ proc holdFunctions(pairs: openArray[MultivectorScalars]): array[8, int] =
         doAssert inverse_m.get =~ inv(m.toComplex).toScalars, &"Complex inverse; got `{m=}`."
       if tangent.isSome:
         doAssert tangent.get =~ tan(m.toComplex).toScalars, &"Complex tangent; got `{m=}`."
+      doAssert sinh(m) =~ sinh(m.toComplex).toScalars, &"Complex hyperbolic sine; got `{m=}`."
+      doAssert cosh(m) =~ cosh(m.toComplex).toScalars, &"Complex hyperbolic cosine; got `{m=}`."
+      if tangent_hyperbolic.isSome:
+        doAssert tangent_hyperbolic.get =~ tanh(m.toComplex).toScalars,
+          &"Complex hyperbolic tangent; got `{m=}`."
+      for exponent_authority in [exponent, EXPONENT_LARGE]:
+        let expected = pow(m.toComplex, float(exponent_authority)).toScalars
+        doAssert power(m, exponent_authority).isNear(expected, expected.size),
+          &"Complex power; got `{m=}`, `{exponent_authority=}`."
     else:
       doAssert exp(m) =~ m.idempotent(math.exp), &"Exponential on idempotents; got `{m=}`."
       doAssert sin(m) =~ m.idempotent(math.sin), &"Sine on idempotents; got `{m=}`."
       doAssert cos(m) =~ m.idempotent(math.cos), &"Cosine on idempotents; got `{m=}`."
+      doAssert sinh(m) =~ m.idempotent(math.sinh), &"Hyperbolic sine on idempotents; got `{m=}`."
+      doAssert cosh(m) =~ m.idempotent(math.cosh), &"Hyperbolic cosine on idempotents; `{m=}`."
+      if tangent_hyperbolic.isSome:
+        doAssert tangent_hyperbolic.get =~ m.idempotent(math.tanh),
+          &"Hyperbolic tangent on idempotents; got `{m=}`."
+      for exponent_authority in [exponent, EXPONENT_LARGE]:
+        let expected = m.idempotentPower(exponent_authority)
+        doAssert power(m, exponent_authority).isNear(expected, expected.size),
+          &"Power on idempotents; got `{m=}`, `{exponent_authority=}`."
       if root.isSome:
         inc result[6]
         doAssert root.get =~ m.idempotent(math.sqrt), &"Root on idempotents; got `{m=}`."
@@ -673,6 +797,11 @@ proc main(): int =
   elif SQUARES_WEDGE_DOT.base == -1:
     doAssert tan(initMultivectorScalars(1, 360)).isNone, "Cosine past float range must give none."
 
+  # Hold hyperbolic tangent without value: hyperbolic cosine past float range, dual or complex.
+  when SQUARES_WEDGE_DOT.base <= 0:
+    doAssert tanh(initMultivectorScalars(360, 1)).isNone,
+      "Hyperbolic cosine past float range must give none."
+
   # Hold radius norm, its forms, norms of library and division, then report count of each law.
   let radius = holdRadius()
   when IS_CONFORMAL:
@@ -694,7 +823,7 @@ proc main(): int =
       &"{pairs.len} pairs; passed inverse {passed[0]}, root {passed[1]}, inverse root " &
       &"{passed[2]}, series " &
       &"{passed[3]}, tangent {passed[4]}, quotient {passed[5]}, authority {passed[6]}, small " &
-      &"part {passed[7]}"
+      &"part {passed[7]}, hyperbolic tangent {passed[8]}"
   when IS_CONFORMAL:
     let kind_negative = if SQUARES_WEDGE_DOT.anti == -1: "imaginary" else: "none"
     echo &"  radius of {SAMPLES} multivectors: 𝐦∘𝐦 ≥ 0 {radius.real}, negative " &
