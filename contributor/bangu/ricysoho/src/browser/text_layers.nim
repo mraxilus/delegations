@@ -858,6 +858,7 @@ proc placed(model: Model, texts: var Texts, bridi: int) =
   ##       le cmene mu'u `see ● x1 seer ○ x2 seen thing`
   ##   .i se ki'u bo no sinxa cu se rapli
   ##   .i le bridi cu troci ro tadji pe `Spelling` ca lo nu no da cu se cuxna to `named` toi
+  ##   .i va'o lo nu no tadji cu mapti kei le bridi cu jarco le sinxa po'o to `#1256D4` toi
   let selbri = model.selbriBar(bridi)
   var
     compact: string
@@ -881,7 +882,7 @@ proc placed(model: Model, texts: var Texts, bridi: int) =
         for spelling in Spelling:
           let form = gloss & " " &
               placesSpelled(LANGUAGE_SHOWN, spoken, conversions, count, filled, spelling)
-          if form notin forms: forms.add form
+          if form notin forms and form != compact: forms.add form
         texts.chosen[selbri.get] = cstring(forms[0])
   let kind = if model.isInner(bridi): "" else: $model.mood(bridi)
   texts.rest[bridi] = cstring(kinded(kind, compact))

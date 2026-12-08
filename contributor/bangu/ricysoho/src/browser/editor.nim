@@ -159,7 +159,6 @@ type  # lo klesi pe lo cmene .e lo batke
     ## le klani be lo cmene poi pa linji cu jarco ke'a fi ro stuzi be pa selbri to `#1256` toi
     Whole  ## le cmene be ro stuzi
     Unsaid  ## le cmene be ro stuzi poi no sumti cu zvati ke'a po'o
-    Numbers  ## no cmene
 
   Mood* {.pure.} = enum  ## le klesi be pa jufra poi le linji be ri cu jarco ke'a to `#1256` toi
     Claim = "claim"  ## pa jufra poi xusra
@@ -560,22 +559,27 @@ func dots*(count: int, filled: openArray[int]): string =
 func placesSpelled*(language: Language, spoken: string, conversions: seq[int], count: int,
     filled: openArray[int], spelling: Spelling): string =
   ## ro stuzi be pa selbri ta'i le porsi mu'u `● x1 seer ● x2 seen thing ○ x3 conditions`
-  ##   .i ro stuzi cu ponse le sinxa .e le namcu be ke'a pe le selbri to `numbered` toi
-  ##   .i ro stuzi cu ponse ji'a le cmene be ke'a pe le brivla ja'i `spelling` to `#1256` toi
-  ##   .i se ki'u bo pa linji poi cmalu cu pamoi vimcu le cmene be lo stuzi poi pa sumti cu zvati
-  ##       ke'a
-  ##   .i ba bo ri vimcu le cmene be lo drata stuzi
-  var parts: seq[string]
+  ##   .i ro stuzi cu ponse le sinxa be ke'a
+  ##   .i ro stuzi poi `spelling` cu cmene ke'a cu ponse ji'a le namcu .e le cmene be ke'a
+  ##       to `#1256` toi
+  ##   .i ro drata stuzi cu ponse le sinxa po'o mu'u `●● ○ x3 conditions` to `#1256D4` toi
+  ##   .i ro sinxa po'o cu jorne le sinxa po'o poi lidne ke'a mu'i lo nu mintu `dots`
+  var is_bare = false
   for position in 1..count:
     let
       is_filled = position in filled
-      place = position.toPlace(conversions)
-    var part = (if is_filled: DOT_FILLED else: DOT_UNSAID) & " " & numbered(position)
-    if spelling == Spelling.Whole or (spelling == Spelling.Unsaid and not is_filled):
-      let word = called(language, place, spoken, namePlace(spoken, place))
-      if word.isSome: part.add " " & word.get
-    parts.add part
-  parts.join(" ")
+      dot = if is_filled: DOT_FILLED else: DOT_UNSAID
+    if spelling == Spelling.Unsaid and is_filled:
+      if result.len > 0 and not is_bare: result.add " "
+      result.add dot
+      is_bare = true
+      continue
+    let place = position.toPlace(conversions)
+    if result.len > 0: result.add " "
+    result.add dot & " " & numbered(position)
+    let word = called(language, place, spoken, namePlace(spoken, place))
+    if word.isSome: result.add " " & word.get
+    is_bare = false
 
 
 func tense*(definition: string): Option[string] =
