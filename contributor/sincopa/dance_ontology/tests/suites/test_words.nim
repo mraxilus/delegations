@@ -15,6 +15,7 @@ import std/[algorithm, options, os, strformat, strutils, tables, unittest]
 import std/[json, jsonutils]
 from std/unicode import runeLen
 import ../../simulation/[body, read, readings, rig, verdicts, words]
+from ../../src/dance_ontology/measure import `$`, `'turns`, `+`, Turns
 from ../../src/dance_ontology/rotation import Dancer, QuarterTurns, facing, name, seenAfter
 
 
@@ -25,14 +26,14 @@ const
     ## Count columns audit holds every line of every committed file to (Article X.1).
 
 
-func turnedOn(by_lead, by_follow: int; lap = 0.0): array[Body, Stance] =
+func turnedOn(by_lead, by_follow: int; lap = 0'turns): array[Body, Stance] =
   ## Stand two face to face, then turn each on spot this many quarters to own
   ##   right, as model counts, and follow `lap` whole turns more.
   ##   Simulation turns anticlockwise seen from above, so turn to right is negative.
   turned(
-    turned(facing(HUMAN, 1.0), Body.One, -float(by_lead) / 4.0),
+    turned(facing(HUMAN, 1.0), Body.One, Turns(-float(by_lead) / 4.0)),
     Body.Two,
-    -float(by_follow) / 4.0 + lap,
+    Turns(-float(by_follow) / 4.0) + lap,
   )
 
 
@@ -116,13 +117,13 @@ suite "Internal: The simulation names each facing as the model does":
       for by_follow in 0..3:
         let want = facing(seenAfter([Dancer.Lead: QuarterTurns(by_lead),
             Dancer.Follow: QuarterTurns(by_follow)]))
-        for lap in [-1.0, 0.0, 2.0]:
+        for lap in [-1'turns, 0'turns, 2'turns]:
           checkpoint &"lead {by_lead}, follow {by_follow}, lap {lap}"
           check facingName(turnedOn(by_lead, by_follow, lap)) == some(want.name)
 
 
   test "no state between quarters carries name":
-    for turn in [0.1, 0.2, 0.3, 0.45]:
+    for turn in [0.1'turns, 0.2'turns, 0.3'turns, 0.45'turns]:
       check facingName(turned(facing(HUMAN, 1.0), Body.Two, turn)).isNone
 
 
@@ -171,6 +172,12 @@ suite "Internal: Kept readings of other physics are read again":
     result.rungs["rung"] = RungRead(found_pose: true, apart: 0.5)
 
 
+  func isEmpty(readings: Readings): bool =
+    ## Test readings are none, as `Readings()` holds them: no stamp, no sweep, no rung.
+    ##   Whole `==` reaches turns of each way, and `==` on turns is refused (Article IV.5).
+    readings.stamp.len == 0 and readings.sweeps.len == 0 and readings.rungs.len == 0
+
+
   test "readings of this physics are read as kept":
     let path = directory / "this.json"
     keep(sample(physics()), path)
@@ -183,7 +190,7 @@ suite "Internal: Kept readings of other physics are read again":
   test "readings of other physics are none":
     let path = directory / "other.json"
     keep(sample("other"), path)
-    check keptReadings(path) == Readings()
+    check keptReadings(path).isEmpty
 
 
   test "readings of other physics and other shape are none":
@@ -193,8 +200,8 @@ suite "Internal: Kept readings of other physics are read again":
     node["sweeps"]["sweep"]["restHolds"] = node["sweeps"]["sweep"]["found_rest"]
     node["sweeps"]["sweep"].delete("found_rest")
     writeFile(path, $node)
-    check keptReadings(path) == Readings()
+    check keptReadings(path).isEmpty
 
 
   test "missing readings are none":
-    check keptReadings(directory / "missing.json") == Readings()
+    check keptReadings(directory / "missing.json").isEmpty

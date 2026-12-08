@@ -10,7 +10,7 @@ import ../../design/[asks, modelled, parts, rig_page, twins, watch]
 from ../../design/rig as recording import KEPT_RIG, rigStamp
 from ../../design/rig {.all.} import BANDS, PLACE, SHOWN
 import ../../simulation/[body, hold, limb, read, rig, vector, words]
-from ../../simulation/plan import isMirrorSame, STRIDE
+from ../../simulation/plan {.all.} import away, isMirrorSame, STRIDE
 from ../../simulation/readings import KEPT_READINGS, Readings
 from ../../simulation/rigid import ELBOW_END, ELBOWS_APART, faceCapsule, Mark, ON_UPPER, OVER,
   restStance, SAG, trunkCapsules
@@ -35,7 +35,7 @@ const
   PLACE_RIG = 1.0 / 10.0^PLACE
     ## Hold place rig's recording rounds every figure to, metres and turns alike
     ##   (`design/rig.PLACE`).
-  LEAP_RIG = 2.0 * PI * STEP * (HUMAN.shoulder_out + span(HUMAN)) + 0.08
+  LEAP_RIG = radians(STEP) * (HUMAN.shoulder_out + span(HUMAN)) + 0.08
     ## Bound furthest any joint of joined hand's arm, or any join, may move between two moments of
     ##   rig sweep: bound each walk is held to (`test_rigid.LEAP`), 195 mm on true-size hand.
   FLOOR_AWAY_RIG = 106
@@ -46,12 +46,12 @@ const
   TURNS_PLANNED = [
     (card: "One hand, same name · above", positive: MOST),
     (card: "One hand, cross name · above", positive: MOST),
-    (card: "Chain, cross name · above", positive: 1.7100),
-    (card: "Chain, same name · above", positive: 1.6625),
-    (card: "Chain, cross name · high", positive: 0.8438),
-    (card: "Chain, same name · high", positive: 0.6500),
-    (card: "Chain, cross name · low", positive: 0.8650),
-    (card: "Chain, same name · low", positive: 0.7400),
+    (card: "Chain, cross name · above", positive: 1.7100'turns),
+    (card: "Chain, same name · above", positive: 1.6625'turns),
+    (card: "Chain, cross name · high", positive: 0.8438'turns),
+    (card: "Chain, same name · high", positive: 0.6500'turns),
+    (card: "Chain, cross name · low", positive: 0.8650'turns),
+    (card: "Chain, same name · low", positive: 0.7400'turns),
   ]
     ## List floor turns plan carries each rig sweep from rest, at band of its hold, way that turns
     ##   positive, follow turning: furthest of every style toward all sweep asks (`walk.MOST`), own
@@ -278,12 +278,6 @@ func isCrossed(recording, frame: JsonNode): bool =
   false
 
 
-func away(at: float, is_away: bool): float =
-  ## Measure how far couple are from face to face at `at` turns from rest, in turns, nought to half:
-  ##   hips' wind, as `rigid.awayFrom` reads it, half turn more where rest is Face-to-back.
-  let turned = floorMod(at + (if is_away: 0.5 else: 0.0), 1.0)
-  min(turned, 1.0 - turned)
-
 func roundedUnder(place, line, along: float): float =
   ## Bound metres point carried `along` past first of two recorded points, on their line, may read
   ##   under engine's own: each figure rounded to `place`, two points at least `line` apart.
@@ -347,7 +341,7 @@ func liftedRig(recording: JsonNode): tuple[hands: seq[Lifted], moments: int] =
     held = heldRig(recording)
   for m in 0..<heldMoments(recording):
     let at = recording["at"][m].getFloat
-    if away(at, is_away) < RAISE: continue
+    if away(Turns(at), is_away) < RAISE: continue
     inc result.moments
     for hand in held:
       result.hands.add (card, at, hand.body, hand.arm, carriedRig(recording, m, hand).z)
@@ -410,7 +404,7 @@ func floorPlanned(card: string): Option[float] =
   ## Read turns plan carries rig's sweep `card`, at band of its hold, way that turns positive
   ##   (`TURNS_PLANNED`); none where table names no such card.
   for planned in TURNS_PLANNED:
-    if planned.card == card: return some(planned.positive)
+    if planned.card == card: return some(float(planned.positive))
 
 
 
@@ -433,7 +427,7 @@ suite "Internal: What each card asks of simulation":
       check frame_ask.links == chain_ask.links
       check frame_ask.rest == chain_ask.rest
       check frame_ask.who == chain_ask.who
-      check frame_ask.turns == chain_ask.turns
+      check float(frame_ask.turns) == float(chain_ask.turns)  # Exact: one question.
       check frame_ask.is_either_way == chain_ask.is_either_way
       check frame_ask.over == chain_ask.over
 
@@ -441,8 +435,8 @@ suite "Internal: What each card asks of simulation":
   test "page counts clockwise seen from above, and simulation anticlockwise":
     ## Ask C05 negative: chain's C05 is wound half turn clockwise, and simulation turns
     ##   anticlockwise for positive turns.
-    check ask_by_key["C05"].turns == -0.5
-    check ask_by_key["C03"].turns == 0.5
+    check float(ask_by_key["C05"].turns) == -0.5  # Exact: half turn, whole in binary.
+    check float(ask_by_key["C03"].turns) == 0.5  # Exact: half turn, whole in binary.
     check wayTurn(HALF_TURN) == Way.Clockwise
 
 
@@ -585,7 +579,7 @@ suite "Internal: Simulation against Reference":
     for i, target in FRAMES:
       if target.over.isSome:
         let key = &"A{i * 2 + 1:02}"
-        if ask_by_key[key].turns != 0.0:
+        if not (ask_by_key[key].turns =~ 0'turns):
           named.add (key, (if target.over.get == Side.Left: Arm.Left else: Arm.Right))
     for (tag, arms) in [("C", HAND_TO_HAND), ("D", PAIRED)]:
       for i, wind in STEPS:
@@ -660,7 +654,8 @@ suite "Internal: Simulation against Reference":
         straight = straightArm(STEPS[STEPS.low], isSwanFaceToBack(arms)).toArm
         pole = (if ask.links[0].ends[0].arm == straight: 0 else: 1)
         hoop = 1 - pole
-      check ask.turns > 0.0
+        turns_asked = float(ask.turns)  # Recording reads plain float.
+      check ask.turns > 0'turns
       for i, cut in SHOWN:
         let links = cut.arms.mapIt(Link(ends: [(Body.One, it[0]), (Body.Two, it[1])]))
         if cut.band != Band.Crown or links != ask.links: continue
@@ -672,12 +667,13 @@ suite "Internal: Simulation against Reference":
         for m in 0..<heldMoments(sweep):
           let turns = sweep["at"][m].getFloat
           furthest = max(furthest, turns)
-          if abs(turns - ask.turns) < abs(sweep["at"][nearest].getFloat - ask.turns): nearest = m
+          if abs(turns - turns_asked) < abs(sweep["at"][nearest].getFloat - turns_asked):
+            nearest = m
         let at = sweep["at"][nearest].getFloat
         checkpoint &"`{cut.name}` swept over crown holds to `{furthest:+.4f}`, and stands " &
             &"nearest `{key}` at `{at:+.4f}`."
-        check furthest + PLACE_RIG / 2.0 >= ask.turns
-        check abs(at - ask.turns) <= STRIDE + PLACE_RIG
+        check furthest + PLACE_RIG / 2.0 >= turns_asked
+        check abs(at - turns_asked) <= float(STRIDE) + PLACE_RIG
         for m in 0..<heldMoments(sweep):
           if sweep["at"][m].getFloat != at: continue
           let stood = toArms(momentRig(sweep, m), ask.links)
@@ -728,7 +724,8 @@ suite "Internal: Simulation against Reference":
           let swan = ask_by_key[&"{still}{step + 1:02}"]
           check swan.straight.isSome
           check question.straight == swan.straight
-          if question.who == Body.Two: check question.turns == swan.turns
+          if question.who == Body.Two:
+            check float(question.turns) == float(swan.turns)  # Exact: both are page's own wind.
           inc swans
     check swans == 24
     check others == 32
@@ -770,10 +767,11 @@ suite "Internal: Simulation against Reference":
     var marks, dofs: seq[string]
     for name in kept["marks"]: marks.add name.getStr
     for name in kept["dofs"]: dofs.add name.getStr
-    func isAnswerTo(other, ask: StillAsk; links: seq[Link]; turns: float): bool =
+    func isAnswerTo(other, ask: StillAsk; links: seq[Link]; turns: Turns): bool =
       ## Decide whether `other` asks question that answers twin `ask`, unreflected.
+      ##   Turns compare exactly, as `design/rig.keeperTwin` compares them.
       not twinAnswering(other.links, other.turns, other.isRestAway).is_reflected and
-          other.links == links and other.turns == turns and
+          other.links == links and float(other.turns) == float(turns) and
           other.isRestAway == ask.isRestAway and other.head == ask.head and
           other.is_either_way == ask.is_either_way and other.who == ask.who and
           other.over == mirrored(ask.over)
@@ -1069,7 +1067,7 @@ suite "Internal: Simulation against Reference":
     ##     of `Chain, cross name · above`, and of L-r.R-l above in `cd9ec9a8:design/turns.json`,
     ##     every law passed.  Rig keeps first alone.
     let
-      step_most = max(STEP, STRIDE)
+      step_most = float(max(STEP, STRIDE))
       sweeps_least = SHOWN.len div 2
     var
       gaps: seq[string]

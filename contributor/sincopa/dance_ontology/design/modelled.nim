@@ -54,7 +54,7 @@ type Question* = object  ## Define one card's question, as data, so threads may 
   links*: seq[Link]
   is_away*: bool
   is_still*: bool  ## Mark still card: whether pose holds; else whether couple carry.
-  turns*: float  ## Hold how far `who` turns, simulation's own sense: to still, or carried.
+  turns*: Turns  ## Hold how far `who` turns, simulation's own sense: to still, or carried.
   is_either_way*: bool  ## Mark still that fixes no way about: wound either way.
   who*, head*: Body  ## Name who turns, and whose crown hands go over: one dancer.
   over*: Option[Arm]  ## Name lead's arm still card lays over, or none.

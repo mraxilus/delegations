@@ -8,11 +8,13 @@
 ##     are only read, so they are granted their literal alone.
 ##   Cost: explicit conversion, as `HalfTurns(x)`, still takes float or count of quarters, since
 ##     Nim lets distinct type refuse no conversion.
-##   Drawing bears in degrees, drawing and workbench wind in whole turns, and both were plain
-##     `float`.  `Degrees` and `Turns` are distinct, so turn read as angle is refused, and exact
-##     `==` on either fails at build time, since what drawing computes carries rounding: each
-##     compares through `=~`.
+##   Drawing bears in degrees, and drawing, workbench and simulation wind in whole turns.
+##     `Degrees` and `Turns` are distinct, so turn read as angle is refused, and exact `==` on
+##     either fails at build time, since what each computes carries rounding: each compares
+##     through `=~`, or reaches its bound through `isAtLeast`.
 ##   `degrees` and `turns` cross between two, with arithmetic each crossing had as plain float.
+##     `radians` reads wind as angle simulation faces by, i.e. 2π · wind, rounded once, since
+##       product with 2.0 is exact.
 ##   Cost: explicit conversion, as `Turns(angle)`, still crosses and reads 360 times off, since
 ##     Nim lets distinct type refuse no conversion.
 ##   Tolerance is library's, since checks of pages compare computed angles through it, and
@@ -184,3 +186,15 @@ func `=~`*(a, b: Turns): bool = float(a) =~ float(b)
   ## Compare winds through tolerance of scalars, with its floor of one turn.
 func `==`*(a, b: Turns): bool {.error: "compare computed winds through `=~` (Article IV.5)".}
   ## Refuse exact equality, since computed wind carries rounding.
+func isAtLeast*(value, bound: Turns): bool {.inline.} = isAtLeast(float(value), float(bound))
+  ## Test count of turns against bound it should reach, since walk and plan stop there.
+func `+=`*(amount: var Turns, by: Turns) {.inline.} = amount = amount + by
+  ## Step wind on, since walk turns couple step by step.
+func `/`*(amount: Turns, by: float): Turns {.inline.} = Turns(float(amount) / by)
+  ## Divide wind by number, since plan halves stride that fails, and moment's window is half step.
+func min*(a, b: Turns): Turns {.borrow.}
+  ## Take nearer wind, since plan strides no further than turn left.
+func max*(a, b: Turns): Turns {.borrow.}
+  ## Take further wind, since stance search keeps furthest turn carried.
+func radians*(amount: Turns): float {.inline.} = 2.0 * PI * float(amount)
+  ## Read wind in radians, since facing of simulation and `sin` take them.

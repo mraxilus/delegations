@@ -35,6 +35,7 @@ import std/[math, options, os, sequtils, strformat, strutils]
 
 import ../simulation/[body, hold, rig, seen]
 from ../simulation/walk import mirrored, Swan, twinAnswering
+from ../src/dance_ontology/measure import `'turns`, `<`, Turns
 import ./[asks, stamps]
 
 
@@ -155,7 +156,7 @@ proc bodyOfSweep(recording: Shown, key = "", mirror = ""): string =
   bits.add &"\"hold\":\"{recording.hold}\""
   bits.add &"\"band\":\"{BANDS[ord(recording.band)]}\""
   bits.add &"\"apart\":{figure(recording.apart)}"
-  bits.add &"\"turns\":{figure(recording.turns)}"
+  bits.add &"\"turns\":{figure(float(recording.turns))}"
   bits.add &"\"stopped\":" & (if recording.is_stopped: "true" else: "false")
   bits.add &"\"why\":\"{recording.why}\""
   bits.add "\"says\":\"" & (if key.len > 0 and recording.stills.len == 0:
@@ -196,7 +197,7 @@ proc bodyOfSweep(recording: Shown, key = "", mirror = ""): string =
   bits.add wrapped("\"upper\":[" & upper.join(",") & "]")
   var at, points, angles, joins, apart, look: seq[string]
   for moment in recording.stills:
-    at.add figure(moment.at)
+    at.add figure(float(moment.at))
     look.add jsonArray(moment.looking)
     points.add jsonArray(moment.flat)
     angles.add jsonArray(moment.angles)
@@ -222,7 +223,7 @@ func sweptSwan(links: seq[Link]): Option[Swan] =
   ##   swan.
   ##   Read off card, so sweep and still cannot wind two different swans.
   for ask in stillAsks():
-    if ask.straight.isSome and ask.turns > 0.0 and ask.links == links:
+    if ask.straight.isSome and ask.turns > 0'turns and ask.links == links:
       return some((ask.straight.get, ask.turns))
 
 func nameJob*(job: Job): string =
@@ -230,12 +231,13 @@ func nameJob*(job: Job): string =
   if job.is_still: job.ask.key
   else: &"{SHOWN[job.cut].name}, {BANDS[ord(SHOWN[job.cut].band)]}"
 
-func keeperTwin(ask: StillAsk, links: seq[Link], turns: float): string =
+func keeperTwin(ask: StillAsk, links: seq[Link], turns: Turns): string =
   ## Find card that keeps answer to reflected twin `ask`: first card that asks it unreflected,
   ##   or `ask` itself where none does.
   for other in stillAsks():
+    # Exact: one question, one count of turns, as key of its answer spells it to last bit.
     if not twinAnswering(other.links, other.turns, other.isRestAway).is_reflected and
-        other.links == links and other.turns == turns and
+        other.links == links and float(other.turns) == float(turns) and
         other.isRestAway == ask.isRestAway and other.head == ask.head and
         other.is_either_way == ask.is_either_way and other.who == ask.who and
         other.over == mirrored(ask.over) and other.straight == mirrored(ask.straight):
@@ -270,9 +272,9 @@ proc recorded*(job: Job): tuple[note, text: string] =
     )
     result.note =
       if recording.stills.len > 0:
-        &"{ask.key}: {recording.turns:+.2f} turns, stood {recording.apart:.2f}, " &
+        &"{ask.key}: {float(recording.turns):+.2f} turns, stood {recording.apart:.2f}, " &
             &"strain {recording.strain:.2f} of {recording.tried.len} tried"
-      else: &"{ask.key}: {twin.turns:+.2f} turns, no pose holds"
+      else: &"{ask.key}: {float(twin.turns):+.2f} turns, no pose holds"
     if twin.is_reflected: result.note &= ", kept to mirror"
     result.text = bodyOfSweep(recording, ask.key, (if twin.is_reflected: ask.key else: ""))
   else:
@@ -283,7 +285,7 @@ proc recorded*(job: Job): tuple[note, text: string] =
     let recording = shown(HUMAN, cut.band, links, cut.name, is_away = cut.is_away,
                           swan = sweptSwan(links))
     result.note = &"{cut.name}, {BANDS[ord(cut.band)]}: stood {recording.apart:.2f}, " &
-        &"{recording.stills.len} moments, {recording.turns:.2f} {recording.why}"
+        &"{recording.stills.len} moments, {float(recording.turns):.2f} {recording.why}"
     result.text = bodyOfSweep(recording)
 
 

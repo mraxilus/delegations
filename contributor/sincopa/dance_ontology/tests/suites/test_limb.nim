@@ -12,7 +12,7 @@
 import std/[math, random, unittest]
 
 import ../../simulation/[body, contact, limb, rig, vector]
-from ../../src/dance_ontology/measure import `=~`, isAtLeast, TOLERANCE_ABS
+from ../../src/dance_ontology/measure import `'turns`, `=~`, isAtLeast, TOLERANCE_ABS, Turns
 
 
 const
@@ -303,6 +303,9 @@ suite "Internal: Tolerance of the simulation":
       let edge = TOLERANCE_ABS * max(1.0, bound)
       check isAtLeast(bound - 0.5 * edge, bound) and isAtLeast(bound + 1.0, bound)
       check not isAtLeast(bound - 2 * edge, bound)
+      check isAtLeast(Turns(bound - 0.5 * edge), Turns(bound))  # Count of turns, as walk has it.
+      check not isAtLeast(Turns(bound - 2 * edge), Turns(bound))
     check isAtLeast(Inf, 0.5) and not isAtLeast(-Inf, 0.5)
+    check not isAtLeast(Turns(-Inf), 0.5'turns)  # Walk that holds no rest reaches no turn.
     check isAtLeast(Inf, Inf) and not isAtLeast(1e300, Inf)
     check -Inf =~ 0.5  # Trap `isAtLeast` exists for.

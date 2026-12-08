@@ -32,13 +32,14 @@
 
 import std/[atomics, cpuinfo, locks, math, options, sets, strutils, tables, typedthreads]
 import ./[body, hold, limb, plan, read, rig, rigid, vector]
-from ../src/dance_ontology/measure import isAtLeast
+from ../src/dance_ontology/measure import `'turns`, `+=`, `-`, `<`, `<=`, `=~`, abs, isAtLeast, max,
+  Turns
 
 
 const
-  STEP* = 0.02  ## Set turns walked between two moments.
+  STEP* = 0.02'turns  ## Set turns walked between two moments.
   BEATS* = 200  ## Count engine steps per moment.  Slow enough to stay quasi-static.
-  MOST* = 2.5  ## Bound turns tried each way before sweep gives up.
+  MOST* = 2.5'turns  ## Bound turns tried each way before sweep gives up.
   SEEK* = 0.02  ## Set metres between standing distances tried.
     ##   Whole sweep is run at each distance, so search is what this costs.
     ##   Measured landscape is plateaus four centimetres wide, so grid half of one cannot step over
@@ -60,7 +61,7 @@ type
   Capsule* = tuple[a, z: Vector, radius: float]  ## Define segment's two ends in world, and radius.
 
   Moment* = object  ## Define one moment of turn, all page needs to draw it.
-    at*: float  ## Hold turns from rest, signed.
+    at*: Turns  ## Hold turns from rest, signed.
     stance*: array[Body, Stance]
     arms*: seq[array[2, ArmPose]]  ## List arms each connection joins, as one pair per connection.
     trunks*: array[Body, seq[Capsule]]  ## List every trunk capsule where engine has it.
@@ -73,7 +74,7 @@ type
     found_rest*: bool  ## Tell whether hold stood at all where this was walked from.
     apart*: float  ## Measure how far apart couple stood to walk it.
     is_stopped*: bool
-    at*: float
+    at*: Turns
       ## Hold turns reached when something gave, or where planned way's last moment stands.
     why*: Stop
     which*: Option[int]  ## Name which connection gave, or none: free arm is no connection.
@@ -88,15 +89,15 @@ type
     found_rest*: bool
     negative*, positive*: Walk
 
-  Carry* = tuple[apart, got, leap: float]
-    ## Define one walked distance summed up: metres apart couple stood, turns carried
-    ##   (`Inf` running free), and furthest any point of held arm moved between
-    ##   two moments.
+  Carry* = tuple[apart: float, got: Turns, is_free: bool, leap: float]
+    ## Define one walked distance summed up: metres apart couple stood, turns carried, whether
+    ##   turn ran free as far as asked, and furthest any point of held arm moved between two
+    ##   moments.
 
   Stood* = object  ## Define where couple stand for one still, and how it sits.
     is_holding*: bool
     apart*: float  ## Hold distance chosen, metres axis to axis.
-    turns*: float  ## Hold way couple were wound there, signed: their own where still
+    turns*: Turns  ## Hold way couple were wound there, signed: their own where still
                    ##   fixes neither.
     strain*: Strain
       ## Tell how near pose there is to any end: `Inf` where no distance holds, bound of empty set.
@@ -105,6 +106,20 @@ type
 
 func isPlanned*(walk: Walk): bool = walk.path.plans.len > 0
   ## Decide whether walk's moments are planned turn engine stood, and not carried walk.
+
+
+func nearestWithin*[T: Moment | Turns](items: openArray[T]; target, window: Turns): Option[int] =
+  ## Find place of wind nearest `target` of those within `window` of it, or none; earlier of two
+  ##   exactly as near is kept.
+  ##   Wind is item itself, or turns of moment (`Moment.at`), so walk's moments are read in place.
+  ##   Window is reached within tolerance at its own scale (`isAtLeast`), so wind one step off by
+  ##     rounding is within step.
+  func wind(item: T): Turns = (when T is Moment: item.at else: item)
+    ## Read wind of one item.
+  for i, item in items:
+    let off = abs(wind(item) - target)
+    if isAtLeast(window, off) and (result.isNone or off < abs(wind(items[result.get]) - target)):
+      result = some(i)
 
 
 
@@ -176,6 +191,9 @@ template kept*(store: var Store, key: string, answer: untyped): untyped =
 func bits*(value: float): string = toHex(cast[uint64](value))
   ## Spell float as its bits: key that tells every two values apart, nought from minus nought too.
 
+func bits*(amount: Turns): string = bits(float(amount))
+  ## Spell count of turns as its bits, as `bits` spells float.
+
 func key*(rig: Rig, links: seq[Link], parts: varargs[string]): string =
   ## Build key of one question: rig, hold and every other argument, each as its own text.
   result = $rig
@@ -187,7 +205,7 @@ var
   IS_KEEPING* = false  ## Tell whether answers are kept: off unless run asks, so laws ask afresh.
   PLANS: Store[Path]  ## Keep every path planned, by `keyOfPlan`.
   SWEEPS: Store[tuple[positive, negative: Walk]]  ## Keep both ways of every sweep.
-  WALKS: Store[tuple[walk: Walk, most: float]]
+  WALKS: Store[tuple[walk: Walk, most: Turns]]
     ## Keep every walk from one distance, as far as asked.
   STANDS: Store[Stood]  ## Keep every distance search of still.
   REACHES: Store[bool]  ## Keep every carried reach.
@@ -222,18 +240,18 @@ type Twin* = object
   ##     face to face, and at plus half winds whole turn.
   is_reflected*: bool  ## Tell whether question is answered as its twin's answer, reflected.
   links*: seq[Link]  ## Name hold twin asks, in its own order.
-  turns*: float  ## Hold turn twin asks, other sign.
+  turns*: Turns  ## Hold turn twin asks, other sign.
   order*: seq[int]  ## List link of twin that each link of question is mirror of.
 
 func isSameEnds(a, b: Link): bool = a.ends[0] == b.ends[0] and a.ends[1] == b.ends[1]
   ## Decide whether two connections join same two hands, in same order.
 
-func twinAnswering*(links: seq[Link], turns: float, is_away: bool): Twin =
+func twinAnswering*(links: seq[Link], turns: Turns, is_away: bool): Twin =
   ## Find twin that answers question of this hold and turn, or question itself.
   let is_own = isMirrorSame(links)
   result = Twin(links: links, turns: turns)
   result.is_reflected = not is_away and
-      (if is_own: turns < 0.0 else: links[0].ends[0].arm == Arm.Right)
+      (if is_own: turns < 0'turns else: links[0].ends[0].arm == Arm.Right)
   if not result.is_reflected:
     for k in 0..<links.len: result.order.add k
     return
@@ -372,7 +390,7 @@ iterator stands*(rig: Rig): float =
     apart += SEEK
 
 
-proc toMoment(couple: Couple, at: float): tuple[moment: Moment, why: Stop,
+proc toMoment(couple: Couple, at: Turns): tuple[moment: Moment, why: Stop,
                                            which: Option[int], whose: Option[Hand]] =
   ## Read every connection at this moment, and say what gave, if anything: connection, or
   ##   free arm, which names no connection (`rigid.stoppedFree`), or joined hand under crown.
@@ -430,7 +448,8 @@ proc walkedRaw*(
   band: Band;
   links: seq[Link];
   who: Body;
-  apart, most, step: float;
+  apart: float;
+  most, step: Turns;
   is_away: bool;
   head: Body;
 ): Walk =
@@ -439,11 +458,11 @@ proc walkedRaw*(
   var couple = build(rig, restStance(rig, apart, is_away), band, links, head, is_away)
   couple.settle()
   result.apart = apart
-  var at = 0.0
+  var at = 0'turns
   let first = toMoment(couple, at)
   result.found_rest = first.why == Stop.None
   result.moments.add first.moment
-  while abs(at) < abs(most):
+  while not isAtLeast(abs(at), abs(most)):
     couple.turn(who, step, BEATS)
     at += step
     let now = toMoment(couple, at)
@@ -457,14 +476,14 @@ proc walkedRaw*(
     result.moments.add now.moment
   couple.free()
 
-func cut(walk: Walk, most: float): Walk =
+func cut(walk: Walk, most: Turns): Walk =
   ## Cut walk as `walkedRaw` gives it to `most`, from one it gave to `most` or further from same
   ##   distance: each step is taken where same step was, and `most` only ends loop.
   ##   Moment keeps turn it was reached at, so loop reads same sums walk did.
   result = Walk(found_rest: walk.found_rest, apart: walk.apart)
   result.moments.add walk.moments[0]
   var k = 0
-  while abs(result.moments[^1].at) < abs(most):
+  while not isAtLeast(abs(result.moments[^1].at), abs(most)):
     inc k
     if k == walk.moments.len:
       result.is_stopped = true
@@ -480,7 +499,8 @@ proc walked*(
   band: Band;
   links: seq[Link];
   who: Body;
-  apart, most, step: float;
+  apart: float;
+  most, step: Turns;
   is_away: bool;
   head: Body;
 ): Walk =
@@ -496,7 +516,7 @@ proc walked*(
   if not IS_KEEPING:
     return walkedRaw(rig, band, links, who, apart, most, step, is_away, head)
   let key = key(rig, links, $band, $who, bits(apart), bits(step), $is_away, $head)
-  var got: tuple[walk: Walk, most: float]
+  var got: tuple[walk: Walk, most: Turns]
   if WALKS.answered(key, got):
     if got.walk.is_stopped or abs(got.most) >= abs(most): return cut(got.walk, most)
     return walkedRaw(rig, band, links, who, apart, most, step, is_away, head)
@@ -507,8 +527,8 @@ proc walked*(
     raise error
   WALKS.keep(key, (result, most))
 
-type WalkAsk = tuple[rig: Rig, band: Band, links: seq[Link], who: Body, apart, most,
-                      step: float, is_away: bool, head: Body, is_raw: bool]
+type WalkAsk = tuple[rig: Rig, band: Band, links: seq[Link], who: Body, apart: float,
+                      most, step: Turns, is_away: bool, head: Body, is_raw: bool]
   ## Define one walk, by every argument it is walked with.  Raw walk is engine's own (`walkedRaw`).
 
 proc walkedFor(ask: WalkAsk): Walk {.gcsafe, nimcall.} =
@@ -525,7 +545,7 @@ proc stood*(
   rig: Rig,
   band: Band,
   links: seq[Link],
-  turns: float,
+  turns: Turns,
   is_away: bool,
   head: Body,
   apart: float,
@@ -549,8 +569,8 @@ proc stood*(
   result.is_holding = result.couple.gives == Stop.None
   if not result.is_holding:
     return
-  let step = (if turns >= 0.0: STEP else: -STEP)
-  var at = 0.0
+  let step = (if turns >= 0'turns: STEP else: -STEP)
+  var at = 0'turns
   while not isAtLeast(abs(at), abs(turns)):
     result.couple.turn(who, step, BEATS)
     at += step
@@ -567,7 +587,7 @@ func mirrored*(over: Option[Arm]): Option[Arm] =
   ##   none is none.
   if over.isSome: some(otherArm(over.get)) else: over
 
-type Swan* = tuple[straight: Arm, turns: float]
+type Swan* = tuple[straight: Arm, turns: Turns]
   ## Define swan planned way winds through: lead's arm its card draws straight through other's
   ##   hoop, and turns from rest card stands at, signed as way turns (rule 31).
 
@@ -610,18 +630,14 @@ func isSwanStood(walk: Walk, links: seq[Link], swan: Option[Swan]): bool =
   ## Tell whether walk stands `swan` as its card draws it at its moment nearest swan, within
   ##   step of it (`isSwanDrawn`), or names none.
   if swan.isNone: return true
-  var nearest = none(int)
-  for i, moment in walk.moments:
-    let off = abs(moment.at - swan.get.turns)
-    if off <= STEP and (nearest.isNone or off < abs(walk.moments[nearest.get].at - swan.get.turns)):
-      nearest = some(i)
+  let nearest = nearestWithin(walk.moments, swan.get.turns, STEP)
   nearest.isSome and walk.moments[nearest.get].arms.isSwanDrawn(links, swan.get.straight)
 
 proc standsAt(
   rig: Rig,
   band: Band,
   links: seq[Link],
-  turns: float,
+  turns: Turns,
   is_away: bool,
   head: Body,
   apart: float,
@@ -639,7 +655,7 @@ proc standsAt(
                  apart: apart, turns: turns, strain: couple.strainWorst)
   couple.free()
 
-type StandAsk = tuple[rig: Rig, band: Band, links: seq[Link], turns: float, is_away: bool,
+type StandAsk = tuple[rig: Rig, band: Band, links: seq[Link], turns: Turns, is_away: bool,
                        head: Body, apart: float, who: Body, over, straight: Option[Arm]]
   ## Define one still stood at one distance, by every argument it is stood with.
 
@@ -653,7 +669,7 @@ proc standingSearched(
   rig: Rig,
   band: Band,
   links: seq[Link],
-  turns: float,
+  turns: Turns,
   is_away: bool,
   head: Body,
   is_either_way: bool,
@@ -703,7 +719,7 @@ proc standing*(
   rig: Rig,
   band: Band,
   links: seq[Link],
-  turns: float,
+  turns: Turns,
   is_away = false,
   head = Body.Two,
   is_either_way = false,
@@ -729,7 +745,7 @@ proc isHoldingAt*(
   rig: Rig,
   band: Band,
   links: seq[Link],
-  turns: float,
+  turns: Turns,
   is_away = false,
   head = Body.Two,
   apart = 0.0,
@@ -752,7 +768,7 @@ proc isHoldingAt*(
            straight).is_holding
 
 proc isReachingSearched(
-  rig: Rig; band: Band; links: seq[Link]; turns: float; is_away: bool; who, head: Body;
+  rig: Rig; band: Band; links: seq[Link]; turns: Turns; is_away: bool; who, head: Body;
   swan: Option[Swan]
 ): bool =
   ## Decide whether couple carry this hold that far from any distance they may stand at.
@@ -763,9 +779,11 @@ proc isReachingSearched(
   ##   Sweep is asked for no more than card wants, so distance that gets there is
   ##     not walked further to find out how much further it would go.
   ##   Card that ends at `swan` counts only walk that stands it as card draws it (`isSwanStood`).
-  if turns == 0.0: return true
-  ##   Walk distances on every core at once, batch by batch, and take them in their order.
-  let step = (if turns >= 0.0: STEP else: -STEP)
+  # Answer nought at once, since rest reaches it, at scale of one turn.
+  if turns =~ 0'turns: return true
+
+  # Walk distances on every core at once, batch by batch, and take them in their order.
+  let step = (if turns >= 0'turns: STEP else: -STEP)
   var asks: seq[WalkAsk]
   for far in stands(rig):
     asks.add (rig, band, links, who, far, abs(turns), step, is_away, head, false)
@@ -782,7 +800,7 @@ proc isReaching*(
   rig: Rig,
   band: Band,
   links: seq[Link],
-  turns: float,
+  turns: Turns,
   is_away = false,
   who = Body.Two,
   head = Body.Two,
@@ -819,17 +837,27 @@ func leap*(walk: Walk): float =
                             walk.moments[j].hands[i][k][finger])
           result = max(result, max(distance(was.a, now.a), distance(was.z, now.z)))
 
+func turnsHeld*(walk: Walk): Turns =
+  ## Get turns from rest of furthest moment walk holds; less than none where it holds no rest.
+  if not walk.found_rest or walk.moments.len == 0: Turns(-Inf) else: abs(walk.moments[^1].at)
+
 func chosen*(walks: openArray[Carry]): Option[int] =
   ## Pick which of walked distances couple stand at, or none where none was walked: nearest carrying
   ##   turn as far as any to one step, unless one further out moves arms less
   ##   than `SMOOTHER` times as far between moments.
+  ##   Turn that runs free carries further than any that stops, however far that one gave.
   ##   To one step: stop is decided at moment something gives, and mirror-image
   ##     holds give one moment apart from same distance.  Furthest to last bit
   ##     stood L-l at 0.42 for 1.00 and R-r at 0.38 for 0.98, two steps apart.
-  var far = -Inf
-  for carry in walks: far = max(far, carry.got)
+  var
+    is_any_free = false
+    far = Turns(-Inf)  #  Hold furthest turn that stopped: bound of empty set where none stopped.
+  for carry in walks:
+    if carry.is_free: is_any_free = true
+    else: far = max(far, carry.got)
   for i, carry in walks:
-    if carry.got != far and not isAtLeast(STEP, far - carry.got): continue
+    if carry.is_free != is_any_free: continue
+    if not carry.is_free and not isAtLeast(STEP, far - carry.got): continue
     if result.isNone or carry.leap * SMOOTHER < walks[result.get].leap: result = some(i)
 
 proc furthest(
@@ -837,7 +865,7 @@ proc furthest(
   band: Band;
   links: seq[Link];
   who: Body;
-  most, step: float;
+  most, step: Turns;
   is_away: bool;
   head: Body;
   is_raw: bool;
@@ -860,7 +888,7 @@ proc furthest(
   var
     walks: seq[Walk]
     carries: seq[Carry]
-    free = Inf  ## Hold first distance turn ran free from.
+    free = Inf  #  Hold first distance turn ran free from.
     asks: seq[WalkAsk]
   for apart in stands(rig):
     asks.add (rig, band, links, who, apart, most, step, is_away, head, is_raw)
@@ -872,19 +900,16 @@ proc furthest(
         if walk.apart > free + LOOK + SEEK / 2.0: break search
         if not walk.found_rest: continue
         walks.add walk
-        carries.add (walk.apart, (if walk.is_stopped: walk.at else: Inf), leap(walk))
-        if carries[^1].got == Inf: free = min(free, walk.apart)
+        carries.add (walk.apart, (if walk.is_stopped: walk.at else: turnsHeld(walk)),
+                     not walk.is_stopped, leap(walk))
+        if carries[^1].is_free: free = min(free, walk.apart)
       first += batch.len
   let pick = chosen(carries)
   if pick.isSome: result = walks[pick.get]
 
-func turnsHeld*(walk: Walk): float =
-  ## Get turns from rest of furthest moment walk holds; less than none where it holds no rest.
-  if not walk.found_rest or walk.moments.len == 0: -Inf else: abs(walk.moments[^1].at)
-
 # Forward: way of sweep asks planned way, which planned turn's section defines.
 proc plannedWay*(
-  rig: Rig; band: Band; links: seq[Link]; who: Body; most, step: float; is_away: bool; head: Body;
+  rig: Rig; band: Band; links: seq[Link]; who: Body; most, step: Turns; is_away: bool; head: Body;
   swan = none(Swan)
 ): Walk
 
@@ -893,7 +918,8 @@ proc ways(
   band: Band;
   links: seq[Link];
   who: Body;
-  most, step, apart: float;
+  most, step: Turns;
+  apart: float;
   is_away: bool;
   head: Body;
   is_raw, should_plan: bool;
@@ -915,12 +941,12 @@ proc ways(
   ##   Planned way that turns positive winds `swan`, and way that turns negative winds mirror's
   ##     swan, round other arm (`mirrored`).
 
-  proc way(towards: float): Walk =
+  proc way(towards: Turns): Walk =
     ## Walk one way, `towards` its own step: planned way where `should_plan`, engine's own walk
     ##   where raw, and walk alone otherwise.
     if should_plan:
       plannedWay(rig, band, links, who, most, towards, is_away, head,
-                 (if towards >= 0.0: swan else: mirrored(swan)))
+                 (if towards >= 0'turns: swan else: mirrored(swan)))
     elif apart > 0.0 and is_raw:
       walkedRaw(rig, band, links, who, apart, most, towards, is_away, head)
     elif apart > 0.0: walked(rig, band, links, who, apart, most, towards, is_away, head)
@@ -929,9 +955,9 @@ proc ways(
   if isMirrorSame(links) and not is_away and not is_raw:
     let
       ahead = way(abs(step))
-      twin = twinAnswering(links, -1.0, is_away)
+      twin = twinAnswering(links, -1'turns, is_away)
       behind = reflected(ahead, twin.order, rests(rig, ahead.apart, is_away), partners(rig))
-    return (if step >= 0.0: (ahead, behind) else: (behind, ahead))
+    return (if step >= 0'turns: (ahead, behind) else: (behind, ahead))
   (way(step), way(-step))
 
 func initSwept(positive, negative: Walk): Swept =
@@ -973,7 +999,7 @@ proc swept*(
     let (positive, negative) =
       ways(rig, band, links, who, most, step, apart, is_away, head, true, should_plan, swan)
     return initSwept(positive, negative)
-  let twin = twinAnswering(links, 1.0, is_away)
+  let twin = twinAnswering(links, 1'turns, is_away)
   if twin.is_reflected and not isMirrorSame(links):
     let (positive, negative) = kept(
       SWEEPS,
@@ -1028,7 +1054,7 @@ const
           inc k
     styles
 
-type Followed* = tuple[is_holding: bool, at: float, why: Stop]
+type Followed* = tuple[is_holding: bool, at: Turns, why: Stop]
   ## Define how far engine followed plan, and what gave if anything did.
 
 proc follow(
@@ -1040,12 +1066,12 @@ proc follow(
   var stance = restStance(rig, path.plans[0][0], is_away)
   stance[Body.Two].centre.x = path.plans[0][1]
   var couple = build(rig, stance, band, links, head, is_away)
-  let start = placings(rig, path.plans[0], 0.0, is_away, path.problem.turner)
+  let start = placings(rig, path.plans[0], 0'turns, is_away, path.problem.turner)
   couple.placeBodies(start.chests, start.arms)
   couple.steer(path.plans[0], STEER)
   couple.settle()
   var
-    said: Followed = (couple.gives == Stop.None, 0.0, couple.gives)
+    said: Followed = (couple.gives == Stop.None, 0'turns, couple.gives)
     i = 1
   while said.is_holding and i < path.plans.len:
     # Steered toward plan planned again from where engine has couple, so drift is
@@ -1119,7 +1145,7 @@ proc replayed*(
 ): Followed =
   ## Find whether engine stands every moment of plan, and at its end where `should_stand`
   ##   (`replay`).
-  if not path.is_reached or path.plans.len == 0: return (false, 0.0, Stop.None)
+  if not path.is_reached or path.plans.len == 0: return (false, 0'turns, Stop.None)
   let (said, couple) = replay(rig, band, links, is_away, head, path, should_stand)
   couple.free()
   said
@@ -1129,13 +1155,13 @@ proc followed*(
 ): Followed =
   ## Find whether engine follows plan through every moment of path, and stands at its end
   ##   where `should_stand` (`follow`).
-  if not path.is_reached or path.plans.len == 0: return (false, 0.0, Stop.None)
+  if not path.is_reached or path.plans.len == 0: return (false, 0'turns, Stop.None)
   let (said, couple) = follow(rig, band, links, is_away, head, path, should_stand)
   couple.free()
   said
 
 func keyOfPlan(
-  rig: Rig, band: Band, links: seq[Link], is_away: bool, wind: float, style: Style, turner: Body,
+  rig: Rig, band: Band, links: seq[Link], is_away: bool, wind: Turns, style: Style, turner: Body,
   straight: Option[Arm],
 ): string =
   ## Build key of one path: every argument `planPath` reads, style field by field.
@@ -1144,7 +1170,7 @@ func keyOfPlan(
       bits(style.clearance), bits(style.slack), $straight)
 
 proc planned(
-  rig: Rig, band: Band, links: seq[Link], is_away: bool, wind: float, style: Style, turner: Body,
+  rig: Rig, band: Band, links: seq[Link], is_away: bool, wind: Turns, style: Style, turner: Body,
   straight: Option[Arm],
 ): Path =
   ## Get path `planPath` plans for these arguments, planned once in run whichever job asks it.
@@ -1152,7 +1178,7 @@ proc planned(
        planPath(rig, band, links, is_away, wind, style, turner, straight))
 
 proc pathsFor(
-  rig: Rig, band: Band, links: seq[Link], is_away: bool, wind: float, style: Style, turner: Body,
+  rig: Rig, band: Band, links: seq[Link], is_away: bool, wind: Turns, style: Style, turner: Body,
   straight = none(Arm),
 ): seq[Path] =
   ## Get way this style plans wind, and where hold is its own mirror image, same style's plan
@@ -1163,7 +1189,7 @@ proc pathsFor(
     result.add mirrored(planned(rig, band, links, is_away, -wind, style, turner,
                                 mirrored(straight)))
 
-type PlanAsk = tuple[rig: Rig, band: Band, links: seq[Link], is_away: bool, wind: float,
+type PlanAsk = tuple[rig: Rig, band: Band, links: seq[Link], is_away: bool, wind: Turns,
                      style: Style, turner: Body, straight: Option[Arm]]
   ## Define one path planned card may ask for, by every argument `planPath` reads.
 
@@ -1186,7 +1212,7 @@ proc plannedIfFree(ask: PlanAsk): bool {.gcsafe, nimcall.} =
     true
 
 proc planAhead(
-  rig: Rig, band: Band, links: seq[Link], is_away: bool, winds: seq[float], turner: Body,
+  rig: Rig, band: Band, links: seq[Link], is_away: bool, winds: seq[Turns], turner: Body,
   straight = none(Arm),
 ) =
   ## Plan every path that these winds ask in every style, on every core at once, where
@@ -1205,7 +1231,8 @@ proc planAhead(
 type PlannedStill* = object
   ## Define still planned way stands, wound which way, from where, and couple standing there.
   is_holding*: bool
-  turns*, apart*: float
+  turns*: Turns
+  apart*: float
   couple*: Couple
   strain*: float  ## Measure worst joint of pose that stands, nought at ease and one at end.
   tried*: seq[Option[float]]  ## List strain of each plan tried, in order: none where none stood.
@@ -1214,7 +1241,7 @@ proc plannedStill*(
   rig: Rig,
   band: Band,
   links: seq[Link],
-  turns: float,
+  turns: Turns,
   is_away: bool,
   head: Body,
   is_either_way = false,
@@ -1265,7 +1292,7 @@ proc isPlannedHolding*(
   rig: Rig,
   band: Band,
   links: seq[Link],
-  turns: float,
+  turns: Turns,
   is_away: bool,
   head: Body,
   is_either_way = false,
@@ -1298,7 +1325,7 @@ proc replayedWay(
 ): Walk
 
 proc isPlannedReaching*(
-  rig: Rig; band: Band; links: seq[Link]; turns: float; is_away: bool; who, head: Body;
+  rig: Rig; band: Band; links: seq[Link]; turns: Turns; is_away: bool; who, head: Body;
   swan = none(Swan)
 ): bool =
   ## Decide whether some planned way carries couple this far, `who` turning.
@@ -1326,15 +1353,13 @@ proc isPlannedReaching*(
   kept(PLANNED_REACHES, key(rig, links, $band, bits(turns), $is_away, $who, $head, $swan),
        asked())
 
-func atSwan(path: Path, swan: Option[Swan]): Option[float] =
+func atSwan(path: Path, swan: Option[Swan]): Option[Turns] =
   ## Find wind of path's moments nearest swan, or none where path winds no swan or stands no
   ##   moment within stride of it (`plan.STRIDE`).
   ##   Wind, not moment: plan that poses arms again stands several moments at one wind.
   if swan.isNone: return
-  for wind in path.winds:
-    let off = abs(wind - swan.get.turns)
-    if off <= STRIDE and (result.isNone or off < abs(result.get - swan.get.turns)):
-      result = some(wind)
+  let nearest = nearestWithin(path.winds, swan.get.turns, STRIDE)
+  if nearest.isSome: result = some(path.winds[nearest.get])
 
 proc replayedWay(
   rig: Rig, band: Band, links: seq[Link], is_away: bool, head: Body, path: Path,
@@ -1355,7 +1380,9 @@ proc replayedWay(
   for i in 0..<path.plans.len:
     couple.standMoment(path, i, is_away)
     if couple.gives != Stop.None: break
-    if at_swan == some(path.winds[i]) and not couple.isSwanDrawn(swan.get.straight): break
+    # Exact: wind at swan is one of path's own, and plan stands several moments at one wind.
+    if at_swan.isSome and float(at_swan.get) == float(path.winds[i]) and
+        not couple.isSwanDrawn(swan.get.straight): break
     result.moments.add toMoment(couple, path.winds[i]).moment
     result.path.winds.add path.winds[i]
     result.path.plans.add path.plans[i]
@@ -1364,7 +1391,7 @@ proc replayedWay(
   result.path.is_reached = path.is_reached and result.path.plans.len == path.plans.len
 
 proc plannedWay*(
-  rig: Rig; band: Band; links: seq[Link]; who: Body; most, step: float; is_away: bool; head: Body;
+  rig: Rig; band: Band; links: seq[Link]; who: Body; most, step: Turns; is_away: bool; head: Body;
   swan = none(Swan)
 ): Walk =
   ## Find furthest way any style plans toward `most`, own path or its mirror's
@@ -1377,7 +1404,7 @@ proc plannedWay*(
   ##   Way through `swan` plans hoop round its straight pair (`plan.Problem.straight`), and
   ##     holds past swan only where it stands swan as its card draws it (`replayedWay`).
   let
-    turns = (if step >= 0.0: abs(most) else: -abs(most))
+    turns = (if step >= 0'turns: abs(most) else: -abs(most))
     straight = (if swan.isSome: some(swan.get.straight) else: none(Arm))
   planAhead(rig, band, links, is_away, @[turns], who, straight)
   block search:
