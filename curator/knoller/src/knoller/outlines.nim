@@ -97,6 +97,19 @@ func isClosing(text: string): bool =
   stripped.len > 0 and stripped[^1] in MARKS_CLOSING
 
 
+func opening(text: string): int =
+  ## Read byte offset where claim of text opens, past bullet marker; `0` where none stands.
+  if text.startsWith("- ") or text.startsWith("* "): return 2
+  var k = 0
+  while k < text.len and text[k] in Digits: inc k
+  if k > 0 and k + 1 < text.len and text[k] in {')', '.'} and text[k + 1] == ' ': return k + 2
+
+
+func isBullet*(text: string): bool =
+  ## Decide whether text opens with bullet marker, as `- ` or `1. `; `claims.nim` reads it too.
+  text.opening > 0
+
+
 func runAt(text: string, at: int): int =
   ## Count backticks of run that opens at byte offset.
   while at + result < text.len and text[at + result] == '`': inc result

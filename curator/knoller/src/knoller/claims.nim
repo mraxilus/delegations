@@ -335,19 +335,6 @@ func isAligned(text: string, run: int): bool =
     k = after
 
 
-func opening(text: string): int =
-  ## Read byte offset where claim of text opens, past bullet marker; `0` where none stands.
-  if text.startsWith("- ") or text.startsWith("* "): return 2
-  var k = 0
-  while k < text.len and text[k] in Digits: inc k
-  if k > 0 and k + 1 < text.len and text[k] in {')', '.'} and text[k + 1] == ' ': return k + 2
-
-
-func isBullet(text: string): bool =
-  ## Decide whether text opens with bullet marker, as `- ` or `1. `.
-  text.opening > 0
-
-
 func body(text: string): string =
   ## Cut closing brackets and quotes from end of text, past which closing mark stands.
   text.strip(leading = false, chars = CHARS_CLOSER)
