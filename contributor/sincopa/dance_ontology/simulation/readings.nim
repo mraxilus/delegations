@@ -19,7 +19,6 @@
 import std/[algorithm, json, jsonutils, options, os, sequtils, tables]
 
 import ./[answers, body, hold, limb, read, rig, rigid, walk]
-from ../src/dance_ontology/measure import isAtLeast
 
 
 const
@@ -108,13 +107,10 @@ func momentAt*(sweep: Swept, at: float): Option[Moment] =
   ## Find moment nearest `at` turns, from whichever way reaches it; none where neither does.
   ##   Way that passes `at` holds moment within half of walk's step of it, since walk steps
   ##     and plan strides at most one step.
-  let way = (if at < 0.0: sweep.negative else: sweep.positive)
-  var best: Option[Moment]
-  for moment in way.moments:
-    let off = abs(moment.at - at)
-    if isAtLeast(STEP / 2, off) and (best.isNone or off < abs(best.get.at - at)):
-      best = some moment
-  best
+  let
+    way = (if at < 0.0: sweep.negative else: sweep.positive)
+    nearest = nearestWithin(way.winds, at, STEP / 2)
+  if nearest.isSome: result = some(way.moments[nearest.get])
 
 func readGlance(band: Band, links: seq[Link], moment: Moment): Glance =
   ## Read one moment as report reads it.

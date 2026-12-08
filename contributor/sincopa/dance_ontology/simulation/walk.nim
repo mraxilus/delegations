@@ -107,6 +107,22 @@ func isPlanned*(walk: Walk): bool = walk.path.plans.len > 0
   ## Decide whether walk's moments are planned turn engine stood, and not carried walk.
 
 
+func winds*(walk: Walk): seq[float] =
+  ## List turns from rest of each moment walk holds, in order.
+  for moment in walk.moments: result.add moment.at
+
+
+func nearestWithin*(winds: openArray[float], target, window: float): Option[int] =
+  ## Find place of wind nearest `target` of those within `window` of it, or none; earlier of two
+  ##   as near is kept.
+  ##   Window is reached within tolerance at its own scale (`isAtLeast`), so wind one step off by
+  ##     rounding is within step.
+  for i, wind in winds:
+    let off = abs(wind - target)
+    if isAtLeast(window, off) and (result.isNone or off < abs(winds[result.get] - target)):
+      result = some(i)
+
+
 
 #[ Kept Answers ]#
 
@@ -610,12 +626,7 @@ func isSwanStood(walk: Walk, links: seq[Link], swan: Option[Swan]): bool =
   ## Tell whether walk stands `swan` as its card draws it at its moment nearest swan, within
   ##   step of it (`isSwanDrawn`), or names none.
   if swan.isNone: return true
-  var nearest = none(int)
-  for i, moment in walk.moments:
-    let off = abs(moment.at - swan.get.turns)
-    if isAtLeast(STEP, off) and
-        (nearest.isNone or off < abs(walk.moments[nearest.get].at - swan.get.turns)):
-      nearest = some(i)
+  let nearest = nearestWithin(walk.winds, swan.get.turns, STEP)
   nearest.isSome and walk.moments[nearest.get].arms.isSwanDrawn(links, swan.get.straight)
 
 proc standsAt(
@@ -1332,10 +1343,8 @@ func atSwan(path: Path, swan: Option[Swan]): Option[float] =
   ##   moment within stride of it (`plan.STRIDE`).
   ##   Wind, not moment: plan that poses arms again stands several moments at one wind.
   if swan.isNone: return
-  for wind in path.winds:
-    let off = abs(wind - swan.get.turns)
-    if isAtLeast(STRIDE, off) and (result.isNone or off < abs(result.get - swan.get.turns)):
-      result = some(wind)
+  let nearest = nearestWithin(path.winds, swan.get.turns, STRIDE)
+  if nearest.isSome: result = some(path.winds[nearest.get])
 
 proc replayedWay(
   rig: Rig, band: Band, links: seq[Link], is_away: bool, head: Body, path: Path,
