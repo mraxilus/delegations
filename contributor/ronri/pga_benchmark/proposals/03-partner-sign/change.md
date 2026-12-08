@@ -16,7 +16,7 @@ count of the emitted C folds each callee, so the count of the partner under asse
 
 P04 gives the partner a typed form for each basis-set type. Here that form reads the same two
 tables, through typed forms of the two steps. The typed steps stay private, as the whole steps
-do. So the type of the typed partner holds the bases that the two tables reach in turn. A type of
+do. The type of the typed partner holds the bases that the two tables reach in turn. A type of
 one grade cannot hold a mixed value, so its partner does no scan. A type of several grades does
 the scan under assertions, as the whole form does.
 
@@ -42,7 +42,7 @@ Other edits land in this order against the edits below:
   as `Requires single-grade multivector; assertions stop on mixed grade, which has no partner.`
 - The change `doc-comments-2` adds to the doc of `grade` that `⊛` calls it per object. Once this
   change lands, `⊛` calls it under assertions alone. Whichever of the two lands second writes that
-  clause as `` `⊛` calls it per object under assertions``.
+  clause as `` `⊛` calls it under assertions, at types of several grades``.
 - The change `imports-narrow` names each symbol that `pga/operators.nim` imports. Whichever of
   the two lands second adds `CAYLEY_PARTNER_CONTAINER` and `CAYLEY_PARTNER_MEET` to the
   conformal import of `cayleys`, in the merged import of P08.

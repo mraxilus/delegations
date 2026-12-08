@@ -69,9 +69,9 @@ read, the sign is exact when every term of the operand has the same grade.
 ## Costs
 
 - **Scan under assertions.** The whole partner and the typed partner of several grades read each
-  coefficient once more, for the check. That costs about 18 ns of the 78 ns of the partner at
-  cga5d, and about 11 ns of 26 ns at cga4d (Evidence). A build under `-d:danger` drops the check,
-  and then an operand of mixed grade gets a value that means nothing.
+  coefficient once more, for the check. That adds about 18 ns to the 78 ns of the partner
+  without the check at cga5d, and about 11 ns to 26 ns at cga4d (Evidence). A build under
+  `-d:danger` drops the check, and then an operand of mixed grade gets a value that means nothing.
 - **Count of the message.** The message prints the operand, so the partner calls `$` on the path
   where the check fails. A count of the emitted C folds each callee, so the count of `⊛` holds that
   `$` under assertions, although it runs only on a stop. At cga5d, `⊛` counts 1,751 checks,
@@ -108,7 +108,7 @@ read, the sign is exact when every term of the operand has the same grade.
   `Requires single-grade multivector; assertions stop on mixed grade, which has no partner.`
 - **Change `doc-comments-2`.** It adds to the doc of `grade` that `⊛` calls it per object. Once
   this proposal lands, `⊛` calls it under assertions alone. So whichever of the two lands second
-  writes that clause as `` `⊛` calls it per object under assertions``.
+  writes that clause as `` `⊛` calls it under assertions, at types of several grades``.
 - **Change `imports-narrow`.** It names each symbol that `pga/operators.nim` imports. Whichever
   of the two lands second writes the merged import of P08, and adds both new tables to its
   conformal import of `cayleys`, as below. That import builds with P14, P04, P01, P08 and this

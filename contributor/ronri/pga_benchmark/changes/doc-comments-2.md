@@ -29,7 +29,7 @@ Two proposals edit lines that this change quotes:
 P03, `partner-sign`, reads no grade for the sign of the partner, and calls `grade` under
 assertions alone. Then the clause `` `⊛` calls it per object`` that this change adds to the doc
 of `grade` is not true. Of this change and P03, the second to land writes that clause as
-`` `⊛` calls it per object under assertions``.
+`` `⊛` calls it under assertions, at types of several grades``.
 
 ## Edit `pga.nim`
 
