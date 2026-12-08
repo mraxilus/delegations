@@ -18,6 +18,7 @@
 ##
 ## ni'o lo datnypau po'o cu mapti va'o lo nu le se sisku cu krasi pa valsi to `FIELDS_LETTERS` toi
 ##   .i ki'u bo pa se sisku be ci lerfu cu mapti so'i datnypau ta'i lo lerfu poi porsi
+##   .i de'i `2026-12-08` `cme` cu mapti 837 le 5756 smuni pe le liste ta'i lo lerfu poi porsi
 ##   .i le se jalge cu du lo nu no datnypau cu mapti lo lerfu poi porsi
 
 {.experimental: "strictFuncs".}
