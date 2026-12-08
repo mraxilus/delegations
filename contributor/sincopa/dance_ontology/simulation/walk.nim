@@ -443,7 +443,7 @@ proc walkedRaw*(
   let first = toMoment(couple, at)
   result.found_rest = first.why == Stop.None
   result.moments.add first.moment
-  while abs(at) < abs(most):
+  while not isAtLeast(abs(at), abs(most)):
     couple.turn(who, step, BEATS)
     at += step
     let now = toMoment(couple, at)
@@ -464,7 +464,7 @@ func cut(walk: Walk, most: float): Walk =
   result = Walk(found_rest: walk.found_rest, apart: walk.apart)
   result.moments.add walk.moments[0]
   var k = 0
-  while abs(result.moments[^1].at) < abs(most):
+  while not isAtLeast(abs(result.moments[^1].at), abs(most)):
     inc k
     if k == walk.moments.len:
       result.is_stopped = true
@@ -613,7 +613,8 @@ func isSwanStood(walk: Walk, links: seq[Link], swan: Option[Swan]): bool =
   var nearest = none(int)
   for i, moment in walk.moments:
     let off = abs(moment.at - swan.get.turns)
-    if off <= STEP and (nearest.isNone or off < abs(walk.moments[nearest.get].at - swan.get.turns)):
+    if isAtLeast(STEP, off) and
+        (nearest.isNone or off < abs(walk.moments[nearest.get].at - swan.get.turns)):
       nearest = some(i)
   nearest.isSome and walk.moments[nearest.get].arms.isSwanDrawn(links, swan.get.straight)
 
@@ -1333,7 +1334,7 @@ func atSwan(path: Path, swan: Option[Swan]): Option[float] =
   if swan.isNone: return
   for wind in path.winds:
     let off = abs(wind - swan.get.turns)
-    if off <= STRIDE and (result.isNone or off < abs(result.get - swan.get.turns)):
+    if isAtLeast(STRIDE, off) and (result.isNone or off < abs(result.get - swan.get.turns)):
       result = some(wind)
 
 proc replayedWay(
