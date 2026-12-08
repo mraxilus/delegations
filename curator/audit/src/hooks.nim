@@ -3836,6 +3836,27 @@ proc isDetachedMain*(root: string): bool =
   except IOError: false
 
 
+proc branchCommitting*(root: string): string =
+  ## Read branch commit of `msg` lands on: branch checked out, else branch that rebase in progress
+  ##   rewrites, as `head-name` of its folder names it; else `HEAD`.
+  ##   Reword of rebase runs `commit-msg` on detached head, so branch of grammar reads as its own
+  ##     and passes, while plain detached checkout stays refused (`findingsCommitBranch`).
+  ##   Git that fails reads as `HEAD`, so commit is refused rather than passed.
+  const prefix_heads = "refs/heads/"  ## Spell prefix git writes before name of branch.
+  try:
+    let branch = fieldsGit(root, ["rev-parse", "--abbrev-ref", "HEAD"])[0].strip
+    if branch != "HEAD": return branch
+    for folder in ["rebase-merge", "rebase-apply"]:
+      let
+        path = fieldsGit(root, ["rev-parse", "--git-path", folder & "/head-name"])[0].strip
+        full = if path.isAbsolute: path else: root / path
+      if not fileExists(full): continue
+      let name = readFile(full).strip
+      return if name.startsWith(prefix_heads): name[prefix_heads.len .. ^1] else: name
+  except IOError: discard
+  "HEAD"
+
+
 func valueMatter(text, key: string): string =
   ## Read value of line `<key>:` of front matter, i.e. lines between opening `---` and next one;
   ##   empty where text opens with none, or matter names none.
