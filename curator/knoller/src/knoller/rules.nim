@@ -68,7 +68,8 @@ type Rule* {.pure.} = enum  ## Define one rule knoller fixes or reports, in orde
   FormComment = "comment form"
     ## Ask that claim of comment opens with capital and closes with period; each name stands in
     ##     backticks.
-  OutlineDoc = "doc outline"  ## Ask that nuance stands two spaces past where parent's text starts.
+  OutlineDoc = "doc outline"
+    ## Ask that nuance stands two spaces past where parent's text starts, and continuation four.
   SummaryDoc = "doc summary"  ## Ask that doc holds one summary line, whose sentence ends in period.
   VerbDoc = "doc verb"
     ## Ask that doc opens with verb stating purpose of its declaration, and doc of type with
