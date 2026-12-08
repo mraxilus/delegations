@@ -30,12 +30,12 @@ const  #  Fix samples each law checks and seed that draws them, then operators a
   SAMPLES = 256  ## Count seeded samples each law is checked on, at each type.
   SEED = 0  ## Fix seed of sample generator, so every run checks same samples.
   OPERATORS_FOLDED =
-    when IS_RIGID: @[("∩", "CAYLEYS_SUPPORT.base"), ("∪", "CAYLEYS_SUPPORT.anti")]
-    else: @[("⊞", "CAYLEY_CARRIER_CO"), ("⊙", "CAYLEY_CENTER"), ("⊡", "CAYLEY_CONTAINER")]
+    when IS_RIGID: [("∩", "CAYLEYS_SUPPORT.base"), ("∪", "CAYLEYS_SUPPORT.anti")]
+    else: [("⊞", "CAYLEY_CARRIER_CO"), ("⊙", "CAYLEY_CENTER"), ("⊡", "CAYLEY_CONTAINER")]
     ## Pair each operator that metric folds to one table with that table.
   ALIASES =
-    when IS_RIGID: @[("support", "∩"), ("supportAnti", "∪")]
-    else: @[("carrierCo", "⊞"), ("center", "⊙"), ("container", "⊡")]
+    when IS_RIGID: [("support", "∩"), ("supportAnti", "∪")]
+    else: [("carrierCo", "⊞"), ("center", "⊙"), ("container", "⊡")]
     ## Pair each alias of folded operator with operator it forwards to.
 
 when IS_RIGID:
@@ -69,12 +69,14 @@ proc sample[B: static Bases](t: typedesc[MultivectorOf[B]]): MultivectorOf[B] =
 
 func basesReached(cayley: Cayley1D, a: Bases): Bases =
   ## Get bases that map `cayley` sends bases `a` to.
+  ##   Copies private `basesMapped` of `pga/operators.nim`, so law reads no internal of library.
   for x in a:
     for destination in cayley[x]: result.incl destination.basis
 
 
 func basesReached(cayley: Cayley2D, a: Bases): Bases =
   ## Get bases that product `cayley` sends pairs of bases `a` to, operand on both sides.
+  ##   Copies private `basesMultiplied` of `pga/operators.nim`, so law reads no internal of library.
   for x in a:
     for y in a:
       for destination in cayley[x][y]: result.incl destination.basis
@@ -82,13 +84,15 @@ func basesReached(cayley: Cayley2D, a: Bases): Bases =
 
 func namesTyped(): seq[string] {.compileTime.} =
   ## Name each basis-set type library declares but whole: each grade, each parity, then scalars.
+  ##   Copies private `namesNamed` of `pga/multivectors.nim` without `Multivector`, so law reads no
+  ##     internal of library.
   for grade in Grade.low..Grade.high: result.add "Multivector" & $int(grade)
   result.add ["MultivectorEven", "MultivectorOdd", "MultivectorScalars"]
 
 
 macro holdForms(held: var int): untyped =
-  ## Hold typed form of each folded operator at each named type, in value and type; count each
-  ##   type held. Whole multivector keeps whole form of library.
+  ## Hold typed form of each folded operator at each named type, in value and type, and count each.
+  ##   Whole multivector keeps whole form of library.
   result = newStmtList()
   for (operator, table) in OPERATORS_FOLDED:
     let
@@ -100,8 +104,8 @@ macro holdForms(held: var int): untyped =
     for name in namesTyped():
       let
         kind = ident(name)
-        message_type = newLit(&"Typed `{operator}` must hold bases its table reaches at {name}.")
-        message_value = &"Typed `{operator}` must equal whole form at {name}; got `"
+        message_type = newLit(&"Typed `{operator}` must hold bases its table reaches at `{name}`.")
+        message_value = &"Typed `{operator}` must equal whole form at `{name}`; got `"
       result.add quote do:
         doAssert bases(typeof(`symbol`(sample(`kind`)))) == basesReached(`cayley`, bases(`kind`)),
           `message_type`
@@ -123,8 +127,8 @@ macro holdAliases(held: var int): untyped =
     for name in @["Multivector"] & namesTyped():
       let
         kind = ident(name)
-        message_type = newLit(&"`{alias}` must return type of `{operator}` at {name}.")
-        message_value = &"`{alias}` must forward to `{operator}` at {name}; got `"
+        message_type = newLit(&"`{alias}` must return type of `{operator}` at `{name}`.")
+        message_value = &"`{alias}` must forward to `{operator}` at `{name}`; got `"
       result.add quote do:
         block:
           let m = sample(`kind`)
@@ -158,6 +162,11 @@ proc main(): int =
   var held_forms, held_aliases = 0
   holdForms(held_forms)
   holdAliases(held_aliases)
+  const TYPES_NAMED = namesTyped().len
+  doAssert held_forms == OPERATORS_FOLDED.len * TYPES_NAMED and
+      held_aliases == ALIASES.len * (TYPES_NAMED + 1),
+    &"Each operator and alias must hold at each named type; got `{held_forms}` and " &
+    &"`{held_aliases}` for `{TYPES_NAMED}` types."
   echo "compound-tables: typed forms hold at ", held_forms, " types, aliases at ", held_aliases
   echo "compound-tables: laws hold at ", DIMENSIONS, "D, conformal ", IS_CONFORMAL
   0
