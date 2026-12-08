@@ -844,7 +844,7 @@ suite "Fixes":
     for (rule, named) in [
       (Rule.CutName, glued), (Rule.CaseName, cased), (Rule.Abbreviation, short)
     ]:
-      check tree.renames([named], [], names).mapIt(it[0].rule) == @[rule]
+      check tree.renames([named], [], names).mapIt(it.rename.rule) == @[rule]
       check tree.renames([named], [], names, RULES_EVERY - {rule}).len == 0
     let
       converting = @[entry("curator/fixture/src/a.nim", head & "let Y = x.float  ## Value.\n")]
@@ -937,9 +937,10 @@ suite "Fixes":
     )  # two blank lines after imports, as X.2 asks, so fix writes nothing
     check held.written.len == 0
     check held.left.mapIt((it.line, it.brief)) == @[
-      (10, "entry block (V.10) stays for hand, since move into `proc main` is refused: " &
-        "`{.global.}` binds at module level alone; got `count`"),
-    ]  # V.10
+      (10, "entry block (V.10) stays for hand, since move into `proc main` is refused; got " &
+        "`count`; help: move the code that binds into `proc main` by hand, since `{.global.}` " &
+        "binds at module level alone"),
+    ]  # V.10, reason as help, in words knoller gives (#1138)
 
 
   test "case renames at every use across files, and entry block moves into `proc main`, in one run":
@@ -1156,6 +1157,30 @@ suite "Fixes":
         "`ANTISCALAR`; help: rename by hand to another name, since Nim reads `SCALAR_ANTI` as " &
         "`ScalarAnti`, which already stands in `" & glued.path & "`"),
     ]  # V.2; spelling file holds, and no value expected, since fix refused that very name
+
+
+  test "rename refused for its new name itself asks for another, and expects none, as knoller does":
+    # Case of #1138, part 2: `renames` dropped `is_clash` of each refused case rename, so fix
+    #   expected acronym or routine of entry block that it refused. Domain: each of four, refused
+    #   by text (keyword, `result`) or by case rename (acronym, routine of entry block).
+    let head = "## Do.\n\n" & STRICT_FUNCS & "\n\n"
+    for (source, reason) in [
+      ("proc p() =\n  ## Run.\n  let Type = 1\n  discard Type\n", "`type` is keyword"),
+      ("proc p() =\n  ## Run.\n  let Result = 1\n  discard Result\n",
+       "`result` names implicit result of routine"),
+      ("proc do_x_y*() = discard\n  ## Run.\n", "`doXY` reads `XY` as acronym"),
+      ("when isMainModule:\n  let MAIN = 1\n  echo MAIN\n", "`main` names routine of entry block"),
+    ]:  # 4 refusals of new name itself; clash of cut, and of name out of case, not covered yet
+      let
+        tree = @[entry("curator/audit/src/a.nim", head & source)]
+        left = fixEntries(BRANCH_CURATOR, tree, context = initContext(tree, tree)).left
+        refused = left.filterIt(("since " & reason) in it.brief)
+      checkpoint reason
+      check refused.len == 1  # V.1
+      check refused.allIt("; expect `" notin it.brief)  # V.1; fix refused that very name
+      check refused.allIt(
+        ("; help: rename by hand to another name, since " & reason) in it.brief
+      )  # V.1
 
 
   test "rename whose new name stands in declaring file is refused by text first, as knoller does":
