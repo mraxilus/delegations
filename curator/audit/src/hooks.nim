@@ -4057,6 +4057,8 @@ func wordsPrompt(message: string): seq[string] =
 func isNamingDecision(word: string): bool =
   ## Decide whether lowercase word opens with name of decision, as `d2`, `38d2` or `1138d2`.
   ##   `wordsPrompt` drops `#` of whole name, and letter of ruling may follow glued, as `d1a`.
+  ##   Cost: hash that opens with digits, then `d` and digit, as `1d4e9f0`, names `/rule` too;
+  ##     line is hint and refuses nothing.
   var at = 0
   while at < word.len and word[at] in Digits: inc at
   at + 1 < word.len and word[at] == 'd' and word[at + 1] in Digits
