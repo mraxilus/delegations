@@ -358,8 +358,11 @@ CAYLEYS_WEDGE  # module constant
 2. Elaboration is a hanging outline. Each deeper nuance is indented two more spaces under its
    parent, with one claim to a line. Docs render as a tree of claims, and not as a paragraph.
    The two spaces count from where the text of the parent starts, a tag such as `TODO:`
-   included. A line two spaces deeper that opens in lowercase continues the sentence above it,
-   and is no claim of its own. A doc that the compiler does not read takes its outline so too
+   included.
+
+   A continuation line stands four spaces deeper than the first line of its sentence, never
+   two. It is no claim of its own. A sentence fits within 100 characters (X.1), so that a
+   continuation stays rare. A doc that the compiler does not read takes its outline so too
    (VI.9).
 3. Length follows weight. Where a façade exists, it carries the full explanation, and the
    procedure that it forwards to carries one line. The length of a doc follows the weight of
@@ -469,8 +472,7 @@ func multiplyExterior(a, b: BasisSigned): ... =
 ```nim
 func elements*(m: Multivector): lent array[Basis, float] = m.elements
   ## Read elements of multivector.
-  ##   `lent` saves copy only when read inline; `let e = m.elements` copies again (read in
-  ##   emitted JS).
+  ##   `lent` saves copy only when read inline; `let e = m.elements` copies again (read in JS).
 
 
 func `∧`*(s: float, m: Multivector): Multivector {.inline, noinit.} =  # Every element written.

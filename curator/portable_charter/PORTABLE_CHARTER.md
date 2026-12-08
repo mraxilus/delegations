@@ -294,7 +294,9 @@ A language with no style file waits for the Architect.
    `TODO: Document.` in place of the verb, and never leave a doc empty. A group of declarations
    under one keyword takes one doc for all its names (`STYLE.md`, Docs and comments).
 2. Elaboration is a hanging outline. Each deeper nuance stands two spaces deeper than the text
-   of its parent, with one claim to a line.
+   of its parent, with one claim to a line. A line that continues a sentence stands four spaces
+   deeper than the first line of that sentence. A sentence fits one line of 100 characters, so
+   that a continuation stays rare.
 3. The length of a doc follows the weight of the concept, and not the size of the body. A façade
    carries the full explanation, and the routine behind it carries one line.
 4. Inside a routine, each paragraph that a blank line opens takes one short comment, verb first.
