@@ -3,8 +3,10 @@
 At pin, each norm returns `MultivectorScalars`, the pair s𝟏 + t𝟙 of the scalar and the antiscalar,
 and takes a float root of one coefficient. A new module, `pga/scalars.nim`, gives that pair the
 functions of Lengyel's `DualNum` under each product. They are an inverse, a root, an inverse root,
-an exponential, a sine, a cosine and a tangent, with a division. Each is written once in ε², the
-square of 𝟙, and its form under the antiproduct is derived from it at compile time. A function
+an exponential, a sine, a cosine and a tangent, with a division. The module also gives the four
+functions of Table 3.4 of the book that `DualNum` lacks. They are a power with a whole exponent,
+and the hyperbolic sine, cosine and tangent. Each function is written once in ε², the square of 𝟙,
+or in the product. Its form under the antiproduct is derived from it at compile time. A function
 without a value for some pair returns an `Option`, in every algebra.
 
 The products of pairs are the basis-set forms `⟑` and `⟇` of P04. Under the conformal metric, the
@@ -19,10 +21,13 @@ negative value.
 ## Define functions of homogeneous scalar s𝟏 + t𝟙 under each product, for any algebra.
 ##
 ## Map of names to Lengyel's `DualNum` (`TSDualNum.h`, Terathon Math Library) and notation:
+##   Where `DualNum` lacks function, Lengyel column names Table 3.4 of book, page 126.
 ##
 ##   |-----------------|-----------------|-----------------|
 ##   | Name            | Lengyel         | Notation        |
 ##   |-----------------|-----------------|-----------------|
+##   | power           | Table 3.4       | 𝐦⟑ⁿ             |
+##   | powerAnti       | Table 3.4       | 𝐦⟇ⁿ             |
 ##   | inverse         | Inverse         | 𝐦⟑⁻¹            |
 ##   | inverseAnti     | AntiInverse     | 𝐦⟇⁻¹            |
 ##   | sqrt            | Sqrt            | ⟑√𝐦             |
@@ -37,6 +42,12 @@ negative value.
 ##   | cosAnti         | AntiCos         | cos⟇𝐦           |
 ##   | tan             | Tan             | tan⟑𝐦           |
 ##   | tanAnti         | AntiTan         | tan⟇𝐦           |
+##   | sinh            | Table 3.4       | sinh⟑𝐦          |
+##   | sinhAnti        | Table 3.4       | sinh⟇𝐦          |
+##   | cosh            | Table 3.4       | cosh⟑𝐦          |
+##   | coshAnti        | Table 3.4       | cosh⟇𝐦          |
+##   | tanh            | Table 3.4       | tanh⟑𝐦          |
+##   | tanhAnti        | Table 3.4       | tanh⟇𝐦          |
 ##   | /               | operator /      | 𝐦 ⟇ 𝐧⟇⁻¹        |
 ##   |-----------------|-----------------|-----------------|
 ##
@@ -56,6 +67,9 @@ negative value.
 ##   Dual form reduces to Lengyel's, complex to principal complex function, split-complex to f on
 ##     each idempotent.
 ##   Cost: ε² outside -1..1 needs scaling by its root, which no metric of library gives.
+##   Power alone is written in product, as repeated squaring holds in every algebra unchanged.
+##     Exponent is whole alone, as Equation 3.26 proves 3.25 for positive whole n alone.
+##     Cost: fractional or negative exponent takes root or inverse, as book takes them.
 ## Each form under antiproduct is derived from its form under geometric product at compile time.
 ##   Complement swaps 𝟏 and 𝟙 and carries ⟑ to ⟇, as `constructAnti` carries `∧` to `∨`.
 ##     So `defineAnti` emits body again, with each name of `LUT_COMPLEMENT_BY_NAME` swapped.
@@ -71,8 +85,8 @@ negative value.
 ##   `operators.nim` holds products of pairs that root takes, so it cannot import root.
 ##   Cost: one norm stands outside `operators.nim`, beside root it returns.
 ## Absence lives in return type, never NaN, and each function has one type in every algebra.
-##   Inverse, root, inverse root, tangent, division and radius norm are optional, as each lacks
-##     value somewhere.
+##   Inverse, root, inverse root, tangent, hyperbolic tangent, division and radius norm are
+##     optional, as each lacks value somewhere.
 ##   Each unwraps by test and `get`, as `gradeAnti` does, and never by `map`.
 ##     Closure for `map` allocates on heap where it captures, as generated C shows.
 ##   Cost: root is never none at cga4d and cga5d, yet caller there unwraps it.
@@ -216,6 +230,24 @@ macro defineAnti(docs: static[string], definition: untyped): untyped =
 #[ Algebraic Family ]#
 
 defineAnti(
+  docs = "Raise homogeneous scalar to whole power under antiproduct, i.e. 𝐦⟇ⁿ, n-fold ⟇ from 𝟙.",
+):
+  func power*(m: MultivectorScalars, exponent: Natural): MultivectorScalars =
+    ## Raise homogeneous scalar to whole power under geometric product, i.e. 𝐦⟑ⁿ, n-fold ⟑ from 𝟏.
+    ##   I.e. sⁿ𝟏 + nsⁿ⁻¹t𝟙 when dual, Equation 3.25.
+    ##   Exponent zero gives 𝟏 for every pair, zero pair included, as empty product.
+    ##   Repeated squaring takes at most 2 log₂ n products, so cost grows with bits of n.
+    result[Basis.scalar] = 1
+
+    # Multiply in square of each set bit of exponent, from lowest bit.
+    var (square, remaining) = (m, exponent)
+    while remaining > 0:
+      if remaining mod 2 == 1: result = result ⟑ square
+      remaining = remaining div 2
+      if remaining > 0: square = square ⟑ square
+
+
+defineAnti(
   docs = "Get inverse of homogeneous scalar under antiproduct, i.e. 𝐦⟇⁻¹ with 𝐦 ⟇ 𝐦⟇⁻¹ = 𝟙.",
 ):
   func inverse*(m: MultivectorScalars): Option[MultivectorScalars] =
@@ -341,6 +373,52 @@ defineAnti(
     let cosine_inverse = inverse(cos(m))
     if cosine_inverse.isNone: return
     some(sin(m) ⟑ cosine_inverse.get)
+
+
+defineAnti(
+  docs = """Get hyperbolic sine of homogeneous scalar under antiproduct, i.e. sinh⟇𝐦.
+  I.e. cosh t S(s) 𝟏 + sinh t C(s) 𝟙.""",
+):
+  func sinh*(m: MultivectorScalars): MultivectorScalars {.noinit.} =
+    ## Get hyperbolic sine of homogeneous scalar under geometric product, i.e. sinh⟑𝐦.
+    ##   I.e. sinh s C(t) 𝟏 + cosh s S(t) 𝟙, odd part of exp⟑𝐦.
+    ##   C and S take ε², as for exponential, since hyperbolic series keep its signs.
+    let
+      (s, t) = (m[Basis.scalar], m[Basis.scalarAnti])
+      parts = cosSin(t, SQUARES_WEDGE_DOT.base)
+    result[Basis.scalar] = s.sinh * parts.cos
+    result[Basis.scalarAnti] = s.cosh * parts.sin
+
+
+defineAnti(
+  docs = """Get hyperbolic cosine of homogeneous scalar under antiproduct, i.e. cosh⟇𝐦.
+  I.e. sinh t S(s) 𝟏 + cosh t C(s) 𝟙.""",
+):
+  func cosh*(m: MultivectorScalars): MultivectorScalars {.noinit.} =
+    ## Get hyperbolic cosine of homogeneous scalar under geometric product, i.e. cosh⟑𝐦.
+    ##   I.e. cosh s C(t) 𝟏 + sinh s S(t) 𝟙, even part of exp⟑𝐦.
+    ##   C and S take ε², as for hyperbolic sine.
+    let
+      (s, t) = (m[Basis.scalar], m[Basis.scalarAnti])
+      parts = cosSin(t, SQUARES_WEDGE_DOT.base)
+    result[Basis.scalar] = s.cosh * parts.cos
+    result[Basis.scalarAnti] = s.sinh * parts.sin
+
+
+defineAnti(
+  docs = """Get hyperbolic tangent of homogeneous scalar under antiproduct, i.e. tanh⟇𝐦.
+  I.e. sinh⟇𝐦 ⟇ (cosh⟇𝐦)⟇⁻¹.""",
+):
+  func tanh*(m: MultivectorScalars): Option[MultivectorScalars] =
+    ## Get hyperbolic tangent of homogeneous scalar under geometric product, i.e. tanh⟑𝐦.
+    ##   I.e. sinh⟑𝐦 ⟑ (cosh⟑𝐦)⟑⁻¹, ratio of Equation 3.34 as tangent takes.
+    ##   None where hyperbolic cosine has no inverse:
+    ##     where it squares past float range, as for |s| from about 355.75 in each algebra;
+    ##     where its modulus cancels when split-complex, as for |s| and |t| both above about 11.
+    ##   Cost: none where value exists, as tanh s is ±1 past that |s| (measured 2026-12-08).
+    let cosine_inverse = inverse(cosh(m))
+    if cosine_inverse.isNone: return
+    some(sinh(m) ⟑ cosine_inverse.get)
 
 
 
