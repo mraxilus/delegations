@@ -36,6 +36,9 @@
   --serif: "Noto Serif", serif;
   --sans: "Noto Sans", sans-serif;
   --mono: "Commit Mono", monospace;
+  /* `Noto Sans` na vasru `●` .e `○` .i se ki'u bo le cmene be lo linji cu pilno `Commit Mono` fi ri
+     to `D1 b` pe `#1256` toi */
+  --label: "Noto Sans", "Commit Mono", sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -179,7 +182,7 @@ button.count:hover { text-decoration: underline; }
 .no-english { --gl-g: 0px; } .no-english .ann .gl.g { display: none; }
 .no-gloss.no-english .col { min-width: 0; }
 .no-bars { --bars: 0; } .no-bars .cell { display: none; }
-.cell i b { position: absolute; top: -5px; left: 0; font: 600 10px/13px var(--sans);
+.cell i b { position: absolute; top: -5px; left: 0; font: 600 10px/13px var(--label);
   letter-spacing: .02em; color: var(--k); white-space: pre; z-index: 1; pointer-events: none; }
 .cell i.thin b, .cell i.dot b { top: -5.5px; }
 .cell i b span { opacity: 0; background: var(--bg); }
