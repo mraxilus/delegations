@@ -16,9 +16,10 @@ Other edits land in this order against the edits below:
   lands before P04, which reads its `zeroNamed`. P04 and P01 apply in either order. Every table
   reads `applyMap` of P01, so no build holds these edits without P01. Only the first edit quotes
   text of P01, a line of its header. The block of `CAYLEY_CARRIER` is the same at pin.
-- The last four edits quote text of P04. P04 gives each operator of one table a typed form
+- The last seven edits quote text of P04. P04 gives each operator of one table a typed form
   through a template. At pin the five have no table, so P04 writes their typed forms through
-  the steps of each chain. These edits give each of the five its table instead.
+  the steps of each chain. Four edits of `pga/operators.nim` give each of the five its table
+  instead. Three edits of `tests/suites.nim` then check the five as P04 checks its maps.
 - P03, `partner-sign`, quotes `CAYLEY_CONTAINER` and the call of `⊡` below, so it lands after
   this change.
 - The change `imports-narrow` names each symbol that `pga/operators.nim` imports. With both
@@ -277,4 +278,88 @@ when IS_CONFORMAL:
 
 when IS_CONFORMAL:
   func `⊛`*[B: static Bases](m: MultivectorOf[B]): auto {.inline.} =
+```
+
+P04's suite checks the five among the operators built from others, whose type may hold bases
+that no sample reaches. Each of the five now reads one table, as each map and squared norm of
+that suite does. So each takes the check of those, which holds its type to the bases that its
+samples reach, and the empty type too. The partner stays built from others.
+
+## Edit `tests/suites.nim`
+
+```nim
+template checkTypedComposedAll(A: static Bases) =
+  ## Check each typed operator built from others on samples over `A`, partner aside.
+  when IS_RIGID:
+    checkTypedComposed(`∩`, A)
+    checkTypedComposed(`∪`, A)
+  when IS_CONFORMAL:
+    checkTypedComposed(`⊞`, A)
+    checkTypedComposed(`⊙`, A)
+    checkTypedComposed(`⊡`, A)
+
+
+template checkTypedMaps(A: static Bases) =
+  ## Check each typed map on samples over `A`.
+```
+
+```nim
+template checkTypedMaps(A: static Bases) =
+  ## Check each typed map and unary product on samples over `A`.
+```
+
+## Edit `tests/suites.nim`
+
+```nim
+  checkTypedMap(`|∙²`, A)
+  checkTypedMap(`|∘²`, A)
+  when IS_CONFORMAL:
+    checkTypedMap(`■`, A)
+    checkTypedMap(`□`, A)
+    checkTypedMap(`⊟`, A)
+    checkTypedMap(`|■²`, A)
+    checkTypedMap(`|□²`, A)
+    checkTypedMap(`|⊘²`, A)
+```
+
+```nim
+  checkTypedMap(`|∙²`, A)
+  checkTypedMap(`|∘²`, A)
+  when IS_RIGID:
+    checkTypedMap(`∩`, A)
+    checkTypedMap(`∪`, A)
+  when IS_CONFORMAL:
+    checkTypedMap(`■`, A)
+    checkTypedMap(`□`, A)
+    checkTypedMap(`⊟`, A)
+    checkTypedMap(`⊞`, A)
+    checkTypedMap(`|■²`, A)
+    checkTypedMap(`|□²`, A)
+    checkTypedMap(`|⊘²`, A)
+    checkTypedMap(`⊙`, A)
+    checkTypedMap(`⊡`, A)
+```
+
+## Edit `tests/suites.nim`
+
+```nim
+  test "Operators built from others: equal full forms exactly":
+    checkTypedComposedAll(VECTORS)
+    checkTypedComposedAll(BIVECTORS)
+    checkTypedComposedAll(EVEN)
+    checkTypedComposedAll(ODD)
+    checkTypedComposedAll(SCATTERED)
+    when IS_CONFORMAL:
+      # Partner reads grade of its operand, so k-vectors alone.
+      checkTypedComposed(`⊛`, VECTORS)
+      checkTypedComposed(`⊛`, BIVECTORS)
+```
+
+```nim
+  test "Partner, built from others: equals full form exactly":
+    when IS_RIGID: skip()  # RGA holds no round object, so no partner.
+    when IS_CONFORMAL:
+      # Partner reads grade of its operand, so k-vectors alone.
+      checkTypedComposed(`⊛`, VECTORS)
+      checkTypedComposed(`⊛`, BIVECTORS)
 ```
