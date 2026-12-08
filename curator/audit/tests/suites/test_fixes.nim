@@ -1170,15 +1170,17 @@ suite "Fixes":
        "`result` names implicit result of routine"),
       ("proc do_x_y*() = discard\n  ## Run.\n", "`doXY` reads `XY` as acronym"),
       ("when isMainModule:\n  let MAIN = 1\n  echo MAIN\n", "`main` names routine of entry block"),
-    ]:  # 4 refusals of new name itself, exhaustive
+    ]:  # 4 refusals of new name itself; clash of cut, and of name out of case, not covered yet
       let
         tree = @[entry("curator/audit/src/a.nim", head & source)]
         left = fixEntries(BRANCH_CURATOR, tree, context = initContext(tree, tree)).left
         refused = left.filterIt(("since " & reason) in it.brief)
       checkpoint reason
-      check refused.len == 1
-      check refused.allIt("; expect `" notin it.brief)  # fix refused that very name
-      check refused.allIt(("; help: rename by hand to another name, since " & reason) in it.brief)
+      check refused.len == 1  # V.1
+      check refused.allIt("; expect `" notin it.brief)  # V.1; fix refused that very name
+      check refused.allIt(
+        ("; help: rename by hand to another name, since " & reason) in it.brief
+      )  # V.1
 
 
   test "rename whose new name stands in declaring file is refused by text first, as knoller does":
