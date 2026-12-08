@@ -3777,7 +3777,6 @@ ni'o **le liste be lo se zukte cu se kalri sepi'o `/` to le vomoi pixra toi**
   .i le liste cu sisku lo valsi .e lo batke .e lo se zukte pe le se ciska
       Verified by `browser/suite_editor.nim`.
   .i va'o lo nu le liste cu cmalu kei no linji cu cmalu Verified by `browser/suite_editor.nim`.
-  .i le sinxa po'u `⏎` cu du `U+23CE` noi `Commit Mono` cu vasru ke'a
 
 ni'o **le se sisku cu mapti pa valsi sepi'o ro lerfu be ri ta'i le porsi .a le glico valsi .a le
     smuni to `#1245` toi** Verified by `suites/test_search.nim`.
@@ -3856,11 +3855,12 @@ ni'o **ro linji cu jarco pa selci'a ja'i le klesi be vo'a to `#1256` toi**
   .i pa selbri cu jarco le glico selci'a be vo'a po'o mu'u `see` to `D1 b` toi
   .i pa bridi cu jarco le selci'a be le selbri .e pa sinxa ro stuzi mu'u `see ●●○`
   .i pa jufra po'o cu jmina le klesi .e `›` noi na simsa lo sinxa ku'o pu ri to `D3 b` toi
-  .i le se cuxna selbri .e le se cuxna bridi cu jarco ro stuzi pa roi ta'i le sinxa .e le namcu
-      .e le cmene mu'u `● x1 seer ○ x3 conditions` Verified by `suites/test_editor.nim`.
-  .i le bridi cu go'i ji'a va'o lo nu ri mapti le linji be vo'a po'o
-  .i va'o lo nu le linji cu cmalu kei ro culno stuzi cu jarco le sinxa po'o to `#1256D4` toi
-  .i ro sinxa po'o cu jorne mu'u `see ●● ○ x3 conditions` Verified by `browser/suite_editor.nim`.
+  .i ro se cuxna selbri .e le se cuxna bridi cu jarco ro stuzi pa roi ta'i le sinxa .e le namcu
+      .e le cmene mu'u `● x1 seer ● x2 seen thing ○ x3 conditions`
+  .i ca lo nu no da cu se cuxna kei pa culno stuzi cu jarco le sinxa po'o va'o lo nu le linji be
+      le sumti be ri cu jarco le mulno cmene Verified by `browser/suite_editor.nim`.
+  .i ro sinxa po'o cu jorne mu'u `see ●● ○ x3 conditions` Verified by `suites/test_editor.nim`.
+  .i pa bridi cu jarco pa cmene be ro stuzi va'o lo nu ri mapti le linji be vo'a po'o
   .i va'o lo nu no cmene cu mapti kei le bridi cu jarco le sinxa po'o mu'u `see ●●○`
   .i zo pu .a zo ca .a zo ba poi tcita no sumti cu jarco le temci poi le smuni be ri cu cmene ke'a
   .i le sumti be pa cmavo be `BAI` cu jarco le stuzi poi le smuni be le cmavo cu cmene ke'a
@@ -3868,7 +3868,7 @@ ni'o **ro linji cu jarco pa selci'a ja'i le klesi be vo'a to `#1256` toi**
   .i pa linji pe `NU` cu jarco le klesi poi le jatna cu cuxna Verified by `suites/test_editor.nim`.
   .i ro glico selci'a cu jarco le pamoi smuni po'o mu'u `tomorrow` pe zo bavlamdei
   .i le klesi be le jufra .e lo glico selci'a cu glico ne'i le lojbo papri
-  .i pa bridi poi ponse su'o re selbri mu'u lu mi sipna gi'o citka li'u cu jarco le pamoi po'o
+  .i pa bridi poi ponse re selbri cu jarco le pamoi po'o Verified by `browser/suite_editor.nim`.
   .i le cmene be lo linji cu pilno `Commit Mono` fi `●` .e `○` noi `Noto Sans` na vasru ri
 
 ni'o **`Alt+←` .e `Alt+→` cu cuxna le prula'i .a le bavla'i pagbu be le se cuxna to `#1186` toi**
@@ -3896,7 +3896,7 @@ ni'o ro le lertai cu seljva `SIL Open Font License 1.1` to lo vreji pe `pga_visu
 
 ni'o ro lertai poi le papri cu cusku ke'a selci'a le crepu fi pa datnyvei pe vo'a ge'u zi'e noi
     selcme lo snina'u pe ke'a
-  .i ca `992c196` `found.json` pe `koch drive` cu liste no lerfu poi no lertai cu vasru ke'a
+  .i ca `da1beb4` `found.json` pe `koch drive` cu liste no lerfu poi no lertai cu vasru ke'a
 
 ni'o **le papri cu se gubgau
   .i `README` cusku `URL` pe le papri**

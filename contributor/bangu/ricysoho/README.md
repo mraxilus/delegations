@@ -566,8 +566,9 @@ ni'o [`Lojban editor`](https://claude.ai/artifact/HVbw8sfw6yGWs99EPxjBrn) skari 
   .i pa selbri .e pa tcita .e pa namcu cu jarco le glico selci'a .a le namcu be vo'a
   .i pa bridi cu jarco le selbri .e pa sinxa ro stuzi mu'u `claim › see ●●○`
   .i le se cuxna bridi cu jarco ro stuzi pa roi ta'i le sinxa .e le namcu .e le cmene mu'u
-      `● x1 seer ○ x3 conditions`
-  .i pa culno stuzi cu jarco le sinxa po'o va'o lo nu le linji cu cmalu mu'u `●● ○ x3 conditions`
+      `● x1 seer ● x2 seen thing ○ x3 conditions`
+  .i ca lo nu no da cu se cuxna kei pa culno stuzi cu jarco le sinxa po'o mu'u `●● ○ x3 conditions`
+  .i ku'i ri jarco le cmene va'o lo nu le linji be le sumti be ri cu katna ri
   .i le ctuca be pa brivla cu liste ro stuzi be ri .e lo sumti poi zvati ke'a
   .i pa cmavo be `SE` cu galfi le porsi .e le namcu be ro stuzi mu'u `x1 destination` pe zo mi
       ne'i lu mi se klama li'u
