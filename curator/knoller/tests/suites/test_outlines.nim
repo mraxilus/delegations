@@ -88,12 +88,26 @@ const  #  TODO: Document.
     ## Quote chain that joins value, so check knows no summary.
   ESCAPED = "emitFunc(name = \"f\", docs = \"Get x,\\nand y.\")\n"
     ## Hold literal whose escape `\n` ends summary line before its period.
+  DRAW =
+    "## ni'o le vi datnyvei cu tcidu lo selci'a be fi `NIF` po'o sepi'o `nif_read.nim` ta'i lo " &
+    "nu ro\n##     drata samtci cu tcidu\n##   .i le papri cu ralte lo selci'a be fi `NIF` be'o " &
+    "poi lo tcidu be lo mivyselci'a cu dunda ke'a\n##       ku'o gi'e pixra le selci'a\n" &
+    "##   .i se ki'u bo le pixra cu jarco lo selvau be le se ciska po'o\n"
+    ## Quote lines 13 to 17 of `src/browser/draw.nim` of `ricysoho` at `cdb3759af`, in lojban.
 
 
 func nuance(spaces: int): string =
   ## Close short text of nuance off its step: spaces rule asks after marker, and help.
   "; expect `" & $spaces & "`; help: indent the nuance two spaces past where the text of its " &
     "parent starts"
+
+
+func continuation(step, start, spaces: int): string =
+  ## Read short text of continuation off its step at `#` marker: step it stands at, step where
+  ##   text of its sentence starts, and step rule asks, with help.
+  "line that continues sentence indents four spaces past where its sentence's text starts; got `" &
+    $step & "` spaces after `#`, sentence's text at `" & $start & "`; expect `" & $spaces &
+    "`; help: indent the line four spaces past where the text of its sentence starts"
 
 
 func fixed(source: string): string =
@@ -129,6 +143,70 @@ suite "Outlines":
     ]  # grandchild stands two spaces past child as written
     check NESTED.fixed == "# TODO: Fit.\n#   Child.\n#     Grandchild.\n"  # grandchild moves too
     check fixOutlines("a.nim", NESTED).fixed.mapIt(it.line) == @[2]
+
+
+  test "continuation of sentence stands four spaces past text of its first line, nuance two":
+    # Ruling D1 a of #1235: line that continues sentence stands four spaces past where text of
+    #     its first line starts, and nuance two; knoller at `cdb3759af` read both at two.
+    #   Case as found: line 347 of `pga/operators.nim` at `3d9696e` continues its sentence two
+    #       spaces past where `I.e.` starts (`GEONORM`).
+    #   Domain: second line of one sentence, tag, `#` comment, doc and doc Nim reads not, summary
+    #       and generated summary, line below sentence end, `:`, `…`, blank line, bullet and
+    #       `.i` of lojban, line at step of sibling, parent below continuation, and wide move.
+    let geonorm = GEONORM.replace("  ##     or for", "  ##       or for")
+    check checkOutlines("a.nim", GEONORM).mapIt((it.line, it.brief)) == @[
+      (4, continuation(5, 3, 7).replace("after `#`", "after `##`")),
+    ]  # line 347 of `pga/operators.nim`
+    check GEONORM.fixed == geonorm
+    check geonorm.isSettled
+    let plain = "# Fit one thing and\n#   other thing, and\n#   third.\n"
+    check checkOutlines("a.nim", plain).mapIt((it.line, it.brief)) == @[
+      (2, continuation(3, 1, 5)), (3, continuation(3, 1, 5)),
+    ]  # second line of sentence continues it too
+    check plain.fixed == "# Fit one thing and\n#     other thing, and\n#     third.\n"
+    check plain.fixed.isSettled
+    for (given, moved) in [
+      ("# TODO: Fit one thing and\n#   other thing.\n",
+        "# TODO: Fit one thing and\n#     other thing.\n"),  # four spaces past where `TODO:` starts
+      ("# Cost: one fetch,\n#   paid once.\n", "# Cost: one fetch,\n#     paid once.\n"),
+      ("# Fit in two steps:\n#   first this, then that.\n",
+        "# Fit in two steps:\n#     first this, then that.\n"),  # lowercase continues after `:`
+      ("# Fit.\n#   Nuance that runs\n#     on deeper.\n",
+        "# Fit.\n#   Nuance that runs\n#       on deeper.\n"),  # nuance's own sentence
+      ("# Fit one thing and\n#   other thing.\n#   Nuance of it.\n",
+        "# Fit one thing and\n#     other thing.\n#   Nuance of it.\n"),  # nuance stays
+      ("# Fit one thing and\n#   other thing.\n#     Nuance of it.\n",
+        "# Fit one thing and\n#     other thing.\n#   Nuance of it.\n"),  # no line hangs under wrap
+      ("proc f() =\n  ## Do one thing and\n  ##   other thing.\n  discard\n",
+        "proc f() =\n  ## Do one thing and\n  ##     other thing.\n  discard\n"),  # summary wraps
+      ("## Do.\n## Do other thing and\n##   more.\n",
+        "## Do.\n##   Do other thing and\n##       more.\n"),  # second summary moves with its wrap
+      ("#  Doc,\n#    of two lines.\nconst B* = 2\n",
+        "#  Doc,\n#      of two lines.\nconst B* = 2\n"),  # doc Nim reads not
+    ]:
+      checkpoint given
+      check given.fixed == moved
+      check moved.isSettled
+    for kept in [
+      "# Fit one thing.\n#   Other claim.\n",  # nuance below sentence end
+      "# Fit one thing and\n#     other thing.\n#   Nuance of it.\n",
+      "# Fit.\n#   Nuance that runs\n#   on at its step.\n",  # step of sibling keeps old reading
+      "# Fit one thing:\n#   First claim.\n#   `name` claims too.\n",  # claim may open after `:`
+      "# Fit in two steps:\n#     `1e308`, then rest.\n",  # step of continuation tells it there
+      "# TODO: Implement …\n#   Claim below it.\n",  # and after `…`
+      "# Fit options\n#   - one,\n#   - two.\n",  # bullet opens claim
+      "# Fit one thing and\n#\n#   Claim after blank line.\n",  # blank line ends run of sentence
+      DRAW,  # lojban opens sentence with `.i`, and continuation stands four spaces deeper
+      "defineOperator(\n  docs = \"\"\"Do one thing and\n    other thing.\"\"\",\n)\n",
+    ]:
+      checkpoint kept
+      check kept.isSettled
+    let generated = "defineOperator(\n  docs = \"\"\"Do one thing and\n  other thing.\"\"\",\n)\n"
+    check checkOutlines("a.nim", generated).mapIt((it.line, it.rule)) == @[(2, Rule.SummaryDoc)]
+    check generated.fixed == generated  # string holds doc, so hand writes it
+    let wide = "# Fit and\n#   " & "w".repeat(95) & "\n"  # move to step 5 gives 101 characters
+    check checkOutlines("a.nim", wide).mapIt(it.line) == @[2]
+    check wide.fixed == wide
 
 
   test "tag is text of its line, so nuance and second summary stand two spaces past tag":
