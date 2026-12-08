@@ -19,6 +19,9 @@ const  #  TODO: Document.
     ## Count random logs that each law of figures reads: each takes 16 sets of fields at 4 states,
     ##   and Beta of each band of each group costs most of suite, about 0.3 s each log.
   ROWS_SAMPLE = 150  ## Count rows of each random log.
+  CLAIMS_DOUBTED_MIN = 30
+    ## Bound below count of doubted claims that rolled logs of law of figures hold, so law reads
+    ##   column `doubted` of start (#1191); seed 1049 gives 69.
   CASES_HELD = 375
     ## Count cases of rule of row that stays: 5 states, 5 others, 5 days, 3 prefixes.
   CASES_DAY = 2772
@@ -231,13 +234,16 @@ suite "Prior":
     # Done of #1049: figures that `koch figures` and `start` print stay same after roll, over each
     #   of three rolls of growing cutoff, beside log of other project that rolls none.
     randomize(1049)
+    var doubted = 0  # Doubted claims of logs that roll, as each log marks them.
     for sample in 0 ..< SAMPLES_FIGURES:
       let other = textRandom()
       var text = textRandom()
+      doubted += text.logText.claimsCounted.marksDoubted.countIt(it)
       let before = linesPrinted([text, other])
       for cutoff in ["2026-09-01", "2026-10-15", "2026-12-31"]:
         text = textRolled(text, cutoff, []).text
         check linesPrinted([text, other]) == before
+    check doubted >= CLAIMS_DOUBTED_MIN
 
 
   test "prior keeps mark of doubted claim of each call, so table of base rates reads same":
