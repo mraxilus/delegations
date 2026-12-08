@@ -844,7 +844,7 @@ suite "Fixes":
     for (rule, named) in [
       (Rule.CutName, glued), (Rule.CaseName, cased), (Rule.Abbreviation, short)
     ]:
-      check tree.renames([named], [], names).mapIt(it[0].rule) == @[rule]
+      check tree.renames([named], [], names).mapIt(it.rename.rule) == @[rule]
       check tree.renames([named], [], names, RULES_EVERY - {rule}).len == 0
     let
       converting = @[entry("curator/fixture/src/a.nim", head & "let Y = x.float  ## Value.\n")]
