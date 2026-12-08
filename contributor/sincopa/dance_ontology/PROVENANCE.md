@@ -3623,7 +3623,7 @@ and `plan.nim`, `quartersTo`, `momentAt` and the rig bounds of `design/`. The re
 the evidence for those.
 
 Verified by the record of this tree too, on 2026-12-08. It wrote each recording as `main` holds it,
-but the stamps. Wall time was 28 min 6 s and user time 106 min 14 s, compile included, on four
+but the stamps. Wall time was 27 min 27 s and user time 103 min 52 s, compile included, on four
 2.1 GHz Xeon cores.
 
 Verified by `suites/test_limb.nim` too. Its law stands each length and each count of turns half the
