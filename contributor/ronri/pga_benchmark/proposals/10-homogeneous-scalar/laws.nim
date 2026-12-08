@@ -360,7 +360,7 @@ proc holdFunctions(pairs: openArray[MultivectorScalars]): array[9, int] =
       repeated_anti = productAnti(repeated_anti, m)
     let
       (raised, raised_anti) = (power(m, exponent), powerAnti(m, exponent))
-      part = exponent div 3
+      part = exponent div 2
     doAssert raised.isNear(repeated, repeated.size),
       &"𝐦⟑ⁿ must be n-fold ⟑; got `{raised.toMultivector}` for `{m=}`, `{exponent=}`."
     doAssert raised_anti.isNear(repeated_anti, repeated_anti.size),
@@ -801,6 +801,14 @@ proc main(): int =
   when SQUARES_WEDGE_DOT.base <= 0:
     doAssert tanh(initMultivectorScalars(360, 1)).isNone,
       "Hyperbolic cosine past float range must give none."
+
+  # Hold hyperbolic tangent at complex pole, where cos t is float residue of zero, not zero.
+  when SQUARES_WEDGE_DOT.base == -1:
+    let
+      pole = initMultivectorScalars(0, PI / 2)
+      tangent_pole = tanh(pole)
+    doAssert tangent_pole.isSome and tangent_pole.get =~ tanh(pole.toComplex).toScalars,
+      &"Hyperbolic tangent at i π/2 must be complex one, about 1.6e16𝟙; got `{tangent_pole}`."
 
   # Hold radius norm, its forms, norms of library and division, then report count of each law.
   let radius = holdRadius()
