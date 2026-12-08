@@ -3761,8 +3761,11 @@ func parseBranchStart(branch: string; is_detached_main: bool): Option[Branch] =
   ## Parse branch whose role `start` gives: curator root where checkout is detached at commit of
   ##   `main`, as root curator keeps it (CURATOR.md, Branch and commits); else branch as grammar
   ##   reads it.
-  ##   Cost: coordinator, or fresh clone, detached at `main` reads as curator root too; role line
-  ##     of `start` sends delegate whose opening prompt names other role to that prompt.
+  ##   Cost: coordinator, fresh clone, or rebase stopped at commit of `main` reads as curator
+  ##     root too; role line of `start` sends delegate whose opening prompt names other role to
+  ##     that prompt.
+  ##   Question: may coordinator detached at `main` get read order of curator, which ruling on
+  ##     #891 withholds until trial of coordinator (#1246)?
   if is_detached_main: some(Branch(role: Role.Curator)) else: branch.parseBranch
 
 
