@@ -21,14 +21,14 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, jsffi, options, sequtils, sets, sugar, unicode]
-from std/strutils import find, join, multiReplace, parseEnum, replace, splitWhitespace, strip,
-  toLowerAscii
+from std/strutils import find, join, parseEnum, replace, splitWhitespace, strip, toLowerAscii
 
 import ../ricysoho/[grammar, layers, names, prose, stream]
 from ../ricysoho/nif import spelling, toNif
 from ../ricysoho/places import toConverted, toPlace, toPlaces
 from ../ricysoho/tanru import Reading, Refusal, readWord
 import ./[editor, lessons, samples_layers]
+from ./search import Entry, Field, Match, `<`, matched, normal, ranked, toEntry
 from ./draw import nil
 
 
@@ -930,8 +930,13 @@ proc built(view: View) =
         width: right - left)
 
 
-var MEANINGS: JsObject
-  ## lo smuni be ro valsi pe le liste ge'u ta'i `JSON` poi le papri cu vasru ke'a
+var
+  MEANINGS: JsObject
+    ## lo smuni be ro valsi pe le liste ge'u ta'i `JSON` poi le papri cu vasru ke'a
+  ENTRIES: seq[Entry]
+    ## ro valsi pe le liste ta'i lo selci'a poi le nu sisku cu tcidu ke'a
+    ##   .i le papri cu cupra ri ca le pamoi nu sisku ki'u lo nu le nu cupra cu masno
+  KEYS: seq[cstring]  ## le valsi pe `MEANINGS` pe ro cmima be `ENTRIES` ta'i le porsi
 
 
 proc parsed(text: cstring): JsObject {.importjs: "JSON.parse(#)".}
@@ -942,15 +947,20 @@ proc owns(node: JsObject, key: cstring): bool
   ##   .i lo ckaji be ro dacti pe `JavaScript` po'u zoi gy. constructor .gy. cu na se jdice
 
 
+proc meaningsLoaded() =
+  ## tcidu le smuni be ro valsi pe le liste pa roi
+  if MEANINGS.isNil:
+    let node = byId("meanings")
+    MEANINGS = if node.isNull: emptyObject() else: parsed(node.textContent.to(cstring))
+
+
 proc toMeaning(text: cstring): Option[Found] =
   ## le smuni be pa valsi pe le liste
   ##   .i le valsi cu du le valsi poi le genturfa'i cu tcidu ke'a to `Word.spoken` toi
   ##   .i se ki'u bo le valsi cu se ciska ta'i lo cmalu lerfu gi'e vasru no lerfu po'u denpa bu .e
   ##       no lerfu po'u slaka bu
   ##   .i pa lujvo cu ponse ji'a lo pagbu .e `is_english` to `meaningsJson` toi
-  if MEANINGS.isNil:
-    let node = byId("meanings")
-    MEANINGS = if node.isNull: emptyObject() else: parsed(node.textContent.to(cstring))
+  meaningsLoaded()
   if not MEANINGS.owns(text): return none(Found)
   let
     entry = MEANINGS[text]
@@ -3029,41 +3039,45 @@ proc grouped(list: JsObject, caption: Caption) =
   list.append head.voiced
 
 
-proc lookedUp(list: JsObject, query: cstring): bool =
-  ## jmina le valsi poi le se sisku cu du ke'a
-  ##   .i ji'a jmina ro stuzi be le valsi ne'i le se ciska
-  ##   .i le se sisku cu se cenba lo cmalu lerfu gi'e se vimcu `.` .e `,`
-  ##   .i jdice lo du'u le liste cu vasru le valsi
-  let
-    spoken = cstring(($query).strip.toLowerAscii.multiReplace((".", ""), (",", "")))
-    found = spoken.toMeaning
-  if found.isNone: return false
-  result = true
+proc wordsFound(query: cstring): seq[(cstring, Match)] =
+  ## lo valsi pe le liste poi le se sisku cu mapti ke'a ta'i le porsi be lo ni vajni
+  ##   .i le papri cu cupra `ENTRIES` ca le pamoi nu sisku
+  meaningsLoaded()
+  if ENTRIES.len == 0:
+    for key in MEANINGS.keys:
+      let entry = MEANINGS[key]
+      ENTRIES.add toEntry($key, $entry[0].to(cstring), $entry[1].to(cstring))
+      KEYS.add key
+  for (k, match) in ranked($query, ENTRIES, WORDS_FOUND_MOST): result.add (KEYS[k], match)
+
+
+proc wordRowed(list: JsObject, spoken: cstring, found: Found, should_list_seen: bool) =
+  ## jmina le linji be pa valsi pe le liste
+  ##   .i va'o lo nu `should_list_seen` kei ji'a jmina ro stuzi be le valsi ne'i le se ciska
   let
     reading = ($spoken).readWord
     group = reading.toGroup
     row = spanned("div", "row word")
     top = spanned("div", "word-top")
     names = spanned("span", "")
-  list.grouped(Caption.WordGroup)
   row.attribute("role", "option")
   row.attribute("id", cstring("palette-row-" & $ROWS.len))
   names.append spanned("span", cstring("title w " & $CLASS_GROUP[group]), spoken).lojbanic
   names.append texted(" ")
-  names.append spanned("span", "", found.get.gloss)
+  names.append spanned("span", "", found.gloss)
   names.append texted(" ")
   names.append spanned("span", "k", cstring(reading.toGloss & (if reading.is_word:
       " · " & ($reading.kind).toLowerAscii.replace("h", "'") else: "")))
   top.append names
   top.append spanned("span", "k", cstring("⏎ ") & said(Caption.OpenCard)).voiced
   row.append top
-  if found.get.definition.lengthUnits > 0:
-    row.append spanned("span", "definition", found.get.definition)
+  if found.definition.lengthUnits > 0:
+    row.append spanned("span", "definition", found.definition)
   var seen: seq[int]
   for i, word in CURRENT.words:
     if word.spoken == spoken: seen.add i
   ROWS.add proc() =
-    if seen.len > 0: wentTo(seen[0]) else: cardLookedUp(spoken, found.get, reading)
+    if seen.len > 0: wentTo(seen[0]) else: cardLookedUp(spoken, found, reading)
   let at = ROWS.high
   row.listened("click", proc(event: JsObject) =
     discard event.stopPropagation()
@@ -3071,6 +3085,7 @@ proc lookedUp(list: JsObject, query: cstring): bool =
   row.listened("pointermove", proc(event: JsObject) =
     if not event.isTouch: moved(at))
   list.append row
+  if not should_list_seen: return
   for i in seen[0 ..< min(seen.len, FOUND_MOST)]:
     let
       (phrase, place) = CURRENT.placement(i, LANGUAGE_SHOWN)
@@ -3086,44 +3101,70 @@ proc lookedUp(list: JsObject, query: cstring): bool =
         label.append texted(cstring(line[at + phrase.len .. ^1]))
 
 
+func ordered(a, b: (Match, int)): int =
+  ## jdice le porsi be re linji ta'i le ni vajni ba bo le stuzi
+  if a[0] < b[0]: -1 elif b[0] < a[0]: 1 else: cmp(a[1], b[1])
+
+
 proc listed(query: cstring) =
   ## jmina ro linji poi mapti le se sisku le liste be lo se zukte
-  ##   .i le valsi .e ro stuzi pe ke'a cu lidne ro se zukte
+  ##   .i lo girzu cu porsi ta'i le traji vajni linji be ri .i lo linji cu porsi ta'i lo ni vajni
+  ##   .i lo kunti se sisku cu jarco ro se zukte ta'i le porsi be le vomoi pixra
   let list = byId("palette-list")
   list.emptied
   ROWS.setLen 0
-  # pa valsi poi se sisku cu lidne ro se zukte to le vomoi pixra toi
-  #   .i pa drata se sisku cu cuxna lo se zukte poi le cmene be ke'a cu vasru ri
-  let
-    filter = if list.lookedUp(query): cstring("") else: query
-    switches = [(Caption.ShowBars, "show-bars"), (Caption.ShowGlosses, "show-english"),
-        (Caption.ShowClasses, "show-gloss"), (Caption.ShowSentence, "show-structure")]
-  var is_grouped = false
-  if isMatch($said(Caption.ShowMeaning), $filter):
-    list.grouped(Caption.Show)
-    is_grouped = true
-    discard list.rowed(said(Caption.ShowMeaning), said(if IS_MEANING: Caption.Meaning
-        else: Caption.Role), proc() = meant(not IS_MEANING))
+
+  # cupra ro se zukte ta'i le porsi be le vomoi pixra
+  let switches = [(Caption.ShowBars, "show-bars"), (Caption.ShowGlosses, "show-english"),
+      (Caption.ShowClasses, "show-gloss"), (Caption.ShowSentence, "show-structure")]
+  var
+    commands = @[(Caption.Show, Caption.ShowMeaning,
+        said(if IS_MEANING: Caption.Meaning else: Caption.Role))]
+    acts: seq[proc()]
+  acts.add proc() = meant(not IS_MEANING)
   for (caption, id) in switches:
-    if not isMatch($said(caption), $filter): continue
-    if not is_grouped: list.grouped(Caption.Show)
-    is_grouped = true
     let toggle = byId(cstring(id))
+    commands.add (Caption.Show, caption,
+        said(if toggle.checked.to(bool): Caption.On else: Caption.Off))
     # ro fancu poi selzba ne'i pa nu rapli cu ralte pa cmima po'o to `capture` toi
     capture toggle:
-      discard list.rowed(said(caption), said(if toggle.checked.to(bool): Caption.On
-          else: Caption.Off), proc() = toggle.flipped)
-  if isMatch($said(Caption.OnlyNew), $filter):
-    if not is_grouped: list.grouped(Caption.Show)
-    discard list.rowed(said(Caption.OnlyNew), said(if IS_ONLY_NEW: Caption.On
-        else: Caption.Off), proc() = onlyNewFlipped())
-  is_grouped = false
+      acts.add proc() = toggle.flipped
+  commands.add (Caption.Show, Caption.OnlyNew, said(if IS_ONLY_NEW: Caption.On
+      else: Caption.Off))
+  acts.add proc() = onlyNewFlipped()
   for (caption, act) in [(Caption.Explain, explained), (Caption.GoNext, problemNext),
       (Caption.CopyGloss, glossCopied), (Caption.CopyNif, nifCopied)]:
-    if not isMatch($said(caption), $filter): continue
-    if not is_grouped: list.grouped(Caption.Text)
-    is_grouped = true
-    discard list.rowed(said(caption), "", act)
+    commands.add (Caption.Text, caption, cstring(""))
+    acts.add act
+
+  # cuxna ro valsi .e ro se zukte poi mapti gi'e porsi lo girzu ta'i le traji vajni linji
+  let
+    is_blank = ($query).normal.len == 0
+    words = wordsFound(query)
+    groups_all = [Caption.WordGroup, Caption.Show, Caption.Text]
+  var matches, groups: seq[(Match, int)]
+  for k, (group, caption, state) in commands:
+    let found = matched($query, $said(caption), Field.Command)
+    if found.isSome: matches.add (found.get, k)
+  if not is_blank: matches.sort(ordered)
+  if words.len > 0: groups.add (words[0][1], 0)
+  for g in 1 .. groups_all.high:
+    for (match, k) in matches:
+      if commands[k][0] != groups_all[g]: continue
+      groups.add (match, g)
+      break
+  if not is_blank: groups.sort(ordered)
+
+  # jmina lo girzu .e lo linji be ri
+  for (best, g) in groups:
+    list.grouped(groups_all[g])
+    if groups_all[g] == Caption.WordGroup:
+      for n, (spoken, match) in words:
+        list.wordRowed(spoken, spoken.toMeaning.get, should_list_seen = n == 0)
+      continue
+    for (match, k) in matches:
+      if commands[k][0] == groups_all[g]: discard list.rowed(said(commands[k][1]), commands[k][2],
+          acts[k])
   AT = if ROWS.len > 0: 0 else: -1
   moved(AT)
 
