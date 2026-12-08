@@ -10,7 +10,7 @@ import ../../design/[asks, modelled, parts, rig_page, twins, watch]
 from ../../design/rig as recording import KEPT_RIG, rigStamp
 from ../../design/rig {.all.} import BANDS, PLACE, SHOWN
 import ../../simulation/[body, hold, limb, read, rig, vector, words]
-from ../../simulation/plan import isMirrorSame, STRIDE
+from ../../simulation/plan {.all.} import away, isMirrorSame, STRIDE
 from ../../simulation/readings import KEPT_READINGS, Readings
 from ../../simulation/rigid import ELBOW_END, ELBOWS_APART, faceCapsule, Mark, ON_UPPER, OVER,
   restStance, SAG, trunkCapsules
@@ -278,12 +278,6 @@ func isCrossed(recording, frame: JsonNode): bool =
   false
 
 
-func away(at: float, is_away: bool): float =
-  ## Measure how far couple are from face to face at `at` turns from rest, in turns, nought to half:
-  ##   hips' wind, as `rigid.awayFrom` reads it, half turn more where rest is Face-to-back.
-  let turned = floorMod(at + (if is_away: 0.5 else: 0.0), 1.0)
-  min(turned, 1.0 - turned)
-
 func roundedUnder(place, line, along: float): float =
   ## Bound metres point carried `along` past first of two recorded points, on their line, may read
   ##   under engine's own: each figure rounded to `place`, two points at least `line` apart.
@@ -347,7 +341,7 @@ func liftedRig(recording: JsonNode): tuple[hands: seq[Lifted], moments: int] =
     held = heldRig(recording)
   for m in 0..<heldMoments(recording):
     let at = recording["at"][m].getFloat
-    if away(at, is_away) < float(RAISE): continue
+    if away(Turns(at), is_away) < RAISE: continue
     inc result.moments
     for hand in held:
       result.hands.add (card, at, hand.body, hand.arm, carriedRig(recording, m, hand).z)
