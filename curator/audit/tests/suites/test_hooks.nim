@@ -1910,41 +1910,56 @@ suite "Hooks":
     check readPrompt(root, rest) == contributor
 
 
-  test "curator project rests on `curator`, with read order of curator and step to leave (#1248)":
-    # Ruling D3 c on #1248: delegate of curator project rests on `curator`, whose name holds no
-    #   project. Domain: start, refusal of commit and push, `commit-msg`, and role line of sign-off.
+  test "curator rests on role string: root on `curator`, project on `curator/<project>` (#1248)":
+    # Ruling on #1248: delegate of curator project rests on `curator/<project>`, and root curator
+    #   alone on `curator`. Domain: both rest branches, through start, refusal of commit and push,
+    #   `commit-msg`, and role line of sign-off.
     const
-      rest = "curator"
       heading = "## Read first, in this order"  # `HEADING_READ` of `prompts.nim`
       curator = "# Curator\n\n" & heading & "\n\n1. Charter.\n\n## List\n\n1. one\n"
-      leave = "git branch -m curator curator/<project>/<name>"
-    let text = contextStart(rest, curator, curator, "## List", "## Build\n", @[])
-    check text.startsWith("Role: curator/<project>, on rest branch `curator`")
-    check leave in text  # step to leave it
-    check "\n\nRead first, from `CURATOR.md`:\n1. Charter.\n\n" in text
-    check "Record `curator/audit/PROVENANCE.md`" in text  # name holds no project
-    check "outside grammar" notin text
-    check pathPrompt(rest) == "CURATOR.md"
-    check pathRecord(rest) == "curator/audit/PROVENANCE.md"
+    for (rest, record, tail, leave) in [
+      (  # root curator works in worktrees beside checkout detached at `main`, so it detaches
+        "curator",
+        "curator/audit/PROVENANCE.md",
+        "curator",
+        "git switch --detach origin/main && git branch -D curator",
+      ),
+      (
+        "curator/knoller",
+        "curator/knoller/PROVENANCE.md",
+        "knoller",
+        "git branch -m curator/knoller curator/knoller/<name>",
+      ),
+    ]:  # 2 rest branches of curator, exhaustive
+      let
+        text = contextStart(rest, curator, curator, "## List", "## Build\n", @[])
+        refused = checkBash(rest, "git commit -m x", false)
+        pushed = checkBash(rest, "git push -u origin " & rest, false)
+        committed = checkMessage(rest, "docs(knoller): probe\n", [], [])
+        line = "**Role:** " & rest & ", branch `" & tail & "`"
+      check text.startsWith("Role: " & rest & ", on rest branch `" & rest & "`")  # role string
+      check leave in text  # step to leave it
+      check "\n\nRead first, from `CURATOR.md`:\n1. Charter.\n\n" in text
+      check "Record `" & record & "`" in text
+      check "outside grammar" notin text
+      check pathPrompt(rest) == "CURATOR.md"
+      check pathRecord(rest) == record
 
-    # Refuse commit and push there under each harness, with same step.
-    let
-      refused = checkBash(rest, "git commit -m x", false)
-      pushed = checkBash(rest, "git push -u origin curator", false)
-      committed = checkMessage(rest, "docs(knoller): probe\n", [], [])
-    check refused.len == 1 and refused.messages[0].contains("rest branch")
-    check refused[0].help.contains(leave)
-    check pushed.len == 1 and pushed[0].help.contains(leave)
-    check committed.len == 1 and committed[0].rule == "koch.commit-to-main"
-    check committed[0].help.contains(leave)
+      # Refuse commit and push there under each harness, with same step.
+      check refused.len == 1 and refused.messages[0].contains("rest branch")
+      check refused[0].help.contains(leave)
+      check pushed.len == 1 and pushed[0].help.contains(leave)
+      check committed.len == 1 and committed[0].rule == "koch.commit-to-main"
+      check committed[0].help.contains(leave)
 
-    # Sign off as role of project, since name of branch holds none.
-    let signoff = SIGNOFF.replace(
-      ROLE & ", branch `gap-list`", "**Role:** curator/knoller, branch `curator`"
-    )
-    check not checkSignoff(signoff, rest).messages.anyIt(
-      "role must be" in it or "last part of branch" in it
-    )
+      # Sign off with role string and last part of rest branch, as on work branch.
+      let
+        signed = SIGNOFF.replace(ROLE & ", branch `gap-list`", line)
+        wrong = SIGNOFF.replace(ROLE & ", branch `gap-list`", "**Role:** curator/probe, branch `x`")
+      check not checkSignoff(signed, rest).messages.anyIt(
+        "role must be" in it or "last part of branch" in it
+      )
+      check checkSignoff(wrong, rest).messages.anyIt("role must be" in it)
 
 
   test "start prints role and read order of curator where checkout is detached at main (#1246)":

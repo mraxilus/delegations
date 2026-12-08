@@ -79,6 +79,26 @@ suite "Branch grammar":
     check "claude/setup".parseBranchRole.isNone
 
 
+  test "rest branch of curator is role string alone: `curator`, or `curator/<project>` (#1248)":
+    # Ruling on #1248: delegate of curator project rests on `curator/<project>`, and root curator
+    #   alone on `curator`. Domain: each curator project, root, and name of no project.
+    for project in PROJECTS_CURATOR:  # each curator project, exhaustive
+      let
+        branch = "curator/" & project
+        parsed = branch.parseBranchRest
+      check branch.parseBranch.isNone  # no work branch of root curator, so no commit
+      check parsed.isSome and parsed.get.role == Role.CuratorProject
+      check parsed.get.nameRole == branch  # rest branch is role string
+      check parsed.get.name == project  # last part, as role line of sign-off names it
+      check (branch & "/x").parseBranch.get.role == Role.CuratorProject  # work branch stays
+    let root = "curator".parseBranchRest
+    check root.isSome and root.get.role == Role.Curator
+    check root.get.nameRole == "curator" and root.get.name == "curator"
+    check "curator".parseBranch.isNone
+    check "curator/alpha".parseBranch.get.role == Role.Curator  # no project: root work branch
+    check "curator/alpha".parseBranchRest.isNone
+
+
   test "project names are lowercase snake_case":
     for name in ["a", "alpha", "alpha_2", "a1b2"]: check name.isNameProject  # [a-z][a-z0-9_]*
     for name in ["", "1a", "Alpha", "a-b", "a b", "_a", "síncopa"]:
