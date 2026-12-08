@@ -72,9 +72,8 @@ Each typed form then fills an intermediate between its steps too.
   reads the new table with no edit too.
 - **Types.** Each typed form returns the type that the form of P04 returns, which it replaces. A
   probe outside the tree printed the bases of each result type, with and without this proposal,
-  on 2026-12-08.
-  At each of 14 pairs of operator and named type at rga4d, and of 24 at cga5d, the two sets are
-  equal. So no caller of P04 sees a new type.
+  on 2026-12-08. It read each named type at each of the nine algebras, 182 pairs of operator and
+  type in all, and the two sets are equal at each pair. So no caller of P04 sees a new type.
 - **Docs.** Each typed form takes the one doc of its template, which names no operator. A template
   of Nim 2.4.0 puts no parameter into a doc comment, so a doc for each operator needs a macro. The
   alias of each operator in `pga.nim` names it.
@@ -84,7 +83,8 @@ Each typed form then fills an intermediate between its steps too.
   is 1.8e-15 at most. Each typed form equals the whole form, which reads the same table.
 - **Tests.** P04's suite checks the five among the operators built from others, so it holds
   only that each type includes the bases that a sample reaches. This proposal moves them to the
-  check of maps in that suite, which holds each type exactly, the empty type included.
+  check of maps in that suite, which holds each type exactly, the empty type included. The test of
+  that check takes the name `Maps and unary products`.
 
 ## Open decisions
 
@@ -100,7 +100,7 @@ Each typed form then fills an intermediate between its steps too.
   of P01. The other edit quotes the block of `CAYLEY_CARRIER`, which is the same at pin. The first
   two edits of `pga/operators.nim` quote the call of `⊟` and the hand-written operators of
   `#[ Support ]#` at pin. The last four quote text of P04: its template of the squared norms, its
-  typed form of `⊟`, its calls of that template, and its typed forms through each chain. The three
+  typed form of `⊟`, its calls of that template, and its typed forms through each chain. The four
   edits of `tests/suites.nim` quote the suite of P04. No other proposal or change edits those
   lines.
 - **P03, `partner-sign`.** It quotes `CAYLEY_CONTAINER` and the call of `⊡`, so it lands after
@@ -155,8 +155,9 @@ General. The two supports gain least at rga3d, at ×0.46 and ×0.48. The partner
 ×0.70 of pin at cga5d, for each kind of its operand. The evaluation of 2026-12-08 took these
 times on the stack of P14, P04, P01 and this proposal.
 
-The evaluations of P14, P04 and P01 alone, of 2026-12-06, time each of these operators at ×0.99
-to ×1.01 of pin. So the gain belongs to this proposal.
+The evaluations of P14, P04 and P01 alone, of 2026-12-06, time each of these operators for kind
+General at ×0.99 to ×1.01 of pin. So the gain belongs to this proposal. For other kinds, P04 alone
+reads up to ×1.08 of pin, for `partner_round_point` at cga4d.
 
 Five count claims hold the multiplies of each operator. `∩` and `∪` take 54 each at rga4d,
 against 162 at pin. At cga5d, `⊞` takes none against 243, and `⊙` and `⊡` take 162 each against
@@ -176,9 +177,9 @@ on 2026-12-08. Each typed form takes as many adds as before, and one call in pla
 | `⊙` | cga5d | 48 → 40 | 49 → 41 |
 | `⊡` | cga5d | 41 → 41 | 40 → 40 |
 
-At each type of one grade, the multiplies of the first four fall too, and those of `⊡` stay equal.
-The C compiler can fold a product by the constant 1 of a chain, so its machine code can gain less
-than these counts show. No evaluation times a typed operand.
+At each type of one grade, the multiplies of the first four fall or stay at zero, and those of `⊡`
+stay equal. The C compiler can fold a product by the constant 1 of a chain, so its machine code can
+gain less than these counts show. No evaluation times a typed operand.
 
 `laws.nim` holds each operator equal to the chain that pin spells, on 256 seeded dense samples. It
 spells each chain through operators that this proposal leaves alone. So it spells the center through
