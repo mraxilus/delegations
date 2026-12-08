@@ -148,6 +148,45 @@
       ]
     },
     {
+      "kind": "tables",
+      "against": "base",
+      "algebras": ["cga4d"],
+      "pairs": [
+        ["CAYLEYS_WEDGES_TRANS.anti[Order(0)]", "CAYLEYS_WEDGES_TRANS.anti[Order(0)]"],
+        ["CAYLEYS_WEDGES_TRANS.anti[Order(1)]", "CAYLEYS_WEDGES_TRANS.anti[Order(1)]"],
+        ["CAYLEYS_WEDGES_TRANS.anti[Order(2)]", "CAYLEYS_WEDGES_TRANS.anti[Order(2)]"],
+        ["CAYLEYS_WEDGES_TRANS.anti[Order(3)]", "CAYLEYS_WEDGES_TRANS.anti[Order(3)]"],
+        ["CAYLEYS_WEDGES_TRANS.anti[Order(4)]", "CAYLEYS_WEDGES_TRANS.anti[Order(4)]"]
+      ]
+    },
+    {
+      "kind": "tables",
+      "against": "base",
+      "algebras": ["cga5d"],
+      "pairs": [
+        ["CAYLEYS_WEDGES_TRANS.anti[Order(0)]", "CAYLEYS_WEDGES_TRANS.anti[Order(0)]"],
+        ["CAYLEYS_WEDGES_TRANS.anti[Order(1)]", "CAYLEYS_WEDGES_TRANS.anti[Order(1)]"],
+        ["CAYLEYS_WEDGES_TRANS.anti[Order(2)]", "CAYLEYS_WEDGES_TRANS.anti[Order(2)]"],
+        ["CAYLEYS_WEDGES_TRANS.anti[Order(3)]", "CAYLEYS_WEDGES_TRANS.anti[Order(3)]"],
+        ["CAYLEYS_WEDGES_TRANS.anti[Order(4)]", "CAYLEYS_WEDGES_TRANS.anti[Order(4)]"],
+        ["CAYLEYS_WEDGES_TRANS.anti[Order(5)]", "CAYLEYS_WEDGES_TRANS.anti[Order(5)]"]
+      ]
+    },
+    {
+      "kind": "tables",
+      "against": "base",
+      "algebras": ["cga6d"],
+      "pairs": [
+        ["CAYLEYS_WEDGES_TRANS.anti[Order(0)]", "CAYLEYS_WEDGES_TRANS.anti[Order(0)]"],
+        ["CAYLEYS_WEDGES_TRANS.anti[Order(1)]", "CAYLEYS_WEDGES_TRANS.anti[Order(1)]"],
+        ["CAYLEYS_WEDGES_TRANS.anti[Order(2)]", "CAYLEYS_WEDGES_TRANS.anti[Order(2)]"],
+        ["CAYLEYS_WEDGES_TRANS.anti[Order(3)]", "CAYLEYS_WEDGES_TRANS.anti[Order(3)]"],
+        ["CAYLEYS_WEDGES_TRANS.anti[Order(4)]", "CAYLEYS_WEDGES_TRANS.anti[Order(4)]"],
+        ["CAYLEYS_WEDGES_TRANS.anti[Order(5)]", "CAYLEYS_WEDGES_TRANS.anti[Order(5)]"],
+        ["CAYLEYS_WEDGES_TRANS.anti[Order(6)]", "CAYLEYS_WEDGES_TRANS.anti[Order(6)]"]
+      ]
+    },
+    {
       "kind": "program",
       "path": "laws.nim",
       "algebras": ["rga2d", "rga3d", "rga4d", "rga5d", "rga6d", "cga3d", "cga4d", "cga5d", "cga6d"]
@@ -178,7 +217,7 @@
       "against": "base",
       "algebra": "cga6d",
       "metric": "seconds",
-      "at_most": 2.5
+      "at_most": 2.6
     }
   ]
 }

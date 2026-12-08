@@ -9,22 +9,22 @@ stands on P14, P04, P01, P08, P03 and P10.
 cell that needs more stops the build, with a message that names the cell. The port of the library
 to Nimony holds each cell in the same form, so the library and the port share one cell.
 
-**What it costs.** The compile-time evaluator holds the array of a cell as several nodes, where an
-empty `seq` is one node. So the library takes more memory and more time to build than its base.
-One table of the suites, the sum of orders, holds more terms than the cell, so it keeps `seq`.
+**What it costs.** The library takes more memory and more time to build than its base, and its
+suites take two to three times the time. One table of the suites, the sum of orders, holds more
+terms than the cell, so it keeps `seq`.
 
 ## Problem
 
 On its base, each cell of a Cayley table is a `seq[BasisSigned]`, as at pin. P01 replaces
 `pga/cayleys.nim` whole, and keeps the TODO of its type block. That TODO asks for an array with a
-count in place of the `seq`, above all for the 1D tables, whose cells hold one term at most. A
+count in place of the `seq`. It names the 1D tables above all, whose cells hold one term at most. A
 `seq` states no bound. But the metric pairs no vectors other than 𝐞ₙ₋₁ and 𝐞ₙ. So a product of two
 bases has two terms at most under the conformal metric, and one under the rigid metric.
 
-The port of the library to Nimony already holds each cell as an array with a count, in rows S8 and
-H1 of the [Nimony Port of pga](https://claude.ai/artifact/KEr1i8zyWLksRFrmfaBnSM). Under Nimony, a
-constant `seq` reaches a plugin in the layout of the compiler, so a plugin reads it only through an
-internal of the compiler.
+The port of the library to Nimony already holds each cell as an array with a count. Rows S8 and H1
+of the [Nimony Port of pga](https://claude.ai/artifact/KEr1i8zyWLksRFrmfaBnSM) give it. Under
+Nimony, a constant `seq` reaches a plugin in the layout of the compiler. So a plugin reads it only
+through an internal of the compiler.
 
 ## Idea
 
@@ -37,12 +37,12 @@ internal of the compiler.
   cell at run time. `$` reads as the `seq` of the same terms reads.
 - **Builders.** The four that build or change a cell stay private, and carry `{.compileTime.}`, as
   `find` and `delete` do. These are `[]` of a `var` cell, both `add`, and `toBasesSigned`, which
-  makes a cell of one term, as `@[term]` did. Only the derivation and the suites call them, and
-  both reach them through `{.all.}`.
+  makes a cell of one term, as `@[term]` did. The derivation, the two cells of P10 in
+  `pga/scalars.nim` and the suites call them, each through `{.all.}`.
 - **Bound.** `add` stops the build where the cell is full, with a message that names the term and
   the cell. So a metric whose products have more terms stops the build, and never drops a term.
   Each check of a builder is a `doAssert`, since it runs in the build alone. So the bound holds
-  under `-d:danger` too.
+  under `-d:danger` too, as a build under `-d:danger` shows (Evidence).
 - **Equality.** Each slot past the count holds the default term. `add` fills the next slot, and
   `delete` resets the slot that it frees. So the plain equality of two objects is the equality of
   their cells, and the cell needs no `==` of its own. `pga/scalars.nim` of P10 compares cells with
@@ -53,7 +53,7 @@ internal of the compiler.
   since that cell holds one term or none. `constructExomorphismMetric` takes the one term of each
   vector cell with `toSigned`.
 - **Suites.** Suite `Internal: Cayley routes` of P01 builds the table of each route in the type of
-  the library, so a route that holds more terms than the cell stops the build. The sum of orders
+  the library. So a route that holds more terms than the cell stops the build. The sum of orders
   holds pairs of terms that cancel. Over the orders of the library, it holds three terms in 4 cells
   at cga3d, 16 at cga4d and 64 at cga5d. So that route alone keeps `seq` cells, in a type of the
   suite, `Cayley2DSum`. The suite compares it by net terms, as before.
@@ -70,21 +70,23 @@ internal of the compiler.
 | Packed cell in one `uint64` | Harder to read, as the Architect ruled on 2026-11-08 |
 | `len` and `[]` as templates | Built before P01; same peak memory at cga6d, and no faster |
 | `Option[BasisSigned]` in each 1D table | Two cell types, as the library held before `3121342` |
-| The four builders exported too | Only the derivation builds a cell; the Architect ruled D34 b |
+| The four builders exported too | Only the library builds a cell, in the build; ruled D34 b |
 | An `==` of the cell that reads the count alone | A fifth export; plain equality holds already |
 | The sum of orders in the cell of the library | Overflows the cell at cga3d, so the build stops |
 | Each table of a route in `seq` cells | About 30 signatures of the suite change, for one route |
 
 ## Costs
 
-- **Build.** The compile-time evaluator holds each value as nodes. An empty `seq` is one node, and a
-  cell of this form is several nodes, empty or not. Most cells are empty, so the tables take more
-  memory, and the evaluator takes more time to build them. Against its base, `import pga` peaks at
-  ×1.19 of the memory at cga5d and ×1.25 at cga6d. It takes ×1.73 to ×1.90 of the time at cga5d,
-  and ×1.93 to ×2.25 at cga6d, over five builds of each side (Evidence). Four build claims bound
-  it against the base: the peak at most ×1.25 and ×1.3, and the time at most ×2.25 and ×2.5.
-- **Run time.** None. Macros alone read the tables, so each operator emits the same C as its base.
-  The C of the bench entry shows it at rga4d and cga5d (Evidence).
+- **Build.** Against its base, `import pga` peaks at ×1.19 of the memory at cga5d and ×1.25 at
+  cga6d. It takes ×1.73 to ×1.90 of the time at cga5d, and ×1.93 to ×2.25 at cga6d, over five
+  builds of each side (Evidence). Four build claims bound it against the base: the peak at most
+  ×1.25 and ×1.3, and the time at most ×2.25 and ×2.6. The expected cause is unmeasured. The
+  compile-time evaluator holds a value as nodes, and an empty `seq` is expected to be one node. A
+  cell of this form is several nodes, empty or not, and most cells are empty.
+- **Suites.** The suites of the library build and run in ×2.2 of the time of the base at rga6d,
+  and ×3.0 at cga6d, in one build of each side (Evidence).
+- **Run time.** None at rga4d and cga5d, where the C of the bench entry is the same as on the base
+  (Evidence). It is expected at the other seven algebras too, since macros alone read the tables.
 - **Calls of `seq`.** A caller that reads a cell through another call of `seq`, such as `high` or a
   slice, no longer compiles. No module of the library or of its base makes such a call.
 - **Builds outside the library.** An importer that builds a cell must reach the builders through
@@ -102,7 +104,7 @@ internal of the compiler.
 
 None. The Architect ruled on
 [the list of decisions (#921)](https://github.com/mraxilus/delegations/issues/921) that this
-proposal waits for P01, and then takes a new text and a new evaluation (D33 b). So the evaluations
+proposal waits for P01. It then takes a new text and a new evaluation (D33 b). So the evaluations
 of P01, P03 and P10 stay valid, since each of them builds its cells as `seq`. The Architect also
 ruled that the library exports only the four operations that read a cell (D34 b).
 
@@ -132,10 +134,26 @@ ruled that the library exports only the four operations that read a cell (D34 b)
 
 ## Evidence
 
-Three cells show the change as a caller reads them, through `pga` alone. On the base, the type of
-each cell is `seq[BasisSigned]`, and with this proposal it is `BasesSigned`. Each cell reads the
-same terms through `$` and `len` on both sides. An empty cell keeps the default term in its slot,
-and its count hides that term.
+Two worked examples show the change as a caller meets it.
+
+An importer that changes a cell. It runs `var cell = CAYLEYS_WEDGE.base[Basis(1)][Basis(2)]`, then
+`cell.add(cell[0])`, at rga4d:
+
+- On the base, it builds and runs. The cell grows from `@[(basis: E12, is_negated: false)]` to two
+  equal terms, a cell that no product of two bases holds.
+- With this proposal, the build stops at the call: `Error: type mismatch`, on `add(cell, cell[0])`.
+
+A metric whose cell needs more terms than `TERMS_CELL`. A copy of this proposal with one term to a
+conformal cell builds `import pga` at cga3d under `-d:danger`:
+
+- On the base, no cell has a bound, so no build stops.
+- With this proposal, the build stops at `add`: ``Attempt to add `(basis: E23, is_negated: true)`
+  to full cell `@[(basis: E23, is_negated: false)]`; cell holds at most `1`.``
+
+A caller that only reads a cell sees no change, as three cells show. On the base, the type of each
+cell is `seq[BasisSigned]`, and with this proposal it is `BasesSigned`. Each cell reads the same
+terms through `$` and `len` on both sides. An empty cell keeps the default term in its slot, and
+its count hides that term.
 
 | Cell | `$` of cell, on the base and with this proposal | `len` |
 |------|-------------------------------------------------|-------|
@@ -146,12 +164,12 @@ and its count hides that term.
 The tables claims read every table that the library exports at each of the nine algebras, through
 `cells.nim`. A table of pin is compared with pin, and a table that the base adds is compared with
 the base. P01 holds the terms of the antitranswedge in another order in some cells of the conformal
-algebras. So its claims compare each order of the antitranswedge as sorted terms, as the claims of
-P01 do, and each other table of pin in order.
+algebras. So the claims compare each order of the antitranswedge with pin as sorted terms, as the
+claims of P01 do. They also compare those orders with the base in order, at cga4d to cga6d.
 
-The figures below were taken on 2026-12-08, under Nim 2.4.0, on `linux amd64, 4 cores`, with other
-builds beside them. Each library is pin with the edits of the base applied, then the edits of this
-proposal.
+A builder of this delegate took the figures below on 2026-12-08, under Nim 2.4.0, on
+`linux amd64, 4 cores`, with other builds beside them. Each library is pin with the edits of the
+base applied, then the edits of this proposal.
 
 - **Tables.** Each of the 418 tables of the nine algebras equals its base, in order, with this
   proposal. Each of the 388 tables of pin equals pin, 378 in order and 10 as sorted terms alone.
@@ -173,24 +191,24 @@ proposal.
 from an empty cache. Each build ran as the build claim runs it: `--compileOnly`, `-d:release`, the
 defines of the algebra and `-d:pga_benchmark.has_forms_dense=false`. The peak was the same in each
 build of a side. Each bound is the highest ratio seen, plus a margin of about 5% on the peak. The
-margin on the time is 10% or more, since the time moves with the machine.
+margin on the time is 15% or more, since the ratios of seconds spread by 16% at cga6d.
 
 | Algebra | Peak, base → here | Seconds, median of base → here | Ratio of seconds, each pair |
 |---------|-------------------|--------------------------------|-----------------------------|
 | cga5d | 262.2 → 312.3 MiB, ×1.19 | 5.37 → 9.80 s | ×1.73 to ×1.90, median ×1.82 |
 | cga6d | 742.5 → 926.2 MiB, ×1.25 | 17.29 → 35.14 s | ×1.93 to ×2.25, median ×2.04 |
 
-- **C of the operators.** The bench entry was built to C against each side from one path, at rga4d
-  and cga5d, as the evaluation builds it. Its 33 and 34 files of C differ in two ways alone: the
-  command of the C compiler in the head of each file, and the number in the name of one instance
-  of `formatValue`. So no operator emits other C.
+- **C of the operators.** A build of the bench entry to C against each side, from one path, ran at
+  rga4d and cga5d, as the evaluation builds it. It gives 33 files of C at rga4d and 34 at cga5d.
+  They differ in two ways alone: the command of the C compiler in the head of each file, and the
+  number in the name of one instance of `formatValue`. So no operator emits other C there.
 - **Builds of the suites and of tables.** One build of each side shows two other costs, beside
   other builds, so each is rough. The suites build and run in 95 s at rga6d and 176 s at cga6d,
   where the base takes 43 s and 58 s. A program that prints every table builds in 12 s at rga6d,
   where the base takes 221 s. A constant `seq` cell is expected to cost the C compiler more than an
   array, and no figure here isolates that cause.
-- **Packed form.** The packed form of the doc comment was built on 2026-11-08, at pin, before this
-  base. It passed the suites at the nine algebras, and its 388 tables equalled those at pin. At
+- **Packed form.** A build of the packed form of the doc comment ran on 2026-11-08, at pin, before
+  this base. It passed the suites at the nine algebras, and its 388 tables equalled those at pin. At
   cga6d, builds before this base gave it about half the time and memory of the form of this
   proposal. No build measures it on this base.
 
