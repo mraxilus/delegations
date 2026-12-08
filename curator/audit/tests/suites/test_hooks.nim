@@ -1829,6 +1829,51 @@ suite "Hooks":
     check readPrompt(root, BRANCH).len == 0  # root lacking file of role
 
 
+  test "start prints role and read order of curator where checkout is detached at main (#1246)":
+    # Case as found: root curator keeps primary checkout detached at `main` (CURATOR.md, Branch and
+    #   commits), and start printed grammar warning alone, so compaction lost reading order.
+    #   Domain: detached at tip of `main` and at older commit of it, detached off it, on branch,
+    #   and checkout with no `origin/main`.
+    let root = repoTemp()
+    defer: removeDir(root)
+    discard root.git("commit -q --allow-empty -m 'chore(curator): move on'")
+    discard root.git("update-ref refs/remotes/origin/main main")
+    discard root.git("checkout -q --detach main")
+    check root.isDetachedMain  # tip of `main`
+    discard root.git("checkout -q --detach main~1")
+    check root.isDetachedMain  # older commit, as fetch of start moves `main` on
+    discard root.git("checkout -q -b curator/x main")
+    check not root.isDetachedMain  # on branch
+    discard root.git("commit -q --allow-empty -m 'chore(curator): fork'")
+    discard root.git("checkout -q --detach curator/x")
+    check not root.isDetachedMain  # commit off `main`
+    discard root.git("checkout -q --detach main")
+    discard root.git("update-ref -d refs/remotes/origin/main")
+    check not root.isDetachedMain  # git reads no `origin/main`
+
+    # Print role, read order and record of curator root, as branch `curator/<name>` gets them.
+    const
+      heading = "## Read first, in this order"  # `HEADING_READ` of `prompts.nim`
+      curator = "# Curator\n\n" & heading & "\n\n1. Charter.\n\n## Duties\n\nDo.\n"
+    let text = contextStart(
+      "HEAD", curator, "## List\n", "## List", "## Build\n", @[], is_detached_main = true
+    )
+    check text.startsWith("Role: curator, on checkout detached at commit of `main`")
+    check "opening prompt names other role follows that prompt" in text  # coordinator, clone
+    check "\n\nRead first, from `CURATOR.md`:\n1. Charter.\n\n" in text
+    check "Record `curator/audit/PROVENANCE.md`" in text and "\n1: ## Build\n" in text
+    check "outside grammar" notin text
+    let elsewhere = contextStart("HEAD", curator, "## List\n", "## List", "## Build\n", @[])
+    check "outside grammar" in elsewhere  # detached at commit off `main` keeps warning alone
+    check "Read first" notin elsewhere and "Record" notin elsewhere
+    check pathPrompt("HEAD", is_detached_main = true) == "CURATOR.md"
+    check pathRecord("HEAD", is_detached_main = true) == "curator/audit/PROVENANCE.md"
+    check pathPrompt("HEAD").len == 0 and pathRecord("HEAD").len == 0
+    writeFile(root / "CURATOR.md", curator)
+    check readPrompt(root, "HEAD", is_detached_main = true) == curator
+    check readPrompt(root, "HEAD").len == 0
+
+
   test "transcript parse finds calls since last message of person":
     const transcript =
       "{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"do it\"}]}}\n" &

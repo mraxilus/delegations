@@ -4,13 +4,15 @@
 ##     ever asked solver anything.  Rig's suite holds tape's numbers to their
 ##     own arithmetic; arm's holds `placed` and `joints` to each other, forward
 ##     kinematics against reading, so what one sets other reads back.
+##   Tolerance's suite holds zero test of length, and reach of count of turns, to their bounds
+##     (Article IV.5).
 
 {.experimental: "strictFuncs".}
 
 import std/[math, random, unittest]
 
 import ../../simulation/[body, contact, limb, rig, vector]
-from ../../src/dance_ontology/measure import `=~`
+from ../../src/dance_ontology/measure import `=~`, isAtLeast, TOLERANCE_ABS
 
 
 const
@@ -266,3 +268,30 @@ suite "Internal: Nothing passes through anybody":
       stance = facing(HUMAN, APART)[Body.Two]
       top = HUMAN.top[Part.Head] + HUMAN.limb + 0.001
     check bodyGap(HUMAN, stance, (0.0, 0.0, top), (0.0, 0.8, top), is_own = false).gap == Inf
+
+
+
+suite "Internal: Tolerance of the simulation":
+  test "a segment within tolerance of one metre long is a point, and its near end is its start":
+    # Zero test of length takes one metre as its scale (`vector.SCALE_BODY`).  Each length stands
+    #   half or twice tolerance off bound, since rounding decides length on it.  Point at one metre
+    #   along segment's line is nearest its far end, unless segment is point.
+    let
+      edge = TOLERANCE_ABS * SCALE_BODY
+      (inside, outside) = (0.5 * edge, 2 * edge)
+      (origin, far) = ((0.0, 0.0, 0.0), (1.0, 0.0, 0.0))
+    check closest(origin, (inside, 0.0, 0.0), far, far).t == 0.0
+    check closest(origin, (outside, 0.0, 0.0), far, far).t == 1.0
+
+
+  test "a value reaches its bound within tolerance at scale of bound, and infinity only upward":
+    # Law of `isAtLeast`, through which walk and plan read turns held; kept answers hold their
+    #   calls.  Scale is bound's alone, floor one turn.  Walk reads negative infinity where no turn
+    #   is held, and `=~` holds it near every bound, so count of turns never reaches bound by `=~`.
+    for bound in [0.5, 2.0]:
+      let edge = TOLERANCE_ABS * max(1.0, bound)
+      check isAtLeast(bound - 0.5 * edge, bound) and isAtLeast(bound + 1.0, bound)
+      check not isAtLeast(bound - 2 * edge, bound)
+    check isAtLeast(Inf, 0.5) and not isAtLeast(-Inf, 0.5)
+    check isAtLeast(Inf, Inf) and not isAtLeast(1e300, Inf)
+    check -Inf =~ 0.5  # Trap `isAtLeast` exists for.

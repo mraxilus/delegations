@@ -32,6 +32,7 @@
 
 import std/[atomics, cpuinfo, locks, math, options, sets, strutils, tables, typedthreads]
 import ./[body, hold, limb, plan, read, rig, rigid, vector]
+from ../src/dance_ontology/measure import isAtLeast
 
 
 const
@@ -550,7 +551,7 @@ proc stood*(
     return
   let step = (if turns >= 0.0: STEP else: -STEP)
   var at = 0.0
-  while abs(at) + 1e-9 < abs(turns):
+  while not isAtLeast(abs(at), abs(turns)):
     result.couple.turn(who, step, BEATS)
     at += step
     if result.couple.gives != Stop.None:
@@ -828,7 +829,7 @@ func chosen*(walks: openArray[Carry]): Option[int] =
   var far = -Inf
   for carry in walks: far = max(far, carry.got)
   for i, carry in walks:
-    if carry.got != far and far - carry.got > STEP + 1e-9: continue
+    if carry.got != far and not isAtLeast(STEP, far - carry.got): continue
     if result.isNone or carry.leap * SMOOTHER < walks[result.get].leap: result = some(i)
 
 proc furthest(
@@ -1317,8 +1318,8 @@ proc isPlannedReaching*(
         if swan.isNone:
           if replayed(rig, band, links, is_away, head, path, should_stand = false).is_holding:
             return true
-        elif turnsHeld(replayedWay(rig, band, links, is_away, head, path, swan)) >=
-            abs(turns) - 1e-9:
+        elif isAtLeast(turnsHeld(replayedWay(rig, band, links, is_away, head, path, swan)),
+            abs(turns)):
           return true
     false
 
@@ -1384,7 +1385,7 @@ proc plannedWay*(
       for path in pathsFor(rig, band, links, is_away, turns, style, who, straight):
         let got = replayedWay(rig, band, links, is_away, head, path, swan)
         if turnsHeld(got) > turnsHeld(result): result = got
-        if turnsHeld(result) >= abs(most) - 1e-9: break search
+        if isAtLeast(turnsHeld(result), abs(most)): break search
   # TODO: Name what ends planned way short of `most`: `Stop.None`, with no connection in
   #   `which` and no hand in `whose`, names nothing, so `design/rig` says in own words that no
   #   plan carries turn further.
@@ -1394,4 +1395,4 @@ proc plannedWay*(
   #   Evidence needed: Architect's ruling on which (`PROVENANCE.md`, Open questions).
   if not result.found_rest: return
   result.at = turnsHeld(result)
-  result.is_stopped = result.at < abs(most) - 1e-9
+  result.is_stopped = not isAtLeast(result.at, abs(most))

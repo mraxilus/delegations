@@ -3317,10 +3317,10 @@ Cost: a suite under `tests/suites/` is not run alone by testament. It runs as pa
 `test_suites.nim`, or alone by name as an argument to that binary.
 
 **Computed floats compare through `=~` (Article IV.5).** `measure.nim` defines it as STYLE.md §4
-does: a relative tolerance with an absolute floor. The drawing and the checks of the Reference
-compare lengths and fractions through it, and each test imports it from there. The `=~` of an angle
-and of a wind take the same tolerance. `-d:dance_ontology.tolerance_places` sets the count of
-places, and the default is 9.
+does: a relative tolerance with an absolute floor. The drawing, the checks of the Reference and
+the simulation compare lengths and fractions through it, and each test imports it from there. The
+`=~` of an angle and of a wind take the same tolerance. `-d:dance_ontology.tolerance_places` sets
+the count of places, and the default is 9.
 
 Verified by runs of `test_suites.nim` on 2026-12-07. At 9 places every suite passes. At 15,
 `Equation 3.5.1` of `suites/test_shoulder.nim` fails, as it does on `main`, and at 16, under the
@@ -3379,14 +3379,24 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
   other float. The lengths of the drawing and the floats of the simulation, the turns it is asked
   among them, are plain `float`. The radians of `headingAt` and `hidesAt`, which never leave those
   two functions of `route.nim`, are plain `float` too. So is the degree key of `relative` that
-  `onQuarter` reads, to 1e-6 of a quarter, a bound of its own. `design/drawn.nim` and
-  `design/rig_view.nim` bound the rig at 1e-12 and 1e-9, and go with the simulation. Cost: a routine
-  can compare two such computed floats exactly, and no check stops it.
+  `onQuarter` reads, to 1e-6 of a quarter, a bound of its own. Cost: a routine can compare two such
+  computed floats exactly, and no check stops it.
+- IV.5: three bounds of a count of turns in `walk.nim` still compare exactly. They are the loops of
+  `walkedRaw` and `cut`, and the window of `isSwanStood`. Types of turns in the simulation take them
+  through `isAtLeast`. Cost: a walk can take one step more there than `isAtLeast` gives. The test of
+  the swan can miss a moment by a rounding.
+- IV.5: four guards of the simulation keep their first bounds, under the tolerance. They are
+  `LENGTH_LEAST`, `DENOMINATOR_PARALLEL`, `FACE_LEAST` and `ANGLE_LEAST` (The simulation takes the
+  same tolerance, but at four guards). The planner's path follows where each bound falls. Cost:
+  these four do not follow the count of places, and a change to one moves the record. A ruling of
+  new floors for the chains held above can lift the deferral. So can a planner that carries them
+  as far at the tolerance.
 - STYLE.md §4: the `=~` of an angle takes a floor of 360, where §4 gives a floor of 1. A bearing is
   taken modulo the round, so the round is the scale that a zero test of an angle tests (Article
   IV.5). Cost: two angles within 3.6e-7 degrees of each other near nought compare equal at 9 places.
-- VII.1: no reading of emitted code exists. The binding shapes of the Explorer and the viewer are
-  unread. Cost: a copy in a hot path may hide there.
+- VII.1: emitted code is read for `closest` alone (The simulation takes the same tolerance, but at
+  four guards). The binding shapes of the Explorer and the viewer are unread. Cost: a copy in a hot
+  path may hide there.
 
 ## Form of the source
 
@@ -3470,6 +3480,8 @@ Verified for the rename of `Stop.Reach` to `Stop.Span`, with jq 1.7 and GNU diff
 same. A change of docs alone keeps every kept file to the last bit but its stamp, verified by git
 diff on 2026-10-11.
 
+## Types and tolerance
+
 **A count of turns is a type of its own (Article IV.2).** `measure.nim` defines two counts.
 `HalfTurns` is the grain of the workbook and of twist, and `QuarterTurns` is the grain that a facing
 needs. A count of quarters in the slot of halves reads twice as far, so no operation crosses between
@@ -3538,6 +3550,66 @@ Rejected: a distinct type for the lengths of the drawing. Each coordinate of a p
 so each formula of `draw/` would cross a conversion. Cost: the lengths stay plain `float`, so `==`
 on two of them compiles. Cost: a stretch of the rim narrower than 0.01 degrees now draws, and no
 figure of the Reference holds one.
+
+**The simulation takes the same tolerance (Article IV.5), but at four guards.** Each bound of
+`simulation/` that absorbs rounding takes the tolerance at the scale of what it tests, where the
+planner's path stays the same. A length takes one metre (`vector.SCALE_BODY`), the order of one
+body: an arm reaches 0.75 m, and the crown stands at 1.69 m. A square takes the square of its
+scale, a sine of unit directions takes one, and an angle in radians takes one turn. The quarters of
+a facing compare through `=~`. The two rig bounds of `design/drawn.nim` and `design/rig_view.nim`
+take the tolerance too.
+
+A count of turns reaches its bound through `isAtLeast`, which is one-sided and takes the scale of
+the bound alone. `=~` holds infinity near every finite value, and a walk holds negative infinity
+where it holds no rest. The window of `momentAt` is half the step of the walk, since a way that
+passes a turn holds a moment that near it. A plan strides at most one step too. An infinite bound is
+reached by infinity alone, since infinity less its tolerance is no number.
+
+A bound that is a choice, and not rounding, keeps its value under a name with its reason. These are
+the numerics of `solve` (`STEP_GRADIENT`, `DECREASE_SUFFICIENT`, `CURVATURE_LEAST` and
+`IMPROVEMENT_LEAST`), and the conditioning sines `SINE_PARALLEL` and `SINE_PLANE`. They are also the
+bounds `LINE_SHORTEST`, `OFFSET_SHORTEST` and `SINE_UPRIGHT` of `elbowDown`.
+
+Each test of the tolerance is inline, since the planner calls `closest` for each near pair each time
+it weighs a pose. The object code of `closest`, read on 2026-12-08, calls `clamp` alone, and no test
+of the tolerance and no `^`. It was built at `-d:danger` with Nim 2.4.0 and 2.4.2 and gcc 13.3. Its
+C calls the inline tests, and gcc puts their bodies in place.
+
+Four guards keep their first bounds, under the tolerance, and each has a name (Rules deferred).
+They are `LENGTH_LEAST` of `unit`, `DENOMINATOR_PARALLEL` of `closest`, `FACE_LEAST` of `linkedBy`
+and `ANGLE_LEAST` of `turnAbout`. The planner meets values near each bound thousands of times in
+each record, and its search follows the side where each falls. With the tolerance at every site,
+those four included, it carried the cross-name chain held above to 1.70, under its floor of 1.71.
+It carried the same-name chain to 1.64, under its floor of 1.6625 (`suites/test_asks.nim`). Where
+those four alone keep their first bounds, it writes each recording as `main` holds it.
+
+Verified by a record on 2026-12-08, outside the tree, in which the old bounds decided at each site
+that it probed. Each probed site logged where a new form would decide otherwise. `unit` logged
+73,994 times and `turnAbout` 48,000, each at the form that the tolerance gave it. `linkedBy` logged
+30,335 times and `closest` 7,680, at other forms than the record of the tolerance had. At `linkedBy`
+the probe tested the face against its two sides, where that record tested it in square metres. At
+`closest` it tested the square of a sine, where that record tested the sine.
+
+The seven other probed sites logged none, and that record wrote each recording as `main` holds it,
+to the bit, but the stamps. It probed none of the other sites, as the bounds of turns in `walk.nim`
+and `plan.nim`, `quartersTo`, `momentAt` and the rig bounds of `design/`. The record of this tree is
+the evidence for those.
+
+Verified by the record of this tree too, on 2026-12-08. It wrote each recording as `main` holds it,
+but the stamps. It took 22 min 53 s of wall time and 87 min 24 s of user time. It ran on four
+cores of a 2.3 GHz Xeon, compile included.
+
+Verified by `suites/test_limb.nim` too. Its law stands each length and each count of turns half the
+tolerance inside its bound and twice outside. `main` fails it, since its point test of `closest`
+reads a segment twice the tolerance long as a point. It holds that an infinite bound is reached by
+infinity alone. It holds `isAtLeast` alone, and the kept answers hold the calls of the walk and the
+plan.
+
+Rejected: the tolerance in each chosen bound. That would change which axis `perpendicular` takes,
+when the torque of a bent elbow applies, and when `solve` stops, and each answer with them. Cost: a
+hand, 0.19 m long, takes a scale about five times its own. The half thickness of an arm, 0.045 m,
+takes a scale 22 times its own. Cost: `=~` still holds infinity near a finite value, and only
+`isAtLeast` refuses that.
 
 **A page reads the way of a turn from its sign.** The Reference names the way of a quarter, a wind
 and a manner through `wayTurn`, which reads the sign alone. So each passes the sign of its float
@@ -3656,7 +3728,7 @@ the suites. `result +=` on a float in `limb.comfort`, `plan.comfort`, `plan.cram
   and its turns read 0, beside `is_holding` (`Stood`, `answers.Stand`). Past the count of crossings
   in a glance, the connection on top reads 0, beside `crossed` (`Glance.over`). The readings of the
   report keep those zeros in `simulation/verdicts.json`, and the report reads up to the count.
-  Typing them changes the shape of the kept files (Form of the source).
+  Typing them changes the shape of the kept files (Types and tolerance).
 - **The radius of the girdle, 60 mm, is an estimate and not tape.**
 - **The breadth of the hand is not held to the bound of a leap (#605).** In L-r low, the edge of a
   held hand moves 150 mm at most in one moment, at 0.38 of a turn. The join moves 137 there.

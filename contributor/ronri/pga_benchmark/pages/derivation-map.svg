@@ -701,9 +701,9 @@
 </g>
 </g>
 <g class="faded">
-<g data-ids="power power_anti"><rect class="fixed" x="520" y="3575" width="90" height="34" rx="7"/>
-  <text class="title" x="565" y="3597.76" text-anchor="middle">𝐮<tspan
-    style="font-size: 20px">⟑</tspan>ˣ, 𝐮<tspan style="font-size: 20px">⟇</tspan>ˣ</text>
+<g data-ids="power power_anti"><rect class="fixed" x="40" y="3215" width="90" height="34" rx="7"/>
+  <text class="title" x="85" y="3237.76" text-anchor="middle">𝐮<tspan
+    style="font-size: 20px">⟑</tspan>ⁿ, 𝐮<tspan style="font-size: 20px">⟇</tspan>ⁿ</text>
 </g>
 </g>
 <g class="faded">
@@ -739,6 +739,10 @@
 </g>
 </g>
 <g class="route intended">
+<path class="edge" d="M397 3150L397 3180L85 3180L85 3215" marker-end="url(#map-arrow)"/>
+<text class="lab" x="95" y="3202" text-anchor="start">𝐮⟑ⁿ = 𝐮 ⟑ ⋯ ⟑ 𝐮</text>
+</g>
+<g class="route intended">
 <path class="edge" d="M410 3150L410 3240" marker-end="url(#map-arrow)"/>
 <path class="edge" d="M480 3150L480 3240" marker-end="url(#map-arrow)"/>
 <text class="lab" x="400" y="3203" text-anchor="end">𝟙 ⟑ 𝟙 = ε²𝟏</text>
@@ -771,10 +775,6 @@
 <text class="lab" x="500" y="3448" text-anchor="start">exp⟑𝐮 = eˢ(C(t)𝟏 + S(t)𝟙)</text>
 </g>
 <g class="route intended">
-<path class="edge" d="M474 3274L474 3545L565 3545L565 3575" marker-end="url(#map-arrow)"/>
-<text class="lab" x="484" y="3538" text-anchor="start">𝐮⟑ˣ = ρˣ(C(xφ)𝟏 + S(xφ)𝟙)</text>
-</g>
-<g class="route intended">
 <path class="edge" d="M458 3274L458 3605" marker-end="url(#map-arrow)"/>
 <text class="lab" x="448" y="3575" text-anchor="end">𝐮⟑⁻¹ = (s𝟏 − t𝟙)</text>
 <text class="lab" x="448" y="3590" text-anchor="end">/ (s² − ε²t²)</text>
@@ -789,7 +789,7 @@
 <path class="edge" d="M100 3409L100 3675" marker-end="url(#map-arrow)"/>
 <path class="edge" d="M190 3409L190 3675" marker-end="url(#map-arrow)"/>
 <path class="edge" d="M420 3639L420 3692L245 3692" marker-end="url(#map-arrow)"/>
-<path class="edge" d="M385 3150L385 3187L22 3187L22 3700L55 3700"
+<path class="edge" d="M385 3150L385 3165L22 3165L22 3700L55 3700"
   marker-end="url(#map-arrow)"/>
 <text class="lab" x="255" y="3711" text-anchor="start">tan⟑𝐮 = sin⟑𝐮 ⟑ (cos⟑𝐮)⟑⁻¹</text>
 </g>
@@ -811,7 +811,7 @@
 <g class="faded">
 <text class="quiet" x="22" y="3796">Not in library. 𝐮 = s𝟏 + t𝟙. C and S are even and odd parts of
     exp⟑(t𝟙) under ε²; C₋ and S₋ under −ε².</text>
-<text class="quiet" x="22" y="3811">ρ = √(s² − ε²t²), C(φ) = s/ρ and S(φ) = t/ρ; exponent x is real.
+<text class="quiet" x="22" y="3811">Exponent n is whole, with 𝐮⟑⁰ = 𝟏.
     Each ⟇ form swaps 𝟏 and 𝟙 of its ⟑ form, by <tspan class="code">defineAnti</tspan>.</text>
 </g>
 <rect class="group" x="125" y="3877" width="150" height="30" rx="7"/>

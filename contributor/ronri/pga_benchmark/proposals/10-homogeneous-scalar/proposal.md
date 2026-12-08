@@ -2,7 +2,9 @@
 
 **What it is.** A new module, `pga/scalars.nim`, treats s𝟏 + t𝟙 as one value, the homogeneous
 scalar. At pin each norm returns it, as `MultivectorScalars`. The module gives it the functions of
-Lengyel's `DualNum` under each product, each written once in ε², the square of 𝟙.
+Lengyel's `DualNum` under each product, each written once in ε², the square of 𝟙. It also gives
+the four functions of Table 3.4 of the book that `DualNum` lacks. They are a power with a whole
+exponent, and the hyperbolic sine, cosine and tangent.
 
 **What it is for.** A caller divides, roots, raises and takes the sine of a norm as one value, and
 keeps a distance with its weight. A function without a value for some pair returns an `Option`, so
@@ -39,29 +41,40 @@ negative for about half of all multivectors, and there the float root of `|⊘` 
   the table of each product over 𝟏 and 𝟙 alone.
 - **Functions.** Each of seven functions has a form under each product, as in Lengyel's `DualNum`,
   with a division. They are the inverse, the root, the inverse root, the exponential, the sine, the
-  cosine and the tangent. Table 3.4 of the book also gives a general power and the three hyperbolic
-  functions, which `DualNum` lacks, and this proposal gives none of them. Each is written once in
-  ε²:
+  cosine and the tangent. Table 3.4 of the book adds four functions that `DualNum` lacks. They are
+  a power with a whole exponent, and the hyperbolic sine, cosine and tangent. The Architect asked
+  for them on 2026-12-07. Each function is written once in ε², or in the product:
+  - The power 𝐦⟑ⁿ is the product of n copies of 𝐦 under ⟑, by repeated squaring, and 𝐦⟑⁰ = 𝟏.
+    When the pair is dual, it is sⁿ𝟏 + nsⁿ⁻¹t𝟙 (3.25).
   - The inverse is (s𝟏 − t𝟙) / (s² − ε²t²).
   - The root solves p² + ε²q² = s and 2pq = t through ρ = √(s² − ε²t²). The larger part comes from
     a root, and the smaller part from a division, so neither cancels.
   - The exponential is eˢ (C(t)𝟏 + S(t)𝟙). C and S are the even and odd parts of exp⟑(t𝟙) under
-    ε². The sine and the cosine take −ε².
-  - The inverse root, the tangent and the division come from these.
+    ε². The hyperbolic sine is sinh s C(t)𝟏 + cosh s S(t)𝟙 under ε² too. The hyperbolic cosine
+    swaps sinh s and cosh s in it. The sine and the cosine take −ε².
+  - The inverse root, the tangent, the hyperbolic tangent and the division come from these.
+- **Whole exponent.** The power takes a whole exponent alone, as the Architect ruled on 2026-12-08.
+  The book proves (3.25) by induction for positive whole n alone (3.26). It takes the inverse and
+  the root by other means, so a caller takes them for a negative or fractional exponent.
 - **Forms under ⟇.** The macro `defineAnti` derives each form under ⟇ from the body of its form
   under ⟑, once, at compile time. The library derives three anti tables in the same way, through
   `constructAnti`: those of the metric exomorphism, the exterior product and the dot. It builds the
   table of ⟇ from the anti transwedges. The macro swaps each name that the complement swaps: 𝟏
   and 𝟙, s and t, `base` and `anti`, and ⟑ and ⟇. So each function has one body, and no form
   calls a complement at run time. The Architect ruled this on 2026-10-25.
-- **Absence.** The inverse, the root, the inverse root, the tangent and the division return an
-  `Option`, because each lacks a value for some pair. Each one has one type in every algebra, as
-  the Architect ruled on 2026-10-24. At cga4d and cga5d the root is never none, and the caller
-  there unwraps it. No function returns infinity or NaN to mark a pair without a value.
+- **Absence.** Six functions return an `Option`, because each lacks a value for some pair. They are
+  the inverse, the root, the inverse root, the tangent, the hyperbolic tangent and the division.
+  Each one has one type in every algebra, as the Architect ruled on 2026-10-24. At cga4d and cga5d
+  the root is never none, and the caller there unwraps it. No function returns infinity or NaN to
+  mark a pair without a value.
 - **Tangent.** Under ε² = 0 the tangent of a finite pair always has a value, since the float cosine
   is never 0. At the float nearest a pole it is about 1.6 × 10¹⁶. Under ε² = −1 it is none only
   where a part of the cosine squares past the float range, as for |t| above about 355. Under
   ε² = +1 it is none where the cosine is null, as at s = t = π/4.
+- **Hyperbolic tangent.** It is sinh⟑𝐦 ⟑ (cosh⟑𝐦)⟑⁻¹, the ratio that the tangent takes (3.34). It
+  is none where a part of the hyperbolic cosine squares past the float range. That holds for |s|
+  from about 355.75, in each algebra. Under ε² = +1 it is also none where the modulus cancels, as
+  for |s| and |t| both above about 11. A probe on 2026-12-08 measured both limits.
 - **Norms.** Under the rigid metric, the bulk norm of pin equals the root of 𝐦 ∙ 𝐦 under the
   geometric product. Its weight norm equals the root of 𝐦 ∘ 𝐦 under the antiproduct, as the wiki
   takes both. So they stay as at pin. A division by the weight norm unitizes a multivector. It
@@ -139,6 +152,7 @@ doc of the type there names the pair the homogeneous scalar, and no longer dual 
 |---------|----------|-----|
 | `Inverse`, `Sqrt`, `Exp` | `inverse`, `sqrt`, `exp` | Bare noun of the function (V.3) |
 | `Sin`, `Cos`, `Tan` | `sin`, `cos`, `tan` | Bare noun of the function (V.3) |
+| None, Table 3.4 of the book | `power`, `sinh`, `cosh`, `tanh` | Bare noun of the function (V.3) |
 | `InverseSqrt` | `sqrtInverse` | Head first, the qualifier last (V.2) |
 | `AntiInverse` and the other anti forms | `inverseAnti` and kin | Head first, as `wedgeAnti` |
 | Square of the dual unit | `SQUARES_WEDGE_DOT` | Squares read from `CAYLEYS_WEDGE_DOT` |
@@ -149,7 +163,8 @@ doc of the type there names the pair the homogeneous scalar, and no longer dual 
   are m and n, as the library names its variables.
 - The mark of the product sits where Lengyel puts it, under both products. It comes before a root,
   as in ⟇√𝐦, and after the name of a function, as in sin⟑𝐦. The inverse takes the mark after its
-  operand, as in 𝐦⟑⁻¹, which the curator chose and the Architect took on 2026-10-25.
+  operand, as in 𝐦⟑⁻¹, which the curator chose and the Architect took on 2026-10-25. The power
+  takes it there too, as in 𝐦⟑ⁿ.
 - Lengyel's wiki calls the pair a magnitude. The library and the wiki also use that word for the
   size of a quantity, so this proposal does not.
 - Nor does it name the pair dual. The pair is no dual number under the conformal metric, and the
@@ -166,11 +181,12 @@ doc of the type there names the pair the homogeneous scalar, and no longer dual 
 - **Callers of `|⊘`.** No function of the library calls it, except its alias `normRadius`. Two
   tests do: the test of (4.45), and P04's test of typed norms. The catalogue of this project
   measures `|⊘`, and the bench folds the value of an `Option` where it has one.
-- **Time of the radius norm.** In the evaluation, `|⊘` takes 10.96 ns at cga4d against 3.30 ns at
-  pin, and 16.49 ns at cga5d against 7.06 ns. The median of the paired ratios is ×3.4 at cga4d and
-  ×2.3 at cga5d. There the root of the pair takes a `hypot`, a float root, a divide and 2 tests on
-  each path. Pin takes one float root. In return its share of NaN falls from 0.53 to 0 at cga4d,
-  and from 0.50 to 0 at cga5d.
+- **Time of the radius norm.** In the evaluation, `|⊘` takes 15.02 ns at cga4d against 4.87 ns at
+  pin, and 20.97 ns at cga5d against 9.25 ns. The median of the paired ratios is ×3.1 at cga4d and
+  ×2.2 at cga5d. In the change, the root of the pair takes a `hypot`, a float root, a divide and 2
+  tests on each path, where pin takes one float root. In return its share of NaN falls from 0.53
+  to 0 at cga4d, and from 0.50 to 0 at cga5d. The evaluation ran on 2026-12-08, on a Xeon of family
+  6 model 207 at 2.10 GHz.
 - **An unwrap where a root always exists.** At cga4d and cga5d the root is never none, yet the
   caller unwraps it, since each function has one type in every algebra.
 - **Split-complex root.** At cga3d and cga6d no pair squares to a negative value under ⟇. So there
@@ -199,7 +215,14 @@ doc of the type there names the pair the homogeneous scalar, and no longer dual 
   alone.
 - **Float range.** No function guards the range of a float. Where a step overflows, a part of the
   result is ∞ or NaN. `exp` of 710𝟏 is ∞𝟏 + NaN𝟙 in each algebra, and the root of 10³⁰⁸𝟏 is ∞𝟏.
-  At cga4d `tan` of 800𝟙 is some pair of NaN.
+  At cga4d `tan` of 800𝟙 is some pair of NaN, and at cga3d `tanh` of 360𝟏 + 𝟙 is too.
+- **Whole exponent alone.** A caller takes ⟑√ or the inverse for a fractional or negative exponent,
+  as the book does. A real exponent can join later, if a caller needs one.
+- **Hyperbolic tangent by its ratio.** Under ε² = 0 or −1 it is none from |s| of about 355.6,
+  although tanh s is ±1 there. Under ε² = +1 it is none where |s| and |t| both pass about 11,
+  although the value on each idempotent exists. That value is 0.5𝟏 + 0.5𝟙 at s = t = 12, for
+  example. Near float range it is none for a few tenths, then some pair of NaN. The ratio keeps one
+  route with the tangent and with the map.
 - **Radius zero.** The root compares its domain exactly, as no scale is in hand there. 𝐦 ∘ 𝐦 of a
   point of radius zero rounds to either side of zero. Of 4 096 such points with a weight of 0.5 to
   2, 163 have no radius norm at cga3d, and 198 at cga6d. At cga4d 204 have an imaginary one, and
@@ -250,10 +273,10 @@ each round object, so its rarer sign passes the floor. It imports the library wi
 change applied, and nothing else. Each law compares against a product, a complement or a norm of
 the library, or against an authority:
 
-- Lengyel's `DualNum` at each RGA, for all fourteen functions.
-- `std/complex` at cga4d and cga5d.
+- Lengyel's `DualNum` at each RGA, for its fourteen functions, and Table 3.4 for the other eight.
+- `std/complex` at cga4d and cga5d, for the forms under ⟑.
 - The closed forms of the radius norm in Table 4.13 at cga5d, and in Table 4.29 at cga4d.
-- The function on each idempotent at cga3d and cga6d.
+- The function on each idempotent at cga3d and cga6d, for the forms under ⟑.
 
 The laws:
 
@@ -265,10 +288,18 @@ The laws:
 - (⟑√𝐦)⟑⁻¹ squared gives 𝟏 with 𝐦, and tan⟑𝐦 ⟑ cos⟑𝐦 = sin⟑𝐦, wherever each has a value.
 - The tangent is none exactly where the cosine has no inverse. It is none at s = t = π/4 under
   ε² = +1, and at 1𝟏 + 360𝟙 under ε² = −1.
-- The exponential, the sine and the cosine equal their power series, to 30 terms. The exponential
-  of a sum is the product of the exponentials, and the squares of the sine and the cosine sum to 𝟏.
+- The exponential, the sine, the cosine, the hyperbolic sine and the hyperbolic cosine equal their
+  power series, to 30 terms. The exponential of a sum is the product of the exponentials, and the
+  squares of the sine and the cosine sum to 𝟏.
+- exp⟑𝐦 = cosh⟑𝐦 + sinh⟑𝐦, and the squares of the hyperbolic cosine and sine differ by 𝟏.
+- tanh⟑𝐦 ⟑ cosh⟑𝐦 = sinh⟑𝐦 wherever it has a value. It is none exactly where the hyperbolic
+  cosine has no inverse, and none at 360𝟏 + 𝟙 where ε² is 0 or −1.
+- 𝐦⟑ⁿ equals the product of n copies of 𝐦 under the whole product of the library, from 𝟏. The
+  exponent runs from 0 to 11 across the pairs, so 𝟎⟑⁰ = 𝟏 is a sample. Also 𝐦⟑ᵃ⁺ᵇ = 𝐦⟑ᵃ ⟑ 𝐦⟑ᵇ,
+  where a is half of n, rounded down. At that exponent and at 97, 𝐦⟑ⁿ equals the authority of its
+  algebra. Table 3.4 takes 1 in place of 0, since (3.25) holds for positive n alone.
 - (𝐧 / 𝐦) ⟇ 𝐦 = 𝐧, for a pair, and for a whole multivector over a pair with both parts.
-- Each law holds under the antiproduct as well.
+- Each law holds under the antiproduct as well, but the authorities at cga3d to cga6d.
 - Under the rigid metric, the root of 𝐦 ∙ 𝐦 under ⟑ equals the bulk norm of the library, and the
   root of 𝐦 ∘ 𝐦 under ⟇ equals its weight norm. A multivector divided by its weight norm equals
   `^` of the library.
@@ -295,7 +326,11 @@ and cga4d. Its root of 1𝟏 + 10⁻¹⁰𝟙 misses the weight by 10⁻¹⁰, a
 see the cancellation. A copy whose `|⊘` gives 0 where 𝐦 ∘ 𝐦 is within 10⁻⁹ of zero fails the law of
 null points at cga3d. A copy whose `|⊘` gives none for NaN fails the law of NaN there.
 
-The laws hold at each of the nine algebras in the evaluation of 2026-12-06. The table comes from a
+A copy whose power multiplies on each clear bit of n fails (3.25) at rga4d, for 𝐦⟑¹ of zero. A
+copy whose hyperbolic sine takes −ε² fails its series under ⟇ at cga4d, for 1𝟏. Both ran on
+2026-12-08.
+
+The laws hold at each of the nine algebras in the evaluation of 2026-12-08. The table comes from a
 run of `laws.nim` at library commit `7ef9f4d`, on 2026-11-29. It ran on `linux amd64, 4 cores`, a
 Xeon of family 6 model 173. It counts the pairs with a root, of 4 114. It also counts the
 multivectors whose 𝐦 ∘ 𝐦 is negative, of 4 096, where the float root of pin is NaN. For each of

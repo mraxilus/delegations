@@ -6,9 +6,10 @@
 ##   Terminal form, block by block where held: location and rule; summary; source line under
 ##     gutter of its number, then marker under its span; `actual` and `expect` in two columns;
 ##     `help:` line. Blank line stands between two blocks, and between two findings.
-##   Line form: `path:line:column: rule: actual="…" expect="…" message="…" help="…"`, each value
-##     quoted and escaped, so finding takes one line and each value parses back by its key. Help
-##     stands last, so hook and log keep remedy each finding gives (ruling 7197275206 of #1002).
+##   Line form: `path:line:column: rule: actual="…" expect="…" message="…" identity="…" help="…"`,
+##     each value quoted and escaped, so finding takes one line and each value parses back by its
+##     key. Help stands last, so hook and log keep remedy each finding gives (ruling 7197275206 of
+##     #1002).
 ##   Each finding takes one group, by who acts on it (#1127): `auto`, which run of tool fixes;
 ##     `manual`, which person fixes, as its rule has no fix or its fix is refused there; `note`,
 ##     which asks no fix: fence, debug output, or check that could not run. Note prints in both
@@ -34,9 +35,9 @@
 ##     since finding of width names line of hundreds of runes, and terminal wraps it.
 ##   Terminal form quotes value that is empty, or whose edge or control character would hide in
 ##     column, as line form quotes it, so each value stays visible (Article IV.4).
-##   Four needs of ricysoho take optional part, in same style, so finding holding none prints as
+##   Five needs of ricysoho take optional part, in same style, so finding holding none prints as
 ##     before (ruling of 2026-11-30 on #1016); each earlier case of suite holds its text. Catalog
-##     of messages and identity of card, two more needs of that ruling, wait.
+##     of messages, one more need of that ruling, waits.
 ##     Other span of line (`spans_secondary`) prints broken marker `┄` under its span, dim, with
 ##       primary drawn over it, and its label dim on line of its own, at its column, in order
 ##       given; line form shows no marker, so no other span either.
@@ -51,6 +52,8 @@
 ##     Source that is no file takes its name (`source_name`), which location prints in angle
 ##       brackets, as `<live text>`, line and column after it, as after path; sentence counts it
 ##       as no file.
+##     Identity tells findings apart (`identity`), as hash caller gives: line form prints it after
+##       message, terminal form shows none, and short text leaves it out.
 ##
 ##   Cost: marker counts each rune as one column, so wide glyph, as of East Asian text or emoji,
 ##     shifts marker right of its span.
@@ -62,6 +65,8 @@
 ##     where finding names both, so name of source then shows nowhere.
 ##   Cost: path and rule print bare in line form, so path holding `: ` reads ambiguously there.
 ##   Cost: summary is bold too, so location and summary differ by place alone.
+##   Cost: each tool hashes its own parts, so two tools can form identity in two ways; only
+##     ricysoho holds part and offset now, so helper of crier would serve one tool.
 ##   Cost: table names group `auto` after run that fixes too, where row and sentence read
 ##     `fixed`, since its column names group.
 
@@ -104,6 +109,9 @@ type  #  TODO: Document.
     help*: string  ## Tell what reader does about finding; empty where it gives none.
     source*: Option[string]  ## Quote text of line finding names; none where caller read none.
     group*: GroupNotice  ## Name who acts on finding; `note` and `incomplete` follow rule, as mark.
+    identity*: string
+      ## Tell findings apart, as hash caller gives, so log drops duplicate and page keeps card
+      ##   in place; empty where caller gives none.
 
   Span* = object  ## Define span of line of finding beside primary one, as where sentence opened.
     column*: int  ## Locate span by one-based column, in runes; `0` where it names none.
@@ -387,6 +395,7 @@ func renderLine(notice: Notice): string =
   if notice.actual.isSome: values.add "actual=" & notice.actual.get.quoted
   if notice.expected.isSome: values.add "expect=" & notice.expected.get.quoted
   values.add "message=" & notice.summary.quoted
+  if notice.identity.len > 0: values.add "identity=" & notice.identity.quoted
   if notice.help.len > 0: values.add "help=" & notice.help.quoted
   parts.add values.join(" ")
   parts.join(": ")
