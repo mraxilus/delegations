@@ -907,11 +907,13 @@ passes, because a push to it is a merge that the Architect approved.
 - Verified by `suites/test_scope.nim` over each branch form and rejected forms. `test_domains.nim`
   covers the rejected forms of the branch grammar.
 
-**A contributor rests on `contributor/<domain>/<project>`, and a delegate of a curator project on
-`curator` (#1248).** `parseBranchRole` reads the first name for `start` and the sign-off check.
-`start` alone reads `curator`, so its delegate gets the audit record and signs as its project. Each
-other hook refuses work on both. Cost: git holds no branch beside one under it, and rows of claims
-there reach no log. Verified by `suites/test_domains.nim` and `suites/test_hooks.nim`.
+**Once its work is clean, a contributor rests on `contributor/<domain>/<project>`, and a delegate of
+a curator project on `curator` (#1248).** `parseBranchRole` reads the name of a contributor for
+`start` and the sign-off check, and each other hook refuses work on both. `start` alone reads
+`curator`, so its delegate gets the audit record. It signs as `curator/<project>`, since the
+sign-off check reads no role there. Cost: git holds no branch beside one under it, as `curator`
+beside `curator/x`, and rows of claims there reach no log. Verified by `suites/test_domains.nim` and
+`suites/test_hooks.nim`.
 
 **The reach of a curator into a contributor project stops at its records.** Under
 `contributor/`, the only writable paths on a curator branch are `README.md`, `PROVENANCE.md`
@@ -981,8 +983,7 @@ branch carries the scope flag, because it is the change of the branch itself, wh
 clears. So it blocks wherever it lies, as `check-scope` does on the runner.
 
 - The propagation flag marks the stale stamp, and a standard that belongs in the root glossary.
-- Rejected: a check that waits until each project fixes. A project at rest, or put off without
-  end, never fixes, so the check would wait forever.
+- Rejected: a check that waits on each project to fix. One at rest or put off for good never fixes.
 - Rejected: clear the findings file by file, in each pull request that changes a file. An
   active project then keeps old findings in each file that it never touches.
 - Rejected: a dormant mark that the Architect sets on each project at rest. It needs a ruling
@@ -1006,8 +1007,7 @@ clears. So it blocks wherever it lies, as `check-scope` does on the runner.
   owns them all. So a check from the branch of one curator project leaves its findings in
   another to the next pull request of the root curator.
 - Verified by `suites/test_scope.nim`, which fails with either flag ignored, and by
-  `suites/test_hooks.nim`, `suites/test_provenance.nim`, `suites/test_glossary.nim` and
-  `suites/test_findings.nim`.
+  `test_hooks.nim`, `test_provenance.nim`, `test_glossary.nim` and `test_findings.nim`.
 
 **A finding on a line that the branch changed blocks that branch, wherever it lies.** The
 Architect ruled so (D1 a of #876). So each branch answers for the lines that it writes, as a
@@ -3501,8 +3501,7 @@ Read first of `CURATOR.md` serves a curator branch of either form, and that of `
 contributor branch (`pathPrompt`). A line that names the file opens the list, since its item "This
 file to the end" names no file out of its document. A checkout detached at a commit of `main` reads
 as the root curator, who keeps its checkout so (#1246). Its role line sends a delegate of another
-role, as the coordinator, to its opening prompt. Prompts says what holds each role file to its
-heading.
+role, as the coordinator, to its own prompt. Prompts says what holds each role file to its heading.
 
 - Rejected: a copy of the list in the hook, which drifts from the file of the role unseen.
 - `hooks.nim` reads the file of the role (`readPrompt`), since no suite runs `main` of koch.
@@ -3874,10 +3873,11 @@ Where it stands and what waits on them come last (`GUIDE.md`, The sign-off). Eac
 a decision card, and its class says what blocks. Each ⚠️ row names the role that it waits on.
 The coordinator, once the Architect trials it, lifts each decision onto a card, its words unchanged.
 
-The block carries seven parts in order: `Role`, `Context`, the work, `Summary`, `State`, `Decisions`
-and `Next step`. The Architect set the order on 2026-10-04, and the rule line before the work on
-#844. The work opens with that line, `---`, and ends where `Summary` starts. `suites/test_hooks.nim`
-holds the refusal of work before the context, a state before the summary, and no rule line.
+The block carries seven parts in order: `Role`, `Context`, the work, `Summary`, `State`,
+`Decisions` and `Next step`. The Architect set the order of the parts on 2026-10-04, and the
+rule line that opens the work on #844. The work opens with that line, `---`, and ends where
+`Summary` starts. Verified by `suites/test_hooks.nim`, which
+refuses work before the context, a state before the summary, and a block with no rule line.
 
 - The role line gives the role string, then the word `branch` and the last part of the branch. A
   rest branch of a contributor gives its project. No other branch outside the grammar fixes a role.
