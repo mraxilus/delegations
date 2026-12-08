@@ -1918,11 +1918,11 @@ suite "Hooks":
       heading = "## Read first, in this order"  # `HEADING_READ` of `prompts.nim`
       curator = "# Curator\n\n" & heading & "\n\n1. Charter.\n\n## List\n\n1. one\n"
     for (rest, record, tail, leave) in [
-      (  # root curator works in worktrees beside checkout detached at `main`, so it detaches
+      (  # root curator detaches, as it works in worktrees; `-d` drops no unmerged commit
         "curator",
         "curator/audit/PROVENANCE.md",
         "curator",
-        "git switch --detach origin/main && git branch -D curator",
+        "git switch --detach origin/main && git branch -d curator",
       ),
       (
         "curator/knoller",
