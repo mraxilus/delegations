@@ -907,9 +907,10 @@ passes, because a push to it is a merge that the Architect approved.
 - Verified by `suites/test_scope.nim` over each branch form and rejected forms. `test_domains.nim`
   covers the rejected forms of the branch grammar.
 
-**A contributor rests on `contributor/<domain>/<project>` once its work is clean (#1248).** Only
-`start` and the role line of a sign-off read that name (`parseBranchRole`), so each other hook
-refuses work there. Cost: git holds no branch beside one under it, and rows of claims of a turn
+**A contributor rests on `contributor/<domain>/<project>`, and a delegate of a curator project on
+`curator` (#1248).** `parseBranchRole` reads the first name for `start` and the sign-off check.
+`start` alone reads `curator`, so its delegate gets the audit record and signs as its project. Each
+other hook refuses work on both. Cost: git holds no branch beside one under it, and rows of claims
 there reach no log. Verified by `suites/test_domains.nim` and `suites/test_hooks.nim`.
 
 **The reach of a curator into a contributor project stops at its records.** Under
@@ -3873,14 +3874,13 @@ Where it stands and what waits on them come last (`GUIDE.md`, The sign-off). Eac
 a decision card, and its class says what blocks. Each ⚠️ row names the role that it waits on.
 The coordinator, once the Architect trials it, lifts each decision onto a card, its words unchanged.
 
-The block carries seven parts in order: `Role`, `Context`, the work, `Summary`, `State`,
-`Decisions` and `Next step`. The Architect set the order of the parts on 2026-10-04, and the
-rule line that opens the work on #844. The work opens with that line, `---`, and ends where
-`Summary` starts. Verified by `suites/test_hooks.nim`, which
-refuses work before the context, a state before the summary, and a block with no rule line.
+The block carries seven parts in order: `Role`, `Context`, the work, `Summary`, `State`, `Decisions`
+and `Next step`. The Architect set the order on 2026-10-04, and the rule line before the work on
+#844. The work opens with that line, `---`, and ends where `Summary` starts. `suites/test_hooks.nim`
+holds the refusal of work before the context, a state before the summary, and no rule line.
 
 - The role line gives the role string, then the word `branch` and the last part of the branch. A
-  rest branch gives its project, and no other branch outside the grammar fixes a role.
+  rest branch of a contributor gives its project. No other branch outside the grammar fixes a role.
 - The state opens with `done`, `waiting` or `blocked`, and it is `blocked` exactly when a
   decision blocks this delegate. Then the line gives the short head and `pushed` or
   `not pushed`, and nothing more. The bold line of each pull request gives its state and its run.
