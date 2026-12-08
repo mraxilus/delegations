@@ -13,8 +13,8 @@ that it spells, as (VI.9).
   built-ins in their `node:` form, `typescript`, `@types/node` and `@playwright/test`, and
   nothing else.
 - The TypeScript of a project takes npm. `package.json` pins Node and npm exactly under
-  `engines`, and `.npmrc` sets `engine-strict=true` and `save-exact=true`. Commit
-  `package-lock.json`, and never `node_modules/`.
+  `engines`, as `"node": "22.23.5"` and `"npm": "10.9.9"`. `.npmrc` sets `engine-strict=true` and
+  `save-exact=true`. Commit `package-lock.json`, and never `node_modules/`.
 - The manifest is `<project>.nimble`. It holds `version`, `author`, `description`, `license`,
   `srcDir = "src"`, and the pin `requires "nim == 2.4.2"`. Where a dependency forces `devel`, pin
   the commit of the compiler, as `requires "nim == <forty hex characters>"`.

@@ -14,8 +14,8 @@ that it spells, as (VI.9).
   `@playwright/test`, and nothing else. A codec of Protocol Buffers waits for the Architect, as
   each other package does.
 - The TypeScript of a project takes npm. `package.json` pins Node and npm exactly under
-  `engines`, and `.npmrc` sets `engine-strict=true` and `save-exact=true`. Commit
-  `package-lock.json`, and never `node_modules/`.
+  `engines`, as `"node": "22.23.5"` and `"npm": "10.9.9"`. `.npmrc` sets `engine-strict=true` and
+  `save-exact=true`. Commit `package-lock.json`, and never `node_modules/`.
 - The manifest is `pyproject.toml`, as the worked example shows. It holds `name`, `version`,
   `description`, `license`, the pin `requires-python = "==3.15.2"` and `dependencies`. It also
   holds the group `dev`, the build backend `uv_build`, and the configuration of each tool.
