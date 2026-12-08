@@ -104,6 +104,9 @@ type  #  TODO: Document.
     help*: string  ## Tell what reader does about finding; empty where it gives none.
     source*: Option[string]  ## Quote text of line finding names; none where caller read none.
     group*: GroupNotice  ## Name who acts on finding; `note` and `incomplete` follow rule, as mark.
+    identity*: string
+      ## Name finding apart from each other, as hash caller gives, so log drops duplicate and
+      ##   page keeps card in place; empty where caller gives none.
 
   Span* = object  ## Define span of line of finding beside primary one, as where sentence opened.
     column*: int  ## Locate span by one-based column, in runes; `0` where it names none.
@@ -387,6 +390,7 @@ func renderLine(notice: Notice): string =
   if notice.actual.isSome: values.add "actual=" & notice.actual.get.quoted
   if notice.expected.isSome: values.add "expect=" & notice.expected.get.quoted
   values.add "message=" & notice.summary.quoted
+  if notice.identity.len > 0: values.add "identity=" & notice.identity.quoted
   if notice.help.len > 0: values.add "help=" & notice.help.quoted
   parts.add values.join(" ")
   parts.join(": ")
