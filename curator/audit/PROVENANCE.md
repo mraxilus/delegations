@@ -4495,14 +4495,17 @@ Verified by `suites/test_claims_log.nim`: `protoc` and the reader read the same 
 **`nim r koch roll` rolls each row that can change no more into the prior at the head of the log.**
 The role that writes a log rolls it, as D2 a of #1049 rules (comment 7200192998). The prior names
 the first and last day of its rows, for the decay of #1051, and the FNV-1a hash of each key. It
-holds a tally for each model, effort, project, kind, marker and band. Each sum of a tally is exact,
-so each figure but those by `delegate` stays to the last bit. A rolled claim weighs as a new one, as
-D4 a rules.
+holds a tally for each model, effort, project, kind, marker, band and doubt (#1191). Each sum of a
+tally is exact, so each figure but those by `delegate` stays to the last bit. A rolled claim weighs
+as a new one, as D4 a rules.
 
 - A log holds at most 5,000 rows, as D3 a rules, and `koch check` names a log past that cap. That is
   about 3 MB, at the 606 bytes of a mean row of the audit log on 2026-11-27.
 - A claim that waits stays with its rows until a row before the cutoff marks it. So does a row from
   the cutoff on, of no key, of no real day, or of a prefix for an open study.
+- Each row of a call stays where one row of that call stays, by delegate and id of call. So each
+  tally keeps the mark of its doubted claim (Scores of claims, #1191). Cost: a claim that waits
+  holds each row of its call. At `1554d7e4d`, no call spans two days, so no cutoff splits one.
 - The cutoff is the first day of the month that holds the day 30 days before the latest day of the
   log. So each row of the last 30 to 60 days stays. The prior names no field of a branch, and its
   keys, tallies and partials are canonical. So two rolls of one set of rows write one line.
@@ -4574,6 +4577,16 @@ map that corrects each level stated, as it hides the bias. Cost: a delegate can 
 its row, which only the baseline score charges. Verified by `suites/test_claims_scores.nim`, and by
 `suites/test_hooks.nim` for the lines of `start`.
 
+- The column `doubted` holds the one lowest figure of each call, by whole percent on its side. That
+  call holds two judgements or more that take a baseline score, as D1 d of #1191 rules (comment
+  7517679076). No level of `start` counts it, so each arrow reads the other claims alone, and the
+  verb keeps it in its level. A tie at the lowest figure gives none.
+- At `1554d7e4d`, level 51% to 60% of `reviewer` held 89 doubted claims, at 72% for a stated 56%,
+  and 71 others, at 56% for 58%. So its `↑` came from the doubted claims alone.
+- Each log marks its own rows, as the roll does, and no call of `1554d7e4d` spans two logs.
+- Cost: the rank stands in for the doubt that a delegate names. Level 51% to 60% of `reviewer`
+  falls from 160 claims to 71, so its band is wider.
+
 **`start` and `koch figures` print the spread of each kind after its base rates (#1179).** It gives
 the 5th, 50th and 95th percentiles of the tokens, cost and time of past calls of the kind. A
 delegate starts each range from it, then adjusts it for its case. Each call counts once, and its
@@ -4583,8 +4596,9 @@ time is the result of its number of time. A cell under 3 calls takes `-`.
   number of time in the logs is the time of its call.
 - The percentile runs straight between the two nearest ranks (Hyndman and Fan 1996, definition 7).
 - The spread reads the rows alone, since a tally of a prior keeps no figure of a call.
-- Cost: `start` and the verb read the logs twice, for the rates and for the spread. The review of
-  #1183 timed the two reads at 19 ms and 12 ms on 2026-12-05.
+- Cost: `start` and the verb read the logs twice. Over the logs of `b6cb01867`, the rates took
+  91 ms, and 101 ms with the column `doubted`, and the spread 63 ms. Each is the median of nine
+  alternated runs of nine reads in a debug build, Nim 2.4.2, four-core Xeon at 2.30 GHz, 2026-12-08.
 - Rejected: the 50th of each estimate, which states what was predicted, and not what was used.
 - Verified by `suites/test_claims_scores.nim`.
 
@@ -4979,3 +4993,8 @@ Verified on 2026-12-05: `gh issue list` returns 403, as the harness closes Graph
 - Whether drift should cover the root `GLOSSARY.md`. The acronym check reads its standards and terms
   as words that a name may take (`exemptions`), so it acts as a rule of content. Neither the stamp
   nor drift reads it, so a standard that `main` drops reaches no older branch before the merge.
+- Whether the column `doubted` closes the gap of the doubted claims (#1191). From 2026-11-30 to
+  `1554d7e4d`, 70 held 74% at a stated 60%, +0.65 in log odds, by the method of comment 7506619948.
+  Once 70 stand after the merge of the column, a gap of +0.4 or more proves D1 d wrong, and option
+  `c` comes back. A gap of +0.33 or less shows that it closed half the gap at least. Between the
+  two, the test waits for 70 more, and a check-in of the curator runs it.
