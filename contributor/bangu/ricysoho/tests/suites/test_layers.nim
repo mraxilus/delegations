@@ -153,6 +153,17 @@ suite "Internal: Bars of text":
         of Category.Free: check family == "free"
 
 
+  test "Kind of rule follows its family alone, and each bar outside selbri and term takes it":
+    check "bridi-tail".toCategory == some(Category.Tail)
+    check "sumti-6".toCategory == some(Category.Sumti)
+    check "sumti-tail".toCategory == none(Category)
+    check "terms-1".toCategory == none(Category)
+    for (name, text) in textsCorpora():
+      for bar in text.readTextMarked.toLayers.bars:
+        if bar.rule.toFamily in ["selbri", "tanru-unit", "term"]: continue
+        check bar.rule.toCategory == some(bar.category)
+
+
   test "Marking word of each clause, abstraction, link and tag bar takes selma'o of its kind":
     var count = 0
     for (name, text) in textsCorpora():

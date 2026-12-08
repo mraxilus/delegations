@@ -4,17 +4,18 @@
 ##   .i lo jgena poi vasru re jgena pe le ckini cu cfari pa cnino linji
 ##   .i ro valsi cu skari ja'i lo girzu be le selma'o be ke'a to `D3 a` pe `#1055` toi
 ##
-##   |------------|------------------------------------------------------------------------------|
-##   | lo cmene   | lo smuni                                                                     |
-##   |------------|------------------------------------------------------------------------------|
-##   | `Category` | lo klesi be pa linji be'o poi pa prenu cu viska ke'a                        |
-##   | `Group`    | lo girzu be pa valsi be'o poi le skari be le valsi cu sinxa ke'a             |
-##   | `Bar`      | pa linji                                                                     |
-##   | `Layers`   | ro linji pe pa se tcidu ge'u .e lo ni le linji cu gapru                      |
-##   | `toLayers` | lo linji be lo se tcidu                                                      |
-##   | `toGroup`  | lo girzu be pa valsi .a pa selma'o                                           |
-##   | `toGloss`  | le cmene be le selma'o be pa valsi                                           |
-##   |------------|------------------------------------------------------------------------------|
+##   |--------------|------------------------------------------------------------------------------|
+##   | lo cmene     | lo smuni                                                                     |
+##   |--------------|------------------------------------------------------------------------------|
+##   | `Category`   | lo klesi be pa linji be'o poi pa prenu cu viska ke'a                         |
+##   | `Group`      | lo girzu be pa valsi be'o poi le skari be le valsi cu sinxa ke'a             |
+##   | `Bar`        | pa linji                                                                     |
+##   | `Layers`     | ro linji pe pa se tcidu ge'u .e lo ni le linji cu gapru                      |
+##   | `toLayers`   | lo linji be lo se tcidu                                                      |
+##   | `toCategory` | lo klesi be lo linji poi pa javni cu cfari ke'a                              |
+##   | `toGroup`    | lo girzu be pa valsi .a pa selma'o                                           |
+##   | `toGloss`    | le cmene be le selma'o be pa valsi                                           |
+##   |--------------|------------------------------------------------------------------------------|
 ##
 ## ni'o pa ckini be lo javni cu du lo cmene be lo javni poi se vimcu lo namcu pe ke'a to mu'u
 ##     `sumti-6` cu cmima `sumti` toi
@@ -106,6 +107,23 @@ func family(rule: string): string =
   if cut < rule.len and cut > 0 and rule[cut - 1] == '-': rule[0 ..< cut - 1] else: rule
 
 
+func toCategory*(rule: string): Option[Category] =
+  ## lo klesi be lo linji poi pa javni cu cfari ke'a ja'i le ckini be le javni po'o
+  ##   .i lo pagbu be le linji cu galfi le klesi pe `selbri` .e `tanru-unit` .e `term` ne'i
+  ##       `named`
+  case rule.family
+  of "sentence": some(Category.Bridi)
+  of "bridi-tail": some(Category.Tail)
+  of "sumti": some(Category.Sumti)
+  of "selbri": some(Category.Selbri)
+  of "relative-clause": some(Category.Clause)
+  of "linkargs": some(Category.Linked)
+  of "tag": some(Category.Tag)
+  of "quantifier", "number", "mex": some(Category.Number)
+  of "free": some(Category.Free)
+  else: none(Category)
+
+
 func isSelmaho(terminal: Terminal, selmaho: Selmaho): bool = terminal == selmaho.toTerminal
 
 
@@ -165,22 +183,14 @@ func named(raws: var seq[Raw]) =
       raw.category = none(Category)
       continue
     raw.category = case raw.family
-      of "sentence": some(Category.Bridi)
-      of "bridi-tail": some(Category.Tail)
-      of "sumti": some(Category.Sumti)
       of "selbri":
         some(if kids_selbri + kids_unit >= 2: Category.Tanru else: Category.Selbri)
       of "tanru-unit":
         if raw.has_nu: some(Category.Abstraction) else: none(Category)
-      of "relative-clause": some(Category.Clause)
-      of "linkargs": some(Category.Linked)
       of "term":
         if kids_sumti > 0 and (raw.has_fa or kids_tag > 0): some(Category.Tagged)
         else: none(Category)
-      of "tag": some(Category.Tag)
-      of "quantifier", "number", "mex": some(Category.Number)
-      of "free": some(Category.Free)
-      else: none(Category)
+      else: raw.rule.toCategory
   # lo pagbu be lo tanru .e lo tcita pe lo sumti poi tcita
   for k in 0 ..< raws.len:
     let parent = raws[k].parent

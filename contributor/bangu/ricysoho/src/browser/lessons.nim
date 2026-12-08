@@ -1,4 +1,4 @@
-## lo glico selci'a .e lo javni poi le ctuca pe le papri pe lo linji cu pilno ke'a
+## lo glico selci'a .e lo javni poi le ctuca pe le papri pe lo nu ciska cu pilno ke'a
 ##   .i `Architect` jdice lo du'u le ctuca cu glico bu'u `#1055`
 ##   .i lo smuni pe le liste pe `Logical Language Group` cu basti lo selci'a pe le papri va'o lo nu
 ##       le liste cu vasru ke'a to `D1 c` toi
@@ -58,11 +58,6 @@ const  # ro glico selci'a .e ro javni pe le ctuca
     ## lo selma'o poi jarco le klesi be pa linji pe `Basis.Marker`
     ##   .i lo valsi pe `SE` .a `NAhE` .a `BAhE` .a `JAI` .a lo namcu cu lidne le valsi poi jarco
     ##       le klesi
-  LESSON_START* = "Point at a word or a bar to learn it. Click it to keep the lesson, and click " &
-      "it again to let it go."
-    ## le selci'a poi le ctuca cu jarco ke'a pu lo nu le prenu cu cuxna da
-  LESSON_PARTS* = "Made of"  ## le cmene be le liste be ro pagbu be pa linji
-  LESSON_IN* = "in"  ## le valsi poi lidne ro linji poi vasru le se cuxna
   LESSON_NONE* = "The lists hold no meaning for this word."
     ## le selci'a poi le ctuca cu jarco ke'a va'o lo nu le liste cu vasru no smuni be pa valsi
 

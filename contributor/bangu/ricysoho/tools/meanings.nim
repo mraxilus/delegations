@@ -1,5 +1,5 @@
 ## tcidu lo smuni be ro valsi pe le gimste .e le ma'oste .e le jvoste vu'o pe `Logical Language
-##     Group` mu'i le ctuca pe le papri pe lo linji
+##     Group` mu'i le ctuca pe le papri pe lo nu ciska
 ##   .i tcidu `gismu.txt` .e `cmavo.txt` .e `lujvo.txt` ta'i `readSource` pe `lists.nim` gi'e karbi
 ##       le snina'u le stosni
 ##   .i le smuni cu glico ja'i `D6 b` pe `#1055`
