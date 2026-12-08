@@ -1506,6 +1506,14 @@ proc runSuite() {.async.} =
   expectThat shownAll("#palette-list [role=option] > span:first-child").anyIt(it ==
       "In this text: sentence 1, in fi lo zarci, as x3 of klama: the origin"),
       "row of word in text names sentence, phrase and place"
+  let commands_after = shownAll("#palette-list [role=option] > span:first-child")
+  expectThat shownAll("#palette-list .grp") == @[CAPTIONS[Caption.WordGroup][Language.English],
+      CAPTIONS[Caption.Show][Language.English], CAPTIONS[Caption.Text][Language.English]] and
+      [Caption.ShowMeaning, Caption.ShowBars, Caption.ShowGlosses, Caption.ShowClasses,
+      Caption.ShowSentence, Caption.OnlyNew, Caption.Explain, Caption.GoNext, Caption.CopyGloss,
+      Caption.CopyNif].allIt(CAPTIONS[it][Language.English] in commands_after),
+      "whole word lists every command after its rows, as screen 4 and D2 b of #1254: " &
+      $commands_after
   input.keyed("Enter", "Enter", false, false)
   expectThat chosenKey() == "w" & $looked, "Enter on word opens card of word in text"
   expectThat pressed("#palette-open"), "button opens palette for letters in order"
