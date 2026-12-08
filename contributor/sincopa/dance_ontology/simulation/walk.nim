@@ -518,7 +518,7 @@ proc walked*(
   let key = key(rig, links, $band, $who, bits(apart), bits(step), $is_away, $head)
   var got: tuple[walk: Walk, most: Turns]
   if WALKS.answered(key, got):
-    if got.walk.is_stopped or isAtLeast(abs(got.most), abs(most)): return cut(got.walk, most)
+    if got.walk.is_stopped or abs(got.most) >= abs(most): return cut(got.walk, most)
     return walkedRaw(rig, band, links, who, apart, most, step, is_away, head)
   try:
     result = walkedRaw(rig, band, links, who, apart, most, step, is_away, head)
