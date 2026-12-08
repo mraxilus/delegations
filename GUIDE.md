@@ -793,7 +793,7 @@ turn did. Its parts come in this order:
    - No decision stands outside a home, so a `fact` takes the home that it concerns.
 
    The `stop` hook refuses a name without its home, a name that two blocks share, and a `Where:`
-   that names another home. Reading alone holds the number, since the hook reads no issue.
+   that does not name its home. Reading alone holds the number, since the hook reads no issue.
 7. **Next step.** One sentence, the actor first: `Architect`, `this delegate`, or a role
    string. No forecast.
 
@@ -818,11 +818,11 @@ Write each decision so that the Architect can decide it from the block alone.
   - `blocks this delegate and <role>`, with each role string that waits too
   - `has a workaround: <the workaround>`
   - `fact`, for something the Architect must know and need not decide
-- **Where** is the home of the decision, the issue or pull request where the ruling goes. Its
-  number opens the name of the decision. Open one first where none exists, because a ruling in
-  chat alone is lost. Label it `architect` the moment a decision
-  waits there (`CONTRIBUTOR.md`, Boundaries). Post the ruling there, and take `architect` off in
-  the same step, unless another decision still waits there.
+- **Where** is the home of the decision, the issue or pull request where the ruling goes. Its number
+  opens the name of the decision. Open one first where none exists, because a ruling in chat alone
+  is lost. Label it `architect` the moment a decision waits there (`CONTRIBUTOR.md`, Boundaries).
+  Post the ruling there, and take `architect` off in the same step, unless another decision still
+  waits there.
 - **Options** are two to four. A label is at most three words, and it stands in bold with its
   letter, as `**a. Keep:**`. Each consequence is one sentence that says what happens. Where no
   option fits, the last one is `Other: say which`. A `fact` has no options, no recommendation
