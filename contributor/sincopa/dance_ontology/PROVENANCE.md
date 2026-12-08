@@ -3579,11 +3579,15 @@ The loops of `walkedRaw`, `cut`, `stood` and `planPath` end at their bound throu
 windows of `isSwanStood`, `atSwan` and `momentAt` take the nearest wind within them through one
 routine (`walk.nearestWithin`), and reach their edge through it too. The window of `momentAt` is
 half the step of the walk, since a way that passes a turn holds a moment that near it. A plan
-strides at most one step too.
+strides at most one step too. A kept walk answers a shorter bound where it reaches that bound
+through `isAtLeast` too (`walk.walked`).
 
-Verified by `test_rigid.nim`, red first. Ten steps of 0.02 sum to 0.19999999999999998, under 0.2.
-With the bound read exactly, a walk asked 0.2 took an eleventh step, and so did its cut. A swan at
-0.22 had no wind within one stride of it.
+Verified by `test_rigid.nim`, red first, at the loops of `walkedRaw` and `cut` and the window of
+`atSwan`. `isSwanStood` and `momentAt` take that window through the same routine. No law was red
+first at `stood`, `planPath` or the kept walk. Ten steps of 0.02 sum to 0.19999999999999998, under
+0.2. With the bound read exactly, a walk asked 0.2 took an eleventh step, and so did its cut. With
+the window read exactly, 11 of the 125 counts of its law fail, from 3 strides on. Three strides of
+0.02 sum to 0.06, and a swan at 0.08 is 0.020000000000000004 from them.
 
 The bounds that an exact loop overruns were computed on 2026-12-08 in Python, which sums doubles as
 Nim does. Of each bound to 2.5 turns in steps of 0.0025 or 0.005, steps of 0.02 overrun 0.20 to
@@ -3620,9 +3624,8 @@ and `plan.nim`, `quartersTo`, `momentAt` and the rig bounds of `design/`. The re
 the evidence for those.
 
 Verified by the record of this tree too, on 2026-12-08. It wrote each recording as `main` holds it,
-but the stamps. It took 31 min 32 s of wall time and 117 min 4 s of user time, compile included. It
-ran on four cores of a 2.1 GHz Xeon, whose load average read 9.4 over the last 15 minutes. So other
-work shared those cores, and the figure is no measure of the cost of this tree.
+but the stamps. It took 28 min 6 s of wall time and 106 min 14 s of user time, compile included, on
+four cores of a 2.1 GHz Xeon.
 
 Verified by `suites/test_limb.nim` too. Its law stands each length and each count of turns half the
 tolerance inside its bound and twice outside. `main` fails it, since its point test of `closest`
@@ -3708,16 +3711,28 @@ on, and division by a number halves a stride. `min` and `max` bound a stride and
 `system` read a NaN otherwise.
 
 Each sum keeps the value that it had as a float, to the last bit. `radians` reads a wind as
-`2.0 * PI * wind` read it. Each other sum keeps its operations, but for two forms that give the same
-bits. Those are a product with its two factors swapped, and a half taken as a product with 0.5.
+`2.0 * PI * wind`. Three sites read it as `wind * 2.0 * PI` before: `body.turned`, `rigid.turn` and
+`rigid.turnStepping`. Those keep their bits only because a product with 2.0 is exact. So each form
+rounds the product of the wind, 2 and the double π once. Each other sum keeps its operations, but
+for two forms that give the same bits. Those are a product with its two factors swapped, and a half
+taken as a product with 0.5.
 Verified by the record of this tree (The simulation takes the same tolerance, but at four guards).
 It wrote each recording as `main` holds it, but the stamps.
 
-Three compares of turns stay exact, and each says why beside it. `plan.HOOP_FROM` is a choice, and
-the planner is chaotic. So a tolerance there moves which moment weighs the hoop near a whole turn,
-and each plan after it. The wind at the swan in `walk.replayedWay` is one of the winds of the path,
-and a plan stands several moments at one wind. `rig.keeperTwin` matches one question, as the key of
-its answer spells it, to the last bit.
+Each compare of turns stays exact, but the bounds that take `isAtLeast` (The simulation takes the
+same tolerance, but at four guards). Three say why beside them:
+
+- `plan.HOOP_FROM` is a choice, and the planner is chaotic. So a tolerance there is expected,
+  unmeasured, to move which moment weighs the hoop near a whole turn, and each plan after it.
+- The wind at the swan in `walk.replayedWay` is one of the winds of the path, and a plan stands
+  several moments at one wind.
+- `rig.keeperTwin` matches one question, as the key of its answer spells it, to the last bit.
+
+A sign picks a way, as `turns >= 0'turns` does in `walk`, `plan`, `seen` and `readings`. A turn
+near nought walks either way, so no rounding makes a sign wrong. Two choices split a turn: the half
+of a phase in `plan.bandAt` and `rigid.isLeavingCrown`, and the shortest stride of `plan.planPath`
+(`STRIDE / 16.0`). An order picks the larger or the nearer of two, and a tie keeps the first. That
+is the apart of `walk.initSwept`, the way of `walk.plannedWay`, and `walk.nearestWithin`.
 
 A walk that runs free holds no infinite turn. Its carry holds the turn that it held beside a flag
 (`walk.Carry.is_free`). The stance search ranks each free carry above each carry that stopped, by
