@@ -14,6 +14,9 @@
 ##       porsi
 ##   .i le klesi be le nu mapti cu pamoi ki'u lo nu `come` cu facki zo klama sepi'o le glico valsi
 ##       pu lo valsi poi vasru lo lerfu po'o
+##   .i lo kunti cu se jimte no da to `D1 a` pe `#1254` toi
+##   .i le se jalge cu du lo nu lo valsi poi lo lerfu be ri cu darno cu culno le liste va'o lo nu
+##       so'u valsi cu mapti
 ##
 ## ni'o lo cmene be lo se zukte cu pagbu le porsi pu lo glico valsi
 ##   .i se ki'u bo `explain` cu facki le se zukte po'u `Explain this sentence` pu zo ciksi
