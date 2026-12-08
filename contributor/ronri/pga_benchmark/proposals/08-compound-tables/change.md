@@ -12,10 +12,10 @@ reaches from the bases of the operand.
 
 Other edits land in this order against the edits below:
 
-- P14, `typed-sums`, P04, `basis-set-forms`, and P01, `cayley-derivation`, land first, in that
-  order. Every table reads `applyMap` of P01, so no build holds these edits without P01. Only
-  the first edit quotes text of P01, a line of its header. The block of `CAYLEY_CARRIER` is the
-  same at pin.
+- P14, `typed-sums`, P04, `basis-set-forms`, and P01, `cayley-derivation`, land first. P14
+  lands before P04, which reads its `zeroNamed`. P04 and P01 apply in either order. Every table
+  reads `applyMap` of P01, so no build holds these edits without P01. Only the first edit quotes
+  text of P01, a line of its header. The block of `CAYLEY_CARRIER` is the same at pin.
 - The last four edits quote text of P04. P04 gives each operator of one table a typed form
   through a template. At pin the five have no table, so P04 writes their typed forms through
   the steps of each chain. These edits give each of the five its table instead.
