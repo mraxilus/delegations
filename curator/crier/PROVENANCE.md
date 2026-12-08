@@ -72,9 +72,10 @@ caller reads the terminal, the flag and `NO_COLOR`, and passes what they say.
 - Each suite compares the short text of a finding (`brief`), as D3 c of #1002 rules. It holds the
   summary, then the actual after `; got`, the expected value after `; expect` and the help after
   `; help:`, each where held. The rule stands apart, so the text reads as the message.
-- The line form reads `path:line:column: rule: actual="…" expect="…" message="…" help="…"`. Each
-  value is quoted, with `\`, `"` and each control character escaped, so a finding takes one line.
-  Help stands last, so a hook and a log keep each remedy (ruling 7197275206 on #1002).
+- The line form reads
+  `path:line:column: rule: actual="…" expect="…" message="…" identity="…" help="…"`. Each value
+  is quoted, with `\`, `"` and each control character escaped, so a finding takes one line. Help
+  stands last, so a hook and a log keep each remedy (ruling 7197275206 on #1002).
 - Color shows in the terminal form on a terminal alone. `NO_COLOR` set to any text turns it off,
   as no-color.org reads it, and `formOutput` takes the form that a flag forces.
 - Verified by `suites/test_report.nim`: both findings of the example of #1002, as that example
