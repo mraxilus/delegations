@@ -2,7 +2,7 @@
 name: explain
 description: Explain the decisions of your last sign-off so that the Architect can rule on them
 when_to_use: The Architect types /explain or /explain D2, or asks what a decision means
-argument-hint: "[D1, D2, ... or all]"
+argument-hint: "[#1138D2, 38D2, D2, ... or all]"
 ---
 
 # Explain
