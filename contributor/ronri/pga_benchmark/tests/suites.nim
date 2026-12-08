@@ -2783,7 +2783,8 @@ suiteInProc "Internal: Evaluations":
     check readFile(based / "pga" / "cayleys.nim") == text_pin & tables_base  # base, not own
     check readFile(based / "pga.nim") == umbrella_base  # base adds umbrella, own leaves it
     check not fileExists(chain.library / "pga.nim")  # pin stays as it was
-    check prepareBase(chain, alone, chain.work / alone.name) == chain.library  # empty base is pin
+    check prepareBase(chain, alone, chain.work / alone.name) == chain.library and
+        not dirExists(chain.work / alone.name)  # empty base is pin, so nothing copied
     check prepareBase(chain, pinned, chain.work / pinned.name) == chain.library and
         not dirExists(chain.work / pinned.name)  # no claim against base, so nothing copied
     removeDir chain.work.parentDir
