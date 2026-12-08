@@ -1,25 +1,22 @@
-## Hold cell of Cayley table to its bound, its order, its equality and its surface, as library
-##   carrying this change exports it (`cayley-cells`).
-##   Evaluation compiles this against library with its base and change applied, at each algebra
-##     its claim names, and exit code is verdict: every law below holds, or program stops.
-##   Size law: `add` stops build where cell overflows, so every table fits its cells. Law holds
-##     size tight too: some cell of ⟑ and of ⟇ holds `TERMS_CELL` terms, so smaller cell holds
-##     no table.
-##     Under conformal metric 𝐞ₙ₋₁ ⟑ 𝐞ₙ = 𝐞ₙ₋₁ₙ − 𝟏 holds two terms; under rigid metric each
-##       product of two bases holds one term or none.
-##   Order law: `delete` of first of two terms keeps second in place. Derivation deletes last
-##     term alone, so no table runs that shift. Rigid cell holds one term, so law is conformal
-##     alone.
+## Hold Cayley cell to its bound, order, equality and exports, as `cayley-cells` builds it.
+##   Evaluation runs this at each algebra its claim names; exit code is verdict of every law.
+##     Library carries base of proposal, then its change.
+##   Size law: `add` stops build where cell overflows, so every table fits its cells.
+##     Law holds size tight too: some cell of ⟑ and of ⟇ holds `TERMS_CELL` terms.
+##       So smaller cell holds no table.
+##     Conformal 𝐞ₙ₋₁ ⟑ 𝐞ₙ = 𝐞ₙ₋₁ₙ − 𝟏 holds two terms; rigid product of bases holds one or none.
+##   Order law: `delete` of first of two terms keeps second in place.
+##     Derivation deletes last term alone, so no table runs that shift.
+##     Rigid cell holds one term, so law is conformal alone.
 ##   Equality laws: cells compare by equality of objects, which reads each slot, past count too.
-##     Each writer leaves default term in each slot past count, so same terms compare equal and
-##       other terms, other order or other count do not.
+##     Each writer leaves default term in each slot past count.
+##       So same terms compare equal, and other terms, order or count do not.
 ##     Every slot past count of every cell of each exported table holds default term.
 ##       Walk runs at run time, so it also holds reads of cell callable there.
-##   Read law: each cell reads through `len`, `[]` and `items` as its terms, and `$` reads as
-##     `seq` of same terms reads, so caller of `$` sees no change.
-##   Surface law: umbrella exports four reads of cell and none of four builders, as Architect
-##     ruled (D34 b of #921). Laws reach builders through `{.all.}` alone, and slots of cell
-##     through `privateAccess`.
+##   Read law: `len`, `[]` and `items` of each cell read its terms.
+##     `$` reads as `seq` of same terms reads, so caller of `$` sees no change.
+##   Surface law: umbrella exports four reads of cell and no builder, as D34 b of #921 rules.
+##     Laws reach builders through `{.all.}` alone, and slots of cell through `privateAccess`.
 
 {.experimental: "strictFuncs".}
 
