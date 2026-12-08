@@ -435,7 +435,7 @@ proc runHook(root, event, input: string): int =
       drift,
       notices,
       rates,
-      is_detached_main = is_detached_main,
+      is_detached_main,
     )
     0
   of "push":
