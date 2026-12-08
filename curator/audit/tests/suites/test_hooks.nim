@@ -1315,6 +1315,12 @@ suite "Hooks":
       .messages.anyIt("numbered in order, by one" in it)  # Gap: D4, then D6.
     check checkSignoff(SIGNOFF.replace("**D1.**", "**D0.**"), BRANCH)
       .messages.anyIt("numbered in order, by one" in it)  # First below D1: D0.
+    check checkSignoff(renumbered.replace("**D5.**", "**D3.**"), BRANCH)
+      .messages.anyIt("numbered in order, by one" in it)  # Decreasing: D4, then D3.
+    const fact = "**D2.** The cga5d baseline needs 16 GB, and the runner has 7 GB.\n" &
+      "- Class: fact\n- Where: #331\n\n"
+    check checkSignoff(SIGNOFF.replace(fact, "").replace("D1", "D7"), BRANCH)
+      .messages == newSeq[string]()  # Lone decision, high: D7.
 
 
   test "sign-off decision offers two to four short options and picks one":
