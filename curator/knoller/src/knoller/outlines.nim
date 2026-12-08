@@ -20,6 +20,10 @@
 ##     outside backticks (`isDiagram`), so arrow that prose quotes or writes marks none. Other
 ##     `#` comment whose first line stands at even step is commented code, as `#func` is, so it
 ##     holds no outline.
+##   Run of backticks closes at next run of its length, as CommonMark reads it (`quotes`), so
+##     ``# Used in `x.nim`.`` is one span. Span that line leaves open runs on to next line of its
+##     paragraph, where later line of it closes run (`runOpen`, `isClosingSpan`), so path in
+##     backticks may wrap.
 ##   Doc holds one summary line (VI.1): in first paragraph, line at summary step after line that
 ##     closes sentence is second summary, which moves two spaces past summary's sentence; line at
 ##     summary step after it, while its sentence runs on, wraps that sentence, so it moves with
@@ -38,6 +42,10 @@
 ##     and Architect wants one step under any line.
 ##   Cost: generated doc passed by place, not by name, is unread; so is its outline past summary.
 ##   Cost: line of table, diagram or code stays where its parent moves.
+##   Cost: double-quoted text that wraps opens outside its quotes on next line, as quote left open
+##     runs to end of its line alone.
+##   Cost: run of backticks that no line of its paragraph closes masks rest of its own line, where
+##     CommonMark reads it as literal backticks.
 
 {.experimental: "strictFuncs".}
 
@@ -90,28 +98,80 @@ func isClosing(text: string): bool =
   stripped.len > 0 and stripped[^1] in MARKS_CLOSING
 
 
-func quotes*(text: string): seq[Slice[int]] =
-  ## Read byte span of each backtick span and double-quoted text of text, marks included; one
-  ##   left open runs to end of text.
-  var k = 0
+func runAt(text: string, at: int): int =
+  ## Count backticks of run that opens at byte offset.
+  while at + result < text.len and text[at + result] == '`': inc result
+
+
+func closer(text: string, at, run: int): int =
+  ## Locate first run of `run` backticks at or past byte offset `at`; `-1` where none stands.
+  var k = at
   while k < text.len:
-    if text[k] notin {'"', '`'}:
+    if text[k] != '`':
       inc k
       continue
-    var close = text.find(text[k], k + 1)
-    if close < 0: close = text.high
-    result.add k .. close
-    k = close + 1
+    let width = text.runAt(k)
+    if width == run: return k
+    k += width
+  -1
 
 
-func isCode*(text: string): bool =
+func scanQuotes(text: string, run: int): (seq[Slice[int]], int) =
+  ## Read byte span of each backtick span and double-quoted text of text, marks included, and
+  ##   backticks of span it leaves open at its end; text opens inside span of `run` backticks where
+  ##   `run` exceeds `0`.
+  var
+    spans: seq[Slice[int]]
+    k = 0
+  if run > 0:
+    let close = text.closer(0, run)
+    if close < 0: return (@[0 .. text.high], run)
+    spans.add 0 .. close + run - 1
+    k = close + run
+  while k < text.len:
+    case text[k]
+    of '"':
+      var close = text.find('"', k + 1)
+      if close < 0: close = text.high
+      spans.add k .. close
+      k = close + 1
+    of '`':
+      let
+        width = text.runAt(k)
+        close = text.closer(k + width, width)
+      if close < 0: return (spans & @[k .. text.high], width)
+      spans.add k .. close + width - 1
+      k = close + width
+    else: inc k
+  (spans, 0)
+
+
+func quotes*(text: string, run = 0): seq[Slice[int]] =
+  ## Read byte span of each backtick span and double-quoted text of text, marks included: run of
+  ##   backticks closes at next run of its length, and one left open runs to end of text.
+  ##   Text opens inside span of `run` backticks, which line above leaves open (`runOpen`).
+  text.scanQuotes(run)[0]
+
+
+func runOpen*(text: string, run = 0): int =
+  ## Count backticks of span text leaves open at its end, which next line opens inside; `0` where
+  ##   none stands. Text opens inside span of `run` backticks, as `quotes` reads it.
+  text.scanQuotes(run)[1]
+
+
+func isClosingSpan*(text: string, run: int): bool =
+  ## Decide whether text holds run of `run` backticks, which closes span line above leaves open.
+  text.closer(0, run) >= 0
+
+
+func isCode*(text: string, run = 0): bool =
   ## Decide whether text of `#` comment reads as code, outside backticks and quotes (`quotes`):
   ##   nested marker, call or index glued to name, operator name, export marker or name in
   ##   backticks, assignment or comparison after name, line ending in `=`, or keyword opening line
-  ##   that ends in `:`.
-  if text.startsWith("#"): return true
+  ##   that ends in `:`. Text opens inside span of `run` backticks, as `quotes` reads it.
+  if run == 0 and text.startsWith("#"): return true
   var plain = text
-  for span in text.quotes:
+  for span in text.quotes(run):
     for k in span: plain[k] = ' '
   plain = plain.strip(leading = false)
   if plain.len == 0: return false

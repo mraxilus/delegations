@@ -434,6 +434,89 @@ suite "Claims":
       check kept.isSettled
 
 
+  test "line that reads as code below claim that runs on continues it, and fix leaves it to hand":
+    # Case as found (#1213): wrap opening with issue number, wrap holding call, and wrap opening
+    #   with keyword and ending in `:` read as code, so claim above ended there, cut short.
+    for kept in [
+      "# Name rule (critic of\n#   #1017). Domain: every rule.\n",
+      "# Score near\n#   100 × ln(0.2 / 0.0045) / 2, by hand.\n",
+      "# Row passed,\n#   and so two rows could name one claim. Domain:\n#   each cell.\n",
+    ]:
+      checkpoint kept
+      check kept.isSettled
+    let code = "# Old form\n#   let x = f(y)\n"  # code below prose that runs on, as hand slipped
+    check code.found == @[
+      (2, period("f(y)")),
+    ]
+    check code.fixed == code
+    check "#   Read row\n# let x = f(y)\n".found == @[
+      (1, period("row")),
+    ]  # code line shallower than claim above ends it
+    check "# Read row\n#\n#   f(x) = 1\n".found == @[
+      (1, period("row")),
+    ]  # blank line ends paragraph, so code below it continues nothing
+    check "# Name  Value\n# f(x) = 1\n".found.len == 0  # aligned column holds no claim
+    check "## Score near\n##   ln(x) by hand\n".fixed == "## Score near\n##   ln(x) by hand.\n"
+      # doc holds no commented code, so its line reading as code takes its fix
+
+
+  test "fix leaves rest of claim holding line that reads as code to hand, up to its sentence end":
+    # Case as found (review of #1213): code of several lines below prose that runs on, whose last
+    #   line took period, as `#   echo y.`, since hold of fix reached first line alone.
+    for code in [
+      "# Disabled until fix lands\n#   let y = compute(x)\n#   echo y\n",
+      "# Fallback kept\n#   if x > 0:\n#     echo x\n",  # deeper line continues claim too
+    ]:
+      checkpoint code
+      check code.found.len == 1  # claim end, which hand closes
+      check code.fixed == code
+    check "# Score near\n#   ln(x), by hand.\n#   Read row\n".fixed ==
+      "# Score near\n#   ln(x), by hand.\n#   Read row.\n"  # sentence after it takes its fix
+
+
+  test "backtick span left open runs on to next line of its paragraph":
+    check "## Hold cases in `curator/knoller/tests/\n##   test_names.nim`; read them.\n".isSettled
+    check "## Read `a`.\n##   Name `x\n##\n## Read b.nim.\n".found == @[
+      (2, period("`x")),
+      (4, bare("path", "b.nim")),
+    ]
+
+
+  test "paragraph whose spans close reads same bare spans wherever it wraps":
+    const paragraph = "Read `curator/knoller/tests/` and cayleys.nim, then ``a `b` c.nim`` and " &
+      "d.nim, with `x y.nim` beside e.nim."
+    let one = checkBackticks("a.nim", "## " & paragraph & "\n").mapIt(it.brief)
+    check one == @[bare("path", "cayleys.nim"), bare("path", "d.nim"), bare("path", "e.nim")]
+    for k, c in paragraph:
+      if c != ' ': continue
+      let wrapped = "## " & paragraph[0 ..< k] & "\n##   " & paragraph[k + 1 .. ^1] & "\n"
+      checkpoint wrapped
+      check checkBackticks("a.nim", wrapped).mapIt(it.brief) == one
+    check "# Read `a.\n#   #b` reads cayleys.nim here.\n".found == @[
+      (2, bare("path", "cayleys.nim")),
+    ]  # `#` inside span that line above opened marks no nested comment
+
+
+  test "backtick run that no line of its paragraph closes masks rest of its own line alone":
+    # Case as found (review of #1213): `` `` `` reads empty; `` at line 229 of `reports.nim`, and
+    #   `` `Verified by \`x.nim\`` `` at line 41 of `provenance.nim` of `curator/audit`, at
+    #   `6644fee7f`, each open run no line closes, which then hid each line after it.
+    check "## Keep ``a and\n##   b.nim then\n##   c.nim now.\n".found == @[
+      (2, bare("path", "b.nim")),
+      (3, bare("path", "c.nim")),
+    ]
+    check "## Skip '`' char of literal.\n##   Read b.nim then.\n".found == @[
+      (2, bare("path", "b.nim")),
+    ]
+
+
+  test "run of backticks closes at next run of its length, as CommonMark reads it":
+    check "## Keep ``# Used in `x.nim` and y.nim`` as is.\n".isSettled
+    check "## Keep ``a`` and b.nim.\n".found == @[
+      (1, bare("path", "b.nim")),
+    ]
+
+
   test "comment in its own language reads names alone":
     let own = "## convert seq once\n"
     check checkBackticks("a.nim", own).mapIt((it.line, it.brief)) == @[
