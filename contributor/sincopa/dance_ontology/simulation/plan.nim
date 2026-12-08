@@ -89,8 +89,8 @@ const
   HOOP_ROOM = 0.3  ## Hold turns of writhe hoop is drawn to keep over straight pair.
   HOOP_FROM = 1'turns
     ## Hold turns of wind past which plan draws hoop: swan is wound beyond whole turn.
-    ##   Compared exactly: bound is choice, and planner is chaotic, so tolerance there moves which
-    ##     moment weighs hoop near whole turn, and every plan after it.
+    ##   Compared exactly: bound is choice, and planner is chaotic, so tolerance there is expected,
+    ##     unmeasured, to move which moment weighs hoop near whole turn, and every plan after it.
   FACE_WINDOW = 0.1
     ## Bound fraction of way up within which plan holds hands at torso band: twice judge's
     ##   `rigid.FACING`, so engine following plan has hands down when judged.
