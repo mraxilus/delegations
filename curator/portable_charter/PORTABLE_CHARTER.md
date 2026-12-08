@@ -711,9 +711,10 @@ code keeps the telegraphic register instead (VI.5).
 - Paraphrase a ruling, and keep each condition, limit and exception of it.
 
 Ask each question for the Architect as a decision. Decisions take numbers in order, one apart,
-from `D1`, or from one past the highest decision whose pull request is still open. Where a ruling
-goes to an issue that holds other decisions, start past the highest of them too. So one issue
-never holds two decisions under one number:
+from `D1`. Two kinds of earlier decision raise the first number. They are each decision whose pull
+request is still open, and each other decision on an issue where a ruling of this message goes.
+The first decision then takes the number after the highest of them, so no issue has two decisions
+under one number. Write each decision in this shape:
 
 ```md
 **D1.** Keep the names `accrual` and `prepayment` in the tests?
