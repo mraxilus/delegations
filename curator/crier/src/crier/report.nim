@@ -34,9 +34,9 @@
 ##     since finding of width names line of hundreds of runes, and terminal wraps it.
 ##   Terminal form quotes value that is empty, or whose edge or control character would hide in
 ##     column, as line form quotes it, so each value stays visible (Article IV.4).
-##   Four needs of ricysoho take optional part, in same style, so finding holding none prints as
+##   Five needs of ricysoho take optional part, in same style, so finding holding none prints as
 ##     before (ruling of 2026-11-30 on #1016); each earlier case of suite holds its text. Catalog
-##     of messages and identity of card, two more needs of that ruling, wait.
+##     of messages, one more need of that ruling, waits.
 ##     Other span of line (`spans_secondary`) prints broken marker `┄` under its span, dim, with
 ##       primary drawn over it, and its label dim on line of its own, at its column, in order
 ##       given; line form shows no marker, so no other span either.
@@ -51,6 +51,8 @@
 ##     Source that is no file takes its name (`source_name`), which location prints in angle
 ##       brackets, as `<live text>`, line and column after it, as after path; sentence counts it
 ##       as no file.
+##     Identity names finding apart from each other (`identity`), as hash caller gives: line form
+##       prints it after message, terminal form shows none, and short text leaves it out.
 ##
 ##   Cost: marker counts each rune as one column, so wide glyph, as of East Asian text or emoji,
 ##     shifts marker right of its span.
@@ -62,6 +64,8 @@
 ##     where finding names both, so name of source then shows nowhere.
 ##   Cost: path and rule print bare in line form, so path holding `: ` reads ambiguously there.
 ##   Cost: summary is bold too, so location and summary differ by place alone.
+##   Cost: each tool hashes its own parts, so two tools can form identity in two ways; only
+##     ricysoho holds part and offset now, so helper of crier would serve one tool.
 ##   Cost: table names group `auto` after run that fixes too, where row and sentence read
 ##     `fixed`, since its column names group.
 
