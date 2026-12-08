@@ -1,6 +1,7 @@
 ## Enforce repository layout: root entries, two project roots, project shape, README views.
 ##   Layout is data (Article II.1): `FILES_ROOT`, `DIRECTORIES_ROOT`, `FILES_PROJECT` here plus
-##   `ROOTS` and `DOMAINS`; check derives every rule from those lists and paths git reports.
+##   `ROOTS`, `DOMAINS` and `PROJECTS_CURATOR`; check derives every rule from those lists and
+##   paths git reports.
 ##
 ##   Project is `curator/<project>` or `contributor/<domain>/<project>`; both keep one
 ##     shape: README.md, PROVENANCE.md, GLOSSARY.md, `<project>.nimble`, and `tests/` holding
@@ -9,7 +10,8 @@
 ##     project.
 ##   Root folders hold README.md and folders only: `curator/` project folders,
 ##     `contributor/` domain folders, domain folders project folders. Each is checked at its
-##     depth; unknown root directory or unregistered domain is finding, never skipped.
+##     depth; unknown root directory, unregistered domain or unregistered curator project is
+##     finding, never skipped.
 ##   Root README.md, root folder READMEs and domain READMEs are derived views (Article I.4):
 ##     domain row per `DOMAINS`, `# <name>` heading, theme line per domain.
 ##   Top-level GLOSSARY.md carries repository's agreed words, and every project carries its
@@ -206,7 +208,15 @@ func checkEntry(e: Entry): seq[Finding] =
   if head in DIRECTORIES_ROOT: return
   if head == CURATOR:
     if parts.len == 2: result.add checkEntryIndex(e.path, parts[1], "Curator root", "project")
-    else: result.add checkNameProject(e.path, parts[1])
+    elif not parts[1].isNameProject: result.add checkNameProject(e.path, parts[1])
+    elif parts[1] notin PROJECTS_CURATOR:
+      result.add finding(
+        e.path,
+        0,
+        Check.RegistryCurator,
+        "Curator project outside registry; got `" & parts[1] & "`.",
+        help = "add it to `PROJECTS_CURATOR` of `domains.nim`",
+      )
     return
   if head == CONTRIBUTOR:
     if parts.len == 2:
