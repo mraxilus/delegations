@@ -31,8 +31,8 @@ Other edits land in this order against the edits below:
 - The edit of the two typed templates quotes them as P08 leaves them. The edit of the typed
   partner quotes its comment of P08 and its body of P04. The two edits of `tests/suites.nim`
   quote the check and the test of the typed partner, as P08 leaves them.
-- P12, `cayley-cells`, holds each cell of a table in place. This change builds the cells of
-  `constructSignPartner` as `@[...]`. Whichever of the two lands second writes
+- P12, `cayley-cells`, holds each cell of a table in place, and lands after this change (D33 b).
+  This change builds the cells of `constructSignPartner` as `@[...]`. So P12 writes
   `BasisSigned(...).toBasesSigned` there.
 - The change `partner-guard` quotes the same two lines of `⊛`, so it is void once this change
   lands. If it lands first, this change quotes its lines, and so puts its own check in place of
