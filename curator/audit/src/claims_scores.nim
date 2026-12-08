@@ -496,17 +496,32 @@ func isRanked(claim: Claim): bool =
 func marksDoubted*(claims: openArray[Claim]): seq[bool] =
   ## Mark doubted claim of each call: one lowest figure, by whole percent on side of band, of call
   ##   of two ranked claims or more (`isRanked`, #1191); tie at lowest figure marks none.
+  ##   Rows that mark one claim (`claimMarked`) rank as that claim, and each takes its mark; row of
+  ##     no key ranks alone.
   ##   Whole percent compares as integer, so no tie hangs on last bits of float.
   result = newSeq[bool](claims.len)
-  var by_call: Table[string, seq[int]]
+  var
+    by_claim: Table[(string, string, Option[int]), seq[int]]  # Rows by call, claim and lone row.
+    by_call: Table[string, seq[seq[int]]]  # Rows of each claim of each call.
   for i, claim in claims:
-    if claim.isRanked: by_call.mgetOrPut(claim.keyCall, @[]).add i
-  for members in by_call.values:
-    if members.len < 2: continue
-    let
-      percents = members.mapIt(int(round(claims[it].confidenceSide * PERCENT)))
-      lowest = percents.min
-    if percents.count(lowest) == 1: result[members[percents.find(lowest)]] = true
+    if not claim.isRanked: continue
+    let alone = (if claim.key.len > 0: none(int) else: some(i))
+    by_claim.mgetOrPut((claim.keyCall, claim.key.claimMarked, alone), @[]).add i
+  for (key, rows) in by_claim.pairs: by_call.mgetOrPut(key[0], @[]).add rows
+
+  # Find one lowest claim of each call of two claims or more, and mark each of its rows.
+  for claims_call in by_call.values:
+    if claims_call.len < 2: continue
+    var
+      lowest = int.high
+      rows_lowest: seq[int]
+      is_tie = false
+    for rows in claims_call:
+      let percent = rows.mapIt(int(round(claims[it].confidenceSide * PERCENT))).min
+      if percent < lowest: (lowest, rows_lowest, is_tie) = (percent, rows, false)
+      elif percent == lowest: is_tie = true
+    if is_tie: continue
+    for k in rows_lowest: result[k] = true
 
 
 func talliesMarked*(claims: openArray[Claim]): seq[Tally] =
