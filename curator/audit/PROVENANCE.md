@@ -907,6 +907,11 @@ passes, because a push to it is a merge that the Architect approved.
 - Verified by `suites/test_scope.nim` over each branch form and rejected forms. `test_domains.nim`
   covers the rejected forms of the branch grammar.
 
+**A contributor rests on `contributor/<domain>/<project>` once its work is clean (#1248).** Only
+`start` and the role line of a sign-off read that name (`parseBranchRole`), so each other hook
+refuses work there. Cost: git holds no branch beside one under it, and rows of claims of a turn
+there reach no log. Verified by `suites/test_domains.nim` and `suites/test_hooks.nim`.
+
 **The reach of a curator into a contributor project stops at its records.** Under
 `contributor/`, the only writable paths on a curator branch are `README.md`, `PROVENANCE.md`
 and `GLOSSARY.md`. Those are `FILES_PROJECT`, read from `layout.nim` rather than repeated.
@@ -3526,8 +3531,7 @@ come through `sections`, so a heading that a fence quotes opens nothing.
 
 **`body` reads no footer, as the Architect ruled on #845.** No post asks for one, and no check
 refuses one. The GitHub proxy appends its own footer to a post that does not link its delegate.
-So the count of a pull request body leaves that footer out, by its shape (section Body of a pull
-request).
+So the count of a pull request body leaves that footer out, by its shape (Body of a pull request).
 
 - Verified by `suites/test_hooks.nim`, for a comment and for an issue. Each passes with each
   form of footer: none, the plain one, the one of the proxy, both, and one above the text.
@@ -3559,11 +3563,9 @@ alone.** A subagent works in a worktree of its own, on a branch of its own (`GUI
 subagents). The checkout of a write is the one that holds the file. The checkout of a git command is
 the one that its `-C` or a `cd` before it names, else the working directory of the call.
 
-- A detached head in the primary checkout never decides the branch of a worktree. So it never
-  refuses a subagent.
-- Verified by hand on 2026-10-02, by fake inputs to the built koch, before and after, with a
-  detached checkout as the primary. The scope of the worktree's own branch still refuses a write
-  outside it.
+- A detached head in the primary checkout never decides the branch of a worktree, so it never
+  refuses a subagent. Verified by hand on 2026-10-02, by fake inputs to the built koch, before and
+  after. The scope of the branch of a worktree still refuses a write outside it.
 - A path is read from the top of its checkout, and never from the working directory of the
   call, which may be a subdirectory.
 - A call in another repository has no checkout here, so the three hooks pass it unread. That
@@ -3673,11 +3675,11 @@ branch, so only that tree matches. A detached HEAD records no mark on either pat
 branch holds its tree, and the second tree is detached. `suites/test_merge.nim` holds the mark
 of the merge path, which `judgeMerged` writes.
 
-`commit-msg` runs the commit check over the new subject and the ladder before the commit
-lands. A merge commit passes it, because git writes that subject and the commit check excludes
-merges. Both are two-line shell wrappers that call `hooks.sh`, because git runs a hook as an
-executable and a binary is never committed. A clone reads them once a verb of koch sets
-`core.hooksPath`. A tool that never runs koch reaches CI unchecked, so CI stays the gate.
+`commit-msg` refuses a commit where `bash` does, a merge among them (#1248). Then it runs the commit
+check over the new subject and the ladder. A merge passes that check, because git writes its subject
+and the check excludes merges. Both hooks are two-line shell wrappers that call `hooks.sh`, because
+git runs a hook as an executable and a binary is never committed. A clone reads them once a verb of
+koch sets `core.hooksPath`. A tool that never runs koch reaches CI unchecked, so CI stays the gate.
 
 The subject that `commit-msg` reads is the first paragraph, its lines joined, because git reads
 it so. A finding on an earlier subject stays with `check-commits`, because `--amend` keeps the
@@ -3689,11 +3691,9 @@ commit before the new one, and `check-commits` reads the true order in CI.
   harness. That works, because the steps for a push and a commit read no variable of Claude
   Code. Rejected: a move of the file, which touches each command of `.claude/settings.json`, the
   suite that reads the file, and the lists of the layout.
-- Verified by hand on 2026-11-15, in a fresh clone at `c89a916f8`, under `env -i`. The
-  environment held `HOME`, `PATH`, `XDG_CACHE_HOME` and `BASE` alone, and `BASE` named the base,
-  since the clone held no `origin/main`. There `commit-msg` refused a subject out of form, and
-  passed one in form. The hook `pre-push` took one ref on standard input, as git gives it, and
-  refused a tree that `koch check` did not pass.
+- Verified by hand on 2026-11-15, in a fresh clone at `c89a916f8` under `env -i`, with `BASE` naming
+  the base. `commit-msg` refused a subject out of form, and passed one in form. `pre-push` took one
+  ref on standard input, as git gives it, and refused a tree that `koch check` did not pass.
 
 **Each verb of koch points git at `.githooks`, so each harness that runs koch gets the git
 hooks.** `main` calls `setPathHooks` before it dispatches, whatever the verb, as the Architect
@@ -3879,8 +3879,8 @@ rule line that opens the work on #844. The work opens with that line, `---`, and
 `Summary` starts. Verified by `suites/test_hooks.nim`, which
 refuses work before the context, a state before the summary, and a block with no rule line.
 
-- The role line gives the role string, then the word `branch` and the last part of the branch.
-  Where the branch is outside the grammar, no role is fixed, so the line is not read.
+- The role line gives the role string, then the word `branch` and the last part of the branch. A
+  rest branch gives its project, and no other branch outside the grammar fixes a role.
 - The state opens with `done`, `waiting` or `blocked`, and it is `blocked` exactly when a
   decision blocks this delegate. Then the line gives the short head and `pushed` or
   `not pushed`, and nothing more. The bold line of each pull request gives its state and its run.
