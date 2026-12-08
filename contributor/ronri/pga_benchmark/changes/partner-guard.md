@@ -6,7 +6,8 @@ operand of `∨`, since `∨` binds looser than `*`. The right operand `⊟m` is
 binds tighter than either.
 
 P03, `partner-sign`, folds the sign of the partner into its first table. It removes these lines,
-with the grade scan and this assert, so this change is void once P03 lands.
+with the grade scan of the sign, and puts its own check under assertions in place of this assert.
+So this change is void once P03 lands.
 
 ## Edit `pga/operators.nim`
 
