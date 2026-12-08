@@ -15,14 +15,22 @@
 ##   `degrees` and `turns` cross between two, with arithmetic each crossing had as plain float.
 ##   Cost: explicit conversion, as `Turns(angle)`, still crosses and reads 360 times off, since
 ##     Nim lets distinct type refuse no conversion.
-##   Tolerance is library's, since checks of pages compare computed angles through it.  Count
-##     of decimal places comes from build, so one figure sets checks and tests alike.
+##   Tolerance is library's, since checks of pages compare computed angles through it, and
+##     simulation and its rig viewer test their lengths, angles and turns through it.  Count of
+##     decimal places comes from build, so one figure sets checks, simulation and tests alike.
 ##   `=~` on plain floats is library's too, since drawing and checks compare lengths and
 ##     fractions through it.
 ##   Zero test takes scale of what it tests (`isNought`), as radius of one body for length of
 ##     drawing, since floor of one unit is no scale there.  Square tests as its root does
 ##     (`isNoughtSquare`), since tolerance times square passes root about 31,600 times longer, at
 ##     9 places.
+##   Count of turns reaches its bound through `isAtLeast`, one-sided, at scale of bound alone: `=~`
+##     holds infinity near every finite value, and walk holds infinity as turns of no rest.
+##   Each test is inline, since planner tests every near pair of capsules through them each time it
+##     weighs pose, and build joins no two modules: C read, 2026-12-08, calls none from `closest`.
+##     Square of tolerance is product, which compiler folds, and not `^`, which C calls in
+##       `std/math` each time.
+##     Cost: each module that calls one compiles its own copy.
 
 {.experimental: "strictFuncs".}
 
@@ -48,17 +56,24 @@ const
   WHOLE_TURN* = HalfTurns(2)  ## Count rotation of one whole turn.
 
 
-func `=~`*(a, b: float): bool =
+func `=~`*(a, b: float): bool {.inline.} =
   ## Compare computed scalars through tolerance, with floor of one, as STYLE.md §4 gives.
   ##   Near nought, tolerance falls to its absolute floor.
   abs(a - b) <= TOLERANCE_ABS * max(1.0, max(abs(a), abs(b)))
 
 
-func isNought*(value, scale: float): bool = abs(value) <= TOLERANCE_ABS * scale
+func isNought*(value, scale: float): bool {.inline.} = abs(value) <= TOLERANCE_ABS * scale
   ## Test computed value against nought at scale of what it measures, as radius of one body.
 
-func isNoughtSquare*(square, scale_square: float): bool = square <= TOLERANCE_ABS^2 * scale_square
+func isNoughtSquare*(square, scale_square: float): bool {.inline.} =
   ## Test computed square against nought as `isNought` tests its root, so no root is taken.
+  square <= TOLERANCE_ABS * TOLERANCE_ABS * scale_square
+
+func isAtLeast*(value, bound: float): bool {.inline.} =
+  ## Test computed value against bound it should reach, within tolerance at scale of bound.
+  ##   Scale is bound's alone, with floor of one as `=~` has, so infinite value passes on its sign.
+  ##   `=~` holds infinity near every finite value, since their gap and its scale are both infinite.
+  value >= bound - TOLERANCE_ABS * max(1.0, abs(bound))
 
 
 func `'ht`*(digits: string): HalfTurns {.compileTime.} =
