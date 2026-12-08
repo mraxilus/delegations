@@ -39,7 +39,6 @@
 ##   | `glossFirst`      | le pamoi smuni be pa glico selci'a                                     |
 ##   | `arity`           | le klani be lo stuzi be pa selbri poi le linji cu jarco ke'a           |
 ##   | `dots`            | le sinxa be ro stuzi be pa selbri mu'u `●●○`                           |
-##   | `Spelling`        | le klani be lo cmene poi pa linji cu jarco ke'a fi ro stuzi            |
 ##   | `placesSpelled`   | ro stuzi be pa selbri mu'u `● x1 seer ○ x2 seen thing`                 |
 ##   | `tense`           | le glico cmene be le temci pe zo pu .a zo ca .a zo ba                  |
 ##   | `placeModal`      | le brivla .e le stuzi poi pa sumti be pa cmavo be `BAI` cu zvati ke'a  |
@@ -154,11 +153,6 @@ type  # lo klesi pe lo cmene .e lo batke
     Next  ## cuxna le bavla'i srera
     Palette  ## kalri le liste be lo se zukte to le vomoi pixra toi
     Close  ## ganlo le ctuca
-
-  Spelling* {.pure.} = enum
-    ## le klani be lo cmene poi pa linji cu jarco ke'a fi ro stuzi be pa selbri to `#1256` toi
-    Whole  ## le cmene be ro stuzi
-    Unsaid  ## le cmene be ro stuzi poi no sumti cu zvati ke'a po'o
 
   Mood* {.pure.} = enum  ## le klesi be pa jufra poi le linji be ri cu jarco ke'a to `#1256` toi
     Claim = "claim"  ## pa jufra poi xusra
@@ -556,12 +550,17 @@ func dots*(count: int, filled: openArray[int]): string =
   for position in 1..count: result.add(if position in filled: DOT_FILLED else: DOT_UNSAID)
 
 
-func placesSpelled*(language: Language, spoken: string, conversions: seq[int], count: int,
-    filled: openArray[int], spelling: Spelling): string =
+func placesSpelled*(
+  language: Language;
+  spoken: string;
+  conversions: seq[int];
+  count: int;
+  filled, kept: openArray[int]
+): string =
   ## ro stuzi be pa selbri ta'i le porsi mu'u `● x1 seer ● x2 seen thing ○ x3 conditions`
   ##   .i ro stuzi cu ponse le sinxa be ke'a
-  ##   .i ro stuzi poi `spelling` cu cmene ke'a cu ponse ji'a le namcu .e le cmene be ke'a
-  ##       to `#1256` toi
+  ##   .i ro stuzi poi no sumti cu zvati ke'a .e ro stuzi pe `kept` cu ponse ji'a le namcu .e le
+  ##       cmene be ke'a to `#1256` toi
   ##   .i ro drata stuzi cu ponse le sinxa po'o mu'u `●● ○ x3 conditions` to `#1256D4` toi
   ##   .i ro sinxa po'o cu jorne le sinxa po'o poi lidne ke'a mu'i lo nu mintu `dots`
   var is_bare = false
@@ -569,7 +568,7 @@ func placesSpelled*(language: Language, spoken: string, conversions: seq[int], c
     let
       is_filled = position in filled
       dot = if is_filled: DOT_FILLED else: DOT_UNSAID
-    if spelling == Spelling.Unsaid and is_filled:
+    if is_filled and position notin kept:
       if result.len > 0 and not is_bare: result.add " "
       result.add dot
       is_bare = true
