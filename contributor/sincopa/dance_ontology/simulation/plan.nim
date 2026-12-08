@@ -1083,8 +1083,9 @@ func away(wind: Turns, is_away: bool): Turns =
   let turned = phase(wind, is_away)
   min(turned, 1'turns - turned)
 
-func bandAt*(rig: Rig; band: Band; wind: Turns; direction: float; is_away: bool; room: float):
-    tuple[lower, upper: float] =
+func bandAt*(
+  rig: Rig, band: Band, wind: Turns, direction: float, is_away: bool, room: float
+): tuple[lower, upper: float] =
   ## Get band plan holds joined hands to: judge's own where judge reads it, with margin, and
   ##   continuous between, as carry lets hands down and lifts them.
   ##   Held at torso or neck: that band at every wind, with torso band's slack facing, as judge
