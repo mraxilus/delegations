@@ -15,6 +15,9 @@
 ##     Cost: length of hand, or of breadth, is tested at scale some five times its own.
 ##   Two directions whose sine falls under `SINE_PARALLEL` count as one line, so axis across them
 ##     is taken another way.  Bound is chosen, and not tolerance: it keeps axis to ten digits.
+##   Three guards keep their first bounds, under tolerance (`LENGTH_LEAST`, `DENOMINATOR_PARALLEL`,
+##     `FACE_LEAST`): planner meets values between bound and tolerance thousands of times each
+##     record, and its path follows which side each falls (`PROVENANCE.md`, Rules deferred).
 
 {.experimental: "strictFuncs".}
 
@@ -32,6 +35,11 @@ const
   SINE_PARALLEL* = 1e-6
     ## Bound sine under which two directions count as one line.
     ##   Cross of unit directions rounds to some 1e-16, so axis across them keeps ten digits.
+  LENGTH_LEAST = 1e-12  ## Bound metres under which vector has no direction, so `unit` gives nought.
+  DENOMINATOR_PARALLEL = 1e-12
+    ## Bound `|a|²|b|² - (a·b)²` of two segments, in metres to fourth, under which they run parallel.
+  FACE_LEAST = 1e-12
+    ## Bound square metres of face under which `linkedBy` reads four ends as one plane.
 
 
 # Arithmetic of vectors, one operation to line.
@@ -55,7 +63,7 @@ func distance*(a, b: Vector): float =
 func unit*(a: Vector): Vector =
   ## Scale to length one; zero vector stays zero rather than becoming NaN.
   let n = norm(a)
-  if isNought(n, SCALE_BODY): (0.0, 0.0, 0.0) else: (a.x / n, a.y / n, a.z / n)
+  if n < LENGTH_LEAST: (0.0, 0.0, 0.0) else: (a.x / n, a.y / n, a.z / n)
 
 func spunBy*(v, axis: Vector; c, s: float): Vector =
   ## Turn `v` about unit `axis` by angle whose cosine and sine are
@@ -136,7 +144,7 @@ func closest*(a, b, c, d: Vector): tuple[t, u, gap: float] =
     denominator = first_squared * second_squared - first_dot_second * first_dot_second
     is_first_point = isNoughtSquare(first_squared, SCALE_BODY * SCALE_BODY)
   var s, t: float
-  if isNoughtSquare(denominator, first_squared * second_squared):  # Square of sine between two.
+  if denominator < DENOMINATOR_PARALLEL:
     s = 0.0
   else:
     s = clamp(
@@ -226,7 +234,7 @@ func linkedBy(a, b, c, d: Vector): float =
   var faces = [cross(from_a, from_a_far), cross(from_a_far, from_b_far),
                cross(from_b_far, from_b), cross(from_b, from_a)]
   for face in faces:
-    if isNought(norm(face), SCALE_BODY * SCALE_BODY): return 0.0
+    if norm(face) < FACE_LEAST: return 0.0
   for face in faces.mitems: face = unit(face)
   var solid = 0.0
   for k in 0..3: solid += arcsin(clamp(dot(faces[k], faces[(k + 1) mod 4]), -1.0, 1.0))

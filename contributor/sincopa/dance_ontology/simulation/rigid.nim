@@ -1522,11 +1522,18 @@ func transposed(a: Matrix): Matrix {.used.} =  # Used in `plan.nim`.
     for j in 0..2:
       result[i][j] = a[j][i]
 
+
+const ANGLE_LEAST = 1e-12
+  ## Bound radians under which `turnAbout` turns by none, and gives identity.
+  ##   Under tolerance, and kept so: planner meets angles between two thousands of times each
+  ##     record, and its path follows which side each falls (`PROVENANCE.md`, Rules deferred).
+
+
 func turnAbout(v: array[3, float]): Matrix {.used.} =  # Used in `plan.nim`.
   ## Build Rodrigues matrix: turn about `v` by its length.
   let angle = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
   result = [[1.0, 0, 0], [0.0, 1, 0], [0.0, 0, 1]]
-  if isNought(angle, TAU): return
+  if angle < ANGLE_LEAST: return
   let
     k = [v[0] / angle, v[1] / angle, v[2] / angle]
     skew: Matrix = [[0.0, -k[2], k[1]], [k[2], 0.0, -k[0]], [-k[1], k[0], 0.0]]
