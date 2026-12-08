@@ -24,14 +24,24 @@ const TITLE_PREFIX = WORK & " "
 proc bundle(directory, name: string) =
   ## Write `<dir>/artifact.html` from markup and script beside it.
   let
-    markup = readFile(directory / "index.html")
+    path_markup = directory / "index.html"
+    markup = readFile(path_markup)
     script = readFile(directory / (name & ".js"))
     tag = "<script src=\"" & name & ".js\"></script>"
-  var head = markup[markup.find("<title>")..markup.find("</style>")+7]
+  # Find each mark that bounds head and body, so absent one fails by name and slices nothing.
+  for mark in ["<title>", "</style>", "<body>", "</body>"]:
+    doAssert mark in markup,
+      "Markup should hold `" & mark & "` as bundle expects; got none in `" & path_markup & "`."
+  let
+    head_first = markup.find("<title>")
+    head_last = markup.find("</style>") + "</style>".len
+    body_first = markup.find("<body>") + "<body>".len
+    body_last = markup.find("</body>")
+  var head = markup[head_first..<head_last]
   head = head.replace("<title>", "<title>" & TITLE_PREFIX)
-  var body = markup[markup.find("<body>")+6..<markup.find("</body>")]
+  var body = markup[body_first..<body_last]
   doAssert body.contains(tag),
-    "Markup should load its script as bundle expects; got `" & directory / "index.html" & "`."
+    "Markup should load its script as bundle expects; got `" & path_markup & "`."
   body = body.replace(tag, "<script>\n" & script & "\n</script>")
   writeFile(directory / "artifact.html", head & body)
   echo "wrote ", directory / "artifact.html"
