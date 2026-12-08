@@ -116,8 +116,7 @@ func htmlProposal*(
 
     func textClaim(claim: JsonNode): string =
       ## Render what one claim asserts, in words.
-      ##   Tables or build claim names side it compares against: base where it names base, else
-      ##     pristine, i.e. pin.
+      ##   Tables or build claim names side it compares against: base, or pristine, i.e. pin.
       let
         algebras = block:
           var names: seq[string]

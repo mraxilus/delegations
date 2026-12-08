@@ -9,10 +9,9 @@
 ##       of machine lands on both alike, and ratio per measurand is median over runs;
 ##     - proposal claims: suites pass, tables equal pristine ones, programs run, counts hold,
 ##       and build of library alone costs no more than stated share of pristine build.
-##   Pristine side of tables or build claim is library at pin, so claim of proposal built on others
-##     bounds whole stack; claim naming `against` base reads pin with candidate's base applied,
-##     i.e. every change but its own last, so it bounds own change alone, and compares table base
-##     adds, which pin lacks.
+##   Pristine side of tables or build claim is pin, so claim of stacked proposal bounds whole stack.
+##     Claim naming `against` base reads pin with candidate's base: every change but its own last.
+##     So it bounds own change alone, and compares table base adds, which pin lacks.
 ##   Tables compare as JSON, terms in order, unless claim names sorted terms: table whose cells
 ##     change only order of terms emits same terms, summed in another order, which claim may allow.
 ##   Result is one document in `evaluations/`, taken at pin and naming digest of edits it tried,
@@ -24,12 +23,12 @@
 ##
 ##   Cost: every evaluation compiles library four times per algebra (suites, counts, two timed
 ##     binaries); pristine binaries are built once per run of driver and shared.
-##   Cost: claim against base copies library once more per candidate, only where base holds
-##     change and claim names it; its builds take caches of their own, apart from pin's.
+##   Cost: claim against base copies library once more per candidate, where base holds change.
+##     Its builds take caches of their own, apart from pin's.
 ##   Cost: timings are machine's, as every runtime measurement is; evaluation names machine.
-##   Cost: stages of evaluation (`prepareCopy`, `prepareBase`, `inspectStatic`, `checkClaims`,
-##     `runTables`, `buildCost`) each serve one or two callers, yet stay at module scope; nested,
-##     `runEvaluation` and `checkClaims` would run past two hundred lines, which X.4 asks to split.
+##   Cost: each stage of evaluation serves one or two callers, yet stays at module scope.
+##     Stages are `prepareCopy`, `prepareBase`, `inspectStatic`, `runTables` and `buildCost`.
+##     Nested, `runEvaluation` and `checkClaims` would pass two hundred lines, which X.4 splits.
 
 {.experimental: "strictFuncs".}
 
@@ -139,8 +138,8 @@ proc digestCache*(cache, pin: string): string =
 proc prepareCopy(
   chain: Toolchain, candidate: Candidate, changes: openArray[Change], directory: string
 ): (string, seq[Finding]) =
-  ## Copy library under `directory`, apply `changes` in order, write copy; path of copy and
-  ##   findings at candidate's path.
+  ## Copy library under `directory`, apply `changes` in order, write copy; copy and findings.
+  ##   Findings name candidate's path.
   let copy = directory / chain.library.lastPathPart
   removeDir copy
   copyDir(chain.library, copy)
@@ -155,10 +154,10 @@ proc prepareCopy(
 
 
 proc prepareBase(chain: Toolchain, candidate: Candidate, directory: string): string =
-  ## Copy library claim against base reads under `directory`: pin with every change of candidate
-  ##   but its own last; path of library.
-  ##   Pin serves where base is empty, as for change or for proposal on no other, or where no
-  ##     claim names base; nothing is copied then.
+  ## Copy library claim against base reads under `directory`; path of library it reads.
+  ##   Base is pin with every change of candidate but its own last.
+  ##   Pin serves where no claim names base, or where base is empty; nothing is copied then.
+  ##     Base is empty for change, and for proposal on no other.
   ##   Base is prefix of changes copy took without finding, so it fits too.
   if candidate.changes.len < 2 or not candidate.claims.getElems.anyIt(it.isAgainstBase):
     return chain.library
@@ -485,8 +484,8 @@ proc checkClaims(
     Algebra(name: name, dimensions: parseInt(name[3 .. ^2]), is_conformal: name.startsWith("cga"))
 
   func sidePristine(claim: JsonNode; library, base: string): (string, string) =
-    ## Name library pristine side of claim reads, and side its builds are named by, apart from
-    ##   pin's where claim names base.
+    ## Name library pristine side of claim reads, and side its builds are named by.
+    ##   Side of base keeps its builds apart from pin's.
     if claim.isAgainstBase: (base, "base") else: (library, "pristine")
 
   # Copy base once, before first claim, where claim compares against it.

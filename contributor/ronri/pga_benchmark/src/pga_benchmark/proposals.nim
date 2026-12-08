@@ -36,8 +36,8 @@
 ##     program can count what JS backend does, such as its copies.
 ##   `tables` claim may name `terms`, `order` or `sorted`; sorted compares terms of each cell in
 ##     any order, so change that only reorders terms of table can still claim equal tables.
-##   `tables` or `build` claim may name `against`, `pin` or `base`; base is library at pin with
-##     proposal's bases applied, so claim of proposal built on others bounds its own change alone.
+##   `tables` or `build` claim may name `against`: `pin`, or `base` with proposal's bases applied.
+##     Claim against base bounds own change alone, where claim against pin bounds whole stack.
 ##
 ##   Argument has one shape, so every page reads in same order: summary of three labelled
 ##     paragraphs, what it is, is for and costs; then sections Problem, Idea, Alternatives,
@@ -93,8 +93,8 @@ const  # Name claim kinds, backends, sides, statuses, numbers, sections and link
     ## Name how `tables` claim compares cells: terms in order, or terms sorted; in order where it
     ##   names neither.
   SIDES_PRISTINE = ["pin", "base"]
-    ## Name library pristine side of claim reads: pin, or pin with proposal's bases applied; pin
-    ##   where claim names neither.
+    ## Name library pristine side of claim reads: pin, or pin with proposal's bases applied.
+    ##   Claim naming neither reads pin.
   WIDTH_NUMBER = 2  ## Count digits number is written with, zero-padded, in path and citation.
   WORDS_STATUS* = ["proposed", "implemented", "withdrawn", "deferred"]
     ## Spell each status as `claims.json` does, in `StatusProposal` order.
@@ -350,8 +350,7 @@ func extensionBackend*(claim: JsonNode): string =
 
 
 func isAgainstBase*(claim: JsonNode): bool =
-  ## Tell whether claim compares changed library with base, i.e. pin with proposal's bases
-  ##   applied, rather than with pin alone.
+  ## Tell whether claim compares changed library with base, pin with proposal's bases applied.
   claim{"against"}.getStr == "base"
 
 

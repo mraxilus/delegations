@@ -2684,9 +2684,10 @@ suiteInProc "Internal: Evaluations":
 
 
   # Stack own change on base that adds umbrella and tables pin lacks.
-  #   Base umbrella fills two million integers as it compiles: 94.4 MiB peak, against 37.3 MiB
-  #   once own change fills one, ×0.40, by `[SuccessX]` under Nim 2.4.0 on 2026-12-08. So build
-  #   claim against base holds at ×0.8 only where its pristine side reads base, not copy.
+  #   Base umbrella fills two million integers as it compiles, and own change fills one.
+  #   Peak reads 94.4 MiB at base and 37.3 MiB with own change, ×0.40, by `[SuccessX]`.
+  #     Measured under Nim 2.4.0 on 2026-12-08, on Xeon of family 6 model 207.
+  #   So build claim against base holds at ×0.8 only where its pristine side reads base.
   const
     tables_base =
         "\nconst\n  TABLE_KEPT* = [E0: @[BasisSigned(basis: E0)], E1: @[]]\n" &
