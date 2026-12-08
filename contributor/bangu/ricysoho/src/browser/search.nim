@@ -73,12 +73,12 @@ func normal*(text: string): string =
 
 func isWordStart(text: string, at: int): bool =
   ## jdice lo du'u pa valsi cu krasi bu'u le stuzi `at`
-  at == 0 or text[at - 1] notin CHARACTERS_WORD
+  at == 0 or text[at-1] notin CHARACTERS_WORD
 
 
 func isWordEnd(text: string, last: int): bool =
   ## jdice lo du'u pa valsi cu fanmo bu'u le stuzi `last`
-  last + 1 == text.len or text[last + 1] notin CHARACTERS_WORD
+  last + 1 == text.len or text[last+1] notin CHARACTERS_WORD
 
 
 func lettered(letters, text: string): Option[(int, int)] =
@@ -89,7 +89,7 @@ func lettered(letters, text: string): Option[(int, int)] =
   ##   .i mi kanpe lo du'u le temci cu na zmadu lo pilji be le klani be `text` bei le klani be
   ##       `text`
   if letters.len == 0: return none((int, int))
-  for first in 0 ..< text.len:
+  for first in 0..<text.len:
     if text[first] != letters[0]: continue
     var (at, k) = (first, 1)
     while k < letters.len and at + 1 < text.len:
@@ -188,7 +188,7 @@ func ranked*(query: string, entries: openArray[Entry], most: int): seq[(int, Mat
     if found.isNone: continue
     let item = (k, found.get)
     var at = result.len
-    while at > 0 and entries.isBefore(item, result[at - 1]): at -= 1
+    while at > 0 and entries.isBefore(item, result[at-1]): at -= 1
     if at >= most: continue
     result.insert(item, at)
     if result.len > most: result.setLen most

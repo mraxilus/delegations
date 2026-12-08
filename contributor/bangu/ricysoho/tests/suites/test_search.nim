@@ -42,7 +42,7 @@ func entries(): seq[Entry] =
 
 func isWord(text: string, at: int): bool =
   ## jdice lo du'u le lerfu pe le stuzi `at` cu pagbu pa valsi ta'i le stodi pe le se cipra
-  at in 0 ..< text.len and text[at] in strutils.Letters + Digits + {'\''}
+  at in 0..<text.len and text[at] in strutils.Letters + Digits + {'\''}
 
 
 func isLettersIn(letters, text: string): bool =
@@ -60,7 +60,7 @@ func matchedReference(query, text: string, field: Field): Option[Match] =
   # facki lo stuzi poi le se sisku cu krasi pa valsi bu'u ke'a
   if query.len == 0: return some(Match(kind: Start, field: field, length: text.len))
   for at in 0 .. text.len - query.len:
-    if text[at ..< at + query.len] != query or text.isWord(at - 1): continue
+    if text[at..<at+query.len] != query or text.isWord(at - 1): continue
     let kind = if text.isWord(at + query.len): Start else: Exact
     if result.isNone or kind < result.get.kind:
       result = some(Match(kind: kind, field: field, at: at, length: text.len))
@@ -68,9 +68,9 @@ func matchedReference(query, text: string, field: Field): Option[Match] =
 
   # facki lo traji cmalu jbini poi vasru ro lerfu be le se sisku ta'i le porsi
   let letters = query.replace(" ", "")
-  for first in 0 ..< text.len:
-    for last in first ..< text.len:
-      if not letters.isLettersIn(text[first .. last]): continue
+  for first in 0..<text.len:
+    for last in first..<text.len:
+      if not letters.isLettersIn(text[first..last]): continue
       let gaps = last - first + 1 - letters.len
       if result.isNone or gaps < result.get.gaps:
         result = some(Match(kind: Letters, field: field, gaps: gaps, at: first,
@@ -128,9 +128,9 @@ suite "Internal: Search":
 
   test "Field orders Lojban, then command, then gloss, then definition, at one kind":
     let matches = Field.toSeq.mapIt(matched("go", "go", it).get)
-    for k in 1 ..< matches.len:
-      check matches[k - 1] < matches[k]
-      check not (matches[k] < matches[k - 1])
+    for k in 1..<matches.len:
+      check matches[k-1] < matches[k]
+      check not (matches[k] < matches[k-1])
 
 
   test "Rank breaks tie of kind, field and gaps by earlier place, then by shorter text":
@@ -150,8 +150,8 @@ suite "Internal: Search":
     check normal("ko'a,\t \nmi") == "ko'a mi"
     check normal(" .,\t") == ""
     var rng = initRand(SEED_SEARCH)
-    for k in 0 ..< COUNT_SEARCH:
-      let text = newSeqWith(rng.rand(0 .. TEXT_LONGEST), rng.sample("aB .,\t'")).join
+    for k in 0..<COUNT_SEARCH:
+      let text = newSeqWith(rng.rand(0..TEXT_LONGEST), rng.sample("aB .,\t'")).join
       checkpoint text.escape
       check text.normal.normal == text.normal
 
@@ -161,10 +161,10 @@ suite "Internal: Search":
       rng = initRand(SEED_SEARCH)
       counts: array[Kind, int]
       count_none = 0
-    for k in 0 ..< COUNT_SEARCH:
+    for k in 0..<COUNT_SEARCH:
       let
-        text = newSeqWith(rng.rand(0 .. TEXT_LONGEST), rng.sample("ab '")).join.normal
-        query = newSeqWith(rng.rand(1 .. QUERY_LONGEST), rng.sample("ab '")).join.normal
+        text = newSeqWith(rng.rand(0..TEXT_LONGEST), rng.sample("ab '")).join.normal
+        query = newSeqWith(rng.rand(1..QUERY_LONGEST), rng.sample("ab '")).join.normal
         field = if k mod 4 == 0: Definition else: Lojban
         found = matched(query, text, field)
       checkpoint $(query, text, field)
@@ -177,10 +177,10 @@ suite "Internal: Search":
 
   test "Each part of a label matches the label in any case, and blank search matches each":
     for label in LABELS:
-      for first in 0 ..< label.len:
-        for last in first ..< label.len:
+      for first in 0..<label.len:
+        for last in first..<label.len:
           checkpoint $(label, first, last)
-          check matched(label[first .. last].toUpperAscii, label, Command).isSome
+          check matched(label[first..last].toUpperAscii, label, Command).isSome
       check matched("  ", label, Command).get.kind == Start
     check matched("gloss", "Copy as NIF", Command).isNone
 
@@ -216,7 +216,7 @@ suite "Internal: Search":
   test "Whole gloss ranks word before words whose letters only match, and ties sort by word":
     let words = entries()
     check ranked("come", words, MOST).mapIt(words[it[0]].word) == @["klama"]
-    check ranked("klm", words, MOST).mapIt(words[it[0]].word)[0 .. 1] == @["klama", "kolme"]
+    check ranked("klm", words, MOST).mapIt(words[it[0]].word)[0..1] == @["klama", "kolme"]
     check ranked("Explain", words, MOST)[0][1] == Match(kind: Exact, field: Gloss, length: 7)
 
 
