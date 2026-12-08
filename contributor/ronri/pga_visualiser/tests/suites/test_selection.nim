@@ -15,7 +15,7 @@ suite "Selection":
 
 
   test "a pulse covers the same ground however many frames it is cut into":
-    # Frame-rate independence, which is whole reason travel advances by elapsed.
+    # Frame-rate independence, which is whole reason travel advances by elapsed
     #   seconds rather than by step frame. Driven on browser too: 3 s of clock
     #   moved head 178.3 px at 36 fps, 179.0 at 60 and 179.6 at 144, against 180.
     proc travelAfter(seconds_total: float, frames: int, lap: float): float =
@@ -35,7 +35,7 @@ suite "Selection":
     for frames in [12, 60, 144, 600]:
       check travelAfter(1.0, frames, 900.0) =~ SPEED_MARKER_PULSE
 
-    # **And same pixels on short outline as on long one.** This is what units.
+    # **And same pixels on short outline as on long one.** This is what units
     #   buy and what phase could not: phase advanced by `speed/around`, so one second
     #   bought three times share of 300-px outline that it bought of 900-px one,
     #   and head's screen pace was whatever camera had most recently made
@@ -44,7 +44,7 @@ suite "Selection":
 
 
   test "a pulse ignores an absence, rather than travelling all of it at once":
-    # Backgrounded tab stops its animation callbacks; gap it comes back with is not.
+    # Backgrounded tab stops its animation callbacks; gap it comes back with is not
     #   frame, and spending it in one step would land comet anywhere.
     var clock: PulseClock
     clock.tick(0.0)
@@ -57,7 +57,7 @@ suite "Selection":
   test "each handle keeps its own pulse, and a reused handle starts afresh":
     var clock: PulseClock
     clock.tick(0.0)
-    # Step is read before tick that consumes it, which is order both frame.
+    # Step is read before tick that consumes it, which is order both frame
     #   loops use: one reading, then every handle advanced by it.
     let step = clock.secondsStep(1.0)
     clock.tick(1.0)
@@ -69,7 +69,7 @@ suite "Selection":
     # Out of range is question with no answer, not crash.
     check clock.travelAt(-1) == 0.0
     check clock.travelAt(OBJECTS_MAX) == 0.0
-    # And carried travel is kept below one lap rather than accumulating, which is what.
+    # And carried travel is kept below one lap rather than accumulating, which is what
     #   stops change in lap being multiplied by however many laps have gone by --
     #   original teleport, which unreduced pixel offset would have reproduced.
     var carried: PulseClock
@@ -84,22 +84,22 @@ suite "Selection":
 
 
   test "every operator reads in the library's own symbols, not an ASCII stand-in":
-    # Drag used to name what it built with `^`, `v` and `->` while panel named.
+    # Drag used to name what it built with `^`, `v` and `->` while panel named
     #   same pair with catalogue's symbols, so one object list carried both.
     check notationSubstituted(Operation.Wedge, "a", "b") == "a ∧ b"
     check notationSubstituted(Operation.WedgeAnti, "L", "G") == "L ∨ G"
     check notationSymbolic(Operation.Wedge) == "𝐦 ∧ 𝐧"
-    # Picker offers symbols alone; English name after them is what made.
+    # Picker offers symbols alone; English name after them is what made
     #   popover wider than hand can reach.
     for operation in Operation:
       check not notationSymbolic(operation).contains("  ")
-    # Drag wedges carry that same picker text, so wheel and picker are one.
+    # Drag wedges carry that same picker text, so wheel and picker are one
     #   vocabulary rather than two reader has to map between. Words survive only
     #   where three are *taught*, in drawer's own legend, which prints both.
     check label(DragChoice.Join) == notationSymbolic(Operation.Wedge)
     check label(DragChoice.Project) == notationSymbolic(Operation.ProjectOrthogonal)
     check word(DragChoice.Join) == "join"
-    # Way out to rest of catalogue is bare ellipsis: beside three pieces of.
+    # Way out to rest of catalogue is bare ellipsis: beside three pieces of
     #   notation word is odd one out, and no operation is written with one.
     check label(DragChoice.More) == "…"
 
@@ -110,7 +110,7 @@ suite "Selection":
     check memory.operationLast(Arity.Two) == OPERATION_FIRST_BINARY
     memory.remember(Operation.WedgeAnti)
     check memory.operationLast(Arity.Two) == Operation.WedgeAnti
-    # Remembering binary leaves unary picker where it was: two lists are.
+    # Remembering binary leaves unary picker where it was: two lists are
     #   disjoint, so one arity's choice can say nothing about other's.
     check memory.operationLast(Arity.One) == OPERATION_FIRST_UNARY
     memory.remember(Operation.Bulk)
@@ -192,7 +192,7 @@ suite "Selection":
 
 
   test "addAll keeps earlier picks where they stand, and adds each new handle once, in order":
-    # Search keeps selection listed, so `select all` hands back rows already picked: adding.
+    # Search keeps selection listed, so `select all` hands back rows already picked: adding
     #   rather than replacing keeps operands `m` and `n` where reader picked them.
     var selection: Selection
     selection.toggle(9)
@@ -247,7 +247,7 @@ suite "Selection":
 
 
   test "pruneDead drops removed handles and keeps the rest in pick order":
-    # Removed handle goes straight back to free list, so stale pick left behind.
+    # Removed handle goes straight back to free list, so stale pick left behind
     #   would silently reattach itself to whatever object is added next.
     var scene = initScene()
     for i in 0..<3: discard scene.addObject(POINTS[i], "p" & $i, inkCycled(i))

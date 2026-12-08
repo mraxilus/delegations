@@ -56,86 +56,86 @@ import ./[catalogue, declarations, head]
 
 
 const  #  Name paths, sources, pins, tokens, records and font faces that build reads.
-  BUILD = "build"  ## Directory every product lands in.
+  BUILD = "build"  ## Name directory every product lands in.
   PATH_LOCK = "atlas.lock"  ## Lock naming commit library is pinned at, which `head` reads.
   DIRECTORY_REPLICATIONS = "dependencies" / "replications.mraxilus.gitlab.com"
-    ## Atlas checkout of repository library sits in, at pin; never committed (Article XI.3).
+    ## Name Atlas checkout of repository library sits in, at pin; never committed (Article XI.3).
   PATH_LIBRARY = "lengyel/projective_geometric_algebra_illuminated"
-    ## Library's directory inside that repository, as git names tree; `nim.cfg` names it too.
-  BINARIES = "binaries"  ## Directory compiled binaries land in.
-  BUILD_BROWSER = BUILD / "browser"  ## Directory browser products land in.
+    ## Name library's directory inside that repository, as git names tree; `nim.cfg` names it too.
+  BINARIES = "binaries"  ## Name directory compiled binaries land in.
+  BUILD_BROWSER = BUILD / "browser"  ## Name directory browser products land in.
   DIRECTORY_FONTS = BUILD / "fonts"
-    ## Directory vendored font faces land in; never committed (Article XI.3).
+    ## Name directory vendored font faces land in; never committed (Article XI.3).
   PATH_KOCH = ".." / ".." / ".." / "koch.nim"
-    ## Repository's own driver, which `assets` asks for font faces through.
+    ## Name repository's own driver, which `assets` asks for font faces through.
     ##   Relative to this project rather than absolute: derived from where project sits in
     ##   repository, which is what CONTRIBUTOR.md allows and what naming one machine's layout
     ##   is not.
   PATH_FONT_FACES_FROM = DIRECTORY_FONTS / "store.list"
-    ## Which store entry each font face was copied from, written by `assets` and read by `web`.
+    ## Tell which store entry each font face was copied from, written by `assets` and read by `web`.
     ##   Under `build/` because it is derived rather than declared, and because it holds paths
     ##   into one machine's own store.
   PATH_BRIDGE_NIM = "src" / "browser" / "bridge.nim"
     ## Bridge whose own `exportc` signatures `declare` reads.
   PATH_PANEL_NIM = "src" / "desktop" / "panel.nim"
-    ## Panel, swept for shown text written where it is drawn.
+    ## Name panel, swept for shown text written where it is drawn.
   PATH_WORDING_NIM = "src" / "pga_visualiser" / "wording.nim"
-    ## Catalogue of shown text, read for its keys and words; see `catalogue`.
+    ## Name catalogue of shown text, read for its keys and words; see `catalogue`.
   PATH_HELP_NIM = "src" / "pga_visualiser" / "help.nim"
-    ## Help tables, swept for shown text written where they are composed.
+    ## Name help tables, swept for shown text written where they are composed.
   PATH_INTERACTION_NIM = "src" / "pga_visualiser" / "interaction.nim"
-    ## Gesture rules, read for enums page names beside wording's keys; see `declare`.
-  PATH_BRIDGE_JS = BUILD_BROWSER / "bridge.js"  ## Compiled bridge, first script on page.
+    ## Name gesture rules, read for enums page names beside wording's keys; see `declare`.
+  PATH_BRIDGE_JS = BUILD_BROWSER / "bridge.js"  ## Name compiled bridge, first script on page.
   PATH_BRIDGE_JS_MOCKUP = BUILD_BROWSER / "bridge_mockup.js"
     ## Bridge compiled under `-d:mockup`, which includes comparison of `PATH_MOCKUP_NIM`.
   PATH_MOCKUP_NIM = "src" / "browser" / "mockup.nim"
-    ## Comparison mockup carries: options, scenarios, and title `TITLE_MOCKUP` names.
+    ## Name comparison mockup carries: options, scenarios, and title `TITLE_MOCKUP` names.
   PATH_EXPORTS_MOCKUP = "src" / "browser" / "exports_mockup.nim"
-    ## Four exports comparison panel calls, read for `PATH_DECLARATIONS_MOCKUP`.
+    ## Name four exports comparison panel calls, read for `PATH_DECLARATIONS_MOCKUP`.
   PATH_DECLARATIONS = BUILD / "bridge.d.ts"
-    ## Derived declarations of bridge's exports, read by type-checker alone.
+    ## Name derived declarations of bridge's exports, read by type-checker alone.
     ##   Outside `outDir`, which TypeScript excludes from its own inputs by default.
   PATH_DECLARATIONS_MOCKUP = BUILD / "bridge_mockup.d.ts"
-    ## Derived declarations of exports only page built with `-d:mockup` carries.
+    ## Name derived declarations of exports only page built with `-d:mockup` carries.
     ##   Apart from `PATH_DECLARATIONS`, so page's own scripts cannot call export reader's page
     ##   lacks: only `PATH_TSCONFIG_MOCKUP` reads it.
-  PATH_TSCONFIG = "tsconfig.json"  ## Page's own type-checker configuration, targeting browser.
+  PATH_TSCONFIG = "tsconfig.json"  ## Name page's own type-checker configuration, targeting browser.
   PATH_TSCONFIG_DRIVE = "tsconfig.drive.json"
-    ## Harness's own type-checker configuration, targeting node not browser.
+    ## Name harness's own type-checker configuration, targeting node not browser.
     ##   Reads declarations of panel's measure, which `PATH_TSCONFIG_MOCKUP` emits.
   PATH_TSCONFIG_MOCKUP = "tsconfig.mockup.json"
-    ## Comparison panel's type-checker configuration: page's scripts and panel, as one program.
+    ## Name comparison panel's type-checker configuration: page's scripts and panel, as one program.
     ##   Emits under `build/panel/`, so its run never writes scripts reader's page carries.
     ##   Emits declarations too, so harness checks its calls of panel's measure against them.
   DRIVES = [
     "keys", "sky", "undo", "select", "drag", "search", "menu", "font-faces", "edit", "wheel",
     "escape", "chords", "bulk", "fields", "hover",
   ]
-    ## Scripted runs entry point carries, each reporting checks of its own.
+    ## List scripted runs entry point carries, each reporting checks of its own.
     ##   Help's runs are not here: one per tab, and tabs are read from binary rather than
     ##   listed again, so `help.HelpPath` stays their one home (Article I.4).
   PATH_DESKTOP_NIM = "src" / "desktop" / "main.nim"
-    ## Desktop entry point `desktop` compiles, which shows one piece of text: window's caption.
+    ## Name desktop entry point `desktop` compiles, which shows one piece of text: window's caption.
   PATH_DESKTOP_BINARY = BINARIES / "pga_visualiser"
-    ## Desktop binary that verb writes; never committed, since `.gitignore` covers `binaries/`.
+    ## Name desktop binary that verb writes; never committed, since `.gitignore` covers `binaries/`.
   ENV_FONT = "PGA_FONT"
-    ## Environment name overriding font face front-end sets its interface in.
+    ## Name environment variable overriding font face front-end sets its interface in.
     ##   Declared by `src/desktop/main.nim`, which says what all four are for; named again
     ##   here rather than imported, since driver compiles no project code.
   PATH_FONT_ABSENT = "/nonexistent/no-such-font-face.ttf"
-    ## Path no machine carries, so run with no font face asks same question everywhere.
+    ## Name path no machine carries, so run with no font face asks same question everywhere.
   DIRECTORY_IMGUI = "dependencies" / "imgui"
-    ## Dear ImGui checkout desktop front-end compiles into itself; see `gui.PATH_IMGUI`.
+    ## Name Dear ImGui checkout desktop front-end compiles into itself; see `gui.PATH_IMGUI`.
   URL_IMGUI = "https://github.com/ocornut/imgui.git"
-    ## Origin `imgui` clones from; PROVENANCE.md records it with licence.
-  BRANCH_IMGUI = "docking"  ## Branch carrying `COMMIT_IMGUI`; master lacks docking `gui` asks for.
+    ## Name origin `imgui` clones from; PROVENANCE.md records it with licence.
+  BRANCH_IMGUI = "docking"  ## Name branch with `COMMIT_IMGUI`; master lacks docking `gui` asks for.
   DIRECTORY_SDL3 = "dependencies" / "sdl3"
-    ## SDL3 checkout `sdl3` builds, beside Dear ImGui's and never committed (Article XI.3).
-  DIRECTORY_SDL3_BUILD = BUILD / "sdl3-build"  ## Directory cmake configures SDL3 into.
+    ## Name SDL3 checkout `sdl3` builds, beside Dear ImGui's and never committed (Article XI.3).
+  DIRECTORY_SDL3_BUILD = BUILD / "sdl3-build"  ## Name directory cmake configures SDL3 into.
   DIRECTORY_SDL3_PREFIX = BUILD / "sdl3"
-    ## Prefix SDL3 installs into, so build needs no root and writes nothing outside tree.
+    ## Name prefix SDL3 installs into, so build needs no root and writes nothing outside tree.
   URL_SDL3 = "https://github.com/libsdl-org/SDL.git"
-    ## Origin `sdl3` clones from; PROVENANCE.md records it with licence.
+    ## Name origin `sdl3` clones from; PROVENANCE.md records it with licence.
   VERSION_SDL3 = "3.2.30"
     ## Release SDL3 must report through `pkg-config`, zlib licence.
     ##   Names tag rather than version alone: `release-` & this is `release-3.2.30`, which
@@ -162,29 +162,29 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ##   binary reader runs, so which commit it is has to be stated rather than taken.
     ##   Docking branch rather than master: `gui` asks for docking, which master lacks.
   PATH_SHELL = "pages" / "shell.html"
-    ## Committed markup, carrying `@EMBED:<font face>@` and `@SCRIPT@` tokens.
-  PATH_PAGE = BUILD / "pga_visualiser.html"  ## Assembled page.
-  PATH_PAGE_MOCKUP = BUILD / "pga_visualiser_mockup.html"  ## Assembled comparison mockup.
+    ## Name committed markup, carrying `@EMBED:<font face>@` and `@SCRIPT@` tokens.
+  PATH_PAGE = BUILD / "pga_visualiser.html"  ## Name assembled page.
+  PATH_PAGE_MOCKUP = BUILD / "pga_visualiser_mockup.html"  ## Name assembled comparison mockup.
   PATH_PANEL_MOCKUP = "pages" / "mockup.html"
-    ## Comparison panel, appended to mockup's page; reads comparison from bridge at load.
+    ## Name comparison panel, appended to mockup's page; reads comparison from bridge at load.
   PATH_PANEL_JS_MOCKUP = BUILD / "panel" / "mockup" / "panel.js"
-    ## Panel's script, which `tsc` emits and `mockup` fills at `@SCRIPT@` of `PATH_PANEL_MOCKUP`.
+    ## Name panel's script `tsc` emits and `mockup` fills at `@SCRIPT@` of `PATH_PANEL_MOCKUP`.
   PATH_MEASURE_JS_MOCKUP = BUILD / "panel" / "mockup" / "measure.js"
-    ## Panel's measure, which `tsc` emits and `mockup` fills before panel, since panel calls it.
+    ## Name panel's measure `tsc` emits and `mockup` fills before panel, since panel calls it.
   TOKEN_SCRIPT = "@SCRIPT@"
-    ## Token every script replaces, so committed shell stays whole document.
-  TOKEN_EMBED = "@EMBED:"  ## Opening of token one font face replaces.
+    ## Spell token every script replaces, so committed shell stays whole document.
+  TOKEN_EMBED = "@EMBED:"  ## Spell opening of token one font face replaces.
   TOKEN_WORD = "@WORD:"
-    ## Opening of token one catalogue entry replaces, closed by `@`.
+    ## Spell opening of token one catalogue entry replaces, closed by `@`.
     ##   Page's own labels sit in markup rather than in script, so they cannot be assigned at
     ##   load without emptying every element and inventing id for it. Filled here instead:
     ##   reader meets real words with first paint, catalogue stays their only home, and page
     ##   with scripts refused still reads.
   MARKER_GATE = "// Not Nim because generated from Nim: declarations of bridge's exports,\n" &
       "//   derived so no second copy of signature can drift from it (Article II.9).\n"
-    ## Header derived declarations carry, since `.ts` is gated kind.
+    ## Spell header derived declarations carry, since `.ts` is gated kind.
   RECORDS = ["OperationResult", "DragResult", "FrameData"]
-    ## Object types crossing boundary, whose fields page reads by name.
+    ## List object types crossing boundary, whose fields page reads by name.
   SCRIPTS = [
     "dom", "gl", "state", "download", "drawer", "keyboard", "view_section",
     "construct_section", "objects_section", "scene_file", "sizes", "diagnostics", "overlay",
@@ -202,7 +202,8 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     "NotoSansSymbols2-Regular.ttf",
     "NotoSerif-SemiBold.ttf",
   ]
-    ## Font faces page embeds. Names alone: what bytes each name is, and where they come from, is
+    ## List font faces page embeds.
+    ##   Names alone: what bytes each name is, and where they come from, is
     ##   `curator/audit/src/assets.nim`, and `koch fetch-assets` fetches and checks them.
     ##   **Choice is this project's; digest is repository's.** These six are what this page
     ##   draws -- three of Article X.8's families, plus maths and symbols no other target
@@ -221,7 +222,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     "NotoSansSymbols2-Regular.ttf",
     "CommitMonoV142-400Regular.otf",
   ]
-    ## Font faces desktop front-end loads, named same way and from same store.
+    ## List font faces desktop front-end loads, named same way and from same store.
     ##   Six for three roles page draws too: `NotoSans` regular and bold for interface and for
     ##   name labels, `NotoSerif` semibold for headings, `CommitMono` for notation and
     ##   figures, and two supplementary Noto font faces merged into whichever carries notation.
@@ -243,7 +244,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ("xvfb", "display headless `--drive-*` runs push real SDL events at"),
     ("libgl1-mesa-dri", "software GL those headless runs render through"),
   ]
-    ## System packages build needs present before it runs, with what each is for
+    ## List system packages build needs present before it runs, with what each is for
     ##   (CONTRIBUTOR.md, "System dependencies"). Nim packages are in nimble file and pinned
     ##   by `atlas.lock`; node packages in `package.json`, pinned by its lock. These have
     ##   neither.
@@ -257,7 +258,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ##   commit rather than to package manager; see `COMMIT_IMGUI` and `COMMIT_SDL3`.
   USAGE = "Usage: nim r tools/build.nim " &
       "<declare|types|web|mockup|drive|desktop|driven|assets|head|system|clean>\n"
-    ## Text printed on usage error.
+    ## Hold text printed on usage error.
 
 
 proc run(command: string, arguments: openArray[string]) =
@@ -332,15 +333,15 @@ const SHOWING_CALLS = [
   "gui.buttonWide(", "gui.buttonToggle(", "gui.buttonSmallWidth(", "gui.checkbox(",
   "gui.header(", "gui.separatorText(", "gui.menuBegin(", "gui.windowBegin(", "fieldLabel(",
 ]
-  ## Panel calls that put text in front of reader, and so may not be handed literal.
+  ## List panel calls that put text in front of reader, and so may not be handed literal.
   ##   Every other `gui` call takes hidden id (`##name`) rather than words; those are not
   ##   swept, since id is not shown and has nothing to drift from.
 
 const DECLARATION_CAPTION = "TITLE* ="
-  ## Declaration desktop's window caption is read from, and only shown text entry point holds.
+  ## Name declaration desktop's window caption is read from, and only shown text entry point holds.
 
 const SHOWING_WRITES = [".title = ", ".textContent = ", ".innerHTML = "]
-  ## Browser properties that put text in front of reader, swept same way.
+  ## List browser properties that put text in front of reader, swept same way.
   ##   Assigned rather than passed, so they are matched as writes.
 
 proc isLiteralShown(line, call: string): bool =

@@ -125,14 +125,14 @@ const  #  Inset box that asks whether point or rim is in view.
 
 type  #  Define pick's position, rank, report and walk, frame's placements, and zoom's anchor.
   ScreenPosition* = object  ## Define projected position, in window pixels, y downward.
-    x*, y*: float  ## Pixel coordinates.
-    depth*: float  ## View-space depth; positive and smaller is nearer eye.
+    x*, y*: float  ## Give pixel coordinates.
+    depth*: float  ## Measure view-space depth; positive and smaller is nearer eye.
 
   Rank* {.pure.} = enum  ## Define which object within reach of cursor pick takes.
     ##   Disc cursor lies inside beats every object it does not, in each; among such discs,
     ##     nearest eye wins.
-    Pointer,  ## Nearest cursor in pixels, points over lines over planes: what click means.
-    Eye,  ## Nearest eye, of any kind within reach of cursor: what zoom means.
+    Pointer,  ## Mark nearest cursor in pixels, points over lines over planes: what click means.
+    Eye,  ## Mark nearest eye, of any kind within reach of cursor: what zoom means.
       ##   Reach is `RADIUS_CROWD_TOUCH` for wheel, and further for finger of pinch, which
       ##     lands beside object reader means; past fingertip, only about depth view is about.
       ##     See `interaction.reachPinch`.
@@ -144,8 +144,8 @@ type  #  Define pick's position, rank, report and walk, frame's placements, and 
       ##   Horizon shapes stand nowhere to come in to, so none is taken.
 
   PickReport* = object  ## Define what one pick found under cursor.
-    handle*: Option[int]  ## Nearest object of winning rank; none where nothing is in reach.
-    count_rivals*: int  ## How many objects of winner's rank or better stood within reach,
+    handle*: Option[int]  ## Name nearest object of winning rank; none where nothing is in reach.
+    count_rivals*: int  ## Count how many objects of winner's rank or better stood within reach,
       ##   winner included; zero where nothing was picked.
       ##   Reach is `RADIUS_CROWD_TOUCH`, or wider for point whose pick radius is wider.
       ##     Finite plane counts where ray meets its disc, and sky counts always.
@@ -157,8 +157,8 @@ type  #  Define pick's position, rank, report and walk, frame's placements, and 
       ##   Point hidden behind drawn disc is not either; see `pickAt`.
 
   Hider = object  ## Define one drawn disc cursor lies inside, as seen on screen.
-    depth: float  ## Along sight axis, from eye.
-    x, y, radius: float  ## Centre and radius in pixels.
+    depth: float  ## Measure depth along sight axis, from eye.
+    x, y, radius: float  ## Give centre and radius in pixels.
 
   Hiders = object  ## Define drawn discs under cursor, in fixed storage.
     ##   Fixed array rather than sequence: pick runs per pointer event, and sequence per
@@ -167,9 +167,9 @@ type  #  Define pick's position, rank, report and walk, frame's placements, and 
     count: int
 
   PickWalk = object  ## Define what one walk of scene under cursor found.
-    report: PickReport  ## Winner and its rivals, less whatever `hiders` given hid.
-    depth_best: float  ## Winner's depth along sight axis; `Inf` where nothing won.
-    hiders: Hiders  ## Drawn discs cursor lay inside, gathered as walk went.
+    report: PickReport  ## Report winner and its rivals, less whatever `hiders` given hid.
+    depth_best: float  ## Measure winner's depth along sight axis; `Inf` where nothing won.
+    hiders: Hiders  ## List drawn discs cursor lay inside, gathered as walk went.
 
   PlacementsWhole* = array[OBJECTS_MAX, Placement]  ## Define frame's placements, by handle.
     ##   Whole by its type: each handle below scene's bound has its entry, so walk to bound
@@ -186,13 +186,13 @@ type  #  Define pick's position, rank, report and walk, frame's placements, and 
     ##     no test of value at runtime selects it.
 
   AnchorZoom* = object  ## Define what zoom holds still, and whether it stands somewhere.
-    at*: Position  ## Point, about view origin, that keeps its pixel through zoom.
-    floor_reach*: float  ## How near wheel may come to `at`.
+    at*: Position  ## Place point, about view origin, that keeps its pixel through zoom.
+    floor_reach*: float  ## Bound how near wheel may come to `at`.
       ##   Point's is reach at which its depth fills frame (`depthFilling`): nearer shows
       ##     nothing more of it.
       ##   Line's and plane's is none: line is drawn at fixed width and plane at fixed extent,
       ##     never at radius, so neither has surface to stop at.
-    is_standing*: bool  ## Whether `at` is where point or line stands, not crossing of ray.
+    is_standing*: bool  ## Tell whether `at` is where point or line stands, not crossing of ray.
       ##   What stands somewhere has surface to stop at, so selection's wheel floors at it.
       ##     See `interaction.dollyAbout`.
       ##   Plane is crossing, met where ray happens to fall, so wheel stopped there would stop

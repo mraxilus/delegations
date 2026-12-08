@@ -29,18 +29,18 @@
 ##   scene -> storyboard -------------------------------------------
 ##   ```
 ##
-##   objects reads drawable quantities out of multivectors.
-##   mesh tessellates those quantities into vertices, into fixed storage.
-##   camera orbits, and assembles transforms from its RGA-derived frame.
-##   picking hit-tests scene objects in screen space, against same transforms.
-##   marker shapes selection or hover outline to object it marks, in same space.
-##   renderer owns OpenGL names and draws meshes.
-##   scene holds objects and catalogue of operations that derive new ones.
-##   selection holds which objects are picked, in order naming operation's operands.
-##   interaction tracks mouse drag from one object to another, and applies what they make.
-##   panel lays out widgets user edits scene through.
-##   storyboard scripts construction, one operation per exported frame.
-##   image encodes frame readback as PNG.
+##   `objects` reads drawable quantities out of multivectors.
+##   `mesh` tessellates those quantities into vertices, into fixed storage.
+##   `camera` orbits, and assembles transforms from its RGA-derived frame.
+##   `picking` hit-tests scene objects in screen space, against same transforms.
+##   `marker` shapes selection or hover outline to object it marks, in same space.
+##   `renderer` owns OpenGL names and draws meshes.
+##   `scene` holds objects and catalogue of operations that derive new ones.
+##   `selection` holds which objects are picked, in order naming operation's operands.
+##   `interaction` tracks mouse drag from one object to another, and applies what they make.
+##   `panel` lays out widgets user edits scene through.
+##   `storyboard` scripts construction, one operation per exported frame.
+##   `image` encodes frame readback as PNG.
 ##
 ## Render paths: this file is native desktop entry point; `src/browser/bridge.nim` is
 ## browser's.
@@ -137,7 +137,7 @@ const  #  Fix window's title, samples and size, font faces and their variables, 
   PIXELS_WIDTH* {.define: "visualiser.pixels_width".} = 1440
   PIXELS_HEIGHT* {.define: "visualiser.pixels_height".} = 900
   DIRECTORY_FONT_FACES* {.define: "visualiser.directory_font_faces".} = "../build/fonts"
-    ## Directory shipped font faces sit in, relative to binary rather than to any machine.
+    ## Name directory shipped font faces sit in, relative to binary rather than to any machine.
     ##   `tools/build.nim assets` fetches them there, each pinned by tag and digest, and
     ##   `binaries/` sits beside `build/` -- so binary and font faces move together and neither is
     ##   found by absolute path (Article X.8; CONTRIBUTOR.md, "System dependencies").
@@ -167,12 +167,12 @@ const  #  Fix window's title, samples and size, font faces and their variables, 
     ##   Ligatures it carries are drawn by page and not here: Dear ImGui shapes no text, so
     ##   `liga` and `calt` never fire. Letterforms are shared, ligatures are not.
   ENV_FONT* = "PGA_FONT"
-    ## Environment name carrying interface font face's location, where machine keeps its own.
-  ENV_FONT_MATH* = "PGA_FONT_MATH"  ## Environment name carrying operator font face's location.
-  ENV_FONT_SYMBOL* = "PGA_FONT_SYMBOL"  ## Environment name carrying symbol font face's location.
-  ENV_FONT_LABEL* = "PGA_FONT_LABEL"  ## Environment name carrying label font face's location.
-  ENV_FONT_TITLE* = "PGA_FONT_TITLE"  ## Environment name carrying title font face's location.
-  ENV_FONT_MONO* = "PGA_FONT_MONO"  ## Environment name carrying mono font face's location.
+    ## Name environment variable locating interface font face, where machine keeps its own.
+  ENV_FONT_MATH* = "PGA_FONT_MATH"  ## Name environment variable locating operator font face.
+  ENV_FONT_SYMBOL* = "PGA_FONT_SYMBOL"  ## Name environment variable locating symbol font face.
+  ENV_FONT_LABEL* = "PGA_FONT_LABEL"  ## Name environment variable locating label font face.
+  ENV_FONT_TITLE* = "PGA_FONT_TITLE"  ## Name environment variable locating title font face.
+  ENV_FONT_MONO* = "PGA_FONT_MONO"  ## Name environment variable locating mono font face.
   SIZE_FONT* = 16.0'f32
   PATH_EXPORT_DEFAULT* = "pga_visualiser.png"
 
@@ -230,7 +230,7 @@ const  #  Fix settling, preview ink, GIF timing, export bounds, arena capacities
       CAPACITY_ARENA_PROGRAM + 2 * CAPACITY_ARENA_FRAME +
       2 * sizeof(Meshes) + sizeof(Scene) + sizeof(History) + sizeof(Panel) +
       FRAMES_TIMING_MAX * sizeof(float32)
-    ## Sum every fixed-size reservation this binary makes.
+    ## Tally every fixed-size reservation this binary makes.
     ##   Program arena and both frame arenas at full capacity, in data segment regardless of
     ##   use; both mesh sets; object pool; undo timeline, `history.CAPACITY_HISTORY` whole
     ##   copies of that pool; panel's state; `--timings` buffer.
@@ -254,14 +254,14 @@ static:
     &"`{CAPACITY_ARENA_FRAME}` for `visualiser.capacity_arena_frame`."
 
 var  #  Hold state at module scope that outlives each frame: meshes, marks, pulse, history.
-  MESHES_SCENE: Meshes  ## Every scene object, excluding world furniture below.
+  MESHES_SCENE: Meshes  ## Hold every scene object, excluding world furniture below.
   MARKS_PICKED: array[OBJECTS_MAX, bool]  ## Mark each picked handle while meshes assemble.
     ##   Set and cleared around loops of `assembleMeshes`; see `selection.markOnto`.
-  MESHES_FURNITURE: Meshes  ## Lattices and world axes alone, drawn in own pass first.
+  MESHES_FURNITURE: Meshes  ## Hold lattices and world axes alone, drawn in own pass first.
     ##   Every object's translucent veil then blends over reference marks.
     ##   Thinner width (`mesh.WIDTH_LINE_FURNITURE`) is geometry, not draw setting; this
     ##     ordering needs pass.
-  CLOCK_PULSE: PulseClock  ## Each selected object's orientation-pulse phase, held across
+  CLOCK_PULSE: PulseClock  ## Track each selected object's orientation-pulse phase, held across
     ##   frames.
     ##   Module scope as `HISTORY_DESKTOP` is: too large for stack, outlives frames.
   HISTORY_DESKTOP: History  ## Undo/redo timeline of scene-content edits.
@@ -300,7 +300,7 @@ var
   ARENA_SCRATCH_EXPORT = initArena(SCRATCH_EXPORT.toOpenArray(0, CAPACITY_SCRATCH_EXPORT - 1))
     ## Carve export's buffers from `SCRATCH_EXPORT`, reset as each export begins.
 
-#  Pool PGA share, and values crossing boundary, over `share.SECONDS_SHARE` for panel, and
+#  Accumulate PGA share, and values crossing boundary, over `share.SECONDS_SHARE` for panel, and
 #    over whole `--timings` run.
 #    Filled from `sampler` and `boundary` in each frame's snapshot; see `renderFrame`.
 var
@@ -330,9 +330,9 @@ var
   PLACEMENTS_PREVIOUS = PLACEMENTS
     ## Hold frame before's placements, by handle, in frame arena that frame carved.
     ##   Readable until next turn reclaims it; read through `placementsPrevious`.
-  REVISION_PLACED = 0  ## Scene revision `PLACEMENTS` stand for; see `placeEdited`.
+  REVISION_PLACED = 0  ## Mark scene revision `PLACEMENTS` stand for; see `placeEdited`.
   REACH_SCENE = 0.0
-    ## Scene's reach from origin, measured from frame's placements, so far clip follows.
+    ## Hold scene's reach from origin, measured from frame's placements, so far clip follows.
     ##   Passed to each extent rather than kept in camera: `home` replaces camera value.
   REACH_NEAR = 0.0
     ## Reach to nearest drawn object ahead of eye; see `camera.scaleLocal`.
@@ -379,54 +379,54 @@ proc placeEdited(scene: Scene) =
 
 type  #  Define options of command line, and state of each scripted drive.
   Options = object  ## Define what command line asked of this run.
-    path_screenshot: string  ## Where one-shot export is written; empty for none.
-    path_storyboard: string  ## Directory scripted construction is written to; empty for none.
-    path_load_scene: string  ## Scene file to open instead of built-in demo; empty for none.
-    count_frames: int  ## Frames to draw before quitting; 0 to run until closed.
-    is_hidden: bool  ## Whether window is left unmapped.
-    is_timed: bool  ## Whether to record and report per-frame timing statistics.
-    is_novsync: bool  ## Whether to disable vsync from startup, for uncapped timing runs.
-    is_filled: bool  ## Whether to top scene up to capacity with synthetic objects.
+    path_screenshot: string  ## Locate where one-shot export is written; empty for none.
+    path_storyboard: string  ## Name directory scripted construction is written to; empty for none.
+    path_load_scene: string  ## Name scene file to open instead of built-in demo; empty for none.
+    count_frames: int  ## Count frames to draw before quitting; 0 to run until closed.
+    is_hidden: bool  ## Tell whether window is left unmapped.
+    is_timed: bool  ## Tell whether to record and report per-frame timing statistics.
+    is_novsync: bool  ## Tell whether to disable vsync from startup, for uncapped timing runs.
+    is_filled: bool  ## Tell whether to top scene up to capacity with synthetic objects.
       ##   For timing heaviest tessellation and draw load.
-    scale_demo: Option[ScaleOrrery]  ## Which size of orrery preset to open on, if any.
+    scale_demo: Option[ScaleOrrery]  ## Tell which size of orrery preset to open on, if any.
       ##   Instead of storyboard's seeds, through same `orrery.showOrrery` browser's demo buttons
       ##     load.
       ##   `Option`, not `bool` and size: "no demo" and "demo at default size" differ, and
       ##     sentinel size would put absence inside value's range.
-    is_tabs_listed: bool  ## Whether to print help's tab names and quit, drawing nothing.
+    is_tabs_listed: bool  ## Tell whether to print help's tab names and quit, drawing nothing.
       ##   Build driver reads them, so list of tabs has one home; see `help.HelpPath`.
-    is_drag_driven: bool  ## Whether to script construction drag through event queue.
+    is_drag_driven: bool  ## Tell whether to script construction drag through event queue.
       ##   Headless run then shows drag mid-gesture; see `driveDrag`.
-    is_key_driven: bool  ## Whether to script run of view keys through event queue.
+    is_key_driven: bool  ## Tell whether to script run of view keys through event queue.
       ##   Headless run then shows they reach view; see `driveKeys`.
-    is_select_driven: bool  ## Whether to script clicks picking one, two and three objects.
+    is_select_driven: bool  ## Tell whether to script clicks picking one, two and three objects.
       ##   Headless run then shows floating selection menu at each; see `driveSelect`.
-    is_undo_driven: bool  ## Whether to script construction, orbit away and undo.
+    is_undo_driven: bool  ## Tell whether to script construction, orbit away and undo.
       ##   Headless run then shows where undo leaves view; see `driveUndo`.
-    is_sky_driven: bool  ## Whether to script drag and click on bare sky.
+    is_sky_driven: bool  ## Tell whether to script drag and click on bare sky.
       ##   Headless run then shows press on it still reaches camera; see `driveSky`.
-    is_search_driven: bool  ## Whether to script `/` and typed label.
+    is_search_driven: bool  ## Tell whether to script `/` and typed label.
       ##   Headless run then shows search reaches objects list; see `driveSearch`.
-    is_menu_driven: bool  ## Whether to open top menu at startup, with no click.
+    is_menu_driven: bool  ## Tell whether to open top menu at startup, with no click.
       ##   Headless run has no pointer to press `☰` with, exactly as it has none for help's tabs.
       ##     Verdict then reads what menu laid out.
-    is_font_faces_driven: bool  ## Whether to ask each role's font face for every codepoint shown.
+    is_font_faces_driven: bool  ## Tell whether to ask each role's font face per codepoint shown.
       ##   Headless run then shows no text drawn falls to `.notdef`; see `shown`.
-    is_edit_driven: bool  ## Whether to open edit on object far out and save it unchanged.
+    is_edit_driven: bool  ## Tell whether to open edit on object far out and save it unchanged.
       ##   Headless run then shows what staging keeps of it; see `driveEdit`.
-    is_wheel_driven: bool  ## Whether to pick object, then turn wheel over menu pick opens.
+    is_wheel_driven: bool  ## Tell whether to pick object, then turn wheel over menu pick opens.
       ##   Headless run then shows where that wheel goes; see `driveWheel`.
-    is_escape_driven: bool  ## Whether to stand up all Escape sheds, then press it repeatedly.
+    is_escape_driven: bool  ## Tell whether to stand up all Escape sheds, then press it repeatedly.
       ##   Headless run then shows what each press shed; see `driveEscape`.
-    is_chords_driven: bool  ## Whether to hold keys under modifiers, and undo by key printed.
+    is_chords_driven: bool  ## Tell whether to hold keys under modifiers, and undo by key printed.
       ##   Headless run then shows what control, alt and layout do; see `driveChords`.
-    is_bulk_driven: bool  ## Whether to hide two objects from menu, undo, delete them, undo.
+    is_bulk_driven: bool  ## Tell whether to hide two objects from menu, undo, delete them, undo.
       ##   Headless run then shows each act takes one step of undo; see `driveBulk`.
-    is_fields_driven: bool  ## Whether to hand view section's two fields values past bounds.
+    is_fields_driven: bool  ## Tell whether to hand view section's two fields values past bounds.
       ##   Headless run then shows where each lands; see `driveFields`.
-    is_hover_driven: bool  ## Whether to pick under still pointer, then hold arrow key.
+    is_hover_driven: bool  ## Tell whether to pick under still pointer, then hold arrow key.
       ##   Headless run then shows when hover stands; see `driveHover`.
-    path_help_driven: Option[HelpPath]  ## Which help tab to open at startup, if any.
+    path_help_driven: Option[HelpPath]  ## Tell which help tab to open at startup, if any.
       ##   Headless run cannot click tab strip, so `--drive-help:<tab>` names one.
 
   KeyStep = object  ## Define one frame of scripted keyboard run; see `KEYS_DRIVEN`.
@@ -434,49 +434,49 @@ type  #  Define options of command line, and state of each scripted drive.
     ##     Held key moves camera on frames between press and release, and script sending
     ##       event every frame could never leave it held.
     pressed: Option[tuple[scancode: Scancode, keycode: uint32]]
-    is_down: bool  ## Whether this step presses key or lets go of it.
+    is_down: bool  ## Tell whether this step presses key or lets go of it.
 
   EscapeDrive = object  ## Define what `--drive-escape` carries between frames, for its verdict.
     seen: seq[string]
-      ## What stood before first press, then after each, as `LETTERS_STANDING` spells it.
+      ## Record what stood before first press, then after each, as `LETTERS_STANDING` spells it.
 
   ChordDrive = object  ## Define what `--drive-chords` carries between frames, for its verdict.
     eye_rest, eye_raised, eye_lowered, eye_alted: Position
-      ## Eye before space, after it, after control, and after W held under alt.
+      ## Record eye before space, after it, after control, and after W held under alt.
     count_added, count_undone, count_redone: int
-      ## Objects once one is added, then after undo and redo by key printed.
+      ## Count objects once one is added, then after undo and redo by key printed.
 
   MoreSeen = object  ## Define what `--drive-drag` found frame after letting go on `more…`.
-    is_picking: bool  ## Whether selection menu stood with its operation picker open.
-    corner: array[2, cfloat]  ## Where that menu sat, by corner pointer placed it from.
-    cursor: ScreenPosition  ## Where pointer let go.
+    is_picking: bool  ## Tell whether selection menu stood with its operation picker open.
+    corner: array[2, cfloat]  ## Locate where that menu sat, by corner pointer placed it from.
+    cursor: ScreenPosition  ## Locate where pointer let go.
 
   BulkDrive = object  ## Define what `--drive-bulk` reads between frames, for its verdict.
-    picked: Option[array[2, int]]  ## Two objects it hides, then deletes.
+    picked: Option[array[2, int]]  ## Name two objects it hides, then deletes.
     shown_hidden, shown_undone: array[2, bool]
-      ## Whether each was shown after hide, and after one undo of it.
+      ## Tell whether each was shown after hide, and after one undo of it.
     alive_deleted, alive_undone: array[2, bool]
-      ## Whether each stood after delete, and after one undo of it.
+      ## Tell whether each stood after delete, and after one undo of it.
 
   FieldsDrive = object  ## Define what `--drive-fields` reads, for its verdict.
-    is_run: bool  ## Whether it handed fields their values.
-    degrees_wide, degrees_narrow: float  ## Field of view after 200, and after 1.
-    distance_zero, distance_below: float  ## Distance after 0, and after -5.
+    is_run: bool  ## Tell whether it handed fields their values.
+    degrees_wide, degrees_narrow: float  ## Measure field of view after 200, and after 1.
+    distance_zero, distance_below: float  ## Measure distance after 0, and after -5.
 
   HoverDrive = object  ## Define what `--drive-hover` reads between frames, for its verdict.
-    is_eased: bool  ## Whether pick's ease was seen under way.
-    picked: Option[int]  ## Object keyboard picked, once its ease arrived.
+    is_eased: bool  ## Tell whether pick's ease was seen under way.
+    picked: Option[int]  ## Name object keyboard picked, once its ease arrived.
     hovered_eased: Option[int]  ## Hover then, under pointer that never moved.
-    frame_held: Option[int]  ## Frame arrow key went down.
-    frames_lit: int  ## Frames hover stood while arrow was held.
+    frame_held: Option[int]  ## Mark frame arrow key went down.
+    frames_lit: int  ## Count frames hover stood while arrow was held.
     hovered_after: Option[int]  ## Hover once move ended.
 
   WheelDrive = object  ## Define what `--drive-wheel` carries between frames, for its verdict.
-    handle: Option[int]  ## Object it picks; none until found by label.
-    is_eased: bool  ## Whether pick's ease was seen under way.
-    frame_menu: Option[int]  ## Frame pointer moved onto menu, once that ease arrived.
-    camera_before: Camera  ## Camera as wheel found it.
-    is_over_menu: bool  ## Whether Dear ImGui read pointer over menu as wheel turned.
+    handle: Option[int]  ## Name object it picks; none until found by label.
+    is_eased: bool  ## Tell whether pick's ease was seen under way.
+    frame_menu: Option[int]  ## Mark frame pointer moved onto menu, once that ease arrived.
+    camera_before: Camera  ## Remember camera as wheel found it.
+    is_over_menu: bool  ## Tell whether Dear ImGui read pointer over menu as wheel turned.
 
 
 func toScaleOrrery(value: string): Option[ScaleOrrery] =
@@ -1686,7 +1686,7 @@ proc handleEvent(
 proc reportTimings(milliseconds: var openArray[float32]) =
   ## Print frame-time statistics over completed `--timings` run.
   ##   Mean and deviation hide stutter percentile catches.
-  ##     Rare slow frame among fast ones reports fine mean, so tail past p95 answers "does
+  ##     Rare slow frame among fast ones reports fine mean, so tail past `p95` answers "does
   ##     this stutter".
   let count = len(milliseconds)
   var total = 0.0
@@ -1726,7 +1726,7 @@ proc driveDrag(
   width, height, count_drawn: int;
   scale: DrawExtent;
 ) =
-  ## Script right-button construction drag from first object onto second and out onto `more…`.
+  ## Drive right-button construction drag from first object onto second and out onto `more…`.
   ##   One step per frame, so headless run shows choice menu open and where its way out
   ##   lands; for `--drive-drag`.
   ##   Every step is posted to SDL's queue rather than handed to `handleEvent`.
@@ -1818,7 +1818,7 @@ const KEYS_DRIVEN = [
   stepKey(Scancode.Equals, uint32(ord('='))), stepHold(),
   stepKey(Scancode.Equals, uint32(ord('=')), is_down = false),
   stepKey(Scancode.Tab, 9'u32),  # Tab is ASCII horizontal tab.
-]  ## Script one keyboard step per frame for `--drive-keys`.
+]  ## Schedule one keyboard step per frame for `--drive-keys`.
   ##   Walk focus, select, hold movement key, hold it hastened, orbit and dolly.
   ##   Touches every kind of binding, so one run says whether Dear ImGui's navigation has
   ##   swallowed lot.
@@ -1846,7 +1846,7 @@ proc driveKeys(count_drawn: int) =
 
 
 const TEXT_SEARCH_DRIVEN = "ground"
-  ## Label `--drive-search` types, which opening scene holds once and no kind word holds.
+  ## Spell label `--drive-search` types, which opening scene holds once and no kind word holds.
 
 
 proc driveSearch(window: Window, panel: var Panel, scene: Scene, count_drawn: int) =
@@ -1885,8 +1885,8 @@ const  #  Fix place, radius and label of object `--drive-edit` edits.
   PLACE_EDIT_DRIVEN = Position(x: 698390.5003793767, y: -953804.3278982069, z: -2043454.9154813075)
     ## Place `--drive-edit` edits: two million units out, as demo's HD 222237 b stands.
     ##   `float32` steps eighth of unit there.
-  RADIUS_EDIT_DRIVEN = 4.2635e-5  ## Radius it carries, as demo's earth does; `float32` rounds it.
-  LABEL_EDIT_DRIVEN = "far"  ## Label it carries, for verdict to find it by.
+  RADIUS_EDIT_DRIVEN = 4.2635e-5  ## Give it radius demo's earth carries; `float32` rounds it.
+  LABEL_EDIT_DRIVEN = "far"  ## Spell label it carries, for verdict to find it by.
 
 
 proc driveEdit(panel: var Panel, scene: var Scene, camera: Camera, count_drawn: int, now: float) =
@@ -1912,7 +1912,7 @@ proc driveEdit(panel: var Panel, scene: var Scene, camera: Camera, count_drawn: 
 proc driveSelect(
   window: Window; scene: Scene; camera: Camera; width, height, count_drawn: int; scale: DrawExtent
 ) =
-  ## Script click, then two shift-clicks, on first three objects, then drag off menu's object.
+  ## Drive click, then two shift-clicks, on first three objects, then drag off menu's object.
   ##   Headless run then shows floating selection menu at each size and proves it does not
   ##   swallow next drag; for `--drive-select`.
   ##   Clicks with button that reveals menu, read from `isMenuRevealedOn`.
@@ -1975,8 +1975,8 @@ proc driveSelect(
 
 
 const  #  Fix label, notches and inset that `--drive-wheel` uses.
-  LABEL_WHEEL_DRIVEN = "b"  ## Label of object `--drive-wheel` picks, as page's `wheel.ts` does.
-  NOTCHES_WHEEL_DRIVEN = 3  ## Notches in `--drive-wheel` turns over menu, as page's drive does.
+  LABEL_WHEEL_DRIVEN = "b"  ## Spell label of object `--drive-wheel` picks, as `wheel.ts` does.
+  NOTCHES_WHEEL_DRIVEN = 3  ## Count notches `--drive-wheel` turns over menu, as page's drive does.
   PIXELS_INSIDE_MENU = 12.0'f32
     ## Aim this far inside menu's top-left corner, past its border and onto its first button.
 
@@ -2095,7 +2095,7 @@ proc driveBulk(
 
 
 proc driveFields(drive: var FieldsDrive; panel: var Panel; camera: var Camera; count_drawn: int) =
-  ## Hand view section's field of view and distance values past their bounds,
+  ## Feed view section's field of view and distance values past their bounds,
   ##   for `--drive-fields`.
   ##   Through panel's own `commitFieldOfView` and `commitDistance`, as fields call them:
   ##     headless run types into no Dear ImGui field, as `--drive-edit` presses no button.
@@ -2135,7 +2135,7 @@ proc pushKey(scancode: Scancode; keycode: uint32; modifiers: uint16; is_down: bo
 proc driveHover(
   drive: var HoverDrive; window: Window; panel: Panel; interaction: Interaction; count_drawn: int
 ) =
-  ## Rest pointer at middle of view, pick by keyboard, hold right arrow, then let go,
+  ## Place pointer at middle of view, pick by keyboard, hold right arrow, then let go,
   ##   for `--drive-hover`.
   ##   Keyboard pick carries its object to middle, under pointer that never moves, so hover
   ##     must follow ease there.
@@ -2182,7 +2182,7 @@ const KEYS_UNDO_DRIVEN = [
   (Scancode.Up, uint32(1073741906), 0'u16, false),
   (Scancode.Z, uint32(ord('z')), MODIFIER_CONTROL, true),  # Undo under test.
   (Scancode.Z, uint32(ord('z')), MODIFIER_CONTROL, false),
-]  ## Script keys `--drive-undo` sends after construction lands.
+]  ## List keys `--drive-undo` sends after construction lands.
   ##   Orbit and rise, held frame each, far enough that view left there cannot be mistaken
   ##   for one construction was made from, then undo.
   ##   Scancode, keycode, modifiers, down or up.
@@ -2190,7 +2190,7 @@ const KEYS_UNDO_DRIVEN = [
   ##   restores view and still-held key takes it away again.
 
 proc driveUndo(scene: Scene; camera: Camera; width, height, count_drawn: int; scale: DrawExtent) =
-  ## Script construction drag onto second object, orbit well away, then undo, one step per frame.
+  ## Drive construction drag onto second object, orbit well away, then undo, one step per frame.
   ##   For `--drive-undo`.
   ##   Point is view: undo puts camera back where construction was made from, and only way
   ##   to see that through key wiring, panel and tween is to look at frames.
@@ -2263,7 +2263,7 @@ proc positionOverSky(
 
 
 proc driveSky(scene: var Scene; camera: Camera; width, height, count_drawn: int; now: float) =
-  ## Script left drag across bare sky, then plain click on it, one step per frame.
+  ## Drive left drag across bare sky, then plain click on it, one step per frame.
   ##   For `--drive-sky`.
   ##   Guards one regression pickable horizon plane could cause.
   ##     Drawn as dome over every direction, it is hovered wherever nothing else is, and
@@ -2324,7 +2324,7 @@ const  #  Fix what `--drive-escape` and `--drive-chords` stand up, hold and send
     ##   Help, top menu, gesture, edit, selection menu (P for its pop-up), selection: as page's
     ##   `escape.ts` spells it, so both runs report one sequence.
   LABEL_ESCAPE_DRAGGED = "o"
-    ## Label of object `--drive-escape` drags from: origin, which opening view centres.
+    ## Spell label of object `--drive-escape` drags from: origin, which opening view centres.
   FRAMES_HELD_CHORDS = 60
     ## Hold each key `--drive-chords` holds this many frames, from rest.
     ##   Half second at `SECONDS_FRAME_DRIVEN`, as page's `keys.ts` holds.
@@ -3183,7 +3183,7 @@ proc runStoryboard(
     dims_gif = (0, 0)
     count_frames_gif = 0
     clock = 0.0
-    are_dimmed: array[OBJECTS_MAX, bool]  #  Every handle starts un-dimmed.
+    are_dimmed: array[OBJECTS_MAX, bool]  #  Start every handle un-dimmed.
       #    Right for seeds-only frame captured below.
 
   template renderAt(now: float): (int, int) =

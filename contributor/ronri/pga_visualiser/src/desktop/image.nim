@@ -38,10 +38,10 @@ const HEADER_ZLIB = "<zlib.h>"  ## Name header compression and checksum are impo
 #   Every binary importing this module then links it, tests included.
 {.passL: "-lz".}
 
-type  #  Mirror integer types of zlib.
-  Byte = uint8  ## Mirror `Bytef`.
-  Ulong = culong  ## Mirror `uLong` and `uLongf`.
-  Uint = cuint  ## Mirror `uInt`.
+type  #  Define mirrors of integer types of zlib.
+  Byte = uint8  ## Define mirror of `Bytef`.
+  Ulong = culong  ## Define mirror of `uLong` and `uLongf`.
+  Uint = cuint  ## Define mirror of `uInt`.
 
 # Import zlib entry points one to one; see zlib manual for each.
 # Mark every binding `sideEffect`.

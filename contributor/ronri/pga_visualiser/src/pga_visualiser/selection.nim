@@ -24,9 +24,10 @@ import ./[marker, scene]
 
 type  #  Define picked handles, and clock of each selected object's pulse.
   Selection* = object  ## Define handles picked, in order they were picked.
-    handles: array[OBJECTS_MAX, int]  ## Picked handles, oldest pick first; first `count` are live.
-    count: int  ## Handles picked so far, <= OBJECTS_MAX.
-    count_changes: int  ## How many times membership or order has changed; see `revision`.
+    handles: array[OBJECTS_MAX, int]  ## List picked handles, oldest pick first.
+      ##   First `count` are live.
+    count: int  ## Count handles picked so far, <= `OBJECTS_MAX`.
+    count_changes: int  ## Count how many times membership or order has changed; see `revision`.
 
   PulseClock* = object  ## Define each selected object's orientation pulse between frames.
     ##   Travel in screen pixels per handle, integrated and reduced, not position computed from
@@ -54,9 +55,9 @@ type  #  Define picked handles, and clock of each selected object's pulse.
     ##     `arena.nim` is desktop-only in any case.
     ##   Here rather than `marker.nim` because indexed by *handle*, over exactly selected set,
     ##     which is view of scene this module already is.
-    travels: array[OBJECTS_MAX, float]  ## Each handle's travel along its marker's outline.
+    travels: array[OBJECTS_MAX, float]  ## Track each handle's travel along its marker's outline.
       ##   In screen pixels from outline's anchor, always reduced below one lap.
-    seconds_last: Option[float]  ## Clock reading `tick` last saw, for step between frames.
+    seconds_last: Option[float]  ## Record clock reading `tick` last saw, for step between frames.
 
 
 

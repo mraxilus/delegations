@@ -43,7 +43,7 @@ const  #  Fix floor and fast mark of frame rate, and spans of history and exceed
     ## Bound how many recent frame times each front-end's plot keeps: `SECONDS_HISTORY` at floor.
     ##   Machine faster than floor fills it in less time.
   SECONDS_EXCEEDANCE = 17.0
-    ## Span page's exceedance curve summarises.
+    ## Set span page's exceedance curve summarises, in seconds.
     ##   Long enough to hold stall, short enough that one ages out again rather than flattening
     ##   curve for minute.
   FRAMES_EXCEEDANCE* = int(SECONDS_EXCEEDANCE * RATE_FRAME_LEAST)
@@ -55,15 +55,15 @@ const  #  Fix floor and fast mark of frame rate, and spans of history and exceed
 
 type  #  Define side of boundary, and record frame carries to next one.
   Side* {.pure.} = enum  ## Define which side of boundary stretch of work sat on.
-    Placing,  ## Working out where geometry is: algebra, and little that rides along.
-    Emitting  ## Turning places into vertices: `mesh`, which cannot reach algebra.
+    Placing,  ## Mark working out where geometry is: algebra, and little that rides along.
+    Emitting  ## Mark turning places into vertices: `mesh`, which cannot reach algebra.
 
   FrameRecord* = object
     ## Define what frame measured that *next* frame reports.
     ##   Only for work outside frame's own build.
     ##   On browser, hover picking runs from event handlers, so no bracket inside
     ##   `nimBuildFrame` sees it; measured where it happens.
-    ms_hover_pick*: float  ## What picking under cursor cost since last frame.
+    ms_hover_pick*: float  ## Measure what picking under cursor cost since last frame.
 
 
 
@@ -78,7 +78,7 @@ var  #  Hold cost of each side, and records of this frame and last.
 
   RECORDS_FRAME: array[2, FrameRecord]
     ## Hold this frame's record and last frame's, turned over per frame.
-  INDEX_RECORD_CURRENT = 0  ## Point at record this frame writes.
+  INDEX_RECORD_CURRENT = 0  ## Locate record this frame writes.
 
 proc openFrameTimings*() =
   ## Begin frame: forget both sides' totals, and turn record pair over.

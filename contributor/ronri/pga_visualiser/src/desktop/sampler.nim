@@ -4,8 +4,8 @@
 ##   Wait in vsync or in event poll spends no CPU, so it is never sampled.
 ##   `timer_create` on `CLOCK_THREAD_CPUTIME_ID`, delivering `SIGPROF` to that thread alone
 ##   (`SIGEV_THREAD_ID`), which is Linux's own.
-##     macOS would need `setitimer(ITIMER_PROF)`, and Windows has no `SIGPROF`; sampler is
-##     unavailable there, and panel says so.
+##     On macOS sampler would need `setitimer(ITIMER_PROF)`, and Windows has no `SIGPROF`;
+##     sampler is unavailable there, and panel says so.
 ## Handler walks Nim's own frames (`getFrame`), which build keeps only where stack traces are on.
 ##   Debug build `tools/build.nim desktop` makes keeps them; release build does not, and
 ##   sampler is then unavailable rather than wrong.
