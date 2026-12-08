@@ -3777,6 +3777,7 @@ ni'o **le liste be lo se zukte cu se kalri sepi'o `/` to le vomoi pixra toi**
   .i le liste cu sisku lo valsi .e lo batke .e lo se zukte pe le se ciska
       Verified by `browser/suite_editor.nim`.
   .i va'o lo nu le liste cu cmalu kei no linji cu cmalu Verified by `browser/suite_editor.nim`.
+  .i le sinxa po'u `⏎` cu du `U+23CE` noi `Commit Mono` cu vasru ke'a
 
 ni'o **le se sisku cu mapti pa valsi sepi'o ro lerfu be ri ta'i le porsi .a le glico valsi .a le
     smuni to `#1245` toi** Verified by `suites/test_search.nim`.
@@ -3860,7 +3861,6 @@ ni'o **ro linji cu jarco pa selci'a ja'i le klesi be vo'a to `#1256` toi**
   .i ca lo nu no da cu se cuxna kei pa culno stuzi cu jarco le sinxa po'o va'o lo nu le linji be
       le sumti be ri cu jarco le mulno cmene Verified by `browser/suite_editor.nim`.
   .i ro sinxa po'o cu jorne mu'u `see ●● ○ x3 conditions` Verified by `suites/test_editor.nim`.
-  .i pa bridi cu jarco pa cmene be ro stuzi va'o lo nu ri mapti le linji be vo'a po'o
   .i va'o lo nu no cmene cu mapti kei le bridi cu jarco le sinxa po'o mu'u `see ●●○`
   .i zo pu .a zo ca .a zo ba poi tcita no sumti cu jarco le temci poi le smuni be ri cu cmene ke'a
   .i le sumti be pa cmavo be `BAI` cu jarco le stuzi poi le smuni be le cmavo cu cmene ke'a
