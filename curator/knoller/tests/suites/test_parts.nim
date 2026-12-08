@@ -1,9 +1,9 @@
 ## Hold each part finding of each rule gives (#1127): column and span where its check knows
-##   where it stands, value its rule asks for, and help, what reader does; part check does not
-##   know stays empty (ruling D3 of #1002, option `a`). Each rule takes source that breaks it,
-##   run through its own check, and each finding of rule there holds its parts in order.
+##     where it stands, value its rule asks for, and help, what reader does; part check does not
+##     know stays empty (ruling D3 of #1002, option `a`). Each rule takes source that breaks it,
+##     run through its own check, and each finding of rule there holds its parts in order.
 ##   Case held: of 143 calls of `initReport`, 3 gave value, none gave column or span, and 3 gave
-##     help, so terminal form showed neither marker nor `expect` of most findings.
+##       help, so terminal form showed neither marker nor `expect` of most findings.
 
 {.experimental: "strictFuncs".}
 
@@ -476,8 +476,8 @@ suite "Parts":
 
   test "each rule gives each part its check knows, so no part drops unseen (#1127)":
     # Domain: every rule. Case over every rule builds `found`, so rule added without source that
-    #   breaks it fails to compile, and each rule but one whose finding other rule names gives
-    #   finding there, each with help; part check does not know stays empty, never in range.
+    #     breaks it fails to compile, and each rule but one whose finding other rule names gives
+    #     finding there, each with help; part check does not know stays empty, never in range.
     for rule in Rule:
       let found = rule.found
       check (found.len > 0) == (rule notin RULES_WITHOUT_FINDING)

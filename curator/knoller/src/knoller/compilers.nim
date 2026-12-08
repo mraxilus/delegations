@@ -3,39 +3,39 @@
 ##   over files of two pins would read one of them with wrong compiler. Resolution removes
 ##   that: PATH when it already serves, else cache, else fetch.
 ##   Compiler is what `nim --version` says (`compilerAt`), never `NimVersion` caller was built
-##     with: prebuilt binary and newer `nim` on PATH would otherwise disagree silently.
+##       with: prebuilt binary and newer `nim` on PATH would otherwise disagree silently.
 ##
 ##   Cache is `$KNOLLER_NIM_DIR`, else `~/.cache/knoller/nim/<pin>`, beside Nim's own
-##     `~/.cache/nim`. Knoller owns it, and koch and `.claude/hooks.sh` use it too, so machine
-##     holds one toolchain for each pin whichever tool asked first. Never inside checkout: audit
-##     reads untracked files, so toolchain there would be audited.
+##       `~/.cache/nim`. Knoller owns it, and koch and `.claude/hooks.sh` use it too, so machine
+##       holds one toolchain for each pin whichever tool asked first. Never inside checkout: audit
+##       reads untracked files, so toolchain there would be audited.
 ##   Release on platform nim-lang.org publishes arrives as tarball, in seconds. Commit, and
-##     platform publishing none, is built from source, in minutes, by recipe `check.yml`
-##     already ran, so it is proven rather than new.
+##       platform publishing none, is built from source, in minutes, by recipe `check.yml`
+##       already ran, so it is proven rather than new.
 ##   Fetched compiler is asked what it is before it is trusted: wrong tarball is not
-##     toolchain, and half-built tree carries bootstrap `bin/nim` answering with another
-##     commit entirely. Build therefore lands beside destination and moves in once finished.
+##       toolchain, and half-built tree carries bootstrap `bin/nim` answering with another
+##       commit entirely. Build therefore lands beside destination and moves in once finished.
 ##   Caller holds one `Toolchains`, which resolves each pin once however many files or projects
-##     share it, and holds failure too, so pin nothing serves costs one try. Suites of koch,
-##     semantic pass of audit and prover of each pin (`proofs.nim`) all read it.
+##       share it, and holds failure too, so pin nothing serves costs one try. Suites of koch,
+##       semantic pass of audit and prover of each pin (`proofs.nim`) all read it.
 ##   Everything resolution prints goes to stderr: its own line, and output of curl, tar, git and
-##     build, streamed line by line (`runAside`). Stdout of caller holds its own product alone,
-##     such as report of `koch fix`.
+##       build, streamed line by line (`runAside`). Stdout of caller holds its own product alone,
+##       such as report of `koch fix`.
 ##     Rejected: runner of `curator/audit`, which streams to stdout, since output of verb it
-##       runs is that verb's product.
+##         runs is that verb's product.
 ##
 ##   Rejected: directory developer populates by hand, which leaves defect for anyone who has
-##     not; `choosenim` layout, second convention to maintain that cannot serve commit pin.
+##       not; `choosenim` layout, second convention to maintain that cannot serve commit pin.
 ##   Cost: caller reaches network and may build compiler, once per pin, cached after.
 ##   Cost: tarball is checked against digest nim-lang.org publishes beside it, which is served
-##     by same host over same TLS, so it catches truncated, mirrored or swapped file and not
-##     compromised nim-lang.org. Signature would answer that and none is published: no `.asc`
-##     exists for these tarballs, read rather than assumed. `<url>.sha256` is exactly
-##     `sha256sum` output, for every release checked.
+##       by same host over same TLS, so it catches truncated, mirrored or swapped file and not
+##       compromised nim-lang.org. Signature would answer that and none is published: no `.asc`
+##       exists for these tarballs, read rather than assumed. `<url>.sha256` is exactly
+##       `sha256sum` output, for every release checked.
 ##   Cost: cached toolchain is few hundred megabytes and nothing prunes them.
 ##   Cost: on Windows nothing is fetched or built, since nim-lang.org publishes no tarball for it
-##     and build needs `sh`; pin is served from PATH or cache alone there, and one line on
-##     stderr names both places, so pin nothing serves warns as it does elsewhere.
+##       and build needs `sh`; pin is served from PATH or cache alone there, and one line on
+##       stderr names both places, so pin nothing serves warns as it does elsewhere.
 
 {.experimental: "strictFuncs".}
 
@@ -87,7 +87,7 @@ proc compilerAt(path_nim: string): Compiler =
   ##   Commit comes from `git hash:` line, which release tarballs carry as well as builds
   ##   made from source, so commit pin is checkable either way.
   ##   Absent compiler is empty record on Windows too, where no shell stands between, so start
-  ##     raises rather than exits 127 as `sh` does.
+  ##       raises rather than exits 127 as `sh` does.
   let (output, code) =
     try: execCmdEx(path_nim.quoteShell & " --version")
     except OSError: ("", 1)
@@ -171,7 +171,7 @@ proc digest*(path: string): string =
 
 proc runAside(directory, program: string; arguments: openArray[string]): int =
   ## Run program with arguments in directory, its stdout and stderr streamed to stderr line by
-  ##   line; return exit code.
+  ##     line; return exit code.
   let process = startProcess(
     program,
     args = arguments,
@@ -271,13 +271,13 @@ proc initToolchains*(
   root: string = rootCache(getEnv(KEY_CACHE)), running = none(Compiler)
 ): Toolchains =
   ## Construct toolchains of none resolved yet, under cache `root`; compiler on PATH is read
-  ##   where first pin asks, unless `running` names it.
+  ##     where first pin asks, unless `running` names it.
   Toolchains(root: root, running: running)
 
 
 proc binFor*(toolchains: var Toolchains, pin: string): Option[string] =
   ## Read `bin` of toolchain serving pin, resolving it on first ask alone: `some("")` names PATH,
-  ##   `none` failure, which no later ask tries again.
+  ##     `none` failure, which no later ask tries again.
   if pin notin toolchains.bins:
     if toolchains.running.isNone: toolchains.running = some(compilerRunning())
     toolchains.bins[pin] = resolve(pin, toolchains.running.get, toolchains.root)

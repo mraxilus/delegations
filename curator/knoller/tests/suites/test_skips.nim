@@ -1,8 +1,11 @@
-## Hold that each gap of coverage shows in run (Article IX.9), as Architect ruled on rule 17 of
-##   #443: skip gives its reason after it, on comment line right above it at its indent, or in echo
-##   of text there. Gap inside test that runs, and test under bare `when`, report too; each stays
-##   for hand, since no text gives reason. Bare `when` around whole suite configures suite, so
-##   test under it passes (ruling `D3 a` of #980).
+## Hold that each gap of coverage shows in run (Article IX.9), as Architect ruled on rule 17
+##     of #443.
+##   Skip gives its reason after it, on comment line right above it at its indent, or in echo of
+##       text there.
+##   Gap inside test that runs, and test under bare `when`, report too; each stays for hand, since
+##       no text gives reason.
+##   Bare `when` around whole suite configures suite, so test under it passes (ruling `D3 a` of
+##       #980).
 
 {.experimental: "strictFuncs".}
 
@@ -21,23 +24,23 @@ const  #  TODO: Document.
     "        check ^𝐦 =~ 𝐦 div sqrtAnti(𝐦 ∘ 𝐦)  # 2.89b\n\n" &
     "    when IS_CONFORMAL: skip()\n"
     ## Quote lines 322 to 331 of `tests/suites.nim` of PGA library at `3d9696e`: skip under
-    ##   configuration that gives no reason.
+    ##     configuration that gives no reason.
   GAP =
     "  test \"Equation 2.68-70\":\n    for 𝐦, 𝐧, _ in sampleMultivectors():\n" &
     "      when IS_CONFORMAL:\n        check ∙𝐦 ∧ ∙𝐧 =~ ∙(𝐦 ∧ 𝐧)  # 2.70a\n" &
     "        # TODO: Find out how other parts should distribute (2.70b/c/d).\n"
     ## Quote lines 271 to 288 of `tests/suites.nim` at `3d9696e`, rigid branch and first checks of
-    ##   conformal branch cut: test runs, so its TODO is gap that run never shows.
+    ##     conformal branch cut: test runs, so its TODO is gap that run never shows.
   EQUATION_445 =
     "  test \"Equation 4.45\":\n    skip()\n    # when IS_RIGID: skip()\n" &
     "    # when IS_CONFORMAL:\n    #   for 𝐦, 𝐧, 𝐨 in sampleMultivectors():\n" &
     "    #     echo &\"{𝐦=}, {|⊘𝐦=}, {sqrt(𝐦 ∘ 𝐦)=}\"\n" &
     "    #     check |⊘𝐦 =~ sqrt(𝐦 ∘ 𝐦)\n"
     ## Quote lines 431 to 437 of `tests/suites.nim` at `3d9696e`: skip in every configuration, its
-    ##   law commented out below it.
+    ##     law commented out below it.
   PLACEHOLDER = "  test \"TODO: Add remaining chapter 2 tests\":\n    skip()\n"
     ## Quote lines 419 and 420 of `tests/suites.nim` at `3d9696e`: placeholder whose name gives
-    ##   reason.
+    ##     reason.
   PATH = "tests/suites.nim"  ## Name path under `tests` of package, where library holds its suite.
   NIMBLE = "pga.nimble"  ## Name nimble file of package, at its root.
   HELP_SKIP = "; help: give the reason of the skip in a comment on its line, or on the line " &

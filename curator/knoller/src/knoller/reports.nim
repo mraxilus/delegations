@@ -1,55 +1,55 @@
 ## Define report every fixer and check of knoller emits, and fix record every fixer returns.
 ##   Report names rule rewritten or broken, at path and line; finding of check carries its
-##     message too, ending with echoed value (Article IV.4). Caller renders both:
+##       message too, ending with echoed value (Article IV.4). Caller renders both:
 ##     `curator/audit` cites article of each rule, so `koch fix` prints `path:line: <rule>
 ##     (<article>) fixed`.
 ##   Message reads `<sentence>; got <value>.`, or `<sentence>.`, and names no article, since
-##     knoller runs on any repository; caller cites article where sentence ends (`toFinding` of
-##     `curator/audit`), and command line names rule by id.
+##       knoller runs on any repository; caller cites article where sentence ends (`toFinding` of
+##       `curator/audit`), and command line names rule by id.
 ##   Fixer that inserts or deletes lines records input line each output line came from, and
-##     `chain` traces every later report through it. So each report names line of source as
-##     given, whatever fixers ran before; fixer keeping its lines records nothing.
+##       `chain` traces every later report through it. So each report names line of source as
+##       given, whatever fixers ran before; fixer keeping its lines records nothing.
 ##   Widener is fixer whose rewrite may widen its line past `LINE_MAX`: off held line it
-##     rewrites freely, and wrapping that runs after it breaks line; on held line it keeps
-##     width guard, i.e. refuses rewrite that makes narrow line wide. Held lines are sorted
-##     `seq`, never set or table, so every reading of them runs in one order.
+##       rewrites freely, and wrapping that runs after it breaks line; on held line it keeps
+##       width guard, i.e. refuses rewrite that makes narrow line wide. Held lines are sorted
+##       `seq`, never set or table, so every reading of them runs in one order.
 ##   Prover step's rewrite stands only where parser of code's compiler proves it (`Proofs`):
-##     step reads answer for source it sees, and where none is held, writes nothing and asks
-##     (`Fix.asked`). Caller runs compiler on what is asked and runs chain again, so chain stays
-##     pure, and same answers give same output.
+##       step reads answer for source it sees, and where none is held, writes nothing and asks
+##       (`Fix.asked`). Caller runs compiler on what is asked and runs chain again, so chain stays
+##       pure, and same answers give same output.
 ##   Dialect of Nim file, module, script or package, decides which idiom checks and fixers it
-##     takes; `idioms.nim` and `chain.nim` both read it, so it stands here, below both.
+##       takes; `idioms.nim` and `chain.nim` both read it, so it stands here, below both.
 ##   Path fixer reads is `/` separated: repository-relative from `koch`, absolute from command
-##     line on every platform (`command.toAbsolute`). Rule reading layout from it reads test file,
-##     stub and umbrella here alone, each from names of path below folder of its package
-##     (`partPackage`), so each meaning is written once.
+##       line on every platform (`command.toAbsolute`). Rule reading layout from it reads test file,
+##       stub and umbrella here alone, each from names of path below folder of its package
+##       (`partPackage`), so each meaning is written once.
 ##   Folder of nearest nimble file is root of package (#886): test file lies below `tests`
-##     of root (`partTests`), and umbrella is `src/<name>.nim` beside `<name>.nimble`, whatever
-##     folder holds both (`isUmbrella`).
+##       of root (`partTests`), and umbrella is `src/<name>.nim` beside `<name>.nimble`, whatever
+##       folder holds both (`isUmbrella`).
 ##   Caller names nimble file nearest each file, written as its path is, empty where none stands
-##     above (`nimble`); placed fixer takes it (`Placed`), as prover step takes answers. Lookup
-##     reads file system, so caller makes it, and every rule here stays pure.
+##       above (`nimble`); placed fixer takes it (`Placed`), as prover step takes answers. Lookup
+##       reads file system, so caller makes it, and every rule here stays pure.
 ##   Caller names constants other modules of package export, too (`constants`), and reading
-##     fixer takes them (`Reader`): rule reads one file, and caller reads its package.
+##       fixer takes them (`Reader`): rule reads one file, and caller reads its package.
 ##   Stub is read as testament reads category (#443), i.e. directory directly under `tests` of
-##     package, whose tests are files `t*.nim` at any depth (`isTestFile`, `processCategory` of
-##     `testament/categories.nim`): file there is stub where its source opens with testament
-##     header, and suite module, which opens with none, stays suite. Stub `test_*` directly
-##     under `tests` holds with header or without, so its missing header stays finding. So
-##     `isStub` takes source beside path, and each caller passes source it holds.
+##       package, whose tests are files `t*.nim` at any depth (`isTestFile`, `processCategory` of
+##       `testament/categories.nim`): file there is stub where its source opens with testament
+##       header, and suite module, which opens with none, stays suite. Stub `test_*` directly
+##       under `tests` holds with header or without, so its missing header stays finding. So
+##       `isStub` takes source beside path, and each caller passes source it holds.
 ##   Rejected: path alone, which reads each suite module of category as stub, so missing header
-##     and profiler import would report on each, e.g. `tests/suites/test_names.nim`; header
-##     test at each caller, which writes category rule three times.
+##       and profiler import would report on each, e.g. `tests/suites/test_names.nim`; header
+##       test at each caller, which writes category rule three times.
 ##   Rejected: last directory `tests` of whole path, and umbrella as `<folder>/src/<folder>.nim`,
-##     which read directories above repository and name of its clone; folder and name of
-##     package passed apart, two values that can disagree, where nimble file gives both.
+##       which read directories above repository and name of its clone; folder and name of
+##       package passed apart, two values that can disagree, where nimble file gives both.
 ##
 ##   Cost: line `0` marks whole-file report, so `0` never means first line.
 ##   Cost: header of category file reads at its first byte alone, where testament reads it
-##     anywhere in first ten lines with no space before it; file of category whose header stands
-##     lower is no stub, so it takes no stub rule. Stub of STYLE.md §6 opens with header.
+##       anywhere in first ten lines with no space before it; file of category whose header stands
+##       lower is no stub, so it takes no stub rule. Stub of STYLE.md §6 opens with header.
 ##   Cost: file whose caller names no nimble file takes no rule of test file, stub or umbrella:
-##     fewer findings, never false one.
+##       fewer findings, never false one.
 ##   Cost: package whose `srcDir` is not `src` has no umbrella here.
 
 {.experimental: "strictFuncs".}
@@ -81,7 +81,7 @@ type  #  TODO: Document.
       ## Map each output line to input line, `0` where inserted; empty if none moved.
     unsettled*: string
       ## Explain why fix leaves source as written, as fixers still change it after last round; empty
-      ##   where it settles. No rule names it, since fault is tool's.
+      ##     where it settles. No rule names it, since fault is tool's.
     asked*: seq[string]  ## List source whose rewrite parser must prove and no answer holds yet.
 
   Held* = object  ## Define lines whose width guard holds: every line, or lines listed.
@@ -118,7 +118,7 @@ type  #  TODO: Document.
 
   KindStep* {.pure.} = enum
     ## Define how step reads lines held, answers of parser, nimble file nearest file, constants
-    ##   of package and defaults of its configurations.
+    ##     of package and defaults of its configurations.
     Guarded  ## Guard fixer on every line.
     Widening  ## Run widener, off held lines.
     Proving  ## Run fixer writing what parser proves, guarded on every line.
@@ -178,7 +178,7 @@ func initReport*(
 
 func placed*(line: string; first, after: int): tuple[column, span: int] =
   ## Read one-based column, in runes, of byte `first` of line, and runes from it to byte `after`,
-  ##   cut at end of line; span is one at least, so marker shows rune at column, or past end.
+  ##     cut at end of line; span is one at least, so marker shows rune at column, or past end.
   let
     a = clamp(first, 0, line.len)
     b = clamp(after, a, line.len)
@@ -187,7 +187,7 @@ func placed*(line: string; first, after: int): tuple[column, span: int] =
 
 func placedIn*(source: string; first, after: int): tuple[column, span: int] =
   ## Read place of bytes `first` to `after` of source on line holding `first`, as `placed` reads
-  ##   it in that line.
+  ##     it in that line.
   let
     start = if first <= 0: 0 else: source.rfind('\n', 0, first - 1) + 1
     stop = block:
@@ -198,8 +198,8 @@ func placedIn*(source: string; first, after: int): tuple[column, span: int] =
 
 func sentenceEnd*(message: string): int =
   ## Find offset where sentence of message ends: first `; got ` outside code span, else its
-  ##   closing `.`, else its end. Code span runs to next run of as many backticks, so sentence
-  ##   quoting ``…; got `{value}`.`` ends after quote.
+  ##     closing `.`, else its end. Code span runs to next run of as many backticks, so sentence
+  ##     quoting ``…; got `{value}`.`` ends after quote.
 
   func backticksAt(at: int): int =
     ## Count backticks of run opening at offset of message.
@@ -228,7 +228,7 @@ func lowercased(sentence: string): string =
 
 func unspanned(value: string): string =
   ## Drop code span that value stands in whole, as `` `x` `` reads `x`, and `` `` `` reads empty;
-  ##   value holding other text stays as written.
+  ##     value holding other text stays as written.
   if value == "``": return ""
   var run = 0
   while run < value.len and value[run] == '`': inc run
@@ -252,11 +252,11 @@ func initNotice*(
   group = GroupNotice.Manual,
 ): Notice =
   ## Read message of check as finding renderer prints (STYLE.md §3), under id of rule caller
-  ##   gives: summary, sentence of message with first letter lowercase; actual, value after
-  ##   `; got `, out of code span it stands in whole; text of its line where caller read it.
+  ##     gives: summary, sentence of message with first letter lowercase; actual, value after
+  ##     `; got `, out of code span it stands in whole; text of its line where caller read it.
   ##   Check of any tool whose message reads `<sentence>; got <value>.` reads so, as of koch.
   ##   TODO: Move to crier, with `sentenceEnd`, so tool other than knoller reads its messages
-  ##     without knoller? Waits on such tool (crier `PROVENANCE.md`, Open questions).
+  ##       without knoller? Waits on such tool (crier `PROVENANCE.md`, Open questions).
   let
     at = message.sentenceEnd
     rest = message[at .. ^1]
@@ -302,7 +302,7 @@ func brief*(report: Report): string =
 
 func partPackage(path, nimble: string): seq[string] =
   ## Read names of path below folder of nimble file nearest it, both written alike; empty where
-  ##   none stands above, or path lies outside that folder.
+  ##     none stands above, or path lies outside that folder.
   if nimble.len == 0: return
   let folder = nimble[0..nimble.rfind('/')]
   if path.startsWith(folder): path[folder.len .. ^1].split('/') else: @[]
@@ -316,20 +316,20 @@ func partTests(path, nimble: string): seq[string] =
 
 func isFileTool*(path, nimble: string): bool =
   ## Decide whether path lies under directory `tools` of its package, at any depth; `nimble` is
-  ##   nimble file nearest path, as `isFileTest` reads it.
+  ##     nimble file nearest path, as `isFileTest` reads it.
   let part = path.partPackage(nimble)
   part.len > 1 and part[0] == DIRECTORY_TOOLS
 
 
 func isFileTest*(path, nimble: string): bool =
   ## Decide whether path lies under directory `tests` of its package, at any depth; `nimble` is
-  ##   nimble file nearest path, written as path is, empty where none stands above.
+  ##     nimble file nearest path, written as path is, empty where none stands above.
   path.partTests(nimble).len > 0
 
 
 func isStub*(path, source, nimble: string): bool =
   ## Decide whether file is testament stub: `test_*` directly under `tests` of its package, or
-  ##   `t*.nim` at any depth inside category whose source opens with testament header.
+  ##     `t*.nim` at any depth inside category whose source opens with testament header.
   let part = path.partTests(nimble)
   if part.len == 1: return part[0].startsWith("test_")
   part.len > 1 and part[^1].startsWith('t') and part[^1].endsWith(EXTENSIONS[Dialect.Module]) and
@@ -338,7 +338,7 @@ func isStub*(path, source, nimble: string): bool =
 
 func isUmbrella*(path, nimble: string): bool =
   ## Decide whether path is library umbrella, which nimble puts in `src` of its package under name
-  ##   of nimble file: `src/<name>.nim` beside `<name>.nimble`.
+  ##     of nimble file: `src/<name>.nim` beside `<name>.nimble`.
   let
     file = nimble[nimble.rfind('/')+1 .. ^1]
     extension = EXTENSIONS[Dialect.Package]
@@ -387,8 +387,8 @@ func run*(
   configurations = Configurations();
 ): Fix =
   ## Run step on source: widener reads held lines, prover step reads answers, placed fixer reads
-  ##   nimble file nearest file, reading fixer reads constants of package, configuring fixer
-  ##   reads defaults of configurations, guarded fixer reads none of them.
+  ##     nimble file nearest file, reading fixer reads constants of package, configuring fixer
+  ##     reads defaults of configurations, guarded fixer reads none of them.
   case step.kind
   of KindStep.Guarded: step.fixer(path, source)
   of KindStep.Widening: step.widener(path, source, held)
@@ -410,7 +410,7 @@ func traced*(fix: Fix, line: int): int =
 
 func chain*(fix, step: Fix): Fix =
   ## Chain fixer's step after fix: step's source, reports of both traced to fix's input, and
-  ##   why fix leaves source as written, step's else fix's.
+  ##     why fix leaves source as written, step's else fix's.
   result.source = step.source
   result.fixed = fix.fixed
   for f in step.fixed:

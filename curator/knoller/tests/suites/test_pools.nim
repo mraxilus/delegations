@@ -1,5 +1,5 @@
 ## Replicate pool of threads of `pools.nim` header: answers in order of jobs, jobs side by side,
-##   and exception of job raised again in caller once every job ran.
+##     and exception of job raised again in caller once every job ran.
 
 {.experimental: "strictFuncs".}
 

@@ -3,23 +3,23 @@
 ##     letters and digits in lowercase, each other run one `-` (`expression-spacing`), stable
 ##     for tool reading output.
 ##   Article citing each rule is caller's: `curator/audit` holds `CITATIONS`, indexed by
-##     `Rule`, so rule without citation fails to compile there.
+##       `Rule`, so rule without citation fails to compile there.
 ##   Rule with no fixer names check alone: `LineEnding`, `Tab`, `LineWidth`, `NotOverBinary`,
-##     `VerbDoc`, `Fence` for fence fix cannot read, and `FenceHeld` for lines fence keeps as
-##     written, which run reports as note.
+##       `VerbDoc`, `Fence` for fence fix cannot read, and `FenceHeld` for lines fence keeps as
+##       written, which run reports as note.
 ##   List holds rules of style source can break, alone. Fixers that do not settle are fault of
-##     tool, so their fix carries message of its own (`Fix.unsettled`), and no article cites it.
+##       tool, so their fix carries message of its own (`Fix.unsettled`), and no article cites it.
 ##   Each rule takes one class, which decides runs taking it (`LUT_CLASS_BY_RULE`, #1017): fast
-##     rule runs in every run, expensive one under `--full` or where run names it, experimental
-##     one where run names it alone. Case over every rule builds table, so rule added without
-##     class fails to compile, and author of new rule chooses it.
+##       rule runs in every run, expensive one under `--full` or where run names it, experimental
+##       one where run names it alone. Case over every rule builds table, so rule added without
+##       class fails to compile, and author of new rule chooses it.
 ##   Class reads time of pass of rule on PGA library (`PROVENANCE.md`, Classes of rules): fast
-##     rules are largest set whose run stays under 1 s there, and each expensive rule's pass
-##     takes seconds alone.
+##       rules are largest set whose run stays under 1 s there, and each expensive rule's pass
+##       takes seconds alone.
 ##   Library caller takes every rule but experimental one (`RULES_LIBRARY`, ruling 7258512260 of
-##     #1130), so static pass of `curator/audit`, each hook, `koch check` and `koch fix` keep
-##     each fast and expensive rule, and experimental rule gates no push; command line alone
-##     chooses (`rulesTaken`), and runs experimental rule only where `--rules` names it.
+##       #1130), so static pass of `curator/audit`, each hook, `koch check` and `koch fix` keep
+##       each fast and expensive rule, and experimental rule gates no push; command line alone
+##       chooses (`rulesTaken`), and runs experimental rule only where `--rules` names it.
 
 {.experimental: "strictFuncs".}
 
@@ -31,10 +31,10 @@ type Rule* {.pure.} = enum  ## Define one rule knoller fixes or reports, in orde
     ## Ask that type conversion is prefix call; semantic pass settles it before chain runs.
   UsedMarker = "marker used"
     ## Ask that private symbol sibling reaches carries `{.used.}` and comment naming sibling, and
-    ##   `{.all.}` reaches private symbol; semantic pass settles both before chain runs.
+    ##     `{.all.}` reaches private symbol; semantic pass settles both before chain runs.
   PureFunc = "func pure"
     ## Ask that routine with no effect beyond its parameters is `func`; compiler settles it before
-    ##   chain runs.
+    ##     chain runs.
   WhitespaceTrailing = "trailing whitespace"  ## Find line ending in space, tab or CR.
   FileEnding = "file ending"  ## Ask that file ends in exactly one newline, so empty file breaks it.
   LineEnding = "line ending"  ## Ask that line holds no CR, so each line ends in LF alone.
@@ -67,18 +67,18 @@ type Rule* {.pure.} = enum  ## Define one rule knoller fixes or reports, in orde
   ArticleInComment = "article in comment"  ## Ask that comment drops its articles.
   FormComment = "comment form"
     ## Ask that claim of comment opens with capital and closes with period; each name stands in
-    ##   backticks.
+    ##     backticks.
   OutlineDoc = "doc outline"  ## Ask that nuance stands two spaces past where parent's text starts.
   SummaryDoc = "doc summary"  ## Ask that doc holds one summary line, whose sentence ends in period.
   VerbDoc = "doc verb"
     ## Ask that doc opens with verb stating purpose of its declaration, and doc of type with
-    ##   `Define`.
+    ##     `Define`.
   ValueMessage = "message value"  ## Ask that message echoes its value in backticks.
   BracesInterpolation = "interpolation braces"
     ## Ask that interpolated string takes each value in braces, and joins none to it by `&`.
   EchoMessage = "message echo"
     ## Ask that message echoes each value in backticks, before `got` and with none, and states
-    ##   claim first.
+    ##     claim first.
   AndWithOr = "and with or"  ## Ask that condition mixing `and` with `or` parenthesises each `and`.
   NotOverBinary = "not over binary"  ## Ask that `not` over binary expression takes parentheses.
   ParenthesesNeedless = "needless parentheses"  ## Remove parentheses parser groups anyway.
@@ -104,7 +104,7 @@ type Rule* {.pure.} = enum  ## Define one rule knoller fixes or reports, in orde
     ## Ask that `{.push.}` stands only over foreign bindings `{.pop.}` closes.
   FamilyCompileTime = "compile-time family"
     ## Ask that routine compile time alone runs carries `compileTime`, as its family does, and no
-    ##   runtime pragma.
+    ##     runtime pragma.
   StaticWhen = "when static"  ## Ask that branch on what build fixes is `when`, never `if`.
   SeedRandom = "random seed"  ## Ask that suite importing `std/random` seeds it.
   HeaderStub = "stub header"  ## Ask that test stub carries testament header.
@@ -116,7 +116,7 @@ type Rule* {.pure.} = enum  ## Define one rule knoller fixes or reports, in orde
   ListUnordered = "unordered list"  ## Ask that list language leaves unordered is alphabetised.
   BlockConfiguration = "configuration block"
     ## Ask that adjacent blocks of one configuration share one, and default configuration comes
-    ##   first.
+    ##     first.
   LinesBlankTest = "test blank lines"  ## Ask that blank lines beside suite and test follow tier.
   LinesBlankHelper = "helper blank lines"  ## Ask that nested helper takes one blank line each side.
   LinesBlankDefinition = "definition blank lines"
@@ -151,7 +151,7 @@ type Class* {.pure.} = enum  ## Define what rule costs run, which decides runs t
 
 const  #  Classify each rule, and hold set of every rule.
   #  Classify each rule: markers, pure routines and cut renames each ask compiler for seconds on
-  #    PGA library, where whole run of every other rule takes under 1 s.
+  #      PGA library, where whole run of every other rule takes under 1 s.
   LUT_CLASS_BY_RULE* = block:
     var lut: array[Rule, Class]
     for rule in Rule:
@@ -184,7 +184,7 @@ const  #  Classify each rule, and hold set of every rule.
 
 func slug*(name: string): string =
   ## Read slug of name: name in lowercase, each run of other characters one `-`, none at either
-  ##   end; caller naming checks of its own, as koch, reads its ids so.
+  ##     end; caller naming checks of its own, as koch, reads its ids so.
   for c in name.toLowerAscii:
     if c in {'a' .. 'z', '0' .. '9'}: result.add c
     elif result.len > 0 and result[^1] != '-': result.add '-'
@@ -211,14 +211,14 @@ func rulesLibrary*(classes = LUT_CLASS_BY_RULE): set[Rule] =
 
 const RULES_LIBRARY* = rulesLibrary()
   ## List rules each library caller takes by default: static pass, each hook, `koch check`,
-  ##   `koch fix`.
+  ##     `koch fix`.
 
 
 func rulesTaken*(
   named, skipped: openArray[Rule]; is_full: bool; classes = LUT_CLASS_BY_RULE
 ): set[Rule] =
   ## Read rules run takes: each rule named, beside every rule but experimental under `is_full`;
-  ##   fast rules alone where it names none and is not full; each rule skipped taken never.
+  ##     fast rules alone where it names none and is not full; each rule skipped taken never.
   for rule in Rule:
     let
       class = classes[rule]

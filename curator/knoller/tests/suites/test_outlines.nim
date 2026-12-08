@@ -38,7 +38,7 @@ const  #  TODO: Document.
     ## Quote lines 1 to 4 of `pga/operators.nim` at `3d9696e`, nuance two spaces past `Implement`.
   NESTED = "# TODO: Fit.\n#       Child.\n#         Grandchild.\n"
     ## Place child at column of `Fit.`, six spaces past where text of parent starts, and grandchild
-    ##   two spaces past child.
+    ##     two spaces past child.
   GEONORM =
     "func `|`*(m: Multivector): MultivectorScalars {.inline.} =\n" &
     "  ## Get geometric norm of multivector as distance from origin.\n" &
@@ -84,7 +84,7 @@ const  #  TODO: Document.
     "        \"as squared size of round weight components.\",\n" &
     "    cayley = CAYLEYS_NORM_SQUARED.weight.round,\n    as_unary = true,\n  )\n"
     ## Quote lines 224 to 230 of `pga/operators.nim` at `7ef9f4db`, under `when` that holds them:
-    ##   check joins literals of chain, as Nim builds value, so summary ends in period.
+    ##     check joins literals of chain, as Nim builds value, so summary ends in period.
   CHAIN_OPEN = "defineOperator(\n  docs = \"Get x, \" &\n    \"and y\",\n)\n"
     ## Quote chain of literals whose joined summary ends in no period.
   CHAIN_VALUED = "defineOperator(\n  docs = \"Get \" & name & \" once\",\n)\n"
@@ -107,7 +107,7 @@ func nuance(spaces: int): string =
 
 func continuation(step, start, spaces: int): string =
   ## Read short text of continuation off its step at `#` marker: step it stands at, step where
-  ##   text of its sentence starts, and step rule asks, with help.
+  ##     text of its sentence starts, and step rule asks, with help.
   "line that continues sentence indents four spaces past where its sentence's text starts; got `" &
     $step & "` spaces after `#`, sentence's text at `" & $start & "`; expect `" & $spaces &
     "`; help: indent the line four spaces past where the text of its sentence starts"
@@ -295,9 +295,9 @@ suite "Outlines":
 
   test "comment whose first line stands at even step is commented code, so no outline":
     # Ruling D1 b of #1020 gives step two to doc Nim reads not (below), so step two is code where
-    #   its text reads as code (`isCode`), as probe of knoller at `05730d88` found it rewritten;
-    #   line at step two below code commented by hand stays its line. Domain: step four, step
-    #   two under assignment, keyword opening block, and line deeper by more than nuance.
+    #     its text reads as code (`isCode`), as probe of knoller at `05730d88` found it rewritten;
+    #     line at step two below code commented by hand stays its line. Domain: step four, step
+    #     two under assignment, keyword opening block, and line deeper by more than nuance.
     for kept in [
       "#func `<=`(a, b: Order): bool {.borrow.}\n#   x\n",
       "#  let x = 1\n#     y\n",
@@ -311,7 +311,7 @@ suite "Outlines":
 
   test "doc Nim reads not opens with `#` and two spaces, and holds outline and one summary line":
     # Ruling D1 b of #1020: doc Nim reads not takes `#` and two spaces, so it reads as doc, and
-    #   never as commented code; nuance stands two spaces past where its text starts (VI.2).
+    #     never as commented code; nuance stands two spaces past where its text starts (VI.2).
     #   Domain: doc above value opening `block`, inside routine, and on keyword line; nuance off
     #   its step, second summary, and summary run on.
     for kept in [

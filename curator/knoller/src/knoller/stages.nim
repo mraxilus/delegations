@@ -1,30 +1,30 @@
 ## Enforce that each stage of routine or test opens with comment naming its purpose (Article VI.4),
-##   and write placeholder where none stands (`koch fix`).
+##     and write placeholder where none stands (`koch fix`).
 ##   Body is lines below `=` that ends signature, deeper than head, of each routine kind; and
-##     lines below `test "…":`, deeper than it. Routine nested in body is no stage of routine
-##     holding it: its lines cut paragraph there, and its body reads as its own (STYLE.md §1).
+##       lines below `test "…":`, deeper than it. Routine nested in body is no stage of routine
+##       holding it: its lines cut paragraph there, and its body reads as its own (STYLE.md §1).
 ##     Paragraph of routines on one line is helpers too, and comment right above helper is
 ##     helper's, so neither opens stage of routine holding it.
 ##   Paragraph is run of lines with text and no blank line between, at any depth of body, so
-##     inside loop or branch too. Line inside string or comment spanning lines opens no
-##     paragraph, and blank line there ends none. Code under `quote do:` is generator's, so it
-##     opens none.
+##       inside loop or branch too. Line inside string or comment spanning lines opens no
+##       paragraph, and blank line there ends none. Code under `quote do:` is generator's, so it
+##       opens none.
 ##   Narrow form, as Architect ruled on rule 4 of #443: paragraph that blank line opens takes stage
-##     comment as its first line, where another stage of its routine opens with one, and where it
-##     holds `LINES_CODE_MIN` lines of code or more. Stage comment is own-line `#` comment, TODO
-##     among them, since text cannot read whether it names purpose; trailing comment is none, and
-##     so is fence marker. First stage opens after routine's doc, so comment below doc opens it.
+##       comment as its first line, where another stage of its routine opens with one, and where it
+##       holds `LINES_CODE_MIN` lines of code or more. Stage comment is own-line `#` comment, TODO
+##       among them, since text cannot read whether it names purpose; trailing comment is none, and
+##       so is fence marker. First stage opens after routine's doc, so comment below doc opens it.
 ##     Doc Nim reads not, after `#` and two spaces, names its declaration, as `##` doc does, so
 ##     it is no stage comment either (D1 b of #1020); code after that mark is commented code
 ##     (`isDocUnread` of `outlines.nim`), so it is stage comment, as other `#` comment is.
 ##   Fixer writes `PLACEHOLDER` above paragraph, at its indent, where line fits; check and fixer
-##     share one reading (`stages`), so rule is written once (Article II.1).
+##       share one reading (`stages`), so rule is written once (Article II.1).
 ##
 ##   Rejected: broad form, i.e. every paragraph blank line opens: 45 lines by count on #443.
 ##   Cost: scanner, never parser: routine reads from line opening with its keyword and name,
-##     so lambda's body reads as lines of routine holding it, and test as `test "…":`.
+##       so lambda's body reads as lines of routine holding it, and test as `test "…":`.
 ##   Cost: line inside string spanning lines is no line of code, so long literal counts its
-##     first line alone.
+##       first line alone.
 
 {.experimental: "strictFuncs".}
 
@@ -52,13 +52,13 @@ const  #  TODO: Document.
     ## Stage comment waiting for its text (VI.4), as `## TODO: Document.` waits for doc's.
   LINES_CODE_MIN = 3
     ## Count lines of code paragraph holds at least to take stage comment (ruling on rule 4 of
-    ##   #443): author of PGA library comments 43 of 50 such paragraphs where routine comments
-    ##   stage.
+    ##     #443): author of PGA library comments 43 of 50 such paragraphs where routine comments
+    ##     stage.
 
 
 func stages(source: string): seq[Stage] =
   ## Find each paragraph that blank line opens, with no stage comment, in body of routine or test
-  ##   that opens another stage with one, holding `LINES_CODE_MIN` lines of code or more.
+  ##     that opens another stage with one, holding `LINES_CODE_MIN` lines of code or more.
   let
     lines = source.split('\n')
     code = source.codeOnly.split('\n')
@@ -91,8 +91,8 @@ func stages(source: string): seq[Stage] =
 
   func isUnreadLine(k: int): bool =
     ## Decide whether line holds doc Nim reads not alone: `#` and two spaces, then text reading as
-    ##   no code (`isDocUnread`), or `#` line deeper than them below it, at its column (D1 b of
-    ##   #1020).
+    ##     no code (`isDocUnread`), or `#` line deeper than them below it, at its column (D1 b of
+    ##     #1020).
     var j = k
     while j >= 0 and code[j].strip.len == 0 and not inside[j] and
         lines[j].indentWidth == lines[k].indentWidth:
@@ -116,7 +116,7 @@ func stages(source: string): seq[Stage] =
 
   func opener(k: int): int =
     ## Read zero-based line `=` or `:` opening body of routine or test whose head token is `k`,
-    ##   where body opens below it; `-1` where none: forward declaration, or body on that line.
+    ##     where body opens below it; `-1` where none: forward declaration, or body on that line.
     let head = tokens[k]
     if head.spelling(source) == "test":
       let
@@ -168,7 +168,7 @@ func stages(source: string): seq[Stage] =
     if last > open: bodies.add Body(head: line, first: open + 1, last: last)
 
   # Split each body into paragraphs, nested bodies left out; report paragraph that blank line
-  #   opens, with no stage comment, in body whose other stage opens with one.
+  #     opens, with no stage comment, in body whose other stage opens with one.
   for b in bodies:
     var excluded = newSeq[bool](b.last - b.first + 1)
     for n in bodies:
@@ -213,8 +213,8 @@ func stages(source: string): seq[Stage] =
 
 func checkStages*(path, source: string): seq[Report] =
   ## Report paragraph that blank line opens with no stage comment as its first line, where its
-  ##   routine or test opens another stage with one, and it holds `LINES_CODE_MIN` lines of code
-  ##   or more (VI.4).
+  ##     routine or test opens another stage with one, and it holds `LINES_CODE_MIN` lines of code
+  ##     or more (VI.4).
   ##   Named by its suite and `chain.nim` alone until static pass calls it (`fixes.nim`).
   for stage in source.stages:
     result.add initReport(
@@ -230,7 +230,7 @@ func checkStages*(path, source: string): seq[Report] =
 
 func fixStages*(path, source: string): Fix =
   ## Write `PLACEHOLDER` above each paragraph check reports, at its indent, last first, where line
-  ##   fits; each line written traces to none.
+  ##     fits; each line written traces to none.
   let found = source.stages.filterIt(not (' '.repeat(it.indent) & PLACEHOLDER).isWide)
   var
     lines = source.split('\n')

@@ -1,45 +1,45 @@
 ## Read each name Nim source declares, with its kind and reach (Article V.1, V.10, V.11), and
-##   value binding takes (V.2) or type takes (V.13).
+##     value binding takes (V.2) or type takes (V.13).
 ##   Reads declarations alone: binding (`let`, `var`, `const`, `for`, `except … as`), routine,
-##     type, field, parameter, enum member and placeholder in generic brackets. Foreign binding,
-##     i.e. routine whose pragmas hold word of `MARKS_FOREIGN`, as `importc` or `exportc`,
-##     declares name foreign code reads by its spelling, so it is skipped; its parameters are ours
-##     and are read.
+##       type, field, parameter, enum member and placeholder in generic brackets. Foreign binding,
+##       i.e. routine whose pragmas hold word of `MARKS_FOREIGN`, as `importc` or `exportc`,
+##       declares name foreign code reads by its spelling, so it is skipped; its parameters are ours
+##       and are read.
 ##   Reach of binding is decided in `reach` alone. Global where every enclosing block opens no
-##     scope (`when` chain, bare `let`, `var`, `const` or `type`); local under routine or any
-##     other block; entry inside top-level `when isMainModule:` and outside routine.
+##       scope (`when` chain, bare `let`, `var`, `const` or `type`); local under routine or any
+##       other block; entry inside top-level `when isMainModule:` and outside routine.
 ##   Name template substitutes, i.e. its parameter, declares nothing of that name in its body.
 ##   Operator is backticked, so it is never read as name.
 ##   Parameter of type `typedesc` alone is generic (`is_generic`): it stands for any type, as
-##     placeholder does (V.12). `type` alone is same type to Nim, so it is generic too;
-##     `typedesc[I]` holds placeholder `I`, so its parameter is not generic.
+##       placeholder does (V.12). `type` alone is same type to Nim, so it is generic too;
+##       `typedesc[I]` holds placeholder `I`, so its parameter is not generic.
 ##   Routine is compile-time where its pragmas hold `compileTime`, or where it nests in body that
-##     compile time alone runs: macro, `static:`, or compile-time routine. Macro itself reads by
-##     its keyword, and template body runs where it expands, so neither marks itself.
+##       compile time alone runs: macro, `static:`, or compile-time routine. Macro itself reads by
+##       its keyword, and template body runs where it expands, so neither marks itself.
 ##   Same walk reads head of each routine, operator among them (`heads`): line, keyword, export,
-##     pragmas, parameters, placeholders, and compile time as above, so compile-time family reads
-##     one nesting (`staging.nim`). Binding by `const` says so (`is_constant`), for branch on what
-##     build fixes.
+##       pragmas, parameters, placeholders, and compile time as above, so compile-time family reads
+##       one nesting (`staging.nim`). Binding by `const` says so (`is_constant`), for branch on what
+##       build fixes.
 ##   Same walk reads each section bare keyword opens, i.e. `const`, `let`, `var` or `type` alone on
-##     its line, with reach binding there takes (`sectionsBare`), so doc of section reads where
-##     its names reach (`declarations.nim`).
+##       its line, with reach binding there takes (`sectionsBare`), so doc of section reads where
+##       its names reach (`declarations.nim`).
 ##   Same walk marks each line of code inside body where `nim doc` reads no doc of declaration
-##     (`linesBodied`; D1 b of #1020): under routine, block opening scope, macro or `static:`.
+##       (`linesBodied`; D1 b of #1020): under routine, block opening scope, macro or `static:`.
 ##     Body of `when`, entry block among them, of bare section and of type opens none, nor does
 ##     body of template, whose docs `nim doc` reads where it expands (suite "Article VI.9" of
 ##     `test_declarations.nim`); so this reach differs from binding's, which reads template as
 ##     routine and entry block as its own.
 ##
 ##   Cost: text scanner, never parser. Comments and strings are blanked first; multi-line
-##     signature is joined to its closing parenthesis; object variant branch is read as fields
-##     where it sits in `type` block; tuple type in brackets, and name `{.inject.}` makes, are
-##     unread.
+##       signature is joined to its closing parenthesis; object variant branch is read as fields
+##       where it sits in `type` block; tuple type in brackets, and name `{.inject.}` makes, are
+##       unread.
 ##   Cost: boolean is read only where declaration shows it: type `bool`, or value literal
-##     `true` or `false`. Boolean from call or expression holds by reading.
+##       `true` or `false`. Boolean from call or expression holds by reading.
 ##   Cost: generic is read from type as signature spells it, so alias of `typedesc` is unread.
 ##   Cost: binding's value is read on binding's own line, and lines below it opening `.` that
-##     continue its chain; value running past it otherwise is unread (`value`). Type's value is
-##     read on its own line alone, so alias wrapping after `=` names no type.
+##       continue its chain; value running past it otherwise is unread (`value`). Type's value is
+##       read on its own line alone, so alias wrapping after `=` names no type.
 
 {.experimental: "strictFuncs".}
 
@@ -63,10 +63,11 @@ const  #  TODO: Document.
     "importobjc", "JsRoot",
   ]
     ## List words marking name foreign code reads by its spelling: pragma, or root of JavaScript
-    ##   object.
-    ##   Read as words among pragmas (`wordsPragma`), never inside other name: routine they mark
-    ##     declares no name of ours (`declarations`), `{.push.}` stands over bindings they mark
-    ##     (`idioms.nim`), and `curator/audit` renames no name they mark, nor `entry.nim` moves it.
+    ##     object.
+    ##   Read as words among pragmas (`wordsPragma`), never inside other name.
+    ##     Routine they mark declares no name of ours (`declarations`), and `{.push.}` stands over
+    ##         bindings they mark (`idioms.nim`).
+    ##     `curator/audit` renames no name they mark, nor `entry.nim` moves it.
 
 
 type  #  TODO: Document.
@@ -95,15 +96,16 @@ type  #  TODO: Document.
       ## Name type routine returns, as signature spells it before its pragmas; empty where none.
     is_compile_time*: bool
       ## Tell whether pragmas of routine hold `compileTime`, or routine nests where compile time
-      ##   alone runs.
+      ##     alone runs.
     value*: string
       ## Hold value binding takes on its own line and lines below opening `.`, its element where
-      ##   tuple gives one to each name; empty where line gives none, or value runs past otherwise.
+      ##     tuple gives one to each name.
+      ##   It stays empty where line gives none, or value runs past otherwise.
       ##   Type keeps text after `=` on its line, so alias names type it takes (V.13).
 
   Head* = object
     ## Define head of one routine, operator among them, as compile-time family reads it
-    ##   (`staging.nim`); foreign routine has none, as it declares no name of ours.
+    ##     (`staging.nim`); foreign routine has none, as it declares no name of ours.
     name*: string  ## Name, or operator between its backticks, e.g. `==`.
     line*: int  ## Locate routine's keyword by one-based line.
     last*: int  ## Mark one-based line signature ends on: its pragmas, else `)` closing parameters.
@@ -129,14 +131,14 @@ type  #  TODO: Document.
       ## Tell whether block opens no scope: `when` chain, or bare section keyword.
     is_body: bool
       ## Tell whether block opens body where `nim doc` reads no doc of declaration: scope, but
-      ##   type's body and template's, which reads where it expands.
+      ##     type's body and template's, which reads where it expands.
     is_entry: bool
       ## Tell whether block is top-level `when isMainModule:`, where module runs as program.
     substituted: seq[string]
       ## List parameters of template, which its body names in place of argument.
     is_compile_time: bool
       ## Tell whether compile time alone runs body: macro, `static:`, or routine with
-      ##   pragma `compileTime`.
+      ##     pragma `compileTime`.
 
 
 func nameDeclared(piece: string): string =
@@ -172,7 +174,7 @@ func indexTop(text: string, mark: char, start = 0): int =
 
 func typeReturn(tail: string): string =
   ## Read type routine returns from signature after its parameters: text after `:`, before
-  ##   pragmas or `=` opening body; empty where signature names none.
+  ##     pragmas or `=` opening body; empty where signature names none.
   if not tail.startsWith(":"): return ""
   var text = tail[1 .. ^1]
   for mark in ["{.", " ="]:
@@ -228,8 +230,8 @@ func isBalanced(text: string): bool =
 
 func pairsBinding(text: string): seq[(string, string)] =
   ## Read names text binds, each with value it takes: `a = v` gives `v`, `(a, b) = (v, w)` gives
-  ##   `v` and `w`. Value is empty where text gives none, runs past line, or tuple gives no one
-  ##   value to each name.
+  ##     `v` and `w`. Value is empty where text gives none, runs past line, or tuple gives no one
+  ##     value to each name.
   let
     at = text.indexTop('=')
     value = if at < 0: "" else: text[at + 1 .. ^1].strip
@@ -252,7 +254,7 @@ func namesBinding(text: string): seq[string] =
 
 func namesParameter(signature: string): seq[(string, bool, bool)] =
   ## Read parameters of text between parentheses, each with whether it shows boolean, and
-  ##   whether it is generic.
+  ##     whether it is generic.
   ##   `x, y: T; z = false` gives `x`, `y` and `z`, which is boolean; group shares its type.
   let pieces = signature.splitTop({',', ';'})
   var group: seq[string]
@@ -285,7 +287,7 @@ func namesPlaceholder(text: string): seq[string] =
 
 func readType(text: string, line: int, names: var seq[Declared]): KindName =
   ## Read type's name, value and placeholders, and enum's members on its line; give kind lines below
-  ##   declare: `Member` under enum, `Field` under object or alias, `Placeholder` under concept.
+  ##     declare: `Member` under enum, `Field` under object or alias, `Placeholder` under concept.
   let name = text.identifierAt(0)
   if name.len == 0: return KindName.Field
   let
@@ -312,7 +314,7 @@ func readType(text: string, line: int, names: var seq[Declared]): KindName =
 
 func continued(lines: openArray[string], i: int): string =
   ## Read lines below line `i` that continue its value as steps of chain, each opening `.`,
-  ##   joined; empty where none.
+  ##     joined; empty where none.
   var k = i + 1
   while k < lines.len and lines[k].indentWidth > lines[i].indentWidth and
       lines[k].strip.startsWith('.'):
@@ -335,7 +337,7 @@ func isSubstituted(openers: openArray[Opener], name: string): bool =
 func reach(openers: openArray[Opener], is_scoped = false): Reach =
   ## Decide reach of binding under enclosing blocks, outermost first (V.1, V.10).
   ##   Routine makes local, entry block makes entry, and so does binding opening own scope
-  ##     there (`for`, `except … as`). Global needs every enclosing block to open no scope.
+  ##       there (`for`, `except … as`). Global needs every enclosing block to open no scope.
   if openers.anyIt(it.head in KEYWORDS_ROUTINE): return Reach.Local
   if openers.anyIt(it.is_entry): return Reach.Entry
   if is_scoped or not openers.allIt(it.is_scope_free): return Reach.Local
@@ -346,8 +348,8 @@ func scanned(
   source: string
 ): tuple[names: seq[Declared], heads: seq[Head], sections: seq[SectionBare], bodied: seq[bool]] =
   ## Read every declared name of Nim source with its line, kind and reach, head of each routine,
-  ##   each section bare keyword opens, and each line inside body where `nim doc` reads no doc, in
-  ##   one walk, so each reads one nesting.
+  ##     each section bare keyword opens, and each line inside body where `nim doc` reads no doc, in
+  ##     one walk, so each reads one nesting.
   let lines = source.codeOnly.splitLines
   result.bodied = newSeq[bool](lines.len)
   var
@@ -611,5 +613,5 @@ func sectionsBare*(source: string): seq[SectionBare] =
 
 func linesBodied*(source: string): seq[bool] =
   ## Mark each zero-based line of code of Nim source inside body where `nim doc` reads no doc of
-  ##   declaration; blank line, comment, and line signature continues, hold none.
+  ##     declaration; blank line, comment, and line signature continues, hold none.
   source.scanned.bodied
