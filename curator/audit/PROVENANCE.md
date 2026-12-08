@@ -3564,8 +3564,8 @@ subagents). The checkout of a write is the one that holds the file. The checkout
 the one that its `-C` or a `cd` before it names, else the working directory of the call.
 
 - A detached head in the primary checkout never decides the branch of a worktree, so it never
-  refuses a subagent. Verified by hand on 2026-10-02, by fake inputs to the built koch, before and
-  after. The scope of the branch of a worktree still refuses a write outside it.
+  refuses a subagent. Verified by hand on 2026-10-02, by fake inputs to the built koch with the
+  primary detached, before and after. A worktree's branch still refuses a write outside its scope.
 - A path is read from the top of its checkout, and never from the working directory of the
   call, which may be a subdirectory.
 - A call in another repository has no checkout here, so the three hooks pass it unread. That
