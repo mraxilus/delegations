@@ -564,26 +564,35 @@ suite "lines of figures":
       initClaimCall("b", 0.9, State.Hit),
       initClaimCall("b", 0.51, State.Annulled),  # takes no score, so ranks none
       initClaimCall("c", 0.55, State.Hit),  # call of one judgement: none
-      initClaimCall("e", 0.4, State.Miss),  # 60% on its side, lowest of call `e`: doubted
-      initClaimCall("e", 0.7, State.Hit),
+      initClaimCall("e", 0.4, State.Miss),  # 60% on its side, so not lowest of call `e`
+      initClaimCall("e", 0.55, State.Hit),  # lowest on side of band, though not as written: doubted
       resolver,  # mark of resolver ranks none, though 55% on its side
       initClaim(0.52, State.Hit),  # claim of no call: none
+      initClaimCall("g", 0.601, State.Hit),  # 60% by whole percent, so tie with row below: none
+      initClaimCall("g", 0.6, State.Miss),
+      initClaimCall("g", 0.9, State.Hit),
     ]
     check found.marksDoubted == @[true, false, false, false, false, false, false, false, false,
-      false, true, false, false, false]
+      false, false, true, false, false, false, false, false]
     check found.linesBase[1 .. 3] == @[
-      "| kind     | 51-60%   | 61-70%    | 71-80%   | 81-90%    | 91-98% | doubted   | " &
-        "held    | claim score | numbers | number score |",
-      "| -------- | -------- | --------- | -------- | --------- | ------ | --------- | " &
-        "------- | ----------- | ------- | ------------ |",
-      # Others at 51% to 60%: 4 of 5, band 0.42 to 0.94 holds 0.556 stated; doubted: 2 of 2, band
-      #   0.37 to 0.98 holds 0.575; so neither cell takes arrow.
-      "| reviewer | 80% of 5 | 100% of 1 | 50% of 2 | 100% of 1 | -      | 100% of 2 | " &
-        "8 of 11 | 10.6        | 1       | 77.7         |",
+      "| kind     | 51-60%   | 61-70% | 71-80%   | 81-90%    | 91-98% | doubted   | held     | " &
+        "claim score | numbers | number score |",
+      "| -------- | -------- | ------ | -------- | --------- | ------ | --------- | -------- | " &
+        "----------- | ------- | ------------ |",
+      # Others at 51% to 60%: 6 of 8, band 0.45 to 0.90 holds 0.573 stated; doubted: 2 of 2, band
+      #   0.37 to 0.98 holds 0.55; so neither cell takes arrow.
+      "| reviewer | 75% of 8 | -      | 50% of 2 | 100% of 2 | -      | 100% of 2 | 10 of 14 | " &
+        "11.5        | 1       | 77.7         |",
     ]
-    # Verb keeps doubted claims in their level: 6 of 7 at 51% to 60%, band 0.53 to 0.95.
+    # Verb keeps doubted claims in their level: 8 of 10 at 51% to 60%, band 0.53 to 0.92.
     check found.groups({Field.Kind, Field.Marker}).linesFigures[1] ==
-      "  51% to 60%: 6 of 7, 90% band 0.53 to 0.95"
+      "  51% to 60%: 8 of 10, 90% band 0.53 to 0.92"
+    # Arrow of cell `doubted` follows rule of each level: 5 of 5 at 55%, band from 0.61, above it.
+    let sure = toSeq(1 .. 5).mapIt(@[initClaimCall($it, 0.55, State.Hit),
+      initClaimCall($it, 0.9, State.Hit)]).concat
+    check sure.linesBase[3] ==  # 5 of 5 at 90%: band 0.61 to 0.99 holds it, so no arrow
+      "| reviewer | -      | -      | -      | 100% of 5 | -      | 100% of 5 ↑ | 10 of 10 | " &
+        "49.3        | -       | -            |"
 
 
   test "claim that delegate marks twice ranks once in its call, and each of its rows takes mark":

@@ -195,7 +195,12 @@ suite "Rows that stay":
 
   test "each row of call stays where one row of that call stays, by delegate and id of call":
     # Roll splits no call, so doubted claim of call, its one lowest figure, reads same after roll
-    #   (#1191); same id of call of other delegate, and row of no call, roll on their own.
+    #   (#1191); same id of call of other delegate, and row of no call, roll on their own. Claim
+    #   that waits and row of no key stay, so each holds its call, as review of #1258 asks.
+    var
+      waiting = rowDated("2026-01-01", State.Waiting, "s3/toolu_3/1/STATE_WAITING")
+      keyless = rowCall("2026-01-01", "s4", "toolu_4", 1)
+    (waiting.call, keyless.key) = ("toolu_3", "")
     let rows = [
       rowCall("2026-01-01", "s1", "toolu_1", 1),
       rowCall(CUTOFF, "s1", "toolu_1", 2),  # stays by its day, so holds row above
@@ -203,9 +208,15 @@ suite "Rows that stay":
       rowCall("2026-01-01", "s1", "toolu_2", 1),
       rowCall("2026-01-01", "s1", "toolu_2", 2),
       rowDated("2026-01-01", key = "s1/c/1/STATE_HIT"),
+      waiting,  # no row settles it
+      rowCall("2026-01-01", "s3", "toolu_3", 2),
+      keyless,
+      rowCall("2026-01-01", "s4", "toolu_4", 2),
     ]
-    check rows.isHeld(CUTOFF, []) == @[true, true, false, false, false, false]
-    check rows.isHeld(CUTOFF, ["s1/toolu_2/1"]) == @[true, true, false, true, true, false]
+    check rows.isHeld(CUTOFF, []) ==
+      @[true, true, false, false, false, false, true, true, true, true]
+    check rows.isHeld(CUTOFF, ["s1/toolu_2/1"]) ==
+      @[true, true, false, true, true, false, true, true, true, true]
 
 
   test "row whose day has form of date but names no day of calendar stays, as row of no day":
