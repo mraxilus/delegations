@@ -772,8 +772,7 @@ viewer may lack.
 - Cost: a codepoint that draws nothing, such as `U+FE0F`, is still reported where no font face maps
   it. Verified by a search on 2026-10-04 at `de0c189`, of each file that the check reads. None
   holds `U+FE0F`, as the character or as a reference.
-- Verified by `suites/test_coverage.nim`: each rule, and the law at every bound of the ranges of
-  Noto Sans.
+- Verified by `suites/test_coverage.nim`: each rule, and the law at every bound of Noto Sans ranges.
 
 **The check decides coverage over the whole source before it scans the comments.** The font faces
 cover almost every character, and the comment scan is most of the cost. So only a source that
@@ -2950,7 +2949,8 @@ notice, and `initNotice` cuts it into summary and actual (Renderer, in the recor
 - Each hook prints each finding in the line form, help last (`toLine`), as ruling 7197275206 on
   #1002 asks. So a refusal, the stop reason and the start context keep its remedy.
 - A finding that asks no fix prints with the mark `note` after its rule, in both forms (#1127).
-- A tool prints a refused rename once, with its reason as help. Verified by `suites/test_fixes.nim`.
+- A tool prints a refused rename once, with its reason as help. It expects no name where the fix
+  refuses the new name itself (`Plan.is_clash`, #1138). Verified by `suites/test_fixes.nim`.
 - Verified by `suites/test_findings.nim`, `suites/test_merge.nim` and `suites/test_hooks.nim`.
 
 **A check gives its remedy as help, and its expected value apart from its sentence.** The article
@@ -3279,8 +3279,8 @@ and its indent, since a routine and a block indent a body alike. Each program of
 - A binding of the block that breaks the case of a local takes that case in the same run
   (`## Semantic pass`). Otherwise a second run would rename it.
 
-**The move is refused where a routine would read the body otherwise.** The refusal prints with its
-reason, and the finding stays for the hand.
+**The move is refused where a routine would read the body otherwise.** The finding stays for the
+hand, with the reason as help in the words of the report of knoller (`checkBlockEntry`, #1138).
 
 - A guard other than `isMainModule` alone, such as `isMainModule and defined(js)`. A routine at
   module level compiles where that guard fails.
