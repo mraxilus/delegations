@@ -1422,18 +1422,20 @@ func decisionsIn(lines: openArray[string]): seq[Decision] =
       result[^1].options.add (letter: s[2], label: if colon < 0: "" else: item[0 ..< colon].strip)
 
 
-func findingsDecision(d: Decision, at: int): seq[Finding] =
+func findingsDecision(d: Decision, number_expected: int): seq[Finding] =
   ## Report decision block out of shape: number, class, place, options, pick and question.
+  ##   Caller gives number expected: any from 1 for first, one past decision before it for rest.
   ##   Class `fact` asks nothing, so it offers no option and picks none; every other class
   ##     asks question with two to four options, and names pick among them.
   let name = "`D" & $d.number & "`"
-  if d.number != at + 1:
+  if d.number != number_expected:
     result.add finding(
       "",
       0,
       Check.Decision,
-      "Decisions are numbered from D1 in order; got `D" & $d.number & "`.",
-      expected = some("D" & $(at + 1)),
+      "Decisions are numbered in order, by one, from D1 or on from decision of open pull " &
+        "request; got `D" & $d.number & "`.",
+      expected = some("D" & $number_expected),
     )
   if d.class.len == 0:
     result.add finding("", 0, Check.Decision, "Decision " & name & " lacks `Class:`.")
@@ -1980,7 +1982,10 @@ func checkSignoff*(message, branch: string; terms: openArray[string] = []): seq[
       Check.Signoff,
       "Decisions label stands alone over its blocks; got `" & Part.Decisions.rest.shortened & "`.",
     )
-  for i, d in decisions: result.add findingsDecision(d, i)
+  for i, d in decisions:
+    # First takes any number from D1, so sign-off numbers on past decision of open pull request.
+    let number_expected = if i == 0: max(d.number, 1) else: decisions[i-1].number + 1
+    result.add findingsDecision(d, number_expected)
   result.add findingsWork(after.linesWork(starts).groupsIn, decisions.mapIt(it.number))
   var k = starts[Part.Next] + 1
   while k < after.len and after[k].strip.len > 0: inc k

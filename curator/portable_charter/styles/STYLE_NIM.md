@@ -12,6 +12,9 @@ that it spells, as (VI.9).
   `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`. Scripts take base JavaScript, Node
   built-ins in their `node:` form, `typescript`, `@types/node` and `@playwright/test`, and
   nothing else.
+- The TypeScript of a project takes npm. `package.json` pins Node and npm exactly under
+  `engines`, as `"node": "22.23.5"` and `"npm": "10.9.9"`. `.npmrc` sets `engine-strict=true` and
+  `save-exact=true`. Commit `package-lock.json`, and never `node_modules/`.
 - The manifest is `<project>.nimble`. It holds `version`, `author`, `description`, `license`,
   `srcDir = "src"`, and the pin `requires "nim == 2.4.2"`. Where a dependency forces `devel`, pin
   the commit of the compiler, as `requires "nim == <forty hex characters>"`.
@@ -162,7 +165,8 @@ that it spells, as (VI.9).
   `joinable`, which `testament pattern` does not read.
 - A placeholder test calls `skip()` and never `discard`, and its reason trails it (IX.9).
 - A suite that samples seeds `std/random` with `randomize(0)` (IX.3).
-- A test that cannot run under one configuration puts its body in the other branch of `when`.
+- A test that cannot run under one configuration calls `skip()` there, with its reason, and puts
+  its body in the other branch of `when` (IX.9).
 
 ## Worked example
 
