@@ -18,8 +18,9 @@ Python and TypeScript examples live only in their style files.
 
 1. Copy `PORTABLE_CHARTER.md` into the root of the new repository, as `AGENTS.md`.
 2. Copy the style file of the language from `styles/` beside it, as `STYLE.md`, as
-   `styles/STYLE_PYTHON.md` for Python. For another language, the Architect asks for a style file.
-   It holds the sections that `PORTABLE_CHARTER.md`, The style file, lists, and goes in `styles/`.
+   `styles/STYLE_PYTHON.md` for Python. Write a style file for another language only when the
+   Architect asks for one. It holds the sections that `PORTABLE_CHARTER.md`, The style file, lists,
+   and goes in `styles/`.
 3. Add `CLAUDE.md` beside them, with the lines `@AGENTS.md` and `@STYLE.md`, for a harness that
    reads `CLAUDE.md`.
 4. Start the delegate. The section "How to start a project" of `AGENTS.md` says what it does
