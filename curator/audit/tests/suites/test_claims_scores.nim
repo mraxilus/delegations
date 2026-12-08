@@ -28,8 +28,8 @@ const  #  TODO: Document.
     ## Quote text of number of time, as sample of `GUIDE.md` gives it.
   COUNT_STEPS = 200  ## Count steps of curve, one for each inner bucket of Metaculus.
   LEGEND_BASE = "Share of claims held at each level stated, of how many. ↑: state higher " &
-    "there, as its 90% band lies above it. ↓: state lower. doubted: one lowest claim of each " &
-    "call of two or more, which no level counts."
+    "there, as its 90% band lies above it. ↓: state lower. doubted: in each call of two or " &
+    "more claims that held or missed, its one lowest claim, which no level counts."
     ## Quote first line of table of base rates, as start prints it (#1119, #1191).
   LEGEND_SPREAD = "Spread of what past calls of each kind took, from rows of logs of claims: " &
     "5th, 50th and 95th percentiles. Start each range from it, then adjust it for your case. " &
