@@ -12,21 +12,19 @@ Use this after a pull request of yours merges, before you take your next item.
 2. Close each issue that the pull request answered and its keyword left open, as
    `CONTRIBUTOR.md`, section "Every delegate begins here", describes.
 3. Remove the worktree of the merged pull request. Then rest on the rest branch of your role, so
-   that the app shows no merged work as changes. A contributor rests on
-   `contributor/<domain>/<project>`, and the delegate of a curator project on `curator`.
+   that the app shows no merged work as changes. The rest branch is the role string alone:
+   `contributor/<domain>/<project>`, `curator/<project>`, or `curator` for the root curator.
    - Once each branch of the role has a merged or closed pull request, delete those branches.
      Git cannot hold `a/b` beside `a/b/c`. So while one branch of the role has an open pull
      request, stay on that branch.
-   - `curator` waits longer: until the clone holds no branch under `curator/` of any role, the
-     branches of other worktrees among them. Until then, stay on the merged branch.
    - Fetch `main`, then make the rest branch: `git switch --no-track -c <rest> origin/main`.
    - The rest branch takes no work. Each hook refuses a write, a commit and a push there. The next
-     item renames it to its work branch: `git branch -m <rest> <rest>/<name>`, or
-     `git branch -m curator curator/<project>/<name>`.
+     item renames it to its work branch: `git branch -m <rest> <rest>/<name>`.
 
-   The root curator removes the local branch at once, and keeps `main` detached (`CURATOR.md`,
-   Branch and commits). It does not rest on `curator`, since a branch of its own under `curator/`
-   stands while any of its pull requests is open.
+   The root curator removes the local branch at once. Until its clone holds no branch under
+   `curator/`, it keeps `main` detached (`CURATOR.md`, Branch and commits). It works in
+   worktrees, so its next item leaves `curator` by a detach and a delete:
+   `git switch --detach origin/main && git branch -D curator`.
 4. A curator also reads each branch on GitHub for one that is merged and not deleted, as
    `CURATOR.md`, duty 12, says.
 5. If the merge changed the charter or the code of the stamp, run `/sync` on each of your open
