@@ -1424,7 +1424,7 @@ func decisionsIn(lines: openArray[string]): seq[Decision] =
 
 func findingsDecision(d: Decision, number_expected: int): seq[Finding] =
   ## Report decision block out of shape: number, class, place, options, pick and question.
-  ##   Number is one past decision before it, and caller gives that number.
+  ##   Caller gives number expected: any from 1 for first, one past decision before it for rest.
   ##   Class `fact` asks nothing, so it offers no option and picks none; every other class
   ##     asks question with two to four options, and names pick among them.
   let name = "`D" & $d.number & "`"
@@ -1983,7 +1983,7 @@ func checkSignoff*(message, branch: string; terms: openArray[string] = []): seq[
       "Decisions label stands alone over its blocks; got `" & Part.Decisions.rest.shortened & "`.",
     )
   for i, d in decisions:
-    # First takes any number from D1, so decision of open pull request keeps its own (#1240).
+    # First takes any number from D1, so sign-off numbers on past decision of open pull request.
     let number_expected = if i == 0: max(d.number, 1) else: decisions[i-1].number + 1
     result.add findingsDecision(d, number_expected)
   result.add findingsWork(after.linesWork(starts).groupsIn, decisions.mapIt(it.number))
