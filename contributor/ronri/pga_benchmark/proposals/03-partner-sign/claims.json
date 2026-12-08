@@ -8,7 +8,7 @@
     {
       "kind": "program",
       "path": "laws.nim",
-      "algebras": ["cga4d", "cga5d"]
+      "algebras": ["cga3d", "cga4d", "cga5d", "cga6d"]
     },
     {
       "kind": "count",

@@ -180,3 +180,53 @@ call that is the operand of a second call, and the variable takes no such fill.
     var container {.noinit.} = partnerContainer(m)  # Compiler zero-fills nested call result.
     partnerMeet(container, m)
 ```
+
+P04's suite checks the partner as an operator built from others, whose type may hold bases that
+no sample reaches. Here the partner reads two tables in chain. Its type holds exactly the bases
+that its samples of vectors and bivectors reach. So the partner takes the check of each map, and
+the check of operators built from others then has no caller.
+
+## Edit `tests/suites.nim`
+
+```nim
+template checkTypedComposed(operator: untyped, A: static Bases) =
+  ## Check typed `operator` built from others, on samples over `A`, equals full `operator` exactly.
+  ##   Also check its type holds each basis that full `operator` reaches.
+  block:
+    var reached: Bases
+    for _ in 0 ..< SAMPLES:
+      let
+        m = sampleOf[A]()
+        full = operator(m.toMultivector)
+      checkSame(operator(m), full)
+      for b in Basis:
+        if full[b] != 0: reached.incl(b)
+    check reached <= basesType(operator(sampleOf[A]()))
+
+
+template checkTypedMaps(A: static Bases) =
+```
+
+```nim
+template checkTypedMaps(A: static Bases) =
+```
+
+## Edit `tests/suites.nim`
+
+```nim
+  test "Partner, built from others: equals full form exactly":
+    when IS_RIGID: skip()  # RGA holds no round object, so no partner.
+    when IS_CONFORMAL:
+      # Partner reads grade of its operand, so k-vectors alone.
+      checkTypedComposed(`⊛`, VECTORS)
+      checkTypedComposed(`⊛`, BIVECTORS)
+```
+
+```nim
+  test "Partner, two tables in chain: equals full form exactly, typed by bases they reach":
+    when IS_RIGID: skip()  # RGA holds no round object, so no partner.
+    when IS_CONFORMAL:
+      # Partner folds sign by grade of each term, so samples of one grade alone.
+      checkTypedMap(`⊛`, VECTORS)
+      checkTypedMap(`⊛`, BIVECTORS)
+```
