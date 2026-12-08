@@ -3,8 +3,8 @@
 **What it is.** A new module, `pga/scalars.nim`, treats s𝟏 + t𝟙 as one value, the homogeneous
 scalar. At pin each norm returns it, as `MultivectorScalars`. The module gives it the functions of
 Lengyel's `DualNum` under each product, each written once in ε², the square of 𝟙. It also gives
-the four functions of Table 3.4 of the book that `DualNum` lacks: a power with a whole exponent,
-and the hyperbolic sine, cosine and tangent.
+the four functions of Table 3.4 of the book that `DualNum` lacks. They are a power with a whole
+exponent, and the hyperbolic sine, cosine and tangent.
 
 **What it is for.** A caller divides, roots, raises and takes the sine of a norm as one value, and
 keeps a distance with its weight. A function without a value for some pair returns an `Option`, so
@@ -50,8 +50,8 @@ negative for about half of all multivectors, and there the float root of `|⊘` 
   - The root solves p² + ε²q² = s and 2pq = t through ρ = √(s² − ε²t²). The larger part comes from
     a root, and the smaller part from a division, so neither cancels.
   - The exponential is eˢ (C(t)𝟏 + S(t)𝟙). C and S are the even and odd parts of exp⟑(t𝟙) under
-    ε². The hyperbolic sine is sinh s C(t)𝟏 + cosh s S(t)𝟙, and the hyperbolic cosine is
-    cosh s C(t)𝟏 + sinh s S(t)𝟙, under ε² too. The sine and the cosine take −ε².
+    ε². The hyperbolic sine is sinh s C(t)𝟏 + cosh s S(t)𝟙 under ε² too. The hyperbolic cosine
+    swaps sinh s and cosh s in it. The sine and the cosine take −ε².
   - The inverse root, the tangent, the hyperbolic tangent and the division come from these.
 - **Whole exponent.** The power takes a whole exponent alone, as the Architect ruled on 2026-12-08.
   The book proves (3.25) by induction for positive whole n alone (3.26). It takes the inverse and
@@ -62,11 +62,11 @@ negative for about half of all multivectors, and there the float root of `|⊘` 
   table of ⟇ from the anti transwedges. The macro swaps each name that the complement swaps: 𝟏
   and 𝟙, s and t, `base` and `anti`, and ⟑ and ⟇. So each function has one body, and no form
   calls a complement at run time. The Architect ruled this on 2026-10-25.
-- **Absence.** The inverse, the root, the inverse root, the tangent, the hyperbolic tangent and the
-  division return an `Option`, because each lacks a value for some pair. Each one has one type in
-  every algebra, as the Architect ruled on 2026-10-24. At cga4d and cga5d the root is never none,
-  and the caller there unwraps it. No function returns infinity or NaN to mark a pair without a
-  value.
+- **Absence.** Six functions return an `Option`, because each lacks a value for some pair. They are
+  the inverse, the root, the inverse root, the tangent, the hyperbolic tangent and the division.
+  Each one has one type in every algebra, as the Architect ruled on 2026-10-24. At cga4d and cga5d
+  the root is never none, and the caller there unwraps it. No function returns infinity or NaN to
+  mark a pair without a value.
 - **Tangent.** Under ε² = 0 the tangent of a finite pair always has a value, since the float cosine
   is never 0. At the float nearest a pole it is about 1.6 × 10¹⁶. Under ε² = −1 it is none only
   where a part of the cosine squares past the float range, as for |t| above about 355. Under
@@ -184,9 +184,9 @@ doc of the type there names the pair the homogeneous scalar, and no longer dual 
 - **Time of the radius norm.** In the evaluation, `|⊘` takes 15.59 ns at cga4d against 4.79 ns at
   pin, and 20.56 ns at cga5d against 9.52 ns. The median of the paired ratios is ×3.3 at cga4d and
   ×2.2 at cga5d. In the change, the root of the pair takes a `hypot`, a float root, a divide and 2
-  tests on each path. Pin takes one float root. In return its share of NaN falls from 0.53 to 0 at
-  cga4d, and from 0.50 to 0 at cga5d. The evaluation ran on 2026-12-08, on a Xeon of family 6 model
-  207 at 2.10 GHz.
+  tests on each path, where pin takes one float root. In return its share of NaN falls from 0.53
+  to 0 at cga4d, and from 0.50 to 0 at cga5d. The evaluation ran on 2026-12-08, on a Xeon of family
+  6 model 207 at 2.10 GHz.
 - **An unwrap where a root always exists.** At cga4d and cga5d the root is never none, yet the
   caller unwraps it, since each function has one type in every algebra.
 - **Split-complex root.** At cga3d and cga6d no pair squares to a negative value under ⟇. So there
@@ -218,9 +218,11 @@ doc of the type there names the pair the homogeneous scalar, and no longer dual 
   At cga4d `tan` of 800𝟙 is some pair of NaN, and at cga3d `tanh` of 360𝟏 + 𝟙 is too.
 - **Whole exponent alone.** A caller takes ⟑√ or the inverse for a fractional or negative exponent,
   as the book does. A real exponent can join later, if a caller needs one.
-- **Hyperbolic tangent by its ratio.** Past |s| of about 355.75 it is none, although tanh s is ±1
-  there. Under ε² = +1 it is none where |s| and |t| both pass about 11, although the value on each
-  idempotent exists. The ratio keeps one route with the tangent and with the map.
+- **Hyperbolic tangent by its ratio.** Under ε² = 0 or −1 it is none from |s| of about 355.6,
+  although tanh s is ±1 there. Under ε² = +1 it is none where |s| and |t| both pass about 11,
+  although the value on each idempotent exists. That value is 0.5𝟏 + 0.5𝟙 at s = t = 12, for
+  example. Near float range it is none for a few tenths, then some pair of NaN. The ratio keeps one
+  route with the tangent and with the map.
 - **Radius zero.** The root compares its domain exactly, as no scale is in hand there. 𝐦 ∘ 𝐦 of a
   point of radius zero rounds to either side of zero. Of 4 096 such points with a weight of 0.5 to
   2, 163 have no radius norm at cga3d, and 198 at cga6d. At cga4d 204 have an imaginary one, and
@@ -272,9 +274,9 @@ change applied, and nothing else. Each law compares against a product, a complem
 the library, or against an authority:
 
 - Lengyel's `DualNum` at each RGA, for its fourteen functions, and Table 3.4 for the other eight.
-- `std/complex` at cga4d and cga5d.
+- `std/complex` at cga4d and cga5d, for the forms under ⟑.
 - The closed forms of the radius norm in Table 4.13 at cga5d, and in Table 4.29 at cga4d.
-- The function on each idempotent at cga3d and cga6d.
+- The function on each idempotent at cga3d and cga6d, for the forms under ⟑.
 
 The laws:
 
@@ -293,10 +295,11 @@ The laws:
 - tanh⟑𝐦 ⟑ cosh⟑𝐦 = sinh⟑𝐦 wherever it has a value. It is none exactly where the hyperbolic
   cosine has no inverse, and none at 360𝟏 + 𝟙 where ε² is 0 or −1.
 - 𝐦⟑ⁿ equals the product of n copies of 𝐦 under the whole product of the library, from 𝟏. The
-  exponent runs from 0 to 11 across the pairs, so 𝟎⟑⁰ = 𝟏 is a sample. Also 𝐦⟑ᵃ⁺ᵇ = 𝐦⟑ᵃ ⟑ 𝐦⟑ᵇ.
-  At that exponent and at 97, it equals the authority of its algebra.
+  exponent runs from 0 to 11 across the pairs, so 𝟎⟑⁰ = 𝟏 is a sample. Also 𝐦⟑ᵃ⁺ᵇ = 𝐦⟑ᵃ ⟑ 𝐦⟑ᵇ,
+  where a is half of n, rounded down. At that exponent and at 97, 𝐦⟑ⁿ equals the authority of its
+  algebra. Table 3.4 takes 1 in place of 0, since (3.25) holds for positive n alone.
 - (𝐧 / 𝐦) ⟇ 𝐦 = 𝐧, for a pair, and for a whole multivector over a pair with both parts.
-- Each law holds under the antiproduct as well.
+- Each law holds under the antiproduct as well, but the authorities at cga3d to cga6d.
 - Under the rigid metric, the root of 𝐦 ∙ 𝐦 under ⟑ equals the bulk norm of the library, and the
   root of 𝐦 ∘ 𝐦 under ⟇ equals its weight norm. A multivector divided by its weight norm equals
   `^` of the library.

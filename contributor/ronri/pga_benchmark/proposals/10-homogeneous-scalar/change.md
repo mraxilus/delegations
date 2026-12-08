@@ -3,11 +3,12 @@
 At pin, each norm returns `MultivectorScalars`, the pair s𝟏 + t𝟙 of the scalar and the antiscalar,
 and takes a float root of one coefficient. A new module, `pga/scalars.nim`, gives that pair the
 functions of Lengyel's `DualNum` under each product. They are an inverse, a root, an inverse root,
-an exponential, a sine, a cosine and a tangent, with a division. The module also gives the four
-functions of Table 3.4 of the book that `DualNum` lacks. They are a power with a whole exponent,
-and the hyperbolic sine, cosine and tangent. Each function is written once in ε², the square of 𝟙,
-or in the product. Its form under the antiproduct is derived from it at compile time. A function
-without a value for some pair returns an `Option`, in every algebra.
+an exponential, a sine, a cosine and a tangent, with a division.
+
+The module also gives the four functions of Table 3.4 of the book that `DualNum` lacks. They are a
+power with a whole exponent, and the hyperbolic sine, cosine and tangent. Each function is written
+once in ε², the square of 𝟙, or in the product. Its form under the antiproduct is derived from it
+at compile time. A function without a value for some pair returns an `Option`, in every algebra.
 
 The products of pairs are the basis-set forms `⟑` and `⟇` of P04. Under the conformal metric, the
 radius norm `|⊘` becomes the root of 𝐦 ∘ 𝐦 under the antiproduct, in both its forms, and
@@ -236,7 +237,8 @@ defineAnti(
     ## Raise homogeneous scalar to whole power under geometric product, i.e. 𝐦⟑ⁿ, n-fold ⟑ from 𝟏.
     ##   I.e. sⁿ𝟏 + nsⁿ⁻¹t𝟙 when dual, Equation 3.25.
     ##   Exponent zero gives 𝟏 for every pair, zero pair included, as empty product.
-    ##   Repeated squaring takes at most 2 log₂ n products, so cost grows with bits of n.
+    ##   Repeated squaring takes at most 2⌊log₂ n⌋ + 1 products, so cost grows with bits of n.
+    ##     Cost: first product is by 𝟏, so one loop holds every exponent.
     result[Basis.scalar] = 1
 
     # Multiply in square of each set bit of exponent, from lowest bit.
@@ -412,10 +414,16 @@ defineAnti(
   func tanh*(m: MultivectorScalars): Option[MultivectorScalars] =
     ## Get hyperbolic tangent of homogeneous scalar under geometric product, i.e. tanh⟑𝐦.
     ##   I.e. sinh⟑𝐦 ⟑ (cosh⟑𝐦)⟑⁻¹, ratio of Equation 3.34 as tangent takes.
-    ##   None where hyperbolic cosine has no inverse:
-    ##     where it squares past float range, as for |s| from about 355.75 in each algebra;
-    ##     where its modulus cancels when split-complex, as for |s| and |t| both above about 11.
-    ##   Cost: none where value exists, as tanh s is ±1 past that |s| (measured 2026-12-08).
+    ##   None where hyperbolic cosine has no inverse (measured 2026-12-08):
+    ##     when dual or complex, as its squares pass float range, for |s| from about 355.6;
+    ##     when split-complex, as its modulus falls under tolerance at scale of its terms:
+    ##       for |s| and |t| both above about 11;
+    ##       for |s| + |t| from about 356, until both its squares pass float range.
+    ##   Some pair of NaN where float range is passed further, as no step guards it:
+    ##     when dual, and on t = 0 when complex, for |s| from about 710, where cosh s passes it;
+    ##     when split-complex, where both squares pass float range, as at 360𝟏 + 𝟙.
+    ##   Cost: none or NaN where value exists, as tanh s is ±1 past float range.
+    ##     Also none past tolerance when split, where idempotents give 0.5𝟏 + 0.5𝟙 at s = t = 12.
     let cosine_inverse = inverse(cosh(m))
     if cosine_inverse.isNone: return
     some(sinh(m) ⟑ cosine_inverse.get)
