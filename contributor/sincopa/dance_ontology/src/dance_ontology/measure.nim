@@ -13,7 +13,8 @@
 ##     either fails at build time, since what each computes carries rounding: each compares
 ##     through `=~`, or reaches its bound through `isAtLeast`.
 ##   `degrees` and `turns` cross between two, with arithmetic each crossing had as plain float.
-##     `radians` reads wind as angle simulation faces by, as `2.0 * PI * wind` read it as float.
+##     `radians` reads wind as angle simulation faces by, i.e. 2π · wind, rounded once, since
+##       product with 2.0 is exact.
 ##   Cost: explicit conversion, as `Turns(angle)`, still crosses and reads 360 times off, since
 ##     Nim lets distinct type refuse no conversion.
 ##   Tolerance is library's, since checks of pages compare computed angles through it, and
