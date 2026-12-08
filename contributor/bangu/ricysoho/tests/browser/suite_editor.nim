@@ -892,6 +892,31 @@ proc runSuite() {.async.} =
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   ended "Sample read while structure shows gives structure of its first sentence"
 
+  # le tricu .e le liste be lo se zukte cu namcu le stuzi be le selbri poi zo se cu galfi ke'a
+  #     to `D4 b` pe `#1186` toi
+  #   .i se ki'u bo ri mintu le selci'a pe zo mi ne'i le se ciska
+  drawn(cstring(TEXT_SE_TAG).toModel(true), none((int, int, bool)))
+  await settled()
+  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  await settled()
+  discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $wordAt("mi") & "\"]")).click()
+  let boxes_converted = shownAll("#view-boxes .lab")
+  expectThat "x1 of se klama" in boxes_converted and "x2 of se klama" in boxes_converted and
+      not boxes_converted.anyIt(it.endsWith(" of klama")),
+      "box of sumti names its place of converted selbri: " & $boxes_converted
+  expectThat shownAll("#view-boxes .lf .sm").anyIt(it == "KOhA · x1 of se klama"),
+      "leaf of sumti of one word names its place of converted selbri"
+  editor.keyed("Escape", "Escape", false, false)
+  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  expectThat pressed("#palette-open"), "button opens palette for word before se"
+  let search_box = DOCUMENT.getElementById("palette-input")
+  search_box.searched("mi")
+  expectThat shownAll("#palette-list [role=option] > span:first-child").anyIt(it ==
+      "In this text: sentence 1, in mi, as x1 of se klama: the destination"),
+      "row of word in text names its place of converted selbri"
+  search_box.keyed("Escape", "Escape", false, false)
+  ended "Structure and palette name place of converted selbri, as Architect chose in #1186"
+
   # pa nu cenba le ni ganra be le se ciska cu rinka lo nu le papri cu pixra le cmene
   drawn(cstring(TEXT_TAG).toModel(true), none((int, int, bool)))
   await settled()
@@ -1454,8 +1479,8 @@ proc runSuite() {.async.} =
       shown("#palette-list .grp") == CAPTIONS[Caption.WordGroup][Language.English],
       "search for word gives its row first"
   expectThat cramped("#palette", "240px") == 0, "short palette scrolls, and no row shrinks"
-  expectThat shownAll("#palette-list [role=option] > span:first-child").anyIt(it == foundLine(
-      Language.English, 1, "fi lo zarci", asPlace(Language.English, 3, "klama", some("origin")))),
+  expectThat shownAll("#palette-list [role=option] > span:first-child").anyIt(it ==
+      "In this text: sentence 1, in fi lo zarci, as x3 of klama: the origin"),
       "row of word in text names sentence, phrase and place"
   input.keyed("Enter", "Enter", false, false)
   expectThat chosenKey() == "w" & $looked, "Enter on word opens card of word in text"

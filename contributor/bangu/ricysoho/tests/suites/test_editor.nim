@@ -217,13 +217,18 @@ suite "Internal: Editor":
       check names.allIt(it.len > 0)
       check names.deduplicate.len == names.len
 
-  test "Place of brivla in box names its number and its brivla, in both languages":
-    check ofBrivla(Language.English, 1, "barda") == "x1 of barda"
-    check ofBrivla(Language.Lojban, 1, "barda") == "le pamoi stuzi be zo barda"
-    for place in 1 .. PLACE_MOST:
-      checkpoint $place
-      check ofBrivla(Language.English, place, "klama") == "x" & $place & " of klama"
-      check ofBrivla(Language.Lojban, place, "klama").readOrdinal == some(place)
+  test "Place in box names its number in converted selbri, and that selbri, in both languages":
+    check ofSelbri(Language.English, 1, "barda", "barda") == "x1 of barda"
+    check ofSelbri(Language.Lojban, 1, "barda", "barda") == "le pamoi stuzi be zo barda"
+    check ofSelbri(Language.English, 1, "se klama", "klama") == "x1 of se klama"  # `#1186`
+    check ofSelbri(Language.Lojban, 1, "se klama", "klama") ==
+        "le pamoi stuzi be lu se klama li'u"  # `#1186`
+    for position in 1 .. PLACE_MOST:
+      for unit in ["klama", "se klama"]:
+        checkpoint $position & " " & unit
+        check ofSelbri(Language.English, position, unit, "klama") ==
+            "x" & $position & " of " & unit
+        check ofSelbri(Language.Lojban, position, unit, "klama").readOrdinal == some(position)
 
   test "Summary counts sentences and problems, in both languages":
     check summaryLine(Language.English, 4, 0) == "4 sentences · no problems"
@@ -315,10 +320,25 @@ suite "Internal: Editor":
     check rawLine(some("cu"), [], "sentence") == "srera · cu · ne'i sentence"
 
   test "Row of word in text names its sentence, phrase and place, in both languages":
-    check asPlace(Language.English, 3, "klama", some("origin")) == "as x3 of klama: the origin"
-    check asPlace(Language.English, 1, "barda", none(string)) == "as x1 of barda"
-    check asPlace(Language.Lojban, 2, "klama", some("destination")) ==
+    check asPlace(Language.English, 3, 3, "klama", "klama", some("origin")) ==
+        "as x3 of klama: the origin"
+    check asPlace(Language.English, 1, 1, "barda", "barda", none(string)) == "as x1 of barda"
+    check asPlace(Language.Lojban, 2, 2, "klama", "klama", some("destination")) ==
         "le remoi stuzi be zo klama · le se klama"
+    check asPlace(Language.English, 1, 2, "se klama", "klama", some("destination")) ==
+        "as x1 of se klama: the destination"  # `#1186`
+    check asPlace(Language.Lojban, 1, 2, "se klama", "klama", some("destination")) ==
+        "le pamoi stuzi be lu se klama li'u · le se klama"  # `#1186`
+    for position in 1 .. PLACE_MOST:
+      for place in 1 .. PLACE_MOST:
+        for unit in ["klama", "se klama"]:
+          let
+            english = asPlace(Language.English, position, place, unit, "klama", none(string))
+            lojban = asPlace(Language.Lojban, position, place, unit, "klama", none(string))
+          checkpoint english & " / " & lojban
+          check english == "as x" & $position & " of " & unit
+          check lojban.readOrdinal == some(position)
+          check ("lu " & unit & " li'u") in lojban == (unit != "klama")
     check foundLine(Language.English, 3, "fi lo zarci", "as x3 of klama: the origin") ==
         "In this text: sentence 3, in fi lo zarci, as x3 of klama: the origin"
     check foundLine(Language.English, 2, "", "") == "In this text: sentence 2"
