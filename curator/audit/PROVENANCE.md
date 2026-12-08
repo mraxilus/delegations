@@ -3888,10 +3888,10 @@ refuses work before the context, a state before the summary, and a block with no
   brief until the Architect trials the coordinator. No check refuses an extra line above the
   rule line, so reading holds this rule. Verified by hand through the built hook, 2026-11-14: a
   sign-off with a brief line under its role line passes.
-- Decisions take numbers one apart from `D1`. The first goes past the highest decision of an open
-  pull request, and past each number that its issue holds for another decision (#1240). Reading
-  holds both. Each block names its class and where its ruling goes. With no decision, the label
-  reads `**Decisions:** None.`, and over its blocks it stands alone.
+- Decisions take numbers one apart from `D1`. The first takes the number after the highest decision
+  of two kinds (#1240). One is of an open pull request, and one is another decision on the issue of
+  any block. Reading holds both. Each names its class and where its ruling goes. With no decision,
+  the label reads `**Decisions:** None.`, and over its blocks it stands alone.
 - A class is `blocks this delegate`, that class with `and` and the role strings that wait too,
   `has a workaround:` with the workaround, or `fact`.
 - A `fact` offers no option and picks none. Every other decision asks a question that ends with
@@ -3927,8 +3927,8 @@ closes the work of each sign-off, even where the ➖ row is its only row (#844, 
 - Past twelve rows, the done rows of one pull request fold into one row that names its first and
   last item, as `☑️ 1–5.`. A fold holds done rows alone. No check holds the ceiling, since rows
   that wait cannot fold, and a cap would refuse a sign-off that no fold can bring under it.
-- A header out of shape is named once. The check then reads no row of any table, and no carried
-  rule. So the table of five columns gives one finding for its header, and none for its rows.
+- A table with a header out of shape is named once. Then the check reads no row of any table and
+  no carried rule. So the table of five columns gives one finding, for its header alone.
 - Rejected, by the choice of the Architect: the pull request as the header of its table, or in a
   quote block. The rule line after the context reads clearest.
 - Cost: the bold line is read for its link and its state, and never for its run or what the
