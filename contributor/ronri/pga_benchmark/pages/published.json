@@ -1,11 +1,11 @@
 {
   "docket": {
     "url": "https://claude.ai/artifact/XyT583x9RnTKixers2q4gT",
-    "digest": "73acd63646128085"
+    "digest": "34a620f93fb8a8d3"
   },
   "cayley-derivation": {
     "url": "https://claude.ai/artifact/2fi2hTpobqChXSTPq4vB6q",
-    "digest": "2390e1fece350e80"
+    "digest": "b9d1e590d1512abd"
   },
   "typed-multivectors": {
     "url": "https://claude.ai/artifact/V34TAWXNvrHBGN9fNBWYWX",
@@ -13,11 +13,11 @@
   },
   "partner-sign": {
     "url": "https://claude.ai/artifact/2fUYLonsQo7ejouCvCnpWf",
-    "digest": "3186a8c5dc5b088e"
+    "digest": "c350442df52ab315"
   },
   "basis-set-forms": {
     "url": "https://claude.ai/artifact/UPfjVLGbsVLBz756DMkPJe",
-    "digest": "142a63f505efcf73"
+    "digest": "2a34569d7d94adc1"
   },
   "multivector-align": {
     "url": "https://claude.ai/artifact/AB3BNtWPEzguWswwnx5ckh",
@@ -25,7 +25,7 @@
   },
   "proposals": {
     "url": "https://claude.ai/artifact/CW9ZL5eotsVYrZPjMnTLoG",
-    "digest": "48cb62a9598350ab"
+    "digest": "46d41ef5f316c054"
   },
   "float-width": {
     "url": "https://claude.ai/artifact/Q3R1yz93Drk7Cwq5qhymDZ",
@@ -37,7 +37,7 @@
   },
   "compound-tables": {
     "url": "https://claude.ai/artifact/TczTs551nkXVaWiyHzfVAn",
-    "digest": "7a507b92e1fae987"
+    "digest": "8f3d02881d702063"
   },
   "object-names": {
     "url": "https://claude.ai/artifact/XtPy7LToDTT2P8S1FfGauX",
@@ -45,7 +45,7 @@
   },
   "homogeneous-scalar": {
     "url": "https://claude.ai/artifact/5NwSv2YW9ZfDa5BbbVrv1D",
-    "digest": "e994ba9c2012883e"
+    "digest": "726e0b3858a203b8"
   },
   "unitize-general": {
     "url": "https://claude.ai/artifact/3P9PNEcD7JyH3YAb5GuUqy",
@@ -53,11 +53,11 @@
   },
   "progress": {
     "url": "https://claude.ai/artifact/TsUU8dwwthrgRvbAvCeinV",
-    "digest": "31f4b75bb304303b"
+    "digest": "a3431f0bdcaed096"
   },
   "home": {
     "url": "https://claude.ai/artifact/UVdybSYjYs3oHkt6bsR1sU",
-    "digest": "53a9a5b37ca8522f"
+    "digest": "eb55821689463789"
   },
   "cayley-cells": {
     "url": "https://claude.ai/artifact/Jjeg6CQWsiY3s8b8D7KWmE",
@@ -69,7 +69,7 @@
   },
   "typed-sums": {
     "url": "https://claude.ai/artifact/NdUQo9YpLqCbYi5SBpUKDB",
-    "digest": "ea5bb3618d606347"
+    "digest": "845ab996bf4a427a"
   },
   "nimony-port": {
     "url": "https://claude.ai/artifact/L3Em5xnxr3K4CUyUo4AWN9",

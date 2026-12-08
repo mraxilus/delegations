@@ -28,7 +28,7 @@ const  #  Bound length of outcome, and how long it stands and fades.
     ##   Read by page through `nimMessageSeconds` rather than written there again.
 
   SECONDS_MESSAGE_FADE* = 0.35
-    ## Fade outcome out over this long once it has stood its time.
+    ## Dim outcome away over this long once it has stood its time.
     ##   Same 350 ms `--anim` gives every other transition on page.
 
 

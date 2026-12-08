@@ -20,6 +20,7 @@
 import std/[math, options]
 
 import ./[body, hold, limb, rig, rigid, vector, walk]
+from ../src/dance_ontology/measure import `'turns`, `<=`, Turns
 
 
 type
@@ -41,7 +42,7 @@ type
     fore*: Vector  ## Hold unit direction, horizontal, out of their chest.
 
   Still* = object  ## Define one moment, everything page draws of it.
-    at*: float  ## Hold turns from rest, signed.
+    at*: Turns  ## Hold turns from rest, signed.
     faces*: array[Body, Faces]
     bars*: seq[Bar]
     arms*: seq[Ache]
@@ -52,7 +53,7 @@ type
     hold*: string  ## Name which hold, in words.
     band*: Band
     apart*: float  ## Locate where couple stood for it.
-    turns*: float  ## Measure how far it got.
+    turns*: Turns  ## Measure how far it got.
     is_stopped*: bool
     why*: Stop
     whose*: Option[Hand]  ## Name whose hand it gave at, or none where nothing gave.
@@ -83,7 +84,7 @@ proc toAche(couple: Couple, who: Body, arm: Arm): Ache =
   result.lower[Dof.Twist] = twist_lower
   result.upper[Dof.Twist] = twist_upper
 
-proc toStill(couple: Couple, at: float): Still =
+proc toStill(couple: Couple, at: Turns): Still =
   ## Read everything page draws of couple as they stand this moment.
   result.at = at
   for who in Body:
@@ -112,7 +113,7 @@ proc stillAsked(
   band: Band,
   links: seq[Link],
   name: string,
-  turns: float,
+  turns: Turns,
   is_away: bool,
   head: Body,
   is_either_way: bool,
@@ -170,7 +171,7 @@ proc shownAsked(
   links: seq[Link],
   name: string,
   who: Body,
-  step: float,
+  step: Turns,
   is_away: bool,
   head: Body,
   swan: Option[Swan],
@@ -194,7 +195,7 @@ proc shownAsked(
       should_plan = true,
       swan = swan,
     )
-    best = (if step >= 0.0: sweep.positive else: sweep.negative)
+    best = (if step >= 0'turns: sweep.positive else: sweep.negative)
   result = Shown(
     hold: name,
     band: band,
@@ -227,7 +228,7 @@ proc still*(
   band: Band,
   links: seq[Link],
   name: string,
-  turns: float,
+  turns: Turns,
   is_away = false,
   head = Body.Two,
   is_either_way = false,

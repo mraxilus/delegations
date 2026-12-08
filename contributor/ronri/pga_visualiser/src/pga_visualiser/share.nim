@@ -36,23 +36,23 @@ const SECONDS_SHARE* = 20
 
 type  #  Define owner of sample's time, counts by owner, and ring that pools them.
   Owner* {.pure.} = enum  ## Define who owns one sample's time: side whose code it was running.
-    Rest,  ## No side: consumers' own work, panel, browser, driver.
-    Pga,  ## PGA, reference library: module `pga` and every module under it.
-    Algebra,  ## Project's algebra side, outside PGA; see `MODULES_SIDE`.
-    Boundary,  ## Crossing between algebra and Euclidean values; see `MODULES_SIDE`.
-    Euclidean  ## Project's Euclidean side; see `MODULES_SIDE`.
+    Rest,  ## Mark no side: consumers' own work, panel, browser, driver.
+    Pga,  ## Mark PGA, reference library: module `pga` and every module under it.
+    Algebra,  ## Mark project's algebra side, outside PGA; see `MODULES_SIDE`.
+    Boundary,  ## Mark crossing between algebra and Euclidean values; see `MODULES_SIDE`.
+    Euclidean  ## Mark project's Euclidean side; see `MODULES_SIDE`.
 
-  CountsShare* = array[Owner, int]  ## Count busy samples by owner.
+  CountsShare* = array[Owner, int]  ## Define counts of busy samples by owner.
 
   RingShare*[T] = object
-    ## Pool counts over `SECONDS_SHARE`, one bucket for each whole second.
+    ## Define counts pooled over `SECONDS_SHARE`, one bucket for each whole second.
     ##   `T` is array of counts, as `CountsShare` is: buckets add it element by element.
     ##     `boundary.CountsCrossing` pools through same ring, so its window is share's.
     ##   Bucket whose second has passed out of window is skipped, never cleared ahead of time,
     ##   so second with no samples costs nothing.
     counts: array[SECONDS_SHARE, T]
     seconds: array[SECONDS_SHARE, Natural]
-      ## Whole second each bucket counts.
+      ## Record whole second each bucket counts.
       ##   Bucket that counts none yet is empty value, as IV.4 asks: its zero counts add nothing
       ##     to any pool, whatever second it names, so no mark in range of second stands for it.
       ##   Rejected: `Option` for each second, which JS backend copies on each read of ring.
@@ -99,7 +99,7 @@ func tailsSideName(): array[MODULES_SIDE.len, string] {.compileTime.} =
 
 
 func ownersSide(): array[MODULES_SIDE.len, Owner] {.compileTime.} =
-  ## Side of each sided module, apart from its name.
+  ## List side of each sided module, apart from its name.
   for i, (_, owner) in MODULES_SIDE: result[i] = owner
 
 
@@ -107,7 +107,7 @@ const  #  Derive mark of library's names, and end path, end name and side of eac
   MARK_NAME_PGA = mangled(PATH_PGA)  ## Mark function name JS backend gives inside library.
   TAILS_SIDE_PATH = tailsSidePath()  ## End path of each sided module's file.
   TAILS_SIDE_NAME = tailsSideName()  ## End name of each sided module's function.
-  OWNERS_SIDE = ownersSide()  ## Side of each, by same index.
+  OWNERS_SIDE = ownersSide()  ## List side of each, by same index.
 
 
 when not defined(js):
@@ -174,7 +174,7 @@ func add*[T](ring: var RingShare[T], second: Natural, counts: T) =
 
 
 func pooled*[T](ring: RingShare[T], second: Natural): T =
-  ## Sum every bucket inside `SECONDS_SHARE` up to and including whole `second`.
+  ## Add every bucket inside `SECONDS_SHARE` up to and including whole `second`.
   ##   `Natural`, as `add` takes it: no bucket holds second before start.
   for at in 0..<SECONDS_SHARE:
     if ring.seconds[at] > second - SECONDS_SHARE and ring.seconds[at] <= second:

@@ -90,24 +90,24 @@ type  #  Define flat buffers, keys of overlay, results of apply and drag, and fr
     swell: float
     travel: float
     settings: SettingsOverlay
-    marker: ref Marker  ## Boxed, and box is point.
+    marker: ref Marker  ## Box marker, and box is point.
       ##   `Marker` is wide variant object (two pulse runs, loop, both bands), and JS backend
       ##   deep-copies every value assignment through `nimCopy`.
       ##   Stored by value, memo's store-and-read copies marker twice and costs as much as
       ##   shaping it replaces; behind ref, one copy at store, none at read.
 
   OperationResult = object  ## Define what applying catalogue operation produced.
-    created_handle: cint  ## Handle derived object was added at.
-    message: cstring  ## Outcome, for display as desktop panel's status line.
-    kind_word: cstring  ## What derived object turned out to be.
+    created_handle: cint  ## Name handle derived object was added at.
+    message: cstring  ## Report outcome, for display as desktop panel's status line.
+    kind_word: cstring  ## Name what derived object turned out to be.
 
   DragResult = object  ## Define what ending drag produced.
     created_handle: cint  ## Handle added, or `SLOT_NONE` where nothing was.
       ##   Over empty space, on own source, on pair making nothing, or on `more…`.
-    message: cstring  ## Outcome, for display as desktop panel's status line.
-    is_more: bool  ## Whether release chose `more…`.
+    message: cstring  ## Report outcome, for display as desktop panel's status line.
+    is_more: bool  ## Tell whether release chose `more…`.
       ##   Builds nothing and leaves both operands selected for apply section.
-    clicked_handle: cint  ## Object press that never became drag came down on.
+    clicked_handle: cint  ## Name object press that never became drag came down on.
       ##   `SLOT_NONE` for every actual drag.
       ##   Caller selects it, alone or added where shift is held.
 
@@ -115,22 +115,22 @@ type  #  Define flat buffers, keys of overlay, results of apply and drag, and fr
     ## Define one frame's vertex data plus transform it is drawn through.
     ##   Everything caller needs to issue this frame's `gl.drawArrays` calls.
     ribbon_vertices, point_vertices: FlatBuffer
-    ring_records: FlatBuffer  ## Fourteen floats per ring, `mesh.RingRecord`'s field order.
+    ring_records: FlatBuffer  ## Carry fourteen floats per ring, `mesh.RingRecord`'s field order.
       ##   One record per rim, where ribbon records per segment were most of all ribbon traffic.
       ##     Figures in `PROVENANCE.md`.
-    disc_records: FlatBuffer  ## Thirteen floats per disc, `mesh.DiscRecord`'s field order.
+    disc_records: FlatBuffer  ## Carry thirteen floats per disc, `mesh.DiscRecord`'s field order.
       ##   For instanced quad draw.
-    dome_records: FlatBuffer  ## Eight floats per dome, `mesh.DomeRecord`'s field order.
+    dome_records: FlatBuffer  ## Carry eight floats per dome, `mesh.DomeRecord`'s field order.
       ##   For instanced sphere draw.
-    veil_runs: FlatBuffer  ## Translucent pass's draw order, three floats per run.
+    veil_runs: FlatBuffer  ## Carry translucent pass's draw order, three floats per run.
       ##   Kind (`mesh.VeilKind` ordinal), first record, count.
       ##   Walked in sequence so two veils blend in order scene emitted them.
       ##     See `mesh.VeilRuns`.
     view_projection: seq[float32]
-    furniture_ribbon_vertices: FlatBuffer  ## Lattices and world axes alone, drawn first.
+    furniture_ribbon_vertices: FlatBuffer  ## Carry lattices and world axes alone, drawn first.
       ##   Built at own thinner width (`mesh.WIDTH_LINE_FURNITURE`), since ribbon carries width
       ##     as geometry.
-    is_grown: bool  ## Whether every object has finished appearing by this frame.
+    is_grown: bool  ## Tell whether every object has finished appearing by this frame.
       ##   Birth stamps are staggered on load, so this says when scene stops changing on its own.
       ##     See `BORN_LAST`.
     ms_build, ms_place, ms_furniture, ms_scene, ms_flatten: float32
@@ -193,7 +193,7 @@ type  #  Define flat buffers, keys of overlay, results of apply and drag, and fr
       ##   Reader can divide: "is one expensive, or are there many?".
     count_points_culled: int  ## Count points skipped for lying outside view.
       ##   Beside `count_points`, so panel can say drawn of standing; see `isPointInView`.
-    ribbon_over, ring_over, point_over, veil_run_over: int  ## How much of each stream's end
+    ribbon_over, ring_over, point_over, veil_run_over: int  ## Count how much of each stream's end
       ##   is overlay run, drawn after rest over cleared depth.
       ##   Count of tail rather than index it starts at, so glue subtracts nothing.
       ##     See `mesh.Mesh.index_overlay` and `renderer.drawRun`.
@@ -207,7 +207,7 @@ type  #  Define flat buffers, keys of overlay, results of apply and drag, and fr
     ms_points, ms_lines, ms_planes, ms_sky, ms_preview, ms_selected: float
     count_points, count_lines, count_planes, count_sky, count_preview, count_selected: int
     count_points_culled: int  ## Count points skipped for lying outside view; see `chargeCulled`.
-    mark: float  ## When object now being drawn started, on `performanceNow`'s clock.
+    mark: float  ## Mark when object now being drawn started, on `performanceNow`'s clock.
 
 # Mark every binding `sideEffect`.
 #   Compiler assumes imported body is pure, so `func` calling one would compile; marked,
@@ -291,24 +291,24 @@ var  #  Hold page's scene and camera, frame's meshes and placements, and state b
     ##   As `nimBuildFrame` locals, each call reallocates and zero-fills whole fixed storage
     ##     regardless of object count: `Meshes` reserves it up front, and JS backend has no
     ##     stack allocation.
-  SETTINGS_OVERLAY_FRAME = none(SettingsOverlay)  ## What overlay's view was derived from in
+  SETTINGS_OVERLAY_FRAME = none(SettingsOverlay)  ## Hold what overlay's view was derived from in
     ##   this frame, or none before first reader of frame.
     ##   That view is `SCALE_OVERLAY` and `VIEW_PROJECTION_OVERLAY`.
     ##   Dropped by each frame build, so nothing derived survives into next frame.
   SCALE_OVERLAY: DrawExtent  ## Draw extent overlay calls share; see `ensureViewOverlay`.
-  VIEW_PROJECTION_OVERLAY: Matrix4  ## View-projection those same calls share.
+  VIEW_PROJECTION_OVERLAY: Matrix4  ## Hold view-projection those same calls share.
   EXTENT_FRAME: DrawExtent  ## Draw extent frame build derived, at framebuffer height.
-  SIGHT_FRAME = none(SettingsOverlay)  ## Camera `EXTENT_FRAME` was derived from.
+  SIGHT_FRAME = none(SettingsOverlay)  ## Remember camera `EXTENT_FRAME` was derived from.
     ##   Overlay reading same camera in same frame takes that extent at its own height, rather
     ##     than reading stance and deriving algebra twins again; see `ensureViewOverlay`.
     ##   Viewport fields name framebuffer and are never compared; see `isSameSight`.
-  BOX_MARKER: ref Marker = new(Marker)  ## One box every shaping fills.
+  BOX_MARKER: ref Marker = new(Marker)  ## Hold one box every shaping fills.
     ##   Allocated once.
     ##     `Marker` reserves every marker kind's fixed arrays, so `new` per shaping is
     ##       kilobytes allocated and zeroed per selected object per frame.
     ##   `markerFor` fills caller storage, so one box serves every call.
     ##     `nimSelectionPulse` reads back what `nimSelectionMarker` filled.
-  MARKER_SHAPED = none(ShapedMarker)  ## Marker `nimSelectionMarker` last shaped in this
+  MARKER_SHAPED = none(ShapedMarker)  ## Remember marker `nimSelectionMarker` last shaped in this
     ##   frame, with everything it was shaped from.
     ##   Dropped by each frame build, as `SETTINGS_OVERLAY_FRAME` is.
     ##   `nimSelectionPulse` asked same question in same frame reads answer instead of shaping
@@ -321,7 +321,7 @@ var  #  Hold page's scene and camera, frame's meshes and placements, and state b
     ##       no stored value.
     ##     Derived declarations make each parameter required.
     ##       See `tools/declarations.nim`'s `renderDeclaration`.
-  INTERACTION_PAGE = Interaction(is_enabled: true)  ## Picking and drag, always live here.
+  INTERACTION_PAGE = Interaction(is_enabled: true)  ## Keep picking and drag always live here.
     ##   No storyboard-capture mode to switch them off for.
   POINTER_PICK: Option[PointerPick]  ## Pick made by pointer since camera was last offered.
     ##   Consumed by `framing.offerAim` in `nimBuildFrame`; see `nimPickByPointer`.
@@ -334,45 +334,45 @@ var  #  Hold page's scene and camera, frame's meshes and placements, and state b
     ##   Every handle placed by every frame build; see `placeScene`.
     ##   Scene's handles only: preview and drag preview are placed where drawn.
     ##   Dead handles hold whatever last occupant left; every walk skips them.
-  INDEX_FRAME = 0  ## Which block of `PLACEMENTS_FRAME` frame build places into.
-  REVISION_PLACED = 0  ## Scene revision `placements` stand for.
+  INDEX_FRAME = 0  ## Tell which block of `PLACEMENTS_FRAME` frame build places into.
+  REVISION_PLACED = 0  ## Mark scene revision `placements` stand for.
     ##   Frame build places at scene's revision.
     ##   Edit between two frames moves past it, and `placeEdited` brings reader there.
-  BORN_LAST = 0.0  ## Latest birth stamp `stampBorn` has written.
+  BORN_LAST = 0.0  ## Track latest birth stamp `stampBorn` has written.
     ##   What says scene has stopped animating; see `FrameData.is_grown`.
     ##     Every object fades in over `mesh.ANIMATION_SECONDS` from its stamp, so frame past
     ##       this plus window draws every object at full progress.
     ##   Watermark rather than scan of all `OBJECTS_MAX` stamps per frame; only rises.
-  BORNS: array[OBJECTS_MAX, float]  ## Birth stamps, one per handle, moment object is added.
+  BORNS: array[OBJECTS_MAX, float]  ## Record birth stamps, one per handle, moment object is added.
     ##   Read by `nimBuildFrame` so it animates in as desktop's newly-added object does.
-  SELECTION_PAGE: Selection  ## Objects picked right now, in pick order.
+  SELECTION_PAGE: Selection  ## List objects picked right now, in pick order.
     ##   Each ringed by presentation layer's `refreshOverlay`.
     ##   Replaced by every construction path, driven by touch/click gestures through
     ##     calls of `nimSelectOnly`, `nimSelectToggle` and `nimSelectClear`.
     ##   Presentation layer keeps no list: pick order names operands.
     ##     List lives in `selection.nim` for that reason.
-  OPERATIONS: OperationMemory  ## Which operation each arity's picker opens on.
+  OPERATIONS: OperationMemory  ## Remember which operation each arity's picker opens on.
     ##   Carried from last apply.
-  CLOCK_PULSE: PulseClock  ## Each selected object's orientation-pulse phase, carried
+  CLOCK_PULSE: PulseClock  ## Track each selected object's orientation-pulse phase, carried
     ##   between frames.
     ##   See `selection.PulseClock` for why phase off clock teleports.
-  SECONDS_STEP_PULSE: float  ## How long frame being drawn is, for that clock.
+  SECONDS_STEP_PULSE: float  ## Measure how long frame being drawn is, for that clock.
     ##   Held because `nimTickPulse` takes one reading and every `nimSelectionPulse` after it in
     ##     same frame must advance by same step.
-  TWEEN_CAMERA: CameraTween  ## Carries camera toward whatever is being built or edited.
+  TWEEN_CAMERA: CameraTween  ## Carry camera toward whatever is being built or edited.
     ##   See `camera.CameraTween`; aimed and advanced inside `nimBuildFrame`, from same rule
     ##     desktop uses.
   HISTORY_PAGE: History  ## Undo/redo timeline of scene-content edits.
     ##   Scoped as `main.HISTORY_DESKTOP` is; see `history.nim`.
     ##   Seeded via `initHistory` wherever `SCENE_PAGE` is replaced: `nimInit`, `nimLoadDemo`,
     ##     and `nimSceneClear`.
-  PREVIEW_EDIT = none(Multivector)  ## Multivector open edit session is staging.
+  PREVIEW_EDIT = none(Multivector)  ## Hold multivector open edit session is staging.
     ##   Rendered every frame like live object but never added to `SCENE_PAGE`.
     ##     `nimSceneHandles`, undo, save and picking never see it.
     ##   Serves both session modes, composing and editing.
     ##   None where no session is open, or last committed or was abandoned.
-  RADIUS_PREVIEW_EDIT = RADIUS_OBJECT_DEFAULT  ## Radius that session stages beside it.
-  PREVIEW_APPLY = none(Preview)  ## What open apply control would build.
+  RADIUS_PREVIEW_EDIT = RADIUS_OBJECT_DEFAULT  ## Hold radius that session stages beside it.
+  PREVIEW_APPLY = none(Preview)  ## Hold what open apply control would build.
     ##   Previewed while reader is choosing, as drag's rubber-band does.
     ##   Own handle rather than `PREVIEW_EDIT`'s, so which shows is decided by `staged` in Nim.
     ##   Written by `nimPreviewOperation`, dropped by `nimClearPreview`.
@@ -421,9 +421,9 @@ var  #  Hold one flat buffer per primitive, and culling and reach of frame.
   FLAT_MENU_CENTRE = initFlatFloats(2)
   FLAT_MENU_HUNG = initFlatFloats(2)
   FLAT_VIEW: seq[float32] = newSeq[float32](16)
-  IS_CULLING = true  ## Whether points outside view are skipped before emitting.
+  IS_CULLING = true  ## Tell whether points outside view are skipped before emitting.
     ##   Off only through `nimSetCulling`, for check that culling changes no pixel.
-  REACH_SCENE = 0.0  ## Scene's reach from origin, measured with placements; see `placeScene`.
+  REACH_SCENE = 0.0  ## Hold scene's reach from origin, measured with placements; see `placeScene`.
   REACH_NEAR = 0.0  ## Reach to nearest drawn object ahead of eye; see `camera.scaleLocal`.
     ##   Measured once for each frame, in frame build, from that frame's placements.
     ##     Overlay call landing between frames reads that frame's figure.
@@ -1095,7 +1095,7 @@ proc nimFramesExceedance(): cint {.exportc.} = cint(FRAMES_EXCEEDANCE)
 
 
 var RING_SHARE_PAGE = initRingShare[CountsShare]()
-  ## Pool page's PGA share over `share.SECONDS_SHARE`, as desktop's `main.RING_SHARE` does.
+  ## Accumulate page's PGA share over `share.SECONDS_SHARE`, as desktop's `main.RING_SHARE` does.
   ##   Browser's profiler hands page its samples; `share` names their owners and pools them.
 
 proc nimShareOwner(name: cstring): cint {.exportc.} = cint(ord(ownerOfName($name)))
@@ -1117,7 +1117,7 @@ proc nimSharePooled(): seq[cint] {.exportc.} =
 
 
 var RING_CROSSING_PAGE = initRingShare[CountsCrossing]()
-  ## Pool values crossing boundary over `share.SECONDS_SHARE`, as desktop's
+  ## Accumulate values crossing boundary over `share.SECONDS_SHARE`, as desktop's
   ##   `main.RING_CROSSING` does; `nimBuildFrame` drains `boundary`'s tally into it.
 
 proc nimSetCountingCrossings(is_counting: bool) {.exportc.} = setCountingCrossings(is_counting)
@@ -1366,8 +1366,8 @@ proc nimReleaseGrip() {.exportc.} =
 
 
 const  #  Name modes that DOM's wheel counts travel in.
-  MODE_WHEEL_LINE = 1  ## DOM's `WheelEvent.DOM_DELTA_LINE`: travel counted in lines.
-  MODE_WHEEL_PAGE = 2  ## DOM's `WheelEvent.DOM_DELTA_PAGE`: travel counted in pages.
+  MODE_WHEEL_LINE = 1  ## Mirror DOM's `WheelEvent.DOM_DELTA_LINE`: travel counted in lines.
+  MODE_WHEEL_PAGE = 2  ## Mirror DOM's `WheelEvent.DOM_DELTA_PAGE`: travel counted in pages.
 
 
 proc nimNotchesWheel(travel: cfloat, mode: cint): cfloat {.exportc.} =
@@ -2273,7 +2273,7 @@ proc nimAnchorWorld(handle: cint): FlatBuffer {.exportc.} =
 proc nimSelectionMarker(
   handle, width, height: cint; progress: cfloat; is_touch: bool; swell: cfloat = 0.0
 ): seq[float32] {.exportc.} =
-  ## Kind this object's selection/hover marker and report it flat, for SVG overlay to stroke.
+  ## Form this object's selection/hover marker and report it flat, for SVG overlay to stroke.
   ##   `[kind, first, second, third, x0, y0, x1, y1, ...]`.
   ##   `kind` is `marker.MarkerKind`'s ordinal; three header handles after it mean whatever
   ##   that kind needs, so overlay reads fixed prefix then points:
@@ -2387,7 +2387,7 @@ proc nimSelectionLabelAt(handle, width, height: cint): FlatBuffer {.exportc.} =
     return FLAT_LABEL.fill6(0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32, 0.0'f32)
   placeEdited()
   ensureViewOverlay(int(width), int(height))
-  let at = int(handle)  #  Handle as scene indexes it, read once for every reader below.
+  let at = int(handle)  #  Hold handle as scene indexes it, read once for every reader below.
   var held = (ref Marker)(nil)
   if MARKER_SHAPED.isSome:
     let stored = MARKER_SHAPED.get
@@ -2464,7 +2464,7 @@ proc nimSelectionPulse(
   ensureViewOverlay(int(width), int(height))
   let
     travel = CLOCK_PULSE.travelAt(int(handle))
-    at = int(handle)  #  Handle as scene indexes it, read once for every reader below.
+    at = int(handle)  #  Hold handle as scene indexes it, read once for every reader below.
   var held = (ref Marker)(nil)
   if MARKER_SHAPED.isSome:
     let stored = MARKER_SHAPED.get

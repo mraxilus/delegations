@@ -6,9 +6,9 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 34add37fbc34d4fb |
+| Rules   | 79afd43f889811e2 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 5d224c28a1dc85af24411867bb2e446e07115bac |
+| Pruned  | 7aebc3cc5555ffc99658b24b0eac33a3fac2a46b |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -53,10 +53,9 @@ carries the name of the verb that it runs, so a red job names the command to run
 
 ## Enumeration
 
-**Git decides what the tree is.** `tree.nim` lists
-`git ls-files -z --cached --others --exclude-standard`. It drops the paths absent from disk,
-and reads content only for registered kinds. Git runs as a direct process with an argument
-list, and never through a shell.
+**Git decides what the tree is.** `tree.nim` lists `git ls-files -z --cached --others
+--exclude-standard`. It drops the paths absent from disk, and reads content only for registered
+kinds. Git runs as a direct process with an argument list, and never through a shell.
 
 **The two streams are read apart.** Git writes a warning to stderr and ends it in a newline,
 while the fields it is asked for end in NUL. One stream that carries both leaves the warning
@@ -197,10 +196,11 @@ each with one approved replacement. The dictionary of about 900 words belongs to
 check can hold all of it. `GUIDE.md` carries the working subset of the other rules.
 
 **The governed set is half data and half derivation.** `PATHS_ENGLISH` holds every root
-Markdown document except `LICENSE.md`, and the issue and pull request templates. No rule can
-derive those. Everything else comes from the layout. That is the README of each project root
-and of each registered domain, and each record directly inside a project directory. Any other
-file stays outside the set, as a file below a project directory does.
+Markdown document except `LICENSE.md`, and the issue and pull request templates.
+`DIRECTORIES_CHARTER` adds each Markdown file of charter text that other repositories copy, where
+no check runs (D3 a of #1238). No rule can derive those. Everything else comes from the layout:
+the README of each project root and of each registered domain, and each record directly inside a
+project directory. Any other file stays outside the set, as a file below a project directory does.
 
 **The derived half needs no row that somebody must remember.** A list with one row for each
 record goes one row short at the next project. The records of that project then go unread, and
@@ -217,9 +217,8 @@ widening costs one finding for every line of prose written between a rewrite and
 that follows it. So a widening is taken while it is cheap.
 
 **A quotation is skipped whole.** Quoted text comes from outside this repository, and a
-delegate may not rewrite it. A finding on it could never be fixed. A record may quote, word for
-word, the acknowledgement that a source such as the NASA Exoplanet Archive asks for. Such a quote
-can pass 25 words.
+delegate may not rewrite it, so a finding on it could never be fixed. Such a quote can pass 25
+words, as the acknowledgement that the NASA Exoplanet Archive asks a record to quote word for word.
 
 - Rejected: an allowlist of exact sentences, the grandfathering that curator duty 3 forbids.
 - Cost: the worked example inside the quotation in `GUIDE.md` goes unchecked. It holds by
@@ -237,6 +236,8 @@ can pass 25 words.
 - Verified by `suites/test_english.nim`: each Markdown file that `FILES_ROOT` allows is governed,
   except `LICENSE.md`. So a root document that `PATHS_ENGLISH` lacks fails the suite, as the entry
   file would, which each harness reads first.
+- Cost: a new directory of charter text joins `DIRECTORIES_CHARTER` by hand. Verified by
+  `suites/test_english.nim`: each Markdown file below it is governed, a style not yet written too.
 
 **A word that a glossary defines passes as its term, in each form, as #1149 rules.** The guide puts
 the word of the glossary first. So a project keeps its own term where the table names the same word,
@@ -283,10 +284,8 @@ any.** `koch fix` passes knoller `should_drop_articles = false` for each file of
 and the note of each fence of that file takes the same mode. That mode drops the verb of a doc too.
 The record of knoller describes the mode as the policy of its caller, under Articles.
 
-- Rejected: the list in knoller, which would put a policy of this repository into a tool that runs
-  on any repository.
-- Rejected: a list of directories with no suite. The prose of each such project would then have no
-  reader at all.
+- Rejected: the list in knoller, a tool for any repository, so it would hold a policy of this one.
+- Rejected: a list of directories with no suite. The prose of each such project then has no reader.
 - Cost: the bare `knoller` command knows no list, so it deletes `a` from a comment of lojban. A
   delegate of a listed project runs `koch fix`, and not `knoller` alone.
 - Cost: an entry that demands no suite gives no finding where the tree lacks its suite. So an
@@ -514,15 +513,13 @@ the ninetieth percentile is 137. The length of a whole file does not say which s
 narrates, and the length of a section does.
 
 - Rejected: 150, which flags more sections than 200 does and no more narration.
-- A file that ends in a newline leaves an empty last line, which is not charged to the section
-  it falls in.
+- A file that ends in a newline leaves an empty last line, which no section counts.
 
-**The header may carry a `Pruned` row that names the commit before the last prune.** The check
-reads the form of that row, 7 to 40 hex digits. Koch reads its existence from `git log` on the
-file itself, under `check-files` and `check`. A shallow clone has no such log, so the
-`check-files` job fetches every commit. Where the branch holds its base, the chain of rows from the
-row must reach the commit that the row of the base names. So it passes each prune of the base
-(#1208).
+**The header may carry a `Pruned` row that names the commit before the last prune.** The check reads
+the form of that row, 7 to 40 hex digits. Koch reads its existence from `git log` on the file
+itself, under `check-files` and `check`. A shallow clone has no such log, so the `check-files` job
+fetches every commit. Where the branch holds its base, the chain of rows from the row must reach the
+commit that the row of the base names. So it passes each prune of the base (#1208).
 
 - Rejected: a bound by ancestry alone. A later edit that keeps the row of the branch passes it,
   and its chain skips each prune of the base.
@@ -617,9 +614,9 @@ that section. The start hook prints it from `CURATOR.md` for a curator branch, a
 finding, since its delegate would find no list, and nothing else would see it. `SECTIONS_PROCESS`
 names that heading in `CONTRIBUTOR.md` alone, because it lists rules documents only.
 
-- The start hook prints no section of `COORDINATOR.md`. The coordinator holds no branch, so it
-  gets no reading order from the hook until its trial, as the Architect ruled on #891. The entry
-  file still sends it to that section, so the check holds the heading there too.
+- The start hook prints no section of `COORDINATOR.md`. The coordinator holds no branch, so it gets
+  no reading order until its trial, as ruled on #891, or the curator's where detached at `main`. The
+  entry file still sends it to that section, so the check holds the heading there too.
 - Verified by `suites/test_prompts.nim`, for each file of the pinned list of roles. The suite
   also holds a heading cut to `## Read first`, a heading that a fence quotes, and the entry file.
 
@@ -733,8 +730,7 @@ source that names Commit Mono enables `calt`, where its functional ligatures liv
   unseen, and so is a heading styled through a class alone. A finding inside a joined chain
   names the line where the chain opens. The desktop atlas is outside the ligature rule by X.8
   itself, because Dear ImGui shapes no text, and it declares no CSS.
-- Verified by `suites/test_font_families.nim`, each rule by line, and the label beside a heading
-  among them.
+- Verified by `suites/test_font_families.nim`: each rule by line, the label beside a heading too.
 
 ## Coverage
 
@@ -774,8 +770,7 @@ viewer may lack.
 - Cost: a codepoint that draws nothing, such as `U+FE0F`, is still reported where no font face maps
   it. Verified by a search on 2026-10-04 at `de0c189`, of each file that the check reads. None
   holds `U+FE0F`, as the character or as a reference.
-- Verified by `suites/test_coverage.nim`: each rule, and the law at every bound of the ranges of
-  Noto Sans.
+- Verified by `suites/test_coverage.nim`: each rule, and the law at every bound of Noto Sans ranges.
 
 **The check decides coverage over the whole source before it scans the comments.** The font faces
 cover almost every character, and the comment scan is most of the cost. So only a source that
@@ -907,6 +902,16 @@ passes, because a push to it is a merge that the Architect approved.
 - Verified by `suites/test_scope.nim` over each branch form and rejected forms. `test_domains.nim`
   covers the rejected forms of the branch grammar.
 
+**Once its work is clean, a delegate rests on its role string (#1248):** `curator`,
+`curator/<project>` or `contributor/<domain>/<project>`. `parseBranchRole` reads each for `start`
+and the sign-off check, and each other hook refuses work there. `PROJECTS_CURATOR` tells
+`curator/<project>` from a root work branch, and a new project adds its name there from a root
+branch. Cost: no root work branch takes the name of a project, and rows of claims on a rest branch
+reach no log. Cost: git holds no branch beside one under it, so the root curator, who works in
+worktrees, deletes `curator` with `-d` after a detach. The layout check reports a folder under
+`curator/` that the list lacks, and `suites/test_domains.nim`, `test_hooks.nim` and
+`test_layout.nim` verify each rule.
+
 **The reach of a curator into a contributor project stops at its records.** Under
 `contributor/`, the only writable paths on a curator branch are `README.md`, `PROVENANCE.md`
 and `GLOSSARY.md`. Those are `FILES_PROJECT`, read from `layout.nim` rather than repeated.
@@ -975,8 +980,7 @@ branch carries the scope flag, because it is the change of the branch itself, wh
 clears. So it blocks wherever it lies, as `check-scope` does on the runner.
 
 - The propagation flag marks the stale stamp, and a standard that belongs in the root glossary.
-- Rejected: a check that waits until each project fixes. A project at rest, or put off without
-  end, never fixes, so the check would wait forever.
+- Rejected: a check that waits on each project to fix. One at rest or put off for good never fixes.
 - Rejected: clear the findings file by file, in each pull request that changes a file. An
   active project then keeps old findings in each file that it never touches.
 - Rejected: a dormant mark that the Architect sets on each project at rest. It needs a ruling
@@ -1000,8 +1004,7 @@ clears. So it blocks wherever it lies, as `check-scope` does on the runner.
   owns them all. So a check from the branch of one curator project leaves its findings in
   another to the next pull request of the root curator.
 - Verified by `suites/test_scope.nim`, which fails with either flag ignored, and by
-  `suites/test_hooks.nim`, `suites/test_provenance.nim`, `suites/test_glossary.nim` and
-  `suites/test_findings.nim`.
+  `test_hooks.nim`, `test_provenance.nim`, `test_glossary.nim` and `test_findings.nim`.
 
 **A finding on a line that the branch changed blocks that branch, wherever it lies.** The
 Architect ruled so (D1 a of #876). So each branch answers for the lines that it writes, as a
@@ -2329,11 +2332,8 @@ while the keyword stands alone. A module is each word between commas, or the pre
 bracket joined to each member. A comment, a string outside such a statement, and each line inside
 a long string name nothing.
 
-- Rejected: the tokens of knoller. Over each Nim file of the tree at `eace8f13c`, `tokens` took
-  1.43 s, 1.41 s and 1.43 s in three rounds. Over the same tree, the check of paths took 173 ms,
-  198 ms and 169 ms by line. Both ran inside one process, built as `nim r koch` builds, and each
-  round was timed with `std/monotimes`. That was on the four-core Intel Xeon 2.10 GHz container of
-  Figures, with Nim 2.4.0, on 2026-11-16.
+- Rejected: the tokens of knoller, which took about eight times as long as the read by line. Both
+  read each Nim file of `eace8f13c` on the container of Figures, with Nim 2.4.0, on 2026-11-16.
 - Cost: a block comment, and `"""` inside a string of one line, mislead the reader. A path that a
   macro builds names nothing.
 - Verified by `suites/test_imports.nim`, for each form of statement, and each text that names none.
@@ -2947,7 +2947,8 @@ notice, and `initNotice` cuts it into summary and actual (Renderer, in the recor
 - Each hook prints each finding in the line form, help last (`toLine`), as ruling 7197275206 on
   #1002 asks. So a refusal, the stop reason and the start context keep its remedy.
 - A finding that asks no fix prints with the mark `note` after its rule, in both forms (#1127).
-- A tool prints a refused rename once, with its reason as help. Verified by `suites/test_fixes.nim`.
+- A tool prints a refused rename once, with its reason as help. It expects no name where the fix
+  refuses the new name itself (`Plan.is_clash`, #1138). Verified by `suites/test_fixes.nim`.
 - Verified by `suites/test_findings.nim`, `suites/test_merge.nim` and `suites/test_hooks.nim`.
 
 **A check gives its remedy as help, and its expected value apart from its sentence.** The article
@@ -3276,8 +3277,8 @@ and its indent, since a routine and a block indent a body alike. Each program of
 - A binding of the block that breaks the case of a local takes that case in the same run
   (`## Semantic pass`). Otherwise a second run would rename it.
 
-**The move is refused where a routine would read the body otherwise.** The refusal prints with its
-reason, and the finding stays for the hand.
+**The move is refused where a routine would read the body otherwise.** The finding stays for the
+hand, with the reason as help in the words of the report of knoller (`checkBlockEntry`, #1138).
 
 - A guard other than `isMainModule` alone, such as `isMainModule and defined(js)`. A routine at
   module level compiles where that guard fails.
@@ -3490,19 +3491,18 @@ that holds it. The events, each one a verb argument:
   works on, and the carried list. It prints at the start, at resume and after each compaction.
 - `prompt` reads each message of the Architect, and names the skill of its moment (section Skills).
 
-**`start` prints the reading order from the file of the role, so the list lives once.** The
-section Read first of `CURATOR.md` serves a curator branch of either form, and that of
-`CONTRIBUTOR.md` a contributor branch (`pathPrompt`). A line that names the file opens the list,
-since its item "This file to the end" names no file out of its document. The coordinator holds
-no branch, so it reads as a branch outside the grammar. It gets no list until its trial, as the
-Architect ruled on #891. Prompts says what holds each role file to its heading.
+**`start` prints the reading order from the file of the role, so the list lives once.** The section
+Read first of `CURATOR.md` serves a curator branch of either form, and that of `CONTRIBUTOR.md` a
+contributor branch (`pathPrompt`). A line that names the file opens the list, since its item "This
+file to the end" names no file out of its document. A checkout detached at a commit of `main` reads
+as the root curator, who keeps it so (#1246). Its role line sends a delegate of another role, as the
+coordinator, to its opening prompt. Prompts says what holds each role file to its heading.
 
 - Rejected: a copy of the list in the hook, which drifts from the file of the role unseen.
-- The read of the file of the role lives in `hooks.nim` (`readPrompt`), and not in koch, because
-  no suite runs `main` of koch.
+- `hooks.nim` reads the file of the role (`readPrompt`), since no suite runs `main` of koch.
 - Verified by `suites/test_hooks.nim`, for each arm of the grammar, a role file that lacks the
-  heading, and a branch outside the grammar. The suite also reads the file of the role over a
-  scratch root, for a curator branch and a contributor branch.
+  heading, and a branch outside the grammar. It holds a checkout detached at `main`, off it, and
+  with no `origin/main`. It reads the role file of a curator, a contributor and a detached checkout.
 
 **A harness without these hooks gets the start context by a command, and reading holds the
 rest.** `AGENTS.md` tells it to run `nim r koch hook start < /dev/null` at each start. That is
@@ -3526,8 +3526,7 @@ come through `sections`, so a heading that a fence quotes opens nothing.
 
 **`body` reads no footer, as the Architect ruled on #845.** No post asks for one, and no check
 refuses one. The GitHub proxy appends its own footer to a post that does not link its delegate.
-So the count of a pull request body leaves that footer out, by its shape (section Body of a pull
-request).
+So the count of a pull request body leaves that footer out, by its shape (Body of a pull request).
 
 - Verified by `suites/test_hooks.nim`, for a comment and for an issue. Each passes with each
   form of footer: none, the plain one, the one of the proxy, both, and one above the text.
@@ -3559,11 +3558,9 @@ alone.** A subagent works in a worktree of its own, on a branch of its own (`GUI
 subagents). The checkout of a write is the one that holds the file. The checkout of a git command is
 the one that its `-C` or a `cd` before it names, else the working directory of the call.
 
-- A detached head in the primary checkout never decides the branch of a worktree. So it never
-  refuses a subagent.
-- Verified by hand on 2026-10-02, by fake inputs to the built koch, before and after, with a
-  detached checkout as the primary. The scope of the worktree's own branch still refuses a write
-  outside it.
+- A detached head in the primary checkout never decides the branch of a worktree, so it never
+  refuses a subagent. Verified by hand on 2026-10-02, by fake inputs to the built koch with the
+  primary detached, before and after. A worktree's branch still refuses a write outside its scope.
 - A path is read from the top of its checkout, and never from the working directory of the
   call, which may be a subdirectory.
 - A call in another repository has no checkout here, so the three hooks pass it unread. That
@@ -3673,11 +3670,11 @@ branch, so only that tree matches. A detached HEAD records no mark on either pat
 branch holds its tree, and the second tree is detached. `suites/test_merge.nim` holds the mark
 of the merge path, which `judgeMerged` writes.
 
-`commit-msg` runs the commit check over the new subject and the ladder before the commit
-lands. A merge commit passes it, because git writes that subject and the commit check excludes
-merges. Both are two-line shell wrappers that call `hooks.sh`, because git runs a hook as an
-executable and a binary is never committed. A clone reads them once a verb of koch sets
-`core.hooksPath`. A tool that never runs koch reaches CI unchecked, so CI stays the gate.
+`commit-msg` refuses a commit where `bash` does, a merge among them (#1248). Then it runs the commit
+check over the new subject and the ladder. A merge passes that check, because git writes its subject
+and the check excludes merges. Both hooks are two-line shell wrappers that call `hooks.sh`, because
+git runs a hook as an executable and a binary is never committed. A clone reads them once a verb of
+koch sets `core.hooksPath`. A tool that never runs koch reaches CI unchecked, so CI stays the gate.
 
 The subject that `commit-msg` reads is the first paragraph, its lines joined, because git reads
 it so. A finding on an earlier subject stays with `check-commits`, because `--amend` keeps the
@@ -3689,11 +3686,10 @@ commit before the new one, and `check-commits` reads the true order in CI.
   harness. That works, because the steps for a push and a commit read no variable of Claude
   Code. Rejected: a move of the file, which touches each command of `.claude/settings.json`, the
   suite that reads the file, and the lists of the layout.
-- Verified by hand on 2026-11-15, in a fresh clone at `c89a916f8`, under `env -i`. The
-  environment held `HOME`, `PATH`, `XDG_CACHE_HOME` and `BASE` alone, and `BASE` named the base,
-  since the clone held no `origin/main`. There `commit-msg` refused a subject out of form, and
-  passed one in form. The hook `pre-push` took one ref on standard input, as git gives it, and
-  refused a tree that `koch check` did not pass.
+- Verified by hand on 2026-11-15, in a fresh clone at `c89a916f8`, under `env -i` with `HOME`,
+  `PATH`, `XDG_CACHE_HOME` and `BASE` alone. `BASE` named the base, since the clone held no
+  `origin/main`. `commit-msg` refused a subject out of form, and passed one in form. `pre-push` took
+  one ref on standard input, as git gives it, and refused a tree that `koch check` did not pass.
 
 **Each verb of koch points git at `.githooks`, so each harness that runs koch gets the git
 hooks.** `main` calls `setPathHooks` before it dispatches, whatever the verb, as the Architect
@@ -3879,8 +3875,8 @@ rule line that opens the work on #844. The work opens with that line, `---`, and
 `Summary` starts. Verified by `suites/test_hooks.nim`, which
 refuses work before the context, a state before the summary, and a block with no rule line.
 
-- The role line gives the role string, then the word `branch` and the last part of the branch.
-  Where the branch is outside the grammar, no role is fixed, so the line is not read.
+- The role line gives the role string, then the word `branch` and the last part of the branch. A
+  rest branch gives the last part of its role. No other branch outside the grammar fixes a role.
 - The state opens with `done`, `waiting` or `blocked`, and it is `blocked` exactly when a
   decision blocks this delegate. Then the line gives the short head and `pushed` or
   `not pushed`, and nothing more. The bold line of each pull request gives its state and its run.
@@ -3888,21 +3884,24 @@ refuses work before the context, a state before the summary, and a block with no
   brief until the Architect trials the coordinator. No check refuses an extra line above the
   rule line, so reading holds this rule. Verified by hand through the built hook, 2026-11-14: a
   sign-off with a brief line under its role line passes.
-- Decisions are numbered from `D1`, and each one names its class and where its ruling goes. With
-  no decision, the label reads `**Decisions:** None.`, and over its blocks it stands alone.
+- A decision takes a name that holds its home, as `#1138D2`, so an answer fits one decision. A fact
+  takes a home too (`#1255D3 a`, `#1255D4 c`, `#1255D5 a`). The hook refuses a bare `D2`, a name
+  that two blocks share, and a `Where:` that names no `#<home>` or `/<home>`. Reading holds the
+  number, one past the highest of its home. The label reads `**Decisions:** None.` with no
+  decision, and stands alone over its blocks.
+- Rejected: numbers across open items (#1240), as a delegate read each to number one. Rejected by
+  the Architect: a hyphen, as `#1138-D2`. Cost: a name carries the digits of its home.
 - A class is `blocks this delegate`, that class with `and` and the role strings that wait too,
   `has a workaround:` with the workaround, or `fact`.
 - A `fact` offers no option and picks none. Every other decision asks a question that ends with
   `?`. It offers two to four options, each with a label of at most three words, and recommends
   one by its letter. Four is what a decision card holds.
-- The label of an option and the letter of the pick may stand in bold, as the card of #844
-  sets them. The check reads each item of a decision with bold taken out, since bold changes no
-  word that it reads.
+- The label of an option and the letter of the pick may stand in bold, as the card of #844 sets
+  them. The check reads each item with bold taken out, since bold changes no word that it reads.
 - Rejected: a fenced block of YAML, which renders as no table and skips the `english` check.
 - Cost: the check reads shape, and never whether a decision says anything or an option is honest.
-- Cost: `stop` cannot tell the coordinator, which holds no branch, from a delegate. Where it
-  runs for the coordinator, whose message is the digest, a turn that posted is asked once for a
-  sign-off. The second stop passes.
+- Cost: `stop` cannot tell the coordinator, with no branch, from a delegate. A turn of the
+  coordinator that posted, whose message is the digest, is asked once for a sign-off, then passes.
 - Verified by `suites/test_hooks.nim`: one assertion for each rule above that a check holds,
   and the order as the paragraph above names it. The fixtures take the form of #844. The suite
   also holds the example of `GUIDE.md` to the hook, read as committed.
@@ -3918,7 +3917,7 @@ closes the work of each sign-off, even where the ➖ row is its only row (#844, 
 - Rows number from 1 across the tables, and sort by state inside each table, as
   `☑️ ✅ ⚠️ ⏸️ ⬜ ➖`. A first cell that opens with no state is named with the six states. The
   second cell of each row holds text. A ⚠️ row opens it with a role string or `outside`, after
-  any carried tag. A ⏸️ row names a decision that the block holds.
+  any carried tag. A ⏸️ row names a decision that the block holds, by its whole name.
 - The tag of a carried rule stands in the second cell, as `carried 5` or `carried 3 and 4`.
   Each of the six rules stands beside an item or in the one ➖ row, and never in both. A rule
   may stand beside two items, since one rule can concern two pull requests.
@@ -3926,15 +3925,13 @@ closes the work of each sign-off, even where the ➖ row is its only row (#844, 
 - Past twelve rows, the done rows of one pull request fold into one row that names its first and
   last item, as `☑️ 1–5.`. A fold holds done rows alone. No check holds the ceiling, since rows
   that wait cannot fold, and a cap would refuse a sign-off that no fold can bring under it.
-- A table whose header is out of shape is named once. Then the check reads no row of any table,
-  and no carried rule. So the table of five columns gives one finding for its header, and none
-  for its rows.
+- A table with a header out of shape is named once. Then the check reads no row of any table and
+  no carried rule. So the table of five columns gives one finding, for its header alone.
 - Rejected, by the choice of the Architect: the pull request as the header of its table, or in a
   quote block. The rule line after the context reads clearest.
 - Cost: the bold line is read for its link and its state, and never for its run or what the
   pull request does. Reading holds those.
-- Verified by `suites/test_hooks.nim`: the table of five columns as the case found, and each
-  rule above.
+- Verified by `suites/test_hooks.nim`: the table of five columns as found, and each rule above.
 
 **A delegate signs off only when it stops, and a turn that ends while work goes on closes with
 a working line.** The Architect set this rule on 2026-10-04. A sign-off marks a stop, so one in
@@ -4498,14 +4495,17 @@ Verified by `suites/test_claims_log.nim`: `protoc` and the reader read the same 
 **`nim r koch roll` rolls each row that can change no more into the prior at the head of the log.**
 The role that writes a log rolls it, as D2 a of #1049 rules (comment 7200192998). The prior names
 the first and last day of its rows, for the decay of #1051, and the FNV-1a hash of each key. It
-holds a tally for each model, effort, project, kind, marker and band. Each sum of a tally is exact,
-so each figure but those by `delegate` stays to the last bit. A rolled claim weighs as a new one, as
-D4 a rules.
+holds a tally for each model, effort, project, kind, marker, band and doubt (#1191). Each sum of a
+tally is exact, so each figure but those by `delegate` stays to the last bit. A rolled claim weighs
+as a new one, as D4 a rules.
 
 - A log holds at most 5,000 rows, as D3 a rules, and `koch check` names a log past that cap. That is
   about 3 MB, at the 606 bytes of a mean row of the audit log on 2026-11-27.
 - A claim that waits stays with its rows until a row before the cutoff marks it. So does a row from
   the cutoff on, of no key, of no real day, or of a prefix for an open study.
+- Each row of a call stays where one row of that call stays, by delegate and id of call. So each
+  tally keeps the mark of its doubted claim (Scores of claims, #1191). Cost: a claim that waits
+  holds each row of its call. No call of `1554d7e4d` spans two days or two logs, so none splits.
 - The cutoff is the first day of the month that holds the day 30 days before the latest day of the
   log. So each row of the last 30 to 60 days stays. The prior names no field of a branch, and its
   keys, tallies and partials are canonical. So two rolls of one set of rows write one line.
@@ -4577,6 +4577,17 @@ map that corrects each level stated, as it hides the bias. Cost: a delegate can 
 its row, which only the baseline score charges. Verified by `suites/test_claims_scores.nim`, and by
 `suites/test_hooks.nim` for the lines of `start`.
 
+- The column `doubted` holds the claim of the one lowest figure of each call, by whole percent on
+  its side. That call holds two judgements or more that held or missed, as D1 d of #1191 rules
+  (comment 7517679076). No level of `start` counts it, so each arrow reads the other claims alone,
+  and the verb keeps it in its level. A tie at the lowest figure gives none.
+- At `1554d7e4d`, level 51% to 60% of `reviewer` mixed two groups, and only its 89 doubted claims
+  gave its `↑`. They held 72% at a stated 56%, and its 71 other claims held 56% at 58%.
+- Each log marks its own rows, as the roll does, and rows that mark one claim rank as that claim.
+  A claim that waits takes no rank until it settles, so the mark of its call can move then.
+- Cost: the rank stands in for the doubt that a delegate names. Each level holds fewer claims, so
+  its band is wider: 71, down from 160, at 51% to 60% of `reviewer`.
+
 **`start` and `koch figures` print the spread of each kind after its base rates (#1179).** It gives
 the 5th, 50th and 95th percentiles of the tokens, cost and time of past calls of the kind. A
 delegate starts each range from it, then adjusts it for its case. Each call counts once, and its
@@ -4586,8 +4597,9 @@ time is the result of its number of time. A cell under 3 calls takes `-`.
   number of time in the logs is the time of its call.
 - The percentile runs straight between the two nearest ranks (Hyndman and Fan 1996, definition 7).
 - The spread reads the rows alone, since a tally of a prior keeps no figure of a call.
-- Cost: `start` and the verb read the logs twice, for the rates and for the spread. The review of
-  #1183 timed the two reads at 19 ms and 12 ms on 2026-12-05.
+- Cost: `start` and the verb read the logs twice. Over the logs of `b6cb01867`, the rates took
+  94 ms, and 105 ms with the column `doubted`, and the spread 65 ms. Each is the median of nine
+  alternated runs of nine reads in a debug build, Nim 2.4.2, four-core Xeon at 2.30 GHz, 2026-12-08.
 - Rejected: the 50th of each estimate, which states what was predicted, and not what was used.
 - Verified by `suites/test_claims_scores.nim`.
 
@@ -4617,10 +4629,10 @@ ruled on #870. So a skill keeps its moment, its pointers, and only the steps tha
 #870.** A description leaves the model to notice the moment, and the hook sees it. The line
 is a hint, and it refuses nothing.
 
-- `prompt` reads each message of the Architect. A token `D<n>`, or one option letter alone,
-  names `rule`. A word of status, duty or merge order names `triage`, and `merged` names
-  `merged`. A notice of the harness opens with a tag, as the end of a background task does.
-  It takes no line, since the Architect asked nothing in it.
+- `prompt` reads each message of the Architect. A name of a decision, as `#1138D2`, `38D2` or `D2`,
+  or one option letter alone, names `rule`. A word of status, duty or merge order names `triage`,
+  and `merged` names `merged`. A notice of the harness opens with a tag, as the end of a background
+  task does. It takes no line, since the Architect asked nothing in it.
 - `stop` names `sign-off` where it refuses a message that holds a sign-off.
 - `start` names `sync` in its drift line, and `triage` under the carried list.
 - `edit` names `propose-term` after a write to a glossary, and `record` after a write to a record.
@@ -4882,23 +4894,7 @@ separate worktrees, with Nim 2.4.2 on a four-core Intel Xeon 2.10 GHz container,
 - Assumed: the suites of `dance_ontology` and `pga_visualiser`, and each driven check, take
   minutes, so the static pass is cheap next to them. The order of `koch check` rests on it.
 
-**The second tree costs a build of koch where the checker moved, and no time that shows warm.**
-Measured on 2026-11-15, in a throwaway clone at `d4e302682`, on the four-core Intel Xeon 2.10 GHz
-container, with Nim 2.4.0 and `date +%s.%N`. The branch changed one record, so no suite ran.
-`--base:main` named the base, so no fetch ran. Other builds ran on the machine at the same time,
-at a load average from 0.5 to 1.0.
-
-| Run of `koch check` | Wall |
-|---------------------|------|
-| second tree added, and koch of merge built with an empty cache | 20.8 s |
-| koch of merge built again, after a change of the checker on the base | 17.8 s |
-| second tree warm, in three rounds | 14.2 s, 12.2 s, 14.0 s |
-| in place and warm, after a merge of the base, in three rounds | 14.4 s, 14.7 s, 14.1 s |
-
-- The warm rounds alternated, each form with a cache of its own. The gap between the two forms
-  lies inside the spread of each.
-- Unmeasured: a first run that restores the state of a project in the second tree. It costs once
-  what that restore costs in the checkout.
+**The second tree costs a build of koch where the checker moved, and its warm time is unmeasured.**
 
 **Matrix jobs run in parallel, so the phase costs its slowest job** (Scoped checks, the weekly
 run). Cost: they start once `list-projects` reports, 16 s into a run on the runner on 2026-09-06.
@@ -4998,3 +4994,7 @@ Verified on 2026-12-05: `gh issue list` returns 403, as the harness closes Graph
 - Whether drift should cover the root `GLOSSARY.md`. The acronym check reads its standards and terms
   as words that a name may take (`exemptions`), so it acts as a rule of content. Neither the stamp
   nor drift reads it, so a standard that `main` drops reaches no older branch before the merge.
+- Whether the column `doubted` closes the gap of the doubted claims (#1191). From 2026-11-30 to
+  `1554d7e4d`, 70 held 74% at a stated 60%, +0.65 in log odds (method of comment 7506619948). Once
+  70 stand after the merge, a gap of +0.4 or more proves D1 d wrong, and option `c` comes back. A
+  gap of +0.33 or less closes half the gap. Else a check-in of the curator waits for 70 more.

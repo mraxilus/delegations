@@ -5,7 +5,7 @@
 ##   .i ciska lo selci'a .e lo se cipra poi lo cipra cu tcidu ke'a
 ##   .i ro le selci'a .e ro le se cipra cu se kansa lo seldu'a be le jbezba
 ##   .i pilno ro cipra ne'i `headless Chromium` to `drive.nim` toi
-##   .i tcidu le papri pe lo mivyselci'a ge'u .e le tropapri poi `koch drive` ciska ke'a ku'o sepi'o
+##   .i tcidu le papri pe lo nu ciska ge'u .e le tropapri poi `koch drive` ciska ke'a ku'o sepi'o
 ##       le crepu gi'e ciska le se tcidu fi `written.json`
 ##
 ##   |------------|-------------------------------------------------------------------------------|
@@ -41,26 +41,8 @@
 ##       dunda lo pagbu be lo selci'a poi mulseltcidu
 ##   .i le flalu pe `test_live.nim` cipra lo du'u lo mivyselci'a cu mintu le pagbu
 ##
-## ni'o lo se cipra pe le cipra pe le papri cu du ro mupli pe le calku ge'u zi'e poi mulseltcidu
-##     ku'o .e lo selci'a poi selbe'i ta'i lo porsi be lo valsi ku'o .e pa selci'a poi selci'a ta'i
-##     lo nu ro pagbu cu sepli kei gi'e ca'o kalri ku'o .e pa nu galfi poi rinka lo nu pa ninytcidu
-##     cu cfari
-##   .i le jbezba cu ciska le pixra be ro se cipra sepi'o `drawn`
-##   .i `drawn` pilno le selci'a be fi `NIF` be'o poi le jbetcidu be lo mivyselci'a cu dunda ke'a ca
-##       lo nu cpacu le mitpau
-##   .i va'o lo nu le tcidu cu sisti kei le selci'a cu mintu le selci'a be fi `NIF` be'o pe lo nu
-##       tcidu le mulno se ciska to `live.nim`
-##   .i lo flalu toi
-##
-## ni'o lo nu jmina ro se cipra cu pilno `drawnMerged` le ca selci'a be fi `NIF` be'o pe le se cipra
-##   .i le rebla cu na se jmina ta'i lo nu le papri cu jmina
-##
 ## ni'o ro selci'a .e ro se cipra .e ro pagbu .e ro pixra cu datnyvei gi'e vasru pa lerpoi
 ##   .i se ki'u bo no tarmi be lo datni cu zvati lo jbini be le sabji samtci .e le papri
-##
-## ni'o le crepu cu tcidu le papri pe lo mivyselci'a ge'u zi'e poi vasru no samtci
-##   .i le papri cu mulseltcidu va'o lo nu no samtci cu zasti
-##   .i ki'u bo lo nu zbasu cu punji lo jbexra be le pamoi mupli le papri
 ##
 ## ni'o ro lertai poi le papri cu cusku ke'a selkra pa `data:`
 ##   .i le crepu cu ciska lo stuzi pe ro lertai fi pa datnyvei pe le lertai
@@ -97,7 +79,7 @@ const  # lo stodi pe le sabji samtci .e le cipra pe le papri
     ## lo vasru be lo selci'a pe le cipra pe lo mivyselci'a ge'u ge'u .e le selci'a be fi `NIF` be'o
     ##     pe ro le selci'a
   DIRECTORY_LAYERS = DIRECTORY_DRIVE / "layers"
-    ## lo vasru be lo se cipra pe le cipra pe le papri pe lo linji
+    ## lo vasru be lo se cipra pe le cipra pe lo linji
   TEXTS_LAYERS = [
     "mi klama le",  # le gerna cu sisti bu'u le fanmo
     "mi klama le zarci .i do kla",  # pa valsi cu srera
@@ -112,15 +94,15 @@ const  # lo stodi pe le sabji samtci .e le cipra pe le papri
     "lo badgai cu cimnalsra",  # lo lujvo poi lo glikikyvla cu ciska le pagbu .e lo lujvo poi kunti
     "",
   ]
-    ## lo selci'a poi le cipra pe le papri pe lo linji cu cipra ke'a ku'o jmina lo mupli pe le papri
-  DIRECTORY_CASES = DIRECTORY_DRIVE / "page"  ## lo vasru be lo se cipra pe le cipra pe le papri
+    ## lo selci'a poi le cipra pe lo linji cu cipra ke'a ku'o jmina lo mupli pe le papri
   MODE_REFUSED = "refused"
     ## lo tadji be lo papri poi lo javni pe lo selvau be ke'a cu to'e curmi ro gunka
   POLICY_REFUSED = ("Content-Security-Policy", "worker-src 'none'")
     ## lo sedli'i pe lo papri pe `MODE_REFUSED`
     ##   .i le sedli'i cu to'e curmi ro gunka ta'i lo nu lo javni pe lo papri cu ka'e to'e curmi ro
     ##       gunka
-  SUITES = [("suite_script", ""), ("suite_live", ""), ("suite_live", MODE_REFUSED)]
+  SUITES = [("suite_script", ""), ("suite_live", ""), ("suite_live", MODE_REFUSED),
+      ("suite_points", "")]
     ## ro cipra pe `tests/browser/` fasnu ne'i pa papri pe le cipra gi'e ponse lo tadji poi le papri
     ##     cu dunda ke'a
     ##   .i le cipra pe lo mivyselci'a cu fasnu re roi gi'e pa roi fasnu ne'i lo papri poi to'e
@@ -135,8 +117,7 @@ const  # lo stodi pe le sabji samtci .e le cipra pe le papri
   PATH_WRITTEN = DIRECTORY_FONT_FACES / "written.json"
     ## lo se tcidu be le crepu be'o poi `koch drive` pilno ke'a
   PAGE_CONTROL = "control"  ## lo cmene poi `written.json` dunda ke'a le tropapri
-  PAGE_LIVE = "live"  ## lo cmene poi `written.json` dunda ke'a le papri pe lo mivyselci'a
-  PAGE_LAYERS = "layers"  ## lo cmene poi `written.json` dunda ke'a le papri pe lo linji
+  PAGE_EDITOR = "editor"  ## lo cmene poi `written.json` dunda ke'a le papri pe lo nu ciska
   DIRECTORY_FILES = "files"
     ## lo vasru poi zvati lo mlana be `written.json` gi'e vasru ro lertai poi le papri cu cusku ke'a
     ##   .i lo datnyvei pe ro lertai cu selcme lo snina'u pe lo stuzi pe le lertai
@@ -184,24 +165,6 @@ const  # lo stodi pe le sabji samtci .e le cipra pe le papri
     ## le selci'a be fi `HTML` be'o poi lo sabji be le papri cu punji le papri ne'i ke'a ki'u lo nu
     ##     le papri poi se gubgau cu claxu lo ralselci'a pe vo'a
     ##   .i le krasi cu lidne le tadji noi lidne le papri noi lidne le fanmo
-  STREAMED = [
-    "mi klama le zarci .i do cadzu si si si ko .i lu mi klama li'u cu xamgu",
-      # zo si vimcu lo valsi pe le pamoi jufra to `CLL 19.13` toi
-      #   .i zo li'u fanmo le nu sitna to `CLL 19.9` toi
-    # zo zoi sitna
-    #   .i zo su to lo seljdi bu'u `#859` toi
-    "zoi gy. café .gy. melbi .i mi su do .i ko",  # `CLL 19.10`
-  ]
-    ## lo selci'a poi le cipra pe le papri cu benji ke'a ta'i lo porsi be lo valsi gi'e ba sisti le
-    ##     tcidu
-  TYPED = "mi klama le zarci .i do cadzu .i ko"
-    ## lo selci'a poi le cipra pe le papri cu ciska ke'a ta'i lo nu ro valsi cu sepli kei gi'e na
-    ##     sisti le tcidu
-    ##   .i le selci'a cu selfi'i
-  EDITED = ["mi klama le zarci", "mi klama"]
-    ## lo selci'a poi le cipra pe le papri cu ciska ke'a ta'i le porsi
-    ##   .i le remoi se ciska cu ralte no pu selci'a
-    ##   .i se ki'u bo le remoi se ciska cu rinka lo nu pa ninytcidu cu cfari
 
 
 
@@ -219,38 +182,6 @@ proc writeTextsLive() =
     writeFile(DIRECTORY_LIVE / $k & ".text", texts[k])
     writeFile(DIRECTORY_LIVE / $k & ".nif", readTextParts(texts[k]).reading.toNifParts)
   writeFile(DIRECTORY_LIVE / "count.text", $texts.len)
-
-
-func toPieces(text: string): seq[string] =
-  ## katna le selci'a lo valsi
-  ##   .i lo calyle'u cu lidne ro valsi
-  ##   .i le papri cu katna ta'i di'u ca lo nu benji lo porsi be lo valsi
-  var at = 0
-  while at < text.len:
-    var stop = at
-    while stop < text.len and text[stop] in Whitespace: inc stop
-    while stop < text.len and text[stop] notin Whitespace: inc stop
-    result.add text[at ..< stop]
-    at = stop
-
-
-proc writeCase(k: int, kind: string, pieces: seq[string], nif, tail: string) =
-  ## ciska pa se cipra pe le cipra pe le papri
-  ##   .i ciska le klesi .e ro pagbu
-  ##   .i ciska le pixra .e le linji vu'o poi le jbezba cu dunda ke'a le ca selci'a be fi `NIF` be'o
-  ##       .e le rebla
-  ##   .i ba bo ciska le pixra .e le linji vu'o pe le tricu poi le ca selci'a cu se jmina fo ke'a
-  let
-    path = DIRECTORY_CASES / $k
-    drawing = drawn(nif, tail)
-    merged = nif.drawnMerged
-  writeFile(path & ".kind", kind)
-  for j in 0 ..< pieces.len: writeFile(path & "." & $j & ".piece", pieces[j])
-  writeFile(path & ".count.text", $pieces.len)
-  writeFile(path & ".html", drawing.html)
-  writeFile(path & ".status", drawing.status)
-  writeFile(path & ".merged.html", merged.html)
-  writeFile(path & ".merged.status", merged.status)
 
 
 func described(text: string): string =
@@ -276,11 +207,12 @@ func described(text: string): string =
 
 
 func meant(text: string, found: OrderedTable[string, Meaning]): string =
-  ## ciska le ctuca be ro valsi pe le se tcidu pe `text` ta'i pa linji
-  ##   .i lo tabmlu cu sepli le stedu .e le glico valsi pe le pagbu .e le pagbu be le lujvo .e ro
-  ##       smuni
+  ## ciska le karda be ro valsi pe le se tcidu pe `text` ta'i pa linji
+  ##   .i lo tabmlu cu sepli le stedu .e le glico valsi pe le pagbu .e le pagbu be le lujvo .e le
+  ##       smuni pe le liste .e ro smuni pe le karda
   ##   .i le valsi cu du le valsi poi le genturfa'i cu tcidu ke'a ta'i ke'a to `toSpoken` toi
   ##   .i pa valsi poi pa lerfu .a pa sinxa cu sinxa ke'a cu jarco le smuni be ro valsi pe le sinxa
+  ##   .i pa smuni be pa valsi pe pa sinxa cu du le valsi .e le glico valsi
   let occurrences = text.readTextMarked.occurrences
   for occurrence in occurrences:
     let
@@ -293,14 +225,11 @@ func meant(text: string, found: OrderedTable[string, Meaning]): string =
       for other in occurrences:
         if other.sign != occurrence.sign: continue
         let word = other.toSpoken
-        lines.add(if word in found: shownMarker(word, found[word].gloss, found[word].definition)
-            else: word & " · " & LESSON_NONE)
-    elif spoken in found and meaning.definition.len > 0:
-      lines.add meaning.gloss & " · " & meaning.definition
+        lines.add word & " · " & (if word in found: found[word].gloss else: LESSON_NONE)
     else: lines.add gloss
     result.add [if is_signed: text[occurrence.sign.get] else: occurrence.text,
-        if is_signed: spoken & " · " & gloss else: gloss,
-        meaning.parts.replace("+", " + ")].join("\t") & "\t" & lines.join("\t") & "\n"
+        if is_signed: spoken & " · " & gloss else: gloss, meaning.parts.replace("+", " + "),
+        meaning.definition].join("\t") & "\t" & lines.join("\t") & "\n"
 
 
 func kinded(text: string, found: OrderedTable[string, Meaning]): string =
@@ -326,9 +255,10 @@ func kinded(text: string, found: OrderedTable[string, Meaning]): string =
 
 
 proc writeCasesLayers() =
-  ## ciska ro se cipra pe le cipra pe le papri pe lo linji
+  ## ciska ro se cipra pe le cipra pe lo linji
   ##   .i ciska le selci'a .e ro valsi .e ro linji poi le jbezba cu gunma ke'a
   ##   .i ciska ji'a le smuni be ro valsi .e le ctuca be ro linji ja'i le liste
+  ##   .i ciska ji'a le selci'a be fi `NIF` .e le pixra be ri poi le papri cu jarco ke'a
   removeDir(DIRECTORY_LAYERS)
   createDir(DIRECTORY_LAYERS)
   let found = toMeanings(readSource("gismu.txt").text, readSource("cmavo.txt").text,
@@ -339,40 +269,11 @@ proc writeCasesLayers() =
     writeFile(DIRECTORY_LAYERS / $k & ".layers", text.described)
     writeFile(DIRECTORY_LAYERS / $k & ".meanings", text.meant(found))
     writeFile(DIRECTORY_LAYERS / $k & ".kinds", text.kinded(found))
+    let nif = text.readTextMarked.toNif
+    writeFile(DIRECTORY_LAYERS / $k & ".nif", nif)
+    writeFile(DIRECTORY_LAYERS / $k & ".tree", drawn(nif, "").html)
     inc k
   writeFile(DIRECTORY_LAYERS / "count.text", $k)
-
-
-proc writeCasesPage() =
-  ## ciska ro se cipra pe le cipra pe le papri
-  ##   .i ro mupli cu mulseltcidu
-  ##   .i ro selci'a cu selbe'i ta'i lo porsi be lo valsi
-  ##   .i pa selci'a cu selci'a
-  ##   .i pa nu galfi
-  ##   .i ro se cipra cu se kansa le pixra poi le jbezba cu dunda ke'a
-  removeDir(DIRECTORY_CASES)
-  createDir(DIRECTORY_CASES)
-  var k = 0
-  for sample in readFile(PATH_SHELL).samples:
-    writeCase(k, "whole", @[sample], readTextParts(sample).reading.toNifParts, "")
-    inc k
-  for text in STREAMED:
-    writeCase(k, "stream", @[text], readTextParts(text).reading.toNifParts, "")
-    inc k
-  block:
-    var
-      reader = initReaderLive()
-      change: ChangeNif
-    let pieces = TYPED.toPieces
-    for piece in pieces: change = reader.push(piece)
-    writeCase(k, "typed", pieces, reader.toNif, change.tail)
-    inc k
-  block:
-    var reader = initReaderLive()
-    let change = reader.push(EDITED[^1])
-    writeCase(k, "edit", @EDITED, reader.toNif, change.tail)
-    inc k
-  writeFile(DIRECTORY_CASES / "count.text", $k)
 
 
 proc findChromium(): string =
@@ -466,7 +367,7 @@ proc collected(chromium, page: string): JsonNode =
 
 
 proc collectPages(chromium: string, faces: Table[string, string]): int =
-  ## tcidu le papri pe lo mivyselci'a sepi'o le crepu
+  ## tcidu le papri pe lo nu ciska sepi'o le crepu
   ##   .i va'o lo nu `koch drive` cu ba'o ciska pa tropapri kei tcidu ji'a le tropapri
   ##   .i ciska lo se tcidu be le crepu fi `written.json`
   ##   .i ro lertai poi le papri cu cusku ke'a selci'a fi pa datnyvei pe vo'a
@@ -474,36 +375,21 @@ proc collectPages(chromium: string, faces: Table[string, string]): int =
   removeDir(DIRECTORY_FONT_FACES / DIRECTORY_FILES)
   createDir(DIRECTORY_FONT_FACES / DIRECTORY_FILES)
   var written = newJObject()
-  let live = chromium.collected(SKELETON_HOSTED[0] & SKELETON_HOSTED[1] & builtPage("", faces) &
-      SKELETON_HOSTED[2])
-  if live.isNil:
-    stderr.writeLine "Collector should post what page of live text draws."
+  let editor = chromium.collected(SKELETON_HOSTED[0] & SKELETON_HOSTED[1] &
+      builtEditor(compiledLayers(), faces) & SKELETON_HOSTED[2])
+  if editor.isNil:
+    stderr.writeLine "Collector should post what page draws; got none for `" & PAGE_EDITOR & "`."
     return 1
-  var declared = newJArray()
-  for rule in live["rules"]:
-    let file = rule["source"].getStr.toFile
-    if file.len == 0:
-      stderr.writeLine "Font face of page should be inlined as `data:` source of font; got `" &
-          rule["source"].getStr[0 ..< min(60, rule["source"].getStr.len)] & "`."
-      return 1
-    declared.add %*{"family": rule["family"], "weight": rule["weight"], "range": rule["range"],
-        "file": file}
-  written[PAGE_LIVE] = %*{"runs": live["runs"], "declared": declared, "refused": live["refused"]}
-  let layers = chromium.collected(SKELETON_HOSTED[0] & SKELETON_HOSTED[1] &
-      builtLayers(compiledLayers(), faces) & SKELETON_HOSTED[2])
-  if layers.isNil:
-    stderr.writeLine "Collector should post what page of text layers draws."
-    return 1
-  var declared_layers = newJArray()
-  for rule in layers["rules"]:
+  var declared_editor = newJArray()
+  for rule in editor["rules"]:
     let file = rule["source"].getStr.toFile
     if file.len == 0:
       stderr.writeLine "Font face of page should be inlined as `data:` source of font."
       return 1
-    declared_layers.add %*{"family": rule["family"], "weight": rule["weight"],
+    declared_editor.add %*{"family": rule["family"], "weight": rule["weight"],
         "range": rule["range"], "file": file}
-  written[PAGE_LAYERS] = %*{"runs": layers["runs"], "declared": declared_layers,
-      "refused": layers["refused"]}
+  written[PAGE_EDITOR] = %*{"runs": editor["runs"], "declared": declared_editor,
+      "refused": editor["refused"]}
   if PATH_CONTROL.fileExists:
     let control = chromium.collected(PATH_CONTROL.readFile)
     if control.isNil:
@@ -527,20 +413,18 @@ proc runDrive*(): int =
   ##   .i dunda li 1 va'o lo nu su'o nu zbasu .a su'o cipra .a le crepu cu fliba
   if compileJs(PATH_BRIDGE, PATH_SCRIPT) != 0: return 1
   let faces = fontFaces()
-  writeFile(PATH_PAGE, builtPage(compiledPage(), faces))
-  for name in ["suite_script", "suite_live", "suite_page", "suite_layers"]:
+  for name in ["suite_script", "suite_live", "suite_layers", "suite_editor", "suite_points"]:
     if compileJs("tests" / "browser" / name & ".nim", DIRECTORY_DRIVE / name & ".js",
         ["testing"]) != 0:
       return 1
   if compileJs(PATH_COLLECTOR, DIRECTORY_DRIVE / "collector.js") != 0: return 1
   writeTextsLive()
-  writeCasesPage()
   writeCasesLayers()
   let chromium = findChromium()
   if chromium.len == 0: return 1
   for (name, mode) in SUITES: result = max(result, chromium.runSuite(name, mode))
-  let suite_page = builtPage(readFile(DIRECTORY_DRIVE / "suite_page.js"), faces)
-  for mode in ["", MODE_REFUSED]: result = max(result, chromium.runSuitePage(suite_page, mode))
-  let suite_layers = builtLayers(readFile(DIRECTORY_DRIVE / "suite_layers.js"), faces)
+  let suite_layers = builtEditor(readFile(DIRECTORY_DRIVE / "suite_layers.js"), faces)
   for mode in ["", MODE_REFUSED]: result = max(result, chromium.runSuitePage(suite_layers, mode))
+  let suite_editor = builtEditor(readFile(DIRECTORY_DRIVE / "suite_editor.js"), faces)
+  for mode in ["", MODE_REFUSED]: result = max(result, chromium.runSuitePage(suite_editor, mode))
   result = max(result, chromium.collectPages(faces))

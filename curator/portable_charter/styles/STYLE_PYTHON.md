@@ -1,8 +1,7 @@
 # Python style
 
-Version 5. This file spells version 8 of `AGENTS.md` in Python. Each rule below names the
-decision of `AGENTS.md` that it spells, as (VI.9). Copy this file into a project as `STYLE.md`,
-beside `AGENTS.md`.
+This file spells each decision of `AGENTS.md` in Python. Each rule below names the decision
+that it spells, as (VI.9).
 
 ## Language and toolchain
 
@@ -12,7 +11,11 @@ beside `AGENTS.md`.
   value stays in Python, and reaches the page as a Protocol Buffers message. `tsconfig.json` sets
   `strict`, `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`. Scripts take base
   JavaScript, Node built-ins in their `node:` form, `typescript`, `@types/node` and
-  `@playwright/test`, and nothing else.
+  `@playwright/test`, and nothing else. A codec of Protocol Buffers waits for the Architect, as
+  each other package does.
+- The TypeScript of a project takes npm. `package.json` pins Node and npm exactly under
+  `engines`, as `"node": "22.23.5"` and `"npm": "10.9.9"`. `.npmrc` sets `engine-strict=true` and
+  `save-exact=true`. Commit `package-lock.json`, and never `node_modules/`.
 - The manifest is `pyproject.toml`, as the worked example shows. It holds `name`, `version`,
   `description`, `license`, the pin `requires-python = "==3.15.2"` and `dependencies`. It also
   holds the group `dev`, the build backend `uv_build`, and the configuration of each tool.
@@ -24,8 +27,8 @@ beside `AGENTS.md`.
 - The source of a module lives in `src/<module>/__init__.py`, with an empty `py.typed` beside it,
   as `uv init --lib` writes them. `.gitignore` holds `__pycache__/` and `build/`. The folders of
   uv, ruff, pytest and hypothesis each tell git to ignore them, and ty writes none.
-- A licence that SPDX does not list takes the prefix `LicenseRef-`, because `uv_build` refuses an
-  unknown term.
+- A licence that the list of the Software Package Data Exchange (SPDX) does not hold takes the
+  prefix `LicenseRef-`, because `uv_build` refuses an unknown term.
 
 ## Gate
 
@@ -33,7 +36,8 @@ beside `AGENTS.md`.
   `--locked` fails where `uv.lock` disagrees with the manifest, and `--offline` keeps uv off the
   network. A task runner, such as tox, nox or poe, never holds its logic.
 - The driver runs each tool as `sys.executable -m <tool>`, so each tool comes from the
-  environment that uv synced.
+  environment that uv synced. The manifest of the worked example turns off three rules for
+  `tools/`, since the driver is a script that runs tools and prints its report.
 - The step of the formatter runs `ruff format --check`.
 - The verb `test` runs `ruff check`, then `ty check`, then pytest once for each stub
   `tests/test_*.py`. ty takes the place of a compiler, so a type error fails `test` before any
@@ -49,13 +53,13 @@ beside `AGENTS.md`.
   - a callable: `lowerCamelCase`;
   - a local, a parameter and a field: `snake_case`;
   - a global: `SCREAMING_SNAKE_CASE`.
-- PEP 8 spells a callable as a local, and a member of an enum as a global. This file follows V.1
-  instead, so that the case tells a callable from a local. A call of a library keeps the
-  spelling of that library, as `os.environ.get` does.
+- Python Enhancement Proposal (PEP) 8 spells a callable as a local, and a member of an enum as a
+  global. This file follows V.1 instead, so that the case tells a callable from a local. A call of
+  a library keeps the spelling of that library, as `os.environ.get` does.
 - A name that Python or a library calls by its spelling keeps that spelling. So a special method
   stays `__add__`, and a hook of pytest stays `pytest_configure`. A test opens with `test`, so
   that pytest finds it.
-- A property is a routine, so it takes the case of a callable, as `normBulk` does.
+- A property is a routine, so it takes the case of a callable, as `inverse` does in the example.
 - A name that its module does not export opens with `_`. That mark is not a case, so V.1 holds.
 - `ruff check` holds the case of a type, a parameter and a local. It refuses `mixedCase` in a
   field, a member of an enum and a global, and reading holds the rest of their case. Its rule
@@ -69,11 +73,12 @@ beside `AGENTS.md`.
     `new…` never appears;
   - `to<Target>`: a change of representation, with its subject first.
 - A boolean opens with `is_`, `as_`, `should_`, `found_` or `has_`, since a local is in snake
-  case (V.4). A mode is a parameter after `*`, which each call must name (`as_weight=True`). A
+  case (V.4). A mode is a parameter after `*`, which each call must name (`as_net=True`). A
   predicate is `is…`, since it is a callable.
-- Python folds each identifier by NFKC (PEP 3131), so `𝐦` and `m` name one binding. Python also
-  spells no operator in Unicode. So each name is ASCII, as `ruff check` holds, and the header
-  table keeps each glyph of the notation (III.1, III.5).
+- Python folds each identifier by Normalization Form KC (NFKC) of Unicode (PEP 3131), so `𝐱` and
+  `x` name one binding. Python also spells no operator in Unicode. So each name is American
+  Standard Code for Information Interchange (ASCII), as `ruff check` holds. The header table
+  keeps each glyph of the notation (III.1, III.5).
 - The entry block of a program is `if __name__ == "__main__":`. It holds no binding, and calls
   `main()` (V.10).
 
@@ -96,10 +101,10 @@ beside `AGENTS.md`.
   (VIII.3):
 
   ```python
-  # TODO: Cache unitized forms by revision, not once per draw.
-  #   Expected: draw loop skips one division per object (unmeasured).
+  # TODO: Cache totals by revision, not once per report.
+  #   Expected: report loop skips one sum per invoice (unmeasured).
   #   Cost: one more cache that each restore must invalidate (II.6).
-  #   Evidence needed: frame time before and after, on largest scene.
+  #   Evidence needed: report time before and after, on largest batch.
   ```
 
 ## Form
@@ -200,10 +205,8 @@ beside `AGENTS.md`.
 
 ## Worked example
 
-This project follows each rule of form of `AGENTS.md` and of this file. Python cannot live in the
-repository that holds this file, so the example was checked in a copy outside it, on 2026-12-05.
-That check used uv 0.13.12 and Python 3.15.2. The cache of uv held each package, `.venv` did not
-exist, and the network was refused. Each command below then passed:
+The example below follows each rule of form of `AGENTS.md` and of this file. With each package
+in the cache of uv, and with no network, each command below passes:
 
 ```sh
 uv sync --locked --offline
@@ -225,7 +228,7 @@ Copy its shape, and not its domain. Beside the files below, `.python-version` ho
 name = "ring"
 version = "0.1.0"
 description = "Advance steps around a ring of a fixed count of steps."
-license = "LicenseRef-Prosperity-3.0.0"
+license = "LicenseRef-Proprietary"
 requires-python = "==3.15.2"
 dependencies = []
 
@@ -271,6 +274,7 @@ order-by-type = false  # Case does not count (X.10).
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["PLR2004"]  # Stub names its configuration as literal.
+"tools/**" = ["INP001", "S603", "T201"]  # Driver is script that runs tools and prints report.
 
 [tool.ruff.lint.pydocstyle]
 convention = "pep257"
@@ -308,7 +312,14 @@ from dataclasses import dataclass
 import os
 from typing import Final, Never
 
-MODULUS: Final = int(os.environ.get("RING_MODULUS", "4"))
+_TEXT_MODULUS: Final = os.environ.get("RING_MODULUS", "4")
+"""Hold ring size as text that caller set, so each message echoes it unchanged."""
+
+# Refuse ring size that is not decimal digits, since `int` also reads sign, spaces and `_`.
+if not (_TEXT_MODULUS.isascii() and _TEXT_MODULUS.isdigit()):
+    raise ValueError(f"Modulus should be integer; got `{_TEXT_MODULUS}`.")
+
+MODULUS: Final = int(_TEXT_MODULUS)
 """Count steps of ring; validated below."""
 
 # Validate ring size within library scope.
@@ -355,6 +366,8 @@ class Step:
 
 ZERO: Final = Step(0)
 """Name identity step."""
+
+__all__ = ["MODULUS", "Step", "ZERO"]
 ```
 
 `tests/suites.py`:

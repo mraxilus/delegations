@@ -8,16 +8,32 @@
 ##     are only read, so they are granted their literal alone.
 ##   Cost: explicit conversion, as `HalfTurns(x)`, still takes float or count of quarters, since
 ##     Nim lets distinct type refuse no conversion.
-##   Drawing bears in degrees, drawing and workbench wind in whole turns, and both were plain
-##     `float`.  `Degrees` and `Turns` are distinct, so turn read as angle is refused, and exact
-##     `==` on either fails at build time, since what drawing computes carries rounding: each
-##     compares through `=~`.
+##   Drawing bears in degrees, and drawing, workbench and simulation wind in whole turns.
+##     `Degrees` and `Turns` are distinct, so turn read as angle is refused, and exact `==` on
+##     either fails at build time, since what each computes carries rounding: each compares
+##     through `=~`, or reaches its bound through `isAtLeast`.
 ##   `degrees` and `turns` cross between two, with arithmetic each crossing had as plain float.
+##     `radians` reads wind as angle simulation faces by, i.e. 2π · wind, rounded once, since
+##       product with 2.0 is exact.
 ##   Cost: explicit conversion, as `Turns(angle)`, still crosses and reads 360 times off, since
 ##     Nim lets distinct type refuse no conversion.
-##   Tolerance is library's, since checks of pages compare computed angles through it.  Count
-##     of decimal places comes from build, so one figure sets checks and tests alike.
-##   `=~` on plain floats is tests' alone, so it lives in `tests/fixtures.nim` (Article IX.11).
+##   Tolerance is library's, since checks of pages compare computed angles through it, and
+##     simulation and its rig viewer test their lengths, angles and turns through it.  Count of
+##     decimal places comes from build, so one figure sets checks, simulation and tests alike.
+##   `=~` on plain floats is library's too, since drawing and checks compare lengths and
+##     fractions through it.
+##   Zero test takes scale of what it tests (`isNought`), as radius of one body for length of
+##     drawing, since floor of one unit is no scale there.  Square tests as its root does
+##     (`isNoughtSquare`), since tolerance times square passes root about 31,600 times longer, at
+##     9 places.
+##   Count of turns reaches its bound through `isAtLeast`, one-sided, at scale of bound alone: `=~`
+##     holds infinity near every finite value, and walk holds infinity as turns of no rest.
+##   Each test is inline, since planner tests every near pair of capsules through them each time it
+##     weighs pose, and build joins no two modules.  Object code of `closest` read, 2026-12-08, at
+##     `-d:danger` with Nim 2.4.0 and 2.4.2 and gcc 13.3: it calls `clamp` alone.
+##     Square of tolerance is product, which compiler folds, and not `^`, which C calls in
+##       `std/math` each time.
+##     Cost: each module that calls one compiles its own copy.
 
 {.experimental: "strictFuncs".}
 
@@ -41,6 +57,29 @@ const
   NO_TURN* = HalfTurns(0)  ## Count rotation of nothing at all.
   HALF_TURN* = HalfTurns(1)  ## Count rotation of half turn, grain of workbook.
   WHOLE_TURN* = HalfTurns(2)  ## Count rotation of one whole turn.
+
+
+func `=~`*(a, b: float): bool {.inline.} =
+  ## Compare computed scalars through tolerance, with floor of one, as STYLE.md §4 gives.
+  ##   Near nought, tolerance falls to its absolute floor.
+  abs(a - b) <= TOLERANCE_ABS * max(1.0, max(abs(a), abs(b)))
+
+
+func isNought*(value, scale: float): bool {.inline.} = abs(value) <= TOLERANCE_ABS * scale
+  ## Test computed value against nought at scale of what it measures, as radius of one body.
+
+
+func isNoughtSquare*(square, scale_square: float): bool {.inline.} =
+  ## Test computed square against nought as `isNought` tests its root, so no root is taken.
+  square <= TOLERANCE_ABS * TOLERANCE_ABS * scale_square
+
+
+func isAtLeast*(value, bound: float): bool {.inline.} =
+  ## Test computed value against bound it should reach, within tolerance at scale of bound.
+  ##   Scale is bound's alone, with floor of one as `=~` has, so infinite value passes on its sign.
+  ##   Infinite bound is reached by infinity alone, since infinity less its tolerance is no number.
+  ##   `=~` holds infinity near every finite value, since their gap and its scale are both infinite.
+  value >= bound or value >= bound - TOLERANCE_ABS * max(1.0, abs(bound))
 
 
 func `'ht`*(digits: string): HalfTurns {.compileTime.} =
@@ -123,8 +162,6 @@ func degrees*(amount: Turns): Degrees = float(amount) * 360'deg
   ## Read turns as angle, since drawing bears hand round rim in degrees.
 func turns*(angle: Degrees): Turns = Turns(angle / 360'deg)
   ## Read angle as turns, since check holds measured wind against workbench's.
-func radians*(amount: Turns): float = 2 * PI * float(amount)
-  ## Read turns in radians, since sweep of wound reach is taken in them.
 
 
 func `+`*(a, b: Turns): Turns {.borrow.}
@@ -145,8 +182,19 @@ func abs*(amount: Turns): Turns {.borrow.}
   ## Measure size of wind, since bound holds either way.
 func `$`*(amount: Turns): string {.borrow.}
   ## Write wind, since message of check names what it measured.
-func `=~`*(a, b: Turns): bool =
-  ## Compare winds through tolerance, with floor of one turn, as STYLE.md §4 gives.
-  abs(float(a) - float(b)) <= TOLERANCE_ABS * max(1.0, max(abs(float(a)), abs(float(b))))
+func `=~`*(a, b: Turns): bool = float(a) =~ float(b)
+  ## Compare winds through tolerance of scalars, with its floor of one turn.
 func `==`*(a, b: Turns): bool {.error: "compare computed winds through `=~` (Article IV.5)".}
   ## Refuse exact equality, since computed wind carries rounding.
+func isAtLeast*(value, bound: Turns): bool {.inline.} = isAtLeast(float(value), float(bound))
+  ## Test count of turns against bound it should reach, since walk and plan stop there.
+func `+=`*(amount: var Turns, by: Turns) {.inline.} = amount = amount + by
+  ## Step wind on, since walk turns couple step by step.
+func `/`*(amount: Turns, by: float): Turns {.inline.} = Turns(float(amount) / by)
+  ## Divide wind by number, since plan halves stride that fails, and moment's window is half step.
+func min*(a, b: Turns): Turns {.borrow.}
+  ## Take nearer wind, since plan strides no further than turn left.
+func max*(a, b: Turns): Turns {.borrow.}
+  ## Take further wind, since stance search keeps furthest turn carried.
+func radians*(amount: Turns): float {.inline.} = 2.0 * PI * float(amount)
+  ## Read wind in radians, since facing of simulation and `sin` take them.

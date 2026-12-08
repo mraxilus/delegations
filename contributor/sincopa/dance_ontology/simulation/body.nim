@@ -14,6 +14,7 @@
 import std/[math, options]
 
 import ./[rig, vector]
+from ../src/dance_ontology/measure import `=~`, radians, Turns
 
 
 type
@@ -70,11 +71,11 @@ func twist*(stance: array[Body, Stance]): float =
   ## Measure how far Two has turned relative to One, radians, from face-to-face.
   stance[Body.Two].facing - stance[Body.One].facing + PI
 
-func turned*(stance: array[Body, Stance], who: Body, turns: float): array[Body, Stance] =
+func turned*(stance: array[Body, Stance], who: Body, turns: Turns): array[Body, Stance] =
   ## Give stances with one body turned on its spot by `turns` whole turns,
   ##   anticlockwise seen from above.
   result = stance
-  result[who].facing = result[who].facing + turns * 2.0 * PI
+  result[who].facing = result[who].facing + radians(turns)
 
 func quartersTo*(stance: array[Body, Stance], who: Body): Option[int] =
   ## Tell where this body sees other, in whole quarter turns clockwise from its own
@@ -86,7 +87,7 @@ func quartersTo*(stance: array[Body, Stance], who: Body): Option[int] =
     there = stance[if who==Body.One: Body.Two else: Body.One]
     bearing = arctan2(there.centre.y - here.centre.y, there.centre.x - here.centre.x)
     quarters = floorMod(here.facing - bearing, 2.0 * PI) / (PI / 2.0)
-  if abs(quarters - round(quarters)) < 1e-6: some(int(round(quarters)) mod 4)
+  if quarters =~ round(quarters): some(int(round(quarters)) mod 4)
   else: none(int)
 
 func lifted*(point: Vector, delta_z: float): Vector = (point.x, point.y, point.z + delta_z)

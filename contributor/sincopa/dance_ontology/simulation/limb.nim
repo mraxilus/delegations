@@ -26,6 +26,7 @@
 import std/math
 
 import ./[body, rig, vector]
+from ../src/dance_ontology/measure import isNought
 
 
 type
@@ -74,7 +75,7 @@ func initCircle*(
   result.shoulder = shoulder_point
   result.wrist = join_point - hand_direction * depth
   result.stretch = distance(result.wrist, shoulder_point)
-  if result.stretch < 1e-9:
+  if isNought(result.stretch, SCALE_BODY):
     return
   let d = result.stretch
   result.axis = (result.wrist - shoulder_point) * (1.0 / d)
@@ -85,7 +86,7 @@ func initCircle*(
   )
   result.radius = sqrt(max(0.0, rig.upper * rig.upper - result.along * result.along))
   var down = REST_DOWN - result.axis * dot(REST_DOWN, result.axis)
-  if norm(down) < 1e-6:
+  if norm(down) < SINE_PARALLEL:
     down = perpendicular(result.axis)
   else:
     down = unit(down)
@@ -98,7 +99,7 @@ func posedOn*(
   ## Lay arm with its elbow on circle at swivel whose cosine and
   ##   sine these are.
   result.stretch = circle.stretch
-  if circle.stretch < 1e-9:
+  if isNought(circle.stretch, SCALE_BODY):
     result.pose = ArmPose(
       shoulder: circle.shoulder,
       elbow: circle.shoulder + (0.0, 0.0, -rig.upper),

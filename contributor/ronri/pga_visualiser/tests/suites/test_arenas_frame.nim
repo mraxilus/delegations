@@ -5,11 +5,11 @@
 import ./fixtures
 
 
-# Arena is desktop-only -- it casts pointer over global and carves typed slices.
+# Arena is desktop-only -- it casts pointer over global and carves typed slices
 #   from it, which JS backend cannot do -- so its own suite runs on that backend alone.
 when not defined(js):
   suite "Frame Arenas":
-    # Two blocks big enough to tell apart by what is written into them, and small enough.
+    # Two blocks big enough to tell apart by what is written into them, and small enough
     #   that filling one is test rather than wait.
     var
       backing_first: array[512, byte]
@@ -45,7 +45,7 @@ when not defined(js):
 
 
     test "a carve outlives exactly one swap and no more":
-      # Two frames is lifetime. On second swap block is current again and its.
+      # Two frames is lifetime. On second swap block is current again and its
       #   offset is back to zero, so next carve hands out very same bytes.
       var arenas = initArenasFrame(backing_first, backing_second)
       let first = arenas.current.push[:int32](1)
@@ -61,7 +61,7 @@ when not defined(js):
       discard arenas.current.push[:int32](6)
       arenas.swap()
       discard arenas.current.push[:int32](2)
-      # Larger of two, never their sum: they hold one frame's work each, so sum.
+      # Larger of two, never their sum: they hold one frame's work each, so sum
       #   would name quantity no single frame ever reached.
       check arenas.peakUsed == 6 * sizeof(int32)
       check arenas.used == 2 * sizeof(int32)

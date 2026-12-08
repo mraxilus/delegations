@@ -8,7 +8,7 @@ import ./fixtures
 
 suite "Help":
   test "every entry lands in exactly one tab, and the tabs account for the whole table":
-    # What stops reflow that quietly drops row to make rest fit. `countEntries` is what.
+    # What stops reflow that quietly drops row to make rest fit. `countEntries` is what
     #   both front-ends size tab from, so summing it is summing what is actually drawn.
     var total = 0
     for path in HelpPath: total += countEntries(path)
@@ -16,7 +16,7 @@ suite "Help":
 
 
   test "no tab holds more than fits the smallest screen this help supports":
-    # Asserted at compile time too, in `help.nim`'s own `static` block; stated here as well.
+    # Asserted at compile time too, in `help.nim`'s own `static` block; stated here as well
     #   because that assertion is invisible in passing run, and this is property
     #   whole tab split exists to hold.
     #   Two paths have bounds of their own. `keys` describes keyboard, and screen this
@@ -32,7 +32,7 @@ suite "Help":
 
 
   test "the help records every operation the build offers, by the name it offers it under":
-    # Generated from catalogue rather than transcribed, so this cannot drift -- and.
+    # Generated from catalogue rather than transcribed, so this cannot drift -- and
     #   case is here to say that if anyone ever transcribes it, drift fails build.
     for operation in Operation:
       var is_listed = false
@@ -59,7 +59,7 @@ suite "Help":
 
 
   test "the help records every key, every motion and every action the view answers":
-    # What "up to date" has to mean if it is to stay true: binding added without row.
+    # What "up to date" has to mean if it is to stay true: binding added without row
     #   fails build day it is added, rather than being noticed by reader who
     #   went looking for it and found nothing.
     let text = block:
@@ -68,7 +68,7 @@ suite "Help":
       joined
     for key in Key:
       check nameSpoken(key) in text
-    # Every motion and action is *described* by some row; rows group them by job, so.
+    # Every motion and action is *described* by some row; rows group them by job, so
     #   this asks for words reader would look for rather than enum's own name.
     for phrase in [
       "slide the view", "raise or lower", "orbit", "further out", "faster", "roll",

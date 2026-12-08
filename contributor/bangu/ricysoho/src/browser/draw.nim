@@ -1,13 +1,12 @@
 ## ro pagbu be lo selci'a be fi `NIF` be'o pe lo mivyselci'a cu selxra pa pixra be fo `SVG`
 ##   .i pa linji cu cusku lo selvau be le selci'a
-##   .i le papri pe le vi selgu'a cu jarco ro pixra .e le linji to `pages/live.html` toi
+##   .i le papri po'u `pages/editor.html` cu jarco ro pixra
 ##   .i lo cipra cu cipra lo nu pixra ne'i le jbezba .e le selzba pe `JavaScript`
 ##
 ##   |---------------|---------------------------------------------------------------------------|
 ##   | lo fancu      | lo smuni                                                                  |
 ##   |---------------|---------------------------------------------------------------------------|
 ##   | `drawn`       | lo namcu .e lo linji .e lo pixra be ro pagbu be le ca selci'a .e le rebla |
-##   | `drawnMerged` | lo namcu .e lo linji .e lo pixra be ro tricu poi ve jmina le ca selci'a  |
 ##   | `laidOut`     | punji lo tanxe .e lo karda vu'o pe pa pagbu ta'i lo nu `drawn` punji   |
 ##   |---------------|---------------------------------------------------------------------------|
 ##
@@ -64,19 +63,6 @@
 ##   .i se ki'u bo le selzba pe `Nim` .e le selzba pe `JavaScript` ciska le mitselci'a
 ##   .i lo cipra .e lo minde po'u `drive` cipra di'u
 ##
-## ni'o ro tricu poi lo nu jmina lo pagbu be le ca selci'a be fi `NIF` cu jarco ke'a selxra sepi'o
-##     le se ciska po'o to `merge.nim` toi
-##   .i le rebla cu na se jmina
-##   .i ki'u bo lo bavla'i cenba cu basti le rebla
-##
-## ni'o va'o lo nu lo nu jmina cu jarco le tricu pe lo nu tcidu le mulselci'a kei le linji cu cusku
-##     pa tricu
-##   .i va'o lo drata le linji cu kancu lo tricu .e lo valsi .e lo srera .e lo valsi poi na se tcidu
-##       ku'o ta'i lo nu `drawn` kancu
-##   .i va'o lo nu le selci'a be fi `NIF` na se tcidu kei no pagbu cu selxra
-##   .i le linji cu cusku lo namcu pe le jgena poi se to'e curmi ku'o .e lo krinu
-##   .i li 1 cu krasi lo nu kancu le jgena
-##
 ## ni'o le papri cu dunda lo tarmi ro klesi be lo pagbu be le pixra
 ##   .i le pixra cu cusku no skari
 ##   .i jdima fa lo nu lo clapau cu selxra lo ganxra noi le papri cu muvgau ke'a
@@ -85,7 +71,7 @@
 
 import std/[options, sets, strutils, tables, unicode]
 
-import ../ricysoho/[dictionary, grammar, merge, nif, nif_read, prose, selmaho, tanru]
+import ../ricysoho/[dictionary, grammar, nif, nif_read, prose, selmaho, tanru]
 
 
 type  # lo klesi pe le pixra be lo tricu
@@ -160,9 +146,6 @@ type  # lo klesi pe le pixra be lo tricu
     count_incomplete*: int  ## lo du'u le pixra cu vasru xo kau srejge poi na mulno
     count_unread*: int  ## lo du'u lo pagbu poi no genvla cu vasru ke'a vasru xo kau valsi
     count_open*: int  ## lo du'u le rebla cu vasru xo kau pagbu noi ca'o kalri
-    is_refused*: bool = false
-      ## lo nu jmina cu to'e curmi lo selci'a be fi `NIF` be'o poi na se tcidu
-      ##   .i se ki'u bo le pixra cu vasru no pagbu
 
 
   Whole* = object
@@ -670,27 +653,3 @@ func drawn*(nif, tail: string): DrawingLive =
   result.status = $parts.len & " pagbu · " & $result.count_words & " valsi · " &
       result.countsMarked &
       (if opened.len > 0: " · " & $opened.len & " pagbu poi ca'o kalri" else: "")
-
-
-func drawnMerged*(nif: string): DrawingLive =
-  ## jmina ro pagbu be le ca selci'a be fi `NIF` to `merge.nim` toi
-  ##   .i ciska lo pixra be ro tricu poi lo nu jmina cu jarco ke'a ku'o ta'i pa pagbu
-  ##   .i va'o lo nu lo nu jmina cu jarco le tricu pe lo nu tcidu le mulselci'a kei le linji cu
-  ##       cusku pa tricu
-  ##   .i va'o lo drata le linji cu cusku lo selvau be le tricu
-  ##   .i va'o lo nu le selci'a be fi `NIF` na se tcidu cu ciska no pixra gi'e cusku le jgena .e le
-  ##       krinu ne'i le linji
-  let merged = nif.mergeParts
-  if not merged.is_merged:
-    result.is_refused = true
-    result.status = "le nu jmina cu se to'e curmi"
-    if merged.part.isSome: result.status.add " · le " & $(merged.part.get + 1) & "moi pagbu"
-    result.status.add " · " & merged.reason
-    return
-  result = drawn(merged.nif, "")
-  if merged.is_whole:
-    result.status = "se jmina · 1 tricu · " & $result.count_words &
-        " valsi · simsa lo nu tcidu le mulselci'a pa roi"
-    return
-  result.status = "se jmina · " & $result.count_parts & " tricu · " &
-      $result.count_words & " valsi · " & result.countsMarked

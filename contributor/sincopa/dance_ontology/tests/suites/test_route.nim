@@ -12,10 +12,9 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, sequtils, unittest]
+import std/[math, options, sequtils, unittest]
 
-import ../../src/dance_ontology/draw/[geometry, route]
-import ../fixtures
+import ../../src/dance_ontology/draw/[body, geometry, route]
 
 
 const
@@ -212,3 +211,40 @@ suite "Internal: Angles of the drawing":
     check not compiles(overArm(0.5)) and compiles(overArm(0.5'turns))
     check not compiles(1'turns == 1'turns) and not compiles(1'turns + 1.0)
     check degrees(0.25'turns) =~ 90'deg and turns(90'deg) =~ 0.25'turns
+
+  test "a wound reach takes its angles in degrees, and refuses radians as a plain number":
+    # Article IV.2: `sin` takes radians and drawing bears in degrees, so radians passed as
+    #   plain number read 57 times too short.  `wound` reads radians only inside itself.
+    let (a, b) = ((x: 0.0, y: 0.0), (x: 10.0, y: 0.0))
+    check not compiles(wound(a, b, b, 0.5, PI)) and not compiles(wound(a, b, b, 30'deg, PI))
+    check compiles(wound(a, b, b, 30'deg, 180'deg))
+
+
+
+suite "Internal: Lengths of the drawing":
+  test "a length is nought within tolerance of one body, and a reach of none is its point":
+    # Article IV.5: zero test of drawing takes radius of one body as its scale, so tolerance grows
+    #   with what drawing measures, and reach of nought length takes distance to its one point.
+    #   Each length stands half or twice tolerance off bound, since rounding decides length on it.
+    let
+      edge = TOLERANCE_ABS * BODY_RADIUS
+      (inside, outside) = (0.5 * edge, 2 * edge)
+      (p, q) = ((x: 3.0, y: 4.0), (x: 0.0, y: 0.0))
+    check isNought(inside, BODY_RADIUS) and isNought(-inside, BODY_RADIUS)
+    check not isNought(outside, BODY_RADIUS)
+    check isNoughtSquare(inside^2, BODY_RADIUS^2) and not isNoughtSquare(outside^2, BODY_RADIUS^2)
+    check nearestOn(@[p, p], q) =~ 5.0
+
+
+
+suite "Internal: Crest of a reach":
+  test "a reach crests where it stands furthest off its chord, and a reach along it has no crest":
+    # Hold rule 24's reading through `crestReach`: offset that rounding could give, or chord of no
+    #   length, is no crest.  Each offset stands half or twice tolerance of one body off bound.
+    let
+      edge = TOLERANCE_ABS * BODY_RADIUS
+      crest = crestReach(@[(x: 0.0, y: 0.0), (x: 10.0, y: 30.0), (x: 40.0, y: 0.0)])
+    check crest.isSome and crest.get.at =~ 0.25 and crest.get.offset =~ 30.0
+    check crestReach(@[(x: 0.0, y: 0.0), (x: 20.0, y: 0.5 * edge), (x: 40.0, y: 0.0)]).isNone
+    check crestReach(@[(x: 0.0, y: 0.0), (x: 20.0, y: 2 * edge), (x: 40.0, y: 0.0)]).isSome
+    check crestReach(@[(x: 0.0, y: 0.0), (x: 20.0, y: 30.0), (x: 0.0, y: 0.0)]).isNone

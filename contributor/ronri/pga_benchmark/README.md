@@ -59,9 +59,9 @@ the catalogue. A box has a table of its own, or the library builds it from other
 library lacks it. `drive` fails where the map draws a box in another state, or where the library
 builds a table that no box stands for.
 
-P01 lays out every Cayley table of the library. P08 builds on it, and P03 builds on both. A
-proposal counts only the tables that the library builds at pin, as the library map shows them.
-When the library adds a table, each proposal that the table concerns takes it into account.
+P01 lays out every Cayley table of the library. P08 builds on it and on P04, and P03 builds on P01
+and P08. A proposal counts only the tables that the library builds at pin, as the library map shows
+them. When the library adds a table, each proposal that the table concerns takes it into account.
 
 ## What pages are built from
 

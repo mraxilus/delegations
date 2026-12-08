@@ -7,8 +7,8 @@ import ../../tools/head
 
 
 const  #  Read lock and nimble file as committed.
-  LOCK = staticRead("../../atlas.lock")  ## Lock as committed, read at compile time.
-  NIMBLE = staticRead("../../pga_visualiser.nimble")  ## Nimble file as committed.
+  LOCK = staticRead("../../atlas.lock")  ## Read lock as committed, at compile time.
+  NIMBLE = staticRead("../../pga_visualiser.nimble")  ## Read nimble file as committed.
 
 
 

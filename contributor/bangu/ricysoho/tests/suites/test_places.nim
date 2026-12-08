@@ -138,6 +138,9 @@ const  # lo stodi pe le cipra pe lo stuzi
   PHRASES: array[Basis, string] = ["by order", "by its `FA` tag", "after `be`",
       "as a description", "through `ke'a`", "through a presumed `ke'a`"]
     ## le glico selci'a pe ro krinu
+  COUNT_CONVERTED_LEAST = 400
+    ## lo klani be lo stuzi poi lo cmavo be `SE` cu galfi ke'a ne'i le selci'agri
+    ##   .i ca lo nu le cipra cu se jmina kei le klani cu du li 437
   COUNT_PLACES_LEAST = 7000
     ## lo klani be lo stuzi poi le cipra cu facki ke'a ne'i le selci'agri
     ##   .i ca lo nu le cipra cu se jmina kei le klani cu du li 7459
@@ -165,6 +168,13 @@ func placed(text: string, is_described: bool): seq[string] =
   for place in reading.toPlaces:
     if (place.basis == Basis.Description) == is_described: result.add reading.shown(place)
   result.sort
+
+
+func converted(text: string): seq[string] =
+  ## ro brivla poi lo cmavo be `SE` cu galfi ke'a .e le stuzi poi ri galfi ke'a mu'u `klama 2`
+  let reading = text.readTextMarked
+  for found in reading.toConverted:
+    result.add "`" & reading.occurrences[found.head].text & "` " & found.conversions.join(" ")
 
 
 func expected(rows: openArray[(string, seq[string])], key: string): seq[string] =
@@ -215,6 +225,9 @@ suite "Chapter 5":
     for number in ["5.112", "5.113", "5.114"]:
       checkpoint "CLL " & number & ": " & TEXTS[number]
       check TEXTS[number].placed(false) == PLACES_BRIDI.expected(number)  # `CLL 5.11`
+    # zo se cu galfi le stuzi be le pagbu poi zo ke krasi ke'a po'o
+    #   .i se ki'u bo zo se cu galfi zo klama gi'e na galfi zo cadzu
+    check TEXTS["5.112"].converted == @["`klama` 2"]  # `CLL 5.11`
 
 
 suite "Chapter 6":
@@ -253,6 +266,12 @@ suite "Chapter 9":
     for number in ["9.20", "9.21", "9.22", "9.23", "9.24"]:
       checkpoint "CLL " & number & ": " & TEXTS[number]
       check TEXTS[number].placed(true) == PLACES_DESCRIBED.expected(number)  # `CLL 9.4`
+    check TEXTS["9.18"].converted == @["`klama` 2"]  # `CLL 9.4`
+    check TEXTS["9.25"].converted == @["`zdani` 2"]  # `CLL 9.4`
+    for (position, place) in [(1, 2), (2, 1), (3, 3)]:
+      check position.toPlace(@[2]) == place  # `CLL 9.4`
+    for (position, place) in [(1, 3), (2, 2), (3, 1), (4, 4)]:
+      check position.toPlace(@[3]) == place  # `CLL 9.4`
 
   test "Section 9.12":
     # lo selbri poi zo jai cu galfi cu ponse no stuzi ne'i `places.nim`
@@ -280,6 +299,31 @@ suite "Internal: Places":
     for (text, places) in PLACES_OWN:
       checkpoint text
       check text.placed(false) == places.sorted
+
+  test "SE before seltau converts that seltau alone, and two SE words compose from outside in":
+    check "lo se klama zdani cu barda".converted == @["`klama` 2"]  # `CLL 5.7`
+    check "mi se te klama".converted == @["`klama` 2 3"]  # `CLL 9.4`
+    # le pamoi stuzi be lu se te klama li'u cu du le remoi stuzi be lu te klama li'u
+    #   .i ri du le remoi stuzi be zo klama
+    for (position, place) in [(1, 2), (2, 3), (3, 1), (4, 4)]:
+      check position.toPlace(@[2, 3]) == place  # `CLL 9.4`
+    check "mi klama".converted.len == 0  # `CLL 9.4`
+
+  test "Conversions of each head match the conversions that its places took, over corpora":
+    var count = 0
+    for (name, text) in textsCorpora():
+      let
+        reading = text.readTextMarked
+        converted = reading.toConverted
+      for place in reading.toPlaces:
+        let
+          found = converted.filterIt(it.head == place.head)
+          conversions = if found.len > 0: found[0].conversions else: @[]
+        if place.position.toPlace(conversions) != place.place:
+          checkpoint name & ": " & text & ", " & reading.shown(place)
+        check place.position.toPlace(conversions) == place.place
+        if place.place != place.position: inc count
+    check count >= COUNT_CONVERTED_LEAST
 
   test "No two untagged sumti fill one place, and each place lies inside its text":
     var count = 0

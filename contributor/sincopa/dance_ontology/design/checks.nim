@@ -58,7 +58,7 @@ proc checkFrame*() =
   let hands = handPoints(rest())
   for (who, arm, at) in want:
     let got = hands[who][arm]
-    doAssert abs(got.x - at[0]) < 0.01 and abs(got.y - at[1]) < 0.01,
+    doAssert got.x =~ at[0] and got.y =~ at[1],
       &"A hand at rest sits off its column; got `{got}` for `{who}` `{arm}`."
 
   # Collapse: orbit lands where axis turn lands.  Follow who
@@ -87,7 +87,7 @@ proc checkFrame*() =
   # away, so tiling is asked only of windings below.
   for step in countup(0, 359, 7):
     let at = Degrees(float(step))
-    doAssert abs(outlineRadius(at) - BODY_RADIUS) < 1e-9,
+    doAssert outlineRadius(at) =~ BODY_RADIUS,
       &"The boundary is not a circle; got `{outlineRadius(at)}` at `{at}`."
   for (swing_left, swing_right) in [(0'deg, 0'deg), (45'deg, 0'deg), (0'deg, 90'deg)]:
     let
@@ -719,12 +719,11 @@ proc checkSingleTurns*(built: Parts) =
         &"A turn never left the canonical framing; got `{manner}`."
       doAssert wrap180(walk.poses[^1].facing[Dancer.Lead]) =~ 0'deg,
         &"A turn ended off upright; got `{manner}`."
-      doAssert distance(walk.poses[^1].place[Dancer.Lead],
-                    canonicalise(walk.poses[^1], on = Anchor.Lead)
-                      .place[Dancer.Lead]) < 1e-9,
+      let centred = canonicalise(walk.poses[^1], on = Anchor.Lead).place[Dancer.Lead]
+      doAssert isNought(distance(walk.poses[^1].place[Dancer.Lead], centred), BODY_RADIUS),
         &"A turn ended off centre; got `{manner}`."
     else:
-      doAssert leaned =~ 0'deg and strayed < 1e-9,
+      doAssert leaned =~ 0'deg and isNought(strayed, BODY_RADIUS),
         &"A turn moved the framing with nothing to re-frame; got `{manner}`."
   told.add "a turn that moves the framing is danced in two stages -- the " &
       "room holds still while it happens, then the picture is brought back " &
@@ -903,8 +902,9 @@ proc checkSingleTurns*(built: Parts) =
                   drawn.add (a.x + (b.x - a.x) * part, a.y + (b.y - a.y) * part)
                 instants.add drawn
             for drawn in instants:
-              if crestReach(drawn).offset > bowed:
-                (bowed, bowed_on) = (crestReach(drawn).offset, key)
+              let crest = crestReach(drawn)
+              if crest.isSome and crest.get.offset > bowed:
+                (bowed, bowed_on) = (crest.get.offset, key)
   doAssert bowed < 0.5,
     &"A reach bows off its chord, which is a wrap; got `{decimal(bowed, 2)}` in `{bowed_on}`."
   told.add &"nothing wraps a body: every frame of all {moving_read} moving reaches as " &
@@ -979,7 +979,8 @@ proc checkSingleTurns*(built: Parts) =
             # must have cost more line than turn is worth.
             for side in SIDES:
               let other = letGo(a, b, marks, side)
-              doAssert readingCost(stored) <= readingCost(other) + 1e-6,
+              doAssert readingCost(stored) <= readingCost(other) or
+                  readingCost(stored) =~ readingCost(other),
                 &"A plainer reach went untaken; got `{manner}` on `{single.name}`."
               if bendsIn(other) < bendsIn(stored):
                 bought = max(bought, polylineLength(other) - polylineLength(stored))
@@ -1002,11 +1003,11 @@ proc checkSingleTurns*(built: Parts) =
               &"A settled reach ran through a mark; got `{decimal(least, 2)}` in `{key}`."
             daylight = min(daylight, least)
             let crest = crestReach(drawn)
-            if crest.offset > crest_seen:
-              let stands = min(crest.at, 1 - crest.at)
+            if crest.isSome and crest.get.offset > crest_seen:
+              let stands = min(crest.get.at, 1 - crest.get.at)
               doAssert stands > crest_in_floor,
                 &"A reach crests beside a hand rather than across its span; " &
-                &"got `{decimal(crest.at, 2)}` in `{key}`."
+                &"got `{decimal(crest.get.at, 2)}` in `{key}`."
               inc curved
               crest_in = min(crest_in, stands)
             # Stored line is what drawn still is, to precision markup carries, so turning
@@ -1015,7 +1016,7 @@ proc checkSingleTurns*(built: Parts) =
               &"A drawn reach has lost its shape; got `{drawn.len}` points in `{key}`."
             for i, point in drawn:
               drift = max(drift, distance(point, stored[i]))
-            doAssert drift <= written + 1e-9,
+            doAssert drift <= written or isNought(drift - written, BODY_RADIUS),
               &"A drawn reach is not line routed for its place; got `{decimal(drift, 2)}` " &
               &"apart in `{key}`."
           # And move that sets off from here, at its first frame: rule's own exemption.
@@ -1062,8 +1063,10 @@ proc checkSingleTurns*(built: Parts) =
     let description = MANNERS[manner]
     var moved = 0.0
     for quarter in 0..<QUARTERS_ROUND:
-      let start = quarterPose(manner, quarter)
-      doAssert distance(start.place[Dancer.Lead], quarterPose(manner, 0).place[Dancer.Lead]) < 1e-9,
+      let
+        start = quarterPose(manner, quarter)
+        home = quarterPose(manner, 0).place[Dancer.Lead]
+      doAssert isNought(distance(start.place[Dancer.Lead], home), BODY_RADIUS),
         &"The lead stands somewhere else in this position; got `{manner}`."
       for put in turnWalk(start, description.who, description.about, QUARTER,
                           on = Anchor.Lead).poses:
@@ -1104,7 +1107,7 @@ proc checkSingleTurns*(built: Parts) =
         beats += gap
       else:
         framing += gap
-    doAssert abs(turning + framing + beats - 1.0) < 1e-9,
+    doAssert turning + framing + beats =~ 1.0,
       &"A move's clock does not add up; got `{turning + framing + beats}`."
     doAssert (framing > 0) == (description.who == Dancer.Lead),
       &"A move re-framed when it had nothing to re-frame; got `{manner}`."
@@ -1408,7 +1411,7 @@ proc checkHandTurns*(built: Parts) =
     if int(abs(position.wind) / 0.5'turns) != 3:
       # Everything short of swan shares evenly, so neither reach is
       # straight one and pair stays symmetric.
-      doAssert abs(bowed[Arm.Left] - bowed[Arm.Right]) < 1e-6,
+      doAssert isNought(bowed[Arm.Left] - bowed[Arm.Right], BODY_RADIUS),
         &"A pair short of a swan drew lopsided; got `{position.name}`."
       continue
     # Which connection runs straight is set by loop, and loop by facing at swan
@@ -1678,8 +1681,8 @@ proc checkHandTurns*(built: Parts) =
             hands[Dancer.Lead][arm],
             hands[Dancer.Follow][HAND_TO_HAND[arm].get],
             axisPair(put[i]).across,
-            radians(windMeasured(put[i], HAND_TO_HAND, arm).phi),
-            radians(spun[arm]),
+            windMeasured(put[i], HAND_TO_HAND, arm).phi,
+            spun[arm],
             share = windShare(turns(spun[arm]), arm, true),
           )
         # Drawing reads wind off Left connection to say which arm is on

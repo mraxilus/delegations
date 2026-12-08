@@ -44,22 +44,22 @@ type  #  Define camera in both languages, kind and placement of drawable, and vi
     ##   Four multivector twins beside it are algebra's reading of same camera.
     ##     Derived once per frame in `camera.drawExtentFor`.
     ##       Nothing downstream rebuilds `toMultivector(eye)` per segment.
-    scale*: DrawScale  ## Everything picture is measured against; see `mesh.DrawScale`.
-    eye_point*: Multivector  ## Eye as unit-weight point.
-    forward_point*: Multivector  ## Sight direction as horizon point.
-    plane_eye*: Multivector  ## Unitized plane through eye perpendicular to sight.
+    scale*: DrawScale  ## Hold everything picture is measured against; see `mesh.DrawScale`.
+    eye_point*: Multivector  ## Place eye as unit-weight point.
+    forward_point*: Multivector  ## Give sight direction as horizon point.
+    plane_eye*: Multivector  ## Give unitized plane through eye perpendicular to sight.
       ##   `depthAgainst` it is view depth, sign "in front".
-    plane_near*: Multivector  ## Same plane pushed `depth_near` forward.
+    plane_near*: Multivector  ## Give same plane pushed `depth_near` forward.
       ##   Near clip as algebra states it, for `clipToEyeSide`'s meet.
 
   Case* {.pure.} = enum  ## Define which drawable algebra found, and its placement.
-    Nothing  ## No drawable geometry at all; nothing is emitted.
-    PointAt  ## Point standing somewhere in finite world.
-    PointToward  ## Horizon point: direction, drawn as star on sky.
-    LineThrough  ## Line through support, running along attitude.
-    LineAcross  ## Horizon line: pencil of directions its two axes span.
-    PlaneOn  ## Plane anchored somewhere, disc spanned by two arms.
-    PlaneEverywhere  ## Horizon plane: whole sky, carrying no orientation.
+    Nothing  ## Mark no drawable geometry at all; nothing is emitted.
+    PointAt  ## Mark point standing somewhere in finite world.
+    PointToward  ## Mark horizon point: direction, drawn as star on sky.
+    LineThrough  ## Mark line through support, running along attitude.
+    LineAcross  ## Mark horizon line: pencil of directions its two axes span.
+    PlaneOn  ## Mark plane anchored somewhere, disc spanned by two arms.
+    PlaneEverywhere  ## Mark horizon plane: whole sky, carrying no orientation.
 
   Placement* = object  ## Define everything *algebra* says about one object, and nothing else.
     ##   Camera is not in it, and that is whole point.
@@ -77,26 +77,26 @@ type  #  Define camera in both languages, kind and placement of drawable, and vi
     ##       nothing but narrower read.
     ##     Which fields carry meaning is `kind`'s to say.
     kind*: Case
-    at*: Position  ## Where it stands: point's place, line's support, plane's disc centre.
+    at*: Position  ## Mark where it stands: point's place, line's support, plane's disc centre.
       ##   Meaningless for two horizon kinds and `Nothing`.
-    toward*: Direction  ## Direction it names: horizon point's heading, line's attitude.
+    toward*: Direction  ## Give direction it names: horizon point's heading, line's attitude.
       ##   Meaningless for either plane kind and `Nothing`.
-    axes*: FramePlane  ## Two arms disc or great circle is spanned by, and their normal.
+    axes*: FramePlane  ## Give two arms disc or great circle is spanned by, and their normal.
       ##   Carried by `PlaneOn` and `LineAcross` only.
 
   ViewBounds* = object  ## Define frustum points are tested against before emitting.
     ##   Everything `isPointInView` reads, derived once per frame by `camera.viewBoundsFor`.
     ##     Scalars and directions alone, so test allocates nothing per point (Art. VII.1).
-    origin*: Position  ## View origin, as world position, that `eye` is held about.
+    origin*: Position  ## Give view origin, as world position, that `eye` is held about.
       ##   Placement is world's, and test reads it about this; see `isPointInView`.
-    eye*: Position  ## Where depth is measured from, about `origin`.
-    forward*: Direction  ## Sight axis, depth is measured along.
-    right*: Direction  ## View's +x, unit.
-    up*: Direction  ## View's +y, unit.
-    depth_near*: float  ## Nearest depth drawn; nearer is clipped by GPU as well.
-    depth_far*: float  ## Furthest depth drawn; further is clipped by GPU as well.
-    bound_width*: float  ## Half-width of view per unit of depth, sprite margin included.
-    bound_height*: float  ## Half-height of view per unit of depth, sprite margin included.
+    eye*: Position  ## Mark where depth is measured from, about `origin`.
+    forward*: Direction  ## Give sight axis, depth is measured along.
+    right*: Direction  ## Give view's +x, unit.
+    up*: Direction  ## Give view's +y, unit.
+    depth_near*: float  ## Bound nearest depth drawn; nearer is clipped by GPU as well.
+    depth_far*: float  ## Bound furthest depth drawn; further is clipped by GPU as well.
+    bound_width*: float  ## Bound half-width of view per unit of depth, sprite margin included.
+    bound_height*: float  ## Bound half-height of view per unit of depth, sprite margin included.
 
 
 # Read through to Euclidean half, so caller writes `scale.eye`, not `scale.scale.eye`.
@@ -717,7 +717,7 @@ proc tessellateObject*(
     #   Cost is depth: far ends are displaced along view ray, so occlusion there is
     #   approximate. Rebuilt against current eye every frame, so not part of `Placement`.
     #   Met nearest eye, not at support or pivot: either can stand millions of units off,
-    #   and float32 record stepped from there loses line where it passes eye. Line picked
+    #   and `float32` record stepped from there loses line where it passes eye. Line picked
     #   far out passes 1e-8 from eye, and pivot zoomed out stands 1e5 off (repository issue
     #   922). Image is same from any point of line, so meeting sets only precision.
     var far_ahead, far_behind = ORIGIN_WORLD

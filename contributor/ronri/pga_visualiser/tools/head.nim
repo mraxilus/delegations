@@ -14,7 +14,7 @@
 import std/json
 
 
-const DIGITS_SHORT = 7  ## Digits of commit finding names, as `git log --oneline` prints.
+const DIGITS_SHORT = 7  ## Count digits of commit finding names, as `git log --oneline` prints.
 
 
 

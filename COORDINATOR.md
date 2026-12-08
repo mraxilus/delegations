@@ -252,7 +252,7 @@ Its parts come in one order, and a part with nothing in it says `None.`:
 1. **Head.** One line: how many decisions wait, how many delegates are blocked, and whether
    `main` is green.
 2. **Decisions.** One decision card for each decision, in the queue order.
-   - The card is the `D<n>` block of the sign-off, unchanged. It holds the question, and each
+   - The card is the `#<home>D<n>` block of the sign-off, unchanged. It holds the question, and each
      option with what it causes.
    - The recommended option is the one that the delegate recommends.
    - The context of the card holds the role string, the class, the `Where` link and the delay

@@ -486,8 +486,8 @@ func pairAt*(holds: Holds; wind, phase: Turns): array[Arm, seq[Point]] =
       hands[Dancer.Lead][arm],
       hands[Dancer.Follow][holds[arm].get],
       axisPair(put).across,
-      radians(windMeasured(put, holds, arm).phi),
-      radians(wind),
+      windMeasured(put, holds, arm).phi,
+      degrees(wind),
       share = windShare(wind, arm, holds.isSwanFaceToBack),
     )
 
@@ -501,10 +501,9 @@ func windSense*(manner: Manner): float =
   ##     again, so it ends where it began and end says nothing.
   ##   Quarter, because half turn's wind sits exactly on `wrap180`'s
   ##     seam and so carries no sign to read.
-  ##   Manner that winds nothing at all would take forward sense, having
-  ##     no end to walk off side of.  Since rule 32 there is no such
-  ##     manner -- every one of four winds -- and fallback stands only
-  ##     so manner that stopped winding could not silently freeze.
+  ##   Manner that winds nothing at all has no sense, and fails assertion that names it: since
+  ##     rule 32 every one of four winds, so such manner is fault of model, and default sense
+  ##     would hide it.
   let description = MANNERS[manner]
   var turned_by = 0'deg
   for put in turnWalk(handPose(), description.who, description.about, 0.5 * HALF,
@@ -516,7 +515,9 @@ func windSense*(manner: Manner): float =
     ).spread
     if abs(spread) > abs(turned_by):
       turned_by = spread
-  if turned_by < 0'deg and not (turned_by =~ 0'deg): -1.0 else: 1.0
+  doAssert not (turned_by =~ 0'deg),
+    &"Manner should wind, as each does since rule 32; got `{turned_by}` degrees for `{manner}`."
+  if turned_by < 0'deg: -1.0 else: 1.0
 
 
 const PAIRED*: Holds = [some Arm.Left, some Arm.Right]

@@ -142,7 +142,7 @@ func clearingMarks*(put: Pose; a, b: Point): seq[Mark] =
                     CHEVRON_CLEAR)
     for side in Arm:
       let hand_centre = hands[who][side]
-      if min(distance(hand_centre, a), distance(hand_centre, b)) > 0.01:
+      if not isNought(min(distance(hand_centre, a), distance(hand_centre, b)), BODY_RADIUS):
         result.add (hand_centre, (if who == Dancer.Lead: LEAD_CLEAR else: FOLLOW_CLEAR))
 
 
@@ -152,7 +152,7 @@ func axisPair*(put: Pose): tuple[along, across: Point, bearing: Degrees] =
   let
     lead = put.place[Dancer.Lead]
     follow = put.place[Dancer.Follow]
-    span = max(distance(lead, follow), 1e-9)
+    span = max(distance(lead, follow), TOLERANCE_ABS * BODY_RADIUS)
     along: Point = ((follow.x - lead.x) / span, (follow.y - lead.y) / span)
   (along, (-along.y, along.x), bearing(follow.x - lead.x, follow.y - lead.y))
 
@@ -267,8 +267,8 @@ func renderParts*(
             ends.a,
             ends.b,
             axisPair(put).across,
-            radians(windMeasured(put, holds, arm).phi),
-            radians(twist[arm]),
+            windMeasured(put, holds, arm).phi,
+            degrees(twist[arm]),
             share = windShare(twist[arm], arm, holds.isSwanFaceToBack),
           )
         elif should_clear_marks:
@@ -424,7 +424,7 @@ func keyed*(times: seq[float], count: int): string =
   if times.len != count or count < 2:
     return ""
   for i, t in times:
-    if abs(t - float(i) / float(count - 1)) > 1e-9:
+    if not (t =~ float(i) / float(count - 1)):
       return &""" keyTimes="{times.mapIt(beat(it)).join(";")}""""
   ""
 
@@ -671,8 +671,8 @@ func animatedPoses*(
             ends.a,
             ends.b,
             axisPair(poses[i]).across,
-            radians(windMeasured(poses[i], holds, arm).phi),
-            radians(winds[arm][i]),
+            windMeasured(poses[i], holds, arm).phi,
+            winds[arm][i],
             share = windShare(turns(winds[arm][i]), arm, holds.isSwanFaceToBack),
           )
       else:

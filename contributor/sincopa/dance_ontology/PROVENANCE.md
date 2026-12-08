@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 34add37fbc34d4fb |
+| Rules   | 79afd43f889811e2 |
 | Pruned  | f07b7566aac6619f19090f8341936158bf0e9800 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
@@ -3316,11 +3316,11 @@ STYLE.md §6 asks, so a failing check does not stop the suites after it.
 Cost: a suite under `tests/suites/` is not run alone by testament. It runs as part of
 `test_suites.nim`, or alone by name as an argument to that binary.
 
-**Computed floats compare through `=~` (Article IV.5).** `tests/fixtures.nim` defines it as
-STYLE.md §4 does: a relative tolerance with an absolute floor. The library has no use for it, so it
-lives with the tests (Article IX.11). The name of the file does not open with `t`, so testament does
-not run it. The tolerance is the library's, in `measure.nim`, since the `=~` of an angle takes the
-same one. `-d:dance_ontology.tolerance_places` sets the count of places, and the default is 9.
+**Computed floats compare through `=~` (Article IV.5).** `measure.nim` defines it as STYLE.md §4
+does: a relative tolerance with an absolute floor. The drawing, the checks of the Reference and
+the simulation compare lengths and fractions through it, and each test imports it from there. The
+`=~` of an angle and of a wind take the same tolerance. `-d:dance_ontology.tolerance_places` sets
+the count of places, and the default is 9.
 
 Verified by runs of `test_suites.nim` on 2026-12-07. At 9 places every suite passes. At 15,
 `Equation 3.5.1` of `suites/test_shoulder.nim` fails, as it does on `main`, and at 16, under the
@@ -3337,6 +3337,18 @@ body give values to `simulation/rig.nim`, and no suite mirrors a chapter of them
 `suites/test_marks.nim` holds each page of the workbench in a law of its own, named by the page. A
 law there reads those names off the file and holds them to `PAGES`, so a new page cannot go
 unbuilt. It failed when the law of one page was taken out.
+
+A law that reads a page builds it once a run, through `pageWritten`, so it runs alone by name. It
+never reads a page of an earlier run. A helper of a suite never returns a value in range for a
+missing one. `attribute` of `suites/test_map.nim` asserts, and `nearestOn` of `test_read.nim` folds
+from `Inf`.
+
+The law of the frame states holds `isHolding` to a literal bound for each count of holds, so it
+reads no block that `isHolding` reads. The bound of one hand is measured low and assumed high
+(`CAPACITY_ARM`). The bound of a pair is the model's own, since no cell measures it. The arm block
+never binds alone there, so the law catches it tightened and never loosened. The mirror law reads
+each field of `joints` on both arms, over `SAMPLES_MIRROR` seeded placings. Each assertion of
+`suites/test_workbook.nim` cites its source, the base sheet or the vocabulary.
 
 Test binaries inherit the working directory of testament. So `build/suites/design`, where
 `test_marks` writes, resolves only from the project directory. The runner of koch runs testament
@@ -3375,16 +3387,28 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
 - VI.1: some declarations in `simulation/verdicts.nim` carry no doc. Cost: a reader opens the body.
 - X.2: many routines of several lines stand one blank line apart, where X.2 asks two. No check
   counts those blank lines.
-- IV.5: `==` is poisoned on the angles (`Degrees`) and the winds (`Turns`) of the drawing, and on no
-  other float. The lengths of the drawing and the floats of the simulation, the turns it is asked
-  among them, are plain `float`. The radians that `route.nim` winds through, as in `wound` and
-  `hidesAt`, are plain `float` too. So is the degree key of `relative` that `onQuarter` reads. Cost:
-  a routine can compare two such computed floats exactly, and no check stops it.
+- IV.5: `==` is poisoned on the angles of the drawing (`Degrees`) and on the winds of the drawing
+  and the simulation (`Turns`) alone. The lengths of the drawing and the other floats of the
+  simulation, its radians and metres among them, are plain `float`. The radians of `headingAt` and
+  `hidesAt` in `route.nim`, and the phase that `rigid.isLeavingCrown` reads from radians, never
+  leave their functions, and are plain `float` too. So is the degree key of `relative` that
+  `onQuarter` reads, to 1e-6 of a quarter, a bound of its own. Cost: a routine can compare two such
+  computed floats exactly, and no check stops it.
+- IV.2: the halves at which the report reads each sweep (`readings.HALVES`) are plain `int`, where
+  a count of halves is `HalfTurns`. Cost: a count of quarters in that list reads twice as far, and
+  no check stops it.
+- IV.5: four guards of the simulation keep their first bounds, under the tolerance. They are
+  `LENGTH_LEAST`, `DENOMINATOR_PARALLEL`, `FACE_LEAST` and `ANGLE_LEAST` (The simulation takes the
+  same tolerance, but at four guards). The planner's path follows where each bound falls. Cost:
+  these four do not follow the count of places, and a change to one moves the record. A ruling of
+  new floors for the chains held above can lift the deferral. So can a planner that carries them
+  as far at the tolerance.
 - STYLE.md §4: the `=~` of an angle takes a floor of 360, where §4 gives a floor of 1. A bearing is
   taken modulo the round, so the round is the scale that a zero test of an angle tests (Article
   IV.5). Cost: two angles within 3.6e-7 degrees of each other near nought compare equal at 9 places.
-- VII.1: no reading of emitted code exists. The binding shapes of the Explorer and the viewer are
-  unread. Cost: a copy in a hot path may hide there.
+- VII.1: emitted code is read for `closest` alone (The simulation takes the same tolerance, but at
+  four guards). The binding shapes of the Explorer and the viewer are unread. Cost: a copy in a hot
+  path may hide there.
 
 ## Form of the source
 
@@ -3468,6 +3492,8 @@ Verified for the rename of `Stop.Reach` to `Stop.Span`, with jq 1.7 and GNU diff
 same. A change of docs alone keeps every kept file to the last bit but its stamp, verified by git
 diff on 2026-10-11.
 
+## Types and tolerance
+
 **A count of turns is a type of its own (Article IV.2).** `measure.nim` defines two counts.
 `HalfTurns` is the grain of the workbook and of twist, and `QuarterTurns` is the grain that a facing
 needs. A count of quarters in the slot of halves reads twice as far, so no operation crosses between
@@ -3492,21 +3518,20 @@ modulo the round, so an angle that two bearings give carries their rounding even
 Rejected: a floor of one degree. At 15 places it refuses the phase at which a hold runs parallel
 (`phaseChain`), and orbits that face their centre to within 1e-14 degrees.
 
-Verified by `suites/test_route.nim`, which holds both refusals. Builds of the Reference with
-`design/marks.nim` at `main` and on this branch, on 2026-12-07, wrote the same 10,248,093 bytes
-and printed the same lines. Cost: an angle read as a plain number takes a conversion, as each
-message of a check does. Cost: the law holds that `==` does not compile, and not its message, since
-a distinct float has no `==` of its own.
-The key of `relative` stays `float`, since it rounds to six places so that two poses compare as one
-key.
+`wound` takes each angle in degrees, and reads it in radians only inside itself, so no caller
+passes radians as a plain number. Verified by `suites/test_route.nim`, which holds each refusal.
+Builds of the Reference with `design/marks.nim` at `main` and on this branch, on 2026-12-07, wrote
+the same 10,248,093 bytes and printed the same lines. Cost: an angle read as a plain number takes a
+conversion, as each message of a check does. Cost: the law holds that `==` does not compile, and
+not its message, since a distinct float has no `==` of its own. The key of `relative` stays
+`float`, since it rounds to six places so that two poses compare as one key.
 
 **A wind of the drawing is a type of its own, apart from its angles (Articles IV.2 and IV.5).**
 `Turns` holds each wind and twist of the drawing and the workbench: a position of a chain, its
 phase and a twist of a figure. A wind read as an angle reads 360 times too short. `degrees` and
 `turns` cross between the two, with the arithmetic that each crossing had as a plain float. Exact
 `==` on `Turns` fails at build time, and its `=~` takes the floor of one turn that STYLE.md §4
-gives. The turns that the simulation is asked stay `float`, and `asks.asked` is where a wind of the
-page becomes one.
+gives.
 
 Verified by `suites/test_route.nim`, which refuses a wind where an angle or a plain number is meant.
 The law fails where a converter lets a float pass as a wind, or a wind as an angle. Builds of the
@@ -3517,6 +3542,101 @@ ran again on 2026-12-07, in 694 s on this machine. It changed the stamp of the c
 Cost: `Turns(angle)` and `Degrees(wind)` still compile and read 360 times off, since Nim lets a
 distinct type refuse no conversion. Cost: the law holds that `==` does not compile, and not its
 message. Cost: a wind written in a message takes a conversion, as `decimal(float(wind), 2)` does.
+
+**A zero test takes the scale of what it tests (Article IV.5).** `isNought` tests a length of the
+drawing at the radius of one body, and a run on the map at its own length. `isNoughtSquare` tests a
+square as `isNought` tests its root, so `nearestOn` and `crossings` take no root. A square tested at
+the tolerance times its scale would pass a root about 31,600 times longer, at 9 places. The floor
+that `axisPair` divides by is that tolerance at the scale of one body. Each zero test and compare
+of `draw/`, the map and the checks of the Reference takes the tolerance, but for `onQuarter` (Rules
+deferred).
+
+Verified by `suites/test_route.nim`. Its law stands each length half the tolerance inside its bound
+and twice outside, so it passes at 2, 3, 7 and 9 places. It fails where `isNought` drops its scale,
+or where `isNoughtSquare` takes the tolerance once. Builds of the Reference with `design/marks.nim`
+at `73f41151d` and `510df792b`, on 2026-12-07, wrote the same 10,248,093 bytes and printed the same
+lines.
+
+Rejected: a distinct type for the lengths of the drawing. Each coordinate of a point would take it,
+so each formula of `draw/` would cross a conversion. Cost: the lengths stay plain `float`, so `==`
+on two of them compiles. Cost: a stretch of the rim narrower than 0.01 degrees now draws, and no
+figure of the Reference holds one.
+
+**The simulation takes the same tolerance (Article IV.5), but at four guards.** Each bound of
+`simulation/` that absorbs rounding takes the tolerance at the scale of what it tests, where the
+planner's path stays the same. A length takes one metre (`vector.SCALE_BODY`), the order of one
+body: an arm reaches 0.75 m, and the crown stands at 1.69 m. A square takes the square of its
+scale, a sine of unit directions takes one, and an angle in radians takes one turn. The quarters of
+a facing compare through `=~`. The two rig bounds of `design/drawn.nim` and `design/rig_view.nim`
+take the tolerance too.
+
+A count of turns reaches its bound through `isAtLeast`, which is one-sided and takes the scale of
+the bound alone. `=~` holds infinity near every finite value, and a walk holds negative infinity
+where it holds no rest. An infinite bound is reached by infinity alone, since infinity less its
+tolerance is no number.
+
+The loops of `walkedRaw`, `cut`, `stood` and `planPath` end at their bound through `isAtLeast`. The
+windows of `isSwanStood`, `atSwan` and `momentAt` take the nearest wind within them, and reach their
+edge, through `walk.nearestWithin`. The window of `momentAt` is half the step of the walk, since a
+way that passes a turn holds a moment that near it. A plan strides at most one step too.
+
+Verified by `test_rigid.nim`, red first, at the loops of `walkedRaw` and `cut` and the window of
+`atSwan`, which `isSwanStood` and `momentAt` share. No law was red first at `stood` or `planPath`.
+Ten steps of 0.02 sum to 0.19999999999999998, under 0.2. With the bound read exactly, a walk asked
+0.2 took an eleventh step, and so did its cut.
+
+With the window read exactly, 11 of the 125 counts of its law fail, from 3 strides on. Three
+strides of 0.02 sum to 0.06, and a swan at 0.08 is 0.020000000000000004 from them.
+
+The bounds that an exact loop overruns were computed on 2026-12-08 in Python, which sums doubles as
+Nim does. Of each bound to 2.5 turns in steps of 0.0025 or 0.005, steps of 0.02 overrun 0.20 to
+0.28 alone. Each of those takes one step more, either way. The record asks none of those bounds.
+
+A bound that is a choice, and not rounding, keeps its value under a name with its reason. These are
+the numerics of `solve` (`STEP_GRADIENT`, `DECREASE_SUFFICIENT`, `CURVATURE_LEAST` and
+`IMPROVEMENT_LEAST`), and the conditioning sines `SINE_PARALLEL` and `SINE_PLANE`. They are also the
+bounds `LINE_SHORTEST`, `OFFSET_SHORTEST` and `SINE_UPRIGHT` of `elbowDown`.
+
+Each test of the tolerance is inline, since the planner calls `closest` for each near pair each time
+it weighs a pose. The object code of `closest`, read on 2026-12-08, calls `clamp` alone, and no test
+of the tolerance and no `^`. It was built at `-d:danger` with Nim 2.4.0 and 2.4.2 and gcc 13.3. Its
+C calls the inline tests, and gcc puts their bodies in place.
+
+Four guards keep their first bounds, under the tolerance, and each has a name (Rules deferred).
+They are `LENGTH_LEAST` of `unit`, `DENOMINATOR_PARALLEL` of `closest`, `FACE_LEAST` of `linkedBy`
+and `ANGLE_LEAST` of `turnAbout`. The planner meets values near each bound thousands of times in
+each record, and its search follows the side where each falls. With the tolerance at every site,
+those four included, it carried the cross-name chain held above to 1.70, under its floor of 1.71.
+It carried the same-name chain to 1.64, under its floor of 1.6625 (`suites/test_asks.nim`). Where
+those four alone keep their first bounds, it writes each recording as `main` holds it.
+
+Verified by a record on 2026-12-08, outside the tree, in which the old bounds decided at each site
+that it probed. Each probed site logged where a new form would decide otherwise. `unit` logged
+73,994 times and `turnAbout` 48,000, each at the form that the tolerance gave it. `linkedBy` logged
+30,335 times and `closest` 7,680, at other forms than the record of the tolerance had. At `linkedBy`
+the probe tested the face against its two sides, where that record tested it in square metres. At
+`closest` it tested the square of a sine, where that record tested the sine.
+
+The seven other probed sites logged none, and that record wrote each recording as `main` holds it,
+to the bit, but the stamps. It probed none of the other sites, as the bounds of turns in `walk.nim`
+and `plan.nim`, `quartersTo`, `momentAt` and the rig bounds of `design/`. The record of this tree is
+the evidence for those.
+
+Verified by the record of this tree too, on 2026-12-08. It wrote each recording as `main` holds it,
+but the stamps. Wall time was 27 min 27 s and user time 103 min 52 s, compile included, on four
+2.1 GHz Xeon cores.
+
+Verified by `suites/test_limb.nim` too. Its law stands each length and each count of turns half the
+tolerance inside its bound and twice outside. `main` fails it, since its point test of `closest`
+reads a segment twice the tolerance long as a point. It holds that an infinite bound is reached by
+infinity alone. It holds `isAtLeast` alone, and the kept answers hold the calls of the walk and the
+plan.
+
+Rejected: the tolerance in each chosen bound. That would change which axis `perpendicular` takes,
+when the torque of a bent elbow applies, and when `solve` stops, and each answer with them. Cost: a
+hand, 0.19 m long, takes a scale about five times its own. The half thickness of an arm, 0.045 m,
+takes a scale 22 times its own. Cost: `=~` still holds infinity near a finite value, and only
+`isAtLeast` refuses that.
 
 **A page reads the way of a turn from its sign.** The Reference names the way of a quarter, a wind
 and a manner through `wayTurn`, which reads the sign alone. So each passes the sign of its float
@@ -3554,6 +3674,85 @@ shows. A bound outside the range stays where a fold reads it as the bound of an 
 doc says so. So `Inf` stays for the least gap of a link that meets no part. So does `-Inf` for the
 turns of a walk that holds no rest. So does `Inf` for the room of a reading where no arm is held,
 and for the strain of a still that no distance holds. IV.5 lets a module decide that policy.
+
+The crest of a drawn reach is an `Option` too (`crestReach`). It is none where the chord has no
+length, or where no point stands off the chord at the scale of a body. Verified by builds of the
+Reference with `design/marks.nim` at `main` and on this branch, on 2026-12-08. They wrote the same
+10,248,093 bytes and printed the same 38 lines. `suites/test_route.nim` holds each case: a crest, an
+offset that rounding could give, and a chord of no length.
+
+**An impossibility is an assertion that names its value (Article IV.4).** A manner that winds
+nothing fails `windSense`, since each manner winds after rule 32. A default sense would hide such a
+manner. A mark that `tools/bundle.nim` finds nowhere in the markup fails by its name, before any
+slice. A static check reads each file of `FONT_FACES` through `formatDeclared`, so a font face of a
+kind that no row declares fails the build.
+
+Verified by hand on 2026-12-08. A build with a row of `.otf` stopped and named its file. `bundle` on
+markup with no `</style>` stopped and named that mark. `bundle` writes the same 356,713 bytes of the
+Explorer as `main` does.
+
+## Turns of the simulation
+
+**A count of turns of the simulation is a wind (Articles IV.2 and IV.5).** `Turns` holds each count
+of turns that `simulation/` keeps. That is the step of a walk and of a plan (`walk.STEP`,
+`plan.STRIDE`), the bound of a sweep (`walk.MOST`), and the turn of each moment. It is also the
+turn that a card asks, and the twist that the engine winds (`rigid.wound`, `rigid.awayFrom`). So a
+count of turns in a slot of metres or radians fails at build time, and so does exact `==` on two of
+them.
+
+`rigid.wound` and `rigid.awayFrom` each read the twist from radians once, in their own bodies.
+`asks.asked` makes a wind of the page into the turn that the simulation is asked, and changes its
+sign alone. The engine takes a spin in radians, so `rigid.turn` reads the wind there.
+
+Each operation that the simulation uses is granted, with its reason in its doc. `+=` steps a walk
+on, and division by a number halves a stride. `min` and `max` bound a stride and a carry, and
+`radians` faces a body. `min` and `max` borrow the forms of `float`, since the generic forms of
+`system` read a NaN otherwise.
+
+Each sum keeps the value that it had as a float, to the last bit. `radians` reads a wind as
+`2.0 * PI * wind`, and `body.turned`, `rigid.turn` and `rigid.turnStepping` read a wind through it.
+A product with 2.0 is exact. So each order of the three factors rounds their product once, and gives
+the same bits.
+
+Each other sum keeps its operations, but for two forms that give the same bits. Those are a product
+with its two factors swapped, and a half taken as a product with 0.5. Verified by the record of this
+tree (The simulation takes the same tolerance, but at four guards). It wrote each recording as
+`main` holds it, but the stamps.
+
+Each compare of turns stays exact, but the bounds that take `isAtLeast` (The simulation takes the
+same tolerance, but at four guards) and two noughts. The nought that `walk.isReachingSearched` and
+`plan.bandAt` read compares through `=~`, at the scale of one turn. Four exact compares say why
+beside them:
+
+- `plan.HOOP_FROM` is a choice, and the planner is chaotic. So a tolerance there is expected,
+  unmeasured, to move which moment weighs the hoop near a whole turn, and each plan after it.
+  Rounding places a wind of a whole turn on either side: 50 full strides sum to
+  1.0000000000000004, past the bound.
+- The wind at the swan in `walk.replayedWay` is one of the winds of the path, and a plan stands
+  several moments at one wind.
+- `rig.keeperTwin` matches one question, as the key of its answer spells it, to the last bit.
+- `readings.RungAsk` compares by its key, which spells the turn to the last bit.
+
+A sign picks a way, as `turns >= 0'turns` does in `walk`, `plan`, `seen` and `readings`. A turn
+near nought walks either way, so no rounding makes a sign wrong. Two choices split a turn: the half
+of a phase in `plan.bandAt` and `rigid.isLeavingCrown`, and the shortest stride of `plan.planPath`
+(`STRIDE / 16.0`). An order picks the larger or the nearer of two, and a tie keeps the first. That
+is the apart of `walk.initSwept`, the way of `walk.plannedWay`, and `walk.nearestWithin`.
+
+A walk that runs free holds no infinite turn. Its carry holds the turn that it held beside a flag
+(`walk.Carry.is_free`). The stance search ranks each free carry above each carry that stopped, by
+that flag, however far that one went (`walk.chosen`). Verified by `test_rigid.nim`, which holds that
+rank. The record of this tree is the evidence that each distance chosen is the one that `main`
+chose.
+
+The writhe of a pair (`vector.writhe`, `plan.HOOP_ROOM`) is counted in turns, but it measures how a
+pair coils, and not how far a couple wind. So it stays `float`, and a writhe in a slot of a wind
+fails at build time. So do the fractions by which hands rise (`rigid.risen`, `rigid.up`,
+`rigid.over`), and the sign of a path (`plan.Path.direction`).
+
+Cost: a wind written in a message or a recording takes a conversion, as `float(way.at)` does.
+`answers.nim` writes a count of turns to JSON through a `%` of its own. Cost: a law that compared
+two whole readings compares their parts, since `==` on a wind is refused (`suites/test_words.nim`).
 
 ## Toolchain
 
@@ -3635,7 +3834,7 @@ the suites. `result +=` on a float in `limb.comfort`, `plan.comfort`, `plan.cram
   and its turns read 0, beside `is_holding` (`Stood`, `answers.Stand`). Past the count of crossings
   in a glance, the connection on top reads 0, beside `crossed` (`Glance.over`). The readings of the
   report keep those zeros in `simulation/verdicts.json`, and the report reads up to the count.
-  Typing them changes the shape of the kept files (Form of the source).
+  Typing them changes the shape of the kept files (Types and tolerance).
 - **The radius of the girdle, 60 mm, is an estimate and not tape.**
 - **The breadth of the hand is not held to the bound of a leap (#605).** In L-r low, the edge of a
   held hand moves 150 mm at most in one moment, at 0.38 of a turn. The join moves 137 there.

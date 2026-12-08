@@ -19,6 +19,7 @@
 import std/[algorithm, json, jsonutils, options, os, sequtils, tables]
 
 import ./[answers, body, hold, limb, read, rig, rigid, walk]
+from ../src/dance_ontology/measure import `$`, `'turns`, `*`, `/`, `<`, Turns
 
 
 const
@@ -43,7 +44,8 @@ type
 
   WayRead* = object  ## Define one way of sweep, as report reads it.
     is_stopped*: bool
-    at*, apart*: float
+    at*: Turns
+    apart*: float
     why*: Stop
     whose*: Option[Hand]  ## Name whose hand it gave at, or none where nothing gave.
 
@@ -68,7 +70,7 @@ type
 
   RungAsk* = object  ## Define rung of cross-name chain report asks for.
     band*: Band
-    turn*: float
+    turn*: Turns
 
   Readings* = object  ## Define every reading kept, by what it is of, and stamp of physics.
     stamp*: string
@@ -99,18 +101,21 @@ func key*(ask: SweepAsk): string =
 func key*(ask: RungAsk): string = $ord(ask.band) & "|" & $ask.turn
   ## Name rung by band and turn.
 
+func `==`*(a, b: RungAsk): bool = key(a) == key(b)
+  ## Compare rungs asked by key, as readings keep them: one key, one rung.
+
 
 
 #[ Single Reading ]#
 
-func momentAt*(sweep: Swept, at: float): Option[Moment] =
+func momentAt*(sweep: Swept, at: Turns): Option[Moment] =
   ## Find moment nearest `at` turns, from whichever way reaches it; none where neither does.
-  let way = (if at < 0.0: sweep.negative else: sweep.positive)
-  var best: Option[Moment]
-  for moment in way.moments:
-    if abs(moment.at - at) < 0.011 and (best.isNone or abs(moment.at - at) < abs(best.get.at - at)):
-      best = some moment
-  best
+  ##   Way that passes `at` holds moment within half of walk's step of it, since walk steps
+  ##     and plan strides at most one step.
+  let
+    way = (if at < 0'turns: sweep.negative else: sweep.positive)
+    nearest = nearestWithin(way.moments, at, STEP / 2)
+  if nearest.isSome: result = some(way.moments[nearest.get])
 
 func readGlance(band: Band, links: seq[Link], moment: Moment): Glance =
   ## Read one moment as report reads it.
@@ -151,10 +156,10 @@ proc readSweep*(ask: SweepAsk): SweepRead =
   result.negative = sweep.negative.toWayRead
   result.positive = sweep.positive.toWayRead
   for i, half_turns in HALVES:
-    let moment = momentAt(sweep, float(half_turns) / 2.0)
+    let moment = momentAt(sweep, float(half_turns) * 0.5'turns)
     if moment.isSome: result.glances[i] = readGlance(ask.band, links, moment.get)
 
-type RungTry = tuple[band: Band, turn, apart: float]  ## Define rung stood from one distance.
+type RungTry = tuple[band: Band, turn: Turns, apart: float]  ## Define rung stood from one distance.
 
 proc rungAt(ask: RungTry): RungRead {.gcsafe, nimcall.} =
   ## Read rung as stood from one distance: what report reads of it, where pose holds there.

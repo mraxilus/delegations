@@ -5,7 +5,7 @@
 import ./fixtures
 
 
-# PNG and GIF encoding, and arena backing both, are desktop-only: each binds C.
+# PNG and GIF encoding, and arena backing both, are desktop-only: each binds C
 #   entry point JS backend has none of, so these run on that backend alone.
 when not defined(js):
   suite "Image":
@@ -77,7 +77,7 @@ when not defined(js):
       check uint8(document[8]) == uint8(height) and uint8(document[9]) == 0
       check document[^1] == char(0x3B)
 
-      # Walk every frame's own blocks by their own lengths, landing exactly on.
+      # Walk every frame's own blocks by their own lengths, landing exactly on
       #   trailer proves each frame's sub-blocks are sound, exactly as PNG test does.
       # Signature, logical screen, colour table, application extension.
       const header_length = 6 + 7 + 256 * 3 + 19
@@ -166,7 +166,7 @@ when not defined(js):
         frame[i*3+1] = uint8((i * 97) mod 256)
         frame[i*3+2] = uint8((i * 211) mod 256)
 
-      # `writeGif` takes rows bottom-up and writes them top-down, exactly as `writePng`.
+      # `writeGif` takes rows bottom-up and writes them top-down, exactly as `writePng`
       #   does; build expected indices in that same written order, not source's.
       var expected: seq[uint8]
       for row_top in 0..<height:

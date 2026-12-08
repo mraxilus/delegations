@@ -52,6 +52,17 @@ suite "Layout":
       @[DIRECTORY_PARSER, DIRECTORY_ALPHA, DIRECTORY_AUDIT]  # silent skip would hide project
 
 
+  test "curator folder outside registry of curator projects is reported (#1248)":
+    # `curator/<project>` reads as rest branch only where registry names project, so folder
+    #   outside it would let work branch of root curator, named as it, take commits.
+    let tree = treeGood() & @[entry("curator/nowhere/README.md", "# x\n")]
+    check tree.messages.anyIt(it.startsWith("curator project outside registry; got `nowhere`"))
+    check tree.checkLayout.anyIt(it.rule == "koch.curator-registry")
+    for project in PROJECTS_CURATOR:  # each registered project, exhaustive
+      check not (treeGood() & @[entry("curator/" & project & "/README.md", "# x\n")])
+        .checkLayout.anyIt(it.rule == "koch.curator-registry")
+
+
   test "unregistered kind is finding naming registry, under curator too":
     let found = (treeGood() & @[entry("curator/audit/data.csv", "")]).checkLayout
     check found.len == 1 and "curator/audit/src/kinds.nim" in found[0].brief  # VI.5

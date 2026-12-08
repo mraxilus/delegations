@@ -32,7 +32,8 @@ proc main() =
       way = plannedWay(HUMAN, cut.band, links, Body.Two, MOST, STEP, cut.is_away, Body.Two,
                        sweptSwan(links))
       style = STYLES.find(way.path.problem.style)
-      floor = (if way.found_rest and not way.is_stopped: "MOST" else: &"{turnsHeld(way):.4f}")
+      floor =
+        if way.found_rest and not way.is_stopped: "MOST" else: &"{float(turnsHeld(way)):.4f}'turns"
     echo &"(card: \"{cut.name} · {BANDS[ord(cut.band)]}\", positive: {floor}),  # style " &
         &"{style} from {way.apart:.3f} m, {way.moments.len} moments"
 

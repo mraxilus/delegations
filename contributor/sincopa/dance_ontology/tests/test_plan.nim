@@ -20,9 +20,9 @@ when compileOption("profiler"): import std/nimprof
 import std/[math, options, random, strformat, unittest]
 
 import ../simulation/[body, hold, limb, plan {.all.}, rig, rigid, vector, walk]
-import ./fixtures
 from ../simulation/engine import nil
 from ../simulation/shoulder import GIVE_EDGE, outside
+import ../src/dance_ontology/measure
 
 
 const
@@ -34,12 +34,14 @@ const
   PLACED = 1e-4  ## Bound metres engine may stand point from plan's: engine holds single
                 ##   precision, and float's own error over one metre is under this.
   MIRRORED = 1e-9  ## Bound metres reflected point may sit from mirrored plan's: arithmetic alone.
-  WINDS = [0.0, 0.3, -0.7, 1.25]  ## List winds mirror law asks: facing, away, and past whole turn.
+  WINDS = [0'turns, 0.3'turns, -0.7'turns, 1.25'turns]
+    ## List winds mirror law asks: facing, away, and past whole turn.
   HAND_TO_HAND = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Right)]),
                    Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Left)])]
     ## Join hands in cross-name two-hand hold, uncrossed Face-to-face: chain this suite turns.
-  CROSS = 0.5  ## Count turns from rest to its cross, Face-to-back: shortest wind of chain that
-              ##   lifts hands over crown, where they stay.
+  CROSS = 0.5'turns
+    ## Count turns from rest to its cross, Face-to-back: shortest wind of chain that lifts hands
+    ##   over crown, where they stay.
   JOINED = 1e-3  ## Bound metres planned joined hands may sit apart: `plan.KEPT` is millimetre
                 ##   squared over whole violation, so one pair is never further.
   TIED = 1e-4  ## Bound metres engine may part tie of hands stood where plan joins them: tenth of
@@ -161,7 +163,8 @@ suite "Internal: Planner and engine are one rig":
     for sample in 0..<SAMPLES:
       let plan = randomPlan(HUMAN, generator)
       for is_away in [false, true]:
-        let (wind, turner) = [(0.0, Body.Two), (0.3, Body.Two), (0.3, Body.One)][sample mod 3]
+        let (wind, turner) =
+          [(0'turns, Body.Two), (0.3'turns, Body.Two), (0.3'turns, Body.One)][sample mod 3]
         var couple = build(
           HUMAN,
           turned(restStance(HUMAN, plan[0], is_away), turner, wind),
@@ -205,7 +208,7 @@ suite "Internal: Planner and engine are one rig":
     for sample in 0..<SAMPLES:
       let
         plan = randomPlan(HUMAN, generator)
-        start = placings(HUMAN, plan, 0.0, false, Body.Two)
+        start = placings(HUMAN, plan, 0'turns, false, Body.Two)
       var held_couple = build(HUMAN, restStance(HUMAN, plan[0]), Band.Crown, HAND_TO_HAND,
                              Body.Two)
       held_couple.placeBodies(start.chests, start.arms)
@@ -269,8 +272,8 @@ suite "Internal: Planner and engine are one rig":
       var plan = randomPlan(HUMAN, generator)
       for (who, arm) in free_hands: plan[DEPTHS+armIndex(who, arm)] = HUMAN.hand
       let
-        placed = place(HUMAN, plan, 0.0, false)
-        start = placings(HUMAN, plan, 0.0, false, Body.Two)
+        placed = place(HUMAN, plan, 0'turns, false)
+        start = placings(HUMAN, plan, 0'turns, false, Body.Two)
       var couple = build(HUMAN, restStance(HUMAN, plan[0]), Band.Crown, single, Body.Two)
       couple.placeBodies(start.chests, start.arms)
       for (who, arm) in free_hands:
@@ -314,8 +317,8 @@ suite "Internal: Planner and engine are one rig":
     for sample in 0..<SAMPLES:
       let
         plan = randomPlan(HUMAN, generator)
-        placed = place(HUMAN, plan, 0.0, false)
-        start = placings(HUMAN, plan, 0.0, false, Body.Two)
+        placed = place(HUMAN, plan, 0'turns, false)
+        start = placings(HUMAN, plan, 0'turns, false, Body.Two)
       var couple = build(HUMAN, restStance(HUMAN, plan[0]), Band.Crown, single, Body.Two)
       couple.placeBodies(start.chests, start.arms)
       for hand in single[0].ends:
@@ -370,7 +373,7 @@ suite "Internal: Planner and engine are one rig":
     ##   `rigid.ownGroup`).  Plan keeping less stands engine against what plan never kept clear.
     ##   Red with partner's girdles left out of plan, found 2026-10-04 by reading both filters.
     let
-      placed = place(HUMAN, default(Plan), 0.0, false)
+      placed = place(HUMAN, default(Plan), 0'turns, false)
       capsules = placed.toCapsules
       first_arm = 2 * trunkCapsules(HUMAN).len
       per_arm = placed.arms[0].capsules.len
@@ -498,12 +501,13 @@ suite "Internal: Planner's cost":
           var problem = initProblem(HUMAN, Band.Crown, links, is_away)
           problem.style = style
           if links.len == 2: problem.straight = some(Arm.Left)
-          (problem.lower, problem.upper) = bandAt(HUMAN, Band.Crown, 0.3, 1.0, is_away, style.room)
+          (problem.lower, problem.upper) =
+            bandAt(HUMAN, Band.Crown, 0.3'turns, 1.0, is_away, style.room)
           let
             bounds = initBounds(HUMAN, style.margin, links)
             moving = movedPairs(HUMAN, problem)
           for sample in 0 ..< SAMPLES div 8:
-            let wind = generator.rand(-1.5..1.5)
+            let wind = Turns(generator.rand(-1.5..1.5))
             var weighing = Weighing(problem: problem, wind: wind,
                                     last: randomPlan(HUMAN, generator),
                                     weight: [1e3, 1e5, 1e7][sample mod 3],
