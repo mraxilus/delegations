@@ -614,6 +614,20 @@ suite "Optional parts":
       "          \"\", \" y\""  # each item stays visible (IV.4)
 
 
+  test "line form prints identity after message, terminal hides it (ruling of 2026-11-30 on #1016)":
+    let
+      plain = Notice(rule: "r", summary: "s", help: "h")
+      found = Notice(rule: "r", summary: "s", help: "h", identity: "9f2c")
+    check found.render(Form.Line) == "r: message=\"s\" identity=\"9f2c\" help=\"h\""
+    check plain.render(Form.Line) == "r: message=\"s\" help=\"h\""  # empty prints no key
+    for is_verbose in [false, true]:
+      check found.render(Form.Terminal, is_verbose = is_verbose) ==
+        plain.render(Form.Terminal, is_verbose = is_verbose)
+    check Notice(rule: "r", summary: "s", identity: "a\"b").render(Form.Line) ==
+      "r: message=\"s\" identity=\"a\\\"b\""  # quoted as each value
+    check found.brief == plain.brief  # identity names finding, and is no part of its message
+
+
 
 suite "Run":
   test "findings of `auto` join into one row for each file and rule, as mock of #1127 draws it":
