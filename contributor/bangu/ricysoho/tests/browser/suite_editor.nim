@@ -229,6 +229,10 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## jdice lo traji cmalu klani be lo bridi poi jarco ro stuzi be vo'a ca lo nu no da cu se cuxna
     ##   .i le bridi cu zvati le selci'a pe le cipra be lo klesi .e lo stuzi
     ##   .i `IX.3` cu cpedu ri
+  SHORTENED_LEAST = 2
+    ## jdice lo traji cmalu klani be lo bridi poi jarco le sinxa po'o be ro stuzi poi pa sumti cu
+    ##     zvati ke'a ku'o .e le cmene be lo drata stuzi ca lo nu no da cu se cuxna to `#1256D4` toi
+    ##   .i `IX.3` cu cpedu ri
   DOTTED_LEAST = 20
     ## jdice lo traji cmalu klani be lo bridi poi jarco le sinxa be ro stuzi be vo'a
     ##   .i `IX.3` cu cpedu ri
@@ -1396,6 +1400,11 @@ proc runSuite() {.async.} =
         toSeq(1..<forms.len).allIt(forms[it].len < forms[it - 1].len)),
         "forms of bar at rest open with chosen text, and each drops words of one before it: " &
         forms.join(" | ")
+    expectThat forms.len <= 2 and forms.allIt(it != labelAt(bar)) and
+        forms[min(1, forms.len)..^1].allIt((DOT_FILLED & " x") notin it and
+          (DOT_FILLED & " " & DOT_FILLED) notin it),
+        "shorter form at rest gives each filled place its dot alone, glued, and differs from " &
+        "compact dots: " & forms.join(" | ")
     discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $wordAt(word) & "\"]")).click()
     await rowsStilled()
     expectThat $labelShown("#editor", bar) == labelChosen(bar),
@@ -1425,7 +1434,7 @@ proc runSuite() {.async.} =
       "with word chosen, bridi with no room spells each place: " & $labelShown("#editor", cramped)
   editor.keyed("Escape", "Escape", false, false)
   await settled()
-  var fitted = 0
+  var (fitted, shortened) = (0, 0)
   for width in ["", WIDTH_WRAPPED]:
     text_column.style.maxWidth = cstring(width)
     for text in @[TEXT_RELATIVE, TEXT_STRUCTURE, TEXT_ROOM, TEXT_MODAL, TEXT_BAI] & @TEXTS_HELD:
@@ -1436,10 +1445,16 @@ proc runSuite() {.async.} =
       expectThat shown.allIt(it.endsWith(" in")),
           "with no choice, spelled places of bridi end before end of its bar: " & width & ", " &
           text & ", " & shown.join(", ")
-      if width.len == 0: fitted += shown.len
+      if width.len > 0: continue
+      fitted += shown.len
+      for entry in shown:
+        let label = $labelShown("#editor", entry.split(' ')[0].parseInt)
+        if DOT_FILLED in label and (DOT_FILLED & " x") notin label: shortened += 1
   text_column.style.maxWidth = cstring("")
   for k in 0..<3: await nextFrame()
   expectThat fitted >= FITTED_LEAST, "bridi that spell places at rest meet floor: " & $fitted
+  expectThat shortened >= SHORTENED_LEAST,
+      "bridi that give filled places their dots alone at rest meet floor: " & $shortened
   # le jbocme be lo stuzi cu se ciska ta'i la lojban.
   #   .i le glico selci'a .e le klesi be le jufra cu glico
   editor.keyed("KeyL", "", true, false)

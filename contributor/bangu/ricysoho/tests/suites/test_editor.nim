@@ -435,36 +435,40 @@ suite "Internal: Editor":
         check shown.count(DOT_FILLED) == filled.countIt(it in 1..count)
         check shown.count(DOT_UNSAID) == count - filled.countIt(it in 1..count)
 
-  test "Spelled places give dot, number and name of each place, and drop names by level":
+  test "Spelled place gives its dot alone, or its dot, number and name, and drops by level":
     check placesSpelled(Language.English, "viska", @[], 3, [1, 2], Spelling.Whole) ==
         "● x1 seer ● x2 seen thing ○ x3 conditions"
     check placesSpelled(Language.English, "viska", @[], 3, [1, 2], Spelling.Unsaid) ==
-        "● x1 ● x2 ○ x3 conditions"
-    check placesSpelled(Language.English, "viska", @[], 3, [1, 2], Spelling.Numbers) ==
-        "● x1 ● x2 ○ x3"
+        "●● ○ x3 conditions"
+    check placesSpelled(Language.English, "viska", @[], 3, [1, 2, 3], Spelling.Unsaid) ==
+        dots(3, [1, 2, 3])
     check placesSpelled(Language.English, "klama", @[2], 5, [1, 2], Spelling.Whole) ==
         "● x1 destination ● x2 goer ○ x3 origin ○ x4 route ○ x5 means"
     check placesSpelled(Language.English, "klama", @[3], 5, [1, 2], Spelling.Unsaid) ==
-        "● x1 ● x2 ○ x3 goer ○ x4 route ○ x5 means"
+        "●● ○ x3 goer ○ x4 route ○ x5 means"
     check placesSpelled(Language.Lojban, "klama", @[], 5, [1, 3], Spelling.Unsaid) ==
-        "● x1 ○ x2 le se klama ● x3 ○ x4 le ve klama ○ x5 le xe klama"
+        "● ○ x2 le se klama ● ○ x4 le ve klama ○ x5 le xe klama"
     check placesSpelled(Language.English, "bavlamdei", @[], 2, [2], Spelling.Whole) == "○ x1 ● x2"
+    check placesSpelled(Language.English, "bavlamdei", @[], 2, [2], Spelling.Unsaid) == "○ x1 ●"
     check placesSpelled(Language.English, "viska", @[], 0, [], Spelling.Whole) == ""
     for language in Language:
       for count in 0..PLACE_MOST:
-        let filled = toSeq(1..count).filterIt(it mod 2 == 0)
-        var last = high(int)
-        for spelling in Spelling:
-          let spelled = placesSpelled(language, "klama", @[], count, filled, spelling)
-          checkpoint $language & " " & $count & " " & $spelling
-          check spelled.count(DOT_FILLED) == filled.len
-          check spelled.count(DOT_UNSAID) == count - filled.len
-          check spelled.runeLen <= last
-          last = spelled.runeLen
-        let numbers = toSeq(1..count).mapIt(
-            (if it in filled: DOT_FILLED else: DOT_UNSAID) & " " & numbered(it))
-        check placesSpelled(language, "klama", @[], count, filled, Spelling.Numbers) ==
-            numbers.join(" ")
+        for filled in [toSeq(1..count).filterIt(it mod 2 == 0), toSeq(1..count), @[]]:
+          var last = high(int)
+          for spelling in Spelling:
+            let spelled = placesSpelled(language, "klama", @[], count, filled, spelling)
+            checkpoint $language & " " & $count & " " & $filled & " " & $spelling
+            check spelled.count(DOT_FILLED) == filled.len
+            check spelled.count(DOT_UNSAID) == count - filled.len
+            check spelled.runeLen <= last
+            check (DOT_FILLED & " " & DOT_FILLED) notin spelled
+            for position in 1..count:
+              check numbered(position) in spelled.splitWhitespace ==
+                  (spelling == Spelling.Whole or position notin filled)
+            last = spelled.runeLen
+        check placesSpelled(language, "klama", @[], count, toSeq(1..count), Spelling.Unsaid) ==
+            dots(count, toSeq(1..count))
+
 
   test "Tense names past, present or future from definition of pu, ca or ba, and no other":
     check tense(DEFINITION_PU) == some("past")
