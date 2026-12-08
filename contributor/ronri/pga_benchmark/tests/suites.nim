@@ -21,9 +21,10 @@ import ../src/pga_benchmark/[
 import ../src/pga_benchmark/pages/[
   completion, docket, evaluation, home, listing, proposal, render, search, shell,
 ]
-from ../src/pga_benchmark/evaluations import
-  ENTRY_LIBRARY, RUNS_EVALUATION, algebrasEvaluated, digestEdits, functionsChanged, compareNan,
-  readLibrary, compileCost, pairTimes, termsSorted
+from ../src/pga_benchmark/evaluations {.all.} import
+  algebrasEvaluated, Candidate, checkClaims, compareNan, compileCost, digestEdits, ENTRY_LIBRARY,
+  functionsChanged, pairTimes, prepareBase, prepareCopy, readLibrary, RUNS_EVALUATION,
+  termsSorted, Toolchain
 from ../src/pga_benchmark/catalogue {.all.} import isTypingSound
 from ../src/pga_benchmark/inspect {.all.} import
   keyLibrary, keyReference, keyedCatalogue, stemLibrary
@@ -2502,6 +2503,32 @@ suiteInProc "Internal: Proposals":
     check parseProposal(record_sign, "", unformed, directory_sign)[1].len == 2  # each form
 
 
+  test "tables or build claim compares against pin or base, and against elsewhere is finding":
+    let
+      named = %*{"status": "proposed", "builds_on": [], "claims": [
+        {"kind": "tables", "pairs": [], "algebras": ["rga4d"], "against": "base"},
+        {"kind": "tables", "pairs": [], "algebras": ["rga4d"], "against": "pin"},
+        {"kind": "build", "algebra": "cga5d", "metric": "peak", "at_most": 1.5, "against": "base"},
+        {"kind": "build", "algebra": "cga5d", "metric": "peak", "at_most": 1.5, "against": "pin"}]}
+      (proposal, findings) = parseProposal(record_sign, "", named, directory_sign)
+      unformed = %*{"status": "proposed", "builds_on": [], "claims": [
+        {"kind": "tables", "pairs": [], "algebras": ["rga4d"], "against": "head"},
+        {"kind": "build", "algebra": "cga5d", "metric": "peak", "at_most": 1.5, "against": 1}]}
+      found_unformed = parseProposal(record_sign, "", unformed, directory_sign)[1]
+    check findings.len == 0 and proposal.claims.len == 4  # both sides on both kinds
+    check proposal.claims.getElems.mapIt(it.isAgainstBase) == @[true, false, true, false]
+    check not isAgainstBase(%*{"kind": "tables"})  # claim naming neither compares against pin
+    for kind in KINDS_CLAIM:
+      if kind in ["tables", "build"]: continue
+      let
+        placed = %*{"status": "proposed", "builds_on": [], "claims": [
+          {"kind": kind, "against": "base"}]}
+        found = parseProposal(record_sign, "", placed, directory_sign)[1]
+      check found.len == 1 and "Against" in found[0].message  # no other kind has pristine side
+    check found_unformed.len == 2 and
+        found_unformed.allIt("`pin` or `base`" in it.message)  # each form
+
+
   test "program claim spells command and extension of its backend, JS for Node; no other kind":
     let
       named = %*{"status": "proposed", "builds_on": [], "claims": [
@@ -2638,6 +2665,64 @@ suiteInProc "Internal: Evaluations":
       result["measurands"][id] = %*{"library": {"ns_median": time, "share_nan": nan}}
 
 
+  proc writeLibrary(name: string): Toolchain =
+    ## Write library at pin into temporary directory of `name` and this algebra; toolchain on it.
+    ##   Pin holds types and modules that table program imports, and no umbrella or table.
+    ##   Directory names process too, so two checks at once never remove each other's library.
+    let
+      root = getTempDir() / ("pga_benchmark_" & name & "_" & NAME_ALGEBRA & "_" &
+          $getCurrentProcessId())
+      library = root / "library" / "pga_checkout"
+    removeDir root
+    createDir library / "pga"
+    writeFile(
+      library / "pga" / "algebra.nim",
+      "type\n  Basis* = enum\n    E0, E1\n  BasisSigned* = object\n    basis*: Basis\n" &
+      "    is_negated*: bool\n",
+    )
+    writeFile(library / "pga" / "cayleys.nim", "import ./algebra\n")
+    writeFile(library / "pga" / "multivectors.nim", "import ./algebra\n")
+    Toolchain(library: library, work: root / "work", flags: "-d:release")
+
+
+  # Stack own change on base that adds umbrella and tables pin lacks.
+  #   Base umbrella fills two million integers as it compiles, and own change fills one.
+  #   Peak reads 94.4 MiB at base and 37.3 MiB with own change, ×0.40, by `[SuccessX]`.
+  #     Measured under Nim 2.4.0 on 2026-12-08, on Xeon of family 6 model 207.
+  #   So build claim against base holds at ×0.8 only where its pristine side reads base.
+  const
+    tables_base =
+        "\nconst\n  TABLE_KEPT* = [E0: @[BasisSigned(basis: E0)], E1: @[]]\n" &
+        "  TABLE_MOVED* = [E0: @[BasisSigned(basis: E1)], E1: @[]]\n"
+    umbrella_base =
+        "import pga/cayleys\n\nconst WEIGHT* = block:\n  var weights: seq[int]\n" &
+        "  for i in 0..<2_000_000: weights.add i\n  weights.len\n"
+    change_base = Change(title: "Base", edits: @[
+      Edit(kind: KindEdit.Add, path: "pga.nim", replacement: umbrella_base),
+      Edit(
+        path: "pga/cayleys.nim",
+        quote: "import ./algebra\n",
+        replacement: "import ./algebra\n" & tables_base,
+      ),
+    ])
+    change_own = Change(title: "Own", edits: @[
+      Edit(
+        path: "pga/cayleys.nim",
+        quote: "TABLE_MOVED* = [E0: @[BasisSigned(basis: E1)]",
+        replacement: "TABLE_MOVED* = [E0: @[BasisSigned(basis: E1, is_negated: true)]",
+      ),
+      Edit(path: "pga.nim", quote: "0..<2_000_000", replacement: "0..<1"),
+    ])
+
+  let claims_stacked = %*[
+    {"kind": "tables", "pairs": [["TABLE_KEPT", "TABLE_KEPT"], ["TABLE_MOVED", "TABLE_MOVED"]],
+      "algebras": ["rga4d"], "against": "base"},
+    {"kind": "tables", "pairs": [["TABLE_KEPT", "TABLE_KEPT"]], "algebras": ["rga4d"]},
+    {"kind": "build", "algebra": "rga4d", "metric": "peak", "at_most": 0.8, "against": "base"},
+    {"kind": "build", "algebra": "rga4d", "metric": "peak", "at_most": 0.8},
+  ]
+
+
   test "sorted terms compare each cell as multiset, so order drops out and every term counts":
     let
       table = %*{"E1,E2": [{"to": "E12", "neg": false}, {"to": "E1", "neg": true}]}
@@ -2670,6 +2755,76 @@ suiteInProc "Internal: Evaluations":
     expect IOError:
       discard readLibrary(empty)  # checkout that failed to restore
     removeDir empty
+
+
+  test "base copy holds edits of candidate's bases and none of its own, and pin serves else":
+    let
+      chain = writeLibrary("base")
+      stacked = Candidate(
+        name: "stacked",
+        path: "proposals/02-stacked",
+        changes: @[change_base, change_own],
+        claims: claims_stacked,
+      )
+      alone = Candidate(
+        name: "alone",
+        path: "changes/alone.md",
+        changes: @[change_own],
+        claims: claims_stacked,
+      )
+      pinned = Candidate(
+        name: "pinned",
+        path: "proposals/03-pinned",
+        changes: @[change_base, change_own],
+        claims: %*[claims_stacked[1], claims_stacked[3]],
+      )
+      text_pin = readFile(chain.library / "pga" / "cayleys.nim")
+      based = prepareBase(chain, stacked, chain.work / stacked.name)
+    check based == chain.work / "stacked" / "base" / "pga_checkout"
+      # apart from changed copy, under checkout's name
+    check readFile(based / "pga" / "cayleys.nim") == text_pin & tables_base  # base, not own
+    check readFile(based / "pga.nim") == umbrella_base  # base adds umbrella, own leaves it
+    check not fileExists(chain.library / "pga.nim")  # pin stays as it was
+    check prepareBase(chain, alone, chain.work / alone.name) == chain.library and
+        not dirExists(chain.work / alone.name)  # empty base is pin, so nothing copied
+    check prepareBase(chain, pinned, chain.work / pinned.name) == chain.library and
+        not dirExists(chain.work / pinned.name)  # no claim against base, so nothing copied
+    removeDir chain.work.parentDir
+
+
+  test "claim against base compares own change alone, where claim against pin reads whole stack":
+    let
+      chain = writeLibrary("claims")
+      stacked = Candidate(
+        name: "stacked",
+        path: "proposals/02-stacked",
+        changes: @[change_base, change_own],
+        claims: claims_stacked,
+      )
+      directory = chain.work / stacked.name
+    createDir directory
+    let
+      (copy, findings) = prepareCopy(chain, stacked, stacked.changes, directory)
+      verdicts = checkClaims(
+        chain,
+        copy,
+        directory,
+        stacked,
+        newJObject(),
+        newJObject(),
+        [evaluations.Algebra(name: "rga4d", dimensions: 4, is_conformal: false)],
+      )
+    check findings.len == 0 and "is_negated: true" in readFile(copy / "pga" / "cayleys.nim")
+      # copy holds own change
+    check verdicts.getElems.mapIt(it{"passed"}.getBool) == @[false, false, true, false]
+    check verdicts[0]{"detail"} == %["rga4d TABLE_MOVED differs"]  # own change alone moves cell
+    check verdicts[1]{"detail"}[0].getStr.startsWith("rga4d did not build")
+      # pin lacks table base adds
+    check verdicts[2]{"detail"}[0].getStr.startsWith("rga4d peak")
+      # own change lightens heavy umbrella base adds
+    check verdicts[3]{"detail"}[0].getStr.startsWith("rga4d did not build")
+      # pin lacks umbrella base adds
+    removeDir chain.work.parentDir
 
 
   test "times pair runs by measurand, median of ratios, rounded":
@@ -2837,6 +2992,37 @@ suiteInProc "Internal: Figures":
     check "1 tables equal pristine ones cell for cell at rga4d" in body  # in order by default
     check "1 tables equal pristine ones cell for cell at cga5d, terms of each cell in any order" in
       body
+
+
+  test "proposal page says whether tables or build claim compares against pin or base":
+    let
+      record = Proposal(number: 1, name: "p", directory: "proposals/01-p", title: "P",
+        claims: newJArray())
+      evaluation = %*{"algebras": {}, "claims": [
+        {"kind": "tables", "pairs": [["A", "A"]], "algebras": ["rga4d"], "against": "base",
+          "passed": true, "detail": []},
+        {"kind": "tables", "pairs": [["B", "B"]], "algebras": ["cga5d"], "against": "pin",
+          "passed": true, "detail": []},
+        {"kind": "build", "algebra": "cga5d", "metric": "peak", "at_most": 1.5,
+          "against": "base", "passed": true, "detail": []},
+        {"kind": "build", "algebra": "cga6d", "metric": "seconds", "at_most": 2.5,
+          "passed": true, "detail": []}]}
+      body = bodyProposal(
+        record,
+        [record],
+        evaluation,
+        initTable[string, string](),
+        initTable[string, string](),
+        initTable[string, JsonNode](),
+        Spread(),
+        initTable[string, string](),
+        "bd6b23c590d7",
+        "",
+      )
+    check "1 tables equal base ones cell for cell at rga4d" in body  # base named
+    check "1 tables equal pristine ones cell for cell at cga5d" in body  # pin keeps its words
+    check "costs at most ×1.50 of base peak memory at cga5d" in body
+    check "costs at most ×2.50 of pristine seconds at cga6d" in body  # naming neither reads pin
 
 
   test "proposal page embeds SVG figure names, with caption beneath":
