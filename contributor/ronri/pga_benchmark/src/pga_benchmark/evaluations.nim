@@ -9,6 +9,9 @@
 ##       of machine lands on both alike, and ratio per measurand is median over runs;
 ##     - proposal claims: suites pass, tables equal pristine ones, programs run, counts hold,
 ##       and build of library alone costs no more than stated share of pristine build.
+##   Pristine side of tables or build claim is pin, so claim of stacked proposal bounds whole stack.
+##     Claim naming `against` base reads pin with candidate's base: every change but its own last.
+##     So it bounds own change alone, and compares table base adds, which pin lacks.
 ##   Tables compare as JSON, terms in order, unless claim names sorted terms: table whose cells
 ##     change only order of terms emits same terms, summed in another order, which claim may allow.
 ##   Result is one document in `evaluations/`, taken at pin and naming digest of edits it tried,
@@ -20,17 +23,19 @@
 ##
 ##   Cost: every evaluation compiles library four times per algebra (suites, counts, two timed
 ##     binaries); pristine binaries are built once per run of driver and shared.
+##   Cost: claim against base copies library once more per candidate, where base holds change.
+##     Its builds take caches of their own, apart from pin's.
 ##   Cost: timings are machine's, as every runtime measurement is; evaluation names machine.
-##   Cost: stages of evaluation (`prepareCopy`, `inspectStatic`, `checkClaims`, `runTables`,
-##     `buildCost`) each serve one caller, yet stay at module scope; nested, `runEvaluation` and
-##     `checkClaims` would run past two hundred lines, which X.4 asks to split.
+##   Cost: each stage of evaluation serves one or two callers, yet stays at module scope.
+##     Stages are `prepareCopy`, `prepareBase`, `inspectStatic`, `runTables` and `buildCost`.
+##     Nested, `runEvaluation` and `checkClaims` would pass two hundred lines, which X.4 splits.
 
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, json, math, os, osproc, sequtils, strutils, tables]
 
 import ./[changes, guard, head, report]
-from ./proposals import commandBackend, extensionBackend, flagsDefine
+from ./proposals import commandBackend, extensionBackend, flagsDefine, isAgainstBase
 
 
 type  # Define algebra, toolchain and candidate that evaluation reads.
@@ -130,19 +135,37 @@ proc digestCache*(cache, pin: string): string =
   digestSources(sources, pin)
 
 
-proc prepareCopy(chain: Toolchain, candidate: Candidate): (string, seq[Finding]) =
-  ## Copy library, apply candidate's changes, write copy; path of copy and findings.
-  let copy = chain.work / candidate.name / chain.library.lastPathPart
+proc prepareCopy(
+  chain: Toolchain, candidate: Candidate, changes: openArray[Change], directory: string
+): (string, seq[Finding]) =
+  ## Copy library under `directory`, apply `changes` in order, write copy; copy and findings.
+  ##   Findings name candidate's path.
+  let copy = directory / chain.library.lastPathPart
   removeDir copy
   copyDir(chain.library, copy)
   var
     files = readLibrary(chain.library)
     findings: seq[Finding]
-  for change in candidate.changes:
+  for change in changes:
     findings.add applyChange(files, change, candidate.path)
   for path, text in files.pairs:
     writeFile(copy / path, text)
   (copy, findings)
+
+
+proc prepareBase(chain: Toolchain, candidate: Candidate, directory: string): string =
+  ## Copy library claim against base reads under `directory`; path of library it reads.
+  ##   Base is pin with every change of candidate but its own last.
+  ##   Pin serves where no claim names base, or where base is empty; nothing is copied then.
+  ##     Base is empty for change, and for proposal on no other.
+  ##   Base is prefix of changes copy took without finding, so it fits too.
+  if candidate.changes.len < 2 or not candidate.claims.getElems.anyIt(it.isAgainstBase):
+    return chain.library
+  let (copy, findings) =
+    prepareCopy(chain, candidate, candidate.changes[0..^2], directory / "base")
+  doAssert findings.len == 0, "Base misfits where its candidate fits; got `" &
+      findings[0].render & "`."
+  copy
 
 
 
@@ -452,6 +475,7 @@ proc checkClaims(
   algebras: openArray[Algebra];
 ): JsonNode =
   ## Check each claim proposal makes; one verdict per claim, with detail.
+  ##   Pristine side of tables or build claim reads pin, or base where claim names it.
 
   func algebraNamed(name: string, algebras: openArray[Algebra]): Algebra =
     ## Find algebra by name; one no evaluation measures is read from name, as `rga6d`.
@@ -459,6 +483,13 @@ proc checkClaims(
       if algebra.name == name: return algebra
     Algebra(name: name, dimensions: parseInt(name[3 .. ^2]), is_conformal: name.startsWith("cga"))
 
+  func sidePristine(claim: JsonNode; library, base: string): (string, string) =
+    ## Name library pristine side of claim reads, and side its builds are named by.
+    ##   Side of base keeps its builds apart from pin's.
+    if claim.isAgainstBase: (base, "base") else: (library, "pristine")
+
+  # Copy base once, before first claim, where claim compares against it.
+  let base = prepareBase(chain, candidate, directory)
   result = newJArray()
   for claim in candidate.claims:
     let kind = claim{"kind"}.getStr
@@ -482,17 +513,19 @@ proc checkClaims(
           is_holding = false
           detail.add name & " failed " & $node{"failed"}.getInt
     of "tables":
-      let pairs = claim{"pairs"}
-      var side_pristine, side_changed: seq[string]
+      let
+        pairs = claim{"pairs"}
+        (library_pristine, side) = sidePristine(claim, chain.library, base)
+      var expressions_pristine, expressions_changed: seq[string]
       for pair in pairs:
-        side_pristine.add pair[0].getStr
-        side_changed.add pair[1].getStr
+        expressions_pristine.add pair[0].getStr
+        expressions_changed.add pair[1].getStr
       for name in claim{"algebras"}:
         let algebra = algebraNamed(name.getStr, algebras)
         let
           (before, why_before) =
-            runTables(chain.library, directory, "pristine", side_pristine, algebra)
-          (after, why_after) = runTables(copy, directory, "changed", side_changed, algebra)
+            runTables(library_pristine, directory, side, expressions_pristine, algebra)
+          (after, why_after) = runTables(copy, directory, "changed", expressions_changed, algebra)
         if before.isNil or after.isNil:
           let why = (why_before & why_after).strip.splitLines
           is_holding = false
@@ -505,7 +538,7 @@ proc checkClaims(
             else: before[i] == after[i]
           if not is_equal:
             is_holding = false
-            detail.add algebra.name & " " & side_changed[i] & " differs"
+            detail.add algebra.name & " " & expressions_changed[i] & " differs"
     of "program":
       let
         program = candidate.path & "/" & claim{"path"}.getStr  # relative to proposal
@@ -526,8 +559,9 @@ proc checkClaims(
     of "build":
       let
         algebra = algebraNamed(claim{"algebra"}.getStr, algebras)
+        (library_pristine, side) = sidePristine(claim, chain.library, base)
         (seconds_before, peak_before, why_before) =
-          buildCost(chain, chain.library, directory, "pristine", algebra)
+          buildCost(chain, library_pristine, directory, side, algebra)
         (seconds_after, peak_after, why_after) =
           buildCost(chain, copy, directory, "changed", algebra)
       if why_before.len > 0 or why_after.len > 0 or peak_before <= 0 or seconds_before <= 0:
@@ -584,7 +618,7 @@ proc runEvaluation*(
   let directory = chain.work / candidate.name
   removeDir directory
   createDir directory
-  let (copy, findings) = prepareCopy(chain, candidate)
+  let (copy, findings) = prepareCopy(chain, candidate, candidate.changes, directory)
   if findings.len > 0: return (nil, findings)
   var
     evaluation = %*{

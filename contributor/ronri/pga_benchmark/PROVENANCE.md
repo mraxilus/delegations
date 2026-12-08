@@ -1091,57 +1091,43 @@ and reports neither. The cost is that an instance whose number and counts both m
 gone and as new.
 
 **A build claim compiles the library alone**, from an entry that holds `import pga` and nothing
-else. It compares the peak memory or the seconds that the compiler reports for the pin and for the
-changed library. P12 makes four, of each measure at cga5d and cga6d, since its cell costs in the
-build alone. P01 made one, and the Architect ruled to drop it, since head now holds the saving that
-it measured. At rga6d head peaks at 195.8 MiB and P01 at
-200.3 MiB, ×1.02 (`evaluations/cayley-derivation.json` at `b9ed6685`, 2026-10-07,
-`linux amd64, 4 cores`).
+else. It compares the peak memory or the seconds that the compiler reports for its pristine side
+and for the changed library. P12 makes four, of each measure at cga5d and cga6d, since its cell
+costs in the build alone.
 
 Rejected: the bench entry, which puts the harness in the measured build. With the library
 fixed at `bd6b23c`, one change to `inspector.nim` alone moved the P01 side from 211.7 MiB to
 261.2 MiB at rga6d on 2026-10-01. A wider bound would not hold either, since the next change to
 the harness moves it again.
 
+**A tables or build claim may name `against`**, `pin` or `base`, and pin is its default. Against
+pin, its pristine side is the library at pin, so a claim of a proposal that builds on others bounds
+the whole stack. Against base, its pristine side is the library at pin with the base of the
+candidate applied. The base is every change of the candidate but its own last one. So the claim
+bounds the own change alone, and a tables claim can compare a table that a base adds.
+
+P12 needs it. Its bases alone build `import pga` at ×1.24 of pin at cga5d, 262.3 against 210.7
+MiB. At cga6d they build it at ×1.21, 742.5 against 615.6 MiB. Measured by one build of each
+under Nim 2.4.0 on 2026-12-08, on a Xeon of family 6 model 207, with the bases at `cdb3759af`.
+
+The evaluation copies the base once for each candidate, beside the changed copy. It copies nothing
+where no claim names base. It copies nothing where the base is empty either, as for a change of
+`changes/` or a proposal on no other. The library at pin then serves. The builds of the base take
+caches of their own, apart from those of pin. The page names base where a claim compares against it.
+
+Rejected: a base side for each claim kind. A suites, program or count claim reads the changed
+library alone, so it has no pristine side to choose.
+
+Verified by `test_rga4d.nim`, suites `Internal: Proposals`, `Internal: Evaluations` and
+`Internal: Figures`. On a fixture library, the base copy holds the edits of the bases and none of
+the own change. A claim against base reads the cell and the build cost that the own change moves.
+A claim against pin cannot build the table and the umbrella that the base adds.
+
 The evaluation then checks the claims. The document names the pin and a digest of what it
 tried: every edit, every claim and every program, and never the prose. So an evaluation is current
 exactly while its edits are. Evaluations measure rga4d and cga5d, the 3D Euclidean algebras,
 since each algebra more costs builds and runs. After `--thorough`, as `evaluate all
 --thorough`, they measure rga3d and cga4d as well, as the Architect chose.
-
-**The spread comes from the evaluations themselves.** An evaluation that changes no library function
-moves no count, so the range of its time ratios is the range of the machine. The pages state
-the spread beside the figures it qualifies. They compute it from the committed evaluations
-each time they build, so the record states no figure of it.
-
-**The spread reads only the evaluations over the runs in use, and holds 99% of their ratios,**
-as the Architect chose. An evaluation over fewer runs reads a wider range of the machine, so it
-is left out. P06 keeps its evaluation over five runs, because its change is in the library at
-pin. At 99%, noise marks about one time in a hundred as moved, so a mark most likely means a
-change. The cost is reach: a change inside the range of the machine reads as unchanged.
-
-Rejected: the middle 90% of the same ratios. On the evaluations of 2026-11-05 it marks 292 of
-2 952 unchanged times as moved, and 99% marks 28. Rejected as well: every quiet evaluation,
-over any count of runs. The 451 ratios of P06 then set the low end of the spread, by accident.
-
-**An evaluation runs each binary 41 times,** so that a run the machine slows as a whole seldom
-moves the median. On `linux amd64, 4 cores` on 2026-11-01, 37% of 51 runs of one binary ran 1.2
-times their fastest or slower. A pair reads the copy slow when only the run of the copy is slow,
-with chance 0.37 × 0.63, and fast as often. The median is off when more than half of the pairs
-read one way. For one measurand, that chance is 17% at five runs and 1.9 in 10 000 at 41. Suite
-`Internal: Evaluations` holds it under 2.5 in 10 000.
-
-In those runs, two binaries ran with the same code in every timed function, by `objdump`. The
-median of five of their pairs, drawn at random, read ×0.69 to ×1.34 in 90% of draws. The median
-of 31 pairs read ×0.996 to ×1.003. On 2026-11-05, 5% of runs ran slow on a machine of the same
-name. There five pairs were off by ×1.77 at worst, and 31 pairs by ×1.02. Counts are exact, and
-carry the verdicts.
-
-The cost is some 30 s for each evaluation, since one run takes 0.10 s at rga4d and 0.34 s at
-cga5d.
-
-Rejected: the ratio of the fastest runs. It agrees with the median at 31 runs. But it reads the
-best run of each binary, and not the usual run.
 
 The laws of P04 and P10 hold against the library with their changes applied. They hold at each of
 the nine algebras of the library, from rga2d to rga6d and from cga3d to cga6d. A copy of P10 whose
@@ -1177,13 +1163,53 @@ under Nim 2.4.0 on 2026-11-19, on a Xeon of family 6 model 207.
 
 Verified by `test_rga4d.nim` and the other stubs, suites `Internal: Markdown`, `Internal: Changes`,
 `Internal: Proposals`, `Internal: Evaluations`, `Internal: Cells` and `Internal: Figures`. They
-cover parse, quote and digest rules, and claim kinds, with the defines and the backend that a claim
-may name, and the page names. They cover the programs of a chain of proposals, base first.
+cover parse, quote and digest rules, and claim kinds. They cover the defines, the backend and the
+side that a claim may name, and the page names. They cover the programs of a chain of proposals,
+base first.
 
-The same suites also cover pairing of runs, NaN shares, and an instance whose number alone moved.
-They cover the success line of the compiler, and the table serialiser at pin. The serialiser reads a
-cell that holds its terms in place with their count too. They cover the algebras that an evaluation
-measures, with the flag and without it. A digest moves with edits, and never with prose.
+The same suites also cover an instance whose number alone moved. They cover the success line of the
+compiler, and the table serialiser at pin. The serialiser reads a cell that holds its terms in place
+with their count too. They cover the algebras that an evaluation measures, with the flag and without
+it. A digest moves with edits, and never with prose.
+
+## Runs and spread of evaluations
+
+**The spread comes from the evaluations themselves.** An evaluation that changes no library function
+moves no count, so the range of its time ratios is the range of the machine. The pages state
+the spread beside the figures it qualifies. They compute it from the committed evaluations
+each time they build, so the record states no figure of it.
+
+**The spread reads only the evaluations over the runs in use, and holds 99% of their ratios,**
+as the Architect chose. An evaluation over fewer runs reads a wider range of the machine, so it
+is left out. P06 keeps its evaluation over five runs, because its change is in the library at
+pin. At 99%, noise marks about one time in a hundred as moved, so a mark most likely means a
+change. The cost is reach: a change inside the range of the machine reads as unchanged.
+
+Rejected: the middle 90% of the same ratios. On the evaluations of 2026-11-05 it marks 292 of
+2 952 unchanged times as moved, and 99% marks 28. Rejected as well: every quiet evaluation,
+over any count of runs. The 451 ratios of P06 then set the low end of the spread, by accident.
+
+**An evaluation runs each binary 41 times,** so that a run the machine slows as a whole seldom
+moves the median. On `linux amd64, 4 cores` on 2026-11-01, 37% of 51 runs of one binary ran 1.2
+times their fastest or slower. A pair reads the copy slow when only the run of the copy is slow,
+with chance 0.37 × 0.63, and fast as often. The median is off when more than half of the pairs
+read one way. For one measurand, that chance is 17% at five runs and 1.9 in 10 000 at 41. Suite
+`Internal: Evaluations` holds it under 2.5 in 10 000.
+
+In those runs, two binaries ran with the same code in every timed function, by `objdump`. The
+median of five of their pairs, drawn at random, read ×0.69 to ×1.34 in 90% of draws. The median
+of 31 pairs read ×0.996 to ×1.003. On 2026-11-05, 5% of runs ran slow on a machine of the same
+name. There five pairs were off by ×1.77 at worst, and 31 pairs by ×1.02. Counts are exact, and
+carry the verdicts.
+
+The cost is some 30 s for each evaluation, since one run takes 0.10 s at rga4d and 0.34 s at
+cga5d.
+
+Rejected: the ratio of the fastest runs. It agrees with the median at 31 runs. But it reads the
+best run of each binary, and not the usual run.
+
+Verified by `test_rga4d.nim` and the other stubs: suite `Internal: Evaluations` covers the pairing
+of runs and the NaN shares, and suite `Internal: Pages` covers the spread.
 
 ## Numbers and standing of proposals
 
