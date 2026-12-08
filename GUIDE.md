@@ -782,8 +782,10 @@ turn did. Its parts come in this order:
 
    Each word is a stop, or a pull request gone ready. Other work that goes on takes the
    working line, and no sign-off.
-6. **Decisions.** Each question for the Architect, as a block numbered from `D1`. Write
-   `**Decisions:** None.` where there is none.
+6. **Decisions.** Each question for the Architect, as a block. The blocks take numbers in order,
+   one apart, from `D1`. Where the pull request of an earlier decision of yours is still open,
+   the first block takes the number after the highest such decision instead. So no answer fits
+   two decisions (#1240). Write `**Decisions:** None.` where there is none.
 7. **Next step.** One sentence, the actor first: `Architect`, `this delegate`, or a role
    string. No forecast.
 
@@ -828,8 +830,8 @@ curator. The skill `rule` points here.
 
 **When the Architect types `/explain` after a sign-off that holds decisions, explain them one at
 a time.** The skill `explain` points at this section. The Architect asks for the reasons and
-rules after them, so the explanation recommends and never rules. Start with `D1`, and give each
-decision a message of its own. Wait for its ruling before you explain the next one.
+rules after them, so the explanation recommends and never rules. Start with the first decision,
+and give each decision a message of its own. Wait for its ruling before you explain the next one.
 `/explain D2` asks for one decision alone.
 
 `/explain all` asks for every decision in one message instead, each in the five parts below.
