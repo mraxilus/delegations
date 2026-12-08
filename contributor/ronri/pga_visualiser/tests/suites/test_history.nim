@@ -103,8 +103,8 @@ suite "History":
     check not history.isRedoable
     check history.isUndoable
 
-    # Walk all way back, checking scene equality against what was actually recorded.
-    #   at each step, and that isUndoable agrees with undo's own success, right up to
+    # Walk all way back, checking scene equality against what was actually recorded
+    #   at each step, and that `isUndoable` agrees with undo's own success, right up to
     #   seeded state undo can never reach past.
     for i in countdown(len(snapshots) - 1, 1):
       check history.isUndoable
@@ -135,15 +135,15 @@ suite "History":
       history.record(scene, camera)
       snapshots.add(scene)
 
-    # Only most recent CAPACITY_HISTORY states are still reachable: undoing all.
-    #   way back lands on oldest still-retained one, CAPACITY_HISTORY - 1 steps back
+    # Only most recent `CAPACITY_HISTORY` states are still reachable: undoing all
+    #   way back lands on oldest still-retained one, `CAPACITY_HISTORY - 1` steps back
     #   from latest, not on very first state ever recorded.
     var count_undone = 0
     while history.undo(scene, camera): inc count_undone
     check count_undone == CAPACITY_HISTORY - 1
     check scenesEqual(scene, snapshots[^CAPACITY_HISTORY])
 
-    # Every retained step in turn, not just far end of walk. Timeline is.
+    # Every retained step in turn, not just far end of walk. Timeline is
     #   ring, so wrapped one has its oldest step somewhere in middle of array
     #   and its newest just behind it; index that forgets wrap still lands
     #   count and can still land two ends, and misorders everything between them.
@@ -187,7 +187,7 @@ suite "History":
 
 
   test "crossing a step either way restores the view that step's own edit was made from":
-    # Whole point of carrying camera: whatever step adds or takes away has to be.
+    # Whole point of carrying camera: whatever step adds or takes away has to be
     #   on screen as it happens, which means under view that edit was made from -- not
     #   under wherever camera has since been orbited to, and not under view
     #   *previous* edit happened to be made from however long ago.
@@ -214,11 +214,11 @@ suite "History":
     history.record(scene, camera)
     let camera_b = camera
 
-    # Orbiting after fact records nothing of its own, so step ignores wherever.
+    # Orbiting after fact records nothing of its own, so step ignores wherever
     #   camera has drifted to since.
     camera = camera.placed(stanceAround(camera.pivot, 3.0, Direction(x: -4, y: -3, z: 9)))
 
-    # Undoing `b` takes scene back to one object and view back to where `b` was.
+    # Undoing `b` takes scene back to one object and view back to where `b` was
     #   built -- `b` is what vanishes, so `b`'s own view is one to watch it from.
     check history.undo(scene, camera)
     checkAimedLike(camera, camera_b)
@@ -238,7 +238,7 @@ suite "History":
 
 
   test "undo and redo each advance the revision past every one the timeline has seen":
-    # Front-end holds meshes and placements on revision; step that landed on.
+    # Front-end holds meshes and placements on revision; step that landed on
     #   number it had already drawn showed nothing until camera moved.
     var
       scene = initScene()

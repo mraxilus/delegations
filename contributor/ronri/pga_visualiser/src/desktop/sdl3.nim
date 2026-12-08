@@ -27,9 +27,9 @@ const HEADER = "<SDL3/SDL.h>"  ## Name header every declaration below imports th
 
 #[ Type Definitions ]#
 
-type  #  Mirror window, context, keys, buttons and events of SDL.
-  Window* = pointer  ## Refer to opaque `SDL_Window`.
-  GlContext* = pointer  ## Refer to opaque `SDL_GLContext`.
+type  #  Define mirrors of window, context, keys, buttons and events of SDL.
+  Window* = pointer  ## Define reference to opaque `SDL_Window`.
+  GlContext* = pointer  ## Define reference to opaque `SDL_GLContext`.
 
   EventKind* {.pure.} = enum  ## Define event kinds visualiser reacts to.
     Quit = 0x100,
@@ -41,7 +41,7 @@ type  #  Mirror window, context, keys, buttons and events of SDL.
     KeyDown = 0x300,
     KeyUp = 0x301,
     TextInput = 0x303,
-      ## Characters typed, as layout composes them; Dear ImGui reads these into its field.
+      ## Mark characters typed, as layout composes them; Dear ImGui reads these into its field.
       ##   Mirrored so `--drive-search` can post one: key event alone types nothing.
     MouseMotion = 0x400,
     MouseButtonDown = 0x401,
@@ -74,7 +74,7 @@ type  #  Mirror window, context, keys, buttons and events of SDL.
     BracketLeft = 47,
     BracketRight = 48,
     Slash = 56,
-      ## Declared so `--drive-search` can post one.
+      ## Allow `--drive-search` to post one.
       ##   `/` is read by keycode instead, which names character printed; see `keycode`.
     Home = 74,
     Right = 79,
@@ -84,7 +84,7 @@ type  #  Mirror window, context, keys, buttons and events of SDL.
     ControlLeft = 224,
     ShiftLeft = 225,
     AltLeft = 226,
-      ## Declared so `--drive-chords` can hold one: view keys under it are refused.
+      ## Allow `--drive-chords` to hold one: view keys under it are refused.
     ControlRight = 228,
       ## Bind both control keys to same thing, as both shift keys are bound.
       ##   Lowers camera in free flight. Accelerators read modifier bitmask instead, so
@@ -101,39 +101,39 @@ type  #  Mirror window, context, keys, buttons and events of SDL.
     Right = 3,
 
   KeyboardEvent* {.bycopy, header: HEADER, importc: "SDL_KeyboardEvent".} = object
-    scancode* {.importc.}: uint32  ## Physical key, independent of layout.
-    keycode* {.importc: "key".}: uint32  ## Key as layout names it.
+    scancode* {.importc.}: uint32  ## Name physical key, independent of layout.
+    keycode* {.importc: "key".}: uint32  ## Hold key as layout names it.
       ##   Read for `/` alone, which reaches objects search: it names character printed, as
       ##     page's `e.key` does.
       ##   Every key view binds is read by scancode instead.
       ##   Dear ImGui's SDL3 backend reads it, so synthesised event leaving it zero is one that
       ##     backend does not recognise; `--drive-keys` must fill it to prove anything.
-    is_down* {.importc: "down".}: bool  ## Whether key is pressed rather than released.
-    modifiers* {.importc: "mod".}: uint16  ## Modifier keys held as this one went down.
+    is_down* {.importc: "down".}: bool  ## Tell whether key is pressed rather than released.
+    modifiers* {.importc: "mod".}: uint16  ## Flag modifier keys held as this one went down.
 
   MouseMotionEvent* {.bycopy, header: HEADER, importc: "SDL_MouseMotionEvent".} = object
-    window_id* {.importc: "windowID".}: uint32  ## Window pointer is over.
+    window_id* {.importc: "windowID".}: uint32  ## Name window pointer is over.
       ##   Dear ImGui's SDL3 backend drops event naming no window of its own.
-    x* {.importc.}: cfloat  ## Position in window, in pixels, from top-left.
-    y* {.importc.}: cfloat  ## Position in window, in pixels, from top-left.
-    xrel* {.importc.}: cfloat  ## Motion since previous event, in pixels.
-    yrel* {.importc.}: cfloat  ## Motion since previous event, in pixels.
+    x* {.importc.}: cfloat  ## Measure position in window, in pixels, from top-left.
+    y* {.importc.}: cfloat  ## Measure position in window, in pixels, from top-left.
+    xrel* {.importc.}: cfloat  ## Measure motion since previous event, in pixels.
+    yrel* {.importc.}: cfloat  ## Measure motion since previous event, in pixels.
 
   TextInputEvent* {.bycopy, header: HEADER, importc: "SDL_TextInputEvent".} = object
-    window_id* {.importc: "windowID".}: uint32  ## Window typed into.
+    window_id* {.importc: "windowID".}: uint32  ## Name window typed into.
       ##   Dear ImGui's SDL3 backend drops event naming no window of its own.
-    text* {.importc.}: cstring  ## Characters typed, in UTF-8.
+    text* {.importc.}: cstring  ## Hold characters typed, in UTF-8.
 
   MouseButtonEvent* {.bycopy, header: HEADER, importc: "SDL_MouseButtonEvent".} = object
-    button* {.importc.}: uint8  ## Which button changed state.
+    button* {.importc.}: uint8  ## Tell which button changed state.
 
   MouseWheelEvent* {.bycopy, header: HEADER, importc: "SDL_MouseWheelEvent".} = object
-    window_id* {.importc: "windowID".}: uint32  ## Window pointer is over.
+    window_id* {.importc: "windowID".}: uint32  ## Name window pointer is over.
       ##   Dear ImGui's SDL3 backend drops event naming no window of its own.
     y* {.importc.}: cfloat  ## Scroll amount, positive away from user.
 
   Event* {.bycopy, union, header: HEADER, importc: "SDL_Event".} = object
-    kind* {.importc: "type".}: uint32  ## Discriminates union; compare against `EventKind`.
+    kind* {.importc: "type".}: uint32  ## Tag union; compare against `EventKind`.
     key* {.importc.}: KeyboardEvent
     text* {.importc.}: TextInputEvent
     motion* {.importc.}: MouseMotionEvent

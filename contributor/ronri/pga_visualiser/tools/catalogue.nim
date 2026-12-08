@@ -15,7 +15,7 @@ import std/[strutils, tables]
 
 #[ Catalogue Configuration ]#
 
-const OPENING_WORDS = "const LUT_TEXT_BY_WORDING"  ## Line opening table whose rows are words.
+const OPENING_WORDS = "const LUT_TEXT_BY_WORDING"  ## Mark line opening table whose rows are words.
 
 
 

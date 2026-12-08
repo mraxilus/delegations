@@ -609,7 +609,7 @@ suite "Camera":
     check not isPointInView(
       placeObject(toMultivector(camera.pivot + (1.1 * reach_above) * bounds.up)), radius, bounds
     )
-    # Point's own radius widens margin: same centre just past edge stays once its disc.
+    # Point's own radius widens margin: same centre just past edge stays once its disc
     #   reaches back in, exactly as far as radius says.
     let just_out = placeObject(toMultivector(camera.pivot + (1.1 * reach_across) * bounds.right))
     check isPointInView(just_out, 0.2 * reach_across, bounds)
@@ -623,7 +623,7 @@ suite "Camera":
 
 
   test "the angles read off the sight name the eye's own place about the pivot":
-    # `camera.eye` places point as multivector sum; spherical closed form of readings.
+    # `camera.eye` places point as multivector sum; spherical closed form of readings
     #   lives HERE. Readings are parametrization -- what is checked is placement.
     var seed = 27.0
     proc pseudo(): float =
@@ -631,7 +631,7 @@ suite "Camera":
       seed = (seed * 97.31 + 33.77) mod 41.0
       seed - 20.5
     const count_trials = 100
-      #  Seeded stances: pivots, distances and directions across sphere, off poles.
+      #  Count seeded stances: pivots, distances and directions across sphere, off poles.
     for trial in 0..<count_trials:
       let
         pivot = Position(x: pseudo(), y: pseudo(), z: pseudo())
@@ -700,10 +700,10 @@ suite "Camera":
 
   test "nothing far clips: the farthest star and the sky dome keep a float32 margin":
     # Bug this guards: with far plane at star field's reach, `(far + near)/(far - near)`
-    #   put farthest stars and dome at 0.9 of far within two float32 ulps of far plane,
+    #   put farthest stars and dome at 0.9 of far within two `float32` ulps of far plane,
     #   and Android GPU's rounding clipped them, points flickering as camera moved and
-    #   dome drawn in patches. Read as GPU reads: flattened float32 matrix, row dotted
-    #   in float32, at demo's reach and four orbit distances down to one unit.
+    #   dome drawn in patches. Read as GPU reads: flattened `float32` matrix, row dotted
+    #   in `float32`, at demo's reach and four orbit distances down to one unit.
     when not defined(js):
       const reach = 268557.0
       for distance in [122.0, 36.6, 5.0, 1.0]:
@@ -755,7 +755,7 @@ suite "Camera":
         check abs(about_world[k] - about_view[k]) <= 1.0e-9 * max(1.0, abs(about_world[k]))
     # Far out is where it matters: pivot million units off and moon thousandth of unit from
     #   it, as demo's moons are. Float32 of world position steps by sixteenth there, so
-    #   moon's whole offset is lost; float32 about view origin carries what close-up needs.
+    #   moon's whole offset is lost; `float32` about view origin carries what close-up needs.
     var moved = cameraAround(
       Position(x: 1.0e6, y: -2.0e6, z: 3.0e5), 0.004, Direction(x: 16, y: 5, z: 7)
     )
@@ -784,7 +784,7 @@ suite "Camera":
 
 
   test "the clip planes follow the orbit distance, rather than where they were built":
-    # Bug this guards: pair was stored at construction and kept its value through.
+    # Bug this guards: pair was stored at construction and kept its value through
     #   every dolly, so far plane sat at fixed 400 while orbit could reach 500 --
     #   dollying past it clipped whole scene away, and well before that line's own far
     #   end came back inside frame and read as stopping in mid-air. Deriving both is
@@ -800,7 +800,7 @@ suite "Camera":
 
 
   test "depth is logarithmic, so a moon before its planet and the sky behind a star stay apart":
-    # Linear depth spent nearly all of buffer inside first few orbit distances, and with.
+    # Linear depth spent nearly all of buffer inside first few orbit distances, and with
     #   far at star field's reach whole field and sky fell into its last steps: on device
     #   with coarse depth every star past few hundred thousand units failed test and
     #   vanished from beside far star. Pinned against sixteen-bit step, coarsest buffer
@@ -812,7 +812,7 @@ suite "Camera":
     let far = camera.distanceFar(reach)
     check camera.depthClip(camera.distanceNear, reach) =~ -1.0
     check camera.depthClip(far, reach) =~ 1.0
-    # Star at million units stands clear of sky dome at nine tenths of far, and of star.
+    # Star at million units stands clear of sky dome at nine tenths of far, and of star
     #   at fifth of its distance.
     check camera.depthClip(0.9 * far, reach) - camera.depthClip(1.0e6, reach) > step_sixteen_bit
     check camera.depthClip(1.0e6, reach) - camera.depthClip(2.0e5, reach) > step_sixteen_bit
@@ -842,7 +842,7 @@ suite "Camera":
 
 
   test "an orbit distance has a floor and no ceiling":
-    # Floor is geometry: at zero eye coincides with its pivot and every direction.
+    # Floor is geometry: at zero eye coincides with its pivot and every direction
     #   derived from line joining them collapses. Ceiling was round number, and
     #   reader who dollied out to look at something kilometre across simply stopped.
     check distanceHeld(0.0) =~ DISTANCE_LIMIT_NEAR
@@ -894,7 +894,7 @@ suite "Camera":
 
 
   test "the camera still derives a frame and a transform a thousand kilometres out":
-    # Nothing downstream of distance has ceiling of its own: both clip planes are.
+    # Nothing downstream of distance has ceiling of its own: both clip planes are
     #   fractions of it, so frustum keeps its shape however far eye stands.
     let camera = cameraAround(ORIGIN, 1.0e6, Direction(x: 12, y: 15, z: 8))
     check camera.distance =~ 1.0e6
@@ -961,7 +961,7 @@ suite "Camera":
 
 
   test "a zoom with nothing under the cursor falls back to zooming at the middle":
-    # Over sky there is no object, so there is no point to aim at. Answer is plain.
+    # Over sky there is no object, so there is no point to aim at. Answer is plain
     #   dolly, not refusal to zoom.
     var
       interaction = Interaction(is_enabled: true)
@@ -1486,7 +1486,7 @@ suite "Camera":
     )
     check abs(level.distance - 6.0) < 1.0e-6
     check abs(level.pivot.z) < 1.0e-6
-    # Low in frame, where ground stood under raised pivot, nothing answers either: world.
+    # Low in frame, where ground stood under raised pivot, nothing answers either: world
     #   has no ground, so pivot stands and distance scales alone.
     var over_ground = cameraAround(
       Position(x: 0.0, y: 0.0, z: 1.0), 12.0, Direction(x: 11, y: 6, z: 7)
@@ -1515,7 +1515,7 @@ suite "Camera":
     let
       camera = cameraAround(ORIGIN, 20.0, Direction(x: 12, y: 5, z: 7))
       view_projection = camera.initMatrixViewProjection(float(wide) / float(tall))
-      # Point standing well above ground, so aiming at *it* and aiming at ground.
+      # Point standing well above ground, so aiming at *it* and aiming at ground
       #   under cursor are different answers and test can tell them apart.
       raised = Position(x: 2.0, y: -1.0, z: 6.0)
       on_screen = projectToScreen(view_projection, wide, tall, raised)
@@ -1552,7 +1552,7 @@ suite "Camera":
         cursor,
       ).isNone
 
-    # Plane under cursor is crossing, not place: anchored where ray meets it, but not.
+    # Plane under cursor is crossing, not place: anchored where ray meets it, but not
     #   followed to depth, which is not plane's depth at middle of frame.
     var scene_floor = initScene()
     scene_floor.addObject(
@@ -1576,7 +1576,7 @@ suite "Camera":
 
   test "a line is aimed at where the cursor crosses it, not at its stored support":
     # Cursor is ray and line is line, so in three dimensions two miss.
-    #   point of line nearest ray is only answer both on line and under
+    #   Point of line nearest ray is only answer both on line and under
     #   cursor, and it moves along line as cursor slides down it.
     let
       anchor = Position(x: 0.0, y: 0.0, z: 0.0)
@@ -1595,7 +1595,7 @@ suite "Camera":
 
 
   test "the algebra's nearest point on a line agrees with the closed form":
-    # `positionOnLineNearest` answers through joins and meet; classical two-dot.
+    # `positionOnLineNearest` answers through joins and meet; classical two-dot
     #   closed form lives HERE, in test -- checking algebra against it is
     #   project's purpose. Deterministic scatter of line/ray pairs, comfortably away
     #   from parallel, so failure names same pair on every run.
@@ -1949,7 +1949,7 @@ suite "Camera":
 
 
   test "framing a selection wider than the old ceiling pulls back past it":
-    # `distanceFitting` used to be clamped to same 500, so anything larger than.
+    # `distanceFitting` used to be clamped to same 500, so anything larger than
     #   frame could hold at that distance was framed by giving up rather than by moving.
     let camera = cameraAround(ORIGIN, 19.0, Direction(x: 5, y: 8, z: 4))
     check distanceFitting(4_000.0, camera, 1440, 900, 0.0) > 500.0

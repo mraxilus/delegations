@@ -1,4 +1,4 @@
-## Own OpenGL resources, and draw meshes through them.
+## Create OpenGL resources, and draw meshes through them.
 ##
 ## One program per record kind, and plain one for points.
 ##   Each record type in `mesh` has vertex shader here that widens it over static corner
@@ -73,7 +73,7 @@ void main() {
   vertex_radius_pixels = radius/world_per_pixel;
   vertex_light = vec3(axis_right.z, axis_up.z, -forward.z);
 }
-""" ## Fan one point record into camera-facing quad at its own radius.
+""" ## Expand one point record into camera-facing quad at its own radius.
   ##   Sibling copy of `mesh.radiusDrawnAt` and of `glue.js`'s `SOURCE_VERTEX_POINT`;
   ##   change to any one is not finished until other two are checked.
   ##   Quad spans camera's screen axes at centre's depth, so disc shrinks with distance
@@ -265,7 +265,7 @@ void main() {
 
 const CORNERS_RIBBON: array[12, float32] = [
   0.0'f32, -1.0, 1.0, -1.0, 1.0, 1.0, 0.0, -1.0, 1.0, 1.0, 0.0, 1.0,
-]  ## Six (end, side) corners of one ribbon instance, in `expandRibbon`'s winding.
+]  ## List six (end, side) corners of one ribbon instance, in `expandRibbon`'s winding.
 
 
 const SOURCE_VERTEX_DISC = """
@@ -667,7 +667,7 @@ const  #  Hold views of each record and corner buffer, by attribute location.
 
 
 proc pointViews(stride: gl.Sizei, views: openArray[AttributeView], is_instanced: bool, base = 0) =
-  ## Point each view at its floats within current buffer, `base` bytes in.
+  ## Aim each view at its floats within current buffer, `base` bytes in.
   ##   `is_instanced` advances view once per instance rather than once per vertex.
   ##   Called at build with `base` zero, and per run at draw time with run's first byte, so
   ##   one table serves both.
@@ -879,7 +879,7 @@ proc clearFrame*(width, height: int) =
 
 
 proc uploadPoints(renderer: Renderer, meshes: Meshes) =
-  ## Hand point records to driver whole, ready to be drawn as one run or two.
+  ## Upload point records to driver whole, ready to be drawn as one run or two.
   ##   Separate from drawing because two runs are issued in different passes; see
   ##   `drawMeshes`.
   ##   Mesh uploaded twice per frame would be one real cost of that split.
@@ -896,7 +896,7 @@ proc uploadPoints(renderer: Renderer, meshes: Meshes) =
 
 
 proc uploadRibbons(renderer: Renderer, meshes: Meshes) =
-  ## Hand this frame's ribbon records to driver whole; shader does rest.
+  ## Upload this frame's ribbon records to driver whole; shader does rest.
   if meshes.ribbons.count == 0: return
   gl.bindBuffer(gl.ARRAY_BUFFER, renderer.buffer_ribbon_records)
   gl.bufferData(
@@ -908,7 +908,7 @@ proc uploadRibbons(renderer: Renderer, meshes: Meshes) =
 
 
 proc uploadVeils(renderer: Renderer, meshes: Meshes) =
-  ## Hand this frame's disc, ring and dome records to driver whole; shaders fan them.
+  ## Upload this frame's disc, ring and dome records to driver whole; shaders fan them.
   ##   Rings ride along on same upload schedule, not because rim is veil: it is drawn
   ##   opaque, with lines.
   if meshes.rings.count > 0:
@@ -1088,7 +1088,7 @@ proc drawMeshes*(
   ##   Overlay is drawn against depth buffer cleared first, not with test off.
   ##     Nothing unselected is left to reject against, so selected object shows through
   ##     whatever stands before it; selected objects still reject one another by depth.
-  # Matrix as float32 once; eye is about view origin, as records are: its remainder.
+  # Matrix as `float32` once; eye is about view origin, as records are: its remainder.
   let
     flat = view_projection.flattened
     eye = scale.eye

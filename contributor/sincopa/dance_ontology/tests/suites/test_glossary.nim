@@ -201,7 +201,7 @@ suite "Internal: Chain speaks glossary":
     for holds in HOLDS:
       var seen: seq[int]
       for position in chainFor(holds):
-        let tenths = int(round(abs(position.wind) * 10))
+        let tenths = int(round(abs(float(position.wind)) * 10))
         if tenths in SHAPE_AT:
           check position.name.toLowerAscii.isSaying(SHAPE_AT[tenths].toLowerAscii)
           if tenths notin seen: seen.add tenths
@@ -346,7 +346,8 @@ suite "Internal: The report speaks glossary":
     ##     where model counts quarters to dancer's right.
     for (wound, _, said) in rungs:
       let
-        turned = [rotation.Dancer.Lead: 0, rotation.Dancer.Follow: -(wound div 25)]
+        turned = [rotation.Dancer.Lead: rotation.QuarterTurns(0),
+            rotation.Dancer.Follow: rotation.QuarterTurns(-(wound div 25))]
         want = rotation.facing(rotation.seenAfter(turned))
       check said == want.name
 

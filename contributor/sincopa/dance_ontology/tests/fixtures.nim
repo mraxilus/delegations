@@ -2,17 +2,13 @@
 ##
 ##   Library has no use for it, so it lives with tests (Article IX.11).  Bound with
 ##     physical margin, such as 0.05 m or ten degrees, is law of its own and stays bound.
+##   Tolerance is library's, since `=~` of angle in `measure.nim` takes same one.
 
 {.experimental: "strictFuncs".}
 
-import std/math
+from ../src/dance_ontology/measure import TOLERANCE_ABS
 
-
-const
-  TOLERANCE_PLACES* {.intdefine: "dance_ontology.tolerance_places".} = 9
-    ## Count decimal places two computed floats agree to; build sets it.
-  TOLERANCE_ABS* = 10.0.pow(-float(TOLERANCE_PLACES))
-    ## Set absolute floor of tolerance, and its scale per unit of size.
+export TOLERANCE_ABS
 
 
 func `=~`*(a, b: float): bool =

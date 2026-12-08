@@ -11,6 +11,10 @@
 
 import std/[math, strutils]
 
+import ../measure
+
+export measure
+
 
 type Point* = tuple  ## Define position on page, in SVG's own axes.
   x, y: float
@@ -34,15 +38,15 @@ func coordinates*(point: Point): string = numeral(point.x) & " " & numeral(point
   ## Write point as SVG path data expects it.
 
 
-func polar*(centre_x, centre_y, radius, degrees: float): Point =
+func polar*(centre_x, centre_y, radius: float; along: Degrees): Point =
   ## Get point at bearing, measured clockwise from straight up page.
-  let radians = degToRad(degrees)
-  (centre_x + radius * sin(radians), centre_y - radius * cos(radians))
+  let angle = radians(along)
+  (centre_x + radius * sin(angle), centre_y - radius * cos(angle))
 
 
-func bearing*(delta_x, delta_y: float): float =
+func bearing*(delta_x, delta_y: float): Degrees =
   ## Get bearing of vector, in same clockwise-from-up convention.
-  radToDeg(arctan2(delta_x, -delta_y))
+  fromRadians(arctan2(delta_x, -delta_y))
 
 
 func distance*(a, b: Point): float =
@@ -50,12 +54,17 @@ func distance*(a, b: Point): float =
   sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y))
 
 
-func wrap180*(degrees: float): float =
+func wrap180*(angle: Degrees): Degrees =
   ## Take angle short way round, into (-180, 180].
-  floorMod(degrees + 180.0, 360.0) - 180.0
+  Degrees(floorMod(float(angle) + 180.0, 360.0) - 180.0)
 
 
-func continuous*(angles: seq[float]): seq[float] =
+func wrap360*(angle: Degrees): Degrees =
+  ## Take angle clockwise from nought, into [0, 360).
+  Degrees(floorMod(float(angle), 360.0))
+
+
+func continuous*(angles: seq[Degrees]): seq[Degrees] =
   ## Say same turning without jump in it.
   ##   Each angle is taken short way from one before, so sequence
   ##     handed to animation is monotonic through half turn instead of
@@ -67,10 +76,10 @@ func continuous*(angles: seq[float]): seq[float] =
     result.add result[^1] + wrap180(angle - result[^1])
 
 
-func turn*(point, about: Point; degrees: float): Point =
+func turn*(point, about: Point; by: Degrees): Point =
   ## Rotate point about another, clockwise on page.
   let
-    radians = degToRad(degrees)
+    angle = radians(by)
     (delta_x, delta_y) = (point.x - about.x, point.y - about.y)
-  (about.x + delta_x * cos(radians) - delta_y * sin(radians),
-   about.y + delta_x * sin(radians) + delta_y * cos(radians))
+  (about.x + delta_x * cos(angle) - delta_y * sin(angle),
+   about.y + delta_x * sin(angle) + delta_y * cos(angle))

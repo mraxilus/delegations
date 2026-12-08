@@ -27,7 +27,7 @@ type
   Manner* {.pure.} = enum  ## Define four manners of turn couple can take.
     FollowAxis, LeadAxis, FollowOrbit, LeadOrbit
 
-  Position* = tuple[wind: float, name, note: string]
+  Position* = tuple[wind: Turns, name, note: string]
     ## Define one place on chain: how far it is wound, and how page says so.
 
 
@@ -51,8 +51,8 @@ func facingDrawn*(pose: Pose): Option[Facing] =
   else: some(facing([Seen(lead.get), Seen(follow.get)]))
 
 
-func turnedFacing*(lead_turn, follow_turn: float): Option[Facing] =
-  ## Name facing each dancer's turn on spot from Face-to-face draws, in degrees.
+func turnedFacing*(lead_turn, follow_turn: Degrees): Option[Facing] =
+  ## Name facing each dancer's turn on spot from Face-to-face draws.
   facingDrawn(
     canonicalise(spinAbout(spinAbout(rest(), Dancer.Lead, lead_turn), Dancer.Follow, follow_turn)),
   )
@@ -116,7 +116,7 @@ const
 
 const
   QUARTERS_ROUND* = 4  ## Count quarter turns in round, and so positions.
-  QUARTER* = 90.0  ## Count degrees in one of them.
+  QUARTER* = 90'deg  ## Set angle of one of them.
 
 
 const MANNERS*: array[Manner, tuple[tag, title: string, who: Dancer, about: About]] = [
@@ -155,7 +155,7 @@ func quarterPose*(manner: Manner, quarter: int): Pose =
   ##     every cell of row and it is follow who is seen to move.
   let description = MANNERS[manner]
   result = canonicalise(
-    turned(rest(), description.who, description.about, QUARTER * float(quarter)),
+    turned(rest(), description.who, description.about, float(quarter) * QUARTER),
     on = Anchor.Lead,
   )
   result.ring = none(Ring)
@@ -358,9 +358,9 @@ const
     ##   and lead's Right in follow's left, uncrossed.
   ABOVE_BOTH*: Levels = [some Level.Above, some Level.Above]
     ## Carry both arms over head, this scope's one level (rules 17, 21).
-  HALF* = 180.0  ## Set turn between one position and next (rule 28).
+  HALF* = 180'deg  ## Set turn between one position and next (rule 28).
 
-const STEPS* = [-1.5, -1.0, -0.5, 0.0, 0.5, 1.0, 1.5]
+const STEPS* = [-1.5'turns, -1'turns, -0.5'turns, 0'turns, 0.5'turns, 1'turns, 1.5'turns]
   ## List one chain, in turns of wind from hold's own parallel state (rule 31).
   ##   Seven positions half turn apart: hold's own frame in middle,
   ##     rule 28's cross either side of it, rule 27's diamond beyond each
@@ -371,12 +371,12 @@ const STEPS* = [-1.5, -1.0, -0.5, 0.0, 0.5, 1.0, 1.5]
   ##     than written down here.
 
 
-func windTwist*(wind: float): Twists =
+func windTwist*(wind: Turns): Twists =
   ## Say how far pair has wound, as drawing channel takes it.
   [wind, wind]
 
 
-func posedAt*(wind, phase: float): Pose =
+func posedAt*(wind, phase: Turns): Pose =
   ## Get pose hold stands in when it is wound this far from its own
   ##   parallel state, that state being `phase` turns off Face-to-face.
   ##   Follow's own axis turn is what poses are built from, so
@@ -384,13 +384,13 @@ func posedAt*(wind, phase: float): Pose =
   ##     everything back.  Which dancer did turning is not something
   ##     position can say; page animates all of them.
   result = canonicalise(
-    turned(rest(), Dancer.Follow, About.Axis, 2 * HALF * (wind + phase)),
+    turned(rest(), Dancer.Follow, About.Axis, degrees(wind + phase)),
     on = Anchor.Lead,
   )
   result.ring = none(Ring)
 
 
-func phaseChain*(holds: Holds): float =
+func phaseChain*(holds: Holds): Turns =
   ## Say how far off Face-to-face this hold's two connections run parallel:
   ##   phase of chain it sits on (rule 31).
   ##   Measured, in rule 28's habit: hold is parallel where angle
@@ -400,14 +400,14 @@ func phaseChain*(holds: Holds): float =
   ##     hand to hand runs parallel with partners Face-to-face,
   ##     crossed pair Face-to-back, and those are
   ##     same chain read half turn apart.
-  for phase in [0.0, 0.5]:
-    let put = settled(posedAt(0.0, phase), holds, ABOVE_BOTH, default(Modifiers))
-    if abs(windMeasured(put, holds, Arm.Left).spread) < 1e-6:
+  for phase in [0'turns, 0.5'turns]:
+    let put = settled(posedAt(0'turns, phase), holds, ABOVE_BOTH, default(Modifiers))
+    if windMeasured(put, holds, Arm.Left).spread =~ 0'deg:
       return phase
   raise newException(Defect, &"A hold runs parallel at neither phase; got `{holds}`.")
 
 
-func facingAt*(holds: Holds, wind: float): Option[Facing] =
+func facingAt*(holds: Holds, wind: Turns): Option[Facing] =
   ## Name facing hold's chain stands at `wind` turns from its rest, read off
   ##   pose through model.
   facingDrawn(posedAt(wind, phaseChain(holds)))
@@ -420,7 +420,7 @@ func facingRest*(holds: Holds): Facing =
   ##     for crossed pair.  Hold with fewer than two connections has no such state,
   ##     and rests Face-to-face.
   if holds.countIt(it.isSome) < 2: Facing.FaceToFace
-  else: facingAt(holds, 0.0).get
+  else: facingAt(holds, 0'turns).get
 
 
 func chainFor*(holds: Holds): seq[Position] =
@@ -439,13 +439,13 @@ func chainFor*(holds: Holds): seq[Position] =
   discard phaseChain(holds)
   for wind in STEPS:
     let
-      shape = case int(abs(wind) * 2)
+      shape = case int(abs(wind) / 0.5'turns)
               of 0: &"Left-to-{handName(holds[Arm.Left].get)} and " &
                   &"Right-to-{handName(holds[Arm.Right].get)}"
               of 1: "cross"
               of 2: "diamond"
               else: "swan"
-      far = case int(abs(wind) * 2)
+      far = case int(abs(wind) / 0.5'turns)
             of 0: "the Explorer's frame"
             of 1: "a half turn"
             of 2: "a whole turn"
@@ -458,8 +458,8 @@ func chainFor*(holds: Holds): seq[Position] =
     result.add (wind,
       # Middle of chain is glossary's **neutral**, and it alone says
       # which hands are joined, since every other position inherits that.
-      if abs(wind) < 1e-9: &"{shape} neutral"
-      elif wind > 0: &"Left over Right {shape}"
+      if wind =~ 0'turns: &"{shape} neutral"
+      elif wind > 0'turns: &"Left over Right {shape}"
       else: &"Right over Left {shape}",
       far)
 
@@ -471,12 +471,12 @@ const
   CHAIN* = chainFor(HAND_TO_HAND)  ## List seven positions of hand-to-hand chain, in chain order.
 
 
-func handPose*(wind = 0.0): Pose =
+func handPose*(wind = 0'turns): Pose =
   ## Get pose one position of `CHAIN` stands in.
   posedAt(wind, HAND_PHASE)
 
 
-func pairAt*(holds: Holds; wind, phase: float): array[Arm, seq[Point]] =
+func pairAt*(holds: Holds; wind, phase: Turns): array[Arm, seq[Point]] =
   ## Make two reaches position draws, as drawing makes them.
   let
     put = settled(posedAt(wind, phase), holds, ABOVE_BOTH, default(Modifiers))
@@ -486,8 +486,8 @@ func pairAt*(holds: Holds; wind, phase: float): array[Arm, seq[Point]] =
       hands[Dancer.Lead][arm],
       hands[Dancer.Follow][holds[arm].get],
       axisPair(put).across,
-      degToRad(windMeasured(put, holds, arm).phi),
-      2 * PI * wind,
+      windMeasured(put, holds, arm).phi,
+      degrees(wind),
       share = windShare(wind, arm, holds.isSwanFaceToBack),
     )
 
@@ -506,8 +506,8 @@ func windSense*(manner: Manner): float =
   ##     manner -- every one of four winds -- and fallback stands only
   ##     so manner that stopped winding could not silently freeze.
   let description = MANNERS[manner]
-  var turned_by = 0.0
-  for put in turnWalk(handPose(), description.who, description.about, HALF / 2,
+  var turned_by = 0'deg
+  for put in turnWalk(handPose(), description.who, description.about, 0.5 * HALF,
                       on = Anchor.Lead).poses:
     let spread = windMeasured(
       settled(put, HAND_TO_HAND, ABOVE_BOTH, default(Modifiers)),
@@ -516,7 +516,7 @@ func windSense*(manner: Manner): float =
     ).spread
     if abs(spread) > abs(turned_by):
       turned_by = spread
-  if turned_by < -1e-9: -1.0 else: 1.0
+  if turned_by < 0'deg and not (turned_by =~ 0'deg): -1.0 else: 1.0
 
 
 const PAIRED*: Holds = [some Arm.Left, some Arm.Right]
@@ -569,7 +569,7 @@ func chainTurnParts*(holds: Holds, key: string): Parts =
         posedAt(chain[i].wind, phase),
         description.who,
         description.about,
-        HALF * sense,
+        sense * HALF,
         on = Anchor.Lead,
       )
       for put in walks[manner][i].poses:
@@ -585,7 +585,7 @@ func chainTurnParts*(holds: Holds, key: string): Parts =
       posedAt(chain[0].wind, phase),
       description.who,
       description.about,
-      HALF * windSense(manner),
+      windSense(manner) * HALF,
       on = Anchor.Lead,
       steps = chain.len - 1,
     )

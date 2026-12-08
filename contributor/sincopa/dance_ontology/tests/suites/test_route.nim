@@ -192,3 +192,30 @@ suite "Internal: Drawn run":
     check polylineLength(@[(1.0, 2.0)]) == 0.0
     const nothing = polylineLength(@[])
     check nothing == 0.0
+
+
+
+suite "Internal: Angles of the drawing":
+  test "an angle compares only through tolerance, and divides only by an angle":
+    # Article IV.5: computed angle carries rounding, so exact `==` fails at build time.  Angle over
+    #   plain number would stay degrees where turns are meant, so ratio takes angle under it.
+    #   Calls that compile stand beside each refusal, so refusal is of operation, and not of call.
+    check not compiles(90'deg == 90'deg) and not compiles(90'deg / 360.0)
+    check not compiles(90'deg + 1.0)
+    check compiles(90'deg =~ 90'deg) and 90'deg / 360'deg =~ 0.25
+
+  test "a wind in turns is refused where an angle or a plain number is meant":
+    # Article IV.2: workbench winds in whole turns and drawing bears in degrees, so wind read
+    #   as angle reads 360 times too short.  `degrees` and `turns` cross between them.
+    #   Calls that compile stand beside each refusal, so refusal is of type, and not of call.
+    check not compiles(polar(0.0, 0.0, 1.0, 0.25'turns)) and compiles(polar(0.0, 0.0, 1.0, 90'deg))
+    check not compiles(overArm(0.5)) and compiles(overArm(0.5'turns))
+    check not compiles(1'turns == 1'turns) and not compiles(1'turns + 1.0)
+    check degrees(0.25'turns) =~ 90'deg and turns(90'deg) =~ 0.25'turns
+
+  test "a wound reach takes its angles in degrees, and refuses radians as a plain number":
+    # Article IV.2: `sin` takes radians and drawing bears in degrees, so radians passed as
+    #   plain number read 57 times too short.  `wound` reads radians only inside itself.
+    let (a, b) = ((x: 0.0, y: 0.0), (x: 10.0, y: 0.0))
+    check not compiles(wound(a, b, b, 0.5, PI)) and not compiles(wound(a, b, b, 30'deg, PI))
+    check compiles(wound(a, b, b, 30'deg, 180'deg))

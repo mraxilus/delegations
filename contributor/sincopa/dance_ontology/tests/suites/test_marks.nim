@@ -9,7 +9,7 @@ import ../../src/dance_ontology/draw/[body, geometry, route, style, terms]
 from ../../design/rig as recording import KEPT_RIG
 from ../../design/rig_page {.all.} import cardsBody, HEAD_BODY
 import ../../tools/title
-from ../../src/dance_ontology/rotation import facing, seenAfter
+from ../../src/dance_ontology/rotation import QuarterTurns, facing, seenAfter
 
 
 const OUT = "build/suites/design"
@@ -21,19 +21,20 @@ const SMALL = ["a", "an", "and", "as", "at", "but", "by", "for", "from", "in", "
                "nor", "of", "on", "or", "over", "so", "the", "to", "up", "with", "yet"]
   ## List words title case leaves lowercase where they fall inside title.
 
-const ORIENTATIONS: array[Facing, tuple[lead_turn, follow_turn: float]] =
+const ORIENTATIONS: array[Facing, tuple[lead_turn, follow_turn: Degrees]] =
   block:
     var found: array[Facing, Option[tuple[lead, follow: int]]]
     for movers in 0..2:
       for lead in [0, 1, -1, 2]:
         for follow in [0, 1, -1, 2]:
-          let named = facing(seenAfter([lead, follow]))
+          let named = facing(seenAfter([QuarterTurns(lead), QuarterTurns(follow)]))
           if ord(lead != 0) + ord(follow != 0) == movers and found[named].isNone:
             found[named] = some((lead, follow))
-    var each: array[Facing, tuple[lead_turn, follow_turn: float]]
+    var each: array[Facing, tuple[lead_turn, follow_turn: Degrees]]
     for named in Facing:
       doAssert found[named].isSome, &"No turn on the spot reaches `{named.name}`."
-      each[named] = (90.0 * float(found[named].get.lead), 90.0 * float(found[named].get.follow))
+      let (lead, follow) = found[named].get
+      each[named] = (float(lead) * QUARTER, float(follow) * QUARTER)
     each
   ## Hold sixteen ways couple can face, each reached by fewest dancers turning on spot.
   ##   Derived from model's facings (`rotation.Facing`), not listed: quarter

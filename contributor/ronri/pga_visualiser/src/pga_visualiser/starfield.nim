@@ -46,12 +46,12 @@
 
 type  #  Define one real star of neighbourhood.
   Star* = object  ## Define one real star in neighbourhood.
-    name*: string  ## What SIMBAD calls it.
-    parsecs*: float  ## How far it stands from Sol.
-    ascension*: float  ## Its right ascension, in degrees.
-    declination*: float  ## Its declination, in degrees.
-    planets*: int  ## How many entries of `neighbourhood.PLANETS` are its own; `0` for most.
-    first*: int  ## Where those entries begin, meaningless where `planets` is zero.
+    name*: string  ## Say what SIMBAD calls it.
+    parsecs*: float  ## Measure how far it stands from Sol.
+    ascension*: float  ## Give its right ascension, in degrees.
+    declination*: float  ## Give its declination, in degrees.
+    planets*: int  ## Count how many entries of `neighbourhood.PLANETS` are its own; `0` for most.
+    first*: int  ## Mark where those entries begin, meaningless where `planets` is zero.
 
 
 #!fix off

@@ -31,16 +31,16 @@ const HEADER = "<GL/gl.h>"  ## Name header every declaration below imports throu
 
 #[ Type Definitions ]#
 
-type  #  Mirror scalar types of OpenGL.
-  Bitfield* = uint32  ## Mirror `GLbitfield`.
-  Boolean* = uint8  ## Mirror `GLboolean`.
-  Char* = char  ## Mirror `GLchar`.
-  Enum* = uint32  ## Mirror `GLenum`.
-  Float* = float32  ## Mirror `GLfloat`.
-  Int* = int32  ## Mirror `GLint`.
-  Sizei* = int32  ## Mirror `GLsizei`.
-  Sizeiptr* = int  ## Mirror `GLsizeiptr`.
-  Uint* = uint32  ## Mirror `GLuint`.
+type  #  Define mirrors of scalar types of OpenGL.
+  Bitfield* = uint32  ## Define mirror of `GLbitfield`.
+  Boolean* = uint8  ## Define mirror of `GLboolean`.
+  Char* = char  ## Define mirror of `GLchar`.
+  Enum* = uint32  ## Define mirror of `GLenum`.
+  Float* = float32  ## Define mirror of `GLfloat`.
+  Int* = int32  ## Define mirror of `GLint`.
+  Sizei* = int32  ## Define mirror of `GLsizei`.
+  Sizeiptr* = int  ## Define mirror of `GLsizeiptr`.
+  Uint* = uint32  ## Define mirror of `GLuint`.
 
 
 const  #  Mirror OpenGL's flags and enumerants that this module passes.
@@ -143,7 +143,7 @@ proc bufferData*(target: Enum, size: Sizeiptr, data: pointer, usage: Enum)
 proc vertexAttribPointer*(
   index: Uint, size: Int, kind: Enum, normalized: Boolean, stride: Sizei, offset: pointer
 ) {.sideEffect, header: HEADER, importc: "glVertexAttribPointer".}
-  ## Point attribute at its components within current buffer.
+  ## Aim attribute at its components within current buffer.
 
 proc enableVertexAttribArray*(index: Uint)
   {.importc: "glEnableVertexAttribArray", header: HEADER, sideEffect.}
@@ -214,7 +214,7 @@ proc uniform1f*(location: Int, value: Float) {.sideEffect, header: HEADER, impor
   ## Set float uniform.
 
 proc uniform1i*(location: Int, value: Int) {.sideEffect, header: HEADER, importc: "glUniform1i".}
-  ## Set int uniform.
+  ## Set `int` uniform.
 
 proc uniform3f*(location: Int; x, y, z: Float)
   {.importc: "glUniform3f", header: HEADER, sideEffect.}

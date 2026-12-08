@@ -15,7 +15,7 @@ import std/[algorithm, options, os, strformat, strutils, tables, unittest]
 import std/[json, jsonutils]
 from std/unicode import runeLen
 import ../../simulation/[body, read, readings, rig, verdicts, words]
-from ../../src/dance_ontology/rotation import Dancer, facing, name, seenAfter
+from ../../src/dance_ontology/rotation import Dancer, QuarterTurns, facing, name, seenAfter
 
 
 const
@@ -114,7 +114,8 @@ suite "Internal: The simulation names each facing as the model does":
   test "each of sixteen states on quarter carries model's name":
     for by_lead in 0..3:
       for by_follow in 0..3:
-        let want = facing(seenAfter([Dancer.Lead: by_lead, Dancer.Follow: by_follow]))
+        let want = facing(seenAfter([Dancer.Lead: QuarterTurns(by_lead),
+            Dancer.Follow: QuarterTurns(by_follow)]))
         for lap in [-1.0, 0.0, 2.0]:
           checkpoint &"lead {by_lead}, follow {by_follow}, lap {lap}"
           check facingName(turnedOn(by_lead, by_follow, lap)) == some(want.name)

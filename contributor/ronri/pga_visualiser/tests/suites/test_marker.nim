@@ -14,7 +14,7 @@ suite "Marker":
   const
     (width_mark, height_mark) = (800, 600)
     step_glide = 0.005
-      #  Bearing between samples of glide law: 1257 in each orbit.
+      #  Step bearing between samples of glide law: 1257 in each orbit.
       #    Coarse enough to run in seconds on JS; fine enough that line's push turns through
       #      third of what its law allows in one step, and plane's sampled top still hops.
 
@@ -76,7 +76,7 @@ suite "Marker":
     travel = none(float),
     distance = 19.0,
   ): Option[Marker] =
-    ## Shape marker of `geometry` from usual placement at `distance`, for mouse rather than touch.
+    ## Form marker of `geometry` from usual placement at `distance`, for mouse rather than touch.
     let (placement, view_projection, scale) = setUp(distance)
     shapedMarkerFor(
       geometry,
@@ -98,7 +98,7 @@ suite "Marker":
     ##   Never distance between two rails' drawn endpoints: `fractionLeavingView` cuts at
     ##   its own fraction per rail, so those endpoints are not at same place along line
     ##   and distance between them measures nothing.
-    # Segments arrive side 0's two halves then side 1's; each side's halves share support.
+    # Segments arrive side 0's two halves then side 1's; each side's halves share support
     #   and run opposite ways, so either half's own line carries whole rail.
     if marker.count_segment < 4: return 0.0
     for (own, other) in [(0, 2), (1, 3), (2, 0), (3, 1)]:
@@ -110,7 +110,7 @@ suite "Marker":
         )
 
   proc reachRails(marker: Marker): float =
-    ## Sum screen length of every rail piece, which is what filling hold grows.
+    ## Add up screen length of every rail piece, which is what filling hold grows.
     for i in 0..<marker.count_segment:
       let piece = marker.segments[i]
       result += hypot(piece[1].x - piece[0].x, piece[1].y - piece[0].y)
@@ -135,7 +135,7 @@ suite "Marker":
       #  Take plane's own attitude: pencil of directions it spans, lying in horizon.
     plane_horizon = attitude(
       Position(x: 0.0, y: 0.0, z: 0.0).toMultivector ∧ plane,
-    )  #  Whole sky, built way `storyboard`'s own step 11 builds it.
+    )  #  Take whole sky, built way `storyboard`'s own step 11 builds it.
       #    Taken as attitude of grade-4 volume, which needs point genuinely *off* plane, or
       #      wedge vanishes and there is no volume to take attitude of.
 
@@ -147,7 +147,7 @@ suite "Marker":
 
 
   test "a point's ring clears the drawn point by the shared gap":
-    # Ring hugs disc as drawn: point's world radius in pixels at its depth, or least.
+    # Ring hugs disc as drawn: point's world radius in pixels at its depth, or least
     #   on-screen radius where that is larger, then shared gap.
     let (placement, view_projection, scale) = setUp(19.0)
     discard placement
@@ -221,7 +221,7 @@ suite "Marker":
             travel = none(float),
           )
           if marker.isNone: continue
-          # Two-sided, which is whole property: pair reads its stated gap at its.
+          # Two-sided, which is whole property: pair reads its stated gap at its
           #   widest -- never more, whatever perspective would have made of fixed world
           #   offset, and never so much less that marker stops saying anything. Over
           #   this sweep widest reading spans 14.2 to 14.5 px against stated 14.5.
@@ -234,7 +234,7 @@ suite "Marker":
 
 
   test "a rail is one straight line, not two halves meeting at an angle":
-    # Case that would have caught round that bought flat gap by offsetting rail's.
+    # Case that would have caught round that bought flat gap by offsetting rail's
     #   two halves differently: measured on that build, one rail turned 2.66 degrees at its
     #   support and far end of one half strayed 7.3 px -- whole gap -- from
     #   straight continuation of other. It was invisible at one camera shots
@@ -267,7 +267,7 @@ suite "Marker":
 
 
   test "a line's rails spend their spread rather than their visibility":
-    # What world offset costs is that perspective, not reader, chooses how far apart.
+    # What world offset costs is that perspective, not reader, chooses how far apart
     #   pair ends up: at one camera it read 45.6 px against stated 14.5. Offset
     #   is now settled until *widest* reading is stated gap, so what oblique
     #   view takes is gap at narrow end -- pair closing on its own line -- and
@@ -293,11 +293,11 @@ suite "Marker":
         marker.get.segments[2][0].x - marker.get.segments[0][0].x,
         marker.get.segments[2][0].y - marker.get.segments[0][0].y,
       )
-    # Support is where world offset states its gap, and it is exactly what oblique.
+    # Support is where world offset states its gap, and it is exactly what oblique
     #   view now gives up: 4.5 px at camera below against 13.1 at squarer one.
     check apartAtSupport(outToward(0.2, 0.05), 12.0) < apartAtSupport(outToward(1.6, 1.26), 19.0)
     check apartAtSupport(outToward(0.2, 0.05), 12.0) < 2.0 * OFFSET_MARKER_RAIL
-    # And marker is still there to be seen, which sweep above holds everywhere: it.
+    # And marker is still there to be seen, which sweep above holds everywhere: it
     #   is *widest* reading that is pinned, so pair is that far apart somewhere by
     #   construction. No floor under narrowing is needed, and one tried at four tenths
     #   let 437 px splay through at camera this sweep does contain.
@@ -310,7 +310,7 @@ suite "Marker":
 
 
   test "an eye standing on the line has no side to flank it from":
-    # Joining line with eye gives no plane to take normal of -- and there is.
+    # Joining line with eye gives no plane to take normal of -- and there is
     #   nothing pair of rails either side of it could mean to viewer inside it.
     let
       scale = setUp()[2]
@@ -383,14 +383,14 @@ suite "Marker":
       centre = positionAnchor(plane).get
       radius = radiusMarkerLoop(centre, scale, placement, height_mark)
       ring = positionsMarkerLoop(centre, frame(plane).get, radius)
-    # Unitized point wedged with unitized plane leaves its own signed distance from.
+    # Unitized point wedged with unitized plane leaves its own signed distance from
     #   that plane on antiscalar, so this reads as `how far off surface`.
     for point in ring:
       check abs((unitize(point.toMultivector) ∧ unitize(plane))[Basis.scalarAnti]) =~ 0.0
 
 
   test "a marker's ring is stepped in arithmetic, and lands where the algebra says":
-    # **Algebra is reference, not implementation** -- rule disc rim.
+    # **Algebra is reference, not implementation** -- rule disc rim
     #   and great circle already follow, applied to marker rings that were
     #   overlay's last multivector cost. Held over real plane frames rather than one
     #   contrived pair, since arms come from `boundary.frame` and claim should
@@ -498,12 +498,12 @@ suite "Marker":
     # Plane's own attitude is horizon line -- pencil of directions lying in it.
     let marker = shapeMarker(line_horizon).get
     check marker.kind == MarkerKind.Bands
-    # Both bands survive here: this line crosses view, so each of its two flanking.
+    # Both bands survive here: this line crosses view, so each of its two flanking
     #   circles has stretch of itself on screen.
     check marker.counts_band[0] > 0
     check marker.counts_band[1] > 0
 
-    # Only what survives near plane *and* edge of window is reported, so every.
+    # Only what survives near plane *and* edge of window is reported, so every
     #   point handed to overlay is one it can actually stroke and one reader can
     #   actually see -- `Loop`'s own rule, twice over and one cut further.
     for side in 0..1:
@@ -511,7 +511,7 @@ suite "Marker":
         check marker.points_band[side][i].isInFront
         check marker.points_band[side][i].isWithinView(width_mark, height_mark)
 
-    # And it stops *at* edge rather than sample short of it: band's samples are.
+    # And it stops *at* edge rather than sample short of it: band's samples are
     #   even in angle around sky and hundreds of pixels apart once projected, so
     #   crossing point is placed rather than rounded to last one inside.
     for side in 0..1:
@@ -524,7 +524,7 @@ suite "Marker":
 
 
   test "a horizon line's bands lap in what the view can show, so its comet is seen":
-    # Fault this guards: band is circle running out to line's own vanishing.
+    # Fault this guards: band is circle running out to line's own vanishing
     #   points, and uncut it laps in hundreds of thousands of pixels of outline no camera
     #   can see -- measured at 396,102 against 1,490 on screen. Comet travelling at
     #   fixed screen pace was then off screen for all but four frames in thousand,
@@ -532,16 +532,16 @@ suite "Marker":
     let
       bands = shapeMarker(line_horizon, travel = some(0.3 * LENGTH_MARKER_COMET)).get
       rails = shapeMarker(line, travel = some(0.3 * LENGTH_MARKER_COMET)).get
-    # Within same order of magnitude as finite line's rails, which are bounded by.
+    # Within same order of magnitude as finite line's rails, which are bounded by
     #   very same rule. Window's own diagonal is scale both are measuring.
     check bands.lap > 0.0
     check bands.lap < 4.0 * rails.lap
     check bands.lap < hypot(float(width_mark), float(height_mark)) * 2.0
-    # Both bands pulse, and in step: one of pair lit and other not reads as.
+    # Both bands pulse, and in step: one of pair lit and other not reads as
     #   marker having broken rather than as direction.
     check bands.count_run_pulse == 2
 
-    # Comet advances along band at screen pace, rather than standing still.
+    # Comet advances along band at screen pace, rather than standing still
     #   because almost all of its lap is somewhere reader cannot look.
     var
       travel = 0.3 * LENGTH_MARKER_COMET
@@ -553,28 +553,28 @@ suite "Marker":
       travel = travelAdvanced(travel, marker.lap, 1.0)
     for i in 1..<heads.len:
       let step = hypot(heads[i].x - heads[i-1].x, heads[i].y - heads[i-1].y)
-      # Chord of gently curved band rather than arc along it, so within.
+      # Chord of gently curved band rather than arc along it, so within
       #   fraction of percent of pace rather than exactly it.
       check abs(step - SPEED_MARKER_PULSE) < 0.01 * SPEED_MARKER_PULSE
       check heads[i].isWithinView(width_mark, height_mark)
 
 
   test "a cut arc still measures its pulse from the ring's own angle zero":
-    # Twelve samples, arc emitted from sample 9, five of them surviving: angle zero is.
+    # Twelve samples, arc emitted from sample 9, five of them surviving: angle zero is
     #   fourth of those, since 9, 10, 11, 0 walks to it.
     check originAfterCut(12, 9, 5) == 3
-    # Points placed ahead of samples -- crossing point at edge band enters.
+    # Points placed ahead of samples -- crossing point at edge band enters
     #   through -- shift it by however many there are, or comet would be anchored to
     #   cut rather than to object.
     check originAfterCut(12, 9, 5, count_before = 1) == 4
-    # Angle zero cut away leaves nothing view-independent to measure from, and arc's.
+    # Angle zero cut away leaves nothing view-independent to measure from, and arc's
     #   own start is what is left -- crossing point itself, where there is one.
     check originAfterCut(12, 9, 2) == 0
     check originAfterCut(12, 9, 2, count_before = 1) == 0
 
 
   test "one band is drawn from the longest stretch of it the window holds":
-    # Ring can cross window more than once -- band seen nearly end on is circle.
+    # Ring can cross window more than once -- band seen nearly end on is circle
     #   about vanishing point, entering and leaving twice. One outline per band is
     #   what marker holds, so largest piece is one drawn.
     let ring = [
@@ -585,7 +585,7 @@ suite "Marker":
       ScreenPosition(x: 420.0, y: 20.0, depth: 1.0),
       ScreenPosition(x: -60.0, y: 20.0, depth: 1.0),
     ]
-    # Two stretches of two samples each: samples 0..1 spanning 10 pixels and samples 3..4.
+    # Two stretches of two samples each: samples `0..1` spanning 10 pixels and samples `3..4`
     #   spanning 390. Longer one wins, and it is not one found first.
     check runShownLongest(ring, [true, true, false, true, true, false]) == (3, 2)
     # Stretch straddling sample zero is one stretch, not two index walk sees.
@@ -602,7 +602,7 @@ suite "Marker":
       opening = angleMarkerBands(scale, 0.0, 0.0)
       midway = angleMarkerBands(scale, 0.5, 0.0)
       settled = angleMarkerBands(scale, 1.0, 0.0)
-    # Quarter turn off line at start -- pole of its own sky, and so outside.
+    # Quarter turn off line at start -- pole of its own sky, and so outside
     #   any field of view this camera offers, which is what "arriving from outside" means
     #   for object that has no support to grow out from.
     check opening =~ ANGLE_MARKER_BANDS_OPEN
@@ -645,12 +645,12 @@ suite "Marker":
       if point.y =~ GAP_MARKER or point.y =~ inside_y: reached_y = true
     check reached_x and reached_y
 
-    # Barely started, it is circle about centre of view: every point stands.
+    # Barely started, it is circle about centre of view: every point stands
     #   same distance out, which scaled rectangle never does. That is mechanic
     #   user asked for -- expanding outward from middle rather than shrinking inward
     #   from edge -- and it is opposite of bands above, which close in from
     #   outside any view at all.
-    # Full reach is corners' own distance, so `progress` of it is circle's radius.
+    # Full reach is corners' own distance, so `progress` of it is circle's radius
     #   for as long as circle is thing bounding it.
     let half_diagonal = hypot(centre_x - GAP_MARKER, centre_y - GAP_MARKER)
     proc reachAt(progress: float): float = progress * half_diagonal
@@ -659,7 +659,7 @@ suite "Marker":
     for distance in opening: check distance =~ reachAt(0.1)
     check reachAt(0.1) < centre_y - GAP_MARKER  # Still clear of nearest edge.
 
-    # Part way, circle has passed short edges but not corners, so boundary.
+    # Part way, circle has passed short edges but not corners, so boundary
     #   is edge in some directions and still circle in others -- which is what "highlights
     #   each part of edge as it gets there" means, checked rather than assumed.
     let partial = shapeMarker(plane_horizon, progress = 0.75).get
@@ -673,7 +673,7 @@ suite "Marker":
         inc count_off_edge
     check count_on_edge > 0
     check count_off_edge > 0
-    # And part still short of edge is circular at that same shared reach, so.
+    # And part still short of edge is circular at that same shared reach, so
     #   marker really is one expanding circle bitten into by screen, not two shapes.
     for i in 0..<partial.count_frame:
       let point = partial.points_frame[i]
@@ -681,7 +681,7 @@ suite "Marker":
           point.y =~ GAP_MARKER or point.y =~ inside_y: continue
       check hypot(point.x - centre_x, point.y - centre_y) =~ reachAt(0.75)
 
-    # Frame's four corners are sampled explicitly, so finished outline has real.
+    # Frame's four corners are sampled explicitly, so finished outline has real
     #   corners rather than corners cut across by wherever even steps happened to land.
     var count_corner = 0
     for i in 0..<marker.count_frame:
@@ -693,7 +693,7 @@ suite "Marker":
 
 
   test "a touch hold swells every marker clear of the finger, and a mouse never sees it":
-    # Reason swell exists: fingertip covers what it presses, so marker filling.
+    # Reason swell exists: fingertip covers what it presses, so marker filling
     #   underneath one says nothing to person filling it. How far out it stands is now
     #   plain scaling of swell, whose *shape* is `interaction.swellHold`'s to decide.
     const radius_finger = 22.0  # Half 44-pixel minimum touch pivot.
@@ -705,11 +705,11 @@ suite "Marker":
 
 
   test "a horizon point keeps its ring, on the star it is drawn as":
-    # Its own star stands one horizon radius along its direction, so it is markable only.
+    # Its own star stands one horizon radius along its direction, so it is markable only
     #   while camera is turned toward it -- behind eye it reports same
     #   "nothing to draw" every other unmarkable case does.
     proc ringAt(bearing: float): Option[Marker] =
-      ## Shape marker of horizon point `attitude(line)`, from camera at `bearing`.
+      ## Form marker of horizon point `attitude(line)`, from camera at `bearing`.
       let
         placement = cameraAround(ORIGIN, 19.0, outToward(bearing, 0.42))
         scale = placement.drawExtentFor(height_mark, 0.0)
@@ -727,7 +727,7 @@ suite "Marker":
 
 
   test "a plane's label sits above the true top of its circle and glides as the camera turns":
-    # Sampled top hopped vertex to vertex as camera orbited, label with it; closed-form.
+    # Sampled top hopped vertex to vertex as camera orbited, label with it; closed-form
     #   top moves continuously: no step more than twice one before it and pixel, even
     #   where thin ellipse's top runs along its length. Label's top is never below any
     #   sampled vertex, and within segment's sag of lowest one.
@@ -767,7 +767,7 @@ suite "Marker":
 
 
   test "a plane's label passes through the flip without a jump":
-    # Seen from just above, top is far rim; from just below, near rim. Label stands on.
+    # Seen from just above, top is far rim; from just below, near rim. Label stands on
     #   disc centre's column at top's height, and both go to plane's horizon as ellipse
     #   flattens: milliradian either side, labels stand under pixel apart. Disc off sight
     #   axis too, where far top and near top themselves part in x.
@@ -846,7 +846,7 @@ suite "Marker":
 
 
   test "a horizon line's label rides its band's left edge crossing through an orbit":
-    # Highest point of either band hopped between view's two side edges, whose crossings.
+    # Highest point of either band hopped between view's two side edges, whose crossings
     #   stand within pixel in height on level horizon, so label swapped sides frame to
     #   frame. Leftmost point is crossing on left edge itself, which glides.
     for rise in [0.2, 0.42]:
@@ -887,7 +887,7 @@ suite "Marker":
 
 
   test "a line's label stays in view when its support leaves it":
-    # Camera looks twelve units along line from support: support projects off screen, or.
+    # Camera looks twelve units along line from support: support projects off screen, or
     #   behind eye, while line still crosses view. Anchor slides to visible stretch,
     #   margin in from edge, on line.
     let
@@ -940,7 +940,7 @@ suite "Marker":
 
 
   test "a label pushed beside a line clears it by its own box":
-    # Clearance is rail, gap, and box's half-extent along push: flat line uses half height,.
+    # Clearance is rail, gap, and box's half-extent along push: flat line uses half height,
     #   vertical one half width.
     check abs(clearanceBeside(0.0, -1.0, 30.0) - (OFFSET_MARKER_RAIL + GAP_MARKER + 8.0)) < 1.0e-9
     check abs(clearanceBeside(1.0, 0.0, 30.0) - (OFFSET_MARKER_RAIL + GAP_MARKER + 30.0)) < 1.0e-9
@@ -1014,7 +1014,7 @@ suite "Marker":
 
 
   test "a marker at full progress is exactly the marker drawn with no progress asked for":
-    # Property whole animation rests on: adding `progress` moved nothing for any.
+    # Property whole animation rests on: adding `progress` moved nothing for any
     #   caller that is not animating hold. Held here as well as by storyboard's own
     #   byte comparison, so regression names itself rather than showing up as pixel.
     check shapeMarker(point_a, progress = 1.0).get.fraction == 1.0
@@ -1045,7 +1045,7 @@ suite "Marker":
 
 
   test "a rail that is only part grown still lies along the rail it will become":
-    # Growing rail must not slide it off line it flanks. Every partial head sits on.
+    # Growing rail must not slide it off line it flanks. Every partial head sits on
     #   segment between finished rail's own two ends, which is line's own
     #   screen projection -- reason shortening is done after projecting, along
     #   that segment, rather than by scaling world reach anchored at eye.
@@ -1058,7 +1058,7 @@ suite "Marker":
           (tail, head) = (whole.segments[i][0], whole.segments[i][1])
           grown = part.segments[i][1]
           along = hypot(head.x - tail.x, head.y - tail.y)
-          # Distance from grown head to whole rail, as twice triangle's area.
+          # Distance from grown head to whole rail, as twice triangle's area
           #   over its base: zero exactly when three points are collinear.
           area_twice = abs(
             (head.x - tail.x) * (grown.y - tail.y) - (head.y - tail.y) * (grown.x - tail.x),
@@ -1068,7 +1068,7 @@ suite "Marker":
 
 
   test "a line's rails grow across the view, both halves at a comparable rate":
-    # Defect this pins: rail was shortened by fraction of its *own* projected.
+    # Defect this pins: rail was shortened by fraction of its *own* projected
     #   length, and that length runs to vanishing point. Measured on demo's own
     #   line, one half came to 1,140,706 pixels and other to 3,634 -- so one finished
     #   314 times sooner than other, and both were wholly off 900-pixel screen
@@ -1087,7 +1087,7 @@ suite "Marker":
     let diagonal = hypot(float(width_mark), float(height_mark))
     for length in whole: check length <= diagonal
 
-    # Halves stay within small factor of one another rather than wild one, and.
+    # Halves stay within small factor of one another rather than wild one, and
     #   each is straight multiple of progress -- one speed, from support, both ways.
     check max(whole) / max(min(whole), 1.0) < 4.0
     for step in 1..3:
@@ -1120,14 +1120,14 @@ suite "Marker":
 
   test "a pulse rides its own outline, and only where there is an orientation to state":
     proc pulsed(geometry: Multivector, travel: float): Marker =
-      ## Shape marker of `geometry` with its pulse at `travel`.
+      ## Form marker of `geometry` with its pulse at `travel`.
       shapeMarker(geometry, travel = some(travel)).get
 
-    # Plane's circle and line's rails both carry one; point has no orientation and.
+    # Plane's circle and line's rails both carry one; point has no orientation and
     #   horizon plane carries no normal at all, so neither says anything.
     check pulsed(plane, 0.3).count_run_pulse > 0
     check pulsed(line, 0.3).count_run_pulse > 0
-    # Horizon line's bands are cut to view at both ends, and their own angle zero.
+    # Horizon line's bands are cut to view at both ends, and their own angle zero
     #   stands off screen here, so travel is measured from edge arc enters
     #   through -- third of pixel past which is comet with no tail yet, by same
     #   clamp that keeps arc's run from drawing chord across view. Read where
@@ -1167,7 +1167,7 @@ suite "Marker":
         check distanceToLoop(marker.pulses[run][i], marker) <
             0.5 * float(WIDTH_MARKER_COMET) + 1.0
 
-    # Run tapers: its head stands off spine by half `WIDTH_MARKER_COMET`, and its.
+    # Run tapers: its head stands off spine by half `WIDTH_MARKER_COMET`, and its
     #   tail meets outline at outline's own width, so only head is edge.
     let
       outline = marker.pulses[0]
@@ -1189,7 +1189,7 @@ suite "Marker":
     #   compact comet on one shape and long gradient on another.
     proc lengthOfRun(marker: Marker, run: int): float =
       ## Measure length of run `run` of pulse, down middle of its ribbon.
-      # Down middle of ribbon, which recovers spine it was built around: its.
+      # Down middle of ribbon, which recovers spine it was built around: its
       #   own two edges splay wherever width changes, and are longer than run.
       let spans = (marker.counts_pulse[run] - SEGMENTS_MARKER_CAP) div 2
 
@@ -1208,7 +1208,7 @@ suite "Marker":
         shaped = shapeMarker(geometry, travel = some(0.4 * lap)).get
       check shaped.count_run_pulse > 0
       for run in 0..<shaped.count_run_pulse:
-        # Run laid along curve is chain of chords, so it falls hair short of.
+        # Run laid along curve is chain of chords, so it falls hair short of
         #   arc it covers; nothing else may.
         check lengthOfRun(shaped, run) <= LENGTH_MARKER_COMET + TOLERANCE_SINGLE
         check lengthOfRun(shaped, run) > 0.98 * LENGTH_MARKER_COMET
@@ -1238,14 +1238,14 @@ suite "Marker":
         crossed = hypot(
           headAt(start + step).x - headAt(start).x, headAt(start + step).y - headAt(start).y
         )
-      # Chord, so hair under arc actually covered -- and no `lap` on either side of.
+      # Chord, so hair under arc actually covered -- and no `lap` on either side of
       #   comparison, which is assertion this case exists to make.
       check crossed <= step + TOLERANCE_SINGLE
       check crossed > 0.98 * step
 
 
   test "a camera move slides a line's comet with the line, never along it":
-    # **Case whose absence let this ship twice.** Every other pulse case pins one.
+    # **Case whose absence let this ship twice.** Every other pulse case pins one
     #   camera, so head measured as fraction of viewport-clipped outline looked
     #   perfect standing still and slid moment view moved -- measured at time
     #   as median 3.76 px frame while orbiting, recorded as motion marker was
@@ -1289,21 +1289,21 @@ suite "Marker":
 
 
   test "a line wears one comet, not one for every piece it is drawn in":
-    # Rail is drawn as two halves either side of line's support, and each used to.
+    # Rail is drawn as two halves either side of line's support, and each used to
     #   pulse on its own -- four comets at four unrelated places on one selected line.
     let
       lap = shapeMarker(line, travel = some(0.0)).get.lap
       shaped = shapeMarker(line, travel = some(0.4 * lap)).get
     check shaped.count_segment == 4
     check shaped.count_run_pulse == 2
-    # And pair travels together rather than each rail keeping its own clock, so.
+    # And pair travels together rather than each rail keeping its own clock, so
     #   two read as one comet crossing line rather than as two chasing each other.
     let heads = [headOfRun(shaped, 0), headOfRun(shaped, 1)]
     check hypot(heads[1].x - heads[0].x, heads[1].y - heads[0].y) < LENGTH_MARKER_COMET
 
 
   test "a line's rails pulse from their very first frame, and report a lap to reduce on":
-    # Property browser-side deadlock turned on, kept and inverted. Every handle starts.
+    # Property browser-side deadlock turned on, kept and inverted. Every handle starts
     #   at travel 0, and while travel was *fraction* that put line's head at very
     #   start of open outline with nothing behind it to light -- no run, and marker
     #   that also reported no length left clock unable to advance, so it never left 0.
@@ -1331,11 +1331,11 @@ suite "Marker":
       if hypot(headAt(float(step) * lap / 6.0).x - start.x,
         headAt(float(step) * lap / 6.0).y - start.y) > 1.0: inc moved
     check moved == 5
-    # Whole lap on is where it began, so motion is circulation rather than run.
+    # Whole lap on is where it began, so motion is circulation rather than run
     #   that ends somewhere.
     let lapped = headAt(lap)
     check hypot(lapped.x - start.x, lapped.y - start.y) < 1.0
-    # And advance itself reduces rather than growing without bound: three laps' worth.
+    # And advance itself reduces rather than growing without bound: three laps' worth
     #   of seconds lands exactly where one moment of it did. Reducing every step, rather
     #   than at point of use, is what stops change in lap being amplified by
     #   however many laps have gone by -- see `travelAdvanced`.
@@ -1351,7 +1351,7 @@ suite "Marker":
         tail = ScreenPosition(x: 200.0, y: 150.0)
         head = ScreenPosition(x: tail.x + offset_x, y: tail.y + offset_y)
         drawn = cometFor(tail, head).get
-      # Widest across point aimed at, thinning to band's own width behind it, so.
+      # Widest across point aimed at, thinning to band's own width behind it, so
       #   swell itself is what says which end answer lands at.
       proc widthAcross(i: int): float =
         ## Measure pulse's width across its outline at step `i` of its spine.

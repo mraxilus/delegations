@@ -36,7 +36,7 @@ func decimal(value: float, places: int): string =
 proc checkFrame*() =
   ## Check frame picture's claims, and say what was measured.
 
-  func stretchesDrawn(rim: string, centre: Point): seq[tuple[start, span: float]] =
+  func stretchesDrawn(rim: string, centre: Point): seq[tuple[start, span: Degrees]] =
     ## Read back each stretch rim draws: bearing it starts at, and how far clockwise it runs.
     ##   Read off markup, as page draws it: each stretch is one arc, from its start round to
     ##     its stop, clockwise where its sweep flag is set (`body.rim`).
@@ -47,8 +47,8 @@ proc checkFrame*() =
         says = part[at ..< part.find('"', at)].replace("A", "").splitWhitespace
         start = bearing(parseFloat(says[0]) - centre.x, parseFloat(says[1]) - centre.y)
         stop = bearing(parseFloat(says[7]) - centre.x, parseFloat(says[8]) - centre.y)
-      result.add (if says[6] == "1": (start, floorMod(stop - start, 360.0))
-                  else: (stop, floorMod(start - stop, 360.0)))
+      result.add (if says[6] == "1": (start, wrap360(stop - start))
+                  else: (stop, wrap360(start - stop)))
 
   const want = [
     (Dancer.Lead, Arm.Left, (-20.0, 28.0)), (Dancer.Lead, Arm.Right, (20.0, 28.0)),
@@ -65,13 +65,13 @@ proc checkFrame*() =
   # walks quarter round lead keeping their face to them arrives at
   # state lead reaches by turning quarter on spot.
   let
-    walked = relative(canonicalise(orbit(rest(), Dancer.Follow, 90, is_locked = true)))
-    turned = relative(spinAbout(rest(), Dancer.Lead, -90))
+    walked = relative(canonicalise(orbit(rest(), Dancer.Follow, 90'deg, is_locked = true)))
+    turned = relative(spinAbout(rest(), Dancer.Lead, -90'deg))
   doAssert walked == turned,
     &"The orbit misses the axis turn; got `{walked}` against `{turned}`."
 
   # Both going round each other changes nothing about picture.
-  doAssert relative(canonicalise(couple(rest(), 73))) == relative(rest()),
+  doAssert relative(canonicalise(couple(rest(), 73'deg))) == relative(rest()),
     "A couple rotation moved the picture."
 
   # And whole cycle comes back to exactly where it started.
@@ -85,25 +85,26 @@ proc checkFrame*() =
   # exactly, and every stretch ends one hand-gap short of hand it meets.  Not every winding:
   # settled wrap puts its two hands 44 degrees apart, which squeezes stretch between them
   # away, so tiling is asked only of windings below.
-  for degrees in countup(0, 359, 7):
-    doAssert abs(outlineRadius(float(degrees)) - BODY_RADIUS) < 1e-9,
-      &"The boundary is not a circle; got `{outlineRadius(float(degrees))}` at `{degrees}`."
-  for (swing_left, swing_right) in [(0.0, 0.0), (45.0, 0.0), (0.0, 90.0)]:
+  for step in countup(0, 359, 7):
+    let at = Degrees(float(step))
+    doAssert abs(outlineRadius(at) - BODY_RADIUS) < 1e-9,
+      &"The boundary is not a circle; got `{outlineRadius(at)}` at `{at}`."
+  for (swing_left, swing_right) in [(0'deg, 0'deg), (45'deg, 0'deg), (0'deg, 90'deg)]:
     let
       right = ARM_REST + swing_right
       left = ARM_REST + swing_left
-      edges = [right + HAND_GAP, 360 - left - HAND_GAP,
-               360 - left + HAND_GAP, 360 + right - HAND_GAP]
+      edges = [right + HAND_GAP, 360'deg - left - HAND_GAP,
+               360'deg - left + HAND_GAP, 360'deg + right - HAND_GAP]
     for i in 0..<edges.high:
       doAssert edges[i+1] >= edges[i],
         &"The rim's stretches overlap; got `{edges}` at winding `{swing_left}`, `{swing_right}`."
     let drawn = (edges[1] - edges[0]) + (edges[3] - edges[2])
-    doAssert abs(drawn + 4 * HAND_GAP - 360) < 1e-9,
+    doAssert drawn + 4 * HAND_GAP =~ 360'deg,
       &"The rim does not tile; got `{drawn}` drawn at winding `{swing_left}`, `{swing_right}`."
   # Extreme winding squeezes back stretch away entirely; border skips
   # reversed stretch rather than drawing it backwards.
   var squeezed_wind: Winds
-  squeezed_wind[Dancer.Lead] = [135.0, 0.0]
+  squeezed_wind[Dancer.Lead] = [135'deg, 0'deg]
   let squeezed = border(rest(squeezed_wind), Dancer.Lead)
   doAssert squeezed.count("<path") == 1,
     &"Extreme winding should squeeze one stretch away; got `{squeezed.count(\"<path\")}`."
@@ -113,11 +114,11 @@ proc checkFrame*() =
   # stays hand-gap off both of their hands.  Read off rim as drawn: winding that carries hand
   # to its spot wrong way round still puts it in right place, but leaves stretch running
   # through it, and tiling above cannot see that, since it asks nothing of where hands are.
-  const written = radToDeg(arcsin(0.05 * sqrt(2.0) / BODY_RADIUS))
+  const written = fromRadians(arcsin(0.05 * sqrt(2.0) / BODY_RADIUS))
     ## Compute furthest one decimal of markup moves end of stretch round rim, in degrees.
   var
     rims_settled = 0
-    clear_least = Inf
+    clear_least = Degrees(Inf)
   # One loop for each axis of data: level, modifier, hold, turn of follow, dancer, stretch, hand.
   # Split would hide its shape.
   for level in Level:
@@ -126,7 +127,7 @@ proc checkFrame*() =
         continue
       for single in SINGLES:
         let arm = if single.holds[Arm.Left].isSome: Arm.Left else: Arm.Right
-        for turn in [0.0, 90.0, 180.0, 270.0]:
+        for turn in [0'deg, 90'deg, 180'deg, 270'deg]:
           let
             put = settled(
               canonicalise(spinAbout(rest(), Dancer.Follow, turn)),
@@ -141,13 +142,13 @@ proc checkFrame*() =
               for side in Arm:
                 let
                   hand = bearing(hands[who][side].x - centre.x, hands[who][side].y - centre.y)
-                  past = floorMod(hand - stretch.start, 360.0)
+                  past = wrap360(hand - stretch.start)
                   # How far hand stands off stretch, and how far inside it, as negative.
                   clear = if past <= stretch.span: -min(past, stretch.span - past)
-                          else: min(past - stretch.span, 360 - past)
+                          else: min(past - stretch.span, 360'deg - past)
                 clear_least = min(clear_least, clear)
                 doAssert clear >= HAND_GAP - written,
-                  &"A rim runs through a hand; got `{decimal(clear, 1)}` degrees clear of " &
+                  &"A rim runs through a hand; got `{decimal(float(clear), 1)}` degrees clear of " &
                   &"`{who}` `{side}` on `{single.name}` held {level.word} {modifier.word}, " &
                   &"follow turned `{turn}`."
             inc rims_settled
@@ -166,7 +167,7 @@ proc checkFrame*() =
   # Reach is two shades of one hue meeting at its middle: lead's end
   # deep, follow's plain, and both halves same length.
   let
-    turned_pose = canonicalise(spinAbout(rest(), Dancer.Follow, 90))
+    turned_pose = canonicalise(spinAbout(rest(), Dancer.Follow, 90'deg))
     turned_hands = handPoints(turned_pose)
     ends: route.Ends = (
       turned_hands[Dancer.Lead][Arm.Left], turned_hands[Dancer.Follow][Arm.Left],
@@ -183,16 +184,17 @@ proc checkFrame*() =
 
   # Body turns way it turned: facings handed to animation never
   # step half turn, so nothing interpolating them can go long way.
-  doAssert continuous(@[170.0, 175.0, -175.0]) == @[170.0, 175.0, 185.0],
+  doAssert zip(continuous(@[170'deg, 175'deg, -175'deg]), @[170'deg, 175'deg, 185'deg]).allIt(
+      it[0] =~ it[1]),
     "Continuity breaks at the wrap."
-  var biggest = 0.0
+  var biggest = 0'deg
   for named_move in MOVES:
     let poses = cycle(named_move.apply).poses
     for who in Dancer:
       let steps = facings(poses, who)
       for i in 0..<steps.high:
         biggest = max(biggest, abs(steps[i+1] - steps[i]))
-  doAssert biggest < 90, &"A facing steps too far; got `{biggest}`."
+  doAssert biggest < 90'deg, &"A facing steps too far; got `{biggest}`."
 
   # And no reach ever crosses into body: every hold, every quarter-turn
   # orientation, sampled along route it would actually be drawn with.
@@ -204,8 +206,8 @@ proc checkFrame*() =
   # One loop for each axis of data: hold set, turn of lead, turn of follow, arm, point, dancer.
   # Split would hide its shape.
   for holds in held_sets:
-    for lead_turn in [0.0, 90.0, 180.0]:
-      for follow_turn in [0.0, 90.0, 180.0]:
+    for lead_turn in [0'deg, 90'deg, 180'deg]:
+      for follow_turn in [0'deg, 90'deg, 180'deg]:
         let
           pose = canonicalise(
             spinAbout(spinAbout(rest(), Dancer.Lead, lead_turn), Dancer.Follow, follow_turn),
@@ -245,8 +247,8 @@ proc checkFrame*() =
   echo &"  frame: hands at rest exact; orbit collapses onto axis at " &
       &"({walked.axis}, {walked.facing}); every cycle closes; every rim is " &
       &"quiet and breaks at its hands, the {rims_settled} drawn at each settle no nearer " &
-      &"a hand than {decimal(clear_least, 1)} degrees; a facing never steps more than " &
-      &"{decimal(biggest, 1)} degrees a frame; every reach stays on or outside " &
+      &"a hand than {decimal(float(clear_least), 1)} degrees; a facing never steps more than " &
+      &"{decimal(float(biggest), 1)} degrees a frame; every reach stays on or outside " &
       &"the bodies (margin {decimal(worst, 2)}) and starts {HAND_RADIUS + CAP} from its " &
       &"hand (off by {decimal(ends_off, 2)})"
 
@@ -334,20 +336,20 @@ proc checkRules*() =
   # `lead/follow, not from the diagram itself."`  Six spots: default, and one
   # slightly towards front and one slightly towards back, measured
   # off dancer's own facing and never off page.
-  var places: seq[float]
+  var places: seq[Degrees]
   for arm in Arm:
     for slot in Slot:
       places.add slotBearing(arm, slot)
-  var apart = 360.0
+  var apart = 360'deg
   for i, a in places:
     for b in places[i+1 .. ^1]:
       apart = min(apart, abs(wrap180(a - b)))
   doAssert places.len == 6, &"Six spots expected; got `{places.len}`."
-  doAssert apart > 2 * radToDeg(arcsin(HAND_RADIUS / BODY_RADIUS)),
+  doAssert apart > 2 * fromRadians(arcsin(HAND_RADIUS / BODY_RADIUS)),
     &"Two spots touch; got `{apart}` degrees apart."
   # And they turn with dancer: settle hold, turn follow, and every
   # hand is still exactly where its spot says relative to its own facing.
-  for turn in [0.0, 90.0, 180.0, 270.0]:
+  for turn in [0'deg, 90'deg, 180'deg, 270'deg]:
     let pose = settled(
       canonicalise(spinAbout(rest(), Dancer.Follow, turn)),
       HOLD,
@@ -356,11 +358,11 @@ proc checkRules*() =
     )
     for who in Dancer:
       let
-        got = handBearing(0.0, Arm.Left, pose.wind[who][Arm.Left])
+        got = handBearing(0'deg, Arm.Left, pose.wind[who][Arm.Left])
         landed = slotHand(Arm.Left, some Level.Low, some Modifier.Lock)
-      doAssert abs(wrap180(got - slotBearing(landed.arm, landed.slot))) <
-          1e-9, &"A spot is page-relative; got `{got}` at turn `{turn}` for `{who}`."
-  told.add &"six spots, {decimal(apart, 0)} degrees apart at the closest, " &
+      doAssert wrap180(got - slotBearing(landed.arm, landed.slot)) =~ 0'deg,
+        &"A spot is page-relative; got `{got}` at turn `{turn}` for `{who}`."
+  told.add &"six spots, {decimal(float(apart), 0)} degrees apart at the closest, " &
       "off each dancer's own facing"
 
   # RULES 4 and 5.  `"high and low wraps go around to the front of the`
@@ -391,7 +393,7 @@ proc checkRules*() =
     # And drawn route really does set off that way, at both ends.  Where no rule
     # sends line, no way is asked, and route takes short way.
     let
-      turn = if landing.modifier == Modifier.Wrap: 180.0 else: 0.0
+      turn = if landing.modifier == Modifier.Wrap: 180'deg else: 0'deg
       pose = settled(
         canonicalise(spinAbout(rest(), Dancer.Follow, turn)),
         HOLD,
@@ -426,7 +428,7 @@ proc checkRules*() =
   # `going around the body."`
   # Rule 41 frees high lock from this sentence, and block for rule 41 holds it.
   const freed = (level: Level.High, modifier: Modifier.Lock)
-  var arc_seen: HashSet[float]
+  var arc_seen: HashSet[int]  # Whole degrees, since each arc is count of rim steps.
   for landing in landings:
     if landing.level == freed.level and landing.modifier == freed.modifier:
       continue
@@ -435,7 +437,7 @@ proc checkRules*() =
         arm = if single.holds[Arm.Left].isSome: Arm.Left else: Arm.Right
         levels = said(some landing.level, arm)
         modifiers = said(some landing.modifier, arm)
-      for turn in [0.0, 90.0, 180.0, 270.0]:
+      for turn in [0'deg, 90'deg, 180'deg, 270'deg]:
         let
           pose = canonicalise(spinAbout(rest(), Dancer.Follow, turn))
           hands = handPoints(settled(pose, single.holds, levels, modifiers))
@@ -444,22 +446,22 @@ proc checkRules*() =
             (pose.place[Dancer.Follow], pose.facing[Dancer.Follow]))
           asked = wayFor(ends, levels[arm], modifiers[arm])
           arcs = if asked.isSome: wrapArc(ends, asked.get)
-                 else: none(tuple[a, b: float])
+                 else: none(tuple[a, b: Degrees])
           is_legal = isDanceable(pose, single.holds, levels, modifiers)
-        doAssert is_legal == (arcs.isSome and max(arcs.get.a, arcs.get.b) >= float(WRAP_MIN)),
+        doAssert is_legal == (arcs.isSome and max(arcs.get.a, arcs.get.b) >= WRAP_MIN),
           &"Danceable and the measured arc disagree for {landing.level} {landing.modifier} " &
           &"on `{single.name}` at turn `{turn}`."
         if arcs.isSome:
-          arc_seen.incl max(arcs.get.a, arcs.get.b)
+          arc_seen.incl int(round(float(max(arcs.get.a, arcs.get.b))))
   # Arcs are quantised, and threshold sits in gap below one half.
   for arc in arc_seen:
     doAssert arc <= 141 or arc >= 180,
       &"An arc falls between the quanta; got `{arc}`."
-  doAssert 141 < WRAP_MIN and WRAP_MIN < 180,
-    &"The threshold left the gap; got `{WRAP_MIN}`."
-  let quanta = arc_seen.toSeq.mapIt(int(it)).sorted
-  told.add &"a lock or wrap but a high lock needs {WRAP_MIN} degrees of wrap; the arcs " &
-      &"single holds make at quarter turns are [{quanta.mapIt($it).join(\", \")}]"
+  doAssert 141'deg < WRAP_MIN and WRAP_MIN < 180'deg,
+    &"The threshold left the gap; got `{decimal(float(WRAP_MIN), 0)}`."
+  let quanta = arc_seen.toSeq.sorted
+  told.add &"a lock or wrap but a high lock needs {decimal(float(WRAP_MIN), 0)} degrees of wrap; " &
+      &"the arcs single holds make at quarter turns are [{quanta.mapIt($it).join(\", \")}]"
 
   # RULE 8.  `"above has no locks/wraps and can only transition to upper wrap`
   # `or back to default (physical restrictions)."`  `upper wrap` is read as
@@ -497,7 +499,7 @@ proc checkRules*() =
     short_seen: HashSet[int]
   for single in SINGLES:
     let arm = if single.holds[Arm.Left].isSome: Arm.Left else: Arm.Right
-    for turn in [0.0, 90.0, 180.0, 270.0]:
+    for turn in [0'deg, 90'deg, 180'deg, 270'deg]:
       let
         pose = canonicalise(spinAbout(rest(), Dancer.Follow, turn))
         levels = said(some freed.level, arm)
@@ -516,16 +518,16 @@ proc checkRules*() =
       # Drawing refuses by raising, so drawing it whole is check that it stands.
       discard renderParts(pose, single.holds, levels = levels, modifiers = modifiers)
       inc drawn_freed
-      if arcs.isNone or max(arcs.get.a, arcs.get.b) < float(WRAP_MIN):
+      if arcs.isNone or max(arcs.get.a, arcs.get.b) < WRAP_MIN:
         inc short_freed
         if arcs.isSome:
-          short_seen.incl int(max(arcs.get.a, arcs.get.b))
+          short_seen.incl int(float(max(arcs.get.a, arcs.get.b)))
   doAssert short_freed > 0,
     "No high lock hugs less than rule 7 asks, so nothing here tests rule 41."
   let shorts = short_seen.toSeq.sorted
   told.add &"a high lock stands whatever its line hugs: {drawn_freed} drawn, every single " &
-      &"hold at every quarter turn, {short_freed} of them short of {WRAP_MIN} degrees, " &
-      &"at [{shorts.mapIt($it).join(\", \")}]"
+      &"hold at every quarter turn, {short_freed} of them short of " &
+      &"{decimal(float(WRAP_MIN), 0)} degrees, at [{shorts.mapIt($it).join(\", \")}]"
 
   # RULES 7 AND 41, between quarter turns.  Each lock or wrap that drawing allows is one
   # it draws: route found at every whole degree of follow's turn, on each single hold.
@@ -539,7 +541,7 @@ proc checkRules*() =
         levels = said(some landing.level, arm)
         modifiers = said(some landing.modifier, arm)
       for degree in 0..359:
-        let pose = canonicalise(spinAbout(rest(), Dancer.Follow, float(degree)))
+        let pose = canonicalise(spinAbout(rest(), Dancer.Follow, Degrees(float(degree))))
         inc tried
         if not isDanceable(pose, single.holds, levels, modifiers):
           continue
@@ -704,7 +706,7 @@ proc checkSingleTurns*(built: Parts) =
         on = Anchor.Lead,
       )
     var
-      leaned = 0.0
+      leaned = 0'deg
       strayed = 0.0
     for put in walk.poses:
       leaned = max(leaned, abs(wrap180(put.facing[Dancer.Lead])))
@@ -713,16 +715,16 @@ proc checkSingleTurns*(built: Parts) =
         strayed = max(strayed, distance(put.place[dancer], settled_place))
     let is_re_framed = description.who == Dancer.Lead
     if is_re_framed:
-      doAssert leaned > 45 or strayed > 1,
+      doAssert leaned > 45'deg or strayed > 1,
         &"A turn never left the canonical framing; got `{manner}`."
-      doAssert abs(wrap180(walk.poses[^1].facing[Dancer.Lead])) < 1e-9,
+      doAssert wrap180(walk.poses[^1].facing[Dancer.Lead]) =~ 0'deg,
         &"A turn ended off upright; got `{manner}`."
       doAssert distance(walk.poses[^1].place[Dancer.Lead],
                     canonicalise(walk.poses[^1], on = Anchor.Lead)
                       .place[Dancer.Lead]) < 1e-9,
         &"A turn ended off centre; got `{manner}`."
     else:
-      doAssert leaned < 1e-9 and strayed < 1e-9,
+      doAssert leaned =~ 0'deg and strayed < 1e-9,
         &"A turn moved the framing with nothing to re-frame; got `{manner}`."
   told.add "a turn that moves the framing is danced in two stages -- the " &
       "room holds still while it happens, then the picture is brought back " &
@@ -779,15 +781,15 @@ proc checkSingleTurns*(built: Parts) =
   # makes with line to centre never moves.  Which is what makes half
   # turn of orbit half turn of anything at all.
   var
-    swung = 0.0
-    held = 0.0
+    swung = 0'deg
+    held = 0'deg
   for manner in Manner:
     let
       description = MANNERS[manner]
       start = quarterPose(manner, 0)
       walk = turnWalk(start, description.who, description.about, QUARTER, on = Anchor.Lead)
       other_one = if description.who == Dancer.Lead: Dancer.Follow else: Dancer.Lead
-    var carried = 0.0
+    var carried = 0'deg
     for put in walk.poses:
       carried = max(
         carried,
@@ -796,7 +798,7 @@ proc checkSingleTurns*(built: Parts) =
     if description.about == About.Orbit:
       # Side of them that faces centre: angle between way
       # they face and way their partner lies from them.
-      var facing_in = 0.0
+      var facing_in = 0'deg
       for put in walk.poses:
         let toward = bearing(
           put.place[other_one].x - put.place[description.who].x,
@@ -807,27 +809,27 @@ proc checkSingleTurns*(built: Parts) =
           (bearing(start.place[other_one].x - start.place[description.who].x,
                    start.place[other_one].y - start.place[description.who].y) -
            start.facing[description.who]))))
-      doAssert facing_in < 1e-9,
+      doAssert facing_in =~ 0'deg,
         &"An orbit turned the walker off the centre; got " &
-        &"`{decimal(facing_in, 1)}` for `{manner}`."
+        &"`{decimal(float(facing_in), 1)}` for `{manner}`."
       held = max(held, carried)
       swung = max(
         swung,
         abs(
-          wrap180(placeComparable(quarterPose(manner, 1)).axis -
-              placeComparable(quarterPose(manner, 0)).axis),
+          wrap180(Degrees(placeComparable(quarterPose(manner, 1)).axis -
+              placeComparable(quarterPose(manner, 0)).axis)),
         ),
       )
-    doAssert carried > 45,
+    doAssert carried > 45'deg,
       &"A manner of turn never turned its dancer; got `{manner}`."
-  doAssert abs(swung - QUARTER) < 1e-9,
-    &"An orbit swung the axis by the wrong amount; got `{decimal(swung, 1)}`."
-  doAssert abs(held - QUARTER) < 1e-9,
-    &"An orbit turned its walker by the wrong amount; got `{decimal(held, 1)}`."
+  doAssert swung =~ QUARTER,
+    &"An orbit swung the axis by the wrong amount; got `{decimal(float(swung), 1)}`."
+  doAssert held =~ QUARTER,
+    &"An orbit turned its walker by the wrong amount; got `{decimal(float(held), 1)}`."
   told.add &"an orbit faces the centre: the walker turns the same " &
-      &"{decimal(held, 0)} degrees they travel, so whatever side of them faced " &
+      &"{decimal(float(held), 0)} degrees they travel, so whatever side of them faced " &
       &"their partner still does, and the pair's axis swings the whole " &
-      &"{decimal(swung, 0)} -- which is what makes half a turn mean one thing " &
+      &"{decimal(float(swung), 0)} -- which is what makes half a turn mean one thing " &
       "however it is danced"
 
   # RULE 21.  `"also, the animations should also have the above level as`
@@ -941,7 +943,7 @@ proc checkSingleTurns*(built: Parts) =
   var
     turns: array[4, int]
     bought = 0.0
-    sharpest = 0.0
+    sharpest = 0'deg
     daylight = Inf
     fouled = 0.0
     kept = 0
@@ -1042,9 +1044,9 @@ proc checkSingleTurns*(built: Parts) =
 
   doAssert sharpest < SHARP_MAX,
     &"A reach turns at a point rather than over a run; got " &
-    &"`{decimal(sharpest, 1)}` degrees at one corner."
+    &"`{decimal(float(sharpest), 1)}` degrees at one corner."
   told.add &"and it bends rather than breaks: the sharpest corner anywhere " &
-      &"on the page turns {decimal(sharpest, 1)} degrees, so what turns, turns " &
+      &"on the page turns {decimal(float(sharpest), 1)} degrees, so what turns, turns " &
       "over a run of the line and not at a point in it"
   told.add &"and what turns, turns across its span rather than beside a " &
       &"hand: of the {curved} drawn reaches that leave their chord at all, the one " &
@@ -1097,7 +1099,8 @@ proc checkSingleTurns*(built: Parts) =
         (before, after) = (walk.poses[i], walk.poses[i+1])
       if relative(before) != relative(after):
         turning += gap
-      elif before.place == after.place and before.facing == after.facing:
+      elif before.place == after.place and
+          Dancer.toSeq.allIt(before.facing[it] =~ after.facing[it]):
         beats += gap
       else:
         framing += gap
@@ -1225,7 +1228,7 @@ proc checkHandTurns*(built: Parts) =
   ##   Reads figures `handTurnParts` built for Reference, as single-hand check does.
   var told: seq[string]
 
-  func pairHand(wind: float): array[Arm, seq[Point]] =
+  func pairHand(wind: Turns): array[Arm, seq[Point]] =
     ## Pair as this position draws it, both reaches at once.
     pairAt(HAND_TO_HAND, wind, HAND_PHASE)
 
@@ -1244,17 +1247,18 @@ proc checkHandTurns*(built: Parts) =
     # angle each held hand makes with pair's own axis.
     let put = settled(handPose(position.wind), HAND_TO_HAND, ABOVE_BOTH, default(Modifiers))
     for arm in Arm:
-      let turned_by = windMeasured(put, HAND_TO_HAND, arm).spread / 360
-      doAssert abs(wrap180(360 * (turned_by - position.wind))) < 1e-6,
+      let turned_by = turns(windMeasured(put, HAND_TO_HAND, arm).spread)
+      doAssert wrap180(degrees(turned_by - position.wind)) =~ 0'deg,
         &"A position is not wound what it says; got " &
-        &"`{decimal(turned_by, 2)}` for `{position.name}`."
+        &"`{decimal(float(turned_by), 2)}` for `{position.name}`."
     # And facing alternates down chain: partners face one
     # another where wind is whole number of turns and same way
     # where it is half of one, which is what makes cross what it is and is
     # half turn of offset at which other pattern is read (rule 31).
-    let facing_apart = abs(wrap180(put.facing[Dancer.Follow] - put.facing[Dancer.Lead]))
-    doAssert abs(facing_apart - (if int(abs(position.wind) * 2) mod 2 == 1:
-                                   0.0 else: 180.0)) < 1e-6,
+    let
+      facing_apart = abs(wrap180(put.facing[Dancer.Follow] - put.facing[Dancer.Lead]))
+      is_half = int(abs(position.wind) / 0.5'turns) mod 2 == 1
+    doAssert facing_apart =~ (if is_half: 0'deg else: 180'deg),
       &"A position faces the wrong way about; got `{position.name}`."
   told.add &"{CHAIN.len} positions, a half turn apart, each wound exactly " &
       "what it claims -- measured as the angle each held hand makes with the " &
@@ -1270,7 +1274,7 @@ proc checkHandTurns*(built: Parts) =
     let
       pair = pairHand(position.wind)
       meetings = crossings(pair[Arm.Left], pair[Arm.Right])
-      want = int(abs(position.wind) * 2)
+      want = int(abs(position.wind) / 0.5'turns)
     doAssert meetings.len == want,
       &"A position crosses the wrong number of times; got " &
       &"`{meetings.len}` of `{want}` in `{position.name}`."
@@ -1311,14 +1315,14 @@ proc checkHandTurns*(built: Parts) =
   # into short stub and swan is built again rather than one opening into
   # other.  Architect danced it and called that out, 2026-09-08.
   const
-    holds_its_bend = 1.2  ## Set turns of wind by which straight one must still
+    holds_its_bend = 1.2'turns  ## Set wind by which straight one must still
                          ##   carry most of its swing.
     most_of_it = 0.5  ## Set what most of it is, as share.
   # This chain's swans stand Face-to-back, where arm over at first crossing runs straight
   # (Architect, 2026-10-06, issue #375).
   doAssert windShare(holds_its_bend, overArm(holds_its_bend), true) > most_of_it,
     &"The straight connection gives up its bend too early; at " &
-    &"{decimal(holds_its_bend, 2)} turns it carries only " &
+    &"{decimal(float(holds_its_bend), 2)} turns it carries only " &
     &"`{decimal(windShare(holds_its_bend, overArm(holds_its_bend), true), 2)}`."
   # And what that bend is for: diamond keeps its two crossings all way to
   # swan, where third joins them.  Pair that crosses once is one arm laid
@@ -1334,15 +1338,15 @@ proc checkHandTurns*(built: Parts) =
     gained = 0
     lost = 0
     before = 0
-    turned_at = 0.0
+    turned_at = 0'turns
   for step in countup(100, 150, 1):
     let
-      wind = -float(step) / 100.0
+      wind = -float(step) / 100.0 * 1'turns
       met = crossings(pairHand(wind)[Arm.Left], pairHand(wind)[Arm.Right])
     fewest = min(fewest, met.len)
     doAssert met.len >= 2,
       &"Two connections cross fewer than twice between diamond and swan; " &
-      &"got `{met.len}` at {decimal(wind, 2)} turns."
+      &"got `{met.len}` at {decimal(float(wind), 2)} turns."
     if step > 100:
       if met.len > before:
         inc gained
@@ -1351,7 +1355,7 @@ proc checkHandTurns*(built: Parts) =
         inc lost
         doAssert false,
           &"Pair loses a crossing between diamond and swan; got " &
-          &"`{before}` falling to `{met.len}` at `{decimal(wind, 2)}` turns."
+          &"`{before}` falling to `{met.len}` at `{decimal(float(wind), 2)}` turns."
     before = met.len
   doAssert gained == 1,
     &"Third crossing arrives other than once; got `{gained}` gains over " &
@@ -1359,10 +1363,10 @@ proc checkHandTurns*(built: Parts) =
   told.add &"and the diamond opens into the swan rather than coming apart " &
       &"on the way: the straight connection still carries " &
       &"{decimal(windShare(holds_its_bend, overArm(holds_its_bend), true), 2)} " &
-      &"of its swing at {decimal(holds_its_bend, 2)} turns, nowhere over " &
+      &"of its swing at {decimal(float(holds_its_bend), 2)} turns, nowhere over " &
       &"that stretch do the two cross fewer than {fewest} times, and the " &
       &"third crossing arrives once and stays -- at " &
-      &"{decimal(abs(turned_at), 2)} of a turn"
+      &"{decimal(float(abs(turned_at)), 2)} of a turn"
   # And snake does two things in that order, which is what keeps third
   # crossing clear: pulls in against its partner while pair tightens, then
   # opens out into loops that go round it.  Order is load-bearing -- snake
@@ -1371,23 +1375,23 @@ proc checkHandTurns*(built: Parts) =
   #   Snake of this chain is arm under at first crossing, since its swans stand
   #     Face-to-back (Architect, 2026-10-06, issue #375).
   var
-    tightest_snake = (share: Inf, at: 0.0)
+    tightest_snake = (share: Inf, at: 0'turns)
   for step in countup(100, 150, 1):
     let
-      wind = -float(step) / 100.0
+      wind = -float(step) / 100.0 * 1'turns
       carried = windShare(wind, other(overArm(wind)), true)
     if carried < tightest_snake.share: tightest_snake = (carried, wind)
   doAssert tightest_snake.share < 1.0,
     &"Snake never pulls in before it opens; got `" &
     &"{decimal(tightest_snake.share, 2)}` at its tightest."
-  doAssert windShare(-1.5, other(overArm(-1.5)), true) > 1.0,
+  doAssert windShare(-1.5'turns, other(overArm(-1.5'turns)), true) > 1.0,
     &"Snake never opens out into its loops; got " &
-    &"`{decimal(windShare(-1.5, other(overArm(-1.5)), true), 2)}` at swan."
+    &"`{decimal(windShare(-1.5'turns, other(overArm(-1.5'turns)), true), 2)}` at swan."
   told.add &"the snake draws in to " &
       &"{decimal(tightest_snake.share, 2)} of one connection's swing by " &
-      &"{decimal(abs(tightest_snake.at), 2)} of a turn and opens out to " &
-      &"{decimal(windShare(-1.5, other(overArm(-1.5)), true), 2)} at the swan, which is " &
-      &"the order that keeps the third crossing clear of the hands"
+      &"{decimal(float(abs(tightest_snake.at)), 2)} of a turn and opens out to " &
+      &"{decimal(windShare(-1.5'turns, other(overArm(-1.5'turns)), true), 2)} at the swan, " &
+      &"which is the order that keeps the third crossing clear of the hands"
 
   var
     swans = 0
@@ -1401,7 +1405,7 @@ proc checkHandTurns*(built: Parts) =
       let chord = @[pair[arm][0], pair[arm][^1]]
       for point in pair[arm]:
         bowed[arm] = max(bowed[arm], nearestOn(chord, point))
-    if int(abs(position.wind) * 2) != 3:
+    if int(abs(position.wind) / 0.5'turns) != 3:
       # Everything short of swan shares evenly, so neither reach is
       # straight one and pair stays symmetric.
       doAssert abs(bowed[Arm.Left] - bowed[Arm.Right]) < 1e-6,
@@ -1461,7 +1465,7 @@ proc checkHandTurns*(built: Parts) =
   # down round arm under: arm under runs straight (Architect, 2026-10-05 and 2026-10-06,
   # issue #375).  Stated here beside cross-name chain's, so one rule reads for both.
   let phase_paired = phaseChain(PAIRED)
-  for wind in [-1.5, 1.5]:
+  for wind in [-1.5'turns, 1.5'turns]:
     let pair = pairAt(PAIRED, wind, phase_paired)
     var bowed: array[Arm, float]
     for arm in Arm:
@@ -1473,10 +1477,10 @@ proc checkHandTurns*(built: Parts) =
       straight = other(snake)
     doAssert bowed[straight] < MARK_STROKE,
       &"A same-name swan's straight connection is not straight; got " &
-      &"`{decimal(bowed[straight], 1)}` of bow at `{decimal(wind, 1)}` turns."
+      &"`{decimal(bowed[straight], 1)}` of bow at `{decimal(float(wind), 1)}` turns."
     doAssert bowed[snake] > DIAMOND_ROOM / 2,
       &"A same-name swan's snake does not go round anything; got " &
-      &"`{decimal(bowed[snake], 1)}` of bow at `{decimal(wind, 1)}` turns."
+      &"`{decimal(bowed[snake], 1)}` of bow at `{decimal(float(wind), 1)}` turns."
 
   # RULE 35.  `"make it smoother (a simpler curved, right now it looks`
   # `jagged/sharp)."`  Reach is held as points so it can morph, and drawn
@@ -1539,7 +1543,7 @@ proc checkHandTurns*(built: Parts) =
   # `visual representations."`  Nothing is told how far it has wound now, so
   # test is that drawing moves smoothly: no frame of any walk
   # shifts reach further than one step of turn itself would.
-  var jump = 0.0
+  var jump = 0'deg
   for manner in Manner:
     let description = MANNERS[manner]
     for i in 0 ..< CHAIN.len - 1:
@@ -1562,11 +1566,11 @@ proc checkHandTurns*(built: Parts) =
         )
         for k in 0..<spun.high:
           jump = max(jump, abs(spun[k+1] - spun[k]))
-  doAssert jump < HALF / 4,
-    &"A walk's wind jumps between frames; got `{decimal(jump, 0)}` degrees."
+  doAssert jump < 0.25 * HALF,
+    &"A walk's wind jumps between frames; got `{decimal(float(jump), 0)}` degrees."
   told.add &"and the wind is read off the drawing rather than handed to " &
       &"it: through every frame of every walk it never moves more than " &
-      &"{decimal(jump, 0)} degrees at a step, so nothing snaps"
+      &"{decimal(float(jump), 0)} degrees at a step, so nothing snaps"
 
   # RULE 19, RULE 28 and RULE 32.  Which manners of turn walk chain:
   # all of them, now that orbit faces centre and so turns walker
@@ -1583,9 +1587,9 @@ proc checkHandTurns*(built: Parts) =
       put = settled(landed, HAND_TO_HAND, ABOVE_BOTH, default(Modifiers))
       spun = windMeasured(put, HAND_TO_HAND, Arm.Left).spread
     # Half turn of wind, whichever way round it went.
-    doAssert abs(abs(wrap180(spun)) - HALF) < 1e-6,
+    doAssert abs(wrap180(spun)) =~ HALF,
       &"A manner of turn did not wind a half turn; got " &
-      &"`{decimal(spun, 1)}` for `{manner}`."
+      &"`{decimal(float(spun), 1)}` for `{manner}`."
     winders.add description.title.toLowerAscii
   # No count assert: `winders` gains one entry per manner unconditionally, so
   # counting it against `Manner` could never fail.  doAssert in
@@ -1646,7 +1650,7 @@ proc checkHandTurns*(built: Parts) =
           handPose(CHAIN[edge].wind),
           description.who,
           description.about,
-          HALF * windSense(manner),
+          windSense(manner) * HALF,
           on = Anchor.Lead,
         )
         put = walk.poses.mapIt(settled(it, HAND_TO_HAND, ABOVE_BOTH, default(Modifiers)))
@@ -1664,19 +1668,19 @@ proc checkHandTurns*(built: Parts) =
       for i in 0..<put.len:
         var
           routes: array[Arm, seq[Point]]
-          spun: array[Arm, float]
+          spun: array[Arm, Degrees]
         for arm in Arm:
           let
             seen = continuous(put.mapIt(windMeasured(it, HAND_TO_HAND, arm).spread))
             hands = handPoints(put[i])
-          spun[arm] = seen[i] + 360 * CHAIN[edge].wind - seen[0]
+          spun[arm] = seen[i] + degrees(CHAIN[edge].wind) - seen[0]
           routes[arm] = wound(
             hands[Dancer.Lead][arm],
             hands[Dancer.Follow][HAND_TO_HAND[arm].get],
             axisPair(put[i]).across,
-            degToRad(windMeasured(put[i], HAND_TO_HAND, arm).phi),
-            degToRad(spun[arm]),
-            share = windShare(spun[arm] / 360, arm, true),
+            windMeasured(put[i], HAND_TO_HAND, arm).phi,
+            spun[arm],
+            share = windShare(turns(spun[arm]), arm, true),
           )
         # Drawing reads wind off Left connection to say which arm is on
         # top, so check reads it off same one and asks `divesPair` for
@@ -1697,7 +1701,8 @@ proc checkHandTurns*(built: Parts) =
           # And where this reach dives, in same measure: crossings
           # in order, diving arm alternating from first.
           var dips: seq[float]
-          for meeting in divesPair(routes[Arm.Left], routes[Arm.Right], spun[Arm.Left] / 360)[arm]:
+          for meeting in divesPair(routes[Arm.Left], routes[Arm.Right],
+                                   turns(spun[Arm.Left]))[arm]:
             # Where break for that crossing sits, asked of drawing rather
             # than worked out again.  Crossing lying nearer to hand than
             # half its own shadow carries none, since gap would hang off
@@ -1743,7 +1748,7 @@ proc checkHandTurns*(built: Parts) =
           gaps += dips.len
           if i == 0:
             first_cuts[arm] = divesPair(routes[Arm.Left], routes[Arm.Right],
-                                        spun[Arm.Left] / 360)[arm]
+                                        turns(spun[Arm.Left]))[arm]
       # And arm it breaks is arm its still breaks, and as many
       # times -- which is disagreement this rule was given for.
       # Measured as length lost, so break that lands where two
@@ -1785,7 +1790,7 @@ proc checkHandTurns*(built: Parts) =
   # drawn as swan, which is asserted above.
   var
     winding = 0
-    reach = 0.0
+    reach = 0'deg
   for manner in Manner:
     let description = MANNERS[manner]
     var is_winding_at_all = false
@@ -1795,40 +1800,41 @@ proc checkHandTurns*(built: Parts) =
           handPose(CHAIN[edge].wind),
           description.who,
           description.about,
-          HALF * windSense(manner),
+          windSense(manner) * HALF,
           on = Anchor.Lead,
         )
         put = walk.poses.mapIt(settled(it, HAND_TO_HAND, ABOVE_BOTH, default(Modifiers)))
       for arm in Arm:
         let
           seen = continuous(put.mapIt(windMeasured(it, HAND_TO_HAND, arm).spread))
-          spun = seen.mapIt(it + 360 * CHAIN[edge].wind - seen[0])
+          spun = seen.mapIt(it + degrees(CHAIN[edge].wind) - seen[0])
         # Rule itself: nowhere past end of chain, on any frame.
         for i, turned_by in spun:
-          doAssert abs(turned_by) < 360 * abs(STEPS[^1]) + 1e-6,
+          let last = degrees(abs(STEPS[^1]))
+          doAssert abs(turned_by) <= last or abs(turned_by) =~ last,
             &"An animation winds past the end of the chain; got " &
-            &"`{decimal(turned_by / 360, 2)}` turns at frame `{i}` of " &
+            &"`{decimal(float(turns(turned_by)), 2)}` turns at frame `{i}` of " &
             &"`{manner}` edge `{edge}`."
         # And it starts and turns where chain says, so edges are
         # chain: out to next position along, and back as it came.
-        doAssert abs(spun[0] - 360 * CHAIN[edge].wind) < 1e-6 and
-            abs(spun[^1] - 360 * CHAIN[edge].wind) < 1e-6,
+        doAssert spun[0] =~ degrees(CHAIN[edge].wind) and
+            spun[^1] =~ degrees(CHAIN[edge].wind),
           &"An edge does not start and end on its own position; got " &
-          &"`{decimal(spun[0] / 360, 2)}` to `{decimal(spun[^1] / 360, 2)}` in " &
+          &"`{decimal(float(turns(spun[0])), 2)}` to `{decimal(float(turns(spun[^1])), 2)}` in " &
           &"`{manner}` edge `{edge}`."
         let far = spun[spun.mapIt(abs(it)).maxIndex]
-        if abs(abs(far) - abs(360 * CHAIN[edge].wind)) > 1e-6:
+        if not (abs(far) =~ abs(degrees(CHAIN[edge].wind))):
           is_winding_at_all = true
-          doAssert abs(far - 360 * CHAIN[edge+1].wind) < 1e-6,
+          doAssert far =~ degrees(CHAIN[edge+1].wind),
             &"An edge turns away from the next position instead of " &
-            &"towards it; got `{decimal(far / 360, 2)}` for " &
+            &"towards it; got `{decimal(float(turns(far)), 2)}` for " &
             &"`{CHAIN[edge + 1].name}` in `{manner}` edge `{edge}`."
         reach = max(reach, abs(far))
       # And it really travels, or sense that was measured for it has
       # quietly frozen it in place.
       doAssert walk.poses.anyIt(
         it.place[Dancer.Follow] != walk.poses[0].place[Dancer.Follow] or
-        it.facing[Dancer.Follow] != walk.poses[0].facing[Dancer.Follow],
+        not (it.facing[Dancer.Follow] =~ walk.poses[0].facing[Dancer.Follow]),
       ),
         &"A transition does not move at all; got `{manner}` edge `{edge}`."
     if is_winding_at_all:
@@ -1836,10 +1842,10 @@ proc checkHandTurns*(built: Parts) =
   told.add &"the chain has ends and they hold: {winding} of " &
       &"{Manner.toSeq.len} manners wind, every edge rocks out to the next " &
       &"position along and back, and nothing anywhere is drawn past " &
-      &"{decimal(reach / 360, 2)} of a turn -- the swans, which are the ends"
+      &"{decimal(float(turns(reach)), 2)} of a turn -- the swans, which are the ends"
   told.add &"and the two patterns are one chain read half a turn apart: " &
       &"hand to hand runs parallel with the partners facing one another, " &
-      &"measured at a phase of {decimal(HAND_PHASE, 2)} of a turn, and its " &
+      &"measured at a phase of {decimal(float(HAND_PHASE), 2)} of a turn, and its " &
       &"{CHAIN.len} positions step by halves from there to a turn and a half " &
       &"each way, where one connection runs straight to within " &
       &"{decimal(flattest, 2)} and the other snakes {decimal(snakiest, 0)} round it"

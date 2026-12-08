@@ -1,8 +1,5 @@
 # How to work in this project
 
-Version 8. This file distils the charter of `mraxilus/delegations` as of 2026-12-05, for one
-delegate who works alone in one repository.
-
 You are the one delegate of this project. A model writes every line here, under the direction
 of the Architect. The Architect decides each design, reads the work and merges it, and writes no
 code. You own the code, the tests, the record and the queue, and you answer for the progress of
@@ -17,15 +14,13 @@ First read Claims and evidence (Article XII). It says how you find out what is t
 write what you found. Read every other rule by it.
 
 Every rule below is a decision already made, so apply it. Where a task forces you to break a
-rule, say so, and write down the cost. Each rule keeps its number from the source charter, as
-(IV.4). A gap in the numbers marks a rule that this file leaves out, folds into another rule, or
-moves to a section of its own. Article XI stands in two sections: The record, and Commits and
-branches.
+rule, say so, and write down the cost. A citation names a rule by its number, as (IV.4).
+Article XI stands in two sections: The record, and Commits and branches.
 
 An example here shows a decision, and `STYLE.md` shows how the language spells it. Where the two
 files disagree, follow this file, and report the disagreement. The one exception is a standard
 formatter that `STYLE.md` names, whose output wins (Article X). Only the Architect changes
-either file, and each change raises the version of that file.
+either file.
 
 ## Precedence
 
@@ -127,18 +122,17 @@ headings and in this order, so that one style file can replace another:
   and messages (IV.4, IV.5), and each other idiom of the language.
 - `## Tests`: the framework, the name of a test file, the stub of a matrix (IX.7), a skip
   (IX.9) and a seed (IX.3).
-- `## Worked example`: a small project that follows each rule of both files, and how it passed
-  each step of the gate.
+- `## Worked example`: a small project that follows each rule of both files, and the commands
+  of the gate that it passes.
 
-A style file opens with its own version line, which names the version of this file that it
-spells. A language with no style file waits for the Architect.
+A language with no style file waits for the Architect.
 
 ## Article I: Code is the reference document
 
 1. Order the files and the definitions for a reader who learns the subject, and not for the
    compiler. Where the language allows a use before its definition, use that form
    (`STYLE.md`, Idioms).
-2. Organise by domain concept (`multivectors`, `grammar`), and never by architectural role
+2. Organise by domain concept (`invoices`, `shipments`), and never by architectural role
    (`ParserManager`). Name machinery that belongs to no concept for what it does, and do not
    export it.
 3. Every module opens with a header. Its first line states the purpose, and opens with a verb as
@@ -204,7 +198,7 @@ spells. A language with no style file waits for the Architect.
    operators in the header. Related glyphs show their relation.
 4. The doc of the symbol says what the operation is and what it is called. The doc of the alias
    says what it means, and when to use it.
-5. A mathematical variable takes the notation of the source, such as 𝐦, where the language can
+5. A mathematical variable takes the notation of the source, such as 𝐱, where the language can
    spell it. At module scope, that notation holds over the case of Article V for an immutable
    global only.
 6. Where the precedence of the language disagrees with the precedence of the notation, document
@@ -248,28 +242,28 @@ spells. A language with no style file waits for the Architect.
    `SCREAMING_SNAKE_CASE`. Keep globals rare, and say why a mutable one exists. Adopt these cases
    even where the community of the language differs, because a mixed scheme destroys the signal.
    A name that the language or a library defines, or calls by its spelling, keeps that spelling.
-2. Compose a name head first, with its qualifiers last, from general to specific: `wedge` and
-   `wedgeAnti`, `norm` and `normBulk`, `parity_a` and `parity_b`. Cut the qualifiers from the
+2. Compose a name head first, with its qualifiers last, from general to specific: `parse` and
+   `parseStrict`, `total` and `totalNet`, `price_a` and `price_b`. Cut the qualifiers from the
    end, and each shorter name still describes the thing. Where both orders pass, the value leads,
-   as `a_flags` and never `flags_a`.
-3. An action is an imperative verb (`constructTable`). A property is the bare noun (`grade`), and
-   never `getGrade`, `computeNorm` or `gradeOf`. One verb names each recurring kind of routine,
+   as `a_items` and never `items_a`.
+3. An action is an imperative verb (`constructTable`). A property is the bare noun (`total`), and
+   never `getTotal`, `computeTotal` or `totalOf`. One verb names each recurring kind of routine,
    and `STYLE.md`, Names, gives the verb of each kind.
 4. A boolean is a proposition or a mode. It opens with `is` for state, `as` for interpretation,
    `should` for policy, `found` for the outcome of a search, and `has` for possession. Pass a
    mode as a named argument. A predicate opens with `is` too.
-5. A lookup table is `lut_<value>_by_<key>`, so `lut_grade_by_basis[b]` reads as the grade of
-   `b`.
+5. A lookup table is `lut_<value>_by_<key>`, so `lut_rate_by_region[r]` reads as the rate of
+   `r`.
 6. Use a single letter only where an equation or a tiny scope of an index gives it meaning.
    Coin no abbreviation, such as `ctx`, `tmp`, `buf` or `cfg`. Only `lut`, `min`, `max`, `src`,
    `prev`, `curr`, and `len` as a local, are exempt, and the Architect alone extends that list.
    The symbols of the source, such as `mu`, and the symbols of units that the glossary names
    are exempt too. A plural holds a collection, and its singular holds one member. A type of a
-   collection takes the plural of its member (`Bases`).
+   collection takes the plural of its member (`Invoices`).
 7. Name each distinction. An axis that code selects at compile time is a closed enumeration. A
-   pair that several types carry is a small generic wrapper, as `Chiral[T]`. An axis that code
+   pair that several types carry is a small generic wrapper, as `Interval[T]`. An axis that code
    walks over is an array that an enumeration indexes.
-8. Name each landmark index as an alias on its type (`Basis.origin`), and never write a bare
+8. Name each landmark index as an alias on its type (`Channel.alpha`), and never write a bare
    index.
 9. Spell out each acronym in a name, except one that the glossary defines or one that a layman
    knows. The acronyms that a layman knows are `3D`, `ID`, `JSON`, `URL`, `UI`, `RGB`, `RGBA`,
@@ -277,7 +271,7 @@ spells. A language with no style file waits for the Architect.
    words in full.
 10. The entry point of a program holds no binding. Code that binds goes in a main routine, and
     the entry point calls it (`STYLE.md`, Names). A global never shares its word with a type
-    (`ALGEBRA_DEFAULT` beside `Algebra`).
+    (`CURRENCY_DEFAULT` beside `Currency`).
 12. A type parameter is one capital letter, the initial of what it ranges over. It is `T` where
     nothing constrains it.
 13. A generic type takes its bare name (`Pool[T]`). It closes with `Of` only where an alias of
@@ -348,7 +342,7 @@ spells. A language with no style file waits for the Architect.
 ## Article IX: Tests replicate the authority
 
 1. Where an authority exists, the suite mirrors it. Name the suites after its chapters, and the
-   tests after its equations or claims (`Equation 2.2-4`). Each assertion carries a trailing
+   tests after its equations or claims (`Equation 3.2`). Each assertion carries a trailing
    comment that cites its equation. Without an authority, name suites and tests by the
    behaviour that they hold.
 2. Test laws, and not examples: antisymmetry, round trips, inverses, ordering, conservation,
@@ -518,7 +512,7 @@ what is, and never narrates what happened. The log of git holds what happened.
 | Author  | <model> |
 | Date    | <YYYY-MM-DD> |
 | Style   | AGENTS.md and STYLE.md, followed. |
-| Rules   | <versions of AGENTS.md and STYLE.md that the project was checked against> |
+| Rules   | <last commit that changed AGENTS.md or STYLE.md, checked against the project> |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 ```
 
@@ -528,7 +522,7 @@ what is, and never narrates what happened. The log of git holds what happened.
   rejected and what it costs. Keep each constant with its reason.
 - Mark each claim verified or assumed, and say how. A claim that a test repeats cites that test,
   after `Verified by`, by the name of its file. A claim verified in another way names its tool
-  and its date, as "Verified by hand in Firefox 141, 2026-09-06".
+  and its date, as `Verified by hand in <tool> <version>, <date>`.
 - A cost is a pair of measurements, on a named machine, with its method. Where you did not
   measure, write "unmeasured".
 - Never write a count of files, suites or checks as a number in prose. Name the command that
@@ -539,8 +533,8 @@ what is, and never narrates what happened. The log of git holds what happened.
 - Prune, never narrate. Where a design changes, rewrite its section, and delete the old account.
   `## Open questions` is the last section, and holds only what is still open. Split a section
   that grows past 200 lines into the two subjects that it grew into.
-- Where either file changes its version, check the project against each changed rule. Then
-  move the row `Rules`.
+- Where a commit changes either file, check the project against each changed rule. Then set the
+  row `Rules` to that commit.
 
 `GLOSSARY.md` holds the shared language of the project:
 
@@ -687,7 +681,7 @@ code keeps the telegraphic register instead (VI.5).
   how, and what you left undone and why. Do not replay the order of your work.
 - Show each change before and after, as whoever meets it sees it. Where it is visual, give two
   screenshots of the same view, at the same size and with the same data. Join them in one picture,
-  and open each half with its label and its short commit, as `Before, c79b317`. Mark a change yellow
+  and open each half with its label and its short commit, as `Before, a1b2c3d`. Mark a change yellow
   on both halves, a deletion red on the before half, and an addition green on the after half. A
   change holds the same place in both halves in another form. A thing that only moved takes no box,
   and a list in a new order is a change. A view that did not exist takes its after half alone, and
@@ -703,13 +697,13 @@ code keeps the telegraphic register instead (VI.5).
 Ask each question for the Architect as a decision, numbered from `D1`:
 
 ```md
-**D1.** Keep the names `rga4d` and `cga5d` in the tests?
+**D1.** Keep the names `accrual` and `prepayment` in the tests?
 - Class: blocks this delegate
 - Options:
   - **a. Keep:** the tests stay as they are, and the glossary gains two names.
   - **b. Rename:** twelve suites change.
 - Recommends: **a**, because both names are the names of the authority.
-- Delay costs: the gap list waits.
+- Delay costs: the next suite waits.
 ```
 
 - The class is `blocks this delegate`, `has a workaround: <the workaround>`, or `fact`. A

@@ -33,7 +33,7 @@ const
 type
   Body* = tuple  ## Define one dancer, as routing sees them.
     centre: Point
-    facing: float
+    facing: Degrees
   WayRound* = tuple  ## Define how reach sets off round each body: one side or
                     ##   other.
     a, b: float
@@ -80,7 +80,7 @@ const
   BAND_STEPS = 120  ## Count points along reach relaxed past marks, before it.
 
 const
-  SWAN_FROM = 1.0  ## Set turns of wind past which pair stops sharing its
+  SWAN_FROM = 1'turns  ## Set wind past which pair stops sharing its
                       ##   swing evenly between two connections.
   SWAN_EASE = 7.0  ## Set how quickly it hands over, as power of way
                       ##   through.
@@ -134,10 +134,10 @@ const
 
 #[ Swan Hand-Over ]#
 
-func overArm*(turns: float): Arm =
+func overArm*(turns: Turns): Arm =
   ## Get which of lead's arms wound pair keeps on top at first
   ##   crossing, from sign of wind (rules 27, 29).
-  if turns >= 0: Arm.Left else: Arm.Right
+  if turns >= 0'turns: Arm.Left else: Arm.Right
 
 
 func isSwanFaceToBack*(holds: Holds): bool =
@@ -148,7 +148,7 @@ func isSwanFaceToBack*(holds: Holds): bool =
   holds[Arm.Left] == some(Arm.Right) and holds[Arm.Right] == some(Arm.Left)
 
 
-func straightArm*(turns: float, is_face_to_back: bool): Arm =
+func straightArm*(turns: Turns, is_face_to_back: bool): Arm =
   ## Get which connection runs straight through middle of swan while
   ##   other snakes round it (rule 31).
   ##   Loop sets which one, and facing at swan sets loop (Architect, 2026-10-06, issue
@@ -161,19 +161,13 @@ func straightArm*(turns: float, is_face_to_back: bool): Arm =
   if is_face_to_back: overArm(turns) else: other(overArm(turns))
 
 
-func wayThrough*(turns: float): float =
+func wayThrough*(turns: Turns): float =
   ## Measure how far pair is from whole turn to turn and half: nought at
   ##   one, one at other, so nothing below whole turn is touched.
-  clamp((abs(turns) - SWAN_FROM) / 0.5, 0.0, 1.0)
+  clamp((abs(turns) - SWAN_FROM) / 0.5'turns, 0.0, 1.0)
 
 
-func swanning*(turns: float): float =
-  ## Measure how far pair is through hand-over to swan: none up to
-  ##   whole turn, all of it at one and one-half turns (rule 31).
-  pow(wayThrough(turns), SWAN_EASE)
-
-
-func windShare*(turns: float, arm: Arm, is_face_to_back: bool): float =
+func windShare*(turns: Turns, arm: Arm, is_face_to_back: bool): float =
   ## Measure how much of wound pair's swing this connection carries
   ##   (rule 31).
   ##   Evenly to whole turn, so frame, cross and diamond are drawn
@@ -217,13 +211,13 @@ const
   BOW_TRIES = 12  ## Count tries before hull is kept after all.
 
 const
-  BEND_MIN = 12.0  ## Set degrees turn must add up to before it is bend.
+  BEND_MIN = 12'deg  ## Set angle turn must add up to before it is bend.
     ##   Under this is wander of curve drawn as `ROUTE_COUNT` straight bits,
     ##     which nobody reads as change of direction.
   BEND_COST* = 14.0  ## Set line second bend must save to be worth making.
     ##   About width of hand mark: turn reader has to follow should
     ##     buy at least as much as thing it is going round.
-  SHARP_MAX* = 15.0  ## Set degrees at one corner past which bend is break.
+  SHARP_MAX* = 15'deg  ## Set angle at one corner past which bend is break.
     ##   Curve sampled at `ROUTE_COUNT` turns few degrees per corner however far
     ##     round it goes, so anything this sharp is change of direction made
     ##     at one point -- which is what rule 24 rules out.
@@ -265,17 +259,17 @@ func taut*(ends: Ends, way: WayRound): Option[tuple[points: seq[Point], length: 
       is_hitting_b = isSegmentHitting(free_a, free_b, ends.body_b)
     if not is_hitting_a and not is_hitting_b:
       let
-        step = degToRad(RIM_STEP) * BODY_RADIUS
+        step = radians(RIM_STEP) * BODY_RADIUS
         length = step * float(arc_a.len + arc_b.len - 2) + distance(free_a, free_b)
       var points = arc_a
       for i in countdown(arc_b.high, 0):
         points.add arc_b[i]
       return some (points, length)
     if is_hitting_a:
-      bearing_a += way.a * RIM_STEP
+      bearing_a = bearing_a + way.a * RIM_STEP
       arc_a.add outlinePoint(ends.body_a.centre, ends.body_a.facing, bearing_a)
     if is_hitting_b:
-      bearing_b += way.b * RIM_STEP
+      bearing_b = bearing_b + way.b * RIM_STEP
       arc_b.add outlinePoint(ends.body_b.centre, ends.body_b.facing, bearing_b)
   none(tuple[points: seq[Point], length: float])
 
@@ -345,9 +339,9 @@ func front*(hand: Point, body: Body): Option[float] =
   ##     is more frontward than other -- typed absence, not zero
   ##     caller must know to test for.
   let offset = wrap180(bearing(hand.x - body.centre.x, hand.y - body.centre.y) - body.facing)
-  if abs(offset) < 1e-9 or abs(abs(offset) - 180) < 1e-9:
+  if offset =~ 0'deg or abs(offset) =~ 180'deg:
     return none(float)
-  some(if offset > 0: -1.0 else: 1.0)
+  some(if offset > 0'deg: -1.0 else: 1.0)
 
 
 func wayFor*(ends: Ends, level: Option[Level], modifier: Option[Modifier]):
@@ -369,7 +363,7 @@ func wayFor*(ends: Ends, level: Option[Level], modifier: Option[Modifier]):
     some (-sides.a.get, -sides.b.get)
 
 
-func wrapArc*(ends: Ends, way: WayRound): Option[tuple[a, b: float]] =
+func wrapArc*(ends: Ends, way: WayRound): Option[tuple[a, b: Degrees]] =
   ## Measure how far round each body line actually hugs, in degrees.
   ##   `taut` walks these arcs already and throws count away; this keeps
   ##     it, because wrap that does not wrap is not wrap (rule 7) and
@@ -388,14 +382,14 @@ func wrapArc*(ends: Ends, way: WayRound): Option[tuple[a, b: float]] =
     if not is_hitting_a and not is_hitting_b:
       return some (float(steps_a) * RIM_STEP, float(steps_b) * RIM_STEP)
     if is_hitting_a:
-      bearing_a += way.a * RIM_STEP
+      bearing_a = bearing_a + way.a * RIM_STEP
       free_a = outlinePoint(ends.body_a.centre, ends.body_a.facing, bearing_a)
       inc steps_a
     if is_hitting_b:
-      bearing_b += way.b * RIM_STEP
+      bearing_b = bearing_b + way.b * RIM_STEP
       free_b = outlinePoint(ends.body_b.centre, ends.body_b.facing, bearing_b)
       inc steps_b
-  none(tuple[a, b: float])
+  none(tuple[a, b: Degrees])
 
 
 func isWrappingEnough*(ends: Ends, level: Option[Level], modifier: Option[Modifier]): bool =
@@ -405,7 +399,7 @@ func isWrappingEnough*(ends: Ends, level: Option[Level], modifier: Option[Modifi
   if asked.isNone:
     return false
   let arcs = wrapArc(ends, asked.get)
-  arcs.isSome and max(arcs.get.a, arcs.get.b) >= float(WRAP_MIN)
+  arcs.isSome and max(arcs.get.a, arcs.get.b) >= WRAP_MIN
 
 
 func straightReach*(a, b: Point): seq[Point] =
@@ -470,8 +464,8 @@ func bendsIn*(points: seq[Point]): int =
   ##     same arc would be counted again and again.
   var
     way = 0.0
-    turned = 0.0
-    against = 0.0
+    turned = 0'deg
+    against = 0'deg
     is_counted = false
   for i in 1..<points.high:
     let
@@ -479,21 +473,21 @@ func bendsIn*(points: seq[Point]): int =
       away = (x: points[i+1].x - points[i].x, y: points[i+1].y - points[i].y)
       cross = into.x * away.y - into.y * away.x
       dot = into.x * away.x + into.y * away.y
-      corner = radToDeg(arctan2(cross, dot))
-    if corner == 0:
+      corner = fromRadians(arctan2(cross, dot))
+    if corner =~ 0'deg:
       continue
     if way == 0:
-      way = float(sgn(corner))
-    if float(sgn(corner)) == way:
-      turned += abs(corner)
-      against = 0.0
+      way = float(sgn(float(corner)))
+    if float(sgn(float(corner))) == way:
+      turned = turned + abs(corner)
+      against = 0'deg
     else:
-      against += abs(corner)
+      against = against + abs(corner)
       if against < BEND_MIN:
         continue
       way = -way
       turned = against
-      against = 0.0
+      against = 0'deg
       is_counted = false
     if not is_counted and turned >= BEND_MIN:
       inc result
@@ -501,7 +495,7 @@ func bendsIn*(points: seq[Point]): int =
   result
 
 
-func sharpestIn*(points: seq[Point]): float =
+func sharpestIn*(points: seq[Point]): Degrees =
   ## Measure worst break in drawn line: most it turns at any one
   ##   of its corners (rule 24).
   ##   Curve drawn as `ROUTE_COUNT` straight bits turns slightly at every one
@@ -513,7 +507,7 @@ func sharpestIn*(points: seq[Point]): float =
       away = (x: points[i+1].x - points[i].x, y: points[i+1].y - points[i].y)
       cross = into.x * away.y - into.y * away.x
       dot = into.x * away.x + into.y * away.y
-    result = max(result, abs(radToDeg(arctan2(cross, dot))))
+    result = max(result, abs(fromRadians(arctan2(cross, dot))))
 
 
 func crestReach*(points: seq[Point]): tuple[at, offset: float] =
@@ -757,7 +751,7 @@ const SIDES* = [0.0, 1.0, -1.0]
 #[ Winding And Crossings ]#
 
 func wound*(
-  a, b: Point; across: Point; phi_a, sweep: float; radius = BODY_RADIUS; share = 1.0
+  a, b: Point; across: Point; start, swept: Degrees; radius = BODY_RADIUS; share = 1.0
 ): seq[Point] =
   ## Route one reach of wound pair: shadow wound arm casts from
   ##   above (rules 27 and 28).
@@ -783,14 +777,15 @@ func wound*(
   ##     straight connection swan is built round.
   var points: seq[Point]
   let
+    (phi_a, sweep) = (radians(start), radians(swept))
     swing = radius * share
     offset_a = swing * sin(phi_a)
     offset_b = swing * sin(phi_a + sweep)
     # Wound strands pull in on each other where they are wound, and are
     # held apart only where they are held: at hands.
-    turns = sweep / (2 * PI)
-    nip = WIND_NIP * min(abs(turns), 1.0) +
-        WIND_NIP_MORE * wayThrough(turns)
+    wind = turns(swept)
+    nip = WIND_NIP * min(abs(wind) / 1'turns, 1.0) +
+        WIND_NIP_MORE * wayThrough(wind)
   for step in 0..BAND_STEPS:
     let
       t = float(step) / float(BAND_STEPS)

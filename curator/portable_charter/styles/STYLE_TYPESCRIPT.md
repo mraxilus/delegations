@@ -1,8 +1,7 @@
 # TypeScript style
 
-Version 2. This file spells version 8 of `AGENTS.md` in TypeScript. Each rule below names the
-decision of `AGENTS.md` that it spells, as (VI.9). Copy this file into a project as `STYLE.md`,
-beside `AGENTS.md`.
+This file spells each decision of `AGENTS.md` in TypeScript. Each rule below names the decision
+that it spells, as (VI.9).
 
 ## Language and toolchain
 
@@ -63,9 +62,9 @@ beside `AGENTS.md`.
   - `to<Target>`: a change of representation, with its subject first.
 - A boolean opens with `is_`, `as_`, `should_`, `found_` or `has_`, since a local is in snake
   case (V.4). A mode is a field of an object of options, which each call names
-  (`{ as_weight: true }`). A predicate is `is…`, since it is a callable.
+  (`{ as_net: true }`). A predicate is `is…`, since it is a callable.
 - JavaScript reads each Unicode letter of a name as written, so a variable that an equation names
-  takes its glyph, as `𝐦` (III.5). TypeScript overloads no operator, so each operator of the
+  takes its glyph, as `𝐱` (III.5). TypeScript overloads no operator, so each operator of the
   notation is its named method, and the header table maps each glyph to it (III.1, III.2).
 - The entry block of a program is `if (import.meta.main) {`, at the end of the module that
   defines `main`. It holds no binding, and calls `main()` (V.10).
@@ -89,10 +88,10 @@ beside `AGENTS.md`.
   (VIII.3):
 
   ```ts
-  // TODO: Cache unitized forms by revision, not once per draw.
-  //   Expected: draw loop skips one division per object (unmeasured).
+  // TODO: Cache totals by revision, not once per report.
+  //   Expected: report loop skips one sum per invoice (unmeasured).
   //   Cost: one more cache that each restore must invalidate (II.6).
-  //   Evidence needed: frame time before and after, on largest scene.
+  //   Evidence needed: report time before and after, on largest batch.
   ```
 
 ## Form
@@ -197,11 +196,8 @@ beside `AGENTS.md`.
 
 ## Worked example
 
-This project follows each rule of form of `AGENTS.md` and of this file. The repository that holds
-this file admits TypeScript only where JavaScript is forced, so the example was checked in a copy
-outside it, on 2026-12-05. That check used Node 22.23.5, npm 10.9.9 and TypeScript 7.0.2. The
-cache of npm held each package, `node_modules/` did not exist, and the network was refused. Each
-command below then passed:
+The example below follows each rule of form of `AGENTS.md` and of this file. With each package
+in the cache of npm, and with no network, each command below passes:
 
 ```sh
 npm ci --offline
@@ -220,7 +216,7 @@ Copy its shape, and not its domain. Beside the files below, `.gitignore` holds `
   "version": "0.1.0",
   "description": "Advance steps around a ring of a fixed count of steps.",
   "private": true,
-  "license": "LicenseRef-Prosperity-3.0.0",
+  "license": "LicenseRef-Proprietary",
   "type": "module",
   "engines": {
     "node": "22.23.5",
