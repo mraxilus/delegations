@@ -483,7 +483,7 @@ func add*(tally: var Tally, other: Tally) =
 
 func keyCall*(claim: Claim): string =
   ## Read key of call of claim: its delegate and id of call, so rows of delegate and of resolver
-  ##   give one call.
+  ##   give one call; `claims_prior.nim` reaches it, as its roll keeps each call whole.
   claim.delegate & SEPARATOR_KEY & claim.call
 
 
@@ -753,12 +753,6 @@ func linesBase*(tallies: openArray[Tally]): seq[string] =
   heads.add HEAD_DOUBTED
   heads.add HEADS_BASE
   @[LINE_LEGEND] & linesMarkdown(heads, rows)
-
-
-func linesBase*(claims: openArray[Claim], tallies: openArray[Tally] = []): seq[string] =
-  ## Format lines of table of base rates of claims of one log, each call marked (`talliesMarked`),
-  ##   and of tallies.
-  (claims.talliesMarked & @tallies).linesBase
 
 
 func percentile(sorted: openArray[float], fraction: float): float =

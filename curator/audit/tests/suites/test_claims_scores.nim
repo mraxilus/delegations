@@ -53,6 +53,11 @@ func initClaimCall(call: string; confidence: float; state: State; delegate = "d"
   (result.delegate, result.call) = (delegate, call)
 
 
+func linesBase(claims: openArray[Claim]): seq[string] =
+  ## Format table of base rates of claims of one log, each call marked as `ratesTree` marks it.
+  claims.talliesMarked.linesBase
+
+
 func initNumber(
   text: string; low, median, high, outcome: float; state = State.Hit; confidence = 0.8
 ): Claim =
