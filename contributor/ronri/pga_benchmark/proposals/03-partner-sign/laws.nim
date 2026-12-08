@@ -34,7 +34,7 @@ import std/[macros, math, random, strformat, strutils]
 import pga
 
 
-const  #  Fix samples each law checks and seed that draws them, then types typed laws hold.
+const  #  Fix samples each law checks and seed that draws them, then types and counts laws hold.
   SAMPLES = 256  ## Count seeded samples each law is checked on, at each grade and type.
   SEED = 0  ## Fix seed of sample generator, so every run checks same samples.
   NAMES_GRADES_SEVERAL = ["MultivectorEven", "MultivectorOdd", "MultivectorScalars"]
@@ -45,6 +45,11 @@ const  #  Fix samples each law checks and seed that draws them, then types typed
     var names: seq[string]
     for grade in Grade.low..Grade.high: names.add "Multivector" & $int(grade)
     names
+
+  COUNT_TYPES_FORMS = NAMES_GRADE_SINGLE.len + NAMES_GRADES_SEVERAL.len
+    ## Count types typed laws hold: each type of one grade, then each of several grades.
+  COUNT_TYPES_MIXED = NAMES_GRADES_SEVERAL.len + 1
+    ## Count types stop and run laws hold: each type of several grades, then whole multivector.
 
 
 proc sample(grade: Grade): Multivector =
@@ -96,10 +101,6 @@ func grades(a: Bases): seq[Grade] =
       if basis.grade == grade:
         result.add grade
         break
-
-
-const COUNT_TYPES_STOPPED = NAMES_GRADES_SEVERAL.len + 1
-  ## Count types stop and run laws hold: each type of several grades, then whole multivector.
 
 
 proc messageStop[B: static Bases](m: MultivectorOf[B]): string =
@@ -186,19 +187,19 @@ proc main(): int =
       let m = sample(grade)
       doAssert ⊛m =~ ((sign * ⊡(☆m)) ∨ ⊟m),
         &"Partner must equal its definition; got `{⊛m}` for `{m}`."
-  var held_forms, held_stopped = 0
+  var held_forms, held_mixed = 0
   holdForms(held_forms)
-  doAssert held_forms == NAMES_GRADE_SINGLE.len + NAMES_GRADES_SEVERAL.len,
+  doAssert held_forms == COUNT_TYPES_FORMS,
     &"Typed laws must hold at each named type; got `{held_forms}` types."
   when compileOption("assertions"):
-    holdStops(held_stopped)
-    echo "partner-sign: typed forms hold at ", held_forms, " types, stops at ", held_stopped
+    holdStops(held_mixed)
+    echo "partner-sign: typed forms hold at ", held_forms, " types, stops at ", held_mixed
   else:
-    holdRuns(held_stopped)
+    holdRuns(held_mixed)
     echo "partner-sign: typed forms hold at ", held_forms, " types, runs with no check at ",
-      held_stopped
-  doAssert held_stopped == COUNT_TYPES_STOPPED,
-    &"Mixed-grade laws must hold at each type of several grades; got `{held_stopped}` types."
+      held_mixed
+  doAssert held_mixed == COUNT_TYPES_MIXED,
+    &"Mixed-grade laws must hold at each type of several grades; got `{held_mixed}` types."
   echo "partner-sign: laws hold at ", DIMENSIONS, "D, conformal ", IS_CONFORMAL
   0
 
