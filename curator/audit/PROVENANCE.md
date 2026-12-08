@@ -2330,7 +2330,7 @@ bracket joined to each member. A comment, a string outside such a statement, and
 a long string name nothing.
 
 - Rejected: the tokens of knoller, which took about eight times as long as the read by line. Both
-  read each Nim file of `eace8f13c`, timed with Nim 2.4.0 on 2026-11-16.
+  read each Nim file of `eace8f13c` on the container of Figures, with Nim 2.4.0, on 2026-11-16.
 - Cost: a block comment, and `"""` inside a string of one line, mislead the reader. A path that a
   macro builds names nothing.
 - Verified by `suites/test_imports.nim`, for each form of statement, and each text that names none.
@@ -4505,7 +4505,7 @@ as a new one, as D4 a rules.
   the cutoff on, of no key, of no real day, or of a prefix for an open study.
 - Each row of a call stays where one row of that call stays, by delegate and id of call. So each
   tally keeps the mark of its doubted claim (Scores of claims, #1191). Cost: a claim that waits
-  holds each row of its call. At `1554d7e4d`, no call spans two days, so no cutoff splits one.
+  holds each row of its call. No call of `1554d7e4d` spans two days or two logs, so none splits.
 - The cutoff is the first day of the month that holds the day 30 days before the latest day of the
   log. So each row of the last 30 to 60 days stays. The prior names no field of a branch, and its
   keys, tallies and partials are canonical. So two rolls of one set of rows write one line.
@@ -4577,15 +4577,16 @@ map that corrects each level stated, as it hides the bias. Cost: a delegate can 
 its row, which only the baseline score charges. Verified by `suites/test_claims_scores.nim`, and by
 `suites/test_hooks.nim` for the lines of `start`.
 
-- The column `doubted` holds the one lowest figure of each call, by whole percent on its side. That
-  call holds two judgements or more that take a baseline score, as D1 d of #1191 rules (comment
-  7517679076). No level of `start` counts it, so each arrow reads the other claims alone, and the
-  verb keeps it in its level. A tie at the lowest figure gives none.
-- At `1554d7e4d`, level 51% to 60% of `reviewer` held 89 doubted claims, at 72% for a stated 56%,
-  and 71 others, at 56% for 58%. So its `↑` came from the doubted claims alone.
-- Each log marks its own rows, as the roll does, and no call of `1554d7e4d` spans two logs.
-- Cost: the rank stands in for the doubt that a delegate names. Level 51% to 60% of `reviewer`
-  falls from 160 claims to 71, so its band is wider.
+- The column `doubted` holds the claim of the one lowest figure of each call, by whole percent on
+  its side. That call holds two judgements or more that held or missed, as D1 d of #1191 rules
+  (comment 7517679076). No level of `start` counts it, so each arrow reads the other claims alone,
+  and the verb keeps it in its level. A tie at the lowest figure gives none.
+- At `1554d7e4d`, level 51% to 60% of `reviewer` mixed two groups, and only its 89 doubted claims
+  gave its `↑`. They held 72% at a stated 56%, and its 71 other claims held 56% at 58%.
+- Each log marks its own rows, as the roll does, and rows that mark one claim rank as that claim.
+  A claim that waits takes no rank until it settles, so the mark of its call can move then.
+- Cost: the rank stands in for the doubt that a delegate names. Each level holds fewer claims, so
+  its band is wider: 71, down from 160, at 51% to 60% of `reviewer`.
 
 **`start` and `koch figures` print the spread of each kind after its base rates (#1179).** It gives
 the 5th, 50th and 95th percentiles of the tokens, cost and time of past calls of the kind. A
@@ -4597,7 +4598,7 @@ time is the result of its number of time. A cell under 3 calls takes `-`.
 - The percentile runs straight between the two nearest ranks (Hyndman and Fan 1996, definition 7).
 - The spread reads the rows alone, since a tally of a prior keeps no figure of a call.
 - Cost: `start` and the verb read the logs twice. Over the logs of `b6cb01867`, the rates took
-  91 ms, and 101 ms with the column `doubted`, and the spread 63 ms. Each is the median of nine
+  94 ms, and 105 ms with the column `doubted`, and the spread 65 ms. Each is the median of nine
   alternated runs of nine reads in a debug build, Nim 2.4.2, four-core Xeon at 2.30 GHz, 2026-12-08.
 - Rejected: the 50th of each estimate, which states what was predicted, and not what was used.
 - Verified by `suites/test_claims_scores.nim`.
@@ -4994,7 +4995,6 @@ Verified on 2026-12-05: `gh issue list` returns 403, as the harness closes Graph
   as words that a name may take (`exemptions`), so it acts as a rule of content. Neither the stamp
   nor drift reads it, so a standard that `main` drops reaches no older branch before the merge.
 - Whether the column `doubted` closes the gap of the doubted claims (#1191). From 2026-11-30 to
-  `1554d7e4d`, 70 held 74% at a stated 60%, +0.65 in log odds, by the method of comment 7506619948.
-  Once 70 stand after the merge of the column, a gap of +0.4 or more proves D1 d wrong, and option
-  `c` comes back. A gap of +0.33 or less shows that it closed half the gap at least. Between the
-  two, the test waits for 70 more, and a check-in of the curator runs it.
+  `1554d7e4d`, 70 held 74% at a stated 60%, +0.65 in log odds (method of comment 7506619948). Once
+  70 stand after the merge, a gap of +0.4 or more proves D1 d wrong, and option `c` comes back. A
+  gap of +0.33 or less closes half the gap. Else a check-in of the curator waits for 70 more.
