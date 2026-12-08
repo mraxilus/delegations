@@ -3888,18 +3888,18 @@ refuses work before the context, a state before the summary, and a block with no
   brief until the Architect trials the coordinator. No check refuses an extra line above the
   rule line, so reading holds this rule. Verified by hand through the built hook, 2026-11-14: a
   sign-off with a brief line under its role line passes.
-- Decisions take numbers one apart, from `D1` or past the last decision of an open pull request
-  (#1240). Each names its class and its place. `**Decisions:** None.` stands alone for none.
+- Decisions take numbers one apart, from `D1` or one past the highest decision of an open pull
+  request (#1240), which reading holds. Each names its class and where its ruling goes. With no
+  decision, the label reads `**Decisions:** None.`, and over its blocks it stands alone.
 - A class is `blocks this delegate`, that class with `and` and the role strings that wait too,
   `has a workaround:` with the workaround, or `fact`.
 - A `fact` offers no option and picks none. Every other decision asks a question that ends with
   `?`. It offers two to four options, each with a label of at most three words, and recommends
   one by its letter. Four is what a decision card holds.
-- The label of an option and the letter of the pick may stand in bold, as the card of #844
-  sets them. The check reads each item of a decision with bold taken out, since bold changes no
-  word that it reads.
+- The label of an option and the letter of the pick may stand in bold, as the card of #844 sets
+  them. The check reads each item with bold taken out, since bold changes no word that it reads.
 - Rejected: a fenced block of YAML, which renders as no table and skips the `english` check.
-- Cost: the check reads shape, never whether a decision or option is honest or a pull request open.
+- Cost: the check reads shape, and never whether a decision says anything or an option is honest.
 - Cost: `stop` cannot tell the coordinator, which holds no branch, from a delegate. Where it
   runs for the coordinator, whose message is the digest, a turn that posted is asked once for a
   sign-off. The second stop passes.
