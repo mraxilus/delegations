@@ -617,9 +617,9 @@ that section. The start hook prints it from `CURATOR.md` for a curator branch, a
 finding, since its delegate would find no list, and nothing else would see it. `SECTIONS_PROCESS`
 names that heading in `CONTRIBUTOR.md` alone, because it lists rules documents only.
 
-- The start hook prints no section of `COORDINATOR.md`. The coordinator holds no branch, so it
-  gets no reading order of its own until its trial, as the Architect ruled on #891. The entry
-  file still sends it to that section, so the check holds the heading there too.
+- The start hook prints no section of `COORDINATOR.md`. The coordinator holds no branch, so it gets
+  no reading order until its trial, as ruled on #891, or the curator's where detached at `main`. The
+  entry file still sends it to that section, so the check holds the heading there too.
 - Verified by `suites/test_prompts.nim`, for each file of the pinned list of roles. The suite
   also holds a heading cut to `## Read first`, a heading that a fence quotes, and the entry file.
 
@@ -3502,7 +3502,7 @@ heading.
 - `hooks.nim` reads the file of the role (`readPrompt`), since no suite runs `main` of koch.
 - Verified by `suites/test_hooks.nim`, for each arm of the grammar, a role file that lacks the
   heading, and a branch outside the grammar. It holds a checkout detached at `main`, off it, and
-  with no `origin/main`. The suite reads the file of the role over a scratch root, for each role.
+  with no `origin/main`. It reads the role file of a curator, a contributor and a detached checkout.
 
 **A harness without these hooks gets the start context by a command, and reading holds the
 rest.** `AGENTS.md` tells it to run `nim r koch hook start < /dev/null` at each start. That is
