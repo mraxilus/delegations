@@ -6,9 +6,10 @@
 ##   Terminal form, block by block where held: location and rule; summary; source line under
 ##     gutter of its number, then marker under its span; `actual` and `expect` in two columns;
 ##     `help:` line. Blank line stands between two blocks, and between two findings.
-##   Line form: `path:line:column: rule: actual="…" expect="…" message="…" help="…"`, each value
-##     quoted and escaped, so finding takes one line and each value parses back by its key. Help
-##     stands last, so hook and log keep remedy each finding gives (ruling 7197275206 of #1002).
+##   Line form: `path:line:column: rule: actual="…" expect="…" message="…" identity="…" help="…"`,
+##     each value quoted and escaped, so finding takes one line and each value parses back by its
+##     key. Help stands last, so hook and log keep remedy each finding gives (ruling 7197275206 of
+##     #1002).
 ##   Each finding takes one group, by who acts on it (#1127): `auto`, which run of tool fixes;
 ##     `manual`, which person fixes, as its rule has no fix or its fix is refused there; `note`,
 ##     which asks no fix: fence, debug output, or check that could not run. Note prints in both
@@ -51,8 +52,8 @@
 ##     Source that is no file takes its name (`source_name`), which location prints in angle
 ##       brackets, as `<live text>`, line and column after it, as after path; sentence counts it
 ##       as no file.
-##     Identity names finding apart from each other (`identity`), as hash caller gives: line form
-##       prints it after message, terminal form shows none, and short text leaves it out.
+##     Identity tells findings apart (`identity`), as hash caller gives: line form prints it after
+##       message, terminal form shows none, and short text leaves it out.
 ##
 ##   Cost: marker counts each rune as one column, so wide glyph, as of East Asian text or emoji,
 ##     shifts marker right of its span.
@@ -109,8 +110,8 @@ type  #  TODO: Document.
     source*: Option[string]  ## Quote text of line finding names; none where caller read none.
     group*: GroupNotice  ## Name who acts on finding; `note` and `incomplete` follow rule, as mark.
     identity*: string
-      ## Name finding apart from each other, as hash caller gives, so log drops duplicate and
-      ##   page keeps card in place; empty where caller gives none.
+      ## Tell findings apart, as hash caller gives, so log drops duplicate and page keeps card
+      ##   in place; empty where caller gives none.
 
   Span* = object  ## Define span of line of finding beside primary one, as where sentence opened.
     column*: int  ## Locate span by one-based column, in runes; `0` where it names none.
