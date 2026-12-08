@@ -217,8 +217,8 @@ widening costs one finding for every line of prose written between a rewrite and
 that follows it. So a widening is taken while it is cheap.
 
 **A quotation is skipped whole.** Quoted text comes from outside this repository, and a
-delegate may not rewrite it, so a finding on it could never be fixed. A record may quote the
-acknowledgement that a source such as the NASA Exoplanet Archive asks for, which can pass 25 words.
+delegate may not rewrite it, so a finding on it could never be fixed. Such a quote can pass 25
+words, as the acknowledgement that the NASA Exoplanet Archive asks a record to quote word for word.
 
 - Rejected: an allowlist of exact sentences, the grandfathering that curator duty 3 forbids.
 - Cost: the worked example inside the quotation in `GUIDE.md` goes unchecked. It holds by
