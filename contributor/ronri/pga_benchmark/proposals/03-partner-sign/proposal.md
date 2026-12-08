@@ -88,7 +88,12 @@ read, the sign is exact when every term of the operand has the same grade.
 
 ## Open decisions
 
-- Export `partnerContainer` and `partnerMeet`, or keep them private as here.
+None. The Architect ruled on
+[the list of decisions (#921)](https://github.com/mraxilus/delegations/issues/921) that the
+partner checks its grade under assertions alone (D4 a). On
+[this proposal (#1261)](https://github.com/mraxilus/delegations/pull/1261), the Architect ruled
+that `partnerContainer` and `partnerMeet` stay private (#1261D1 a), since no caller reads either
+step alone.
 
 ## Landing
 
