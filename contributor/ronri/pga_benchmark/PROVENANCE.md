@@ -1762,16 +1762,20 @@ homogeneous scalars. A quiet note on the line says that the sum adds a coefficie
 as the Architect ruled on 2026-12-07. Rejected: ⟑√ of the homogeneous sum, since by hand ⟑√(3𝟏 + 𝟙)
 is about 1.755𝟏 + 0.285𝟙 where Table 4.13 gives 2.
 
-Until a delegate reads the pages of 4.43, the root lands on 𝟏, as the Architect ruled on 2026-12-07.
-The [Mathematica package][geometric-algebra] of Lengyel takes the root of the dot product of 𝐮 with
-its conformal conjugate. That conjugate negates each basis element that holds e₅, and keeps the
-rest. The dot product lands on 𝟏, and its root stays there (`ConformalAlgebra3D.wl`, lines 678, 694
-and 703, at `473a801`, read 2026-12-07).
+The root lands on 𝟏, as the Architect ruled on 2026-12-07. The book, read on 2026-12-08, gives that
+root no unit. Its page 197 defines 4.43 as the hypotenuse of a right triangle, whose sides are the
+round bulk norm and the flat weight norm. Tables 4.12 and 4.13 print each norm as a bare value. The
+book writes a unit only for the radius norm, since 𝐮 ∘ 𝐮 = r²𝟙 there (4.45).
+
+So the unit comes from the [Mathematica package][geometric-algebra] of Lengyel. It takes the root of
+the dot product of 𝐮 with its conformal conjugate. That conjugate negates each basis element that
+holds e₅, and keeps the rest. The dot product lands on 𝟏, and its root stays there
+(`ConformalAlgebra3D.wl`, lines 678, 694 and 703, at `473a801`, read 2026-12-07).
 
 The repository also stores a table in `Conformal-3D-Tables.nb`, section Norms. That table prints 𝟏
 on the center norm of each object, and 𝟙 on the radius norm. `CenterNorm` computes that table, so
 both rest on one routine. No test holds the unit, since suite `Wiki: Center norm` holds the
-coefficient alone. Cost: the unit rests on the code of the author, and not on the text of the book.
+coefficient alone. Cost: the unit rests on the code of the author, since the book gives none.
 Rejected: 𝟙, since no source that a delegate read puts the center norm there.
 
 The cocarrier as the carrier of the antidual, (𝐮☆)⊟, has no test yet, so its route stays dashed and
@@ -2077,8 +2081,6 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
   Nimony that wait to be reported.
 - Why the C of `+` of two multivectors at `7ef9f4d` fills its result with zeros, although its
   source carries `noinit`.
-- Whether 4.43 of the book puts the center norm on 𝟏, as the package of Lengyel does. Until a
-  delegate reads those pages, the map keeps 𝟏 as the unit.
 
 [geometric-algebra]: https://github.com/EricLengyel/Geometric-Algebra
 [replications]: https://gitlab.com/mraxilus/replications
