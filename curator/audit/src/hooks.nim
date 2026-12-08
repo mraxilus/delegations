@@ -21,8 +21,9 @@
 ##     symbols, table of waits out of shape, or no median and range of prediction of time of
 ##     background call of turn (#1214);
 ##     `start` prints role, read order, each finding of drift, headings of record branch works
-##     on, and carried list; `prompt` reads each message of Architect; `push` and `msg` serve
-##     git hooks.
+##     on, and carried list, and reads checkout detached at commit of `main` as curator root
+##     (#1246), and rest branch as role of its project (#1248); `prompt` reads each message of
+##     Architect; `push` and `msg` serve git hooks, and `msg` refuses commit where `bash` does.
 ##   Each finding hook names prints in line form of renderer, help last (`toLine`), so reader of
 ##     hook, model or person, gets remedy too (ruling 7197275206 of #1002).
 ##   `path` and `edit` judge file inside repository alone: file outside it reaches no commit,
@@ -55,6 +56,9 @@
 ##     block onto card unchanged. So shape check holds what Architect decides on: state word,
 ##     class and place of each decision, two to four short options, and recommendation naming
 ##     one.
+##   Each decision takes name that holds its home, as `#1138D2`, and `Where:` names that home,
+##     so answer fits one decision (`#1255D3 a` and `#1255D5 a`); home numbers its own decisions,
+##     one past highest it ever held, which reading holds, since hook reads no issue.
 ##   Delegate signs off only when done, blocked or waiting, as Architect set (GUIDE.md, Output
 ##     contract). Turn that ends while work runs closes with working line instead, naming what
 ##     runs, how long each wait takes, and what wakes delegate, so each state word marks stop and
@@ -143,7 +147,8 @@ type  #  TODO: Document.
     rows: seq[Row]  ## List rows under header, separator dropped.
 
   Decision = object  ## Define one decision block of sign-off, as its shape check reads it.
-    number: int  ## Hold `n` of `**D<n>.**`; zero where not digits.
+    home: int  ## Hold number of issue or pull request `#<home>D<n>` names; 0 for bare `D<n>`.
+    number: int  ## Hold `n` of `**#<home>D<n>.**`.
     question: string  ## Hold text after number, on its first line.
     class: string  ## Hold text after `Class:`; empty where block lacks item.
     where: string  ## Hold text after `Where:`; empty where block lacks item.
@@ -395,7 +400,6 @@ const  #  TODO: Document.
   OPTIONS_MAX = 4  ## Bound options decision offers from above, which is what decision card holds.
   WORDS_OPTION = 3  ## Bound words label of option holds.
   BOLD = "**"  ## Open and close bold text.
-  DECISION_OPENING = "**D"  ## Open decision line, before its number.
   DECISION_CLOSING = ".**"  ## Close decision number, before question.
   ITEM_CLASS = "- Class:"  ## Open item naming class of decision.
   ITEM_WHERE = "- Where:"  ## Open item naming issue or pull request where ruling goes.
@@ -921,19 +925,45 @@ func directoryCommand*(command, directory: string): string =
     return
 
 
+func stepLeave(rest: string): string =
+  ## Spell step that leaves rest branch before first work: rename to work branch, or for
+  ##   `curator`, detach at `main` and delete it.
+  ##   Root curator keeps checkout detached at `main` and works in worktrees (CURATOR.md, Branch
+  ##     and commits), so rename never serves it.
+  ##   Git adds no worktree branch `curator/<name>` beside `curator`, so step deletes it; `-d`
+  ##     drops no commit that `main` lacks.
+  if rest == CURATOR: "git switch --detach origin/main && git branch -d curator"
+  else: "git branch -m " & rest & " " & rest & "/<name>"
+
+
+func findingsCommitBranch(branch: string): seq[Finding] =
+  ## Report commit or push on branch that takes none, each with its remedy: `main`, rest branch
+  ##   (`parseBranchRest`), or other branch outside grammar, detached checkout among them.
+  ##   `bash` and `msg` both call it, so harness without hooks of Claude Code holds it too (#1248).
+  if branch.parseBranch.isSome: return
+  let (message, help) =
+    if branch == MAIN:
+      ("Never commit to `main` (AGENTS.md); got `" & branch & "`.", "push to branch inside grammar")
+    elif branch.parseBranchRest.isSome:
+      (
+        "Rest branch takes no commit or push (`/merged`); got `" & branch & "`.",
+        "leave it before first work: `" & branch.stepLeave & "`",
+      )
+    else:
+      (
+        "Commit and push only on branch inside grammar (AGENTS.md); got `" & branch & "`.",
+        "check out branch inside grammar",
+      )
+  @[finding("", 0, Check.MainCommit, message, help = help)]
+
+
 func checkBash*(branch, command: string; is_head_pushed: bool): seq[Finding] =
-  ## Report commit or push on `main` or outside grammar, and rewrite of pushed history.
+  ## Report commit or push on branch that takes none (`findingsCommitBranch`), and rewrite of
+  ##   pushed history.
   for arguments in command.commandsGit:
     if arguments.len == 0: continue
     let sub = arguments[0]
-    if sub in ["commit", "push"] and (branch == MAIN or branch.parseBranch.isNone):
-      result.add finding(
-        "",
-        0,
-        Check.MainCommit,
-        "Never commit to `main` (AGENTS.md); got `" & branch & "`.",
-        help = "push to branch inside grammar",
-      )
+    if sub in ["commit", "push"]: result.add findingsCommitBranch(branch)
     let is_forced = arguments.anyIt(it == "--force" or it == "-f" or it.startsWith("--force-"))
     if sub == "push" and is_forced:
       result.add finding(
@@ -1387,23 +1417,54 @@ func actorRow(cell: string): string =
   if text.len == 0: "" else: text.splitWhitespace[0].strip(chars = {',', ':'})
 
 
+func nameAt(text: string, at: int): tuple[home, number, stop: int] =
+  ## Read name of decision whose text opens at byte `at`, as `#1138D2` or bare `D2`, and index
+  ##   past it; `stop` is `at` where no name opens there. Bare name reads home 0, so check names it.
+  result.stop = at
+  var i = at
+  if i < text.len and text[i] == '#':
+    let (home, after) = text.numberAt(i + 1)
+    if after == i + 1: return
+    (result.home, i) = (home, after)
+  if i >= text.len or text[i] != 'D': return
+  let (number, after) = text.numberAt(i + 1)
+  if after == i + 1: return
+  (result.number, result.stop) = (number, after)
+
+
+func name(d: Decision): string =
+  ## Spell name of decision as delegate writes it, `#<home>D<n>`, or bare `D<n>` it read.
+  (if d.home > 0: "#" & $d.home else: "") & "D" & $d.number
+
+
+func isNamingItem(text: string, number: int): bool =
+  ## Decide whether text names issue or pull request `number`, as `#1255` or link path `/1255`.
+  let digits = $number
+  var at = text.find(digits)
+  while at >= 0:
+    let stop = at + digits.len
+    if at > 0 and text[at-1] in {'#', '/'} and (stop == text.len or text[stop] notin Digits):
+      return true
+    at = text.find(digits, stop)
+
+
 func decisionsIn(lines: openArray[string]): seq[Decision] =
-  ## Read each `**D<n>.**` block of lines, with items under it, in order.
+  ## Read each `**#<home>D<n>.**` block of lines, and bare `**D<n>.**`, with items under it.
   ##   Option is item opening `- <letter>.` below `Options:`, at any indent, so flat list
   ##     reads as nested one does.
   ##   Item is read with bold taken out, since card sets label of each option and letter of
   ##     pick in bold (#844), and bold changes no word that shape check reads.
   for line in lines:
-    let raw = line.strip
-    if raw.startsWith(DECISION_OPENING) and raw.len > DECISION_OPENING.len and
-        raw[DECISION_OPENING.len] in Digits:
-      var close = DECISION_OPENING.len
-      while close < raw.len and raw[close] in Digits: inc close
+    let
+      raw = line.strip
+      opening = if raw.startsWith(BOLD): raw.nameAt(BOLD.len) else: (0, 0, 0)
+    if opening.stop > BOLD.len:
       result.add Decision(
-        number: raw[DECISION_OPENING.len ..< close].parseInt,
+        home: opening.home,
+        number: opening.number,
         question:
-          if raw.continuesWith(DECISION_CLOSING, close):
-            raw[close + DECISION_CLOSING.len .. ^1].strip
+          if raw.continuesWith(DECISION_CLOSING, opening.stop):
+            raw[opening.stop + DECISION_CLOSING.len .. ^1].strip
           else: "",
       )
       continue
@@ -1422,23 +1483,40 @@ func decisionsIn(lines: openArray[string]): seq[Decision] =
       result[^1].options.add (letter: s[2], label: if colon < 0: "" else: item[0 ..< colon].strip)
 
 
-func findingsDecision(d: Decision, at: int): seq[Finding] =
-  ## Report decision block out of shape: number, class, place, options, pick and question.
+func findingsDecision(d: Decision): seq[Finding] =
+  ## Report decision block out of shape: name, class, place, options, pick and question.
+  ##   Name holds home, and `Where:` names that home, so answer fits one decision; fact takes
+  ##     home it concerns too.
   ##   Class `fact` asks nothing, so it offers no option and picks none; every other class
   ##     asks question with two to four options, and names pick among them.
-  let name = "`D" & $d.number & "`"
-  if d.number != at + 1:
+  let quoted = "`" & d.name & "`"
+  if d.home == 0:
     result.add finding(
       "",
       0,
       Check.Decision,
-      "Decisions are numbered from D1 in order; got `D" & $d.number & "`.",
-      expected = some("D" & $(at + 1)),
+      "Decision names its home first, as `#1138D2`; got " & quoted & ".",
+      help = "write number of issue or pull request where its ruling goes before `D`",
+    )
+  if d.number < 1:
+    result.add finding(
+      "",
+      0,
+      Check.Decision,
+      "Each home numbers its decisions from 1; got " & quoted & ".",
     )
   if d.class.len == 0:
-    result.add finding("", 0, Check.Decision, "Decision " & name & " lacks `Class:`.")
+    result.add finding("", 0, Check.Decision, "Decision " & quoted & " lacks `Class:`.")
   if d.where.len == 0:
-    result.add finding("", 0, Check.Decision, "Decision " & name & " lacks `Where:`.")
+    result.add finding("", 0, Check.Decision, "Decision " & quoted & " lacks `Where:`.")
+  elif d.home > 0 and not d.where.isNamingItem(d.home):
+    result.add finding(
+      "",
+      0,
+      Check.Decision,
+      "`Where:` of " & quoted & " names its home `#" & $d.home & "`; got `" &
+        d.where.shortened & "`.",
+    )
   if d.class.startsWith(CLASS_BLOCKS_OTHERS):
     let roles = d.class[CLASS_BLOCKS_OTHERS.len .. ^1].replace(" and ", ",").split(',')
     for r in roles:
@@ -1464,8 +1542,8 @@ func findingsDecision(d: Decision, at: int): seq[Finding] =
         "",
         0,
         Check.Decision,
-        "Decision of class `fact` offers no option; got `" & $d.options.len & "` in `" & name &
-          "`.",
+        "Decision of class `fact` offers no option; got `" & $d.options.len & "` in " & quoted &
+          ".",
       )
     if d.recommends.len > 0:
       result.add finding(
@@ -1480,7 +1558,7 @@ func findingsDecision(d: Decision, at: int): seq[Finding] =
       "",
       0,
       Check.Decision,
-      "Decision " & name & " offers " & $OPTIONS_MIN & " to " & $OPTIONS_MAX & " options; got `" &
+      "Decision " & quoted & " offers " & $OPTIONS_MIN & " to " & $OPTIONS_MAX & " options; got `" &
         $d.options.len & "`.",
     )
   for o in d.options:
@@ -1489,8 +1567,8 @@ func findingsDecision(d: Decision, at: int): seq[Finding] =
         "",
         0,
         Check.Decision,
-        "Option reads `<letter>. <label>: <consequence>`; got `" & o.letter & "` in `" & name &
-          "`.",
+        "Option reads `<letter>. <label>: <consequence>`; got `" & o.letter & "` in " & quoted &
+          ".",
       )
     elif o.label.splitWhitespace.len > WORDS_OPTION:
       result.add finding(
@@ -1505,29 +1583,30 @@ func findingsDecision(d: Decision, at: int): seq[Finding] =
       "",
       0,
       Check.Decision,
-      "Decision " & name & " lacks `Recommends:`.",
+      "Decision " & quoted & " lacks `Recommends:`.",
     )
   elif pick.len != 1 or pick[0] notin d.options.mapIt(it.letter):
     result.add finding(
       "",
       0,
       Check.Decision,
-      "Recommends names letter of one option of " & name & "; got `" & pick & "`.",
+      "Recommends names letter of one option of " & quoted & "; got `" & pick & "`.",
     )
   if not d.question.endsWith("?"):
     result.add finding(
       "",
       0,
       Check.Decision,
-      "Question of " & name & " ends with `?`; got `" & d.question.shortened & "`.",
+      "Question of " & quoted & " ends with `?`; got `" & d.question.shortened & "`.",
     )
 
 
-func numbersDecision(cell: string): seq[int] =
-  ## Read every `D<n>` word of cell as n.
-  for word in cell.split({' ', ',', '.', ';', ':', '(', ')'}):
-    if word.len > 1 and word[0] == 'D' and word[1 .. ^1].allCharsInSet(Digits):
-      result.add word[1 .. ^1].parseInt
+func namesDecision(cell: string): seq[string] =
+  ## Read every word of cell that is name of decision, as `#1138D2`, or bare `D2`.
+  ##   Backticks and brackets part words too, so name in code span or link reads.
+  for word in cell.split({' ', ',', '.', ';', ':', '(', ')', '`', '[', ']'}):
+    let opening = word.nameAt(0)
+    if opening.stop == word.len and word.len > 0: result.add word
 
 
 func toRow(cells: seq[string]): Row =
@@ -1612,7 +1691,7 @@ func linesWork(lines: seq[string], starts: array[Part, int]): seq[string] =
   lines[opening + 1 ..< starts[Part.Summary]]
 
 
-func findingsRows(groups: seq[Group], numbers: openArray[int]): seq[Finding] =
+func findingsRows(groups: seq[Group], names: openArray[string]): seq[Finding] =
   ## Report rows out of shape: cells, state, number, order, evidence, who acts, fold and tag.
   ##   Rows number from 1 across tables, and sort by state inside each table. ⚠️ row opens
   ##     second cell with role that acts, or `outside`, so coordinator sees which delegate
@@ -1710,14 +1789,14 @@ func findingsRows(groups: seq[Group], numbers: openArray[int]): seq[Finding] =
           "Sign-off ⚠️ row opens second cell with role string or `" & OUTSIDE & "`, after any " &
             "carried tag; got `" & actor & "` in row `" & name & "`.",
         )
-      let named = evidence.numbersDecision
-      if marker == MARKER_HOLD and (named.len == 0 or named.anyIt(it notin numbers)):
+      let named = evidence.namesDecision
+      if marker == MARKER_HOLD and (named.len == 0 or named.anyIt(it notin names)):
         result.add finding(
           "",
           0,
           Check.RowsSignoff,
-          "Sign-off ⏸️ row names decision it waits on as `D<n>`; got `" & evidence & "` in row `" &
-            name & "`.",
+          "Sign-off ⏸️ row names decision it waits on by its whole name, as `#1138D2`; got `" &
+            evidence & "` in row `" & name & "`.",
         )
       if marker == MARKER_UNNEEDED:
         inc unneeded
@@ -1786,7 +1865,7 @@ func findingsCarried(groups: seq[Group]): seq[Finding] =
     )
 
 
-func findingsWork(groups: seq[Group], numbers: openArray[int]): seq[Finding] =
+func findingsWork(groups: seq[Group], names: openArray[string]): seq[Finding] =
   ## Report work of sign-off out of shape: its groups, then rows and carried rules of its tables.
   ##   Each pull request takes one group, whose bold line links it and gives its state, and work
   ##     outside one takes last table, once, even where ➖ row is its only row (#844).
@@ -1845,7 +1924,7 @@ func findingsWork(groups: seq[Group], numbers: openArray[int]): seq[Finding] =
       "Sign-off holds table `" & LABEL_OUTSIDE & "` once, even where ➖ row is its only row; " &
         "got `" & $outside & "`.",
     )
-  result.add findingsRows(groups, numbers)
+  result.add findingsRows(groups, names)
   result.add findingsCarried(groups)
 
 
@@ -1916,7 +1995,7 @@ func checkSignoff*(message, branch: string; terms: openArray[string] = []): seq[
   let
     rest_role = Part.Role.rest
     text_role = rest_role.split(',')[0].strip
-    parsed = branch.parseBranch
+    parsed = branch.parseBranchRole
     rest_state = Part.State.rest
     word_state = rest_state.split({',', ' '})[0]
     decisions = decisionsIn(after[starts[Part.Decisions] + 1 ..< starts[Part.Next]])
@@ -1980,8 +2059,17 @@ func checkSignoff*(message, branch: string; terms: openArray[string] = []): seq[
       Check.Signoff,
       "Decisions label stands alone over its blocks; got `" & Part.Decisions.rest.shortened & "`.",
     )
-  for i, d in decisions: result.add findingsDecision(d, i)
-  result.add findingsWork(after.linesWork(starts).groupsIn, decisions.mapIt(it.number))
+  for i, d in decisions:
+    result.add findingsDecision(d)
+    # Name stays one decision across sign-offs, so second block under it is error, not ask.
+    if decisions[0 ..< i].anyIt(it.name == d.name):
+      result.add finding(
+        "",
+        0,
+        Check.Decision,
+        "Each decision block takes name of its own; got `" & d.name & "` twice.",
+      )
+  result.add findingsWork(after.linesWork(starts).groupsIn, decisions.mapIt(it.name))
   var k = starts[Part.Next] + 1
   while k < after.len and after[k].strip.len > 0: inc k
   for line in after[k .. ^1]:
@@ -3729,7 +3817,11 @@ func checkMessage*(
   ##   Earlier subjects give ladder context alone: finding of theirs is `check-commits`' to
   ##     report, and `--amend` keeps old head among them. One earlier finding cancels one same
   ##     finding, so bad subject written again still reports.
+  ##   Commit on branch that takes none fails first, merge too, as `bash` refuses it
+  ##     (`findingsCommitBranch`); its subject then goes unread.
   ##   Cost: under `--amend`, ladder reads old head as commit before new one.
+  result = findingsCommitBranch(branch)
+  if result.len > 0: return
   var
     lines_subject, body: seq[string]
     is_subject_read = false
@@ -3752,36 +3844,87 @@ func checkMessage*(
   result.add checkCommitRecord(subject, staged)
 
 
-func pathRecord*(branch: string): string =
+func parseBranchStart(branch: string; is_detached_main: bool): Option[Branch] =
+  ## Parse branch whose role `start` gives: curator root where checkout is detached at commit of
+  ##   `main`, as root curator keeps it (CURATOR.md, Branch and commits); else branch of grammar,
+  ##   or rest branch (`parseBranchRole`).
+  ##   Cost: coordinator, fresh clone, or rebase stopped at commit of `main` reads as curator
+  ##     root too; role line of `start` sends delegate whose opening prompt names other role to
+  ##     that prompt.
+  ##   Question: may coordinator detached at `main` get read order of curator, which ruling on
+  ##     #891 withholds until trial of coordinator (#1246)?
+  if is_detached_main: some(Branch(role: Role.Curator)) else: branch.parseBranchRole
+
+
+func pathRecord*(branch: string; is_detached_main = false): string =
   ## Read path of record branch works on: its project's, or audit's on curator root branch,
   ##   whose work is checker and charter; empty outside grammar.
-  let parsed = branch.parseBranch
+  ##   Checkout detached at `main` reads as curator root, and rest branch as its role
+  ##     (`parseBranchStart`).
+  let parsed = parseBranchStart(branch, is_detached_main)
   if parsed.isNone: return ""
   case parsed.get.role
   of Role.Curator: DIRECTORY_DRIVER & "/" & FILE_RECORD
   of Role.CuratorProject, Role.Contributor: parsed.get.prefix & FILE_RECORD
 
 
-func pathPrompt*(branch: string): string =
+func pathPrompt*(branch: string; is_detached_main = false): string =
   ## Read path of file of role branch names, whose reading order `start` prints; empty outside
   ##   grammar.
   ##   Curator root and one curator project read CURATOR.md, and contributor CONTRIBUTOR.md.
+  ##   Checkout detached at `main` reads as curator root, and rest branch as its role
+  ##     (`parseBranchStart`).
   ##   Coordinator holds no branch, so it reads as branch outside grammar and gets no reading
-  ##     order until its trial, as Architect ruled on #891.
-  let parsed = branch.parseBranch
+  ##     order until its trial, as Architect ruled on #891; detached at `main`, role line sends
+  ##     it to its own prompt.
+  let parsed = parseBranchStart(branch, is_detached_main)
   if parsed.isNone: return ""
   case parsed.get.role
   of Role.Curator, Role.CuratorProject: "CURATOR.md"
   of Role.Contributor: "CONTRIBUTOR.md"
 
 
-proc readPrompt*(root, branch: string): string =
+proc readPrompt*(root, branch: string; is_detached_main = false): string =
   ## Read text of file of role branch names (`pathPrompt`), as `start` passes it to
   ##   `contextStart`; empty outside grammar, or where root holds no such file.
+  ##   Rest branches and checkout detached at `main` read as in `pathPrompt`.
   ##   Read lives here and not in koch, since no suite runs `main` of koch, and suite reads it
   ##     over scratch root.
-  let path = branch.pathPrompt
+  let path = pathPrompt(branch, is_detached_main)
   if path.len > 0 and fileExists(root / path): readFile(root / path) else: ""
+
+
+proc isDetachedMain*(root: string): bool =
+  ## Decide whether checkout is detached at commit `origin/main` holds, as root curator keeps its
+  ##   primary checkout (CURATOR.md, Branch and commits).
+  ##   Older commit of `main` counts, so checkout stays on it once fetch of `start` moves `main`.
+  ##   Git that fails, or reads either commit as none, decides false, so start keeps warning.
+  try:
+    if fieldsGit(root, ["rev-parse", "--abbrev-ref", "HEAD"])[0].strip != "HEAD": return false
+    discard fieldsGit(root, ["merge-base", "--is-ancestor", "HEAD", "origin/" & MAIN])
+    true
+  except IOError: false
+
+
+proc branchCommitting*(root: string): string =
+  ## Read branch commit of `msg` lands on: branch checked out, else branch that rebase in progress
+  ##   rewrites, as `head-name` of its folder names it; else `HEAD`.
+  ##   Reword of rebase runs `commit-msg` on detached head, so branch of grammar reads as its own
+  ##     and passes, while plain detached checkout stays refused (`findingsCommitBranch`).
+  ##   Git that fails reads as `HEAD`, so commit is refused rather than passed.
+  const prefix_heads = "refs/heads/"  ## Spell prefix git writes before name of branch.
+  try:
+    let branch = fieldsGit(root, ["rev-parse", "--abbrev-ref", "HEAD"])[0].strip
+    if branch != "HEAD": return branch
+    for folder in ["rebase-merge", "rebase-apply"]:
+      let
+        path = fieldsGit(root, ["rev-parse", "--git-path", folder & "/head-name"])[0].strip
+        full = if path.isAbsolute: path else: root / path
+      if not fileExists(full): continue
+      let name = readFile(full).strip
+      return if name.startsWith(prefix_heads): name[prefix_heads.len .. ^1] else: name
+  except IOError: discard
+  "HEAD"
 
 
 func valueMatter(text, key: string): string =
@@ -3832,9 +3975,13 @@ func contextStart*(
   drift: seq[Finding];
   lags: openArray[string] = [];
   rates: openArray[string] = [];
+  is_detached_main = false;
 ): string =
   ## Compose text `start` adds to context: role, read order, grammar warning, drift, commits of
   ##   lock that lag `main`, headings of record, list.
+  ##   Checkout detached at commit of `main` reads as curator root (`parseBranchStart`), so root
+  ##     curator gets its read order at each compaction (#1246); detached elsewhere, it warns.
+  ##   Rest branch reads as its role, with step to leave it (#1248).
   ##   Prompt is text of file `pathPrompt` names; empty outside grammar. Read order is its section
   ##     under `HEADING_READ`, whole, so list lives in file of role alone. Line naming file opens
   ##     it, since item `This file to the end` names no file out of its document.
@@ -3845,18 +3992,29 @@ func contextStart*(
   ##     Toolchain).
   ##   Rates are lines `linesBase` of `claims_scores.nim` renders from logs of claims: past
   ##     figures of each kind, as base rate (GUIDE.md, Prediction, critic and reflection).
-  ##   Record is text of file `pathRecord` names; empty where branch has none yet. Delegate
-  ##     reads its headings, then each section work touches, and Open questions (GUIDE.md); line
-  ##     each heading opens on lets it read that section alone.
-  let parsed = branch.parseBranch
+  ##   Record is text of file `pathRecord` names; empty where branch has none yet, and unread
+  ##     where branch names no record. Delegate reads its headings, then each section work
+  ##     touches, and Open questions (GUIDE.md); line each heading opens on lets it read that
+  ##     section alone.
+  let
+    parsed = parseBranchStart(branch, is_detached_main)
+    path_record = pathRecord(branch, is_detached_main)
   var lines: seq[string]
   if parsed.isNone:
     lines.add "Branch `" & branch & "` is outside grammar; push to `curator/<name>`, " &
       "`curator/<project>/<name>` or `contributor/<domain>/<project>/<name>` (AGENTS.md)."
+  elif is_detached_main:
+    lines.add "Role: " & parsed.get.nameRole & ", on checkout detached at commit of `main`, as " &
+      "root curator keeps it (CURATOR.md, Branch and commits); delegate whose opening prompt " &
+      "names other role follows that prompt."
+  elif branch.parseBranch.isNone:
+    lines.add "Role: " & parsed.get.nameRole & ", on rest branch `" & branch & "`, which takes " &
+      "no work; leave it before first work: `" & branch.stepLeave & "` (`/merged`)."
   else:
     lines.add "Role: " & parsed.get.nameRole & ", on branch `" & branch & "`."
+  if parsed.isSome:
     lines.add ""
-    lines.add "Read first, from `" & branch.pathPrompt & "`:"
+    lines.add "Read first, from `" & pathPrompt(branch, is_detached_main) & "`:"
     lines.add prompt.section(HEADING_READ).strip
     lines.add ""
   if drift.len > 0:
@@ -3870,11 +4028,10 @@ func contextStart*(
     for line in rates: lines.add "  " & line
   lines.add "Turn that pushed or posted ends with `" & HEADING_SIGNOFF & "` once done, " &
     "blocked or waiting, else with line `" & LABEL_WORKING & "` (GUIDE.md, Output contract)."
-  if record.len > 0:
+  if record.len > 0 and path_record.len > 0:
     lines.add ""
-    lines.add "Record `" & branch.pathRecord & "`: read each section that your work touches, " &
-      "and Open questions, from line where its heading opens (GUIDE.md, How to build on a " &
-      "project)."
+    lines.add "Record `" & path_record & "`: read each section that your work touches, and " &
+      "Open questions, from line where its heading opens (GUIDE.md, How to build on a project)."
     var line = 1
     for part in record.sections:
       if part.heading.len > 0: lines.add $line & ": " & part.heading
@@ -3897,10 +4054,21 @@ func wordsPrompt(message: string): seq[string] =
       word = ""
 
 
+func isNamingDecision(word: string): bool =
+  ## Decide whether lowercase word opens with name of decision, as `d2`, `38d2` or `1138d2`.
+  ##   `wordsPrompt` drops `#` of whole name, and letter of ruling may follow glued, as `d1a`.
+  ##   Cost: hash that opens with digits, then `d` and digit, as `1d4e9f0`, names `/rule` too;
+  ##     line is hint and refuses nothing.
+  var at = 0
+  while at < word.len and word[at] in Digits: inc at
+  at + 1 < word.len and word[at] == 'd' and word[at + 1] in Digits
+
+
 func isRuling(words: openArray[string]): bool =
-  ## Decide whether message rules on decision: it names `D<n>`, or is one option letter alone.
+  ## Decide whether message rules on decision: it names one, in any form Architect may type, or
+  ##   is one option letter alone.
   if words.len == 1 and words[0].len == 1 and words[0][0] in LETTERS_OPTION: return true
-  words.anyIt(it.len >= 2 and it[0] == 'd' and it[1] in Digits)
+  words.anyIt(it.isNamingDecision)
 
 
 func contextPrompt*(message: string): string =

@@ -18,6 +18,9 @@
 
 import std/[algorithm, math, strutils]
 
+from ../simulation/vector import SCALE_BODY
+from ../src/dance_ontology/measure import isNoughtSquare
+
 
 const DAB* = 0.04  ## Set longest dab one capsule is painted in, metres: torso in
                   ##   eight, upper arm in six, sphere in one.
@@ -106,7 +109,7 @@ func lightAcross*(fore, axis: Seen): Seen =
   ##     middle.
   ##   Sphere has no axis and takes facing whole.
   let long = axis.x * axis.x + axis.y * axis.y
-  if long < 1e-12: return fore
+  if isNoughtSquare(long, SCALE_BODY * SCALE_BODY): return fore
   let t = (fore.x * axis.x + fore.y * axis.y) / long
   (x: fore.x - axis.x * t, y: fore.y - axis.y * t, depth: fore.depth)
 

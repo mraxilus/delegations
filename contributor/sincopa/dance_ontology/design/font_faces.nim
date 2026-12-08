@@ -70,6 +70,7 @@ const
 func formatDeclared*(file: string): tuple[media, format: string] =
   ## Find media type and CSS format that font face `file` declares, read off its extension.
   ##   Raises for kind no row names, rather than declare bytes browser cannot read.
+  ##   Static check below reads each file of `FONT_FACES` through it, so build fails first.
   for (extension, media, format) in LUT_FORMAT_BY_EXTENSION:
     if file.endsWith(extension):
       return (media, format)
@@ -77,6 +78,12 @@ func formatDeclared*(file: string): tuple[media, format: string] =
     ValueError,
     "Font face file is of no kind page can declare; got `" & file & "`.",
   )
+
+
+# Validate that each font face is of kind page can declare, so build fails and not page.
+static:
+  for (file, _, _, _) in FONT_FACES:
+    discard formatDeclared(file)
 
 
 proc fontFaceStyle*(directory = DIRECTORY_FONTS): string =

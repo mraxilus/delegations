@@ -69,12 +69,27 @@ func pageIndex(name: string): int =
     if PAGES[i].name == name: return i
   raiseAssert "No page of workbench by that name; got `" & name & "`."
 
+
+var PAGES_WRITTEN: array[PAGES.len, string]
+  ## Hold each page of `PAGES` as this run wrote it, empty until first law reads it.
+  ##   Mutable global, so law that reads page builds it where no law of this run has, and runs
+  ##     alone by name with no page of earlier run under it.
+
+
+proc pageWritten(name: string): string =
+  ## Build page `name` once each run, write it, and read back what it wrote.
+  let index = pageIndex(name)
+  if PAGES_WRITTEN[index].len == 0:
+    createDir(OUT)
+    buildPage(index, OUT)
+    PAGES_WRITTEN[index] = readFile(OUT / name)
+  PAGES_WRITTEN[index]
+
+
 template holdPage(name: string) =
   ## Build page `name` of `PAGES`, write it, and hold what it wrote to every gate.
   ##   Template, not routine, so each `check` fails law that holds it.
-  createDir(OUT)
-  buildPage(pageIndex(name), OUT)
-  let written = readFile(OUT / name)
+  let written = pageWritten(name)
   check written.len > 0  # written and read back (IX.5)
   # Every page workbench writes is one project stands behind, so title is work's name, space,
   # then page's own name: no dash, and no mock-up form (Architect, 2026-10-21).
@@ -231,13 +246,13 @@ suite "Internal: Every page this project publishes":
     ## Check viewer, written by its own module rather than by workbench above, so its prose is held
     ##   here to same two bounds as each page of `PAGES` (`plain.WORDS`, `plain.SENTENCES`).
     ##   Read off markup page carries: header and panel (`rig_page.HEAD_BODY`), then cards
-    ##     (`rig_page.cardsBody`), cut from Reference written above and laid beside stills
+    ##     (`rig_page.cardsBody`), cut from Reference this run writes and laid beside stills
     ##     recording keeps.  Wrapper, style sheets and scripts hold no prose.
     ##   Regression of finding E-15 of issue 698, as found on 2026-10-22 in audit of project:
     ##     third paragraph of viewer's header held seven sentences, one of them 26 words long,
     ##     and no law read viewer's prose.
     let written = HEAD_BODY &
-        cardsBody(readFile(OUT / "reference.html"), folded(parseFile(KEPT_RIG)))
+        cardsBody(pageWritten("reference.html"), folded(parseFile(KEPT_RIG)))
     # Bounds below say nothing of markup that holds no paragraph.
     check written.prose.len > 0
     for said in written.longSentences:
@@ -267,7 +282,7 @@ suite "Internal: The rests and the chains, named by model":
     ##   Headings of C, D and G also name facing their chain rests at.
     ##   Red with G headed `Hand-to-hand chain`, name of cross-name hold, as audit of #698
     ##     found it.
-    let page = readFile(OUT / "reference.html")
+    let page = pageWritten("reference.html")
     check page.contains(
       "<h2>C &middot; The cross-name chain, " & facingRest(HAND_TO_HAND).name & " at rest</h2>",
     )
@@ -283,7 +298,7 @@ suite "Internal: The rests and the chains, named by model":
   test "the Reference names every card by its section's letter and two digits":
     ## Name card A01 to G08, so no card reads as decision `D1` of sign-off (Architect,
     ##   2026-10-04).  Red with cards named A1 to G8, read 2026-10-04: 57 of 107 had one digit.
-    let page = readFile(OUT / "reference.html")
+    let page = pageWritten("reference.html")
     var
       names: seq[string]
       at = page.find("<figcaption><code>")

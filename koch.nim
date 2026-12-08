@@ -421,17 +421,21 @@ proc runHook(root, event, input: string): int =
     #   Spread of each kind follows its base rates (#1179).
     let rates = root.ratesTree & root.spreadTree
     # Record branch works on is read where it exists; new project has none until it writes one.
-    #   File of role is read same way, in `readPrompt`, where suite reaches it.
-    let record = branch_root.pathRecord
+    #   File of role is read same way, in `readPrompt`, where suite reaches it. Checkout detached
+    #   at commit of `main` reads as curator root, after fetch above moves `main` on (#1246).
+    let
+      is_detached_main = root.isDetachedMain
+      record = pathRecord(branch_root, is_detached_main)
     echo contextStart(
       branch_root,
-      readPrompt(root, branch_root),
+      readPrompt(root, branch_root, is_detached_main),
       readFile(root / "CONTRIBUTOR.md"),
       "## Carry the unchecked list in the open",
       if record.len > 0 and fileExists(root / record): readFile(root / record) else: "",
       drift,
       notices,
       rates,
+      is_detached_main,
     )
     0
   of "push":
@@ -448,7 +452,8 @@ proc runHook(root, event, input: string): int =
     let
       earlier = subjects(root, getEnv("BASE", "origin/" & MAIN))
       staged = fieldsGit(root, ["diff", "--cached", "-z", "--name-only"])
-    refuse(checkMessage(branch_root, input, earlier, staged), 1)
+    # Branch of commit is one rebase rewrites where head is detached for reword (#1253).
+    refuse(checkMessage(root.branchCommitting, input, earlier, staged), 1)
   else:
     stderr.write "koch hook: unknown event `" & event & "`.\n"
     2

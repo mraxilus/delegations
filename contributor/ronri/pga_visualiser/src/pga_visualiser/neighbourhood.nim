@@ -17,17 +17,17 @@
 
 type  #  Define one star known to carry planets, and one of its planets.
   Neighbour* = object  ## Define one real star known to carry planets.
-    name*: string  ## What archive calls it.
-    parsecs*: float  ## How far it stands from Sol.
-    ascension*: float  ## Its right ascension, in degrees.
-    declination*: float  ## Its declination, in degrees.
-    planets*: int  ## How many entries of `PLANETS` are its own.
-    first*: int  ## Where those entries begin.
+    name*: string  ## Say what archive calls it.
+    parsecs*: float  ## Measure how far it stands from Sol.
+    ascension*: float  ## Give its right ascension, in degrees.
+    declination*: float  ## Give its declination, in degrees.
+    planets*: int  ## Count how many entries of `PLANETS` are its own.
+    first*: int  ## Mark where those entries begin.
 
   NeighbourPlanet* = object  ## Define one real planet.
-    name*: string  ## What archive calls it.
+    name*: string  ## Say what archive calls it.
     axis_semi_major*: float
-      ## Its semi-major axis in astronomical units; `0.0` where none is known.
+      ## Give its semi-major axis in astronomical units; `0.0` where none is known.
 
 
 #!fix off
@@ -694,7 +694,7 @@ const NEIGHBOURS*: array[331, Neighbour] = [
     declination: 6.34990, planets: 1, first: 542),
   Neighbour(name: "HD 64114", parsecs: 31.5262, ascension: 117.98256,
     declination: -11.03372, planets: 1, first: 543),
-] ## Every system, nearest first.
+] ## List every system, nearest first.
 #!fix on
 
 
@@ -1244,5 +1244,5 @@ const PLANETS*: array[544, NeighbourPlanet] = [
   NeighbourPlanet(name: "TOI-6086 b", axis_semi_major: 0.015410),
   NeighbourPlanet(name: "HR 5183 b", axis_semi_major: 18.000000),
   NeighbourPlanet(name: "HD 64114 b", axis_semi_major: 0.246000),
-] ## Every planet, grouped by system that owns it.
+] ## List every planet, grouped by system that owns it.
 #!fix on

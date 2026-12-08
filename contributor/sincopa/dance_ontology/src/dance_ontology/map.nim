@@ -33,6 +33,7 @@ import std/[algorithm, math, options, strutils]
 
 import ./[diagram, frame, motion, transition]
 import ./draw/[style, terms]
+from ./measure import isNought
 
 
 
@@ -311,7 +312,7 @@ func gapAt(start_x, start_y, end_x, end_y: int; bounds: Bounds): Option[(int, in
   for (start, delta, near, far) in [
       (float(start_x), run, float(bounds.x), float(bounds.x + bounds.width)),
       (float(start_y), rise, float(bounds.y), float(bounds.y + bounds.height))]:
-    if abs(delta) < 1e-9:
+    if isNought(delta, length):
       if start < near or start > far:
         return none((int, int))  # runs parallel to bounds and outside it
     else:

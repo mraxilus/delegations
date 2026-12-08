@@ -28,11 +28,11 @@ func spoken(picture: string): string =
 
 func attribute(chunk, name: string): int =
   ## Read one number out of drawn element, for measuring what was drawn.
+  ##   Element that lacks it fails assertion, since every plate this suite reads draws each.
   let
     key = name & "=\""
     at = chunk.find(key)
-  if at < 0:
-    return 0
+  doAssert at >= 0, "Drawn element should carry `" & name & "`; got none in `" & chunk & "`."
   let rest = chunk[at+key.len .. ^1]
   parseInt(rest[0..<rest.find('"')])
 

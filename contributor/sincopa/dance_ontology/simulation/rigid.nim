@@ -35,6 +35,7 @@
 import std/[locks, math, options]
 
 import ./[body, hold, limb, rig, vector]
+from ../src/dance_ontology/measure import `'turns`, `/`, isNought, radians, Turns
 from ./engine import nil
 from ./shoulder import AXES_MEAN, edge, edgeMen, GIVE_EDGE, outside, SPAN_ADULTS, toPolar
 
@@ -961,7 +962,7 @@ proc free*(couple: Couple) =
 
 const
   LIFT = 400.0  ## Set newtons per metre couple carry joined hands toward their band by.
-  RAISE = 0.25  ## Set turns over which hands rise from where they rest to their band.
+  RAISE = 0.25'turns  ## Set turns over which hands rise from where they rest to their band.
     ##   Hands go up before head passes under, which is at quarter turn, and they
     ##     go up as arm moves and not as switch is thrown: asked for band's edge
     ##     outright, hand crossed 359 mm in first fiftieth of turn, which page draws
@@ -1004,17 +1005,19 @@ const
     ##     wall at 0.24 of cross-name crown turn and stopped there; at this, follow's extension
     ##     peaks at 27 and turn is free.
 
-func awayFrom*(couple: Couple): float =
+func awayFrom*(couple: Couple): Turns =
   ## Measure how far couple are from face to face, in turns, nought to half: whole
   ##   turns are not counted, since face to face is facing and not winding.
+  ##   Twist is radians, read as turns once here.
   var angle = twist(couple.stance) mod (2.0 * PI)
   if angle > PI: angle -= 2.0 * PI
   elif angle <= -PI: angle += 2.0 * PI
-  abs(angle) / (2.0 * PI)
+  Turns(abs(angle) / (2.0 * PI))
 
-func wound*(couple: Couple): float =
+func wound*(couple: Couple): Turns =
   ## Measure how far couple have wound from their rest, in turns, whole turns and all.
-  abs(twist(couple.stance) - couple.rest_twist) / (2.0 * PI)
+  ##   Twist is radians, read as turns once here.
+  Turns(abs(twist(couple.stance) - couple.rest_twist) / (2.0 * PI))
 
 func risen*(couple: Couple): float =
   ## Measure how far joined hands have risen from where they rest toward their band,
@@ -1047,9 +1050,9 @@ func isLeavingCrown*(couple: Couple): bool =
   ##   Let down straight from over follow's crown as follow came back to face to face,
   ##     hands passed through follow's head; coming back they first come forward
   ##     off follow's crown to between two bodies, at crown height, then down.
-  var fraction = (twist(couple.stance) / (2.0 * PI)) mod 1.0
-  if fraction < 0.0: fraction += 1.0
-  let direction = twist(couple.stance) - couple.rest_twist
+  let
+    fraction = floorMod(twist(couple.stance) / (2.0 * PI), 1.0)
+    direction = twist(couple.stance) - couple.rest_twist
   if direction == 0.0: return true
   (fraction < 0.5) == (direction > 0.0)
 
@@ -1306,7 +1309,7 @@ proc holdSwing(couple: Couple) =
         give_extend = GIVE * extend_range.ease_upper
         held = SWING_LEAN * (extend_range.ease_upper + give_extend) + SHOULDER_BACK * give_extend
         toward_pole = cross(direction, AXES_MEAN[2])
-      if out_edge > 0.0 and dot(toward_pole, toward_pole) > 1e-12:
+      if out_edge > 0.0 and dot(toward_pole, toward_pole) > SINE_PARALLEL * SINE_PARALLEL:
         # Damped critically on upper arm's own inertia, so arm meeting wall comes to rest on it
         # and is not thrown back.  Angular velocity is pseudovector, so left arm's is mirrored as
         # torque is below.
@@ -1333,12 +1336,22 @@ proc holdSwing(couple: Couple) =
           true,
         )
 
-const ELBOW_DOWN = 1.0  ## Set newton metres elbow is turned down by: upper arm's
-  ##   weight about that line at half its lever, two kilograms at five centimetres.
-  ##   Measured: at nought, elbow crossed 280 mm between moments and arms rested
-  ##     twisted fifty four degrees to keep wrists straight; at two, wrists rested
-  ##     seventeen degrees twisted; at this, four, and no point of any held arm
-  ##     crossed 71 mm over three low and crown walks.
+const  #  Set torque that turns elbow down, and bounds under which arm gives it no turn.
+  ELBOW_DOWN = 1.0  ## Set newton metres elbow is turned down by: upper arm's
+    ##   weight about that line at half its lever, two kilograms at five centimetres.
+    ##   Measured: at nought, elbow crossed 280 mm between moments and arms rested
+    ##     twisted fifty four degrees to keep wrists straight; at two, wrists rested
+    ##     seventeen degrees twisted; at this, four, and no point of any held arm
+    ##     crossed 71 mm over three low and crown walks.
+  LINE_SHORTEST = 0.01
+    ## Bound metres of wrist from shoulder under which arm gives elbow no line to turn about.
+    ##   Chosen, and unmeasured.
+  OFFSET_SHORTEST = 0.01
+    ## Bound metres of elbow from that line under which elbow has no way off it to turn.
+    ##   Chosen, and unmeasured.
+  SINE_UPRIGHT = 0.01
+    ## Bound sine of that line off vertical under which down gives elbow no way to turn.
+    ##   Chosen, and unmeasured.
 
 proc elbowDown(couple: Couple) =
   ## Turn each elbow toward hanging below line from shoulder to wrist.
@@ -1367,13 +1380,14 @@ proc elbowDown(couple: Couple) =
           engine.pointOf(arm_rig.link[Limb.Fore], engine.initVector(0, 0, cfloat(couple.rig.fore))),
         )
         line = wrist_point - shoulder_point
-      if dot(line, line) < 1e-4: continue
+      if dot(line, line) < LINE_SHORTEST * LINE_SHORTEST: continue
       let
         axis = unit(line)
         offset = (elbow_point - shoulder_point) - axis * dot(elbow_point - shoulder_point, axis)
         down: Vector = (0.0, 0.0, -1.0)
         under = down - axis * dot(down, axis)
-      if dot(offset, offset) < 1e-4 or dot(under, under) < 1e-4: continue
+      if dot(offset, offset) < OFFSET_SHORTEST * OFFSET_SHORTEST: continue
+      if dot(under, under) < SINE_UPRIGHT * SINE_UPRIGHT: continue
       let turn = cross(unit(offset), unit(under))
       engine.twistBy(arm_rig.link[Limb.Upper], asEngine(turn * ELBOW_DOWN), true)
 
@@ -1392,6 +1406,9 @@ const
                      ##   thousandths, so this rings at six hertz there, well
                      ##   inside step.
                      ##   Assumed.
+  SINE_PLANE = 1e-3
+    ## Bound sine between two links under which they span no plane for torque to turn in.
+    ##   Chosen, and unmeasured.
 
 proc easeOff(couple: Couple) =
   ## Turn each joint engine holds back out of its ease, as `holdSwing` turns
@@ -1478,7 +1495,7 @@ proc easeOff(couple: Couple) =
             (couple.rig.range[Dof.Bend].upper - couple.rig.range[Dof.Bend].ease_upper)
       if over_bend > 0.0:
         let normal = cross(upper_direction, fore_direction)
-        if dot(normal, normal) > 1e-6:
+        if dot(normal, normal) > SINE_PLANE * SINE_PLANE:
           let torque = unit(normal) * (ELBOW_LEAN * over_bend)
           engine.twistBy(arm_rig.link[Limb.Fore], asEngine(torque * -1.0), true)
           engine.twistBy(arm_rig.link[Limb.Upper], asEngine(torque), true)
@@ -1489,7 +1506,7 @@ proc easeOff(couple: Couple) =
                            couple.rig.range[Dof.Wrist].ease_upper)
       if over_cone > 0.0:
         let normal = cross(fore_direction, hand_direction)
-        if dot(normal, normal) > 1e-6:
+        if dot(normal, normal) > SINE_PLANE * SINE_PLANE:
           let torque = unit(normal) * (WRIST_LEAN * over_cone)
           engine.twistBy(arm_rig.link[Limb.Palm], asEngine(torque * -1.0), true)
           engine.twistBy(arm_rig.link[Limb.Fore], asEngine(torque), true)
@@ -1509,11 +1526,18 @@ func transposed(a: Matrix): Matrix {.used.} =  # Used in `plan.nim`.
     for j in 0..2:
       result[i][j] = a[j][i]
 
+
+const ANGLE_LEAST = 1e-12
+  ## Bound radians under which `turnAbout` turns by none, and gives identity.
+  ##   Under tolerance, and kept so: planner meets angles between two thousands of times each
+  ##     record, and its path follows which side each falls (`PROVENANCE.md`, Rules deferred).
+
+
 func turnAbout(v: array[3, float]): Matrix {.used.} =  # Used in `plan.nim`.
   ## Build Rodrigues matrix: turn about `v` by its length.
   let angle = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
   result = [[1.0, 0, 0], [0.0, 1, 0], [0.0, 0, 1]]
-  if angle < 1e-12: return
+  if angle < ANGLE_LEAST: return
   let
     k = [v[0] / angle, v[1] / angle, v[2] / angle]
     skew: Matrix = [[0.0, -k[2], k[1]], [k[2], 0.0, -k[0]], [-k[1], k[0], 0.0]]
@@ -1597,8 +1621,8 @@ func turnVector(r: Matrix): array[3, float] =
   let
     cosine = clamp((r[0][0] + r[1][1] + r[2][2] - 1.0) / 2.0, -1.0, 1.0)
     angle = arccos(cosine)
-  if angle < 1e-9: return [0.0, 0.0, 0.0]
-  if angle > PI - 1e-6:
+  if isNought(angle, TAU): return [0.0, 0.0, 0.0]
+  if angle > PI - SINE_PARALLEL:  # Sine of angle there is under bound of one line.
     # Half turn: axis from diagonal.
     let axis = [sqrt(max(0.0, (r[0][0] + 1.0) / 2.0)),
                 sqrt(max(0.0, (r[1][1] + 1.0) / 2.0)),
@@ -1759,12 +1783,12 @@ proc settle*(couple: var Couple) =
       tip[k] = pointCarried(couple, link.ends[k].body, link.ends[k].arm).z
     couple.rest_tip.add tip
 
-proc turn*(couple: var Couple, who: Body, by: float, steps: int) =
+proc turn*(couple: var Couple, who: Body, by: Turns, steps: int) =
   ## Turn one dancer on their own spot, anticlockwise seen from above.
   ##   Stance is carried along step by step rather than set at end: swing is read
   ##     in dancer's own terms, so leaving stance behind for whole move judges
   ##     every arm against frame dancer has already left.
-  let rate = by * 2.0 * PI * HERTZ / float(steps)
+  let rate = radians(by) * HERTZ / float(steps)
   engine.setSpin(couple.who[who].trunk, asEngine((0.0, 0.0, rate)))
   for _ in 1..steps:
     if not couple.is_steered:
@@ -1780,7 +1804,7 @@ proc turn*(couple: var Couple, who: Body, by: float, steps: int) =
 proc turnStepping*(
   couple: var Couple,
   who: Body,
-  by: float,
+  by: Turns,
   mover: Body,
   step: Vector,
   steps: int,
@@ -1795,7 +1819,7 @@ proc turnStepping*(
   ##   Who turns and who steps are two: plan stands lead still and steps follow toward
   ##     them, whichever of two turns.
   let
-    rate = by * 2.0 * PI * HERTZ / float(steps)
+    rate = radians(by) * HERTZ / float(steps)
     speed = step * (HERTZ / float(steps))
     is_blending = start.len == finish.len and finish.len > 0
   engine.setSpin(couple.who[who].trunk, asEngine((0.0, 0.0, rate)))
@@ -1951,7 +1975,7 @@ func restStance*(rig: Rig, apart: float, is_away = false): array[Body, Stance] =
   ##   Same-name pair is built Face-to-back, where its two connections run parallel and cross
   ##     nothing; face to face they cross, one over other (rule 31).
   result = facing(rig, apart)
-  if is_away: result = turned(result, Body.Two, 0.5)
+  if is_away: result = turned(result, Body.Two, 0.5'turns)
 
 func isPastEdge(stance: Stance, arm: Arm, pose: ArmPose): bool =
   ## Decide whether upper arm lies past shoulder's edge by more than its give, `GIVE_EDGE`.

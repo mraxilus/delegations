@@ -27,10 +27,11 @@ message Prior {
   string date_first = 1;  // Earliest day of row rolled, as `2026-11-20`.
   string date_last = 2;  // Latest day of row rolled.
   repeated fixed64 keys = 3;  // FNV-1a hash of key of each row rolled, ascending, each once.
-  repeated Tally tallies = 4;  // One for each model, effort, project, kind, marker and band.
+  repeated Tally tallies = 4;  // One for each model, effort, project, kind, marker, band and doubt.
 }
 
-// Define tally: sums of rolled rows whose model, effort, project, kind, marker and band agree.
+// Define tally: sums of rolled rows whose model, effort, project, kind, marker, band and doubt
+//   agree.
 message Tally {
   string model = 1;  // Model of call of each row.
   string effort = 2;  // Effort of call of each row.
@@ -46,6 +47,7 @@ message Tally {
   repeated double score = 12;  // Partials of exact sum of baseline score.
   int64 count_number = 13;  // Numbers that take score as continuous question.
   repeated double score_number = 14;  // Partials of exact sum of score of those numbers.
+  bool is_doubted = 15;  // Whether each row is doubted claim of call: its one lowest (#1191).
 }
 
 // Define one scored claim: what delegate predicted, and how its reflection marked it.

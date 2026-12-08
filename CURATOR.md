@@ -114,7 +114,9 @@ Every rule below serves it:
   such as a re-stamp, takes `curator`. `check-commits` accepts any valid scope on this branch
   form.
 - **One curator project.** Branch `curator/<project>/<name>`, confined to
-  `curator/<project>/`, with commit scope `<project>`, exactly like a contributor branch.
+  `curator/<project>/`, with commit scope `<project>`, exactly like a contributor branch. Its
+  delegate rests on `curator/<project>` once its work is clean, so no root branch takes the name
+  of a project (`/merged`).
 - The commit types and the regression rule are those of `CONTRIBUTOR.md` (Branch and
   commits; Tests are paramount). Duty 4 says where a regression test of the checker lives.
 - **The primary checkout.** The root curator does each item in a worktree, and keeps its
@@ -122,6 +124,10 @@ Every rule below serves it:
   (`.claude/hooks.sh`). So the hooks of the curator run the checker of `main`, and never one
   that is not merged. The detached checkout also makes the hooks refuse each write and commit
   in it. So the app shows no work of the curator, and its sign-off links each open pull request.
+- **The rest branch of the root curator.** Once its clone holds no branch under `curator/`, the
+  root curator rests on `curator` in its primary checkout, in place of detached `main`. Git
+  cannot hold `curator` beside a branch under it. The hooks refuse each write and commit on
+  `curator` too (`/merged`).
 - **The log of claims of the root curator.** The `stop` hook adds each row of a reflection to
   the log of the branch, and never writes in the detached checkout. So the rows of the root
   curator wait outside the tree. `nim r koch claims` in the worktree of a root branch moves them
@@ -247,6 +253,10 @@ and the shared allowance. This section adds only what differs for a curator.
    `curator/probe` is the worked example. A project that opens by moving code out of another
    project opens on a root branch, `curator/<name>`, because the move writes outside the new
    folder. `curator/knoller` and `curator/crier` opened that way.
+
+   A root branch `curator/<name>` first adds the name to `PROJECTS_CURATOR` in
+   `curator/audit/src/domains.nim`. The branch of the project writes only inside its folder, and
+   the layout check reports a folder under `curator/` that the list lacks.
 
 8. **Toolchain.** Each project pins its own compiler, and a bump of that pin is the work of
    that project. `NIM_VERSION` in each workflow that installs a compiler is the version that

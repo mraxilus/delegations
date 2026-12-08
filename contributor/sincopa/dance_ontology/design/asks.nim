@@ -16,7 +16,7 @@ import ../src/dance_ontology/[diagram, frame]
 import ../src/dance_ontology/draw/terms
 from ../src/dance_ontology/draw/pose import About
 from ../src/dance_ontology/draw/route import isSwanFaceToBack, overArm, straightArm
-from ../src/dance_ontology/measure import `'deg`, `*`
+from ../src/dance_ontology/measure import `'deg`, `'turns`, `*`, `-`, `=~`, Turns
 from ../src/dance_ontology/rotation import HALF_TURN, `-`
 import ./parts
 
@@ -24,7 +24,7 @@ import ./parts
 type StillAsk* = object  ## Define one still card, as simulation is asked it.
   key*: string  ## Hold question's key, as page keys its own pictures.
   links*: seq[Link]
-  turns*: float  ## Hold how far `who` turns from where hold rests, simulation's own sense.
+  turns*: Turns  ## Hold how far `who` turns from where hold rests, simulation's own sense.
   rest*: Facing  ## Name facing hold rests at (`parts.facingRest`).
   who*: Body  ## Name who simulation turns: dancer at centre of turn.
   head*: Body  ## Name whose crown joined hands go over: one who turns, since connection goes
@@ -68,7 +68,7 @@ func toHolds*(target: Frame): Holds =
                   else: terms.Arm.Right)
       result[lead] = some follow
 
-func asked*(wind: float): float = -wind
+func asked*(wind: Turns): Turns = -wind
   ## Read page's turn as simulation's.
   ##   Page counts clockwise seen from above (`rotation.wayTurn`, "how drawings see couple");
   ##     simulation counts anticlockwise (`body.turned`).
@@ -93,7 +93,7 @@ func isRestAway*(ask: StillAsk): bool = isRestAway(ask.rest)
   ## Say card's rest as simulation is told it.
 
 
-func turner*(manner: Manner, amount: float): tuple[who: Body, turns: float] =
+func turner*(manner: Manner, amount: Turns): tuple[who: Body, turns: Turns] =
   ## Find who simulation turns for this manner, and how far in its own sense, where page turns
   ##   manner's own dancer `amount` turns clockwise.
   ##   Axis turn is walker's own: they turn on spot, and partner stays where they stand.
@@ -122,9 +122,9 @@ func stillAsks*(): seq[StillAsk] =
   #     asked either way (`either`): half turn from rest is half turn whichever
   #     way couple took it.  Same reading page makes when it decides whether to
   #     draw frame turned other way at all (A17).
-  func amountFor(target: Frame, twist: int): float =
+  func amountFor(target: Frame, twist: int): Turns =
     ## Say how far frame winds from its rest to facing `twist` draws: nought or half turn.
-    if turnedFacing(0'deg, float(twist) * HALF) == some(facingRest(target)): 0.0 else: 0.5
+    if turnedFacing(0'deg, float(twist) * HALF) == some(facingRest(target)): 0'turns else: 0.5'turns
 
   func isDrawnEitherWay(target: Frame): bool =
     ## Decide whether frame draws same picture wound either way about.
@@ -141,9 +141,9 @@ func stillAsks*(): seq[StillAsk] =
 
   #   Wound frame of two connections lays one over at first crossing, as chain does, by its
   #     wind (`route.overArm`): frame that names its own winds whichever way puts it over.
-  func laidOver(target: Frame, wind: float): Option[body.Arm] =
+  func laidOver(target: Frame, wind: Turns): Option[body.Arm] =
     ## Say which of lead's arms card lays over, or none where it names none.
-    if wind == 0.0 or target.toHolds.toLinks.len < 2: none(body.Arm)
+    if wind =~ 0'turns or target.toHolds.toLinks.len < 2: none(body.Arm)
     else: some(overArm(wind).toArm)
 
   for i, target in FRAMES:
@@ -156,7 +156,7 @@ func stillAsks*(): seq[StillAsk] =
         rest: facingRest(target),
         who: Body.Two,
         head: Body.Two,
-        is_either_way: amount != 0.0 and target.over.isNone and isDrawnEitherWay(target),
+        is_either_way: not (amount =~ 0'turns) and target.over.isNone and isDrawnEitherWay(target),
         over: laidOver(target, sense(target) * amount),
       )
   block:
@@ -178,7 +178,7 @@ func stillAsks*(): seq[StillAsk] =
   for single_index, single in SINGLES:
     for manner in Manner:
       for quarter in 0..<QUARTERS_ROUND:
-        let (who, turns) = turner(manner, float(quarter) / float(QUARTERS_ROUND))
+        let (who, turns) = turner(manner, float(quarter) / float(QUARTERS_ROUND) * 1'turns)
         result.add StillAsk(
           key: &"st_{MANNERS[manner].tag}_{single_index}_{quarter}",
           links: single.holds.toLinks,
@@ -200,7 +200,7 @@ func stillAsks*(): seq[StillAsk] =
         rest: facingRest(arms),
         who: Body.Two,
         head: Body.Two,
-        over: (if wind == 0.0: none(body.Arm) else: some(overArm(wind).toArm)),
+        over: (if wind =~ 0'turns: none(body.Arm) else: some(overArm(wind).toArm)),
         straight: (if i in [STEPS.low, STEPS.high]:
                      some(straightArm(wind, isSwanFaceToBack(arms)).toArm)
                    else: none(body.Arm)),

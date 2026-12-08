@@ -4,13 +4,15 @@
 ##     ever asked solver anything.  Rig's suite holds tape's numbers to their
 ##     own arithmetic; arm's holds `placed` and `joints` to each other, forward
 ##     kinematics against reading, so what one sets other reads back.
+##   Tolerance's suite holds zero test of length, and reach of count of turns, to their bounds
+##     (Article IV.5).
 
 {.experimental: "strictFuncs".}
 
 import std/[math, random, unittest]
 
 import ../../simulation/[body, contact, limb, rig, vector]
-import ../fixtures
+from ../../src/dance_ontology/measure import `'turns`, `=~`, isAtLeast, TOLERANCE_ABS, Turns
 
 
 const
@@ -22,6 +24,7 @@ const
     ## Set floor of those that arm reaches, so elbow's own checks run: 139 at seed 7, 2026-10-02.
   SAMPLES_CLIPPED = 300  ## Count segments clipped law draws, seeded.
   SAMPLES_GRIP = 50  ## Count depths grip law reads freedom at, palm to fingertips evenly.
+  SAMPLES_MIRROR = 200  ## Count placings mirror law reads on both arms, seeded.
   FLOOR_CLIPPED = 200
     ## Set floor of those that meet torso band, so its wide error is read: 226 at seed 11,
     ##   2026-10-02.
@@ -200,22 +203,32 @@ suite "Internal: One arm, forward and back":
 
 
   test "the left arm is the right arm in a mirror":
-    let
-      upper_direction = unit((0.4, 0.6, -0.3))
-      right_arm_angles = joints(
-        stance,
-        RIGHT,
-        placed(HUMAN, stance, RIGHT, upper_direction, -0.5, 1.4, 0.4, 0.3),
-      )
-      left_arm_angles = joints(
-        stance,
-        LEFT,
-        placed(HUMAN, stance, LEFT, upper_direction, -0.5, 1.4, 0.4, 0.3),
-      )
-    check right_arm_angles.twist =~ left_arm_angles.twist and
-        right_arm_angles.across =~ left_arm_angles.across
-    check right_arm_angles.extend =~ left_arm_angles.extend and
-        right_arm_angles.bend =~ left_arm_angles.bend
+    # Hold each field of `joints` alike for one placing on either arm, over seeded placings.
+    #   Elevation stays inside 70 degrees and bend off both ends, where twist has no axis.
+    var random = initRand(13)
+    for _ in 0..<SAMPLES_MIRROR:
+      let
+        (azimuth, elevation) = (random.rand(-PI..PI), random.rand(-1.2..1.2))
+        upper_direction = (cos(elevation) * sin(azimuth), cos(elevation) * cos(azimuth),
+          sin(elevation))
+        (twist, bend) = (random.rand(-1.2..1.2), random.rand(0.2..2.6))
+        (wrist, roll) = (random.rand(0.0..1.0), random.rand(-PI..PI))
+        right_arm_angles = joints(
+          stance,
+          RIGHT,
+          placed(HUMAN, stance, RIGHT, upper_direction, twist, bend, wrist, roll),
+        )
+        left_arm_angles = joints(
+          stance,
+          LEFT,
+          placed(HUMAN, stance, LEFT, upper_direction, twist, bend, wrist, roll),
+        )
+      check right_arm_angles.extend =~ left_arm_angles.extend
+      check right_arm_angles.across =~ left_arm_angles.across
+      check right_arm_angles.elevation =~ left_arm_angles.elevation
+      check right_arm_angles.twist =~ left_arm_angles.twist
+      check right_arm_angles.bend =~ left_arm_angles.bend
+      check right_arm_angles.wrist =~ left_arm_angles.wrist
 
 
   test "a range's margin is an ease in, nought at the edge, negative past it":
@@ -266,3 +279,33 @@ suite "Internal: Nothing passes through anybody":
       stance = facing(HUMAN, APART)[Body.Two]
       top = HUMAN.top[Part.Head] + HUMAN.limb + 0.001
     check bodyGap(HUMAN, stance, (0.0, 0.0, top), (0.0, 0.8, top), is_own = false).gap == Inf
+
+
+
+suite "Internal: Tolerance of the simulation":
+  test "a segment within tolerance of one metre long is a point, and its near end is its start":
+    # Zero test of length takes one metre as its scale (`vector.SCALE_BODY`).  Each length stands
+    #   half or twice tolerance off bound, since rounding decides length on it.  Point at one metre
+    #   along segment's line is nearest its far end, unless segment is point.
+    let
+      edge = TOLERANCE_ABS * SCALE_BODY
+      (inside, outside) = (0.5 * edge, 2 * edge)
+      (origin, far) = ((0.0, 0.0, 0.0), (1.0, 0.0, 0.0))
+    check closest(origin, (inside, 0.0, 0.0), far, far).t == 0.0
+    check closest(origin, (outside, 0.0, 0.0), far, far).t == 1.0
+
+
+  test "a value reaches its bound within tolerance at scale of bound, and infinity only upward":
+    # Law of `isAtLeast`, through which walk and plan read turns held; kept answers hold their
+    #   calls.  Scale is bound's alone, floor one turn.  Walk reads negative infinity where no turn
+    #   is held, and `=~` holds it near every bound, so count of turns never reaches bound by `=~`.
+    for bound in [0.5, 2.0]:
+      let edge = TOLERANCE_ABS * max(1.0, bound)
+      check isAtLeast(bound - 0.5 * edge, bound) and isAtLeast(bound + 1.0, bound)
+      check not isAtLeast(bound - 2 * edge, bound)
+      check isAtLeast(Turns(bound - 0.5 * edge), Turns(bound))  # Count of turns, as walk has it.
+      check not isAtLeast(Turns(bound - 2 * edge), Turns(bound))
+    check isAtLeast(Inf, 0.5) and not isAtLeast(-Inf, 0.5)
+    check not isAtLeast(Turns(-Inf), 0.5'turns)  # Walk that holds no rest reaches no turn.
+    check isAtLeast(Inf, Inf) and not isAtLeast(1e300, Inf)
+    check -Inf =~ 0.5  # Trap `isAtLeast` exists for.

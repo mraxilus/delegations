@@ -58,7 +58,7 @@ suite "Message":
 
 
   test "a refusal names what the scene holds by the word the glossary settled on":
-    # One side asked for "point" and other for "multivector"; scene holds objects, and.
+    # One side asked for "point" and other for "multivector"; scene holds objects, and
     #   kind is what point, line and plane are. Neither front-end said that.
     check emptyMessage() == "Scene is empty; add an object first."
     check "multivector" notin emptyMessage()

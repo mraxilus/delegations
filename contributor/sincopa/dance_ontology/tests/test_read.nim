@@ -18,7 +18,7 @@ import std/[algorithm, atomics, cpuinfo, math, options, random, strformat, table
             unittest]
 
 import ../simulation/[body, hold, limb, read, rig, rigid, vector]
-import ./fixtures
+from ../src/dance_ontology/measure import `'turns`, `=~`, Turns
 
 
 const
@@ -28,7 +28,8 @@ const
            (@[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Left)]),
               Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Right)])], true)]
     ## List both two-hand holds, and whether each rests with follow turned away.
-  TURNS = [0.0, 0.25, 0.5, 0.75, 1.0]  ## List turns each hold is settled at.
+  TURNS = [0'turns, 0.25'turns, 0.5'turns, 0.75'turns, 1'turns]
+    ## List turns each hold is settled at.
   FLOOR_CROSSINGS = 4
     ## Set floor of crossings settled holds show, so crossing law reads some: 8 on 2026-10-02.
     ##   Margin, not 8: engine is chaotic, and same walks built into another binary differ
@@ -44,7 +45,7 @@ func nearestOn(line: array[7, Vector], point: Vector): tuple[offset, z: float] =
   ## Measure how far `point` lies off polyline in plan, and how high polyline is there.
   ##   Rebuilt here rather than borrowed from reader, which keeps its own copy
   ##     private: borrowing it would check reader against itself (Article II.9).
-  result = (1e9, 0.0)
+  result = (Inf, 0.0)  # No segment found yet, and every offset nearer than none.
   for i in 0..<6:
     let
       a = line[i]
@@ -66,7 +67,7 @@ func nearestOn(line: array[7, Vector], point: Vector): tuple[offset, z: float] =
 
 # Hold mutable globals: thread takes one argument, so workers write into slots allotted here.
 var
-  SETTLES: seq[tuple[pair: int, band: Band, turn: float]]
+  SETTLES: seq[tuple[pair: int, band: Band, turn: Turns]]
     ## List every couple to settle, set before any thread starts.
   SETTLE_NEXT: Atomic[int]  ## Mark next couple not yet taken.
   SETTLED_ARMS: seq[array[2, array[2, ArmPose]]]  ## Hold each couple's arms, at its own index.

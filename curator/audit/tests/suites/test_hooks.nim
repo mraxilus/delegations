@@ -29,7 +29,7 @@ The gap list reads the baseline of each algebra.
 | ☑️ 1. Draft since it opened, another commit intended | carried 3, #331 draft |
 | ✅ 2. Gap list reads each baseline | `koch check` green |
 | ✅ 3. A worked example shows the gap rows | carried 5, in the pull request body |
-| ⏸️ 4. Names in the tests | carried 6, D1 |
+| ⏸️ 4. Names in the tests | carried 6, #310D1 |
 | ⬜ 5. cga5d baseline | this delegate |
 
 **Outside a pull request.**
@@ -41,13 +41,13 @@ The gap list reads the baseline of each algebra.
 | ⚠️ 8. `koch drive` red in pga_visualiser | contributor/ronri/pga_visualiser, fix on #332 |
 | ➖ 9. Not needed: page link | carried 4: no page changed |
 
-**Summary:** The gap list is done. Row 4 waits on D1.
+**Summary:** The gap list is done. Row 4 waits on #310D1.
 
 **State:** blocked, at `3f2a9c1`, pushed
 
 **Decisions:**
 
-**D1.** Keep the names `rga4d` and `cga5d` in the tests?
+**#310D1.** Keep the names `rga4d` and `cga5d` in the tests?
 - Class: blocks this delegate
 - Where: #310
 - Options:
@@ -56,11 +56,11 @@ The gap list reads the baseline of each algebra.
 - Recommends: **a**, because both names are the names of the authority.
 - Delay costs: #331 stays a draft.
 
-**D2.** The cga5d baseline needs 16 GB, and the runner has 7 GB.
+**#331D1.** The cga5d baseline needs 16 GB, and the runner has 7 GB.
 - Class: fact
 - Where: #331
 
-**Next step:** Architect: rule on D1 in #310.
+**Next step:** Architect: rule on #310D1.
 """
   PLAIN = """
 ## Sign-off
@@ -627,6 +627,60 @@ suite "Hooks":
     check refused(root, branch, lock, "Edit", edit_name).len == 0
 
 
+  test "commit-msg reads branch that rebase rewrites, so reword passes on branch of grammar":
+    # Case as found: reviewer of #1253 saw `git rebase -i` with `reword` run `commit-msg` on
+    #   detached head, which `findingsCommitBranch` refuses. Domain: branch, rebase stopped on it,
+    #   and detached checkout with no rebase.
+    let root = repoTemp()
+    defer: removeDir(root)
+    discard root.git("checkout -q -b curator/x")
+    for name in ["one", "two"]:
+      root.writeInto(name & ".md", name & "\n")
+      discard root.git("add -A")
+      discard root.git("commit -q -m 'docs(curator): add " & name & "'")
+    check root.branchCommitting == "curator/x"  # on branch
+
+    # Stop rebase on its first pick, as `reword` and `edit` do, with head detached.
+    let (output, code) = execCmdEx(
+      "GIT_SEQUENCE_EDITOR=" & quoteShell("sed -i 1s/^pick/edit/") & " git -C " &
+        root.quoteShell & " -c user.name=Test -c user.email=test@example.invalid " &
+        "rebase -q -i HEAD~1"
+    )
+    checkpoint output  # git says why, where rebase fails
+    check code == 0 and root.git("rev-parse --abbrev-ref HEAD").strip == "HEAD"  # stopped
+    check root.branchCommitting == "curator/x"  # branch that rebase rewrites
+    check checkMessage(root.branchCommitting, "docs(curator): add two\n", [], []).len == 0
+    discard root.git("rebase --abort")
+
+    # Keep refusal on detached checkout that no rebase holds.
+    discard root.git("checkout -q --detach")
+    check root.branchCommitting == "HEAD"
+    check checkMessage(root.branchCommitting, "docs(curator): add two\n", [], []).len == 1
+
+
+  test "commit and push refusals name rest branch, and `main` only on `main` (#1248)":
+    # Case as found: on rest branch `contributor/ronri/pga_visualiser`, refusal said "never commit
+    #   to `main`", and `commit-msg` of git let commit through. Domain: rest branch, branch outside
+    #   grammar, detached checkout, `main`, and work branch.
+    const rest = "contributor/ronri/pga_benchmark"
+    let refused = checkBash(rest, "git commit -m x", false)
+    check refused.len == 1 and refused[0].rule == "koch.commit-to-main"
+    check refused.messages[0].contains("rest branch") and "`main`" notin refused.messages[0]
+    check refused[0].help.contains("git branch -m " & rest & " " & rest & "/<name>")
+    check checkBash(rest, "git push -u origin " & rest, false).len == 1
+    let tool = checkBash("claude/x", "git commit -m x", false).messages
+    check tool[0].contains("inside grammar") and "`main`" notin tool[0]
+    check checkBash("HEAD", "git commit -m x", false).len == 1  # detached checkout
+
+    # Hold same refusal in `commit-msg` of git, so harness without hooks of Claude Code holds it.
+    for branch in [rest, "claude/x", "HEAD", "main"]:
+      check checkMessage(branch, "chore(pga_benchmark): probe\n", [], [])
+        .anyIt(it.rule == "koch.commit-to-main")
+      check checkMessage(branch, "Merge branch 'main' into " & branch, [], [])
+        .anyIt(it.rule == "koch.commit-to-main")  # merge too
+    check checkMessage(BRANCH, "chore(pga_benchmark): probe\n", [], []).len == 0
+
+
   test "git commands read through shell operators and options":
     check commandsGit("git -c a=b push -u origin x && echo ok") == @[@["push", "-u", "origin", "x"]]
     check commandsGit("cd x; git commit -m 'a' | cat") == @[@["commit", "-m", "'a'"]]
@@ -804,6 +858,12 @@ suite "Hooks":
       .messages.anyIt("lacks `**Summary:**`" in it)
     check checkSignoff(SIGNOFF.replace("**Role:** contributor/ronri", "**Role:** curator"), BRANCH)
       .messages.anyIt("role must be" in it)
+    # Rest branch names its project as last part (#1248), and role line holds to it.
+    const rest = "contributor/ronri/pga_benchmark"
+    check checkSignoff(SIGNOFF.replace("`gap-list`", "`pga_benchmark`"), rest).len == 0
+    check checkSignoff(SIGNOFF, rest).messages.anyIt("last part of branch" in it)
+    check checkSignoff(SIGNOFF.replace("**Role:** contributor/ronri", "**Role:** curator"), rest)
+      .messages.anyIt("role must be" in it)
     check checkSignoff(SIGNOFF & "\nTrailing.\n", BRANCH)
       .messages.anyIt("nothing follows Next step" in it)
 
@@ -819,7 +879,7 @@ suite "Hooks":
     let state_early = SIGNOFF.replace(state, "").replace("**Context:**", state & "**Context:**")
     check checkSignoff(state_early, BRANCH)
       .messages.anyIt("lacks `**State:**` in its order" in it)  # state follows summary
-    const summary = "**Summary:** The gap list is done. Row 4 waits on D1.\n\n"
+    const summary = "**Summary:** The gap list is done. Row 4 waits on #310D1.\n\n"
     let summary_last = SIGNOFF.replace(summary, "").replace("**Next", summary & "**Next")
     check checkSignoff(summary_last, BRANCH)
       .messages.anyIt("lacks `**State:**` in its order" in it)  # summary comes before state
@@ -1287,8 +1347,6 @@ suite "Hooks":
 
 
   test "sign-off decision is card coordinator lifts unchanged":
-    check checkSignoff(SIGNOFF.replace("**D2.**", "**D3.**"), BRANCH)
-      .messages.anyIt("numbered from D1" in it)
     check checkSignoff(SIGNOFF.replace("- Class: fact\n", ""), BRANCH)
       .messages.anyIt("lacks `Class:`" in it)
     check checkSignoff(SIGNOFF.replace("- Where: #310\n", ""), BRANCH)
@@ -1304,6 +1362,33 @@ suite "Hooks":
       SIGNOFF.replace("- Class: blocks this delegate", others & "curator, curator/audit"),
       BRANCH,
     ).len == 0
+
+
+  test "sign-off decision takes name that holds its home, which its `Where:` names (#1255)":
+    # Rulings `#1255D3 a`, `#1255D4 c` and `#1255D5 a`: name holds home, as `#1138D2`, each home
+    #   numbers its own decisions, and no decision stands outside home, fact among them.
+    check checkSignoff(SIGNOFF, BRANCH).messages == newSeq[string]()  # #310D1, then #331D1.
+    let late = SIGNOFF.replace("#310D1", "#310D7")
+    check checkSignoff(late, BRANCH).messages == newSeq[string]()  # home past six rulings
+    check checkSignoff(SIGNOFF.replace("#310D1", "#310D0"), BRANCH)
+      .messages.anyIt("numbers its decisions from 1; got `#310D0`" in it)  # below first
+    check checkSignoff(SIGNOFF.replace("**#331D1.**", "**D2.**"), BRANCH)
+      .messages.anyIt("names its home first" in it and "got `D2`" in it)  # fact takes home too
+    check checkSignoff(SIGNOFF.replace("- Where: #310\n", "- Where: #311\n"), BRANCH)
+      .messages.anyIt("names its home `#310`; got `#311`" in it)
+    for longer in ["#3100", "#1310", "310"]:
+      checkpoint longer
+      check checkSignoff(SIGNOFF.replace("- Where: #310\n", "- Where: " & longer & "\n"), BRANCH)
+        .messages.anyIt("names its home `#310`" in it)  # digits of other item, or no mark
+    for link in ["[names in the tests (#310)](https://github.com/mraxilus/delegations/issues/310)",
+        "[ruling](https://github.com/mraxilus/delegations/pull/310#issuecomment-7)"]:
+      checkpoint link
+      check checkSignoff(SIGNOFF.replace("- Where: #310\n", "- Where: " & link & "\n"), BRANCH)
+        .messages == newSeq[string]()
+    let twice = SIGNOFF
+      .replace("**#331D1.**", "**#310D1.**")
+      .replace("- Where: #331", "- Where: #310")
+    check checkSignoff(twice, BRANCH).messages.anyIt("got `#310D1` twice" in it)
 
 
   test "sign-off decision offers two to four short options and picks one":
@@ -1352,10 +1437,19 @@ suite "Hooks":
 
 
   test "sign-off rows name who acts":
-    check checkSignoff(SIGNOFF.replace("carried 6, D1 |", "carried 6, the Architect |"), BRANCH)
+    const waits = "carried 6, #310D1 |"
+    check checkSignoff(SIGNOFF.replace(waits, "carried 6, the Architect |"), BRANCH)
       .messages.anyIt("names decision it waits on" in it)
-    check checkSignoff(SIGNOFF.replace("carried 6, D1 |", "carried 6, D3 |"), BRANCH)
+    check checkSignoff(SIGNOFF.replace(waits, "carried 6, #310D3 |"), BRANCH)
       .messages.anyIt("names decision it waits on" in it)  # no such decision
+    for short in ["D1", "10D1"]:
+      checkpoint short
+      check checkSignoff(SIGNOFF.replace(waits, "carried 6, " & short & " |"), BRANCH)
+        .messages.anyIt("by its whole name" in it)  # Architect may type short form, delegate never
+    for written in ["`#310D1`", "[#310D1](https://github.com/mraxilus/delegations/issues/310)"]:
+      checkpoint written
+      check checkSignoff(SIGNOFF.replace(waits, "carried 6, " & written & " |"), BRANCH)
+        .messages == newSeq[string]()  # whole name in code span, or as link
     check checkSignoff(SIGNOFF.replace("contributor/ronri/pga_visualiser, fix", "they fix"), BRANCH)
       .messages.anyIt("opens second cell with role string" in it)
     check checkSignoff(
@@ -1481,7 +1575,9 @@ suite "Hooks":
       .messages.anyIt("got none for `4`" in it)
     let
       second = "| ➖ 10. Not needed: terms | carried 6: no term arose |"
-      twice = SIGNOFF.replace(unneeded, unneeded & "\n" & second).replace("carried 6, D1", "D1")
+      twice = SIGNOFF
+        .replace(unneeded, unneeded & "\n" & second)
+        .replace("carried 6, #310D1", "#310D1")
     check checkSignoff(twice, BRANCH).messages.anyIt("holds one ➖ row; got `2`" in it)
     let inside = SIGNOFF
       .replace(unneeded & "\n", "")
@@ -1810,6 +1906,124 @@ suite "Hooks":
     check readPrompt(root, "claude/x").len == 0  # outside grammar, though root holds both
     removeFile(root / "CONTRIBUTOR.md")
     check readPrompt(root, BRANCH).len == 0  # root lacking file of role
+
+
+  test "start prints role, read order and record of project on its rest branch (#1248)":
+    # Case as found: delegate rested on `contributor/ronri/pga_visualiser` once its work was
+    #   clean, and each resume printed grammar warning alone.
+    const
+      rest = "contributor/ronri/pga_benchmark"
+      heading = "## Read first, in this order"  # `HEADING_READ` of `prompts.nim`
+      contributor = "# Contributor\n\n" & heading & "\n\n1. Charter.\n\n## List\n\n1. one\n"
+    let text = contextStart(rest, contributor, contributor, "## List", "## Build\n", @[])
+    check text.startsWith("Role: contributor/ronri/pga_benchmark, on rest branch `" & rest & "`")
+    check "git branch -m" in text  # step to leave it
+    check "\n\nRead first, from `CONTRIBUTOR.md`:\n1. Charter.\n\n" in text
+    check "Record `contributor/ronri/pga_benchmark/PROVENANCE.md`" in text
+    check "outside grammar" notin text
+    check pathPrompt(rest) == "CONTRIBUTOR.md"
+    check pathRecord(rest) == "contributor/ronri/pga_benchmark/PROVENANCE.md"
+    let root = createTempDir("delegations_", "_rest")
+    defer: removeDir(root)
+    writeFile(root / "CONTRIBUTOR.md", contributor)
+    check readPrompt(root, rest) == contributor
+
+
+  test "curator rests on role string: root on `curator`, project on `curator/<project>` (#1248)":
+    # Ruling on #1248: delegate of curator project rests on `curator/<project>`, and root curator
+    #   alone on `curator`. Domain: both rest branches, through start, refusal of commit and push,
+    #   `commit-msg`, and role line of sign-off.
+    const
+      heading = "## Read first, in this order"  # `HEADING_READ` of `prompts.nim`
+      curator = "# Curator\n\n" & heading & "\n\n1. Charter.\n\n## List\n\n1. one\n"
+    for (rest, record, tail, leave) in [
+      (  # root curator detaches, as it works in worktrees; `-d` drops no unmerged commit
+        "curator",
+        "curator/audit/PROVENANCE.md",
+        "curator",
+        "git switch --detach origin/main && git branch -d curator",
+      ),
+      (
+        "curator/knoller",
+        "curator/knoller/PROVENANCE.md",
+        "knoller",
+        "git branch -m curator/knoller curator/knoller/<name>",
+      ),
+    ]:  # 2 rest branches of curator, exhaustive
+      let
+        text = contextStart(rest, curator, curator, "## List", "## Build\n", @[])
+        refused = checkBash(rest, "git commit -m x", false)
+        pushed = checkBash(rest, "git push -u origin " & rest, false)
+        committed = checkMessage(rest, "docs(knoller): probe\n", [], [])
+        line = "**Role:** " & rest & ", branch `" & tail & "`"
+      check text.startsWith("Role: " & rest & ", on rest branch `" & rest & "`")  # role string
+      check leave in text  # step to leave it
+      check "\n\nRead first, from `CURATOR.md`:\n1. Charter.\n\n" in text
+      check "Record `" & record & "`" in text
+      check "outside grammar" notin text
+      check pathPrompt(rest) == "CURATOR.md"
+      check pathRecord(rest) == record
+
+      # Refuse commit and push there under each harness, with same step.
+      check refused.len == 1 and refused.messages[0].contains("rest branch")
+      check refused[0].help.contains(leave)
+      check pushed.len == 1 and pushed[0].help.contains(leave)
+      check committed.len == 1 and committed[0].rule == "koch.commit-to-main"
+      check committed[0].help.contains(leave)
+
+      # Sign off with role string and last part of rest branch, as on work branch.
+      let
+        signed = SIGNOFF.replace(ROLE & ", branch `gap-list`", line)
+        wrong = SIGNOFF.replace(ROLE & ", branch `gap-list`", "**Role:** curator/probe, branch `x`")
+      check not checkSignoff(signed, rest).messages.anyIt(
+        "role must be" in it or "last part of branch" in it
+      )
+      check checkSignoff(wrong, rest).messages.anyIt("role must be" in it)
+
+
+  test "start prints role and read order of curator where checkout is detached at main (#1246)":
+    # Case as found: root curator keeps primary checkout detached at `main` (CURATOR.md, Branch and
+    #   commits), and start printed grammar warning alone, so compaction lost reading order.
+    #   Domain: detached at tip of `main` and at older commit of it, detached off it, on branch,
+    #   and checkout with no `origin/main`.
+    let root = repoTemp()
+    defer: removeDir(root)
+    discard root.git("commit -q --allow-empty -m 'chore(curator): move on'")
+    discard root.git("update-ref refs/remotes/origin/main main")
+    discard root.git("checkout -q --detach main")
+    check root.isDetachedMain  # tip of `main`
+    discard root.git("checkout -q --detach main~1")
+    check root.isDetachedMain  # older commit, as fetch of start moves `main` on
+    discard root.git("checkout -q -b curator/x main")
+    check not root.isDetachedMain  # on branch
+    discard root.git("commit -q --allow-empty -m 'chore(curator): fork'")
+    discard root.git("checkout -q --detach curator/x")
+    check not root.isDetachedMain  # commit off `main`
+    discard root.git("checkout -q --detach main")
+    discard root.git("update-ref -d refs/remotes/origin/main")
+    check not root.isDetachedMain  # git reads no `origin/main`
+
+    # Print role, read order and record of curator root, as branch `curator/<name>` gets them.
+    const
+      heading = "## Read first, in this order"  # `HEADING_READ` of `prompts.nim`
+      curator = "# Curator\n\n" & heading & "\n\n1. Charter.\n\n## Duties\n\nDo.\n"
+    let text = contextStart(
+      "HEAD", curator, "## List\n", "## List", "## Build\n", @[], is_detached_main = true
+    )
+    check text.startsWith("Role: curator, on checkout detached at commit of `main`")
+    check "opening prompt names other role follows that prompt" in text  # coordinator, clone
+    check "\n\nRead first, from `CURATOR.md`:\n1. Charter.\n\n" in text
+    check "Record `curator/audit/PROVENANCE.md`" in text and "\n1: ## Build\n" in text
+    check "outside grammar" notin text
+    let elsewhere = contextStart("HEAD", curator, "## List\n", "## List", "## Build\n", @[])
+    check "outside grammar" in elsewhere  # detached at commit off `main` keeps warning alone
+    check "Read first" notin elsewhere and "Record" notin elsewhere
+    check pathPrompt("HEAD", is_detached_main = true) == "CURATOR.md"
+    check pathRecord("HEAD", is_detached_main = true) == "curator/audit/PROVENANCE.md"
+    check pathPrompt("HEAD").len == 0 and pathRecord("HEAD").len == 0
+    writeFile(root / "CURATOR.md", curator)
+    check readPrompt(root, "HEAD", is_detached_main = true) == curator
+    check readPrompt(root, "HEAD").len == 0
 
 
   test "transcript parse finds calls since last message of person":
@@ -2162,7 +2376,8 @@ suite "Hooks":
 
 
   test "prompt names skill whose moment message of Architect holds, and none otherwise":
-    for ruling in ["D1 a", "a", "D1 a, D2 b", "D1a", "D2 what does a mean?"]:
+    for ruling in ["D1 a", "a", "D1 a, D2 b", "D1a", "D2 what does a mean?", "#1138D2 a",
+        "38D2 a", "38d2a", "#1255D5 a and #1138D3 b"]:
       check "/rule" in contextPrompt(ruling)
     for asking in ["status", "Recheck the status of everything", "tell me the merge order",
         "check your duties", "Anything left on your plate?", "Update the list"]:
@@ -2170,7 +2385,8 @@ suite "Hooks":
     check "/merged" in contextPrompt("trackball merged")
     let both = contextPrompt("Merged some, update the list")
     check "/merged" in both and "/triage" in both
-    for plain in ["why is capnproto excluded?", "Is decide already a skill", "yes, build it"]:
+    for plain in ["why is capnproto excluded?", "Is decide already a skill", "yes, build it",
+        "show it in 3d", "a 2d view"]:
       check contextPrompt(plain).len == 0
 
 

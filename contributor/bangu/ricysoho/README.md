@@ -519,7 +519,7 @@ nim r tools/build.nim tatoeba <export>            # write sample of Tatoeba agai
 nim r tools/build.nim wikipedia <directory>       # write articles of Wikipedia again from answers
 nim r tools/build.nim translations                # fetch Alice and Oz, which suites then read
 nim r tools/build.nim javascript                  # compile parser to build/ricysoho.js
-nim r tools/build.nim page                        # build page of live text, one file in build/
+nim r tools/build.nim page                        # build editor page, one file in build/
 nim r tools/build.nim drive                       # run suites of script and page in Chromium
 nim r tools/build.nim system                      # print packages verbs and suites need
 ```
@@ -550,36 +550,32 @@ ni'o lo minde po'u `page` .e `drive` cpacu lo lertai pe le papri sepi'o `koch fe
 
 ## ni'o ni'o ni'o lo papri
 
-ni'o [`tricu be lo mivyselci'a`](https://claude.ai/artifact/9fNo34mRzibNSs3a8QX7k4) pixra lo
-    tricu be lo mivyselci'a ca lo nu lo prenu cu ciska le selci'a
-  .i lo gunka cu tcidu ro pagbu be le selci'a ca lo nu le pagbu cu klama
-  .i le papri cu pixra ro pagbu ja'i lo selci'a be fi `NIF` be'o poi le gunka cu dunda ke'a
-  .i lo pagbu poi ca'o kalri cu skari lo najypelxu
-  .i lo valsi poi galfi lo pu valsi mu'u zo si .a zo li'u katna lo selci'a be fi `NIF` bu'u lo stuzi
-      be lo selga'i be le valsi
-
-ni'o lo batke po'u `jmina` jmina ro mulpau sepi'o `mergeParts` fi pa tricu poi lo nu tcidu le
-    mulselci'a cu jarco ke'a
-  .i va'o lo nu lo srera cu stali kei ro porsi be lo pagbu poi sruri le srera cu se jmina
-  .i le srera cu stali
-
 | built file, under `build/` | published at |
 | --- | --- |
-| ricysoho.html | https://claude.ai/artifact/9fNo34mRzibNSs3a8QX7k4 |
-| layers.html | https://claude.ai/artifact/JBUrkStKSKwpnr1DdCaow5 |
+| editor.html | https://claude.ai/artifact/HVbw8sfw6yGWs99EPxjBrn |
 
-ni'o [`linji be lo selci'a`](https://claude.ai/artifact/JBUrkStKSKwpnr1DdCaow5) skari ro valsi ja'i
-    le girzu be le selma'o be ke'a gi'e pixra lo linji pe le tricu ne'i le selci'a
+ni'o [`Lojban editor`](https://claude.ai/artifact/HVbw8sfw6yGWs99EPxjBrn) skari ro valsi ja'i le
+    girzu be le selma'o be ke'a gi'e pixra lo linji pe le tricu ne'i le selci'a
   .i lo prenu cu ciska ne'i le se ciska poi skari
-  .i le ctuca poi zvati le cnita be le se ciska cu glico
-  .i le ctuca cu skicu le valsi .a le linji poi le korbi cu pencu ke'a
+  .i le papri cu jarco le stuzi poi ro sumti cu zvati ke'a
+  .i pa sumti cu jarco le cmene be le stuzi be vo'a
+  .i pa tcita pe `FA` cu jarco le namcu be le stuzi
+  .i le sumti poi le tcita cu lidne ke'a cu jarco le cmene be le stuzi po'o
+  .i pa tanru cu jarco le selci'a be ro pagbu be vo'a mu'u `beautiful nest`
+  .i pa jorne valsi .e pa cmavo poi natfe cu jmina lo glico valsi mu'u `and` .e `not`
+  .i ro drata linji cu jarco le klesi be vo'a
+  .i le ctuca be pa brivla cu liste ro stuzi be ri .e lo sumti poi zvati ke'a
+  .i pa cmavo be `SE` cu galfi le porsi .e le namcu be ro stuzi mu'u `x1 destination` pe zo mi
+      ne'i lu mi se klama li'u
   .i pa lujvo cu jarco le glico valsi .e ro pagbu poi le jvoste cu ciska ke'a
   .i le ctuca be pa lerfu .a pa sinxa cu jarco le smuni be ro valsi poi le lerfu .a le sinxa cu
       sinxa ke'a
-  .i pa sarji pe ro papri cu jorne le re papri
+  .i le papri cu ciska ro cmene ta'i lo glico .a la lojban.
+  .i le batke po'u `/` cu kalri le liste be ro se zukte
+  .i so'e se zukte cu ponse pa batke poi pilno `Alt`
 
-ni'o lo minde po'u `page` zbasu le papri `pages/live.html` .e le papri `pages/layers.html`
-  .i ko rapli gubgau le papri fi `build/ricysoho.html` ba ro cenba poi galfi lo selja'o be le papri
+ni'o lo minde po'u `page` zbasu le papri `pages/editor.html`
+  .i ko rapli gubgau le papri fi `build/editor.html` ba ro cenba poi galfi lo selja'o be le papri
   .i ko punji `URL` ne'i `pull request` .e lo notci poi cusku lo du'u le selgu'a cu bredi
 
 ## ni'o ni'o ni'o lo ca ckaji be le genturfa'i

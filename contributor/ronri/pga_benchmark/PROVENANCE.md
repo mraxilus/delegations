@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-29 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 34add37fbc34d4fb |
+| Rules   | 79afd43f889811e2 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | de53b987e9686537ecae415d637952640dafb9ce |
 
@@ -1030,6 +1030,17 @@ backend is part of the claim, so it moves the digest of the evaluation, and the 
 beside its claim. Rejected: a claim kind of its own for JS. It would repeat each rule of a program
 claim, and add only the command and the extension of its output.
 
+**A tables claim may name `terms`**, `order` or `sorted`, and order is its default. A sorted claim
+compares each cell as a multiset of terms, so the order of terms counts for nothing. Each term, its
+sign and its count still count, so a pair of terms that cancel stays a difference. P01 needs it,
+since its antitranswedge holds the terms of the pin in another order in some cells. The page says
+which way each tables claim compares.
+
+Rejected: net terms, the sum of signs on each basis. A pair of terms that cancel would then pass,
+where the emitter spends two products on it.
+
+Verified by `test_rga4d.nim`, suites `Internal: Proposals` and `Internal: Evaluations`.
+
 **Proposals build on each other as a graph without cycles,** as the Architect ruled on
 2026-10-04. The Architect decides each proposal on its own. So each one lists in `builds_on` the
 proposals whose changes it needs, and an empty list says that it needs none. Rejected: one base
@@ -1529,38 +1540,154 @@ line is a route that the code does not take, and no file states which route a ne
 The library map draws its bars in its SVG, as an underline or an overline, with the mark at size
 zero. A bar over a group of signs, as in 𝐚 ∨ 𝐛 = 𝐮̱ where 𝐮 = 𝐚̄ ∧ 𝐛̄, is the decoration alone. The
 font face sets an overline near its ascent, so no text stands just above a formula with a bar over
-it. The tilde and the hat are spacing marks, ˜ and ˆ, since the font face puts a combining mark
-beside its letter. Two advances, of the mark and of the letter, set each over or under its letter.
-The tilde under 𝐐 sits lower, to clear its tail.
+it. No bar spans a subscript, because Chromium breaks an underline in SVG around the ink of ₖ, and
+ignores `text-decoration-skip-ink` there. So the conjugate of ⩓ₖ names its group, as in 𝐮̱ where
+𝐮 = 𝐚̄ ⩓ₖ 𝐛̄.
 
-The map holds eleven blocks, in the order of the groups of the code, under its legend, and each anti
-table stands under its base. Each box holds a symbol alone, and the line into it carries its
-formula, as in Lengyel's figure. Under the line stands the function that builds the table. A box
-from elsewhere is a cell of a dashed box, filled in the colour of its kind, so that no line leaves
-its block. Brown text holds in RGA alone and blue text in CGA alone, so that no formula names its
-algebra. The two colours are shell tokens for code, so they follow the theme.
+The tilde and the hat are spacing marks, ˜ and ˆ, since the font face puts a combining mark beside
+its letter. Two advances, of the mark and of the letter, set each over or under its letter. The
+tilde under 𝐐 sits lower, to clear its tail.
+
+The map holds thirteen blocks, in the order of the code, under its legend, and each anti table
+stands under its base. The homogeneous scalars are the exception. P10 puts them in
+`pga/scalars.nim`, which imports `pga/operators.nim`, where the norms stand. But the map builds
+downward, and the radius norm takes their root, so they stand above the norms.
+
+The conformal properties take a block apart from the properties, although the code keeps them in one
+group. The lines of ∧, ∨ and ☆ reach both parts. Each layout of one block that a search by hand
+tried crossed these lines at least 4 more times. The search ran on 2026-12-06, and holds only for
+the layouts that it tried.
+
+The block of homogeneous scalars holds twelve functions of the pair s𝟏 + t𝟙 under each product. It
+also holds ε², the square of 𝟙, and P10 writes in it each function that it derives from no other
+function, except the power. Eight functions are those of Lengyel's `DualNum`. Table 3.4 of the book
+adds the power and the three hyperbolic functions, as the Architect ruled on 2026-12-07, and P10
+holds all twelve. One box holds the form of a function under ⟑ and its form under ⟇, and its line
+carries the first form. `defineAnti` derives the other form by the swap of 𝟏 and 𝟙, so no line
+stands for it.
+
+Each box of the block names its functions in the snake case of their names in P10, as `inverse
+inverse_anti`. The division is the exception. P10 names it `/`, so its box takes the word `divide`.
+The catalogue holds none of them at pin, so each box is faded, and so is ε².
+
+Each formula of the block names its operands 𝐮, 𝐚 and 𝐛, as the Architect ruled on 2026-12-07. The
+root names its parts p and q, as P10 does. The line of the inverse root carries (p𝟏 + q𝟙)⟑⁻¹, the
+inverse of the root. That box takes lines from the root and the inverse alone, so ε² is not in its
+formula.
+
+The power takes a whole exponent n, as the Architect ruled on 2026-12-08, and the note of the block
+says so. P10 builds it by repeated squaring under ⟑, so its line comes from ⟑, and no line from ε²
+reaches it. Its box stands at the top left, where that line crosses no other line. A line from ⟑ to
+a box under ε² would cross the line from ⟇ into ε², and that line holds a crossing already. It
+leaves room for one crossing alone, which the line into the hyperbolic tangent takes.
+
+Each box holds the notation of its operator, as Lengyel writes it, and the line into it carries its
+formula, as in Lengyel's figure. Where the book writes an operator only as a formula, the box holds
+the symbol of the library, as ∧★ for the bulk expansion. The Architect ruled so on 2026-12-06. No
+box holds a name, as the Architect ruled on 2026-12-07. Rejected: the name of the operation, as
+central projection, which no notation holds.
+
+The library makes the symbol of a composite operator from the symbols of its formula, in order. So
+the central projection takes ∨∧★, and its line reads 𝐦 onto 𝐧 = 𝐧 ∨ (𝐦 ∧★ 𝐧). The header of
+`pga.nim` lists the four symbols of the projections. Its code declares their named functions, as
+`projectCentral`, and no operator. The transform by motor takes ⟇⟇~∘ by the same rule, and the
+transform by flector takes -⟇⟇~∘, because its formula opens with the negation. A symbol of ⟇ takes
+22 px, since the font face draws ⟇ small.
+
+`checkNotation` finds a box that holds a name, alone or beside symbols. A name is a run of four or
+more Latin letters, one above the abbreviations of Lengyel, as att and cos. A closed list,
+`NAMES_BOOK`, holds the functions of the book with four letters, as sinh, and the check passes them.
+A list passes only the names that it holds, where a longer run would pass every word of four
+letters, as norm. No test holds the order of the symbols, and a placeholder test reports that gap.
+Verified by `test_rga4d.nim`, suite `Internal: Library map`.
+
+Under the line stands the function that builds the table. A composite operator builds no table, so
+its line carries no function. Each formula stands inside the group of its route. `checkEquations`
+finds a route whose formulas hold no `=`, a formula outside every route, and a label with no closing
+tag before the next text. It reads the `=` alone, so reading holds that a formula names each box
+that its route uses. Verified by `test_rga4d.nim`, suite `Internal: Library map`.
+
+A box from elsewhere is a cell of a dashed box, filled in the colour of its kind, so that no line
+leaves its block. Brown text holds in RGA alone and blue text in CGA alone, so that no formula names
+its algebra. The two colours are shell tokens for code, so they follow the theme.
 
 Each box takes its own line from each box that it uses, and no two lines join or fork, as the
 Architect asked on 2026-10-17. Each line turns at right angles. The formulas take the form of the
 maths, as Lengyel writes them. So a unary operator, such as ★ in 𝐮★, stands after its operand. An
-interior product, such as 𝐚 ∨ 𝐛★, is a product with a dual. The code puts a unary operator first and
-spells ∨★ as one operator, as Nim needs.
+interior product is a product with a dual, so 𝐚 ∨★ 𝐛 = 𝐚 ∨ 𝐛★ is the formula on its line. The code
+puts a unary operator first and spells ∨★ as one operator, as Nim needs, and the box takes that
+spelling.
 
-Each block takes the boxes of other blocks on its top row, and it builds downward from them. The
-boxes from one block share one dashed box, with a cell for each box, as the Architect asked on
-2026-10-17. A separate line leaves a dashed box for each box that uses that block. The dashed boxes
-stand in the order of the blocks, and the cells in the order that their block derives them. A box of
-the same block is never in a dashed box, since its own line reaches it.
+Each block takes the boxes of other blocks in dashed boxes above the boxes that they feed, and it
+builds downward from them. In most blocks the dashed boxes stand on the top row. In the interior
+products, the metric and the transitional products stand lower. The lines from the bases then pass
+above them, and cross fewer lines. The cost is a block whose inputs do not stand on one row.
 
-The line of each block that a formula draws on reaches its box, unless the box reaches that operator
-through another input. So ∨ also stands for the ∧ that it derives from, and ★ stands for the 𝐆 that
-it derives from. A line that crosses another line passes over it, and the line under it shows a gap.
+The boxes from one block share one dashed box, with a cell for each box, as the Architect asked on
+2026-10-17. A separate line leaves a dashed box for each box that uses that block. A box of the same
+block is never in a dashed box, since its own line reaches it.
 
-The map gives every route to a box that holds at pin, and it fades each route that the code does
-not take. A faded box is an operator with no table, so the map shows what the tables serve. The
-center norm has no formula in the library, so its box has no line. A check by hand on 2026-10-17
-builds each faded route at rga3d, rga4d, cga4d and cga5d, and each gives the table it leads to. Two
-of them hold in RGA alone, so the map writes them in brown.
+The dashed boxes stand in the order of the blocks, unless another order crosses fewer lines, as in
+the measures. The Architect asked on 2026-12-06 for few crossings, so inside a dashed box the cells
+stand in the order that crosses the fewest lines. The cost is that the dashed boxes do not show the
+order in which a block derives its boxes. Where many lines leave a cell, the cell is wider, so that
+its lines leave the cell at least 12 units apart. The cost is a top row of uneven cells.
+
+Each box that the formula of a route uses takes a line into that route, as the Architect ruled on
+2026-12-06. That holds also where the route reaches the box through another input. So the
+antisupport takes a line from ∧ as well as from ∨, though ∨ derives from ∧ in the map. Its formula
+is 𝐮∪ = 𝐮 ∧ (𝐞̄ᵒ ∨ 𝐮★). A reader then checks the lines of a route against its formula alone.
+
+A line that crosses another line passes over it. A hop, a short path in the colour of the page,
+makes a gap in the line under it. The Architect also asked that crossings stand apart and away from
+elbows. So each crossing stands at least 40 units from each elbow and end of both its lines, and 60
+units from each other crossing. Both figures are set by eye. 40 is more than the height of most
+boxes, 34, so that a hop does not read as part of a turn or an arrow.
+
+`checkCrossings` holds each crossing to its hop and to both figures. It also finds a hop on no
+crossing, two lines along one another on one axis line, and a line off axis. The Progress page
+counts the crossings. Verified by `test_rga4d.nim`, suite `Internal: Library map`.
+
+The Architect ruled on 2026-12-07 that the lines of one route run side by side where that adds no
+crossing. So two lines of one route that come from one side enter one side of their box, as into ∘,
+⩔ₖ, ‖𝐮‖⊘ and d(𝐚, 𝐛). Where the lines of a route come from opposite sides, as in the projections,
+each keeps its own side. The cost is that no check holds the rule, so reading holds it. Rejected: a
+second line on top of 𝐮̱, where the corner of the box leaves no room beside the line from ∧.
+
+The map holds 10 crossings. The transitional products hold 2, the interior products 3 and the
+homogeneous scalars 1. The properties hold 2, and the conformal properties 2.
+
+In the transitional products, ∧, ∨ and 𝐮̱ each feed both ⩓ₖ and ⩔ₖ, and their cells share the top
+row. The top row, those three cells and both boxes then form a K₃,₃, so one line crosses another.
+The line from ★ into ⩓ₖ crosses one more.
+
+In the interior products, ∧ and ∨ each feed one product with ★ and one with ☆, four products in
+all. The duals ★ and ☆ share one dashed box, so one line from the bases crosses another. On the side
+of ★, the transitional products feed the bulk contraction and the dot. On the side of ☆, they feed
+the weight expansion and the antidot. So one line that leaves 𝐆 crosses the line from ⩓ₖ into the
+bulk contraction. In the same way, one line that leaves 𝔾 crosses the line from ⩔ₖ into the weight
+expansion.
+
+In the homogeneous scalars, four lines close a ring around ε². They run from ⟑ and from the inverse
+into each of the two tangents. Each block builds downward, so ε², which feeds sin, cos, sinh and
+cosh above both tangents, stands inside the ring. The cell ⟇ stands beside ⟑, and feeds ε² and the
+division, which takes the inverse. No region beside ⟑ holds both ε² and the inverse. So one line
+from ⟇ crosses the ring, and here the line into ε² crosses the line from ⟑ into the hyperbolic
+tangent.
+
+In the properties, the support and the antisupport each take ∧, ∨ and one cell of the metric. So
+their lines interleave on the top row. The line from ∧ into the antisupport crosses the line from ∨
+into the support. The line from ★ into the antisupport crosses the line from 𝐞ᵒ into the support.
+
+In the conformal properties, the carrier feeds the container and the partner, and the container
+feeds the partner. The cocarrier takes 𝐞∞, ∧ and ☆, which reach these three boxes from three sides.
+So the line from ∧ into the cocarrier crosses the line from 𝐞∞ into the carrier. The line from ☆
+into the cocarrier crosses the line from ∨ into the partner. The route of the library and the
+faded route, which nothing builds, share that line.
+
+A test holds each block to its count, and every other block and each gap between blocks to none.
+Each count is the fewest that a search by hand found, and no proof shows that a layout under these
+rules cannot cross fewer lines. Verified by `test_rga4d.nim`, suite `Internal: Library map`.
 
 The last three blocks hold the measures, the projections and the motion operators. Of the
 operators that Lengyel gives, the map adds the flector, the distance and the angle, as the
@@ -1568,15 +1695,98 @@ Architect ruled on 2026-10-17. The exponential, the logarithm and the square roo
 not on it. The map also leaves out the motor that moves one object onto another, and the dilation
 and the transversion of CGA.
 
-P01 lays out every Cayley table of the library. P08 builds on it, and P03 builds on both. The map
-shows how complete the library is, and a faded box is an operator that waits for its table. Other
-proposals count only the tables that the library builds. When the library adds a table, each
-proposal that it concerns takes the new table into account.
+P01 lays out every Cayley table of the library. P08 builds on it and on P04, and P03 builds on P01
+and P08. The map shows how complete the library is, and a faded box is an operator that the library
+does not hold yet. Other proposals count only the tables that the library builds. When the library
+adds a table, each proposal that it concerns takes the new table into account.
 
 The metric shows as its matrix in each algebra, with ellipses for the rows that repeat. The map
 writes the origin as 𝐞ᵒ and infinity as 𝐞 with ∞ raised, so that neither reads as 𝐞₀ or as
 another basis vector. A comma or a word parts two formulas or two signs, so the sign ∙ in the map
 is always the dot product.
+
+## Map routes and heads
+
+The map gives every route to a box that holds at pin, and each route is one group of lines. A solid
+line is the route that the library takes. A dashed line at full opacity is a route that a suite of
+P01 alone builds. That suite checks it against the table of the solid line. Its group names that
+test, and `checkRoutes` finds each name that the change of P01 does not hold.
+
+A solid faded line is the route that the library intends into a box that it lacks. A dashed faded
+line is a route that nothing builds. A faded box is an operator that the library does not hold, and
+a faded cell feeds faded lines alone. The Architect set these kinds on 2026-12-06, and the goal with
+them: nothing faded, and one solid route into each box.
+
+`checkRoutes` holds each box that the library holds to one route that the library takes. It holds
+each box that the library lacks to one route that the library intends, even where no line reaches
+the box. No test reaches a box that the library lacks, since no table there can be checked. The
+Progress page counts the routes of each kind. Verified by `test_rga4d.nim`, suite
+`Internal: Library map`.
+
+The head of each line says which routes take it, as the Architect ruled on 2026-12-07. A filled head
+ends a line that the main path takes alone: the route that the library takes, or the route that it
+intends. A hollow head ends a line of a route that a test builds or that nothing builds. A half head
+ends a line that two routes share. The head of a route that is wrong at pin is red. The dashes and
+the fading stay, so that the style of a line still says who builds its route.
+
+Where two routes into one box take a line from one cell, the map draws that line once, in the route
+that the library takes. The other route names its id in `data-shares`, so the lines into ⩔ₖ, ‖𝐮‖⊘
+and ⊞ are shared, and the map holds 141 lines. `checkHeads` finds a line drawn twice, and a route
+that shares its own line, a line into another box, or one line twice. The cost is a larger head,
+from 6 to 7 units of its marker, and a half head of about 9 units reads best zoomed. Rejected: a
+second copy of the line under the first, which the reader cannot see and `checkCrossings` finds as
+an overlap. Verified by `test_rga4d.nim`, suite `Internal: Library map`.
+
+A red line is a route that the library takes wrongly at its pin. Its group names the test of the
+authority in `data-wrong`, as Equation 4.45 for the radius norm. The route is wrong while the suite
+of the library skips that test whole, with `skip()` as the first statement of the test. A comment
+can follow the skip. A test under `when` holds under some metrics, so it is no whole skip.
+
+When the library holds the test, `checkWrong` names the stale mark, and the red stays until a hand
+takes the mark out. Only a route that the library takes carries the mark, and `checkWrong` names a
+mark that stands on no route, since it draws nothing. The box of a red route keeps the state that
+the library holds. It also takes one route that the library intends, which shares the red line. The
+Architect ruled so on 2026-12-07, since the step down from the square is what fails.
+
+The cost is a mark by hand. A test that the library skips colours no route until the map names it.
+Rejected: a red box, since the library holds the operator, and only the route into it is wrong.
+Rejected: a mark by hand that no check reads, which stays red after the library fixes the route.
+Verified by `test_rga4d.nim`, suite `Internal: Library map`.
+
+The library intends the route of P10 into the radius norm, ‖𝐮‖⊘ = ⟇√‖𝐮‖⊘², the root under ⟇ of its
+square. At pin the library takes a float root of the antiscalar coefficient, and that route is red.
+The box is composite, and both routes share the line from the square, so its head is half and red.
+Where the square is negative, as for an imaginary object, that root is NaN. The root under ⟇ gives
+a value on 𝟏 there, where ε² = −1 holds. The suite skips Equation 4.45 under the TODO "Implement
+correct versions of dual number operators".
+
+The library declares the center norm with no formula, so its intended route takes 4.43 of the book:
+‖𝐮‖⊙ = √(‖𝐮‖●² + ‖𝐮‖□²). Its root is the real root of the sum of the coefficients, which suite
+`Wiki: Center norm` holds against Table 4.13. So the route takes no line from ⟑√ or ⟇√ of
+homogeneous scalars. A quiet note on the line says that the sum adds a coefficient on 𝟙 to one on 𝟏,
+as the Architect ruled on 2026-12-07. Rejected: ⟑√ of the homogeneous sum, since by hand ⟑√(3𝟏 + 𝟙)
+is about 1.755𝟏 + 0.285𝟙 where Table 4.13 gives 2.
+
+The root lands on 𝟏, as the Architect ruled on 2026-12-07. The book, read on 2026-12-08, gives that
+root no unit. Its page 197 defines 4.43 as the hypotenuse of a right triangle, whose sides are the
+round bulk norm and the flat weight norm. Tables 4.12 and 4.13 print each norm as a bare value. The
+book writes a unit only for the radius norm, since 𝐮 ∘ 𝐮 = r²𝟙 there (4.45).
+
+So the unit comes from the [Mathematica package][geometric-algebra] of Lengyel. It takes the root of
+the dot product of 𝐮 with its conformal conjugate. That conjugate negates each basis element that
+holds e₅, and keeps the rest. The dot product lands on 𝟏, and its root stays there
+(`ConformalAlgebra3D.wl`, lines 678, 694 and 703, at `473a801`, read 2026-12-07).
+
+The repository also stores a table in `Conformal-3D-Tables.nb`, section Norms. That table prints 𝟏
+on the center norm of each object, and 𝟙 on the radius norm. `CenterNorm` computes that table, so
+both rest on one routine. No test holds the unit, since suite `Wiki: Center norm` holds the
+coefficient alone. Cost: the unit rests on the code of the author, since the book gives none.
+Rejected: 𝟙, since no source that a delegate read puts the center norm there.
+
+The cocarrier as the carrier of the antidual, (𝐮☆)⊟, has no test yet, so its route stays dashed and
+faded. The library does not hold the angle, the distance, the motor or the flector. So the route
+into each of them is the route that the library intends. A dashed route that holds in RGA alone has
+its formula in brown.
 
 ## Proposal pages and code
 
@@ -1877,5 +2087,6 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
 - Why the C of `+` of two multivectors at `7ef9f4d` fills its result with zeros, although its
   source carries `noinit`.
 
+[geometric-algebra]: https://github.com/EricLengyel/Geometric-Algebra
 [replications]: https://gitlab.com/mraxilus/replications
 [terathon]: https://github.com/EricLengyel/Terathon-Math-Library

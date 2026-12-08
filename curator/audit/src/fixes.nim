@@ -49,11 +49,13 @@
 ##     leaves it: marker and `func` no edit writes, index whose alias no edit writes, and call
 ##     of constructor, which no fix writes (STYLE.md §5). Rename refused stays as finding of its
 ##     rule, reason as its help, new name as value expected and none where it clashes, as
-##     knoller gives them (`helpRefused`, `expectedRefused`). Text refuses first, before any
-##     answer of semantic pass, in order of knoller's planner (`planText`, ruling D1 of #1128),
-##     so file that compiles on no backend, or global new name would shadow, gives clash of text
-##     in both tools. Fenced line of rule reading names counts in note of its fence, which reads
-##     names too; file whose uses or pures compiler resolved none prints note, with reason.
+##     knoller gives them (`helpRefused`, `expectedRefused`). Entry block refused gives reason as
+##     help in words of knoller's own report (`checkBlockEntry`), so no copy of them stands here;
+##     cost: one more read of entry block, in file whose move fix refuses. Text refuses first,
+##     before any answer of semantic pass, in order of knoller's planner (`planText`, ruling D1 of
+##     #1128), so file that compiles on no backend, or global new name would shadow, gives clash
+##     of text in both tools. Fenced line of rule reading names counts in note of its fence, which
+##     reads names too; file whose uses or pures compiler resolved none prints note, with reason.
 ##   Knoller reads fixed waits where its caller says file is drive code, and koch says so of
 ##     `tests/` and `tools/` of each project (`waits.isCodeDrive`), so fence note counts them
 ##     where static pass reads them.
@@ -231,12 +233,14 @@ func renames*(
   locked: openArray[string],
   names: Table[string, NamesPackage],
   rules = RULES_LIBRARY,
-): seq[(Rename, string)] =
+): seq[Plan] =
   ## Read rename of each declaration in entries, as names check reads it with words glossaries
   ##   admit, and refusal known before semantic pass: coined abbreviation (V.6), case of name's
   ##   kind (V.1, V.11), which spells abbreviation out too and takes its place, and name cut
   ##   (V.2), from axis values and words of project (`names`), which joins case rename of same
   ##   declaration into one rename of rule of case (`composed`); none of rule `rules` leaves out.
+  ##   Refusal of new name itself keeps its clash (`Plan.is_clash`), so finding expects no name
+  ##     that fix refused (#1138).
   let directories = tree.directoriesProject
   var glossaries: seq[(string, string)]
   for e in tree:
@@ -263,7 +267,7 @@ func renames*(
         renamed: renamed,
         rule: Rule.Abbreviation,
       )
-      result.add (rename, "")
+      result.add Plan(rename: rename)
     for r in recased:
       let rename = Rename(
         path: e.path,
@@ -274,14 +278,14 @@ func renames*(
         rule: r.rule,
         is_local: r.is_local,
       )
-      result.add (rename, r.refusal)
+      result.add Plan(rename: rename, refusal: r.refusal, is_clash: r.is_clash)
 
 
 func queriesSemantic*(
   tree: Tree,
   entries: openArray[Entry],
   locked: openArray[string],
-  renamed: openArray[(Rename, string)],
+  renamed: openArray[Plan],
 ): seq[Query] =
   ## Build what fixers of entries ask semantic pass: each type conversion candidate (STYLE.md
   ##   §5), and every site of each name rename of abbreviation (V.6), case (V.1, V.11) or cut
@@ -290,8 +294,9 @@ func queriesSemantic*(
   var asked: seq[Query]
   for e in entries:
     if e.isKindNim and e.path notin locked: asked.add queryConversion(e.path, e.content)
-  for (rename, refusal) in renamed:
-    if refusal.len == 0: asked.add rename.queries(tree.scopeRename(rename))
+  for planned in renamed:
+    if planned.refusal.len > 0: continue
+    asked.add planned.rename.queries(tree.scopeRename(planned.rename))
   for query in asked:
     if query.sites.len == 0 and query.names.len == 0: continue
     var k = result.mapIt(it.path).find(query.path)
@@ -381,7 +386,7 @@ func initContext*(
   uses: Table[string, Uses],
   pures: Table[string, Pures],
   names: Table[string, NamesPackage],
-  renamed: openArray[(Rename, string)],
+  renamed: openArray[Plan],
   rules = RULES_LIBRARY,
 ): Context =
   ## Read what tree and semantic pass tell fixers: dead exports of checker, as static pass reads
@@ -415,11 +420,13 @@ func initContext*(
   result.rules = rules
   for answer in answers: result.answers[answer.path] = answer
   let named = entries.mapIt(it.path)
-  for (rename, refusal) in renamed:
-    if refusal.len > 0:
-      result.plans.add Plan(rename: rename, refusal: refusal)
+  for planned in renamed:
+    if planned.refusal.len > 0:  # refused before pass, clash kept, as knoller's planner keeps it
+      result.plans.add planned
       continue
-    let scope = tree.scopeRename(rename)
+    let
+      rename = planned.rename
+      scope = tree.scopeRename(rename)
     var plan = rename.planText(scope)  # text refuses first, as knoller's planner refuses
     if plan.refusal.len == 0:
       var fenced = initTable[string, seq[int]]()
@@ -625,9 +632,10 @@ func fixEntry(e: Entry; locked: openArray[string]; context: Context): Fixed =
     result.left.add finding(
       e.path,
       entry.bindings[0][0],
-      "Entry block (V.10) stays for hand, since move into `proc main` is refused: " &
-        entry.refusal & "; got `" & entry.bindings[0][1] & "`.",
+      "Entry block (V.10) stays for hand, since move into `proc main` is refused; got `" &
+        entry.bindings[0][1] & "`.",
       rule = Rule.BlockEntry.id,
+      help = checkBlockEntry(e.path, e.content)[0].help,
     )
   if e.path in context.answers and context.answers[e.path].reason.len > 0:
     result.left.add finding(

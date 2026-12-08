@@ -35,7 +35,7 @@ suite "Interaction":
     interaction.index_hover = some(1)
     let outcome = interaction.endDrag(scene)
     check scene.len == 3
-    # Two points propose `join`, and object that lands is that join -- not button's.
+    # Two points propose `join`, and object that lands is that join -- not button's
     #   choice, which is what this used to be.
     check outcome.choice == some(DragChoice.Join)
     check scene[2].geometry =~ (POINTS[0] ∧ POINTS[1])
@@ -46,7 +46,7 @@ suite "Interaction":
 
 
   test "a finger over a crowd starts no drag, so the press moves the view instead":
-    # Touch has no hover ring to say which of several it is over, so where gesture is.
+    # Touch has no hover ring to say which of several it is over, so where gesture is
     #   ambiguous movement wins and reader zooms in until it is not. Mouse saw its
     #   ring and keeps its drag over same crowd.
     var scene = initScene()
@@ -74,7 +74,7 @@ suite "Interaction":
 
 
   test "the sky starts no drag, so a press on empty space still reaches the camera":
-    # Regression this rule exists to prevent, held directly. `beginDrag` failing when.
+    # Regression this rule exists to prevent, held directly. `beginDrag` failing when
     #   nothing is hovered is *entire* mechanism by which press on empty space
     #   becomes orbit -- and horizon plane is hovered wherever nothing else is,
     #   because it is drawn as dome over every direction. Were it to start drag, orbit
@@ -88,7 +88,7 @@ suite "Interaction":
     check not interaction.beginDrag(arming = MenuArming.OnDwell, now = 0.0)
     check not interaction.is_dragging
 
-    # And same refusal at far end: release over sky commits nothing, rather.
+    # And same refusal at far end: release over sky commits nothing, rather
     #   than quietly taking whole sky as operand.
     interaction.is_hover_backdrop = false
     check interaction.beginDrag(arming = MenuArming.OnDwell, now = 0.0)
@@ -125,7 +125,7 @@ suite "Interaction":
 
 
   test "a press that never moves is a click on what it came down on, not a drag":
-    # Press over object has to start drag eagerly -- press target chooses.
+    # Press over object has to start drag eagerly -- press target chooses
     #   scheme -- so whether it *was* one is only answerable at release.
     var scene = initScene()
     scene.addObject(POINTS[0], "a", Ink.Rose)
@@ -151,7 +151,7 @@ suite "Interaction":
     interaction.beginPress(now = 10.0)
     check interaction.beginDrag(arming = MenuArming.OnDwell, now = 10.0)
     interaction.updateCursor(200.0 + 2.0 * PIXELS_CLICK_SLOP, 200.0)
-    # Back where it started: reading is latched, so pointer that swung out and.
+    # Back where it started: reading is latched, so pointer that swung out and
     #   returned is still drag rather than click that happened to end where it began.
     interaction.updateCursor(200.0, 200.0)
     interaction.index_hover = some(1)
@@ -161,7 +161,7 @@ suite "Interaction":
 
 
   test "a press that never moved stays a click however long it is held":
-    # **Regression case for shipped fault.** 0.35 s deadline stood in `isClick`.
+    # **Regression case for shipped fault.** 0.35 s deadline stood in `isClick`
     #   beside distance bound, so shift-clicking with press held even slightly long
     #   selected nothing at all and answered "Released on its own source; nothing done" --
     #   measured on built page at 600 ms holds, three objects, none of them picked.
@@ -182,7 +182,7 @@ suite "Interaction":
 
 
   test "a right press that never opened a wheel reports a click":
-    # It could not once: any drag armed `Always` was refused click outright, on.
+    # It could not once: any drag armed `Always` was refused click outright, on
     #   reasoning that it had asked for menu. But wheel only opens over pivot
     #   *other* than source, so press that never left its own object never asked for
     #   anything -- and refusing it left right button doing nothing on plain click.
@@ -231,7 +231,7 @@ suite "Interaction":
 
 
   test "a wheel the cursor walks away from lets go, and re-aims onto the next object":
-    # What makes wheel opened over wrong object recoverable. Before this it latched.
+    # What makes wheel opened over wrong object recoverable. Before this it latched
     #   its destination for rest of drag, so only way out was to release.
     var scene = initScene()
     scene.addObject(POINTS[0], "a", Ink.Rose)
@@ -252,7 +252,7 @@ suite "Interaction":
     interaction.updateDrag(scene, now = 0.0)
     check interaction.menu.isSome
 
-    # Past it: menu goes, and does not come back while cursor is still over that.
+    # Past it: menu goes, and does not come back while cursor is still over that
     #   same object -- otherwise disengaging would do nothing but move menu.
     interaction.updateCursor(centre.x + 2.0 * PIXELS_MENU_DISENGAGE, centre.y)
     interaction.updateDrag(scene, now = 0.0)
@@ -260,7 +260,7 @@ suite "Interaction":
     interaction.updateDrag(scene, now = 0.0)
     check interaction.menu.isNone
 
-    # On to third object: open again, for **original source** with new.
+    # On to third object: open again, for **original source** with new
     #   destination. Pair re-aims; it never chains off object just left.
     interaction.index_hover = some(2)
     interaction.updateDrag(scene, now = 0.0)
@@ -293,7 +293,7 @@ suite "Interaction":
 
 
   test "the palette steps on every released construction, built or not":
-    # Reader watched colour on band for whole drag; offering it again to.
+    # Reader watched colour on band for whole drag; offering it again to
     #   next attempt reads as gesture having never registered.
     var scene = initScene()
     scene.addObject(POINTS[0], "a", Ink.Rose)
@@ -324,7 +324,7 @@ suite "Interaction":
 
 
   test "a built object wears exactly the hue its drag was drawn in":
-    # Band, comet and preview all read `inkOfDrag`, so what reader watched is.
+    # Band, comet and preview all read `inkOfDrag`, so what reader watched is
     #   what they get. It used to be operation's own colour, which said nothing about
     #   object about to exist.
     var scene = initScene()
@@ -375,7 +375,7 @@ suite "Interaction":
     check scene.len == 1
     check not interaction.is_dragging
     check outcome.index_created.isNone
-    # **And says nothing about it.** Drag let go of over empty space is commonest.
+    # **And says nothing about it.** Drag let go of over empty space is commonest
     #   thing reader does with gesture they thought better of, and it is plain on
     #   screen that nothing arrived; status line for it is message that fires all day.
     #   Refusals that *land on something* still speak, since those reader cannot read
@@ -408,7 +408,7 @@ suite "Interaction":
     scene.addObject(POINTS[1], "b", Ink.Rose)
     var interaction = Interaction(is_enabled: true)
     interaction.index_hover = some(0)
-    discard interaction.beginDrag(arming = MenuArming.OnDwell, now = 0.0)  # index_source = 0.
+    discard interaction.beginDrag(arming = MenuArming.OnDwell, now = 0.0)  # `index_source = 0`.
     scene.removeObject(0)  # Source vanishes mid-drag -- e.g. removed by another input path.
     interaction.index_hover = some(1)
     let outcome = interaction.endDrag(scene)
@@ -424,7 +424,7 @@ suite "Interaction":
     scene.addObject(POINTS[1], "b", Ink.Rose)
     var interaction = Interaction(is_enabled: true)
     interaction.index_hover = some(0)
-    discard interaction.beginDrag(arming = MenuArming.OnDwell, now = 0.0)  # index_source = 0.
+    discard interaction.beginDrag(arming = MenuArming.OnDwell, now = 0.0)  # `index_source = 0`.
     scene.removeObject(1)
     interaction.index_hover = some(1)  # Still reports now-dead handle as hovered.
     let outcome = interaction.endDrag(scene)
@@ -475,7 +475,7 @@ suite "Interaction":
 
 
   test "an insisted-on wedge that makes nothing refuses rather than adding a blank":
-    # Two points at same place join to zero. Menu greys that wedge, so this is.
+    # Two points at same place join to zero. Menu greys that wedge, so this is
     #   only reachable by releasing on it anyway -- and what happens then is message and
     #   no object, never handle holding geometry with no shape.
     var scene = initScene()
@@ -493,7 +493,7 @@ suite "Interaction":
 
 
   test "at most one of join and meet is offered, over every ordered pair of shapes":
-    # Property whole design rests on: because join and meet are never both.
+    # Property whole design rests on: because join and meet are never both
     #   drawable, `proposalFor` can be plain priority order rather than table of nine
     #   cases with tiebreak. Measured here rather than asserted in prose, over operands
     #   in general position -- earlier measurement used point lying *on* line it
@@ -509,7 +509,7 @@ suite "Interaction":
 
 
   test "the proposal for each ordered pair of shapes is the measured one":
-    # Table in `PROVENANCE.md`, pinned. Change to library's grades that moved.
+    # Table in `PROVENANCE.md`, pinned. Change to library's grades that moved
     #   any cell would otherwise silently redefine what every plain drag builds.
     const lut_proposal_by_shapes = [
       # point -> point, line, plane.
@@ -570,7 +570,7 @@ suite "Interaction":
 
 
   test "the preview is the wedge being aimed at, not what a plain release would make":
-    # Complaint this answers: with wheel open, preview was `proposalFor`'s own.
+    # Complaint this answers: with wheel open, preview was `proposalFor`'s own
     #   answer whatever wedge cursor was in, so reader reaching for `project` watched
     #   preview of `join` and only found out what they had asked for after letting go.
     var scene = initScene()
@@ -589,7 +589,7 @@ suite "Interaction":
     check isOffered(DragChoice.Project, GENERAL_FIRST[0], GENERAL_SECOND[0])
 
     proc aimAt(interaction: var Interaction, scene: Scene, choice: DragChoice) =
-      ## Point cursor at wedge of `choice` in open menu, and update drag there.
+      ## Aim cursor at wedge of `choice` in open menu, and update drag there.
       let at = anchorWedge(centre, choice)
       interaction.updateCursor(at.x, at.y)
       interaction.updateDrag(scene, 0.0)
@@ -600,7 +600,7 @@ suite "Interaction":
         projectOrthogonal(GENERAL_FIRST[0], GENERAL_SECOND[0])
     interaction.aimAt(scene, DragChoice.Join)
     check interaction.preview.get.geometry =~ (GENERAL_FIRST[0] ∧ GENERAL_SECOND[0])
-    # And each of those is exactly what letting go there commits: one rule, drawn and then.
+    # And each of those is exactly what letting go there commits: one rule, drawn and then
     #   obeyed, checked by actually releasing rather than by re-deriving answer.
     for choice in [DragChoice.Join, DragChoice.Project]:
       var
@@ -629,7 +629,7 @@ suite "Interaction":
     interaction.updateDrag(scene, 0.0)
     let centre = interaction.menu.get
 
-    # Back at wheel's own centre: releasing calls gesture off, so band goes.
+    # Back at wheel's own centre: releasing calls gesture off, so band goes
     #   neutral rather than warning about refusal that is not going to happen.
     check interaction.effectRelease == ReleaseEffect.Nothing
     check interaction.inkOfDrag(scene.inkNext) == Ink.Guide
@@ -676,7 +676,7 @@ suite "Interaction":
 
 
   test "a previewed plane is centred where the committed one will be":
-    # `mesh.addPlane` centres disc on object's own creation anchor, so preview drawn.
+    # `mesh.addPlane` centres disc on object's own creation anchor, so preview drawn
     #   without one sits somewhere object is about to leave -- measured at 2.1 units
     #   here, against disc of radius 8, and jump lands at moment reader is
     #   watching hardest.
@@ -758,7 +758,7 @@ suite "Interaction":
     forced.updateDrag(scene, 1000.0)
     check forced.menu.isSome
 
-    # And left button, which is one mouse spends nearly every drag on, never.
+    # And left button, which is one mouse spends nearly every drag on, never
     #   reaches menu at all -- however long it is held still over its pivot. Dwell
     #   opening under hand that paused mid-gesture is exactly what it is for.
     var never = Interaction(is_enabled: true)
@@ -772,7 +772,7 @@ suite "Interaction":
 
 
   test "a dwell wheel nobody entered does not veto the release":
-    # Touch gesture as finger actually does it: drag onto pivot, pause there.
+    # Touch gesture as finger actually does it: drag onto pivot, pause there
     #   to aim -- wheel opens under finger, hidden by it -- and lift. Measured on
     #   phone before this rule: that release built nothing every time, which read as
     #   drag itself being broken.
@@ -789,7 +789,7 @@ suite "Interaction":
     interaction.updateDrag(scene, now = 0.0)
     interaction.updateDrag(scene, now = SECONDS_DWELL_MENU + 0.1)
     check interaction.menu.isSome
-    # Pair's own answer keeps standing under unentered wheel, preview included, so.
+    # Pair's own answer keeps standing under unentered wheel, preview included, so
     #   what band promises and what lift commits stay one thing.
     check interaction.proposal == some(DragChoice.Join)
     check interaction.preview.isSome
@@ -799,7 +799,7 @@ suite "Interaction":
 
 
   test "a wedge walked into and left again cancels the release, dwell wheel included":
-    # Other half of rule: entering wheel is engaging with it, so coming back.
+    # Other half of rule: entering wheel is engaging with it, so coming back
     #   to centre afterwards is deliberate way out -- on dwell wheel exactly
     #   as on summoned one.
     var scene = initScene()
@@ -826,7 +826,7 @@ suite "Interaction":
 
 
   test "a summoned wheel still cancels at its own centre":
-    # Arming distinction release rule turns on: right press asked for.
+    # Arming distinction release rule turns on: right press asked for
     #   wheel, so lifting back at its centre withdraws gesture even though no wedge
     #   was ever entered.
     var scene = initScene()
@@ -847,7 +847,7 @@ suite "Interaction":
 
 
   test "an overlay run covers exactly what was added after it was marked":
-    # Mechanism selected object is drawn over everything with. Held here because.
+    # Mechanism selected object is drawn over everything with. Held here because
     #   fault it guards against is silent: mesh nobody marked has to draw *entirely*
     #   depth-tested, and sentinel index of zero would have said opposite -- every
     #   line of furniture drawn over scene, on every frame.
@@ -874,7 +874,7 @@ suite "Interaction":
     discard meshes.addObject(SCRATCH, GENERAL_POINTS[1], Ink.Jade.colour, scale)
     check meshes.points.index_overlay == some(count_under)
     check meshes.points.count_vertices > count_under
-    # Stream nothing was added to after mark still reports mark, with empty.
+    # Stream nothing was added to after mark still reports mark, with empty
     #   overlay -- which is what makes "drawn over" property of order rather than of
     #   which stream object happens to tessellate into.
     check meshes.ribbons.index_overlay == some(0)
@@ -884,7 +884,7 @@ suite "Interaction":
     check meshes.veils.index_overlay == some(0)
     check meshes.veils.count == 0
 
-    # Veil run never straddles mark: disc laid on each side of it lands in two.
+    # Veil run never straddles mark: disc laid on each side of it lands in two
     #   runs of one record, and only second is overlay's.
     meshes.addDisc(
       ORIGIN,
@@ -914,7 +914,7 @@ suite "Interaction":
     check meshes.veils.index_overlay == some(1)
     check meshes.veils.runs[0].count == 1 and meshes.veils.runs[1].count == 1
 
-    # **Plane's rim needs its own mark.** Its fill and its rim are two streams now, and.
+    # **Plane's rim needs its own mark.** Its fill and its rim are two streams now, and
     #   selected plane is tessellated second time after mark; without this split
     #   second rim would be drawn depth-tested -- behind very translucent fill it
     #   is highlight for. Held on whole object rather than on `addRing` directly,
@@ -937,12 +937,12 @@ suite "Interaction":
 
 
   test "a mouse never waits: left decides, right asks, middle starts nothing":
-    # One rule both render paths and help panel read, held here rather than left.
+    # One rule both render paths and help panel read, held here rather than left
     #   to three copies agreeing by inspection.
     check arming(PointerButton.Left) == some(MenuArming.Never)
     check arming(PointerButton.Right) == some(MenuArming.Always)
     check arming(PointerButton.Middle).isNone
-    # And no button reaches dwell, which belongs to one pointer with no second.
+    # And no button reaches dwell, which belongs to one pointer with no second
     #   button to ask with.
     for button in PointerButton:
       check arming(button) != some(MenuArming.OnDwell)
@@ -963,7 +963,7 @@ suite "Interaction":
     for i in 0..<4: scene.addObject(GENERAL_POINTS[i], "p", Ink.Rose)
     scene.removeObject(1)
     scene.removeObject(2)
-    # Handles are sparse -- free list reuses holes in any order -- so this cannot be.
+    # Handles are sparse -- free list reuses holes in any order -- so this cannot be
     #   arithmetic on handle number, and hole must not be place keyboard lands.
     check scene.handleStepped(some(0), 1) == some(3)
     check scene.handleStepped(some(3), 1) == some(0)
@@ -979,7 +979,7 @@ suite "Interaction":
 
 
   test "every key answers the binding table, and answers exactly one half of it":
-    # Table has to be total: each render path translates its own naming and then trusts.
+    # Table has to be total: each render path translates its own naming and then trusts
     #   this, so key with no answer would be case nobody handled. Halves also have
     #   to be disjoint -- key that both moved view while held and did something at
     #   press would do second thing again on every auto-repeat.
@@ -1605,7 +1605,7 @@ suite "Interaction":
 
 
   test "how far a hold travels depends on how long it was held":
-    # Whole point of driving movement per frame: rate stated per second, multiplied.
+    # Whole point of driving movement per frame: rate stated per second, multiplied
     #   by frame's own elapsed time, so fast machine and slow one agree.
     var interaction = Interaction(is_enabled: true)
     interaction.holdKey(Key.W)
@@ -1616,7 +1616,7 @@ suite "Interaction":
     interaction.driveHeld(twice, 1.0, has_selection = true)
     check norm(twice.pivot - ORIGIN) =~ 2.0 * norm(once.pivot - ORIGIN)
 
-    # Dolly is one that compounds rather than adding, so it takes rate to.
+    # Dolly is one that compounds rather than adding, so it takes rate to
     #   power of elapsed seconds: two half-seconds must equal one whole one.
     interaction.releaseKey(Key.W)
     interaction.holdKey(Key.Minus)
@@ -1667,7 +1667,7 @@ suite "Interaction":
 
 
   test "letting go of everything at once stops the camera, however it lost the release":
-    # Window that loses focus never sees key up, and key left held moves camera.
+    # Window that loses focus never sees key up, and key left held moves camera
     #   forever with no press able to stop it.
     var
       interaction = Interaction(is_enabled: true)
@@ -1702,7 +1702,7 @@ suite "Interaction":
     check camera.elevation =~ opening.elevation
     check camera.degrees_field_of_view =~ 70.0
 
-    # Framing is standing offer's own job, so key itself moves nothing: each front.
+    # Framing is standing offer's own job, so key itself moves nothing: each front
     #   end releases its tween's goal and `framing.offerAim` aims afresh next frame.
     check interaction.applyAction(
       camera, scene, KeyAction.FrameSelection, WIDTH_OPENED, HEIGHT_OPENED
@@ -1748,7 +1748,7 @@ suite "Interaction":
 
 
   test "a camera move is not a hover, however much it sweeps the pointer past":
-    # Hover is recomputed from cursor every frame, so pan drags ring across every.
+    # Hover is recomputed from cursor every frame, so pan drags ring across every
     #   object it sweeps and held W lights up whatever slides under cursor standing
     #   still. Neither gesture is pointing at anything.
     var scene = initScene()
@@ -1793,7 +1793,7 @@ suite "Interaction":
 
 
   test "keyboard focus is not hover, and a pointer moving does not erase it":
-    # Whole reason `index_focus` is its own field: `updateHover` recomputes hover from.
+    # Whole reason `index_focus` is its own field: `updateHover` recomputes hover from
     #   cursor every frame, so focus stored there would be gone before it was drawn.
     var scene = initScene()
     let pivot = Position(x: 0, y: 0, z: 0)
@@ -1818,7 +1818,7 @@ suite "Interaction":
 
 
   test "a drag that keeps moving never opens its menu, however long it stays on pivot":
-    # Dwell measures being *still*, not being over something. While it ran on presence.
+    # Dwell measures being *still*, not being over something. While it ran on presence
     #   alone, slow finger crossing one large object -- plane's disc spans most of
     #   phone screen -- had menu open on it mid-gesture, and construction it was in
     #   middle of then released into menu and built nothing. Found by driving real
@@ -1836,7 +1836,7 @@ suite "Interaction":
       interaction.updateCursor(100.0 + 2.0 * PIXELS_TAP_SLOP * float(step), 100.0)
       interaction.updateDrag(scene, 0.15 * SECONDS_DWELL_MENU * float(step))
       check interaction.menu.isNone
-    # Stop moving, and same drag opens it dwell later -- clock is restarted, not.
+    # Stop moving, and same drag opens it dwell later -- clock is restarted, not
     #   disabled, so gesture reader actually wanted still works.
     #   Dwell past last movement with room to spare: what is being checked here is
     #   that clock restarts rather than stops, not where its own boundary lies, and
@@ -1846,7 +1846,7 @@ suite "Interaction":
 
 
   test "a drift smaller than the tap slop still counts as holding still":
-    # Other half of rule: hand shakes. Dwell that any tremor could restart is.
+    # Other half of rule: hand shakes. Dwell that any tremor could restart is
     #   dwell nobody can ever reach, which is why threshold is same fingertip
     #   slop that decides press from drag rather than exact equality.
     var scene = initScene()
@@ -1893,7 +1893,7 @@ suite "Interaction":
     interaction.index_hover = none(int)
     interaction.updateDrag(scene, 0.0)
     check interaction.inkOfDrag(scene.inkNext) == Ink.Guide
-    # Standing over pair that makes nothing wears reserved magenta, and shows no.
+    # Standing over pair that makes nothing wears reserved magenta, and shows no
     #   preview -- two signals, so warning is never colour alone.
     interaction.index_hover = some(1)
     interaction.updateDrag(scene, 0.0)
@@ -1952,10 +1952,10 @@ suite "Interaction":
   test "a hold fills linearly, is clamped at both ends, and is due exactly when full":
     var interaction = Interaction(is_enabled: true)
     interaction.beginHold(0, 1000.0)
-    # Fill starts once marker has grown clear of finger, so every time below is.
+    # Fill starts once marker has grown clear of finger, so every time below is
     #   measured from end of that grow rather than from press.
     const filling = 1000.0 + SECONDS_SWELL_GROW
-    # Linear, not eased: half wait is half fill. This is property that makes.
+    # Linear, not eased: half wait is half fill. This is property that makes
     #   marker clock reader can judge remaining time from, and it is what
     #   `easeOutCubic` here would break -- see `progressHold`'s own doc comment.
     check progressHold(interaction, filling + 0.5 * SECONDS_LONG_PRESS) =~ 0.5
@@ -1967,7 +1967,7 @@ suite "Interaction":
       let progress = progressHold(interaction, filling + float(step) / 20.0 * SECONDS_LONG_PRESS)
       check progress >= previous
       previous = progress
-    # Clamped below, so clock that steps backward cannot un-fill marker, and above, so.
+    # Clamped below, so clock that steps backward cannot un-fill marker, and above, so
     #   frame arriving late still draws whole one rather than overshooting past it.
     check progressHold(interaction, 900.0) == 0.0
     check progressHold(interaction, filling + 10.0 * SECONDS_LONG_PRESS) == 1.0
@@ -1977,7 +1977,7 @@ suite "Interaction":
 
 
   test "the swell grows, waits out the whole hold, and settles only once the finger lifts":
-    # Defect this pins: swell used to be half sine over fill, so marker.
+    # Defect this pins: swell used to be half sine over fill, so marker
     #   was back to its true size at exactly moment selection landed -- shrinking
     #   while reader was still deciding, and gone when it mattered.
     var interaction = Interaction(is_enabled: true)
@@ -2000,7 +2000,7 @@ suite "Interaction":
     check swellHold(interaction, matured + 5.0) =~ 1.0
     check swellHold(interaction, matured + 5.0 + SECONDS_SWELL_SHRINK) =~ 0.0
     check not isHoldSpent(interaction, matured + 5.0 + 0.5 * SECONDS_SWELL_SHRINK)
-    # Frame past shrink rather than exactly on it: subtracting two large timestamps.
+    # Frame past shrink rather than exactly on it: subtracting two large timestamps
     #   does not land on boundary exactly, and no caller asks at exact instant --
     #   they ask once frame. What matters is that it is not spent early and is spent.
     check isHoldSpent(interaction, matured + 5.0 + 1.1 * SECONDS_SWELL_SHRINK)
@@ -2010,7 +2010,7 @@ suite "Interaction":
 
 
   test "a matured hold is taken once, and never again however long it is held":
-    # Regression this pins, measured: hold of 1.62 s selected its object and then lost.
+    # Regression this pins, measured: hold of 1.62 s selected its object and then lost
     #   it within 50 ms of lift. Caller asked "is it mature" beside its own flag for
     #   "have I acted on that", cleared flag on release, and still-settling --
     #   still mature -- hold selected second time and toggled it straight back off.
@@ -2067,7 +2067,7 @@ suite "Interaction":
 
 
   test "a cancelled hold snaps away rather than settling":
-    # Cancelling is press that stopped being one -- moved into camera gesture, or.
+    # Cancelling is press that stopped being one -- moved into camera gesture, or
     #   interrupted -- so there is nothing left for settle to be about.
     var interaction = Interaction(is_enabled: true)
     interaction.beginHold(0, 1000.0)

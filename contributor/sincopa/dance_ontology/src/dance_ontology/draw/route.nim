@@ -80,19 +80,17 @@ const
   BAND_STEPS = 120  ## Count points along reach relaxed past marks, before it.
 
 const
-  SWAN_FROM = 1.0  ## Set turns of wind past which pair stops sharing its
+  SWAN_FROM = 1'turns  ## Set wind past which pair stops sharing its
                       ##   swing evenly between two connections.
   SWAN_EASE = 7.0  ## Set how quickly it hands over, as power of way
                       ##   through.
     ##   Well over one, so hand-over is slow at start and quick at end:
     ##     connection that ends up straight keeps its bend nearly all
     ##     way to swan, and only gives it up at last.
-    ##   It was under one, on grounds that third crossing wanted to arrive
-    ##     early.  Measured, it does not: it arrives at swan either way, and
-    ##     quick hand-over instead collapsed that connection to short stub
-    ##     through middle of walk -- diamond fell apart and swan was built
-    ##     again rather than one opening into other.  Architect called that
-    ##     out, 2026-09-08, and named bend as what was missing.
+    ##   Rejected: under one, meant to bring third crossing early.  Measured, it arrives at swan
+    ##     either way, and quick hand-over collapses that connection to short stub through middle
+    ##     of walk, so diamond falls apart and swan is built again rather than one opening into
+    ##     other.
   SWAN_DRAW_IN* = 0.65  ## Set how far snake pulls in against its partner
                        ##   before it opens, as multiple of one connection's own.
     ##   Wind two strands past whole turn and they pull tight on each other
@@ -103,9 +101,7 @@ const
                       ##   same scale.
     ##   Over one, so snake plainly goes *round* straight connection rather
     ##     than wobbling beside it (rule 31).
-    ##   Width is Architect's, and this is width they had: snake bows 21.9
-    ##     where it bowed 22.0 before this stretch was mended, and 12.8 while
-    ##     it carried no opening at all.
+    ##   Width is Architect's: snake bows 21.9, and 12.8 with no opening at all.
   SWAN_OPENS_AT = 20.0  ## Set how late it opens, as power of way through.
     ##   Late, and that is what buys width.
     ##   Snake must stay in close where third crossing runs near hand -- around 1.42 turns -- or
@@ -134,10 +130,10 @@ const
 
 #[ Swan Hand-Over ]#
 
-func overArm*(turns: float): Arm =
+func overArm*(turns: Turns): Arm =
   ## Get which of lead's arms wound pair keeps on top at first
   ##   crossing, from sign of wind (rules 27, 29).
-  if turns >= 0: Arm.Left else: Arm.Right
+  if turns >= 0'turns: Arm.Left else: Arm.Right
 
 
 func isSwanFaceToBack*(holds: Holds): bool =
@@ -148,7 +144,7 @@ func isSwanFaceToBack*(holds: Holds): bool =
   holds[Arm.Left] == some(Arm.Right) and holds[Arm.Right] == some(Arm.Left)
 
 
-func straightArm*(turns: float, is_face_to_back: bool): Arm =
+func straightArm*(turns: Turns, is_face_to_back: bool): Arm =
   ## Get which connection runs straight through middle of swan while
   ##   other snakes round it (rule 31).
   ##   Loop sets which one, and facing at swan sets loop (Architect, 2026-10-06, issue
@@ -161,19 +157,13 @@ func straightArm*(turns: float, is_face_to_back: bool): Arm =
   if is_face_to_back: overArm(turns) else: other(overArm(turns))
 
 
-func wayThrough*(turns: float): float =
+func wayThrough*(turns: Turns): float =
   ## Measure how far pair is from whole turn to turn and half: nought at
   ##   one, one at other, so nothing below whole turn is touched.
-  clamp((abs(turns) - SWAN_FROM) / 0.5, 0.0, 1.0)
+  clamp((abs(turns) - SWAN_FROM) / 0.5'turns, 0.0, 1.0)
 
 
-func swanning*(turns: float): float =
-  ## Measure how far pair is through hand-over to swan: none up to
-  ##   whole turn, all of it at one and one-half turns (rule 31).
-  pow(wayThrough(turns), SWAN_EASE)
-
-
-func windShare*(turns: float, arm: Arm, is_face_to_back: bool): float =
+func windShare*(turns: Turns, arm: Arm, is_face_to_back: bool): float =
   ## Measure how much of wound pair's swing this connection carries
   ##   (rule 31).
   ##   Evenly to whole turn, so frame, cross and diamond are drawn
@@ -452,7 +442,7 @@ func nearestOn*(points: seq[Point], q: Point): float =
       (a, b) = (points[i], points[i+1])
       run = (x: b.x - a.x, y: b.y - a.y)
       square = run.x * run.x + run.y * run.y
-      along = if square < 1e-12: 0.0
+      along = if isNoughtSquare(square, BODY_RADIUS^2): 0.0
               else: clamp(((q.x - a.x) * run.x + (q.y - a.y) * run.y) / square, 0.0, 1.0)
       near: Point = (a.x + run.x * along, a.y + run.y * along)
     result = min(result, distance(near, q))
@@ -516,7 +506,7 @@ func sharpestIn*(points: seq[Point]): Degrees =
     result = max(result, abs(fromRadians(arctan2(cross, dot))))
 
 
-func crestReach*(points: seq[Point]): tuple[at, offset: float] =
+func crestReach*(points: seq[Point]): Option[tuple[at, offset: float]] =
   ## Say where drawn reach stands furthest off its own chord, and how far
   ##   (rule 24).
   ##   `at` is fraction of chord that happens at, `offset` is how far off it
@@ -525,22 +515,24 @@ func crestReach*(points: seq[Point]): tuple[at, offset: float] =
   ##     where turning has put it, which is shape reader sees: same offset
   ##     crammed against one hand reads as kink beside that hand, and
   ##     carried whole way reads as curve.
-  ##   Reach that never leaves its chord answers no offset at all, and
-  ##     then `at` says nothing.
+  ##   Reach that never leaves its chord, or whose chord has no length, has no crest: none.
   let
     a = points[0]
     b = points[^1]
     span = distance(a, b)
-  if span < 1e-9:
+  if isNought(span, BODY_RADIUS):
     return
   let along = ((b.x - a.x) / span, (b.y - a.y) / span)
+  var crest: tuple[at, offset: float]
   for point in points:
     let
       delta_x = point.x - a.x
       delta_y = point.y - a.y
       offset = abs(delta_y * along[0] - delta_x * along[1])
-    if offset > result.offset:
-      result = ((delta_x * along[0] + delta_y * along[1]) / span, offset)
+    if offset > crest.offset:
+      crest = ((delta_x * along[0] + delta_y * along[1]) / span, offset)
+  if not isNought(crest.offset, BODY_RADIUS):
+    result = some(crest)
 
 
 func readingCost*(points: seq[Point]): float =
@@ -578,7 +570,7 @@ func letGo*(a, b: Point; marks: seq[Mark]; side: float): seq[Point] =
   ##     for slightly more than it needs, by exactly that depth, and
   ##     drawn line is then measured against what marks really are.
   let span = distance(a, b)
-  if marks.len == 0 or span < 1e-9:
+  if marks.len == 0 or isNought(span, BODY_RADIUS):
     return straightReach(a, b)
   let
     along = ((b.x - a.x) / span, (b.y - a.y) / span)
@@ -652,7 +644,7 @@ func letGo*(a, b: Point; marks: seq[Mark]; side: float): seq[Point] =
     for i in hull:
       if sky[i] > sky[apex]:
         apex = i
-    if sky[apex] < 1e-9:
+    if isNought(sky[apex], BODY_RADIUS):
       return
     let at = span * float(apex) / float(BAND_STEPS)
 
@@ -714,7 +706,7 @@ func letGo*(a, b: Point; marks: seq[Mark]; side: float): seq[Point] =
           # mark's centre has no way of its own, so it takes band's.
           var away = (x: band[i].x - mark.centre.x,
                       y: band[i].y - mark.centre.y)
-          if hypot(away.x, away.y) < 1e-9:
+          if isNought(hypot(away.x, away.y), BODY_RADIUS):
             let run = (x: band[i+1].x - band[i-1].x,
                        y: band[i+1].y - band[i-1].y)
             away = (x: -run.y, y: run.x)
@@ -757,7 +749,7 @@ const SIDES* = [0.0, 1.0, -1.0]
 #[ Winding And Crossings ]#
 
 func wound*(
-  a, b: Point; across: Point; phi_a, sweep: float; radius = BODY_RADIUS; share = 1.0
+  a, b: Point; across: Point; start, swept: Degrees; radius = BODY_RADIUS; share = 1.0
 ): seq[Point] =
   ## Route one reach of wound pair: shadow wound arm casts from
   ##   above (rules 27 and 28).
@@ -783,14 +775,15 @@ func wound*(
   ##     straight connection swan is built round.
   var points: seq[Point]
   let
+    (phi_a, sweep) = (radians(start), radians(swept))
     swing = radius * share
     offset_a = swing * sin(phi_a)
     offset_b = swing * sin(phi_a + sweep)
     # Wound strands pull in on each other where they are wound, and are
     # held apart only where they are held: at hands.
-    turns = sweep / (2 * PI)
-    nip = WIND_NIP * min(abs(turns), 1.0) +
-        WIND_NIP_MORE * wayThrough(turns)
+    wind = turns(swept)
+    nip = WIND_NIP * min(abs(wind) / 1'turns, 1.0) +
+        WIND_NIP_MORE * wayThrough(wind)
   for step in 0..BAND_STEPS:
     let
       t = float(step) / float(BAND_STEPS)
@@ -858,7 +851,7 @@ func crossings*(one, other: seq[Point]): seq[Point] =
         r = (x: one[i+1].x - p.x, y: one[i+1].y - p.y)
         s = (x: other[j+1].x - q.x, y: other[j+1].y - q.y)
         turn_of = r.x * s.y - r.y * s.x
-      if abs(turn_of) < 1e-12:
+      if isNoughtSquare(turn_of^2, (r.x^2 + r.y^2) * (s.x^2 + s.y^2)):
         continue  # running parallel, never meeting
       let
         gap = (x: q.x - p.x, y: q.y - p.y)

@@ -66,7 +66,7 @@ static:
 type  #  Define committed step, and ring timeline that holds steps.
   Step* = object  ## Define one committed edit: scene it produced, and where camera stood.
     scene*: Scene
-    stance*: CameraStance  ## Where view stood as *this* step's edit was made, about world.
+    stance*: CameraStance  ## Record where view stood as *this* step's edit was made, about world.
       ##   Stance to restore in either direction across this step, not on arriving at its scene.
       ##   First entry's is never restored: no edit leads into it.
 
@@ -74,11 +74,11 @@ type  #  Define committed step, and ring timeline that holds steps.
     ##   Array is ring: `count` and `cursor` are timeline positions, `first` says which handle
     ##     holds oldest, and `handleAt` alone relates them.
     ##     Dropping oldest step moves one integer; see `record`.
-    entries: array[CAPACITY_HISTORY, Step]  ## Snapshot per committed edit, in ring order.
+    entries: array[CAPACITY_HISTORY, Step]  ## Store snapshot per committed edit, in ring order.
       ##   Reach one through `handleAt`, never by indexing directly.
-    first: int  ## Array handle holding oldest step, timeline position 0.
-    count: int  ## Valid timeline entries so far, <= CAPACITY_HISTORY.
-    cursor: int  ## Timeline position of entry equal to live scene right now.
+    first: int  ## Give array handle holding oldest step, timeline position 0.
+    count: int  ## Count valid timeline entries so far, <= `CAPACITY_HISTORY`.
+    cursor: int  ## Give timeline position of entry equal to live scene right now.
 
 
 

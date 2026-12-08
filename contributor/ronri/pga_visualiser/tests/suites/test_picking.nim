@@ -387,7 +387,7 @@ suite "Picking":
 
 
   test "a point behind a wider disc is not picked through it, and one in front is":
-    # Disc hides what is behind it: star whose centre is nearer cursor than planet's.
+    # Disc hides what is behind it: star whose centre is nearer cursor than planet's
     #   won on distance although planet's disc covered it, and tap meant for planet
     #   selected star through it. Moon in front of same disc is still picked.
     let
@@ -407,7 +407,7 @@ suite "Picking":
       check abs(
         radiusPixelsAtDepth(0.3, depthAlongSight(view_projection, probe), scale.scale) - pixels,
       ) < TOLERANCE_SINGLE * pixels
-    # Star five units past planet, offset so it projects forty pixels off its centre.
+    # Star five units past planet, offset so it projects forty pixels off its centre
     #   inside disc; moon half unit before it, offset same way.
     let
       behind = planet + 5.0 * frame_camera.forward
@@ -432,7 +432,7 @@ suite "Picking":
       report_shown = pickAt(shown, camera, scale, view_projection, width_pick, height_pick, on_moon)
     check report_shown.handle == some(1)
     check report_shown.count_rivals == 2  # Planet under moon is still rival to it.
-    # Star straight behind moon, on same ray from eye: moon hides it from pick, and.
+    # Star straight behind moon, on same ray from eye: moon hides it from pick, and
     #   being narrower than fingertip, not from crowd.
     let eye = camera.eye
     var lunar = initScene()
@@ -488,7 +488,7 @@ suite "Picking":
     )
     check report_alone.handle == some(0)
     check report_alone.count_rivals == 1
-    # Second point nearly behind first, their dots overlapping: still two, and one in.
+    # Second point nearly behind first, their dots overlapping: still two, and one in
     #   front is what is picked. Dot narrower than fingertip hides other from pick, not
     #   from crowd; see pick's hiding rule. Star field's crowds are exactly such dots.
     var crowd = initScene()
@@ -611,7 +611,7 @@ suite "Picking":
 
 
   test "a line's attitude is picked over the line it came from":
-    # Attitude of line is horizon point, and `tessellate.addLine` runs.
+    # Attitude of line is horizon point, and `tessellate.addLine` runs
     #   line out to *exactly* where `addPoint` draws that attitude, "with no gap" -- so
     #   two overlap on screen precisely and ranking is what has to separate them.
     #   Points outrank lines, so star must win. It did not: `pickNearest` built its
@@ -622,7 +622,7 @@ suite "Picking":
       camera = cameraFacingOrigin()
       view_projection = camera.initMatrixViewProjection(width_pick / height_pick)
       frame_camera = camera.frame
-    # Running away from eye but tilted off sight line, so line is streak.
+    # Running away from eye but tilted off sight line, so line is streak
     #   rather than dot and its vanishing point stands clear of screen's middle.
     let heading = normalize(frame_camera.forward + 0.3 * Direction(x: 0, y: 0, z: 1))
     check heading.isSome
@@ -638,7 +638,7 @@ suite "Picking":
     check screen.isInFront
     let at = ScreenPosition(x: screen.x, y: screen.y, depth: 0.0)
 
-    # Line alone is picked there -- without this case would pass on cursor that.
+    # Line alone is picked there -- without this case would pass on cursor that
     #   simply misses line, proving nothing about which of two wins.
     var scene_line = initScene()
     scene_line.addObject(line, "L", Ink.Jade)
@@ -664,7 +664,7 @@ suite "Picking":
     let
       camera = cameraFacingOrigin()
       view_projection = camera.initMatrixViewProjection(width_pick / height_pick)
-    # Point itself projects exactly to centre; offsetting cursor instead of.
+    # Point itself projects exactly to centre; offsetting cursor instead of
     #   point is what actually exercises radius bound.
     let
       near = ScreenPosition(x: centre.x + RADIUS_PICK_POINT - 1.0, y: centre.y, depth: 0.0)
@@ -753,7 +753,7 @@ suite "Picking":
 
 
   test "plane misses where its sight ray lands outside the drawn rim":
-    # Window corner is widest angle any ray reaches, off sight axis, and.
+    # Window corner is widest angle any ray reaches, off sight axis, and
     #   camera stands far enough back (30 units, against `EXTENT_PLANE_F` of 8) that
     #   corner ray's own diagonal reach lands well outside drawn rim's fixed
     #   radius regardless of how far back camera stands, while centre ray still
@@ -826,7 +826,7 @@ suite "Picking":
 
 
   test "the disc broad phase never rejects a cursor over the disc's own sphere":
-    # `isBeyondDisc` may only skip meet meet would refuse. Every point of sphere.
+    # `isBeyondDisc` may only skip meet meet would refuse. Every point of sphere
     #   bounding disc projects onto cursor phase must let through -- sampled over
     #   fixed grid of directions, from cameras facing and oblique to disc.
     let centre = Position(x: 1.5, y: -2.0, z: 0.5)
@@ -870,7 +870,7 @@ suite "Picking":
 
 
   test "a plane is picked from either side of it, whichever way its normal points":
-    # **Regression case for shipped fault.** Plane's hit test read depth of.
+    # **Regression case for shipped fault.** Plane's hit test read depth of
     #   raw `ray ∨ plane` meet, whose weight carries which side ray crossed from,
     #   not where crossing is. `unitize` divides by that weight's *norm* and so keeps
     #   its sign, and `depthAgainst` is linear in its point -- so every plane met from
@@ -884,7 +884,7 @@ suite "Picking":
     #   what makes *sign* subject, and either alone passes on coin flip.
     for facing in [1.0, -1.0]:
       var scene = initScene()
-      # Three points spanning x = 0. Ordered by `facing`, so two runs differ in.
+      # Three points spanning `x = 0`. Ordered by `facing`, so two runs differ in
       #   nothing but orientation of very same plane.
       let corners = [
         Position(x: 0, y: -3 * facing, z: -3).toMultivector,
@@ -940,8 +940,8 @@ suite "Picking":
 
 
   test "nearer plane wins over a farther one behind it":
-    # Eye sits at (10, 0, 0) looking toward origin along -x, so plane at x=6 stands.
-    #   nearer eye (distance 4) than one at x=3 (distance 7).
+    # Eye sits at (10, 0, 0) looking toward origin along `-x`, so plane at `x = 6` stands
+    #   nearer eye (distance 4) than one at `x = 3` (distance 7).
     var scene = initScene()
     let far_plane = (
       Position(x: 3, y: -3, z: -3).toMultivector ∧
