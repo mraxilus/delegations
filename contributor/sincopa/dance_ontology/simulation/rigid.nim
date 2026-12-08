@@ -1342,8 +1342,10 @@ const  #  Set torque that turns elbow down, and bounds under which arm gives it 
     ##     seventeen degrees twisted; at this, four, and no point of any held arm
     ##     crossed 71 mm over three low and crown walks.
   LINE_SHORTEST = 0.01
-    ## Bound metres under which arm gives elbow no line to turn about, or no way off it: wrist that
-    ##   near shoulder, or elbow that near their line, leaves elbow as it is.
+    ## Bound metres of wrist from shoulder under which arm gives elbow no line to turn about.
+    ##   Chosen, and unmeasured.
+  OFFSET_SHORTEST = 0.01
+    ## Bound metres of elbow from that line under which elbow has no way off it to turn.
     ##   Chosen, and unmeasured.
   SINE_UPRIGHT = 0.01
     ## Bound sine of that line off vertical under which down gives elbow no way to turn.
@@ -1382,7 +1384,7 @@ proc elbowDown(couple: Couple) =
         offset = (elbow_point - shoulder_point) - axis * dot(elbow_point - shoulder_point, axis)
         down: Vector = (0.0, 0.0, -1.0)
         under = down - axis * dot(down, axis)
-      if dot(offset, offset) < LINE_SHORTEST * LINE_SHORTEST: continue
+      if dot(offset, offset) < OFFSET_SHORTEST * OFFSET_SHORTEST: continue
       if dot(under, under) < SINE_UPRIGHT * SINE_UPRIGHT: continue
       let turn = cross(unit(offset), unit(under))
       engine.twistBy(arm_rig.link[Limb.Upper], asEngine(turn * ELBOW_DOWN), true)
