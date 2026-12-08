@@ -19,7 +19,8 @@
 ##     Root README.md repeats domain table by hand; layout check verifies copy against data.
 ##   Curator projects stand in `PROJECTS_CURATOR` too, so `curator/<project>` reads as rest
 ##     branch of project; layout check reports folder under `curator/` that list lacks.
-##     Cost: new curator project adds its name here.
+##     Cost: new curator project adds its name here first, on root branch, since branch of
+##       project writes only inside its folder (CURATOR.md duty 7).
 ##
 ##   Branch grammar mirrors paths:
 ##     curator/<name>                         rules and root work, every path allowed
