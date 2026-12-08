@@ -515,8 +515,7 @@ the ninetieth percentile is 137. The length of a whole file does not say which s
 narrates, and the length of a section does.
 
 - Rejected: 150, which flags more sections than 200 does and no more narration.
-- A file that ends in a newline leaves an empty last line, which is not charged to the section
-  it falls in.
+- A file that ends in a newline leaves an empty last line, which no section counts.
 
 **The header may carry a `Pruned` row that names the commit before the last prune.** The check reads
 the form of that row, 7 to 40 hex digits. Koch reads its existence from `git log` on the file
@@ -733,8 +732,7 @@ source that names Commit Mono enables `calt`, where its functional ligatures liv
   unseen, and so is a heading styled through a class alone. A finding inside a joined chain
   names the line where the chain opens. The desktop atlas is outside the ligature rule by X.8
   itself, because Dear ImGui shapes no text, and it declares no CSS.
-- Verified by `suites/test_font_families.nim`, each rule by line, and the label beside a heading
-  among them.
+- Verified by `suites/test_font_families.nim`: each rule by line, the label beside a heading too.
 
 ## Coverage
 
@@ -907,6 +905,16 @@ passes, because a push to it is a merge that the Architect approved.
 - Verified by `suites/test_scope.nim` over each branch form and rejected forms. `test_domains.nim`
   covers the rejected forms of the branch grammar.
 
+**Once its work is clean, a delegate rests on its role string (#1248):** `curator`,
+`curator/<project>` or `contributor/<domain>/<project>`. `parseBranchRole` reads each for `start`
+and the sign-off check, and each other hook refuses work there. `PROJECTS_CURATOR` tells
+`curator/<project>` from a root work branch, and a new project adds its name there from a root
+branch. Cost: no root work branch takes the name of a project, and rows of claims on a rest branch
+reach no log. Cost: git holds no branch beside one under it, so the root curator, who works in
+worktrees, deletes `curator` with `-d` after a detach. The layout check reports a folder under
+`curator/` that the list lacks, and `suites/test_domains.nim`, `test_hooks.nim` and
+`test_layout.nim` verify each rule.
+
 **The reach of a curator into a contributor project stops at its records.** Under
 `contributor/`, the only writable paths on a curator branch are `README.md`, `PROVENANCE.md`
 and `GLOSSARY.md`. Those are `FILES_PROJECT`, read from `layout.nim` rather than repeated.
@@ -975,8 +983,7 @@ branch carries the scope flag, because it is the change of the branch itself, wh
 clears. So it blocks wherever it lies, as `check-scope` does on the runner.
 
 - The propagation flag marks the stale stamp, and a standard that belongs in the root glossary.
-- Rejected: a check that waits until each project fixes. A project at rest, or put off without
-  end, never fixes, so the check would wait forever.
+- Rejected: a check that waits on each project to fix. One at rest or put off for good never fixes.
 - Rejected: clear the findings file by file, in each pull request that changes a file. An
   active project then keeps old findings in each file that it never touches.
 - Rejected: a dormant mark that the Architect sets on each project at rest. It needs a ruling
@@ -1000,8 +1007,7 @@ clears. So it blocks wherever it lies, as `check-scope` does on the runner.
   owns them all. So a check from the branch of one curator project leaves its findings in
   another to the next pull request of the root curator.
 - Verified by `suites/test_scope.nim`, which fails with either flag ignored, and by
-  `suites/test_hooks.nim`, `suites/test_provenance.nim`, `suites/test_glossary.nim` and
-  `suites/test_findings.nim`.
+  `test_hooks.nim`, `test_provenance.nim`, `test_glossary.nim` and `test_findings.nim`.
 
 **A finding on a line that the branch changed blocks that branch, wherever it lies.** The
 Architect ruled so (D1 a of #876). So each branch answers for the lines that it writes, as a
@@ -3491,9 +3497,8 @@ that holds it. The events, each one a verb argument:
 Read first of `CURATOR.md` serves a curator branch of either form, and that of `CONTRIBUTOR.md` a
 contributor branch (`pathPrompt`). A line that names the file opens the list, since its item "This
 file to the end" names no file out of its document. A checkout detached at a commit of `main` reads
-as the root curator, who keeps its checkout so (#1246). Its role line sends a delegate of another
-role, as the coordinator, to its opening prompt. Prompts says what holds each role file to its
-heading.
+as the root curator, who keeps it so (#1246). Its role line sends a delegate of another role, as the
+coordinator, to its opening prompt. Prompts says what holds each role file to its heading.
 
 - Rejected: a copy of the list in the hook, which drifts from the file of the role unseen.
 - `hooks.nim` reads the file of the role (`readPrompt`), since no suite runs `main` of koch.
@@ -3523,8 +3528,7 @@ come through `sections`, so a heading that a fence quotes opens nothing.
 
 **`body` reads no footer, as the Architect ruled on #845.** No post asks for one, and no check
 refuses one. The GitHub proxy appends its own footer to a post that does not link its delegate.
-So the count of a pull request body leaves that footer out, by its shape (section Body of a pull
-request).
+So the count of a pull request body leaves that footer out, by its shape (Body of a pull request).
 
 - Verified by `suites/test_hooks.nim`, for a comment and for an issue. Each passes with each
   form of footer: none, the plain one, the one of the proxy, both, and one above the text.
@@ -3556,11 +3560,9 @@ alone.** A subagent works in a worktree of its own, on a branch of its own (`GUI
 subagents). The checkout of a write is the one that holds the file. The checkout of a git command is
 the one that its `-C` or a `cd` before it names, else the working directory of the call.
 
-- A detached head in the primary checkout never decides the branch of a worktree. So it never
-  refuses a subagent.
-- Verified by hand on 2026-10-02, by fake inputs to the built koch, before and after, with a
-  detached checkout as the primary. The scope of the worktree's own branch still refuses a write
-  outside it.
+- A detached head in the primary checkout never decides the branch of a worktree, so it never
+  refuses a subagent. Verified by hand on 2026-10-02, by fake inputs to the built koch with the
+  primary detached, before and after. A worktree's branch still refuses a write outside its scope.
 - A path is read from the top of its checkout, and never from the working directory of the
   call, which may be a subdirectory.
 - A call in another repository has no checkout here, so the three hooks pass it unread. That
@@ -3670,11 +3672,11 @@ branch, so only that tree matches. A detached HEAD records no mark on either pat
 branch holds its tree, and the second tree is detached. `suites/test_merge.nim` holds the mark
 of the merge path, which `judgeMerged` writes.
 
-`commit-msg` runs the commit check over the new subject and the ladder before the commit
-lands. A merge commit passes it, because git writes that subject and the commit check excludes
-merges. Both are two-line shell wrappers that call `hooks.sh`, because git runs a hook as an
-executable and a binary is never committed. A clone reads them once a verb of koch sets
-`core.hooksPath`. A tool that never runs koch reaches CI unchecked, so CI stays the gate.
+`commit-msg` refuses a commit where `bash` does, a merge among them (#1248). Then it runs the commit
+check over the new subject and the ladder. A merge passes that check, because git writes its subject
+and the check excludes merges. Both hooks are two-line shell wrappers that call `hooks.sh`, because
+git runs a hook as an executable and a binary is never committed. A clone reads them once a verb of
+koch sets `core.hooksPath`. A tool that never runs koch reaches CI unchecked, so CI stays the gate.
 
 The subject that `commit-msg` reads is the first paragraph, its lines joined, because git reads
 it so. A finding on an earlier subject stays with `check-commits`, because `--amend` keeps the
@@ -3686,11 +3688,10 @@ commit before the new one, and `check-commits` reads the true order in CI.
   harness. That works, because the steps for a push and a commit read no variable of Claude
   Code. Rejected: a move of the file, which touches each command of `.claude/settings.json`, the
   suite that reads the file, and the lists of the layout.
-- Verified by hand on 2026-11-15, in a fresh clone at `c89a916f8`, under `env -i`. The
-  environment held `HOME`, `PATH`, `XDG_CACHE_HOME` and `BASE` alone, and `BASE` named the base,
-  since the clone held no `origin/main`. There `commit-msg` refused a subject out of form, and
-  passed one in form. The hook `pre-push` took one ref on standard input, as git gives it, and
-  refused a tree that `koch check` did not pass.
+- Verified by hand on 2026-11-15, in a fresh clone at `c89a916f8`, under `env -i` with `HOME`,
+  `PATH`, `XDG_CACHE_HOME` and `BASE` alone. `BASE` named the base, since the clone held no
+  `origin/main`. `commit-msg` refused a subject out of form, and passed one in form. `pre-push` took
+  one ref on standard input, as git gives it, and refused a tree that `koch check` did not pass.
 
 **Each verb of koch points git at `.githooks`, so each harness that runs koch gets the git
 hooks.** `main` calls `setPathHooks` before it dispatches, whatever the verb, as the Architect
@@ -3876,8 +3877,8 @@ rule line that opens the work on #844. The work opens with that line, `---`, and
 `Summary` starts. Verified by `suites/test_hooks.nim`, which
 refuses work before the context, a state before the summary, and a block with no rule line.
 
-- The role line gives the role string, then the word `branch` and the last part of the branch.
-  Where the branch is outside the grammar, no role is fixed, so the line is not read.
+- The role line gives the role string, then the word `branch` and the last part of the branch. A
+  rest branch gives the last part of its role. No other branch outside the grammar fixes a role.
 - The state opens with `done`, `waiting` or `blocked`, and it is `blocked` exactly when a
   decision blocks this delegate. Then the line gives the short head and `pushed` or
   `not pushed`, and nothing more. The bold line of each pull request gives its state and its run.
@@ -3930,8 +3931,7 @@ closes the work of each sign-off, even where the ➖ row is its only row (#844, 
   quote block. The rule line after the context reads clearest.
 - Cost: the bold line is read for its link and its state, and never for its run or what the
   pull request does. Reading holds those.
-- Verified by `suites/test_hooks.nim`: the table of five columns as the case found, and each
-  rule above.
+- Verified by `suites/test_hooks.nim`: the table of five columns as found, and each rule above.
 
 **A delegate signs off only when it stops, and a turn that ends while work goes on closes with
 a working line.** The Architect set this rule on 2026-10-04. A sign-off marks a stop, so one in
