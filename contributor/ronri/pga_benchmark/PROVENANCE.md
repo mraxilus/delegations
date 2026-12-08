@@ -1559,22 +1559,26 @@ tried crossed these lines at least 4 more times. The search ran on 2026-12-06, a
 the layouts that it tried.
 
 The block of homogeneous scalars holds twelve functions of the pair s𝟏 + t𝟙 under each product. It
-also holds ε², the square of 𝟙, which each function uses. Eight functions come from P10, and Table
-3.4 of the book adds the general power and the three hyperbolic functions. The Architect ruled so on
-2026-12-07. One box holds the form of a function under ⟑ and its form under ⟇, and its line carries
-the first form. `defineAnti` derives the other form by the swap of 𝟏 and 𝟙, so no line stands for
-it.
+also holds ε², the square of 𝟙, in which P10 writes each function but the power. Eight functions are
+those of Lengyel's `DualNum`. Table 3.4 of the book adds the power and the three hyperbolic
+functions, as the Architect ruled on 2026-12-07, and P10 holds all twelve. One box holds the form of
+a function under ⟑ and its form under ⟇, and its line carries the first form. `defineAnti` derives
+the other form by the swap of 𝟏 and 𝟙, so no line stands for it.
 
 Each box of the block names its functions in the snake case of their names in P10, as `inverse
 inverse_anti`. The division is the exception. P10 names it `/`, so its box takes the word `divide`.
-The four functions that P10 does not hold yet take names of the same form. The catalogue holds none
-of them at pin, so each box is faded, and so is ε².
+The catalogue holds none of them at pin, so each box is faded, and so is ε².
 
 Each formula of the block names its operands 𝐮, 𝐚 and 𝐛, as the Architect ruled on 2026-12-07. The
-root names its parts p and q, as P10 does, so the exponent of the power is x. The note of the block
-defines the modulus ρ = √(s² − ε²t²) of P10. It also defines the angle φ by C(φ) = s/ρ and S(φ) =
-t/ρ for the power. The line of the inverse root carries (p𝟏 + q𝟙)⟑⁻¹, the inverse of the root. That
-box takes lines from the root and the inverse alone, so ε² is not in its formula.
+root names its parts p and q, as P10 does. The line of the inverse root carries (p𝟏 + q𝟙)⟑⁻¹, the
+inverse of the root. That box takes lines from the root and the inverse alone, so ε² is not in its
+formula.
+
+The power takes a whole exponent n, as the Architect ruled on 2026-12-08, and the note of the block
+says so. P10 builds it by repeated squaring under ⟑, so its line comes from ⟑, and no line from ε²
+reaches it. Its box stands at the top left, where that line crosses no other line. A line from ⟑ to
+a box under ε² would cross the line from ⟇ into ε², and that line holds a crossing already. It
+leaves room for one crossing alone, which the line into the hyperbolic tangent takes.
 
 Each box holds the notation of its operator, as Lengyel writes it, and the line into it carries its
 formula, as in Lengyel's figure. Where the book writes an operator only as a formula, the box holds
