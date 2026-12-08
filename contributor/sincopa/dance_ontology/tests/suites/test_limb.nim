@@ -4,13 +4,15 @@
 ##     ever asked solver anything.  Rig's suite holds tape's numbers to their
 ##     own arithmetic; arm's holds `placed` and `joints` to each other, forward
 ##     kinematics against reading, so what one sets other reads back.
+##   Tolerance's suite holds zero test of length, and reach of count of turns, to their bounds
+##     (Article IV.5).
 
 {.experimental: "strictFuncs".}
 
 import std/[math, random, unittest]
 
 import ../../simulation/[body, contact, limb, rig, vector]
-from ../../src/dance_ontology/measure import `=~`
+from ../../src/dance_ontology/measure import `=~`, isAtLeast, TOLERANCE_ABS
 
 
 const
@@ -266,3 +268,26 @@ suite "Internal: Nothing passes through anybody":
       stance = facing(HUMAN, APART)[Body.Two]
       top = HUMAN.top[Part.Head] + HUMAN.limb + 0.001
     check bodyGap(HUMAN, stance, (0.0, 0.0, top), (0.0, 0.8, top), is_own = false).gap == Inf
+
+
+
+suite "Internal: Tolerance of the simulation":
+  test "a length is nought within tolerance of one metre, and has no direction there":
+    # Zero test of length takes one metre as its scale (`vector.SCALE_BODY`).  Each length stands
+    #   half or twice tolerance off bound, since rounding decides length on it.
+    let
+      edge = TOLERANCE_ABS * SCALE_BODY
+      (inside, outside) = (0.5 * edge, 2 * edge)
+    check unit((inside, 0.0, 0.0)) == (0.0, 0.0, 0.0)
+    check unit((0.0, outside, 0.0)).y =~ 1.0
+
+
+  test "a count of turns reaches its bound within tolerance, and an infinite one only upward":
+    # Walk reads turns held through `isAtLeast`, whose scale is bound's alone, floor one turn:
+    #   `=~` holds infinity near every bound, and walk reads negative infinity where none is held.
+    for bound in [0.5, 2.0]:
+      let edge = TOLERANCE_ABS * max(1.0, bound)
+      check isAtLeast(bound - 0.5 * edge, bound) and isAtLeast(bound + 1.0, bound)
+      check not isAtLeast(bound - 2 * edge, bound)
+    check isAtLeast(Inf, 0.5) and not isAtLeast(-Inf, 0.5)
+    check -Inf =~ 0.5
