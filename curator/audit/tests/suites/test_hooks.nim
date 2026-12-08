@@ -1288,7 +1288,7 @@ suite "Hooks":
 
   test "sign-off decision is card coordinator lifts unchanged":
     check checkSignoff(SIGNOFF.replace("**D2.**", "**D3.**"), BRANCH)
-      .messages.anyIt("numbered from D1" in it)
+      .messages.anyIt("numbered in order, by one" in it)
     check checkSignoff(SIGNOFF.replace("- Class: fact\n", ""), BRANCH)
       .messages.anyIt("lacks `Class:`" in it)
     check checkSignoff(SIGNOFF.replace("- Where: #310\n", ""), BRANCH)
@@ -1304,6 +1304,23 @@ suite "Hooks":
       SIGNOFF.replace("- Class: blocks this delegate", others & "curator, curator/audit"),
       BRANCH,
     ).len == 0
+
+
+  test "sign-off decisions number on from decision of open pull request, by one (#1240)":
+    let renumbered = SIGNOFF.replace("D2", "D5").replace("D1", "D4")
+    check checkSignoff(renumbered, BRANCH).messages == newSeq[string]()  # D4, then D5.
+    check checkSignoff(SIGNOFF.replace("**D2.**", "**D1.**"), BRANCH)
+      .messages.anyIt("numbered in order, by one" in it)  # Repeat: D1, then D1.
+    check checkSignoff(renumbered.replace("**D5.**", "**D6.**"), BRANCH)
+      .messages.anyIt("numbered in order, by one" in it)  # Gap: D4, then D6.
+    check checkSignoff(SIGNOFF.replace("**D1.**", "**D0.**"), BRANCH)
+      .messages.anyIt("numbered in order, by one" in it)  # First below D1: D0.
+    check checkSignoff(renumbered.replace("**D5.**", "**D3.**"), BRANCH)
+      .messages.anyIt("numbered in order, by one" in it)  # Decreasing: D4, then D3.
+    const fact = "**D2.** The cga5d baseline needs 16 GB, and the runner has 7 GB.\n" &
+      "- Class: fact\n- Where: #331\n\n"
+    check checkSignoff(SIGNOFF.replace(fact, "").replace("D1", "D7"), BRANCH)
+      .messages == newSeq[string]()  # Lone decision, high: D7.
 
 
   test "sign-off decision offers two to four short options and picks one":
