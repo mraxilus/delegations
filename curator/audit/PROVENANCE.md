@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 34add37fbc34d4fb |
+| Rules   | 79afd43f889811e2 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | 5d224c28a1dc85af24411867bb2e446e07115bac |
 
@@ -53,10 +53,9 @@ carries the name of the verb that it runs, so a red job names the command to run
 
 ## Enumeration
 
-**Git decides what the tree is.** `tree.nim` lists
-`git ls-files -z --cached --others --exclude-standard`. It drops the paths absent from disk,
-and reads content only for registered kinds. Git runs as a direct process with an argument
-list, and never through a shell.
+**Git decides what the tree is.** `tree.nim` lists `git ls-files -z --cached --others
+--exclude-standard`. It drops the paths absent from disk, and reads content only for registered
+kinds. Git runs as a direct process with an argument list, and never through a shell.
 
 **The two streams are read apart.** Git writes a warning to stderr and ends it in a newline,
 while the fields it is asked for end in NUL. One stream that carries both leaves the warning
@@ -197,10 +196,11 @@ each with one approved replacement. The dictionary of about 900 words belongs to
 check can hold all of it. `GUIDE.md` carries the working subset of the other rules.
 
 **The governed set is half data and half derivation.** `PATHS_ENGLISH` holds every root
-Markdown document except `LICENSE.md`, and the issue and pull request templates. No rule can
-derive those. Everything else comes from the layout. That is the README of each project root
-and of each registered domain, and each record directly inside a project directory. Any other
-file stays outside the set, as a file below a project directory does.
+Markdown document except `LICENSE.md`, and the issue and pull request templates.
+`DIRECTORIES_CHARTER` adds each Markdown file of charter text that other repositories copy, where
+no check runs (D3 a of #1238). No rule can derive those. Everything else comes from the layout:
+the README of each project root and of each registered domain, and each record directly inside a
+project directory. Any other file stays outside the set, as a file below a project directory does.
 
 **The derived half needs no row that somebody must remember.** A list with one row for each
 record goes one row short at the next project. The records of that project then go unread, and
@@ -217,9 +217,8 @@ widening costs one finding for every line of prose written between a rewrite and
 that follows it. So a widening is taken while it is cheap.
 
 **A quotation is skipped whole.** Quoted text comes from outside this repository, and a
-delegate may not rewrite it. A finding on it could never be fixed. A record may quote, word for
-word, the acknowledgement that a source such as the NASA Exoplanet Archive asks for. Such a quote
-can pass 25 words.
+delegate may not rewrite it, so a finding on it could never be fixed. Such a quote can pass 25
+words, as the acknowledgement that the NASA Exoplanet Archive asks a record to quote word for word.
 
 - Rejected: an allowlist of exact sentences, the grandfathering that curator duty 3 forbids.
 - Cost: the worked example inside the quotation in `GUIDE.md` goes unchecked. It holds by
@@ -237,6 +236,8 @@ can pass 25 words.
 - Verified by `suites/test_english.nim`: each Markdown file that `FILES_ROOT` allows is governed,
   except `LICENSE.md`. So a root document that `PATHS_ENGLISH` lacks fails the suite, as the entry
   file would, which each harness reads first.
+- Cost: a new directory of charter text joins `DIRECTORIES_CHARTER` by hand. Verified by
+  `suites/test_english.nim`: each Markdown file below it is governed, a style not yet written too.
 
 **A word that a glossary defines passes as its term, in each form, as #1149 rules.** The guide puts
 the word of the glossary first. So a project keeps its own term where the table names the same word,
@@ -517,12 +518,11 @@ narrates, and the length of a section does.
 - A file that ends in a newline leaves an empty last line, which is not charged to the section
   it falls in.
 
-**The header may carry a `Pruned` row that names the commit before the last prune.** The check
-reads the form of that row, 7 to 40 hex digits. Koch reads its existence from `git log` on the
-file itself, under `check-files` and `check`. A shallow clone has no such log, so the
-`check-files` job fetches every commit. Where the branch holds its base, the chain of rows from the
-row must reach the commit that the row of the base names. So it passes each prune of the base
-(#1208).
+**The header may carry a `Pruned` row that names the commit before the last prune.** The check reads
+the form of that row, 7 to 40 hex digits. Koch reads its existence from `git log` on the file
+itself, under `check-files` and `check`. A shallow clone has no such log, so the `check-files` job
+fetches every commit. Where the branch holds its base, the chain of rows from the row must reach the
+commit that the row of the base names. So it passes each prune of the base (#1208).
 
 - Rejected: a bound by ancestry alone. A later edit that keeps the row of the branch passes it,
   and its chain skips each prune of the base.

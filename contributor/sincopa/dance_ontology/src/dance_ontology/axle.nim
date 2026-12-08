@@ -43,7 +43,7 @@ func axleWidth*: int =
   ##     -- and callable so width can start depending on frame state
   ##     without callers changing.  It used to take frame state and
   ##     read nothing from it, which promised dependence untruthfully.
-  2 * (MOST_TURN * STEP) + NODE_WIDTH + 60
+  2 * int(MOST_TURN) * STEP + NODE_WIDTH + 60
 
 
 func centre*(stood: FrameState, twist: HalfTurns): (int, int) =
@@ -51,7 +51,7 @@ func centre*(stood: FrameState, twist: HalfTurns): (int, int) =
   ##   Placed by twist itself rather than by index, so distance
   ##     between two frame states on drawing is size of turn between
   ##     them.  Half turn is one step wherever it is taken.
-  (axleWidth() div 2 + twist * STEP, AXLE_Y)
+  (axleWidth() div 2 + int(twist) * STEP, AXLE_Y)
 
 
 func placed*(stood: FrameState, twist: HalfTurns): HalfTurns =
@@ -94,7 +94,7 @@ func arc(stood: FrameState, twist: HalfTurns, is_refused: bool): string =
   let
     (start_x, start_y) = centre(stood, stood.twist)
     (end_x, end_y) = centre(stood, twist)
-    reach = abs(twist - stood.twist)
+    reach = int(abs(twist - stood.twist))
     # Stacked by how far turn goes, so long arc clears short one rather
     # than crossing it twice.
     lift = ARC_RISE + reach * 30

@@ -24,8 +24,8 @@
 ##   not reference.
 ## Storage is fixed and owned by caller: meshes are cleared and refilled every frame.
 ## Every place handed in is about frame's view origin (`DrawScale.origin`), and records store
-## it as handed, in float32.
-##   Near eye float32 then holds what eye looks at, wherever eye stands: about world
+## it as handed, in `float32`.
+##   Near eye `float32` then holds what eye looks at, wherever eye stands: about world
 ##   origin, it carried tenth of unit million units out. Callers read each world place
 ##   about that origin once; see `tessellate`.
 ##
@@ -182,7 +182,7 @@ const  #  Convert configured extent of plane and length of animation to floats.
   ANIMATION_SECONDS* = float(ANIMATION_MILLISECONDS) / 1000.0
     ## Convert configured duration to seconds `animationProgress` works in.
 
-const  #  Size lattice and horizon, cut ribbons at guard, and fix opacity and mute of colour.
+const  #  Set size of lattice and horizon, cut ribbons at guard, and fix opacity and mute of colour.
   SIZE_CELL_GRID* = 10.0
     ## Set lattice's cell size, in world units, at every reach.
     ##   One size: grid stepping its cell with reach re-scaled plane silently under
@@ -281,16 +281,16 @@ static:
 type  #  Define palette, outcome, uploaded records and their meshes, and scale of frame.
   Ink* {.pure.} = enum  ## Define palette index, so every colour in output lives in one table.
     # Structural inks, spent on furniture of drawing itself.
-    Backdrop,  ## Colour framebuffer is cleared to.
-    AxisX,  ## World x axis through origin; standard convention is red.
-    AxisY,  ## World y axis through origin; standard convention is green.
-    AxisZ,  ## World z axis through origin; standard convention is blue.
-    Grid,  ## Lattice ruled on picked plane.
-    Guide,  ## Construction helper, e.g. plane normal.
-    Outline,  ## Selection outline drawn around highlighted object.
+    Backdrop,  ## Mark colour framebuffer is cleared to.
+    AxisX,  ## Mark world x axis through origin; standard convention is red.
+    AxisY,  ## Mark world y axis through origin; standard convention is green.
+    AxisZ,  ## Mark world z axis through origin; standard convention is blue.
+    Grid,  ## Mark lattice ruled on picked plane.
+    Guide,  ## Mark construction helper, e.g. plane normal.
+    Outline,  ## Mark selection outline drawn around highlighted object.
       ##   Never cycled to, only drawn where caller names object as highlighted.
       ##     See `main.drawSelectionMarker`.
-    Invalid,  ## Reserved for object that is wrong rather than merely coloured.
+    Invalid,  ## Mark ink reserved for object that is wrong rather than merely coloured.
       ##   Magenta no object may be assigned, so seeing it always means something is invalid.
       ##     Worn by rubber-band of drag over pair that makes nothing (`interaction.inkOfDrag`),
       ##       warning arriving before release.
@@ -311,9 +311,9 @@ type  #  Define palette, outcome, uploaded records and their meshes, and scale o
     Rose, Copper, Olive, Jade, Cobalt,
 
   Outcome* {.pure.} = enum  ## Define what became of object once drawn.
-    Finite,  ## Object had finite extent and was drawn where it stands.
-    Horizon,  ## Object lay wholly in horizon; only its direction could be drawn.
-    Empty,  ## Multivector carried no drawable geometry at all.
+    Finite,  ## Mark object that had finite extent and was drawn where it stands.
+    Horizon,  ## Mark object that lay wholly in horizon; only its direction could be drawn.
+    Empty,  ## Mark multivector that carried no drawable geometry at all.
 
   Rgba* = object  ## Define colour channels, in 0 .. 1.
     red*, green*, blue*, alpha*: float32
@@ -322,14 +322,14 @@ type  #  Define palette, outcome, uploaded records and their meshes, and scale o
     ##   One instance per point: vertex shader fans it into camera-facing quad of
     ##     `pointCorners`, and fragment stage rounds quad into disc; see `radiusDrawnAt`.
     x*, y*, z*: float32
-    radius*: float32  ## Drawn radius, in world units.
+    radius*: float32  ## Carry drawn radius, in world units.
     red*, green*, blue*, alpha*: float32
 
   Mesh* = object  ## Define point vertices, in storage fixed at compile time.
     ##   One shape still uploaded as vertices; every widened kind crosses wire as records.
     vertices*: array[VERTICES_MAX, Vertex]
     count_vertices*: int
-    index_overlay*: Option[int]  ## Where overlay run begins, if this mesh has one.
+    index_overlay*: Option[int]  ## Mark where overlay run begins, if this mesh has one.
       ##   Vertices below it are drawn against depth buffer; rest are drawn after against depth
       ##     cleared first, landing over whatever is there and in depth order among themselves.
       ##     `markOverlay` sets it, and each render path draws two runs as two calls.
@@ -350,7 +350,7 @@ type  #  Define palette, outcome, uploaded records and their meshes, and scale o
     tail_x*, tail_y*, tail_z*: float32
     head_x*, head_y*, head_z*: float32
     width*: float32
-    fog*: float32  ## Whether fragment shader fades this record by distance from eye.
+    fog*: float32  ## Tell whether fragment shader fades this record by distance from eye.
       ##   1 for world furniture, 0 otherwise.
       ##   `alphaGridFade` states fade; flag on record lets fogged and unfogged ribbons share
       ##     one buffer in any order.
@@ -360,7 +360,7 @@ type  #  Define palette, outcome, uploaded records and their meshes, and scale o
   RibbonMesh* = object  ## Define every ribbon segment of one frame, in fixed storage.
     records*: array[RIBBONS_MAX, RibbonRecord]
     count*: int
-    index_overlay*: Option[int]  ## Where overlay run begins; see `Mesh.index_overlay`.
+    index_overlay*: Option[int]  ## Mark where overlay run begins; see `Mesh.index_overlay`.
 
   DiscRecord* = object  ## Define one filled disc exactly as it is uploaded.
     ##   Disc-fill vertex shader's input, not vertex.
@@ -379,9 +379,9 @@ type  #  Define palette, outcome, uploaded records and their meshes, and scale o
   DiscBox* = object  ## Define box disc's veil spans, on view turned to its plane.
     ##   Disc-fill vertex shader's own reckoning, stated in Nim; see `viewBoxOfDisc`.
     corner_min*, corner_max*: (float, float)
-      ## Opposite corners, in fractions of turned view's own half extents, across and up.
+      ## Place opposite corners, in fractions of turned view's own half extents, across and up.
     step_across*, step_up*: (float, float)
-      ## View fractions one turned fraction across, or up, moves by; they place box on view.
+      ## Give view fractions one turned fraction across, or up, moves by; they place box on view.
 
   DomeRecord* = object  ## Define one whole-sky sphere exactly as it is uploaded.
     ##   Dome vertex shader's input, not vertex.
@@ -415,7 +415,7 @@ type  #  Define palette, outcome, uploaded records and their meshes, and scale o
   RingMesh* = object  ## Define every ring record of one frame, in fixed storage.
     records*: array[RINGS_MAX, RingRecord]
     count*: int
-    index_overlay*: Option[int]  ## Where overlay run begins; see `Mesh.index_overlay`.
+    index_overlay*: Option[int]  ## Mark where overlay run begins; see `Mesh.index_overlay`.
       ##   Rim needs own split as line does.
       ##     Selected plane is tessellated second time after `markOverlay`.
       ##     Without mark, second rim draws behind own translucent fill, exactly highlight it
@@ -430,7 +430,7 @@ type  #  Define palette, outcome, uploaded records and their meshes, and scale o
 
   VeilRun* = object  ## Define one stretch of same-kind veil records, drawn as one call.
     kind*: VeilKind
-    first*: int32  ## Index of run's first record, within own kind's array.
+    first*: int32  ## Give index of run's first record, within own kind's array.
     count*: int32
 
   VeilRuns* = object  ## Define frame's veil draw order, across both record kinds.
@@ -442,7 +442,7 @@ type  #  Define palette, outcome, uploaded records and their meshes, and scale o
     ##     Usually one run per object, of one record.
     runs*: array[DISCS_MAX+DOMES_MAX, VeilRun]
     count*: int
-    index_overlay*: Option[int]  ## Index of first *run* of overlay pass.
+    index_overlay*: Option[int]  ## Give index of first *run* of overlay pass.
       ##   `Mesh.index_overlay`'s rule at run grain, since run never straddles mark.
       ##     `markOverlay` seals current run, and append refuses to extend across it.
 
@@ -462,25 +462,25 @@ type  #  Define palette, outcome, uploaded records and their meshes, and scale o
     ##     Algebra's reading of same camera lives beside it in `tessellate.DrawExtent`, which
     ##       carries this whole record and adds multivector twins.
     ##     This module cannot name those, point of split.
-    extent_furniture*: float  ## How far lattices and world axes extend.
+    extent_furniture*: float  ## Measure how far lattices and world axes extend.
       ##   Tied to orbit distance via `extentFurnitureFor`, twenty of them, so furniture reads
       ##     as reaching indefinitely at any zoom and its cell follows reader, not scene.
-    origin*: Position  ## View origin, as world position: point every place of frame is about.
+    origin*: Position  ## Give view origin, as world position: point every place of frame is about.
       ##   Camera's own, which follows eye every frame; see `camera.moveOriginView`.
       ##   Reader of world place reads it about this, once (`euclid.toView`).
-    eye*: Position  ## Camera's eye position about `origin`, horizon geometry is anchored to.
+    eye*: Position  ## Place camera's eye position about `origin`, horizon geometry is anchored to.
       ##   Stays in fixed apparent direction as camera pans or dollies.
       ##   Line is drawn and picked from its point nearest it; see `tessellate`.
-    radius_horizon*: float  ## How far from `eye` horizon geometry is drawn.
-    forward*: Direction  ## Camera's sight axis, depth is measured along.
-    axis_right*: Direction  ## Camera's screen-right axis; point's disc spans it.
-    axis_up*: Direction  ## Camera's screen-up axis; point's disc spans it.
-    tangent_half_view*: float  ## Tangent of half vertical field of view.
-    height_pixels*: int  ## Framebuffer height, which vertical field of view spans.
-    depth_near*: float  ## Camera's near clip distance, depth is clamped at.
+    radius_horizon*: float  ## Measure how far from `eye` horizon geometry is drawn.
+    forward*: Direction  ## Give camera's sight axis, depth is measured along.
+    axis_right*: Direction  ## Give camera's screen-right axis; point's disc spans it.
+    axis_up*: Direction  ## Give camera's screen-up axis; point's disc spans it.
+    tangent_half_view*: float  ## Give tangent of half vertical field of view.
+    height_pixels*: int  ## Measure framebuffer height, which vertical field of view spans.
+    depth_near*: float  ## Give camera's near clip distance, depth is clamped at.
       ##   Nothing nearer is drawn, and without clamp segment past eye reads negative depth and
       ##     turns ribbon inside out.
-    depth_log*: float  ## Scale depth's logarithm maps by; see `camera.depthClip`.
+    depth_log*: float  ## Give scale depth's logarithm maps by; see `camera.depthClip`.
 
   RibbonPiece* = object
     ## Define one ribbon segment, fully resolved: where it runs, and colour of each end.
@@ -498,7 +498,7 @@ type  #  Define palette, outcome, uploaded records and their meshes, and scale o
     ##     per frame, and suite's copy is same shape.
     ##   Both members are written and read within single step, so they carry nothing
     ##   between callers and need no clearing.
-    ribbons*: array[LINES_GRID_MAX, RibbonPiece]  ## One piece per lattice line or axis chord.
+    ribbons*: array[LINES_GRID_MAX, RibbonPiece]  ## Hold one piece per lattice line or axis chord.
       ##   Sized for larger grid family.
     places*: array[POINTS_SCRATCH_MAX, Position]
 
@@ -588,7 +588,7 @@ func radiusHorizonFor*(distance_far: float): float =
 
 
 func alphaGridFade*(radius, radius_fade_start, radius_end: float): float =
-  ## Fade from full alpha at `radius_fade_start` to none at `radius_end`.
+  ## Give grid's alpha, fading from full at `radius_fade_start` to none at `radius_end`.
   ##   Past fade start grid cells crowd into few pixels under perspective, and fading
   ##   them trades aliasing noise for clean horizon.
   ##   `radius` is distance from eye, bounds from `fogFurnitureFor`.
@@ -831,7 +831,7 @@ func addMarker*(meshes: var Meshes, at: Position, radius: float, tint: Rgba, alp
 func steppedFrom(near, far: Position; fraction: float): Position =
   ## Place point `fraction` of way from `near` to `far`, stepping from end it stands nearer.
   ##   Step from far end is difference of two places decades apart where end is horizon's,
-  ##   which float32 cancels; see `expandRibbon`.
+  ##   which `float32` cancels; see `expandRibbon`.
   if fraction < 0.5: near + fraction * (far - near) else: far + (fraction - 1.0) * (far - near)
 
 
@@ -879,7 +879,7 @@ func expandRibbon*(record: RibbonRecord, scale: DrawScale): array[6, Vertex] =
   ##     eye; unclipped world axis drew twenty pixels wide near origin.
   ##     Crossing is stepped from end it stands nearer, never from end cut away: line
   ##     reaches its vanishing point half million units out, so step from far end is
-  ##     difference of two places decades apart, which float32 cancels to whole units at
+  ##     difference of two places decades apart, which `float32` cancels to whole units at
   ##     plane whose own pixel spans billionths.
   ##   Then cut to guard pyramid, `FACTOR_GUARD` half-views wide, for reason that constant
   ##   gives.
@@ -1106,7 +1106,7 @@ const TANGENT_BOUND = 1.0e6
 
 
 func tanBounded(angle: float): float =
-  ## Tangent of `angle`, bounded past quarter turn either way; see `TANGENT_BOUND`.
+  ## Compute tangent of `angle`, bounded past quarter turn either way; see `TANGENT_BOUND`.
   if angle >= 0.5 * PI: return TANGENT_BOUND
   if angle <= -0.5 * PI: return -TANGENT_BOUND
   tan(angle)

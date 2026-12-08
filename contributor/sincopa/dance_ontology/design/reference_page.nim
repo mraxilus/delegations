@@ -16,7 +16,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[hashes, json, options, sequtils, strformat, strutils, tables]
+import std/[hashes, json, math, options, sequtils, strformat, strutils, tables]
 
 import ./[page, parts]
 import ../src/dance_ontology
@@ -123,7 +123,7 @@ const
   QUARTER_FROM = ["the start", "a quarter", "a half", "three quarters"]
     ## Say same, worded for move that sets off from it.
 
-const QUARTER_WAY = wayName(wayTurn(HalfTurns(QUARTER)))
+const QUARTER_WAY = wayName(wayTurn(sgn(float(QUARTER)) * HALF_TURN))
   ## Name which way round every quarter on this page turns.
   ##   Read off turn itself rather than written down, so label cannot
   ##     outlive sign it describes.
@@ -340,7 +340,7 @@ func pageBody(parts: Parts): string =
     ## Say which facing this picture draws, and what it is turned from.
     ##   Standard diagram turns follow alone, by half turns (`twist`).
     let
-      drawn = turnedFacing(0.0, 180.0 * float(twist)).get.name
+      drawn = turnedFacing(0'deg, float(twist) * HALF).get.name
       rest = facingRest(target).name
     if drawn == rest: &"{drawn}, at rest"
     elif way.len > 0: &"{drawn}, half a turn {way} from {rest}"
@@ -348,7 +348,7 @@ func pageBody(parts: Parts): string =
 
   func isTurnShown(target: Frame): bool =
     ## Say whether turning one way draws anything other way does not.
-    renderFrame(target, HalfTurns(1)) != renderFrame(target, HalfTurns(-1))
+    renderFrame(target, HALF_TURN) != renderFrame(target, -HALF_TURN)
 
   for i, target in FRAMES:
     for twist in [0, 1]:
@@ -364,8 +364,8 @@ func pageBody(parts: Parts): string =
   # still names picture it was ruled on.
   var also = FRAMES.len * 2
   for target in FRAMES:
-    let widdershins = renderFrame(target, HalfTurns(-1))
-    if widdershins == renderFrame(target, HalfTurns(1)):
+    let widdershins = renderFrame(target, -HALF_TURN)
+    if widdershins == renderFrame(target, HALF_TURN):
       continue
     inc also
     body.add card(
@@ -410,15 +410,15 @@ func pageBody(parts: Parts): string =
     body.add "</div>"
   body.add "</section>"
 
-  func windNote(note: string, wind: float, zero = ""): string =
+  func windNote(note: string, wind: Turns, zero = ""): string =
     ## Say how far frame state stands from where its chain rests, and which way
     ##   round.
     ##   Way comes from `wayTurn`, so page and vocabulary cannot drift apart on
     ##     which sign is which.
     ##   `zero` replaces resting note for chain whose rest is not Explorer's frame,
     ##     which `chainFor` names for hand-to-hand chain it was written for.
-    if abs(wind) < 1e-9: (if zero.len > 0: zero else: note)
-    else: note & " " & wayName(wayTurn(HalfTurns(wind * 2)))
+    if wind =~ 0'turns: (if zero.len > 0: zero else: note)
+    else: note & " " & wayName(wayTurn(sgn(float(wind)) * HALF_TURN))
 
   # `C`. Chain section `F` walks.
   let chains = parts
@@ -435,8 +435,8 @@ func pageBody(parts: Parts): string =
   # Each facing named here is read off pose through model, never written down.
   let
     hand_rest = facingRest(HAND_TO_HAND).name
-    whole = facingAt(HAND_TO_HAND, 1.0).get.name
-    halves = facingAt(HAND_TO_HAND, 0.5).get.name
+    whole = facingAt(HAND_TO_HAND, 1'turns).get.name
+    halves = facingAt(HAND_TO_HAND, 0.5'turns).get.name
   body.add &"""<section id="chain"><h2>C &middot; The cross-name chain, {hand_rest} at rest</h2>
   <p class="lede">The chain stands in seven places, half a turn apart, and section F walks
   along it. Each place carries a twist as a real number rather than a count of half turns,
@@ -467,8 +467,8 @@ func pageBody(parts: Parts): string =
   # `D`. Dual chain: same hold, follow starting away.
   let  # Name facings of paired hold, this section's hold.
     paired_rest = facingRest(PAIRED).name
-    paired_whole = facingAt(PAIRED, 1.0).get.name
-    paired_half = facingAt(PAIRED, 0.5).get.name
+    paired_whole = facingAt(PAIRED, 1'turns).get.name
+    paired_half = facingAt(PAIRED, 0.5'turns).get.name
   body.add &"""<section id="paired"><h2>D &middot; The same-name chain, {paired_rest} at rest</h2>
   <p class="lede">This hold joins the left of the lead to the left of the follow, and right to
   right. It walks the chain of section C, read half a turn along. So it runs parallel
@@ -545,7 +545,7 @@ func pageBody(parts: Parts): string =
     ##   Not same for all four: positive turn by lead unwinds what positive
     ##     turn by follow winds (rule 30), so each manner turns whichever way
     ##     carries pair inward along chain, and that sense is measured.
-    wayName(wayTurn(HalfTurns(HALF * windSense(manner))))
+    wayName(wayTurn(sgn(windSense(manner)) * HALF_TURN))
 
   # `F`. Every chain edge animated.
   body.add """<section id="chain-moving"><h2>F &middot; The cross-name chain, moving</h2>

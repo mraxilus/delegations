@@ -91,7 +91,7 @@ type  #  Define dictionary of LZW codes, and packer of codes into bytes.
 #[ Colour Quantization ]#
 
 func levelToByte(level: int): uint8 =
-  ## Map quantized level to channel sample spanning full 0..255 range.
+  ## Map quantized level to channel sample spanning full `0..255` range.
   ##   Level runs 0 up to but under `LEVELS_PER_CHANNEL`, evenly spaced as "web-safe" cube
   ##   is.
   uint8((level * 255) div (LEVELS_PER_CHANNEL - 1))
@@ -130,7 +130,7 @@ func globalColorTable(): array[COUNT_TABLE*3, uint8] =
 #[ LZW Dictionary ]#
 
 func hashKey(prefix: int, value: uint8): int =
-  ## Spread (prefix, value) pairs over table.
+  ## Map (prefix, value) pairs onto table.
   ##   Multiplier is Knuth's constant for multiplicative hashing, folded through `uint64`
   ##   so it never overflows.
   let combined = uint64(prefix) * 2654435761'u64 xor uint64(value)
@@ -138,7 +138,7 @@ func hashKey(prefix: int, value: uint8): int =
 
 
 func clear(dictionary: var DictionaryLempelZivWelch) =
-  ## Empty every handle, in place; table itself is never reallocated.
+  ## Clear every handle, in place; table itself is never reallocated.
   for i in 0..<CAPACITY_DICTIONARY: dictionary.are_used[i] = false
 
 

@@ -25,7 +25,7 @@ const
   WIDE = 160.0  ## Set bounds picture with captions needs.
   SIZE = 116.0  ## Set bounds picture needs without captions.
 
-type Twists* = array[Arm, float]
+type Twists* = array[Arm, Turns]
   ## Define how far each connection has wound, in turns: what reach swings
   ##   through (rules 27, 28).
   ##   Zero draws straight, half draws cross, whole draws diamond, one and one-half draws swan.
@@ -35,7 +35,7 @@ type Twists* = array[Arm, float]
   ##     it to mark, and rule 28's measured winding replaced braid with
   ##     geometry.  Neither has had caller since.
 
-const NO_TWIST*: Twists = [0.0, 0.0]  ## Leave nothing wound: every figure but turn figures.
+const NO_TWIST*: Twists = [0'turns, 0'turns]  ## Leave nothing wound: every figure but turn figures.
 
 
 
@@ -142,22 +142,22 @@ func clearingMarks*(put: Pose; a, b: Point): seq[Mark] =
                     CHEVRON_CLEAR)
     for side in Arm:
       let hand_centre = hands[who][side]
-      if min(distance(hand_centre, a), distance(hand_centre, b)) > 0.01:
+      if not isNought(min(distance(hand_centre, a), distance(hand_centre, b)), BODY_RADIUS):
         result.add (hand_centre, (if who == Dancer.Lead: LEAD_CLEAR else: FOLLOW_CLEAR))
 
 
-func axisPair*(put: Pose): tuple[along, across: Point, bearing: float] =
+func axisPair*(put: Pose): tuple[along, across: Point, bearing: Degrees] =
   ## Get pair's own axis: way from lead to follow, way
   ##   square to it, and bearing of first.
   let
     lead = put.place[Dancer.Lead]
     follow = put.place[Dancer.Follow]
-    span = max(distance(lead, follow), 1e-9)
+    span = max(distance(lead, follow), TOLERANCE_ABS * BODY_RADIUS)
     along: Point = ((follow.x - lead.x) / span, (follow.y - lead.y) / span)
   (along, (-along.y, along.x), bearing(follow.x - lead.x, follow.y - lead.y))
 
 
-func windMeasured*(put: Pose, holds: Holds, arm: Arm): tuple[phi, spread: float] =
+func windMeasured*(put: Pose, holds: Holds, arm: Arm): tuple[phi, spread: Degrees] =
   ## Measure how far one connection has wound, in degrees (rules 27, 28).
   ##   Each held hand sits on its own body's rim, and both bodies stand on
   ##     pair's axis, so angle hand makes with that axis is what
@@ -187,7 +187,7 @@ func diveGap*(under, over: seq[Point]; meeting: Point): tuple[opens, shuts: floa
   gapFor(alongAt(under, meeting), polylineLength(under), hidesAt(under, over, meeting))
 
 
-func divesPair*(one, other: seq[Point]; turns: float): array[Arm, seq[Point]] =
+func divesPair*(one, other: seq[Point]; turns: Turns): array[Arm, seq[Point]] =
   ## Divide crossings of two wound reaches: say which of them dives at
   ##   each one.
   ##   Arm on top at first crossing stays on top there, so it is other one
@@ -243,7 +243,7 @@ func renderParts*(
   # Wound pair crosses: once by half turn, twice by whole one, with
   # cross or diamond that makes (rules 27, 28).
   let is_winding = holds[Arm.Left].isSome and holds[Arm.Right].isSome and
-      abs(twist[Arm.Left]) > 1e-9
+      not (twist[Arm.Left] =~ 0'turns)
   # And wound pair says which way it wound by which arm it keeps on top,
   # so wind names over-arm rather than caller saying it twice.
   let on_top = if not is_winding: over else: some(overArm(twist[Arm.Left]))
@@ -267,8 +267,8 @@ func renderParts*(
             ends.a,
             ends.b,
             axisPair(put).across,
-            degToRad(windMeasured(put, holds, arm).phi),
-            2 * PI * twist[arm],
+            windMeasured(put, holds, arm).phi,
+            degrees(twist[arm]),
             share = windShare(twist[arm], arm, holds.isSwanFaceToBack),
           )
         elif should_clear_marks:
@@ -358,8 +358,8 @@ func renderFigure*(
   holds: Holds,
   levels = default(Levels),
   over = none(Arm),
-  lead_turn = 0.0,
-  follow_turn = 0.0,
+  lead_turn = 0'deg,
+  follow_turn = 0'deg,
   free = Free.Fade,
   has_captions = true,
   pose = none(Pose),
@@ -424,7 +424,7 @@ func keyed*(times: seq[float], count: int): string =
   if times.len != count or count < 2:
     return ""
   for i, t in times:
-    if abs(t - float(i) / float(count - 1)) > 1e-9:
+    if not (t =~ float(i) / float(count - 1)):
       return &""" keyTimes="{times.mapIt(beat(it)).join(";")}""""
   ""
 
@@ -548,7 +548,7 @@ func dashedAt*(points: seq[Point], dives: seq[tuple[opens, shuts: float]], start
   (says.join(" "), numeral(lengths[1]))
 
 
-func facings*(poses: seq[Pose], who: Dancer): seq[float] =
+func facings*(poses: seq[Pose], who: Dancer): seq[Degrees] =
   ## Get dancer's facing through cycle, continuous so it turns way
   ##   it turned.
   ##   Wrapped angles step from 179 to -179 at half turn and are read as
@@ -566,7 +566,7 @@ func animatedPoses*(
   modifiers = default(Modifiers),
   duration = 9.6,
   times: seq[float] = @[],
-  wound = 0.0,
+  wound = 0'turns,
 ): string =
   ## Draw one picture moving through walk of poses handed in.
   ##   Every moving figure comes through here, whether its walk is whole
@@ -611,7 +611,7 @@ func animatedPoses*(
   for who in Dancer:
     var still = rest()
     still.place[who] = (0.0, 0.0)
-    still.facing[who] = 0.0
+    still.facing[who] = 0'deg
     still.wind[who] = poses[0].wind[who]
     let places = poses.mapIt(&"{numeral(it.place[who].x)} {numeral(it.place[who].y)}")
     bits.add "<g>" &
@@ -619,7 +619,7 @@ func animatedPoses*(
         &""" values="{series(places)}"""" & keyed(times, poses.len) &
         &""" dur="{duration}s" repeatCount="indefinite"/>""" &
         """<animateTransform attributeName="transform" type="rotate"""" &
-        &""" additive="sum" values="{series(facings(poses, who))}"""" &
+        &""" additive="sum" values="{series(facings(poses, who).mapIt(float(it)))}"""" &
         keyed(times, poses.len) &
         &""" dur="{duration}s" repeatCount="indefinite"/>""" &
         border(still, who) & chevron(still.place[who], still.facing[who]) &
@@ -641,7 +641,7 @@ func animatedPoses*(
   # under other (rule 29).
   var
     routes: array[Arm, seq[seq[Point]]]
-    winds: array[Arm, seq[float]]
+    winds: array[Arm, seq[Degrees]]
   for arm in Arm:
     if holds[arm].isNone:
       continue
@@ -665,15 +665,15 @@ func animatedPoses*(
         let seen = continuous(poses.mapIt(windMeasured(it, holds, arm).spread))
         # Measured from where it started, and started from where
         # hold says: two together are whole of winding.
-        winds[arm] = seen.mapIt(it + 360 * wound - seen[0])
+        winds[arm] = seen.mapIt(it + degrees(wound) - seen[0])
         for i, ends in frames:
           routes[arm].add wound(
             ends.a,
             ends.b,
             axisPair(poses[i]).across,
-            degToRad(windMeasured(poses[i], holds, arm).phi),
-            degToRad(winds[arm][i]),
-            share = windShare(winds[arm][i] / 360, arm, holds.isSwanFaceToBack),
+            windMeasured(poses[i], holds, arm).phi,
+            winds[arm][i],
+            share = windShare(turns(winds[arm][i]), arm, holds.isSwanFaceToBack),
           )
       else:
         routes[arm] = frames.mapIt(straightReach(it.a, it.b))
@@ -703,10 +703,10 @@ func animatedPoses*(
       var mine: array[Arm, seq[tuple[opens, shuts: float]]]
       let
         turned_by = if winds[Arm.Left].len == poses.len: winds[Arm.Left][i]
-                    else: 0.0
+                    else: 0'deg
         # In turns, since every other reader of wind counts them; `winds`
         # counts degrees.
-        on_top = overArm(turned_by / 360)
+        on_top = overArm(turns(turned_by))
       for k, meeting in crossings(routes[Arm.Left][i], routes[Arm.Right][i]):
         let under = if (k mod 2 == 0) == (on_top == Arm.Left): Arm.Right else: Arm.Left
         mine[under].add diveGap(routes[under][i], routes[other(under)][i], meeting)

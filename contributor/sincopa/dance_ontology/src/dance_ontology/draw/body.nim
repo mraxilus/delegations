@@ -42,20 +42,20 @@ const
   CHEVRON_WIDTH = 1.6  ## Set width chevron's two legs are drawn at.
 
 const
-  RIM_STEP* = 3.0  ## Set degrees between samples when route walks rim.
-  ARM_REST* = 90.0  ## Place resting hand one quarter of rim from front.
+  RIM_STEP* = 3'deg  ## Set angle between samples when route walks rim.
+  ARM_REST* = 90'deg  ## Place resting hand one quarter of rim from front.
   HAND_RADIUS* = 6.0  ## Set hand mark's radius, or half its side.
   CAPTION_RADIUS* = BODY_RADIUS + HAND_RADIUS + 2  ## Place caption just past hand that it names.
   FREE_FADE = 0.5  ## Set how far hand nobody holds fades, keeping its hue.
 
-const SLOT_OFFSET = 44.0
+const SLOT_OFFSET = 44'deg
   ## Set how far round rim `front` and `back` sit from side.
   ##   Wide enough that no two marks ever touch -- two need 34.9 degrees on
   ##     this rim -- and narrow enough that spot still belongs to its own
   ##     side.  Drawn convention, not something dance says;
   ##     `PROVENANCE.md` keeps it on open list.
 
-const HAND_GAP* = radToDeg(arcsin((HAND_RADIUS + CAP) / BODY_RADIUS))
+const HAND_GAP* = fromRadians(arcsin((HAND_RADIUS + CAP) / BODY_RADIUS))
   ## Set rim's clearance around hand mark: same reach connection
   ##   keeps, turned into arc, so boundary and reach stop at one border.
 
@@ -88,7 +88,7 @@ type Free* {.pure.} = enum  ## Define way hand nobody holds is drawn.
 
 #[ Six Spots ]#
 
-func slotBearing*(arm: Arm, slot: Slot): float =
+func slotBearing*(arm: Arm, slot: Slot): Degrees =
   ## Get where one of six spots sits, as bearing off body's facing.
   ##   Two sides, and on each place where arm hangs, one spot
   ##     slightly towards dancer's front and one slightly towards their
@@ -99,7 +99,7 @@ func slotBearing*(arm: Arm, slot: Slot): float =
   base + (case slot
           of Slot.Front: forward
           of Slot.Back: -forward
-          of Slot.Default: 0.0)
+          of Slot.Default: 0'deg)
 
 
 func slotHand*(arm: Arm, level: Option[Level], modifier: Option[Modifier]):
@@ -120,13 +120,13 @@ func sendsHold*(level: Option[Level], modifier: Option[Modifier]): Option[Sends]
   if settled.isSome: settled.get.sends else: none(Sends)
 
 
-func handBearing*(facing: float, arm: Arm, wind = 0.0): float =
+func handBearing*(facing: Degrees, arm: Arm, wind = 0'deg): Degrees =
   ## Get bearing hand sits at: round from front, past rest spot
   ##   by however far arm has been carried.
   facing + (if arm == Arm.Left: -1.0 else: 1.0) * (ARM_REST + wind)
 
 
-func settledWind*(arm: Arm, level: Option[Level], modifier: Option[Modifier]): float =
+func settledWind*(arm: Arm, level: Option[Level], modifier: Option[Modifier]): Degrees =
   ## Get winding that puts this hand in its slot.
   ##   Winding is measured off hand's own side and runs towards back
   ##     for either hand, so this is only place two conventions are
@@ -139,11 +139,11 @@ func settledWind*(arm: Arm, level: Option[Level], modifier: Option[Modifier]): f
     landed = slotHand(arm, level, modifier)
     aim = slotBearing(landed.arm, landed.slot)
     front_way = if arm == Arm.Left: -ARM_REST - aim else: aim - ARM_REST
-  if sendsHold(level, modifier) == some(Sends.BackWay): floorMod(front_way, 360.0)
+  if sendsHold(level, modifier) == some(Sends.BackWay): wrap360(front_way)
   else: front_way
 
 
-func handPoint*(centre: Point, facing: float, arm: Arm, wind = 0.0): Point =
+func handPoint*(centre: Point, facing: Degrees, arm: Arm, wind = 0'deg): Point =
   ## Get where one hand is on rim.
   polar(centre.x, centre.y, BODY_RADIUS, handBearing(facing, arm, wind))
 
@@ -158,7 +158,7 @@ func handPoints*(pose: Pose): array[Dancer, array[Arm, Point]] =
 
 #[ Boundary ]#
 
-func outlineRadius*(delta: float): float =
+func outlineRadius*(delta: Degrees): float =
   ## Get how far boundary is from centre at this bearing off
   ##   front.
   ##   One function, used by drawing and by anything that has to stay
@@ -168,34 +168,34 @@ func outlineRadius*(delta: float): float =
   BODY_RADIUS
 
 
-func outlinePoint*(centre: Point; facing, theta: float): Point =
+func outlinePoint*(centre: Point; facing, theta: Degrees): Point =
   ## Get boundary point at world bearing.
   polar(centre.x, centre.y, outlineRadius(theta - facing), theta)
 
 
-func rim*(centre: Point; facing, bearing_start, bearing_stop: float; width = RIM_WIDTH): string =
+func rim*(centre: Point; facing, bearing_start, bearing_stop: Degrees; width = RIM_WIDTH): string =
   ## Draw one stretch of boundary, once and by one owner.
   let
     span = bearing_stop - bearing_start
     start = outlinePoint(centre, facing, bearing_start)
     stop = outlinePoint(centre, facing, bearing_stop)
-    large = if abs(span) > 180: 1 else: 0
-    sweep = if span > 0: 1 else: 0
+    large = if abs(span) > 180'deg: 1 else: 0
+    sweep = if span > 0'deg: 1 else: 0
     path_data = &"M{coordinates(start)} A{numeral(BODY_RADIUS)} {numeral(BODY_RADIUS)}" &
         &" 0 {large} {sweep} {coordinates(stop)}"
   &"""<path d="{path_data}" fill="none" stroke="{QUIET}" stroke-width="{width}"""" &
       " stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
 
 
-func chevronPoints*(centre: Point, facing: float): array[3, Point] =
+func chevronPoints*(centre: Point, facing: Degrees): array[3, Point] =
   ## Get three points chevron is drawn through: wing, apex,
   ##   other wing.
   ##   One source for shape, so drawing and anything that has to
   ##     keep off it read same V (rule 22).
   let
-    radians = degToRad(facing)
-    forward = (x: sin(radians), y: -cos(radians))
-    across = (x: cos(radians), y: sin(radians))
+    angle = radians(facing)
+    forward = (x: sin(angle), y: -cos(angle))
+    across = (x: cos(angle), y: sin(angle))
   [(centre.x - forward.x * CHEVRON_BACK - across.x * CHEVRON_HALF,
     centre.y - forward.y * CHEVRON_BACK - across.y * CHEVRON_HALF),
    (centre.x + forward.x * CHEVRON_OUT, centre.y + forward.y * CHEVRON_OUT),
@@ -203,7 +203,7 @@ func chevronPoints*(centre: Point, facing: float): array[3, Point] =
     centre.y - forward.y * CHEVRON_BACK + across.y * CHEVRON_HALF)]
 
 
-func chevron*(centre: Point, facing: float): string =
+func chevron*(centre: Point, facing: Degrees): string =
   ## Say facing, small and at centre of body.
   ##   In middle rather than on rim, because rim breaks for
   ##     hands and carries nothing else.  Centre is only part of
@@ -234,11 +234,11 @@ func border*(pose: Pose, who: Dancer): string =
     # runs through mark -- and stretch that extreme winding has squeezed
     # away is simply not drawn.
     stretches = [
-      (right + HAND_GAP, 360 - left - HAND_GAP),  # behind
-      (360 - left + HAND_GAP, 360 + right - HAND_GAP),  # across front
+      (right + HAND_GAP, 360'deg - left - HAND_GAP),  # behind
+      (360'deg - left + HAND_GAP, 360'deg + right - HAND_GAP),  # across front
     ]
   for (start, stop) in stretches:
-    if stop - start > 0.01:
+    if stop > start and not (stop =~ start):
       result.add rim(centre, facing, facing + start, facing + stop)
 
 
@@ -301,7 +301,7 @@ func renderRing*(pose: Pose): string =
 
 
 func caption*(
-  centre: Point, facing: float, arm: Arm, text: string, wind = 0.0, ink = FAINT
+  centre: Point, facing: Degrees, arm: Arm, text: string, wind = 0'deg, ink = FAINT
 ): string =
   ## Set hand's name just past it, growing outwards, in that hand's own ink.
   ##   Caption names one hand, and hand is drawn in colour that says

@@ -143,7 +143,7 @@ func formatMagnitude*(value: float): string =
   ##     Browser rebuilds number fields when grid changes, not per object per frame.
   ##     Never call from desktop's draw loop.
   ##   `%g`'s rule, from C standard: take exponent value rounds to at this precision,
-  ##   write scientifically where it falls outside [-4, DIGITS_SIGNIFICANT), fixed
+  ##   write scientifically where it falls outside [-4, `DIGITS_SIGNIFICANT`), fixed
   ##   otherwise; trailing zeros go.
   ##   Kept whole past sixty lines: one derivation of `%g`, whose rounding, exponent and
   ##   trimming steps read as one rule.
@@ -335,7 +335,7 @@ when not defined(js):
 
 
 func finishChars*(storage: var openArray[char], cursor: int) =
-  ## Zero every byte from `cursor` onward.
+  ## Fill every byte from `cursor` onward with zero.
   ##   Text longer previous write left behind never trails past what was written this time.
   for i in cursor..<len(storage): storage[i] = '\0'
 

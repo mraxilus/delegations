@@ -1,8 +1,7 @@
 # TypeScript style
 
-Version 2. This file spells version 8 of `AGENTS.md` in TypeScript. Each rule below names the
-decision of `AGENTS.md` that it spells, as (VI.9). Copy this file into a project as `STYLE.md`,
-beside `AGENTS.md`.
+This file spells each decision of `AGENTS.md` in TypeScript. Each rule below names the decision
+that it spells, as (VI.9).
 
 ## Language and toolchain
 
@@ -14,7 +13,8 @@ beside `AGENTS.md`.
   `.ts` file into one of its `.js` file.
 - The manifest is `package.json`, as the worked example shows. It holds `name`, `version`,
   `description`, `private`, `license`, `"type": "module"`, the pins of Node and npm under `engines`,
-  and `devDependencies`. A licence that SPDX does not list takes the prefix `LicenseRef-`.
+  and `devDependencies`. A licence that the list of the Software Package Data Exchange (SPDX)
+  does not hold takes the prefix `LicenseRef-`.
 - `.npmrc` sets `engine-strict=true`, so `npm ci` refuses each other version of Node or npm. It
   also sets `save-exact=true`, so `npm install` writes no range.
 - The package manager is npm. Run `npm install --save-dev <package>` for a tool, and
@@ -63,9 +63,9 @@ beside `AGENTS.md`.
   - `to<Target>`: a change of representation, with its subject first.
 - A boolean opens with `is_`, `as_`, `should_`, `found_` or `has_`, since a local is in snake
   case (V.4). A mode is a field of an object of options, which each call names
-  (`{ as_weight: true }`). A predicate is `is…`, since it is a callable.
+  (`{ as_net: true }`). A predicate is `is…`, since it is a callable.
 - JavaScript reads each Unicode letter of a name as written, so a variable that an equation names
-  takes its glyph, as `𝐦` (III.5). TypeScript overloads no operator, so each operator of the
+  takes its glyph, as `𝐱` (III.5). TypeScript overloads no operator, so each operator of the
   notation is its named method, and the header table maps each glyph to it (III.1, III.2).
 - The entry block of a program is `if (import.meta.main) {`, at the end of the module that
   defines `main`. It holds no binding, and calls `main()` (V.10).
@@ -80,8 +80,8 @@ beside `AGENTS.md`.
   - `/** */` marks a doc, which the editor shows at each use, and which documentation tools read;
   - `//` and one space mark a comment, which no tool reads as a doc. No tool reads a doc of a
     module, so the header of a module is a comment.
-- A run of bindings shares one `const` (X.5). That `const` takes one doc for all its names on the
-  line before it, and each binding takes its own doc on the line before it too (VI.1).
+- A run of bindings shares one `const` (X.5). That `const` takes one doc for all its names, on the
+  line before it (VI.1). A binding may also take its own doc, on the line before the binding.
 - A doc of one line stays on one line, as `/** Name identity step. */`. Each deeper nuance of an
   outline stands two spaces deeper, after its mark (VI.2).
 - `tsc` reads no doc, so reading holds each one.
@@ -89,10 +89,10 @@ beside `AGENTS.md`.
   (VIII.3):
 
   ```ts
-  // TODO: Cache unitized forms by revision, not once per draw.
-  //   Expected: draw loop skips one division per object (unmeasured).
+  // TODO: Cache totals by revision, not once per report.
+  //   Expected: report loop skips one sum per invoice (unmeasured).
   //   Cost: one more cache that each restore must invalidate (II.6).
-  //   Evidence needed: frame time before and after, on largest scene.
+  //   Evidence needed: report time before and after, on largest batch.
   ```
 
 ## Form
@@ -108,12 +108,12 @@ beside `AGENTS.md`.
 - A signature or a call that does not fit puts its items on one line of their own. Where that line
   does not fit either, it puts one item on each line, with a comma after the last (X.3). A comma
   after the last item keeps one item to a line, even where they fit. An expression that does not fit
-  breaks after a binary operator, and each line after the first takes four spaces more than the line
+  breaks after a binary operator. Each line after the first takes four spaces more than the line
   where the statement opens.
 - A guard clause that continues, breaks or returns may stand on one line, with no brace (X.4).
   Each `&&` beside a `||` takes parentheses, and so does `!` over a binary expression.
 - Imports come in the three groups of X.5: the built-ins of Node, then packages, then modules of
-  the project, with no blank line between the groups. Each group is in alphabetical order of its
+  the project. No blank line stands between the groups. Each group is in alphabetical order of its
   source, and the names inside each brace too (X.10). A type alone takes `import type`, as
   `verbatimModuleSyntax` asks.
 - A relative import names its `.ts` file, as `'../src/ring.ts'`, since Node adds no extension.
@@ -131,7 +131,7 @@ beside `AGENTS.md`.
   a class. A function comes before a generator, a generator before a class with state, and that
   class before a decorator.
 - **Order:** a function may call a function declared below it, since JavaScript hoists each
-  declaration of a function. A `const` or a class is in its dead zone until its line runs, so a
+  declaration of a function. A `const` or a class is in its dead zone until its line runs. So a
   statement at module level that uses one comes after it (I.1).
 - **Poison:** TypeScript overloads no operator (IV.1). `tsc` refuses `+` and each other binary
   operator of arithmetic on an object, and lets `<` and unary `-` through. So a value type takes
@@ -144,8 +144,9 @@ beside `AGENTS.md`.
   other value type takes a method `equals`, and reading refuses `===` on it.
 - **Build-time option:** an environment variable `<LIBRARY>_<OPTION>`, read once at load into a
   `const` global with a default (II.5). Validate it at load, with one `throw` for each reason to
-  fail, as the worked example does. No routine branches on it. A page reads no environment, so
-  its option is a `const` of a module that the build writes.
+  fail, as the worked example does. No routine branches on it. The one exception is the option of
+  assertions (Assertions below), which costs one test of a constant at each check. A page reads
+  no environment, so its option is a `const` of a module that the build writes.
 - **Distinct type:** a class with a `private` constructor wraps a primitive, and its static
   `from<Source>` refuses each value outside its domain (IV.2, IV.8). Define only the operations
   that the domain has.
@@ -166,7 +167,7 @@ beside `AGENTS.md`.
 - **Signatures:** annotate each parameter, each return and each exported binding, so that `tsc`
   checks each call. A routine of several parameters of one type takes one object of named
   fields, so each call names its arguments (X.3). A wrapper of one primitive converts by a
-  positional call, as `new Step(n)` does.
+  positional call, as `Step.fromPosition(n)` does.
 - **Fields:** a field with no default is required. An optional field takes `?`, and
   `exactOptionalPropertyTypes` refuses an `undefined` written into it.
 - **Profiler:** profile from outside, as `node --cpu-prof`, so no module imports an instrument
@@ -197,11 +198,8 @@ beside `AGENTS.md`.
 
 ## Worked example
 
-This project follows each rule of form of `AGENTS.md` and of this file. The repository that holds
-this file admits TypeScript only where JavaScript is forced, so the example was checked in a copy
-outside it, on 2026-12-05. That check used Node 22.23.5, npm 10.9.9 and TypeScript 7.0.2. The
-cache of npm held each package, `node_modules/` did not exist, and the network was refused. Each
-command below then passed:
+The example below follows each rule of form of `AGENTS.md` and of this file. With each package
+in the cache of npm, and with no network, each command below passes:
 
 ```sh
 npm ci --offline
@@ -220,7 +218,7 @@ Copy its shape, and not its domain. Beside the files below, `.gitignore` holds `
   "version": "0.1.0",
   "description": "Advance steps around a ring of a fixed count of steps.",
   "private": true,
-  "license": "LicenseRef-Prosperity-3.0.0",
+  "license": "LicenseRef-Proprietary",
   "type": "module",
   "engines": {
     "node": "22.23.5",
@@ -263,7 +261,7 @@ save-exact=true
     "types": ["node"],
     "verbatimModuleSyntax": true
   },
-  "include": ["src", "tests"]
+  "include": ["src", "tests", "tools"]
 }
 ```
 
@@ -290,12 +288,20 @@ save-exact=true
 //   Cost: each sort of steps names its key, and `−s` is `inverse`; no comparison ignores wrap.
 // Cost model unread: no hot path; each operation is one addition and one remainder (unmeasured).
 
+/** Hold ring size as text that caller set, so each message echoes it unchanged. */
+const TEXT_MODULUS: string = process.env['RING_MODULUS'] ?? '4';
+
+// Refuse ring size that is not decimal digits, since `Number` reads empty text as 0, `1e1` as 10.
+if (!/^[0-9]+$/.test(TEXT_MODULUS)) {
+  throw new TypeError(`Modulus should be integer; got \`${TEXT_MODULUS}\`.`);
+}
+
 /** Count steps of ring; validated below. */
-export const MODULUS: number = Number(process.env['RING_MODULUS'] ?? '4');
+export const MODULUS: number = Number(TEXT_MODULUS);
 
 // Validate ring size within library scope.
 //   Suites enumerate every triple, so 16 keeps them under one second; sample to lift bound.
-if (!Number.isInteger(MODULUS) || MODULUS < 2 || MODULUS > 16) {
+if (MODULUS < 2 || MODULUS > 16) {
   throw new RangeError(`Modulus should be in range 2..16; got \`${MODULUS}\`.`);
 }
 

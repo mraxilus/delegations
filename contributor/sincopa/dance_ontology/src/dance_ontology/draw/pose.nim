@@ -28,14 +28,14 @@ import ./[geometry, terms]
 const SEPARATION* = 56.0  ## Set distance between two dancers' centres.
 
 type
-  Wind* = array[Arm, float]  ## Define degrees each arm has been carried past rest.
+  Wind* = array[Arm, Degrees]  ## Define angle each arm has been carried past rest.
   Winds* = array[Dancer, Wind]  ## Define both dancers' windings at once.
   Ring* = tuple  ## Define orbit ring, drawn only while orbit is happening.
     centre: Point
     radius: float
   Pose* = object  ## Define where couple are, and how far their arms wound.
     place*: array[Dancer, Point]  ## Hold world position of each dancer.
-    facing*: array[Dancer, float]  ## Hold bearing each dancer faces, degrees.
+    facing*: array[Dancer, Degrees]  ## Hold bearing each dancer faces.
     wind*: Winds  ## Hold how far each arm is carried round.
     ring*: Option[Ring]  ## Name orbit ring, where one is happening.
 
@@ -64,13 +64,13 @@ func rest*(wind = default(Winds)): Pose =
   ## Get pose every picture is measured from: lead facing up page.
   Pose(
     place: [(0.0, SEPARATION / 2), (0.0, -SEPARATION / 2)],
-    facing: [0.0, 180.0],
+    facing: [0'deg, 180'deg],
     wind: wind,
     ring: none(Ring),
   )
 
 
-func movedPose*(pose: Pose; middle: Point; spin, amount: float): Pose =
+func movedPose*(pose: Pose; middle: Point; spin: Degrees; amount: float): Pose =
   ## Turn whole pose about `middle`, then pull it `amount` of way home.
 
   func moved(point: Point): Point =
@@ -110,14 +110,14 @@ func canonicalise*(pose: Pose, amount = 1.0, on = Anchor.Pair): Pose =
   movedPose(pose, hub, -amount * wrap180(pose.facing[Dancer.Lead]), amount)
 
 
-func spinAbout*(pose: Pose, who: Dancer, degrees: float): Pose =
+func spinAbout*(pose: Pose, who: Dancer, by: Degrees): Pose =
   ## Turn one dancer on their own axis: nothing travels.
   result = pose
-  result.facing[who] = pose.facing[who] + degrees
+  result.facing[who] = pose.facing[who] + by
   result.ring = none(Ring)
 
 
-func orbit*(pose: Pose, who: Dancer, degrees: float, is_locked = true): Pose =
+func orbit*(pose: Pose, who: Dancer, by: Degrees, is_locked = true): Pose =
   ## Walk one dancer round other, who stands still.
   ##   `is_locked` is what orbit is (rule 32): **whatever side of walker
   ##     faced centre goes on facing it**, so their facing swings with
@@ -129,16 +129,16 @@ func orbit*(pose: Pose, who: Dancer, degrees: float, is_locked = true): Pose =
   ##     compound turn, and different move landing in different place.
   let pivot = pose.place[if who==Dancer.Lead: Dancer.Follow else: Dancer.Lead]
   result = pose
-  result.place[who] = turn(pose.place[who], pivot, degrees)
-  result.facing[who] = pose.facing[who] + (if is_locked: degrees else: 0.0)
+  result.place[who] = turn(pose.place[who], pivot, by)
+  result.facing[who] = pose.facing[who] + (if is_locked: by else: 0'deg)
   result.ring = some (pivot, distance(pose.place[who], pivot))
 
 
-func couple*(pose: Pose, degrees: float): Pose =
+func couple*(pose: Pose, by: Degrees): Pose =
   ## Turn both round each other: pair rotates rigidly about midpoint.
   let midpoint = ((pose.place[Dancer.Lead].x + pose.place[Dancer.Follow].x) / 2,
              (pose.place[Dancer.Lead].y + pose.place[Dancer.Follow].y) / 2)
-  result = movedPose(pose, midpoint, degrees, 0.0)
+  result = movedPose(pose, midpoint, by, 0.0)
   result.ring = some (midpoint, distance(pose.place[Dancer.Lead], midpoint))
 
 
@@ -151,8 +151,8 @@ func relative*(pose: Pose): tuple[axis, facing: float] =
     pose.place[Dancer.Follow].x - pose.place[Dancer.Lead].x,
     pose.place[Dancer.Follow].y - pose.place[Dancer.Lead].y,
   )
-  (round(floorMod(axis - pose.facing[Dancer.Lead], 360.0), 6),
-   round(floorMod(pose.facing[Dancer.Follow] - pose.facing[Dancer.Lead], 360.0), 6))
+  (round(floorMod(float(axis - pose.facing[Dancer.Lead]), 360.0), 6),
+   round(floorMod(float(pose.facing[Dancer.Follow] - pose.facing[Dancer.Lead]), 360.0), 6))
 
 
 
@@ -228,7 +228,7 @@ func cycle*(move: MoveApply, samples = 14): Walk =
 
 #[ Ways Of Turning ]#
 
-func turned*(base: Pose, who: Dancer, about: About, degrees: float): Pose =
+func turned*(base: Pose, who: Dancer, about: About, by: Degrees): Pose =
   ## Turn one dancer, on their own axis or round their partner.
   ##   Orbit **faces centre** (rule 32): whatever side of walker
   ##     faced their partner goes on facing them, so walker turns as far
@@ -242,15 +242,15 @@ func turned*(base: Pose, who: Dancer, about: About, degrees: float): Pose =
   ##       counter-turn danced together, and is named as compound turn it is
   ##       wherever it is still wanted.
   case about
-  of About.Axis: spinAbout(base, who, degrees)
-  of About.Orbit: orbit(base, who, degrees, is_locked = true)
+  of About.Axis: spinAbout(base, who, by)
+  of About.Orbit: orbit(base, who, by, is_locked = true)
 
 
 func turnWalk*(
   base: Pose,
   who: Dancer,
   about: About,
-  degrees: float,
+  angle: Degrees,
   samples = 12,
   on = Anchor.Pair,
   steps = 1,
@@ -281,14 +281,14 @@ func turnWalk*(
   ##     and wind is what drawing measures for itself (rule 28).
   ##     Only turn of nothing at all is skipped.
 
-  func legs(from_pose: Pose, by: float): Walk =
-    ## Walk pose `by` turns: turn as room sees it, then picture re-framed.
+  func legs(from_pose: Pose, by: Degrees): Walk =
+    ## Walk pose turned `by`: turn as room sees it, then picture re-framed.
     let landed = turned(from_pose, who, about, by)
-    if abs(by) < 1e-9:
+    if by =~ 0'deg:
       return (@[from_pose], @[0.0])
     # Stage one: turn, as room sees it, over whole beat of clock.
     for i in 0..samples:
-      result.poses.add turned(from_pose, who, about, by * ease(i / samples))
+      result.poses.add turned(from_pose, who, about, ease(i / samples) * by)
       result.times.add (if i == 0: 0.0 else: 1.0 / float(samples))
     # Stage two: picture is re-framed until lead faces up and
     # anchor is back in middle.  Nothing travels in it, so orbit's
@@ -297,7 +297,8 @@ func turnWalk*(
     var settled_home = canonicalise(landed, on = on)
     settled_home.ring = none(Ring)
     if settled_home.place == landed.place and
-        settled_home.facing == landed.facing:
+        settled_home.facing[Dancer.Lead] =~ landed.facing[Dancer.Lead] and
+        settled_home.facing[Dancer.Follow] =~ landed.facing[Dancer.Follow]:
       result.poses[^1] = settled_home
       return
     # Beat on landing first: same pose twice, which is one still.
@@ -314,7 +315,7 @@ func turnWalk*(
   # takes off re-framing comes off whole return for same reason, since
   # return is not what figure is of either.
   var standing = base
-  for (by, pace) in [(degrees, 1.0), (-degrees, RESET_PACE)]:
+  for (by, pace) in [(angle, 1.0), (-angle, RESET_PACE)]:
     if pace != 1.0 and not has_return:
       break
     for step in 1..steps:
@@ -331,19 +332,19 @@ func turnWalk*(
 
 func moveLeadAxis(pose: Pose, scalar: float): Pose =
   ## Turn lead on own axis by `scalar` quarter turns.
-  spinAbout(pose, Dancer.Lead, 90 * scalar)
+  spinAbout(pose, Dancer.Lead, scalar * 90'deg)
 
 func moveFollowOrbits(pose: Pose, scalar: float): Pose =
   ## Orbit follow round lead by `scalar` quarter turns.
-  orbit(pose, Dancer.Follow, 90 * scalar, is_locked = true)
+  orbit(pose, Dancer.Follow, scalar * 90'deg, is_locked = true)
 
 func moveLeadOrbits(pose: Pose, scalar: float): Pose =
   ## Orbit lead round follow by `scalar` quarter turns.
-  orbit(pose, Dancer.Lead, 90 * scalar, is_locked = true)
+  orbit(pose, Dancer.Lead, scalar * 90'deg, is_locked = true)
 
 func moveCouple(pose: Pose, scalar: float): Pose =
   ## Turn couple together by `scalar` quarter turns.
-  couple(pose, 90 * scalar)
+  couple(pose, scalar * 90'deg)
 
 const MOVES*: array[4, tuple[name: string, apply: MoveApply]] = [
   ("lead axis", MoveApply moveLeadAxis),

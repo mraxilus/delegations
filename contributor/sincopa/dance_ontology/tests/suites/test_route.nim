@@ -14,8 +14,7 @@
 
 import std/[math, sequtils, unittest]
 
-import ../../src/dance_ontology/draw/[geometry, route]
-import ../fixtures
+import ../../src/dance_ontology/draw/[body, geometry, route]
 
 
 const
@@ -192,3 +191,46 @@ suite "Internal: Drawn run":
     check polylineLength(@[(1.0, 2.0)]) == 0.0
     const nothing = polylineLength(@[])
     check nothing == 0.0
+
+
+
+suite "Internal: Angles of the drawing":
+  test "an angle compares only through tolerance, and divides only by an angle":
+    # Article IV.5: computed angle carries rounding, so exact `==` fails at build time.  Angle over
+    #   plain number would stay degrees where turns are meant, so ratio takes angle under it.
+    #   Calls that compile stand beside each refusal, so refusal is of operation, and not of call.
+    check not compiles(90'deg == 90'deg) and not compiles(90'deg / 360.0)
+    check not compiles(90'deg + 1.0)
+    check compiles(90'deg =~ 90'deg) and 90'deg / 360'deg =~ 0.25
+
+  test "a wind in turns is refused where an angle or a plain number is meant":
+    # Article IV.2: workbench winds in whole turns and drawing bears in degrees, so wind read
+    #   as angle reads 360 times too short.  `degrees` and `turns` cross between them.
+    #   Calls that compile stand beside each refusal, so refusal is of type, and not of call.
+    check not compiles(polar(0.0, 0.0, 1.0, 0.25'turns)) and compiles(polar(0.0, 0.0, 1.0, 90'deg))
+    check not compiles(overArm(0.5)) and compiles(overArm(0.5'turns))
+    check not compiles(1'turns == 1'turns) and not compiles(1'turns + 1.0)
+    check degrees(0.25'turns) =~ 90'deg and turns(90'deg) =~ 0.25'turns
+
+  test "a wound reach takes its angles in degrees, and refuses radians as a plain number":
+    # Article IV.2: `sin` takes radians and drawing bears in degrees, so radians passed as
+    #   plain number read 57 times too short.  `wound` reads radians only inside itself.
+    let (a, b) = ((x: 0.0, y: 0.0), (x: 10.0, y: 0.0))
+    check not compiles(wound(a, b, b, 0.5, PI)) and not compiles(wound(a, b, b, 30'deg, PI))
+    check compiles(wound(a, b, b, 30'deg, 180'deg))
+
+
+
+suite "Internal: Lengths of the drawing":
+  test "a length is nought within tolerance of one body, and a reach of none is its point":
+    # Article IV.5: zero test of drawing takes radius of one body as its scale, so tolerance grows
+    #   with what drawing measures, and reach of nought length takes distance to its one point.
+    #   Each length stands half or twice tolerance off bound, since rounding decides length on it.
+    let
+      edge = TOLERANCE_ABS * BODY_RADIUS
+      (inside, outside) = (0.5 * edge, 2 * edge)
+      (p, q) = ((x: 3.0, y: 4.0), (x: 0.0, y: 0.0))
+    check isNought(inside, BODY_RADIUS) and isNought(-inside, BODY_RADIUS)
+    check not isNought(outside, BODY_RADIUS)
+    check isNoughtSquare(inside^2, BODY_RADIUS^2) and not isNoughtSquare(outside^2, BODY_RADIUS^2)
+    check nearestOn(@[p, p], q) =~ 5.0

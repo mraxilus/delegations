@@ -1,0 +1,167 @@
+## Name each measure of rotation this project keeps, so value of one unit cannot reach slot of
+##   another (Article IV.2), and compare computed angles through one tolerance (Article IV.5).
+##
+##   Half turn is grain of workbook, and quarter turn is grain facing needs.  Both were plain
+##     `int`, so count of quarters passed where count of halves was meant reads twice as far, and
+##     nothing refused it.  Each is now `distinct`, and no operation crosses between them.
+##   Each operation granted is one some routine uses, with its reason beside it.  Quarter turns
+##     are only read, so they are granted their literal alone.
+##   Cost: explicit conversion, as `HalfTurns(x)`, still takes float or count of quarters, since
+##     Nim lets distinct type refuse no conversion.
+##   Drawing bears in degrees, drawing and workbench wind in whole turns, and both were plain
+##     `float`.  `Degrees` and `Turns` are distinct, so turn read as angle is refused, and exact
+##     `==` on either fails at build time, since what drawing computes carries rounding: each
+##     compares through `=~`.
+##   `degrees` and `turns` cross between two, with arithmetic each crossing had as plain float.
+##   Cost: explicit conversion, as `Turns(angle)`, still crosses and reads 360 times off, since
+##     Nim lets distinct type refuse no conversion.
+##   Tolerance is library's, since checks of pages compare computed angles through it.  Count
+##     of decimal places comes from build, so one figure sets checks and tests alike.
+##   `=~` on plain floats is library's too, since drawing and checks compare lengths and
+##     fractions through it.
+##   Zero test takes scale of what it tests (`isNought`), as radius of one body for length of
+##     drawing, since floor of one unit is no scale there.  Square tests as its root does
+##     (`isNoughtSquare`), since tolerance times square passes root about 31,600 times longer, at
+##     9 places.
+
+{.experimental: "strictFuncs".}
+
+import std/[math, strutils]
+
+
+const
+  TOLERANCE_PLACES* {.intdefine: "dance_ontology.tolerance_places".} = 9
+    ## Count decimal places two computed floats agree to; build sets it.
+  TOLERANCE_ABS* = 10.0.pow(-float(TOLERANCE_PLACES))
+    ## Set absolute floor of tolerance, and its scale per unit of size.
+
+
+type
+  Degrees* = distinct float  ## Define angle in degrees, as drawing measures bearing and wind.
+  Turns* = distinct float  ## Define wind and twist in whole turns, as workbench counts them.
+  HalfTurns* = distinct int  ## Define count of rotation in half turns, grain workbook uses.
+  QuarterTurns* = distinct int  ## Define count of rotation in quarter turns, grain facing needs.
+
+const
+  NO_TURN* = HalfTurns(0)  ## Count rotation of nothing at all.
+  HALF_TURN* = HalfTurns(1)  ## Count rotation of half turn, grain of workbook.
+  WHOLE_TURN* = HalfTurns(2)  ## Count rotation of one whole turn.
+
+
+func `=~`*(a, b: float): bool =
+  ## Compare computed scalars through tolerance, with floor of one, as STYLE.md §4 gives.
+  ##   Near nought, tolerance falls to its absolute floor.
+  abs(a - b) <= TOLERANCE_ABS * max(1.0, max(abs(a), abs(b)))
+
+
+func isNought*(value, scale: float): bool = abs(value) <= TOLERANCE_ABS * scale
+  ## Test computed value against nought at scale of what it measures, as radius of one body.
+
+func isNoughtSquare*(square, scale_square: float): bool = square <= TOLERANCE_ABS^2 * scale_square
+  ## Test computed square against nought as `isNought` tests its root, so no root is taken.
+
+
+func `'ht`*(digits: string): HalfTurns {.compileTime.} =
+  ## Read literal count of half turns, as `3'ht`.
+  HalfTurns(parseInt(digits))
+
+
+func `'qt`*(digits: string): QuarterTurns {.compileTime.} =
+  ## Read literal count of quarter turns, as `2'qt`.
+  QuarterTurns(parseInt(digits))
+
+
+func `+`*(a, b: HalfTurns): HalfTurns {.borrow.}
+  ## Add two turns, since twist couple stores is sum of what each dancer turned.
+func `-`*(a, b: HalfTurns): HalfTurns {.borrow.}
+  ## Subtract twist from twist, since turn is how far landing lies from start.
+func `-`*(a: HalfTurns): HalfTurns {.borrow.}
+  ## Negate turn, since each turn has twin other way and mirror twin turns back.
+func `*`*(by: int, amount: HalfTurns): HalfTurns = HalfTurns(by * int(amount))
+  ## Scale turn by way or count, since each size is offered either way.
+func `mod`*(amount: HalfTurns, by: int): int {.borrow.}
+  ## Read remainder, since parity of twist says whether couple faces.
+func `==`*(a, b: HalfTurns): bool {.borrow.}
+  ## Compare counts exactly, since counts are whole.
+func `<`*(a, b: HalfTurns): bool {.borrow.}
+  ## Order turns, since hold and arm each bound twist.
+func `<=`*(a, b: HalfTurns): bool {.borrow.}
+  ## Order turns, since hold and arm each bound twist.
+func abs*(amount: HalfTurns): HalfTurns {.borrow.}
+  ## Measure size of turn, since bound holds either way.
+func `$`*(amount: HalfTurns): string {.borrow.}
+  ## Write count, since key of frame state and name of turn carry it.
+
+
+func `'deg`*(digits: string): Degrees {.compileTime.} =
+  ## Read literal angle in degrees, as `90'deg`.
+  Degrees(parseFloat(digits))
+
+
+func radians*(angle: Degrees): float = degToRad(float(angle))
+  ## Read angle in radians, since `sin` and `cos` take them.
+func fromRadians*(radians: float): Degrees = Degrees(radToDeg(radians))
+  ## Read angle that `arctan2` gives in radians as degrees.
+  ##   Named for what it takes, since `degrees(90.0)` would read as angle already in degrees.
+
+
+func `+`*(a, b: Degrees): Degrees {.borrow.}
+  ## Add two angles, since wind adds to bearing.
+func `-`*(a, b: Degrees): Degrees {.borrow.}
+  ## Subtract angle from angle, since turn is how far one bearing lies from another.
+func `-`*(a: Degrees): Degrees {.borrow.}
+  ## Negate angle, since each side of body mirrors other.
+func `*`*(by: float, angle: Degrees): Degrees = Degrees(by * float(angle))
+  ## Scale angle by ratio or sign, since frames of motion are fractions of whole.
+func `/`*(a, b: Degrees): float = float(a) / float(b)
+  ## Read ratio of two angles, since part of turn is fraction of whole.
+func `<`*(a, b: Degrees): bool {.borrow.}
+  ## Order angles, since bound holds on angle.
+func `<=`*(a, b: Degrees): bool {.borrow.}
+  ## Order angles, since bound holds on angle.
+func abs*(angle: Degrees): Degrees {.borrow.}
+  ## Measure size of angle, since bound holds either way.
+func `$`*(angle: Degrees): string {.borrow.}
+  ## Write angle, since message of check names what it measured.
+func `=~`*(a, b: Degrees): bool =
+  ## Compare angles through tolerance at scale of whole round, since bearing is taken modulo it.
+  ##   Near nought, angle computed from two bearings carries their rounding, so floor of
+  ##     tolerance scales with round, and not with unit.
+  abs(float(a) - float(b)) <= TOLERANCE_ABS * max(360.0, max(abs(float(a)), abs(float(b))))
+func `==`*(a, b: Degrees): bool {.error: "compare computed angles through `=~` (Article IV.5)".}
+  ## Refuse exact equality, since computed angle carries rounding.
+
+
+func `'turns`*(digits: string): Turns {.compileTime.} =
+  ## Read literal count of whole turns, as `1.5'turns`.
+  Turns(parseFloat(digits))
+
+
+func degrees*(amount: Turns): Degrees = float(amount) * 360'deg
+  ## Read turns as angle, since drawing bears hand round rim in degrees.
+func turns*(angle: Degrees): Turns = Turns(angle / 360'deg)
+  ## Read angle as turns, since check holds measured wind against workbench's.
+
+
+func `+`*(a, b: Turns): Turns {.borrow.}
+  ## Add two winds, since phase adds to wind.
+func `-`*(a, b: Turns): Turns {.borrow.}
+  ## Subtract wind from wind, since edge of chain is how far one position lies from next.
+func `-`*(a: Turns): Turns {.borrow.}
+  ## Negate wind, since each way round mirrors other.
+func `*`*(by: float, amount: Turns): Turns = Turns(by * float(amount))
+  ## Scale wind by ratio or sign, since frames of motion are fractions of whole.
+func `/`*(a, b: Turns): float = float(a) / float(b)
+  ## Read ratio of two winds, since part of swan is fraction of half turn.
+func `<`*(a, b: Turns): bool {.borrow.}
+  ## Order winds, since chain bounds wind.
+func `<=`*(a, b: Turns): bool {.borrow.}
+  ## Order winds, since chain bounds wind.
+func abs*(amount: Turns): Turns {.borrow.}
+  ## Measure size of wind, since bound holds either way.
+func `$`*(amount: Turns): string {.borrow.}
+  ## Write wind, since message of check names what it measured.
+func `=~`*(a, b: Turns): bool = float(a) =~ float(b)
+  ## Compare winds through tolerance of scalars, with its floor of one turn.
+func `==`*(a, b: Turns): bool {.error: "compare computed winds through `=~` (Article IV.5)".}
+  ## Refuse exact equality, since computed wind carries rounding.
