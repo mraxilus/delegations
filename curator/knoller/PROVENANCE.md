@@ -3002,12 +3002,12 @@ cites an article of its own (D1 c of #563).
   sentence. It moves with the second summary, and so do the nuances below it. Left at the summary
   step, it would read as a summary that runs on, and comment form would cut the sentence (#1221).
 - Verified by `suites/test_outlines.nim` and `suites/test_chain.nim`, and on a copy of
-  `dance_ontology` at `664bb39ab`, 2026-12-07. There `knoller --check` with `comment-form` and
-  `doc-summary` printed `606 findings in 69 files: 75 auto, 531 manual; 5 files unsettled` with
-  knoller 0.7.0. With knoller 0.7.1, it printed `571 findings in 69 files: 69 auto, 502 manual`.
+  `dance_ontology` at `664bb39ab`, 2026-12-08. There `knoller --check` with `comment-form` and
+  `doc-summary` printed `605 findings in 68 files: 75 auto, 530 manual; 5 files unsettled` with
+  knoller 0.7.1. With knoller 0.7.2, it printed `570 findings in 68 files: 69 auto, 501 manual`.
 - On that copy, a driver reads each `.nim` file once. It prints each report of `checkClaims`, and
-  each `doc-summary` report of `checkOutlines`. It gives 581 findings with 0.7.0 and 571 with
-  0.7.1, and none that 0.7.0 does not give. The 10 dropped stand at a summary that ends its
+  each `doc-summary` report of `checkOutlines`. It gives 580 findings with 0.7.1 and 570 with
+  0.7.2, and none that 0.7.1 does not give. The 10 dropped stand at a summary that ends its
   sentence, as at line 58 of `rotation.nim`. Of the 500 summaries that still run on, none ends its
   sentence.
 - After a line that runs on, the summary wraps at its own step. It stays for hand, since the hand
