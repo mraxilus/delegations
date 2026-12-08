@@ -135,8 +135,8 @@ const  #  TODO: Document.
   HEAD_DOUBTED = "doubted"
     ## Name column of doubted claim of each call, between levels and `HEADS_BASE` (#1191).
   LINE_LEGEND = "Share of claims held at each level stated, of how many. ↑: state higher " &
-    "there, as its 90% band lies above it. ↓: state lower. " & HEAD_DOUBTED & ": one lowest " &
-    "claim of each call of two or more, which no level counts."
+    "there, as its 90% band lies above it. ↓: state lower. " & HEAD_DOUBTED & ": in each call " &
+    "of two or more claims that held or missed, its one lowest claim, which no level counts."
     ## Open table of base rates with line that reads its marks (#1119).
   HEADS_BASE = ["held", "claim score", "numbers", "number score"]
     ## Name columns of table of base rates after its levels: claims held, their mean baseline
