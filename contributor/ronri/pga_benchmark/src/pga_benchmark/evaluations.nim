@@ -9,7 +9,7 @@
 ##       of machine lands on both alike, and ratio per measurand is median over runs;
 ##     - proposal claims: suites pass, tables equal pristine ones, programs run, counts hold,
 ##       and build of library alone costs no more than stated share of pristine build.
-##   Pristine side of tables or build claim is pin, so claim of stacked proposal bounds whole stack.
+##   Pristine side of tables or build claim is pin by default, so claim of stack bounds whole stack.
 ##     Claim naming `against` base reads pin with candidate's base: every change but its own last.
 ##     So it bounds own change alone, and compares table base adds, which pin lacks.
 ##   Tables compare as JSON, terms in order, unless claim names sorted terms: table whose cells
