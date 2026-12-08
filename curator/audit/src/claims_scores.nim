@@ -578,18 +578,24 @@ func bands*(claims: openArray[Claim]): seq[Band] =
   claims.mapIt(it.toTally).bands
 
 
-func figures*(tallies: openArray[Tally]): Figures =
-  ## Compute figures of tallies: count and hits of claims that take score, their mean baseline
-  ##   score, their bands of confidence, and count and mean score of numbers, each from exact sum.
+func figuresSummed(tallies: openArray[Tally]): Figures =
+  ## Compute figures of tallies but their bands: count and hits of claims that take score, their
+  ##   mean baseline score, and count and mean score of numbers, each from exact sum; so table of
+  ##   base rates, which reads bands of levels apart, computes no band it leaves unread (VII.3).
   var total: Tally
   for tally in tallies: total.add tally
   result.count = total.count
   result.hits = total.hits
   result.score = (if total.count > 0: total.score.toFloat / float(total.count) else: NaN)
-  result.bands = tallies.bands
   result.count_number = total.count_number
   result.score_number = (if total.count_number > 0:
     total.score_number.toFloat / float(total.count_number) else: NaN)
+
+
+func figures*(tallies: openArray[Tally]): Figures =
+  ## Compute figures of tallies: their sums (`figuresSummed`), and their bands of confidence.
+  result = tallies.figuresSummed
+  result.bands = tallies.bands
 
 
 func figures*(claims: openArray[Claim]): Figures =
@@ -736,7 +742,7 @@ func linesBase*(tallies: openArray[Tally]): seq[string] =
   let delegate = tallies.filterIt(it.marker != Marker.Resolver)
   var rows: seq[seq[string]]
   for group in newSeq[Claim]().groups({Field.Kind}, delegate):
-    let figures = group.tallies.figures
+    let figures = group.tallies.figuresSummed
     if figures.count + figures.count_number == 0: continue
     let levels = group.tallies.filterIt(not it.is_doubted).bands
     rows.add rowBase((if group.key.len > 0: group.key else: KIND_NONE), figures, levels,
