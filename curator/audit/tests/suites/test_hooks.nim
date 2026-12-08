@@ -1910,6 +1910,40 @@ suite "Hooks":
     check readPrompt(root, rest) == contributor
 
 
+  test "curator project rests on `curator`, with read order of curator and step to leave (#1248)":
+    # Ruling D3 c on #1248: delegate of curator project rests on `curator`, whose name holds no
+    #   project. Domain: start, refusal of commit and push, `commit-msg`, and role line of sign-off.
+    const
+      rest = "curator"
+      heading = "## Read first, in this order"  # `HEADING_READ` of `prompts.nim`
+      curator = "# Curator\n\n" & heading & "\n\n1. Charter.\n\n## List\n\n1. one\n"
+      leave = "git branch -m curator curator/<project>/<name>"
+    let text = contextStart(rest, curator, curator, "## List", "## Build\n", @[])
+    check text.startsWith("Role: curator/<project>, on rest branch `curator`")
+    check leave in text  # step to leave it
+    check "\n\nRead first, from `CURATOR.md`:\n1. Charter.\n\n" in text
+    check "Record `curator/audit/PROVENANCE.md`" in text  # name holds no project
+    check "outside grammar" notin text
+    check pathPrompt(rest) == "CURATOR.md"
+    check pathRecord(rest) == "curator/audit/PROVENANCE.md"
+
+    # Refuse commit and push there under each harness, with same step.
+    let refused = checkBash(rest, "git commit -m x", false)
+    check refused.len == 1 and refused.messages[0].contains("rest branch")
+    check refused[0].help.contains(leave)
+    check checkBash(rest, "git push -u origin curator", false).len == 1
+    check checkMessage(rest, "docs(knoller): probe\n", [], [])
+      .anyIt(it.rule == "koch.commit-to-main")
+
+    # Sign off as role of project, since name of branch holds none.
+    let signoff = SIGNOFF.replace(
+      ROLE & ", branch `gap-list`", "**Role:** curator/knoller, branch `curator`"
+    )
+    check not checkSignoff(signoff, rest).messages.anyIt(
+      "role must be" in it or "last part of branch" in it
+    )
+
+
   test "start prints role and read order of curator where checkout is detached at main (#1246)":
     # Case as found: root curator keeps primary checkout detached at `main` (CURATOR.md, Branch and
     #   commits), and start printed grammar warning alone, so compaction lost reading order.
