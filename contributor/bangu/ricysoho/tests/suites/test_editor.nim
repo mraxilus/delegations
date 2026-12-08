@@ -56,7 +56,7 @@ const  # lo stodi pe le cipra pe le papri
     ## le smuni be zo ti'u ne'i `cmavo.txt`
   DEFINITION_DOHE = "elliptical/unspecified modal"
     ## le smuni be zo do'e ne'i `cmavo.txt` poi cmene no brivla
-  ABSTRACTORS_COUNT = 12
+  COUNT_ABSTRACTORS = 12
     ## lo klani be lo cmavo be `NU` ne'i `cmavo.txt` .e lo cmene poi le jatna cu cuxna ke'a
     ##     to `#1256` toi
 
@@ -75,6 +75,11 @@ func readOrdinal(text: string): Option[int] =
     number = number * 10 + digit
     words = words[2 .. ^1]
   if words.len == 0: some(number) else: none(int)
+
+
+func isDotted(token: string): bool =
+  ## jdice lo du'u `token` cu vasru lo sinxa be lo stuzi po'o mu'u `●○` to `#1256` toi
+  token.len > 0 and token.replace(DOT_FILLED, "").replace(DOT_UNSAID, "").len == 0
 
 
 suite "Chapter 9":
@@ -435,38 +440,45 @@ suite "Internal: Editor":
         check shown.count(DOT_FILLED) == filled.countIt(it in 1..count)
         check shown.count(DOT_UNSAID) == count - filled.countIt(it in 1..count)
 
-  test "Spelled place gives its dot alone, or its dot, number and name, and drops by level":
-    check placesSpelled(Language.English, "viska", @[], 3, [1, 2], Spelling.Whole) ==
+  test "Spelled place gives its dot alone, or its dot, number and name, as kept names it":
+    check placesSpelled(Language.English, "viska", @[], 3, [1, 2], [1, 2]) ==
         "● x1 seer ● x2 seen thing ○ x3 conditions"
-    check placesSpelled(Language.English, "viska", @[], 3, [1, 2], Spelling.Unsaid) ==
-        "●● ○ x3 conditions"
-    check placesSpelled(Language.English, "viska", @[], 3, [1, 2, 3], Spelling.Unsaid) ==
-        dots(3, [1, 2, 3])
-    check placesSpelled(Language.English, "klama", @[2], 5, [1, 2], Spelling.Whole) ==
+    check placesSpelled(Language.English, "viska", @[], 3, [1, 2], []) == "●● ○ x3 conditions"
+    check placesSpelled(Language.English, "viska", @[], 3, [1, 2], [2]) ==
+        "● ● x2 seen thing ○ x3 conditions"
+    check placesSpelled(Language.English, "viska", @[], 3, [1, 2], [1]) ==
+        "● x1 seer ● ○ x3 conditions"
+    check placesSpelled(Language.English, "viska", @[], 3, [1, 2], [3]) ==
+        placesSpelled(Language.English, "viska", @[], 3, [1, 2], [])
+    check placesSpelled(Language.English, "viska", @[], 3, [1, 2, 3], []) == dots(3, [1, 2, 3])
+    check placesSpelled(Language.English, "klama", @[2], 5, [1, 2], [1, 2]) ==
         "● x1 destination ● x2 goer ○ x3 origin ○ x4 route ○ x5 means"
-    check placesSpelled(Language.English, "klama", @[3], 5, [1, 2], Spelling.Unsaid) ==
+    check placesSpelled(Language.English, "klama", @[3], 5, [1, 2], []) ==
         "●● ○ x3 goer ○ x4 route ○ x5 means"
-    check placesSpelled(Language.Lojban, "klama", @[], 5, [1, 3], Spelling.Unsaid) ==
+    check placesSpelled(Language.Lojban, "klama", @[], 5, [1, 3], []) ==
         "● ○ x2 le se klama ● ○ x4 le ve klama ○ x5 le xe klama"
-    check placesSpelled(Language.English, "bavlamdei", @[], 2, [2], Spelling.Whole) == "○ x1 ● x2"
-    check placesSpelled(Language.English, "bavlamdei", @[], 2, [2], Spelling.Unsaid) == "○ x1 ●"
-    check placesSpelled(Language.English, "viska", @[], 0, [], Spelling.Whole) == ""
+    check placesSpelled(Language.English, "bavlamdei", @[], 2, [2], [2]) == "○ x1 ● x2"
+    check placesSpelled(Language.English, "bavlamdei", @[], 2, [2], []) == "○ x1 ●"
+    check placesSpelled(Language.English, "viska", @[], 0, [], []) == ""
     for language in Language:
       for count in 0..PLACE_MOST:
-        for filled in [toSeq(1..count).filterIt(it mod 2 == 0), toSeq(1..count), @[]]:
-          var last = high(int)
-          for spelling in Spelling:
-            let spelled = placesSpelled(language, "klama", @[], count, filled, spelling)
-            checkpoint $language & " " & $count & " " & $filled & " " & $spelling
+        let evens = toSeq(1..count).filterIt(it mod 2 == 0)
+        for filled in [evens, toSeq(1..count), @[]]:
+          for kept in [filled, @[], filled.filterIt(it mod 4 == 0)]:
+            let
+              spelled = placesSpelled(language, "klama", @[], count, filled, kept)
+              tokens = spelled.splitWhitespace
+            checkpoint $language & " " & $count & " " & $filled & " " & $kept
             check spelled.count(DOT_FILLED) == filled.len
             check spelled.count(DOT_UNSAID) == count - filled.len
-            check spelled.runeLen <= last
-            check (DOT_FILLED & " " & DOT_FILLED) notin spelled
+            check spelled.runeLen <= placesSpelled(language, "klama", @[], count, filled,
+                filled).runeLen
             for position in 1..count:
-              check numbered(position) in spelled.splitWhitespace ==
-                  (spelling == Spelling.Whole or position notin filled)
-            last = spelled.runeLen
-        check placesSpelled(language, "klama", @[], count, toSeq(1..count), Spelling.Unsaid) ==
+              check numbered(position) in tokens == (position notin filled or position in kept)
+            for at in 0 ..< tokens.len - 1:
+              if tokens[at].isDotted and tokens[at + 1].isDotted:
+                check at + 2 < tokens.len and tokens[at + 2].startsWith("x")
+        check placesSpelled(language, "klama", @[], count, toSeq(1..count), []) ==
             dots(count, toSeq(1..count))
 
 
@@ -498,7 +510,7 @@ suite "Internal: Editor":
       checkpoint entry.word
       check noun.isSome == (entry.selmaho == Selmaho.Nu)
       if noun.isSome: nouns.add noun.get
-    check nouns.len == ABSTRACTORS_COUNT
+    check nouns.len == COUNT_ABSTRACTORS
     check nouns.deduplicate.len == nouns.len
     check nounAbstraction("nu") == some("event")
     check nounAbstraction("du'u") == some("fact")

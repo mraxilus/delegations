@@ -139,6 +139,10 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## jdice lo traji cmalu klani be lo tanru poi jarco le selci'a be lo pagbu be vo'a
     ##   .i le tanru cu zvati le selci'a pe le cipra be lo klesi .e lo stuzi
     ##   .i `IX.3` cu cpedu ri
+  GLOSSED_LEAST = 5
+    ## jdice lo traji cmalu klani be lo selbri be pa valsi poi jarco le pamoi selci'a be le valsi
+    ##   .i le selbri cu zvati le selci'a pe le cipra be lo klesi .e lo stuzi
+    ##   .i `IX.3` cu cpedu ri
   PLACES_LEAST = 30
     ## jdice lo traji cmalu klani be lo sumti poi jarco le cmene be le stuzi be vo'a
     ##   .i le sumti cu zvati le selci'a pe le cipra be lo klesi .e lo stuzi
@@ -174,6 +178,22 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   TEXT_COMMAND = "ko klama"  ## pa jufra poi zo ko cu minde ke'a
   TEXT_DOI = "doi djan. mi klama"  ## pa linji pe zo doi poi jarco no glico selci'a
   TEXT_RUN = "lo gerku cu sutra bajra"  ## pa bridi poi le selbri be ke'a cu tanru
+  TEXT_LINKED = "xamgu be do zdani"
+    ## pa bridi poi pa sumti cu zvati pa stuzi be le seltau po'o to `#1256` toi
+    ##   .i le bridi cu ponse no sumti
+  TEXT_GIHO = "mi sipna gi'o citka"  ## pa bridi poi ponse re selbri to `#1256` toi
+  TEXTS_CUT = ["mi viska do", "do dunda ti mi", "mi klama le zarci", "ti xamgu be do zdani"]
+    ## lo jufra poi le cipra cu jarco ke'a ta'i ro ni ganra pe `WIDTHS_CUT` to `#1256` toi
+    ##   .i le romoi sumti be ro jufra cu ponse pa cmene poi clani
+  WIDTHS_CUT = ["160px", "180px", "200px", "240px", "300px"]
+    ## ro ni ganra poi le cipra cu jarco `TEXTS_CUT` ta'i ke'a to `#1256` toi
+    ##   .i pa cmene be pa sumti poi zvati le fanmo cu se katna ta'i pa ni ganra be ri
+    ##   .i zo mi ne'i lu do dunda ti mi li'u cu katna le cmene ta'i `160px` .e `180px` .e
+    ##       `200px`
+  NAMED_CUT_LEAST = 1
+    ## jdice lo traji cmalu klani be lo bridi poi jarco le cmene be pa culno stuzi ki'u lo nu le
+    ##     sumti be ri cu katna le cmene to `#1256` toi
+    ##   .i `IX.3` cu cpedu ri
   TEXT_ROOM = "mi klama le zarci le zdani le dargu"
     ## pa bridi poi le linji be ke'a cu clani zmadu le mulno selci'a be ke'a
     ##     to `D2 b` pe `#1256` toi
@@ -217,6 +237,10 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
       (TEXT_DOI, Category.Free, "doi", "", ""),
       (TEXT_RUN, Category.Tanru, "sutra", "fast run",
         "fast run ● x1 runner ○ x2 surface ○ x3 limbs ○ x4 gait"),
+      (TEXT_LINKED, Category.Bridi, "zdani", "claim › good nest ○○",
+        "claim › good nest ○ x1 house ○ x2 inhabitant"),
+      (TEXT_GIHO, Category.Bridi, "sipna", "claim › sleep ●", "claim › sleep ● x1 sleeper"),
+      (TEXT_GIHO, Category.Selbri, "citka", "eat", "eat ● x1 eater ○ x2 food"),
       (TEXTS_HELD[2], Category.Clause, "noi", "incidental", ""),
       (TEXTS_HELD[4], Category.Abstraction, "ka", "property", "")]
     ## pa selci'a .e pa klesi .e pa valsi .e le selci'a be le traji cmalu linji be le klesi poi
@@ -520,6 +544,25 @@ proc labelShown(selector: cstring, bar: int): cstring {.importjs:
     "return; var name = spans.map(function(s) { return s.getAttribute('data-c'); }).join(''); " &
     "if (name !== '\\u2026') out = name; }); return out; })(#, #)".}
   ## dunda le cmene poi le papri cu jarco ke'a fi le linji `bar` gi'e na du `MARK_MORE`
+
+
+proc cutsWithin(bar: int): seq[int] =
+  ## ro linji be lo sumti poi pagbu `bar` gi'e ponse pa cmene poi se katna to `#1256` toi
+  ##   .i pa cmene poi se katna fi `MARK_MORE` po'o cu jarco no lerfu be le cmene
+  let model = current()
+  for k, other in model.bars:
+    if Category(other.category) != Category.Sumti or not labelAt(k).isPlace: continue
+    var parent = other.parent
+    while parent >= 0 and parent != bar: parent = model.bars[parent].parent
+    let shown = $labelShown("#editor", k)
+    if parent == bar and (shown.len == 0 or shown.endsWith("…")): result.add k
+
+
+proc englishAt(word: int): string =
+  ## le glico selci'a be le valsi `word` poi le papri cu ciska ke'a to `#1256` toi
+  let column = DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $word & "\"]")).closest(
+      cstring(".col"))
+  $column.querySelector(".gl.g").getAttribute("data-gl").to(cstring)
 proc barsWrapped(selector: cstring): cstring {.importjs:
     "(function(sel) { var tops = {}; " &
     "document.querySelectorAll(sel + ' .cell i[data-b]').forEach(function(i) { " &
@@ -1260,7 +1303,7 @@ proc runSuite() {.async.} =
   #   .i le sumti poi le tcita cu lidne ke'a cu jarco le cmene be le stuzi po'o
   #   .i pa tanru cu jarco lo selci'a be lo valsi
   #   .i ro drata linji cu jarco le selci'a be le klesi be vo'a .a le klesi to `#1256` toi
-  var (places_checked, tags_checked, tanru_checked, dotted) = (0, 0, 0, 0)
+  var (places_checked, tags_checked, tanru_checked, glossed_checked, dotted) = (0, 0, 0, 0, 0)
   for text in @[TEXT_RELATIVE, TEXT_STRUCTURE, TEXT_NUMBER, TEXT_BAI, TEXT_VOCATIVE, TEXT_TAG,
       TEXT_SE_TAG, TEXT_NESTED, TEXT_TWO_PLACES, TEXT_TWO_PLACES_CONVERTED] & @TEXTS_HELD:
     drawn(cstring(text).toModel(true), none((int, int, bool)))
@@ -1307,6 +1350,13 @@ proc runSuite() {.async.} =
         expectThat label == role or (not label.isPlace and not label.isDotted),
             "selbri, tag and number name their gloss with no dots, or their role: " & text & ", " &
             label
+        let english = englishAt(bar.first)
+        if category != Category.Selbri or bar.first != bar.last or english.len == 0 or
+            english.contains({'(', '['}): continue
+        expectThat label == glossFirst(english),
+            "selbri of one word names first gloss of its word: " & text & ", " & label & ", " &
+            english
+        inc glossed_checked
       of Category.Abstraction:
         expectThat some(label) == nounAbstraction($model.words[bar.first].spoken),
             "abstraction names its kind: " & text & ", " & label
@@ -1329,6 +1379,8 @@ proc runSuite() {.async.} =
       "sumti that name their place meet floor: " & $places_checked
   expectThat tags_checked >= TAGS_LEAST, "tags of FA that name number meet floor: " & $tags_checked
   expectThat tanru_checked >= TANRU_LEAST, "tanru that name gloss meet floor: " & $tanru_checked
+  expectThat glossed_checked >= GLOSSED_LEAST,
+      "selbri of one word that name first gloss meet floor: " & $glossed_checked
   expectThat dotted >= DOTTED_LEAST, "bridi that show dots meet floor: " & $dotted
   # pa tanru cu jarco le selci'a be ro pagbu be vo'a ta'i le porsi be le se ciska to `#1186` toi
   for (text, word, gloss) in TANRU_GLOSSES:
@@ -1396,10 +1448,10 @@ proc runSuite() {.async.} =
         (DOT_UNSAID & DOT_FILLED) notin labelChosen(bar) and
         (DOT_UNSAID & DOT_UNSAID) notin labelChosen(bar),
         "chosen text spells each place once, and repeats no dots: " & labelChosen(bar)
-    expectThat forms.len == 0 or (forms[0] == labelChosen(bar) and
-        toSeq(1..<forms.len).allIt(forms[it].len < forms[it - 1].len)),
-        "forms of bar at rest open with chosen text, and each drops words of one before it: " &
-        forms.join(" | ")
+    expectThat toSeq(1..<forms.len).allIt(forms[it].len < forms[it - 1].len) and
+        (bar.cutsWithin.len > 0 or forms.allIt((DOT_FILLED & " x") notin it)),
+        "forms of bar at rest drop words in turn, and name filled place only where sumti cuts " &
+        "its name: " & forms.join(" | ")
     expectThat forms.len <= 2 and forms.allIt(it != labelAt(bar)) and
         forms[min(1, forms.len)..^1].allIt((DOT_FILLED & " x") notin it and
           (DOT_FILLED & " " & DOT_FILLED) notin it),
@@ -1418,8 +1470,9 @@ proc runSuite() {.async.} =
   await settled()
   await rowsStilled()
   let roomy = barInnermost(Category.Bridi, wordAt("klama"))
-  expectThat $labelShown("#editor", roomy) in labelsFitted(roomy),
-      "with no choice, bridi with room on its bar spells its places: " &
+  expectThat labelsFitted(roomy).len > 0 and
+      $labelShown("#editor", roomy) == labelsFitted(roomy)[0],
+      "with no choice, bridi with room on its bar spells its places in first form: " &
       $labelShown("#editor", roomy)
   drawn(cstring(TEXT_CRAMPED).toModel(true), none((int, int, bool)))
   await settled()
@@ -1455,6 +1508,29 @@ proc runSuite() {.async.} =
   expectThat fitted >= FITTED_LEAST, "bridi that spell places at rest meet floor: " & $fitted
   expectThat shortened >= SHORTENED_LEAST,
       "bridi that give filled places their dots alone at rest meet floor: " & $shortened
+  # pa culno stuzi cu ponse le cmene be vo'a ne'i le bridi va'o lo nu le sumti cu katna ri po'o
+  #     to `#1256` toi
+  #   .i se ki'u bo le pamoi cmene poi mapti cu se jarco
+  var named_cut = 0
+  for width in WIDTHS_CUT:
+    text_column.style.maxWidth = cstring(width)
+    for text in TEXTS_CUT:
+      drawn(cstring(text).toModel(true), none((int, int, bool)))
+      await settled()
+      await rowsStilled()
+      for k, bar in current().bars:
+        if Category(bar.category) != Category.Bridi: continue
+        let (shown, forms) = ($labelShown("#editor", k), labelsFitted(k))
+        if shown notin forms: continue
+        let is_named = (DOT_FILLED & " x") in shown
+        expectThat not is_named or k.cutsWithin.len > 0,
+            "bridi names filled place at rest only where sumti cuts its name: " & width & ", " &
+            text & ", " & shown
+        if is_named: inc named_cut
+  text_column.style.maxWidth = cstring("")
+  for k in 0..<3: await nextFrame()
+  expectThat named_cut >= NAMED_CUT_LEAST,
+      "bridi that name filled place whose sumti cuts its name meet floor: " & $named_cut
   # le jbocme be lo stuzi cu se ciska ta'i la lojban.
   #   .i le glico selci'a .e le klesi be le jufra cu glico
   editor.keyed("KeyL", "", true, false)
