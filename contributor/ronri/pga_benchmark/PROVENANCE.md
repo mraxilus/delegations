@@ -1150,10 +1150,10 @@ Verified by hand on 2026-10-24: the laws of P10 ran on a copy of P10 with that f
 `proposals/11-unitize-general/laws.nim` holds the laws of its rule, and `limits.nim` its limits
 over long chains and frames, at rga3d, rga4d, cga4d and cga5d.
 
-`proposals/12-cayley-cells/laws.nim` holds the size of the cell of P12 tight at each of the nine
-algebras. A copy whose cell holds three terms under the conformal metric fails it at cga3d. A copy
-whose cell holds one term there stops the build, where `add` names the full cell. Verified by hand
-on 2026-11-08: the laws of P12 ran on copies of P12 with each cell.
+`proposals/12-cayley-cells/laws.nim` holds the size, order, equality, `$` and exports of the cell
+of P12 at the nine algebras. A cell of three terms under the conformal metric fails it at cga3d,
+and a cell of one term stops the build. A `delete` that keeps the term of a freed slot fails it at
+rga2d. Verified by hand on 2026-12-08 on its base, with four more faults that P12 names.
 
 A basis-set form of P04 that reaches no basis returns the type of no bases. At each type and pair
 that they sweep, its laws hold each value to the library, which gives zero there. They hold each
