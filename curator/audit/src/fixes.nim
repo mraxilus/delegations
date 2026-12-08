@@ -49,11 +49,13 @@
 ##     leaves it: marker and `func` no edit writes, index whose alias no edit writes, and call
 ##     of constructor, which no fix writes (STYLE.md §5). Rename refused stays as finding of its
 ##     rule, reason as its help, new name as value expected and none where it clashes, as
-##     knoller gives them (`helpRefused`, `expectedRefused`). Text refuses first, before any
-##     answer of semantic pass, in order of knoller's planner (`planText`, ruling D1 of #1128),
-##     so file that compiles on no backend, or global new name would shadow, gives clash of text
-##     in both tools. Fenced line of rule reading names counts in note of its fence, which reads
-##     names too; file whose uses or pures compiler resolved none prints note, with reason.
+##     knoller gives them (`helpRefused`, `expectedRefused`). Entry block refused gives reason as
+##     help in words of knoller's own report (`checkBlockEntry`), so no copy of them stands here;
+##     cost: one more read of entry block, in file whose move fix refuses. Text refuses first,
+##     before any answer of semantic pass, in order of knoller's planner (`planText`, ruling D1 of
+##     #1128), so file that compiles on no backend, or global new name would shadow, gives clash
+##     of text in both tools. Fenced line of rule reading names counts in note of its fence, which
+##     reads names too; file whose uses or pures compiler resolved none prints note, with reason.
 ##   Knoller reads fixed waits where its caller says file is drive code, and koch says so of
 ##     `tests/` and `tools/` of each project (`waits.isCodeDrive`), so fence note counts them
 ##     where static pass reads them.
@@ -625,9 +627,10 @@ func fixEntry(e: Entry; locked: openArray[string]; context: Context): Fixed =
     result.left.add finding(
       e.path,
       entry.bindings[0][0],
-      "Entry block (V.10) stays for hand, since move into `proc main` is refused: " &
-        entry.refusal & "; got `" & entry.bindings[0][1] & "`.",
+      "Entry block (V.10) stays for hand, since move into `proc main` is refused; got `" &
+        entry.bindings[0][1] & "`.",
       rule = Rule.BlockEntry.id,
+      help = checkBlockEntry(e.path, e.content)[0].help,
     )
   if e.path in context.answers and context.answers[e.path].reason.len > 0:
     result.left.add finding(
