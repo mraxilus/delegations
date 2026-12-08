@@ -3828,7 +3828,7 @@ ni'o **le papri po'u `pages/editor.html` cu jarco le stuzi poi ro sumti cu zvati
   .i pa sumti poi zvati re stuzi cu jarco re cmene Verified by `browser/suite_editor.nim`.
   .i ro namcu be lo cmene .e lo tanxe .e le liste cu namcu le stuzi be le selbri
       to `D3 b` .e `D4 b` pe `#1186` toi Verified by `browser/suite_editor.nim`.
-  .i pa tcita cu jarco ro namcu pa roi po'o mu'u `x1` to `D1 b` pe `#1186` toi
+  .i se ki'u bo ro namcu be pa tcita cu mintu gi'e se jarco pa roi to `D1 b` pe `#1186` toi
       Verified by `browser/suite_editor.nim`.
   .i lo drata tcita cu jarco le klesi be vo'a po'o Verified by `browser/suite_editor.nim`.
   .i ro drata linji cu jarco le klesi be vo'a ki'u lo nu lo selci'a be lo valsi cu na sampu
