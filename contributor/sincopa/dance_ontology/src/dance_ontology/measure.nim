@@ -75,7 +75,7 @@ func isNoughtSquare*(square, scale_square: float): bool {.inline.} =
 func isAtLeast*(value, bound: float): bool {.inline.} =
   ## Test computed value against bound it should reach, within tolerance at scale of bound.
   ##   Scale is bound's alone, with floor of one as `=~` has, so infinite value passes on its sign.
-  ##   Infinite bound is reached by infinity alone, since its tolerance less it is not a number.
+  ##   Infinite bound is reached by infinity alone, since infinity less its tolerance is no number.
   ##   `=~` holds infinity near every finite value, since their gap and its scale are both infinite.
   value >= bound or value >= bound - TOLERANCE_ABS * max(1.0, abs(bound))
 
