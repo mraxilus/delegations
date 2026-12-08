@@ -34,12 +34,12 @@ proc bundle(directory, name: string) =
       "Markup should hold `" & mark & "` as bundle expects; got none in `" & path_markup & "`."
   let
     head_first = markup.find("<title>")
-    head_last = markup.find("</style>") + "</style>".len
+    head_end = markup.find("</style>") + "</style>".len
     body_first = markup.find("<body>") + "<body>".len
-    body_last = markup.find("</body>")
-  var head = markup[head_first..<head_last]
+    body_end = markup.find("</body>")
+  var head = markup[head_first..<head_end]
   head = head.replace("<title>", "<title>" & TITLE_PREFIX)
-  var body = markup[body_first..<body_last]
+  var body = markup[body_first..<body_end]
   doAssert body.contains(tag),
     "Markup should load its script as bundle expects; got `" & path_markup & "`."
   body = body.replace(tag, "<script>\n" & script & "\n</script>")
