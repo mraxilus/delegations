@@ -29,7 +29,9 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[macros, math, random, strformat, strutils]
+import std/[macros, math, random, strformat]
+when compileOption("assertions"):
+  import std/strutils  # Stop laws alone read message, and build without assertions compiles none.
 
 import pga
 
