@@ -87,12 +87,10 @@ const
     ##   Well over one, so hand-over is slow at start and quick at end:
     ##     connection that ends up straight keeps its bend nearly all
     ##     way to swan, and only gives it up at last.
-    ##   It was under one, on grounds that third crossing wanted to arrive
-    ##     early.  Measured, it does not: it arrives at swan either way, and
-    ##     quick hand-over instead collapsed that connection to short stub
-    ##     through middle of walk -- diamond fell apart and swan was built
-    ##     again rather than one opening into other.  Architect called that
-    ##     out, 2026-09-08, and named bend as what was missing.
+    ##   Rejected: under one, meant to bring third crossing early.  Measured, it arrives at swan
+    ##     either way, and quick hand-over collapses that connection to short stub through middle
+    ##     of walk, so diamond falls apart and swan is built again rather than one opening into
+    ##     other.
   SWAN_DRAW_IN* = 0.65  ## Set how far snake pulls in against its partner
                        ##   before it opens, as multiple of one connection's own.
     ##   Wind two strands past whole turn and they pull tight on each other
@@ -103,9 +101,7 @@ const
                       ##   same scale.
     ##   Over one, so snake plainly goes *round* straight connection rather
     ##     than wobbling beside it (rule 31).
-    ##   Width is Architect's, and this is width they had: snake bows 21.9
-    ##     where it bowed 22.0 before this stretch was mended, and 12.8 while
-    ##     it carried no opening at all.
+    ##   Width is Architect's: snake bows 21.9, and 12.8 with no opening at all.
   SWAN_OPENS_AT = 20.0  ## Set how late it opens, as power of way through.
     ##   Late, and that is what buys width.
     ##   Snake must stay in close where third crossing runs near hand -- around 1.42 turns -- or
@@ -446,7 +442,7 @@ func nearestOn*(points: seq[Point], q: Point): float =
       (a, b) = (points[i], points[i+1])
       run = (x: b.x - a.x, y: b.y - a.y)
       square = run.x * run.x + run.y * run.y
-      along = if square < 1e-12: 0.0
+      along = if isNoughtSquare(square, BODY_RADIUS^2): 0.0
               else: clamp(((q.x - a.x) * run.x + (q.y - a.y) * run.y) / square, 0.0, 1.0)
       near: Point = (a.x + run.x * along, a.y + run.y * along)
     result = min(result, distance(near, q))
@@ -525,7 +521,7 @@ func crestReach*(points: seq[Point]): tuple[at, offset: float] =
     a = points[0]
     b = points[^1]
     span = distance(a, b)
-  if span < 1e-9:
+  if isNought(span, BODY_RADIUS):
     return
   let along = ((b.x - a.x) / span, (b.y - a.y) / span)
   for point in points:
@@ -572,7 +568,7 @@ func letGo*(a, b: Point; marks: seq[Mark]; side: float): seq[Point] =
   ##     for slightly more than it needs, by exactly that depth, and
   ##     drawn line is then measured against what marks really are.
   let span = distance(a, b)
-  if marks.len == 0 or span < 1e-9:
+  if marks.len == 0 or isNought(span, BODY_RADIUS):
     return straightReach(a, b)
   let
     along = ((b.x - a.x) / span, (b.y - a.y) / span)
@@ -646,7 +642,7 @@ func letGo*(a, b: Point; marks: seq[Mark]; side: float): seq[Point] =
     for i in hull:
       if sky[i] > sky[apex]:
         apex = i
-    if sky[apex] < 1e-9:
+    if isNought(sky[apex], BODY_RADIUS):
       return
     let at = span * float(apex) / float(BAND_STEPS)
 
@@ -708,7 +704,7 @@ func letGo*(a, b: Point; marks: seq[Mark]; side: float): seq[Point] =
           # mark's centre has no way of its own, so it takes band's.
           var away = (x: band[i].x - mark.centre.x,
                       y: band[i].y - mark.centre.y)
-          if hypot(away.x, away.y) < 1e-9:
+          if isNought(hypot(away.x, away.y), BODY_RADIUS):
             let run = (x: band[i+1].x - band[i-1].x,
                        y: band[i+1].y - band[i-1].y)
             away = (x: -run.y, y: run.x)
@@ -853,7 +849,7 @@ func crossings*(one, other: seq[Point]): seq[Point] =
         r = (x: one[i+1].x - p.x, y: one[i+1].y - p.y)
         s = (x: other[j+1].x - q.x, y: other[j+1].y - q.y)
         turn_of = r.x * s.y - r.y * s.x
-      if abs(turn_of) < 1e-12:
+      if isNoughtSquare(turn_of^2, (r.x^2 + r.y^2) * (s.x^2 + s.y^2)):
         continue  # running parallel, never meeting
       let
         gap = (x: q.x - p.x, y: q.y - p.y)
