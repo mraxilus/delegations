@@ -3381,12 +3381,12 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
   two functions of `route.nim`, are plain `float` too. So is the degree key of `relative` that
   `onQuarter` reads, to 1e-6 of a quarter, a bound of its own. Cost: a routine can compare two such
   computed floats exactly, and no check stops it.
-- IV.5: four guards of the simulation keep their first bounds, under the tolerance: `LENGTH_LEAST`,
-  `DENOMINATOR_PARALLEL`, `FACE_LEAST` and `ANGLE_LEAST` (The simulation takes the same tolerance,
-  but at four guards). The planner's path follows where each bound falls. Cost: these four do not
-  follow the count of places, and a change to one moves the record. The deferral can lift where a
-  new floor of each chain held above is ruled, or where the planner carries them as far at the
-  tolerance.
+- IV.5: four guards of the simulation keep their first bounds, under the tolerance. They are
+  `LENGTH_LEAST`, `DENOMINATOR_PARALLEL`, `FACE_LEAST` and `ANGLE_LEAST` (The simulation takes the
+  same tolerance, but at four guards). The planner's path follows where each bound falls. Cost:
+  these four do not follow the count of places, and a change to one moves the record. A ruling of
+  new floors for the chains held above can lift the deferral. So can a planner that carries them
+  as far at the tolerance.
 - STYLE.md §4: the `=~` of an angle takes a floor of 360, where §4 gives a floor of 1. A bearing is
   taken modulo the round, so the round is the scale that a zero test of an angle tests (Article
   IV.5). Cost: two angles within 3.6e-7 degrees of each other near nought compare equal at 9 places.
@@ -3475,6 +3475,8 @@ Verified for the rename of `Stop.Reach` to `Stop.Span`, with jq 1.7 and GNU diff
 2026-10-04. There, the rig recording labels its sweeps low and high, and every other figure is the
 same. A change of docs alone keeps every kept file to the last bit but its stamp, verified by git
 diff on 2026-10-11.
+
+## Types and tolerance
 
 **A count of turns is a type of its own (Article IV.2).** `measure.nim` defines two counts.
 `HalfTurns` is the grain of the workbook and of twist, and `QuarterTurns` is the grain that a facing
@@ -3565,12 +3567,12 @@ the numerics of `solve` (`STEP_GRADIENT`, `DECREASE_SUFFICIENT`, `CURVATURE_LEAS
 planner calls `closest` for each near pair each time it weighs a pose. The C of `closest`, read on
 2026-12-08, calls no test of the tolerance and no `^`.
 
-Four guards keep their first bounds, under the tolerance, and each has a name: `LENGTH_LEAST` of
-`unit`, `DENOMINATOR_PARALLEL` of `closest`, `FACE_LEAST` of `linkedBy` and `ANGLE_LEAST` of
-`turnAbout` (Rules deferred). The planner meets values between each bound and the tolerance
+Four guards keep their first bounds, under the tolerance, and each has a name (Rules deferred).
+They are `LENGTH_LEAST` of `unit`, `DENOMINATOR_PARALLEL` of `closest`, `FACE_LEAST` of `linkedBy`
+and `ANGLE_LEAST` of `turnAbout`. The planner meets values between each bound and the tolerance
 thousands of times in each record, and its search follows the side where each falls. With the
-tolerance at those four, it carried the cross-name chain held above to 1.70 and the same-name chain
-to 1.64, under their floors of 1.71 and 1.6625 (`suites/test_asks.nim`).
+tolerance at those four, it carried the cross-name chain held above to 1.70, under its floor of
+1.71. It carried the same-name chain to 1.64, under its floor of 1.6625 (`suites/test_asks.nim`).
 
 Verified by a record on 2026-12-08, outside the tree, in which the old bounds decided at every
 site. Each site logged where its new form would decide otherwise. The four guards logged 73,994
@@ -3578,8 +3580,8 @@ site. Each site logged where its new form would decide otherwise. The four guard
 logged none, and that record wrote each recording as `main` holds it, to the bit, but the stamps.
 
 Verified by the record of this tree too, on 2026-12-08. It wrote each recording as `main` holds it,
-but the stamps. It took 22 min 31 s of wall time and 85 min 37 s of user time, on four cores of a
-2.3 GHz Xeon, compile included.
+but the stamps. It took 22 min 31 s of wall time and 85 min 37 s of user time. It ran on four
+cores of a 2.3 GHz Xeon, compile included.
 
 Verified by `suites/test_limb.nim` too. Its law stands each length and each count of turns half the
 tolerance inside its bound and twice outside. `main` fails it, since its point test of `closest`
@@ -3587,8 +3589,8 @@ reads a segment twice the tolerance long as a point.
 
 Rejected: the tolerance in each chosen bound. That would change which axis `perpendicular` takes,
 when the torque of a bent elbow applies, and when `solve` stops, and each answer with them. Cost: a
-hand, 0.19 m long, takes a scale about five times its own, and the half thickness of an arm, 0.045
-m, a scale 22 times its own. Cost: `=~` still holds infinity near a finite value, and only
+hand, 0.19 m long, takes a scale about five times its own. The half thickness of an arm, 0.045 m,
+takes a scale 22 times its own. Cost: `=~` still holds infinity near a finite value, and only
 `isAtLeast` refuses that.
 
 **A page reads the way of a turn from its sign.** The Reference names the way of a quarter, a wind
@@ -3708,7 +3710,7 @@ the suites. `result +=` on a float in `limb.comfort`, `plan.comfort`, `plan.cram
   and its turns read 0, beside `is_holding` (`Stood`, `answers.Stand`). Past the count of crossings
   in a glance, the connection on top reads 0, beside `crossed` (`Glance.over`). The readings of the
   report keep those zeros in `simulation/verdicts.json`, and the report reads up to the count.
-  Typing them changes the shape of the kept files (Form of the source).
+  Typing them changes the shape of the kept files (Types and tolerance).
 - **The radius of the girdle, 60 mm, is an estimate and not tape.**
 - **The breadth of the hand is not held to the bound of a leap (#605).** In L-r low, the edge of a
   held hand moves 150 mm at most in one moment, at 0.38 of a turn. The join moves 137 there.
