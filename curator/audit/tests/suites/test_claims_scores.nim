@@ -586,6 +586,18 @@ suite "lines of figures":
       "  51% to 60%: 6 of 7, 90% band 0.53 to 0.95"
 
 
+  test "claim that delegate marks twice ranks once in its call, and each of its rows takes mark":
+    # Case as found: at `1554d7e4d`, call `toolu_01Cj5eQTqUipmzz73Gu8KiPi` of `dance_ontology`
+    #   marks its claim 4 at 65% held, then missed; review of #1258 found that two rows of one claim
+    #   tie at its figure, so lowest claim of such call takes no mark.
+    var twice = @[initClaimCall("f", 0.55, State.Hit), initClaimCall("f", 0.55, State.Miss),
+      initClaimCall("f", 0.8, State.Hit)]
+    for i, position in [1, 1, 2]:
+      twice[i].key = ["d", "f", $position, "STATE_" & ($twice[i].state).toUpperAscii].join("/")
+    check twice.marksDoubted == @[true, true, false]
+    check twice[0 .. 1].marksDoubted == @[false, false]  # one claim alone: call of one
+
+
 
 suite "spread of each kind":
   test "spread gives 5th, 50th and 95th percentiles straight between ranks, from 3 values (#1179)":
