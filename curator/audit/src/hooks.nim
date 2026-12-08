@@ -3792,7 +3792,8 @@ func parseBranchStart(branch: string; is_detached_main: bool): Option[Branch] =
 func pathRecord*(branch: string; is_detached_main = false): string =
   ## Read path of record branch works on: its project's, or audit's on curator root branch,
   ##   whose work is checker and charter; empty outside grammar.
-  ##   Checkout detached at `main` reads as curator root (`parseBranchStart`).
+  ##   Checkout detached at `main` reads as curator root, and rest branch of contributor as its
+  ##     project (`parseBranchStart`).
   let parsed = parseBranchStart(branch, is_detached_main)
   if parsed.isNone: return ""
   case parsed.get.role
@@ -3804,7 +3805,8 @@ func pathPrompt*(branch: string; is_detached_main = false): string =
   ## Read path of file of role branch names, whose reading order `start` prints; empty outside
   ##   grammar.
   ##   Curator root and one curator project read CURATOR.md, and contributor CONTRIBUTOR.md.
-  ##   Checkout detached at `main` reads as curator root (`parseBranchStart`).
+  ##   Checkout detached at `main` reads as curator root, and rest branch of contributor as its
+  ##     project (`parseBranchStart`).
   ##   Coordinator holds no branch, so it reads as branch outside grammar and gets no reading
   ##     order until its trial, as Architect ruled on #891; detached at `main`, role line sends
   ##     it to its own prompt.
@@ -3818,6 +3820,7 @@ func pathPrompt*(branch: string; is_detached_main = false): string =
 proc readPrompt*(root, branch: string; is_detached_main = false): string =
   ## Read text of file of role branch names (`pathPrompt`), as `start` passes it to
   ##   `contextStart`; empty outside grammar, or where root holds no such file.
+  ##   Rest branch of contributor and checkout detached at `main` read as in `pathPrompt`.
   ##   Read lives here and not in koch, since no suite runs `main` of koch, and suite reads it
   ##     over scratch root.
   let path = pathPrompt(branch, is_detached_main)
