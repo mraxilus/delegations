@@ -174,7 +174,7 @@ const  #  TODO: Document.
   FIELDS_PRIOR* = ["date_first", "date_last", "keys", FIELD_TALLIES]
     ## List fields of message `Prior` of `claims.proto` that reader of prior knows.
   FIELDS_TALLY* = ["model", "effort", "project", "kind", "marker", "band", "rows", "count", "hits",
-    "hits_band", "confidence", "score", "count_number", "score_number", "doubted"]
+    "hits_band", "confidence", "score", "count_number", "score_number", "is_doubted"]
     ## List fields of message `Tally` of `claims.proto` that reader of prior knows.
   OPENING_PRIOR* = FIELD_PRIOR & " { "  ## Open line of prior, as `linePrior` writes it.
   OPENING_ROW* = FIELD_LOG & " { "  ## Open each row, as `lineClaim` writes it.
@@ -427,7 +427,7 @@ func lineTally(tally: Tally): string =
   for partial in tally.score.partials: put "score", $partial
   if tally.count_number != 0: put "count_number", $tally.count_number
   for partial in tally.score_number.partials: put "score_number", $partial
-  if tally.is_doubted: put "doubted", "true"
+  if tally.is_doubted: put "is_doubted", "true"
   FIELD_TALLIES & " { " & fields.join(" ") & " }"
 
 
@@ -583,7 +583,7 @@ func priorLine*(line: string): Prior =
       of "score": tally.score.add value.parseFloat
       of "count_number": tally.count_number = value.parseInt
       of "score_number": tally.score_number.add value.parseFloat
-      of "doubted": tally.is_doubted = value.parseBool
+      of "is_doubted": tally.is_doubted = value.parseBool
       else: raise newException(ValueError, &"Tally of prior holds unknown field; got `{name}`.")
       continue
     case name

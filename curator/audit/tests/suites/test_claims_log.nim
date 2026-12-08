@@ -778,7 +778,7 @@ suite "Log of claims":
       "confidence: 2.9e-17", "confidence: 3.05", "score: -2.5e-15", "score: 120.5",
       "count_number: 1", "kind: \"quote \\\" kind\"",
       "score_number: 77.693796827493344",  # `protoc` prints 17 digits where 15 read no way back
-      "marker: MARKER_DELEGATE", "rows: 1", "doubted: true",
+      "marker: MARKER_DELEGATE", "rows: 1", "is_doubted: true",
     ]:
       check decoded.splitLines.anyIt(it.strip == field)
     check line.priorLine == prior  # each partial to last bit

@@ -47,7 +47,7 @@ message Tally {
   repeated double score = 12;  // Partials of exact sum of baseline score.
   int64 count_number = 13;  // Numbers that take score as continuous question.
   repeated double score_number = 14;  // Partials of exact sum of score of those numbers.
-  bool doubted = 15;  // Whether each row is doubted claim of call: its one lowest figure (#1191).
+  bool is_doubted = 15;  // Whether each row is doubted claim of call: its one lowest (#1191).
 }
 
 // Define one scored claim: what delegate predicted, and how its reflection marked it.
