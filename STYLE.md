@@ -180,7 +180,7 @@ and its binding ladder onto `const → let → var`. Escalate only on need.
   (`bound`), and every walk is `for slot in 0..<pool.bound`.
 - Give a distinct type whose domain you walk an `items` iterator over its typedesc, so that
   `for k in Order:` reads as the domain.
-- Define `=~` as `abs(a - b) <= TOLERANCE_ABS * max(1, abs(a), abs(b))`, and derive
+- Define `=~` as `abs(a - b) <= TOLERANCE_ABS * max(1.0, max(abs(a), abs(b)))`, and derive
   `TOLERANCE_ABS` from the count of places. Near zero, that form falls to its absolute floor,
   so a zero test takes the scale of what it tests (Article IV.5).
 - Give an object field its default inline (`is_negated*: bool = false`).

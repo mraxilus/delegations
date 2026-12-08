@@ -2,6 +2,9 @@
 ##   their color, and pick of form by terminal and flag.
 ##   Case held: both findings of example of #1002, drawn by hand from ruled design (2026-11-22),
 ##     each text as that example prints it.
+##   Case held: both examples of ruling of 2026-11-30 on #1016, each line as it prints them, color
+##     aside, in gutter of crier: ruling draws number of line two runes left of where crier
+##     indents it, as each block, and right-aligns it in `WIDTH_GUTTER` runes (example of #1002).
 ##   Reading of report of knoller, or of message of any check, as finding is knoller's, and its
 ##     suite holds it (`curator/knoller/tests/suites/test_reports.nim`).
 
@@ -27,6 +30,22 @@ const  #  TODO: Document.
     help: "move the detail of the subject into the body of the commit",
   )
     ## Hold finding of koch with no file or line, second of example of #1002.
+  STOP_CU = Notice(
+    source_name: "live text", line: 1, column: 13, span: 2,
+    spans_secondary: @[Span(column: 1, span: 11, label: "opened")], rule: "sentence",
+    summary: "found `cu` where a bridi-tail must come", actual: some("cu"),
+    expected: some("bridi-tail"), expected_items: toSeq(1 .. 43).mapIt("class " & $it),
+    expected_noun: Noun(singular: "word class", plural: "word classes"),
+    source: some("lo mlatu cu cu klama"),
+  )
+    ## Hold parse error of `lo mlatu cu cu klama`, first example of ruling of 2026-11-30 on #1016.
+    ##   Items stand in for its 43 word classes, since their count alone prints.
+  WAITING_LE = Notice(
+    source_name: "live text", line: 1, column: 10, span: 2, rule: "sumti-6",
+    summary: "`le` opened a sumti-6, which waits for a sumti-tail", expected: some("sumti-tail"),
+    source: some("mi klama le"), group: GroupNotice.Incomplete,
+  )
+    ## Hold `mi klama le` while writer still types, second example of that ruling.
   PGA_AUTO = [
     ("pga.nim", "doc-outline", @[122]),
     ("pga/algebra.nim", "doc-position", @[77, 111, 116, 348]),
@@ -77,6 +96,9 @@ const  #  TODO: Document.
     "38 findings in 6 files: 33 auto, 5 manual.",
   ]
     ## Spell table and sentence that mock prints, as ruled on #1127.
+  COUNT_PAIRS_SPAN = 21 * 21
+    ## Count pairs of primary and second span inside line of 6 runes: 21 spans each.
+  COUNT_ITEMS_MAX = 60  ## Bound lists verbose wrap is walked over, so lists span several lines.
 
 
 func bare(text: string): string =
@@ -289,6 +311,307 @@ suite "Report":
     check Notice(rule: "r", summary: "s", actual: some("")).brief == "s; got ``"  # empty shows
     check Notice(rule: "r", summary: "s", actual: some("it below `x`")).brief ==
       "s; got it below `x`"  # value holding code span of its own prints bare
+
+
+
+suite "Optional parts":
+  test "both examples of ruling of 2026-11-30 on #1016 print line for line, color aside":
+    check STOP_CU.render(Form.Terminal) == [
+      "<live text>:1:13  sentence",
+      "",
+      "  found `cu` where a bridi-tail must come",
+      "",
+      "     1 │ lo mlatu cu cu klama",
+      "       │ ┄┄┄┄┄┄┄┄┄┄┄ ──",
+      "       │ opened",
+      "",
+      "  actual  cu",
+      "  expect  bridi-tail (43 word classes)",
+    ].join("\n")
+    check WAITING_LE.render(Form.Terminal) == [
+      "<live text>:1:10  sumti-6 incomplete",
+      "",
+      "  `le` opened a sumti-6, which waits for a sumti-tail",
+      "",
+      "     1 │ mi klama le",
+      "       │          ──",
+      "",
+      "  expect  sumti-tail",
+    ].join("\n")
+    for notice in [STOP_CU, WAITING_LE]:
+      check notice.render(Form.Terminal, is_colored = true).bare == notice.render(Form.Terminal)
+    check STOP_CU.render(Form.Line) == "<live text>:1:13: sentence: actual=\"cu\" " &
+      "expect=\"bridi-tail\" message=\"found `cu` where a bridi-tail must come\""
+    check WAITING_LE.render(Form.Line) == "<live text>:1:10: sumti-6 incomplete: " &
+      "expect=\"sumti-tail\" message=\"`le` opened a sumti-6, which waits for a sumti-tail\""
+
+
+  test "name of source that is no file locates finding in angle brackets, line and column after":
+    let live = Notice(source_name: "live text", line: 1, column: 13, rule: "r", summary: "s")
+    check live.render(Form.Terminal).splitLines[0] == "<live text>:1:13  r"
+    check live.render(Form.Line) == "<live text>:1:13: r: message=\"s\""
+    check Notice(source_name: "live text", rule: "r", summary: "s").render(Form.Line) ==
+      "<live text>: r: message=\"s\""  # name alone, as path alone prints
+    check "\e[1m<live text>:1:13\e[0m" in live.render(Form.Terminal, is_colored = true)
+    var both = live
+    both.path = "a.nim"
+    check both.render(Form.Line) == "a.nim:1:13: r: message=\"s\""  # path wins, as file is exact
+    check [live].renderTally[^1] == "1 finding: 1 manual."  # source that is no file counts none
+    var fixed = live
+    fixed.group = GroupNotice.Auto
+    check [fixed].renderRows == @["<live text>  :1  r  1 auto"]  # row names source as location
+
+
+  test "second span prints dim marker under its span, and its label dim below, at its column":
+    let opened = Notice(
+      path: "a.nim", line: 1, column: 13, span: 2, rule: "r", summary: "s",
+      source: some("lo mlatu cu cu klama"),
+      spans_secondary: @[Span(column: 1, span: 11, label: "opened")],
+    )
+    check opened.render(Form.Terminal).splitLines[^3 .. ^1] == @[
+      "     1 │ lo mlatu cu cu klama",
+      "       │ ┄┄┄┄┄┄┄┄┄┄┄ ──",
+      "       │ opened",
+    ]
+    let colored = opened.render(Form.Terminal, is_colored = true)
+    check "\e[2m┄┄┄┄┄┄┄┄┄┄┄\e[0m \e[1;31m──\e[0m" in colored  # second dim, primary bold red
+    check "\e[34m│\e[0m \e[2mopened\e[0m" in colored  # label dim
+    check "lo mlatu cu \e[31mcu\e[0m klama" in colored  # primary alone takes red in source line
+    check colored.bare == opened.render(Form.Terminal)
+    check opened.render(Form.Line) == "a.nim:1:13: r: message=\"s\""  # no marker in line form
+
+
+  test "primary span takes its label first, in color of its marker, above each other label":
+    let found = Notice(
+      path: "a.nim", line: 1, column: 13, span: 2, label: "found cu", rule: "r", summary: "s",
+      source: some("lo mlatu cu cu klama"),
+      spans_secondary: @[Span(column: 1, span: 11, label: "opened")],
+    )
+    check found.render(Form.Terminal).splitLines[^4 .. ^1] == @[
+      "     1 │ lo mlatu cu cu klama",
+      "       │ ┄┄┄┄┄┄┄┄┄┄┄ ──",
+      "       │             found cu",
+      "       │ opened",
+    ]
+    let colored = found.render(Form.Terminal, is_colored = true)
+    check "\e[34m│\e[0m             \e[1;31mfound cu\e[0m" in colored  # bold red, as its marker
+    check colored.bare == found.render(Form.Terminal)
+    var waiting = found
+    waiting.group = GroupNotice.Incomplete
+    check "\e[33mfound cu\e[0m" in waiting.render(Form.Terminal, is_colored = true)  # soft
+    check found.render(Form.Line) == "a.nim:1:13: r: message=\"s\""  # no label in line form
+    var unplaced = found
+    unplaced.column = 0
+    check "found cu" notin unplaced.render(Form.Terminal)  # no column, so no marker to label
+
+
+  test "each rune under primary span takes `─`, each other under second span `┄`, and none else":
+    # Domain: line of 6 runes, primary and second span each at every column and every width
+    #   that stays inside line.
+    const text = "abcdef"
+    var count = 0
+    for p in 1 .. text.len:
+      for p_span in 1 .. text.len - p + 1:
+        for s in 1 .. text.len:
+          for s_span in 1 .. text.len - s + 1:
+            let notice = Notice(
+              path: "a.nim", line: 1, column: p, span: p_span, rule: "r", summary: "s",
+              source: some(text), spans_secondary: @[Span(column: s, span: s_span)],
+            )
+            var glyphs = ""
+            for i in 0 ..< text.len:
+              glyphs.add(
+                if i >= p - 1 and i < p - 1 + p_span: "─"
+                elif i >= s - 1 and i < s - 1 + s_span: "┄"
+                else: " "
+              )
+            check notice.render(Form.Terminal).splitLines[^1] ==
+              "       │ " & glyphs.strip(leading = false)  # primary drawn over second
+            inc count
+    check count == COUNT_PAIRS_SPAN  # walk reached each pair
+
+
+  test "second span takes one rune where its width is zero or it opens past end of line":
+    let past = Notice(
+      path: "a.nim", line: 1, column: 1, rule: "r", summary: "s", source: some("ab"),
+      spans_secondary: @[Span(column: 3, label: "end"), Span(column: 9)],
+    )
+    check past.render(Form.Terminal).splitLines[^2 .. ^1] == @[
+      "       │ ─ ┄", "       │   end"
+    ]  # column past end stands one rune past line, as primary does
+    let inside = Notice(
+      path: "a.nim", line: 1, column: 2, rule: "r", summary: "s", source: some("ab"),
+      spans_secondary: @[Span(column: 1)],
+    )
+    check inside.render(Form.Terminal).splitLines[^1] == "       │ ┄─"  # width zero inside line
+
+
+  test "each label takes its own line, in order finding gives spans, and unlabelled span none":
+    let spans = Notice(
+      path: "a.nim", line: 1, column: 7, span: 1, rule: "r", summary: "s",
+      source: some("ab cd ef"),
+      spans_secondary: @[
+        Span(column: 4, span: 2, label: "second"), Span(column: 1, span: 2),
+        Span(column: 1, span: 1, label: "first"),
+      ],
+    )
+    check spans.render(Form.Terminal).splitLines[^3 .. ^1] == @[
+      "       │ ┄┄ ┄┄ ─", "       │    second", "       │ first"
+    ]
+
+
+  test "window keeps primary, cuts second span at its edge, and drops one outside it whole":
+    let
+      text = "x".repeat(100) & "y" & "z".repeat(50)
+      cut = Notice(
+        path: "a.nim", line: 1, column: 101, span: 1, rule: "r", summary: "s", source: some(text),
+        spans_secondary: @[
+          Span(column: 1, span: 80, label: "cut"), Span(column: 1, span: 10, label: "out"),
+        ],
+      )
+    check cut.render(Form.Terminal).splitLines[^3 .. ^1] == @[
+      "     1 │ …" & "x".repeat(29) & "y" & "z".repeat(50),
+      "       │  " & "┄".repeat(9) & ' '.repeat(20) & "─",
+      "       │  cut",
+    ]  # window opens at rune 72, so 9 runes of first span show, and second span none
+
+
+  test "window cuts each span at its right edge, and drops other span past it whole":
+    let
+      long = "x".repeat(100) & "y" & "z".repeat(100)
+      right = Notice(
+        path: "a.nim", line: 1, column: 101, span: 1, rule: "r", summary: "s", source: some(long),
+        spans_secondary: @[
+          Span(column: 150, span: 40, label: "right"), Span(column: 170, span: 5, label: "past"),
+        ],
+      )
+      wide = Notice(
+        path: "a.nim", line: 1, column: 101, span: 100, rule: "r", summary: "s",
+        source: some("x".repeat(100) & "y".repeat(100) & "z".repeat(100)),
+      )
+      beyond = Notice(
+        path: "a.nim", line: 1, column: 1, rule: "r", summary: "s", source: some("x".repeat(81)),
+        spans_secondary: @[Span(column: 83)],
+      )
+    check right.render(Form.Terminal).splitLines[^3 .. ^1] == @[
+      "     1 │ …" & "x".repeat(20) & "y" & "z".repeat(59) & "…",
+      "       │ " & ' '.repeat(21) & "─" & ' '.repeat(48) & "┄".repeat(11),
+      "       │ " & ' '.repeat(70) & "right",
+    ]  # window shows runes 81 to 160, so 11 runes of first span show, and second span none
+    check wide.render(Form.Terminal).splitLines[^2 .. ^1] == @[
+      "     1 │ …" & "x".repeat(20) & "y".repeat(60) & "…",
+      "       │ " & ' '.repeat(21) & "─".repeat(60),
+    ]  # primary of 100 runes stops at right edge of window
+    check beyond.render(Form.Terminal).splitLines[^1] == "       │ ─"  # past cut end, no marker
+
+
+  test "second span marks nothing beside finding of no column, or where it names no column":
+    let
+      bare = Notice(
+        path: "a.nim", line: 1, rule: "r", summary: "s", source: some("ab"),
+        spans_secondary: @[Span(column: 1, label: "x")],
+      )
+      unplaced = Notice(
+        path: "a.nim", line: 1, column: 2, rule: "r", summary: "s", source: some("ab"),
+        spans_secondary: @[Span(column: 0, span: 2, label: "x")],
+      )
+    check bare.render(Form.Terminal).splitLines[^1] == "     1 │ ab"  # no marker line
+    check unplaced.render(Form.Terminal).splitLines[^1] == "       │  ─"  # no label line
+
+
+  test "incomplete prints its mark after rule in both forms, and soft block where wrong is red":
+    let waiting = Notice(
+      path: "a.nim", line: 1, column: 10, span: 2, rule: "sumti-6", summary: "s",
+      actual: some("le"), source: some("mi klama le"), group: GroupNotice.Incomplete,
+    )
+    check waiting.render(Form.Terminal).splitLines[0] == "a.nim:1:10  sumti-6 incomplete"
+    check waiting.render(Form.Line) ==
+      "a.nim:1:10: sumti-6 incomplete: actual=\"le\" message=\"s\""
+    let colored = waiting.render(Form.Terminal, is_colored = true)
+    check "\e[2msumti-6\e[0m \e[1;33mincomplete\e[0m" in colored  # bold yellow, as mark of note
+    check "mi klama \e[33mle\e[0m" in colored  # span soft yellow
+    check "\e[33m──\e[0m" in colored  # marker soft yellow
+    check "\e[33mactual\e[0m  \e[33mle\e[0m" in colored
+    check "\e[31m" notin colored and "\e[1;31m" notin colored  # no red, since nothing is wrong yet
+    check colored.bare == waiting.render(Form.Terminal)
+    for group in [GroupNotice.Manual, GroupNotice.Auto]:
+      var wrong = waiting
+      wrong.group = group
+      check waiting.render(Form.Terminal).replace(" incomplete", "") ==
+        wrong.render(Form.Terminal)  # mark alone differs, color aside
+
+
+  test "table and sentence count incomplete under note, and it takes no row, as no fix is asked":
+    let
+      waiting = Notice(path: "a.nim", line: 1, rule: "sumti-6", group: GroupNotice.Incomplete)
+      note = Notice(path: "a.nim", line: 2, rule: "sumti-6", group: GroupNotice.Note)
+    check [waiting].renderTally == @[
+      "         auto  manual  note", "sumti-6     ·       ·     1", "─".repeat(27),
+      "total       0       0     1", "", "1 finding in 1 file: 1 note.",
+    ]
+    check [waiting, note].renderTally[1] == "sumti-6     ·       ·     2"  # one row, one column
+    check [waiting, note].renderTally[^1] == "2 findings in 1 file: 2 notes."
+    check [waiting].renderRows.len == 0  # row holds `auto` alone
+
+
+  test "expect with items prints its summary and their count, and lists them where verbose":
+    let wanted = Notice(
+      rule: "r", summary: "s", expected: some("bridi-tail"), expected_items: @["BAI", "CU", "KE"],
+      expected_noun: Noun(singular: "word class", plural: "word classes"),
+    )
+    check wanted.render(Form.Terminal).splitLines[^1] == "  expect  bridi-tail (3 word classes)"
+    check wanted.render(Form.Terminal, is_verbose = true).splitLines[^2 .. ^1] == @[
+      "  expect  bridi-tail (3 word classes)", "          BAI, CU, KE"
+    ]
+    var one = wanted
+    one.expected_items = @["CU"]
+    check one.render(Form.Terminal).splitLines[^1] == "  expect  bridi-tail (1 word class)"
+    var unnamed = wanted
+    unnamed.expected_noun = Noun()
+    check unnamed.render(Form.Terminal).splitLines[^1] == "  expect  bridi-tail (3)"  # count alone
+    let colored = wanted.render(Form.Terminal, is_colored = true, is_verbose = true)
+    check "\e[32mbridi-tail\e[0m \e[2m(3 word classes)\e[0m" in colored  # count dim
+    check colored.splitLines[^1] == "          \e[32mBAI, CU, KE\e[0m"  # items green, as value
+    check colored.bare == wanted.render(Form.Terminal, is_verbose = true)
+    for is_verbose in [false, true]:
+      check wanted.render(Form.Line, is_verbose = is_verbose) ==
+        "r: expect=\"bridi-tail\" message=\"s\""  # line form gives summary alone
+    check wanted.brief == "s; expect `bridi-tail`"
+    check Notice(rule: "r", summary: "s", expected_items: @["CU"]).render(
+      Form.Terminal, is_verbose = true
+    ) == "r\n\n  s"  # items belong to `expect`, so none print without it
+
+
+  test "verbose list wraps under value at 80 runes, each item once and in order, never cut":
+    # Domain: lists of 1 to `COUNT_ITEMS_MAX` items of 1 to 12 runes, then list that fills line
+    #   exactly, item longer than line, and items that blank would hide.
+    for count in 1 .. COUNT_ITEMS_MAX:
+      let
+        items = toSeq(1 .. count).mapIt("w".repeat(1 + it * 7 mod 12))
+        notice = Notice(rule: "r", summary: "s", expected: some("x"), expected_items: items)
+        lines = notice.render(Form.Terminal, is_verbose = true).splitLines
+        listed = lines[lines.find("  expect  x (" & $count & ")") + 1 .. ^1]
+      check listed.join(" ").replace(",", "").splitWhitespace == items  # each once, in order
+      for line in listed:
+        check line.startsWith(' '.repeat(10)) and line[10] != ' '  # under value of `expect`
+        check line.runeLen <= 80
+      for i in 0 ..< listed.high:
+        check (listed[i] & " " & listed[i+1].strip.split(' ')[0]).runeLen > 80  # wraps only full
+    let full = Notice(
+      rule: "r", summary: "s", expected: some("x"),
+      expected_items: @["w".repeat(34), "w".repeat(34)],
+    )
+    check full.render(Form.Terminal, is_verbose = true).splitLines[^1] ==
+      ' '.repeat(10) & "w".repeat(34) & ", " & "w".repeat(34)  # line of 80 runes stays whole
+    let long = Notice(
+      rule: "r", summary: "s", expected: some("x"), expected_items: @["a", "b".repeat(90), "c"]
+    )
+    check long.render(Form.Terminal, is_verbose = true).splitLines[^3 .. ^1] == @[
+      "          a,", "          " & "b".repeat(90) & ",", "          c"
+    ]  # item longer than line stands alone, whole
+    let hidden = Notice(rule: "r", summary: "s", expected: some("x"), expected_items: @["", " y"])
+    check hidden.render(Form.Terminal, is_verbose = true).splitLines[^1] ==
+      "          \"\", \" y\""  # each item stays visible (IV.4)
 
 
 
