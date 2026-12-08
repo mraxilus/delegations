@@ -272,14 +272,16 @@ suite "Internal: Nothing passes through anybody":
 
 
 suite "Internal: Tolerance of the simulation":
-  test "a length is nought within tolerance of one metre, and has no direction there":
+  test "a segment within tolerance of one metre long is a point, and its near end is its start":
     # Zero test of length takes one metre as its scale (`vector.SCALE_BODY`).  Each length stands
-    #   half or twice tolerance off bound, since rounding decides length on it.
+    #   half or twice tolerance off bound, since rounding decides length on it.  Point at one metre
+    #   along segment's line is nearest its far end, unless segment is point.
     let
       edge = TOLERANCE_ABS * SCALE_BODY
       (inside, outside) = (0.5 * edge, 2 * edge)
-    check unit((inside, 0.0, 0.0)) == (0.0, 0.0, 0.0)
-    check unit((0.0, outside, 0.0)).y =~ 1.0
+      (origin, far) = ((0.0, 0.0, 0.0), (1.0, 0.0, 0.0))
+    check closest(origin, (inside, 0.0, 0.0), far, far).t == 0.0
+    check closest(origin, (outside, 0.0, 0.0), far, far).t == 1.0
 
 
   test "a count of turns reaches its bound within tolerance, and an infinite one only upward":
