@@ -241,6 +241,8 @@ Each claim follows these rules for forecasting:
   `↑` marks a level whose claims held more often than stated, so state higher, and `↓` the reverse.
 - **Make claims across your doubt.** State a claim that you are almost sure of at its rate, up
   to 98%, and add one that you doubt. A claim that always holds shows little of what you know.
+  Start the claim that you doubt from the cell `doubted` of your row, and not from its level
+  stated (#1191).
 - **Each claim has a resolution criterion.** A reader can resolve it from the report, the critic
   and the tree alone.
 - **A number is three percentiles: the 5th, the 50th and the 95th.** Its confidence is 90%, the
@@ -258,7 +260,8 @@ Each claim follows these rules for forecasting:
   refuses an arrow on a hit, a hit outside its range, and a miss whose arrow is missing or wrong.
 - **Once the log of claims exists, the start hook prints the past figures of each kind**, as a
   base rate (#964). It lays them out as a Markdown table, a row for each kind and a column for
-  each level stated (#1119).
+  each level stated (#1119). Its column `doubted` counts the one lowest claim of each call of two
+  claims or more, and no level counts that claim (#1191).
 - **The log scores each claim by the baseline score of Metaculus, from the log score.** A number
   scores by the log score of the distribution of its percentiles, with a floor, as Metaculus
   scores it. The track record is a calibration curve with its 90% credible band.
