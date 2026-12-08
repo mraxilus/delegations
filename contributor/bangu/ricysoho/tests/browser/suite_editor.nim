@@ -190,9 +190,12 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i pa cmene be pa sumti poi zvati le fanmo cu se katna ta'i pa ni ganra be ri
     ##   .i zo mi ne'i lu do dunda ti mi li'u cu katna le cmene ta'i `160px` .e `180px` .e
     ##       `200px`
-  NAMED_CUT_LEAST = 1
+  NAMED_CUT_LEAST = 2
     ## jdice lo traji cmalu klani be lo bridi poi jarco le cmene be pa culno stuzi ki'u lo nu le
     ##     sumti be ri cu katna le cmene to `#1256` toi
+  CHECKED_CUT_LEAST = 4
+    ## jdice lo traji cmalu klani be lo bridi poi jarco pa cmene be `data-x` ne'i `TEXTS_CUT`
+    ##     to `#1256` toi
     ##   .i `IX.3` cu cpedu ri
   TEXT_ROOM = "mi klama le zarci le zdani le dargu"
     ## pa bridi poi le linji be ke'a cu clani zmadu le mulno selci'a be ke'a
@@ -287,6 +290,14 @@ proc keyedKept(node: JsObject, code, key: cstring, is_alt: bool): bool {.importj
   ## rinka pa nu danre pa batke gi'e jdice lo du'u no fancu cu rivbi le nu danre
 proc focused(node: JsObject) {.importjs: "#.focus()".}
   ## punji le cuxna ne'i le dacti
+proc formsCleared(selector: cstring) {.importjs:
+  "document.querySelectorAll(#).forEach(function(i) { i.removeAttribute('data-x'); })".}
+  ## vimcu `data-x` ro dacti poi mapti `selector` to `#1256` toi
+proc drivenMarked(is_driven: bool) {.importjs:
+  "Object.defineProperty(navigator, 'webdriver', { value: #, configurable: true })".}
+  ## galfi `navigator.webdriver` lo du'u pa samtci cu jitro le papri mu'i le cipra
+proc drivenUnmarked() {.importjs: "(delete navigator.webdriver)".}
+  ## vimcu le se galfi pe `drivenMarked`
 proc inputted(editor: JsObject, kind, text: cstring) {.importjs:
   "#.dispatchEvent(new InputEvent('beforeinput', " &
   "{ inputType: #, data: #, bubbles: true, cancelable: true }))".}
@@ -556,6 +567,32 @@ proc cutsWithin(bar: int): seq[int] =
     while parent >= 0 and parent != bar: parent = model.bars[parent].parent
     let shown = $labelShown("#editor", k)
     if parent == bar and (shown.len == 0 or shown.endsWith("…")): result.add k
+
+
+func placesNamedFilled(text: string): seq[string] =
+  ## ro culno stuzi poi `text` cu cmene ke'a mu'u `x3 recipient` to `#1256` toi
+  for segment in text.split(DOT_FILLED)[1..^1]:
+    let place = segment.split(DOT_UNSAID)[0].strip
+    if place.len > 0: result.add place
+
+
+proc isNamedWhereCut(bar: int, form: string): bool =
+  ## jdice lo du'u `form` cu cmene pa culno stuzi va'o lo nu le linji be le sumti be ri cu katna
+  ##     le cmene po'o to `#1256` toi
+  ##   .i le namcu .e le cmene cu du le se cuxna cmene be `bar`
+  let
+    chosen = labelChosen(bar).placesNamedFilled
+    cut = bar.cutsWithin.mapIt(labelAt(it).split(" · ")).concat
+  form.placesNamedFilled.allIt(it in chosen and it in cut)
+
+
+proc isCutNamed(bar: int, form: string): bool =
+  ## jdice lo du'u `form` cu cmene ro culno stuzi poi le linji be le sumti be ke'a cu katna le
+  ##     cmene to `#1256` toi
+  let
+    named = form.placesNamedFilled
+    cut = bar.cutsWithin.mapIt(labelAt(it).split(" · ")).concat
+  labelChosen(bar).placesNamedFilled.allIt(it notin cut or it in named)
 
 
 proc englishAt(word: int): string =
@@ -1435,6 +1472,7 @@ proc runSuite() {.async.} =
   for (text, category, word, rest, chosen) in BAR_TEXTS:
     drawn(cstring(text).toModel(true), none((int, int, bool)))
     await settled()
+    await rowsStilled()
     let bar = barInnermost(category, wordAt(word))
     expectThat bar >= 0 and meaningAt(bar) == rest and
         labelChosen(bar) == (if chosen.len > 0: chosen else: labelAt(bar)),
@@ -1449,9 +1487,9 @@ proc runSuite() {.async.} =
         (DOT_UNSAID & DOT_UNSAID) notin labelChosen(bar),
         "chosen text spells each place once, and repeats no dots: " & labelChosen(bar)
     expectThat toSeq(1..<forms.len).allIt(forms[it].len < forms[it - 1].len) and
-        (bar.cutsWithin.len > 0 or forms.allIt((DOT_FILLED & " x") notin it)),
-        "forms of bar at rest drop words in turn, and name filled place only where sumti cuts " &
-        "its name: " & forms.join(" | ")
+        forms.allIt(bar.isNamedWhereCut(it)) and (forms.len == 0 or bar.isCutNamed(forms[0])),
+        "forms of bar at rest drop words in turn, and first form names each filled place whose " &
+        "own sumti cuts its name, and no other: " & forms.join(" | ")
     expectThat forms.len <= 2 and forms.allIt(it != labelAt(bar)) and
         forms[min(1, forms.len)..^1].allIt((DOT_FILLED & " x") notin it and
           (DOT_FILLED & " " & DOT_FILLED) notin it),
@@ -1511,7 +1549,7 @@ proc runSuite() {.async.} =
   # pa culno stuzi cu ponse le cmene be vo'a ne'i le bridi va'o lo nu le sumti cu katna ri po'o
   #     to `#1256` toi
   #   .i se ki'u bo le pamoi cmene poi mapti cu se jarco
-  var named_cut = 0
+  var named_cut, checked_cut = 0
   for width in WIDTHS_CUT:
     text_column.style.maxWidth = cstring(width)
     for text in TEXTS_CUT:
@@ -1522,15 +1560,28 @@ proc runSuite() {.async.} =
         if Category(bar.category) != Category.Bridi: continue
         let (shown, forms) = ($labelShown("#editor", k), labelsFitted(k))
         if shown notin forms: continue
-        let is_named = (DOT_FILLED & " x") in shown
-        expectThat not is_named or k.cutsWithin.len > 0,
-            "bridi names filled place at rest only where sumti cuts its name: " & width & ", " &
-            text & ", " & shown
-        if is_named: inc named_cut
+        inc checked_cut
+        expectThat k.isNamedWhereCut(shown) and (shown != forms[0] or k.isCutNamed(shown)),
+            "bridi at rest names each filled place whose own sumti cuts its name, and no other: " &
+            width & ", " & text & ", " & shown & " | " & k.cutsWithin.mapIt(labelAt(it)).join(", ")
+        if shown.placesNamedFilled.len > 0: inc named_cut
   text_column.style.maxWidth = cstring("")
   for k in 0..<3: await nextFrame()
-  expectThat named_cut >= NAMED_CUT_LEAST,
-      "bridi that name filled place whose sumti cuts its name meet floor: " & $named_cut
+  expectThat named_cut >= NAMED_CUT_LEAST and checked_cut >= CHECKED_CUT_LEAST,
+      "bridi that name filled place whose sumti cuts its name, and bridi that show form at rest, " &
+      "meet floors: " & $named_cut & ", " & $checked_cut
+  # le papri cu ciska `data-x` va'o lo nu pa samtci cu jitro ri po'o to `VII.4` toi
+  #   .i ki'u bo no da pe le papri cu tcidu `data-x`
+  formsCleared("#editor [data-x]")
+  drivenMarked(false)
+  drawn(cstring(TEXTS_CUT[1]).toModel(true), none((int, int, bool)))
+  await settled()
+  let forms_undriven = queryAll("#editor [data-x]").len
+  drivenUnmarked()
+  drawn(cstring(TEXTS_CUT[0]).toModel(true), none((int, int, bool)))
+  await settled()
+  expectThat forms_undriven == 0 and queryAll("#editor [data-x]").len > 0,
+      "page writes forms at rest only while driver marks it: " & $forms_undriven
   # le jbocme be lo stuzi cu se ciska ta'i la lojban.
   #   .i le glico selci'a .e le klesi be le jufra cu glico
   editor.keyed("KeyL", "", true, false)
