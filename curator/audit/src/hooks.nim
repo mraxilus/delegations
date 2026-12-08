@@ -922,18 +922,25 @@ func directoryCommand*(command, directory: string): string =
     return
 
 
+func branchWork(rest: string): string =
+  ## Spell work branch that rest branch renames to: `curator/<project>/<name>` from `curator`,
+  ##   whose name holds no project (D3 c of #1248), else `<rest>/<name>`.
+  if rest == CURATOR: CURATOR & "/<project>/<name>" else: rest & "/<name>"
+
+
 func findingsCommitBranch(branch: string): seq[Finding] =
   ## Report commit or push on branch that takes none, each with its remedy: `main`, rest branch
-  ##   of contributor, or other branch outside grammar, detached checkout among them.
+  ##   of contributor or of curator project, or other branch outside grammar, detached checkout
+  ##   among them.
   ##   `bash` and `msg` both call it, so harness without hooks of Claude Code holds it too (#1248).
   if branch.parseBranch.isSome: return
   let (message, help) =
     if branch == MAIN:
       ("Never commit to `main` (AGENTS.md); got `" & branch & "`.", "push to branch inside grammar")
-    elif branch.parseBranchRest.isSome:
+    elif branch == CURATOR or branch.parseBranchRest.isSome:
       (
         "Rest branch takes no commit or push (`/merged`); got `" & branch & "`.",
-        "rename it to work branch first: `git branch -m " & branch & " " & branch & "/<name>`",
+        "rename it to work branch first: `git branch -m " & branch & " " & branch.branchWork & "`",
       )
     else:
       (
@@ -3779,21 +3786,25 @@ func checkMessage*(
 
 func parseBranchStart(branch: string; is_detached_main: bool): Option[Branch] =
   ## Parse branch whose role `start` gives: curator root where checkout is detached at commit of
-  ##   `main`, as root curator keeps it (CURATOR.md, Branch and commits); else branch of grammar,
-  ##   or rest branch of contributor (`parseBranchRole`).
+  ##   `main`, as root curator keeps it (CURATOR.md, Branch and commits), or on rest branch
+  ##   `curator` of curator project (D3 c of #1248); else branch of grammar, or rest branch of
+  ##   contributor (`parseBranchRole`).
+  ##   Cost: `curator` holds no project, so its delegate gets record of audit; sign-off check
+  ##     reads no role there, since delegate signs as `curator/<project>`.
   ##   Cost: coordinator, fresh clone, or rebase stopped at commit of `main` reads as curator
   ##     root too; role line of `start` sends delegate whose opening prompt names other role to
   ##     that prompt.
   ##   Question: may coordinator detached at `main` get read order of curator, which ruling on
   ##     #891 withholds until trial of coordinator (#1246)?
-  if is_detached_main: some(Branch(role: Role.Curator)) else: branch.parseBranchRole
+  if is_detached_main or branch == CURATOR: some(Branch(role: Role.Curator))
+  else: branch.parseBranchRole
 
 
 func pathRecord*(branch: string; is_detached_main = false): string =
   ## Read path of record branch works on: its project's, or audit's on curator root branch,
   ##   whose work is checker and charter; empty outside grammar.
-  ##   Checkout detached at `main` reads as curator root, and rest branch of contributor as its
-  ##     project (`parseBranchStart`).
+  ##   Checkout detached at `main` and rest branch `curator` read as curator root, and rest
+  ##     branch of contributor as its project (`parseBranchStart`).
   let parsed = parseBranchStart(branch, is_detached_main)
   if parsed.isNone: return ""
   case parsed.get.role
@@ -3805,8 +3816,8 @@ func pathPrompt*(branch: string; is_detached_main = false): string =
   ## Read path of file of role branch names, whose reading order `start` prints; empty outside
   ##   grammar.
   ##   Curator root and one curator project read CURATOR.md, and contributor CONTRIBUTOR.md.
-  ##   Checkout detached at `main` reads as curator root, and rest branch of contributor as its
-  ##     project (`parseBranchStart`).
+  ##   Checkout detached at `main` and rest branch `curator` read as curator root, and rest
+  ##     branch of contributor as its project (`parseBranchStart`).
   ##   Coordinator holds no branch, so it reads as branch outside grammar and gets no reading
   ##     order until its trial, as Architect ruled on #891; detached at `main`, role line sends
   ##     it to its own prompt.
@@ -3820,7 +3831,7 @@ func pathPrompt*(branch: string; is_detached_main = false): string =
 proc readPrompt*(root, branch: string; is_detached_main = false): string =
   ## Read text of file of role branch names (`pathPrompt`), as `start` passes it to
   ##   `contextStart`; empty outside grammar, or where root holds no such file.
-  ##   Rest branch of contributor and checkout detached at `main` read as in `pathPrompt`.
+  ##   Rest branches and checkout detached at `main` read as in `pathPrompt`.
   ##   Read lives here and not in koch, since no suite runs `main` of koch, and suite reads it
   ##     over scratch root.
   let path = pathPrompt(branch, is_detached_main)
@@ -3914,7 +3925,8 @@ func contextStart*(
   ##   lock that lag `main`, headings of record, list.
   ##   Checkout detached at commit of `main` reads as curator root (`parseBranchStart`), so root
   ##     curator gets its read order at each compaction (#1246); detached elsewhere, it warns.
-  ##   Rest branch of contributor reads as role of its project, with step to leave it (#1248).
+  ##   Rest branch of contributor reads as role of its project, and `curator` as curator project
+  ##     whose name it lacks, each with step to leave it (#1248).
   ##   Prompt is text of file `pathPrompt` names; empty outside grammar. Read order is its section
   ##     under `HEADING_READ`, whole, so list lives in file of role alone. Line naming file opens
   ##     it, since item `This file to the end` names no file out of its document.
@@ -3941,9 +3953,10 @@ func contextStart*(
       "root curator keeps it (CURATOR.md, Branch and commits); delegate whose opening prompt " &
       "names other role follows that prompt."
   elif branch.parseBranch.isNone:
-    lines.add "Role: " & parsed.get.nameRole & ", on rest branch `" & branch & "`, which takes " &
-      "no work; rename it to work branch before first commit: `git branch -m " & branch & " " &
-      branch & "/<name>` (`/merged`)."
+    let role = if branch == CURATOR: CURATOR & "/<project>" else: parsed.get.nameRole
+    lines.add "Role: " & role & ", on rest branch `" & branch & "`, which takes no work; " &
+      "rename it to work branch before first commit: `git branch -m " & branch & " " &
+      branch.branchWork & "` (`/merged`)."
   else:
     lines.add "Role: " & parsed.get.nameRole & ", on branch `" & branch & "`."
   if parsed.isSome:
