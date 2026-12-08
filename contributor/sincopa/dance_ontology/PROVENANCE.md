@@ -3380,7 +3380,10 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
   among them, are plain `float`. The radians of `headingAt` and `hidesAt`, which never leave those
   two functions of `route.nim`, are plain `float` too. So is the degree key of `relative` that
   `onQuarter` reads, to 1e-6 of a quarter, a bound of its own. Cost: a routine can compare two such
-  computed floats exactly, and no check stops it.
+  computed floats exactly, and no check stops it. Three bounds of a count of turns in `walk.nim`
+  still compare exactly: the loops of `walkedRaw` and `cut`, and the window of `isSwanStood`. Types
+  of turns in the simulation take them through `isAtLeast`. Cost: a walk can take one step more
+  there than `isAtLeast` gives, and the test of the swan can miss a moment by a rounding.
 - IV.5: four guards of the simulation keep their first bounds, under the tolerance. They are
   `LENGTH_LEAST`, `DENOMINATOR_PARALLEL`, `FACE_LEAST` and `ANGLE_LEAST` (The simulation takes the
   same tolerance, but at four guards). The planner's path follows where each bound falls. Cost:
@@ -3558,34 +3561,46 @@ take the tolerance too.
 A count of turns reaches its bound through `isAtLeast`, which is one-sided and takes the scale of
 the bound alone. `=~` holds infinity near every finite value, and a walk holds negative infinity
 where it holds no rest. The window of `momentAt` is half the step of the walk, since a way that
-passes a turn holds a moment that near it. A plan strides at most one step too.
+passes a turn holds a moment that near it. A plan strides at most one step too. An infinite bound is
+reached by infinity alone, since its tolerance less it is not a number.
 
 A bound that is a choice, and not rounding, keeps its value under a name with its reason. These are
 the numerics of `solve` (`STEP_GRADIENT`, `DECREASE_SUFFICIENT`, `CURVATURE_LEAST` and
 `IMPROVEMENT_LEAST`), the conditioning sines `SINE_PARALLEL` and `SINE_PLANE`, and the bounds
-`LINE_SHORTEST` and `SINE_UPRIGHT` of `elbowDown`. Each test of the tolerance is inline, since the
-planner calls `closest` for each near pair each time it weighs a pose. The C of `closest`, read on
-2026-12-08, calls no test of the tolerance and no `^`.
+`LINE_SHORTEST`, `OFFSET_SHORTEST` and `SINE_UPRIGHT` of `elbowDown`. Each test of the tolerance is
+inline, since the planner calls `closest` for each near pair each time it weighs a pose. The object
+code of `closest`, read on 2026-12-08, calls `clamp` alone, and no test of the tolerance and no `^`.
+It was built at `-d:danger` with Nim 2.4.0 and 2.4.2 and gcc 13.3. Its C calls the inline tests, and
+gcc puts their bodies in place.
 
 Four guards keep their first bounds, under the tolerance, and each has a name (Rules deferred).
 They are `LENGTH_LEAST` of `unit`, `DENOMINATOR_PARALLEL` of `closest`, `FACE_LEAST` of `linkedBy`
-and `ANGLE_LEAST` of `turnAbout`. The planner meets values between each bound and the tolerance
-thousands of times in each record, and its search follows the side where each falls. With the
-tolerance at those four, it carried the cross-name chain held above to 1.70, under its floor of
-1.71. It carried the same-name chain to 1.64, under its floor of 1.6625 (`suites/test_asks.nim`).
+and `ANGLE_LEAST` of `turnAbout`. The planner meets values near each bound thousands of times in
+each record, and its search follows the side where each falls. With the tolerance at every site,
+those four included, it carried the cross-name chain held above to 1.70, under its floor of 1.71.
+It carried the same-name chain to 1.64, under its floor of 1.6625 (`suites/test_asks.nim`). Where
+those four alone keep their first bounds, it writes each recording as `main` holds it.
 
-Verified by a record on 2026-12-08, outside the tree, in which the old bounds decided at every
-site. Each site logged where its new form would decide otherwise. The four guards logged 73,994
-(`unit`), 48,000 (`turnAbout`), 30,335 (`linkedBy`) and 7,680 (`closest`). The six other sites
-logged none, and that record wrote each recording as `main` holds it, to the bit, but the stamps.
+Verified by a record on 2026-12-08, outside the tree, in which the old bounds decided at each site
+that it probed. Each probed site logged where a new form would decide otherwise. `unit` logged
+73,994 times and `turnAbout` 48,000, each at the form that the tolerance gave it. `linkedBy` logged
+30,335 times and `closest` 7,680, at other forms than the record of the tolerance had. At `linkedBy`
+the probe tested the face against its two sides, where that record tested it in square metres. At
+`closest` it tested the square of a sine, where that record tested the sine. The seven other
+probed sites logged none, and that record wrote each recording as `main` holds it, to the bit, but
+the stamps. It probed none of the other sites, as the bounds of turns in `walk.nim` and `plan.nim`,
+`quartersTo`, `momentAt` and the rig bounds of `design/`. The record of this tree is the evidence
+for those.
 
 Verified by the record of this tree too, on 2026-12-08. It wrote each recording as `main` holds it,
-but the stamps. It took 22 min 31 s of wall time and 85 min 37 s of user time. It ran on four
+but the stamps. It took 22 min 53 s of wall time and 87 min 24 s of user time. It ran on four
 cores of a 2.3 GHz Xeon, compile included.
 
 Verified by `suites/test_limb.nim` too. Its law stands each length and each count of turns half the
 tolerance inside its bound and twice outside. `main` fails it, since its point test of `closest`
-reads a segment twice the tolerance long as a point.
+reads a segment twice the tolerance long as a point. It holds that an infinite bound is reached by
+infinity alone. It holds `isAtLeast` alone, and the kept answers hold the calls of the walk and the
+plan.
 
 Rejected: the tolerance in each chosen bound. That would change which axis `perpendicular` takes,
 when the torque of a bent elbow applies, and when `solve` stops, and each answer with them. Cost: a
