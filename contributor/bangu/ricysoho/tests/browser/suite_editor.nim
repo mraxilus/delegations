@@ -99,6 +99,9 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i re le tcita cu fanmo bu'u zo zarci
   TEXT_TWO_PLACES = "fa mi klama gi'e citka"
     ## pa sumti poi pa tcita pe `FA` cu lidne ke'a cu zvati re stuzi to `#1186` toi
+  TEXT_FREE = "mi KLAma ui do"
+    ## pa brivla poi lo barda lerfu .e zo ui cu kansa ke'a ne'i le se ciska
+    ##   .i le selbri cu se cmene zo klama po'o
   TEXT_TWO_PLACES_CONVERTED = "fe do se klama gi'e citka"
     ## pa sumti poi zo fe cu lidne ke'a cu zvati le remoi stuzi be lu se klama li'u .e zo citka
   TANRU_GLOSSES = [("lo barda melbi zdani cu xunre", "barda", "big beautiful nest"),
@@ -914,6 +917,23 @@ proc runSuite() {.async.} =
   expectThat shownAll("#palette-list [role=option] > span:first-child").anyIt(it ==
       "In this text: sentence 1, in mi, as x1 of se klama: the destination"),
       "row of word in text names its place of converted selbri"
+  search_box.keyed("Escape", "Escape", false, false)
+  # le selbri cu se cmene lo cmavo be `SE` .e le brivla poi le genturfa'i cu tcidu ke'a po'o
+  #   .i se ki'u bo zo ui .e lo barda lerfu cu na pagbu le cmene
+  drawn(cstring(TEXT_FREE).toModel(true), none((int, int, bool)))
+  await settled()
+  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  await settled()
+  let boxes_free = shownAll("#view-boxes .lab")
+  expectThat "x1 of klama" in boxes_free and "x2 of klama" in boxes_free and
+      not boxes_free.anyIt("KLAma" in it or " ui" in it),
+      "box names selbri by its brivla as spoken, and no free word: " & $boxes_free
+  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  expectThat pressed("#palette-open"), "button opens palette for word before brivla in capitals"
+  search_box.searched("mi")
+  expectThat shownAll("#palette-list [role=option] > span:first-child").anyIt(it ==
+      "In this text: sentence 1, in mi, as x1 of klama: the goer"),
+      "row of word in text names selbri by its brivla as spoken"
   search_box.keyed("Escape", "Escape", false, false)
   ended "Structure and palette name place of converted selbri, as Architect chose in #1186"
 

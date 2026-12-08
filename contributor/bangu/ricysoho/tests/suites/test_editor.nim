@@ -217,6 +217,15 @@ suite "Internal: Editor":
       check names.allIt(it.len > 0)
       check names.deduplicate.len == names.len
 
+  test "Converted selbri takes its SE words in order, then its brivla as spoken":
+    check selbri("klama", []) == "klama"
+    check selbri("klama", [2]) == "se klama"  # `CLL 9.4`
+    check selbri("klama", [2, 3]) == "se te klama"  # `CLL 9.4`
+    for conversion in 2 .. 5:
+      checkpoint $conversion
+      check selbri("klama", [conversion]).splitWhitespace.len == 2
+      check selbri("klama", [conversion]).endsWith(" klama")
+
   test "Place in box names its number in converted selbri, and that selbri, in both languages":
     check ofSelbri(Language.English, 1, "barda", "barda") == "x1 of barda"
     check ofSelbri(Language.Lojban, 1, "barda", "barda") == "le pamoi stuzi be zo barda"
@@ -229,6 +238,8 @@ suite "Internal: Editor":
         check ofSelbri(Language.English, position, unit, "klama") ==
             "x" & $position & " of " & unit
         check ofSelbri(Language.Lojban, position, unit, "klama").readOrdinal == some(position)
+        check ofSelbri(Language.Lojban, position, unit, "klama").endsWith(" be zo klama") ==
+            (unit == "klama")
 
   test "Summary counts sentences and problems, in both languages":
     check summaryLine(Language.English, 4, 0) == "4 sentences · no problems"
