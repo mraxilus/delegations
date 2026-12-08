@@ -3786,9 +3786,9 @@ func checkMessage*(
 
 func parseBranchStart(branch: string; is_detached_main: bool): Option[Branch] =
   ## Parse branch whose role `start` gives: curator root where checkout is detached at commit of
-  ##   `main`, as root curator keeps it (CURATOR.md, Branch and commits), or on rest branch
-  ##   `curator` of curator project (D3 c of #1248); else branch of grammar, or rest branch of
-  ##   contributor (`parseBranchRole`).
+  ##   `main`, as root curator keeps it (CURATOR.md, Branch and commits), or where branch is rest
+  ##   branch `curator` of curator project (D3 c of #1248); else branch of grammar, or rest branch
+  ##   of contributor (`parseBranchRole`).
   ##   Cost: `curator` holds no project, so its delegate gets record of audit; sign-off check
   ##     reads no role there, since delegate signs as `curator/<project>`.
   ##   Cost: coordinator, fresh clone, or rebase stopped at commit of `main` reads as curator
