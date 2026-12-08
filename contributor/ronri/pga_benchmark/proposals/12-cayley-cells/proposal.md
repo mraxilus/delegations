@@ -213,5 +213,11 @@ margin on the time is 15% or more, since the ratios of seconds spread by 16% at 
   cga6d, builds before this base gave it about half the time and memory of the form of this
   proposal. No build measures it on this base.
 
-The evaluation checks each claim on the library with its base, and gives the verdict of each build
-claim against the base. TODO: evaluation.
+**Evaluation.** The evaluation of 2026-12-08 holds each claim, on the machine that it names.
+Against the base, `import pga` peaks at ×1.19 of the memory at cga5d and ×1.25 at cga6d. It takes
+×1.73 of the time at cga5d and ×2.13 at cga6d, in one pair of builds each. The suites of the
+library pass at rga3d, rga4d, cga4d and cga5d.
+
+The times of the evaluation compare the whole stack with pin, so they show the base. The highest is
+the radius norm of P10, at ×3.38 at cga4d, where the evaluation of P10 reads ×3.21. The lowest are
+the tables of P08, as the support at ×0.24 at rga4d. The C above shows no change of this proposal.
