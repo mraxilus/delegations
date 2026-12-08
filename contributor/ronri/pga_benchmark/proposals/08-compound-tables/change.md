@@ -16,10 +16,10 @@ Other edits land in this order against the edits below:
   lands before P04, which reads its `zeroNamed`. P04 and P01 apply in either order. Every table
   reads `applyMap` of P01, so no build holds these edits without P01. Only the first edit quotes
   text of P01, a line of its header. The block of `CAYLEY_CARRIER` is the same at pin.
-- The last seven edits quote text of P04. P04 gives each operator of one table a typed form
+- The last eight edits quote text of P04. P04 gives each operator of one table a typed form
   through a template. At pin the five have no table, so P04 writes their typed forms through
   the steps of each chain. Four edits of `pga/operators.nim` give each of the five its table
-  instead. Three edits of `tests/suites.nim` then check the five as P04 checks its maps.
+  instead. Four edits of `tests/suites.nim` then check the five as P04 checks its maps.
 - P03, `partner-sign`, quotes `CAYLEY_CONTAINER` and the call of `⊡` below, so it lands after
   this change.
 - The change `imports-narrow` names each symbol that `pga/operators.nim` imports. With both
@@ -338,6 +338,16 @@ template checkTypedMaps(A: static Bases) =
     checkTypedMap(`|⊘²`, A)
     checkTypedMap(`⊙`, A)
     checkTypedMap(`⊡`, A)
+```
+
+## Edit `tests/suites.nim`
+
+```nim
+  test "Maps: equal full maps exactly, typed by bases their tables reach":
+```
+
+```nim
+  test "Maps and unary products: equal full forms exactly, typed by bases their tables reach":
 ```
 
 ## Edit `tests/suites.nim`
