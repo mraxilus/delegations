@@ -160,6 +160,8 @@ const  #  TODO: Document.
     ## Open new log with comment naming its schema.
   FIELD_LOG = "claims"  ## Name field of `Log` each row fills.
   FIELD_KEY = "key: \""  ## Mark opening of key of row, as `lineClaim` writes it.
+  MARK_KEY = '/'  ## Separate parts of key of row.
+  PART_STATE = 3  ## Locate state among parts of key: delegate, call, position, then state.
   FIELD_NUMBER = "number"  ## Name field of `Claim` that holds message `Number`.
   FIELDS_CLAIM* = ["date", "delegate", "project", "kind", "call", "model", "effort", "text",
     "confidence", "state", "marker", "tokens", "cost", "address", "key", FIELD_NUMBER, "result",
@@ -384,6 +386,15 @@ func lineClaim*(claim: Claim): string =
   if claim.result.len > 0: put "result", claim.result.quotedText
   if claim.cause.len > 0: put "cause", claim.cause.quotedText
   FIELD_LOG & " { " & fields.join(" ") & " }"
+
+
+func claimMarked*(key: string): string =
+  ## Read claim and marker key names: key without its state, as `d/c/1/MARKER_RESOLVER` for
+  ##   `d/c/1/STATE_HIT/MARKER_RESOLVER`; whole key where it holds no state. So rows that mark one
+  ##   claim, in roll (`claims_prior.nim`) and rank of doubt (`claims_scores.nim`), share it.
+  let parts = key.split(MARK_KEY)
+  if parts.len <= PART_STATE: return key
+  (parts[0 ..< PART_STATE] & parts[PART_STATE + 1 .. ^1]).join($MARK_KEY)
 
 
 func hashKey*(key: string): uint64 =

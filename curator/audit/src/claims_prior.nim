@@ -78,16 +78,6 @@ const  #  TODO: Document.
     ##   Year before year 0 formats with its sign, as `-0001`, so cutoff sorts before each day.
   FORMAT_MONTH = "uuuu-MM"  ## Format month of day, as `2026-11`.
   DAY_FIRST = "-01"  ## Name first day of month, after its form.
-  MARK_KEY = '/'  ## Separate parts of key of row.
-  PART_STATE = 3  ## Locate state among parts of key: delegate, call, position, then state.
-
-
-func claimMarked(key: string): string =
-  ## Read claim and marker key names: key without its state, as `d/c/1/MARKER_RESOLVER` for
-  ##   `d/c/1/STATE_HIT/MARKER_RESOLVER`; whole key where it holds no state.
-  let parts = key.split(MARK_KEY)
-  if parts.len <= PART_STATE: return key
-  (parts[0 ..< PART_STATE] & parts[PART_STATE + 1 .. ^1]).join($MARK_KEY)
 
 
 func isDay(date: string): bool =
