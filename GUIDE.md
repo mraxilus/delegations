@@ -261,7 +261,7 @@ Each claim follows these rules for forecasting:
 - **Once the log of claims exists, the start hook prints the past figures of each kind**, as a
   base rate (#964). It lays them out as a Markdown table, a row for each kind and a column for
   each level stated (#1119). Its column `doubted` counts the one lowest claim of each call of two
-  claims or more, and no level counts that claim (#1191).
+  claims or more that held or missed. No level counts that claim (#1191).
 - **The log scores each claim by the baseline score of Metaculus, from the log score.** A number
   scores by the log score of the distribution of its percentiles, with a floor, as Metaculus
   scores it. The track record is a calibration curve with its 90% credible band.
