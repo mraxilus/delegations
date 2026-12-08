@@ -34,7 +34,6 @@
 ##   | `asPlace`        | le stuzi poi pa sumti cu zvati ke'a ne'i le liste be lo se zukte         |
 ##   | `foundLine`      | le linji poi cusku pa valsi ne'i le se ciska                             |
 ##   | `interlinear`    | lo valsi .e lo glico valsi be ri ta'i re linji ro jufra                  |
-##   | `isMatch`        | jdice lo du'u le cmene be pa se zukte cu vasru le se sisku               |
 ##   | `ariaKeys`       | le batke ta'i le javni pe `aria-keyshortcuts`                            |
 ##   |------------------|--------------------------------------------------------------------------|
 ##
@@ -306,6 +305,7 @@ const  # ro cmene .e ro batke
     ## le sampu velski be ro krinu be lo nu to'e curmi pa valsi ta'i re bangu to `tanru.nim` toi
   EXAMPLES_MOST = 5  ## lo klani be lo cmavo poi `examples` cu ciska ke'a
   FOUND_MOST* = 5  ## lo klani be lo stuzi be pa valsi ne'i le se ciska poi le liste cu jarco ke'a
+  WORDS_FOUND_MOST* = 8  ## lo traji klani be lo valsi pe le liste poi le se sisku cu facki ke'a
   PAUSE_OPEN* = 1500
     ## lo ni le papri cu denpa ta'i lo milsnidu pu lo nu jarco pa jufra poi na mulno
     ##   .i le cimoi pixra pe le pixra be le papri cu cusku lo milsnidu be li 1500
@@ -654,10 +654,3 @@ func interlinear*(sentences: openArray[seq[(string, string)]]): string =
       bottom.add gloss & ' '.repeat(width - gloss.runeLen)
     blocks.add top.strip(leading = false) & "\n" & bottom.strip(leading = false)
   blocks.join("\n\n")
-
-
-func isMatch*(label, query: string): bool =
-  ## jdice lo du'u le cmene be pa se zukte cu vasru le se sisku
-  ##   .i lo cmalu lerfu .e lo barda lerfu cu mintu
-  ##   .i lo kunti se sisku cu mapti ro cmene
-  query.strip.len == 0 or label.toLowerAscii.contains(query.strip.toLowerAscii)
