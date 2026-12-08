@@ -10,7 +10,8 @@
 #   `label` cuts last part of branch for role, for three shapes of grammar alone (`domains.nim`).
 #     Shell holds second copy of grammar, and reads no list of domains, since it checks out
 #     nothing. Cost: branch naming domain that does not exist gets stray label, and
-#     `check-scope` still fails it.
+#     `check-scope` still fails it. Rest branch `curator/<project>` reads here as root branch,
+#     since shell reads no `PROJECTS_CURATOR`; hooks refuse its push, so no pull request has it.
 #   Assumed: REST creates label new project lacks.
 #   Assumed from GitHub documentation: event of run token starts no other run, so label starts
 #     no second run, and `check-role` reads it after.

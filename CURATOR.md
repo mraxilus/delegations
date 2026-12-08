@@ -254,6 +254,10 @@ and the shared allowance. This section adds only what differs for a curator.
    project opens on a root branch, `curator/<name>`, because the move writes outside the new
    folder. `curator/knoller` and `curator/crier` opened that way.
 
+   A root branch `curator/<name>` first adds the name to `PROJECTS_CURATOR` in
+   `curator/audit/src/domains.nim`. The branch of the project writes only inside its folder, and
+   the layout check reports a folder under `curator/` that the list lacks.
+
 8. **Toolchain.** Each project pins its own compiler, and a bump of that pin is the work of
    that project. `NIM_VERSION` in each workflow that installs a compiler is the version that
    builds koch, and not a second pin. It must equal the pin of `curator/audit`, because koch
