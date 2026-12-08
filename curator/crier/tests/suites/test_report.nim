@@ -614,7 +614,7 @@ suite "Optional parts":
       "          \"\", \" y\""  # each item stays visible (IV.4)
 
 
-  test "identity prints in line form after message, help last, and terminal form shows none":
+  test "line form prints identity after message, terminal hides it (ruling of 2026-11-30 on #1016)":
     let
       plain = Notice(rule: "r", summary: "s", help: "h")
       found = Notice(rule: "r", summary: "s", help: "h", identity: "9f2c")
