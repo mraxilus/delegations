@@ -142,7 +142,7 @@ proc paintOn(
   context.strokeStyle = styleComputed("--rule").toJs
   let span = 1.5
   var grid_offset = -span
-  while grid_offset <= span + 0.001:
+  while grid_offset <= span:  # Each offset is exact in binary, so last line needs no slop.
     for way in 0..1:
       let
         a: Spot = (if way == 0: (framing.middle[0] + grid_offset, framing.middle[1] - span, 0.0)
