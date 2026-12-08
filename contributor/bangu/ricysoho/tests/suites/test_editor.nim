@@ -125,18 +125,21 @@ suite "Internal: Editor":
             check (", x" & $place & " of klama") in english == (unit != "klama")
             check english.endsWith(", the destination") == name.isSome
             check lojban.readOrdinal == some(position)
-            check ("lu " & unit & " li'u") in lojban
+            check (" be zo klama" in lojban) == (unit == "klama")
+            check (" be lu " & unit & " li'u" in lojban) == (unit != "klama")
             check lojban.endsWith(" · " & described("klama", place).get("")) ==
                 described("klama", place).isSome
     check filled(Language.English, 2, 2, "klama", "klama", none(string)) == "fills x2 of klama"
     check filled(Language.Lojban, 12, 12, "zbasai", "zbasai", none(string)) ==
-        "le paremoi stuzi be lu zbasai li'u"
+        "le paremoi stuzi be zo zbasai"
 
   test "Tag of place puts its sumti in the place it names, in both languages":
     check tagged(Language.English, "fi", "lo zarci", 3, "klama", some("origin")) ==
         "fi puts lo zarci in place 3 of klama: the origin."  # `CLL 9.3`
     check tagged(Language.Lojban, "fi", "lo zarci", 3, "klama", some("origin")) ==
-        "zo fi punji lu lo zarci li'u le cimoi stuzi be lu klama li'u"
+        "zo fi punji lu lo zarci li'u le cimoi stuzi be zo klama"
+    check tagged(Language.Lojban, "fe", "do", 2, "se klama", none(string)) ==
+        "zo fe punji lu do li'u le remoi stuzi be lu se klama li'u"  # `CLL 9.18`
     for position in 1 .. PLACE_MOST:
       for name in NAMES:
         let
@@ -227,18 +230,18 @@ suite "Internal: Editor":
       check selbri("klama", [conversion]).endsWith(" klama")
 
   test "Place in box names its number in converted selbri, and that selbri, in both languages":
-    check ofSelbri(Language.English, 1, "barda", "barda") == "x1 of barda"
-    check ofSelbri(Language.Lojban, 1, "barda", "barda") == "le pamoi stuzi be zo barda"
-    check ofSelbri(Language.English, 1, "se klama", "klama") == "x1 of se klama"  # `#1186`
-    check ofSelbri(Language.Lojban, 1, "se klama", "klama") ==
+    check ofSelbri(Language.English, 1, "barda") == "x1 of barda"
+    check ofSelbri(Language.Lojban, 1, "barda") == "le pamoi stuzi be zo barda"
+    check ofSelbri(Language.English, 1, "se klama") == "x1 of se klama"  # `#1186`
+    check ofSelbri(Language.Lojban, 1, "se klama") ==
         "le pamoi stuzi be lu se klama li'u"  # `#1186`
     for position in 1 .. PLACE_MOST:
       for unit in ["klama", "se klama"]:
         checkpoint $position & " " & unit
-        check ofSelbri(Language.English, position, unit, "klama") ==
+        check ofSelbri(Language.English, position, unit) ==
             "x" & $position & " of " & unit
-        check ofSelbri(Language.Lojban, position, unit, "klama").readOrdinal == some(position)
-        check ofSelbri(Language.Lojban, position, unit, "klama").endsWith(" be zo klama") ==
+        check ofSelbri(Language.Lojban, position, unit).readOrdinal == some(position)
+        check ofSelbri(Language.Lojban, position, unit).endsWith(" be zo klama") ==
             (unit == "klama")
 
   test "Summary counts sentences and problems, in both languages":
