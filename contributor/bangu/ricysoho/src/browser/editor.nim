@@ -360,7 +360,8 @@ func ordinal(number: int): string =
 
 func quotation(unit: string): string =
   ## le se sitna be le selbri poi le valsi be ke'a cu du le se dunda be `selbri`
-  ##   .i pa valsi po'o cu se sitna fi zo zo gi'e re valsi ja za'u cu se sitna fi zo lu
+  ##   .i pa valsi po'o cu se sitna fi zo zo
+  ##   .i su'o re valsi cu se sitna fi zo lu
   if ' ' in unit: "lu " & unit & " li'u" else: "zo " & unit
 
 
