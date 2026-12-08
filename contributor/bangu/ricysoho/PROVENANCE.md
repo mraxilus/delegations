@@ -3797,7 +3797,7 @@ ni'o **le se sisku cu mapti pa valsi sepi'o ro lerfu be ri ta'i le porsi .a le g
   .i lo cmene be lo se zukte cu lidne lo glico valsi Verified by `browser/suite_editor.nim`.
   .i lo smuni cu mapti va'o lo nu le se sisku cu krasi pa valsi po'o to `search.nim` toi
   .i pa se facki valsi cu na jarco ro se zukte ki'u lo nu so'i se sisku cu facki pa valsi
-  .i ca `6251cd0` ro batke cu temci lo temci poi jbini `10 ms` ce `26 ms` ne'i `headless Chromium`
+  .i ca `12640c1` ro batke cu temci lo temci poi jbini `9 ms` ce `29 ms` ne'i `headless Chromium`
 
 ni'o **le ctuca cu cpana le dizlo be le papri ne'i lo cmalu skami to le mumoi pixra toi**
   .i le skami cu cmalu va'o lo nu le ni ganra cu mleca li 761
@@ -3807,7 +3807,7 @@ ni'o **le ctuca cu cpana le dizlo be le papri ne'i lo cmalu skami to le mumoi pi
   .i pa nu samcu'a .e pa nu cenba le ni ganra be le papri cu muvdu le valsi
       Verified by `browser/suite_editor.nim`.
   .i pa nu degji cu cenba no da pu lo nu samcu'a Verified by `browser/suite_editor.nim`.
-  .i se ki'u bo `Chromium` cu samcu'a gi'e kalri le ctuca
+  .i se ki'u bo `Chromium` cu samcu'a gi'e kalri le ctuca ca `d31b43c` po'o to lo xance cipra toi
   .i le cipra na ka'e pencu le papri ki'u lo nu `koch drive` na pilno `DevTools` to `#859` toi
 
 ni'o **pa nu cenba le ni ganra be le se ciska cu vimcu no se cuxna**
