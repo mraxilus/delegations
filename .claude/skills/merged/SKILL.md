@@ -15,7 +15,8 @@ Use this after a pull request of yours merges, before you take your next item.
    role alone, as `contributor/<domain>/<project>`, so that the app shows no merged work as
    changes.
    - Once each branch of the role has a merged or closed pull request, delete those branches.
-     Git holds no branch beside a branch under it.
+     Git cannot hold `a/b` beside `a/b/c`. So while one branch of the role has an open pull
+     request, stay on that branch.
    - Fetch `main`, then make the rest branch:
      `git switch --no-track -c contributor/<domain>/<project> origin/main`.
    - The rest branch takes no work. Each hook refuses a write, a commit and a push there. The next
