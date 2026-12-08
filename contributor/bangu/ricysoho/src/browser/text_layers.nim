@@ -484,6 +484,12 @@ func tagBar(model: Model, found: PlaceView): Option[int] =
   some(parent)
 
 
+func unit(model: Model, found: PlaceView): string =
+  ## le valsi pe le pagbu poi galfi le brivla poi le sumti `found` cu zvati pa stuzi be ke'a
+  ##   .i ji'a ro cmavo be `SE` poi galfi ke'a to `places.Place.unit` toi
+  $model.text.slice(model.words[found.unit_first].s, model.words[found.unit_last].e)
+
+
 func conversions(model: Model, word: int): seq[int] =
   ## lo stuzi poi lo cmavo be `SE` cu galfi ke'a pe le brivla `word` to `CLL 9.4` toi
   ##   .i lo kunti liste va'o lo nu no cmavo be `SE` cu galfi le brivla
@@ -1184,9 +1190,8 @@ proc located(view: View, sheet: JsObject, bar: int) =
   let model = view.model
   for found in model.places:
     if not found.basis.isBridiPlace or model.sumtiBar(found) != some(bar): continue
-    let unit = model.text.slice(model.words[found.unit_first].s, model.words[found.unit_last].e)
     sheet.append spanned("p", "fills", cstring(filled(LANGUAGE_SHOWN, found.position, found.place,
-        $unit, $model.words[found.head].spoken, found.placeName))).voiced
+        model.unit(found), $model.words[found.head].spoken, found.placeName))).voiced
 
 
 proc acting(view: View, sheet: JsObject, key: Key) =
@@ -1246,8 +1251,7 @@ proc noted(view: View, card: JsObject, index: int) =
     if $tag.gloss != "FA": continue
     let line = tagged(LANGUAGE_SHOWN, $tag.text,
         $model.text.slice(model.words[found.first].s, model.words[found.last].e), found.position,
-        $model.text.slice(model.words[found.unit_first].s, model.words[found.unit_last].e),
-        found.placeName)
+        model.unit(found), found.placeName)
     if line notin lines: lines.add line
   if lines.len == 0: return
   let note = spanned("div", "note")
