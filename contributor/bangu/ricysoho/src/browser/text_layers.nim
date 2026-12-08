@@ -2587,8 +2587,7 @@ proc boxNames(model: Model): seq[string] =
   for found in model.places:
     let bar = model.sumtiBar(found)
     if bar.isNone or not found.basis.isBridiPlace: continue
-    let text = ofSelbri(LANGUAGE_SHOWN, found.position, model.selbri(found),
-        $model.words[found.head].spoken)
+    let text = ofSelbri(LANGUAGE_SHOWN, found.position, model.selbri(found))
     result[bar.get] = if result[bar.get].len == 0: text else: result[bar.get] & " · " & text
   for k, bar in model.bars:
     if result[k].len == 0: result[k] = PLAINS[Category(bar.category)][LANGUAGE_SHOWN]
@@ -2599,8 +2598,7 @@ proc leafRoles(model: Model): seq[string] =
   result = newSeq[string](model.words.len)
   for found in model.places:
     if found.first != found.last or not found.basis.isBridiPlace: continue
-    result[found.first] = ofSelbri(LANGUAGE_SHOWN, found.position, model.selbri(found),
-        $model.words[found.head].spoken)
+    result[found.first] = ofSelbri(LANGUAGE_SHOWN, found.position, model.selbri(found))
 
 
 proc boxed(view: View, bar: int, names, roles: seq[string], path: seq[int]): JsObject =
