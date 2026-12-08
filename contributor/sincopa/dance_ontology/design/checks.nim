@@ -902,8 +902,9 @@ proc checkSingleTurns*(built: Parts) =
                   drawn.add (a.x + (b.x - a.x) * part, a.y + (b.y - a.y) * part)
                 instants.add drawn
             for drawn in instants:
-              if crestReach(drawn).offset > bowed:
-                (bowed, bowed_on) = (crestReach(drawn).offset, key)
+              let crest = crestReach(drawn)
+              if crest.isSome and crest.get.offset > bowed:
+                (bowed, bowed_on) = (crest.get.offset, key)
   doAssert bowed < 0.5,
     &"A reach bows off its chord, which is a wrap; got `{decimal(bowed, 2)}` in `{bowed_on}`."
   told.add &"nothing wraps a body: every frame of all {moving_read} moving reaches as " &
@@ -1002,11 +1003,11 @@ proc checkSingleTurns*(built: Parts) =
               &"A settled reach ran through a mark; got `{decimal(least, 2)}` in `{key}`."
             daylight = min(daylight, least)
             let crest = crestReach(drawn)
-            if crest.offset > crest_seen:
-              let stands = min(crest.at, 1 - crest.at)
+            if crest.isSome and crest.get.offset > crest_seen:
+              let stands = min(crest.get.at, 1 - crest.get.at)
               doAssert stands > crest_in_floor,
                 &"A reach crests beside a hand rather than across its span; " &
-                &"got `{decimal(crest.at, 2)}` in `{key}`."
+                &"got `{decimal(crest.get.at, 2)}` in `{key}`."
               inc curved
               crest_in = min(crest_in, stands)
             # Stored line is what drawn still is, to precision markup carries, so turning
