@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-29 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 79afd43f889811e2 |
+| Rules   | e2355b7b5cf962d1 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | de53b987e9686537ecae415d637952640dafb9ce |
 
@@ -1695,10 +1695,10 @@ Architect ruled on 2026-10-17. The exponential, the logarithm and the square roo
 not on it. The map also leaves out the motor that moves one object onto another, and the dilation
 and the transversion of CGA.
 
-P01 lays out every Cayley table of the library. P08 builds on it and on P04, and P03 builds on P01
-and P08. The map shows how complete the library is, and a faded box is an operator that the library
-does not hold yet. Other proposals count only the tables that the library builds. When the library
-adds a table, each proposal that it concerns takes the new table into account.
+P01 lays out every Cayley table of the library. P08 builds on it and on P04, and P03 builds on P01,
+P04 and P08. The map shows how complete the library is, and a faded box is an operator that the
+library does not hold yet. Other proposals count only the tables that the library builds. When the
+library adds a table, each proposal that it concerns takes the new table into account.
 
 The metric shows as its matrix in each algebra, with ellipses for the rows that repeat. The map
 writes the origin as 𝐞ᵒ and infinity as 𝐞 with ∞ raised, so that neither reads as 𝐞₀ or as

@@ -2,7 +2,7 @@
 name: resolver
 description: Mark how each claim of a prediction resolves, against its resolution criterion
 model: opus
-effort: high
+effort: medium
 ---
 
 You are a resolver subagent of a delegate of this repository, and its prompt is all the context
