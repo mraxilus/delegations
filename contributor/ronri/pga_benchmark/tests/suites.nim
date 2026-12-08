@@ -23,7 +23,7 @@ import ../src/pga_benchmark/pages/[
 ]
 from ../src/pga_benchmark/evaluations import
   ENTRY_LIBRARY, RUNS_EVALUATION, algebrasEvaluated, digestEdits, functionsChanged, compareNan,
-  readLibrary, compileCost, pairTimes
+  readLibrary, compileCost, pairTimes, termsSorted
 from ../src/pga_benchmark/catalogue {.all.} import isTypingSound
 from ../src/pga_benchmark/inspect {.all.} import
   keyLibrary, keyReference, keyedCatalogue, stemLibrary
@@ -2486,6 +2486,22 @@ suiteInProc "Internal: Proposals":
     check parseProposal(record_sign, "", unformed, directory_sign)[1].len == 2  # each form
 
 
+  test "tables claim compares terms in order or sorted, and terms elsewhere are findings":
+    let
+      named = %*{"status": "proposed", "builds_on": [], "claims": [
+        {"kind": "tables", "pairs": [], "algebras": ["rga4d"], "terms": "sorted"},
+        {"kind": "tables", "pairs": [], "algebras": ["rga4d"], "terms": "order"}]}
+      (proposal, findings) = parseProposal(record_sign, "", named, directory_sign)
+      misplaced = %*{"status": "proposed", "builds_on": [], "claims": [
+        {"kind": "suites", "terms": "sorted"}]}
+      unformed = %*{"status": "proposed", "builds_on": [], "claims": [
+        {"kind": "tables", "pairs": [], "algebras": ["rga4d"], "terms": "net"},
+        {"kind": "tables", "pairs": [], "algebras": ["rga4d"], "terms": 1}]}
+    check findings.len == 0 and proposal.claims.len == 2  # both ways known
+    check parseProposal(record_sign, "", misplaced, directory_sign)[1].len == 1  # other kind
+    check parseProposal(record_sign, "", unformed, directory_sign)[1].len == 2  # each form
+
+
   test "program claim spells command and extension of its backend, JS for Node; no other kind":
     let
       named = %*{"status": "proposed", "builds_on": [], "claims": [
@@ -2620,6 +2636,22 @@ suiteInProc "Internal: Evaluations":
     result = %*{"measurands": {}}
     for (id, time, nan) in ns:
       result["measurands"][id] = %*{"library": {"ns_median": time, "share_nan": nan}}
+
+
+  test "sorted terms compare each cell as multiset, so order drops out and every term counts":
+    let
+      table = %*{"E1,E2": [{"to": "E12", "neg": false}, {"to": "E1", "neg": true}]}
+      reordered = %*{"E1,E2": [{"to": "E1", "neg": true}, {"to": "E12", "neg": false}]}
+      cancelled = %*{"E1,E2": [{"to": "E12", "neg": false}, {"to": "E1", "neg": true},
+        {"to": "E3", "neg": false}, {"to": "E3", "neg": true}]}
+      doubled = %*{"E1,E2": [{"to": "E12", "neg": false}, {"to": "E12", "neg": false},
+        {"to": "E1", "neg": true}]}
+    check table != reordered  # JSON counts order
+    check termsSorted(table) == termsSorted(reordered)  # sorted does not
+    check termsSorted(cancelled) != termsSorted(table)  # cancelling pair is work, so counts
+    check termsSorted(doubled) != termsSorted(table)  # term twice counts twice
+    check termsSorted(%*{"E1": [{"to": "E1", "neg": true}]}) !=
+        termsSorted(%*{"E1": [{"to": "E1", "neg": false}]})  # sign counts
 
 
   test "evaluation measures 3D algebras, and all four only when thorough":
@@ -2779,6 +2811,32 @@ suiteInProc "Internal: Figures":
     check ("changed library, with " & code("pga.float_width=32")) in body  # define named
     check ("runs clean at rga4d</li>") in body  # claim naming none reads as before
     check ("runs clean on JS at rga4d</li>") in body  # backend named where claim names JS
+
+
+  test "proposal page says whether tables claim compares terms in order or sorted":
+    let
+      record = Proposal(number: 1, name: "p", directory: "proposals/01-p", title: "P",
+        claims: newJArray())
+      evaluation = %*{"algebras": {}, "claims": [
+        {"kind": "tables", "pairs": [["A", "A"]], "algebras": ["rga4d"], "passed": true,
+          "detail": []},
+        {"kind": "tables", "pairs": [["B", "B"]], "algebras": ["cga5d"], "terms": "sorted",
+          "passed": true, "detail": []}]}
+      body = bodyProposal(
+        record,
+        [record],
+        evaluation,
+        initTable[string, string](),
+        initTable[string, string](),
+        initTable[string, JsonNode](),
+        Spread(),
+        initTable[string, string](),
+        "bd6b23c590d7",
+        "",
+      )
+    check "1 tables equal pristine ones cell for cell at rga4d" in body  # in order by default
+    check "1 tables equal pristine ones cell for cell at cga5d, terms of each cell in any order" in
+      body
 
 
   test "proposal page embeds SVG figure names, with caption beneath":
@@ -3777,6 +3835,30 @@ suiteInProc "Internal: Proposal list":
 
 
 
+func countCrossingsByBlock(svg: string): Table[string, int] =
+  ## Count crossings of library map in each block whose frame spans them.
+  const mark_frame = "<rect class=\"block\""
+
+  # Read span and name of each block.
+  var
+    frames: seq[(float, float, string)]
+    at = svg.find(mark_frame)
+  while at >= 0:
+    let
+      tag = svg[at..svg.find('>', at)]
+      top = parseFloat(tag.split("y=\"")[1].split('"')[0])
+      height = parseFloat(tag.split("height=\"")[1].split('"')[0])
+      name_first = svg.find('>', svg.find("class=\"blockname\"", at)) + 1
+    frames.add (top, top + height, svg[name_first..<svg.find('<', name_first)])
+    at = svg.find(mark_frame, at + 1)
+
+  # Count each crossing in block that spans it.
+  for crossing in crossings(svg):
+    for (top, bottom, name) in frames:
+      if crossing.point[1] in top..bottom: result.mgetOrPut(name, 0).inc
+
+
+
 suiteInProc "Internal: Library map":
   const
     svg_fixture = "<rect class=\"block\" x=\"8\" y=\"0\" width=\"864\" height=\"300\"/>\n" &
@@ -3784,7 +3866,7 @@ suiteInProc "Internal: Library map":
       "<g data-table=\"CAYLEYS_W.base\"><rect class=\"fixed\" x=\"0\" y=\"20\"/>\n" &
       "  <text>w</text></g>\n" &
       "<g data-ids=\"wedge\"><rect class=\"fixed\" x=\"0\" y=\"40\"/><text>∧</text></g>\n" &
-      "<g class=\"faded\">\n<g data-ids=\"support\"><rect class=\"fixed\" x=\"0\" y=\"60\"/>\n" &
+      "<g>\n<g data-ids=\"support\"><rect class=\"fixed\" x=\"0\" y=\"60\"/>\n" &
       "  <text>∩</text></g>\n</g>\n" &
       "<g class=\"faded\">\n<g data-ids=\"distance\"><rect class=\"fixed\" x=\"0\" y=\"80\"/>\n" &
       "  <text>d</text><text>(a, b)</text></g>\n</g>\n" &
@@ -3795,12 +3877,25 @@ suiteInProc "Internal: Library map":
     operators = "macro defineOperator(symbols: string) = discard\n\ndefineOperator(\n" &
       "  symbols = \"∧\",\n  cayley = CAYLEYS_W.base,\n)\n"
       ## Stand in for library building wedge alone from table.
+    suites = "suite \"Chapter 4\":\n  test \"Equation 4.45\":\n\n    skip()\n    # TODO: x\n\n\n" &
+      "  test \"Equation 4.46\":\n    when IS_CONFORMAL: skip()\n    check true\n" &
+      "  test \"Equation 4.47\":\n    skip()  # algebra holds no motor\n" &
+      "  when IS_RIGID:\n    test \"Equation 4.48\":\n      skip()\n"
+      ## Stand in for library suite that skips one test after blank line and one with its reason,
+      ##   skips other under one metric alone, and holds test under `when` that skips it.
+    marked = svg_fixture & "<g class=\"route\" data-wrong=\"Equation 4.45\"><path " &
+      "class=\"edge\" d=\"M5 0L5 60\"/></g>\n"
+      ## Mark route library takes into composite box wrong at pin, by test that library skips.
   let
     catalogue = %*{"measurands": {"wedge": {"symbol": "∧", "alias": "wedge"},
       "support": {"symbol": "∩", "alias": "support"}}, "missing": {}}
       ## Stand in for catalogue holding wedge and support; distance it lacks.
     library = toLibrary(
       {PATH_CAYLEYS: cayleys, PATH_OPERATORS: operators}.toTable,
+      [catalogue],
+    )
+    skipping = toLibrary(
+      {PATH_CAYLEYS: cayleys, PATH_OPERATORS: operators, PATH_SUITES: suites}.toTable,
       [catalogue],
     )
 
@@ -3815,7 +3910,7 @@ suiteInProc "Internal: Library map":
     let boxes = boxes(svg_fixture)
     check boxes.mapIt(it.state(library)) == @[StateBox.Tabled, StateBox.Tabled,
         StateBox.Composed, StateBox.Missing, StateBox.Tabled]
-    check boxes.mapIt(it.is_faded) == @[false, false, true, true, false]  # wrapper read
+    check boxes.mapIt(it.is_faded) == @[false, false, false, true, false]  # missing alone faded
     check boxes[3].title == "d, (a, b)" and boxes[3].section == "Products"  # lines parted
     check boxes[4].is_input  # input holds no state of its own
     check checkMap(boxes, library, "m.svg").len == 0  # drawn as library holds it
@@ -3823,8 +3918,8 @@ suiteInProc "Internal: Library map":
 
   test "check names box drawn against its state, and table or operation no box stands for":
     let
-      drawn = svg_fixture.replace("<g class=\"faded\">\n<g data-ids=\"support\"",
-        "<g>\n<g data-ids=\"support\"")
+      drawn = svg_fixture.replace("<g>\n<g data-ids=\"support\"",
+        "<g class=\"faded\">\n<g data-ids=\"support\"")
       grown = toLibrary(
         {PATH_CAYLEYS: cayleys & "  CAYLEYS_X* = q\n", PATH_OPERATORS: operators &
           "defineOperator(\n  symbols = r\"∨\",\n  cayley = CAYLEYS_W.anti,\n)\n"}.toTable,
@@ -3832,9 +3927,401 @@ suiteInProc "Internal: Library map":
       )
       findings = checkMap(boxes(drawn), grown, "m.svg").mapIt(it.message)
     check findings.len == 3
-    check "Box `∩` is drawn solid, where library at pin holds it as composite" in findings[0]
+    check "Box `∩` is drawn faded, where library at pin holds it as composite" in findings[0]
     check findings[1].endsWith("got `∨`.")  # raw literal read, and no box stands for it
     check findings[2].endsWith("got `CAYLEYS_X`.")  # table no box or operator names
+
+
+  test "route marked wrong reads wrong while library skips its test, and check names stale mark":
+    check skipping.skipped == @["Equation 4.45", "Equation 4.47"]  # skip under metric is no skip
+    check routes(marked).mapIt(it.wrong) == @["Equation 4.45"]
+    check boxes(marked)[2].state(skipping) == StateBox.Composed  # box keeps state library holds
+    check checkWrong(marked, skipping, "m.svg").len == 0
+    let findings = checkWrong(marked, library, "m.svg").mapIt(it.message)
+    check findings.len == 1
+    check findings[0].startsWith("Route is marked wrong at pin by test that library holds")
+    check findings[0].endsWith("got `Equation 4.45`.")
+    let stray = checkWrong(marked.replace("<g data-ids=\"support\"",
+        "<g data-ids=\"support\" data-wrong=\"Equation 4.47\""), skipping, "m.svg")
+    checkpoint stray.mapIt(it.message).join("\n")
+    check stray.len == 1  # mark on box draws and counts nothing
+    check stray[0].message.startsWith("Mark wrong at pin stands on no route, so nothing reads it")
+    check stray[0].message.endsWith("got `Equation 4.47`.")
+    check stray[0].line == 7
+    let sample = "<g class=\"legend\"><g class=\"route\" data-wrong=\"\"><path class=\"edge\" " &
+      "d=\"M0 0L9 0\"/></g></g>\n"
+    check checkWrong(sample & marked, skipping, "m.svg").len == 0  # legend sample is no mark
+
+
+  test "route wrong at pin is one library takes, and its box takes one route library intends":
+    const map = "<g data-ids=\"norm_radius\"><rect class=\"anti\" x=\"0\" y=\"100\" " &
+      "width=\"50\" height=\"20\"/><text>‖𝐮‖⊘</text></g>\n" &
+      "<g class=\"route\" data-wrong=\"Equation 4.45\"><path class=\"edge\" " &
+      "d=\"M10 0L10 100\"/></g>\n" &
+      "<g class=\"route intended\"><path class=\"edge\" d=\"M40 0L40 100\"/></g>\n"
+      ## Hold box library takes wrong route into, and route library intends beside it.
+    check checkRoutes(map, "", "m.svg").len == 0
+    let lacking = checkRoutes(map.replace("route intended", "route faded"), "", "m.svg")
+    checkpoint lacking.mapIt(it.message).join("\n")
+    check lacking.len == 1
+    check lacking[0].message.startsWith("Box whose route is wrong at pin takes 0 routes library " &
+        "intends")
+    let doubled = checkRoutes(map & "<g class=\"route intended\"><path class=\"edge\" " &
+        "d=\"M30 0L30 100\"/></g>\n", "", "m.svg")
+    checkpoint doubled.mapIt(it.message).join("\n")
+    check doubled.len == 1
+    check doubled[0].message.startsWith("Box whose route is wrong at pin takes 2 routes library " &
+        "intends")
+    let misplaced = checkRoutes(map.replace("<g class=\"route\" data-wrong",
+        "<g class=\"route intended\" data-wrong"), "", "m.svg")
+    checkpoint misplaced.mapIt(it.message).join("\n")
+    check misplaced.len == 2
+    check misplaced[0].message.startsWith("Route marked wrong at pin is no route library takes")
+    check misplaced[1].message.startsWith("Box library holds takes route library intends")
+
+
+  test "page draws route wrong at pin as library takes it, and counts it":
+    let body = bodyCompletion(marked, skipping, "bd6b23c590d7", "")
+    check "<dt>0</dt><dd>routes wrong at pin</dd>" in bodyCompletion(marked, library,
+        "bd6b23c590d7", "")  # stale mark counts no route
+    check "<g class=\"route\" data-wrong=\"Equation 4.45\">" in body  # route kept as drawn
+    check "<g data-ids=\"support\" data-state=\"composite\">" in body  # box keeps its state
+    check "<dt>1</dt><dd>routes wrong at pin</dd>" in body
+    check "boxes wrong at pin" notin body
+
+
+  test "head of each line says which routes take it, and route shares line by its id":
+    const map = "<g data-ids=\"wedge\"><rect class=\"fixed\" x=\"0\" y=\"100\" width=\"80\" " &
+      "height=\"20\"/><text>∧</text></g>\n" &
+      "<rect class=\"cell fixed\" x=\"0\" y=\"-25\" width=\"20\" height=\"22\"/><text>★</text>" &
+      "<rect class=\"cell anti\" x=\"25\" y=\"-25\" width=\"20\" height=\"22\"/><text>☆</text>" &
+      "<rect class=\"cell fixed\" x=\"50\" y=\"-25\" width=\"20\" height=\"22\"/><text>∘</text>\n" &
+      "<g class=\"route\"><path class=\"edge\" id=\"map-line-wedge\" d=\"M10 0L10 100\" " &
+      "marker-end=\"url(#map-arrow-half)\"/>\n<path class=\"edge\" d=\"M35 0L35 100\" " &
+      "marker-end=\"url(#map-arrow)\"/></g>\n" &
+      "<g class=\"route tested\" data-test=\"t\" data-shares=\"map-line-wedge\"><path " &
+      "class=\"edge\" d=\"M60 0L60 100\" marker-end=\"url(#map-arrow-open)\"/></g>\n"
+      ## Hold box that route library takes and tested route reach, sharing line from one cell.
+    let routes = routes(map)
+    check routes[1].starts == @[(60.0, 0.0), (10.0, 0.0)]  # own line, then line it shares
+    check routes[1].ends == @[(60.0, 100.0), (10.0, 100.0)]
+    check routes[1].shares == @["map-line-wedge"] and routes[0].shares.len == 0
+    check checkHeads(map, "m.svg").len == 0  # filled, half and hollow as routes give
+    let filled = checkHeads(map.replace("url(#map-arrow-half)", "url(#map-arrow)"), "m.svg")
+    check filled.len == 1
+    check filled[0].message.startsWith("Line takes head that its routes do not give")
+    check filled[0].message.endsWith("draw `url(#map-arrow-half)`; got `url(#map-arrow)`.")
+    let solid = checkHeads(map.replace("url(#map-arrow-open)", "url(#map-arrow)"), "m.svg")
+    check solid.len == 1  # line of other route alone is hollow
+    check solid[0].message.endsWith("draw `url(#map-arrow-open)`; got `url(#map-arrow)`.")
+    let main = map.replace("route tested\" data-test=\"t\"", "route intended")
+      ## Hold route library intends in place of tested route, as main path not yet built.
+    check checkHeads(main, "m.svg").mapIt(it.message.split("; ")[1]) == @["draw `url(#map-arrow)`"]
+    check checkHeads(main.replace("url(#map-arrow-open)", "url(#map-arrow)"), "m.svg").len == 0
+    let unshared = checkHeads(map.replace(" data-shares=\"map-line-wedge\"", ""), "m.svg")
+    check unshared.len == 1  # half head on line one route alone takes
+    check unshared[0].message.endsWith("draw `url(#map-arrow)`; got `url(#map-arrow-half)`.")
+    let lost = checkHeads(map.replace("data-shares=\"map-line-wedge\"",
+        "data-shares=\"map-line-other\""), "m.svg")
+    checkpoint lost.mapIt(it.message).join("\n")
+    check lost.len == 2  # id names no line, and half head is no longer shared
+    check lost[0].message.startsWith("Route shares line that map lacks")
+    check lost[0].message.endsWith("got `map-line-other`.")
+    let twice = checkHeads(map.replace("url(#map-arrow-half)", "url(#map-arrow)").replace(
+        " data-shares=\"map-line-wedge\"><path ", "><path class=\"edge\" d=\"M12 0L12 100\" " &
+        "marker-end=\"url(#map-arrow-open)\"/><path "), "m.svg")
+    checkpoint twice.mapIt(it.message).join("\n")
+    check twice.len == 1  # tested route draws line route library takes draws already
+    check twice[0].message.startsWith("Two routes draw line from one cell into one box")
+    check twice[0].message.endsWith("got `★` into `∧`.")
+    let wrong = checkHeads(map.replace("<g class=\"route\">",
+        "<g class=\"route\" data-wrong=\"Equation 4.45\">"), "m.svg")
+    check wrong.mapIt(it.message.split("; ")[1]) == @["draw `url(#map-arrow-half-fail)`",
+        "draw `url(#map-arrow-fail)`"]  # red head on each line of route wrong at pin
+    let borrowed = checkHeads(map.replace(" id=\"map-line-wedge\"", "").replace(
+        "<g class=\"route\">", "<g class=\"route\" data-shares=\"map-line-tested\">").replace(
+        "d=\"M60 0L60 100\"", "id=\"map-line-tested\" d=\"M60 0L60 100\""), "m.svg")
+    checkpoint borrowed.mapIt(it.message).join("\n")
+    check borrowed.anyIt(it.message.startsWith("Route library takes shares line that other " &
+        "route draws"))
+    let itself = checkHeads(map.replace(" data-shares=\"map-line-wedge\"><path ", "><path ")
+        .replace("<g class=\"route\">", "<g class=\"route\" data-shares=\"map-line-wedge\">"),
+        "m.svg")
+    checkpoint itself.mapIt(it.message).join("\n")
+    check itself.len == 2  # route shares its own line, so half head stands where one route takes
+    check itself[0].message == "Route shares its own line; drop id; got `map-line-wedge`."
+    check itself[1].message.endsWith("draw `url(#map-arrow)`; got `url(#map-arrow-half)`.")
+    let elsewhere = checkHeads(map.replace("d=\"M60 0L60 100\"", "d=\"M210 0L210 100\"") &
+        "<g data-ids=\"dot\"><rect class=\"fixed\" x=\"200\" y=\"100\" width=\"80\" " &
+        "height=\"20\"/><text>∙</text></g>\n", "m.svg")
+    checkpoint elsewhere.mapIt(it.message).join("\n")
+    check elsewhere.len == 1  # tested route into ∙ shares line into ∧
+    check elsewhere[0].message == "Route shares line that ends on other box; share line into " &
+        "its own box alone, or drop id; got `map-line-wedge`."
+    let marked = checkHeads(map.replace("data-test=\"t\"", "data-test=\"t\" data-wrong=\"Eq\""),
+        "m.svg")
+    check marked.len == 0  # mark off route library takes is for `checkRoutes`, and head stays
+    let early = checkHeads(map.replace("<rect class=\"fixed\" x=\"0\"",
+        "<rect class=\"fixed\" id=\"map-line-wedge\" x=\"0\""), "m.svg")
+    check early.len == 0  # id on box before line, and share still finds line
+    let boxed = checkHeads(map.replace(" id=\"map-line-wedge\"", "").replace(
+        "<rect class=\"fixed\" x=\"0\"", "<rect class=\"fixed\" id=\"map-line-wedge\" x=\"0\""),
+        "m.svg")
+    check boxed.len == 2 and boxed[0].message.startsWith("Route shares line that map lacks")
+    let repeated = checkHeads(map.replace("data-shares=\"map-line-wedge\"",
+        "data-shares=\"map-line-wedge map-line-wedge\""), "m.svg")
+    check repeated.mapIt(it.message) == @["Route shares one line twice; drop second id; got " &
+        "`map-line-wedge`."]
+
+
+  test "route of each kind is read and counted, and map that meets goal passes check":
+    const
+      map = "<g class=\"legend\"><path class=\"edge\" d=\"M0 0L9 0\"/><g class=\"faded\">" &
+        "<rect class=\"fixed\" x=\"0\" y=\"0\" width=\"9\" height=\"9\"/></g></g>\n" &
+        "<rect class=\"cell fixed\" x=\"100\" y=\"-25\" width=\"50\" height=\"22\"/>" &
+        "<text>★</text><g class=\"faded\"><rect class=\"cell anti\" x=\"200\" y=\"-25\" " &
+        "width=\"50\" height=\"22\"/><text>☆</text></g>\n" &
+        "<g data-ids=\"wedge\"><rect class=\"fixed\" x=\"0\" y=\"100\" width=\"50\" " &
+        "height=\"20\"/><text>∧</text></g>\n<g data-ids=\"dot\"><rect class=\"fixed\" " &
+        "x=\"100\" y=\"100\" width=\"50\" height=\"20\"/><text>∙</text></g>\n" &
+        "<g class=\"faded\">\n<g data-ids=\"distance\"><rect class=\"fixed\" x=\"200\" " &
+        "y=\"100\" width=\"50\" height=\"20\"/><text>d</text></g>\n</g>\n" &
+        "<g class=\"route\"><path class=\"edge\" d=\"M25 0L25 100\"/></g>\n" &
+        "<g class=\"route\"><path class=\"edge\" d=\"M110 0L110 100\"/>\n" &
+        "<path class=\"edge\" d=\"M140 0L140 50L140 100\"/></g>\n" &
+        "<g class=\"route tested\" data-test=\"dot by metric\">\n" &
+        "<path class=\"edge\" d=\"M120 0L120 100\"/></g>\n" &
+        "<g class=\"route faded\"><path class=\"edge\" d=\"M130 0L130 100\"/></g>\n" &
+        "<g class=\"route intended\"><path class=\"edge\" d=\"M225 0L225 100\"/></g>\n"
+        ## Hold legend, two cells, two boxes and one box library lacks; route of three kinds into
+        ##   dot, and route library intends into box it lacks.
+      suite = "suite \"Internal: Routes\":\n  test \"dot by metric\":\n    check true\n"
+        ## Hold suite with test of tested route.
+    let
+      frames = frames(map)
+      routes = routes(map)
+    check frames.mapIt(it.title) == @["∧", "∙", "d"]  # legend skipped
+    check frames.mapIt(it.is_faded) == @[false, false, true]
+    check routes.mapIt(it.kind) == @[KindRoute.Taken, KindRoute.Taken, KindRoute.Tested,
+        KindRoute.Faded, KindRoute.Intended]
+    check routes[1].ends == @[(110.0, 100.0), (140.0, 100.0)]  # last point of each line
+    check routes[1].starts == @[(110.0, 0.0), (140.0, 0.0)]  # first point of each line
+    check frames(map, kind = KindFrame.Cell).mapIt((it.title, it.is_faded)) == @[("★", false),
+        ("☆", true)]
+    check routes[2].test == "dot by metric" and routes[2].row == 11
+    check countRoutes(map) == [KindRoute.Taken: 2, KindRoute.Tested: 1, KindRoute.Intended: 1,
+        KindRoute.Faded: 1]
+    check linesStray(map).len == 0  # legend sample is no route
+    check checkRoutes(map, suite, "m.svg").len == 0  # one solid route into each box
+
+
+  test "check names each break of goal: line, box, route, test and cell":
+    const
+      map = "<g data-ids=\"wedge\"><rect class=\"fixed\" x=\"0\" y=\"100\" width=\"50\" " &
+        "height=\"20\"/><text>∧</text></g>\n<g class=\"faded\">\n<g data-ids=\"distance\">" &
+        "<rect class=\"fixed\" x=\"200\" y=\"100\" width=\"50\" height=\"20\"/>" &
+        "<text>d</text></g>\n</g>\n" &
+        "<g class=\"route\"><path class=\"edge\" d=\"M25 0L25 100\"/></g>\n" &
+        "<g class=\"route\"><path class=\"edge\" d=\"M30 0L30 100\"/></g>\n" &
+        "<g class=\"route\"><path class=\"edge\" d=\"M225 0L225 100\"/></g>\n" &
+        "<g class=\"route faded\"><path class=\"edge\" d=\"M400 0L400 50\"/></g>\n" &
+        "<g class=\"route faded\"><path class=\"edge\" d=\"M35 0L35 100\"/>\n" &
+        "<path class=\"edge\" d=\"M230 0L230 100\"/></g>\n" &
+        "<g class=\"route tested\" data-test=\"gone\">\n" &
+        "<path class=\"edge\" d=\"M40 0L40 100\"/></g>\n" &
+        "<path class=\"edge\" d=\"M45 0L45 100\"/>\n" &
+        "<g class=\"faded\"><rect class=\"cell fixed\" x=\"20\" y=\"-25\" width=\"30\" " &
+        "height=\"22\"/><text>∧</text></g>\n<rect class=\"cell anti\" x=\"500\" " &
+        "y=\"-25\" width=\"20\" height=\"22\"/><text>☆</text>\n"
+        ## Map breaking each rule once.
+    let findings = checkRoutes(map, "", "m.svg")
+    checkpoint findings.mapIt(it.message).join("\n")
+    check findings.len == 8
+    check findings[0].line == 13 and findings[0].message.startsWith("Line stands in no route")
+    check findings[1].message.endsWith("ends on no box; got `400.0 50.0`.")
+    check findings[2].message.endsWith("got `∧`, `d`.")  # route on two boxes
+    check findings[3].message.endsWith("names no test of suite; add test, or draw route " &
+        "faded; got `gone`.")
+    check findings[4].message.startsWith("Box takes 2 routes library takes")  # second route
+    check findings[5].message.startsWith("Box library lacks takes route library takes")
+    check findings[6].message.endsWith("routes leaving it are not all faded; got `∧`.")
+    check findings[7].message.startsWith("Cell feeds no line")
+
+
+  test "route library intends goes into box it lacks alone, one to each, and no test reaches it":
+    const
+      map = "<g data-ids=\"wedge\"><rect class=\"fixed\" x=\"0\" y=\"100\" width=\"50\" " &
+        "height=\"20\"/><text>∧</text></g>\n<g class=\"faded\">\n<g data-ids=\"distance\">" &
+        "<rect class=\"fixed\" x=\"200\" y=\"100\" width=\"50\" height=\"20\"/>" &
+        "<text>d</text></g>\n</g>\n<g class=\"faded\">\n<g data-ids=\"angle\">" &
+        "<rect class=\"fixed\" x=\"300\" y=\"100\" width=\"50\" height=\"20\"/>" &
+        "<text>φ</text></g>\n</g>\n<g class=\"faded\">\n<g data-ids=\"norm_center\">" &
+        "<rect class=\"fixed\" x=\"400\" y=\"100\" width=\"50\" height=\"20\"/>" &
+        "<text>⊙</text></g>\n</g>\n" &
+        "<g class=\"route\"><path class=\"edge\" d=\"M25 0L25 100\"/></g>\n" &
+        "<g class=\"route intended\"><path class=\"edge\" d=\"M30 0L30 100\"/></g>\n" &
+        "<g class=\"route intended\"><path class=\"edge\" d=\"M210 0L210 100\"/></g>\n" &
+        "<g class=\"route intended\"><path class=\"edge\" d=\"M220 0L220 100\"/></g>\n" &
+        "<g class=\"route tested\" data-test=\"t\">\n" &
+        "<path class=\"edge\" d=\"M325 0L325 100\"/></g>\n"
+        ## Box library holds with route it intends, box it lacks with two, with test, with none.
+      suite = "suite \"Internal: Routes\":\n  test \"t\":\n    check true\n"
+        ## Hold suite with test of tested route.
+    let findings = checkRoutes(map, suite, "m.svg")
+    checkpoint findings.mapIt(it.message).join("\n")
+    check findings.len == 5
+    check findings[0].message.startsWith("Route that test builds ends on box library lacks")
+    check findings[1].message.endsWith("draw it solid or dashed; got `∧`.")  # opaque box
+    check findings[2].message.startsWith("Box library lacks takes 2 routes library intends")
+    check findings[3].message.startsWith("Box library lacks takes 0 routes library intends")
+    check findings[4].message.endsWith("takes 0 routes library intends, where it takes one; " &
+        "got `⊙`.")  # box no line reaches
+
+
+  test "crossing is read with its hop and room, and map that spaces crossings passes check":
+    const map = "<g class=\"legend\"><path class=\"edge\" d=\"M50 0L50 300\"/></g>\n" &
+      "<path class=\"edge\" d=\"M0 100L300 100\"/>\n" &
+      "<path class=\"hop\" d=\"M100 95L100 105\"/>\n" &
+      "<path class=\"edge\" d=\"M100 0L100 200\"/>\n" &
+      "<path class=\"hop\" d=\"M200 95L200 105\"/>\n" &
+      "<path class=\"edge\" d=\"M200 0L200 50L200 200\"/>\n"
+      ## Hold legend sample, and line under two lines that pass over it, each with its hop.
+    let crossings = crossings(map)
+    check crossings.mapIt(it.point) == @[(100.0, 100.0), (200.0, 100.0)]  # legend skipped
+    check crossings.allIt(it.has_hop)
+    check crossings.mapIt(it.distance_elbow) == @[100.0, 50.0]  # inner point of line is elbow
+    check crossings.mapIt(it.distance_crossing) == @[some(100.0), some(100.0)]
+    check crossings("<path class=\"edge\" d=\"M0 100L300 100\"/>\n<path class=\"edge\" " &
+        "d=\"M100 0L100 200\"/>\n")[0].distance_crossing.isNone  # crossing alone
+    check crossings.mapIt(it.row) == @[4, 6]  # line over
+    check checkCrossings(map, "m.svg").len == 0
+    check "<dt>2</dt><dd>places where lines cross</dd>" in bodyCompletion(map, library,
+        "bd6b23c590d7", "")  # page counts both
+
+
+  test "check names each fault of lines: hop, elbow, other crossing, stray hop, overlap and axis":
+    const map = "<path class=\"edge\" d=\"M0 100L400 100\"/>\n" &
+      "<path class=\"hop\" d=\"M30 95L30 105\"/>\n" &
+      "<path class=\"edge\" d=\"M30 0L30 200\"/>\n" &
+      "<path class=\"edge\" d=\"M200 0L200 200\"/>\n" &
+      "<path class=\"hop\" d=\"M200 95L200 105\"/>\n" &
+      "<path class=\"hop\" d=\"M300 95L300 105\"/>\n" &
+      "<path class=\"edge\" d=\"M300 0L300 200\"/>\n" &
+      "<path class=\"hop\" d=\"M340 95L340 105\"/>\n" &
+      "<path class=\"edge\" d=\"M340 0L340 200\"/>\n" &
+      "<path class=\"hop\" d=\"M500 495L500 505\"/>\n" &
+      "<path class=\"edge\" d=\"M600 0L600 100\"/>\n" &
+      "<path class=\"edge\" d=\"M600 50L600 150L700 150\"/>\n" &
+      "<path class=\"hop\" d=\"M300 695L300 705\"/>\n" &
+      "<path class=\"edge\" d=\"M0 700L400 700\"/>\n" &
+      "<path class=\"hop\" d=\"M95 700L105 700\"/>\n" &
+      "<path class=\"edge\" d=\"M100 600L100 800\"/>\n" &
+      "<path class=\"edge\" d=\"M300 600L300 800\"/>\n" &
+      "<path class=\"edge\" d=\"M0 900L100 900\"/>\n" &
+      "<path class=\"edge\" d=\"M50 900L150 900\"/>\n" &
+      "<path class=\"edge\" d=\"M500 600L600 700\"/>\n" &
+      "<path class=\"hop\" d=\"M700 700\"/>\n"
+      ## Hold line under four lines over: one near its end, one whose hop follows it, two close
+      ##   together; then hop on no crossing, and two lines along one another. Second line under
+      ##   two lines over: one whose hop runs along line under, one whose hop comes before line
+      ##   under. Then two horizontal lines along one another, line off axis, and hop of one point.
+    let findings = checkCrossings(map, "m.svg")
+    checkpoint findings.mapIt(it.message).join("\n")
+    check findings.len == 11
+    check findings[0].line == 3 and findings[0].message.startsWith("Lines cross 30.0 from " &
+        "elbow or end, under 40.0")
+    check findings[1].line == 4 and findings[1].message.startsWith("Lines cross with no hop")
+    check findings[2].line == 7 and findings[2].message.startsWith("Lines cross 40.0 from " &
+        "other crossing, under 60.0")
+    check findings[3].line == 9  # both crossings of close pair
+    check findings[4].line == 16 and findings[4].message.startsWith("Lines cross with no hop")
+    check findings[5].line == 17 and findings[5].message.startsWith("Lines cross with no hop")
+    check findings[6].line == 10 and findings[6].message.endsWith("got `500.0 500.0`.")
+    check findings[7].line == 21 and findings[7].message.startsWith("Hop holds fewer than two")
+    check findings[8].line == 12 and findings[8].message.startsWith("Two lines run along")
+    check findings[9].line == 19 and findings[9].message.endsWith("got `50.0 900.0`.")
+    check findings[10].line == 20 and findings[10].message.startsWith("Line runs off axis")
+
+
+  test "route is read with its formulas, and check names route with no equation and stray one":
+    const map = "<g class=\"legend\"><g class=\"route\"><path class=\"edge\" d=\"M0 0L9 0\"/>" &
+      "</g><text class=\"lab\">sample</text></g>\n" &
+      "<g class=\"route\"><path class=\"edge\" d=\"M25 0L25 100\"/>\n" &
+      "<text class=\"lab\" x=\"0\" y=\"0\">𝐚 ∨ 𝐛 = <tspan>𝐮</tspan></text>\n" &
+      "<text class=\"code edgecode lab\">constructAnti</text></g>\n" &
+      "<g class=\"route\"><path class=\"edge\" d=\"M30 0L30 100\"/>\n" &
+      "<text class=\"lab\">with 𝐛★ for 𝐛</text>\n" &
+      "<text class=\"code edgecode lab\">applyMap</text></g>\n" &
+      "<g class=\"route intended\"><path class=\"edge\" d=\"M35 0L35 100\"/></g>\n" &
+      "<text class=\"lab\">𝐞ᵒ = 𝐞ₙ</text>\n" &
+      "<g class=\"route\"><path class=\"edge\" d=\"M40 0L40 100\"/>\n" &
+      "<text class=\"code edgecode lab\">x = y</text></g>\n"
+      ## Hold legend sample, route with equation, route with phrase, route with no text, formula
+      ##   outside every route, and route whose `=` stands in its builder alone.
+    let
+      routes = routes(map)
+      findings = checkEquations(map, "m.svg")
+    check routes.mapIt(it.formulas) == @[@["𝐚 ∨ 𝐛 = 𝐮"], @["with 𝐛★ for 𝐛"],
+        newSeq[string](), newSeq[string]()]  # legend skipped, builder no formula
+    checkpoint findings.mapIt(it.message).join("\n")
+    check findings.len == 4
+    check findings[0].line == 5 and findings[0].message.endsWith("got `with 𝐛★ for 𝐛`.")
+    check findings[1].line == 8 and findings[1].message.endsWith("got ``.")  # no text at all
+    check findings[2].line == 10 and findings[2].message.startsWith("Route carries no equation")
+    check findings[3].line == 9 and findings[3].message.endsWith("got `𝐞ᵒ = 𝐞ₙ`.")  # stray
+
+
+  test "label left open is named, and reading of labels goes on at next text":
+    const map = "<text class=\"lab\">𝐜 = 𝐝\n" &
+      "<g class=\"route\"><path class=\"edge\" d=\"M25 0L25 100\"/>\n" &
+      "<text class=\"lab\">𝐚 = 𝐛</text></g>\n"
+      ## Hold label left open, then route whose formula closes.
+    let findings = checkEquations(map, "m.svg")
+    checkpoint findings.mapIt(it.message).join("\n")
+    check findings.len == 1
+    check findings[0].line == 1 and findings[0].message.startsWith("Label never closes")
+    check findings[0].message.endsWith("got `𝐜 = 𝐝`.")
+    check routes(map).mapIt(it.formulas) == @[@["𝐚 = 𝐛"]]  # open label joins no route
+
+
+  test "box holds notation, and check names box that holds name, alone or beside symbols":
+    const map = "<g data-ids=\"angle\"><rect class=\"fixed\" y=\"0\"/>\n" &
+      "<text class=\"title\">cos φ(𝐚, 𝐛)</text></g>\n" &
+      "<g data-ids=\"project_central\"><rect class=\"fixed\" y=\"40\"/>\n" &
+      "<text class=\"title\">central projection</text></g>\n" &
+      "<g data-ids=\"project_orthogonal\"><rect class=\"fixed\" y=\"80\"/>\n" &
+      "<text class=\"title\">∨∧☆</text></g>\n" &
+      "<g data-ids=\"project_central_anti\"><rect class=\"anti\" y=\"120\"/>\n" &
+      "<text class=\"title\">anti-projection 2</text></g>\n" &
+      "<g data-ids=\"project_orthogonal_anti\"><rect class=\"anti\" y=\"160\"/>\n" &
+      "<text class=\"title\">∧∨ projeção</text></g>\n" &
+      "<g data-ids=\"transform_motor\"><rect class=\"fixed\" y=\"200\"/>\n" &
+      "<text class=\"title\">★∧∨</text></g>\n" &
+      "<g data-ids=\"scalar_sinh\"><rect class=\"fixed\" y=\"240\"/>\n" &
+      "<text class=\"title\">sinh⟑𝐮, cosh⟇𝐮</text></g>\n" &
+      "<g data-ids=\"norm_bulk\"><rect class=\"fixed\" y=\"280\"/>\n" &
+      "<text class=\"title\">norm 𝐮</text></g>\n"
+      ## Hold box of Lengyel's notation, as `cos φ(𝐚, 𝐛)`, with letters beside symbols, box that
+      ##   holds name alone, box that holds symbols of its formula in order, name with hyphen and
+      ##   digit, name of accented letters beside symbols, symbols out of order, functions of
+      ##   four letters in notation of book, and name of four letters outside book.
+    let findings = checkNotation(map, "m.svg")
+    checkpoint findings.mapIt(it.message).join("\n")
+    check findings.len == 4  # order of symbols is reading's, so `★∧∨` passes
+    check findings[0].line == 3 and findings[0].message.endsWith("got `central projection`.")
+    check findings[1].line == 7 and findings[1].message.endsWith("got `anti-projection 2`.")
+    check findings[2].line == 9 and findings[2].message.endsWith("got `∧∨ projeção`.")
+    check findings[3].line == 15 and findings[3].message.endsWith("got `norm 𝐮`.")  # not of book
+
+
+  test "each composite box holds symbols of its formula, in order":
+    skip()
+    # TODO: Derive symbol of composite box from operators of formula on its line.
+    #   Approach: strip operands from right side of formula, then spell each operator as library
+    #     does, as `˜` under bold letter to `~∘` and `−` to `-`, and compare with title of box.
+    #   Benefit: check holds whole ruling, where `checkNotation` holds names alone.
+    #   Cost: map draws tilde and bar as decoration of letter, so reading needs their position.
+    #   Evidence needed: six boxes of map, and box of each symbol out of order in fixture.
 
 
   test "page writes state on each box, and counts boxes by state":
@@ -3843,6 +4330,8 @@ suiteInProc "Internal: Library map":
     check "<g data-ids=\"support\" data-state=\"composite\">" in body
     check "<dt>2/4</dt>" in body  # input not counted
     check "as <a href=\"https://x/p01\">P01</a> lays them out" in body  # P01 linked
+    check "</dt><dd>routes the library intends</dd>" in body  # each kind of route counted
+    check "<dt>0</dt><dd>places where lines cross</dd>" in body  # crossings counted
     check "<td>Products</td><td>∩</td><td><code>∩</code></td><td><span class=\"chip " &
         "status\">from other operators</span></td>" in body  # row of composite box
 
@@ -3851,18 +4340,65 @@ suiteInProc "Internal: Library map":
     const
       svg = staticRead("../pages/derivation-map.svg")
       sources = [staticRead(LIBRARY & "/" & PATH_CAYLEYS),
-        staticRead(LIBRARY & "/" & PATH_OPERATORS)]
+        staticRead(LIBRARY & "/" & PATH_OPERATORS), staticRead(LIBRARY & "/" & PATH_SUITES)]
       catalogues = [staticRead("../baseline/static_rga4d.json"),
         staticRead("../baseline/static_cga5d.json"), staticRead("../baseline/static_rga3d.json"),
         staticRead("../baseline/static_cga4d.json")]
     let
       pinned = toLibrary(
-        {PATH_CAYLEYS: sources[0], PATH_OPERATORS: sources[1]}.toTable,
+        {PATH_CAYLEYS: sources[0], PATH_OPERATORS: sources[1], PATH_SUITES: sources[2]}.toTable,
         catalogues.mapIt(parseJson(it)),
       )
       findings = checkMap(boxes(svg), pinned, "pages/derivation-map.svg")
     checkpoint findings.mapIt(it.message).join("\n")
     check findings.len == 0  # map lags no table, and fades each box as library builds it
+    check checkWrong(svg, pinned, "pages/derivation-map.svg").len == 0  # mark names skipped test
+    # Float root of square reads wrong, since library suite skips Equation 4.45.
+    check routes(svg).filterIt(it.wrong.len > 0).mapIt(it.formulas) == @[@["‖𝐮‖⊘ = √‖𝐮‖⊘²"]]
+    check boxes(svg).filterIt(it.ids == @["norm_radius"]).mapIt(it.state(pinned)) ==
+        @[StateBox.Composed]  # box keeps state library holds
+    check boxes(svg).filterIt(it.section == "Homogeneous scalars").len == 13  # ε² and twelve
+
+
+  test "library map holds one route library takes into each box, and each test of P01":
+    const
+      svg = staticRead("../pages/derivation-map.svg")
+      change = staticRead("../proposals/01-cayley-derivation/change.md")
+    let findings = checkRoutes(svg, change, "pages/derivation-map.svg")
+    checkpoint findings.mapIt(it.message).join("\n")
+    check findings.len == 0  # each line in route, and no dashed route outlives its test
+    let heads = checkHeads(svg, "pages/derivation-map.svg")
+    checkpoint heads.mapIt(it.message).join("\n")
+    check heads.len == 0  # each head as routes give, and each line two routes take drawn once
+    check routes(svg).filterIt(it.shares.len > 0).mapIt(it.formulas[0]) == @[
+        "𝐚 ⩔ₖ 𝐛 = Σ (𝐜̱ ∧ 𝐚) ∨ (𝐛 ∧ 𝐜☆)", "‖𝐮‖⊘ = ⟇√‖𝐮‖⊘²", "𝐮⊞ = (𝐮☆)⊟"]
+      # line into ⩔ₖ, ‖𝐮‖⊘ and ⊞, each drawn once in route library takes
+    check routes(svg).mapIt(it.starts.len - it.shares.len).foldl(a + b) == 141  # lines drawn
+
+
+  test "library map crosses at hops alone, apart from elbows and other crossings, fewest found":
+    const svg = staticRead("../pages/derivation-map.svg")
+    let findings = checkCrossings(svg, "pages/derivation-map.svg")
+    checkpoint findings.mapIt(it.message).join("\n")
+    check findings.len == 0
+    check countCrossingsByBlock(svg) == {"Transitional products": 2, "Interior products": 3,
+      "Homogeneous scalars": 1, "Properties": 2, "Conformal properties": 2}.toTable
+      # fewest found in each block, and none in other blocks; PROVENANCE.md, Derivation map
+    check crossings(svg).len == 10  # sum of blocks, so none in gap between blocks
+
+
+  test "each route of library map carries its equation, inside its group":
+    const svg = staticRead("../pages/derivation-map.svg")
+    let findings = checkEquations(svg, "pages/derivation-map.svg")
+    checkpoint findings.mapIt(it.message).join("\n")
+    check findings.len == 0
+
+
+  test "each box of library map holds notation, and no name":
+    const svg = staticRead("../pages/derivation-map.svg")
+    let findings = checkNotation(svg, "pages/derivation-map.svg")
+    checkpoint findings.mapIt(it.message).join("\n")
+    check findings.len == 0  # composite takes symbols of its formula in order, as library does
 
 
 

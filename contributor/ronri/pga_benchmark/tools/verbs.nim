@@ -96,6 +96,9 @@ const  # Name directories, paths, entries, flags and titles every verb reads.
   PATH_MAP = "pages" / "derivation-map.svg"
     ## Locate library map of Progress page, laid out by hand; its boxes name what they stand
     ##   for (`completion.nim`).
+  PATH_ROUTES = DIRECTORY_PROPOSALS / "01-cayley-derivation" / "change.md"
+    ## Locate change of P01, whose suite builds each route that map draws dashed
+    ##   (`completion.nim`).
   PATH_PUBLICATIONS = "pages" / "published.json"
     ## Locate publications: page name to URL and digest at its last publish.
   PATH_README = "README.md"  ## Locate file that must name every published URL.
@@ -1047,7 +1050,16 @@ proc pinnedChecked(pin: string, built: OrderedTable[string, string]): seq[Findin
   for (name, _, _) in CONFIGS:
     let path = BASELINE / "static_" & name & ".json"
     if fileExists(path): catalogues.add readDocument(path)
-  result.add checkMap(boxes(readFile(PATH_MAP)), toLibrary(files, catalogues), PATH_MAP)
+  let
+    svg = readFile(PATH_MAP)
+    library = toLibrary(files, catalogues)
+  result.add checkMap(boxes(svg), library, PATH_MAP)
+  result.add checkWrong(svg, library, PATH_MAP)
+  result.add checkRoutes(svg, readFile(PATH_ROUTES), PATH_MAP)
+  result.add checkHeads(svg, PATH_MAP)
+  result.add checkCrossings(svg, PATH_MAP)
+  result.add checkEquations(svg, PATH_MAP)
+  result.add checkNotation(svg, PATH_MAP)
   var digests: Table[string, string]
   for name, page in built.pairs: digests[name] = digestPage(page)
   result.add checkPublished(digests, publications(), readFile(PATH_README), PATH_PUBLICATIONS)

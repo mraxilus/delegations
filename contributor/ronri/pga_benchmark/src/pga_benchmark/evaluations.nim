@@ -9,6 +9,8 @@
 ##       of machine lands on both alike, and ratio per measurand is median over runs;
 ##     - proposal claims: suites pass, tables equal pristine ones, programs run, counts hold,
 ##       and build of library alone costs no more than stated share of pristine build.
+##   Tables compare as JSON, terms in order, unless claim names sorted terms: table whose cells
+##     change only order of terms emits same terms, summed in another order, which claim may allow.
 ##   Result is one document in `evaluations/`, taken at pin and naming digest of edits it tried,
 ##     so `drive` refuses evaluation of another commit or of edits since changed (`head.nim`).
 ##   Each algebra names digest of C its two timed builds emitted. Restamped evaluation takes
@@ -342,6 +344,14 @@ func compareNan*(pristine, candidate: seq[JsonNode]): JsonNode =
       result[id] = %*[share_pristine.getFloat, share_changed.getFloat]
 
 
+func termsSorted*(table: JsonNode): JsonNode =
+  ## Sort terms in each cell of table `cells` reads, so cells compare as multisets of terms.
+  ##   Order of terms then counts for nothing; each term, its sign and its count still count.
+  result = newJObject()
+  for key, terms in table.pairs:
+    result[key] = %sorted(terms.elems.mapIt($it))
+
+
 func compileCost*(output: string): (float, float) =
   ## Read seconds and peak memory in MiB from compiler's success line; zeros where absent.
   for line in output.splitLines:
@@ -488,8 +498,12 @@ proc checkClaims(
           is_holding = false
           detail.add algebra.name & " did not build: " & (if why.len > 0: why[^1] else: "")
           continue
+        let should_sort = claim{"terms"}.getStr == "sorted"
         for i in 0..<pairs.len:
-          if before[i] != after[i]:
+          let is_equal =
+            if should_sort: termsSorted(before[i]) == termsSorted(after[i])
+            else: before[i] == after[i]
+          if not is_equal:
             is_holding = false
             detail.add algebra.name & " " & side_changed[i] & " differs"
     of "program":
