@@ -937,9 +937,10 @@ suite "Fixes":
     )  # two blank lines after imports, as X.2 asks, so fix writes nothing
     check held.written.len == 0
     check held.left.mapIt((it.line, it.brief)) == @[
-      (10, "entry block (V.10) stays for hand, since move into `proc main` is refused: " &
-        "`{.global.}` binds at module level alone; got `count`"),
-    ]  # V.10
+      (10, "entry block (V.10) stays for hand, since move into `proc main` is refused; got " &
+        "`count`; help: move the code that binds into `proc main` by hand, since `{.global.}` " &
+        "binds at module level alone"),
+    ]  # V.10, reason as help, in words knoller gives (#1138)
 
 
   test "case renames at every use across files, and entry block moves into `proc main`, in one run":
