@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-04 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 79afd43f889811e2 |
+| Rules   | e2355b7b5cf962d1 |
 | Ported  | 4ca6b64840e3f481 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
