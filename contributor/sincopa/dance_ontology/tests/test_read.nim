@@ -44,7 +44,7 @@ func nearestOn(line: array[7, Vector], point: Vector): tuple[offset, z: float] =
   ## Measure how far `point` lies off polyline in plan, and how high polyline is there.
   ##   Rebuilt here rather than borrowed from reader, which keeps its own copy
   ##     private: borrowing it would check reader against itself (Article II.9).
-  result = (1e9, 0.0)
+  result = (Inf, 0.0)  # No segment found yet, and every offset nearer than none.
   for i in 0..<6:
     let
       a = line[i]

@@ -506,7 +506,7 @@ func sharpestIn*(points: seq[Point]): Degrees =
     result = max(result, abs(fromRadians(arctan2(cross, dot))))
 
 
-func crestReach*(points: seq[Point]): tuple[at, offset: float] =
+func crestReach*(points: seq[Point]): Option[tuple[at, offset: float]] =
   ## Say where drawn reach stands furthest off its own chord, and how far
   ##   (rule 24).
   ##   `at` is fraction of chord that happens at, `offset` is how far off it
@@ -515,8 +515,7 @@ func crestReach*(points: seq[Point]): tuple[at, offset: float] =
   ##     where turning has put it, which is shape reader sees: same offset
   ##     crammed against one hand reads as kink beside that hand, and
   ##     carried whole way reads as curve.
-  ##   Reach that never leaves its chord answers no offset at all, and
-  ##     then `at` says nothing.
+  ##   Reach that never leaves its chord, or whose chord has no length, has no crest: none.
   let
     a = points[0]
     b = points[^1]
@@ -524,13 +523,16 @@ func crestReach*(points: seq[Point]): tuple[at, offset: float] =
   if isNought(span, BODY_RADIUS):
     return
   let along = ((b.x - a.x) / span, (b.y - a.y) / span)
+  var crest: tuple[at, offset: float]
   for point in points:
     let
       delta_x = point.x - a.x
       delta_y = point.y - a.y
       offset = abs(delta_y * along[0] - delta_x * along[1])
-    if offset > result.offset:
-      result = ((delta_x * along[0] + delta_y * along[1]) / span, offset)
+    if offset > crest.offset:
+      crest = ((delta_x * along[0] + delta_y * along[1]) / span, offset)
+  if not isNought(crest.offset, BODY_RADIUS):
+    result = some(crest)
 
 
 func readingCost*(points: seq[Point]): float =

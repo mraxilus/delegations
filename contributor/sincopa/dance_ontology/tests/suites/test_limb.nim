@@ -24,6 +24,7 @@ const
     ## Set floor of those that arm reaches, so elbow's own checks run: 139 at seed 7, 2026-10-02.
   SAMPLES_CLIPPED = 300  ## Count segments clipped law draws, seeded.
   SAMPLES_GRIP = 50  ## Count depths grip law reads freedom at, palm to fingertips evenly.
+  SAMPLES_MIRROR = 200  ## Count placings mirror law reads on both arms, seeded.
   FLOOR_CLIPPED = 200
     ## Set floor of those that meet torso band, so its wide error is read: 226 at seed 11,
     ##   2026-10-02.
@@ -202,22 +203,32 @@ suite "Internal: One arm, forward and back":
 
 
   test "the left arm is the right arm in a mirror":
-    let
-      upper_direction = unit((0.4, 0.6, -0.3))
-      right_arm_angles = joints(
-        stance,
-        RIGHT,
-        placed(HUMAN, stance, RIGHT, upper_direction, -0.5, 1.4, 0.4, 0.3),
-      )
-      left_arm_angles = joints(
-        stance,
-        LEFT,
-        placed(HUMAN, stance, LEFT, upper_direction, -0.5, 1.4, 0.4, 0.3),
-      )
-    check right_arm_angles.twist =~ left_arm_angles.twist and
-        right_arm_angles.across =~ left_arm_angles.across
-    check right_arm_angles.extend =~ left_arm_angles.extend and
-        right_arm_angles.bend =~ left_arm_angles.bend
+    # Hold each field of `joints` alike for one placing on either arm, over seeded placings.
+    #   Elevation stays inside 70 degrees and bend off both ends, where twist has no axis.
+    var random = initRand(13)
+    for _ in 0..<SAMPLES_MIRROR:
+      let
+        (azimuth, elevation) = (random.rand(-PI..PI), random.rand(-1.2..1.2))
+        upper_direction = (cos(elevation) * sin(azimuth), cos(elevation) * cos(azimuth),
+          sin(elevation))
+        (twist, bend) = (random.rand(-1.2..1.2), random.rand(0.2..2.6))
+        (wrist, roll) = (random.rand(0.0..1.0), random.rand(-PI..PI))
+        right_arm_angles = joints(
+          stance,
+          RIGHT,
+          placed(HUMAN, stance, RIGHT, upper_direction, twist, bend, wrist, roll),
+        )
+        left_arm_angles = joints(
+          stance,
+          LEFT,
+          placed(HUMAN, stance, LEFT, upper_direction, twist, bend, wrist, roll),
+        )
+      check right_arm_angles.extend =~ left_arm_angles.extend
+      check right_arm_angles.across =~ left_arm_angles.across
+      check right_arm_angles.elevation =~ left_arm_angles.elevation
+      check right_arm_angles.twist =~ left_arm_angles.twist
+      check right_arm_angles.bend =~ left_arm_angles.bend
+      check right_arm_angles.wrist =~ left_arm_angles.wrist
 
 
   test "a range's margin is an ease in, nought at the edge, negative past it":

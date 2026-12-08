@@ -12,7 +12,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, sequtils, unittest]
+import std/[math, options, sequtils, unittest]
 
 import ../../src/dance_ontology/draw/[body, geometry, route]
 
@@ -234,3 +234,17 @@ suite "Internal: Lengths of the drawing":
     check not isNought(outside, BODY_RADIUS)
     check isNoughtSquare(inside^2, BODY_RADIUS^2) and not isNoughtSquare(outside^2, BODY_RADIUS^2)
     check nearestOn(@[p, p], q) =~ 5.0
+
+
+
+suite "Internal: Crest of a reach":
+  test "a reach crests where it stands furthest off its chord, and a reach along it has no crest":
+    # Hold rule 24's reading through `crestReach`: offset that rounding could give, or chord of no
+    #   length, is no crest.  Each offset stands half or twice tolerance of one body off bound.
+    let
+      edge = TOLERANCE_ABS * BODY_RADIUS
+      crest = crestReach(@[(x: 0.0, y: 0.0), (x: 10.0, y: 30.0), (x: 40.0, y: 0.0)])
+    check crest.isSome and crest.get.at =~ 0.25 and crest.get.offset =~ 30.0
+    check crestReach(@[(x: 0.0, y: 0.0), (x: 20.0, y: 0.5 * edge), (x: 40.0, y: 0.0)]).isNone
+    check crestReach(@[(x: 0.0, y: 0.0), (x: 20.0, y: 2 * edge), (x: 40.0, y: 0.0)]).isSome
+    check crestReach(@[(x: 0.0, y: 0.0), (x: 20.0, y: 30.0), (x: 0.0, y: 0.0)]).isNone

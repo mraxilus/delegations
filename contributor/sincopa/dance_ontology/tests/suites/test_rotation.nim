@@ -162,15 +162,20 @@ suite "Internal: What the arm can carry":
 
 
   test "a frame state stands only where both blocks allow it":
-    # Low and high alone: above, hold alone binds, and suite `Above` holds where.
+    # Hold low and high alone to literal bounds, and not to blocks `isHolding` reads: above, hold
+    #   alone binds, and suite `Above` holds where.
+    #   Low wrap binds at its half turn, which one hand reaches and holds there, so it moves no
+    #     bound.  So arm block never binds alone here, and law catches it tightened, never loosened.
     for target in FRAMES:
       for level in [Level.Low, Level.High]:
         var state = target.rest
         state.level = [level, level]
+        let most = case state.frame.countHolds
+          of 0: 4'ht  # Nothing joins bodies, so each twist read here stands.
+          of 1: 2'ht  # rotations: low lock holds full turn; high assumed (`CAPACITY_ARM`)
+          else: 1'ht  # Pair binds at half of one hand (`CAPACITY_PAIR`): no cell measures it.
         for twist in -4'ht..4'ht:
-          let is_within_both = abs(twist) <= state.capacity and
-              abs(twist) <= state.armsCapacity(twist)
-          check state.isHolding(twist) == is_within_both
+          check state.isHolding(twist) == (abs(twist) <= most)
 
 
   test "only an arm that is holding can be the one that runs out":
