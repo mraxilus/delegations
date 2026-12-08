@@ -3387,16 +3387,16 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
 - VI.1: some declarations in `simulation/verdicts.nim` carry no doc. Cost: a reader opens the body.
 - X.2: many routines of several lines stand one blank line apart, where X.2 asks two. No check
   counts those blank lines.
-- IV.5: `==` is poisoned on the angles (`Degrees`) and the winds (`Turns`) of the drawing, and on no
-  other float. The lengths of the drawing and the floats of the simulation, the turns it is asked
-  among them, are plain `float`. The radians of `headingAt` and `hidesAt`, which never leave those
-  two functions of `route.nim`, are plain `float` too. So is the degree key of `relative` that
+- IV.5: `==` is poisoned on the angles of the drawing (`Degrees`) and on the winds of the drawing
+  and the simulation (`Turns`) alone. The lengths of the drawing and the other floats of the
+  simulation, its radians and metres among them, are plain `float`. The radians of `headingAt` and
+  `hidesAt` in `route.nim`, and the phase that `rigid.isLeavingCrown` reads from radians, never
+  leave their functions, and are plain `float` too. So is the degree key of `relative` that
   `onQuarter` reads, to 1e-6 of a quarter, a bound of its own. Cost: a routine can compare two such
   computed floats exactly, and no check stops it.
-- IV.5: three bounds of a count of turns in `walk.nim` still compare exactly. They are the loops of
-  `walkedRaw` and `cut`, and the window of `isSwanStood`. Types of turns in the simulation take them
-  through `isAtLeast`. Cost: a walk can take one step more there than `isAtLeast` gives. The test of
-  the swan can miss a moment by a rounding.
+- IV.2: the halves at which the report reads each sweep (`readings.HALVES`) are plain `int`, where
+  a count of halves is `HalfTurns`. Cost: a count of quarters in that list reads twice as far, and
+  no check stops it.
 - IV.5: four guards of the simulation keep their first bounds, under the tolerance. They are
   `LENGTH_LEAST`, `DENOMINATOR_PARALLEL`, `FACE_LEAST` and `ANGLE_LEAST` (The simulation takes the
   same tolerance, but at four guards). The planner's path follows where each bound falls. Cost:
@@ -3531,8 +3531,7 @@ not its message, since a distinct float has no `==` of its own. The key of `rela
 phase and a twist of a figure. A wind read as an angle reads 360 times too short. `degrees` and
 `turns` cross between the two, with the arithmetic that each crossing had as a plain float. Exact
 `==` on `Turns` fails at build time, and its `=~` takes the floor of one turn that STYLE.md §4
-gives. The turns that the simulation is asked stay `float`, and `asks.asked` is where a wind of the
-page becomes one.
+gives.
 
 Verified by `suites/test_route.nim`, which refuses a wind where an angle or a plain number is meant.
 The law fails where a converter lets a float pass as a wind, or a wind as an angle. Builds of the
@@ -3573,9 +3572,25 @@ take the tolerance too.
 
 A count of turns reaches its bound through `isAtLeast`, which is one-sided and takes the scale of
 the bound alone. `=~` holds infinity near every finite value, and a walk holds negative infinity
-where it holds no rest. The window of `momentAt` is half the step of the walk, since a way that
-passes a turn holds a moment that near it. A plan strides at most one step too. An infinite bound is
-reached by infinity alone, since infinity less its tolerance is no number.
+where it holds no rest. An infinite bound is reached by infinity alone, since infinity less its
+tolerance is no number.
+
+The loops of `walkedRaw`, `cut`, `stood` and `planPath` end at their bound through `isAtLeast`. The
+windows of `isSwanStood`, `atSwan` and `momentAt` take the nearest wind within them, and reach their
+edge, through `walk.nearestWithin`. The window of `momentAt` is half the step of the walk, since a
+way that passes a turn holds a moment that near it. A plan strides at most one step too.
+
+Verified by `test_rigid.nim`, red first, at the loops of `walkedRaw` and `cut` and the window of
+`atSwan`, which `isSwanStood` and `momentAt` share. No law was red first at `stood` or `planPath`.
+Ten steps of 0.02 sum to 0.19999999999999998, under 0.2. With the bound read exactly, a walk asked
+0.2 took an eleventh step, and so did its cut.
+
+With the window read exactly, 11 of the 125 counts of its law fail, from 3 strides on. Three
+strides of 0.02 sum to 0.06, and a swan at 0.08 is 0.020000000000000004 from them.
+
+The bounds that an exact loop overruns were computed on 2026-12-08 in Python, which sums doubles as
+Nim does. Of each bound to 2.5 turns in steps of 0.0025 or 0.005, steps of 0.02 overrun 0.20 to
+0.28 alone. Each of those takes one step more, either way. The record asks none of those bounds.
 
 A bound that is a choice, and not rounding, keeps its value under a name with its reason. These are
 the numerics of `solve` (`STEP_GRADIENT`, `DECREASE_SUFFICIENT`, `CURVATURE_LEAST` and
@@ -3608,8 +3623,8 @@ and `plan.nim`, `quartersTo`, `momentAt` and the rig bounds of `design/`. The re
 the evidence for those.
 
 Verified by the record of this tree too, on 2026-12-08. It wrote each recording as `main` holds it,
-but the stamps. It took 22 min 53 s of wall time and 87 min 24 s of user time. It ran on four
-cores of a 2.3 GHz Xeon, compile included.
+but the stamps. Wall time was 27 min 27 s and user time 103 min 52 s, compile included, on four
+2.1 GHz Xeon cores.
 
 Verified by `suites/test_limb.nim` too. Its law stands each length and each count of turns half the
 tolerance inside its bound and twice outside. `main` fails it, since its point test of `closest`
@@ -3675,6 +3690,69 @@ kind that no row declares fails the build.
 Verified by hand on 2026-12-08. A build with a row of `.otf` stopped and named its file. `bundle` on
 markup with no `</style>` stopped and named that mark. `bundle` writes the same 356,713 bytes of the
 Explorer as `main` does.
+
+## Turns of the simulation
+
+**A count of turns of the simulation is a wind (Articles IV.2 and IV.5).** `Turns` holds each count
+of turns that `simulation/` keeps. That is the step of a walk and of a plan (`walk.STEP`,
+`plan.STRIDE`), the bound of a sweep (`walk.MOST`), and the turn of each moment. It is also the
+turn that a card asks, and the twist that the engine winds (`rigid.wound`, `rigid.awayFrom`). So a
+count of turns in a slot of metres or radians fails at build time, and so does exact `==` on two of
+them.
+
+`rigid.wound` and `rigid.awayFrom` each read the twist from radians once, in their own bodies.
+`asks.asked` makes a wind of the page into the turn that the simulation is asked, and changes its
+sign alone. The engine takes a spin in radians, so `rigid.turn` reads the wind there.
+
+Each operation that the simulation uses is granted, with its reason in its doc. `+=` steps a walk
+on, and division by a number halves a stride. `min` and `max` bound a stride and a carry, and
+`radians` faces a body. `min` and `max` borrow the forms of `float`, since the generic forms of
+`system` read a NaN otherwise.
+
+Each sum keeps the value that it had as a float, to the last bit. `radians` reads a wind as
+`2.0 * PI * wind`, and `body.turned`, `rigid.turn` and `rigid.turnStepping` read a wind through it.
+A product with 2.0 is exact. So each order of the three factors rounds their product once, and gives
+the same bits.
+
+Each other sum keeps its operations, but for two forms that give the same bits. Those are a product
+with its two factors swapped, and a half taken as a product with 0.5. Verified by the record of this
+tree (The simulation takes the same tolerance, but at four guards). It wrote each recording as
+`main` holds it, but the stamps.
+
+Each compare of turns stays exact, but the bounds that take `isAtLeast` (The simulation takes the
+same tolerance, but at four guards) and two noughts. The nought that `walk.isReachingSearched` and
+`plan.bandAt` read compares through `=~`, at the scale of one turn. Four exact compares say why
+beside them:
+
+- `plan.HOOP_FROM` is a choice, and the planner is chaotic. So a tolerance there is expected,
+  unmeasured, to move which moment weighs the hoop near a whole turn, and each plan after it.
+  Rounding places a wind of a whole turn on either side: 50 full strides sum to
+  1.0000000000000004, past the bound.
+- The wind at the swan in `walk.replayedWay` is one of the winds of the path, and a plan stands
+  several moments at one wind.
+- `rig.keeperTwin` matches one question, as the key of its answer spells it, to the last bit.
+- `readings.RungAsk` compares by its key, which spells the turn to the last bit.
+
+A sign picks a way, as `turns >= 0'turns` does in `walk`, `plan`, `seen` and `readings`. A turn
+near nought walks either way, so no rounding makes a sign wrong. Two choices split a turn: the half
+of a phase in `plan.bandAt` and `rigid.isLeavingCrown`, and the shortest stride of `plan.planPath`
+(`STRIDE / 16.0`). An order picks the larger or the nearer of two, and a tie keeps the first. That
+is the apart of `walk.initSwept`, the way of `walk.plannedWay`, and `walk.nearestWithin`.
+
+A walk that runs free holds no infinite turn. Its carry holds the turn that it held beside a flag
+(`walk.Carry.is_free`). The stance search ranks each free carry above each carry that stopped, by
+that flag, however far that one went (`walk.chosen`). Verified by `test_rigid.nim`, which holds that
+rank. The record of this tree is the evidence that each distance chosen is the one that `main`
+chose.
+
+The writhe of a pair (`vector.writhe`, `plan.HOOP_ROOM`) is counted in turns, but it measures how a
+pair coils, and not how far a couple wind. So it stays `float`, and a writhe in a slot of a wind
+fails at build time. So do the fractions by which hands rise (`rigid.risen`, `rigid.up`,
+`rigid.over`), and the sign of a path (`plan.Path.direction`).
+
+Cost: a wind written in a message or a recording takes a conversion, as `float(way.at)` does.
+`answers.nim` writes a count of turns to JSON through a `%` of its own. Cost: a law that compared
+two whole readings compares their parts, since `==` on a wind is refused (`suites/test_words.nim`).
 
 ## Toolchain
 

@@ -710,12 +710,16 @@ code keeps the telegraphic register instead (VI.5).
   and stop. The change that the answer implies waits for the words that ask for it.
 - Paraphrase a ruling, and keep each condition, limit and exception of it.
 
-Ask each question for the Architect as a decision. Decisions take numbers in order, one apart,
-from `D1`, or from one past the highest decision whose pull request is still open:
+Ask each question for the Architect as a decision. Each decision has a home, the issue or pull
+request where its ruling goes, and its name holds that home, as `#140D2`. Each home numbers its own
+decisions from 1, and a new one takes the number after the highest that its home ever held. Ask no
+decision outside a home, a fact among them. Open an issue first where none exists, because a ruling
+in chat alone is lost. Write each decision in this shape:
 
 ```md
-**D1.** Keep the names `accrual` and `prepayment` in the tests?
+**#140D1.** Keep the names `accrual` and `prepayment` in the tests?
 - Class: blocks this delegate
+- Where: #140
 - Options:
   - **a. Keep:** the tests stay as they are, and the glossary gains two names.
   - **b. Rename:** twelve suites change.
@@ -727,8 +731,12 @@ from `D1`, or from one past the highest decision whose pull request is still ope
   `fact` has no options and no recommendation.
 - Give two to four options. Each has a label of at most three words, and one sentence that says
   what happens.
-- A bare letter answers the only open decision. Where two are open, ask which one it answers.
-  Where the words leave a choice open, ask again, and choose nothing.
+- The Architect may answer with the whole name, as `#140D2 a`, or with the last two digits of
+  its home, as `40D2 a`. A bare `D2 a` answers where no other decision that waits has that
+  number, and a bare letter answers the only decision that waits. Write each name whole
+  yourself.
+- Where an answer fits two decisions, or none, ask which one it answers. Where the words leave a
+  choice open, ask again, and choose nothing.
 - Record a ruling before you act on it. A ruling that shapes the design goes into the record.
   A ruling that binds all later work goes into this file, by the Architect.
 
