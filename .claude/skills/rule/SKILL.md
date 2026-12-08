@@ -1,8 +1,8 @@
 ---
 name: rule
 description: Record each ruling of the Architect where its decision says, then act on it
-when_to_use: The Architect replies with a ruling, such as D1 a, a bare letter, or /rule D1 a
-argument-hint: "[D1 a, D2 b, ...]"
+when_to_use: The Architect replies with a ruling, as #1138D2 a, 38D2 a, D2 a or a bare letter
+argument-hint: "[#1138D2 a, 38D3 b, ...]"
 ---
 
 # Rule

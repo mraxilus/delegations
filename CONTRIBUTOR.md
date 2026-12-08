@@ -96,7 +96,7 @@ second cell, as `carried 5`.
 - A done row **names what discharged it** in its second cell, such as
   `[#140] opened draft, run 238 green`, where `[#140]` is a link (`GUIDE.md`, Output contract).
   A bare tick is a claim that carries no evidence (Article VIII.1).
-- **A row may wait at handover.** A ⏸️ row whose second cell names its decision, such as `D1`,
+- **A row may wait at handover.** A ⏸️ row whose second cell names its decision, such as `#913D1`,
   is complete and correct. A list that has to come out all ticked is a list that will.
 
 The `stop` hook checks that each sign-off names all six. Past the picture of rules 4 and 5,

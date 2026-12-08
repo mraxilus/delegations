@@ -776,7 +776,7 @@ turn did. Its parts come in this order:
 3. **The work.** A rule line, then one group for each pull request, then the table "Outside a
    pull request.", as The table says.
 4. **Summary.** At most three sentences: what happened, and what is needed. It may name rows
-   by number, and decisions as `D1`.
+   by number, and decisions by name, as `#913D1`.
 5. **State.** One word, then the short head of the branch, then `pushed` or `not pushed`. The
    bold line of each pull request gives its state and its run. The word is one of these:
    - `blocked`: nothing moves until the Architect decides.
@@ -785,16 +785,15 @@ turn did. Its parts come in this order:
 
    Each word is a stop, or a pull request gone ready. Other work that goes on takes the
    working line, and no sign-off.
-6. **Decisions.** Each question for the Architect, as a block. The blocks take numbers in order,
-   one apart, from `D1`. Write `**Decisions:** None.` where there is none. Two kinds of earlier
-   decision raise the first number, so that no answer fits two decisions of one pull request or
-   one issue (#1240):
-   - each decision of yours whose pull request is still open;
-   - each other decision on an issue that any block names under `Where:`.
+6. **Decisions.** Each question for the Architect, as a block. Write `**Decisions:** None.`
+   where there is none. Each block opens with the name of its decision, which holds its home,
+   the item where its ruling goes. So `#913D1` is decision 1 of #913 (#1255).
+   - Each home numbers its own decisions from 1. A new decision takes the number after the
+     highest decision that its home ever held, so no name ever names two decisions.
+   - No decision stands outside a home, so a `fact` takes the home that it concerns.
 
-   Where either kind exists, the first block takes the number after the highest of them. So no
-   issue has two decisions under one number. Reading alone holds both kinds, since the `stop`
-   hook takes any number for the first block.
+   The `stop` hook refuses a name without its home, a name that two blocks share, and a `Where:`
+   that names another home. Reading alone holds the number, since the hook reads no issue.
 7. **Next step.** One sentence, the actor first: `Architect`, `this delegate`, or a role
    string. No forecast.
 
@@ -803,7 +802,7 @@ turn did. Its parts come in this order:
 Write each decision so that the Architect can decide it from the block alone.
 
 ```md
-**D1.** Keep the names `rga4d` and `cga5d` in the tests?
+**#310D1.** Keep the names `rga4d` and `cga5d` in the tests?
 - Class: blocks this delegate
 - Where: [names in the tests (#310)](https://github.com/mraxilus/delegations/issues/310)
 - Options:
@@ -819,8 +818,9 @@ Write each decision so that the Architect can decide it from the block alone.
   - `blocks this delegate and <role>`, with each role string that waits too
   - `has a workaround: <the workaround>`
   - `fact`, for something the Architect must know and need not decide
-- **Where** is the issue or pull request where the ruling goes. Open one first where none
-  exists, because a ruling in chat alone is lost. Label it `architect` the moment a decision
+- **Where** is the home of the decision, the issue or pull request where the ruling goes. Its
+  number opens the name of the decision. Open one first where none exists, because a ruling in
+  chat alone is lost. Label it `architect` the moment a decision
   waits there (`CONTRIBUTOR.md`, Boundaries). Post the ruling there, and take `architect` off in
   the same step, unless another decision still waits there.
 - **Options** are two to four. A label is at most three words, and it stands in bold with its
@@ -830,10 +830,16 @@ Write each decision so that the Architect can decide it from the block alone.
 - **Recommends** names one option by its letter in bold, and why, in one sentence.
 - **Delay costs** says what waits while nobody decides.
 
-**A ruling is recorded before it is acted on.** A bare letter answers the only open decision.
-Where two are open, ask which one it answers. Where the words leave a choice open, ask again,
-and choose nothing. A ruling that binds every later delegate goes into the charter, through a
-curator. The skill `rule` points here.
+**A ruling is recorded before it is acted on.** The Architect may name a decision in three forms,
+and a delegate writes each name whole:
+- the whole name, as `#1138D2 a`;
+- the last two digits of its home, as `38D2 a`;
+- the bare number, as `D2 a`, where no other decision that waits has that number.
+
+A bare letter answers the only decision that waits. Where an answer fits two decisions, or none,
+ask which one it answers, and choose nothing. So `38D2` fits both `#1138D2` and `#1238D2` where
+both wait. Where the words leave a choice open, ask again, and choose nothing too. A ruling that
+binds every later delegate goes into the charter, through a curator. The skill `rule` points here.
 
 #### A decision explained
 
@@ -841,7 +847,7 @@ curator. The skill `rule` points here.
 a time.** The skill `explain` points at this section. The Architect asks for the reasons and
 rules after them, so the explanation recommends and never rules. Start with the first decision,
 and give each decision a message of its own. Wait for its ruling before you explain the next one.
-`/explain D2` asks for one decision alone.
+`/explain D2` asks for one decision alone, named in any form that A decision gives.
 
 `/explain all` asks for every decision in one message instead, each in the five parts below.
 Where the Architect asks about one decision in other words, explain it in the same shape. The
@@ -909,7 +915,7 @@ and a state never returns once the next one begins:
 - ✅ done since the last sign-off. Nobody acts, and the second cell gives the evidence.
 - ⚠️ another delegate or an outside party acts. The second cell opens with that role string, or
   with `outside`, then says on what.
-- ⏸️ the Architect acts. The second cell names the decision, as `D1`.
+- ⏸️ the Architect acts. The second cell names the decision by its whole name, as `#913D1`.
 - ⬜ up next, this delegate acts.
 - ➖ a carried rule that concerns no item of the sign-off. One row names each such rule.
 
@@ -958,7 +964,7 @@ rafsi form.
 | ☑️ 2. The record covers the split | `c3d4e5f`, run 1041 green |
 | ✅ 3. A test covers each rafsi form | `e5f6a7b`, run 1052 green |
 | ✅ 4. The change is shown | carried 5, in the pull request body |
-| ⏸️ 5. A term for unlisted lujvo | carried 6, D1 |
+| ⏸️ 5. A term for unlisted lujvo | carried 6, #913D1 |
 | ⬜ 6. The ruled term, then ready | this delegate |
 
 **Outside a pull request.**
@@ -971,13 +977,13 @@ rafsi form.
 | ➖ 10. Not needed: draft rule, page link | carried 3 and 4: no push after ready, no page |
 
 **Summary:** The search, its record and the test that the curator asked for are done and green.
-The pull request waits only on D1. Row 9 belongs to ricyso'o and blocks nothing here.
+The pull request waits only on #913D1. Row 9 belongs to ricyso'o and blocks nothing here.
 
 **State:** blocked, at `e5f6a7b`, pushed
 
 **Decisions:**
 
-**D1.** Take `unlisted lujvo` as the term for a lujvo that the lujvo list lacks?
+**#913D1.** Take `unlisted lujvo` as the term for a lujvo that the lujvo list lacks?
 - Class: blocks this delegate
 - Where: [glossary term (#913)](https://github.com/mraxilus/delegations/issues/913)
 - Options:
@@ -986,7 +992,7 @@ The pull request waits only on D1. Row 9 belongs to ricyso'o and blocks nothing 
 - Recommends: **a**, because the README already names the lujvo list, so the word reads at once.
 - Delay costs: #912 stays a draft.
 
-**Next step:** Architect: rule on D1 in #913.
+**Next step:** Architect: rule on #913D1.
 ```
 
 ## Provenance guide
