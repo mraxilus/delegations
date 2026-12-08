@@ -627,6 +627,37 @@ suite "Hooks":
     check refused(root, branch, lock, "Edit", edit_name).len == 0
 
 
+  test "commit-msg reads branch that rebase rewrites, so reword passes on branch of grammar":
+    # Case as found: reviewer of #1253 saw `git rebase -i` with `reword` run `commit-msg` on
+    #   detached head, which `findingsCommitBranch` refuses. Domain: branch, rebase stopped on it,
+    #   and detached checkout with no rebase.
+    let root = repoTemp()
+    defer: removeDir(root)
+    discard root.git("checkout -q -b curator/x")
+    for name in ["one", "two"]:
+      root.writeInto(name & ".md", name & "\n")
+      discard root.git("add -A")
+      discard root.git("commit -q -m 'docs(curator): add " & name & "'")
+    check root.branchCommitting == "curator/x"  # on branch
+
+    # Stop rebase on its first pick, as `reword` and `edit` do, with head detached.
+    let (output, code) = execCmdEx(
+      "GIT_SEQUENCE_EDITOR=" & quoteShell("sed -i 1s/^pick/edit/") & " git -C " &
+        root.quoteShell & " -c user.name=Test -c user.email=test@example.invalid " &
+        "rebase -q -i HEAD~1"
+    )
+    checkpoint output  # git says why, where rebase fails
+    check code == 0 and root.git("rev-parse --abbrev-ref HEAD").strip == "HEAD"  # stopped
+    check root.branchCommitting == "curator/x"  # branch that rebase rewrites
+    check checkMessage(root.branchCommitting, "docs(curator): add two\n", [], []).len == 0
+    discard root.git("rebase --abort")
+
+    # Keep refusal on detached checkout that no rebase holds.
+    discard root.git("checkout -q --detach")
+    check root.branchCommitting == "HEAD"
+    check checkMessage(root.branchCommitting, "docs(curator): add two\n", [], []).len == 1
+
+
   test "commit and push refusals name rest branch, and `main` only on `main` (#1248)":
     # Case as found: on rest branch `contributor/ronri/pga_visualiser`, refusal said "never commit
     #   to `main`", and `commit-msg` of git let commit through. Domain: rest branch, branch outside
