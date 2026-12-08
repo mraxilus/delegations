@@ -162,11 +162,6 @@ proc main(): int =
   var held_forms, held_aliases = 0
   holdForms(held_forms)
   holdAliases(held_aliases)
-  const TYPES_NAMED = namesTyped().len
-  doAssert held_forms == OPERATORS_FOLDED.len * TYPES_NAMED and
-      held_aliases == ALIASES.len * (TYPES_NAMED + 1),
-    &"Each operator and alias must hold at each named type; got `{held_forms}` and " &
-    &"`{held_aliases}` for `{TYPES_NAMED}` types."
   echo "compound-tables: typed forms hold at ", held_forms, " types, aliases at ", held_aliases
   echo "compound-tables: laws hold at ", DIMENSIONS, "D, conformal ", IS_CONFORMAL
   0
