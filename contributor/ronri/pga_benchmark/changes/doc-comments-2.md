@@ -26,9 +26,10 @@ Two proposals edit lines that this change quotes:
   P10 lands first, the edit of this change that adds a line to the doc of `sqrt` is void. If this
   change lands first, P10 quotes that line.
 
-P03, `partner-sign`, reads no grade in the partner. Then the clause `` `⊛` calls it per object``
-that this change adds to the doc of `grade` is false. Of this change and P03, the second to land
-drops that clause.
+P03, `partner-sign`, reads no grade for the sign of the partner, and calls `grade` under
+assertions alone. Then the clause `` `⊛` calls it per object`` that this change adds to the doc
+of `grade` is not true. Of this change and P03, the second to land writes that clause as
+`` `⊛` calls it per object under assertions``.
 
 ## Edit `pga.nim`
 
