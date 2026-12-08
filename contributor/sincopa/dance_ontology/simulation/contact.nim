@@ -22,6 +22,7 @@
 import std/math
 
 import ./[body, rig, vector]
+from ../src/dance_ontology/measure import isNought
 
 
 type
@@ -76,7 +77,7 @@ func partGap*(axes: Axes; part_shape: PartShape; a, b: Vector): float =
     near = axisNear(local_a, local_b, part_shape.bottom, part_shape.top)
   if near.distance == Inf:
     return Inf
-  let k = if near.distance < 1e-9: 1.0
+  let k = if isNought(near.distance, SCALE_BODY): 1.0
           else: sqrt(
             near.near_x * near.near_x +
             part_shape.flat * part_shape.flat * near.near_y * near.near_y,
