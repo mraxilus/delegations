@@ -1050,9 +1050,9 @@ func isLeavingCrown*(couple: Couple): bool =
   ##   Let down straight from over follow's crown as follow came back to face to face,
   ##     hands passed through follow's head; coming back they first come forward
   ##     off follow's crown to between two bodies, at crown height, then down.
-  var fraction = (twist(couple.stance) / (2.0 * PI)) mod 1.0
-  if fraction < 0.0: fraction += 1.0
-  let direction = twist(couple.stance) - couple.rest_twist
+  let
+    fraction = floorMod(twist(couple.stance) / (2.0 * PI), 1.0)
+    direction = twist(couple.stance) - couple.rest_twist
   if direction == 0.0: return true
   (fraction < 0.5) == (direction > 0.0)
 
