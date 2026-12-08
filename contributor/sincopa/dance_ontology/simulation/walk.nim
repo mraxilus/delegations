@@ -108,19 +108,17 @@ func isPlanned*(walk: Walk): bool = walk.path.plans.len > 0
   ## Decide whether walk's moments are planned turn engine stood, and not carried walk.
 
 
-func winds*(walk: Walk): seq[Turns] =
-  ## List turns from rest of each moment walk holds, in order.
-  for moment in walk.moments: result.add moment.at
-
-
-func nearestWithin*(winds: openArray[Turns], target, window: Turns): Option[int] =
+func nearestWithin*[T: Moment | Turns](items: openArray[T]; target, window: Turns): Option[int] =
   ## Find place of wind nearest `target` of those within `window` of it, or none; earlier of two
   ##   as near is kept.
+  ##   Wind is item itself, or turns of moment (`Moment.at`), so walk's moments are read in place.
   ##   Window is reached within tolerance at its own scale (`isAtLeast`), so wind one step off by
   ##     rounding is within step.
-  for i, wind in winds:
-    let off = abs(wind - target)
-    if isAtLeast(window, off) and (result.isNone or off < abs(winds[result.get] - target)):
+  func wind(item: T): Turns = (when T is Moment: item.at else: item)
+    ## Read wind of one item.
+  for i, item in items:
+    let off = abs(wind(item) - target)
+    if isAtLeast(window, off) and (result.isNone or off < abs(wind(items[result.get]) - target)):
       result = some(i)
 
 
@@ -632,7 +630,7 @@ func isSwanStood(walk: Walk, links: seq[Link], swan: Option[Swan]): bool =
   ## Tell whether walk stands `swan` as its card draws it at its moment nearest swan, within
   ##   step of it (`isSwanDrawn`), or names none.
   if swan.isNone: return true
-  let nearest = nearestWithin(walk.winds, swan.get.turns, STEP)
+  let nearest = nearestWithin(walk.moments, swan.get.turns, STEP)
   nearest.isSome and walk.moments[nearest.get].arms.isSwanDrawn(links, swan.get.straight)
 
 proc standsAt(

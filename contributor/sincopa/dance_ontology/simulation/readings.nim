@@ -114,7 +114,7 @@ func momentAt*(sweep: Swept, at: Turns): Option[Moment] =
   ##     and plan strides at most one step.
   let
     way = (if at < 0'turns: sweep.negative else: sweep.positive)
-    nearest = nearestWithin(way.winds, at, STEP / 2)
+    nearest = nearestWithin(way.moments, at, STEP / 2)
   if nearest.isSome: result = some(way.moments[nearest.get])
 
 func readGlance(band: Band, links: seq[Link], moment: Moment): Glance =
