@@ -925,9 +925,11 @@ func directoryCommand*(command, directory: string): string =
 func stepLeave(rest: string): string =
   ## Spell step that leaves rest branch before first work: rename to work branch, or for
   ##   `curator`, detach at `main` and delete it.
-  ##   Root curator works in worktrees beside checkout detached at `main` (CURATOR.md, Branch and
-  ##     commits), and git holds no `curator/<name>` beside `curator`.
-  if rest == CURATOR: "git switch --detach origin/main && git branch -D curator"
+  ##   Root curator keeps checkout detached at `main` and works in worktrees (CURATOR.md, Branch
+  ##     and commits), so rename never serves it.
+  ##   Git adds no worktree branch `curator/<name>` beside `curator`, so step deletes it; `-d`
+  ##     drops no commit that `main` lacks.
+  if rest == CURATOR: "git switch --detach origin/main && git branch -d curator"
   else: "git branch -m " & rest & " " & rest & "/<name>"
 
 
