@@ -29,7 +29,7 @@ The gap list reads the baseline of each algebra.
 | ☑️ 1. Draft since it opened, another commit intended | carried 3, #331 draft |
 | ✅ 2. Gap list reads each baseline | `koch check` green |
 | ✅ 3. A worked example shows the gap rows | carried 5, in the pull request body |
-| ⏸️ 4. Names in the tests | carried 6, D1 |
+| ⏸️ 4. Names in the tests | carried 6, #310D1 |
 | ⬜ 5. cga5d baseline | this delegate |
 
 **Outside a pull request.**
@@ -41,13 +41,13 @@ The gap list reads the baseline of each algebra.
 | ⚠️ 8. `koch drive` red in pga_visualiser | contributor/ronri/pga_visualiser, fix on #332 |
 | ➖ 9. Not needed: page link | carried 4: no page changed |
 
-**Summary:** The gap list is done. Row 4 waits on D1.
+**Summary:** The gap list is done. Row 4 waits on #310D1.
 
 **State:** blocked, at `3f2a9c1`, pushed
 
 **Decisions:**
 
-**D1.** Keep the names `rga4d` and `cga5d` in the tests?
+**#310D1.** Keep the names `rga4d` and `cga5d` in the tests?
 - Class: blocks this delegate
 - Where: #310
 - Options:
@@ -56,11 +56,11 @@ The gap list reads the baseline of each algebra.
 - Recommends: **a**, because both names are the names of the authority.
 - Delay costs: #331 stays a draft.
 
-**D2.** The cga5d baseline needs 16 GB, and the runner has 7 GB.
+**#331D1.** The cga5d baseline needs 16 GB, and the runner has 7 GB.
 - Class: fact
 - Where: #331
 
-**Next step:** Architect: rule on D1 in #310.
+**Next step:** Architect: rule on #310D1.
 """
   PLAIN = """
 ## Sign-off
@@ -879,7 +879,7 @@ suite "Hooks":
     let state_early = SIGNOFF.replace(state, "").replace("**Context:**", state & "**Context:**")
     check checkSignoff(state_early, BRANCH)
       .messages.anyIt("lacks `**State:**` in its order" in it)  # state follows summary
-    const summary = "**Summary:** The gap list is done. Row 4 waits on D1.\n\n"
+    const summary = "**Summary:** The gap list is done. Row 4 waits on #310D1.\n\n"
     let summary_last = SIGNOFF.replace(summary, "").replace("**Next", summary & "**Next")
     check checkSignoff(summary_last, BRANCH)
       .messages.anyIt("lacks `**State:**` in its order" in it)  # summary comes before state
@@ -1347,8 +1347,6 @@ suite "Hooks":
 
 
   test "sign-off decision is card coordinator lifts unchanged":
-    check checkSignoff(SIGNOFF.replace("**D2.**", "**D3.**"), BRANCH)
-      .messages.anyIt("numbered in order, by one" in it)
     check checkSignoff(SIGNOFF.replace("- Class: fact\n", ""), BRANCH)
       .messages.anyIt("lacks `Class:`" in it)
     check checkSignoff(SIGNOFF.replace("- Where: #310\n", ""), BRANCH)
@@ -1366,21 +1364,29 @@ suite "Hooks":
     ).len == 0
 
 
-  test "sign-off decisions number on from decision of open pull request, by one (#1240)":
-    let renumbered = SIGNOFF.replace("D2", "D5").replace("D1", "D4")
-    check checkSignoff(renumbered, BRANCH).messages == newSeq[string]()  # D4, then D5.
-    check checkSignoff(SIGNOFF.replace("**D2.**", "**D1.**"), BRANCH)
-      .messages.anyIt("numbered in order, by one" in it)  # Repeat: D1, then D1.
-    check checkSignoff(renumbered.replace("**D5.**", "**D6.**"), BRANCH)
-      .messages.anyIt("numbered in order, by one" in it)  # Gap: D4, then D6.
-    check checkSignoff(SIGNOFF.replace("**D1.**", "**D0.**"), BRANCH)
-      .messages.anyIt("numbered in order, by one" in it)  # First below D1: D0.
-    check checkSignoff(renumbered.replace("**D5.**", "**D3.**"), BRANCH)
-      .messages.anyIt("numbered in order, by one" in it)  # Decreasing: D4, then D3.
-    const fact = "**D2.** The cga5d baseline needs 16 GB, and the runner has 7 GB.\n" &
-      "- Class: fact\n- Where: #331\n\n"
-    check checkSignoff(SIGNOFF.replace(fact, "").replace("D1", "D7"), BRANCH)
-      .messages == newSeq[string]()  # Lone decision, high: D7.
+  test "sign-off decision takes name that holds its home, which its `Where:` names (#1255)":
+    # Rulings `#1255D3 a`, `#1255D4 c` and `#1255D5 a`: name holds home, as `#1138D2`, each home
+    #   numbers its own decisions, and no decision stands outside home, fact among them.
+    check checkSignoff(SIGNOFF, BRANCH).messages == newSeq[string]()  # #310D1, then #331D1.
+    let late = SIGNOFF.replace("#310D1", "#310D7")
+    check checkSignoff(late, BRANCH).messages == newSeq[string]()  # home past six rulings
+    check checkSignoff(SIGNOFF.replace("**#331D1.**", "**D2.**"), BRANCH)
+      .messages.anyIt("names its home first" in it and "got `D2`" in it)  # fact takes home too
+    check checkSignoff(SIGNOFF.replace("- Where: #310\n", "- Where: #311\n"), BRANCH)
+      .messages.anyIt("names its home `#310`; got `#311`" in it)
+    for longer in ["#3100", "#1310", "310"]:
+      checkpoint longer
+      check checkSignoff(SIGNOFF.replace("- Where: #310\n", "- Where: " & longer & "\n"), BRANCH)
+        .messages.anyIt("names its home `#310`" in it)  # digits of other item, or no mark
+    for link in ["[names in the tests (#310)](https://github.com/mraxilus/delegations/issues/310)",
+        "[ruling](https://github.com/mraxilus/delegations/pull/310#issuecomment-7)"]:
+      checkpoint link
+      check checkSignoff(SIGNOFF.replace("- Where: #310\n", "- Where: " & link & "\n"), BRANCH)
+        .messages == newSeq[string]()
+    let twice = SIGNOFF
+      .replace("**#331D1.**", "**#310D1.**")
+      .replace("- Where: #331", "- Where: #310")
+    check checkSignoff(twice, BRANCH).messages.anyIt("got `#310D1` twice" in it)
 
 
   test "sign-off decision offers two to four short options and picks one":
@@ -1429,10 +1435,15 @@ suite "Hooks":
 
 
   test "sign-off rows name who acts":
-    check checkSignoff(SIGNOFF.replace("carried 6, D1 |", "carried 6, the Architect |"), BRANCH)
+    const waits = "carried 6, #310D1 |"
+    check checkSignoff(SIGNOFF.replace(waits, "carried 6, the Architect |"), BRANCH)
       .messages.anyIt("names decision it waits on" in it)
-    check checkSignoff(SIGNOFF.replace("carried 6, D1 |", "carried 6, D3 |"), BRANCH)
+    check checkSignoff(SIGNOFF.replace(waits, "carried 6, #310D3 |"), BRANCH)
       .messages.anyIt("names decision it waits on" in it)  # no such decision
+    for short in ["D1", "10D1"]:
+      checkpoint short
+      check checkSignoff(SIGNOFF.replace(waits, "carried 6, " & short & " |"), BRANCH)
+        .messages.anyIt("by its whole name" in it)  # Architect may type short form, delegate never
     check checkSignoff(SIGNOFF.replace("contributor/ronri/pga_visualiser, fix", "they fix"), BRANCH)
       .messages.anyIt("opens second cell with role string" in it)
     check checkSignoff(
@@ -1558,7 +1569,9 @@ suite "Hooks":
       .messages.anyIt("got none for `4`" in it)
     let
       second = "| ➖ 10. Not needed: terms | carried 6: no term arose |"
-      twice = SIGNOFF.replace(unneeded, unneeded & "\n" & second).replace("carried 6, D1", "D1")
+      twice = SIGNOFF
+        .replace(unneeded, unneeded & "\n" & second)
+        .replace("carried 6, #310D1", "#310D1")
     check checkSignoff(twice, BRANCH).messages.anyIt("holds one ➖ row; got `2`" in it)
     let inside = SIGNOFF
       .replace(unneeded & "\n", "")
@@ -2357,7 +2370,8 @@ suite "Hooks":
 
 
   test "prompt names skill whose moment message of Architect holds, and none otherwise":
-    for ruling in ["D1 a", "a", "D1 a, D2 b", "D1a", "D2 what does a mean?"]:
+    for ruling in ["D1 a", "a", "D1 a, D2 b", "D1a", "D2 what does a mean?", "#1138D2 a",
+        "38D2 a", "38d2a", "#1255D5 a and #1138D3 b"]:
       check "/rule" in contextPrompt(ruling)
     for asking in ["status", "Recheck the status of everything", "tell me the merge order",
         "check your duties", "Anything left on your plate?", "Update the list"]:
@@ -2365,7 +2379,8 @@ suite "Hooks":
     check "/merged" in contextPrompt("trackball merged")
     let both = contextPrompt("Merged some, update the list")
     check "/merged" in both and "/triage" in both
-    for plain in ["why is capnproto excluded?", "Is decide already a skill", "yes, build it"]:
+    for plain in ["why is capnproto excluded?", "Is decide already a skill", "yes, build it",
+        "show it in 3d", "a 2d view"]:
       check contextPrompt(plain).len == 0
 
 
