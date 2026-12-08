@@ -2580,12 +2580,15 @@ proc spoke(language: Language, is_drawn = true) =
 proc boxNames(model: Model): seq[string] =
   ## le cmene be ro linji ne'i le tanxe be le tricu
   ##   .i pa sumti poi zvati pa stuzi pe le bridi cu ponse le cmene be le stuzi mu'u `x1 of barda`
+  ##   .i le namcu cu namcu le stuzi be le selbri poi lo cmavo be `SE` cu galfi ke'a
+  ##       to `D4 b` pe `#1186` toi
   ##   .i pa drata linji cu ponse le sampu cmene be le klesi be ri to `PLAINS` toi
   result = newSeq[string](model.bars.len)
   for found in model.places:
     let bar = model.sumtiBar(found)
     if bar.isNone or not found.basis.isBridiPlace: continue
-    let text = ofBrivla(LANGUAGE_SHOWN, found.place, $model.words[found.head].spoken)
+    let text = ofSelbri(LANGUAGE_SHOWN, found.position, model.unit(found),
+        $model.words[found.head].spoken)
     result[bar.get] = if result[bar.get].len == 0: text else: result[bar.get] & " · " & text
   for k, bar in model.bars:
     if result[k].len == 0: result[k] = PLAINS[Category(bar.category)][LANGUAGE_SHOWN]
@@ -2596,7 +2599,8 @@ proc leafRoles(model: Model): seq[string] =
   result = newSeq[string](model.words.len)
   for found in model.places:
     if found.first != found.last or not found.basis.isBridiPlace: continue
-    result[found.first] = ofBrivla(LANGUAGE_SHOWN, found.place, $model.words[found.head].spoken)
+    result[found.first] = ofSelbri(LANGUAGE_SHOWN, found.position, model.unit(found),
+        $model.words[found.head].spoken)
 
 
 proc boxed(view: View, bar: int, names, roles: seq[string], path: seq[int]): JsObject =
@@ -2917,7 +2921,8 @@ func placement(model: Model, index: int, language: Language): (string, string) =
   if best < 0: return ("", "")
   let found = model.places[best]
   ($model.text.slice(model.words[model.firstTagged(found)].s, model.words[found.last].e),
-      asPlace(language, found.place, $model.words[found.head].spoken, found.placeName))
+      asPlace(language, found.position, found.place, model.unit(found),
+          $model.words[found.head].spoken, found.placeName))
 
 
 proc cardLookedUp(spoken: cstring, found: Found, reading: Reading) =

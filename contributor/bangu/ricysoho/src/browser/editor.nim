@@ -13,7 +13,7 @@
 ##   | `SHORTCUTS`      | le batke be ro se zukte                                                  |
 ##   | `KINDS`          | le cmene be ro girzu be lo valsi ta'i re bangu                           |
 ##   | `PLAINS`         | le sampu cmene be ro klesi be lo linji ta'i re bangu                     |
-##   | `ofBrivla`       | le cmene be pa stuzi be pa brivla ne'i lo tanxe be le tricu              |
+##   | `ofSelbri`       | le cmene be pa stuzi be pa selbri ne'i lo tanxe be le tricu              |
 ##   | `described`      | lo jbocme be pa stuzi ja'i `CLL 9.4`                                     |
 ##   | `labeled`        | le cmene be pa stuzi ne'i lo linji                                       |
 ##   | `filled`         | le selci'a poi cusku le stuzi poi pa sumti cu zvati ke'a                 |
@@ -348,10 +348,19 @@ func ordinal(number: int): string =
   result.add "moi"
 
 
-func ofBrivla*(language: Language, place: int, spoken: string): string =
-  ## le cmene be pa stuzi be pa brivla ne'i lo tanxe be le tricu mu'u `x1 of barda`
-  if language == Language.English: "x" & $place & " of " & spoken
-  else: "le " & ordinal(place) & " stuzi be zo " & spoken
+func quotation(unit, spoken: string): string =
+  ## le se sitna be le pagbu poi galfi le brivla
+  ##   .i pa valsi po'o cu se sitna fi zo zo
+  if unit == spoken: "zo " & spoken else: "lu " & unit & " li'u"
+
+
+func ofSelbri*(language: Language, position: int, unit, spoken: string): string =
+  ## le cmene be pa stuzi be pa selbri ne'i lo tanxe be le tricu mu'u `x1 of se klama`
+  ##   .i le namcu cu namcu le stuzi be le selbri poi lo cmavo be `SE` cu galfi ke'a
+  ##       to `D4 b` pe `#1186` toi
+  ##   .i `unit` cu du le valsi pe le pagbu poi galfi le brivla mu'u lu se klama li'u
+  if language == Language.English: "x" & $position & " of " & unit
+  else: "le " & ordinal(position) & " stuzi be " & quotation(unit, spoken)
 
 
 func scrollAbove*(top, bottom, sheet: float): Option[float] =
@@ -592,14 +601,18 @@ func rawLine*(word: Option[string], wanted: openArray[string], rule: string): st
 
 #[ ni'o ni'o ni'o le liste be lo se zukte ]#
 
-func asPlace*(language: Language, place: int, spoken: string, name: Option[string]): string =
-  ## le stuzi poi pa sumti cu zvati ke'a ne'i le liste be lo se zukte mu'u `as x3 of klama`
-  ##   .i le namcu cu du le stuzi be le brivla to `Place.place` toi
+func asPlace*(
+  language: Language, position, place: int, unit, spoken: string, name: Option[string]
+): string =
+  ## le stuzi poi pa sumti cu zvati ke'a ne'i le liste be lo se zukte mu'u `as x1 of se klama`
+  ##   .i le namcu cu namcu le stuzi be le selbri poi lo cmavo be `SE` cu galfi ke'a
+  ##       to `D4 b` pe `#1186` toi
+  ##   .i le cmene .e le jbocme cu cmene le stuzi be le brivla to `Place.place` toi
   if language == Language.English:
-    result = "as x" & $place & " of " & spoken
+    result = "as x" & $position & " of " & unit
     if name.isSome: result.add ": the " & name.get
   else:
-    result = "le " & ordinal(place) & " stuzi be zo " & spoken
+    result = "le " & ordinal(position) & " stuzi be " & quotation(unit, spoken)
     let word = spoken.described(place)
     if word.isSome: result.add " · " & word.get
 
