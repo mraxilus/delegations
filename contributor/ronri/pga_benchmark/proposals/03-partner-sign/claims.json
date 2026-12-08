@@ -11,6 +11,12 @@
       "algebras": ["cga3d", "cga4d", "cga5d", "cga6d"]
     },
     {
+      "kind": "program",
+      "path": "laws.nim",
+      "algebras": ["cga5d"],
+      "defines": ["danger=true"]
+    },
+    {
       "kind": "count",
       "algebra": "cga5d",
       "measurand": "partner",

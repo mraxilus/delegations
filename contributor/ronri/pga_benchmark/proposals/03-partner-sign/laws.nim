@@ -17,6 +17,11 @@
 ##       alone.
 ##     Each stop is caught as `AssertionDefect`, so laws hold where panics are off, as evaluation
 ##       builds; with panics on, first stop ends program, and verdict fails.
+##   Run laws: without assertions, same mixed-grade operands run each form with no stop, so build
+##     without assertions does no scan, as ruling D4 asks; claim of `danger` builds them.
+##     Value of mixed grade holds no meaning, so run laws read none.
+##   Each macro counts types it holds; program holds each count to number of types named, so macro
+##     that emits nothing fails.
 ##   Program imports no `std/options`, so typed partner that reads `Option` fails its build here.
 
 {.experimental: "strictFuncs".}
@@ -93,6 +98,10 @@ func grades(a: Bases): seq[Grade] =
         break
 
 
+const COUNT_TYPES_STOPPED = NAMES_GRADES_SEVERAL.len + 1
+  ## Count types stop and run laws hold: each type of several grades, then whole multivector.
+
+
 proc messageStop[B: static Bases](m: MultivectorOf[B]): string =
   ## Run partner on `m`; get message of assertion it stops on, or empty where it runs.
   ##   Whole multivector reaches whole form, since Nim prefers it to typed one.
@@ -147,12 +156,29 @@ macro holdStops(held: var int): untyped =
       `held`.inc
 
 
+macro holdRuns(held: var int): untyped =
+  ## Hold whole partner, and typed partner at each named type of several grades, to run
+  ##   mixed-grade operand with no stop; count each type held.
+  result = newStmtList()
+  for name in @["Multivector"] & @NAMES_GRADES_SEVERAL:
+    let
+      kind = ident(name)
+      message = &"Partner must check no grade without assertions at `{name}`; stopped on `"
+    result.add quote do:
+      for _ in 1..SAMPLES:
+        let
+          m = sampleMixed(`kind`)
+          message_stop = messageStop(m)
+        doAssert message_stop.len == 0, `message` & message_stop & "`."
+      `held`.inc
+
+
 
 #[ Program ]#
 
 proc main(): int =
   ## Hold partner to its definition on seeded samples of every grade, then typed forms at each
-  ##   named type, then stops on mixed grade under assertions; exit zero.
+  ##   named type, then stops on mixed grade under assertions, or runs of it without; exit zero.
   randomize(SEED)
   for grade in Grade.low..Grade.high:
     let sign = float(-1^(int(grade) + 1))
@@ -160,13 +186,19 @@ proc main(): int =
       let m = sample(grade)
       doAssert ⊛m =~ ((sign * ⊡(☆m)) ∨ ⊟m),
         &"Partner must equal its definition; got `{⊛m}` for `{m}`."
-  var held_forms, held_stops = 0
+  var held_forms, held_stopped = 0
   holdForms(held_forms)
+  doAssert held_forms == NAMES_GRADE_SINGLE.len + NAMES_GRADES_SEVERAL.len,
+    &"Typed laws must hold at each named type; got `{held_forms}` types."
   when compileOption("assertions"):
-    holdStops(held_stops)
+    holdStops(held_stopped)
+    echo "partner-sign: typed forms hold at ", held_forms, " types, stops at ", held_stopped
   else:
-    echo "partner-sign: stop laws skip, since assertions are off and partner checks no grade"
-  echo "partner-sign: typed forms hold at ", held_forms, " types, stops at ", held_stops
+    holdRuns(held_stopped)
+    echo "partner-sign: typed forms hold at ", held_forms, " types, runs with no check at ",
+      held_stopped
+  doAssert held_stopped == COUNT_TYPES_STOPPED,
+    &"Mixed-grade laws must hold at each type of several grades; got `{held_stopped}` types."
   echo "partner-sign: laws hold at ", DIMENSIONS, "D, conformal ", IS_CONFORMAL
   0
 
