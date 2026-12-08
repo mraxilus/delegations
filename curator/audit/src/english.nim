@@ -64,7 +64,8 @@ const  #  TODO: Document.
     ##     cheapest moment: widening costs more with every line of prose written after it.
     ##   They are derived rather than listed since then, so next project pays that cost at birth.
   DIRECTORIES_CHARTER* = ["curator/portable_charter"]
-    ## List project directories whose every Markdown file is charter text other repositories copy.
+    ## List project directories that hold charter text other repositories copy.
+    ##   Check reads each Markdown file below; records there it reads anyway (`FILES_PROJECT`).
     ##   Copy holds core and style alone, with no checker, so this check reads them here (#1238).
   WORDS_SENTENCE* = 25
     ## Bound words one sentence may hold, which is STE's limit for descriptive writing.
