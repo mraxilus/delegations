@@ -3669,8 +3669,8 @@ manner. A mark that `tools/bundle.nim` finds nowhere in the markup fails by its 
 slice. A static check reads each file of `FONT_FACES` through `formatDeclared`, so a font face of a
 kind that no row declares fails the build.
 
-Verified by a build with a row of `.otf`, which stopped and named its file, and by `bundle` on
-markup with no `</style>`, which stopped and named that mark. `main` stopped there with a range
+Verified by a build with a row of `.otf`, which stopped and named its file. Verified by `bundle` on
+markup with no `</style>` too, which stopped and named that mark. `main` stopped there with a range
 error that names no mark. `bundle` writes the same 356,713 bytes of the Explorer as `main` does.
 
 ## Toolchain
