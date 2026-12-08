@@ -109,8 +109,8 @@ type  #  TODO: Document.
     cause*: string  ## Quote cell under `Cause`: why claim missed, or why delegate doubted it.
 
   Tally* = object
-    ## Define tally of prior: sums of rolled rows whose model, effort, project, kind, marker and
-    ##   band agree, as message `Tally` of `claims.proto`.
+    ## Define tally of prior: sums of rolled rows whose model, effort, project, kind, marker, band
+    ##   and doubt agree, as message `Tally` of `claims.proto`.
     model*: string  ## Name model of call of each row.
     effort*: string  ## Name effort of call of each row.
     project*: string  ## Name role string of branch that wrote each row.
@@ -125,6 +125,8 @@ type  #  TODO: Document.
     score*: SumExact  ## Hold exact sum of baseline score.
     count_number*: int  ## Count numbers that take score as continuous question.
     score_number*: SumExact  ## Hold exact sum of score of those numbers.
+    is_doubted*: bool
+      ## Tell whether each row is doubted claim of its call: its one lowest figure (#1191).
 
   Prior* = object
     ## Define prior at head of log: tallies of rows rolled out of it (#1049); no field names branch,
@@ -158,6 +160,8 @@ const  #  TODO: Document.
     ## Open new log with comment naming its schema.
   FIELD_LOG = "claims"  ## Name field of `Log` each row fills.
   FIELD_KEY = "key: \""  ## Mark opening of key of row, as `lineClaim` writes it.
+  MARK_KEY = '/'  ## Separate parts of key of row.
+  PART_STATE = 3  ## Locate state among parts of key: delegate, call, position, then state.
   FIELD_NUMBER = "number"  ## Name field of `Claim` that holds message `Number`.
   FIELDS_CLAIM* = ["date", "delegate", "project", "kind", "call", "model", "effort", "text",
     "confidence", "state", "marker", "tokens", "cost", "address", "key", FIELD_NUMBER, "result",
@@ -170,7 +174,7 @@ const  #  TODO: Document.
   FIELDS_PRIOR* = ["date_first", "date_last", "keys", FIELD_TALLIES]
     ## List fields of message `Prior` of `claims.proto` that reader of prior knows.
   FIELDS_TALLY* = ["model", "effort", "project", "kind", "marker", "band", "rows", "count", "hits",
-    "hits_band", "confidence", "score", "count_number", "score_number"]
+    "hits_band", "confidence", "score", "count_number", "score_number", "is_doubted"]
     ## List fields of message `Tally` of `claims.proto` that reader of prior knows.
   OPENING_PRIOR* = FIELD_PRIOR & " { "  ## Open line of prior, as `linePrior` writes it.
   OPENING_ROW* = FIELD_LOG & " { "  ## Open each row, as `lineClaim` writes it.
@@ -384,6 +388,15 @@ func lineClaim*(claim: Claim): string =
   FIELD_LOG & " { " & fields.join(" ") & " }"
 
 
+func claimMarked*(key: string): string =
+  ## Read claim and marker key names: key without its state, as `d/c/1/MARKER_RESOLVER` for
+  ##   `d/c/1/STATE_HIT/MARKER_RESOLVER`; whole key where it holds no state. So rows that mark one
+  ##   claim, in roll (`claims_prior.nim`) and rank of doubt (`claims_scores.nim`), share it.
+  let parts = key.split(MARK_KEY)
+  if parts.len <= PART_STATE: return key
+  (parts[0 ..< PART_STATE] & parts[PART_STATE + 1 .. ^1]).join($MARK_KEY)
+
+
 func hashKey*(key: string): uint64 =
   ## Digest key of row by FNV-1a of 64 bits, as prior names each row it holds (#1049): each byte
   ##   joins by xor, then meets prime of FNV, modulo `2^64`.
@@ -414,6 +427,7 @@ func lineTally(tally: Tally): string =
   for partial in tally.score.partials: put "score", $partial
   if tally.count_number != 0: put "count_number", $tally.count_number
   for partial in tally.score_number.partials: put "score_number", $partial
+  if tally.is_doubted: put "is_doubted", "true"
   FIELD_TALLIES & " { " & fields.join(" ") & " }"
 
 
@@ -569,6 +583,7 @@ func priorLine*(line: string): Prior =
       of "score": tally.score.add value.parseFloat
       of "count_number": tally.count_number = value.parseInt
       of "score_number": tally.score_number.add value.parseFloat
+      of "is_doubted": tally.is_doubted = value.parseBool
       else: raise newException(ValueError, &"Tally of prior holds unknown field; got `{name}`.")
       continue
     case name

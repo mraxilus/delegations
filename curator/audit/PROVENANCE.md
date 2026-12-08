@@ -8,7 +8,7 @@
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | 79afd43f889811e2 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
-| Pruned  | 5d224c28a1dc85af24411867bb2e446e07115bac |
+| Pruned  | 7aebc3cc5555ffc99658b24b0eac33a3fac2a46b |
 
 Origin: built from the brief of the Architect, the constitution, the Nim style guide and the
 provenance guide, all supplied by the Architect. Its shape is the direction of the Architect:
@@ -2335,11 +2335,8 @@ while the keyword stands alone. A module is each word between commas, or the pre
 bracket joined to each member. A comment, a string outside such a statement, and each line inside
 a long string name nothing.
 
-- Rejected: the tokens of knoller. Over each Nim file of the tree at `eace8f13c`, `tokens` took
-  1.43 s, 1.41 s and 1.43 s in three rounds. Over the same tree, the check of paths took 173 ms,
-  198 ms and 169 ms by line. Both ran inside one process, built as `nim r koch` builds, and each
-  round was timed with `std/monotimes`. That was on the four-core Intel Xeon 2.10 GHz container of
-  Figures, with Nim 2.4.0, on 2026-11-16.
+- Rejected: the tokens of knoller, which took about eight times as long as the read by line. Both
+  read each Nim file of `eace8f13c` on the container of Figures, with Nim 2.4.0, on 2026-11-16.
 - Cost: a block comment, and `"""` inside a string of one line, mislead the reader. A path that a
   macro builds names nothing.
 - Verified by `suites/test_imports.nim`, for each form of statement, and each text that names none.
@@ -4498,14 +4495,17 @@ Verified by `suites/test_claims_log.nim`: `protoc` and the reader read the same 
 **`nim r koch roll` rolls each row that can change no more into the prior at the head of the log.**
 The role that writes a log rolls it, as D2 a of #1049 rules (comment 7200192998). The prior names
 the first and last day of its rows, for the decay of #1051, and the FNV-1a hash of each key. It
-holds a tally for each model, effort, project, kind, marker and band. Each sum of a tally is exact,
-so each figure but those by `delegate` stays to the last bit. A rolled claim weighs as a new one, as
-D4 a rules.
+holds a tally for each model, effort, project, kind, marker, band and doubt (#1191). Each sum of a
+tally is exact, so each figure but those by `delegate` stays to the last bit. A rolled claim weighs
+as a new one, as D4 a rules.
 
 - A log holds at most 5,000 rows, as D3 a rules, and `koch check` names a log past that cap. That is
   about 3 MB, at the 606 bytes of a mean row of the audit log on 2026-11-27.
 - A claim that waits stays with its rows until a row before the cutoff marks it. So does a row from
   the cutoff on, of no key, of no real day, or of a prefix for an open study.
+- Each row of a call stays where one row of that call stays, by delegate and id of call. So each
+  tally keeps the mark of its doubted claim (Scores of claims, #1191). Cost: a claim that waits
+  holds each row of its call. No call of `1554d7e4d` spans two days or two logs, so none splits.
 - The cutoff is the first day of the month that holds the day 30 days before the latest day of the
   log. So each row of the last 30 to 60 days stays. The prior names no field of a branch, and its
   keys, tallies and partials are canonical. So two rolls of one set of rows write one line.
@@ -4577,6 +4577,17 @@ map that corrects each level stated, as it hides the bias. Cost: a delegate can 
 its row, which only the baseline score charges. Verified by `suites/test_claims_scores.nim`, and by
 `suites/test_hooks.nim` for the lines of `start`.
 
+- The column `doubted` holds the claim of the one lowest figure of each call, by whole percent on
+  its side. That call holds two judgements or more that held or missed, as D1 d of #1191 rules
+  (comment 7517679076). No level of `start` counts it, so each arrow reads the other claims alone,
+  and the verb keeps it in its level. A tie at the lowest figure gives none.
+- At `1554d7e4d`, level 51% to 60% of `reviewer` mixed two groups, and only its 89 doubted claims
+  gave its `↑`. They held 72% at a stated 56%, and its 71 other claims held 56% at 58%.
+- Each log marks its own rows, as the roll does, and rows that mark one claim rank as that claim.
+  A claim that waits takes no rank until it settles, so the mark of its call can move then.
+- Cost: the rank stands in for the doubt that a delegate names. Each level holds fewer claims, so
+  its band is wider: 71, down from 160, at 51% to 60% of `reviewer`.
+
 **`start` and `koch figures` print the spread of each kind after its base rates (#1179).** It gives
 the 5th, 50th and 95th percentiles of the tokens, cost and time of past calls of the kind. A
 delegate starts each range from it, then adjusts it for its case. Each call counts once, and its
@@ -4586,8 +4597,9 @@ time is the result of its number of time. A cell under 3 calls takes `-`.
   number of time in the logs is the time of its call.
 - The percentile runs straight between the two nearest ranks (Hyndman and Fan 1996, definition 7).
 - The spread reads the rows alone, since a tally of a prior keeps no figure of a call.
-- Cost: `start` and the verb read the logs twice, for the rates and for the spread. The review of
-  #1183 timed the two reads at 19 ms and 12 ms on 2026-12-05.
+- Cost: `start` and the verb read the logs twice. Over the logs of `b6cb01867`, the rates took
+  94 ms, and 105 ms with the column `doubted`, and the spread 65 ms. Each is the median of nine
+  alternated runs of nine reads in a debug build, Nim 2.4.2, four-core Xeon at 2.30 GHz, 2026-12-08.
 - Rejected: the 50th of each estimate, which states what was predicted, and not what was used.
 - Verified by `suites/test_claims_scores.nim`.
 
@@ -4882,23 +4894,7 @@ separate worktrees, with Nim 2.4.2 on a four-core Intel Xeon 2.10 GHz container,
 - Assumed: the suites of `dance_ontology` and `pga_visualiser`, and each driven check, take
   minutes, so the static pass is cheap next to them. The order of `koch check` rests on it.
 
-**The second tree costs a build of koch where the checker moved, and no time that shows warm.**
-Measured on 2026-11-15, in a throwaway clone at `d4e302682`, on the four-core Intel Xeon 2.10 GHz
-container, with Nim 2.4.0 and `date +%s.%N`. The branch changed one record, so no suite ran.
-`--base:main` named the base, so no fetch ran. Other builds ran on the machine at the same time,
-at a load average from 0.5 to 1.0.
-
-| Run of `koch check` | Wall |
-|---------------------|------|
-| second tree added, and koch of merge built with an empty cache | 20.8 s |
-| koch of merge built again, after a change of the checker on the base | 17.8 s |
-| second tree warm, in three rounds | 14.2 s, 12.2 s, 14.0 s |
-| in place and warm, after a merge of the base, in three rounds | 14.4 s, 14.7 s, 14.1 s |
-
-- The warm rounds alternated, each form with a cache of its own. The gap between the two forms
-  lies inside the spread of each.
-- Unmeasured: a first run that restores the state of a project in the second tree. It costs once
-  what that restore costs in the checkout.
+**The second tree costs a build of koch where the checker moved, and its warm time is unmeasured.**
 
 **Matrix jobs run in parallel, so the phase costs its slowest job** (Scoped checks, the weekly
 run). Cost: they start once `list-projects` reports, 16 s into a run on the runner on 2026-09-06.
@@ -4998,3 +4994,7 @@ Verified on 2026-12-05: `gh issue list` returns 403, as the harness closes Graph
 - Whether drift should cover the root `GLOSSARY.md`. The acronym check reads its standards and terms
   as words that a name may take (`exemptions`), so it acts as a rule of content. Neither the stamp
   nor drift reads it, so a standard that `main` drops reaches no older branch before the merge.
+- Whether the column `doubted` closes the gap of the doubted claims (#1191). From 2026-11-30 to
+  `1554d7e4d`, 70 held 74% at a stated 60%, +0.65 in log odds (method of comment 7506619948). Once
+  70 stand after the merge, a gap of +0.4 or more proves D1 d wrong, and option `c` comes back. A
+  gap of +0.33 or less closes half the gap. Else a check-in of the curator waits for 70 more.
