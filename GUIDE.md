@@ -785,7 +785,7 @@ turn did. Its parts come in this order:
 6. **Decisions.** Each question for the Architect, as a block. The blocks take numbers in order,
    one apart, from `D1`. Where the pull request of an earlier decision of yours is still open,
    the first block takes the number after the highest such decision instead. So no answer fits
-   two decisions (#1240). Write `**Decisions:** None.` where there is none.
+   two decisions of open pull requests (#1240). Write `**Decisions:** None.` where there is none.
 7. **Next step.** One sentence, the actor first: `Architect`, `this delegate`, or a role
    string. No forecast.
 
