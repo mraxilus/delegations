@@ -140,20 +140,29 @@ func toEntry*(word, gloss, definition: string): Entry =
   Entry(word: word.normal, gloss: gloss.normal, definition: definition.normal)
 
 
+func better(a, b: Option[Match]): Option[Match] =
+  ## le traji vajni be re nu mapti
+  ##   .i `a` cu se cuxna va'o lo nu re le nu mapti cu mintu le ni vajni
+  if b.isSome and (a.isNone or b.get < a.get): b else: a
+
+
 func best(query, letters: string, entry: Entry): Option[Match] =
   ## le traji vajni nu le se sisku poi pu se cenba fi `normal` cu mapti pa selci'a be le valsi
-  for (text, field) in [(entry.word, Lojban), (entry.gloss, Gloss),
-      (entry.definition, Definition)]:
-    if text.len == 0: continue
-    let found = matchedNormal(query, letters, text, field)
-    if found.isSome and (result.isNone or found.get < result.get): result = found
+  ##   .i ro selci'a cu se benji `matchedNormal` ki'u lo nu pa liste be lo selci'a cu fukpi ro
+  ##       selci'a bu'u `JavaScript` to le se zbasu be `nim js` noi mi tcidu ke'a toi
+  result = matchedNormal(query, letters, entry.word, Lojban)
+  result = better(result, matchedNormal(query, letters, entry.gloss, Gloss))
+  result = better(result, matchedNormal(query, letters, entry.definition, Definition))
 
 
 func isBefore(entries: openArray[Entry], a, b: (int, Match)): bool =
   ## jdice lo du'u le se facki `a` cu lidne `b` ta'i lo ni vajni .e le valsi .e le stuzi
+  ##   .i lo valsi cu se kancu ne'i `entries` ki'u lo nu pa remei cu fukpi re valsi bu'u
+  ##       `JavaScript`
   if a[1] < b[1]: return true
   if b[1] < a[1]: return false
-  (entries[a[0]].word, a[0]) < (entries[b[0]].word, b[0])
+  if entries[a[0]].word != entries[b[0]].word: return entries[a[0]].word < entries[b[0]].word
+  a[0] < b[0]
 
 
 func ranked*(query: string, entries: openArray[Entry], most: int): seq[(int, Match)] =
