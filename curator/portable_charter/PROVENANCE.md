@@ -141,8 +141,9 @@ that way.
 **A label that trails code takes no capital and no period.** The Architect ruled this, as D2 a of
 [the review of the portable charter (#1238)](https://github.com/mraxilus/delegations/issues/1238).
 The source exempts a citation, a bare name and a table cell, and the checker of this repository
-also passes a label (`curator/knoller/PROVENANCE.md`, Claims). Each worked example writes such
-labels, as `MODULUS`² pairs. Cost: the core states a rule that the root text does not.
+also passes a label (`curator/knoller/PROVENANCE.md`, Claims). Each worked example writes such a
+label on a loop of its suite, as `` `MODULUS`² pairs ``. Cost: the core states a rule that the root
+text does not.
 
 **The English check of the audit reads the core and each style.** The Architect ruled this, as D3
 a of #1238. A copy has no checker, so its prose rule holds there by reading alone. Here the check

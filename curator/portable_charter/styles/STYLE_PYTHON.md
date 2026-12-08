@@ -54,9 +54,8 @@ that it spells, as (VI.9).
   - a local, a parameter and a field: `snake_case`;
   - a global: `SCREAMING_SNAKE_CASE`.
 - Python Enhancement Proposal (PEP) 8 spells a callable as a local, and a member of an enum as a
-  global. This file follows V.1
-  instead, so that the case tells a callable from a local. A call of a library keeps the
-  spelling of that library, as `os.environ.get` does.
+  global. This file follows V.1 instead, so that the case tells a callable from a local. A call of
+  a library keeps the spelling of that library, as `os.environ.get` does.
 - A name that Python or a library calls by its spelling keeps that spelling. So a special method
   stays `__add__`, and a hook of pytest stays `pytest_configure`. A test opens with `test`, so
   that pytest finds it.
