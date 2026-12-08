@@ -1498,6 +1498,13 @@ func findingsDecision(d: Decision): seq[Finding] =
       "Decision names its home first, as `#1138D2`; got " & quoted & ".",
       help = "write number of issue or pull request where its ruling goes before `D`",
     )
+  if d.number < 1:
+    result.add finding(
+      "",
+      0,
+      Check.Decision,
+      "Each home numbers its decisions from 1; got " & quoted & ".",
+    )
   if d.class.len == 0:
     result.add finding("", 0, Check.Decision, "Decision " & quoted & " lacks `Class:`.")
   if d.where.len == 0:
@@ -1596,7 +1603,8 @@ func findingsDecision(d: Decision): seq[Finding] =
 
 func namesDecision(cell: string): seq[string] =
   ## Read every word of cell that is name of decision, as `#1138D2`, or bare `D2`.
-  for word in cell.split({' ', ',', '.', ';', ':', '(', ')'}):
+  ##   Backticks and brackets part words too, so name in code span or link reads.
+  for word in cell.split({' ', ',', '.', ';', ':', '(', ')', '`', '[', ']'}):
     let opening = word.nameAt(0)
     if opening.stop == word.len and word.len > 0: result.add word
 
