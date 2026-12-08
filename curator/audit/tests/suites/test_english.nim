@@ -166,6 +166,7 @@ suite "Article VI.8":
     check isGoverned("curator/portable_charter/styles/STYLE_NIM.md")
     check isGoverned("curator/portable_charter/styles/STYLE_GO.md")  # no such style today
     check not isGoverned("curator/portable_charter/src/ring.nim")  # code, which other checks read
+    check not isGoverned("curator/portable_charter_extra/NOTES.md")  # sibling prefix, no record
     let prose = "word ".repeat(WORDS_SENTENCE + 1) & "end."
     check checkEnglish("curator/portable_charter/styles/STYLE_PYTHON.md", prose).len == 1
 
