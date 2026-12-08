@@ -1559,11 +1559,12 @@ tried crossed these lines at least 4 more times. The search ran on 2026-12-06, a
 the layouts that it tried.
 
 The block of homogeneous scalars holds twelve functions of the pair s𝟏 + t𝟙 under each product. It
-also holds ε², the square of 𝟙, in which P10 writes each function but the power. Eight functions are
-those of Lengyel's `DualNum`. Table 3.4 of the book adds the power and the three hyperbolic
-functions, as the Architect ruled on 2026-12-07, and P10 holds all twelve. One box holds the form of
-a function under ⟑ and its form under ⟇, and its line carries the first form. `defineAnti` derives
-the other form by the swap of 𝟏 and 𝟙, so no line stands for it.
+also holds ε², the square of 𝟙, and P10 writes in it each function that it derives from no other
+function, except the power. Eight functions are those of Lengyel's `DualNum`. Table 3.4 of the book
+adds the power and the three hyperbolic functions, as the Architect ruled on 2026-12-07, and P10
+holds all twelve. One box holds the form of a function under ⟑ and its form under ⟇, and its line
+carries the first form. `defineAnti` derives the other form by the swap of 𝟏 and 𝟙, so no line
+stands for it.
 
 Each box of the block names its functions in the snake case of their names in P10, as `inverse
 inverse_anti`. The division is the exception. P10 names it `/`, so its box takes the word `divide`.
