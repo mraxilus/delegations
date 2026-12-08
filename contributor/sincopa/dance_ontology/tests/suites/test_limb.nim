@@ -203,7 +203,7 @@ suite "Internal: One arm, forward and back":
 
 
   test "the left arm is the right arm in a mirror":
-    # Each field of `joints` reads alike for one placing on either arm, over seeded placings.
+    # Hold each field of `joints` alike for one placing on either arm, over seeded placings.
     #   Elevation stays inside 70 degrees and bend off both ends, where twist has no axis.
     var random = initRand(13)
     for _ in 0..<SAMPLES_MIRROR:
