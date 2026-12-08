@@ -694,7 +694,8 @@ code keeps the telegraphic register instead (VI.5).
   and stop. The change that the answer implies waits for the words that ask for it.
 - Paraphrase a ruling, and keep each condition, limit and exception of it.
 
-Ask each question for the Architect as a decision, numbered from `D1`:
+Ask each question for the Architect as a decision. Decisions take numbers in order, one apart,
+from `D1`, or from one past the highest decision whose pull request is still open:
 
 ```md
 **D1.** Keep the names `accrual` and `prepayment` in the tests?
