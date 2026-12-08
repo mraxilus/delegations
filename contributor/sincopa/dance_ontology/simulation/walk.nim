@@ -88,10 +88,10 @@ type
     found_rest*: bool
     negative*, positive*: Walk
 
-  Carry* = tuple[apart, got, leap: float]
-    ## Define one walked distance summed up: metres apart couple stood, turns carried
-    ##   (`Inf` running free), and furthest any point of held arm moved between
-    ##   two moments.
+  Carry* = tuple[apart, got: float, is_free: bool, leap: float]
+    ## Define one walked distance summed up: metres apart couple stood, turns carried, whether
+    ##   turn ran free as far as asked, and furthest any point of held arm moved between two
+    ##   moments.
 
   Stood* = object  ## Define where couple stand for one still, and how it sits.
     is_holding*: bool
@@ -831,17 +831,27 @@ func leap*(walk: Walk): float =
                             walk.moments[j].hands[i][k][finger])
           result = max(result, max(distance(was.a, now.a), distance(was.z, now.z)))
 
+func turnsHeld*(walk: Walk): float =
+  ## Get turns from rest of furthest moment walk holds; less than none where it holds no rest.
+  if not walk.found_rest or walk.moments.len == 0: -Inf else: abs(walk.moments[^1].at)
+
 func chosen*(walks: openArray[Carry]): Option[int] =
   ## Pick which of walked distances couple stand at, or none where none was walked: nearest carrying
   ##   turn as far as any to one step, unless one further out moves arms less
   ##   than `SMOOTHER` times as far between moments.
+  ##   Turn that runs free carries further than any that stops, however far that one gave.
   ##   To one step: stop is decided at moment something gives, and mirror-image
   ##     holds give one moment apart from same distance.  Furthest to last bit
   ##     stood L-l at 0.42 for 1.00 and R-r at 0.38 for 0.98, two steps apart.
-  var far = -Inf
-  for carry in walks: far = max(far, carry.got)
+  var
+    is_any_free = false
+    far = -Inf  ## Hold furthest turn that stopped: bound of empty set where none stopped.
+  for carry in walks:
+    if carry.is_free: is_any_free = true
+    else: far = max(far, carry.got)
   for i, carry in walks:
-    if carry.got != far and not isAtLeast(STEP, far - carry.got): continue
+    if carry.is_free != is_any_free: continue
+    if not carry.is_free and not isAtLeast(STEP, far - carry.got): continue
     if result.isNone or carry.leap * SMOOTHER < walks[result.get].leap: result = some(i)
 
 proc furthest(
@@ -884,15 +894,12 @@ proc furthest(
         if walk.apart > free + LOOK + SEEK / 2.0: break search
         if not walk.found_rest: continue
         walks.add walk
-        carries.add (walk.apart, (if walk.is_stopped: walk.at else: Inf), leap(walk))
-        if carries[^1].got == Inf: free = min(free, walk.apart)
+        carries.add (walk.apart, (if walk.is_stopped: walk.at else: turnsHeld(walk)),
+                     not walk.is_stopped, leap(walk))
+        if carries[^1].is_free: free = min(free, walk.apart)
       first += batch.len
   let pick = chosen(carries)
   if pick.isSome: result = walks[pick.get]
-
-func turnsHeld*(walk: Walk): float =
-  ## Get turns from rest of furthest moment walk holds; less than none where it holds no rest.
-  if not walk.found_rest or walk.moments.len == 0: -Inf else: abs(walk.moments[^1].at)
 
 # Forward: way of sweep asks planned way, which planned turn's section defines.
 proc plannedWay*(
