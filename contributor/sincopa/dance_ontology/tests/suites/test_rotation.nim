@@ -171,7 +171,7 @@ suite "Internal: What the arm can carry":
         state.level = [level, level]
         let most = case state.frame.countHolds
           of 0: 4'ht  # Nothing joins bodies, so each twist read here stands.
-          of 1: 2'ht  # rotations: low lock holds full turn, and hold refuses one and a half
+          of 1: 2'ht  # rotations: low lock holds full turn, and hold refuses three half turns
           else: 1'ht  # Pair binds at half of one hand (`CAPACITY_PAIR`): no cell measures it.
         for twist in -4'ht..4'ht:
           check state.isHolding(twist) == (abs(twist) <= most)
