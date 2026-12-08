@@ -3578,13 +3578,12 @@ tolerance is no number.
 The loops of `walkedRaw`, `cut`, `stood` and `planPath` end at their bound through `isAtLeast`. The
 windows of `isSwanStood`, `atSwan` and `momentAt` take the nearest wind within them, and reach their
 edge, through `walk.nearestWithin`. The window of `momentAt` is half the step of the walk, since a
-way that passes a turn holds a moment that near it. A plan strides at most one step too. A kept walk
-answers a shorter bound where it reaches that bound through `isAtLeast` too (`walk.walked`).
+way that passes a turn holds a moment that near it. A plan strides at most one step too.
 
 Verified by `test_rigid.nim`, red first, at the loops of `walkedRaw` and `cut` and the window of
-`atSwan`, which `isSwanStood` and `momentAt` share. No law was red first at `stood`, `planPath` or
-the kept walk. Ten steps of 0.02 sum to 0.19999999999999998, under 0.2. With the bound read
-exactly, a walk asked 0.2 took an eleventh step, and so did its cut.
+`atSwan`, which `isSwanStood` and `momentAt` share. No law was red first at `stood` or `planPath`.
+Ten steps of 0.02 sum to 0.19999999999999998, under 0.2. With the bound read exactly, a walk asked
+0.2 took an eleventh step, and so did its cut.
 
 With the window read exactly, 11 of the 125 counts of its law fail, from 3 strides on. Three
 strides of 0.02 sum to 0.06, and a swan at 0.08 is 0.020000000000000004 from them.
@@ -3711,9 +3710,9 @@ on, and division by a number halves a stride. `min` and `max` bound a stride and
 `system` read a NaN otherwise.
 
 Each sum keeps the value that it had as a float, to the last bit. `radians` reads a wind as
-`2.0 * PI * wind`. Three sites read it as `wind * 2.0 * PI` before: `body.turned`, `rigid.turn` and
-`rigid.turnStepping`. Those keep their bits only because a product with 2.0 is exact. So each form
-rounds the product of the wind, 2 and the double π once.
+`2.0 * PI * wind`, and `body.turned`, `rigid.turn` and `rigid.turnStepping` read a wind through it.
+A product with 2.0 is exact. So each order of the three factors rounds their product once, and gives
+the same bits.
 
 Each other sum keeps its operations, but for two forms that give the same bits. Those are a product
 with its two factors swapped, and a half taken as a product with 0.5. Verified by the record of this
@@ -3721,13 +3720,18 @@ tree (The simulation takes the same tolerance, but at four guards). It wrote eac
 `main` holds it, but the stamps.
 
 Each compare of turns stays exact, but the bounds that take `isAtLeast` (The simulation takes the
-same tolerance, but at four guards). Three say why beside them:
+same tolerance, but at four guards) and two noughts. The nought that `walk.isReachingSearched` and
+`plan.bandAt` read compares through `=~`, at the scale of one turn. Four exact compares say why
+beside them:
 
 - `plan.HOOP_FROM` is a choice, and the planner is chaotic. So a tolerance there is expected,
   unmeasured, to move which moment weighs the hoop near a whole turn, and each plan after it.
+  Rounding places a wind of a whole turn on either side: 50 full strides sum to
+  1.0000000000000004, past the bound.
 - The wind at the swan in `walk.replayedWay` is one of the winds of the path, and a plan stands
   several moments at one wind.
 - `rig.keeperTwin` matches one question, as the key of its answer spells it, to the last bit.
+- `readings.RungAsk` compares by its key, which spells the turn to the last bit.
 
 A sign picks a way, as `turns >= 0'turns` does in `walk`, `plan`, `seen` and `readings`. A turn
 near nought walks either way, so no rounding makes a sign wrong. Two choices split a turn: the half
