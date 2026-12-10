@@ -85,7 +85,10 @@ type  #  TODO: Document.
 
 
 const  #  TODO: Document.
-  MARKS_CLOSING* = {'.', '?', '!'}  ## Mark end of sentence (VIII.2 asks question as one).
+  MARKS_SENTENCE = {'!', '.', '?'}  ## Mark end of sentence (VIII.2 asks question as one).
+  CHARS_CLOSER = {'"', '\'', ')', ']', '}'}
+    ## List characters past which closing mark stands; `claims.nim` reaches it too.
+  ABBREVIATIONS_INLINE = ["e.g.", "i.e."]  ## List abbreviations whose period closes no sentence.
   STEP_NUANCE = 2  ## Count spaces nuance stands past where text of its parent starts (VI.2).
   STEP_WRAP = 4
     ## Count spaces continuation of sentence stands past where text of its first line starts, so
@@ -103,7 +106,29 @@ const  #  TODO: Document.
 func isClosing(text: string): bool =
   ## Decide whether text closes sentence.
   let stripped = text.strip(leading = false)
-  stripped.len > 0 and stripped[^1] in MARKS_CLOSING
+  stripped.len > 0 and stripped[^1] in MARKS_SENTENCE
+
+
+func body(text: string): string =
+  ## Cut closing brackets and quotes from end of text, past which closing mark stands;
+  ##     `claims.nim` reaches it too.
+  text.strip(leading = false, chars = CHARS_CLOSER)
+
+
+func isAbbreviated(text: string): bool =
+  ## Decide whether text ends on abbreviation whose period closes no sentence; `claims.nim`
+  ##     reaches it too.
+  let lower = text.body.toLowerAscii
+  ABBREVIATIONS_INLINE.anyIt(
+    lower == it or lower.endsWith(" " & it) or lower.endsWith("(" & it)
+  )
+
+
+func isSentenceEnd(text: string): bool =
+  ## Decide whether text ends sentence, so line below it is new claim; `claims.nim` reaches it
+  ##     too.
+  let body = text.body
+  body.len > 0 and body[^1] in MARKS_SENTENCE and not text.isAbbreviated
 
 
 func opening(text: string): int =
@@ -114,8 +139,8 @@ func opening(text: string): int =
   if k > 0 and k + 1 < text.len and text[k] in {')', '.'} and text[k + 1] == ' ': return k + 2
 
 
-func isBullet*(text: string): bool =
-  ## Decide whether text opens with bullet marker, as `- ` or `1. `; `claims.nim` reads it too.
+func isBullet(text: string): bool =
+  ## Decide whether text opens with bullet marker, as `- ` or `1. `; `claims.nim` reaches it too.
   text.opening > 0
 
 

@@ -62,7 +62,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[algorithm, options, sequtils, strutils, unicode]
-import ./[declared, form, outlines, reports]
+import ./[declared, form, outlines {.all.}, reports]
 
 
 type  #  TODO: Document.
@@ -129,12 +129,9 @@ const  #  TODO: Document.
     "where", "which", "while", "whose", "with",
   ]
     ## List function words claim cannot end on, so claim ending on one is cut.
-  ABBREVIATIONS_INLINE = ["e.g.", "i.e."]  ## List abbreviations whose period closes no sentence.
   ELLIPSES = ["...", "…"]  ## List fillers that literals operators part may hold between them.
   MARKS_CLOSING = {'!', '.', ':', '?'}  ## Mark end of claim (VIII.2 asks question as one).
   MARKS_LISTED = {',', ';'}  ## Mark end of bullet before bullet, as VIII writes it.
-  MARKS_SENTENCE = {'!', '.', '?'}  ## Mark end of sentence, after which line is new claim.
-  CHARS_CLOSER = {'"', '\'', ')', ']', '}'}  ## List characters past which closing mark stands.
   CHARS_LEADING = {'"', '\'', '(', '[', '{'}  ## List characters cut from start of word.
   CHARS_TRAILING = {'!', '"', '\'', ')', ',', '.', ':', ';', '?', ']', '}'}
     ## List characters cut from end of word.
@@ -337,31 +334,12 @@ func isAligned(text: string, run: int): bool =
     k = after
 
 
-func body(text: string): string =
-  ## Cut closing brackets and quotes from end of text, past which closing mark stands.
-  text.strip(leading = false, chars = CHARS_CLOSER)
-
-
-func isAbbreviated(text: string): bool =
-  ## Decide whether text ends on abbreviation whose period closes no sentence.
-  let lower = text.body.toLowerAscii
-  ABBREVIATIONS_INLINE.anyIt(
-    lower == it or lower.endsWith(" " & it) or lower.endsWith("(" & it)
-  )
-
-
 func isClosed(text: string, is_listed: bool): bool =
   ## Decide whether text closes claim: closing mark past brackets and quotes, or `,` or `;` before
   ##     bullet; abbreviation closes none.
   let body = text.body
   if body.len == 0 or text.isAbbreviated: return false
   body.endsWith("…") or body[^1] in MARKS_CLOSING or (is_listed and body[^1] in MARKS_LISTED)
-
-
-func isSentenceEnd(text: string): bool =
-  ## Decide whether text ends sentence, so line below it is new claim.
-  let body = text.body
-  body.len > 0 and body[^1] in MARKS_SENTENCE and not text.isAbbreviated
 
 
 func wordFirst(text: string, at: int): string =
