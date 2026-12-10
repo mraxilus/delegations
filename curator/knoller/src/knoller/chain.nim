@@ -79,6 +79,11 @@
 ##       (VI.10), and runs every other step, names of comment form among them. Policy is
 ##       caller's, as words names may take are (`names.nim`), so knoller holds none; command line
 ##       sets none, so it drops articles in every file it reads.
+##   Caller says too whether knoller reads sentences of each file's comments
+##       (`should_read_sentences`), true by default. Where comments keep their own language,
+##       indent alone tells continuation from nuance in outline, and no summary of doc is read
+##       (`outlines.nim`, `D3 a` of #1235). Command line sets none, so it reads sentences in every
+##       file, as it drops articles.
 ##   Caller names nimble file nearest each file (`nimble`), written as path is, empty where none
 ##       stands above: lookup reads file system, so it stays with caller, and chain stays pure.
 ##   Caller says of each file whether it is drive code (`is_drive`), false by default. Folders of
@@ -125,18 +130,34 @@ const  #  TODO: Document.
     ## Spell key of lock's copy of nimble file, whose `filename` names it.
 
 
+func fixOutlinesSentences(path, source: string): Fix =
+  ## Move each line of comment off its step, reading end and capital of sentence, as step of
+  ##     chain takes fixer of path and source alone.
+  fixOutlines(path, source)
+
+
+func fixOutlinesIndent(path, source: string): Fix =
+  ## Move each line of comment off its step, where indent alone tells continuation from nuance.
+  fixOutlines(path, source, should_read_sentences = false)
+
+
 func steps(
-  dialect: Dialect, should_drop_articles = true, has_format_value = false, rules = RULES_LIBRARY
+  dialect: Dialect,
+  should_drop_articles = true,
+  should_read_sentences = true,
+  has_format_value = false,
+  rules: set[Rule] = RULES_LIBRARY
 ): seq[Step] =
   ## List steps dialect takes, in order header gives; fixer of articles, and of capitals and
   ##     periods of comment, runs only where comments drop articles, as English does, and fixer of
-  ##     interpolations only where project declares no `formatValue`. Prover step runs only where
-  ##     `rules` takes needless parentheses, since each source it asks costs compile.
+  ##     interpolations only where project declares no `formatValue`. Fixer of outline reads
+  ##     sentences only where caller says so (`should_read_sentences`). Prover step runs only
+  ##     where `rules` takes needless parentheses, since each source it asks costs compile.
   result = @STEPS_FORM
   result.add guarded(fixBlockEntry)
   if should_drop_articles: result.add @[guarded(fixArticles), guarded(fixClaims)]
   else: result.add guarded(fixBackticks)
-  result.add guarded(fixOutlines)
+  result.add guarded(if should_read_sentences: fixOutlinesSentences else: fixOutlinesIndent)
   if not has_format_value: result.add guarded(fixInterpolations)
   result.add @[
     widening(fixMessages), widening(fixEchoes), widening(fixMixtures), guarded(fixPrefixes),
@@ -175,6 +196,7 @@ func checkFormattingUnfenced(
   proofs: Proofs;
   nimble: string;
   should_drop_articles: bool;
+  should_read_sentences: bool;
   constants: seq[string];
   configurations: Configurations;
   names: NamesPackage;
@@ -182,12 +204,13 @@ func checkFormattingUnfenced(
   ## Run on view each check `checkFormatting` holds that dialect takes; fence is caller's.
   ##   Parentheses check reads answers of parser, so it names only groups they prove, checks of
   ##   tests and profiler import read nimble file nearest file, comment form reads capitals and
-  ##   periods only where comments drop articles, and name cut, landmark alias and calls of
-  ##   constructor read names of package.
+  ##   periods only where comments drop articles, outline reads sentences only where caller says
+  ##   so, and name cut, landmark alias and calls of constructor read names of package.
   let
+    checks_form = [checkComments, checkBanners]
     checks_before = [
-      checkComments, checkBanners, checkOutlines, checkInterpolations, checkMessages, checkEchoes,
-      checkMixtures, checkNegations, checkPrefixes, checkTargets, checkCommands,
+      checkInterpolations, checkMessages, checkEchoes, checkMixtures, checkNegations,
+      checkPrefixes, checkTargets, checkCommands,
     ]
     checks_after = [
       checkDefinitions, checkDocs, checkDefaults, checkSpacing, checkSeparators, checkSignatures,
@@ -197,6 +220,8 @@ func checkFormattingUnfenced(
   # Run checks in order of chain: configuration blocks, which read defaults of package, then
   #     blank lines, which read nimble file nearest file, between.
   result.add(if should_drop_articles: checkClaims(path, view) else: checkBackticks(path, view))
+  for check in checks_form: result.add check(path, view)
+  result.add checkOutlines(path, view, should_read_sentences)
   for check in checks_before: result.add check(path, view)
   result.add checkConfigurations(path, view, configurations)
   result.add checkBlanks(path, view, nimble)
@@ -216,6 +241,7 @@ func checkFormatting*(
   proofs = Proofs();
   nimble = "";
   should_drop_articles = true;
+  should_read_sentences = true;
   constants: seq[string] = @[];
   configurations = Configurations();
   names = NamesPackage();
@@ -234,7 +260,8 @@ func checkFormatting*(
   ##   fixes, which reads `constants` other modules of package export. Fenced lines are read by
   ##   none, and fence fix cannot read is reported alone. Needless parentheses read `proofs`, so
   ##   no answer reports none; tests and profiler import read `nimble`; capitals and periods of
-  ##   comment read where comments drop articles (`should_drop_articles`).
+  ##   comment read where comments drop articles (`should_drop_articles`), and outline reads
+  ##   sentences where caller says so (`should_read_sentences`).
   ##   In every dialect too, from names of package (`names`): V.2 name cut, V.8 landmark alias and
   ##   STYLE.md §5 calls of constructor, beside its compound `to<Target>`, which reads file alone.
   let fence = source.fence
@@ -246,6 +273,7 @@ func checkFormatting*(
     proofs,
     nimble,
     should_drop_articles,
+    should_read_sentences,
     constants,
     configurations,
     names,
@@ -273,6 +301,7 @@ func checkSource*(
   dialect: Dialect;
   proofs = Proofs();
   should_drop_articles = true;
+  should_read_sentences = true;
   nimble = "";
   is_drive = false;
   constants: seq[string] = @[];
@@ -283,10 +312,20 @@ func checkSource*(
   ##     and those static pass of `curator/audit` reads (`checkStatic`), on every line, so finding
   ##     fixers leave, or fence keeps from them, fails command line as it fails static pass.
   ##   Articles and verbs of docs are read only where comments drop articles
-  ##   (`should_drop_articles`), and tests from nimble file nearest file (`nimble`); caller says
+  ##   (`should_drop_articles`), sentences of outline where caller says so
+  ##   (`should_read_sentences`), and tests from nimble file nearest file (`nimble`); caller says
   ##   whether file is drive code (`is_drive`).
   checkFormatting(
-    path, source, dialect, proofs, nimble, should_drop_articles, constants, configurations, names
+    path,
+    source,
+    dialect,
+    proofs,
+    nimble,
+    should_drop_articles,
+    should_read_sentences,
+    constants,
+    configurations,
+    names,
   ) & checkStatic(path, source, dialect, should_drop_articles, nimble, is_drive)
 
 
@@ -411,6 +450,7 @@ func formatted*(
   dialect: Dialect;
   proofs = Proofs();
   should_drop_articles = true;
+  should_read_sentences = true;
   nimble = "";
   has_format_value = false;
   constants: seq[string] = @[];
@@ -423,8 +463,9 @@ func formatted*(
   ##     not settle stays as written too, and its fix says why (`Fix.unsettled`).
   ##   Needless parentheses go where `proofs` prove them; each source no answer reaches is in
   ##   `Fix.asked`, for caller to ask parser and run again.
-  ##   Articles go only where comments drop them (`should_drop_articles`), and fixers of tests,
-  ##   stubs and umbrella read nimble file nearest file (`nimble`). Interpolated strings join
+  ##   Articles go only where comments drop them (`should_drop_articles`), outline reads sentences
+  ##   where caller says so (`should_read_sentences`), and fixers of tests, stubs and umbrella
+  ##   read nimble file nearest file (`nimble`). Interpolated strings join
   ##   only where project declares no `formatValue` (`has_format_value`). Branch on what build
   ##   fixes reads `constants` other modules of package export, and configuration blocks read
   ##   default of each configuration of package (`configurations`).
@@ -432,7 +473,7 @@ func formatted*(
   formattedBy(
     path,
     source,
-    dialect.steps(should_drop_articles, has_format_value, rules),
+    dialect.steps(should_drop_articles, should_read_sentences, has_format_value, rules),
     proofs,
     nimble,
     constants,
@@ -446,6 +487,7 @@ func checkFenceHeld*(
   dialect: Dialect;
   proofs = Proofs();
   should_drop_articles = true;
+  should_read_sentences = true;
   nimble = "";
   is_drive = false;
   constants: seq[string] = @[];
@@ -461,13 +503,23 @@ func checkFenceHeld*(
   ##   Checks read source unmasked, so marker reads as plain comment and each line keeps its
   ##       number: each check `checkSource` holds, those static pass reads among them. Source with
   ##       no fence runs none. Needless parentheses count where `proofs` answer for source as given
-  ##       (`questions`), articles where comments drop them (`should_drop_articles`), tests where
-  ##       nimble file nearest file puts them (`nimble`), fixed waits where caller says file is
-  ##       drive code (`is_drive`), and rules reading names of package where caller names them.
+  ##       (`questions`), articles where comments drop them (`should_drop_articles`), sentences of
+  ##       outline where caller says so (`should_read_sentences`), tests where nimble file nearest
+  ##       file puts them (`nimble`), fixed waits where caller says file is drive code
+  ##       (`is_drive`), and rules reading names of package where caller names them.
   let fence = source.fence
   if fence.fault >= 0 or fence.lines.len == 0 or Rule.FenceHeld notin rules: return
   let found = checkFormattingUnfenced(
-    path, source, dialect, proofs, nimble, should_drop_articles, constants, configurations, names
+    path,
+    source,
+    dialect,
+    proofs,
+    nimble,
+    should_drop_articles,
+    should_read_sentences,
+    constants,
+    configurations,
+    names,
   ) & checkStatic(path, source, dialect, should_drop_articles, nimble, is_drive)
 
   # Count each rule broken inside each run, keep its first line, and name each in `Rule` order.

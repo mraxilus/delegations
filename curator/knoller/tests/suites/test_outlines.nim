@@ -97,6 +97,11 @@ const  #  TODO: Document.
     "poi lo tcidu be lo mivyselci'a cu dunda ke'a\n##       ku'o gi'e pixra le selci'a\n" &
     "##   .i se ki'u bo le pixra cu jarco lo selvau be le se ciska po'o\n"
     ## Quote lines 13 to 17 of `src/browser/draw.nim` of `ricysoho` at `cdb3759af`, in lojban.
+  FORMS =
+    "## facki lo tarmi be lo jbovla .e lo rafsi ta'i lo nu `CLL 4` ciska le tarmi sepi'o zoi " &
+    "gy. C .gy.\n##     .e zoi gy. V .gy.\n##\n"
+    ## Quote lines 1 to 3 of `src/ricysoho/forms.nim` of `ricysoho` at `bfd157dbc`, in lojban:
+    ##     quote mark `.gy.` closes line above continuation.
   SUPPORT =
     "type\n  Kind = enum\n    Support\n" &
     "      ## Name antiwedge of operand with wedge of origin against its weight dual, i.e.\n" &
@@ -135,14 +140,15 @@ func continuation(step, start, spaces: int): string =
     "`; help: indent the line four spaces past where the text of its sentence starts"
 
 
-func fixed(source: string): string =
-  ## Move each nuance check reports, as `koch fix` does.
-  fixOutlines("a.nim", source).source
+func fixed(source: string, should_read_sentences = true): string =
+  ## Move each nuance check reports, as `koch fix` does, in mode caller passes.
+  fixOutlines("a.nim", source, should_read_sentences).source
 
 
-func isSettled(source: string): bool =
-  ## Decide whether source reports no outline and fixes to itself again.
-  checkOutlines("a.nim", source).len == 0 and source.fixed == source
+func isSettled(source: string, should_read_sentences = true): bool =
+  ## Decide whether source reports no outline and fixes to itself again, in mode caller passes.
+  checkOutlines("a.nim", source, should_read_sentences).len == 0 and
+      source.fixed(should_read_sentences) == source
 
 
 func spellingsCode(source: string): seq[string] =
@@ -177,8 +183,8 @@ suite "Outlines":
     #   Case as found: line 347 of `pga/operators.nim` at `3d9696e` continues its sentence two
     #       spaces past where `I.e.` starts (`GEONORM`).
     #   Domain: second line of one sentence, tag, `#` comment, doc and doc Nim reads not, summary
-    #       and generated summary, line below sentence end, `:`, `…`, blank line, bullet and
-    #       `.i` of lojban, line at step of sibling, parent below continuation, and wide move.
+    #       and generated summary, line below sentence end, `:`, `…`, blank line, bullet, line at
+    #       step of sibling, parent below continuation, and wide move.
     let geonorm = GEONORM.replace("  ##     or for", "  ##       or for")
     check checkOutlines("a.nim", GEONORM).mapIt((it.line, it.brief)) == @[
       (4, continuation(5, 3, 7).replace("after `#`", "after `##`")),
@@ -223,7 +229,6 @@ suite "Outlines":
       "# TODO: Implement …\n#   Claim below it.\n",  # and after `…`
       "# Fit options\n#   - one,\n#   - two.\n",  # bullet opens claim
       "# Fit one thing and\n#\n#   Claim after blank line.\n",  # blank line ends run of sentence
-      DRAW,  # lojban opens sentence with `.i`, and continuation stands four spaces deeper
       "defineOperator(\n  docs = \"\"\"Do one thing and\n    other thing.\"\"\",\n)\n",
     ]:
       checkpoint kept
@@ -277,6 +282,34 @@ suite "Outlines":
     ]:
       checkpoint kept
       check kept.isSettled
+
+
+  test "where comments keep their own language, indent alone tells continuation from nuance":
+    # Ruling `D3 a` of #1235: there line four spaces past text of its parent continues sentence,
+    #     and line two spaces past is nuance; knoller reads no grammar of lojban, and caller says
+    #     which comments keep their language (`should_read_sentences`).
+    #   Case as found: lines 1 and 2 of `forms.nim` of `ricysoho`, whose quote mark `gy.` knoller
+    #       at `fda46274b` read as end of sentence, so fix moved continuation to two (`FORMS`).
+    #   Domain: `gy.` and `.i` above continuation, line at other step, line in lowercase at step of
+    #       its sentence, summary and generated summary, and same text where sentences are read.
+    check FORMS.isSettled(should_read_sentences = false)  # line 2 of `forms.nim`
+    check DRAW.isSettled(should_read_sentences = false)  # lines 13 to 17 of `draw.nim`
+    check FORMS.fixed == FORMS.replace("##     .e", "##   .e")  # `gy.` reads as end in English
+    check DRAW.fixed != DRAW  # `.i` opens no claim in English, so line below run on continues
+    let deep = "## la .alis. cu klama\n##       .i la .bob. cu klama\n"
+    check checkOutlines("a.nim", deep, should_read_sentences = false).mapIt((it.line, it.brief)) ==
+      @[
+        (2, "nuance indents two spaces past where its parent's text starts; got `7` spaces after " &
+          "`##`, parent's text at `1`" & nuance(3)),
+      ]  # step neither two nor four
+    check deep.fixed(should_read_sentences = false) == deep.replace("##       .i", "##   .i")
+    for kept in [
+      "## la .alis. cu klama\n## la .bob. cu klama\n",  # no capital read, nor summary
+      "emitFunc(name = \"f\", docs = \"la .alis. cu klama\")\n",  # nor generated summary
+    ]:
+      checkpoint kept
+      check kept.isSettled(should_read_sentences = false)
+      check not kept.isSettled  # English reads both
 
 
   test "`i.e.` and `e.g.` close no sentence, and period inside closing quote or bracket does":

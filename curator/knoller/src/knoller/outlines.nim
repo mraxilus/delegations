@@ -22,6 +22,12 @@
 ##     Cost: continuation at step of its sentence that opens with capital reads as sibling, and one
 ##         at nuance's step that opens with no lowercase below `:` or `…` reads as nuance; neither
 ##         moves.
+##     Cost: sentence that closes inside emphasis or backtick span reads as one that runs on.
+##   Where comments keep their own language, caller says so (`should_read_sentences` false), and
+##       indent alone decides, as Architect ruled (`D3 a` of #1235): line four spaces past text of
+##       first line of sentence continues it, and line two past is nuance.
+##     Knoller reads no end, capital or summary there, and learns no grammar of any language;
+##         caller holds list of such files, as it holds mode of articles (`chain.nim`).
 ##   Line holds no step where it is table row (`|`), diagram, or code between fences of three
 ##       backticks; blank line holds none. Diagram stands one item each side of each arrow `->`,
 ##       outside backticks (`isDiagram`), so arrow that prose quotes or writes marks none. Other
@@ -146,20 +152,24 @@ func isBullet(text: string): bool =
   text.opening > 0
 
 
-func isContinuation(l, head, above: LineComment): bool =
+func isContinuation(l, head, above: LineComment; should_read_sentences: bool): bool =
   ## Decide whether line continues sentence that `head` opens, right below `above`, its last line
-  ##     so far: sentence that `above` ends, bullet and line shallower than `head` continue none.
-  ##   Line four spaces past text of `head` continues, as hand wrote it.
-  ##   At other step, text decides: lowercase continues (VI.2), since claim opens with capital
-  ##       (VI.10), and so does each other opening but `.` below line that ends in no `:` or `…`.
-  ##     Claim may open after those ends, as list does, and lojban opens sentence with `.i`.
-  ##     Capital at step of `head` opens claim, as sibling of `head` (VI.10).
-  if above.text.isSentenceEnd or l.text.isBullet: return false
+  ##     so far.
+  ##   Where comments keep their own language, indent alone decides (`should_read_sentences`
+  ##       false): line four spaces past text of `head` continues, and no other line does, since
+  ##       knoller reads no grammar there, as Architect ruled (`D3 a` of #1235).
+  ##   Else sentence that `above` ends, bullet and line shallower than `head` continue none.
+  ##     Line four spaces past text of `head` continues, as hand wrote it.
+  ##     At other step, text decides: lowercase continues (VI.2), since claim opens with capital
+  ##         (VI.10), and so does each other opening below line that ends in no `:` or `…`.
+  ##       Claim may open after those ends, as list does.
+  ##       Capital at step of `head` opens claim, as sibling of `head` (VI.10).
   let depth = l.step - head.step
-  if depth < 0: return false
+  if not should_read_sentences: return depth == STEP_WRAP
+  if above.text.isSentenceEnd or l.text.isBullet or depth < 0: return false
   if depth == STEP_WRAP or l.text[0] in {'a'..'z'}: return true
   if depth == 0 and l.text[0] in {'A'..'Z'}: return false
-  not (ENDS_LISTING.anyIt(above.text.endsWith(it)) or l.text.startsWith('.'))
+  not ENDS_LISTING.anyIt(above.text.endsWith(it))
 
 
 func runAt(text: string, at: int): int =
@@ -374,9 +384,11 @@ func reportRunOn(c: Comment; given: openArray[string]; summary: int): Report =
   )
 
 
-func outline(c: Comment; given: openArray[string]): Outline =
+func outline(c: Comment; given: openArray[string]; should_read_sentences: bool): Outline =
   ## Read each line of comment off its step, summary of doc that is not one line, and step each
   ##     line takes once fixed; place of each finding reads lines as given.
+  ##   Summary is read only where sentences are (`should_read_sentences`), since its rule reads
+  ##       end of sentence (VI.1).
   let
     n = c.lines.len
     stepless = c.lines.isStepless
@@ -386,7 +398,7 @@ func outline(c: Comment; given: openArray[string]): Outline =
   if c.kind == KindComment.Plain and c.lines[stepped[0]].step mod 2 == 0: return  # commented code
   let
     summary = stepped[0]
-    is_doc = c.kind != KindComment.Plain
+    has_summary = c.kind != KindComment.Plain and should_read_sentences
   var
     is_first_paragraph = true
     run_on = -1  # Finding of summary that runs on at its own step, once found.
@@ -401,14 +413,14 @@ func outline(c: Comment; given: openArray[string]): Outline =
     let
       l = c.lines[i]
       head = if i > 0 and not stepless[i-1]: heads[i-1] else: -1  # first line of sentence above
-    if head >= 0 and l.isContinuation(c.lines[head], c.lines[i-1]):
+    if head >= 0 and l.isContinuation(c.lines[head], c.lines[i-1], should_read_sentences):
       let start = c.lines[head].step
       heads[i] = head
       result.steps[i] = result.steps[head] + STEP_WRAP
       if l.step != start + STEP_WRAP:
         result.found.add c.reportStep(given, i, start, is_wrap = true)
         result.fixable.add true
-      if is_doc and head == summary and l.step == start and run_on < 0:
+      if has_summary and head == summary and l.step == start and run_on < 0:
         run_on = result.found.len
         result.found.add c.reportRunOn(given, summary)
         result.fixable.add true
@@ -432,7 +444,7 @@ func outline(c: Comment; given: openArray[string]): Outline =
 
     # Line at summary step in first paragraph of doc, read or not: second summary, or summary run
     #     on, which hand alone ends.
-    elif is_doc and i > summary and is_first_paragraph:
+    elif has_summary and i > summary and is_first_paragraph:
       if c.lines[previous].text.isSentenceEnd:
         result.steps[i] = result.steps[summary] + STEP_NUANCE
         let (column, span) = l.placedText(given)
@@ -516,13 +528,17 @@ func docsGenerated*(source: string): seq[tuple[line, first, after: int, texts: s
       result.add (tokens[value].line, tokens[value].first, tokens[value].after, joined.split('\n'))
 
 
-func outlines(source: string): tuple[found: seq[Report], fixable: seq[bool], lines: seq[string]] =
+func outlines(
+  source: string, should_read_sentences: bool
+): tuple[found: seq[Report], fixable: seq[bool], lines: seq[string]] =
   ## Read every finding of outline and summary in source, whether fix clears each, and lines
   ##     fix writes: each comment moved where no line of it widens past `LINE_MAX`.
+  ##   Summary of doc and of generated doc is read only where sentences are
+  ##       (`should_read_sentences`).
   result.lines = source.split('\n')
   let given = result.lines
   for c in source.comments:
-    let o = c.outline(given)
+    let o = c.outline(given, should_read_sentences)
     var
       moved: seq[(int, string)]
       is_wide = false
@@ -539,6 +555,7 @@ func outlines(source: string): tuple[found: seq[Report], fixable: seq[bool], lin
     result.fixable.add o.fixable.mapIt(it and not is_wide)
 
   # Summary of generated doc ends in period, or wraps four spaces deeper to line that does.
+  if not should_read_sentences: return
   for (line, first, after, texts) in source.docsGenerated:
     var k = 0
     while not texts[k].isSentenceEnd and k + 1 < texts.len and
@@ -559,21 +576,23 @@ func outlines(source: string): tuple[found: seq[Report], fixable: seq[bool], lin
     result.fixable.add false
 
 
-func checkOutlines*(path, source: string): seq[Report] =
-  ## Report each nuance off its step (VI.2), and each summary of doc that is not one line whose
+func checkOutlines*(path, source: string; should_read_sentences = true): seq[Report] =
+  ## Report each line off its step (VI.2), and each summary of doc that is not one line whose
   ##     sentence ends in period (VI.1).
+  ##   Where comments keep their own language, caller passes `should_read_sentences = false`:
+  ##       indent alone then tells continuation from nuance, and no summary is read.
   ##   Static pass of `curator/audit` calls it too, for summary alone (`prose.nim` there, `D1 a`
   ##       on #443).
-  for report in source.outlines.found:
+  for report in source.outlines(should_read_sentences).found:
     var located = report
     located.path = path
     result.add located
 
 
-func fixOutlines*(path, source: string): Fix =
+func fixOutlines*(path, source: string; should_read_sentences = true): Fix =
   ## Move each line off its step, with lines below it, where no line widens past `LINE_MAX`;
-  ##     lines keep their numbers.
-  let (found, fixable, lines) = source.outlines
+  ##     lines keep their numbers. Mode reads as `checkOutlines` reads it.
+  let (found, fixable, lines) = source.outlines(should_read_sentences)
   result.source = lines.join("\n")
   for k, report in found:
     if fixable[k]: result.fixed.add initReport(path, report.line, report.rule)

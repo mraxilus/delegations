@@ -352,6 +352,29 @@ suite "Chain":
       )  # default counts both
 
 
+  test "comment caller keeps in its own language takes outline by indent alone":
+    # Ruling `D3 a` of #1235: there indent alone tells continuation from nuance, so quote mark
+    #     `gy.` of lojban, which ends no sentence, keeps line four spaces below it. Domain: each
+    #     dialect, mode off and default, in fixer, check and fence warning.
+    const
+      comment = "## facki zoi gy. C .gy.\n##     .e zoi gy. V .gy.\n"  # Lojban, as written.
+      continuation = "\n##     .e zoi gy. V .gy.\n"  # Line four spaces deep, as written.
+      nuance = "\n##   .e zoi gy. V .gy.\n"  # Same line, as English reads it.
+    for dialect in Dialect:
+      let
+        path = "a" & EXTENSIONS[dialect]
+        source = comment & "let a = 1\n"
+        rules = checkSource(path, source, dialect, should_read_sentences = false).mapIt(it.rule)
+      check continuation in formatted(path, source, dialect, should_read_sentences = false).source
+      check nuance in formatted(path, source, dialect).source  # default moves it
+      check Rule.OutlineDoc notin rules
+      check Rule.OutlineDoc in checkSource(path, source, dialect).mapIt(it.rule)
+      let fenced = FENCE_OFF & "\n" & source & FENCE_ON & "\n"
+      check "doc-outline" notin
+          checkFenceHeld(path, fenced, dialect, should_read_sentences = false)[0].brief
+      check "doc-outline once at line 3" in checkFenceHeld(path, fenced, dialect)[0].brief
+
+
   test "fixed wait reads where caller says file is drive code, at any path, and nowhere else":
     # Case held: chain read each file under directory `tests` or `tools` as drive code, which is
     #     layout of one repository (#886). Domain: path of each layout, with caller's word and
