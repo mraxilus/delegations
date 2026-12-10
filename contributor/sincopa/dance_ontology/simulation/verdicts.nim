@@ -17,7 +17,7 @@ when compileOption("profiler"): import std/nimprof
 import std/[json, jsonutils, math, options, sets, strformat, strutils, tables, wordwrap]
 
 import ./[body, hold, readings, rig, rigid, walk, words]
-from ../src/dance_ontology/measure import `'turns`, Turns
+from ../src/dance_ontology/measure import `'turns`, `-`, Radians, toDegrees, Turns
 
 
 const
@@ -48,6 +48,9 @@ func prose(text: string): string =
 
 func decimals(value: float): string = formatFloat(value, ffDecimal, 2)
   ## Render figure to two places: turns or metres.
+
+func wholeDegrees(angle: Radians): int = int(round(float(toDegrees(angle))))
+  ## Round angle to whole degrees, as report gives each end of joint.
 
 func half(half_turns: int): string =
   ## Render count of half turns as signed turns, e.g. `+1 1/2`.
@@ -142,12 +145,12 @@ proc rigTable(): string =
       &"{formatFloat(gripAtPalm(HUMAN), ffDecimal, 3)} to " &
       &"{formatFloat(gripAtTips(HUMAN), ffDecimal, 3)} past wrist |\n"
   let
-    behind = int(round(HUMAN.range[Dof.Extend].upper * 180.0 / PI))
-    twist_in = int(round(-HUMAN.range[Dof.Twist].lower * 180.0 / PI))
-    twist_out = int(round(HUMAN.range[Dof.Twist].upper * 180.0 / PI))
-    bend = int(round(HUMAN.range[Dof.Bend].upper * 180.0 / PI))
-    wrist = int(round(HUMAN.range[Dof.Wrist].upper * 180.0 / PI))
-    waist = int(round(HUMAN.waist.upper * 180.0 / PI))
+    behind = wholeDegrees(HUMAN.range[Dof.Extend].upper)
+    twist_in = wholeDegrees(-HUMAN.range[Dof.Twist].lower)
+    twist_out = wholeDegrees(HUMAN.range[Dof.Twist].upper)
+    bend = wholeDegrees(HUMAN.range[Dof.Bend].upper)
+    wrist = wholeDegrees(HUMAN.range[Dof.Wrist].upper)
+    waist = wholeDegrees(HUMAN.waist.upper)
   result.add &"| shoulder | {behind} degrees behind the frontal plane; across, trunk stops " &
       &"it; twist {twist_in} in to {twist_out} out |\n"
   result.add &"| elbow | 0 to {bend} degrees |\n"

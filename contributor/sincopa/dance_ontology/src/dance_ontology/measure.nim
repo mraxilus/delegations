@@ -18,7 +18,7 @@
 ##     `toRadians` reads wind as 2π · wind, rounded once, since product with 2.0 is exact.
 ##     `toRadians` reads degrees as `x * PI / 180.0`, as simulation wrote it by hand.
 ##       Not through `degToRad`, which rounds x · (π / 180): last bit differs at 6 degrees.
-##       Planner's path follows that bit.
+##       Planner is chaotic, so that bit is expected to move its path, unmeasured.
 ##     Cost: `radians` and `fromRadians` of drawing round through `degToRad` and `radToDeg`.
 ##       So one angle in degrees may cross to two radians one bit apart, one for each side.
 ##   Cost: explicit conversion, as `Turns(angle)`, still crosses and reads 360 times off, since
@@ -203,8 +203,6 @@ func min*(a, b: Turns): Turns {.borrow.}
   ## Take nearer wind, since plan strides no further than turn left.
 func max*(a, b: Turns): Turns {.borrow.}
   ## Take further wind, since stance search keeps furthest turn carried.
-func radians*(amount: Turns): float {.inline.} = 2.0 * PI * float(amount)
-  ## Read wind in radians, since facing of simulation and `sin` take them.
 
 
 func toRadians*(angle: Degrees): Radians {.inline.} = Radians(float(angle) * PI / 180.0)

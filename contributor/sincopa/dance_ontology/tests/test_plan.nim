@@ -51,13 +51,16 @@ const
 func randomPlan(rig: Rig, generator: var Rand): Plan =
   ## Pose inside every range planner keeps, couple at arm's length or nearer.
   result[0] = generator.rand(0.5..1.2)
-  for k in 2..3: result[k] = generator.rand(rig.waist.lower..rig.waist.upper)
+  # Plan holds each angle as plain float, as its solver steps it (`plan.Plan`).
+  let (waist, fore, up, bend) =
+    (rig.waist, rig.collar[Collar.Fore], rig.collar[Collar.Up], rig.range[Dof.Bend])
+  for k in 2..3: result[k] = generator.rand(float(waist.lower)..float(waist.upper))
   for i in 0..3:
     let base = 4 + PER_ARM * i
-    result[base] = generator.rand(rig.collar[Collar.Fore].lower..rig.collar[Collar.Fore].upper)
-    result[base+1] = generator.rand(rig.collar[Collar.Up].lower..rig.collar[Collar.Up].upper)
+    result[base] = generator.rand(float(fore.lower)..float(fore.upper))
+    result[base+1] = generator.rand(float(up.lower)..float(up.upper))
     for k in 2..4: result[base+k] = generator.rand(-1.5..1.5)
-    result[base+5] = generator.rand(rig.range[Dof.Bend].lower..rig.range[Dof.Bend].upper)
+    result[base+5] = generator.rand(float(bend.lower)..float(bend.upper))
     for k in 6..8: result[base+k] = generator.rand(-0.8..0.8)
   for i in 0..3: result[DEPTHS+i] = generator.rand(gripAtPalm(rig)..gripAtTips(rig))
 
@@ -124,10 +127,10 @@ suite "Internal: Planner and engine are one rig":
     ##   Two hands that hold at two depths turn as far as one held nearer fingertips lets,
     ##     and plan keeps its margin inside cone and twist alike.  Red with freedom set by
     ##     hand held nearer palm, measured 2026-10-09.
-    const margin = 6.0 * PI / 180.0
+    const margin = toRadians(6'deg)
     let (cone, twist) = gripFreedom(HUMAN, gripAtPalm(HUMAN))
     for k in 0..SAMPLES:
-      let angle = PI * float(k) / float(SAMPLES)
+      let angle = Radians(PI * float(k) / float(SAMPLES))
       var a, b: ArmPlaced
       a.palm = (1.0, 0.0, 0.0)
       a.fingers = (0.0, 0.0, 1.0)
@@ -145,9 +148,10 @@ suite "Internal: Planner and engine are one rig":
         ]:
           a.depth = depth_a
           b.depth = depth_b
-          check (gripBroken(HUMAN, a, b, 0.0) > 0.0) == (is_locked and angle > limit + 1e-9)
+          check (gripBroken(HUMAN, a, b, Radians(0.0)) > 0.0) ==
+              (is_locked and angle > limit + Radians(1e-9))
           check (gripBroken(HUMAN, a, b, margin) > 0.0) ==
-              (is_locked and angle > limit - margin + 1e-9)
+              (is_locked and angle > limit - margin + Radians(1e-9))
 
 
   test "engine stands every joint where plan places it, and reads plan back":
@@ -282,7 +286,8 @@ suite "Internal: Planner and engine are one rig":
           finger = unit(hand.capsules[4].z - hand.capsules[4].a)
           tip = hand.capsules[4].z + finger * hand.capsules[4].radius
         check abs(distance(hand.wrist, tip) - HUMAN.relaxed) < 1e-9
-        check abs(arccos(clamp(dot(finger, hand.fingers), -1.0, 1.0)) - HUMAN.curled) < 1e-9
+        check abs(Radians(arccos(clamp(dot(finger, hand.fingers), -1.0, 1.0))) - HUMAN.curled) <
+            Radians(1e-9)
         # Palm worked out here, from capsules across knuckles and hand's own line, and not
         # read off plan: palm faces link's negative x for right arm (`rigid.tieFrame`).
         let

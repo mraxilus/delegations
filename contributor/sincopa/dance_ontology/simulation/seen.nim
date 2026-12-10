@@ -20,7 +20,7 @@
 import std/[math, options]
 
 import ./[body, hold, limb, rig, rigid, vector, walk]
-from ../src/dance_ontology/measure import `'turns`, `<=`, Turns
+from ../src/dance_ontology/measure import `'turns`, `<=`, Radians, Turns
 
 
 type
@@ -34,8 +34,8 @@ type
   Ache* = object  ## Define one arm's joints, each beside range it has to stay inside.
     who*: Body
     arm*: Arm
-    read*: array[Dof, float]  ## Hold what joint reads.
-    lower*, upper*: array[Dof, float]  ## Hold ends it is held between.
+    read*: array[Dof, Radians]  ## Hold what joint reads.
+    lower*, upper*: array[Dof, Radians]  ## Hold ends it is held between.
 
   Faces* = object  ## Define where one dancer stands and which way they look.
     at*: Vector  ## Locate axis at floor.
@@ -63,10 +63,6 @@ type
       ##   is planned wherever it holds rest (`walk.swept`).
     strain*: float  ## Measure worst joint of still, nought at ease and one at end.
     tried*: seq[Option[float]]  ## List strain of each pose its search tried, in order: none gave.
-
-
-func degrees*(radians: float): float = radians * 180.0 / PI
-  ## Convert radians to degrees.
 
 
 proc toAche(couple: Couple, who: Body, arm: Arm): Ache =

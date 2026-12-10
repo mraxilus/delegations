@@ -32,8 +32,8 @@
 
 import std/[atomics, cpuinfo, locks, math, options, sets, strutils, tables, typedthreads]
 import ./[body, hold, limb, plan, read, rig, rigid, vector]
-from ../src/dance_ontology/measure import `'turns`, `+=`, `-`, `<`, `<=`, `=~`, abs, isAtLeast, max,
-  Turns
+from ../src/dance_ontology/measure import `'deg`, `'turns`, `*`, `+=`, `-`, `<`, `<=`, `=~`, abs,
+  isAtLeast, max, Radians, toRadians, Turns
 
 
 const
@@ -287,13 +287,13 @@ func reflected(pose: ArmPose): ArmPose =
   ArmPose(shoulder: mirrored(pose.shoulder), elbow: mirrored(pose.elbow),
           wrist: mirrored(pose.wrist), join: mirrored(pose.join))
 
-func reflected*(stance: Stance, rest: float): Stance =
+func reflected*(stance: Stance, rest: Radians): Stance =
   ## Mirror stance: facing reflected about way body faces at rest, so turn wound
   ##   either way keeps its laps.
   Stance(centre: (-stance.centre.x, stance.centre.y), facing: 2.0 * rest - stance.facing)
 
 func reflected(
-  moment: Moment, order: seq[int], rests: array[Body, float], partners: seq[int]
+  moment: Moment, order: seq[int], rests: array[Body, Radians], partners: seq[int]
 ): Moment =
   ## Mirror moment of twin: moment of question it answers.
   result = Moment(at: -moment.at, room: moment.room)
@@ -312,7 +312,7 @@ func reflected(
       result.trunks[who].add reflected(moment.trunks[who][partners[t]])
     for arm in Arm: result.girdles[who][arm] = reflected(moment.girdles[who][otherArm(arm)])
 
-func reflected(walk: Walk, order: seq[int], rests: array[Body, float], partners: seq[int]):
+func reflected(walk: Walk, order: seq[int], rests: array[Body, Radians], partners: seq[int]):
     Walk =
   ## Mirror walk of twin: walk of question it answers.
   ##   Hand that gave is other arm of same body, where any gave.
@@ -332,7 +332,7 @@ func reflected(stood: Stood): Stood =
   result = stood
   result.turns = -stood.turns
 
-proc rests(rig: Rig, apart: float, is_away: bool): array[Body, float] =
+proc rests(rig: Rig, apart: float, is_away: bool): array[Body, Radians] =
   ## Find way each body faces at rest: what its facing is reflected about.
   let stance = restStance(rig, apart, is_away)
   for who in Body: result[who] = stance[who].facing
@@ -1046,7 +1046,7 @@ const
             leap: 0.06,
             stay: stay,
             seed: seed,
-            margin: 6.0 * PI / 180.0,
+            margin: toRadians(6'deg),
             room: 0.03,
             clearance: 0.02,
             slack: 300.0,
@@ -1166,7 +1166,7 @@ func keyOfPlan(
 ): string =
   ## Build key of one path: every argument `planPath` reads, style field by field.
   key(rig, links, $band, $is_away, bits(wind), $turner, bits(style.gather), bits(style.leap),
-      bits(style.stay), $style.seed, bits(style.margin), bits(style.room),
+      bits(style.stay), $style.seed, bits(float(style.margin)), bits(style.room),
       bits(style.clearance), bits(style.slack), $straight)
 
 proc planned(

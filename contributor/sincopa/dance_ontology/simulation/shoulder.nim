@@ -61,6 +61,8 @@
 import std/[math, options]
 
 import ./[body, limb, vector]
+from ../src/dance_ontology/measure import `'deg`, `*`, `+`, `-`, `/`, `<`, `<=`, abs, cos, Degrees,
+  floorMod, max, Radians, sin, toDegrees, toRadians
 
 
 type
@@ -70,32 +72,25 @@ type
     Men,  ## Mark ten men of Engin and Chen 1987, each by his own effort.
     Adults  ## Mark sixteen adults of Haering 2015, on lower front quarter alone.
 
-  Polar* = object  ## Define direction on mean joint axes, radians, i.e. (φ, θ) of Eq. 3.2.1.
-    φ*: float  ## Hold meridian: round pole from `x_jt` toward `y_jt`, in [0, 2π).
-    θ*: float  ## Hold angle from pole, in [0, π].
+  Polar* = object  ## Define direction on mean joint axes, i.e. (φ, θ) of Eq. 3.2.1.
+    φ*: Radians  ## Hold meridian: round pole from `x_jt` toward `y_jt`, in [0, 2π).
+    θ*: Radians  ## Hold angle from pole, in [0, π].
 
   Edge* = object  ## Define edge on one meridian, and whose it is.
-    θ*: float  ## Hold radians from pole.
+    θ*: Radians  ## Hold angle from pole.
     source*: Source
 
   Outside* = object  ## Define how far one direction lies past edge, and whose effort decides.
-    angle*: float  ## Hold radians: θ less edge on same meridian; positive outside, negative inside.
+    angle*: Radians  ## Hold θ less edge on same meridian: positive outside, negative inside.
     source*: Source
       ## Name men where one of them reached direction; adults where only adults did; else whose
       ##   edge refuses it.
 
-  Knot* = tuple[φ, θ: float]  ## Define point of adults' edge: meridian, and edge on it, degrees.
-
-
-func toRadians(degrees: float): float = degrees * PI / 180.0
-  ## Convert degrees to radians.
-
-func toDegrees(radians: float): float = radians * 180.0 / PI
-  ## Convert radians to degrees.
+  Knot* = tuple[φ, θ: Degrees]  ## Define point of adults' edge: meridian, and edge on it.
 
 const
-  POLE* = (φ: 59.29, θ: 79.08)
-    ## Hold degrees: sample mean of ten men's joint axes, from fixed body axes (Table 3.1, p. 19).
+  POLE* = (φ: 59.29'deg, θ: 79.08'deg)
+    ## Hold sample mean of ten men's joint axes, from fixed body axes (Table 3.1, p. 19).
     ##   Subject 3's θ_n prints broken; mean and deviation printed need 81.61, which suite holds.
   COEFFICIENTS*: array[Man, array[1..10, float]] = [
     [1.59502, -0.13343, -0.36746, -0.36963, 0.18949,
@@ -124,9 +119,9 @@ const
     ##   Held in man's order.  Printed rows 1 and 2 belong to men 2 and 1: each fits his own
     ##     Table 3.2 edge, carried onto mean axes, and no other, which suite holds.
     ##   C10 of man 10 prints -0.11297; printed mean and variance need -0.12297, held here.
-  SPAN_ADULTS* = (lower: 180.0, upper: 270.0)
-    ## Bound degrees of meridian where adults also decide: lower front quarter, π < φ < 3π/2, where
-    ##   men's arm met own trunk (p. 55).
+  SPAN_ADULTS* = (lower: 180'deg, upper: 270'deg)
+    ## Bound meridian where adults also decide: lower front quarter, π < φ < 3π/2.
+    ##   There men's arm met own trunk (p. 55).
     ##   Closed at both ends.
   OUTLINE_ADULTS* = [
     11.2, 11.6, 12.2, 12.8, 13.4, 14.1, 14.7, 15.3, 15.9, 16.6,  # plane -180
@@ -174,27 +169,27 @@ const
     ##     outline (planes -99 to -95, 170 to 177), step 1's pixel mask is read; where lobe near
     ##     vertical behind back joins main body (-66 to -44), main body is kept.  Over 100.9
     ##     degrees never binds on lower front quarter, so reading near vertical reaches no law.
-  BREAK_ADULTS* = 3.0
-    ## Hold degrees: break in adults' union along meridian narrower than this is closed, being
-    ##   inside figure's reading error of about two pixels, 1.25 degrees, each side.
-  STRIDE_ADULTS = 0.25
-    ## Set degrees trace steps out along meridian: run or break of union narrower may go unseen.
+  BREAK_ADULTS* = 3'deg
+    ## Hold break in adults' union along meridian narrower than this, which is closed.
+    ##   Such break lies inside figure's reading error: about two pixels, 1.25 degrees, each side.
+  STRIDE_ADULTS = 0.25'deg
+    ## Set how far trace steps out along meridian: run or break of union narrower may go unseen.
   HALVINGS_ADULTS = 24
     ## Count times trace halves each crossing it steps over, to stride over 2^24: under
     ##   1e-7 degrees.
-  STEP_ADULTS = 1.0  ## Set degrees of meridian between knots traced first.
-  CHORD_ADULTS = 0.01
-    ## Bound degrees chord of two knots may miss trace at its middle before knot goes there.
-  NARROWEST_ADULTS = 1e-6
-    ## Bound degrees of meridian no two knots are split under: width jump in edge is laid across.
-  GIVE_EDGE* = toRadians(2.0)
-    ## Set radians arm, held or free, may lie past edge and still hold: two degrees, as judge gives
-    ##   swing past either end, `rigid.GIVE` of its twenty degree ease.
+  STEP_ADULTS = 1'deg  ## Set meridian between knots traced first.
+  CHORD_ADULTS = 0.01'deg
+    ## Bound how far chord of two knots may miss trace at its middle before knot goes there.
+  NARROWEST_ADULTS = 1e-6'deg
+    ## Bound meridian no two knots are split under: width jump in edge is laid across.
+  GIVE_EDGE* = toRadians(2'deg)
+    ## Set how far arm, held or free, may lie past edge and still hold: two degrees.
+    ##   As judge gives swing past either end: `rigid.GIVE` of its twenty degree ease.
     ##   Same reason: arm leant on its wall sits that far past it, under three degrees that flesh
     ##     gives, and slides along it.
 
 
-func axesJoint*(pole: tuple[φ, θ: float]): array[3, Vector] =
+func axesJoint*(pole: tuple[φ, θ: Degrees]): array[3, Vector] =
   ## Read joint axes `x_jt`, `y_jt`, `z_jt` of pole given in degrees, in body's mirrored
   ##   terms, i.e. Eq. 3.5.1 (p. 34).
   ##   Fixed body axes run fore, out to arm's side, and down: z about fixed body's down by
@@ -217,7 +212,10 @@ func toPolar*(direction: Vector): Polar =
     d = unit(direction)
     x = dot(AXES_MEAN[0], d)
     y = dot(AXES_MEAN[1], d)
-  Polar(φ: floorMod(arctan2(y, x), 2.0 * PI), θ: arccos(clamp(dot(AXES_MEAN[2], d), -1.0, 1.0)))
+  Polar(
+    φ: floorMod(Radians(arctan2(y, x)), Radians(2.0 * PI)),
+    θ: Radians(arccos(clamp(dot(AXES_MEAN[2], d), -1.0, 1.0))),
+  )
 
 func toDirection*(polar: Polar): Vector =
   ## Read unit direction in body's mirrored terms back off mean joint axes.
@@ -225,35 +223,38 @@ func toDirection*(polar: Polar): Vector =
       AXES_MEAN[2] * cos(polar.θ)
 
 
-func edgeMan*(man: Man, φ: float): float =
-  ## Read one man's edge on meridian `φ`, radians, i.e. θ(φ) = Σ cosⁿ⁻¹φ (C₂ₙ₋₁ + C₂ₙ sin φ)
-  ##   for n from 1 to 5 (Eq. 3.2.1).
+func edgeMan*(man: Man, φ: Radians): Radians =
+  ## Read one man's edge on meridian `φ`, i.e. θ(φ) = Σ cosⁿ⁻¹φ (C₂ₙ₋₁ + C₂ₙ sin φ) (Eq. 3.2.1).
+  ##   Sum runs for n from 1 to 5.
   let (c, s) = (cos(φ), sin(φ))
-  var power = 1.0
+  var (power, θ) = (1.0, 0.0)
   for n in 1..5:
-    result += power * (COEFFICIENTS[man][2 * n - 1] + COEFFICIENTS[man][2 * n] * s)
+    θ += power * (COEFFICIENTS[man][2 * n - 1] + COEFFICIENTS[man][2 * n] * s)
     power *= c
+  Radians(θ)
 
-func edgeMen*(φ: float): float =
-  ## Read edge of men's active union on meridian `φ`, radians: largest of ten.
-  result = -Inf
+func edgeMen*(φ: Radians): Radians =
+  ## Read edge of men's active union on meridian `φ`: largest of ten.
+  result = Radians(-Inf)
   for man in Man.low..Man.high: result = max(result, edgeMan(man, φ))
 
-func isSpanAdults*(φ: float): bool =
-  ## Decide whether adults also decide on meridian `φ`, radians.
+func isSpanAdults*(φ: Radians): bool =
+  ## Decide whether adults also decide on meridian `φ`.
   φ >= toRadians(SPAN_ADULTS.lower) and φ <= toRadians(SPAN_ADULTS.upper)
 
-func edgeTraced(φ: float): float {.compileTime.} =
-  ## Trace meridian `φ`, degrees, out from pole to where union of sixteen adults stops holding
-  ##   it, every break narrower than `BREAK_ADULTS` closed: outer end of run that holds pole, in
-  ##   degrees.
+func edgeTraced(φ: Degrees): Degrees {.compileTime.} =
+  ## Trace meridian `φ` out from pole to where union of sixteen adults stops holding it.
+  ##   Close every break narrower than `BREAK_ADULTS`: outer end of run that holds pole.
   ##   Each crossing is halved down, so break is measured end to end and not by stride.
-  func isHeld(θ: float, across: Vector): bool =
+  func isHeld(θ: Degrees, across: Vector): bool =
     ## Decide whether union holds direction `θ` from pole toward `across`: elevation from
     ##   hanging under outline at its plane, outline straight between whole degrees.
-    ##   Arithmetic written out, since compile time pays for each call.
+    ##   Arithmetic written out, crossings of degrees and radians too, since compile time pays
+    ##       for each call.
+    ##     Through `toRadians` and `toDegrees`, `nim check` of module took 1.48 to 1.65 s.
+    ##     Written out, it took 0.96 to 1.24 s: three runs each, Nim 2.4.0, 2026-12-10.
     let
-      (c, s) = (cos(θ * PI / 180.0), sin(θ * PI / 180.0))
+      (c, s) = (cos(float(θ) * PI / 180.0), sin(float(θ) * PI / 180.0))
       (x, y, z) = (AXES_MEAN[2].x * c + across.x * s, AXES_MEAN[2].y * c + across.y * s,
                    AXES_MEAN[2].z * c + across.z * s)
       plane = arctan2(y, x) * 180.0 / PI + 180.0
@@ -261,29 +262,29 @@ func edgeTraced(φ: float): float {.compileTime.} =
     arccos(clamp(-z, -1.0, 1.0)) * 180.0 / PI <=
         OUTLINE_ADULTS[i] + (OUTLINE_ADULTS[i + 1] - OUTLINE_ADULTS[i]) * (plane - float(i))
 
-  func crossing(held, left: float, across: Vector): float =
+  func crossing(held, left: Degrees, across: Vector): Degrees =
     ## Narrow crossing between `held`, which union holds, and `left`, which it does not.
     var (inner, outer) = (held, left)
     for _ in 1..HALVINGS_ADULTS:
-      let middle = (inner + outer) / 2.0
+      let middle = 0.5 * (inner + outer)
       if isHeld(middle, across): inner = middle else: outer = middle
     inner
 
   # Stride out from pole; close each break narrower than `BREAK_ADULTS`, end at first wider.
   let across = AXES_MEAN[0] * cos(toRadians(φ)) + AXES_MEAN[1] * sin(toRadians(φ))
   var
-    θ = 0.0
-    stopped: Option[float]
-  while θ + STRIDE_ADULTS <= 180.0:
-    θ += STRIDE_ADULTS
+    θ = 0'deg
+    stopped: Option[Degrees]
+  while θ + STRIDE_ADULTS <= 180'deg:
+    θ = θ + STRIDE_ADULTS
     let is_held = isHeld(θ, across)
     if stopped.isNone:
       if not is_held: stopped = some(crossing(θ - STRIDE_ADULTS, θ, across))
     elif is_held:
       if crossing(θ, θ - STRIDE_ADULTS, across) - stopped.get >= BREAK_ADULTS: return stopped.get
-      stopped = none(float)
+      stopped = none(Degrees)
     elif θ - stopped.get >= BREAK_ADULTS: return stopped.get
-  stopped.get(180.0)
+  stopped.get(180'deg)
 
 func knotsTraced(): seq[Knot] {.compileTime.} =
   ## Trace adults' edge at knots `STEP_ADULTS` apart over `SPAN_ADULTS`, and between two knots
@@ -295,8 +296,8 @@ func knotsTraced(): seq[Knot] {.compileTime.} =
   func split(a, z: Knot, knots: var seq[Knot]) =
     ## Put knots between `a` and `z`, in order, while chord misses trace.
     if z.φ - a.φ <= NARROWEST_ADULTS: return
-    let middle = (φ: (a.φ + z.φ) / 2.0, θ: edgeTraced((a.φ + z.φ) / 2.0))
-    if abs(middle.θ - (a.θ + z.θ) / 2.0) <= CHORD_ADULTS: return
+    let middle = (φ: 0.5 * (a.φ + z.φ), θ: edgeTraced(0.5 * (a.φ + z.φ)))
+    if abs(middle.θ - 0.5 * (a.θ + z.θ)) <= CHORD_ADULTS: return
     split(a, middle, knots)
     knots.add middle
     split(middle, z, knots)
@@ -306,7 +307,7 @@ func knotsTraced(): seq[Knot] {.compileTime.} =
   result.add (φ: SPAN_ADULTS.lower, θ: edgeTraced(SPAN_ADULTS.lower))
   for k in 1..count:
     let
-      φ = SPAN_ADULTS.lower + STEP_ADULTS * float(k)
+      φ = SPAN_ADULTS.lower + float(k) * STEP_ADULTS
       (a, z) = (result[^1], (φ: φ, θ: edgeTraced(φ)))
     split(a, z, result)
     result.add z
@@ -323,22 +324,23 @@ const
     edges
 
 
-func edgeAdults*(φ: float): float =
-  ## Read edge of adults' union on meridian `φ` of `SPAN_ADULTS`, radians, straight between
-  ##   knots of `EDGES_ADULTS`.
-  let degrees = clamp(toDegrees(φ), SPAN_ADULTS.lower, SPAN_ADULTS.upper)
+func edgeAdults*(φ: Radians): Radians =
+  ## Read adults' edge on meridian `φ` of `SPAN_ADULTS`, straight between knots.
+  ##   Knots are `EDGES_ADULTS`.
+  let meridian = clamp(toDegrees(φ), SPAN_ADULTS.lower, SPAN_ADULTS.upper)
 
   # Halve knots down to two either side of meridian.
   var (low, high) = (EDGES_ADULTS.low, EDGES_ADULTS.high)
   while high - low > 1:
     let middle = (low + high) div 2
-    if EDGES_ADULTS[middle].φ <= degrees: low = middle else: high = middle
-  let (a, z) = (EDGES_ADULTS[low], EDGES_ADULTS[high])
-  toRadians(a.θ + (z.θ - a.θ) * (degrees - a.φ) / (z.φ - a.φ))
+    if EDGES_ADULTS[middle].φ <= meridian: low = middle else: high = middle
 
-func edge*(φ: float): Edge =
-  ## Read edge on meridian `φ`, radians: men's, and adults' where they also decide and went
-  ##   further.
+  # Lay edge straight between them: product before quotient, as recorded answers hold it.
+  let (a, z) = (EDGES_ADULTS[low], EDGES_ADULTS[high])
+  toRadians(a.θ + Degrees(float(z.θ - a.θ) * float(meridian - a.φ) / float(z.φ - a.φ)))
+
+func edge*(φ: Radians): Edge =
+  ## Read edge on meridian `φ`: men's, and adults' where they also decide and went further.
   let men = edgeMen(φ)
   if isSpanAdults(φ):
     let adults = edgeAdults(φ)
@@ -354,12 +356,12 @@ func outside*(direction: Vector): Outside =
   result.angle = polar.θ - bound.θ
   result.source =
     if polar.θ <= edgeMen(polar.φ): Source.Men
-    elif result.angle <= 0.0: Source.Adults
+    elif result.angle <= Radians(0.0): Source.Adults
     else: bound.source
 
 func outside*(axes: Axes, arm: Arm, pose: ArmPose): Outside =
   ## Read how far upper arm of `pose` lies past edge, left arm in mirror.
   outside(ownTerms(axes, arm, pose.elbow) - ownTerms(axes, arm, pose.shoulder))
 
-func isInside*(reading: Outside): bool = reading.angle <= 0.0
+func isInside*(reading: Outside): bool = reading.angle <= Radians(0.0)
   ## Decide whether direction is allowed: on edge or inside it.

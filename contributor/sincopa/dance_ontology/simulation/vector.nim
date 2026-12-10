@@ -24,7 +24,7 @@
 
 import std/math
 
-from ../src/dance_ontology/measure import isNought, isNoughtSquare
+from ../src/dance_ontology/measure import cos, isNought, isNoughtSquare, Radians, sin
 
 
 type Vector* = tuple[x, y, z: float]  ## Define point or direction, in metres.
@@ -80,8 +80,8 @@ func spunBy*(v, axis: Vector; c, s: float): Vector =
    v.y * c + k.y * s + axis.y * d * (1.0 - c),
    v.z * c + k.z * s + axis.z * d * (1.0 - c))
 
-func spun*(v, axis: Vector; by: float): Vector =
-  ## Turn `v` about unit `axis` by `by` radians.
+func spun*(v, axis: Vector; by: Radians): Vector =
+  ## Turn `v` about unit `axis` by `by`.
   spunBy(v, axis, cos(by), sin(by))
 
 func carried*(v, from_direction, to_direction: Vector): Vector =
@@ -100,7 +100,7 @@ func carried*(v, from_direction, to_direction: Vector): Vector =
     var across = cross(from_direction, (1.0, 0.0, 0.0))
     if norm(across) < SINE_PARALLEL:
       across = cross(from_direction, (0.0, 1.0, 0.0))
-    return spun(v, unit(across), PI)
+    return spun(v, unit(across), Radians(PI))
   # Angle is atan2(s, c); its cosine and sine are c and s over their
   # hypotenuse, which is one for unit directions and is divided out anyway.
   let hypotenuse = sqrt(s * s + c * c)
@@ -113,14 +113,14 @@ func perpendicular*(a: Vector): Vector =
     b = cross(a, (1.0, 0.0, 0.0))
   unit(b)
 
-func angleBetween*(a, b: Vector): float =
+func angleBetween*(a, b: Vector): Radians =
   ## Measure unsigned angle between two unit vectors, safe at ends.
-  arccos(clamp(dot(a, b), -1.0, 1.0))
+  Radians(arccos(clamp(dot(a, b), -1.0, 1.0)))
 
-func signedAngle*(a, b, about: Vector): float =
+func signedAngle*(a, b, about: Vector): Radians =
   ## Measure angle from `a` to `b` turning anticlockwise about unit `about`,
   ##   both at right angles to it.
-  arctan2(dot(cross(a, b), about), dot(a, b))
+  Radians(arctan2(dot(cross(a, b), about), dot(a, b)))
 
 
 func closest*(a, b, c, d: Vector): tuple[t, u, gap: float] =

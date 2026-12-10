@@ -243,7 +243,7 @@ suite "Internal: Angles of the simulation":
     # Article IV.2: simulation turns by radians, its tables give degrees, and couple wind in turns.
     #   So each crosses by name alone.
     #   `toRadians` keeps simulation's arithmetic to last bit: `x * PI / 180.0`, `2.0 * PI * wind`.
-    #     Planner's path follows that bit.
+    #     Planner is chaotic, so that bit is expected to move its path, unmeasured.
     #   Trap: `degToRad` rounds 6 degrees one bit off it.
     check not compiles(sin(30'deg)) and not compiles(sin(0.25'turns))
     check compiles(sin(Radians(PI))) and compiles(sin(toRadians(30'deg)))
