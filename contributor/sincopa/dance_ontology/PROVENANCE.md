@@ -1889,8 +1889,9 @@ It reads *modelled* only once they have, by name in `CONFIRMED` beside `KEPT`.
 
 A confirmation is of one still, so a confirmed cell whose still moves comes out of the list. The
 badge sits outside every drawing and moves no fixture. What the simulation reaches today is
-counted off the built page, rather than written here. The 17 A cards are confirmed, at the stills of
-`4a0ff5fe2` (#1270). Each other cell waits for the Architect to hold its still again (#440).
+counted off the built page, rather than written here. The A cards, A01 to A17, are confirmed, at
+the stills of `4a0ff5fe2` (#1270). Each other cell waits for the Architect to hold its still again
+(#440).
 
 **Each confirmed cell is held to the still it was confirmed on.** `design/confirmed-fixtures.json`
 holds a hash of the points of that still, in `rig.json`, for each ask of the cell. The build of the
@@ -1898,7 +1899,7 @@ Reference stops when a confirmed cell shows another still, or carries no fixture
 answers to the still of the twin it mirrors. A twin that no other cell answers keeps its own still.
 
 So two cells can share a fixture. A03 and A13, A05 and A07, and A16 and A17 are mirror twins.
-A04 and A14, A06 and A08, and A10 and A12 each stand in two stills whose points are equal.
+In A04 and A14, A06 and A08, and A10 and A12, the two cards have stills with equal points.
 
 `tools/build.nim confirmed` writes the fixtures from the built page, as `fixtures` does for the
 drawings. To run it again would hand the confirmation to the new still, so it runs only when a cell
@@ -1906,7 +1907,7 @@ is confirmed. Cost: a change that moves a confirmed still fails the build until 
 that still again.
 
 Verified by `suites/test_marks.nim`, which builds the Reference. Red first: another hash for A05
-stops the build, and so does no fixture for B04. The check runs on each of the 17 A cards.
+stops the build, and so does no fixture for B04. The check runs on each confirmed card.
 
 **The stills that the C cards show stand as they are, and a watch reports each move (#611).** The
 Architect kept C01 to C07 at a first look, and they are not confirmed. Every law holds their moments
