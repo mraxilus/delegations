@@ -2313,7 +2313,9 @@ their two shoulders are not expected to stand so.
 Verified by `test_read.nim`, suite "Internal: How far one connection winds and runs", over 1000
 seeded polylines for each law of the run. Verified for the swan by `test_rigid.nim`, which reads no
 swan where the shoulders of a hoop stand within tolerance of one point in plan. It reads a swan
-where they stand twice the tolerance apart.
+where they stand twice the tolerance apart. Rejected: a hoop with no run read as the one that runs
+furthest, the limit of its run. Cost: the reading jumps at the tolerance, from a hoop past any pole
+to one that runs nowhere. The girdles collide before that, so no record is expected to reach it.
 
 **Left to itself, the planner hands the hoop to the other pair at each half turn.** At the wind of
 C01 and D01, its last half turn gives the hoop to the left pair of the lead in both chains. That is
@@ -3903,7 +3905,7 @@ and at twice the tolerance off its bound.
 Each operation that the simulation uses is granted, with its reason in its doc. A length adds to a
 length, and a plain number scales it from the left. A ratio of two lengths is a plain number, as
 the freedom of a grip is. `min`, `max` and `abs` borrow the forms of `float`. Rejected: a second
-order of a product, with the length first. Cost: a product that reads the length first takes the
+overload of `*` that takes the length first. Cost: a product that reads the length first takes the
 number first, as `rig.halfDepth` does, and a swap of two factors gives the same bits.
 
 **A length crosses the engine at two doors.** The engine takes metres of single precision through
@@ -3957,15 +3959,19 @@ circle of the elbow holds no axis where the wrist meets the shoulder (`limb.Circ
 `limb.posedOn` then hangs the upper arm straight down.
 
 An arm folded back on its upper arm gives no plane either, so `limb.twistShoulder` reads no twist
-there, as where the arm is too straight. `vector.linkedBy` unwraps each face behind `FACE_LEAST`,
-and a static check holds that bound at `LENGTH_LEAST` or above.
+there, as where the arm is too straight. It reads the fold where the cross of its links falls under
+`LENGTH_LEAST`. `vector.linkedBy` unwraps each face behind `FACE_LEAST`, and other callers unwrap
+behind `SINE_PARALLEL`. Static checks hold both bounds at `LENGTH_LEAST` or above.
 
 Verified by `suites/test_limb.nim`, which holds `unit` at half and at twice `LENGTH_LEAST`. It also
 holds the circle where the wrist meets the shoulder, and a twist of nought on each arm folded back,
-at `SAMPLES_FOLDED` seeded wrists. Rejected: a plain `unit` beside a checked one, which keeps the
-nought vector in reach of each new caller. Cost: each caller unwraps an option, on each step of the
-engine. The C that one unwrap of `rigid.nim` emits under `-d:danger` tests the flag of the option
-once, and copies its 24 bytes. That cost in time is unmeasured.
+at `SAMPLES_FOLDED` seeded wrists.
+
+Rejected: a plain `unit` beside a checked one, which keeps the nought vector in reach of each new
+caller. Cost: each caller unwraps an option, on each step of the engine. The C that Nim 2.4.0 emits
+for one unwrap in `rigid.holdSwing`, under `-d:danger`, tests the flag of the option once and
+copies its 24 bytes. It was read by hand in `@m@d@ssimulation@srigid.nim.c` on 2026-12-10. That
+cost in time is unmeasured.
 
 ## Toolchain
 
