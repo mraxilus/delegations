@@ -4981,7 +4981,7 @@ that the runner carries that library. Assumed: nothing about the suite itself.
 ## Known limitations
 
 - Every result is software-rendered and machine-driven, and the page has run on one Android phone.
-- Two crossing translucent veils blend order-dependently.
+- Two crossing veils that swap order differ by α²(c₁ − c₂): 5.1 of 255 at most, Olive and Cobalt.
 - A camera move is not undoable on its own.
 - A cut can hold a comet, and rail ends that recede faster than it flip its head (Marker pulse).
 - Neither catalogue is checked against its archive by any tool.
