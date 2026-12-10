@@ -30,7 +30,8 @@ import std/[atomics, cpuinfo, importutils, math, options, os, random, strformat,
 import ../simulation/[answers, body, hold, limb, read, rig, rigid, vector, walk]
 from ../simulation/engine import nil
 from ../simulation/plan import Path, STRIDE
-from ../simulation/rigid {.all.} import edgeWall, inertiaUpper, RAISE, SLOPE_SEAM
+from ../simulation/rigid {.all.} import asEngine, asWorldLength, edgeWall, inertiaUpper, RAISE,
+  SLOPE_SEAM
 from ../simulation/shoulder import edge, edgeMen, GIVE_EDGE, Polar, SPAN_ADULTS, toPolar
 from ../simulation/walk {.all.} import atSwan, cut
 import ../src/dance_ontology/measure
@@ -82,6 +83,7 @@ const
   SAME_SIDE = cos(toRadians(30'deg))
     ## Bound cosine between two lines that lie on one side of hand: within thirty degrees.
     ##   Other side is near half turn away.
+  SAMPLES_DOOR = 1000  ## Count lengths door law crosses to engine and back, seeded.
   SLACK = toRadians(3'deg)
     ## Allow slack: engine's limits are solved, not clamped.
     ##   So joint may stand this far past its end for one step and come back.
@@ -240,6 +242,23 @@ proc crossedFrom(apart: Metres): Crossed {.gcsafe, nimcall.} =
 
 
 suite "Internal: Two dancers in rigid body engine":
+  test "a length crosses to engine and back in single precision, and plain number crosses no door":
+    ## Hold engine's two doors for length (`rigid.asEngine`, `rigid.asWorldLength`): engine holds
+    ##   metres in single precision, so length written and read back is nearest single to it, and
+    ##   single read and written back is itself.
+    ##   Plain number names no unit, so door to engine refuses it at build time.
+    check not compiles(asEngine(0.5)) and compiles(asEngine(Metres(0.5)))
+    var random = initRand(43)
+    for _ in 0..<SAMPLES_DOOR:
+      let
+        length = Metres(random.rand(-3.0..3.0))
+        single = asEngine(length)
+        back = asWorldLength(single)
+      check float(back) == float(float32(float(length)))  # Exact: one rounding to single.
+      check abs(back - length) <= Metres(abs(float(length)) / 2.0^24)  # Half unit of last place.
+      check asEngine(back) == single  # Exact: single widened and narrowed again.
+
+
   test "each dancer stands where tape puts them":
     ## Hold dancer within `GIVE_REST`: shoulder girdle is on spring, and at rest it sits 6.3 mm
     ##   off tape, pushed by its own arm resting against torso.
