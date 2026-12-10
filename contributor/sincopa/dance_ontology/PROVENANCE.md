@@ -1606,11 +1606,10 @@ Asked at a lower level, the hands rise from where they settled, over the first q
 twist. That rise is whole from the rest for a hold that rests Face-to-back.
 
 The couple keep their rest as a flag (`Couple.is_away`), which `build` sets as it is asked. `risen`
-reads the flag, and `wound` reads the twist of the rest from it (`restTwist`). Rejected: the rest
+reads the flag, and `wound` reads the twist of the rest from it (`twistRest`). Rejected: the rest
 read back from its twist, as `rest_twist != 0.0`, which is an exact compare of a float that stands
-for a state (issue 1068). Verified by `test_rigid.nim`, red first at build time. Each rest keeps its
-flag, and the rise is whole from the rest Face-to-back. The law holds at seven winds from -0.5 to
-1.5 turns.
+for a state (issue 1068). Verified by `test_rigid.nim`: each rest keeps its flag, and the rise is
+whole from the rest Face-to-back, at each wind of `WINDS_REST`.
 
 Verified by `test_rigid.nim`. `up` is nought face to face, and one from a quarter turn away, at
 every twist up to a turn and a half. The cross-name chain at rest and the same-name chain wound to
@@ -3405,7 +3404,8 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
   no check stops it.
 - IV.2: some angles of the simulation stay plain `float` (Radians of the simulation):
   - The coordinates of a plan (`plan.Plan`) hold metres and radians in one vector, since the solver
-    steps them alike. So do the bounds of `plan.initBounds`. So do the rotations that `rigid.steer`
+    steps them alike. So do the bounds of `plan.initBounds`, and the angles that `plan.aboutUp`,
+    `plan.aboutFore` and `plan.aboutRight` turn by. So do the rotations that `rigid.steer`
     and `rigid.turnAbout` read from a plan, and that `rigid.poseVector` and `rigid.turnVector` write
     into one. A rotation vector is radians times an axis. An angle takes `Radians` where it leaves
     the plan (`plan.facingChest`, `plan.placeArm`, `plan.waists`). Cost: a coordinate in radians can
@@ -3810,7 +3810,7 @@ loosen those laws.
 **The tables give degrees, and each crossing has a name.** The ranges of the rig and the figures of
 the shoulder are `Degrees` (`rig.HUMAN`, `shoulder.POLE`, `shoulder.SPAN_ADULTS`). `toRadians` reads
 degrees or a wind as an angle, and `toDegrees` and `toTurns` read an angle out.
-`verdicts.wholeDegrees` writes each end of a joint for the report.
+`verdicts.toDegreesWhole` writes each end of a joint for the report.
 
 The engine takes radians of single precision through `rigid.asEngine`, and gives them through
 `rigid.asWorld`. These are the two doors of a vector too. Each angle crosses through them, and so
@@ -3835,8 +3835,9 @@ with its two factors swapped, and a half taken as a product with 0.5 (`shoulder.
 on 2026-12-10. It wrote each recording as `935d227cb` holds it, but the stamps.
 
 Two exact compares of angles stay, and each says why beside it. `rigid.isLeavingCrown` takes the
-tie of a sign as leaving, and near nought either answer holds the hands alike. `design/floors.nim`
-finds the style that a plan went by, which the planner copies from `walk.STYLES` to the last bit.
+tie of a sign as leaving. Near nought, either answer is expected to hold the hands alike, from a
+reading of `over`, `height` and the pull, unmeasured. `design/floors.nim` finds the style that a
+plan went by, which the planner copies from `walk.STYLES` to the last bit.
 
 Some angles stay plain `float`, each with its reason and its cost (Rules deferred).
 
