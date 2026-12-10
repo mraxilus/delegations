@@ -1605,6 +1605,13 @@ face carries its first hand at 1.04 m. Read 2026-11-03 from the kept readings of
 Asked at a lower level, the hands rise from where they settled, over the first quarter turn of
 twist. That rise is whole from the rest for a hold that rests Face-to-back.
 
+The couple keep their rest as a flag (`Couple.is_away`), which `build` sets as it is asked. `risen`
+reads the flag, and `wound` reads the twist of the rest from it (`restTwist`). Rejected: the rest
+read back from its twist, as `rest_twist != 0.0`, which is an exact compare of a float that stands
+for a state (issue 1068). Verified by `test_rigid.nim`, red first at build time. Each rest keeps its
+flag, and the rise is whole from the rest Face-to-back. The law holds at each wind from -0.5 to 1.5
+turns.
+
 Verified by `test_rigid.nim`. `up` is nought face to face, and one from a quarter turn away, at
 every twist up to a turn and a half. The cross-name chain at rest and the same-name chain wound to
 face to face hold with every joined hand in the `Torso` band. A09 stands at 0.66 m, with every hand
@@ -3367,9 +3374,10 @@ reddens a law.
 - The whole of `nim r koch check`, with the kept answers, the joined suites and
   `tests/test_plan.nim`: 102 s and 86 s. Those are two runs on four cores, on 2026-10-03.
 - `tools/build.nim record`, every recording from one queue, with no result kept, on four cores,
-  compile included. With every sweep of the rig planned, it took 20 min 4 s on a 2.3 GHz Xeon on
-  2026-10-25, and asked all 534 jobs. With two sweeps planned, it took 24 min 8 s on a 2.8 GHz
-  Xeon on 2026-10-20, and 90 min 9 s of user time.
+  compile included. With every sweep of the rig planned, it took 33 min 19 s, and 126 min 49 s of
+  user time. That run was on a 2.1 GHz Xeon with Nim 2.4.0, on 2026-12-10, and asked all 534 jobs.
+  With two sweeps planned, it took 24 min 8 s on a 2.8 GHz Xeon on 2026-10-20, and 90 min 9 s of
+  user time.
 - `design/record`, rig and modelled alone, with each still planned by the plain cost: 6.3 h on
   four cores on 2026-10-03 (Kept answers).
 - `tools/build.nim verdicts`, with its readings kept: 2.8 s to 3.9 s after a change to words,
@@ -3387,13 +3395,30 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
 - VI.1: some declarations in `simulation/verdicts.nim` carry no doc. Cost: a reader opens the body.
 - X.2: many routines of several lines stand one blank line apart, where X.2 asks two. No check
   counts those blank lines.
-- IV.5: `==` is poisoned on the angles of the drawing (`Degrees`) and on the winds of the drawing
-  and the simulation (`Turns`) alone. The lengths of the drawing and the other floats of the
-  simulation, its radians and metres among them, are plain `float`. The radians of `headingAt` and
-  `hidesAt` in `route.nim`, and the phase that `rigid.isLeavingCrown` reads from radians, never
-  leave their functions, and are plain `float` too. So is the degree key of `relative` that
-  `onQuarter` reads, to 1e-6 of a quarter, a bound of its own. Cost: a routine can compare two such
-  computed floats exactly, and no check stops it.
+- IV.5: `==` is poisoned on three types alone. They are the angles of the drawing (`Degrees`), the
+  angles of the simulation (`Radians`), and the winds of both (`Turns`). The lengths of the drawing
+  and the metres of the simulation are plain `float`. The radians of `headingAt` and `hidesAt` in
+  `route.nim`, and the phase that `rigid.isLeavingCrown` reads, are plain `float` too, since they
+  never leave their functions. So is the degree key of `relative` that `onQuarter` reads, to 1e-6 of
+  a quarter, a bound of its own. Cost: a routine can compare two such computed floats exactly, and
+  no check stops it.
+- IV.2: some angles of the simulation stay plain `float` (Radians of the simulation):
+  - The coordinates of a plan (`plan.Plan`) hold metres and radians in one vector, since the solver
+    steps them alike. So do the bounds of `plan.initBounds`, and the rotations that `rigid.steer`,
+    `rigid.poseVector`, `rigid.turnAbout` and `rigid.turnVector` read from a plan. A rotation vector
+    is radians times an axis. An angle takes `Radians` where it leaves the plan
+    (`plan.facingChest`, `plan.placeArm`, `plan.waists`). Cost: a coordinate in radians can reach a
+    slot of metres inside the plan, and no check stops it.
+  - `shoulder.edgeTraced` writes out its crossings of degrees and radians, since compile time pays
+    for each call. Through `toRadians` and `toDegrees`, `nim check` of `simulation/shoulder.nim`
+    took 1.48 s to 1.65 s, and written out it took 0.96 s to 1.24 s. That is three runs each, with
+    Nim 2.4.0, on four cores of a 2.1 GHz Xeon, on 2026-12-10. Cost: those crossings are written by
+    hand, apart from the named ones.
+  - The rig viewer (`design/rig_view.nim`) reads the angles of `design/rig.json` as plain numbers,
+    and writes them in degrees by hand. Cost: an angle of the viewer can reach a slot of metres, and
+    no check stops it.
+  - The second reading of `suites/test_shoulder.nim` works in plain floats, so that it reads the
+    edge apart from the types of the module. Cost: it converts degrees and radians by hand.
 - IV.2: the halves at which the report reads each sweep (`readings.HALVES`) are plain `int`, where
   a count of halves is `HalfTurns`. Cost: a count of quarters in that list reads twice as far, and
   no check stops it.
@@ -3700,16 +3725,16 @@ turn that a card asks, and the twist that the engine winds (`rigid.wound`, `rigi
 count of turns in a slot of metres or radians fails at build time, and so does exact `==` on two of
 them.
 
-`rigid.wound` and `rigid.awayFrom` each read the twist from radians once, in their own bodies.
-`asks.asked` makes a wind of the page into the turn that the simulation is asked, and changes its
-sign alone. The engine takes a spin in radians, so `rigid.turn` reads the wind there.
+`rigid.wound` and `rigid.awayFrom` each read the twist as turns once, in their own bodies, through
+`toTurns`. `asks.asked` makes a wind of the page into the turn that the simulation is asked, and
+changes its sign alone. The engine takes a spin in radians, so `rigid.turn` reads the wind there,
+through `toRadians` (Radians of the simulation).
 
 Each operation that the simulation uses is granted, with its reason in its doc. `+=` steps a walk
-on, and division by a number halves a stride. `min` and `max` bound a stride and a carry, and
-`radians` faces a body. `min` and `max` borrow the forms of `float`, since the generic forms of
-`system` read a NaN otherwise.
+on, and division by a number halves a stride. `min` and `max` bound a stride and a carry. `min`
+and `max` borrow the forms of `float`, since the generic forms of `system` read a NaN otherwise.
 
-Each sum keeps the value that it had as a float, to the last bit. `radians` reads a wind as
+Each sum keeps the value that it had as a float, to the last bit. `toRadians` reads a wind as
 `2.0 * PI * wind`, and `body.turned`, `rigid.turn` and `rigid.turnStepping` read a wind through it.
 A product with 2.0 is exact. So each order of the three factors rounds their product once, and gives
 the same bits.
@@ -3753,6 +3778,63 @@ fails at build time. So do the fractions by which hands rise (`rigid.risen`, `ri
 Cost: a wind written in a message or a recording takes a conversion, as `float(way.at)` does.
 `answers.nim` writes a count of turns to JSON through a `%` of its own. Cost: a law that compared
 two whole readings compares their parts, since `==` on a wind is refused (`suites/test_words.nim`).
+
+## Radians of the simulation
+
+**An angle of the simulation is `Radians` (Articles IV.2 and IV.5).** `Radians` holds each angle
+that `simulation/` turns by. That is the facing of a body (`body.Stance.facing`), and each end, ease
+and rest of a joint (`rig.Range`). It is also each reading of a joint (`limb.Joints`, `rigid.Pose`,
+`seen.Ache`). The meridian and the edge of the shoulder are angles too (`shoulder.Polar`,
+`shoulder.Edge`, `shoulder.Outside`), and so is the margin of a plan (`plan.Style.margin`). So an
+angle in a slot of degrees, turns or metres fails at build time, and so does exact `==` on two
+angles.
+
+Its `=~` takes the whole round, 2π, as its floor, as the `=~` of `Degrees` takes 360. A facing is
+taken modulo the round, so the round is the scale of an angle. Verified by `suites/test_route.nim`,
+which holds each refusal. It also holds each compare at half and at twice the tolerance off its
+bound.
+
+Each operation that the simulation uses is granted, with its reason in its doc. An angle adds to an
+angle, and a plain number scales it. A ratio of two angles is a plain number, as the strain of a
+joint is. `mod` and `floorMod` fold an angle into one round, and `sin` and `cos` take an angle
+alone.
+
+Cost: an angle written in a message takes a conversion, as `float(toDegrees(angle))` does. Cost: a
+law that compares two readings at a floor of one radian takes them as plain floats.
+`suites/test_limb.nim` and `suites/test_shoulder.nim` do so, since the floor of a whole round would
+loosen those laws.
+
+**The tables give degrees, and each crossing has a name.** The ranges of the rig and the figures of
+the shoulder are `Degrees` (`rig.HUMAN`, `shoulder.POLE`, `shoulder.SPAN_ADULTS`). `toRadians` reads
+degrees or a wind as an angle, and `toDegrees` and `toTurns` read an angle out.
+`verdicts.wholeDegrees` writes each end of a joint for the report.
+
+The engine takes radians of single precision through `rigid.asEngine`, and gives them through
+`rigid.asWorld`. These are the two doors of a vector too, so no plain float of the engine reaches a
+slot of an angle. A torque reads its angle as `float(angle)`, since a torque is newton metres and
+not an angle.
+
+**Each crossing keeps the arithmetic that the simulation had as plain float, to the last bit.**
+`toRadians` reads degrees as `x * PI / 180.0`, and a wind as `2.0 * PI * wind`. Verified by
+`suites/test_route.nim`, which holds each crossing to its arithmetic at each whole degree from -720
+to 720, and at `SAMPLES_WIND` seeded winds.
+
+Rejected: `degToRad`, which rounds `x * (PI / 180.0)`. At 6 degrees the two differ in the last bit,
+and each style of the planner keeps a margin of 6 degrees (`walk.STYLES`). The planner is chaotic,
+so that bit is expected to move its path, unmeasured. Cost: the drawing reads degrees through
+`degToRad` (`radians`), so one angle in degrees can cross to two radians one bit apart, one for each
+side.
+
+Each other sum keeps its operations, but for two forms that give the same bits. Those are a product
+with its two factors swapped, and a half taken as a product with 0.5 (`shoulder.edgeTraced`,
+`shoulder.knotsTraced`). Verified by the record of this tree, on 2026-12-10. It wrote each recording
+as `main` holds it, but the stamps.
+
+Two exact compares of angles stay, and each says why beside it. `rigid.isLeavingCrown` takes the
+tie of a sign as leaving, and near nought either answer holds the hands alike. `design/floors.nim`
+finds the style that a plan went by, which the planner copies from `walk.STYLES` to the last bit.
+
+Some angles stay plain `float`, each with its reason and its cost (Rules deferred).
 
 ## Toolchain
 
