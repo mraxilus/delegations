@@ -47,8 +47,8 @@ proc resolved(value: JsObject): JsObject {.importjs: "Promise.resolve(#)".}
 
 proc statusChanged(status: JsObject, asking: cstring, observed: JsObject): Future[void] {.importjs:
     "new Promise((done) => new MutationObserver((_, observer) => { " &
-    "if (#.textContent !== #) { observer.disconnect(); done(); } })" &
-    ".observe(#, {childList: true, characterData: true, subtree: true}))".}
+        "if (#.textContent !== #) { observer.disconnect(); done(); } })" &
+        ".observe(#, {childList: true, characterData: true, subtree: true}))".}
   ## Wait until status shows other text than asking; status and observed are one element.
 
 proc toArray(iterable: JsObject): JsObject {.importjs: "Array.from(#)".}

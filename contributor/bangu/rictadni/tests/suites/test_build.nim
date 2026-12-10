@@ -61,7 +61,7 @@ suite "Driver before restore of packages":
     copyProject(DIRECTORY_PROJECT, directory)
     let (output, code) = execCmdEx(
       quoteShell(PATH_NIM) & " r --hints:off --nimcache:" & quoteShell(cache) &
-        " tools/build.nim system",
+      " tools/build.nim system",
       options = {poUsePath},
       workingDir = directory,
     )

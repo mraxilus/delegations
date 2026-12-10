@@ -74,7 +74,7 @@ const  #  Fix seed, sample counts, floors and fixtures of laws of index.
     HEADER_INDEX & "\n",
     HEADER_INDEX & "\nnotes\tdatni\n",
     HEADER_INDEX & "\n a\tdatni+vreji cukta\nnotes/plan.md\tvreji datni datni+datni\n" &
-        "é\tmlatu+zdani\n",
+    "é\tmlatu+zdani\n",
   ]
     ## Hold canonical texts written by hand: empty index, one entity, names of space, path and `é`.
 

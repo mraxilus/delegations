@@ -68,7 +68,7 @@ const  #  Fix paths, tokens and names of page build and drive.
   NAME_EXAMPLE = "alice"  ## Hold worked example page shows before any text is asked.
   SKELETON_HOSTED = (
     "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" " &
-      "content=\"width=device-width, initial-scale=1\"></head><body>",
+    "content=\"width=device-width, initial-scale=1\"></head><body>",
     "</body></html>",
   )
     ## Hold skeleton host of Artifact wraps page in; shell holds none, so drive wraps it alike.
@@ -185,8 +185,8 @@ proc findChromium(): string =
     "nim r --hints:off --warnings:off " & quoteShell(PATH_KOCH) & " fetch-assets " & FILE_CHROMIUM)
   if code != 0:
     stderr.writeLine "Chromium should come from `" & VARIABLE_CHROMIUM & "`, or from store of " &
-      "repository, which `koch fetch-assets` serves as `" & FILE_CHROMIUM & "`; got exit `" &
-      $code & "`: " & output.strip
+        "repository, which `koch fetch-assets` serves as `" & FILE_CHROMIUM & "`; got exit `" &
+        $code & "`: " & output.strip
     return ""
   removeDir(DIRECTORY_CHROMIUM)
   createDir(DIRECTORY_CHROMIUM)
@@ -196,7 +196,7 @@ proc findChromium(): string =
       "unzip -q " & quoteShell(archive) & " -d " & quoteShell(DIRECTORY_CHROMIUM))
   if code_unzip != 0:
     stderr.writeLine "Archive of Chromium should unpack; got exit `" & $code_unzip & "`: " &
-      unpacked
+        unpacked
     return ""
   PATH_CHROMIUM_UNPACKED
 

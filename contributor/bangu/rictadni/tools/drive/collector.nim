@@ -166,7 +166,7 @@ proc collect(): Future[JsObject] {.async.} =
     let placeholder = element.getAttribute(cstring("placeholder"))
     if not placeholder.isNull: element.add("::placeholder", $placeholder.to(cstring))
     let is_button = $element.tagName.to(cstring) == "INPUT" and
-      ($element["type"].to(cstring)).toLowerAscii in TYPES_BUTTON
+        ($element["type"].to(cstring)).toLowerAscii in TYPES_BUTTON
     if is_button: element.add("", $element.value.to(cstring))
     for pseudo in PSEUDOS:
       let content = $element.styleOf(cstring(pseudo)).content.to(cstring)
