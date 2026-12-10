@@ -47,6 +47,9 @@ type  #  Define picked handles, and clock of each selected object's pulse.
     ##       laps accumulated, first fault in new units.
     ##     Reduced each frame amplification is exactly one; only discontinuity left is lap
     ##       arriving up to one frame's shrink early.
+    ##     Where clip edge recedes faster than comet, that early lap recurs each frame, and head
+    ##       rides wrap seam with edge.
+    ##   Reduced about outline's anchor, signed, not from lap's start; see `travelAdvanced`.
     ##   Plain fixed array, like `Scene` and `Meshes`, not arena allocation.
     ##     One float per handle with compile-time bound and program-long lifetime needs no arena.
     ##       See `arena.nim` header.
@@ -56,7 +59,7 @@ type  #  Define picked handles, and clock of each selected object's pulse.
     ##   Here rather than `marker.nim` because indexed by *handle*, over exactly selected set,
     ##     which is view of scene this module already is.
     travels: array[OBJECTS_MAX, float]  ## Track each handle's travel along its marker's outline.
-      ##   In screen pixels from outline's anchor, always reduced below one lap.
+      ##   In screen pixels from outline's anchor, signed: from minus lap behind it to lap ahead.
     seconds_last: Option[float]  ## Record clock reading `tick` last saw, for step between frames.
 
 
@@ -259,11 +262,12 @@ func advance*(clock: var PulseClock; handle: int; marker: Marker; seconds: float
   ## Carry one handle's pulse forward by pixels `seconds` is worth, reduced into marker's lap.
   ##   Lap is what `marker` just shaped measured (`Marker.lap`) and enters only reduction,
   ##   never step: step is `SPEED_MARKER_PULSE*seconds` whatever camera does.
-  ##   Takes marker rather than its lap, so caller cannot hand in lap of another shaping.
+  ##   Takes marker rather than its lap, so lap and its part behind come from one shaping.
   ##   Reducing here keeps carried travel below one lap; see type's doc for why that is
   ##   load-bearing.
   if handle < 0 or handle >= OBJECTS_MAX: return
-  clock.travels[handle] = travelAdvanced(clock.travels[handle], marker.lap, seconds)
+  clock.travels[handle] =
+    travelAdvanced(clock.travels[handle], marker.lap, marker.lap_behind, seconds)
 
 
 func travelAt*(clock: PulseClock, handle: int): float =

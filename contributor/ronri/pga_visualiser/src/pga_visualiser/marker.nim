@@ -253,6 +253,8 @@ type  #  Define kind of marker, marker ready to draw, and where its pulse travel
       ##     rails are clipped hundreds to one apart.
       ##     This is stretch both lap against, shorter one, which lets `selection.PulseClock`
       ##       reduce travel it cannot measure itself.
+    lap_behind*: float  ## Measure part of `lap` behind anchor, in pixels.
+      ##   Travel runs from minus this, so clock reduces it about anchor; see `travelAdvanced`.
     count_run_pulse*: int  ## Count runs used of `pulses` below; 0 where nothing pulses.
     counts_pulse*: array[RUNS_MARKER_PULSE, int]  ## Count outline points used of each run.
     has_label*: bool  ## Tell whether `label_at` holds place for object's name.
@@ -409,8 +411,8 @@ func shared*(track: PulseTrack; behind, ahead: float): PulseTrack =
   )
 
 
-func travelAdvanced*(travelled, lap, seconds: float): float =
-  ## Carry pulse's travel forward by `seconds`, reduced into lap `lap` pixels long.
+func travelAdvanced*(travelled, lap, lap_behind, seconds: float): float =
+  ## Carry pulse's travel forward by `seconds`, reduced into `[-lap_behind, lap - lap_behind)`.
   ##   Advance, not position, and step in pixels rather than laps.
   ##     Position read off clock, `frac(now·speed ÷ around)`, is thrown most of lap by
   ##     one-percent change in outline length while orbiting.
@@ -420,11 +422,14 @@ func travelAdvanced*(travelled, lap, seconds: float): float =
   ##   Reducing every step keeps this from being first fault again.
   ##     Unbounded travel modulo lap amplifies change in lap by laps gone by; travel
   ##     below one lap by one.
+  ##   Signed about anchor, negative behind it, so head past wrap is still measured from anchor.
+  ##     Travel in `[0, lap)` put that head at `travel - lap`, and lap is clipped anew each
+  ##       frame: head moved at pace less change of lap (`test_marker.nim`).
   ##   Unchanged for outline of no length. `selection.PulseClock` owns travel this
   ##   returns.
   if lap <= 0.0: return travelled
-  let carried = travelled + seconds * SPEED_MARKER_PULSE
-  carried - floor(carried / lap) * lap
+  let carried = travelled + seconds * SPEED_MARKER_PULSE + lap_behind
+  carried - floor(carried / lap) * lap - lap_behind
 
 
 func ribbonAlong(
@@ -1246,7 +1251,9 @@ func markerRails(
       behind = min(behind, tracks[index_side].behind)
       ahead = min(ahead, tracks[index_side].ahead)
     if behind < Inf and ahead < Inf:
+      # Two stores, not tuple: JS backend builds object for pair each frame (read in JS).
       marker.lap = behind + ahead
+      marker.lap_behind = behind
       for index_side in 0..1:
         if counts[index_side] < 2: continue
         marker.addPulse(
@@ -1388,7 +1395,8 @@ proc markerLoop(
       marker.is_closed,
       originAfterCut(SEGMENTS_MARKER_LOOP, start, marker.count_point),
     )
-    marker.lap = track.lap
+    marker.lap = track.lap  # Two stores, not tuple, as rails take them.
+    marker.lap_behind = track.behind
     marker.addPulse(marker.points, marker.count_point, marker.is_closed, track, travel.get)
   true
 
@@ -1472,6 +1480,7 @@ proc markerBands(
     offset = scale.radiusHorizon * sin(angle)
 
   marker = Marker(kind: MarkerKind.Bands)
+  var tracks: array[2, PulseTrack]  # Measure each band's track, lapped together after.
   # Place each band's centre through algebra, eye stepped along normal, and ring off table.
   #   Two rings of multivector sums per frame was cost before.
   let
@@ -1527,21 +1536,34 @@ proc markerBands(
       )
     if travel.isSome:
       # Anchor each band at own angle zero, fixed from geometry alone.
-      #   Bands stay in step through cut; lap against first band that produced one.
-      let track = trackAlong(
+      tracks[side] = trackAlong(
         marker.points_band[side],
         marker.counts_band[side],
         marker.are_closed_band[side],
         originAfterCut(SEGMENTS_MARKER_BANDS, start, count_shown, count_before),
       )
-      if marker.lap <= 0.0: marker.lap = track.lap
-      marker.addPulse(
-        marker.points_band[side],
-        marker.counts_band[side],
-        marker.are_closed_band[side],
-        track,
-        travel.get,
-      )
+
+  # Lap both bands against one shared reach either way, as rails do; see `shared`.
+  #   Lapping against first band alone put second past its own wrap while first was not.
+  #   Band of fewer than two points has no track, as rail has none; no option boxes it.
+  if travel.isSome:
+    var (behind, ahead) = (Inf, Inf)
+    for side in 0..1:
+      if marker.counts_band[side] < 2: continue
+      behind = min(behind, tracks[side].behind)
+      ahead = min(ahead, tracks[side].ahead)
+    if behind < Inf and ahead < Inf:
+      marker.lap = behind + ahead
+      marker.lap_behind = behind
+      for side in 0..1:
+        if marker.counts_band[side] < 2: continue
+        marker.addPulse(
+          marker.points_band[side],
+          marker.counts_band[side],
+          marker.are_closed_band[side],
+          tracks[side].shared(behind, ahead),
+          travel.get,
+        )
   if marker.counts_band[0] == 0 and marker.counts_band[1] == 0: return
   for side in 0..1:
     marker.placeLabelAboveLeftmost(marker.points_band[side], marker.counts_band[side])

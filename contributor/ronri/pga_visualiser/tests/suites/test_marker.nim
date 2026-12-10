@@ -550,7 +550,7 @@ suite "Marker":
       let marker = shapeMarker(line_horizon, travel = some(travel)).get
       check marker.count_run_pulse > 0
       heads.add(marker.pulses[0][0])
-      travel = travelAdvanced(travel, marker.lap, 1.0)
+      travel = travelAdvanced(travel, marker.lap, marker.lap_behind, 1.0)
     for i in 1..<heads.len:
       let step = hypot(heads[i].x - heads[i-1].x, heads[i].y - heads[i-1].y)
       # Chord of gently curved band rather than arc along it, so within
@@ -1393,7 +1393,7 @@ suite "Marker":
     let stalled = shapeMarker(line, travel = some(0.0)).get
     check stalled.count_run_pulse == 2  # One per rail, from first frame.
     check stalled.lap > 0.0
-    check travelAdvanced(0.0, stalled.lap, 1.0) > 0.0
+    check travelAdvanced(0.0, stalled.lap, stalled.lap_behind, 1.0) > 0.0
     # Closed outline never entered that state and still does not.
     check shapeMarker(plane, travel = some(0.0)).get.count_run_pulse == 1
 
@@ -1419,7 +1419,7 @@ suite "Marker":
     #   than at point of use, is what stops change in lap being amplified by
     #   however many laps have gone by -- see `travelAdvanced`.
     const lap_fixed = 300.0
-    check travelAdvanced(0.25 * lap_fixed, lap_fixed, 3.0 * lap_fixed / SPEED_MARKER_PULSE) =~
+    check travelAdvanced(0.25 * lap_fixed, lap_fixed, 0.0, 3.0 * lap_fixed / SPEED_MARKER_PULSE) =~
         0.25 * lap_fixed
 
 

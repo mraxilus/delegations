@@ -2496,7 +2496,7 @@ proc nimSelectionPulse(
     ## Read marker held for this handle, in place.
 
   # Advance against length this marker came out at; see `selection.PulseClock`.
-  #   Orbiting then changes how fast comet travels and never where it is.
+  #   Orbiting then changes where comet wraps and never how fast it travels.
   CLOCK_PULSE.advance(int(handle), marker, SECONDS_STEP_PULSE)
   if marker.count_run_pulse == 0: return
   result = @[cfloat(marker.count_run_pulse)]
