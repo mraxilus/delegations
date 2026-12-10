@@ -793,14 +793,10 @@
   marker-end="url(#map-arrow)"/>
 <text class="lab" x="255" y="3711" text-anchor="start">tan⟑𝐮 = sin⟑𝐮 ⟑ (cos⟑𝐮)⟑⁻¹</text>
 </g>
-<path class="hop" d="M475 3197L485 3197"/>
 <g class="route intended">
-<path class="edge" d="M767 3409L767 3675" marker-end="url(#map-arrow)"/>
-<path class="edge" d="M660 3409L660 3675" marker-end="url(#map-arrow)"/>
-<path class="edge" d="M500 3639L500 3692L640 3692" marker-end="url(#map-arrow)"/>
-<path class="edge" d="M435 3150L435 3197L846 3197L846 3700L800 3700"
-  marker-end="url(#map-arrow)"/>
-<text class="lab" x="720" y="3730" text-anchor="middle">tanh⟑𝐮 = sinh⟑𝐮 ⟑ (cosh⟑𝐮)⟑⁻¹</text>
+<path class="edge" d="M530 3257L846 3257L846 3700L800 3700" marker-end="url(#map-arrow)"/>
+<text class="lab" x="540" y="3235" text-anchor="start">tanh⟑𝐮 = (sinh s cosh s 𝟏 + C(t)S(t)𝟙)</text>
+<text class="lab" x="540" y="3250" text-anchor="start">/ (sinh² s + C(t)²)</text>
 </g>
 <g class="route intended">
 <path class="edge" d="M460 3639L460 3745" marker-end="url(#map-arrow)"/>
