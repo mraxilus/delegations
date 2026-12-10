@@ -4017,8 +4017,8 @@ ordinal 15 in version 1. The version-6 fold is pinned per ordinal.
 Verified by watching: the seeds arrive over 0.480 s, and the sixteen of the demo over 1.84 s in the
 browser. Verified by `suites.nim`: the on-disk bytes of a known float, and the magic of each scene
 read. Verified by `koch drive`: the page loads a scene of `RGAS`. Verified by a run on 2026-11-20:
-the reader at `89576aa5` refuses a file of `PGAS`. Assumed: the big-endian host path, which is never
-exercised (see Known limitations).
+the reader at `89576aa5` refuses a file of `PGAS`. Verified by `nim r tools/build.nim endian`,
+2026-12-10, at `9de9a244`: those cases pass on s390x, a big-endian host.
 
 ## Demo: the solar neighbourhood
 
@@ -4952,12 +4952,13 @@ The suite runs from thin entry points that `koch` runs through testament:
 | `test_4d_browser.nim` | JS | Default, 4 history steps | The browser build's own backend |
 | `test_4d_small.nim` | C | 12 objects, 12-char labels, 4 steps | Boundaries a test reaches |
 
-The JS row is not a formality: a rule reached through two mechanisms is held together only where
-both run. It keeps 4 history steps, because the History laws say nothing of the backend. Measured on
-Node 22 on 2026-09-24, its run takes 48 s against 162 s at the default, and the orrery still runs.
-The reduced row makes any constant tuned to the default fail, and `LABEL_MAX` at 12 is under several
-labels that the suite constructs. Cases that need C, such as `snprintf`, the encoders, the arena,
-and save and load, guard themselves with `when not defined(js)`.
+The `endian` verb of `tools/build.nim` runs the C entry point on s390x under QEMU, a big-endian
+host, by hand. The JS row is not a formality: a rule reached through two mechanisms is held together
+only where both run. It keeps 4 history steps, because the History laws say nothing of the backend.
+Measured on Node 22 on 2026-09-24, its run takes 48 s against 162 s at the default, and the orrery
+still runs. The reduced row makes any constant tuned to the default fail, and `LABEL_MAX` at 12 is
+under several labels that the suite constructs. Cases that need C, such as `snprintf`, the encoders,
+the arena, and save and load, guard themselves with `when not defined(js)`.
 
 A case that walks every pair of handles at 10,000 objects runs ten minutes without output, so the
 suite gathers the joiners once instead. The JS entry point declares `targets: "js"` and no command
@@ -4988,8 +4989,7 @@ that the runner carries that library. Assumed: nothing about the suite itself.
 - The conformal metric (`IS_CONFORMAL`) is unfinished in the library, and this build is rigid 4D.
 - The pinned library copies a set at each `+` on JS, and its products take only the full
   multivector (Dependencies and vendoring).
-- A scene file is little-endian by rule, but only a little-endian host has ever written or read one,
-  so the byte-swapping path is unexercised.
+- Only the `endian` verb runs the suite on a big-endian host, and no runner runs it (Testing).
 - A page on WebGL1 without `EXT_frag_depth` keeps linear depth. It keeps the fault of the far
   field with it, and the disc of every plane at the depth of its centre.
 - The planet inclinations, ring phases and neighbour planes of the demo are stated simplifications.

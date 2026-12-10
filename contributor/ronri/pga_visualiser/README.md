@@ -35,6 +35,7 @@ nim r tools/build.nim desktop                    # this project: binaries/pga_vi
 nim r tools/build.nim driven                     # this project: drive the desktop alone
 nim r tools/build.nim head                       # this project: is the library pin its head?
 nim r tools/build.nim system                     # this project: what to install first
+nim r tools/build.nim endian                     # this project: the C suite on a big-endian host
 ```
 
 It builds on **Nim 2.4.2**. Nothing has to be installed, because koch resolves the pin (`GUIDE.md`,
