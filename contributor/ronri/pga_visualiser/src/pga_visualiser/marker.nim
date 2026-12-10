@@ -384,9 +384,10 @@ func originAfterCut*(count_ring, start, count_emitted: int; count_before = 0): i
   ##   emitted index zero is wherever eye sliced it: camera's answer.
   ##   Angle zero is generated from object's own frame and is anchor pulse measures from,
   ##   so this walks it back.
-  ##   Falls back to arc's start where angle zero is itself behind eye, one case with no
+  ##   Falls back to arc's start where angle zero was cut, behind eye or outside view, with no
   ##   view-independent point left on screen.
-  ##     Comet is anchored to cut for as long as that lasts.
+  ##     Comet is anchored to cut for as long as that lasts, so it travels with view, not object.
+  ##     Where angle zero returns to view, anchor goes back to it, and head jumps by arc between.
   ##   `count_before` counts points placed ahead of surviving samples (band's crossing
   ##   point at edge it enters through), shifting every sample along without being
   ##   samples. `count_emitted` stays count of samples.
