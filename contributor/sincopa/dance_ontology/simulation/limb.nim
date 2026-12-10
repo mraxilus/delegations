@@ -23,7 +23,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/math
+import std/[math, options]
 
 import ./[body, rig, vector]
 from ../src/dance_ontology/measure import `'deg`, `*`, `+`, `-`, `/`, `<`, cos, isNought, Metres,
@@ -48,7 +48,7 @@ type
     ##     alone builds it, once for each arm it lays.
     shoulder*, wrist*: Vector  ## Locate shoulder and wrist.
     stretch*: Metres  ## Measure shoulder to wrist.
-    axis*: Vector  ## Hold unit direction, shoulder towards wrist; zero where two coincide.
+    axis*: Option[Vector]  ## Hold unit direction, shoulder towards wrist; none where two meet.
     along*, radius*: Metres  ## Hold circle's centre along `axis`, and its radius.
     down*, side*: Vector  ## Hold its basis: lowest point's direction, and across.
 
@@ -79,17 +79,18 @@ func initCircle*(
   result.stretch = Metres(d)
   if isNought(d, SCALE_BODY):
     return
-  result.axis = (result.wrist - shoulder_point) * (1.0 / d)
+  let axis = (result.wrist - shoulder_point) * (1.0 / d)
+  result.axis = some(axis)
   let (upper, fore) = (float(rig.upper), float(rig.fore))  # Plain: law of cosines squares each.
   result.along = Metres(clamp((upper * upper - fore * fore + d * d) / (2.0 * d), -upper, upper))
   result.radius = Metres(sqrt(max(0.0, upper * upper - float(result.along) * float(result.along))))
-  var down = REST_DOWN - result.axis * dot(REST_DOWN, result.axis)
+  var down = REST_DOWN - axis * dot(REST_DOWN, axis)
   if norm(down) < SINE_PARALLEL:
-    down = perpendicular(result.axis)
+    down = perpendicular(axis)
   else:
-    down = unit(down)
+    down = unit(down).get  # Guarded: reaches `SINE_PARALLEL`.
   result.down = down
-  result.side = cross(result.axis, down)
+  result.side = cross(axis, down)
 
 func posedOn*(
   rig: Rig; circle: Circle; join_point: Vector; cosine_swivel, sine_swivel: float
@@ -97,7 +98,7 @@ func posedOn*(
   ## Lay arm with its elbow on circle at swivel whose cosine and
   ##   sine these are.
   result.stretch = circle.stretch
-  if isNought(float(circle.stretch), SCALE_BODY):
+  if circle.axis.isNone:
     result.pose = ArmPose(
       shoulder: circle.shoulder,
       elbow: circle.shoulder + (0.0, 0.0, -float(rig.upper)),
@@ -105,7 +106,7 @@ func posedOn*(
       join: join_point,
     )
     return
-  let elbow_point = circle.shoulder + circle.axis * circle.along +
+  let elbow_point = circle.shoulder + circle.axis.get * circle.along +
       circle.down * (cosine_swivel * circle.radius) + circle.side * (sine_swivel * circle.radius)
   result.pose = ArmPose(
     shoulder: circle.shoulder,
@@ -176,7 +177,7 @@ func pointCarried*(rig: Rig, pose: ArmPose): Vector =
   ##     0.48 m turned free with follow's arm behind head, at end of its swing.  Left to
   ##     right at torso leapt 244 mm in one moment.  Asked at middle of palm, same-name
   ##     chain wound half turn held from no distance.  Measured 2026-10-08.
-  pose.wrist + unit(pose.join - pose.wrist) * rig.carry
+  pose.wrist + unit(pose.join - pose.wrist).get * rig.carry  # Link: hand holds past wrist.
 
 
 func ownTerms*(axes: Axes, arm: Arm, point: Vector): Vector =
@@ -193,9 +194,10 @@ func swing*(axes: Axes, arm: Arm, pose: ArmPose): Swing =
     elbow_point = ownTerms(axes, arm, pose.elbow)
     wrist_point = ownTerms(axes, arm, pose.wrist)
     join_point = ownTerms(axes, arm, pose.join)
-    upper_direction = unit(elbow_point - shoulder_point)
-    fore_direction = unit(wrist_point - elbow_point)
-    hand_direction = unit(join_point - wrist_point)
+    # Links, each of length rig gives it.
+    upper_direction = unit(elbow_point - shoulder_point).get
+    fore_direction = unit(wrist_point - elbow_point).get
+    hand_direction = unit(join_point - wrist_point).get
   result.upper = upper_direction
   result.fore = fore_direction
   result.joints.extend = Radians(arcsin(clamp(-upper_direction.y, -1.0, 1.0)))
@@ -210,7 +212,7 @@ func twistShoulder*(arm_swing: Swing): Radians =
   if arm_swing.joints.bend > STRAIGHT:
     let
       rest = carried(REST_PLANE, REST_DOWN, arm_swing.upper)
-      plane = unit(cross(arm_swing.upper, arm_swing.fore))
+      plane = unit(cross(arm_swing.upper, arm_swing.fore)).get  # Guarded: bent past `STRAIGHT`.
     signedAngle(rest, plane, arm_swing.upper)
   else:
     Radians(0.0)

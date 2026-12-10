@@ -1311,7 +1311,7 @@ proc holdSwing(couple: Couple) =
           ),
         )
         upper_arm = ownTerms(axes, arm, elbow_point) - ownTerms(axes, arm, shoulder_point)
-        direction = unit(upper_arm)
+        direction = unit(upper_arm).get  # Link of length rig gives it.
       var back: Vector = (0.0, 0.0, 0.0)
       let
         extend = Radians(arcsin(clamp(-direction.y, -1.0, 1.0)))
@@ -1348,7 +1348,7 @@ proc holdSwing(couple: Couple) =
         # and is not thrown back.  Angular velocity is pseudovector, so left arm's is mirrored as
         # torque is below.
         let
-          axis = unit(toward_pole)
+          axis = unit(toward_pole).get  # Guarded: reaches `SINE_PARALLEL`.
           spin_world = asWorld(engine.spinOf(arm_rig.link[Limb.Upper])) -
               asWorld(engine.spinOf(couple.who[who].chest))
           spin_body: Vector = (dot(spin_world, axes.right), dot(spin_world, axes.fore),
@@ -1419,13 +1419,13 @@ proc elbowDown(couple: Couple) =
         line = wrist_point - shoulder_point
       if dot(line, line) < float(LINE_SHORTEST) * float(LINE_SHORTEST): continue
       let
-        axis = unit(line)
+        axis = unit(line).get  # Guarded: reaches `LINE_SHORTEST`.
         offset = (elbow_point - shoulder_point) - axis * dot(elbow_point - shoulder_point, axis)
         down: Vector = (0.0, 0.0, -1.0)
         under = down - axis * dot(down, axis)
       if dot(offset, offset) < float(OFFSET_SHORTEST) * float(OFFSET_SHORTEST): continue
       if dot(under, under) < SINE_UPRIGHT * SINE_UPRIGHT: continue
-      let turn = cross(unit(offset), unit(under))
+      let turn = cross(unit(offset).get, unit(under).get)  # Guarded: both reach their bounds.
       engine.twistBy(arm_rig.link[Limb.Upper], asEngine(turn * ELBOW_DOWN), true)
 
 const
@@ -1510,9 +1510,10 @@ proc easeOff(couple: Couple) =
             engine.initVector(0, 0, asEngine(couple.rig.hand)),
           ),
         )
-        upper_direction = unit(elbow_point - shoulder_point)
-        fore_direction = unit(wrist_point - elbow_point)
-        hand_direction = unit(tip_point - wrist_point)
+        # Links, each of length rig gives it.
+        upper_direction = unit(elbow_point - shoulder_point).get
+        fore_direction = unit(wrist_point - elbow_point).get
+        hand_direction = unit(tip_point - wrist_point).get
       # Twist, about arm's own line, as engine reads it.  Rig states right arm's
       # ends; left is same joint, not mirrored here, so ends and eases swap.
       let
@@ -1539,7 +1540,7 @@ proc easeOff(couple: Couple) =
       if over_bend > Radians(0.0):
         let normal = cross(upper_direction, fore_direction)
         if dot(normal, normal) > SINE_PLANE * SINE_PLANE:
-          let torque = unit(normal) * (ELBOW_LEAN * float(over_bend))
+          let torque = unit(normal).get * (ELBOW_LEAN * float(over_bend))  # Guarded: `SINE_PLANE`.
           engine.twistBy(arm_rig.link[Limb.Fore], asEngine(torque * -1.0), true)
           engine.twistBy(arm_rig.link[Limb.Upper], asEngine(torque), true)
       # Wrist, its cone: hand turned back toward forearm's line.
@@ -1550,7 +1551,7 @@ proc easeOff(couple: Couple) =
       if over_cone > Radians(0.0):
         let normal = cross(fore_direction, hand_direction)
         if dot(normal, normal) > SINE_PLANE * SINE_PLANE:
-          let torque = unit(normal) * (WRIST_LEAN * float(over_cone))
+          let torque = unit(normal).get * (WRIST_LEAN * float(over_cone))  # Guarded: `SINE_PLANE`.
           engine.twistBy(arm_rig.link[Limb.Palm], asEngine(torque * -1.0), true)
           engine.twistBy(arm_rig.link[Limb.Fore], asEngine(torque), true)
 

@@ -284,7 +284,7 @@ suite "Internal: Planner and engine are one rig":
       for (who, arm) in free_hands:
         let
           hand = placed.arms[armIndex(who, arm)]
-          finger = unit(hand.capsules[4].z - hand.capsules[4].a)
+          finger = unit(hand.capsules[4].z - hand.capsules[4].a).get
           tip = hand.capsules[4].z + finger * hand.capsules[4].radius
         check abs(Metres(distance(hand.wrist, tip)) - HUMAN.relaxed) < Metres(1e-9)
         check abs(Radians(arccos(clamp(dot(finger, hand.fingers), -1.0, 1.0))) - HUMAN.curled) <
@@ -292,7 +292,7 @@ suite "Internal: Planner and engine are one rig":
         # Palm worked out here, from capsules across knuckles and hand's own line, and not
         # read off plan: palm faces link's negative x for right arm (`rigid.tieFrame`).
         let
-          across = unit(hand.capsules[5].a - hand.capsules[3].a)
+          across = unit(hand.capsules[5].a - hand.capsules[3].a).get
           palm = cross(across, hand.fingers) * -side(arm)
           toward = hand.fingers * cos(HUMAN.curled) + palm * sin(HUMAN.curled)
         check distance(finger, toward) < 1e-9

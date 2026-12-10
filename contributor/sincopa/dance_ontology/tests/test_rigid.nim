@@ -303,7 +303,7 @@ suite "Internal: Two dancers in rigid body engine":
       for k in 0..1:
         let
           arm = pose.arms[k]
-          drawn = angleBetween(unit(arm.wrist - arm.elbow), unit(arm.join - arm.wrist))
+          drawn = angleBetween(unit(arm.wrist - arm.elbow).get, unit(arm.join - arm.wrist).get)
         check abs(pose.wrist[k] - drawn) < Radians(0.01)
       couple.free()
 
@@ -738,7 +738,7 @@ suite "Internal: Two dancers in rigid body engine":
     for e in 0..1:
       let (seen, own) = (twin.moments[0].hands[0][e], raw.moments[0].hands[0][e])
       for finger in [0, 2]:
-        let alike = dot(unit(seen[finger].a - seen[1].a), unit(own[finger].a - own[1].a))
+        let alike = dot(unit(seen[finger].a - seen[1].a).get, unit(own[finger].a - own[1].a).get)
         checkpoint "end " & $e & ", capsule " & $finger & ": cosine " & $alike
         check alike > SAME_SIDE
 
@@ -949,7 +949,7 @@ func linkCapsules(
   ## Build arm's links as engine holds them: upper arm and forearm set in from each joint by
   ##   their radius, and hand's three capsules where engine has them (`walk.Moment.hands`).
   for (joint_a, joint_b) in [(pose.shoulder, pose.elbow), (pose.elbow, pose.wrist)]:
-    let direction = unit(joint_b - joint_a)
+    let direction = unit(joint_b - joint_a).get
     result.add (joint_a + direction * rig.limb, joint_b - direction * rig.limb, rig.limb)
   for capsule in hand: result.add (capsule.a, capsule.z, capsule.radius)
 
@@ -1379,10 +1379,10 @@ suite "Internal: Every still stands at ease":
         if hand.len != 3: continue
         let
           pose = couple.armPoseNow(who, arm)
-          along = unit(pose.join - pose.wrist)
-          across = unit(hand[2].a - hand[0].a)
+          along = unit(pose.join - pose.wrist).get
+          across = unit(hand[2].a - hand[0].a).get
           palm = cross(across, along) * -side(arm)
-          finger = unit(hand[1].z - hand[1].a)
+          finger = unit(hand[1].z - hand[1].a).get
           tip = hand[1].z + finger * (handThick(HUMAN) / 2.0)
           curl = Radians(arccos(clamp(dot(finger, along), -1.0, 1.0)))
         echo &"    {who} {arm}: fingertip {distance(pose.wrist, tip) * 1000:.0f} mm from wrist, " &

@@ -9,9 +9,10 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, random, unittest]
+import std/[math, options, random, unittest]
 
 import ../../simulation/[body, contact, limb, rig, vector]
+from ../../simulation/vector {.all.} import LENGTH_LEAST
 from ../../src/dance_ontology/measure import `'deg`, `'turns`, `*`, `+`, `-`, `/`, `<`, `<=`,
   `=~`, abs, cos, Degrees, isAtLeast, Metres, Radians, sin, toRadians, TOLERANCE_ABS, Turns
 
@@ -148,7 +149,7 @@ suite "Internal: One arm, forward and back":
             random.rand(-1.0..1.0),
             random.rand(-1.0..1.0),
           ),
-        )
+        ).get
         depth = Metres(random.rand(float(gripAtPalm(HUMAN))..float(gripAtTips(HUMAN))))
         chain = posed(
           HUMAN,
@@ -167,6 +168,22 @@ suite "Internal: One arm, forward and back":
     check reached >= FLOOR_ELBOW
 
 
+  test "where wrist meets shoulder, elbow's circle has no axis, and elbow hangs straight down":
+    # Shoulder to wrist has no direction there, so circle names none (`limb.Circle.axis`), and arm
+    #   is laid straight down from shoulder, its upper arm whole.
+    let
+      shoulder_point = shoulder(HUMAN, stance, LEFT)
+      (hand_direction, depth) = ((0.0, 1.0, 0.0), gripAtPalm(HUMAN))
+      join_point = shoulder_point + hand_direction * depth
+      circle = initCircle(HUMAN, shoulder_point, join_point, hand_direction, depth)
+      chain = posed(HUMAN, shoulder_point, join_point, hand_direction, depth, Radians(0.3))
+    check circle.axis.isNone
+    check chain.stretch =~ Metres(0.0)
+    check Metres(distance(chain.pose.shoulder, chain.pose.elbow)) =~ HUMAN.upper
+    check chain.pose.elbow.x =~ shoulder_point.x and chain.pose.elbow.y =~ shoulder_point.y
+    check chain.pose.elbow.z < shoulder_point.z
+
+
   test "the joints read back what they were set to":
     var worst = 0.0
     for arm in Arm:
@@ -180,7 +197,7 @@ suite "Internal: One arm, forward and back":
                     (cos(toRadians(elevation)) * sin(toRadians(azimuth)),
                               cos(toRadians(elevation)) * cos(toRadians(azimuth)),
                               sin(toRadians(elevation))),
-                  )
+                  ).get
                   pose = placed(
                     HUMAN,
                     stance,
@@ -205,8 +222,8 @@ suite "Internal: One arm, forward and back":
     for arm in Arm:
       let
         (twist, bend, wrist, roll) = (Radians(0.3), Radians(1.2), Radians(0.2), Radians(0.0))
-        above = placed(HUMAN, stance, arm, unit((0.0, 1.0, 0.02)), twist, bend, wrist, roll)
-        below = placed(HUMAN, stance, arm, unit((0.0, 1.0, -0.02)), twist, bend, wrist, roll)
+        above = placed(HUMAN, stance, arm, unit((0.0, 1.0, 0.02)).get, twist, bend, wrist, roll)
+        below = placed(HUMAN, stance, arm, unit((0.0, 1.0, -0.02)).get, twist, bend, wrist, roll)
         above_angles = joints(stance, arm, above)
         below_angles = joints(stance, arm, below)
       check abs(above_angles.twist - below_angles.twist) < Radians(0.05)
@@ -305,6 +322,18 @@ suite "Internal: Tolerance of the simulation":
       (origin, far) = ((0.0, 0.0, 0.0), (1.0, 0.0, 0.0))
     check closest(origin, (inside, 0.0, 0.0), far, far).t == 0.0
     check closest(origin, (outside, 0.0, 0.0), far, far).t == 1.0
+
+
+  test "a vector under its least length has no direction, and one over it has unit direction":
+    # Policy of zero length is in return type (Article IV.4): `unit` gives none under
+    #   `vector.LENGTH_LEAST`, so no caller reads nought vector as direction.  Each length stands
+    #   half or twice bound off it, since bound decides there.
+    check unit((0.0, 0.0, 0.0)).isNone
+    for direction in [(1.0, 0.0, 0.0), (0.0, -1.0, 0.0), (1.0 / 3.0, 2.0 / 3.0, -2.0 / 3.0)]:
+      check unit(direction * (0.5 * LENGTH_LEAST)).isNone
+      let found = unit(direction * (2.0 * LENGTH_LEAST))
+      check found.isSome and norm(found.get) =~ 1.0
+      check dot(found.get, direction) =~ 1.0
 
 
   test "a value reaches its bound within tolerance at scale of bound, and infinity only upward":

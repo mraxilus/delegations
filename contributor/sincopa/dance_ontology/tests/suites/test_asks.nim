@@ -154,8 +154,8 @@ func toArmPose(still: JsonNode, who: Body, arm: Arm, join: Vector): ArmPose =
                          points[6*i+5].getFloat), radii[i].getFloat)
   let
     (upper, fore) = (capsules[1], capsules[2])
-    upward = unit(upper.z - upper.a)
-    forward = unit(fore.z - fore.a)
+    upward = unit(upper.z - upper.a).get
+    forward = unit(fore.z - fore.a).get
   result.shoulder = upper.a - upward * upper.radius
   result.elbow = upper.z + upward * upper.radius
   result.wrist = fore.z + forward * fore.radius
@@ -227,7 +227,7 @@ func gapFace(recording, frame: JsonNode): float =
     for i in 0..<tags.len:
       if tags[i][0].getInt == ord(who) and tags[i][2].getInt == ord(Mark.Trunk): trunk.add i
     let
-      rightward = unit(capsuleAt(frame, trunk[1]).a - capsuleAt(frame, trunk[0]).a)
+      rightward = unit(capsuleAt(frame, trunk[1]).a - capsuleAt(frame, trunk[0]).a).get
       forward = cross(upward, rightward)
       head = capsuleAt(frame, trunk[^1])
     faces.add (head.a + head.z) * 0.5 + rightward * offset.x + forward * offset.y +
@@ -259,10 +259,12 @@ func isCrossed(recording, frame: JsonNode): bool =
       (a, z) = capsuleAt(frame, i)
     if mark == ord(Mark.Trunk): trunks[who].add i
     elif mark in [ord(Mark.Upper), ord(Mark.Fore)]:
-      let along = unit(z - a) * radii[i].getFloat
+      let along = unit(z - a).get * radii[i].getFloat
       lines.add (who, side, mark, a - along, z + along)
   for who in 0..1:
-    let rightward = unit(capsuleAt(frame, trunks[who][1]).a - capsuleAt(frame, trunks[who][0]).a)
+    let
+      (left, right) = (capsuleAt(frame, trunks[who][0]), capsuleAt(frame, trunks[who][1]))
+      rightward = unit(right.a - left.a).get
     var elbows: array[2, Vector]
     for line in lines:
       if line.who == who and line.mark == ord(Mark.Upper): elbows[line.side] = line.z
@@ -325,7 +327,7 @@ func carriedRig(recording: JsonNode, m: int, hand: Hand): Vector =
   let
     i = palmMiddles(recording)[hand.body][hand.arm]
     (a, z) = capsuleAt(recording["points"][m], i)
-  a + unit(z - a) * (HUMAN.carry - Metres(recording["radii"][i].getFloat))
+  a + unit(z - a).get * (HUMAN.carry - Metres(recording["radii"][i].getFloat))
 
 func liftedRig(recording: JsonNode): tuple[hands: seq[Lifted], moments: int] =
   ## List every joined hand of one rig sweep at every moment couple are `RAISE` or more from face to
@@ -357,7 +359,7 @@ func jointsHeld(recording, frame: JsonNode, held: seq[Hand]): seq[Vector] =
           mark notin [ord(Mark.Upper), ord(Mark.Fore)]: continue
       let
         (a, z) = capsuleAt(frame, i)
-        along = unit(z - a) * radii[i].getFloat
+        along = unit(z - a).get * radii[i].getFloat
       if mark == ord(Mark.Upper): result.add [a - along, z + along]
       else: result.add z + along
 

@@ -295,7 +295,7 @@ suite "Internal: Two hands":
       stance = restStance(HUMAN, APART)
       links = @[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Right)])]
       seen_links = @[Link(ends: [otherArm(links[0].ends[0]), otherArm(links[0].ends[1])])]
-      upper_direction = unit((0.3, 0.4, -0.8))
+      upper_direction = unit((0.3, 0.4, -0.8)).get
     var swept = 0
     for degrees in countup(-106, 106, 2):
       let
@@ -329,7 +329,7 @@ suite "Internal: How far one connection winds and runs":
     var seeded = initRand(SEED_MEASURES)
     for _ in 0..<SAMPLES_MEASURES:
       let
-        normal = unit((seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0)))
+        normal = unit((seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0))).get
         across = perpendicular(normal)
         along = cross(normal, across)
         centre: Vector = (seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0))
