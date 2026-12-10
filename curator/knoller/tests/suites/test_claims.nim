@@ -1,9 +1,9 @@
 ## Hold that each claim of comment opens with capital and closes with period, and each path,
-##   literal and name of comment stands in backticks (Article VI.10), as Architect ruled on rule 2
-##   of #443.
-##   Lowercase line two spaces deeper wraps sentence above, line with no closing mark before
-##     capitalised line takes no report, citation of charter stands bare, and generated doc is
-##     unread.
+##     literal and name of comment stands in backticks (Article VI.10), as Architect ruled on rule 2
+##     of #443.
+##   Lowercase line deeper than line above wraps its sentence, line with no closing mark before
+##       capitalised line takes no report, citation of charter stands bare, and generated doc is
+##       unread.
 ##   Fix writes each backtick, period and capital it can, and nothing second time.
 
 {.experimental: "strictFuncs".}
@@ -50,7 +50,7 @@ const  #  TODO: Document.
     "  ##     The ideal would be using sub ranges (e.g. E1..E4 for grade 1, E41..E12 for " &
     "grade 2).\n"
     ## Quote lines 34 to 37 of `pga/multivectors.nim` at `3d9696e`, trailing space of line 34
-    ##   dropped.
+    ##     dropped.
   INDEX =
     "func index[B: static Bases](b: Basis): range[0 .. B.card-1] {.inline, noinit.} =\n" &
     "  ## Convert basis to subset index.\n" &
@@ -112,7 +112,7 @@ const  #  TODO: Document.
     "# TODO: Define to converters for every compatible multivector forms.\n" &
     "#   I.e. for all compatible demotions and promotion to full multivector.\n"
     ## Quote lines 68 to 70 of `tests/suites.nim`, and lines 240 and 241 of `pga/multivectors.nim`,
-    ##   at `3d9696e`.
+    ##     at `3d9696e`.
   COMMENTED =
     "    # var elements = newNimNode(nnkCurly)\n" &
     "    # for b in constructVectorParity(is_odd):\n" &
@@ -128,7 +128,7 @@ const  #  TODO: Document.
     "    # when IS_CONFORMAL:\n" &
     "    #   for 𝐦, 𝐧, 𝐨 in sampleMultivectors():\n"
     ## Quote lines 69 to 72 and 211 to 216 of `pga/multivectors.nim`, and lines 433 to 435 of
-    ##   `tests/suites.nim`, at `3d9696e`: code commented one space past marker.
+    ##     `tests/suites.nim`, at `3d9696e`: code commented one space past marker.
   RIG =
     "## Every measurement simulation is built from, each with where it came from.\n" &
     "##\n" &
@@ -154,7 +154,7 @@ const  #  TODO: Document.
     "##         from wrist crease, about 30 degrees toward palm.  Derived: no study measures\n" &
     "##         that distance.\n"
     ## Quote lines 1 to 23 of `simulation/rig.nim` of `dance_ontology` at `e9ac1be1`: two spaces
-    ##   after `;` space clauses of one sentence.
+    ##     after `;` space clauses of one sentence.
   LIBRARY = [
     BORROWS, TO_BASIS, CAYLEY, SUBTYPES, INDEX, EQUATIONS, ORDERING, OPERATORS, CARRIER,
     GENERATED, SCALARS, COMMENTED,
@@ -246,7 +246,7 @@ suite "Claims":
       "        𝐦 = 𝐦 ∧ ELEMENTS[b]  # `1'e1 ∧ 1'e2 ∧ ... ∧ 1'en`\n"
 
 
-  test "lowercase line two spaces deeper wraps sentence above, and is no claim":
+  test "lowercase line deeper than line above wraps its sentence, and is no claim":
     check ORDERING.isSettled  # lines 163 and 165 of `pga/algebra.nim`, as ruling quotes them
     check "## Read file,\n##   then write it.\n".isSettled
     check "# Cost: one fetch,\n#         paid once.\n".isSettled  # two spaces past tag's sentence
@@ -348,12 +348,12 @@ suite "Claims":
 
   test "doc Nim reads not takes form of claim, trailing too, but text reading as code stays":
     # Ruling D1 b of #1020: `#` and two spaces mark doc Nim reads not, so it is no label and no
-    #   commented code; its claim opens with capital and closes with period, as doc's does.
+    #     commented code; its claim opens with capital and closes with period, as doc's does.
     #   Text after mark that reads as code (`isCode`) is commented code, as in `#` comment, so
-    #   expectation of prose there moves with change of D1 b, which probe of chain at `05730d88`
-    #   asked: it wrote `result = 1  #  result = 2` as `#  Result = 2.`.
+    #       expectation of prose there moves with change of D1 b, which probe of chain at `05730d88`
+    #       asked: it wrote `result = 1  #  result = 2` as `#  Result = 2.`.
     #   Domain: doc trailing keyword line, own-line doc of one line in lowercase, doc text that
-    #   reads as code, own-line and trailing, at top level and in body, and placeholder.
+    #       reads as code, own-line and trailing, at top level and in body, and placeholder.
     let trailing = "const  #  sizes of walk\n  N* = 3\n"
     check trailing.found == @[
       (1, capital("sizes")),
@@ -436,7 +436,7 @@ suite "Claims":
 
   test "line that reads as code below claim that runs on continues it, and fix leaves it to hand":
     # Case as found (#1213): wrap opening with issue number, wrap holding call, and wrap opening
-    #   with keyword and ending in `:` read as code, so claim above ended there, cut short.
+    #     with keyword and ending in `:` read as code, so claim above ended there, cut short.
     for kept in [
       "# Name rule (critic of\n#   #1017). Domain: every rule.\n",
       "# Score near\n#   100 × ln(0.2 / 0.0045) / 2, by hand.\n",
@@ -462,7 +462,7 @@ suite "Claims":
 
   test "fix leaves rest of claim holding line that reads as code to hand, up to its sentence end":
     # Case as found (review of #1213): code of several lines below prose that runs on, whose last
-    #   line took period, as `#   echo y.`, since hold of fix reached first line alone.
+    #     line took period, as `#   echo y.`, since hold of fix reached first line alone.
     for code in [
       "# Disabled until fix lands\n#   let y = compute(x)\n#   echo y\n",
       "# Fallback kept\n#   if x > 0:\n#     echo x\n",  # deeper line continues claim too
@@ -499,8 +499,8 @@ suite "Claims":
 
   test "backtick run that no line of its paragraph closes masks rest of its own line alone":
     # Case as found (review of #1213): `` `` `` reads empty; `` at line 229 of `reports.nim`, and
-    #   `` `Verified by \`x.nim\`` `` at line 41 of `provenance.nim` of `curator/audit`, at
-    #   `6644fee7f`, each open run no line closes, which then hid each line after it.
+    #     `` `Verified by \`x.nim\`` `` at line 41 of `provenance.nim` of `curator/audit`, at
+    #     `6644fee7f`, each open run no line closes, which then hid each line after it.
     check "## Keep ``a and\n##   b.nim then\n##   c.nim now.\n".found == @[
       (2, bare("path", "b.nim")),
       (3, bare("path", "c.nim")),

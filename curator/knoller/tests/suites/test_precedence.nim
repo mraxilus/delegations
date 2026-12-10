@@ -1,6 +1,6 @@
 ## Replicate Article X.4: condition mixing `and` with `or` is parenthesised, as parser groups
-##   it, and `not` over binary expression is reported for hand; fix changes nothing else, and
-##   nothing second time.
+##     it, and `not` over binary expression is reported for hand; fix changes nothing else, and
+##     nothing second time.
 
 {.experimental: "strictFuncs".}
 
