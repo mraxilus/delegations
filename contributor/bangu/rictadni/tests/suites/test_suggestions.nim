@@ -576,7 +576,7 @@ func isHeld(answer: Answer): bool =
   true
 
 
-func keywordsSchema(node: JsonNode): seq[(string, JsonNode)] =
+proc keywordsSchema(node: JsonNode): seq[(string, JsonNode)] =
   ## List each keyword of each schema node holds, at any depth, with its value: keys of object
   ##   under `properties` name properties, so walk takes their schemas, never them as keywords.
   if node.kind != JObject: return
@@ -589,7 +589,7 @@ func keywordsSchema(node: JsonNode): seq[(string, JsonNode)] =
     else: discard
 
 
-func objectsSchema(node: JsonNode): seq[JsonNode] =
+proc objectsSchema(node: JsonNode): seq[JsonNode] =
   ## List each schema of type object node holds, at any depth, itself included.
   if node.kind != JObject: return
   if node{"type"}.getStr == "object": result.add node
@@ -598,12 +598,12 @@ func objectsSchema(node: JsonNode): seq[JsonNode] =
   if node{"items"} != nil: result.add node["items"].objectsSchema
 
 
-func toReply(node: JsonNode, status = 200): Reply =
+proc toReply(node: JsonNode, status = 200): Reply =
   ## Wrap JSON in reply of service, as served.
   Reply(status: status, content_type: "application/json", body: $node)
 
 
-func toMessage(content: JsonNode, model: string = MODEL_SUITE): Reply =
+proc toMessage(content: JsonNode, model: string = MODEL_SUITE): Reply =
   ## Wrap content blocks in Message object ending `end_turn`, as Messages API documents it.
   toReply(
     %*{
@@ -613,7 +613,7 @@ func toMessage(content: JsonNode, model: string = MODEL_SUITE): Reply =
   )
 
 
-func toCompletion(choice: JsonNode, model: string = MODEL_SUITE): Reply =
+proc toCompletion(choice: JsonNode, model: string = MODEL_SUITE): Reply =
   ## Wrap one choice in chat completion, as OpenRouter documents it.
   toReply(
     %*{
@@ -698,7 +698,7 @@ func toBodyDocumented(settings: Settings, element: string): JsonNode =
     ]
 
 
-func keysNested(node: JsonNode): seq[string] =
+proc keysNested(node: JsonNode): seq[string] =
   ## List every key of every object node holds, at any depth.
   case node.kind
   of JObject:
@@ -710,7 +710,7 @@ func keysNested(node: JsonNode): seq[string] =
   else: discard
 
 
-func textTurn(body: JsonNode, service: Service): string =
+proc textTurn(body: JsonNode, service: Service): string =
   ## Read text of last turn of body: block of content under `claude`, content itself otherwise.
   let turn = body["messages"].getElems[^1]
   if service == Service.Claude: turn["content"].getElems[0]["text"].getStr
@@ -754,7 +754,7 @@ func dropSecretsReference(url: string): string =
   result.add url[at..<stop]
 
 
-proc readGuarded(service: Service, reply: Reply): Option[Answer] =
+func readGuarded(service: Service, reply: Reply): Option[Answer] =
   ## Read reply, catching any exception, defect included; `none` where reading raised.
   try:
     some(readReply(service, reply))
@@ -762,7 +762,7 @@ proc readGuarded(service: Service, reply: Reply): Option[Answer] =
     none(Answer)
 
 
-proc isAnsweredGuarded(service: Service, reply: Reply): Option[bool] =
+func isAnsweredGuarded(service: Service, reply: Reply): Option[bool] =
   ## Test reply holds answer, catching any exception, defect included; `none` where test raised.
   try:
     some(isAnswered(service, reply))
@@ -779,7 +779,7 @@ func casings(text: string): seq[string] =
     result.add cased
 
 
-proc explainGuarded(verdict: Verdict): Option[string] =
+func explainGuarded(verdict: Verdict): Option[string] =
   ## Explain verdict, catching any exception, defect included; `none` where explaining raised.
   try:
     some(verdict.explain)

@@ -1183,7 +1183,7 @@ func failWhole(failure: Failure, detail: string): Answer =
   Answer(verdicts: @[fail(failure, detail)])
 
 
-func readTagAnswer(item: JsonNode, position: int, kept: openArray[Word]): Verdict =
+proc readTagAnswer(item: JsonNode, position: int, kept: openArray[Word]): Verdict =
   ## Read tag at `position` of answer as one gismu of list: object holding string `gismu`, word
   ##   within its cap, read through `readTag` as one listed gismu no earlier tag kept; gloss made
   ##   printable, empty where no string.
@@ -1232,7 +1232,7 @@ func readAnswer*(text, model: string): Answer =
     result.verdicts.add verdict
 
 
-func readError(status: int, node: JsonNode): Answer =
+proc readError(status: int, node: JsonNode): Answer =
   ## Read error envelope of either wire format: `Declined` where it names refusal, else
   ##   `Status` with status, type where envelope has one, and message.
   let error = node{"error"}
@@ -1352,7 +1352,7 @@ func isAnswered*(service: Service, reply: Reply): bool {.raises: [].} =
   ##     held by test "reply holds answer exactly where reader reads tags or failure of answer
   ##     itself" of `test_suggestions.nim`.
 
-  func isObject(node: JsonNode): bool =
+  proc isObject(node: JsonNode): bool =
     ## Test node is JSON object; false where field is absent.
     not node.isNil and node.kind == JObject
 

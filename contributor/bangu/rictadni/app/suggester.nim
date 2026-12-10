@@ -488,7 +488,7 @@ proc exchange(
     ## Build outcome refusing exchange; caller made each outside part of detail printable.
     Exchanged(is_replied: false, failure: Failure.Replay, detail: detail)
 
-  func toLine(error: ref Exception): string =
+  proc toLine(error: ref Exception): string =
     ## Render first line of error, made printable and cut, as outside text.
     error.msg.splitLines[0].toPrintable(RUNES_SHOWN)
 
