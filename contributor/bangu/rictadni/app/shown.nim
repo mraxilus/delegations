@@ -84,7 +84,7 @@ func toShownAnswer*(text, answer, model: string): Shown =
     else: toStatusKept(result.pairs.len)
 
 
-func toShownServed*(output, report: string, code: int): Shown =
+func toShownServed*(output, report: string; code: int): Shown =
   ## Read run of child of server: each gismu it printed, its report, and status by its exit.
   for line in output.splitLines:
     if line.len > 0: result.pairs.add (gismu: line, gloss: "")

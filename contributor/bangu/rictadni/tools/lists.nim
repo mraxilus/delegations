@@ -55,7 +55,7 @@ const  #  Fix paths, width, letters and notice of lists rendered.
 
 #[ Reading ]#
 
-func field(line: string, first, last: int): string =
+func field(line: string; first, last: int): string =
   ## Read columns `first` .. `last`, counted from one as `entries.nim` tables them, trimmed.
   if line.len < first: return ""
   line[first-1..min(last, line.len)-1].strip
@@ -139,7 +139,7 @@ func toSegments(text: string): seq[string] =
   if current.len > 0: result.add current
 
 
-func toLinesWrapped(head, text, tail: string, as_literal = true): seq[string] =
+func toLinesWrapped(head, text, tail: string; as_literal = true): seq[string] =
   ## Render `head` then `text` as literal then `tail`, split after runs of spaces into `&` pieces.
   ##   Pieces join back into text exactly, every space kept, so wrapping changes no field.
   ##   Continuation lines take four spaces past head's indent (STYLE.md §5).
@@ -162,7 +162,7 @@ func toLinesWrapped(head, text, tail: string, as_literal = true): seq[string] =
   result.add line & toLiteral(piece) & tail
 
 
-func toHeader(purpose, source: string, digest: string, extra: openArray[string]): seq[string] =
+func toHeader(purpose, source: string; digest: string; extra: openArray[string]): seq[string] =
   ## Render header shared by both modules: purpose, origin, digest, notice, extra lines.
   result.add "## " & purpose
   result.add "##   Written by `nim r tools/build.nim lists` from `" & source & "` of Debian"

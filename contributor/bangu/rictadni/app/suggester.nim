@@ -629,7 +629,7 @@ proc fetch(url: string, command: Command, context: var SslContext): Fetched =
 
 #[ Tag page ]#
 
-func toPageServed(page, text, output, report: string, code: int): string =
+func toPageServed(page, text, output, report: string; code: int): string =
   ## Fill page with text posted, in its box, and run of child, in hidden elements its script
   ##   shows: report in `served` with exit as `data-code`, and gismu printed in `served-output`.
   page.replace(MARK_TEXT, MARK_TEXT.replace("></textarea>", ">" & text.escapeMarkup &

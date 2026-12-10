@@ -48,7 +48,7 @@ func positions*[T](items, run: openArray[T]): seq[int] =
     if (0..<run.len).allIt(items[start+it] == run[it]): result.add start
 
 
-func isChanged(held: openArray[TanruUnit], start, stop: int): bool =
+func isChanged(held: openArray[TanruUnit]; start, stop: int): bool =
   ## Test group around tanru units from `start` to before `stop` changes them: group run leaves open
   ##   runs on past it, or group that encloses run ends where run ends, so run holds its head
   ##   (5.11, 12.12), or cmavo deny group that encloses run (15.4).

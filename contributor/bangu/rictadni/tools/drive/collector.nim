@@ -116,7 +116,7 @@ proc collect(): Future[JsObject] {.async.} =
   ## Read each run of text page draws, each font face it declares, and each it failed to load.
   var runs: seq[JsObject]
 
-  proc add(element: JsObject, pseudo, text: string, pseudo_style = "") =
+  proc add(element: JsObject; pseudo, text: string; pseudo_style = "") =
     ## Add run of text of element, as transform of its style draws it.
     if text.len == 0: return
     let

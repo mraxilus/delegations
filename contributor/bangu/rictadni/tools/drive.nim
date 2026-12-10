@@ -62,7 +62,7 @@ when defined(linux):
 #[ Server ]#
 
 proc answerRequest(
-  run: ref RunPage, request: Request, page, root: string, headers: seq[(string, string)]
+  run: ref RunPage; request: Request; page, root: string; headers: seq[(string, string)]
 ) {.async.} =
   ## Answer one request: keep what page posts, serve page at `/`, serve file of root elsewhere.
   let path = request.url.path
@@ -95,7 +95,7 @@ proc answerRequest(
 
 
 proc serve(
-  server: AsyncHttpServer, run: ref RunPage, page, root: string, headers: seq[(string, string)]
+  server: AsyncHttpServer; run: ref RunPage; page, root: string; headers: seq[(string, string)]
 ) {.async.} =
   ## Answer requests until page posts its end, or server closes.
   while not run.is_done:
@@ -119,7 +119,7 @@ proc endGroup(process: Process) =
 
 
 proc runPage*(
-  chromium, page, root: string, headers: openArray[(string, string)] = []
+  chromium, page, root: string; headers: openArray[(string, string)] = []
 ): RunPage =
   ## Serve page, run Chromium on it until it posts its end, and give what it posted.
   ##   Root holds files page may fetch, and profile of Chromium for this run alone.
