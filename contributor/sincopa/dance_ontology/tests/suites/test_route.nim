@@ -12,12 +12,13 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, options, sequtils, unittest]
+import std/[math, options, random, sequtils, unittest]
 
 import ../../src/dance_ontology/draw/[body, geometry, route]
 
 
 const
+  SAMPLES_WIND = 1000  ## Count winds round trip law of radians draws, seeded.
   STEP = 2.0  ## Set spacing of sampled line, close to what reach uses.
   POINT_COUNT = 33  ## Count points in it, which is `ROUTE_COUNT`.
 
@@ -218,6 +219,50 @@ suite "Internal: Angles of the drawing":
     let (a, b) = ((x: 0.0, y: 0.0), (x: 10.0, y: 0.0))
     check not compiles(wound(a, b, b, 0.5, PI)) and not compiles(wound(a, b, b, 30'deg, PI))
     check compiles(wound(a, b, b, 30'deg, 180'deg))
+
+
+
+suite "Internal: Angles of the simulation":
+  test "an angle in radians compares only through tolerance, at scale of whole round":
+    # Article IV.5: computed angle carries rounding, so exact `==` fails at build time.
+    #   Facing is taken modulo round, so floor of tolerance is whole round: 2π, as `Degrees` 360.
+    #   Each angle stands half or twice tolerance off bound, since rounding decides there.
+    #   Calls that compile stand beside each refusal, so refusal is of operation, and not of call.
+    let edge = TOLERANCE_ABS * TAU
+    check not compiles(Radians(PI) == Radians(PI)) and not compiles(Radians(PI) + 1.0)
+    check compiles(Radians(PI) =~ Radians(PI)) and compiles(Radians(PI) + Radians(1.0))
+    check Radians(0.5 * edge) =~ Radians(0.0) and not (Radians(2 * edge) =~ Radians(0.0))
+    check Radians(PI + 0.5 * edge) =~ Radians(PI) and not (Radians(PI + 2 * edge) =~ Radians(PI))
+    for far in [10.0 * TAU, -100.0 * TAU]:
+      let scaled = TOLERANCE_ABS * abs(far)
+      check Radians(far + 0.5 * scaled) =~ Radians(far)
+      check not (Radians(far + 2 * scaled) =~ Radians(far))
+
+
+  test "an angle in radians crosses to degrees and turns and back, as simulation reckoned it":
+    # Article IV.2: simulation turns by radians, its tables give degrees, and couple wind in turns.
+    #   So each crosses by name alone.
+    #   `toRadians` keeps simulation's arithmetic to last bit: `x * PI / 180.0`, `2.0 * PI * wind`.
+    #     Planner's path follows that bit.
+    #   Trap: `degToRad` rounds 6 degrees one bit off it.
+    check not compiles(sin(30'deg)) and not compiles(sin(0.25'turns))
+    check compiles(sin(Radians(PI))) and compiles(sin(toRadians(30'deg)))
+    check not compiles(toRadians(30.0)) and not compiles(Radians(PI) =~ 180'deg)
+    check float(toRadians(6'deg)) == 6.0 * PI / 180.0  # Exact: simulation's arithmetic.
+    check float(toRadians(6'deg)) != degToRad(6.0)  # Trap: one bit off.
+    for whole in -720..720:
+      let angle = Degrees(float(whole))
+      check float(toRadians(angle)) == float(whole) * PI / 180.0  # Exact: simulation's arithmetic.
+      check toDegrees(toRadians(angle)) =~ angle
+      check toRadians(turns(angle)) =~ toRadians(angle)
+      check toTurns(toRadians(angle)) =~ turns(angle)
+    var random = initRand(29)
+    for _ in 0..<SAMPLES_WIND:
+      let wind = Turns(random.rand(-4.0..4.0))
+      check float(toRadians(wind)) == 2.0 * PI * float(wind)  # Exact: simulation's arithmetic.
+      check toTurns(toRadians(wind)) =~ wind
+      check toRadians(degrees(wind)) =~ toRadians(wind)
+      check toDegrees(toRadians(wind)) =~ degrees(wind)
 
 
 
