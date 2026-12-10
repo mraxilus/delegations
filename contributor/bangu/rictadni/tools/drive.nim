@@ -24,7 +24,7 @@ when compileOption("profiler"):
   import std/nimprof
 
 import std/[asyncdispatch, asynchttpserver, os, osproc, strutils, tables, times]
-from std/posix import EINTR, Pid, SIGKILL, errno, kill, waitpid
+from std/posix import EINTR, errno, kill, Pid, SIGKILL, waitpid
 
 
 type  #  Define what page posted during one run.
@@ -51,7 +51,7 @@ const  #  Fix bounds, address, flags of Chromium and media types of drive.
     ## Hold media type of each file served beside page.
 
 when defined(linux):
-  let OPTION_SUBREAPER {.importc: "PR_SET_CHILD_SUBREAPER", header: "<sys/prctl.h>".}: cint
+  let OPTION_SUBREAPER {.header: "<sys/prctl.h>", importc: "PR_SET_CHILD_SUBREAPER".}: cint
     ## Hold option of `prctl` that makes this process subreaper.
 
   proc prctl(option: cint, value: culong): cint {.importc, header: "<sys/prctl.h>".}
