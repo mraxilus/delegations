@@ -28,6 +28,7 @@
 ##       refused, and exact `==` on two lengths fails at build time.
 ##     Its `=~` takes floor of one metre, as `=~` of plain floats does (STYLE.md §4).
 ##     Each operation keeps arithmetic simulation had as float, so no length moves by one bit.
+##       Held by `suites/test_route.nim` at `SAMPLES_LENGTH` seeded pairs, and by record's paths.
 ##     Drawing keeps its own lengths as plain floats.
 ##   Tolerance is library's, since checks of pages compare computed angles through it, and
 ##     simulation and its rig viewer test their lengths, angles and turns through it.  Count of

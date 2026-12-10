@@ -12,6 +12,7 @@
 ##       Engine's side holds radians of single precision, and project's side holds `Radians`.
 ##     Length crosses at `asEngine` and `asWorldLength`, so none reaches slot of length either.
 ##       Engine's side holds metres of single precision, and project's side holds `Metres`.
+##       Point in link's own frame crosses as plain coordinates, as each `Vector` stays plain.
 ##   Joint axes are engine's own convention, read off its source rather than guessed.
 ##     Spherical joint twists about frame B's local z and cones about frame A's local
 ##     z; revolute joint hinges about frame A's local z.  So every link is built with
@@ -1311,7 +1312,7 @@ proc holdSwing(couple: Couple) =
           ),
         )
         upper_arm = ownTerms(axes, arm, elbow_point) - ownTerms(axes, arm, shoulder_point)
-        direction = unit(upper_arm).get  # Link of length rig gives it.
+        direction = unit(upper_arm).get  # Link of length rig gives it; C read: one test, 24 bytes.
       var back: Vector = (0.0, 0.0, 0.0)
       let
         extend = Radians(arcsin(clamp(-direction.y, -1.0, 1.0)))
