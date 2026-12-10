@@ -1602,14 +1602,14 @@ proc steer*(couple: var Couple, plan: openArray[float], hertz: float) =
   ##     each held hand reshapes to its grip (`setTie`).
   couple.is_steered = true
   for who in Body:
-    engine.aimHinge(couple.who[who].waist, cfloat(plan[2+ord(who)]))
+    engine.aimHinge(couple.who[who].waist, asEngine(Radians(plan[2+ord(who)])))
     engine.stiffenHinge(couple.who[who].waist, cfloat(hertz))
     for arm in Arm:
       let
         base = 4 + 9 * (2 * ord(who) + ord(arm))
         arm_rig = couple.who[who].arm[arm]
-      engine.aimHinge(arm_rig.swing[Collar.Fore], cfloat(side(arm) * plan[base]))
-      engine.aimHinge(arm_rig.swing[Collar.Up], cfloat(-side(arm) * plan[base+1]))
+      engine.aimHinge(arm_rig.swing[Collar.Fore], asEngine(Radians(side(arm) * plan[base])))
+      engine.aimHinge(arm_rig.swing[Collar.Up], asEngine(Radians(-side(arm) * plan[base+1])))
       for k in Collar: engine.stiffenHinge(arm_rig.swing[k], cfloat(hertz))
       let shoulder_turn = times(
         transposed(MATRIX_REST),
@@ -1617,7 +1617,7 @@ proc steer*(couple: var Couple, plan: openArray[float], hertz: float) =
       )
       engine.aimBall(arm_rig.shoulder, quaternionOfMatrix(shoulder_turn))
       engine.stiffenBall(arm_rig.shoulder, cfloat(hertz))
-      engine.aimHinge(arm_rig.elbow, cfloat(plan[base+5]))
+      engine.aimHinge(arm_rig.elbow, asEngine(Radians(plan[base+5])))
       engine.stiffenHinge(arm_rig.elbow, cfloat(hertz))
       let wrist_turn = quaternionOfMatrix(
         turnAbout(
@@ -1677,13 +1677,13 @@ proc poseVector*(couple: Couple): array[44, float] =
   result[0] = two.y - one.y
   result[1] = two.x - one.x
   for who in Body:
-    result[2+ord(who)] = float(engine.angleOf(couple.who[who].waist))
+    result[2+ord(who)] = float(asWorld(engine.angleOf(couple.who[who].waist)))
     for arm in Arm:
       let
         base = 4 + 9 * (2 * ord(who) + ord(arm))
         arm_rig = couple.who[who].arm[arm]
-        protract = side(arm) * float(engine.angleOf(arm_rig.swing[Collar.Fore]))
-        elevate = -side(arm) * float(engine.angleOf(arm_rig.swing[Collar.Up]))
+        protract = side(arm) * float(asWorld(engine.angleOf(arm_rig.swing[Collar.Fore])))
+        elevate = -side(arm) * float(asWorld(engine.angleOf(arm_rig.swing[Collar.Up])))
         girdle_turn = (block:
           let
             (cu, su) = (cos(side(arm) * protract), sin(side(arm) * protract))
@@ -1701,7 +1701,7 @@ proc poseVector*(couple: Couple): array[44, float] =
       result[base] = protract
       result[base+1] = elevate
       for k in 0..2: result[base+2+k] = shoulder_vector[k]
-      result[base+5] = float(engine.angleOf(arm_rig.elbow))
+      result[base+5] = float(asWorld(engine.angleOf(arm_rig.elbow)))
       for k in 0..2: result[base+6+k] = wrist_vector[k]
   for i in 0..3: result[DEPTHS+i] = couple.depth[i]
 
