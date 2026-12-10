@@ -893,7 +893,7 @@ proc drawSelectionMarker(
     # Advance against lap this marker came out with.
     #   Orbiting then changes where comet wraps and never how fast it travels; see
     #   `PulseClock`.
-    clock.advance(handle, marker.lap, seconds_step)
+    clock.advance(handle, marker, seconds_step)
     drawMarker(marker, tint, ALPHA_MARKER_SELECTED)
     # Name above marker, in one's own ink haloed in backdrop's colour.
     #   Label storage is terminated fixed chars, read in place; see `scene.toCstring`.

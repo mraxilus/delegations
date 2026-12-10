@@ -255,14 +255,15 @@ func secondsStep*(clock: PulseClock, now: float): float =
   min(SECONDS_STEP_PULSE_MAX, max(0.0, now - clock.seconds_last.get))
 
 
-func advance*(clock: var PulseClock; handle: int; lap, seconds: float) =
-  ## Carry one handle's pulse forward by pixels `seconds` is worth, reduced into `lap`.
-  ##   `lap` is what marker just shaped measured (`Marker.lap`) and enters only reduction,
+func advance*(clock: var PulseClock; handle: int; marker: Marker; seconds: float) =
+  ## Carry one handle's pulse forward by pixels `seconds` is worth, reduced into marker's lap.
+  ##   Lap is what `marker` just shaped measured (`Marker.lap`) and enters only reduction,
   ##   never step: step is `SPEED_MARKER_PULSE*seconds` whatever camera does.
+  ##   Takes marker rather than its lap, so caller cannot hand in lap of another shaping.
   ##   Reducing here keeps carried travel below one lap; see type's doc for why that is
   ##   load-bearing.
   if handle < 0 or handle >= OBJECTS_MAX: return
-  clock.travels[handle] = travelAdvanced(clock.travels[handle], lap, seconds)
+  clock.travels[handle] = travelAdvanced(clock.travels[handle], marker.lap, seconds)
 
 
 func travelAt*(clock: PulseClock, handle: int): float =
