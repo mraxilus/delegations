@@ -18,11 +18,12 @@ import std/[algorithm, atomics, cpuinfo, math, options, random, strformat, table
             unittest]
 
 import ../simulation/[body, hold, limb, read, rig, rigid, vector]
-from ../src/dance_ontology/measure import `'turns`, `-`, `=~`, Degrees, Radians, toRadians, Turns
+from ../src/dance_ontology/measure import `'turns`, `-`, `=~`, Degrees, Metres, Radians, toRadians,
+  Turns
 
 
 const
-  APART = 0.40
+  APART = Metres(0.40)
   PAIRS = [(@[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Right)]),
               Link(ends: [(Body.One, Arm.Right), (Body.Two, Arm.Left)])], false),
            (@[Link(ends: [(Body.One, Arm.Left), (Body.Two, Arm.Left)]),

@@ -13,7 +13,8 @@
 import std/[math, options]
 
 import ./[body, contact, hold, limb, rig, vector]
-from ../src/dance_ontology/measure import isNought, isNoughtSquare, TOLERANCE_ABS
+from ../src/dance_ontology/measure import `*`, `+`, `<`, isNought, isNoughtSquare, Metres,
+  TOLERANCE_ABS
 
 
 type
@@ -71,7 +72,7 @@ func lyingOn*(
   var aspect: Aspect
   if join.y < -0.01:
     aspect = Aspect.Aft
-  elif join.x * own_side < -0.01 and join.y < halfDepth(rig, Part.Torso) + 4.0 * rig.limb:
+  elif join.x * own_side < -0.01 and Metres(join.y) < halfDepth(rig, Part.Torso) + 4.0 * rig.limb:
     aspect = Aspect.Fore
   else:
     return none(Lying)

@@ -24,7 +24,7 @@
 
 import std/math
 
-from ../src/dance_ontology/measure import cos, isNought, isNoughtSquare, Radians, sin
+from ../src/dance_ontology/measure import cos, isNought, isNoughtSquare, Metres, Radians, sin
 
 
 type Vector* = tuple[x, y, z: float]  ## Define point or direction, in metres.
@@ -48,6 +48,7 @@ func `+`*(a, b: Vector): Vector = (a.x + b.x, a.y + b.y, a.z + b.z)
 func `-`*(a, b: Vector): Vector = (a.x - b.x, a.y - b.y, a.z - b.z)
 func `-`*(a: Vector): Vector = (-a.x, -a.y, -a.z)
 func `*`*(a: Vector, k: float): Vector = (a.x * k, a.y * k, a.z * k)
+func `*`*(a: Vector, length: Metres): Vector = a * float(length)
 func dot*(a, b: Vector): float = a.x * b.x + a.y * b.y + a.z * b.z
 func cross*(a, b: Vector): Vector =
   ## Multiply vectors across, i.e. `a × b`.

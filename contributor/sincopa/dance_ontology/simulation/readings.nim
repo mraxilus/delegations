@@ -19,7 +19,7 @@
 import std/[algorithm, json, jsonutils, options, os, sequtils, tables]
 
 import ./[answers, body, hold, limb, read, rig, rigid, walk]
-from ../src/dance_ontology/measure import `$`, `'turns`, `*`, `/`, `<`, Turns
+from ../src/dance_ontology/measure import `$`, `'turns`, `*`, `/`, `<`, Metres, Turns
 
 
 const
@@ -37,15 +37,15 @@ type
     lies*: array[2, array[Body, Option[Lying]]]
       ## Locate where each connection's arm lies on its own body, by body.
     strain*: float  ## Hold strain of tightest joint (`tightest`).
-    hand_height*: float
-      ## Hold height first connection's hand is carried at (`pointCarried`), metres.
+    hand_height*: Metres
+      ## Hold height first connection's hand is carried at (`pointCarried`).
     crossed*: int  ## Count how many times connections cross in plan.
     over*: array[CROSSED, int]  ## Name which connection is over, at each crossing.
 
   WayRead* = object  ## Define one way of sweep, as report reads it.
     is_stopped*: bool
     at*: Turns
-    apart*: float
+    apart*: Metres
     why*: Stop
     whose*: Option[Hand]  ## Name whose hand it gave at, or none where nothing gave.
 
@@ -56,7 +56,7 @@ type
 
   RungRead* = object  ## Define one rung of chain asked still, as report reads it.
     found_pose*: bool  ## Tell whether pose holds there from any distance.
-    apart*: float  ## Hold first distance it holds from.
+    apart*: Metres  ## Hold first distance it holds from.
     strain*: float
     crossed*: int
 
@@ -66,7 +66,7 @@ type
     count*: int  ## Count how many of `links` hold.
     who*: Body
     is_away*: bool
-    apart*: float
+    apart*: Metres
 
   RungAsk* = object  ## Define rung of cross-name chain report asks for.
     band*: Band
@@ -87,7 +87,8 @@ func linksAsked*(ask: SweepAsk): seq[Link] =
   ## List connections sweep asks for.
   for i in 0..<ask.count: result.add ask.links[i]
 
-func initSweepAsk*(band: Band, links: seq[Link], who: Body, is_away: bool, apart: float): SweepAsk =
+func initSweepAsk*(band: Band, links: seq[Link], who: Body, is_away: bool, apart: Metres):
+    SweepAsk =
   ## Build sweep ask as plain values.
   result = SweepAsk(band: band, count: links.len, who: who, is_away: is_away, apart: apart)
   for i, link in links: result.links[i] = link
@@ -100,6 +101,9 @@ func key*(ask: SweepAsk): string =
 
 func key*(ask: RungAsk): string = $ord(ask.band) & "|" & $ask.turn
   ## Name rung by band and turn.
+
+func `==`*(a, b: SweepAsk): bool = key(a) == key(b)
+  ## Compare sweeps asked by key, as readings keep them: one key, one sweep.
 
 func `==`*(a, b: RungAsk): bool = key(a) == key(b)
   ## Compare rungs asked by key, as readings keep them: one key, one rung.
@@ -124,7 +128,7 @@ func readGlance(band: Band, links: seq[Link], moment: Moment): Glance =
     for who in Body:
       result.lies[k][who] = lyingOn(HUMAN, band, links, moment.stance, moment.arms, k, who)
   result.strain = tightest(HUMAN, moment.stance, links, moment.arms).strain
-  result.hand_height = pointCarried(HUMAN, moment.arms[0][0]).z
+  result.hand_height = Metres(pointCarried(HUMAN, moment.arms[0][0]).z)
   for crossing in crossings(moment.arms):
     if result.crossed < CROSSED: result.over[result.crossed] = crossing.over
     inc result.crossed
@@ -159,7 +163,8 @@ proc readSweep*(ask: SweepAsk): SweepRead =
     let moment = momentAt(sweep, float(half_turns) * 0.5'turns)
     if moment.isSome: result.glances[i] = readGlance(ask.band, links, moment.get)
 
-type RungTry = tuple[band: Band, turn: Turns, apart: float]  ## Define rung stood from one distance.
+type RungTry = tuple[band: Band, turn: Turns, apart: Metres]
+  ## Define rung stood from one distance.
 
 proc rungAt(ask: RungTry): RungRead {.gcsafe, nimcall.} =
   ## Read rung as stood from one distance: what report reads of it, where pose holds there.

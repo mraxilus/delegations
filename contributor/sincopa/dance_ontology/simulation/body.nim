@@ -14,8 +14,8 @@
 import std/[math, options]
 
 import ./[rig, vector]
-from ../src/dance_ontology/measure import `+`, `-`, `/`, `=~`, cos, floorMod, Radians, sin,
-  toRadians, Turns
+from ../src/dance_ontology/measure import `*`, `+`, `-`, `/`, `=~`, cos, floorMod, Metres, Radians,
+  sin, toRadians, Turns
 
 
 type
@@ -28,7 +28,7 @@ type
   Hand* = tuple[body: Body, arm: Arm]  ## Define name of one of four hands.
 
   Stance* = object  ## Define where one body stands and which way it is turned.
-    centre*: tuple[x, y: float]  ## Hold plan position of its axis, metres.
+    centre*: tuple[x, y: float]  ## Hold plan position of its axis: point, so plain as `Vector`.
     facing*: Radians  ## Hold angle anticlockwise from x axis, laps and all.
 
   Axes* = object  ## Define body's own directions, in world terms.
@@ -36,11 +36,11 @@ type
     right*, fore*: Vector  ## Hold unit direction, horizontal.  Up is up.
 
 
-func facing*(rig: Rig, apart: float): array[Body, Stance] =
-  ## Stand two face to face, `apart` metres axis to axis: One at
-  ##   origin facing +y, Two along +y facing back.
+func facing*(rig: Rig, apart: Metres): array[Body, Stance] =
+  ## Stand two face to face, `apart` axis to axis: One at origin facing +y, Two along +y facing
+  ##   back.
   [Stance(centre: (0.0, 0.0), facing: Radians(PI / 2.0)),
-   Stance(centre: (0.0, apart), facing: Radians(-PI / 2.0))]
+   Stance(centre: (0.0, float(apart)), facing: Radians(-PI / 2.0))]
 
 func toAxes*(stance: Stance): Axes =
   ## Get body's own right and forward, in world.
@@ -66,7 +66,7 @@ func side*(arm: Arm): float = (if arm == Arm.Right: 1.0 else: -1.0)
 
 func shoulder*(rig: Rig, stance: Stance, arm: Arm): Vector =
   ## Locate joint's centre in world.
-  toWorld(stance.toAxes, (side(arm) * rig.shoulder_out, 0.0, rig.shoulder_up))
+  toWorld(stance.toAxes, (float(side(arm) * rig.shoulder_out), 0.0, float(rig.shoulder_up)))
 
 func twist*(stance: array[Body, Stance]): Radians =
   ## Measure how far Two has turned relative to One, from face-to-face.
@@ -91,5 +91,5 @@ func quartersTo*(stance: array[Body, Stance], who: Body): Option[int] =
   if quarters =~ round(quarters): some(int(round(quarters)) mod 4)
   else: none(int)
 
-func lifted*(point: Vector, delta_z: float): Vector = (point.x, point.y, point.z + delta_z)
+func lifted*(point: Vector, delta_z: Metres): Vector = (point.x, point.y, point.z + float(delta_z))
   ## Raise point by `delta_z`.
