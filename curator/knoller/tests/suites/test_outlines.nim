@@ -495,7 +495,7 @@ suite "Outlines":
         "got `Hold within step.  Chest is dynamic and`" & HELP_SECOND),
       (4, Rule.OutlineDoc, continuation(1, 1, 5).replace("after `#`", "after `##`")),
       (5, Rule.OutlineDoc, continuation(1, 1, 5).replace("after `#`", "after `##`")),
-    ]  # continuation four spaces past its sentence (D1 a of #1235)
+    ]  # continuation four spaces past its sentence (`D1 a` of #1235)
     check wrapped.fixed == "proc f() =\n  ## Pin chest.\n" &
       "  ##   Hold within step.  Chest is dynamic and\n  ##       mirrors at rest and\n" &
       "  ##       at full swing.\n  ##     In parts.\n  discard\n"
