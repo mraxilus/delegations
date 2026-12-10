@@ -4721,12 +4721,12 @@ A view key under alt is refused on both front-ends, because alt belongs to the s
 
 **Undo and redo read the printed key**, as `e.key` and the SDL keycode name it. So control with the
 key printed Z undoes on any layout. `releaseKeysAll` empties the held set on a blur, when the tab is
-hidden, and when a panel widget takes the keyboard (`gui.wantsKeys`). Save is `ctrl+s`, because `s`
-flies.
+hidden, and when the panel holds keys (`isPanelKeyed`). Save is `ctrl+s`, because `s` flies.
 
 **Dear ImGui navigates by keyboard, so Tab reaches a widget on the desktop.** It gets a press only
-once a widget holds keys (`isKeyOfView`), since navigation takes an arrow that orbits. Tab,
-modifiers and releases always pass, so control-click types into a field.
+once the panel holds keys (`isPanelKeyed`), since navigation takes an arrow that orbits. A widget
+holds them, and so does an open list, which Escape then closes alone. Tab, modifiers and releases
+always pass, so control-click types into a field.
 
 **A camera move is not a hover.** `isMovingCamera` is the own drag flag of each front-end, plus
 `keys_held` through `motionFor`. Movement raises it, not the press, or a click reads a suppressed
@@ -4735,7 +4735,8 @@ hover. **Focus is its own state** (`index_focus`), pruned by liveness and drawn 
 *Checked.* Verified by `--drive-keys`: focus walked, enter selected, and azimuth, elevation and
 distance each moved by exactly their own constant. The last Tab lands on a widget with no window
 focus under `xvfb`, as each key names its window. Without the filter, the key, Escape and hover
-drives fail; without its modifier clause, the chord drive does.
+drives fail; without its modifier clause, the chord drive does. One Escape closes an open colour
+list and sheds nothing, and the edit goes without the list clause.
 
 Verified by `--drive-escape` and the page's `driveEscape`, 2026-10-22, with all six standing. Each
 press shed one, in order, and a seventh shed nothing. Both read `HMGEPS`, `MGEPS`, `GEPS`, `EPS`,
@@ -4744,8 +4745,7 @@ press shed one, in order, and a seventh shed nothing. Both read `HMGEPS`, `MGEPS
 Verified by `--drive-chords` and the page's `driveKeysChorded`, the same day. Control alone lowered
 the view 3.0544 units against 3.0544 for space on the desktop, and 3.0116 against 3.1843 on the
 page, each straight opposite. W under alt moved nothing, and control with the key printed Z undid,
-and with the key printed Y redid. On the key handling of `main`, control moved nothing on either
-front-end. On the desktop, W under alt moved 3.05 units, and the key printed Z redid.
+and with the key printed Y redid.
 
 The page holds each key for half a second of its clock, which spans 30 frames or 31, as the clock
 falls against the frame. The last frame of the speed ramp travels about 6% of the hold, so the check
