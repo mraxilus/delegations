@@ -2308,8 +2308,12 @@ through the join of the lead. A hoop round a straight line winds, and a line in 
 nowhere. How far a pair runs in plan is in lengths of the straight line between its shoulders
 (`vector.runInPlan`). Where its two shoulders stand within tolerance of one point in plan, a pair
 has no run there, and no swan is read as drawn. The shoulder girdles of two dancers collide, so
-their two shoulders are not expected to stand so. Verified by `test_read.nim`, suite "Internal: How
-far one connection winds and runs", over 1000 seeded polylines for each law.
+their two shoulders are not expected to stand so.
+
+Verified by `test_read.nim`, suite "Internal: How far one connection winds and runs", over 1000
+seeded polylines for each law of the run. Verified for the swan by `test_rigid.nim`, which reads no
+swan where the shoulders of a hoop stand within tolerance of one point in plan. It reads a swan
+where they stand twice the tolerance apart.
 
 **Left to itself, the planner hands the hoop to the other pair at each half turn.** At the wind of
 C01 and D01, its last half turn gives the hoop to the left pair of the lead in both chains. That is
@@ -3383,9 +3387,10 @@ reddens a law.
   2.4.0, on 2026-12-10, and each asked all 534 jobs.
   With two sweeps planned, it took 24 min 8 s on a 2.8 GHz Xeon on 2026-10-20, and 90 min 9 s of
   user time.
-- `tools/build.nim record` of the metres of the simulation, as above: 29 min 1 s, and 110 min 10 s
-  of user time. That run was on a 2.1 GHz Xeon with Nim 2.4.0, on 2026-12-10, and asked all 534
-  jobs. Static checks of `koch` ran beside it for about its first 3 minutes.
+- `tools/build.nim record` of the metres of the simulation, as above: two runs took 29 min 1 s and
+  27 min 47 s. They took 110 min 10 s and 103 min 19 s of user time. Those runs were on a 2.1 GHz
+  Xeon with Nim 2.4.0, on 2026-12-10, and each asked all 534 jobs. Static checks of `koch` ran
+  beside each for about 2 to 3 minutes.
 - `design/record`, rig and modelled alone, with each still planned by the plain cost: 6.3 h on
   four cores on 2026-10-03 (Kept answers).
 - `tools/build.nim verdicts`, with its readings kept: 2.8 s to 3.9 s after a change to words,
@@ -3439,11 +3444,16 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
   - The distance apart and the four depths of a grip are coordinates of a plan (`plan.Plan`), and
     stay plain as each coordinate does. So do the bounds of `plan.initBounds`. A length takes
     `Metres` where it leaves the plan (`plan.placeArm`, `plan.placings`, `rigid.steer`,
-    `walk.follow`). Cost: as for an angle of a plan.
+    `walk.follow`, `walk.builtFor`, `walk.standMoment`, `walk.plannedStill`, `walk.replayedWay`).
+    Cost: as for an angle of a plan.
   - A square of a length is no length. So the planner squares each length of its cost as a plain
-    float (`plan.leaps`, `plan.cramped`, `plan.violation`). The law of cosines of `limb.initCircle`
-    and the inertia of `rigid.inertiaUpper` read their lengths as plain floats too. Cost: a length
-    there can reach a slot of another unit inside the routine, and no check stops it.
+    float (`plan.leaps`, `plan.cramped`, `plan.violation`, and the reach of `plan.gap`). So does
+    `rigid.elbowDown` with its bounds. The law of cosines of `limb.initCircle` and the inertia of
+    `rigid.inertiaUpper` read their lengths as plain floats too. Cost: a length there can reach a
+    slot of another unit inside the routine, and no check stops it.
+  - A force is no length, so the lift of a shoulder in `rigid` scales a plain offset.
+    `contact.partGap` gives its bounds to `vector.axisNear` as plain floats, as a `Vector` takes
+    them. Cost: as for a square of a length.
   - The scale of the zero test of a length (`vector.SCALE_BODY`) stays plain, and so do the bounds
     of vector arithmetic (`LENGTH_LEAST`, `DENOMINATOR_PARALLEL`, `FACE_LEAST`, `read.ON_LINE`).
     Each bounds a number that a `Vector` gives. Cost: as for a `Vector`.
@@ -3465,9 +3475,13 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
 - STYLE.md §4: the `=~` of an angle takes a floor of 360, where §4 gives a floor of 1. A bearing is
   taken modulo the round, so the round is the scale that a zero test of an angle tests (Article
   IV.5). Cost: two angles within 3.6e-7 degrees of each other near nought compare equal at 9 places.
-- VII.1: emitted code is read for `closest` alone (The simulation takes the same tolerance, but at
-  four guards). The binding shapes of the Explorer and the viewer are unread. Cost: a copy in a hot
-  path may hide there.
+- VII.1: emitted code is read for `closest` (The simulation takes the same tolerance, but at four
+  guards). It is read for one unwrap of `unit` too (Metres of the simulation). The binding shapes
+  of the Explorer and the viewer are unread. Cost: a copy in a hot path may hide there.
+- IV.4: a distance apart of nought asks for the distance that a couple stands at
+  (`walk.isHoldingAt`, `walk.swept`, `verdicts.sweepReading`), where IV.4 asks for an `Option`. Two
+  bodies stand no closer than chest to chest, so no caller asks for a walk at nought. Cost: a
+  computed distance of nought reads as that ask, and no check stops it.
 
 ## Form of the source
 
@@ -3895,8 +3909,12 @@ number first, as `rig.halfDepth` does, and a swap of two factors gives the same 
 **A length crosses the engine at two doors.** The engine takes metres of single precision through
 `rigid.asEngine`, and gives them through `rigid.asWorldLength`, beside the doors of an angle. The
 second door has a name of its own, since Nim picks an overload by its argument, and not
-by its result. Each length crosses through them, literals and the depths of a plan included.
-Verified by `test_rigid.nim`, which holds each crossing to one rounding to single precision, at
+by its result. Each scalar length crosses through them, literals and the depths of a plan
+included. A point in the own frame of a link crosses as three plain coordinates, since a `Vector`
+stays plain. The ends of each capsule of a hand cross so (`rigid.handCapsules`,
+`rigid.relaxedCapsules`).
+
+Verified by `test_rigid.nim`, which holds the two doors to one rounding to single precision, at
 `SAMPLES_DOOR` seeded lengths. It also holds that a plain number takes no door to the engine.
 
 **A length read from a vector becomes `Metres` where it leaves into a slot of a length.** A
@@ -3912,7 +3930,7 @@ Each operation is the operation of `float`, through a borrow or a conversion. Ve
 factors swapped, which gives the same bits. Verified by the record of this tree, for each path that
 the record runs, on 2026-12-10. It wrote each recording as `802988393` holds it, but the stamps.
 
-Four exact compares of lengths stay, and each says why beside it:
+Exact compares of lengths stay where the last bit is the claim, and each says why beside it:
 
 - `rigid.trunkCapsules` reads a spread of exactly nought as one capsule, since a flatness of one
   gives that spread.
@@ -3922,6 +3940,9 @@ Four exact compares of lengths stay, and each says why beside it:
   last bit.
 - `test_rigid.nim` holds a kept distance to the grid of `walk.stands`, and a twin to its other twin,
   to the last bit.
+- `suites/test_route.nim` holds each operation on `Metres` to the arithmetic of `float`, and
+  `suites/test_words.nim` reads a written length again, each to the last bit.
+- `suites/test_limb.nim` reads the gap over the crown as infinity, since nothing there is hit.
 
 `readings.SweepAsk` compares by its key, as `readings.RungAsk` does, and the key spells the
 distance to the last bit. Some lengths stay plain `float`, each with its reason and its cost (Rules
@@ -3935,10 +3956,16 @@ of an arm unwraps on the length that the rig gives it, so a link of no length fa
 circle of the elbow holds no axis where the wrist meets the shoulder (`limb.Circle.axis`), and
 `limb.posedOn` then hangs the upper arm straight down.
 
+An arm folded back on its upper arm gives no plane either, so `limb.twistShoulder` reads no twist
+there, as where the arm is too straight. `vector.linkedBy` unwraps each face behind `FACE_LEAST`,
+and a static check holds that bound at `LENGTH_LEAST` or above.
+
 Verified by `suites/test_limb.nim`, which holds `unit` at half and at twice `LENGTH_LEAST`. It also
-holds the circle where the wrist meets the shoulder. Rejected: a plain `unit` beside a checked
-one, which keeps the nought vector in reach of each new caller. Cost: each caller unwraps an
-option, on each step of the engine. That cost in time is unmeasured.
+holds the circle where the wrist meets the shoulder, and a twist of nought on each arm folded back,
+at `SAMPLES_FOLDED` seeded wrists. Rejected: a plain `unit` beside a checked one, which keeps the
+nought vector in reach of each new caller. Cost: each caller unwraps an option, on each step of the
+engine. The C that one unwrap of `rigid.nim` emits under `-d:danger` tests the flag of the option
+once, and copies its 24 bytes. That cost in time is unmeasured.
 
 ## Toolchain
 
