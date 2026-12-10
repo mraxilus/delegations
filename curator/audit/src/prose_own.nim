@@ -1,9 +1,9 @@
 ## Name each project whose prose stays in its own language, and hold each entry to tree (VI.1,
 ##   VI.5, VI.8, VI.10).
 ##   List is policy of this repository, so it lives here and never in knoller, which runs on any
-##       repository: fix and static pass give knoller two modes of each file instead, articles
-##       (`should_drop_articles`) and sentences (`should_read_sentences`), as names check passes
-##       words glossaries admit.
+##       repository: fix gives knoller two modes of each file instead, articles
+##       (`should_drop_articles`) and sentences (`should_read_sentences`), and static pass gives
+##       second, as names check passes words glossaries admit.
 ##   Listed project keeps its three records and its comments in its own language: English check
 ##       reads none of those records (`english.nim`), article check and fixer read none of its
 ##       files, outline reads its comments by indent alone and reads no summary of doc
