@@ -1047,7 +1047,11 @@ proc endian() =
   ##     PNG and GIF encoders write fixed byte orders too, and whole suite holds them alike.
   ##   Target is `s390x`: Ubuntu carries cross compiler and QEMU for it, and it is big-endian.
   ##   Linked static, so QEMU needs no loader and no library of s390x beside binary.
-  ##   Cost: measured once, 2026-12-10: compile 36 s, then 2 min 45 s under QEMU 8.2.2.
+  ##   Fetches zlib itself, not through shared store: store serves rows of
+  ##     `curator/audit/src/assets.nim` alone, which no contributor writes.
+  ##     Cost: second fetch path, which checks its own pins.
+  ##   Cost: measured once, 2026-12-10, on 4-core Intel Xeon at 2.10 GHz: compile 36 s, then
+  ##     2 min 45 s under QEMU 8.2.2.
   ##   Cost: `drive` does not run it, so no runner holds it (`PROVENANCE.md`, Known limitations).
   let root = BUILD_BIG_ENDIAN / "root"
   createDir root
