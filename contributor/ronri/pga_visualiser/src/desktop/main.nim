@@ -1848,8 +1848,8 @@ const KEYS_DRIVEN = [
   ##   Touches every kind of binding, so one run says whether Dear ImGui's navigation has
   ##   swallowed lot.
   ##   Trailing Tab is opposite check: application binds it to nothing, so
-  ##   `gui.wantsKeys` turning true afterwards is nav having taken it, which makes panels
-  ##   reachable.
+  ##   `gui.wantsKeys` false before it and true afterwards is nav having taken it, which makes
+  ##   panels reachable.
 
 
 proc pushKey(
@@ -1867,12 +1867,14 @@ proc pushKey(
   sdl3.pushEvent(addr event)
 
 
-proc driveKeys(window: Window; count_drawn: int) =
+proc driveKeys(window: Window; count_drawn: int; is_keyed_before_tab: var bool) =
   ## Push one scripted keyboard step per frame onto SDL's queue, for `--drive-keys`.
   ##   Posted to queue rather than handed to `handleEvent`, for reason `driveDrag` gives.
+  ##   Records whether widget held keys as trailing Tab goes out (`is_keyed_before_tab`).
   const frame_first = 3  # Past startup, so first frame's layout has settled.
   let step = count_drawn - frame_first
   if step notin 0..<len(KEYS_DRIVEN): return
+  if step == len(KEYS_DRIVEN) - 1: is_keyed_before_tab = gui.wantsKeys()
   let scripted = KEYS_DRIVEN[step]
   if scripted.pressed.isNone: return
   # Fill keycode, which Dear ImGui's backend reads rather than scancode.
@@ -2506,7 +2508,7 @@ proc verdictDriven(
   interaction: Interaction;
   panel: Panel;
   count_settled: int;
-  found_dragging, found_menu_open: bool;
+  found_dragging, found_menu_open, is_keyed_before_tab: bool;
   more_seen: MoreSeen;
   wheel_drive: WheelDrive;
   escape_drive: EscapeDrive;
@@ -2680,9 +2682,12 @@ proc verdictDriven(
       &"azimuth {camera.azimuth:.4f}, distance {camera.distance:.4f}",
     )
     # Check trailing Tab lands on panel widget, as reader's Tab does; view binds Tab to nothing.
+    #   No widget held keys before it, or Tab would not be what landed.
     report(
-      "the trailing Tab lands on a panel widget", gui.wantsKeys(),
-      &"gui.wantsKeys {gui.wantsKeys()}, nav enabled {gui.isNavEnabled()}",
+      "the trailing Tab lands on a panel widget",
+      not is_keyed_before_tab and gui.wantsKeys(),
+      &"gui.wantsKeys {is_keyed_before_tab} before, then {gui.wantsKeys()}, " &
+        &"nav enabled {gui.isNavEnabled()}",
     )
     # Where pick put pivot is read off ease's own destination, not where slide started.
     #   First held key can land while ease still carries, and ease then finishes carrying
@@ -2978,6 +2983,8 @@ proc runInteractive(
     count_settled = count_opened
     # Record what `--drive-wheel` learns between its frames; see `driveWheel`.
     wheel_drive = WheelDrive()
+    # Record whether widget held keys as `--drive-keys` sent its trailing Tab.
+    is_keyed_before_tab = false
     # Record what `--drive-escape` and `--drive-chords` read between their frames.
     escape_drive = EscapeDrive()
     chord_drive = ChordDrive()
@@ -3020,7 +3027,7 @@ proc runInteractive(
       if options.isDriven: seconds_frame = SECONDS_FRAME_DRIVEN
     ticks_previous_frame = ticks_frame_start
 
-    if options.is_key_driven: driveKeys(window, count_drawn)
+    if options.is_key_driven: driveKeys(window, count_drawn, is_keyed_before_tab)
     if options.is_search_driven: driveSearch(window, panel, scene, count_drawn)
     if options.is_edit_driven: driveEdit(panel, scene, camera, count_drawn, now)
     if options.is_sky_driven:
@@ -3190,6 +3197,7 @@ proc runInteractive(
       count_settled,
       found_dragging,
       found_menu_open,
+      is_keyed_before_tab,
       more_seen,
       wheel_drive,
       escape_drive,
