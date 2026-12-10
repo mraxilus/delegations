@@ -4720,22 +4720,26 @@ are bound, and the accelerators read the modifier bitmask, so the binding takes 
 A view key under alt is refused on both front-ends, because alt belongs to the system.
 
 **Undo and redo read the printed key**, as `e.key` and the SDL keycode name it. So control with the
-key printed Z undoes on any layout, as most programs do. `releaseKeysAll` empties the held set on a
-blur, when the tab is hidden, and when a panel widget takes the keyboard (`gui.wantsKeys`). Save is
-`ctrl+s`, because `s` flies. The keyboard navigation of Dear ImGui is enabled, because without it
-Tab reaches nothing on the desktop.
+key printed Z undoes on any layout. `releaseKeysAll` empties the held set on a blur, when the tab is
+hidden, and when a panel widget takes the keyboard (`gui.wantsKeys`). Save is `ctrl+s`, because `s`
+flies.
+
+**Dear ImGui navigates by keyboard, so Tab reaches a widget on the desktop.** It gets a press only
+once a widget holds keys (`isKeyOfView`), since navigation takes an arrow that orbits. Tab,
+modifiers and releases always pass, so control-click types into a field.
 
 **A camera move is not a hover.** `isMovingCamera` is the own drag flag of each front-end, plus
 `keys_held` through `motionFor`. Movement raises it, not the press, or a click reads a suppressed
 hover. **Focus is its own state** (`index_focus`), pruned by liveness and drawn as the hover marker.
 
 *Checked.* Verified by `--drive-keys`: focus walked, enter selected, and azimuth, elevation and
-distance each moved by exactly their own constant.
+distance each moved by exactly their own constant. The last Tab lands on a widget with no window
+focus under `xvfb`, as each key names its window. Without the filter, the key, Escape and hover
+drives fail; without its modifier clause, the chord drive does.
 
 Verified by `--drive-escape` and the page's `driveEscape`, 2026-10-22, with all six standing. Each
 press shed one, in order, and a seventh shed nothing. Both read `HMGEPS`, `MGEPS`, `GEPS`, `EPS`,
-`PS`, `S`, then nothing twice. On the key handling of `main` at `81c35326`, one press shed three
-things on the page, and two on the desktop.
+`PS`, `S`, then nothing twice.
 
 Verified by `--drive-chords` and the page's `driveKeysChorded`, the same day. Control alone lowered
 the view 3.0544 units against 3.0544 for space on the desktop, and 3.0116 against 3.1843 on the
@@ -4749,9 +4753,6 @@ allows a tenth between the two rates. The desktop steps by whole frames, and rea
 
 Verified by browser drive: real key events, and Tab from the canvas moving to the next control and
 back. A blur mid-hold moves the pivot 0.0000 further, and `[]-+` typed into a label reaches it.
-
-**Not demonstrated**: Tab landing on a Dear ImGui widget. A window that never takes focus under
-`xvfb` gives ImGui nothing to move.
 
 ## Style guide
 
@@ -4978,7 +4979,6 @@ that the runner carries that library. Assumed: nothing about the suite itself.
 ## Known limitations
 
 - Every result is software-rendered and machine-driven, and the page has run on one Android phone.
-- Tab landing on a desktop widget is unverified (see Hold feedback, help and keys).
 - Two crossing translucent veils blend order-dependently.
 - A camera move is not undoable on its own.
 - The residual steps of the comet at fast orbit rates are unexplained (Marker pulse).
