@@ -34,7 +34,6 @@ type  #  Define what page posted during one run.
     code*: int  ## Exit code page posted with its end; -1 where none came.
     is_done*: bool  ## Tell whether page posted its end.
 
-
 const  #  Fix bounds, address, flags of Chromium and media types of drive.
   TIMEOUT_PAGE = initDuration(seconds = 300)
     ## Hold longest run of one page: far above page that loads, far below run that hangs for good.
@@ -51,10 +50,10 @@ const  #  Fix bounds, address, flags of Chromium and media types of drive.
   }.toTable
     ## Hold media type of each file served beside page.
 
-
 when defined(linux):
   let OPTION_SUBREAPER {.importc: "PR_SET_CHILD_SUBREAPER", header: "<sys/prctl.h>".}: cint
     ## Hold option of `prctl` that makes this process subreaper.
+
   proc prctl(option: cint, value: culong): cint {.importc, header: "<sys/prctl.h>".}
     ## Set option of this process.
 

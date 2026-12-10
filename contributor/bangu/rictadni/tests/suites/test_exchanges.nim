@@ -150,7 +150,6 @@ type  #  Define part of exchange file, and fixtures of servers and authorities.
     head: Head  ## Request server read; no line where handshake was refused or none connected.
     connect: seq[string]  ## Hold head proxy read where tunnel carried request; else none.
 
-
 const  #  Fix sample counts, floors and fixtures of laws of exchanges.
   SAMPLES_STAMPS = 500  ## Count random requests each stamp law is checked over.
   SAMPLES_EXCHANGES = 300  ## Count random exchanges round trip is checked over.

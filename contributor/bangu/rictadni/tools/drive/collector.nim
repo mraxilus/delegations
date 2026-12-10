@@ -30,20 +30,22 @@ const  #  Fix elements, pseudos, DOM codes, reveal rule and paths of collector.
   PATH_COLLECTED = "/collected"  ## Hold path collector posts what it read to.
   PATH_DONE = "/done"  ## Hold path collector posts its end to.
 
-
 let  #  Name globals of browser collector reaches.
   DOCUMENT {.nodecl, importc: "document".}: JsObject  ## Hold `document` of page.
   SELF {.nodecl, importc: "self".}: JsObject  ## Hold global scope of page.
 
-
 proc styleOf(element: JsObject, pseudo: cstring): JsObject {.importjs: "getComputedStyle(@)".}
   ## Read computed style of element, or of its pseudo.
+
 proc stringify(value: JsObject): cstring {.importjs: "JSON.stringify(#)".}
   ## Render value as JSON, which `koch drive` reads.
+
 proc newRequest(): JsObject {.importjs: "new XMLHttpRequest()".}
   ## Make request; synchronous, so end posts after collection.
+
 proc toArray(iterable: JsObject): JsObject {.importjs: "Array.from(#)".}
   ## Copy iterable of browser into array.
+
 proc loaded(font_face: JsObject): Future[JsObject] {.importjs: "#.load()".}
   ## Load font face, so its status is final.
 

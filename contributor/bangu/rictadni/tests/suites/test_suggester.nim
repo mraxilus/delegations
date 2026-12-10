@@ -100,7 +100,6 @@ type  #  Define run of `suggester`, its binary, random sample, and sink that hea
     reply: Reply  ## Reply exchange holds.
     label: string  ## Hold label exchange holds, of `LABELS`.
 
-
 const  #  Fix build, environment, sample counts and fixtures of suite.
   PREFIX_DIRECTORY = "rictadni_suite_suggester_"  ## Hold opening of temporary directory name.
   NIM = getCurrentCompilerExe()  ## Hold compiler building suite, which builds `suggester` too.

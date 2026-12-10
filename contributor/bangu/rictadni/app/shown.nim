@@ -33,7 +33,6 @@ type  #  Define what page shows for answer or run.
     status*: string  ## Hold one sentence under button.
     is_fail*: bool  ## Tell whether status reports failure: no gismu, or run refused.
 
-
 const  #  Name command, models, tier, effort and each status that page shows.
   COMMAND_TAG = "tagger tag notes/text.md"
     ## Hold command of `tagger` that tags note, before gismu.

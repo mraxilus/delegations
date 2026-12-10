@@ -38,19 +38,19 @@ const  #  Fix modes of run, stub of mode `runtime`, and outcome of mode `served`
     ## Report of run in mode `served`; page shows it as given.
   CODE_SERVED = 2  ## Exit of run in mode `served`: settings refused.
 
-
 let  #  Name globals of browser suite reaches.
   WINDOW {.nodecl, importc: "window".}: JsObject  ## Hold window of page.
   DOCUMENT {.nodecl, importc: "document".}: JsObject  ## Document of page.
 
-
 proc resolved(value: JsObject): JsObject {.importjs: "Promise.resolve(#)".}
   ## Give promise resolved with value.
+
 proc statusChanged(status: JsObject, asking: cstring, observed: JsObject): Future[void] {.importjs:
     "new Promise((done) => new MutationObserver((_, observer) => { " &
     "if (#.textContent !== #) { observer.disconnect(); done(); } })" &
     ".observe(#, {childList: true, characterData: true, subtree: true}))".}
   ## Wait until status shows other text than asking; status and observed are one element.
+
 proc toArray(iterable: JsObject): JsObject {.importjs: "Array.from(#)".}
   ## Copy iterable of browser into array.
 
@@ -59,12 +59,12 @@ var  #  Keep what page asked of stub, for checks after it answers.
   PROMPT_ASKED = ""  ## Prompt page gave `sample`.
   OPTIONS_ASKED: JsObject  ## Hold options page gave `sample`.
 
-
 proc byId(id: string): JsObject = DOCUMENT.getElementById(cstring(id))
   ## Find element of page by id.
 
 proc text(element: JsObject): string = $element.textContent.to(cstring)
   ## Read text of element.
+
 
 proc tiles(): seq[(string, string)] =
   ## Read gismu and gloss of each tile page shows.
@@ -162,7 +162,6 @@ proc runSuite(mode: string) {.async.} =
       for element in named: expectThat element.text == value, name & " named"
     ended "Page without runtime shows worked example by same reader, and names models asked"
   reportEnd(if countFailures() > 0: 1 else: 0)
-
 
 let MODE = $DOCUMENT.body.dataset.mode.to(cstring)  ## Hold mode of run, from `data-mode` of `body`.
 initReporter()

@@ -173,7 +173,6 @@ proc drawTags(): seq[Tag] =
   for _ in 1..SAMPLES:
     result.add Tag(words: newSeqWith(rand(1..4), WORDS_GISMU[rand(WORDS_GISMU.high)]))
 
-
 let TAGS = drawTags()  ## Hold random tags every law reads, drawn once.
 
 
@@ -198,7 +197,6 @@ proc drawTagsCmavo(): seq[Tag] =
         else: WORDS_GISMU[rand(WORDS_GISMU.high)]
       )
     result.add Tag(words: words)
-
 
 let TAGS_CMAVO = drawTagsCmavo()  ## Hold random tags second round trip law reads, drawn once.
 

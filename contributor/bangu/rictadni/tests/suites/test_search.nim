@@ -48,7 +48,6 @@ type  #  Define one random case of search.
     lujvo: Tag  ## Hold random tag of two or three gismu, read back as lujvo.
     pick: int  ## Hold natural number choosing entity, and tag of it removed.
 
-
 const  #  Fix seed, sample counts, floors and pool of laws of search.
   SEED = 1997  ## Hold seed of every random draw, year of CLL first edition.
   SAMPLES = 400  ## Count random cases each law is checked over.

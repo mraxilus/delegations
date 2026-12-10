@@ -100,7 +100,6 @@ func constructKeywords(): seq[string] {.compileTime.} =
     if entry.word.isGismu: result.add entry.keyword.toLowerAscii
   result.sort
 
-
 const KEYWORDS = constructKeywords()  ## Hold keyword of every gismu, lowercase, sorted.
 
 
@@ -117,7 +116,6 @@ proc drawMeanings(): seq[(Meaning, seq[string])] =
     var tokens = meaning.textEnglish.toTokens.deduplicate
     tokens.shuffle
     result.add (meaning, tokens)
-
 
 let MEANINGS_SAMPLED = drawMeanings()  ## Hold random meanings phrase law reads, drawn once.
 

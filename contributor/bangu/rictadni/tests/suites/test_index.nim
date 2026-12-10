@@ -58,7 +58,6 @@ type  #  Define one random case of index, and walks that change it.
     start: Index  ## Hold index walk starts from.
     steps: seq[Step]  ## Hold changes, in order.
 
-
 const  #  Fix seed, sample counts, floors and fixtures of laws of index.
   SEED = 1997  ## Hold seed of every random draw, year of CLL first edition.
   SAMPLES = 400  ## Count random cases each law is checked over.

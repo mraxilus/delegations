@@ -189,7 +189,6 @@ type  #  Define mode, command line, variable, and outcome of settings, fetch and
     name: string  ## Name value was read under, which problem names.
     value: string  ## Hold value read; empty where neither name holds one.
 
-
 const  #  Fix usage, flags, marks of page, environment names and bounds of run.
   USAGE = "Usage: suggester [--record:<directory>|--replay:<directory>] [--] <text>...|<url>|-\n" &
       "       suggester [--record:<directory>|--replay:<directory>] --serve[:<port>]\n"

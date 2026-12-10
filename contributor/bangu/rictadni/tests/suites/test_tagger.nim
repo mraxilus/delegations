@@ -26,7 +26,6 @@ type  #  Define one run of `tagger`.
     report: string  ## Hold standard error.
     code: int  ## Exit code.
 
-
 const  #  Fix temporary prefix, environment names and build of suite.
   PREFIX_DIRECTORY = "rictadni_suite_tagger_"  ## Hold opening of temporary directory name.
   KEY_INDEX = "RICTADNI_INDEX"  ## Hold environment name `app/tagger.nim` reads index path from.

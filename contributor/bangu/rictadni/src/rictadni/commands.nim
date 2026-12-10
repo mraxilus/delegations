@@ -43,7 +43,6 @@ type  #  Define outcome of each verb.
     is_changed*: bool  ## Tell whether index changed, so caller writes it.
     index*: Index  ## Hold index after verb.
 
-
 const  #  Fix usage, and count of meanings that each line shows.
   USAGE* = "Usage: tagger [--index:<path>] " &
       "<tag <name> <word>...|untag <name> <word>...|find <term>...|show [<name>]|read <word>...>\n"

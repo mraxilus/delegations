@@ -62,7 +62,6 @@ type  #  Define parts and nodes of random markup tree, and states of comment tok
     End  ## Mark comment end state, 13.2.5.51.
     EndBang  ## Mark comment end bang state, 13.2.5.52.
 
-
 const  #  Fix sample counts, floors and fixtures of laws of suggestion.
   SAMPLES_GISMU = 500  ## Count random lists of distinct gismu order law reads, seeded.
   SAMPLES_HYPHENED = 200

@@ -236,7 +236,6 @@ type  #  Define service, settings, reference, passage, reply, and verdict and an
     count_cut*: int  ## Hold elements answer held past `COUNT_TAGS_MAX`, never read.
     model*: string  ## Hold model reply names, made printable; empty where no answer was read.
 
-
 const  #  Fix caps, defaults of each service, and tables that read pages and replies.
   COUNT_TAGS_MAX* = 32
     ## Hold most tags of answer tool reads, which prompt states as cap, never target: model decides
