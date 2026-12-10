@@ -554,8 +554,8 @@ The check of the lattice reports those that only the lattice reaches: 12 sites i
 
 | Count | Baseline, at `7ef9f4d` and `4e2765c` | Repair, 2026-10-22 | With its fault, 2026-10-22 |
 |-------|-------------------------------------|--------------------|----------------------------|
-| Copies of a marker and its pulse, over 5 objects | 15,883 | 15,883 | 16,523 |
-| Calls of a marker and its pulse, over 5 objects | 48,644 | 48,642 | 79,810 |
+| Copies of a marker and its pulse, over 5 objects | 15,888 | 15,883 | 16,523 |
+| Calls of a marker and its pulse, over 5 objects | 48,654 | 48,642 | 79,810 |
 | Calls that the lattice adds to 9 moving frames | 3,531,425 | 4,817,506 | 8,893,698 |
 | Bytes that the lattice adds to those frames | 219,136 | 219,136 | 219,136 |
 
@@ -630,9 +630,9 @@ the phrase `not Nim because`, which `justification.nim` demands of a gated kind.
 
 **The declarations of the bridge are derived, and never kept beside it.** `tools/declarations.nim`
 reads the `{.exportc.}` signatures of the bridge, and `tools/build.nim declare` writes them to
-`build/bridge.d.ts`, with every parameter required (Marker pulse). `types` is `declare` and both
-type-checker configurations, and `web` and `drive` both call it. Verified by a break on purpose: to
-rename `nimSceneHandles` alone fails `types`.
+`build/bridge.d.ts`. Each parameter is required there, since Nim fills in a default for a Nim caller
+alone. `types` is `declare` and both type-checker configurations, and `web` and `drive` both call
+it. Verified by a break on purpose: to rename `nimSceneHandles` alone fails `types`.
 
 **A parameter with a literal default takes its type from the literal**, as `is_tally_skipped =
 false` shows, because such a parameter states no type (Article X.12). A parameter that the reading
@@ -3361,38 +3361,38 @@ takes the normal of the great circle, and a point and a horizon plane get none.
 
 **The travel is a distance in pixels from an anchor that does not depend on the view.**
 `PulseClock.travels` advances by `SPEED_MARKER_PULSE` 60 px/s times the seconds, with no camera
-quantity in the advance. It is reduced into the current lap in every frame, because `travelled mod
-lap` amplifies a one-percent lap change by the laps accumulated. `PulseTrack` names the anchor, the
-support of a line or the angle zero of a ring, and `originAfterCut` walks angle zero through an eye
-cut. Rejected: a lap time rather than a speed, which ran 156 px/s along a rail against 348 round a
-circle. A gap longer than `SECONDS_STEP_PULSE_MAX` 0.1 s is an absence, and not a frame.
+quantity in it. `PulseTrack` names the anchor: the support of a line, or the angle zero of a ring.
+While angle zero is out of view, its cut is the anchor, and the comet travels with the view
+(`originAfterCut`). Rejected: a lap time, which ran 156 px/s along a rail and 348 round a circle. A
+longer gap than `SECONDS_STEP_PULSE_MAX` 0.1 s is an absence, not a frame.
+
+**The travel is reduced in every frame** (`travelAdvanced`): `travelled mod lap` multiplies a change
+of lap by the laps gone by. It is signed about the anchor, from minus `lap_behind`, so a head past
+its wrap keeps pace. Both bands of a horizon line share one span, as both rails do. A lap can arrive
+a frame early, and the shaping wraps the travel again, so that step takes the change of lap. Where
+both ends of a rail recede faster than the comet, its head flips between them.
 
 The desktop fill needs a **fixed winding**, which `gui_shim.guiOverlayRibbon` imposes. **A drag band
 swells into its head** (`marker.cometFor`), because `a ∨ b` and `b ∨ a` are different operations.
 
 **The pulse and the label of a selected marker read the outline that the marker call shaped.** In
-each frame the page asks the bridge three times for each selected object: `nimSelectionMarker`, then
-`nimSelectionPulse`, then `nimSelectionLabelAt`. The marker call shapes the outline into
-`BOX_MARKER`, from the placement of the frame, and `MARKER_SHAPED` keeps it beside every input that
-shaped it. Those inputs are the handle, the view size, the progress, the touch flag, the swell, the
-travel and the overlay settings. The pulse reads that entry where every input matches, and the label
-where the handle and the view size match. A miss shapes the outline again and drops the entry, so
-the label then shapes it a third time.
+each frame the page calls `nimSelectionMarker`, `nimSelectionPulse` and `nimSelectionLabelAt`, in
+that order, for each selected object. The marker call shapes the outline into `BOX_MARKER`, and
+`MARKER_SHAPED` keeps it beside every input that shaped it. Those inputs are the handle, the view
+size, the progress, the touch flag, the swell, the travel and the overlay settings. The pulse reads
+that entry where every input matches, and the label where the handle and the view size match. A miss
+shapes the outline again and drops the entry, so the label then shapes it a third time.
 
-**A call from the page passes every argument, because a Nim default never reaches it.** Nim fills in
-a default at the call site of a Nim caller alone. A JS call that leaves an argument out passes
-`undefined`, which matches no stored value. So `tools/build.nim declare` makes each parameter of an
-export required in `build/bridge.d.ts`, a parameter with a Nim default included. A call that leaves
-an argument out then fails `types`, with `TS2554`.
+*Checked.* Verified by `suites.nim`: the head sitting its carried travel at 45 placements. A line
+orbited either way at up to 0.3 radians a second steps one pace wherever no wrap moves it. At 0.3
+and a rise of −0.55, the ends recede 1.3 to 2.9 px a frame, and the head flips for 40 frames. A
+probe of the page in Chrome for Testing 153 read a line on 2026-12-10. It stepped at 60 px/s in
+99.9% and 99.6% of frames at 0.25 and 1 radian a second, against 81.3% and 81.0% at `80298839`.
 
-*Checked.* Verified by `suites.nim`: the head sitting its carried travel at 45 placements. Verified
-on the shipped browser: the advance of the comet at 62.4 to 63.3 px/s across four orbit rates. The
-residual at faster rates is **not explained** to the standard that the medians are. A tenth of
-frames step 236 to 388 px/s at laps and clip transitions.
-
-Verified by driven check: `driveMarkerShapedOnce` selects a point, a line and a plane in turn. Each
-reads 3 shapes for 3 markers over three frames. Without the swell in the pulse call, each read 9
-for 3. Verified by a break on purpose, 2026-10-04: the pulse call without its swell fails `types`.
+Verified by driven check: one head of a comet, read twice in one frame. `driveMarkerShapedOnce`
+selects a point, a line and a plane in turn. Each reads 3 shapes for 3 markers over three frames.
+Without the swell in the pulse call, each read 9 for 3. Verified by a break on purpose, 2026-10-04:
+the pulse call without its swell fails `types`.
 
 ## Picking
 
@@ -4983,7 +4983,7 @@ that the runner carries that library. Assumed: nothing about the suite itself.
 - Every result is software-rendered and machine-driven, and the page has run on one Android phone.
 - Two crossing translucent veils blend order-dependently.
 - A camera move is not undoable on its own.
-- The residual steps of the comet at fast orbit rates are unexplained (Marker pulse).
+- A cut can hold a comet, and rail ends that recede faster than it flip its head (Marker pulse).
 - Neither catalogue is checked against its archive by any tool.
 - The frame-time tail on real hardware is undiagnosed, and this container cannot see it.
 - The conformal metric (`IS_CONFORMAL`) is unfinished in the library, and this build is rigid 4D.
