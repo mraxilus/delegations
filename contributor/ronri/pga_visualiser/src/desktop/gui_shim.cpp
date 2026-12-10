@@ -182,10 +182,8 @@ bool guiWantsKeyboard() { return ImGui::GetIO().WantCaptureKeyboard; }
 //   For `--drive-chords`: control-click types into field only while it does.
 bool guiIsControlHeld() { return ImGui::GetIO().KeyCtrl; }
 
-// Report whether keyboard navigation is actually in force.
-//   For headless run to check configuration it cannot check behaviour of: window that
-//   never takes focus never gives Dear ImGui focus its navigation needs, so scripted Tab
-//   demonstrates nothing there, while this at least demonstrates flag is set.
+// Report whether keyboard navigation is in force.
+//   For `--drive-keys` to print beside its Tab verdict: navigation off would explain miss.
 bool guiIsNavEnabled() {
   return (ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_NavEnableKeyboard) != 0;
 }
