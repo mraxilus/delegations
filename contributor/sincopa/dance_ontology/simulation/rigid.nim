@@ -505,7 +505,7 @@ proc buildTrunk(couple: var Couple, who: Body): tuple[hips, chest: engine.BodyId
   hinge.should_spring = true
   hinge.hertz = cfloat(EASE)
   hinge.damping_ratio = cfloat(EASE_DAMPING)
-  hinge.target_angle = 0.0
+  hinge.target_angle = asEngine(Radians(0.0))
   hinge.should_limit = true
   hinge.lower_angle = asEngine(couple.rig.waist.lower)
   hinge.upper_angle = asEngine(couple.rig.waist.upper)
@@ -740,7 +740,7 @@ proc buildArm(couple: var Couple, who: Body, arm: Arm, group: cint): ArmRig =
     hinge.should_spring = true
     hinge.hertz = cfloat(COLLAR_HERTZ)
     hinge.damping_ratio = 1.0
-    hinge.target_angle = 0.0
+    hinge.target_angle = asEngine(Radians(0.0))
     hinge.should_limit = true
     hinge.lower_angle = asEngine(lower)
     hinge.upper_angle = asEngine(upper)
