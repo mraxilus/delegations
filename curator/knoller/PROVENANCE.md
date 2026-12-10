@@ -2944,6 +2944,8 @@ continuation from a nuance by the indent alone. A tag such as `TODO:`, `Cost:` o
 text of its line, as the Architect ruled on #1020. So a nuance below `# TODO: Implement …` stands
 two spaces past where `TODO:` starts, and a continuation four.
 
+- The `-` of a bullet is text of its line too. So a continuation of a bullet stands four spaces past
+  the `-`, and two past the text after it.
 - By the same ruling, a sentence fits within 100 characters, so that a continuation stays rare.
   That is a rule of the charter, and no check reads it yet (#1272). Where a move would widen a line
   past `LINE_MAX`, the fixer leaves the comment for the hand, and the hand splits the sentence.
@@ -2978,7 +2980,7 @@ two spaces past where `TODO:` starts, and a continuation four.
   as at lines 57 and 58 of `bound.nim` of `pga_benchmark` at `4b400b6db`.
 - Cost: a sentence that closes inside emphasis or a backtick span reads as one that runs on, since
   `*` and a backtick close no sentence. Lines 391 and 403 of `design/rules.nim` of `dance_ontology`
-  at `36a5546a1` close so, and the fix moves lines 392 and 404 below them as continuations.
+  at `19c1af317` close so, and the fix moves lines 392 and 404 below them as continuations.
 - Verified by `suites/test_outlines.nim`, test of `i.e.` and `e.g.`: it quotes `bound.nim`, and
   holds a period inside a quote and inside a bracket before a nuance.
 
@@ -3012,7 +3014,7 @@ line by its depth, that is its step less the step of the first line of its sente
 - Cost: a continuation at depth zero that opens with a capital stays, and the outline does not
   report it. Where the line above it stands deeper, as a continuation does, the claim check reads
   the claim as ended on that line. It then reports a cut, or its fix writes a period where the
-  sentence does not end. Line 245 of `compilers.nim` of knoller at `786c4c5e6` shows that period.
+  sentence does not end. Line 245 of `compilers.nim` of knoller at `d01ed48bc` shows that period.
   So the hand moves each such line of knoller, as in `chain.nim`, `compilers.nim` and `form.nim`.
 - Cost: a continuation at two spaces that opens with no lowercase below `:` or `…` reads as a
   nuance, and stays there.
@@ -3024,7 +3026,7 @@ line by its depth, that is its step less the step of the first line of its sente
   reads the mode. For each such break, `nim c -r tests/suites/test_outlines.nim` fails a test.
 - Verified by `knoller --check --form:line --rules:doc-outline,doc-summary` over the folders that
   `ls -d contributor/*/* curator/*` lists outside `contributor/bangu/`, and `koch.nim`, with
-  knoller built at `36a5546a1`, 2026-12-10. It gives 12,448 reports of `doc-outline`, 867 of them
+  knoller built at `19c1af317`, 2026-12-10. It gives 12,448 reports of `doc-outline`, 867 of them
   for the hand, and none of `doc-summary`. Of 40 moves drawn at random with seed 1235, each
   continues its sentence, read by hand.
 - No check of `koch check` reads this rule yet. The static pass reads the summary alone, and the
@@ -3036,17 +3038,21 @@ line by its depth, that is its step less the step of the first line of its sente
 
 **Where the comments of a file keep their own language, indent alone decides, as the Architect
 ruled in D3 a on #1235.** There a line four spaces past the text of the first line of its sentence
-continues it, and a line two past is a nuance. Knoller reads no end of a sentence, no capital and
-no summary there, and learns no grammar of any language. The caller says so
-(`should_read_sentences = false`), as it says the mode of articles (`chain.nim`). It holds the
-list of such files, and `curator/audit` passes the mode for each project of `bangu` that it lists.
+continues it, and a line two past is a nuance. Knoller reads no end of a sentence and no capital
+there, and learns no grammar of any language. The caller says so (`should_read_sentences =
+false`), as it says the mode of articles (`chain.nim`). It holds the list of such files, and
+`curator/audit` passes the mode for each project of `bangu` that it lists.
 
+- A doc there still holds one summary line (VI.1), so a line at the step of the summary in its
+  first paragraph is reported. Indent alone tells no nuance from a continuation, so the hand places
+  that line. A scratch driver that calls `checkOutlines` in that mode gives one report in each of
+  `live_text.nim` and `reader_prose.nim` of `ricysoho` at `bfd157dbc`, 2026-12-10.
 - Rejected: a rule that a line which opens with `.` never continues, since lojban opens each
   sentence with `.i`. The mode holds those files. Over the folders above, with knoller built at
-  `36a5546a1` and with that build plus the rule, the check above gives the same output,
+  `19c1af317` and with that build plus the rule, the check above gives the same output,
   2026-12-10. So no file outside `bangu` needs the rule.
 - Cost: the bare `knoller` command knows no list, so it reads lojban by sentences of English. Over
-  `contributor/bangu/ricysoho` at `36a5546a1`, 2026-12-10, the check above gives 6,212 reports with
+  `contributor/bangu/ricysoho` at `19c1af317`, 2026-12-10, the check above gives 6,212 reports with
   knoller built there, and 13 with that build plus the rule on `.`. On the same day, `koch fix
   --dry-run` in the scope of that project, with `BRANCH` set to a branch of it, fixed no outline
   there. A delegate of such a project runs `koch fix`.
@@ -3258,8 +3264,8 @@ writes it.
 - Cost: two spaces between words, outside backticks and quotes and after no closing mark, comma or
   semicolon, read as an aligned column. So a sentence with two such spaces holds no prose.
 - Verified over the tree at `e1ab8cbef` and at `6644fee7f`, 2026-12-07. A driver calls
-  `checkClaims`, `checkArticles`, `fixClaims` and `fixArticles` on each Nim file of an archive of
-  each commit. It is built once with the sources of knoller at `6644fee7f`, and once
+  `checkClaims`, `checkArticles`, `fixClaims` and `fixArticles` on each of the 601 Nim files of an
+  archive of each commit. It is built once with the sources of knoller at `6644fee7f`, and once
   with the sources of knoller 0.7.1. The sources of 0.7.1 give no report and no fix that the older
   ones do not. At `e1ab8cbef`, they drop 16 reports and 9 fixes, and at `6644fee7f`, 3 reports and
   2 fixes. Each one dropped is a wrap or a span that the older sources read wrongly.
