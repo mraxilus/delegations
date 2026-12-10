@@ -2944,8 +2944,8 @@ continuation from a nuance by the indent alone. A tag such as `TODO:`, `Cost:` o
 text of its line, as the Architect ruled on #1020. So a nuance below `# TODO: Implement …` stands
 two spaces past where `TODO:` starts, and a continuation four.
 
-- By the same ruling, a sentence fits within 100 characters where it can, so that a continuation
-  stays rare. That is a rule of the charter, and no check reads it. Where a move would widen a line
+- By the same ruling, a sentence fits within 100 characters, so that a continuation stays rare.
+  That is a rule of the charter, and no check reads it yet (#1272). Where a move would widen a line
   past `LINE_MAX`, the fixer leaves the comment for the hand, and the hand splits the sentence.
 - Rejected: a nuance past each leading tag, as the ruling on tags of rule 3 of #443 read it. A
   nuance then hung off the width of its tag, and the Architect wants one step under any line.
@@ -2973,10 +2973,9 @@ two spaces past where `TODO:` starts, and a continuation four.
 `i.e.` closes none. `claims.nim` reaches it, with `body`, `isAbbreviated`, `isBullet` and
 `CHARS_CLOSER`, through an import of `outlines {.all.}`, and none of them is exported (I.6).
 
-- Rejected: a reading of its own in each module. The outline read `i.e.` as an end, and a period
-  inside a closing quote as no end, where the claim check read both right. So the fix moved a
-  continuation four spaces deep after `i.e.` back to two. Lines 57 and 58 of `bound.nim` of
-  `pga_benchmark` at `4b400b6db` hold such a case.
+- Rejected: a reading of its own in each module, since two readings disagree on `i.e.` and on a
+  mark inside a closing quote. The fix then moves a continuation after `i.e.` back to two spaces,
+  as at lines 57 and 58 of `bound.nim` of `pga_benchmark` at `4b400b6db`.
 - Cost: a sentence that closes inside emphasis or a backtick span reads as one that runs on, since
   `*` and a backtick close no sentence. Lines 391 and 403 of `design/rules.nim` of `dance_ontology`
   at `36a5546a1` close so, and the fix moves lines 392 and 404 below them as continuations.
@@ -3004,17 +3003,17 @@ line by its depth, that is its step less the step of the first line of its sente
   on. One finding of `doc-summary` reports it, and the fix clears both.
 - Rejected: a continuation wherever the line above runs on. It reads each list after `:` as a
   continuation, and each item of a list after `;` that opens with a capital.
-- Rejected: a capital at depth zero as a continuation. A probe read each Nim file of the tree at
-  `5954e25f3` outside `contributor/bangu/` through `outlines.nim`, 2026-12-10. It listed 42 such
-  lines below a line that runs on. Read by hand, 31 continue their sentence, most on a proper
-  noun, as Nim, Earth or OpenGL. 11 open a claim: an item of a list after `;`, or a sentence that
-  closes inside a backtick span. A move would write each of those 11 as a continuation, which
-  changes what the comment says.
+- Rejected: a capital at depth zero as a continuation. A scratch program outside this repository
+  read each Nim file of the tree at `5954e25f3` outside `contributor/bangu/` through
+  `outlines.nim`, 2026-12-10. It listed 42 such lines below a line that runs on. Read by hand, 31
+  continue their sentence, most on a proper noun, as Nim, Earth or OpenGL. 11 open a claim: an
+  item of a list after `;`, a sentence that closes inside a backtick span, or a line below code.
+  A move would write each of those 11 as a continuation, which changes what the comment says.
 - Cost: a continuation at depth zero that opens with a capital stays, and the outline does not
   report it. Where the line above it stands deeper, as a continuation does, the claim check reads
   the claim as ended on that line. It then reports a cut, or its fix writes a period where the
-  sentence does not end. So the hand moved three such lines of knoller, in `chain.nim`,
-  `compilers.nim` and `form.nim`.
+  sentence does not end. Line 245 of `compilers.nim` of knoller at `786c4c5e6` shows that period.
+  So the hand moves each such line of knoller, as in `chain.nim`, `compilers.nim` and `form.nim`.
 - Cost: a continuation at two spaces that opens with no lowercase below `:` or `…` reads as a
   nuance, and stays there.
 - Verified by `suites/test_outlines.nim`, tests of continuation: their cases quote
@@ -3043,14 +3042,14 @@ no summary there, and learns no grammar of any language. The caller says so
 list of such files, and `curator/audit` passes the mode for each project of `bangu` that it lists.
 
 - Rejected: a rule that a line which opens with `.` never continues, since lojban opens each
-  sentence with `.i`. The ruling replaces it with the mode. Over the folders above, with knoller
-  built at `36a5546a1` and with that build plus the rule, the check above gives the same output,
+  sentence with `.i`. The mode holds those files. Over the folders above, with knoller built at
+  `36a5546a1` and with that build plus the rule, the check above gives the same output,
   2026-12-10. So no file outside `bangu` needs the rule.
 - Cost: the bare `knoller` command knows no list, so it reads lojban by sentences of English. Over
-  `contributor/bangu/ricysoho` at `36a5546a1`, the check above gives 6,212 reports with knoller
-  built there, and 13 with that build plus the rule on `.`. `koch fix --dry-run` in the scope of
-  that project, with `BRANCH` set to a branch of it, fixes no outline there. A delegate of such a
-  project runs `koch fix`.
+  `contributor/bangu/ricysoho` at `36a5546a1`, 2026-12-10, the check above gives 6,212 reports with
+  knoller built there, and 13 with that build plus the rule on `.`. On the same day, `koch fix
+  --dry-run` in the scope of that project, with `BRANCH` set to a branch of it, fixed no outline
+  there. A delegate of such a project runs `koch fix`.
 - Verified by `suites/test_outlines.nim`, test of own language. It quotes lines 1 to 3 of
   `forms.nim` of `ricysoho` at `bfd157dbc`, and lines 13 to 17 of `draw.nim`. The English reading
   takes the quote mark `gy.` of `forms.nim` for an end.
