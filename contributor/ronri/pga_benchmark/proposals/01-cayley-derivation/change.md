@@ -49,9 +49,8 @@ below:
   this file states the dot already.
 - `doc-comments-2` also edits the import line of `tests/suites.nim` that this proposal edits. If
   `doc-comments-2` lands second, it quotes that line again.
-- P12, `cayley-cells`, edits `pga/cayleys.nim` too. Two of its edits quote lines that this
-  proposal rewrites, so whichever lands second is written again against the first. If this
-  proposal lands second, its Replace builds its cells with `toBasesSigned` under a new digest.
+- P12, `cayley-cells`, lands after this proposal (D33 b), and quotes `pga/cayleys.nim` as this
+  proposal leaves it. So P12 builds each cell of this derivation with `toBasesSigned` itself.
 
 ## Edit `tests/suites.nim`
 

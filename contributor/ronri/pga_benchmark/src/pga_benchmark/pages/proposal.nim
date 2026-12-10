@@ -116,20 +116,24 @@ func htmlProposal*(
 
     func textClaim(claim: JsonNode): string =
       ## Render what one claim asserts, in words.
-      let algebras = block:
-        var names: seq[string]
-        for name in claim{"algebras"}.getElems: names.add name.getStr
-        names.join(", ")
-      let defined = block:
-        var names: seq[string]
-        for define in claim{"defines"}.getElems: names.add code(define.getStr)
-        if names.len == 0: "" else: ", with " & names.join(" and ")
+      ##   Tables or build claim names side it compares against: base, or pristine, i.e. pin.
+      let
+        algebras = block:
+          var names: seq[string]
+          for name in claim{"algebras"}.getElems: names.add name.getStr
+          names.join(", ")
+        defined = block:
+          var names: seq[string]
+          for define in claim{"defines"}.getElems: names.add code(define.getStr)
+          if names.len == 0: "" else: ", with " & names.join(" and ")
+        against = if claim.isAgainstBase: "base" else: "pristine"
       case claim{"kind"}.getStr
       of "suites": "library's own suites pass on changed library" & defined
       of "tables":
         let order =
           if claim{"terms"}.getStr == "sorted": ", terms of each cell in any order" else: ""
-        $claim{"pairs"}.len & " tables equal pristine ones cell for cell at " & algebras & order
+        $claim{"pairs"}.len & " tables equal " & against & " ones cell for cell at " & algebras &
+            order
       of "program":
         let backend = if claim{"backend"}.getStr == "js": " on JS" else: ""
         code(claim{"path"}.getStr) & " compiles and runs clean" & backend & " at " & algebras &
@@ -137,8 +141,8 @@ func htmlProposal*(
       of "count": code(claim{"measurand"}.getStr) & " spends " & $claim{"value"}.getInt & " " &
           claim{"metric"}.getStr & " at " & claim{"algebra"}.getStr
       of "build":
-        "compiling library alone costs at most ×" & claim{"at_most"}.getFloat.fixed &
-            " of pristine " &
+        "compiling library alone costs at most ×" & claim{"at_most"}.getFloat.fixed & " of " &
+            against & " " &
             (if claim{"metric"}.getStr == "seconds": "seconds" else: "peak memory") & " at " &
             claim{"algebra"}.getStr
       else: escapeHtml(claim{"kind"}.getStr)

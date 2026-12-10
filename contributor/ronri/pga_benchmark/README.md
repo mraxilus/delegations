@@ -60,8 +60,9 @@ library lacks it. `drive` fails where the map draws a box in another state, or w
 builds a table that no box stands for.
 
 P01 lays out every Cayley table of the library. P08 builds on it and on P04, and P03 builds on P01,
-P04 and P08. A proposal counts only the tables that the library builds at pin, as the library map
-shows them. When the library adds a table, each proposal that the table concerns takes it into
+P04 and P08. P12 builds on P03 and P10, so its base is P14, P04, P01, P08, P03 and P10, in that
+order. A proposal counts only the tables that the library builds at pin, as the library map shows
+them. When the library adds a table, each proposal that the table concerns takes it into
 account.
 
 ## What pages are built from

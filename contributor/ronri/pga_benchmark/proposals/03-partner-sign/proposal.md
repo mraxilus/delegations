@@ -101,8 +101,8 @@ step alone.
   `compound-tables`, land first, in the order that P08 gives. This proposal reads `applyMap` of
   P01. It quotes `CAYLEY_CONTAINER`, the call of `⊡`, the two typed templates and the typed
   partner as P08 leaves them, and the test of the typed partner of P08's suite.
-- **P12, `cayley-cells`.** It holds each cell of a table in place. This proposal builds the cells
-  of `constructSignPartner` as `@[...]`. So whichever of the two lands second writes
+- **P12, `cayley-cells`.** It holds each cell of a table in place, and lands after this proposal
+  (D33 b). This proposal builds the cells of `constructSignPartner` as `@[...]`. So P12 writes
   `BasisSigned(...).toBasesSigned` there.
 - **Change `partner-guard`.** It quotes the same two lines of `⊛`, for a message on mixed grade.
   It is void once this proposal lands. If it lands first, this proposal quotes its lines, and so

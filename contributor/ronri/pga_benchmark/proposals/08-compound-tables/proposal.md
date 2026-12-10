@@ -113,9 +113,8 @@ Each typed form then fills an intermediate between its steps too.
     partner of P04, since P03 drops `options` from the imports of `pga/operators.nim`.
 
   So P03 is written again on this base before it lands.
-- **P12, `cayley-cells`.** It and P01 are written again against each other, whichever lands
-  second. The edits of this proposal quote no line that P12 edits and build no cell, so they hold
-  once that is done.
+- **P12, `cayley-cells`.** It lands after P01 and this proposal (D33 b), and quotes the files as
+  they leave them. The edits of this proposal build no cell, so P12 changes none of them.
 - **Change `cayleys-hygiene`.** Its edits are void once P01 lands.
 - **Changes `doc-comments` and `doc-comments-2`.** They edit other lines of `pga/cayleys.nim`, and
   each is quoted again against P01 or carried in its text. `doc-comments` also writes in the

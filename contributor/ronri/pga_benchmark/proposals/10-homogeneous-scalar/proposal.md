@@ -252,8 +252,8 @@ None. The Architect ruled on 2026-11-17 that `|⊘` holds the root and its alias
 - **Change `algebra-hygiene`.** It renames `TOLERANCE_ABS`, which `inverse` of `pga/scalars.nim`
   and `laws.nim` name. The second to land carries the new name into both.
 - **P12, `cayley-cells`.** `constructSquare` and the check of the swap each build one cell as
-  `@[BasisSigned(...)]`. The second of the two to land writes `BasisSigned(...).toBasesSigned` at
-  both lines.
+  `@[BasisSigned(...)]`. P12 lands after this proposal (D33 b), so it writes
+  `BasisSigned(...).toBasesSigned` at both lines.
 - **Float width.** Each part of the pair is `Coefficient`, so the arithmetic builds at each width.
 - **P09 and P11.** Each edits other lines, so either order holds. P11 edits `normalizeWeight`
   and `unitize` of `pga.nim`, and `|∘`, `^∘` and `^` of `pga/operators.nim`. If P11 lands too, the

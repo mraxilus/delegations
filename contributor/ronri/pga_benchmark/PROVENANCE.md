@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-29 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 79afd43f889811e2 |
+| Rules   | e2355b7b5cf962d1 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | de53b987e9686537ecae415d637952640dafb9ce |
 
@@ -1091,23 +1091,95 @@ and reports neither. The cost is that an instance whose number and counts both m
 gone and as new.
 
 **A build claim compiles the library alone**, from an entry that holds `import pga` and nothing
-else. It compares the peak memory or the seconds that the compiler reports for the pin and for the
-changed library. P12 makes four, of each measure at cga5d and cga6d, since its cell costs in the
-build alone. P01 made one, and the Architect ruled to drop it, since head now holds the saving that
-it measured. At rga6d head peaks at 195.8 MiB and P01 at
-200.3 MiB, ×1.02 (`evaluations/cayley-derivation.json` at `b9ed6685`, 2026-10-07,
-`linux amd64, 4 cores`).
+else. It compares the peak memory or the seconds that the compiler reports for its pristine side
+and for the changed library. P12 makes four, of each measure at cga5d and cga6d, since its cell
+costs in the build alone.
 
 Rejected: the bench entry, which puts the harness in the measured build. With the library
 fixed at `bd6b23c`, one change to `inspector.nim` alone moved the P01 side from 211.7 MiB to
 261.2 MiB at rga6d on 2026-10-01. A wider bound would not hold either, since the next change to
 the harness moves it again.
 
+**A tables or build claim may name `against`**, `pin` or `base`, and pin is its default. Against
+pin, its pristine side is the library at pin, so a claim of a proposal that builds on others bounds
+the whole stack. Against base, its pristine side is the library at pin with the base of the
+candidate applied. The base is every change of the candidate but the last, which is its own. So
+the claim bounds its own change alone, and a tables claim can compare a table that a base adds.
+
+P12 needs it. Against pin, its build claims would read ×1.48 of the peak at cga5d and ×1.50 at
+cga6d, and its bases give most of that. The evaluation of P12 gives its bases 262.3 MiB at cga5d
+and 742.5 MiB at cga6d. One build of pin, as a build claim runs it, gives 210.7 and 615.6 MiB. So
+the bases alone take ×1.24 and ×1.21. Measured under Nim 2.4.0 on 2026-12-08, on a Xeon of family
+6 model 207.
+
+The evaluation copies the base once for each candidate, beside the changed copy. It copies nothing
+where no claim names base. It copies nothing where the base is empty either, as for a change of
+`changes/` or a proposal on no other. The library at pin then serves.
+
+The builds of the base take caches of their own, apart from those of pin, since each cache takes
+the name of its side. No test holds that name. The page names base where a claim compares against
+it.
+
+Rejected: a base side for each claim kind. A suites, program or count claim reads the changed
+library alone, so it has no pristine side to choose.
+
+Verified by `test_rga4d.nim`, suites `Internal: Proposals`, `Internal: Evaluations` and
+`Internal: Figures`. On a fixture library, the base copy holds the edits of the bases and none of
+its own change. A claim against base reads the cell and the build cost that its own change moves.
+A claim against pin cannot build the table and the umbrella that the base adds.
+
 The evaluation then checks the claims. The document names the pin and a digest of what it
 tried: every edit, every claim and every program, and never the prose. So an evaluation is current
 exactly while its edits are. Evaluations measure rga4d and cga5d, the 3D Euclidean algebras,
 since each algebra more costs builds and runs. After `--thorough`, as `evaluate all
 --thorough`, they measure rga3d and cga4d as well, as the Architect chose.
+
+The laws of P04 and P10 hold against the library with their changes applied. They hold at each of
+the nine algebras of the library, from rga2d to rga6d and from cga3d to cga6d. A copy of P10 whose
+root takes the smaller part by its own root fails the law of the small part at cga3d and cga4d.
+Verified by hand on 2026-10-24: the laws of P10 ran on a copy of P10 with that fault.
+`proposals/11-unitize-general/laws.nim` holds the laws of its rule, and `limits.nim` its limits
+over long chains and frames, at rga3d, rga4d, cga4d and cga5d.
+
+`proposals/12-cayley-cells/laws.nim` holds the size, equality, `$` and exports of the cell of P12
+at the nine algebras. It holds the order of the rest after a `delete` at the conformal algebras
+alone, since a rigid cell holds one term. The program claim of P12 runs it at the nine algebras,
+and the evaluation of 2026-12-08 holds it. A cell of three terms under the conformal metric fails
+it at cga3d, and a cell of one term there stops the build at cga3d. A `delete` that keeps the term
+of a freed slot fails it at rga2d and cga3d. Verified by hand under Nim 2.4.0 on 2026-12-08 on its
+base, with the other faults that the Evidence of P12 names.
+
+A basis-set form of P04 that reaches no basis returns the type of no bases. At each type and pair
+that they sweep, its laws hold each value to the library, which gives zero there. They hold each
+map and product to the bases that the library gives on single bases of its operands. So a form
+holds no basis where the library gives none. A squared norm reads pairs of bases, so its laws hold
+its value alone.
+
+Where a map drops the sign of its table, the laws fail at rga4d. Where `⟑` takes one basis more,
+written as zero, they fail there too. Where a squared norm reads half its table, they fail at cga5d
+and hold at rga4d, whose metric is diagonal. Verified by hand on 2026-11-19: the laws of P04 ran
+under Nim 2.4.0 on a copy of the library with each fault.
+
+Up to 5D the laws of P04 sweep each product over every pair of named types and the whole
+multivector. At 6D they sweep a vector with each type.
+
+At cga6d every pair takes 7 minutes and 4 831 MiB to build and run. A vector with each type there
+takes 2 minutes and 1 458 MiB. Each figure is the wall time of the build and the run, and the peak
+resident size of the largest process of the build. The builds ran one after the other. Measured
+under Nim 2.4.0 on 2026-11-19, on a Xeon of family 6 model 207.
+
+Verified by `test_rga4d.nim` and the other stubs, suites `Internal: Markdown`, `Internal: Changes`,
+`Internal: Proposals`, `Internal: Evaluations`, `Internal: Cells` and `Internal: Figures`. They
+cover parse, quote and digest rules, and claim kinds. They cover the defines, the backend and the
+side that a claim may name, and the page names. They cover the programs of a chain of proposals,
+base first.
+
+The same suites also cover an instance whose number alone moved. They cover the success line of the
+compiler, and the table serialiser at pin. The serialiser reads a cell that holds its terms in place
+with their count too. They cover the algebras that an evaluation measures, with the flag and without
+it. A digest moves with edits, and never with prose.
+
+## Runs and spread of evaluations
 
 **The spread comes from the evaluations themselves.** An evaluation that changes no library function
 moves no count, so the range of its time ratios is the range of the machine. The pages state
@@ -1143,46 +1215,8 @@ cga5d.
 Rejected: the ratio of the fastest runs. It agrees with the median at 31 runs. But it reads the
 best run of each binary, and not the usual run.
 
-The laws of P04 and P10 hold against the library with their changes applied. They hold at each of
-the nine algebras of the library, from rga2d to rga6d and from cga3d to cga6d. A copy of P10 whose
-root takes the smaller part by its own root fails the law of the small part at cga3d and cga4d.
-Verified by hand on 2026-10-24: the laws of P10 ran on a copy of P10 with that fault.
-`proposals/11-unitize-general/laws.nim` holds the laws of its rule, and `limits.nim` its limits
-over long chains and frames, at rga3d, rga4d, cga4d and cga5d.
-
-`proposals/12-cayley-cells/laws.nim` holds the size of the cell of P12 tight at each of the nine
-algebras. A copy whose cell holds three terms under the conformal metric fails it at cga3d. A copy
-whose cell holds one term there stops the build, where `add` names the full cell. Verified by hand
-on 2026-11-08: the laws of P12 ran on copies of P12 with each cell.
-
-A basis-set form of P04 that reaches no basis returns the type of no bases. At each type and pair
-that they sweep, its laws hold each value to the library, which gives zero there. They hold each
-map and product to the bases that the library gives on single bases of its operands. So a form
-holds no basis where the library gives none. A squared norm reads pairs of bases, so its laws hold
-its value alone.
-
-Where a map drops the sign of its table, the laws fail at rga4d. Where `⟑` takes one basis more,
-written as zero, they fail there too. Where a squared norm reads half its table, they fail at cga5d
-and hold at rga4d, whose metric is diagonal. Verified by hand on 2026-11-19: the laws of P04 ran
-under Nim 2.4.0 on a copy of the library with each fault.
-
-Up to 5D the laws of P04 sweep each product over every pair of named types and the whole
-multivector. At 6D they sweep a vector with each type.
-
-At cga6d every pair takes 7 minutes and 4 831 MiB to build and run. A vector with each type there
-takes 2 minutes and 1 458 MiB. Each figure is the wall time of the build and the run, and the peak
-resident size of the largest process of the build. The builds ran one after the other. Measured
-under Nim 2.4.0 on 2026-11-19, on a Xeon of family 6 model 207.
-
-Verified by `test_rga4d.nim` and the other stubs, suites `Internal: Markdown`, `Internal: Changes`,
-`Internal: Proposals`, `Internal: Evaluations`, `Internal: Cells` and `Internal: Figures`. They
-cover parse, quote and digest rules, and claim kinds, with the defines and the backend that a claim
-may name, and the page names. They cover the programs of a chain of proposals, base first.
-
-The same suites also cover pairing of runs, NaN shares, and an instance whose number alone moved.
-They cover the success line of the compiler, and the table serialiser at pin. The serialiser reads a
-cell that holds its terms in place with their count too. They cover the algebras that an evaluation
-measures, with the flag and without it. A digest moves with edits, and never with prose.
+Verified by `test_rga4d.nim` and the other stubs: suite `Internal: Evaluations` covers the pairing
+of runs and the NaN shares, and suite `Internal: Pages` covers the spread.
 
 ## Numbers and standing of proposals
 
