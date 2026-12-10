@@ -281,8 +281,8 @@ project. So a branch of that project clears it, as duty 3 says.
 
 **Knoller holds no list, since a policy of this repository has no place in a tool that runs on
 any.** For a file of a listed project, `koch fix` and each note of a fence pass knoller
-`should_drop_articles` and `should_read_sentences` false. The static pass passes the second. The
-first drops the verb of a doc too. By the second, the outline reads indent alone (D3 a on #1235).
+`should_drop_articles` and `should_read_sentences` false. The first drops the verb of a doc too. By
+the second, the outline reads indent alone (D3 a on #1235). The static pass reads no outline there.
 
 - Rejected: the list in knoller, a tool for any repository, so it would hold a policy of this one.
 - Rejected: a list of directories with no suite. The prose of each such project then has no reader.
