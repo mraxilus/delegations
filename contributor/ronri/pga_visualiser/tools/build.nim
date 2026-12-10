@@ -1017,14 +1017,12 @@ const  #  Pin zlib of s390x, and name where big-endian products land.
   URL_ZLIB_BIG_ENDIAN = "https://ports.ubuntu.com/ubuntu-ports/pool/main/z/zlib/"
     ## Name pool of Ubuntu ports that carries zlib built for s390x.
   PACKAGES_ZLIB_BIG_ENDIAN = [
-    ("zlib1g_1.3.dfsg-3.1ubuntu2.3_s390x.deb",
-      "565bbccebe897dabd1a5f6fb2eaa3a35574406da2451565ce10860abb2f04060"),
     ("zlib1g-dev_1.3.dfsg-3.1ubuntu2.3_s390x.deb",
       "30f56b104808839b435e777c9a0adccdbdbb8e6428dd28d84368ea08ac77c7d3"),
   ]
     ## Pin zlib C suite links on big-endian host, by file and SHA-256 that ports index gives.
+    ##   Development package alone: it holds headers and `libz.a`, all static link reads.
     ##   Unpacked under `build/` and never installed, so apt adds no architecture to machine.
-    ##   Same release as `zlib1g-dev` of Ubuntu 24.04 for amd64, so headers host holds match.
   PACKAGES_SYSTEM_BIG_ENDIAN = [
     ("dpkg", "dpkg-deb", "unpack zlib of s390x that suite links against"),
     ("gcc-s390x-linux-gnu", "s390x-linux-gnu-gcc", "cross-compile C suite for big-endian s390x"),
@@ -1079,6 +1077,7 @@ proc endian() =
   run("nim", [
     "c", "--hints:off", "-d:testing", "--cpu:s390x", "--os:linux",
     "--gcc.exe:s390x-linux-gnu-gcc", "--gcc.linkerexe:s390x-linux-gnu-gcc", "--passL:-static",
+    "--passC:-I" & root / "usr" / "include",
     "--passL:-L" & root / "usr" / "lib" / "s390x-linux-gnu",
     "--nimcache:" & BUILD_BIG_ENDIAN / "nimcache", "-o:" & BUILD_BIG_ENDIAN / "test_4d",
     "tests" / "test_4d.nim",
