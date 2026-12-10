@@ -1754,8 +1754,11 @@ suite "Internal: Answer":
       check answer.keptRead == words  # every gismu kept, in order of answer
       check answer.verdicts.allIt(it.is_kept and it.gloss == GLOSS_SUITE)  # each glossed
       check answer.count_cut == 0  # within cap, none cut
-    let glossed = readAnswer($ %*{"tags": [{"gismu": "cukta", "gloss": "book"},
-        {"gismu": "ractu", "gloss": "rabbit"}]}, MODEL_SUITE)
+    let glossed = readAnswer(
+      $ %*{"tags": [{"gismu": "cukta", "gloss": "book"},
+          {"gismu": "ractu", "gloss": "rabbit"}]},
+      MODEL_SUITE
+    )
     check glossed.verdicts.mapIt(it.gloss) == @["book", "rabbit"]  # gloss of each tag own
 
 
@@ -3029,7 +3032,10 @@ suite "Internal: Report":
         for detail in ["", "x", "two words", "datna", "brodyci'a", "ciska+se", "7", "ciska",
             "datnyvreji", "selci'a"]:
           let explained = Verdict(
-            is_kept: false, failure: failure, detail: detail, position: position,
+            is_kept: false,
+            failure: failure,
+            detail: detail,
+            position: position,
           ).explainGuarded
           check explained.isSome  # explain never raises, detail reading as tag included
           if explained.isNone: continue

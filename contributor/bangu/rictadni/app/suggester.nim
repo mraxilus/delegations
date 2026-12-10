@@ -632,10 +632,14 @@ proc fetch(url: string, command: Command, context: var SslContext): Fetched =
 func toPageServed(page, text, output, report: string; code: int): string =
   ## Fill page with text posted, in its box, and run of child, in hidden elements its script
   ##   shows: report in `served` with exit as `data-code`, and gismu printed in `served-output`.
-  page.replace(MARK_TEXT, MARK_TEXT.replace("></textarea>", ">" & text.escapeMarkup &
-      "</textarea>")).replace(MARK_MAIN, "<pre id=\"served\" hidden data-code=\"" & $code &
-      "\">" & report.escapeMarkup & "</pre><pre id=\"served-output\" hidden>" &
-      output.escapeMarkup & "</pre>" & MARK_MAIN)
+  page.replace(
+    MARK_TEXT,
+    MARK_TEXT.replace("></textarea>", ">" & text.escapeMarkup & "</textarea>")
+  ).replace(
+    MARK_MAIN,
+    "<pre id=\"served\" hidden data-code=\"" & $code & "\">" & report.escapeMarkup &
+    "</pre><pre id=\"served-output\" hidden>" & output.escapeMarkup & "</pre>" & MARK_MAIN
+  )
 
 
 proc runChild(command: Command, text: string): tuple[output, report: string, code: int] =
@@ -664,8 +668,10 @@ proc answerPage(request: Request, page: string, port: int, command: Command) {.a
     hosts = ["127.0.0.1:" & $port, "localhost:" & $port]
     host = request.headers.getOrDefault("host")
     origin = request.headers.getOrDefault("origin")
-    headers = newHttpHeaders({"Content-Type": "text/html; charset=utf-8",
-        "Content-Security-Policy": "frame-ancestors 'none'", "X-Frame-Options": "DENY"})
+    headers = newHttpHeaders(
+      {"Content-Type": "text/html; charset=utf-8",
+          "Content-Security-Policy": "frame-ancestors 'none'", "X-Frame-Options": "DENY"}
+    )
       # Page of other site may not frame this one, so no click on it posts text unseen.
   if $host notin hosts:
     await request.respond(Http403, "Host should be `127.0.0.1:" & $port & "`.\n")
@@ -686,8 +692,7 @@ proc answerPage(request: Request, page: string, port: int, command: Command) {.a
   for (key, value) in request.body.decodeQuery:
     if key == "text": text = value
   let ran = command.runChild(text)
-  await request.respond(Http200, page.toPageServed(text, ran.output, ran.report, ran.code),
-      headers)
+  await request.respond(Http200, page.toPageServed(text, ran.output, ran.report, ran.code), headers)
 
 
 proc toProblemServed(command: Command, configured: Configured,
@@ -831,9 +836,11 @@ proc main(): int =
     answer =
       if exchanged.is_replied: settings.service.readReply(exchanged.reply)
       else:
-        Answer(verdicts: @[
-          Verdict(is_kept: false, failure: exchanged.failure, detail: exchanged.detail),
-        ])
+        Answer(
+          verdicts: @[
+            Verdict(is_kept: false, failure: exchanged.failure, detail: exchanged.detail),
+          ]
+        )
     kept = answer.verdicts.gismu
   if exchanged.is_replied and exchanged.note.len > 0: notes.add exchanged.note
   for note in notes: stderr.writeLine note
