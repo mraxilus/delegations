@@ -1062,20 +1062,18 @@ suite "Hooks":
 
   test "turn of skill `refresh` reads each file whole, in one checkout or another":
     # Architect asks for whole text, and delegates read diff in its place; domain: whole call,
-    #   parts that cover, gap, default limit, two copies, failed read, diff, search, no skill.
+    #   parts that cover, gap, default limit, two copies, failed read, diff, search.
     const names = ["CONSTITUTION.md", "GUIDE.md"]
     let
       copies = [
         Copy(name: "CONSTITUTION.md", path: "/r/CONSTITUTION.md", lines: 819),
         Copy(name: "GUIDE.md", path: "/r/GUIDE.md", lines: 2500),
-        Copy(name: "GUIDE.md", path: "/w/GUIDE.md", lines: 1100),
+        Copy(name: "GUIDE.md", path: "/w/GUIDE.md", lines: 2500),
       ]
       constitution = Call(name: "Read", path: "/r/CONSTITUTION.md")
-      skills = [SKILL_REFRESH]
-    check checkRefresh(skills, [constitution, Call(name: "Read", path: "/w/GUIDE.md")], copies,
-      names).len == 0  # copy in worktree serves
-    check checkRefresh(["triage"], [], copies, names).len == 0  # no refresh, nothing asked
-    let none = checkRefresh(skills, [
+    check checkRefresh([constitution, Call(name: "Read", path: "/w/GUIDE.md", limit: 2500)],
+      copies, names).len == 0  # copy in worktree serves
+    let none = checkRefresh([
       Call(name: "Bash", command: "git diff origin/main -- GUIDE.md"),
       Call(name: "Grep", path: "/r/GUIDE.md"),
       Call(name: "Read", path: "/r/CONSTITUTION.md", is_failed: true),
@@ -1085,30 +1083,60 @@ suite "Hooks":
     check "with no offset or limit" in none[0].help
 
     # Call with no limit reads 2000 lines, so longer copy takes parts that reach its last line.
-    check checkRefresh(skills, [constitution, Call(name: "Read", path: "/r/GUIDE.md")], copies,
-      names).len == 1
-    check checkRefresh(skills, [
+    check checkRefresh([constitution, Call(name: "Read", path: "/r/GUIDE.md")], copies, names)
+      .len == 1
+    check checkRefresh([
       constitution,
       Call(name: "Read", path: "/r/GUIDE.md", offset: 2001, limit: 500),
       Call(name: "Read", path: "/r/GUIDE.md", limit: 2000),
     ], copies, names).len == 0  # parts in any order
-    check checkRefresh(skills, [
+    check checkRefresh([
       Call(name: "Read", path: "/r/CONSTITUTION.md", offset: 0, limit: 819),  # 0 opens at line 1
-      Call(name: "Read", path: "/w/GUIDE.md", offset: 1, limit: 1100),
+      Call(name: "Read", path: "/w/GUIDE.md", offset: 1, limit: 2500),
     ], copies, names).len == 0
 
     # Gap between parts, or parts of two copies, reads no copy whole.
-    check checkRefresh(skills, [
+    check checkRefresh([
       constitution,
       Call(name: "Read", path: "/w/GUIDE.md", limit: 500),
       Call(name: "Read", path: "/w/GUIDE.md", offset: 502),
     ], copies, names).len == 1
-    check checkRefresh(skills, [
+    check checkRefresh([
       constitution,
       Call(name: "Read", path: "/w/GUIDE.md", limit: 600),
       Call(name: "Read", path: "/r/GUIDE.md", offset: 601),
     ], copies, names).len == 1
-    check checkRefresh(skills, [constitution], copies[0..0], names).len == 1  # file of no copy
+    check checkRefresh([constitution], copies[0..0], names).len == 1  # file of no copy
+
+
+  test "reads of skill `refresh` cover file exactly where lines they read cover it":
+    # Small domain, enumerated (IX.3): file of 4 lines, and each list of up to 3 calls with offset
+    #   and limit from 0 to 5, against reference that collects each line each call reads.
+    const
+      lines_file = 4
+      values = 0..5
+      calls_max = 3
+    let copy = Copy(name: "F", path: "/r/F", lines: lines_file)
+    var
+      options: seq[Call]
+      lists = @[newSeq[Call]()]
+      checked = 0
+    for offset in values:
+      for limit in values:
+        options.add Call(name: "Read", path: "/r/F", offset: offset, limit: limit)
+    for size in 1..calls_max:
+      for list in lists.filterIt(it.len == size - 1):
+        for option in options: lists.add list & option
+    for list in lists:
+      var covered: set[0..lines_file]
+      for c in list:
+        let first = max(c.offset, 1)
+        for line in first .. first + (if c.limit > 0: c.limit else: 2000) - 1:
+          if line <= lines_file: covered.incl line
+      let is_whole = covered.card == lines_file  # line 0 never read
+      check (checkRefresh(list, [copy], ["F"]).len == 0) == is_whole
+      inc checked
+    check checked == 1 + 36 + 36 * 36 + 36 * 36 * 36  # each list, empty one included
 
 
   test "lines of copy count as Read numbers them, and newline that closes text opens none":
@@ -1132,7 +1160,8 @@ suite "Hooks":
     check namesRefresh("claude/x") == shared  # outside grammar, as coordinator
 
 
-  test "copies of skill `refresh` come from each checkout of repository":
+  test "copies of skill `refresh` hold text of root's copy, in each checkout of repository":
+    # Copy of worktree that differs is stale or ahead, so it serves no read of current text.
     let
       root = createTempDir("delegations_", "_refresh")
       other = createTempDir("delegations_", "_other")
@@ -1150,20 +1179,38 @@ suite "Hooks":
       "git worktree add -q " & tree,
     ]:
       check execCmdEx(command, workingDir = root).exitCode == 0
-    writeFile(tree / "GUIDE.md", "a\nb\nc\n")
     check copiesRefresh(root, ["GUIDE.md"]) == @[
       Copy(name: "GUIDE.md", path: root / "GUIDE.md", lines: 2),
-      Copy(name: "GUIDE.md", path: tree / "GUIDE.md", lines: 3),
+      Copy(name: "GUIDE.md", path: tree / "GUIDE.md", lines: 2),
     ]
+    writeFile(tree / "GUIDE.md", "a\nb\nc\n")
+    check copiesRefresh(root, ["GUIDE.md"]) ==
+      @[Copy(name: "GUIDE.md", path: root / "GUIDE.md", lines: 2)]
+
+
+  test "stop reads files of skill `refresh` only where it loaded, and names each one unread":
+    let root = createTempDir("delegations_", "_stop")
+    defer: removeDir(root)
+    let names = namesRefresh("curator/refresh")
+    for name in names: writeFile(root / name, "a\nb\n")
+    let whole = names.mapIt(Call(name: "Read", path: (root / it).normalizedPath))
+    check findingsRefresh(root, "curator/refresh", Turn(skills: @[SKILL_REFRESH], reads: whole))
+      .len == 0
+    let unread = findingsRefresh(root, "curator/refresh",
+      Turn(skills: @[SKILL_REFRESH], reads: whole[0 ..< ^1]))
+    check unread.len == 1 and "`CURATOR.md`" in unread[0].message
+    check findingsRefresh(root, "curator/refresh", Turn(skills: @["triage"])).len == 0
 
 
   test "stop hook asks for whole read of each file, and no diff for it":
     let
-      unread_whole = checkRefresh([SKILL_REFRESH], [], [], ["GUIDE.md"])
+      unread_whole = checkRefresh([], [], ["GUIDE.md"])
       reason = reasonStop([], [], unread_whole = unread_whole)
     check reason.startsWith("Read each file below whole (GUIDE.md, Output contract)")
-    check "reply with one line naming each file, and no diff" in reason
+    check "or in parts that cover each line" in reason
+    check "naming each file and its count of lines, and no diff" in reason
     check reason.splitLines.len == 2  # reason line, then finding
+
 
 
   test "stop hook asks for read of unread queue, and no diff for it (#742)":
@@ -2492,35 +2539,63 @@ suite "Hooks":
     let both = contextPrompt("Merged some, update the list")
     check "/merged" in both and "/triage" in both
     for again in ["Reread the charter in full", "re-read CONSTITUTION.md",
-        "Refresh your memory of the rules", "reread the whole charter and triage all"]:
+        "Refresh your memory of the rules", "reread the whole charter and triage all",
+        "Read the charter again, whole", "Please read every rule again",
+        "re-reading the charter now"]:
       check "/refresh" in contextPrompt(again)
     for plain in ["why is capnproto excluded?", "Is decide already a skill", "yes, build it",
-        "show it in 3d", "a 2d view", "read the file", "the page refreshes"]:
+        "show it in 3d", "a 2d view", "read the file", "the page refreshes", "show it again"]:
       check contextPrompt(plain).len == 0
 
 
-  test "turn reads each skill harness loaded, and path, offset and limit of each read":
+  test "turn reads each skill harness loaded, and each read, since last message of Architect":
     # Harness writes body of skill as user entry of text that opens with its folder, whether
-    #   person types `/refresh` or model calls `Skill`; that entry opens turn.
+    #   person types `/refresh` or model calls `Skill`; that entry opens turn, and window of skill
+    #   opens at message of Architect instead.
     let
       loaded = %*{"type": "user", "isMeta": true, "message": {"content": [{"type": "text",
         "text": "Base directory for this skill: /r/.claude/skills/refresh\n\n# Refresh\n"}]}}
+      signoff = %*{"type": "user", "isMeta": true, "message": {"content": [{"type": "text",
+        "text": "Base directory for this skill: /r/.claude/skills/sign-off\n\n# Sign-off\n"}]}}
       read = %*{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t1",
         "name": "Read", "input": {"file_path": "/r/./GUIDE.md", "offset": 5, "limit": 10}}]}}
+      whole = %*{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t2",
+        "name": "Read", "input": {"file_path": "/r/STYLE.md"}}]}}
       skill = %*{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t0",
         "name": "Skill", "input": {"skill": "refresh"}}]}}
       launched = %*{"type": "user", "message": {"content": [{"type": "tool_result",
         "tool_use_id": "t0", "content": "Launching skill: refresh"}]}}
+      asked = lineUser("Reread the charter", "human")
       typed = lineUser("<command-name>/refresh</command-name>", "human") & $loaded & "\n" &
         $read & "\n" & lineSaid("Read.")
-      called = lineUser("Reread the charter", "human") & $skill & "\n" & $launched & "\n" &
-        $loaded & "\n" & $read & "\n" & lineSaid("Read.")
+      called = asked & $skill & "\n" & $launched & "\n" & $loaded & "\n" & $read & "\n" &
+        lineSaid("Read.")
     for transcript in [typed, called]:
       let turn = transcript.parseTurn
       check turn.skills == @[SKILL_REFRESH]
-      check turn.calls[^1].path == "/r/GUIDE.md"  # normal form, as copy holds it
-      check turn.calls[^1].offset == 5 and turn.calls[^1].limit == 10
-    check (typed & lineUser("next", "human") & lineSaid("Done.")).parseTurn.skills.len == 0
+      check turn.reads.mapIt(it.path) == @["/r/GUIDE.md"]  # normal form, as copy holds it
+      check turn.reads[0].offset == 5 and turn.reads[0].limit == 10
+
+    # Count read before skill loads, and read before notice or feedback of hook opens turn.
+    let before = (asked & $whole & "\n" & $skill & "\n" & $launched & "\n" & $loaded & "\n" &
+      lineSaid("Read.")).parseTurn
+    check before.skills == @[SKILL_REFRESH] and before.reads.mapIt(it.path) == @["/r/STYLE.md"]
+    for notice in ["Stop hook feedback:\nname files", "<task-notification>x</task-notification>"]:
+      let resumed = (called & lineUser(notice) & $whole & "\n" & lineSaid("Read.")).parseTurn
+      check resumed.skills == @[SKILL_REFRESH]
+      check resumed.reads.mapIt(it.path) == @["/r/GUIDE.md", "/r/STYLE.md"]
+      check resumed.calls.mapIt(it.path) == @["/r/STYLE.md"]  # turn opens at notice
+
+    # Keep skill `refresh` past second skill, so diff before sign-off still reads no file whole.
+    let diffed = (asked & $skill & "\n" & $launched & "\n" & $loaded & "\n" &
+      linesCall("git diff origin/main -- GUIDE.md") & $signoff & "\n" & lineSaid("Done.")).parseTurn
+    check diffed.skills == @[SKILL_REFRESH, "sign-off"] and diffed.reads.len == 0
+    check checkRefresh(diffed.reads, [Copy(name: "GUIDE.md", path: "/r/GUIDE.md", lines: 3)],
+      ["GUIDE.md"]).len == 1
+
+    # Close window of skill at next message of Architect.
+    let next = lineUser("next", "human") & lineSaid("Done.")
+    check (typed & next).parseTurn.skills.len == 0 and (called & next).parseTurn.reads.len == 0
     check (lineUser("hi", "human") & linesCall("ls")).parseTurn.calls[0].path == ""
 
 
