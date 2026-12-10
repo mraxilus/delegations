@@ -1503,8 +1503,7 @@ suite "Internal: Every still stands at ease":
   test "couple rest away as built at every wind, and hands of rest away are risen whole":
     ## Hold whether couple rest Face-to-back to what `build` was asked (`Couple.is_away`), and
     ##     `risen` to it.
-    ##   `risen` read that rest as `rest_twist != 0.0` at `rigid.nim:1032`: exact compare of
-    ##       float standing for state (issue 1068, simulation row 31).
+    ##   Rest is flag of couple, so no exact compare of float stands for state (IV.4, IV.5).
     ##   Stance is turned after build, so rest stays where wind is read from, either way round.
     privateAccess(Couple)  # Flag is private to `rigid`, since only `build` sets it.
     for is_away in [false, true]:

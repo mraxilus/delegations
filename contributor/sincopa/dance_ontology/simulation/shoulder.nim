@@ -251,8 +251,8 @@ func edgeTraced(φ: Degrees): Degrees {.compileTime.} =
     ##   hanging under outline at its plane, outline straight between whole degrees.
     ##   Arithmetic written out, crossings of degrees and radians too, since compile time pays
     ##       for each call.
-    ##     Through `toRadians` and `toDegrees`, `nim check` of module took 1.48 to 1.65 s.
-    ##     Written out, it took 0.96 to 1.24 s: three runs each, Nim 2.4.0, 2026-12-10.
+    ##     Through `toRadians` and `toDegrees`, `nim check` of module took longer in each pair,
+    ##         measured (`PROVENANCE.md`, Rules deferred, gives figures and machine).
     let
       (c, s) = (cos(float(θ) * PI / 180.0), sin(float(θ) * PI / 180.0))
       (x, y, z) = (AXES_MEAN[2].x * c + across.x * s, AXES_MEAN[2].y * c + across.y * s,
