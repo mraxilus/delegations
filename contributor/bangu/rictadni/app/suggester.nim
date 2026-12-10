@@ -695,8 +695,9 @@ proc answerPage(request: Request, page: string, port: int, command: Command) {.a
   await request.respond(Http200, page.toPageServed(text, ran.output, ran.report, ran.code), headers)
 
 
-proc toProblemServed(command: Command, configured: Configured,
-    found: Option[Credentialed]): string =
+proc toProblemServed(
+  command: Command, configured: Configured, found: Option[Credentialed]
+): string =
   ## Name what stops each post from running, before server listens: settings, credential where
   ##   mode is not replay, or directory of replay; empty where none.
   if not configured.is_valid: return configured.problem

@@ -118,9 +118,7 @@ proc endGroup(process: Process) =
   process.close()
 
 
-proc runPage*(
-  chromium, page, root: string; headers: openArray[(string, string)] = []
-): RunPage =
+proc runPage*(chromium, page, root: string; headers: openArray[(string, string)] = []): RunPage =
   ## Serve page, run Chromium on it until it posts its end, and give what it posted.
   ##   Root holds files page may fetch, and profile of Chromium for this run alone.
   let
