@@ -613,14 +613,14 @@ proc fetch(url: string, command: Command, context: var SslContext): Fetched =
       if exchanged.reply.status in STATUSES_REDIRECT:
         let location = exchanged.reply.location.dropSecrets
         return Fetched(notes: notes, is_read: false, failure: Failure.Page,
-            detail: ("redirect to " & location).toPrintable(RUNES_SHOWN))
+            detail: toPrintable("redirect to " & location, RUNES_SHOWN))
       let paged = current.readPage(exchanged.reply)
       if not paged.is_read:
         return Fetched(notes: notes, is_read: false, failure: Failure.Page, detail: paged.detail)
       return Fetched(notes: notes, is_read: true, passage: paged.passage)
     if target.get in seen:
       return Fetched(notes: notes, is_read: false, failure: Failure.Page,
-          detail: ("redirect loop at " & target.get.dropSecrets).toPrintable(RUNES_SHOWN))
+          detail: toPrintable("redirect loop at " & target.get.dropSecrets, RUNES_SHOWN))
     seen.add target.get
     current = target.get
   Fetched(notes: notes, is_read: false, failure: Failure.Page,

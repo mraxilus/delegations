@@ -1191,7 +1191,7 @@ func readTagAnswer(item: JsonNode, position: int, kept: openArray[Word]): Verdic
   ##     cmavo of list and lujvo, which reader takes as words, are no gismu, and keep none.
   let at = some(position)
   if item.kind != JObject or item{"gismu"}.isNil or item{"gismu"}.kind != JString:
-    return fail(Failure.Malformed, ($item).toPrintable(RUNES_ANSWER_SHOWN), position = at)
+    return fail(Failure.Malformed, toPrintable($item, RUNES_ANSWER_SHOWN), position = at)
   let element = item{"gismu"}.getStr
   if element.len > BYTES_ELEMENT_MAX:
     return fail(Failure.Word, element, position = at, is_past_cap = true)

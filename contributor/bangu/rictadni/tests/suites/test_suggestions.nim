@@ -2197,7 +2197,7 @@ suite "Internal: Reply":
             "stop_details": {"category": "bio", "explanation": long}},
       )
     check readReply(Service.Claude, reply_long).failureRead == some((Failure.Declined,
-        ("bio: " & long).toPrintableReference(RUNES_SHOWN)))  # displayed: printable and cut
+        toPrintableReference("bio: " & long, RUNES_SHOWN)))  # displayed: printable and cut
 
 
   test "each row of reply table of chat completion gives its result":
@@ -2898,7 +2898,7 @@ suite "Internal: Page":
       check not bytes.isBlank  # ill-formed bytes repair to visible U+FFFD, `85` alone among them
 
     # Read pages of blank code points: each alone, as text and markup, and each pair.
-    let blanks = (0..0xFFFF).toSeq.filterIt(it.isBlankReference)
+    let blanks = toSeq(0..0xFFFF).filterIt(it.isBlankReference)
     var bodies, bodies_read: seq[string]
     for a in blanks:  # 105 blank code points, exhaustive
       bodies.add a.encode

@@ -542,7 +542,7 @@ suite "Internal: Laws":
   test "Reading is idempotent":
     for tag in tagsRandom():  # `SAMPLES` tags, seeded
       let
-        text = ($tag).toUpperAscii.replace("A", "A,")
+        text = toUpperAscii($tag).replace("A", "A,")
         reading = text.readTag
       check isReadingSame(reading.text.readTag, reading)  # read text reads same again
       check reading.text.readTag.text == reading.text  # normalising fixes point

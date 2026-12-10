@@ -55,7 +55,7 @@ proc loaded(font_face: JsObject): Future[JsObject] {.importjs: "#.load()".}
 
 proc named(element: JsObject): string =
   ## Name element as tag, id and classes, as CSS selects it.
-  result = ($element.tagName.to(cstring)).toLowerAscii
+  result = toLowerAscii($element.tagName.to(cstring))
   let id = $element.id.to(cstring)
   if id.len > 0: result.add "#" & id
   let classes = element.getAttribute(cstring("class"))
@@ -166,7 +166,7 @@ proc collect(): Future[JsObject] {.async.} =
     let placeholder = element.getAttribute(cstring("placeholder"))
     if not placeholder.isNull: element.add("::placeholder", $placeholder.to(cstring))
     let is_button = $element.tagName.to(cstring) == "INPUT" and
-        ($element["type"].to(cstring)).toLowerAscii in TYPES_BUTTON
+        toLowerAscii($element["type"].to(cstring)) in TYPES_BUTTON
     if is_button: element.add("", $element.value.to(cstring))
     for pseudo in PSEUDOS:
       let content = $element.styleOf(cstring(pseudo)).content.to(cstring)
