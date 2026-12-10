@@ -46,6 +46,10 @@ const  #  Set scale of zero test, and bounds under which direction, pair or face
   FACE_LEAST = 1e-12
     ## Bound square metres of face under which `linkedBy` reads four ends as one plane.
 
+static:  # Validate `linkedBy`'s guard: face it keeps has direction, so its unwrap holds.
+  doAssert FACE_LEAST >= LENGTH_LEAST,
+    "Face kept should have direction; got `" & $FACE_LEAST & "` under `" & $LENGTH_LEAST & "`."
+
 
 # Arithmetic of vectors, one operation to line.
 func `+`*(a, b: Vector): Vector = (a.x + b.x, a.y + b.y, a.z + b.z)
@@ -242,7 +246,7 @@ func linkedBy(a, b, c, d: Vector): float =
                cross(from_b_far, from_b), cross(from_b, from_a)]
   for face in faces:
     if norm(face) < FACE_LEAST: return 0.0
-  # Guarded: each face reaches `FACE_LEAST`, which equals `LENGTH_LEAST`.
+  # Guarded: each face reaches `FACE_LEAST`, which reaches `LENGTH_LEAST` (static check above).
   for face in faces.mitems: face = unit(face).get
   var solid = 0.0
   for k in 0..3: solid += arcsin(clamp(dot(faces[k], faces[(k + 1) mod 4]), -1.0, 1.0))
