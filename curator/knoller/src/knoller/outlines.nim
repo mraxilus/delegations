@@ -41,7 +41,9 @@
 ##       stands once moved, so lines below moved line move with it.
 ##     Comment whose move would widen line past `LINE_MAX` stays for hand, whole.
 ##     Checks and fixer share one reading (`outline`), so rule is written once (Article II.1), and
-##         `claims.nim` reads comments as `comments` gives them.
+##         `claims.nim` reads comments as `comments` gives them, and end of sentence as
+##         `isSentenceEnd` reads it: closing mark past closing bracket or quote, never `e.g.` or
+##         `i.e.`.
 ##
 ##   Rejected: nuance past tag, as rule 3 of #443 read it, since nuance then hung off width of tag,
 ##       and Architect wants one step under any line.
@@ -103,12 +105,6 @@ const  #  TODO: Document.
     ##     call or signature, as `<=(` and `toggle*(` do.
 
 
-func isClosing(text: string): bool =
-  ## Decide whether text closes sentence.
-  let stripped = text.strip(leading = false)
-  stripped.len > 0 and stripped[^1] in MARKS_SENTENCE
-
-
 func body(text: string): string =
   ## Cut closing brackets and quotes from end of text, past which closing mark stands;
   ##     `claims.nim` reaches it too.
@@ -125,10 +121,12 @@ func isAbbreviated(text: string): bool =
 
 
 func isSentenceEnd(text: string): bool =
-  ## Decide whether text ends sentence, so line below it is new claim; `claims.nim` reaches it
-  ##     too.
-  let body = text.body
-  body.len > 0 and body[^1] in MARKS_SENTENCE and not text.isAbbreviated
+  ## Decide whether text ends sentence, past closing brackets and quotes and on no abbreviation,
+  ##     so line below it is new claim; `claims.nim` reaches it too, so both read one end.
+  let
+    stripped = text.strip(leading = false)
+    body = stripped.body
+  body.len > 0 and body[^1] in MARKS_SENTENCE and not stripped.isAbbreviated
 
 
 func opening(text: string): int =
@@ -358,7 +356,7 @@ func outline(c: Comment; given: openArray[string]): Outline =
       let
         start = c.lines[parent].step
         above = c.lines[i - 1].text
-        is_wrap = heads[i - 1] == parent and not above.isClosing and
+        is_wrap = heads[i - 1] == parent and not above.isSentenceEnd and
           c.lines[i].text.isContinuation(above, is_wrap_step = c.lines[i].step == start + STEP_WRAP)
         depth = if is_wrap: STEP_WRAP else: STEP_NUANCE
       if is_wrap: heads[i] = parent
@@ -390,7 +388,7 @@ func outline(c: Comment; given: openArray[string]): Outline =
     # Line at summary step in first paragraph of doc, read or not: second summary, or summary
     #     run on.
     elif c.kind != KindComment.Plain and i > summary and is_first_paragraph:
-      if c.lines[previous].text.isClosing:
+      if c.lines[previous].text.isSentenceEnd:
         result.steps[i] = result.steps[summary] + STEP_NUANCE
         let (column, span) = c.lines[i].placedText(given)
         result.found.add initReport(
@@ -508,10 +506,10 @@ func outlines(source: string): tuple[found: seq[Report], fixable: seq[bool], lin
   # Summary of generated doc ends in period, or wraps four spaces deeper to line that does.
   for (line, first, after, texts) in source.docsGenerated:
     var k = 0
-    while not texts[k].isClosing and k + 1 < texts.len and
+    while not texts[k].isSentenceEnd and k + 1 < texts.len and
         texts[k + 1].len - texts[k + 1].strip(trailing = false).len == STEP_WRAP:
       inc k
-    if texts[k].isClosing: continue
+    if texts[k].isSentenceEnd: continue
     let (column, span) = source.placedIn(first, after)  # first line of literal, quotes and all
     result.found.add initReport(
       "",
