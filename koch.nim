@@ -385,13 +385,22 @@ proc runHook(root, event, input: string): int =
       let
         unread = checkSignoffRead(turn.text, turn.calls)
         unsent = checkSignoffPicture(turn.text, turn.calls)
+      # Turn of skill `refresh` reads each file whole, in any checkout of repository; git and
+      #   files are read only where skill loaded.
+      let unread_whole =
+        if SKILL_REFRESH notin turn.skills: @[]
+        else:
+          let names = namesRefresh(branch_root, root.isDetachedMain)
+          checkRefresh(turn.skills, turn.calls, copiesRefresh(root, names), names)
       # Blocks of subagents hold at end of every model turn, for kinds root names now.
       let blocks = turn.subagents.checkBlocks(kinds)
-      if found.len == 0 and unread.len == 0 and unsent.len == 0 and blocks.len == 0: return 0
+      if found.len == 0 and unread.len == 0 and unsent.len == 0 and unread_whole.len == 0 and
+          blocks.len == 0:
+        return 0
       let has_signoff = turn.text.isSignoff
       echo %*{
         "decision": "block",
-        "reason": reasonStop(found, unread, has_signoff, blocks, unsent),
+        "reason": reasonStop(found, unread, has_signoff, blocks, unsent, unread_whole),
       }
       0
   of "prompt":

@@ -1060,6 +1060,112 @@ suite "Hooks":
     check every.splitLines[^1] == LINE_SIGNOFF
 
 
+  test "turn of skill `refresh` reads each file whole, in one checkout or another":
+    # Architect asks for whole text, and delegates read diff in its place; domain: whole call,
+    #   parts that cover, gap, default limit, two copies, failed read, diff, search, no skill.
+    const names = ["CONSTITUTION.md", "GUIDE.md"]
+    let
+      copies = [
+        Copy(name: "CONSTITUTION.md", path: "/r/CONSTITUTION.md", lines: 819),
+        Copy(name: "GUIDE.md", path: "/r/GUIDE.md", lines: 2500),
+        Copy(name: "GUIDE.md", path: "/w/GUIDE.md", lines: 1100),
+      ]
+      constitution = Call(name: "Read", path: "/r/CONSTITUTION.md")
+      skills = [SKILL_REFRESH]
+    check checkRefresh(skills, [constitution, Call(name: "Read", path: "/w/GUIDE.md")], copies,
+      names).len == 0  # copy in worktree serves
+    check checkRefresh(["triage"], [], copies, names).len == 0  # no refresh, nothing asked
+    let none = checkRefresh(skills, [
+      Call(name: "Bash", command: "git diff origin/main -- GUIDE.md"),
+      Call(name: "Grep", path: "/r/GUIDE.md"),
+      Call(name: "Read", path: "/r/CONSTITUTION.md", is_failed: true),
+    ], copies, names)
+    check none.mapIt(it.rule) == @["koch.whole-read", "koch.whole-read"]
+    check "`CONSTITUTION.md`" in none[0].message and "`GUIDE.md`" in none[1].message
+    check "with no offset or limit" in none[0].help
+
+    # Call with no limit reads 2000 lines, so longer copy takes parts that reach its last line.
+    check checkRefresh(skills, [constitution, Call(name: "Read", path: "/r/GUIDE.md")], copies,
+      names).len == 1
+    check checkRefresh(skills, [
+      constitution,
+      Call(name: "Read", path: "/r/GUIDE.md", offset: 2001, limit: 500),
+      Call(name: "Read", path: "/r/GUIDE.md", limit: 2000),
+    ], copies, names).len == 0  # parts in any order
+    check checkRefresh(skills, [
+      Call(name: "Read", path: "/r/CONSTITUTION.md", offset: 0, limit: 819),  # 0 opens at line 1
+      Call(name: "Read", path: "/w/GUIDE.md", offset: 1, limit: 1100),
+    ], copies, names).len == 0
+
+    # Gap between parts, or parts of two copies, reads no copy whole.
+    check checkRefresh(skills, [
+      constitution,
+      Call(name: "Read", path: "/w/GUIDE.md", limit: 500),
+      Call(name: "Read", path: "/w/GUIDE.md", offset: 502),
+    ], copies, names).len == 1
+    check checkRefresh(skills, [
+      constitution,
+      Call(name: "Read", path: "/w/GUIDE.md", limit: 600),
+      Call(name: "Read", path: "/r/GUIDE.md", offset: 601),
+    ], copies, names).len == 1
+    check checkRefresh(skills, [constitution], copies[0..0], names).len == 1  # file of no copy
+
+
+  test "lines of copy count as Read numbers them, and newline that closes text opens none":
+    check linesRead("") == 0
+    check linesRead("a") == 1
+    check linesRead("a\n") == 1
+    check linesRead("a\nb") == 2
+    check linesRead("a\n\n") == 2
+
+
+  test "skill `refresh` names charter, entry file, root glossary and file of role":
+    const shared = @[
+      "CONSTITUTION.md", "STYLE.md", "CONTRIBUTOR.md", "EXAMPLES.md", "GUIDE.md", "AGENTS.md",
+      "GLOSSARY.md",
+    ]
+    check namesRefresh("curator/refresh") == shared & "CURATOR.md"
+    check namesRefresh("curator/knoller/wraps") == shared & "CURATOR.md"
+    check namesRefresh("curator") == shared & "CURATOR.md"  # rest branch
+    check namesRefresh("", is_detached_main = true) == shared & "CURATOR.md"
+    check namesRefresh("contributor/bangu/rictadni/tagger") == shared  # its file is in charter
+    check namesRefresh("claude/x") == shared  # outside grammar, as coordinator
+
+
+  test "copies of skill `refresh` come from each checkout of repository":
+    let
+      root = createTempDir("delegations_", "_refresh")
+      other = createTempDir("delegations_", "_other")
+      tree = other / "tree"
+    defer:
+      removeDir(root)
+      removeDir(other)
+    writeFile(root / "GUIDE.md", "a\nb\n")
+    check copiesRefresh(root, ["GUIDE.md", "STYLE.md"]) ==
+      @[Copy(name: "GUIDE.md", path: root / "GUIDE.md", lines: 2)]  # no git: root alone
+    for command in [
+      "git init -q",
+      "git add GUIDE.md",
+      "git -c user.name=t -c user.email=t@t commit -q -m x",
+      "git worktree add -q " & tree,
+    ]:
+      check execCmdEx(command, workingDir = root).exitCode == 0
+    writeFile(tree / "GUIDE.md", "a\nb\nc\n")
+    check copiesRefresh(root, ["GUIDE.md"]) == @[
+      Copy(name: "GUIDE.md", path: root / "GUIDE.md", lines: 2),
+      Copy(name: "GUIDE.md", path: tree / "GUIDE.md", lines: 3),
+    ]
+
+
+  test "stop hook asks for whole read of each file, and no diff for it":
+    let
+      unread_whole = checkRefresh([SKILL_REFRESH], [], [], ["GUIDE.md"])
+      reason = reasonStop([], [], unread_whole = unread_whole)
+    check reason.startsWith("Read each file below whole (GUIDE.md, Output contract)")
+    check "reply with one line naming each file, and no diff" in reason
+    check reason.splitLines.len == 2  # reason line, then finding
+
+
   test "stop hook asks for read of unread queue, and no diff for it (#742)":
     # What waits in queue can change sign-off, so delegate reads it and names it in one line.
     let
@@ -2385,9 +2491,37 @@ suite "Hooks":
     check "/merged" in contextPrompt("trackball merged")
     let both = contextPrompt("Merged some, update the list")
     check "/merged" in both and "/triage" in both
+    for again in ["Reread the charter in full", "re-read CONSTITUTION.md",
+        "Refresh your memory of the rules", "reread the whole charter and triage all"]:
+      check "/refresh" in contextPrompt(again)
     for plain in ["why is capnproto excluded?", "Is decide already a skill", "yes, build it",
-        "show it in 3d", "a 2d view"]:
+        "show it in 3d", "a 2d view", "read the file", "the page refreshes"]:
       check contextPrompt(plain).len == 0
+
+
+  test "turn reads each skill harness loaded, and path, offset and limit of each read":
+    # Harness writes body of skill as user entry of text that opens with its folder, whether
+    #   person types `/refresh` or model calls `Skill`; that entry opens turn.
+    let
+      loaded = %*{"type": "user", "isMeta": true, "message": {"content": [{"type": "text",
+        "text": "Base directory for this skill: /r/.claude/skills/refresh\n\n# Refresh\n"}]}}
+      read = %*{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t1",
+        "name": "Read", "input": {"file_path": "/r/./GUIDE.md", "offset": 5, "limit": 10}}]}}
+      skill = %*{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t0",
+        "name": "Skill", "input": {"skill": "refresh"}}]}}
+      launched = %*{"type": "user", "message": {"content": [{"type": "tool_result",
+        "tool_use_id": "t0", "content": "Launching skill: refresh"}]}}
+      typed = lineUser("<command-name>/refresh</command-name>", "human") & $loaded & "\n" &
+        $read & "\n" & lineSaid("Read.")
+      called = lineUser("Reread the charter", "human") & $skill & "\n" & $launched & "\n" &
+        $loaded & "\n" & $read & "\n" & lineSaid("Read.")
+    for transcript in [typed, called]:
+      let turn = transcript.parseTurn
+      check turn.skills == @[SKILL_REFRESH]
+      check turn.calls[^1].path == "/r/GUIDE.md"  # normal form, as copy holds it
+      check turn.calls[^1].offset == 5 and turn.calls[^1].limit == 10
+    check (typed & lineUser("next", "human") & lineSaid("Done.")).parseTurn.skills.len == 0
+    check (lineUser("hi", "human") & linesCall("ls")).parseTurn.calls[0].path == ""
 
 
   test "prompt reads no notice of harness, which opens with tag, as message of Architect":
