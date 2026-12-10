@@ -16,9 +16,12 @@
 ##     So line below `# TODO: Implement …` stands two spaces past where `TODO:` starts.
 ##   Continuation of sentence stands four spaces past where text of its first line starts, so eye
 ##       tells it from nuance (VI.2, D1 of #1235); it is parent of no line.
-##     Line right below line of parent's sentence that runs on may continue it (`isContinuation`).
-##     Cost: continuation written at step of line above reads as its sibling, and one at nuance's
-##         step that opens with no lowercase below `:` or `…` reads as nuance; neither moves.
+##     Line right below line of sentence that runs on may continue it (`isContinuation`), at its
+##         first line's step too, since claim opens with capital (VI.10): line in lowercase there
+##         continues sentence, and fix moves it four spaces deeper.
+##     Cost: continuation at step of its sentence that opens with capital reads as sibling, and one
+##         at nuance's step that opens with no lowercase below `:` or `…` reads as nuance; neither
+##         moves.
 ##   Line holds no step where it is table row (`|`), diagram, or code between fences of three
 ##       backticks; blank line holds none. Diagram stands one item each side of each arrow `->`,
 ##       outside backticks (`isDiagram`), so arrow that prose quotes or writes marks none. Other
@@ -31,8 +34,9 @@
 ##   Doc holds one summary line (VI.1).
 ##     In first paragraph, line at summary step after line that closes sentence is second summary,
 ##         which moves two spaces past summary's sentence.
-##     After line that runs on, summary wraps at its own step, and stays for hand, since hand alone
-##         knows where it ends.
+##     Summary whose sentence runs on at its own step reports so; fix moves line that continues
+##         it four spaces deeper, and line there that opens with capital stays for hand, since hand
+##         alone knows where summary ends.
 ##     Paragraph after blank `##` line takes lines at summary step, as header of module does.
 ##   Generated doc: string literal passed as argument `docs`, by name.
 ##     Its first line is its summary, which ends in period, or wraps four spaces deeper to line
@@ -142,15 +146,20 @@ func isBullet(text: string): bool =
   text.opening > 0
 
 
-func isContinuation(text, above: string, is_wrap_step: bool): bool =
-  ## Decide whether line deeper than its parent continues sentence of line above, which runs on.
-  ##   Bullet never does, and line at step of continuation does, as hand wrote it.
-  ##   Elsewhere text decides: lowercase continues (VI.2), and so does each other opening but `.`
-  ##       below line that ends in no `:` or `…`.
+func isContinuation(l, head, above: LineComment): bool =
+  ## Decide whether line continues sentence that `head` opens, right below `above`, its last line
+  ##     so far: sentence that `above` ends, bullet and line shallower than `head` continue none.
+  ##   Line four spaces past text of `head` continues, as hand wrote it.
+  ##   At other step, text decides: lowercase continues (VI.2), since claim opens with capital
+  ##       (VI.10), and so does each other opening but `.` below line that ends in no `:` or `…`.
   ##     Claim may open after those ends, as list does, and lojban opens sentence with `.i`.
-  if text.isBullet: return false
-  if is_wrap_step or text[0] in {'a' .. 'z'}: return true
-  not (ENDS_LISTING.anyIt(above.endsWith(it)) or text.startsWith('.'))
+  ##     Capital at step of `head` opens claim, as sibling of `head` (VI.10).
+  if above.text.isSentenceEnd or l.text.isBullet: return false
+  let depth = l.step - head.step
+  if depth < 0: return false
+  if depth == STEP_WRAP or l.text[0] in {'a'..'z'}: return true
+  if depth == 0 and l.text[0] in {'A'..'Z'}: return false
+  not (ENDS_LISTING.anyIt(above.text.endsWith(it)) or l.text.startsWith('.'))
 
 
 func runAt(text: string, at: int): int =
@@ -323,99 +332,125 @@ func placedText(l: LineComment; given: openArray[string]): tuple[column, span: i
   given[l.line].placed(first, first + l.text.len)
 
 
+func reportStep(c: Comment; given: openArray[string]; i, start: int; is_wrap: bool): Report =
+  ## Report line `i` of comment off its step: continuation four spaces past where text of first
+  ##     line of its sentence starts, at step `start`, or nuance two past its parent's.
+  let
+    l = c.lines[i]
+    spaces = l.marker + l.width
+    (column, span) = given[l.line].placed(spaces, spaces + l.step)
+    got = "; got `" & $l.step & "` spaces after `" & '#'.repeat(l.width) & "`, "
+  initReport(
+    "",
+    l.line + 1,
+    Rule.OutlineDoc,
+    if is_wrap:
+      "Line that continues sentence indents four spaces past where its sentence's text starts" &
+          got & "sentence's text at `" & $start & "`."
+    else:
+      "Nuance indents two spaces past where its parent's text starts" & got &
+          "parent's text at `" & $start & "`.",
+    expected = some($(start + (if is_wrap: STEP_WRAP else: STEP_NUANCE))),
+    help =
+      if is_wrap: "indent the line four spaces past where the text of its sentence starts"
+      else: "indent the nuance two spaces past where the text of its parent starts",
+    column = column,
+    span = span,
+  )
+
+
+func reportRunOn(c: Comment; given: openArray[string]; summary: int): Report =
+  ## Report summary of doc whose sentence runs on at its own step.
+  let (column, span) = c.lines[summary].placedText(given)
+  initReport(
+    "",
+    c.lines[summary].line + 1,
+    Rule.SummaryDoc,
+    "Summary line of doc ends its sentence, or wraps four spaces deeper; got `" &
+        c.lines[summary].text & "`.",
+    help = "end the sentence of the summary line, or wrap it four spaces deeper",
+    column = column,
+    span = span,
+  )
+
+
 func outline(c: Comment; given: openArray[string]): Outline =
   ## Read each line of comment off its step, summary of doc that is not one line, and step each
   ##     line takes once fixed; place of each finding reads lines as given.
   let
     n = c.lines.len
     stepless = c.lines.isStepless
-    stepped = toSeq(0 ..< n).filterIt(not stepless[it])
-    marker = '#'.repeat(c.lines[0].width)
+    stepped = toSeq(0..<n).filterIt(not stepless[it])
   result.steps = c.lines.mapIt(it.step)
   if stepped.len == 0: return
   if c.kind == KindComment.Plain and c.lines[stepped[0]].step mod 2 == 0: return  # commented code
-  let summary = stepped[0]
+  let
+    summary = stepped[0]
+    is_doc = c.kind != KindComment.Plain
   var
     is_first_paragraph = true
-    is_run_on = false
+    run_on = -1  # Finding of summary that runs on at its own step, once found.
     previous = -1  # Last line above that holds step.
-    heads = toSeq(0 ..< n)  # Line opening sentence of each line.
-  for i in 0 ..< n:
+    heads = toSeq(0..<n)  # Line opening sentence of each line.
+  for i in 0..<n:
     if i > summary and c.lines[i].text.strip.len == 0: is_first_paragraph = false
     if stepless[i]: continue
 
+    # Place continuation four spaces past text of first line of its sentence; summary that runs on
+    #     at its own step reports so too, and its fix moves continuation.
+    let
+      l = c.lines[i]
+      head = if i > 0 and not stepless[i-1]: heads[i-1] else: -1  # first line of sentence above
+    if head >= 0 and l.isContinuation(c.lines[head], c.lines[i-1]):
+      let start = c.lines[head].step
+      heads[i] = head
+      result.steps[i] = result.steps[head] + STEP_WRAP
+      if l.step != start + STEP_WRAP:
+        result.found.add c.reportStep(given, i, start, is_wrap = true)
+        result.fixable.add true
+      if is_doc and head == summary and l.step == start and run_on < 0:
+        run_on = result.found.len
+        result.found.add c.reportRunOn(given, summary)
+        result.fixable.add true
+      previous = i
+      continue
+
     # Find parent: nearest line above at smaller step that opens its sentence (VI.2).
     var parent = -1
-    for j in countdown(i - 1, 0):
-      if not stepless[j] and heads[j] == j and c.lines[j].step < c.lines[i].step:
+    for j in countdown(i-1, 0):
+      if not stepless[j] and heads[j] == j and c.lines[j].step < l.step:
         parent = j
         break
 
-    # Place continuation of parent's sentence four spaces past parent's text, and nuance two.
+    # Place nuance two spaces past parent's text.
     if parent >= 0:
-      let
-        start = c.lines[parent].step
-        above = c.lines[i - 1].text
-        is_wrap = heads[i - 1] == parent and not above.isSentenceEnd and
-          c.lines[i].text.isContinuation(above, is_wrap_step = c.lines[i].step == start + STEP_WRAP)
-        depth = if is_wrap: STEP_WRAP else: STEP_NUANCE
-      if is_wrap: heads[i] = parent
-      result.steps[i] = result.steps[parent] + depth
-      if c.lines[i].step != start + depth:
-        let
-          spaces = c.lines[i].marker + c.lines[i].width
-          (column, span) = given[c.lines[i].line].placed(spaces, spaces + c.lines[i].step)
-          got = "; got `" & $c.lines[i].step & "` spaces after `" & marker & "`, "
-        result.found.add initReport(
-          "",
-          c.lines[i].line + 1,
-          Rule.OutlineDoc,
-          if is_wrap:
-            "Line that continues sentence indents four spaces past where its sentence's text " &
-              "starts" & got & "sentence's text at `" & $start & "`."
-          else:
-            "Nuance indents two spaces past where its parent's text starts" & got &
-              "parent's text at `" & $start & "`.",
-          expected = some($(start + depth)),
-          help =
-            if is_wrap: "indent the line four spaces past where the text of its sentence starts"
-            else: "indent the nuance two spaces past where the text of its parent starts",
-          column = column,
-          span = span,
-        )
+      let start = c.lines[parent].step
+      result.steps[i] = result.steps[parent] + STEP_NUANCE
+      if l.step != start + STEP_NUANCE:
+        result.found.add c.reportStep(given, i, start, is_wrap = false)
         result.fixable.add true
 
-    # Line at summary step in first paragraph of doc, read or not: second summary, or summary
-    #     run on.
-    elif c.kind != KindComment.Plain and i > summary and is_first_paragraph:
+    # Line at summary step in first paragraph of doc, read or not: second summary, or summary run
+    #     on, which hand alone ends.
+    elif is_doc and i > summary and is_first_paragraph:
       if c.lines[previous].text.isSentenceEnd:
         result.steps[i] = result.steps[summary] + STEP_NUANCE
-        let (column, span) = c.lines[i].placedText(given)
+        let (column, span) = l.placedText(given)
         result.found.add initReport(
           "",
-          c.lines[i].line + 1,
+          l.line + 1,
           Rule.SummaryDoc,
-          "Doc holds one summary line, so next claim indents two spaces; got `" &
-            c.lines[i].text & "`.",
+          "Doc holds one summary line, so next claim indents two spaces; got `" & l.text & "`.",
           help = "indent the next claim two spaces deeper than the summary line",
           column = column,
           span = span,
         )
         result.fixable.add true
-      elif not is_run_on:
-        is_run_on = true
-        let (column, span) = c.lines[summary].placedText(given)
-        result.found.add initReport(
-          "",
-          c.lines[summary].line + 1,
-          Rule.SummaryDoc,
-          "Summary line of doc ends its sentence, or wraps four spaces deeper; got `" &
-            c.lines[summary].text & "`.",
-          help = "end the sentence of the summary line, or wrap it four spaces deeper",
-          column = column,
-          span = span,
-        )
+      elif run_on < 0:
+        run_on = result.found.len
+        result.found.add c.reportRunOn(given, summary)
         result.fixable.add false
+      else: result.fixable[run_on] = false
     previous = i
 
 
