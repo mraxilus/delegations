@@ -2,7 +2,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, os, sequtils, strutils, unittest]
+import std/[algorithm, os, sequtils, strutils, tempfiles, unittest]
 import ../../../knoller/src/knoller
 import ../../src/[audit, domains, findings, prose_own, provenance, scope]
 import ./fixtures
@@ -386,6 +386,40 @@ suite "Audit":
     let merged = root.git("rev-parse HEAD").strip
     for named in [side, main_side, merged]:
       check findingsPruned(root, @[entry(path, pruned(named))]).len == 0  # record touched
+
+
+  test "Pruned row naming commit shallow clone cannot reach is unread, and never finding":
+    # Case held: clone of 858 commits lacked `4bcc5eecf`, which `Pruned` row of `pga_visualiser`
+    #   names, so true row was finding (#1273). Domain: true and wrong row beyond depth, true and
+    #   wrong row within it, and same rows in whole history.
+    let
+      root = repoTemp()
+      shallow = createTempDir("delegations_", "_shallow")
+      path = DIRECTORY_ALPHA & "/PROVENANCE.md"
+    defer:
+      removeDir(root)
+      removeDir(shallow)
+    root.writeInto(path, textProvenance("x"))
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'docs(alpha): open record'")
+    let opened = root.git("rev-parse HEAD").strip
+    root.writeInto("README.md", "# r\n")
+    discard root.git("add -A")
+    discard root.git("commit -q -m 'docs(curator): add readme'")
+    let elsewhere = root.git("rev-parse HEAD").strip
+    root.writeInto(path, textProvenance("y"))
+    discard root.git("commit -q -am 'docs(alpha): change stamp'")
+    let edited = root.git("rev-parse HEAD").strip
+    root.writeInto("README.md", "# s\n")
+    discard root.git("commit -q -am 'docs(curator): change readme'")
+    let latest = root.git("rev-parse HEAD").strip
+    discard shallow.git("clone -q --depth 2 file://" & root & " .")
+    for named in [opened, elsewhere]:
+      check findingsPruned(shallow, @[entry(path, pruned(named))]).len == 0  # beyond depth
+    check findingsPruned(shallow, @[entry(path, pruned(edited))]).len == 0  # within depth, touched
+    check findingsPruned(shallow, @[entry(path, pruned(latest))]).len == 1  # within depth, beside
+    check findingsPruned(root, @[entry(path, pruned(opened))]).len == 0  # whole history
+    check findingsPruned(root, @[entry(path, pruned(elsewhere))]).len == 1  # whole history
 
 
   test "Pruned row reaches each prune that row of base reaches":
