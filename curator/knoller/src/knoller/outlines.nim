@@ -26,8 +26,10 @@
 ##   Where comments keep their own language, caller says so (`should_read_sentences` false), and
 ##       indent alone decides, as Architect ruled (`D3 a` of #1235): line four spaces past text of
 ##       first line of sentence continues it, and line two past is nuance.
-##     Knoller reads no end, capital or summary there, and learns no grammar of any language;
-##         caller holds list of such files, as it holds mode of articles (`chain.nim`).
+##     Knoller reads no end or capital there, and learns no grammar of any language; caller
+##         holds list of such files, as it holds mode of articles (`chain.nim`).
+##     Doc there holds one summary line still (VI.1), so line at step of summary in first
+##         paragraph is reported; indent alone tells no nuance from continuation, so hand places it.
 ##   Line holds no step where it is table row (`|`), diagram, or code between fences of three
 ##       backticks; blank line holds none. Diagram stands one item each side of each arrow `->`,
 ##       outside backticks (`isDiagram`), so arrow that prose quotes or writes marks none. Other
@@ -385,8 +387,8 @@ func reportRunOn(c: Comment, given: openArray[string], summary: int): Report =
 func outline(c: Comment, given: openArray[string], should_read_sentences: bool): Outline =
   ## Read each line of comment off its step, summary of doc that is not one line, and step each
   ##     line takes once fixed; place of each finding reads lines as given.
-  ##   Summary is read only where sentences are (`should_read_sentences`), since its rule reads
-  ##       end of sentence (VI.1).
+  ##   End of summary is read only where sentences are (`should_read_sentences`), since its rule
+  ##       reads end of sentence (VI.1); elsewhere line at its step is reported for hand alone.
   let
     n = c.lines.len
     stepless = c.lines.isStepless
@@ -396,7 +398,7 @@ func outline(c: Comment, given: openArray[string], should_read_sentences: bool):
   if c.kind == KindComment.Plain and c.lines[stepped[0]].step mod 2 == 0: return  # commented code
   let
     summary = stepped[0]
-    has_summary = c.kind != KindComment.Plain and should_read_sentences
+    has_summary = c.kind != KindComment.Plain
   var
     is_first_paragraph = true
     run_on = -1  # Finding of summary that runs on at its own step, once found.
@@ -441,9 +443,23 @@ func outline(c: Comment, given: openArray[string], should_read_sentences: bool):
         result.fixable.add true
 
     # Line at summary step in first paragraph of doc, read or not: second summary, or summary run
-    #     on, which hand alone ends.
+    #     on, which hand alone ends; where indent alone decides, hand alone tells which.
     elif has_summary and i > summary and is_first_paragraph:
-      if c.lines[previous].text.isSentenceEnd:
+      if not should_read_sentences:
+        let (column, span) = l.placedText(given)
+        result.found.add initReport(
+          "",
+          l.line + 1,
+          Rule.SummaryDoc,
+          "Doc holds one summary line, so next line indents two spaces, or four where it " &
+          "continues; got `" & l.text & "`.",
+          help = "indent the line two spaces deeper than the summary line, or four where it " &
+          "continues its sentence",
+          column = column,
+          span = span,
+        )
+        result.fixable.add false
+      elif c.lines[previous].text.isSentenceEnd:
         result.steps[i] = result.steps[summary] + STEP_NUANCE
         let (column, span) = l.placedText(given)
         result.found.add initReport(
@@ -531,7 +547,7 @@ func outlines(
 ): tuple[found: seq[Report], fixable: seq[bool], lines: seq[string]] =
   ## Read every finding of outline and summary in source, whether fix clears each, and lines
   ##     fix writes: each comment moved where no line of it widens past `LINE_MAX`.
-  ##   Summary of doc and of generated doc is read only where sentences are
+  ##   End of summary of doc, and summary of generated doc, are read only where sentences are
   ##       (`should_read_sentences`).
   result.lines = source.split('\n')
   let given = result.lines
@@ -578,7 +594,7 @@ func checkOutlines*(path, source: string; should_read_sentences = true): seq[Rep
   ## Report each line off its step (VI.2), and each summary of doc that is not one line whose
   ##     sentence ends in period (VI.1).
   ##   Where comments keep their own language, caller passes `should_read_sentences = false`:
-  ##       indent alone then tells continuation from nuance, and no summary is read.
+  ##       indent alone then tells continuation from nuance, and no end of summary is read.
   ##   Static pass of `curator/audit` calls it too, for summary alone (`prose.nim` there, `D1 a`
   ##       on #443).
   for report in source.outlines(should_read_sentences).found:
