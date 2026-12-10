@@ -249,7 +249,8 @@ suite "Outlines":
     #       `wrapping.nim` (`SEPARATOR`), each among 199 such lines of knoller that critic of
     #       #1235 counted.
     #   Domain: doc and `#` comment, line below continuation, summary that runs on, trailing doc,
-    #       `:`, backtick, and capital, bullet and sentence end, which keep line at its step.
+    #       `:`, backtick, and capital, bullet and sentence end, which keep line at its step, and
+    #       line shallower than first line of its sentence, which continues none.
     check checkOutlines("a.nim", COMMENTS).mapIt((it.line, it.brief)) == @[
       (5, continuation(3, 3, 7).replace("after `#`", "after `##`")),
     ]  # line 70 of `articles.nim`
@@ -278,6 +279,7 @@ suite "Outlines":
       "# Fit one thing.\n# other thing.\n",  # sentence end opens claim; claim check cuts it
       "# Fit options:\n# - one,\n# - two.\n",  # bullet opens claim
       "# Fit in two steps:\n# `first`, then rest.\n",  # claim may open after `:`
+      "# Fit.\n#   Nuance that runs\n# on at shallower step.\n",  # shallower than its sentence
     ]:
       checkpoint kept
       check kept.isSettled
