@@ -2306,8 +2306,10 @@ than the other, and run no further in plan.
 How far a pair winds on itself is its writhe (`vector.writhe`), read from shoulder to shoulder
 through the join of the lead. A hoop round a straight line winds, and a line in one plane winds
 nowhere. How far a pair runs in plan is in lengths of the straight line between its shoulders
-(`vector.runInPlan`). Verified by `test_read.nim`, suite "Internal: How far one connection winds
-and runs", over 1000 seeded polylines for each law.
+(`vector.runInPlan`). Where its two shoulders stand within tolerance of one point in plan, a pair
+has no run there, and no swan is read as drawn. The shoulder girdles of two dancers collide, so
+their two shoulders are not expected to stand so. Verified by `test_read.nim`, suite "Internal: How
+far one connection winds and runs", over 1000 seeded polylines for each law.
 
 **Left to itself, the planner hands the hoop to the other pair at each half turn.** At the wind of
 C01 and D01, its last half turn gives the hoop to the left pair of the lead in both chains. That is
@@ -3381,6 +3383,9 @@ reddens a law.
   2.4.0, on 2026-12-10, and each asked all 534 jobs.
   With two sweeps planned, it took 24 min 8 s on a 2.8 GHz Xeon on 2026-10-20, and 90 min 9 s of
   user time.
+- `tools/build.nim record` of the metres of the simulation, as above: 29 min 1 s, and 110 min 10 s
+  of user time. That run was on a 2.1 GHz Xeon with Nim 2.4.0, on 2026-12-10, and asked all 534
+  jobs. Static checks of `koch` ran beside it for about its first 3 minutes.
 - `design/record`, rig and modelled alone, with each still planned by the plain cost: 6.3 h on
   four cores on 2026-10-03 (Kept answers).
 - `tools/build.nim verdicts`, with its readings kept: 2.8 s to 3.9 s after a change to words,
@@ -3398,13 +3403,13 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
 - VI.1: some declarations in `simulation/verdicts.nim` carry no doc. Cost: a reader opens the body.
 - X.2: many routines of several lines stand one blank line apart, where X.2 asks two. No check
   counts those blank lines.
-- IV.5: `==` is poisoned on three types alone. They are the angles of the drawing (`Degrees`), the
-  angles of the simulation (`Radians`), and the winds of both (`Turns`). The lengths of the drawing
-  and the metres of the simulation are plain `float`. The radians of `headingAt` and `hidesAt` in
-  `route.nim`, and the phase that `rigid.isLeavingCrown` reads, are plain `float` too, since they
-  never leave their functions. So is the degree key of `relative` that `onQuarter` reads, to 1e-6 of
-  a quarter, a bound of its own. Cost: a routine can compare two such computed floats exactly, and
-  no check stops it.
+- IV.5: `==` is poisoned on four types alone: `Degrees`, `Radians`, `Turns` and `Metres`. These
+  are the angles of the drawing and of the simulation, the winds of both, and the lengths of the
+  simulation. The lengths of the drawing and each coordinate of a `Vector` are plain `float`, as are
+  the radians of `headingAt` and `hidesAt` in `route.nim`. Those radians never leave their
+  functions, and nor does the phase that `rigid.isLeavingCrown` reads, which is plain `float` too.
+  So is the degree key of `relative` that `onQuarter` reads, to 1e-6 of a quarter, a bound of its
+  own. Cost: a routine can compare two such computed floats exactly, and no check stops it.
 - IV.2: some angles of the simulation stay plain `float` (Radians of the simulation):
   - The coordinates of a plan (`plan.Plan`) hold metres and radians in one vector, since the solver
     steps them alike. So do the bounds of `plan.initBounds`, and the angles that `plan.aboutUp`,
@@ -3425,6 +3430,29 @@ Declared unmet, so the Style row above stays true (Article VIII.1):
     edge apart from the types of the module. Cost: it converts degrees and radians by hand.
   - `vector.linkedBy` sums four arcsines into a solid angle as plain floats, since the sum never
     leaves the routine. Cost: an angle there can reach a slot of metres, and no check stops it.
+- IV.2: some lengths of the simulation stay plain `float` (Metres of the simulation):
+  - A `Vector` holds three plain floats, for a point or a direction. So `distance`, `norm`,
+    `closest`, `axisNear` and `axisGap` of `vector` give plain numbers. The point of a body in plan
+    (`body.Stance.centre`) is plain too. Each coordinate of a point would take the type, so each
+    formula of `vector` would cross a conversion. Cost: a length that a vector gives can reach a
+    slot of another unit before a caller converts it, and no check stops it.
+  - The distance apart and the four depths of a grip are coordinates of a plan (`plan.Plan`), and
+    stay plain as each coordinate does. So do the bounds of `plan.initBounds`. A length takes
+    `Metres` where it leaves the plan (`plan.placeArm`, `plan.placings`, `rigid.steer`,
+    `walk.follow`). Cost: as for an angle of a plan.
+  - A square of a length is no length. So the planner squares each length of its cost as a plain
+    float (`plan.leaps`, `plan.cramped`, `plan.violation`). The law of cosines of `limb.initCircle`
+    and the inertia of `rigid.inertiaUpper` read their lengths as plain floats too. Cost: a length
+    there can reach a slot of another unit inside the routine, and no check stops it.
+  - The scale of the zero test of a length (`vector.SCALE_BODY`) stays plain, and so do the bounds
+    of vector arithmetic (`LENGTH_LEAST`, `DENOMINATOR_PARALLEL`, `FACE_LEAST`, `read.ON_LINE`).
+    Each bounds a number that a `Vector` gives. Cost: as for a `Vector`.
+  - `read.lyingOn` compares a coordinate of a join with a bound of 0.01 m, as plain floats, since
+    the coordinate is plain.
+  - The drawing keeps its own lengths. `design/rig.nim` writes each length of the rig recording as a
+    plain figure, and the rig viewer reads them so. The laws that read that recording, or a
+    distance that they work out from points, keep their bounds plain, as `test_rigid.LEAP` does.
+    Cost: a length of the recording can reach a slot of an angle, and no check stops it.
 - IV.2: the halves at which the report reads each sweep (`readings.HALVES`) are plain `int`, where
   a count of halves is `HalfTurns`. Cost: a count of quarters in that list reads twice as far, and
   no check stops it.
@@ -3843,6 +3871,74 @@ reading of `over`, `height` and the pull, unmeasured. `design/floors.nim` finds 
 plan went by, which the planner copies from `walk.STYLES` to the last bit.
 
 Some angles stay plain `float`, each with its reason and its cost (Rules deferred).
+
+## Metres of the simulation
+
+**A length of the simulation is `Metres` (Articles IV.2 and IV.5).** `Metres` holds each length
+that `simulation/` keeps. That is each length of the rig (`rig.Rig`), and each gap, radius and
+band of a body (`contact.Touch`, `contact.PartShape`). It is also each radius of a capsule
+(`rigid.Shape`, `plan.Capsule`, `walk.Capsule`) and each depth of a grip (`rigid.Couple.depth`). The
+distance that a couple stand apart is a length (`walk.Walk.apart`, `answers.Way.apart`). So is each
+bound of a style of the planner (`plan.Style.leap`, `room` and `clearance`).
+
+So a length in a slot of an angle or a wind fails at build time, and so does exact `==` on two
+lengths. Its `=~` takes a floor of one metre, as the `=~` of a plain float does (STYLE.md §4).
+Verified by `suites/test_route.nim`, which holds each refusal. It also holds each compare at half
+and at twice the tolerance off its bound.
+
+Each operation that the simulation uses is granted, with its reason in its doc. A length adds to a
+length, and a plain number scales it from the left. A ratio of two lengths is a plain number, as
+the freedom of a grip is. `min`, `max` and `abs` borrow the forms of `float`. Rejected: a second
+order of a product, with the length first. Cost: a product that reads the length first takes the
+number first, as `rig.halfDepth` does, and a swap of two factors gives the same bits.
+
+**A length crosses the engine at two doors.** The engine takes metres of single precision through
+`rigid.asEngine`, and gives them through `rigid.asWorldLength`, beside the doors of an angle. The
+second door has a name of its own, since Nim picks an overload by its argument, and not
+by its result. Each length crosses through them, literals and the depths of a plan included.
+Verified by `test_rigid.nim`, which holds each crossing to one rounding to single precision, at
+`SAMPLES_DOOR` seeded lengths. It also holds that a plain number takes no door to the engine.
+
+**A length read from a vector becomes `Metres` where it leaves into a slot of a length.** A
+`Vector` stays three plain floats (Rules deferred). So `distance`, `norm` and the gap of `closest`
+give plain numbers, and a caller converts each where it keeps a length, as `plan.gap` does. A
+direction times a length (`*` of `vector`) lays the direction out to that length, as each joint of
+an arm lies along its link.
+
+**Each operation keeps the arithmetic that the simulation had as plain float, to the last bit.**
+Each operation is the operation of `float`, through a borrow or a conversion. Verified by
+`suites/test_route.nim`, which holds each operation to the arithmetic of `float` at
+`SAMPLES_LENGTH` seeded pairs. Each sum keeps its operations, but for a product with its two
+factors swapped, which gives the same bits. Verified by the record of this tree, for each path that
+the record runs, on 2026-12-10. It wrote each recording as `802988393` holds it, but the stamps.
+
+Four exact compares of lengths stay, and each says why beside it:
+
+- `rigid.trunkCapsules` reads a spread of exactly nought as one capsule, since a flatness of one
+  gives that spread.
+- `walk.partners` finds the partner of a capsule, which the same formula builds with its side
+  mirrored.
+- `design/floors.nim` finds the style of a plan, which the planner copies from `walk.STYLES` to the
+  last bit.
+- `test_rigid.nim` holds a kept distance to the grid of `walk.stands`, and a twin to its other twin,
+  to the last bit.
+
+`readings.SweepAsk` compares by its key, as `readings.RungAsk` does, and the key spells the
+distance to the last bit. Some lengths stay plain `float`, each with its reason and its cost (Rules
+deferred). Cost: a length written in a message or a recording takes a conversion, as
+`float(way.apart)` does. `answers.nim` writes a length to JSON through a `%` of its own.
+
+**A vector of no length has no direction (Article IV.4).** `vector.unit` gives none under
+`LENGTH_LEAST`, so no caller reads the nought vector as a direction. A caller that guards a length
+first unwraps the direction behind its guard, and a comment beside it names that guard. Each link
+of an arm unwraps on the length that the rig gives it, so a link of no length fails at once. The
+circle of the elbow holds no axis where the wrist meets the shoulder (`limb.Circle.axis`), and
+`limb.posedOn` then hangs the upper arm straight down.
+
+Verified by `suites/test_limb.nim`, which holds `unit` at half and at twice `LENGTH_LEAST`. It also
+holds the circle where the wrist meets the shoulder. Rejected: a plain `unit` beside a checked
+one, which keeps the nought vector in reach of each new caller. Cost: each caller unwraps an
+option, on each step of the engine. That cost in time is unmeasured.
 
 ## Toolchain
 
