@@ -498,9 +498,7 @@ section. No heading text appears twice. No title is underlined, because every re
 
 **A provenance file over `LINES_RECORD`, 5,000, is a finding.** Its remedy is the prune that
 the guide asks for. The ceiling is a backstop, and `LINES_SECTION` is the instrument that reads
-narration. The Architect chose 5,000. At 3,000, the largest record, that of `rga_visualiser`,
-stood exactly at the ceiling, so every addition there had to prune first. At 5,000, that record
-stands two fifths clear.
+narration. The Architect chose 5,000, where the largest record then stood two fifths clear.
 
 - Cost: a long record can grow further before a prune is asked. The section ceiling still
   catches narration inside it.
@@ -517,26 +515,28 @@ narrates, and the length of a section does.
 
 **The header may carry a `Pruned` row that names the commit before the last prune.** The check reads
 the form of that row, 7 to 40 hex digits. Koch reads its existence from `git log` on the file
-itself, under `check-files` and `check`. A shallow clone has no such log, so the `check-files` job
-fetches every commit. Where the branch holds its base, the chain of rows from the row must reach the
-commit that the row of the base names. So it passes each prune of the base (#1208).
+itself, under `check-files` and `check`. A shallow clone leaves unread a row whose commit `HEAD`
+does not reach (#1273). Where the branch holds its base, the chain of rows from the row must reach
+the commit that the row of the base names. So it passes each prune of the base (#1208).
 
+- Koch names each row that a shallow clone leaves unread, and a wrong row passes there. CI fetches
+  every commit, so it reads each row. Rejected: a fetch in the check, which needs the network.
 - Rejected: a bound by ancestry alone. A later edit that keeps the row of the branch passes it,
   and its chain skips each prune of the base.
 - A branch that lacks its base takes no bound. It has lost nothing yet, and the row of the base is
   not in its log. `koch check` judges its merge with the base before each push.
-- Rejected: a split of a long provenance file into files by subsystem. The checker names one
-  `PROVENANCE.md` for each project, and the stamp lives in its header. History is git's, and
-  the row says where.
+- Rejected: a split of a long record by subsystem. The checker names one `PROVENANCE.md` for each
+  project, with the stamp in its header. History is git's, and the row says where.
 - Cost: line forms, and never a Markdown parse. A heading inside an HTML comment counts, and
   front matter is not skipped. No governed provenance file carries either.
-- Cost: one `git show` and two `merge-base` for each step of the chain, and one `merge-base` for
-  HEAD. A commit that a shallow clone lacks passes that bound.
+- Cost: one `git show` and two `merge-base` for each step of the chain, and one for HEAD. A commit
+  that a shallow clone lacks passes that bound.
 - Cost: a branch that prunes lines that its base lacks, and then merges a base that pruned too,
   holds no chain that reaches both prunes. So such a branch makes its prune after the merge.
 - Verified by `suites/test_audit.nim` on a throwaway repository. After the base prunes, a row that
   a merge of the base keeps from its branch is a finding. So is a later edit that keeps that row.
   A row whose chain reaches the row of the base passes, and so does a branch that lacks its base.
+  In a clone of depth 2, a row beyond that depth is unread, and a row within it is read.
 
 **The log of a record follows renames where the plain log misses the row.** A move of a project
 carries its records to a new path, and a `Pruned` row may name a commit from before the move. So
