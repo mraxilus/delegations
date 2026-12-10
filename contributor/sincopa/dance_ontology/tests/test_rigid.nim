@@ -24,13 +24,13 @@ cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on -d:danger $opti
 
 when compileOption("profiler"): import std/nimprof
 
-import std/[atomics, cpuinfo, math, options, os, random, strformat, strutils, tables, typedthreads,
-          unittest]
+import std/[atomics, cpuinfo, importutils, math, options, os, random, strformat, strutils, tables,
+          typedthreads, unittest]
 
 import ../simulation/[answers, body, hold, limb, read, rig, rigid, vector, walk]
 from ../simulation/engine import nil
 from ../simulation/plan import Path, STRIDE
-from ../simulation/rigid {.all.} import edgeWall, inertiaUpper, SLOPE_SEAM
+from ../simulation/rigid {.all.} import edgeWall, inertiaUpper, RAISE, SLOPE_SEAM
 from ../simulation/shoulder import edge, edgeMen, GIVE_EDGE, Polar, SPAN_ADULTS, toPolar
 from ../simulation/walk {.all.} import atSwan, cut
 import ../src/dance_ontology/measure
@@ -63,8 +63,8 @@ const
     ##   Was where that hold left joints freest standing still, back when that was
     ##     how standing was chosen.
     ##   It is now only place to build couple at.
-  CLIMB_READ = 1e-12
-    ## Bound radians wall's edge may read off its climb on wedge: arithmetic alone.
+  CLIMB_READ = Radians(1e-12)
+    ## Bound how far wall's edge may read off its climb on wedge: arithmetic alone.
   FLOOR_CROSSINGS = 48
     ## Set floor of crossings of seam at 270 law at seam reads, so it reads some: in 50 walks of
     ##   left to left above, 96 with wall on step and 109 with its slope, 2026-10-12.  Floor is half
@@ -74,15 +74,16 @@ const
     ##   ways each kept and walked live.  Margin, not 10: recording moves which ways stop.
   GIVE_REST = 0.01  ## Bound metres shoulder may sit off tape at rest, girdle being on spring:
                    ##   measured 6.3 mm, pushed by its own arm resting against torso.
-  HUNDREDTH = PI / 18000.0  ## Set step wall's edge is read at: hundredth of degree, in radians.
+  HUNDREDTH = Radians(PI / 18000.0)  ## Set step wall's edge is read at: hundredth of degree.
   INERTIA_READ = 1e-4  ## Bound share engine's weighing of link may differ from damper's: engine
                       ##   weighs in single precision, and differed by under 1e-7, measured
                       ##   2026-10-11.
-  SAME_SIDE = cos(30.0 * PI / 180.0)  ## Bound cosine between two lines that lie on one side of
-                                     ##   hand: within thirty degrees, where other side is
-                                     ##   near half turn away.
-  SLACK = 3.0 * PI / 180.0  ## Allow slack: engine's limits are solved, not clamped, so joint may
-                           ##   stand this far past its end for one step and come back.
+  SAME_SIDE = cos(toRadians(30'deg))
+    ## Bound cosine between two lines that lie on one side of hand: within thirty degrees.
+    ##   Other side is near half turn away.
+  SLACK = toRadians(3'deg)
+    ## Allow slack: engine's limits are solved, not clamped.
+    ##   So joint may stand this far past its end for one step and come back.
   STEPS_WALKED = 15
     ## Count steps walk law walks to, each count in turn: ten to fourteen steps sum under bound
     ##   each is asked as, 2026-12-08.
@@ -95,6 +96,8 @@ const
   WEDGE_SEAM = 9.5
     ## Hold degrees of meridian wedge before seam at 270 spans, where wall leans on arm inside
     ##   shoulder's edge: cost `rigid.holdSwing` states, to tenth.
+  WINDS_REST = [0'turns, 0.1'turns, 0.25'turns, 0.5'turns, 1'turns, 1.5'turns, -0.5'turns]
+    ## List winds rest flag is read at: rest, quarter and inside it, whole turns, back past rest.
 
 
 type
@@ -107,7 +110,7 @@ type
     deepest: float  ## Hold deepest any link sits in any body, metres; below nought is inside.
     leap: float  ## Hold furthest any point of held arm moves between two moments.
     leap_at: Turns  ## Hold turn where it does.
-    peak: float  ## Hold furthest first connection's arms extend, radians.
+    peak: Radians  ## Hold furthest first connection's arms extend.
     at_end: int  ## Count arm-moments of first connection at their swing's end.
 
   Go = tuple[is_sweep: bool, index: int, is_positive: bool, apart: float]
@@ -192,7 +195,7 @@ proc crossedFrom(apart: float): Crossed {.gcsafe, nimcall.} =
   {.cast(gcsafe).}:
     let
       question = askedSweep("left to left over crown")
-      seam = SPAN_ADULTS.upper * PI / 180.0
+      seam = toRadians(SPAN_ADULTS.upper)
     var
       couple = build(HUMAN, restStance(HUMAN, apart), question.band, question.links)
       before: array[Body, array[Arm, Polar]]
@@ -219,13 +222,14 @@ proc crossedFrom(apart: float): Crossed {.gcsafe, nimcall.} =
           for arm in Arm:
             let
               (was, got) = (before[who][arm], now[who][arm])
-              turned = floorMod(got.φ - was.φ + PI, 2.0 * PI) - PI
+              turned = floorMod(got.φ - was.φ + Radians(PI), Radians(2.0 * PI)) - Radians(PI)
             if was.φ > seam or was.φ + turned <= seam: continue
             inc result.crossings
             let past = got.θ - edge(got.φ).θ
             if was.θ - edge(was.φ).θ <= GIVE_EDGE and past > GIVE_EDGE:
               result.past.add &"{apart:.2f} m, {who} {arm} at {float(at):.2f}: " &
-                  &"{radToDeg(was.φ):.1f} to {radToDeg(got.φ):.1f}, {radToDeg(past):.1f} past"
+                  &"{float(toDegrees(was.φ)):.1f} to {float(toDegrees(got.φ)):.1f}, " &
+                  &"{float(toDegrees(past)):.1f} past"
       if why != Stop.None or isAtLeast(at, question.most): break
       before = now
       couple.turn(Body.Two, STEP, BEATS)
@@ -259,16 +263,16 @@ suite "Internal: Two dancers in rigid body engine":
     var couple = rest()
     for who in Body:
       let yaw = couple.chestStance(who).facing - couple.stance[who].facing
-      check abs(yaw) <= 40.0 * PI / 180.0 + SLACK
+      check abs(yaw) <= toRadians(40'deg) + SLACK
     couple.turn(Body.Two, 0.5'turns, 600)
     for who in Body:
       let yaw = couple.chestStance(who).facing - couple.stance[who].facing
-      check abs(yaw) <= 40.0 * PI / 180.0 + SLACK
+      check abs(yaw) <= toRadians(40'deg) + SLACK
     couple.free()
     var free = build(HUMAN, facing(HUMAN, APART), Band.Torso, @[])
     free.settle()
     for who in Body:
-      check abs(free.chestStance(who).facing - free.stance[who].facing) < 1e-3
+      check abs(free.chestStance(who).facing - free.stance[who].facing) < Radians(1e-3)
     free.free()
 
 
@@ -281,7 +285,7 @@ suite "Internal: Two dancers in rigid body engine":
         let
           arm = pose.arms[k]
           drawn = angleBetween(unit(arm.wrist - arm.elbow), unit(arm.join - arm.wrist))
-        check abs(pose.wrist[k] - drawn) < 0.01
+        check abs(pose.wrist[k] - drawn) < Radians(0.01)
       couple.free()
 
 
@@ -551,37 +555,38 @@ suite "Internal: Two dancers in rigid body engine":
     ##     2026-10-12.
     ##   Read every hundredth of degree of meridian, and either side of seam from `HUNDREDTH`
     ##     down to millionth of it, where shoulder's own edge steps.
-    let seam = SPAN_ADULTS.upper * PI / 180.0
+    let seam = toRadians(SPAN_ADULTS.upper)
     var
-      meridian = 0.0
+      meridian = Radians(0.0)
       first = seam
         ## Track meridian furthest back from seam where wall's edge lies inside shoulder's.
       off, gaps: seq[string]
-    while meridian < 2.0 * PI:
+    while meridian < Radians(2.0 * PI):
       let (wall, shoulder) = (edgeWall(meridian), edge(meridian).θ)
       check wall <= shoulder
       if wall < shoulder:
         first = min(first, meridian)
         let climbed = edgeMen(seam) + SLOPE_SEAM * (seam - meridian)
         if meridian > seam or abs(wall - climbed) > CLIMB_READ:
-          off.add &"{radToDeg(meridian):.2f}"
+          off.add &"{float(toDegrees(meridian)):.2f}"
       elif first < meridian and meridian < seam:
-        gaps.add &"{radToDeg(meridian):.2f}"
-      meridian += HUNDREDTH
+        gaps.add &"{float(toDegrees(meridian)):.2f}"
+      meridian = meridian + HUNDREDTH
     let
-      wide = radToDeg(seam - first)
+      wide = float(toDegrees(seam - first))
       astray = off & gaps
     checkpoint &"Wedge `{wide:.2f}` degrees wide, off its climb at `{off.len}` meridians, and " &
         &"broken at `{gaps.len}`: " & astray[0..<min(astray.len, 12)].join(" ")
     check off.len == 0
     check gaps.len == 0
     check abs(wide - WEDGE_SEAM) <= WEDGE_READ
-    var near = HUNDREDTH
-    while near > HUNDREDTH * 1e-6:
-      let (before, after) = (edgeWall(seam - near), edgeWall(seam + near))
-      checkpoint &"`{radToDeg(near)}` degrees either side: `{radToDeg(before)}` and " &
-          &"`{radToDeg(after)}`; shoulder's `{radToDeg(edge(seam - near).θ)}` before"
-      check abs(before - after) <= SLOPE_SEAM * 2.0 * near
+    var near = float(HUNDREDTH)
+    while near > float(HUNDREDTH) * 1e-6:
+      let (before, after) = (edgeWall(seam - Radians(near)), edgeWall(seam + Radians(near)))
+      checkpoint &"`{float(toDegrees(Radians(near)))}` degrees either side: " &
+          &"`{float(toDegrees(before))}` and `{float(toDegrees(after))}`; shoulder's " &
+          &"`{float(toDegrees(edge(seam - Radians(near)).θ))}` before"
+      check float(abs(before - after)) <= SLOPE_SEAM * 2.0 * near
       near /= 10.0
 
 
@@ -777,7 +782,7 @@ suite "Internal: Two dancers in rigid body engine":
       let
         peak = max(positive.peak, negative.peak)
         at_end = positive.at_end + negative.at_end
-      echo &"    {key}: extension peaks {peak * 180.0 / PI:.1f} degrees, " &
+      echo &"    {key}: extension peaks {float(toDegrees(peak)):.1f} degrees, " &
           &"{at_end} arm-moments at swing's end"
       check at_end == 0
 
@@ -871,7 +876,7 @@ suite "Internal: Couple stand for sweep":
 #[ Arm Motion ]#
 
 const
-  LEAP = radians(STEP) * (HUMAN.shoulder_out + span(HUMAN)) + 0.08
+  LEAP = float(toRadians(STEP)) * (HUMAN.shoulder_out + span(HUMAN)) + 0.08
     ## Bound furthest any point of arm may move between two moments: point carried at
     ##   arm's span from turning axis goes 115 mm in one fiftieth of turn, and
     ##   arm moving on its own at one metre per second while couple turn at
@@ -974,12 +979,12 @@ func leapIn(walk: Walk, links: seq[Link]): tuple[most: float, at: Turns] =
           if distance(joint_before, joint_after) > result.most:
             result = (distance(joint_before, joint_after), walk.moments[j].at)
 
-const SWING_END = HUMAN.range[Dof.Extend].upper - 5.0 * PI / 180.0
+const SWING_END = HUMAN.range[Dof.Extend].upper - toRadians(5'deg)
   ## Mark extension within five degrees of swing's end.
 
-func extension(walk: Walk, links: seq[Link]): tuple[peak: float, at_end: int] =
+func extension(walk: Walk, links: seq[Link]): tuple[peak: Radians, at_end: int] =
   ## Measure furthest first connection's two arms extend, and arm-moments at swing's end.
-  result.peak = -Inf
+  result.peak = Radians(-Inf)
   for moment in walk.moments:
     for k in 0..1:
       let
@@ -1221,7 +1226,7 @@ const
   SLOP = 0.005  ## Allow engine's own linear slop, metres: overlap it never resolves.
   AT_EASE = 0.1  ## Bound strain no dancer feels: two degrees of twenty into ease that is
                 ##   assumed to begin there, under what its own start is known to.
-  DEGREE = PI / 180.0  ## Hold one degree.
+  DEGREE = toRadians(1'deg)  ## Hold one degree.
   JOINED = 0.005  ## Bound metres joined hands may sit apart and still be joined: slop.
   PART = 0.002  ## Bound metres any joint of any arm may be pulled apart: dislocation past this.
 
@@ -1347,12 +1352,13 @@ suite "Internal: Every still stands at ease":
           palm = cross(across, along) * -side(arm)
           finger = unit(hand[1].z - hand[1].a)
           tip = hand[1].z + finger * (handThick(HUMAN) / 2.0)
-          curl = arccos(clamp(dot(finger, along), -1.0, 1.0))
+          curl = Radians(arccos(clamp(dot(finger, along), -1.0, 1.0)))
         echo &"    {who} {arm}: fingertip {distance(pose.wrist, tip) * 1000:.0f} mm from wrist, " &
-            &"{curl * 180.0 / PI:.1f} degrees off hand's line"
+            &"{float(toDegrees(curl)):.1f} degrees off hand's line"
         check abs(distance(pose.wrist, tip) - HUMAN.relaxed) < 0.002
         check abs(curl - HUMAN.curled) < 1.0 * DEGREE
-        check distance(finger, along * cos(HUMAN.curled) + palm * sin(HUMAN.curled)) < DEGREE
+        check distance(finger, along * cos(HUMAN.curled) + palm * sin(HUMAN.curled)) <
+            float(DEGREE)
     couple.free()
 
 
@@ -1375,10 +1381,12 @@ suite "Internal: Every still stands at ease":
           (swings, twist_angle, bend_angle, wrist_angle) = couple.jointsNow(who, arm)
           pose = couple.armPoseNow(who, arm)
           hang = pointCarried(HUMAN, pose) - pose.shoulder
-        echo &"    {who} {arm}: extend {swings.extend * 180.0 / PI:.1f}, across " &
-            &"{swings.across * 180.0 / PI:.1f}, twist {twist_angle * 180.0 / PI:.1f}, bend " &
-            &"{bend_angle * 180.0 / PI:.1f}, wrist {wrist_angle * 180.0 / PI:.1f}, hand " &
-            &"{sqrt(hang.x * hang.x + hang.y * hang.y) * 1000:.0f} mm off plumb"
+        echo &"    {who} {arm}: extend {float(toDegrees(swings.extend)):.1f}, " &
+            &"across {float(toDegrees(swings.across)):.1f}, " &
+            &"twist {float(toDegrees(twist_angle)):.1f}, " &
+            &"bend {float(toDegrees(bend_angle)):.1f}, " &
+            &"wrist {float(toDegrees(wrist_angle)):.1f}, " &
+            &"hand {sqrt(hang.x * hang.x + hang.y * hang.y) * 1000:.0f} mm off plumb"
         check abs(swings.extend) <= 10.0 * DEGREE
         check abs(twist_angle) <= 15.0 * DEGREE
         check bend_angle <= 20.0 * DEGREE
@@ -1415,7 +1423,7 @@ suite "Internal: Every still stands at ease":
             pose = couple.armPoseNow(who, arm)
             hang = pointCarried(HUMAN, pose) - pose.shoulder
           echo &"    wound {float(turns):+.1f} {who} {arm}: " &
-              &"extend {swings.extend * 180.0 / PI:.1f}, " &
+              &"extend {float(toDegrees(swings.extend)):.1f}, " &
               &"hand {sqrt(hang.x * hang.x + hang.y * hang.y) * 1000:.0f} mm off plumb"
           check abs(swings.extend) <= 10.0 * DEGREE
           check sqrt(hang.x * hang.x + hang.y * hang.y) <= 0.2
@@ -1492,6 +1500,31 @@ suite "Internal: Every still stands at ease":
     check turned_away.up == 1.0
     check turned_away.height == 1.0
     turned_away.free()
+
+
+  test "couple rest away as built at every wind, and hands of rest away are risen whole":
+    ## Hold whether couple rest Face-to-back to what `build` was asked (`Couple.is_away`), and
+    ##     `risen` to it.
+    ##   `risen` read that rest as `rest_twist != 0.0` at `rigid.nim:1032` of `935d227cb`: exact
+    ##       compare of float standing for state (issue 1068, simulation row 31).
+    ##   Stance is turned after build, so rest stays where wind is read from, either way round.
+    privateAccess(Couple)  # Flag is private to `rigid`, since only `build` sets it.
+    for is_away in [false, true]:
+      let rest = restStance(HUMAN, 0.44, is_away)
+      var couple = build(
+        HUMAN,
+        rest,
+        Band.Torso,
+        answers.CHAIN,
+        Body.Two,
+        is_away,
+      )
+      for wind in WINDS_REST:
+        couple.stance = turned(rest, Body.Two, wind)
+        check couple.is_away == is_away
+        if is_away: check couple.risen == 1.0  # Exact: whole from rest away.
+        else: check couple.risen =~ min(1.0, abs(wind) / RAISE)
+      couple.free()
 
 
   test "facing couple rest their joined hands at mid torso":

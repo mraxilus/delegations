@@ -14,7 +14,8 @@
 import std/[math, options]
 
 import ./[rig, vector]
-from ../src/dance_ontology/measure import `=~`, radians, Turns
+from ../src/dance_ontology/measure import `+`, `-`, `/`, `=~`, cos, floorMod, Radians, sin,
+  toRadians, Turns
 
 
 type
@@ -28,7 +29,7 @@ type
 
   Stance* = object  ## Define where one body stands and which way it is turned.
     centre*: tuple[x, y: float]  ## Hold plan position of its axis, metres.
-    facing*: float  ## Hold radians anticlockwise from x axis, laps and all.
+    facing*: Radians  ## Hold angle anticlockwise from x axis, laps and all.
 
   Axes* = object  ## Define body's own directions, in world terms.
     origin*: Vector  ## Locate axis at floor level.
@@ -38,8 +39,8 @@ type
 func facing*(rig: Rig, apart: float): array[Body, Stance] =
   ## Stand two face to face, `apart` metres axis to axis: One at
   ##   origin facing +y, Two along +y facing back.
-  [Stance(centre: (0.0, 0.0), facing: PI / 2.0),
-   Stance(centre: (0.0, apart), facing: -PI / 2.0)]
+  [Stance(centre: (0.0, 0.0), facing: Radians(PI / 2.0)),
+   Stance(centre: (0.0, apart), facing: Radians(-PI / 2.0))]
 
 func toAxes*(stance: Stance): Axes =
   ## Get body's own right and forward, in world.
@@ -67,15 +68,15 @@ func shoulder*(rig: Rig, stance: Stance, arm: Arm): Vector =
   ## Locate joint's centre in world.
   toWorld(stance.toAxes, (side(arm) * rig.shoulder_out, 0.0, rig.shoulder_up))
 
-func twist*(stance: array[Body, Stance]): float =
-  ## Measure how far Two has turned relative to One, radians, from face-to-face.
-  stance[Body.Two].facing - stance[Body.One].facing + PI
+func twist*(stance: array[Body, Stance]): Radians =
+  ## Measure how far Two has turned relative to One, from face-to-face.
+  stance[Body.Two].facing - stance[Body.One].facing + Radians(PI)
 
 func turned*(stance: array[Body, Stance], who: Body, turns: Turns): array[Body, Stance] =
   ## Give stances with one body turned on its spot by `turns` whole turns,
   ##   anticlockwise seen from above.
   result = stance
-  result[who].facing = result[who].facing + radians(turns)
+  result[who].facing = result[who].facing + toRadians(turns)
 
 func quartersTo*(stance: array[Body, Stance], who: Body): Option[int] =
   ## Tell where this body sees other, in whole quarter turns clockwise from its own
@@ -85,8 +86,8 @@ func quartersTo*(stance: array[Body, Stance], who: Body): Option[int] =
   let
     here = stance[who]
     there = stance[if who==Body.One: Body.Two else: Body.One]
-    bearing = arctan2(there.centre.y - here.centre.y, there.centre.x - here.centre.x)
-    quarters = floorMod(here.facing - bearing, 2.0 * PI) / (PI / 2.0)
+    bearing = Radians(arctan2(there.centre.y - here.centre.y, there.centre.x - here.centre.x))
+    quarters = floorMod(here.facing - bearing, Radians(2.0 * PI)) / Radians(PI / 2.0)
   if quarters =~ round(quarters): some(int(round(quarters)) mod 4)
   else: none(int)
 

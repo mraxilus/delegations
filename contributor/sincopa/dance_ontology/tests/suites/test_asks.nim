@@ -35,7 +35,7 @@ const
   PLACE_RIG = 1.0 / 10.0^PLACE
     ## Hold place rig's recording rounds every figure to, metres and turns alike
     ##   (`design/rig.PLACE`).
-  LEAP_RIG = radians(STEP) * (HUMAN.shoulder_out + span(HUMAN)) + 0.08
+  LEAP_RIG = float(toRadians(STEP)) * (HUMAN.shoulder_out + span(HUMAN)) + 0.08
     ## Bound furthest any joint of joined hand's arm, or any join, may move between two moments of
     ##   rig sweep: bound each walk is held to (`test_rigid.LEAP`), 195 mm on true-size hand.
   FLOOR_AWAY_RIG = 106
@@ -126,8 +126,8 @@ func arranged(stance: array[Body, Stance]): tuple[axis, facing: float] =
   let
     (one, two) = (stance[Body.One], stance[Body.Two])
     bearing = page(arctan2(two.centre.y - one.centre.y, two.centre.x - one.centre.x))
-  (floorMod(bearing - page(one.facing), 360.0),
-   floorMod(page(two.facing) - page(one.facing), 360.0))
+  (floorMod(bearing - page(float(one.facing)), 360.0),
+   floorMod(page(float(two.facing)) - page(float(one.facing)), 360.0))
 
 func apart(a, b: float): float =
   ## Measure how far two bearings in degrees are apart, round either way.

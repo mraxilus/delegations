@@ -26,7 +26,8 @@
 import std/math
 
 import ./[body, rig, vector]
-from ../src/dance_ontology/measure import isNought
+from ../src/dance_ontology/measure import `'deg`, `+`, `-`, `/`, `<`, cos, isNought, Radians, sin,
+  toRadians
 
 
 type
@@ -34,9 +35,9 @@ type
     shoulder*, elbow*, wrist*, join*: Vector
       ## Locate shoulder, elbow, wrist, and join: where hand meets partner's.
 
-  Joints* = object  ## Define what each joint reads, radians, in body's own terms.
-    extend*, across*, elevation*: float  ## Hold upper arm's reading: behind, across, up.
-    twist*, bend*, wrist*: float
+  Joints* = object  ## Define what each joint reads, in body's own terms.
+    extend*, across*, elevation*: Radians  ## Hold upper arm's reading: behind, across, up.
+    twist*, bend*, wrist*: Radians
 
   Chain* = object  ## Define what laying out arm to join found.
     pose*: ArmPose
@@ -59,8 +60,8 @@ const
   REST_DOWN = (0.0, 0.0, -1.0)  ## Hold direction of upper arm hanging: swing's rest.
   REST_PLANE = (1.0, 0.0, 0.0)  ## Hold its elbow plane's normal at rest: bending
                                ##   forward, with arm read as right arm.
-  STRAIGHT = 5.0 * PI / 180.0  ## Bound bend below which elbow has no plane, so
-                               ##   no twist is read off it.
+  STRAIGHT = toRadians(5'deg)
+    ## Bound bend below which elbow has no plane, so no twist is read off it.
 
 
 func shoulderLocal*(rig: Rig): Vector = (rig.shoulder_out, 0.0, rig.shoulder_up)
@@ -117,7 +118,7 @@ func posedOn*(
   )
 
 func posed*(
-  rig: Rig; shoulder_point, join_point, hand_direction: Vector; depth, swivel: float
+  rig: Rig; shoulder_point, join_point, hand_direction: Vector; depth: float; swivel: Radians
 ): Chain =
   ## Lay arm from shoulder `shoulder_point` to join `join_point` with hand pointing along
   ##   unit `hand_direction`, holding `depth` past wrist, and elbow at `swivel` round its
@@ -135,7 +136,7 @@ func posed*(
 
 
 func placed*(
-  rig: Rig; stance: Stance; arm: Arm; upper_direction: Vector; twist, bend, wrist, roll: float
+  rig: Rig; stance: Stance; arm: Arm; upper_direction: Vector; twist, bend, wrist, roll: Radians
 ): ArmPose =
   ## Build arm from its joints: upper arm along unit `upper_direction` in
   ##   body's mirrored terms, twisted, bent at elbow, hand off
@@ -200,13 +201,13 @@ func swing*(axes: Axes, arm: Arm, pose: ArmPose): Swing =
     hand_direction = unit(join_point - wrist_point)
   result.upper = upper_direction
   result.fore = fore_direction
-  result.joints.extend = arcsin(clamp(-upper_direction.y, -1.0, 1.0))
-  result.joints.across = arcsin(clamp(-upper_direction.x, -1.0, 1.0))
-  result.joints.elevation = arcsin(clamp(upper_direction.z, -1.0, 1.0))
+  result.joints.extend = Radians(arcsin(clamp(-upper_direction.y, -1.0, 1.0)))
+  result.joints.across = Radians(arcsin(clamp(-upper_direction.x, -1.0, 1.0)))
+  result.joints.elevation = Radians(arcsin(clamp(upper_direction.z, -1.0, 1.0)))
   result.joints.bend = angleBetween(upper_direction, fore_direction)
   result.joints.wrist = angleBetween(fore_direction, hand_direction)
 
-func twistShoulder*(arm_swing: Swing): float =
+func twistShoulder*(arm_swing: Swing): Radians =
   ## Get shoulder's twist, read off elbow's plane; nought where
   ##   elbow is too straight to have one.
   if arm_swing.joints.bend > STRAIGHT:
@@ -215,7 +216,7 @@ func twistShoulder*(arm_swing: Swing): float =
       plane = unit(cross(arm_swing.upper, arm_swing.fore))
     signedAngle(rest, plane, arm_swing.upper)
   else:
-    0.0
+    Radians(0.0)
 
 func joints*(axes: Axes, arm: Arm, pose: ArmPose): Joints =
   ## Read every joint off pose, in body's own terms, body's
@@ -229,7 +230,7 @@ func joints*(stance: Stance, arm: Arm, pose: ArmPose): Joints =
   joints(stance.toAxes, arm, pose)
 
 
-func reading*(arm_joints: Joints, dof: Dof): float =
+func reading*(arm_joints: Joints, dof: Dof): Radians =
   ## Get one value of joints that range applies to.
   case dof
   of Dof.Extend: arm_joints.extend
@@ -267,9 +268,9 @@ func room*(rig: Rig, arm_joints: Joints): float =
     let
       joint_range = rig.range[dof]
       value = reading(arm_joints, dof)
-      unit_lower = if joint_range.ease_lower > 0.0: joint_range.ease_lower
+      unit_lower = if joint_range.ease_lower > Radians(0.0): joint_range.ease_lower
                    else: joint_range.ease_upper
-      unit_upper = if joint_range.ease_upper > 0.0: joint_range.ease_upper
+      unit_upper = if joint_range.ease_upper > Radians(0.0): joint_range.ease_upper
                    else: joint_range.ease_lower
     result = min(result, (joint_range.upper - value) / unit_upper)
     if dof != Dof.Wrist:
@@ -283,5 +284,5 @@ func comfort*(rig: Rig, arm_joints: Joints): float =
   for dof in Dof:
     let from_neutral = eased(rig.range[dof], reading(arm_joints, dof))
     result += from_neutral * from_neutral
-  let lift = (arm_joints.elevation + PI / 2.0) / PI
+  let lift = (arm_joints.elevation + Radians(PI / 2.0)) / Radians(PI)
   result += lift * lift
