@@ -647,7 +647,7 @@ func readExchange*(bytes: string): Recorded =
   if at_length == 0:
     let close = bytes.find('\n')
     return refuse("Exchange should open with `" & LINE_FORMAT_EXCHANGE.toEcho & "`; got `" &
-        bytes[0 .. (if close < 0: bytes.high else: close)].toEcho & "`.")
+        bytes[0..(if close<0: bytes.high else: close)].toEcho & "`.")
   let
     at_checksum = at_length + AT_CHECKSUM - AT_LENGTH
     at_message = at_length + AT_MESSAGE - AT_LENGTH

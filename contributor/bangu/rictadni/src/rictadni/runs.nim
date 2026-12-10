@@ -45,7 +45,7 @@ func positions*[T](items, run: openArray[T]): seq[int] =
   ## List every index where `run` stands in `items` unbroken and in order; none for empty `run`.
   if run.len == 0: return
   for start in 0 .. items.len - run.len:
-    if (0 ..< run.len).allIt(items[start + it] == run[it]): result.add start
+    if (0..<run.len).allIt(items[start+it] == run[it]): result.add start
 
 
 func isChanged(held: openArray[TanruUnit], start, stop: int): bool =
@@ -65,11 +65,11 @@ func isChanged(held: openArray[TanruUnit], start, stop: int): bool =
 
   # Close each group run opens with `ke'e` right after run; group run leaves open changes it.
   var open = 0
-  for i in start ..< stop:
+  for i in start..<stop:
     if held[i].isSelmaho(Selmaho.Ke): inc open
     elif held[i].isSelmaho(Selmaho.Kehe) and open > 0: dec open
   var finish = stop
-  for _ in 1 .. open:
+  for _ in 1..open:
     if finish == held.len: break
     if not held[finish].isSelmaho(Selmaho.Kehe): return true
     inc finish

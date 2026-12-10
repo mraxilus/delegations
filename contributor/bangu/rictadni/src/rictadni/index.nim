@@ -107,7 +107,7 @@ func readIndex*(text: string): Loaded =
     return Loaded(is_loaded: false, line: 1, problem: "Header should read `" & HEADER_INDEX &
         "`; got `" & (if lines.len > 0: lines[0] else: "") & "`.")
   var index: Index
-  for n in 1 ..< lines.len:
+  for n in 1..<lines.len:
     let line = lines[n]
     if line.len == 0 and n == lines.high: break
     let fields = line.split('\t')

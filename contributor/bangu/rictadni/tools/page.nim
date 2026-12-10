@@ -103,7 +103,7 @@ func fontFacesAsked(shell: string): seq[string] =
   while at >= 0:
     let close = shell.find('@', at + TOKEN_EMBED.len)
     if close < 0: break
-    let name = shell[at + TOKEN_EMBED.len ..< close]
+    let name = shell[at+TOKEN_EMBED.len..<close]
     if name.len > 0 and '<' notin name and name notin result: result.add name
     at = shell.find(TOKEN_EMBED, close + 1)
 
@@ -128,7 +128,7 @@ proc fontFaces(shell: string): Table[string, string] =
   if paths.len != names.len:
     raise newException(OSError, "`koch fetch-assets` should name one path for each of " &
         $names.len & " font faces; got " & $paths.len & ".")
-  for k in 0 ..< names.len: result[names[k]] = readFile(paths[k])
+  for k in 0..<names.len: result[names[k]] = readFile(paths[k])
 
 
 func filledTokens(shell, script: string): string =
@@ -209,8 +209,8 @@ proc toFile(source: string): string =
     marker = source.find(";base64,", opening)
   if opening < 0 or marker < 0: return ""
   let
-    subtype = source[opening + "data:font/".len ..< marker]
-    payload = source[marker + ";base64,".len ..< source.find({'"', '\'', ')'}, marker)]
+    subtype = source[opening+"data:font/".len..<marker]
+    payload = source[marker+";base64,".len..<source.find({'"', '\'', ')'}, marker)]
     bytes = payload.decode
     file = DIRECTORY_FILES / bytes.digestText & "." & subtype
   writeFile(DIRECTORY_FONT_FACES / file, bytes)
@@ -239,7 +239,7 @@ proc passesSuite(chromium, page: string): bool =
   for mode in MODES_SUITE:
     let
       body = "<body data-mode=\"" & mode & "\">"
-      hosted = SKELETON_HOSTED[0].replace("<body>", body) & page[0 ..< at] &
+      hosted = SKELETON_HOSTED[0].replace("<body>", body) & page[0..<at] &
           suite & page[at .. ^1] & SKELETON_HOSTED[1]
       run = chromium.runPage(hosted, DIRECTORY_DRIVE)
     for line in run.lines: echo line
@@ -274,7 +274,7 @@ proc runDrive(): int =
     let file = rule["source"].getStr.toFile
     if file.len == 0:
       stderr.writeLine "Font face of page should be inlined as `data:` source of font; got `" &
-          rule["source"].getStr[0 ..< min(60, rule["source"].getStr.len)] & "`."
+          rule["source"].getStr[0..<min(60, rule["source"].getStr.len)] & "`."
       return 1
     declared.add %*{"family": rule["family"], "weight": rule["weight"], "range": rule["range"],
         "file": file}

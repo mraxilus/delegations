@@ -278,7 +278,7 @@ proc textRandom(count: int): string =
 
 proc textSpaced(count: int): string =
   ## Draw text of `count` words, one to five spaces apart, with spaces at either end sometimes.
-  for n in 0 ..< count:
+  for n in 0..<count:
     if n > 0 or rand(3) == 0: result.add repeat(' ', rand(1..5))
     for _ in 1..rand(1..20): result.add CHARACTERS_TEXT.sample
   if rand(3) == 0: result.add repeat(' ', rand(1..5))

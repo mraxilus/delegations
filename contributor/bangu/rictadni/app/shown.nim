@@ -66,7 +66,7 @@ func spanObject*(answer: string): string =
   ## Cut answer to its span from first `{` to last `}`, since model may wrap object in words;
   ##   whole answer where none opens, so reader names what came.
   let start = answer.find('{')
-  if start < 0: answer else: answer[start .. max(start, answer.rfind('}'))]
+  if start < 0: answer else: answer[start..max(start, answer.rfind('}'))]
 
 
 func toShownAnswer*(text, answer, model: string): Shown =

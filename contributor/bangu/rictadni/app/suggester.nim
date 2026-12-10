@@ -271,7 +271,7 @@ func readCommand(arguments: openArray[string]): Commanded =
     if command.port_served.isNone and (flag == FLAG_SERVE or flag.startsWith(FLAG_SERVE & ":")):
       let port =
         if flag == FLAG_SERVE: PORT_SERVED_DEFAULT
-        else: (try: flag[FLAG_SERVE.len + 1 .. ^1].parseInt except ValueError: -1)
+        else: (try: flag[FLAG_SERVE.len+1 .. ^1].parseInt except ValueError: -1)
       if port < 1 or port > 65_535:
         return Commanded(is_read: false, problem: "Port of `--serve` should be in 1..65535; got `" &
             flag.toPrintable(RUNES_SHOWN) & "`.")

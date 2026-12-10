@@ -100,10 +100,10 @@ func joinStrings(value: string): string =
     var last = k + 1
     while last < value.len and last - k <= 6 and value[last] in HexDigits: inc last
     if last == k + 1:  # `\` before character that stands for itself.
-      result.add value[k + 1]
+      result.add value[k+1]
       k += 2
       continue
-    result.add Rune(fromHex[int](value[k + 1 ..< last])).toUTF8
+    result.add Rune(fromHex[int](value[k+1..<last])).toUTF8
     k = (if last < value.len and value[last] == ' ': last + 1 else: last)
 
 

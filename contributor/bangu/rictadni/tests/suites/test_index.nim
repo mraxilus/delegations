@@ -400,7 +400,7 @@ suite "Internal: Index":
     var pool = newSeqOfCap[tuple[index: Index, name: string, tag: Tag]](SAMPLES)
     for _ in 1..SAMPLES:
       var index: Index
-      for n in 0 ..< rand(2..5): index.addTags($n, [shared.sample, shared.sample])
+      for n in 0..<rand(2..5): index.addTags($n, [shared.sample, shared.sample])
       pool.add (index, $rand(0..4), shared.sample)
     var count_shared = 0
     for sample in served(pool):

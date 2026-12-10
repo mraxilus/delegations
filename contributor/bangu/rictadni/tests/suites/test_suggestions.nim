@@ -230,7 +230,7 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
   #  Hold every CCV and CVV rafsi of list: short rafsi 4.11 lets end lujvo, steps 1 and 2.
   RAFSI_FINAL = block:
     var rafsi: seq[string]
-    for i in 0 ..< LIST_GISMU.len:
+    for i in 0..<LIST_GISMU.len:
       for one in Word(i).entry.rafsi:
         if one.form.get in {Form.Ccv, Form.Cvv}: rafsi.add one
     rafsi
@@ -1991,7 +1991,7 @@ suite "Internal: Request":
     check ("Never give more than " & $COUNT_TAGS_MAX & " tags.") in
         PROMPT_SYSTEM  # cap prompt states
     check "You decide how many" in PROMPT_SYSTEM  # cap, never target: model decides
-    let prose = PROMPT_SYSTEM[0 ..< gismu].replace('\n', ' ')  # instructions, lines joined
+    let prose = PROMPT_SYSTEM[0..<gismu].replace('\n', ' ')  # instructions, lines joined
     check ("search by to find this passage again, even one who forgets its title or the " &
         "names in it") in prose  # ruling: each tag person might search by, title forgotten
     check "what the passage is, such as a book, a film or an article" in

@@ -27,13 +27,13 @@ const  #  Locate project, and fix files, packages and names of laws of build.
   SEED_NAMES = 939  ## Hold seed of names of project folder that copy is tried under.
   COUNT_NAMES_SEEDED = 32  ## Hold seeded names tried beside old name and new one.
   LENGTH_NAME_MAX = 16  ## Hold longest seeded name, first letter included.
-  CHARS_NAME = {'a' .. 'z', '0' .. '9', '_'}  ## Hold characters of seeded name past first letter.
+  CHARS_NAME = {'a'..'z', '0'..'9', '_'}  ## Hold characters of seeded name past first letter.
 
 
 proc nameFolder(rng: var Rand): string =
   ## Draw name of project folder of form `[a-z][a-z0-9_]*`, as audit takes it.
-  result.add rng.sample({'a' .. 'z'})
-  for _ in 2 .. rng.rand(1 .. LENGTH_NAME_MAX): result.add rng.sample(CHARS_NAME)
+  result.add rng.sample({'a'..'z'})
+  for _ in 2..rng.rand(1..LENGTH_NAME_MAX): result.add rng.sample(CHARS_NAME)
 
 
 func pathsCopied(directory: string): seq[string] =
@@ -83,7 +83,7 @@ suite "Driver before restore of packages":
       rng = initRand(SEED_NAMES)
       names = @["lojban_tagger", "rictadni"]
       missing: seq[string]
-    for _ in 1 .. COUNT_NAMES_SEEDED: names.add rng.nameFolder
+    for _ in 1..COUNT_NAMES_SEEDED: names.add rng.nameFolder
     let root = getTempDir() / ("rictadni_folders_" & $getCurrentProcessId())
     removeDir(root)
     for name in names:

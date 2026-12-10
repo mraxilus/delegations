@@ -76,7 +76,7 @@ func english*(w: Word): lent EntryGismuEnglish {.inline.} = LIST_GISMU[w.index]
 
 func toTokens*(english: string): seq[string] =
   ## Split English into lowercase tokens of letters; one-letter tokens and function words dropped.
-  for token in english.toLowerAscii.split(AllChars - {'a' .. 'z'}):
+  for token in english.toLowerAscii.split(AllChars - {'a'..'z'}):
     if token.len >= 2 and WORDS_FUNCTION.binarySearch(token) < 0: result.add token
 
 

@@ -41,7 +41,7 @@ const  #  Fix paths, width, letters and notice of lists rendered.
   PATH_GISMU* = "src/rictadni/lists/gismu.nim"  ## Hold module gismu list renders to.
   PATH_LUJVO* = "src/rictadni/lists/lujvo.nim"  ## Hold module lujvo list renders to.
   WIDTH = 100  ## Hold column limit of Article X.1, which rendered lines keep.
-  LETTERS_LOJBAN = {'a' .. 'z', '\''}  ## Hold characters word of kept lujvo line may hold.
+  LETTERS_LOJBAN = {'a'..'z', '\''}  ## Hold characters word of kept lujvo line may hold.
   NOTICE = [
     "Derived from material Logical Language Group placed in public domain; facts of",
     "  derivation stated here as group asks: columns cut to fields of `entries.nim`,",
@@ -58,7 +58,7 @@ const  #  Fix paths, width, letters and notice of lists rendered.
 func field(line: string, first, last: int): string =
   ## Read columns `first` .. `last`, counted from one as `entries.nim` tables them, trimmed.
   if line.len < first: return ""
-  line[first - 1 .. min(last, line.len) - 1].strip
+  line[first-1..min(last, line.len)-1].strip
 
 
 func toEntriesGismu*(text: string): seq[EntryGismuEnglish] =
@@ -133,7 +133,7 @@ func toSegments(text: string): seq[string] =
   var current = ""
   for i, character in text:
     current.add character
-    if character == ' ' and (i == text.high or text[i + 1] != ' '):
+    if character == ' ' and (i == text.high or text[i+1] != ' '):
       result.add current
       current = ""
   if current.len > 0: result.add current
@@ -166,7 +166,7 @@ func toHeader(purpose, source: string, digest: string, extra: openArray[string])
   ## Render header shared by both modules: purpose, origin, digest, notice, extra lines.
   result.add "## " & purpose
   result.add "##   Written by `nim r tools/build.nim lists` from `" & source & "` of Debian"
-  result.add "##   package `lojban-common`, SHA-256 `" & digest[0 .. 31] & "`"
+  result.add "##   package `lojban-common`, SHA-256 `" & digest[0..31] & "`"
   result.add "##   `" & digest[32 .. ^1] & "`; never edit by hand, run verb again."
   for line in extra: result.add "##   " & line
   for line in NOTICE: result.add "##   " & line

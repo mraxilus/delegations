@@ -560,7 +560,7 @@ func problemLineFormat(bytes: string): string =
   ##   break included, as `toEcho` shows it.
   let close = bytes.find('\n')
   "Exchange should open with `rictadni exchange 2\\u{A}`; got `" &
-      bytes[0 .. (if close < 0: bytes.high else: close)].toEcho & "`."
+      bytes[0..(if close<0: bytes.high else: close)].toEcho & "`."
 
 
 func problemFrame(count: int): string =
@@ -853,7 +853,7 @@ func splitsPort(digits: string): seq[string] =
   ##   `C(n-1, 2)` of them for `n` digits.
   for first in 1..<digits.len:
     result.add digits[0..<first] & ":" & digits[first .. ^1]
-    for second in first+1..<digits.len:
+    for second in first + 1 ..< digits.len:
       result.add digits[0..<first] & ":" & digits[first..<second] & ":" & digits[second .. ^1]
 
 
@@ -1470,28 +1470,28 @@ suite "Internal: Exchange":
     if recorded.is_read:
       check recorded.exchange == hop  # message past old line read whole
       check recorded.exchange.toBytes == frameReference(MESSAGE_EXAMPLE)  # written back as new
-    check older[0 ..< line_old.len + 4].readExchange.problem ==
+    check older[0..<line_old.len+4].readExchange.problem ==
         problemFrame(4)  # frame past old line counts from its end
     check (older & "x").readExchange.problem ==
         problemLength(uint32(MESSAGE_EXAMPLE.len), MESSAGE_EXAMPLE.len + 1)  # byte appended
-    let changed = older[0 ..< line_old.len + 4] & toFixedReference(0) &
-        older[line_old.len + 8 .. ^1]
+    let changed = older[0..<line_old.len+4] & toFixedReference(0) &
+        older[line_old.len+8 .. ^1]
     check changed.readExchange.problem == problemChecksum(0,
         checksumReference(MESSAGE_EXAMPLE))  # checksum read past old line
 
     # Review finding F7 of #982: frame past old line held at three points alone; each cut, and
     #   each byte changed, is held now, as for file of new line.
     let at_old = line_old.len  # Byte length of message opens at, past old line.
-    for count in 0 ..< older.len:
+    for count in 0..<older.len:
       let
         named = $count & ": "
         expected =
-          if count < at_old: problemLineFormat(older[0 ..< count])
+          if count < at_old: problemLineFormat(older[0..<count])
           elif count < at_old + 8: problemFrame(count - at_old)
           else: problemLength(older.readFixedReference(at_old), count - at_old - 8)
-      check named & older[0 ..< count].readExchange.problem ==
+      check named & older[0..<count].readExchange.problem ==
           named & expected  # domain: every cut of file of old line, in part it ends in
-    for at in 0 ..< older.len:
+    for at in 0..<older.len:
       let
         named = $at & ": "
         changed = older.flipBit(8 * at)
@@ -1500,7 +1500,7 @@ suite "Internal: Exchange":
           elif at < at_old + 4: problemLength(changed.readFixedReference(at_old),
               older.len - at_old - 8)
           else: problemChecksum(changed.readFixedReference(at_old + 4),
-              checksumReference(changed[at_old + 8 .. ^1]))
+              checksumReference(changed[at_old+8 .. ^1]))
       check named & changed.readExchange.problem ==
           named & expected  # domain: lowest bit of each byte changed, in part holding it
 
