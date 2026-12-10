@@ -1288,6 +1288,85 @@ suite "Marker":
     check count_checked >= 30
 
 
+  test "a line's comet past its anchor keeps screen pace while the lap changes":
+    # **Case as found**, 2026-12-10 at `80298839`: clock reduced travel into `[0, lap)`, so
+    #   head past rail's wrap stood `travel - lap` from anchor and moved at pace less change of
+    #   lap. Page's probe orbited line at 0.25 radians per second: 435 px/s at frame 997, as lap
+    #   shrank 6 px.
+    # Domain: every frame of orbit either way, at six rates, case's own among them, at two rises,
+    #   ahead of anchor and behind it, on every run.
+    #   Rail is straight on screen, so offset from anchor along it is travel, exactly.
+    #   Frame no wrap moves carries head one step along rail; each wrap is skipped.
+    #     Clock's wrap brings head round by lap, so step after it is not compared.
+    #     Shaping wraps travel again where clock reduced it against last lap and new lap leaves
+    #       it outside; `PROVENANCE.md`, Marker pulse, says what head does in that frame.
+    const
+      frames_orbit = 1200  # Drive 19 s of each orbit, about two laps of rail.
+      seconds_frame = 0.016  # Step 60 Hz frame rounded, as page's simulated clock steps.
+      rates_orbit = [-0.2, -0.1, 0.1, 0.2, 0.25, 0.3]  # Radians per second, either way.
+      rises = [0.42, -0.55]
+      count_behind_floor = 5000  # Read half of some 10,000 steps behind anchor, or skips hide case.
+    let step = SPEED_MARKER_PULSE * seconds_frame
+    var count_behind, count_off = 0
+    for rate_orbit in rates_orbit:
+      for rise in rises:
+        var
+          clock: PulseClock
+          offsets_prev: array[RUNS_MARKER_PULSE, Option[float]]
+        for frame in 0..<frames_orbit:
+          let
+            travel = clock.travelAt(0)
+            bearing = 0.9 + rate_orbit * seconds_frame * float(frame)
+            (placement, view_projection, scale) = setUpAt(outToward(bearing, rise), 19.0)
+            shaped = shapedMarkerFor(
+              line,
+              none(Position),
+              scale,
+              placement,
+              view_projection,
+              width_mark,
+              height_mark,
+              travel = some(travel),
+            )
+          var offsets: array[RUNS_MARKER_PULSE, Option[float]]
+          if shaped.isNone:
+            offsets_prev = offsets
+            continue
+          let marker = shaped.get
+          var unmoved = clock
+          unmoved.advance(0, marker, 0.0)
+          clock.advance(0, marker, seconds_frame)
+
+          # Skip shaping's wrap of this frame's travel, and step after clock's wrap.
+          let
+            is_wrapped_shaping = abs(unmoved.travelAt(0) - travel) > 0.5 * marker.lap
+            is_wrapped_clock = abs(clock.travelAt(0) - travel - step) > 0.5 * marker.lap
+          if is_wrapped_shaping:
+            offsets_prev = offsets
+            continue
+
+          # Read signed offset of each run's head from its anchor, and step it took.
+          for run in 0..<marker.count_run_pulse:
+            let spans = (marker.counts_pulse[run] - SEGMENTS_MARKER_CAP) div 2
+            if spans < 2: continue
+            let
+              head = headOfRun(marker, run)
+              trailing = marker.pulses[run][1].towards(marker.pulses[run][2*spans-2], 0.5)
+              anchor = marker.anchors_pulse[run]
+              reach = hypot(head.x - anchor.x, head.y - anchor.y)
+              is_ahead =
+                (head.x - anchor.x) * (head.x - trailing.x) +
+                  (head.y - anchor.y) * (head.y - trailing.y) >= 0.0
+            offsets[run] = some(if is_ahead: reach else: -reach)
+            if offsets_prev[run].isNone: continue
+            if offsets[run].get < 0.0: inc count_behind
+            if abs(offsets[run].get - offsets_prev[run].get - step) > 0.01: inc count_off
+          if is_wrapped_clock: offsets = default(array[RUNS_MARKER_PULSE, Option[float]])
+          offsets_prev = offsets
+    check count_off == 0
+    check count_behind >= count_behind_floor
+
+
   test "a line wears one comet, not one for every piece it is drawn in":
     # Rail is drawn as two halves either side of line's support, and each used to
     #   pulse on its own -- four comets at four unrelated places on one selected line.
