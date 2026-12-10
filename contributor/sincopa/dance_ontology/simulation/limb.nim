@@ -207,15 +207,14 @@ func swing*(axes: Axes, arm: Arm, pose: ArmPose): Swing =
   result.joints.wrist = angleBetween(fore_direction, hand_direction)
 
 func twistShoulder*(arm_swing: Swing): Radians =
-  ## Get shoulder's twist, read off elbow's plane; nought where
-  ##   elbow is too straight to have one.
+  ## Get shoulder's twist, read off elbow's plane.
+  ##   Nought where upper arm and forearm lie on one line, too straight or folded back: no plane.
   if arm_swing.joints.bend > STRAIGHT:
     let
       rest = carried(REST_PLANE, REST_DOWN, arm_swing.upper)
-      plane = unit(cross(arm_swing.upper, arm_swing.fore)).get  # Guarded: bent past `STRAIGHT`.
-    signedAngle(rest, plane, arm_swing.upper)
-  else:
-    Radians(0.0)
+      plane = unit(cross(arm_swing.upper, arm_swing.fore))  # None where arm folds back.
+    if plane.isSome: return signedAngle(rest, plane.get, arm_swing.upper)
+  Radians(0.0)
 
 func joints*(axes: Axes, arm: Arm, pose: ArmPose): Joints =
   ## Read every joint off pose, in body's own terms, body's
