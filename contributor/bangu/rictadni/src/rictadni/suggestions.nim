@@ -132,19 +132,19 @@ import ./lists/gismu
 
 type  #  Define service, settings, reference, passage, reply, and verdict and answer of each ask.
   Service* {.pure.} = enum  ## Define service by wire format, which fixes request and reply.
-    Claude = "claude"  ## Hold messages API of Anthropic.
-    OpenRouter = "openrouter"  ## Hold chat Completions with routing and cache fields of OpenRouter.
-    Chat = "chat"  ## Hold chat Completions with standard fields alone, for any compatible server.
+    Claude = "claude"  ## Mark Messages API of Anthropic.
+    OpenRouter = "openrouter"  ## Mark Chat Completions with routing and cache fields of OpenRouter.
+    Chat = "chat"  ## Mark Chat Completions with standard fields alone, for any compatible server.
 
   Effort* {.pure.} = enum  ## Define how long model thinks before it answers; cost grows with it.
-    Low = "low"  ## Hold least thinking, least cost.
-    Medium = "medium"  ## Hold default of `claude-opus-5-5` itself.
-    High = "high"  ## Hold more thinking than `medium`; default of `claude-sonnet-5-5` itself.
-    Xhigh = "xhigh"  ## Hold more thinking than `high`; default of this tool, as D1 on #1047 ruled.
-    Max = "max"  ## Hold most thinking, most cost.
+    Low = "low"  ## Mark least thinking, least cost.
+    Medium = "medium"  ## Mark default of `claude-opus-5-5` itself.
+    High = "high"  ## Mark more thinking than `medium`; default of `claude-sonnet-5-5` itself.
+    Xhigh = "xhigh"  ## Mark more thinking than `high`; default of this tool, as D1 on #1047 ruled.
+    Max = "max"  ## Mark most thinking, most cost.
 
   Settings* = object  ## Define what one run asks of service.
-    service*: Service  ## Wire format.
+    service*: Service  ## Hold wire format.
     endpoint*: string  ## Hold URL request goes to.
     model*: string  ## Hold model, as service names it.
     effort*: Option[Effort]
@@ -167,7 +167,7 @@ type  #  Define service, settings, reference, passage, reply, and verdict and an
     scheme*: Option[string]  ## Hold scheme, before `:`; `none` where reference holds none.
     authority*: Option[string]  ## Hold authority, after `//`; `none` where reference holds none.
     path*: string  ## Hold path; empty where reference holds none.
-    query*: Option[string]  ## Query, after `?`; `none` where reference holds none.
+    query*: Option[string]  ## Hold query, after `?`; `none` where reference holds none.
     fragment*: Option[string]  ## Hold fragment, after `#`; `none` where reference holds none.
 
   Passage* = object  ## Define text one suggestion is for: text given, or text of page.
@@ -175,8 +175,8 @@ type  #  Define service, settings, reference, passage, reply, and verdict and an
     url*: string
       ## Hold final URL of page text came from: scheme, host, port and path alone (`dropSecrets`),
       ##   repaired as text is; empty for text given.
-    count_bytes*: int  ## Hold bytes of text after repair, before cut.
-    count_repaired*: int  ## Hold ill-formed UTF-8 subparts, each replaced by U+FFFD.
+    count_bytes*: int  ## Count bytes of text after repair, before cut.
+    count_repaired*: int  ## Count ill-formed UTF-8 subparts, each replaced by U+FFFD.
     is_cut*: bool
       ## Tell whether text held more than `BYTES_PASSAGE_MAX`; model reads its start alone.
     is_page_cut*: bool  ## Tell whether page held more than its cap; its rest was never read.
@@ -190,15 +190,15 @@ type  #  Define service, settings, reference, passage, reply, and verdict and an
 
   Failure* {.pure.} = enum  ## Define why reply, or one element of its answer, gives no gismu.
     Network  ## Mark connection, name, proxy, TLS or deadline failed; detail is first line of error.
-    Replay  ## Exchange missing, malformed or holding other request; detail names file.
+    Replay  ## Mark exchange missing, malformed or holding other request; detail names file.
     Page  ## Mark page gives no text: status, type, encoding or charset; detail names it.
     Status  ## Mark service answered error, by status or inside 2xx; detail: status, type, message.
     Declined
       ## Mark model or classifier declined; detail is category and explanation, or refusal text.
-    Truncated  ## Answer stopped at token or context limit; detail is stop reason.
+    Truncated  ## Mark answer stopped at token or context limit; detail is stop reason.
     Malformed
-      ## Reply holds no answer of schema, detail saying what is missing; or element is no object
-      ##   holding string `gismu`, detail being element as JSON.
+      ## Mark reply holding no answer of schema, detail saying what is missing; or element is no
+      ##   object holding string `gismu`, detail being element as JSON.
     Word  ## Mark element is no gismu of list, or is past its cap; detail is word.
     Duplicate  ## Mark element names gismu earlier tag kept; detail is word.
     Long  ## Mark text given as tag holds more than `COUNT_WORDS_MAX` words; detail is count.
@@ -206,10 +206,10 @@ type  #  Define service, settings, reference, passage, reply, and verdict and an
   Verdict* = object
     ## Define verdict on one tag: gismu checked against lists, or why none; one refused alone
     ##   stands for reply, page, exchange or text given failing whole.
-    case is_kept*: bool  ## Tag was checked against lists and kept.
+    case is_kept*: bool  ## Tell whether tag was checked against lists and kept.
     of true:
       tag*: Tag
-        ## Tag kept: one gismu where answer names it, whole tag where text given reads as one;
+        ## Hold tag kept: one gismu where answer names it, whole tag where text given reads as one;
         ##   every word listed, last one gismu.
       gloss*: string
         ## Hold English gloss model gave, made printable; empty where no service was asked.
@@ -224,8 +224,8 @@ type  #  Define service, settings, reference, passage, reply, and verdict and an
         ##   made printable whole when failure is made; empty for word reader reads, and
         ##   other failures.
       is_past_cap*: bool = false
-        ## Hold word held over `BYTES_ELEMENT_MAX` bytes, so reader never read it; set when failure
-        ##   is made, since escapes lengthen detail.
+        ## Tell whether word held over `BYTES_ELEMENT_MAX` bytes, so reader never read it; set when
+        ##   failure is made, since escapes lengthen detail.
 
   Answer* = object
     ## Define outcome of asking for tags: one verdict per tag read, in order, elements past cap
@@ -233,30 +233,29 @@ type  #  Define service, settings, reference, passage, reply, and verdict and an
     verdicts*: seq[Verdict]
       ## Hold one per tag read, in order of answer: gismu kept, or refused naming its position; one
       ##   refused alone, naming none, where reply, page or exchange fails whole.
-    count_cut*: int  ## Hold elements answer held past `COUNT_TAGS_MAX`, never read.
+    count_cut*: int  ## Count elements answer held past `COUNT_TAGS_MAX`, never read.
     model*: string  ## Hold model reply names, made printable; empty where no answer was read.
 
 
 const  #  Fix caps, defaults of each service, and tables that read pages and replies.
   COUNT_TAGS_MAX* = 32
-    ## Hold most tags of answer tool reads, which prompt states as cap, never target: model decides
+    ## Bound tags of answer tool reads, which prompt states as cap, never target: model decides
     ##   how many, most likely search first, and Architect chose 32. Elements past it are counted
     ##   and named, never read: schema of Claude takes no `maxItems`, so reader holds cap.
   COUNT_WORDS_MAX* = 6
-    ## Hold most words text given as tag may hold, else shortcut refuses it as `Long`, named
-    ##   by count;
+    ## Bound words text given as tag may hold, else shortcut refuses it as `Long`, named by count;
     ##   project choice: count follows `readTag`, so cap bounds only listing and printing of
     ##   gismu and report, 2.81 µs at most for 18 words over four runs (measured, PROVENANCE.md,
     ##   Figures; open question there).
   BYTES_ELEMENT_MAX* = 64
-    ## Hold most bytes of one tag of answer, and of text shortcut reads as tag: time of `readTag`
+    ## Bound bytes of one tag of answer, and of text shortcut reads as tag: time of `readTag`
     ##   grows faster than length (figures in PROVENANCE.md, Figures). Cap of bytes caps no words:
     ##   64 bytes hold lujvo of 18, so shortcut counts words too.
-  BYTES_PASSAGE_MAX* = 65_536  ## Hold most bytes of text model reads, i.e. 64 KiB; cut is reported.
+  BYTES_PASSAGE_MAX* = 65_536  ## Bound bytes of text model reads, i.e. 64 KiB; cut is reported.
   BYTES_PAGE_MAX* = 4_194_304
-    ## Hold most bytes of page read, i.e. 4 MiB; rest unread, and reported.
+    ## Bound bytes of page read, i.e. 4 MiB; rest unread, and reported.
   BYTES_REPLY_MAX* = 1_048_576
-    ## Hold most bytes of service reply read, i.e. 1 MiB; more is malformed.
+    ## Bound bytes of service reply read, i.e. 1 MiB; more is malformed.
   EFFORT_DEFAULT* = Effort.Xhigh  ## Hold effort of `claude` and `openrouter` where none is named.
   LUT_ENDPOINT_BY_SERVICE*: array[Service, string] = [
     "https://api.anthropic.com/v1/messages", "https://openrouter.ai/api/v1/chat/completions", "",
@@ -273,10 +272,10 @@ const  #  Fix caps, defaults of each service, and tables that read pages and rep
     ##   Other model asks, since `"default"` on model with none runs requested model alone:
     ##     `https://platform.claude.com/docs/en/api/beta/messages`.
   TOKENS_MAX = 16_000
-    ## Hold most tokens of answer, thinking included; guidance for request without streaming.
+    ## Bound tokens of answer, thinking included; guidance for request without streaming.
   VERSION_ANTHROPIC = "2026-10-21"  ## Hold version of Messages API body is written for.
   BETA_FALLBACK = "server-side-fallback-2026-07-01"  ## Hold beta `fallbacks: "default"` needs.
-  NAME_SCHEMA = "lojban_tags"  ## Name Chat Completions gives schema of answer.
+  NAME_SCHEMA = "lojban_tags"  ## Hold name Chat Completions gives schema of answer.
   ID_SESSION = "rictadni"
     ## Hold session OpenRouter body names: one for every request, so sticky routing sends each to
     ##   endpoint caching system text, which passage would key apart; at most 256 characters.
@@ -285,9 +284,9 @@ const  #  Fix caps, defaults of each service, and tables that read pages and rep
     ## Hold session body named before rename (#946), which replay still takes (`requestsRead`).
     ##   Cost: requests of one account go to one endpoint while it answers, never spread.
     ##     `https://openrouter.ai/docs/guides/best-practices/prompt-caching`.
-  RUNES_SHOWN* = 200  ## Hold most characters of outside text report shows.
+  RUNES_SHOWN* = 200  ## Bound characters of outside text report shows.
   RUNES_ANSWER_SHOWN* = 80
-    ## Hold most characters of malformed answer, or of faulty line of exchange file, report shows.
+    ## Bound characters of malformed answer, or of faulty line of exchange file, report shows.
   ELEMENTS_RAW = ["iframe", "noscript", "script", "style"]
     ## Hold elements whose content is raw text, and no text of page: HTML tokenizer reads no markup
     ##   inside them until own closing element.

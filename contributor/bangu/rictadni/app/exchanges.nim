@@ -207,9 +207,9 @@ type  #  Define credential, exchange file, and outcome of each send and read.
         ## Tell why value is no credential; names variable and position, never value.
 
   Sent* = object  ## Define outcome of sending one request: reply, or why none came.
-    case is_replied*: bool  ## Reply came before deadline.
+    case is_replied*: bool  ## Tell whether reply came before deadline.
     of true:
-      reply*: Reply  ## Reply as read, body cut at its cap.
+      reply*: Reply  ## Hold reply as read, body cut at its cap.
     of false:
       problem*: string
         ## Hold `deadline passed`, URL refused, or first line of error; no credential.
@@ -219,12 +219,12 @@ type  #  Define credential, exchange file, and outcome of each send and read.
     request*: string
       ## Hold `GET <url>` of page, or `POST <endpoint>`, line break, then body of service, so
       ##   exchange replays for its endpoint alone; no credential.
-    reply*: Reply  ## Reply as read.
+    reply*: Reply  ## Hold reply as read.
 
   Recorded* = object  ## Define outcome of reading exchange file.
     case is_read*: bool  ## Tell whether file reads as exchange.
     of true:
-      exchange*: Exchange  ## Exchange file holds.
+      exchange*: Exchange  ## Hold exchange file holds.
     of false:
       problem*: string
         ## Hold part that fails, ending in value refused, made printable; text echoed from file
@@ -233,9 +233,9 @@ type  #  Define credential, exchange file, and outcome of each send and read.
 
 const  #  Fix format of exchange file, its checksum, and rules of each request and reply.
   LINE_FORMAT_EXCHANGE = "rictadni exchange 2\n"
-    ## Format line of exchange file written: format and version, then line break.
+    ## Hold format line of exchange file written: format and version, then line break.
   LINES_FORMAT_READ = [LINE_FORMAT_EXCHANGE, "lojban_tagger exchange 2\n"]
-    ## Format lines reader takes: one written, and one of file written before rename (#946),
+    ## Hold format lines reader takes: one written, and one of file written before rename (#946),
     ##   whose frame past line is same; version 1, text in format of its own, is refused.
   AT_LENGTH = LINE_FORMAT_EXCHANGE.len
     ## Hold byte length of message opens at in file written, past format line.
@@ -266,7 +266,7 @@ const  #  Fix format of exchange file, its checksum, and rules of each request a
     ## Hold opening of credentials each service issues; opening of other service is refused.
   PROBLEM_CONTEXT = "TLS context should exist for https URL; got ``."
     ## Hold problem `send` gives for https URL with no context, whose host it cannot pin.
-  PORT_CURL = "1080"  ## Port curl assumes where proxy string specifies none, as `proxy` gives.
+  PORT_CURL = "1080"  ## Hold port curl assumes where proxy string specifies none, as `proxy` gives.
   RULE_PORT* = "name port of one to five digits from 1 to 65535, or none"
     ## Hold rule each problem of port states, as `isPort` holds it: of proxy here, and of URL
     ##   argument and endpoint `app/suggester.nim` refuses where `isPortFaulty` holds.
@@ -777,14 +777,14 @@ proc send*(
   ##   Deadline finished already sends nothing, since client still connecting would send later.
   ##   Proxy URL sends nothing where any part below fails, problem naming first part failing, in
   ##     this order, and no byte of user part:
-  ##     host, none after `//`, problem echoing nothing;
-  ##     scheme, other than `http` in any case;
-  ##     `@` past authority, which user part holding `/`, `?` or `#` unencoded leaves there,
-  ##       problem echoing nothing;
+  ##     Host, none after `//`, problem echoing nothing;
+  ##     Scheme, other than `http` in any case;
+  ##     Character `@` past authority, which user part holding `/`, `?` or `#` unencoded leaves
+  ##       there, problem echoing nothing;
   ##     Port `std/uri` reads, other than `isPort` takes where port splits from host, problem
   ##       naming port as RFC 3986 section 3.2 splits it (`readPort`), never as joined;
   ##     Authority `isAuthority` refuses, problem naming it past user part;
-  ##     user part, for https URL alone, since client repeats its login inside tunnel, problem
+  ##     User part, for https URL alone, since client repeats its login inside tunnel, problem
   ##       naming host of proxy.
   ##   Client sees scheme of URL and of proxy URL lowercased.
   ##   Client sees host of https URL without one dot closing it, as pin holds it.

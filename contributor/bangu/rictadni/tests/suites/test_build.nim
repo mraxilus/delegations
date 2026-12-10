@@ -23,10 +23,10 @@ const  #  Locate project, and fix files, packages and names of laws of build.
     ## Hold each entry of checkout that driver may read beside nimble file; `dependencies/` is none.
   PATH_NIM = getCurrentCompilerExe()
     ## Hold compiler that builds this suite, which runs driver too.
-  FLOOR_PACKAGES = 6  ## Hold least packages `system` prints: 6 printed on 2026-11-15.
+  FLOOR_PACKAGES = 6  ## Bound from below packages `system` prints: 6 printed on 2026-11-15.
   SEED_NAMES = 939  ## Hold seed of names of project folder that copy is tried under.
-  COUNT_NAMES_SEEDED = 32  ## Hold seeded names tried beside old name and new one.
-  LENGTH_NAME_MAX = 16  ## Hold longest seeded name, first letter included.
+  COUNT_NAMES_SEEDED = 32  ## Count seeded names tried beside old name and new one.
+  LENGTH_NAME_MAX = 16  ## Bound length of seeded name, first letter included.
   CHARS_NAME = {'a' .. 'z', '0' .. '9', '_'}  ## Hold characters of seeded name past first letter.
 
 

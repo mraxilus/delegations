@@ -32,16 +32,16 @@ const  #  Fix modes of run, stub of mode `runtime`, and outcome of mode `served`
       "{\"gismu\": \"purdi\", \"gloss\": \"garden again\"}, " &
       "{\"gismu\": \"samtc\", \"gloss\": \"four\"}, " &
       "{\"gismu\": \"barda\", \"gloss\": \"big `one`\"}]} Done."
-    ## Answer stub gives: two gismu kept, three elements dropped, object wrapped in words.
+    ## Hold answer stub gives: two gismu kept, three elements dropped, object wrapped in words.
   MODEL_STUB = "claude-opus-5-5"  ## Hold model stub names as applied.
   REPORT_SERVED = "Run refused: setting `RICTADNI_SERVICE` is unset."
-    ## Report of run in mode `served`; page shows it as given.
-  CODE_SERVED = 2  ## Exit of run in mode `served`: settings refused.
+    ## Hold report of run in mode `served`; page shows it as given.
+  CODE_SERVED = 2  ## Hold exit of run in mode `served`: settings refused.
 
 
 let  #  Name globals of browser suite reaches.
   WINDOW {.nodecl, importc: "window".}: JsObject  ## Hold window of page.
-  DOCUMENT {.nodecl, importc: "document".}: JsObject  ## Document of page.
+  DOCUMENT {.nodecl, importc: "document".}: JsObject  ## Hold document of page.
 
 
 proc resolved(value: JsObject): JsObject {.importjs: "Promise.resolve(#)".}

@@ -35,28 +35,29 @@ import ../../src/rictadni/lists/gismu
 const  #  Fix sample counts, floors and fixtures of laws of tags.
   SAMPLES = 1000  ## Count random tags laws draw, seeded.
   FLOOR_ROUND = 950
-    ## Hold least samples free of `brodi`, `brodo` and `brodu` before last gismu: 997 read at seed
-    ##   `0`; about one sample in three hundred holds one.
+    ## Bound from below samples free of `brodi`, `brodo` and `brodu` before last gismu: 997 read at
+    ##   seed `0`; about one sample in three hundred holds one.
   FLOOR_LOWEST = 650
-    ## Hold least samples of two gismu or more, free of those, that lowest score law reads: 719 read
-    ##   at seed `0`; three quarters expected.
+    ## Bound from below samples of two gismu or more, free of those, that lowest score law reads:
+    ##   719 read at seed `0`; three quarters expected.
   FLOOR_FINAL_CMAVO = 25
-    ## Hold least CVV and CCV rafsi of cmavo, which could end word, that final law reads: 30
+    ## Bound from below CVV and CCV rafsi of cmavo, which could end word, that final law reads: 30
     ##   of list.
   SAMPLES_CMAVO = 500
     ## Count random tags of one to `COUNT_WORDS_CMAVO_MAX` words, cmavo among them, that second
     ##   round trip law draws, seeded.
   COUNT_WORDS_CMAVO_MAX = 6
-    ## Hold most words of such tag, at which floors below were read.
+    ## Bound words of such tag, at which floors below were read.
     ##   Cost: law reaches no longer tag, though render grows linearly with its words
     ##     (PROVENANCE of `ricysoho`).
     ##   TODO: Widen past six words, and read floors below again.
   FLOOR_ROUND_CMAVO = 450
-    ## Hold least of them free of `brodi`, `brodo` and `brodu` before last word: 473 read at
-    ##   seed `0`.
-  FLOOR_CMAVO = 220  ## Hold least of them holding cmavo: 254 read at seed `0`.
+    ## Bound from below count of them free of `brodi`, `brodo` and `brodu` before last word: 473
+    ##   read at seed `0`.
+  FLOOR_CMAVO = 220  ## Bound from below count of them holding cmavo: 254 read at seed `0`.
   FLOOR_SHARED = 20
-    ## Hold least of them holding `brodi`, `brodo` or `brodu` before last word: 27 read at seed `0`.
+    ## Bound from below count of them holding `brodi`, `brodo` or `brodu` before last word: 27 read
+    ##   at seed `0`.
   GISMU_STEM_SHARED = ["brodi", "brodo", "brodu"]
     ## Hold gismu holding no short rafsi, so only non-final rafsi is `brod`, which `broda` and
     ##   `brode` share.
@@ -102,7 +103,7 @@ const  #  Fix sample counts, floors and fixtures of laws of tags.
     ## Count random draws past ASCII Letter law reads, seeded: bytes of UTF-8 drawn first, two to
     ##   four, then code point of that length, so each row of Table 3-6 is read often.
   FLOOR_FOREIGN = 950
-    ## Hold fewest random draws that are scalar values, surrogates aside; 986 read at seed `0`.
+    ## Bound from below random draws that are scalar values, surrogates aside; 986 read at seed `0`.
 
 
 func tanru(text: string): Tag =

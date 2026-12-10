@@ -44,7 +44,7 @@ type  #  Define one entry of each word list, and how lujvo list writes its tanru
     word* {.requiresInit.}: string  ## Hold word itself; five letters for gismu, fewer for cmavo.
     keyword* {.requiresInit.}: string  ## Hold English gloss keyword.
     hint*: string  ## Hold second English hint word, often empty.
-    definition* {.requiresInit.}: string  ## Place structure in English, i.e. `x1 is ... x2`.
+    definition* {.requiresInit.}: string  ## Hold place structure in English, i.e. `x1 is ... x2`.
 
   Notation* {.pure.} = enum  ## Define how lujvo list writes tanru of one line.
     Lojban  ## Mark `word:part+part:gloss`, parts gismu or cmavo.

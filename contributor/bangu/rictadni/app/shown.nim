@@ -29,7 +29,7 @@ type  #  Define what page shows for answer or run.
 
   Shown* = object  ## Define what page shows for one answer or run.
     pairs*: seq[Pair]  ## Hold each gismu kept, in order, each once.
-    report*: string  ## Report of answer, as `suggester` writes it to standard error.
+    report*: string  ## Hold report of answer, as `suggester` writes it to standard error.
     status*: string  ## Hold one sentence under button.
     is_fail*: bool  ## Tell whether status reports failure: no gismu, or run refused.
 

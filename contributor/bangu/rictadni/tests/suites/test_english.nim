@@ -25,27 +25,25 @@ import ../../src/rictadni/lists/[gismu, lujvo]
 const  #  Fix sample counts, floors and fixtures of laws of English.
   SAMPLES = 500  ## Count random meanings phrase law draws from, seeded.
   FLOOR_PHRASE = 150
-    ## Hold least of those holding two distinct tokens or more, that phrase law reads: 230 read at
-    ##   seed `0`; keyword and hint mostly hold one word, many glosses several.
+    ## Bound from below count of those holding two distinct tokens or more, that phrase law reads:
+    ##   230 read at seed `0`; keyword and hint mostly hold one word, many glosses several.
   FLOOR_FOUND = 4700
-    ## Hold least meanings whose English holds token, that completeness law reads: 4815 of
-    ##   4838 read;
-    ##   23 keywords hold digits or function words alone.
+    ## Bound from below meanings whose English holds token, that completeness law reads: 4815 of
+    ##   4838 read; 23 keywords hold digits or function words alone.
   FLOOR_READ_LOJBAN = 2950
-    ## Hold least lines of lojban notation whose parts are listed words ending in gismu: 3038 of
-    ##   3044 read; rest name compound cmavo or English, as `LUJVO_READ_ODD` pins.
+    ## Bound from below lines of lojban notation whose parts are listed words ending in gismu: 3038
+    ##   of 3044 read; rest name compound cmavo or English, as `LUJVO_READ_ODD` pins.
   FLOOR_READ_ENGLISH = 740
-    ## Hold least lines of English notation whose word reads: 755 of 758 read.
+    ## Bound from below lines of English notation whose word reads: 755 of 758 read.
   FLOOR_MEANINGS_CMAVO = 600
-    ## Hold least meanings whose tanru holds cmavo, which ruling admits: 653 of 5491 read.
+    ## Bound from below meanings whose tanru holds cmavo, which ruling admits: 653 of 5491 read.
   FLOOR_KEYWORD = 600
-    ## Hold least lines of English notation whose words carry keywords parts write, case and hyphens
-    ##   aside: 631 of 755 that read. Rest write phrase for cmavo (`2nd-place-of` for `se`),
+    ## Bound from below lines of English notation whose words carry keywords parts write, case and
+    ##   hyphens aside: 631 of 755 that read. Rest write phrase for cmavo (`2nd-place-of` for `se`),
     ##   synonym (`old` for `slabu`), misspell, name gismu in lojban, name rafsi of other gismu
     ##   (`sakybasti` spells `sak` of `sakci`), or list other count of parts (`LUJVO_PARTS_ODD`).
   LUJVO_PARTS_ODD = ["tolmipygau", "vikmau"]
-    ## Hold lines of English notation whose part count differs from word count; list data,
-    ##   not reader.
+    ## Hold lines of English notation whose parts and words differ in count; list data, not reader.
     ##   `tolmipygau` writes `secret` and `do` for `to'e`, `mipri` and `gasnu`.
     ##   `vikmau` writes `2nd-place-of`, `viscous` and `more` for `viknu` and `zmadu`.
   LUJVO_READ_ODD = ["dazmoipru", "mibma'o", "pavmoijbe", "zgijvexajmi"]
@@ -62,7 +60,8 @@ const  #  Fix sample counts, floors and fixtures of laws of English.
     ##   `kamfe'idzeseltru` and `kamnakydzeseltru` list two parts in other order than spelled.
     ##   `nildicka'ukezyjdika` spells `kez`, rafsi of `kei`, which parts leave out.
   FLOOR_PARTS_KEYWORDS = 600
-    ## Hold least lines of English notation whose parts are all keywords, which exact law reads.
+    ## Bound from below lines of English notation whose parts are all keywords, which exact
+    ##   law reads.
   LUJVO_KEYWORDS_ODD = ["natmyrgu'e", "tolmipygau"]
     ## Hold lines of English notation whose parts are all keywords, yet whose word reads as no tag
     ##   of those keywords in order; list data, not reader.

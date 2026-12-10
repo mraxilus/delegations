@@ -66,7 +66,7 @@ type  #  Define tag, and outcome of reading text as one.
     text*: string  ## Hold text as read, trimmed, folded to lowercase, commas removed.
     case is_tag*: bool
     of true:
-      tag*: Tag  ## Tag text reduces to.
+      tag*: Tag  ## Hold tag text reduces to.
       pieces*: seq[Piece]  ## Hold rafsi as text spells them; empty for gismu.
     of false:
       refusal*: RefusalTag  ## Tell why text is no tag.

@@ -37,7 +37,7 @@ const  #  Name environment and folders that locate index.
   FOLDERS_INDEX = ["rictadni", "lojban_tagger"]
     ## Hold folders of data directory holding index: first written, second read where first holds
     ##   none, as folder before rename (#946).
-  FILE_INDEX = "index"  ## Name of index file in its folder.
+  FILE_INDEX = "index"  ## Hold name of index file in its folder.
   FLAG_INDEX = "--index:"  ## Hold prefix of first argument naming index path.
 
 

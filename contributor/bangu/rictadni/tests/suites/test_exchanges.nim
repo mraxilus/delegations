@@ -107,28 +107,28 @@ type  #  Define part of exchange file, and fixtures of servers and authorities.
     Message  ## Mark message of `exchanges.proto`.
 
   Stamped = object  ## Define one random request, beside copy holding one byte changed.
-    request: string  ## Request.
+    request: string  ## Hold request.
     changed: string  ## Request with one byte changed; empty where request is.
 
   Head = object  ## Define request as raw listener read it, byte for byte.
-    lines: seq[string]  ## Request line, then each header line, line breaks dropped.
+    lines: seq[string]  ## Hold request line, then each header line, line breaks dropped.
     body: string  ## Hold body, as many bytes as `content-length` names.
 
   Server = ref object  ## Define loopback server answering by path, shared with its handlers.
     listener: AsyncHttpServer  ## Hold server of `std/asynchttpserver`, bound to `127.0.0.1`.
-    port: int  ## Port system chose.
+    port: int  ## Hold port system chose.
     body: string  ## Hold bytes routes `/sized/<n>` and `/chunked/<n>` serve first `n` of.
     location: string  ## Hold location route `/moved/<status>` names.
     held: Future[void]  ## Hold future route `/held` completes once it holds request unanswered.
     targets: seq[string]  ## Hold target of each request read, as its request line names it.
-    count_connections: int  ## Hold connections accepted.
+    count_connections: int  ## Count connections accepted.
     accepting: Future[void]  ## Loop accepting connections; ends once listener closes.
 
   Shared = object  ## Define how sends sharing one deadline, and other waiters on it, ended.
     is_held: bool  ## Tell whether each server held its request while no send had ended.
     problems: seq[string]
       ## Hold problem of each send once deadline completed; `unfinished` where none.
-    count_called: int  ## Hold callbacks caller put on deadline that ran.
+    count_called: int  ## Count callbacks caller put on deadline that ran.
     is_awaited: bool  ## Tell whether coroutine of caller awaiting deadline ended.
 
   Leaf {.pure.} = enum  ## Define leaf certificate test root signs, by hosts it names.
@@ -145,7 +145,7 @@ type  #  Define part of exchange file, and fixtures of servers and authorities.
     servers: array[Leaf, SslContext]  ## Hold context of server presenting each leaf.
 
   Secured = object  ## Define what each side saw of one request sent with credential over TLS.
-    port: int  ## Port server listened on, which URL names.
+    port: int  ## Hold port server listened on, which URL names.
     sent: Sent  ## Hold outcome `send` gave.
     head: Head  ## Request server read; no line where handshake was refused or none connected.
     connect: seq[string]  ## Hold head proxy read where tunnel carried request; else none.
@@ -183,11 +183,11 @@ const  #  Fix sample counts, floors and fixtures of laws of exchanges.
     ##   3.2.3), and two named; colons that `std/uri` joins into ports 8090, 80, 65535, 80 and
     ##   12345; letter; zero and past 65535, which RFC 6335 section 6 refuses; and six digits.
   COUNT_AUTHORITIES = 1_092
-    ## Hold authorities split law reads: each of `USERS_AUTHORITY`, `HOSTS_AUTHORITY` and
+    ## Count authorities split law reads: each of `USERS_AUTHORITY`, `HOSTS_AUTHORITY` and
     ##   `PORTS_AUTHORITY` with each other.
   FLOOR_SHAPED = 900
-    ## Hold fewest authorities of split law whose URL `std/uri` reads host of, so shaped; 923 read,
-    ##   as `[]` and `::1]` name none but after user part holding `[`.
+    ## Bound from below authorities of split law whose URL `std/uri` reads host of, so shaped; 923
+    ##   read, as `[]` and `::1]` name none but after user part holding `[`.
   TEXTS_SHAPED = [
     ("https://example.org:0/page", true, true), ("HTTP://example.org:99999/", true, true),
     ("https://example.org/page", true, false), ("", false, false),
@@ -198,20 +198,20 @@ const  #  Fix sample counts, floors and fixtures of laws of exchanges.
     ## Hold texts beside whether each is shaped as URL, and port faulty: faulty port under scheme in
     ##   either case; URL `isURL` takes; empty, other scheme, no `//`, no scheme, whitespace, and
     ##   no host before port.
-  FLOOR_CHANGED = 400  ## Hold fewest requests holding byte to change; 449 read at seed `0`.
+  FLOOR_CHANGED = 400  ## Bound from below requests holding byte to change; 449 read at seed `0`.
   FLOOR_READ = 350
-    ## Hold fewest values read as credential, over every service; 446 read at seed `0`.
-  FLOOR_REFUSED = 600  ## Hold fewest values refused, over every service; 754 read at seed `0`.
+    ## Bound from below values read as credential, over every service; 446 read at seed `0`.
+  FLOOR_REFUSED = 600  ## Bound from below values refused, over every service; 754 read at seed `0`.
   FLOOR_KEPT = 160
-    ## Hold fewest random labels well-formed, so read back as written; 196 read at seed `0`.
+    ## Bound from below random labels well-formed, so read back as written; 196 read at seed `0`.
   FLOOR_REPAIRED = 80
-    ## Hold fewest random labels ill-formed, so read back repaired; 104 read at seed `0`.
+    ## Bound from below random labels ill-formed, so read back repaired; 104 read at seed `0`.
   FLOOR_MESSAGE = 270
-    ## Hold fewest random exchanges whose message holds bit to change; 300 read at seed `0`.
-  FLOOR_DECODED = 25  ## Hold fewest random messages read; 36 read at seed `0`.
-  FLOOR_UNDECODED = 850  ## Hold fewest random messages refused; 964 read at seed `0`.
-  BYTES_SAMPLE_MAX = 4_096  ## Hold most bytes of random request or body.
-  BYTES_CAP = 10_000  ## Hold cap `send` reads body up to here.
+    ## Bound from below random exchanges whose message holds bit to change; 300 read at seed `0`.
+  FLOOR_DECODED = 25  ## Bound from below random messages read; 36 read at seed `0`.
+  FLOOR_UNDECODED = 850  ## Bound from below random messages refused; 964 read at seed `0`.
+  BYTES_SAMPLE_MAX = 4_096  ## Bound bytes of random request or body.
+  BYTES_CAP = 10_000  ## Bound bytes of body `send` reads.
   BYTES_CHUNK = 1_000
     ## Hold bytes of each chunk chunked route serves; divides `BYTES_CAP`, so piece of stream ends
     ##   at cap, while length route reads pieces of `BufferSize`, 4,000 bytes, one spanning cap.
@@ -239,7 +239,7 @@ const  #  Fix sample counts, floors and fixtures of laws of exchanges.
   SAMPLES_BYTES = 300  ## Count random bytes checksum meets its reference over.
   SAMPLES_MESSAGES = 1_000
     ## Count random messages framed, which reader reads or refuses, never raising.
-  BYTES_MESSAGE_MAX = 48  ## Hold most bytes of random message.
+  BYTES_MESSAGE_MAX = 48  ## Bound bytes of random message.
   KEYS_MESSAGE = ['\x08', '\x0A', '\x10', '\x12', '\x18', '\x1A']
     ## Hold keys random messages draw: fields 1, 2 and 3, each of wire type varint and of length, so
     ##   each key meets field of its wire type and of other.
@@ -269,10 +269,9 @@ const  #  Fix sample counts, floors and fixtures of laws of exchanges.
   LABELS_READER = [
     "\xE0\x80\xAF", "\xF0\x80\x80\xAF", "\xED\xA0\x80", "\xF4\x90\x80\x80", "\xF5\x80\x80\x80",
   ]
-    ## Hold labels decoder of Nim takes, which Table 3-7 of Unicode Standard refuses, as
-    ##   `protoc` does:
-    ##   overlong of three and of four bytes, surrogate, code point past U+10FFFF, and lead past
-    ##   `F4`.
+    ## Hold labels decoder of Nim takes, which Table 3-7 of Unicode Standard refuses, as `protoc`
+    ##   does: overlong of three and of four bytes, surrogate, code point past U+10FFFF, and lead
+    ##   past `F4`.
   STATUSES_PAST = [-1, 1_000, int(int32.high), int(int32.low)]
     ## Hold statuses past three digits reader refuses: below zero, one past 999, and bounds
     ##   of `int32`.
@@ -338,10 +337,10 @@ const  #  Fix sample counts, floors and fixtures of laws of exchanges.
   SEGMENTS_DOT = ["", ".", "..", "g", "g.", ".g", "..g", ";x"]
     ## Hold path segments references are built from: empty, dot segments, and names dots stand in.
   COUNT_REFERENCES = 2_175
-    ## Hold references of one to three `SEGMENTS_DOT`: relative or absolute, with or without query
+    ## Count references of one to three `SEGMENTS_DOT`: relative or absolute, with or without query
     ##   and fragment, but none empty and none opening with `//`, which names authority.
-  BYTES_PATHS_MAX = 8  ## Hold most bytes of path dot segment law enumerates over `/`, `.` and `a`.
-  COUNT_PATHS = 9_841  ## Hold paths dot segment law enumerates: sum of 3^k for k from 0 to 8.
+  BYTES_PATHS_MAX = 8  ## Bound bytes of path dot segment law enumerates over `/`, `.` and `a`.
+  COUNT_PATHS = 9_841  ## Count paths dot segment law enumerates: sum of 3^k for k from 0 to 8.
   SAMPLES_PATHS = 2_000
     ## Count random paths dot segment law reads past enumerated ones: one to forty
     ##   of `SEGMENTS_DOT`.
@@ -382,12 +381,12 @@ const  #  Fix sample counts, floors and fixtures of laws of exchanges.
       "keyUsage = critical,digitalSignature\nextendedKeyUsage = serverAuth\n"
     ## Hold extensions each leaf holds beside its names: no authority, and server of TLS alone.
   ANSWER_TUNNEL = "HTTP/1.1 200 Connection established\r\n\r\n"  ## Answer tunnel gives `CONNECT`.
-  BYTES_RELAY = 4_096  ## Hold most bytes tunnel copies at once.
+  BYTES_RELAY = 4_096  ## Bound bytes tunnel copies at once.
   PROBLEM_VERIFY = "certificate verify failed"  ## Hold text OpenSSL gives where peer fails check.
   PROBLEM_CONTEXT = "TLS context should exist for https URL; got ``."
     ## Hold problem `send` gives for https URL with no context.
-  COUNT_SPELLINGS_PLAIN = 16  ## Hold spellings of `http` in any case, i.e. 2^4.
-  COUNT_SPELLINGS_SECURED = 32  ## Hold spellings of `https` in any case, i.e. 2^5.
+  COUNT_SPELLINGS_PLAIN = 16  ## Count spellings of `http` in any case, i.e. 2^4.
+  COUNT_SPELLINGS_SECURED = 32  ## Count spellings of `https` in any case, i.e. 2^5.
   PROBLEM_PROXY_HOST = "Proxy should name host after `//`; got ``."
     ## Hold problem `send` gives for proxy URL naming no host after `//`.
   SYMBOLS_USER = "!$&*+=~"
@@ -405,12 +404,11 @@ const  #  Fix sample counts, floors and fixtures of laws of exchanges.
     ("65616", false), ("70000", false), ("99999", false), ("000080", false), ("8a", false),
     ("-1", false),
   ]
-    ## Hold ports of proxy URL at bounds of one to five digits from 1 to 65535, beside whether
-    ##   `send` takes each: none, zero, five digits with zeros leading, past 65535, six digits,
-    ##   no digits.
+    ## Hold ports of proxy URL at bounds of one to five digits, beside whether `send` takes each.
+    ##   Ports: none, zero, five digits with zeros leading, past 65535, six digits, no digits.
     ##   Sibling of `PORTS_URL` in `test_suggester.nim`, since neither suite imports other (II.9).
   COUNT_PROXIES = 432
-    ## Hold proxy URLs leak law sends: each of `OPENINGS_PROXY`, `HOSTS_PROXY`, `PORTS_PROXY` and
+    ## Count proxy URLs leak law sends: each of `OPENINGS_PROXY`, `HOSTS_PROXY`, `PORTS_PROXY` and
     ##   `USERS_PROXY` with each other.
   PORTS_JOINED = ["65536", "70000", "99999", "123456", "8a0"]
     ## Hold ports whose colons, put between their digits by `splitsPort`, `std/uri` joins into port
@@ -419,7 +417,7 @@ const  #  Fix sample counts, floors and fixtures of laws of exchanges.
     ## Hold hosts of proxy URL joined port law sends, beside whether RFC 3986 section 3.2 splits
     ##   port from each: IPv4 address, IPv6 address in brackets; IPvFuture, and bracket inside name.
   COUNT_JOINED = 576
-    ## Hold proxy URLs joined port law sends: each split of `PORTS_JOINED` with each of
+    ## Count proxy URLs joined port law sends: each split of `PORTS_JOINED` with each of
     ##   `HOSTS_JOINED` and `USERS_PROXY`.
   PROBLEM_PROXY_SPILLED = "Proxy should percent-encode `/`, `?` and `#` in user part; got ``."
     ## Hold problem `send` gives for proxy URL holding `@` past its authority, which user part
@@ -428,10 +426,9 @@ const  #  Fix sample counts, floors and fixtures of laws of exchanges.
   PASSWORDS_SPILLED = ["!$", "12", "1:2", "", "+@~:12"]
     ## Hold bytes of password before byte of `BYTES_SPILLING`, each reaching check whose problem
     ##   echoed it: port `std/uri` refuses; port taken, so client dialed user as host; port
-    ##   split refuses;
-    ##   none, taken too; and `@`, so user part refusal named rest as host.
+    ##   split refuses; none, taken too; and `@`, so user part refusal named rest as host.
   COUNT_SPILLED = 540
-    ## Hold proxy URLs spill law sends: each of `OPENINGS_PROXY`, `PASSWORDS_SPILLED`,
+    ## Count proxy URLs spill law sends: each of `OPENINGS_PROXY`, `PASSWORDS_SPILLED`,
     ##   `BYTES_SPILLING`, users of `USERS_PROXY` and `HOSTS_PROXY` with each other.
   LOGINS_PROXY = [
     ("", "", ""), ("@", "", ""), (":@", "", ""), (":+=~@", "", "+=~"), ("!$&*@", "!$&*", ""),
@@ -453,12 +450,12 @@ const  #  Fix sample counts, floors and fixtures of laws of exchanges.
     ## Hold ports of proxy value: none, empty, and three named, 1080 among them.
   CLOSINGS_VALUE = ["", "/"]  ## Hold closings of proxy value: none, and path.
   COUNT_VALUES = 600
-    ## Hold proxy values port law reads: each of `OPENINGS_VALUE`, `USERS_VALUE`, `HOSTS_VALUE`,
+    ## Count proxy values port law reads: each of `OPENINGS_VALUE`, `USERS_VALUE`, `HOSTS_VALUE`,
     ##   `PORTS_VALUE` and `CLOSINGS_VALUE` with each other.
   PORT_CURL = "1080"
     ## Port curl assumes where proxy string specifies none (curl manual, option `--proxy`).
   COUNT_VALUES_SPLIT = 4_368
-    ## Hold proxy values split law reads: each authority `COUNT_AUTHORITIES` counts, with no scheme
+    ## Count proxy values split law reads: each authority `COUNT_AUTHORITIES` counts, with no scheme
     ##   and with `http://`, and with each of `CLOSINGS_VALUE`.
 
 

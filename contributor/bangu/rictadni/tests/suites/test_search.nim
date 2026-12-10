@@ -53,34 +53,37 @@ const  #  Fix seed, sample counts, floors and pool of laws of search.
   SEED = 1997  ## Hold seed of every random draw, year of CLL first edition.
   SAMPLES = 400  ## Count random cases each law is checked over.
   FLOOR_GAINED = 85
-    ## Hold fewest cases where tag added changes what query shows; 167 read at `SEED`.
+    ## Bound from below cases where tag added changes what query shows; 167 read at `SEED`.
   FLOOR_LOST = 85
-    ## Hold fewest cases where tag removed changes what query shows; 116 read at `SEED`.
-  FLOOR_LUJVO = 380  ## Hold fewest cases whose lujvo reads back as its tag; 400 read at `SEED`.
-  FLOOR_ENGLISH = 10000  ## Hold fewest terms of union law read as English; 10800 read at `SEED`.
+    ## Bound from below cases where tag removed changes what query shows; 116 read at `SEED`.
+  FLOOR_LUJVO = 380
+    ## Bound from below cases whose lujvo reads back as its tag; 400 read at `SEED`.
+  FLOOR_ENGLISH = 10000
+    ## Bound from below terms of union law read as English; 10800 read at `SEED`.
   FLOOR_WIDER = 160
-    ## Hold fewest cases where union outgrows every meaning alone; 228 read at `SEED`.
-  FLOOR_REORDERED = 180  ## Hold fewest cases where ranking moves entity; 244 read at `SEED`.
+    ## Bound from below cases where union outgrows every meaning alone; 228 read at `SEED`.
+  FLOOR_REORDERED = 180  ## Bound from below cases where ranking moves entity; 244 read at `SEED`.
   FLOOR_INSIDE = 180
-    ## Hold fewest cases ranking entity by run in longer tanru; 240 read at `SEED`.
+    ## Bound from below cases ranking entity by run in longer tanru; 240 read at `SEED`.
   FLOOR_APART = 155
-    ## Hold fewest cases leaving cmavo apart from head unranked; 208 read at `SEED`.
+    ## Bound from below cases leaving cmavo apart from head unranked; 208 read at `SEED`.
   FLOOR_MIXED = 115
-    ## Hold fewest cases whose query shows entities of two counts of terms or more; 152 read
+    ## Bound from below cases whose query shows entities of two counts of terms or more; 152 read
     ##   at `SEED`.
-  FLOOR_RANKED = 80  ## Hold fewest cases where rank moves entity at some count; 106 read at `SEED`.
+  FLOOR_RANKED = 80
+    ## Bound from below cases where rank moves entity at some count; 106 read at `SEED`.
   FLOOR_OUTRANKED = 60
-    ## Hold fewest cases where ranked entity follows entity satisfying more terms; 82 read
+    ## Bound from below cases where ranked entity follows entity satisfying more terms; 82 read
     ##   at `SEED`.
   FLOOR_FOLLOWED = 80
-    ## Hold fewest cases where entities satisfying fewer terms follow conjunction; 106 read
+    ## Bound from below cases where entities satisfying fewer terms follow conjunction; 106 read
     ##   at `SEED`.
   FLOOR_KEPT = 125
-    ## Hold fewest cases where query shows entity, though conjunction finds none; 167 read
+    ## Bound from below cases where query shows entity, though conjunction finds none; 167 read
     ##   at `SEED`.
-  LENGTH_TANRU = 4  ## Hold longest tanru `positions` is checked over, every one of three words.
-  LENGTH_RUN = 3  ## Hold longest run `positions` looks for, every one of three words.
-  COUNT_HOLDING = 121 * 40  ## Hold pairs checked: 1+3+9+27+81 tanru, 1+3+9+27 runs.
+  LENGTH_TANRU = 4  ## Bound length of tanru `positions` is checked over, every one of three words.
+  LENGTH_RUN = 3  ## Bound length of run `positions` looks for, every one of three words.
+  COUNT_HOLDING = 121 * 40  ## Count pairs checked: 1+3+9+27+81 tanru, 1+3+9+27 runs.
   POOL = [
     "cukta", "datni", "gerku", "liste", "mamta", "mlatu", "papri", "patfu", "skami", "tcidu",
     "vreji", "zdani",
