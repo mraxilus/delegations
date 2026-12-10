@@ -2,8 +2,8 @@
 ##     (VI.1).
 ##   Nuance stands two spaces past where text of its parent starts, its leading tag such as
 ##       `TODO:` included, as Architect ruled on #1020.
-##   Continuation of sentence stands four spaces past where text of its first line starts, as
-##       Architect ruled (D1 of #1235), so summary may wrap so too.
+##   Continuation of sentence stands four spaces past where text of its first line starts (VI.2,
+##       D1 of #1235), so summary may wrap so too.
 ##   Fix moves each line at wrong step with lines below it, and nothing second time.
 
 {.experimental: "strictFuncs".}

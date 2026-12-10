@@ -15,7 +15,7 @@
 ##     Nuance stands two spaces past where text of its parent starts (VI.2).
 ##     So line below `# TODO: Implement …` stands two spaces past where `TODO:` starts.
 ##   Continuation of sentence stands four spaces past where text of its first line starts, so eye
-##       tells it from nuance, as Architect ruled (D1 of #1235); it is parent of no line.
+##       tells it from nuance (VI.2, D1 of #1235); it is parent of no line.
 ##     Line right below line of parent's sentence that runs on may continue it (`isContinuation`).
 ##     Cost: continuation written at step of line above reads as its sibling, and one at nuance's
 ##         step that opens with no lowercase below `:` or `…` reads as nuance; neither moves.
@@ -89,7 +89,7 @@ const  #  TODO: Document.
   STEP_NUANCE = 2  ## Count spaces nuance stands past where text of its parent starts (VI.2).
   STEP_WRAP = 4
     ## Count spaces continuation of sentence stands past where text of its first line starts, so
-    ##     eye tells it from nuance (D1 of #1235).
+    ##     eye tells it from nuance (VI.2, D1 of #1235).
   ENDS_LISTING = [":", "…"]  ## List ends of line after which claim may open, as list does.
   OPERATORS_CODE = [" != ", " &= ", " *= ", " += ", " -= ", " /= ", " = ", " == ", " =~ "]
     ## List operators between spaces that make `#` line code, where name or bracket stands before.

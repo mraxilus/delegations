@@ -1,7 +1,7 @@
 ## Hold that each claim of comment opens with capital and closes with period, and each path,
 ##     literal and name of comment stands in backticks (Article VI.10), as Architect ruled on rule 2
 ##     of #443.
-##   Lowercase line two spaces deeper wraps sentence above, line with no closing mark before
+##   Lowercase line deeper than line above wraps its sentence, line with no closing mark before
 ##       capitalised line takes no report, citation of charter stands bare, and generated doc is
 ##       unread.
 ##   Fix writes each backtick, period and capital it can, and nothing second time.
@@ -246,7 +246,7 @@ suite "Claims":
       "        𝐦 = 𝐦 ∧ ELEMENTS[b]  # `1'e1 ∧ 1'e2 ∧ ... ∧ 1'en`\n"
 
 
-  test "lowercase line two spaces deeper wraps sentence above, and is no claim":
+  test "lowercase line deeper than line above wraps its sentence, and is no claim":
     check ORDERING.isSettled  # lines 163 and 165 of `pga/algebra.nim`, as ruling quotes them
     check "## Read file,\n##   then write it.\n".isSettled
     check "# Cost: one fetch,\n#         paid once.\n".isSettled  # two spaces past tag's sentence
