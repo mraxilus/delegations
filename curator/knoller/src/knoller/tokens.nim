@@ -312,7 +312,7 @@ func isOperandEnd*(tokens: openArray[Token], k: int, source: string): bool =
 func signature*(tokens: openArray[Token], partners: openArray[int], k: int, source: string): int =
   ## Read index of routine keyword whose parameters `(` at `k` opens; `-1` where it opens none.
   ##   Named routine reads `proc name*[T](`, generic and export marker optional; `proc (` and
-  ##   `proc(` open parameters of routine type or lambda.
+  ##       `proc(` open parameters of routine type or lambda.
   if tokens[k].spelling(source) != "(" or k == 0: return -1
   var j = k - 1
   if tokens[j].spelling(source) in KEYWORDS_ROUTINE: return j
@@ -325,7 +325,7 @@ func signature*(tokens: openArray[Token], partners: openArray[int], k: int, sour
 func isCallOpen*(tokens: openArray[Token], partners: openArray[int], k: int, source: string): bool =
   ## Decide whether `(` at `k` opens arguments of call: callee glued before it, never keyword.
   ##   Callee is name, quoted name, or closing bracket of generic or of earlier call; `cast[T]`
-  ##   and parameters of routine are no call.
+  ##       and parameters of routine are no call.
   if tokens[k].spelling(source) != "(" or k == 0 or tokens[k - 1].after != tokens[k].first:
     return false
   let callee = tokens[k - 1]

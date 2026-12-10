@@ -53,7 +53,7 @@
 ##   Cost: scanner, never parser (`tokens.nim`); construct it cannot read surely stays as written.
 ##   Cost: fixer never writes line width check reports; rewrite that would, stays to hand.
 ##     Continuation fixer is widener (`reports.nim`): off held line it writes rewrite that
-##     widens line past `LINE_MAX`, and call layout wraps line after.
+##         widens line past `LINE_MAX`, and call layout wraps line after.
 ##   Cost: mark reads alike whether hand wants split or writes separator by habit; either way
 ##       list keeps its split.
 ##   Cost: line broken at operator that later fits stays broken, as hand's break does; call
@@ -353,7 +353,7 @@ func rewritesSignature(s: Scan): seq[Rewrite] =
     if groups.anyIt(s.tokens[it[0].first].line != s.lasts[it[^1].last]): continue
 
     # Build each layout from head, groups and tail as written; last group takes separator only
-    # where hand marked split, which then stays one group to line (X.3).
+    #     where hand marked split, which then stays one group to line (X.3).
     let
       line = s.lines[line_first]
       closing = s.lines[line_last]
@@ -843,7 +843,7 @@ func layout(
 func rewritesCall(s: Scan): seq[Rewrite] =
   ## Lay out each region calls span: line call opens on to line it closes on, or one wide line.
   ##   Region rewritten is passed whole; region kept or left is read again from its next line,
-  ##   so call inside hand-shaped list or inside call left as written is still read.
+  ##       so call inside hand-shaped list or inside call left as written is still read.
   var
     firsts = newSeqWith(s.lines.len, -1)
     line = 0

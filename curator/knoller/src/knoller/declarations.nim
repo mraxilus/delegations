@@ -3,24 +3,26 @@
 ##   Missing doc: each declaration `declared.nim` reads takes doc, but parameter, generic
 ##       placeholder and binding off global reach, which take none (VI.1), and field, enum member
 ##       and name inside section, whose doc is optional (`is_optional`; D1 c and `D2 a` of #1020).
-##     Names one line declares share one doc, so that line reports once. Name on line opening
-##     inside bracket, as field of tuple type or parameter of routine type, is part of
-##     expression, and takes none; routine declared there, as in `compiles(block: …)`, takes its
-##     own. Doc counts where it trails declaration's line or last line of
-##     its value or type, or opens line below either at deeper indent; routine's opens line below
-##     signature. Value of binding runs on over each line of code below it at deeper indent, as
-##     branch of `when`; line of enum members ends on itself, since `,` closing it opens next
-##     member.
+##     Names one line declares share one doc, so that line reports once.
+##     Name on line opening inside bracket, as field of tuple type or parameter of routine type, is
+##         part of expression, and takes none; routine declared there, as in `compiles(block: …)`,
+##         takes its own.
+##     Doc counts where it trails declaration's line or last line of its value or type, or opens
+##         line below either at deeper indent; routine's opens line below signature.
+##     Value of binding runs on over each line of code below it at deeper indent, as branch of
+##         `when`; line of enum members ends on itself, since `,` closing it opens next member.
 ##   Section, i.e. `const`, `let`, `var` or `type` alone on its line, takes one doc wherever its
 ##       names took one before D1 c of #1020 (`declared.sectionsBare`), even where each name inside
 ##       it holds doc (`D3 a` of #1020): `type` at every reach, as each type does; `const`, `let` or
 ##       `var` at global reach alone, since binding inside routine or block opening scope is local,
 ##       and V.10 moves binding of entry block, which reaches whole module, into routine.
 ##     Comment trailing keyword counts at every reach, since stage comment stands on own line
-##     (VI.4); so do comment right above keyword at its indent, and `##` doc right below it, which
-##     doc position moves (`sectionsDoc`), but plain `#` comment above keyword inside body, since
-##     stage comment stands there. Fixer writes `#  TODO: Document.` joined to keyword line, `#`
-##     and two spaces since `nim doc` reads none there (D1 b of #1020).
+##         (VI.4).
+##     So do comment right above keyword at its indent, and `##` doc right below it, which doc
+##         position moves (`sectionsDoc`), but plain `#` comment above keyword inside body, since
+##         stage comment stands there.
+##     Fixer writes `#  TODO: Document.` joined to keyword line, `#` and two spaces since `nim doc`
+##         reads none there (D1 b of #1020).
 ##   Fixer writes `## TODO: Document.` where doc position puts doc and `nim doc` reads it:
 ##       joined to declaration's one line where joined line fits and holds no comment, else on
 ##       next line, one level in; routine's as first line of its body. Inside body, where `nim doc`
@@ -92,7 +94,8 @@
 ##       call's, after either mark (`linesCallDoc`): comment above local keyword or value opening
 ##       `block` holds none of it, and doc moving above either takes blank line between two docs.
 ##     Call's line opens statement outside brackets, declares in no section, opens with name,
-##     never keyword, and ends on `:` (`linesCalling`); `quote do:` opens generated code instead.
+##         never keyword, and ends on `:` (`linesCalling`).
+##     `quote do:` opens generated code instead.
 ##   Routine's doc opens line after its signature, at indent of its body: doc on signature line,
 ##       after blank line or off that indent moves there.
 ##   Doc of section at any reach stands on keyword line, after `#` and two spaces, else on own
@@ -117,9 +120,9 @@
 ##       it reads from declarations missing doc reads (`movesPlaced`).
 ##   Default of parameter (X.12): type goes where literal default gives exactly that type:
 ##     `int` of integer literal, `float` of float literal, `bool` of `true` or `false`, `string`
-##     of string literal, `char` of character literal; `T` of `default(T)`, and `Option[T]` of
-##     `none(T)`. `float = 0`, `cfloat = 0.0`, `HalfTurns = 0` and named constant stay, since
-##     there literal fixes another type, or none.
+##         of string literal, `char` of character literal; `T` of `default(T)`, and `Option[T]` of
+##         `none(T)`. `float = 0`, `cfloat = 0.0`, `HalfTurns = 0` and named constant stay, since
+##         there literal fixes another type, or none.
 ##   Default read in routine, routine type and lambda; template and macro stay, since their
 ##       parameter without type reads otherwise.
 ##   Checks and fixers share one reading (`placements`, `blocks`, `sectionsDoc`, `movesDoc`,
@@ -1547,8 +1550,8 @@ func movesSection(source: string, sections: seq[Section]): seq[MoveDoc] =
   ##     line moves above it, one-line doc above or right below keyword joins keyword line where it
   ##     fits, and doc below else moves above it.
   ##   Comment above keyword joins keyword line at global reach alone, since stage comment (VI.4)
-  ##   or doc of block holding local section stands there too. Doc moving above keyword right
-  ##   below doc opening body of call takes blank line above it, so two docs stay apart.
+  ##       or doc of block holding local section stands there too. Doc moving above keyword right
+  ##       below doc opening body of call takes blank line above it, so two docs stay apart.
   let lines = source.split('\n')
   for s in sections:
     let

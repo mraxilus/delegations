@@ -21,10 +21,12 @@
 ##       as each name asked (`globalSymbols`, read whole and filtered by Nim's own identity).
 ##   Site of included file asks `dus`, whose answer opens on same definition, then lists uses:
 ##     `def` there recompiles includer for each site (`nimsuggest` of commit `27763495`, include
-##     query), where `dus` recompiles only what is dirty. Measured 2026-10-04 on this container, 20
-##     sites of shared suite of `rga_visualiser`: `def` 345 s, `dus` 50 s. Site of entry keeps
-##     `def`, since `dus` there would list every use of common symbol such as `float`. Cost:
-##     included file pays that list, in output and never in compile.
+##         query), where `dus` recompiles only what is dirty.
+##     Measured 2026-10-04 on this container, 20 sites of shared suite of `rga_visualiser`: `def`
+##         345 s, `dus` 50 s.
+##     Site of entry keeps `def`, since `dus` there would list every use of common symbol such as
+##         `float`.
+##     Cost: included file pays that list, in output and never in compile.
 ##   Routine returning value answers its own declared name with its implicit `result`, placed
 ##       at start of routine's line (both pins served, 2026-10-03); that answer reads as routine
 ##       declared at site, where every use of it resolves, so rename finds its declaration.
@@ -40,8 +42,8 @@
 ##         too, and is not looked for.
 ##   Run reads commands from file and writes answers to file, through shell's redirection.
 ##     Pipe holds 64 KiB: run whose answers fill it stops reading commands, so writing every
-##     command first, through pipes, waits forever on entry of many sites. Cost: two temporary
-##     files per run, removed once read.
+##         command first, through pipes, waits forever on entry of many sites. Cost: two temporary
+##         files per run, removed once read.
 ##   Shell is `sh` on POSIX, where `poEvalCommand` runs line through it, and `cmd` on Windows,
 ##       where `poEvalCommand` hands line to `CreateProcess` with no shell between, so nothing
 ##       there would read redirection (`lineRedirected`). Cost: `%` in path expands in `cmd`
@@ -50,7 +52,7 @@
 ##   Rejected: compiler as library inside knoller, which compiles compiler into every build of it
 ##       and binds it to one pin, while two pins can lex one glyph apart.
 ##     Rejected: `nim check --def` for each site, one compile of project per site. `nimsuggest`
-##     ships with every toolchain knoller serves, so it costs no build.
+##         ships with every toolchain knoller serves, so it costs no build.
 ##   Cost: one compile per entry, about 2 s for module of curator and 5 to 9 s for front-end or
 ##       suite of `rga_visualiser` (measured 2026-10-02 on this container, 2.2.12 and `27763495`).
 ##     Callers ask only files holding candidate, which their prefilter keeps few.
@@ -301,7 +303,7 @@ proc ask(run: Run, is_js: bool): Asked =
   ## Start `nimsuggest` on entry of run, reading every command its queries make from file and
   ##     writing its answers to file, so neither process waits on pipe other leaves full.
   ##   Toolchain holding no `nimsuggest` starts none, and says so, so each file stays unresolved
-  ##   with that reason rather than reading empty output as answer.
+  ##       with that reason rather than reading empty output as answer.
   var arguments = @["--v3", "--tester"] & run.defines
   if is_js: arguments.add BACKEND_JS
   arguments.add run.file
@@ -506,7 +508,7 @@ proc checked*(
   ##   Shell gives compiler text from file and writes its output and errors to file, both in that
   ##       directory, and run takes streams of caller, so it opens no pipe (`lineRedirected`).
   ##     Child another thread starts meanwhile inherits each pipe open then (`pools.nim`): its
-  ##     copy of write end of pipe of text would keep compiler waiting on end of text for ever.
+  ##         copy of write end of pipe of text would keep compiler waiting on end of text for ever.
   ##   Compiler `findExe` finds nowhere runs no shell, and says so: `sh` and `cmd` give missing
   ##       command exit codes of their own, so code alone would not tell it on each platform.
   if findExe(nim).len == 0:

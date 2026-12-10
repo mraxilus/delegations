@@ -1,7 +1,7 @@
 ## Find articles in comment text, and delete them from Nim comments (Article VI.5, `koch fix`).
 ##   Rule is data: `ARTICLES` lists banned words. Tokeniser is whitespace split with
-##   surrounding punctuation stripped, so `(a` and `the.` are caught while `2.2a` and URLs
-##   pass. Backtick spans are removed first, so quoted identifiers `a` and `the` pass.
+##       surrounding punctuation stripped, so `(a` and `the.` are caught while `2.2a` and URLs
+##       pass. Backtick spans are removed first, so quoted identifiers `a` and `the` pass.
 ##   Check reads comments of Nim source from tokens, as fixer reads them (`linesComment`), one
 ##       finding to line; caller reading comments of other syntax passes its lines, so every
 ##       kind reports in same words (`curator/audit`, `prose.nim`).
@@ -67,7 +67,7 @@ func linesComment*(source: string): seq[(int, string)] =
   ## Read text comments of Nim source hold on each line, as one-based line and text: markers
   ##     stripped, comments of one line joined, whitespace runs collapsed, line of no text left out.
   ##   Line comment drops its run of `#`; block comment drops `#[`, `##[` and each nested
-  ##   opener, and `]#` with run of `#` after it, as lexer pairs them (`tokens.nim`).
+  ##       opener, and `]#` with run of `#` after it, as lexer pairs them (`tokens.nim`).
 
   template keep(line: int, text: string) =
     ## Add text to entry of its line, joined to comment before it there.

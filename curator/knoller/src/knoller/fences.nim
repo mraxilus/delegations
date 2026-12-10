@@ -5,8 +5,8 @@
 ##       line reads as whole-line comment `FENCED` at its own indent while fixers run, so call,
 ##       signature or list holding fence reads as holding comment, and stays as written.
 ##     Fixer whose rewrite would move, re-indent, split or merge fenced lines is skipped for
-##     that file, and its finding stays for hand. Fence crossing bracket, or string or comment
-##     spanning lines, leaves whole file as written, with finding naming line.
+##         that file, and its finding stays for hand. Fence crossing bracket, or string or comment
+##         spanning lines, leaves whole file as written, with finding naming line.
 ##
 ##   Rejected: fixer told of fence, i.e. each rewrite tested against fenced lines. Every fixer
 ##       would carry fence; masking holds it in one place, at cost of skipping fixer whole.

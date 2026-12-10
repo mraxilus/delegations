@@ -254,7 +254,7 @@ suite "Definitions":
     # Law over small domain: form above, form below, count 0 to 3, and tier of section. Row
     #     gives counts first-tier run passes with; second tier caps each bound at one (Q1).
     #   Documented one-line call reads Q3 after routine (ruling `D3 a` of #980). Imports stand
-    #   above alone, since rule reads no run before them.
+    #       above alone, since rule reads no run before them.
     const
       forms = [
         ("call", "foo(1)\n"),

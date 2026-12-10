@@ -1,10 +1,10 @@
 ## Read compiler pin nimble file names: exact version, or exact commit of compiler itself.
 ##   Pin sits beside package requirements as `requires "nim == <pin>"`, so one scan of
-##   `requires` literals reads both (`requireLiterals`); `curator/audit` reads package
-##   requirements through same scan.
+##       `requires` literals reads both (`requireLiterals`); `curator/audit` reads package
+##       requirements through same scan.
 ##   Pin is exact for reason `atlas.lock` is exact: it records compiler code was verified on.
 ##     Range, label such as `devel`, and short commit read as no pin, since none names one
-##     compiler.
+##         compiler.
 ##   Commit is full forty lowercase hex characters, as `atlas.lock` records commits. Nimble also
 ##       writes commit as `nim#<commit>`, so pin reads that form too; `#` of branch or tag, such as
 ##       `nim#devel`, moves, and reads as no pin.

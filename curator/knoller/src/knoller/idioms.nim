@@ -19,8 +19,8 @@
 ##       `when compileOption("profiler"):`; entry module (`when isMainModule:`), library umbrella
 ##       (`src/<name>.nim` beside `<name>.nimble`) and stub carry it right after their pragmas (§3):
 ##     `checkProfiler`, outside static pass until projects run fix. Stub that includes file at
-##     top level takes import from it, since include makes one module of both (§3, §6). Cost:
-##     included file is unread here, so its import is held by reading alone.
+##         top level takes import from it, since include makes one module of both (§3, §6). Cost:
+##         included file is unread here, so its import is held by reading alone.
 ##   - Stub leaves `-r`, `batchable` and `joinable` out of its testament header (§6).
 ##     Stub is `tests/test_*.nim` of package, or `t*.nim` at any depth inside directory directly
 ##         under `tests` whose source opens with that header, as testament reads category
@@ -578,8 +578,8 @@ func checkIdioms*(
 func place(lines, code: seq[string]; i: int): PlaceReturn =
   ## Read where `return result` on line `i` stands, from line opening its block.
   ##   Opener is nearest code line above at smaller indent. `:` opens branch; `=` opens
-  ##   routine body where routine keyword stands on that line, or on line opening signature
-  ##   that its `)` closes. Any other opener is unread.
+  ##       routine body where routine keyword stands on that line, or on line opening signature
+  ##       that its `)` closes. Any other opener is unread.
   let indent = code[i].indentWidth
   var opener = i - 1
   while opener >= 0 and (code[opener].strip.len == 0 or code[opener].indentWidth >= indent):
@@ -728,7 +728,7 @@ func partsImport(target: string): tuple[prefix: string, items: seq[string]] =
 func consolidations(lines, code: seq[string]): seq[Consolidation] =
   ## Find each set of adjacent imports of one directory, and each bracket of one module.
   ##   Imports are read in blocks of adjacent statements, as rank reads them; statement
-  ##   spanning lines, or holding comment or string, stays apart.
+  ##       spanning lines, or holding comment or string, stays apart.
   let spans = code.spansImport
   var i = 0
   while i < spans.len:
@@ -836,7 +836,7 @@ func continuation(run: RunBinding; lines, code: seq[string]): int =
 func fixBindings(path, source: string): Fix =
   ## Rewrite each run of single bindings as one keyword over bindings indented two spaces.
   ##   Last run goes first: run nested in continuation of earlier one is then rewritten before
-  ##   that continuation moves, and every earlier run keeps its lines.
+  ##       that continuation moves, and every earlier run keeps its lines.
   result.source = source
   let runs = source.codeOnly.split('\n').runsBinding
   var origin = toSeq(1 .. source.count('\n') + 1)
@@ -929,7 +929,7 @@ func profiler(path, source, nimble: string): Profiler =
   ## Read profiler import of module: forms joined onto one line, presence, and pragma it goes
   ##     after.
   ##   Module opens with header docs, notes and testament header; pragma lines after them, with
-  ##   blank lines between, are its directives (X.6), and import goes after last one.
+  ##       blank lines between, are its directives (X.6), and import goes after last one.
   let
     lines = source.split('\n')
     code = source.codeOnly.split('\n')
@@ -1040,7 +1040,7 @@ func disorders(source: string): seq[Disorder] =
   ## Find each pragma list of declaration, `export` list and names of `from … import` out of
   ##     dictionary order; pragma list holds bare pragmas first, then pragmas with argument.
   ##   List on one line alone is read. Pragma statement opening line (`{.push.}`, `{.pop.}`,
-  ##   `{.emit.}`, `{.experimental.}`) stays, and so does list holding user pragma or `except`.
+  ##       `{.emit.}`, `{.experimental.}`) stays, and so does list holding user pragma or `except`.
   let
     tokens = source.tokens
     partners = tokens.partners

@@ -4,7 +4,7 @@
 ##       (`result[a][b].add(`). One argument, no comma after it, glued inside both brackets: call
 ##       (`Y(…)`, constructor, generic call `Y[T](…)`) or parenthesised expression (`(a, b)`).
 ##     So `x.f(Y(…))` becomes `x.f Y(…)`, and `x.f((a, b))` becomes `x.f (a, b)`; double
-##     bracket goes. Call spanning lines keeps its inner layout, and its `))` becomes `)`.
+##         bracket goes. Call spanning lines keeps its inner layout, and its `))` becomes `)`.
 ##   Whole statement only: chain opens line where statement starts, after statement ending line,
 ##       block `:` or `=` of routine head, and its `)` ends its line. Inside expression, command
 ##       form can parse otherwise (`x.f g(a) + 1` reads `x.f(g(a) + 1)`), so `let y = x.f(g(a))`,

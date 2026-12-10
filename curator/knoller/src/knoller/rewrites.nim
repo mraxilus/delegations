@@ -12,14 +12,14 @@
 ##       interpolated string (`&"…{x}…"`, `fmt"…"`) refuses, since strformat parses it from text
 ##       and no token stands there to resolve or rename.
 ##     Named argument and field of constructor (`f(name = v)`, `T(name: v)`), which semantic
-##     pass resolves to nothing, resolve through callee: they are declaration where it is
-##     parameter or field of that callee, in file declaring callee;
+##         pass resolves to nothing, resolve through callee: they are declaration where it is
+##         parameter or field of that callee, in file declaring callee;
 ##   - new name must stand nowhere in files rename writes, and name no global declaration of
 ##       any module compiled with declaring file, `system` among them: it would collide there, or
 ##       shadow it. Global there is what bare name reaches, `module.name` or enum member; field,
 ##       parameter and local of other scope, which `globalSymbols` answers too, never collide.
 ##     New name Nim reads as old one (`localValue` to `local_value`) skips both tests: it
-##     changes no reading, so nothing new can collide;
+##         changes no reading, so nothing new can collide;
 ##   - new name is no keyword, and not `result`, which compiler declares in routine;
 ##   - no edit lands on fenced line (X.1), and none widens line past `LINE_MAX`.
 ##   Mention of old name in backticks, in comment of file where rename takes every use, is
@@ -88,7 +88,7 @@ func isIdentical(a, b: Symbol): bool =
 
 func linesInterpolated(source, name: string): seq[int] =
   ## Read zero-based line of each interpolated string naming `name` inside its braces, i.e.
-  ##   `&"…{x}…"` or `fmt"…{x}…"`: strformat parses it from text, so no name token stands there.
+  ##     `&"…{x}…"` or `fmt"…{x}…"`: strformat parses it from text, so no name token stands there.
   let tokens = source.tokens
   for k, t in tokens:
     if not tokens.isInterpolated(k, source): continue
@@ -109,7 +109,7 @@ func linesInterpolated(source, name: string): seq[int] =
 
 func isReached(symbol: Symbol): bool =
   ## Decide whether bare name reaches symbol from module importing its own: global, i.e.
-  ##   `module.name`, or enum member; field, parameter and local nest one name deeper.
+  ##     `module.name`, or enum member; field, parameter and local nest one name deeper.
   symbol.kind == KIND_MEMBER or symbol.name.count('.') == 1
 
 

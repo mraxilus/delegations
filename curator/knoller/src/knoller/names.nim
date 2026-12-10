@@ -29,9 +29,9 @@
 ##       without case and underscores, as Nim does.
 ##   V.12: placeholder in brackets after routine or type name, or after `concept`, is one capital.
 ##     Generic parameter, i.e. of type `typedesc` alone (`declared.nim`), stands for any type as
-##     generic does, so it takes placeholder's letter, and no other form (Architect's ruling,
-##     #443). No rename of case touches it, since letter is choice. `typedesc[I]` holds
-##     placeholder `I`, so its parameter stays snake.
+##         generic does, so it takes placeholder's letter, and no other form (Architect's ruling,
+##         #443). No rename of case touches it, since letter is choice. `typedesc[I]` holds
+##         placeholder `I`, so its parameter stays snake.
 ##   V.4: boolean binding, field or parameter opens `is`, `as`, `should`, `found` or `has`,
 ##       with word after it. `func` returning `bool` is predicate and opens `is`. `proc`
 ##       returning `bool` reports success of action (V.3), so it is unread (Architect's ruling);
@@ -65,8 +65,8 @@
 ##       shows it: `$`, `to<Target>` call (V.3) or type conversion over chain of steps from one
 ##       root (`namesConverted`); step is field or call of one input, by dot or by prefix call.
 ##     Step may keep root, as dual of `c` is `c` in dual space (Architect's ruling, #608), or
-##     make new thing, as `m.grade` does, and syntax cannot tell which; so finding lists each
-##     name of chain, and reading picks one that passes cut. Type rooting chain is no value.
+##         make new thing, as `m.grade` does, and syntax cannot tell which; so finding lists each
+##         name of chain, and reading picks one that passes cut. Type rooting chain is no value.
 ##     Cut itself, and property such as `grade_m`, hold by reading.
 ##   Renames: `renamesAbbreviation` and `renamesCase` give rename each rule asks. Rename reaches
 ##       every use of name, which only semantic pass of compiler finds, so `rewrites.nim` plans it,
@@ -78,7 +78,7 @@
 ##   Cost: `in` calls `contains` by spelling, so predicate of that name keeps host's name.
 ##   Cost: Pascal name of capitals alone, e.g. `ANTI`, passes case of type; reading holds it.
 ##     Letter outside `std/unicode` case tables and mathematical block carries no case, so it
-##     fits every casing.
+##         fits every casing.
 ##   Cost: word table is short list; `english.nim` of `curator/audit` pays same cost.
 ##   Cost: change of representation is read by spelling, so call of other routine named
 ##       `to<Target>` reads as one. V.2 finding renames nothing: name that puts value first may
@@ -388,7 +388,7 @@ func namesConverted*(value: string): seq[string] =
   ## Read names of chain whose value binding holds in another representation (V.2, V.3): root,
   ##     then each step, where chain ends in `$`, `to<Target>` call or type conversion.
   ##   `a.basis.toFlags` gives `a` and `basis`, `toFlags(dual(c))` gives `c` and `dual`, `uint(b)`
-  ##   and `$b` give `b`; `m.grade.get`, `dual[c].toFlags` and `toFlags(a + b)` give none.
+  ##       and `$b` give `b`; `m.grade.get`, `dual[c].toFlags` and `toFlags(a + b)` give none.
   let chain = value.toChain
   if chain.is_read and chain.is_converted: chain.names.deduplicate else: @[]
 

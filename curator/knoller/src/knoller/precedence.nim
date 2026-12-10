@@ -6,7 +6,7 @@
 ##   `not` over binary expression: check alone, no fixer. Nim reads `not a == b` as
 ##       `(not a) == b`, so which parentheses are right depends on intent, and reading holds it.
 ##     Operator binding looser than comparison (`and`, `or`) reads as reader expects, and is
-##     no finding.
+##         no finding.
 ##   Expression is read on tokens (`tokens.nim`), at one bracket depth, between delimiters:
 ##       comma, semicolon, `:`, `=`, bracket, keyword opening statement or branch (`if`,
 ##       `return`, …), `in` of `for` head, operator binding looser than `or` (arrow, assignment,

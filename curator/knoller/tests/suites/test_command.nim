@@ -2,8 +2,8 @@
 ##     reads, writes, prints and exits with, driven through `outcome` on text alone, and through
 ##     `outcomeProven` with parser stubbed (`stubs.nim`).
 ##   Compiler of each file (`groupByCompiler`) is driven over real files, with real parser where
-##   it is cheap: `--nim` and `nim` on `PATH`. Prover of pin is stubbed, since serving pin may
-##   fetch; `test_compilers.nim` holds real prover of pin.
+##       it is cheap: `--nim` and `nim` on `PATH`. Prover of pin is stubbed, since serving pin may
+##       fetch; `test_compilers.nim` holds real prover of pin.
 
 {.experimental: "strictFuncs".}
 
@@ -392,7 +392,7 @@ suite "Command line":
     #     each rule of knoller static pass of `curator/audit` reads that fixers can leave, as left.
     #   Rule fixers always clear (trailing whitespace, banners, `strictFuncs`, stub keys) is none.
     #   Fixed wait reads where caller says drive code alone, which command line never says, so
-    #   `test_chain.nim` holds it (#886).
+    #       `test_chain.nim` holds it (#886).
     let module = "{.experimental: \"strictFuncs\".}\n\n"
     for (path, source, rule) in [
       ("a.nim", module & "const TEXT = \"" & "word ".repeat(24) & "\"\n", Rule.LineWidth),
@@ -1211,7 +1211,7 @@ suite "Command line":
     # Case of critic of fixes of #1128 (S1): where no toolchain served pin of declaring file,
     #     knoller gave reason of toolchain and expected new name, while `koch fix` gave clash.
     #   Ruling D1 of #1128: both refuse by text first. Domain: folder of two nimble files,
-    #   whose pin no toolchain is trusted for, so neither network nor compiler is asked.
+    #       whose pin no toolchain is trusted for, so neither network nor compiler is asked.
     const declaring =
         "{.experimental: \"strictFuncs\".}\n\nfunc scaled*(buf: int): int =\n  ## Scale.\n" &
         "  let buffer = 2\n  buf * buffer\n"
@@ -1311,7 +1311,7 @@ suite "Command line":
     #     `expect scalar_anti` and help naming `scalar_anti`, though file holds `scalarAnti`, which
     #     Nim reads as new name; so finding asked for rename fix refused (critic of #1127).
     #   Domain: new name standing in other spelling and in same, and shadowing global; refusal
-    #   folded into finding, and standing alone.
+    #       folded into finding, and standing alone.
     const head =
       "{.experimental: \"strictFuncs\".}\n\nfunc twice(Line_count: int): int = Line_count * 2\n" &
       "  ## Scale.\n"

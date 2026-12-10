@@ -1,5 +1,5 @@
-## Hold that each gap of coverage shows in run (Article IX.9), as Architect ruled on rule 17
-##     of #443.
+## Hold that each gap of coverage shows in run (Article IX.9), as Architect ruled on rule 17 of
+##     #443.
 ##   Skip gives its reason after it, on comment line right above it at its indent, or in echo of
 ##       text there.
 ##   Gap inside test that runs, and test under bare `when`, report too; each stays for hand, since
@@ -114,8 +114,9 @@ suite "Skips":
 
   test "test under bare `when` around whole suite passes, and under one inside suite reports":
     # Ruling `D3 a` of #980: gate around whole suite configures suite, and skips no test in it.
-    #   Cases: `tests/suites/test_arenas_frame.nim:10` of `pga_visualiser` at `16a573cc`, gate
-    #   around suite, cut to its first test; `tests/suites/test_share.nim:36`, gate inside suite.
+    #   Case: `tests/suites/test_arenas_frame.nim:10` of `pga_visualiser` at `16a573cc`, gate
+    #       around suite, cut to its first test.
+    #   Case: `tests/suites/test_share.nim:36`, gate inside suite.
     let around = "when not defined(js):\n  suite \"Frame Arenas\":\n    var\n" &
       "      backing_first: array[512, byte]\n\n\n" &
       "    test \"a frame carves from one block while the other holds the frame before it\":\n" &

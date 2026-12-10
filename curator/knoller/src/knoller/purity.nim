@@ -20,16 +20,16 @@
 ##       written `func`, under `strictFuncs` module carries, from stdin in directory of file, so
 ##       imports and configuration resolve as for file itself, and nothing is written there.
 ##     Candidate stays where any configuration caller names refuses it; configuration where
-##     source as given does not check clean proves nothing, and file no configuration proves
-##     keeps every `proc`, with reason. Source C does not check is asked on JavaScript backend,
-##     as semantic pass asks it (`symbols.nim`). All candidates are asked at once; error inside
-##     routine refuses it, and error outside every candidate asks each alone.
+##         source as given does not check clean proves nothing, and file no configuration proves
+##         keeps every `proc`, with reason. Source C does not check is asked on JavaScript backend,
+##         as semantic pass asks it (`symbols.nim`). All candidates are asked at once; error inside
+##         routine refuses it, and error outside every candidate asks each alone.
 ##   Compiler also keeps `proc` of candidate taking parameter whose type points, `ref`, `ptr` or
 ##       `pointer`, distinct one too, since other holder or thread can change it during call
 ##       (ruling `D1 a` of #980); `var` alone keeps none, as §1 lets `func` write it. Check of each
 ##       type stands after source, so no line moves, and its error refuses its routine (`probed`).
 ##     Type naming generic parameter of its routine takes no check, since no scope at end of
-##     module names it, and `nim check` of 2.4.0 crashes with no line on some such checks.
+##         module names it, and `nim check` of 2.4.0 crashes with no line on some such checks.
 ##   Check of source as given asks same of each `func` whose types name more than builtin types
 ##       and containers of value (`isPointingAsked`).
 ##     Its error leaves that check clean.
@@ -85,7 +85,7 @@ type  #  TODO: Document.
       ##     `typeof` of default. Compiler reads `var` type as type it holds, so `var` of `ref`
       ##     points too.
       ##   Type naming generic parameter of routine is left out, since no scope at end of module
-      ##   names it.
+      ##       names it.
     is_candidate: bool
       ## Tell whether shape admits it: body, no foreign pragma, no routine taken, own code.
 

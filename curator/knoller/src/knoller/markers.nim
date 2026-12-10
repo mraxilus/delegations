@@ -27,7 +27,7 @@
 ##       trails line holding pragma. Doc cannot share line with plain comment, so trailing doc moves
 ##       to next line, one level in; fix moves that line, and caller traces it (`originApplied`).
 ##     Line holding plain comment, marker whose comment names no sibling, line marker would widen
-##     past `LINE_MAX`, fenced line (X.1), and span edit of other fixer writes keep it for hand.
+##         past `LINE_MAX`, fenced line (X.1), and span edit of other fixer writes keep it for hand.
 ##   Fixer drops `{.all.}` of import reaching nothing, with space before it.
 ##
 ##   Cost: binding line declaring several names is unread, so its symbols take no marker.
@@ -334,12 +334,12 @@ func usesPackage*(
 ): Table[string, Uses] =
   ## Read uses of each file of package from answers of semantic pass, by path relative to root.
   ##   Files are path and text of every Nim file of package; each answer is importer's, as path
-  ##   of file whose entry it ran in, and its module's uses, every configuration counting. File
-  ##   whose answer holds reason resolves nothing, and says why.
+  ##       of file whose entry it ran in, and its module's uses, every configuration counting. File
+  ##       whose answer holds reason resolves nothing, and says why.
   ##   Own use reads from hints compiler gives of each module too (`unused`), by path, as line
-  ##   and name of each symbol it hints is declared and never used: unmarked symbol of module
-  ##   it holds that it hints none of is used there, as use pass cannot read, inside braces
-  ##   strformat parses, counts. Module it lacks reads uses of pass alone.
+  ##       and name of each symbol it hints is declared and never used: unmarked symbol of module
+  ##       it holds that it hints none of is used there, as use pass cannot read, inside braces
+  ##       strformat parses, counts. Module it lacks reads uses of pass alone.
   let
     paths = files.mapIt(it[0])
     opened = files.itemsOpened

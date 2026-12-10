@@ -1,11 +1,11 @@
 ## Fix Nim source by rules of `CONSTITUTION.md` and `STYLE.md` alone, as `koch fix` asks; library
 ##     umbrella.
 ##   Package holds fixers whose rule reads one file and nothing else, and checks they clear; and
-##   fixer of type conversion, which asks semantic pass of compiler (`symbols.nim`) what text
-##   cannot settle. `curator/audit` reaches this umbrella by relative import, as `koch.nim`
-##   reaches audit. Parser of compiler proves each needless group out of process
-##   (`proofs.nim`), and caller passes it in, so chain stays pure; caller resolves semantic
-##   pass, too, and passes answers in.
+##       fixer of type conversion, which asks semantic pass of compiler (`symbols.nim`) what text
+##       cannot settle. `curator/audit` reaches this umbrella by relative import, as `koch.nim`
+##       reaches audit. Parser of compiler proves each needless group out of process
+##       (`proofs.nim`), and caller passes it in, so chain stays pure; caller resolves semantic
+##       pass, too, and passes answers in.
 ##   Pin of nimble file (`pins.nim`), and compiler serving it, from PATH, cache or fetch
 ##       (`compilers.nim`), live here too: koch and command line each take compiler of pin, and
 ##       audit imports knoller, never reverse.

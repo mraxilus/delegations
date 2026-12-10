@@ -446,7 +446,7 @@ suite "Outlines":
     # Ruling D1 b of #1020: doc Nim reads not takes `#` and two spaces, so it reads as doc, and
     #     never as commented code; nuance stands two spaces past where its text starts (VI.2).
     #   Domain: doc above value opening `block`, inside routine, and on keyword line; nuance off
-    #   its step, second summary, and summary run on.
+    #       its step, second summary, and summary run on.
     for kept in [
       "#  Doc,\n#      of two lines.\nconst B* = block:\n  2\n",
       "proc f*() =\n  ## Do.\n  #  Doc,\n  #      of two lines.\n  let b = block:\n    2\n" &

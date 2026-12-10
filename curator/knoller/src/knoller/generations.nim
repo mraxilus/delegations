@@ -3,8 +3,8 @@
 ##   Call: name opening `define` or `emit`, then capital, after `.` glued to it (V.3).
 ##     Receiver module file imports qualifies name (`tessellate.emitObject`), so it stays.
 ##     Receiver is name with calls, indexes and fields glued after it, or bracket group, as
-##     conversion reads it (`conversions.nim`); bracket group gives its parentheses to call,
-##     tuple aside (`(a + b).emitF(c)` becomes `emitF(a + b, c)`).
+##         conversion reads it (`conversions.nim`); bracket group gives its parentheses to call,
+##         tuple aside (`(a + b).emitF(c)` becomes `emitF(a + b, c)`).
 ##   `construct…` call takes subject test of STYLE.md §5, as every other call does.
 ##   Rewrite moves no reading: `x.emitF(y)` and `emitF(x, y)` are one call, and `.` binds
 ##       tighter than any prefix operator before it.

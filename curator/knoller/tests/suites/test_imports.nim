@@ -1,6 +1,6 @@
 ## Hold every import of knoller to standard library, module inside `src/`, or umbrella of crier.
 ##   Import leaving `src/` reaches sibling project, which install of package lacks; import of
-##   package needs requirement and lock, and `knoller.nimble` requires compiler alone.
+##       package needs requirement and lock, and `knoller.nimble` requires compiler alone.
 ##   Crier is one sibling knoller reaches: koch compiles both as one program, and Atlas clones
 ##       whole repository, so crier stands beside knoller here and in each such clone; copy of
 ##       folder of knoller alone does not build (`PROVENANCE.md`, Package). Umbrella alone, so no

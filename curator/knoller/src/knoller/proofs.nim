@@ -9,7 +9,7 @@
 ##   Compiler is caller's: `koch fix` passes pin of each project; command line takes `--nim`,
 ##       else pin of nearest nimble file above each file, else `nim` on PATH (`command.nim`).
 ##     Prover of each pin (`proversPin`) resolves compiler serving it through one `Toolchains`
-##     where first source asks, so pin no source asks about is never fetched.
+##         where first source asks, so pin no source asks about is never fetched.
 ##   One run of compiler answers every source asked at once, in private temporary directory
 ##       removed after; output lines `knoller-proof s<k>.nim: <offsets>` carry answers.
 ##   Prover is proc value (`Prover`), so suites stub it and chain stays pure: chain asks

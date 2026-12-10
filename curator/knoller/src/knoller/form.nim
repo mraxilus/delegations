@@ -39,7 +39,7 @@
 ##
 ##   Cost: column of aligned trailing comments reads as finding, and fixer sets each to two.
 ##     Architect's ruling: X.9 asks exactly two, since column breaks on rename; one longer
-##     name moves every comment of block, so one-line change rewrites whole column.
+##         name moves every comment of block, so one-line change rewrites whole column.
 
 {.experimental: "strictFuncs".}
 
@@ -52,7 +52,7 @@ const  #  TODO: Document.
   TOKEN_MAX* = 400
     ## Bound longest unbreakable token exemption covers, in runes.
     ##   Font and data URLs run to few hundred characters; minified markup runs to thousands,
-    ##   and belongs under `build/`, never committed.
+    ##       and belongs under `build/`, never committed.
   GAP_COMMENT* = 2  ## Count spaces before trailing comment's marker (Article X.9).
   HELP_WIDTH = "break the line by hand, or put a block of fixed shape between `#!fix off` " &
     "and `#!fix on`"
@@ -111,7 +111,7 @@ func tierOfBanner(line: string): int =
 func isUnbreakable*(line: string): bool =
   ## Decide whether line exceeds limit only through one whitespace-free token, e.g. URL.
   ##   True when no reflow helps: longest token with indent overruns limit, token is within
-  ##   `TOKEN_MAX`, and rest of line fits once that token is removed.
+  ##       `TOKEN_MAX`, and rest of line fits once that token is removed.
   let indent = line.len - line.strip(trailing = false).len
   var longest = 0
   for token in strutils.splitWhitespace(line):
@@ -232,7 +232,7 @@ func commentsLifted(source: string): seq[Gap] =
   ## Find each plain `#` trailing comment of wide line whose comment fits own line above, at
   ##     indent of its line; line inside or closing token spanning lines has no line above to take.
   ##   Doc Nim reads not moves from bare section keyword alone, since doc position places it
-  ##   elsewhere.
+  ##       elsewhere.
   let lines = source.split('\n')
   var spanned = newSeq[bool](lines.len)
   for t in source.tokens:

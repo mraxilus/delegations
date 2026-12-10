@@ -274,7 +274,7 @@ func editsLandmark*(
 ): (seq[Edit], seq[Report]) =
   ## Read edits writing alias of each landmark index check reports, and one report for each.
   ##   Fenced line (X.1), choice of several aliases, edit touching span `held` edits write, and
-  ##   line edits would widen past `LINE_MAX`, keep index bare for hand.
+  ##       line edits would widen past `LINE_MAX`, keep index bare for hand.
   var found: seq[(int, Edit)]
   for bare in source.conversionsBare(landmarks):
     let written = bare.landmark.written

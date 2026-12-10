@@ -26,8 +26,8 @@
 ##   Lexer reads whether space stands before operator and whether one stands after, never how
 ##       many; space before and none after reads prefix (`isUnary`), so `a -b` is call `a(-b)`.
 ##     Rule therefore rewrites only spacing whose reading cannot move: spaces on both sides or
-##     on neither (`a+b`, `a  + b`), and operator ending its line, which lexer marks end and
-##     never prefix. `a -b`, `a- b` and `a ⊖b` stay, and check reports none of them.
+##         on neither (`a+b`, `a  + b`), and operator ending its line, which lexer marks end and
+##         never prefix. `a -b`, `a- b` and `a ⊖b` stay, and check reports none of them.
 ##   Range glued, as Architect ruled for X.9: `2..6`, `0..<n`. Piece beside range runs, at its
 ##       depth on its line, through operands, prefix operators and binary operators binding
 ##       tighter than range (`precedence.nim`: `..` binds at 6, `+` at 8, glyph at 8 or 9); looser
@@ -55,7 +55,7 @@
 ##       opening its line, following declaration keyword, or following comma on line whose first
 ##       name is marked, is so placed; name inside expression is not, so `PI*(a + b)` multiplies.
 ##     `*` before `:` or `,` marks wherever name stands, as `case is_read*: bool` and
-##     `of true: fixer*: Fixer`, since neither opens operand that binary `*` takes.
+##         `of true: fixer*: Fixer`, since neither opens operand that binary `*` takes.
 ##
 ##   Cost: name opening continuation line reads as declared, so `a*(b)` opening line stays.
 ##   Cost: asymmetric spacing stays, and reading holds it; its fix is choice of meaning.

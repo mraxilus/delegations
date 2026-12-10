@@ -7,7 +7,7 @@
 ##       answered, so needless parentheses go as `koch fix` removes them.
 ##   Cases of repair that widens its line are lines of tree as they stood before `koch fix` ran:
 ##     `picking.nim`, `gif.nim` and `tools/build.nim` of `rga_visualiser`, `verdicts.nim` of
-##     `dance_ontology` and `test_camera_aim.nim` of `rga_visualiser`.
+##         `dance_ontology` and `test_camera_aim.nim` of `rga_visualiser`.
 
 {.experimental: "strictFuncs".}
 

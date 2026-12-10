@@ -100,7 +100,7 @@ suite "Classes of rules":
     # Classes read times of each pass on PGA library at `7ef9f4db` (`PROVENANCE.md`, Classes of
     #     rules): markers, pure routines and cut renames each take seconds, where 1 s bounds run.
     #   Case over every rule builds table, so compiler holds one class for each rule; test pins
-    #   which class.
+    #       which class.
     var classed: array[Class, seq[Rule]]
     for rule in Rule: classed[LUT_CLASS_BY_RULE[rule]].add rule
     check classed[Class.Expensive] == @[Rule.UsedMarker, Rule.PureFunc, Rule.CutName]

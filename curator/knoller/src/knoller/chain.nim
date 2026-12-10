@@ -92,13 +92,13 @@
 ##   Caller names what names of package tell rules of one file (`names`, `packages.nim`): name
 ##       cut, landmark alias and calls of constructor read them, and empty names report none.
 ##     Their fixes stand outside chain: rename of name cut through semantic pass, and alias of
-##     landmark as edit before chain, as type conversion is.
+##         landmark as edit before chain, as type conversion is.
 ##   Caller names rules run takes (`rules`), every rule but experimental by default (#1017,
 ##       `RULES_LIBRARY`). Step whose rewrite fixes rule left out is skipped for that round, as
 ##       step moving fenced line is, so no fix of it is written; prover step, which costs compile,
 ##       runs only where needless parentheses do.
 ##     Fence note counts rules taken alone. Checks report every rule, and caller drops those
-##     left out.
+##         left out.
 ##
 ##   Rejected: nimpretty, which sets one space before trailing comment where X.9 asks two,
 ##       and `;` between parameters where STYLE.md §5 asks `,`; fork of nimpretty's layouter,
@@ -203,9 +203,9 @@ func checkFormattingUnfenced(
 ): seq[Report] =
   ## Run on view each check `checkFormatting` holds that dialect takes; fence is caller's.
   ##   Parentheses check reads answers of parser, so it names only groups they prove, checks of
-  ##   tests and profiler import read nimble file nearest file, comment form reads capitals and
-  ##   periods only where comments drop articles, outline reads sentences only where caller says
-  ##   so, and name cut, landmark alias and calls of constructor read names of package.
+  ##       tests and profiler import read nimble file nearest file, comment form reads capitals and
+  ##       periods only where comments drop articles, outline reads sentences only where caller says
+  ##       so, and name cut, landmark alias and calls of constructor read names of package.
   let
     checks_form = [checkComments, checkBanners]
     checks_before = [
@@ -251,17 +251,18 @@ func checkFormatting*(
   ##   Static pass of `curator/audit` reads two of them already: VI.10 comment form and VI.1
   ##       summary of doc, off fenced lines (`prose.nim` there).
   ##   In every dialect: X.9 trailing comments and spaces, X.2 banners, IV.4 messages, X.4
-  ##   conditions and needless parentheses, STYLE.md §5 `to<Target>` calls and dotted call
-  ##   statements, suites and tests, STYLE.md §1 helpers, X.2 blank lines between definitions, doc
-  ##   position, X.12 defaults, and X.3 and STYLE.md §5 separators, signatures, calls, operator
-  ##   breaks and continuations, and X.1 comments above.
+  ##       conditions and needless parentheses, STYLE.md §5 `to<Target>` calls and dotted call
+  ##       statements, suites and tests, and STYLE.md §1 helpers.
+  ##     Every dialect takes these too: X.2 blank lines between definitions, doc position, X.12
+  ##         defaults, and X.3 and STYLE.md §5 separators, signatures, calls, operator breaks and
+  ##         continuations, and X.1 comments above.
   ##   On `.nim` alone, as idiom checks read it: X.5 import brackets, X.10 lists, STYLE.md §3
-  ##   profiler import, STYLE.md §2 compile-time family and STYLE.md §3 branch on what build
-  ##   fixes, which reads `constants` other modules of package export. Fenced lines are read by
-  ##   none, and fence fix cannot read is reported alone. Needless parentheses read `proofs`, so
-  ##   no answer reports none; tests and profiler import read `nimble`; capitals and periods of
-  ##   comment read where comments drop articles (`should_drop_articles`), and outline reads
-  ##   sentences where caller says so (`should_read_sentences`).
+  ##       profiler import, STYLE.md §2 compile-time family and STYLE.md §3 branch on what build
+  ##       fixes, which reads `constants` other modules of package export. Fenced lines are read by
+  ##       none, and fence fix cannot read is reported alone. Needless parentheses read `proofs`, so
+  ##       no answer reports none; tests and profiler import read `nimble`; capitals and periods of
+  ##       comment read where comments drop articles (`should_drop_articles`), and outline reads
+  ##       sentences where caller says so (`should_read_sentences`).
   ##   In every dialect too, from names of package (`names`): V.2 name cut, V.8 landmark alias and
   ##   STYLE.md §5 calls of constructor, beside its compound `to<Target>`, which reads file alone.
   let fence = source.fence
@@ -312,9 +313,10 @@ func checkSource*(
   ##     and those static pass of `curator/audit` reads (`checkStatic`), on every line, so finding
   ##     fixers leave, or fence keeps from them, fails command line as it fails static pass.
   ##   Articles and verbs of docs are read only where comments drop articles
-  ##   (`should_drop_articles`), sentences of outline where caller says so
-  ##   (`should_read_sentences`), and tests from nimble file nearest file (`nimble`); caller says
-  ##   whether file is drive code (`is_drive`).
+  ##       (`should_drop_articles`), and sentences of outline only where caller says so
+  ##       (`should_read_sentences`).
+  ##   Tests are read from nimble file nearest file (`nimble`); caller says whether file is drive
+  ##       code (`is_drive`).
   checkFormatting(
     path,
     source,
@@ -462,13 +464,13 @@ func formatted*(
   ##     fence cannot be read stays as written, and `checkFormatting` reports why; source that does
   ##     not settle stays as written too, and its fix says why (`Fix.unsettled`).
   ##   Needless parentheses go where `proofs` prove them; each source no answer reaches is in
-  ##   `Fix.asked`, for caller to ask parser and run again.
+  ##       `Fix.asked`, for caller to ask parser and run again.
   ##   Articles go only where comments drop them (`should_drop_articles`), outline reads sentences
-  ##   where caller says so (`should_read_sentences`), and fixers of tests, stubs and umbrella
-  ##   read nimble file nearest file (`nimble`). Interpolated strings join
-  ##   only where project declares no `formatValue` (`has_format_value`). Branch on what build
-  ##   fixes reads `constants` other modules of package export, and configuration blocks read
-  ##   default of each configuration of package (`configurations`).
+  ##       where caller says so (`should_read_sentences`), and fixers of tests, stubs and umbrella
+  ##       read nimble file nearest file (`nimble`). Interpolated strings join
+  ##       only where project declares no `formatValue` (`has_format_value`). Branch on what build
+  ##       fixes reads `constants` other modules of package export, and configuration blocks read
+  ##       default of each configuration of package (`configurations`).
   ##   Rule `rules` leaves out writes nothing: step whose rewrite fixes it is skipped (`settled`).
   formattedBy(
     path,

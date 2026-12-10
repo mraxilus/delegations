@@ -7,16 +7,17 @@
 ##       name nor module file imports. Global, i.e. `SCREAMING_SNAKE_CASE` name of two characters
 ##       or more, is value (V.1), never type or module, so it stays receiver of candidate
 ##       (`FLOAT_TOLERANCE.float`, rule 15 of #443); one capital is placeholder's (V.12).
-##     It converts where name resolves to type, and receiver to
-##     value: its last name resolves to variable, constant, parameter, field, enum member or
-##     routine, or it ends on bracket or literal. Receiver is name with calls, indexes and fields
-##     glued after it, or bracket group; `x.T` becomes `T(x)`, `.` binding tighter than any
-##     prefix operator before it, and parenthesised receiver gives call its parentheses
-##     (`(a + b).float` becomes `float(a + b)`), tuple aside. Conversion inside receiver of
-##     another nests (`x.float.int` becomes `int(float(x))`).
+##     It converts where name resolves to type, and receiver to value: its last name resolves to
+##         variable, constant, parameter, field, enum member or routine, or it ends on bracket or
+##         literal.
+##     Receiver is name with calls, indexes and fields glued after it, or bracket group.
+##     `x.T` becomes `T(x)`, `.` binding tighter than any prefix operator before it, and
+##         parenthesised receiver gives call its parentheses (`(a + b).float` becomes
+##         `float(a + b)`), tuple aside.
+##     Conversion inside receiver of another nests (`x.float.int` becomes `int(float(x))`).
 ##   Check and fixer share one reading (`conversions`), so rule is written once (Article II.1).
 ##     Check passes over conversion of global until static pass reads its rule (step 4 of
-##     #443), so fix writes it, and `koch check` reports none in any project meanwhile.
+##         #443), so fix writes it, and `koch check` reports none in any project meanwhile.
 ##
 ##   No fixer, check silent: conversion followed by bracket glued after it (`x.T(y)`, two
 ##       arguments), receiver spanning lines, and name in file semantic pass cannot compile.

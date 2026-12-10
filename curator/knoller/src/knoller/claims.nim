@@ -9,11 +9,12 @@
 ##       that reads as code below prose line that runs on, at its step or deeper, continues its
 ##       claim, so it holds prose (#1213): wrap may open with issue number, or hold call or math.
 ##     Doc Nim reads not, whose `#` and two spaces mark it (`KindComment.Unread`, D1 b of #1020),
-##     is doc: it holds prose, and no label, as `##` doc does; text after that mark that reads as
-##     code is commented code instead, so it keeps its form. Nor does line without step
-##     (`isStepless`), aligned column or deeper line that continues it hold prose. Two spaces
-##     after closing mark, comma or semicolon space prose, and align no column. Generated doc
-##     stands in string, so rule reads none, as Architect ruled on rule 2 of #443.
+##         is doc: it holds prose, and no label, as `##` doc does.
+##     Text after that mark that reads as code is commented code instead, so it keeps its form.
+##     Nor does line without step (`isStepless`), aligned column or deeper line that continues it
+##         hold prose.
+##     Two spaces after closing mark, comma or semicolon space prose, and align no column.
+##     Generated doc stands in string, so rule reads none, as Architect ruled on rule 2 of #443.
 ##   Bare span takes backticks. Path is word with file extension (`EXTENSIONS_FILE`), as
 ##       `cayleys.nim`, or folder that slash closes, as `draw/`; backticks replace its double
 ##       quotes. Capitalised name with extension and no folder, as Node.js, names product. Literal
@@ -34,7 +35,7 @@
 ##       it closes with `.`, `?`, `!`, `:` or `…`, past closing bracket or quote. Before bullet, or
 ##       before line at step of item it continues, i.e. its sibling, it closes with `,` or `;` too.
 ##     Line running on to line of same depth or deeper is wrap, whose end rule reads not, so line
-##     with no closing mark before capitalised line takes no report, as Architect ruled.
+##         with no closing mark before capitalised line takes no report, as Architect ruled.
 ##   Claim starts at first line of paragraph and after claim end; there it opens with capital, and
 ##       leading tag, as `TODO:`, opens it so (VI.2). Lowercase line deeper than line above
 ##       continues its sentence, and is no claim (VI.2), as Architect ruled. Bullet opens as it

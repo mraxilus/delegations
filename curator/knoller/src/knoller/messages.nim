@@ -30,9 +30,10 @@
 ##       interpolated literal kept, `$x` as `{x}`, text of plain literal with each brace doubled.
 ##   Wrap of literals whose joined line would not fit `LINE_MAX`, by runes alone, passes (X.1).
 ##     Value holding quote, brace, backslash, backtick, line break or colon outside brackets,
-##     raw or long literal, escape kept literal reads otherwise, comment between operands, and
-##     join that would not fit stay for hand, report and all. Chain runs fixer only where project
-##     declares no `formatValue`, which interpolation calls in place of `$` (`chain.nim`).
+##         raw or long literal, escape kept literal reads otherwise, comment between operands, and
+##         join that would not fit stay for hand, report and all.
+##     Chain runs fixer only where project declares no `formatValue`, which interpolation calls in
+##         place of `$` (`chain.nim`).
 ##
 ##   Fixer is widener (`reports.nim`): off held line it writes backtick or shape that widens
 ##       line past `LINE_MAX`, and chain wraps line after; on held line, as in its two-argument
@@ -189,8 +190,8 @@ func valuesBare(
 ): seq[Value] =
   ## Read every bare value of chain past byte offset `tail`, with backticks or shape it lacks.
   ##   Backticks of literals are counted from tail, where every span of message before `got`
-  ##   has closed, interpolations aside; so value inside span another value or text opens
-  ##   (`` `{w}x{h}` ``) is held already.
+  ##       has closed, interpolations aside; so value inside span another value or text opens
+  ##       (`` `{w}x{h}` ``) is held already.
   var is_inside = false
   for p, piece in chain:
     if piece.literal < 0:

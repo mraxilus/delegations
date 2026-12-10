@@ -2,7 +2,7 @@
 ##     effect is candidate, compiler proves each as `func` under every configuration, and fixer
 ##     writes `func` for each it proves.
 ##   Compiler is real here: one building this suite (`getCurrentCompilerExe`), as
-##   `test_symbols.nim` takes `nimsuggest` beside it.
+##       `test_symbols.nim` takes `nimsuggest` beside it.
 
 {.experimental: "strictFuncs".}
 

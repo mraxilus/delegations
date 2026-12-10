@@ -4,7 +4,7 @@
 ##       lines below `test "…":`, deeper than it. Routine nested in body is no stage of routine
 ##       holding it: its lines cut paragraph there, and its body reads as its own (STYLE.md §1).
 ##     Paragraph of routines on one line is helpers too, and comment right above helper is
-##     helper's, so neither opens stage of routine holding it.
+##         helper's, so neither opens stage of routine holding it.
 ##   Paragraph is run of lines with text and no blank line between, at any depth of body, so
 ##       inside loop or branch too. Line inside string or comment spanning lines opens no
 ##       paragraph, and blank line there ends none. Code under `quote do:` is generator's, so it
@@ -15,8 +15,8 @@
 ##       among them, since text cannot read whether it names purpose; trailing comment is none, and
 ##       so is fence marker. First stage opens after routine's doc, so comment below doc opens it.
 ##     Doc Nim reads not, after `#` and two spaces, names its declaration, as `##` doc does, so
-##     it is no stage comment either (D1 b of #1020); code after that mark is commented code
-##     (`isDocUnread` of `outlines.nim`), so it is stage comment, as other `#` comment is.
+##         it is no stage comment either (D1 b of #1020); code after that mark is commented code
+##         (`isDocUnread` of `outlines.nim`), so it is stage comment, as other `#` comment is.
 ##   Fixer writes `PLACEHOLDER` above paragraph, at its indent, where line fits; check and fixer
 ##       share one reading (`stages`), so rule is written once (Article II.1).
 ##

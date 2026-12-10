@@ -3,8 +3,8 @@
 ##   Compound argument is bracket group holding expression with operator, as `(a + b)` or
 ##       `(|𝐦)`: group of one plain operand, or of one literal, is none, and tuple is no group.
 ##     Plain is name with calls, indexes and fields glued after it, as `targets.nim` reads it,
-##     and `to<Target>` is `to` and capital, as there, so `($rule).toLowerAscii` becomes
-##     `toLowerAscii($rule)`.
+##         and `to<Target>` is `to` and capital, as there, so `($rule).toLowerAscii` becomes
+##         `toLowerAscii($rule)`.
 ##   Fix gives parentheses of group to call, so `(a + b).toX(c)` becomes `toX(a + b, c)`, and
 ##       `.` binding tighter than any prefix operator before it moves no reading. Rewrite is
 ##       reverse of `to<Target>` subject first, which leaves compound argument prefix call, so

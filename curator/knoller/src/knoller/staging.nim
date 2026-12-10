@@ -6,9 +6,9 @@
 ##       (`declared.nim`, as `action-verb` reads it); or private routine every use of which lies in
 ##       member, macro, `static:` block or value of `const`, that is, incidental const evaluation.
 ##     Rule reads use by name; operator has no name use spells, so rule reads its uses by mentions
-##     of type of its first parameter, where mention in `type` section, iterator or template
-##     defines that type's interface and is no use. Greatest such set holds, so members calling
-##     each other stay.
+##         of type of its first parameter, where mention in `type` section, iterator or template
+##         defines that type's interface and is no use. Greatest such set holds, so members calling
+##         each other stay.
 ##   Body of `quote` or `genAst` is code macro emits, which runs where macro puts it: use there
 ##       is runtime, and routine declared there is no member, though it nests in macro.
 ##   Family is members of one module, staged where one routine carries its own `compileTime`;

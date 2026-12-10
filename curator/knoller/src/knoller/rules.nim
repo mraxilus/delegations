@@ -1,7 +1,7 @@
 ## Name each rule knoller fixes or reports, so report carries its rule rather than wording.
 ##   Name is enum's string, as reports name rule (`expression spacing`); id is its slug, i.e.
-##     letters and digits in lowercase, each other run one `-` (`expression-spacing`), stable
-##     for tool reading output.
+##       letters and digits in lowercase, each other run one `-` (`expression-spacing`), stable
+##       for tool reading output.
 ##   Article citing each rule is caller's: `curator/audit` holds `CITATIONS`, indexed by
 ##       `Rule`, so rule without citation fails to compile there.
 ##   Rule with no fixer names check alone: `LineEnding`, `Tab`, `LineWidth`, `NotOverBinary`,

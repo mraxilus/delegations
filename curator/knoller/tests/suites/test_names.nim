@@ -348,7 +348,7 @@ suite "Names":
     #     `contributor/ronri/pga_benchmark/src/pga_benchmark/definitions.nim:184`.
     #   Case held too: `toMultivectorOf`, which V.3 keeps, since it spells `MultivectorOf` (V.13).
     #   Domain: every keyword under each first word, verb taking type and other word, with none,
-    #   one or two words between it and `Of`.
+    #       one or two words between it and `Of`.
     const
       keywords = ["func", "proc", "macro", "template", "iterator", "converter", "method"]
       firsts = ["to", "init", "emit", "construct", "define", "grade", "find"]
@@ -387,7 +387,7 @@ suite "Names":
     # Case held: `ProverOf* = proc (pin: string): Prover {.closure.}`, beside no alias, at
     #     `curator/knoller/src/knoller/compilers.nim` until #653 named it `ProversPin` (#649).
     #   Domain: generic with alias of instance after and before it; proc type, generic, alias of
-    #   other name, alias of no instance and bare name of other type; `Of` inside name.
+    #       other name, alias of no instance and bare name of other type; `Of` inside name.
     check SUFFIXES.breachesId == ["ProverOf", "KvectorOf", "VersorOf", "RotorOf", "FrameOf"].mapIt(
       ("generic-suffix", MESSAGE_SUFFIX & "; got `" & it & "`" & HELP_SUFFIX),
     )  # V.13
@@ -403,8 +403,9 @@ suite "Names":
     #     `Mesh* = object` at `contributor/ronri/pga_visualiser/src/rga_visualiser/mesh.nim:452`;
     #     V.6 names it `Meshes`.
     #   Domain: each word for form of V.6 after member file declares, after plural (`BasesSet`
-    #   beside `Basis`), and after member file declares none; word for form outside V.6; plural;
-    #   plural file declares as collection type, by each opening of its value, or as other alias.
+    #       beside `Basis`), and after member file declares none.
+    #     Word for form outside V.6; plural; plural file declares as collection type, by each
+    #         opening of its value, or as other alias.
     const forms = ["Set", "Seq", "Array", "Table"]
     for form in forms:
       let source = "type\n  Mesh* = object\n  Basis = enum\n    E0, E1\n  Mesh" & form &

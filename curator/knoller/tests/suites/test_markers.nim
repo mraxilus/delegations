@@ -271,7 +271,7 @@ suite "Style §5":
     # Case of CI on Windows: root of `createTempDir` reads `\` there and answers name files with
     #     `/`, so no use matched prefix of root; ancestor of root can read in short form too.
     #   Domain: root as answers name it, short ancestor, root of Windows, separator at end, and
-    #   file outside package that ends as file of package does.
+    #       file outside package that ends as file of package does.
     let files = @[("a.nim", "func helper(x: int): int = x + 1\n"),
                   ("b.nim", "import ./a {.all.}\n\necho helper(1)\n")]
     func answered(root, used: string): seq[(string, Answer)] =

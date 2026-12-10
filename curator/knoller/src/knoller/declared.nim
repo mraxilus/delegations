@@ -26,9 +26,9 @@
 ##   Same walk marks each line of code inside body where `nim doc` reads no doc of declaration
 ##       (`linesBodied`; D1 b of #1020): under routine, block opening scope, macro or `static:`.
 ##     Body of `when`, entry block among them, of bare section and of type opens none, nor does
-##     body of template, whose docs `nim doc` reads where it expands (suite "Article VI.9" of
-##     `test_declarations.nim`); so this reach differs from binding's, which reads template as
-##     routine and entry block as its own.
+##         body of template, whose docs `nim doc` reads where it expands (suite "Article VI.9" of
+##         `test_declarations.nim`); so this reach differs from binding's, which reads template as
+##         routine and entry block as its own.
 ##
 ##   Cost: text scanner, never parser. Comments and strings are blanked first; multi-line
 ##       signature is joined to its closing parenthesis; object variant branch is read as fields

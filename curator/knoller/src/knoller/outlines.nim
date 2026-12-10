@@ -8,7 +8,7 @@
 ##       D1 b of #1020): its outline and summary read as doc's, and it is no commented code; run
 ##       of `#` lines keeps kind of its first line, so line at step two below `#func` stays code.
 ##     Text after that mark that reads as code (`isCode`) is commented code, as in other `#`
-##     comment, so it keeps its form (`isDocUnread`); `claims.nim` and `stages.nim` read it so.
+##         comment, so it keeps its form (`isDocUnread`); `claims.nim` and `stages.nim` read it so.
 ##   Step of line: spaces between its marker and its text. Text of line starts past its step,
 ##       leading tag as `TODO:`, `Cost:` or `Rejected:` included, as Architect ruled on #1020.
 ##   Parent of line: nearest line above it in its comment at smaller step that opens its sentence.

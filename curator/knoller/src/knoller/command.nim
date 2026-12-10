@@ -3,8 +3,8 @@
 ##   Run takes fast rules alone by default, so release build takes under 1 s on PGA library as
 ##       given; `--full` takes every rule but experimental ones, `--rules` each rule it names, alone
 ##       or beside `--full`, and `--skip` none it names (`rulesTaken`, ruling 7253963358 of #1017).
-##     Pass of rule run skips never runs, so expensive rule asks no compiler there (`main`). Id
-##     naming no rule, and rule both named and skipped, are usage errors, and each says which id.
+##     Pass of rule run skips never runs, so expensive rule asks no compiler there (`main`).
+##     Id naming no rule, and rule both named and skipped, are usage errors, and each says which id.
 ##   Path names file, or directory standing for `.nim`, `.nims` and `.nimble` files `git
 ##       ls-files` lists under it, sorted. Named file of other extension is passed over; path
 ##       naming nothing is usage error, and so is directory naming no Nim file, which says why:
@@ -415,10 +415,10 @@ func part(
   ##   Rules of tests, stubs and umbrella read nimble file nearest file, read whole as path is.
   ##   Interpolated strings join only where package declares no `formatValue` (`has_format_value`).
   ##   Branch on what build fixes reads `constants` other modules of package export, and
-  ##   configuration blocks read defaults of package (`configurations`). Name cut, landmark alias
-  ##   and calls of constructor read names of package (`names`).
+  ##       configuration blocks read defaults of package (`configurations`).
+  ##   Name cut, landmark alias and calls of constructor read names of package (`names`).
   ##   Rule run skips writes no edit and no step of chain, and prints no report (`rules`), so
-  ##   fact of its pass handed in stays unread.
+  ##       fact of its pass handed in stays unread.
   let
     dialect = path.dialect.get
     layout = path.toAbsolute(directory)
@@ -702,14 +702,16 @@ func outcome*(
   ##     each source no answer reaches is in `Outcome.asked`, source as given too where fence
   ##     holds lines, since note of fence reads it. Failure of prover prints as note.
   ##   Conversion goes where answer of semantic pass for path settles it (`resolveConversions`), and
-  ##   rename where its plan writes path (`planRenames`). Marker goes where `uses` of path ask it
-  ##   (`resolveMarkers`), and `func` where `pures` of path prove it (`resolvePures`).
+  ##       rename where its plan writes path (`planRenames`).
+  ##   Marker goes where `uses` of path ask it (`resolveMarkers`), and `func` where `pures` of path
+  ##       prove it (`resolvePures`).
   ##   Rules of tests, stubs and umbrella read nimble file nearest each path, as `nimbles` holds
-  ##   it by path as named (`nimblesNearest`); path it lacks has none above. Branch on what build
-  ##   fixes reads constants each module of run exports, by that nimble file (`constantsPackage`),
-  ##   and configuration blocks read defaults of package by it too (`nimblesConfigurations`).
+  ##       it by path as named (`nimblesNearest`); path it lacks has none above.
+  ##   Branch on what build fixes reads constants each module of run exports, by that nimble file
+  ##       (`constantsPackage`), and configuration blocks read defaults of package by it too
+  ##       (`nimblesConfigurations`).
   ##   Name cut, landmark alias and calls of constructor read names of package by it as well,
-  ##   and aliases of library it builds on, as `libraries` holds its modules (`namesByPackage`).
+  ##       and aliases of library it builds on, as `libraries` holds its modules (`namesByPackage`).
   ##   Each rule `rules` leaves out writes and prints nothing, and its fact stays unread (`part`).
   let
     formatting = files.nimblesFormatting(nimbles)
@@ -870,7 +872,7 @@ proc groupByCompiler*(
   ##     pin, `provers` giving its prover; else `nim` on `PATH`. Directory holding several nimble
   ##     files trusts no pin, so its files take prover answering none, with note naming it.
   ##   Paths read from directory they are named from (`toAbsolute`); batch keeps order of first
-  ##   path.
+  ##       path.
   if nim.len > 0: return @[Batch(paths: @paths, prover: proverCompiler(nim))]
   var
     keys: seq[string]
@@ -903,7 +905,7 @@ func listing*(directory, output: string; code: int): tuple[files: seq[string], r
   ## Read Nim files git lists under directory, sorted, from output and exit code of `git ls-files
   ##     -z` run there; refusal says why directory names none, and is empty where it names some.
   ##   Each path reads with separator `/` (`slashed`), as git lists it, so output of one tree is
-  ##   same on every platform.
+  ##       same on every platform.
   if code != 0:
     result.refusal = "Directory lies outside git work tree, so git lists no file under it; got `" &
         directory & "`."
@@ -1162,19 +1164,20 @@ proc resolveMarkers*(
   ##     module some file there opens with `{.all.}` in entry of that file, with toolchain `bin`
   ##     gives, as project alone compiles it, since command line names no define (`symbols.nim`).
   ##   Each module opened checks with hints, so symbol compiler hints none of is used by module,
-  ##   as Q2 reads it. Each `{.all.}` pass finds reaching nothing must check clean without it too,
-  ##   else it reaches what pass cannot read, as symbol template declares; file checking clean on
-  ##   no backend confirms nothing.
+  ##       as Q2 reads it.
+  ##   Each `{.all.}` pass finds reaching nothing must check clean without it too, else it reaches
+  ##       what pass cannot read, as symbol template declares.
+  ##     File checking clean on no backend confirms nothing.
   ##   `koch fix` reads uses through it too (`fixes.nim` of `curator/audit`), so both read alike.
   ##   Pool takes each call whose inputs stand ready, across projects (`pools.nim`): runs of
   ##       `nimsuggest` of each importer and checks of each module with hints at once, since
   ##       neither reads other, then confirmation of each importer, whose own checks run in turn.
   ##     Call two projects ask alike runs once, and each reads its answer: check by its text,
-  ##     folder and compiler, and run of `nimsuggest` by its toolchain, entry and commands, in
-  ##     one folder, or two where no configuration file stands at or above entry (`isAlike`).
+  ##         folder and compiler, and run of `nimsuggest` by its toolchain, entry and commands, in
+  ##         one folder, or two where no configuration file stands at or above entry (`isAlike`).
   ##     Answers keep order of loop.
   ##     Importer whose every import reaches symbol checks nothing, since its check would
-  ##     confirm nothing.
+  ##         confirm nothing.
   ##   Cost: confirmation waits on every run and check of every project, while its own may end
   ##       earlier; pass confirms few imports, and on PGA library at `7ef9f4db` none.
   var
@@ -1338,12 +1341,12 @@ proc planRenames*(
   ##     exempt, since knoller reads no glossary; one rename settles each rule declaration breaks.
   ##   Name cut reads names of package of each file, by nimble file as `nimbles` holds it.
   ##   Rename reads every Nim file git lists in project of declaring file, nearest directory
-  ##   holding nimble file, as run lists them (`Listings`), and is refused where it would write
-  ##   file not named (D2 of #558); local binding reads its own file alone. Plan's paths are
-  ##   paths as named.
+  ##       holding nimble file, as run lists them (`Listings`), and is refused where it would write
+  ##       file not named (D2 of #558); local binding reads its own file alone. Plan's paths are
+  ##       paths as named.
   ##   Rename refused before semantic pass, as `renamesCase` refuses it, is plan with reason and
-  ##   its clash, and so is rename text refuses where pass would refuse it for that reason
-  ##   (`planText`), before reason toolchain gives.
+  ##       its clash, and so is rename text refuses where pass would refuse it for that reason
+  ##       (`planText`), before reason toolchain gives.
   ##   Pool runs what every other rename asks at once (`pools.nim`), each run alike once
   ##       (`isAlike`), and each rename reads answers of its own queries; plans keep order of loop.
   ##   Rule `rules` leaves out asks no rename, so case rename joins no cut where cut is left out.
