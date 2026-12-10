@@ -2089,7 +2089,6 @@ ni'o de'i `2026-11-06` lo nu lanli poi na'e zmiku cu tcidu ro klesi ja'i `CLL` s
 | Grammar time 1030 | 1 | 2332321 | 50 |
 | Stream Comma | 1 | 4225380 | 3.3 |
 
-
 ## ni'o ni'o ni'o lo clani prosa pe `Wikipedia`
 
 ni'o **`tests/articles_wikipedia/` vasru ci claro'a pe `Wikipedia` pe la lojban. gi'e vasru lo
@@ -3732,8 +3731,7 @@ ni'o **le ctuca be pa lerfu .a pa sinxa cu jarco le smuni be ro valsi poi le ler
 
 ## ni'o ni'o ni'o le papri pe lo nu ciska
 
-ni'o **le papri po'u `pages/editor.html` cu du le papri po'o pe le vi selgu'a to `D1` pe `#1186`
-    toi**
+ni'o **`pages/editor.html` cu du le papri po'o pe le vi selgu'a to `D1` pe `#1186` toi**
 
 ni'o **le papri cu pilno ro le mu pixra be le papri to `D1 c` pe `#1186` toi**
   .i ki'u lo nu no sorcu cu dunda kei le papri na vasru lo glico selsku be lo jufra .a lo sumti .e
@@ -3801,8 +3799,7 @@ ni'o **pa nu cenba le ni ganra be le se ciska cu vimcu no se cuxna**
   .i lo cmene pe lo linji cu se pixra ca le bavla'i nu pixra Verified by `browser/suite_editor.nim`.
   .i se ki'u bo `ResizeObserver` cu jarco no srera
 
-ni'o **le papri po'u `pages/editor.html` cu jarco le stuzi poi ro sumti cu zvati ke'a to `D1 a` pe
-    `#1172` toi**
+ni'o **le papri cu jarco le stuzi poi ro sumti cu zvati ke'a to `D1 a` pe `#1172` toi**
   .i ro linji pe lo sumti poi zvati pa stuzi pe le bridi cu ponse le cmene be le stuzi
   .i pa tanru cu jarco le selci'a be ro pagbu be vo'a Verified by `browser/suite_editor.nim`.
   .i zo se .e zo je'a cu jmina no selci'a ki'u lo nu ri na galfi le smuni
@@ -3854,14 +3851,18 @@ ni'o **le papri po'u `pages/editor.html` cu jarco le stuzi poi ro sumti cu zvati
 
 ni'o **ro linji cu jarco pa selci'a ja'i le klesi be vo'a to `#1256` toi**
   .i pa selbri cu jarco le glico selci'a be vo'a po'o mu'u `see` to `D1 b` toi
-  .i pa bridi cu jarco le selci'a be le selbri .e pa sinxa ro stuzi mu'u `see ●●○`
-  .i pa jufra po'o cu jmina le klesi .e `›` noi na simsa lo sinxa ku'o pu ri to `D3 b` toi
+  .i pa bridi cu jarco le selci'a be le selbri .e `›` .e pa sinxa ro stuzi mu'u `see › ●●○`
+  .i pa jufra po'o cu jmina le klesi .e `›` pu ri mu'u `claim › see › ●●○` to `D3 b` toi
   .i ro se cuxna selbri .e le se cuxna bridi cu jarco ro stuzi pa roi ta'i le sinxa .e le namcu
-      .e le cmene mu'u `● x1 seer ● x2 seen thing ○ x3 conditions`
+      .e le cmene mu'u `see › ● x1 seer ● x2 seen thing ○ x3 conditions`
   .i ca lo nu no da cu se cuxna kei pa culno stuzi cu jarco le sinxa po'o va'o lo nu le linji be
       le sumti be ri cu jarco le mulno cmene Verified by `browser/suite_editor.nim`.
-  .i ro sinxa po'o cu jorne mu'u `see ●● ○ x3 conditions` Verified by `suites/test_editor.nim`.
-  .i va'o lo nu no cmene cu mapti kei le bridi cu jarco le sinxa po'o mu'u `see ●●○`
+  .i ro sinxa po'o cu jorne mu'u `see › ●● ○ x3 conditions` Verified by `suites/test_editor.nim`.
+  .i va'o lo nu no cmene cu mapti kei le bridi cu jarco le sinxa po'o mu'u `see › ●●○`
+  .i pa linji pe zo be cu jarco `of` .e le selci'a be le valsi poi ri jorne ke'a to `D7 a` toi
+  .i va'o lo nu no bridi cu jarco le stuzi be le valsi kei le linji be ri cu simsa pa bridi
+  .i le se skicu cu culno le pamoi stuzi be le selbri pe pa sumti pe `LE` to `D5 b` toi
+  .i ku'i le pamoi stuzi be pa seltau cu kunti ki'u lo nu no sumti cu culno ri
   .i zo pu .a zo ca .a zo ba poi tcita no sumti cu jarco le temci poi le smuni be ri cu cmene ke'a
   .i le sumti be pa cmavo be `BAI` cu jarco le stuzi poi le smuni be le cmavo cu cmene ke'a
       Verified by `suites/test_meanings.nim`.
@@ -3896,7 +3897,7 @@ ni'o ro le lertai cu seljva `SIL Open Font License 1.1` to lo vreji pe `pga_visu
 
 ni'o ro lertai poi le papri cu cusku ke'a selci'a le crepu fi pa datnyvei pe vo'a ge'u zi'e noi
     selcme lo snina'u pe ke'a
-  .i ca `da1beb4` `found.json` pe `koch drive` cu liste no lerfu poi no lertai cu vasru ke'a
+  .i ca `93b8d5b` `found.json` pe `koch drive` cu liste no lerfu poi no lertai cu vasru ke'a
 
 ni'o **le papri cu se gubgau
   .i `README` cusku `URL` pe le papri**
@@ -4631,7 +4632,6 @@ ni'o ro namcu pe le vi pagbu cu mapti le javni pe le cfari be lu lo namcu li'u
   .i se ki'u bo pa jufra cu se tcidu ze'a lo jibni be `71 ms`
   .i `toNif` gunka ze'a `15 ms`
   .i le flalu pe le cipra noi vasru le nu rapyzba le tricu cu gunka ze'a `605 ms`
-
 
 ## ni'o ni'o ni'o lo namcu pe lo srera sinxa .e lo jmive se ciska
 
