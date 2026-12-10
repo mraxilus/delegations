@@ -292,7 +292,8 @@ suite "Outlines":
     #   Case as found: lines 1 and 2 of `forms.nim` of `ricysoho`, whose quote mark `gy.` knoller
     #       at `fda46274b` read as end of sentence, so fix moved continuation to two (`FORMS`).
     #   Domain: `gy.` and `.i` above continuation, line at other step, line in lowercase at step of
-    #       its sentence, summary and generated summary, and same text where sentences are read.
+    #       its sentence, second line at step of summary, generated summary, and same text where
+    #       sentences are read.
     check FORMS.isSettled(should_read_sentences = false)  # line 2 of `forms.nim`
     check DRAW.isSettled(should_read_sentences = false)  # lines 13 to 17 of `draw.nim`
     check FORMS.fixed == FORMS.replace("##     .e", "##   .e")  # `gy.` reads as end in English
@@ -306,13 +307,14 @@ suite "Outlines":
           "where the text of its parent starts"),
       ]  # step neither two nor four
     check deep.fixed(should_read_sentences = false) == deep.replace("##       .i", "##   .i")
-    for kept in [
-      "## la .alis. cu klama\n## la .bob. cu klama\n",  # no capital read, nor summary
-      "emitFunc(name = \"f\", docs = \"la .alis. cu klama\")\n",  # nor generated summary
-    ]:
-      checkpoint kept
-      check kept.isSettled(should_read_sentences = false)
-      check not kept.isSettled  # English reads both
+    let
+      second = "## la .alis. cu klama\n## la .bob. cu klama\n"
+      generated = "emitFunc(name = \"f\", docs = \"la .alis. cu klama\")\n"
+    check checkOutlines("a.nim", second, should_read_sentences = false).mapIt((it.line, it.rule)) ==
+      @[(2, Rule.SummaryDoc)]  # one summary line binds in any language (VI.1)
+    check second.fixed(should_read_sentences = false) == second  # indent alone leaves it for hand
+    check generated.isSettled(should_read_sentences = false)  # no period read in generated summary
+    check not second.isSettled and not generated.isSettled  # English reads both
 
 
   test "`i.e.` and `e.g.` close no sentence, and period inside closing quote or bracket does":
