@@ -168,7 +168,7 @@ type
     band*: Band
     links*: seq[Link]
     turning*: Body  ## Name whose head hands are carried over, at crown.
-    is_away*: bool
+    is_away: bool
       ## Tell whether couple rest Face-to-back, as `build` was asked, so how far they have wound
       ##     is read from that rest (`restTwist`).
     rest_tip: seq[array[2, float]]  ## Locate where each joined hand settled at rest, per

@@ -24,8 +24,8 @@ cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on -d:danger $opti
 
 when compileOption("profiler"): import std/nimprof
 
-import std/[atomics, cpuinfo, math, options, os, random, strformat, strutils, tables, typedthreads,
-          unittest]
+import std/[atomics, cpuinfo, importutils, math, options, os, random, strformat, strutils, tables,
+          typedthreads, unittest]
 
 import ../simulation/[answers, body, hold, limb, read, rig, rigid, vector, walk]
 from ../simulation/engine import nil
@@ -1506,6 +1506,7 @@ suite "Internal: Every still stands at ease":
     ##   `risen` read that rest as `rest_twist != 0.0` at `rigid.nim:1032`: exact compare of
     ##       float standing for state (issue 1068, simulation row 31).
     ##   Stance is turned after build, so rest stays where wind is read from, either way round.
+    privateAccess(Couple)  # Flag is private to `rigid`, since only `build` sets it.
     for is_away in [false, true]:
       var couple = build(
         HUMAN,
