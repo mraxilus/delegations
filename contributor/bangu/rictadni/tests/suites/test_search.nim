@@ -41,45 +41,54 @@ import ../../src/rictadni/[english, index, runs, search, tags]
 
 type  #  Define one random case of search.
   Sample = object  ## Define one random case: index, query, and changes to make.
-    index: Index  ## Index built through `addTags`.
+    index: Index  ## Hold index built through `addTags`.
     terms: seq[Term]  ## Query, one to three terms, or four where `poolRanked` adds one.
     name: string  ## Name `tag` is added to.
     tag: Tag  ## Tag added: random, or holding every gismu query names as tag.
-    lujvo: Tag  ## Random tag of two or three gismu, read back as lujvo.
-    pick: int  ## Natural number choosing entity, and tag of it removed.
+    lujvo: Tag  ## Hold random tag of two or three gismu, read back as lujvo.
+    pick: int  ## Hold natural number choosing entity, and tag of it removed.
 
 
 const  #  Fix seed, sample counts, floors and pool of laws of search.
-  SEED = 1997  ## Seed of every random draw, year of CLL first edition.
-  SAMPLES = 400  ## Random cases each law is checked over.
-  FLOOR_GAINED = 85  ## Fewest cases where tag added changes what query shows; 167 read at `SEED`.
-  FLOOR_LOST = 85  ## Fewest cases where tag removed changes what query shows; 116 read at `SEED`.
-  FLOOR_LUJVO = 380  ## Fewest cases whose lujvo reads back as its tag; 400 read at `SEED`.
-  FLOOR_ENGLISH = 10000  ## Fewest terms of union law read as English; 10800 read at `SEED`.
-  FLOOR_WIDER = 160  ## Fewest cases where union outgrows every meaning alone; 228 read at `SEED`.
-  FLOOR_REORDERED = 180  ## Fewest cases where ranking moves entity; 244 read at `SEED`.
-  FLOOR_INSIDE = 180  ## Fewest cases ranking entity by run in longer tanru; 240 read at `SEED`.
-  FLOOR_APART = 155  ## Fewest cases leaving cmavo apart from head unranked; 208 read at `SEED`.
+  SEED = 1997  ## Hold seed of every random draw, year of CLL first edition.
+  SAMPLES = 400  ## Count random cases each law is checked over.
+  FLOOR_GAINED = 85
+    ## Hold fewest cases where tag added changes what query shows; 167 read at `SEED`.
+  FLOOR_LOST = 85
+    ## Hold fewest cases where tag removed changes what query shows; 116 read at `SEED`.
+  FLOOR_LUJVO = 380  ## Hold fewest cases whose lujvo reads back as its tag; 400 read at `SEED`.
+  FLOOR_ENGLISH = 10000  ## Hold fewest terms of union law read as English; 10800 read at `SEED`.
+  FLOOR_WIDER = 160
+    ## Hold fewest cases where union outgrows every meaning alone; 228 read at `SEED`.
+  FLOOR_REORDERED = 180  ## Hold fewest cases where ranking moves entity; 244 read at `SEED`.
+  FLOOR_INSIDE = 180
+    ## Hold fewest cases ranking entity by run in longer tanru; 240 read at `SEED`.
+  FLOOR_APART = 155
+    ## Hold fewest cases leaving cmavo apart from head unranked; 208 read at `SEED`.
   FLOOR_MIXED = 115
-    ## Fewest cases whose query shows entities of two counts of terms or more; 152 read at `SEED`.
-  FLOOR_RANKED = 80  ## Fewest cases where rank moves entity at some count; 106 read at `SEED`.
+    ## Hold fewest cases whose query shows entities of two counts of terms or more; 152 read
+    ##   at `SEED`.
+  FLOOR_RANKED = 80  ## Hold fewest cases where rank moves entity at some count; 106 read at `SEED`.
   FLOOR_OUTRANKED = 60
-    ## Fewest cases where ranked entity follows entity satisfying more terms; 82 read at `SEED`.
+    ## Hold fewest cases where ranked entity follows entity satisfying more terms; 82 read
+    ##   at `SEED`.
   FLOOR_FOLLOWED = 80
-    ## Fewest cases where entities satisfying fewer terms follow conjunction; 106 read at `SEED`.
+    ## Hold fewest cases where entities satisfying fewer terms follow conjunction; 106 read
+    ##   at `SEED`.
   FLOOR_KEPT = 125
-    ## Fewest cases where query shows entity, though conjunction finds none; 167 read at `SEED`.
-  LENGTH_TANRU = 4  ## Longest tanru `positions` is checked over, every one of three words.
-  LENGTH_RUN = 3  ## Longest run `positions` looks for, every one of three words.
-  COUNT_HOLDING = 121 * 40  ## Pairs checked: 1+3+9+27+81 tanru, 1+3+9+27 runs.
+    ## Hold fewest cases where query shows entity, though conjunction finds none; 167 read
+    ##   at `SEED`.
+  LENGTH_TANRU = 4  ## Hold longest tanru `positions` is checked over, every one of three words.
+  LENGTH_RUN = 3  ## Hold longest run `positions` looks for, every one of three words.
+  COUNT_HOLDING = 121 * 40  ## Hold pairs checked: 1+3+9+27+81 tanru, 1+3+9+27 runs.
   POOL = [
     "cukta", "datni", "gerku", "liste", "mamta", "mlatu", "papri", "patfu", "skami", "tcidu",
     "vreji", "zdani",
   ]
-    ## Gismu random tags draw from, chosen so English of lists ties several together.
-  UNKNOWN = "qwzx"  ## Text reading as neither tag nor English of lists.
+    ## Hold gismu random tags draw from, chosen so English of lists ties several together.
+  UNKNOWN = "qwzx"  ## Hold text reading as neither tag nor English of lists.
 
-  #  Words of `POOL`, as list holds them.
+  #  Hold words of `POOL`, as list holds them.
   WORDS_POOL = block:
     var words: seq[Word]
     for text in POOL: words.add text.word.get

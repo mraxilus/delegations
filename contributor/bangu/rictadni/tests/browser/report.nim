@@ -11,10 +11,10 @@
 import std/jsffi
 
 
-var COUNT_FAILURES = 0  ## Checks failed so far.
+var COUNT_FAILURES = 0  ## Hold checks failed so far.
 
 
-let SELF {.nodecl, importc: "self".}: JsObject  ## Global scope of page.
+let SELF {.nodecl, importc: "self".}: JsObject  ## Hold global scope of page.
 
 
 proc newRequest(): JsObject {.importjs: "new XMLHttpRequest()".}

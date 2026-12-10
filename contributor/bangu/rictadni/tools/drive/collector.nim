@@ -20,19 +20,20 @@ import std/[asyncjs, jsffi, sets, strutils, unicode]
 
 
 const  #  Fix elements, pseudos, DOM codes, reveal rule and paths of collector.
-  SILENT = "script, style, title, desc, metadata, noscript"  ## Elements whose text is never drawn.
-  TYPES_BUTTON = ["button", "reset", "submit"]  ## Types of input whose value is drawn.
-  PSEUDOS = ["::before", "::after", "::marker"]  ## Pseudos whose content is drawn.
+  SILENT = "script, style, title, desc, metadata, noscript"
+    ## Hold elements whose text is never drawn.
+  TYPES_BUTTON = ["button", "reset", "submit"]  ## Hold types of input whose value is drawn.
+  PSEUDOS = ["::before", "::after", "::marker"]  ## Hold pseudos whose content is drawn.
   SHOW_TEXT = 4  ## Filter of tree walker for text nodes, i.e. `NodeFilter.SHOW_TEXT`.
-  RULE_FONT_FACE = 5  ## Type of `@font-face` rule, i.e. `CSSRule.FONT_FACE_RULE`.
-  STYLE_SHOWN = "body * { display: revert !important; }"  ## Rule that reveals each element.
-  PATH_COLLECTED = "/collected"  ## Path collector posts what it read to.
-  PATH_DONE = "/done"  ## Path collector posts its end to.
+  RULE_FONT_FACE = 5  ## Hold type of `@font-face` rule, i.e. `CSSRule.FONT_FACE_RULE`.
+  STYLE_SHOWN = "body * { display: revert !important; }"  ## Hold rule that reveals each element.
+  PATH_COLLECTED = "/collected"  ## Hold path collector posts what it read to.
+  PATH_DONE = "/done"  ## Hold path collector posts its end to.
 
 
 let  #  Name globals of browser collector reaches.
-  DOCUMENT {.nodecl, importc: "document".}: JsObject  ## `document` of page.
-  SELF {.nodecl, importc: "self".}: JsObject  ## Global scope of page.
+  DOCUMENT {.nodecl, importc: "document".}: JsObject  ## Hold `document` of page.
+  SELF {.nodecl, importc: "self".}: JsObject  ## Hold global scope of page.
 
 
 proc styleOf(element: JsObject, pseudo: cstring): JsObject {.importjs: "getComputedStyle(@)".}

@@ -9245,4 +9245,4 @@ const LIST_GISMU* = [
     definition: "x1 (object/event) is at/attending/present at x2 (event/location)",
   ),
 ]
-  ## Every entry of gismu list, in its order.
+  ## Hold every entry of gismu list, in its order.

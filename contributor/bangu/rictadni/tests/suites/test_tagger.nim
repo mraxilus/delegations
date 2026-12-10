@@ -22,19 +22,19 @@ import ../../src/rictadni/[commands, index, tags]
 
 type  #  Define one run of `tagger`.
   Answer = object  ## Define what one run of `tagger` prints and exits with.
-    output: string  ## Standard output.
-    report: string  ## Standard error.
+    output: string  ## Hold standard output.
+    report: string  ## Hold standard error.
     code: int  ## Exit code.
 
 
 const  #  Fix temporary prefix, environment names and build of suite.
-  PREFIX_DIRECTORY = "rictadni_suite_tagger_"  ## Opening of temporary directory name.
-  KEY_INDEX = "RICTADNI_INDEX"  ## Environment name `app/tagger.nim` reads index path from.
+  PREFIX_DIRECTORY = "rictadni_suite_tagger_"  ## Hold opening of temporary directory name.
+  KEY_INDEX = "RICTADNI_INDEX"  ## Hold environment name `app/tagger.nim` reads index path from.
   KEY_INDEX_OLD = "LOJBAN_TAGGER_INDEX"
     ## Name `app/tagger.nim` reads where `KEY_INDEX` is unset: name before rename (#946).
-  NIM = getCurrentCompilerExe()  ## Compiler building suite, which builds `tagger` too.
+  NIM = getCurrentCompilerExe()  ## Hold compiler building suite, which builds `tagger` too.
   PATH_APP = currentSourcePath().parentDir.parentDir.parentDir / "app" / "tagger.nim"
-    ## Source of `tagger`, found from this file.
+    ## Hold source of `tagger`, found from this file.
 
 
 proc runTaggerUnder(binary, prefix: string; arguments: openArray[string]): Answer =

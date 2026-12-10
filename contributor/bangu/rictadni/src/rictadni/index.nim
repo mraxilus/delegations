@@ -28,26 +28,26 @@ import ./tags
 type  #  Define tagged thing, index, and outcome of reading index.
   Entity* = object  ## Define one tagged thing: name, and its tags.
     name*: string  ## Name of thing, i.e. path, URL or title.
-    tags*: seq[Tag]  ## Tags in order added, none twice.
+    tags*: seq[Tag]  ## Hold tags in order added, none twice.
 
   Index* = object  ## Define every tagged entity, sorted by name.
-    entities*: seq[Entity]  ## Entities, names distinct and sorted.
+    entities*: seq[Entity]  ## Hold entities, names distinct and sorted.
 
   Loaded* = object  ## Define outcome of reading index file.
     case is_loaded*: bool
     of true:
-      index*: Index  ## Index file holds.
+      index*: Index  ## Hold index file holds.
     of false:
-      line*: int  ## Line, counted from one, reader refused.
-      problem*: string  ## What is wrong, ending in offending text.
+      line*: int  ## Hold line, counted from one, reader refused.
+      problem*: string  ## Tell what is wrong, ending in offending text.
 
 
 const  #  Fix format line of index file, and characters that no name holds.
   HEADER_INDEX* = "rictadni index 1"
-    ## First line of every index file written, naming format and version.
+    ## Hold first line of every index file written, naming format and version.
   HEADERS_INDEX_READ* = [HEADER_INDEX, "lojban_tagger index 1"]
-    ## First lines reader takes: one written, and one of file written before rename (#946).
-  CHARACTERS_FORBIDDEN* = {'\t', '\r', '\n'}  ## Characters name may not hold.
+    ## Hold first lines reader takes: one written, and one of file written before rename (#946).
+  CHARACTERS_FORBIDDEN* = {'\t', '\r', '\n'}  ## Hold characters name may not hold.
 
 
 func isNameValid*(name: string): bool =

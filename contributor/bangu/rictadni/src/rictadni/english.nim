@@ -46,16 +46,17 @@ type  #  Define origin of English, and each meaning it leads to.
     Keyword, Hint, Gloss
 
   Meaning* = object  ## Define what English word leads to: words of one tanru, and origin.
-    words*: seq[Word]  ## Words of tanru, cmavo included, last one gismu; one gismu for keyword.
-    origin*: Origin  ## Field English came from.
-    entry*: int  ## Index into `LIST_GISMU` for keyword or hint, into `LIST_LUJVO` for gloss.
+    words*: seq[Word]
+      ## Hold words of tanru, cmavo included, last one gismu; one gismu for keyword.
+    origin*: Origin  ## Hold field English came from.
+    entry*: int  ## Hold index into `LIST_GISMU` for keyword or hint, into `LIST_LUJVO` for gloss.
 
 
 const WORDS_FUNCTION* = [
   "an", "and", "as", "at", "be", "by", "for", "from", "in", "into", "is", "it", "of", "on",
   "or", "so", "someone", "something", "the", "to", "with",
 ]
-  ## English function words glosses use as glue, never as content; sorted for search.
+  ## Hold English function words glosses use as glue, never as content; sorted for search.
 
 static:
   doAssert WORDS_FUNCTION.isSorted,
@@ -114,7 +115,7 @@ func constructMeanings(): seq[Meaning] {.compileTime.} =
     if words.len > 0: result.add Meaning(words: words, origin: Origin.Gloss, entry: i)
 
 
-const MEANINGS* = constructMeanings()  ## Every meaning English leads to.
+const MEANINGS* = constructMeanings()  ## Hold every meaning English leads to.
 
 
 func constructEnglish(): seq[(string, int)] {.compileTime.} =
@@ -124,7 +125,7 @@ func constructEnglish(): seq[(string, int)] {.compileTime.} =
   result.sort(proc (a, b: (string, int)): int = cmp(a, b))
 
 
-const ENGLISH = constructEnglish()  ## Every English token, sorted, with meaning index.
+const ENGLISH = constructEnglish()  ## Hold every English token, sorted, with meaning index.
 
 
 

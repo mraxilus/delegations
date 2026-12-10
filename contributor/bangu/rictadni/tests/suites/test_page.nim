@@ -16,8 +16,8 @@ from ../../tools/page {.all.} import filledTokens
 
 const  #  Locate shell, and name example page shows.
   PATH_SHELL = currentSourcePath().parentDir.parentDir.parentDir / "pages" / "tagger.html"
-    ## Source of page, two above `tests/suites/`.
-  NAME_SHOWN = "alice"  ## Example shell names in its note, and page must show.
+    ## Hold source of page, two above `tests/suites/`.
+  NAME_SHOWN = "alice"  ## Hold example shell names in its note, and page must show.
 
 
 func escapedSuite(text: string): string =
