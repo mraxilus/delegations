@@ -36,8 +36,8 @@ import ./[comments, findings, kinds, prose_own]
 
 func checkSentences(path, source: string; is_own: bool): seq[Report] =
   ## Report each claim of comment off its form (VI.10), and each summary of doc running on with no
-  ##   period (VI.1), off fenced lines; backticks alone where comments keep their own language,
-  ##   whose outline reads indent alone and no summary (`should_read_sentences`).
+  ##     period (VI.1), off fenced lines; backticks alone where comments keep their own language,
+  ##     whose outline reads indent alone and no summary (`should_read_sentences`).
   ##   Fence fix cannot read is reported in their place.
   let fence = source.fence
   if fence.fault >= 0: return checkFence(path, fence)
