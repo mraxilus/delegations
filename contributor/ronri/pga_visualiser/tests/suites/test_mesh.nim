@@ -33,7 +33,6 @@ const LUT_MATRIX_BY_DEFICIENCY: array[Deficiency, array[3, array[3, float]]] = [
 ]
   ## Map deficiency to its matrix on linear RGB, at severity 1.0.
   ##   Machado, Oliveira and Fernandes (2009): model record names for every floor.
-  ##     Viénot (1999) puts `Jade` against `Cobalt` at 0.9 where this puts 12.7.
 
 
 const  #  Convert linear RGB into OKLab of Ottosson (2020), through its cone responses.
@@ -68,7 +67,7 @@ const  #  Name each floor of palette, as record states it (`PROVENANCE.md`, Colo
     ##     `Cobalt` as `#5b90c7` puts its pair with `Invalid` at 14.44, at three places 14.46.
 
 
-const  #  Hold colours record took its figures on, so later move of palette keeps them.
+const  #  Copy `mesh.LUT_RGBA_BY_INK` as record read it, so later move of palette keeps figures.
   ROSE_RECORDED = Rgba(red: 0.690, green: 0.090, blue: 0.373, alpha: 1.0)
   COPPER_RECORDED = Rgba(red: 0.812, green: 0.451, blue: 0.275, alpha: 1.0)
   JADE_RECORDED = Rgba(red: 0.133, green: 0.655, blue: 0.478, alpha: 1.0)
@@ -142,8 +141,8 @@ func cornered(colour: Rgba, corner: int): Rgba =
   ## Move each channel of colour half step of rounding, up or down as bits of `corner` say.
 
   func moved(channel: float32, is_up: bool): float32 =
-    ## Move one channel down or up by `ROUNDING_CHANNEL`.
-    channel + float32(if is_up: ROUNDING_CHANNEL else: -ROUNDING_CHANNEL)
+    ## Move one channel down or up by `ROUNDING_CHANNEL`, inside gamut that rounding keeps.
+    clamp(channel + float32(if is_up: ROUNDING_CHANNEL else: -ROUNDING_CHANNEL), 0.0, 1.0)
 
   Rgba(
     red: moved(colour.red, (corner and 1) != 0),
@@ -2161,6 +2160,8 @@ suite "Mesh":
 
 
   test "each hue clears each axis in hue, and in difference under every reading":
+    # Hold case found on `main` at `80298839`: `Cobalt` stood 17.0 degrees of hue from `AxisZ`.
+    check gapHue(Ink.Cobalt.colour, Ink.AxisZ.colour) >= GAP_HUE_LEAST  # Floor 2.
     for index in 0..<COUNT_INK_CATEGORICAL:
       for axis in [Ink.AxisX, Ink.AxisY, Ink.AxisZ]:
         let (hue_object, hue_axis) = (inkCategorical(index).colour, axis.colour)
