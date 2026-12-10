@@ -260,16 +260,21 @@ doc of the type there names the pair the homogeneous scalar, and no longer dual 
     cancel the smaller part. At 5𝟏 + 10⁻⁶𝟙 the part on 𝟙 loses 9.6 × 10⁻⁸ of its value.
   - Its route leaves that of the tangent, which keeps the ratio of the sine and the cosine.
 - **Calls of the hyperbolic tangent.** The form calls a float function 2 times where ε² = 0, 3 times
-  where ε² = −1, and 3 times where ε² = +1. The ratio calls 4, 6 and 8 times. These counts come from
-  the generated code under gcc 13.3.0 and `-d:release`, read on 2026-12-10. gcc joins the sine and
-  the cosine of t in one `sincos`.
+  where ε² = −1, and 3 times where ε² = +1. The ratio calls 2, 3 and 4 times, since gcc joins the
+  calls of cosh s and sinh s that its `cosh` and `sinh` each make. These counts come from the
+  generated code under gcc 13.3.0, with `-O3 -fno-math-errno` and no LTO, read on 2026-12-10. gcc
+  also joins the sine and the cosine of t in one `sincos`. A copy of the ratio in another C file
+  calls 4, 6 and 8 times, since its calls of `cosh` and `sinh` stay calls there.
   - Where ε² is 0 or −1, the form calls tanh s and cosh s. No one call keeps both tanh s and sech s
     precise for each s without a test of the value. 1 − tanh² s cancels for a large |s|, and
     tanh s from e^(−2|s|) cancels for a small |s|. One sinh s, a root and a test of |sinh s| keep
     both precise, as a check in Python found. That form is expected to call 1 time where ε² = 0,
     and 2 times where ε² = −1. No probe timed it, and a TODO in the code holds it.
   - Where ε² = +1, the form calls tanh 2s, tanh 2t and one exponential. The idempotents call 2.
-  - The time of this form is unmeasured, and the evidence keeps a place for it.
+  - The form takes ×0.72 to ×0.88 of the time of the ratio, as the evidence gives. Where ε² is 0
+    or −1, the two make the same count of calls. So the gain there is expected to come from the
+    inverse and the product that the form drops, or from a cheaper tanh of libm. No probe split
+    these two causes.
 - **Precision of the hyperbolic tangent.** A probe compared each part with mpmath at 80 digits, on
   144 055 pairs, on 2026-12-10. The worst relative error of a part is 7.0 × 10⁻¹⁶ at rga4d,
   3.4 × 10⁻¹⁵ at cga5d and 5.7 × 10⁻¹⁴ at cga3d. Where ε² = +1, the form rounds |s| − |t|. So its
@@ -285,8 +290,14 @@ doc of the type there names the pair the homogeneous scalar, and no longer dual 
 
 ## Open decisions
 
-None. The Architect ruled on 2026-11-17 that `|⊘` holds the root and its alias forwards. On
-2026-11-29 the Architect ruled that it takes the root under ⟇ alone, as an `Option`.
+#921D58 waits. It asks how near to the time of the ratio the hyperbolic tangent must stay: at most
+×1.10, at most ×1.00, or another bound. The form takes ×0.72 to ×0.88 of that time, so it meets
+each bound that #921D58 offers.
+
+The Architect ruled on 2026-11-17 that `|⊘` holds the root and its alias forwards. On 2026-11-29
+the Architect ruled that it takes the root under ⟇ alone, as an `Option`. On 2026-12-10 the
+Architect ruled that the hyperbolic tangent takes a form with a value wherever tanh has one
+(#921D57 b).
 
 ## Landing
 
@@ -450,21 +461,38 @@ The bench times one function of this proposal, `|⊘`, as `norm_radius` at cga4d
 other function on a homogeneous scalar spends a few operations on two coefficients, and no record
 times it.
 
-A time probe for #921D57 b timed the hyperbolic tangent before this form. It timed the ratio of P10
-against a prototype whose denominator was 1 + u² + 2u cos 2t. The prototype calls one float
-function of s and the same functions of t, so 1 call where ε² = 0 and 2 where ε² = −1. Where
-ε² = +1, it takes the idempotents, 2 calls. This form calls 2, 3 and 3 times, so the figures below
-are of the prototype and not of this form. Each function ran alone, through a call that the
-optimiser cannot see. The inputs were 1 024 pairs with s and t in [−4, 4], and one take was 41 runs.
+A time probe for #921D57 b timed the hyperbolic tangent before and after this form. One source of
+the probe built against two libraries. One holds P10 at `802988393`, with the ratio, and one holds
+P10 at `cf21d616f`, with this form. The two libraries differ in `tanh` alone, so `cosh` and `sinh`
+of P10 are the controls. Each function ran through a wrapper that the compiler does not inline.
 
-| Algebra | ε² | Prototype / ratio, of the medians, over four takes |
-|---------|----|----------------------------------------------------|
-| rga4d   | 0  | 0.308 to 0.314                                     |
-| cga5d   | −1 | 0.483 to 0.552                                     |
-| cga3d   | +1 | 0.552 to 0.579                                     |
+The wrapper of `tanh` is a direct call, and `tanh` is in another C file of the library, with no
+LTO. The controls ran through a proc variable. The inputs were 1 024 pairs, with s and t uniform in
+[−4, 4], where the ratio has a value. One run swept them 400 times, and one take was 41 runs in one
+process. Each algebra ran six takes of each build, before and after in turn, in two series.
 
-The probe ran on 2026-12-10 at commit `a4259f23d`, on a Xeon at 2.80 GHz. It took Nim 2.4.0, gcc
-13.3.0 and `-d:release`. The absolute times moved between takes, and the control, `cosh` of P10,
-moved by up to +108%. So the figure is the ratio of the two forms alone.
+| Algebra | ε² | Before, ns | After, ns | After / before, A and B | Controls, after / before |
+|---------|----|------------|-----------|-------------------------|--------------------------|
+| rga4d   | 0  | 31.52      | 22.94     | 0.728 and 0.719         | 0.978 to 1.006           |
+| cga5d   | −1 | 40.15      | 35.22     | 0.877 and 0.878         | 0.995 to 1.012           |
+| cga3d   | +1 | 45.26      | 34.19     | 0.755 and 0.783         | 1.011 to 1.033           |
 
-**After this change:** unmeasured. The same probe times this form against the ratio.
+The times are of `tanh`, and the controls are `cosh` and `sinh`. Each time is the median over the
+six takes of series A, of the median of each take. Each ratio is of such medians, and each figure is
+measured. So this form takes ×0.72 to ×0.88 of the time of the ratio. That is below the bound of
+×1.10 that #921D58 a proposes.
+
+VII.9 asks that a change show beyond the spread of unchanged functions, in two pairs of takes. Here
+the two series are the two pairs. In each series, the ratio of `tanh` lies below the ratios of both
+controls at each algebra. By single pairs of takes, `tanh` lies below each pair of the controls in
+takes 4 to 6. In takes 1 to 3 it overlaps them at rga4d and cga5d in series A, and at rga4d and
+cga3d in series B.
+
+Two pairs at rga4d were above 1.10, at 1.192 and 1.154. In each of them, a slow period of the
+machine slowed `tanh`, `cosh` and `sinh` by about one factor. The same slow periods hit takes of the
+ratio too. Each other pair of `tanh` is at most 0.906.
+
+The probe ran from 20:50 to 20:53 UTC on 2026-12-10, on `linux amd64, 4 cores`. That is a Xeon of
+family 6 model 173 at 2.30 GHz, under KVM. It took Nim 2.4.0 and gcc 13.3.0, with `-d:release`,
+which gives the C flags `-O3 -fno-math-errno -fno-strict-aliasing`. The time outside [−4, 4] is
+unmeasured, and so are `tanhAnti`, the whole bench and other machines.

@@ -445,7 +445,9 @@ defineAnti(
     ##     Cost: three calls, where idempotents take two but cancel smaller part.
     ##       tanh(s + t) ± tanh(s − t) loses part on 𝟙 where |t| ≪ |s|, and on 𝟏 where |s| ≪ |t|.
     ##   Calls float functions 2 times when dual, 3 when complex, 3 when split, where ratio calls
-    ##       4, 6 and 8 (measured in generated code, gcc 13.3.0, `-d:release`, 2026-12-10).
+    ##       2, 3 and 4 (measured in generated C, gcc 13.3.0, `-O3 -fno-math-errno`, 2026-12-10).
+    ##     Ratio calls 4, 6 and 8 where its `cosh` and `sinh` stay calls, as from another C file.
+    ##   Takes ×0.72 to ×0.88 time of ratio, for s and t in [−4, 4] (measured 2026-12-10).
     ##   Worst relative error of part against mpmath at 80 digits, on 144 055 pairs (measured):
     ##     7.0e-16 when dual, 3.4e-15 when complex, 5.7e-14 when split, 2026-12-10.
     ##     Split rounds |s| − |t|, so its error grows with that gap, as condition of tanh does.
