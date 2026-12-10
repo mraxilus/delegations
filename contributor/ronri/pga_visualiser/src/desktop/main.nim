@@ -1381,7 +1381,7 @@ func isKeyOfView(event: Event, is_panel_keyed: bool): bool =
   ##   Navigation otherwise takes arrow that orbits and lands on widget, and view then drops
   ##     every key; Escape would shed two things at once, since Dear ImGui closes menu too.
   ##   Every release passes, so Dear ImGui never holds key reader let go of.
-  ##     It drops release of key it holds up (`AddKeyAnalogEvent`), so that costs nothing.
+  ##     Dear ImGui drops release of key it reads as up (`AddKeyAnalogEvent`), so it costs nothing.
   event.kind == uint32(EventKind.KeyDown) and not is_panel_keyed and
     event.key.scancode != uint32(Scancode.Tab) and event.key.scancode notin SCANCODES_MODIFIER
 
