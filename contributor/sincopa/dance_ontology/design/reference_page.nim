@@ -99,7 +99,8 @@ const
     ## List ids Architect has kept: drawn right.  Added as they are ruled on.
     ##   Card that later ruling redraws leaves until Architect looks again.
   DROPPED: seq[string] = @[]  ## List ids Architect has ruled out.
-  CONFIRMED*: seq[string] = @[]
+  CONFIRMED* = @["A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10",
+                 "A11", "A12", "A13", "A14", "A15", "A16", "A17"]
     ## List ids whose simulation still Architect has confirmed against their own body, on
     ##   rig viewer, which lays each beside its cell.
     ##   Added as they are confirmed.
