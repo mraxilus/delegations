@@ -96,6 +96,8 @@ const
   WEDGE_SEAM = 9.5
     ## Hold degrees of meridian wedge before seam at 270 spans, where wall leans on arm inside
     ##   shoulder's edge: cost `rigid.holdSwing` states, to tenth.
+  WINDS_REST = [0'turns, 0.1'turns, 0.25'turns, 0.5'turns, 1'turns, 1.5'turns, -0.5'turns]
+    ## List winds rest flag is read at: rest, quarter and inside it, whole turns, back past rest.
 
 
 type
@@ -1503,20 +1505,22 @@ suite "Internal: Every still stands at ease":
   test "couple rest away as built at every wind, and hands of rest away are risen whole":
     ## Hold whether couple rest Face-to-back to what `build` was asked (`Couple.is_away`), and
     ##     `risen` to it.
-    ##   Rest is flag of couple, so no exact compare of float stands for state (IV.4, IV.5).
+    ##   `risen` read that rest as `rest_twist != 0.0` at `rigid.nim:1032` of `935d227cb`: exact
+    ##       compare of float standing for state (issue 1068, simulation row 31).
     ##   Stance is turned after build, so rest stays where wind is read from, either way round.
     privateAccess(Couple)  # Flag is private to `rigid`, since only `build` sets it.
     for is_away in [false, true]:
+      let rest = restStance(HUMAN, 0.44, is_away)
       var couple = build(
         HUMAN,
-        restStance(HUMAN, 0.44, is_away),
+        rest,
         Band.Torso,
         answers.CHAIN,
         Body.Two,
         is_away,
       )
-      for wind in [0'turns, 0.1'turns, 0.25'turns, 0.5'turns, 1'turns, 1.5'turns, -0.5'turns]:
-        couple.stance = turned(restStance(HUMAN, 0.44, is_away), Body.Two, wind)
+      for wind in WINDS_REST:
+        couple.stance = turned(rest, Body.Two, wind)
         check couple.is_away == is_away
         if is_away: check couple.risen == 1.0  # Exact: whole from rest away.
         else: check couple.risen =~ min(1.0, abs(wind) / RAISE)
