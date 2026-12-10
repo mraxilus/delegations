@@ -156,6 +156,15 @@ func capital(text: string, step: int, marker = "#"): string =
       "of its sentence starts, or end that sentence on the line above"
 
 
+func belowRunOn(text: string): string =
+  ## Read short text of line at summary step below sentence that runs on, not summary's: its text,
+  ##     with help.
+  "line at summary step below sentence that runs on is second summary, two spaces deeper, or " &
+      "continues that sentence, four spaces past its text; got `" & text & "`; help: indent the " &
+      "line two spaces deeper than the summary line, or four spaces past where the text of the " &
+      "sentence above starts"
+
+
 func fixed(source: string, should_read_sentences = true): string =
   ## Move each nuance check reports, as `koch fix` does, in mode caller passes.
   fixOutlines("a.nim", source, should_read_sentences).source
@@ -491,6 +500,50 @@ suite "Outlines":
       "  ##   Hold within step.  Chest is dynamic and\n  ##       mirrors at rest and\n" &
       "  ##       at full swing.\n  ##     In parts.\n  discard\n"
     check wrapped.fixed.isSettled
+
+
+  test "summary that ends its sentence never runs on, and line below other sentence stays for hand":
+    # Case as found: merge of `main` into branch of #1235 at `dd8d8da81`, whose walk read line at
+    #     summary step below second summary whose sentence runs on as wrap of summary, so it
+    #     reported summary `Pin chest.`, which ends its sentence (probe, 2026-12-10).
+    #   Domain: capital below second summary that runs on, which stays for hand (`D1 b` of #1280)
+    #       and moves with it; capital and lowercase below nuance that runs on, and lowercase below
+    #       nuance that ends in `:`, which stay for hand, since move would leave them where they
+    #       may continue it; claim after `:` of second summary, which is second summary; capital
+    #       beside head off its step, which takes step report beside its report for hand.
+    let
+      capital = "proc f() =\n  ## Pin chest.\n  ## Hold for\n  ## Nim users.\n  discard\n"
+      moved = capital.replace("  ## Hold", "  ##   Hold").replace("  ## Nim", "  ##   Nim")
+      listing = "proc f() =\n  ## Pin chest.\n  ## Hold in steps:\n  ## First one.\n  discard\n"
+      off = "# Pin chest.\n#    Nuance for\n#    Nim users.\n"
+    check checkOutlines("a.nim", capital).mapIt((it.line, it.rule)) == @[
+      (3, Rule.SummaryDoc), (4, Rule.OutlineDoc),
+    ]  # summary ends its sentence; capital below second summary stays for hand
+    check capital.fixed == moved  # capital moves with second summary, as its sibling
+    check checkOutlines("a.nim", moved).mapIt((it.line, it.rule)) == @[(4, Rule.OutlineDoc)]
+    check moved.fixed == moved
+    for kept in [
+      "proc f() =\n  ## Pin chest.\n  ##   Nuance for\n  ## Other claim.\n  discard\n",
+      "proc f() =\n  ## Pin chest.\n  ##   Nuance for\n  ## other claim.\n  discard\n",
+      "proc f() =\n  ## Pin chest.\n  ##   Steps:\n  ## first one.\n  discard\n",
+    ]:  # second summary, or continuation of nuance: hand alone tells which
+      checkpoint kept
+      check checkOutlines("a.nim", kept).mapIt((it.line, it.rule, it.brief)) == @[
+        (4, Rule.SummaryDoc, kept.splitLines[3].strip[3..^1].belowRunOn),
+      ]
+      check kept.fixed == kept
+    check checkOutlines("a.nim", listing).mapIt((it.line, it.rule)) == @[
+      (3, Rule.SummaryDoc), (4, Rule.SummaryDoc),
+    ]  # claim may open after `:`, so each is second summary
+    check listing.fixed ==
+      listing.replace("  ## Hold", "  ##   Hold").replace("  ## First", "  ##   First")
+    check listing.fixed.isSettled
+    check checkOutlines("a.nim", off).mapIt((it.line, it.rule)) == @[
+      (2, Rule.OutlineDoc), (3, Rule.OutlineDoc), (3, Rule.OutlineDoc),
+    ]  # nuance off its step, then capital for hand and off its step
+    check fixOutlines("a.nim", off).fixed.mapIt(it.line) == @[2, 3]  # each move counts
+    check off.fixed == "# Pin chest.\n#   Nuance for\n#   Nim users.\n"
+    check off.fixed.fixed == off.fixed
 
 
   test "header of module takes paragraphs, and table, diagram and code hold no step":
