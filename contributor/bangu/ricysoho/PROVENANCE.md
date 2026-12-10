@@ -3769,7 +3769,6 @@ ni'o **lo srera .e lo jufra poi na mulno cu se sinxa ne'i le se ciska to le cimo
       Verified by `browser/suite_editor.nim`.
   .i pa jufra poi na mulno cu se jarco ba lo nu le prenu cu sisti ze'a `PAUSE_OPEN`
       Verified by `browser/suite_editor.nim`.
-  .i le pixra .e `PAUSE_OPEN` cu cusku lo milsnidu be li 1500
 
 ni'o **le liste be lo se zukte cu se kalri sepi'o `/` to le vomoi pixra toi**
   .i le liste cu sisku lo valsi .e lo batke .e lo se zukte pe le se ciska
@@ -3850,7 +3849,7 @@ ni'o **le papri cu jarco le stuzi poi ro sumti cu zvati ke'a to `D1 a` pe `#1172
       lo samtci poi jarco lo papri cu pilno ke'a to `D5` toi Verified by `suites/test_editor.nim`.
 
 ni'o **ro linji cu jarco pa selci'a ja'i le klesi be vo'a to `#1256` toi**
-  .i pa selbri cu jarco le glico selci'a be vo'a po'o mu'u `see` to `D1 b` toi
+  .i pa selbri cu jarco le glico selci'a be vo'a po'o mu'u `see` .e `last bridi` to `D1 b` toi
   .i pa bridi cu jarco le selci'a be le selbri .e `›` .e pa sinxa ro stuzi mu'u `see › ●●○`
   .i pa jufra po'o cu jmina le klesi .e `›` pu ri mu'u `claim › see › ●●○` to `D3 b` toi
   .i ro se cuxna selbri .e le se cuxna bridi cu jarco ro stuzi pa roi ta'i le sinxa .e le namcu
@@ -3860,9 +3859,11 @@ ni'o **ro linji cu jarco pa selci'a ja'i le klesi be vo'a to `#1256` toi**
   .i ro sinxa po'o cu jorne mu'u `see › ●● ○ x3 conditions` Verified by `suites/test_editor.nim`.
   .i va'o lo nu no cmene cu mapti kei le bridi cu jarco le sinxa po'o mu'u `see › ●●○`
   .i pa linji pe zo be cu jarco `of` .e le selci'a be le valsi poi ri jorne ke'a to `D7 a` toi
-  .i va'o lo nu no bridi cu jarco le stuzi be le valsi kei le linji be ri cu simsa pa bridi
+  .i le linji poi zo be cu jorne ke'a cu simsa pa bridi va'o lo nu no bridi cu jarco le stuzi
   .i le se skicu cu culno le pamoi stuzi be le selbri pe pa sumti pe `LE` to `D5 b` toi
   .i ku'i le pamoi stuzi be pa seltau cu kunti ki'u lo nu no sumti cu culno ri
+  .i lo kunti selci'a cu jmina no sinxa mu'u `claim › ●` Verified by `browser/suite_editor.nim`.
+  .i lo sumti pe zo be cu jmina no selci'a mu'u `of run` Verified by `browser/suite_editor.nim`.
   .i zo pu .a zo ca .a zo ba poi tcita no sumti cu jarco le temci poi le smuni be ri cu cmene ke'a
   .i le sumti be pa cmavo be `BAI` cu jarco le stuzi poi le smuni be le cmavo cu cmene ke'a
       Verified by `suites/test_meanings.nim`.
@@ -3899,8 +3900,7 @@ ni'o ro lertai poi le papri cu cusku ke'a selci'a le crepu fi pa datnyvei pe vo'
     selcme lo snina'u pe ke'a
   .i ca `93b8d5b` `found.json` pe `koch drive` cu liste no lerfu poi no lertai cu vasru ke'a
 
-ni'o **le papri cu se gubgau
-  .i `README` cusku `URL` pe le papri**
+ni'o **`README` cu cusku `URL` pe le papri poi se gubgau**
   .i lo minde po'u `page` zbasu le papri ta'i pa datnyvei po'u `build/editor.html`
   .i jdima fa lo nu no cipra cu cipra lo du'u le papri poi se gubgau cu mintu le selzba
   .i se ki'u bo lo cenba poi galfi le papri cu se rapli gubgau ta'i lo xance to
