@@ -20,7 +20,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, jsffi, options, sequtils, sets, sugar, unicode]
+import std/[algorithm, jsffi, options, sequtils, sets, sugar, tables, unicode]
 from std/strutils import find, join, parseEnum, replace, splitWhitespace, strip, toLowerAscii
 
 import ../ricysoho/[grammar, layers, names, prose, stream]
@@ -163,11 +163,14 @@ type  # lo klesi pe le se tcidu pe le papri
   Label = ref object  ## pa cmene be pa linji
     el: JsObject
     key: string
+    bar: int
     row: int
     line: int
     is_alive: bool
 
   Segment = ref object  ## pa nu muvdu pa korbi
+    row: int
+    line: int
     fills: seq[Fill]
     begin: seq[float]
     letters: seq[(JsObject, float)]
@@ -232,6 +235,8 @@ type  # lo klesi pe le se tcidu pe le papri
       ##       to `#1186` toi
     width: int
     observer: JsObject
+    pieces: seq[seq[JsObject]]  ## ro pagbu be ro linji ta'i le stuna'u be le linji
+    lut_labels_by_bar: Table[int, seq[Label]]
 
 
 
@@ -478,7 +483,8 @@ func sumtiBar(model: Model, found: PlaceView): Option[int] =
   ## le linji pe le sumti poi zvati le stuzi
   ##   .i le linji cu sumti gi'e vasru ro valsi pe le sumti po'o
   ##   .i va'o lo nu su'o re linji cu go'i kei le linji poi traji lo ka bartu cu se cuxna
-  for k, seen in model.bars:
+  for k in 0..<model.bars.len:
+    template seen: untyped = model.bars[k]
     if Category(seen.category) == Category.Sumti and seen.first == found.first and
         seen.last == found.last and (result.isNone or seen.depth < model.bars[result.get].depth):
       result = some(k)
@@ -520,8 +526,8 @@ func tagBar(model: Model, found: PlaceView): Option[int] =
 func conversions(model: Model, word: int): seq[int] =
   ## lo stuzi poi lo cmavo be `SE` cu galfi ke'a pe le brivla `word` to `CLL 9.4` toi
   ##   .i lo kunti liste va'o lo nu no cmavo be `SE` cu galfi le brivla
-  for found in model.converted:
-    if found.head == word: return found.conversions
+  for k in 0..<model.converted.len:
+    if model.converted[k].head == word: return model.converted[k].conversions
 
 
 func selbri(model: Model, found: PlaceView): string =
@@ -550,7 +556,8 @@ proc placeNames(model: Model): seq[cstring] =
   ##   .i lo cmene be re stuzi pe pa linji cu se fendi fi `·`
   var shown = newSeq[seq[string]](model.bars.len)
   if IS_MEANING and model.is_placed:
-    for found in model.places:
+    for k in 0..<model.places.len:
+      template found: untyped = model.places[k]
       let bar = model.sumtiBar(found)
       if bar.isNone or not found.basis.isBridiPlace: continue
       let
@@ -567,9 +574,10 @@ proc placeNames(model: Model): seq[cstring] =
       let word = model.nameShown(found)
       if word.len > 0: shown[bar.get].add word
     # pa sumti poi lidne pa valsi be `COI` .a `DOI` cu cmene le se tavla to `CLL 6.64` toi
-    for k, bar in model.bars:
+    for k in 0..<model.bars.len:
+      template bar: untyped = model.bars[k]
       if Category(bar.category) != Category.Sumti or bar.parent < 0 or shown[k].len > 0: continue
-      let free = model.bars[bar.parent]
+      template free: untyped = model.bars[bar.parent]
       if Category(free.category) == Category.Free and
           $model.words[free.first].gloss in ["COI", "DOI"]:
         shown[k] = @[CAPTIONS[Caption.Addressee][LANGUAGE_SHOWN]]
@@ -654,8 +662,9 @@ func startOperand(model: Model, found: BarView, negator: int): int =
   ## le stuna'u be le pamoi valsi be le pagbu be le tanru `found` poi lidne zo na pe `negator`
   ##   .i le pagbu cu du le linji poi traji le ka clani gi'e fanmo pu `negator`
   result = negator - 1
-  for bar in model.bars:
-    if bar.last == negator - 1 and bar.first >= found.first: result = min(result, bar.first)
+  for k in 0..<model.bars.len:
+    if model.bars[k].last == negator - 1 and model.bars[k].first >= found.first:
+      result = min(result, model.bars[k].first)
 
 
 proc glossTanru(model: Model, bar: int, skipped: HashSet[int] = initHashSet[int]()): cstring =
@@ -736,10 +745,11 @@ proc glossTanru(model: Model, bar: int, skipped: HashSet[int] = initHashSet[int]
 func cover(model: Model, bar: int, categories: set[Category]): HashSet[int] =
   ## ro valsi pe ro linji be `categories` poi pagbu le linji `bar`
   ##   .i ji'a pa linji poi pagbu pa pagbu be le linji `bar` cu se kancu to `#1256` toi
-  let found = model.bars[bar]
-  for other in model.bars:
-    if Category(other.category) notin categories or other.first < found.first or
-        other.last > found.last: continue
+  let (first, last) = (model.bars[bar].first, model.bars[bar].last)
+  for k in 0..<model.bars.len:
+    template other: untyped = model.bars[k]
+    if Category(other.category) notin categories or other.first < first or other.last > last:
+      continue
     var parent = other.parent
     while parent >= 0 and parent != bar: parent = model.bars[parent].parent
     if parent != bar: continue
@@ -828,7 +838,8 @@ func selbriBars(model: Model, bridi: int): seq[int] =
   ## ro linji be lo selbri pe le bridi `bridi` ta'i le porsi be le se ciska
   ##   .i ro selbri cu panzi le bridi .a pa panzi be pa `Tail` pe le bridi
   ##   .i pa bridi poi ponse su'o re selbri mu'u lu mi sipna gi'o citka li'u cu jarco le pamoi po'o
-  for k, other in model.bars:
+  for k in 0..<model.bars.len:
+    template other: untyped = model.bars[k]
     if Category(other.category) notin {Category.Selbri, Category.Tanru}: continue
     let parent = other.parent
     if parent == bridi or (parent >= 0 and model.bars[parent].parent == bridi and
@@ -843,13 +854,14 @@ func head(model: Model, selbri: int): Option[int] =
   ##   .i va'o lo nu no da go'i kei le romoi brivla cu se cuxna ki'u lo nu ri tertau
   ##   .i no brivla pe `PARTS_GLOSSLESS` cu se cuxna
   let
-    found = model.bars[selbri]
+    (first, last) = (model.bars[selbri].first, model.bars[selbri].last)
     skipped = model.cover(selbri, PARTS_GLOSSLESS)
-  for place in model.places:
-    if place.head in found.first..found.last and place.head notin skipped and
+  for k in 0..<model.places.len:
+    template place: untyped = model.places[k]
+    if place.head >= first and place.head <= last and place.head notin skipped and
         place.basis.isBridiPlace and place.basis != ord(places.Basis.Linked):
       return some(place.head)
-  for i in countdown(min(found.last, model.words.high), found.first):
+  for i in countdown(min(last, model.words.high), first):
     if i notin skipped and $model.words[i].gloss == "BRIVLA": return some(i)
 
 
@@ -916,7 +928,8 @@ proc placed(model: Model, texts: var Texts, bridi: int) =
       var
         filled: seq[int]
         names: seq[(int, Option[int], string)]
-      for found in model.places:
+      for k in 0..<model.places.len:
+        template found: untyped = model.places[k]
         if found.head != head.get or not found.basis.isBridiPlace: continue
         if found.position notin filled: filled.add found.position
         let bar = model.sumtiBar(found)
@@ -959,7 +972,8 @@ proc placedAlone(model: Model, texts: var Texts, bar, word: int, as_bridi: bool)
   var
     filled: seq[int]
     names: seq[(int, Option[int], string)]
-  for found in model.places:
+  for k in 0..<model.places.len:
+    template found: untyped = model.places[k]
     if found.head != word: continue
     let is_referent = found.basis == ord(places.Basis.Description)
     if not (found.basis.isBridiPlace or is_referent): continue
@@ -983,16 +997,19 @@ proc placedDescribed(model: Model, texts: var Texts, selbri: int) =
   ##   .i le linji poi zo be cu jorne ke'a cu jarco le sinxa ca lo nu no da cu se cuxna
   ##       to `placedLinked` toi
   let head = model.head(selbri)
-  if head.isNone or not model.places.anyIt(it.head == head.get and
-      it.basis == ord(places.Basis.Description)): return
-  model.placedAlone(texts, selbri, head.get, as_bridi = false)
+  if head.isNone: return
+  for k in 0..<model.places.len:
+    if model.places[k].head == head.get and
+        model.places[k].basis == ord(places.Basis.Description):
+      model.placedAlone(texts, selbri, head.get, as_bridi = false)
+      return
 
 
 func headsShown(model: Model): HashSet[int] =
   ## ro valsi poi pa bridi cu jarco le stuzi be ke'a to `#1256` toi
   ##   .i pa bridi cu jarco le stuzi be le pamoi selbri be vo'a po'o to `placed` toi
-  for k, bar in model.bars:
-    if Category(bar.category) != Category.Bridi: continue
+  for k in 0..<model.bars.len:
+    if Category(model.bars[k].category) != Category.Bridi: continue
     let selbris = model.selbriBars(k)
     if selbris.len == 0: continue
     let head = model.head(selbris[0])
@@ -1008,12 +1025,12 @@ proc placedLinked(model: Model, texts: var Texts, linked: int, shown: HashSet[in
   ##   .i le pamoi stuzi be pa seltau cu kunti ki'u lo nu no sumti .e no javni cu punji da ri
   let
     owner = model.bars[linked].parent
-    span = model.bars[linked]
+    (first, last) = (model.bars[linked].first, model.bars[linked].last)
   if owner < 0: return
   var word = -1
-  for place in model.places:
-    if place.basis == ord(places.Basis.Linked) and place.first >= span.first and
-        place.last <= span.last:
+  for k in 0..<model.places.len:
+    template place: untyped = model.places[k]
+    if place.basis == ord(places.Basis.Linked) and place.first >= first and place.last <= last:
       word = place.head
       break
   if word < 0:
@@ -1038,11 +1055,11 @@ proc labelNames(model: Model): Texts =
   if not IS_MEANING: return
   for k in 0..<count:
     if result.rest[k].lengthUnits == 0: result.rest[k] = cstring(model.meaning(k))
-  for k, bar in model.bars:
-    if Category(bar.category) == Category.Bridi: model.placed(result, k)
+  for k in 0..<model.bars.len:
+    if Category(model.bars[k].category) == Category.Bridi: model.placed(result, k)
   let shown = model.headsShown
-  for k, bar in model.bars:
-    case Category(bar.category)
+  for k in 0..<model.bars.len:
+    case Category(model.bars[k].category)
     of Category.Linked: model.placedLinked(result, k, shown)
     of Category.Selbri, Category.Tanru: model.placedDescribed(result, k)
     else: discard
@@ -1062,10 +1079,18 @@ proc columns(model: Model, chains: seq[seq[int]], texts: Texts): JsObject =
     signs: seq[(int, int, int)]
     spans = initHashSet[(int, int)]()  # le stuzi be ro valsi .e ro sinxa poi pu se jmina
     cursor = 0  # le pamoi sinxa poi no gapru be ke'a cu pu se pixra
+    lut_number_by_row, lut_height_by_row, lut_top_by_row: seq[cstring]
   for word in model.words: spans.incl (word.s, word.e)
   for i, word in model.words:
     if word.sign_s >= 0 and not spans.containsOrIncl((word.sign_s, word.sign_e)):
       signs.add (word.sign_s, word.sign_e, i)
+  proc rowsReady(count: int) =
+    ## zbasu le selci'a pe `CSS` pe ro pagbu be lo ni gapru poi le pu se zbasu cu na vasru ke'a
+    ##   .i se ki'u bo ro selci'a cu se zbasu pa roi po'o ca pa nu pixra
+    for row in lut_top_by_row.len..<count:
+      lut_number_by_row.add cstring($row)
+      lut_height_by_row.add cstring("var(--h" & $row & ", 7px)")
+      lut_top_by_row.add cstring("calc(") & rowsAbove(row) & cstring(")")
   proc piece(a, b: int): JsObject =
     ## pa stuzi be lo selci'a poi zvati no valsi
     result = spanned("span", if a >= cut: cstring("tx raw") else: cstring("tx"), text.slice(a, b))
@@ -1184,7 +1209,8 @@ proc columns(model: Model, chains: seq[seq[int]], texts: Texts): JsObject =
     english_gap.attribute("data-gl", " ")
     ann_word.append english_word
     ann_gap.append english_gap
-    let padding = cstring("calc(") & rowsAbove(per.len) & cstring(")")
+    rowsReady(per.len + 1)
+    let padding = lut_top_by_row[per.len]
     col_word.styled("--n", cstring($width))
     col_word.styled("--pb", padding)
     col_gap.styled("--n", "1")
@@ -1194,9 +1220,9 @@ proc columns(model: Model, chains: seq[seq[int]], texts: Texts): JsObject =
         cell_word = spanned("span", "cell")
         cell_gap = spanned("span", "cell")
       for cell in [cell_word, cell_gap]:
-        cell.attribute("data-r", cstring($row))
-        cell.styled("--h", cstring("var(--h" & $row & ", 7px)"))
-        cell.styled("top", cstring("calc(") & rowsAbove(row) & cstring(")"))
+        cell.attribute("data-r", lut_number_by_row[row])
+        cell.styled("--h", lut_height_by_row[row])
+        cell.styled("top", lut_top_by_row[row])
       let k = per[row]
       if k >= 0:
         let
@@ -1229,55 +1255,60 @@ proc columns(model: Model, chains: seq[seq[int]], texts: Texts): JsObject =
 
 proc lineIndex(view: View, node: JsObject): int =
   ## le stuna'u pe le linji be lo selci'a poi `node` zvati ke'a
-  let top = node.closest(".tk").rect.top.to(float)
-  for k, line in view.lines:
-    if abs(line - top) < 0.5: return k
-  -1
+  ##   .i `countLines` cu porsi ro linji ta'i le gapru
+  let
+    top = node.closest(".tk").rect.top.to(float)
+    k = view.lines.lowerBound(top - 0.5)
+  if k < view.lines.len and abs(view.lines[k] - top) < 0.5: k else: -1
 
 
 proc countLines(view: View) =
   ## kancu ro linji be lo selci'a ta'i lo gapru
+  var tops: seq[float]
+  for tk in view.box.queryAll(".tk"): tops.add tk.rect.top.to(float)
+  tops.sort
   view.lines.setLen 0
-  for tk in view.box.queryAll(".tk"):
-    let top = tk.rect.top.to(float)
-    var is_known = false
-    for line in view.lines:
-      if abs(line - top) < 0.5: is_known = true
-    if not is_known: view.lines.add top
-  for a in 0 ..< view.lines.len:
-    for b in a + 1 ..< view.lines.len:
-      if view.lines[b] < view.lines[a]: swap(view.lines[a], view.lines[b])
+  for top in tops:
+    if view.lines.len == 0 or top - view.lines[^1] >= 0.5: view.lines.add top
 
 
 proc built(view: View) =
   ## basti ro pagbu be pa linji poi zvati pa linji be lo selci'a pa tanxe poi ponse re mluni korbi
+  ##   .i le papri cu tcidu ro stuzi pu lo nu ciska
+  ##   .i ki'u bo no nu ciska cu rinka lo nu le papri cu rapli lo nu kanji le stuzi
   if view.fills.len > 0: return
-  var pieces: seq[(int, int, int, float, float, seq[JsObject])]
+  var
+    groups: seq[(int, int, int, float, float, JsObject, float, float, seq[JsObject])]
+    lut_group_by_place = initTable[(int, int), int]()
+  view.pieces = newSeq[seq[JsObject]](view.model.bars.len)
   for piece in view.box.queryAll(".cell i[data-b]"):
     let
       bar = piece.attributeInt("data-b")
       line = view.lineIndex(piece)
       r = piece.rect
-    var found = -1
-    for k, p in pieces:
-      if p[0] == bar and p[1] == line: found = k
+      (left, right) = (r.left.to(float), r.right.to(float))
+      found = lut_group_by_place.getOrDefault((bar, line), -1)
+    view.pieces[bar].add piece
     if found < 0:
-      pieces.add (bar, line, piece.parentNode.attributeInt("data-r"),
-          r.left.to(float), r.right.to(float), @[piece])
-    else:
-      pieces[found][3] = min(pieces[found][3], r.left.to(float))
-      pieces[found][4] = max(pieces[found][4], r.right.to(float))
-      pieces[found][5].add piece
-  for (bar, line, row, left, right, parts) in pieces:
-    var host = parts[0]
-    for part in parts:
-      if part.rect.left.to(float) < host.rect.left.to(float): host = part
+      lut_group_by_place[(bar, line)] = groups.len
+      groups.add (bar, line, piece.parentNode.attributeInt("data-r"), left, right, piece, left,
+          right, @[piece])
+      continue
+    groups[found][3] = min(groups[found][3], left)
+    groups[found][4] = max(groups[found][4], right)
+    if left < groups[found][6]:
+      (groups[found][5], groups[found][6], groups[found][7]) = (piece, left, right)
+    groups[found][8].add piece
+
+  # le papri cu ciska ro tanxe ba lo nu tcidu ro stuzi
+  for k in 0..<groups.len:
+    template group: untyped = groups[k]
     let fill = spanned("span", "fill")
-    fill.styled("right", cstring($(host.rect.right.to(float) - right) & "px"))
-    host.prepend fill
-    for part in parts: part.toggled("solo", true)
-    view.fills.add Fill(el: fill, host: host, bar: bar, line: line, row: row, left: left,
-        width: right - left)
+    fill.styled("right", cstring($(group[7] - group[4]) & "px"))
+    group[5].prepend fill
+    for part in group[8]: part.toggled("solo", true)
+    view.fills.add Fill(el: fill, host: group[5], bar: group[0], line: group[1], row: group[2],
+        left: group[3], width: group[4] - group[3])
 
 
 var
@@ -1908,8 +1939,8 @@ proc formsRest(view: View, bridi: int): seq[string] =
   let spelling = view.spellings[bridi].get
   var kept = spelling.filled
   for (position, bar, name) in spelling.names:
-    if name.len == 0 or (bar.isSome and view.labels.anyIt(it.is_alive and
-        it.key.find($bar.get & ":") == 0 and it.shown.find(name) >= 0)):
+    if name.len == 0 or (bar.isSome and view.lut_labels_by_bar.getOrDefault(bar.get).anyIt(
+        it.is_alive and it.shown.find(name) >= 0)):
       kept.keepItIf(it != position)
   for places in [kept, newSeq[int]()]:
     let form = kinded(spelling.kind, glossed(spelling.gloss, placesSpelled(LANGUAGE_SHOWN,
@@ -1929,6 +1960,20 @@ proc named(view: View, key: Option[Key], is_instant = false) =
   ##   .i pa cmene poi lo bavla'i cmene cu fendi ke'a cu mulno gi'e muvdu le bavla'i fi lo pritu
   ##   .i ku'i le cmene be ro linji poi se cuxna gi'a vasru le valsi poi se cuxna cu mulno
   ##   .i va'o lo nu `is_instant` jetnu kei no da cu muvdu
+  proc added(moving: var seq[Segment], list: seq[Fill], origin, source, goal: float) =
+    ## jmina pa nu muvdu poi muvdu ro pagbu be `list` poi zvati le korbi pe ri
+    ##   .i pa nu muvdu poi na muvdu cu se jmina no da
+    if abs(goal - source) <= 0.5: return
+    let
+      high = max(source, goal)
+      segment = Segment(row: list[0].row, line: list[0].line, origin: origin, source: source,
+          goal: goal)
+    for fill in list:
+      if fill.left < origin - 0.5 or fill.left >= high: continue
+      segment.fills.add fill
+      segment.begin.add fill.cut
+    moving.add segment
+
   view.countLines
   view.built
   var bars = view.reach(key)[0]
@@ -1936,18 +1981,39 @@ proc named(view: View, key: Option[Key], is_instant = false) =
     whole = if key.isNone: @[] elif key.get.is_word: view.chains[key.get.index]
       else: @[key.get.index]
     edge = view.box.rect.right.to(float)
-  for bar in view.always:
-    if bar notin bars: bars.add bar
-  var rows_wanted: seq[int]
-  for bar in bars: rows_wanted.add view.model.bars[bar].height
+
+  # ro linji poi se cmene .e ro ni gapru poi se troci cu se sinxa ne'i pa liste be lo jetnu
+  #   .i ki'u bo pa nu sisku cu na tcidu ro linji
   var
-    segments: seq[Segment]
+    is_named = newSeq[bool](view.model.bars.len)
+    is_row_wanted = newSeq[bool](view.model.rows)
+  for bar in bars: is_named[bar] = true
+  for bar in view.always:
+    if is_named[bar]: continue
+    is_named[bar] = true
+    bars.add bar
+  for bar in bars:
+    let height = view.model.bars[bar].height
+    if is_row_wanted.len <= height: is_row_wanted.setLen(height + 1)
+    is_row_wanted[height] = true
+
+  # ro pagbu be lo linji .e ro cmene cu se sinxa ne'i pa liste poi le stuzi cu facki ke'a
+  var
+    moving: seq[Segment]
     groups: seq[seq[Fill]]  ## ro pagbu be lo linji poi zvati pa pagbu be lo ni gapru .e pa linji
+    lut_group_by_place = initTable[(int, int), int]()
+    lut_label_by_key = initTable[string, Label]()
   for fill in view.fills:
-    var found = -1
-    for k, group in groups:
-      if group[0].row == fill.row and group[0].line == fill.line: found = k
-    if found < 0: groups.add @[fill] else: groups[found].add fill
+    let found = lut_group_by_place.getOrDefault((fill.row, fill.line), -1)
+    if found >= 0:
+      groups[found].add fill
+      continue
+    lut_group_by_place[(fill.row, fill.line)] = groups.len
+    groups.add @[fill]
+  view.lut_labels_by_bar.clear
+  for label in view.labels:
+    lut_label_by_key[label.key] = label
+    view.lut_labels_by_bar.mgetOrPut(label.bar, @[]).add label
   # pa linji poi pagbu su'o re linji be le se ciska cu ponse pa cmene po'o to `#1186` toi
   #   .i le cmene cu zvati le linji poi le pagbu be le linji cu traji lo ka clani bu'u ke'a
   #   .i ki'u bo lo cmene na se cpana lo cmalu pagbu poi zvati lo fanmo be lo linji
@@ -1960,8 +2026,10 @@ proc named(view: View, key: Option[Key], is_instant = false) =
   for label in view.labels: label.is_alive = false
   # ro ni gapru cu se cmene ta'i le porsi be le ni gapru
   #   .i se ki'u bo ro sumti cu se cmene pu le bridi poi vasru ke'a to `formsRest` toi
-  groups.sort(proc(a, b: seq[Fill]): int = cmp(a[0].row, b[0].row))
-  for list in groups.mitems:
+  var order = toSeq(0..<groups.len)
+  order.sort(proc(a, b: int): int = cmp(groups[a][0].row, groups[b][0].row))
+  for g in order:
+    template list: untyped = groups[g]
     for a in 0 ..< list.len:
       for b in a + 1 ..< list.len:
         if list[b].left < list[a].left: swap(list[a], list[b])
@@ -1970,21 +2038,21 @@ proc named(view: View, key: Option[Key], is_instant = false) =
     var runs: seq[(float, float)]
     # ro drata pagbu be pa linji poi se cmene cu ponse `MARK_MORE` to `#1186` toi
     #   .i pa cmene cu se katna pu le fanmo be le se ciska po'o to `#1186` toi
-    let marked = list.filterIt(it.bar in bars)
+    let marked = list.filterIt(is_named[it.bar])
     for at, fill in marked:
       let is_new = runs.len == 0 or runs[^1][1] - GAP + LABELS_APART <= fill.left
       if is_new: runs.add (fill.left, fill.left)
       let
         start = if is_new: fill.left else: max(fill.left, runs[^1][1] - GAP + LABELS_APART)
         key_label = $fill.bar & ":" & $fill.line
-      var label: Label = nil
-      for known in view.labels:
-        if known.key == key_label: label = known
+      var label = lut_label_by_key.getOrDefault(key_label)
       if label.isNil:
         let name = spanned("b", "auto hov")
         fill.host.append name
-        label = Label(el: name, key: key_label, row: fill.row, line: fill.line)
+        label = Label(el: name, key: key_label, bar: fill.bar, row: fill.row, line: fill.line)
         view.labels.add label
+        lut_label_by_key[key_label] = label
+        view.lut_labels_by_bar.mgetOrPut(fill.bar, @[]).add label
       label.is_alive = true
       label.el.styled("left", cstring($(start - fill.left) & "px"))
       let
@@ -2009,8 +2077,7 @@ proc named(view: View, key: Option[Key], is_instant = false) =
           next = if at + 1 < marked.len: marked[at + 1].left else: Inf
           forms = view.formsRest(fill.bar)
         if IS_DRIVEN:
-          for piece in view.box.queryAll(cstring("i[data-b=\"" & $fill.bar & "\"]")):
-            piece.attribute("data-x", cstring(forms.join("\n")))
+          for piece in view.pieces[fill.bar]: piece.attribute("data-x", cstring(forms.join("\n")))
         for form in forms:
           label.el.lettered(cstring(form), Inf)
           let right = label.el.rect.right.to(float)
@@ -2039,13 +2106,12 @@ proc named(view: View, key: Option[Key], is_instant = false) =
       var source = run[0]
       for region in regions:
         if abs(region[0] - run[0]) < 0.5: source = region[1]
-      segments.add Segment(fills: list, origin: run[0], source: source, goal: run[1])
+      moving.added(list, run[0], source, run[1])
     for region in regions:
       var is_inside = false
       for run in runs:
         if region[0] >= run[0] - 0.5 and region[0] < run[1]: is_inside = true
-      if not is_inside:
-        segments.add Segment(fills: list, origin: region[0], source: region[1], goal: region[0])
+      if not is_inside: moving.added(list, region[0], region[1], region[0])
   # le pamoi nu muvdu cu vimcu lo cmene
   #   .i ba bo lo pagbu be lo ni gapru cu muvdu
   #   .i ba bo lo cnino cmene cu muvdu
@@ -2053,9 +2119,6 @@ proc named(view: View, key: Option[Key], is_instant = false) =
   proc duration(segment: Segment): float =
     if is_still: 0.0
     else: clamped(abs(segment.goal - segment.source) / SPEED, EDGE_LEAST, EDGE_MOST)
-  var moving: seq[Segment]
-  for segment in segments:
-    if abs(segment.goal - segment.source) > 0.5: moving.add segment
   var leave = 0.0
   for segment in moving:
     if segment.goal < segment.source: leave = max(leave, segment.duration)
@@ -2066,32 +2129,30 @@ proc named(view: View, key: Option[Key], is_instant = false) =
   for row in 0..<view.model.rows:
     let cell = view.box.query(cstring(".cell[data-r=\"" & $row & "\"]"))
     if cell.isNull: continue
-    let (source, goal) = (cell.rect.height.to(float), if row in rows_wanted: ROW_OPEN else: ROW)
+    let (source, goal) = (cell.rect.height.to(float),
+        if row < is_row_wanted.len and is_row_wanted[row]: ROW_OPEN else: ROW)
     if source > 0 and abs(source - goal) > 0.5: row_moves.add (row, source, goal)
   let time_rows = if row_moves.len > 0 and not is_still: TIME_ROWS else: 0.0
+  var lut_labels_by_place = initTable[(int, int), seq[Label]]()
+  for label in view.labels: lut_labels_by_place.mgetOrPut((label.row, label.line), @[]).add label
   for segment in moving:
     segment.length = segment.duration
     segment.start = if segment.goal < segment.source: 0.0 else: leave + time_rows
     let high = max(segment.source, segment.goal)
-    var inside: seq[Fill]
-    for fill in segment.fills:
-      if fill.left >= segment.origin - 0.5 and fill.left < high: inside.add fill
-    segment.fills = inside
-    for fill in inside: segment.begin.add fill.cut
-    for label in view.labels:
-      if label.row != segment.fills[0].row or label.line != segment.fills[0].line: continue
+    for label in lut_labels_by_place.getOrDefault((segment.row, segment.line)):
       for letter in label.el.queryAll("span"):
         let right = letter.rect.right.to(float)
-        if right > segment.origin and right <= high + 1: segment.letters.add (letter, right)
+        if right <= segment.origin or right > high + 1: continue
+        segment.letters.add (letter, right)
+        letter.moving = true
   # pa cmene poi stali bu'u lo stuzi poi no korbi cu muvdu ke'a cu mulno se viska
+  #   .i pa lerfu poi muvdu cu ponse `moving` ca le nu jdice
   for label in view.labels:
     if not label.is_alive: continue
     for letter in label.el.queryAll("span"):
-      var is_moving = false
-      for segment in moving:
-        for (moved, _) in segment.letters:
-          if moved == letter: is_moving = true
-      if not is_moving: letter.styled("opacity", "1")
+      if not letter.moving.to(bool): letter.styled("opacity", "1")
+  for segment in moving:
+    for k in 0..<segment.letters.len: segment.letters[k][0].moving = false
   proc rowSet(row: int, height: float) =
     view.box.styled(cstring("--h" & $row), cstring($height & "px"))
   for (row, source, _) in row_moves: rowSet(row, source)
@@ -2116,8 +2177,9 @@ proc named(view: View, key: Option[Key], is_instant = false) =
           else: max(fill.target, min(segment.begin[k], here))
         fill.edge = edge
         fill.el.styled("left", cstring($fill.cut & "px"))
-      for (letter, right) in segment.letters:
-        letter.styled("opacity", cstring($clamped((edge - right) / GAP, 0, 1)))
+      for k in 0..<segment.letters.len:
+        segment.letters[k][0].styled("opacity",
+            cstring($clamped((edge - segment.letters[k][1]) / GAP, 0, 1)))
     let p_rows = if time_rows > 0: clamped((at - leave) / time_rows, 0, 1)
       elif at >= leave: 1.0 else: 0.0
     if p_rows < 1: is_busy = true
