@@ -744,8 +744,10 @@ proc serve(command: Command): int =
         error.msg.splitLines[0].toPrintable(RUNES_SHOWN) & "`."
     return 2
   stderr.writeLine "Serving tag page at http://127.0.0.1:" & $port & "/ until stopped."
+
   proc answer(request: Request) {.async.} = await request.answerPage(page, port, command)
     ## Answer one request of page, as `answerPage` does.
+
   while true: waitFor server.acceptRequest(answer)
 
 
