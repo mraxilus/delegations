@@ -1043,7 +1043,7 @@ proc endian() =
   ## Run C suite on big-endian host: cross-compile it for s390x, then run it under QEMU.
   ##   Scene file is little-endian by rule, so only big-endian host reaches its byte swap.
   ##     PNG and GIF encoders write fixed byte orders too, and whole suite holds them alike.
-  ##   s390x because Ubuntu carries cross compiler and QEMU for it, and it is big-endian.
+  ##   Target is `s390x`: Ubuntu carries cross compiler and QEMU for it, and it is big-endian.
   ##   Linked static, so QEMU needs no loader and no library of s390x beside binary.
   ##   Cost: measured once, 2026-12-10: compile 36 s, then 2 min 45 s under QEMU 8.2.2.
   ##   Cost: `drive` does not run it, so no runner holds it (`PROVENANCE.md`, Known limitations).
