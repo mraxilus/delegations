@@ -630,7 +630,7 @@ suite "Internal: Simulation against Reference":
             &"`{writhe(stood, hoop)}` and runs `{runInPlan(stood, hoop)}`."
         check crossings(stood).len == 3
         check abs(writhe(stood, pole)) < abs(writhe(stood, hoop))
-        check runInPlan(stood, pole) <= runInPlan(stood, hoop)
+        check runInPlan(stood, pole).get <= runInPlan(stood, hoop).get
         inc swans
     check swans == 4
 
@@ -686,7 +686,7 @@ suite "Internal: Simulation against Reference":
               &"winds `{writhe(stood, hoop)}` and runs `{runInPlan(stood, hoop)}`."
           check crossings(stood).len == 3
           check abs(writhe(stood, pole)) < abs(writhe(stood, hoop))
-          check runInPlan(stood, pole) <= runInPlan(stood, hoop)
+          check runInPlan(stood, pole).get <= runInPlan(stood, hoop).get
         inc swans
     check swans == 2
 

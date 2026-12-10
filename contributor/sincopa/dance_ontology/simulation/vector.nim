@@ -258,9 +258,14 @@ func writhe*(points: openArray[Vector]): float =
     for j in i + 2 ..< points.high:
       result += 2.0 * linkedBy(points[i], points[i + 1], points[j], points[j + 1])
 
-func runInPlan*(points: openArray[Vector]): float =
+func runInPlan*(points: openArray[Vector]): Option[float] =
   ## Measure how far polyline runs in plan, in lengths of straight line in plan between its ends:
   ##   one where it runs straight there, and more as it bends.
+  ##   None where ends stand within tolerance of one point in plan, since that line is its unit.
+  let straight = hypot(points[^1].x - points[0].x, points[^1].y - points[0].y)
+  if isNought(straight, SCALE_BODY):
+    return none(float)
+  var run = 0.0
   for i in 0 ..< points.high:
-    result += hypot(points[i + 1].x - points[i].x, points[i + 1].y - points[i].y)
-  result /= hypot(points[^1].x - points[0].x, points[^1].y - points[0].y)
+    run += hypot(points[i + 1].x - points[i].x, points[i + 1].y - points[i].y)
+  some(run / straight)

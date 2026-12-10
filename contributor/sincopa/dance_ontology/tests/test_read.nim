@@ -372,8 +372,8 @@ suite "Internal: How far one connection winds and runs":
         bent[k] = (if k in [0, 6]: straight[k]
                    else: (seeded.rand(-1.0..1.0), seeded.rand(-1.0..1.0), straight[k].z))
       checkpoint &"straight runs {runInPlan(straight)}, bent {runInPlan(bent)}"
-      check abs(runInPlan(straight) - 1.0) < 1e-9
-      check runInPlan(bent) >= 1.0 - 1e-9
+      check abs(runInPlan(straight).get - 1.0) < 1e-9
+      check runInPlan(bent).get >= 1.0 - 1e-9
 
 
   test "polyline whose ends stand one above other in plan runs no length there":

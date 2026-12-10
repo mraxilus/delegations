@@ -97,9 +97,9 @@ func writhe*(arms: Arms, i: int): float = writhe(polyline(arms, i))
   ## Measure turns one connection winds on itself, shoulder to shoulder (`vector.writhe`): swan's
   ##   hoop winds, and pair that runs straight through it barely does.
 
-func runInPlan*(arms: Arms, i: int): float = runInPlan(polyline(arms, i))
+func runInPlan*(arms: Arms, i: int): Option[float] = runInPlan(polyline(arms, i))
   ## Measure how far one connection runs in plan, in lengths of straight line between its shoulders
-  ##   there (`vector.runInPlan`).
+  ##   there (`vector.runInPlan`); none where shoulders stand one above other in plan.
 
 
 const ON_LINE = TOLERANCE_ABS * SCALE_BODY

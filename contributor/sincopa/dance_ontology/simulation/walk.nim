@@ -617,12 +617,15 @@ func isSwanDrawn(arms: Arms, links: seq[Link], straight: Arm): bool =
   ## Tell whether arms stand swan as its card draws it: three crossings, held round
   ##   connection of lead's arm `straight`, which winds on itself less than other and runs no
   ##   further in plan (`read.writhe`, `read.runInPlan`).
+  ##   Connection whose shoulders stand one above other in plan runs no length there, so swan is
+  ##     not read as drawn.
   if crossings(arms).len != CROSSINGS_SWAN: return false
   let
     pole = (if links[0].ends[0].arm == straight: 0 else: 1)
     hoop = 1 - pole
-  abs(writhe(arms, pole)) < abs(writhe(arms, hoop)) and
-      runInPlan(arms, pole) <= runInPlan(arms, hoop)
+  if not (abs(writhe(arms, pole)) < abs(writhe(arms, hoop))): return false
+  let (pole_run, hoop_run) = (runInPlan(arms, pole), runInPlan(arms, hoop))
+  pole_run.isSome and hoop_run.isSome and pole_run.get <= hoop_run.get
 
 proc isSwanDrawn(couple: Couple, straight: Arm): bool =
   ## Tell whether couple stand swan as its card draws it, read off its arms.
