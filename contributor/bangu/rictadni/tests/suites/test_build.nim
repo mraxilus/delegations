@@ -52,6 +52,7 @@ proc copyProject(source, target: string) =
       copyFile(source / path, target / path)
 
 
+
 suite "Driver before restore of packages":
   test "Driver prints each system package in copy of project that holds no package":
     let
