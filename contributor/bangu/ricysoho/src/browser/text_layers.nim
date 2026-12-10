@@ -3898,6 +3898,11 @@ proc current*(): Model = CURRENT
   ## le se tcidu poi le papri cu ca pixra ke'a
 
 
+proc loadedAll*() = discard
+  ## pixra ro pagbu be le selci'a pe le papri
+  ##   .i le papri ca pixra ro pagbu ro roi
+
+
 proc answersTaken*(): int = ANSWERS
   ## lo klani be lo se tcidu poi le gunka cu dunda ke'a
 

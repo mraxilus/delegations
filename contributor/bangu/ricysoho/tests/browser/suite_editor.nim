@@ -351,6 +351,26 @@ proc copiesWatched() {.importjs: "(function() { window.copiesHeld = nimCopy; " &
 proc copiesCounted(): int {.importjs:
   "(function() { nimCopy = window.copiesHeld; return window.copiesOuter; })()".}
   ## sisti lo nu kancu gi'e dunda le klani be lo nu fukpi
+proc unitsAmiss(selector: cstring): cstring {.importjs: "(function(s) { var h = innerHeight, " &
+  "out = []; document.querySelectorAll(s).forEach(function(u) { " &
+  "var r = u.getBoundingClientRect(), off = u.classList.contains('off'); " &
+  "if (off && r.bottom > -h / 2 && r.top < h * 1.5) out.push('off near ' + u.dataset.u); " &
+  "if (!off && (r.bottom < -h * 2.5 || r.top > h * 3.5)) out.push('on far ' + u.dataset.u); }); " &
+  "return out.join(', '); })(#)".}
+  ## liste ro pagbu poi na se pixra gi'e jibni le se viska ku'o .e ro pagbu poi se pixra gi'e darno
+proc placeheldAmiss(selector, text: cstring): cstring {.importjs: "(function(q, t) { " &
+  "var out = []; document.querySelectorAll(q).forEach(function(n) { " &
+  "var s = +n.dataset.s, c = n.textContent; " &
+  "if (t.slice(s, s + c.length) !== c) out.push(n.parentNode.dataset.u); }); " &
+  "return out.join(', '); })(#, #)".}
+  ## liste ro pagbu poi na se pixra gi'e vasru lo selci'a poi na mintu le selci'a be ri ne'i `text`
+proc scrolledTo(top: float) {.importjs: "window.scrollTo(0, #)".}
+  ## muvdu le papri lo nu le gapru be le se viska cu zvati `top`
+proc heightPage(): float {.importjs: "(document.documentElement.scrollHeight)".}
+  ## le ni clani be le papri
+proc isUnitDrawn(selector: cstring): bool {.importjs: "(function(s) { var u = " &
+  "document.querySelector(s); return !!u && !u.classList.contains('off'); })(#)".}
+  ## jdice lo du'u le pagbu poi mapti `selector` cu se pixra
 proc nextFrame(): Future[void] {.importjs:
   "new Promise(function(resolve) { requestAnimationFrame(function() { resolve(); }); })".}
   ## dunda pa nupre be le bavla'i nu pixra
@@ -1488,6 +1508,7 @@ proc runSuite() {.async.} =
       TEXT_SE_TAG, TEXT_NESTED, TEXT_TWO_PLACES, TEXT_TWO_PLACES_CONVERTED] & @TEXTS_HELD &
       @TEXTS_LINKED & paragraphs:
     drawn(cstring(text).toModel(true), none((int, int, bool)))
+    loadedAll()
     await settled()
     let
       model = current()
@@ -2140,6 +2161,31 @@ proc runSuite() {.async.} =
       $copies_single & " and " & $copies_double
   await settled()
   ended "Draw of text twice as long copies at most 2.5 times as much, so no draw grows as square"
+
+  # le pagbu poi darno le se viska cu vasru le selci'a po'o gi'e se pixra ca lo nu ri jibni
+  let text_long = (paragraphsLong() & paragraphsLong()).join(" ")
+  drawn(cstring(text_long).toModel(true), none((int, int, bool)))
+  await settled()
+  for k in 0..<FRAMES_STILL: await nextFrame()
+  let (units_all, units_off) = (queryAll("#editor .unit").len, queryAll("#editor .unit.off").len)
+  expectThat units_off > 0 and units_off < units_all,
+      "long text draws units near view only: " & $units_off & " of " & $units_all & " off"
+  let
+    units_amiss = $unitsAmiss("#editor .unit")
+    units_lost = $placeheldAmiss("#editor .unit.off [data-s]", cstring(text_long))
+  expectThat units_amiss == "", "each unit near view is drawn, and each far one is not: " &
+      units_amiss
+  expectThat units_lost == "", "each unit far from view keeps its text: " & units_lost
+  scrolledTo(heightPage())
+  for k in 0..<WAIT_MOST:
+    if isUnitDrawn("#editor .unit:last-child") and not isUnitDrawn("#editor .unit"): break
+    await nextFrame()
+  expectThat isUnitDrawn("#editor .unit:last-child") and not isUnitDrawn("#editor .unit"),
+      "scroll to end draws last unit and lets first one go"
+  let units_amiss_end = $unitsAmiss("#editor .unit")
+  expectThat units_amiss_end == "", "after scroll, each unit near view is drawn: " & units_amiss_end
+  scrolledTo(0)
+  ended "Text far from view keeps its words but no bars, and its bars come as view nears it"
 
   # le papri cu zvati pa korbi poi mintu le fonxa pe le mumoi pixra
   let frame = DOCUMENT.createElement("iframe")
