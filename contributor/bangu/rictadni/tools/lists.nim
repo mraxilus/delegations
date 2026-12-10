@@ -148,18 +148,18 @@ func toLinesWrapped(head, text, tail: string; as_literal = true): seq[string] =
     indent = head.len - head.strip(trailing = false).len
     continuation = repeat(' ', indent + 4)
   if not as_literal: return @[head & text & tail]
-  if (head & toLiteral(text) & tail).len <= WIDTH: return @[head & toLiteral(text) & tail]
+  if (head & text.toLiteral & tail).len <= WIDTH: return @[head & text.toLiteral & tail]
   var
     line = head
     piece = ""
   for segment in text.toSegments:
     let candidate = piece & segment
-    if (line & toLiteral(candidate) & " &").len > WIDTH and piece.len > 0:
-      result.add line & toLiteral(piece) & " &"
+    if (line & candidate.toLiteral & " &").len > WIDTH and piece.len > 0:
+      result.add line & piece.toLiteral & " &"
       line = continuation
       piece = segment
     else: piece = candidate
-  result.add line & toLiteral(piece) & tail
+  result.add line & piece.toLiteral & tail
 
 
 func toHeader(purpose, source: string; digest: string; extra: openArray[string]): seq[string] =
@@ -192,7 +192,7 @@ func toModuleGismu*(entries: openArray[EntryGismuEnglish], digest: string): stri
   lines.add "const LIST_GISMU* = ["
   for entry in entries:
     lines.add "  EntryGismuEnglish("
-    lines.add "    word: " & toLiteral(entry.word) & ","
+    lines.add "    word: " & entry.word.toLiteral & ","
     lines.add toLinesWrapped("    keyword: ", entry.keyword, ",")
     lines.add toLinesWrapped("    hint: ", entry.hint, ",")
     lines.add toLinesWrapped("    definition: ", entry.definition, ",")
@@ -216,9 +216,9 @@ func toModuleLujvo*(entries: openArray[EntryLujvo], count_left: int, digest: str
   lines.add "const LIST_LUJVO* = ["
   for entry in entries:
     var parts: seq[string]
-    for part in entry.parts: parts.add toLiteral(part)
+    for part in entry.parts: parts.add part.toLiteral
     lines.add "  EntryLujvo("
-    lines.add "    word: " & toLiteral(entry.word) & ","
+    lines.add "    word: " & entry.word.toLiteral & ","
     lines.add "    notation: Notation." & $entry.notation & ","
     lines.add toLinesWrapped("    parts: @[", parts.join(", "), "],", as_literal = false)
     lines.add toLinesWrapped("    gloss: ", entry.gloss, ",")

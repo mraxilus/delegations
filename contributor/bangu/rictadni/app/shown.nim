@@ -77,11 +77,11 @@ func toShownAnswer*(text, answer, model: string): Shown =
     if not verdict.is_kept: continue
     for w in verdict.tag.gismu:
       if result.pairs.allIt(it.gismu != $w): result.pairs.add (gismu: $w, gloss: verdict.gloss)
-  result.report = read.toReport(toPassage(text), named)
+  result.report = read.toReport(text.toPassage, named)
   result.is_fail = result.pairs.len == 0
   result.status =
     if result.is_fail: "Claude gave no gismu of the list; report says why."
-    else: toStatusKept(result.pairs.len)
+    else: result.pairs.len.toStatusKept
 
 
 func toShownServed*(output, report: string; code: int): Shown =
@@ -92,7 +92,7 @@ func toShownServed*(output, report: string; code: int): Shown =
   result.is_fail = code != 0 or result.pairs.len == 0
   result.status =
     case code
-    of 0: toStatusKept(result.pairs.len)
+    of 0: result.pairs.len.toStatusKept
     of 1: "No gismu of the list was kept; report says why."
     else: "Suggester refused to run, with exit " & $code & "; report says why."
 

@@ -1750,7 +1750,7 @@ suite "Internal: Answer":
     randomize(0)
     let pool = poolGismu()
     for words in served(pool):  # `SAMPLES_GISMU` lists of 1 to 32 distinct gismu, seeded
-      let answer = readAnswer(toAnswer(words), MODEL_SUITE)
+      let answer = readAnswer(words.toAnswer, MODEL_SUITE)
       check answer.keptRead == words  # every gismu kept, in order of answer
       check answer.verdicts.allIt(it.is_kept and it.gloss == GLOSS_SUITE)  # each glossed
       check answer.count_cut == 0  # within cap, none cut
@@ -2022,7 +2022,7 @@ suite "Internal: Request":
     for node in objects:
       check node{"additionalProperties"} == %false  # `URL_STRUCTURED`: object closed, else 400
       check node["required"].getElems.mapIt(it.getStr).sorted ==
-          toSeq(node["properties"].keys).sorted  # every property required, as strict mode needs
+          node["properties"].keys.toSeq.sorted  # every property required, as strict mode needs
     for service in Service:  # 3 services, exhaustive
       let
         body = parseJson(initSettings(service, some(EFFORT_DEFAULT)).toBody(toPassage("x")))

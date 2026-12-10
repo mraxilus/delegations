@@ -111,7 +111,7 @@ proc suggest(event: JsObject) {.async.} =
   options.model = cstring(MODEL_PAGE)
   options.modelTier = cstring(TIER_PAGE)
   options.effort = cstring($EFFORT_PAGE)
-  let answered = await used.value.called(cstring(toPromptAlone(toPassage(text))), options).settled
+  let answered = await used.value.called(cstring(text.toPassage.toPromptAlone), options).settled
   byId("suggest").disabled = false
   if answered.ok.to(bool):
     show(toShownAnswer(text, answered.value.text.toText, answered.value.modelApplied.toText))

@@ -133,7 +133,7 @@ proc runSuite(mode: string) {.async.} =
       "report is that of reader"
     expectThat byId("example").hidden.to(bool), "note of example hides"
     ended "Answer of `sample` shows each gismu reader keeps, with its gloss, and drops rest"
-    expectThat PROMPT_ASKED == toPromptAlone(toPassage(TEXT_ASKED)), "prompt is that of CLI"
+    expectThat PROMPT_ASKED == TEXT_ASKED.toPassage.toPromptAlone, "prompt is that of CLI"
     expectThat $OPTIONS_ASKED.model.to(cstring) == MODEL_PAGE, "model named"
     expectThat $OPTIONS_ASKED.effort.to(cstring) == $EFFORT_PAGE, "effort named"
     expectThat $OPTIONS_ASKED.modelTier.to(cstring) == TIER_PAGE, "tier named"

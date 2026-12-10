@@ -509,8 +509,8 @@ func readFixedReference(bytes: string, at: int): uint32 =
 func frameReference(message: string): string =
   ## Build frame of message as exchange file holds it, built apart from `toBytes`: format line,
   ##   length, and checksum of `checksumReference`, then message.
-  LINE_FORMAT_EXCHANGE & toFixedReference(uint32(message.len)) &
-      toFixedReference(checksumReference(message)) & message
+  LINE_FORMAT_EXCHANGE & uint32(message.len).toFixedReference &
+      checksumReference(message).toFixedReference & message
 
 
 func toVarint(value: uint64): string =
@@ -525,13 +525,13 @@ func toVarint(value: uint64): string =
 
 func toFieldBytes(number: int, bytes: string): string =
   ## Render field of wire type 2, length: key, length, then bytes.
-  toVarint(uint64(number shl 3 or 2)) & toVarint(uint64(bytes.len)) & bytes
+  uint64(number shl 3 or 2).toVarint & uint64(bytes.len).toVarint & bytes
 
 
 func toFieldVarint(number: int, value: int64): string =
   ## Render field of wire type 0, varint: key, then value; negative one takes ten bytes, as
   ##   protobuf writes `int32`.
-  toVarint(uint64(number shl 3)) & toVarint(cast[uint64](value))
+  uint64(number shl 3).toVarint & toVarint(cast[uint64](value))
 
 
 func part(at: int): Part =
@@ -1460,8 +1460,8 @@ suite "Internal: Exchange":
     let
       hop = example("page").toExchanges(Service.Claude)[0]
       line_old = "lojban_tagger exchange 2\n"
-      older = line_old & toFixedReference(uint32(MESSAGE_EXAMPLE.len)) &
-          toFixedReference(checksumReference(MESSAGE_EXAMPLE)) & MESSAGE_EXAMPLE
+      older = line_old & uint32(MESSAGE_EXAMPLE.len).toFixedReference &
+          checksumReference(MESSAGE_EXAMPLE).toFixedReference & MESSAGE_EXAMPLE
       recorded = older.readExchange
     check LINE_FORMAT_EXCHANGE == "rictadni exchange 2\n"  # new name written
     check hop.toBytes.startsWith("rictadni exchange 2\n")  # writer opens file with it
@@ -1635,7 +1635,7 @@ suite "Internal: Exchange":
         request: "GET https://docs.example.org/report?token=SECRET-7f3a91c2",
         reply: reply,
       ).toBytes
-      lengthened = found[0..<AT_LENGTH] & toFixedReference(uint32(found.len - AT_MESSAGE + 1)) &
+      lengthened = found[0..<AT_LENGTH] & uint32(found.len - AT_MESSAGE + 1).toFixedReference &
           found[AT_CHECKSUM .. ^1]
     check lengthened.readExchange.problem == problemLength(uint32(found.len - AT_MESSAGE + 1),
         found.len - AT_MESSAGE)  # case as found: counts alone, never byte of request
