@@ -1642,8 +1642,8 @@ band wears it over a pair that makes nothing (Interaction model), and nothing el
 interface never leans on it alone, because magenta reads as *blue* under deuteranopia, and the
 preview also fails to appear beside it.
 
-The reservation cost three hues. `Violet` and `Cerise` measured CVD ΔE 10.2 and 8.3 from magenta.
-`Cobalt` sits 88° of hue away and still measured **6.6**, because blue and magenta converge under
+The reservation cost three hues. `Violet` and `Cerise` measured CVD ΔE 10.2 and 8.3 from magenta. An
+earlier, darker `Cobalt` still measured **6.6**, because blue and magenta converge under
 deuteranopia. So `Cobalt` is derived lighter and bluer (`#5b90c7`), which reopens the pair to 14.4.
 
 **Do not fill the rest of the arc back up to eight.** A set of seven hues put `Olive` and a new
@@ -1660,14 +1660,13 @@ The suite `Mesh` measures each floor below on every run, from `LUT_RGBA_BY_INK` 
 1. Every pair among the five clears normal-vision ΔE ≥ 15 and ≥ 20° of hue. Lightness can never
    stand in for a difference of hue. `Jade` against `Copper` at CVD ΔE 7.6 sits inside the band of 6
    to 8, which is legal with a secondary encoding. Shape and screen position are that encoding.
-   `Rose` sits at contrast 2.78 against the backdrop, under 3:1, and its row label is always present
+   `Rose` sits at contrast 2.77 against the backdrop, under 3:1, and its row label is always present
    as the relief.
 2. Axis safety. Each hue clears ≥ 20° and a lower floor of ΔE 4.0 against `AxisX/Y/Z`, so nothing
    mistakes a thin line for a filled object. That floor is looser than the object floor on purpose,
    and it is what freed most of the wheel. One floor for everything crammed every hue into an arc of
    teal, blue and violet.
-3. Every assignable hue clears CVD ΔE ≥ 13 from `Invalid`. The worst are `Cobalt` at 14.4 and `Rose`
-   at 15.2.
+3. Each hue clears CVD ΔE ≥ 13 from `Invalid`. The worst are `Cobalt` at 14.4 and `Rose` at 15.2.
 4. Furniture clears ΔE ≥ 8.0 against `Backdrop`. The axes land between 15.8 and 25.3.
 
 **The one declared exception.** `Jade` and `Cobalt` separate by only **3.7 ΔE under tritanopia**,
@@ -1676,27 +1675,29 @@ and 15.8 to typical vision. Tritanopia affects fewer than one reader in ten thou
 object carries shape, position and label.
 
 The floors were measured under **Machado, Oliveira and Fernandes (2009) at severity 1.0**, on linear
-light and clamped into gamut. ΔE is distance in OKLab scaled by 100. Viénot-1999 puts `Jade` against
-`Cobalt` at 0.9 ΔE where Machado puts it at 12.7, so the model is part of the standard. A CVD ΔE
-is the lesser of protan and deutan, and tritanopia is measured on its own.
+light and clamped into gamut. ΔE is distance in OKLab scaled by 100, and hue is the angle in OKLab.
+The model is part of the standard, so the suite holds it to six figures of the prototype: 14.4,
+15.2, 7.6, 3.7, 12.7 and 15.8. A CVD ΔE is the lesser of protan and deutan, and tritanopia is
+measured on its own.
 
 **Axis colours are dimmed and desaturated at compile time** through `axisTinted`, from
 `MUTE_AXIS_TOWARD_GREY` at 0.45 and `SCALE_AXIS_LUMINANCE` at 0.50. The floors settled them, and not
 the eye. A luminance of 0.62 read well and *failed*: the green and blue axes fell to 3.5 and 3.3 ΔE
 from `Rose` under red-green. `AxisZ` leans 2.6° of hue from standard blue toward violet, at the same
 lightness and chroma, so `Cobalt` clears it by 20.4° and not 17.0. Rejected: a turn of `Cobalt`
-toward cyan, which narrows the declared exception to 3.5.
+3.3° toward cyan, which narrows the declared exception to 3.5.
 
 `Ink.Outline` is kept although nothing draws with it. To remove an entry next to the categorical run
 shifts every later ordinal and corrupts the colours of a saved scene file. **Seed hues** are not
 arbitrary: `ground` keeps the olive of `INK_SEED_GROUND`, and `o` the copper of `INK_SEED_ORIGIN`.
 
 *Checked.* Verified by `suites.nim`, suite `Mesh`: every floor above, the exception at no less than
-3.7, and the six figures above, within their rounding. Verified by the `check_palette` of the
-prototype: the failures of the seven-hue set and of the one floor. Verified by a render: the axis
-dimming, and that a grid alpha of 0.55 read as absent (Geometry and drawing). Verified by hand with
-a Nim program not kept, 2026-12-10: that CIE76 and CIEDE2000 in place of OKLab miss the figures.
-Assumed: the prevalence of tritanopia, from the literature.
+3.7, and those six figures within their rounding. Verified by the `check_palette` of the prototype:
+the figures of rejected hues, and the failures of the seven-hue set and of the one floor. Verified
+by a render: the axis dimming, and that a grid alpha of 0.55 read as absent (Geometry and drawing).
+Verified by Nim probes, 2026-12-10: the axes against the backdrop, both turns, the contrast of
+`Rose`, and that CIE76 and CIEDE2000 miss the figures. Assumed: the prevalence of tritanopia, from
+the literature.
 
 ## Geometry and drawing
 
