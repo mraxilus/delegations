@@ -208,7 +208,8 @@ func swing*(axes: Axes, arm: Arm, pose: ArmPose): Swing =
 
 func twistShoulder*(arm_swing: Swing): Radians =
   ## Get shoulder's twist, read off elbow's plane.
-  ##   Nought where upper arm and forearm lie on one line, too straight or folded back: no plane.
+  ##   Nought where elbow gives no plane: bent less than `STRAIGHT`, or folded back to one line.
+  ##     Folded back is read where links' cross falls under `LENGTH_LEAST` (`vector.unit`).
   if arm_swing.joints.bend > STRAIGHT:
     let
       rest = carried(REST_PLANE, REST_DOWN, arm_swing.upper)
