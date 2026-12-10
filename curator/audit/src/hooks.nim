@@ -20,7 +20,7 @@
 ##     arrow differs from side of its value (#1175), and working line with no time in SI
 ##     symbols, table of waits out of shape, or no median and range of prediction of time of
 ##     background call of turn (#1214), and turn of skill `refresh` that reads file of charter,
-##     entry file, root glossary or file of role in part (`checkRefresh`);
+##     entry file, root glossary or file of role in no copy whole (`checkRefresh`);
 ##     `start` prints role, read order, each finding of drift, headings of record branch works
 ##     on, and carried list, and reads checkout detached at commit of `main` as curator root
 ##     (#1246), and rest branch as role of its project (#1248); `prompt` reads each message of
@@ -285,7 +285,9 @@ type  #  TODO: Document.
 
   Turn* = object  ## Define what transcript says about turn since last message of person.
     calls*: seq[Call]  ## List tool calls in order.
-    skills*: seq[string]  ## List each skill harness loaded in turn, by name of its folder.
+    skills*: seq[string]
+      ## List each skill harness loaded since last message of Architect, by name of its folder.
+    reads*: seq[Call]  ## List calls of Read since last message of Architect, in order.
     text*: string  ## Hold text of last assistant message.
     signoffs_earlier*: seq[string]
       ## List text of each earlier message holding sign-off since last message of Architect,
@@ -479,9 +481,9 @@ const  #  TODO: Document.
   WORD_MERGED = "merged"  ## Spell word of message of Architect that reports merge.
   LINE_REFRESH* = "The skill /refresh reads each file of the charter whole before you answer."
     ## Spell line `prompt` adds where message asks delegate to read charter again.
-  PHRASES_REFRESH = ["reread", "re read", "refresh"]
+  PHRASES_REFRESH = ["reread", "re read", "rereading", "re reading", "refresh"]
     ## List phrases of message of Architect that asks delegate to read charter again; `wordsPrompt`
-    ##   splits `re-read` into two words.
+    ##   splits `re-read` into two words. Words `read` and `again` anywhere in it ask too.
   SKILL_REFRESH* = "refresh"
     ## Name skill whose turn reads each file of charter whole (GUIDE.md, Output contract).
   MARK_SKILL = "Base directory for this skill: "
@@ -2565,23 +2567,20 @@ func linesRead*(text: string): int =
 
 
 func checkRefresh*(
-  skills: openArray[string]; calls: openArray[Call]; copies: openArray[Copy];
-  names: openArray[string]
+  reads: openArray[Call]; copies: openArray[Copy]; names: openArray[string]
 ): seq[Finding] =
   ## Report each file of `names` that turn of skill `refresh` reads in no copy whole (GUIDE.md,
   ##   Output contract): calls of Read that did not fail cover each line of copy, from first.
   ##   Call with no offset starts at line 1, and one with no limit reads `LINES_READ` lines.
-  ##   Copy in any checkout serves, since worktree of branch holds charter too.
   ##   Diff, search and summary are no call of Read, and text `CLAUDE.md` imports is none either,
   ##     so none of them counts.
   ##   Cost: hook sees that Read returned lines, and never that delegate took them in.
-  if SKILL_REFRESH notin skills: return
   for name in names:
     var is_whole = false
     for copy in copies:
       if copy.name != name: continue
       var spans: seq[(int, int)]
-      for c in calls:
+      for c in reads:
         if c.name != TOOL_READ or c.is_failed or c.path != copy.path: continue
         let first = max(c.offset, 1)
         spans.add (first, first + (if c.limit > 0: c.limit else: LINES_READ) - 1)
@@ -3832,8 +3831,8 @@ func reasonStop*(
   ##     delegate takes it first and replies with one line naming it (#742).
   ##   Picture that sign-off names and turn never sent takes part of its own after queue, and
   ##     no diff: file sent fixes it, and no text of message does (`D2 a` on #1196).
-  ##   File that turn of skill `refresh` read in part takes part of its own after picture, and
-  ##     no diff: read of file fixes it, and no text of message does.
+  ##   File that turn of skill `refresh` read in no copy whole takes part of its own after
+  ##     picture, and no diff: read of file fixes it, and no text of message does.
   ##   Blocks of subagents take part of their own after those, and no diff, since what each asks
   ##     is new text: missing prediction is named in reply as miss, with no block (6979936148).
   ##   Refused message holding sign-off closes with line naming skill that holds its steps.
@@ -3854,8 +3853,8 @@ func reasonStop*(
       unsent.mapIt(it.toLine).join("\n")
   if unread_whole.len > 0:
     parts.add "Read each file below whole (GUIDE.md, Output contract): call Read on it, with no " &
-      "offset or limit, and reply with one line naming each file, and no diff:\n" &
-      unread_whole.mapIt(it.toLine).join("\n")
+      "offset or limit, or in parts that cover each line. Reply with one line naming each file " &
+      "and its count of lines, and no diff:\n" & unread_whole.mapIt(it.toLine).join("\n")
   if blocks.len > 0: parts.add LINE_BLOCKS & "\n" & blocks.mapIt(it.toLine).join("\n")
   if has_signoff: parts.add LINE_SIGNOFF
   parts.join("\n")
@@ -3981,19 +3980,23 @@ proc readPrompt*(root, branch: string; is_detached_main = false): string =
 
 
 proc copiesRefresh*(root: string; names: openArray[string]): seq[Copy] =
-  ## Read each copy of each file of `names` in each checkout of repository of root, with its
-  ##   lines, so `checkRefresh` takes read of copy in worktree too.
+  ## Read each copy of each file of `names` that holds text of root's copy, in each checkout of
+  ##   repository of root, with its lines; so `checkRefresh` takes read of same text in worktree.
+  ##   Copy that differs from root's is stale or ahead, so it serves no read of current text.
   ##   Git lists each checkout; where git fails, root alone serves.
-  var checkouts = @[root]
+  var checkouts: seq[string]
   try:
     for field in fieldsGit(root, ["worktree", "list", "--porcelain", "-z"]):
-      if field.startsWith("worktree "): checkouts.add field["worktree ".len .. ^1]
+      if field.startsWith("worktree "): checkouts.add field["worktree ".len .. ^1].normalizedPath
   except IOError: discard
-  for checkout in checkouts.mapIt(it.normalizedPath).deduplicate:
-    for name in names:
+  for name in names:
+    if not fileExists(root / name): continue
+    let text = readFile(root / name)
+    result.add Copy(name: name, path: (root / name).normalizedPath, lines: text.linesRead)
+    for checkout in checkouts:
       let path = checkout / name
-      if fileExists(path):
-        result.add Copy(name: name, path: path, lines: readFile(path).linesRead)
+      if path == result[^1].path or not fileExists(path) or readFile(path) != text: continue
+      result.add Copy(name: name, path: path, lines: text.linesRead)
 
 
 proc isDetachedMain*(root: string): bool =
@@ -4006,6 +4009,14 @@ proc isDetachedMain*(root: string): bool =
     discard fieldsGit(root, ["merge-base", "--is-ancestor", "HEAD", "origin/" & MAIN])
     true
   except IOError: false
+
+
+proc findingsRefresh*(root, branch: string; turn: Turn): seq[Finding] =
+  ## Report each file that turn of skill `refresh` reads in no copy whole, as `stop` calls it;
+  ##   git and files are read only where skill loaded since last message of Architect.
+  if SKILL_REFRESH notin turn.skills: return
+  let names = namesRefresh(branch, root.isDetachedMain)
+  checkRefresh(turn.reads, copiesRefresh(root, names), names)
 
 
 proc branchCommitting*(root: string): string =
@@ -4187,7 +4198,8 @@ func contextPrompt*(message: string): string =
   if words.isRuling: lines.add LINE_RULE
   if " " & WORD_MERGED & " " in text: lines.add LINE_MERGED
   if PHRASES_STATUS.anyIt(" " & it & " " in text): lines.add LINE_TRIAGE
-  if PHRASES_REFRESH.anyIt(" " & it & " " in text): lines.add LINE_REFRESH
+  if PHRASES_REFRESH.anyIt(" " & it & " " in text) or ("read" in words and "again" in words):
+    lines.add LINE_REFRESH
   lines.join("\n")
 
 
@@ -4478,9 +4490,11 @@ proc parseTurn*(transcript: string): Turn =
       start = i
   if not has_origin: window = start
 
-  # Read each skill harness loaded in turn, from text it writes as it loads one; that text opens
-  #   turn, since it is user entry of text, so skill named by person or by call reads alike.
-  for e in entries[start .. ^1]:
+  # Read each skill harness loaded since last message of Architect, from text it writes as it
+  #   loads one, so skill named by person or by call reads alike. That text, notice and feedback
+  #   of hook each open turn, so window of skill opens at message instead.
+  let opened = if messages.len > 0: messages[^1] else: start
+  for e in entries[opened .. ^1]:
     if e{"type"}.getStr != "user": continue
     for item in e{"message", "content"}.getElems:
       let text = item{"text"}.getStr
@@ -4508,19 +4522,22 @@ proc parseTurn*(transcript: string): Turn =
     for item in content.getElems:
       case item{"type"}.getStr
       of "tool_use":
-        if i < start: continue
-        let path = item{"input", "file_path"}.getStr
-        result.calls.add Call(
-          name: item{"name"}.getStr,
-          command: item{"input", "command"}.getStr,
-          has_body: item{"input", "body"} != nil,
-          labels: item{"input", "labels"}.getElems.mapIt(it.getStr),
-          state: item{"input", "state"}.getStr.toLowerAscii,
-          is_failed: item{"id"}.getStr in failed,
-          path: if path.len > 0: path.normalizedPath else: "",
-          offset: item{"input", "offset"}.getInt,
-          limit: item{"input", "limit"}.getInt,
-        )
+        if i < min(start, opened): continue
+        let
+          path = item{"input", "file_path"}.getStr
+          call = Call(
+            name: item{"name"}.getStr,
+            command: item{"input", "command"}.getStr,
+            has_body: item{"input", "body"} != nil,
+            labels: item{"input", "labels"}.getElems.mapIt(it.getStr),
+            state: item{"input", "state"}.getStr.toLowerAscii,
+            is_failed: item{"id"}.getStr in failed,
+            path: if path.len > 0: path.normalizedPath else: "",
+            offset: item{"input", "offset"}.getInt,
+            limit: item{"input", "limit"}.getInt,
+          )
+        if i >= start: result.calls.add call
+        if i >= opened and call.name == TOOL_READ: result.reads.add call
       of "text": text.add item{"text"}.getStr
       else: discard
     if text.len == 0: continue
