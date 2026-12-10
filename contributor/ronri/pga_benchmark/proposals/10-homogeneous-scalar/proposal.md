@@ -290,14 +290,13 @@ doc of the type there names the pair the homogeneous scalar, and no longer dual 
 
 ## Open decisions
 
-#921D58 waits. It asks how near to the time of the ratio the hyperbolic tangent must stay: at most
-×1.10, at most ×1.00, or another bound. The form takes ×0.72 to ×0.88 of that time, so it meets
-each bound that #921D58 offers.
+None. The Architect ruled on 2026-11-17 that `|⊘` holds the root and its alias forwards. On
+2026-11-29 the Architect ruled that it takes the root under ⟇ alone, as an `Option`.
 
-The Architect ruled on 2026-11-17 that `|⊘` holds the root and its alias forwards. On 2026-11-29
-the Architect ruled that it takes the root under ⟇ alone, as an `Option`. On 2026-12-10 the
-Architect ruled that the hyperbolic tangent takes a form with a value wherever tanh has one
-(#921D57 b).
+On 2026-12-10 the Architect ruled that the hyperbolic tangent takes a form with a value wherever
+tanh has one (#921D57 b). The Architect also ruled that the form runs at most ×1.10 of the time of
+the ratio, at each algebra measured (#921D58 a). The form takes ×0.72 to ×0.88 of that time, so it
+holds the bound.
 
 ## Landing
 
@@ -480,7 +479,7 @@ process. Each algebra ran six takes of each build, before and after in turn, in 
 The times are of `tanh`, and the controls are `cosh` and `sinh`. Each time is the median over the
 six takes of series A, of the median of each take. Each ratio is of such medians, and each figure is
 measured. So this form takes ×0.72 to ×0.88 of the time of the ratio. That is below the bound of
-×1.10 that #921D58 a proposes.
+×1.10 that the Architect set (#921D58 a).
 
 VII.9 asks that a change show beyond the spread of unchanged functions, in two pairs of takes. Here
 the two series are the two pairs. In each series, the ratio of `tanh` lies below the ratios of both
