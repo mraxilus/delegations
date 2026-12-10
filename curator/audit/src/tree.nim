@@ -194,8 +194,21 @@ proc textAt*(root, revision, path: string): string =
 proc isAfter*(root, later, earlier: string): bool =
   ## Decide whether commit `later` is `earlier` or descends from it.
   ##   True where git reads either commit as none: shallow clone lacks old commits, and
-  ##     `findingsPruned` reports row naming commit log lacks.
+  ##     `findingsPruned` reads row naming commit log lacks apart (`isReached`).
   runGit(root, ["merge-base", "--is-ancestor", earlier, later]).code != 1
+
+
+proc isShallow*(root: string): bool =
+  ## Decide whether history of checkout is cut, as clone of fixed depth cuts it.
+  ##   Git that cannot answer reads as whole history, so check keeps its finding.
+  try: fieldsGit(root, ["rev-parse", "--is-shallow-repository"]).join.strip == "true"
+  except IOError: false
+
+
+proc isReached*(root, commit: string): bool =
+  ## Decide whether HEAD holds commit in history git has; false where git lacks commit, or where
+  ##   cut of shallow clone parts it from HEAD.
+  runGit(root, ["merge-base", "--is-ancestor", commit, "HEAD"]).code == 0
 
 
 proc subjects*(root, base: string): seq[string] =
