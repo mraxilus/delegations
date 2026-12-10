@@ -101,6 +101,8 @@ type  #  Define mirrors of window, context, keys, buttons and events of SDL.
     Right = 3,
 
   KeyboardEvent* {.bycopy, header: HEADER, importc: "SDL_KeyboardEvent".} = object
+    window_id* {.importc: "windowID".}: uint32  ## Name window with keyboard focus.
+      ##   Dear ImGui's SDL3 backend drops key event naming no window of its own.
     scancode* {.importc.}: uint32  ## Name physical key, independent of layout.
     keycode* {.importc: "key".}: uint32  ## Hold key as layout names it.
       ##   Read for `/` alone, which reaches objects search: it names character printed, as

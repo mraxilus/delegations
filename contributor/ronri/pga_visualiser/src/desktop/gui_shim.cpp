@@ -178,6 +178,10 @@ bool guiIsWindowHovered() { return ImGui::IsWindowHovered(); }
 
 bool guiWantsKeyboard() { return ImGui::GetIO().WantCaptureKeyboard; }
 
+// Report whether Dear ImGui reads control as held.
+//   For `--drive-chords`: control-click types into field only while it does.
+bool guiIsControlHeld() { return ImGui::GetIO().KeyCtrl; }
+
 // Report whether keyboard navigation is actually in force.
 //   For headless run to check configuration it cannot check behaviour of: window that
 //   never takes focus never gives Dear ImGui focus its navigation needs, so scripted Tab

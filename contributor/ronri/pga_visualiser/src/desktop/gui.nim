@@ -115,6 +115,9 @@ proc isWindowHovered*(): bool {.sideEffect, importc: "guiIsWindowHovered".}
 proc wantsKeyboard*(): bool {.sideEffect, importc: "guiWantsKeyboard".}
   ## Report Dear ImGui's own keyboard-capture flag; `wantsKeys` is guard used.
 
+proc isControlHeld*(): bool {.sideEffect, importc: "guiIsControlHeld".}
+  ## Report whether Dear ImGui reads control as held, as control-click into field needs.
+
 proc isNavEnabled*(): bool {.sideEffect, importc: "guiIsNavEnabled".}
   ## Report whether Dear ImGui's keyboard navigation is in force.
   ##   What makes every panel control reachable by Tab.
