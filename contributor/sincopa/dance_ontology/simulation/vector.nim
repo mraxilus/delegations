@@ -46,9 +46,11 @@ const  #  Set scale of zero test, and bounds under which direction, pair or face
   FACE_LEAST = 1e-12
     ## Bound square metres of face under which `linkedBy` reads four ends as one plane.
 
-static:  # Validate `linkedBy`'s guard: face it keeps has direction, so its unwrap holds.
+static:  # Validate guards that unwrap `unit`: face or sine they keep has direction.
   doAssert FACE_LEAST >= LENGTH_LEAST,
     "Face kept should have direction; got `" & $FACE_LEAST & "` under `" & $LENGTH_LEAST & "`."
+  doAssert SINE_PARALLEL >= LENGTH_LEAST,
+    "Sine kept should have direction; got `" & $SINE_PARALLEL & "` under `" & $LENGTH_LEAST & "`."
 
 
 # Arithmetic of vectors, one operation to line.
