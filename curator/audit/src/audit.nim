@@ -82,9 +82,13 @@ proc findingsPruned*(
   ##   existence of commit is git's; koch runs both under `check-files` and `check`.
   ##   Shallow clone lacks old commits, so its log cannot tell commit git lacks from commit that
   ##     never touched record (#1273). Row whose commit log lacks and HEAD does not reach is
-  ##     unread there, and never finding; koch names it.
-  ##     Cost: wrong row passes in shallow clone. `check-files` job fetches depth 0, so CI reads
-  ##       each row.
+  ##     unread there, and never finding; so is row whose row of base HEAD does not reach, since
+  ##     commit fetched past cut reads as no ancestor. Koch names each (`reportUnread`), as read
+  ##     by hand in clone of depth 10, 2026-12-10.
+  ##     Cost: wrong row passes in shallow clone, and so does row naming cut, which log shows as
+  ##       adding each file. `check-files` job fetches depth 0, so CI reads each row.
+  ##     Cost: one `rev-parse` for each run, and in shallow clone one `merge-base` for each row
+  ##       log or chain misses.
   ##     Rejected: fetch during check, which asks network of each check.
   ##   Plain log is read first, since it keeps merge commit that changed record on both sides.
   ##     Log that follows renames is read only where plain one misses: move of project carries
@@ -139,6 +143,9 @@ proc findingsPruned*(
         continue
       let earlier = if is_holding_base: root.textAt(base, path).pruned else: ""
       if not earlier.isIdCommit or isReaching(path, named, earlier): continue
+      if is_shallow and not root.isReached(earlier):
+        unread.add (path: path, named: named)
+        continue
       result.add finding(
         path,
         0,
